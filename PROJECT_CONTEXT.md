@@ -30,5 +30,6 @@ A Windows desktop app that puts every AI provider (Claude, ChatGPT, Gemini, Olla
 
 ## Assumptions to confirm
 - Releases publish to the public repo `AidenStickel/Omnex` (confirmed 2026-11-27; `gh` is signed in as AidenStickel). Its `main` branch already has content, and Omnex source has not been pushed there.
+- Source lives in the **private** repo `AidenStickel/omnex-source` (remote `origin`), following NestEgg's split between a public releases repo and a private source repo. Tag each published version (`v4.0.0`, …).
 - The updater signing key has no password. Consider adding one and setting `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
 - Trademark and domain checks for "Omnex" have not been done (handbook p.1).
