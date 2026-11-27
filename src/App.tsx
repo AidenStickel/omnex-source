@@ -93,6 +93,8 @@ export default function App() {
           devMode={settings.devMode}
           hasUnreadNews={unreadNews}
           version={version}
+          offline={settings.offlineEnabled}
+          onToggleOffline={() => void set("offlineEnabled", !settings.offlineEnabled)}
         />
         <main className="content">
           {updater.phase === "available" && updater.update && (

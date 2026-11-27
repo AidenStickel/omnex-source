@@ -11,6 +11,21 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.1.0",
+    date: "2026-11-27",
+    title: "Unified chat",
+    highlights: [
+      "Chat with real AI: Claude (Anthropic API), ChatGPT (OpenAI API), Gemini, OpenRouter, Mistral and DeepSeek in the cloud, plus Ollama and LM Studio on your PC.",
+      "Omnex detects Ollama and LM Studio automatically. Connections shows what's running, which models are installed, and lets you test each provider.",
+      "Switch models mid-conversation. The new model gets the earlier messages as context, and a divider marks the switch.",
+      "Attach text, code and image files to a message (📎). Images go to models that accept them.",
+      "Privacy firewall: before a cloud request, Omnex checks for emails, phone numbers, SSNs, card numbers, API keys, medical record numbers and dates of birth, and asks first. You can redact them with one click.",
+      "Emergency offline switch in the sidebar blocks every cloud request instantly. Local models keep working.",
+      "Monthly cloud budget ($5 by default, change it in Settings). Each reply shows tokens and cost, and Analytics shows this month's usage.",
+      "Context meter under the composer shows how full the model's context window is.",
+    ],
+  },
+  {
     version: "4.0.0",
     date: "2026-11-27",
     title: "Windows foundation",

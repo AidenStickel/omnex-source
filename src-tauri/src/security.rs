@@ -56,7 +56,6 @@ pub fn delete(provider_id: &str) -> AppResult<()> {
 }
 
 /// Backend-only. Adapters call this; no command returns its value.
-#[allow(dead_code)] // used by cloud adapters in release 4.1
 pub fn read(provider_id: &str) -> AppResult<Option<String>> {
     check_provider(provider_id)?;
     match entry(provider_id)?.get_password() {

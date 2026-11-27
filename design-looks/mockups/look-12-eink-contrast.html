@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>E-Ink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden}
+ul{list-style:none}
+body{background:#fff;color:#000;font:20px/1.5 'Atkinson Hyperlegible',Verdana,sans-serif;padding:20px 28px}
+.top{display:flex;align-items:center;gap:0;border-bottom:4px solid #000}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:24px;padding:0 24px 10px 0}.brand img{width:44px;height:44px;filter:grayscale(1) contrast(4)}
+.tab{border:3px solid #000;border-bottom:0;padding:8px 14px;font-size:16px;font-weight:700;margin-right:-3px}.tab.on{background:#000;color:#fff}
+.bat{margin-left:auto;font-size:15px;padding-bottom:10px}
+.body{display:grid;grid-template-columns:330px 1fr;gap:24px;margin-top:20px;height:690px}
+.list{border:3px solid #000}
+.lh{background:#000;color:#fff;font-weight:700;padding:8px 14px;font-size:17px}
+.cv{border-top:2px solid #000;padding:10px 14px;font-size:17px}.cv:first-of-type{border-top:0}.cv b{display:block}.cv.on{background:repeating-linear-gradient(45deg,#fff 0 6px,#000 6px 7px)}.cv.on div{background:#fff;border:3px solid #000;padding:4px 8px;margin:-4px -8px}
+.chat{border:3px solid #000;padding:20px 26px;overflow:hidden}
+.hd{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #000;padding-bottom:12px;margin-bottom:12px}
+.hd h1{font-size:30px}
+.pick{border:3px solid #000;padding:6px 14px;font-weight:700;font-size:17px}.pick u{margin-left:12px}
+.who{font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.08em;margin-top:14px}
+.u{font-weight:700}
+.chat li{margin:4px 0;padding-left:26px;position:relative}.chat li:before{content:'';position:absolute;left:0;top:9px;width:12px;height:12px;background:#000}
+.comp{display:flex;margin-top:18px;border:4px solid #000;height:74px}.comp .in{flex:1;padding:18px 20px;color:#000}.comp b{background:#000;color:#fff;display:grid;place-items:center;padding:0 40px;font-size:22px}
+</style></head><body>
+<header class="top"><div class="brand"><img src="../assets/omnex-logo.png">OMNEX</div><span class="tab">Overview</span><span class="tab on">AI Chat</span><span class="tab">Projects</span><span class="tab">Automation</span><span class="tab">Local Models</span><span class="tab">Connections</span><span class="tab">Analytics</span><span class="tab">Settings</span><span class="tab">What's New</span><span class="bat">▮▮▮▯ 4 providers</span></header>
+<div class="body"><section class="list"><div class="lh">CONVERSATIONS (6)</div><div class="cv on"><div><b>Q3 release plan</b>Claude Opus 5.5 · now</div></div><div class="cv"><div><b>SQL tuning: split view</b>Claude vs Llama 3.3 · 1h</div></div><div class="cv"><div><b>Ollama GPU memory</b>llama3.3:70b · local · 3h</div></div><div class="cv"><div><b>Onboarding email draft</b>ChatGPT · GPT-5 · Yesterday</div></div><div class="cv"><div><b>Refactor auth module</b>Claude Opus 5.5 · Mon</div></div><div class="cv"><div><b>Weekly analytics digest</b>LM Studio · Qwen3 · Sun</div></div></section>
+<main class="chat"><div class="hd"><h1>Q3 release plan</h1><span class="pick">MODEL: Claude Opus 5.5<u>Change</u></span></div>
+<div class="who">You</div><div class="u">Summarize the Q3 release plan</div>
+<div class="who">Claude Opus 5.5</div><div>Here is the Q3 release plan in three points:<ul class=""><li><span><b>Split view, v0.9 (Aug 14):</b> two chats side by side across any pair of models.</span></li><li><span><b>Local Models:</b> one-click Ollama and LM Studio pulls, with GPU memory hints.</span></li><li><span><b>Automation beta:</b> opens to 500 users in September. Analytics lands in v1.0.</span></li></ul></div>
+<div class="who">You</div><div class="u">Which item carries the most risk?</div>
+<div class="who">Claude Opus 5.5 (writing…)</div><div>The Automation beta. It depends on the new job scheduler, which is still in review. Plan a two-week buffer before the September opening. █</div></main></div>
+<div class="comp"><div class="in">Message Claude Opus 5.5…</div><b>SEND</b></div>
+</body></html>

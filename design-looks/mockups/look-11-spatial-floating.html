@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Spatial Panels</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden}
+ul{list-style:none}
+body{font:17px/1.55 Inter,Segoe UI,sans-serif;color:#fff;position:relative;letter-spacing:-.01em;
+background:radial-gradient(900px 300px at 50% 105%,#C98B5E 0,transparent 70%),linear-gradient(180deg,#1B2440 0%,#2B3A55 45%,#6B5A6E 75%,#B98262 100%)}
+.hills{position:absolute;left:0;right:0;bottom:0;height:300px;background:radial-gradient(800px 220px at 20% 100%,#2A2438 60%,transparent 61%),radial-gradient(900px 260px at 85% 100%,#1F1B2C 60%,transparent 61%);opacity:.85}
+.g{background:rgba(90,90,102,.38);backdrop-filter:blur(40px) saturate(160%);border:1px solid rgba(255,255,255,.18);box-shadow:0 30px 80px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25)}
+.orn{position:absolute;left:276px;top:250px;width:68px;border-radius:34px;padding:10px 0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.oi{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:18px;color:#E6E7EE}.oi.on{background:rgba(255,255,255,.9);color:#1B2440}
+.back{position:absolute;left:16px;top:150px;width:262px;height:560px;border-radius:36px;padding:26px 18px;transform:perspective(1400px) rotateY(18deg) scale(.94);transform-origin:left center;opacity:.92}
+.back h3{font-size:22px;font-weight:700;margin:0 8px 14px}
+.cv{padding:12px 14px;border-radius:18px;margin-bottom:4px}.cv b{display:block;font-weight:600;font-size:15.5px}.cv span{color:#C9CBD6;font-size:13px}.cv.on{background:rgba(255,255,255,.16)}
+.main{position:absolute;left:310px;top:70px;width:800px;height:720px;border-radius:44px;display:flex;flex-direction:column;overflow:hidden}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:26px 34px 14px}
+.hd h1{font-size:28px;font-weight:700}
+.pill{display:flex;gap:8px;align-items:center;padding:10px 18px;border-radius:999px;background:rgba(255,255,255,.14);font-weight:600;font-size:15px}
+.msgs{flex:1;padding:10px 34px;display:flex;flex-direction:column;gap:16px}
+.u{align-self:flex-end;background:#3B9CFF;padding:12px 20px;border-radius:24px;font-weight:500}
+.a{background:rgba(255,255,255,.1);padding:16px 22px;border-radius:24px;max-width:660px}
+.a li{margin:6px 0;padding-left:18px;position:relative}.a li:before{content:'';position:absolute;left:0;top:11px;width:6px;height:6px;border-radius:50%;background:#fff}
+.meta{color:#C9CBD6;font-size:13px;margin-top:6px}
+.comp{margin:12px 26px 26px;border-radius:30px;padding:16px 22px;background:rgba(0,0,0,.18);display:flex;align-items:center;gap:12px;color:#C9CBD6}
+.comp b{margin-left:auto;width:42px;height:42px;border-radius:50%;background:#fff;color:#1B2440;display:grid;place-items:center}
+.grab{position:absolute;left:640px;top:806px;width:140px;height:10px;border-radius:5px;background:rgba(255,255,255,.55)}
+.side{position:absolute;left:1146px;top:180px;width:260px;border-radius:32px;padding:22px;transform:perspective(1400px) rotateY(-14deg);transform-origin:right center}
+.side h4{font-size:13px;color:#C9CBD6;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.m{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:15px}.m span:last-child{color:#C9CBD6}
+</style></head><body>
+<div class="hills"></div>
+<section class="back g"><h3>Chats</h3><div class="cv on"><b>Q3 release plan</b><span>Claude Opus 5.5 · now</span></div><div class="cv"><b>SQL tuning: split view</b><span>Claude vs Llama 3.3 · 1h</span></div><div class="cv"><b>Ollama GPU memory</b><span>llama3.3:70b · local · 3h</span></div><div class="cv"><b>Onboarding email draft</b><span>ChatGPT · GPT-5 · Yesterday</span></div><div class="cv"><b>Refactor auth module</b><span>Claude Opus 5.5 · Mon</span></div><div class="cv"><b>Weekly analytics digest</b><span>LM Studio · Qwen3 · Sun</span></div></section>
+<main class="main g"><div class="hd"><div style="display:flex;gap:14px;align-items:center"><svg width="30" height="30" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex:none"><polygon points="50,7 87,28.5 87,71.5 50,93 13,71.5 13,28.5" fill="none" stroke="#fff" stroke-width="11" stroke-linejoin="round"/></svg><h1>Q3 release plan</h1></div><div class="pill">Claude Opus 5.5 ⌄</div></div>
+<div class="msgs"><div class="u">Summarize the Q3 release plan</div><div class="a">Here is the Q3 release plan in three points:<ul class=""><li><span><b>Split view, v0.9 (Aug 14):</b> two chats side by side across any pair of models.</span></li><li><span><b>Local Models:</b> one-click Ollama and LM Studio pulls, with GPU memory hints.</span></li><li><span><b>Automation beta:</b> opens to 500 users in September. Analytics lands in v1.0.</span></li></ul><div class="meta">1,284 tokens · 2.1 s</div></div><div class="u">Which item carries the most risk?</div><div class="a">The Automation beta. It depends on the new job scheduler, which is still in review. Plan a two-week buffer before the September opening. ●</div></div>
+<div class="comp">＋ &nbsp;Message Claude Opus 5.5…<b>↑</b></div></main>
+<nav class="orn g"><div class="oi">◈</div><div class="oi on">✦</div><div class="oi">▤</div><div class="oi">⟳</div><div class="oi">⬢</div><div class="oi">⇄</div><div class="oi">▥</div><div class="oi">⚙</div><div class="oi">✸</div></nav>
+<aside class="side g"><h4>Model</h4><div class="m"><span>Claude Opus 5.5</span><span>✓</span></div><div class="m"><span>GPT-5</span><span>Cloud</span></div><div class="m"><span>Llama 3.3 70B</span><span>Local</span></div><div class="m" style="border:0"><span>Qwen3 32B</span><span>Local</span></div>
+<h4 style="margin-top:18px">Session</h4><div class="m" style="border:0"><span>Tokens</span><span>1,284</span></div></aside>
+<div class="grab"></div>
+</body></html>

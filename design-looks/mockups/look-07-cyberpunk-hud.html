@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Neon HUD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden}
+ul{list-style:none}
+body{background:#05060A;color:#C8F7FF;font:600 16px/1.45 Rajdhani,'Segoe UI',sans-serif;position:relative}
+body:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,240,255,.035) 0 1px,transparent 1px 3px);pointer-events:none}
+.o{font-family:Orbitron,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.m{font-family:'Share Tech Mono',monospace}
+.top{height:56px;display:flex;align-items:center;gap:6px;padding:0 18px;border-bottom:1px solid #00F0FF44}
+.brand{display:flex;gap:10px;align-items:center;font-weight:900;font-size:18px;color:#00F0FF;margin-right:18px;text-shadow:0 0 12px #00F0FF}
+.seg{font-size:10.5px;padding:8px 12px;color:#5E8A96;border:1px solid #12323C;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}.seg.on{color:#05060A;background:#00F0FF;box-shadow:0 0 18px #00F0FF}
+.sys{margin-left:auto;font-size:13px;color:#FCEE0A}
+.wrap{display:grid;grid-template-columns:250px 1fr 1fr;gap:14px;padding:14px 18px;height:calc(900px - 56px - 96px)}
+.fr{background:#0E1A24;border:1px solid #00F0FF55;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);padding:14px;position:relative;overflow:hidden}
+.fr.mg{border-color:#FF2A6D88}
+.lbl{font-size:10px;color:#00F0FF;margin-bottom:10px;display:flex;justify-content:space-between}
+.cv{padding:8px 10px;margin-bottom:6px;border-left:2px solid #12323C}.cv b{display:block;font-weight:700}.cv span{font-size:12px;color:#5E8A96}
+.cv.on{border-left-color:#FCEE0A;background:#FCEE0A12}.cv.on b{color:#FCEE0A}
+.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #00F0FF33;padding-bottom:10px;margin-bottom:14px}
+.pick{font-size:11px;padding:6px 12px;border:1px solid #00F0FF;color:#00F0FF;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}.mg .pick{border-color:#FF2A6D;color:#FF2A6D}
+.u{border:1px solid #FCEE0A66;background:#FCEE0A10;padding:8px 12px;margin:8px 0 14px;color:#FCEE0A}
+.u:before{content:'>> USER  ';font-family:'Share Tech Mono';font-size:12px;color:#FCEE0A99}
+.a{padding:4px 0 8px 12px;border-left:2px solid #00F0FF;margin-bottom:12px}.mg .a{border-left-color:#FF2A6D}
+.a li{margin:5px 0;padding-left:16px;position:relative}.a li:before{content:'▸';position:absolute;left:0;color:#00F0FF}.mg .a li:before{color:#FF2A6D}
+.a b{color:#fff}
+.tel{font-size:12px;color:#5E8A96;display:flex;gap:16px;margin-top:6px}
+.cur{display:inline-block;width:10px;height:17px;background:#00F0FF;box-shadow:0 0 10px #00F0FF;vertical-align:-3px}
+.comp{position:absolute;left:18px;right:18px;bottom:16px;height:64px;display:flex;align-items:center;gap:14px;padding:0 18px;border:1px solid #FCEE0A;background:#FCEE0A0A;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+.comp .p{color:#FCEE0A}.comp .go{margin-left:auto;background:#FCEE0A;color:#05060A;padding:10px 18px;font-size:12px;font-weight:700;clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
+</style></head><body>
+<header class="top"><div class="brand o"><svg width="26" height="26" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex:none"><polygon points="50,7 87,28.5 87,71.5 50,93 13,71.5 13,28.5" fill="none" stroke="#00F0FF" stroke-width="12" stroke-linejoin="round"/></svg>Omnex</div><span class="seg o">Overview</span><span class="seg o on">AI Chat</span><span class="seg o">Projects</span><span class="seg o">Automation</span><span class="seg o">Local Models</span><span class="seg o">Connections</span><span class="seg o">Analytics</span><span class="seg o">Settings</span><span class="seg o">What's New</span><span class="sys m">SYS ● 4/4 LINKS · VRAM 59%</span></header>
+<div class="wrap">
+<section class="fr"><div class="lbl o"><span>Channels</span><span>06</span></div><div class="cv on"><b>Q3 release plan</b><span class="m">Claude Opus 5.5 // now</span></div><div class="cv"><b>SQL tuning: split view</b><span class="m">Claude vs Llama 3.3 // 1h</span></div><div class="cv"><b>Ollama GPU memory</b><span class="m">llama3.3:70b · local // 3h</span></div><div class="cv"><b>Onboarding email draft</b><span class="m">ChatGPT · GPT-5 // Yesterday</span></div><div class="cv"><b>Refactor auth module</b><span class="m">Claude Opus 5.5 // Mon</span></div><div class="cv"><b>Weekly analytics digest</b><span class="m">LM Studio · Qwen3 // Sun</span></div></section>
+<section class="fr"><div class="hd"><span class="o" style="font-size:12px">CH-A // Cloud</span><span class="pick o">Claude Opus 5.5 ▾</span></div>
+<div class="u">Summarize the Q3 release plan</div><div class="a">Here is the Q3 release plan in three points:<ul class=""><li><span><b>Split view, v0.9 (Aug 14):</b> two chats side by side across any pair of models.</span></li><li><span><b>Local Models:</b> one-click Ollama and LM Studio pulls, with GPU memory hints.</span></li><li><span><b>Automation beta:</b> opens to 500 users in September. Analytics lands in v1.0.</span></li></ul></div><div class="tel m"><span>LAT 2.1s</span><span>TOK 1,284</span><span>COST $0.031</span></div>
+<div class="u" style="margin-top:14px">Which item carries the most risk?</div><div class="a">The Automation beta. It depends on the new job scheduler, which is still in review. Plan a two-week buffer before the September opening. <span class="cur"></span></div></section>
+<section class="fr mg"><div class="hd"><span class="o" style="font-size:12px;color:#FF2A6D">CH-B // Local</span><span class="pick o">Llama 3.3 70B ▾</span></div>
+<div class="u">Summarize the Q3 release plan</div><div class="a">Q3 covers three tracks:<ul><li><b>Split view</b> ships in v0.9 on Aug 14.</li><li><b>Local Models</b> adds one-click pulls for Ollama and LM Studio.</li><li><b>Automation</b> enters beta in September; Analytics follows.</li></ul></div><div class="tel m"><span>LAT 4.8s</span><span>TOK 1,102</span><span>COST $0.000</span><span style="color:#FF2A6D">GPU 0 · 38 tok/s</span></div>
+<div class="u" style="margin-top:14px">Which item carries the most risk?</div><div class="a">Automation, because it waits on the scheduler rewrite. <span class="cur" style="background:#FF2A6D;box-shadow:0 0 10px #FF2A6D"></span></div></section>
+</div>
+<div class="comp"><span class="p o" style="font-size:11px">Broadcast ▸ A+B</span><span class="m" style="color:#5E8A96">Message Claude Opus 5.5…</span><span class="go o">Transmit</span></div>
+</body></html>

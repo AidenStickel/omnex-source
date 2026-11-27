@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { Page } from "../components/Sidebar";
 import { api, errorText, notifyConversationsChanged } from "../lib/api";
@@ -6,6 +6,103 @@ import { useSettings, type Theme } from "../lib/settings";
 import { playIntroSound } from "../lib/sound";
 import { UPDATE_REPO } from "../lib/updater";
 import type { UpdaterState } from "../lib/useUpdater";
+
+/** Privacy firewall (109), offline switch (110), budget (36, 93), price overrides. */
+function PrivacySpending() {
+  const { settings, set } = useSettings();
+  const [budget, setBudget] = useState(settings.budgetMonthlyUsd);
+  const [price, setPrice] = useState({ provider: "openai", model: "", input: "", output: "" });
+  const [msg, setMsg] = useState<string | null>(null);
+  const [overrides, setOverrides] = useState<[string, string][]>([]);
+
+  const loadOverrides = () =>
+    api
+      .settingsAll()
+      .then((all) => setOverrides(Object.entries(all).filter(([k, v]) => k.startsWith("price.") && v)))
+      .catch(() => {});
+  useEffect(() => {
+    void loadOverrides();
+  }, []);
+  useEffect(() => setBudget(settings.budgetMonthlyUsd), [settings.budgetMonthlyUsd]);
+
+  async function saveBudget() {
+    const v = budget.trim();
+    if (v !== "none" && v !== "" && !(Number(v) >= 0)) return setMsg("Enter a dollar amount, or 'none' for no limit.");
+    await set("budgetMonthlyUsd", v || "none");
+    setMsg("Budget saved.");
+  }
+
+  async function savePrice() {
+    const { provider, model, input, output } = price;
+    if (!model.trim() || !(Number(input) >= 0) || !(Number(output) >= 0)) return setMsg("Enter a model and both prices.");
+    await api.settingsSet(`price.${provider}.${model.trim()}`, `${Number(input)},${Number(output)}`);
+    setPrice({ ...price, model: "", input: "", output: "" });
+    setMsg("Price saved.");
+    void loadOverrides();
+  }
+
+  return (
+    <div className="card">
+      <h3>Privacy and spending</h3>
+      <label className="row toggle">
+        <input type="checkbox" checked={settings.offlineEnabled} onChange={(e) => void set("offlineEnabled", e.target.checked)} />
+        <strong>Offline mode</strong>: block every cloud request and use local models only
+      </label>
+      <label className="row toggle">
+        <input type="checkbox" checked={settings.privacyFirewall} onChange={(e) => void set("privacyFirewall", e.target.checked)} />
+        Privacy firewall: ask before sending emails, phone numbers, SSNs, card numbers, keys, MRNs or dates of birth to a cloud model
+      </label>
+      <div className="row">
+        <label htmlFor="budget">Monthly cloud budget (USD)</label>
+        <input id="budget" className="input narrow" value={budget} onChange={(e) => setBudget(e.target.value)} />
+        <button className="btn btn-sm" onClick={() => void saveBudget()} disabled={budget === settings.budgetMonthlyUsd}>
+          Save
+        </button>
+        <span className="muted small">Requests that would go over are blocked. "none" removes the limit.</span>
+      </div>
+      <h4>Model prices (per 1M tokens)</h4>
+      <p className="muted small">
+        Claude prices are built in. For other cloud models, enter the provider's current price so their cost counts toward the
+        budget.
+      </p>
+      <div className="row">
+        <select className="select" value={price.provider} onChange={(e) => setPrice({ ...price, provider: e.target.value })} aria-label="Provider">
+          {["openai", "gemini", "openrouter", "mistral", "deepseek", "anthropic"].map((p) => (
+            <option key={p}>{p}</option>
+          ))}
+        </select>
+        <input className="input narrow-l" placeholder="model id" value={price.model} onChange={(e) => setPrice({ ...price, model: e.target.value })} />
+        <input className="input narrow" placeholder="$ in" value={price.input} onChange={(e) => setPrice({ ...price, input: e.target.value })} />
+        <input className="input narrow" placeholder="$ out" value={price.output} onChange={(e) => setPrice({ ...price, output: e.target.value })} />
+        <button className="btn btn-sm" onClick={() => void savePrice()}>
+          Add
+        </button>
+      </div>
+      {overrides.length > 0 && (
+        <table className="table">
+          <tbody>
+            {overrides.map(([k, v]) => (
+              <tr key={k}>
+                <td className="mono">{k.replace(/^price\./, "")}</td>
+                <td className="mono">{v.replace(",", " in / ")} out</td>
+                <td>
+                  <button
+                    className="link-btn"
+                    onClick={() => void api.settingsSet(k, "").then(loadOverrides)}
+                    aria-label={`Remove price for ${k}`}
+                  >
+                    remove
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {msg && <p className="muted small">{msg}</p>}
+    </div>
+  );
+}
 
 export function SettingsPage(props: {
   version: string;
@@ -76,6 +173,8 @@ export function SettingsPage(props: {
           </select>
         </div>
       </div>
+
+      <PrivacySpending />
 
       <div className="card">
         <h3>Startup intro</h3>

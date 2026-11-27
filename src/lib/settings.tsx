@@ -1,7 +1,8 @@
 // App settings, persisted in SQLite through the backend and shared via context.
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api } from "./api";
+import { listen } from "@tauri-apps/api/event";
+import { api, OFFLINE_CHANGED } from "./api";
 
 export type Theme = "dark" | "light" | "oled";
 
@@ -17,6 +18,9 @@ export interface Settings {
   lastSeenVersion: string;
   updateLastCheck: number;
   updateSkipVersion: string;
+  privacyFirewall: boolean;
+  budgetMonthlyUsd: string;
+  offlineEnabled: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -31,6 +35,9 @@ const DEFAULTS: Settings = {
   lastSeenVersion: "",
   updateLastCheck: 0,
   updateSkipVersion: "",
+  privacyFirewall: true,
+  budgetMonthlyUsd: "5",
+  offlineEnabled: false,
 };
 
 // Settings field -> database key.
@@ -46,6 +53,9 @@ const KEYS: Record<keyof Settings, string> = {
   lastSeenVersion: "app.lastSeenVersion",
   updateLastCheck: "update.lastCheck",
   updateSkipVersion: "update.skipVersion",
+  privacyFirewall: "privacy.firewall",
+  budgetMonthlyUsd: "budget.monthlyUsd",
+  offlineEnabled: "offline.enabled",
 };
 
 function decode(raw: Record<string, string>): Settings {
@@ -92,9 +102,18 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = settings.theme;
   }, [settings.theme]);
 
+  // Offline switch flipped in another window.
+  useEffect(() => {
+    const un = listen<boolean>(OFFLINE_CHANGED, (e) => setSettings((s) => ({ ...s, offlineEnabled: !!e.payload })));
+    return () => {
+      void un.then((f) => f());
+    };
+  }, []);
+
   const set = useCallback(async <K extends keyof Settings>(key: K, value: Settings[K]) => {
     setSettings((s) => ({ ...s, [key]: value }));
-    await api.settingsSet(KEYS[key], encode(value));
+    if (key === "offlineEnabled") await api.offlineSet(Boolean(value));
+    else await api.settingsSet(KEYS[key], encode(value));
   }, []);
 
   const value = useMemo(() => ({ settings, loaded, set }), [settings, loaded, set]);

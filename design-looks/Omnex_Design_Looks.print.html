@@ -1,0 +1,263 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Omnex: 15 Design Directions</title><style>@page{size:13.333in 7.5in;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:10pt/1.45 'Segoe UI',Arial,sans-serif;color:#1c1530;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{width:13.333in;height:7.5in;padding:.38in .45in;page-break-after:always;position:relative;overflow:hidden}
+.pg:last-child{page-break-after:auto}
+.cover .hd{display:flex;justify-content:space-between;align-items:flex-start}
+.kick{font-size:9pt;letter-spacing:.14em;text-transform:uppercase;color:#7a2be0;font-weight:700}
+h1{font-size:30pt;line-height:1.1;letter-spacing:-.01em}
+.date{color:#6a6285;font-size:11pt}
+.lg{width:.85in;height:.85in}
+.pur,.ex{font-size:9.6pt;margin-top:5pt;max-width:12.2in}
+.thumbs{display:grid;grid-template-columns:repeat(5,1fr);gap:.1in .14in;margin-top:.12in}
+figure img{width:100%;aspect-ratio:1440/900;display:block;border:1px solid #dcd5ee;border-radius:3px}
+figcaption{font-size:8pt;margin-top:2pt;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}figcaption b{color:#7a2be0}
+.lh{display:flex;align-items:center;gap:.22in;border-bottom:2px solid #1c1530;padding-bottom:6pt}
+.no{font-size:30pt;font-weight:800;color:#7a2be0;line-height:1}.no small{font-size:11pt;color:#9a93b5}
+h2{font-size:18pt;line-height:1.15}.lh p{color:#4b4466;font-size:10pt}
+.tags{margin-left:auto;display:flex;gap:5pt;flex-wrap:wrap;justify-content:flex-end;max-width:3.6in}.tags span{border:1px solid #dcd5ee;border-radius:10pt;padding:1pt 7pt;font-size:8pt;white-space:nowrap}
+.lb{display:grid;grid-template-columns:8.25in 1fr;gap:.22in;margin-top:.14in}
+.shot{width:8.25in;height:5.156in;border:1px solid #c9c1dd;border-radius:4px;display:block}
+.meta h4{font-size:7.6pt;text-transform:uppercase;letter-spacing:.1em;color:#7a2be0;margin:5pt 0 1pt}
+.meta h4:first-child{margin-top:0}
+.meta p{font-size:8.3pt;line-height:1.35}
+.sw div{display:grid;grid-template-columns:14pt 1fr auto;gap:5pt;align-items:center;font-size:8.2pt;margin:1.5pt 0}
+.sw i{width:14pt;height:11pt;border-radius:2px;border:1px solid #0003}.sw code{font:7.8pt Consolas,monospace;color:#4b4466}
+.cr{border-collapse:collapse;margin-top:3pt;width:100%;font-size:7.8pt}.cr td{padding:1.5pt 3pt;border-bottom:1px solid #eee}
+.pair{display:inline-block;padding:0 5pt;border-radius:2px;font-weight:700;border:1px solid #0002}
+.g{font-weight:700;color:#14705a}.g.warn{color:#a15c00}.g.bad{color:#b3261e}
+.ft{position:absolute;left:.45in;right:.45in;bottom:.2in;font-size:7.5pt;color:#9a93b5;border-top:1px solid #eee;padding-top:3pt}
+.cmp table{width:100%;border-collapse:collapse;margin-top:6pt;font-size:9pt}
+.cmp th{background:#1c1530;color:#fff;text-align:left;padding:4pt 7pt;font-weight:600}
+.cmp td{padding:3pt 7pt;border-bottom:1px solid #e6e1f2}.cmp tr:nth-child(even) td{background:#f8f6fc}
+.e.Low{color:#14705a;font-weight:700}.e.Med{color:#a15c00;font-weight:700}.e.High{color:#b3261e;font-weight:700}
+.note{font-size:8.4pt;color:#4b4466;margin-top:4pt}
+.cmp h4{margin-top:8pt;font-size:9pt}
+.refs{list-style:none;font-size:8pt;margin-top:2pt}</style></head><body><section class="pg cover">
+  <div class="hd"><div><div class="kick">Omnex · Design exploration</div><h1>Omnex: 15 Design Directions</h1><div class="date">2026-11-27</div></div><img class="lg" src="assets/omnex-logo.png"></div>
+  <p class="pur"><b>Purpose:</b> Present 15 distinct visual directions for the Omnex desktop app so the team can choose one or two to prototype.</p>
+  <p class="ex"><b>EX:</b> Fifteen looks were rendered locally as HTML/CSS mockups of the same AI Chat screen, so only the design varies. Low-effort candidates that fit the current React and CSS-variable codebase are Nordic Paper, Material Tonal, Clinical Calm, and E-Ink High Contrast. Aurora Glass, Bento Board, and Neon HUD offer the strongest product identity at medium to high effort. Contrast ratios on each page are computed from the listed hex pairs per WCAG 2.2 [1].</p>
+  <div class="thumbs"><figure><img src="shots/look-01-terminal-brutalist.png"><figcaption><b>01</b> TTY/0 Terminal Brutalist</figcaption></figure><figure><img src="shots/look-02-aurora-glass.png"><figcaption><b>02</b> Aurora Glass</figcaption></figure><figure><img src="shots/look-03-swiss-grid.png"><figcaption><b>03</b> Swiss International Grid</figcaption></figure><figure><img src="shots/look-04-retro-90s-os.png"><figcaption><b>04</b> Retro 90s Desktop</figcaption></figure><figure><img src="shots/look-05-neumorphic-soft.png"><figcaption><b>05</b> Neumorphic Soft</figcaption></figure><figure><img src="shots/look-06-editorial-serif.png"><figcaption><b>06</b> The Omnex Gazette</figcaption></figure><figure><img src="shots/look-07-cyberpunk-hud.png"><figcaption><b>07</b> Neon HUD (Split View)</figcaption></figure><figure><img src="shots/look-08-nordic-paper.png"><figcaption><b>08</b> Nordic Paper</figcaption></figure><figure><img src="shots/look-09-material-you.png"><figcaption><b>09</b> Material Tonal</figcaption></figure><figure><img src="shots/look-10-bento-dashboard.png"><figcaption><b>10</b> Bento Board</figcaption></figure><figure><img src="shots/look-11-spatial-floating.png"><figcaption><b>11</b> Spatial Panels</figcaption></figure><figure><img src="shots/look-12-eink-contrast.png"><figcaption><b>12</b> E-Ink High Contrast</figcaption></figure><figure><img src="shots/look-13-synthwave-palette.png"><figcaption><b>13</b> Synthwave Command</figcaption></figure><figure><img src="shots/look-14-clinical-teal.png"><figcaption><b>14</b> Clinical Calm</figcaption></figure><figure><img src="shots/look-15-pastel-dock.png"><figcaption><b>15</b> Pastel Playground</figcaption></figure></div>
+</section><section class="pg look">
+  <div class="lh"><span class="no">01<small>/15</small></span><div><h2>TTY/0 Terminal Brutalist</h2><p>A tmux-style split-pane console: everything is monospace text, box-drawing rules, and keyboard shortcuts.</p></div><div class="tags"><span>Dark</span><span>Split panes</span><span>Density: High</span><span>Effort: Med</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-01-terminal-brutalist.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#0A0A0A"></i><span>Void</span><code>#0A0A0A</code></div><div><i style="background:#D7D7D7"></i><span>Phosphor</span><code>#D7D7D7</code></div><div><i style="background:#3DFF7A"></i><span>Signal Green</span><code>#3DFF7A</code></div><div><i style="background:#FFB000"></i><span>Amber</span><code>#FFB000</code></div><div><i style="background:#3A3A3A"></i><span>Rule</span><code>#3A3A3A</code></div></div>
+    <h4>Typography</h4><p>JetBrains Mono 400/700 for everything; size steps only 12/13/14 px.</p>
+    <h4>Layout pattern</h4><p>Three tmux-like panes (sessions, log, inspector) under a numbered tab line, with a vim-style status bar and shell-prompt composer.</p>
+    <h4>Best for</h4><p>Power users and developers who live in terminals; very fast keyboard navigation and dense information.</p>
+    <h4>Trade-offs</h4><p>Intimidating for non-technical users; rich content (images, tables) needs ASCII fallbacks.</p>
+    <h4>Accessibility</h4><p>Strong text contrast. Green/amber status colors must also carry a text label for color-blind users.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#D7D7D7;background:#0A0A0A">Aa</span></td><td>Body text</td><td>13.8:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#3DFF7A;background:#0A0A0A">Aa</span></td><td>Assistant</td><td>14.9:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#FFB000;background:#0A0A0A">Aa</span></td><td>Accent</td><td>10.8:1</td><td class="g">AAA</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-01-terminal-brutalist.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">02<small>/15</small></span><div><h2>Aurora Glass</h2><p>Frosted glass panels float over a slow northern-lights gradient; calm, premium, and atmospheric.</p></div><div class="tags"><span>Dark</span><span>Floating rail + panels</span><span>Density: Medium</span><span>Effort: Med</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-02-aurora-glass.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#070814"></i><span>Night</span><code>#070814</code></div><div><i style="background:#2DE2C5"></i><span>Aurora Teal</span><code>#2DE2C5</code></div><div><i style="background:#7B5CFF"></i><span>Aurora Violet</span><code>#7B5CFF</code></div><div><i style="background:#FF4FD8"></i><span>Aurora Pink</span><code>#FF4FD8</code></div><div><i style="background:#EEF0FF"></i><span>Frost Text</span><code>#EEF0FF</code></div></div>
+    <h4>Typography</h4><p>Plus Jakarta Sans 400/600/700; 14 px body, 22 px titles.</p>
+    <h4>Layout pattern</h4><p>Detached glass icon rail, glass conversation panel, and a large glass chat panel with a pill model picker.</p>
+    <h4>Best for</h4><p>A flagship consumer look and marketing screenshots; signals "modern AI product."</p>
+    <h4>Trade-offs</h4><p>backdrop-filter costs GPU on low-end Windows laptops; legibility depends on what sits behind the glass.</p>
+    <h4>Accessibility</h4><p>Text over moving gradients can fall below 4.5:1. Provide a "reduce transparency" setting with solid panels.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#EEF0FF;background:#1A1C33">Aa</span></td><td>Text on glass (approx.)</td><td>14.7:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#9EA3C8;background:#1A1C33">Aa</span></td><td>Muted on glass</td><td>6.8:1</td><td class="g">AA</td></tr><tr><td><span class="pair" style="color:#2DE2C5;background:#070814">Aa</span></td><td>Teal accent</td><td>12.1:1</td><td class="g">AAA</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-02-aurora-glass.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">03<small>/15</small></span><div><h2>Swiss International Grid</h2><p>Strict 12-column grid, oversized grotesque type, black rules, and a single signal red.</p></div><div class="tags"><span>Light</span><span>Top nav + grid</span><span>Density: Medium</span><span>Effort: Med</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-03-swiss-grid.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#FFFFFF"></i><span>Paper</span><code>#FFFFFF</code></div><div><i style="background:#111111"></i><span>Ink</span><code>#111111</code></div><div><i style="background:#E4002B"></i><span>Signal Red</span><code>#E4002B</code></div><div><i style="background:#F2F2F2"></i><span>Gray 10</span><code>#F2F2F2</code></div><div><i style="background:#6B6B6B"></i><span>Gray 60</span><code>#6B6B6B</code></div></div>
+    <h4>Typography</h4><p>Inter Tight 500/800; 15 px body, 84 px display title, tabular numerals.</p>
+    <h4>Layout pattern</h4><p>Horizontal numbered top navigation; giant page title; 3-column conversation index beside a 9-column chat with a label gutter.</p>
+    <h4>Best for</h4><p>Teams that value clarity and order; reads as confident and professional in reviews and demos.</p>
+    <h4>Trade-offs</h4><p>Large display type consumes vertical space; rigid grid makes narrow windows harder.</p>
+    <h4>Accessibility</h4><p>Excellent contrast. Red is used for emphasis only; never as the sole state indicator.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#111111;background:#FFFFFF">Aa</span></td><td>Body text</td><td>18.9:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#E4002B;background:#FFFFFF">Aa</span></td><td>Signal red</td><td>4.8:1</td><td class="g">AA</td></tr><tr><td><span class="pair" style="color:#6B6B6B;background:#FFFFFF">Aa</span></td><td>Secondary</td><td>5.3:1</td><td class="g">AA</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-03-swiss-grid.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">04<small>/15</small></span><div><h2>Retro 90s Desktop</h2><p>Omnex as a 1995 desktop: beveled gray windows, a teal desktop, and a Start-style taskbar.</p></div><div class="tags"><span>Light</span><span>MDI windows + taskbar</span><span>Density: High</span><span>Effort: High</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-04-retro-90s-os.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#008080"></i><span>Desktop Teal</span><code>#008080</code></div><div><i style="background:#C0C0C0"></i><span>Chrome Gray</span><code>#C0C0C0</code></div><div><i style="background:#000080"></i><span>Title Navy</span><code>#000080</code></div><div><i style="background:#1084D0"></i><span>Title Blue</span><code>#1084D0</code></div><div><i style="background:#FFFFFF"></i><span>Window White</span><code>#FFFFFF</code></div></div>
+    <h4>Typography</h4><p>Tahoma / MS Sans Serif 11-12 px; bold title bars; no anti-aliasing feel.</p>
+    <h4>Layout pattern</h4><p>Multiple-document interface: desktop icons for navigation, a Conversations window, a main chat window with menu bar and toolbar, and a taskbar.</p>
+    <h4>Best for</h4><p>A nostalgic theme option, launch-day novelty, and community goodwill; highly recognizable.</p>
+    <h4>Trade-offs</h4><p>Tiny type and dense chrome hurt readability at 4K scaling; not a credible default for enterprise.</p>
+    <h4>Accessibility</h4><p>11 px type is below comfortable size; ship with a 125% scale default. Bevel edges convey state without color.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#000000;background:#C0C0C0">Aa</span></td><td>Chrome text</td><td>11.5:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#FFFFFF;background:#000080">Aa</span></td><td>Title bar</td><td>16.0:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#000000;background:#FFFFFF">Aa</span></td><td>Content</td><td>21.0:1</td><td class="g">AAA</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-04-retro-90s-os.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">05<small>/15</small></span><div><h2>Neumorphic Soft</h2><p>Extruded and pressed controls molded from one soft gray material; tactile and quiet.</p></div><div class="tags"><span>Light</span><span>Icon sidebar + cards</span><span>Density: Low</span><span>Effort: Med</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-05-neumorphic-soft.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#E6EAF0"></i><span>Clay</span><code>#E6EAF0</code></div><div><i style="background:#FFFFFF"></i><span>Highlight</span><code>#FFFFFF</code></div><div><i style="background:#BEC5D1"></i><span>Shade</span><code>#BEC5D1</code></div><div><i style="background:#5A4FE0"></i><span>Indigo</span><code>#5A4FE0</code></div><div><i style="background:#343B4C"></i><span>Slate Text</span><code>#343B4C</code></div></div>
+    <h4>Typography</h4><p>Nunito 400/700/800; 15 px body with generous line height.</p>
+    <h4>Layout pattern</h4><p>Round icon sidebar, raised conversation cards (active is pressed in), an inset chat well, and a pressed composer with a round send button.</p>
+    <h4>Best for</h4><p>Calm personal-assistant use and touchscreen Windows devices; very friendly first impression.</p>
+    <h4>Trade-offs</h4><p>Low edge contrast makes boundaries hard to see; shadows are expensive to tune for dark mode.</p>
+    <h4>Accessibility</h4><p>Control boundaries are defined by shadow, below the 3:1 non-text contrast guideline. Add a 1 px outline in high-contrast mode.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#343B4C;background:#E6EAF0">Aa</span></td><td>Body text</td><td>9.3:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#7D869A;background:#E6EAF0">Aa</span></td><td>Muted text</td><td>3.0:1</td><td class="g warn">AA large only</td></tr><tr><td><span class="pair" style="color:#BEC5D1;background:#E6EAF0">Aa</span></td><td>Edge shadow (non-text)</td><td>1.4:1</td><td class="g bad">Fails</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-05-neumorphic-soft.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">06<small>/15</small></span><div><h2>The Omnex Gazette</h2><p>A broadsheet newspaper: masthead, section bar, column rules, and answers set like articles.</p></div><div class="tags"><span>Light</span><span>Masthead + columns</span><span>Density: Medium</span><span>Effort: Med</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-06-editorial-serif.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#F3EEE3"></i><span>Newsprint</span><code>#F3EEE3</code></div><div><i style="background:#1B1A17"></i><span>Ink</span><code>#1B1A17</code></div><div><i style="background:#B3261E"></i><span>Editor Red</span><code>#B3261E</code></div><div><i style="background:#C9C1B0"></i><span>Column Rule</span><code>#C9C1B0</code></div><div><i style="background:#6B655A"></i><span>Caption Gray</span><code>#6B655A</code></div></div>
+    <h4>Typography</h4><p>Playfair Display 700/900 headlines, Source Serif 4 body, Libre Franklin small caps for labels.</p>
+    <h4>Layout pattern</h4><p>Masthead with dateline, section bar for navigation, three newspaper columns: "In this edition" list, the chat as an article, and a "Briefs" sidebar.</p>
+    <h4>Best for</h4><p>Long-form reading, research, and writing workflows; makes AI answers feel considered and citable.</p>
+    <h4>Trade-offs</h4><p>Serif body at small sizes is less crisp on low-DPI Windows screens; chat feels less "live."</p>
+    <h4>Accessibility</h4><p>High ink-on-paper contrast. Drop caps and small caps need real text (not images) for screen readers.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#1B1A17;background:#F3EEE3">Aa</span></td><td>Body text</td><td>15.0:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#B3261E;background:#F3EEE3">Aa</span></td><td>Editor red</td><td>5.6:1</td><td class="g">AA</td></tr><tr><td><span class="pair" style="color:#6B655A;background:#F3EEE3">Aa</span></td><td>Captions</td><td>5.0:1</td><td class="g">AA</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-06-editorial-serif.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">07<small>/15</small></span><div><h2>Neon HUD (Split View)</h2><p>A cyberpunk heads-up display with angled frames and neon edges; shows the split view with two models racing.</p></div><div class="tags"><span>Dark</span><span>HUD + split canvas</span><span>Density: High</span><span>Effort: High</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-07-cyberpunk-hud.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#05060A"></i><span>Black Ice</span><code>#05060A</code></div><div><i style="background:#00F0FF"></i><span>Neon Cyan</span><code>#00F0FF</code></div><div><i style="background:#FF2A6D"></i><span>Hot Magenta</span><code>#FF2A6D</code></div><div><i style="background:#FCEE0A"></i><span>Volt Yellow</span><code>#FCEE0A</code></div><div><i style="background:#0E1A24"></i><span>Hull</span><code>#0E1A24</code></div></div>
+    <h4>Typography</h4><p>Orbitron 700 for labels, Rajdhani 500/600 for body, Share Tech Mono for telemetry.</p>
+    <h4>Layout pattern</h4><p>Segmented HUD top bar, a narrow channel list, and a split canvas with two chat channels (cloud vs local) sharing one broadcast composer.</p>
+    <h4>Best for</h4><p>Showcasing split view and model comparison; appeals to gamers and enthusiasts running local models.</p>
+    <h4>Trade-offs</h4><p>Visual noise and clip-path frames raise implementation cost; can feel gimmicky for business users.</p>
+    <h4>Accessibility</h4><p>Neon on black is high contrast, but glow and scanlines reduce legibility. Respect prefers-reduced-motion and offer a "no effects" toggle.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#C8F7FF;background:#05060A">Aa</span></td><td>Body text</td><td>17.6:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#FF2A6D;background:#05060A">Aa</span></td><td>Magenta</td><td>5.6:1</td><td class="g">AA</td></tr><tr><td><span class="pair" style="color:#00F0FF;background:#0E1A24">Aa</span></td><td>Cyan on hull</td><td>12.5:1</td><td class="g">AAA</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-07-cyberpunk-hud.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">08<small>/15</small></span><div><h2>Nordic Paper</h2><p>Warm off-white paper, sage and clay accents, lots of air; the app gets out of the way.</p></div><div class="tags"><span>Light</span><span>Focus column + drawer</span><span>Density: Low</span><span>Effort: Low</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-08-nordic-paper.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#F7F5F0"></i><span>Linen</span><code>#F7F5F0</code></div><div><i style="background:#2B2B28"></i><span>Charcoal</span><code>#2B2B28</code></div><div><i style="background:#5F7359"></i><span>Sage</span><code>#5F7359</code></div><div><i style="background:#B0603F"></i><span>Clay</span><code>#B0603F</code></div><div><i style="background:#E6E1D8"></i><span>Hairline</span><code>#E6E1D8</code></div></div>
+    <h4>Typography</h4><p>Manrope 300/500/700 UI and body; Fraunces 400 for the conversation title.</p>
+    <h4>Layout pattern</h4><p>Minimal top bar with breadcrumb and command hint, a text-only conversation drawer, and a centered 680 px reading column with an underline composer.</p>
+    <h4>Best for</h4><p>Writing, thinking, and long sessions; lowest visual fatigue; easiest to ship as a CSS-variable theme.</p>
+    <h4>Trade-offs</h4><p>Hides navigation behind a menu; low density shows fewer conversations at once.</p>
+    <h4>Accessibility</h4><p>Light-gray meta text (#8C887F) is about 3.4:1; use it only for 14 px+ bold or non-essential text.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#2B2B28;background:#F7F5F0">Aa</span></td><td>Body text</td><td>13.0:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#8C887F;background:#F7F5F0">Aa</span></td><td>Meta text</td><td>3.2:1</td><td class="g warn">AA large only</td></tr><tr><td><span class="pair" style="color:#5F7359;background:#F7F5F0">Aa</span></td><td>Sage accent</td><td>4.7:1</td><td class="g">AA</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-08-nordic-paper.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">09<small>/15</small></span><div><h2>Material Tonal</h2><p>Material 3 style: tonal color surfaces, pill indicators, big rounded cards, chips, and a FAB.</p></div><div class="tags"><span>Light</span><span>Nav rail + list-detail</span><span>Density: Medium</span><span>Effort: Low</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-09-material-you.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#FEF7FF"></i><span>Surface</span><code>#FEF7FF</code></div><div><i style="background:#6750A4"></i><span>Primary</span><code>#6750A4</code></div><div><i style="background:#EADDFF"></i><span>Primary Container</span><code>#EADDFF</code></div><div><i style="background:#FFD8E4"></i><span>Tertiary Container</span><code>#FFD8E4</code></div><div><i style="background:#1D1B20"></i><span>On Surface</span><code>#1D1B20</code></div></div>
+    <h4>Typography</h4><p>Roboto 400/500; Material type scale (Title Large 22, Body Large 16, Label 14).</p>
+    <h4>Layout pattern</h4><p>Navigation rail with FAB and pill indicators, a list pane with a search bar and colored avatars, and a detail pane with an app bar, chips, and tonal message cards.</p>
+    <h4>Best for</h4><p>A familiar, accessible default; maps cleanly to CSS variables and dynamic accent colors.</p>
+    <h4>Trade-offs</h4><p>Looks like many other apps; Android visual language can feel off on Windows.</p>
+    <h4>Accessibility</h4><p>Tonal pairs are designed for 4.5:1+ (on-container colors). Keep icon-only rail items labeled.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#1D1B20;background:#FEF7FF">Aa</span></td><td>Body text</td><td>16.2:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#21005D;background:#EADDFF">Aa</span></td><td>On primary container</td><td>13.3:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#FFFFFF;background:#6750A4">Aa</span></td><td>On primary</td><td>6.4:1</td><td class="g">AA</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-09-material-you.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">10<small>/15</small></span><div><h2>Bento Board</h2><p>The chat is one tile in a bento grid of live widgets: models, usage, local runtimes, and automations.</p></div><div class="tags"><span>Dark</span><span>Tiles</span><span>Density: High</span><span>Effort: Med</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-10-bento-dashboard.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#0E0E10"></i><span>Carbon</span><code>#0E0E10</code></div><div><i style="background:#18181B"></i><span>Tile</span><code>#18181B</code></div><div><i style="background:#C6F432"></i><span>Lime</span><code>#C6F432</code></div><div><i style="background:#FF7A1A"></i><span>Signal Orange</span><code>#FF7A1A</code></div><div><i style="background:#5B8CFF"></i><span>Cobalt</span><code>#5B8CFF</code></div></div>
+    <h4>Typography</h4><p>Space Grotesk 400/500/700; big numerals at 40 px for stats.</p>
+    <h4>Layout pattern</h4><p>Thin top bar with nav pills; a 4-column bento grid where the chat tile spans two columns and the full height beside conversation, model, usage, and runtime tiles.</p>
+    <h4>Best for</h4><p>Users who juggle many providers and want status at a glance; a strong Overview screen candidate.</p>
+    <h4>Trade-offs</h4><p>Chat gets less width; tiles need responsive rules for small windows.</p>
+    <h4>Accessibility</h4><p>Lime on carbon is very high contrast; avoid lime-on-white in light mode. Charts need text values.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#F4F4F5;background:#18181B">Aa</span></td><td>Body text</td><td>16.1:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#A1A1AA;background:#18181B">Aa</span></td><td>Muted</td><td>6.9:1</td><td class="g">AA</td></tr><tr><td><span class="pair" style="color:#0E0E10;background:#C6F432">Aa</span></td><td>Text on lime</td><td>15.0:1</td><td class="g">AAA</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-10-bento-dashboard.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">11<small>/15</small></span><div><h2>Spatial Panels</h2><p>visionOS-inspired floating windows with depth, a vertical ornament tab bar, and soft environment light.</p></div><div class="tags"><span>Dark</span><span>Floating windows + ornament</span><span>Density: Low</span><span>Effort: High</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-11-spatial-floating.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#2B3A55"></i><span>Dusk Sky</span><code>#2B3A55</code></div><div><i style="background:#5A5A6626"></i><span>Glass</span><code>#5A5A6626</code></div><div><i style="background:#FFFFFF"></i><span>Vibrant White</span><code>#FFFFFF</code></div><div><i style="background:#C9CBD6"></i><span>Secondary</span><code>#C9CBD6</code></div><div><i style="background:#3B9CFF"></i><span>Focus Blue</span><code>#3B9CFF</code></div></div>
+    <h4>Typography</h4><p>Inter 400/600 with tight tracking; 17 px body, 28 px window titles.</p>
+    <h4>Layout pattern</h4><p>An ornament tab bar floats left of the main chat window; the conversation list sits behind it in perspective; a model card floats right; a window grabber sits below.</p>
+    <h4>Best for</h4><p>A future-facing hero look and large high-DPI displays; depth helps separate tasks.</p>
+    <h4>Trade-offs</h4><p>Heavy blur and transforms are costly in WebView2; perspective wastes space on small laptops.</p>
+    <h4>Accessibility</h4><p>White on translucent glass is approx. 7:1 here but varies with the backdrop. Offer solid-panel and reduced-motion modes.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#FFFFFF;background:#3E4256">Aa</span></td><td>Text on glass (approx.)</td><td>9.9:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#C9CBD6;background:#3E4256">Aa</span></td><td>Secondary on glass</td><td>6.1:1</td><td class="g">AA</td></tr><tr><td><span class="pair" style="color:#FFFFFF;background:#3B9CFF">Aa</span></td><td>On focus blue</td><td>2.8:1</td><td class="g bad">Fails</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-11-spatial-floating.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">12<small>/15</small></span><div><h2>E-Ink High Contrast</h2><p>Pure black on white, thick rules, no gradients or gray: legibility first, like an e-reader.</p></div><div class="tags"><span>Light</span><span>Top tabs + two columns</span><span>Density: Low</span><span>Effort: Low</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-12-eink-contrast.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#FFFFFF"></i><span>White</span><code>#FFFFFF</code></div><div><i style="background:#000000"></i><span>Black</span><code>#000000</code></div><div><i style="background:#000000"></i><span>Dither</span><code>#000000 25%</code></div><div><i style="background:#000000"></i><span>Focus</span><code>#000000</code></div><div><i style="background:#F5F5F0"></i><span>Paper (alt)</span><code>#F5F5F0</code></div></div>
+    <h4>Typography</h4><p>Atkinson Hyperlegible 400/700; 20 px body, 30 px headings.</p>
+    <h4>Layout pattern</h4><p>Boxed top tabs, a two-column body with a heavy-bordered conversation list and a large-type chat, and a full-width boxed composer.</p>
+    <h4>Best for</h4><p>Accessibility mode, low vision users, bright rooms, and Windows High Contrast parity.</p>
+    <h4>Trade-offs</h4><p>No color coding for providers or status; looks austere as a default.</p>
+    <h4>Accessibility</h4><p>21:1 contrast throughout. State is shown with fill inversion and text, never with color.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#000000;background:#FFFFFF">Aa</span></td><td>Body text</td><td>21.0:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#FFFFFF;background:#000000">Aa</span></td><td>Inverted tab</td><td>21.0:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#000000;background:#F5F5F0">Aa</span></td><td>Alt paper</td><td>19.2:1</td><td class="g">AAA</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-12-eink-contrast.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">13<small>/15</small></span><div><h2>Synthwave Command</h2><p>Command-palette-first: a keyboard launcher drives everything, set against an 80s sunset grid.</p></div><div class="tags"><span>Dark</span><span>Command palette first</span><span>Density: Medium</span><span>Effort: Med</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-13-synthwave-palette.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#1A0B2E"></i><span>Midnight Plum</span><code>#1A0B2E</code></div><div><i style="background:#FF2E88"></i><span>Hot Pink</span><code>#FF2E88</code></div><div><i style="background:#FF9E3D"></i><span>Sunset Orange</span><code>#FF9E3D</code></div><div><i style="background:#2DE2E6"></i><span>Laser Cyan</span><code>#2DE2E6</code></div><div><i style="background:#F8E9FF"></i><span>Haze</span><code>#F8E9FF</code></div></div>
+    <h4>Typography</h4><p>Audiowide for display, Outfit 400/600 for UI and body.</p>
+    <h4>Layout pattern</h4><p>No sidebar. A persistent command panel (search, keycap navigation grid, recent conversations) sits left; the chat floats right over a sunset and perspective grid.</p>
+    <h4>Best for</h4><p>Keyboard-centric users and a memorable brand moment; makes Ctrl+K discoverable.</p>
+    <h4>Trade-offs</h4><p>Decorative background competes with content; retro styling may date quickly.</p>
+    <h4>Accessibility</h4><p>Pink on plum passes for large text only (approx. 4.4:1). Body text stays on the dark panel at 14:1+.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#F8E9FF;background:#1A0B2E">Aa</span></td><td>Body text</td><td>16.0:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#FF2E88;background:#1A0B2E">Aa</span></td><td>Hot pink</td><td>5.3:1</td><td class="g">AA</td></tr><tr><td><span class="pair" style="color:#2DE2E6;background:#1A0B2E">Aa</span></td><td>Cyan</td><td>11.6:1</td><td class="g">AAA</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-13-synthwave-palette.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">14<small>/15</small></span><div><h2>Clinical Calm</h2><p>A calm, trustworthy clinical workspace in teal and slate with visible privacy and routing state.</p></div><div class="tags"><span>Light</span><span>Sidebar + 3 panes + inspector</span><span>Density: Medium</span><span>Effort: Low</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-14-clinical-teal.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#F5F9F9"></i><span>Mist</span><code>#F5F9F9</code></div><div><i style="background:#0F766E"></i><span>Teal 700</span><code>#0F766E</code></div><div><i style="background:#CCFBF1"></i><span>Teal 100</span><code>#CCFBF1</code></div><div><i style="background:#1E293B"></i><span>Slate 800</span><code>#1E293B</code></div><div><i style="background:#B45309"></i><span>Amber 700</span><code>#B45309</code></div></div>
+    <h4>Typography</h4><p>IBM Plex Sans 400/500/600; IBM Plex Mono for IDs and timestamps.</p>
+    <h4>Layout pattern</h4><p>Labeled left sidebar, conversation list with status tags, chat with a structured answer card, and a right inspector for model, data residency, and audit trail; privacy chips in the header.</p>
+    <h4>Best for</h4><p>Regulated and healthcare settings; makes local vs cloud routing and audit state explicit.</p>
+    <h4>Trade-offs</h4><p>Conservative look; the inspector pane reduces chat width on 1366 px laptops.</p>
+    <h4>Accessibility</h4><p>Teal 700 on white is about 5.5:1. Status chips pair color with an icon and text.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#1E293B;background:#FFFFFF">Aa</span></td><td>Body text</td><td>14.6:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#0F766E;background:#FFFFFF">Aa</span></td><td>Teal 700</td><td>5.5:1</td><td class="g">AA</td></tr><tr><td><span class="pair" style="color:#64748B;background:#F5F9F9">Aa</span></td><td>Muted</td><td>4.5:1</td><td class="g warn">AA large only</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-14-clinical-teal.html</div>
+</section>
+<section class="pg look">
+  <div class="lh"><span class="no">15<small>/15</small></span><div><h2>Pastel Playground</h2><p>Rounded, bouncy, and friendly: sticker-like conversation cards, candy pastels, and a floating bottom dock.</p></div><div class="tags"><span>Light</span><span>Bottom dock</span><span>Density: Low</span><span>Effort: Med</span></div></div>
+  <div class="lb"><img class="shot" src="shots/look-15-pastel-dock.png">
+  <div class="meta">
+    <h4>Palette</h4><div class="sw"><div><i style="background:#FFF6EE"></i><span>Cream</span><code>#FFF6EE</code></div><div><i style="background:#FFB4A2"></i><span>Peach</span><code>#FFB4A2</code></div><div><i style="background:#B8F2D0"></i><span>Mint</span><code>#B8F2D0</code></div><div><i style="background:#D9C8FF"></i><span>Lavender</span><code>#D9C8FF</code></div><div><i style="background:#2E2A3B"></i><span>Ink Plum</span><code>#2E2A3B</code></div></div>
+    <h4>Typography</h4><p>Fredoka 500/600 for headings and labels, Nunito 400/700 for body.</p>
+    <h4>Layout pattern</h4><p>Floating bottom dock for navigation; tilted sticky-note conversation cards on the left; a big rounded chat card in the center-right.</p>
+    <h4>Best for</h4><p>Students, families, and first-time AI users; lowers intimidation of a multi-model tool.</p>
+    <h4>Trade-offs</h4><p>Can read as unserious for professional use; pastel fills need dark text everywhere.</p>
+    <h4>Accessibility</h4><p>All text uses Ink Plum on pastels (10:1+). Never put white text on pastel fills.</p>
+    <table class="cr"><tr><td><span class="pair" style="color:#2E2A3B;background:#FFF6EE">Aa</span></td><td>Body text</td><td>13.0:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#2E2A3B;background:#D9C8FF">Aa</span></td><td>Text on lavender</td><td>9.0:1</td><td class="g">AAA</td></tr><tr><td><span class="pair" style="color:#FFFFFF;background:#FFB4A2">Aa</span></td><td>White on peach (avoid)</td><td>1.7:1</td><td class="g bad">Fails</td></tr></table>
+  </div></div>
+  <div class="ft">Omnex design directions · 2026-11-27 · Mockup: design-looks/mockups/look-15-pastel-dock.html</div>
+</section><section class="pg cmp"><h2>Comparison</h2>
+  <p class="note">Effort estimates the work to ship the look in the current React + CSS-variables codebase: Low = token swap and minor CSS; Med = new layout components or effects; High = new window chrome, heavy blur/transform, or custom shapes. Ratings are judgments, not measurements.</p>
+  <table><thead><tr><th>#</th><th>Look</th><th>Light/Dark</th><th>Layout</th><th>Density</th><th>Effort</th><th>Lowest listed contrast</th></tr></thead><tbody>
+  <tr><td>01</td><td><b>TTY/0 Terminal Brutalist</b></td><td>Dark</td><td>Split panes</td><td>High</td><td class="e Med">Med</td><td>10.8:1</td></tr><tr><td>02</td><td><b>Aurora Glass</b></td><td>Dark</td><td>Floating rail + panels</td><td>Medium</td><td class="e Med">Med</td><td>6.8:1</td></tr><tr><td>03</td><td><b>Swiss International Grid</b></td><td>Light</td><td>Top nav + grid</td><td>Medium</td><td class="e Med">Med</td><td>4.8:1</td></tr><tr><td>04</td><td><b>Retro 90s Desktop</b></td><td>Light</td><td>MDI windows + taskbar</td><td>High</td><td class="e High">High</td><td>11.5:1</td></tr><tr><td>05</td><td><b>Neumorphic Soft</b></td><td>Light</td><td>Icon sidebar + cards</td><td>Low</td><td class="e Med">Med</td><td>1.4:1</td></tr><tr><td>06</td><td><b>The Omnex Gazette</b></td><td>Light</td><td>Masthead + columns</td><td>Medium</td><td class="e Med">Med</td><td>5.0:1</td></tr><tr><td>07</td><td><b>Neon HUD (Split View)</b></td><td>Dark</td><td>HUD + split canvas</td><td>High</td><td class="e High">High</td><td>5.6:1</td></tr><tr><td>08</td><td><b>Nordic Paper</b></td><td>Light</td><td>Focus column + drawer</td><td>Low</td><td class="e Low">Low</td><td>3.2:1</td></tr><tr><td>09</td><td><b>Material Tonal</b></td><td>Light</td><td>Nav rail + list-detail</td><td>Medium</td><td class="e Low">Low</td><td>6.4:1</td></tr><tr><td>10</td><td><b>Bento Board</b></td><td>Dark</td><td>Tiles</td><td>High</td><td class="e Med">Med</td><td>6.9:1</td></tr><tr><td>11</td><td><b>Spatial Panels</b></td><td>Dark</td><td>Floating windows + ornament</td><td>Low</td><td class="e High">High</td><td>2.8:1</td></tr><tr><td>12</td><td><b>E-Ink High Contrast</b></td><td>Light</td><td>Top tabs + two columns</td><td>Low</td><td class="e Low">Low</td><td>19.2:1</td></tr><tr><td>13</td><td><b>Synthwave Command</b></td><td>Dark</td><td>Command palette first</td><td>Medium</td><td class="e Med">Med</td><td>5.3:1</td></tr><tr><td>14</td><td><b>Clinical Calm</b></td><td>Light</td><td>Sidebar + 3 panes + inspector</td><td>Medium</td><td class="e Low">Low</td><td>4.5:1</td></tr><tr><td>15</td><td><b>Pastel Playground</b></td><td>Light</td><td>Bottom dock</td><td>Low</td><td class="e Med">Med</td><td>1.7:1</td></tr>
+  </tbody></table>
+  <h4>References</h4>
+  <ol class="refs">
+    <li>[1] W3C, “Web Content Accessibility Guidelines (WCAG) 2.2,” W3C Recommendation, Oct. 2023. [Online]. Available: https://www.w3.org/TR/WCAG22/</li>
+    <li>[2] Google, “Material Design 3,” m3.material.io. [Online]. Available: https://m3.material.io/</li>
+    <li>[3] Apple, “Human Interface Guidelines: Designing for visionOS,” developer.apple.com. [Online]. Available: https://developer.apple.com/design/human-interface-guidelines/designing-for-visionos</li>
+    <li>[4] IEEE Standards Association, <i>IEEE SA – IEEE Style Manual</i>, IEEE, 2021.</li>
+  </ol>
+  <p class="note">Assumptions: palettes, effort ratings, and best-for notes are design judgments. Contrast ratios are computed from the hex pairs listed per look; glass and gradient looks use an approximated backdrop color. Fonts load from Google Fonts at render time with system fallbacks.</p>
+</section></body></html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Clinical Calm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden}
+ul{list-style:none}
+body{background:#F5F9F9;color:#1E293B;font:14.5px/1.55 'IBM Plex Sans',Segoe UI,sans-serif;display:grid;grid-template-rows:60px 1fr;grid-template-columns:220px 280px 1fr 290px}
+.mono{font-family:'IBM Plex Mono',monospace}
+.hdr{grid-column:1/-1;background:#fff;border-bottom:1px solid #E2E8F0;display:flex;align-items:center;padding:0 20px;gap:14px}
+.hdr img{width:36px;height:36px}.hdr .nm{font-weight:600;font-size:17px}.crumb{color:#64748B;margin-left:24px}.crumb b{color:#1E293B;font-weight:500}
+.chip{border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:500;display:flex;gap:6px;align-items:center}
+.ok{background:#CCFBF1;color:#115E59}.wa{background:#FEF3C7;color:#92400E}
+.nav{background:#fff;border-right:1px solid #E2E8F0;padding:16px 12px}
+.ni{display:flex;gap:12px;align-items:center;padding:9px 12px;border-radius:8px;color:#475569;font-weight:500;margin-bottom:2px}.ni i{font-style:normal;width:18px;text-align:center;color:#94A3B8}
+.ni.on{background:#0F766E;color:#fff}.ni.on i{color:#CCFBF1}
+.list{border-right:1px solid #E2E8F0;padding:16px}
+.sh{font-size:12px;font-weight:600;color:#64748B;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;justify-content:space-between}
+.search{background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:8px 12px;color:#64748B;margin-bottom:12px}
+.cv{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;margin-bottom:8px}.cv.on{border-color:#0F766E;box-shadow:0 0 0 3px #CCFBF1}
+.cv b{display:block;font-weight:600}.cv span{color:#64748B;font-size:12.5px}
+.tg{font-size:11px;font-weight:600;border-radius:4px;padding:1px 6px;margin-left:6px}.tg.c{background:#E0F2FE;color:#075985}.tg.l{background:#CCFBF1;color:#115E59}
+.chat{display:flex;flex-direction:column;background:#fff}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:14px 24px;border-bottom:1px solid #E2E8F0}
+.sel{border:1px solid #CBD5E1;border-radius:8px;padding:7px 12px;display:flex;gap:10px;align-items:center;font-weight:500}.sel i{width:8px;height:8px;border-radius:50%;background:#0F766E}
+.msgs{flex:1;padding:20px 28px;display:flex;flex-direction:column;gap:16px}
+.m{display:flex;gap:12px}.av{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.av.u{background:#E2E8F0;color:#334155}.av.a{background:#0F766E;color:#fff}
+.who{font-weight:600;font-size:13.5px}.who span{color:#94A3B8;font-weight:400;margin-left:8px}
+.card{border:1px solid #E2E8F0;border-left:4px solid #0F766E;border-radius:8px;padding:12px 16px;margin-top:6px;background:#F8FAFC}
+.card li{margin:5px 0;padding-left:18px;position:relative}.card li:before{content:'✓';position:absolute;left:0;color:#0F766E;font-weight:600}
+.src{display:flex;gap:8px;margin-top:8px;font-size:12px}.src span{border:1px solid #CBD5E1;border-radius:4px;padding:1px 8px;color:#475569}
+.comp{border-top:1px solid #E2E8F0;padding:14px 24px;display:flex;gap:12px;align-items:center}
+.in{flex:1;border:1px solid #CBD5E1;border-radius:8px;padding:11px 14px;color:#64748B}
+.btn{background:#0F766E;color:#fff;border-radius:8px;padding:10px 18px;font-weight:600}
+.insp{border-left:1px solid #E2E8F0;padding:16px}
+.box{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.kv{display:flex;justify-content:space-between;padding:4px 0;font-size:13px}.kv span:first-child{color:#64748B}
+.au{font-size:12px;padding:5px 0;border-bottom:1px dashed #E2E8F0;color:#475569}
+</style></head><body>
+<header class="hdr"><img src="../assets/omnex-logo.png"><span class="nm">Omnex</span><span class="crumb">Workspace / AI Chat / <b>Q3 release plan</b></span><span style="margin-left:auto" class="chip ok">✓ PHI redaction on</span><span class="chip ok">⌂ Local-first routing</span><span class="chip wa">⚠ 1 provider degraded</span></header>
+<nav class="nav"><div class="ni"><i>◈</i>Overview</div><div class="ni on"><i>✦</i>AI Chat</div><div class="ni"><i>▤</i>Projects</div><div class="ni"><i>⟳</i>Automation</div><div class="ni"><i>⬢</i>Local Models</div><div class="ni"><i>⇄</i>Connections</div><div class="ni"><i>▥</i>Analytics</div><div class="ni"><i>⚙</i>Settings</div><div class="ni"><i>✸</i>What's New</div></nav>
+<section class="list"><div class="sh"><span>Conversations</span><span style="color:#0F766E">+ New</span></div><div class="search">⌕ Filter by title or model</div>
+<div class="cv on"><b>Q3 release plan</b><span>Claude Opus 5.5</span><span class="tg c">CLOUD</span><span style="float:right">now</span></div><div class="cv"><b>SQL tuning: split view</b><span>Claude vs Llama 3.3</span><span class="tg l">LOCAL</span><span style="float:right">1h</span></div><div class="cv"><b>Ollama GPU memory</b><span>llama3.3:70b · local</span><span class="tg l">LOCAL</span><span style="float:right">3h</span></div><div class="cv"><b>Onboarding email draft</b><span>ChatGPT · GPT-5</span><span class="tg c">CLOUD</span><span style="float:right">Yesterday</span></div><div class="cv"><b>Refactor auth module</b><span>Claude Opus 5.5</span><span class="tg c">CLOUD</span><span style="float:right">Mon</span></div><div class="cv"><b>Weekly analytics digest</b><span>LM Studio · Qwen3</span><span class="tg l">LOCAL</span><span style="float:right">Sun</span></div></section>
+<main class="chat"><div class="ch"><div><div style="font-weight:600;font-size:16px">Q3 release plan</div><div class="mono" style="font-size:12px;color:#94A3B8">CONV-2026-1127-0042</div></div><div class="sel"><i></i>Claude Opus 5.5<span style="color:#94A3B8">▾</span></div></div>
+<div class="msgs"><div class="m"><div class="av u">AK</div><div><div class="who">You<span class="mono">10:41</span></div>Summarize the Q3 release plan</div></div>
+<div class="m"><div class="av a"><svg width="16" height="16" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex:none"><polygon points="50,7 87,28.5 87,71.5 50,93 13,71.5 13,28.5" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/></svg></div><div><div class="who">Claude Opus 5.5<span class="mono">10:41 · 1,284 tokens · 2.1 s</span></div><div class="card">Here is the Q3 release plan in three points:<ul class=""><li><span><b>Split view, v0.9 (Aug 14):</b> two chats side by side across any pair of models.</span></li><li><span><b>Local Models:</b> one-click Ollama and LM Studio pulls, with GPU memory hints.</span></li><li><span><b>Automation beta:</b> opens to 500 users in September. Analytics lands in v1.0.</span></li></ul></div><div class="src"><span>▤ roadmap.json</span><span>▤ release-notes.md</span></div></div></div>
+<div class="m"><div class="av u">AK</div><div><div class="who">You<span class="mono">10:42</span></div>Which item carries the most risk?</div></div>
+<div class="m"><div class="av a"><svg width="16" height="16" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex:none"><polygon points="50,7 87,28.5 87,71.5 50,93 13,71.5 13,28.5" fill="none" stroke="#fff" stroke-width="14" stroke-linejoin="round"/></svg></div><div style="max-width:560px"><div class="who">Claude Opus 5.5<span>Responding…</span></div>The Automation beta. It depends on the new job scheduler, which is still in review. Plan a two-week buffer before the September opening. <span style="color:#0F766E">▍</span></div></div></div>
+<div class="comp"><div class="in">Message Claude Opus 5.5…</div><span class="btn">Send</span></div></main>
+<aside class="insp"><div class="sh">Inspector</div><div class="box"><div style="font-weight:600;margin-bottom:6px">Model</div><div class="kv"><span>Name</span><span>Claude Opus 5.5</span></div><div class="kv"><span>Route</span><span>Cloud (US)</span></div><div class="kv"><span>Context</span><span>18k / 1M</span></div></div>
+<div class="box"><div style="font-weight:600;margin-bottom:6px">Data residency</div><div class="kv"><span>Stored</span><span>This device</span></div><div class="kv"><span>Retention</span><span>30 days</span></div><div class="kv"><span>Redaction</span><span style="color:#0F766E">Active</span></div></div>
+<div class="box"><div style="font-weight:600;margin-bottom:6px">Audit trail</div><div class="au mono">10:42:18 stream.start</div><div class="au mono">10:41:04 redact.pass 0 hits</div><div class="au mono">10:41:02 route.cloud anthropic</div></div></aside>
+</body></html>

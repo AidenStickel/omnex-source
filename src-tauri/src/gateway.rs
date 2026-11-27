@@ -1,117 +1,461 @@
-//! Provider gateway. Every chat request passes through here so permission,
-//! budget and offline checks have one choke point. Release 4.0 ships only the
-//! mock adapter (no network); real adapters arrive in 4.1.
+//! Provider gateway: the one path every chat request takes (handbook §16):
+//! validate → offline switch → credentials → budget → privacy firewall →
+//! context builder → adapter stream → persistence + usage.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use tauri::ipc::Channel;
+use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::attachments::{self, Loaded};
 use crate::error::{AppError, AppResult};
-use crate::storage::Db;
+use crate::firewall::{self, Finding};
+use crate::pricing::{self, BudgetStatus};
+use crate::providers::{self, ChatMessage, ChatRequest, Finish, ImagePart, Kind, ModelInfo, Outcome, ProviderDef, ProviderError, Role, Usage};
+use crate::security;
+use crate::storage::{Db, Message};
 
-/// Normalized stream events (handbook step 4.03). Every adapter emits these.
+pub const CONVERSATION_UPDATED: &str = "omnex://conversation-updated";
+
+// ---------- stream events ----------
+
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageInfo {
+    pub input_tokens: Option<u64>,
+    pub output_tokens: Option<u64>,
+    pub cost_usd: Option<f64>,
+}
+
+/// Normalized stream events (handbook step 4.03). Every adapter maps to these.
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase", tag = "event", content = "data")]
 pub enum ChatEvent {
     Started { stream_id: String, message_id: String },
     Delta { text: String },
-    Finished { status: String, error: Option<String> },
+    Finished { status: String, error: Option<String>, usage: Option<UsageInfo> },
 }
 
-#[derive(Serialize, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct ModelInfo {
-    pub id: String,
-    pub label: String,
-}
+pub type Sink = Arc<dyn Fn(ChatEvent) + Send + Sync>;
 
-#[derive(Serialize, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct ProviderInfo {
-    pub id: String,
-    pub label: String,
-    pub kind: String, // "mock" | "local" | "cloud"
-    pub available: bool,
-    pub note: String,
-    pub models: Vec<ModelInfo>,
-}
-
-pub fn providers() -> Vec<ProviderInfo> {
-    let m = |id: &str, label: &str| ModelInfo { id: id.into(), label: label.into() };
-    let planned = |id: &str, label: &str, kind: &str, release: &str| ProviderInfo {
-        id: id.into(),
-        label: label.into(),
-        kind: kind.into(),
-        available: false,
-        note: format!("Adapter planned for release {release}"),
-        models: vec![],
-    };
-    vec![
-        ProviderInfo {
-            id: "mock".into(),
-            label: "Mock AI (offline test)".into(),
-            kind: "mock".into(),
-            available: true,
-            note: "Fake streaming adapter. Sends nothing over the network.".into(),
-            models: vec![
-                m("mock-claude-style", "Mock · Claude-style"),
-                m("mock-chatgpt-style", "Mock · ChatGPT-style"),
-                m("mock-slow", "Mock · Slow stream"),
-            ],
-        },
-        planned("anthropic", "Claude (Anthropic API)", "cloud", "4.1"),
-        planned("openai", "ChatGPT (OpenAI API)", "cloud", "4.1"),
-        planned("ollama", "Ollama", "local", "4.1"),
-        planned("lmstudio", "LM Studio", "local", "4.1"),
-    ]
-}
-
-pub fn validate_model(provider_id: &str, model: &str) -> AppResult<()> {
-    let p = providers()
-        .into_iter()
-        .find(|p| p.id == provider_id)
-        .ok_or_else(|| AppError::Invalid("Unknown provider.".into()))?;
-    if !p.available {
-        return Err(AppError::Invalid(format!("{} is not connected yet. {}", p.label, p.note)));
-    }
-    if !p.models.iter().any(|m| m.id == model) {
-        return Err(AppError::Invalid("Unknown model for this provider.".into()));
-    }
-    Ok(())
-}
-
-/// Active streams, keyed by stream ID, holding a cancel flag.
+/// Active streams: stream ID → (conversation ID, cancel flag).
 #[derive(Default)]
-pub struct Streams(Mutex<HashMap<String, Arc<AtomicBool>>>);
+pub struct Streams(Mutex<HashMap<String, (String, Arc<AtomicBool>)>>);
 
 impl Streams {
-    fn register(&self, id: &str) -> Arc<AtomicBool> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, (String, Arc<AtomicBool>)>> {
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+    pub fn register(&self, id: &str, conversation_id: &str) -> Arc<AtomicBool> {
         let flag = Arc::new(AtomicBool::new(false));
-        self.0.lock().unwrap_or_else(|e| e.into_inner()).insert(id.into(), flag.clone());
+        self.lock().insert(id.into(), (conversation_id.into(), flag.clone()));
         flag
     }
-    fn remove(&self, id: &str) {
-        self.0.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
+    pub fn remove(&self, id: &str) {
+        self.lock().remove(id);
     }
     pub fn cancel(&self, id: &str) -> bool {
-        match self.0.lock().unwrap_or_else(|e| e.into_inner()).get(id) {
-            Some(f) => {
+        match self.lock().get(id) {
+            Some((_, f)) => {
                 f.store(true, Ordering::SeqCst);
                 true
             }
             None => false,
         }
     }
+    pub fn cancel_all(&self) -> usize {
+        let g = self.lock();
+        g.values().for_each(|(_, f)| f.store(true, Ordering::SeqCst));
+        g.len()
+    }
     pub fn active(&self) -> usize {
-        self.0.lock().unwrap_or_else(|e| e.into_inner()).len()
+        self.lock().len()
+    }
+    #[allow(dead_code)] // idle detection (4.4)
+    pub fn active_in(&self, conversation_id: &str) -> bool {
+        self.lock().values().any(|(c, _)| c == conversation_id)
     }
 }
 
-fn mock_reply(model: &str, prompt: &str) -> String {
+// ---------- provider config + model cache ----------
+
+#[derive(Default)]
+pub struct ModelCache(pub Mutex<HashMap<String, (Instant, Vec<ModelInfo>)>>);
+
+pub fn endpoint(db: &Db, d: &ProviderDef) -> String {
+    db.provider_endpoint(d.id).ok().flatten().filter(|e| !e.trim().is_empty()).unwrap_or_else(|| d.default_endpoint.to_string())
+}
+
+fn key_for(d: &ProviderDef) -> AppResult<Option<String>> {
+    if !d.needs_key {
+        return Ok(None);
+    }
+    security::read(d.id)
+}
+
+pub fn offline(db: &Db) -> bool {
+    db.setting_get("offline.enabled").ok().flatten().as_deref() == Some("1")
+}
+
+fn firewall_on(db: &Db) -> bool {
+    db.setting_get("privacy.firewall").ok().flatten().as_deref() != Some("0")
+}
+
+async fn models_for(app: &AppHandle, d: &'static ProviderDef, refresh: bool) -> Result<Vec<ModelInfo>, ProviderError> {
+    let cache = app.state::<ModelCache>();
+    if !refresh
+        && let Some((at, m)) = cache.0.lock().unwrap_or_else(|e| e.into_inner()).get(d.id)
+        && at.elapsed() < Duration::from_secs(600)
+    {
+        return Ok(m.clone());
+    }
+    let db = app.state::<Db>();
+    let ep = endpoint(&db, d);
+    let key = key_for(d).map_err(|e| ProviderError::Auth(e.to_string()))?;
+    if d.needs_key && key.is_none() {
+        return Err(ProviderError::Auth("No API key saved.".into()));
+    }
+    let models = providers::list_models(d, &ep, key.as_deref()).await?;
+    cache.0.lock().unwrap_or_else(|e| e.into_inner()).insert(d.id.into(), (Instant::now(), models.clone()));
+    Ok(models)
+}
+
+fn cached_context(app: &AppHandle, d: &ProviderDef, model: &str) -> u64 {
+    app.state::<ModelCache>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(d.id)
+        .and_then(|(_, ms)| ms.iter().find(|m| m.id == model).and_then(|m| m.context_tokens))
+        .unwrap_or(d.default_context)
+}
+
+fn max_output(d: &ProviderDef, model: &str) -> u32 {
+    match d.api {
+        providers::Api::Anthropic if model.starts_with("claude-3") => 8_192,
+        providers::Api::Anthropic => 64_000,
+        providers::Api::Ollama | providers::Api::OpenAiCompat if d.kind == Kind::Local => 4_096,
+        _ => 0, // provider default
+    }
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderStatus {
+    pub id: String,
+    pub label: String,
+    pub kind: Kind,
+    pub endpoint: String,
+    pub default_endpoint: String,
+    pub needs_key: bool,
+    pub has_key: bool,
+    /// Local: server answered. Cloud: key saved. Mock: always.
+    pub available: bool,
+    pub detail: String,
+    pub blocked_by_offline: bool,
+}
+
+/// Local AI Detection (71): probes local servers with a short timeout.
+#[tauri::command]
+pub async fn provider_status_list(app: AppHandle) -> AppResult<Vec<ProviderStatus>> {
+    let db = app.state::<Db>();
+    let off = offline(&db);
+    let mut out = Vec::new();
+    for d in providers::PROVIDERS {
+        let ep = endpoint(&db, d);
+        let has_key = d.needs_key && security::status(d.id).map(|s| s.stored).unwrap_or(false);
+        let (available, detail) = match d.kind {
+            Kind::Mock => (true, "Built-in test adapter. Sends nothing over the network.".to_string()),
+            Kind::Cloud => {
+                if has_key { (true, "API key saved".into()) } else { (false, "Add an API key to connect".into()) }
+            }
+            Kind::Local => match tokio::time::timeout(Duration::from_millis(2500), models_for(&app, d, true)).await {
+                Ok(Ok(m)) => (true, format!("Running · {} model{}", m.len(), if m.len() == 1 { "" } else { "s" })),
+                Ok(Err(e)) => (false, format!("Not detected at {ep} ({})", short(&e.message()))),
+                Err(_) => (false, format!("Not detected at {ep} (timed out)")),
+            },
+        };
+        let kind = if d.kind == Kind::Local && !providers::is_loopback(&ep) { Kind::Cloud } else { d.kind };
+        out.push(ProviderStatus {
+            id: d.id.into(),
+            label: d.label.into(),
+            kind,
+            endpoint: ep,
+            default_endpoint: d.default_endpoint.into(),
+            needs_key: d.needs_key,
+            has_key,
+            available,
+            detail,
+            blocked_by_offline: off && kind == Kind::Cloud,
+        });
+    }
+    Ok(out)
+}
+
+fn short(s: &str) -> String {
+    let s: String = s.chars().take(80).collect();
+    s
+}
+
+#[tauri::command]
+pub async fn provider_models(app: AppHandle, provider_id: String, refresh: bool) -> AppResult<Vec<ModelInfo>> {
+    let d = providers::def(&provider_id).ok_or_else(|| AppError::Invalid("Unknown provider.".into()))?;
+    models_for(&app, d, refresh).await.map_err(|e| AppError::Invalid(e.message()))
+}
+
+#[tauri::command]
+pub fn provider_set_endpoint(app: AppHandle, provider_id: String, endpoint: String) -> AppResult<()> {
+    let d = providers::def(&provider_id).ok_or_else(|| AppError::Invalid("Unknown provider.".into()))?;
+    if d.kind == Kind::Mock {
+        return Err(AppError::Invalid("The mock adapter has no endpoint.".into()));
+    }
+    let ep = endpoint.trim().trim_end_matches('/').to_string();
+    if !ep.is_empty() {
+        let url = reqwest::Url::parse(&ep).map_err(|_| AppError::Invalid("Enter a full URL, e.g. http://localhost:11434".into()))?;
+        let ok_scheme = url.scheme() == "https" || (url.scheme() == "http" && d.kind == Kind::Local);
+        if !ok_scheme {
+            return Err(AppError::Invalid("Cloud endpoints must use https.".into()));
+        }
+    }
+    let db = app.state::<Db>();
+    db.provider_set_endpoint(d.id, if ep.is_empty() { None } else { Some(&ep) })?;
+    app.state::<ModelCache>().0.lock().unwrap_or_else(|e| e.into_inner()).remove(d.id);
+    db.audit("provider.endpoint", &format!("{} {}", d.id, if ep.is_empty() { "default" } else { &ep }))
+}
+
+// ---------- planning (preflight) ----------
+
+#[derive(Serialize, Clone, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextSummary {
+    pub messages_sent: usize,
+    pub messages_dropped: usize,
+    pub text_attachments: usize,
+    pub images: usize,
+    pub system_chars: usize,
+    pub context_tokens: u64,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Preflight {
+    pub provider_label: String,
+    pub kind: Kind,
+    pub model: String,
+    pub est_input_tokens: u64,
+    pub est_cost_usd: Option<f64>,
+    pub price_known: bool,
+    pub budget: BudgetStatus,
+    pub findings: Vec<Finding>,
+    pub blocked: Option<String>,
+    pub needs_consent: bool,
+    pub context: ContextSummary,
+    pub warnings: Vec<String>,
+}
+
+pub struct Plan {
+    pub def: &'static ProviderDef,
+    pub endpoint: String,
+    pub kind: Kind,
+    pub request: ChatRequest,
+    pub preflight: Preflight,
+}
+
+/// New user input not yet stored.
+pub struct Pending<'a> {
+    pub text: &'a str,
+    pub attachment_ids: &'a [String],
+}
+
+fn attachment_block(name: &str, text: &str) -> String {
+    format!("\n\n<attachment name=\"{}\">\n{}\n</attachment>", name.replace('"', "'"), text)
+}
+
+/// Builds the outgoing request from conversation history (+ optional new
+/// input) under the model's context budget, newest messages first.
+pub fn build_plan(
+    app: &AppHandle,
+    conversation_id: &str,
+    provider_id: &str,
+    model: &str,
+    pending: Option<Pending<'_>>,
+) -> AppResult<Plan> {
+    let db = app.state::<Db>();
+    let d = providers::def(provider_id).ok_or_else(|| AppError::Invalid("Unknown provider.".into()))?;
+    if model.trim().is_empty() {
+        return Err(AppError::Invalid("Choose a model first.".into()));
+    }
+    if d.kind == Kind::Mock && !providers::mock_models().iter().any(|m| m.id == model) {
+        return Err(AppError::Invalid("Unknown mock model.".into()));
+    }
+    let ep = endpoint(&db, d);
+    let kind = providers::effective_kind(d, &ep, model);
+    let ctx_tokens = cached_context(app, d, model);
+    let max_tokens = max_output(d, model);
+    let reserve = (max_tokens as u64).min(ctx_tokens / 4).max(ctx_tokens / 8);
+    let system: Option<String> = crate::context::system_prompt(&db, conversation_id, kind)?;
+    let mut summary = ContextSummary { context_tokens: ctx_tokens, system_chars: system.as_ref().map_or(0, |s| s.len()), ..Default::default() };
+    let mut budget_left = ctx_tokens.saturating_sub(reserve).saturating_sub(pricing::estimate_tokens(system.as_deref().unwrap_or("")));
+
+    // Collect candidate turns oldest → newest.
+    let history: Vec<Message> = db.messages(conversation_id)?;
+    let mut turns: Vec<(Role, String, Vec<String>)> = Vec::new(); // role, text, attachment message id
+    for m in &history {
+        let role = match m.role.as_str() {
+            "user" => Role::User,
+            "assistant" => Role::Assistant,
+            _ => continue,
+        };
+        if role == Role::Assistant && (m.content.trim().is_empty() || m.status == "streaming") {
+            continue;
+        }
+        let atts = if m.attachments.is_empty() { vec![] } else { vec![m.id.clone()] };
+        turns.push((role, m.content.clone(), atts));
+    }
+
+    let mut pending_atts = Vec::new();
+    let mut new_user: Option<ChatMessage> = None;
+    if let Some(p) = &pending {
+        for id in p.attachment_ids {
+            let row = db.attachment_pending(id)?.ok_or_else(|| AppError::Invalid("Attachment not found or already sent.".into()))?;
+            pending_atts.push(row);
+        }
+        let mut text = p.text.to_string();
+        let mut images = Vec::new();
+        for a in &pending_atts {
+            match attachments::load(&a.path, &a.info.name, &a.info.kind, &a.info.mime)? {
+                Loaded::Text { name, text: t } => {
+                    text.push_str(&attachment_block(&name, &t));
+                    summary.text_attachments += 1;
+                }
+                Loaded::Image { media_type, base64 } => {
+                    images.push(ImagePart { media_type, base64 });
+                    summary.images += 1;
+                }
+            }
+        }
+        if text.trim().is_empty() && !images.is_empty() {
+            text = "(image attached)".into();
+        }
+        let cost = pricing::estimate_tokens(&text) + images.len() as u64 * 1_600;
+        budget_left = budget_left.saturating_sub(cost);
+        new_user = Some(ChatMessage { role: Role::User, text, images });
+    }
+
+    // Newest-first fill. The latest stored user turn keeps its images when there is no pending input.
+    let mut picked: Vec<ChatMessage> = Vec::new();
+    let latest_user_idx = turns.iter().rposition(|t| t.0 == Role::User);
+    for (i, (role, text, att_ids)) in turns.iter().enumerate().rev() {
+        let mut full = text.clone();
+        let mut images = Vec::new();
+        for mid in att_ids {
+            for a in db.attachments_for_message(mid)? {
+                match attachments::load(&a.path, &a.info.name, &a.info.kind, &a.info.mime) {
+                    Ok(Loaded::Text { name, text: t }) => {
+                        full.push_str(&attachment_block(&name, &t));
+                        summary.text_attachments += 1;
+                    }
+                    Ok(Loaded::Image { media_type, base64 }) if new_user.is_none() && Some(i) == latest_user_idx => {
+                        images.push(ImagePart { media_type, base64 });
+                        summary.images += 1;
+                    }
+                    Ok(Loaded::Image { .. }) => full.push_str("\n[image attached earlier]"),
+                    Err(_) => full.push_str(&format!("\n[attachment {} is missing]", a.info.name)),
+                }
+            }
+        }
+        let cost = pricing::estimate_tokens(&full) + images.len() as u64 * 1_600;
+        if cost > budget_left && !picked.is_empty() {
+            summary.messages_dropped = i + 1;
+            break;
+        }
+        budget_left = budget_left.saturating_sub(cost);
+        picked.push(ChatMessage { role: *role, text: full, images });
+    }
+    picked.reverse();
+    if let Some(u) = new_user {
+        picked.push(u);
+    }
+    while picked.first().is_some_and(|m| m.role == Role::Assistant) {
+        picked.remove(0);
+        summary.messages_dropped += 1;
+    }
+    if picked.is_empty() || picked.last().map(|m| m.role) != Some(Role::User) {
+        return Err(AppError::Invalid("Nothing to send.".into()));
+    }
+    summary.messages_sent = picked.len();
+
+    // ---- estimates and policy ----
+    let outgoing: String = system.iter().cloned().chain(picked.iter().map(|m| m.text.clone())).collect::<Vec<_>>().join("\n");
+    let est_input = pricing::estimate_tokens(&outgoing) + summary.images as u64 * 1_600;
+    let price = pricing::price(&db, d.id, model, kind);
+    let est_cost = price.map(|p| pricing::cost(p, est_input, 500));
+    let budget = pricing::budget_status(&db)?;
+    let mut warnings = Vec::new();
+    let mut blocked = None;
+
+    if kind == Kind::Cloud && offline(&db) {
+        blocked = Some("Offline mode is on. Cloud models are blocked; use a local model or turn offline mode off.".to_string());
+    }
+    if blocked.is_none() && kind == Kind::Cloud && crate::context::project_offline_only(&db, conversation_id)? {
+        blocked = Some("This project is set to offline only. Use a local model.".to_string());
+    }
+    if blocked.is_none() && d.needs_key && !security::status(d.id).map(|s| s.stored).unwrap_or(false) {
+        blocked = Some(format!("No API key saved for {}. Add one in Connections.", d.label));
+    }
+    if blocked.is_none() && kind == Kind::Cloud {
+        if let Some(limit) = budget.limit_usd {
+            if budget.spent_usd >= limit {
+                blocked = Some(format!("Monthly budget reached (${:.2} of ${:.2}). Raise it in Settings to continue.", budget.spent_usd, limit));
+            } else if let Some(c) = est_cost
+                && budget.spent_usd + c > limit
+            {
+                blocked = Some(format!("This request (~${c:.4}) would exceed the monthly budget (${:.2} left).", limit - budget.spent_usd));
+            }
+        }
+        if price.is_none() {
+            warnings.push(format!("No price is set for {model}, so its cost can't be counted toward the budget. Add one in Settings → Spending."));
+        }
+    }
+    if kind == Kind::Cloud && d.kind == Kind::Local {
+        warnings.push("This local server is sending the request to a cloud-hosted model.".into());
+    }
+    if summary.messages_dropped > 0 {
+        warnings.push(format!("{} older messages don't fit this model's context and won't be sent.", summary.messages_dropped));
+    }
+    let findings = if kind == Kind::Cloud && firewall_on(&db) { firewall::scan(&outgoing) } else { vec![] };
+    let needs_consent = !findings.is_empty();
+
+    let request = ChatRequest { model: model.to_string(), system, messages: picked, max_tokens };
+    Ok(Plan {
+        def: d,
+        endpoint: ep,
+        kind,
+        request,
+        preflight: Preflight {
+            provider_label: d.label.into(),
+            kind,
+            model: model.into(),
+            est_input_tokens: est_input,
+            est_cost_usd: est_cost,
+            price_known: price.is_some(),
+            budget,
+            findings,
+            blocked,
+            needs_consent,
+            context: summary,
+            warnings,
+        },
+    })
+}
+
+// ---------- running ----------
+
+fn mock_reply(model: &str, prompt: &str, history_len: usize) -> String {
     let persona = match model {
         "mock-claude-style" => "Claude-style mock",
         "mock-chatgpt-style" => "ChatGPT-style mock",
@@ -119,60 +463,263 @@ fn mock_reply(model: &str, prompt: &str) -> String {
     };
     let preview: String = prompt.chars().take(160).collect();
     format!(
-        "This is the **{persona}** answering from the Omnex test adapter. \
-         No data left your computer.\n\nYou wrote: \"{preview}\"\n\n\
-         Real providers (Claude, ChatGPT, Ollama, LM Studio) connect in release 4.1. \
-         Until then this adapter exercises streaming, stop, regenerate, persistence \
-         and error handling. Type /error to simulate a provider failure."
+        "This is the **{persona}** answering from the Omnex test adapter. No data left your computer.\n\n\
+         You wrote: \"{preview}\"\n\nI received {history_len} message(s) of context. \
+         Connect Ollama, LM Studio, Claude or ChatGPT in Connections to talk to a real model. \
+         Type /error to simulate a provider failure."
     )
 }
 
-/// Streams a mock reply into `channel`, persisting the final message.
-/// Runs on the async runtime; returns when the stream ends.
-#[allow(clippy::too_many_arguments)]
-pub async fn run_mock_stream(
-    db: &Db,
-    streams: &Streams,
-    stream_id: String,
-    message_id: String,
-    model: String,
-    prompt: String,
-    force_error: bool,
-    channel: Channel<ChatEvent>,
-) {
-    let cancel = streams.register(&stream_id);
-    let _ = channel.send(ChatEvent::Started { stream_id: stream_id.clone(), message_id: message_id.clone() });
-
-    let reply = mock_reply(&model, &prompt);
-    let delay = if model == "mock-slow" { 140 } else { 35 };
-    let fail_at = if force_error || prompt.trim_start().starts_with("/error") {
-        Some(reply.split_inclusive(' ').count() / 3)
-    } else {
-        None
-    };
-
-    let mut sent = String::new();
-    let mut outcome: (&str, Option<String>) = ("complete", None);
-    for (i, word) in reply.split_inclusive(' ').enumerate() {
+async fn mock_stream(req: &ChatRequest, force_error: bool, cancel: &AtomicBool, on_delta: &mut (dyn FnMut(&str) + Send)) -> Result<Outcome, ProviderError> {
+    let prompt = req.messages.last().map(|m| m.text.as_str()).unwrap_or("");
+    let reply = mock_reply(&req.model, prompt, req.messages.len());
+    let delay = if req.model == "mock-slow" { 140 } else { 30 };
+    let words: Vec<&str> = reply.split_inclusive(' ').collect();
+    let fail_at = (force_error || prompt.trim_start().starts_with("/error")).then_some(words.len() / 3);
+    for (i, w) in words.iter().enumerate() {
         if cancel.load(Ordering::SeqCst) {
-            outcome = ("cancelled", None);
-            break;
+            return Ok(Outcome { finish: Finish::Cancelled, usage: Usage::default() });
         }
         if fail_at == Some(i) {
-            outcome = ("error", Some("Simulated provider error (HTTP 503 from mock adapter).".into()));
-            break;
+            return Err(ProviderError::Transient("Simulated provider error (HTTP 503 from mock adapter).".into()));
         }
         tokio::time::sleep(Duration::from_millis(delay)).await;
-        sent.push_str(word);
-        // A closed window drops the channel; treat it as a cancel.
-        if channel.send(ChatEvent::Delta { text: word.into() }).is_err() {
-            outcome = ("cancelled", None);
-            break;
+        on_delta(w);
+    }
+    Ok(Outcome {
+        finish: Finish::Complete,
+        usage: Usage { input_tokens: Some(pricing::estimate_tokens(prompt)), output_tokens: Some(pricing::estimate_tokens(&reply)) },
+    })
+}
+
+#[allow(dead_code)] // consumed by the automation worker (4.4)
+pub struct RunResult {
+    pub text: String,
+    pub finish: Option<Finish>,
+    pub error: Option<ProviderError>,
+    pub usage: Usage,
+}
+
+/// Streams `plan` into the stored assistant message, persists the result and
+/// usage, and reports events to `sink`. Used by chat and automation.
+pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_id: String, stream_id: String, sink: Sink) -> RunResult {
+    let db = app.state::<Db>();
+    let streams = app.state::<Streams>();
+    let cancel = streams.register(&stream_id, &conversation_id);
+    sink(ChatEvent::Started { stream_id: stream_id.clone(), message_id: message_id.clone() });
+    let _ = app.emit(CONVERSATION_UPDATED, serde_json::json!({ "conversationId": conversation_id }));
+
+    let mut text = String::new();
+    let result = {
+        let sink2 = sink.clone();
+        let mut on_delta = |t: &str| {
+            text.push_str(t);
+            sink2(ChatEvent::Delta { text: t.to_string() });
+        };
+        if plan.def.kind == Kind::Mock {
+            let force = db.setting_get("dev.mockError").ok().flatten().as_deref() == Some("1");
+            mock_stream(&plan.request, force, &cancel, &mut on_delta).await
+        } else {
+            match key_for(plan.def) {
+                Ok(key) => providers::stream_chat(plan.def, &plan.endpoint, key.as_deref(), &plan.request, &cancel, &mut on_delta).await,
+                Err(e) => Err(ProviderError::Auth(e.to_string())),
+            }
+        }
+    };
+
+    let (status, err_text, finish, error, usage) = match result {
+        Ok(o) => {
+            let (status, err) = match o.finish {
+                Finish::Complete => ("complete", None),
+                Finish::Length => ("complete", Some("Stopped at the output limit; the answer may be incomplete.".to_string())),
+                Finish::Refusal => ("error", Some("The model declined this request.".to_string())),
+                Finish::Cancelled => ("cancelled", None),
+            };
+            (status, err, Some(o.finish), None, o.usage)
+        }
+        Err(e) => ("error", Some(e.message()), None, Some(e), Usage::default()),
+    };
+    let _ = db.finish_message(&message_id, &text, status, err_text.as_deref());
+
+    // Usage + cost (provider-reported tokens; estimates only fill gaps for the mock).
+    let price = pricing::price(&db, plan.def.id, &plan.request.model, plan.kind);
+    let cost = match (price, usage.input_tokens, usage.output_tokens) {
+        (Some(p), i, o) if i.is_some() || o.is_some() => Some(pricing::cost(p, i.unwrap_or(0), o.unwrap_or(0))),
+        (Some(p), _, _) if plan.kind != Kind::Cloud => Some(pricing::cost(p, 0, 0)),
+        _ => None,
+    };
+    let sent_anything = finish.is_some() || !text.is_empty() || usage.input_tokens.is_some();
+    if sent_anything {
+        let kind = match plan.kind {
+            Kind::Cloud => "cloud",
+            Kind::Local => "local",
+            Kind::Mock => "mock",
+        };
+        let _ = db.record_usage(&message_id, &conversation_id, plan.def.id, &plan.request.model, kind, usage.input_tokens, usage.output_tokens, cost);
+    }
+    let _ = db.audit("chat.stream", &format!("{}/{} {status}", plan.def.id, plan.request.model));
+    streams.remove(&stream_id);
+    sink(ChatEvent::Finished {
+        status: status.into(),
+        error: err_text,
+        usage: Some(UsageInfo { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens, cost_usd: cost }),
+    });
+    let _ = app.emit(CONVERSATION_UPDATED, serde_json::json!({ "conversationId": conversation_id }));
+    RunResult { text, finish, error, usage }
+}
+
+// ---------- chat commands ----------
+
+#[derive(Deserialize, Clone, Copy, PartialEq, Eq, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum Privacy {
+    #[default]
+    Check,
+    Allow,
+    Redact,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SendResult {
+    pub stream_id: String,
+    pub before: Vec<Message>,
+    pub assistant_message: Message,
+}
+
+const MAX_PROMPT_CHARS: usize = 100_000;
+
+fn clean_input(content: &str, privacy: Privacy) -> AppResult<String> {
+    let c = content.trim().to_string();
+    if c.chars().count() > MAX_PROMPT_CHARS {
+        return Err(AppError::Invalid("Message is too long.".into()));
+    }
+    Ok(if privacy == Privacy::Redact { firewall::redact(&c) } else { c })
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn chat_preflight(
+    app: AppHandle,
+    conversation_id: Option<String>,
+    provider_id: String,
+    model: String,
+    content: String,
+    attachment_ids: Vec<String>,
+    privacy: Option<Privacy>,
+) -> AppResult<Preflight> {
+    let content = clean_input(&content, privacy.unwrap_or_default())?;
+    // A brand-new chat has no history yet: plan against an empty conversation.
+    let conv = match conversation_id {
+        Some(c) => c,
+        None => String::new(),
+    };
+    let plan = build_plan(&app, &conv, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }))?;
+    Ok(plan.preflight)
+}
+
+async fn start(app: AppHandle, conversation_id: String, plan: Plan, pending: Option<(String, Vec<String>)>, on_event: Channel<ChatEvent>) -> AppResult<SendResult> {
+    if let Some(reason) = &plan.preflight.blocked {
+        return Err(AppError::Invalid(reason.clone()));
+    }
+    let db = app.state::<Db>();
+    let (text, atts) = match &pending {
+        Some((t, a)) => (Some(t.as_str()), a.as_slice()),
+        None => (None, &[][..]),
+    };
+    let ex = db.begin_exchange(&conversation_id, text, atts, plan.def.id, &plan.request.model)?;
+    let stream_id = crate::storage::new_id();
+    let (sid, mid, cid, app2) = (stream_id.clone(), ex.assistant.id.clone(), conversation_id.clone(), app.clone());
+    let sink: Sink = Arc::new(move |e| {
+        let _ = on_event.send(e);
+    });
+    tauri::async_runtime::spawn(async move {
+        run(&app2, plan, cid, mid, sid, sink).await;
+    });
+    Ok(SendResult { stream_id, before: ex.before, assistant_message: ex.assistant })
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+pub async fn chat_send(
+    app: AppHandle,
+    conversation_id: String,
+    provider_id: String,
+    model: String,
+    content: String,
+    attachment_ids: Vec<String>,
+    privacy: Option<Privacy>,
+    on_event: Channel<ChatEvent>,
+) -> AppResult<SendResult> {
+    let privacy = privacy.unwrap_or_default();
+    let content = clean_input(&content, privacy)?;
+    if content.is_empty() && attachment_ids.is_empty() {
+        return Err(AppError::Invalid("Message is empty.".into()));
+    }
+    let plan = build_plan(&app, &conversation_id, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }))?;
+    if plan.preflight.needs_consent && privacy == Privacy::Check {
+        return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: This message contains sensitive data. Review it before sending.".into()));
+    }
+    start(app, conversation_id, plan, Some((content, attachment_ids)), on_event).await
+}
+
+#[tauri::command]
+pub async fn chat_regenerate(
+    app: AppHandle,
+    conversation_id: String,
+    provider_id: String,
+    model: String,
+    privacy: Option<Privacy>,
+    on_event: Channel<ChatEvent>,
+) -> AppResult<SendResult> {
+    // Plan first so a blocked request doesn't delete the old answer.
+    let db = app.state::<Db>();
+    let msgs = db.messages(&conversation_id)?;
+    if let Some(last) = msgs.iter().rev().find(|m| m.role != "system")
+        && last.role == "assistant"
+    {
+        // Dry-run the plan without the last answer by planning from history (assistant turns are context only).
+        let probe = build_plan(&app, &conversation_id, &provider_id, &model, None)?;
+        if let Some(reason) = probe.preflight.blocked {
+            return Err(AppError::Invalid(reason));
         }
     }
+    db.pop_last_assistant(&conversation_id)?;
+    let plan = build_plan(&app, &conversation_id, &provider_id, &model, None)?;
+    if plan.preflight.needs_consent && privacy.unwrap_or_default() == Privacy::Check {
+        return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: This conversation contains sensitive data. Review it before sending.".into()));
+    }
+    start(app, conversation_id, plan, None, on_event).await
+}
 
-    let _ = db.finish_message(&message_id, &sent, outcome.0, outcome.1.as_deref());
-    let _ = db.audit("chat.stream", &format!("{model} {}", outcome.0));
-    streams.remove(&stream_id);
-    let _ = channel.send(ChatEvent::Finished { status: outcome.0.into(), error: outcome.1 });
+#[tauri::command]
+pub fn chat_cancel(streams: State<'_, Streams>, stream_id: String) -> bool {
+    streams.cancel(&stream_id)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageSummary {
+    pub budget: BudgetStatus,
+    pub by_model: Vec<crate::storage::UsageRow>,
+}
+
+#[tauri::command]
+pub fn usage_summary(db: State<'_, Db>) -> AppResult<UsageSummary> {
+    let budget = pricing::budget_status(&db)?;
+    let by_model = db.usage_by_model(budget.month_start)?;
+    Ok(UsageSummary { budget, by_model })
+}
+
+/// Emergency Offline Switch (110). Turning it on also stops cloud streams.
+#[tauri::command]
+pub fn offline_set(app: AppHandle, enabled: bool) -> AppResult<()> {
+    let db = app.state::<Db>();
+    db.setting_set("offline.enabled", if enabled { "1" } else { "0" })?;
+    db.audit("offline.set", if enabled { "on" } else { "off" })?;
+    if enabled {
+        app.state::<Streams>().cancel_all();
+    }
+    let _ = app.emit("omnex://offline-changed", enabled);
+    Ok(())
 }

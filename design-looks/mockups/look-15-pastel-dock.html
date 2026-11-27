@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Pastel Playground</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden}
+ul{list-style:none}
+body{background:#FFF6EE;color:#2E2A3B;font:16px/1.55 Nunito,Segoe UI,sans-serif;position:relative;background-image:radial-gradient(#F3DCCB 1.5px,transparent 1.5px);background-size:26px 26px}
+.f{font-family:Fredoka,Nunito,sans-serif}
+.top{position:absolute;left:40px;top:28px;display:flex;align-items:center;gap:12px;font-size:28px;font-weight:600}
+.blob{width:48px;height:48px;border-radius:16px;background:#D9C8FF;display:grid;place-items:center;transform:rotate(-8deg);box-shadow:3px 3px 0 #2E2A3B}
+.stack{position:absolute;left:40px;top:110px;width:330px}
+.stack h3{font-size:20px;margin-bottom:12px;font-weight:600}
+.st{border-radius:20px;padding:12px 16px;margin-bottom:12px;border:2.5px solid #2E2A3B;box-shadow:4px 4px 0 #2E2A3B}.st b{display:block;font-family:Fredoka;font-weight:600;font-size:17px}.st span{font-size:13.5px}
+.chat{position:absolute;left:410px;top:28px;right:40px;bottom:136px;background:#fff;border:3px solid #2E2A3B;border-radius:36px;box-shadow:8px 8px 0 #2E2A3B;display:flex;flex-direction:column;overflow:hidden}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:18px 28px;background:#B8F2D0;border-bottom:3px solid #2E2A3B}
+.hd h1{font-size:24px;font-weight:600}
+.pick{background:#fff;border:2.5px solid #2E2A3B;border-radius:999px;padding:6px 16px;font-family:Fredoka;font-weight:600;display:flex;gap:8px;align-items:center}
+.msgs{flex:1;padding:22px 30px;display:flex;flex-direction:column;gap:16px}
+.u{align-self:flex-end;background:#FFB4A2;border:2.5px solid #2E2A3B;padding:10px 18px;border-radius:22px 22px 6px 22px;font-weight:700}
+.a{display:flex;gap:12px;max-width:780px}.face{width:42px;height:42px;border-radius:14px;background:#D9C8FF;border:2.5px solid #2E2A3B;display:grid;place-items:center;flex:none}
+.bub{background:#F4F0FF;border:2.5px solid #2E2A3B;border-radius:6px 22px 22px 22px;padding:12px 18px}
+.bub li{margin:5px 0;padding-left:26px;position:relative}.bub li:before{content:'';position:absolute;left:0;top:5px;width:16px;height:16px;border-radius:6px;border:2px solid #2E2A3B}.bub li:nth-child(1):before{background:#FFE89A}.bub li:nth-child(2):before{background:#B8F2D0}.bub li:nth-child(3):before{background:#BDE0FE}
+.meta{font-size:12.5px;color:#6B6480;margin-top:4px}
+.comp{margin:0 22px 20px;display:flex;align-items:center;gap:12px;border:2.5px solid #2E2A3B;border-radius:22px;padding:10px 10px 10px 20px;color:#6B6480}.comp b{margin-left:auto;background:#FFE89A;border:2.5px solid #2E2A3B;border-radius:16px;padding:8px 18px;color:#2E2A3B;font-family:Fredoka}
+.dock{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:10px;background:#fff;border:3px solid #2E2A3B;border-radius:30px;padding:10px 14px;box-shadow:6px 6px 0 #2E2A3B}
+.d{display:flex;flex-direction:column;align-items:center;font-family:Fredoka;font-size:12px;font-weight:500;width:84px;gap:3px}.d i{width:48px;height:48px;border-radius:16px;border:2.5px solid #2E2A3B;display:grid;place-items:center;font-style:normal;font-size:19px}
+.d.on i{transform:translateY(-8px) rotate(-6deg);box-shadow:3px 3px 0 #2E2A3B}.d.on{font-weight:700}
+</style></head><body>
+<div class="top f"><div class="blob"><svg width="28" height="28" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex:none"><polygon points="50,7 87,28.5 87,71.5 50,93 13,71.5 13,28.5" fill="none" stroke="#2E2A3B" stroke-width="13" stroke-linejoin="round"/></svg></div>Omnex</div>
+<section class="stack"><h3 class="f">Your chats</h3><div class="st" style="background:#D9C8FF;transform:rotate(-2deg);outline:3px dashed #2E2A3B;outline-offset:4px"><b>Q3 release plan</b><span>Claude Opus 5.5 · now</span></div><div class="st" style="background:#FFE89A;transform:rotate(1.5deg)"><b>SQL tuning: split view</b><span>Claude vs Llama 3.3 · 1h</span></div><div class="st" style="background:#B8F2D0;transform:rotate(-1deg)"><b>Ollama GPU memory</b><span>llama3.3:70b · local · 3h</span></div><div class="st" style="background:#BDE0FE;transform:rotate(2deg)"><b>Onboarding email draft</b><span>ChatGPT · GPT-5 · Yesterday</span></div><div class="st" style="background:#FFB4A2;transform:rotate(-1.5deg)"><b>Refactor auth module</b><span>Claude Opus 5.5 · Mon</span></div><div class="st" style="background:#FFFFFF;transform:rotate(1deg)"><b>Weekly analytics digest</b><span>LM Studio · Qwen3 · Sun</span></div></section>
+<main class="chat"><div class="hd"><h1 class="f">Q3 release plan</h1><div class="pick"><svg width="16" height="16" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex:none"><polygon points="50,7 87,28.5 87,71.5 50,93 13,71.5 13,28.5" fill="#D9C8FF" stroke="#2E2A3B" stroke-width="14" stroke-linejoin="round"/></svg>Claude Opus 5.5 ▾</div></div>
+<div class="msgs"><div class="u">Summarize the Q3 release plan</div><div class="a"><div class="face"><svg width="22" height="22" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex:none"><polygon points="50,7 87,28.5 87,71.5 50,93 13,71.5 13,28.5" fill="none" stroke="#2E2A3B" stroke-width="13" stroke-linejoin="round"/></svg></div><div class="bub">Here is the Q3 release plan in three points:<ul class=""><li><span><b>Split view, v0.9 (Aug 14):</b> two chats side by side across any pair of models.</span></li><li><span><b>Local Models:</b> one-click Ollama and LM Studio pulls, with GPU memory hints.</span></li><li><span><b>Automation beta:</b> opens to 500 users in September. Analytics lands in v1.0.</span></li></ul><div class="meta">1,284 tokens · 2.1 s</div></div></div>
+<div class="u">Which item carries the most risk?</div><div class="a"><div class="face"><svg width="22" height="22" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex:none"><polygon points="50,7 87,28.5 87,71.5 50,93 13,71.5 13,28.5" fill="none" stroke="#2E2A3B" stroke-width="13" stroke-linejoin="round"/></svg></div><div class="bub">The Automation beta. It depends on the new job scheduler, which is still in review. Plan a two-week buffer before the September opening. ●●●</div></div></div>
+<div class="comp">Message Claude Opus 5.5…<b>Send!</b></div></main>
+<nav class="dock"><div class="d"><i style="background:#FFE89A">◈</i>Overview</div><div class="d on"><i style="background:#D9C8FF">✦</i>AI Chat</div><div class="d"><i style="background:#B8F2D0">▤</i>Projects</div><div class="d"><i style="background:#BDE0FE">⟳</i>Automation</div><div class="d"><i style="background:#FFB4A2">⬢</i>Local Models</div><div class="d"><i style="background:#FFE89A">⇄</i>Connections</div><div class="d"><i style="background:#B8F2D0">▥</i>Analytics</div><div class="d"><i style="background:#D9C8FF">⚙</i>Settings</div><div class="d"><i style="background:#FFB4A2">✸</i>What's New</div></nav>
+</body></html>

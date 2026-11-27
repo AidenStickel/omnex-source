@@ -5,16 +5,23 @@ import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent,
 import {
   api,
   errorText,
+  formatTokens,
+  formatUsd,
   notifyConversationsChanged,
   onConversationsChanged,
+  onConversationUpdated,
+  type AttachmentInfo,
   type ChatEvent,
   type Conversation,
   type Message,
-  type ProviderInfo,
+  type Preflight,
+  type Privacy,
   type SendResult,
 } from "../lib/api";
+import { ModelPicker } from "./ModelPicker";
+import { PrivacyDialog } from "./PrivacyDialog";
 
-const DEFAULT_MODEL = "mock::mock-claude-style";
+export const DEFAULT_MODEL = "mock::mock-claude-style";
 
 function renderInline(text: string): ReactNode[] {
   // Minimal formatting: **bold** only. Everything else is literal text.
@@ -27,52 +34,77 @@ function renderInline(text: string): ReactNode[] {
   );
 }
 
+function kb(n: number) {
+  return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+export interface PaneActions {
+  onBranch?: (messageId: string) => void;
+  onRemember?: (text: string) => void;
+  onSummarize?: () => void;
+}
+
 export function ChatPane(props: {
   conversationId: string | null;
   conversations: Conversation[];
-  providers: ProviderInfo[];
   defaultModel?: string;
   focused: boolean;
   label: string;
   onFocus: () => void;
   onSelect: (id: string | null) => void;
   onClose?: () => void;
+  newConversation?: (providerId: string, model: string) => Promise<Conversation>;
+  actions?: PaneActions;
 }) {
   const { conversationId } = props;
   const conv = props.conversations.find((c) => c.id === conversationId) ?? null;
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
+  const [pending, setPending] = useState<AttachmentInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [streamId, setStreamId] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const [modelKey, setModelKey] = useState(props.defaultModel ?? DEFAULT_MODEL);
+  const [consent, setConsent] = useState<{ pf: Preflight; regenerate: boolean } | null>(null);
+  const [lastPf, setLastPf] = useState<Preflight | null>(null);
   const streamMsgId = useRef<string | null>(null);
   const streamIdRef = useRef<string | null>(null);
+  const busyRef = useRef(false);
   const scroller = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const reload = useCallback(() => {
+    if (!conversationId || busyRef.current) return;
+    api.messages(conversationId).then(setMessages).catch((e) => setError(errorText(e)));
+  }, [conversationId]);
 
   // Load history when the conversation changes.
   useEffect(() => {
+    // A conversation this pane just created mid-send keeps its notices and meter.
+    if (busyRef.current) return;
     setError(null);
+    setNotice(null);
+    setLastPf(null);
     if (!conversationId) {
       setMessages([]);
       return;
     }
-    if (streamIdRef.current) return; // the pane is mid-stream into this conversation
-    let alive = true;
-    api
-      .messages(conversationId)
-      .then((m) => alive && setMessages(m))
-      .catch((e) => alive && setError(errorText(e)));
-    return () => {
-      alive = false;
-    };
-  }, [conversationId]);
+    reload();
+  }, [conversationId, reload]);
 
   // Follow the conversation's saved model.
   useEffect(() => {
     if (conv) setModelKey(`${conv.providerId}::${conv.model}`);
   }, [conv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Changes from other windows or automation.
+  useEffect(() => {
+    const un = onConversationUpdated((id) => id === conversationId && reload());
+    return () => {
+      void un.then((f) => f());
+    };
+  }, [conversationId, reload]);
 
   // A conversation deleted here or in another window closes in this pane.
   useEffect(() => {
@@ -81,7 +113,9 @@ export function ChatPane(props: {
         if (streamIdRef.current) void api.chatCancel(streamIdRef.current);
         streamIdRef.current = null;
         streamMsgId.current = null;
+        busyRef.current = false;
         setStreamId(null);
+        setSending(false);
         props.onSelect(null);
       }
     });
@@ -99,33 +133,31 @@ export function ChatPane(props: {
       streamMsgId.current = e.data.messageId;
       streamIdRef.current = e.data.streamId;
       setStreamId(e.data.streamId);
-      setMessages((ms) =>
-        ms.some((m) => m.id === e.data.messageId)
-          ? ms
-          : [
-              ...ms,
-              {
-                id: e.data.messageId,
-                conversationId: "",
-                role: "assistant",
-                content: "",
-                status: "streaming",
-                error: null,
-                providerId: null,
-                model: null,
-                createdAt: Date.now(),
-              },
-            ],
-      );
     } else if (e.event === "delta") {
       const id = streamMsgId.current;
       setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, content: m.content + e.data.text } : m)));
     } else {
       const id = streamMsgId.current;
-      setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, status: e.data.status, error: e.data.error } : m)));
+      const u = e.data.usage;
+      setMessages((ms) =>
+        ms.map((m) =>
+          m.id === id
+            ? {
+                ...m,
+                status: e.data.status,
+                error: e.data.error,
+                inputTokens: u?.inputTokens ?? null,
+                outputTokens: u?.outputTokens ?? null,
+                costUsd: u?.costUsd ?? null,
+              }
+            : m,
+        ),
+      );
       streamMsgId.current = null;
       streamIdRef.current = null;
+      busyRef.current = false;
       setStreamId(null);
+      setSending(false);
       void notifyConversationsChanged();
     }
   }, []);
@@ -133,57 +165,82 @@ export function ChatPane(props: {
   // Merge the command result with whatever the stream already added.
   const applyResult = (res: SendResult) => {
     setMessages((ms) => {
-      let out = ms.filter((m) => m.id !== res.userMessage?.id);
-      if (!out.some((m) => m.id === res.assistantMessage.id)) out = [...out, res.assistantMessage];
-      else
-        out = out.map((m) =>
-          m.id === res.assistantMessage.id
-            ? { ...res.assistantMessage, content: m.content, status: m.status, error: m.error }
-            : m,
-        );
-      if (res.userMessage) {
-        const idx = out.findIndex((m) => m.id === res.assistantMessage.id);
-        out.splice(idx, 0, res.userMessage);
+      const known = new Set(ms.map((m) => m.id));
+      const out = [...ms];
+      for (const m of res.before) if (!known.has(m.id)) out.push(m);
+      if (!known.has(res.assistantMessage.id)) {
+        out.push({ ...res.assistantMessage });
       }
       return out;
     });
   };
 
   const [providerId, model] = modelKey.split("::");
-  const busy = streamId !== null;
+  const busy = sending || streamId !== null;
 
-  async function send() {
+  async function send(privacy: Privacy = "check") {
     const text = input.trim();
-    if (!text || busy) return;
+    if ((!text && pending.length === 0) || busy) return;
     setError(null);
+    setNotice(null);
+    busyRef.current = true;
+    setSending(true);
     try {
+      const ids = pending.map((a) => a.id);
+      const pf = await api.chatPreflight(conversationId, providerId, model, text, ids, privacy === "redact" ? "redact" : "check");
+      setLastPf(pf);
+      if (pf.blocked) throw new Error(pf.blocked);
+      if (pf.needsConsent && privacy === "check") {
+        setConsent({ pf, regenerate: false });
+        busyRef.current = false;
+        setSending(false);
+        return;
+      }
+      if (pf.warnings.length) setNotice(pf.warnings.join(" "));
       let id = conversationId;
       if (!id) {
-        const c = await api.conversationCreate(providerId, model);
+        const c = props.newConversation ? await props.newConversation(providerId, model) : await api.conversationCreate(providerId, model);
         id = c.id;
         props.onSelect(id);
         void notifyConversationsChanged();
       }
+      const res = await api.chatSend(id, providerId, model, text, ids, privacy, onEvent);
       setInput("");
-      const res = await api.chatSend(id, providerId, model, text, onEvent);
+      setPending([]);
       applyResult(res);
       void notifyConversationsChanged();
     } catch (e) {
-      setError(errorText(e));
-      setInput(text);
+      setError(errorText(e).replace(/^PRIVACY_CONSENT_REQUIRED: /, ""));
+      busyRef.current = false;
+      setSending(false);
     }
   }
 
-  async function regenerate() {
+  async function regenerate(privacy: Privacy = "check") {
     if (!conversationId || busy) return;
     setError(null);
-    const last = messages[messages.length - 1];
-    if (last?.role === "assistant") setMessages((ms) => ms.slice(0, -1));
+    busyRef.current = true;
+    setSending(true);
     try {
-      applyResult(await api.chatRegenerate(conversationId, providerId, model, onEvent));
+      const res = await api.chatRegenerate(conversationId, providerId, model, privacy, onEvent);
+      setMessages((ms) => {
+        const lastAssistant = [...ms].reverse().find((m) => m.role === "assistant");
+        return ms.filter((m) => m.id !== lastAssistant?.id);
+      });
+      applyResult(res);
     } catch (e) {
-      setError(errorText(e));
-      api.messages(conversationId).then(setMessages).catch(() => {});
+      const msg = errorText(e);
+      busyRef.current = false;
+      setSending(false);
+      if (msg.startsWith("PRIVACY_CONSENT_REQUIRED")) {
+        const pf = await api.chatPreflight(conversationId, providerId, model, "", []).catch(() => null);
+        if (pf) {
+          setConsent({ pf, regenerate: true });
+          return;
+        }
+      }
+      setError(msg);
+      reload();
     }
   }
 
@@ -191,17 +248,24 @@ export function ChatPane(props: {
     if (streamIdRef.current) await api.chatCancel(streamIdRef.current);
   }
 
+  async function attach() {
+    try {
+      const picked = await api.attachmentsPick();
+      setPending((p) => [...p, ...picked]);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  async function unattach(a: AttachmentInfo) {
+    setPending((p) => p.filter((x) => x.id !== a.id));
+    await api.attachmentDiscard(a.id).catch(() => {});
+  }
+
   async function changeModel(key: string) {
     setModelKey(key);
-    if (conversationId) {
-      const [p, m] = key.split("::");
-      try {
-        await api.conversationSetModel(conversationId, p, m);
-        void notifyConversationsChanged();
-      } catch (e) {
-        setError(errorText(e));
-      }
-    }
+    // The conversation's stored model changes on the next send, which adds a
+    // visible "switched model" divider; nothing to persist yet.
   }
 
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
@@ -211,47 +275,28 @@ export function ChatPane(props: {
     }
   }
 
-  const last = messages[messages.length - 1];
+  const last = [...messages].reverse().find((m) => m.role !== "system");
+  const ctxPct = lastPf ? Math.min(100, Math.round((lastPf.estInputTokens / Math.max(1, lastPf.context.contextTokens)) * 100)) : null;
 
   return (
-    <section
-      className={"pane" + (props.focused ? " focused" : "")}
-      onMouseDown={props.onFocus}
-      aria-label={props.label}
-    >
+    <section className={"pane" + (props.focused ? " focused" : "")} onMouseDown={props.onFocus} aria-label={props.label}>
       <header className="pane-header">
         <div className="pane-title" title={conv?.title}>
           <span className="pane-label">{props.label}</span>
+          {conv?.parentId && <span className="badge" title="Branched conversation">⑂ branch</span>}{" "}
           {conv ? conv.title : "New conversation"}
         </div>
-        <select
-          className="select"
-          value={modelKey}
-          onChange={(e) => void changeModel(e.target.value)}
-          disabled={busy}
-          aria-label="Model"
-        >
-          {props.providers.map((p) => (
-            <optgroup key={p.id} label={p.available ? p.label : `${p.label} — coming in 4.1`}>
-              {p.available
-                ? p.models.map((m) => (
-                    <option key={m.id} value={`${p.id}::${m.id}`}>
-                      {m.label}
-                    </option>
-                  ))
-                : [
-                    <option key={p.id} disabled value="">
-                      {p.label} (not connected)
-                    </option>,
-                  ]}
-            </optgroup>
-          ))}
-        </select>
+        <ModelPicker value={modelKey} onChange={(v) => void changeModel(v)} disabled={busy} />
+        {props.actions?.onSummarize && conv && (
+          <button className="btn btn-ghost" onClick={props.actions.onSummarize} disabled={busy} title="Summarize this conversation">
+            ≡ Summary
+          </button>
+        )}
         <button className="btn btn-ghost" onClick={() => props.onSelect(null)} disabled={busy} title="New chat">
           + New
         </button>
         {props.onClose && (
-          <button className="btn btn-ghost" onClick={props.onClose} disabled={busy} title="Close pane" aria-label="Close pane">
+          <button className="btn btn-ghost" onClick={props.onClose} disabled={busy} aria-label="Close pane" title="Close pane">
             ✕
           </button>
         )}
@@ -262,25 +307,58 @@ export function ChatPane(props: {
           <div className="empty">
             <div className="empty-title">Start a conversation</div>
             <div className="muted">
-              Release 4.0 uses the offline mock AI. Type <code>/error</code> to test failure handling.
+              Pick any connected model above. Local models never leave this PC; cloud requests pass the privacy firewall
+              and budget first. Use 📎 to attach text, code or images.
             </div>
           </div>
         )}
-        {messages.map((m) => (
-          <div key={m.id} className={`msg msg-${m.role}`}>
-            <div className="msg-meta">
-              {m.role === "user" ? "You" : m.model ?? "Assistant"}
-              {m.status === "streaming" && <span className="badge badge-live">streaming</span>}
-              {m.status === "cancelled" && <span className="badge">stopped</span>}
-              {m.status === "error" && <span className="badge badge-error">error</span>}
+        {messages.map((m) =>
+          m.role === "system" ? (
+            <div key={m.id} className="divider" role="note">
+              <span>⇄ {m.content}</span>
             </div>
-            <div className="msg-body">
-              {renderInline(m.content)}
-              {m.status === "streaming" && <span className="caret" />}
+          ) : (
+            <div key={m.id} className={`msg msg-${m.role}`}>
+              <div className="msg-meta">
+                {m.role === "user" ? "You" : m.model ?? "Assistant"}
+                {m.status === "streaming" && <span className="badge badge-live">streaming</span>}
+                {m.status === "cancelled" && <span className="badge">stopped</span>}
+                {m.status === "error" && <span className="badge badge-error">error</span>}
+                {m.role === "assistant" && m.status !== "streaming" && (m.outputTokens !== null || m.costUsd !== null) && (
+                  <span className="msg-usage" title="Input / output tokens reported by the provider">
+                    {formatTokens(m.inputTokens)} in · {formatTokens(m.outputTokens)} out · {formatUsd(m.costUsd)}
+                  </span>
+                )}
+                <span className="msg-actions">
+                  {props.actions?.onBranch && m.status !== "streaming" && (
+                    <button className="link-btn" onClick={() => props.actions!.onBranch!(m.id)} title="Branch from here">
+                      ⑂
+                    </button>
+                  )}
+                  {props.actions?.onRemember && m.content && m.status !== "streaming" && (
+                    <button className="link-btn" onClick={() => props.actions!.onRemember!(m.content)} title="Remember this">
+                      ✚ memory
+                    </button>
+                  )}
+                </span>
+              </div>
+              {m.attachments.length > 0 && (
+                <div className="chips">
+                  {m.attachments.map((a) => (
+                    <span key={a.id} className="chip" title={`${a.mime}, ${kb(a.sizeBytes)}`}>
+                      {a.kind === "image" ? "🖼" : "📄"} {a.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="msg-body">
+                {renderInline(m.content)}
+                {m.status === "streaming" && <span className="caret" />}
+              </div>
+              {m.error && <div className="msg-error">{m.error}</div>}
             </div>
-            {m.error && <div className="msg-error">{m.error}</div>}
-          </div>
-        ))}
+          ),
+        )}
         {!busy && last?.role === "assistant" && (
           <button className="btn btn-ghost btn-sm regen" onClick={() => void regenerate()}>
             ↻ Regenerate
@@ -288,15 +366,34 @@ export function ChatPane(props: {
         )}
       </div>
 
+      {notice && (
+        <div className="alert" role="status" onClick={() => setNotice(null)}>
+          {notice}
+        </div>
+      )}
       {error && (
-        <div className="alert alert-error" role="alert">
+        <div className="alert alert-error" role="alert" onClick={() => setError(null)}>
           {error}
         </div>
       )}
 
+      {pending.length > 0 && (
+        <div className="chips composer-chips">
+          {pending.map((a) => (
+            <span key={a.id} className="chip">
+              {a.kind === "image" ? "🖼" : "📄"} {a.name} <span className="muted">{kb(a.sizeBytes)}</span>
+              <button className="link-btn" onClick={() => void unattach(a)} aria-label={`Remove ${a.name}`}>
+                ✕
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
       <div className="composer">
+        <button className="btn btn-ghost" onClick={() => void attach()} disabled={busy} title="Attach files" aria-label="Attach files">
+          📎
+        </button>
         <textarea
-          ref={inputRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={onKey}
@@ -304,16 +401,47 @@ export function ChatPane(props: {
           rows={2}
           aria-label="Message"
         />
-        {busy ? (
+        {streamId ? (
           <button className="btn btn-danger" onClick={() => void stop()}>
             ■ Stop
           </button>
         ) : (
-          <button className="btn btn-primary" onClick={() => void send()} disabled={!input.trim()}>
-            Send
+          <button className="btn btn-primary" onClick={() => void send()} disabled={busy || (!input.trim() && pending.length === 0)}>
+            {sending ? "…" : "Send"}
           </button>
         )}
       </div>
+      {lastPf && (
+        <div className="context-meter" title="Context Window Monitor: estimated tokens of the last request vs. the model's window">
+          <span className={"meter" + (ctxPct! >= 90 ? " meter-bad" : ctxPct! >= 70 ? " meter-warn" : "")}>
+            <span style={{ width: `${ctxPct}%` }} />
+          </span>
+          <span className="muted small">
+            {lastPf.kind === "cloud" ? "☁ cloud" : lastPf.kind === "local" ? "⌂ local" : "⚙ test"} · context ~
+            {formatTokens(lastPf.estInputTokens)} / {formatTokens(lastPf.context.contextTokens)} ({ctxPct}%) · sent{" "}
+            {lastPf.context.messagesSent} msg
+            {lastPf.context.messagesDropped > 0 && `, ${lastPf.context.messagesDropped} dropped`}
+            {lastPf.kind === "cloud" && ` · est. ${lastPf.priceKnown ? formatUsd(lastPf.estCostUsd) : "price unknown"}`}
+          </span>
+        </div>
+      )}
+
+      {consent && (
+        <PrivacyDialog
+          preflight={consent.pf}
+          onCancel={() => setConsent(null)}
+          onRedact={() => {
+            const r = consent.regenerate;
+            setConsent(null);
+            void (r ? regenerate("allow") : send("redact"));
+          }}
+          onAllow={() => {
+            const r = consent.regenerate;
+            setConsent(null);
+            void (r ? regenerate("allow") : send("allow"));
+          }}
+        />
+      )}
     </section>
   );
 }

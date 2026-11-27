@@ -29,6 +29,8 @@ export function Sidebar(props: {
   devMode: boolean;
   hasUnreadNews: boolean;
   version: string;
+  offline: boolean;
+  onToggleOffline: () => void;
 }) {
   const extra: { id: Page; label: string; icon: string }[] = [{ id: "whatsnew", label: "What's New", icon: "★" }];
   if (props.devMode) extra.push({ id: "developer", label: "Developer", icon: "⌘" });
@@ -59,7 +61,18 @@ export function Sidebar(props: {
         </div>
       </div>
       <div className="nav-group">{NAV.map((n, i) => item(n, i))}</div>
-      <div className="nav-group nav-bottom">{extra.map((n) => item(n))}</div>
+      <div className="nav-group nav-bottom">
+        <button
+          className={"offline-toggle" + (props.offline ? " on" : "")}
+          onClick={props.onToggleOffline}
+          aria-pressed={props.offline}
+          title={props.offline ? "Offline mode: cloud requests are blocked. Click to go online." : "Emergency offline switch: block all cloud requests"}
+        >
+          <span aria-hidden>{props.offline ? "⛔" : "●"}</span>
+          {props.offline ? "Offline mode" : "Online"}
+        </button>
+        {extra.map((n) => item(n))}
+      </div>
     </nav>
   );
 }

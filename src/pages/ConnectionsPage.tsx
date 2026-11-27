@@ -1,29 +1,26 @@
+// Provider connection center (handbook §17): local detection, endpoints,
+// API keys and connection tests.
+
 import { useEffect, useState } from "react";
-import { api, errorText, type CredentialStatus, type ProviderInfo } from "../lib/api";
+import { api, errorText, type CredentialStatus, type ProviderStatus } from "../lib/api";
+import { clearModelCache, KIND_LABEL, loadModels, refreshProviders, useProviders } from "../lib/providers";
 
-const KEY_PROVIDERS: { id: string; label: string }[] = [
-  { id: "anthropic", label: "Claude (Anthropic API)" },
-  { id: "openai", label: "ChatGPT (OpenAI API)" },
-  { id: "gemini", label: "Gemini" },
-  { id: "openrouter", label: "OpenRouter" },
-  { id: "mistral", label: "Mistral" },
-  { id: "deepseek", label: "DeepSeek" },
-];
-
-function KeyRow({ id, label }: { id: string; label: string }) {
+function KeyField({ p, onChanged }: { p: ProviderStatus; onChanged: () => void }) {
   const [status, setStatus] = useState<CredentialStatus | null>(null);
   const [value, setValue] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    api.credentialStatus(id).then(setStatus).catch((e) => setMsg(errorText(e)));
-  }, [id]);
+    api.credentialStatus(p.id).then(setStatus).catch((e) => setMsg(errorText(e)));
+  }, [p.id]);
 
   async function save() {
     try {
-      setStatus(await api.credentialStore(id, value));
+      setStatus(await api.credentialStore(p.id, value));
       setValue("");
       setMsg("Saved to Windows Credential Manager.");
+      clearModelCache(p.id);
+      onChanged();
     } catch (e) {
       setMsg(errorText(e));
     }
@@ -31,74 +28,145 @@ function KeyRow({ id, label }: { id: string; label: string }) {
 
   async function remove() {
     try {
-      await api.credentialDelete(id);
-      setStatus({ providerId: id, stored: false, hint: null });
+      await api.credentialDelete(p.id);
+      setStatus({ providerId: p.id, stored: false, hint: null });
       setMsg("Removed.");
+      clearModelCache(p.id);
+      onChanged();
     } catch (e) {
       setMsg(errorText(e));
     }
   }
 
   return (
-    <div className="key-row">
-      <div className="key-name">
-        <span className={"status-dot " + (status?.stored ? "ok" : "off")} />
-        {label}
-        {status?.stored && <span className="muted small"> key {status.hint}</span>}
-      </div>
+    <div className="row">
       <input
-        className="input"
+        className="input grow"
         type="password"
         autoComplete="off"
         spellCheck={false}
-        placeholder={status?.stored ? "Replace key" : "Paste API key"}
+        placeholder={status?.stored ? `Key saved (${status.hint}). Paste to replace.` : "Paste API key"}
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        aria-label={`${label} API key`}
+        aria-label={`${p.label} API key`}
       />
       <button className="btn btn-primary btn-sm" disabled={!value.trim()} onClick={() => void save()}>
-        Save
+        Save key
       </button>
       {status?.stored && (
         <button className="btn btn-sm" onClick={() => void remove()}>
           Remove
         </button>
       )}
-      {msg && <div className="muted small key-msg">{msg}</div>}
+      {msg && <span className="muted small">{msg}</span>}
+    </div>
+  );
+}
+
+function EndpointField({ p, onChanged }: { p: ProviderStatus; onChanged: () => void }) {
+  const [value, setValue] = useState(p.endpoint);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => setValue(p.endpoint), [p.endpoint]);
+  async function save(v: string) {
+    try {
+      await api.providerSetEndpoint(p.id, v);
+      setMsg(v ? "Saved." : "Reset to default.");
+      onChanged();
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+  }
+  return (
+    <div className="row">
+      <input className="input grow mono" value={value} onChange={(e) => setValue(e.target.value)} aria-label={`${p.label} endpoint`} />
+      <button className="btn btn-sm" disabled={value === p.endpoint} onClick={() => void save(value)}>
+        Save
+      </button>
+      {p.endpoint !== p.defaultEndpoint && (
+        <button className="btn btn-sm btn-ghost" onClick={() => void save("")}>
+          Reset
+        </button>
+      )}
+      {msg && <span className="muted small">{msg}</span>}
+    </div>
+  );
+}
+
+function ProviderCard({ p, onChanged }: { p: ProviderStatus; onChanged: () => void }) {
+  const [test, setTest] = useState<string | null>(null);
+  async function runTest() {
+    setTest("Testing…");
+    try {
+      const models = await loadModels(p.id, true);
+      setTest(`✓ Connected · ${models.length} model${models.length === 1 ? "" : "s"}: ${models.slice(0, 4).map((m) => m.id).join(", ")}${models.length > 4 ? "…" : ""}`);
+    } catch (e) {
+      setTest(`✕ ${errorText(e)}`);
+    }
+  }
+  return (
+    <div className="card provider-card">
+      <div className="row">
+        <span className={"status-dot " + (p.available ? "ok" : "off")} />
+        <strong>{p.label}</strong>
+        <span className={"badge badge-" + p.kind}>{KIND_LABEL[p.kind]}</span>
+        {p.blockedByOffline && <span className="badge badge-error">blocked offline</span>}
+        <span className="muted small grow">{p.detail}</span>
+        {p.kind !== "mock" && (
+          <button className="btn btn-sm" onClick={() => void runTest()} disabled={p.needsKey && !p.hasKey}>
+            Test connection
+          </button>
+        )}
+      </div>
+      {test && <p className={"small " + (test.startsWith("✕") ? "error-text" : "muted")}>{test}</p>}
+      {p.kind === "local" || (p.kind === "cloud" && !p.needsKey) ? <EndpointField p={p} onChanged={onChanged} /> : null}
+      {p.needsKey && <KeyField p={p} onChanged={onChanged} />}
+      {p.id === "ollama" && !p.available && (
+        <p className="muted small">
+          Install Ollama from ollama.com, then run <code>ollama pull llama3.2</code> (or any model that fits your RAM). Omnex
+          detects it at the endpoint above.
+        </p>
+      )}
+      {p.id === "lmstudio" && !p.available && (
+        <p className="muted small">In LM Studio, load a model and start the local server (Developer tab). Default: port 1234.</p>
+      )}
     </div>
   );
 }
 
 export function ConnectionsPage() {
-  const [providers, setProviders] = useState<ProviderInfo[]>([]);
-  useEffect(() => {
-    api.providers().then(setProviders).catch(() => {});
-  }, []);
+  const { statuses, refresh } = useProviders();
+  const [busy, setBusy] = useState(false);
+  async function reDetect() {
+    setBusy(true);
+    await refresh().catch(() => {});
+    setBusy(false);
+  }
+  const groups: [string, ProviderStatus[]][] = [
+    ["Local models (stay on this PC)", statuses.filter((p) => p.id === "ollama" || p.id === "lmstudio")],
+    ["Cloud providers (API keys)", statuses.filter((p) => p.needsKey)],
+    ["Testing", statuses.filter((p) => p.kind === "mock")],
+  ];
   return (
     <div className="page">
-      <h1>Connections</h1>
-      <div className="card">
-        <h3>API keys</h3>
-        <p className="muted small">
-          Keys are stored in Windows Credential Manager. Omnex keeps only a reference in its database and never shows a
-          stored key again. Cloud adapters that use these keys arrive in release 4.1; a ChatGPT Plus or Claude Pro
-          subscription does not include API access.
-        </p>
-        {KEY_PROVIDERS.map((p) => (
-          <KeyRow key={p.id} {...p} />
-        ))}
+      <div className="row">
+        <h1 className="grow">Connections</h1>
+        <button className="btn" onClick={() => void reDetect()} disabled={busy}>
+          {busy ? "Detecting…" : "↻ Detect again"}
+        </button>
       </div>
-      <div className="card">
-        <h3>Adapters</h3>
-        <ul className="list">
-          {providers.map((p) => (
-            <li key={p.id}>
-              <span className={"status-dot " + (p.available ? "ok" : "off")} />
-              <strong>{p.label}</strong> <span className="muted small">({p.kind}) — {p.note}</span>
-            </li>
+      <p className="muted">
+        API keys are stored in Windows Credential Manager; Omnex keeps only a reference and never shows a stored key again. A
+        ChatGPT Plus or Claude Pro subscription does not include API access: keys come from platform.openai.com and
+        platform.claude.com, billed per use.
+      </p>
+      {groups.map(([title, list]) => (
+        <section key={title}>
+          <h2 className="section-title">{title}</h2>
+          {list.map((p) => (
+            <ProviderCard key={p.id} p={p} onChanged={() => void refreshProviders()} />
           ))}
-        </ul>
-      </div>
+        </section>
+      ))}
     </div>
   );
 }

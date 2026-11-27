@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Synthwave</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden}
+ul{list-style:none}
+body{font:15.5px/1.55 Outfit,Segoe UI,sans-serif;color:#F8E9FF;background:linear-gradient(180deg,#120722 0%,#1A0B2E 40%,#4A1150 66%,#FF2E88 67.5%,#1A0B2E 67.6%);position:relative}
+.sun{position:absolute;left:880px;top:300px;width:360px;height:310px;border-radius:180px 180px 0 0;background:linear-gradient(180deg,#FFD23D,#FF9E3D 45%,#FF2E88);-webkit-mask:repeating-linear-gradient(180deg,#000 0 22px,transparent 22px 30px);opacity:.9}
+.floor{position:absolute;left:0;right:0;bottom:0;height:292px;background:linear-gradient(transparent 0 0),repeating-linear-gradient(90deg,rgba(45,226,230,.55) 0 2px,transparent 2px 80px),repeating-linear-gradient(0deg,rgba(255,46,136,.6) 0 2px,transparent 2px 34px);transform:perspective(300px) rotateX(55deg);transform-origin:top;opacity:.55}
+.disp{font-family:Audiowide,sans-serif}
+.cmd{position:absolute;left:32px;top:32px;bottom:32px;width:470px;background:rgba(26,11,46,.92);border:1px solid #FF2E8866;border-radius:20px;padding:22px;box-shadow:0 0 40px rgba(255,46,136,.25)}
+.brand{display:flex;align-items:center;gap:12px;font-size:24px;margin-bottom:18px;background:linear-gradient(90deg,#2DE2E6,#FF2E88);-webkit-background-clip:text;color:transparent}
+.q{display:flex;align-items:center;gap:12px;border:2px solid #2DE2E6;border-radius:14px;padding:14px 16px;font-size:17px;box-shadow:0 0 18px rgba(45,226,230,.35)}
+.q .k{margin-left:auto;font-size:12px;border:1px solid #F8E9FF55;border-radius:6px;padding:2px 8px;color:#C9B3DA}
+.gl{font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#FF9E3D;margin:18px 0 8px;font-weight:600}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{border:1px solid #F8E9FF22;border-radius:10px;padding:8px 10px;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;background:#ffffff08}.key kbd{font:600 11px Outfit;color:#1A0B2E;background:#C9B3DA;border-radius:4px;padding:1px 6px}
+.key.on{background:linear-gradient(90deg,#FF2E88,#FF9E3D);border-color:transparent;font-weight:600}.key.on kbd{background:#1A0B2E;color:#FF9E3D}
+.cv{display:flex;justify-content:space-between;padding:9px 12px;border-radius:10px}.cv span{color:#C9B3DA;font-size:13px}.cv.on{background:#2DE2E61f;outline:1px solid #2DE2E6}
+.chat{position:absolute;left:540px;top:32px;right:32px;bottom:32px;background:rgba(18,7,34,.86);border:1px solid #2DE2E655;border-radius:20px;display:flex;flex-direction:column;backdrop-filter:blur(6px)}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:20px 28px;border-bottom:1px solid #F8E9FF1a}
+.hd h1{font-size:22px;letter-spacing:.02em}
+.pick{display:flex;gap:10px;align-items:center;border:1px solid #FF2E88;border-radius:999px;padding:7px 16px;font-weight:600}.pick i{width:9px;height:9px;border-radius:50%;background:#FF2E88;box-shadow:0 0 10px #FF2E88}
+.msgs{flex:1;padding:22px 32px;display:flex;flex-direction:column;gap:16px}
+.u{align-self:flex-end;background:linear-gradient(90deg,#FF2E88,#FF9E3D);padding:10px 18px;border-radius:16px 16px 4px 16px;font-weight:600;color:#1A0B2E}
+.a{border-left:3px solid #2DE2E6;padding:4px 0 4px 18px;max-width:740px}.a li{margin:6px 0;padding-left:20px;position:relative}.a li:before{content:'◆';position:absolute;left:0;color:#2DE2E6;font-size:11px;top:3px}
+.meta{color:#C9B3DA;font-size:12.5px;margin-top:4px}
+.comp{margin:0 24px 24px;display:flex;align-items:center;gap:12px;border:1px solid #F8E9FF33;border-radius:14px;padding:14px 16px;color:#C9B3DA}.comp b{margin-left:auto;color:#1A0B2E;background:#2DE2E6;border-radius:10px;padding:6px 14px}
+</style></head><body>
+<div class="sun"></div><div class="floor"></div>
+<section class="cmd"><div class="brand disp"><svg width="30" height="30" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex:none"><polygon points="50,7 87,28.5 87,71.5 50,93 13,71.5 13,28.5" fill="none" stroke="#2DE2E6" stroke-width="12" stroke-linejoin="round"/></svg>OMNEX</div>
+<div class="q"><span style="color:#2DE2E6">›</span>chat q3<span style="color:#2DE2E6">|</span><span class="k">Ctrl K</span></div>
+<div class="gl">Jump to</div><div class="keys"><div class="key">Overview<kbd>1</kbd></div><div class="key on">AI Chat<kbd>2</kbd></div><div class="key">Projects<kbd>3</kbd></div><div class="key">Automation<kbd>4</kbd></div><div class="key">Local Models<kbd>5</kbd></div><div class="key">Connections<kbd>6</kbd></div><div class="key">Analytics<kbd>7</kbd></div><div class="key">Settings<kbd>8</kbd></div><div class="key">What's New<kbd>9</kbd></div></div>
+<div class="gl">Recent conversations</div><div class="cv on">Q3 release plan<span>now</span></div><div class="cv">SQL tuning: split view<span>1h</span></div><div class="cv">Ollama GPU memory<span>3h</span></div><div class="cv">Onboarding email draft<span>Yesterday</span></div><div class="cv">Refactor auth module<span>Mon</span></div><div class="cv">Weekly analytics digest<span>Sun</span></div>
+<div class="gl">Actions</div><div class="cv">Switch model…<span>Ctrl M</span></div><div class="cv">Open split view<span>Ctrl \</span></div></section>
+<main class="chat"><div class="hd"><h1 class="disp">Q3 Release Plan</h1><div class="pick"><i></i>Claude Opus 5.5 ▾</div></div>
+<div class="msgs"><div class="u">Summarize the Q3 release plan</div><div class="a">Here is the Q3 release plan in three points:<ul class=""><li><span><b>Split view, v0.9 (Aug 14):</b> two chats side by side across any pair of models.</span></li><li><span><b>Local Models:</b> one-click Ollama and LM Studio pulls, with GPU memory hints.</span></li><li><span><b>Automation beta:</b> opens to 500 users in September. Analytics lands in v1.0.</span></li></ul><div class="meta">1,284 tokens · 2.1 s</div></div><div class="u">Which item carries the most risk?</div><div class="a">The Automation beta. It depends on the new job scheduler, which is still in review. Plan a two-week buffer before the September opening. <span style="color:#2DE2E6">█</span></div></div>
+<div class="comp">Message Claude Opus 5.5…<b>Enter ↵</b></div></main>
+</body></html>

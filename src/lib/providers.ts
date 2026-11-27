@@ -1,0 +1,73 @@
+// Shared provider/model state for pickers. Statuses refresh on demand;
+// model lists are cached per provider for the session.
+
+import { useCallback, useEffect, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { api, errorText, OFFLINE_CHANGED, type ModelInfo, type ProviderStatus } from "./api";
+
+let statusCache: ProviderStatus[] | null = null;
+const modelCache = new Map<string, ModelInfo[]>();
+const listeners = new Set<() => void>();
+
+function notify() {
+  listeners.forEach((l) => l());
+}
+
+export async function refreshProviders(): Promise<ProviderStatus[]> {
+  statusCache = await api.providerStatusList();
+  notify();
+  return statusCache;
+}
+
+export async function loadModels(providerId: string, refresh = false): Promise<ModelInfo[]> {
+  if (!refresh && modelCache.has(providerId)) return modelCache.get(providerId)!;
+  const models = await api.providerModels(providerId, refresh);
+  modelCache.set(providerId, models);
+  notify();
+  return models;
+}
+
+export function cachedModels(providerId: string): ModelInfo[] | undefined {
+  return modelCache.get(providerId);
+}
+
+export function clearModelCache(providerId?: string) {
+  if (providerId) modelCache.delete(providerId);
+  else modelCache.clear();
+  notify();
+}
+
+/** Provider statuses plus models of every available provider. */
+export function useProviders() {
+  const [, setTick] = useState(0);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const l = () => setTick((t) => t + 1);
+    listeners.add(l);
+    if (!statusCache) void refreshProviders().catch(() => {});
+    const un = listen(OFFLINE_CHANGED, () => void refreshProviders().catch(() => {}));
+    return () => {
+      listeners.delete(l);
+      void un.then((f) => f());
+    };
+  }, []);
+
+  useEffect(() => {
+    for (const p of statusCache ?? []) {
+      if (p.available && !modelCache.has(p.id) && !errors[p.id]) {
+        loadModels(p.id).catch((e) => setErrors((x) => ({ ...x, [p.id]: errorText(e) })));
+      }
+    }
+  });
+
+  const refresh = useCallback(async () => {
+    setErrors({});
+    clearModelCache();
+    await refreshProviders();
+  }, []);
+
+  return { statuses: statusCache ?? [], models: modelCache, errors, refresh };
+}
+
+export const KIND_LABEL: Record<string, string> = { mock: "Test", local: "Local", cloud: "Cloud" };

@@ -7,7 +7,6 @@ import {
   notifyConversationsChanged,
   onConversationsChanged,
   type Conversation,
-  type ProviderInfo,
 } from "../lib/api";
 
 interface PaneState {
@@ -26,7 +25,6 @@ function ago(ms: number) {
 
 export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [panes, setPanes] = useState<PaneState[]>([
     { key: 1, conversationId: null, defaultModel: "mock::mock-claude-style" },
   ]);
@@ -42,7 +40,6 @@ export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
 
   useEffect(() => {
     reload();
-    api.providers().then(setProviders).catch(() => {});
     const un = onConversationsChanged(() => reload());
     return () => {
       void un.then((f) => f());
@@ -194,7 +191,6 @@ export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
               label={panes.length > 1 ? (i === 0 ? "Left" : "Right") : ""}
               conversationId={p.conversationId}
               conversations={conversations}
-              providers={providers}
               defaultModel={p.defaultModel}
               focused={panes.length > 1 && focused === i}
               onFocus={() => setFocused(i)}

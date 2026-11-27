@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Nordic Paper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;700&family=Fraunces:opsz,wght@9..144,400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden}
+ul{list-style:none}
+body{background:#F7F5F0;color:#2B2B28;font:400 16px/1.75 Manrope,Segoe UI,sans-serif}
+.top{height:76px;display:flex;align-items:center;padding:0 40px;gap:20px;border-bottom:1px solid #E6E1D8}
+.top img{width:34px;height:34px}.crumb{color:#8C887F;font-size:14px}.crumb b{color:#2B2B28;font-weight:500}
+.nav{margin-left:auto;display:flex;gap:26px;font-size:14px;color:#8C887F}.nav .on{color:#2B2B28;font-weight:700}
+.k{border:1px solid #E6E1D8;border-radius:6px;padding:2px 8px;font-size:12px;color:#8C887F;margin-left:18px}
+.drawer{position:absolute;left:40px;top:116px;width:230px}
+.dl{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#8C887F;margin-bottom:12px}
+.cv{padding:7px 0;font-size:14.5px;color:#6E6A62}.cv.on{color:#2B2B28;font-weight:700}.cv.on:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:#B0603F;margin:0 10px 2px -16px}
+.cv span{display:block;font-size:12px;color:#A9A49A;font-weight:400}
+.col{width:680px;margin:0 auto;padding-top:40px}
+h1{font-family:Fraunces,Georgia,serif;font-weight:400;font-size:38px;letter-spacing:-.01em}
+.sub{display:flex;gap:14px;align-items:center;color:#8C887F;font-size:14px;margin:6px 0 34px}
+.pick{color:#2B2B28;font-weight:500;border-bottom:1px solid #2B2B28}
+.u{color:#5F7359;font-weight:500;margin:22px 0 8px}.u:before{content:'You — ';color:#A9A49A;font-weight:400}
+.a li{margin:6px 0;padding-left:22px;position:relative}.a li:before{content:'';position:absolute;left:2px;top:13px;width:10px;height:1px;background:#B0603F}
+.a b{font-weight:700}.meta{color:#A9A49A;font-size:12.5px;margin-top:6px}
+.comp{position:absolute;bottom:52px;left:50%;transform:translateX(-50%);width:680px;display:flex;justify-content:space-between;border-bottom:1.5px solid #2B2B28;padding:10px 0;color:#8C887F}
+.comp b{color:#B0603F;font-weight:700}
+.foot{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);font-size:12px;color:#A9A49A}
+</style></head><body>
+<header class="top"><img src="../assets/omnex-logo.png"><span class="crumb">Omnex / <b>AI Chat</b></span>
+<nav class="nav"><span class="">Overview</span><span class="on">AI Chat</span><span class="">Projects</span><span class="">Automation</span><span class="">Local Models</span><span class="">Connections</span><span class="">Analytics</span><span>More ⌄</span><span class="k">Ctrl K</span></nav></header>
+<aside class="drawer"><div class="dl">Conversations</div><div class="cv on">Q3 release plan<span>now</span></div><div class="cv">SQL tuning: split view<span>1h</span></div><div class="cv">Ollama GPU memory<span>3h</span></div><div class="cv">Onboarding email draft<span>Yesterday</span></div><div class="cv">Refactor auth module<span>Mon</span></div><div class="cv">Weekly analytics digest<span>Sun</span></div><div class="cv" style="color:#5F7359;margin-top:14px">+ New conversation</div></aside>
+<main class="col"><h1>Q3 release plan</h1><div class="sub"><span class="pick">Claude Opus 5.5 ⌄</span><span>Anthropic · Cloud</span><span>·</span><span>Today, 10:41</span></div>
+<div class="u">Summarize the Q3 release plan</div><div class="a">Here is the Q3 release plan in three points:<ul class=""><li><span><b>Split view, v0.9 (Aug 14):</b> two chats side by side across any pair of models.</span></li><li><span><b>Local Models:</b> one-click Ollama and LM Studio pulls, with GPU memory hints.</span></li><li><span><b>Automation beta:</b> opens to 500 users in September. Analytics lands in v1.0.</span></li></ul><div class="meta">1,284 tokens · 2.1 s</div></div>
+<div class="u">Which item carries the most risk?</div><div class="a">The Automation beta. It depends on the new job scheduler, which is still in review. Plan a two-week buffer before the September opening. <span style="color:#B0603F">▏</span></div></main>
+<div class="comp"><span>Message Claude Opus 5.5…</span><b>Send ↵</b></div><div class="foot">Responses may be inaccurate. Local models never leave this machine.</div>
+</body></html>

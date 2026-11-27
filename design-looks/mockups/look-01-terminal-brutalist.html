@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>TTY/0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden}
+ul{list-style:none}
+body{background:#0A0A0A;color:#D7D7D7;font:13px/1.55 'JetBrains Mono',Consolas,monospace}
+.top{height:34px;display:flex;align-items:center;gap:22px;padding:0 16px;border-bottom:1px solid #3A3A3A}
+.brand{color:#0A0A0A;background:#FFB000;padding:2px 10px;font-weight:700;display:flex;gap:8px;align-items:center}
+.tab{color:#8A8A8A}.tab b{color:#FFB000;font-weight:400}.tab.on{color:#0A0A0A;background:#D7D7D7;padding:2px 8px}.tab.on b{color:#0A0A0A}
+.main{display:grid;grid-template-columns:300px 1fr 300px;height:calc(900px - 34px - 58px - 28px)}
+.pane{border-right:1px solid #3A3A3A;padding:14px 16px;overflow:hidden}
+.ph{color:#8A8A8A;margin-bottom:10px;white-space:nowrap}.ph b{color:#FFB000}
+.cv{padding:6px 8px;margin:0 -8px;display:flex;justify-content:space-between}.cv .i{color:#666;margin-right:10px}
+.cv.on{background:#1C1C1C;outline:1px solid #FFB000}.cv.on .t{color:#FFB000}
+.cv .s{display:block;color:#777;font-size:12px}
+.log{padding:18px 28px}
+.u{color:#FFB000;margin:4px 0 2px}.u span{color:#666}
+.a{color:#3DFF7A;margin:16px 0 2px}.a span{color:#666}
+.txt{padding-left:18px;border-left:1px solid #3A3A3A;margin-left:4px;max-width:780px}
+.txt li{margin:6px 0;padding-left:22px;text-indent:-22px}.txt li:before{content:'[*] ';color:#3DFF7A}
+.txt b{color:#fff}
+.cur{display:inline-block;width:9px;height:16px;background:#3DFF7A;vertical-align:-3px}
+.meta{color:#555;font-size:12px;margin-top:6px}
+.kv{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed #262626}.kv span:last-child{color:#fff}
+.bar{height:8px;background:#1C1C1C;margin:6px 0 14px}.bar i{display:block;height:100%;background:#3DFF7A}
+.sel{border:1px solid #FFB000;padding:8px 10px;margin:6px 0 16px;color:#FFB000;display:flex;justify-content:space-between}
+.comp{height:58px;border-top:1px solid #3A3A3A;display:flex;align-items:center;padding:0 16px;gap:10px;font-size:14px}
+.comp .p{color:#3DFF7A}.comp .ph2{color:#555}
+.status{height:28px;background:#D7D7D7;color:#0A0A0A;display:flex;align-items:center;gap:0;font-size:12px}
+.status span{padding:0 14px;height:100%;display:flex;align-items:center}.status .m{background:#3DFF7A;font-weight:700}.status .r{margin-left:auto;background:#FFB000}
+</style></head><body>
+<div class="top"><span class="brand"><svg width="14" height="14" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex:none"><polygon points="50,7 87,28.5 87,71.5 50,93 13,71.5 13,28.5" fill="none" stroke="#0A0A0A" stroke-width="14" stroke-linejoin="round"/></svg>OMNEX</span>
+<span class="tab"><b>1</b>:overview</span><span class="tab on"><b>2</b>:ai-chat</span><span class="tab"><b>3</b>:projects</span><span class="tab"><b>4</b>:automation</span><span class="tab"><b>5</b>:local-models</span><span class="tab"><b>6</b>:connections</span><span class="tab"><b>7</b>:analytics</span><span class="tab"><b>8</b>:settings</span></div>
+<div class="main">
+ <section class="pane"><div class="ph">┌─ <b>SESSIONS</b> (6) ────────────┐</div>
+ <div class="cv on"><div><span class="i">01</span><span class="t">Q3 release plan</span><span class="s">&nbsp;&nbsp;&nbsp;&nbsp;Claude Opus 5.5</span></div><span style="color:#666">now</span></div><div class="cv"><div><span class="i">02</span><span class="t">SQL tuning: split view</span><span class="s">&nbsp;&nbsp;&nbsp;&nbsp;Claude vs Llama 3.3</span></div><span style="color:#666">1h</span></div><div class="cv"><div><span class="i">03</span><span class="t">Ollama GPU memory</span><span class="s">&nbsp;&nbsp;&nbsp;&nbsp;llama3.3:70b · local</span></div><span style="color:#666">3h</span></div><div class="cv"><div><span class="i">04</span><span class="t">Onboarding email draft</span><span class="s">&nbsp;&nbsp;&nbsp;&nbsp;ChatGPT · GPT-5</span></div><span style="color:#666">Yesterday</span></div><div class="cv"><div><span class="i">05</span><span class="t">Refactor auth module</span><span class="s">&nbsp;&nbsp;&nbsp;&nbsp;Claude Opus 5.5</span></div><span style="color:#666">Mon</span></div><div class="cv"><div><span class="i">06</span><span class="t">Weekly analytics digest</span><span class="s">&nbsp;&nbsp;&nbsp;&nbsp;LM Studio · Qwen3</span></div><span style="color:#666">Sun</span></div>
+ <div class="ph" style="margin-top:22px">└─ n:new  /:search  d:delete ─┘</div></section>
+ <section class="pane log"><div class="ph">── <b>LOG</b> q3-release-plan.chat ── split:off ── stream:on</div>
+  <div class="u"><span>10:41:02</span> you&gt;</div><div class="txt">Summarize the Q3 release plan</div>
+  <div class="a"><span>10:41:04</span> claude-opus-5.5&gt;</div><div class="txt">Here is the Q3 release plan in three points:<ul class=""><li><span><b>Split view, v0.9 (Aug 14):</b> two chats side by side across any pair of models.</span></li><li><span><b>Local Models:</b> one-click Ollama and LM Studio pulls, with GPU memory hints.</span></li><li><span><b>Automation beta:</b> opens to 500 users in September. Analytics lands in v1.0.</span></li></ul><div class="meta"># 1,284 tokens · 2.1 s</div></div>
+  <div class="u"><span>10:42:17</span> you&gt;</div><div class="txt">Which item carries the most risk?</div>
+  <div class="a"><span>10:42:18</span> claude-opus-5.5&gt; <span>streaming…</span></div><div class="txt">The Automation beta. It depends on the new job scheduler, which is still in review. Plan a two-week buffer before the September opening. <span class="cur"></span></div>
+ </section>
+ <aside class="pane" style="border-right:0"><div class="ph">── <b>MODEL</b> ──────────────</div>
+  <div class="sel"><span>▸ Claude Opus 5.5</span><span>[m]</span></div>
+  <div class="kv"><span>provider</span><span>anthropic</span></div><div class="kv"><span>route</span><span>cloud</span></div><div class="kv"><span>temp</span><span>0.7</span></div><div class="kv"><span>ctx</span><span>18k / 1M</span></div>
+  <div class="ph" style="margin-top:22px">── <b>LOCAL</b> ──────────────</div>
+  <div class="kv"><span>ollama</span><span style="color:#3DFF7A">up :11434</span></div><div class="kv"><span>lm-studio</span><span style="color:#3DFF7A">up :1234</span></div>
+  <div style="margin-top:12px">vram 14.2 / 24 GB</div><div class="bar"><i style="width:59%"></i></div>
+  <div>tokens today 48,211</div><div class="bar"><i style="width:34%;background:#FFB000"></i></div>
+ </aside>
+</div>
+<div class="comp"><span class="p">you@omnex:~/chat$</span><span class="ph2">Message Claude Opus 5.5…</span><span class="cur" style="background:#D7D7D7"></span><span style="margin-left:auto;color:#666">↵ send · ⇧↵ newline · ^K palette</span></div>
+<div class="status"><span class="m">-- INSERT --</span><span>chat:q3-release-plan</span><span>model:claude-opus-5.5</span><span class="r">⬢ 4 providers online</span></div>
+</body></html>

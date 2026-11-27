@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Bento Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1440px;height:900px;overflow:hidden}
+ul{list-style:none}
+body{background:#0E0E10;color:#F4F4F5;font:15px/1.5 'Space Grotesk',Segoe UI,sans-serif;padding:16px 20px}
+.top{display:flex;align-items:center;gap:8px;height:48px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;margin-right:18px}
+.np{padding:7px 14px;border-radius:999px;color:#A1A1AA;font-size:13.5px}.np.on{background:#F4F4F5;color:#0E0E10;font-weight:500}
+.grid{display:grid;grid-template-columns:1fr 1fr 1.05fr 1.05fr;grid-template-rows:240px 210px 1fr;gap:14px;height:806px}
+.t{background:#18181B;border-radius:24px;padding:20px;border:1px solid #232327;overflow:hidden;position:relative}
+.lbl{font-size:12px;color:#A1A1AA;text-transform:uppercase;letter-spacing:.08em;display:flex;justify-content:space-between;margin-bottom:10px}
+.chat{grid-column:3/span 2;grid-row:1/span 3;display:flex;flex-direction:column}
+.convos{grid-row:2/span 2}
+.cv{padding:10px 12px;border-radius:14px;margin-bottom:4px}.cv.on{background:#C6F432;color:#0E0E10}.cv b{display:block;font-weight:500}.cv span{font-size:12.5px;color:#A1A1AA}.cv.on span{color:#3B4A08}
+.big{font-size:40px;font-weight:700;line-height:1.1;letter-spacing:-.02em}
+.mdl{background:#C6F432;color:#0E0E10;border:0}.mdl .lbl{color:#3B4A08}
+.sel{display:flex;justify-content:space-between;align-items:center;background:#0E0E10;color:#F4F4F5;border-radius:14px;padding:10px 14px;margin-top:16px;font-weight:500}
+.bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:12px}.bars i{flex:1;border-radius:6px 6px 2px 2px;background:#2A2A30}.bars i.h{background:#FF7A1A}
+.rt{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #26262B}.ok{color:#C6F432}
+.ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.pick{background:#26262B;border-radius:999px;padding:7px 14px;font-size:13.5px;display:flex;gap:8px;align-items:center}.pick i{width:8px;height:8px;border-radius:50%;background:#C6F432}
+.msgs{flex:1;display:flex;flex-direction:column;gap:14px}
+.u{align-self:flex-end;background:#5B8CFF;color:#fff;padding:10px 16px;border-radius:18px 18px 4px 18px;font-weight:500}
+.a{background:#202024;padding:14px 18px;border-radius:4px 18px 18px 18px}.a li{margin:5px 0;padding-left:18px;position:relative}.a li:before{content:'';position:absolute;left:0;top:9px;width:8px;height:8px;border-radius:2px;background:#C6F432}
+.meta{font-size:12px;color:#A1A1AA;margin-top:6px}
+.comp{display:flex;align-items:center;gap:10px;background:#0E0E10;border:1px solid #2A2A30;border-radius:18px;padding:12px 12px 12px 18px;margin-top:14px;color:#A1A1AA}
+.comp b{margin-left:auto;background:#C6F432;color:#0E0E10;border-radius:12px;padding:8px 14px}
+</style></head><body>
+<header class="top"><div class="brand"><svg width="28" height="28" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" style="flex:none"><polygon points="50,7 87,28.5 87,71.5 50,93 13,71.5 13,28.5" fill="none" stroke="#C6F432" stroke-width="12" stroke-linejoin="round"/></svg>Omnex</div><span class="np">Overview</span><span class="np on">AI Chat</span><span class="np">Projects</span><span class="np">Automation</span><span class="np">Local Models</span><span class="np">Connections</span><span class="np">Analytics</span><span class="np">Settings</span><span class="np">What's New</span></header>
+<div class="grid">
+<div class="t mdl"><div class="lbl"><span>Active model</span><span>Cloud</span></div><div class="big">Opus 5.5</div><div style="font-weight:500">Anthropic · 1M context</div><div class="sel">Claude Opus 5.5<span>▾</span></div></div>
+<div class="t"><div class="lbl"><span>Tokens · 7 days</span><span style="color:#FF7A1A">+12%</span></div><div class="big">48.2k</div><div class="bars"><i class="" style="height:40%"></i><i class="" style="height:62%"></i><i class="" style="height:35%"></i><i class="" style="height:80%"></i><i class="" style="height:55%"></i><i class="" style="height:70%"></i><i class="h" style="height:95%"></i></div></div>
+<div class="t convos"><div class="lbl"><span>Conversations</span><span>+ New</span></div><div class="cv on"><b>Q3 release plan</b><span>Claude Opus 5.5 · now</span></div><div class="cv"><b>SQL tuning: split view</b><span>Claude vs Llama 3.3 · 1h</span></div><div class="cv"><b>Ollama GPU memory</b><span>llama3.3:70b · local · 3h</span></div><div class="cv"><b>Onboarding email draft</b><span>ChatGPT · GPT-5 · Yesterday</span></div><div class="cv"><b>Refactor auth module</b><span>Claude Opus 5.5 · Mon</span></div><div class="cv"><b>Weekly analytics digest</b><span>LM Studio · Qwen3 · Sun</span></div></div>
+<div class="t"><div class="lbl"><span>Local runtimes</span><span class="ok">● 2 up</span></div><div class="rt"><span>Ollama</span><span class="ok">3 models</span></div><div class="rt"><span>LM Studio</span><span class="ok">1 loaded</span></div><div class="rt" style="border:0"><span>VRAM</span><span>14.2 / 24 GB</span></div></div>
+<div class="t"><div class="lbl"><span>Automation</span><span>Tonight</span></div><div class="big" style="color:#5B8CFF">2</div><div style="color:#A1A1AA">jobs scheduled: weekly digest, repo summary</div></div>
+<div class="t chat"><div class="ch"><div style="font-weight:700;font-size:18px">Q3 release plan</div><div class="pick"><i></i>Claude Opus 5.5 ▾</div></div>
+<div class="msgs"><div class="u">Summarize the Q3 release plan</div><div class="a">Here is the Q3 release plan in three points:<ul class=""><li><span><b>Split view, v0.9 (Aug 14):</b> two chats side by side across any pair of models.</span></li><li><span><b>Local Models:</b> one-click Ollama and LM Studio pulls, with GPU memory hints.</span></li><li><span><b>Automation beta:</b> opens to 500 users in September. Analytics lands in v1.0.</span></li></ul><div class="meta">1,284 tokens · 2.1 s</div></div><div class="u">Which item carries the most risk?</div><div class="a">The Automation beta. It depends on the new job scheduler, which is still in review. Plan a two-week buffer before the September opening. <span style="color:#C6F432">█</span></div></div>
+<div class="comp">Message Claude Opus 5.5…<b>Send ↑</b></div></div>
+</div>
+</body></html>

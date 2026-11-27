@@ -67,6 +67,36 @@ const MIGRATIONS: &[&str] = &[
     INSERT INTO projects (id, name, created_at, updated_at)
         VALUES ('default', 'General', strftime('%s','now')*1000, strftime('%s','now')*1000);
     "#,
+    // v2: Unified chat (release 4.1) — token usage, cost, attachments.
+    r#"
+    ALTER TABLE messages ADD COLUMN input_tokens INTEGER;
+    ALTER TABLE messages ADD COLUMN output_tokens INTEGER;
+    ALTER TABLE messages ADD COLUMN cost_usd REAL;
+    CREATE TABLE attachments (
+        id         TEXT PRIMARY KEY,
+        message_id TEXT REFERENCES messages(id) ON DELETE CASCADE,
+        name       TEXT NOT NULL,
+        kind       TEXT NOT NULL CHECK (kind IN ('text','image')),
+        mime       TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        path       TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_attachments_message ON attachments(message_id);
+    CREATE TABLE usage_events (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        conversation_id TEXT,
+        provider_id     TEXT NOT NULL,
+        model           TEXT NOT NULL,
+        kind            TEXT NOT NULL,
+        input_tokens    INTEGER,
+        output_tokens   INTEGER,
+        cost_usd        REAL,
+        priced          INTEGER NOT NULL,
+        created_at      INTEGER NOT NULL
+    );
+    CREATE INDEX idx_usage_created ON usage_events(created_at);
+    "#,
 ];
 
 pub fn now_ms() -> i64 {
@@ -105,6 +135,43 @@ pub struct Message {
     pub provider_id: Option<String>,
     pub model: Option<String>,
     pub created_at: i64,
+    pub input_tokens: Option<i64>,
+    pub output_tokens: Option<i64>,
+    pub cost_usd: Option<f64>,
+    pub attachments: Vec<crate::attachments::AttachmentInfo>,
+}
+
+impl Message {
+    fn blank(conversation_id: &str, role: &str, content: &str, status: &str, created_at: i64) -> Self {
+        Message {
+            id: new_id(),
+            conversation_id: conversation_id.into(),
+            role: role.into(),
+            content: content.into(),
+            status: status.into(),
+            error: None,
+            provider_id: None,
+            model: None,
+            created_at,
+            input_tokens: None,
+            output_tokens: None,
+            cost_usd: None,
+            attachments: vec![],
+        }
+    }
+}
+
+/// Rows written when a chat exchange starts.
+pub struct Exchange {
+    /// Model-switch notice and/or the user message, in order.
+    pub before: Vec<Message>,
+    pub assistant: Message,
+}
+
+/// Attachment row with its storage path (backend only).
+pub struct AttachmentRow {
+    pub info: crate::attachments::AttachmentInfo,
+    pub path: String,
 }
 
 #[derive(Serialize)]
@@ -260,16 +327,14 @@ impl Db {
         Ok(())
     }
 
-    /// Deletes a conversation and (via ON DELETE CASCADE) all its messages,
-    /// in one transaction. Returns the number of messages removed.
-    pub fn conversation_delete(&self, id: &str) -> AppResult<i64> {
+    /// Deletes a conversation and (via ON DELETE CASCADE) all its messages and
+    /// attachment rows, in one transaction. Returns (messages removed, attachment
+    /// file paths) so the caller can delete the files after the commit.
+    pub fn conversation_delete(&self, id: &str) -> AppResult<(i64, Vec<String>)> {
         let mut c = self.conn();
         let tx = c.transaction()?;
-        let count: i64 = tx.query_row(
-            "SELECT COUNT(*) FROM messages WHERE conversation_id = ?1",
-            [id],
-            |r| r.get(0),
-        )?;
+        let count: i64 = tx.query_row("SELECT COUNT(*) FROM messages WHERE conversation_id = ?1", [id], |r| r.get(0))?;
+        let paths = attachment_paths(&tx, "WHERE m.conversation_id = ?1", [id])?;
         let n = tx.execute("DELETE FROM conversations WHERE id = ?1", [id])?;
         if n == 0 {
             return Err(AppError::NotFound("conversation".into()));
@@ -279,19 +344,20 @@ impl Db {
             params![format!("{id} ({count} messages)"), now_ms()],
         )?;
         tx.commit()?;
-        Ok(count)
+        Ok((count, paths))
     }
 
-    pub fn conversations_delete_all(&self) -> AppResult<i64> {
+    pub fn conversations_delete_all(&self) -> AppResult<(i64, Vec<String>)> {
         let mut c = self.conn();
         let tx = c.transaction()?;
+        let paths = attachment_paths(&tx, "", [])?;
         let n = tx.execute("DELETE FROM conversations", [])? as i64;
         tx.execute(
             "INSERT INTO audit_events (kind, detail, created_at) VALUES ('conversation.delete_all', ?1, ?2)",
             params![format!("{n} conversations"), now_ms()],
         )?;
         tx.commit()?;
-        Ok(n)
+        Ok((n, paths))
     }
 
     // ---------- messages ----------
@@ -299,10 +365,11 @@ impl Db {
     pub fn messages(&self, conversation_id: &str) -> AppResult<Vec<Message>> {
         let c = self.conn();
         let mut st = c.prepare(
-            "SELECT id, conversation_id, role, content, status, error, provider_id, model, created_at
+            "SELECT id, conversation_id, role, content, status, error, provider_id, model, created_at,
+                    input_tokens, output_tokens, cost_usd
              FROM messages WHERE conversation_id = ?1 ORDER BY created_at, rowid",
         )?;
-        let rows = st
+        let mut rows = st
             .query_map([conversation_id], |r| {
                 Ok(Message {
                     id: r.get(0)?,
@@ -314,66 +381,110 @@ impl Db {
                     provider_id: r.get(6)?,
                     model: r.get(7)?,
                     created_at: r.get(8)?,
+                    input_tokens: r.get(9)?,
+                    output_tokens: r.get(10)?,
+                    cost_usd: r.get(11)?,
+                    attachments: vec![],
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
+        let mut st = c.prepare(
+            "SELECT a.id, a.name, a.kind, a.mime, a.size_bytes, a.message_id FROM attachments a
+             JOIN messages m ON m.id = a.message_id WHERE m.conversation_id = ?1 ORDER BY a.created_at",
+        )?;
+        let atts = st
+            .query_map([conversation_id], |r| {
+                Ok((
+                    r.get::<_, String>(5)?,
+                    crate::attachments::AttachmentInfo { id: r.get(0)?, name: r.get(1)?, kind: r.get(2)?, mime: r.get(3)?, size_bytes: r.get(4)? },
+                ))
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        for (mid, a) in atts {
+            if let Some(m) = rows.iter_mut().find(|m| m.id == mid) {
+                m.attachments.push(a);
+            }
+        }
         Ok(rows)
     }
 
-    /// Inserts the user message and an empty streaming assistant message in
-    /// one transaction. Titles a new conversation from its first prompt.
+    /// Starts an exchange in one transaction: optional model-switch notice,
+    /// the user message (linking pending attachments), and an empty streaming
+    /// assistant message. Titles a new conversation from its first prompt.
     pub fn begin_exchange(
         &self,
         conversation_id: &str,
         user_text: Option<&str>,
+        attachment_ids: &[String],
         provider_id: &str,
         model: &str,
-    ) -> AppResult<(Option<Message>, Message)> {
+    ) -> AppResult<Exchange> {
         let mut c = self.conn();
         let tx = c.transaction()?;
-        let exists: Option<String> = tx
-            .query_row("SELECT title FROM conversations WHERE id = ?1", [conversation_id], |r| r.get(0))
+        let row: Option<(String, String, String)> = tx
+            .query_row("SELECT title, provider_id, model FROM conversations WHERE id = ?1", [conversation_id], |r| {
+                Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+            })
             .optional()?;
-        let title = exists.ok_or_else(|| AppError::NotFound("conversation".into()))?;
+        let (title, prev_provider, prev_model) = row.ok_or_else(|| AppError::NotFound("conversation".into()))?;
         let now = now_ms();
-        let user = match user_text {
-            Some(text) => {
-                let m = Message {
-                    id: new_id(),
-                    conversation_id: conversation_id.into(),
-                    role: "user".into(),
-                    content: text.into(),
-                    status: "complete".into(),
-                    error: None,
-                    provider_id: None,
-                    model: None,
-                    created_at: now,
-                };
-                tx.execute(
-                    "INSERT INTO messages (id, conversation_id, role, content, status, created_at)
-                     VALUES (?1, ?2, 'user', ?3, 'complete', ?4)",
-                    params![m.id, m.conversation_id, m.content, m.created_at],
-                )?;
-                if title == "New conversation" {
-                    let t: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
-                    let t: String = t.chars().take(60).collect();
-                    tx.execute("UPDATE conversations SET title = ?2 WHERE id = ?1", params![conversation_id, t])?;
+        let mut before = Vec::new();
+
+        // Instant Model Switching (42): visible divider when the model changes mid-conversation.
+        let prior: i64 = tx.query_row(
+            "SELECT COUNT(*) FROM messages WHERE conversation_id = ?1 AND role IN ('user','assistant')",
+            [conversation_id],
+            |r| r.get(0),
+        )?;
+        if prior > 0 && (prev_provider != provider_id || prev_model != model) {
+            let mut m = Message::blank(
+                conversation_id,
+                "system",
+                &format!("Switched from {prev_model} to {model}. {prior} earlier messages are carried over as context."),
+                "complete",
+                now,
+            );
+            m.provider_id = Some(provider_id.into());
+            m.model = Some(model.into());
+            tx.execute(
+                "INSERT INTO messages (id, conversation_id, role, content, status, provider_id, model, created_at)
+                 VALUES (?1, ?2, 'system', ?3, 'complete', ?4, ?5, ?6)",
+                params![m.id, conversation_id, m.content, provider_id, model, now],
+            )?;
+            before.push(m);
+        }
+
+        if let Some(text) = user_text {
+            let mut m = Message::blank(conversation_id, "user", text, "complete", now + 1);
+            tx.execute(
+                "INSERT INTO messages (id, conversation_id, role, content, status, created_at)
+                 VALUES (?1, ?2, 'user', ?3, 'complete', ?4)",
+                params![m.id, conversation_id, text, m.created_at],
+            )?;
+            for aid in attachment_ids {
+                let n = tx.execute("UPDATE attachments SET message_id = ?2 WHERE id = ?1 AND message_id IS NULL", params![aid, m.id])?;
+                if n == 0 {
+                    return Err(AppError::Invalid("Attachment not found or already sent.".into()));
                 }
-                Some(m)
+                let info = tx.query_row(
+                    "SELECT id, name, kind, mime, size_bytes FROM attachments WHERE id = ?1",
+                    [aid],
+                    |r| Ok(crate::attachments::AttachmentInfo { id: r.get(0)?, name: r.get(1)?, kind: r.get(2)?, mime: r.get(3)?, size_bytes: r.get(4)? }),
+                )?;
+                m.attachments.push(info);
             }
-            None => None,
-        };
-        let assistant = Message {
-            id: new_id(),
-            conversation_id: conversation_id.into(),
-            role: "assistant".into(),
-            content: String::new(),
-            status: "streaming".into(),
-            error: None,
-            provider_id: Some(provider_id.into()),
-            model: Some(model.into()),
-            created_at: now + 1,
-        };
+            if title == "New conversation" {
+                let t: String = text.split_whitespace().collect::<Vec<_>>().join(" ");
+                let t: String = t.chars().take(60).collect();
+                let t = if t.is_empty() { "Attachment".to_string() } else { t };
+                tx.execute("UPDATE conversations SET title = ?2 WHERE id = ?1", params![conversation_id, t])?;
+            }
+            before.push(m);
+        }
+
+        let mut assistant = Message::blank(conversation_id, "assistant", "", "streaming", now + 2);
+        assistant.provider_id = Some(provider_id.into());
+        assistant.model = Some(model.into());
         tx.execute(
             "INSERT INTO messages (id, conversation_id, role, content, status, provider_id, model, created_at)
              VALUES (?1, ?2, 'assistant', '', 'streaming', ?3, ?4, ?5)",
@@ -384,7 +495,7 @@ impl Db {
             params![conversation_id, now, provider_id, model],
         )?;
         tx.commit()?;
-        Ok((user, assistant))
+        Ok(Exchange { before, assistant })
     }
 
     pub fn finish_message(&self, id: &str, content: &str, status: &str, error: Option<&str>) -> AppResult<()> {
@@ -395,13 +506,85 @@ impl Db {
         Ok(())
     }
 
-    /// For regenerate: removes the trailing assistant message, returns the last user prompt.
+    /// Stores provider-reported usage on the message and in usage_events.
+    #[allow(clippy::too_many_arguments)]
+    pub fn record_usage(
+        &self,
+        message_id: &str,
+        conversation_id: &str,
+        provider_id: &str,
+        model: &str,
+        kind: &str,
+        input_tokens: Option<u64>,
+        output_tokens: Option<u64>,
+        cost_usd: Option<f64>,
+    ) -> AppResult<()> {
+        let mut c = self.conn();
+        let tx = c.transaction()?;
+        tx.execute(
+            "UPDATE messages SET input_tokens = ?2, output_tokens = ?3, cost_usd = ?4 WHERE id = ?1",
+            params![message_id, input_tokens.map(|x| x as i64), output_tokens.map(|x| x as i64), cost_usd],
+        )?;
+        tx.execute(
+            "INSERT INTO usage_events (conversation_id, provider_id, model, kind, input_tokens, output_tokens, cost_usd, priced, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            params![
+                conversation_id,
+                provider_id,
+                model,
+                kind,
+                input_tokens.map(|x| x as i64),
+                output_tokens.map(|x| x as i64),
+                cost_usd,
+                cost_usd.is_some() as i64,
+                now_ms()
+            ],
+        )?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Cloud spend since `since_ms`: (USD, number of cloud requests without a price).
+    pub fn month_spend(&self, since_ms: i64) -> AppResult<(f64, i64)> {
+        Ok(self.conn().query_row(
+            "SELECT COALESCE(SUM(cost_usd), 0), COALESCE(SUM(CASE WHEN priced = 0 AND kind = 'cloud' THEN 1 ELSE 0 END), 0)
+             FROM usage_events WHERE created_at >= ?1",
+            [since_ms],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )?)
+    }
+
+    /// Usage totals grouped by provider and model since `since_ms`.
+    pub fn usage_by_model(&self, since_ms: i64) -> AppResult<Vec<UsageRow>> {
+        let c = self.conn();
+        let mut st = c.prepare(
+            "SELECT provider_id, model, kind, COUNT(*), COALESCE(SUM(input_tokens),0), COALESCE(SUM(output_tokens),0), COALESCE(SUM(cost_usd),0)
+             FROM usage_events WHERE created_at >= ?1 GROUP BY provider_id, model, kind ORDER BY 7 DESC, 4 DESC",
+        )?;
+        let rows = st
+            .query_map([since_ms], |r| {
+                Ok(UsageRow {
+                    provider_id: r.get(0)?,
+                    model: r.get(1)?,
+                    kind: r.get(2)?,
+                    requests: r.get(3)?,
+                    input_tokens: r.get(4)?,
+                    output_tokens: r.get(5)?,
+                    cost_usd: r.get(6)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    /// For regenerate: removes the trailing assistant message and returns the
+    /// last user message (whose attachments stay linked for context).
     pub fn pop_last_assistant(&self, conversation_id: &str) -> AppResult<String> {
         let mut c = self.conn();
         let tx = c.transaction()?;
         let last: Option<(String, String)> = tx
             .query_row(
-                "SELECT id, role FROM messages WHERE conversation_id = ?1 ORDER BY created_at DESC, rowid DESC LIMIT 1",
+                "SELECT id, role FROM messages WHERE conversation_id = ?1 AND role != 'system' ORDER BY created_at DESC, rowid DESC LIMIT 1",
                 [conversation_id],
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
@@ -420,6 +603,87 @@ impl Db {
             .optional()?;
         tx.commit()?;
         prompt.ok_or_else(|| AppError::Invalid("Nothing to regenerate.".into()))
+    }
+
+    // ---------- provider endpoints ----------
+
+    pub fn provider_endpoint(&self, provider_id: &str) -> AppResult<Option<String>> {
+        Ok(self
+            .conn()
+            .query_row("SELECT endpoint FROM providers WHERE id = ?1", [provider_id], |r| r.get::<_, Option<String>>(0))
+            .optional()?
+            .flatten())
+    }
+
+    pub fn provider_set_endpoint(&self, provider_id: &str, endpoint: Option<&str>) -> AppResult<()> {
+        self.conn().execute(
+            "INSERT INTO providers (id, endpoint, updated_at) VALUES (?1, ?2, ?3)
+             ON CONFLICT(id) DO UPDATE SET endpoint = excluded.endpoint, updated_at = excluded.updated_at",
+            params![provider_id, endpoint, now_ms()],
+        )?;
+        Ok(())
+    }
+
+    // ---------- attachments ----------
+
+    /// A pending (not yet sent) attachment with its path.
+    pub fn attachment_pending(&self, id: &str) -> AppResult<Option<AttachmentRow>> {
+        Ok(self
+            .conn()
+            .query_row(
+                "SELECT id, name, kind, mime, size_bytes, path FROM attachments WHERE id = ?1 AND message_id IS NULL",
+                [id],
+                |r| {
+                    Ok(AttachmentRow {
+                        info: crate::attachments::AttachmentInfo { id: r.get(0)?, name: r.get(1)?, kind: r.get(2)?, mime: r.get(3)?, size_bytes: r.get(4)? },
+                        path: r.get(5)?,
+                    })
+                },
+            )
+            .optional()?)
+    }
+
+    pub fn attachment_insert(&self, id: &str, name: &str, kind: &str, mime: &str, size: i64, path: &str) -> AppResult<()> {
+        self.conn().execute(
+            "INSERT INTO attachments (id, message_id, name, kind, mime, size_bytes, path, created_at) VALUES (?1, NULL, ?2, ?3, ?4, ?5, ?6, ?7)",
+            params![id, name, kind, mime, size, path, now_ms()],
+        )?;
+        Ok(())
+    }
+
+    /// Deletes a not-yet-sent attachment row; returns its file path.
+    pub fn attachment_discard_pending(&self, id: &str) -> AppResult<Option<String>> {
+        let c = self.conn();
+        let path: Option<String> = c
+            .query_row("SELECT path FROM attachments WHERE id = ?1 AND message_id IS NULL", [id], |r| r.get(0))
+            .optional()?;
+        if path.is_some() {
+            c.execute("DELETE FROM attachments WHERE id = ?1", [id])?;
+        }
+        Ok(path)
+    }
+
+    pub fn attachments_for_message(&self, message_id: &str) -> AppResult<Vec<AttachmentRow>> {
+        let c = self.conn();
+        let mut st = c.prepare("SELECT id, name, kind, mime, size_bytes, path FROM attachments WHERE message_id = ?1 ORDER BY created_at")?;
+        let rows = st
+            .query_map([message_id], |r| {
+                Ok(AttachmentRow {
+                    info: crate::attachments::AttachmentInfo { id: r.get(0)?, name: r.get(1)?, kind: r.get(2)?, mime: r.get(3)?, size_bytes: r.get(4)? },
+                    path: r.get(5)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    /// Pending attachments older than a day (abandoned drafts) — removed at startup.
+    pub fn stale_pending_attachments(&self, older_than_ms: i64) -> AppResult<Vec<String>> {
+        let c = self.conn();
+        let mut st = c.prepare("SELECT path FROM attachments WHERE message_id IS NULL AND created_at < ?1")?;
+        let paths = st.query_map([older_than_ms], |r| r.get(0))?.collect::<Result<Vec<String>, _>>()?;
+        c.execute("DELETE FROM attachments WHERE message_id IS NULL AND created_at < ?1", [older_than_ms])?;
+        Ok(paths)
     }
 
     /// Any message left 'streaming' by a crash is marked cancelled at startup.
@@ -487,6 +751,25 @@ impl Db {
     }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageRow {
+    pub provider_id: String,
+    pub model: String,
+    pub kind: String,
+    pub requests: i64,
+    pub input_tokens: i64,
+    pub output_tokens: i64,
+    pub cost_usd: f64,
+}
+
+fn attachment_paths<P: rusqlite::Params>(c: &Connection, filter: &str, p: P) -> AppResult<Vec<String>> {
+    let sql = format!("SELECT a.path FROM attachments a JOIN messages m ON m.id = a.message_id {filter}");
+    let mut st = c.prepare(&sql)?;
+    let rows = st.query_map(p, |r| r.get(0))?.collect::<Result<Vec<String>, _>>()?;
+    Ok(rows)
+}
+
 fn validate_setting_key(key: &str) -> AppResult<()> {
     let ok = !key.is_empty()
         && key.len() <= 64
@@ -524,22 +807,63 @@ mod tests {
     #[test]
     fn delete_conversation_cascades_messages() {
         let db = Db::open_in_memory().unwrap();
-        let c = db.conversation_create("mock", "mock-fast").unwrap();
-        let (_, a) = db.begin_exchange(&c.id, Some("hello world"), "mock", "mock-fast").unwrap();
-        db.finish_message(&a.id, "hi", "complete", None).unwrap();
-        assert_eq!(db.messages(&c.id).unwrap().len(), 2);
+        let c = db.conversation_create("mock", "mock-claude-style").unwrap();
+        db.attachment_insert("att1", "a.txt", "text", "text/plain", 3, "C:/x/a.txt").unwrap();
+        let ex = db.begin_exchange(&c.id, Some("hello world"), &["att1".into()], "mock", "mock-claude-style").unwrap();
+        assert_eq!(ex.before.len(), 1);
+        assert_eq!(ex.before[0].attachments.len(), 1);
+        db.finish_message(&ex.assistant.id, "hi", "complete", None).unwrap();
+        let msgs = db.messages(&c.id).unwrap();
+        assert_eq!(msgs.len(), 2);
+        assert_eq!(msgs[0].attachments[0].name, "a.txt");
         assert_eq!(db.conversation(&c.id).unwrap().title, "hello world");
-        assert_eq!(db.conversation_delete(&c.id).unwrap(), 2);
+        let (n, paths) = db.conversation_delete(&c.id).unwrap();
+        assert_eq!((n, paths), (2, vec!["C:/x/a.txt".to_string()]));
         assert!(db.messages(&c.id).unwrap().is_empty());
         assert!(db.conversation_delete(&c.id).is_err());
     }
 
     #[test]
+    fn attachment_cannot_be_sent_twice() {
+        let db = Db::open_in_memory().unwrap();
+        let c = db.conversation_create("mock", "mock-claude-style").unwrap();
+        db.attachment_insert("att1", "a.txt", "text", "text/plain", 3, "p").unwrap();
+        db.begin_exchange(&c.id, Some("one"), &["att1".into()], "mock", "mock-claude-style").unwrap();
+        assert!(db.begin_exchange(&c.id, Some("two"), &["att1".into()], "mock", "mock-claude-style").is_err());
+    }
+
+    #[test]
+    fn model_switch_adds_divider() {
+        let db = Db::open_in_memory().unwrap();
+        let c = db.conversation_create("mock", "mock-claude-style").unwrap();
+        let ex = db.begin_exchange(&c.id, Some("q1"), &[], "mock", "mock-claude-style").unwrap();
+        db.finish_message(&ex.assistant.id, "a1", "complete", None).unwrap();
+        let ex2 = db.begin_exchange(&c.id, Some("q2"), &[], "mock", "mock-chatgpt-style").unwrap();
+        assert_eq!(ex2.before[0].role, "system");
+        assert!(ex2.before[0].content.contains("2 earlier messages"));
+        assert_eq!(db.conversation(&c.id).unwrap().model, "mock-chatgpt-style");
+    }
+
+    #[test]
+    fn usage_and_spend() {
+        let db = Db::open_in_memory().unwrap();
+        let c = db.conversation_create("mock", "mock-claude-style").unwrap();
+        let ex = db.begin_exchange(&c.id, Some("q"), &[], "mock", "mock-claude-style").unwrap();
+        db.record_usage(&ex.assistant.id, &c.id, "anthropic", "claude-opus-5-5", "cloud", Some(1000), Some(500), Some(0.014)).unwrap();
+        db.record_usage(&ex.assistant.id, &c.id, "openai", "x", "cloud", Some(10), Some(5), None).unwrap();
+        let (spent, unpriced) = db.month_spend(0).unwrap();
+        assert!((spent - 0.014).abs() < 1e-9);
+        assert_eq!(unpriced, 1);
+        assert_eq!(db.messages(&c.id).unwrap()[1].output_tokens, Some(5));
+        assert_eq!(db.usage_by_model(0).unwrap().len(), 2);
+    }
+
+    #[test]
     fn regenerate_pops_assistant() {
         let db = Db::open_in_memory().unwrap();
-        let c = db.conversation_create("mock", "mock-fast").unwrap();
-        let (_, a) = db.begin_exchange(&c.id, Some("q"), "mock", "mock-fast").unwrap();
-        db.finish_message(&a.id, "ans", "complete", None).unwrap();
+        let c = db.conversation_create("mock", "mock-claude-style").unwrap();
+        let ex = db.begin_exchange(&c.id, Some("q"), &[], "mock", "mock-claude-style").unwrap();
+        db.finish_message(&ex.assistant.id, "ans", "complete", None).unwrap();
         assert_eq!(db.pop_last_assistant(&c.id).unwrap(), "q");
         assert_eq!(db.messages(&c.id).unwrap().len(), 1);
     }
@@ -547,8 +871,8 @@ mod tests {
     #[test]
     fn interrupted_streams_recovered() {
         let db = Db::open_in_memory().unwrap();
-        let c = db.conversation_create("mock", "mock-fast").unwrap();
-        db.begin_exchange(&c.id, Some("q"), "mock", "mock-fast").unwrap();
+        let c = db.conversation_create("mock", "mock-claude-style").unwrap();
+        db.begin_exchange(&c.id, Some("q"), &[], "mock", "mock-claude-style").unwrap();
         assert_eq!(db.recover_interrupted().unwrap(), 1);
     }
 
