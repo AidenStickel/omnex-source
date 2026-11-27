@@ -98,11 +98,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
+    // Development-only preview override (e.g. http://localhost:1420/?theme=synthwave).
+    const devTheme = import.meta.env.DEV ? (new URLSearchParams(window.location.search).get("theme") as Theme | null) : null;
     api
       .settingsAll()
       .then((raw) => setSettings(decode(raw)))
-      .catch(() => setSettings(DEFAULTS))
-      .finally(() => setLoaded(true));
+      .catch(() => setSettings({ ...DEFAULTS, introEnabled: !devTheme }))
+      .finally(() => {
+        if (devTheme && THEMES.includes(devTheme)) setSettings((s) => ({ ...s, theme: devTheme, introEnabled: false }));
+        setLoaded(true);
+      });
   }, []);
 
   useEffect(() => {

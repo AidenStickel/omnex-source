@@ -59,13 +59,8 @@
   -webkit-backdrop-filter: blur(22px) saturate(140%);
 }
 :root[data-theme="aurora"] .sidebar {
-  margin: 10px 0 10px 10px;
   border: 1px solid var(--border);
-  border-radius: 22px;
   background: rgba(20, 22, 44, 0.5);
-}
-:root[data-theme="aurora"] .app {
-  grid-template-columns: 230px 1fr;
 }
 :root[data-theme="aurora"] .card,
 :root[data-theme="aurora"] .modal {
@@ -257,7 +252,7 @@
   z-index: -2;
   pointer-events: none;
   background: repeating-linear-gradient(180deg, #ff9e3d 0 14px, #ff2e88 14px 18px);
-  opacity: 0.35;
+  opacity: 0.2;
   filter: blur(1px);
 }
 :root[data-theme="synthwave"] .page h1,

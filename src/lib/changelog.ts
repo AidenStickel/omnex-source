@@ -11,6 +11,19 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.4.0",
+    date: "2026-11-27",
+    title: "Automation core and themed layouts",
+    highlights: [
+      "Automation is back, rebuilt safely on official APIs: queue tasks that run in the background, with live status and a history of every attempt.",
+      "Each task is locked to one conversation and waits while you're using it. Replies cut off at the length limit continue automatically from where they stopped.",
+      "Rate limits and outages back off automatically using the provider's retry time. Answers can be verified (must contain, a pattern, or updated files) before a task counts as done.",
+      "Every send is recorded before it happens. If Omnex closes mid-send, the task stops at \"Unknown outcome\" for you to check, and it is never sent twice by itself.",
+      "Dry run (on by default) shows exactly what would be sent without sending. A health monitor watches the worker heartbeat, and the emergency stop halts everything instantly.",
+      "The themes now change the whole layout to match their designs. Aurora Glass gets a floating icon rail. Bento Board gets a top bar and live tiles (active model, tokens over 7 days, local runtimes, automation). Synthwave Command gets a Ctrl+K command panel with keycap navigation.",
+    ],
+  },
+  {
     version: "4.3.0",
     date: "2026-11-27",
     title: "Memory, knowledge and new themes",

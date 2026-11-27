@@ -2,7 +2,7 @@
 // and when, read from docs/roadmap.json so the app always matches the plan.
 
 import { useEffect, useState } from "react";
-import { api, formatTokens, formatUsd, type SchedulerStatus, type UsageSummary } from "../lib/api";
+import { api, formatTokens, formatUsd, type UsageSummary } from "../lib/api";
 import { useProviders } from "../lib/providers";
 import { plannedFor, RELEASES } from "../lib/roadmap";
 
@@ -19,39 +19,6 @@ function Planned({ release }: { release: string }) {
           <li key={i}>{i}</li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-export function AutomationPage() {
-  const [s, setS] = useState<SchedulerStatus | null>(null);
-  useEffect(() => {
-    api.schedulerStatus().then(setS).catch(() => {});
-  }, []);
-  return (
-    <div className="page">
-      <h1>Automation</h1>
-      <div className="grid">
-        <div className="card">
-          <h3>Status</h3>
-          <dl className="kv">
-            <dt>Scheduler</dt>
-            <dd>{s?.enabled ? "On" : "Off"}</dd>
-            <dt>Dry run</dt>
-            <dd>{s?.dryRun ? "Yes" : "No"}</dd>
-            <dt>Queued tasks</dt>
-            <dd>{s?.queued ?? 0}</dd>
-            <dt>Legacy control.txt</dt>
-            <dd>{s?.legacyControl ?? "not found"}</dd>
-          </dl>
-          <p className="muted small">{s?.note}</p>
-          <button className="btn btn-danger" disabled title="Nothing is running">
-            ■ Emergency stop
-          </button>
-        </div>
-        <Planned release="4.4" />
-        <Planned release="4.5" />
-      </div>
     </div>
   );
 }

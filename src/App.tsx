@@ -2,14 +2,17 @@ import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { Intro } from "./components/Intro";
 import { UpdateDialog } from "./components/UpdateDialog";
-import { NAV, Sidebar, type Page } from "./components/Sidebar";
+import { allNav, Sidebar, TopNav, type NavProps, type Page } from "./components/Sidebar";
+import { CommandPanel } from "./components/CommandPanel";
+import { layoutFor } from "./lib/layout";
 import { useSettings } from "./lib/settings";
 import { useUpdater } from "./lib/useUpdater";
 import { ChatPage } from "./pages/ChatPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { DeveloperPage } from "./pages/DeveloperPage";
 import { OverviewPage } from "./pages/OverviewPage";
-import { AnalyticsPage, AutomationPage, LocalModelsPage } from "./pages/PlaceholderPages";
+import { AnalyticsPage, LocalModelsPage } from "./pages/PlaceholderPages";
+import { AutomationPage } from "./pages/AutomationPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { WhatsNewPage } from "./pages/WhatsNewPage";
@@ -50,14 +53,15 @@ export default function App() {
     if (page === "developer" && !settings.devMode) setPage("settings");
   }, [page, settings.devMode]);
 
-  // Ctrl+1..8 jumps to a section.
+  // Ctrl+1..9 jumps to a section (9 = What's New).
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;
       const n = Number(e.key);
-      if (n >= 1 && n <= NAV.length) {
+      const items = allNav(false);
+      if (n >= 1 && n <= items.length) {
         e.preventDefault();
-        setPage(NAV[n - 1].id);
+        setPage(items[n - 1].id);
       }
     };
     window.addEventListener("keydown", key);
@@ -73,6 +77,17 @@ export default function App() {
 
   const showIntro = !introDone && (settings.introEnabled || replay);
 
+  const layout = layoutFor(settings.theme);
+  const navProps: NavProps = {
+    page,
+    onNavigate: setPage,
+    devMode: settings.devMode,
+    hasUnreadNews: unreadNews,
+    version,
+    offline: settings.offlineEnabled,
+    onToggleOffline: () => void set("offlineEnabled", !settings.offlineEnabled),
+  };
+
   const replayIntro = () => {
     setReplay(true);
     setIntroDone(false);
@@ -87,16 +102,14 @@ export default function App() {
           }}
         />
       )}
-      <div className={"app" + (showIntro ? " app-hidden" : " app-enter")}>
-        <Sidebar
-          page={page}
-          onNavigate={setPage}
-          devMode={settings.devMode}
-          hasUnreadNews={unreadNews}
-          version={version}
-          offline={settings.offlineEnabled}
-          onToggleOffline={() => void set("offlineEnabled", !settings.offlineEnabled)}
-        />
+      <div className={`app layout-${layout}` + (showIntro ? " app-hidden" : " app-enter")}>
+        {layout === "topbar" ? (
+          <TopNav {...navProps} />
+        ) : layout === "command" ? (
+          <CommandPanel {...navProps} />
+        ) : (
+          <Sidebar {...navProps} variant={layout === "rail" ? "rail" : "full"} />
+        )}
         <main className="content">
           {updater.phase === "available" && updater.update && (
             <div className="update-banner" role="status">
@@ -112,7 +125,7 @@ export default function App() {
           {page === "overview" && <OverviewPage onNavigate={setPage} />}
           {/* Chat stays mounted so streams and split panes survive navigation. */}
           <div hidden={page !== "chat"} className="chat-host">
-            <ChatPage secondaryWindow={SECONDARY} />
+            <ChatPage secondaryWindow={SECONDARY} layout={layout} />
           </div>
           {page === "projects" && <ProjectsPage onOpenChat={() => setPage("chat")} />}
           {page === "automation" && <AutomationPage />}

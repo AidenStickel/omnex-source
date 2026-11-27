@@ -441,3 +441,114 @@ export const knowledge = {
     invoke<StoredSummary & { usage: UsageInfo | null }>("conversation_summarize", { conversationId, providerId, model, allowSensitive }),
   summary: (conversationId: string) => invoke<StoredSummary | null>("conversation_summary", { conversationId }),
 };
+
+// ---------- 4.4 automation ----------
+
+export type TaskState =
+  | "queued"
+  | "ready"
+  | "submitting"
+  | "running"
+  | "completed"
+  | "waiting_limit"
+  | "paused"
+  | "blocked"
+  | "failed"
+  | "cancelled"
+  | "unknown_submission";
+
+export interface Task {
+  id: string;
+  projectId: string;
+  conversationId: string | null;
+  title: string;
+  prompt: string;
+  providerId: string;
+  model: string;
+  state: TaskState;
+  priority: number;
+  dryRun: boolean;
+  allowSensitive: boolean;
+  maxAttempts: number;
+  attempts: number;
+  maxContinuations: number;
+  continuations: number;
+  verifyContains: string | null;
+  verifyRegex: string | null;
+  verifyFiles: string | null;
+  nextPrompt: string | null;
+  nextRunAt: number;
+  lastError: string | null;
+  statusNote: string | null;
+  createdAt: number;
+  updatedAt: number;
+  completedAt: number | null;
+}
+
+export interface Attempt {
+  id: string;
+  taskId: string;
+  attemptNo: number;
+  kind: string;
+  state: string;
+  messageId: string | null;
+  stopReason: string | null;
+  error: string | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  startedAt: number;
+  finishedAt: number | null;
+}
+
+export interface AutomationStatus {
+  enabled: boolean;
+  dryRun: boolean;
+  heartbeatAgeMs: number;
+  healthy: boolean;
+  busy: boolean;
+  restarts: number;
+  lastError: string | null;
+  counts: Record<string, number>;
+  legacyControl: string | null;
+}
+
+export type TaskAction = "pause" | "resume" | "cancel" | "retry" | "mark_done" | "run_real" | "approve_sensitive";
+
+export const automation = {
+  status: () => invoke<AutomationStatus>("automation_status"),
+  set: (enabled?: boolean, dryRun?: boolean) => invoke<void>("automation_set", { enabled: enabled ?? null, dryRun: dryRun ?? null }),
+  emergencyStop: () => invoke<void>("automation_emergency_stop"),
+  tasks: () => invoke<Task[]>("task_list"),
+  create: (task: {
+    idempotencyKey: string;
+    projectId: string;
+    conversationId: string | null;
+    title: string;
+    prompt: string;
+    providerId: string;
+    model: string;
+    priority: number;
+    dryRun: boolean;
+    maxAttempts: number;
+    maxContinuations: number;
+    verifyContains: string | null;
+    verifyRegex: string | null;
+    verifyFiles: string | null;
+  }) => invoke<Task>("task_create", { task }),
+  attempts: (taskId: string) => invoke<Attempt[]>("task_attempts", { taskId }),
+  action: (id: string, action: TaskAction) => invoke<Task>("task_action", { id, action }),
+  remove: (id: string) => invoke<void>("task_delete", { id }),
+  userActive: (conversationId: string) => invoke<void>("automation_user_active", { conversationId }),
+  usageDaily: (days: number) => invoke<{ day: string; tokens: number }[]>("usage_daily", { days }),
+};
+
+export const AUTOMATION_CHANGED = "omnex://automation-changed";
+export function onAutomationChanged(cb: () => void): Promise<UnlistenFn> {
+  return listen(AUTOMATION_CHANGED, () => cb());
+}
+
+/** In-window request to open a conversation in the chat page (command panel, Bento tiles). */
+export const OPEN_CONVERSATION = "omnex:open-conversation";
+export function requestOpenConversation(id: string | null) {
+  window.dispatchEvent(new CustomEvent(OPEN_CONVERSATION, { detail: id }));
+}

@@ -1,19 +1,19 @@
 import { useEffect, useState } from "react";
-import { api, formatUsd, type AppInfo, type Conversation, type SchedulerStatus, type UsageSummary } from "../lib/api";
+import { api, automation, formatUsd, type AppInfo, type AutomationStatus, type Conversation, type UsageSummary } from "../lib/api";
 import { KIND_LABEL, useProviders } from "../lib/providers";
 import type { Page } from "../components/Sidebar";
 
 export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) {
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [recent, setRecent] = useState<Conversation[]>([]);
-  const [sched, setSched] = useState<SchedulerStatus | null>(null);
+  const [sched, setSched] = useState<AutomationStatus | null>(null);
   const [usage, setUsage] = useState<UsageSummary | null>(null);
   const { statuses } = useProviders();
 
   useEffect(() => {
     api.appInfo().then(setInfo).catch(() => {});
     api.conversations().then((c) => setRecent(c.slice(0, 5))).catch(() => {});
-    api.schedulerStatus().then(setSched).catch(() => {});
+    automation.status().then(setSched).catch(() => {});
     api.usageSummary().then(setUsage).catch(() => {});
   }, []);
 
@@ -97,7 +97,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
           <p>
             Status: <strong>{sched?.enabled ? "On" : "Off"}</strong>
           </p>
-          <p className="muted small">{sched?.note}</p>
+          <p className="muted small">
+            {sched ? `${sched.dryRun ? "Dry run · " : ""}${sched.healthy ? "worker healthy" : "worker not responding"} · ${Object.entries(sched.counts).map(([k, v]) => `${v} ${k.replace("_", " ")}`).join(", ") || "no tasks"}` : ""}
+          </p>
           <button className="btn btn-sm" onClick={() => onNavigate("automation")}>
             Open automation
           </button>

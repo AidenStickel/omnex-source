@@ -1,5 +1,26 @@
 # Development log
 
+## 2026-11-27 (later): Releases 4.1–4.4
+- **4.1 Unified chat:**
+  - Adapters for Ollama, OpenAI-compatible APIs (OpenAI, LM Studio, Gemini, OpenRouter, Mistral, DeepSeek) and Claude over raw HTTP SSE, with server-side refusal fallback.
+  - Privacy firewall, offline switch, budget, attachments, model-switch dividers and a context meter.
+  - Tests cover the adapters against a local fake HTTP server.
+- **4.2 Workspaces:**
+  - Projects, project memory, branching, FTS5 search, ChatGPT/Claude import, snapshots, validated export/restore, and daily `VACUUM INTO` backups.
+- **4.3 Memory and knowledge:**
+  - Knowledge base (FTS plus Ollama embeddings with reciprocal-rank fusion), summaries (model or extractive), global memory and memory permissions.
+  - Themes #2 Aurora, #10 Bento and #13 Synthwave from the design PDF.
+- **4.4 Automation core:**
+  - Task state machine and a supervised worker with heartbeat.
+  - Attempt rows written before each send; crashes become `unknown_submission` and are never auto-retried.
+  - Backoff using retry-after, continuation on `max_tokens`, verification, and dry run on by default.
+  - Theme-specific app layouts: rail, top bar with tiles, command panel.
+- Each release is tagged (`v4.1.0`…`v4.4.0`) and built from a git worktree of its tag (`N:\CodingStuff\omnex-build\<ver>`).
+
+**Next actions**
+1. Test with real Claude/OpenAI keys and a local Ollama model.
+2. Release 4.5: task queue UI with priorities, dependencies, schedules, tray, notifications and global shortcuts.
+
 ## 2026-11-27: Release 4.0.0 Windows foundation (Claude Code session)
 Picked up from the ChatGPT planning conversation. That chat history could not be read; only the handbook PDF was available.
 

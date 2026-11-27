@@ -4,6 +4,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   api,
+  automation,
   errorText,
   formatTokens,
   formatUsd,
@@ -21,6 +22,7 @@ import {
   type SendResult,
 } from "../lib/api";
 import { ModelPicker } from "./ModelPicker";
+import { HexMark } from "./HexMark";
 import { PrivacyDialog } from "./PrivacyDialog";
 
 export const DEFAULT_MODEL = "mock::mock-claude-style";
@@ -112,6 +114,9 @@ export function ChatPane(props: {
   onClose?: () => void;
   newConversation?: (providerId: string, model: string) => Promise<Conversation>;
   actions?: PaneActions;
+  /** Optional controlled model (Bento's "Active model" tile drives pane 0). */
+  modelKey?: string;
+  onModelKeyChange?: (key: string) => void;
 }) {
   const { conversationId } = props;
   const conv = props.conversations.find((c) => c.id === conversationId) ?? null;
@@ -123,7 +128,25 @@ export function ChatPane(props: {
   const [notice, setNotice] = useState<string | null>(null);
   const [streamId, setStreamId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [modelKey, setModelKey] = useState(props.defaultModel ?? DEFAULT_MODEL);
+  const [modelKey, setModelKeyState] = useState(props.modelKey ?? props.defaultModel ?? DEFAULT_MODEL);
+  const onModelKeyChange = props.onModelKeyChange;
+  const setModelKey = useCallback(
+    (k: string) => {
+      setModelKeyState(k);
+      onModelKeyChange?.(k);
+    },
+    [onModelKeyChange],
+  );
+  useEffect(() => {
+    if (props.modelKey) setModelKeyState(props.modelKey);
+  }, [props.modelKey]);
+  // Smart Idle Detection (10): tell automation the user is active here.
+  const lastActive = useRef(0);
+  const markActive = useCallback(() => {
+    if (!conversationId || Date.now() - lastActive.current < 10_000) return;
+    lastActive.current = Date.now();
+    void automation.userActive(conversationId).catch(() => {});
+  }, [conversationId]);
   const [consent, setConsent] = useState<{ pf: Preflight; regenerate: boolean } | null>(null);
   const [lastPf, setLastPf] = useState<Preflight | null>(null);
   const [showSummary, setShowSummary] = useState(false);
@@ -385,6 +408,11 @@ export function ChatPane(props: {
             </div>
           ) : (
             <div key={m.id} className={`msg msg-${m.role}`}>
+              {m.role === "assistant" && (
+                <span className="msg-avatar" aria-hidden>
+                  <HexMark size={18} />
+                </span>
+              )}
               <div className="msg-meta">
                 {m.role === "user" ? "You" : m.model ?? "Assistant"}
                 {m.status === "streaming" && <span className="badge badge-live">streaming</span>}
@@ -461,7 +489,10 @@ export function ChatPane(props: {
         </button>
         <textarea
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          onChange={(e) => {
+            setInput(e.target.value);
+            markActive();
+          }}
           onKeyDown={onKey}
           placeholder="Message Omnex…  (Enter to send, Shift+Enter for a new line)"
           rows={2}
@@ -473,7 +504,7 @@ export function ChatPane(props: {
           </button>
         ) : (
           <button className="btn btn-primary" onClick={() => void send()} disabled={busy || (!input.trim() && pending.length === 0)}>
-            {sending ? "…" : "Send"}
+            <span className="send-label">{sending ? "…" : "Send"}</span>
           </button>
         )}
       </div>

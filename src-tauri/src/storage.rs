@@ -175,6 +175,55 @@ const MIGRATIONS: &[&str] = &[
         INSERT INTO doc_chunks_fts(doc_chunks_fts, rowid, content) VALUES ('delete', old.id, old.content);
     END;
     "#,
+    // v5: Automation core (release 4.4) — tasks and their attempts.
+    r#"
+    CREATE TABLE tasks (
+        id                   TEXT PRIMARY KEY,
+        project_id           TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        conversation_id      TEXT REFERENCES conversations(id) ON DELETE SET NULL,
+        conversation_was_set INTEGER NOT NULL DEFAULT 0,
+        title                TEXT NOT NULL,
+        prompt               TEXT NOT NULL CHECK (length(trim(prompt)) > 0),
+        provider_id          TEXT NOT NULL,
+        model                TEXT NOT NULL,
+        state                TEXT NOT NULL CHECK (state IN ('queued','ready','submitting','running','completed','waiting_limit',
+                                                            'paused','blocked','failed','cancelled','unknown_submission')),
+        priority             INTEGER NOT NULL DEFAULT 1,
+        dry_run              INTEGER NOT NULL DEFAULT 1,
+        allow_sensitive      INTEGER NOT NULL DEFAULT 0,
+        idempotency_key      TEXT NOT NULL UNIQUE,
+        max_attempts         INTEGER NOT NULL DEFAULT 3,
+        attempts             INTEGER NOT NULL DEFAULT 0,
+        max_continuations    INTEGER NOT NULL DEFAULT 2,
+        continuations        INTEGER NOT NULL DEFAULT 0,
+        verify_contains      TEXT,
+        verify_regex         TEXT,
+        verify_files         TEXT,
+        next_prompt          TEXT,
+        next_run_at          INTEGER NOT NULL DEFAULT 0,
+        last_error           TEXT,
+        status_note          TEXT,
+        created_at           INTEGER NOT NULL,
+        updated_at           INTEGER NOT NULL,
+        completed_at         INTEGER
+    );
+    CREATE INDEX idx_tasks_due ON tasks(state, next_run_at);
+    CREATE TABLE task_attempts (
+        id            TEXT PRIMARY KEY,
+        task_id       TEXT NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+        attempt_no    INTEGER NOT NULL,
+        kind          TEXT NOT NULL CHECK (kind IN ('submit','continue','retry','dry_run')),
+        state         TEXT NOT NULL CHECK (state IN ('submitting','running','completed','partial','failed','unknown','dry_run','cancelled')),
+        message_id    TEXT,
+        stop_reason   TEXT,
+        error         TEXT,
+        input_tokens  INTEGER,
+        output_tokens INTEGER,
+        started_at    INTEGER NOT NULL,
+        finished_at   INTEGER
+    );
+    CREATE INDEX idx_attempts_task ON task_attempts(task_id);
+    "#,
 ];
 
 pub fn now_ms() -> i64 {

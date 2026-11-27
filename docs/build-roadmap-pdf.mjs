@@ -101,12 +101,12 @@ code { font-family: Consolas, monospace; font-size: 9pt; background: #f3f0fb; pa
     <div>${catalogCount}<span>handbook features</span></div>
     <div>${newCount}<span>new features (marked *)</span></div>
     <div>${data.releases.length}<span>releases, 3.1 → 6.0</span></div>
-    <div>4.0<span>built and running</span></div>
+    <div>4.0–4.4<span>built and released</span></div>
   </div>
   <h2>Purpose</h2>
   <p>This document assigns all ${catalogCount} handbook features and ${newCount} new requests to builds in a fixed order.</p>
   <h2>Executive summary</h2>
-  <p>Release 4.0 (Windows foundation) is built. It contains the desktop shell, SQLite storage, the credential vault, mock streaming chat and all six new features. Real AI providers arrive in 4.1. Automation returns in 4.4 after storage, memory and safety controls exist. The developer studio follows in 5.0, and the extension ecosystem closes the plan at 6.0.</p>
+  <p>Releases 4.0 through 4.4 are built and published: the desktop foundation, unified chat with real providers, workspaces, memory and knowledge, and the automation core. Real AI providers arrive in 4.1. Automation returns in 4.4 after storage, memory and safety controls exist. The developer studio follows in 5.0, and the extension ecosystem closes the plan at 6.0.</p>
   <div class="box">Every feature appears in exactly one release. The generator script stops with an error if any feature is missing or duplicated. The Omnex app reads the same <code>docs/roadmap.json</code>, so the "Coming in release" cards inside the app always match this PDF.</div>
   <h2>Release overview</h2>
   <table><thead><tr><th>Release</th><th>Name</th><th>Features</th><th>Goal</th></tr></thead><tbody>${summaryRows}</tbody></table>

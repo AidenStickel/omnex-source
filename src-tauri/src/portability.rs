@@ -580,8 +580,8 @@ pub fn snapshot_list(db: State<'_, Db>, project_id: String) -> AppResult<Vec<Sna
 
 fn snapshot_path(db: &Db, id: &str) -> AppResult<(String, String)> {
     db.with_conn(|c| {
-        Ok(c.query_row("SELECT path, name FROM snapshots WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))
-            .map_err(|_| AppError::NotFound("snapshot".into()))?)
+        c.query_row("SELECT path, name FROM snapshots WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))
+            .map_err(|_| AppError::NotFound("snapshot".into()))
     })
 }
 

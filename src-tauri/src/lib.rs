@@ -1,4 +1,5 @@
 mod attachments;
+mod automation;
 mod backup;
 mod commands;
 mod context;
@@ -28,11 +29,17 @@ pub fn run() {
             let dir = app.path().app_data_dir()?;
             let db = storage::Db::open(&dir)?;
             let recovered = db.recover_interrupted()?;
+            let unknown = db.automation_recover()?;
+            if unknown > 0 {
+                db.audit("automation.recover", &format!("{unknown} task(s) need review after restart"))?;
+            }
             attachments::cleanup_stale(&db);
             db.audit("app.start", &format!("v{} (recovered {recovered} interrupted streams)", app.package_info().version))?;
             app.manage(db);
             app.manage(gateway::Streams::default());
             app.manage(gateway::ModelCache::default());
+            app.manage(automation::Automation::default());
+            automation::start(app.handle().clone());
             let handle = app.handle().clone();
             std::thread::spawn(move || backup::auto(&handle));
             Ok(())
@@ -64,6 +71,7 @@ pub fn run() {
             gateway::chat_regenerate,
             gateway::chat_cancel,
             gateway::usage_summary,
+            gateway::usage_daily,
             gateway::offline_set,
             attachments::attachments_pick,
             attachments::attachment_discard,
@@ -94,6 +102,15 @@ pub fn run() {
             knowledge::document_delete,
             knowledge::kb_build_index,
             knowledge::kb_search,
+            automation::automation_status,
+            automation::automation_set,
+            automation::automation_emergency_stop,
+            automation::task_list,
+            automation::task_create,
+            automation::task_attempts,
+            automation::task_action,
+            automation::task_delete,
+            automation::automation_user_active,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Omnex");

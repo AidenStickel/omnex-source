@@ -11,8 +11,11 @@ import {
   type Conversation,
   type Project,
   type SearchHit,
+  OPEN_CONVERSATION,
 } from "../lib/api";
 import { useSettings } from "../lib/settings";
+import type { Layout } from "../lib/layout";
+import { BentoTiles } from "../components/BentoTiles";
 
 interface PaneState {
   key: number;
@@ -30,7 +33,7 @@ function ago(ms: number) {
 
 const ALL = "__all__";
 
-export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
+export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWindow: boolean; layout?: Layout }) {
   const { settings, set } = useSettings();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
@@ -62,6 +65,17 @@ export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
       void un2.then((f) => f());
     };
   }, [reload, reloadProjects]);
+
+  // Command panel / Bento tiles ask to open a conversation (null = new chat).
+  useEffect(() => {
+    const h = (e: Event) => {
+      const id = (e as CustomEvent<string | null>).detail ?? null;
+      setPanes((ps) => ps.map((p, i) => (i === focused ? { ...p, conversationId: id } : p)));
+    };
+    window.addEventListener(OPEN_CONVERSATION, h);
+    return () => window.removeEventListener(OPEN_CONVERSATION, h);
+  }, [focused]);
+  const [bentoModel, setBentoModel] = useState<string>(DEFAULT_MODEL);
 
   // A deleted project falls back to General.
   useEffect(() => {
@@ -179,8 +193,23 @@ export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
   }
 
   return (
-    <div className="chat-layout">
+    <div className={"chat-layout" + (layout === "topbar" ? " bento-grid" : "")}>
+      {layout === "topbar" && (
+        <BentoTiles
+          modelKey={bentoModel}
+          onModelKey={setBentoModel}
+          conversations={visible}
+          activeId={panes[focused]?.conversationId ?? null}
+          onOpen={(id) => setPaneConversation(focused, id)}
+        />
+      )}
       <aside className="conv-list" aria-label="Conversations">
+        <div className="conv-list-title">
+          <span>{layout === "topbar" ? "Conversations" : "Chats"}</span>
+          <button className="link-btn" onClick={() => setPaneConversation(focused, null)}>
+            + New
+          </button>
+        </div>
         <div className="conv-list-head">
           <select
             className="select"
@@ -307,6 +336,8 @@ export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
               onFocus={() => setFocused(i)}
               onSelect={(id) => setPaneConversation(i, id)}
               newConversation={newConversation}
+              modelKey={layout === "topbar" && i === 0 ? bentoModel : undefined}
+              onModelKeyChange={layout === "topbar" && i === 0 ? setBentoModel : undefined}
               actions={{
                 onBranch: (mid) => void branch(i, p.conversationId, mid),
                 onRemember: (text) => void remember(p.conversationId, text),

@@ -651,10 +651,7 @@ pub async fn chat_preflight(
 ) -> AppResult<Preflight> {
     let content = clean_input(&content, privacy.unwrap_or_default())?;
     // A brand-new chat has no history yet: plan against an empty conversation.
-    let conv = match conversation_id {
-        Some(c) => c,
-        None => String::new(),
-    };
+    let conv = conversation_id.unwrap_or_default();
     let plan = build_plan(&app, &conv, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }))?;
     Ok(plan.preflight)
 }
@@ -884,6 +881,37 @@ pub struct StoredSummary {
 #[tauri::command]
 pub fn conversation_summary(db: State<'_, Db>, conversation_id: String) -> AppResult<Option<StoredSummary>> {
     Ok(crate::context::summary(&db, &conversation_id)?.map(|(summary, covered, model)| StoredSummary { summary, covered, model }))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DailyTokens {
+    /// Local date, YYYY-MM-DD.
+    pub day: String,
+    pub tokens: i64,
+}
+
+/// Token totals per local day for the last `days` days (Bento "Tokens · 7 days" tile).
+#[tauri::command]
+pub fn usage_daily(db: State<'_, Db>, days: i64) -> AppResult<Vec<DailyTokens>> {
+    use chrono::{Duration as CDur, Local, TimeZone};
+    let days = days.clamp(1, 90);
+    let today = Local::now().date_naive();
+    let mut out = Vec::new();
+    for i in (0..days).rev() {
+        let d = today - CDur::days(i);
+        let start = Local.from_local_datetime(&d.and_hms_opt(0, 0, 0).expect("midnight")).single().map(|t| t.timestamp_millis()).unwrap_or(0);
+        let end = start + 86_400_000;
+        let tokens: i64 = db.with_conn(|c| {
+            Ok(c.query_row(
+                "SELECT COALESCE(SUM(COALESCE(input_tokens,0) + COALESCE(output_tokens,0)), 0) FROM usage_events WHERE created_at >= ?1 AND created_at < ?2",
+                [start, end],
+                |r| r.get(0),
+            )?)
+        })?;
+        out.push(DailyTokens { day: d.format("%Y-%m-%d").to_string(), tokens });
+    }
+    Ok(out)
 }
 
 #[derive(Serialize)]
