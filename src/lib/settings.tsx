@@ -16,6 +16,7 @@ export interface Settings {
   devMode: boolean;
   mockError: boolean;
   lastSeenVersion: string;
+  activeProject: string;
   updateLastCheck: number;
   updateSkipVersion: string;
   privacyFirewall: boolean;
@@ -33,6 +34,7 @@ const DEFAULTS: Settings = {
   devMode: false,
   mockError: false,
   lastSeenVersion: "",
+  activeProject: "default",
   updateLastCheck: 0,
   updateSkipVersion: "",
   privacyFirewall: true,
@@ -51,6 +53,7 @@ const KEYS: Record<keyof Settings, string> = {
   devMode: "dev.mode",
   mockError: "dev.mockError",
   lastSeenVersion: "app.lastSeenVersion",
+  activeProject: "project.active",
   updateLastCheck: "update.lastCheck",
   updateSkipVersion: "update.skipVersion",
   privacyFirewall: "privacy.firewall",

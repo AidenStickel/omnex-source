@@ -2,7 +2,7 @@
 // and when, read from docs/roadmap.json so the app always matches the plan.
 
 import { useEffect, useState } from "react";
-import { api, formatTokens, formatUsd, type Conversation, type SchedulerStatus, type UsageSummary } from "../lib/api";
+import { api, formatTokens, formatUsd, type SchedulerStatus, type UsageSummary } from "../lib/api";
 import { useProviders } from "../lib/providers";
 import { plannedFor, RELEASES } from "../lib/roadmap";
 
@@ -19,29 +19,6 @@ function Planned({ release }: { release: string }) {
           <li key={i}>{i}</li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-export function ProjectsPage() {
-  const [convs, setConvs] = useState<Conversation[]>([]);
-  useEffect(() => {
-    api.conversations().then(setConvs).catch(() => {});
-  }, []);
-  return (
-    <div className="page">
-      <h1>Projects</h1>
-      <div className="grid">
-        <div className="card">
-          <h3>General</h3>
-          <p className="muted">Default project. Every conversation belongs here until workspaces arrive.</p>
-          <p>
-            <strong>{convs.length}</strong> conversations
-          </p>
-        </div>
-        <Planned release="4.2" />
-        <Planned release="4.3" />
-      </div>
     </div>
   );
 }

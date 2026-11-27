@@ -1,11 +1,14 @@
 mod attachments;
+mod backup;
 mod commands;
 mod context;
 mod diagnostics;
 mod error;
 mod firewall;
 mod gateway;
+mod portability;
 mod pricing;
+mod projects;
 mod providers;
 mod scheduler;
 mod security;
@@ -29,6 +32,8 @@ pub fn run() {
             app.manage(db);
             app.manage(gateway::Streams::default());
             app.manage(gateway::ModelCache::default());
+            let handle = app.handle().clone();
+            std::thread::spawn(move || backup::auto(&handle));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -61,6 +66,26 @@ pub fn run() {
             gateway::offline_set,
             attachments::attachments_pick,
             attachments::attachment_discard,
+            projects::project_list,
+            projects::project_create,
+            projects::project_update,
+            projects::project_delete,
+            projects::conversation_move,
+            projects::memory_list,
+            projects::memory_save,
+            projects::memory_delete,
+            projects::conversation_branch,
+            projects::search_messages,
+            portability::import_conversations,
+            portability::project_export,
+            portability::project_import,
+            portability::snapshot_create,
+            portability::snapshot_list,
+            portability::snapshot_restore,
+            portability::snapshot_delete,
+            backup::backup_now,
+            backup::backup_list,
+            backup::backup_open_dir,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Omnex");

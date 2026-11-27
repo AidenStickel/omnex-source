@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 const { C, LOGO, hex, bullets, page } = require('./common');
 
 const looks = [];
@@ -13,7 +13,7 @@ looks.push({
   palette: [['Dusk Sky', '#2B3A55'], ['Glass', '#5A5A6626'], ['Vibrant White', '#FFFFFF'], ['Secondary', '#C9CBD6'], ['Focus Blue', '#3B9CFF']],
   bestFor: 'A future-facing hero look and large high-DPI displays; depth helps separate tasks.',
   tradeoffs: 'Heavy blur and transforms are costly in WebView2; perspective wastes space on small laptops.',
-  a11y: 'White on glass is approx. 9:1 but varies with the backdrop. White on Focus Blue bubbles is only 2.8:1; darken the blue to #0A6CD6 or use dark text. Offer solid-panel and reduced-motion modes.',
+  a11y: 'White on glass is approx. 10:1 but varies with the backdrop. White on Focus Blue bubbles is only 2.8:1; darken the blue to #0A6CD6 or use dark text. Offer solid-panel and reduced-motion modes.',
   contrast: [['#FFFFFF', '#3E4256', 'Text on glass (approx.)'], ['#C9CBD6', '#3E4256', 'Secondary on glass'], ['#FFFFFF', '#3B9CFF', 'On focus blue']],
   html: () => page('Spatial Panels', 'family=Inter:wght@400;500;600;700',
 `body{font:17px/1.55 Inter,Segoe UI,sans-serif;color:#fff;position:relative;letter-spacing:-.01em;

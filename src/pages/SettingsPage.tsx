@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { Page } from "../components/Sidebar";
-import { api, errorText, notifyConversationsChanged } from "../lib/api";
+import { api, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
 import { useSettings, type Theme } from "../lib/settings";
 import { playIntroSound } from "../lib/sound";
 import { UPDATE_REPO } from "../lib/updater";
@@ -99,6 +99,46 @@ function PrivacySpending() {
           </tbody>
         </table>
       )}
+      {msg && <p className="muted small">{msg}</p>}
+    </div>
+  );
+}
+
+/** Automatic Backups (31). */
+function BackupsCard() {
+  const [list, setList] = useState<BackupInfo[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  const load = () => workspaces.backups().then(setList).catch(() => {});
+  useEffect(() => {
+    void load();
+  }, []);
+  return (
+    <div className="card">
+      <h3>Backups</h3>
+      <p className="muted small">
+        Omnex copies its database once a day when it starts and keeps the newest 7 copies. API keys stay in Windows Credential
+        Manager and are not in backups. To restore, close Omnex and replace omnex.db in the data folder with a backup copy.
+      </p>
+      <div className="row">
+        <button
+          className="btn"
+          onClick={() =>
+            void workspaces
+              .backupNow()
+              .then((b) => {
+                setMsg(`Backed up: ${b.name}`);
+                void load();
+              })
+              .catch((e) => setMsg(errorText(e)))
+          }
+        >
+          Back up now
+        </button>
+        <button className="btn" onClick={() => void workspaces.backupOpenDir().catch((e) => setMsg(errorText(e)))}>
+          Open backups folder
+        </button>
+        {list[0] && <span className="muted small">Latest: {new Date(list[0].createdAt).toLocaleString()}</span>}
+      </div>
       {msg && <p className="muted small">{msg}</p>}
     </div>
   );
@@ -245,6 +285,8 @@ export function SettingsPage(props: {
           {settings.updateLastCheck > 0 && ` Last checked ${new Date(settings.updateLastCheck).toLocaleString()}.`}
         </p>
       </div>
+
+      <BackupsCard />
 
       <div className="card">
         <h3>Data</h3>

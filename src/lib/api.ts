@@ -301,3 +301,103 @@ export function formatTokens(n: number | null | undefined): string {
   if (n === null || n === undefined) return "—";
   return n >= 10000 ? `${(n / 1000).toFixed(1)}k` : n.toLocaleString();
 }
+
+// ---------- 4.2 workspaces ----------
+
+export interface Project {
+  id: string;
+  name: string;
+  description: string;
+  instructions: string;
+  defaultModel: string | null;
+  offlineOnly: boolean;
+  docsCloudAllowed: boolean;
+  createdAt: number;
+  updatedAt: number;
+  conversationCount: number;
+  memoryCount: number;
+}
+
+export type MemoryKind = "decision" | "requirement" | "progress" | "note" | "fact";
+export type MemoryAccess = "all" | "local" | "off";
+
+export interface Memory {
+  id: string;
+  projectId: string | null;
+  kind: MemoryKind;
+  content: string;
+  access: MemoryAccess;
+  source: string | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface SearchHit {
+  conversationId: string;
+  conversationTitle: string;
+  projectId: string;
+  messageId: string;
+  role: string;
+  snippet: string;
+  createdAt: number;
+}
+
+export interface ImportResult {
+  format: string;
+  imported: number;
+  skippedDuplicates: number;
+  messages: number;
+}
+
+export interface Snapshot {
+  id: string;
+  projectId: string;
+  name: string;
+  sizeBytes: number;
+  createdAt: number;
+}
+
+export interface BackupInfo {
+  name: string;
+  sizeBytes: number;
+  createdAt: number;
+}
+
+export const workspaces = {
+  projects: () => invoke<Project[]>("project_list"),
+  projectCreate: (name: string) => invoke<Project>("project_create", { name }),
+  projectUpdate: (
+    id: string,
+    update: Pick<Project, "name" | "description" | "instructions" | "defaultModel" | "offlineOnly" | "docsCloudAllowed">,
+  ) => invoke<Project>("project_update", { id, update }),
+  projectDelete: (id: string) => invoke<void>("project_delete", { id }),
+  conversationCreateIn: (providerId: string, model: string, projectId: string) =>
+    invoke<Conversation>("conversation_create", { providerId, model, projectId }),
+  conversationMove: (id: string, projectId: string) => invoke<void>("conversation_move", { id, projectId }),
+  memories: (projectId: string | null, includeGlobal: boolean) =>
+    invoke<Memory[]>("memory_list", { projectId, includeGlobal }),
+  memorySave: (m: { id?: string | null; projectId: string | null; kind: MemoryKind; content: string; access: MemoryAccess; source?: string | null }) =>
+    invoke<Memory>("memory_save", { id: m.id ?? null, projectId: m.projectId, kind: m.kind, content: m.content, access: m.access, source: m.source ?? null }),
+  memoryDelete: (id: string) => invoke<void>("memory_delete", { id }),
+  branch: (conversationId: string, messageId: string) => invoke<string>("conversation_branch", { conversationId, messageId }),
+  search: (query: string, projectId: string | null) => invoke<SearchHit[]>("search_messages", { query, projectId }),
+  importConversations: (projectId: string) => invoke<ImportResult | null>("import_conversations", { projectId }),
+  projectExport: (projectId: string, includeAttachments: boolean) =>
+    invoke<string | null>("project_export", { projectId, includeAttachments }),
+  projectImport: () => invoke<string | null>("project_import"),
+  snapshotCreate: (projectId: string, name: string) => invoke<Snapshot>("snapshot_create", { projectId, name }),
+  snapshots: (projectId: string) => invoke<Snapshot[]>("snapshot_list", { projectId }),
+  snapshotRestore: (id: string) => invoke<string>("snapshot_restore", { id }),
+  snapshotDelete: (id: string) => invoke<void>("snapshot_delete", { id }),
+  backupNow: () => invoke<BackupInfo>("backup_now"),
+  backups: () => invoke<BackupInfo[]>("backup_list"),
+  backupOpenDir: () => invoke<void>("backup_open_dir"),
+};
+
+export const PROJECTS_CHANGED = "omnex://projects-changed";
+export function notifyProjectsChanged() {
+  return emit(PROJECTS_CHANGED, {});
+}
+export function onProjectsChanged(cb: () => void): Promise<UnlistenFn> {
+  return listen(PROJECTS_CHANGED, () => cb());
+}

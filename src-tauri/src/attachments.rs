@@ -42,7 +42,7 @@ pub fn classify(name: &str) -> Option<(&'static str, String)> {
     None
 }
 
-fn dir(app: &AppHandle) -> AppResult<PathBuf> {
+pub fn dir(app: &AppHandle) -> AppResult<PathBuf> {
     let d = app.path().app_data_dir().map_err(|e| AppError::Invalid(e.to_string()))?.join("attachments");
     std::fs::create_dir_all(&d)?;
     Ok(d)

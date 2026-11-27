@@ -97,6 +97,50 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX idx_usage_created ON usage_events(created_at);
     "#,
+    // v3: Workspaces (release 4.2) — project profiles, memories, branching,
+    // import de-duplication, snapshots and full-text search over messages.
+    r#"
+    ALTER TABLE projects ADD COLUMN description TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects ADD COLUMN instructions TEXT NOT NULL DEFAULT '';
+    ALTER TABLE projects ADD COLUMN default_model TEXT;
+    ALTER TABLE projects ADD COLUMN offline_only INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE projects ADD COLUMN docs_cloud_allowed INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE conversations ADD COLUMN parent_id TEXT;
+    ALTER TABLE conversations ADD COLUMN branch_message_id TEXT;
+    ALTER TABLE conversations ADD COLUMN source TEXT;
+    CREATE INDEX idx_conversations_source ON conversations(source);
+    CREATE TABLE memories (
+        id         TEXT PRIMARY KEY,
+        project_id TEXT REFERENCES projects(id) ON DELETE CASCADE,
+        kind       TEXT NOT NULL CHECK (kind IN ('decision','requirement','progress','note','fact')),
+        content    TEXT NOT NULL,
+        access     TEXT NOT NULL DEFAULT 'all' CHECK (access IN ('all','local','off')),
+        source     TEXT,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE INDEX idx_memories_project ON memories(project_id);
+    CREATE TABLE snapshots (
+        id         TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        name       TEXT NOT NULL,
+        path       TEXT NOT NULL,
+        size_bytes INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+    );
+    CREATE VIRTUAL TABLE messages_fts USING fts5(content, content='messages', content_rowid='rowid');
+    INSERT INTO messages_fts(messages_fts) VALUES ('rebuild');
+    CREATE TRIGGER messages_fts_ai AFTER INSERT ON messages BEGIN
+        INSERT INTO messages_fts(rowid, content) VALUES (new.rowid, new.content);
+    END;
+    CREATE TRIGGER messages_fts_ad AFTER DELETE ON messages BEGIN
+        INSERT INTO messages_fts(messages_fts, rowid, content) VALUES ('delete', old.rowid, old.content);
+    END;
+    CREATE TRIGGER messages_fts_au AFTER UPDATE OF content ON messages BEGIN
+        INSERT INTO messages_fts(messages_fts, rowid, content) VALUES ('delete', old.rowid, old.content);
+        INSERT INTO messages_fts(rowid, content) VALUES (new.rowid, new.content);
+    END;
+    "#,
 ];
 
 pub fn now_ms() -> i64 {
@@ -121,6 +165,7 @@ pub struct Conversation {
     pub created_at: i64,
     pub updated_at: i64,
     pub message_count: i64,
+    pub parent_id: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -229,6 +274,21 @@ impl Db {
         &self.path
     }
 
+    /// Runs `f` with the connection locked (used by feature modules).
+    pub fn with_conn<T>(&self, f: impl FnOnce(&mut Connection) -> AppResult<T>) -> AppResult<T> {
+        let mut c = self.conn();
+        f(&mut c)
+    }
+
+    /// Consistent copy of the whole database (works while Omnex is running).
+    pub fn vacuum_into(&self, dest: &Path) -> AppResult<()> {
+        if dest.exists() {
+            return Err(AppError::Invalid("Backup file already exists.".into()));
+        }
+        self.conn().execute("VACUUM INTO ?1", [dest.display().to_string()])?;
+        Ok(())
+    }
+
     // ---------- settings ----------
 
     pub fn settings_all(&self) -> AppResult<Vec<(String, String)>> {
@@ -265,7 +325,8 @@ impl Db {
         let c = self.conn();
         let mut st = c.prepare(
             "SELECT c.id, c.project_id, c.title, c.provider_id, c.model, c.created_at, c.updated_at,
-                    (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id)
+                    (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id AND m.role != 'system'),
+                    c.parent_id
              FROM conversations c ORDER BY c.updated_at DESC",
         )?;
         let rows = st
@@ -279,6 +340,7 @@ impl Db {
                     created_at: r.get(5)?,
                     updated_at: r.get(6)?,
                     message_count: r.get(7)?,
+                    parent_id: r.get(8)?,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
@@ -292,14 +354,22 @@ impl Db {
             .ok_or_else(|| AppError::NotFound("conversation".into()))
     }
 
+    #[cfg(test)]
     pub fn conversation_create(&self, provider_id: &str, model: &str) -> AppResult<Conversation> {
+        self.conversation_create_in("default", provider_id, model)
+    }
+
+    pub fn conversation_create_in(&self, project_id: &str, provider_id: &str, model: &str) -> AppResult<Conversation> {
         let id = new_id();
         let now = now_ms();
-        self.conn().execute(
+        let n = self.conn().execute(
             "INSERT INTO conversations (id, project_id, title, provider_id, model, created_at, updated_at)
-             VALUES (?1, 'default', 'New conversation', ?2, ?3, ?4, ?4)",
-            params![id, provider_id, model, now],
+             SELECT ?1, p.id, 'New conversation', ?2, ?3, ?4, ?4 FROM projects p WHERE p.id = ?5",
+            params![id, provider_id, model, now, project_id],
         )?;
+        if n == 0 {
+            return Err(AppError::NotFound("project".into()));
+        }
         self.audit("conversation.create", &id)?;
         self.conversation(&id)
     }

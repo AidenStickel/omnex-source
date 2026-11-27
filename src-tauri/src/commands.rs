@@ -75,9 +75,9 @@ pub fn conversation_list(db: State<'_, Db>) -> AppResult<Vec<Conversation>> {
 }
 
 #[tauri::command]
-pub fn conversation_create(db: State<'_, Db>, provider_id: String, model: String) -> AppResult<Conversation> {
+pub fn conversation_create(db: State<'_, Db>, provider_id: String, model: String, project_id: Option<String>) -> AppResult<Conversation> {
     check_model(&provider_id, &model)?;
-    db.conversation_create(&provider_id, &model)
+    db.conversation_create_in(project_id.as_deref().unwrap_or("default"), &provider_id, &model)
 }
 
 #[tauri::command]

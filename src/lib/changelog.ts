@@ -11,6 +11,20 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.2.0",
+    date: "2026-11-27",
+    title: "Workspaces and history",
+    highlights: [
+      "Projects: give each project its own instructions, default model and settings. Pick the active project at the top of the chat list, and new chats go there.",
+      "Project memory: record decisions, requirements and progress, and Omnex adds them to every chat in the project. Use \"✚ memory\" on any message to save it.",
+      "Search every message you've ever sent or received, across all projects, with highlighted matches.",
+      "Branch a conversation from any message (⑂) to try a different direction without losing the original.",
+      "Import your ChatGPT and Claude history from their data exports (.zip or conversations.json). Importing twice skips duplicates.",
+      "Snapshots save a project at a milestone. Export and restore projects as .omnex.json files (API keys are never included).",
+      "Automatic daily backups of the Omnex database (the newest 7 are kept), plus Back up now in Settings.",
+    ],
+  },
+  {
     version: "4.1.0",
     date: "2026-11-27",
     title: "Unified chat",

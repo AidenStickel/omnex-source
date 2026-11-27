@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChatPane } from "../components/ChatPane";
+import { ChatPane, DEFAULT_MODEL } from "../components/ChatPane";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
   api,
   errorText,
   notifyConversationsChanged,
   onConversationsChanged,
+  onProjectsChanged,
+  workspaces,
   type Conversation,
+  type Project,
+  type SearchHit,
 } from "../lib/api";
+import { useSettings } from "../lib/settings";
 
 interface PaneState {
   key: number;
@@ -23,13 +28,19 @@ function ago(ms: number) {
   return new Date(ms).toLocaleDateString();
 }
 
+const ALL = "__all__";
+
 export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
+  const { settings, set } = useSettings();
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [panes, setPanes] = useState<PaneState[]>([
-    { key: 1, conversationId: null, defaultModel: "mock::mock-claude-style" },
-  ]);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const active = settings.activeProject || "default";
+  const activeProject = projects.find((p) => p.id === active) ?? null;
+  const projectDefault = activeProject?.defaultModel || DEFAULT_MODEL;
+  const [panes, setPanes] = useState<PaneState[]>([{ key: 1, conversationId: null, defaultModel: DEFAULT_MODEL }]);
   const [focused, setFocused] = useState(0);
   const [filter, setFilter] = useState("");
+  const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [confirm, setConfirm] = useState<{ kind: "one"; conv: Conversation } | { kind: "all" } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
@@ -37,22 +48,52 @@ export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
   const reload = useCallback(() => {
     api.conversations().then(setConversations).catch((e) => setNotice(errorText(e)));
   }, []);
+  const reloadProjects = useCallback(() => {
+    workspaces.projects().then(setProjects).catch(() => {});
+  }, []);
 
   useEffect(() => {
     reload();
+    reloadProjects();
     const un = onConversationsChanged(() => reload());
+    const un2 = onProjectsChanged(() => reloadProjects());
     return () => {
       void un.then((f) => f());
+      void un2.then((f) => f());
     };
-  }, [reload]);
+  }, [reload, reloadProjects]);
 
-  const visible = useMemo(() => {
-    const q = filter.trim().toLowerCase();
-    return q ? conversations.filter((c) => c.title.toLowerCase().includes(q)) : conversations;
-  }, [conversations, filter]);
+  // A deleted project falls back to General.
+  useEffect(() => {
+    if (projects.length && active !== ALL && !projects.some((p) => p.id === active)) void set("activeProject", "default");
+  }, [projects, active, set]);
+
+  // Universal chat history (48): full-text search across every message.
+  useEffect(() => {
+    const q = filter.trim();
+    if (q.length < 2) {
+      setHits(null);
+      return;
+    }
+    const t = window.setTimeout(() => {
+      workspaces
+        .search(q, active === ALL ? null : active)
+        .then(setHits)
+        .catch(() => setHits([]));
+    }, 200);
+    return () => window.clearTimeout(t);
+  }, [filter, active]);
+
+  const visible = useMemo(
+    () => (active === ALL ? conversations : conversations.filter((c) => c.projectId === active)),
+    [conversations, active],
+  );
 
   const setPaneConversation = (idx: number, id: string | null) =>
     setPanes((ps) => ps.map((p, i) => (i === idx ? { ...p, conversationId: id } : p)));
+
+  const newConversation = (providerId: string, model: string) =>
+    workspaces.conversationCreateIn(providerId, model, active === ALL ? "default" : active);
 
   function toggleSplit() {
     if (panes.length === 1) {
@@ -63,6 +104,17 @@ export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
       setFocused(0);
     }
   }
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.key === "\\") {
+        e.preventDefault();
+        toggleSplit();
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
 
   async function openWindow() {
     try {
@@ -102,66 +154,121 @@ export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
     setRenaming(null);
   }
 
+  async function branch(paneIdx: number, conversationId: string | null, messageId: string) {
+    if (!conversationId) return;
+    try {
+      const id = await workspaces.branch(conversationId, messageId);
+      await notifyConversationsChanged();
+      setPaneConversation(paneIdx, id);
+      setNotice("Branched: the new conversation continues from that message. The original is unchanged.");
+    } catch (e) {
+      setNotice(errorText(e));
+    }
+  }
+
+  async function remember(conversationId: string | null, text: string) {
+    const conv = conversations.find((c) => c.id === conversationId);
+    const projectId = conv?.projectId ?? (active === ALL ? "default" : active);
+    const content = text.length > 1000 ? text.slice(0, 1000) + "…" : text;
+    try {
+      await workspaces.memorySave({ projectId, kind: "note", content, access: "all", source: conversationId ? `conversation:${conversationId}` : null });
+      setNotice("Saved to project memory. Edit or restrict it in Projects → Memory.");
+    } catch (e) {
+      setNotice(errorText(e));
+    }
+  }
+
   return (
     <div className="chat-layout">
       <aside className="conv-list" aria-label="Conversations">
         <div className="conv-list-head">
+          <select
+            className="select"
+            value={active}
+            onChange={(e) => void set("activeProject", e.target.value)}
+            aria-label="Project"
+            title="Project: new chats are created here"
+          >
+            {projects.map((p) => (
+              <option key={p.id} value={p.id}>
+                ▤ {p.name} ({p.conversationCount})
+              </option>
+            ))}
+            <option value={ALL}>All projects</option>
+          </select>
           <button className="btn btn-primary btn-block" onClick={() => setPaneConversation(focused, null)}>
             + New chat
           </button>
           <input
             className="input"
-            placeholder="Search conversations"
+            placeholder="Search all messages"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            aria-label="Search conversations"
+            aria-label="Search messages"
           />
         </div>
-        <ul className="conv-items">
-          {visible.length === 0 && <li className="muted conv-empty">No conversations yet.</li>}
-          {visible.map((c) => {
-            const openIn = panes.findIndex((p) => p.conversationId === c.id);
-            return (
-              <li key={c.id} className={"conv-item" + (openIn >= 0 ? " open" : "")}>
-                {renaming?.id === c.id ? (
-                  <input
-                    className="input"
-                    autoFocus
-                    value={renaming.title}
-                    onChange={(e) => setRenaming({ id: c.id, title: e.target.value })}
-                    onBlur={() => void saveRename()}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") void saveRename();
-                      if (e.key === "Escape") setRenaming(null);
-                    }}
-                    aria-label="Conversation title"
-                  />
-                ) : (
-                  <button
-                    className="conv-open"
-                    onClick={() => setPaneConversation(focused, c.id)}
-                    onDoubleClick={() => setRenaming({ id: c.id, title: c.title })}
-                    title="Open (double-click to rename)"
-                  >
-                    <span className="conv-title">{c.title}</span>
-                    <span className="conv-sub">
-                      {c.model} · {c.messageCount} msg · {ago(c.updatedAt)}
-                      {panes.length > 1 && openIn >= 0 && ` · ${openIn === 0 ? "Left" : "Right"}`}
-                    </span>
-                  </button>
-                )}
-                <button
-                  className="icon-btn danger"
-                  onClick={() => setConfirm({ kind: "one", conv: c })}
-                  aria-label={`Delete ${c.title}`}
-                  title="Delete conversation"
-                >
-                  🗑
+        {hits !== null ? (
+          <ul className="conv-items">
+            {hits.length === 0 && <li className="muted conv-empty">No messages match.</li>}
+            {hits.map((h) => (
+              <li key={h.messageId} className="conv-item">
+                <button className="conv-open" onClick={() => setPaneConversation(focused, h.conversationId)}>
+                  <span className="conv-title">{h.conversationTitle}</span>
+                  <span className="conv-sub snippet">
+                    {h.role === "user" ? "You: " : ""}
+                    {h.snippet}
+                  </span>
                 </button>
               </li>
-            );
-          })}
-        </ul>
+            ))}
+          </ul>
+        ) : (
+          <ul className="conv-items">
+            {visible.length === 0 && <li className="muted conv-empty">No conversations yet.</li>}
+            {visible.map((c) => {
+              const openIn = panes.findIndex((p) => p.conversationId === c.id);
+              return (
+                <li key={c.id} className={"conv-item" + (openIn >= 0 ? " open" : "")}>
+                  {renaming?.id === c.id ? (
+                    <input
+                      className="input"
+                      autoFocus
+                      value={renaming.title}
+                      onChange={(e) => setRenaming({ id: c.id, title: e.target.value })}
+                      onBlur={() => void saveRename()}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") void saveRename();
+                        if (e.key === "Escape") setRenaming(null);
+                      }}
+                      aria-label="Conversation title"
+                    />
+                  ) : (
+                    <button
+                      className="conv-open"
+                      onClick={() => setPaneConversation(focused, c.id)}
+                      onDoubleClick={() => setRenaming({ id: c.id, title: c.title })}
+                      title="Open (double-click to rename)"
+                    >
+                      <span className="conv-title">{c.title}</span>
+                      <span className="conv-sub">
+                        {c.model} · {c.messageCount} msg · {ago(c.updatedAt)}
+                        {panes.length > 1 && openIn >= 0 && ` · ${openIn === 0 ? "Left" : "Right"}`}
+                      </span>
+                    </button>
+                  )}
+                  <button
+                    className="icon-btn danger"
+                    onClick={() => setConfirm({ kind: "one", conv: c })}
+                    aria-label={`Delete ${c.title}`}
+                    title="Delete conversation"
+                  >
+                    🗑
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
         {conversations.length > 0 && (
           <button className="btn btn-ghost btn-sm danger-text" onClick={() => setConfirm({ kind: "all" })}>
             Delete all conversations
@@ -171,8 +278,12 @@ export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
 
       <div className="chat-main">
         <div className="toolbar">
-          <div className="toolbar-title">{secondaryWindow ? "AI Chat — extra window" : "AI Chat"}</div>
-          <button className={"btn" + (panes.length > 1 ? " btn-active" : "")} onClick={toggleSplit} title="Ctrl+\\">
+          <div className="toolbar-title">
+            {secondaryWindow ? "AI Chat (extra window)" : "AI Chat"}
+            {activeProject && active !== "default" && <span className="muted small"> · {activeProject.name}</span>}
+            {activeProject?.offlineOnly && <span className="badge badge-local">offline project</span>}
+          </div>
+          <button className={"btn" + (panes.length > 1 ? " btn-active" : "")} onClick={toggleSplit} title="Ctrl+\">
             {panes.length > 1 ? "◧ Single view" : "◫ Split view"}
           </button>
           <button className="btn" onClick={() => void openWindow()} title="Open another Omnex window">
@@ -191,10 +302,15 @@ export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
               label={panes.length > 1 ? (i === 0 ? "Left" : "Right") : ""}
               conversationId={p.conversationId}
               conversations={conversations}
-              defaultModel={p.defaultModel}
+              defaultModel={i === 0 ? projectDefault : p.defaultModel}
               focused={panes.length > 1 && focused === i}
               onFocus={() => setFocused(i)}
               onSelect={(id) => setPaneConversation(i, id)}
+              newConversation={newConversation}
+              actions={{
+                onBranch: (mid) => void branch(i, p.conversationId, mid),
+                onRemember: (text) => void remember(p.conversationId, text),
+              }}
               onClose={
                 panes.length > 1
                   ? () => {
@@ -214,7 +330,7 @@ export function ChatPage({ secondaryWindow }: { secondaryWindow: boolean }) {
           body={
             confirm.kind === "one"
               ? `"${confirm.conv.title}" and its ${confirm.conv.messageCount} messages will be permanently deleted. This cannot be undone.`
-              : `All ${conversations.length} conversations and their messages will be permanently deleted. This cannot be undone.`
+              : `All ${conversations.length} conversations in every project, and their messages, will be permanently deleted. This cannot be undone.`
           }
           confirmLabel="Delete"
           danger

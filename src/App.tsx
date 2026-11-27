@@ -9,7 +9,8 @@ import { ChatPage } from "./pages/ChatPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { DeveloperPage } from "./pages/DeveloperPage";
 import { OverviewPage } from "./pages/OverviewPage";
-import { AnalyticsPage, AutomationPage, LocalModelsPage, ProjectsPage } from "./pages/PlaceholderPages";
+import { AnalyticsPage, AutomationPage, LocalModelsPage } from "./pages/PlaceholderPages";
+import { ProjectsPage } from "./pages/ProjectsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { WhatsNewPage } from "./pages/WhatsNewPage";
 
@@ -113,7 +114,7 @@ export default function App() {
           <div hidden={page !== "chat"} className="chat-host">
             <ChatPage secondaryWindow={SECONDARY} />
           </div>
-          {page === "projects" && <ProjectsPage />}
+          {page === "projects" && <ProjectsPage onOpenChat={() => setPage("chat")} />}
           {page === "automation" && <AutomationPage />}
           {page === "models" && <LocalModelsPage />}
           {page === "connections" && <ConnectionsPage />}
