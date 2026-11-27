@@ -14,7 +14,10 @@ export const CHANGELOG: ReleaseNote[] = [
     version: "4.4.2",
     date: "2026-11-27",
     title: "Sign-in fix",
-    highlights: ["Connections → Sign in… now opens the Claude Code and Codex sign-in correctly."],
+    highlights: [
+      "Connections → Sign in… now opens the Claude Code and Codex sign-in correctly.",
+      "The subscription card updates by itself while you sign in, then shows a clear ✓ Connected state with a \"Start a chat\" button that opens a chat already set to your plan.",
+    ],
     fixes: ["Fixed the \"is not recognized as an internal or external command\" error when the sign-in or install terminal opened."],
   },
   {

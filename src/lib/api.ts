@@ -554,3 +554,6 @@ export const OPEN_CONVERSATION = "omnex:open-conversation";
 export function requestOpenConversation(id: string | null) {
   window.dispatchEvent(new CustomEvent(OPEN_CONVERSATION, { detail: id }));
 }
+
+/** In-window request to switch the main page (e.g. Connections → Chat). */
+export const NAVIGATE = "omnex:navigate";

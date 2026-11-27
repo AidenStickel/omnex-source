@@ -6,6 +6,7 @@ import { allNav, Sidebar, TopNav, type NavProps, type Page } from "./components/
 import { CommandPanel } from "./components/CommandPanel";
 import { layoutFor } from "./lib/layout";
 import { useSettings } from "./lib/settings";
+import { NAVIGATE } from "./lib/api";
 import { useUpdater } from "./lib/useUpdater";
 import { ChatPage } from "./pages/ChatPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
@@ -48,6 +49,12 @@ export default function App() {
       void set("lastSeenVersion", version);
     }
   }, [page, version, unreadNews, set]);
+
+  useEffect(() => {
+    const h = (e: Event) => setPage((e as CustomEvent<Page>).detail);
+    window.addEventListener(NAVIGATE, h);
+    return () => window.removeEventListener(NAVIGATE, h);
+  }, []);
 
   useEffect(() => {
     if (page === "developer" && !settings.devMode) setPage("settings");

@@ -2,7 +2,17 @@
 // API keys and connection tests.
 
 import { useEffect, useState } from "react";
-import { api, errorText, type CredentialStatus, type ProviderStatus } from "../lib/api";
+import {
+  api,
+  errorText,
+  notifyConversationsChanged,
+  requestOpenConversation,
+  workspaces,
+  NAVIGATE,
+  type CredentialStatus,
+  type ProviderStatus,
+} from "../lib/api";
+import { useSettings } from "../lib/settings";
 import { clearModelCache, KIND_LABEL, loadModels, refreshProviders, useProviders } from "../lib/providers";
 
 function KeyField({ p, onChanged }: { p: ProviderStatus; onChanged: () => void }) {
@@ -94,44 +104,97 @@ function EndpointField({ p, onChanged }: { p: ProviderStatus; onChanged: () => v
 
 const SUBSCRIPTION = ["claude-cli", "codex-cli"];
 
-/** Subscription bridge (4.4.1): install, sign in, re-check. No API key. */
+/** Subscription bridge (4.4.1): install, sign in, start chatting. No API key. */
 function SubscriptionHelp({ p, onChanged }: { p: ProviderStatus; onChanged: () => void }) {
+  const { settings } = useSettings();
   const [msg, setMsg] = useState<string | null>(null);
+  const [watching, setWatching] = useState<null | { since: number; detail: string }>(null);
   const claude = p.id === "claude-cli";
+  const name = claude ? "Claude" : "ChatGPT";
   const notInstalled = p.detail.startsWith("Not installed");
-  const signedOut = p.detail.startsWith("Installed, not signed in");
-  async function run(f: () => Promise<unknown>, after: string) {
+  const signedIn = p.available;
+
+  // While the install/sign-in window is open, re-check every 3 s (max 3 min)
+  // so the card updates by itself when the user finishes.
+  useEffect(() => {
+    if (!watching) return;
+    const t = window.setInterval(() => {
+      if (Date.now() - watching.since > 180_000) {
+        setWatching(null);
+        return;
+      }
+      void refreshProviders().catch(() => {});
+    }, 3000);
+    return () => window.clearInterval(t);
+  }, [watching]);
+  useEffect(() => {
+    if (watching && p.detail !== watching.detail) {
+      setWatching(null);
+      setMsg(p.available ? `✓ Signed in. ${p.label} is ready.` : null);
+    }
+  }, [p.detail, p.available, p.label, watching]);
+
+  async function open(f: () => Promise<unknown>, note: string) {
     try {
       await f();
-      setMsg(after);
+      setMsg(note);
+      setWatching({ since: Date.now(), detail: p.detail });
     } catch (e) {
       setMsg(errorText(e));
     }
   }
+
+  async function startChat() {
+    try {
+      const project = settings.activeProject && settings.activeProject !== "__all__" ? settings.activeProject : "default";
+      const conv = await workspaces.conversationCreateIn(p.id, "default", project);
+      await notifyConversationsChanged();
+      window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "chat" }));
+      window.setTimeout(() => requestOpenConversation(conv.id), 50);
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+  }
+
   return (
     <>
-      <ol className="steps small">
-        <li className={notInstalled ? "" : "done"}>
-          Install the official {claude ? "Claude Code" : "OpenAI Codex"} CLI{" "}
-          <code>{claude ? "winget install --id Anthropic.ClaudeCode -e" : "npm install -g @openai/codex"}</code>{" "}
-          {notInstalled && (
-            <button className="btn btn-sm" onClick={() => void run(() => api.cliInstall(p.id), "A terminal opened with the installer. When it finishes, click Re-check.")}>
-              Install…
-            </button>
-          )}
-        </li>
-        <li className={p.available ? "done" : ""}>
-          Sign in with your {claude ? "Claude Pro/Max" : "ChatGPT"} plan (opens your browser){" "}
-          {!notInstalled && (
-            <button className="btn btn-sm" onClick={() => void run(() => api.cliSignIn(p.id), "Finish signing in in the terminal/browser window, then click Re-check.")}>
-              {signedOut ? "Sign in…" : "Sign in again…"}
-            </button>
-          )}
-        </li>
-        <li>
-          Pick "{p.label}" in any chat's model menu. <button className="btn btn-sm btn-ghost" onClick={onChanged}>Re-check</button>
-        </li>
-      </ol>
+      {signedIn ? (
+        <div className="connected-banner">
+          <span>
+            ✓ <strong>Connected</strong> with your {name} plan. No API key needed.
+          </span>
+          <button className="btn btn-primary btn-sm" onClick={() => void startChat()}>
+            Start a chat with {name}
+          </button>
+        </div>
+      ) : (
+        <ol className="steps small">
+          <li className={notInstalled ? "" : "done"}>
+            Install the official {claude ? "Claude Code" : "OpenAI Codex"} CLI{" "}
+            <code>{claude ? "winget install --id Anthropic.ClaudeCode -e" : "npm install -g @openai/codex"}</code>{" "}
+            {notInstalled && (
+              <button className="btn btn-sm" onClick={() => void open(() => api.cliInstall(p.id), "Installer opened in a terminal. This card updates by itself when it's done.")}>
+                Install…
+              </button>
+            )}
+          </li>
+          <li>
+            Sign in with your {claude ? "Claude Pro/Max" : "ChatGPT"} plan (opens your browser){" "}
+            {!notInstalled && (
+              <button className="btn btn-primary btn-sm" onClick={() => void open(() => api.cliSignIn(p.id), "Finish signing in in your browser. This card updates by itself.")}>
+                Sign in…
+              </button>
+            )}
+          </li>
+          <li>Start chatting: pick "{p.label}" in any chat's model menu.</li>
+        </ol>
+      )}
+      {watching && (
+        <p className="muted small">
+          <span className="spinner" aria-hidden /> Waiting for you to finish… <button className="link-btn" onClick={() => setWatching(null)}>stop waiting</button>
+        </p>
+      )}
+      {msg && !watching && <p className="muted small">{msg}</p>}
       <p className="muted small">
         Omnex runs the official CLI in the background with tools turned off and a read-only sandbox, sends the conversation
         over stdin and streams the reply back. Your sign-in stays inside the CLI; Omnex never sees it, and API-key variables
@@ -139,14 +202,19 @@ function SubscriptionHelp({ p, onChanged }: { p: ProviderStatus; onChanged: () =
         terms for this kind of use.
       </p>
       <details>
-        <summary className="muted small">Custom CLI location</summary>
+        <summary className="muted small">Advanced</summary>
+        {signedIn && (
+          <p className="small">
+            <button className="link-btn" onClick={() => void open(() => api.cliSignIn(p.id), "Sign-in opened. This card updates by itself.")}>
+              Sign in with a different account…
+            </button>
+          </p>
+        )}
         <EndpointField p={p} onChanged={onChanged} />
       </details>
-      {msg && <p className="muted small">{msg}</p>}
     </>
   );
 }
-
 function ProviderCard({ p, onChanged }: { p: ProviderStatus; onChanged: () => void }) {
   const [test, setTest] = useState<string | null>(null);
   async function runTest() {
