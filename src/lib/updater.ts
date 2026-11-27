@@ -1,0 +1,62 @@
+// In-app updates from GitHub Releases, modeled on NestEgg:
+//   check github.com/AidenStickel/Omnex → "Update available" dialog with notes →
+//   Download and install (progress) → installer runs → Omnex restarts.
+// Tauri's updater verifies each download against the signing public key in
+// tauri.conf.json before installing; an unsigned or altered file is refused.
+//
+// Network use: one request for latest.json on GitHub, then the installer
+// download when the user chooses Download and install. Nothing about the user is sent.
+
+import { check, type Update } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
+
+export const UPDATE_REPO = "AidenStickel/Omnex";
+export const RELEASES_URL = `https://github.com/${UPDATE_REPO}/releases`;
+
+/** Automatic checks (startup and while open) run at most this often. */
+export const CHECK_INTERVAL_MS = 60 * 60 * 1000;
+
+export type { Update };
+
+export async function checkForUpdate(): Promise<Update | null> {
+  return await check({ timeout: 20000 });
+}
+
+export interface DownloadProgress {
+  received: number;
+  total: number | null;
+}
+
+export async function downloadAndInstall(
+  update: Update,
+  onProgress: (p: DownloadProgress) => void,
+  onInstalling: () => void,
+): Promise<void> {
+  let received = 0;
+  let total: number | null = null;
+  await update.downloadAndInstall((e) => {
+    if (e.event === "Started") {
+      total = e.data.contentLength ?? null;
+      onProgress({ received, total });
+    } else if (e.event === "Progress") {
+      received += e.data.chunkLength;
+      onProgress({ received, total });
+    } else if (e.event === "Finished") {
+      onInstalling();
+    }
+  });
+  // On Windows the NSIS installer closes Omnex itself; relaunch covers the rest.
+  await relaunch();
+}
+
+export function formatMB(bytes: number): string {
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+export function friendlyUpdateError(e: unknown): string {
+  const msg = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+  if (/404|not found|valid release JSON/i.test(msg)) return "No update has been published on GitHub yet.";
+  if (/signature/i.test(msg)) return "The update's signature did not verify, so it was not installed.";
+  if (/network|dns|connect|timed out|timeout|request/i.test(msg)) return "Couldn't reach GitHub. Check your connection.";
+  return msg;
+}

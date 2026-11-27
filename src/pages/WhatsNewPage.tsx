@@ -1,0 +1,52 @@
+import { CHANGELOG } from "../lib/changelog";
+import { RELEASES } from "../lib/roadmap";
+
+export function WhatsNewPage({ version }: { version: string }) {
+  const next = RELEASES.filter((r) => !r.status && r.id > version.split(".").slice(0, 2).join(".")).slice(0, 2);
+  return (
+    <div className="page">
+      <h1>What's New</h1>
+      {CHANGELOG.map((r) => (
+        <article key={r.version} className="card release">
+          <header className="release-head">
+            <h2>
+              {r.version} · {r.title}
+            </h2>
+            {r.version === version && <span className="badge badge-live">installed</span>}
+            <span className="muted small">{new Date(r.date + "T12:00:00").toLocaleDateString()}</span>
+          </header>
+          <ul className="list bullets">
+            {r.highlights.map((h) => (
+              <li key={h}>{h}</li>
+            ))}
+          </ul>
+          {r.fixes && r.fixes.length > 0 && (
+            <>
+              <h4>Fixes</h4>
+              <ul className="list bullets">
+                {r.fixes.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </article>
+      ))}
+      {next.length > 0 && (
+        <div className="card">
+          <h3>Coming next</h3>
+          <ul className="list">
+            {next.map((r) => (
+              <li key={r.id}>
+                <strong>
+                  {r.id} · {r.name}
+                </strong>{" "}
+                <span className="muted">— {r.goal}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
