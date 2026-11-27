@@ -42,6 +42,67 @@ pub fn system_prompt(db: &Db, conversation_id: &str, kind: Kind) -> AppResult<Op
     Ok(if parts.is_empty() { None } else { Some(parts.join("\n\n")) })
 }
 
+/// Stored conversation summary (64): (text, messages covered, model).
+pub fn summary(db: &Db, conversation_id: &str) -> AppResult<Option<(String, i64, String)>> {
+    if conversation_id.is_empty() {
+        return Ok(None);
+    }
+    db.with_conn(|c| {
+        use rusqlite::OptionalExtension;
+        Ok(c.query_row(
+            "SELECT summary, summary_message_count, summary_model FROM conversations WHERE id = ?1 AND summary IS NOT NULL",
+            [conversation_id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?)
+    })
+}
+
+pub fn set_summary(db: &Db, conversation_id: &str, text: &str, covered: i64, model: &str) -> AppResult<()> {
+    db.with_conn(|c| {
+        c.execute(
+            "UPDATE conversations SET summary = ?2, summary_message_count = ?3, summary_model = ?4, summary_at = ?5 WHERE id = ?1",
+            rusqlite::params![conversation_id, text, covered, model, crate::storage::now_ms()],
+        )?;
+        Ok(())
+    })
+}
+
+/// Deterministic fallback summary (no model, zero tokens): the first sentence
+/// of every user message plus the last answer's opening.
+pub fn extractive_summary(msgs: &[crate::storage::Message]) -> String {
+    let first_sentence = |s: &str| -> String {
+        let s = s.trim().replace('\n', " ");
+        let end = s.find(". ").map(|i| i + 1).unwrap_or(s.len()).min(220);
+        let mut out: String = s.chars().take(end).collect();
+        if s.chars().count() > out.chars().count() {
+            out.push('…');
+        }
+        out
+    };
+    let mut lines: Vec<String> = msgs.iter().filter(|m| m.role == "user").map(|m| format!("- User asked: {}", first_sentence(&m.content))).collect();
+    if let Some(last) = msgs.iter().rev().find(|m| m.role == "assistant" && !m.content.is_empty()) {
+        lines.push(format!("- Latest answer began: {}", first_sentence(&last.content)));
+    }
+    lines.join("\n")
+}
+
+/// Relevant knowledge-base excerpts for `query` (FTS, top 3), if the project
+/// has documents and this model kind may see them (69).
+pub fn knowledge_for(db: &Db, conversation_id: &str, kind: Kind, query: &str) -> AppResult<Vec<crate::knowledge::ChunkHit>> {
+    if conversation_id.is_empty() || query.trim().is_empty() {
+        return Ok(vec![]);
+    }
+    let Some(p) = db.project_of_conversation(conversation_id)? else { return Ok(vec![]) };
+    if kind == Kind::Cloud && !p.docs_cloud_allowed {
+        return Ok(vec![]);
+    }
+    if !db.project_has_documents(&p.id)? {
+        return Ok(vec![]);
+    }
+    db.kb_keyword(&p.id, query, 3)
+}
+
 /// True when the conversation's project only allows local models (70).
 pub fn project_offline_only(db: &Db, conversation_id: &str) -> AppResult<bool> {
     if conversation_id.is_empty() {

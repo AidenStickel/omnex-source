@@ -7,6 +7,28 @@ import { playIntroSound } from "../lib/sound";
 import { UPDATE_REPO } from "../lib/updater";
 import type { UpdaterState } from "../lib/useUpdater";
 
+/** Custom Themes (27). Aurora, Bento and Synthwave come from the 15 design directions (#2, #10, #13). */
+const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: string[] }[] = [
+  { id: "dark", name: "Omnex Dark", note: "Default", bg: "#0f0d17", dots: ["#8b3df0", "#b384f8", "#ece9f6"] },
+  { id: "light", name: "Light", note: "Bright", bg: "#f6f4fb", dots: ["#7a2be0", "#9a5cf0", "#1c1530"] },
+  { id: "oled", name: "OLED Black", note: "Pure black", bg: "#000000", dots: ["#8b3df0", "#b384f8", "#ece9f6"] },
+  {
+    id: "aurora",
+    name: "Aurora Glass",
+    note: "Design #2 · frosted glass",
+    bg: "radial-gradient(circle at 20% 30%, #2de2c5aa, transparent 55%), radial-gradient(circle at 80% 20%, #7b5cffcc, transparent 60%), radial-gradient(circle at 70% 90%, #ff4fd888, transparent 60%), #070814",
+    dots: ["#2de2c5", "#7b5cff", "#ff4fd8"],
+  },
+  { id: "bento", name: "Bento Board", note: "Design #10 · tiles + lime", bg: "#0e0e10", dots: ["#c6f432", "#ff7a1a", "#5b8cff"] },
+  {
+    id: "synthwave",
+    name: "Synthwave Command",
+    note: "Design #13 · neon sunset",
+    bg: "linear-gradient(180deg, #1a0b2e 0%, #4a1342 70%, #ff2e88 130%)",
+    dots: ["#ff2e88", "#ff9e3d", "#2de2e6"],
+  },
+];
+
 /** Privacy firewall (109), offline switch (110), budget (36, 93), price overrides. */
 function PrivacySpending() {
   const { settings, set } = useSettings();
@@ -46,7 +68,9 @@ function PrivacySpending() {
       <h3>Privacy and spending</h3>
       <label className="row toggle">
         <input type="checkbox" checked={settings.offlineEnabled} onChange={(e) => void set("offlineEnabled", e.target.checked)} />
-        <strong>Offline mode</strong>: block every cloud request and use local models only
+        <span>
+          <strong>Offline mode:</strong> block every cloud request and use local models only
+        </span>
       </label>
       <label className="row toggle">
         <input type="checkbox" checked={settings.privacyFirewall} onChange={(e) => void set("privacyFirewall", e.target.checked)} />
@@ -199,19 +223,37 @@ export function SettingsPage(props: {
 
       <div className="card">
         <h3>Appearance</h3>
-        <div className="row">
-          <label htmlFor="theme">Theme</label>
-          <select
-            id="theme"
-            className="select"
-            value={settings.theme}
-            onChange={(e) => void set("theme", e.target.value as Theme)}
-          >
-            <option value="dark">Dark</option>
-            <option value="light">Light</option>
-            <option value="oled">OLED black</option>
-          </select>
+        <div className="theme-grid" role="radiogroup" aria-label="Theme">
+          {THEME_CARDS.map((t) => (
+            <button
+              key={t.id}
+              role="radio"
+              aria-checked={settings.theme === t.id}
+              className={"theme-card" + (settings.theme === t.id ? " active" : "")}
+              onClick={() => void set("theme", t.id)}
+            >
+              <div className="theme-swatch" style={{ background: t.bg }}>
+                {t.dots.map((d) => (
+                  <i key={d} style={{ background: d }} />
+                ))}
+              </div>
+              <div className="theme-name">
+                {t.name}
+                <small>{t.note}</small>
+              </div>
+            </button>
+          ))}
         </div>
+        {settings.theme === "aurora" && (
+          <label className="row toggle">
+            <input
+              type="checkbox"
+              checked={settings.reduceTransparency}
+              onChange={(e) => void set("reduceTransparency", e.target.checked)}
+            />
+            Reduce transparency (solid panels; easier to read, lighter on the GPU)
+          </label>
+        )}
       </div>
 
       <PrivacySpending />

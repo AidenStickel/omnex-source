@@ -11,6 +11,20 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.3.0",
+    date: "2026-11-27",
+    title: "Memory, knowledge and new themes",
+    highlights: [
+      "Three new themes from the design directions: Aurora Glass (frosted glass over northern lights), Bento Board (tiles and lime) and Synthwave Command (neon sunset). Pick one in Settings → Appearance.",
+      "Knowledge base: add documents to a project. Chats include the most relevant passages automatically, labeled as reference data and never as instructions.",
+      "Search documents by keyword or by meaning. Meaning search uses a local Ollama embedding model, so documents never leave your PC.",
+      "Conversation summaries (≡ Summary): summarize with any model, or make a quick summary with no AI. When older messages no longer fit, the summary carries the context to the next model.",
+      "Global memory: facts and preferences shared across every project and model (Projects → 🌐 Global memory).",
+      "Memory permissions: each memory can go to any model, local models only, or never be sent. Projects can keep document excerpts away from cloud models.",
+      "Offline projects only allow local models, even when the rest of Omnex is online.",
+    ],
+  },
+  {
     version: "4.2.0",
     date: "2026-11-27",
     title: "Workspaces and history",

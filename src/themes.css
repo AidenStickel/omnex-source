@@ -1,0 +1,349 @@
+/* Custom themes from "Omnex: 15 Design Directions":
+   #2 Aurora Glass, #10 Bento Board, #13 Synthwave Command.
+   Fonts are bundled (Fontsource, SIL Open Font License); nothing loads from the network. */
+@import "@fontsource/plus-jakarta-sans/latin-400.css";
+@import "@fontsource/plus-jakarta-sans/latin-600.css";
+@import "@fontsource/plus-jakarta-sans/latin-700.css";
+@import "@fontsource/space-grotesk/latin-400.css";
+@import "@fontsource/space-grotesk/latin-500.css";
+@import "@fontsource/space-grotesk/latin-700.css";
+@import "@fontsource/audiowide/latin-400.css";
+@import "@fontsource/outfit/latin-400.css";
+@import "@fontsource/outfit/latin-600.css";
+
+/* ===================== #2 Aurora Glass ===================== */
+:root[data-theme="aurora"] {
+  --bg: #070814;
+  --bg-elev: rgba(26, 28, 51, 0.55);
+  --bg-elev-2: rgba(40, 44, 78, 0.55);
+  --border: rgba(238, 240, 255, 0.12);
+  --text: #eef0ff;
+  --text-muted: #9ea3c8;
+  --accent: #7b5cff;
+  --accent-soft: #2de2c5;
+  --accent-deep: #2a1d6e;
+  --accent-contrast: #ffffff;
+  --danger: #ff4f8b;
+  --ok: #2de2c5;
+  --user-bubble: rgba(123, 92, 255, 0.28);
+  --shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+:root[data-theme="aurora"] body {
+  font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  background:
+    radial-gradient(60% 50% at 15% 20%, rgba(45, 226, 197, 0.28), transparent 70%),
+    radial-gradient(55% 45% at 85% 15%, rgba(123, 92, 255, 0.32), transparent 70%),
+    radial-gradient(50% 50% at 70% 90%, rgba(255, 79, 216, 0.22), transparent 70%),
+    #070814;
+  background-size: 140% 140%;
+  animation: aurora-drift 40s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 60%;
+  }
+}
+:root[data-theme="aurora"] .sidebar,
+:root[data-theme="aurora"] .card,
+:root[data-theme="aurora"] .modal,
+:root[data-theme="aurora"] .conv-list,
+:root[data-theme="aurora"] .toolbar,
+:root[data-theme="aurora"] .pane-header,
+:root[data-theme="aurora"] .composer,
+:root[data-theme="aurora"] .msg {
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+}
+:root[data-theme="aurora"] .sidebar {
+  margin: 10px 0 10px 10px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: rgba(20, 22, 44, 0.5);
+}
+:root[data-theme="aurora"] .app {
+  grid-template-columns: 230px 1fr;
+}
+:root[data-theme="aurora"] .card,
+:root[data-theme="aurora"] .modal {
+  border-radius: 20px;
+}
+:root[data-theme="aurora"] .pane,
+:root[data-theme="aurora"] .panes {
+  background: transparent;
+}
+:root[data-theme="aurora"] .conv-list {
+  background: rgba(20, 22, 44, 0.35);
+}
+:root[data-theme="aurora"] .msg {
+  border-radius: 18px;
+}
+:root[data-theme="aurora"] .btn-primary {
+  background: linear-gradient(135deg, #7b5cff, #2de2c5);
+  border-color: transparent;
+}
+:root[data-theme="aurora"] .select,
+:root[data-theme="aurora"] .input,
+:root[data-theme="aurora"] textarea {
+  background: rgba(7, 8, 20, 0.55);
+  border-radius: 999px;
+}
+:root[data-theme="aurora"] textarea,
+:root[data-theme="aurora"] .memory-form .input {
+  border-radius: 16px;
+}
+:root[data-theme="aurora"] .nav-item.active {
+  background: linear-gradient(90deg, rgba(123, 92, 255, 0.35), rgba(45, 226, 197, 0.15));
+}
+/* Accessibility (from the design PDF): solid panels when transparency is reduced. */
+:root[data-theme="aurora"][data-reduce-transparency="1"] body {
+  animation: none;
+  background: #070814;
+}
+:root[data-theme="aurora"][data-reduce-transparency="1"] {
+  --bg-elev: #1a1c33;
+  --bg-elev-2: #24274a;
+  --user-bubble: #2e2463;
+}
+:root[data-theme="aurora"][data-reduce-transparency="1"] * {
+  backdrop-filter: none !important;
+}
+
+/* ===================== #10 Bento Board ===================== */
+:root[data-theme="bento"] {
+  --bg: #0e0e10;
+  --bg-elev: #18181b;
+  --bg-elev-2: #232327;
+  --border: #2a2a2f;
+  --text: #f4f4f5;
+  --text-muted: #a1a1aa;
+  --accent: #c6f432;
+  --accent-soft: #c6f432;
+  --accent-deep: #3b4a0d;
+  --accent-contrast: #0e0e10;
+  --danger: #ff7a1a;
+  --ok: #c6f432;
+  --warn: #ff7a1a;
+  --user-bubble: #232327;
+  --shadow: none;
+  color-scheme: dark;
+}
+:root[data-theme="bento"] body {
+  font-family: "Space Grotesk", "Segoe UI", sans-serif;
+}
+:root[data-theme="bento"] .card,
+:root[data-theme="bento"] .msg,
+:root[data-theme="bento"] .modal {
+  border-radius: 24px;
+  border-color: transparent;
+}
+:root[data-theme="bento"] .grid {
+  gap: 12px;
+}
+:root[data-theme="bento"] .card h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+}
+:root[data-theme="bento"] .page h1 {
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+:root[data-theme="bento"] .kv dd,
+:root[data-theme="bento"] .card p strong {
+  font-size: 20px;
+  font-weight: 700;
+}
+:root[data-theme="bento"] .sidebar {
+  background: var(--bg);
+  border-right: 0;
+}
+:root[data-theme="bento"] .nav-item {
+  border-radius: 999px;
+}
+:root[data-theme="bento"] .nav-item.active {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+:root[data-theme="bento"] .nav-item.active .nav-icon {
+  color: var(--accent-contrast);
+}
+:root[data-theme="bento"] .btn {
+  border-radius: 999px;
+}
+:root[data-theme="bento"] .panes {
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg);
+}
+:root[data-theme="bento"] .pane {
+  border-radius: 24px;
+  background: var(--bg-elev);
+  overflow: hidden;
+}
+:root[data-theme="bento"] .msg-user {
+  background: var(--bg-elev-2);
+}
+:root[data-theme="bento"] .msg-assistant {
+  background: var(--bg);
+}
+:root[data-theme="bento"] .badge-live {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+:root[data-theme="bento"] .bar,
+:root[data-theme="bento"] .meter > span,
+:root[data-theme="bento"] .progress-fill {
+  background: var(--accent);
+}
+
+/* ===================== #13 Synthwave Command ===================== */
+:root[data-theme="synthwave"] {
+  --bg: #1a0b2e;
+  --bg-elev: rgba(36, 16, 62, 0.92);
+  --bg-elev-2: #2e1650;
+  --border: #4a2470;
+  --text: #f8e9ff;
+  --text-muted: #c7a8e0;
+  --accent: #ff2e88;
+  --accent-soft: #2de2e6;
+  --accent-deep: #5b0f3a;
+  --accent-contrast: #ffffff;
+  --danger: #ff4f4f;
+  --ok: #2de2e6;
+  --warn: #ff9e3d;
+  --user-bubble: #3d1a5e;
+  --shadow: 0 0 24px rgba(255, 46, 136, 0.25);
+  color-scheme: dark;
+}
+:root[data-theme="synthwave"] body {
+  font-family: "Outfit", "Segoe UI", sans-serif;
+  background: linear-gradient(180deg, #1a0b2e 0%, #2b0f45 55%, #4a1342 80%, #ff2e88 140%);
+}
+:root[data-theme="synthwave"] .content {
+  position: relative;
+  isolation: isolate;
+}
+/* Sunset + perspective grid, behind content. */
+:root[data-theme="synthwave"] .content::before {
+  content: "";
+  position: fixed;
+  left: 220px;
+  right: 0;
+  bottom: 0;
+  height: 38vh;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba(45, 226, 230, 0.28) 0 1px, transparent 1px 64px),
+    repeating-linear-gradient(0deg, rgba(255, 46, 136, 0.3) 0 1px, transparent 1px 36px);
+  transform: perspective(320px) rotateX(58deg);
+  transform-origin: bottom;
+  mask-image: linear-gradient(to top, black 30%, transparent 100%);
+}
+:root[data-theme="synthwave"] .content::after {
+  content: "";
+  position: fixed;
+  right: 12%;
+  bottom: 30vh;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  z-index: -2;
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, #ff9e3d 0 14px, #ff2e88 14px 18px);
+  opacity: 0.35;
+  filter: blur(1px);
+}
+:root[data-theme="synthwave"] .page h1,
+:root[data-theme="synthwave"] .brand-name,
+:root[data-theme="synthwave"] .toolbar-title,
+:root[data-theme="synthwave"] .modal h2 {
+  font-family: "Audiowide", "Outfit", sans-serif;
+  letter-spacing: 0.06em;
+  background: linear-gradient(90deg, #ff9e3d, #ff2e88, #2de2e6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+:root[data-theme="synthwave"] .sidebar {
+  background: rgba(20, 8, 36, 0.92);
+  border-right: 1px solid var(--accent);
+  box-shadow: 0 0 22px rgba(255, 46, 136, 0.25);
+}
+:root[data-theme="synthwave"] .nav-item.active {
+  background: rgba(255, 46, 136, 0.18);
+  box-shadow: inset 3px 0 0 var(--accent-soft);
+}
+:root[data-theme="synthwave"] .btn-primary {
+  background: linear-gradient(90deg, #ff2e88, #ff9e3d);
+  border-color: transparent;
+  box-shadow: 0 0 16px rgba(255, 46, 136, 0.5);
+}
+:root[data-theme="synthwave"] .card,
+:root[data-theme="synthwave"] .msg {
+  border-color: rgba(45, 226, 230, 0.25);
+}
+:root[data-theme="synthwave"] .pane,
+:root[data-theme="synthwave"] .panes {
+  background: transparent;
+}
+:root[data-theme="synthwave"] kbd,
+:root[data-theme="synthwave"] .nav-icon {
+  color: var(--accent-soft);
+  text-shadow: 0 0 8px rgba(45, 226, 230, 0.7);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-theme="aurora"] body {
+    animation: none;
+  }
+}
+
+/* ---------- theme picker ---------- */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+.theme-card {
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  padding: 0;
+  overflow: hidden;
+  cursor: pointer;
+  background: var(--bg-elev);
+  text-align: left;
+}
+.theme-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.theme-swatch {
+  height: 64px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 8px;
+}
+.theme-swatch i {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+.theme-name {
+  padding: 6px 10px 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.theme-name small {
+  display: block;
+  font-weight: 400;
+  color: var(--text-muted);
+}

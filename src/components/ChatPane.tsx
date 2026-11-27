@@ -7,6 +7,8 @@ import {
   errorText,
   formatTokens,
   formatUsd,
+  knowledge,
+  type StoredSummary,
   notifyConversationsChanged,
   onConversationsChanged,
   onConversationUpdated,
@@ -36,6 +38,61 @@ function renderInline(text: string): ReactNode[] {
 
 function kb(n: number) {
   return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+/** Automatic Conversation Summaries (64) + Context Transfer (63). */
+function SummaryPanel(props: { conversationId: string; providerId: string; model: string; onClose: () => void }) {
+  const [s, setS] = useState<StoredSummary | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    knowledge.summary(props.conversationId).then(setS).catch(() => {});
+  }, [props.conversationId]);
+  async function run(provider: string, model: string, allow = false) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await knowledge.summarize(props.conversationId, provider, model, allow);
+      setS(r);
+      if (r.usage?.costUsd) setMsg(`Cost ${formatUsd(r.usage.costUsd)}.`);
+    } catch (e) {
+      const t = errorText(e);
+      if (t.startsWith("PRIVACY_CONSENT_REQUIRED") && window.confirm("This conversation contains sensitive data and the selected model is in the cloud. Send it anyway?")) {
+        setBusy(false);
+        return run(provider, model, true);
+      }
+      setMsg(t.replace(/^PRIVACY_CONSENT_REQUIRED: /, ""));
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="summary-panel">
+      <div className="row">
+        <strong className="grow">Summary</strong>
+        <button className="btn btn-sm" disabled={busy} onClick={() => void run(props.providerId, props.model)} title={`Uses ${props.model}`}>
+          {busy ? "Summarizing…" : `Summarize with ${props.model}`}
+        </button>
+        <button className="btn btn-sm" disabled={busy} onClick={() => void run("extractive", "")} title="Deterministic, uses no AI and no tokens">
+          Quick summary (no AI)
+        </button>
+        <button className="btn btn-sm btn-ghost" onClick={props.onClose} aria-label="Close summary">
+          ✕
+        </button>
+      </div>
+      {s ? (
+        <>
+          <div className="summary-text">{s.summary}</div>
+          <p className="muted small">
+            Covers {s.covered} messages · by {s.model}. When older messages no longer fit a model's context, Omnex sends this
+            summary instead, so you can switch models without losing the thread.
+          </p>
+        </>
+      ) : (
+        <p className="muted small">No summary yet.</p>
+      )}
+      {msg && <p className="muted small">{msg}</p>}
+    </div>
+  );
 }
 
 export interface PaneActions {
@@ -69,6 +126,7 @@ export function ChatPane(props: {
   const [modelKey, setModelKey] = useState(props.defaultModel ?? DEFAULT_MODEL);
   const [consent, setConsent] = useState<{ pf: Preflight; regenerate: boolean } | null>(null);
   const [lastPf, setLastPf] = useState<Preflight | null>(null);
+  const [showSummary, setShowSummary] = useState(false);
   const streamMsgId = useRef<string | null>(null);
   const streamIdRef = useRef<string | null>(null);
   const busyRef = useRef(false);
@@ -287,8 +345,13 @@ export function ChatPane(props: {
           {conv ? conv.title : "New conversation"}
         </div>
         <ModelPicker value={modelKey} onChange={(v) => void changeModel(v)} disabled={busy} />
-        {props.actions?.onSummarize && conv && (
-          <button className="btn btn-ghost" onClick={props.actions.onSummarize} disabled={busy} title="Summarize this conversation">
+        {conv && (
+          <button
+            className={"btn btn-ghost" + (showSummary ? " btn-active" : "")}
+            onClick={() => setShowSummary((s) => !s)}
+            disabled={busy}
+            title="Conversation summary (used to carry context to other models)"
+          >
             ≡ Summary
           </button>
         )}
@@ -302,6 +365,9 @@ export function ChatPane(props: {
         )}
       </header>
 
+      {showSummary && conversationId && (
+        <SummaryPanel conversationId={conversationId} providerId={providerId} model={model} onClose={() => setShowSummary(false)} />
+      )}
       <div className="messages" ref={scroller} aria-live="polite">
         {messages.length === 0 && (
           <div className="empty">
@@ -421,6 +487,9 @@ export function ChatPane(props: {
             {formatTokens(lastPf.estInputTokens)} / {formatTokens(lastPf.context.contextTokens)} ({ctxPct}%) · sent{" "}
             {lastPf.context.messagesSent} msg
             {lastPf.context.messagesDropped > 0 && `, ${lastPf.context.messagesDropped} dropped`}
+            {lastPf.context.summaryUsed && " + summary"}
+            {(lastPf.context.memories ?? 0) > 0 && ` · ${lastPf.context.memories} memories`}
+            {(lastPf.context.docChunks ?? 0) > 0 && ` · ${lastPf.context.docChunks} doc passages`}
             {lastPf.kind === "cloud" && ` · est. ${lastPf.priceKnown ? formatUsd(lastPf.estCostUsd) : "price unknown"}`}
           </span>
         </div>

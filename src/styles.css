@@ -1050,3 +1050,23 @@ tr.dim td {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+
+/* ---------- 4.3 memory and knowledge ---------- */
+.summary-panel {
+  margin: 8px 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elev);
+}
+.summary-text {
+  white-space: pre-wrap;
+  font-size: 13px;
+  margin-top: 8px;
+  max-height: 220px;
+  overflow: auto;
+}
+.kb-hit {
+  border-top: 1px solid var(--border);
+  padding: 8px 0;
+}

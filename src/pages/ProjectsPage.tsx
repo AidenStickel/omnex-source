@@ -21,6 +21,7 @@ import { MemoryPanel } from "../components/MemoryPanel";
 import { KnowledgePanel } from "../components/KnowledgePanel";
 
 type Tab = "profile" | "memory" | "knowledge" | "snapshots" | "import";
+const GLOBAL = "__global__";
 
 export const KIND_LABELS: Record<MemoryKind, string> = {
   decision: "Decision",
@@ -283,7 +284,7 @@ export function ProjectsPage({ onOpenChat }: { onOpenChat: () => void }) {
     };
   }, [load]);
 
-  const p = projects.find((x) => x.id === selected) ?? projects[0];
+  const p = selected === GLOBAL ? undefined : (projects.find((x) => x.id === selected) ?? projects[0]);
 
   async function create() {
     try {
@@ -316,6 +317,10 @@ export function ProjectsPage({ onOpenChat }: { onOpenChat: () => void }) {
       {msg && <div className="alert" onClick={() => setMsg(null)}>{msg}</div>}
       <div className="split">
         <aside className="project-list">
+          <button className={"project-item" + (selected === GLOBAL ? " active" : "")} onClick={() => setSelected(GLOBAL)}>
+            <span className="conv-title">🌐 Global memory</span>
+            <span className="conv-sub">Shared with every project and model</span>
+          </button>
           {projects.map((x) => (
             <button key={x.id} className={"project-item" + (x.id === p?.id ? " active" : "")} onClick={() => setSelected(x.id)}>
               <span className="conv-title">
@@ -333,6 +338,13 @@ export function ProjectsPage({ onOpenChat }: { onOpenChat: () => void }) {
             </button>
           </div>
         </aside>
+        {selected === GLOBAL && (
+          <section className="project-detail">
+            <h2>Global memory</h2>
+            <p className="muted">Cross-AI memory: facts and preferences every model in every project can use, subject to each item's access setting.</p>
+            <MemoryPanel projectId={null} />
+          </section>
+        )}
         {p && (
           <section className="project-detail">
             <div className="row">

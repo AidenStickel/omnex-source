@@ -4,7 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { listen } from "@tauri-apps/api/event";
 import { api, OFFLINE_CHANGED } from "./api";
 
-export type Theme = "dark" | "light" | "oled";
+export type Theme = "dark" | "light" | "oled" | "aurora" | "bento" | "synthwave";
+export const THEMES: Theme[] = ["dark", "light", "oled", "aurora", "bento", "synthwave"];
 
 export interface Settings {
   theme: Theme;
@@ -17,6 +18,7 @@ export interface Settings {
   mockError: boolean;
   lastSeenVersion: string;
   activeProject: string;
+  reduceTransparency: boolean;
   updateLastCheck: number;
   updateSkipVersion: string;
   privacyFirewall: boolean;
@@ -35,6 +37,7 @@ const DEFAULTS: Settings = {
   mockError: false,
   lastSeenVersion: "",
   activeProject: "default",
+  reduceTransparency: false,
   updateLastCheck: 0,
   updateSkipVersion: "",
   privacyFirewall: true,
@@ -54,6 +57,7 @@ const KEYS: Record<keyof Settings, string> = {
   mockError: "dev.mockError",
   lastSeenVersion: "app.lastSeenVersion",
   activeProject: "project.active",
+  reduceTransparency: "ui.reduceTransparency",
   updateLastCheck: "update.lastCheck",
   updateSkipVersion: "update.skipVersion",
   privacyFirewall: "privacy.firewall",
@@ -73,7 +77,7 @@ function decode(raw: Record<string, string>): Settings {
       if (Number.isFinite(n)) (s as unknown as Record<string, unknown>)[field] = n;
     } else (s as unknown as Record<string, unknown>)[field] = v;
   }
-  if (!["dark", "light", "oled"].includes(s.theme)) s.theme = "dark";
+  if (!THEMES.includes(s.theme)) s.theme = "dark";
   return s;
 }
 
@@ -103,7 +107,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
-  }, [settings.theme]);
+    document.documentElement.dataset.reduceTransparency = settings.reduceTransparency ? "1" : "0";
+  }, [settings.theme, settings.reduceTransparency]);
 
   // Offline switch flipped in another window.
   useEffect(() => {

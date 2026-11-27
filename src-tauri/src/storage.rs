@@ -141,6 +141,40 @@ const MIGRATIONS: &[&str] = &[
         INSERT INTO messages_fts(rowid, content) VALUES (new.rowid, new.content);
     END;
     "#,
+    // v4: Memory and knowledge (release 4.3) — conversation summaries and the
+    // project knowledge base (documents, chunks, keyword index, embeddings).
+    r#"
+    ALTER TABLE conversations ADD COLUMN summary TEXT;
+    ALTER TABLE conversations ADD COLUMN summary_message_count INTEGER;
+    ALTER TABLE conversations ADD COLUMN summary_model TEXT;
+    ALTER TABLE conversations ADD COLUMN summary_at INTEGER;
+    CREATE TABLE documents (
+        id          TEXT PRIMARY KEY,
+        project_id  TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+        name        TEXT NOT NULL,
+        source_path TEXT NOT NULL,
+        size_bytes  INTEGER NOT NULL,
+        chunk_count INTEGER NOT NULL,
+        created_at  INTEGER NOT NULL
+    );
+    CREATE INDEX idx_documents_project ON documents(project_id);
+    CREATE TABLE doc_chunks (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        document_id TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+        idx         INTEGER NOT NULL,
+        content     TEXT NOT NULL,
+        embedding   BLOB,
+        embed_model TEXT
+    );
+    CREATE INDEX idx_doc_chunks_document ON doc_chunks(document_id);
+    CREATE VIRTUAL TABLE doc_chunks_fts USING fts5(content, content='doc_chunks', content_rowid='id');
+    CREATE TRIGGER doc_chunks_fts_ai AFTER INSERT ON doc_chunks BEGIN
+        INSERT INTO doc_chunks_fts(rowid, content) VALUES (new.id, new.content);
+    END;
+    CREATE TRIGGER doc_chunks_fts_ad AFTER DELETE ON doc_chunks BEGIN
+        INSERT INTO doc_chunks_fts(doc_chunks_fts, rowid, content) VALUES ('delete', old.id, old.content);
+    END;
+    "#,
 ];
 
 pub fn now_ms() -> i64 {

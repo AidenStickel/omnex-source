@@ -401,3 +401,43 @@ export function notifyProjectsChanged() {
 export function onProjectsChanged(cb: () => void): Promise<UnlistenFn> {
   return listen(PROJECTS_CHANGED, () => cb());
 }
+
+// ---------- 4.3 memory and knowledge ----------
+
+export interface KbDocument {
+  id: string;
+  projectId: string;
+  name: string;
+  sizeBytes: number;
+  chunkCount: number;
+  embeddedChunks: number;
+  createdAt: number;
+}
+
+export interface ChunkHit {
+  chunkId: number;
+  documentId: string;
+  documentName: string;
+  idx: number;
+  content: string;
+  score: number;
+  matchedBy: "keyword" | "meaning" | "both";
+}
+
+export interface StoredSummary {
+  summary: string;
+  covered: number;
+  model: string;
+}
+
+export const knowledge = {
+  documents: (projectId: string) => invoke<KbDocument[]>("document_list", { projectId }),
+  add: (projectId: string) => invoke<KbDocument[]>("document_add", { projectId }),
+  remove: (id: string) => invoke<void>("document_delete", { id }),
+  buildIndex: (projectId: string) => invoke<{ embedded: number; remaining: number; model: string }>("kb_build_index", { projectId }),
+  search: (projectId: string, query: string) =>
+    invoke<{ hits: ChunkHit[]; semanticNote: string | null }>("kb_search", { projectId, query }),
+  summarize: (conversationId: string, providerId: string, model: string, allowSensitive = false) =>
+    invoke<StoredSummary & { usage: UsageInfo | null }>("conversation_summarize", { conversationId, providerId, model, allowSensitive }),
+  summary: (conversationId: string) => invoke<StoredSummary | null>("conversation_summary", { conversationId }),
+};

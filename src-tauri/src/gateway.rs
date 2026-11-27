@@ -238,6 +238,9 @@ pub struct ContextSummary {
     pub images: usize,
     pub system_chars: usize,
     pub context_tokens: u64,
+    pub memories: usize,
+    pub doc_chunks: usize,
+    pub summary_used: bool,
 }
 
 #[derive(Serialize)]
@@ -297,8 +300,33 @@ pub fn build_plan(
     let ctx_tokens = cached_context(app, d, model);
     let max_tokens = max_output(d, model);
     let reserve = (max_tokens as u64).min(ctx_tokens / 4).max(ctx_tokens / 8);
-    let system: Option<String> = crate::context::system_prompt(&db, conversation_id, kind)?;
-    let mut summary = ContextSummary { context_tokens: ctx_tokens, system_chars: system.as_ref().map_or(0, |s| s.len()), ..Default::default() };
+    let mut system: Option<String> = crate::context::system_prompt(&db, conversation_id, kind)?;
+    let memories_used = if conversation_id.is_empty() {
+        db.memories(None, true)?.iter().filter(|m| crate::context::allowed(m, kind)).count()
+    } else {
+        let pid = db.project_of_conversation(conversation_id)?.map(|p| p.id);
+        db.memories(pid.as_deref(), true)?.iter().filter(|m| crate::context::allowed(m, kind)).count()
+    };
+    // Knowledge base (65): relevant excerpts for the newest user text.
+    let query_text = match &pending {
+        Some(p) => p.text.to_string(),
+        None => db.messages(conversation_id)?.iter().rev().find(|m| m.role == "user").map(|m| m.content.clone()).unwrap_or_default(),
+    };
+    let kb = crate::context::knowledge_for(&db, conversation_id, kind, &query_text)?;
+    if !kb.is_empty() {
+        let block = crate::knowledge::context_block(&kb);
+        system = Some(match system {
+            Some(s) => format!("{s}\n\n{block}"),
+            None => block,
+        });
+    }
+    let mut summary = ContextSummary {
+        context_tokens: ctx_tokens,
+        system_chars: system.as_ref().map_or(0, |s| s.len()),
+        memories: memories_used,
+        doc_chunks: kb.len(),
+        ..Default::default()
+    };
     let mut budget_left = ctx_tokens.saturating_sub(reserve).saturating_sub(pricing::estimate_tokens(system.as_deref().unwrap_or("")));
 
     // Collect candidate turns oldest → newest.
@@ -388,6 +416,19 @@ pub fn build_plan(
         return Err(AppError::Invalid("Nothing to send.".into()));
     }
     summary.messages_sent = picked.len();
+
+    // Context Transfer (63): when older turns don't fit, carry the stored summary.
+    if summary.messages_dropped > 0
+        && let Some((text, covered, model_name)) = crate::context::summary(&db, conversation_id)?
+    {
+        let block = format!("Summary of the earlier conversation ({covered} messages, written by {model_name}):\n{text}");
+        system = Some(match system {
+            Some(s) => format!("{s}\n\n{block}"),
+            None => block,
+        });
+        summary.summary_used = true;
+        summary.system_chars = system.as_ref().map_or(0, |s| s.len());
+    }
 
     // ---- estimates and policy ----
     let outgoing: String = system.iter().cloned().chain(picked.iter().map(|m| m.text.clone())).collect::<Vec<_>>().join("\n");
@@ -695,6 +736,154 @@ pub async fn chat_regenerate(
 #[tauri::command]
 pub fn chat_cancel(streams: State<'_, Streams>, stream_id: String) -> bool {
     streams.cancel(&stream_id)
+}
+
+// ---------- conversation summaries (64) ----------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SummaryResult {
+    pub summary: String,
+    pub covered: i64,
+    pub model: String,
+    pub usage: Option<UsageInfo>,
+}
+
+/// One non-streamed request through the same policy checks as chat
+/// (offline switch, project offline mode, API key, budget, privacy firewall).
+pub async fn one_shot(
+    app: &AppHandle,
+    conversation_id: &str,
+    provider_id: &str,
+    model: &str,
+    system: &str,
+    user_text: &str,
+    allow_sensitive: bool,
+) -> AppResult<(String, Usage)> {
+    let db = app.state::<Db>();
+    let d = providers::def(provider_id).ok_or_else(|| AppError::Invalid("Unknown provider.".into()))?;
+    let ep = endpoint(&db, d);
+    let kind = providers::effective_kind(d, &ep, model);
+    if kind == Kind::Cloud {
+        if offline(&db) {
+            return Err(AppError::Invalid("Offline mode is on. Use a local model.".into()));
+        }
+        if crate::context::project_offline_only(&db, conversation_id)? {
+            return Err(AppError::Invalid("This project is set to offline only. Use a local model.".into()));
+        }
+        let b = pricing::budget_status(&db)?;
+        if let Some(limit) = b.limit_usd
+            && b.spent_usd >= limit
+        {
+            return Err(AppError::Invalid("Monthly budget reached.".into()));
+        }
+        if firewall_on(&db) && !allow_sensitive && !firewall::scan(user_text).is_empty() {
+            return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: The conversation contains sensitive data. Use a local model or allow it.".into()));
+        }
+    }
+    let req = ChatRequest {
+        model: model.into(),
+        system: Some(system.into()),
+        messages: vec![ChatMessage { role: Role::User, text: user_text.into(), images: vec![] }],
+        max_tokens: max_output(d, model).min(4_096).max(if d.api == providers::Api::Anthropic { 4_096 } else { 0 }),
+    };
+    let cancel = AtomicBool::new(false);
+    let mut text = String::new();
+    let outcome = if d.kind == Kind::Mock {
+        let mut sink = |t: &str| text.push_str(t);
+        mock_stream(&req, false, &cancel, &mut sink).await
+    } else {
+        let key = key_for(d)?;
+        let mut sink = |t: &str| text.push_str(t);
+        providers::stream_chat(d, &ep, key.as_deref(), &req, &cancel, &mut sink).await
+    }
+    .map_err(|e| AppError::Invalid(e.message()))?;
+    let price = pricing::price(&db, d.id, model, kind);
+    let cost = price.map(|p| pricing::cost(p, outcome.usage.input_tokens.unwrap_or(0), outcome.usage.output_tokens.unwrap_or(0)));
+    let kind_s = match kind {
+        Kind::Cloud => "cloud",
+        Kind::Local => "local",
+        Kind::Mock => "mock",
+    };
+    db.with_conn(|c| {
+        c.execute(
+            "INSERT INTO usage_events (conversation_id, provider_id, model, kind, input_tokens, output_tokens, cost_usd, priced, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            rusqlite::params![
+                conversation_id,
+                d.id,
+                model,
+                kind_s,
+                outcome.usage.input_tokens.map(|x| x as i64),
+                outcome.usage.output_tokens.map(|x| x as i64),
+                cost,
+                cost.is_some() as i64,
+                crate::storage::now_ms()
+            ],
+        )?;
+        Ok(())
+    })?;
+    if outcome.finish == Finish::Refusal {
+        return Err(AppError::Invalid("The model declined this request.".into()));
+    }
+    Ok((text, outcome.usage))
+}
+
+/// Automatic Conversation Summaries (64). `provider_id == "extractive"` builds
+/// a deterministic, zero-token summary instead of calling a model.
+#[tauri::command]
+pub async fn conversation_summarize(
+    app: AppHandle,
+    conversation_id: String,
+    provider_id: String,
+    model: String,
+    allow_sensitive: Option<bool>,
+) -> AppResult<SummaryResult> {
+    let db = app.state::<Db>();
+    let msgs: Vec<Message> = db.messages(&conversation_id)?.into_iter().filter(|m| m.role != "system" && !m.content.trim().is_empty()).collect();
+    if msgs.is_empty() {
+        return Err(AppError::Invalid("Nothing to summarize yet.".into()));
+    }
+    let covered = msgs.len() as i64;
+    let (summary, used_model, usage) = if provider_id == "extractive" {
+        (crate::context::extractive_summary(&msgs), "Omnex extractive (no AI)".to_string(), None)
+    } else {
+        // Newest-first transcript capped at ~60k characters.
+        let mut transcript = String::new();
+        for m in msgs.iter().rev() {
+            let line = format!("{}: {}\n\n", if m.role == "user" { "User" } else { "Assistant" }, m.content.trim());
+            if transcript.len() + line.len() > 60_000 {
+                break;
+            }
+            transcript.insert_str(0, &line);
+        }
+        let system = "You write compact handoff summaries of conversations so another AI model can continue the work. \
+                      Use 5-12 bullet points: goals, decisions, facts established, open questions, and next steps. \
+                      Never invent details. Output only the bullets.";
+        let (text, usage) = one_shot(&app, &conversation_id, &provider_id, &model, system, &transcript, allow_sensitive.unwrap_or(false)).await?;
+        let price = providers::def(&provider_id).map(|d| pricing::price(&db, d.id, &model, providers::effective_kind(d, &endpoint(&db, d), &model)));
+        let cost = price.flatten().map(|p| pricing::cost(p, usage.input_tokens.unwrap_or(0), usage.output_tokens.unwrap_or(0)));
+        (text.trim().to_string(), model.clone(), Some(UsageInfo { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens, cost_usd: cost }))
+    };
+    if summary.is_empty() {
+        return Err(AppError::Invalid("The model returned an empty summary.".into()));
+    }
+    crate::context::set_summary(&db, &conversation_id, &summary, covered, &used_model)?;
+    db.audit("conversation.summarize", &format!("{conversation_id} via {used_model}"))?;
+    Ok(SummaryResult { summary, covered, model: used_model, usage })
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredSummary {
+    pub summary: String,
+    pub covered: i64,
+    pub model: String,
+}
+
+#[tauri::command]
+pub fn conversation_summary(db: State<'_, Db>, conversation_id: String) -> AppResult<Option<StoredSummary>> {
+    Ok(crate::context::summary(&db, &conversation_id)?.map(|(summary, covered, model)| StoredSummary { summary, covered, model }))
 }
 
 #[derive(Serialize)]

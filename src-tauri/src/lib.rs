@@ -6,6 +6,7 @@ mod diagnostics;
 mod error;
 mod firewall;
 mod gateway;
+mod knowledge;
 mod portability;
 mod pricing;
 mod projects;
@@ -86,6 +87,13 @@ pub fn run() {
             backup::backup_now,
             backup::backup_list,
             backup::backup_open_dir,
+            gateway::conversation_summarize,
+            gateway::conversation_summary,
+            knowledge::document_add,
+            knowledge::document_list,
+            knowledge::document_delete,
+            knowledge::kb_build_index,
+            knowledge::kb_search,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Omnex");
