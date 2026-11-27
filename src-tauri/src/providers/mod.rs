@@ -3,6 +3,7 @@
 //! text deltas + a final `Outcome` (handbook step 4.03).
 
 pub mod anthropic;
+pub mod cli;
 pub mod lines;
 pub mod ollama;
 pub mod openai;
@@ -20,6 +21,10 @@ pub enum Api {
     Ollama,
     OpenAiCompat,
     Anthropic,
+    /// Official Claude Code CLI with the user's subscription (4.4.1).
+    CliClaude,
+    /// Official OpenAI Codex CLI with the user's ChatGPT plan (4.4.1).
+    CliCodex,
 }
 
 /// Where data goes. Cloud requests are subject to the offline switch,
@@ -46,6 +51,8 @@ pub const PROVIDERS: &[ProviderDef] = &[
     ProviderDef { id: "mock", label: "Mock AI (offline test)", api: Api::Mock, kind: Kind::Mock, default_endpoint: "", needs_key: false, default_context: 32_000 },
     ProviderDef { id: "ollama", label: "Ollama", api: Api::Ollama, kind: Kind::Local, default_endpoint: "http://localhost:11434", needs_key: false, default_context: 8_192 },
     ProviderDef { id: "lmstudio", label: "LM Studio", api: Api::OpenAiCompat, kind: Kind::Local, default_endpoint: "http://localhost:1234/v1", needs_key: false, default_context: 8_192 },
+    ProviderDef { id: "claude-cli", label: "Claude (your subscription)", api: Api::CliClaude, kind: Kind::Cloud, default_endpoint: "", needs_key: false, default_context: 200_000 },
+    ProviderDef { id: "codex-cli", label: "ChatGPT (your subscription)", api: Api::CliCodex, kind: Kind::Cloud, default_endpoint: "", needs_key: false, default_context: 128_000 },
     ProviderDef { id: "anthropic", label: "Claude (Anthropic API)", api: Api::Anthropic, kind: Kind::Cloud, default_endpoint: "https://api.anthropic.com", needs_key: true, default_context: 200_000 },
     ProviderDef { id: "openai", label: "ChatGPT (OpenAI API)", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://api.openai.com/v1", needs_key: true, default_context: 128_000 },
     ProviderDef { id: "gemini", label: "Gemini", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://generativelanguage.googleapis.com/v1beta/openai", needs_key: true, default_context: 128_000 },
@@ -53,6 +60,11 @@ pub const PROVIDERS: &[ProviderDef] = &[
     ProviderDef { id: "mistral", label: "Mistral", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://api.mistral.ai/v1", needs_key: true, default_context: 32_000 },
     ProviderDef { id: "deepseek", label: "DeepSeek", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://api.deepseek.com/v1", needs_key: true, default_context: 64_000 },
 ];
+
+/// Subscription-bridge providers use the user's plan limits, not per-request billing.
+pub fn is_subscription(d: &ProviderDef) -> bool {
+    matches!(d.api, Api::CliClaude | Api::CliCodex)
+}
 
 pub fn def(id: &str) -> Option<&'static ProviderDef> {
     PROVIDERS.iter().find(|p| p.id == id)
@@ -266,6 +278,7 @@ pub async fn list_models(d: &ProviderDef, endpoint: &str, key: Option<&str>) -> 
         Api::Ollama => ollama::list_models(endpoint).await,
         Api::OpenAiCompat => openai::list_models(endpoint, key, d.default_context).await,
         Api::Anthropic => anthropic::list_models(endpoint, key.unwrap_or_default()).await,
+        Api::CliClaude | Api::CliCodex => Ok(cli::models(cli::Tool::of(d.api).expect("cli tool"))),
     }
 }
 
@@ -282,6 +295,7 @@ pub async fn stream_chat(
         Api::Ollama => ollama::stream_chat(endpoint, req, cancel, on_delta).await,
         Api::OpenAiCompat => openai::stream_chat(d.id, endpoint, key, req, cancel, on_delta).await,
         Api::Anthropic => anthropic::stream_chat(endpoint, key.unwrap_or_default(), req, cancel, on_delta).await,
+        Api::CliClaude | Api::CliCodex => cli::stream_chat(cli::Tool::of(d.api).expect("cli tool"), endpoint, req, cancel, on_delta).await,
     }
 }
 

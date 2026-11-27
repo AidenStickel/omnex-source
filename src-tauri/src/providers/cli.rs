@@ -1,0 +1,651 @@
+//! Subscription bridge (4.4.1): chat through the official Claude Code and
+//! OpenAI Codex command-line tools, using the plan the user signed in to
+//! inside those tools. Omnex never sees or stores their credentials.
+//!
+//! Safety:
+//! - Tools are disabled (Claude: `--tools ""`, no MCP, dontAsk) and Codex
+//!   runs in a read-only sandbox; replies are text only.
+//! - The process starts in an empty sandbox folder so no project config
+//!   (CLAUDE.md, .mcp.json, AGENTS.md) is loaded.
+//! - API-key variables are removed from the child environment: in `claude -p`
+//!   an ANTHROPIC_API_KEY would silently override the subscription login
+//!   (Anthropic, "Authentication", code.claude.com/docs/en/authentication).
+//! - Cancel kills the process.
+//!
+//! Wire formats: Claude stream-json per code.claude.com/docs/en/headless;
+//! Codex `exec --json` JSONL per learn.chatgpt.com/docs/non-interactive-mode.
+//! The Codex parser is deliberately tolerant because parts of its event
+//! format are not fully documented.
+
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+use serde_json::Value;
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+
+use super::*;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Tool {
+    Claude,
+    Codex,
+}
+
+impl Tool {
+    pub fn of(api: Api) -> Option<Tool> {
+        match api {
+            Api::CliClaude => Some(Tool::Claude),
+            Api::CliCodex => Some(Tool::Codex),
+            _ => None,
+        }
+    }
+    fn names(self) -> &'static [&'static str] {
+        match self {
+            Tool::Claude => &["claude.exe", "claude.cmd", "claude"],
+            Tool::Codex => &["codex.exe", "codex.cmd", "codex"],
+        }
+    }
+    pub fn install_command(self) -> &'static str {
+        match self {
+            Tool::Claude => "winget install --id Anthropic.ClaudeCode -e",
+            Tool::Codex => "npm install -g @openai/codex",
+        }
+    }
+    pub fn login_args(self) -> &'static [&'static str] {
+        match self {
+            Tool::Claude => &["auth", "login"],
+            Tool::Codex => &["login"],
+        }
+    }
+    fn status_args(self) -> &'static [&'static str] {
+        match self {
+            Tool::Claude => &["auth", "status"],
+            Tool::Codex => &["login", "status"],
+        }
+    }
+    /// Environment variables that would replace the subscription login.
+    fn strip_env(self) -> &'static [&'static str] {
+        match self {
+            Tool::Claude => &[
+                "ANTHROPIC_API_KEY",
+                "ANTHROPIC_AUTH_TOKEN",
+                "ANTHROPIC_BASE_URL",
+                "CLAUDE_CODE_USE_BEDROCK",
+                "CLAUDE_CODE_USE_VERTEX",
+                "CLAUDE_CODE_USE_FOUNDRY",
+            ],
+            Tool::Codex => &["OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL"],
+        }
+    }
+}
+
+/// Finds the CLI: explicit path (Connections → path) first, then PATH and the
+/// usual install folders.
+pub fn find_binary(tool: Tool, override_path: &str) -> Option<PathBuf> {
+    let o = override_path.trim();
+    if !o.is_empty() {
+        let p = PathBuf::from(o);
+        return p.is_file().then_some(p);
+    }
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+    if let Some(home) = std::env::var_os("USERPROFILE") {
+        dirs.push(Path::new(&home).join(".local").join("bin"));
+    }
+    if let Some(appdata) = std::env::var_os("APPDATA") {
+        dirs.push(Path::new(&appdata).join("npm"));
+    }
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        dirs.push(Path::new(&local).join("Microsoft").join("WinGet").join("Links"));
+    }
+    for d in dirs {
+        for n in tool.names() {
+            let p = d.join(n);
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+    None
+}
+
+fn sandbox_dir() -> PathBuf {
+    let d = std::env::temp_dir().join("omnex-cli-sandbox");
+    let _ = std::fs::create_dir_all(&d);
+    d
+}
+
+fn command(tool: Tool, bin: &Path) -> tokio::process::Command {
+    let mut c = tokio::process::Command::new(bin);
+    for k in tool.strip_env() {
+        c.env_remove(k);
+    }
+    c.current_dir(sandbox_dir()).kill_on_drop(true);
+    #[cfg(windows)]
+    {
+        c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    c
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Auth {
+    NotInstalled,
+    SignedOut,
+    SignedIn(String),
+}
+
+/// Zero-token sign-in check (`claude auth status` / `codex login status`).
+pub async fn auth_status(tool: Tool, override_path: &str) -> Auth {
+    let Some(bin) = find_binary(tool, override_path) else { return Auth::NotInstalled };
+    let mut c = command(tool, &bin);
+    c.args(tool.status_args()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let Ok(out) = tokio::time::timeout(Duration::from_secs(10), c.output()).await else { return Auth::SignedOut };
+    let Ok(out) = out else { return Auth::NotInstalled };
+    let text = String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
+    if !out.status.success() || text.to_lowercase().contains("not logged in") {
+        return Auth::SignedOut;
+    }
+    let how = serde_json::from_str::<Value>(text.trim())
+        .ok()
+        .and_then(|v| v.get("authMethod").and_then(Value::as_str).map(str::to_string))
+        .unwrap_or_else(|| text.lines().next().unwrap_or("signed in").trim().chars().take(60).collect());
+    if how == "none" {
+        return Auth::SignedOut;
+    }
+    Auth::SignedIn(how)
+}
+
+pub fn models(tool: Tool) -> Vec<ModelInfo> {
+    let m = |id: &str, label: &str, ctx: u64| ModelInfo { id: id.into(), label: label.into(), context_tokens: Some(ctx), cloud: false };
+    match tool {
+        Tool::Claude => vec![
+            m("default", "Claude · plan default", 200_000),
+            m("opus", "Claude Opus (plan)", 200_000),
+            m("sonnet", "Claude Sonnet (plan)", 200_000),
+            m("haiku", "Claude Haiku (plan)", 200_000),
+        ],
+        Tool::Codex => vec![m("default", "ChatGPT/Codex · plan default", 128_000)],
+    }
+}
+
+/// The CLIs take one prompt; Omnex's context builder already chose the
+/// history, so it is sent as a labeled transcript.
+pub fn transcript(req: &ChatRequest, include_system: bool) -> String {
+    let mut s = String::new();
+    if include_system && let Some(sys) = &req.system {
+        s.push_str("<instructions>\n");
+        s.push_str(sys);
+        s.push_str("\n</instructions>\n\n");
+    }
+    let dropped_images: usize = req.messages.iter().map(|m| m.images.len()).sum();
+    if req.messages.len() == 1 {
+        s.push_str(&req.messages[0].text);
+    } else {
+        s.push_str("<conversation>\n");
+        for m in &req.messages {
+            let who = if m.role == Role::User { "User" } else { "Assistant" };
+            s.push_str(&format!("{who}: {}\n\n", m.text));
+        }
+        s.push_str("</conversation>\n\nReply to the user's last message. Do not repeat the conversation.");
+    }
+    if dropped_images > 0 {
+        s.push_str("\n\n[Note: the user attached image(s) that cannot be passed through this connection.]");
+    }
+    s
+}
+
+pub fn args(tool: Tool, req: &ChatRequest) -> Vec<String> {
+    let mut a: Vec<String> = Vec::new();
+    match tool {
+        Tool::Claude => {
+            for x in [
+                "-p",
+                "--output-format",
+                "stream-json",
+                "--verbose",
+                "--include-partial-messages",
+                "--tools",
+                "",
+                "--disallowedTools",
+                "mcp__*",
+                "--strict-mcp-config",
+                "--permission-mode",
+                "dontAsk",
+                "--max-turns",
+                "1",
+                "--no-session-persistence",
+            ] {
+                a.push(x.into());
+            }
+            if req.model != "default" {
+                a.push("--model".into());
+                a.push(req.model.clone());
+            }
+            if let Some(sys) = &req.system {
+                a.push("--append-system-prompt".into());
+                a.push(sys.clone());
+            }
+        }
+        Tool::Codex => {
+            for x in ["exec", "--json", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral"] {
+                a.push(x.into());
+            }
+            if req.model != "default" {
+                a.push("--model".into());
+                a.push(req.model.clone());
+            }
+            a.push("-".into()); // prompt from stdin
+        }
+    }
+    a
+}
+
+// ---------- parsers (pure, unit-tested) ----------
+
+#[derive(Default, Debug)]
+pub struct ClaudeState {
+    pub streamed: bool,
+    pub fallback_text: String,
+    pub stop_reason: Option<String>,
+    pub usage: Usage,
+    pub done: bool,
+    pub error: Option<String>,
+}
+
+pub fn claude_line(line: &str, st: &mut ClaudeState, on_delta: &mut (dyn FnMut(&str) + Send)) {
+    let Ok(v) = serde_json::from_str::<Value>(line) else { return };
+    match v.get("type").and_then(Value::as_str) {
+        Some("stream_event") => {
+            let ev = &v["event"];
+            match ev.get("type").and_then(Value::as_str) {
+                Some("content_block_delta") if ev.pointer("/delta/type").and_then(Value::as_str) == Some("text_delta") => {
+                    if let Some(t) = ev.pointer("/delta/text").and_then(Value::as_str) {
+                        st.streamed = true;
+                        on_delta(t);
+                    }
+                }
+                Some("message_delta") => {
+                    if let Some(r) = ev.pointer("/delta/stop_reason").and_then(Value::as_str) {
+                        st.stop_reason = Some(r.into());
+                    }
+                }
+                _ => {}
+            }
+        }
+        Some("assistant") => {
+            if let Some(blocks) = v.pointer("/message/content").and_then(Value::as_array) {
+                for b in blocks {
+                    if b.get("type").and_then(Value::as_str) == Some("text")
+                        && let Some(t) = b.get("text").and_then(Value::as_str)
+                    {
+                        st.fallback_text.push_str(t);
+                    }
+                }
+            }
+        }
+        Some("result") => {
+            st.done = true;
+            st.usage.input_tokens = v.pointer("/usage/input_tokens").and_then(Value::as_u64);
+            st.usage.output_tokens = v.pointer("/usage/output_tokens").and_then(Value::as_u64);
+            if let Some(r) = v.get("stop_reason").and_then(Value::as_str) {
+                st.stop_reason = Some(r.into());
+            }
+            if v.get("is_error").and_then(Value::as_bool) == Some(true) {
+                let msg = v
+                    .get("errors")
+                    .and_then(Value::as_array)
+                    .map(|e| e.iter().filter_map(Value::as_str).collect::<Vec<_>>().join("; "))
+                    .filter(|s| !s.is_empty())
+                    .or_else(|| v.get("result").and_then(Value::as_str).map(str::to_string))
+                    .unwrap_or_else(|| v.get("subtype").and_then(Value::as_str).unwrap_or("error").to_string());
+                st.error = Some(msg);
+            } else if !st.streamed {
+                let text = v.get("result").and_then(Value::as_str).map(str::to_string).unwrap_or_else(|| st.fallback_text.clone());
+                if !text.is_empty() {
+                    st.streamed = true;
+                    on_delta(&text);
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+#[derive(Default, Debug)]
+pub struct CodexState {
+    /// item id → characters already emitted (items may update incrementally).
+    emitted: std::collections::HashMap<String, usize>,
+    pub any_text: bool,
+    pub usage: Usage,
+    pub done: bool,
+    pub error: Option<String>,
+}
+
+fn codex_item_text(item: &Value) -> Option<String> {
+    if let Some(t) = item.get("text").and_then(Value::as_str) {
+        return Some(t.to_string());
+    }
+    item.get("content").and_then(Value::as_array).map(|parts| {
+        parts.iter().filter_map(|p| p.get("text").and_then(Value::as_str)).collect::<Vec<_>>().join("")
+    })
+}
+
+pub fn codex_line(line: &str, st: &mut CodexState, on_delta: &mut (dyn FnMut(&str) + Send)) {
+    let Ok(v) = serde_json::from_str::<Value>(line) else { return };
+    let ty = v.get("type").and_then(Value::as_str).unwrap_or("");
+    match ty {
+        "item.started" | "item.updated" | "item.completed" => {
+            let item = &v["item"];
+            let itype = item.get("type").or_else(|| item.get("item_type")).and_then(Value::as_str).unwrap_or("");
+            if itype == "agent_message" || itype == "assistant_message" {
+                let id = item.get("id").and_then(Value::as_str).unwrap_or("item").to_string();
+                if let Some(text) = codex_item_text(item) {
+                    let already = *st.emitted.get(&id).unwrap_or(&0);
+                    let chars: Vec<char> = text.chars().collect();
+                    if chars.len() > already {
+                        let new: String = chars[already..].iter().collect();
+                        st.any_text = true;
+                        on_delta(&new);
+                        st.emitted.insert(id, chars.len());
+                    }
+                }
+            }
+        }
+        "turn.completed" => {
+            st.done = true;
+            st.usage.input_tokens = v.pointer("/usage/input_tokens").and_then(Value::as_u64);
+            st.usage.output_tokens = v.pointer("/usage/output_tokens").and_then(Value::as_u64);
+        }
+        "turn.failed" | "error" => {
+            let msg = v
+                .pointer("/error/message")
+                .or_else(|| v.get("message"))
+                .and_then(Value::as_str)
+                .unwrap_or("Codex reported an error.")
+                .to_string();
+            st.error = Some(msg);
+        }
+        _ => {
+            // Older Codex builds: {"msg":{"type":"agent_message","message":"..."}}
+            if let Some(msg) = v.get("msg") {
+                match msg.get("type").and_then(Value::as_str) {
+                    Some("agent_message") => {
+                        if let Some(t) = msg.get("message").and_then(Value::as_str) {
+                            st.any_text = true;
+                            on_delta(t);
+                        }
+                    }
+                    Some("task_complete") => st.done = true,
+                    Some("error") => st.error = msg.get("message").and_then(Value::as_str).map(str::to_string),
+                    _ => {}
+                }
+            }
+        }
+    }
+}
+
+fn classify(msg: &str) -> ProviderError {
+    let l = msg.to_lowercase();
+    if l.contains("not logged in") || l.contains("authentication") || l.contains("login") || l.contains("unauthorized") || l.contains("401") {
+        ProviderError::Auth(format!("{msg} (sign in again from Connections)"))
+    } else if l.contains("rate limit") || l.contains("usage limit") || l.contains("limit reached") || l.contains("429") || l.contains("quota") {
+        ProviderError::RateLimited { message: msg.to_string(), retry_after_secs: None }
+    } else if l.contains("overloaded") || l.contains("timeout") || l.contains("network") || l.contains("5") && l.contains("server") {
+        ProviderError::Transient(msg.to_string())
+    } else {
+        ProviderError::Invalid(msg.to_string())
+    }
+}
+
+/// Runs one turn through the CLI and streams the reply.
+pub async fn stream_chat(
+    tool: Tool,
+    override_path: &str,
+    req: &ChatRequest,
+    cancel: &AtomicBool,
+    on_delta: &mut (dyn FnMut(&str) + Send),
+) -> Result<Outcome, ProviderError> {
+    let bin = find_binary(tool, override_path).ok_or_else(|| {
+        ProviderError::Invalid(format!("The {} CLI isn't installed. Install it from Connections.", if tool == Tool::Claude { "Claude Code" } else { "Codex" }))
+    })?;
+    let mut c = command(tool, &bin);
+    c.args(args(tool, req)).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = c.spawn().map_err(|e| ProviderError::Transient(format!("Couldn't start {}: {e}", bin.display())))?;
+
+    // Prompt over stdin (Claude: system prompt goes via --append-system-prompt).
+    let prompt = transcript(req, tool == Tool::Codex);
+    if let Some(mut stdin) = child.stdin.take() {
+        let _ = stdin.write_all(prompt.as_bytes()).await; // a closed pipe is reported via exit status
+        let _ = stdin.shutdown().await;
+    }
+    let mut stderr = child.stderr.take();
+    let err_task = tokio::spawn(async move {
+        let mut s = String::new();
+        if let Some(e) = stderr.as_mut() {
+            let _ = e.read_to_string(&mut s).await;
+        }
+        s
+    });
+
+    let stdout = child.stdout.take().ok_or_else(|| ProviderError::Transient("No output pipe.".into()))?;
+    let mut lines = BufReader::new(stdout).lines();
+    let mut cst = ClaudeState::default();
+    let mut xst = CodexState::default();
+    let mut idle = Duration::ZERO;
+    const TICK: Duration = Duration::from_millis(200);
+    loop {
+        if cancel.load(Ordering::SeqCst) {
+            let _ = child.kill().await;
+            return Ok(Outcome { finish: Finish::Cancelled, usage: Usage::default() });
+        }
+        match tokio::time::timeout(TICK, lines.next_line()).await {
+            Err(_) => {
+                idle += TICK;
+                if idle >= Duration::from_secs(240) {
+                    let _ = child.kill().await;
+                    return Err(ProviderError::Transient("No output from the CLI for 4 minutes.".into()));
+                }
+            }
+            Ok(Ok(Some(line))) => {
+                idle = Duration::ZERO;
+                match tool {
+                    Tool::Claude => claude_line(&line, &mut cst, on_delta),
+                    Tool::Codex => codex_line(&line, &mut xst, on_delta),
+                }
+            }
+            Ok(Ok(None)) => break,
+            Ok(Err(e)) => return Err(ProviderError::Transient(e.to_string())),
+        }
+    }
+    let status = child.wait().await.map_err(|e| ProviderError::Transient(e.to_string()))?;
+    let stderr_text: String = err_task.await.unwrap_or_default();
+    let tail: String = stderr_text.trim().lines().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join(" ");
+
+    match tool {
+        Tool::Claude => {
+            if let Some(e) = cst.error {
+                return Err(classify(&e));
+            }
+            if !cst.done && !cst.streamed {
+                return Err(classify(if tail.is_empty() { "Claude Code exited without a reply." } else { &tail }));
+            }
+            let finish = match cst.stop_reason.as_deref() {
+                Some("max_tokens") => Finish::Length,
+                Some("refusal") => Finish::Refusal,
+                _ => Finish::Complete,
+            };
+            Ok(Outcome { finish, usage: cst.usage })
+        }
+        Tool::Codex => {
+            if let Some(e) = xst.error {
+                return Err(classify(&e));
+            }
+            if !xst.any_text && !status.success() {
+                return Err(classify(if tail.is_empty() { "Codex exited without a reply." } else { &tail }));
+            }
+            if !xst.any_text {
+                return Err(ProviderError::Transient("Codex returned no message.".into()));
+            }
+            Ok(Outcome { finish: Finish::Complete, usage: xst.usage })
+        }
+    }
+}
+
+/// Opens a visible terminal running the CLI's sign-in (the user completes it
+/// in their browser; Omnex never handles the credentials).
+pub fn open_sign_in(tool: Tool, override_path: &str) -> Result<(), String> {
+    let bin = find_binary(tool, override_path).ok_or("Install the CLI first.")?;
+    let cmdline = format!("\"{}\" {}", bin.display(), tool.login_args().join(" "));
+    std::process::Command::new("cmd")
+        .args(["/c", "start", "Omnex sign-in", "cmd", "/k", &cmdline])
+        .current_dir(sandbox_dir())
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Opens a visible terminal running the official install command, only when
+/// the user clicks Install.
+pub fn open_install(tool: Tool) -> Result<(), String> {
+    std::process::Command::new("cmd")
+        .args(["/c", "start", "Omnex install", "cmd", "/k", tool.install_command()])
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn req(model: &str, n: usize) -> ChatRequest {
+        let mut messages = Vec::new();
+        for i in 0..n {
+            messages.push(ChatMessage { role: if i % 2 == 0 { Role::User } else { Role::Assistant }, text: format!("m{i}"), images: vec![] });
+        }
+        ChatRequest { model: model.into(), system: Some("Be brief".into()), messages, max_tokens: 0 }
+    }
+
+    #[test]
+    fn claude_args_are_locked_down() {
+        let a = args(Tool::Claude, &req("sonnet", 1));
+        let j = a.join(" ");
+        assert!(j.starts_with("-p --output-format stream-json --verbose --include-partial-messages"));
+        let i = a.iter().position(|x| x == "--tools").unwrap();
+        assert_eq!(a[i + 1], "");
+        assert!(j.contains("--permission-mode dontAsk") && j.contains("--strict-mcp-config") && j.contains("--max-turns 1"));
+        assert!(j.contains("--model sonnet") && j.contains("--append-system-prompt Be brief"));
+        assert!(!j.contains("bypass"));
+        assert!(!args(Tool::Claude, &req("default", 1)).contains(&"--model".to_string()));
+    }
+
+    #[test]
+    fn codex_args_are_read_only() {
+        let j = args(Tool::Codex, &req("default", 1)).join(" ");
+        assert_eq!(j, "exec --json --sandbox read-only --skip-git-repo-check --ephemeral -");
+    }
+
+    #[test]
+    fn transcript_shapes() {
+        assert_eq!(transcript(&req("x", 1), false), "m0");
+        let t = transcript(&req("x", 3), true);
+        assert!(t.starts_with("<instructions>\nBe brief"));
+        assert!(t.contains("User: m0") && t.contains("Assistant: m1") && t.contains("User: m2"));
+    }
+
+    #[test]
+    fn parses_claude_stream_json() {
+        let mut out = String::new();
+        let mut sink = |d: &str| out.push_str(d);
+        let mut st = ClaudeState::default();
+        for l in [
+            r#"{"type":"system","subtype":"init","session_id":"s1","model":"claude-sonnet-5"}"#,
+            r#"{"type":"stream_event","event":{"type":"message_start","message":{}}}"#,
+            r#"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Hel"}}}"#,
+            r#"{"type":"stream_event","event":{"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"lo"}}}"#,
+            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Hello"}]}}"#,
+            r#"{"type":"stream_event","event":{"type":"message_delta","delta":{"stop_reason":"end_turn"}}}"#,
+            r#"{"type":"result","subtype":"success","is_error":false,"result":"Hello","session_id":"s1","usage":{"input_tokens":12,"output_tokens":3},"total_cost_usd":0.001}"#,
+        ] {
+            claude_line(l, &mut st, &mut sink);
+        }
+        assert_eq!(out, "Hello"); // streamed once, not duplicated by assistant/result
+        assert!(st.done && st.error.is_none());
+        assert_eq!(st.usage.output_tokens, Some(3));
+    }
+
+    #[test]
+    fn claude_without_partials_and_errors() {
+        let mut out = String::new();
+        {
+            let mut sink = |d: &str| out.push_str(d);
+            let mut st = ClaudeState::default();
+            claude_line(r#"{"type":"result","subtype":"success","is_error":false,"result":"Whole answer"}"#, &mut st, &mut sink);
+        }
+        assert_eq!(out, "Whole answer");
+        let mut st2 = ClaudeState::default();
+        let mut sink2 = |_: &str| {};
+        claude_line(r#"{"type":"result","subtype":"error_during_execution","is_error":true,"errors":["Not logged in · Please run /login"]}"#, &mut st2, &mut sink2);
+        assert!(matches!(classify(st2.error.as_deref().unwrap()), ProviderError::Auth(_)));
+        assert!(matches!(classify("Claude usage limit reached"), ProviderError::RateLimited { .. }));
+    }
+
+    #[test]
+    fn parses_codex_jsonl_tolerantly() {
+        let mut out = String::new();
+        let mut st = CodexState::default();
+        let mut sink = |d: &str| out.push_str(d);
+        for l in [
+            r#"{"type":"thread.started","thread_id":"t1"}"#,
+            r#"{"type":"turn.started"}"#,
+            r#"{"type":"item.started","item":{"id":"i0","type":"reasoning","text":"thinking"}}"#,
+            r#"{"type":"item.updated","item":{"id":"i1","type":"agent_message","text":"Hi"}}"#,
+            r#"{"type":"item.completed","item":{"id":"i1","type":"agent_message","text":"Hi there"}}"#,
+            r#"{"type":"turn.completed","usage":{"input_tokens":20,"cached_input_tokens":0,"output_tokens":4}}"#,
+        ] {
+            codex_line(l, &mut st, &mut sink);
+        }
+        assert_eq!(out, "Hi there");
+        assert!(st.done && st.usage.input_tokens == Some(20));
+        let mut st2 = CodexState::default();
+        let mut sink2 = |_: &str| {};
+        codex_line(r#"{"msg":{"type":"agent_message","message":"legacy"}}"#, &mut st2, &mut sink2);
+        codex_line(r#"{"type":"turn.failed","error":{"message":"You've hit your usage limit"}}"#, &mut st2, &mut sink2);
+        assert!(st2.any_text && st2.error.is_some());
+    }
+
+    /// End-to-end with a fake CLI: a .cmd script that ignores stdin and
+    /// prints stream-json, exercising spawn, piping, parsing and env stripping.
+    #[cfg(windows)]
+    #[tokio::test(flavor = "current_thread")]
+    async fn runs_fake_claude_cli() {
+        let dir = std::env::temp_dir().join(format!("omnex-fake-cli-{}", crate::storage::new_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let jsonl = dir.join("out.jsonl");
+        std::fs::write(
+            &jsonl,
+            concat!(
+                r#"{"type":"stream_event","event":{"type":"content_block_delta","delta":{"type":"text_delta","text":"from fake CLI"}}}"#,
+                "\n",
+                r#"{"type":"result","subtype":"success","is_error":false,"result":"from fake CLI","usage":{"input_tokens":5,"output_tokens":3}}"#,
+                "\n"
+            ),
+        )
+        .unwrap();
+        let script = dir.join("claude.cmd");
+        // Fails loudly if the API key leaked into the child environment.
+        std::fs::write(&script, "@echo off\r\nif defined ANTHROPIC_API_KEY (echo KEY LEAKED 1>&2 & exit /b 9)\r\ntype \"%~dp0out.jsonl\"\r\n").unwrap();
+        unsafe { std::env::set_var("ANTHROPIC_API_KEY", "sk-should-be-stripped") };
+        let cancel = AtomicBool::new(false);
+        let mut out = String::new();
+        let mut sink = |d: &str| out.push_str(d);
+        let r = stream_chat(Tool::Claude, script.to_str().unwrap(), &req("default", 1), &cancel, &mut sink).await;
+        unsafe { std::env::remove_var("ANTHROPIC_API_KEY") };
+        let o = r.expect("fake CLI run");
+        assert_eq!(out, "from fake CLI");
+        assert_eq!(o.usage.output_tokens, Some(3));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

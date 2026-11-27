@@ -247,6 +247,8 @@ export const api = {
     invoke<ModelInfo[]>("provider_models", { providerId, refresh }),
   providerSetEndpoint: (providerId: string, endpoint: string) =>
     invoke<void>("provider_set_endpoint", { providerId, endpoint }),
+  cliSignIn: (providerId: string) => invoke<void>("cli_sign_in", { providerId }),
+  cliInstall: (providerId: string) => invoke<string>("cli_install", { providerId }),
 
   usageSummary: () => invoke<UsageSummary>("usage_summary"),
   offlineSet: (enabled: boolean) => invoke<void>("offline_set", { enabled }),

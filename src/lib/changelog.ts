@@ -11,6 +11,16 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.4.1",
+    date: "2026-11-27",
+    title: "Subscription bridge (no API key)",
+    highlights: [
+      "Chat with Claude and ChatGPT through your existing Claude Pro/Max or ChatGPT plan, with no API key. Connections → Your subscriptions.",
+      "Omnex uses the official Claude Code and OpenAI Codex command-line tools: install them and sign in once from Connections. Your sign-in stays inside those tools.",
+      "Bridge chats run with tools turned off and a read-only sandbox, stream replies live, and still pass the offline switch and privacy firewall. Usage counts toward your plan's limits instead of the dollar budget.",
+    ],
+  },
+  {
     version: "4.4.0",
     date: "2026-11-27",
     title: "Automation core and themed layouts",

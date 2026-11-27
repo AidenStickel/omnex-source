@@ -92,6 +92,61 @@ function EndpointField({ p, onChanged }: { p: ProviderStatus; onChanged: () => v
   );
 }
 
+const SUBSCRIPTION = ["claude-cli", "codex-cli"];
+
+/** Subscription bridge (4.4.1): install, sign in, re-check. No API key. */
+function SubscriptionHelp({ p, onChanged }: { p: ProviderStatus; onChanged: () => void }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const claude = p.id === "claude-cli";
+  const notInstalled = p.detail.startsWith("Not installed");
+  const signedOut = p.detail.startsWith("Installed, not signed in");
+  async function run(f: () => Promise<unknown>, after: string) {
+    try {
+      await f();
+      setMsg(after);
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+  }
+  return (
+    <>
+      <ol className="steps small">
+        <li className={notInstalled ? "" : "done"}>
+          Install the official {claude ? "Claude Code" : "OpenAI Codex"} CLI{" "}
+          <code>{claude ? "winget install --id Anthropic.ClaudeCode -e" : "npm install -g @openai/codex"}</code>{" "}
+          {notInstalled && (
+            <button className="btn btn-sm" onClick={() => void run(() => api.cliInstall(p.id), "A terminal opened with the installer. When it finishes, click Re-check.")}>
+              Install…
+            </button>
+          )}
+        </li>
+        <li className={p.available ? "done" : ""}>
+          Sign in with your {claude ? "Claude Pro/Max" : "ChatGPT"} plan (opens your browser){" "}
+          {!notInstalled && (
+            <button className="btn btn-sm" onClick={() => void run(() => api.cliSignIn(p.id), "Finish signing in in the terminal/browser window, then click Re-check.")}>
+              {signedOut ? "Sign in…" : "Sign in again…"}
+            </button>
+          )}
+        </li>
+        <li>
+          Pick "{p.label}" in any chat's model menu. <button className="btn btn-sm btn-ghost" onClick={onChanged}>Re-check</button>
+        </li>
+      </ol>
+      <p className="muted small">
+        Omnex runs the official CLI in the background with tools turned off and a read-only sandbox, sends the conversation
+        over stdin and streams the reply back. Your sign-in stays inside the CLI; Omnex never sees it, and API-key variables
+        are removed so your plan is always what's used. Usage counts toward your plan's limits. Review {claude ? "Anthropic's" : "OpenAI's"} current
+        terms for this kind of use.
+      </p>
+      <details>
+        <summary className="muted small">Custom CLI location</summary>
+        <EndpointField p={p} onChanged={onChanged} />
+      </details>
+      {msg && <p className="muted small">{msg}</p>}
+    </>
+  );
+}
+
 function ProviderCard({ p, onChanged }: { p: ProviderStatus; onChanged: () => void }) {
   const [test, setTest] = useState<string | null>(null);
   async function runTest() {
@@ -111,14 +166,18 @@ function ProviderCard({ p, onChanged }: { p: ProviderStatus; onChanged: () => vo
         <span className={"badge badge-" + p.kind}>{KIND_LABEL[p.kind]}</span>
         {p.blockedByOffline && <span className="badge badge-error">blocked offline</span>}
         <span className="muted small grow">{p.detail}</span>
-        {p.kind !== "mock" && (
+        {p.kind !== "mock" && !SUBSCRIPTION.includes(p.id) && (
           <button className="btn btn-sm" onClick={() => void runTest()} disabled={p.needsKey && !p.hasKey}>
             Test connection
           </button>
         )}
       </div>
       {test && <p className={"small " + (test.startsWith("✕") ? "error-text" : "muted")}>{test}</p>}
-      {p.kind === "local" || (p.kind === "cloud" && !p.needsKey) ? <EndpointField p={p} onChanged={onChanged} /> : null}
+      {SUBSCRIPTION.includes(p.id) ? (
+        <SubscriptionHelp p={p} onChanged={onChanged} />
+      ) : p.kind === "local" || (p.kind === "cloud" && !p.needsKey) ? (
+        <EndpointField p={p} onChanged={onChanged} />
+      ) : null}
       {p.needsKey && <KeyField p={p} onChanged={onChanged} />}
       {p.id === "ollama" && !p.available && (
         <p className="muted small">
@@ -142,6 +201,7 @@ export function ConnectionsPage() {
     setBusy(false);
   }
   const groups: [string, ProviderStatus[]][] = [
+    ["Your subscriptions (no API key)", statuses.filter((p) => SUBSCRIPTION.includes(p.id))],
     ["Local models (stay on this PC)", statuses.filter((p) => p.id === "ollama" || p.id === "lmstudio")],
     ["Cloud providers (API keys)", statuses.filter((p) => p.needsKey)],
     ["Testing", statuses.filter((p) => p.kind === "mock")],

@@ -1,6 +1,6 @@
 [package]
 name = "omnex"
-version = "4.4.0"
+version = "4.4.1"
 description = "Omnex - every AI, one destination"
 authors = ["Omnex"]
 edition = "2024"
@@ -23,7 +23,7 @@ serde_json = "1"
 rusqlite = { version = "0.37", features = ["bundled"] }
 keyring = { version = "3", features = ["windows-native"] }
 uuid = { version = "1", features = ["v4"] }
-tokio = { version = "1", features = ["time", "sync", "macros", "rt", "net", "io-util"] }
+tokio = { version = "1", features = ["time", "sync", "macros", "rt", "net", "io-util", "process"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 futures-util = "0.3"
 base64 = "0.22"

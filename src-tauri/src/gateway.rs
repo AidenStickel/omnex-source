@@ -168,12 +168,18 @@ pub async fn provider_status_list(app: AppHandle) -> AppResult<Vec<ProviderStatu
     for d in providers::PROVIDERS {
         let ep = endpoint(&db, d);
         let has_key = d.needs_key && security::status(d.id).map(|s| s.stored).unwrap_or(false);
-        let (available, detail) = match d.kind {
-            Kind::Mock => (true, "Built-in test adapter. Sends nothing over the network.".to_string()),
-            Kind::Cloud => {
+        let cli_tool = providers::cli::Tool::of(d.api);
+        let (available, detail) = match (cli_tool, d.kind) {
+            (Some(tool), _) => match providers::cli::auth_status(tool, &ep).await {
+                providers::cli::Auth::SignedIn(how) => (true, format!("Signed in ({how}) · uses your plan, no API key")),
+                providers::cli::Auth::SignedOut => (false, "Installed, not signed in".to_string()),
+                providers::cli::Auth::NotInstalled => (false, "Not installed".to_string()),
+            },
+            (None, Kind::Mock) => (true, "Built-in test adapter. Sends nothing over the network.".to_string()),
+            (None, Kind::Cloud) => {
                 if has_key { (true, "API key saved".into()) } else { (false, "Add an API key to connect".into()) }
             }
-            Kind::Local => match tokio::time::timeout(Duration::from_millis(2500), models_for(&app, d, true)).await {
+            (None, Kind::Local) => match tokio::time::timeout(Duration::from_millis(2500), models_for(&app, d, true)).await {
                 Ok(Ok(m)) => (true, format!("Running · {} model{}", m.len(), if m.len() == 1 { "" } else { "s" })),
                 Ok(Err(e)) => (false, format!("Not detected at {ep} ({})", short(&e.message()))),
                 Err(_) => (false, format!("Not detected at {ep} (timed out)")),
@@ -214,7 +220,14 @@ pub fn provider_set_endpoint(app: AppHandle, provider_id: String, endpoint: Stri
         return Err(AppError::Invalid("The mock adapter has no endpoint.".into()));
     }
     let ep = endpoint.trim().trim_end_matches('/').to_string();
-    if !ep.is_empty() {
+    if providers::is_subscription(d) {
+        // For the subscription bridge the "endpoint" is the CLI's path.
+        let p = std::path::Path::new(&ep);
+        let ext_ok = p.extension().and_then(|e| e.to_str()).is_some_and(|e| ["exe", "cmd", "bat"].contains(&e.to_ascii_lowercase().as_str()));
+        if !ep.is_empty() && !(p.is_file() && ext_ok) {
+            return Err(AppError::Invalid("Enter the full path to claude.exe / codex.cmd, or leave empty to auto-detect.".into()));
+        }
+    } else if !ep.is_empty() {
         let url = reqwest::Url::parse(&ep).map_err(|_| AppError::Invalid("Enter a full URL, e.g. http://localhost:11434".into()))?;
         let ok_scheme = url.scheme() == "https" || (url.scheme() == "http" && d.kind == Kind::Local);
         if !ok_scheme {
@@ -448,7 +461,9 @@ pub fn build_plan(
     if blocked.is_none() && d.needs_key && !security::status(d.id).map(|s| s.stored).unwrap_or(false) {
         blocked = Some(format!("No API key saved for {}. Add one in Connections.", d.label));
     }
-    if blocked.is_none() && kind == Kind::Cloud {
+    if providers::is_subscription(d) {
+        warnings.push(format!("Runs through {} using your plan's usage limits; no per-request cost.", d.label));
+    } else if blocked.is_none() && kind == Kind::Cloud {
         if let Some(limit) = budget.limit_usd {
             if budget.spent_usd >= limit {
                 blocked = Some(format!("Monthly budget reached (${:.2} of ${:.2}). Raise it in Settings to continue.", budget.spent_usd, limit));
@@ -592,6 +607,7 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
     let sent_anything = finish.is_some() || !text.is_empty() || usage.input_tokens.is_some();
     if sent_anything {
         let kind = match plan.kind {
+            _ if providers::is_subscription(plan.def) => "plan",
             Kind::Cloud => "cloud",
             Kind::Local => "local",
             Kind::Mock => "mock",
@@ -769,7 +785,8 @@ pub async fn one_shot(
             return Err(AppError::Invalid("This project is set to offline only. Use a local model.".into()));
         }
         let b = pricing::budget_status(&db)?;
-        if let Some(limit) = b.limit_usd
+        if !providers::is_subscription(d)
+            && let Some(limit) = b.limit_usd
             && b.spent_usd >= limit
         {
             return Err(AppError::Invalid("Monthly budget reached.".into()));
@@ -939,4 +956,31 @@ pub fn offline_set(app: AppHandle, enabled: bool) -> AppResult<()> {
     }
     let _ = app.emit("omnex://offline-changed", enabled);
     Ok(())
+}
+
+// ---------- subscription bridge (4.4.1) ----------
+
+fn cli_tool(provider_id: &str) -> AppResult<(providers::cli::Tool, &'static ProviderDef)> {
+    let d = providers::def(provider_id).ok_or_else(|| AppError::Invalid("Unknown provider.".into()))?;
+    let tool = providers::cli::Tool::of(d.api).ok_or_else(|| AppError::Invalid("Not a subscription-bridge provider.".into()))?;
+    Ok((tool, d))
+}
+
+/// Opens a terminal running the official sign-in (`claude auth login` /
+/// `codex login`). The user finishes in their browser; Omnex sees nothing.
+#[tauri::command]
+pub fn cli_sign_in(app: AppHandle, provider_id: String) -> AppResult<()> {
+    let (tool, d) = cli_tool(&provider_id)?;
+    let db = app.state::<Db>();
+    providers::cli::open_sign_in(tool, &endpoint(&db, d)).map_err(AppError::Invalid)?;
+    db.audit("cli.sign_in", d.id)
+}
+
+/// Opens a terminal running the official install command (user-initiated).
+#[tauri::command]
+pub fn cli_install(app: AppHandle, provider_id: String) -> AppResult<String> {
+    let (tool, d) = cli_tool(&provider_id)?;
+    providers::cli::open_install(tool).map_err(AppError::Invalid)?;
+    app.state::<Db>().audit("cli.install", d.id)?;
+    Ok(tool.install_command().to_string())
 }

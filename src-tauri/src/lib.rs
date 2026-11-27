@@ -72,6 +72,8 @@ pub fn run() {
             gateway::chat_cancel,
             gateway::usage_summary,
             gateway::usage_daily,
+            gateway::cli_sign_in,
+            gateway::cli_install,
             gateway::offline_set,
             attachments::attachments_pick,
             attachments::attachment_discard,
