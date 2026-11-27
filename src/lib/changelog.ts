@@ -11,6 +11,13 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.4.2",
+    date: "2026-11-27",
+    title: "Sign-in fix",
+    highlights: ["Connections → Sign in… now opens the Claude Code and Codex sign-in correctly."],
+    fixes: ["Fixed the \"is not recognized as an internal or external command\" error when the sign-in or install terminal opened."],
+  },
+  {
     version: "4.4.1",
     date: "2026-11-27",
     title: "Subscription bridge (no API key)",

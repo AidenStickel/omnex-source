@@ -493,27 +493,45 @@ pub async fn stream_chat(
     }
 }
 
+/// The exact text after `cmd.exe /k` (or `/c`). cmd.exe has its own quoting:
+/// wrapping the whole command in one extra pair of quotes keeps a quoted
+/// program path intact (`""C:\path\claude.exe" auth login"`). Rust's normal
+/// argument escaping turns inner quotes into `\"`, which cmd.exe does not
+/// understand, so this string must be passed with `raw_arg`.
+pub fn cmd_line(bin: &Path, args: &[&str]) -> String {
+    format!("\"\"{}\" {}\"", bin.display(), args.join(" "))
+}
+
+/// Opens a new console window running `cmd.exe /k <line>`.
+fn open_console(line: &str, strip: &[&str]) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut c = std::process::Command::new("cmd.exe");
+        c.raw_arg(format!("/k {line}")).current_dir(sandbox_dir()).creation_flags(0x0000_0010); // CREATE_NEW_CONSOLE
+        for k in strip {
+            c.env_remove(k);
+        }
+        c.spawn().map(|_| ()).map_err(|e| e.to_string())
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (line, strip);
+        Err("Opening a terminal is only supported on Windows in this version.".into())
+    }
+}
+
 /// Opens a visible terminal running the CLI's sign-in (the user completes it
 /// in their browser; Omnex never handles the credentials).
 pub fn open_sign_in(tool: Tool, override_path: &str) -> Result<(), String> {
     let bin = find_binary(tool, override_path).ok_or("Install the CLI first.")?;
-    let cmdline = format!("\"{}\" {}", bin.display(), tool.login_args().join(" "));
-    std::process::Command::new("cmd")
-        .args(["/c", "start", "Omnex sign-in", "cmd", "/k", &cmdline])
-        .current_dir(sandbox_dir())
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    open_console(&cmd_line(&bin, tool.login_args()), tool.strip_env())
 }
 
 /// Opens a visible terminal running the official install command, only when
 /// the user clicks Install.
 pub fn open_install(tool: Tool) -> Result<(), String> {
-    std::process::Command::new("cmd")
-        .args(["/c", "start", "Omnex install", "cmd", "/k", tool.install_command()])
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+    open_console(tool.install_command(), &[])
 }
 
 #[cfg(test)]
@@ -614,6 +632,24 @@ mod tests {
         codex_line(r#"{"msg":{"type":"agent_message","message":"legacy"}}"#, &mut st2, &mut sink2);
         codex_line(r#"{"type":"turn.failed","error":{"message":"You've hit your usage limit"}}"#, &mut st2, &mut sink2);
         assert!(st2.any_text && st2.error.is_some());
+    }
+
+    /// Regression test for the sign-in terminal: a program path with spaces
+    /// must survive cmd.exe quoting (it failed with `'\"C:\...\claude.exe\"'
+    /// is not recognized`). Runs the same command line through `cmd /c`.
+    #[cfg(windows)]
+    #[test]
+    fn cmd_line_survives_cmd_quoting() {
+        use std::os::windows::process::CommandExt;
+        let dir = std::env::temp_dir().join(format!("omnex quote test {}", crate::storage::new_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let script = dir.join("fake claude.cmd");
+        std::fs::write(&script, "@echo ARGS=%*\r\n").unwrap();
+        let line = cmd_line(&script, &["auth", "login"]);
+        let out = std::process::Command::new("cmd.exe").raw_arg(format!("/c {line}")).output().unwrap();
+        let text = String::from_utf8_lossy(&out.stdout);
+        assert!(text.contains("ARGS=auth login"), "got: {text} / {}", String::from_utf8_lossy(&out.stderr));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// End-to-end with a fake CLI: a .cmd script that ignores stdin and
