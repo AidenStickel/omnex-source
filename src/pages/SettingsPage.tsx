@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { MultiAISettingsCard } from "../components/MultiAISettingsCard";
 import type { Page } from "../components/Sidebar";
 import { api, center, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
 import { useSettings, type Theme } from "../lib/settings";
@@ -571,6 +572,8 @@ export function SettingsPage(props: {
       <DisplayCard />
 
       <PrivacySpending />
+
+      <MultiAISettingsCard />
 
       <DesktopCard />
 

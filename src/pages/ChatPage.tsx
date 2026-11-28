@@ -42,6 +42,7 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
   const projectDefault = activeProject?.defaultModel || DEFAULT_MODEL;
   const [panes, setPanes] = useState<PaneState[]>([{ key: 1, conversationId: null, defaultModel: DEFAULT_MODEL }]);
   const [focused, setFocused] = useState(0);
+  const [sendBoth, setSendBoth] = useState(false);
   const [filter, setFilter] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [confirm, setConfirm] = useState<{ kind: "one"; conv: Conversation } | { kind: "all" } | null>(null);
@@ -338,6 +339,8 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
               newConversation={newConversation}
               modelKey={layout === "topbar" && i === 0 ? bentoModel : undefined}
               onModelKeyChange={layout === "topbar" && i === 0 ? setBentoModel : undefined}
+              sendBoth={panes.length > 1 && sendBoth}
+              onToggleSendBoth={panes.length > 1 ? () => setSendBoth((s) => !s) : undefined}
               actions={{
                 onBranch: (mid) => void branch(i, p.conversationId, mid),
                 onRemember: (text) => void remember(p.conversationId, text),

@@ -15,6 +15,7 @@ import { OverviewPage } from "./pages/OverviewPage";
 import { AnalyticsPage, LocalModelsPage } from "./pages/PlaceholderPages";
 import { AutomationPage } from "./pages/AutomationPage";
 import { MessagesPage } from "./pages/MessagesPage";
+import { MultiAIPage } from "./pages/MultiAIPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StoragePage } from "./pages/StoragePage";
@@ -177,6 +178,7 @@ export default function App() {
           <div hidden={page !== "chat"} className="chat-host">
             <ChatPage secondaryWindow={SECONDARY} layout={layout} />
           </div>
+          {page === "multi" && <MultiAIPage />}
           {page === "messages" && <MessagesPage />}
           {page === "projects" && <ProjectsPage onOpenChat={() => setPage("chat")} />}
           {page === "automation" && <AutomationPage />}

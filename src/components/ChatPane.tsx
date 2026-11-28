@@ -29,8 +29,12 @@ import { TemplatePicker } from "./TemplatePicker";
 import { listen } from "@tauri-apps/api/event";
 import { HexMark } from "./HexMark";
 import { PrivacyDialog } from "./PrivacyDialog";
+import { multi, MULTI_KEYS, type Persona, type Target } from "../lib/multi";
 
 export const DEFAULT_MODEL = "mock::mock-claude-style";
+
+/** Split view "send to both panes" (44): the sending pane broadcasts its text. */
+const PANE_BROADCAST = "omnex:pane-broadcast";
 
 function renderInline(text: string): ReactNode[] {
   // Minimal formatting: **bold** only. Everything else is literal text.
@@ -198,6 +202,9 @@ export function ChatPane(props: {
   /** Optional controlled model (Bento's "Active model" tile drives pane 0). */
   modelKey?: string;
   onModelKeyChange?: (key: string) => void;
+  /** Split view: also send this pane's messages to the other pane (44). */
+  sendBoth?: boolean;
+  onToggleSendBoth?: () => void;
 }) {
   const { conversationId } = props;
   const conv = props.conversations.find((c) => c.id === conversationId) ?? null;
@@ -245,6 +252,23 @@ export function ChatPane(props: {
       void un.then((f) => f());
     };
   }, [conversationId, loadActions]);
+  // 4.9 Multi-AI: Auto router, fallback, personas, scoring, prompt improver.
+  const [auto, setAuto] = useState(false);
+  const [personas, setPersonas] = useState<Persona[]>([]);
+  const [personaId, setPersonaId] = useState("");
+  const [votes, setVotes] = useState<Record<string, number>>({});
+  const [improved, setImproved] = useState<{ text: string; note: string | null; model: string } | null>(null);
+  const [improving, setImproving] = useState(false);
+  const [fallbackCheck, setFallbackCheck] = useState<string | null>(null);
+  const fallbackTried = useRef<string[]>([]);
+  const paneId = useRef(Math.random().toString(36).slice(2));
+  useEffect(() => {
+    multi.personas().then(setPersonas).catch(() => {});
+  }, []);
+  useEffect(() => {
+    setPersonaId("");
+    if (conversationId) multi.personaAssigned("conversation", conversationId).then((p) => setPersonaId(p ?? "")).catch(() => {});
+  }, [conversationId]);
   const streamMsgId = useRef<string | null>(null);
   const streamIdRef = useRef<string | null>(null);
   const busyRef = useRef(false);
@@ -335,8 +359,26 @@ export function ChatPane(props: {
       setStreamId(null);
       setSending(false);
       void notifyConversationsChanged();
+      // Automatic Fallback (52): checked after the stream ends.
+      if (e.data.status === "error" && e.data.error) setFallbackCheck(e.data.error);
     }
   }, []);
+
+  // Thumbs up/down for answers (59): each answer's score row has the message id.
+  const answerIds = messages.filter((m) => m.role === "assistant" && m.status !== "streaming").map((m) => m.id).join(",");
+  useEffect(() => {
+    if (!answerIds) return setVotes({});
+    multi.votes(answerIds.split(",")).then(setVotes).catch(() => {});
+  }, [answerIds]);
+  async function vote(id: string, v: number) {
+    const next = votes[id] === v ? 0 : v;
+    try {
+      await multi.vote(id, next);
+      setVotes((x) => ({ ...x, [id]: next }));
+    } catch {
+      setNotice("This answer has no score record (it is older than release 4.9).");
+    }
+  }
 
   // Merge the command result with whatever the stream already added.
   const applyResult = (res: SendResult) => {
@@ -354,16 +396,34 @@ export function ChatPane(props: {
   const [providerId, model] = modelKey.split("::");
   const busy = sending || streamId !== null;
 
-  async function send(privacy: Privacy = "check") {
-    const text = input.trim();
-    if ((!text && pending.length === 0) || busy) return;
+  async function send(privacy: Privacy = "check", opts?: { text?: string; fromBroadcast?: boolean }) {
+    const broadcastText = opts?.text;
+    const text = (broadcastText ?? input).trim();
+    const atts = broadcastText !== undefined ? [] : pending;
+    if ((!text && atts.length === 0) || busy || busyRef.current) return;
     setError(null);
     setNotice(null);
     busyRef.current = true;
     setSending(true);
+    fallbackTried.current = [];
+    let pId = providerId;
+    let mdl = model;
+    const notes: string[] = [];
     try {
-      const ids = pending.map((a) => a.id);
-      const pf = await api.chatPreflight(conversationId, providerId, model, text, ids, privacy === "redact" ? "redact" : "check");
+      const s = await api.settingsAll().catch(() => ({}) as Record<string, string>);
+      // Smart AI Router (51): deterministic rules pick the model.
+      if (auto) {
+        const c = await multi.routerPick(text, conversationId);
+        if (c.needsConfirm && !window.confirm(`Local-First: no local model fits. Send to the cloud model ${c.model}?`)) {
+          throw new Error("Not sent: Local-First kept this message on this PC.");
+        }
+        pId = c.providerId;
+        mdl = c.model;
+        setModelKey(`${pId}::${mdl}`);
+        notes.push(`Auto picked ${c.model}: ${c.reason}.`);
+      }
+      const ids = atts.map((a) => a.id);
+      const pf = await api.chatPreflight(conversationId, pId, mdl, text, ids, privacy === "redact" ? "redact" : "check");
       setLastPf(pf);
       if (pf.blocked) throw new Error(pf.blocked);
       if (pf.needsConsent && privacy === "check") {
@@ -372,19 +432,31 @@ export function ChatPane(props: {
         setSending(false);
         return;
       }
-      if (pf.warnings.length) setNotice(pf.warnings.join(" "));
+      // Local-First Mode (53): cloud sends need an explicit OK (a router rule counts as one).
+      if (s[MULTI_KEYS.localFirst] === "1" && pf.kind === "cloud" && !(auto && notes[0]?.includes("Rule ")) && privacy === "check") {
+        if (!window.confirm(`Local-First mode is on. Send this message to the cloud model ${mdl}?`)) {
+          throw new Error("Not sent: Local-First kept this message on this PC.");
+        }
+      }
+      if (pf.warnings.length) notes.push(...pf.warnings);
+      if (notes.length) setNotice(notes.join(" "));
       let id = conversationId;
       if (!id) {
-        const c = props.newConversation ? await props.newConversation(providerId, model) : await api.conversationCreate(providerId, model);
+        const c = props.newConversation ? await props.newConversation(pId, mdl) : await api.conversationCreate(pId, mdl);
         id = c.id;
         props.onSelect(id);
         void notifyConversationsChanged();
       }
-      const res = await api.chatSend(id, providerId, model, text, ids, privacy, onEvent);
-      setInput("");
-      setPending([]);
+      const res = await api.chatSend(id, pId, mdl, text, ids, privacy, onEvent);
+      if (broadcastText === undefined) {
+        setInput("");
+        setPending([]);
+      }
       applyResult(res);
       void notifyConversationsChanged();
+      if (props.sendBoth && !opts?.fromBroadcast) {
+        window.dispatchEvent(new CustomEvent(PANE_BROADCAST, { detail: { from: paneId.current, text } }));
+      }
     } catch (e) {
       setError(errorText(e).replace(/^PRIVACY_CONSENT_REQUIRED: /, ""));
       busyRef.current = false;
@@ -392,13 +464,76 @@ export function ChatPane(props: {
     }
   }
 
-  async function regenerate(privacy: Privacy = "check") {
-    if (!conversationId || busy) return;
+  // Send to both panes (44): the other pane sends the same text with its own model.
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  const sendBoth = props.sendBoth;
+  useEffect(() => {
+    const h = (e: Event) => {
+      const d = (e as CustomEvent<{ from: string; text: string }>).detail;
+      if (!sendBoth || d.from === paneId.current) return;
+      if (busyRef.current) {
+        setNotice("This pane was busy, so the message sent to both panes was skipped here.");
+        return;
+      }
+      void sendRef.current("check", { text: d.text, fromBroadcast: true });
+    };
+    window.addEventListener(PANE_BROADCAST, h);
+    return () => window.removeEventListener(PANE_BROADCAST, h);
+  }, [sendBoth]);
+
+  // Automatic Fallback (52): retry once on the next model in the user's list.
+  const regenRef = useRef<(p?: Privacy, t?: Target) => Promise<void>>(async () => {});
+  useEffect(() => {
+    const err = fallbackCheck;
+    if (!err) return;
+    setFallbackCheck(null);
+    if (fallbackTried.current.length >= 1) return;
+    multi
+      .fallbackNext(providerId, model, conversationId, err, fallbackTried.current)
+      .then((t) => {
+        if (!t) return;
+        fallbackTried.current.push(`${providerId}::${model}`);
+        setNotice(`${t.note}.`);
+        setModelKey(`${t.providerId}::${t.model}`);
+        void regenRef.current("check", { providerId: t.providerId, model: t.model });
+      })
+      .catch(() => {});
+  }, [fallbackCheck]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function improvePrompt() {
+    if (!input.trim() || improving) return;
+    setImproving(true);
+    setError(null);
+    try {
+      const r = await multi.improve(input);
+      setImproved({ text: r.text, note: r.note, model: r.model });
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setImproving(false);
+  }
+
+  async function changePersona(id: string) {
+    if (!conversationId) return;
+    setPersonaId(id);
+    try {
+      await multi.personaAssign("conversation", conversationId, id || null);
+      setNotice(id ? "Persona set for this chat. It applies from the next message." : "Persona removed from this chat.");
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+
+  async function regenerate(privacy: Privacy = "check", target?: Target) {
+    if (!conversationId || (busy && !target) || busyRef.current) return;
+    const pId = target?.providerId ?? providerId;
+    const mdl = target?.model ?? model;
     setError(null);
     busyRef.current = true;
     setSending(true);
     try {
-      const res = await api.chatRegenerate(conversationId, providerId, model, privacy, onEvent);
+      const res = await api.chatRegenerate(conversationId, pId, mdl, privacy, onEvent);
       setMessages((ms) => {
         const lastAssistant = [...ms].reverse().find((m) => m.role === "assistant");
         return ms.filter((m) => m.id !== lastAssistant?.id);
@@ -419,6 +554,8 @@ export function ChatPane(props: {
       reload();
     }
   }
+
+  regenRef.current = regenerate;
 
   async function stop() {
     if (streamIdRef.current) await api.chatCancel(streamIdRef.current);
@@ -462,7 +599,32 @@ export function ChatPane(props: {
           {conv?.parentId && <span className="badge" title="Branched conversation">⑂ branch</span>}{" "}
           {conv ? conv.title : "New conversation"}
         </div>
-        <ModelPicker value={modelKey} onChange={(v) => void changeModel(v)} disabled={busy} />
+        <ModelPicker value={modelKey} onChange={(v) => void changeModel(v)} disabled={busy || auto} />
+        <button
+          className={"btn btn-ghost" + (auto ? " btn-active" : "")}
+          onClick={() => setAuto((a) => !a)}
+          disabled={busy}
+          title="Auto: Omnex picks the model for each message by your router rules (Settings → Multi-AI), context size, Local-First and price. No AI is used to decide."
+        >
+          ⚡ {auto ? "Auto on" : "Auto"}
+        </button>
+        {conv && personas.length > 0 && (
+          <select
+            className="select"
+            value={personaId}
+            onChange={(e) => void changePersona(e.target.value)}
+            disabled={busy}
+            aria-label="Persona"
+            title="Persona: a saved system prompt for this chat (overrides the project's persona)"
+          >
+            <option value="">Persona: project default</option>
+            {personas.map((p) => (
+              <option key={p.id} value={p.id}>
+                Persona: {p.name}
+              </option>
+            ))}
+          </select>
+        )}
         {conv && (
           <button
             className={"btn btn-ghost" + (showSummary ? " btn-active" : "")}
@@ -537,6 +699,28 @@ export function ChatPane(props: {
                   </span>
                 )}
                 <span className="msg-actions">
+                  {m.role === "assistant" && m.status !== "streaming" && (
+                    <>
+                      <button
+                        className={"link-btn" + (votes[m.id] === 1 ? " vote-on" : "")}
+                        onClick={() => void vote(m.id, 1)}
+                        title="Good answer (feeds the model leaderboard)"
+                        aria-label="Thumbs up"
+                        aria-pressed={votes[m.id] === 1}
+                      >
+                        👍
+                      </button>
+                      <button
+                        className={"link-btn" + (votes[m.id] === -1 ? " vote-on" : "")}
+                        onClick={() => void vote(m.id, -1)}
+                        title="Bad answer (feeds the model leaderboard)"
+                        aria-label="Thumbs down"
+                        aria-pressed={votes[m.id] === -1}
+                      >
+                        👎
+                      </button>
+                    </>
+                  )}
                   {props.actions?.onBranch && m.status !== "streaming" && (
                     <button className="link-btn" onClick={() => props.actions!.onBranch!(m.id)} title="Branch from here">
                       ⑂
@@ -608,11 +792,52 @@ export function ChatPane(props: {
           ))}
         </div>
       )}
+      {improved && (
+        <div className="alert improve-box" role="status">
+          <div className="small muted">
+            Improved by {improved.model} (local){improved.note ? ` · ${improved.note}` : ""}
+          </div>
+          <div className="improve-text">{improved.text}</div>
+          <div className="row">
+            <button
+              className="btn btn-sm btn-primary"
+              onClick={() => {
+                setInput(improved.text);
+                setImproved(null);
+              }}
+            >
+              Use it
+            </button>
+            <button className="btn btn-sm" onClick={() => setImproved(null)}>
+              Keep mine
+            </button>
+          </div>
+        </div>
+      )}
       <div className="composer">
         <button className="btn btn-ghost" onClick={() => void attach()} disabled={busy} title="Attach files" aria-label="Attach files">
           📎
         </button>
         <TemplatePicker current={input} onInsert={(text) => setInput(input ? input + "\n" + text : text)} />
+        <button
+          className="btn btn-ghost"
+          onClick={() => void improvePrompt()}
+          disabled={busy || improving || !input.trim()}
+          title="Improve this prompt with a local model (Ollama / LM Studio). Nothing leaves this PC."
+          aria-label="Improve prompt"
+        >
+          {improving ? "…" : "✎"}
+        </button>
+        {props.onToggleSendBoth && (
+          <button
+            className={"btn btn-ghost" + (props.sendBoth ? " btn-active" : "")}
+            onClick={props.onToggleSendBoth}
+            title="Send to both panes: messages sent here also go to the other pane, using its model"
+            aria-pressed={!!props.sendBoth}
+          >
+            ⇉ Both
+          </button>
+        )}
         <textarea
           value={input}
           onChange={(e) => {
