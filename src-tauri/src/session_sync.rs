@@ -249,7 +249,8 @@ impl Db {
                 None => {
                     let id = new_id();
                     let first = msgs.iter().find(|m| m.role == "user").map(|m| m.text.as_str()).unwrap_or("Synced session");
-                    let folder_name = Path::new(folder).file_name().and_then(|n| n.to_str()).unwrap_or(folder);
+                    // Split on both separators: a Windows path is one "file name" on macOS.
+                    let folder_name = folder.trim_end_matches(['/', '\\']).rsplit(['/', '\\']).next().filter(|s| !s.is_empty()).unwrap_or(folder);
                     let title: String = format!("{} · {}", folder_name, first.split_whitespace().collect::<Vec<_>>().join(" ")).chars().take(120).collect();
                     let created = msgs.first().map(|m| m.at).filter(|t| *t > 0).unwrap_or_else(now_ms);
                     let provider = if tool == "codex" { "codex-cli" } else { "claude-cli" };
