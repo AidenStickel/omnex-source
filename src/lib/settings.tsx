@@ -4,8 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { listen } from "@tauri-apps/api/event";
 import { api, OFFLINE_CHANGED } from "./api";
 
-export type Theme = "dark" | "light" | "oled" | "aurora" | "bento" | "synthwave";
-export const THEMES: Theme[] = ["dark", "light", "oled", "aurora", "bento", "synthwave"];
+export type Theme = "dark" | "light" | "oled" | "aurora" | "bento" | "synthwave" | "orbit" | "workbench";
+export const THEMES: Theme[] = ["dark", "light", "oled", "aurora", "bento", "synthwave", "orbit", "workbench"];
 
 export interface Settings {
   theme: Theme;

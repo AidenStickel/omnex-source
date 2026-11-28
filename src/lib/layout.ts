@@ -2,8 +2,9 @@ import type { Theme } from "./settings";
 
 /** App shell per theme, matching the design directions:
  *  aurora → floating icon rail (#2), bento → top bar with pills (#10),
- *  synthwave → command panel (#13); everything else → classic sidebar. */
-export type Layout = "sidebar" | "rail" | "topbar" | "command";
+ *  synthwave → command panel (#13), orbit → floating radial menu (layout #5),
+ *  workbench → IDE shell with bottom panel (layout #22); everything else → classic sidebar. */
+export type Layout = "sidebar" | "rail" | "topbar" | "command" | "radial" | "ide";
 
 export function layoutFor(theme: Theme): Layout {
   switch (theme) {
@@ -13,6 +14,10 @@ export function layoutFor(theme: Theme): Layout {
       return "topbar";
     case "synthwave":
       return "command";
+    case "orbit":
+      return "radial";
+    case "workbench":
+      return "ide";
     default:
       return "sidebar";
   }

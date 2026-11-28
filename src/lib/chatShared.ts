@@ -1,0 +1,50 @@
+// Small in-window store shared by the chat page and the Orbit / Workbench shells:
+// the model of the first chat pane (Workbench menu-bar picker) and the
+// conversations opened in this session (Workbench editor tabs).
+
+import { useSyncExternalStore } from "react";
+
+interface State {
+  modelKey: string;
+  activeConversationId: string | null;
+  /** Conversation ids opened this session, oldest first (Workbench tabs). */
+  openTabs: string[];
+}
+
+const MAX_TABS = 8;
+let state: State = { modelKey: "mock::mock-claude-style", activeConversationId: null, openTabs: [] };
+const listeners = new Set<() => void>();
+
+function update(next: Partial<State>) {
+  state = { ...state, ...next };
+  listeners.forEach((l) => l());
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+export function useChatShared(): State {
+  return useSyncExternalStore(subscribe, () => state);
+}
+
+export function setSharedModel(modelKey: string) {
+  if (modelKey !== state.modelKey) update({ modelKey });
+}
+
+export function setActiveConversation(id: string | null) {
+  if (id === state.activeConversationId && (id === null || state.openTabs.includes(id))) return;
+  const openTabs = id && !state.openTabs.includes(id) ? [...state.openTabs, id].slice(-MAX_TABS) : state.openTabs;
+  update({ activeConversationId: id, openTabs });
+}
+
+export function closeTab(id: string) {
+  update({ openTabs: state.openTabs.filter((t) => t !== id) });
+}
+
+/** Drop tabs whose conversations no longer exist. */
+export function pruneTabs(existing: Set<string>) {
+  const openTabs = state.openTabs.filter((t) => existing.has(t));
+  if (openTabs.length !== state.openTabs.length) update({ openTabs });
+}

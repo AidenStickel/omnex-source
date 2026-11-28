@@ -4,6 +4,8 @@ import { Intro } from "./components/Intro";
 import { UpdateDialog } from "./components/UpdateDialog";
 import { allNav, Sidebar, TopNav, type NavProps, type Page } from "./components/Sidebar";
 import { CommandPanel } from "./components/CommandPanel";
+import { OrbitMenu } from "./components/OrbitMenu";
+import { WorkbenchShell } from "./components/WorkbenchShell";
 import { layoutFor } from "./lib/layout";
 import { useSettings } from "./lib/settings";
 import { center, NAVIGATE } from "./lib/api";
@@ -196,6 +198,10 @@ export default function App() {
           <TopNav {...navProps} />
         ) : layout === "command" ? (
           <CommandPanel {...navProps} />
+        ) : layout === "radial" ? (
+          <OrbitMenu {...navProps} />
+        ) : layout === "ide" ? (
+          <WorkbenchShell {...navProps} />
         ) : (
           <Sidebar {...navProps} variant={layout === "rail" ? "rail" : "full"} />
         )}

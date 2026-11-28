@@ -16,6 +16,7 @@ import {
 import { useSettings } from "../lib/settings";
 import type { Layout } from "../lib/layout";
 import { BentoTiles } from "../components/BentoTiles";
+import { setActiveConversation, setSharedModel, useChatShared } from "../lib/chatShared";
 
 interface PaneState {
   key: number;
@@ -76,6 +77,12 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
     return () => window.removeEventListener(OPEN_CONVERSATION, h);
   }, [focused]);
   const [bentoModel, setBentoModel] = useState<string>(DEFAULT_MODEL);
+  // Workbench: the menu-bar model picker drives the first pane; tabs follow the focused pane.
+  const shared = useChatShared();
+  const liftedModel: [string, (k: string) => void] | null =
+    layout === "topbar" ? [bentoModel, setBentoModel] : layout === "ide" ? [shared.modelKey, setSharedModel] : null;
+  const focusedConversation = panes[focused]?.conversationId ?? null;
+  useEffect(() => setActiveConversation(focusedConversation), [focusedConversation]);
 
   // A deleted project falls back to General.
   useEffect(() => {
@@ -336,8 +343,8 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
               onFocus={() => setFocused(i)}
               onSelect={(id) => setPaneConversation(i, id)}
               newConversation={newConversation}
-              modelKey={layout === "topbar" && i === 0 ? bentoModel : undefined}
-              onModelKeyChange={layout === "topbar" && i === 0 ? setBentoModel : undefined}
+              modelKey={liftedModel && i === 0 ? liftedModel[0] : undefined}
+              onModelKeyChange={liftedModel && i === 0 ? liftedModel[1] : undefined}
               actions={{
                 onBranch: (mid) => void branch(i, p.conversationId, mid),
                 onRemember: (text) => void remember(p.conversationId, text),

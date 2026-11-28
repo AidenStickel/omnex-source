@@ -29,6 +29,20 @@ const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: st
     bg: "linear-gradient(180deg, #1a0b2e 0%, #4a1342 70%, #ff2e88 130%)",
     dots: ["#ff2e88", "#ff9e3d", "#2de2e6"],
   },
+  {
+    id: "orbit",
+    name: "Orbit",
+    note: "Layout #5 · radial menu, deep space",
+    bg: "radial-gradient(circle at 80% 55%, #2c1d63 0, #0b0920 60%, #06050f 100%)",
+    dots: ["#7c5cff", "#a9a5d0", "#ecebff"],
+  },
+  {
+    id: "workbench",
+    name: "Workbench",
+    note: "Layout #22 · IDE dark, bottom panel",
+    bg: "linear-gradient(180deg, #252526 0 22%, #1e1e1e 22% 91%, #007acc 91%)",
+    dots: ["#007acc", "#264f78", "#d4d4d4"],
+  },
 ];
 
 /** Privacy firewall (109), offline switch (110), budget (36, 93), price overrides. */
