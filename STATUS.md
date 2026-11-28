@@ -4,7 +4,7 @@ Version 4.8.0 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / 8c361a4 Release 4.8.0: Local AI Center, GitHub skills and multiple connected accounts |
+| Branch / HEAD | main / d5559ec Handoff: account-switch guide PDF, handoff-status.ps1 (STATUS.md), claude-profile.ps1 (shared memory), Resume here + CLAUDE.md session routine |
 | Sync with origin | ## main...origin/main |
 | Source version (package.json) | 4.8.0 |
 | Published version (live feed) | 4.8.0 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
@@ -15,18 +15,11 @@ Version 4.8.0 is published.
 | Newest server backup | omnex-db-20261128-023000.sql.gz (2026-11-28 02:30) |
 
 ## Uncommitted changes
-```nM CLAUDE.md
- M PROJECT_CONTEXT.md
- M docs/Omnex_Build_Roadmap.pdf
- M docs/build-roadmap-pdf.mjs
-?? STATUS.md
-?? docs/Omnex_Account_Switch_Guide.pdf
-?? docs/build-account-switch-pdf.mjs
-?? scripts/claude-profile.ps1
-?? scripts/handoff-status.ps1
+```nM PROJECT_CONTEXT.md
 ```
 
 ## Last commits
+- d5559ec 2026-11-28 Handoff: account-switch guide PDF, handoff-status.ps1 (STATUS.md), claude-profile.ps1 (shared memory), Resume here + CLAUDE.md session routine
 - 8c361a4 2026-11-28 Release 4.8.0: Local AI Center, GitHub skills and multiple connected accounts
 - b0d4ba2 2026-11-28 Release 4.7.2: Exit button in every layout menu
 - 0a116b4 2026-11-28 Release 4.7.1: strict usage-limit detection (fixes false alert), bell and avatar inside each layout's navigation
@@ -38,7 +31,6 @@ Version 4.8.0 is published.
 - fcc0596 2026-11-28 Multi-AI backend: compare/blind/debate/consensus/review, router, fallback, personas, scoring
 - 7e40b83 2026-11-28 Merge branch 'worktree-agent-a95e9f95aecdcea37'
 - 3567719 2026-11-28 Merge branch 'worktree-agent-a60d158c21ca79d93'
-- 7b7f9bc 2026-11-28 4.7.0 WIP: notifications, usage popup + countdown, saved accounts, profile, live sync, roadmap page, Mac move fix
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.

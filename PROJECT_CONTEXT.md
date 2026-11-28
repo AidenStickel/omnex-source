@@ -8,7 +8,7 @@ Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.
 2. **State at handoff:**
    - Published: **4.7.2** (Windows + both Macs).
    - Built, committed, tagged and pushed: **4.8.0** (Local AI Center, GitHub page + skills, multiple connected accounts). **Not published; no installer built yet.**
-   - Uncommitted: a one-line `docs/build-roadmap-pdf.mjs` change that drops the "BUILT 2026-11-27" date label, plus the regenerated roadmap PDF. Review it, then commit it with the next change.
+   - The roadmap PDF no longer prints a "BUILT 2026-11-27" date label (committed in d5559ec with the handoff tools). Nothing else was uncommitted at handoff.
 3. **Next steps the owner will probably ask for:**
    - Publish 4.8.0 (with the owner's OK; follow the release steps in CLAUDE.md).
    - First-use checks of 4.7/4.8 in the installed app on the PC and the Mac.
