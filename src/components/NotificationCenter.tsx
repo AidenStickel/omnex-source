@@ -134,7 +134,7 @@ export function NotificationCenter(props: { avatar?: string | null; name?: strin
     <>
       <div className="topright" role="toolbar" aria-label="Notifications and profile">
         <button
-          className={"icon-btn" + (open ? " active" : "")}
+          className={"nc-btn" + (open ? " active" : "")}
           aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
           aria-expanded={open}
           onClick={() => setOpen(!open)}
