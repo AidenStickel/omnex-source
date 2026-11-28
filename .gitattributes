@@ -1,0 +1,3 @@
+selfhost/*.sh text eol=lf
+selfhost/Caddyfile text eol=lf
+selfhost/*.yml text eol=lf

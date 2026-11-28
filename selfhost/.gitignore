@@ -1,0 +1,4 @@
+# Downloaded Supabase files, generated secrets, data and backups never go in git.
+supabase/
+supabase.ref
+backups/
