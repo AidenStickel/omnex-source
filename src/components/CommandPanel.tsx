@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, onConversationsChanged, requestOpenConversation, type Conversation } from "../lib/api";
 import { relTime } from "../lib/layout";
 import { HexMark } from "./HexMark";
+import { NotifyButtons } from "./NotifyButtons";
 import { allNav, type NavProps, type Page } from "./Sidebar";
 
 interface Action {
@@ -107,6 +108,7 @@ export function CommandPanel(props: NavProps) {
       <div className="cp-brand" title={`Omnex v${props.version}`}>
         <HexMark size={30} />
         <span>OMNEX</span>
+        <NotifyButtons />
       </div>
       <label className="cp-search">
         <span className="cp-prompt" aria-hidden>

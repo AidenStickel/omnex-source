@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { api, NAVIGATE } from "../lib/api";
 import { KIND_ICON, NOTIFICATION_EVENT, notifications, splitCountdown, timeAgo, type OmnexNotification } from "../lib/notify";
 import type { Page } from "./Sidebar";
+import { setNc, useNc } from "../lib/ncStore";
 
 const go = (p: Page) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: p }));
 
@@ -99,7 +100,9 @@ function UsageOutPopup(props: { n: OmnexNotification; onClose: () => void }) {
 }
 
 export function NotificationCenter(props: { avatar?: string | null; name?: string | null }) {
-  const [open, setOpen] = useState(false);
+  const nc = useNc();
+  const open = nc.open;
+  const setOpen = (v: boolean) => setNc({ open: v });
   const [list, setList] = useState<OmnexNotification[]>([]);
   const [toasts, setToasts] = useState<OmnexNotification[]>([]);
   const [popup, setPopup] = useState<OmnexNotification | null>(null);
@@ -122,6 +125,28 @@ export function NotificationCenter(props: { avatar?: string | null; name?: strin
   }, [load]);
 
   const unread = list.filter((n) => !n.read).length;
+  useEffect(() => {
+    setNc({ unread, avatar: props.avatar ?? null, name: props.name ?? null });
+  }, [unread, props.avatar, props.name]);
+  // Panel opens next to the bell, wherever the layout placed it.
+  const a = nc.anchor;
+  const vw = typeof window !== "undefined" ? window.innerWidth : 1200;
+  const vh = typeof window !== "undefined" ? window.innerHeight : 800;
+  const panelStyle: React.CSSProperties = !a
+    ? { top: 56, right: 16 }
+    : a.left < vw / 2
+      ? {
+          // Beside the side navigation, bottom-aligned with the bell.
+          left: Math.min(Math.max(a.right, document.querySelector(".sidebar, .command-panel")?.getBoundingClientRect().right ?? a.right) + 8, vw - 396),
+          bottom: Math.max(8, vh - a.bottom),
+        }
+      : { right: Math.max(8, vw - a.right), top: Math.min(a.bottom + 8, vh - 300) };
+  useEffect(() => {
+    if (!open) return;
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setNc({ open: false });
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open]);
   const openItem = (n: OmnexNotification) => {
     void notifications.markRead(n.id).then(load);
     if (n.kind === "update") go("settings");
@@ -132,21 +157,9 @@ export function NotificationCenter(props: { avatar?: string | null; name?: strin
 
   return (
     <>
-      <div className="topright" role="toolbar" aria-label="Notifications and profile">
-        <button
-          className={"nc-btn" + (open ? " active" : "")}
-          aria-label={`Notifications${unread ? `, ${unread} unread` : ""}`}
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          🔔{unread > 0 && <span className="badge-count">{unread > 99 ? "99+" : unread}</span>}
-        </button>
-        <button className="avatar-btn" aria-label="Your profile" title={props.name ?? "Profile"} onClick={() => go("profile")}>
-          {props.avatar ? <img src={props.avatar} alt="" /> : <span>{(props.name ?? "?").trim().charAt(0).toUpperCase() || "?"}</span>}
-        </button>
-      </div>
+      {open && <div className="notif-scrim" onClick={() => setOpen(false)} aria-hidden />}
       {open && (
-        <div className="notif-panel" role="dialog" aria-label="Notifications">
+        <div className="notif-panel" role="dialog" aria-label="Notifications" style={panelStyle}>
           <div className="row">
             <strong className="grow">Notifications</strong>
             <button className="link-btn small" onClick={() => void notifications.markRead(null).then(load)} disabled={!unread}>

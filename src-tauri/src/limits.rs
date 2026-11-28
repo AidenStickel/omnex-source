@@ -142,14 +142,40 @@ pub fn record(db: &Db, provider_id: &str, e: &ProviderError) -> i64 {
     record_text(db, provider_id, &msg, retry_after)
 }
 
-/// Text that says a plan's usage limit was hit (Claude Code / Codex / APIs).
+/// 4.7.1: true only for the short notices Claude Code / Codex print when a
+/// plan runs out — never for an ordinary reply that merely mentions limits
+/// (4.7.0 flagged a normal answer that talked about usage limits).
 pub fn is_limit_text(text: &str) -> bool {
     static RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    let t = text.trim();
+    if t.is_empty() || t.chars().count() > 240 || t.contains('\n') && t.lines().count() > 3 {
+        return false;
+    }
     RE.get_or_init(|| {
-        Regex::new(r"(?i)(usage limit|limit reached|hit your (usage )?limit|you've reached your|rate limit exceeded|out of (usage|messages|credits)|5-hour limit|weekly limit)")
-            .expect("regex")
+        Regex::new(concat!(
+            r"(?i)^(",
+            r"claude ai usage limit reached",
+            r"|(5-hour|weekly|session|opus|sonnet|usage|daily) limit reached",
+            r"|you've (hit|reached) your (usage |weekly |5-hour |daily )?limit",
+            r"|you've hit your limit",
+            r"|usage_limit_reached",
+            r"|api error: 429",
+            r")"
+        ))
+        .expect("regex")
     })
-    .is_match(text)
+    .is_match(t)
+}
+
+/// Removes limits that 4.7.0 recorded from ordinary replies (self-healing).
+pub fn clear_false_limits(db: &Db) {
+    if let Ok(active) = db.limits_active() {
+        for l in active {
+            if (l.provider_id == "claude-cli" || l.provider_id == "codex-cli") && !is_limit_text(&l.reason) && !l.reason.to_lowercase().contains("rate") {
+                let _ = db.limit_clear(&l.provider_id);
+            }
+        }
+    }
 }
 
 /// "Claude AI usage limit reached|1764331200" style epoch-seconds suffix.
@@ -262,6 +288,7 @@ pub fn usage_limit_clear(db: State<'_, Db>, provider_id: String) -> AppResult<()
 /// Background check (called from the automation tick): announces resets.
 pub fn tick(app: &AppHandle) {
     let db = app.state::<Db>();
+    clear_false_limits(&db);
     if let Ok(reset) = db.limits_expire() {
         for p in reset {
             let label = providers::def(&p).map(|d| d.label).unwrap_or("Provider");
@@ -291,6 +318,9 @@ mod tests {
         assert!(is_limit_text("5-hour limit reached ∙ resets 3am"));
         assert!(is_limit_text("You've hit your usage limit. Try again later."));
         assert!(!is_limit_text("Here is the refactored function."));
+        // The 4.7.0 false alarm: a normal reply that talks about usage limits.
+        assert!(!is_limit_text("**Purpose:** Confirm 4.7.0 is published.\n\nOut of usage? When Claude Code runs out, Omnex pops up with a usage limit reached countdown…"));
+        assert!(!is_limit_text("The detector looks for \"usage limit reached\" in Claude Code sessions."));
         assert_eq!(parse_epoch_suffix("Claude AI usage limit reached|1764331200"), Some(1_764_331_200_000));
         assert_eq!(parse_epoch_suffix("no epoch here"), None);
     }

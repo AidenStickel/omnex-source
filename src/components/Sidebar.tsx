@@ -1,5 +1,6 @@
 import logo from "../assets/omnex-logo.png";
 import { HexMark } from "./HexMark";
+import { NotifyButtons } from "./NotifyButtons";
 
 export type Page =
   | "overview"
@@ -92,6 +93,7 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
       </div>
       <div className="nav-group">{NAV.map((n, i) => item(n, i))}</div>
       <div className="nav-group nav-bottom">
+        <NotifyButtons vertical={rail} />
         <button
           className={"offline-toggle" + (props.offline ? " on" : "")}
           onClick={props.onToggleOffline}
@@ -130,6 +132,7 @@ export function TopNav(props: NavProps) {
           </button>
         ))}
       </div>
+      <NotifyButtons />
       <button
         className={"offline-toggle compact" + (props.offline ? " on" : "")}
         onClick={props.onToggleOffline}

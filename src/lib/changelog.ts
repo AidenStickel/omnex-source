@@ -11,6 +11,17 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.7.1",
+    date: "2026-11-28",
+    title: "Usage alert fix and tidier icons",
+    highlights: [
+      "The notifications bell and your profile picture now sit inside each theme's menu (sidebar, top bar or menu bar), so they never cover other buttons. The notifications panel opens next to the bell.",
+    ],
+    fixes: [
+      "Fixed a false \"You're out of usage\" alert: Omnex mistook an ordinary Claude Code reply that mentioned usage limits for a real limit. Only Claude Code's and Codex's actual limit notices count now, and the false alert clears itself.",
+    ],
+  },
+  {
     version: "4.7.0",
     date: "2026-11-28",
     title: "Usage alerts, live sync, Multi-AI and new themes",

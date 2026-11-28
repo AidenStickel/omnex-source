@@ -5,6 +5,7 @@
 // Every part renders as its own grid area of `.app.layout-ide`.
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { NotifyButtons } from "./NotifyButtons";
 import {
   api,
   center,
@@ -254,9 +255,12 @@ export function WorkbenchShell(props: NavProps) {
             }}
           />
         </div>
-        <button className="wb-icon" onClick={() => go("settings")} aria-label="Settings" title="Settings">
-          ⚙
-        </button>
+        <div className="wb-right">
+          <NotifyButtons />
+          <button className="wb-icon" onClick={() => go("settings")} aria-label="Settings" title="Settings">
+            ⚙
+          </button>
+        </div>
       </header>
 
       <aside className="wb-explorer" aria-label="Explorer">

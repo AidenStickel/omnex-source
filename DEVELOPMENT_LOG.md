@@ -1,5 +1,15 @@
 # Development log
 
+## 2026-11-28: Release 4.7.1 (false usage alert + icon placement)
+- Bug: `session_sync::scan_limits` used a broad regex, so an assistant reply in this Claude Code session that discussed "usage limit reached" was recorded as a claude-cli limit (the reason field held the reply text). Fix:
+  - `limits::is_limit_text` now accepts only short (≤240 chars, ≤3 lines) notices that *start* with the known Claude Code/Codex formats.
+  - `clear_false_limits` runs in the reset tick and clears claude-cli/codex-cli limits whose reason fails the check. The delete syncs.
+  - Tests cover the false-positive text.
+- Icons: the floating top-right bar was removed.
+  - New `NotifyButtons` (shared state in `lib/ncStore.ts`) placed in Sidebar (bottom, vertical in rail), TopNav, CommandPanel brand row, Orbit chips and the Workbench menu bar (`.wb-right` with the gear).
+  - The panel anchors to the bell (beside the side navigation, or under the top bar) with a click-away scrim.
+- Browser-preview check: no overlap with any button in dark/aurora/bento/synthwave/orbit/workbench.
+
 ## 2026-11-28: Release 4.7.0 Command center (notifications, accounts, live sync, Multi-AI)
 Scope from the user: roadmap 4.6.2/4.6.3/4.6.4/4.9 items + custom features. Version 4.7.0, because 4.6.2 was already published. Decisions: skip paid code signing (free Mac fix instead); usage detection limited to Claude Code, Codex and API keys; instant live sync.
 

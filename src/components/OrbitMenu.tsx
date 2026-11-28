@@ -4,6 +4,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { HexMark } from "./HexMark";
+import { NotifyButtons } from "./NotifyButtons";
 import { allNav, type NavProps } from "./Sidebar";
 import { queueSummary, useShellStatus } from "../lib/shellStatus";
 
@@ -89,6 +90,7 @@ export function OrbitMenu(props: NavProps) {
             </span>
             <strong>{props.offline ? "Offline" : "Online"}</strong>
           </button>
+          <NotifyButtons />
         </div>
       </header>
 
