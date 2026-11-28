@@ -5,6 +5,7 @@ import { SettingsProvider } from "./lib/settings";
 import "./styles.css";
 import "./themes.css";
 import "./layouts.css";
+import "./notify.css";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

@@ -165,6 +165,7 @@ pub async fn stream_chat(
     if !resp.status().is_success() {
         return Err(error_from_response(resp).await);
     }
+    crate::notify::observe_rate_headers("anthropic", resp.headers());
     let mut st = StreamState::default();
     let finished = read_lines(resp, cancel, |line| apply_line(line, &mut st, on_delta)).await?;
     if !finished {

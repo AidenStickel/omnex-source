@@ -642,6 +642,8 @@ export const center = {
   fullscreen: (on: boolean | null, remember: boolean) => invoke<boolean>("window_fullscreen", { on, remember }),
   /** macOS only: a warning when Omnex runs from a read-only location where updates can't install. */
   locationWarning: () => invoke<string | null>("app_location_warning"),
+  /** macOS: copy Omnex into Applications, clear the download flag, reopen it there. */
+  moveToApplications: () => invoke<string>("move_to_applications"),
 };
 
 export const ACTIONS_CHANGED = "omnex://actions-changed";

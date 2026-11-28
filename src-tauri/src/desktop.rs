@@ -202,6 +202,66 @@ pub fn app_location_warning() -> Option<String> {
     location_problem(&exe.display().to_string()).map(String::from)
 }
 
+/// The `.app` bundle that contains `exe` (…/Omnex.app/Contents/MacOS/omnex).
+pub fn bundle_of(exe: &std::path::Path) -> Option<std::path::PathBuf> {
+    exe.ancestors().find(|p| p.extension().and_then(|e| e.to_str()) == Some("app")).map(|p| p.to_path_buf())
+}
+
+/// 4.7.0: fixes App Translocation without Terminal. Copies the running app
+/// into /Applications (or ~/Applications if that isn't writable), clears the
+/// download quarantine flag on the copy, opens it and quits this one.
+#[tauri::command]
+pub fn move_to_applications(app: AppHandle) -> crate::error::AppResult<String> {
+    use crate::error::AppError;
+    if !cfg!(target_os = "macos") {
+        return Err(AppError::Invalid("This is only needed on a Mac.".into()));
+    }
+    let exe = std::env::current_exe()?;
+    let src = bundle_of(&exe).ok_or_else(|| AppError::Invalid("Could not find the Omnex app bundle.".into()))?;
+    let name = src.file_name().map(|n| n.to_owned()).unwrap_or_else(|| "Omnex.app".into());
+    let system = std::path::PathBuf::from("/Applications");
+    let dir = if std::fs::metadata(&system).map(|m| !m.permissions().readonly()).unwrap_or(false) && is_writable(&system) {
+        system
+    } else {
+        let home = std::env::var_os("HOME").ok_or_else(|| AppError::Invalid("No home folder.".into()))?;
+        let d = std::path::Path::new(&home).join("Applications");
+        std::fs::create_dir_all(&d)?;
+        d
+    };
+    let dest = dir.join(&name);
+    if dest == src {
+        return Err(AppError::Invalid("Omnex is already in Applications.".into()));
+    }
+    let run = |cmd: &str, args: &[&std::ffi::OsStr]| -> crate::error::AppResult<()> {
+        let st = std::process::Command::new(cmd).args(args).status()?;
+        if st.success() { Ok(()) } else { Err(AppError::Invalid(format!("{cmd} failed ({st})."))) }
+    };
+    if dest.exists() {
+        // Replace an older Omnex copy only; never touch other apps.
+        if dest.file_name() != Some(std::ffi::OsStr::new("Omnex.app")) {
+            return Err(AppError::Invalid(format!("{} already exists.", dest.display())));
+        }
+        std::fs::remove_dir_all(&dest)?;
+    }
+    run("/usr/bin/ditto", &[src.as_os_str(), dest.as_os_str()])?;
+    run("/usr/bin/xattr", &["-dr".as_ref(), "com.apple.quarantine".as_ref(), dest.as_os_str()])?;
+    run("/usr/bin/open", &["-n".as_ref(), dest.as_os_str()])?;
+    let shown = dest.display().to_string();
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(800));
+        handle.exit(0);
+    });
+    Ok(shown)
+}
+
+fn is_writable(dir: &std::path::Path) -> bool {
+    let probe = dir.join(format!(".omnex-write-test-{}", std::process::id()));
+    let ok = std::fs::write(&probe, b"").is_ok();
+    let _ = std::fs::remove_file(&probe);
+    ok
+}
+
 // ---------- Full screen (4.6) ----------
 
 /// Setting key; full screen is on unless the user turned it off.
@@ -237,5 +297,7 @@ mod tests {
         assert!(super::location_problem("/private/var/folders/q6/x/T/AppTranslocation/CF5/d/Omnex.app/Contents/MacOS/omnex").is_some());
         assert!(super::location_problem("/Volumes/Omnex/Omnex.app/Contents/MacOS/omnex").is_some());
         assert!(super::location_problem("/Applications/Omnex.app/Contents/MacOS/omnex").is_none());
+        let b = super::bundle_of(std::path::Path::new("/private/var/T/AppTranslocation/X/d/Omnex.app/Contents/MacOS/omnex")).unwrap();
+        assert!(b.ends_with("Omnex.app"));
     }
 }

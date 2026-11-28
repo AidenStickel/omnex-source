@@ -638,7 +638,10 @@ export function SettingsPage(props: {
         </div>
         {locationWarning && (
           <div className="alert" role="alert">
-            {locationWarning}
+            {locationWarning}{" "}
+            <button className="btn btn-sm btn-primary" onClick={() => void center.moveToApplications().catch((e) => setToast(errorText(e)))}>
+              Move to Applications and reopen
+            </button>
           </div>
         )}
         {u.message && <p className={u.phase === "error" ? "error-text" : "muted"}>{u.message}</p>}

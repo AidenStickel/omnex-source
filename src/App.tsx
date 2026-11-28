@@ -20,6 +20,12 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { StoragePage } from "./pages/StoragePage";
 import { WhatsNewPage } from "./pages/WhatsNewPage";
 import { LoginPage } from "./pages/LoginPage";
+import { UsagePage } from "./pages/UsagePage";
+import { RoadmapPage } from "./pages/RoadmapPage";
+import { ProfilePage } from "./pages/ProfilePage";
+import { NotificationCenter } from "./components/NotificationCenter";
+import { notifications } from "./lib/notify";
+import { PROFILE_CHANGED, type Profile } from "./lib/account";
 import { listen } from "@tauri-apps/api/event";
 import { account, SYNC_CHANGED, type AuthStatus } from "./lib/account";
 
@@ -36,6 +42,39 @@ export default function App() {
   // signs in or chooses "Use offline on this PC".
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [skippedPass, setSkippedPass] = useState(false);
+  // 4.7.0: profile picture + name for the top-right avatar.
+  const [profile, setProfile] = useState<Profile | null>(null);
+  useEffect(() => {
+    const load = () => void account.profile().then(setProfile).catch(() => {});
+    load();
+    window.addEventListener(PROFILE_CHANGED, load);
+    window.addEventListener("omnex:auth-changed", load);
+    const un = listen("omnex://settings-changed", load);
+    return () => {
+      window.removeEventListener(PROFILE_CHANGED, load);
+      window.removeEventListener("omnex:auth-changed", load);
+      void un.then((f) => f());
+    };
+  }, []);
+  // 4.7.0: an available update goes to the notification center once per version.
+  useEffect(() => {
+    const v = updater.update?.version;
+    if (updater.phase !== "available" || !v) return;
+    const key = "omnex.notifiedUpdate";
+    try {
+      if (localStorage.getItem(key) === v) return;
+      localStorage.setItem(key, v);
+    } catch {
+      /* storage unavailable: notify anyway */
+    }
+    void notifications.add("update", `Omnex ${v} is available`, "Open Settings → Updates to install it.").catch(() => {});
+  }, [updater.phase, updater.update?.version]);
+  // 4.7.0: macOS read-only copy (App Translocation) prompt with a one-click fix.
+  const [locationWarning, setLocationWarning] = useState<string | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!SECONDARY) center.locationWarning().then(setLocationWarning).catch(() => {});
+  }, []);
   const [justSignedIn, setJustSignedIn] = useState(false);
   useEffect(() => {
     const refresh = () => void account.status().then(setAuth).catch(() => setAuth(null));
@@ -161,6 +200,23 @@ export default function App() {
           <Sidebar {...navProps} variant={layout === "rail" ? "rail" : "full"} />
         )}
         <main className="content">
+          {!SECONDARY && <NotificationCenter avatar={profile?.avatar} name={profile?.name || profile?.email} />}
+          {locationWarning && (
+            <div className="update-banner" role="alert">
+              <span>
+                Omnex is running from a temporary copy, so updates can't install.{moveError ? " " + moveError : ""}
+              </span>
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={() => void center.moveToApplications().catch((e) => setMoveError(String(e)))}
+              >
+                Move to Applications
+              </button>
+              <button className="btn btn-ghost btn-sm" onClick={() => setLocationWarning(null)}>
+                Later
+              </button>
+            </div>
+          )}
           {updater.phase === "available" && updater.update && (
             <div className="update-banner" role="status">
               <span>
@@ -188,6 +244,9 @@ export default function App() {
             <SettingsPage version={version} updater={updater} onNavigate={setPage} onReplayIntro={replayIntro} />
           )}
           {page === "whatsnew" && <WhatsNewPage version={version} />}
+          {page === "usage" && <UsagePage />}
+          {page === "roadmap" && <RoadmapPage version={version} />}
+          {page === "profile" && <ProfilePage />}
           {page === "developer" && settings.devMode && (
             <DeveloperPage updater={updater} onReplayIntro={replayIntro} />
           )}

@@ -50,6 +50,15 @@ $$;
 revoke all on function public.omnex_push(jsonb) from public, anon;
 grant execute on function public.omnex_push(jsonb) to authenticated;
 
+-- Live sync (4.7.0): stream changes to signed-in devices (RLS still applies).
+do $$
+begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime')
+     and not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'omnex_rows') then
+    alter publication supabase_realtime add table public.omnex_rows;
+  end if;
+end $$;
+
 -- 2. End-to-end encrypted secrets bundle (API keys, Slack token).
 -- Encrypted on the user's PC with their sync passphrase (Argon2id +
 -- XChaCha20-Poly1305). The server stores ciphertext only.

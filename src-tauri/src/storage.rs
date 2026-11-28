@@ -292,6 +292,20 @@ const MIGRATIONS: &[&str] = &[
     CREATE UNIQUE INDEX idx_doc_chunks_gid ON doc_chunks(gid);
     ALTER TABLE tasks ADD COLUMN device_id TEXT;
     "#,
+    // v8: Notification center (release 4.7.0). Local to this computer (not synced).
+    r#"
+    CREATE TABLE notifications (
+        id          TEXT PRIMARY KEY,
+        kind        TEXT NOT NULL,
+        title       TEXT NOT NULL,
+        body        TEXT NOT NULL,
+        provider_id TEXT,
+        reset_at    INTEGER,
+        created_at  INTEGER NOT NULL,
+        read_at     INTEGER
+    );
+    CREATE INDEX idx_notifications_created ON notifications(created_at DESC);
+    "#,
 ];
 
 pub fn now_ms() -> i64 {

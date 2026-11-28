@@ -13,6 +13,7 @@ mod gateway;
 mod knowledge;
 mod limits;
 mod messaging;
+mod notify;
 mod portability;
 mod pricing;
 mod projects;
@@ -52,6 +53,7 @@ pub fn run() {
             app.manage(automation::Automation::default());
             app.manage(desktop::TrayState::default());
             app.manage(cloud::Cloud::default());
+            notify::init(app.handle());
             automation::start(app.handle().clone());
             session_sync::start(app.handle().clone());
             cloud::start(app.handle().clone());
@@ -138,10 +140,22 @@ pub fn run() {
             desktop::shortcuts_set,
             desktop::window_fullscreen,
             desktop::app_location_warning,
+            desktop::move_to_applications,
+            notify::notifications_list,
+            notify::notifications_unread,
+            notify::notifications_mark_read,
+            notify::notifications_clear,
+            notify::notification_add,
             cloud::auth_status,
             cloud::auth_configure,
             cloud::auth_sign_up,
             cloud::auth_sign_in,
+            cloud::auth_sign_in_saved,
+            cloud::auth_accounts,
+            cloud::auth_forget_account,
+            cloud::auth_profile,
+            cloud::auth_profile_set,
+            cloud::auth_change_password,
             cloud::auth_reset_password,
             cloud::auth_google,
             cloud::auth_sign_out,

@@ -1,10 +1,10 @@
 // Sign up / sign in (4.6), "Halo Card" design (#1 in docs/Omnex_Login_Designs.pdf).
 // Shown after the intro until the user signs in or picks "Use offline on this PC".
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { HexMark } from "../components/HexMark";
 import { api, errorText } from "../lib/api";
-import { account, passphraseStrength, type AuthStatus } from "../lib/account";
+import { account, passphraseStrength, type AuthStatus, type SavedAccount } from "../lib/account";
 
 function GoogleG() {
   return (
@@ -120,6 +120,22 @@ export function LoginPage(props: { status: AuthStatus; onChanged: () => void }) 
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [keep, setKeep] = useState(true);
+  // 4.7.0: accounts used on this computer appear as tiles; pick one and type only the password.
+  const [saved, setSaved] = useState<SavedAccount[]>([]);
+  const [picked, setPicked] = useState<SavedAccount | null>(null);
+  const [remember, setRemember] = useState(false);
+  useEffect(() => {
+    account
+      .accounts()
+      .then((l) => {
+        setSaved(l);
+        if (l[0]) {
+          setPicked(l[0]);
+          setEmail(l[0].email);
+        }
+      })
+      .catch(() => {});
+  }, []);
   const [showPw, setShowPw] = useState(false);
   const [capsOn, setCapsOn] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -160,7 +176,7 @@ export function LoginPage(props: { status: AuthStatus; onChanged: () => void }) 
       });
     }
     return run("submit", async () => {
-      await account.signIn(email, password);
+      await account.signIn(email, password, remember);
       props.onChanged();
     });
   }
@@ -188,14 +204,90 @@ export function LoginPage(props: { status: AuthStatus; onChanged: () => void }) 
               </div>
             )}
             {mode === "reset" && <h2 className="halo-title">Reset your password</h2>}
+            {mode === "signin" && saved.length > 0 && (
+              <div className="halo-accounts" role="list" aria-label="Accounts on this computer">
+                {saved.map((a) => (
+                  <div key={a.email} role="listitem" className={"halo-acct" + (picked?.email === a.email ? " on" : "")}>
+                    <button
+                      type="button"
+                      className="halo-acct-main"
+                      onClick={() => {
+                        setPicked(a);
+                        setEmail(a.email);
+                        setPassword("");
+                        setErr(null);
+                      }}
+                    >
+                      <span className="halo-acct-av" aria-hidden>
+                        {(a.name || a.email).charAt(0).toUpperCase()}
+                      </span>
+                      <span className="halo-acct-text">
+                        <strong>{a.name || a.email.split("@")[0]}</strong>
+                        <span>
+                          {a.email}
+                          {a.kind === "local" ? " · this PC only" : ""}
+                        </span>
+                      </span>
+                    </button>
+                    {a.hasPassword && (
+                      <button
+                        type="button"
+                        className="halo-acct-go"
+                        disabled={!!busy}
+                        onClick={() =>
+                          void run("submit", async () => {
+                            await account.signInSaved(a.email);
+                            props.onChanged();
+                          })
+                        }
+                      >
+                        Sign in
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="halo-acct-x"
+                      aria-label={`Remove ${a.email} from this computer`}
+                      title="Remove from this computer"
+                      onClick={() =>
+                        void account.forgetAccount(a.email).then(() => {
+                          setSaved((l) => l.filter((x) => x.email !== a.email));
+                          if (picked?.email === a.email) {
+                            setPicked(null);
+                            setEmail("");
+                          }
+                        })
+                      }
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  className="link-btn halo-link"
+                  onClick={() => {
+                    setPicked(null);
+                    setEmail("");
+                    setPassword("");
+                  }}
+                >
+                  Use another account
+                </button>
+              </div>
+            )}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
                 void submit();
               }}
             >
-              <label className="halo-label" htmlFor="li-email">Email</label>
-              <input id="li-email" className="halo-input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+              {!(mode === "signin" && picked) && (
+                <>
+                  <label className="halo-label" htmlFor="li-email">Email</label>
+                  <input id="li-email" className="halo-input" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
+                </>
+              )}
               {mode !== "reset" && (
                 <>
                   <label className="halo-label" htmlFor="li-pw">Password</label>
@@ -226,6 +318,9 @@ export function LoginPage(props: { status: AuthStatus; onChanged: () => void }) 
                 <div className="halo-row">
                   <label className="halo-check">
                     <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Keep me signed in
+                  </label>
+                  <label className="halo-check" title="Saved in Windows Credential Manager / macOS Keychain on this computer only">
+                    <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /> Remember password
                   </label>
                   <button type="button" className="link-btn halo-link" onClick={() => setMode("reset")}>
                     Forgot password?

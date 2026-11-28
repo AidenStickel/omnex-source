@@ -135,12 +135,37 @@ impl Db {
 
 /// Records a limit from a provider error. Returns the reset time (ms).
 pub fn record(db: &Db, provider_id: &str, e: &ProviderError) -> i64 {
-    let now = Local::now();
     let (msg, retry_after) = match e {
         ProviderError::RateLimited { message, retry_after_secs } => (message.clone(), *retry_after_secs),
         other => (other.message(), None),
     };
-    let (reset, exact) = if let Some(s) = retry_after {
+    record_text(db, provider_id, &msg, retry_after)
+}
+
+/// Text that says a plan's usage limit was hit (Claude Code / Codex / APIs).
+pub fn is_limit_text(text: &str) -> bool {
+    static RE: std::sync::OnceLock<Regex> = std::sync::OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?i)(usage limit|limit reached|hit your (usage )?limit|you've reached your|rate limit exceeded|out of (usage|messages|credits)|5-hour limit|weekly limit)")
+            .expect("regex")
+    })
+    .is_match(text)
+}
+
+/// "Claude AI usage limit reached|1764331200" style epoch-seconds suffix.
+pub fn parse_epoch_suffix(text: &str) -> Option<i64> {
+    let re = Regex::new(r"\|(\d{10})\b").ok()?;
+    re.captures(text).and_then(|c| c[1].parse::<i64>().ok()).map(|s| s * 1000)
+}
+
+/// Records a limit from a message; announces "out of usage" the first time.
+pub fn record_text(db: &Db, provider_id: &str, msg: &str, retry_after: Option<u64>) -> i64 {
+    let now = Local::now();
+    let already = db.limit_get(provider_id).ok().flatten().is_some_and(|l| l.reset_at > now.timestamp_millis());
+    let epoch = parse_epoch_suffix(msg).filter(|ms| *ms > now.timestamp_millis());
+    let (reset, exact) = if let Some(ms) = epoch {
+        (Local.timestamp_millis_opt(ms).single().unwrap_or(now + CDur::minutes(ESTIMATE_MINUTES)), true)
+    } else if let Some(s) = retry_after {
         (now + CDur::seconds(s as i64), true)
     } else if let Some(t) = parse_reset(&msg, now) {
         (t, true)
@@ -150,6 +175,17 @@ pub fn record(db: &Db, provider_id: &str, e: &ProviderError) -> i64 {
     let ms = reset.timestamp_millis();
     let reason: String = msg.chars().take(200).collect();
     let _ = db.limit_set(provider_id, ms, exact, &reason);
+    if !already {
+        let label = providers::def(provider_id).map(|d| d.label).unwrap_or("Your AI");
+        let when = reset.format("%-I:%M %p").to_string();
+        crate::notify::push(
+            "usage_out",
+            "You're out of usage",
+            &format!("{label} resets at {when}{}.", if exact { "" } else { " (estimated)" }),
+            Some(provider_id),
+            Some(ms),
+        );
+    }
     ms
 }
 
@@ -230,7 +266,17 @@ pub fn tick(app: &AppHandle) {
         for p in reset {
             let label = providers::def(&p).map(|d| d.label).unwrap_or("Provider");
             let _ = db.audit("usage.reset", &p);
-            crate::desktop::notify(app, "Usage available again", &format!("{label} can be used again. Queued tasks will resume."));
+            // Per-provider opt-out: usage.notifyReset.<provider> = "0".
+            if db.setting_get(&format!("usage.notifyReset.{p}")).ok().flatten().as_deref() != Some("0") {
+                crate::notify::push(
+                    "usage_reset",
+                    "Your usage is back",
+                    &format!("{label} can be used again. Queued tasks will resume."),
+                    Some(&p),
+                    None,
+                );
+            }
+            let _ = app;
         }
     }
 }
@@ -238,6 +284,25 @@ pub fn tick(app: &AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn detects_limit_messages() {
+        assert!(is_limit_text("Claude AI usage limit reached|1764331200"));
+        assert!(is_limit_text("5-hour limit reached ∙ resets 3am"));
+        assert!(is_limit_text("You've hit your usage limit. Try again later."));
+        assert!(!is_limit_text("Here is the refactored function."));
+        assert_eq!(parse_epoch_suffix("Claude AI usage limit reached|1764331200"), Some(1_764_331_200_000));
+        assert_eq!(parse_epoch_suffix("no epoch here"), None);
+    }
+
+    #[test]
+    fn record_text_uses_epoch_and_dedupes() {
+        let db = Db::open_in_memory().unwrap();
+        let future = (Local::now().timestamp() + 3600).to_string();
+        let ms = record_text(&db, "claude-cli", &format!("Claude AI usage limit reached|{future}"), None);
+        assert_eq!(ms / 1000, future.parse::<i64>().unwrap());
+        assert!(db.limit_get("claude-cli").unwrap().unwrap().exact);
+    }
 
     fn at(h: u32, m: u32) -> DateTime<Local> {
         Local.from_local_datetime(&chrono::NaiveDate::from_ymd_opt(2026, 11, 27).unwrap().and_hms_opt(h, m, 0).unwrap()).single().unwrap()

@@ -287,8 +287,32 @@ impl Db {
     }
 }
 
+/// 4.7.0: looks at sessions changed in the last 15 minutes (every folder, not
+/// only synced ones) for "usage limit reached" replies, so running out in a
+/// terminal Claude Code / Codex session also shows Omnex's popup.
+pub fn scan_limits(db: &Db) {
+    let now = crate::storage::now_ms();
+    for f in discover() {
+        let fresh = std::fs::metadata(&f.path)
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .is_some_and(|d| now - (d.as_millis() as i64) < 15 * 60_000);
+        if !fresh {
+            continue;
+        }
+        let Ok(text) = std::fs::read_to_string(&f.path) else { continue };
+        let (_, msgs) = if f.tool == "codex" { parse_codex(&text) } else { parse_claude(&text) };
+        let provider = if f.tool == "codex" { "codex-cli" } else { "claude-cli" };
+        if let Some(m) = msgs.iter().rev().take(5).find(|m| m.role == "assistant" && m.at > now - 15 * 60_000 && crate::limits::is_limit_text(&m.text)) {
+            crate::limits::record_text(db, provider, &m.text, None);
+        }
+    }
+}
+
 /// Syncs every opted-in folder. Returns messages added.
 pub fn run_sync(app: &AppHandle) -> AppResult<usize> {
+    scan_limits(&app.state::<Db>());
     let db = app.state::<Db>();
     let enabled = enabled_set(&db);
     if enabled.is_empty() {

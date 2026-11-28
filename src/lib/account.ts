@@ -23,6 +23,43 @@ export interface AuthStatus {
   sync: SyncStatus;
 }
 
+export interface SavedAccount {
+  email: string;
+  name: string;
+  kind: "cloud" | "local";
+  lastUsed: number;
+  hasPassword: boolean;
+}
+
+export interface Profile {
+  email: string | null;
+  name: string;
+  avatar: string | null;
+  kind: "cloud" | "local" | "none";
+}
+
+export const PROFILE_CHANGED = "omnex:profile-changed";
+
+/** Resizes an image file to a square JPEG data URL (for the profile picture). */
+export function imageToAvatar(file: File, size = 160): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const ctx = c.getContext("2d");
+      if (!ctx) return reject(new Error("No canvas"));
+      const s = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL("image/jpeg", 0.85));
+    };
+    img.onerror = () => reject(new Error("That file is not a picture."));
+    img.src = url;
+  });
+}
+
 export const SYNC_CHANGED = "omnex://sync-changed";
 export const SETTINGS_CHANGED = "omnex://settings-changed";
 
@@ -30,7 +67,13 @@ export const account = {
   status: () => invoke<AuthStatus>("auth_status"),
   configure: (url: string, anonKey: string) => invoke<void>("auth_configure", { url, anonKey }),
   signUp: (email: string, password: string) => invoke<"signed_in" | "confirm_email" | "local">("auth_sign_up", { email, password }),
-  signIn: (email: string, password: string) => invoke<void>("auth_sign_in", { email, password }),
+  signIn: (email: string, password: string, remember = false) => invoke<void>("auth_sign_in", { email, password, remember }),
+  signInSaved: (email: string) => invoke<void>("auth_sign_in_saved", { email }),
+  accounts: () => invoke<SavedAccount[]>("auth_accounts"),
+  forgetAccount: (email: string) => invoke<void>("auth_forget_account", { email }),
+  profile: () => invoke<Profile>("auth_profile"),
+  setProfile: (name: string, avatar: string | null) => invoke<void>("auth_profile_set", { name, avatar }),
+  changePassword: (current: string, newPassword: string) => invoke<void>("auth_change_password", { current, newPassword }),
   resetPassword: (email: string) => invoke<void>("auth_reset_password", { email }),
   google: () => invoke<void>("auth_google"),
   signOut: () => invoke<void>("auth_sign_out"),

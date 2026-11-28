@@ -55,7 +55,12 @@ pub struct SyncStatus {
     pub needs_passphrase: bool,
     pub has_vault: bool,
     pub vault_unlocked: bool,
+    /// 4.7.0: a live connection to the server is open (instant sync).
+    pub live: bool,
 }
+
+/// Last time the encrypted vault was checked (ms); checked every 30 s.
+static VAULT_CHECKED: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
 
 #[derive(Default)]
 pub struct Cloud {
@@ -369,6 +374,7 @@ pub async fn auth_sign_up(app: AppHandle, email: String, password: String) -> Ap
     let db = app.state::<Db>();
     let Some(cfg) = config(&db) else {
         local_create(&db, &email, &password)?;
+        remember_account(&db, &email, "local", None)?;
         return Ok("local".into());
     };
     let resp = match http().post(format!("{}/auth/v1/signup", cfg.url)).header("apikey", &cfg.anon).json(&json!({ "email": email, "password": password })).send().await {
@@ -376,6 +382,7 @@ pub async fn auth_sign_up(app: AppHandle, email: String, password: String) -> Ap
         // No server reachable: keep the account on this PC.
         Err(e) if unreachable(&e) => {
             local_create(&db, &email, &password)?;
+            remember_account(&db, &email, "local", None)?;
             return Ok("local".into());
         }
         Err(e) => return Err(net(e)),
@@ -383,18 +390,38 @@ pub async fn auth_sign_up(app: AppHandle, email: String, password: String) -> Ap
     let v = read_json(resp).await?;
     if v.get("access_token").is_some() {
         finish_sign_in(&app, session_from(&v)?).await?;
+        remember_account(&db, &email, "cloud", None)?;
         Ok("signed_in".into())
     } else {
         Ok("confirm_email".into())
     }
 }
 
+/// 4.7.0: sign in, then remember the account on this computer's sign-in
+/// screen. With `remember`, the password is kept in the OS credential store
+/// (Windows Credential Manager / macOS Keychain) for one-click sign-in.
 #[tauri::command]
-pub async fn auth_sign_in(app: AppHandle, email: String, password: String) -> AppResult<()> {
+pub async fn auth_sign_in(app: AppHandle, email: String, password: String, remember: Option<bool>) -> AppResult<()> {
     let email = check_email(&email)?;
+    let kind = sign_in_inner(&app, &email, &password).await?;
+    remember_account(&app.state::<Db>(), &email, kind, remember.unwrap_or(false).then_some(password.as_str()))
+}
+
+/// One-click sign-in with a password saved by "Remember password".
+#[tauri::command]
+pub async fn auth_sign_in_saved(app: AppHandle, email: String) -> AppResult<()> {
+    let email = check_email(&email)?;
+    let pw = saved_password(&email).ok_or_else(|| AppError::Invalid("No saved password for this account. Type it once and tick \"Remember password\".".into()))?;
+    let kind = sign_in_inner(&app, &email, &pw).await?;
+    remember_account(&app.state::<Db>(), &email, kind, None)
+}
+
+/// Returns "cloud" or "local".
+async fn sign_in_inner(app: &AppHandle, email: &str, password: &str) -> AppResult<&'static str> {
     let db = app.state::<Db>();
     let Some(cfg) = config(&db) else {
-        return local_sign_in(&db, &email, &password, "Wrong email or password.");
+        local_sign_in(&db, email, password, "Wrong email or password.")?;
+        return Ok("local");
     };
     let resp = match http()
         .post(format!("{}/auth/v1/token?grant_type=password", cfg.url))
@@ -405,15 +432,16 @@ pub async fn auth_sign_in(app: AppHandle, email: String, password: String) -> Ap
     {
         Ok(r) => r,
         Err(e) if unreachable(&e) => {
-            return local_sign_in(&db, &email, &password, "The sync server can't be reached, and there is no account with that email and password on this PC.");
+            local_sign_in(&db, email, password, "The sync server can't be reached, and there is no account with that email and password on this PC.")?;
+            return Ok("local");
         }
         Err(e) => return Err(net(e)),
     };
     match read_json(resp).await {
-        Ok(v) => finish_sign_in(&app, session_from(&v)?).await,
+        Ok(v) => finish_sign_in(app, session_from(&v)?).await.map(|_| "cloud"),
         // 4.6.2: never fall back silently when the server is reachable and says no.
         Err(e) => {
-            if local_verify(&db, &email, &password)? {
+            if local_verify(&db, email, password)? {
                 Err(AppError::Invalid(format!(
                     "The sync server rejected this email or password ({e}). It matches the account stored only on this computer, so your cloud account probably uses a different password. Use your cloud password, or choose \"Use offline on this PC\"."
                 )))
@@ -422,6 +450,170 @@ pub async fn auth_sign_in(app: AppHandle, email: String, password: String) -> Ap
             }
         }
     }
+}
+
+// ---------- saved accounts and profile (4.7.0) ----------
+
+const ACCOUNTS: &str = "auth.accounts";
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SavedAccount {
+    pub email: String,
+    #[serde(default)]
+    pub name: String,
+    /// "cloud" or "local".
+    pub kind: String,
+    pub last_used: i64,
+    #[serde(default)]
+    pub has_password: bool,
+}
+
+fn pw_entry(email: &str) -> AppResult<keyring::Entry> {
+    let h = Sha256::digest(email.as_bytes());
+    let hex: String = h.iter().take(12).map(|b| format!("{b:02x}")).collect();
+    security::misc_entry(&format!("auth:pw:{hex}"))
+}
+
+fn saved_password(email: &str) -> Option<String> {
+    pw_entry(email).ok()?.get_password().ok()
+}
+
+pub fn accounts_load(db: &Db) -> Vec<SavedAccount> {
+    db.setting_get(ACCOUNTS).ok().flatten().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+}
+
+fn accounts_save(db: &Db, list: &[SavedAccount]) -> AppResult<()> {
+    db.setting_set(ACCOUNTS, &serde_json::to_string(list).unwrap_or_else(|_| "[]".into()))
+}
+
+/// Adds or refreshes an account on this computer's sign-in screen.
+pub fn remember_account(db: &Db, email: &str, kind: &str, password: Option<&str>) -> AppResult<()> {
+    if let Some(pw) = password
+        && let Ok(e) = pw_entry(email)
+    {
+        let _ = e.set_password(pw);
+    }
+    let name = db.setting_get("profile.name").ok().flatten().unwrap_or_default();
+    let mut list = accounts_load(db);
+    list.retain(|a| a.email != email);
+    list.insert(0, SavedAccount { email: email.to_string(), name, kind: kind.to_string(), last_used: now_ms(), has_password: false });
+    list.truncate(8);
+    accounts_save(db, &list)
+}
+
+#[tauri::command]
+pub fn auth_accounts(db: tauri::State<'_, Db>) -> Vec<SavedAccount> {
+    accounts_load(&db)
+        .into_iter()
+        .map(|mut a| {
+            a.has_password = saved_password(&a.email).is_some();
+            a
+        })
+        .collect()
+}
+
+/// Removes an account from this computer's sign-in screen (and its saved password).
+#[tauri::command]
+pub fn auth_forget_account(db: tauri::State<'_, Db>, email: String) -> AppResult<()> {
+    if let Ok(e) = pw_entry(&email) {
+        let _ = e.delete_credential();
+    }
+    let mut list = accounts_load(&db);
+    list.retain(|a| a.email != email);
+    accounts_save(&db, &list)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Profile {
+    pub email: Option<String>,
+    pub name: String,
+    pub avatar: Option<String>,
+    pub kind: String,
+}
+
+#[tauri::command]
+pub fn auth_profile(app: AppHandle) -> Profile {
+    let db = app.state::<Db>();
+    let st = auth_status(app.clone());
+    Profile {
+        email: st.email,
+        name: db.setting_get("profile.name").ok().flatten().unwrap_or_default(),
+        avatar: db.setting_get("profile.avatar").ok().flatten().filter(|a| !a.is_empty()),
+        kind: if st.local_account { "local".into() } else if st.signed_in { "cloud".into() } else { "none".into() },
+    }
+}
+
+/// Name and picture sync to your other computers like any setting. The
+/// picture must be a small image data URL (the app resizes it first).
+#[tauri::command]
+pub async fn auth_profile_set(app: AppHandle, name: String, avatar: Option<String>) -> AppResult<()> {
+    let name: String = name.trim().chars().take(60).collect();
+    if let Some(a) = &avatar
+        && !a.is_empty()
+        && (!a.starts_with("data:image/") || a.len() > 200_000)
+    {
+        return Err(AppError::Invalid("Use a JPG or PNG picture; it is resized automatically.".into()));
+    }
+    let db = app.state::<Db>();
+    db.setting_set("profile.name", &name)?;
+    if let Some(a) = avatar {
+        db.setting_set("profile.avatar", &a)?;
+    }
+    if let Some(email) = auth_status(app.clone()).email {
+        let mut list = accounts_load(&db);
+        if let Some(acc) = list.iter_mut().find(|a| a.email == email) {
+            acc.name = name.clone();
+        }
+        accounts_save(&db, &list)?;
+    }
+    // Cloud accounts also keep the display name on the server.
+    if let Ok((cfg, s)) = access(&app).await {
+        let _ = authed(http().put(format!("{}/auth/v1/user", cfg.url)), &cfg, &s).json(&json!({ "data": { "name": name } })).send().await;
+    }
+    Ok(())
+}
+
+/// Changes the password of the signed-in account after checking the current one.
+#[tauri::command]
+pub async fn auth_change_password(app: AppHandle, current: String, new_password: String) -> AppResult<()> {
+    if new_password.chars().count() < 8 {
+        return Err(AppError::Invalid("Use a new password of at least 8 characters.".into()));
+    }
+    let db = app.state::<Db>();
+    let st = auth_status(app.clone());
+    let email = st.email.clone().ok_or_else(|| AppError::Invalid("Sign in first.".into()))?;
+    if st.local_account {
+        if !local_verify(&db, &email, &current)? {
+            return Err(AppError::Invalid("Your current password is not correct.".into()));
+        }
+        let salt = e2e::new_salt();
+        db.setting_set(&local_key(&email), &format!("{salt}${}", local_hash(&new_password, &salt)?))?;
+    } else {
+        let cfg = config(&db).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
+        // Re-check the current password (fresh session).
+        let v = read_json(
+            http()
+                .post(format!("{}/auth/v1/token?grant_type=password", cfg.url))
+                .header("apikey", &cfg.anon)
+                .json(&json!({ "email": email, "password": current }))
+                .send()
+                .await
+                .map_err(net)?,
+        )
+        .await
+        .map_err(|_| AppError::Invalid("Your current password is not correct.".into()))?;
+        let s = session_from(&v)?;
+        read_json(authed(http().put(format!("{}/auth/v1/user", cfg.url)), &cfg, &s).json(&json!({ "password": new_password })).send().await.map_err(net)?).await?;
+        app.state::<Cloud>().set(Some(s));
+    }
+    if saved_password(&email).is_some()
+        && let Ok(e) = pw_entry(&email)
+    {
+        let _ = e.set_password(&new_password);
+    }
+    db.audit("auth.change_password", &email)
 }
 
 #[tauri::command]
@@ -807,7 +999,11 @@ async fn push(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
 
 async fn cycle(app: &AppHandle) -> AppResult<(usize, usize)> {
     let (cfg, s) = access(app).await?;
-    sync_vault(app, &cfg, &s).await?;
+    let now = now_ms();
+    if now - VAULT_CHECKED.load(Ordering::SeqCst) > 30_000 || security::VAULT_DIRTY.load(Ordering::SeqCst) {
+        sync_vault(app, &cfg, &s).await?;
+        VAULT_CHECKED.store(now, Ordering::SeqCst);
+    }
     let pulled = pull(app, &cfg, &s).await?;
     let pushed = push(app, &cfg, &s).await?;
     Ok((pulled, pushed))
@@ -827,8 +1023,7 @@ async fn run_once(app: &AppHandle) {
         let _ = app.emit(SYNC_CHANGED, ());
         return;
     }
-    cloud.update(|st| st.state = "syncing".into());
-    let _ = app.emit(SYNC_CHANGED, ());
+    let before = cloud.status();
     let res = cycle(app).await;
     cloud.update(|st| match &res {
         Ok(_) => {
@@ -847,7 +1042,95 @@ async fn run_once(app: &AppHandle) {
         let _ = app.emit("omnex://conversations-changed", json!({}));
         let _ = app.emit("omnex://settings-changed", ());
     }
+    // Only tell the UI when something happened or the state changed (cycles run every few seconds).
+    let after = cloud.status();
+    let moved = matches!(res, Ok((a, b)) if a + b > 0);
+    if moved || before.state != after.state || before.last_error != after.last_error {
+        let _ = app.emit(SYNC_CHANGED, ());
+    }
+}
+
+// ---------- live sync (4.7.0) ----------
+//
+// A websocket to the server's Realtime service subscribed to changes on
+// omnex_rows (row-level security limits it to this account). Any change wakes
+// the sync loop at once; local edits are pushed within a second. If the live
+// connection drops, sync falls back to every 5 seconds.
+
+fn realtime_url(base: &str, anon: &str) -> String {
+    let ws = if let Some(rest) = base.strip_prefix("https://") { format!("wss://{rest}") } else { base.replacen("http://", "ws://", 1) };
+    format!("{ws}/realtime/v1/websocket?apikey={anon}&vsn=1.0.0")
+}
+
+fn join_message(token: &str) -> String {
+    json!({
+        "topic": "realtime:omnex-sync",
+        "event": "phx_join",
+        "payload": {
+            "config": {
+                "broadcast": { "self": false },
+                "presence": { "key": "" },
+                "postgres_changes": [{ "event": "*", "schema": "public", "table": "omnex_rows" }]
+            },
+            "access_token": token
+        },
+        "ref": "1",
+        "join_ref": "1"
+    })
+    .to_string()
+}
+
+async fn live_session(app: &AppHandle) -> AppResult<()> {
+    use futures_util::{SinkExt, StreamExt};
+    use tokio_tungstenite::tungstenite::Message;
+    let (cfg, s) = access(app).await?;
+    let (mut ws, _) = tokio_tungstenite::connect_async(realtime_url(&cfg.url, &cfg.anon))
+        .await
+        .map_err(|e| AppError::Invalid(format!("Live sync: {e}")))?;
+    ws.send(Message::Text(join_message(&s.access_token).into())).await.map_err(|e| AppError::Invalid(e.to_string()))?;
+    let cloud = app.state::<Cloud>();
+    cloud.update(|st| st.live = true);
     let _ = app.emit(SYNC_CHANGED, ());
+    let started = now_ms();
+    let mut beat = tokio::time::interval(Duration::from_secs(25));
+    let mut n: u64 = 1;
+    loop {
+        tokio::select! {
+            _ = beat.tick() => {
+                n += 1;
+                let hb = json!({ "topic": "phoenix", "event": "heartbeat", "payload": {}, "ref": n.to_string() }).to_string();
+                if ws.send(Message::Text(hb.into())).await.is_err() { break; }
+                // Reconnect before the access token (1 h) expires; stop when signed out or offline.
+                if now_ms() - started > 50 * 60_000 || cloud.current().is_none() || crate::gateway::offline(&app.state::<Db>()) { break; }
+            }
+            msg = ws.next() => {
+                match msg {
+                    Some(Ok(Message::Text(t))) => {
+                        if t.contains("\"postgres_changes\"") { cloud.wake.notify_one(); }
+                        if t.contains("\"phx_error\"") || t.contains("\"status\":\"error\"") { break; }
+                    }
+                    Some(Ok(Message::Close(_))) | None | Some(Err(_)) => break,
+                    _ => {}
+                }
+            }
+        }
+    }
+    cloud.update(|st| st.live = false);
+    let _ = app.emit(SYNC_CHANGED, ());
+    Ok(())
+}
+
+fn start_live(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(4)).await;
+        loop {
+            let ready = app.state::<Cloud>().current().is_some() && !crate::gateway::offline(&app.state::<Db>());
+            if ready {
+                let _ = live_session(&app).await;
+            }
+            tokio::time::sleep(Duration::from_secs(if ready { 5 } else { 10 })).await;
+        }
+    });
 }
 
 /// Loads the saved session and syncs every 30 seconds (or when woken).
@@ -860,14 +1143,23 @@ pub fn start(app: AppHandle) {
     } else if let Some(s) = load_session() {
         *cloud.session.lock().unwrap_or_else(|e| e.into_inner()) = Some(s);
     }
+    start_live(app.clone());
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_secs(3)).await;
+        let mut last = 0i64;
         loop {
-            run_once(&app).await;
+            // 4.7.0: check every second; sync at once on a live change or a local
+            // edit, otherwise every 5 s (30 s while the live connection is up).
             let cloud = app.state::<Cloud>();
-            tokio::select! {
-                _ = tokio::time::sleep(Duration::from_secs(30)) => {}
-                _ = cloud.wake.notified() => {}
+            let woke = tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(1)) => false,
+                _ = cloud.wake.notified() => true,
+            };
+            let pending = app.state::<Db>().sync_pending() > 0;
+            let every = if cloud.status().live { 30_000 } else { 5_000 };
+            if woke || pending || now_ms() - last >= every {
+                run_once(&app).await;
+                last = now_ms();
             }
         }
     });
@@ -913,6 +1205,28 @@ mod tests {
         assert!(local_create(&db, "me@example.com", "another-pass").is_err(), "no duplicate accounts");
         assert_eq!(local_current(&db).as_deref(), Some("me@example.com"));
         assert!(crate::sync::is_local_setting(&local_key("me@example.com")), "never synced");
+    }
+
+    #[test]
+    fn saved_accounts_list_is_most_recent_first() {
+        let db = Db::open_in_memory().unwrap();
+        db.setting_set("profile.name", "Aiden").unwrap();
+        remember_account(&db, "a@example.com", "cloud", None).unwrap();
+        remember_account(&db, "b@example.com", "local", None).unwrap();
+        remember_account(&db, "a@example.com", "cloud", None).unwrap();
+        let l = accounts_load(&db);
+        assert_eq!(l.iter().map(|a| a.email.as_str()).collect::<Vec<_>>(), vec!["a@example.com", "b@example.com"]);
+        assert_eq!(l[0].name, "Aiden");
+        assert!(crate::sync::is_local_setting(ACCOUNTS), "account list never syncs");
+    }
+
+    #[test]
+    fn realtime_urls_and_join() {
+        assert_eq!(realtime_url("https://x.ts.net", "k"), "wss://x.ts.net/realtime/v1/websocket?apikey=k&vsn=1.0.0");
+        assert_eq!(realtime_url("http://localhost:8000", "k"), "ws://localhost:8000/realtime/v1/websocket?apikey=k&vsn=1.0.0");
+        let j: Value = serde_json::from_str(&join_message("tok")).unwrap();
+        assert_eq!(j["payload"]["config"]["postgres_changes"][0]["table"], "omnex_rows");
+        assert_eq!(j["payload"]["access_token"], "tok");
     }
 
     #[test]

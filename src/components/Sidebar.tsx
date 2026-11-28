@@ -13,7 +13,10 @@ export type Page =
   | "settings"
   | "whatsnew"
   | "developer"
-  | "storage";
+  | "storage"
+  | "usage"
+  | "roadmap"
+  | "profile";
 
 export const NAV: { id: Page; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "◈" },
@@ -21,6 +24,7 @@ export const NAV: { id: Page; label: string; icon: string }[] = [
   { id: "messages", label: "Messages", icon: "✉" },
   { id: "projects", label: "Projects", icon: "▤" },
   { id: "automation", label: "Automation", icon: "⟳" },
+  { id: "usage", label: "Usage", icon: "⏳" },
   { id: "models", label: "Local Models", icon: "⬢" },
   { id: "connections", label: "Connections", icon: "⇄" },
   { id: "analytics", label: "Analytics", icon: "▥" },
@@ -39,14 +43,17 @@ export interface NavProps {
 
 /** All destinations including What's New (Ctrl+9) and Developer. */
 export function allNav(devMode: boolean) {
-  const items = [...NAV, { id: "whatsnew" as Page, label: "What's New", icon: "✸" }];
+  const items = [...NAV, { id: "whatsnew" as Page, label: "What's New", icon: "✸" }, { id: "roadmap" as Page, label: "Roadmap", icon: "⛳" }];
   if (devMode) items.push({ id: "developer", label: "Developer", icon: "⌘" });
   return items;
 }
 
 export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
   const rail = props.variant === "rail";
-  const extra: { id: Page; label: string; icon: string }[] = [{ id: "whatsnew", label: "What's New", icon: "✸" }];
+  const extra: { id: Page; label: string; icon: string }[] = [
+    { id: "whatsnew", label: "What's New", icon: "✸" },
+    { id: "roadmap", label: "Roadmap", icon: "⛳" },
+  ];
   if (props.devMode) extra.push({ id: "developer", label: "Developer", icon: "⌘" });
 
   const item = (n: { id: Page; label: string; icon: string }, idx?: number) => (
