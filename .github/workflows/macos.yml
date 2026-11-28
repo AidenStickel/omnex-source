@@ -72,9 +72,12 @@ jobs:
           mkdir -p out
           B=src-tauri/target/${{ matrix.target }}/release/bundle
           for f in "$B"/dmg/*.dmg; do cp "$f" "out/$(basename "$f" .dmg)_macos-${{ matrix.label }}.dmg"; done
-          for f in "$B"/macos/*.app.tar.gz "$B"/macos/*.app.tar.gz.sig; do
-            [ -e "$f" ] && cp "$f" "out/$(basename "$f" | sed "s/\.app\.tar\.gz/_macos-${{ matrix.label }}.app.tar.gz/")"
-          done
+          # In-app update package: the .app as a gzip tarball. It is signed later on the
+          # owner's PC (scripts/publish-mac.ps1), so the private key never reaches GitHub.
+          VER=$(node -p "require('./package.json').version")
+          ARCH=$([ "${{ matrix.target }}" = "aarch64-apple-darwin" ] && echo aarch64 || echo x64)
+          APP=$(ls -d "$B"/macos/*.app | head -1)
+          COPYFILE_DISABLE=1 tar -czf "out/Omnex_${VER}_${ARCH}_macos-${{ matrix.label }}.app.tar.gz" -C "$(dirname "$APP")" "$(basename "$APP")"
           ls -la out
 
       - uses: actions/upload-artifact@v4
