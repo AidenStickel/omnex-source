@@ -2,6 +2,25 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
+## Resume here (updated 2026-11-28 after 4.8.0)
+
+1. **First:** run `scripts\handoff-status.ps1` and read `STATUS.md` (live facts: published version, uncommitted files, server health).
+2. **State at handoff:**
+   - Published: **4.7.2** (Windows + both Macs).
+   - Built, committed, tagged and pushed: **4.8.0** (Local AI Center, GitHub page + skills, multiple connected accounts). **Not published; no installer built yet.**
+   - Uncommitted: a one-line `docs/build-roadmap-pdf.mjs` change that drops the "BUILT 2026-11-27" date label, plus the regenerated roadmap PDF. Review it, then commit it with the next change.
+3. **Next steps the owner will probably ask for:**
+   - Publish 4.8.0 (with the owner's OK; follow the release steps in CLAUDE.md).
+   - First-use checks of 4.7/4.8 in the installed app on the PC and the Mac.
+   - Next roadmap release: **4.9 Usage and cost** (the owner has no preference among 4.9, 5.0 Developer studio, 5.2 Mobile).
+   - Leftovers: F5 (separate data per local account), F11 (beta channel), F18 (files over 50 MB). Paid signing is declined for now.
+4. **Working style the owner expects:**
+   - A text progress bar + ETA in every update.
+   - Ask clarifying questions as popups.
+   - Responses start with Purpose + EX (org rule).
+   - American English, plain words.
+   - Ask before publishing a release.
+
 ## Current work (2026-11-28)
 
 Omnex 4.8.0 is being prepared after published 4.7.2. The user approved the Local AI Center and added GitHub integration, imported skills, and multiple connected GitHub/Claude/ChatGPT accounts. This is Omnex, not NestEgg. Release completion/publishing status must be checked in DEVELOPMENT_LOG.md and GitHub; a source version alone does not establish publication.

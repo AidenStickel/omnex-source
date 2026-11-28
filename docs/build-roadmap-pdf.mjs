@@ -48,7 +48,7 @@ const releasePages = data.releases
     const tasks = (r.tasks ?? []).map((t) => `<li>${esc(t)}</li>`).join("");
     return `
   <section class="page">
-    <div class="label">RELEASE ${esc(r.id)}${r.status === "built" ? " · BUILT 2026-11-27" : ""}</div>
+    <div class="label">RELEASE ${esc(r.id)}${r.status === "built" ? " · BUILT" : ""}</div>
     <h1>${esc(r.name)}</h1>
     <p class="goal">${esc(r.goal)}</p>
     ${rows ? `<table><thead><tr><th>ID</th><th>Feature</th><th>Description</th></tr></thead><tbody>${rows}</tbody></table>` : ""}
