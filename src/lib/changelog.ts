@@ -11,6 +11,12 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.7.2",
+    date: "2026-11-28",
+    title: "Exit button",
+    highlights: ["New Exit button (⏻) in every theme's menu, next to the bell and your profile picture. It closes Omnex completely."],
+  },
+  {
     version: "4.7.1",
     date: "2026-11-28",
     title: "Usage alert fix and tidier icons",

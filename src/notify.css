@@ -200,3 +200,4 @@
 .cp-brand { display: flex; align-items: center; gap: 8px; }
 .cp-brand .nc-buttons { margin-left: auto; }
 .wb-right { display: flex; align-items: center; gap: 4px; justify-self: end; margin-left: auto; }
+.quit-btn:hover { border-color: var(--danger); color: var(--danger); }

@@ -1,5 +1,10 @@
 # Development log
 
+## 2026-11-28: Release 4.7.2 (Exit button)
+- `desktop::app_quit` (app.exit(0)) + ⏻ button in `NotifyButtons`, so it appears in every layout. The owner chose: quit completely, no confirmation, no auto-start.
+- The owner's product answers were saved to memory (single user, server on PC, keep encryption scope, keep intro, Dark default).
+- Overlap check: the quit button is visible with no overlaps in all 6 layouts.
+
 ## 2026-11-28: Release 4.7.1 (false usage alert + icon placement)
 - Bug: `session_sync::scan_limits` used a broad regex, so an assistant reply in this Claude Code session that discussed "usage limit reached" was recorded as a claude-cli limit (the reason field held the reply text). Fix:
   - `limits::is_limit_text` now accepts only short (≤240 chars, ≤3 lines) notices that *start* with the known Claude Code/Codex formats.

@@ -272,6 +272,12 @@ pub fn open_releases_page(app: AppHandle) -> crate::error::AppResult<()> {
         .map_err(|e| crate::error::AppError::Invalid(e.to_string()))
 }
 
+/// 4.7.2: Exit button. Quits Omnex completely (the user chose no warning).
+#[tauri::command]
+pub fn app_quit(app: AppHandle) {
+    app.exit(0);
+}
+
 // ---------- Full screen (4.6) ----------
 
 /// Setting key; full screen is on unless the user turned it off.
