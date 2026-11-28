@@ -53,8 +53,12 @@ export function formatMB(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+/** 4.6.2: plain-language fix for macOS App Translocation (unsigned app opened from Downloads or the .dmg). */
+export const MAC_READ_ONLY = "macOS is running Omnex from a temporary read-only copy, so the update can't install. Quit Omnex, drag it into Applications, run this in Terminal: xattr -dr com.apple.quarantine /Applications/Omnex.app — then open Omnex from Applications and update again.";
+
 export function friendlyUpdateError(e: unknown): string {
   const msg = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+  if (/read-only file system|os error 30|AppTranslocation/i.test(msg)) return MAC_READ_ONLY;
   if (/404|not found|valid release JSON/i.test(msg)) return "No update has been published on GitHub yet.";
   if (/signature/i.test(msg)) return "The update's signature did not verify, so it was not installed.";
   if (/network|dns|connect|timed out|timeout|request/i.test(msg)) return "Couldn't reach GitHub. Check your connection.";

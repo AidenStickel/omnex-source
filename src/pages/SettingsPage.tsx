@@ -293,14 +293,14 @@ function ServerPicker(props: { current: string; onSaved: () => void }) {
       {open && (
         <>
           <p className="muted small">
-            Enter your Supabase project URL (hosted or self-hosted) and its public (anon) key. Sign out first if you're
-            moving to a new server.
+            Enter your Supabase project URL (hosted or self-hosted) and its public (anon) key. Omnex tests them before
+            saving. Leave the key blank to use the built-in one. Sign out first if you're moving to a new server.
           </p>
           <div className="row">
             <input className="input grow mono" placeholder="https://sync.example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
           </div>
           <div className="row">
-            <input className="input grow mono" placeholder="Public (anon) key" value={key} onChange={(e) => setKey(e.target.value)} />
+            <input className="input grow mono" placeholder="Public (anon) key — leave blank for the built-in key" value={key} onChange={(e) => setKey(e.target.value)} />
             <button
               className="btn btn-sm"
               onClick={() =>
@@ -482,6 +482,10 @@ export function SettingsPage(props: {
 }) {
   const { settings, set } = useSettings();
   const [toast, setToast] = useState<string | null>(null);
+  const [locationWarning, setLocationWarning] = useState<string | null>(null);
+  useEffect(() => {
+    center.locationWarning().then(setLocationWarning).catch(() => {});
+  }, []);
   const [confirmAll, setConfirmAll] = useState(false);
   const taps = useRef({ n: 0, last: 0 });
   const u = props.updater;
@@ -632,6 +636,11 @@ export function SettingsPage(props: {
             <span className="muted">{u.phase === "installing" ? "Installing…" : "Downloading…"}</span>
           )}
         </div>
+        {locationWarning && (
+          <div className="alert" role="alert">
+            {locationWarning}
+          </div>
+        )}
         {u.message && <p className={u.phase === "error" ? "error-text" : "muted"}>{u.message}</p>}
         <p className="muted small">
           Source: github.com/{UPDATE_REPO}/releases. Each update is signature-checked before it installs.

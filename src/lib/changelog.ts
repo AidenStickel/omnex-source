@@ -11,6 +11,21 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.6.2",
+    date: "2026-11-28",
+    title: "Smoother sign-in and sync between computers",
+    highlights: [
+      "New installs connect to your private sync server over Tailscale automatically, so a second computer only needs to sign in.",
+      "Change server now tests the address and key before saving, and tells you exactly what's wrong. Leave the key blank to use the built-in one.",
+      "If the sync server rejects your password, Omnex now says so instead of quietly signing you in to an account that exists only on this computer.",
+      "On a Mac, Omnex detects when it's running from a temporary read-only copy and shows the steps to fix updates.",
+    ],
+    fixes: [
+      "Fixed 401 errors after pasting an incomplete server key.",
+      "Fixed the confusing \"Read-only file system (os error 30)\" update error on Mac.",
+    ],
+  },
+  {
     version: "4.6.1",
     date: "2026-11-28",
     title: "Built-in sync server",

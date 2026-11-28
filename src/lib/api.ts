@@ -640,6 +640,8 @@ export const center = {
   openClaudeSession: (conversationId: string) => invoke<void>("cli_open_session", { conversationId }),
   /** Full screen for this window; toggles when `on` is omitted. `remember` saves it as the launch default. */
   fullscreen: (on: boolean | null, remember: boolean) => invoke<boolean>("window_fullscreen", { on, remember }),
+  /** macOS only: a warning when Omnex runs from a read-only location where updates can't install. */
+  locationWarning: () => invoke<string | null>("app_location_warning"),
 };
 
 export const ACTIONS_CHANGED = "omnex://actions-changed";

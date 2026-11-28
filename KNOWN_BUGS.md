@@ -20,7 +20,8 @@
 | Cloud sync | Deleting an API key on one PC does not delete it on the others; adds and changes do sync. | 4.6.x |
 | Cloud sync | A PC whose data belongs to one account can't sign in to a different account. | Add "start fresh" |
 | Cloud sync | Files over 50 MB are not uploaded (Supabase free-tier limit). | — |
-| Accounts | The built-in server is `http://localhost:8000`, which only this PC can reach. Other computers fall back to local accounts until the server has a public address. | Cloudflare Tunnel or a VPS |
+| Accounts | The built-in server is the owner's Tailscale address. Computers outside that tailnet fall back to local accounts. | Public server if shared with others |
+| Sync server | Runs on the owner's PC. Sync between computers needs that PC on with Docker and Tailscale running. Backups run nightly at 2:30 AM into `selfhost/backups` (same drive). | Copy backups off the PC; VPS later |
 | Accounts | Local accounts (made while the server was unreachable) don't move to the cloud by themselves. Use Settings → Account → Sign in to cloud. They can't be reset by email. | — |
 | Accounts | Several local accounts on one PC share the same Omnex data. | — |
 | Automation | A task with an unknown outcome needs a person to check it, by design. | — |

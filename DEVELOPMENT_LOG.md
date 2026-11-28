@@ -1,5 +1,13 @@
 # Development log
 
+## 2026-11-28: Release 4.6.2
+- Built-in server is now `https://desktop-o4rslts.tail8b74d9.ts.net` (Tailscale Serve → localhost:8000).
+- `auth_sign_in`: when the cloud rejects credentials that match a local account, return a clear error instead of signing in locally.
+- `auth_configure`: now async; it tests `/auth/v1/health` with the key before saving (401/403 → "rejected key (N characters)"; unreachable → check Tailscale). A blank key uses the built-in one.
+- macOS: `app_location_warning` (exe under `/AppTranslocation/` or `/Volumes/`) is shown in Settings → Updates; `friendlyUpdateError` maps "Read-only file system / os error 30" to fix steps.
+- Nightly backups: `selfhost/schedule-backup-windows.ps1` registers the Task Scheduler task "Omnex sync server backup" (02:30, StartWhenAvailable). Test run: LastTaskResult 0, dump written.
+- Checks: 93/93 Rust tests (new translocation test); build passes.
+
 ## 2026-11-28 (early morning): Two-computer sync working (PC + Mac)
 - Tailscale was installed on the PC (user signed in, enabled Serve/HTTPS). `tailscale serve --bg 8000` publishes the server at `https://desktop-o4rslts.tail8b74d9.ts.net`, reachable only inside the tailnet.
 - Server `.env`: `SUPABASE_PUBLIC_URL`, `SITE_URL` and `API_EXTERNAL_URL` (`/auth/v1`) were set to that URL, then the stack was recreated.

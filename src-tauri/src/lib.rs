@@ -137,6 +137,7 @@ pub fn run() {
             limits::usage_limit_clear,
             desktop::shortcuts_set,
             desktop::window_fullscreen,
+            desktop::app_location_warning,
             cloud::auth_status,
             cloud::auth_configure,
             cloud::auth_sign_up,

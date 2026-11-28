@@ -181,6 +181,27 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, state: ShortcutState) {
     }
 }
 
+// ---------- Mac app location (4.6.2) ----------
+
+/// macOS runs a downloaded, unsigned app from a random read-only copy
+/// ("App Translocation") or from the mounted .dmg; updates can't install there.
+pub fn location_problem(exe_path: &str) -> Option<&'static str> {
+    if exe_path.contains("/AppTranslocation/") || exe_path.starts_with("/Volumes/") {
+        Some("Omnex is running from a temporary read-only copy, so updates can't install. Quit Omnex, drag it into Applications, run this in Terminal: xattr -dr com.apple.quarantine /Applications/Omnex.app, then open it from Applications.")
+    } else {
+        None
+    }
+}
+
+#[tauri::command]
+pub fn app_location_warning() -> Option<String> {
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    let exe = std::env::current_exe().ok()?;
+    location_problem(&exe.display().to_string()).map(String::from)
+}
+
 // ---------- Full screen (4.6) ----------
 
 /// Setting key; full screen is on unless the user turned it off.
@@ -207,4 +228,14 @@ pub fn window_fullscreen(app: AppHandle, window: tauri::WebviewWindow, on: Optio
         app.state::<Db>().setting_set(FULLSCREEN_KEY, if next { "1" } else { "0" })?;
     }
     Ok(next)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn detects_mac_translocation_and_dmg() {
+        assert!(super::location_problem("/private/var/folders/q6/x/T/AppTranslocation/CF5/d/Omnex.app/Contents/MacOS/omnex").is_some());
+        assert!(super::location_problem("/Volumes/Omnex/Omnex.app/Contents/MacOS/omnex").is_some());
+        assert!(super::location_problem("/Applications/Omnex.app/Contents/MacOS/omnex").is_none());
+    }
 }

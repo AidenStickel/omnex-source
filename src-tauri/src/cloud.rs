@@ -86,7 +86,8 @@ struct Config {
 /// Built-in sync server (the owner's self-hosted Supabase, 4.6.1). A server
 /// chosen in Settings → Account overrides it. The anon key is public by
 /// design; row-level security protects the data.
-const BUILT_IN_URL: &str = "http://localhost:8000";
+/// 4.6.2: the owner's server over Tailscale (reachable only from their tailnet).
+const BUILT_IN_URL: &str = "https://desktop-o4rslts.tail8b74d9.ts.net";
 const BUILT_IN_ANON: &str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk1ODQxNDg5LCJleHAiOjE5NTM1MjE0ODl9.EkaTBDrD9rfiNiRYzy-AujStk7ugDVIoKxwmaurDPlI";
 
 fn config(db: &Db) -> Option<Config> {
@@ -320,12 +321,30 @@ pub fn auth_status(app: AppHandle) -> AuthStatus {
 /// Points Omnex at a Supabase project (hosted or self-hosted). The public
 /// ("anon") key is not a secret; row-level security protects the data.
 #[tauri::command]
-pub fn auth_configure(app: AppHandle, url: String, anon_key: String) -> AppResult<()> {
+pub async fn auth_configure(app: AppHandle, url: String, anon_key: String) -> AppResult<()> {
     let url = url.trim().trim_end_matches('/').to_string();
     check_url(&url)?;
-    let key = anon_key.trim();
+    // Blank key: use the built-in one (same server family as the built-in address).
+    let key = if anon_key.trim().is_empty() { BUILT_IN_ANON.to_string() } else { anon_key.trim().to_string() };
+    let key = key.as_str();
     if key.len() < 20 || key.chars().any(char::is_whitespace) {
         return Err(AppError::Invalid("That does not look like a Supabase public key.".into()));
+    }
+    // 4.6.2: test the address and key before saving them.
+    match http().get(format!("{url}/auth/v1/health")).header("apikey", key).send().await {
+        Ok(r) if r.status().is_success() => {}
+        Ok(r) if r.status().as_u16() == 401 || r.status().as_u16() == 403 => {
+            return Err(AppError::Invalid(format!(
+                "The server rejected that public key ({}). Copy the whole key again ({} characters entered).",
+                r.status(),
+                key.len()
+            )));
+        }
+        Ok(r) => return Err(AppError::Invalid(format!("That server answered {}. Check the address.", r.status()))),
+        Err(e) if unreachable(&e) => {
+            return Err(AppError::Invalid("Can't reach that server. Check the address, and that Tailscale (or your network) is connected.".into()));
+        }
+        Err(e) => return Err(net(e)),
     }
     let db = app.state::<Db>();
     db.setting_set("cloud.url", &url)?;
@@ -392,10 +411,12 @@ pub async fn auth_sign_in(app: AppHandle, email: String, password: String) -> Ap
     };
     match read_json(resp).await {
         Ok(v) => finish_sign_in(&app, session_from(&v)?).await,
-        // The server rejected it, but a matching account made on this PC still works.
+        // 4.6.2: never fall back silently when the server is reachable and says no.
         Err(e) => {
             if local_verify(&db, &email, &password)? {
-                local_sign_in(&db, &email, &password, "")
+                Err(AppError::Invalid(format!(
+                    "The sync server rejected this email or password ({e}). It matches the account stored only on this computer, so your cloud account probably uses a different password. Use your cloud password, or choose \"Use offline on this PC\"."
+                )))
             } else {
                 Err(e)
             }
