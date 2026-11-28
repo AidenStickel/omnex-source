@@ -115,7 +115,7 @@ export default function App() {
     !showIntro &&
     !!auth &&
     !auth.offlineChosen &&
-    (!auth.signedIn || (!auth.sync.vaultUnlocked && (auth.sync.needsPassphrase || justSignedIn) && !skippedPass));
+    (!auth.signedIn || (!auth.localAccount && !auth.sync.vaultUnlocked && (auth.sync.needsPassphrase || justSignedIn) && !skippedPass));
 
   const layout = layoutFor(settings.theme);
   const navProps: NavProps = {

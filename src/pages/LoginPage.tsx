@@ -165,7 +165,7 @@ export function LoginPage(props: { status: AuthStatus; onChanged: () => void }) 
     });
   }
 
-  const needsPassphraseStep = s.signedIn && !s.sync.vaultUnlocked;
+  const needsPassphraseStep = s.signedIn && !s.localAccount && !s.sync.vaultUnlocked;
 
   return (
     <div className="halo-screen">

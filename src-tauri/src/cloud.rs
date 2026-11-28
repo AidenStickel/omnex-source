@@ -73,6 +73,8 @@ pub struct AuthStatus {
     pub signed_in: bool,
     pub email: Option<String>,
     pub offline_chosen: bool,
+    /// Signed in with an account stored only on this PC (no server).
+    pub local_account: bool,
     pub sync: SyncStatus,
 }
 
@@ -123,6 +125,63 @@ async fn read_json(resp: reqwest::Response) -> AppResult<Value> {
     let text = resp.text().await.map_err(|e| AppError::Invalid(e.to_string()))?;
     let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
     if status.is_success() { Ok(v) } else { Err(AppError::Invalid(err_text(&v, status))) }
+}
+
+/// The server could not be reached at all (as opposed to answering with an error).
+fn unreachable(e: &reqwest::Error) -> bool {
+    e.is_connect() || e.is_timeout() || e.is_request()
+}
+
+// ---------- local accounts (4.6.1): sign-in that works without a server ----------
+//
+// Stored in this PC's settings (auth.* never syncs): a salted Argon2id hash,
+// never the password. Data stays on this PC; "Sign in to cloud" later.
+
+const LOCAL_CURRENT: &str = "auth.local.current";
+
+/// Setting keys allow only [A-Za-z0-9._-], so accounts are keyed by a hash of the email.
+fn local_key(email: &str) -> String {
+    let h = Sha256::digest(email.as_bytes());
+    let hex: String = h.iter().take(16).map(|b| format!("{b:02x}")).collect();
+    format!("auth.local.account.{hex}")
+}
+
+fn local_hash(password: &str, salt: &str) -> AppResult<String> {
+    Ok(B64.encode(e2e::derive(password, salt)?))
+}
+
+fn ct_eq(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+pub fn local_create(db: &Db, email: &str, password: &str) -> AppResult<()> {
+    if db.setting_get(&local_key(email))?.is_some() {
+        return Err(AppError::Invalid("An account with that email already exists on this PC. Sign in instead.".into()));
+    }
+    let salt = e2e::new_salt();
+    db.setting_set(&local_key(email), &format!("{salt}${}", local_hash(password, &salt)?))?;
+    db.setting_set(LOCAL_CURRENT, email)?;
+    db.audit("auth.local_sign_up", email)
+}
+
+pub fn local_verify(db: &Db, email: &str, password: &str) -> AppResult<bool> {
+    let Some(stored) = db.setting_get(&local_key(email))? else { return Ok(false) };
+    let Some((salt, hash)) = stored.split_once('$') else { return Ok(false) };
+    Ok(ct_eq(local_hash(password, salt)?.as_bytes(), hash.as_bytes()))
+}
+
+fn local_sign_in(db: &Db, email: &str, password: &str, why: &str) -> AppResult<()> {
+    if local_verify(db, email, password)? {
+        db.setting_set(LOCAL_CURRENT, email)?;
+        db.setting_set("auth.offline", "0")?;
+        db.audit("auth.local_sign_in", email)
+    } else {
+        Err(AppError::Invalid(why.into()))
+    }
+}
+
+fn local_current(db: &Db) -> Option<String> {
+    db.setting_get(LOCAL_CURRENT).ok().flatten().filter(|v| !v.is_empty())
 }
 
 fn net(e: reqwest::Error) -> AppError {
@@ -229,6 +288,7 @@ async fn finish_sign_in(app: &AppHandle, s: Session) -> AppResult<()> {
         db.sync_enqueue_all()?;
     }
     db.setting_set("auth.offline", "0")?;
+    db.setting_set(LOCAL_CURRENT, "")?;
     db.audit("auth.sign_in", &s.email)?;
     app.state::<Cloud>().set(Some(s));
     app.state::<Cloud>().wake.notify_one();
@@ -243,13 +303,15 @@ pub fn auth_status(app: AppHandle) -> AuthStatus {
     let cloud = app.state::<Cloud>();
     let cfg = config(&db);
     let s = cloud.current();
+    let local = if s.is_none() { local_current(&db) } else { None };
     let mut sync = cloud.status();
     sync.pending = db.sync_pending();
     AuthStatus {
         configured: cfg.is_some(),
         url: cfg.map(|c| c.url).unwrap_or_default(),
-        signed_in: s.is_some(),
-        email: s.map(|s| s.email),
+        signed_in: s.is_some() || local.is_some(),
+        local_account: local.is_some(),
+        email: s.map(|s| s.email).or(local),
         offline_chosen: db.setting_get("auth.offline").ok().flatten().as_deref() == Some("1"),
         sync,
     }
@@ -285,11 +347,21 @@ pub async fn auth_sign_up(app: AppHandle, email: String, password: String) -> Ap
     if password.chars().count() < 8 {
         return Err(AppError::Invalid("Use a password of at least 8 characters.".into()));
     }
-    let cfg = config(&app.state::<Db>()).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
-    let v = read_json(
-        http().post(format!("{}/auth/v1/signup", cfg.url)).header("apikey", &cfg.anon).json(&json!({ "email": email, "password": password })).send().await.map_err(net)?,
-    )
-    .await?;
+    let db = app.state::<Db>();
+    let Some(cfg) = config(&db) else {
+        local_create(&db, &email, &password)?;
+        return Ok("local".into());
+    };
+    let resp = match http().post(format!("{}/auth/v1/signup", cfg.url)).header("apikey", &cfg.anon).json(&json!({ "email": email, "password": password })).send().await {
+        Ok(r) => r,
+        // No server reachable: keep the account on this PC.
+        Err(e) if unreachable(&e) => {
+            local_create(&db, &email, &password)?;
+            return Ok("local".into());
+        }
+        Err(e) => return Err(net(e)),
+    };
+    let v = read_json(resp).await?;
     if v.get("access_token").is_some() {
         finish_sign_in(&app, session_from(&v)?).await?;
         Ok("signed_in".into())
@@ -301,26 +373,48 @@ pub async fn auth_sign_up(app: AppHandle, email: String, password: String) -> Ap
 #[tauri::command]
 pub async fn auth_sign_in(app: AppHandle, email: String, password: String) -> AppResult<()> {
     let email = check_email(&email)?;
-    let cfg = config(&app.state::<Db>()).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
-    let v = read_json(
-        http()
-            .post(format!("{}/auth/v1/token?grant_type=password", cfg.url))
-            .header("apikey", &cfg.anon)
-            .json(&json!({ "email": email, "password": password }))
-            .send()
-            .await
-            .map_err(net)?,
-    )
-    .await?;
-    finish_sign_in(&app, session_from(&v)?).await
+    let db = app.state::<Db>();
+    let Some(cfg) = config(&db) else {
+        return local_sign_in(&db, &email, &password, "Wrong email or password.");
+    };
+    let resp = match http()
+        .post(format!("{}/auth/v1/token?grant_type=password", cfg.url))
+        .header("apikey", &cfg.anon)
+        .json(&json!({ "email": email, "password": password }))
+        .send()
+        .await
+    {
+        Ok(r) => r,
+        Err(e) if unreachable(&e) => {
+            return local_sign_in(&db, &email, &password, "The sync server can't be reached, and there is no account with that email and password on this PC.");
+        }
+        Err(e) => return Err(net(e)),
+    };
+    match read_json(resp).await {
+        Ok(v) => finish_sign_in(&app, session_from(&v)?).await,
+        // The server rejected it, but a matching account made on this PC still works.
+        Err(e) => {
+            if local_verify(&db, &email, &password)? {
+                local_sign_in(&db, &email, &password, "")
+            } else {
+                Err(e)
+            }
+        }
+    }
 }
 
 #[tauri::command]
 pub async fn auth_reset_password(app: AppHandle, email: String) -> AppResult<()> {
     let email = check_email(&email)?;
-    let cfg = config(&app.state::<Db>()).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
-    read_json(http().post(format!("{}/auth/v1/recover", cfg.url)).header("apikey", &cfg.anon).json(&json!({ "email": email })).send().await.map_err(net)?)
-        .await?;
+    let cfg = config(&app.state::<Db>()).ok_or_else(|| AppError::Invalid("Password reset needs the sync server.".into()))?;
+    let resp = match http().post(format!("{}/auth/v1/recover", cfg.url)).header("apikey", &cfg.anon).json(&json!({ "email": email })).send().await {
+        Ok(r) => r,
+        Err(e) if unreachable(&e) => {
+            return Err(AppError::Invalid("Password reset needs the sync server, which can't be reached. Accounts stored only on this PC can't be reset by email.".into()));
+        }
+        Err(e) => return Err(net(e)),
+    };
+    read_json(resp).await?;
     Ok(())
 }
 
@@ -424,6 +518,7 @@ pub async fn auth_sign_out(app: AppHandle) -> AppResult<()> {
     }
     app.state::<Cloud>().set(None);
     app.state::<Cloud>().update(|st| *st = SyncStatus { state: "off".into(), ..Default::default() });
+    app.state::<Db>().setting_set(LOCAL_CURRENT, "")?;
     app.state::<Db>().audit("auth.sign_out", "")?;
     Ok(())
 }
@@ -740,6 +835,7 @@ pub fn start(app: AppHandle) {
     // "Keep me signed in" unchecked: the session ends when Omnex closes.
     if app.state::<Db>().setting_get("auth.keep").ok().flatten().as_deref() == Some("0") {
         save_session(None);
+        let _ = app.state::<Db>().setting_set(LOCAL_CURRENT, "");
     } else if let Some(s) = load_session() {
         *cloud.session.lock().unwrap_or_else(|e| e.into_inner()) = Some(s);
     }
@@ -782,6 +878,20 @@ mod tests {
         assert!(check_url("http://localhost:54321").is_ok());
         assert!(check_url("http://example.com").is_err());
         assert!(check_url("ftp://x").is_err());
+    }
+
+    #[test]
+    fn local_accounts_store_only_a_hash() {
+        let db = Db::open_in_memory().unwrap();
+        local_create(&db, "me@example.com", "correct-horse").unwrap();
+        let stored = db.setting_get(&local_key("me@example.com")).unwrap().unwrap();
+        assert!(!stored.contains("correct-horse") && stored.contains('$'));
+        assert!(local_verify(&db, "me@example.com", "correct-horse").unwrap());
+        assert!(!local_verify(&db, "me@example.com", "wrong-horse!").unwrap());
+        assert!(!local_verify(&db, "other@example.com", "correct-horse").unwrap());
+        assert!(local_create(&db, "me@example.com", "another-pass").is_err(), "no duplicate accounts");
+        assert_eq!(local_current(&db).as_deref(), Some("me@example.com"));
+        assert!(crate::sync::is_local_setting(&local_key("me@example.com")), "never synced");
     }
 
     #[test]

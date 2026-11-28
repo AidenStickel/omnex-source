@@ -18,6 +18,8 @@ export interface AuthStatus {
   signedIn: boolean;
   email: string | null;
   offlineChosen: boolean;
+  /** Signed in with an account stored only on this PC (no server). */
+  localAccount: boolean;
   sync: SyncStatus;
 }
 
@@ -27,7 +29,7 @@ export const SETTINGS_CHANGED = "omnex://settings-changed";
 export const account = {
   status: () => invoke<AuthStatus>("auth_status"),
   configure: (url: string, anonKey: string) => invoke<void>("auth_configure", { url, anonKey }),
-  signUp: (email: string, password: string) => invoke<"signed_in" | "confirm_email">("auth_sign_up", { email, password }),
+  signUp: (email: string, password: string) => invoke<"signed_in" | "confirm_email" | "local">("auth_sign_up", { email, password }),
   signIn: (email: string, password: string) => invoke<void>("auth_sign_in", { email, password }),
   resetPassword: (email: string) => invoke<void>("auth_reset_password", { email }),
   google: () => invoke<void>("auth_google"),

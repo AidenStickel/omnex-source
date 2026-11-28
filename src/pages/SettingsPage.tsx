@@ -153,7 +153,48 @@ function AccountCard() {
   return (
     <div className="card">
       <h3>Account and cloud sync</h3>
-      {!s.signedIn ? (
+      {s.localAccount ? (
+        <>
+          <div className="row">
+            <span className="grow">
+              Signed in as <strong>{s.email}</strong>
+            </span>
+            <span className="sync-pill">● Local account</span>
+          </div>
+          <p className="muted small">
+            This account is stored only on this PC, because the sync server couldn't be reached when you signed in. Your data
+            stays on this PC. To back it up and use it on other computers, sign in to the cloud once the server is reachable.
+          </p>
+          <div className="row">
+            <button
+              className="btn btn-sm btn-primary"
+              onClick={() =>
+                void account
+                  .signOut()
+                  .then(() => account.useOffline(false))
+                  .then(authChanged)
+                  .catch((e) => setMsg(errorText(e)))
+              }
+            >
+              Sign in to cloud
+            </button>
+            <button
+              className="btn btn-sm btn-ghost"
+              onClick={() =>
+                void account
+                  .signOut()
+                  .then(() => {
+                    authChanged();
+                    void load();
+                  })
+                  .catch((e) => setMsg(errorText(e)))
+              }
+            >
+              Sign out
+            </button>
+          </div>
+        </>
+      ) : !s.signedIn ? (
         <>
           <p className="muted small">
             {s.offlineChosen

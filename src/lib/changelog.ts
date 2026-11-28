@@ -16,6 +16,8 @@ export const CHANGELOG: ReleaseNote[] = [
     title: "Built-in sync server",
     highlights: [
       "Omnex now connects to your own self-hosted sync server automatically. No URL or key to paste.",
+      "Sign up and sign in work even when no server can be reached. The account is stored on this PC only, as a salted hash; your password is never saved.",
+      "Local accounts show as \"Local account\" in Settings → Account, with a \"Sign in to cloud\" button for when the server is reachable.",
       "New: Settings → Account → Change server, to switch to a hosted or public server later.",
     ],
   },

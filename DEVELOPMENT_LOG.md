@@ -1,5 +1,16 @@
 # Development log
 
+## 2026-11-28 (night): Release 4.6.1 built-in server + local accounts
+- Built in the self-hosted server URL (`http://localhost:8000`) and its public anon key as defaults (`cloud.rs` BUILT_IN_*). `cloud.url` / `cloud.anonKey` settings override them. Added Settings → Account → Change server.
+- Local accounts:
+  - If the server can't be reached, sign-up stores the account in this PC's settings as `auth.local.account.<sha256(email)[..16]>` = `salt$argon2id`.
+  - Sign-in falls back to it when the server is unreachable, or when the server rejects credentials that match a local account.
+  - No passphrase step; sign-out and "Keep me signed in" also clear the local session.
+  - `auth.*` never syncs.
+- Pitfall fixed during the work: JS `String.replace` treats `$'` in a replacement string as "text after match". Patch scripts now pass a function as the replacement.
+- Checks: 92/92 Rust tests (new local-account test); clippy shows only the older warning; build passes.
+- Not verified: the unreachable-server fallback hasn't been clicked through in the running app.
+
 ## 2026-11-28 (later): 4.6.0 published (Windows + Mac); self-hosted server running locally
 - Published v4.6.0. The live feed reports 4.6.0. The macOS run triggered by the tag passed; both .dmg files are attached to the release.
 - Installed Docker Desktop 29.9.3 (data root `N:\DockerData`) and WSL 2, with the user's approval. The user restarted and accepted Docker's terms.

@@ -20,7 +20,9 @@
 | Cloud sync | Deleting an API key on one PC does not delete it on the others; adds and changes do sync. | 4.6.x |
 | Cloud sync | A PC whose data belongs to one account can't sign in to a different account. | Add "start fresh" |
 | Cloud sync | Files over 50 MB are not uploaded (Supabase free-tier limit). | — |
-| Accounts | Until the Supabase URL and key are built into the installer, each new PC asks for them once. | After setup |
+| Accounts | The built-in server is `http://localhost:8000`, which only this PC can reach. Other computers fall back to local accounts until the server has a public address. | Cloudflare Tunnel or a VPS |
+| Accounts | Local accounts (made while the server was unreachable) don't move to the cloud by themselves. Use Settings → Account → Sign in to cloud. They can't be reset by email. | — |
+| Accounts | Several local accounts on one PC share the same Omnex data. | — |
 | Automation | A task with an unknown outcome needs a person to check it, by design. | — |
 | Themes | Aurora's frosted glass uses `backdrop-filter`, which costs GPU on low-end laptops. Use "Reduce transparency". | — |
 | Updates | The signing key has no password. | Add a password before public release |
