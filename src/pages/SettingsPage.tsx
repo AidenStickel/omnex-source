@@ -230,7 +230,55 @@ function AccountCard() {
         </>
       )}
       {msg && <p className="muted small">{msg}</p>}
-      <p className="muted small">Server: {s.configured ? s.url : "not set up"}</p>
+      <ServerPicker current={s.configured ? s.url : ""} onSaved={() => void load()} />
+    </div>
+  );
+}
+
+/** Change the sync server (hosted Supabase or your own). */
+function ServerPicker(props: { current: string; onSaved: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState("");
+  const [key, setKey] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  return (
+    <div>
+      <p className="muted small">
+        Server: {props.current || "not set up"}{" "}
+        <button className="link-btn" onClick={() => setOpen(!open)}>
+          {open ? "Cancel" : "Change server"}
+        </button>
+      </p>
+      {open && (
+        <>
+          <p className="muted small">
+            Enter your Supabase project URL (hosted or self-hosted) and its public (anon) key. Sign out first if you're
+            moving to a new server.
+          </p>
+          <div className="row">
+            <input className="input grow mono" placeholder="https://sync.example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
+          </div>
+          <div className="row">
+            <input className="input grow mono" placeholder="Public (anon) key" value={key} onChange={(e) => setKey(e.target.value)} />
+            <button
+              className="btn btn-sm"
+              onClick={() =>
+                void account
+                  .configure(url, key)
+                  .then(() => {
+                    setOpen(false);
+                    setErr(null);
+                    props.onSaved();
+                  })
+                  .catch((e) => setErr(errorText(e)))
+              }
+            >
+              Save
+            </button>
+          </div>
+          {err && <p className="error-text small">{err}</p>}
+        </>
+      )}
     </div>
   );
 }

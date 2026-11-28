@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.6.1",
+    date: "2026-11-28",
+    title: "Built-in sync server",
+    highlights: [
+      "Omnex now connects to your own self-hosted sync server automatically. No URL or key to paste.",
+      "New: Settings → Account → Change server, to switch to a hosted or public server later.",
+    ],
+  },
+  {
     version: "4.6.0",
     date: "2026-11-28",
     title: "Accounts, cloud sync and full screen",

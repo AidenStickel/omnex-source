@@ -81,10 +81,17 @@ struct Config {
     anon: String,
 }
 
+/// Built-in sync server (the owner's self-hosted Supabase, 4.6.1). A server
+/// chosen in Settings → Account overrides it. The anon key is public by
+/// design; row-level security protects the data.
+const BUILT_IN_URL: &str = "http://localhost:8000";
+const BUILT_IN_ANON: &str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzk1ODQxNDg5LCJleHAiOjE5NTM1MjE0ODl9.EkaTBDrD9rfiNiRYzy-AujStk7ugDVIoKxwmaurDPlI";
+
 fn config(db: &Db) -> Option<Config> {
     let get = |k: &str| db.setting_get(k).ok().flatten().filter(|v| !v.trim().is_empty());
-    let url = get("cloud.url").or_else(|| option_env!("OMNEX_SUPABASE_URL").map(String::from))?;
-    let anon = get("cloud.anonKey").or_else(|| option_env!("OMNEX_SUPABASE_ANON_KEY").map(String::from))?;
+    let built_in = |env: Option<&'static str>, fallback: &'static str| env.unwrap_or(fallback).to_string();
+    let url = get("cloud.url").unwrap_or_else(|| built_in(option_env!("OMNEX_SUPABASE_URL"), BUILT_IN_URL));
+    let anon = get("cloud.anonKey").unwrap_or_else(|| built_in(option_env!("OMNEX_SUPABASE_ANON_KEY"), BUILT_IN_ANON));
     Some(Config { url: url.trim_end_matches('/').to_string(), anon })
 }
 
