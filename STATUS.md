@@ -1,10 +1,10 @@
-# STATUS (generated 2026-11-28 14:12 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-11-28 14:13 by scripts/handoff-status.ps1 - do not edit by hand)
 
 Version 4.8.0 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / d5559ec Handoff: account-switch guide PDF, handoff-status.ps1 (STATUS.md), claude-profile.ps1 (shared memory), Resume here + CLAUDE.md session routine |
+| Branch / HEAD | main / 5a3762f Handoff: correct Resume here; refresh STATUS.md |
 | Sync with origin | ## main...origin/main |
 | Source version (package.json) | 4.8.0 |
 | Published version (live feed) | 4.8.0 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
@@ -19,6 +19,7 @@ Version 4.8.0 is published.
 ```
 
 ## Last commits
+- 5a3762f 2026-11-28 Handoff: correct Resume here; refresh STATUS.md
 - d5559ec 2026-11-28 Handoff: account-switch guide PDF, handoff-status.ps1 (STATUS.md), claude-profile.ps1 (shared memory), Resume here + CLAUDE.md session routine
 - 8c361a4 2026-11-28 Release 4.8.0: Local AI Center, GitHub skills and multiple connected accounts
 - b0d4ba2 2026-11-28 Release 4.7.2: Exit button in every layout menu
@@ -30,7 +31,6 @@ Version 4.8.0 is published.
 - 2100355 2026-11-28 4.7.0 WIP: local AI tuning, key deletion sync, local-to-cloud, recovery key, start fresh, server health, restore/tunnel scripts, previous versions
 - fcc0596 2026-11-28 Multi-AI backend: compare/blind/debate/consensus/review, router, fallback, personas, scoring
 - 7e40b83 2026-11-28 Merge branch 'worktree-agent-a95e9f95aecdcea37'
-- 3567719 2026-11-28 Merge branch 'worktree-agent-a60d158c21ca79d93'
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.

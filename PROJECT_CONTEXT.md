@@ -6,11 +6,10 @@ Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.
 
 1. **First:** run `scripts\handoff-status.ps1` and read `STATUS.md` (live facts: published version, uncommitted files, server health).
 2. **State at handoff:**
-   - Published: **4.7.2** (Windows + both Macs).
-   - Built, committed, tagged and pushed: **4.8.0** (Local AI Center, GitHub page + skills, multiple connected accounts). **Not published; no installer built yet.**
+   - Published: **4.8.0** (Local AI Center, GitHub page + skills, multiple connected accounts) on 2026-11-28 at 2:09 PM PT, by a parallel session. The live feed lists Windows + both Macs.
+   - Two sessions worked on this repo at the same time on Nov. 28. Before editing, run `git fetch` and `scripts\handoff-status.ps1`, and don't run two sessions on the repo at once.
    - The roadmap PDF no longer prints a "BUILT 2026-11-27" date label (committed in d5559ec with the handoff tools). Nothing else was uncommitted at handoff.
 3. **Next steps the owner will probably ask for:**
-   - Publish 4.8.0 (with the owner's OK; follow the release steps in CLAUDE.md).
    - First-use checks of 4.7/4.8 in the installed app on the PC and the Mac.
    - Next roadmap release: **4.9 Usage and cost** (the owner has no preference among 4.9, 5.0 Developer studio, 5.2 Mobile).
    - Leftovers: F5 (separate data per local account), F11 (beta channel), F18 (files over 50 MB). Paid signing is declined for now.
