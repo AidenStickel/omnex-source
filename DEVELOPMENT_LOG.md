@@ -1,5 +1,16 @@
 # Development log
 
+## 2026-11-28 (early morning): Two-computer sync working (PC + Mac)
+- Tailscale was installed on the PC (user signed in, enabled Serve/HTTPS). `tailscale serve --bg 8000` publishes the server at `https://desktop-o4rslts.tail8b74d9.ts.net`, reachable only inside the tailnet.
+- Server `.env`: `SUPABASE_PUBLIC_URL`, `SITE_URL` and `API_EXTERNAL_URL` (`/auth/v1`) were set to that URL, then the stack was recreated.
+- Result: one account; the PC and the Mac both sync (985 rows across 2 devices); the encrypted vault is created. The user confirmed both computers show their data.
+- Problems found, to fix in 4.6.2:
+  - When the cloud rejects a password but a local account matches, Omnex silently signs in locally (the Mac did this).
+  - Change server saves a truncated key without checking it, which led to 401 on every request. Test the key before saving, and prefill the built-in key.
+- `selfhost/CONNECT.txt` (URL + anon key, git-ignored) was added for copy/paste.
+- Not done: no nightly server backup schedule yet. The PC must stay on with Docker and Tailscale running.
+- Tooling note: Claude's Bash/PowerShell run inside the Claude app's MSIX container. Reads of `%APPDATA%` can hit a stale virtualized copy (`AppData\Local\Packages\Claude_*\LocalCache\Roaming`). Don't trust it for live Omnex data; check the server instead.
+
 ## 2026-11-28 (night): Mac in-app updates
 - Cause: `latest.json` had only `windows-x86_64`, and the Mac CI made no updater package, because the signing key is not on GitHub.
 - User decision: keep the private key on this PC.
