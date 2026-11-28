@@ -1,5 +1,10 @@
 # Development log
 
+## 2026-11-27 (night): 4.5.0 published; first macOS build
+- Published v4.5.0 to `AidenStickel/Omnex`. The live `latest.json` reports 4.5.0.
+- macOS workflow: switched the runner to `macos-latest` because `macos-14` was rejected. Fixed the Session Sync folder name so it splits on both `/` and `\`, which fixes a test that failed only on macOS.
+- Run 46100484774 passed. It produced unsigned .dmg files as run artifacts for Apple Silicon (6 MB) and Intel (7 MB). They have not been tried on a real Mac. They are not attached to the public release.
+
 ## 2026-11-27 (evening): Release 4.5.0
 Decisions from the user: phone app later (planned as 5.2), approve every computer action, build the Mac version on GitHub, Slack only, Session Sync per folder, global shortcuts off until set.
 
