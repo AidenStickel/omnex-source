@@ -605,7 +605,10 @@ pub async fn slack_send(app: AppHandle, channel_id: String, text: String, allow_
     if text.chars().count() > MAX_TEXT_CHARS {
         return Err(AppError::Invalid("The message is too long for Slack.".into()));
     }
-    if !allow_sensitive.unwrap_or(false)
+    // Same switch as chat: Settings → Privacy firewall.
+    let firewall_on = app.state::<Db>().setting_get("privacy.firewall").ok().flatten().as_deref() != Some("0");
+    if firewall_on
+        && !allow_sensitive.unwrap_or(false)
         && let Some(msg) = consent_error(&firewall::scan(&text))
     {
         return Err(AppError::Invalid(msg));

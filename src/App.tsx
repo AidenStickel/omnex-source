@@ -62,7 +62,7 @@ export default function App() {
     if (page === "developer" && !settings.devMode) setPage("settings");
   }, [page, settings.devMode]);
 
-  // Ctrl+1..9 jumps to a section (9 = What's New).
+  // Ctrl+1..9 jumps to the first nine sections in sidebar order.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;
