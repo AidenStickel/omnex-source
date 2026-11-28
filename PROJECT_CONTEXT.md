@@ -15,7 +15,7 @@ Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.
    - Next roadmap release: 5.0 Developer studio, 5.2 Omnex Mobile, 5.5 Orchestration, 5.8 Desktop assistant or 6.0 Ecosystem (the owner has no stated preference).
    - Leftovers: F5 (separate data per local account), F11 (beta channel), F18 (files over 50 MB).
    - Price list: `src-tauri/src/price_catalog.json` was checked Nov. 28, 2026. Gemini 4 Carbon/Argon prices rise Dec. 1, 2026, so refresh the list before relying on it.
-3b. **Requested for the next update (2026-11-28): OmniRoute integration.**
+3b. **Requested for the next update (2026-11-28): OmniRoute integration.** Part 1 (the provider + optional key) is done and unreleased; see the newest DEVELOPMENT_LOG entry for what's left.
    - Source: `N:\Downloads\omniroute-main.zip` (the owner linked github.com/ChrisCompton/omniroute; the zip is diegosouzapw/OmniRoute v3.6.1, MIT).
    - What it is: not a skill but a full AI gateway server (Next.js/TypeScript, ~2,200 files). It exposes one OpenAI-compatible endpoint (`http://localhost:20128/v1`, `API_KEY_SECRET` in .env) that routes to 60+ providers with "combos", automatic fallback and free/low-cost models. It also has an MCP server and A2A. Install: `npm install -g omniroute` then `omniroute`, or Docker.
    - **Recommended plan (Option A, small):**

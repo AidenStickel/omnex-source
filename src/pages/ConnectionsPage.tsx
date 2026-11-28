@@ -507,12 +507,14 @@ function ProviderRow(props: {
 
   const menu: MenuItem[] = [];
   if (canTest) menu.push({ label: "Test connection", onClick: () => void runTest(), disabled: testDisabled });
-  if (p.needsKey) menu.push({ label: p.hasKey ? "Replace key…" : "Add key…", onClick: () => setOpen(true) });
+  // OmniRoute: optional key (its API_KEY_SECRET).
+  const keyOptional = p.id === "omniroute";
+  if (p.needsKey || keyOptional) menu.push({ label: p.hasKey ? "Replace key…" : keyOptional ? "Add key (optional)…" : "Add key…", onClick: () => setOpen(true) });
   if (endpointEditable) menu.push({ label: "Edit endpoint…", onClick: () => setOpen(true) });
   if (endpointEditable && p.endpoint !== p.defaultEndpoint) menu.push({ label: "Reset endpoint", onClick: () => void resetEndpoint() });
   if (isSub && p.available) menu.push({ label: "Sign in with a different account…", onClick: flow.signInOther });
   if (isSub) menu.push({ label: "Check again", onClick: onChanged });
-  if (p.needsKey && p.hasKey) menu.push({ label: "Remove key", onClick: () => void removeKey(), danger: true });
+  if ((p.needsKey || keyOptional) && p.hasKey) menu.push({ label: "Remove key", onClick: () => void removeKey(), danger: true });
 
   const note = flow.watching ? { text: "Waiting for you to finish…", tone: "muted" as Tone } : flow.msg ? { text: flow.msg, tone: "muted" as Tone } : test;
 
@@ -552,7 +554,7 @@ function ProviderRow(props: {
       ) : endpointEditable ? (
         <EndpointField p={p} onChanged={onChanged} />
       ) : null}
-      {p.needsKey && <KeyField key={String(p.hasKey)} p={p} onChanged={onChanged} />}
+      {(p.needsKey || p.id === "omniroute") && <KeyField key={String(p.hasKey)} p={p} onChanged={onChanged} />}
       {canTest && (
         <div className="row">
           <button className="btn btn-sm" onClick={() => void runTest()} disabled={testDisabled}>

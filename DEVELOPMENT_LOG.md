@@ -1,5 +1,21 @@
 # Development log
 
+## 2026-11-28: OmniRoute integration, part 1 (unreleased)
+- The owner approved the plan in PROJECT_CONTEXT.md "Resume here" 3b.
+- Done:
+  - ProviderDef "omniroute" (OpenAI-compatible, `http://localhost:20128/v1`, Kind::Cloud so the firewall and offline switch apply, 128k context).
+  - Optional key: in CREDENTIAL_PROVIDERS; `gateway::key_for` reads it when saved.
+  - Priced at $0 unless overridden.
+  - Connections shows an optional key field and menu items for it.
+  - 137 Rust tests pass; tsc passes.
+- Not done (next session):
+  - Local AI Center detect/start/stop for the `omniroute` CLI. It's an npm global (`%APPDATA%
+pmomniroute.cmd`); local_server.rs is shell-free, so it needs a safe way to launch the .cmd or `node <global>/omniroute/bin/omniroute.mjs`.
+  - A dedicated icon (it falls back to a monogram).
+  - Confirm that the provider status shows hasKey for omniroute.
+  - Release 4.10.0 (version bump, changelog, roadmap entry).
+  - Nobody has run OmniRoute itself yet; it needs `npm install -g omniroute` with the owner's OK.
+
 ## 2026-11-28: Release 4.9.0 Usage and cost
 - Owner choices: subscriptions preset for Claude/ChatGPT/Gemini plus custom ones; a built-in price list with an "as of" date and overrides; savings compared with the most-used cloud model.
 - `usage.rs`:

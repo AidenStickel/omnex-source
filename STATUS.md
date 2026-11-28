@@ -1,10 +1,10 @@
-# STATUS (generated 2026-11-28 14:52 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-11-28 15:05 by scripts/handoff-status.ps1 - do not edit by hand)
 
 Version 4.9.0 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / 854d899 Release 4.9.0: Usage and cost (analytics, subscriptions, price list, forecast, cost preview, task cost caps, CSV/PDF export); fix Exit icon |
+| Branch / HEAD | main / 95a7c31 Plan: OmniRoute integration for the next update (Resume here) |
 | Sync with origin | ## main...origin/main |
 | Source version (package.json) | 4.9.0 |
 | Published version (live feed) | 4.9.0 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
@@ -15,9 +15,18 @@ Version 4.9.0 is published.
 | Newest server backup | omnex-db-20261128-023000.sql.gz (2026-11-28 02:30) |
 
 ## Uncommitted changes
-None.
+```nM DEVELOPMENT_LOG.md
+ M PROJECT_CONTEXT.md
+ M src-tauri/src/gateway.rs
+ M src-tauri/src/pricing.rs
+ M src-tauri/src/providers/mod.rs
+ M src-tauri/src/security.rs
+ M src/pages/ConnectionsPage.tsx
+```
 
 ## Last commits
+- 95a7c31 2026-11-28 Plan: OmniRoute integration for the next update (Resume here)
+- 266f7af 2026-11-28 Status: 4.9.0 published
 - 854d899 2026-11-28 Release 4.9.0: Usage and cost (analytics, subscriptions, price list, forecast, cost preview, task cost caps, CSV/PDF export); fix Exit icon
 - df196f9 2026-11-28 Guide: step-by-step second-account sign-in
 - 4458fc8 2026-11-28 Handoff: 4.8.0 is published; note parallel sessions
@@ -28,8 +37,6 @@ None.
 - 0a116b4 2026-11-28 Release 4.7.1: strict usage-limit detection (fixes false alert), bell and avatar inside each layout's navigation
 - 2ee71ff 2026-11-28 Release 4.7.0: notifications, usage alerts + countdown, saved accounts + profile, live sync, Multi-AI, Orbit/Workbench themes, Connections blocks, Mac move fix, account and server tools
 - b1e5007 2026-11-28 Merge branch 'worktree-agent-a4e79b2bb34b22f3e'
-- f4e86c3 2026-11-28 Multi-AI page, chat Auto/fallback/personas/votes, send to both panes, settings card
-- 36777d5 2026-11-28 4.7.0 WIP: pin notification bar, fix bell visibility
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.

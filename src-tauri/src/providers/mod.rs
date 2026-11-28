@@ -60,6 +60,9 @@ pub const PROVIDERS: &[ProviderDef] = &[
     ProviderDef { id: "openrouter", label: "OpenRouter", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://openrouter.ai/api/v1", needs_key: true, default_context: 128_000 },
     ProviderDef { id: "mistral", label: "Mistral", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://api.mistral.ai/v1", needs_key: true, default_context: 32_000 },
     ProviderDef { id: "deepseek", label: "DeepSeek", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://api.deepseek.com/v1", needs_key: true, default_context: 64_000 },
+    // 4.10: OmniRoute gateway (github.com/diegosouzapw/OmniRoute) running on this PC.
+    // Cloud kind: it forwards prompts to internet providers, so the firewall and offline switch apply.
+    ProviderDef { id: "omniroute", label: "OmniRoute (AI gateway)", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "http://localhost:20128/v1", needs_key: false, default_context: 128_000 },
 ];
 
 /// Subscription-bridge providers use the user's plan limits, not per-request billing.

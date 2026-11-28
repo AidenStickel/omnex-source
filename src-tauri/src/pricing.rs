@@ -52,6 +52,10 @@ pub fn price(db: &Db, provider_id: &str, model: &str, kind: Kind) -> Option<Pric
     {
         return Some(Price { input_per_m: i, output_per_m: o });
     }
+    // OmniRoute routes to free/low-cost upstreams; $0 unless the user sets prices.
+    if provider_id == "omniroute" {
+        return Some(Price { input_per_m: 0.0, output_per_m: 0.0 });
+    }
     if provider_id == "anthropic" {
         return CLAUDE.iter().find(|(id, _, _)| *id == model).map(|&(_, i, o)| Price { input_per_m: i, output_per_m: o });
     }

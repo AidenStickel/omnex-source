@@ -93,6 +93,8 @@ pub fn endpoint(db: &Db, d: &ProviderDef) -> String {
 pub fn key_for(db: &Db, d: &ProviderDef) -> AppResult<Option<String>> {
     if let Some(secret) = crate::accounts::secret(d.id)? { return Ok(Some(secret)); }
     if d.id == "lmstudio" && providers::is_loopback(&endpoint(db,d)) { return Ok(crate::security::misc_entry("integration:lmstudio")?.get_password().ok()); }
+    // OmniRoute: optional key (its API_KEY_SECRET), used only when saved.
+    if d.id == "omniroute" { return security::read(d.id); }
     if !d.needs_key { return Ok(None); }
     security::read(d.id)
 }
