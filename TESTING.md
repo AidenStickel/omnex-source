@@ -4,7 +4,7 @@
 | Command | Covers | 2026-11-27 result |
 |---|---|---|
 | `npm run build` | TypeScript strict type check, Vite production build | Pass |
-| `cargo test` (src-tauri) | Migrations, adapters, automation state machine, usage-limit parsing, session sync, computer-action parsing and folder grants, CLI quoting | 80/80 pass (4.5.0) |
+| `cargo test` (src-tauri) | Migrations, adapters, automation state machine, usage-limit parsing, session sync, computer-action parsing and folder grants, CLI quoting | 91/91 pass (4.6.0): adds sync outbox triggers, newest-edit-wins apply, gid rows and blobs, local-only settings, E2E vault crypto, PKCE (RFC 7636 vector), OAuth callback parsing |
 | `cargo clippy --all-targets` | Rust lint | Clean after fixes |
 | `node docs/build-roadmap-pdf.mjs` | Every feature assigned to exactly one release | Pass (125 features, 15 releases) |
 

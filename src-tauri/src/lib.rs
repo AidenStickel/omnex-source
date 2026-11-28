@@ -1,5 +1,6 @@
 mod actions;
 mod attachments;
+mod cloud;
 mod automation;
 mod backup;
 mod commands;
@@ -21,6 +22,7 @@ mod security;
 mod session_sync;
 mod stats;
 mod storage;
+mod sync;
 mod templates;
 
 use tauri::Manager;
@@ -49,8 +51,11 @@ pub fn run() {
             app.manage(gateway::ModelCache::default());
             app.manage(automation::Automation::default());
             app.manage(desktop::TrayState::default());
+            app.manage(cloud::Cloud::default());
             automation::start(app.handle().clone());
             session_sync::start(app.handle().clone());
+            cloud::start(app.handle().clone());
+            desktop::apply_fullscreen(app.handle());
             if let Err(e) = desktop::setup(app.handle()) {
                 eprintln!("tray setup failed: {e}");
             }
@@ -131,6 +136,18 @@ pub fn run() {
             limits::usage_meter,
             limits::usage_limit_clear,
             desktop::shortcuts_set,
+            desktop::window_fullscreen,
+            cloud::auth_status,
+            cloud::auth_configure,
+            cloud::auth_sign_up,
+            cloud::auth_sign_in,
+            cloud::auth_reset_password,
+            cloud::auth_google,
+            cloud::auth_sign_out,
+            cloud::auth_use_offline,
+            cloud::sync_now,
+            cloud::vault_create,
+            cloud::vault_unlock,
             session_sync::session_sync_folders,
             session_sync::session_sync_set,
             session_sync::session_sync_now,

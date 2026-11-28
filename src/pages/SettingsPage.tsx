@@ -3,6 +3,8 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { Page } from "../components/Sidebar";
 import { api, center, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
 import { useSettings, type Theme } from "../lib/settings";
+import { listen } from "@tauri-apps/api/event";
+import { account, SYNC_CHANGED, type AuthStatus } from "../lib/account";
 import { playIntroSound } from "../lib/sound";
 import { UPDATE_REPO } from "../lib/updater";
 import type { UpdaterState } from "../lib/useUpdater";
@@ -124,6 +126,137 @@ function PrivacySpending() {
         </table>
       )}
       {msg && <p className="muted small">{msg}</p>}
+    </div>
+  );
+}
+
+
+/** 4.6: account, cloud sync status and the sync passphrase. */
+function AccountCard() {
+  const [s, setS] = useState<AuthStatus | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [pass, setPass] = useState("");
+  const load = () => account.status().then(setS).catch(() => {});
+  useEffect(() => {
+    void load();
+    const un = listen(SYNC_CHANGED, () => void load());
+    const t = window.setInterval(() => void load(), 5000);
+    return () => {
+      void un.then((f) => f());
+      window.clearInterval(t);
+    };
+  }, []);
+  if (!s) return null;
+  const sync = s.sync;
+  const label: Record<string, string> = { idle: "Synced", syncing: "Syncing…", error: "Sync error", offline: "Paused (offline mode)", off: "Not syncing", "": "Starting…" };
+  const authChanged = () => window.dispatchEvent(new Event("omnex:auth-changed"));
+  return (
+    <div className="card">
+      <h3>Account and cloud sync</h3>
+      {!s.signedIn ? (
+        <>
+          <p className="muted small">
+            {s.offlineChosen
+              ? "You're using Omnex offline on this PC. Sign in to back up everything to the cloud and use it on your other computers."
+              : "Not signed in."}
+          </p>
+          <button className="btn btn-primary" onClick={() => void account.useOffline(false).then(authChanged)}>
+            Sign in or create account
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="row">
+            <span className="grow">
+              Signed in as <strong>{s.email}</strong>
+            </span>
+            <span className={`sync-pill ${sync.state}`}>● {label[sync.state] ?? sync.state}</span>
+          </div>
+          <p className="muted small">
+            Everything syncs: chats, projects, memories, knowledge, tasks, templates, settings, attachments and snapshots.
+            {sync.lastSyncAt > 0 && ` Last sync ${new Date(sync.lastSyncAt).toLocaleTimeString()}.`}
+            {sync.pending > 0 && ` ${sync.pending} change${sync.pending === 1 ? "" : "s"} waiting to upload.`}
+          </p>
+          {sync.lastError && <p className="error-text small">{sync.lastError}</p>}
+          <div className="row">
+            <button className="btn btn-sm" onClick={() => void account.syncNow()}>
+              Sync now
+            </button>
+            <button
+              className="btn btn-sm btn-ghost"
+              onClick={() =>
+                void account
+                  .signOut()
+                  .then(() => {
+                    setMsg("Signed out. Your data stays on this PC.");
+                    authChanged();
+                    void load();
+                  })
+                  .catch((e) => setMsg(errorText(e)))
+              }
+            >
+              Sign out
+            </button>
+          </div>
+          <h3 style={{ marginTop: 16 }}>API keys and tokens</h3>
+          {sync.vaultUnlocked ? (
+            <p className="muted small">✓ Encrypted with your sync passphrase and synced. The cloud can't read them.</p>
+          ) : (
+            <>
+              <p className="muted small">
+                {sync.hasVault
+                  ? "Enter your sync passphrase to restore your keys on this computer."
+                  : "Choose a sync passphrase to sync your keys end-to-end encrypted. Until then, keys stay on this PC."}
+              </p>
+              <div className="row">
+                <input className="input grow" type="password" placeholder="Sync passphrase (8+ characters)" value={pass} onChange={(e) => setPass(e.target.value)} />
+                <button
+                  className="btn btn-sm"
+                  disabled={pass.length < 8}
+                  onClick={() =>
+                    void (sync.hasVault ? account.vaultUnlock(pass).then((n) => setMsg(`Restored ${n} key${n === 1 ? "" : "s"}.`)) : account.vaultCreate(pass).then(() => setMsg("Keys are now synced, encrypted.")))
+                      .then(() => {
+                        setPass("");
+                        void load();
+                      })
+                      .catch((e) => setMsg(errorText(e)))
+                  }
+                >
+                  {sync.hasVault ? "Unlock" : "Set passphrase"}
+                </button>
+              </div>
+            </>
+          )}
+        </>
+      )}
+      {msg && <p className="muted small">{msg}</p>}
+      <p className="muted small">Server: {s.configured ? s.url : "not set up"}</p>
+    </div>
+  );
+}
+
+/** 4.6: full screen (on by default at launch; F11 toggles). */
+function DisplayCard() {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    api.settingsAll().then((v) => setOn(v["ui.fullscreen"] !== "0")).catch(() => {});
+  }, []);
+  return (
+    <div className="card">
+      <h3>Display</h3>
+      <label className="row toggle">
+        <input
+          type="checkbox"
+          checked={on}
+          onChange={(e) => {
+            const next = e.target.checked;
+            setOn(next);
+            void center.fullscreen(next, true).catch(() => {});
+          }}
+        />
+        Full screen (Omnex opens in full screen every time)
+      </label>
+      <p className="muted small">Press F11 any time to switch between full screen and a window.</p>
     </div>
   );
 }
@@ -339,6 +472,10 @@ export function SettingsPage(props: {
           </label>
         )}
       </div>
+
+      <AccountCard />
+
+      <DisplayCard />
 
       <PrivacySpending />
 

@@ -180,3 +180,31 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, state: ShortcutState) {
         _ => {}
     }
 }
+
+// ---------- Full screen (4.6) ----------
+
+/// Setting key; full screen is on unless the user turned it off.
+pub const FULLSCREEN_KEY: &str = "ui.fullscreen";
+
+pub fn fullscreen_wanted(db: &Db) -> bool {
+    db.setting_get(FULLSCREEN_KEY).ok().flatten().as_deref() != Some("0")
+}
+
+/// Applies the saved full-screen choice to the main window at launch.
+pub fn apply_fullscreen(app: &AppHandle) {
+    let on = fullscreen_wanted(&app.state::<Db>());
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_fullscreen(on);
+    }
+}
+
+/// Sets full screen for the calling window. `remember` saves it as the launch default.
+#[tauri::command]
+pub fn window_fullscreen(app: AppHandle, window: tauri::WebviewWindow, on: Option<bool>, remember: bool) -> crate::error::AppResult<bool> {
+    let next = on.unwrap_or_else(|| !window.is_fullscreen().unwrap_or(false));
+    window.set_fullscreen(next).map_err(|e| crate::error::AppError::Invalid(e.to_string()))?;
+    if remember {
+        app.state::<Db>().setting_set(FULLSCREEN_KEY, if next { "1" } else { "0" })?;
+    }
+    Ok(next)
+}

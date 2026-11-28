@@ -8,6 +8,18 @@ use crate::error::{AppError, AppResult};
 
 const SERVICE: &str = "Omnex";
 
+/// Set when a secret changes so cloud sync re-uploads the encrypted bundle.
+pub static VAULT_DIRTY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn mark_dirty() {
+    VAULT_DIRTY.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// Any Omnex secret that is not a provider key (sign-in session, sync key).
+pub fn misc_entry(name: &str) -> AppResult<keyring::Entry> {
+    keyring::Entry::new(SERVICE, name).map_err(|e| AppError::Vault(e.to_string()))
+}
+
 /// Provider IDs allowed to hold a credential. Anything else is rejected so the
 /// frontend cannot write arbitrary Credential Manager entries.
 pub const CREDENTIAL_PROVIDERS: &[&str] = &["openai", "anthropic", "gemini", "openrouter", "mistral", "deepseek", "slack"];
@@ -44,13 +56,24 @@ pub fn store(provider_id: &str, secret: &str) -> AppResult<()> {
     if secret.len() < 8 || secret.len() > 4096 || secret.chars().any(char::is_whitespace) {
         return Err(AppError::Invalid("That does not look like an API key.".into()));
     }
+    entry(provider_id)?.set_password(secret).map_err(|e| AppError::Vault(e.to_string()))?;
+    mark_dirty();
+    Ok(())
+}
+
+/// Writes a secret restored from the encrypted cloud bundle (no re-upload).
+pub fn store_synced(provider_id: &str, secret: &str) -> AppResult<()> {
+    check_provider(provider_id)?;
     entry(provider_id)?.set_password(secret).map_err(|e| AppError::Vault(e.to_string()))
 }
 
 pub fn delete(provider_id: &str) -> AppResult<()> {
     check_provider(provider_id)?;
     match entry(provider_id)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Ok(()) | Err(keyring::Error::NoEntry) => {
+            mark_dirty();
+            Ok(())
+        }
         Err(e) => Err(AppError::Vault(e.to_string())),
     }
 }

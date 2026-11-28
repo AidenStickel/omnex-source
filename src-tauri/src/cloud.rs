@@ -1,0 +1,787 @@
+//! Accounts and cloud sync (release 4.6), the network half.
+//!
+//! Supabase (hosted or self-hosted) provides sign-in (email + password, Google
+//! via PKCE in the system browser), a `omnex_rows` table holding the latest
+//! state of every synced row, private file storage for attachments and
+//! snapshots, and `omnex_vault`, which holds only an encrypted secrets bundle.
+//! See docs/cloud/supabase-schema.sql and docs/cloud/SETUP.md.
+//!
+//! Nothing here runs unless the user signs in. The offline switch stops sync.
+
+use std::sync::Mutex;
+use std::sync::atomic::Ordering;
+use std::time::Duration;
+
+use base64::Engine;
+use base64::engine::general_purpose::{STANDARD as B64, URL_SAFE_NO_PAD as B64URL};
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_opener::OpenerExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+use crate::error::{AppError, AppResult};
+use crate::security;
+use crate::storage::{Db, now_ms};
+use crate::sync::{Incoming, Outgoing, e2e};
+
+/// Loopback port for Google sign-in. Add http://127.0.0.1:53682/callback to
+/// the Supabase redirect allow-list.
+pub const CALLBACK_PORT: u16 = 53682;
+const BUCKET: &str = "omnex-files";
+const MAX_FILE: u64 = 50 * 1024 * 1024;
+const PULL_PAGE: usize = 500;
+const PULL_OVERLAP: i64 = 200;
+pub const SYNC_CHANGED: &str = "omnex://sync-changed";
+
+#[derive(Clone, Serialize, Deserialize)]
+struct Session {
+    access_token: String,
+    refresh_token: String,
+    expires_at: i64,
+    user_id: String,
+    email: String,
+}
+
+#[derive(Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncStatus {
+    /// off | idle | syncing | error | offline
+    pub state: String,
+    pub last_sync_at: i64,
+    pub pending: i64,
+    pub last_error: Option<String>,
+    pub needs_passphrase: bool,
+    pub has_vault: bool,
+    pub vault_unlocked: bool,
+}
+
+#[derive(Default)]
+pub struct Cloud {
+    session: Mutex<Option<Session>>,
+    status: Mutex<SyncStatus>,
+    wake: tokio::sync::Notify,
+    busy: tokio::sync::Mutex<()>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AuthStatus {
+    pub configured: bool,
+    pub url: String,
+    pub signed_in: bool,
+    pub email: Option<String>,
+    pub offline_chosen: bool,
+    pub sync: SyncStatus,
+}
+
+struct Config {
+    url: String,
+    anon: String,
+}
+
+fn config(db: &Db) -> Option<Config> {
+    let get = |k: &str| db.setting_get(k).ok().flatten().filter(|v| !v.trim().is_empty());
+    let url = get("cloud.url").or_else(|| option_env!("OMNEX_SUPABASE_URL").map(String::from))?;
+    let anon = get("cloud.anonKey").or_else(|| option_env!("OMNEX_SUPABASE_ANON_KEY").map(String::from))?;
+    Some(Config { url: url.trim_end_matches('/').to_string(), anon })
+}
+
+fn check_url(url: &str) -> AppResult<()> {
+    let u = reqwest::Url::parse(url).map_err(|_| AppError::Invalid("That is not a valid server address.".into()))?;
+    let local = matches!(u.host_str(), Some("localhost") | Some("127.0.0.1"));
+    if u.scheme() == "https" || (u.scheme() == "http" && local) {
+        Ok(())
+    } else {
+        Err(AppError::Invalid("The server address must start with https:// (http:// only for localhost).".into()))
+    }
+}
+
+fn http() -> &'static reqwest::Client {
+    crate::providers::http()
+}
+
+fn err_text(v: &Value, status: reqwest::StatusCode) -> String {
+    for k in ["error_description", "msg", "message", "error"] {
+        if let Some(s) = v.get(k).and_then(Value::as_str) {
+            return s.to_string();
+        }
+    }
+    format!("The cloud server answered {status}.")
+}
+
+async fn read_json(resp: reqwest::Response) -> AppResult<Value> {
+    let status = resp.status();
+    let text = resp.text().await.map_err(|e| AppError::Invalid(e.to_string()))?;
+    let v: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
+    if status.is_success() { Ok(v) } else { Err(AppError::Invalid(err_text(&v, status))) }
+}
+
+fn net(e: reqwest::Error) -> AppError {
+    AppError::Invalid(format!("Could not reach the cloud server: {e}"))
+}
+
+fn session_from(v: &Value) -> AppResult<Session> {
+    let s = |k: &str| v.get(k).and_then(Value::as_str).map(String::from);
+    let user = v.get("user").cloned().unwrap_or(Value::Null);
+    Ok(Session {
+        access_token: s("access_token").ok_or_else(|| AppError::Invalid("Sign-in did not return a session.".into()))?,
+        refresh_token: s("refresh_token").unwrap_or_default(),
+        expires_at: now_ms() + v.get("expires_in").and_then(Value::as_i64).unwrap_or(3600) * 1000,
+        user_id: user.get("id").and_then(Value::as_str).unwrap_or_default().to_string(),
+        email: user.get("email").and_then(Value::as_str).unwrap_or_default().to_string(),
+    })
+}
+
+// ---------- session persistence (refresh token lives in the OS credential store) ----------
+
+fn save_session(s: Option<&Session>) {
+    let Ok(e) = security::misc_entry("auth:session") else { return };
+    match s {
+        Some(s) => {
+            let _ = e.set_password(&serde_json::to_string(s).unwrap_or_default());
+        }
+        None => {
+            let _ = e.delete_credential();
+        }
+    }
+}
+
+fn load_session() -> Option<Session> {
+    let e = security::misc_entry("auth:session").ok()?;
+    serde_json::from_str(&e.get_password().ok()?).ok()
+}
+
+impl Cloud {
+    fn current(&self) -> Option<Session> {
+        self.session.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+    fn set(&self, s: Option<Session>) {
+        save_session(s.as_ref());
+        *self.session.lock().unwrap_or_else(|e| e.into_inner()) = s;
+    }
+    fn status(&self) -> SyncStatus {
+        self.status.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+    fn update(&self, f: impl FnOnce(&mut SyncStatus)) {
+        f(&mut self.status.lock().unwrap_or_else(|e| e.into_inner()));
+    }
+}
+
+/// A valid access token, refreshing it when it is about to expire.
+async fn access(app: &AppHandle) -> AppResult<(Config, Session)> {
+    let db = app.state::<Db>();
+    let cfg = config(&db).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
+    let cloud = app.state::<Cloud>();
+    let s = cloud.current().ok_or_else(|| AppError::Invalid("Not signed in.".into()))?;
+    if s.expires_at - now_ms() > 60_000 {
+        return Ok((cfg, s));
+    }
+    let resp = http()
+        .post(format!("{}/auth/v1/token?grant_type=refresh_token", cfg.url))
+        .header("apikey", &cfg.anon)
+        .json(&json!({ "refresh_token": s.refresh_token }))
+        .send()
+        .await
+        .map_err(net)?;
+    let status = resp.status();
+    match read_json(resp).await {
+        Ok(v) => {
+            let fresh = session_from(&v)?;
+            cloud.set(Some(fresh.clone()));
+            Ok((cfg, fresh))
+        }
+        Err(e) => {
+            if status.as_u16() == 400 || status.as_u16() == 401 {
+                cloud.set(None); // refresh token revoked or expired: sign in again
+            }
+            Err(e)
+        }
+    }
+}
+
+fn authed(req: reqwest::RequestBuilder, cfg: &Config, s: &Session) -> reqwest::RequestBuilder {
+    req.header("apikey", &cfg.anon).bearer_auth(&s.access_token)
+}
+
+/// Finishes any sign-in: refuses an account other than the one this
+/// computer's data already belongs to, then stores the session.
+async fn finish_sign_in(app: &AppHandle, s: Session) -> AppResult<()> {
+    let db = app.state::<Db>();
+    if let Some(owner) = db.sync_get("user")
+        && owner != s.user_id
+    {
+        return Err(AppError::Invalid(
+            "This computer's Omnex data already belongs to another account. Sign in with that account to keep the data separate.".into(),
+        ));
+    }
+    if db.sync_get("user").is_none() {
+        db.sync_put("user", &s.user_id)?;
+        db.sync_put("last_seq", "0")?;
+        db.sync_enqueue_all()?;
+    }
+    db.setting_set("auth.offline", "0")?;
+    db.audit("auth.sign_in", &s.email)?;
+    app.state::<Cloud>().set(Some(s));
+    app.state::<Cloud>().wake.notify_one();
+    Ok(())
+}
+
+// ---------- commands: account ----------
+
+#[tauri::command]
+pub fn auth_status(app: AppHandle) -> AuthStatus {
+    let db = app.state::<Db>();
+    let cloud = app.state::<Cloud>();
+    let cfg = config(&db);
+    let s = cloud.current();
+    let mut sync = cloud.status();
+    sync.pending = db.sync_pending();
+    AuthStatus {
+        configured: cfg.is_some(),
+        url: cfg.map(|c| c.url).unwrap_or_default(),
+        signed_in: s.is_some(),
+        email: s.map(|s| s.email),
+        offline_chosen: db.setting_get("auth.offline").ok().flatten().as_deref() == Some("1"),
+        sync,
+    }
+}
+
+/// Points Omnex at a Supabase project (hosted or self-hosted). The public
+/// ("anon") key is not a secret; row-level security protects the data.
+#[tauri::command]
+pub fn auth_configure(app: AppHandle, url: String, anon_key: String) -> AppResult<()> {
+    let url = url.trim().trim_end_matches('/').to_string();
+    check_url(&url)?;
+    let key = anon_key.trim();
+    if key.len() < 20 || key.chars().any(char::is_whitespace) {
+        return Err(AppError::Invalid("That does not look like a Supabase public key.".into()));
+    }
+    let db = app.state::<Db>();
+    db.setting_set("cloud.url", &url)?;
+    db.setting_set("cloud.anonKey", key)?;
+    Ok(())
+}
+
+fn check_email(email: &str) -> AppResult<String> {
+    let e = email.trim().to_lowercase();
+    if e.len() < 5 || !e.contains('@') || e.contains(char::is_whitespace) {
+        return Err(AppError::Invalid("Enter a valid email address.".into()));
+    }
+    Ok(e)
+}
+
+#[tauri::command]
+pub async fn auth_sign_up(app: AppHandle, email: String, password: String) -> AppResult<String> {
+    let email = check_email(&email)?;
+    if password.chars().count() < 8 {
+        return Err(AppError::Invalid("Use a password of at least 8 characters.".into()));
+    }
+    let cfg = config(&app.state::<Db>()).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
+    let v = read_json(
+        http().post(format!("{}/auth/v1/signup", cfg.url)).header("apikey", &cfg.anon).json(&json!({ "email": email, "password": password })).send().await.map_err(net)?,
+    )
+    .await?;
+    if v.get("access_token").is_some() {
+        finish_sign_in(&app, session_from(&v)?).await?;
+        Ok("signed_in".into())
+    } else {
+        Ok("confirm_email".into())
+    }
+}
+
+#[tauri::command]
+pub async fn auth_sign_in(app: AppHandle, email: String, password: String) -> AppResult<()> {
+    let email = check_email(&email)?;
+    let cfg = config(&app.state::<Db>()).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
+    let v = read_json(
+        http()
+            .post(format!("{}/auth/v1/token?grant_type=password", cfg.url))
+            .header("apikey", &cfg.anon)
+            .json(&json!({ "email": email, "password": password }))
+            .send()
+            .await
+            .map_err(net)?,
+    )
+    .await?;
+    finish_sign_in(&app, session_from(&v)?).await
+}
+
+#[tauri::command]
+pub async fn auth_reset_password(app: AppHandle, email: String) -> AppResult<()> {
+    let email = check_email(&email)?;
+    let cfg = config(&app.state::<Db>()).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
+    read_json(http().post(format!("{}/auth/v1/recover", cfg.url)).header("apikey", &cfg.anon).json(&json!({ "email": email })).send().await.map_err(net)?)
+        .await?;
+    Ok(())
+}
+
+/// PKCE verifier and its S256 challenge.
+pub fn pkce_pair() -> (String, String) {
+    use chacha20poly1305::aead::OsRng;
+    use chacha20poly1305::aead::rand_core::RngCore;
+    let mut b = [0u8; 32];
+    OsRng.fill_bytes(&mut b);
+    let verifier = B64URL.encode(b);
+    (verifier.clone(), pkce_challenge(&verifier))
+}
+
+pub fn pkce_challenge(verifier: &str) -> String {
+    B64URL.encode(Sha256::digest(verifier.as_bytes()))
+}
+
+/// Pulls `code` (or an error message) out of the browser's request line.
+pub fn parse_callback(request: &str) -> Result<String, String> {
+    let line = request.lines().next().unwrap_or("");
+    let path = line.split_whitespace().nth(1).unwrap_or("");
+    let url = reqwest::Url::parse(&format!("http://127.0.0.1{path}")).map_err(|_| "Bad sign-in response.".to_string())?;
+    if url.path() != "/callback" {
+        return Err("Unexpected sign-in response.".into());
+    }
+    let mut code = None;
+    let mut error = None;
+    for (k, v) in url.query_pairs() {
+        match k.as_ref() {
+            "code" => code = Some(v.into_owned()),
+            "error_description" => error = Some(v.into_owned()),
+            "error" if error.is_none() => error = Some(v.into_owned()),
+            _ => {}
+        }
+    }
+    code.ok_or_else(|| error.unwrap_or_else(|| "Sign-in was cancelled.".into()))
+}
+
+/// Google sign-in: opens the system browser and waits (up to 3 minutes) for
+/// the redirect on 127.0.0.1. Omnex never sees the Google password.
+#[tauri::command]
+pub async fn auth_google(app: AppHandle) -> AppResult<()> {
+    let cfg = config(&app.state::<Db>()).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", CALLBACK_PORT))
+        .await
+        .map_err(|_| AppError::Invalid(format!("Port {CALLBACK_PORT} is busy. Close other sign-in windows and try again.")))?;
+    let (verifier, challenge) = pkce_pair();
+    let redirect = format!("http://127.0.0.1:{CALLBACK_PORT}/callback");
+    let url = reqwest::Url::parse_with_params(
+        &format!("{}/auth/v1/authorize", cfg.url),
+        &[("provider", "google"), ("redirect_to", redirect.as_str()), ("code_challenge", challenge.as_str()), ("code_challenge_method", "s256")],
+    )
+    .map_err(|e| AppError::Invalid(e.to_string()))?;
+    app.opener().open_url(url.to_string(), None::<&str>).map_err(|e| AppError::Invalid(e.to_string()))?;
+
+    let code = tokio::time::timeout(Duration::from_secs(180), async {
+        loop {
+            let (mut sock, _) = listener.accept().await.map_err(|e| AppError::Invalid(e.to_string()))?;
+            let mut buf = vec![0u8; 8192];
+            let n = sock.read(&mut buf).await.unwrap_or(0);
+            let req = String::from_utf8_lossy(&buf[..n]).to_string();
+            if req.starts_with("GET /favicon") {
+                let _ = sock.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n").await;
+                continue;
+            }
+            let result = parse_callback(&req);
+            let body = match &result {
+                Ok(_) => "<h2>Signed in to Omnex.</h2><p>You can close this tab and go back to Omnex.</p>".to_string(),
+                Err(e) => format!("<h2>Sign-in did not finish.</h2><p>{}</p>", e.replace('<', "&lt;")),
+            };
+            let page = format!(
+                "<!doctype html><meta charset=utf-8><title>Omnex</title><body style=\"font-family:system-ui;background:#0f0d17;color:#ece9f6;padding:48px\">{body}</body>"
+            );
+            let _ = sock
+                .write_all(format!("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{page}", page.len()).as_bytes())
+                .await;
+            return result.map_err(AppError::Invalid);
+        }
+    })
+    .await
+    .map_err(|_| AppError::Invalid("Google sign-in timed out. Try again.".into()))??;
+
+    let v = read_json(
+        http()
+            .post(format!("{}/auth/v1/token?grant_type=pkce", cfg.url))
+            .header("apikey", &cfg.anon)
+            .json(&json!({ "auth_code": code, "code_verifier": verifier }))
+            .send()
+            .await
+            .map_err(net)?,
+    )
+    .await?;
+    finish_sign_in(&app, session_from(&v)?).await
+}
+
+/// Signs out on this computer. Local data stays; it belongs to this account.
+#[tauri::command]
+pub async fn auth_sign_out(app: AppHandle) -> AppResult<()> {
+    if let Ok((cfg, s)) = access(&app).await {
+        let _ = authed(http().post(format!("{}/auth/v1/logout", cfg.url)), &cfg, &s).send().await;
+    }
+    app.state::<Cloud>().set(None);
+    app.state::<Cloud>().update(|st| *st = SyncStatus { state: "off".into(), ..Default::default() });
+    app.state::<Db>().audit("auth.sign_out", "")?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn auth_use_offline(app: AppHandle, on: bool) -> AppResult<()> {
+    app.state::<Db>().setting_set("auth.offline", if on { "1" } else { "0" })
+}
+
+// ---------- commands: sync + vault ----------
+
+#[tauri::command]
+pub fn sync_now(app: AppHandle) {
+    app.state::<Cloud>().wake.notify_one();
+}
+
+fn vault_key() -> Option<[u8; 32]> {
+    let e = security::misc_entry("sync:vaultkey").ok()?;
+    let v = B64.decode(e.get_password().ok()?).ok()?;
+    v.try_into().ok()
+}
+
+fn set_vault_key(k: Option<&[u8; 32]>) {
+    if let Ok(e) = security::misc_entry("sync:vaultkey") {
+        match k {
+            Some(k) => {
+                let _ = e.set_password(&B64.encode(k));
+            }
+            None => {
+                let _ = e.delete_credential();
+            }
+        }
+    }
+}
+
+#[derive(Deserialize)]
+struct VaultRow {
+    salt: String,
+    nonce: String,
+    ciphertext: String,
+    updated_at: i64,
+}
+
+async fn vault_get(cfg: &Config, s: &Session) -> AppResult<Option<VaultRow>> {
+    let v = read_json(
+        authed(http().get(format!("{}/rest/v1/omnex_vault?select=salt,nonce,ciphertext,updated_at", cfg.url)), cfg, s).send().await.map_err(net)?,
+    )
+    .await?;
+    Ok(serde_json::from_value::<Vec<VaultRow>>(v).unwrap_or_default().into_iter().next())
+}
+
+fn secrets_bundle() -> AppResult<Vec<u8>> {
+    let mut m = serde_json::Map::new();
+    for p in security::CREDENTIAL_PROVIDERS {
+        if let Some(sec) = security::read(p)? {
+            m.insert((*p).to_string(), Value::String(sec));
+        }
+    }
+    Ok(Value::Object(m).to_string().into_bytes())
+}
+
+fn import_bundle(plain: &[u8]) -> AppResult<usize> {
+    let m: serde_json::Map<String, Value> = serde_json::from_slice(plain).map_err(|_| AppError::Invalid("Bad secrets bundle.".into()))?;
+    let mut n = 0;
+    for (k, v) in m {
+        if let Some(sec) = v.as_str()
+            && security::CREDENTIAL_PROVIDERS.contains(&k.as_str())
+        {
+            security::store_synced(&k, sec)?;
+            n += 1;
+        }
+    }
+    Ok(n)
+}
+
+async fn vault_put(cfg: &Config, s: &Session, salt: &str, key: &[u8; 32]) -> AppResult<i64> {
+    let (nonce, ct) = e2e::seal(key, &secrets_bundle()?)?;
+    let at = now_ms();
+    read_json(
+        authed(http().post(format!("{}/rest/v1/omnex_vault", cfg.url)), cfg, s)
+            .header("Prefer", "resolution=merge-duplicates,return=minimal")
+            .json(&json!({ "salt": salt, "nonce": nonce, "ciphertext": ct, "updated_at": at }))
+            .send()
+            .await
+            .map_err(net)?,
+    )
+    .await?;
+    Ok(at)
+}
+
+/// First computer: choose the sync passphrase and upload the encrypted bundle.
+#[tauri::command]
+pub async fn vault_create(app: AppHandle, passphrase: String) -> AppResult<()> {
+    let (cfg, s) = access(&app).await?;
+    if vault_get(&cfg, &s).await?.is_some() {
+        return Err(AppError::Invalid("This account already has a sync passphrase. Enter it to unlock your keys.".into()));
+    }
+    let salt = e2e::new_salt();
+    let key = e2e::derive(&passphrase, &salt)?;
+    let at = vault_put(&cfg, &s, &salt, &key).await?;
+    let db = app.state::<Db>();
+    db.sync_put("vault_salt", &salt)?;
+    db.sync_put("vault_seen", &at.to_string())?;
+    set_vault_key(Some(&key));
+    security::VAULT_DIRTY.store(false, Ordering::SeqCst);
+    app.state::<Cloud>().update(|st| {
+        st.has_vault = true;
+        st.vault_unlocked = true;
+        st.needs_passphrase = false;
+    });
+    db.audit("sync.vault_create", "")?;
+    Ok(())
+}
+
+/// Another computer: enter the passphrase to restore API keys and tokens.
+#[tauri::command]
+pub async fn vault_unlock(app: AppHandle, passphrase: String) -> AppResult<usize> {
+    let (cfg, s) = access(&app).await?;
+    let row = vault_get(&cfg, &s).await?.ok_or_else(|| AppError::Invalid("This account has no sync passphrase yet.".into()))?;
+    let key = e2e::derive(&passphrase, &row.salt)?;
+    let n = import_bundle(&e2e::open(&key, &row.nonce, &row.ciphertext)?)?;
+    let db = app.state::<Db>();
+    db.sync_put("vault_salt", &row.salt)?;
+    db.sync_put("vault_seen", &row.updated_at.to_string())?;
+    set_vault_key(Some(&key));
+    app.state::<Cloud>().update(|st| {
+        st.has_vault = true;
+        st.vault_unlocked = true;
+        st.needs_passphrase = false;
+    });
+    db.audit("sync.vault_unlock", &format!("{n} keys restored"))?;
+    Ok(n)
+}
+
+// ---------- the sync cycle ----------
+
+async fn sync_vault(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<()> {
+    let db = app.state::<Db>();
+    let cloud = app.state::<Cloud>();
+    let row = vault_get(cfg, s).await?;
+    let key = vault_key();
+    let local_salt = db.sync_get("vault_salt");
+    let unlocked = key.is_some() && row.as_ref().is_some_and(|r| Some(&r.salt) == local_salt.as_ref());
+    cloud.update(|st| {
+        st.has_vault = row.is_some();
+        st.vault_unlocked = unlocked;
+        st.needs_passphrase = row.is_some() && !unlocked;
+    });
+    let (Some(row), Some(key), true) = (row, key, unlocked) else { return Ok(()) };
+    let seen: i64 = db.sync_get("vault_seen").and_then(|v| v.parse().ok()).unwrap_or(0);
+    if row.updated_at > seen {
+        import_bundle(&e2e::open(&key, &row.nonce, &row.ciphertext)?)?;
+        db.sync_put("vault_seen", &row.updated_at.to_string())?;
+    }
+    if security::VAULT_DIRTY.swap(false, Ordering::SeqCst) {
+        let at = vault_put(cfg, s, &row.salt, &key).await?;
+        db.sync_put("vault_seen", &at.to_string())?;
+    }
+    Ok(())
+}
+
+fn object_path(user: &str, tbl: &str, key: &str) -> String {
+    format!("{user}/{tbl}/{key}")
+}
+
+fn local_file(db: &Db, tbl: &str, key: &str) -> Option<String> {
+    db.with_conn(|c| {
+        use rusqlite::OptionalExtension;
+        Ok(c.query_row(&format!("SELECT path FROM {tbl} WHERE id = ?1"), [key], |r| r.get::<_, String>(0)).optional()?)
+    })
+    .ok()
+    .flatten()
+}
+
+async fn pull(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
+    let db = app.state::<Db>();
+    let data_dir = app.path().app_data_dir().map_err(|e| AppError::Invalid(e.to_string()))?;
+    let (att, snap) = (data_dir.join("attachments"), data_dir.join("snapshots"));
+    let _ = std::fs::create_dir_all(&att);
+    let _ = std::fs::create_dir_all(&snap);
+    let fix = |tbl: &str, key: &str, m: &mut serde_json::Map<String, Value>| {
+        let p = match tbl {
+            "attachments" => att.join(format!("synced-{key}")),
+            "snapshots" => snap.join(format!("{key}.omnex.json")),
+            _ => return,
+        };
+        m.insert("path".into(), Value::String(p.display().to_string()));
+    };
+    let mut total = 0;
+    loop {
+        let last: i64 = db.sync_get("last_seq").and_then(|v| v.parse().ok()).unwrap_or(0);
+        let from = (last - PULL_OVERLAP).max(0);
+        let v = read_json(
+            authed(
+                http().get(format!(
+                    "{}/rest/v1/omnex_rows?select=tbl,key,data,deleted,ts,device,seq&seq=gt.{}&order=seq.asc&limit={PULL_PAGE}",
+                    cfg.url, from
+                )),
+                cfg,
+                s,
+            )
+            .send()
+            .await
+            .map_err(net)?,
+        )
+        .await?;
+        let rows: Vec<Incoming> = serde_json::from_value(v).map_err(|e| AppError::Invalid(format!("Unexpected sync data: {e}")))?;
+        let fresh: Vec<Incoming> = rows.iter().filter(|r| r.seq > last).cloned().collect();
+        if fresh.is_empty() {
+            break;
+        }
+        let rep = db.sync_apply(&rows, &fix)?;
+        total += rep.applied;
+        for (tbl, key) in rep.files {
+            if let Some(path) = local_file(&db, &tbl, &key)
+                && !std::path::Path::new(&path).exists()
+            {
+                let url = format!("{}/storage/v1/object/authenticated/{BUCKET}/{}", cfg.url, object_path(&s.user_id, &tbl, &key));
+                if let Ok(resp) = authed(http().get(url), cfg, s).send().await
+                    && resp.status().is_success()
+                    && let Ok(bytes) = resp.bytes().await
+                {
+                    let _ = std::fs::write(&path, &bytes);
+                }
+            }
+        }
+        let max = fresh.iter().map(|r| r.seq).max().unwrap_or(last);
+        db.sync_put("last_seq", &max.to_string())?;
+        if rows.len() < PULL_PAGE {
+            break;
+        }
+    }
+    Ok(total)
+}
+
+async fn push(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
+    let db = app.state::<Db>();
+    let mut total = 0;
+    for _ in 0..200 {
+        let rows: Vec<Outgoing> = db.sync_outgoing(300, 2 * 1024 * 1024)?;
+        if rows.is_empty() {
+            break;
+        }
+        read_json(authed(http().post(format!("{}/rest/v1/rpc/omnex_push", cfg.url)), cfg, s).json(&json!({ "rows": rows })).send().await.map_err(net)?).await?;
+        for r in rows.iter().filter(|r| r.tbl == "attachments" || r.tbl == "snapshots") {
+            let obj = format!("{}/storage/v1/object/{BUCKET}/{}", cfg.url, object_path(&s.user_id, &r.tbl, &r.key));
+            if r.deleted {
+                let _ = authed(http().delete(obj), cfg, s).send().await;
+            } else if let Some(path) = local_file(&db, &r.tbl, &r.key)
+                && let Ok(meta) = std::fs::metadata(&path)
+                && meta.len() <= MAX_FILE
+                && let Ok(bytes) = std::fs::read(&path)
+            {
+                let resp = authed(http().post(obj), cfg, s).header("x-upsert", "true").header("Content-Type", "application/octet-stream").body(bytes).send().await.map_err(net)?;
+                if !resp.status().is_success() {
+                    return Err(AppError::Invalid(format!("File upload failed ({}).", resp.status())));
+                }
+            }
+        }
+        db.sync_ack(&rows)?;
+        total += rows.len();
+    }
+    Ok(total)
+}
+
+async fn cycle(app: &AppHandle) -> AppResult<(usize, usize)> {
+    let (cfg, s) = access(app).await?;
+    sync_vault(app, &cfg, &s).await?;
+    let pulled = pull(app, &cfg, &s).await?;
+    let pushed = push(app, &cfg, &s).await?;
+    Ok((pulled, pushed))
+}
+
+/// One sync pass with status bookkeeping and UI events.
+async fn run_once(app: &AppHandle) {
+    let cloud = app.state::<Cloud>();
+    let Ok(_guard) = cloud.busy.try_lock() else { return };
+    let db = app.state::<Db>();
+    if cloud.current().is_none() {
+        cloud.update(|st| st.state = "off".into());
+        return;
+    }
+    if crate::gateway::offline(&db) {
+        cloud.update(|st| st.state = "offline".into());
+        let _ = app.emit(SYNC_CHANGED, ());
+        return;
+    }
+    cloud.update(|st| st.state = "syncing".into());
+    let _ = app.emit(SYNC_CHANGED, ());
+    let res = cycle(app).await;
+    cloud.update(|st| match &res {
+        Ok(_) => {
+            st.state = "idle".into();
+            st.last_sync_at = now_ms();
+            st.last_error = None;
+        }
+        Err(e) => {
+            st.state = "error".into();
+            st.last_error = Some(e.to_string());
+        }
+    });
+    if let Ok((pulled, _)) = res
+        && pulled > 0
+    {
+        let _ = app.emit("omnex://conversations-changed", json!({}));
+        let _ = app.emit("omnex://settings-changed", ());
+    }
+    let _ = app.emit(SYNC_CHANGED, ());
+}
+
+/// Loads the saved session and syncs every 30 seconds (or when woken).
+pub fn start(app: AppHandle) {
+    let cloud = app.state::<Cloud>();
+    // "Keep me signed in" unchecked: the session ends when Omnex closes.
+    if app.state::<Db>().setting_get("auth.keep").ok().flatten().as_deref() == Some("0") {
+        save_session(None);
+    } else if let Some(s) = load_session() {
+        *cloud.session.lock().unwrap_or_else(|e| e.into_inner()) = Some(s);
+    }
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(3)).await;
+        loop {
+            run_once(&app).await;
+            let cloud = app.state::<Cloud>();
+            tokio::select! {
+                _ = tokio::time::sleep(Duration::from_secs(30)) => {}
+                _ = cloud.wake.notified() => {}
+            }
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pkce_matches_rfc7636_example() {
+        // RFC 7636 appendix B.
+        assert_eq!(pkce_challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"), "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM");
+        let (v, c) = pkce_pair();
+        assert_eq!(v.len(), 43);
+        assert_eq!(pkce_challenge(&v), c);
+    }
+
+    #[test]
+    fn callback_parsing() {
+        assert_eq!(parse_callback("GET /callback?code=abc123 HTTP/1.1\r\nHost: x").unwrap(), "abc123");
+        assert_eq!(parse_callback("GET /callback?error=access_denied&error_description=User+said+no HTTP/1.1").unwrap_err(), "User said no");
+        assert!(parse_callback("GET /other?code=x HTTP/1.1").is_err());
+    }
+
+    #[test]
+    fn server_urls_must_be_https_or_localhost() {
+        assert!(check_url("https://abc.supabase.co").is_ok());
+        assert!(check_url("http://localhost:54321").is_ok());
+        assert!(check_url("http://example.com").is_err());
+        assert!(check_url("ftp://x").is_err());
+    }
+
+    #[test]
+    fn session_parsing() {
+        let v = json!({"access_token":"a","refresh_token":"r","expires_in":3600,"user":{"id":"u1","email":"e@x.com"}});
+        let s = session_from(&v).unwrap();
+        assert_eq!((s.user_id.as_str(), s.email.as_str(), s.refresh_token.as_str()), ("u1", "e@x.com", "r"));
+        assert!(session_from(&json!({"user":{}})).is_err());
+    }
+}

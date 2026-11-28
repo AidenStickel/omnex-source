@@ -266,6 +266,32 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE conversations ADD COLUMN cli_session_turns INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE conversations ADD COLUMN actions_enabled INTEGER NOT NULL DEFAULT 0;
     "#,
+    // v7: Accounts and cloud sync (release 4.6) — local change outbox, sync
+    // state, global ids for integer-keyed tables, and the device that owns
+    // each automation task (only that device ever sends it).
+    r#"
+    CREATE TABLE sync_outbox (
+        tbl TEXT NOT NULL,
+        key TEXT NOT NULL,
+        op  TEXT NOT NULL CHECK (op IN ('u','d')),
+        ts  INTEGER NOT NULL,
+        PRIMARY KEY (tbl, key)
+    );
+    CREATE TABLE sync_state (
+        k TEXT PRIMARY KEY,
+        v TEXT NOT NULL
+    );
+    ALTER TABLE audit_events ADD COLUMN gid TEXT;
+    UPDATE audit_events SET gid = lower(hex(randomblob(16)));
+    CREATE UNIQUE INDEX idx_audit_gid ON audit_events(gid);
+    ALTER TABLE usage_events ADD COLUMN gid TEXT;
+    UPDATE usage_events SET gid = lower(hex(randomblob(16)));
+    CREATE UNIQUE INDEX idx_usage_gid ON usage_events(gid);
+    ALTER TABLE doc_chunks ADD COLUMN gid TEXT;
+    UPDATE doc_chunks SET gid = lower(hex(randomblob(16)));
+    CREATE UNIQUE INDEX idx_doc_chunks_gid ON doc_chunks(gid);
+    ALTER TABLE tasks ADD COLUMN device_id TEXT;
+    "#,
 ];
 
 pub fn now_ms() -> i64 {
@@ -380,6 +406,7 @@ impl Db {
             "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;",
         )?;
         migrate(&mut conn)?;
+        crate::sync::prepare(&conn)?;
         Ok(Self { conn: Mutex::new(conn), path })
     }
 
@@ -388,6 +415,7 @@ impl Db {
         let mut conn = Connection::open_in_memory()?;
         conn.execute_batch("PRAGMA foreign_keys = ON;")?;
         migrate(&mut conn)?;
+        crate::sync::prepare(&conn)?;
         Ok(Self { conn: Mutex::new(conn), path: PathBuf::from(":memory:") })
     }
 

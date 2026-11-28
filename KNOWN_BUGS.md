@@ -15,6 +15,12 @@
 | Session Sync | Only local Claude Code and Codex sessions sync. claude.ai and ChatGPT web chats are cloud-only, so use Import for those. | — |
 | macOS | The build is unsigned and has not been tested on a real Mac. Computer actions on Mac use /Applications and zsh. In-app Mac updates need the signing secret in GitHub. | Test on a Mac |
 | Phone app | Not built yet. | 5.2 |
+| Cloud sync | Not yet tested against a live Supabase project. | Test after setup |
+| Cloud sync | Chats and settings are protected by row-level security and encryption at rest, but are not end-to-end encrypted. Only API keys and tokens are. | Option: encrypt everything with the passphrase |
+| Cloud sync | Deleting an API key on one PC does not delete it on the others; adds and changes do sync. | 4.6.x |
+| Cloud sync | A PC whose data belongs to one account can't sign in to a different account. | Add "start fresh" |
+| Cloud sync | Files over 50 MB are not uploaded (Supabase free-tier limit). | — |
+| Accounts | Until the Supabase URL and key are built into the installer, each new PC asks for them once. | After setup |
 | Automation | A task with an unknown outcome needs a person to check it, by design. | — |
 | Themes | Aurora's frosted glass uses `backdrop-filter`, which costs GPU on low-end laptops. Use "Reduce transparency". | — |
 | Updates | The signing key has no password. | Add a password before public release |

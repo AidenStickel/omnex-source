@@ -1,5 +1,41 @@
 # Development log
 
+## 2026-11-28: Release 4.6.0 accounts, cloud sync, full screen
+Decisions from the user: Supabase to start (self-hosting explained in `docs/cloud/SETUP.md`); login required, with a "Use offline on this PC" option; secrets end-to-end encrypted; email + Google sign-in; Halo Card design (#1).
+
+**Done**
+- **Full screen:** `ui.fullscreen` (default on) is applied at launch in Rust; Settings → Display toggles it; F11 toggles it for the session.
+- **Sync engine (`sync.rs`):**
+  - Triggers on 17 tables write to `sync_outbox`. They are reinstalled on every open and use DELETE+INSERT, because an outer UPSERT overrides OR REPLACE.
+  - Integer-keyed tables sync by a new `gid`.
+  - Newest edit wins against pending local edits.
+  - Settings that belong to one PC (sign-in, sync, device, cloud, offline switch, folder paths) never sync.
+  - Blobs travel as base64.
+- **Task safety:** `tasks.device_id`. Only the owning device sends a task or runs crash recovery on it.
+- **Cloud (`cloud.rs`):**
+  - Supabase GoTrue email/password, plus Google via PKCE with a 127.0.0.1:53682 loopback.
+  - Refresh token kept in the OS credential store.
+  - Pull by `seq` (with overlap), then push via the `omnex_push` RPC (newest edit wins on the server too).
+  - Attachments and snapshots go to the private `omnex-files` bucket.
+  - 30 s loop; respects the offline switch.
+  - A different account can't sign in on a PC whose data belongs to another account.
+- **Vault:** Argon2id + XChaCha20-Poly1305 bundle of the provider keys and Slack token in `omnex_vault`. It re-uploads when a key changes.
+- **UI:**
+  - Halo Card sign-in, sign-up, reset and Google page after the intro.
+  - Passphrase step (create or unlock, with a strength meter).
+  - Cloud setup panel.
+  - Settings → Account and cloud sync.
+- **Docs:** `docs/cloud/supabase-schema.sql` and `docs/cloud/SETUP.md`. Roadmap: new 4.6 "Accounts and cloud sync" (N16, N17); Local AI, Usage and Multi-AI renumbered to 4.7, 4.8 and 4.9.
+- **PDFs (subagent):** `docs/Omnex_Login_Ideas.pdf` (20 ideas) and `docs/Omnex_Login_Designs.pdf` (5 designs with rendered images).
+- **Checks:** 91/91 Rust tests; clippy shows only the older portability warning; `npm run build` passes; login flow clicked through in the browser preview with a fake backend.
+
+**Not verified**
+- No real Supabase project exists yet, so sign-in and sync have not run against a live server.
+
+**Next actions**
+1. The user creates the Supabase project (SETUP.md). Then build the URL and anon key into the release.
+2. End-to-end test with two computers.
+
 ## 2026-11-27 (night): 4.5.0 published; first macOS build
 - Published v4.5.0 to `AidenStickel/Omnex`. The live `latest.json` reports 4.5.0.
 - macOS workflow: switched the runner to `macos-latest` because `macos-14` was rejected. Fixed the Session Sync folder name so it splits on both `/` and `\`, which fixes a test that failed only on macOS.

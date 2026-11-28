@@ -11,6 +11,19 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.6.0",
+    date: "2026-11-28",
+    title: "Accounts, cloud sync and full screen",
+    highlights: [
+      "New sign-in page after the intro (Halo Card design). Create an account with email and password, or continue with Google.",
+      "Cloud sync: chats, messages, projects, memories, knowledge, tasks, templates, settings, attachments and snapshots sync to your account, so you can sign in on another computer and pick up where you left off.",
+      "API keys and tokens sync end-to-end encrypted with your own sync passphrase. The cloud can't read them.",
+      "Automation tasks only ever run on the computer that created them, so two PCs never send the same task twice.",
+      "Prefer to stay local? Choose \"Use offline on this PC\" on the sign-in page. You can sign in later from Settings → Account.",
+      "Omnex now opens in full screen. Turn it off in Settings → Display, or press F11 any time.",
+    ],
+  },
+  {
     version: "4.5.0",
     date: "2026-11-27",
     title: "Task control, usage limits and computer actions",

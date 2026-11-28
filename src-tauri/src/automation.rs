@@ -180,6 +180,10 @@ fn yes() -> bool {
     true
 }
 
+/// Tasks this device may run: its own, or unowned ones from before sign-in.
+/// Tasks synced from another computer are never sent from here.
+const MINE: &str = "(device_id IS NULL OR device_id = (SELECT value FROM settings WHERE key = 'device.id'))";
+
 const TASK_COLS: &str = "id, project_id, conversation_id, title, prompt, provider_id, model, state, priority, dry_run, allow_sensitive,
     max_attempts, attempts, max_continuations, continuations, verify_contains, verify_regex, verify_files, next_prompt,
     next_run_at, last_error, status_note, created_at, updated_at, completed_at, conversation_was_set,
@@ -347,8 +351,9 @@ impl Db {
             c.execute(
                 "INSERT INTO tasks (id, project_id, conversation_id, conversation_was_set, title, prompt, provider_id, model, state, priority, dry_run,
                     idempotency_key, max_attempts, max_continuations, verify_contains, verify_regex, verify_files, next_run_at, created_at, updated_at,
-                    position, depends_on, run_at, recurrence, requires_approval, checkpoint_to_memory)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'queued', ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 0, ?17, ?17, ?18, ?19, ?20, ?21, ?22, ?23)",
+                    position, depends_on, run_at, recurrence, requires_approval, checkpoint_to_memory, device_id)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'queued', ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 0, ?17, ?17, ?18, ?19, ?20, ?21, ?22, ?23,
+                         (SELECT value FROM settings WHERE key = 'device.id'))",
                 params![
                     id,
                     t.project_id,
@@ -508,10 +513,13 @@ impl Db {
     pub fn automation_recover(&self) -> AppResult<usize> {
         self.with_conn(|c| {
             let tx = c.transaction()?;
-            tx.execute("UPDATE task_attempts SET state = 'unknown', finished_at = ?1 WHERE state IN ('submitting','running')", [now_ms()])?;
+            tx.execute(
+                &format!("UPDATE task_attempts SET state = 'unknown', finished_at = ?1 WHERE state IN ('submitting','running') AND task_id IN (SELECT id FROM tasks WHERE {MINE})"),
+                [now_ms()],
+            )?;
             let n = tx.execute(
-                "UPDATE tasks SET state = 'unknown_submission', status_note = 'Omnex closed while this task was being sent. Check the conversation, then Retry or Mark done.', updated_at = ?1
-                 WHERE state IN ('submitting','running')",
+                &format!("UPDATE tasks SET state = 'unknown_submission', status_note = 'Omnex closed while this task was being sent. Check the conversation, then Retry or Mark done.', updated_at = ?1
+                 WHERE state IN ('submitting','running') AND {MINE}"),
                 [now_ms()],
             )?;
             tx.commit()?;
@@ -524,7 +532,7 @@ impl Db {
     pub fn next_due_task(&self) -> AppResult<Option<Task>> {
         let candidates: Vec<Task> = self.with_conn(|c| {
             let mut st = c.prepare(&format!(
-                "SELECT {TASK_COLS} FROM tasks WHERE state IN ('queued','ready','waiting_limit') AND next_run_at <= ?1 AND run_at <= ?1
+                "SELECT {TASK_COLS} FROM tasks WHERE state IN ('queued','ready','waiting_limit') AND next_run_at <= ?1 AND run_at <= ?1 AND {MINE}
                  ORDER BY priority DESC, position, created_at LIMIT 50"
             ))?;
             let rows = st.query_map([now_ms()], row_task)?.collect::<Result<Vec<_>, _>>()?;

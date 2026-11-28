@@ -6,7 +6,7 @@ import { allNav, Sidebar, TopNav, type NavProps, type Page } from "./components/
 import { CommandPanel } from "./components/CommandPanel";
 import { layoutFor } from "./lib/layout";
 import { useSettings } from "./lib/settings";
-import { NAVIGATE } from "./lib/api";
+import { center, NAVIGATE } from "./lib/api";
 import { useUpdater } from "./lib/useUpdater";
 import { ChatPage } from "./pages/ChatPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
@@ -19,6 +19,9 @@ import { ProjectsPage } from "./pages/ProjectsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { StoragePage } from "./pages/StoragePage";
 import { WhatsNewPage } from "./pages/WhatsNewPage";
+import { LoginPage } from "./pages/LoginPage";
+import { listen } from "@tauri-apps/api/event";
+import { account, SYNC_CHANGED, type AuthStatus } from "./lib/account";
 
 const SECONDARY = new URLSearchParams(window.location.search).get("window") === "secondary";
 
@@ -29,6 +32,22 @@ export default function App() {
   const [introDone, setIntroDone] = useState(SECONDARY);
   const [unreadNews, setUnreadNews] = useState(false);
   const updater = useUpdater(!SECONDARY && introDone);
+  // Accounts (4.6): the sign-in page shows after the intro until the user
+  // signs in or chooses "Use offline on this PC".
+  const [auth, setAuth] = useState<AuthStatus | null>(null);
+  const [skippedPass, setSkippedPass] = useState(false);
+  const [justSignedIn, setJustSignedIn] = useState(false);
+  useEffect(() => {
+    const refresh = () => void account.status().then(setAuth).catch(() => setAuth(null));
+    refresh();
+    const un = listen(SYNC_CHANGED, refresh);
+    window.addEventListener("omnex:auth-changed", refresh);
+    return () => {
+      void un.then((f) => f());
+      window.removeEventListener("omnex:auth-changed", refresh);
+    };
+  }, []);
+  const refreshAuth = () => window.dispatchEvent(new Event("omnex:auth-changed"));
 
   useEffect(() => {
     getVersion().then(setVersion).catch(() => setVersion("dev"));
@@ -65,6 +84,12 @@ export default function App() {
   // Ctrl+1..9 jumps to the first nine sections in sidebar order.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      // F11 toggles full screen for this session (Settings → Display sets the launch default).
+      if (e.key === "F11") {
+        e.preventDefault();
+        void center.fullscreen(null, false).catch(() => {});
+        return;
+      }
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;
       const n = Number(e.key);
       const items = allNav(false);
@@ -85,6 +110,12 @@ export default function App() {
   if (!loaded) return <div className="boot" />;
 
   const showIntro = !introDone && (settings.introEnabled || replay);
+  const showLogin =
+    !SECONDARY &&
+    !showIntro &&
+    !!auth &&
+    !auth.offlineChosen &&
+    (!auth.signedIn || (!auth.sync.vaultUnlocked && (auth.sync.needsPassphrase || justSignedIn) && !skippedPass));
 
   const layout = layoutFor(settings.theme);
   const navProps: NavProps = {
@@ -111,7 +142,17 @@ export default function App() {
           }}
         />
       )}
-      <div className={`app layout-${layout}` + (showIntro ? " app-hidden" : " app-enter")}>
+      {showLogin && auth && (
+        <LoginPage
+          status={auth}
+          onChanged={() => {
+            if (auth.signedIn) setSkippedPass(true);
+            else setJustSignedIn(true);
+            refreshAuth();
+          }}
+        />
+      )}
+      <div className={`app layout-${layout}` + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
         {layout === "topbar" ? (
           <TopNav {...navProps} />
         ) : layout === "command" ? (

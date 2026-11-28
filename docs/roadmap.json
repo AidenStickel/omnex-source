@@ -8,9 +8,10 @@
     { "id": "4.3", "name": "Memory and knowledge", "status": "built", "goal": "Context that follows you across models.", "exit": "A conversation continues on another model with a visible summary and permissioned context.", "features": [61, 63, 64, 65, 66, 67, 69, 70] },
     { "id": "4.4", "name": "Automation core", "status": "built", "goal": "Rebuild Auto-Resume safely inside Omnex.", "exit": "Simulated 429, disconnect, crash, stale marker, blank prompt and wrong conversation all fail safely without duplicates.", "features": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 32, 33, "N7"] },
     { "id": "4.5", "name": "Task management and desktop controls", "status": "built", "goal": "Queue, schedule and control work from anywhere in Windows.", "exit": "Tasks run in dependency order on schedule; tray and emergency stop work while the main window is closed.", "features": [11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 29, 30, "N8", "N9", "N10", "N11", "N13", "N14", "N15"] },
-    { "id": "4.6", "name": "Local AI center", "goal": "Manage local models and hardware.", "exit": "Download, load, benchmark and unload a model with accurate RAM/VRAM readings.", "features": [72, 73, 74, 75, 76, 77, 78, 79, 80] },
-    { "id": "4.7", "name": "Usage and cost", "goal": "Know what every conversation and project costs.", "exit": "Recorded spend matches provider invoices within rounding; reports export to CSV and PDF.", "features": [35, 91, 92, 94, 95, 96, 97, 98, 99, 100] },
-    { "id": "4.8", "name": "Multi-AI", "goal": "Ask several models at once and let them work together.", "exit": "One prompt to two models shows per-request cost; router never sends to a cloud model without consent.", "features": [43, 44, 45, 46, 51, 52, 53, 54, 55, 59] },
+    { "id": "4.6", "name": "Accounts and cloud sync", "status": "built", "goal": "Sign in and pick up exactly where you left off on any computer.", "exit": "Sign in on a second PC and every chat, setting, file and (after the passphrase) API key appears; a task never runs on two PCs.", "features": ["N16", "N17"] },
+    { "id": "4.7", "name": "Local AI center", "goal": "Manage local models and hardware.", "exit": "Download, load, benchmark and unload a model with accurate RAM/VRAM readings.", "features": [72, 73, 74, 75, 76, 77, 78, 79, 80] },
+    { "id": "4.8", "name": "Usage and cost", "goal": "Know what every conversation and project costs.", "exit": "Recorded spend matches provider invoices within rounding; reports export to CSV and PDF.", "features": [35, 91, 92, 94, 95, 96, 97, 98, 99, 100] },
+    { "id": "4.9", "name": "Multi-AI", "goal": "Ask several models at once and let them work together.", "exit": "One prompt to two models shows per-request cost; router never sends to a cloud model without consent.", "features": [43, 44, 45, 46, 51, 52, 53, 54, 55, 59] },
     { "id": "5.0", "name": "Developer studio", "goal": "Code, terminal, Git and AI review in one place.", "exit": "Edit, diff, test and commit a real repository with every write approved.", "features": [81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 38] },
     { "id": "5.2", "name": "Omnex Mobile", "goal": "Queue prompts and watch tasks from your phone.", "exit": "A prompt queued on the phone runs on the PC after the usage limit resets, over an encrypted, paired connection.", "features": ["N12"] },
     { "id": "5.5", "name": "Orchestration", "goal": "Visual workflows and AI teams.", "exit": "An acyclic workflow with parallel steps runs within concurrency limits.", "features": [56, 57, 58] },
@@ -142,6 +143,8 @@
     "N12": ["Phone App", "Native iOS/Android companion to queue prompts and control Omnex remotely."],
     "N13": ["Chats in Claude Code", "Subscription chats are saved as real Claude Code / Codex sessions you can resume in the terminal."],
     "N14": ["Session Sync", "Claude Code and Codex terminal sessions appear in Omnex, for the folders you choose."],
+    "N16": ["Accounts and Cloud Sync", "Email or Google sign-in after the intro; everything syncs to your own Supabase (hosted or self-hosted); API keys end-to-end encrypted."],
+    "N17": ["Full Screen", "Full-screen setting, on by default at every launch; F11 toggles."],
     "N15": ["Computer Actions", "The AI proposes actions on this PC (open apps, files in granted folders, commands); you approve each one."]
   }
 }

@@ -638,6 +638,8 @@ export const center = {
   syncNow: () => invoke<number>("session_sync_now"),
   shortcutsSet: (open: string, automation: string, stop: string) => invoke<string[]>("shortcuts_set", { open, automation, stop }),
   openClaudeSession: (conversationId: string) => invoke<void>("cli_open_session", { conversationId }),
+  /** Full screen for this window; toggles when `on` is omitted. `remember` saves it as the launch default. */
+  fullscreen: (on: boolean | null, remember: boolean) => invoke<boolean>("window_fullscreen", { on, remember }),
 };
 
 export const ACTIONS_CHANGED = "omnex://actions-changed";

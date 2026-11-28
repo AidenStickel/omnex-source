@@ -115,6 +115,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.reduceTransparency = settings.reduceTransparency ? "1" : "0";
   }, [settings.theme, settings.reduceTransparency]);
 
+  // Cloud sync pulled settings from another computer.
+  useEffect(() => {
+    const un = listen("omnex://settings-changed", () => {
+      api.settingsAll().then((raw) => setSettings(decode(raw))).catch(() => {});
+    });
+    return () => {
+      void un.then((f) => f());
+    };
+  }, []);
+
   // Offline switch flipped in another window.
   useEffect(() => {
     const un = listen<boolean>(OFFLINE_CHANGED, (e) => setSettings((s) => ({ ...s, offlineEnabled: !!e.payload })));
