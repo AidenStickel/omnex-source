@@ -15,6 +15,16 @@ Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.
    - Next roadmap release: 5.0 Developer studio, 5.2 Omnex Mobile, 5.5 Orchestration, 5.8 Desktop assistant or 6.0 Ecosystem (the owner has no stated preference).
    - Leftovers: F5 (separate data per local account), F11 (beta channel), F18 (files over 50 MB).
    - Price list: `src-tauri/src/price_catalog.json` was checked Nov. 28, 2026. Gemini 4 Carbon/Argon prices rise Dec. 1, 2026, so refresh the list before relying on it.
+3b. **Requested for the next update (2026-11-28): OmniRoute integration.**
+   - Source: `N:\Downloads\omniroute-main.zip` (the owner linked github.com/ChrisCompton/omniroute; the zip is diegosouzapw/OmniRoute v3.6.1, MIT).
+   - What it is: not a skill but a full AI gateway server (Next.js/TypeScript, ~2,200 files). It exposes one OpenAI-compatible endpoint (`http://localhost:20128/v1`, `API_KEY_SECRET` in .env) that routes to 60+ providers with "combos", automatic fallback and free/low-cost models. It also has an MCP server and A2A. Install: `npm install -g omniroute` then `omniroute`, or Docker.
+   - **Recommended plan (Option A, small):**
+     - Add an "OmniRoute" provider to Omnex: OpenAI-compatible, default endpoint `http://localhost:20128/v1`, optional key in the OS vault. That means a ProviderDef entry in `src-tauri/src/providers/mod.rs` + `security::CREDENTIAL_PROVIDERS` + an icon in `ProviderIcon.tsx`.
+     - Let the Local AI Center (local_server.rs) detect, start and stop the installed `omniroute` CLI like other local servers, and show its health.
+     - Price as $0 unless the user sets prices.
+   - Don't vendor or port OmniRoute's code (too big; a separate server is cleaner).
+   - Extract the zip only into its own empty folder and don't run its scripts. Install it only through npm, with the owner's OK.
+   - **Caution to tell the owner:** some OmniRoute "free" providers reuse consumer subscription logins or pool accounts to avoid rate limits, which may break those providers' terms. Omnex should only connect to the gateway; the owner chooses which upstream providers to enable.
 4. **Working style the owner expects:**
    - A progress bar + ETA in every update.
    - Questions as popups.
