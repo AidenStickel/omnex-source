@@ -35,6 +35,7 @@ mod storage;
 mod structured;
 mod sync;
 mod templates;
+mod usage;
 
 use tauri::Manager;
 
@@ -236,6 +237,19 @@ pub fn run() {
             messaging::slack_history,
             messaging::slack_send,
             messaging::slack_open_dm,
+            // 4.9 Usage and cost
+            usage::price_catalog,
+            usage::price_refresh_openrouter,
+            usage::usage_report,
+            usage::conversation_cost,
+            usage::cost_preview,
+            usage::subscription_list,
+            usage::subscription_save,
+            usage::subscription_delete,
+            usage::subscription_presets,
+            usage::task_set_cost_cap,
+            usage::task_cost,
+            usage::usage_export_csv,
             // 4.9 Multi-AI
             multi::multi_estimate,
             multi::multi_run,

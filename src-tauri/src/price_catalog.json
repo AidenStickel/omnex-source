@@ -1,0 +1,71 @@
+{
+  "checked": "2026-11-28",
+  "note": "Official list prices, USD per 1M tokens, standard tier.",
+  "providers": {
+    "openai": {
+      "source": "https://developers.openai.com/api/docs/pricing",
+      "models": {
+        "gpt-6.2-astra": [8.00, 40.00],
+        "gpt-6.2-sol": [2.00, 10.00],
+        "gpt-6.1-terra": [1.00, 5.00],
+        "gpt-6-luna": [0.10, 0.50],
+        "gpt-5.6-luna": [0.20, 1.20],
+        "gpt-5.5": [5.00, 30.00],
+        "gpt-5.4-mini": [0.75, 4.50],
+        "gpt-5-nano": [0.05, 0.40]
+      }
+    },
+    "gemini": {
+      "source": "https://aistudio.google.com/docs/pricing",
+      "tiering": "Paid tier, text. gemini-3.1-pro-preview is tiered by prompt size: listed price is for prompts <=200k tokens ($4/$18 above). gemini-4-carbon and gemini-4-argon rise to $4/$20 on 2026-12-01; gemini-3.8-flash rises to $1.50/$7.50 on 2027-01-01.",
+      "models": {
+        "gemini-4-carbon": [2.00, 10.00],
+        "gemini-4-argon": [2.00, 10.00],
+        "gemini-4-neon": [3.00, 15.00],
+        "gemini-4-hydrogen": [1.50, 7.50],
+        "gemini-3.8-flash": [0.75, 3.75],
+        "gemini-3.5-flash-lite": [0.30, 2.50],
+        "gemini-3.1-pro-preview": [2.00, 12.00],
+        "gemini-2.5-flash-lite": [0.10, 0.40]
+      }
+    },
+    "mistral": {
+      "source": "https://docs.mistral.ai/inference/pricing?currency=usd",
+      "models": {
+        "mistral-large-4-0": [0.70, 2.10],
+        "mistral-small-latest": [0.15, 0.60],
+        "codestral-latest": [0.30, 0.90],
+        "ministral-3-14b-25-12": [0.20, 0.20],
+        "ministral-8b-latest": [0.15, 0.15],
+        "ministral-3-3b-25-12": [0.10, 0.10]
+      }
+    },
+    "deepseek": {
+      "source": "https://api-docs.deepseek.com/quick_start/pricing",
+      "tiering": "Off-peak cache-miss prices shown. Peak hours (01:00-04:00 and 06:00-10:00 UTC, Mon-Fri, excluding Chinese public holidays) cost 2x.",
+      "models": {
+        "deepseek-flash": [0.15, 0.60],
+        "deepseek-v4-pro": [0.66, 1.98]
+      }
+    }
+  },
+  "openrouter": {
+    "endpoint": "https://openrouter.ai/api/v1/models",
+    "promptField": "pricing.prompt",
+    "completionField": "pricing.completion",
+    "unit": "per token"
+  },
+  "subscriptions": [
+    { "id": "claude-pro", "name": "Claude Pro", "provider": "anthropic", "monthlyUsd": 20, "source": "https://claude.com/pricing" },
+    { "id": "claude-max", "name": "Claude Max (5x)", "provider": "anthropic", "monthlyUsd": 100, "source": "https://support.claude.com/en/articles/11049741-what-is-the-max-plan" },
+    { "id": "claude-ultra", "name": "Claude Ultra (formerly Max 20x)", "provider": "anthropic", "monthlyUsd": 200, "source": "https://support.claude.com/en/articles/17728952-what-is-the-ultra-plan" },
+    { "id": "chatgpt-plus", "name": "ChatGPT Plus", "provider": "openai", "monthlyUsd": 20, "source": "https://help.openai.com/articles/6950777-what-is-chatgpt-plus" },
+    { "id": "chatgpt-pro-100", "name": "ChatGPT Pro 100", "provider": "openai", "monthlyUsd": 100, "source": "https://help.openai.com/en/articles/9793128" },
+    { "id": "chatgpt-pro-200", "name": "ChatGPT Pro 200", "provider": "openai", "monthlyUsd": 200, "source": "https://help.openai.com/en/articles/9793128" },
+    { "id": "chatgpt-pro-500", "name": "ChatGPT Pro 500", "provider": "openai", "monthlyUsd": 500, "source": "https://help.openai.com/en/articles/9793128" },
+    { "id": "google-ai-plus", "name": "Google AI Plus", "provider": "google", "monthlyUsd": 9.99, "source": "https://one.google.com/about/plans" },
+    { "id": "google-ai-pro", "name": "Google AI Pro", "provider": "google", "monthlyUsd": 19.99, "source": "https://one.google.com/about/plans" },
+    { "id": "google-ai-ultra", "name": "Google AI Ultra (5x)", "provider": "google", "monthlyUsd": 99.99, "source": "https://one.google.com/about/google-ai-plans/" }
+  ],
+  "anthropicCheck": "matches: official page lists claude-opus-5-5 $4/$20, claude-sonnet-5-5 $2/$10, claude-haiku-5-5 $0.10/$0.50 (prompts <=100k; $0.50/$2.50 above), claude-opus-5 $5/$25, claude-sonnet-5 $2/$10 (intro price now standard), claude-fable-5-2 $8/$40; same as pricing.rs"
+}

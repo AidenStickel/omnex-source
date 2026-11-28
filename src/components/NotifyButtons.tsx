@@ -31,7 +31,10 @@ export function NotifyButtons(props: { vertical?: boolean; className?: string })
         {nc.avatar ? <img src={nc.avatar} alt="" /> : <span>{(nc.name ?? "?").trim().charAt(0).toUpperCase() || "?"}</span>}
       </button>
       <button className="nc-btn quit-btn" aria-label="Exit Omnex" title="Exit Omnex" onClick={() => void invoke("app_quit").catch(() => {})}>
-        <span aria-hidden>⏻</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden>
+          <path d="M12 3v8" />
+          <path d="M6.3 7.2a8 8 0 1 0 11.4 0" />
+        </svg>
       </button>
     </div>
   );

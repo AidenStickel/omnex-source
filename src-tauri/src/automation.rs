@@ -660,6 +660,7 @@ pub fn start(app: AppHandle) {
             auto.heartbeat.store(now_ms(), Ordering::SeqCst);
             auto.ticks.fetch_add(1, Ordering::SeqCst);
             crate::limits::tick(&app);
+            crate::usage::tick(&app.state::<Db>());
             let db = app.state::<Db>();
             if !enabled(&db) || auto.busy.load(Ordering::SeqCst) {
                 continue;
@@ -779,6 +780,26 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
         return Ok(());
     }
 
+    // Per-Task Cost Cap (F53): pause for approval when this send would exceed it.
+    if !task.approved {
+        let cap = db.task_cost_cap(&task.id)?;
+        if cap.is_some() {
+            let spent = db.task_spent(&task.id, &task.provider_id, &task.model)?;
+            if crate::usage::over_cap(cap, spent, plan.preflight.est_cost_usd) {
+                let note = format!(
+                    "Waiting for your approval: this send (~${:.4}) would bring the task to ${:.4}, above its ${:.2} cap.",
+                    plan.preflight.est_cost_usd.unwrap_or(0.0),
+                    spent + plan.preflight.est_cost_usd.unwrap_or(0.0),
+                    cap.unwrap_or(0.0)
+                );
+                if db.task_transition(&task.id, &["queued", "ready", "waiting_limit"], "blocked", Some(&note), None, None)? {
+                    crate::desktop::notify(app, "Task reached its cost cap", &task.title);
+                }
+                return Ok(());
+            }
+        }
+    }
+
     // Task Approval Gate (20): pause before every real send until approved.
     if task.requires_approval && !task.approved {
         if db.task_transition(&task.id, &["queued", "ready", "waiting_limit"], "blocked", Some("Waiting for your approval before sending."), None, None)? {
@@ -789,8 +810,8 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
 
     // Duplicate Prevention (8): attempt row + 'submitting' committed before sending.
     let Some(a) = db.attempt_begin(&task.id, kind)? else { return Ok(()) };
-    if task.requires_approval {
-        db.task_set(&task.id, "approved = 0", &[])?; // one approval = one send
+    if task.requires_approval || task.approved {
+        db.task_set(&task.id, "approved = 0", &[])?; // one approval = one send (also for cost caps)
     }
     let ex = db.begin_exchange(&conversation_id, Some(&prompt), &[], &task.provider_id, &task.model)?;
     db.attempt_running(&a.id, &task.id, &ex.assistant.id)?;

@@ -27,6 +27,7 @@ import {
 import { ModelPicker } from "./ModelPicker";
 import { TemplatePicker } from "./TemplatePicker";
 import { LocalTuningButton } from "./LocalTuningButton";
+import { ConversationCost, CostPreview } from "./CostWidgets";
 import { listen } from "@tauri-apps/api/event";
 import { HexMark } from "./HexMark";
 import { PrivacyDialog } from "./PrivacyDialog";
@@ -654,6 +655,7 @@ export function ChatPane(props: {
             ⧉ Claude Code
           </button>
         )}
+        <ConversationCost conversationId={conv?.id ?? null} busy={busy} />
         <button className="btn btn-ghost" onClick={() => props.onSelect(null)} disabled={busy} title="New chat">
           + New
         </button>
@@ -815,6 +817,7 @@ export function ChatPane(props: {
           </div>
         </div>
       )}
+      <CostPreview providerId={providerId} model={model} chars={input.length} />
       <div className="composer">
         <button className="btn btn-ghost" onClick={() => void attach()} disabled={busy} title="Attach files" aria-label="Attach files">
           📎

@@ -11,6 +11,22 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.9.0",
+    date: "2026-11-28",
+    title: "Usage and cost",
+    highlights: [
+      "New Analytics page: spend, requests and tokens for this month, 7 or 30 days or all time, with a daily chart and a heatmap of when you use AI.",
+      "See what every project and conversation costs; each chat shows its running cost in the header.",
+      "Month-end forecast that warns before you go over your budget, and a 'saved by local AI' total.",
+      "Subscription tracker for Claude, ChatGPT, Gemini and anything else, with a reminder the day before each renewal.",
+      "Model price comparison with a built-in price list for OpenAI, Gemini, Mistral and DeepSeek (checked Nov. 28, 2026), live OpenRouter prices, and your own overrides.",
+      "Cost preview before sending a long message, with a cheaper model suggestion.",
+      "Automation tasks can have a cost cap; they pause for your approval before going over it.",
+      "Export usage to CSV or save the report as a PDF.",
+    ],
+    fixes: ["The Exit button's power icon now shows correctly on Windows."],
+  },
+  {
     version: "4.8.0",
     date: "2026-11-28",
     title: "Local AI Center, GitHub and multiple accounts",

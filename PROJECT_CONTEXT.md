@@ -2,23 +2,25 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-11-28 after 4.8.0)
+## Resume here (updated 2026-11-28 after 4.9.0)
 
 1. **First:** run `scripts\handoff-status.ps1` and read `STATUS.md` (live facts: published version, uncommitted files, server health).
 2. **State at handoff:**
-   - Published: **4.8.0** (Local AI Center, GitHub page + skills, multiple connected accounts) on 2026-11-28 at 2:09 PM PT, by a parallel session. The live feed lists Windows + both Macs.
-   - Two sessions worked on this repo at the same time on Nov. 28. Before editing, run `git fetch` and `scripts\handoff-status.ps1`, and don't run two sessions on the repo at once.
-   - The roadmap PDF no longer prints a "BUILT 2026-11-27" date label (committed in d5559ec with the handoff tools). Nothing else was uncommitted at handoff.
+   - **4.9.0 Usage and cost** is built, committed and tagged. STATUS.md shows whether it's published; publishing needs the owner's OK.
+   - 4.8.0 was published by a parallel session on Nov. 28, 2026.
+   - Run `git fetch` first: two sessions have worked on this repo at the same time.
 3. **Next steps the owner will probably ask for:**
-   - First-use checks of 4.7/4.8 in the installed app on the PC and the Mac.
-   - Next roadmap release: **4.9 Usage and cost** (the owner has no preference among 4.9, 5.0 Developer studio, 5.2 Mobile).
-   - Leftovers: F5 (separate data per local account), F11 (beta channel), F18 (files over 50 MB). Paid signing is declined for now.
+   - Publish 4.9.0 if it isn't published.
+   - First-use checks in the installed app.
+   - Next roadmap release: 5.0 Developer studio, 5.2 Omnex Mobile, 5.5 Orchestration, 5.8 Desktop assistant or 6.0 Ecosystem (the owner has no stated preference).
+   - Leftovers: F5 (separate data per local account), F11 (beta channel), F18 (files over 50 MB).
+   - Price list: `src-tauri/src/price_catalog.json` was checked Nov. 28, 2026. Gemini 4 Carbon/Argon prices rise Dec. 1, 2026, so refresh the list before relying on it.
 4. **Working style the owner expects:**
-   - A text progress bar + ETA in every update.
-   - Ask clarifying questions as popups.
-   - Responses start with Purpose + EX (org rule).
-   - American English, plain words.
-   - Ask before publishing a release.
+   - A progress bar + ETA in every update.
+   - Questions as popups.
+   - Purpose + EX at the top of every reply.
+   - American English.
+   - Ask before publishing.
 
 ## Current work (2026-11-28)
 

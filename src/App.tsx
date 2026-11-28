@@ -14,7 +14,7 @@ import { ChatPage } from "./pages/ChatPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { DeveloperPage } from "./pages/DeveloperPage";
 import { OverviewPage } from "./pages/OverviewPage";
-import { AnalyticsPage } from "./pages/PlaceholderPages";
+import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { LocalModelsPage } from "./pages/LocalModelsPage";
 import { GitHubPage } from "./pages/GitHubPage";
 import "./integrations.css";

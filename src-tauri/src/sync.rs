@@ -36,6 +36,8 @@ pub const TABLES: &[(&str, &str, bool)] = &[
     ("computer_actions", "id", false),
     ("audit_events", "gid", true),
     ("usage_events", "gid", true),
+    // 4.9 Usage and cost
+    ("subscriptions", "id", false),
     // 4.9 Multi-AI
     ("personas", "id", false),
     ("model_runs", "id", false),

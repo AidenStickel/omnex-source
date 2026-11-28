@@ -1,5 +1,19 @@
 # Development log
 
+## 2026-11-28: Release 4.9.0 Usage and cost
+- Owner choices: subscriptions preset for Claude/ChatGPT/Gemini plus custom ones; a built-in price list with an "as of" date and overrides; savings compared with the most-used cloud model.
+- `usage.rs`:
+  - `price_catalog.json` (researched 2026-11-28 from official pages by a subagent; OpenAI 8, Gemini 8, Mistral 6, DeepSeek 2 models, 10 subscription presets). `pricing::price` falls back from overrides to Claude built-ins to live OpenRouter (`price_refresh_openrouter`, public API) to the catalog.
+  - `usage_report`: totals, models, projects, conversations, daily, 7×24 heatmap, forecast, savings.
+  - `conversation_cost`, `cost_preview` (cheaper same-provider model when <60% of the cost).
+  - Subscriptions: migration v11 table, synced; renewal reminder via `notify` in the automation tick.
+  - `task_set_cost_cap`/`task_cost` with a gate before the approval gate. One approval allows one send.
+  - CSV export through the save dialog.
+- UI: AnalyticsPage (KPI tiles, single-series daily bars, one-hue heatmap, tables, subscriptions editor, price table with overrides). Print CSS supports "Save as PDF". Cost chip in the chat header, live cost preview over the composer, task cost cap in the Automation task details.
+- Fix: the Exit glyph ⏻ rendered as a missing-glyph box on Windows; it's now an inline SVG.
+- Price caveats (from research): Gemini 4 Carbon/Argon prices rise 2026-12-01; DeepSeek peak hours cost 2x; Omnex default DeepSeek model IDs (deepseek-chat/reasoner) may be stale; Google AI Ultra $99.99 was inferred; Mistral Large is listed at two prices (the docs price was used).
+- Checks: 137 Rust tests; build passes; Analytics checked in the browser preview with mocked data.
+
 ## 2026-11-28: Release 4.8.0 implementation (Local AI, GitHub, multiple accounts)
 - Continued the approved 4.8 plan after Claude usage exhaustion. User added GitHub repository/skill access and multiple saved GitHub/Claude/ChatGPT accounts with manual switching.
 - New Local AI Center: Ollama/LM Studio native-v1 management, load/unload, download progress, Ollama cancellation, fixed-prompt benchmarks, RAM and reported GPU allocation, memory estimator, saved tuning profiles, installed CLI server control. Unsupported metrics/cancellation are labeled rather than guessed.

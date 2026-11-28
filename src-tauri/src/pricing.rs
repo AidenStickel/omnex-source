@@ -37,6 +37,11 @@ const CLAUDE: &[(&str, f64, f64)] = &[
     ("claude-haiku-4-5", 1.0, 5.0),
 ];
 
+/// Built-in Claude prices (model, (input, output) per 1M tokens).
+pub fn claude_prices() -> impl Iterator<Item = (&'static str, (f64, f64))> {
+    CLAUDE.iter().map(|&(m, i, o)| (m, (i, o)))
+}
+
 pub fn price(db: &Db, provider_id: &str, model: &str, kind: Kind) -> Option<Price> {
     if kind != Kind::Cloud {
         return Some(Price { input_per_m: 0.0, output_per_m: 0.0 });
@@ -50,7 +55,11 @@ pub fn price(db: &Db, provider_id: &str, model: &str, kind: Kind) -> Option<Pric
     if provider_id == "anthropic" {
         return CLAUDE.iter().find(|(id, _, _)| *id == model).map(|&(_, i, o)| Price { input_per_m: i, output_per_m: o });
     }
-    None
+    // 4.9: live OpenRouter prices, then the built-in catalog (F50).
+    if provider_id == "openrouter" {
+        return crate::usage::openrouter_price(db, model);
+    }
+    crate::usage::catalog_price(provider_id, model)
 }
 
 pub fn cost(p: Price, input_tokens: u64, output_tokens: u64) -> f64 {

@@ -2,6 +2,7 @@
 // attempt timeline (agent tracker), worker health, dry run and emergency stop.
 
 import { useCallback, useEffect, useState } from "react";
+import { TaskCostCap } from "../components/CostWidgets";
 import { ModelPicker } from "../components/ModelPicker";
 import { TemplatePicker } from "../components/TemplatePicker";
 import {
@@ -298,6 +299,7 @@ function TaskRow({ t, onChanged, titles }: { t: Task; onChanged: () => void; tit
       {open && (
         <div className="task-detail">
           <div className="mono small wrap">{t.prompt}</div>
+          <TaskCostCap taskId={t.id} />
           <table className="table">
             <thead>
               <tr>

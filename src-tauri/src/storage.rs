@@ -347,6 +347,22 @@ const MIGRATIONS: &[&str] = &[
     CREATE TABLE connection_limits (provider TEXT NOT NULL, account TEXT NOT NULL, reset_at INTEGER NOT NULL,
         exact INTEGER NOT NULL, reason TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(provider,account));
     "#,
+    // v11: Usage and cost (release 4.9) — subscription tracker (synced) and
+    // per-task cost caps (F53).
+    r#"
+    CREATE TABLE subscriptions (
+        id          TEXT PRIMARY KEY,
+        name        TEXT NOT NULL,
+        provider    TEXT NOT NULL DEFAULT '',
+        monthly_usd REAL NOT NULL,
+        renews_day  INTEGER,
+        active      INTEGER NOT NULL DEFAULT 1,
+        notes       TEXT NOT NULL DEFAULT '',
+        created_at  INTEGER NOT NULL,
+        updated_at  INTEGER NOT NULL
+    );
+    ALTER TABLE tasks ADD COLUMN cost_cap_usd REAL;
+    "#,
 ];
 
 /// File that tells the next start to begin with an empty database.
