@@ -8,13 +8,58 @@
 
 Your all-in-one AI command center for **Windows** and **macOS**. Chat with Claude, ChatGPT, Gemini and local models side by side, automate long jobs, track every dollar, and keep your data on your own machines.
 
+[![Free](https://img.shields.io/badge/price-100%25%20FREE-3ccf8e?style=for-the-badge)](https://github.com/AidenStickel/Omnex/releases/latest)
+
 [![Latest release](https://img.shields.io/github/v/release/AidenStickel/Omnex?label=latest&color=8b3df0)](https://github.com/AidenStickel/Omnex/releases/latest)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-1f1b31)](https://github.com/AidenStickel/Omnex/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/AidenStickel/Omnex/total?color=b384f8)](https://github.com/AidenStickel/Omnex/releases)
 
-**[⬇ Download the latest version](https://github.com/AidenStickel/Omnex/releases/latest)**
+### 🎉 Omnex is **free**: no price, no subscription, no ads, no account required.
+
+**[⬇ Download Omnex for free](https://github.com/AidenStickel/Omnex/releases/latest)**
 
 </div>
+
+---
+
+## 💜 100% free
+
+> **Omnex costs nothing.** Download it, install it and use every feature. There's no trial, no paywall, no "Pro" tier, no ads and no sign-up required.
+>
+> The only costs are the ones you choose with other companies: if you connect a paid AI service (for example an OpenAI or Claude **API key**), that company bills you for its usage. Omnex shows exactly what each chat costs. Want **$0 AI**? Use **free local models** (Ollama / LM Studio) or chat through a subscription you **already pay for** (Claude Pro/Max, ChatGPT).
+
+| | Omnex | Typical AI desktop apps |
+|---|:---:|:---:|
+| Price | **Free** | Subscription |
+| Use your existing Claude / ChatGPT plan | ✅ | ❌ |
+| Free local models (Ollama, LM Studio) | ✅ | Sometimes |
+| Several AI providers in one app | ✅ | Usually one |
+| Your data stays on your own machines | ✅ | Often in their cloud |
+| Ads or tracking | **None** | Varies |
+
+---
+
+## 🤔 Why Omnex?
+
+Juggling five AI tabs, three subscriptions and a folder of half-finished prompts gets old. Omnex puts them all in **one fast desktop app**:
+
+- **Stop switching apps.** Claude, ChatGPT, Gemini and your local models live in the same window and share your projects and memory.
+- **Stop losing work to usage limits.** Omnex tells you when you're out, counts down to the reset, and finishes your queue by itself.
+- **Stop guessing what AI costs you.** Every chat, project and subscription is tracked in one place.
+- **Keep control.** Your keys stay in your computer's secure vault, sync goes through *your* server, and nothing risky runs without your approval.
+
+---
+
+## 🚀 Quick start (3 minutes)
+
+1. **[Download](https://github.com/AidenStickel/Omnex/releases/latest)** the installer for your computer and open it.
+2. Open **Connections** and pick how you want to talk to AI:
+   - **Free and private:** install [Ollama](https://ollama.com) or [LM Studio](https://lmstudio.ai). Omnex finds them automatically.
+   - **Use a plan you already have:** click **Sign in** on *Claude (your subscription)* or *ChatGPT (your subscription)*.
+   - **Use an API key:** paste it once. It's stored in your system's secure vault.
+3. Go to **AI Chat**, pick a model, and start typing. That's it.
+
+*Optional:* create an account to sync between your computers, set a monthly budget in **Settings**, and choose a theme you love.
 
 ---
 
@@ -165,6 +210,38 @@ Go to **[Releases → Latest](https://github.com/AidenStickel/Omnex/releases/lat
 
 ---
 
+## 🔌 Supported AI
+
+| Type | Providers |
+|---|---|
+| **Free and local** (runs on your computer) | Ollama, LM Studio |
+| **Your subscription, no API key** | Claude Pro / Max (via Claude Code), ChatGPT (via Codex) |
+| **API key** (pay the provider per use) | Anthropic Claude, OpenAI, Google Gemini, OpenRouter, Mistral, DeepSeek |
+| **Gateway** | OmniRoute *(coming soon)* |
+
+---
+
+## ⌨️ Handy shortcuts
+
+| Keys | Action |
+|---|---|
+| `Ctrl` + `1`…`9` | Jump between pages |
+| `Enter` / `Shift` + `Enter` | Send / new line |
+| `F11` | Toggle full screen |
+| `Esc` | Close menus and popups |
+| Your choice | Optional global shortcuts (show Omnex, pause automation, emergency stop) in **Settings** |
+
+---
+
+## 💻 System requirements
+
+- **Windows 10 or 11**, 64-bit (Microsoft Edge WebView2 is included in Windows 11 and most Windows 10 installs)
+- **macOS** on Apple Silicon (M1–M4) or Intel
+- About **20 MB** of disk for the app, more if you download local models
+- Internet only for cloud AI, sync and updates; **local models work fully offline**
+
+---
+
 ## 🗺️ What's next
 
 - 🔀 **OmniRoute gateway support:** route requests through a local OmniRoute server to many providers with fallback *(in progress)*
@@ -177,6 +254,12 @@ The full plan is in the app under **Roadmap**.
 ---
 
 ## ❓ FAQ
+
+<details open>
+<summary><b>Is Omnex really free?</b></summary>
+
+**Yes.** Omnex is free to download and use, with every feature included: no trial, no paywall, no ads and no account needed. You only pay other companies for services you choose to connect, such as an API key. Free local models and the subscriptions you already have cost nothing extra through Omnex.
+</details>
 
 <details>
 <summary><b>Do I need API keys?</b></summary>
@@ -193,13 +276,35 @@ On your computer. If you turn on sync, it goes to **a server you control** (self
 <details>
 <summary><b>How do updates work?</b></summary>
 
-Omnex checks GitHub Releases and installs signed updates from inside the app on both Windows and macOS. See **What's New** after each update.
+Omnex checks GitHub Releases and installs signed updates from inside the app on both Windows and macOS. Updates are free too. See **What's New** after each update.
+</details>
+
+<details>
+<summary><b>Does Omnex collect my data?</b></summary>
+
+No. Omnex has no ads and no tracking. Your chats stay on your computer unless you turn on sync to a server you control.
+</details>
+
+<details>
+<summary><b>Can I use it without internet?</b></summary>
+
+Yes. Use local models (Ollama / LM Studio) and flip the **offline switch** to block every cloud request.
+</details>
+
+<details>
+<summary><b>Found a bug or have an idea?</b></summary>
+
+Open an [issue](https://github.com/AidenStickel/Omnex/issues). Feedback is welcome!
 </details>
 
 ---
 
 <div align="center">
 
+**Free to download. Free to use. Free to update.**
+
 Made with 💜 by **Aiden Stickel** · Built with Tauri, React and Rust
+
+**[⬇ Get Omnex free](https://github.com/AidenStickel/Omnex/releases/latest)**
 
 </div>
