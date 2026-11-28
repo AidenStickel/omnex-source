@@ -9,7 +9,12 @@
 | Knowledge | Chat context retrieval uses keyword search (FTS). Meaning search is in the Knowledge tab and needs a local Ollama embedding model (`ollama pull nomic-embed-text`). | Use embeddings in context (4.x) |
 | Knowledge | The embedding model can only be changed through the `kb.embedModel` setting. | Settings UI |
 | Pricing | Only Claude prices are built in. Other cloud models need a price entered in Settings before they count toward the budget. | — |
-| Automation | Tasks run one at a time. Priorities, dependencies and schedules arrive in 4.5. | 4.5 |
+| Automation | Tasks run one at a time, by design. | — |
+| Usage limits | When a provider does not state its reset time, Omnex waits an estimated 60 minutes and labels it "estimated". | — |
+| Computer actions | Windows Settings can only be opened, not changed. File actions need a granted folder. Commands time out after 60 s. | By design |
+| Session Sync | Only local Claude Code and Codex sessions sync. claude.ai and ChatGPT web chats are cloud-only, so use Import for those. | — |
+| macOS | The build is unsigned and has not been tested on a real Mac. Computer actions on Mac use /Applications and zsh. In-app Mac updates need the signing secret in GitHub. | Test on a Mac |
+| Phone app | Not built yet. | 5.2 |
 | Automation | A task with an unknown outcome needs a person to check it, by design. | — |
 | Themes | Aurora's frosted glass uses `backdrop-filter`, which costs GPU on low-end laptops. Use "Reduce transparency". | — |
 | Updates | The signing key has no password. | Add a password before public release |

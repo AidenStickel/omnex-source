@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import {
   api,
+  center,
   errorText,
   notifyConversationsChanged,
   requestOpenConversation,
@@ -11,6 +12,7 @@ import {
   NAVIGATE,
   type CredentialStatus,
   type ProviderStatus,
+  type SyncFolder,
 } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import { clearModelCache, KIND_LABEL, loadModels, refreshProviders, useProviders } from "../lib/providers";
@@ -260,6 +262,72 @@ function ProviderCard({ p, onChanged }: { p: ProviderStatus; onChanged: () => vo
   );
 }
 
+/** Session Sync (N14): copy Claude Code / Codex terminal sessions into Omnex, per folder you tick. */
+function SessionSync() {
+  const [list, setList] = useState<SyncFolder[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  const load = () => center.syncFolders().then(setList).catch((e) => setMsg(errorText(e)));
+  useEffect(() => {
+    void load();
+  }, []);
+  return (
+    <section>
+      <h2 className="section-title">Session Sync</h2>
+      <div className="card">
+        <p className="muted small">
+          Sessions you run in Claude Code or Codex in a terminal can show up here as read-only Omnex chats. Nothing syncs
+          until you tick a folder. Omnex checks every 30 seconds.
+        </p>
+        {list.length === 0 && <p className="muted small">No Claude Code or Codex sessions found on this PC.</p>}
+        {list.map((f) => (
+          <label key={f.tool + f.folder} className="row toggle sync-row">
+            <input
+              type="checkbox"
+              checked={f.enabled}
+              onChange={(e) =>
+                void center
+                  .syncSet(f.tool, f.folder, e.target.checked)
+                  .then((n) => {
+                    setMsg(e.target.checked ? `Synced ${n} session${n === 1 ? "" : "s"}.` : "Stopped syncing this folder.");
+                    void load();
+                    void notifyConversationsChanged();
+                  })
+                  .catch((err) => setMsg(errorText(err)))
+              }
+            />
+            <span className="badge">{f.tool === "codex" ? "Codex" : "Claude Code"}</span>
+            <span className="grow mono small">{f.folder}</span>
+            <span className="muted small">
+              {f.sessions} session{f.sessions === 1 ? "" : "s"}
+              {f.lastActivity > 0 && ` · ${new Date(f.lastActivity).toLocaleDateString()}`}
+            </span>
+          </label>
+        ))}
+        <div className="row">
+          <button
+            className="btn btn-sm"
+            onClick={() =>
+              void center
+                .syncNow()
+                .then((n) => {
+                  setMsg(`Sync done: ${n} session${n === 1 ? "" : "s"} updated.`);
+                  void notifyConversationsChanged();
+                })
+                .catch((e) => setMsg(errorText(e)))
+            }
+          >
+            Sync now
+          </button>
+          <button className="btn btn-sm btn-ghost" onClick={() => void load()}>
+            ↻ Refresh list
+          </button>
+        </div>
+        {msg && <p className="muted small">{msg}</p>}
+      </div>
+    </section>
+  );
+}
+
 export function ConnectionsPage() {
   const { statuses, refresh } = useProviders();
   const [busy, setBusy] = useState(false);
@@ -295,6 +363,7 @@ export function ConnectionsPage() {
           ))}
         </section>
       ))}
+      <SessionSync />
     </div>
   );
 }

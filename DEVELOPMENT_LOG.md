@@ -1,5 +1,25 @@
 # Development log
 
+## 2026-11-27 (evening): Release 4.5.0
+Decisions from the user: phone app later (planned as 5.2), approve every computer action, build the Mac version on GitHub, Slack only, Session Sync per folder, global shortcuts off until set.
+
+**Done**
+- **Queue:** reorder, dependencies, start time, recurrence, approval gate, checkpoint to project memory, filters (features 11–15, 18–20).
+- **Usage limits (N11):** reset-time parser (ISO, relative, clock), queue waits, notification on reset, live countdown and usage meter (21, 22).
+- **Desktop:** tray, notifications, global shortcuts that stay off until set, live activity feed (23–26, 29, 30).
+- **Prompt templates (17):** shown in chat and in the task form.
+- **Claude Code sessions (N13):** bridge chats keep a real session; ⧉ Claude Code button resumes it in a terminal.
+- **Session Sync (N14):** per-folder opt-in, 30 s loop.
+- **Computer actions (N15):** fenced `omnex-action` blocks, Approve/Deny cards, folder grants, audit log.
+- **Merged from subagents:** Slack messages (N9), statistics and storage page (N8).
+- **Mac (N10):** target-specific keyring, Homebrew paths, Terminal.app via osascript, .app lookup, zsh for commands; `.github/workflows/macos.yml` builds unsigned .dmg files. The workflow has not run yet.
+- **Checks:** 80/80 Rust tests; clippy shows 1 warning, which predates 4.5 (portability.rs type complexity); `npm run build` passes; UI smoke test in the browser preview with a mocked backend.
+
+**Next actions**
+1. Publish 4.5.0 when the user approves.
+2. Push to `omnex-source` and run the macOS workflow. In-app Mac updates need the `TAURI_SIGNING_PRIVATE_KEY` secret (ask the user first).
+3. Release 4.6: local AI center.
+
 ## 2026-11-27 (later): Releases 4.1–4.4
 - **4.1 Unified chat:**
   - Adapters for Ollama, OpenAI-compatible APIs (OpenAI, LM Studio, Gemini, OpenRouter, Mistral, DeepSeek) and Claude over raw HTTP SSE, with server-side refusal fallback.

@@ -1,0 +1,84 @@
+# Builds the macOS version of Omnex on GitHub's Mac runners (Omnex is
+# developed on Windows; the Windows installer is still built locally with
+# scripts/release.ps1).
+#
+# Output: unsigned .dmg files (Apple Silicon and Intel) attached to the run.
+# Unsigned means macOS Gatekeeper asks the user to allow the app the first
+# time (right-click > Open, or System Settings > Privacy & Security).
+#
+# In-app updates for Mac need the updater signing key as the repository secret
+# TAURI_SIGNING_PRIVATE_KEY. Without it, this workflow still builds the .dmg
+# and skips the updater files.
+name: macOS build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            label: apple-silicon
+          - target: x86_64-apple-darwin
+            label: intel
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add ${{ matrix.target }}
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target
+          key: cargo-${{ matrix.target }}-${{ hashFiles('src-tauri/Cargo.lock') }}
+
+      - run: npm ci
+
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test --target ${{ matrix.target }}
+        if: matrix.target == 'aarch64-apple-darwin'
+
+      - name: Build app
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
+            npm run tauri build -- --target ${{ matrix.target }} --bundles app,dmg
+          else
+            echo "No signing secret: building without updater files."
+            npm run tauri build -- --target ${{ matrix.target }} --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":false}}'
+          fi
+
+      - name: Collect files
+        run: |
+          mkdir -p out
+          B=src-tauri/target/${{ matrix.target }}/release/bundle
+          for f in "$B"/dmg/*.dmg; do cp "$f" "out/$(basename "$f" .dmg)_macos-${{ matrix.label }}.dmg"; done
+          for f in "$B"/macos/*.app.tar.gz "$B"/macos/*.app.tar.gz.sig; do
+            [ -e "$f" ] && cp "$f" "out/$(basename "$f" | sed "s/\.app\.tar\.gz/_macos-${{ matrix.label }}.app.tar.gz/")"
+          done
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: omnex-macos-${{ matrix.label }}
+          path: out/*
+          if-no-files-found: error

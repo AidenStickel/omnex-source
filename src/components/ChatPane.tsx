@@ -5,6 +5,9 @@ import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent,
 import {
   api,
   automation,
+  center,
+  ACTIONS_CHANGED,
+  type ComputerAction,
   errorText,
   formatTokens,
   formatUsd,
@@ -22,6 +25,8 @@ import {
   type SendResult,
 } from "../lib/api";
 import { ModelPicker } from "./ModelPicker";
+import { TemplatePicker } from "./TemplatePicker";
+import { listen } from "@tauri-apps/api/event";
 import { HexMark } from "./HexMark";
 import { PrivacyDialog } from "./PrivacyDialog";
 
@@ -40,6 +45,82 @@ function renderInline(text: string): ReactNode[] {
 
 function kb(n: number) {
   return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+}
+
+function actionSummary(a: ComputerAction): string {
+  const p = a.params as Record<string, string>;
+  switch (a.kind) {
+    case "open_url":
+      return `Open ${p.url}`;
+    case "open_app":
+      return `Open the app "${p.name}"`;
+    case "open_settings":
+      return `Open Windows Settings → ${p.page}`;
+    case "list_dir":
+      return `List folder ${p.path}`;
+    case "read_file":
+      return `Read file ${p.path}`;
+    case "write_file":
+      return `Write ${String(p.content ?? "").length} characters to ${p.path}`;
+    case "run_command":
+      return `Run PowerShell: ${p.command}`;
+    default:
+      return a.kind;
+  }
+}
+
+/** Computer actions (N15): every proposed action waits for Approve/Deny. */
+function ActionCards(props: { actions: ComputerAction[]; onDecided: (a: ComputerAction) => void }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  if (props.actions.length === 0) return null;
+  async function decide(a: ComputerAction, approve: boolean) {
+    setBusy(a.id);
+    setErr(null);
+    try {
+      props.onDecided(await center.actionDecide(a.id, approve));
+    } catch (e) {
+      setErr(errorText(e));
+    }
+    setBusy(null);
+  }
+  return (
+    <div className="action-cards">
+      {props.actions.map((a) => (
+        <div key={a.id} className={`action-card a-${a.state}`}>
+          <div className="row">
+            <span className="badge">{a.kind.replace("_", " ")}</span>
+            <span className="grow small mono wrap">{actionSummary(a)}</span>
+            {a.state === "pending" ? (
+              <>
+                <button className="btn btn-sm btn-primary" disabled={busy === a.id} onClick={() => void decide(a, true)}>
+                  Approve
+                </button>
+                <button className="btn btn-sm" disabled={busy === a.id} onClick={() => void decide(a, false)}>
+                  Deny
+                </button>
+              </>
+            ) : (
+              <span className="muted small">{a.state}</span>
+            )}
+          </div>
+          {a.kind === "write_file" && a.state === "pending" && (
+            <details>
+              <summary className="muted small">Show content</summary>
+              <pre className="mono small wrap">{String((a.params as Record<string, string>).content ?? "")}</pre>
+            </details>
+          )}
+          {a.result && (
+            <details open={a.state === "failed"}>
+              <summary className="muted small">Result</summary>
+              <pre className="mono small wrap">{a.result}</pre>
+            </details>
+          )}
+        </div>
+      ))}
+      {err && <div className="error-text small">{err}</div>}
+    </div>
+  );
 }
 
 /** Automatic Conversation Summaries (64) + Context Transfer (63). */
@@ -150,6 +231,20 @@ export function ChatPane(props: {
   const [consent, setConsent] = useState<{ pf: Preflight; regenerate: boolean } | null>(null);
   const [lastPf, setLastPf] = useState<Preflight | null>(null);
   const [showSummary, setShowSummary] = useState(false);
+  const [actions, setActions] = useState<ComputerAction[]>([]);
+  const [actionsOn, setActionsOn] = useState(false);
+  useEffect(() => setActionsOn(!!conv?.actionsEnabled), [conv?.id, conv?.actionsEnabled]);
+  const loadActions = useCallback(() => {
+    if (!conversationId) return setActions([]);
+    center.actions(conversationId).then(setActions).catch(() => {});
+  }, [conversationId]);
+  useEffect(() => {
+    loadActions();
+    const un = listen<{ conversationId: string }>(ACTIONS_CHANGED, (e) => e.payload?.conversationId === conversationId && loadActions());
+    return () => {
+      void un.then((f) => f());
+    };
+  }, [conversationId, loadActions]);
   const streamMsgId = useRef<string | null>(null);
   const streamIdRef = useRef<string | null>(null);
   const busyRef = useRef(false);
@@ -378,6 +473,24 @@ export function ChatPane(props: {
             ≡ Summary
           </button>
         )}
+        {conv && (
+          <button
+            className={"btn btn-ghost" + (actionsOn ? " btn-active" : "")}
+            title="Computer actions: let the AI propose actions on this PC. You approve each one."
+            onClick={() => {
+              const next = !actionsOn;
+              setActionsOn(next);
+              void center.actionsSetEnabled(conv.id, next).then(() => notifyConversationsChanged());
+            }}
+          >
+            🖱 {actionsOn ? "Actions on" : "Actions"}
+          </button>
+        )}
+        {conv?.providerId === "claude-cli" && conv.cliSessionId && (
+          <button className="btn btn-ghost" title="Open this chat as a Claude Code session in a terminal" onClick={() => void center.openClaudeSession(conv.id).catch((e) => setError(errorText(e)))}>
+            ⧉ Claude Code
+          </button>
+        )}
         <button className="btn btn-ghost" onClick={() => props.onSelect(null)} disabled={busy} title="New chat">
           + New
         </button>
@@ -453,6 +566,18 @@ export function ChatPane(props: {
             </div>
           ),
         )}
+        <ActionCards
+          actions={actions}
+          onDecided={(a) => {
+            loadActions();
+            // Hand the result back to the AI so it can continue.
+            if (a.state === "done" || a.state === "failed" || a.state === "denied") {
+              const text = a.state === "denied" ? `The user denied this action: ${actionSummary(a)}.` : `Action result (${actionSummary(a)}):\n${a.result ?? ""}`;
+              setInput(text);
+              window.setTimeout(() => document.querySelector<HTMLButtonElement>(".pane.focused .composer .btn-primary, .composer .btn-primary")?.click(), 50);
+            }
+          }}
+        />
         {!busy && last?.role === "assistant" && (
           <button className="btn btn-ghost btn-sm regen" onClick={() => void regenerate()}>
             ↻ Regenerate
@@ -487,6 +612,7 @@ export function ChatPane(props: {
         <button className="btn btn-ghost" onClick={() => void attach()} disabled={busy} title="Attach files" aria-label="Attach files">
           📎
         </button>
+        <TemplatePicker current={input} onInsert={(text) => setInput(input ? input + "\n" + text : text)} />
         <textarea
           value={input}
           onChange={(e) => {

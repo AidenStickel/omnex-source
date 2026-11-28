@@ -5,6 +5,7 @@
 //! Sources (local files only, read-only):
 //! - Claude Code: %USERPROFILE%\.claude\projects\<project>\<session>.jsonl
 //! - Codex: %USERPROFILE%\.codex\sessions\**\*.jsonl
+//!
 //! Omnex's own bridge sessions (run in the sandbox folder) are skipped: those
 //! chats are already in Omnex.
 
@@ -209,7 +210,7 @@ pub fn session_sync_folders(db: State<'_, Db>) -> AppResult<Vec<SyncFolder>> {
         .into_iter()
         .map(|((tool, folder), (n, last))| SyncFolder { enabled: enabled.contains(&format!("{tool}|{folder}")), tool, folder, sessions: n, last_activity: last })
         .collect();
-    out.sort_by(|a, b| b.last_activity.cmp(&a.last_activity));
+    out.sort_by_key(|f| std::cmp::Reverse(f.last_activity));
     Ok(out)
 }
 

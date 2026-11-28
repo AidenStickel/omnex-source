@@ -755,3 +755,123 @@ kbd {
     transform: rotate(360deg);
   }
 }
+
+/* ---------- 4.5: templates, usage meter, activity feed, actions ---------- */
+.template-picker {
+  position: relative;
+  display: inline-flex;
+}
+.popover {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 50;
+  width: min(360px, 80vw);
+  max-height: 60vh;
+  overflow: auto;
+  padding: 12px;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.popover .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.limit-countdown {
+  color: var(--warn);
+  font-size: 12.5px;
+}
+.up {
+  color: var(--ok);
+  font-size: 12.5px;
+}
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.feed li {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.feed .badge {
+  margin-left: 4px;
+}
+.task-schedule {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.task-schedule .input {
+  width: auto;
+}
+.action-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0;
+}
+.action-card {
+  padding: 10px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-elev));
+}
+.action-card.a-done {
+  border-color: color-mix(in srgb, var(--ok) 60%, transparent);
+  background: var(--bg-elev);
+}
+.action-card.a-failed {
+  border-color: var(--danger);
+}
+.action-card.a-denied {
+  border-color: var(--border);
+  opacity: 0.75;
+}
+.action-card .badge {
+  margin-left: 0;
+  text-transform: capitalize;
+}
+.action-card pre {
+  max-height: 200px;
+  overflow: auto;
+  margin: 6px 0 0;
+  padding: 8px;
+  background: var(--bg-elev-2);
+  border-radius: 6px;
+}
+.shortcut-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 8px 0;
+}
+.shortcut-grid .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+}
+.sync-row {
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+.sync-row .badge {
+  margin-left: 0;
+}
+.wrap {
+  white-space: pre-wrap;
+  word-break: break-word;
+}

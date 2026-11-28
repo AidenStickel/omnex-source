@@ -49,7 +49,8 @@ impl Tool {
     }
     pub fn install_command(self) -> &'static str {
         match self {
-            Tool::Claude => "winget install --id Anthropic.ClaudeCode -e",
+            Tool::Claude if cfg!(windows) => "winget install --id Anthropic.ClaudeCode -e",
+            Tool::Claude => "curl -fsSL https://claude.ai/install.sh | bash",
             Tool::Codex => "npm install -g @openai/codex",
         }
     }
@@ -90,8 +91,16 @@ pub fn find_binary(tool: Tool, override_path: &str) -> Option<PathBuf> {
         return p.is_file().then_some(p);
     }
     let mut dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
-    if let Some(home) = std::env::var_os("USERPROFILE") {
-        dirs.push(Path::new(&home).join(".local").join("bin"));
+    if let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
+        let home = Path::new(&home);
+        dirs.push(home.join(".local").join("bin"));
+        dirs.push(home.join(".claude").join("local"));
+        dirs.push(home.join(".npm-global").join("bin"));
+    }
+    // macOS: apps launched from Finder get a minimal PATH, so add the usual places.
+    if cfg!(target_os = "macos") {
+        dirs.push(PathBuf::from("/opt/homebrew/bin"));
+        dirs.push(PathBuf::from("/usr/local/bin"));
     }
     if let Some(appdata) = std::env::var_os("APPDATA") {
         dirs.push(Path::new(&appdata).join("npm"));
@@ -519,10 +528,39 @@ fn open_console(line: &str, strip: &[&str]) -> Result<(), String> {
         }
         c.spawn().map(|_| ()).map_err(|e| e.to_string())
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    {
+        // Terminal.app via AppleScript. The env vars are unset inside the shell.
+        let unset: String = strip.iter().map(|k| format!("unset {k}; ")).collect();
+        let script_line = format!("cd {}; {unset}{line}", sh_quote(&sandbox_dir().display().to_string()));
+        let esc = script_line.replace('\\', "\\\\").replace('"', "\\\"");
+        std::process::Command::new("osascript")
+            .args(["-e", &format!("tell application \"Terminal\" to do script \"{esc}\""), "-e", "tell application \"Terminal\" to activate"])
+            .spawn()
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
     {
         let _ = (line, strip);
-        Err("Opening a terminal is only supported on Windows in this version.".into())
+        Err("Opening a terminal is not supported on this system yet.".into())
+    }
+}
+
+/// POSIX single-quote quoting for the macOS terminal line.
+#[cfg_attr(windows, allow(dead_code))]
+fn sh_quote(s: &str) -> String {
+    format!("'{}'", s.replace('\'', r"'\''"))
+}
+
+/// The command line for a new terminal: cmd.exe quoting on Windows, POSIX shell quoting elsewhere.
+fn term_line(bin: &Path, args: &[&str]) -> String {
+    if cfg!(windows) {
+        cmd_line(bin, args)
+    } else {
+        let mut v = vec![sh_quote(&bin.display().to_string())];
+        v.extend(args.iter().map(|a| a.to_string()));
+        v.join(" ")
     }
 }
 
@@ -532,14 +570,14 @@ pub fn open_session(tool: Tool, override_path: &str, session_id: &str) -> Result
     if !session_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
         return Err("Invalid session id.".into());
     }
-    open_console(&cmd_line(&bin, &["--resume", session_id]), tool.strip_env())
+    open_console(&term_line(&bin, &["--resume", session_id]), tool.strip_env())
 }
 
 /// Opens a visible terminal running the CLI's sign-in (the user completes it
 /// in their browser; Omnex never handles the credentials).
 pub fn open_sign_in(tool: Tool, override_path: &str) -> Result<(), String> {
     let bin = find_binary(tool, override_path).ok_or("Install the CLI first.")?;
-    open_console(&cmd_line(&bin, tool.login_args()), tool.strip_env())
+    open_console(&term_line(&bin, tool.login_args()), tool.strip_env())
 }
 
 /// Opens a visible terminal running the official install command, only when
@@ -592,6 +630,15 @@ mod tests {
         let t = transcript(&req("x", 3), true);
         assert!(t.starts_with("<instructions>\nBe brief"));
         assert!(t.contains("User: m0") && t.contains("Assistant: m1") && t.contains("User: m2"));
+    }
+
+    #[test]
+    fn posix_quoting_for_mac_terminal() {
+        assert_eq!(sh_quote("/opt/homebrew/bin/claude"), "'/opt/homebrew/bin/claude'");
+        assert_eq!(sh_quote("it's"), r"'it'\''s'");
+        if !cfg!(windows) {
+            assert_eq!(term_line(Path::new("/a b/claude"), &["auth", "login"]), "'/a b/claude' auth login");
+        }
     }
 
     #[test]

@@ -1,6 +1,6 @@
 [package]
 name = "omnex"
-version = "4.4.2"
+version = "4.5.0"
 description = "Omnex - every AI, one destination"
 authors = ["Omnex"]
 edition = "2024"
@@ -21,7 +21,6 @@ tauri-plugin-process = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rusqlite = { version = "0.37", features = ["bundled"] }
-keyring = { version = "3", features = ["windows-native"] }
 uuid = { version = "1", features = ["v4"] }
 tokio = { version = "1", features = ["time", "sync", "macros", "rt", "net", "io-util", "process"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
@@ -42,3 +41,12 @@ lto = true
 opt-level = 3
 panic = "abort"
 strip = true
+
+[target.'cfg(windows)'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
+keyring = { version = "3" }

@@ -3,8 +3,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ModelPicker } from "../components/ModelPicker";
+import { TemplatePicker } from "../components/TemplatePicker";
 import {
+  api,
   automation,
+  center,
+  countdown,
+  type AuditEvent,
+  type ProviderUsage,
   errorText,
   formatTokens,
   onAutomationChanged,
@@ -47,7 +53,7 @@ function newKey() {
   return crypto.randomUUID();
 }
 
-function NewTaskForm({ onCreated }: { onCreated: () => void }) {
+function NewTaskForm({ onCreated, openTasks }: { onCreated: () => void; openTasks: Task[] }) {
   const { settings } = useSettings();
   const [projects, setProjects] = useState<Project[]>([]);
   const [key, setKey] = useState(newKey());
@@ -63,6 +69,11 @@ function NewTaskForm({ onCreated }: { onCreated: () => void }) {
     verifyContains: "",
     verifyRegex: "",
     verifyFiles: "",
+    dependsOn: "",
+    runAt: "",
+    recurrence: "",
+    requiresApproval: false,
+    checkpointToMemory: false,
   });
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -89,8 +100,13 @@ function NewTaskForm({ onCreated }: { onCreated: () => void }) {
         verifyContains: form.verifyContains || null,
         verifyRegex: form.verifyRegex || null,
         verifyFiles: form.verifyFiles || null,
+        dependsOn: form.dependsOn ? [form.dependsOn] : [],
+        runAt: form.runAt ? new Date(form.runAt).getTime() : 0,
+        recurrence: form.recurrence || null,
+        requiresApproval: form.requiresApproval,
+        checkpointToMemory: form.checkpointToMemory,
       });
-      setForm({ ...form, title: "", prompt: "", verifyContains: "", verifyRegex: "", verifyFiles: "" });
+      setForm({ ...form, title: "", prompt: "", verifyContains: "", verifyRegex: "", verifyFiles: "", dependsOn: "", runAt: "" });
       setKey(newKey()); // a new form = a new idempotency key
       setMsg("Task queued.");
       onCreated();
@@ -114,6 +130,10 @@ function NewTaskForm({ onCreated }: { onCreated: () => void }) {
         </select>
         <ModelPicker value={form.model} onChange={(v) => setForm({ ...form, model: v })} />
       </div>
+      <div className="row">
+        <span className="muted small grow">Prompt</span>
+        <TemplatePicker current={form.prompt} onInsert={(text) => setForm({ ...form, prompt: form.prompt ? form.prompt + "\n" + text : text })} />
+      </div>
       <textarea
         className="input"
         rows={3}
@@ -121,6 +141,41 @@ function NewTaskForm({ onCreated }: { onCreated: () => void }) {
         value={form.prompt}
         onChange={(e) => setForm({ ...form, prompt: e.target.value })}
       />
+      <div className="row task-schedule">
+        <label>
+          Start{" "}
+          <input className="input" type="datetime-local" value={form.runAt} onChange={(e) => setForm({ ...form, runAt: e.target.value })} aria-label="Start time (empty = now)" />
+        </label>
+        <label>
+          Repeat{" "}
+          <select className="select" value={form.recurrence} onChange={(e) => setForm({ ...form, recurrence: e.target.value })}>
+            <option value="">Once</option>
+            <option value="hourly">Every hour</option>
+            <option value="daily">Every day</option>
+            <option value="weekdays">Weekdays</option>
+            <option value="weekly">Every week</option>
+          </select>
+        </label>
+        <label>
+          After task{" "}
+          <select className="select" value={form.dependsOn} onChange={(e) => setForm({ ...form, dependsOn: e.target.value })}>
+            <option value="">(none)</option>
+            {openTasks.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.title.slice(0, 40)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="row">
+        <label className="toggle">
+          <input type="checkbox" checked={form.requiresApproval} onChange={(e) => setForm({ ...form, requiresApproval: e.target.checked })} /> Ask me before each send
+        </label>
+        <label className="toggle">
+          <input type="checkbox" checked={form.checkpointToMemory} onChange={(e) => setForm({ ...form, checkpointToMemory: e.target.checked })} /> Save the result to project memory (checkpoint)
+        </label>
+      </div>
       <details className="task-options">
         <summary>Verification and limits</summary>
         <div className="row">
@@ -166,7 +221,7 @@ function NewTaskForm({ onCreated }: { onCreated: () => void }) {
   );
 }
 
-function TaskRow({ t, onChanged }: { t: Task; onChanged: () => void }) {
+function TaskRow({ t, onChanged, titles }: { t: Task; onChanged: () => void; titles: Record<string, string> }) {
   const [open, setOpen] = useState(false);
   const [attempts, setAttempts] = useState<Attempt[]>([]);
   const [err, setErr] = useState<string | null>(null);
@@ -186,6 +241,9 @@ function TaskRow({ t, onChanged }: { t: Task; onChanged: () => void }) {
   const actions = [...(ACTIONS[t.state] ?? [])];
   if (t.dryRun && (t.state === "completed" || t.state === "queued" || t.state === "paused")) actions.unshift(["run_real", "Run for real"]);
   if (t.state === "blocked" && t.statusNote?.startsWith("Needs approval")) actions.unshift(["approve_sensitive", "Approve & send"]);
+  if (t.state === "blocked" && t.statusNote?.startsWith("Waiting for your approval")) actions.unshift(["approve", "Approve & send"]);
+  const movable = !["completed", "cancelled", "running", "submitting"].includes(t.state);
+  const deps = (t.dependsOn ?? "").split(",").filter(Boolean);
   const wait = t.state === "waiting_limit" && t.nextRunAt > Date.now() ? Math.ceil((t.nextRunAt - Date.now()) / 1000) : null;
 
   return (
@@ -196,11 +254,29 @@ function TaskRow({ t, onChanged }: { t: Task; onChanged: () => void }) {
           {t.title}
         </button>
         {t.dryRun && <span className="badge">dry run</span>}
+        {t.recurrence && <span className="badge">↻ {t.recurrence}</span>}
+        {t.requiresApproval && <span className="badge">needs approval</span>}
+        {t.runAt > Date.now() && <span className="badge">⏰ {new Date(t.runAt).toLocaleString()}</span>}
+        {deps.map((d) => (
+          <span key={d} className="badge" title="Runs after this task completes">
+            after: {titles[d]?.slice(0, 24) ?? "task"}
+          </span>
+        ))}
         <span className="muted small grow">
           {t.model} · attempt {t.attempts}/{t.maxAttempts}
           {t.continuations > 0 && ` · ${t.continuations} continuation${t.continuations === 1 ? "" : "s"}`}
           {wait !== null && ` · retry in ${wait}s`}
         </span>
+        {movable && (
+          <>
+            <button className="btn btn-sm btn-ghost" onClick={() => void center.taskMove(t.id, true).then(onChanged)} aria-label="Move up" title="Move up">
+              ↑
+            </button>
+            <button className="btn btn-sm btn-ghost" onClick={() => void center.taskMove(t.id, false).then(onChanged)} aria-label="Move down" title="Move down">
+              ↓
+            </button>
+          </>
+        )}
         {actions.map(([a, label]) => (
           <button key={a} className="btn btn-sm" onClick={() => void act(a)}>
             {label}
@@ -258,10 +334,100 @@ function TaskRow({ t, onChanged }: { t: Task; onChanged: () => void }) {
   );
 }
 
+/** Live Usage Meter (21) + Reset Countdown (22). */
+function UsagePanel() {
+  const [rows, setRows] = useState<ProviderUsage[]>([]);
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const load = () => center.usageMeter().then(setRows).catch(() => {});
+    load();
+    const a = window.setInterval(load, 15000);
+    const b = window.setInterval(() => setTick((x) => x + 1), 1000); // countdown
+    return () => {
+      window.clearInterval(a);
+      window.clearInterval(b);
+    };
+  }, []);
+  if (rows.length === 0) return null;
+  return (
+    <div className="card">
+      <h3>Usage and limits</h3>
+      <table className="table">
+        <thead>
+          <tr>
+            <th>Provider</th>
+            <th>Today</th>
+            <th>This month</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.providerId}>
+              <td>{r.label}</td>
+              <td>
+                {r.requestsToday} req · {formatTokens(r.tokensToday)} tok
+              </td>
+              <td>
+                {r.requestsMonth} req · {formatTokens(r.tokensMonth)} tok{r.kind === "plan" ? " · plan" : r.costMonth ? ` · $${r.costMonth.toFixed(2)}` : ""}
+              </td>
+              <td>
+                {r.limit && r.limit.resetAt > Date.now() ? (
+                  <span className="limit-countdown" title={r.limit.reason}>
+                    ⏳ Out of usage · resets in <strong>{countdown(r.limit.resetAt)}</strong> ({new Date(r.limit.resetAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
+                    {r.limit.exact ? "" : ", estimated"}){" "}
+                    <button className="link-btn" onClick={() => void center.limitClear(r.providerId).then(() => setRows((x) => x.map((y) => (y.providerId === r.providerId ? { ...y, limit: null } : y))))}>
+                      clear
+                    </button>
+                  </span>
+                ) : (
+                  <span className="up">● available</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted small">When a provider runs out of usage, queued tasks wait for its reset time and continue automatically, one at a time.</p>
+    </div>
+  );
+}
+
+/** Live Activity Feed (23) / Session Timeline (29). */
+function ActivityFeed() {
+  const [events, setEvents] = useState<AuditEvent[]>([]);
+  useEffect(() => {
+    const load = () =>
+      api
+        .auditRecent(80)
+        .then((e) => setEvents(e.filter((x) => /^(task|automation|usage|chat|action|session_sync)\./.test(x.kind)).slice(0, 40)))
+        .catch(() => {});
+    load();
+    const t = window.setInterval(load, 3000);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <div className="card">
+      <h3>Live activity</h3>
+      {events.length === 0 && <p className="muted small">Nothing yet.</p>}
+      <ul className="feed">
+        {events.map((e) => (
+          <li key={e.id}>
+            <span className="muted small mono">{new Date(e.createdAt).toLocaleTimeString()}</span> <span className="badge">{e.kind}</span>{" "}
+            <span className="small">{e.detail.replace(/^[0-9a-f-]{36}: /, "")}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function AutomationPage() {
   const [status, setStatus] = useState<AutomationStatus | null>(null);
   const [tasks, setTasks] = useState<Task[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
+  const [stateFilter, setStateFilter] = useState("");
   const load = useCallback(() => {
     automation.status().then(setStatus).catch((e) => setMsg(errorText(e)));
     automation.tasks().then(setTasks).catch(() => {});
@@ -317,7 +483,8 @@ export function AutomationPage() {
           </ul>
         </div>
       </div>
-      <NewTaskForm onCreated={load} />
+      <UsagePanel />
+      <NewTaskForm onCreated={load} openTasks={tasks.filter((t) => !["completed", "cancelled"].includes(t.state))} />
       <div className="card">
         <h3>
           Tasks{" "}
@@ -328,10 +495,24 @@ export function AutomationPage() {
           </span>
         </h3>
         {tasks.length === 0 && <p className="muted">No tasks yet.</p>}
-        {tasks.map((t) => (
-          <TaskRow key={t.id} t={t} onChanged={load} />
+        {tasks.length > 0 && (
+          <div className="row">
+            <input className="input narrow-l" placeholder="Filter tasks" value={filter} onChange={(e) => setFilter(e.target.value)} />
+            <select className="select" value={stateFilter} onChange={(e) => setStateFilter(e.target.value)} aria-label="Filter by state">
+              <option value="">All states</option>
+              {Object.keys(STATE_LABEL).map((s) => (
+                <option key={s} value={s}>
+                  {STATE_LABEL[s]}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+        {tasks.filter((t) => (!stateFilter || t.state === stateFilter) && (!filter || t.title.toLowerCase().includes(filter.toLowerCase()))).map((t) => (
+          <TaskRow key={t.id} t={t} onChanged={load} titles={Object.fromEntries(tasks.map((x) => [x.id, x.title]))} />
         ))}
       </div>
+      <ActivityFeed />
     </div>
   );
 }

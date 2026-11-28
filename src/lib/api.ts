@@ -32,6 +32,8 @@ export interface Conversation {
   updatedAt: number;
   messageCount: number;
   parentId?: string | null;
+  actionsEnabled?: boolean;
+  cliSessionId?: string | null;
 }
 
 export type MessageStatus = "complete" | "streaming" | "cancelled" | "error";
@@ -485,6 +487,13 @@ export interface Task {
   createdAt: number;
   updatedAt: number;
   completedAt: number | null;
+  position: number;
+  dependsOn: string | null;
+  runAt: number;
+  recurrence: string | null;
+  requiresApproval: boolean;
+  approved: boolean;
+  checkpointToMemory: boolean;
 }
 
 export interface Attempt {
@@ -514,7 +523,7 @@ export interface AutomationStatus {
   legacyControl: string | null;
 }
 
-export type TaskAction = "pause" | "resume" | "cancel" | "retry" | "mark_done" | "run_real" | "approve_sensitive";
+export type TaskAction = "pause" | "resume" | "cancel" | "retry" | "mark_done" | "run_real" | "approve_sensitive" | "approve";
 
 export const automation = {
   status: () => invoke<AutomationStatus>("automation_status"),
@@ -536,6 +545,11 @@ export const automation = {
     verifyContains: string | null;
     verifyRegex: string | null;
     verifyFiles: string | null;
+    dependsOn?: string[];
+    runAt?: number;
+    recurrence?: string | null;
+    requiresApproval?: boolean;
+    checkpointToMemory?: boolean;
   }) => invoke<Task>("task_create", { task }),
   attempts: (taskId: string) => invoke<Attempt[]>("task_attempts", { taskId }),
   action: (id: string, action: TaskAction) => invoke<Task>("task_action", { id, action }),
@@ -557,3 +571,84 @@ export function requestOpenConversation(id: string | null) {
 
 /** In-window request to switch the main page (e.g. Connections → Chat). */
 export const NAVIGATE = "omnex:navigate";
+
+// ---------- 4.5 command center ----------
+
+export interface Limit {
+  providerId: string;
+  resetAt: number;
+  exact: boolean;
+  reason: string;
+}
+
+export interface ProviderUsage {
+  providerId: string;
+  label: string;
+  kind: string;
+  requestsToday: number;
+  tokensToday: number;
+  requestsMonth: number;
+  tokensMonth: number;
+  costMonth: number;
+  limit: Limit | null;
+}
+
+export interface PromptTemplate {
+  id: string;
+  name: string;
+  body: string;
+  variables: string[];
+  updatedAt: number;
+}
+
+export interface ComputerAction {
+  id: string;
+  conversationId: string | null;
+  messageId: string | null;
+  kind: string;
+  params: Record<string, unknown>;
+  state: "pending" | "approved" | "denied" | "done" | "failed";
+  result: string | null;
+  createdAt: number;
+}
+
+export interface SyncFolder {
+  tool: "claude-code" | "codex";
+  folder: string;
+  sessions: number;
+  enabled: boolean;
+  lastActivity: number;
+}
+
+export const center = {
+  usageMeter: () => invoke<ProviderUsage[]>("usage_meter"),
+  limitClear: (providerId: string) => invoke<void>("usage_limit_clear", { providerId }),
+  taskMove: (id: string, up: boolean) => invoke<void>("task_move", { id, up }),
+  templates: () => invoke<PromptTemplate[]>("template_list"),
+  templateSave: (id: string | null, name: string, body: string) => invoke<PromptTemplate>("template_save", { id, name, body }),
+  templateDelete: (id: string) => invoke<void>("template_delete", { id }),
+  actions: (conversationId: string) => invoke<ComputerAction[]>("actions_list", { conversationId }),
+  actionsSetEnabled: (conversationId: string, enabled: boolean) => invoke<void>("actions_set_enabled", { conversationId, enabled }),
+  actionDecide: (id: string, approve: boolean) => invoke<ComputerAction>("action_decide", { id, approve }),
+  grants: () => invoke<string[]>("action_grants"),
+  grantAdd: () => invoke<string[]>("action_grant_add"),
+  grantRemove: (path: string) => invoke<string[]>("action_grant_remove", { path }),
+  syncFolders: () => invoke<SyncFolder[]>("session_sync_folders"),
+  syncSet: (tool: string, folder: string, enabled: boolean) => invoke<number>("session_sync_set", { tool, folder, enabled }),
+  syncNow: () => invoke<number>("session_sync_now"),
+  shortcutsSet: (open: string, automation: string, stop: string) => invoke<string[]>("shortcuts_set", { open, automation, stop }),
+  openClaudeSession: (conversationId: string) => invoke<void>("cli_open_session", { conversationId }),
+};
+
+export const ACTIONS_CHANGED = "omnex://actions-changed";
+
+/** "in 2h 14m" style countdown. */
+export function countdown(ms: number): string {
+  const s = Math.max(0, Math.round((ms - Date.now()) / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const sec = s % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${sec}s`;
+  return `${sec}s`;
+}

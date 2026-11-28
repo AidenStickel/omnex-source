@@ -11,6 +11,22 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.5.0",
+    date: "2026-11-27",
+    title: "Task control, usage limits and computer actions",
+    highlights: [
+      "Automation queue: reorder tasks, start them at a set time, repeat them (hourly, daily, weekdays, weekly), run them after another task, and require your approval before each send.",
+      "Usage limits: when Claude or ChatGPT says you're out of usage, Omnex shows when it resets with a live countdown, waits, and resumes the queue by itself.",
+      "Live usage meter and live activity feed on the Automation page. Finished tasks can save their result to project memory.",
+      "Prompt templates with {{blanks}} in chat and in new tasks.",
+      "System tray: open Omnex, turn automation on or off, emergency stop and offline mode, even with the window closed. Windows notifications for finished, failed and waiting tasks. Optional global shortcuts in Settings.",
+      "Computer actions (off by default): turn on 🖱 Actions in a chat and the AI can propose opening apps or links, working with files in folders you allow, or running a command. Nothing runs until you click Approve.",
+      "Claude subscription chats are saved as real Claude Code sessions: click ⧉ Claude Code to continue one in the terminal. Session Sync (Connections) shows your terminal Claude Code and Codex sessions in Omnex for the folders you tick.",
+      "New Messages page for Slack, and a Storage page with system statistics and drive charts.",
+      "A macOS build now comes from GitHub Actions (unsigned, Apple Silicon and Intel).",
+    ],
+  },
+  {
     version: "4.4.2",
     date: "2026-11-27",
     title: "Sign-in fix",

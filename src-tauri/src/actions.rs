@@ -115,6 +115,14 @@ fn dunce_canonical(p: &Path) -> Option<PathBuf> {
 
 fn start_menu_dirs() -> Vec<PathBuf> {
     let mut v = Vec::new();
+    if cfg!(target_os = "macos") {
+        v.push(PathBuf::from("/Applications"));
+        v.push(PathBuf::from("/System/Applications"));
+        if let Some(h) = std::env::var_os("HOME") {
+            v.push(Path::new(&h).join("Applications"));
+        }
+        return v;
+    }
     if let Some(pd) = std::env::var_os("ProgramData") {
         v.push(Path::new(&pd).join(r"Microsoft\Windows\Start Menu\Programs"));
     }
@@ -135,9 +143,12 @@ pub fn find_app(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
         let Ok(rd) = std::fs::read_dir(d) else { return };
         for e in rd.flatten() {
             let p = e.path();
-            if p.is_dir() && depth > 0 {
+            let ext = p.extension().and_then(|x| x.to_str()).map(|x| x.to_ascii_lowercase());
+            if ext.as_deref() == Some("app") {
+                out.push(p); // macOS app bundle (a folder)
+            } else if p.is_dir() && depth > 0 {
                 walk(&p, depth - 1, out);
-            } else if p.extension().and_then(|x| x.to_str()).is_some_and(|x| x.eq_ignore_ascii_case("lnk")) {
+            } else if ext.as_deref() == Some("lnk") {
                 out.push(p);
             }
         }
@@ -182,6 +193,9 @@ pub async fn execute(app: &AppHandle, kind: &str, p: &Value) -> Result<String, S
         }
         "open_settings" => {
             let page = s("page");
+            if !cfg!(windows) {
+                return Err("Opening Settings pages is only supported on Windows.".into());
+            }
             if !SETTINGS_PAGES.contains(&page.as_str()) {
                 return Err(format!("Settings page must be one of: {}.", SETTINGS_PAGES.join(", ")));
             }
@@ -227,8 +241,16 @@ pub async fn execute(app: &AppHandle, kind: &str, p: &Value) -> Result<String, S
                 return Err("Empty command.".into());
             }
             let cwd = g.first().map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
-            let mut c = tokio::process::Command::new("powershell.exe");
-            c.args(["-NoProfile", "-NonInteractive", "-Command", &cmd]).current_dir(&cwd).kill_on_drop(true);
+            let mut c = if cfg!(windows) {
+                let mut c = tokio::process::Command::new("powershell.exe");
+                c.args(["-NoProfile", "-NonInteractive", "-Command", &cmd]);
+                c
+            } else {
+                let mut c = tokio::process::Command::new("/bin/zsh");
+                c.args(["-c", &cmd]);
+                c
+            };
+            c.current_dir(&cwd).kill_on_drop(true);
             #[cfg(windows)]
             {
                 c.creation_flags(0x0800_0000);

@@ -291,6 +291,8 @@ pub struct Conversation {
     pub updated_at: i64,
     pub message_count: i64,
     pub parent_id: Option<String>,
+    pub actions_enabled: bool,
+    pub cli_session_id: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -451,7 +453,7 @@ impl Db {
         let mut st = c.prepare(
             "SELECT c.id, c.project_id, c.title, c.provider_id, c.model, c.created_at, c.updated_at,
                     (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id AND m.role != 'system'),
-                    c.parent_id
+                    c.parent_id, c.actions_enabled, c.cli_session_id
              FROM conversations c ORDER BY c.updated_at DESC",
         )?;
         let rows = st
@@ -466,6 +468,8 @@ impl Db {
                     updated_at: r.get(6)?,
                     message_count: r.get(7)?,
                     parent_id: r.get(8)?,
+                    actions_enabled: r.get::<_, i64>(9)? != 0,
+                    cli_session_id: r.get(10)?,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;

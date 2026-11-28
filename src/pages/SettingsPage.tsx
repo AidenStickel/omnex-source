@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { Page } from "../components/Sidebar";
-import { api, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
+import { api, center, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
 import { useSettings, type Theme } from "../lib/settings";
 import { playIntroSound } from "../lib/sound";
 import { UPDATE_REPO } from "../lib/updater";
@@ -123,6 +123,90 @@ function PrivacySpending() {
           </tbody>
         </table>
       )}
+      {msg && <p className="muted small">{msg}</p>}
+    </div>
+  );
+}
+
+/** 4.5: notifications, global shortcuts (off until set) and computer-action folder access. */
+function DesktopCard() {
+  const [vals, setVals] = useState<Record<string, string>>({});
+  const [grants, setGrants] = useState<string[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    api.settingsAll().then(setVals).catch(() => {});
+    center.grants().then(setGrants).catch(() => {});
+  }, []);
+  const notifOn = vals["notifications.enabled"] !== "0";
+  const sc = (k: string) => vals[`shortcut.${k}`] ?? "";
+  async function saveShortcuts() {
+    try {
+      const problems = await center.shortcutsSet(sc("open"), sc("automation"), sc("stop"));
+      setMsg(problems.length ? problems.join(" ") : "Shortcuts saved. Leave a box empty to turn that shortcut off.");
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+  }
+  return (
+    <div className="card">
+      <h3>Desktop</h3>
+      <label className="row toggle">
+        <input
+          type="checkbox"
+          checked={notifOn}
+          onChange={(e) => {
+            const v = e.target.checked ? "1" : "0";
+            setVals({ ...vals, "notifications.enabled": v });
+            void api.settingsSet("notifications.enabled", v);
+          }}
+        />
+        Windows notifications (task finished, failed, waiting for approval, usage limit reset)
+      </label>
+      <p className="muted small">
+        Global shortcuts work even when Omnex is in the background. They are off until you type one, for example
+        Ctrl+Alt+O.
+      </p>
+      <div className="shortcut-grid">
+        {[
+          ["open", "Show Omnex"],
+          ["automation", "Turn automation on/off"],
+          ["stop", "Emergency stop"],
+        ].map(([k, label]) => (
+          <label key={k} className="field">
+            <span>{label}</span>
+            <input
+              className="input mono"
+              placeholder="Off"
+              value={sc(k)}
+              onChange={(e) => setVals({ ...vals, [`shortcut.${k}`]: e.target.value })}
+            />
+          </label>
+        ))}
+      </div>
+      <div className="row">
+        <button className="btn btn-sm" onClick={() => void saveShortcuts()}>
+          Save shortcuts
+        </button>
+      </div>
+      <h3 style={{ marginTop: 16 }}>Computer actions: folder access</h3>
+      <p className="muted small">
+        Turn on 🖱 Actions in a chat to let the AI propose actions on this PC. You approve every action. File actions only
+        work inside the folders listed here.
+      </p>
+      {grants.length === 0 && <p className="muted small">No folders yet. File actions are blocked.</p>}
+      {grants.map((g) => (
+        <div key={g} className="cp-row">
+          <span className="grow mono small">{g}</span>
+          <button className="link-btn danger-text" onClick={() => void center.grantRemove(g).then(setGrants)} aria-label={`Remove ${g}`}>
+            ✕
+          </button>
+        </div>
+      ))}
+      <div className="row">
+        <button className="btn btn-sm" onClick={() => void center.grantAdd().then(setGrants).catch((e) => setMsg(errorText(e)))}>
+          + Add folder
+        </button>
+      </div>
       {msg && <p className="muted small">{msg}</p>}
     </div>
   );
@@ -257,6 +341,8 @@ export function SettingsPage(props: {
       </div>
 
       <PrivacySpending />
+
+      <DesktopCard />
 
       <div className="card">
         <h3>Startup intro</h3>

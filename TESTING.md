@@ -4,9 +4,9 @@
 | Command | Covers | 2026-11-27 result |
 |---|---|---|
 | `npm run build` | TypeScript strict type check, Vite production build | Pass |
-| `cargo test` (src-tauri) | Migrations, cascade delete, regenerate, crash recovery, setting-key validation, key redaction, provider allow-list | 7/7 pass |
+| `cargo test` (src-tauri) | Migrations, adapters, automation state machine, usage-limit parsing, session sync, computer-action parsing and folder grants, CLI quoting | 80/80 pass (4.5.0) |
 | `cargo clippy --all-targets` | Rust lint | Clean after fixes |
-| `node docs/build-roadmap-pdf.mjs` | Every feature assigned to exactly one release | Pass (116 features) |
+| `node docs/build-roadmap-pdf.mjs` | Every feature assigned to exactly one release | Pass (125 features, 15 releases) |
 
 ## Manual Windows checklist (release 4.0)
 | # | Step | Expected |
