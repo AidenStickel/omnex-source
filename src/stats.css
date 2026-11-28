@@ -1,0 +1,108 @@
+/* Statistics + Storage (N8). Colors come only from theme variables so all themes work. */
+
+.page {
+  --cat-0: var(--accent);
+  --cat-1: var(--ok);
+  --cat-2: var(--warn);
+  --cat-3: var(--danger);
+  --cat-4: color-mix(in srgb, var(--accent) 50%, var(--ok));
+  --cat-5: color-mix(in srgb, var(--warn) 50%, var(--danger));
+  --cat-6: color-mix(in srgb, var(--accent) 50%, var(--danger));
+  --cat-7: var(--text-muted);
+}
+
+.donut {
+  flex: none;
+}
+.donut-center {
+  fill: currentColor;
+  font-size: 18px;
+  font-weight: 600;
+}
+.donut-sub {
+  fill: var(--text-muted);
+  font-size: 11px;
+}
+
+.drive-body,
+.analyzer-body {
+  align-items: flex-start;
+  gap: 18px;
+}
+.drive-body .kv {
+  margin: 0;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 6px;
+  vertical-align: baseline;
+}
+.swatch-free {
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+}
+
+.stack-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.chart-label {
+  fill: currentColor;
+  font-size: 13px;
+}
+.chart-value {
+  fill: var(--text-muted);
+  font-size: 12px;
+}
+
+.truncated-note {
+  border-left: 3px solid var(--warn);
+  background: var(--accent-soft);
+  padding: 6px 10px;
+  border-radius: 4px;
+}
+
+/* Small inline usage meter used on the Analytics page. */
+.meter {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.meter > span {
+  display: block;
+  height: 100%;
+}
+.meter-row {
+  display: grid;
+  grid-template-columns: minmax(70px, max-content) 1fr max-content;
+  gap: 4px 10px;
+  align-items: center;
+  margin: 6px 0;
+}
+.core-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14px, 1fr));
+  gap: 3px;
+  margin: 6px 0 10px;
+}
+.core-grid > span {
+  height: 22px;
+  border-radius: 2px;
+  background: var(--bg-elev-2);
+  position: relative;
+  overflow: hidden;
+}
+.core-grid > span > i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--accent);
+}

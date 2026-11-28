@@ -11,7 +11,8 @@ export type Page =
   | "analytics"
   | "settings"
   | "whatsnew"
-  | "developer";
+  | "developer"
+  | "storage";
 
 export const NAV: { id: Page; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "◈" },

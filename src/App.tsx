@@ -16,6 +16,7 @@ import { AnalyticsPage, LocalModelsPage } from "./pages/PlaceholderPages";
 import { AutomationPage } from "./pages/AutomationPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { StoragePage } from "./pages/StoragePage";
 import { WhatsNewPage } from "./pages/WhatsNewPage";
 
 const SECONDARY = new URLSearchParams(window.location.search).get("window") === "secondary";
@@ -139,6 +140,7 @@ export default function App() {
           {page === "models" && <LocalModelsPage />}
           {page === "connections" && <ConnectionsPage />}
           {page === "analytics" && <AnalyticsPage />}
+          {page === "storage" && <StoragePage />}
           {page === "settings" && (
             <SettingsPage version={version} updater={updater} onNavigate={setPage} onReplayIntro={replayIntro} />
           )}

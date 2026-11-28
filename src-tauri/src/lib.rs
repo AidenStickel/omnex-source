@@ -18,6 +18,7 @@ mod providers;
 mod scheduler;
 mod security;
 mod session_sync;
+mod stats;
 mod storage;
 mod templates;
 
@@ -142,6 +143,10 @@ pub fn run() {
             templates::template_save,
             templates::template_delete,
             gateway::cli_open_session,
+            stats::system_stats,
+            stats::drives,
+            stats::known_folders,
+            stats::storage_breakdown,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Omnex");

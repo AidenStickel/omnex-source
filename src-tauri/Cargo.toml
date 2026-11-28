@@ -34,6 +34,7 @@ tauri-plugin-notification = "2"
 tauri-plugin-global-shortcut = "2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 thiserror = "2"
+sysinfo = { version = "0.40.4", default-features = false, features = ["system", "disk"] }
 
 [profile.release]
 codegen-units = 1
