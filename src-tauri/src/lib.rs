@@ -14,6 +14,7 @@ mod projects;
 mod providers;
 mod scheduler;
 mod security;
+mod stats;
 mod storage;
 
 use tauri::Manager;
@@ -113,6 +114,10 @@ pub fn run() {
             automation::task_action,
             automation::task_delete,
             automation::automation_user_active,
+            stats::system_stats,
+            stats::drives,
+            stats::known_folders,
+            stats::storage_breakdown,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Omnex");

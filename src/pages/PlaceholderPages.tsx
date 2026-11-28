@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { api, formatTokens, formatUsd, type UsageSummary } from "../lib/api";
 import { useProviders } from "../lib/providers";
 import { plannedFor, RELEASES } from "../lib/roadmap";
+import { StatsCards } from "../components/StatsCards";
 
 function Planned({ release }: { release: string }) {
   const r = RELEASES.find((x) => x.id === release);
@@ -100,6 +101,7 @@ export function AnalyticsPage() {
             </dl>
           )}
         </div>
+        <StatsCards />
       </div>
       {rows.length > 0 && (
         <div className="card">

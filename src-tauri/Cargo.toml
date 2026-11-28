@@ -32,6 +32,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 tauri-plugin-dialog = "2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 thiserror = "2"
+sysinfo = { version = "0.40.4", default-features = false, features = ["system", "disk"] }
 
 [profile.release]
 codegen-units = 1
