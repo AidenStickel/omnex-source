@@ -10,7 +10,7 @@ const SERVICE: &str = "Omnex";
 
 /// Provider IDs allowed to hold a credential. Anything else is rejected so the
 /// frontend cannot write arbitrary Credential Manager entries.
-pub const CREDENTIAL_PROVIDERS: &[&str] = &["openai", "anthropic", "gemini", "openrouter", "mistral", "deepseek"];
+pub const CREDENTIAL_PROVIDERS: &[&str] = &["openai", "anthropic", "gemini", "openrouter", "mistral", "deepseek", "slack"];
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

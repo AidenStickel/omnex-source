@@ -11,6 +11,7 @@ mod firewall;
 mod gateway;
 mod knowledge;
 mod limits;
+mod messaging;
 mod portability;
 mod pricing;
 mod projects;
@@ -147,6 +148,14 @@ pub fn run() {
             stats::drives,
             stats::known_folders,
             stats::storage_breakdown,
+            messaging::slack_connect,
+            messaging::slack_status,
+            messaging::slack_disconnect,
+            messaging::slack_conversations,
+            messaging::slack_users,
+            messaging::slack_history,
+            messaging::slack_send,
+            messaging::slack_open_dm,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Omnex");
