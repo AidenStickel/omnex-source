@@ -306,6 +306,35 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX idx_notifications_created ON notifications(created_at DESC);
     "#,
+    // v9: Multi-AI (release 4.9) — persona library (F57) and per-model run
+    // records for performance scoring (59, F54). Kept as its own entry at the
+    // end so it applies after the v8 accounts/notifications migration.
+    // IF NOT EXISTS keeps it safe whatever position it lands in.
+    r#"
+    CREATE TABLE IF NOT EXISTS personas (
+        id         TEXT PRIMARY KEY,
+        name       TEXT NOT NULL,
+        prompt     TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS model_runs (
+        id            TEXT PRIMARY KEY,
+        provider_id   TEXT NOT NULL,
+        model         TEXT NOT NULL,
+        mode          TEXT NOT NULL,
+        latency_ms    INTEGER NOT NULL,
+        input_tokens  INTEGER,
+        output_tokens INTEGER,
+        cost_usd      REAL,
+        ok            INTEGER NOT NULL,
+        error         TEXT,
+        vote          INTEGER NOT NULL DEFAULT 0,
+        created_at    INTEGER NOT NULL,
+        updated_at    INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_model_runs_model ON model_runs(provider_id, model);
+    "#,
 ];
 
 /// File that tells the next start to begin with an empty database.

@@ -90,7 +90,7 @@ pub fn endpoint(db: &Db, d: &ProviderDef) -> String {
     db.provider_endpoint(d.id).ok().flatten().filter(|e| !e.trim().is_empty()).unwrap_or_else(|| d.default_endpoint.to_string())
 }
 
-fn key_for(d: &ProviderDef) -> AppResult<Option<String>> {
+pub fn key_for(d: &ProviderDef) -> AppResult<Option<String>> {
     if !d.needs_key {
         return Ok(None);
     }
@@ -101,7 +101,7 @@ pub fn offline(db: &Db) -> bool {
     db.setting_get("offline.enabled").ok().flatten().as_deref() == Some("1")
 }
 
-fn firewall_on(db: &Db) -> bool {
+pub fn firewall_on(db: &Db) -> bool {
     db.setting_get("privacy.firewall").ok().flatten().as_deref() != Some("0")
 }
 
@@ -124,7 +124,7 @@ async fn models_for(app: &AppHandle, d: &'static ProviderDef, refresh: bool) -> 
     Ok(models)
 }
 
-fn cached_context(app: &AppHandle, d: &ProviderDef, model: &str) -> u64 {
+pub fn cached_context(app: &AppHandle, d: &ProviderDef, model: &str) -> u64 {
     app.state::<ModelCache>()
         .0
         .lock()
@@ -625,6 +625,7 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
     let db = app.state::<Db>();
     let streams = app.state::<Streams>();
     let cancel = streams.register(&stream_id, &conversation_id);
+    let started_at = Instant::now();
     sink(ChatEvent::Started { stream_id: stream_id.clone(), message_id: message_id.clone() });
     let _ = app.emit(CONVERSATION_UPDATED, serde_json::json!({ "conversationId": conversation_id }));
 
@@ -694,6 +695,24 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
             Kind::Mock => "mock",
         };
         let _ = db.record_usage(&message_id, &conversation_id, plan.def.id, &plan.request.model, kind, usage.input_tokens, usage.output_tokens, cost);
+    }
+    // Model Performance Scoring (59): one run record per answer, keyed by the message id.
+    if status != "cancelled" {
+        crate::scoring::record_quiet(
+            &db,
+            &crate::scoring::RunRecord {
+                id: message_id.clone(),
+                provider_id: plan.def.id.to_string(),
+                model: plan.request.model.clone(),
+                mode: "chat".into(),
+                latency_ms: started_at.elapsed().as_millis() as i64,
+                input_tokens: usage.input_tokens,
+                output_tokens: usage.output_tokens,
+                cost_usd: cost,
+                ok: status == "complete",
+                error: err_text.clone().filter(|_| status == "error"),
+            },
+        );
     }
     let _ = db.audit("chat.stream", &format!("{}/{} {status}", plan.def.id, plan.request.model));
     streams.remove(&stream_id);
@@ -854,49 +873,116 @@ pub async fn one_shot(
     user_text: &str,
     allow_sensitive: bool,
 ) -> AppResult<(String, Usage)> {
+    let r = one_shot_detailed(app, conversation_id, provider_id, model, Some(system), user_text, allow_sensitive)
+        .await
+        .map_err(|e| AppError::Invalid(e.message()))?;
+    Ok((r.text, r.usage))
+}
+
+/// Why a one-shot request did not produce an answer.
+#[derive(Debug, Clone)]
+pub enum CallError {
+    /// Omnex refused before sending (offline, budget, privacy, unknown model...).
+    Policy(String),
+    /// The provider failed; the variant tells whether a fallback may help.
+    Provider(ProviderError),
+}
+
+impl CallError {
+    pub fn message(&self) -> String {
+        match self {
+            CallError::Policy(m) => m.clone(),
+            CallError::Provider(e) => e.message(),
+        }
+    }
+}
+
+/// Result of `one_shot_detailed`.
+pub struct OneShot {
+    pub text: String,
+    pub usage: Usage,
+    pub cost_usd: Option<f64>,
+    pub latency_ms: i64,
+}
+
+/// `one_shot` with classified errors, cost and latency (used by Multi-AI, 4.9).
+/// Same policy order as chat: offline switch, project offline-only, budget,
+/// privacy firewall, API key.
+pub async fn one_shot_detailed(
+    app: &AppHandle,
+    conversation_id: &str,
+    provider_id: &str,
+    model: &str,
+    system: Option<&str>,
+    user_text: &str,
+    allow_sensitive: bool,
+) -> Result<OneShot, CallError> {
     let db = app.state::<Db>();
-    let d = providers::def(provider_id).ok_or_else(|| AppError::Invalid("Unknown provider.".into()))?;
+    let pol = |m: &str| CallError::Policy(m.to_string());
+    let d = providers::def(provider_id).ok_or_else(|| pol("Unknown provider."))?;
+    if model.trim().is_empty() {
+        return Err(pol("Choose a model first."));
+    }
+    if d.kind == Kind::Mock && !providers::mock_models().iter().any(|m| m.id == model) {
+        return Err(pol("Unknown mock model."));
+    }
     let ep = endpoint(&db, d);
     let kind = providers::effective_kind(d, &ep, model);
     if kind == Kind::Cloud {
         if offline(&db) {
-            return Err(AppError::Invalid("Offline mode is on. Use a local model.".into()));
+            return Err(pol("Offline mode is on. Use a local model."));
         }
-        if crate::context::project_offline_only(&db, conversation_id)? {
-            return Err(AppError::Invalid("This project is set to offline only. Use a local model.".into()));
+        if crate::context::project_offline_only(&db, conversation_id).map_err(|e| pol(&e.to_string()))? {
+            return Err(pol("This project is set to offline only. Use a local model."));
         }
-        let b = pricing::budget_status(&db)?;
+        let b = pricing::budget_status(&db).map_err(|e| pol(&e.to_string()))?;
         if !providers::is_subscription(d)
             && let Some(limit) = b.limit_usd
             && b.spent_usd >= limit
         {
-            return Err(AppError::Invalid("Monthly budget reached.".into()));
+            return Err(pol("Monthly budget reached."));
         }
-        if firewall_on(&db) && !allow_sensitive && !firewall::scan(user_text).is_empty() {
-            return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: The conversation contains sensitive data. Use a local model or allow it.".into()));
+        let outgoing = format!("{}\n{}", system.unwrap_or(""), user_text);
+        if firewall_on(&db) && !allow_sensitive && !firewall::scan(&outgoing).is_empty() {
+            return Err(pol("PRIVACY_CONSENT_REQUIRED: The conversation contains sensitive data. Use a local model or allow it."));
         }
+    }
+    if d.needs_key && !security::status(d.id).map(|s| s.stored).unwrap_or(false) {
+        return Err(pol(&format!("No API key saved for {}. Add one in Connections.", d.label)));
     }
     let req = ChatRequest {
         model: model.into(),
-        system: Some(system.into()),
+        system: system.filter(|s| !s.trim().is_empty()).map(str::to_string),
         messages: vec![ChatMessage { role: Role::User, text: user_text.into(), images: vec![] }],
         max_tokens: max_output(d, model).min(4_096).max(if d.api == providers::Api::Anthropic { 4_096 } else { 0 }),
         session: None,
     };
     let cancel = AtomicBool::new(false);
     let mut text = String::new();
+    let started = Instant::now();
     let outcome = if d.kind == Kind::Mock {
+        let force = db.setting_get("dev.mockError").ok().flatten().as_deref() == Some("1");
         let mut sink = |t: &str| text.push_str(t);
-        mock_stream(&req, false, &cancel, &mut sink).await
+        mock_stream(&req, force, &cancel, &mut sink).await
     } else {
-        let key = key_for(d)?;
+        let key = key_for(d).map_err(|e| CallError::Provider(ProviderError::Auth(e.to_string())))?;
         let mut sink = |t: &str| text.push_str(t);
         providers::stream_chat(d, &ep, key.as_deref(), &req, &cancel, &mut sink).await
-    }
-    .map_err(|e| AppError::Invalid(e.message()))?;
+    };
+    let latency_ms = started.elapsed().as_millis() as i64;
+    let outcome = match outcome {
+        Ok(o) => o,
+        Err(e) => {
+            if crate::limits::is_limit(&e) {
+                crate::limits::record(&db, d.id, &e);
+            }
+            return Err(CallError::Provider(e));
+        }
+    };
     let price = pricing::price(&db, d.id, model, kind);
     let cost = price.map(|p| pricing::cost(p, outcome.usage.input_tokens.unwrap_or(0), outcome.usage.output_tokens.unwrap_or(0)));
     let kind_s = match kind {
+        _ if providers::is_subscription(d) => "plan",
         Kind::Cloud => "cloud",
         Kind::Local => "local",
         Kind::Mock => "mock",
@@ -918,11 +1004,12 @@ pub async fn one_shot(
             ],
         )?;
         Ok(())
-    })?;
+    })
+    .map_err(|e| pol(&e.to_string()))?;
     if outcome.finish == Finish::Refusal {
-        return Err(AppError::Invalid("The model declined this request.".into()));
+        return Err(pol("The model declined this request."));
     }
-    Ok((text, outcome.usage))
+    Ok(OneShot { text, usage: outcome.usage, cost_usd: cost, latency_ms })
 }
 
 /// Automatic Conversation Summaries (64). `provider_id == "extractive"` builds

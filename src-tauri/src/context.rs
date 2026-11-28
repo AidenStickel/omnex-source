@@ -22,6 +22,10 @@ pub fn allowed(m: &Memory, kind: Kind) -> bool {
 pub fn system_prompt(db: &Db, conversation_id: &str, kind: Kind) -> AppResult<Option<String>> {
     let project = if conversation_id.is_empty() { None } else { db.project_of_conversation(conversation_id)? };
     let mut parts: Vec<String> = Vec::new();
+    // Persona Library (F57): the chat's persona, else the project's.
+    if let Some(persona) = db.persona_for(conversation_id)? {
+        parts.push(crate::personas::block(&persona));
+    }
     if let Some(p) = &project
         && !p.instructions.trim().is_empty()
     {

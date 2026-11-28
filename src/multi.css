@@ -1,0 +1,150 @@
+/* Multi-AI page (4.9) and its chat additions. */
+.multi-page .multi-targets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+}
+.multi-page .multi-target {
+  margin: 0;
+}
+.multi-page .multi-prompt,
+.multi-page .multi-schema,
+.multi-page .multi-long {
+  width: 100%;
+  margin-top: 10px;
+  resize: vertical;
+  font: inherit;
+}
+.multi-page .multi-schema {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+}
+.multi-page .rounds {
+  width: 64px;
+}
+.estimate {
+  border-top: 1px solid var(--border);
+  margin-top: 10px;
+  padding-top: 8px;
+}
+.estimate .badge {
+  margin-left: 6px;
+}
+.answers-grid {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.answers-grid.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.answers-grid.cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.answers-grid.cols-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 900px) {
+  .answers-grid.cols-3,
+  .answers-grid.cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .answers-grid[class*="cols-"] {
+    grid-template-columns: 1fr;
+  }
+}
+.answers-grid .card {
+  margin-bottom: 0;
+}
+.step-card .step-text,
+.final-answer .step-text,
+.improve-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 8px;
+  line-height: 1.5;
+}
+.step-card.step-error {
+  border-color: var(--danger);
+}
+.step-note {
+  margin-top: 6px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-muted);
+}
+.chain .step-card {
+  border-left: 3px solid var(--accent);
+}
+.final-answer {
+  border-color: var(--accent);
+}
+.blind-vote {
+  justify-content: center;
+  margin-bottom: 16px;
+}
+.vote-on {
+  filter: none;
+  outline: 1px solid var(--accent);
+  border-radius: 4px;
+}
+.vote-buttons .link-btn {
+  margin-left: 4px;
+}
+.cap-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.cap-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.cap-card.dim {
+  opacity: 0.6;
+}
+.cap-card .kv {
+  margin: 8px 0 0;
+}
+.price-input {
+  width: 90px;
+}
+.multi-settings h4 {
+  margin: 16px 0 4px;
+  font-size: 13px;
+}
+.multi-settings .ordered-list {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+.multi-settings .ordered-list .row {
+  margin: 2px 0;
+}
+.multi-settings .rule-name {
+  width: 120px;
+}
+.multi-settings .persona-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 420px;
+}
+.multi-settings .persona-form {
+  display: grid;
+  gap: 8px;
+}
+.improve-box .row {
+  margin-bottom: 0;
+}
+.multi-settings label.row.toggle {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.multi-settings label.row.toggle input {
+  margin-top: 3px;
+}
