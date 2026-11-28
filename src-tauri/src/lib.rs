@@ -1,3 +1,7 @@
+mod accounts;
+mod github;
+mod local_center;
+mod local_server;
 mod actions;
 mod attachments;
 mod cloud;
@@ -53,6 +57,7 @@ pub fn run() {
             }
             attachments::cleanup_stale(&db);
             db.audit("app.start", &format!("v{} (recovered {recovered} interrupted streams)", app.package_info().version))?;
+            accounts::load(&db)?;
             app.manage(db);
             app.manage(gateway::Streams::default());
             app.manage(gateway::ModelCache::default());
@@ -73,6 +78,33 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            github::github_connect,
+            github::github_disconnect,
+            github::github_account,
+            github::github_repositories,
+            github::github_branches,
+            github::github_contents,
+            github::github_commit,
+            github::github_create_branch,
+            github::github_skills,
+            github::github_import_skill,
+            github::github_skill_set,
+            local_center::local_runtime_token,
+            local_center::local_models,
+            local_center::local_model_action,
+            local_center::local_downloads,
+            local_center::local_download_start,
+            local_center::local_download_cancel,
+            local_center::local_hardware,
+            accounts::connection_accounts,
+            accounts::connection_account_add,
+            accounts::connection_account_select,
+            accounts::connection_account_remove,
+            local_server::local_server_status,
+            local_server::local_server_control,
+            local_server::local_profiles,
+            local_server::local_profile_save,
+            local_server::local_profile_remove,
             commands::app_info,
             commands::settings_get_all,
             commands::settings_set,

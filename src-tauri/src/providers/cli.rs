@@ -130,6 +130,10 @@ fn command(tool: Tool, bin: &Path) -> tokio::process::Command {
     for k in tool.strip_env() {
         c.env_remove(k);
     }
+    if let Some((key,value)) = crate::accounts::cli_env(if tool == Tool::Claude {"claude-cli"} else {"codex-cli"}) {
+        c.env(key,value);
+        if tool == Tool::Claude { c.env_remove("CLAUDE_SECURESTORAGE_CONFIG_DIR"); c.env_remove("CLAUDE_CODE_OAUTH_TOKEN"); }
+    }
     c.current_dir(sandbox_dir()).kill_on_drop(true);
     #[cfg(windows)]
     {
@@ -517,7 +521,7 @@ pub fn cmd_line(bin: &Path, args: &[&str]) -> String {
 }
 
 /// Opens a new console window running `cmd.exe /k <line>`.
-fn open_console(line: &str, strip: &[&str]) -> Result<(), String> {
+fn open_console(line: &str, strip: &[&str], profile: Option<(&str,String)>) -> Result<(), String> {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -526,13 +530,15 @@ fn open_console(line: &str, strip: &[&str]) -> Result<(), String> {
         for k in strip {
             c.env_remove(k);
         }
+        if let Some((key,value)) = &profile { c.env(key,value); c.env_remove("CLAUDE_SECURESTORAGE_CONFIG_DIR"); c.env_remove("CLAUDE_CODE_OAUTH_TOKEN"); }
         c.spawn().map(|_| ()).map_err(|e| e.to_string())
     }
     #[cfg(target_os = "macos")]
     {
         // Terminal.app via AppleScript. The env vars are unset inside the shell.
         let unset: String = strip.iter().map(|k| format!("unset {k}; ")).collect();
-        let script_line = format!("cd {}; {unset}{line}", sh_quote(&sandbox_dir().display().to_string()));
+        let profile_env = profile.as_ref().map(|(key,value)|format!("unset CLAUDE_SECURESTORAGE_CONFIG_DIR CLAUDE_CODE_OAUTH_TOKEN; export {key}={}; ",sh_quote(value))).unwrap_or_default();
+        let script_line = format!("cd {}; {unset}{profile_env}{line}", sh_quote(&sandbox_dir().display().to_string()));
         let esc = script_line.replace('\\', "\\\\").replace('"', "\\\"");
         std::process::Command::new("osascript")
             .args(["-e", &format!("tell application \"Terminal\" to do script \"{esc}\""), "-e", "tell application \"Terminal\" to activate"])
@@ -542,7 +548,7 @@ fn open_console(line: &str, strip: &[&str]) -> Result<(), String> {
     }
     #[cfg(not(any(windows, target_os = "macos")))]
     {
-        let _ = (line, strip);
+        let _ = (line, strip, profile);
         Err("Opening a terminal is not supported on this system yet.".into())
     }
 }
@@ -570,20 +576,20 @@ pub fn open_session(tool: Tool, override_path: &str, session_id: &str) -> Result
     if !session_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
         return Err("Invalid session id.".into());
     }
-    open_console(&term_line(&bin, &["--resume", session_id]), tool.strip_env())
+    open_console(&term_line(&bin, &["--resume", session_id]), tool.strip_env(), crate::accounts::cli_env(if tool == Tool::Claude {"claude-cli"} else {"codex-cli"}))
 }
 
 /// Opens a visible terminal running the CLI's sign-in (the user completes it
 /// in their browser; Omnex never handles the credentials).
 pub fn open_sign_in(tool: Tool, override_path: &str) -> Result<(), String> {
     let bin = find_binary(tool, override_path).ok_or("Install the CLI first.")?;
-    open_console(&term_line(&bin, tool.login_args()), tool.strip_env())
+    open_console(&term_line(&bin, tool.login_args()), tool.strip_env(), crate::accounts::cli_env(if tool == Tool::Claude {"claude-cli"} else {"codex-cli"}))
 }
 
 /// Opens a visible terminal running the official install command, only when
 /// the user clicks Install.
 pub fn open_install(tool: Tool) -> Result<(), String> {
-    open_console(tool.install_command(), &[])
+    open_console(tool.install_command(), &[], None)
 }
 
 #[cfg(test)]

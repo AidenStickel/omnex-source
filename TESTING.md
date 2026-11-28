@@ -1,5 +1,18 @@
 # Testing
 
+## 4.8.0 validation (2026-11-28)
+
+- npm run build: pass (existing bundle-size advisory).
+- cargo test: 134 passed, zero failures.
+- cargo clippy --all-targets: pass; pre-existing portability.rs type-complexity warning only.
+- Browser workflow checks with mocked Tauri IPC: GitHub import and enable, edit locking, before/after review, expected account + SHA commit fields, account switching, benchmark display; Local AI Center in dark, aurora, bento, synthwave, orbit and workbench.
+- Local HTTP fixtures cover model download completion, bounded GitHub responses and task cancellation. Privacy tests cover disabled/local-only skills; account tests cover default/named limit isolation and subscription profiles without API keys.
+- Roadmap PDF generated from JSON; 4.8 pages visually inspected.
+- Not exercised against real external accounts: new Claude/Codex sign-in, live GitHub commits, multi-GB model downloads, live model benchmarks. These need configured runtimes/accounts; tests do not imply live verification.
+
+First-use checklist: add two named accounts; sign in through the official CLI browser flow; switch and verify provider identity; try GitHub on a disposable branch; review/import a small SKILL.md; load and benchmark an already-downloaded local model; confirm cancelling an Ollama pull and unloading a model. LM Studio download cancellation is performed in LM Studio.
+
+
 ## Automated (run before every release)
 | Command | Covers | 2026-11-27 result |
 |---|---|---|

@@ -1,5 +1,17 @@
 # Development log
 
+## 2026-11-28: Release 4.8.0 implementation (Local AI, GitHub, multiple accounts)
+- Continued the approved 4.8 plan after Claude usage exhaustion. User added GitHub repository/skill access and multiple saved GitHub/Claude/ChatGPT accounts with manual switching.
+- New Local AI Center: Ollama/LM Studio native-v1 management, load/unload, download progress, Ollama cancellation, fixed-prompt benchmarks, RAM and reported GPU allocation, memory estimator, saved tuning profiles, installed CLI server control. Unsupported metrics/cancellation are labeled rather than guessed.
+- GitHub page: OS-vault PAT accounts, paginated accessible repositories, directory/text browsing, branches, before/after commit review, SHA conflict detection and expected-login verification. UTF-8 files capped at 512 KB. No real remote files changed during tests.
+- Skills: reviewed SKILL.md text only, pinned blob SHA, disabled/local-only on import, explicit enable/remove, cloud permission respected by context assembly. Scripts/dependencies are not installed.
+- Multiple connections: named API/GitHub tokens in OS vault; independent Claude/Codex CLI homes. Default retains existing sign-ins. Account selection waits for streaming and one-shot AI calls; named-account limits remain local and separate. Existing default transcript scans cannot overwrite named-profile limits.
+- Schema v10 adds github_skills, connection_accounts and connection_limits. Profiles and skills are not cloud-synced; credential secrets are never stored in SQLite.
+- Validation: production TypeScript/Vite build passed; 134 Rust tests passed (including real loopback HTTP, cancellation, skill privacy and account-limit isolation); clippy passed with only the pre-existing portability.rs type-complexity warning. Mock-IPC browser flows passed for import/enable, unsaved-edit lock, reviewed commit identity/SHA, account switch and benchmark display; six layouts had no page-width overflow.
+- Roadmap JSON/PDF, What's New and PROJECT_CONTEXT.md refreshed. Windows installer staging and Mac publication are recorded in the subsequent release-status entry; do not infer publication solely from version files.
+- First-use checks still require owner sign-in and live runtime/model use. No provider accounts were added or signed in by the implementation tests. LM Studio is installed locally but its server was not reachable during the read-only probe.
+
+
 ## 2026-11-28: Release 4.7.2 (Exit button)
 - `desktop::app_quit` (app.exit(0)) + ⏻ button in `NotifyButtons`, so it appears in every layout. The owner chose: quit completely, no confirmation, no auto-start.
 - The owner's product answers were saved to memory (single user, server on PC, keep encryption scope, keep intro, Dark default).

@@ -11,6 +11,20 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.8.0",
+    date: "2026-11-28",
+    title: "Local AI Center, GitHub and multiple accounts",
+    highlights: [
+      "Local AI Center: manage Ollama and LM Studio models, load/unload, track downloads, run benchmarks and save performance profiles.",
+      "See live system memory, runtime-reported GPU allocation and rough quantization/memory estimates. Unavailable hardware metrics are labeled clearly.",
+      "GitHub: connect personal access tokens, browse and search accessible repositories, create branches, edit UTF-8 files and review before committing.",
+      "Import reviewed SKILL.md instructions from GitHub. Skills start disabled and local-only; scripts and dependencies are not installed automatically.",
+      "Keep multiple GitHub and AI API accounts, plus isolated Claude Code and ChatGPT/Codex sign-ins. Choose the active account in Connections.",
+      "Account switches preserve separate usage-limit state and wait for active AI requests. GitHub commits verify the reviewed account and original file SHA.",
+    ],
+    fixes: ["LM Studio API tokens are stored in the OS credential store and confined to localhost connections."],
+  },
+  {
     version: "4.7.2",
     date: "2026-11-28",
     title: "Exit button",

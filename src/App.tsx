@@ -14,7 +14,10 @@ import { ChatPage } from "./pages/ChatPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { DeveloperPage } from "./pages/DeveloperPage";
 import { OverviewPage } from "./pages/OverviewPage";
-import { AnalyticsPage, LocalModelsPage } from "./pages/PlaceholderPages";
+import { AnalyticsPage } from "./pages/PlaceholderPages";
+import { LocalModelsPage } from "./pages/LocalModelsPage";
+import { GitHubPage } from "./pages/GitHubPage";
+import "./integrations.css";
 import { AutomationPage } from "./pages/AutomationPage";
 import { MessagesPage } from "./pages/MessagesPage";
 import { MultiAIPage } from "./pages/MultiAIPage";
@@ -245,6 +248,7 @@ export default function App() {
           {page === "projects" && <ProjectsPage onOpenChat={() => setPage("chat")} />}
           {page === "automation" && <AutomationPage />}
           {page === "models" && <LocalModelsPage />}
+          {page === "github" && <GitHubPage />}
           {page === "connections" && <ConnectionsPage />}
           {page === "analytics" && <AnalyticsPage />}
           {page === "storage" && <StoragePage />}

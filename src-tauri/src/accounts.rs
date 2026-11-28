@@ -1,0 +1,277 @@
+//! Device-local connection profiles. Secrets live in the OS vault, CLI logins
+//! in separate official CLI configuration homes; neither is cloud-synced.
+use crate::{
+    error::{AppError, AppResult},
+    storage::Db,
+};
+use serde::Serialize;
+use std::{
+    collections::HashMap,
+    path::PathBuf,
+    sync::{LazyLock, RwLock},
+};
+use tauri::{Emitter, Manager, State};
+fn err(s: &str) -> AppError {
+    AppError::Invalid(s.into())
+}
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Account {
+    pub id: String,
+    pub provider: String,
+    pub label: String,
+    pub active: bool,
+}
+#[derive(Clone)]
+struct Selected {
+    id: String,
+    home: PathBuf,
+}
+static ACTIVE: LazyLock<RwLock<HashMap<String, Selected>>> = LazyLock::new(|| RwLock::new(HashMap::new()));
+static REQUESTS: std::sync::Mutex<usize> = std::sync::Mutex::new(0);
+pub struct RequestGuard;
+pub fn request_guard() -> RequestGuard {
+    *REQUESTS.lock().unwrap_or_else(|e| e.into_inner()) += 1;
+    RequestGuard
+}
+impl Drop for RequestGuard {
+    fn drop(&mut self) {
+        let mut count = REQUESTS.lock().unwrap_or_else(|e| e.into_inner());
+        *count = count.saturating_sub(1);
+    }
+}
+fn valid_provider(p: &str) -> bool {
+    p == "github" || p == "claude-cli" || p == "codex-cli" || crate::security::CREDENTIAL_PROVIDERS.contains(&p)
+}
+pub fn selected_id(provider: &str) -> Option<String> {
+    ACTIVE.read().ok()?.get(provider).map(|a| a.id.clone())
+}
+pub fn cli_env(provider: &str) -> Option<(&'static str, String)> {
+    let map = ACTIVE.read().ok()?;
+    let a = map.get(provider)?;
+    Some((
+        if provider == "claude-cli" {
+            "CLAUDE_CONFIG_DIR"
+        } else {
+            "CODEX_HOME"
+        },
+        a.home.to_string_lossy().into_owned(),
+    ))
+}
+pub fn secret(provider: &str) -> AppResult<Option<String>> {
+    if matches!(provider, "claude-cli" | "codex-cli") {
+        return Ok(None);
+    }
+    let Some(id) = selected_id(provider) else { return Ok(None) };
+    crate::security::misc_entry(&format!("account:{id}"))?
+        .get_password()
+        .map(Some)
+        .map_err(|_| err("The selected account’s credential is missing. Reconnect or select another account."))
+}
+pub fn load(db: &Db) -> AppResult<()> {
+    let root = db.path().parent().unwrap_or(std::path::Path::new(".")).join("connection-accounts");
+    let rows = list(db)?;
+    let map = rows
+        .into_iter()
+        .filter(|a| a.active)
+        .map(|a| {
+            (
+                a.provider,
+                Selected {
+                    home: root.join(&a.id),
+                    id: a.id,
+                },
+            )
+        })
+        .collect();
+    *ACTIVE.write().map_err(|_| err("Account selector unavailable."))? = map;
+    Ok(())
+}
+fn list(db: &Db) -> AppResult<Vec<Account>> {
+    db.with_conn(|c| {
+        let mut s = c.prepare("SELECT id,provider,label,active FROM connection_accounts ORDER BY provider,label")?;
+        Ok(s.query_map([], |r| {
+            Ok(Account {
+                id: r.get(0)?,
+                provider: r.get(1)?,
+                label: r.get(2)?,
+                active: r.get(3)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?)
+    })
+}
+#[tauri::command]
+pub fn connection_accounts(db: State<'_, Db>) -> AppResult<Vec<Account>> {
+    list(&db)
+}
+#[tauri::command]
+pub fn connection_account_add(db: State<'_, Db>, provider: String, label: String, secret: Option<String>) -> AppResult<String> {
+    if !valid_provider(&provider) || label.trim().is_empty() || label.len() > 100 || label.chars().any(char::is_control) {
+        return Err(err("Choose a supported connection and a name up to 100 characters."));
+    }
+    if list(&db)?.len() >= 100 {
+        return Err(err("At most 100 saved accounts are supported."));
+    }
+    let id = uuid::Uuid::new_v4().to_string();
+    let cli = provider == "claude-cli" || provider == "codex-cli";
+    if cli {
+        let dir = db
+            .path()
+            .parent()
+            .ok_or_else(|| err("Account directory unavailable."))?
+            .join("connection-accounts")
+            .join(&id);
+        std::fs::create_dir_all(&dir)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+        }
+        // File auth is isolated by CODEX_HOME; never fall back to a shared keychain entry.
+        if provider == "codex-cli" {
+            std::fs::write(dir.join("config.toml"), "cli_auth_credentials_store = \"file\"\n")?;
+        }
+    } else {
+        let s = secret.as_deref().unwrap_or("").trim();
+        if s.len() < 8 || s.len() > 4096 || s.chars().any(char::is_whitespace) {
+            return Err(err("Enter this account’s API key or GitHub token."));
+        }
+        crate::security::misc_entry(&format!("account:{id}"))?
+            .set_password(s)
+            .map_err(|_| err("Could not save account credential."))?;
+    }
+    let result = db.with_conn(|c| {
+        c.execute(
+            "INSERT INTO connection_accounts(id,provider,label,active) VALUES(?1,?2,?3,0)",
+            rusqlite::params![id, provider, label.trim()],
+        )?;
+        Ok(())
+    });
+    if result.is_err() && !cli {
+        let _ = crate::security::misc_entry(&format!("account:{id}"))?.delete_credential();
+    }
+    result?;
+    Ok(id)
+}
+#[tauri::command]
+pub fn connection_account_select(app: tauri::AppHandle, provider: String, id: Option<String>) -> AppResult<()> {
+    if !valid_provider(&provider) {
+        return Err(err("Unsupported connection."));
+    }
+    let requests = REQUESTS.lock().unwrap_or_else(|e| e.into_inner());
+    if *requests > 0 || app.state::<crate::gateway::Streams>().active() > 0 {
+        return Err(err("Wait for active AI replies to finish before switching accounts."));
+    }
+    let db = app.state::<Db>();
+    select(&db, &provider, id.as_deref())?;
+    load(&db)?;
+    app.state::<crate::gateway::ModelCache>()
+        .0
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clear();
+    let _ = app.emit("omnex://connection-account-changed", &provider);
+    Ok(())
+}
+fn select(db: &Db, provider: &str, id: Option<&str>) -> AppResult<()> {
+    db.with_conn(|c| {
+        let tx = c.unchecked_transaction()?;
+        if let Some(id) = id {
+            let exists: bool = tx.query_row(
+                "SELECT EXISTS(SELECT 1 FROM connection_accounts WHERE id=?1 AND provider=?2)",
+                rusqlite::params![id, provider],
+                |r| r.get(0),
+            )?;
+            if !exists {
+                return Err(err("Account not found for this connection."));
+            }
+        }
+        tx.execute("UPDATE connection_accounts SET active=0 WHERE provider=?1", [provider])?;
+        if let Some(id) = id {
+            tx.execute("UPDATE connection_accounts SET active=1 WHERE id=?1", [id])?;
+        }
+        if provider == "claude-cli" {
+            tx.execute(
+                "UPDATE conversations SET cli_session_id=NULL,cli_session_turns=0 WHERE provider_id='claude-cli'",
+                [],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+    })
+}
+#[tauri::command]
+pub fn connection_account_remove(db: State<'_, Db>, id: String) -> AppResult<()> {
+    let a = list(&db)?
+        .into_iter()
+        .find(|a| a.id == id)
+        .ok_or_else(|| err("Account not found."))?;
+    if a.active {
+        return Err(err("Select another account before removing the active one."));
+    }
+    if a.provider != "claude-cli" && a.provider != "codex-cli" {
+        match crate::security::misc_entry(&format!("account:{id}"))?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => {}
+            Err(_) => return Err(err("Could not delete account credential.")),
+        }
+    }
+    db.with_conn(|c| {
+        c.execute("DELETE FROM connection_accounts WHERE id=?1", [&id])?;
+        c.execute("DELETE FROM connection_limits WHERE account=?1", [&id])?;
+        Ok(())
+    })
+    // CLI profile folders remain on disk intentionally, preserving official CLI session history.
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn switching_preserves_limits_and_checks_provider() {
+        let db = Db::open_in_memory().unwrap();
+        db.with_conn(|c| {
+            c.execute("INSERT INTO connection_accounts VALUES('one','openai','Personal',0)", [])?;
+            Ok(())
+        })
+        .unwrap();
+        db.limit_set("openai", 123, true, "default limit").unwrap();
+        select(&db, "openai", Some("one")).unwrap();
+        assert!(db.limit_get("openai").unwrap().is_none());
+        db.limit_set("openai", 456, false, "other limit").unwrap();
+        select(&db, "openai", None).unwrap();
+        assert_eq!(db.limit_get("openai").unwrap().unwrap().reset_at, 123);
+        select(&db, "openai", Some("one")).unwrap();
+        assert_eq!(db.limit_get("openai").unwrap().unwrap().reset_at, 456);
+        assert!(select(&db, "github", Some("one")).is_err());
+    }
+    #[test]
+    fn subscription_profiles_do_not_require_api_keys() {
+        assert!(secret("claude-cli").unwrap().is_none());
+        assert!(secret("codex-cli").unwrap().is_none());
+    }
+    #[test]
+    fn named_limit_state_never_enters_cloud_outbox() {
+        let db = Db::open_in_memory().unwrap();
+        db.with_conn(|c| {
+            c.execute("INSERT INTO connection_accounts VALUES('two','anthropic','Work',1)", [])?;
+            Ok(())
+        })
+        .unwrap();
+        db.limit_set("anthropic", crate::storage::now_ms() + 60000, true, "work limit")
+            .unwrap();
+        db.with_conn(|c| {
+            let n: i64 = c.query_row("SELECT COUNT(*) FROM provider_limits WHERE provider_id='anthropic'", [], |r| {
+                r.get(0)
+            })?;
+            assert_eq!(n, 0);
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(db.limits_active().unwrap().len(), 1);
+        select(&db, "anthropic", None).unwrap();
+        assert!(db.limits_active().unwrap().is_empty());
+        select(&db, "anthropic", Some("two")).unwrap();
+        db.limit_clear("anthropic").unwrap();
+        assert!(db.limits_active().unwrap().is_empty());
+    }
+}

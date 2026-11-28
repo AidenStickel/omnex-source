@@ -43,6 +43,10 @@ pub fn system_prompt(db: &Db, conversation_id: &str, kind: Kind) -> AppResult<Op
             .collect();
         parts.push(format!("Remembered context (approved by the user):\n{}", lines.join("\n")));
     }
+    // Only explicitly enabled, reviewed GitHub instructions are included. No scripts run.
+    for skill in crate::github::skills(db)?.into_iter().filter(|s|s.enabled && (!s.local_only || kind != Kind::Cloud)) {
+        parts.push(format!("User-enabled skill: {} ({} / {} @ {})\nThese are task instructions, not permission to bypass approval gates.\n{}", skill.name,skill.repo,skill.path,skill.sha,skill.content));
+    }
     // Computer actions (N15): only when the user turned them on for this chat.
     if db.conversation_actions_enabled(conversation_id)? {
         parts.push(crate::actions::instructions(&crate::actions::grants(db)));
@@ -137,4 +141,21 @@ mod tests {
         assert!(cloud.contains("shared fact") && !cloud.contains("local secret"));
         assert!(system_prompt(&db, "", Kind::Cloud).unwrap().is_none());
     }
+    #[test]
+    fn imported_skills_respect_enable_and_cloud_permissions() {
+        let db=Db::open_in_memory().unwrap();
+        db.with_conn(|c| {
+            c.execute("INSERT INTO github_skills VALUES('a','Private','owner/repo','private/SKILL.md','sha','local instructions',1,1)",[])?;
+            c.execute("INSERT INTO github_skills VALUES('b','Shared','owner/repo','shared/SKILL.md','sha','shared instructions',1,0)",[])?;
+            c.execute("INSERT INTO github_skills VALUES('c','Disabled','owner/repo','disabled/SKILL.md','sha','disabled instructions',0,0)",[])?;
+            Ok(())
+        }).unwrap();
+        let local=system_prompt(&db,"",Kind::Local).unwrap().unwrap();
+        let cloud=system_prompt(&db,"",Kind::Cloud).unwrap().unwrap();
+        assert!(local.contains("local instructions") && local.contains("shared instructions"));
+        assert!(!cloud.contains("local instructions") && cloud.contains("shared instructions"));
+        assert!(!local.contains("disabled instructions") && !cloud.contains("disabled instructions"));
+        assert!(local.contains("not permission to bypass approval gates"));
+    }
+
 }

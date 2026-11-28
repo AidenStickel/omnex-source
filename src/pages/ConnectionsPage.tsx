@@ -23,6 +23,7 @@ import { useSettings } from "../lib/settings";
 import { clearModelCache, KIND_LABEL, loadModels, refreshProviders, useProviders } from "../lib/providers";
 import { ProviderIcon } from "../components/ProviderIcon";
 import "../connections.css";
+import { ConnectionAccounts } from "../components/ConnectionAccounts";
 
 type Tone = "ok" | "warn" | "bad" | "muted";
 type Tab = "all" | "subs" | "local" | "cloud" | "other";
@@ -880,8 +881,10 @@ export function ConnectionsPage() {
           {busy ? "Detecting…" : "↻ Detect again"}
         </button>
       </div>
+      <ConnectionAccounts />
+      <button className="btn" onClick={() => navigate("github")}>Open GitHub & skills</button>
       <p className="muted conn-intro">
-        API keys are stored in Windows Credential Manager; Omnex keeps only a reference and never shows a stored key again. A
+        The provider key controls below edit the Default connection; named accounts are managed above. API keys are stored in the OS credential store; Omnex keeps only a reference and never shows a stored key again. A
         ChatGPT Plus or Claude Pro subscription does not include API access: keys come from platform.openai.com and
         platform.claude.com, billed per use.
       </p>

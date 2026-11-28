@@ -83,51 +83,44 @@ pub fn is_limit(e: &ProviderError) -> bool {
 impl Db {
     pub fn limit_set(&self, provider_id: &str, reset_at: i64, exact: bool, reason: &str) -> AppResult<()> {
         self.with_conn(|c| {
-            c.execute(
-                "INSERT INTO provider_limits (provider_id, reset_at, exact, reason, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
-                 ON CONFLICT(provider_id) DO UPDATE SET reset_at = excluded.reset_at, exact = excluded.exact, reason = excluded.reason, updated_at = excluded.updated_at",
-                params![provider_id, reset_at, exact as i64, reason, now_ms()],
-            )?;
+            let account:Option<String>=c.query_row("SELECT id FROM connection_accounts WHERE provider=?1 AND active=1",[provider_id],|r|r.get(0)).optional()?;
+            if let Some(account)=account {
+                c.execute("INSERT INTO connection_limits(provider,account,reset_at,exact,reason,updated_at) VALUES(?1,?2,?3,?4,?5,?6) ON CONFLICT(provider,account) DO UPDATE SET reset_at=excluded.reset_at,exact=excluded.exact,reason=excluded.reason,updated_at=excluded.updated_at",params![provider_id,account,reset_at,exact as i64,reason,now_ms()])?;
+            } else {
+                c.execute("INSERT INTO provider_limits(provider_id,reset_at,exact,reason,updated_at) VALUES(?1,?2,?3,?4,?5) ON CONFLICT(provider_id) DO UPDATE SET reset_at=excluded.reset_at,exact=excluded.exact,reason=excluded.reason,updated_at=excluded.updated_at",params![provider_id,reset_at,exact as i64,reason,now_ms()])?;
+            }
             Ok(())
         })?;
-        self.audit("usage.limit", &format!("{provider_id} until {reset_at} ({})", if exact { "stated" } else { "estimated" }))
+        self.audit("usage.limit",&format!("{provider_id} until {reset_at} ({})",if exact {"stated"} else {"estimated"}))
     }
-
     pub fn limit_get(&self, provider_id: &str) -> AppResult<Option<Limit>> {
         self.with_conn(|c| {
-            Ok(c.query_row(
-                "SELECT provider_id, reset_at, exact, reason FROM provider_limits WHERE provider_id = ?1",
-                [provider_id],
-                |r| Ok(Limit { provider_id: r.get(0)?, reset_at: r.get(1)?, exact: r.get::<_, i64>(2)? != 0, reason: r.get(3)? }),
-            )
-            .optional()?)
+            Ok(c.query_row("SELECT provider_id,reset_at,exact,reason FROM provider_limits WHERE provider_id=?1 AND NOT EXISTS(SELECT 1 FROM connection_accounts WHERE provider=?1 AND active=1)
+                UNION ALL SELECT l.provider,l.reset_at,l.exact,l.reason FROM connection_limits l JOIN connection_accounts a ON a.id=l.account AND a.provider=l.provider WHERE l.provider=?1 AND a.active=1",[provider_id],
+                |r|Ok(Limit{provider_id:r.get(0)?,reset_at:r.get(1)?,exact:r.get::<_,i64>(2)?!=0,reason:r.get(3)?})).optional()?)
         })
     }
-
-    /// Active limits (reset time still in the future).
     pub fn limits_active(&self) -> AppResult<Vec<Limit>> {
         self.with_conn(|c| {
-            let mut st = c.prepare("SELECT provider_id, reset_at, exact, reason FROM provider_limits WHERE reset_at > ?1 ORDER BY reset_at")?;
-            let rows = st
-                .query_map([now_ms()], |r| Ok(Limit { provider_id: r.get(0)?, reset_at: r.get(1)?, exact: r.get::<_, i64>(2)? != 0, reason: r.get(3)? }))?
-                .collect::<Result<Vec<_>, _>>()?;
-            Ok(rows)
+            let mut st=c.prepare("SELECT provider_id,reset_at,exact,reason FROM provider_limits WHERE reset_at>?1 AND NOT EXISTS(SELECT 1 FROM connection_accounts a WHERE a.provider=provider_limits.provider_id AND a.active=1)
+                UNION ALL SELECT l.provider,l.reset_at,l.exact,l.reason FROM connection_limits l JOIN connection_accounts a ON a.id=l.account AND a.provider=l.provider WHERE l.reset_at>?1 AND a.active=1 ORDER BY reset_at")?;
+            Ok(st.query_map([now_ms()],|r|Ok(Limit{provider_id:r.get(0)?,reset_at:r.get(1)?,exact:r.get::<_,i64>(2)?!=0,reason:r.get(3)?}))?.collect::<Result<Vec<_>,_>>()?)
         })
     }
-
-    /// Removes expired limits and returns the providers that just reset.
     pub fn limits_expire(&self) -> AppResult<Vec<String>> {
         self.with_conn(|c| {
-            let mut st = c.prepare("SELECT provider_id FROM provider_limits WHERE reset_at <= ?1")?;
-            let ids = st.query_map([now_ms()], |r| r.get(0))?.collect::<Result<Vec<String>, _>>()?;
-            c.execute("DELETE FROM provider_limits WHERE reset_at <= ?1", [now_ms()])?;
+            let mut st=c.prepare("SELECT provider_id FROM provider_limits WHERE reset_at<=?1 AND NOT EXISTS(SELECT 1 FROM connection_accounts a WHERE a.provider=provider_limits.provider_id AND a.active=1)
+                UNION SELECT l.provider FROM connection_limits l JOIN connection_accounts a ON a.id=l.account AND a.provider=l.provider WHERE l.reset_at<=?1 AND a.active=1")?;
+            let ids=st.query_map([now_ms()],|r|r.get(0))?.collect::<Result<Vec<String>,_>>()?;
+            c.execute("DELETE FROM provider_limits WHERE reset_at<=?1",[now_ms()])?;
+            c.execute("DELETE FROM connection_limits WHERE reset_at<=?1",[now_ms()])?;
             Ok(ids)
         })
     }
-
     pub fn limit_clear(&self, provider_id: &str) -> AppResult<()> {
         self.with_conn(|c| {
-            c.execute("DELETE FROM provider_limits WHERE provider_id = ?1", [provider_id])?;
+            c.execute("DELETE FROM connection_limits WHERE provider=?1 AND account IN(SELECT id FROM connection_accounts WHERE provider=?1 AND active=1)",[provider_id])?;
+            c.execute("DELETE FROM provider_limits WHERE provider_id=?1 AND NOT EXISTS(SELECT 1 FROM connection_accounts WHERE provider=?1 AND active=1)",[provider_id])?;
             Ok(())
         })
     }

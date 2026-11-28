@@ -1,35 +1,34 @@
 # Project context (AI handoff)
 
-Read this first when you resume work in any AI tool.
+Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## What Omnex is
-A Windows desktop app that puts every AI provider (Claude, ChatGPT, Gemini, Ollama, LM Studio…), project memory, task automation and developer tools in one place. It replaces the PowerShell "Claude Auto-Resume 3.0" project (`N:\Claude-Auto-Resume`). That project becomes Omnex's automation module in release 4.4.
+## Current work (2026-11-28)
 
-## Source documents
-- `N:\Downloads\Omnex_Master_Roadmap_and_Build_Guide.pdf`: the original handbook, with 110 features, the architecture and a step-by-step build guide.
-- `docs/Omnex_Build_Roadmap.pdf`: the release plan that assigns all 110 features plus 6 new ones to releases 3.1–6.0. It is generated from `docs/roadmap.json`.
+Omnex 4.8.0 is being prepared after published 4.7.2. The user approved the Local AI Center and added GitHub integration, imported skills, and multiple connected GitHub/Claude/ChatGPT accounts. This is Omnex, not NestEgg. Release completion/publishing status must be checked in DEVELOPMENT_LOG.md and GitHub; a source version alone does not establish publication.
 
-## Where we are (2026-11-27)
-- Release **4.0.0 Windows foundation** is built. This covers handbook steps 2 and 3, plus new features N1–N6.
-- Next up is release **4.1 Unified chat** (handbook step 4): real Ollama, LM Studio, OpenAI and Anthropic adapters, together with the privacy firewall, the offline switch and spending limits.
-- Handbook step 1 (legacy recovery, release 3.1) is only partly done. `control.txt` is OFF and the scheduled task is not registered, but the 113 MB `State\current_task.json` has not been inspected yet.
+## Architecture and release process
 
-## Decisions
-| Decision | Why |
-|---|---|
-| Tauri 2 + React + TS, Rust backend | Handbook §16 recommendation. Small binaries and a Rust security boundary. |
-| Plain CSS with theme tokens, no Tailwind | Fewer dependencies. Dark, light and OLED themes come from CSS variables. |
-| Page state in React, no router library | Desktop app with no URLs. Ctrl+1..8 shortcuts. |
-| `rusqlite` (bundled) with `PRAGMA user_version` migrations | Transactional, no external SQLite install. |
-| `keyring` → Windows Credential Manager | Secrets never reach SQLite or React (handbook step 3.04). |
-| Mock adapter only in 4.0 | Handbook step 3.05: prove streaming, stop, regenerate and persistence before networking. |
-| Tauri updater + GitHub Releases | Same model as NestEgg (public releases repo, hourly check, skip version, notes + progress dialog). Tauri adds signature verification. |
-| Synthesized intro sound (Web Audio) | No audio asset and no license question. |
-| Extra windows created in Rust | All WebView2 windows must share the same browser arguments. |
-| Dev mode unlocked by tapping the version 7× | Same pattern as NestEgg. |
+- Tauri 2, React 19, TypeScript and Vite; plain CSS, six desktop layouts. Navigation uses page state in App.tsx and Sidebar.tsx.
+- Rust backend, rusqlite migrations. Schema v10 adds device-local connection_accounts, connection_limits and github_skills.
+- Existing settings/projects/chats sync through the user's self-hosted Supabase. New account profiles, credentials and skills do not sync. Database backups include their metadata/instructions, never OS-vault tokens or CLI auth files.
+- Public installers: AidenStickel/Omnex. Private source: AidenStickel/omnex-source (origin). Windows built locally; Mac Apple Silicon/Intel built by .github/workflows/macos.yml on a version tag. Updater artifacts are signed locally. Never commit signing keys.
+- docs/roadmap.json is the release plan; regenerate docs/Omnex_Build_Roadmap.pdf with node docs/build-roadmap-pdf.mjs. Do not maintain a second roadmap in prose.
+- Required checks: npm run build, cargo test and cargo clippy --all-targets in src-tauri.
+- Never write N:\Claude-Auto-Resume, the live legacy project.
 
-## Assumptions to confirm
-- Releases publish to the public repo `AidenStickel/Omnex` (confirmed 2026-11-27; `gh` is signed in as AidenStickel). Its `main` branch already has content, and Omnex source has not been pushed there.
-- Source lives in the **private** repo `AidenStickel/omnex-source` (remote `origin`), following NestEgg's split between a public releases repo and a private source repo. Tag each published version (`v4.0.0`, …).
-- The updater signing key has no password. Consider adding one and setting `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
-- Trademark and domain checks for "Omnex" have not been done (handbook p.1).
+## 4.8 implementation
+
+- local_center.rs: loopback-only runtime APIs, model list/load/unload, bounded responses, background downloads with Ollama cancellation, benchmark and RAM sampling. LM Studio uses native API v1 and supports an optional OS-vault API token. Download monitoring lasts up to 12 hours.
+- local_server.rs: installed CLI detection, shell-free server control, current-session ownership tracking, saved speed/resource profiles. A server already occupying the port is not adopted/stopped.
+- github.rs: fixed api.github.com origin, no redirects, bounded requests, paginated repositories, directory/file browsing, branch creation and optimistic file commits. expected_login binds commits to the identity reviewed by the user. 512 KB UTF-8 file limit.
+- Skills: only SKILL.md text is imported (32 KB per skill, 100 installed, 64 KB enabled total). Import verifies the reviewed blob SHA and disables the imported revision. Context assembly obeys enable/local-only settings. No scripts, dependencies, MCP servers or model weights are installed.
+- accounts.rs: named token credentials in OS keyring; separate connection-accounts/<UUID> CLI homes. Claude uses CLAUDE_CONFIG_DIR; Codex uses CODEX_HOME with file credential storage in that isolated directory. Official CLI login handles browser authentication. Default preserves existing credentials/sign-in. Removing CLI metadata intentionally preserves its history/auth directory.
+- Account selection is manual. A request guard covers streaming and Multi-AI one-shot calls. Named-account usage limits use a device-local table; default account limits retain their existing sync behavior. Imported default CLI transcripts do not overwrite a selected profile's limit state.
+
+## Verification limits and follow-up
+
+Live account sign-ins require the owner to finish the provider browser flow. No new real accounts were signed in for testing, and no real GitHub repository was edited by the UI tests. UI tests use mocked IPC; Rust tests include real loopback HTTP fixtures. Runtime GPU allocation is not full GPU utilization/capacity/temperature. Native GPU telemetry expansion, GitHub issues/PR management and a full local IDE remain future work. Model profiles store existing speed/resource presets rather than arbitrary per-model parameter overrides.
+
+## User preferences
+
+Give progress bars and honest ETAs. Continue autonomously through authorized implementation and checks. Single user; self-hosted server on this PC/Tailscale. Keep default Omnex Dark, intro, current encryption scope, and the unconditional Exit button. Do not add team/public-product features unless requested.

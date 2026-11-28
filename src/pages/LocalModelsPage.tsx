@@ -1,0 +1,78 @@
+import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { errorText } from "../lib/api";
+import { clearModelCache, refreshProviders } from "../lib/providers";
+import { LocalTuningButton } from "../components/LocalTuningButton";
+type Model = { id: string; label: string; bytes: number; quantization: string; parameters: string; instances: string[]; gpuBytes: number | null; context: number | null; modelType: string };
+type Hardware = { cpu: string; cores: number; totalRam: number; availableRam: number; architecture: string };
+type Download = { id: string; provider: string; model: string; status: string; completed: number; total: number; detail: string };
+type Bench = { seconds: number; tokens: number | null; tokensPerSecond: number | null; rateBasis: string };
+const gib = (n: number) => `${(n / 1024 ** 3).toFixed(1)} GiB`;
+export function LocalModelsPage() {
+  const [provider, setProvider] = useState("ollama");
+  const [models, setModels] = useState<Model[]>([]);
+  const [hardware, setHardware] = useState<Hardware | null>(null);
+  const [downloads, setDownloads] = useState<Download[]>([]);
+  const [modelName, setModelName] = useState("");
+  const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [bench, setBench] = useState<Record<string, Bench>>({});
+  const [server, setServer] = useState<{ managed: boolean; installed: boolean } | null>(null);
+  const [profileName, setProfileName] = useState("");
+  const [profiles, setProfiles] = useState<{ name: string; speed: string; usage: string }[]>([]);
+  const [params, setParams] = useState("7");
+  const [bits, setBits] = useState("4");
+  const generation = useRef(0);
+  const refresh = async () => {
+    const g = generation.current;
+    const result = await invoke<Model[]>("local_models", { provider });
+    if (g === generation.current) setModels(result);
+    clearModelCache(provider); void refreshProviders().catch(() => {});
+  };
+  const run = async (f: () => Promise<void>) => { setBusy(true); setError(""); setNotice(""); try { await f(); } catch (e) { setError(errorText(e)); } finally { setBusy(false); } };
+  useEffect(() => {
+    generation.current++; setModels([]); setError(""); setServer(null);
+    void refresh().catch(e => setError(errorText(e)));
+    void invoke<{ managed: boolean; installed: boolean }>("local_server_status", { provider }).then(setServer).catch(() => {});
+    return () => { generation.current++; };
+  }, [provider]);
+  useEffect(() => {
+    let active = true;
+    const poll = async () => {
+      const [h, d] = await Promise.allSettled([invoke<Hardware>("local_hardware"), invoke<Download[]>("local_downloads")]);
+      if (!active) return;
+      if (h.status === "fulfilled") setHardware(h.value);
+      if (d.status === "fulfilled") setDownloads(d.value);
+    };
+    void poll(); const timer = window.setInterval(() => void poll(), 3000);
+    void invoke<typeof profiles>("local_profiles").then(setProfiles).catch(e => setError(errorText(e)));
+    return () => { active = false; window.clearInterval(timer); };
+  }, []);
+  const estimate = Math.max(0, Number(params) || 0) * 1e9 * Number(bits) / 8 * 1.2;
+  return <div className="page integration-page"><div className="row"><h1 className="grow">Local AI Center</h1><LocalTuningButton /></div>
+    <p className="muted">Manage downloaded models, monitor memory and compare performance on this computer.</p>
+    {hardware && <div className="grid"><div className="card"><h3>Computer</h3><strong>{hardware.cpu}</strong><p className="muted">{hardware.cores} logical cores · {hardware.architecture}</p></div><div className="card"><h3>System RAM</h3><strong>{gib(hardware.availableRam)} available / {gib(hardware.totalRam)} total</strong><progress aria-label="System RAM used" max={hardware.totalRam} value={hardware.totalRam - hardware.availableRam} /><p className="muted small">Live system reading. Other applications share this memory.</p></div><div className="card"><h3>GPU memory</h3><strong>{models.some(m => m.gpuBytes !== null) ? `${gib(models.reduce((n,m) => n + (m.gpuBytes ?? 0), 0))} allocated to Ollama models` : "Not reported by this runtime"}</strong><p className="muted small">Model allocation is not total GPU capacity or utilization. LM Studio does not report VRAM through this API. Integrated GPUs may share system RAM.</p></div></div>}
+    <div className="card"><div className="row"><label className="grow">Runtime<select value={provider} disabled={busy} onChange={e => setProvider(e.target.value)}><option value="ollama">Ollama</option><option value="lmstudio">LM Studio</option></select></label><button className="btn" disabled={busy} onClick={() => void run(refresh)}>Refresh models</button><button className="btn" disabled={busy || !server?.installed} onClick={() => void run(async () => { await invoke("local_server_control", { provider, action: server?.managed ? "stop" : "start" }); setServer(await invoke("local_server_status", { provider })); if (!server?.managed) await refresh(); else setModels([]); })}>{server?.managed ? "Stop managed server" : "Start server"}</button></div>
+      <p className="muted small">Uses your localhost endpoint from Connections. Server controls need the installed Ollama or lms CLI. Omnex stops only a server it started; stop an externally running server in its own app.</p>
+      {provider === "lmstudio" && <details><summary>LM Studio API authentication</summary><form className="row" onSubmit={e => { e.preventDefault(); void run(async () => { await invoke("local_runtime_token", { secret: token }); setToken(""); setNotice("Runtime token saved in the OS credential store."); await refresh(); }); }}><input aria-label="LM Studio API token" type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} /><button className="btn" disabled={busy || !token}>Save token</button><button type="button" className="btn" disabled={busy} onClick={() => void run(async () => { await invoke("local_runtime_token", { secret: "" }); setNotice("Runtime token removed."); })}>Clear token</button></form></details>}
+    </div>
+    {error && <div className="alert alert-error" role="alert">{error}</div>}{notice && <p role="status">{notice}</p>}{busy && <p role="status">Working… Model loading or benchmarking can take up to three minutes.</p>}
+    <section className="card"><h2>Downloaded models</h2>{!models.length && <p className="muted">No models listed. Start the runtime, then refresh; errors above explain connection or version requirements.</p>}
+      {models.map(m => <article className="model-row" key={m.id}><div className="row"><strong className="grow">{m.label}</strong><span className="badge">{m.instances.length ? `${m.instances.length} loaded` : "On disk"}</span></div><p className="mono small wrap">{m.id}</p><p className="muted">{m.bytes ? gib(m.bytes) : "Size unknown"} · {m.parameters} · {m.quantization} · {m.modelType}{m.context ? ` · Context ${m.context.toLocaleString()}` : ""}</p>
+        {hardware && m.bytes > 0 && <p className="small">{m.bytes * 1.2 < hardware.availableRam ? "Estimated weights fit available RAM; context and runtime overhead still need additional memory." : "Weights plus estimated overhead may exceed available RAM. Try a smaller model, lower quantization, or close other apps."}</p>}
+        {m.gpuBytes !== null && <p className="small">Runtime-reported GPU allocation: {gib(m.gpuBytes)}</p>}
+        <div className="row"><button className="btn btn-sm" disabled={busy} onClick={() => void run(async () => { await invoke("local_model_action", { provider, model: m.id, action: "load" }); await refresh(); })}>Load</button>
+          {m.instances.map(id => <button key={id} className="btn btn-sm" disabled={busy} onClick={() => void run(async () => { await invoke("local_model_action", { provider, model: id, action: "unload" }); await refresh(); })}>Unload{m.instances.length > 1 ? ` ${id}` : ""}</button>)}
+          <button className="btn btn-sm" disabled={busy || m.modelType !== "llm"} onClick={() => void run(async () => { const result = await invoke<Bench>("local_model_action", { provider, model: m.id, action: "benchmark" }); setBench(prev => ({ ...prev, [`${provider}:${m.id}`]: result })); await refresh(); })}>Run benchmark</button></div>
+        {bench[`${provider}:${m.id}`] && <p role="status">{bench[`${provider}:${m.id}`].seconds.toFixed(2)} s total · {bench[`${provider}:${m.id}`].tokens ?? "Unknown"} output tokens · {bench[`${provider}:${m.id}`].tokensPerSecond?.toFixed(1) ?? "Unknown"} tokens/s ({bench[`${provider}:${m.id}`].rateBasis}). Fixed 128-token test; results depend on warm/cold loading.</p>}
+      </article>)}
+    </section>
+    <section className="card"><h2>Download a model</h2><form className="row" onSubmit={e => { e.preventDefault(); void run(async () => { await invoke("local_download_start", { provider, model: modelName.trim() }); setModelName(""); setDownloads(await invoke("local_downloads")); }); }}><input className="grow" aria-label="Model identifier" value={modelName} onChange={e => setModelName(e.target.value)} placeholder={provider === "ollama" ? "Ollama model name, e.g. qwen3:4b" : "LM Studio catalog ID or Hugging Face model URL"} /><button className="btn btn-primary" disabled={busy || !modelName.trim()}>Download</button></form><p className="muted small">Downloads require internet and free disk space. Ollama progress is per layer. LM Studio downloads can be cancelled in LM Studio. Refresh models after completion.</p>
+      {downloads.map(d => <div className="model-row" key={d.id}><div className="row"><strong className="grow wrap">{d.provider} · {d.model}</strong><span>{d.status}</span>{d.provider === "ollama" && ["starting", "downloading"].includes(d.status) && <button className="btn btn-sm" onClick={() => void run(async () => { await invoke("local_download_cancel", { id: d.id }); setDownloads(await invoke("local_downloads")); })}>Cancel</button>}</div><progress aria-label={`Download ${d.model}`} max={d.total || 1} value={d.total ? Math.min(d.completed,d.total) : undefined} /><p className="small muted">{d.detail}{d.total > 0 ? ` · ${gib(d.completed)} / ${gib(d.total)}` : ""}</p></div>)}
+    </section>
+    <div className="grid"><section className="card"><h2>Quantization & memory estimate</h2><label>Parameters (billions)<input type="number" min="0.1" max="1000" step="0.1" value={params} onChange={e => setParams(e.target.value)} /></label><label>Bits per weight<select value={bits} onChange={e => setBits(e.target.value)}>{[2,3,4,5,6,8,16].map(n => <option key={n} value={n}>{n} bit</option>)}</select></label><p><strong>About {gib(estimate)}</strong> for weights with 20% estimated overhead.</p><p className="muted small">This is a rough estimate, not a compatibility guarantee. KV cache, context length, architecture and runtime add memory. Lower quantization saves memory but can reduce quality. Q4–Q5 is a useful comparison point; benchmark on your hardware.</p></section>
+      <section className="card"><h2>Performance profiles</h2><p className="muted">Save the current speed and resource settings. Apply a profile before loading a model or starting a chat.</p><LocalTuningButton /><form className="row" onSubmit={e => { e.preventDefault(); void run(async () => { await invoke("local_profile_save", { name: profileName }); setProfiles(await invoke("local_profiles")); setProfileName(""); }); }}><input aria-label="Profile name" value={profileName} maxLength={60} placeholder="Coding, quick questions…" onChange={e => setProfileName(e.target.value)} /><button className="btn" disabled={busy || !profileName.trim()}>Save current</button></form>{profiles.map(p => <div className="row" key={p.name}><span className="grow">{p.name} · {p.speed} / {p.usage}</span><button className="btn btn-sm" disabled={busy} onClick={() => void run(async () => { await invoke("local_tuning_set", { speed: p.speed, usage: p.usage }); window.dispatchEvent(new Event("omnex:tuning-changed")); setNotice(`Applied ${p.name}. Reload a loaded LM Studio model to change its context length.`); })}>Apply</button><button className="btn btn-sm" disabled={busy} onClick={() => void run(async () => { await invoke("local_profile_remove", { name: p.name }); setProfiles(await invoke("local_profiles")); })}>Remove</button></div>)}</section></div>
+  </div>;
+}

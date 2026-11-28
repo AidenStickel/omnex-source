@@ -335,6 +335,18 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX IF NOT EXISTS idx_model_runs_model ON model_runs(provider_id, model);
     "#,
+    // v10: device-local GitHub skills and connection profiles (credentials stay in the OS vault).
+    r#"
+    CREATE TABLE github_skills (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, repo TEXT NOT NULL, path TEXT NOT NULL,
+        sha TEXT NOT NULL, content TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0,
+        local_only INTEGER NOT NULL DEFAULT 1, UNIQUE(repo,path)
+    );
+    CREATE TABLE connection_accounts (id TEXT PRIMARY KEY, provider TEXT NOT NULL, label TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 0);
+    CREATE UNIQUE INDEX connection_one_active ON connection_accounts(provider) WHERE active=1;
+    CREATE TABLE connection_limits (provider TEXT NOT NULL, account TEXT NOT NULL, reset_at INTEGER NOT NULL,
+        exact INTEGER NOT NULL, reason TEXT NOT NULL, updated_at INTEGER NOT NULL, PRIMARY KEY(provider,account));
+    "#,
 ];
 
 /// File that tells the next start to begin with an empty database.

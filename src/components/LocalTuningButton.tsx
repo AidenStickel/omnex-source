@@ -24,7 +24,9 @@ export function LocalTuningButton() {
   const [open, setOpen] = useState(false);
   const [t, setT] = useState<Tuning>({ speed: "balanced", usage: "normal" });
   useEffect(() => {
-    invoke<Tuning>("local_tuning_get").then(setT).catch(() => {});
+    const refresh=()=>void invoke<Tuning>("local_tuning_get").then(setT).catch(() => {});
+    refresh(); window.addEventListener("omnex:tuning-changed",refresh);
+    return ()=>window.removeEventListener("omnex:tuning-changed",refresh);
   }, []);
   const update = (next: Tuning) => {
     setT(next);

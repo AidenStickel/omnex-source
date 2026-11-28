@@ -90,10 +90,10 @@ pub fn endpoint(db: &Db, d: &ProviderDef) -> String {
     db.provider_endpoint(d.id).ok().flatten().filter(|e| !e.trim().is_empty()).unwrap_or_else(|| d.default_endpoint.to_string())
 }
 
-pub fn key_for(d: &ProviderDef) -> AppResult<Option<String>> {
-    if !d.needs_key {
-        return Ok(None);
-    }
+pub fn key_for(db: &Db, d: &ProviderDef) -> AppResult<Option<String>> {
+    if let Some(secret) = crate::accounts::secret(d.id)? { return Ok(Some(secret)); }
+    if d.id == "lmstudio" && providers::is_loopback(&endpoint(db,d)) { return Ok(crate::security::misc_entry("integration:lmstudio")?.get_password().ok()); }
+    if !d.needs_key { return Ok(None); }
     security::read(d.id)
 }
 
@@ -115,7 +115,7 @@ async fn models_for(app: &AppHandle, d: &'static ProviderDef, refresh: bool) -> 
     }
     let db = app.state::<Db>();
     let ep = endpoint(&db, d);
-    let key = key_for(d).map_err(|e| ProviderError::Auth(e.to_string()))?;
+    let key = key_for(&db,d).map_err(|e| ProviderError::Auth(e.to_string()))?;
     if d.needs_key && key.is_none() {
         return Err(ProviderError::Auth("No API key saved.".into()));
     }
@@ -167,7 +167,7 @@ pub async fn provider_status_list(app: AppHandle) -> AppResult<Vec<ProviderStatu
     let mut out = Vec::new();
     for d in providers::PROVIDERS {
         let ep = endpoint(&db, d);
-        let has_key = d.needs_key && security::status(d.id).map(|s| s.stored).unwrap_or(false);
+        let has_key = d.needs_key && key_for(&db,d).map(|s|s.is_some()).unwrap_or(false);
         let cli_tool = providers::cli::Tool::of(d.api);
         let (available, detail) = match (cli_tool, d.kind) {
             (Some(tool), _) => match providers::cli::auth_status(tool, &ep).await {
@@ -458,7 +458,7 @@ pub fn build_plan(
     if blocked.is_none() && kind == Kind::Cloud && crate::context::project_offline_only(&db, conversation_id)? {
         blocked = Some("This project is set to offline only. Use a local model.".to_string());
     }
-    if blocked.is_none() && d.needs_key && !security::status(d.id).map(|s| s.stored).unwrap_or(false) {
+    if blocked.is_none() && d.needs_key && !key_for(&db,d).map(|s|s.is_some()).unwrap_or(false) {
         blocked = Some(format!("No API key saved for {}. Add one in Connections.", d.label));
     }
     if providers::is_subscription(d) {
@@ -622,6 +622,7 @@ pub struct RunResult {
 /// Streams `plan` into the stored assistant message, persists the result and
 /// usage, and reports events to `sink`. Used by chat and automation.
 pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_id: String, stream_id: String, sink: Sink) -> RunResult {
+    let _account_guard=crate::accounts::request_guard();
     let db = app.state::<Db>();
     let streams = app.state::<Streams>();
     let cancel = streams.register(&stream_id, &conversation_id);
@@ -640,7 +641,7 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
             let force = db.setting_get("dev.mockError").ok().flatten().as_deref() == Some("1");
             mock_stream(&plan.request, force, &cancel, &mut on_delta).await
         } else {
-            match key_for(plan.def) {
+            match key_for(&db,plan.def) {
                 Ok(key) => providers::stream_chat(plan.def, &plan.endpoint, key.as_deref(), &plan.request, &cancel, &mut on_delta).await,
                 Err(e) => Err(ProviderError::Auth(e.to_string())),
             }
@@ -917,6 +918,7 @@ pub async fn one_shot_detailed(
     user_text: &str,
     allow_sensitive: bool,
 ) -> Result<OneShot, CallError> {
+    let _account_guard=crate::accounts::request_guard();
     let db = app.state::<Db>();
     let pol = |m: &str| CallError::Policy(m.to_string());
     let d = providers::def(provider_id).ok_or_else(|| pol("Unknown provider."))?;
@@ -947,7 +949,7 @@ pub async fn one_shot_detailed(
             return Err(pol("PRIVACY_CONSENT_REQUIRED: The conversation contains sensitive data. Use a local model or allow it."));
         }
     }
-    if d.needs_key && !security::status(d.id).map(|s| s.stored).unwrap_or(false) {
+    if d.needs_key && !key_for(&db,d).map(|s|s.is_some()).unwrap_or(false) {
         return Err(pol(&format!("No API key saved for {}. Add one in Connections.", d.label)));
     }
     let req = ChatRequest {
@@ -965,7 +967,7 @@ pub async fn one_shot_detailed(
         let mut sink = |t: &str| text.push_str(t);
         mock_stream(&req, force, &cancel, &mut sink).await
     } else {
-        let key = key_for(d).map_err(|e| CallError::Provider(ProviderError::Auth(e.to_string())))?;
+        let key = key_for(&db,d).map_err(|e| CallError::Provider(ProviderError::Auth(e.to_string())))?;
         let mut sink = |t: &str| text.push_str(t);
         providers::stream_chat(d, &ep, key.as_deref(), &req, &cancel, &mut sink).await
     };
@@ -1121,6 +1123,7 @@ pub fn offline_set(app: AppHandle, enabled: bool) -> AppResult<()> {
     db.setting_set("offline.enabled", if enabled { "1" } else { "0" })?;
     db.audit("offline.set", if enabled { "on" } else { "off" })?;
     if enabled {
+        crate::local_center::cancel_downloads();
         app.state::<Streams>().cancel_all();
     }
     let _ = app.emit("omnex://offline-changed", enabled);

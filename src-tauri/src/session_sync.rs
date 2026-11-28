@@ -304,6 +304,7 @@ pub fn scan_limits(db: &Db) {
         let Ok(text) = std::fs::read_to_string(&f.path) else { continue };
         let (_, msgs) = if f.tool == "codex" { parse_codex(&text) } else { parse_claude(&text) };
         let provider = if f.tool == "codex" { "codex-cli" } else { "claude-cli" };
+        if crate::accounts::selected_id(provider).is_some() { continue; }
         if let Some(m) = msgs.iter().rev().take(5).find(|m| m.role == "assistant" && m.at > now - 15 * 60_000 && crate::limits::is_limit_text(&m.text)) {
             crate::limits::record_text(db, provider, &m.text, None);
         }
