@@ -294,6 +294,91 @@
   text-shadow: 0 0 8px rgba(45, 226, 230, 0.7);
 }
 
+/* ===================== Layout #5 Orbit (deep space) ===================== */
+:root[data-theme="orbit"] {
+  --bg: #0b0920;
+  --bg-elev: rgba(22, 18, 50, 0.88);
+  --bg-elev-2: #2a2456;
+  --border: #3a3270;
+  --text: #ecebff;
+  --text-muted: #a9a5d0;
+  --accent: #7c5cff;
+  --accent-soft: #a993ff;
+  --accent-deep: #2c1d63;
+  --accent-contrast: #ffffff;
+  --danger: #ff5c7a;
+  --ok: #3ccf8e;
+  --warn: #f2b84b;
+  --user-bubble: #7c5cff;
+  --shadow: 0 16px 44px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
+:root[data-theme="orbit"] body {
+  background: radial-gradient(circle at 83% 55%, #2c1d63 0, #0b0920 55%, #06050f 100%) fixed;
+}
+/* Starfield, behind everything. */
+:root[data-theme="orbit"] body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.7;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 72% 8%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 92% 82%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 68% 92%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 97% 30%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 38% 4%, #fff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 4% 62%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 82% 46%, #fff 50%, transparent 51%);
+}
+:root[data-theme="orbit"] .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+:root[data-theme="orbit"] .card,
+:root[data-theme="orbit"] .modal {
+  background: rgba(22, 18, 50, 0.92);
+  border-radius: 16px;
+}
+
+/* ===================== Layout #22 Workbench (IDE dark) ===================== */
+:root[data-theme="workbench"] {
+  --bg: #1e1e1e;
+  --bg-elev: #252526;
+  --bg-elev-2: #2d2d30;
+  --border: #3c3c3c;
+  --text: #d4d4d4;
+  --text-muted: #9a9a9a;
+  --accent: #007acc;
+  --accent-soft: #3ba7f0;
+  --accent-deep: #0e3a5a;
+  --accent-contrast: #ffffff;
+  --danger: #f14c4c;
+  --ok: #89d185;
+  --warn: #cca700;
+  --user-bubble: #264f78;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+:root[data-theme="workbench"] body {
+  font-size: 13px;
+}
+:root[data-theme="workbench"] .card,
+:root[data-theme="workbench"] .modal,
+:root[data-theme="workbench"] .btn,
+:root[data-theme="workbench"] .input,
+:root[data-theme="workbench"] .select,
+:root[data-theme="workbench"] textarea {
+  border-radius: 3px;
+}
+:root[data-theme="workbench"] .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root[data-theme="aurora"] body {
     animation: none;
