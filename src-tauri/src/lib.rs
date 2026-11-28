@@ -3,6 +3,7 @@ mod attachments;
 mod cloud;
 mod automation;
 mod backup;
+mod catalog;
 mod commands;
 mod context;
 mod desktop;
@@ -13,15 +14,20 @@ mod gateway;
 mod knowledge;
 mod limits;
 mod messaging;
+mod multi;
+mod personas;
 mod portability;
 mod pricing;
 mod projects;
 mod providers;
+mod router;
 mod scheduler;
+mod scoring;
 mod security;
 mod session_sync;
 mod stats;
 mod storage;
+mod structured;
 mod sync;
 mod templates;
 
@@ -174,6 +180,27 @@ pub fn run() {
             messaging::slack_history,
             messaging::slack_send,
             messaging::slack_open_dm,
+            // 4.9 Multi-AI
+            multi::multi_estimate,
+            multi::multi_run,
+            multi::multi_cancel,
+            multi::prompt_improve,
+            router::router_pick,
+            router::router_candidates,
+            router::fallback_next,
+            personas::persona_list,
+            personas::persona_save,
+            personas::persona_delete,
+            personas::persona_add_starters,
+            personas::persona_assign,
+            personas::persona_assigned,
+            scoring::score_vote,
+            scoring::score_blind_vote,
+            scoring::score_votes,
+            scoring::score_leaderboard,
+            catalog::model_cards,
+            catalog::preset_list,
+            catalog::preset_apply,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Omnex");

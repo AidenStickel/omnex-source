@@ -36,6 +36,9 @@ pub const TABLES: &[(&str, &str, bool)] = &[
     ("computer_actions", "id", false),
     ("audit_events", "gid", true),
     ("usage_events", "gid", true),
+    // 4.9 Multi-AI
+    ("personas", "id", false),
+    ("model_runs", "id", false),
 ];
 
 /// Settings that belong to one computer and never sync: sign-in, sync state,
