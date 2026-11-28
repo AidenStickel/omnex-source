@@ -21,4 +21,10 @@ cd ../../backups
 ls -1t omnex-db-*.sql.gz 2>/dev/null | tail -n +15 | xargs -r rm -f
 ls -1t omnex-files-*.tar.gz 2>/dev/null | tail -n +15 | xargs -r rm -f
 ls -1t env-* 2>/dev/null | tail -n +15 | xargs -r rm -f
+# Optional second copy (another drive / synced folder): OMNEX_BACKUP_COPY_TO=/path
+if [ -n "${OMNEX_BACKUP_COPY_TO:-}" ]; then
+  mkdir -p "$OMNEX_BACKUP_COPY_TO"
+  cp "omnex-db-$STAMP.sql.gz" "env-$STAMP" "$OMNEX_BACKUP_COPY_TO"/ && cp "omnex-files-$STAMP.tar.gz" "$OMNEX_BACKUP_COPY_TO"/ 2>/dev/null || true
+  say "Copied to $OMNEX_BACKUP_COPY_TO"
+fi
 say "Backup done: backups/omnex-db-$STAMP.sql.gz"

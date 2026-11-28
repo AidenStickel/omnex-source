@@ -262,6 +262,16 @@ fn is_writable(dir: &std::path::Path) -> bool {
     ok
 }
 
+/// 4.7.0 (rollback): opens the GitHub releases page, where every earlier
+/// signed installer stays available. Fixed URL only.
+#[tauri::command]
+pub fn open_releases_page(app: AppHandle) -> crate::error::AppResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url("https://github.com/AidenStickel/Omnex/releases", None::<&str>)
+        .map_err(|e| crate::error::AppError::Invalid(e.to_string()))
+}
+
 // ---------- Full screen (4.6) ----------
 
 /// Setting key; full screen is on unless the user turned it off.

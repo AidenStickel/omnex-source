@@ -192,3 +192,11 @@
 .profile-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .profile-av i { position: absolute; right: 2px; bottom: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--bg-elev); color: var(--text); font-size: 12px; font-style: normal; display: grid; place-items: center; border: 1px solid var(--border); }
 .pw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+
+.tuning-pop { width: min(320px, 80vw); }
+.tuning-pop .seg { margin: 4px 0; }
+
+.health-list { list-style: none; padding: 0; margin: 6px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 4px; }
+.ok-text { color: var(--ok); }
+.recovery-code { padding: 6px 8px; background: var(--bg-elev-2); border-radius: 6px; word-break: break-all; }
+.card h4 { margin: 14px 0 4px; }

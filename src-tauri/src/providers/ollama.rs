@@ -49,12 +49,14 @@ pub fn body(req: &ChatRequest) -> Value {
         }
         messages.push(msg);
     }
-    json!({
+    let mut b = json!({
         "model": req.model,
         "messages": messages,
         "stream": true,
-        "options": if req.max_tokens > 0 { json!({ "num_predict": req.max_tokens }) } else { json!({}) },
-    })
+    });
+    // 4.7.0: Speed / Computer use control (composer button).
+    super::tuning::apply_ollama(&mut b, req.max_tokens);
+    b
 }
 
 /// Applies one NDJSON line. Returns Some(outcome) on the final line.

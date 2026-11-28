@@ -616,6 +616,151 @@ pub async fn auth_change_password(app: AppHandle, current: String, new_password:
     db.audit("auth.change_password", &email)
 }
 
+// ---------- 4.7.0 account and server tools ----------
+
+/// F4: turns the local account into a cloud account with the same email and
+/// password, then uploads this computer's data.
+#[tauri::command]
+pub async fn auth_upgrade_local(app: AppHandle, password: String) -> AppResult<String> {
+    let db = app.state::<Db>();
+    let email = local_current(&db).ok_or_else(|| AppError::Invalid("You're not signed in with a local account.".into()))?;
+    if !local_verify(&db, &email, &password)? {
+        return Err(AppError::Invalid("That isn't the password for this local account.".into()));
+    }
+    let cfg = config(&db).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
+    let resp = match http().post(format!("{}/auth/v1/signup", cfg.url)).header("apikey", &cfg.anon).json(&json!({ "email": email, "password": password })).send().await {
+        Ok(r) => r,
+        Err(e) if unreachable(&e) => return Err(AppError::Invalid("The sync server can't be reached yet. Check Tailscale or your connection.".into())),
+        Err(e) => return Err(net(e)),
+    };
+    let v = match read_json(resp).await {
+        Ok(v) => v,
+        // Already registered: sign in with the same password instead.
+        Err(_) => {
+            sign_in_inner(&app, &email, &password).await?;
+            remember_account(&db, &email, "cloud", None)?;
+            return Ok("signed_in".into());
+        }
+    };
+    if v.get("access_token").is_none() {
+        return Ok("confirm_email".into());
+    }
+    finish_sign_in(&app, session_from(&v)?).await?;
+    remember_account(&db, &email, "cloud", None)?;
+    Ok("signed_in".into())
+}
+
+/// Crockford base32 (no I, L, O, U), grouped by 4 for printing.
+const B32: &[u8; 32] = b"0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+fn to_code(bytes: &[u8]) -> String {
+    let mut out = String::new();
+    let (mut acc, mut bits) = (0u32, 0u32);
+    for b in bytes {
+        acc = (acc << 8) | *b as u32;
+        bits += 8;
+        while bits >= 5 {
+            bits -= 5;
+            out.push(B32[((acc >> bits) & 31) as usize] as char);
+        }
+    }
+    if bits > 0 {
+        out.push(B32[((acc << (5 - bits)) & 31) as usize] as char);
+    }
+    out.as_bytes().chunks(4).map(|c| String::from_utf8_lossy(c).to_string()).collect::<Vec<_>>().join("-")
+}
+
+fn from_code(code: &str) -> Option<Vec<u8>> {
+    let (mut acc, mut bits) = (0u32, 0u32);
+    let mut out = Vec::new();
+    for ch in code.chars().filter(|c| c.is_ascii_alphanumeric()) {
+        let ch = match ch.to_ascii_uppercase() {
+            'O' => '0',
+            'I' | 'L' => '1',
+            c => c,
+        };
+        let v = B32.iter().position(|a| *a as char == ch)? as u32;
+        acc = (acc << 5) | v;
+        bits += 5;
+        if bits >= 8 {
+            bits -= 8;
+            out.push(((acc >> bits) & 0xff) as u8);
+        }
+    }
+    Some(out)
+}
+
+/// F7: a printable recovery key that unlocks the vault if the sync passphrase
+/// is forgotten. It is the vault key itself, so keep it safe.
+#[tauri::command]
+pub fn vault_recovery_key() -> AppResult<String> {
+    let key = vault_key().ok_or_else(|| AppError::Invalid("Unlock your keys with your sync passphrase first.".into()))?;
+    Ok(to_code(&key))
+}
+
+#[tauri::command]
+pub async fn vault_unlock_recovery(app: AppHandle, code: String) -> AppResult<usize> {
+    let bytes = from_code(&code).filter(|b| b.len() >= 32).ok_or_else(|| AppError::Invalid("That recovery key isn't complete.".into()))?;
+    let key: [u8; 32] = bytes[..32].try_into().map_err(|_| AppError::Invalid("Bad recovery key.".into()))?;
+    let (cfg, s) = access(&app).await?;
+    let row = vault_get(&cfg, &s).await?.ok_or_else(|| AppError::Invalid("This account has no encrypted keys yet.".into()))?;
+    let plain = e2e::open(&key, &row.nonce, &row.ciphertext).map_err(|_| AppError::Invalid("That recovery key doesn't match this account.".into()))?;
+    let db = app.state::<Db>();
+    let (n, _) = import_bundle(&db, &plain)?;
+    db.sync_put("vault_salt", &row.salt)?;
+    db.sync_put("vault_seen", &row.updated_at.to_string())?;
+    set_vault_key(Some(&key));
+    app.state::<Cloud>().update(|st| {
+        st.has_vault = true;
+        st.vault_unlocked = true;
+        st.needs_passphrase = false;
+    });
+    db.audit("sync.vault_recovery", &format!("{n} keys restored"))?;
+    Ok(n)
+}
+
+/// F3: switch this computer to a different account. The current data is kept
+/// as a backup file and Omnex restarts with an empty database.
+#[tauri::command]
+pub async fn auth_start_fresh(app: AppHandle, confirm: String) -> AppResult<()> {
+    if confirm.trim() != "START FRESH" {
+        return Err(AppError::Invalid("Type START FRESH to confirm.".into()));
+    }
+    let dir = app.path().app_data_dir().map_err(|e| AppError::Invalid(e.to_string()))?;
+    std::fs::write(dir.join(crate::storage::RESET_MARKER), b"1")?;
+    app.state::<Db>().audit("auth.start_fresh", "")?;
+    save_session(None);
+    set_vault_key(None);
+    app.restart();
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HealthCheck {
+    pub name: String,
+    pub ok: bool,
+    pub status: u16,
+    pub ms: u64,
+}
+
+/// F15: checks the sync server's sign-in, data and file services.
+#[tauri::command]
+pub async fn server_health(app: AppHandle) -> AppResult<Vec<HealthCheck>> {
+    let cfg = config(&app.state::<Db>()).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
+    let mut out = Vec::new();
+    for (name, path) in [("Sign-in", "/auth/v1/health"), ("Data", "/rest/v1/omnex_vault?select=updated_at&limit=0"), ("Files", "/storage/v1/version"), ("Live sync", "/realtime/v1/api/ping")] {
+        let t = std::time::Instant::now();
+        let r = http().get(format!("{}{path}", cfg.url)).header("apikey", &cfg.anon).timeout(Duration::from_secs(8)).send().await;
+        let ms = t.elapsed().as_millis() as u64;
+        let (ok, status) = match r {
+            Ok(r) => (r.status().is_success() || r.status().as_u16() == 404 && name == "Live sync", r.status().as_u16()),
+            Err(_) => (false, 0),
+        };
+        out.push(HealthCheck { name: name.into(), ok, status, ms });
+    }
+    Ok(out)
+}
+
 #[tauri::command]
 pub async fn auth_reset_password(app: AppHandle, email: String) -> AppResult<()> {
     let email = check_email(&email)?;
@@ -783,32 +928,93 @@ async fn vault_get(cfg: &Config, s: &Session) -> AppResult<Option<VaultRow>> {
     Ok(serde_json::from_value::<Vec<VaultRow>>(v).unwrap_or_default().into_iter().next())
 }
 
-fn secrets_bundle() -> AppResult<Vec<u8>> {
-    let mut m = serde_json::Map::new();
+// Vault bundle v2 (4.7.0): {"v":2,"items":{provider:{"s":secret,"t":ms}|{"d":true,"t":ms}}}.
+// Per key, the newest change wins, so a deletion on one computer reaches the
+// others (key deletion sync). Change times live in sync_state "vault_meta".
+
+type VaultMeta = std::collections::BTreeMap<String, (i64, bool)>;
+
+fn vault_meta(db: &Db) -> VaultMeta {
+    let mut m: VaultMeta = db.sync_get("vault_meta").and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    for (p, t, d) in security::CHANGES.lock().unwrap_or_else(|e| e.into_inner()).drain(..) {
+        m.insert(p, (t, d));
+    }
+    m
+}
+
+fn save_vault_meta(db: &Db, m: &VaultMeta) -> AppResult<()> {
+    db.sync_put("vault_meta", &serde_json::to_string(m).unwrap_or_default())
+}
+
+fn secrets_bundle(db: &Db) -> AppResult<Vec<u8>> {
+    let meta = vault_meta(db);
+    let mut items = serde_json::Map::new();
     for p in security::CREDENTIAL_PROVIDERS {
+        let t = meta.get(*p).map(|x| x.0).unwrap_or(0);
         if let Some(sec) = security::read(p)? {
-            m.insert((*p).to_string(), Value::String(sec));
+            items.insert((*p).to_string(), json!({ "s": sec, "t": t }));
+        } else if meta.get(*p).is_some_and(|x| x.1) {
+            items.insert((*p).to_string(), json!({ "d": true, "t": t }));
         }
     }
-    Ok(Value::Object(m).to_string().into_bytes())
+    save_vault_meta(db, &meta)?;
+    Ok(json!({ "v": 2, "items": items }).to_string().into_bytes())
 }
 
-fn import_bundle(plain: &[u8]) -> AppResult<usize> {
-    let m: serde_json::Map<String, Value> = serde_json::from_slice(plain).map_err(|_| AppError::Invalid("Bad secrets bundle.".into()))?;
-    let mut n = 0;
-    for (k, v) in m {
-        if let Some(sec) = v.as_str()
-            && security::CREDENTIAL_PROVIDERS.contains(&k.as_str())
-        {
-            security::store_synced(&k, sec)?;
-            n += 1;
+/// Applies a bundle from the cloud. Returns how many keys changed here, and
+/// whether this computer has newer changes that should be uploaded.
+fn import_bundle(db: &Db, plain: &[u8]) -> AppResult<(usize, bool)> {
+    let v: Value = serde_json::from_slice(plain).map_err(|_| AppError::Invalid("Bad secrets bundle.".into()))?;
+    let mut meta = vault_meta(db);
+    let mut changed = 0;
+    let mut local_newer = false;
+    if v.get("v").and_then(Value::as_i64) == Some(2) {
+        let items = v.get("items").and_then(Value::as_object).cloned().unwrap_or_default();
+        for p in security::CREDENTIAL_PROVIDERS {
+            let local_t = meta.get(*p).map(|x| x.0).unwrap_or(0);
+            match items.get(*p) {
+                Some(item) => {
+                    let t = item.get("t").and_then(Value::as_i64).unwrap_or(0);
+                    if t > local_t || (t == local_t && local_t == 0) {
+                        if item.get("d").and_then(Value::as_bool) == Some(true) {
+                            security::delete_synced(p)?;
+                            meta.insert((*p).to_string(), (t, true));
+                        } else if let Some(sec) = item.get("s").and_then(Value::as_str) {
+                            if security::read(p)?.as_deref() != Some(sec) {
+                                security::store_synced(p, sec)?;
+                                changed += 1;
+                            }
+                            meta.insert((*p).to_string(), (t, false));
+                        }
+                    } else if t < local_t {
+                        local_newer = true;
+                    }
+                }
+                None => {
+                    if local_t > 0 || security::read(p)?.is_some() {
+                        local_newer = true;
+                    }
+                }
+            }
         }
+    } else if let Some(m) = v.as_object() {
+        // v1 (4.6.x): a plain provider → secret map.
+        for (k, val) in m {
+            if let Some(sec) = val.as_str()
+                && security::CREDENTIAL_PROVIDERS.contains(&k.as_str())
+            {
+                security::store_synced(k, sec)?;
+                changed += 1;
+            }
+        }
+        local_newer = true; // upgrade the cloud copy to v2
     }
-    Ok(n)
+    save_vault_meta(db, &meta)?;
+    Ok((changed, local_newer))
 }
 
-async fn vault_put(cfg: &Config, s: &Session, salt: &str, key: &[u8; 32]) -> AppResult<i64> {
-    let (nonce, ct) = e2e::seal(key, &secrets_bundle()?)?;
+async fn vault_put(db: &Db, cfg: &Config, s: &Session, salt: &str, key: &[u8; 32]) -> AppResult<i64> {
+    let (nonce, ct) = e2e::seal(key, &secrets_bundle(db)?)?;
     let at = now_ms();
     read_json(
         authed(http().post(format!("{}/rest/v1/omnex_vault", cfg.url)), cfg, s)
@@ -831,7 +1037,7 @@ pub async fn vault_create(app: AppHandle, passphrase: String) -> AppResult<()> {
     }
     let salt = e2e::new_salt();
     let key = e2e::derive(&passphrase, &salt)?;
-    let at = vault_put(&cfg, &s, &salt, &key).await?;
+    let at = vault_put(&app.state::<Db>(), &cfg, &s, &salt, &key).await?;
     let db = app.state::<Db>();
     db.sync_put("vault_salt", &salt)?;
     db.sync_put("vault_seen", &at.to_string())?;
@@ -852,7 +1058,7 @@ pub async fn vault_unlock(app: AppHandle, passphrase: String) -> AppResult<usize
     let (cfg, s) = access(&app).await?;
     let row = vault_get(&cfg, &s).await?.ok_or_else(|| AppError::Invalid("This account has no sync passphrase yet.".into()))?;
     let key = e2e::derive(&passphrase, &row.salt)?;
-    let n = import_bundle(&e2e::open(&key, &row.nonce, &row.ciphertext)?)?;
+    let (n, _) = import_bundle(&app.state::<Db>(), &e2e::open(&key, &row.nonce, &row.ciphertext)?)?;
     let db = app.state::<Db>();
     db.sync_put("vault_salt", &row.salt)?;
     db.sync_put("vault_seen", &row.updated_at.to_string())?;
@@ -883,11 +1089,14 @@ async fn sync_vault(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<()>
     let (Some(row), Some(key), true) = (row, key, unlocked) else { return Ok(()) };
     let seen: i64 = db.sync_get("vault_seen").and_then(|v| v.parse().ok()).unwrap_or(0);
     if row.updated_at > seen {
-        import_bundle(&e2e::open(&key, &row.nonce, &row.ciphertext)?)?;
+        let (_, local_newer) = import_bundle(&db, &e2e::open(&key, &row.nonce, &row.ciphertext)?)?;
         db.sync_put("vault_seen", &row.updated_at.to_string())?;
+        if local_newer {
+            security::VAULT_DIRTY.store(true, Ordering::SeqCst);
+        }
     }
     if security::VAULT_DIRTY.swap(false, Ordering::SeqCst) {
-        let at = vault_put(cfg, s, &row.salt, &key).await?;
+        let at = vault_put(&db, cfg, s, &row.salt, &key).await?;
         db.sync_put("vault_seen", &at.to_string())?;
     }
     Ok(())
@@ -1227,6 +1436,15 @@ mod tests {
         let j: Value = serde_json::from_str(&join_message("tok")).unwrap();
         assert_eq!(j["payload"]["config"]["postgres_changes"][0]["table"], "omnex_rows");
         assert_eq!(j["payload"]["access_token"], "tok");
+    }
+
+    #[test]
+    fn recovery_code_roundtrip() {
+        let key: Vec<u8> = (0u8..32).map(|i| i.wrapping_mul(37).wrapping_add(11)).collect();
+        let code = to_code(&key);
+        assert!(code.contains('-'));
+        assert_eq!(&from_code(&code).unwrap()[..32], &key[..]);
+        assert_eq!(&from_code(&code.to_lowercase()).unwrap()[..32], &key[..], "case-insensitive");
     }
 
     #[test]

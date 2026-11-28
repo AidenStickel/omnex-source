@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import type { Page } from "../components/Sidebar";
 import { api, center, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
 import { useSettings, type Theme } from "../lib/settings";
 import { listen } from "@tauri-apps/api/event";
+import { AccountTools } from "../components/AccountTools";
 import { account, SYNC_CHANGED, type AuthStatus } from "../lib/account";
 import { playIntroSound } from "../lib/sound";
 import { UPDATE_REPO } from "../lib/updater";
@@ -582,6 +584,8 @@ export function SettingsPage(props: {
 
       <AccountCard />
 
+      <AccountTools />
+
       <DisplayCard />
 
       <PrivacySpending />
@@ -663,6 +667,13 @@ export function SettingsPage(props: {
           Source: github.com/{UPDATE_REPO}/releases. Each update is signature-checked before it installs.
           {settings.updateSkipVersion && ` Skipped version: ${settings.updateSkipVersion}.`}
           {settings.updateLastCheck > 0 && ` Last checked ${new Date(settings.updateLastCheck).toLocaleString()}.`}
+        </p>
+        <p className="muted small">
+          Need to go back? Every earlier version stays on GitHub. Download the installer for the version you want (Windows: …_x64-setup.exe, Mac: …
+          .dmg) and run it; your data is kept.{" "}
+          <button className="link-btn" onClick={() => void invoke("open_releases_page").catch(() => {})}>
+            Previous versions…
+          </button>
         </p>
       </div>
 

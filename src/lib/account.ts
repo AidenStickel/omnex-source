@@ -10,6 +10,7 @@ export interface SyncStatus {
   needsPassphrase: boolean;
   hasVault: boolean;
   vaultUnlocked: boolean;
+  live?: boolean;
 }
 
 export interface AuthStatus {

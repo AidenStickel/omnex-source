@@ -2,6 +2,7 @@
 //! health (via list_models) and stream_chat, and normalizes output into
 //! text deltas + a final `Outcome` (handbook step 4.03).
 
+pub mod tuning;
 pub mod anthropic;
 pub mod cli;
 pub mod lines;

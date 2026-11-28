@@ -308,6 +308,9 @@ const MIGRATIONS: &[&str] = &[
     "#,
 ];
 
+/// File that tells the next start to begin with an empty database.
+pub const RESET_MARKER: &str = "reset-on-start";
+
 pub fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -415,6 +418,20 @@ impl Db {
     pub fn open(dir: &Path) -> AppResult<Self> {
         std::fs::create_dir_all(dir)?;
         let path = dir.join("omnex.db");
+        // 4.7.0 "Start fresh": keep the old database as a backup, begin empty.
+        let marker = dir.join(RESET_MARKER);
+        if marker.exists() {
+            let backups = dir.join("backups");
+            std::fs::create_dir_all(&backups)?;
+            let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S");
+            for ext in ["", "-wal", "-shm"] {
+                let f = dir.join(format!("omnex.db{ext}"));
+                if f.exists() {
+                    std::fs::rename(&f, backups.join(format!("omnex-before-switch-{stamp}.db{ext}")))?;
+                }
+            }
+            std::fs::remove_file(&marker)?;
+        }
         let mut conn = Connection::open(&path)?;
         conn.execute_batch(
             "PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 5000;",

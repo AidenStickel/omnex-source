@@ -54,6 +54,7 @@ pub fn run() {
             app.manage(desktop::TrayState::default());
             app.manage(cloud::Cloud::default());
             notify::init(app.handle());
+            providers::tuning::load(&app.state::<storage::Db>());
             automation::start(app.handle().clone());
             session_sync::start(app.handle().clone());
             cloud::start(app.handle().clone());
@@ -141,6 +142,9 @@ pub fn run() {
             desktop::window_fullscreen,
             desktop::app_location_warning,
             desktop::move_to_applications,
+            desktop::open_releases_page,
+            providers::tuning::local_tuning_get,
+            providers::tuning::local_tuning_set,
             notify::notifications_list,
             notify::notifications_unread,
             notify::notifications_mark_read,
@@ -156,6 +160,11 @@ pub fn run() {
             cloud::auth_profile,
             cloud::auth_profile_set,
             cloud::auth_change_password,
+            cloud::auth_upgrade_local,
+            cloud::vault_recovery_key,
+            cloud::vault_unlock_recovery,
+            cloud::auth_start_fresh,
+            cloud::server_health,
             cloud::auth_reset_password,
             cloud::auth_google,
             cloud::auth_sign_out,

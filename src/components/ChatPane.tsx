@@ -26,6 +26,7 @@ import {
 } from "../lib/api";
 import { ModelPicker } from "./ModelPicker";
 import { TemplatePicker } from "./TemplatePicker";
+import { LocalTuningButton } from "./LocalTuningButton";
 import { listen } from "@tauri-apps/api/event";
 import { HexMark } from "./HexMark";
 import { PrivacyDialog } from "./PrivacyDialog";
@@ -613,6 +614,7 @@ export function ChatPane(props: {
           📎
         </button>
         <TemplatePicker current={input} onInsert={(text) => setInput(input ? input + "\n" + text : text)} />
+        {(providerId === "ollama" || providerId === "lmstudio") && <LocalTuningButton />}
         <textarea
           value={input}
           onChange={(e) => {

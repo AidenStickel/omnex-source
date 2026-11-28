@@ -67,10 +67,11 @@ pub fn body(provider_id: &str, req: &ChatRequest) -> Value {
         if req.max_tokens > 0 {
             b["max_completion_tokens"] = json!(req.max_tokens);
         }
-    } else {
-        if req.max_tokens > 0 {
-            b["max_tokens"] = json!(req.max_tokens);
-        }
+    } else if provider_id == "lmstudio" {
+        // 4.7.0: Speed control for the local LM Studio server.
+        super::tuning::apply_openai_local(&mut b, req.max_tokens);
+    } else if req.max_tokens > 0 {
+        b["max_tokens"] = json!(req.max_tokens);
     }
     b
 }

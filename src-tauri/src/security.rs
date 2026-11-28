@@ -11,8 +11,27 @@ const SERVICE: &str = "Omnex";
 /// Set when a secret changes so cloud sync re-uploads the encrypted bundle.
 pub static VAULT_DIRTY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// 4.7.0: key changes made on this computer since the last vault sync:
+/// (provider, time ms, deleted). Lets a deletion reach other computers.
+pub static CHANGES: std::sync::Mutex<Vec<(String, i64, bool)>> = std::sync::Mutex::new(Vec::new());
+
 fn mark_dirty() {
     VAULT_DIRTY.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+fn record_change(provider_id: &str, deleted: bool) {
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0);
+    CHANGES.lock().unwrap_or_else(|e| e.into_inner()).push((provider_id.to_string(), now, deleted));
+    mark_dirty();
+}
+
+/// Removes a key because another computer deleted it (no re-upload).
+pub fn delete_synced(provider_id: &str) -> AppResult<()> {
+    check_provider(provider_id)?;
+    match entry(provider_id)?.delete_credential() {
+        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+        Err(e) => Err(AppError::Vault(e.to_string())),
+    }
 }
 
 /// Any Omnex secret that is not a provider key (sign-in session, sync key).
@@ -57,7 +76,7 @@ pub fn store(provider_id: &str, secret: &str) -> AppResult<()> {
         return Err(AppError::Invalid("That does not look like an API key.".into()));
     }
     entry(provider_id)?.set_password(secret).map_err(|e| AppError::Vault(e.to_string()))?;
-    mark_dirty();
+    record_change(provider_id, false);
     Ok(())
 }
 
@@ -71,7 +90,7 @@ pub fn delete(provider_id: &str) -> AppResult<()> {
     check_provider(provider_id)?;
     match entry(provider_id)?.delete_credential() {
         Ok(()) | Err(keyring::Error::NoEntry) => {
-            mark_dirty();
+            record_change(provider_id, true);
             Ok(())
         }
         Err(e) => Err(AppError::Vault(e.to_string())),
