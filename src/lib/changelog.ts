@@ -11,6 +11,23 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.7.0",
+    date: "2026-11-28",
+    title: "Usage alerts, live sync, Multi-AI and new themes",
+    highlights: [
+      "Out of usage? When Claude Code, Codex or an API key runs out, Omnex pops up with when it comes back, a live countdown (Usage page) and buttons to continue to the queue or wait. Get notified when it resets.",
+      "New notification center (the bell, top right) for updates, low/empty/reset usage and tasks, plus desktop notifications.",
+      "Faster sign-in: your accounts show on the sign-in screen, so you only type your password. Tick \"Remember password\" to sign in with one click.",
+      "New Profile page: picture, name and password.",
+      "Live sync: changes on one computer appear on the other within seconds.",
+      "Multi-AI page: compare models side by side (or blind), debate, consensus and review chains, an Auto model router, automatic fallback, local-first mode, cost estimates, scores, personas and structured output.",
+      "Local AI speed and computer-use control next to the chat box (Ollama and LM Studio).",
+      "New themes: Orbit and Workbench. Connections is now an organized list of blocks with icons. The roadmap is now a page in the app.",
+      "Mac: one-click \"Move to Applications\" fixes the read-only update error.",
+      "Account tools: deleting a key removes it on your other computers; move a local account to the cloud; recovery key; start fresh to switch accounts; server health check.",
+    ],
+  },
+  {
     version: "4.6.2",
     date: "2026-11-28",
     title: "Smoother sign-in and sync between computers",

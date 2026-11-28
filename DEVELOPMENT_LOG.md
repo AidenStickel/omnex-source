@@ -1,5 +1,37 @@
 # Development log
 
+## 2026-11-28: Release 4.7.0 Command center (notifications, accounts, live sync, Multi-AI)
+Scope from the user: roadmap 4.6.2/4.6.3/4.6.4/4.9 items + custom features. Version 4.7.0, because 4.6.2 was already published. Decisions: skip paid code signing (free Mac fix instead); usage detection limited to Claude Code, Codex and API keys; instant live sync.
+
+**Built (lead)**
+- **Mac:** `move_to_applications` (ditto to /Applications or ~/Applications, clears quarantine, reopens). A launch banner and a Settings button offer it.
+- **Notifications:** `notify.rs` + migration v8 `notifications` (local only).
+  - Kinds: update, usage_low, usage_out, usage_reset, task, sync, info.
+  - Each notice shows as a desktop toast and an in-app toast. usage_out also brings the window to the front.
+  - `limits::record_text` handles the epoch suffix "…|1764331200" and notifies the first time only.
+  - The reset tick respects `usage.notifyReset.<provider>`.
+  - Low usage comes from Anthropic/OpenAI rate-limit headers (<10%, at most once per 30 min).
+  - `session_sync::scan_limits` reads recent Claude Code/Codex sessions in every folder.
+- **UI:** NotificationCenter (bell + avatar, fixed top-right; class `nc-btn`, because `.icon-btn` is opacity:0 in styles.css), UsageOutPopup (Continue to queue / I'll wait / notify on reset), UsagePage (d/h/m/s), RoadmapPage, ProfilePage, AccountTools card.
+- **Accounts:**
+  - Saved accounts (`auth.accounts`, local); optional password in the OS credential store (`auth:pw:<hash>`); `auth_sign_in_saved`.
+  - Profile name/picture as synced settings `profile.*`; change password.
+  - F4 `auth_upgrade_local`; F7 recovery key (Crockford base32 of the vault key); F3 `auth_start_fresh` (marker → database moved to backups on next start).
+- **Live sync:** websocket to Supabase Realtime (`tokio-tungstenite`, join on omnex_rows) wakes the loop. The loop ticks every 1 s and syncs on wake, on pending outbox, or every 5 s (30 s while live). The vault is checked every 30 s. The schema adds omnex_rows to the supabase_realtime publication; this was applied to the live server and tested over Tailscale.
+- **F2 key deletion sync:** vault bundle v2 with per-key timestamps and tombstones; v1 is still read.
+- **F15** `server_health`; F16 `selfhost/restore.sh`; F14 `OMNEX_BACKUP_COPY_TO`; F13 `selfhost/tunnel-cloudflare.sh`; F10 `docs/update-key-rotation.md`; F12 "Previous versions…" (opens the releases page).
+- **Local AI tuning:** `providers/tuning.rs` (speed fast/balanced/quality × usage light/normal/max → Ollama num_ctx/num_predict/num_thread/keep_alive, LM Studio max_tokens/temperature) and LocalTuningButton.
+- **Windows test fix:** `windows-app.manifest` + build.rs embed it (Common Controls v6). Without it tests failed with 0xc0000139.
+
+**Built (helpers, merged)**
+- Orbit and Workbench themes (layouts radial/ide).
+- Connections block list with ProviderIcon.
+- Multi-AI: 17 features, migration v9 (personas, model_runs, both synced); multi/router/personas/scoring/structured/catalog modules.
+
+**Checks:** 122/122 Rust tests; clippy shows only the older portability warning; npm run build passes. Browser preview with a mocked backend: Usage page, notification panel, Workbench and Orbit layouts.
+
+**Not done:** F5 (separate database per local account), F11 (beta channel), F18 (uploads over 50 MB), paid signing (F8/F9). None of the new UI has been tested against the real backend in the installed app yet.
+
 ## 2026-11-28: Release 4.6.2
 - Built-in server is now `https://desktop-o4rslts.tail8b74d9.ts.net` (Tailscale Serve → localhost:8000).
 - `auth_sign_in`: when the cloud rejects credentials that match a local account, return a clear error instead of signing in locally.

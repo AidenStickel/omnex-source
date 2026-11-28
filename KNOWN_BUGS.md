@@ -15,6 +15,11 @@
 | Session Sync | Only local Claude Code and Codex sessions sync. claude.ai and ChatGPT web chats are cloud-only, so use Import for those. | — |
 | macOS | The build is unsigned and has not been tested on a real Mac. Computer actions on Mac use /Applications and zsh. In-app Mac updates need the signing secret in GitHub. | Test on a Mac |
 | Phone app | Not built yet. | 5.2 |
+| Usage alerts | Only Claude Code, Codex and API keys are detected. The claude.ai website and the ChatGPT app can't be read. | By design |
+| Usage alerts | "Low usage" needs rate-limit headers (Anthropic/OpenAI APIs). Subscription plans only report when they're out. | — |
+| Multi-AI | Multi-AI answers appear when each step finishes (not streamed); Stop applies between steps. Presets can't add brand-new providers. | Later |
+| Updates | No beta channel yet. Rollback = install an earlier version from GitHub (Settings → Updates → Previous versions). | — |
+| Accounts | Several local accounts on one PC still share data (F5 not built). | — |
 | Cloud sync | Not yet tested against a live Supabase project. | Test after setup |
 | Cloud sync | Chats and settings are protected by row-level security and encryption at rest, but are not end-to-end encrypted. Only API keys and tokens are. | Option: encrypt everything with the passphrase |
 | Cloud sync | Deleting an API key on one PC does not delete it on the others; adds and changes do sync. | 4.6.x |

@@ -167,7 +167,7 @@ pub fn record_text(db: &Db, provider_id: &str, msg: &str, retry_after: Option<u6
         (Local.timestamp_millis_opt(ms).single().unwrap_or(now + CDur::minutes(ESTIMATE_MINUTES)), true)
     } else if let Some(s) = retry_after {
         (now + CDur::seconds(s as i64), true)
-    } else if let Some(t) = parse_reset(&msg, now) {
+    } else if let Some(t) = parse_reset(msg, now) {
         (t, true)
     } else {
         (now + CDur::minutes(ESTIMATE_MINUTES), false)
