@@ -1,5 +1,15 @@
 # Development log
 
+## 2026-11-28 (night): Mac in-app updates
+- Cause: `latest.json` had only `windows-x86_64`, and the Mac CI made no updater package, because the signing key is not on GitHub.
+- User decision: keep the private key on this PC.
+- Fix:
+  - `macos.yml` now tars the `.app` as `Omnex_<ver>_<arch>_macos-<label>.app.tar.gz`.
+  - `scripts/publish-mac.ps1 -Version X -RunId N` downloads the artifacts, signs them locally (`npx tauri signer sign`), merges `darwin-aarch64` and `darwin-x86_64` into `latest.json` (UTF-8, no BOM), and uploads.
+- v4.6.1 feed now has three platforms, and all three URLs return 200.
+- Not verified: the update has not been installed on a real Mac.
+- Release steps from now on: `release.ps1`, then `publish-staged.ps1`, then wait for the tag CI, then `publish-mac.ps1`.
+
 ## 2026-11-28 (night): Release 4.6.1 built-in server + local accounts
 - Built in the self-hosted server URL (`http://localhost:8000`) and its public anon key as defaults (`cloud.rs` BUILT_IN_*). `cloud.url` / `cloud.anonKey` settings override them. Added Settings → Account → Change server.
 - Local accounts:
