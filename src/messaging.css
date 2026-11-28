@@ -1,0 +1,67 @@
+/* Messages page (Slack, release 4.5 N9). Uses theme variables only. */
+.messages-page {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+}
+.messages-page .messages-title {
+  margin-right: auto;
+}
+.messages-layout {
+  flex: 1;
+  min-height: 420px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.messages-layout .conv-list {
+  min-width: 0;
+}
+.messages-row-tight {
+  margin: 0;
+}
+.messages-group {
+  padding: 10px 10px 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.messages-picker {
+  display: grid;
+  gap: 8px;
+  min-height: 0;
+}
+.messages-picker-list {
+  max-height: 55vh;
+}
+.messages-setup {
+  max-width: 760px;
+}
+.messages-steps {
+  padding-left: 20px;
+  display: grid;
+  gap: 10px;
+}
+.messages-scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 4px;
+}
+.messages-code {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  user-select: all;
+}
+.messages-token {
+  flex: 1;
+  min-width: 240px;
+}

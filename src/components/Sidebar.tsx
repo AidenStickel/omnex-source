@@ -4,6 +4,7 @@ import { HexMark } from "./HexMark";
 export type Page =
   | "overview"
   | "chat"
+  | "messages"
   | "projects"
   | "automation"
   | "models"
@@ -16,6 +17,7 @@ export type Page =
 export const NAV: { id: Page; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "◈" },
   { id: "chat", label: "AI Chat", icon: "✦" },
+  { id: "messages", label: "Messages", icon: "✉" },
   { id: "projects", label: "Projects", icon: "▤" },
   { id: "automation", label: "Automation", icon: "⟳" },
   { id: "models", label: "Local Models", icon: "⬢" },
