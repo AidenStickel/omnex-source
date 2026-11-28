@@ -1,27 +1,10 @@
-# Omnex overlay on Supabase's official docker-compose.yml.
-# - Google sign-in settings for the auth (GoTrue) service.
-# - Caddy reverse proxy with automatic HTTPS, only in the "public" profile.
-# Paths are relative to selfhost/supabase/docker (the first compose file).
+# Omnex overlay on Supabase's official docker-compose.yml: Google sign-in
+# settings for the auth (GoTrue) service. HTTPS in public mode comes from
+# Supabase's own docker-compose.caddy.yml.
 services:
   auth:
     environment:
       GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
       GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_SECRET:-}
-      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${API_EXTERNAL_URL}/auth/v1/callback
-
-  caddy:
-    profiles: ["public"]
-    image: caddy:2
-    restart: unless-stopped
-    depends_on:
-      - kong
-    ports:
-      - "80:80"
-      - "443:443"
-    environment:
-      OMNEX_DOMAIN: ${OMNEX_DOMAIN}
-    volumes:
-      - ../../Caddyfile:/etc/caddy/Caddyfile:ro
-      - ./volumes/caddy/data:/data
-      - ./volumes/caddy/config:/config
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${API_EXTERNAL_URL}/callback

@@ -39,26 +39,31 @@ if [ ! -f supabase/docker/docker-compose.yml ]; then
 fi
 git -C supabase rev-parse HEAD > supabase.ref
 cd supabase/docker
-for svc in auth kong db rest storage; do
-  docker compose config --services 2>/dev/null | grep -qx "$svc" || die "Supabase's compose file has no '$svc' service; set SUPABASE_REF to a release tag and re-run."
+SERVICES="$(docker compose config --services 2>/dev/null || true)"
+for svc in auth db rest storage; do
+  echo "$SERVICES" | grep -qx "$svc" || die "Supabase's compose file has no '$svc' service; set SUPABASE_REF to a release tag and re-run."
 done
+echo "$SERVICES" | grep -qxE "api-gw|kong" || die "Supabase's compose file has no API gateway (api-gw/kong); set SUPABASE_REF to a release tag and re-run."
+[ "$MODE" = local ] || [ -f docker-compose.caddy.yml ] || die "This Supabase version has no docker-compose.caddy.yml for HTTPS."
 
 # 2. Secrets and settings (.env), generated once.
 if [ ! -f .env ]; then
   say "Generating secrets"
   cp .env.example .env
-  JWT_SECRET="$(rand_hex 32)"
-  NOW="$(date +%s)"; EXP=$((NOW + 10*365*24*3600))
-  set_env POSTGRES_PASSWORD "$(rand_hex 24)"
-  set_env JWT_SECRET "$JWT_SECRET"
-  set_env ANON_KEY "$(make_jwt anon "$JWT_SECRET" "$NOW" "$EXP")"
-  set_env SERVICE_ROLE_KEY "$(make_jwt service_role "$JWT_SECRET" "$NOW" "$EXP")"
+  # Supabase's own generators: secrets + legacy keys, then asymmetric/opaque keys.
+  if [ -f utils/generate-keys.sh ]; then
+    sh utils/generate-keys.sh --update-env > /dev/null
+    [ -f utils/add-new-auth-keys.sh ] && sh utils/add-new-auth-keys.sh --update-env > /dev/null
+  else
+    JWT_SECRET="$(rand_hex 32)"; NOW="$(date +%s)"; EXP=$((NOW + 10*365*24*3600))
+    set_env POSTGRES_PASSWORD "$(rand_hex 24)"
+    set_env JWT_SECRET "$JWT_SECRET"
+    set_env ANON_KEY "$(make_jwt anon "$JWT_SECRET" "$NOW" "$EXP")"
+    set_env SERVICE_ROLE_KEY "$(make_jwt service_role "$JWT_SECRET" "$NOW" "$EXP")"
+    set_env DASHBOARD_PASSWORD "$(rand_hex 16)"
+  fi
+  rm -f .env.old
   set_env DASHBOARD_USERNAME "omnex-admin"
-  set_env DASHBOARD_PASSWORD "$(rand_hex 16)"
-  for k in SECRET_KEY_BASE VAULT_ENC_KEY PG_META_CRYPTO_KEY LOGFLARE_PUBLIC_ACCESS_TOKEN LOGFLARE_PRIVATE_ACCESS_TOKEN LOGFLARE_API_KEY; do
-    grep -q "^$k=" .env && set_env "$k" "$(rand_hex 32)"
-  done
-  grep -q "^POOLER_TENANT_ID=" .env && set_env POOLER_TENANT_ID "omnex"
 fi
 
 # Mode-dependent settings are applied on every run.
@@ -69,12 +74,16 @@ else
   PUBLIC_URL="https://$DOMAIN"
   set_env ENABLE_EMAIL_AUTOCONFIRM "false"  # real servers confirm emails (set SMTP_* in .env)
 fi
-set_env API_EXTERNAL_URL "$PUBLIC_URL"
+set_env API_EXTERNAL_URL "$PUBLIC_URL/auth/v1"
 set_env SUPABASE_PUBLIC_URL "$PUBLIC_URL"
 set_env SITE_URL "$PUBLIC_URL"
 set_env ADDITIONAL_REDIRECT_URLS "http://127.0.0.1:53682/callback"
 set_env ENABLE_EMAIL_SIGNUP "true"
 set_env OMNEX_DOMAIN "${DOMAIN:-localhost}"
+if [ "$MODE" = public ]; then
+  set_env PROXY_DOMAIN "$DOMAIN"
+  set_env CERTBOT_EMAIL "admin@$DOMAIN"
+fi
 grep -q "^GOOGLE_ENABLED=" .env || {
   echo "" >> .env
   echo "# Google sign-in (Omnex): fill in, set GOOGLE_ENABLED=true, then run: bash setup.sh again" >> .env
@@ -87,11 +96,7 @@ chmod 600 .env 2>/dev/null || true
 
 # 3. Start.
 say "Starting the server (first start downloads about 2-3 GB of images)"
-if [ "$MODE" = public ]; then
-  omnex_compose --profile public up -d
-else
-  omnex_compose up -d
-fi
+omnex_compose up -d
 
 # 4. Wait for auth + storage to create their tables, then load the Omnex schema.
 say "Waiting for the database, sign-in and storage services"
@@ -103,7 +108,13 @@ for i in $(seq 1 90); do
   sleep 2
 done
 say "Loading the Omnex schema"
-omnex_compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q < "$HERE/../docs/cloud/supabase-schema.sql"
+# Storage may still be migrating its own tables; the schema is idempotent, so retry.
+for i in 1 2 3 4 5; do
+  if omnex_compose exec -T db psql -U postgres -d postgres -v ON_ERROR_STOP=1 -q < "$HERE/../docs/cloud/supabase-schema.sql"; then break; fi
+  [ "$i" = 5 ] && die "Could not load the Omnex schema. See: bash logs.sh storage"
+  warn "Schema load failed (attempt $i); retrying in 10 seconds"
+  sleep 10
+done
 
 ANON="$(get_env ANON_KEY)"
 cat <<EOF

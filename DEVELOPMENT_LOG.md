@@ -1,5 +1,24 @@
 # Development log
 
+## 2026-11-28 (later): 4.6.0 published (Windows + Mac); self-hosted server running locally
+- Published v4.6.0. The live feed reports 4.6.0. The macOS run triggered by the tag passed; both .dmg files are attached to the release.
+- Installed Docker Desktop 29.9.3 (data root `N:\DockerData`) and WSL 2, with the user's approval. The user restarted and accepted Docker's terms.
+- Supabase has replaced Kong with Envoy (`api-gw`), added asymmetric/opaque keys, puts `/auth/v1` in `API_EXTERNAL_URL`, and ships `docker-compose.caddy.yml`. The kit now:
+  - checks for `api-gw` or `kong`;
+  - uses Supabase's `utils/generate-keys.sh` and `add-new-auth-keys.sh`;
+  - uses Supabase's Caddy compose file for public mode;
+  - retries loading the schema, because storage migrations can deadlock with policy creation.
+- `bash selfhost/setup.sh --local`: all 11 services are healthy at `http://localhost:8000`.
+- Live test with curl, following Omnex's calls:
+  - signup with auto-confirm and password token;
+  - `omnex_push` (an older ts is ignored);
+  - pull by seq;
+  - row-level security (a second user and the anon-only token see `[]`);
+  - vault upsert 201;
+  - storage upload, download and cross-user denial.
+  - The test users and file were removed afterward.
+- Not yet done: signing in from the Omnex app itself against this server.
+
 ## 2026-11-28: Release 4.6.0 accounts, cloud sync, full screen
 Decisions from the user: Supabase to start (self-hosting explained in `docs/cloud/SETUP.md`); login required, with a "Use offline on this PC" option; secrets end-to-end encrypted; email + Google sign-in; Halo Card design (#1).
 

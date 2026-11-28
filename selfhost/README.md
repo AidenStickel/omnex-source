@@ -7,13 +7,13 @@ Supabase's official Docker setup (downloaded on first run), plus a small Omnex o
 
 | Service | Job for Omnex |
 |---|---|
-| Kong (port 8000) | Single front door; checks the public key |
+| API gateway: Envoy (port 8000) | Single front door; checks the public key |
 | GoTrue (`/auth/v1`) | Sign-up, sign-in, password reset, Google |
 | PostgREST (`/rest/v1`) | `omnex_rows`, `omnex_vault`, `omnex_push()` |
 | Storage (`/storage/v1`) | Attachments and snapshots |
 | PostgreSQL | All data, row-level security per user |
 | Studio | Admin dashboard (password protected) |
-| Caddy (public mode only) | Automatic HTTPS certificate |
+| Caddy (public mode only, Supabase's `docker-compose.caddy.yml`) | Automatic HTTPS certificate |
 
 ## Test on this Windows PC
 1. Install and open **Docker Desktop** once (accept its terms). Wait until it says "Engine running".
@@ -67,5 +67,5 @@ Restore on a fresh server:
 - API keys inside Omnex stay end-to-end encrypted with each user's sync passphrase, even on your own server.
 
 ## Notes
-- Assumption: Supabase's compose service names (`auth`, `kong`, `db`, `rest`, `storage`) and `.env` keys match its current `master`. `setup.sh` checks the service names and stops with a clear message if they changed. Pin a release with `SUPABASE_REF=<tag> bash setup.sh …`.
+- Assumption: Supabase's compose service names (`auth`, `api-gw` or `kong`, `db`, `rest`, `storage`) and `.env` keys match its current `master`. `setup.sh` checks the service names and stops with a clear message if they changed. Pin a release with `SUPABASE_REF=<tag> bash setup.sh …`.
 - The downloaded Supabase commit is recorded in `selfhost/supabase.ref`.

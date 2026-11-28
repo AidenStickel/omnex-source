@@ -37,5 +37,9 @@ get_env() { grep "^$1=" .env | head -1 | cut -d= -f2-; }
 # docker compose with Supabase's file plus the Omnex overlay (Caddy, Google).
 # Run from selfhost/supabase/docker.
 omnex_compose() {
-  docker compose -f docker-compose.yml -f ../../docker-compose.omnex.yml "$@"
+  local files=(-f docker-compose.yml -f ../../docker-compose.omnex.yml)
+  if [ -f .env ] && [ "$(get_env OMNEX_DOMAIN)" != "localhost" ] && [ -n "$(get_env OMNEX_DOMAIN)" ]; then
+    files+=(-f docker-compose.caddy.yml)   # Supabase's HTTPS proxy (public mode)
+  fi
+  docker compose "${files[@]}" "$@"
 }

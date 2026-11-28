@@ -8,9 +8,7 @@ bash ./backup.sh
 cd supabase/docker
 say "Pulling newer images"
 omnex_compose pull
-PROFILE=()
-[ "$(get_env OMNEX_DOMAIN)" != "localhost" ] && PROFILE=(--profile public)
-omnex_compose "${PROFILE[@]}" up -d
+omnex_compose up -d
 say "Re-applying the Omnex schema (safe to repeat)"
 for i in $(seq 1 60); do
   omnex_compose exec -T db pg_isready -U postgres >/dev/null 2>&1 && break
