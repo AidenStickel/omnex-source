@@ -94,6 +94,31 @@ powershell -ExecutionPolicy Bypass -File scripts\\claude-profile.ps1 -Continue  
 <div class="callout warn"><b>Terms ${VERIFY}:</b> Anthropic's usage policies and consumer terms limit attempts to get around usage limits. Moving your project to a new account is fine. Rotating between several accounts mainly to avoid limits may break those terms. Read the current terms before relying on Option B for that. Alternatives that stay inside them: a higher plan (Max), extra usage if your plan offers it, or pay-as-you-go API access.</div>
 `);
 
+S("2b. Signing in the second account (step by step)", `
+<p>Do this once after <code>scripts\\claude-profile.ps1</code> opens Claude Code with the second profile, in a Terminal tab or a PowerShell window.</p>
+<ol>
+<li><b>Give the window focus:</b> click inside the tab or window where Claude Code is running. In the Claude desktop app, open the <b>Terminal</b> panel beside the chat and pick the "Claude (second account)" tab.</li>
+<li><b>Theme screen:</b> press <b>Enter</b> to keep "Auto".</li>
+<li><b>Sign-in method:</b> use the arrow keys to choose <b>"Claude account with subscription"</b> (Pro/Max) and press <b>Enter</b>. If you see a prompt line (<code>&gt;</code>) instead, type <code>/login</code> and press Enter.</li>
+<li><b>Browser:</b> a sign-in page opens. Your browser is probably still signed in to claude.ai as your <b>current</b> account, so do one of these:
+  <ul>
+  <li>Copy the sign-in link that Claude Code prints and paste it into a <b>private / InPrivate window</b> (Ctrl+Shift+N in Chrome or Edge). Sign in there with the <b>second</b> account. <i>(Recommended.)</i></li>
+  <li>Or sign out on the claude.ai page and sign in with the second account.</li>
+  </ul></li>
+<li><b>Authorize:</b> click <b>Authorize</b>. If the page shows a code, copy it, paste it into Claude Code and press Enter.</li>
+<li><b>Trust prompt:</b> if Claude Code asks whether to trust <code>N:\\CodingStuff\\Omnex</code>, choose <b>Yes</b>.</li>
+<li><b>Check:</b> type <code>/status</code>. It must show the <b>second</b> account's email. Then paste the first message from section 5.</li>
+</ol>
+<table>
+<tr><th>Problem</th><th>Fix</th></tr>
+<tr><td>It signed in as your current account</td><td>Type <code>/logout</code>, then <code>/login</code>, and finish in a private window.</td></tr>
+<tr><td>No browser opened</td><td>Copy the printed link into a private window yourself.</td></tr>
+<tr><td>You closed the tab or window</td><td>Run <code>powershell -ExecutionPolicy Bypass -File scripts\\claude-profile.ps1</code> again. You stay signed in, so the steps above are needed only once.</td></tr>
+<tr><td>Not sure the memory is shared</td><td>Ask the second account: "What do you remember about Omnex?" It should mention the self-hosted server, your preferences and the release steps.</td></tr>
+</table>
+<p class="note">Next time, the same command opens the second account already signed in. Your main account keeps using <code>claude</code> and the desktop app as usual.</p>
+`);
+
 S("3. Before you switch (30-second checklist)", `
 <ol>
 <li>Ask the current session: <i>"Wrap up: add a DEVELOPMENT_LOG entry, update Resume here in PROJECT_CONTEXT.md, commit, and run handoff-status."</i> If it's already out of usage, do steps 2–3 yourself.</li>
@@ -258,7 +283,7 @@ ol, ul { padding-left: 20px; } li { margin: 3px 0; }
 <p>Move the project to a new Claude account, switch quickly when one runs out of usage, and pick up exactly where you left off.</p>
 <p style="font-size:10pt">Project version ${esc(pkg.version)} · generated ${new Date().toISOString().slice(0, 10)} from the project files</p></div>
 <h2>Contents</h2><ul class="toc" style="list-style:none;padding-left:0">${toc}<li>References</li></ul>
-${sections.map((s, i) => `<section class="${i === 1 || i === 5 || i === 7 || i === 11 ? "newpage" : ""}"><h2>${esc(s.title)}</h2>${s.body}</section>`).join("\n")}
+${sections.map((s, i) => `<section class="${i === 1 || i === 3 || i === 6 || i === 8 || i === 12 ? "newpage" : ""}"><h2>${esc(s.title)}</h2>${s.body}</section>`).join("\n")}
 <section><h2>References</h2><ol>${refs.map((r) => `<li>${esc(r)}</li>`).join("")}</ol></section>
 </body></html>`;
 
