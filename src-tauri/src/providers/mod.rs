@@ -129,6 +129,15 @@ pub struct ChatRequest {
     pub system: Option<String>,
     pub messages: Vec<ChatMessage>,
     pub max_tokens: u32,
+    /// Subscription bridge: Claude Code session to create or resume (4.5, N13).
+    pub session: Option<CliSession>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CliSession {
+    pub id: String,
+    /// true = continue an existing session (send only the new message).
+    pub resume: bool,
 }
 
 #[derive(Clone, Copy, Default, Debug, Serialize)]

@@ -27,7 +27,7 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::error::{AppError, AppResult};
 use crate::gateway::{self, Pending, Streams};
-use crate::providers::{Finish, ProviderError};
+use crate::providers::Finish;
 use crate::storage::{new_id, now_ms, Db};
 
 pub const CHANGED: &str = "omnex://automation-changed";
@@ -78,6 +78,16 @@ pub struct Task {
     pub updated_at: i64,
     pub completed_at: Option<i64>,
     pub conversation_was_set: bool,
+    pub position: i64,
+    /// Comma-separated task IDs that must complete first (13).
+    pub depends_on: Option<String>,
+    /// Earliest run time, ms (14). 0 = now.
+    pub run_at: i64,
+    /// hourly | daily | weekdays | weekly (15).
+    pub recurrence: Option<String>,
+    pub requires_approval: bool,
+    pub approved: bool,
+    pub checkpoint_to_memory: bool,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -118,7 +128,45 @@ pub struct NewTask {
     pub verify_contains: Option<String>,
     pub verify_regex: Option<String>,
     pub verify_files: Option<String>,
+    #[serde(default)]
+    pub depends_on: Vec<String>,
+    #[serde(default)]
+    pub run_at: i64,
+    #[serde(default)]
+    pub recurrence: Option<String>,
+    #[serde(default)]
+    pub requires_approval: bool,
+    #[serde(default)]
+    pub checkpoint_to_memory: bool,
 }
+pub const RECURRENCES: &[&str] = &["hourly", "daily", "weekdays", "weekly"];
+
+/// Next run for a recurring task, from the previous scheduled time (or now).
+pub fn next_occurrence(recurrence: &str, from_ms: i64) -> Option<i64> {
+    use chrono::{Datelike, Local, TimeZone, Weekday};
+    let from = Local.timestamp_millis_opt(from_ms).single()?;
+    let next = match recurrence {
+        "hourly" => from + chrono::Duration::hours(1),
+        "daily" => from + chrono::Duration::days(1),
+        "weekly" => from + chrono::Duration::weeks(1),
+        "weekdays" => {
+            let mut d = from + chrono::Duration::days(1);
+            while matches!(d.weekday(), Weekday::Sat | Weekday::Sun) {
+                d += chrono::Duration::days(1);
+            }
+            d
+        }
+        _ => return None,
+    };
+    // Never schedule in the past (e.g. after the PC was off for days).
+    let mut n = next.timestamp_millis();
+    let now = now_ms();
+    while n <= now {
+        n = next_occurrence(recurrence, n)?;
+    }
+    Some(n)
+}
+
 fn one() -> i64 {
     1
 }
@@ -134,7 +182,8 @@ fn yes() -> bool {
 
 const TASK_COLS: &str = "id, project_id, conversation_id, title, prompt, provider_id, model, state, priority, dry_run, allow_sensitive,
     max_attempts, attempts, max_continuations, continuations, verify_contains, verify_regex, verify_files, next_prompt,
-    next_run_at, last_error, status_note, created_at, updated_at, completed_at, conversation_was_set";
+    next_run_at, last_error, status_note, created_at, updated_at, completed_at, conversation_was_set,
+    position, depends_on, run_at, recurrence, requires_approval, approved, checkpoint_to_memory";
 
 fn row_task(r: &rusqlite::Row) -> rusqlite::Result<Task> {
     Ok(Task {
@@ -164,6 +213,13 @@ fn row_task(r: &rusqlite::Row) -> rusqlite::Result<Task> {
         updated_at: r.get(23)?,
         completed_at: r.get(24)?,
         conversation_was_set: r.get::<_, i64>(25)? != 0,
+        position: r.get(26)?,
+        depends_on: r.get(27)?,
+        run_at: r.get(28)?,
+        recurrence: r.get(29)?,
+        requires_approval: r.get::<_, i64>(30)? != 0,
+        approved: r.get::<_, i64>(31)? != 0,
+        checkpoint_to_memory: r.get::<_, i64>(32)? != 0,
     })
 }
 
@@ -258,6 +314,14 @@ impl Db {
         if t.idempotency_key.trim().is_empty() {
             return Err(AppError::Invalid("Missing idempotency key.".into()));
         }
+        if let Some(r) = &t.recurrence
+            && !RECURRENCES.contains(&r.as_str())
+        {
+            return Err(AppError::Invalid("Unknown repeat option.".into()));
+        }
+        for dep in &t.depends_on {
+            self.task(dep).map_err(|_| AppError::Invalid("A task it depends on no longer exists.".into()))?;
+        }
         if crate::providers::def(&t.provider_id).is_none() || t.model.trim().is_empty() {
             return Err(AppError::Invalid("Choose a model for the task.".into()));
         }
@@ -278,10 +342,13 @@ impl Db {
         let id = new_id();
         let now = now_ms();
         self.with_conn(|c| {
+            let position: i64 = c.query_row("SELECT COALESCE(MAX(position), 0) + 1 FROM tasks", [], |r| r.get(0))?;
+            let deps = if t.depends_on.is_empty() { None } else { Some(t.depends_on.join(",")) };
             c.execute(
                 "INSERT INTO tasks (id, project_id, conversation_id, conversation_was_set, title, prompt, provider_id, model, state, priority, dry_run,
-                    idempotency_key, max_attempts, max_continuations, verify_contains, verify_regex, verify_files, next_run_at, created_at, updated_at)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'queued', ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 0, ?17, ?17)",
+                    idempotency_key, max_attempts, max_continuations, verify_contains, verify_regex, verify_files, next_run_at, created_at, updated_at,
+                    position, depends_on, run_at, recurrence, requires_approval, checkpoint_to_memory)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 'queued', ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, 0, ?17, ?17, ?18, ?19, ?20, ?21, ?22, ?23)",
                 params![
                     id,
                     t.project_id,
@@ -299,7 +366,13 @@ impl Db {
                     t.verify_contains,
                     t.verify_regex,
                     t.verify_files,
-                    now
+                    now,
+                    position,
+                    deps,
+                    t.run_at.max(0),
+                    t.recurrence,
+                    t.requires_approval as i64,
+                    t.checkpoint_to_memory as i64
                 ],
             )?;
             Ok(())
@@ -446,18 +519,94 @@ impl Db {
         })
     }
 
+    /// The next runnable task: due (next_run_at and run_at), every dependency
+    /// completed (13), ordered by priority then queue position (11, 12).
     pub fn next_due_task(&self) -> AppResult<Option<Task>> {
+        let candidates: Vec<Task> = self.with_conn(|c| {
+            let mut st = c.prepare(&format!(
+                "SELECT {TASK_COLS} FROM tasks WHERE state IN ('queued','ready','waiting_limit') AND next_run_at <= ?1 AND run_at <= ?1
+                 ORDER BY priority DESC, position, created_at LIMIT 50"
+            ))?;
+            let rows = st.query_map([now_ms()], row_task)?.collect::<Result<Vec<_>, _>>()?;
+            Ok(rows)
+        })?;
+        for t in candidates {
+            if self.deps_done(&t)? {
+                return Ok(Some(t));
+            }
+        }
+        Ok(None)
+    }
+
+    /// True when every dependency is completed. A cancelled or failed
+    /// dependency blocks the task (it will never become runnable on its own).
+    pub fn deps_done(&self, t: &Task) -> AppResult<bool> {
+        let Some(deps) = t.depends_on.as_deref().filter(|d| !d.is_empty()) else { return Ok(true) };
+        for id in deps.split(',') {
+            match self.task(id.trim()) {
+                Ok(d) if d.state == "completed" => {}
+                Ok(d) if d.state == "failed" || d.state == "cancelled" => {
+                    self.task_transition(&t.id, &["queued", "ready", "waiting_limit"], "blocked", Some(&format!("Depends on \"{}\", which {}.", d.title, d.state)), None, None)?;
+                    return Ok(false);
+                }
+                Ok(_) => return Ok(false),
+                Err(_) => return Ok(true), // dependency deleted: don't block forever
+            }
+        }
+        Ok(true)
+    }
+
+    /// Moves a task up or down in the queue (11).
+    pub fn task_move(&self, id: &str, up: bool) -> AppResult<()> {
         self.with_conn(|c| {
-            Ok(c.query_row(
-                &format!(
-                    "SELECT {TASK_COLS} FROM tasks WHERE state IN ('queued','ready','waiting_limit') AND next_run_at <= ?1
-                     ORDER BY priority DESC, created_at LIMIT 1"
-                ),
-                [now_ms()],
-                row_task,
-            )
-            .optional()?)
+            let tx = c.transaction()?;
+            let pos: i64 = tx.query_row("SELECT position FROM tasks WHERE id = ?1", [id], |r| r.get(0))?;
+            let other: Option<(String, i64)> = tx
+                .query_row(
+                    if up {
+                        "SELECT id, position FROM tasks WHERE position < ?1 AND state NOT IN ('completed','cancelled') ORDER BY position DESC LIMIT 1"
+                    } else {
+                        "SELECT id, position FROM tasks WHERE position > ?1 AND state NOT IN ('completed','cancelled') ORDER BY position LIMIT 1"
+                    },
+                    [pos],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()?;
+            if let Some((oid, opos)) = other {
+                tx.execute("UPDATE tasks SET position = ?2 WHERE id = ?1", params![id, opos])?;
+                tx.execute("UPDATE tasks SET position = ?2 WHERE id = ?1", params![oid, pos])?;
+            }
+            tx.commit()?;
+            Ok(())
         })
+    }
+
+    /// Recurring tasks (15): clone a finished run with the next schedule.
+    pub fn task_schedule_next(&self, t: &Task) -> AppResult<Option<String>> {
+        let Some(rec) = t.recurrence.as_deref() else { return Ok(None) };
+        let Some(next) = next_occurrence(rec, t.run_at.max(t.created_at)) else { return Ok(None) };
+        let n = NewTask {
+            idempotency_key: format!("{}:{}", t.id, next),
+            project_id: t.project_id.clone(),
+            conversation_id: None,
+            title: t.title.clone(),
+            prompt: t.prompt.clone(),
+            provider_id: t.provider_id.clone(),
+            model: t.model.clone(),
+            priority: t.priority,
+            dry_run: t.dry_run,
+            max_attempts: t.max_attempts,
+            max_continuations: t.max_continuations,
+            verify_contains: t.verify_contains.clone(),
+            verify_regex: t.verify_regex.clone(),
+            verify_files: t.verify_files.clone(),
+            depends_on: vec![],
+            run_at: next,
+            recurrence: Some(rec.to_string()),
+            requires_approval: t.requires_approval,
+            checkpoint_to_memory: t.checkpoint_to_memory,
+        };
+        Ok(Some(self.task_create(&n)?.id))
     }
 }
 
@@ -502,6 +651,7 @@ pub fn start(app: AppHandle) {
             let auto = app.state::<Automation>();
             auto.heartbeat.store(now_ms(), Ordering::SeqCst);
             auto.ticks.fetch_add(1, Ordering::SeqCst);
+            crate::limits::tick(&app);
             let db = app.state::<Db>();
             if !enabled(&db) || auto.busy.load(Ordering::SeqCst) {
                 continue;
@@ -571,6 +721,19 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
         return Ok(());
     }
 
+    // Usage limits (N11, 22): never send while the provider is out of usage.
+    if let Some(l) = db.limit_get(&task.provider_id)?
+        && l.reset_at > now_ms()
+    {
+        let note = format!(
+            "Out of usage until {} ({}). Resumes automatically.",
+            fmt_time(l.reset_at),
+            if l.exact { "time stated by the provider" } else { "estimated" }
+        );
+        db.task_transition(&task.id, &["queued", "ready", "waiting_limit"], "waiting_limit", Some(&note), None, Some(l.reset_at + 30_000))?;
+        return Ok(());
+    }
+
     let prompt = task.next_prompt.clone().unwrap_or_else(|| task.prompt.clone());
     let kind = if task.next_prompt.is_some() { if task.continuations > 0 { "continue" } else { "retry" } } else { "submit" };
     let plan = gateway::build_plan(app, &conversation_id, &task.provider_id, &task.model, Some(Pending { text: &prompt, attachment_ids: &[] }))?;
@@ -608,8 +771,19 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
         return Ok(());
     }
 
+    // Task Approval Gate (20): pause before every real send until approved.
+    if task.requires_approval && !task.approved {
+        if db.task_transition(&task.id, &["queued", "ready", "waiting_limit"], "blocked", Some("Waiting for your approval before sending."), None, None)? {
+            crate::desktop::notify(app, "Task needs your approval", &task.title);
+        }
+        return Ok(());
+    }
+
     // Duplicate Prevention (8): attempt row + 'submitting' committed before sending.
     let Some(a) = db.attempt_begin(&task.id, kind)? else { return Ok(()) };
+    if task.requires_approval {
+        db.task_set(&task.id, "approved = 0", &[])?; // one approval = one send
+    }
     let ex = db.begin_exchange(&conversation_id, Some(&prompt), &[], &task.provider_id, &task.model)?;
     db.attempt_running(&a.id, &task.id, &ex.assistant.id)?;
     notify(app);
@@ -626,10 +800,18 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
             db.attempt_finish(&a.id, "failed", None, Some(&e.message()), inp, out)?;
             if task.attempts + 1 >= task.max_attempts {
                 db.task_transition(&task.id, &["running"], "failed", Some("Gave up after the maximum attempts."), Some(&e.message()), None)?;
+                crate::desktop::notify(app, "Task failed", &task.title);
             } else {
-                let retry_after = if let ProviderError::RateLimited { retry_after_secs, .. } = &e { *retry_after_secs } else { None };
-                let wait = backoff_ms(task.attempts + 1, retry_after);
-                let note = format!("Waiting {}s before retrying ({}).", wait / 1000, if retry_after.is_some() { "provider's retry-after" } else { "backoff" });
+                let (wait, note) = if crate::limits::is_limit(&e) {
+                    // Out of usage: wait for the reset the provider stated (or an estimate).
+                    let reset = crate::limits::record(&db, &task.provider_id, &e);
+                    let exact = db.limit_get(&task.provider_id)?.is_some_and(|l| l.exact);
+                    crate::desktop::notify(app, "Out of usage", &format!("{} resumes at {} ({}).", task.title, fmt_time(reset), if exact { "stated" } else { "estimated" }));
+                    ((reset - now_ms()).max(1_000) + 30_000, format!("Out of usage until {}. Resumes automatically.", fmt_time(reset)))
+                } else {
+                    let w = backoff_ms(task.attempts + 1, None);
+                    (w, format!("Waiting {}s before retrying (backoff).", w / 1000))
+                };
                 db.task_transition(&task.id, &["running"], "waiting_limit", Some(&note), Some(&e.message()), Some(now_ms() + wait))?;
                 // The failed exchange is not repeated verbatim in history.
                 db.task_set(&task.id, "next_prompt = ?2", &[&prompt])?;
@@ -638,6 +820,7 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
         (_, Some(e)) => {
             db.attempt_finish(&a.id, "failed", None, Some(&e.message()), inp, out)?;
             db.task_transition(&task.id, &["running"], "failed", None, Some(&e.message()), None)?;
+            crate::desktop::notify(app, "Task failed", &task.title);
         }
         (Some(Finish::Cancelled), None) => {
             db.attempt_finish(&a.id, "cancelled", Some("cancelled"), None, inp, out)?;
@@ -656,6 +839,7 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
                 db.task_transition(&task.id, &["running"], "ready", Some("Reply hit the output limit; continuing."), None, Some(now_ms()))?;
             } else {
                 db.task_transition(&task.id, &["running"], "completed", Some("Completed with a partial final reply (continuation limit reached)."), None, None)?;
+                on_completed(app, &db, &task, &res.text)?;
             }
         }
         (Some(Finish::Complete), None) | (None, None) => {
@@ -666,6 +850,7 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
                 db.attempt_finish(&a.id, "completed", Some("end"), None, inp, out)?;
                 db.task_set(&task.id, "next_prompt = NULL", &[])?;
                 db.task_transition(&task.id, &["running"], "completed", Some("Completed and verified."), None, None)?;
+                on_completed(app, &db, &task, &full)?;
             } else {
                 db.attempt_finish(&a.id, "failed", Some("verification"), Some(&unmet.join("; ")), inp, out)?;
                 if task.attempts + 1 >= task.max_attempts {
@@ -677,6 +862,28 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
             }
         }
     }
+    Ok(())
+}
+
+fn fmt_time(ms: i64) -> String {
+    use chrono::TimeZone;
+    chrono::Local.timestamp_millis_opt(ms).single().map(|d| d.format("%a %H:%M").to_string()).unwrap_or_default()
+}
+
+/// After a task completes: checkpoint to project memory (18), schedule the
+/// next recurring run (15), notify (26).
+fn on_completed(app: &AppHandle, db: &Db, task: &Task, answer: &str) -> AppResult<()> {
+    if task.checkpoint_to_memory {
+        let excerpt: String = answer.chars().take(600).collect();
+        let note = format!("Task \"{}\" completed {}: {}", task.title, fmt_time(now_ms()), excerpt.trim());
+        db.memory_upsert(None, Some(&task.project_id), "progress", &note, "all", Some(&format!("task:{}", task.id)))?;
+    }
+    let next = db.task_schedule_next(task)?;
+    let body = match next {
+        Some(_) => format!("{} · next run scheduled ({}).", task.title, task.recurrence.as_deref().unwrap_or("")),
+        None => task.title.clone(),
+    };
+    crate::desktop::notify(app, "Task completed", &body);
     Ok(())
 }
 
@@ -791,6 +998,10 @@ pub fn task_action(app: AppHandle, id: String, action: String) -> AppResult<Task
             db.task_set(&id, "dry_run = 0", &[])?;
             db.task_transition(&id, &["completed", "queued", "ready", "paused", "blocked"], "ready", Some("Will run for real (dry run off)."), None, Some(0))?
         }
+        "approve" => {
+            db.task_set(&id, "approved = 1", &[])?;
+            db.task_transition(&id, &["blocked", "paused", "queued", "ready"], "ready", Some("Approved by you; sending next."), None, Some(0))?
+        }
         "approve_sensitive" => {
             db.task_set(&id, "allow_sensitive = 1", &[])?;
             db.task_transition(&id, &["blocked"], "ready", Some("Sensitive data approved by you."), None, Some(0))?
@@ -816,6 +1027,14 @@ pub fn task_delete(app: AppHandle, id: String) -> AppResult<()> {
         Ok(())
     })?;
     db.audit("task.delete", &id)?;
+    notify(&app);
+    Ok(())
+}
+
+/// Moves a task up or down in the queue (11).
+#[tauri::command]
+pub fn task_move(app: AppHandle, id: String, up: bool) -> AppResult<()> {
+    app.state::<Db>().task_move(&id, up)?;
     notify(&app);
     Ok(())
 }
@@ -846,6 +1065,11 @@ mod tests {
             verify_contains: Some("release".into()),
             verify_regex: None,
             verify_files: None,
+            depends_on: vec![],
+            run_at: 0,
+            recurrence: None,
+            requires_approval: false,
+            checkpoint_to_memory: false,
         })
         .unwrap()
     }
@@ -868,6 +1092,11 @@ mod tests {
             verify_contains: None,
             verify_regex: None,
             verify_files: None,
+            depends_on: vec![],
+            run_at: 0,
+            recurrence: None,
+            requires_approval: false,
+            checkpoint_to_memory: false,
         };
         assert!(db.task_create(&bad).is_err());
         bad.prompt = "ok".into();

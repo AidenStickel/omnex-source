@@ -486,7 +486,14 @@ pub fn build_plan(
     let findings = if kind == Kind::Cloud && firewall_on(&db) { firewall::scan(&outgoing) } else { vec![] };
     let needs_consent = !findings.is_empty();
 
-    let request = ChatRequest { model: model.to_string(), system, messages: picked, max_tokens };
+    let session = cli_session_plan(&db, d, conversation_id, pending.is_some())?;
+    if let Some(s) = &session
+        && s.resume
+    {
+        // The CLI session already holds the history: send only the new message.
+        picked.drain(..picked.len().saturating_sub(1));
+    }
+    let request = ChatRequest { model: model.to_string(), system, messages: picked, max_tokens, session };
     Ok(Plan {
         def: d,
         endpoint: ep,
@@ -507,6 +514,62 @@ pub fn build_plan(
             warnings,
         },
     })
+}
+
+// ---------- Claude Code sessions (4.5, N13) ----------
+
+fn chat_turns(db: &Db, conversation_id: &str) -> AppResult<i64> {
+    db.with_conn(|c| {
+        Ok(c.query_row(
+            "SELECT COUNT(*) FROM messages WHERE conversation_id = ?1 AND role IN ('user','assistant') AND NOT (role = 'assistant' AND content = '')",
+            [conversation_id],
+            |r| r.get(0),
+        )?)
+    })
+}
+
+/// Bridge chats are real Claude Code sessions, so they also appear in
+/// `claude --resume`. Resume when the session already holds every earlier
+/// turn; otherwise start a new session seeded with the transcript.
+fn cli_session_plan(db: &Db, d: &ProviderDef, conversation_id: &str, has_pending: bool) -> AppResult<Option<providers::CliSession>> {
+    if d.api != providers::Api::CliClaude || conversation_id.is_empty() {
+        return Ok(None);
+    }
+    let (sid, turns): (Option<String>, i64) = db.with_conn(|c| {
+        use rusqlite::OptionalExtension;
+        Ok(c.query_row("SELECT cli_session_id, cli_session_turns FROM conversations WHERE id = ?1", [conversation_id], |r| Ok((r.get(0)?, r.get(1)?)))
+            .optional()?
+            .unwrap_or((None, 0)))
+    })?;
+    let count = chat_turns(db, conversation_id)?;
+    Ok(Some(match sid {
+        Some(id) if has_pending && count > 0 && turns == count => providers::CliSession { id, resume: true },
+        _ => providers::CliSession { id: crate::storage::new_id(), resume: false },
+    }))
+}
+
+fn cli_session_save(db: &Db, conversation_id: &str, session: Option<&str>) {
+    let turns = chat_turns(db, conversation_id).unwrap_or(0);
+    let _ = db.with_conn(|c| {
+        c.execute(
+            "UPDATE conversations SET cli_session_id = ?2, cli_session_turns = ?3 WHERE id = ?1",
+            rusqlite::params![conversation_id, session, turns],
+        )?;
+        Ok(())
+    });
+}
+
+/// Opens this chat's Claude Code session in a terminal (`claude --resume`).
+#[tauri::command]
+pub fn cli_open_session(app: AppHandle, conversation_id: String) -> AppResult<()> {
+    let db = app.state::<Db>();
+    let sid: Option<String> = db.with_conn(|c| {
+        use rusqlite::OptionalExtension;
+        Ok(c.query_row("SELECT cli_session_id FROM conversations WHERE id = ?1", [&conversation_id], |r| r.get(0)).optional()?.flatten())
+    })?;
+    let sid = sid.ok_or_else(|| AppError::Invalid("This chat has no Claude Code session yet. Send a message with \"Claude (your subscription)\" first.".into()))?;
+    let d = providers::def("claude-cli").expect("claude-cli");
+    providers::cli::open_session(providers::cli::Tool::Claude, &endpoint(&db, d), &sid).map_err(AppError::Invalid)
 }
 
 // ---------- running ----------
@@ -596,6 +659,24 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
         Err(e) => ("error", Some(e.message()), None, Some(e), Usage::default()),
     };
     let _ = db.finish_message(&message_id, &text, status, err_text.as_deref());
+    if status == "complete" {
+        crate::actions::after_reply(app, &conversation_id, &message_id, &text);
+    }
+
+    // Keep the Claude Code session link (N13). A failed resume starts fresh next time.
+    if let Some(s) = &plan.request.session {
+        match (finish, &error) {
+            (Some(Finish::Complete) | Some(Finish::Length), None) => cli_session_save(&db, &conversation_id, Some(&s.id)),
+            (_, Some(_)) if s.resume => cli_session_save(&db, &conversation_id, None),
+            _ => {}
+        }
+    }
+    // Usage limits (N11): remember when the provider says it resets.
+    if let Some(e) = &error
+        && crate::limits::is_limit(e)
+    {
+        crate::limits::record(&db, plan.def.id, e);
+    }
 
     // Usage + cost (provider-reported tokens; estimates only fill gaps for the mock).
     let price = pricing::price(&db, plan.def.id, &plan.request.model, plan.kind);
@@ -800,6 +881,7 @@ pub async fn one_shot(
         system: Some(system.into()),
         messages: vec![ChatMessage { role: Role::User, text: user_text.into(), images: vec![] }],
         max_tokens: max_output(d, model).min(4_096).max(if d.api == providers::Api::Anthropic { 4_096 } else { 0 }),
+        session: None,
     };
     let cancel = AtomicBool::new(false);
     let mut text = String::new();

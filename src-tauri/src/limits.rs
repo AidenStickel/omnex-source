@@ -1,0 +1,281 @@
+//! Usage limits (4.5: features 21, 22, N11). When a provider reports a usage
+//! or rate limit, Omnex records when it resets — exactly when the provider
+//! says so, otherwise a labeled estimate — shows a countdown, and the
+//! automation queue waits until then.
+
+use chrono::{DateTime, Duration as CDur, Local, NaiveTime, TimeZone};
+use regex::Regex;
+use rusqlite::{params, OptionalExtension};
+use serde::Serialize;
+use tauri::{AppHandle, Manager, State};
+
+use crate::error::AppResult;
+use crate::providers::{self, ProviderError};
+use crate::storage::{now_ms, Db};
+
+/// Fallback when a limit is hit but no reset time is given.
+pub const ESTIMATE_MINUTES: i64 = 60;
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Limit {
+    pub provider_id: String,
+    pub reset_at: i64,
+    /// True when the provider stated the time; false = Omnex's estimate.
+    pub exact: bool,
+    pub reason: String,
+}
+
+/// Parses a reset time from provider text, relative to `now`.
+/// Handles "resets at 5pm", "resets 3:30 AM", "reset at 14:00",
+/// "try again in 2 hours", "in 45 minutes", "retry after 30 seconds", and
+/// RFC 3339 timestamps.
+pub fn parse_reset(text: &str, now: DateTime<Local>) -> Option<DateTime<Local>> {
+    let t = text.to_lowercase();
+    // RFC 3339 / ISO timestamp anywhere in the text.
+    let iso = Regex::new(r"\d{4}-\d{2}-\d{2}t\d{2}:\d{2}(:\d{2}(\.\d+)?)?(z|[+-]\d{2}:\d{2})").ok()?;
+    if let Some(m) = iso.find(&t)
+        && let Ok(dt) = DateTime::parse_from_rfc3339(&m.as_str().to_uppercase())
+    {
+        return Some(dt.with_timezone(&Local));
+    }
+    // Relative durations.
+    let rel = Regex::new(r"(?:in|after)\s+(\d+(?:\.\d+)?)\s*(seconds?|secs?|s\b|minutes?|mins?|m\b|hours?|hrs?|h\b|days?|d\b)").ok()?;
+    if let Some(c) = rel.captures(&t) {
+        let n: f64 = c[1].parse().ok()?;
+        let unit = &c[2];
+        let secs = if unit.starts_with('s') {
+            n
+        } else if unit.starts_with('m') {
+            n * 60.0
+        } else if unit.starts_with('h') {
+            n * 3600.0
+        } else {
+            n * 86_400.0
+        };
+        return Some(now + CDur::seconds(secs.round() as i64));
+    }
+    // Clock time: "resets at 5pm", "reset 3:30 am", "until 14:00".
+    let clock = Regex::new(r"(?:reset(?:s)?|until|available)\s*(?:at|on)?\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?").ok()?;
+    if let Some(c) = clock.captures(&t) {
+        let mut h: u32 = c[1].parse().ok()?;
+        let m: u32 = c.get(2).map_or(Ok(0), |x| x.as_str().parse()).ok()?;
+        match c.get(3).map(|x| x.as_str()) {
+            Some("pm") if h < 12 => h += 12,
+            Some("am") if h == 12 => h = 0,
+            _ => {}
+        }
+        let time = NaiveTime::from_hms_opt(h, m, 0)?;
+        let mut candidate = Local.from_local_datetime(&now.date_naive().and_time(time)).single()?;
+        if candidate <= now {
+            candidate += CDur::days(1);
+        }
+        return Some(candidate);
+    }
+    None
+}
+
+/// True for errors that mean "out of usage / rate limited".
+pub fn is_limit(e: &ProviderError) -> bool {
+    matches!(e, ProviderError::RateLimited { .. })
+}
+
+impl Db {
+    pub fn limit_set(&self, provider_id: &str, reset_at: i64, exact: bool, reason: &str) -> AppResult<()> {
+        self.with_conn(|c| {
+            c.execute(
+                "INSERT INTO provider_limits (provider_id, reset_at, exact, reason, updated_at) VALUES (?1, ?2, ?3, ?4, ?5)
+                 ON CONFLICT(provider_id) DO UPDATE SET reset_at = excluded.reset_at, exact = excluded.exact, reason = excluded.reason, updated_at = excluded.updated_at",
+                params![provider_id, reset_at, exact as i64, reason, now_ms()],
+            )?;
+            Ok(())
+        })?;
+        self.audit("usage.limit", &format!("{provider_id} until {reset_at} ({})", if exact { "stated" } else { "estimated" }))
+    }
+
+    pub fn limit_get(&self, provider_id: &str) -> AppResult<Option<Limit>> {
+        self.with_conn(|c| {
+            Ok(c.query_row(
+                "SELECT provider_id, reset_at, exact, reason FROM provider_limits WHERE provider_id = ?1",
+                [provider_id],
+                |r| Ok(Limit { provider_id: r.get(0)?, reset_at: r.get(1)?, exact: r.get::<_, i64>(2)? != 0, reason: r.get(3)? }),
+            )
+            .optional()?)
+        })
+    }
+
+    /// Active limits (reset time still in the future).
+    pub fn limits_active(&self) -> AppResult<Vec<Limit>> {
+        self.with_conn(|c| {
+            let mut st = c.prepare("SELECT provider_id, reset_at, exact, reason FROM provider_limits WHERE reset_at > ?1 ORDER BY reset_at")?;
+            let rows = st
+                .query_map([now_ms()], |r| Ok(Limit { provider_id: r.get(0)?, reset_at: r.get(1)?, exact: r.get::<_, i64>(2)? != 0, reason: r.get(3)? }))?
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok(rows)
+        })
+    }
+
+    /// Removes expired limits and returns the providers that just reset.
+    pub fn limits_expire(&self) -> AppResult<Vec<String>> {
+        self.with_conn(|c| {
+            let mut st = c.prepare("SELECT provider_id FROM provider_limits WHERE reset_at <= ?1")?;
+            let ids = st.query_map([now_ms()], |r| r.get(0))?.collect::<Result<Vec<String>, _>>()?;
+            c.execute("DELETE FROM provider_limits WHERE reset_at <= ?1", [now_ms()])?;
+            Ok(ids)
+        })
+    }
+
+    pub fn limit_clear(&self, provider_id: &str) -> AppResult<()> {
+        self.with_conn(|c| {
+            c.execute("DELETE FROM provider_limits WHERE provider_id = ?1", [provider_id])?;
+            Ok(())
+        })
+    }
+}
+
+/// Records a limit from a provider error. Returns the reset time (ms).
+pub fn record(db: &Db, provider_id: &str, e: &ProviderError) -> i64 {
+    let now = Local::now();
+    let (msg, retry_after) = match e {
+        ProviderError::RateLimited { message, retry_after_secs } => (message.clone(), *retry_after_secs),
+        other => (other.message(), None),
+    };
+    let (reset, exact) = if let Some(s) = retry_after {
+        (now + CDur::seconds(s as i64), true)
+    } else if let Some(t) = parse_reset(&msg, now) {
+        (t, true)
+    } else {
+        (now + CDur::minutes(ESTIMATE_MINUTES), false)
+    };
+    let ms = reset.timestamp_millis();
+    let reason: String = msg.chars().take(200).collect();
+    let _ = db.limit_set(provider_id, ms, exact, &reason);
+    ms
+}
+
+// ---------- usage meter ----------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderUsage {
+    pub provider_id: String,
+    pub label: String,
+    pub kind: String,
+    pub requests_today: i64,
+    pub tokens_today: i64,
+    pub requests_month: i64,
+    pub tokens_month: i64,
+    pub cost_month: f64,
+    pub limit: Option<Limit>,
+}
+
+fn day_start_ms() -> i64 {
+    let now = Local::now();
+    Local.from_local_datetime(&now.date_naive().and_hms_opt(0, 0, 0).expect("midnight")).single().map(|d| d.timestamp_millis()).unwrap_or(0)
+}
+
+/// Live Usage Meter (21) + Reset Countdown (22) data for every provider that
+/// was used this month or is currently limited.
+#[tauri::command]
+pub fn usage_meter(db: State<'_, Db>) -> AppResult<Vec<ProviderUsage>> {
+    let month = crate::pricing::month_start_ms();
+    let today = day_start_ms();
+    let active = db.limits_active()?;
+    let rows: Vec<(String, i64, i64, i64, i64, f64)> = db.with_conn(|c| {
+        let mut st = c.prepare(
+            "SELECT provider_id,
+                    SUM(CASE WHEN created_at >= ?2 THEN 1 ELSE 0 END),
+                    SUM(CASE WHEN created_at >= ?2 THEN COALESCE(input_tokens,0)+COALESCE(output_tokens,0) ELSE 0 END),
+                    COUNT(*), SUM(COALESCE(input_tokens,0)+COALESCE(output_tokens,0)), COALESCE(SUM(cost_usd),0)
+             FROM usage_events WHERE created_at >= ?1 GROUP BY provider_id",
+        )?;
+        let rows = st
+            .query_map(params![month, today], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?)))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    })?;
+    let mut out = Vec::new();
+    for d in providers::PROVIDERS {
+        let row = rows.iter().find(|r| r.0 == d.id);
+        let limit = active.iter().find(|l| l.provider_id == d.id).cloned();
+        if row.is_none() && limit.is_none() {
+            continue;
+        }
+        let (rt, tt, rm, tm, cm) = row.map(|r| (r.1, r.2, r.3, r.4, r.5)).unwrap_or_default();
+        out.push(ProviderUsage {
+            provider_id: d.id.into(),
+            label: d.label.into(),
+            kind: if providers::is_subscription(d) { "plan".into() } else { format!("{:?}", d.kind).to_lowercase() },
+            requests_today: rt,
+            tokens_today: tt,
+            requests_month: rm,
+            tokens_month: tm,
+            cost_month: cm,
+            limit,
+        });
+    }
+    Ok(out)
+}
+
+#[tauri::command]
+pub fn usage_limit_clear(db: State<'_, Db>, provider_id: String) -> AppResult<()> {
+    db.limit_clear(&provider_id)?;
+    db.audit("usage.limit_cleared", &provider_id)
+}
+
+/// Background check (called from the automation tick): announces resets.
+pub fn tick(app: &AppHandle) {
+    let db = app.state::<Db>();
+    if let Ok(reset) = db.limits_expire() {
+        for p in reset {
+            let label = providers::def(&p).map(|d| d.label).unwrap_or("Provider");
+            let _ = db.audit("usage.reset", &p);
+            crate::desktop::notify(app, "Usage available again", &format!("{label} can be used again. Queued tasks will resume."));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(h: u32, m: u32) -> DateTime<Local> {
+        Local.from_local_datetime(&chrono::NaiveDate::from_ymd_opt(2026, 11, 27).unwrap().and_hms_opt(h, m, 0).unwrap()).single().unwrap()
+    }
+
+    #[test]
+    fn parses_clock_times() {
+        let now = at(13, 0);
+        assert_eq!(parse_reset("Claude usage limit reached. Your limit resets at 5pm", now).unwrap(), at(17, 0));
+        assert_eq!(parse_reset("limit will reset 3:30 PM", now).unwrap(), at(15, 30));
+        // A time earlier than now means tomorrow.
+        let t = parse_reset("resets at 2am", now).unwrap();
+        assert_eq!(t, at(2, 0) + CDur::days(1));
+        assert_eq!(parse_reset("available at 14:15", now).unwrap(), at(14, 15));
+    }
+
+    #[test]
+    fn parses_relative_and_iso() {
+        let now = at(13, 0);
+        assert_eq!(parse_reset("Please try again in 2 hours.", now).unwrap(), at(15, 0));
+        assert_eq!(parse_reset("retry after 90 seconds", now).unwrap(), now + CDur::seconds(90));
+        assert_eq!(parse_reset("try again in 45 minutes", now).unwrap(), at(13, 45));
+        let iso = parse_reset("limit resets at 2026-11-28T09:00:00Z", now).unwrap();
+        assert_eq!(iso.timestamp(), chrono::DateTime::parse_from_rfc3339("2026-11-28T09:00:00Z").unwrap().timestamp());
+        assert!(parse_reset("something unrelated", now).is_none());
+    }
+
+    #[test]
+    fn records_and_expires() {
+        let db = Db::open_in_memory().unwrap();
+        let ms = record(&db, "claude-cli", &ProviderError::RateLimited { message: "Claude usage limit reached".into(), retry_after_secs: None });
+        let l = db.limit_get("claude-cli").unwrap().unwrap();
+        assert!(!l.exact && l.reset_at == ms);
+        record(&db, "openai", &ProviderError::RateLimited { message: "slow down".into(), retry_after_secs: Some(30) });
+        assert!(db.limit_get("openai").unwrap().unwrap().exact);
+        assert_eq!(db.limits_active().unwrap().len(), 2);
+        db.limit_set("openai", now_ms() - 1, true, "past").unwrap();
+        assert_eq!(db.limits_expire().unwrap(), vec!["openai".to_string()]);
+        assert_eq!(db.limits_active().unwrap().len(), 1);
+    }
+}

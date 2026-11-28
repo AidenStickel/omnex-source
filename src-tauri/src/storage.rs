@@ -224,6 +224,48 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX idx_attempts_task ON task_attempts(task_id);
     "#,
+    // v6: Command center (release 4.5) — queue order, dependencies, schedules,
+    // recurrence, approval gates, checkpoints, templates, provider usage limits,
+    // computer actions, CLI sessions and session sync.
+    r#"
+    ALTER TABLE tasks ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE tasks ADD COLUMN depends_on TEXT;
+    ALTER TABLE tasks ADD COLUMN run_at INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE tasks ADD COLUMN recurrence TEXT;
+    ALTER TABLE tasks ADD COLUMN requires_approval INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE tasks ADD COLUMN approved INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE tasks ADD COLUMN checkpoint_to_memory INTEGER NOT NULL DEFAULT 0;
+    UPDATE tasks SET position = rowid;
+    CREATE TABLE prompt_templates (
+        id         TEXT PRIMARY KEY,
+        name       TEXT NOT NULL,
+        body       TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    CREATE TABLE provider_limits (
+        provider_id TEXT PRIMARY KEY,
+        reset_at    INTEGER NOT NULL,
+        exact       INTEGER NOT NULL,
+        reason      TEXT NOT NULL,
+        updated_at  INTEGER NOT NULL
+    );
+    CREATE TABLE computer_actions (
+        id              TEXT PRIMARY KEY,
+        conversation_id TEXT REFERENCES conversations(id) ON DELETE CASCADE,
+        message_id      TEXT,
+        kind            TEXT NOT NULL,
+        params          TEXT NOT NULL,
+        state           TEXT NOT NULL CHECK (state IN ('pending','approved','denied','done','failed')),
+        result          TEXT,
+        created_at      INTEGER NOT NULL,
+        decided_at      INTEGER
+    );
+    CREATE INDEX idx_actions_conversation ON computer_actions(conversation_id, created_at);
+    ALTER TABLE conversations ADD COLUMN cli_session_id TEXT;
+    ALTER TABLE conversations ADD COLUMN cli_session_turns INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE conversations ADD COLUMN actions_enabled INTEGER NOT NULL DEFAULT 0;
+    "#,
 ];
 
 pub fn now_ms() -> i64 {

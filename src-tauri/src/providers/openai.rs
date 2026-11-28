@@ -184,7 +184,7 @@ mod tests {
             model: "local-model".into(),
             system: None,
             messages: vec![ChatMessage { role: Role::User, text: "hi".into(), images: vec![] }],
-            max_tokens: 0,
+            max_tokens: 0, session: None
         };
         let cancel = AtomicBool::new(false);
         let mut text = String::new();
@@ -208,7 +208,7 @@ mod tests {
             let resp = format!("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 7\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
             sock.write_all(resp.as_bytes()).await.unwrap();
         });
-        let req = ChatRequest { model: "m".into(), system: None, messages: vec![ChatMessage { role: Role::User, text: "hi".into(), images: vec![] }], max_tokens: 0 };
+        let req = ChatRequest { model: "m".into(), system: None, messages: vec![ChatMessage { role: Role::User, text: "hi".into(), images: vec![] }], max_tokens: 0 , session: None};
         let cancel = AtomicBool::new(false);
         let mut sink = |_: &str| {};
         match stream_chat("openai", &format!("http://{addr}/v1"), Some("sk-test"), &req, &cancel, &mut sink).await {
@@ -227,6 +227,7 @@ mod tests {
             system: Some("sys".into()),
             messages: vec![ChatMessage { role: Role::User, text: "look".into(), images: vec![ImagePart { media_type: "image/png".into(), base64: "AAA".into() }] }],
             max_tokens: 100,
+            session: None,
         };
         let b = body("lmstudio", &req);
         assert_eq!(b["messages"][0]["role"], "system");

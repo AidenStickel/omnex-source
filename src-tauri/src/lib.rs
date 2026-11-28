@@ -1,20 +1,25 @@
+mod actions;
 mod attachments;
 mod automation;
 mod backup;
 mod commands;
 mod context;
+mod desktop;
 mod diagnostics;
 mod error;
 mod firewall;
 mod gateway;
 mod knowledge;
+mod limits;
 mod portability;
 mod pricing;
 mod projects;
 mod providers;
 mod scheduler;
 mod security;
+mod session_sync;
 mod storage;
+mod templates;
 
 use tauri::Manager;
 
@@ -25,6 +30,8 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(|app, shortcut, event| desktop::on_shortcut(app, shortcut, event.state())).build())
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             let db = storage::Db::open(&dir)?;
@@ -39,7 +46,12 @@ pub fn run() {
             app.manage(gateway::Streams::default());
             app.manage(gateway::ModelCache::default());
             app.manage(automation::Automation::default());
+            app.manage(desktop::TrayState::default());
             automation::start(app.handle().clone());
+            session_sync::start(app.handle().clone());
+            if let Err(e) = desktop::setup(app.handle()) {
+                eprintln!("tray setup failed: {e}");
+            }
             let handle = app.handle().clone();
             std::thread::spawn(move || backup::auto(&handle));
             Ok(())
@@ -113,6 +125,23 @@ pub fn run() {
             automation::task_action,
             automation::task_delete,
             automation::automation_user_active,
+            automation::task_move,
+            limits::usage_meter,
+            limits::usage_limit_clear,
+            desktop::shortcuts_set,
+            session_sync::session_sync_folders,
+            session_sync::session_sync_set,
+            session_sync::session_sync_now,
+            actions::actions_list,
+            actions::actions_set_enabled,
+            actions::action_decide,
+            actions::action_grants,
+            actions::action_grant_add,
+            actions::action_grant_remove,
+            templates::template_list,
+            templates::template_save,
+            templates::template_delete,
+            gateway::cli_open_session,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Omnex");

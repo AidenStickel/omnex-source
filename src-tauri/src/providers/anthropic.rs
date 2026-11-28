@@ -220,7 +220,7 @@ mod tests {
             model: DEFAULT_MODEL.into(),
             system: Some("be brief".into()),
             messages: vec![ChatMessage { role: Role::User, text: "hi".into(), images: vec![] }],
-            max_tokens: 64000,
+            max_tokens: 64000, session: None
         };
         let b = body(&req);
         assert_eq!(b["system"], "be brief");

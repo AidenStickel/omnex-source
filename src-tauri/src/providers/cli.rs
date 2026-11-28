@@ -215,9 +215,13 @@ pub fn args(tool: Tool, req: &ChatRequest) -> Vec<String> {
                 "dontAsk",
                 "--max-turns",
                 "1",
-                "--no-session-persistence",
             ] {
                 a.push(x.into());
+            }
+            match &req.session {
+                Some(s) if s.resume => a.extend(["--resume".to_string(), s.id.clone()]),
+                Some(s) => a.extend(["--session-id".to_string(), s.id.clone()]),
+                None => a.push("--no-session-persistence".into()),
             }
             if req.model != "default" {
                 a.push("--model".into());
@@ -229,7 +233,8 @@ pub fn args(tool: Tool, req: &ChatRequest) -> Vec<String> {
             }
         }
         Tool::Codex => {
-            for x in ["exec", "--json", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral"] {
+            // Not --ephemeral: sessions are kept so they show up in `codex resume` (N13).
+            for x in ["exec", "--json", "--sandbox", "read-only", "--skip-git-repo-check"] {
                 a.push(x.into());
             }
             if req.model != "default" {
@@ -521,6 +526,15 @@ fn open_console(line: &str, strip: &[&str]) -> Result<(), String> {
     }
 }
 
+/// Opens a terminal with the Claude Code session for this chat (N13).
+pub fn open_session(tool: Tool, override_path: &str, session_id: &str) -> Result<(), String> {
+    let bin = find_binary(tool, override_path).ok_or("Install the CLI first.")?;
+    if !session_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return Err("Invalid session id.".into());
+    }
+    open_console(&cmd_line(&bin, &["--resume", session_id]), tool.strip_env())
+}
+
 /// Opens a visible terminal running the CLI's sign-in (the user completes it
 /// in their browser; Omnex never handles the credentials).
 pub fn open_sign_in(tool: Tool, override_path: &str) -> Result<(), String> {
@@ -543,7 +557,7 @@ mod tests {
         for i in 0..n {
             messages.push(ChatMessage { role: if i % 2 == 0 { Role::User } else { Role::Assistant }, text: format!("m{i}"), images: vec![] });
         }
-        ChatRequest { model: model.into(), system: Some("Be brief".into()), messages, max_tokens: 0 }
+        ChatRequest { model: model.into(), system: Some("Be brief".into()), messages, max_tokens: 0 , session: None}
     }
 
     #[test]
@@ -557,12 +571,19 @@ mod tests {
         assert!(j.contains("--model sonnet") && j.contains("--append-system-prompt Be brief"));
         assert!(!j.contains("bypass"));
         assert!(!args(Tool::Claude, &req("default", 1)).contains(&"--model".to_string()));
+        assert!(j.contains("--no-session-persistence"));
+        let mut r = req("default", 1);
+        r.session = Some(CliSession { id: "abc".into(), resume: false });
+        assert!(args(Tool::Claude, &r).join(" ").contains("--session-id abc"));
+        r.session = Some(CliSession { id: "abc".into(), resume: true });
+        let j2 = args(Tool::Claude, &r).join(" ");
+        assert!(j2.contains("--resume abc") && !j2.contains("--no-session-persistence"));
     }
 
     #[test]
     fn codex_args_are_read_only() {
         let j = args(Tool::Codex, &req("default", 1)).join(" ");
-        assert_eq!(j, "exec --json --sandbox read-only --skip-git-repo-check --ephemeral -");
+        assert_eq!(j, "exec --json --sandbox read-only --skip-git-repo-check -");
     }
 
     #[test]

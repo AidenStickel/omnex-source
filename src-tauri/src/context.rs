@@ -39,6 +39,10 @@ pub fn system_prompt(db: &Db, conversation_id: &str, kind: Kind) -> AppResult<Op
             .collect();
         parts.push(format!("Remembered context (approved by the user):\n{}", lines.join("\n")));
     }
+    // Computer actions (N15): only when the user turned them on for this chat.
+    if db.conversation_actions_enabled(conversation_id)? {
+        parts.push(crate::actions::instructions(&crate::actions::grants(db)));
+    }
     Ok(if parts.is_empty() { None } else { Some(parts.join("\n\n")) })
 }
 
