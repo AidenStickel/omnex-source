@@ -7,9 +7,17 @@
 //! limits, budget, dry run, offline switch) still applies and only one
 //! computer ever runs it. The task, its attempts and the answer then sync back
 //! to the phone like any other row.
+//!
+//! 5.4 (Omnex Mobile 2.0) adds two more request kinds for when the phone is
+//! not on the live link (link.rs): `chat` (a relayed chat turn; the answer
+//! syncs back as a normal message) and `control` (pause automation, approve a
+//! task, start a local server...). The host also publishes a status snapshot
+//! (`mobile.pcStatus`) and statistics (`mobile.stats`) as synced settings.
 
 use rusqlite::{OptionalExtension, params};
 use serde::Serialize;
+use serde_json::{Value, json};
+use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager, State};
 
 use crate::automation::NewTask;
@@ -23,6 +31,7 @@ const MAX_PER_PASS: i64 = 20;
 #[derive(Debug, Clone)]
 struct Request {
     id: String,
+    payload: Option<String>,
     title: String,
     prompt: String,
     project_id: Option<String>,
@@ -69,14 +78,14 @@ impl Db {
         self.setting_get(HOST_SETTING).ok().flatten().as_deref() == Some("1")
     }
 
-    fn mobile_pending(&self) -> AppResult<Vec<Request>> {
+    fn mobile_pending(&self, kind: &str) -> AppResult<Vec<Request>> {
         self.with_conn(|c| {
             let mut st = c.prepare(
-                "SELECT id, title, prompt, project_id, conversation_id, provider_id, model FROM phone_requests
-                 WHERE state = 'new' ORDER BY created_at LIMIT ?1",
+                "SELECT id, title, prompt, project_id, conversation_id, provider_id, model, kind, payload FROM phone_requests
+                 WHERE state = 'new' AND kind = ?2 ORDER BY created_at LIMIT ?1",
             )?;
             let rows = st
-                .query_map([MAX_PER_PASS], |r| {
+                .query_map(params![MAX_PER_PASS, kind], |r| {
                     Ok(Request {
                         id: r.get(0)?,
                         title: r.get(1)?,
@@ -85,6 +94,7 @@ impl Db {
                         conversation_id: r.get(4)?,
                         provider_id: r.get(5)?,
                         model: r.get(6)?,
+                        payload: r.get(8)?,
                     })
                 })?
                 .collect::<Result<Vec<_>, _>>()?;
@@ -132,7 +142,7 @@ impl Db {
             return Ok(0);
         }
         let mut handled = 0;
-        for req in self.mobile_pending()? {
+        for req in self.mobile_pending("task")? {
             let project_id = blank(req.project_id.clone()).unwrap_or_else(|| "default".to_string());
             let result = match self.mobile_model(&project_id, &req) {
                 None => Err(AppError::Invalid("Choose a model on the phone, or set a default model for the project.".into())),
@@ -191,6 +201,253 @@ impl Db {
             dry_run: crate::automation::global_dry_run(self),
         })
     }
+}
+
+// ---------------------------------------------------------------- 5.4 Mobile 2.0
+
+impl Db {
+    fn mobile_result(&self, id: &str, state: &str, result: &Value, reason: Option<&str>) -> AppResult<()> {
+        let device = self.device_id();
+        self.with_conn(|c| {
+            c.execute(
+                "UPDATE phone_requests SET state = ?2, result = ?3, reason = ?4, handled_by = ?5, updated_at = ?6 WHERE id = ?1",
+                params![id, state, result.to_string(), reason, device, now_ms()],
+            )?;
+            Ok(())
+        })
+    }
+}
+
+pub fn device_name() -> String {
+    std::env::var("COMPUTERNAME").or_else(|_| std::env::var("HOSTNAME")).unwrap_or_else(|_| "This computer".into())
+}
+
+/// Uses an existing conversation, or starts one in the project (General by default).
+pub fn ensure_conversation(app: &AppHandle, id: Option<&str>, project: Option<&str>, provider_id: &str, model: &str) -> AppResult<String> {
+    let db = app.state::<Db>();
+    if let Some(id) = id.filter(|s| !s.trim().is_empty()) {
+        return Ok(db.conversation(id)?.id);
+    }
+    Ok(db.conversation_create_in(project.filter(|s| !s.trim().is_empty()).unwrap_or("default"), provider_id, model)?.id)
+}
+
+const TASK_ACTIONS: &[&str] = &["approve", "cancel", "retry", "pause", "resume"];
+const SERVERS: &[&str] = &["ollama", "lmstudio", "omniroute"];
+
+/// PC controls from the phone (live link or relay). Only these actions exist.
+pub async fn execute_control(app: &AppHandle, a: &Value) -> AppResult<Value> {
+    let db = app.state::<Db>();
+    let kind = a["type"].as_str().unwrap_or("");
+    let _ = db.audit("mobile.control", &a.to_string().chars().take(200).collect::<String>());
+    match kind {
+        "automation" => {
+            crate::automation::automation_set(app.clone(), a["enabled"].as_bool(), a["dryRun"].as_bool())?;
+            Ok(json!(crate::automation::automation_status(app.clone())?))
+        }
+        "task" => {
+            let action = a["action"].as_str().unwrap_or("");
+            if !TASK_ACTIONS.contains(&action) {
+                return Err(AppError::Invalid("Unknown task action.".into()));
+            }
+            let id = a["id"].as_str().ok_or_else(|| AppError::Invalid("Missing task.".into()))?;
+            Ok(json!(crate::automation::task_action(app.clone(), id.to_string(), action.to_string())?))
+        }
+        "server" => {
+            let p = a["provider"].as_str().unwrap_or("");
+            let action = a["action"].as_str().unwrap_or("");
+            if !SERVERS.contains(&p) || !["start", "stop"].contains(&action) {
+                return Err(AppError::Invalid("Unknown server action.".into()));
+            }
+            crate::local_server::local_server_control(app.clone(), p.to_string(), action.to_string()).await?;
+            Ok(json!({ "ok": true }))
+        }
+        "emergencyStop" => {
+            crate::automation::automation_emergency_stop(app.clone())?;
+            Ok(json!({ "ok": true }))
+        }
+        _ => Err(AppError::Invalid("Unknown control.".into())),
+    }
+}
+
+static MODEL_CACHE: Mutex<Option<(i64, Value)>> = Mutex::new(None);
+
+/// Every model the PC can reach, grouped Local / Subscriptions / API keys. Cached 60 s.
+pub async fn model_catalog(app: &AppHandle) -> AppResult<Value> {
+    if let Some((at, v)) = MODEL_CACHE.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        && now_ms() - at < 60_000
+    {
+        return Ok(v);
+    }
+    let mut out = Vec::new();
+    for p in crate::gateway::provider_status_list(app.clone()).await? {
+        if p.id == "mock" {
+            continue;
+        }
+        let def = crate::providers::def(&p.id);
+        let group = match (p.kind, def.map(crate::providers::is_subscription)) {
+            (_, Some(true)) => "subscription",
+            (crate::providers::Kind::Local, _) => "local",
+            _ => "api",
+        };
+        let models = if p.available && !p.blocked_by_offline {
+            crate::gateway::provider_models(app.clone(), p.id.clone(), false).await.unwrap_or_default()
+        } else {
+            Vec::new()
+        };
+        out.push(json!({
+            "providerId": p.id, "label": p.label, "group": group, "available": p.available && !p.blocked_by_offline,
+            "detail": p.detail, "models": models.iter().filter(|m| !m.cloud).take(60).map(|m| json!({ "id": m.id, "label": m.label })).collect::<Vec<_>>(),
+        }));
+    }
+    let v = json!(out);
+    *MODEL_CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some((now_ms(), v.clone()));
+    Ok(v)
+}
+
+/// Everything the phone's Home and PC screens show.
+pub async fn pc_status(app: &AppHandle) -> AppResult<Value> {
+    let db = app.state::<Db>();
+    let automation = crate::automation::automation_status(app.clone())?;
+    let mut tasks = db.tasks()?;
+    tasks.truncate(40);
+    let mut servers = Vec::new();
+    for (id, label, default) in [("ollama", "Ollama", 11434u16), ("lmstudio", "LM Studio", 1234), ("omniroute", "OmniRoute", 20128)] {
+        let port = if id == "omniroute" {
+            reqwest::Url::parse(&crate::gateway::endpoint(&db, crate::providers::def(id).unwrap())).ok().and_then(|u| u.port()).unwrap_or(default)
+        } else {
+            crate::installs::runtime_port(app, id, default)
+        };
+        let status = crate::local_server::local_server_status(id.to_string()).unwrap_or(json!({}));
+        servers.push(json!({ "id": id, "label": label, "running": crate::installs::port_open(port).await, "installed": status["installed"], "managed": status["managed"] }));
+    }
+    Ok(json!({
+        "name": device_name(),
+        "device": db.device_id(),
+        "version": app.package_info().version.to_string(),
+        "at": now_ms(),
+        "automation": automation,
+        "tasks": tasks,
+        "servers": servers,
+        "limits": db.limits_active()?,
+        "hardware": crate::local_center::local_hardware().unwrap_or(json!({})),
+        "notifications": db.notifications(15)?,
+        "link": crate::link::enabled(&db),
+    }))
+}
+
+/// Handles relayed chats and controls from the phone (host only). Tasks are
+/// handled by `Db::mobile_accept`.
+pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
+    let db = app.state::<Db>();
+    let mut n = db.mobile_accept()?;
+    if !db.mobile_is_host() {
+        return Ok(n);
+    }
+    for req in db.mobile_pending("chat")? {
+        n += 1;
+        let (provider, model) = match (req.provider_id.clone(), req.model.clone()) {
+            (Some(p), Some(m)) if !p.is_empty() && !m.is_empty() => (p, m),
+            _ => {
+                db.mobile_result(&req.id, "rejected", &json!({}), Some("Choose a model on the phone."))?;
+                continue;
+            }
+        };
+        let conv = match ensure_conversation(app, req.conversation_id.as_deref(), req.project_id.as_deref(), &provider, &model) {
+            Ok(c) => c,
+            Err(e) => {
+                db.mobile_result(&req.id, "rejected", &json!({}), Some(&e.to_string()))?;
+                continue;
+            }
+        };
+        let (app2, rid, conv2) = (app.clone(), req.id.clone(), conv.clone());
+        let privacy = match req.payload.as_deref() {
+            Some(p) if p.contains("\"redact\"") => crate::gateway::Privacy::Redact,
+            Some(p) if p.contains("\"allow\"") => crate::gateway::Privacy::Allow,
+            _ => crate::gateway::Privacy::Check,
+        };
+        let message_id = Arc::new(Mutex::new(String::new()));
+        let mid = message_id.clone();
+        let sink: crate::gateway::Sink = Arc::new(move |e| {
+            if let crate::gateway::ChatEvent::Finished { status, error, .. } = e {
+                let db = app2.state::<Db>();
+                let m = mid.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                let _ = db.mobile_result(&rid, "accepted", &json!({ "conversationId": conv2, "messageId": m, "status": status, "error": error }), None);
+            }
+        });
+        match crate::gateway::begin_chat(app, &conv, &provider, &model, &req.prompt, privacy, sink) {
+            Ok((_, m)) => {
+                *message_id.lock().unwrap_or_else(|e| e.into_inner()) = m.clone();
+                db.mobile_result(&req.id, "accepted", &json!({ "conversationId": conv, "messageId": m, "status": "streaming" }), None)?;
+            }
+            Err(e) => db.mobile_result(&req.id, "rejected", &json!({ "conversationId": conv }), Some(&e.to_string()))?,
+        }
+    }
+    for req in db.mobile_pending("control")? {
+        n += 1;
+        let action: Value = serde_json::from_str(req.payload.as_deref().unwrap_or("{}")).unwrap_or(json!({}));
+        let (app2, rid) = (app.clone(), req.id.clone());
+        // Mark it taken now so a second pass doesn't repeat it, then run it.
+        db.mobile_result(&req.id, "accepted", &json!({ "status": "running" }), None)?;
+        tauri::async_runtime::spawn(async move {
+            let db = app2.state::<Db>();
+            match execute_control(&app2, &action).await {
+                Ok(v) => { let _ = db.mobile_result(&rid, "accepted", &json!({ "status": "done", "value": v }), None); }
+                Err(e) => { let _ = db.mobile_result(&rid, "rejected", &json!({ "status": "failed" }), Some(&e.to_string())); }
+            }
+        });
+    }
+    Ok(n)
+}
+
+/// Background loop (host only): keeps the live link in step with the settings
+/// and publishes the status snapshot every minute and statistics every 10 minutes.
+pub fn start(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        let mut tick: u64 = 0;
+        loop {
+            let host = app.state::<Db>().mobile_is_host();
+            if let Err(e) = crate::link::sync_state(&app).await {
+                let _ = app.state::<Db>().audit("mobile.link.error", &e.to_string());
+            }
+            if host {
+                if let Ok(v) = pc_status(&app).await {
+                    let _ = app.state::<Db>().setting_set("mobile.pcStatus", &v.to_string());
+                }
+                if tick % 10 == 0 {
+                    let db = app.state::<Db>();
+                    let mut stats = serde_json::Map::new();
+                    for r in ["month", "7d", "30d", "all"] {
+                        let (f, t) = crate::usage::range(r, None, None);
+                        if let Ok(rep) = db.usage_report(f, t) {
+                            stats.insert(r.to_string(), json!(rep));
+                        }
+                    }
+                    stats.insert("at".into(), json!(now_ms()));
+                    let _ = db.setting_set("mobile.stats", &Value::Object(stats).to_string());
+                }
+            }
+            tick += 1;
+            tokio::time::sleep(std::time::Duration::from_secs(60)).await;
+        }
+    });
+}
+
+#[tauri::command]
+pub async fn mobile_link_status(app: AppHandle) -> AppResult<Value> {
+    crate::link::sync_state(&app).await
+}
+
+#[tauri::command]
+pub async fn mobile_link_set(app: AppHandle, enabled: bool, port: Option<u16>) -> AppResult<Value> {
+    let db = app.state::<Db>();
+    db.setting_set(crate::link::ENABLED_SETTING, if enabled { "1" } else { "0" })?;
+    if let Some(p) = port {
+        if p < 1024 {
+            return Err(AppError::Invalid("Use a port from 1024 to 65535.".into()));
+        }
+        db.setting_set(crate::link::PORT_SETTING, &p.to_string())?;
+    }
+    crate::link::sync_state(&app).await
 }
 
 #[tauri::command]
@@ -306,6 +563,29 @@ mod tests {
         let req = out.iter().find(|r| r.tbl == "phone_requests" && r.key == "p1").expect("accepted request is pushed back");
         assert_eq!(req.data.as_ref().unwrap()["state"], "accepted");
         assert!(out.iter().any(|r| r.tbl == "tasks"), "the new task syncs too");
+    }
+
+    #[test]
+    fn chat_and_control_requests_are_never_turned_into_tasks() {
+        let d = db();
+        d.setting_set(HOST_SETTING, "1").unwrap();
+        d.with_conn(|c| {
+            c.execute("INSERT INTO phone_requests (id, prompt, provider_id, model, kind, payload, state, created_at, updated_at) VALUES ('c1', 'hi', 'mock', 'mock-claude-style', 'chat', NULL, 'new', 1, 1)", [])?;
+            c.execute(r#"INSERT INTO phone_requests (id, prompt, kind, payload, state, created_at, updated_at) VALUES ('k1', '-', 'control', '{"type":"emergencyStop"}', 'new', 1, 1)"#, [])?;
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(d.mobile_accept().unwrap(), 0);
+        assert!(d.tasks().unwrap().is_empty());
+        assert_eq!(d.mobile_pending("chat").unwrap().len(), 1);
+        assert_eq!(d.mobile_pending("control").unwrap()[0].payload.as_deref(), Some(r#"{"type":"emergencyStop"}"#));
+        assert_eq!(d.mobile_pending("task").unwrap().len(), 0);
+    }
+
+    #[test]
+    fn only_known_task_actions_and_servers_are_allowed() {
+        assert!(TASK_ACTIONS.contains(&"approve") && !TASK_ACTIONS.contains(&"delete") && !TASK_ACTIONS.contains(&"run_real"));
+        assert_eq!(SERVERS, &["ollama", "lmstudio", "omniroute"]);
     }
 
     #[test]

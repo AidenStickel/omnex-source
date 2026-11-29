@@ -1,0 +1,450 @@
+//! Omnex Mobile 2.0 live link (release 5.4).
+//!
+//! A small HTTPS server inside Omnex that the Android app talks to directly
+//! for streaming chat, statistics, models and PC control. Safety:
+//! - Runs only on the phone's host computer, and only while that is switched on.
+//! - Answers only private addresses: Tailscale (100.64.0.0/10), home networks
+//!   (10/8, 172.16/12, 192.168/16), link-local and loopback. Anything else is refused.
+//! - Every request carries the phone's Omnex sign-in token; the computer asks
+//!   the owner's own sync server who it belongs to and accepts only the same
+//!   account this computer is signed in to (cached for five minutes).
+//! - TLS with a self-signed certificate. Its SHA-256 fingerprint is published
+//!   with the computer's addresses in the synced setting `mobile.liveHost`, and
+//!   the phone pins it, so the connection stays private on home Wi-Fi too.
+//! - Chat goes through `gateway::begin_chat`, so the privacy firewall, budget,
+//!   offline switch, usage limits and usage records apply exactly as on the PC.
+
+use std::collections::HashMap;
+use std::convert::Infallible;
+use std::net::{IpAddr, SocketAddr};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use axum::extract::{ConnectInfo, Path, Query, Request, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::middleware::{self, Next};
+use axum::response::sse::{Event, KeepAlive, Sse};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde::Deserialize;
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use tauri::{AppHandle, Manager};
+
+use crate::error::{AppError, AppResult};
+use crate::gateway::{ChatEvent, Privacy, Sink};
+use crate::storage::{Db, now_ms};
+
+pub const DEFAULT_PORT: u16 = 20130;
+pub const PORT_SETTING: &str = "device.mobileLinkPort";
+pub const ENABLED_SETTING: &str = "device.mobileLink";
+pub const HOST_INFO_SETTING: &str = "mobile.liveHost";
+
+static RUNNING: Mutex<Option<(axum_server::Handle, u16)>> = Mutex::new(None);
+
+// ---------------------------------------------------------------- pure helpers (tested)
+
+/// Private networks only: Tailscale, home LANs, link-local and loopback.
+pub fn allowed_peer(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v) => {
+            let [a, b, ..] = v.octets();
+            v.is_loopback() || v.is_private() || v.is_link_local() || (a == 100 && (64..128).contains(&b))
+        }
+        IpAddr::V6(v) => {
+            if let Some(m) = v.to_ipv4_mapped() {
+                return allowed_peer(IpAddr::V4(m));
+            }
+            let s = v.segments();
+            v.is_loopback()
+                || (s[0] & 0xfe00) == 0xfc00 // unique local (includes Tailscale fd7a:115c:a1e0::/48)
+                || (s[0] & 0xffc0) == 0xfe80 // link-local
+        }
+    }
+}
+
+pub fn fingerprint(der: &[u8]) -> String {
+    Sha256::digest(der).iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":")
+}
+
+fn bearer(headers: &HeaderMap) -> Option<String> {
+    let v = headers.get("authorization")?.to_str().ok()?;
+    let t = v.strip_prefix("Bearer ")?.trim();
+    (!t.is_empty() && t.len() < 8192).then(|| t.to_string())
+}
+
+// ---------------------------------------------------------------- certificate + addresses
+
+fn dir(app: &AppHandle) -> AppResult<PathBuf> {
+    let d = app.path().app_data_dir().map_err(|e| AppError::Invalid(e.to_string()))?.join("mobile-link");
+    std::fs::create_dir_all(&d)?;
+    Ok(d)
+}
+
+/// Loads or creates the link certificate. Returns (cert PEM, key PEM, fingerprint).
+fn certificate(app: &AppHandle) -> AppResult<(String, String, String)> {
+    let d = dir(app)?;
+    let (cp, kp) = (d.join("cert.pem"), d.join("key.pem"));
+    if !(cp.is_file() && kp.is_file()) {
+        let ck = rcgen::generate_simple_self_signed(vec!["omnex-pc".to_string(), "localhost".to_string()])
+            .map_err(|e| AppError::Invalid(format!("Could not create the link certificate: {e}")))?;
+        std::fs::write(&cp, ck.cert.pem())?;
+        std::fs::write(&kp, ck.key_pair.serialize_pem())?;
+    }
+    let cert = std::fs::read_to_string(&cp)?;
+    let key = std::fs::read_to_string(&kp)?;
+    let der = pem_der(&cert).ok_or_else(|| AppError::Invalid("Link certificate is damaged; remove the mobile-link folder.".into()))?;
+    Ok((cert, key, fingerprint(&der)))
+}
+
+fn pem_der(pem: &str) -> Option<Vec<u8>> {
+    use base64::Engine;
+    let body: String = pem.lines().filter(|l| !l.starts_with("-----")).collect();
+    base64::engine::general_purpose::STANDARD.decode(body).ok()
+}
+
+/// This computer's Tailscale and home-network IPv4 addresses.
+fn addresses() -> Vec<Value> {
+    let mut out = Vec::new();
+    let ts = crate::installs::find(
+        &[if cfg!(windows) { "tailscale.exe" } else { "tailscale" }],
+        &[std::env::var_os("ProgramFiles").map(|p| PathBuf::from(p).join("Tailscale")), Some(PathBuf::from("/Applications/Tailscale.app/Contents/MacOS"))],
+    );
+    if let Some(ts) = ts {
+        let mut c = std::process::Command::new(ts);
+        c.args(["ip", "-4"]);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            c.creation_flags(0x0800_0000);
+        }
+        if let Ok(o) = c.output() {
+            for l in String::from_utf8_lossy(&o.stdout).lines() {
+                if let Ok(ip) = l.trim().parse::<IpAddr>() {
+                    out.push(json!({ "kind": "tailscale", "ip": ip.to_string() }));
+                }
+            }
+        }
+    }
+    // The address the OS would use for the internet = the home-network address.
+    // A UDP "connect" picks the route without sending anything.
+    if let Ok(s) = std::net::UdpSocket::bind("0.0.0.0:0")
+        && s.connect("192.0.2.1:9").is_ok()
+        && let Ok(a) = s.local_addr()
+        && allowed_peer(a.ip())
+        && !a.ip().is_loopback()
+        && !out.iter().any(|v| v["ip"] == a.ip().to_string())
+    {
+        out.push(json!({ "kind": "wifi", "ip": a.ip().to_string() }));
+    }
+    out
+}
+
+fn port(db: &Db) -> u16 {
+    db.setting_get(PORT_SETTING).ok().flatten().and_then(|v| v.parse().ok()).filter(|p| *p >= 1024).unwrap_or(DEFAULT_PORT)
+}
+
+pub fn enabled(db: &Db) -> bool {
+    db.mobile_is_host() && db.setting_get(ENABLED_SETTING).ok().flatten().as_deref() != Some("0")
+}
+
+// ---------------------------------------------------------------- server state + auth
+
+#[derive(Clone)]
+struct Link {
+    app: AppHandle,
+    /// sha256(token) → valid until (ms)
+    tokens: Arc<Mutex<HashMap<String, i64>>>,
+}
+
+async fn verify(link: &Link, token: &str) -> bool {
+    let key = format!("{:x}", Sha256::digest(token.as_bytes()));
+    let now = now_ms();
+    if link.tokens.lock().unwrap_or_else(|e| e.into_inner()).get(&key).is_some_and(|t| *t > now) {
+        return true;
+    }
+    let Some((url, anon, me)) = crate::cloud::link_identity(&link.app) else { return false };
+    let res = crate::providers::http()
+        .get(format!("{url}/auth/v1/user"))
+        .header("apikey", anon)
+        .bearer_auth(token)
+        .timeout(Duration::from_secs(8))
+        .send()
+        .await;
+    let ok = match res {
+        Ok(r) if r.status().is_success() => r.json::<Value>().await.ok().and_then(|v| v["id"].as_str().map(|s| s == me)).unwrap_or(false),
+        _ => false,
+    };
+    if ok {
+        let mut t = link.tokens.lock().unwrap_or_else(|e| e.into_inner());
+        t.retain(|_, until| *until > now);
+        t.insert(key, now + 5 * 60_000);
+    }
+    ok
+}
+
+async fn guard(State(link): State<Link>, ConnectInfo(peer): ConnectInfo<SocketAddr>, req: Request, next: Next) -> Response {
+    if !allowed_peer(peer.ip()) {
+        let _ = link.app.state::<Db>().audit("mobile.link.refused", &peer.ip().to_string());
+        return (StatusCode::FORBIDDEN, "Only Tailscale and home-network devices may connect.").into_response();
+    }
+    let Some(token) = bearer(req.headers()) else {
+        return (StatusCode::UNAUTHORIZED, "Sign in to Omnex on the phone first.").into_response();
+    };
+    if !verify(&link, &token).await {
+        return (StatusCode::UNAUTHORIZED, "This phone is signed in to a different Omnex account.").into_response();
+    }
+    next.run(req).await
+}
+
+fn err(e: impl std::fmt::Display) -> Response {
+    (StatusCode::BAD_REQUEST, Json(json!({ "error": e.to_string() }))).into_response()
+}
+
+// ---------------------------------------------------------------- routes
+
+async fn hello(State(link): State<Link>) -> Json<Value> {
+    let db = link.app.state::<Db>();
+    Json(json!({ "name": crate::mobile::device_name(), "device": db.device_id(), "version": link.app.package_info().version.to_string() }))
+}
+
+async fn status(State(link): State<Link>) -> Response {
+    match crate::mobile::pc_status(&link.app).await {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+#[derive(Deserialize)]
+struct RangeQ {
+    range: Option<String>,
+}
+async fn stats(State(link): State<Link>, Query(q): Query<RangeQ>) -> Response {
+    let (f, t) = crate::usage::range(q.range.as_deref().unwrap_or("month"), None, None);
+    match link.app.state::<Db>().usage_report(f, t) {
+        Ok(r) => Json(json!(r)).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+async fn models(State(link): State<Link>) -> Response {
+    match crate::mobile::model_catalog(&link.app).await {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+async fn conversations(State(link): State<Link>) -> Response {
+    match link.app.state::<Db>().conversations() {
+        Ok(mut c) => {
+            c.truncate(80);
+            Json(json!(c)).into_response()
+        }
+        Err(e) => err(e),
+    }
+}
+
+async fn messages(State(link): State<Link>, Path(id): Path<String>) -> Response {
+    match link.app.state::<Db>().messages(&id) {
+        Ok(m) => Json(json!(m)).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+async fn tasks(State(link): State<Link>) -> Response {
+    match link.app.state::<Db>().tasks() {
+        Ok(mut t) => {
+            t.truncate(100);
+            Json(json!(t)).into_response()
+        }
+        Err(e) => err(e),
+    }
+}
+
+async fn control(State(link): State<Link>, Json(action): Json<Value>) -> Response {
+    match crate::mobile::execute_control(&link.app, &action).await {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(e),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ChatIn {
+    conversation_id: Option<String>,
+    project_id: Option<String>,
+    provider_id: String,
+    model: String,
+    text: String,
+    privacy: Option<String>,
+}
+
+async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
+    let app = link.app.clone();
+    let privacy = match body.privacy.as_deref() {
+        Some("allow") => Privacy::Allow,
+        Some("redact") => Privacy::Redact,
+        _ => Privacy::Check,
+    };
+    let conv = match crate::mobile::ensure_conversation(&app, body.conversation_id.as_deref(), body.project_id.as_deref(), &body.provider_id, &body.model) {
+        Ok(c) => c,
+        Err(e) => return err(e),
+    };
+    let (tx, rx) = tokio::sync::mpsc::unbounded_channel::<ChatEvent>();
+    let sink: Sink = Arc::new(move |e| {
+        let _ = tx.send(e);
+    });
+    let (stream_id, message_id) = match crate::gateway::begin_chat(&app, &conv, &body.provider_id, &body.model, &body.text, privacy, sink) {
+        Ok(v) => v,
+        Err(e) => return err(e),
+    };
+    let first = Event::default().event("conversation").json_data(json!({ "conversationId": conv, "streamId": stream_id, "messageId": message_id })).ok();
+    let head = futures_util::stream::iter(first.into_iter().map(Ok::<_, Infallible>));
+    let body = futures_util::stream::unfold(rx, |mut rx| async move {
+        let e = rx.recv().await?;
+        let ev = Event::default().json_data(&e).unwrap_or_else(|_| Event::default().data("{}"));
+        Some((Ok::<_, Infallible>(ev), rx))
+    });
+    use futures_util::StreamExt;
+    Sse::new(head.chain(body)).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))).into_response()
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CancelIn {
+    stream_id: String,
+}
+async fn cancel(State(link): State<Link>, Json(b): Json<CancelIn>) -> Json<Value> {
+    Json(json!({ "cancelled": link.app.state::<crate::gateway::Streams>().cancel(&b.stream_id) }))
+}
+
+// ---------------------------------------------------------------- start / stop
+
+/// Starts or stops the server to match the settings, and republishes the
+/// addresses + fingerprint the phone needs. Safe to call repeatedly.
+pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
+    let db = app.state::<Db>();
+    let want = enabled(&db);
+    let p = port(&db);
+    let running = RUNNING.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|(_, port)| *port);
+    if !want || running.is_some_and(|r| r != p) {
+        if let Some((h, _)) = RUNNING.lock().unwrap_or_else(|e| e.into_inner()).take() {
+            h.graceful_shutdown(Some(Duration::from_secs(2)));
+        }
+    }
+    if !want {
+        return Ok(json!({ "running": false }));
+    }
+    let (cert, key, fp) = certificate(app)?;
+    if RUNNING.lock().unwrap_or_else(|e| e.into_inner()).is_none() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let config = axum_server::tls_rustls::RustlsConfig::from_pem(cert.into_bytes(), key.into_bytes())
+            .await
+            .map_err(|e| AppError::Invalid(format!("Link TLS setup failed: {e}")))?;
+        let link = Link { app: app.clone(), tokens: Arc::new(Mutex::new(HashMap::new())) };
+        let router = Router::new()
+            .route("/v1/hello", get(hello))
+            .route("/v1/status", get(status))
+            .route("/v1/stats", get(stats))
+            .route("/v1/models", get(models))
+            .route("/v1/conversations", get(conversations))
+            .route("/v1/conversations/{id}/messages", get(messages))
+            .route("/v1/tasks", get(tasks))
+            .route("/v1/control", post(control))
+            .route("/v1/chat", post(chat))
+            .route("/v1/chat/cancel", post(cancel))
+            .layer(middleware::from_fn_with_state(link.clone(), guard))
+            .with_state(link);
+        let handle = axum_server::Handle::new();
+        let addr = SocketAddr::from(([0, 0, 0, 0], p));
+        // Fail fast with a clear message if the port is taken.
+        std::net::TcpListener::bind(addr).map_err(|e| AppError::Invalid(format!("Port {p} is in use ({e}). Pick another in Settings → Omnex Mobile.")))?;
+        let h2 = handle.clone();
+        tauri::async_runtime::spawn(async move {
+            let _ = axum_server::bind_rustls(addr, config).handle(h2).serve(router.into_make_service_with_connect_info::<SocketAddr>()).await;
+        });
+        *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) = Some((handle, p));
+        let _ = db.audit("mobile.link.start", &p.to_string());
+    }
+    let info = json!({
+        "device": db.device_id(),
+        "name": crate::mobile::device_name(),
+        "port": p,
+        "fingerprint": fp,
+        "addresses": addresses(),
+        "updatedAt": now_ms(),
+    });
+    // Synced, so the phone learns where to connect and which certificate to trust.
+    let text = info.to_string();
+    if db.setting_get(HOST_INFO_SETTING).ok().flatten().and_then(|v| serde_json::from_str::<Value>(&v).ok()).map(|mut v| {
+        v["updatedAt"] = json!(0);
+        v
+    }) != Some({
+        let mut v = info.clone();
+        v["updatedAt"] = json!(0);
+        v
+    }) {
+        db.setting_set(HOST_INFO_SETTING, &text)?;
+    }
+    Ok(json!({ "running": true, "port": p, "fingerprint": info["fingerprint"], "addresses": info["addresses"] }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_private_networks_may_connect() {
+        for ok in ["100.101.102.103", "100.64.0.1", "192.168.1.20", "10.0.0.5", "172.20.1.1", "127.0.0.1", "169.254.3.4", "::1", "fd7a:115c:a1e0::1", "fe80::1", "::ffff:192.168.1.2"] {
+            assert!(allowed_peer(ok.parse().unwrap()), "{ok}");
+        }
+        for bad in ["8.8.8.8", "100.128.0.1", "100.63.255.255", "172.32.0.1", "2001:4860:4860::8888", "::ffff:8.8.8.8", "203.0.113.9"] {
+            assert!(!allowed_peer(bad.parse().unwrap()), "{bad}");
+        }
+    }
+
+    #[test]
+    fn bearer_tokens_are_parsed_strictly() {
+        let mut h = HeaderMap::new();
+        assert!(bearer(&h).is_none());
+        h.insert("authorization", "Basic abc".parse().unwrap());
+        assert!(bearer(&h).is_none());
+        h.insert("authorization", "Bearer   ".parse().unwrap());
+        assert!(bearer(&h).is_none());
+        h.insert("authorization", "Bearer eyJ.abc.def".parse().unwrap());
+        assert_eq!(bearer(&h).as_deref(), Some("eyJ.abc.def"));
+    }
+
+    #[tokio::test]
+    async fn serves_https_with_the_generated_certificate() {
+        let _ = rustls::crypto::ring::default_provider().install_default();
+        let ck = rcgen::generate_simple_self_signed(vec!["omnex-pc".to_string()]).unwrap();
+        let (cert, key) = (ck.cert.pem(), ck.key_pair.serialize_pem());
+        let expected = fingerprint(ck.cert.der());
+        let config = axum_server::tls_rustls::RustlsConfig::from_pem(cert.into_bytes(), key.into_bytes()).await.unwrap();
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = listener.local_addr().unwrap();
+        let router: Router = Router::new().route("/v1/ping", get(|| async { "pong" }));
+        let handle = axum_server::Handle::new();
+        let h2 = handle.clone();
+        tokio::spawn(async move { axum_server::from_tcp_rustls(listener, config).handle(h2).serve(router.into_make_service()).await });
+        handle.listening().await;
+        // The phone pins the fingerprint; here we only check TLS works end to end.
+        let client = reqwest::Client::builder().danger_accept_invalid_certs(true).tls_info(true).build().unwrap();
+        let res = client.get(format!("https://{addr}/v1/ping")).send().await.unwrap();
+        let info = res.extensions().get::<reqwest::tls::TlsInfo>().and_then(|t| t.peer_certificate().map(fingerprint));
+        assert_eq!(res.text().await.unwrap(), "pong");
+        assert_eq!(info.as_deref(), Some(expected.as_str()), "served certificate matches the published fingerprint");
+        handle.shutdown();
+    }
+
+    #[test]
+    fn certificate_fingerprints_are_sha256_hex_pairs() {
+        let ck = rcgen::generate_simple_self_signed(vec!["omnex-pc".to_string()]).unwrap();
+        let fp = fingerprint(ck.cert.der());
+        assert_eq!(fp.len(), 32 * 3 - 1);
+        assert_eq!(pem_der(&ck.cert.pem()).map(|d| fingerprint(&d)), Some(fp));
+    }
+}

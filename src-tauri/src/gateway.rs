@@ -804,6 +804,32 @@ async fn start(app: AppHandle, conversation_id: String, plan: Plan, pending: Opt
     Ok(SendResult { stream_id, before: ex.before, assistant_message: ex.assistant })
 }
 
+/// 5.4 Omnex Mobile: starts a chat turn for the phone (live link or relay)
+/// through the same path as the desktop composer, so the privacy firewall,
+/// budget, offline switch, limits and usage records all apply. Returns
+/// (stream id, assistant message id); events go to `sink`.
+pub fn begin_chat(app: &AppHandle, conversation_id: &str, provider_id: &str, model: &str, content: &str, privacy: Privacy, sink: Sink) -> AppResult<(String, String)> {
+    let content = clean_input(content, privacy)?;
+    if content.is_empty() {
+        return Err(AppError::Invalid("Message is empty.".into()));
+    }
+    let plan = build_plan(app, conversation_id, provider_id, model, Some(Pending { text: &content, attachment_ids: &[] }))?;
+    if plan.preflight.needs_consent && privacy == Privacy::Check {
+        return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: This message contains sensitive data. Choose Redact or Send anyway.".into()));
+    }
+    if let Some(reason) = &plan.preflight.blocked {
+        return Err(AppError::Invalid(reason.clone()));
+    }
+    let db = app.state::<Db>();
+    let ex = db.begin_exchange(conversation_id, Some(&content), &[], plan.def.id, &plan.request.model)?;
+    let stream_id = crate::storage::new_id();
+    let (sid, mid, cid, app2) = (stream_id.clone(), ex.assistant.id.clone(), conversation_id.to_string(), app.clone());
+    tauri::async_runtime::spawn(async move {
+        run(&app2, plan, cid, mid, sid, sink).await;
+    });
+    Ok((stream_id, ex.assistant.id))
+}
+
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 pub async fn chat_send(

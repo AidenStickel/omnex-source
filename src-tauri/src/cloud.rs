@@ -242,6 +242,14 @@ impl Cloud {
 }
 
 /// A valid access token, refreshing it when it is about to expire.
+/// 5.4 live link: (server URL, anon key, signed-in user id) used to check that
+/// a phone's sign-in token belongs to the same Omnex account as this computer.
+pub(crate) fn link_identity(app: &AppHandle) -> Option<(String, String, String)> {
+    let cfg = config(&app.state::<Db>())?;
+    let s = app.state::<Cloud>().current()?;
+    Some((cfg.url, cfg.anon, s.user_id))
+}
+
 async fn access(app: &AppHandle) -> AppResult<(Config, Session)> {
     let db = app.state::<Db>();
     let cfg = config(&db).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;
@@ -1216,7 +1224,7 @@ async fn cycle(app: &AppHandle) -> AppResult<(usize, usize)> {
     let pulled = pull(app, &cfg, &s).await?;
     // 5.2: turn prompts queued on the phone into tasks before pushing, so the
     // phone sees "accepted" (or the reason it was rejected) in the same pass.
-    if let Err(e) = app.state::<Db>().mobile_accept() {
+    if let Err(e) = crate::mobile::accept_all(app) {
         eprintln!("mobile: {e}");
     }
     let pushed = push(app, &cfg, &s).await?;

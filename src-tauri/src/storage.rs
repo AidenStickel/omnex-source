@@ -383,6 +383,12 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX idx_phone_requests_state ON phone_requests(state, created_at);
     "#,
+    // v13: Omnex Mobile 2.0 (release 5.4) — relayed chats and PC controls from the phone.
+    r#"
+    ALTER TABLE phone_requests ADD COLUMN kind TEXT NOT NULL DEFAULT 'task';
+    ALTER TABLE phone_requests ADD COLUMN payload TEXT;
+    ALTER TABLE phone_requests ADD COLUMN result TEXT;
+    "#,
 ];
 
 /// File that tells the next start to begin with an empty database.

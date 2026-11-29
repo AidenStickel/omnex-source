@@ -75,7 +75,7 @@ pub(crate) fn clean_version(line: &str) -> String {
     pick.trim_start_matches('v').trim_end_matches([',', ')']).chars().take(40).collect()
 }
 
-async fn port_open(port: u16) -> bool {
+pub(crate) async fn port_open(port: u16) -> bool {
     for host in ["127.0.0.1", "::1"] {
         if tokio::time::timeout(Duration::from_millis(600), tokio::net::TcpStream::connect((host, port))).await.is_ok_and(|r| r.is_ok()) {
             return true;
@@ -85,7 +85,7 @@ async fn port_open(port: u16) -> bool {
 }
 
 /// The port the user set for a local runtime in Connections (default otherwise).
-fn runtime_port(app: &AppHandle, provider: &str, default: u16) -> u16 {
+pub(crate) fn runtime_port(app: &AppHandle, provider: &str, default: u16) -> u16 {
     use tauri::Manager;
     crate::local_center::base(&app.state::<crate::storage::Db>(), provider)
         .ok()

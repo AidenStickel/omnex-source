@@ -369,7 +369,7 @@ impl Db {
 }
 
 /// Range: "month" (this month), "30d", "7d", "all", or "custom" with from/to ms.
-fn range(kind: &str, from: Option<i64>, to: Option<i64>) -> (i64, i64) {
+pub(crate) fn range(kind: &str, from: Option<i64>, to: Option<i64>) -> (i64, i64) {
     let now = now_ms();
     match kind {
         "7d" => (now - 7 * 86_400_000, now + 1),
