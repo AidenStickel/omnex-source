@@ -46,6 +46,7 @@ dependencies:
   flutter_local_notifications: 23.0.3
   workmanager: 0.10.10
   image_picker: ^1.2.4
+  home_widget: 0.10.0
 
 dev_dependencies:
   flutter_test:

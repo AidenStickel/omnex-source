@@ -13,6 +13,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'omnex_api.dart';
+import 'widget_service.dart';
 
 const _task = 'omnex.notifications';
 const _seenKey = 'notify.lastSeenAt';
@@ -72,7 +73,10 @@ class PhoneNotify {
     if (!await enabled()) return 0;
     final p = await SharedPreferences.getInstance();
     final since = p.getInt(_seenKey) ?? DateTime.now().millisecondsSinceEpoch;
-    final fresh = newNotices(await api.settingJson('mobile.pcStatus'), since);
+    final status = await api.settingJson('mobile.pcStatus');
+    // 5.6: keep the home-screen widget fresh from the same snapshot.
+    await WidgetService.update(status is Map ? status : null, (await api.settingJson('mobile.stats')) as Map?);
+    final fresh = newNotices(status, since);
     if (fresh.isEmpty) return 0;
     await _init();
     for (final n in fresh.take(5)) {

@@ -10,6 +10,7 @@ import 'omnex_api.dart';
 import 'pc.dart';
 import 'settings.dart';
 import 'tutorial.dart';
+import 'widget_service.dart';
 import 'stats.dart';
 import 'tasks.dart';
 import 'theme.dart';
@@ -168,7 +169,17 @@ class _ShellState extends State<Shell> {
     // 5.6: the tutorial opens by itself once on a new install.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (await Tutorial.due() && mounted) Tutorial.open(context, advanced: HubScope.of(context).advanced);
+      // 5.6: the widget's Ask button opens a new chat.
+      if (await WidgetService.launchedForAsk() && mounted) _ask();
     });
+    WidgetService.clicks.listen((u) {
+      if (u?.host == 'ask' && mounted) _ask();
+    });
+  }
+
+  void _ask() {
+    setState(() => _tab = 'chat');
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChatScreen()));
   }
 
   void go(int i) => setState(() => _tab = const ['home', 'chat', 'stats', 'tasks', 'pc'][i]);
