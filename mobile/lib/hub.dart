@@ -266,7 +266,7 @@ class Hub extends ChangeNotifier {
   String? _stream;
 
   /// Sends a chat message; yields the reply as it grows.
-  Stream<ChatUpdate> chat({String? conversationId, String? projectId, required String providerId, required String model, required String text, String privacy = 'check', bool web = false}) async* {
+  Stream<ChatUpdate> chat({String? conversationId, String? projectId, required String providerId, required String model, required String text, String privacy = 'check', bool web = false, List<({String name, String data})> images = const []}) async* {
     _requireRoute();
     if (live) {
       String? conv = conversationId;
@@ -279,6 +279,7 @@ class Hub extends ChangeNotifier {
         'text': text,
         'privacy': privacy,
         'web': web,
+        'images': [for (final i in images) {'name': i.name, 'data': i.data}],
       })) {
         final d = e['data'];
         switch (e['event']) {
@@ -301,7 +302,12 @@ class Hub extends ChangeNotifier {
     }
     // Relay: the PC runs the chat and the reply syncs back.
     final id = await api.relay(
-        kind: 'chat', prompt: text, conversationId: conversationId, projectId: projectId, providerId: providerId, model: model, payload: {'privacy': privacy, 'web': web});
+        kind: 'chat', prompt: text, conversationId: conversationId, projectId: projectId, providerId: providerId, model: model, payload: {
+          'privacy': privacy,
+          'web': web,
+          // Through the sync server one photo travels in the request (keep it small).
+          if (images.isNotEmpty) 'image': {'name': images.first.name, 'data': images.first.data},
+        });
     yield ChatUpdate(conversationId, '');
     String? conv = conversationId, messageId;
     final end = DateTime.now().add(const Duration(minutes: 10));

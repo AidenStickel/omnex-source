@@ -1,6 +1,7 @@
 // PC: automation on/off and dry run, local AI servers, hardware, emergency
 // stop. Notifications: the PC's latest notices and how to get push alerts.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -116,6 +117,8 @@ class _PcTabState extends State<PcTab> {
               ),
             ]),
           ),
+          const SectionTitle('Workflows'),
+          const WorkflowsCard(),
           const SectionTitle('Local AI servers'),
           for (final sv in servers)
             Card(
@@ -220,6 +223,82 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           for (final n in _notes) NotificationTile(n as Map),
         ]),
       ),
+    );
+  }
+}
+
+/// 5.6: run a saved workflow (AI team) on your PC from the phone.
+class WorkflowsCard extends StatefulWidget {
+  const WorkflowsCard({super.key});
+  @override
+  State<WorkflowsCard> createState() => _WorkflowsCardState();
+}
+
+class _WorkflowsCardState extends State<WorkflowsCard> {
+  List<Map<String, dynamic>> _defs = [];
+  String? _busy;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final rows = await HubScope.of(context).api.settingsWithPrefix('workflow.def.');
+      final defs = <Map<String, dynamic>>[];
+      for (final v in rows.values) {
+        try {
+          defs.add(Map<String, dynamic>.from(jsonDecode(v) as Map));
+        } catch (_) {}
+      }
+      defs.sort((a, b) => '${a['graph']?['name']}'.compareTo('${b['graph']?['name']}'));
+      if (mounted) setState(() => _defs = defs);
+    } catch (_) {}
+  }
+
+  Future<void> _run(Map<String, dynamic> d) async {
+    final input = TextEditingController(text: (d['input'] ?? '') as String);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('Run ${d['graph']?['name'] ?? 'workflow'}'),
+        content: TextField(controller: input, minLines: 2, maxLines: 6, decoration: const InputDecoration(labelText: 'What should the team work on?')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Run on my PC')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _busy = d['id'] as String?);
+    try {
+      await HubScope.of(context).control({'type': 'workflow', 'id': d['id'], 'input': input.text});
+      if (mounted) toast(context, 'Started. Follow the steps in Tasks.');
+    } catch (e) {
+      if (mounted) toast(context, friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_defs.isEmpty) {
+      return const Card(child: ListTile(leading: Icon(Icons.account_tree_outlined), title: Text('No saved workflows'), subtitle: Text('Build an AI team in Omnex on your PC: Automation → Workflows → Save.')));
+    }
+    return Card(
+      child: Column(children: [
+        for (final d in _defs)
+          ListTile(
+            leading: const Icon(Icons.account_tree_outlined),
+            title: Text('${d['graph']?['name'] ?? 'Workflow'}'),
+            subtitle: Text('${(d['graph']?['nodes'] as List?)?.length ?? 0} steps${(d['scheduleTime'] ?? '') != '' ? ' · ${d['scheduleDays'] == 'weekdays' ? 'weekdays' : 'daily'} at ${d['scheduleTime']}' : ''}'),
+            trailing: _busy == d['id'] ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.play_arrow),
+            onTap: _busy == null ? () => _run(d) : null,
+          ),
+      ]),
     );
   }
 }

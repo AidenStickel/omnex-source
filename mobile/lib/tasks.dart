@@ -138,6 +138,8 @@ class _TasksTabState extends State<TasksTab> {
                     if (t['lastError'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t['lastError']}', style: const TextStyle(color: bad, fontSize: 12))),
                     if (t['statusNote'] != null && t['lastError'] == null)
                       Padding(padding: const EdgeInsets.only(top: 4), child: Muted('${t['statusNote']}')),
+                    // 5.6 live view: a running task expands into its answer as it's written.
+                    if (['running', 'submitting'].contains(t['state']) && t['conversationId'] != null) LiveAnswer(conversationId: t['conversationId'] as String),
                     Wrap(children: [
                       for (final (a, l, icon) in actionsFor((t['state'] ?? '') as String))
                         TextButton.icon(onPressed: () => _act(t['id'] as String, a), icon: Icon(icon, size: 18), label: Text(l)),
@@ -350,6 +352,70 @@ class _TaskDetailState extends State<TaskDetail> {
             child: const Text('Withdraw (not picked up yet)'),
           ),
         ],
+      ]),
+    );
+  }
+}
+
+/// 5.6: progress card for a running task that expands into its live answer
+/// (refreshed every 2 seconds while open).
+class LiveAnswer extends StatefulWidget {
+  final String conversationId;
+  const LiveAnswer({super.key, required this.conversationId});
+  @override
+  State<LiveAnswer> createState() => _LiveAnswerState();
+}
+
+class _LiveAnswerState extends State<LiveAnswer> {
+  bool _open = false;
+  String _text = '';
+  final _started = DateTime.now();
+  Timer? _timer;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _poll() async {
+    try {
+      final msgs = await HubScope.of(context).messages(widget.conversationId);
+      final last = msgs.lastWhere((m) => m['role'] == 'assistant', orElse: () => const {});
+      if (mounted) setState(() => _text = (last['content'] ?? '') as String);
+    } catch (_) {}
+  }
+
+  void _toggle() {
+    setState(() => _open = !_open);
+    _timer?.cancel();
+    if (_open) {
+      _poll();
+      _timer = Timer.periodic(const Duration(seconds: 2), (_) => _poll());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PaletteScope.of(context);
+    final secs = DateTime.now().difference(_started).inSeconds;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        LinearProgressIndicator(color: p.accent, minHeight: 3),
+        TextButton.icon(
+          onPressed: _toggle,
+          icon: Icon(_open ? Icons.expand_less : Icons.visibility_outlined, size: 18),
+          label: Text(_open ? 'Hide live answer' : 'Watch live (${secs ~/ 60}m ${secs % 60}s)'),
+        ),
+        if (_open)
+          Container(
+            width: double.infinity,
+            constraints: const BoxConstraints(maxHeight: 260),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: p.bg, borderRadius: BorderRadius.circular(8)),
+            child: SingleChildScrollView(reverse: true, child: Text(_text.isEmpty ? 'Waiting for the first words…' : _text, style: TextStyle(color: _text.isEmpty ? p.muted : p.text, height: 1.4))),
+          ),
       ]),
     );
   }

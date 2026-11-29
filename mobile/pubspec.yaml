@@ -45,6 +45,7 @@ dependencies:
   speech_to_text: ^7.5.0
   flutter_local_notifications: 23.0.3
   workmanager: 0.10.10
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:

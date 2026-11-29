@@ -6,6 +6,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:convert';
 
 import 'hub.dart';
 import 'omnex_api.dart';
@@ -99,6 +101,21 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _sending = false, _loading = true;
   /// 5.6: research the web for the next message (cited sources).
   bool _web = false;
+  /// 5.6: photos to send with the next message (camera or gallery).
+  final List<({String name, String data})> _photos = [];
+  int _photosSent = 0;
+
+  Future<void> _pickPhoto(ImageSource src) async {
+    final f = await ImagePicker().pickImage(source: src, maxWidth: 1600, maxHeight: 1600, imageQuality: 80);
+    if (f == null) return;
+    final bytes = await f.readAsBytes();
+    if (bytes.length > 6 * 1024 * 1024) {
+      if (mounted) toast(context, 'That photo is too large.');
+      return;
+    }
+    setState(() => _photos.add((name: f.name.isEmpty ? 'photo.jpg' : f.name, data: base64Encode(bytes))));
+  }
+
   /// 5.6 push-to-talk: hold the mic, speak, release; the words go in the box.
   final _speech = SpeechToText();
   bool _listening = false;
@@ -198,7 +215,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _send({String privacy = 'check', String? retryText}) async {
     final text = retryText ?? _input.text.trim();
-    if (text.isEmpty || _sending) return;
+    if ((text.isEmpty && _photos.isEmpty) || _sending) return;
     if (_provider == null || _model == null) {
       await _pickModel();
       if (_provider == null) return;
@@ -213,10 +230,11 @@ class _ChatScreenState extends State<ChatScreen> {
         _msgs = [..._msgs, {'id': 'local-${_msgs.length}', 'role': 'user', 'content': text, 'status': 'complete'}];
       }
       if (retryText == null) _input.clear();
+      _photosSent = _photos.length;
     });
     _toEnd();
     final done = Completer<void>();
-    _sub = hub.chat(conversationId: _conv, projectId: _projectId, providerId: _provider!, model: _model!, text: text, privacy: privacy, web: _web).listen(
+    _sub = hub.chat(conversationId: _conv, projectId: _projectId, providerId: _provider!, model: _model!, text: text, privacy: privacy, web: _web, images: List.of(_photos)).listen(
       (u) {
         if (u.error != null && u.error!.contains('PRIVACY_CONSENT_REQUIRED')) {
           _askPrivacy(text, u.error!.replaceFirst(RegExp(r'^.*PRIVACY_CONSENT_REQUIRED:s*'), ''));
@@ -244,6 +262,7 @@ class _ChatScreenState extends State<ChatScreen> {
       cancelOnError: true,
     );
     await done.future;
+    if (_error == null && _photosSent > 0 && mounted) setState(() => _photos.clear());
     if (!mounted) return;
     setState(() => _sending = false);
     await _loadMessages();
@@ -311,7 +330,29 @@ class _ChatScreenState extends State<ChatScreen> {
                     ]),
                   ),
                 ),
+                if (_photos.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Wrap(spacing: 6, children: [
+                      for (var i = 0; i < _photos.length; i++)
+                        InputChip(
+                          avatar: const Icon(Icons.image_outlined, size: 18),
+                          label: Text(_photos[i].name, overflow: TextOverflow.ellipsis),
+                          onDeleted: () => setState(() => _photos.removeAt(i)),
+                        ),
+                    ]),
+                  ),
                 Row(children: [
+                  PopupMenuButton<ImageSource>(
+                    tooltip: 'Add a photo',
+                    icon: Icon(Icons.add_photo_alternate_outlined, color: p.muted),
+                    enabled: !_sending,
+                    onSelected: _pickPhoto,
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: ImageSource.camera, child: Text('Take a photo')),
+                      PopupMenuItem(value: ImageSource.gallery, child: Text('Choose from gallery')),
+                    ],
+                  ),
                   IconButton(
                     tooltip: _web ? 'Web research on: searches the web and cites sources' : 'Research the web for this message',
                     isSelected: _web,
