@@ -275,10 +275,11 @@ Your AI computer in your pocket: see everything your PC is doing, chat with any 
 
 ## 🗺️ What's next
 
-- 🔀 **OmniRoute gateway support:** route requests through a local OmniRoute server to many providers with fallback *(in progress)*
-- 🧑‍💻 **Developer studio:** code editor, terminal, Git and AI code review
-- 📱 **Omnex Mobile:** queue prompts and watch tasks from your phone
-- 🧩 **Orchestration, desktop assistant and extensions** (MCP)
+- 🧠 **Orchestration, round two:** more power for AI teams and visual workflows
+- 🪟 **Desktop assistant:** Omnex everywhere in Windows, with a command palette, a floating window and screen and clipboard helpers
+- 🧩 **Extensions and MCP:** third-party extensions, MCP servers and a workflow marketplace
+
+**Recently shipped:** 📱 **Omnex Mobile** for Android (chat, stats, tasks, PC control, notifications and a home-screen widget), 🧑‍💻 **Developer Studio**, and 🤝 **AI team workflows, documents, web research, images and push-to-talk** (5.6).
 
 The full plan is in the app under **Roadmap**.
 
