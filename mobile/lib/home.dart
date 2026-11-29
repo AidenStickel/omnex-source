@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'omnex_api.dart';
 import 'pc.dart';
+import 'settings.dart';
 import 'tasks.dart';
 import 'theme.dart';
 import 'ui.dart';
@@ -72,6 +73,20 @@ class _HomeTabState extends State<HomeTab> {
         await _load();
       },
       child: ListView(padding: const EdgeInsets.all(16), children: [
+        if (hub.updateRequest != null)
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.system_update, color: p.accent),
+              title: Text('Update to Omnex ${hub.updateRequest!.version}'),
+              subtitle: Text('${hub.updateRequest!.fromName} asked your devices to update.'),
+              trailing: Wrap(children: [
+                TextButton(onPressed: hub.dismissUpdateRequest, child: const Text('Later')),
+                FilledButton(
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                    child: const Text('Update')),
+              ]),
+            ),
+          ),
         if (_error != null) ErrorText(_error!),
         if (_loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
         if (!_loading && s == null && _error == null)

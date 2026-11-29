@@ -1,6 +1,7 @@
 import logo from "../assets/omnex-logo.png";
 import { HexMark } from "./HexMark";
 import { NotifyButtons } from "./NotifyButtons";
+import { HUBS, NEWS_HUB, visibleHubs } from "../lib/hubs";
 
 export type Page =
   | "overview"
@@ -21,23 +22,11 @@ export type Page =
   | "storage"
   | "usage"
   | "roadmap"
+  | "server"
   | "profile";
 
-export const NAV: { id: Page; label: string; icon: string }[] = [
-  { id: "overview", label: "Overview", icon: "◈" },
-  { id: "chat", label: "AI Chat", icon: "✦" },
-  { id: "messages", label: "Messages", icon: "✉" },
-  { id: "projects", label: "Projects", icon: "▤" },
-  { id: "automation", label: "Automation", icon: "⟳" },
-  { id: "usage", label: "Usage", icon: "⏳" },
-  { id: "models", label: "Local AI Center", icon: "⬢" },
-  { id: "connections", label: "Connections", icon: "⇄" },
-  { id: "installs", label: "Installs", icon: "⤓" },
-  { id: "studio", label: "Developer Studio", icon: "⌨" },
-  { id: "github", label: "GitHub & skills", icon: "⌘" },
-  { id: "analytics", label: "Analytics", icon: "▥" },
-  { id: "settings", label: "Settings", icon: "⚙" },
-];
+/** 5.5: the sidebar lists hubs (see lib/hubs.ts); every hub, as in Advanced mode. */
+export const NAV: { id: Page; label: string; icon: string }[] = HUBS.map(({ id, label, icon }) => ({ id, label, icon }));
 
 export interface NavProps {
   page: Page;
@@ -47,22 +36,45 @@ export interface NavProps {
   version: string;
   offline: boolean;
   onToggleOffline: () => void;
+  /** 5.5: Advanced mode shows Messages and Developer, and more detail. */
+  advanced: boolean;
+  onToggleAdvanced: () => void;
 }
 
-/** All destinations including What's New (Ctrl+9) and Developer. */
-export function allNav(devMode: boolean) {
-  const items = [...NAV, { id: "whatsnew" as Page, label: "What's New", icon: "✸" }, { id: "roadmap" as Page, label: "Roadmap", icon: "⛳" }];
-  if (devMode) items.push({ id: "developer", label: "Developer", icon: "⌘" });
+/** All destinations for the current mode, including What's New and the hidden developer page. */
+export function allNav(devMode: boolean, advanced = true) {
+  const items: { id: Page; label: string; icon: string }[] = [
+    ...visibleHubs(advanced).map(({ id, label, icon }) => ({ id, label, icon })),
+    { id: NEWS_HUB.id, label: NEWS_HUB.label, icon: NEWS_HUB.icon },
+  ];
+  if (devMode) items.push({ id: "developer", label: "Developer tools", icon: "⌘" });
   return items;
+}
+
+/** 5.5: the Advanced mode switch (sidebar bottom; also Settings → General and Ctrl+Shift+A). */
+export function AdvancedSwitch(props: { advanced: boolean; onToggle: () => void; compact?: boolean }) {
+  return (
+    <button
+      className={"mode-toggle" + (props.advanced ? " on" : "") + (props.compact ? " compact" : "")}
+      role="switch"
+      aria-checked={props.advanced}
+      aria-label="Advanced mode"
+      onClick={props.onToggle}
+      title={props.advanced ? "Advanced mode: all pages and more detail (Ctrl+Shift+A)" : "Simple mode: the essentials, compact (Ctrl+Shift+A)"}
+    >
+      <span className="mode-track" aria-hidden>
+        <span className="mode-knob" />
+      </span>
+      {!props.compact && <span>Advanced</span>}
+    </button>
+  );
 }
 
 export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
   const rail = props.variant === "rail";
-  const extra: { id: Page; label: string; icon: string }[] = [
-    { id: "whatsnew", label: "What's New", icon: "✸" },
-    { id: "roadmap", label: "Roadmap", icon: "⛳" },
-  ];
-  if (props.devMode) extra.push({ id: "developer", label: "Developer", icon: "⌘" });
+  const extra: { id: Page; label: string; icon: string }[] = [{ id: NEWS_HUB.id, label: NEWS_HUB.label, icon: NEWS_HUB.icon }];
+  if (props.devMode) extra.push({ id: "developer", label: "Developer tools", icon: "⌘" });
+  const main = visibleHubs(props.advanced);
 
   const item = (n: { id: Page; label: string; icon: string }, idx?: number) => (
     <button
@@ -71,7 +83,7 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
       aria-current={props.page === n.id ? "page" : undefined}
       aria-label={n.label}
       onClick={() => props.onNavigate(n.id)}
-      title={idx !== undefined ? `${n.label} (Ctrl+${idx + 1})` : n.label}
+      title={idx !== undefined && idx < 9 ? `${n.label} (Ctrl+${idx + 1})` : n.label}
     >
       <span className="nav-icon" aria-hidden>
         {n.icon}
@@ -96,7 +108,7 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
           </>
         )}
       </div>
-      <div className="nav-group">{NAV.map((n, i) => item(n, i))}</div>
+      <div className="nav-group">{main.map((n, i) => item(n, i))}</div>
       <div className="nav-group nav-bottom">
         <NotifyButtons vertical={rail} />
         <button
@@ -110,6 +122,7 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
           {!rail && (props.offline ? "Offline mode" : "Online")}
         </button>
         {extra.map((n) => item(n))}
+        <AdvancedSwitch advanced={props.advanced} onToggle={props.onToggleAdvanced} compact={rail} />
       </div>
     </nav>
   );
@@ -124,7 +137,7 @@ export function TopNav(props: NavProps) {
         <span>Omnex</span>
       </div>
       <div className="topnav-items">
-        {allNav(props.devMode).map((n, i) => (
+        {allNav(props.devMode, props.advanced).map((n, i) => (
           <button
             key={n.id}
             className={"pill" + (props.page === n.id ? " active" : "")}
@@ -138,6 +151,7 @@ export function TopNav(props: NavProps) {
         ))}
       </div>
       <NotifyButtons />
+      <AdvancedSwitch advanced={props.advanced} onToggle={props.onToggleAdvanced} compact />
       <button
         className={"offline-toggle compact" + (props.offline ? " on" : "")}
         onClick={props.onToggleOffline}

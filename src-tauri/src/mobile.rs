@@ -232,7 +232,7 @@ pub fn ensure_conversation(app: &AppHandle, id: Option<&str>, project: Option<&s
 }
 
 const TASK_ACTIONS: &[&str] = &["approve", "cancel", "retry", "pause", "resume"];
-const SERVERS: &[&str] = &["ollama", "lmstudio", "omniroute"];
+const SERVERS: &[&str] = &["ollama", "lmstudio"];
 
 /// PC controls from the phone (live link or relay). Only these actions exist.
 pub async fn execute_control(app: &AppHandle, a: &Value) -> AppResult<Value> {
@@ -312,6 +312,9 @@ pub async fn pc_status(app: &AppHandle) -> AppResult<Value> {
     tasks.truncate(40);
     let mut servers = Vec::new();
     for (id, label, default) in [("ollama", "Ollama", 11434u16), ("lmstudio", "LM Studio", 1234), ("omniroute", "OmniRoute", 20128)] {
+        if !crate::providers::enabled(id) {
+            continue;
+        }
         let port = if id == "omniroute" {
             reqwest::Url::parse(&crate::gateway::endpoint(&db, crate::providers::def(id).unwrap())).ok().and_then(|u| u.port()).unwrap_or(default)
         } else {
@@ -408,6 +411,9 @@ pub fn start(app: AppHandle) {
             let host = app.state::<Db>().mobile_is_host();
             if let Err(e) = crate::link::sync_state(&app).await {
                 let _ = app.state::<Db>().audit("mobile.link.error", &e.to_string());
+            }
+            if tick.is_multiple_of(10) {
+                let _ = crate::fleet::publish(&app);
             }
             if host {
                 if let Ok(v) = pc_status(&app).await {
@@ -665,7 +671,8 @@ mod tests {
     #[test]
     fn only_known_task_actions_and_servers_are_allowed() {
         assert!(TASK_ACTIONS.contains(&"approve") && !TASK_ACTIONS.contains(&"delete") && !TASK_ACTIONS.contains(&"run_real"));
-        assert_eq!(SERVERS, &["ollama", "lmstudio", "omniroute"]);
+        // 5.5: OmniRoute is switched off (providers::DISABLED).
+        assert_eq!(SERVERS, &["ollama", "lmstudio"]);
     }
 
     #[test]

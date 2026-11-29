@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'live_link.dart';
 import 'omnex_api.dart';
+import 'updates.dart';
 
 enum LinkMode { auto, live, server }
 
@@ -50,8 +51,18 @@ class Hub extends ChangeNotifier {
   LiveLink? _live;
   LiveHost? host;
   bool connecting = false;
+  /// Synced desktop theme (`ui.theme`).
   String? theme;
+  /// 5.5: theme picked on the phone; null follows the desktop.
+  String? themeOverride;
+  /// 5.5: Advanced mode on this phone (adds Stats and PC tabs).
+  bool advanced = false;
+  /// 5.5: an update another device asked this phone to install.
+  UpdateRequest? updateRequest;
+  String version = '';
   Timer? _timer;
+
+  String? get effectiveTheme => themeOverride ?? theme;
 
   bool get live => _live?.base != null;
   String get routeLabel => live ? 'Live · ${_live!.base!.contains('100.') ? 'Tailscale' : 'Wi-Fi'}' : 'Through sync server';
@@ -59,8 +70,18 @@ class Hub extends ChangeNotifier {
   Future<void> start() async {
     final p = await SharedPreferences.getInstance();
     mode = LinkMode.values.firstWhere((m) => m.name == p.getString('link.mode'), orElse: () => LinkMode.auto);
+    themeOverride = p.getString('ui.themeOverride');
+    // New installs start simple; a phone that used Omnex before keeps every tab.
+    advanced = p.getBool('ui.advanced') ?? p.containsKey('device.id');
+    try {
+      version = await Updates.currentVersion();
+    } catch (_) {}
     await refreshLink();
-    _timer = Timer.periodic(const Duration(minutes: 2), (_) => refreshLink());
+    unawaited(checkFleet());
+    _timer = Timer.periodic(const Duration(minutes: 2), (_) {
+      refreshLink();
+      checkFleet();
+    });
   }
 
   @override
@@ -68,6 +89,44 @@ class Hub extends ChangeNotifier {
     _timer?.cancel();
     _live?.close();
     super.dispose();
+  }
+
+  Future<void> setAdvanced(bool v) async {
+    advanced = v;
+    (await SharedPreferences.getInstance()).setBool('ui.advanced', v);
+    notifyListeners();
+  }
+
+  Future<void> setThemeOverride(String? id) async {
+    themeOverride = id;
+    final p = await SharedPreferences.getInstance();
+    if (id == null) {
+      await p.remove('ui.themeOverride');
+    } else {
+      await p.setString('ui.themeOverride', id);
+    }
+    notifyListeners();
+  }
+
+  /// Publishes this phone's version and picks up update requests for it.
+  Future<void> checkFleet() async {
+    try {
+      await Updates.publish(api);
+      final me = await api.deviceId();
+      final (_, req) = await Updates.fleet(api);
+      final p = await SharedPreferences.getInstance();
+      final dismissed = p.getInt('fleet.dismissedAt') ?? 0;
+      final mine = req != null && req.targets.contains(me) && req.at > dismissed && version.isNotEmpty && newer(req.version, version);
+      updateRequest = mine ? req : null;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> dismissUpdateRequest() async {
+    final r = updateRequest;
+    if (r != null) (await SharedPreferences.getInstance()).setInt('fleet.dismissedAt', r.at);
+    updateRequest = null;
+    notifyListeners();
   }
 
   Future<void> setMode(LinkMode m) async {

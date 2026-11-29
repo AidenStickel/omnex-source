@@ -258,7 +258,10 @@ pub async fn installs_status(app: AppHandle) -> AppResult<Vec<InstallStatus>> {
         docker(),
         omnex_mobile(&app),
     );
-    Ok(vec![w, t, o, l, g, cc, cx, n, orr, d, m])
+    let mut all = vec![w, t, o, l, g, cc, cx, n, orr, d, m];
+    // 5.5: switched-off providers (OmniRoute) aren't offered.
+    all.retain(|s| crate::providers::enabled(&s.id));
+    Ok(all)
 }
 
 /// Opens the official download page for one item. Only these fixed URLs.

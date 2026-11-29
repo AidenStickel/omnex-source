@@ -2,6 +2,16 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.5.0 (2026-11-29): Simpler, organized Omnex
+- Simple / Advanced mode (per device, `device.advancedMode`; existing installs start in Advanced, new installs simple). Sidebar lists hubs (src/lib/hubs.ts); merged pages show tabs. Advanced adds Messages, Developer, the chat side panel (limits, today's usage, queue), detail on Overview and the Settings → Advanced tab (Multi-AI defaults, diagnostics, audit log). Ctrl+Shift+A toggles.
+- Settings split into tabs. New Docker card (start Docker, open-with-Omnex toggle) and Devices card.
+- Looks 1–3 from the 2027 roadmap as themes `mica` (new default for new installs), `graphite`, `sand` (src/v55.css), also on the phone; picker grouped Dark / Light.
+- docker_app.rs: opens Docker Desktop at startup on computers that have it (device-local `device.dockerAutoStart`, default on).
+- Private server guide page (AI & Setup → Private server guide; linked from Settings): 12 steps with live checks (Docker, Tailscale, Git, server health), Windows/Mac commands, progress, troubleshooting, security checklist. New `selfhost/tailnet-windows.ps1`. Omnex-Server-Kit.zip (selfhost scripts + schema) attached to releases. Docker is a required install.
+- fleet.rs: each device publishes `fleet.device.<id>` {name, platform, version, at}; `fleet.updateRequest` asks targets to update. Desktops install through the signed updater automatically (FleetPrompt); phones prompt.
+- Phone 5.5: Settings screen, in-app APK update from GitHub (SHA-256 checked when GitHub publishes a digest, Android installer confirms), device list + update all, simple/advanced tabs, theme follows desktop or a chosen look.
+- OmniRoute switched off (providers::DISABLED): unknown to routing, chat, status lists, installs and server controls; its UI is hidden. Fixed a panic path when controlling a disabled provider.
+
 ## 5.4.0 (2026-11-29): Omnex Mobile 2.0
 - Phone app 2.0 (Android): Home, Chat, Stats, Tasks and PC tabs, notifications screen, model picker grouped Local / Subscriptions / API keys, theme follows the desktop `ui.theme` setting.
 - Live link (src-tauri/src/link.rs): HTTPS on port 20130 (configurable) with a self-signed certificate whose SHA-256 fingerprint syncs as `mobile.liveHost` and is pinned by the phone; only loopback/private/Tailscale peers; every request's bearer token is checked against the sync server and must be this PC's account. Routes: hello, status, stats, models, conversations, messages, tasks, control, chat (SSE), chat/cancel.

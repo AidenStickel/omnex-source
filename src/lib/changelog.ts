@@ -11,6 +11,23 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.5.0", date: "2026-11-29", title: "Simpler, organized Omnex",
+    highlights: [
+      "Simple and Advanced modes: Omnex now opens simple and compact with just the essentials. Turn on Advanced (bottom of the sidebar, Settings → General, or Ctrl+Shift+A) for Messages, Developer, a chat side panel with usage limits and your task queue, more detail and diagnostics. Each computer and phone chooses its own mode.",
+      "Pages merged: Usage & Stats (limits and spending), AI & Setup (Connections, Local models, Installs and the new server guide), Developer (Studio and GitHub & skills) and What's New (with the Roadmap).",
+      "Settings now has tabs: General, Appearance, Account & Server, Privacy & Spending, Mobile & Devices and Advanced.",
+      "Three new looks: Mica Violet (the new default for new installs), Graphite Pro and Sand & Ink, on Windows, Mac and the phone. The theme picker is grouped into Dark and Light.",
+      "Private server guide: a step-by-step guide to running your own sync server with Docker and Tailscale, with live checks of what's already done and copyable commands for Windows and Mac. Docker Desktop is now a required install for the server computer.",
+      "Omnex opens Docker Desktop when it starts, so your private server is never down after a restart (turn it off per computer in Settings → Account & Server).",
+      "Update all your devices: when this computer is up to date and others aren't, Omnex asks to update them. Other computers install the update on their own; the phone shows an Update button.",
+      "Phone: a new Settings page (updates, your devices, connection, appearance, notifications, account), update Omnex Mobile from inside the app, simple mode (Home, Chat, Tasks) and Advanced mode (adds Stats and PC), and the three new looks.",
+    ],
+    fixes: [
+      "OmniRoute is switched off for now: it no longer appears in Connections, Local models, Installs, the model pickers or the phone.",
+      "Sync shows \"502 Bad Gateway\" when the server computer's Docker isn't running; the guide and Settings now explain it and can start Docker for you.",
+    ],
+  },
+  {
     version: "5.4.0", date: "2026-11-29", title: "Omnex Mobile 2.0",
     highlights: [
       "Chat from your phone with any model your PC can reach: local models (Ollama, LM Studio), your Claude and ChatGPT subscriptions and API keys. Replies stream live; the privacy firewall, budgets and offline mode still apply.",

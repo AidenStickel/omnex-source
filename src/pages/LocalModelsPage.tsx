@@ -9,6 +9,9 @@ type Download = { id: string; provider: string; model: string; status: string; c
 type Bench = { seconds: number; tokens: number | null; tokensPerSecond: number | null; rateBasis: string };
 import { ModelBrowser } from "../components/ModelBrowser";
 const gib = (n: number) => `${(n / 1024 ** 3).toFixed(1)} GiB`;
+/** 5.5: OmniRoute is switched off for now (src-tauri/src/providers/mod.rs DISABLED). */
+const OMNIROUTE_ENABLED = false;
+
 export function LocalModelsPage() {
   const [gateway, setGateway] = useState<{ installed: boolean; managed: boolean } | null>(null);
   const [gatewayHealth, setGatewayHealth] = useState("Checking gateway…");
@@ -58,18 +61,18 @@ export function LocalModelsPage() {
     const providers = await invoke<{ id: string; detail: string }[]>("provider_status_list");
     setGatewayHealth(providers.find(p => p.id === "omniroute")?.detail ?? "Provider unavailable");
   };
-  useEffect(() => { void refreshGateway().catch(e => setGatewayHealth(errorText(e))); }, []);
+  useEffect(() => { if (OMNIROUTE_ENABLED) void refreshGateway().catch(e => setGatewayHealth(errorText(e))); }, []);
   const [filter, setFilter] = useState("");
   const shown = models.filter(m => !filter.trim() || [m.label, m.id, m.parameters, m.quantization, m.modelType].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
   const startDownload = (model: string) => run(async () => { await invoke("local_download_start", { provider, model }); setDownloads(await invoke("local_downloads")); setNotice(`Downloading ${model}. Progress is under Download by name.`); });
   const estimate = Math.max(0, Number(params) || 0) * 1e9 * Number(bits) / 8 * 1.2;
   return <div className="page integration-page"><div className="row"><h1 className="grow">Local AI Center</h1><LocalTuningButton /></div>
     <p className="muted">Manage downloaded models, monitor memory and compare performance on this computer.</p>
-    <section className="card"><div className="row"><h2 className="grow">OmniRoute gateway</h2><button className="btn" disabled={busy} onClick={() => void run(refreshGateway)}>Check gateway</button><button className="btn" disabled={busy || !gateway?.installed} onClick={() => void run(async () => { try { await invoke("local_server_control", { provider: "omniroute", action: gateway?.managed ? "stop" : "start" }); } finally { await refreshGateway(); } })}>{gateway?.managed ? "Stop managed gateway" : "Start gateway"}</button></div>
+    {OMNIROUTE_ENABLED && <section className="card"><div className="row"><h2 className="grow">OmniRoute gateway</h2><button className="btn" disabled={busy} onClick={() => void run(refreshGateway)}>Check gateway</button><button className="btn" disabled={busy || !gateway?.installed} onClick={() => void run(async () => { try { await invoke("local_server_control", { provider: "omniroute", action: gateway?.managed ? "stop" : "start" }); } finally { await refreshGateway(); } })}>{gateway?.managed ? "Stop managed gateway" : "Start gateway"}</button></div>
       <p role="status">{gatewayHealth}</p><p className="muted">Routes requests through your configured upstream providers. Cloud and offline restrictions still apply, even when the gateway runs on this computer.</p>
       <p className="small muted">Configure its endpoint and optional API key in Connections. Omnex starts an installed server on localhost and stops only its own process. Manage upstream accounts and routing in the OmniRoute dashboard.</p>
       {gateway && !gateway.installed && <p className="small">Install Node.js and OmniRoute separately using <code>npm install -g omniroute</code>, then restart Omnex. No gateway software is downloaded automatically.</p>}
-    </section>
+    </section>}
     {hardware && <div className="grid"><div className="card"><h3>Computer</h3><strong>{hardware.cpu}</strong><p className="muted">{hardware.cores} logical cores · {hardware.architecture}</p></div><div className="card"><h3>System RAM</h3><strong>{gib(hardware.availableRam)} available / {gib(hardware.totalRam)} total</strong><progress aria-label="System RAM used" max={hardware.totalRam} value={hardware.totalRam - hardware.availableRam} /><p className="muted small">Live system reading. Other applications share this memory.</p></div><div className="card"><h3>GPU memory</h3><strong>{models.some(m => m.gpuBytes !== null) ? `${gib(models.reduce((n,m) => n + (m.gpuBytes ?? 0), 0))} allocated to Ollama models` : "Not reported by this runtime"}</strong><p className="muted small">Model allocation is not total GPU capacity or utilization. LM Studio does not report VRAM through this API. Integrated GPUs may share system RAM.</p></div></div>}
     <div className="card"><div className="row"><label className="grow">Runtime<select value={provider} disabled={busy} onChange={e => setProvider(e.target.value)}><option value="ollama">Ollama</option><option value="lmstudio">LM Studio</option></select></label><button className="btn" disabled={busy} onClick={() => void run(refresh)}>Refresh models</button><button className="btn" disabled={busy || !server?.installed} onClick={() => void run(async () => { await invoke("local_server_control", { provider, action: server?.managed ? "stop" : "start" }); setServer(await invoke("local_server_status", { provider })); if (!server?.managed) await refresh(); else setModels([]); })}>{server?.managed ? "Stop managed server" : "Start server"}</button></div>
       <p className="muted small">Uses your localhost endpoint from Connections. Server controls need the installed Ollama or lms CLI. Omnex stops only a server it started; stop an externally running server in its own app.</p>

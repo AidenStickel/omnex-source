@@ -23,7 +23,7 @@ export type InstallInfo = {
   service?: boolean;
 };
 
-export const INSTALLS: InstallInfo[] = [
+const CATALOG: InstallInfo[] = [
   {
     id: "webview2", name: "Microsoft Edge WebView2", icon: "webview2", level: "required",
     tagline: "The web engine that draws the Omnex window on Windows.",
@@ -102,7 +102,7 @@ export const INSTALLS: InstallInfo[] = [
     id: "node", name: "Node.js", icon: "node", level: "optional",
     tagline: "JavaScript runtime that some add-on tools need.",
     about: "Omnex doesn't need Node.js itself, but OmniRoute and the npm install of Codex do. The LTS (long-term support) version is the safe choice.",
-    unlocks: ["Installing and running OmniRoute", "Installing Codex CLI with npm"],
+    unlocks: ["Installing Codex CLI with npm"],
     steps: ["Install the LTS version.", "Restart Omnex so it finds node and npm."],
     winCommand: "winget install OpenJS.NodeJS.LTS",
     macCommand: "brew install node",
@@ -120,15 +120,15 @@ export const INSTALLS: InstallInfo[] = [
     caution: "Some OmniRoute \"free\" providers reuse consumer subscription logins or pool accounts, which may break those providers' terms. You choose which upstream providers to enable.",
   },
   {
-    id: "docker", name: "Docker Desktop", icon: "docker", level: "optional", service: true,
-    tagline: "Runs your self-hosted Omnex sync server. Only on the server PC.",
-    about: "Your Omnex account server (self-hosted Supabase) runs in Docker containers on your main PC. Other computers and your phone don't need Docker; they reach the server through Tailscale.",
-    unlocks: ["Your own Omnex sync server: accounts, sync, files and live sync", "Nightly server backups (2:30 AM)"],
+    id: "docker", name: "Docker Desktop", icon: "docker", level: "required", service: true,
+    tagline: "Runs your private Omnex sync server. Required on the computer that hosts it.",
+    about: "Your Omnex account server (self-hosted Supabase) runs in Docker containers on your main computer. If Docker stops, sync stops (\"502 Bad Gateway\"), so Omnex opens Docker Desktop whenever Omnex starts. Other computers and your phone don't need Docker; they reach the server through Tailscale. Step-by-step setup: AI & Setup → Private server guide.",
+    unlocks: ["Your own Omnex sync server: accounts, sync, files and live sync", "Phone notifications server (ntfy)", "Nightly server backups (2:30 AM)"],
     steps: ["Only on the PC that hosts the server.", "Install Docker Desktop and let it start with Windows.", "The server's containers start automatically; Settings → Sync server → Check server confirms they're live."],
     winCommand: "winget install Docker.DockerDesktop",
     macCommand: "brew install --cask docker",
-    page: { id: "settings", label: "Open sync settings" },
-    tip: "If sync stops working, check that Docker Desktop is running on the server PC.",
+    page: { id: "server", label: "Open the private server guide" },
+    tip: "If sync stops working with 502 Bad Gateway, Docker Desktop isn't running on the server computer. Omnex opens it at startup; turn that off in the guide if you don't host a server here.",
   },
   {
     id: "omnex-mobile", name: "Omnex Mobile (Android)", icon: "omnex-mobile", level: "optional",
@@ -140,6 +140,10 @@ export const INSTALLS: InstallInfo[] = [
     tip: "Automation must be on and global dry run off on the host computer, or phone prompts wait without being sent.",
   },
 ];
+
+/** 5.5: switched-off items (OmniRoute, see src-tauri/src/providers/mod.rs DISABLED) aren't offered. */
+const DISABLED = ["omniroute"];
+export const INSTALLS: InstallInfo[] = CATALOG.filter((i) => !DISABLED.includes(i.id));
 
 export const LEVELS: { id: Level; title: string; hint: string }[] = [
   { id: "required", title: "Required", hint: "Omnex needs these to run" },

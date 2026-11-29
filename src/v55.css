@@ -1,0 +1,410 @@
+/* 5.5: hubs, Advanced/simple mode, private server guide, looks 1-3. */
+
+/* ---------- hub tabs (merged pages) ---------- */
+.hub-tabs {
+  align-self: flex-start;
+  margin: 12px 32px 0;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+}
+.hub-tabs + .page,
+.hub-tabs + * .page {
+  padding-top: 12px;
+}
+
+/* ---------- Advanced mode switch ---------- */
+.mode-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+.mode-toggle:hover {
+  background: var(--bg-elev-2);
+  color: var(--text);
+}
+.mode-toggle.compact {
+  justify-content: center;
+  padding: 6px;
+}
+.mode-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  flex: 0 0 auto;
+  border-radius: 99px;
+  background: var(--border);
+  transition: background 0.15s;
+}
+.mode-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.15s;
+}
+.mode-toggle.on .mode-track {
+  background: var(--accent);
+}
+.mode-toggle.on .mode-knob {
+  transform: translateX(12px);
+  background: var(--accent-contrast, #fff);
+}
+.mode-toggle.on {
+  color: var(--text);
+}
+
+/* ---------- simple mode: compact ---------- */
+:root[data-mode="simple"] .app {
+  grid-template-columns: 188px 1fr;
+}
+:root[data-mode="simple"] .sidebar {
+  padding: 10px 8px;
+  gap: 2px;
+}
+:root[data-mode="simple"] .brand {
+  padding: 2px 6px 10px;
+}
+:root[data-mode="simple"] .nav-item,
+:root[data-mode="simple"] .mode-toggle,
+:root[data-mode="simple"] .offline-toggle {
+  padding: 6px 8px;
+}
+:root[data-mode="simple"] .page {
+  padding: 18px 22px;
+  max-width: 1040px;
+}
+:root[data-mode="simple"] .hub-tabs {
+  margin: 10px 22px 0;
+}
+:root[data-mode="simple"] .card {
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+}
+:root[data-mode="simple"] .page h1 {
+  font-size: 22px;
+}
+:root[data-mode="simple"] .grid {
+  gap: 12px;
+}
+/* Details only shown in Advanced mode. */
+:root[data-mode="simple"] .adv-only {
+  display: none !important;
+}
+
+/* ---------- settings tabs ---------- */
+.settings-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 0 14px;
+  flex-wrap: wrap;
+}
+
+/* ---------- private server guide ---------- */
+.guide-page .page-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  justify-content: space-between;
+}
+.guide-summary .bar {
+  height: 8px;
+  border-radius: 6px;
+  background: var(--bg-elev-2);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.guide-summary .bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+.guide-checks {
+  gap: 8px;
+  margin-top: 10px;
+}
+.guide-check {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 99px;
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.guide-check.ok {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+.guide-check.bad {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+}
+.guide-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.guide-step.done {
+  opacity: 0.72;
+}
+.guide-step-head {
+  gap: 10px;
+}
+.guide-title {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+  padding: 2px 0;
+}
+.guide-num {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent-soft);
+  font-size: 12px;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+.guide-body {
+  margin: 10px 0 0 34px;
+}
+.guide-body li {
+  margin: 4px 0;
+}
+.guide-cmd {
+  margin: 6px 0 10px;
+}
+.guide-how {
+  margin-top: 10px;
+}
+.guide-trouble dt {
+  font-weight: 600;
+  margin-top: 10px;
+}
+.guide-trouble dd {
+  margin: 2px 0 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+.fleet-offer {
+  flex-wrap: wrap;
+}
+
+/* ---------- theme picker groups ---------- */
+.theme-group-title {
+  margin: 14px 0 8px;
+  font-size: 12px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+/* ===================== Look #1 Mica Violet (Windows 11 Fluent, dark Mica) ===================== */
+:root[data-theme="mica"] {
+  --bg: #1f1d24;
+  --bg-elev: #2a2830;
+  --bg-elev-2: #34313b;
+  --border: #3b3843;
+  --text: #f3f2f6;
+  --text-muted: #a9a6b3;
+  --accent: #9d6bff;
+  --accent-soft: #b794ff;
+  --accent-deep: #3a1f6e;
+  --accent-contrast: #ffffff;
+  --danger: #ff6b81;
+  --ok: #6ccb8f;
+  --warn: #f2c66d;
+  --user-bubble: #3d2f63;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+:root[data-theme="mica"] body {
+  font-family: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  background: radial-gradient(120% 80% at 0% 0%, #2b2436 0%, #1f1d24 55%) fixed;
+}
+:root[data-theme="mica"] .sidebar {
+  background: transparent;
+  border-right-color: transparent;
+}
+:root[data-theme="mica"] .nav-item.active {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 3px 0 0 var(--accent-soft);
+}
+:root[data-theme="mica"] .card,
+:root[data-theme="mica"] .modal {
+  border-radius: 8px;
+  background: rgba(42, 40, 48, 0.86);
+}
+:root[data-theme="mica"] .btn,
+:root[data-theme="mica"] .input,
+:root[data-theme="mica"] .select,
+:root[data-theme="mica"] textarea {
+  border-radius: 6px;
+}
+:root[data-theme="mica"] .btn-primary {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft);
+  color: #1b1030;
+}
+
+/* ===================== Look #2 Graphite Pro (dense pro tool) ===================== */
+:root[data-theme="graphite"] {
+  --bg: #17181b;
+  --bg-elev: #1e1f23;
+  --bg-elev-2: #26282d;
+  --border: #2c2e34;
+  --text: #e6e6ea;
+  --text-muted: #8c8f99;
+  --accent: #8b5cf6;
+  --accent-soft: #a78bfa;
+  --accent-deep: #2e1d5c;
+  --accent-contrast: #ffffff;
+  --danger: #f05d6c;
+  --ok: #4fc28a;
+  --warn: #e0b44c;
+  --user-bubble: #2b2540;
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+:root[data-theme="graphite"] body {
+  font-size: 13px;
+}
+:root[data-theme="graphite"] .sidebar {
+  background: #141518;
+}
+:root[data-theme="graphite"] .card,
+:root[data-theme="graphite"] .modal {
+  border-radius: 6px;
+}
+:root[data-theme="graphite"] .btn,
+:root[data-theme="graphite"] .input,
+:root[data-theme="graphite"] .select,
+:root[data-theme="graphite"] textarea,
+:root[data-theme="graphite"] .nav-item {
+  border-radius: 5px;
+}
+:root[data-theme="graphite"] .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+/* ===================== Look #3 Sand & Ink (warm paper, plum ink, serif headings) ===================== */
+:root[data-theme="sand"] {
+  --bg: #f4efe6;
+  --bg-elev: #fbf8f2;
+  --bg-elev-2: #efe7da;
+  --border: #e2d7c5;
+  --text: #2b1d3a;
+  --text-muted: #7a6b80;
+  --accent: #5b2a86;
+  --accent-soft: #7c46ab;
+  --accent-deep: #2e1046;
+  --accent-contrast: #ffffff;
+  --danger: #b83a4b;
+  --ok: #2f8a5b;
+  --warn: #a8731a;
+  --user-bubble: #eadff3;
+  --shadow: 0 1px 3px rgba(60, 40, 20, 0.08);
+  color-scheme: light;
+}
+:root[data-theme="sand"] .sidebar {
+  background: #f8f3ea;
+}
+:root[data-theme="sand"] h1,
+:root[data-theme="sand"] h2,
+:root[data-theme="sand"] h3,
+:root[data-theme="sand"] .brand-name {
+  font-family: Georgia, "Times New Roman", serif;
+}
+:root[data-theme="sand"] .card,
+:root[data-theme="sand"] .modal {
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+:root[data-theme="sand"] .btn,
+:root[data-theme="sand"] .input,
+:root[data-theme="sand"] .select,
+:root[data-theme="sand"] textarea {
+  border-radius: 10px;
+}
+:root[data-theme="sand"] .btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+:root[data-theme="sand"] .seg button.on {
+  color: #fff;
+}
+
+/* ---------- Advanced mode: chat side panel ---------- */
+.chat-layout.with-side {
+  grid-template-columns: 260px 1fr 250px;
+}
+.chat-side {
+  border-left: 1px solid var(--border);
+  background: var(--bg-elev);
+  padding: 14px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+.chat-side-title {
+  font-size: 11px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.chat-side-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+}
+.chat-side-row .ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+@media (max-width: 1100px) {
+  .chat-layout.with-side {
+    grid-template-columns: 220px 1fr;
+  }
+  .chat-side {
+    display: none;
+  }
+}

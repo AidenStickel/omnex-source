@@ -250,7 +250,7 @@ pub fn usage_meter(db: State<'_, Db>) -> AppResult<Vec<ProviderUsage>> {
         Ok(rows)
     })?;
     let mut out = Vec::new();
-    for d in providers::PROVIDERS {
+    for d in providers::active() {
         let row = rows.iter().find(|r| r.0 == d.id);
         let limit = active.iter().find(|l| l.provider_id == d.id).cloned();
         if row.is_none() && limit.is_none() {

@@ -68,7 +68,7 @@ export function CommandPanel(props: NavProps) {
     },
     { label: props.offline ? "Go online" : "Go offline (block cloud)", keys: "", run: props.onToggleOffline },
   ];
-  const nav = allNav(props.devMode);
+  const nav = allNav(props.devMode, props.advanced);
 
   // Command-line results: pages, conversations, actions.
   const results = useMemo(() => {

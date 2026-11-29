@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { Intro } from "./components/Intro";
 import { UpdateDialog } from "./components/UpdateDialog";
@@ -19,6 +19,7 @@ import { LocalModelsPage } from "./pages/LocalModelsPage";
 import { GitHubPage } from "./pages/GitHubPage";
 import "./integrations.css";
 import "./studio.css";
+import "./v55.css";
 import { StudioPage } from "./pages/StudioPage";
 import { InstallsPage } from "./pages/InstallsPage";
 import { AutomationPage } from "./pages/AutomationPage";
@@ -32,6 +33,9 @@ import { LoginPage } from "./pages/LoginPage";
 import { UsagePage } from "./pages/UsagePage";
 import { RoadmapPage } from "./pages/RoadmapPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { ServerGuidePage } from "./pages/ServerGuidePage";
+import { FleetPrompt } from "./components/FleetPrompt";
+import { hubOf } from "./lib/hubs";
 import { NotificationCenter } from "./components/NotificationCenter";
 import { notifications } from "./lib/notify";
 import { PROFILE_CHANGED, type Profile } from "./lib/account";
@@ -129,7 +133,9 @@ export default function App() {
     if (page === "developer" && !settings.devMode) setPage("settings");
   }, [page, settings.devMode]);
 
-  // Ctrl+1..9 jumps to the first nine sections in sidebar order.
+  const advancedRef = useRef(settings.advancedMode);
+  advancedRef.current = settings.advancedMode;
+  // Ctrl+1..9 jumps to the first nine sections in sidebar order; Ctrl+Shift+A toggles Advanced mode.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       // F11 toggles full screen for this session (Settings → Display sets the launch default).
@@ -138,9 +144,14 @@ export default function App() {
         void center.fullscreen(null, false).catch(() => {});
         return;
       }
+      if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        window.dispatchEvent(new Event("omnex:toggle-advanced"));
+        return;
+      }
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;
       const n = Number(e.key);
-      const items = allNav(false);
+      const items = allNav(false, advancedRef.current);
       if (n >= 1 && n <= items.length) {
         e.preventDefault();
         setPage(items[n - 1].id);
@@ -149,6 +160,12 @@ export default function App() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, []);
+
+  useEffect(() => {
+    const t = () => void set("advancedMode", !advancedRef.current);
+    window.addEventListener("omnex:toggle-advanced", t);
+    return () => window.removeEventListener("omnex:toggle-advanced", t);
+  }, [set]);
 
   const [replay, setReplay] = useState(false);
   useEffect(() => {
@@ -167,15 +184,18 @@ export default function App() {
 
   const layout = layoutFor(settings.theme);
   const navProps: NavProps = {
-    // 5.2: Multi-AI lives inside AI Chat, so the nav highlights AI Chat for both.
-    page: page === "multi" ? "chat" : page,
+    // 5.5: the nav highlights the hub a page belongs to (Multi-AI is inside AI Chat).
+    page: hubOf(page)?.id ?? page,
     onNavigate: setPage,
     devMode: settings.devMode,
     hasUnreadNews: unreadNews,
     version,
     offline: settings.offlineEnabled,
     onToggleOffline: () => void set("offlineEnabled", !settings.offlineEnabled),
+    advanced: settings.advancedMode,
+    onToggleAdvanced: () => void set("advancedMode", !settings.advancedMode),
   };
+  const hub = hubOf(page);
 
   const replayIntro = () => {
     setReplay(true);
@@ -242,6 +262,17 @@ export default function App() {
             </div>
           )}
           <UpdateDialog u={updater} currentVersion={version} />
+          {!SECONDARY && <FleetPrompt updater={updater} version={version} />}
+          {hub?.tabs && (
+            <div className="seg hub-tabs" role="tablist" aria-label={hub.label}>
+              {hub.tabs.map((t) => (
+                <button key={t.id} role="tab" aria-selected={page === t.id} className={page === t.id ? "on" : ""} onClick={() => setPage(t.id)}>
+                  {t.icon && <span aria-hidden>{t.icon} </span>}
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
           {page === "overview" && <OverviewPage onNavigate={setPage} />}
           {/* Chat stays mounted so streams and split panes survive navigation. */}
           <div hidden={page !== "chat" && page !== "multi"} className="chat-host chat-hub">
@@ -277,6 +308,7 @@ export default function App() {
           {page === "usage" && <UsagePage />}
           {page === "roadmap" && <RoadmapPage version={version} />}
           {page === "profile" && <ProfilePage />}
+          {page === "server" && <ServerGuidePage />}
           {page === "developer" && settings.devMode && (
             <DeveloperPage updater={updater} onReplayIntro={replayIntro} />
           )}

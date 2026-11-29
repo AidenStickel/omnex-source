@@ -70,8 +70,22 @@ pub fn is_subscription(d: &ProviderDef) -> bool {
     matches!(d.api, Api::CliClaude | Api::CliCodex)
 }
 
+/// 5.5: providers switched off for now (owner's request, 2026-11-29). A disabled
+/// provider is unknown everywhere: not listed, not routable, no chats, no
+/// server controls. Remove it from this list to bring it back.
+pub const DISABLED: &[&str] = &["omniroute"];
+
+pub fn enabled(id: &str) -> bool {
+    !DISABLED.contains(&id)
+}
+
+/// Enabled providers.
+pub fn active() -> impl Iterator<Item = &'static ProviderDef> {
+    PROVIDERS.iter().filter(|p| enabled(p.id))
+}
+
 pub fn def(id: &str) -> Option<&'static ProviderDef> {
-    PROVIDERS.iter().find(|p| p.id == id)
+    active().find(|p| p.id == id)
 }
 
 /// True when `endpoint` points at this computer.

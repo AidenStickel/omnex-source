@@ -8,6 +8,7 @@ import 'home.dart';
 import 'hub.dart';
 import 'omnex_api.dart';
 import 'pc.dart';
+import 'settings.dart';
 import 'stats.dart';
 import 'tasks.dart';
 import 'theme.dart';
@@ -50,7 +51,7 @@ class _OmnexMobileState extends State<OmnexMobile> {
 
   @override
   Widget build(BuildContext context) {
-    final p = paletteFor(_hub.theme);
+    final p = paletteFor(_hub.effectiveTheme);
     return HubScope(
       hub: _hub,
       child: PaletteScope(
@@ -157,15 +158,25 @@ class Shell extends StatefulWidget {
 }
 
 class _ShellState extends State<Shell> {
-  int _tab = 0;
+  /// Current tab by name, so switching Advanced mode keeps you on the same screen.
+  String _tab = 'home';
 
-  void go(int i) => setState(() => _tab = i);
+  void go(int i) => setState(() => _tab = const ['home', 'chat', 'stats', 'tasks', 'pc'][i]);
 
   @override
   Widget build(BuildContext context) {
     final hub = HubScope.of(context);
     final p = PaletteScope.of(context);
-    final tabs = [HomeTab(onGo: go), const ChatTab(), const StatsTab(), const TasksTab(), const PcTab()];
+    // 5.5: simple mode shows Home, Chat, Tasks; Advanced adds Stats and PC.
+    final all = <String, (Widget, NavigationDestination)>{
+      'home': (HomeTab(onGo: go), const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home')),
+      'chat': (const ChatTab(), const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Chat')),
+      'stats': (const StatsTab(), const NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Stats')),
+      'tasks': (const TasksTab(), const NavigationDestination(icon: Icon(Icons.task_alt_outlined), selectedIcon: Icon(Icons.task_alt), label: 'Tasks')),
+      'pc': (const PcTab(), const NavigationDestination(icon: Icon(Icons.computer_outlined), selectedIcon: Icon(Icons.computer), label: 'PC')),
+    };
+    final ids = hub.advanced ? const ['home', 'chat', 'stats', 'tasks', 'pc'] : const ['home', 'chat', 'tasks'];
+    final index = ids.contains(_tab) ? ids.indexOf(_tab) : 0;
     return Scaffold(
       appBar: AppBar(
         title: brand(size: 22),
@@ -180,25 +191,18 @@ class _ShellState extends State<Shell> {
             icon: const Icon(Icons.notifications_none),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
           ),
-          PopupMenuButton<String>(
-            onSelected: (v) {
-              if (v == 'out') Supabase.instance.client.auth.signOut();
-            },
-            itemBuilder: (_) => const [PopupMenuItem(value: 'out', child: Text('Sign out'))],
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
           ),
         ],
       ),
-      body: IndexedStack(index: _tab, children: tabs),
+      body: IndexedStack(index: index, children: [for (final id in ids) all[id]!.$1]),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: go,
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Chat'),
-          NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Stats'),
-          NavigationDestination(icon: Icon(Icons.task_alt_outlined), selectedIcon: Icon(Icons.task_alt), label: 'Tasks'),
-          NavigationDestination(icon: Icon(Icons.computer_outlined), selectedIcon: Icon(Icons.computer), label: 'PC'),
-        ],
+        selectedIndex: index,
+        onDestinationSelected: (i) => setState(() => _tab = ids[i]),
+        destinations: [for (final id in ids) all[id]!.$2],
       ),
     );
   }

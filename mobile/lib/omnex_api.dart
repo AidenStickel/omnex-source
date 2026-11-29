@@ -123,6 +123,9 @@ class OmnexApi {
 
   SupabaseClient get _c => Supabase.instance.client;
 
+  /// The signed-in account's email.
+  String get email => _c.auth.currentUser?.email ?? '';
+
   Future<String> deviceId() async {
     final p = await SharedPreferences.getInstance();
     var id = p.getString('device.id');
@@ -297,6 +300,33 @@ class OmnexApi {
     return rows
         .map((r) => Limit(r['key'] as String, (r['data']['reset_at'] ?? 0) as int, (r['data']['exact'] ?? 0) == 1, (r['data']['reason'] ?? '') as String))
         .toList();
+  }
+
+  /// Synced settings whose key starts with [prefix].
+  Future<Map<String, String>> settingsWithPrefix(String prefix) async {
+    final rows = await _c.from('omnex_rows').select('key,data').eq('tbl', 'settings').eq('deleted', false).like('key', '$prefix%');
+    return {
+      for (final r in rows)
+        if (r['data'] is Map) r['key'] as String: (r['data']['value'] ?? '').toString()
+    };
+  }
+
+  /// Writes a synced setting (5.5: `fleet.device.<id>`, `fleet.updateRequest`).
+  Future<void> pushSetting(String key, String value) async {
+    if (!key.startsWith('fleet.')) throw ArgumentError('The phone only writes fleet settings.');
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _c.rpc('omnex_push', params: {
+      'rows': [
+        {
+          'tbl': 'settings',
+          'key': key,
+          'data': {'key': key, 'value': value, 'updated_at': now},
+          'deleted': false,
+          'ts': now,
+          'device': await deviceId()
+        }
+      ]
+    });
   }
 
   /// Relays a chat or PC control through the sync server (no live link).

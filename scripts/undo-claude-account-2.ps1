@@ -16,7 +16,7 @@
   bring it back.
 
   Optional, only if that session already published 5.2:
-    -AlsoRemoveRelease   deletes the v5.4.0 and v5.2.0 GitHub releases and
+    -AlsoRemoveRelease   deletes the v5.5.0, v5.4.0 and v5.2.0 GitHub releases and
                          tags, so the update feed points to 4.10.0 again.
     -AlsoResetGitHub     also resets the private source repo's main branch on
                          GitHub (force push). Only needed if that work was pushed.
@@ -43,7 +43,7 @@ $Memory = if ($env:OMNEX_UNDO_MEMORY) { $env:OMNEX_UNDO_MEMORY } else { Join-Pat
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
-function Step($n, $text) { Write-Host "[$n/8] $text" -ForegroundColor Cyan }
+function Step($n, $text) { Write-Host "[$n/9] $text" -ForegroundColor Cyan }
 
 git rev-parse --verify --quiet "$BackupBranch" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Backup branch $BackupBranch is missing; nothing was changed." }
@@ -85,7 +85,7 @@ if (Test-Path $Memory) {
         if ($LASTEXITCODE -ne 0) { throw "Could not restore memory file $f" }
     }
     # Memory notes this session created (they did not exist before).
-    foreach ($f in @('feedback-design-concepts.md', 'omnex-decisions-2026-11-29.md')) {
+    foreach ($f in @('feedback-design-concepts.md', 'omnex-decisions-2026-11-29.md', 'omnex-decisions-5-5.md')) {
         $p = Join-Path $Memory $f
         if (Test-Path $p) { Remove-Item $p -Force }
     }
@@ -93,7 +93,7 @@ if (Test-Path $Memory) {
 
 Step 5 'Published release'
 if ($AlsoRemoveRelease) {
-    foreach ($v in @('v5.4.0', 'v5.2.0')) {
+    foreach ($v in @('v5.5.0', 'v5.4.0', 'v5.2.0')) {
         gh release view $v -R AidenStickel/Omnex *> $null
         if ($LASTEXITCODE -eq 0) {
             gh release delete $v -R AidenStickel/Omnex --cleanup-tag --yes
@@ -103,7 +103,7 @@ if ($AlsoRemoveRelease) {
         git push origin ":refs/tags/$v" 2>$null | Out-Null
     }
     Write-Host '      The update feed is back to 4.10.0.'
-} else { Write-Host '      Skipped (use -AlsoRemoveRelease if 5.2 or 5.4 was published).' }
+} else { Write-Host '      Skipped (use -AlsoRemoveRelease if 5.2, 5.4 or 5.5 was published).' }
 
 Step 6 'GitHub source repo'
 if ($AlsoResetGitHub) {
@@ -135,6 +135,15 @@ if (-not (Test-Path $ts)) { $ts = 'tailscale' }
 docker rm -f omnex-ntfy 2>$null | Out-Null
 docker volume rm omnex-ntfy-cache 2>$null | Out-Null
 Write-Host '      Removed the omnex-ntfy container, its data and its Tailscale address (if they existed).'
+
+Step 9 'Docker Desktop start-at-sign-in (5.5)'
+# That session turned on Docker Desktop's "Start when you sign in" (AutoStart).
+$dockerSettings = Join-Path $env:APPDATA 'Docker\settings-store.json'
+if (Test-Path $dockerSettings) {
+    $text = [IO.File]::ReadAllText($dockerSettings)
+    [IO.File]::WriteAllText($dockerSettings, ($text -replace '"AutoStart":\s*true', '"AutoStart": false'))
+    Write-Host '      Docker Desktop no longer starts at sign-in (it was off before).'
+} else { Write-Host '      Docker Desktop settings not found; nothing to change.' }
 
 Write-Host ''
 Write-Host 'Done. Omnex is back to where it was before the second Claude account.' -ForegroundColor Green

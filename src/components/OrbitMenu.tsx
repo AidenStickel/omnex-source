@@ -29,7 +29,7 @@ export function OrbitMenu(props: NavProps) {
   const status = useShellStatus();
   const hub = useRef<HTMLButtonElement>(null);
   const ring = useRef<HTMLDivElement>(null);
-  const items = allNav(props.devMode);
+  const items = allNav(props.devMode, props.advanced);
 
   useEffect(() => {
     try {

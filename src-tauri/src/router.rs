@@ -315,7 +315,7 @@ pub fn candidates(app: &AppHandle) -> Vec<Candidate> {
     let has_key = |d: &providers::ProviderDef| !d.needs_key || crate::security::status(d.id).map(|s| s.stored).unwrap_or(false);
     let mut out: Vec<Candidate> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
-    for d in providers::PROVIDERS {
+    for d in providers::active() {
         let ep = gateway::endpoint(&db, d);
         let models = if d.kind == Kind::Mock {
             providers::mock_models()

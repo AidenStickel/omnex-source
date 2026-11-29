@@ -14,6 +14,13 @@ const warn = Color(0xFFFFC66D);
 const bad = Color(0xFFFF8A80);
 
 const palettes = <String, OmnexPalette>{
+  // 5.5: new looks 1-3 (Mica Violet is the default for new installs).
+  'mica': OmnexPalette('mica', 'Mica Violet', Brightness.dark, Color(0xFF1F1D24), Color(0xFF2A2830), Color(0xFFB794FF), Color(0xFF9D6BFF),
+      Color(0xFFF3F2F6), Color(0x99F3F2F6)),
+  'graphite': OmnexPalette('graphite', 'Graphite Pro', Brightness.dark, Color(0xFF17181B), Color(0xFF1E1F23), Color(0xFFA78BFA), Color(0xFF8B5CF6),
+      Color(0xFFE6E6EA), Color(0x99E6E6EA)),
+  'sand': OmnexPalette('sand', 'Sand & Ink', Brightness.light, Color(0xFFF4EFE6), Color(0xFFFBF8F2), Color(0xFF5B2A86), Color(0xFF7C46AB),
+      Color(0xFF2B1D3A), Color(0x992B1D3A)),
   'dark': OmnexPalette('dark', 'Omnex Dark', Brightness.dark, Color(0xFF0F0D17), Color(0xFF1F1B31), Color(0xFFB384F8), Color(0xFF8B3DF0),
       Color(0xFFECE9F6), Color(0x99ECE9F6)),
   'light': OmnexPalette('light', 'Light', Brightness.light, Color(0xFFF6F4FB), Color(0xFFFFFFFF), Color(0xFF7A2BE0), Color(0xFF9A5CF0),

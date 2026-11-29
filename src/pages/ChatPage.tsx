@@ -34,6 +34,8 @@ function ago(ms: number) {
 
 const ALL = "__all__";
 
+import { ChatSidePanel } from "../components/ChatSidePanel";
+
 export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWindow: boolean; layout?: Layout }) {
   const { settings, set } = useSettings();
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -200,8 +202,9 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
     }
   }
 
+  const showSide = settings.advancedMode && !secondaryWindow && (layout === "sidebar" || layout === "rail");
   return (
-    <div className={"chat-layout" + (layout === "topbar" ? " bento-grid" : "")}>
+    <div className={"chat-layout" + (layout === "topbar" ? " bento-grid" : "") + (showSide ? " with-side" : "")}>
       {layout === "topbar" && (
         <BentoTiles
           modelKey={bentoModel}
@@ -364,6 +367,8 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
           ))}
         </div>
       </div>
+
+      {showSide && <ChatSidePanel />}
 
       {confirm && (
         <ConfirmDialog

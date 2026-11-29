@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, automation, formatUsd, type AppInfo, type AutomationStatus, type Conversation, type UsageSummary } from "../lib/api";
 import { KIND_LABEL, useProviders } from "../lib/providers";
 import type { Page } from "../components/Sidebar";
+import { useSettings } from "../lib/settings";
 
 export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -9,6 +10,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
   const [sched, setSched] = useState<AutomationStatus | null>(null);
   const [usage, setUsage] = useState<UsageSummary | null>(null);
   const { statuses } = useProviders();
+  const advanced = useSettings().settings.advancedMode;
 
   useEffect(() => {
     api.appInfo().then(setInfo).catch(() => {});
@@ -28,11 +30,12 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
         <div className="card">
           <h3>Providers</h3>
           <ul className="list">
-            {statuses.map((p) => (
+            {/* Simple mode: only the AIs you can use right now. */}
+            {statuses.filter((p) => advanced || (p.available && !p.blockedByOffline)).map((p) => (
               <li key={p.id}>
                 <span className={"status-dot " + (p.available && !p.blockedByOffline ? "ok" : "off")} />
                 {p.label} <span className={"badge badge-" + p.kind}>{KIND_LABEL[p.kind]}</span>
-                <span className="muted small"> {p.blockedByOffline ? "blocked (offline)" : p.detail}</span>
+                {advanced && <span className="muted small"> {p.blockedByOffline ? "blocked (offline)" : p.detail}</span>}
               </li>
             ))}
           </ul>
@@ -48,7 +51,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
             <ul className="list">
               {recent.map((c) => (
                 <li key={c.id}>
-                  {c.title} <span className="muted small">· {c.model} · {c.messageCount} messages</span>
+                  {c.title} <span className="muted small">· {c.model}{advanced ? ` · ${c.messageCount} messages` : ""}</span>
                 </li>
               ))}
             </ul>
@@ -73,11 +76,11 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
               {b.unpricedRequests > 0 && <p className="muted small">{b.unpricedRequests} cloud request(s) had no price set.</p>}
             </>
           )}
-          <button className="btn btn-sm" onClick={() => onNavigate("analytics")}>
-            Usage details
+          <button className="btn btn-sm" onClick={() => onNavigate("usage")}>
+            Usage & Stats
           </button>
         </div>
-        <div className="card">
+        <div className="card adv-only">
           <h3>Local storage</h3>
           {info && (
             <dl className="kv">
@@ -97,7 +100,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
           <p>
             Status: <strong>{sched?.enabled ? "On" : "Off"}</strong>
           </p>
-          <p className="muted small">
+          <p className="muted small adv-only">
             {sched ? `${sched.dryRun ? "Dry run · " : ""}${sched.healthy ? "worker healthy" : "worker not responding"} · ${Object.entries(sched.counts).map(([k, v]) => `${v} ${k.replace("_", " ")}`).join(", ") || "no tasks"}` : ""}
           </p>
           <button className="btn btn-sm" onClick={() => onNavigate("automation")}>

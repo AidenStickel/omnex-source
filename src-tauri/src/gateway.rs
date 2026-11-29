@@ -167,7 +167,7 @@ pub async fn provider_status_list(app: AppHandle) -> AppResult<Vec<ProviderStatu
     let db = app.state::<Db>();
     let off = offline(&db);
     let mut out = Vec::new();
-    for d in providers::PROVIDERS {
+    for d in providers::active() {
         let ep = endpoint(&db, d);
         let has_key = (d.needs_key || d.id == "omniroute") && key_for(&db,d).map(|s|s.is_some()).unwrap_or(false);
         let cli_tool = providers::cli::Tool::of(d.api);

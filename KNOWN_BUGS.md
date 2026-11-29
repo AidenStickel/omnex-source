@@ -19,6 +19,10 @@
 | Phone app | The live link has been tested end to end with a local HTTPS server and the PC-side serve test, but not yet from a real phone to the real PC. Windows may ask to allow Omnex on private networks the first time. | Test on the phone |
 | Phone app | Push notifications need the ntfy app on the phone and `selfhost\ntfy-setup.ps1` run once on the PC. They only arrive while the phone is on the tailnet. | — |
 | Phone app | Chat attachments (images, files) and voice aren't on the phone yet. | 5.6+ |
+| Updates | "Update all devices" makes other computers install only while Omnex is open on them, and only once that version is on GitHub. Phones always need you to tap Install (Android rule). Devices on 5.4 or older don't report their version until they're updated once by hand. | By design |
+| Phone app | In-app updates need "Install unknown apps" allowed for Omnex the first time; Android shows that prompt. | — |
+| OmniRoute | Switched off for now (owner's request). Bring it back by removing it from DISABLED in src-tauri/src/providers/mod.rs and src/lib/installCatalog.ts, and OMNIROUTE_ENABLED in LocalModelsPage. | Later |
+| Looks | Looks 1–3 change colors, fonts and shapes; their alternative layouts from the roadmap PDF aren't used (owner's choice). | — |
 | Installs | Omnex only detects software and opens official download pages; it doesn't install anything itself. Some tools need an Omnex restart before they're detected. | By design |
 | Local AI | The popular Ollama list was checked on 2026-11-29 and doesn't update by itself; Hugging Face search is live. | Refresh with each release |
 | Usage alerts | Only Claude Code, Codex and API keys are detected. The claude.ai website and the ChatGPT app can't be read. | By design |

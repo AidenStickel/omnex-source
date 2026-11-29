@@ -136,7 +136,7 @@ export function WorkbenchShell(props: NavProps) {
   const [projects, setProjects] = useState<Project[]>([]);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [panelOpen, setPanelOpen] = useState(readPanelOpen);
-  const nav = allNav(props.devMode);
+  const nav = allNav(props.devMode, props.advanced);
   const go = (p: Page) => props.onNavigate(p);
 
   useEffect(() => {

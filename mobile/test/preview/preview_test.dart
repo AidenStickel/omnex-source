@@ -14,6 +14,8 @@ import 'package:omnex_mobile/live_link.dart';
 import 'package:omnex_mobile/main.dart';
 import 'package:omnex_mobile/omnex_api.dart';
 import 'package:omnex_mobile/pc.dart';
+import 'package:omnex_mobile/settings.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:omnex_mobile/theme.dart';
 import 'package:omnex_mobile/ui.dart';
 
@@ -117,8 +119,10 @@ final groups = [
 ];
 
 class FakeHub extends Hub {
-  FakeHub(String t) {
+  FakeHub(String t, {bool adv = true}) {
     theme = t;
+    advanced = adv;
+    version = '5.5.0';
     host = LiveHost('DESKTOP-O4RSLTS', 'ab:cd:ef:01:23:45:67:89:ab:cd:ef:01:23:45:67:89', 20130, now,
         [(kind: 'tailscale', ip: '100.88.1.4'), (kind: 'wifi', ip: '192.168.1.42')]);
   }
@@ -153,6 +157,16 @@ class FakeHub extends Hub {
 class FakeApi extends OmnexApi {
   FakeApi() : super.base();
   @override
+  Future<String> deviceId() async => 'phone-1';
+  @override
+  String get email => 'you@example.com';
+  @override
+  Future<Map<String, String>> settingsWithPrefix(String prefix) async => {
+        'fleet.device.phone-1': '{"name":"Pixel 9","platform":"android","version":"5.5.0","at":$now}',
+        'fleet.device.pc1': '{"name":"DESKTOP-O4RSLTS","platform":"windows","version":"5.5.0","at":$now}',
+        'fleet.device.mac1': '{"name":"news-macbook-pro","platform":"mac","version":"5.4.0","at":$now}',
+      };
+  @override
   Future<List<PhoneRequest>> requests() async => [
         PhoneRequest('r1', 'Weekly research digest', 'Summarize...', 'accepted', 't2', null, ago(const Duration(hours: 2))),
         PhoneRequest('r2', '', 'Check the Mac build logs', 'new', null, null, ago(const Duration(minutes: 1))),
@@ -185,6 +199,7 @@ Widget app(Hub hub, Widget home) {
 void main() {
   setUpAll(() async {
     OmnexApi.instance = FakeApi();
+    SharedPreferences.setMockInitialValues({'device.name': 'Pixel 9'});
     await loadFonts();
   });
 
@@ -220,4 +235,7 @@ void main() {
   testWidgets('notifications', (t) => shot(t, '8-notifications', app(FakeHub('dark'), const NotificationsScreen())));
   testWidgets('bento theme', (t) => shot(t, '9-home-bento', app(FakeHub('bento'), const Shell())));
   testWidgets('light theme', (t) => shot(t, '10-stats-light', app(FakeHub('light'), const Shell()), tab: 'Stats'));
+  testWidgets('simple mode, Mica Violet', (t) => shot(t, '11-simple-home-mica', app(FakeHub('mica', adv: false), const Shell())));
+  testWidgets('settings', (t) => shot(t, '12-settings', app(FakeHub('mica'), const SettingsScreen())));
+  testWidgets('sand & ink', (t) => shot(t, '13-tasks-sand', app(FakeHub('sand', adv: false), const Shell()), tab: 'Tasks'));
 }

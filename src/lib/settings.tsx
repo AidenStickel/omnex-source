@@ -4,8 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { listen } from "@tauri-apps/api/event";
 import { api, OFFLINE_CHANGED } from "./api";
 
-export type Theme = "dark" | "light" | "oled" | "aurora" | "bento" | "synthwave" | "orbit" | "workbench";
-export const THEMES: Theme[] = ["dark", "light", "oled", "aurora", "bento", "synthwave", "orbit", "workbench"];
+export type Theme = "dark" | "light" | "oled" | "aurora" | "bento" | "synthwave" | "orbit" | "workbench" | "mica" | "graphite" | "sand";
+export const THEMES: Theme[] = ["dark", "light", "oled", "aurora", "bento", "synthwave", "orbit", "workbench", "mica", "graphite", "sand"];
+/** 5.5: light themes (the picker groups Dark / Light). */
+export const LIGHT_THEMES: Theme[] = ["light", "sand"];
 
 export interface Settings {
   theme: Theme;
@@ -24,10 +26,13 @@ export interface Settings {
   privacyFirewall: boolean;
   budgetMonthlyUsd: string;
   offlineEnabled: boolean;
+  /** 5.5: Advanced mode (more pages, chat side panel, more detail). Per device. */
+  advancedMode: boolean;
 }
 
 const DEFAULTS: Settings = {
-  theme: "dark",
+  // 5.5: new installs start on Mica Violet; existing installs keep their look (see decode).
+  theme: "mica",
   introEnabled: true,
   introSound: true,
   introVolume: 0.6,
@@ -43,6 +48,7 @@ const DEFAULTS: Settings = {
   privacyFirewall: true,
   budgetMonthlyUsd: "5",
   offlineEnabled: false,
+  advancedMode: false,
 };
 
 // Settings field -> database key.
@@ -63,6 +69,7 @@ const KEYS: Record<keyof Settings, string> = {
   privacyFirewall: "privacy.firewall",
   budgetMonthlyUsd: "budget.monthlyUsd",
   offlineEnabled: "offline.enabled",
+  advancedMode: "device.advancedMode",
 };
 
 function decode(raw: Record<string, string>): Settings {
@@ -77,6 +84,11 @@ function decode(raw: Record<string, string>): Settings {
       if (Number.isFinite(n)) (s as unknown as Record<string, unknown>)[field] = n;
     } else (s as unknown as Record<string, unknown>)[field] = v;
   }
+  // 5.5: computers that used Omnex before keep Omnex Dark and get Advanced mode,
+  // so nothing they had disappears; brand-new installs start simple on Mica Violet.
+  const existing = !!raw[KEYS.lastSeenVersion];
+  if (raw[KEYS.theme] === undefined && existing) s.theme = "dark";
+  if (raw[KEYS.advancedMode] === undefined && existing) s.advancedMode = true;
   if (!THEMES.includes(s.theme)) s.theme = "dark";
   return s;
 }
@@ -113,7 +125,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
     document.documentElement.dataset.reduceTransparency = settings.reduceTransparency ? "1" : "0";
-  }, [settings.theme, settings.reduceTransparency]);
+    document.documentElement.dataset.mode = settings.advancedMode ? "advanced" : "simple";
+  }, [settings.theme, settings.reduceTransparency, settings.advancedMode]);
 
   // Cloud sync pulled settings from another computer.
   useEffect(() => {

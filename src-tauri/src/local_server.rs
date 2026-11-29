@@ -61,7 +61,8 @@ pub(crate) fn omniroute_entry() -> Option<PathBuf> {
 }
 fn control_endpoint(db: &Db, provider: &str) -> AppResult<String> {
     if provider != "omniroute" { return crate::local_center::base(db, provider); }
-    let ep = crate::gateway::endpoint(db, crate::providers::def(provider).unwrap());
+    let def = crate::providers::def(provider).ok_or_else(|| err("This provider is switched off in Omnex."))?;
+    let ep = crate::gateway::endpoint(db, def);
     let url = reqwest::Url::parse(&ep).map_err(|_| err("Invalid gateway endpoint."))?;
     if !crate::providers::is_loopback(&ep) || !url.username().is_empty() || url.password().is_some()
         || url.query().is_some() || url.fragment().is_some() {
@@ -81,6 +82,9 @@ pub fn local_server_status(provider: String) -> AppResult<Value> {
 }
 #[tauri::command]
 pub async fn local_server_control(app: tauri::AppHandle, provider: String, action: String) -> AppResult<()> {
+    if !crate::providers::enabled(&provider) {
+        return Err(err("This provider is switched off in Omnex."));
+    }
     let ep = control_endpoint(&app.state::<Db>(), &provider)?;
     let url = reqwest::Url::parse(&ep).map_err(|_| err("Invalid endpoint."))?;
     let port = url.port_or_known_default().ok_or_else(|| err("Endpoint needs a port."))?;
@@ -235,12 +239,11 @@ mod tests {
     #[test]
     fn gateway_control_does_not_weaken_cloud_boundary() {
         let db = Db::open_in_memory().unwrap();
-        assert_eq!(crate::providers::def("omniroute").unwrap().kind, crate::providers::Kind::Cloud);
-        assert_eq!(control_endpoint(&db, "omniroute").unwrap(), "http://localhost:20128");
-        for ep in ["http://example.com:20128/v1", "http://localhost:20128/v1?x=1", "http://user:password@localhost:20128/v1", "http://localhost:20128/v1#frag"] {
-            db.provider_set_endpoint("omniroute", Some(ep)).unwrap();
-            assert!(control_endpoint(&db, "omniroute").is_err(), "{ep}");
-        }
+        // 5.5: OmniRoute is switched off, so it's unknown everywhere; its definition stays cloud-classified.
+        assert!(crate::providers::def("omniroute").is_none());
+        assert_eq!(crate::providers::PROVIDERS.iter().find(|p| p.id == "omniroute").unwrap().kind, crate::providers::Kind::Cloud);
+        // Switched off: no server control at all (and no panic).
+        assert!(control_endpoint(&db, "omniroute").is_err());
         assert!(control_endpoint(&db, "openai").is_err());
         assert!(crate::local_center::base(&db, "omniroute").is_err());
     }

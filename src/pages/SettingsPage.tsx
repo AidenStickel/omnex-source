@@ -4,7 +4,9 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MultiAISettingsCard } from "../components/MultiAISettingsCard";
 import type { Page } from "../components/Sidebar";
 import { api, center, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
-import { useSettings, type Theme } from "../lib/settings";
+import { LIGHT_THEMES, useSettings, type Theme } from "../lib/settings";
+import { behind, newer, platformLabel, type FleetStatus } from "../components/FleetPrompt";
+import type { AuditEvent, Check } from "../lib/api";
 import { listen } from "@tauri-apps/api/event";
 import { AccountTools } from "../components/AccountTools";
 import { account, SYNC_CHANGED, type AuthStatus } from "../lib/account";
@@ -14,7 +16,10 @@ import type { UpdaterState } from "../lib/useUpdater";
 
 /** Custom Themes (27). Aurora, Bento and Synthwave come from the 15 design directions (#2, #10, #13). */
 const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: string[] }[] = [
-  { id: "dark", name: "Omnex Dark", note: "Default", bg: "#0f0d17", dots: ["#8b3df0", "#b384f8", "#ece9f6"] },
+  { id: "mica", name: "Mica Violet", note: "New look #1 · Windows 11 Fluent", bg: "radial-gradient(120% 80% at 0% 0%, #2b2436, #1f1d24 60%)", dots: ["#b794ff", "#34313b", "#f3f2f6"] },
+  { id: "graphite", name: "Graphite Pro", note: "New look #2 · dense pro tool", bg: "#17181b", dots: ["#8b5cf6", "#26282d", "#e6e6ea"] },
+  { id: "sand", name: "Sand & Ink", note: "New look #3 · warm paper, plum ink", bg: "#f4efe6", dots: ["#5b2a86", "#efe7da", "#2b1d3a"] },
+  { id: "dark", name: "Omnex Dark", note: "Classic", bg: "#0f0d17", dots: ["#8b3df0", "#b384f8", "#ece9f6"] },
   { id: "light", name: "Light", note: "Bright", bg: "#f6f4fb", dots: ["#7a2be0", "#9a5cf0", "#1c1530"] },
   { id: "oled", name: "OLED Black", note: "Pure black", bg: "#000000", dots: ["#8b3df0", "#b384f8", "#ece9f6"] },
   {
@@ -619,6 +624,146 @@ function BackupsCard() {
   );
 }
 
+type SettingsTab = "general" | "appearance" | "account" | "privacy" | "mobile" | "advanced";
+const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
+  { id: "general", label: "General" },
+  { id: "appearance", label: "Appearance" },
+  { id: "account", label: "Account & Server" },
+  { id: "privacy", label: "Privacy & Spending" },
+  { id: "mobile", label: "Mobile & Devices" },
+  { id: "advanced", label: "Advanced" },
+];
+
+type DockerApp = { installed: boolean; running: boolean; autoStart: boolean };
+
+/** 5.5: Docker Desktop keeps the private sync server running. */
+function DockerCard(props: { onGuide: () => void }) {
+  const [d, setD] = useState<DockerApp | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    void invoke<DockerApp>("docker_app_status").then(setD).catch(() => {});
+  }, []);
+  const state = d ? (d.installed ? (d.running ? "Docker Desktop is running on this computer." : "Docker Desktop is installed but not running.") : "Docker Desktop isn't installed on this computer.") : "";
+  return (
+    <div className="card">
+      <h3>Private server (Docker)</h3>
+      <p className="muted small">Your own sync server runs in Docker Desktop. If Docker isn't running, sync fails with "502 Bad Gateway". {state}</p>
+      {d?.installed && (
+        <label className="row toggle">
+          <input
+            type="checkbox"
+            checked={d.autoStart}
+            onChange={(e) => void invoke<DockerApp>("docker_app_set_autostart", { enabled: e.target.checked }).then(setD).catch((x) => setErr(errorText(x)))}
+          />
+          Open Docker Desktop when Omnex opens (this computer)
+        </label>
+      )}
+      {err && <div className="alert alert-error">{err}</div>}
+      <div className="row">
+        {d?.installed && !d.running && (
+          <button className="btn btn-sm btn-primary" onClick={() => void invoke<DockerApp>("docker_app_start").then(setD).catch((x) => setErr(errorText(x)))}>
+            Start Docker Desktop
+          </button>
+        )}
+        <button className="btn btn-sm" onClick={props.onGuide}>
+          Open the private server guide
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** 5.5: every device on your account, its Omnex version, and Update all. */
+function DevicesCard(props: { version: string }) {
+  const [s, setS] = useState<FleetStatus | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const load = () => void invoke<FleetStatus>("fleet_status").then(setS).catch((e) => setMsg(errorText(e)));
+  useEffect(load, []);
+  const late = s ? behind(s, props.version) : [];
+  const plural = late.length === 1 ? "" : "s";
+  return (
+    <div className="card">
+      <h3>Your devices</h3>
+      <p className="muted small">Every computer and phone signed in to this account, and the Omnex version it runs.</p>
+      <ul className="health-list">
+        {(s?.devices ?? []).map((d) => (
+          <li key={d.id}>
+            <b>{d.name}</b>
+            {d.me && <span className="muted small"> (this computer)</span>} · {platformLabel(d.platform)} · {d.version}
+            {newer(props.version, d.version) && <span className="warn-text"> · needs update</span>}
+            <span className="muted small"> · seen {new Date(d.at).toLocaleString()}</span>
+          </li>
+        ))}
+      </ul>
+      {s?.request && (
+        <p className="muted small">
+          Last update request: {s.request.version} from {s.request.fromName}, {new Date(s.request.at).toLocaleString()}.
+        </p>
+      )}
+      {msg && (
+        <p className="small" role="status">
+          {msg}
+        </p>
+      )}
+      <div className="row">
+        <button
+          className="btn btn-sm btn-primary"
+          disabled={!late.length}
+          onClick={() =>
+            void invoke("fleet_request_update", { version: props.version, targets: late.map((d) => d.id) })
+              .then(() => {
+                setMsg(`Asked ${late.length} device${plural} to update to ${props.version}. Computers install it on their own while Omnex is open; phones show an Update button.`);
+                load();
+              })
+              .catch((e) => setMsg(errorText(e)))
+          }
+        >
+          {late.length ? `Update ${late.length} device${plural} to ${props.version}` : "All devices are up to date"}
+        </button>
+        <button className="btn btn-sm btn-ghost" onClick={load}>
+          Refresh
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** 5.5 (Advanced mode): health checks and the recent audit log. */
+function DiagnosticsCard() {
+  const [checks, setChecks] = useState<Check[] | null>(null);
+  const [audit, setAudit] = useState<AuditEvent[] | null>(null);
+  const run = () => {
+    void api.diagnostics().then(setChecks).catch(() => setChecks([]));
+    void api.auditRecent(40).then(setAudit).catch(() => setAudit([]));
+  };
+  useEffect(run, []);
+  return (
+    <div className="card">
+      <div className="row">
+        <h3 className="grow">Diagnostics</h3>
+        <button className="btn btn-sm" onClick={run}>
+          Run again
+        </button>
+      </div>
+      <ul className="health-list">
+        {(checks ?? []).map((c) => (
+          <li key={c.name}>
+            <span className={c.ok ? "ok-text" : "error-text"}>{c.ok ? "✓" : "✗"}</span> {c.name} <span className="muted small">· {c.detail}</span>
+          </li>
+        ))}
+      </ul>
+      <h4>Recent activity (audit log)</h4>
+      <div className="dev-raw">
+        {(audit ?? []).map((a) => (
+          <div key={a.id} className="mono small">
+            {new Date(a.createdAt).toLocaleString()} {a.kind} {a.detail}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function SettingsPage(props: {
   version: string;
   updater: UpdaterState;
@@ -632,6 +777,7 @@ export function SettingsPage(props: {
     center.locationWarning().then(setLocationWarning).catch(() => {});
   }, []);
   const [confirmAll, setConfirmAll] = useState(false);
+  const [tab, setTab] = useState<SettingsTab>("general");
   const taps = useRef({ n: 0, last: 0 });
   const u = props.updater;
 
@@ -676,52 +822,26 @@ export function SettingsPage(props: {
         </div>
       )}
 
-      <div className="card">
-        <h3>Appearance</h3>
-        <div className="theme-grid" role="radiogroup" aria-label="Theme">
-          {THEME_CARDS.map((t) => (
-            <button
-              key={t.id}
-              role="radio"
-              aria-checked={settings.theme === t.id}
-              className={"theme-card" + (settings.theme === t.id ? " active" : "")}
-              onClick={() => void set("theme", t.id)}
-            >
-              <div className="theme-swatch" style={{ background: t.bg }}>
-                {t.dots.map((d) => (
-                  <i key={d} style={{ background: d }} />
-                ))}
-              </div>
-              <div className="theme-name">
-                {t.name}
-                <small>{t.note}</small>
-              </div>
-            </button>
-          ))}
-        </div>
-        {settings.theme === "aurora" && (
-          <label className="row toggle">
-            <input
-              type="checkbox"
-              checked={settings.reduceTransparency}
-              onChange={(e) => void set("reduceTransparency", e.target.checked)}
-            />
-            Reduce transparency (solid panels; easier to read, lighter on the GPU)
-          </label>
-        )}
+      <div className="seg settings-tabs" role="tablist" aria-label="Settings sections">
+        {SETTINGS_TABS.filter((t) => settings.advancedMode || t.id !== "advanced").map((t) => (
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
       </div>
 
-      <AccountCard />
-
-      <AccountTools />
-
-      <MobileCard />
+      {tab === "general" && (
+        <>
+      <div className="card">
+        <h3>Mode</h3>
+        <label className="row toggle">
+          <input type="checkbox" checked={settings.advancedMode} onChange={(e) => void set("advancedMode", e.target.checked)} />
+          Advanced mode: show every page (Messages, Developer), the chat side panel, more detail and diagnostics
+        </label>
+        <p className="muted small">Off: a simpler, more compact Omnex with the essentials. Applies to this computer only. Shortcut: Ctrl+Shift+A.</p>
+      </div>
 
       <DisplayCard />
-
-      <PrivacySpending />
-
-      <MultiAISettingsCard />
 
       <DesktopCard />
 
@@ -810,8 +930,6 @@ export function SettingsPage(props: {
         </p>
       </div>
 
-      <BackupsCard />
-
       <div className="card">
         <h3>Data</h3>
         <div className="row">
@@ -841,6 +959,87 @@ export function SettingsPage(props: {
           </label>
         )}
       </div>
+
+        </>
+      )}
+
+      {tab === "appearance" && (
+        <>
+      <div className="card">
+        <h3>Appearance</h3>
+        {(["dark", "light"] as const).map((group) => (
+          <div key={group}>
+            <div className="theme-group-title">{group === "dark" ? "Dark" : "Light"}</div>
+            <div className="theme-grid" role="radiogroup" aria-label={group === "dark" ? "Dark themes" : "Light themes"}>
+              {THEME_CARDS.filter((t) => LIGHT_THEMES.includes(t.id) === (group === "light")).map((t) => (
+                <button
+                  key={t.id}
+                  role="radio"
+                  aria-checked={settings.theme === t.id}
+                  className={"theme-card" + (settings.theme === t.id ? " active" : "")}
+                  onClick={() => void set("theme", t.id)}
+                >
+                  <div className="theme-swatch" style={{ background: t.bg }}>
+                    {t.dots.map((d) => (
+                      <i key={d} style={{ background: d }} />
+                    ))}
+                  </div>
+                  <div className="theme-name">
+                    {t.name}
+                    <small>{t.note}</small>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        {settings.theme === "aurora" && (
+          <label className="row toggle">
+            <input
+              type="checkbox"
+              checked={settings.reduceTransparency}
+              onChange={(e) => void set("reduceTransparency", e.target.checked)}
+            />
+            Reduce transparency (solid panels; easier to read, lighter on the GPU)
+          </label>
+        )}
+      </div>
+        </>
+      )}
+
+      {tab === "account" && (
+        <>
+      <AccountCard />
+
+      <AccountTools />
+
+      <DockerCard onGuide={() => props.onNavigate("server")} />
+
+      <BackupsCard />
+        </>
+      )}
+
+      {tab === "privacy" && (
+        <>
+      <PrivacySpending />
+        </>
+      )}
+
+      {tab === "mobile" && (
+        <>
+      <MobileCard />
+
+      <DevicesCard version={props.version} />
+        </>
+      )}
+
+      {tab === "advanced" && settings.advancedMode && (
+        <>
+      <MultiAISettingsCard />
+
+      <DiagnosticsCard />
+        </>
+      )}
 
       {confirmAll && (
         <ConfirmDialog

@@ -20,7 +20,7 @@ String friendlyError(Object e) {
   if (s.contains('SocketException') || s.contains('Failed host lookup') || s.contains('Connection refused') || s.contains('TimeoutException')) {
     return "Can't reach your Omnex server. Turn on Tailscale and make sure your PC is on.";
   }
-  return s.replaceFirst('Invalid argument(s): ', '').replaceFirst('Exception: ', '');
+  return s.replaceFirst('Invalid argument(s): ', '').replaceFirst(RegExp(r'^[A-Za-z]*(Exception|Error): '), '');
 }
 
 String untilText(int ms) {
