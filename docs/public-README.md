@@ -1,6 +1,6 @@
 <div align="center">
 
-<img width="180" alt="Omnex logo" src="https://github.com/user-attachments/assets/7d36383c-dd9c-4104-b952-45ba14dad95f" />
+<img width="360" alt="Omnex logo" src="https://github.com/user-attachments/assets/7d36383c-dd9c-4104-b952-45ba14dad95f" />
 
 # Omnex
 
@@ -14,7 +14,7 @@ Your all-in-one AI command center for **Windows** and **macOS**. Chat with Claud
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-1f1b31)](https://github.com/AidenStickel/Omnex/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/AidenStickel/Omnex/total?color=b384f8)](https://github.com/AidenStickel/Omnex/releases)
 
-### 🎉 Omnex is **free**: no price, no subscription, no ads, no account required.
+### 🎉 Omnex is **free**: no price, no subscription, no ads.
 
 **[⬇ Download Omnex for free](https://github.com/AidenStickel/Omnex/releases/latest)**
 
@@ -24,7 +24,7 @@ Your all-in-one AI command center for **Windows** and **macOS**. Chat with Claud
 
 ## 💜 100% free
 
-> **Omnex costs nothing.** Download it, install it and use every feature. There's no trial, no paywall, no "Pro" tier, no ads and no sign-up required.
+> **Omnex costs nothing.** Download it, install it and use every feature. There's no trial, no paywall, no "Pro" tier, and no ads!
 >
 > The only costs are the ones you choose with other companies: if you connect a paid AI service (for example an OpenAI or Claude **API key**), that company bills you for its usage. Omnex shows exactly what each chat costs. Want **$0 AI**? Use **free local models** (Ollama / LM Studio) or chat through a subscription you **already pay for** (Claude Pro/Max, ChatGPT).
 
