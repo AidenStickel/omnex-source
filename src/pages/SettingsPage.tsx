@@ -724,6 +724,32 @@ function DiagnosticsCard() {
   );
 }
 
+/** 5.6: how much workflows may do on their own (synced: automation.autonomy). */
+function AutonomyCard() {
+  const [v, setV] = useState("limits");
+  useEffect(() => {
+    void api.settingsAll().then((s) => setV(s["automation.autonomy"] || "limits")).catch(() => {});
+  }, []);
+  const opts: [string, string, string][] = [
+    ["ask", "Ask before each step", "Every workflow step waits in Automation until you approve it."],
+    ["limits", "Automatic within limits", "Steps run on their own within your budget, privacy firewall and allowed folders (recommended)."],
+    ["full", "Fully automatic", "Steps run on their own; you review the results afterwards. Budget and privacy firewall still apply."],
+  ];
+  return (
+    <div className="card">
+      <h3>Workflow autonomy</h3>
+      {opts.map(([id, label, hint]) => (
+        <label key={id} className="row toggle">
+          <input type="radio" name="autonomy" checked={v === id} onChange={() => { setV(id); void api.settingsSet("automation.autonomy", id); }} />
+          <span>
+            <b>{label}</b> <span className="muted small">{hint}</span>
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 export function SettingsPage(props: {
   version: string;
   updater: UpdaterState;
@@ -800,6 +826,8 @@ export function SettingsPage(props: {
         </label>
         <p className="muted small">Off: a simpler, more compact Omnex with the essentials. Applies to this computer only. Shortcut: Ctrl+Shift+A.</p>
       </div>
+
+      <AutonomyCard />
 
       <DisplayCard />
 

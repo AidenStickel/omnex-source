@@ -1,7 +1,8 @@
 import { useProviders } from "../lib/providers";
 
 /** Value format: "providerId::modelId". */
-export function ModelPicker(props: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
+/** emptyLabel (5.6): adds a first option with an empty value, e.g. "Workflow default", so an unset value never looks like a real model. */
+export function ModelPicker(props: { value: string; onChange: (v: string) => void; disabled?: boolean; emptyLabel?: string }) {
   const { statuses, models, errors } = useProviders();
   const [vp, vm] = props.value.split("::");
   const knownValue = statuses.some((p) => p.id === vp && (models.get(p.id) ?? []).some((m) => m.id === vm));
@@ -14,6 +15,7 @@ export function ModelPicker(props: { value: string; onChange: (v: string) => voi
       disabled={props.disabled}
       aria-label="Model"
     >
+      {props.emptyLabel !== undefined && <option value="">{props.emptyLabel}</option>}
       {!knownValue && vp && <option value={props.value}>{vm} ({vp})</option>}
       {statuses.map((p) => {
         const list = models.get(p.id);

@@ -584,7 +584,7 @@ impl Db {
         validate_setting_key(key)?;
         // 5.6: phone snapshots (mobile.stats, mobile.pcStatus, mobile.models) and
         // autopilot plans are bigger than ordinary settings.
-        let cap = if key.starts_with("mobile.") || key.starts_with("autopilot.") { 512 * 1024 } else { 16 * 1024 };
+        let cap = if key.starts_with("mobile.") || key.starts_with("autopilot.") || key.starts_with("workflow.") { 512 * 1024 } else { 16 * 1024 };
         if value.len() > cap {
             return Err(AppError::Invalid("Setting value is too large.".into()));
         }

@@ -18,7 +18,15 @@ export const HUBS: Hub[] = [
   { id: "chat", label: "AI Chat", icon: "✦" },
   { id: "messages", label: "Messages", icon: "✉", advanced: true },
   { id: "projects", label: "Projects", icon: "▤" },
-  { id: "automation", label: "Automation", icon: "⟳" },
+  {
+    id: "automation",
+    label: "Automation",
+    icon: "⟳",
+    tabs: [
+      { id: "automation", label: "Queue & autopilot", icon: "⟳" },
+      { id: "workflows", label: "Workflows", icon: "⧉" },
+    ],
+  },
   {
     id: "usage",
     label: "Usage & Stats",

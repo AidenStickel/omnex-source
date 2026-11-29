@@ -76,7 +76,7 @@ export function AutopilotCard(props: { onChanged: () => void }) {
             </option>
           ))}
         </select>
-        <ModelPicker value={model} onChange={setModel} />
+        <ModelPicker value={model} onChange={setModel} emptyLabel="Choose a model…" />
       </div>
       <textarea
         className="input"

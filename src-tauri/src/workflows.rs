@@ -143,6 +143,19 @@ pub struct RunIn {
     pub dry_run: bool,
 }
 
+/// Settings → Automation → Autonomy: how much a workflow may do on its own.
+/// "ask" = every step waits for your approval; "limits" (default) = runs on its
+/// own within your budget, privacy firewall and allowed folders; "full" = same
+/// limits but steps that touch files or commands also run without asking.
+pub const AUTONOMY: &str = "automation.autonomy";
+pub fn autonomy(db: &Db) -> String {
+    match db.setting_get(AUTONOMY).ok().flatten().as_deref() {
+        Some("ask") => "ask".into(),
+        Some("full") => "full".into(),
+        _ => "limits".into(),
+    }
+}
+
 /// Queues the workflow as chained tasks. Returns {runId, conversationId, tasks}.
 pub fn run(app: &AppHandle, r: &RunIn) -> AppResult<Value> {
     let steps = order(&r.graph)?;
@@ -157,6 +170,7 @@ pub fn run(app: &AppHandle, r: &RunIn) -> AppResult<Value> {
     let db = app.state::<Db>();
     let conv = db.conversation_create_in(&r.project_id, &dp, &dm)?;
     let run_id = new_id();
+    let ask = autonomy(&db) == "ask";
     let by_id: HashMap<&str, &Node> = r.graph.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
     let mut task_of: HashMap<String, String> = HashMap::new();
     for (i, sid) in steps.iter().enumerate() {
@@ -192,7 +206,7 @@ pub fn run(app: &AppHandle, r: &RunIn) -> AppResult<Value> {
             depends_on: deps,
             run_at: 0,
             recurrence: None,
-            requires_approval: false,
+            requires_approval: ask,
             checkpoint_to_memory: false,
         })?;
         task_of.insert(sid.clone(), t.id);
@@ -200,6 +214,141 @@ pub fn run(app: &AppHandle, r: &RunIn) -> AppResult<Value> {
     let _ = db.audit("workflow.run", &format!("{} ({} steps)", r.graph.name, steps.len()));
     crate::automation::notify_changed(app);
     Ok(json!({ "runId": run_id, "conversationId": conv.id, "tasks": steps.iter().map(|s| task_of[s].clone()).collect::<Vec<_>>(), "at": now_ms() }))
+}
+
+// ---------------------------------------------------------------- saved workflows
+
+pub const DEF_PREFIX: &str = "workflow.def.";
+
+/// A saved workflow (synced setting `workflow.def.<id>`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Def {
+    #[serde(default)]
+    pub id: String,
+    pub graph: Graph,
+    #[serde(default)]
+    pub input: String,
+    #[serde(default)]
+    pub model: String,
+    #[serde(default = "default_project")]
+    pub project_id: String,
+    /// "HH:MM" local time; empty = no schedule.
+    #[serde(default)]
+    pub schedule_time: String,
+    /// "daily" or "weekdays".
+    #[serde(default)]
+    pub schedule_days: String,
+    /// The computer that runs the schedule (the one where it was set).
+    #[serde(default)]
+    pub schedule_device: String,
+    #[serde(default)]
+    pub last_scheduled_run: String,
+    #[serde(default)]
+    pub updated_at: i64,
+}
+fn default_project() -> String {
+    "default".into()
+}
+
+pub fn list(db: &Db) -> AppResult<Vec<Def>> {
+    let mut v: Vec<Def> = db
+        .settings_all()?
+        .into_iter()
+        .filter(|(k, _)| k.starts_with(DEF_PREFIX))
+        .filter_map(|(_, v)| serde_json::from_str(&v).ok())
+        .collect();
+    v.sort_by_key(|d| d.graph.name.to_lowercase());
+    Ok(v)
+}
+
+pub fn save(db: &Db, mut d: Def) -> AppResult<Def> {
+    order(&d.graph)?;
+    if d.graph.name.trim().is_empty() {
+        return Err(AppError::Invalid("Give the workflow a name.".into()));
+    }
+    if !d.schedule_time.is_empty() {
+        let ok = d.schedule_time.len() == 5
+            && d.schedule_time[..2].parse::<u32>().is_ok_and(|h| h < 24)
+            && &d.schedule_time[2..3] == ":"
+            && d.schedule_time[3..].parse::<u32>().is_ok_and(|m| m < 60);
+        if !ok {
+            return Err(AppError::Invalid("Schedule time must look like 07:30.".into()));
+        }
+        if !["daily", "weekdays"].contains(&d.schedule_days.as_str()) {
+            d.schedule_days = "daily".into();
+        }
+        if d.model.is_empty() || d.input.trim().is_empty() {
+            return Err(AppError::Invalid("A scheduled workflow needs a model and what to work on.".into()));
+        }
+        d.schedule_device = db.device_id();
+    }
+    if d.id.is_empty() {
+        d.id = new_id();
+    }
+    d.updated_at = now_ms();
+    db.setting_set(&format!("{DEF_PREFIX}{}", d.id), &serde_json::to_string(&d).map_err(|e| AppError::Invalid(e.to_string()))?)?;
+    Ok(d)
+}
+
+/// Runs a saved workflow, optionally with a different task text.
+pub fn run_saved(app: &AppHandle, id: &str, input: Option<String>) -> AppResult<Value> {
+    let db = app.state::<Db>();
+    let d: Def = db
+        .setting_get(&format!("{DEF_PREFIX}{id}"))?
+        .and_then(|v| serde_json::from_str(&v).ok())
+        .ok_or_else(|| AppError::Invalid("Workflow not found.".into()))?;
+    run(app, &RunIn { graph: d.graph, input: input.filter(|s| !s.trim().is_empty()).unwrap_or(d.input), project_id: d.project_id, model: d.model, dry_run: false })
+}
+
+/// True when a schedule is due at local time `now` and hasn't run today.
+pub fn due(d: &Def, me: &str, now: chrono::DateTime<chrono::Local>) -> bool {
+    use chrono::Datelike;
+    if d.schedule_time.is_empty() || d.schedule_device != me {
+        return false;
+    }
+    if d.schedule_days == "weekdays" && matches!(now.weekday(), chrono::Weekday::Sat | chrono::Weekday::Sun) {
+        return false;
+    }
+    let today = now.format("%Y-%m-%d").to_string();
+    d.last_scheduled_run != today && now.format("%H:%M").to_string() >= d.schedule_time
+}
+
+/// Called every minute (mobile::start loop): starts due schedules on this computer.
+pub fn tick(app: &AppHandle) {
+    let db = app.state::<Db>();
+    let me = db.device_id();
+    let now = chrono::Local::now();
+    let Ok(defs) = list(&db) else { return };
+    for mut d in defs {
+        if !due(&d, &me, now) {
+            continue;
+        }
+        d.last_scheduled_run = now.format("%Y-%m-%d").to_string();
+        let _ = db.setting_set(&format!("{DEF_PREFIX}{}", d.id), &serde_json::to_string(&d).unwrap_or_default());
+        let res = run(app, &RunIn { graph: d.graph.clone(), input: d.input.clone(), project_id: d.project_id.clone(), model: d.model.clone(), dry_run: false });
+        let _ = db.audit("workflow.schedule", &format!("{}: {}", d.graph.name, if res.is_ok() { "started" } else { "failed" }));
+    }
+}
+
+#[tauri::command]
+pub fn workflow_list(db: tauri::State<'_, Db>) -> AppResult<Vec<Def>> {
+    list(&db)
+}
+
+#[tauri::command]
+pub fn workflow_save(db: tauri::State<'_, Db>, def: Def) -> AppResult<Def> {
+    save(&db, def)
+}
+
+#[tauri::command]
+pub fn workflow_delete(db: tauri::State<'_, Db>, id: String) -> AppResult<()> {
+    db.setting_delete(&format!("{DEF_PREFIX}{id}"))
+}
+
+#[tauri::command]
+pub fn workflow_run_saved(app: AppHandle, id: String, input: Option<String>) -> AppResult<Value> {
+    run_saved(&app, &id, input)
 }
 
 #[tauri::command]
@@ -231,6 +380,41 @@ mod tests {
         let o = order(code).unwrap();
         let pos = |id: &str| o.iter().position(|x| x == id).unwrap();
         assert!(pos("plan") < pos("code") && pos("code") < pos("test") && pos("test") < pos("review"));
+    }
+
+    #[test]
+    fn saved_workflows_validate_and_round_trip() {
+        let db = Db::open_in_memory().unwrap();
+        let g = templates()[0].clone();
+        let d = save(&db, Def { id: String::new(), graph: g.clone(), input: "Topic".into(), model: "mock::m".into(), project_id: "default".into(), schedule_time: String::new(), schedule_days: String::new(), schedule_device: String::new(), last_scheduled_run: String::new(), updated_at: 0 }).unwrap();
+        assert!(!d.id.is_empty());
+        assert_eq!(list(&db).unwrap()[0].graph, g);
+        let mut bad = d.clone();
+        bad.schedule_time = "25:00".into();
+        assert!(save(&db, bad).is_err());
+        let mut sched = d.clone();
+        sched.schedule_time = "07:30".into();
+        sched.schedule_days = "weekdays".into();
+        let s = save(&db, sched).unwrap();
+        assert_eq!(s.schedule_device, db.device_id());
+        assert!(!crate::sync::is_local_setting(AUTONOMY), "autonomy syncs");
+    }
+
+    #[test]
+    fn schedules_run_once_a_day_on_their_own_computer() {
+        use chrono::TimeZone;
+        let mut d = Def { id: "x".into(), graph: templates()[3].clone(), input: "i".into(), model: "mock::m".into(), project_id: "default".into(), schedule_time: "07:30".into(), schedule_days: "daily".into(), schedule_device: "me".into(), last_scheduled_run: String::new(), updated_at: 0 };
+        let monday_8 = chrono::Local.with_ymd_and_hms(2026, 11, 30, 8, 0, 0).unwrap();
+        let monday_7 = chrono::Local.with_ymd_and_hms(2026, 11, 30, 7, 0, 0).unwrap();
+        assert!(due(&d, "me", monday_8));
+        assert!(!due(&d, "me", monday_7), "not before the time");
+        assert!(!due(&d, "other-pc", monday_8), "only on the computer that set it");
+        d.last_scheduled_run = "2026-11-30".into();
+        assert!(!due(&d, "me", monday_8), "once a day");
+        d.last_scheduled_run = String::new();
+        d.schedule_days = "weekdays".into();
+        let sunday = chrono::Local.with_ymd_and_hms(2026, 11, 29, 9, 0, 0).unwrap();
+        assert!(!due(&d, "me", sunday));
     }
 
     #[test]

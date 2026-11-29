@@ -509,3 +509,124 @@
   height: 100%;
   background: var(--accent);
 }
+
+/* ---------- 5.6 workflows ---------- */
+.wf-layout {
+  display: grid;
+  grid-template-columns: 210px 1fr 270px;
+  gap: 12px;
+  align-items: start;
+}
+.wf-side {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+}
+.wf-side label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.wf-side-title {
+  margin-top: 10px;
+}
+.wf-item {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 6px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.wf-item:hover,
+.wf-item.on {
+  background: var(--bg-elev-2);
+}
+.wf-main {
+  min-width: 0;
+}
+.wf-bar {
+  margin-bottom: 8px;
+}
+.wf-canvas {
+  position: relative;
+  height: 440px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--text-muted) 25%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+  user-select: none;
+}
+.wf-wires {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.wf-wire {
+  fill: none;
+  stroke: var(--accent-soft);
+  stroke-width: 2.5;
+  cursor: pointer;
+}
+.wf-wire.on {
+  stroke: var(--warn);
+  stroke-width: 3.5;
+}
+.wf-wire.drawing {
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+.wf-node {
+  position: absolute;
+  background: var(--bg-elev);
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  cursor: grab;
+  box-shadow: var(--shadow);
+}
+.wf-node.on {
+  border-color: var(--accent);
+}
+.wf-node-sub {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wf-port {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--bg-elev-2);
+  border: 2px solid var(--accent-soft);
+}
+.wf-port.in {
+  left: -8px;
+}
+.wf-port.out {
+  right: -8px;
+  cursor: crosshair;
+  background: var(--accent);
+}
+.wf-run {
+  margin-top: 10px;
+}
+.wf-run textarea {
+  width: 100%;
+}
+@media (max-width: 1200px) {
+  .wf-layout {
+    grid-template-columns: 1fr;
+  }
+}

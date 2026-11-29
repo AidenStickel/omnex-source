@@ -261,6 +261,11 @@ pub async fn execute_control(app: &AppHandle, a: &Value) -> AppResult<Value> {
             crate::local_server::local_server_control(app.clone(), p.to_string(), action.to_string()).await?;
             Ok(json!({ "ok": true }))
         }
+        // 5.6: run a saved workflow from the phone.
+        "workflow" => {
+            let id = a["id"].as_str().ok_or_else(|| AppError::Invalid("Missing workflow.".into()))?;
+            crate::workflows::run_saved(app, id, a["input"].as_str().map(String::from))
+        }
         "emergencyStop" => {
             crate::automation::automation_emergency_stop(app.clone())?;
             Ok(json!({ "ok": true }))
@@ -435,6 +440,8 @@ pub fn start(app: AppHandle) {
             if let Err(e) = crate::link::sync_state(&app).await {
                 let _ = app.state::<Db>().audit("mobile.link.error", &e.to_string());
             }
+            // 5.6: scheduled workflows set on this computer.
+            crate::workflows::tick(&app);
             if tick.is_multiple_of(10) {
                 let _ = crate::fleet::publish(&app);
             }

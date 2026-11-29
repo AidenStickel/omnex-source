@@ -108,6 +108,20 @@ export const TOUR: TourStep[] = [
     target: nav("Automation"),
   },
   {
+    id: "autopilot",
+    title: "Autopilot",
+    body: "Paste or open your roadmap or update list: Omnex works through it one update at a time, waits when an AI is out of usage, and writes progress reports with what's done and what's next.",
+    page: "automation",
+    target: ".autopilot",
+  },
+  {
+    id: "workflows",
+    title: "Workflows: AI teams",
+    body: "Build a team as boxes and arrows: Researcher → Writer → Reviewer, each with its own instructions and model. Start from a template, run it now, schedule it, or start it from your phone. Autonomy sets whether each step asks first.",
+    page: "workflows",
+    target: ".wf-canvas",
+  },
+  {
     id: "usage",
     title: "Usage & Stats: limits",
     body: "Which AIs are out of usage and exactly when they reset, with a live countdown. Omnex waits and resumes your queue by itself.",
