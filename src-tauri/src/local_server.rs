@@ -45,7 +45,7 @@ fn binary(provider: &str) -> Option<PathBuf> {
     dirs.into_iter().map(|d| d.join(name)).find(|p| p.is_file())
 }
 // Resolve only an installed package. Never execute npm, shell shims or archive scripts.
-fn omniroute_entry() -> Option<PathBuf> {
+pub(crate) fn omniroute_entry() -> Option<PathBuf> {
     let mut roots = Vec::new();
     if let Some(appdata) = std::env::var_os("APPDATA") {
         roots.push(PathBuf::from(appdata).join("npm/node_modules/omniroute"));

@@ -497,3 +497,87 @@ mod tests {
         assert_eq!(DOWNLOADS.lock().unwrap().remove(&id).unwrap().view.status, "cancelled");
     }
 }
+
+// ---------- 5.2: browse downloadable models on Hugging Face ----------
+
+/// Cleans a search query: 1–80 letters, digits, spaces, dots, dashes or underscores.
+pub(crate) fn hub_query(q: &str) -> AppResult<String> {
+    let q = q.trim();
+    if q.is_empty() || q.chars().count() > 80 || !q.chars().all(|c| c.is_alphanumeric() || " .-_".contains(c)) {
+        return Err(err("Search for 1–80 letters, numbers, spaces, dots or dashes."));
+    }
+    Ok(q.to_string())
+}
+
+/// One Hugging Face repository with GGUF files, plus the names each runtime downloads it by.
+pub(crate) fn hub_entry(v: &Value) -> Option<Value> {
+    let id = v["id"].as_str().or_else(|| v["modelId"].as_str())?;
+    // owner/name only; anything else is not a model repository we can pull.
+    let ok = id.split('/').count() == 2 && id.chars().all(|c| c.is_ascii_alphanumeric() || "/-_.".contains(c));
+    if !ok {
+        return None;
+    }
+    Some(json!({
+        "id": id,
+        "downloads": v["downloads"].as_u64().unwrap_or(0),
+        "likes": v["likes"].as_u64().unwrap_or(0),
+        "updated": v["lastModified"].as_str().or_else(|| v["createdAt"].as_str()),
+        "task": v["pipeline_tag"].as_str(),
+        "ollama": format!("hf.co/{id}"),
+        "lmstudio": format!("https://huggingface.co/{id}"),
+    }))
+}
+
+/// Searches the public Hugging Face model list for GGUF models (the format
+/// Ollama and LM Studio run). Read-only, fixed origin, no redirects, no sign-in.
+#[tauri::command]
+pub async fn local_catalog_search(db: State<'_, Db>, query: String) -> AppResult<Vec<Value>> {
+    if crate::gateway::offline(&db) {
+        return Err(err("Model search needs internet. Turn off Offline mode first."));
+    }
+    let q = hub_query(&query)?;
+    let client = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(Duration::from_secs(15))
+        .build()
+        .map_err(|_| err("Could not start the search."))?;
+    let res = client
+        .get("https://huggingface.co/api/models")
+        .query(&[("search", q.as_str()), ("filter", "gguf"), ("sort", "downloads"), ("direction", "-1"), ("limit", "30")])
+        .send()
+        .await
+        .map_err(|_| err("Could not reach Hugging Face. Check your internet connection."))?;
+    if !res.status().is_success() {
+        return Err(err("Hugging Face search is unavailable right now. Try again later."));
+    }
+    let bytes = res.bytes().await.map_err(|_| err("Search response was interrupted."))?;
+    if bytes.len() > 2 * 1024 * 1024 {
+        return Err(err("Search response was too large."));
+    }
+    let list: Vec<Value> = serde_json::from_slice(&bytes).map_err(|_| err("Unexpected search response."))?;
+    Ok(list.iter().filter_map(hub_entry).collect())
+}
+
+#[cfg(test)]
+mod hub_tests {
+    use super::*;
+
+    #[test]
+    fn queries_are_limited_to_safe_characters() {
+        assert_eq!(hub_query("  qwen3 coder ").unwrap(), "qwen3 coder");
+        for bad in ["", "a&b", "x/../y", "q?x=1", &"a".repeat(81)] {
+            assert!(hub_query(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn entries_map_to_runtime_names_and_skip_odd_ids() {
+        let v = json!({"id": "unsloth/Qwen3-8B-GGUF", "downloads": 10, "likes": 2, "lastModified": "2026-11-01T00:00:00.000Z"});
+        let e = hub_entry(&v).unwrap();
+        assert_eq!(e["ollama"], "hf.co/unsloth/Qwen3-8B-GGUF");
+        assert_eq!(e["lmstudio"], "https://huggingface.co/unsloth/Qwen3-8B-GGUF");
+        assert!(hub_entry(&json!({"id": "no-owner"})).is_none());
+        assert!(hub_entry(&json!({"id": "a/b/c"})).is_none());
+        assert!(hub_entry(&json!({"id": "a/b c"})).is_none());
+    }
+}

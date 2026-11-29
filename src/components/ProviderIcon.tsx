@@ -20,6 +20,41 @@ function mono(text: string, size = 12): ReactNode {
   );
 }
 
+// 5.2 Installs marks: simple original shapes.
+const dotGrid = (
+  <g fill="currentColor">
+    {[9, 16, 23].flatMap((x) => [9, 16, 23].map((y) => <circle key={x + "-" + y} cx={x} cy={y} r={2.3} opacity={y === 9 ? 0.45 : 1} />))}
+  </g>
+);
+const branch = (
+  <g stroke="currentColor" strokeWidth={2.4} fill="none" strokeLinecap="round">
+    <line x1="11" y1="8" x2="11" y2="24" />
+    <path d="M21 11 C21 17 11 15 11 20" />
+    <circle cx="11" cy="8" r="2.2" fill="currentColor" />
+    <circle cx="11" cy="24" r="2.2" fill="currentColor" />
+    <circle cx="21" cy="10" r="2.2" fill="currentColor" />
+  </g>
+);
+const boxes = (
+  <g fill="currentColor">
+    {[[7, 16], [12.5, 16], [18, 16], [12.5, 10.5], [18, 10.5]].map(([x, y]) => <rect key={x + "-" + y} x={x} y={y} width={4.6} height={4.6} rx={0.8} />)}
+    <path d="M6 22 H26 C25 25 21 27 16 27 C10 27 7 25 6 22 Z" opacity={0.9} />
+  </g>
+);
+const globe = (
+  <g stroke="currentColor" strokeWidth={2} fill="none">
+    <circle cx="16" cy="16" r="9" />
+    <ellipse cx="16" cy="16" rx="4" ry="9" />
+    <line x1="7" y1="16" x2="25" y2="16" />
+  </g>
+);
+const phone = (
+  <g stroke="currentColor" strokeWidth={2.2} fill="none" strokeLinejoin="round">
+    <rect x="10.5" y="6" width="11" height="20" rx="2.6" />
+    <line x1="14.5" y1="22.5" x2="17.5" y2="22.5" strokeLinecap="round" />
+  </g>
+);
+
 // Eight rounded rays: a starburst.
 const starburst = (
   <g stroke="currentColor" strokeWidth={2.4} strokeLinecap="round">
@@ -126,6 +161,13 @@ const MARKS: Record<string, Mark> = {
   slack: { bg: "#4a154b", draw: mono("#", 16) },
   mock: { bg: "var(--bg-elev-2)", fg: "var(--text-muted)", draw: flask },
   "sync-server": { bg: "var(--accent)", fg: "var(--accent-contrast)", draw: server },
+  // 5.2 Installs page
+  tailscale: { bg: "#242424", draw: dotGrid },
+  git: { bg: "#e4572e", draw: branch },
+  node: { bg: "#3c873a", draw: mono("JS", 11) },
+  docker: { bg: "#1d63ed", draw: boxes },
+  webview2: { bg: "#0f6cbd", draw: globe },
+  "omnex-mobile": { bg: "#8b3dff", draw: phone },
   "session-sync": { bg: "var(--accent-deep)", fg: "var(--accent-soft)", draw: syncArrows },
 };
 

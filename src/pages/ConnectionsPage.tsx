@@ -25,7 +25,7 @@ import { ProviderIcon } from "../components/ProviderIcon";
 import "../connections.css";
 import { ConnectionAccounts } from "../components/ConnectionAccounts";
 
-type Tone = "ok" | "warn" | "bad" | "muted";
+export type Tone = "ok" | "warn" | "bad" | "muted";
 type Tab = "all" | "subs" | "local" | "cloud" | "other";
 
 const SUBSCRIPTION = ["claude-cli", "codex-cli"];
@@ -57,7 +57,7 @@ function hostOf(url: string): string {
 
 // ---------- generic row pieces ----------
 
-interface MenuItem {
+export interface MenuItem {
   label: string;
   onClick: () => void;
   danger?: boolean;
@@ -107,7 +107,7 @@ function RowMenu({ items, label }: { items: MenuItem[]; label: string }) {
   );
 }
 
-function ConnRow(props: {
+export function ConnRow(props: {
   iconId: string;
   title: string;
   badges?: ReactNode;
@@ -150,7 +150,7 @@ function ConnRow(props: {
   );
 }
 
-function GroupCard({ title, hint, active, total, children }: { title: string; hint: string; active: number; total: number; children: ReactNode }) {
+export function GroupCard({ title, hint, active, total, unit = "active", children }: { title: string; hint: string; active: number; total: number; unit?: string; children: ReactNode }) {
   return (
     <section className="conn-group">
       <div className="conn-card">
@@ -159,7 +159,7 @@ function GroupCard({ title, hint, active, total, children }: { title: string; hi
             <strong>{title}</strong> <span className="muted small">· {hint}</span>
           </span>
           <span className="muted small">
-            {active} of {total} active
+            {active} of {total} {unit}
           </span>
         </div>
         {children}

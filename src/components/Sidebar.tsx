@@ -11,6 +11,7 @@ export type Page =
   | "automation"
   | "models"
   | "studio"
+  | "installs"
   | "github"
   | "connections"
   | "analytics"
@@ -25,13 +26,13 @@ export type Page =
 export const NAV: { id: Page; label: string; icon: string }[] = [
   { id: "overview", label: "Overview", icon: "◈" },
   { id: "chat", label: "AI Chat", icon: "✦" },
-  { id: "multi", label: "Multi-AI", icon: "⁂" },
   { id: "messages", label: "Messages", icon: "✉" },
   { id: "projects", label: "Projects", icon: "▤" },
   { id: "automation", label: "Automation", icon: "⟳" },
   { id: "usage", label: "Usage", icon: "⏳" },
   { id: "models", label: "Local AI Center", icon: "⬢" },
   { id: "connections", label: "Connections", icon: "⇄" },
+  { id: "installs", label: "Installs", icon: "⤓" },
   { id: "studio", label: "Developer Studio", icon: "⌨" },
   { id: "github", label: "GitHub & skills", icon: "⌘" },
   { id: "analytics", label: "Analytics", icon: "▥" },

@@ -290,6 +290,27 @@ code,
 .chat-host[hidden] {
   display: none;
 }
+/* 5.2: AI Chat and Multi-AI share one page with a mode switch. */
+.chat-hub {
+  flex-direction: column;
+}
+.hub-bar {
+  align-self: flex-start;
+  margin: 10px 16px 0;
+  flex: 0 0 auto;
+}
+.hub-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.hub-body[hidden] {
+  display: none;
+}
+.hub-body.hub-scroll {
+  display: block;
+  overflow: auto;
+}
 .page {
   padding: 28px 32px;
   max-width: 1200px;

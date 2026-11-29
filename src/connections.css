@@ -293,3 +293,17 @@
     white-space: normal;
   }
 }
+
+/* 5.2 Installs page */
+.installs-page .install-level { text-transform: capitalize; font-size: 10.5px; }
+.installs-page .level-required { background: color-mix(in srgb, var(--danger) 20%, transparent); color: var(--danger); }
+.installs-page .level-recommended { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+.install-summary { margin: 12px 0 16px; }
+.install-bar { height: 8px; border-radius: 4px; background: var(--bg-elev-2); overflow: hidden; margin-top: 10px; }
+.install-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-soft, var(--accent))); }
+.install-detail p { margin: 6px 0; }
+.install-detail h4 { margin: 10px 0 6px; font-size: 13px; }
+.install-detail ul, .install-detail ol { margin: 0; padding-left: 20px; line-height: 1.6; }
+.install-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.install-cmd { display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); flex-wrap: wrap; }
+.install-cmd code { flex: 1; min-width: 200px; overflow-wrap: anywhere; }

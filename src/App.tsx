@@ -20,6 +20,7 @@ import { GitHubPage } from "./pages/GitHubPage";
 import "./integrations.css";
 import "./studio.css";
 import { StudioPage } from "./pages/StudioPage";
+import { InstallsPage } from "./pages/InstallsPage";
 import { AutomationPage } from "./pages/AutomationPage";
 import { MessagesPage } from "./pages/MessagesPage";
 import { MultiAIPage } from "./pages/MultiAIPage";
@@ -166,7 +167,8 @@ export default function App() {
 
   const layout = layoutFor(settings.theme);
   const navProps: NavProps = {
-    page,
+    // 5.2: Multi-AI lives inside AI Chat, so the nav highlights AI Chat for both.
+    page: page === "multi" ? "chat" : page,
     onNavigate: setPage,
     devMode: settings.devMode,
     hasUnreadNews: unreadNews,
@@ -242,16 +244,29 @@ export default function App() {
           <UpdateDialog u={updater} currentVersion={version} />
           {page === "overview" && <OverviewPage onNavigate={setPage} />}
           {/* Chat stays mounted so streams and split panes survive navigation. */}
-          <div hidden={page !== "chat"} className="chat-host">
-            <ChatPage secondaryWindow={SECONDARY} layout={layout} />
+          <div hidden={page !== "chat" && page !== "multi"} className="chat-host chat-hub">
+            {!SECONDARY && (
+              <div className="seg hub-bar" role="tablist" aria-label="Chat mode">
+                <button role="tab" aria-selected={page === "chat"} className={page === "chat" ? "on" : ""} onClick={() => setPage("chat")}>✦ Chat</button>
+                <button role="tab" aria-selected={page === "multi"} className={page === "multi" ? "on" : ""} onClick={() => setPage("multi")}>⁂ Multi-AI</button>
+              </div>
+            )}
+            <div className="hub-body" hidden={page !== "chat"}>
+              <ChatPage secondaryWindow={SECONDARY} layout={layout} />
+            </div>
+            {page === "multi" && (
+              <div className="hub-body hub-scroll">
+                <MultiAIPage />
+              </div>
+            )}
           </div>
-          {page === "multi" && <MultiAIPage />}
           {page === "messages" && <MessagesPage />}
           {page === "projects" && <ProjectsPage onOpenChat={() => setPage("chat")} />}
           {page === "automation" && <AutomationPage />}
           {page === "models" && <LocalModelsPage />}
           {page === "github" && <GitHubPage />}
           {page === "studio" && <StudioPage />}
+          {page === "installs" && <InstallsPage />}
           {page === "connections" && <ConnectionsPage />}
           {page === "analytics" && <AnalyticsPage />}
           {page === "storage" && <StoragePage />}
