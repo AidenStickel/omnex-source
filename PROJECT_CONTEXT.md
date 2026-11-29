@@ -2,9 +2,9 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-11-29: 5.6 in progress)
+## Resume here (updated 2026-11-29: 5.6.0)
 
-00000. **5.6 is in progress and NOT released** (5.5.0 is the published version). Done so far: web research with citations, the feature tutorial (? button, F1), mission control + magic buttons. What's left, in order, is in the newest DEVELOPMENT_LOG entry; decisions in memory omnex-decisions-5-6 (second round overrides first: no read-aloud). Auto-publish is approved once checks pass.
+00000. **5.6.0 teams, documents, images and research** is published (Windows, both Macs, Omnex-Mobile.apk, Omnex-Server-Kit.zip; tag v5.6.0 → 6272fd1, Mac run 46293472649; installer SHA256 7e913dd9… matches; APK 81af5947… matches GitHub digest). Next: owner tests on real devices (push-to-talk mic permission, images, phone widget/notifications/photos); then 5.7 Orchestration polish or the owner's next request. Decisions: memory omnex-decisions-5-6; build whole updates (feedback-whole-updates).
 
 0000. **5.5.0 Simpler, organized Omnex** is published (Windows, both Macs, Omnex-Mobile.apk, Omnex-Server-Kit.zip; tag v5.5.0 → d5bd217, Mac run 46270920828): simple/Advanced mode, hubs, Settings tabs, looks 1–3, private server guide + server kit, Docker opens with Omnex, update-all-devices, phone Settings + in-app updates, OmniRoute switched off (providers::DISABLED). Owner's 24 layout answers: memory omnex-decisions-5-5. If sync shows 502, Docker Desktop on the server PC isn't running.
 

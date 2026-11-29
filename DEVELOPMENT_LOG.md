@@ -1,4 +1,9 @@
-## 2026-11-29 — 5.6 in progress (Claude account 2), NOT released
+## 2026-11-29 — Release 5.6.0: teams, documents, images and research (Claude account 2)
+
+After the usage reset the rest of 5.6 was built in one go (owner: whole updates, memory feedback-whole-updates): workflows canvas (WorkflowsPage, saved defs workflow.def.*, schedules via workflows::tick in mobile::start loop on the computer that set them, phone control type workflow, autonomy automation.autonomy), documents (docs.rs schema v14 editor_docs synced, DocumentsPage page/blocks, tracked AI edits, docx/md/html export, print PDF), images (images.rs local SD WebUI/Forge or OpenAI; phone photos as attachments via live link images[] and relay payload image; begin_chat now takes attachment ids), push-to-talk desktop (speech.rs + lib/speech.ts WAV 16k; local whisper.cpp server :8081 or OpenAI opt-in; reqwest multipart), phone widget (home_widget + OmnexWidgetProvider.kt), live task view, photos, workflows card. ModelPicker gained emptyLabel. Checks: npm build, 183 Rust tests, clippy clean, 8 mocked UI tests (ui-54 updated for the Settings tabs and ntfy removal), phone analyze clean + 26 tests, APK builds.
+Not verified on real hardware: push-to-talk microphone permission in WebView2, real image generation, phone widget/photos/notifications on the owner's phone, a workflow schedule firing.
+
+### Earlier in the same release (was "5.6 in progress")
 
 Owner answered 40 questions for 5.6 (memory omnex-decisions-5-6, second round overrides the first: NO read-aloud, push-to-talk only) and asked mid-way for a feature tutorial. Release style: big bundle, publish automatically when checks pass.
 DONE (committed, pushed, not released):
