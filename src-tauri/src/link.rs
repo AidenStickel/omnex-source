@@ -335,10 +335,10 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
     let want = enabled(&db);
     let p = port(&db);
     let running = RUNNING.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|(_, port)| *port);
-    if !want || running.is_some_and(|r| r != p) {
-        if let Some((h, _)) = RUNNING.lock().unwrap_or_else(|e| e.into_inner()).take() {
-            h.graceful_shutdown(Some(Duration::from_secs(2)));
-        }
+    if (!want || running.is_some_and(|r| r != p))
+        && let Some((h, _)) = RUNNING.lock().unwrap_or_else(|e| e.into_inner()).take()
+    {
+        h.graceful_shutdown(Some(Duration::from_secs(2)));
     }
     if !want {
         return Ok(json!({ "running": false }));

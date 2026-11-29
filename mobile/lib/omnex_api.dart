@@ -6,6 +6,8 @@
 // computer marked as the phone's host turns each request into a normal
 // automation task (src-tauri/src/mobile.rs), then the task, its attempts and
 // the answer sync back here.
+import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:uuid/uuid.dart';
@@ -57,10 +59,11 @@ class ModelChoice {
 }
 
 class PhoneRequest {
-  final String id, title, prompt, state;
+  final String id, title, prompt, state, kind;
   final String? taskId, reason;
   final int createdAt;
-  PhoneRequest(this.id, this.title, this.prompt, this.state, this.taskId, this.reason, this.createdAt);
+  final Map<String, dynamic>? result;
+  PhoneRequest(this.id, this.title, this.prompt, this.state, this.taskId, this.reason, this.createdAt, {this.kind = 'task', this.result});
 }
 
 class TaskInfo {
@@ -113,6 +116,11 @@ String stateLabel(String s) => const {
     s;
 
 class OmnexApi {
+  /// Replaceable for previews and tests.
+  static OmnexApi instance = OmnexApi.base();
+  factory OmnexApi() => instance;
+  OmnexApi.base();
+
   SupabaseClient get _c => Supabase.instance.client;
 
   Future<String> deviceId() async {
@@ -161,14 +169,102 @@ class OmnexApi {
     return seen;
   }
 
+  static PhoneRequest _request(Map<String, dynamic> r) {
+    final d = r['data'] as Map<String, dynamic>;
+    Map<String, dynamic>? result;
+    final raw = d['result'];
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        result = jsonDecode(raw) as Map<String, dynamic>;
+      } catch (_) {}
+    } else if (raw is Map<String, dynamic>) {
+      result = raw;
+    }
+    return PhoneRequest(r['key'] as String, (d['title'] ?? '') as String, (d['prompt'] ?? '') as String, (d['state'] ?? 'new') as String,
+        d['task_id'] as String?, d['reason'] as String?, (d['created_at'] ?? 0) as int,
+        kind: (d['kind'] ?? 'task') as String, result: result);
+  }
+
+  /// Task requests queued from this phone (chats and controls are shown elsewhere).
   Future<List<PhoneRequest>> requests() async {
     final rows = await _rows('phone_requests');
-    final list = rows.map((r) {
-      final d = r['data'] as Map<String, dynamic>;
-      return PhoneRequest(r['key'] as String, (d['title'] ?? '') as String, (d['prompt'] ?? '') as String, (d['state'] ?? 'new') as String,
-          d['task_id'] as String?, d['reason'] as String?, (d['created_at'] ?? 0) as int);
-    }).toList();
+    final list = rows.map(_request).where((r) => r.kind == 'task').toList();
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
+  }
+
+  Future<PhoneRequest?> request(String id) async {
+    final rows = await _rows('phone_requests', keys: [id]);
+    return rows.isEmpty ? null : _request(rows.first);
+  }
+
+  /// A synced desktop setting (the host PC publishes mobile.* snapshots).
+  Future<String?> setting(String key) async {
+    final rows = await _rows('settings', keys: [key]);
+    return rows.isEmpty ? null : rows.first['data']['value']?.toString();
+  }
+
+  Future<Map<String, String>> settings(List<String> keys) async {
+    final rows = await _rows('settings', keys: keys);
+    return {for (final r in rows) r['key'] as String: (r['data']['value'] ?? '').toString()};
+  }
+
+  Future<dynamic> settingJson(String key) async {
+    final v = await setting(key);
+    if (v == null || v.isEmpty) return null;
+    try {
+      return jsonDecode(v);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Conversations synced from your computers, newest first (camelCase like the live link).
+  Future<List<Map<String, dynamic>>> conversations() async {
+    final rows = await _c
+        .from('omnex_rows')
+        .select('key,data')
+        .eq('tbl', 'conversations')
+        .eq('deleted', false)
+        .order('ts', ascending: false)
+        .limit(80);
+    final list = [
+      for (final r in rows)
+        if (r['data'] is Map)
+          {
+            'id': r['key'],
+            'title': r['data']['title'] ?? 'Chat',
+            'providerId': r['data']['provider_id'] ?? '',
+            'model': r['data']['model'] ?? '',
+            'projectId': r['data']['project_id'],
+            'updatedAt': r['data']['updated_at'] ?? 0,
+          }
+    ];
+    list.sort((a, b) => ((b['updatedAt'] ?? 0) as int).compareTo((a['updatedAt'] ?? 0) as int));
+    return list;
+  }
+
+  Future<List<Map<String, dynamic>>> messages(String conversationId) async {
+    final rows = await _c
+        .from('omnex_rows')
+        .select('key,data')
+        .eq('tbl', 'messages')
+        .eq('deleted', false)
+        .eq('data->>conversation_id', conversationId);
+    final list = [
+      for (final r in rows)
+        if (r['data'] is Map)
+          {
+            'id': r['key'],
+            'role': r['data']['role'] ?? 'assistant',
+            'content': r['data']['content'] ?? '',
+            'status': r['data']['status'] ?? 'complete',
+            'error': r['data']['error'],
+            'model': r['data']['model'],
+            'createdAt': r['data']['created_at'] ?? 0,
+          }
+    ];
+    list.sort((a, b) => ((a['createdAt'] ?? 0) as int).compareTo((b['createdAt'] ?? 0) as int));
     return list;
   }
 
@@ -203,6 +299,31 @@ class OmnexApi {
         .toList();
   }
 
+  /// Relays a chat or PC control through the sync server (no live link).
+  Future<String> relay({required String kind, String prompt = '', String? conversationId, String? projectId, String? providerId, String? model, Map<String, dynamic>? payload}) async {
+    if (kind != 'chat' && kind != 'control') throw ArgumentError('Unknown request.');
+    final id = const Uuid().v4();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _push(id, {
+      'title': '',
+      'prompt': prompt,
+      'project_id': projectId,
+      'conversation_id': conversationId,
+      'provider_id': providerId,
+      'model': model,
+      'state': 'new',
+      'task_id': null,
+      'reason': null,
+      'handled_by': null,
+      'kind': kind,
+      'payload': payload == null ? null : jsonEncode(payload),
+      'result': null,
+      'created_at': now,
+      'updated_at': now,
+    });
+    return id;
+  }
+
   Future<void> _push(String key, Map<String, dynamic>? data, {bool deleted = false}) async {
     await _c.rpc('omnex_push', params: {
       'rows': [
@@ -229,6 +350,9 @@ class OmnexApi {
       'task_id': null,
       'reason': null,
       'handled_by': null,
+      'kind': 'task',
+      'payload': null,
+      'result': null,
       'created_at': now,
       'updated_at': now,
     });

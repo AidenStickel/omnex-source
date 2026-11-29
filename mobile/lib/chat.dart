@@ -1,0 +1,404 @@
+// Chat with any model your PC can reach: local (Ollama, LM Studio),
+// subscriptions (Claude, ChatGPT) and API keys. Live link streams the reply;
+// otherwise the PC runs it and the reply syncs back.
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'hub.dart';
+import 'omnex_api.dart';
+import 'theme.dart';
+import 'ui.dart';
+
+class ChatTab extends StatefulWidget {
+  const ChatTab({super.key});
+  @override
+  State<ChatTab> createState() => _ChatTabState();
+}
+
+class _ChatTabState extends State<ChatTab> {
+  List<Map<String, dynamic>> _convs = [];
+  String? _error;
+  bool _loading = true;
+  final _search = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _load());
+  }
+
+  Future<void> _load() async {
+    try {
+      final c = await HubScope.of(context).conversations();
+      if (!mounted) return;
+      setState(() {
+        _convs = c;
+        _error = null;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = friendlyError(e);
+        _loading = false;
+      });
+    }
+  }
+
+  void _open(Map<String, dynamic>? c) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(conversation: c))).then((_) => _load());
+
+  @override
+  Widget build(BuildContext context) {
+    final q = _search.text.toLowerCase();
+    final list = q.isEmpty ? _convs : _convs.where((c) => '${c['title']} ${c['model']}'.toLowerCase().contains(q)).toList();
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(onPressed: () => _open(null), icon: const Icon(Icons.add), label: const Text('New chat')),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 96), children: [
+          TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search chats'),
+          ),
+          if (_error != null) ErrorText(_error!),
+          if (_loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+          if (!_loading && list.isEmpty && _error == null) const Padding(padding: EdgeInsets.all(24), child: Muted('No chats yet. Start one with New chat.')),
+          for (final c in list)
+            Card(
+              child: ListTile(
+                title: Text((c['title'] ?? 'Chat') as String, maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text('${providerLabel((c['providerId'] ?? '') as String)} · ${c['model'] ?? ''} · ${agoText((c['updatedAt'] ?? 0) as int)}',
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                onTap: () => _open(c),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
+class ChatScreen extends StatefulWidget {
+  final Map<String, dynamic>? conversation;
+  const ChatScreen({super.key, this.conversation});
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final _input = TextEditingController();
+  final _scroll = ScrollController();
+  List<Map<String, dynamic>> _msgs = [];
+  String? _conv, _provider, _model, _error, _projectId;
+  String _reply = '';
+  bool _sending = false, _loading = true;
+  StreamSubscription<ChatUpdate>? _sub;
+
+  @override
+  void initState() {
+    super.initState();
+    final c = widget.conversation;
+    _conv = c?['id'] as String?;
+    _provider = c?['providerId'] as String?;
+    _model = c?['model'] as String?;
+    _projectId = c?['projectId'] as String?;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _init());
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _init() async {
+    if (_provider == null) {
+      final p = await SharedPreferences.getInstance();
+      setState(() {
+        _provider = p.getString('chat.provider');
+        _model = p.getString('chat.model');
+      });
+    }
+    await _loadMessages();
+  }
+
+  Future<void> _loadMessages() async {
+    if (_conv == null) {
+      setState(() => _loading = false);
+      return;
+    }
+    try {
+      final m = await HubScope.of(context).messages(_conv!);
+      if (!mounted) return;
+      setState(() {
+        _msgs = m;
+        _loading = false;
+      });
+      _toEnd();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = friendlyError(e);
+        _loading = false;
+      });
+    }
+  }
+
+  void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_scroll.hasClients) _scroll.jumpTo(_scroll.position.maxScrollExtent);
+      });
+
+  Future<void> _pickModel() async {
+    final picked = await showModalBottomSheet<(String, String)>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => const FractionallySizedBox(heightFactor: 0.85, child: ModelPicker()),
+    );
+    if (picked == null) return;
+    setState(() {
+      _provider = picked.$1;
+      _model = picked.$2;
+    });
+    final p = await SharedPreferences.getInstance();
+    await p.setString('chat.provider', picked.$1);
+    await p.setString('chat.model', picked.$2);
+  }
+
+  Future<void> _send({String privacy = 'check', String? retryText}) async {
+    final text = retryText ?? _input.text.trim();
+    if (text.isEmpty || _sending) return;
+    if (_provider == null || _model == null) {
+      await _pickModel();
+      if (_provider == null) return;
+    }
+    if (!mounted) return;
+    final hub = HubScope.of(context);
+    setState(() {
+      _sending = true;
+      _error = null;
+      _reply = '';
+      if (_msgs.isEmpty || _msgs.last['role'] != 'user' || _msgs.last['content'] != text) {
+        _msgs = [..._msgs, {'id': 'local-${_msgs.length}', 'role': 'user', 'content': text, 'status': 'complete'}];
+      }
+      if (retryText == null) _input.clear();
+    });
+    _toEnd();
+    final done = Completer<void>();
+    _sub = hub.chat(conversationId: _conv, projectId: _projectId, providerId: _provider!, model: _model!, text: text, privacy: privacy).listen(
+      (u) {
+        if (u.error != null && u.error!.contains('PRIVACY_CONSENT_REQUIRED')) {
+          _askPrivacy(text, u.error!.replaceFirst(RegExp(r'^.*PRIVACY_CONSENT_REQUIRED:s*'), ''));
+          return;
+        }
+        setState(() {
+          _conv = u.conversationId ?? _conv;
+          _reply = u.text;
+          if (u.error != null) _error = u.error;
+        });
+        _toEnd();
+      },
+      onError: (Object e) {
+        final s = e.toString();
+        if (s.contains('PRIVACY_CONSENT_REQUIRED')) {
+          _askPrivacy(text, s.replaceFirst(RegExp(r'^.*PRIVACY_CONSENT_REQUIRED:\s*'), ''));
+        } else {
+          setState(() => _error = friendlyError(e));
+        }
+        if (!done.isCompleted) done.complete();
+      },
+      onDone: () {
+        if (!done.isCompleted) done.complete();
+      },
+      cancelOnError: true,
+    );
+    await done.future;
+    if (!mounted) return;
+    setState(() => _sending = false);
+    await _loadMessages();
+    if (mounted) setState(() => _reply = '');
+  }
+
+  Future<void> _askPrivacy(String text, String detail) async {
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Sensitive information'),
+        content: Text(detail.isEmpty ? 'The privacy firewall found something sensitive in this message.' : detail),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(c, 'redact'), child: const Text('Hide it and send')),
+          FilledButton(onPressed: () => Navigator.pop(c, 'allow'), child: const Text('Send anyway')),
+        ],
+      ),
+    );
+    if (choice != null && mounted) {
+      setState(() => _sending = false);
+      await _send(privacy: choice, retryText: text);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PaletteScope.of(context);
+    final hub = HubScope.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text((widget.conversation?['title'] ?? 'New chat') as String, overflow: TextOverflow.ellipsis),
+        actions: [if (_sending && hub.live) IconButton(tooltip: 'Stop', icon: const Icon(Icons.stop_circle_outlined), onPressed: hub.cancelChat)],
+      ),
+      body: Column(children: [
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : ListView(controller: _scroll, padding: const EdgeInsets.all(12), children: [
+                  if (_msgs.isEmpty && !_sending)
+                    Padding(padding: const EdgeInsets.all(24), child: Muted(hub.live ? 'Replies stream live from your PC.' : 'Your PC runs the chat; the reply appears when it syncs (a few seconds).')),
+                  for (final m in _msgs) Bubble(m),
+                  if (_sending) Bubble({'role': 'assistant', 'content': _reply.isEmpty ? '…' : _reply, 'status': 'streaming'}),
+                  if (_error != null) ErrorText(_error!),
+                ]),
+        ),
+        Material(
+          color: p.panel,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
+              child: Column(children: [
+                InkWell(
+                  onTap: _sending ? null : _pickModel,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Row(children: [
+                      Icon(Icons.memory, size: 16, color: p.accent),
+                      const SizedBox(width: 6),
+                      Expanded(
+                          child: Text(_model == null ? 'Choose a model' : '${providerLabel(_provider!)} · $_model',
+                              overflow: TextOverflow.ellipsis, style: TextStyle(color: p.accent, fontSize: 13))),
+                      Icon(Icons.expand_more, size: 18, color: p.muted),
+                    ]),
+                  ),
+                ),
+                Row(children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _input,
+                      minLines: 1,
+                      maxLines: 6,
+                      textInputAction: TextInputAction.newline,
+                      decoration: const InputDecoration(hintText: 'Message', isDense: true),
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  IconButton.filled(onPressed: _sending ? null : () => _send(), icon: const Icon(Icons.arrow_upward)),
+                ]),
+              ]),
+            ),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class Bubble extends StatelessWidget {
+  final Map<String, dynamic> m;
+  const Bubble(this.m, {super.key});
+  @override
+  Widget build(BuildContext context) {
+    final p = PaletteScope.of(context);
+    final mine = m['role'] == 'user';
+    final err = m['status'] == 'error';
+    return Align(
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.86),
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        decoration: BoxDecoration(
+          color: mine ? p.accentDeep.withValues(alpha: 0.35) : p.panel,
+          borderRadius: BorderRadius.circular(14),
+          border: err ? Border.all(color: bad) : null,
+        ),
+        child: SelectableText(
+          err && ((m['content'] ?? '') as String).isEmpty ? (m['error'] ?? 'Error') as String : (m['content'] ?? '') as String,
+          style: TextStyle(color: p.text, height: 1.35),
+        ),
+      ),
+    );
+  }
+}
+
+/// Every model the PC can reach, grouped Local / Subscriptions / API keys, with search.
+class ModelPicker extends StatefulWidget {
+  const ModelPicker({super.key});
+  @override
+  State<ModelPicker> createState() => _ModelPickerState();
+}
+
+class _ModelPickerState extends State<ModelPicker> {
+  List<ModelGroup> _groups = [];
+  bool _loading = true;
+  String? _error;
+  final _q = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final g = await HubScope.of(context).models();
+        if (mounted) setState(() => _groups = g);
+      } catch (e) {
+        if (mounted) setState(() => _error = friendlyError(e));
+      } finally {
+        if (mounted) setState(() => _loading = false);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = PaletteScope.of(context);
+    final q = _q.text.toLowerCase();
+    const order = [('local', 'Local on your PC'), ('subscription', 'Your subscriptions'), ('api', 'API keys')];
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: TextField(controller: _q, onChanged: (_) => setState(() {}), decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Search models')),
+      ),
+      Expanded(
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(padding: const EdgeInsets.all(16), children: [
+                if (_error != null) ErrorText(_error!),
+                for (final (g, title) in order) ...[
+                  if (_groups.any((x) => x.group == g)) SectionTitle(title),
+                  for (final pg in _groups.where((x) => x.group == g)) ...[
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8, bottom: 2),
+                      child: Text(pg.label, style: TextStyle(fontWeight: FontWeight.w700, color: pg.available ? p.text : p.muted)),
+                    ),
+                    if (!pg.available) Muted(pg.detail ?? 'Not available right now'),
+                    if (pg.available && pg.models.isEmpty) const Muted('No models found'),
+                    for (final m in pg.models.where((m) => q.isEmpty || '${pg.label} ${m.label} ${m.id}'.toLowerCase().contains(q)))
+                      ListTile(
+                        dense: true,
+                        title: Text(m.label),
+                        subtitle: m.label == m.id ? null : Text(m.id),
+                        enabled: pg.available,
+                        onTap: () => Navigator.pop(context, (pg.providerId, m.id)),
+                      ),
+                  ],
+                ],
+                if (_groups.isEmpty && _error == null) const Muted('No models yet. Your PC publishes its models every 10 minutes, or right away over the live link.'),
+              ]),
+      ),
+    ]);
+  }
+}

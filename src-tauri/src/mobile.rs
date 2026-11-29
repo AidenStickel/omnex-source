@@ -413,7 +413,7 @@ pub fn start(app: AppHandle) {
                 if let Ok(v) = pc_status(&app).await {
                     let _ = app.state::<Db>().setting_set("mobile.pcStatus", &v.to_string());
                 }
-                if tick % 10 == 0 {
+                if tick.is_multiple_of(10) {
                     let db = app.state::<Db>();
                     let mut stats = serde_json::Map::new();
                     for r in ["month", "7d", "30d", "all"] {
@@ -424,6 +424,10 @@ pub fn start(app: AppHandle) {
                     }
                     stats.insert("at".into(), json!(now_ms()));
                     let _ = db.setting_set("mobile.stats", &Value::Object(stats).to_string());
+                    // The phone's model picker in server mode (no live link).
+                    if let Ok(models) = model_catalog(&app).await {
+                        let _ = app.state::<Db>().setting_set("mobile.models", &json!({ "at": now_ms(), "providers": models }).to_string());
+                    }
                 }
             }
             tick += 1;

@@ -2,6 +2,13 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.4.0 (2026-11-29): Omnex Mobile 2.0
+- Phone app 2.0 (Android): Home, Chat, Stats, Tasks and PC tabs, notifications screen, model picker grouped Local / Subscriptions / API keys, theme follows the desktop `ui.theme` setting.
+- Live link (src-tauri/src/link.rs): HTTPS on port 20130 (configurable) with a self-signed certificate whose SHA-256 fingerprint syncs as `mobile.liveHost` and is pinned by the phone; only loopback/private/Tailscale peers; every request's bearer token is checked against the sync server and must be this PC's account. Routes: hello, status, stats, models, conversations, messages, tasks, control, chat (SSE), chat/cancel.
+- Relay mode through the sync server: `phone_requests` gains kind (task/chat/control), payload and result (schema v13). The host runs relayed chats through the normal gateway and a fixed list of controls, and publishes `mobile.pcStatus` (every minute), `mobile.stats` and `mobile.models` (every 10 minutes).
+- Push notifications through a self-hosted ntfy server (selfhost/ntfy-setup.ps1, tailnet only).
+- Tests: phone pinned-TLS round trip against a real local HTTPS server, SSE parsing, task-action rules, theme mapping and screen renders; desktop HTTPS serve test with certificate fingerprint check.
+
 ## 5.2.0 (2026-11-29): Developer Studio, Omnex Mobile, Installs
 Includes the 5.0 Developer Studio release.
 - Developer Studio: edit files in a granted repository with every save reviewed as a line-by-line diff; stale-file protection; Git status, diffs, staging and checkpoint commits (hooks and signing off); approved commands and test runs; code search; AI code review and debugging; localhost preview.

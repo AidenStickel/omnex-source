@@ -1,0 +1,3 @@
+tags:
+  preview:
+    skip: "Screenshots only. Run: flutter test test/preview --update-goldens --run-skipped"

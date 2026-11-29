@@ -490,7 +490,7 @@ function MobileNtfySection() {
       ) : (
         <button className="btn btn-sm" onClick={() => void setup()}>Set up phone notifications</button>
       )}
-      <p className="muted small">The notification server runs in Docker on the computer with your sync server (selfhost\\ntfy-setup.ps1).</p>
+      <p className="muted small">The notification server runs in Docker on the computer with your sync server ({"selfhost\\ntfy-setup.ps1"}).</p>
     </div>
   );
 }

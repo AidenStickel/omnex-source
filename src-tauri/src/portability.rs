@@ -374,6 +374,7 @@ impl Db {
     pub fn project_restore(&self, a: &Archive, name_suffix: &str, write_file: &dyn Fn(&str, &[u8]) -> AppResult<String>) -> AppResult<String> {
         validate_archive(a)?;
         // Decode and store attachment files first (outside the transaction).
+        #[allow(clippy::type_complexity)]
         let mut files: Vec<Vec<Option<Vec<(String, ArchiveAttachment)>>>> = Vec::new();
         for c in &a.conversations {
             let mut per_msg = Vec::new();

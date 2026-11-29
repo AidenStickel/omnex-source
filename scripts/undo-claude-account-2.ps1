@@ -16,8 +16,8 @@
   bring it back.
 
   Optional, only if that session already published 5.2:
-    -AlsoRemoveRelease   deletes the v5.2.0 GitHub release and tags, so the
-                         update feed points to 4.10.0 again.
+    -AlsoRemoveRelease   deletes the v5.4.0 and v5.2.0 GitHub releases and
+                         tags, so the update feed points to 4.10.0 again.
     -AlsoResetGitHub     also resets the private source repo's main branch on
                          GitHub (force push). Only needed if that work was pushed.
     -RestoreDatabase     puts back the database copy saved before 5.2 was
@@ -43,7 +43,7 @@ $Memory = if ($env:OMNEX_UNDO_MEMORY) { $env:OMNEX_UNDO_MEMORY } else { Join-Pat
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
-function Step($n, $text) { Write-Host "[$n/7] $text" -ForegroundColor Cyan }
+function Step($n, $text) { Write-Host "[$n/8] $text" -ForegroundColor Cyan }
 
 git rev-parse --verify --quiet "$BackupBranch" | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "Backup branch $BackupBranch is missing; nothing was changed." }
@@ -93,14 +93,17 @@ if (Test-Path $Memory) {
 
 Step 5 'Published release'
 if ($AlsoRemoveRelease) {
-    gh release view v5.2.0 -R AidenStickel/Omnex *> $null
-    if ($LASTEXITCODE -eq 0) {
-        gh release delete v5.2.0 -R AidenStickel/Omnex --cleanup-tag --yes
-        Write-Host '      Deleted the v5.2.0 release; the update feed is back to 4.10.0.'
-    } else { Write-Host '      No v5.2.0 release found.' }
-    git tag -d v5.2.0 2>$null | Out-Null
-    git push origin :refs/tags/v5.2.0 2>$null | Out-Null
-} else { Write-Host '      Skipped (use -AlsoRemoveRelease if 5.2 was published).' }
+    foreach ($v in @('v5.4.0', 'v5.2.0')) {
+        gh release view $v -R AidenStickel/Omnex *> $null
+        if ($LASTEXITCODE -eq 0) {
+            gh release delete $v -R AidenStickel/Omnex --cleanup-tag --yes
+            Write-Host "      Deleted the $v release."
+        } else { Write-Host "      No $v release found." }
+        git tag -d $v 2>$null | Out-Null
+        git push origin ":refs/tags/$v" 2>$null | Out-Null
+    }
+    Write-Host '      The update feed is back to 4.10.0.'
+} else { Write-Host '      Skipped (use -AlsoRemoveRelease if 5.2 or 5.4 was published).' }
 
 Step 6 'GitHub source repo'
 if ($AlsoResetGitHub) {
@@ -123,6 +126,15 @@ if ($RestoreDatabase) {
         Write-Host '      Database restored from before 5.2 (the 5.2 copy was kept next to it).'
     } else { Write-Host '      No pre-5.2 database copy found; nothing to restore.' }
 } else { Write-Host '      Skipped (use -RestoreDatabase only if 5.2 was installed).' }
+
+Step 8 'Phone notification server (5.4)'
+# Same as selfhost\ntfy-setup.ps1 -Remove (that script is gone after the reset).
+$ts = Join-Path $env:ProgramFiles 'Tailscale\tailscale.exe'
+if (-not (Test-Path $ts)) { $ts = 'tailscale' }
+& $ts serve --https=8443 off 2>$null | Out-Null
+docker rm -f omnex-ntfy 2>$null | Out-Null
+docker volume rm omnex-ntfy-cache 2>$null | Out-Null
+Write-Host '      Removed the omnex-ntfy container, its data and its Tailscale address (if they existed).'
 
 Write-Host ''
 Write-Host 'Done. Omnex is back to where it was before the second Claude account.' -ForegroundColor Green

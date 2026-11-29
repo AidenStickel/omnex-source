@@ -11,6 +11,17 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.4.0", date: "2026-11-29", title: "Omnex Mobile 2.0",
+    highlights: [
+      "Chat from your phone with any model your PC can reach: local models (Ollama, LM Studio), your Claude and ChatGPT subscriptions and API keys. Replies stream live; the privacy firewall, budgets and offline mode still apply.",
+      "Every statistic on the phone: spending, requests, tokens, monthly forecast, budget, savings from local AI, models, projects, daily spending and when you use AI (this month, 7 days, 30 days or all time).",
+      "Tasks and PC control from the phone: approve, pause, resume, cancel or retry any task; turn automation and dry run on or off; start and stop local AI servers; emergency stop.",
+      "Live link: the phone connects straight to your PC over Tailscale or home Wi-Fi, encrypted and locked to your PC's certificate and your Omnex account. Without it, everything still works through your sync server. Settings → Omnex Mobile → Live link.",
+      "Push notifications on your phone through your own ntfy server: task finished, usage back, spend alerts and more. Settings → Omnex Mobile → Phone notifications.",
+      "The phone app follows your desktop theme.",
+    ],
+  },
+  {
     version: "5.2.0", date: "2026-11-29", title: "Developer Studio, Omnex Mobile and Installs",
     highlights: [
       "Developer Studio: edit code in your own folders, review every save as a line-by-line diff, stage and commit with Git, run approved commands and tests, search code, and ask AI to review or debug.",
