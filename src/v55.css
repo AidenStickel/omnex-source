@@ -785,3 +785,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Workflows use the full window width so team templates fit on the canvas. */
+.page.wf-page {
+  max-width: none;
+}

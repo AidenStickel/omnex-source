@@ -37,3 +37,7 @@ src-tauri/target/
 
 # Agent worktrees
 .claude/worktrees/
+
+# /brag launch videos (generated)
+brag-output/
+brag-output-*/

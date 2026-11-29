@@ -18,6 +18,10 @@ Your all-in-one AI command center for **Windows** and **macOS**. Chat with Claud
 
 **[⬇ Download Omnex for free](https://github.com/AidenStickel/Omnex/releases/latest)**
 
+<a href="https://cdn.jsdelivr.net/gh/AidenStickel/Omnex@main/media/omnex-launch.mp4"><img src="media/omnex-preview.gif" width="800" alt="Omnex in 22 seconds: every AI in one app. When one runs out of usage it waits for the reset or switches to your other account." /></a>
+
+<sub>▶ <a href="https://cdn.jsdelivr.net/gh/AidenStickel/Omnex@main/media/omnex-launch.mp4">Watch the 22-second video with sound</a></sub>
+
 </div>
 
 ---
