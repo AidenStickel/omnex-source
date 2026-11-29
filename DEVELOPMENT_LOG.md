@@ -10,7 +10,8 @@ Second Claude account continued after Codex stopped. Owner requests this session
 - Vision PDF: docs/Omnex_Vision_Roadmap.pdf (source docs/vision/). Owner disliked its 10 designs; redo is on hold.
 - Undo: scripts/undo-claude-account-2.ps1 + branch backup/before-claude-account-2 (pushed). Tested in a throwaway clone.
 - Checks: npm run build; 153 Rust tests (1 ignored machine probe); clippy only the old portability warning; flutter analyze clean, 5 flutter tests; Playwright mocked UI (installs, hub, browser, mobile card; 6 themes × 6 pages no overflow).
-- Not verified: real phone end-to-end; Mac app not run interactively.
+- Published https://github.com/AidenStickel/Omnex/releases/tag/v5.2.0 (tag v5.2.0 → 2026643). Mac run 46244667117 passed; publish-mac signed both architectures. Public latest.json lists 5.2.0 for windows-x86_64, darwin-aarch64, darwin-x86_64 with signatures. Windows installer SHA256 7a85d0e8eb5c83b1a454f3166f9f837c4489498508163b68531bfe01c2bf6bd7 matches the local build. Omnex-Mobile.apk SHA256 d60613d43679541cbb733da95a0bc72f54e4b1d3511110e1692cf38369b717f5 (apksigner: Android Debug cert).
+- Not verified: real phone end-to-end; Mac app not run interactively; the 5.2 update has not been installed on this PC yet.
 
 ## 2026-11-29 — Claude took over 5.0/5.2 from Codex; vision PDF
 
