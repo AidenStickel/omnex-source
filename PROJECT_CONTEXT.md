@@ -2,7 +2,9 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-11-28 after 4.9.0)
+## Resume here (updated 2026-11-28: OmniRoute checkpoint)
+
+0. **Active owner request:** complete OmniRoute, 5.0 Developer Studio and 5.2 Mobile, then publish. Publication is explicitly authorized. OmniRoute 4.10 source is implemented and checked; not yet tagged or published. Live installed 3.8.54 returned 426 models on an isolated test port and stopped cleanly. Frontend plus 137 baseline tests and new endpoint regression passed; clippy has only existing portability warning; six-layout mocked UI regressions passed. Roadmap duplicate Cost Extras ID corrected to N31. Next: package 4.10 checkpoint, implement 5.0 and 5.2, then publish verified releases. Android SDK command-line tools/licenses need attention; phone distribution question pending.
 
 1. **First:** run `scripts\handoff-status.ps1` and read `STATUS.md` (live facts: published version, uncommitted files, server health).
 2. **State at handoff:**

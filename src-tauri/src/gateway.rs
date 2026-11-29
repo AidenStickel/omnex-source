@@ -169,7 +169,7 @@ pub async fn provider_status_list(app: AppHandle) -> AppResult<Vec<ProviderStatu
     let mut out = Vec::new();
     for d in providers::PROVIDERS {
         let ep = endpoint(&db, d);
-        let has_key = d.needs_key && key_for(&db,d).map(|s|s.is_some()).unwrap_or(false);
+        let has_key = (d.needs_key || d.id == "omniroute") && key_for(&db,d).map(|s|s.is_some()).unwrap_or(false);
         let cli_tool = providers::cli::Tool::of(d.api);
         let (available, detail) = match (cli_tool, d.kind) {
             (Some(tool), _) => match providers::cli::auth_status(tool, &ep).await {
@@ -178,6 +178,14 @@ pub async fn provider_status_list(app: AppHandle) -> AppResult<Vec<ProviderStatu
                 providers::cli::Auth::NotInstalled => (false, "Not installed".to_string()),
             },
             (None, Kind::Mock) => (true, "Built-in test adapter. Sends nothing over the network.".to_string()),
+            (None, Kind::Cloud) if d.id == "omniroute" => {
+                if off { (false, "Unavailable in offline mode: gateway can route to cloud providers".into()) }
+                else { match tokio::time::timeout(Duration::from_millis(2500), models_for(&app, d, true)).await {
+                    Ok(Ok(m)) => (true, format!("Gateway connected · {} models", m.len())),
+                    Ok(Err(e)) => (false, format!("Gateway unavailable ({})", short(&e.message()))),
+                    Err(_) => (false, "Gateway connection timed out".into()),
+                }}
+            }
             (None, Kind::Cloud) => {
                 if has_key { (true, "API key saved".into()) } else { (false, "Add an API key to connect".into()) }
             }

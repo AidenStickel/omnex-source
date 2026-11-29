@@ -1,10 +1,10 @@
-# STATUS (generated 2026-11-28 15:05 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-11-28 20:36 by scripts/handoff-status.ps1 - do not edit by hand)
 
 Version 4.9.0 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / 95a7c31 Plan: OmniRoute integration for the next update (Resume here) |
+| Branch / HEAD | main / cc0438e Docs: public README v2 (free messaging, more sections) |
 | Sync with origin | ## main...origin/main |
 | Source version (package.json) | 4.9.0 |
 | Published version (live feed) | 4.9.0 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
@@ -15,16 +15,12 @@ Version 4.9.0 is published.
 | Newest server backup | omnex-db-20261128-023000.sql.gz (2026-11-28 02:30) |
 
 ## Uncommitted changes
-```nM DEVELOPMENT_LOG.md
- M PROJECT_CONTEXT.md
- M src-tauri/src/gateway.rs
- M src-tauri/src/pricing.rs
- M src-tauri/src/providers/mod.rs
- M src-tauri/src/security.rs
- M src/pages/ConnectionsPage.tsx
-```
+None.
 
 ## Last commits
+- cc0438e 2026-11-28 Docs: public README v2 (free messaging, more sections)
+- 742e40b 2026-11-28 Docs: source for the public GitHub README
+- 41e46f0 2026-11-28 OmniRoute provider (part 1): OpenAI-compatible gateway at localhost:20128, optional key, $0 pricing
 - 95a7c31 2026-11-28 Plan: OmniRoute integration for the next update (Resume here)
 - 266f7af 2026-11-28 Status: 4.9.0 published
 - 854d899 2026-11-28 Release 4.9.0: Usage and cost (analytics, subscriptions, price list, forecast, cost preview, task cost caps, CSV/PDF export); fix Exit icon
@@ -34,9 +30,6 @@ Version 4.9.0 is published.
 - d5559ec 2026-11-28 Handoff: account-switch guide PDF, handoff-status.ps1 (STATUS.md), claude-profile.ps1 (shared memory), Resume here + CLAUDE.md session routine
 - 8c361a4 2026-11-28 Release 4.8.0: Local AI Center, GitHub skills and multiple connected accounts
 - b0d4ba2 2026-11-28 Release 4.7.2: Exit button in every layout menu
-- 0a116b4 2026-11-28 Release 4.7.1: strict usage-limit detection (fixes false alert), bell and avatar inside each layout's navigation
-- 2ee71ff 2026-11-28 Release 4.7.0: notifications, usage alerts + countdown, saved accounts + profile, live sync, Multi-AI, Orbit/Workbench themes, Connections blocks, Mac move fix, account and server tools
-- b1e5007 2026-11-28 Merge branch 'worktree-agent-a4e79b2bb34b22f3e'
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.

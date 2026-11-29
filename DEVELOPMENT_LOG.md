@@ -1,3 +1,7 @@
+## 2026-11-28 — OmniRoute integration completed; release staging underway
+
+Owner requested OmniRoute, 5.0 Developer Studio and 5.2 Mobile, then publication. This authorizes publishing these updates. Continued Claude's provider implementation with optional-key status, gateway health, icon and Local AI Center controls. Direct installed server entry avoids the old CLI's all-interface binding and orphan child. No gateway installed or source archive scripts executed. Installed OmniRoute 3.8.54 was tested on an isolated ephemeral port and separate DATA_DIR: 426 models returned; owned-process stop closed port. Frontend build and 137 existing Rust tests passed; endpoint boundary regression and clippy underway. Version 4.10.0 source preparation is not publication. 5.0/5.2 remain to implement. Flutter exists; Android SDK lacks command-line tools/license verification; phone/distribution question pending.
+
 # Development log
 
 ## 2026-11-28: OmniRoute integration, part 1 (unreleased)

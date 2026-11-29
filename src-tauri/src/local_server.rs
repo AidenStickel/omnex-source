@@ -15,12 +15,14 @@ fn err(s: &str) -> AppError {
     AppError::Invalid(s.into())
 }
 enum Server {
-    Ollama(Child),
+    Process(Child),
     LmStudio,
 }
 static SERVERS: LazyLock<Mutex<HashMap<String, Server>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 fn binary(provider: &str) -> Option<PathBuf> {
     let name = match (provider, cfg!(windows)) {
+        ("node", true) => "node.exe",
+        ("node", false) => "node",
         ("ollama", true) => "ollama.exe",
         ("ollama", false) => "ollama",
         ("lmstudio", true) => "lms.exe",
@@ -42,39 +44,74 @@ fn binary(provider: &str) -> Option<PathBuf> {
     }
     dirs.into_iter().map(|d| d.join(name)).find(|p| p.is_file())
 }
+// Resolve only an installed package. Never execute npm, shell shims or archive scripts.
+fn omniroute_entry() -> Option<PathBuf> {
+    let mut roots = Vec::new();
+    if let Some(appdata) = std::env::var_os("APPDATA") {
+        roots.push(PathBuf::from(appdata).join("npm/node_modules/omniroute"));
+    }
+    if let Some(path) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path).filter(|p| p.is_absolute()) {
+            roots.push(dir.join("node_modules/omniroute"));
+            if let Some(parent) = dir.parent() { roots.push(parent.join("lib/node_modules/omniroute")); }
+        }
+    }
+    roots.into_iter().flat_map(|root| [root.join("dist/server-ws.mjs"), root.join("dist/server.js"), root.join("app/server.js")])
+        .find(|path| path.is_file())
+}
+fn control_endpoint(db: &Db, provider: &str) -> AppResult<String> {
+    if provider != "omniroute" { return crate::local_center::base(db, provider); }
+    let ep = crate::gateway::endpoint(db, crate::providers::def(provider).unwrap());
+    let url = reqwest::Url::parse(&ep).map_err(|_| err("Invalid gateway endpoint."))?;
+    if !crate::providers::is_loopback(&ep) || !url.username().is_empty() || url.password().is_some()
+        || url.query().is_some() || url.fragment().is_some() {
+        return Err(err("Server controls require a loopback endpoint without credentials, query or fragment."));
+    }
+    Ok(ep.trim_end_matches('/').trim_end_matches("/v1").to_string())
+}
 #[tauri::command]
 pub fn local_server_status(provider: String) -> AppResult<Value> {
     let mut servers = SERVERS.lock().map_err(|_| err("Server controller unavailable."))?;
-    if let Some(Server::Ollama(child)) = servers.get_mut(&provider)
+    if let Some(Server::Process(child)) = servers.get_mut(&provider)
         && child.try_wait()?.is_some()
     {
         servers.remove(&provider);
     }
-    Ok(json!({"installed":binary(&provider).is_some(),"managed":servers.contains_key(&provider)}))
+    Ok(json!({"installed":if provider == "omniroute" { binary("node").is_some() && omniroute_entry().is_some() } else { binary(&provider).is_some() },"managed":servers.contains_key(&provider)}))
 }
 #[tauri::command]
 pub async fn local_server_control(app: tauri::AppHandle, provider: String, action: String) -> AppResult<()> {
-    let ep = crate::local_center::base(&app.state::<Db>(), &provider)?;
+    let ep = control_endpoint(&app.state::<Db>(), &provider)?;
     let url = reqwest::Url::parse(&ep).map_err(|_| err("Invalid endpoint."))?;
     let port = url.port_or_known_default().ok_or_else(|| err("Endpoint needs a port."))?;
     if url.scheme() != "http" || !matches!(url.path(), "" | "/") {
         return Err(err("Server control requires a plain HTTP localhost endpoint without a path."));
     }
-    let bin = binary(&provider).ok_or_else(|| err("Runtime CLI not found. Install Ollama or enable the lms CLI in LM Studio first."))?;
+    let bin = binary(if provider == "omniroute" { "node" } else { &provider }).ok_or_else(|| err("Runtime not found. Install its CLI first; OmniRoute also needs Node.js."))?;
     if action == "start" {
         if tokio::net::TcpStream::connect(("127.0.0.1", port)).await.is_ok() || tokio::net::TcpStream::connect(("::1", port)).await.is_ok()
         {
             return Err(err("A server already uses this port. Manage it in its own application."));
         }
-        if provider == "ollama" {
+        if provider == "ollama" || provider == "omniroute" {
             let mut servers = SERVERS.lock().map_err(|_| err("Server controller unavailable."))?;
             if servers.contains_key(&provider) {
                 return Err(err("This server is already managed."));
             }
             let mut c = Command::new(bin);
-            c.arg("serve")
-                .env("OLLAMA_HOST", format!("127.0.0.1:{port}"))
-                .stdin(Stdio::null())
+            if provider == "omniroute" {
+                let entry = omniroute_entry().ok_or_else(|| err("Install OmniRoute with npm install -g omniroute first."))?;
+                // Direct server ownership avoids orphaning the CLI's child process.
+                let config = if cfg!(windows) { std::env::var_os("APPDATA").map(|v| PathBuf::from(v).join("omniroute/.env")) }
+                    else { std::env::var_os("HOME").map(|v| PathBuf::from(v).join(".omniroute/.env")) };
+                if let Some(config) = config.filter(|p| p.is_file()) { c.arg(format!("--env-file={}", config.display())); }
+                c.arg(&entry).current_dir(entry.parent().unwrap())
+                    .env("HOSTNAME", "127.0.0.1").env("API_HOST", "127.0.0.1")
+                    .env("OMNIROUTE_SERVER_HOST", "127.0.0.1").env("OMNIROUTE_HEADLESS", "1")
+                    .env("NODE_ENV", "production");
+                for key in ["PORT", "API_PORT", "DASHBOARD_PORT", "OMNIROUTE_PORT"] { c.env(key, port.to_string()); }
+            } else { c.arg("serve").env("OLLAMA_HOST", format!("127.0.0.1:{port}")); }
+            c.stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null());
             #[cfg(windows)]
@@ -82,7 +119,7 @@ pub async fn local_server_control(app: tauri::AppHandle, provider: String, actio
                 use std::os::windows::process::CommandExt;
                 c.creation_flags(0x0800_0000);
             }
-            servers.insert(provider.clone(), Server::Ollama(c.spawn()?));
+            servers.insert(provider.clone(), Server::Process(c.spawn()?));
         } else {
             lms(&bin, &["server", "start", "--port", &port.to_string(), "--bind", "127.0.0.1"]).await?;
             SERVERS
@@ -98,10 +135,10 @@ pub async fn local_server_control(app: tauri::AppHandle, provider: String, actio
         }
         Err(err("Server has not become ready yet. Check the runtime and refresh."))
     } else if action == "stop" {
-        if provider == "ollama" {
+        if provider == "ollama" || provider == "omniroute" {
             let mut servers = SERVERS.lock().map_err(|_| err("Server controller unavailable."))?;
             match servers.get_mut(&provider) {
-                Some(Server::Ollama(child)) => {
+                Some(Server::Process(child)) => {
                     child.kill()?;
                     let _ = child.wait();
                 }
@@ -190,4 +227,21 @@ pub fn local_profile_remove(db: State<'_, Db>, name: String) -> AppResult<()> {
         "local.profiles",
         &serde_json::to_string(&all).map_err(|_| err("Could not save profiles."))?,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn gateway_control_does_not_weaken_cloud_boundary() {
+        let db = Db::open_in_memory().unwrap();
+        assert_eq!(crate::providers::def("omniroute").unwrap().kind, crate::providers::Kind::Cloud);
+        assert_eq!(control_endpoint(&db, "omniroute").unwrap(), "http://localhost:20128");
+        for ep in ["http://example.com:20128/v1", "http://localhost:20128/v1?x=1", "http://user:password@localhost:20128/v1", "http://localhost:20128/v1#frag"] {
+            db.provider_set_endpoint("omniroute", Some(ep)).unwrap();
+            assert!(control_endpoint(&db, "omniroute").is_err(), "{ep}");
+        }
+        assert!(control_endpoint(&db, "openai").is_err());
+        assert!(crate::local_center::base(&db, "omniroute").is_err());
+    }
 }

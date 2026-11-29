@@ -11,6 +11,11 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "4.10.0", date: "2026-11-28", title: "OmniRoute gateway",
+    highlights: ["Connect OmniRoute with an optional OS-vault API key and browse its models.", "Start, check and stop an installed OmniRoute server from Local AI Center. Managed servers bind to localhost.", "Gateway requests retain cloud privacy, budget and offline protections."],
+    fixes: ["Optional gateway keys and unauthenticated gateway availability now display correctly."],
+  },
+  {
     version: "4.9.0",
     date: "2026-11-28",
     title: "Usage and cost",

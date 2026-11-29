@@ -117,6 +117,7 @@ const MARKS: Record<string, Mark> = {
   openai: { bg: "#1f1f24", draw: knot },
   "codex-cli": { bg: "#1f1f24", draw: knot },
   gemini: { bg: "#4a72e8", draw: fourStar },
+  omniroute: { bg: "#087f8c", draw: route },
   ollama: { bg: "#3b3b40", draw: llama },
   lmstudio: { bg: "#5b4bdb", draw: mono("LM", 11) },
   openrouter: { bg: "#6467f2", draw: route },
