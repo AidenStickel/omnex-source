@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 
 import 'hub.dart';
 import 'omnex_api.dart';
@@ -98,6 +99,30 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _sending = false, _loading = true;
   /// 5.6: research the web for the next message (cited sources).
   bool _web = false;
+  /// 5.6 push-to-talk: hold the mic, speak, release; the words go in the box.
+  final _speech = SpeechToText();
+  bool _listening = false;
+  String _beforeTalk = '';
+
+  Future<void> _talkStart() async {
+    final ok = await _speech.initialize(onError: (e) => setState(() => _listening = false));
+    if (!ok) {
+      if (mounted) toast(context, "Speech recognition isn't available. Allow the microphone for Omnex in Android settings.");
+      return;
+    }
+    _beforeTalk = _input.text.isEmpty ? '' : '${_input.text.trimRight()} ';
+    setState(() => _listening = true);
+    await _speech.listen(
+      // On-device recognition when the phone supports it, so audio stays on the phone.
+      listenOptions: SpeechListenOptions(onDevice: true, partialResults: true, cancelOnError: true),
+      onResult: (r) => setState(() => _input.text = _beforeTalk + r.recognizedWords),
+    );
+  }
+
+  Future<void> _talkStop() async {
+    await _speech.stop();
+    if (mounted) setState(() => _listening = false);
+  }
   StreamSubscription<ChatUpdate>? _sub;
 
   @override
@@ -303,6 +328,15 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                   const SizedBox(width: 6),
+                  GestureDetector(
+                    onLongPressStart: _sending ? null : (_) => _talkStart(),
+                    onLongPressEnd: (_) => _talkStop(),
+                    child: IconButton(
+                      tooltip: 'Hold to talk',
+                      onPressed: () => toast(context, "Hold the mic and speak; let go when you're done."),
+                      icon: Icon(_listening ? Icons.mic : Icons.mic_none, color: _listening ? bad : p.muted),
+                    ),
+                  ),
                   IconButton.filled(onPressed: _sending ? null : () => _send(), icon: const Icon(Icons.arrow_upward)),
                 ]),
               ]),
