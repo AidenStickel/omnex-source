@@ -36,6 +36,7 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { ServerGuidePage } from "./pages/ServerGuidePage";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { hubOf } from "./lib/hubs";
+import { OPEN_TOUR, Tour } from "./components/Tour";
 import { NotificationCenter } from "./components/NotificationCenter";
 import { notifications } from "./lib/notify";
 import { PROFILE_CHANGED, type Profile } from "./lib/account";
@@ -144,6 +145,11 @@ export default function App() {
         void center.fullscreen(null, false).catch(() => {});
         return;
       }
+      if (e.key === "F1") {
+        e.preventDefault();
+        window.dispatchEvent(new Event(OPEN_TOUR));
+        return;
+      }
       if (e.ctrlKey && e.shiftKey && !e.altKey && e.key.toLowerCase() === "a") {
         e.preventDefault();
         window.dispatchEvent(new Event("omnex:toggle-advanced"));
@@ -166,6 +172,14 @@ export default function App() {
     window.addEventListener("omnex:toggle-advanced", t);
     return () => window.removeEventListener("omnex:toggle-advanced", t);
   }, [set]);
+
+  // 5.6: feature tutorial (required once on new installs; ? button or F1 anytime).
+  const [tour, setTour] = useState(false);
+  useEffect(() => {
+    const open = () => setTour(true);
+    window.addEventListener(OPEN_TOUR, open);
+    return () => window.removeEventListener(OPEN_TOUR, open);
+  }, []);
 
   const [replay, setReplay] = useState(false);
   useEffect(() => {
@@ -196,6 +210,7 @@ export default function App() {
     onToggleAdvanced: () => void set("advancedMode", !settings.advancedMode),
   };
   const hub = hubOf(page);
+  const showTour = !SECONDARY && !showIntro && !showLogin && (tour || !settings.tutorialDone);
 
   const replayIntro = () => {
     setReplay(true);
@@ -218,6 +233,16 @@ export default function App() {
             if (auth.signedIn) setSkippedPass(true);
             else setJustSignedIn(true);
             refreshAuth();
+          }}
+        />
+      )}
+      {showTour && (
+        <Tour
+          advanced={settings.advancedMode}
+          onClose={() => {
+            setTour(false);
+            if (!settings.tutorialDone) void set("tutorialDone", true);
+            setPage("overview");
           }}
         />
       )}

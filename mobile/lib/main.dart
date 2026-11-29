@@ -9,6 +9,7 @@ import 'hub.dart';
 import 'omnex_api.dart';
 import 'pc.dart';
 import 'settings.dart';
+import 'tutorial.dart';
 import 'stats.dart';
 import 'tasks.dart';
 import 'theme.dart';
@@ -161,6 +162,15 @@ class _ShellState extends State<Shell> {
   /// Current tab by name, so switching Advanced mode keeps you on the same screen.
   String _tab = 'home';
 
+  @override
+  void initState() {
+    super.initState();
+    // 5.6: the tutorial opens by itself once on a new install.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (await Tutorial.due() && mounted) Tutorial.open(context, advanced: HubScope.of(context).advanced);
+    });
+  }
+
   void go(int i) => setState(() => _tab = const ['home', 'chat', 'stats', 'tasks', 'pc'][i]);
 
   @override
@@ -191,6 +201,7 @@ class _ShellState extends State<Shell> {
             icon: const Icon(Icons.notifications_none),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
           ),
+          const TutorialButton(),
           IconButton(
             tooltip: 'Settings',
             icon: const Icon(Icons.settings_outlined),

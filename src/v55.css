@@ -408,3 +408,56 @@
     display: none;
   }
 }
+
+/* ---------- 5.6 feature tutorial ---------- */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+}
+.tour-dim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+}
+.tour-spot {
+  position: absolute;
+  border-radius: 10px;
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55), 0 0 0 2px var(--accent-soft);
+  transition: all 0.2s ease;
+  pointer-events: none;
+}
+.tour-card {
+  position: absolute;
+  background: var(--bg-elev);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+.tour-card h3 {
+  margin: 4px 0 6px;
+}
+.tour-card p {
+  margin: 0 0 14px;
+  line-height: 1.5;
+}
+.tour-progress {
+  height: 4px;
+  border-radius: 4px;
+  background: var(--bg-elev-2);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.tour-progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+.tour-btn .nav-icon {
+  font-weight: 800;
+}
+.tour-btn.compact {
+  justify-content: center;
+}

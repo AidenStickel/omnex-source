@@ -1,0 +1,212 @@
+// 5.6: the feature tutorial. Every feature of Omnex, one step at a time, in
+// the order they appear. A step can open a page and highlight one element
+// (a CSS selector); if the element isn't on screen the card still shows.
+import type { Page } from "../components/Sidebar";
+
+export interface TourStep {
+  id: string;
+  title: string;
+  body: string;
+  page?: Page;
+  /** Element to highlight. */
+  target?: string;
+  /** Only shown when Advanced mode is on (those pages are hidden otherwise). */
+  advanced?: boolean;
+}
+
+const nav = (label: string) => `nav [aria-label="${label}"]`;
+
+export const TOUR: TourStep[] = [
+  {
+    id: "welcome",
+    title: "Welcome to Omnex",
+    body: "Omnex puts every AI you use in one place: your Claude and ChatGPT subscriptions, API keys and free local models on this computer. This tour shows every feature, one at a time. Use Next and Back, or Skip tutorial anytime. You can restart it with the ? button.",
+  },
+  {
+    id: "overview",
+    title: "Overview",
+    body: "Your home screen: which AIs are ready, recent chats, this month's spending and whether automation is running. Click any card to jump to that part of Omnex.",
+    page: "overview",
+    target: nav("Overview"),
+  },
+  {
+    id: "chat",
+    title: "AI Chat",
+    body: "Chat with any connected model. Your chats are saved on this computer and sync to your other devices. The list on the left has every conversation; search finds words inside them.",
+    page: "chat",
+    target: nav("AI Chat"),
+  },
+  {
+    id: "chat-model",
+    title: "Pick a model, or let Omnex pick",
+    body: "Choose the model at the top of the chat. Auto picks one for each message using your rules, the price and whether it's local. Local models never leave this computer.",
+    page: "chat",
+    target: ".chat-main select, .chat-main .model-select",
+  },
+  {
+    id: "chat-attach",
+    title: "Attach files and images",
+    body: "Attach text, code or images with the paperclip. Images go to models that can see them.",
+    page: "chat",
+    target: '[aria-label="Attach files"]',
+  },
+  {
+    id: "chat-web",
+    title: "Web research",
+    body: "Turn on 🌐 Web and Omnex searches the web for your message, reads the top pages and the AI answers with numbered sources [1] you can check. It's off in offline mode.",
+    page: "chat",
+    target: '[aria-label="Web research"]',
+  },
+  {
+    id: "chat-tools",
+    title: "Templates and better prompts",
+    body: "☰ inserts a saved prompt template. ✎ rewrites your prompt to be clearer using a local model, so nothing leaves this PC. Before you send, the cost preview shows roughly what the message will cost.",
+    page: "chat",
+    target: '[aria-label="Improve prompt"]',
+  },
+  {
+    id: "chat-privacy",
+    title: "Privacy firewall and budget",
+    body: "Before anything goes to a cloud AI, Omnex checks it for passwords, keys and personal data and asks first. Your monthly budget is checked too. Set both in Settings → Privacy & Spending.",
+    page: "chat",
+    target: '[aria-label="Message"]',
+  },
+  {
+    id: "chat-split",
+    title: "Split view and extra windows",
+    body: "Split view puts two chats side by side, for example to compare models, and can send one message to both. New window opens another Omnex window.",
+    page: "chat",
+    target: ".chat-main .toolbar",
+  },
+  {
+    id: "multi",
+    title: "Multi-AI",
+    body: "Ask several models the same question at once, compare their answers, let them debate, or merge the best parts into one answer.",
+    page: "multi",
+    target: '[role="tab"][aria-selected="true"]',
+  },
+  {
+    id: "messages",
+    title: "Messages",
+    body: "Your connected chat and email apps in one inbox, with AI help drafting replies. Nothing is sent without your OK.",
+    page: "messages",
+    target: nav("Messages"),
+    advanced: true,
+  },
+  {
+    id: "projects",
+    title: "Projects",
+    body: "Group chats by project. Each project has its own memories (facts the AI remembers), knowledge documents the AI can quote with citations, a default model, and can be set to local-only.",
+    page: "projects",
+    target: nav("Projects"),
+  },
+  {
+    id: "automation",
+    title: "Automation",
+    body: "Queue prompts as tasks that run on their own: in order, on a schedule, and automatically after a usage limit resets. Dry run rehearses without sending. Your phone can add tasks here too.",
+    page: "automation",
+    target: nav("Automation"),
+  },
+  {
+    id: "usage",
+    title: "Usage & Stats: limits",
+    body: "Which AIs are out of usage and exactly when they reset, with a live countdown. Omnex waits and resumes your queue by itself.",
+    page: "usage",
+    target: nav("Usage & Stats"),
+  },
+  {
+    id: "analytics",
+    title: "Usage & Stats: spending",
+    body: "What you spent, per model, project and day, your monthly forecast against your budget, and how much free local models saved you.",
+    page: "analytics",
+    target: '[role="tab"][aria-selected="true"]',
+  },
+  {
+    id: "connections",
+    title: "AI & Setup: connections",
+    body: "Connect AIs here: sign in to Claude or ChatGPT to use your subscription, or add API keys. Keys are stored in Windows Credential Manager (or the Mac keychain) and sync end-to-end encrypted.",
+    page: "connections",
+    target: nav("AI & Setup"),
+  },
+  {
+    id: "models",
+    title: "AI & Setup: local models",
+    body: "Download and run free AI models on this computer with Ollama or LM Studio. Browse popular models with a check that they fit your memory, search Hugging Face, and benchmark them.",
+    page: "models",
+    target: '[role="tab"][aria-selected="true"]',
+  },
+  {
+    id: "installs",
+    title: "AI & Setup: installs",
+    body: "Everything Omnex works with, what's installed on this computer, what each one unlocks and how to install it, from required to optional.",
+    page: "installs",
+    target: '[role="tab"][aria-selected="true"]',
+  },
+  {
+    id: "server",
+    title: "AI & Setup: private server guide",
+    body: "Run your own sync server on a computer you own with Docker and Tailscale, step by step with live checks. Your data then syncs between your devices without any company's cloud.",
+    page: "server",
+    target: '[role="tab"][aria-selected="true"]',
+  },
+  {
+    id: "developer",
+    title: "Developer",
+    body: "Developer Studio edits code in folders you allow, shows every change as a diff before saving, and runs Git, tests and AI code review. GitHub & skills browses your repositories.",
+    page: "studio",
+    target: nav("Developer"),
+    advanced: true,
+  },
+  {
+    id: "settings",
+    title: "Settings",
+    body: "Everything is in tabs: General, Appearance (11 themes), Account & Server, Privacy & Spending, Mobile & Devices, and Advanced.",
+    page: "settings",
+    target: nav("Settings"),
+  },
+  {
+    id: "devices",
+    title: "Your devices and updates",
+    body: "Omnex updates itself from GitHub (every update is signature-checked). Settings → Mobile & Devices lists every device on your account and can update all of them to the same version in one click.",
+    page: "settings",
+    target: '[role="tab"]',
+  },
+  {
+    id: "phone",
+    title: "Omnex Mobile",
+    body: "The Android app chats with your PC's models, shows every statistic, controls tasks and your PC, and sends push alerts. Turn it on in Settings → Mobile & Devices.",
+    page: "settings",
+  },
+  {
+    id: "advanced",
+    title: "Simple and Advanced mode",
+    body: "Simple mode shows the essentials. Advanced adds Messages, Developer, a chat side panel with limits and your queue, more detail, and diagnostics. Switch here or press Ctrl+Shift+A. Each device chooses its own.",
+    target: '[aria-label="Advanced mode"]',
+  },
+  {
+    id: "offline",
+    title: "Emergency offline switch",
+    body: "One click blocks every cloud request: only local models and this computer work until you switch it back.",
+    target: ".offline-toggle",
+  },
+  {
+    id: "notifications",
+    title: "Notifications and profile",
+    body: "The bell collects alerts: tasks finished, usage back, spending warnings and updates. Next to it are your profile and Exit.",
+    target: '[aria-label^="Notifications"]',
+  },
+  {
+    id: "news",
+    title: "What's New and the roadmap",
+    body: "See what changed in each version and what's planned next.",
+    target: nav("What's New"),
+  },
+  {
+    id: "done",
+    title: "You're all set",
+    body: "That's every feature. Press the ? button at the bottom of the sidebar to take this tour again anytime.",
+    target: '[aria-label="Feature tutorial"]',
+  },
+];
+
+export const tourFor = (advanced: boolean) => TOUR.filter((s) => advanced || !s.advanced);

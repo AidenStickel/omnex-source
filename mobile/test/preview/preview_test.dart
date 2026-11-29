@@ -15,6 +15,7 @@ import 'package:omnex_mobile/main.dart';
 import 'package:omnex_mobile/omnex_api.dart';
 import 'package:omnex_mobile/pc.dart';
 import 'package:omnex_mobile/settings.dart';
+import 'package:omnex_mobile/tutorial.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:omnex_mobile/theme.dart';
 import 'package:omnex_mobile/ui.dart';
@@ -199,7 +200,7 @@ Widget app(Hub hub, Widget home) {
 void main() {
   setUpAll(() async {
     OmnexApi.instance = FakeApi();
-    SharedPreferences.setMockInitialValues({'device.name': 'Pixel 9'});
+    SharedPreferences.setMockInitialValues({'device.name': 'Pixel 9', 'tutorial.done': true});
     await loadFonts();
   });
 
@@ -237,5 +238,6 @@ void main() {
   testWidgets('light theme', (t) => shot(t, '10-stats-light', app(FakeHub('light'), const Shell()), tab: 'Stats'));
   testWidgets('simple mode, Mica Violet', (t) => shot(t, '11-simple-home-mica', app(FakeHub('mica', adv: false), const Shell())));
   testWidgets('settings', (t) => shot(t, '12-settings', app(FakeHub('mica'), const SettingsScreen())));
+  testWidgets('tutorial', (t) => shot(t, '14-tutorial', app(FakeHub('mica', adv: false), const TutorialScreen(advanced: false))));
   testWidgets('sand & ink', (t) => shot(t, '13-tasks-sand', app(FakeHub('sand', adv: false), const Shell()), tab: 'Tasks'));
 }

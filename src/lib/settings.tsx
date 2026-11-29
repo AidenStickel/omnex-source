@@ -28,6 +28,8 @@ export interface Settings {
   offlineEnabled: boolean;
   /** 5.5: Advanced mode (more pages, chat side panel, more detail). Per device. */
   advancedMode: boolean;
+  /** 5.6: the feature tutorial was finished or skipped on this device. */
+  tutorialDone: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -49,6 +51,7 @@ const DEFAULTS: Settings = {
   budgetMonthlyUsd: "5",
   offlineEnabled: false,
   advancedMode: false,
+  tutorialDone: false,
 };
 
 // Settings field -> database key.
@@ -70,6 +73,7 @@ const KEYS: Record<keyof Settings, string> = {
   budgetMonthlyUsd: "budget.monthlyUsd",
   offlineEnabled: "offline.enabled",
   advancedMode: "device.advancedMode",
+  tutorialDone: "device.tutorialDone",
 };
 
 function decode(raw: Record<string, string>): Settings {
@@ -89,6 +93,8 @@ function decode(raw: Record<string, string>): Settings {
   const existing = !!raw[KEYS.lastSeenVersion];
   if (raw[KEYS.theme] === undefined && existing) s.theme = "dark";
   if (raw[KEYS.advancedMode] === undefined && existing) s.advancedMode = true;
+  // 5.6: the tutorial is required on new installs only; existing users open it with ?.
+  if (raw[KEYS.tutorialDone] === undefined && existing) s.tutorialDone = true;
   if (!THEMES.includes(s.theme)) s.theme = "dark";
   return s;
 }

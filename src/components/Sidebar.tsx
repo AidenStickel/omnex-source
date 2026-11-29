@@ -2,6 +2,7 @@ import logo from "../assets/omnex-logo.png";
 import { HexMark } from "./HexMark";
 import { NotifyButtons } from "./NotifyButtons";
 import { HUBS, NEWS_HUB, visibleHubs } from "../lib/hubs";
+import { TourButton } from "./Tour";
 
 export type Page =
   | "overview"
@@ -122,6 +123,7 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
           {!rail && (props.offline ? "Offline mode" : "Online")}
         </button>
         {extra.map((n) => item(n))}
+        <TourButton compact={rail} />
         <AdvancedSwitch advanced={props.advanced} onToggle={props.onToggleAdvanced} compact={rail} />
       </div>
     </nav>
@@ -151,6 +153,7 @@ export function TopNav(props: NavProps) {
         ))}
       </div>
       <NotifyButtons />
+      <TourButton compact />
       <AdvancedSwitch advanced={props.advanced} onToggle={props.onToggleAdvanced} compact />
       <button
         className={"offline-toggle compact" + (props.offline ? " on" : "")}

@@ -951,6 +951,9 @@ export function SettingsPage(props: {
           <button className="btn btn-sm" onClick={() => props.onNavigate("whatsnew")}>
             What's new
           </button>
+          <button className="btn btn-sm" onClick={() => window.dispatchEvent(new Event("omnex:open-tour"))}>
+            ? Feature tutorial
+          </button>
         </div>
         {settings.devUnlocked && (
           <label className="row toggle">
