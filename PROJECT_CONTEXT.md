@@ -2,7 +2,10 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-11-29: 5.4.0 published)
+## Resume here (updated 2026-11-29: 5.5.0)
+
+0000. **5.5.0 Simpler, organized Omnex** is published (Windows, both Macs, Omnex-Mobile.apk, Omnex-Server-Kit.zip; tag v5.5.0 → d5bd217, Mac run 46270920828): simple/Advanced mode, hubs, Settings tabs, looks 1–3, private server guide + server kit, Docker opens with Omnex, update-all-devices, phone Settings + in-app updates, OmniRoute switched off (providers::DISABLED). Owner's 24 layout answers: memory omnex-decisions-5-5. If sync shows 502, Docker Desktop on the server PC isn't running.
+
 
 000. **5.4.0 Omnex Mobile 2.0 is published** (Windows, both Macs, Omnex-Mobile.apk). Phone: Home, Chat (live link streaming or sync relay), Stats, Tasks, PC control, push via ntfy. Screenshots of the real phone screens: docs/mobile-2.0/. Next: the owner tests the APK on their phone with the PC on 5.4 (host on, Live link on, ntfy set up); then the Solid Ground items (off-site backup copy; a safe plan for the signing-key password, never change the key) or 5.5 Orchestration. The undo script also covers 5.4 (release + ntfy container).
 

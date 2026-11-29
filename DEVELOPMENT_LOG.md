@@ -1,3 +1,16 @@
+## 2026-11-29 — Release 5.5.0: simpler, organized Omnex (Claude account 2)
+
+Owner requests: Docker opens with Omnex + Docker start at sign-in; Docker as a required install; in-depth private server guide; new looks on all platforms; phone Settings + in-app updates; "update all my devices"; merge pages + Advanced mode (simple default, compact); temporarily remove OmniRoute. 24 answers saved in memory omnex-decisions-5-5.
+- Sync outage found first: Docker Desktop wasn't running, so Tailscale Serve returned 502 for every sync request. Started Docker; turned on Docker Desktop AutoStart (Docker rewrites settings-store.json while running, so it needed stop → edit → start via `docker desktop stop/start`; verified it stuck).
+- Desktop: src/lib/hubs.ts (hubs + tabs, page ids unchanged), Sidebar AdvancedSwitch, Ctrl+Shift+A, settings `device.advancedMode` (existing installs → Advanced, new → simple; theme default mica for new installs only), v55.css (compact simple mode, hub tabs, guide, looks mica/graphite/sand, chat side panel), Settings tabs + DockerCard/DevicesCard/DiagnosticsCard, ChatSidePanel, Overview detail gating, ServerGuidePage (12 steps, live checks), FleetPrompt.
+- Rust: docker_app.rs (open Docker Desktop at startup, commands docker_app_status/set_autostart/start), fleet.rs (fleet.device.<id>, fleet.updateRequest, device.fleetHandled), providers::DISABLED = ["omniroute"] (def()/active() skip it; installs filtered; server control refused; fixed unwrap panic in local_server::control_endpoint).
+- Phone 5.5.0+3: settings.dart, updates.dart (GitHub latest → Omnex-Mobile.apk, SHA-256 when digest present, open_filex installer, REQUEST_INSTALL_PACKAGES), simple tabs Home/Chat/Tasks vs advanced +Stats/PC, theme override or follow desktop, palettes mica/graphite/sand, fleet publish + update-request banner on Home.
+- Server kit: scripts/server-kit.ps1 → Omnex-Server-Kit.zip (selfhost scripts + docs/cloud schema, secrets excluded, forward-slash paths) attached to the release; guide links to releases/latest/download/Omnex-Server-Kit.zip. New selfhost/tailnet-windows.ps1.
+- Checks: npm build; 162 Rust tests; clippy clean; mocked UI test (simple 7 nav items → advanced 9, hub tabs/highlight, guide + Start Docker, fleet offer + Update all, 6 Settings tabs, chat side panel, looks 1–3 no overflow); phone analyze clean, 21 tests + 13 preview renders (docs/mobile-2.0/11–13 new).
+- Roadmap: inserted release 5.5 (N38–N42); Orchestration moved to 5.6.
+- Published v5.5.0: feed 5.5.0 signed for all 3 platforms; installer SHA256 4f68c0af… matches local; APK 33872ed0… matches GitHub digest; server kit link resolves.
+- Not verified: real remote update between two real computers (needs both on ≥5.5; 5.4 devices don't publish versions), real phone in-app update, Mac app.
+
 ## 2026-11-29 — Release 5.4.0: Omnex Mobile 2.0 (Claude account 2)
 
 Finished the 5.4 work left below and published it (owner approved auto-publish).
