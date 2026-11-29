@@ -38,7 +38,7 @@ $Baseline = 'e26c462'
 $BackupBranch = 'backup/before-claude-account-2'
 $CodexFiles = @('src-tauri/src/lib.rs', 'src/App.tsx', 'src/components/Sidebar.tsx',
                 'src-tauri/src/studio.rs', 'src/pages/StudioPage.tsx', 'src/studio.css')
-$CreatedPaths = @('mobile', 'docs/vision', 'docs/Omnex_Vision_Roadmap.pdf', 'src-tauri/src/mobile.rs', 'src/lib/lineDiff.ts')
+$CreatedPaths = @('mobile', 'docs/vision', 'docs/roadmap-2027', 'docs/Omnex_Roadmap_200_Ideas_and_10_Looks.pdf', 'docs/Omnex_Vision_Roadmap.pdf', 'src-tauri/src/mobile.rs', 'src/lib/lineDiff.ts')
 $Memory = if ($env:OMNEX_UNDO_MEMORY) { $env:OMNEX_UNDO_MEMORY } else { Join-Path $env:USERPROFILE '.claude\projects\N--CodingStuff-Omnex\memory' }  # override is for testing only
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
@@ -85,7 +85,7 @@ if (Test-Path $Memory) {
         if ($LASTEXITCODE -ne 0) { throw "Could not restore memory file $f" }
     }
     # Memory notes this session created (they did not exist before).
-    foreach ($f in @('feedback-design-concepts.md')) {
+    foreach ($f in @('feedback-design-concepts.md', 'omnex-decisions-2026-11-29.md')) {
         $p = Join-Path $Memory $f
         if (Test-Path $p) { Remove-Item $p -Force }
     }
