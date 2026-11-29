@@ -80,6 +80,17 @@ Juggling five AI tabs, three subscriptions and a folder of half-finished prompts
 | 🖥️ **Local AI center** | Download, load, benchmark and tune local models, with RAM and GPU readouts. |
 | 🎨 **Make it yours** | Eight themes with completely different layouts, from a classic sidebar to a radial space menu and an IDE-style workbench. |
 
+
+### ▶ See every feature in action
+
+<div align="center">
+
+<a href="https://cdn.jsdelivr.net/gh/AidenStickel/Omnex@main/media/omnex-features.mp4"><img src="media/omnex-features-preview.gif" width="720" alt="Omnex feature tour: morning briefing, answers with sources, AI teams on a schedule, documents with tracked AI edits, one-click account switching and themes." /></a>
+
+<sub>▶ <a href="https://cdn.jsdelivr.net/gh/AidenStickel/Omnex@main/media/omnex-features.mp4">Watch the 34-second feature tour with sound</a></sub>
+
+</div>
+
 ---
 
 ## ⬇ Download
@@ -211,6 +222,22 @@ Go to **[Releases → Latest](https://github.com/AidenStickel/Omnex/releases/lat
 - **Slack messages**, a **storage and drive stats** page, and **Session Sync** for your terminal Claude Code / Codex sessions.
 
 </details>
+
+---
+
+## 📱 Omnex Mobile + your own server
+
+Your AI computer in your pocket: see everything your PC is doing, chat with any model on it (local ones too), and handle tasks, alerts and updates from your Android phone, all synced through **a private server you run yourself** (the app walks you through setting it up).
+
+### ▶ Watch Omnex Mobile
+
+<div align="center">
+
+<a href="https://cdn.jsdelivr.net/gh/AidenStickel/Omnex@main/media/omnex-mobile.mp4"><img src="media/omnex-mobile-preview.gif" width="720" alt="Omnex Mobile: the phone shows your PC's status and stats, chats with any model on your PC, handles tasks, alerts and updates; plus the private server guide and one-click updates for every device." /></a>
+
+<sub>▶ <a href="https://cdn.jsdelivr.net/gh/AidenStickel/Omnex@main/media/omnex-mobile.mp4">Watch the 32-second Omnex Mobile video with sound</a></sub>
+
+</div>
 
 ---
 
