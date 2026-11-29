@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
+import { invoke } from "@tauri-apps/api/core";
 import { api, NAVIGATE } from "../lib/api";
 import { KIND_ICON, NOTIFICATION_EVENT, notifications, splitCountdown, timeAgo, type OmnexNotification } from "../lib/notify";
 import type { Page } from "./Sidebar";
@@ -37,13 +38,31 @@ export function Countdown({ until, compact = false }: { until: number; compact?:
   );
 }
 
+interface Alternative {
+  id: string;
+  label: string;
+  outUntil: number | null;
+}
+
 function UsageOutPopup(props: { n: OmnexNotification; onClose: () => void }) {
   const provider = props.n.providerId ?? "";
   const key = `usage.notifyReset.${provider}`;
   const [notifyReset, setNotifyReset] = useState(true);
+  // 5.6: your other accounts for this AI, so you can switch and keep working.
+  const [alts, setAlts] = useState<Alternative[]>([]);
+  const [switchMsg, setSwitchMsg] = useState<string | null>(null);
   useEffect(() => {
     api.settingsAll().then((s) => setNotifyReset(s[key] !== "0")).catch(() => {});
-  }, [key]);
+    if (provider) invoke<Alternative[]>("connection_alternatives", { provider }).then(setAlts).catch(() => setAlts([]));
+  }, [key, provider]);
+  const usable = alts.filter((a) => !a.outUntil);
+  const switchTo = (a: Alternative) =>
+    void invoke("connection_account_select", { provider, id: a.id })
+      .then(() => {
+        void notifications.add("info", "Switched account", `Now using ${a.label}. Your next messages and queued tasks use this account.`).catch(() => {});
+        props.onClose();
+      })
+      .catch((e) => setSwitchMsg(String(e)));
   return (
     <div className="modal-backdrop" role="presentation" onClick={props.onClose}>
       <div className="modal usage-out" role="alertdialog" aria-labelledby="uo-title" onClick={(e) => e.stopPropagation()}>
@@ -60,6 +79,32 @@ function UsageOutPopup(props: { n: OmnexNotification; onClose: () => void }) {
             <Countdown until={props.n.resetAt} />
           </>
         )}
+        {usable.length > 0 && (
+          <div className="usage-out-switch">
+            <p>
+              <strong>Switch to your other account to keep working?</strong>
+            </p>
+            <div className="row" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+              {usable.map((a) => (
+                <button key={a.id} className="btn btn-primary" onClick={() => switchTo(a)}>
+                  Switch to {a.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {usable.length === 0 && alts.length > 0 && (
+          <p className="small muted">
+            Your other {alts.length === 1 ? "account is" : "accounts are"} out of usage too (back{" "}
+            {alts.map((a) => `${a.label} ${a.outUntil ? new Date(a.outUntil).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : ""}`).join(", ")}).
+          </p>
+        )}
+        {alts.length === 0 && (
+          <p className="small muted">
+            Tip: add another account for this AI in AI & Setup → Connections, and Omnex offers to switch when one runs out.
+          </p>
+        )}
+        {switchMsg && <div className="alert alert-error">{switchMsg}</div>}
         <label className="row toggle" style={{ justifyContent: "center" }}>
           <input
             type="checkbox"

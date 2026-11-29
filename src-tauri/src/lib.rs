@@ -110,7 +110,7 @@ pub fn run() {
             local_center::local_download_start,
             local_center::local_download_cancel,
             local_center::local_hardware,
-            accounts::connection_accounts,
+            accounts::connection_accounts, accounts::connection_alternatives,
             accounts::connection_account_add,
             accounts::connection_account_select,
             accounts::connection_account_remove,

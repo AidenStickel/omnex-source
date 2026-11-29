@@ -275,3 +275,59 @@ mod tests {
         assert!(db.limits_active().unwrap().is_empty());
     }
 }
+
+/// 5.6: another account for the same AI and whether it still has usage.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Alternative {
+    pub id: String,
+    pub label: String,
+    /// When this account is itself out of usage: its reset time.
+    pub out_until: Option<i64>,
+}
+
+/// Accounts you could switch to when the active one runs out, usable ones first.
+pub fn alternatives(db: &Db, provider: &str) -> AppResult<Vec<Alternative>> {
+    let now = crate::storage::now_ms();
+    let mut v = db.with_conn(|c| {
+        let mut st = c.prepare(
+            "SELECT a.id, a.label, (SELECT l.reset_at FROM connection_limits l WHERE l.provider = a.provider AND l.account = a.id AND l.reset_at > ?2)
+             FROM connection_accounts a WHERE a.provider = ?1 AND a.active = 0",
+        )?;
+        let rows = st
+            .query_map(rusqlite::params![provider, now], |r| Ok(Alternative { id: r.get(0)?, label: r.get(1)?, out_until: r.get(2)? }))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    })?;
+    v.sort_by_key(|a| (a.out_until.is_some(), a.out_until.unwrap_or(0), a.label.clone()));
+    Ok(v)
+}
+
+#[tauri::command]
+pub fn connection_alternatives(db: State<'_, Db>, provider: String) -> AppResult<Vec<Alternative>> {
+    alternatives(&db, &provider)
+}
+
+#[cfg(test)]
+mod alt_tests {
+    use super::*;
+
+    #[test]
+    fn alternatives_list_other_accounts_with_usage_first() {
+        let db = Db::open_in_memory().unwrap();
+        let now = crate::storage::now_ms();
+        db.with_conn(|c| {
+            c.execute_batch(
+                "INSERT INTO connection_accounts VALUES ('a1','claude-cli','Work',1),('a2','claude-cli','Personal',0),('a3','claude-cli','Spare',0),('b1','codex-cli','Other AI',0);",
+            )?;
+            c.execute("INSERT INTO connection_limits VALUES ('claude-cli','a3',?1,1,'usage',?2)", rusqlite::params![now + 3_600_000, now])?;
+            c.execute("INSERT INTO connection_limits VALUES ('claude-cli','a2',?1,1,'usage',?2)", rusqlite::params![now - 1000, now])?;
+            Ok(())
+        })
+        .unwrap();
+        let alts = alternatives(&db, "claude-cli").unwrap();
+        assert_eq!(alts.iter().map(|a| a.label.as_str()).collect::<Vec<_>>(), ["Personal", "Spare"], "active and other AIs excluded; expired limit = usable");
+        assert_eq!(alts[0].out_until, None);
+        assert!(alts[1].out_until.is_some());
+    }
+}
