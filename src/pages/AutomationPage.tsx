@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { TaskCostCap } from "../components/CostWidgets";
 import { ModelPicker } from "../components/ModelPicker";
 import { TemplatePicker } from "../components/TemplatePicker";
+import { AutopilotCard } from "../components/AutopilotCard";
 import {
   api,
   automation,
@@ -454,6 +455,7 @@ export function AutomationPage() {
         </button>
       </div>
       {msg && <div className="alert" onClick={() => setMsg(null)}>{msg}</div>}
+      <AutopilotCard onChanged={load} />
       <div className="grid">
         <div className="card">
           <h3>Worker</h3>

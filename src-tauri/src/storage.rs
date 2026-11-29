@@ -569,6 +569,11 @@ impl Db {
         Ok(rows)
     }
 
+    pub fn setting_delete(&self, key: &str) -> AppResult<()> {
+        self.conn().execute("DELETE FROM settings WHERE key = ?1", [key])?;
+        Ok(())
+    }
+
     pub fn setting_get(&self, key: &str) -> AppResult<Option<String>> {
         let c = self.conn();
         Ok(c.query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| r.get(0))
@@ -577,7 +582,10 @@ impl Db {
 
     pub fn setting_set(&self, key: &str, value: &str) -> AppResult<()> {
         validate_setting_key(key)?;
-        if value.len() > 16 * 1024 {
+        // 5.6: phone snapshots (mobile.stats, mobile.pcStatus, mobile.models) and
+        // autopilot plans are bigger than ordinary settings.
+        let cap = if key.starts_with("mobile.") || key.starts_with("autopilot.") { 512 * 1024 } else { 16 * 1024 };
+        if value.len() > cap {
             return Err(AppError::Invalid("Setting value is too large.".into()));
         }
         self.conn().execute(

@@ -651,6 +651,11 @@ fn notify(app: &AppHandle) {
     let _ = app.emit(CHANGED, ());
 }
 
+/// Tells the Automation page the queue changed (used by autopilot).
+pub fn notify_changed(app: &AppHandle) {
+    notify(app);
+}
+
 /// Starts the supervised worker loop (one instance per app).
 pub fn start(app: AppHandle) {
     tauri::async_runtime::spawn(async move {

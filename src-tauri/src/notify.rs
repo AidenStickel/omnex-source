@@ -133,6 +133,10 @@ pub fn observe_rate_headers(provider_id: &str, headers: &reqwest::header::Header
         m.insert(provider_id.to_string(), now);
     }
     let label = crate::providers::def(provider_id).map(|d| d.label).unwrap_or("Provider");
+    // 5.6: spend the leftover usage on an autopilot progress report.
+    if let Some(app) = APP.get() {
+        crate::autopilot::near_limit(app, provider_id);
+    }
     push(
         "usage_low",
         "Usage running low",
