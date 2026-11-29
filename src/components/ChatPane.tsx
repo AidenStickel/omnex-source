@@ -1,6 +1,7 @@
 // One chat surface. The Chat page shows one or two of these side by side;
 // each pane has its own conversation, model and stream.
 
+import { Recorder, transcribe } from "../lib/speech";
 import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   api,
@@ -220,6 +221,33 @@ export function ChatPane(props: {
   const [sending, setSending] = useState(false);
   // 5.6: research the web for this message and cite the sources.
   const [webOn, setWebOn] = useState(false);
+  // 5.6 push-to-talk: hold the mic button, speak, release.
+  const recorder = useRef<Recorder | null>(null);
+  const [talking, setTalking] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const talkStart = async () => {
+    try {
+      recorder.current = new Recorder();
+      await recorder.current.start();
+      setTalking(true);
+    } catch {
+      setNotice("Omnex couldn't use the microphone. Allow microphone access for Omnex in Windows Settings → Privacy → Microphone.");
+    }
+  };
+  const talkStop = async () => {
+    if (!recorder.current || !talking) return;
+    setTalking(false);
+    setTranscribing(true);
+    try {
+      const wav = await recorder.current.stop();
+      const text = wav ? await transcribe(wav) : "";
+      if (text) setInput((s) => (s.trim() ? `${s.trimEnd()} ${text}` : text));
+    } catch (e) {
+      setNotice(errorText(e));
+    }
+    recorder.current = null;
+    setTranscribing(false);
+  };
   // 5.6: Overview's Daily digest puts its prompt in the (left/only) chat box.
   useEffect(() => {
     if (props.label === "Right") return;
@@ -834,6 +862,17 @@ export function ChatPane(props: {
           📎
         </button>
         <TemplatePicker current={input} onInsert={(text) => setInput(input ? input + "\n" + text : text)} />
+        <button
+          className={"btn btn-ghost" + (talking ? " btn-active" : "")}
+          onMouseDown={() => void talkStart()}
+          onMouseUp={() => void talkStop()}
+          onMouseLeave={() => talking && void talkStop()}
+          disabled={busy || transcribing}
+          title="Hold to talk: speak, then let go. Your words appear in the message box (local speech-to-text first; set it up in Settings → General)."
+          aria-label="Push to talk"
+        >
+          {transcribing ? "…" : talking ? "● Rec" : "🎙"}
+        </button>
         <button
           className={"btn btn-ghost" + (webOn ? " btn-active" : "")}
           onClick={() => setWebOn((w) => !w)}

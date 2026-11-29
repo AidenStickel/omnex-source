@@ -37,6 +37,7 @@ mod fleet;
 mod autopilot;
 mod docs;
 mod images;
+mod speech;
 mod workflows;
 mod research;
 mod security;
@@ -95,7 +96,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            studio::studio_review, studio::studio_preview, studio::studio_files, studio::studio_read, studio::studio_git, studio::studio_propose, studio::studio_decide, studio::studio_search, mobile::mobile_status, mobile::mobile_set_host, mobile::mobile_open_download, local_center::local_catalog_search, installs::installs_status, installs::installs_open, mobile::mobile_link_status, mobile::mobile_link_set, mobile::mobile_ntfy_setup, mobile::mobile_ntfy_test, docker_app::docker_app_status, docker_app::docker_app_set_autostart, docker_app::docker_app_start, fleet::fleet_status, notify::briefing_notify, autopilot::autopilot_start, autopilot::autopilot_list, autopilot::autopilot_stop, workflows::workflow_templates, workflows::workflow_run, workflows::workflow_list, workflows::workflow_save, workflows::workflow_delete, workflows::workflow_run_saved, docs::doc_list, docs::doc_get, docs::doc_save, docs::doc_delete, docs::doc_ai, docs::doc_export, images::image_engines, images::image_generate, images::image_recent, images::image_open_folder, fleet::fleet_request_update, fleet::fleet_mark_handled,
+            studio::studio_review, studio::studio_preview, studio::studio_files, studio::studio_read, studio::studio_git, studio::studio_propose, studio::studio_decide, studio::studio_search, mobile::mobile_status, mobile::mobile_set_host, mobile::mobile_open_download, local_center::local_catalog_search, installs::installs_status, installs::installs_open, mobile::mobile_link_status, mobile::mobile_link_set, mobile::mobile_ntfy_setup, mobile::mobile_ntfy_test, docker_app::docker_app_status, docker_app::docker_app_set_autostart, docker_app::docker_app_start, fleet::fleet_status, notify::briefing_notify, autopilot::autopilot_start, autopilot::autopilot_list, autopilot::autopilot_stop, workflows::workflow_templates, workflows::workflow_run, workflows::workflow_list, workflows::workflow_save, workflows::workflow_delete, workflows::workflow_run_saved, docs::doc_list, docs::doc_get, docs::doc_save, docs::doc_delete, docs::doc_ai, docs::doc_export, images::image_engines, images::image_generate, images::image_recent, images::image_open_folder, speech::speech_status, speech::speech_transcribe, fleet::fleet_request_update, fleet::fleet_mark_handled,
             github::github_connect,
             github::github_disconnect,
             github::github_account,

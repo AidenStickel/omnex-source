@@ -2,6 +2,18 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.6.0 (2026-11-29): Teams, documents, images and research
+- Workflows (workflows.rs + WorkflowsPage): graph engine (topological order, cycle check), 4 templates, saved defs as synced settings workflow.def.<id>, daily/weekday schedules run on the computer that set them, phone control {type:"workflow"}, autonomy setting automation.autonomy (ask = every step needs approval).
+- Autopilot (autopilot.rs): plan → chained tasks with progress reports every N; near-limit (<10% headers) urgent report.
+- Account switch offer in the out-of-usage popup (connection_alternatives).
+- Documents (docs.rs, schema v14 editor_docs synced): page/blocks, doc_ai via gateway::one_shot as tracked changes, export md/docx/html, print to PDF.
+- Web research (research.rs): keyless search, public pages only, cited sources; offline/firewall rules first.
+- Images (images.rs): local SD WebUI/Forge API (loopback) or OpenAI gpt-image-1; phone photos become chat attachments (live link and relay).
+- Speech (speech.rs + lib/speech.ts): push-to-talk WAV 16 kHz → local whisper.cpp server (loopback) or OpenAI (opt-in). No read-aloud.
+- Mission control + Daily digest + Continue; feature tutorial (tour.ts, Tour.tsx; phone tutorial.dart).
+- Phone 5.6: built-in notifications (flutter_local_notifications + WorkManager, no ntfy), home-screen widget (home_widget, OmnexWidgetProvider), photos, push-to-talk, web toggle, live task view, workflows, tutorial. compileSdk 37 + desugaring.
+- ntfy removed (desktop no longer sends; server container removed). Settings cap 512 KB for mobile.*, autopilot.*, workflow.* keys.
+
 ## 5.5.0 (2026-11-29): Simpler, organized Omnex
 - Simple / Advanced mode (per device, `device.advancedMode`; existing installs start in Advanced, new installs simple). Sidebar lists hubs (src/lib/hubs.ts); merged pages show tabs. Advanced adds Messages, Developer, the chat side panel (limits, today's usage, queue), detail on Overview and the Settings → Advanced tab (Multi-AI defaults, diagnostics, audit log). Ctrl+Shift+A toggles.
 - Settings split into tabs. New Docker card (start Docker, open-with-Omnex toggle) and Devices card.

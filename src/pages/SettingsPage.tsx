@@ -750,6 +750,44 @@ function AutonomyCard() {
   );
 }
 
+/** 5.6: push-to-talk engine (speech.rs). Local whisper.cpp first; cloud is opt-in. */
+function PushToTalkCard() {
+  const [s, setS] = useState<{ engine: string; localReady: boolean; cloudReady: boolean; localUrl: string } | null>(null);
+  const load = () => void invoke<{ engine: string; localReady: boolean; cloudReady: boolean; localUrl: string }>("speech_status").then(setS).catch(() => {});
+  useEffect(load, []);
+  const setEngine = (e: string) => void api.settingsSet("speech.engine", e).then(load);
+  return (
+    <div className="card">
+      <h3>Push-to-talk</h3>
+      <p className="muted small">Hold 🎙 in the chat box, speak, and let go: your words are typed into the message. Omnex never reads anything aloud.</p>
+      <label className="row toggle">
+        <input type="radio" name="speech" checked={s?.engine !== "cloud"} onChange={() => setEngine("local")} />
+        <span>
+          <b>Local (private)</b>{" "}
+          <span className="muted small">{s ? (s.localReady ? "· speech server running" : "· not running") : ""}</span>
+        </span>
+      </label>
+      <label className="row toggle">
+        <input type="radio" name="speech" checked={s?.engine === "cloud"} onChange={() => setEngine("cloud")} />
+        <span>
+          <b>Cloud (OpenAI)</b> <span className="muted small">{s ? (s.cloudReady ? "· key found" : "· needs an OpenAI key") : ""} · audio leaves this PC</span>
+        </span>
+      </label>
+      <details>
+        <summary className="small">Set up local speech (whisper.cpp, free)</summary>
+        <ol className="small">
+          <li>Download whisper.cpp for Windows from its GitHub releases (whisper-bin-x64.zip) and unzip it.</li>
+          <li>Download a model, e.g. ggml-base.en.bin (English, 150 MB) or ggml-small.bin (multilingual), from Hugging Face (ggerganov/whisper.cpp).</li>
+          <li>
+            In that folder run: <code>whisper-server.exe -m ggml-base.en.bin --port 8081</code>
+          </li>
+          <li>Omnex then uses {s?.localUrl ?? "http://127.0.0.1:8081/inference"}.</li>
+        </ol>
+      </details>
+    </div>
+  );
+}
+
 export function SettingsPage(props: {
   version: string;
   updater: UpdaterState;
@@ -828,6 +866,8 @@ export function SettingsPage(props: {
       </div>
 
       <AutonomyCard />
+
+      <PushToTalkCard />
 
       <DisplayCard />
 

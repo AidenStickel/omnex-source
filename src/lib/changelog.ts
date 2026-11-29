@@ -11,6 +11,25 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.6.0", date: "2026-11-29", title: "Teams, documents, images and research",
+    highlights: [
+      "Workflows: build an AI team as boxes and arrows (Researcher → Writer → Reviewer…). Start from 4 templates, give each step a role and model, run it now, schedule it, or start it from your phone. Automation → Workflows.",
+      "Autopilot: paste your roadmap or update list and Omnex works through it one update at a time, waits through usage limits, and writes progress reports with what's done and what's next.",
+      "Out of usage? The popup now offers to switch to your other account for that AI so you can keep working.",
+      "Documents: write a Page (like a word processor) or Blocks (like Notion) with AI help. AI edits appear as tracked changes to accept or reject. Export to Word, PDF, Markdown or HTML.",
+      "Web research: turn on 🌐 in chat and the AI answers from the top web pages with numbered sources.",
+      "Images: generate pictures on your PC (Stable Diffusion WebUI or Forge) or in the cloud (OpenAI), chosen per image. AI Chat → Images.",
+      "Push-to-talk: hold 🎙 and speak; your words are typed into the chat box (local speech first).",
+      "Mission control: a morning briefing on Overview, plus Daily digest and Continue where I left off.",
+      "Feature tutorial: a guided tour of every feature. Press ? or F1 anytime.",
+      "Phone: built-in notifications (no extra app), a home-screen widget (limits, queue, spending, Ask), photos in chat, push-to-talk, web research, live view of running tasks, workflows, and the tutorial.",
+    ],
+    fixes: [
+      "Synced settings can now hold larger values, so the phone's statistics and big plans save reliably.",
+      "Fixed a crash path when controlling a switched-off provider.",
+    ],
+  },
+  {
     version: "5.5.0", date: "2026-11-29", title: "Simpler, organized Omnex",
     highlights: [
       "Simple and Advanced modes: Omnex now opens simple and compact with just the essentials. Turn on Advanced (bottom of the sidebar, Settings → General, or Ctrl+Shift+A) for Messages, Developer, a chat side panel with usage limits and your task queue, more detail and diagnostics. Each computer and phone chooses its own mode.",
