@@ -409,6 +409,88 @@ function MobileCard() {
         <button className="btn btn-sm" onClick={() => void invoke("mobile_open_download").catch((x) => setErr(errorText(x)))}>Get the Android app</button>
       </div>
       <p className="muted small">On the phone: install the APK, turn on Tailscale, then sign in with your Omnex account.</p>
+      {st?.host && <MobileLinkSection />}
+      <MobileNtfySection />
+    </div>
+  );
+}
+
+type LinkState = { running: boolean; port?: number; fingerprint?: string; addresses?: { kind: string; ip: string }[] };
+
+/** 5.4: the live link the phone uses for streaming chat, statistics and PC control. */
+function MobileLinkSection() {
+  const [link, setLink] = useState<LinkState | null>(null);
+  const [on, setOn] = useState(true);
+  const [port, setPort] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const load = () => invoke<LinkState>("mobile_link_status").then((l) => { setLink(l); setOn(l.running); if (l.port) setPort(String(l.port)); }).catch((e) => setErr(errorText(e)));
+  useEffect(() => { void load(); }, []);
+  const apply = (enabled: boolean, p?: number) => invoke<LinkState>("mobile_link_set", { enabled, port: p ?? null }).then((l) => { setLink(l); setOn(l.running); setErr(null); }).catch((e) => setErr(errorText(e)));
+  return (
+    <div className="mobile-sub">
+      <h4>Live link</h4>
+      <label className="row toggle">
+        <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); void apply(e.target.checked); }} />
+        Let my phone chat, see statistics and control this computer directly (streams replies)
+      </label>
+      {err && <div className="alert alert-error" role="alert">{err}</div>}
+      {link?.running && (
+        <>
+          <p className="small" role="status">
+            Listening on port {link.port} · {(link.addresses ?? []).map((a) => `${a.kind === "tailscale" ? "Tailscale" : "Wi-Fi"} ${a.ip}`).join(" · ") || "no network address found"}
+          </p>
+          <p className="muted small mono wrap">Certificate fingerprint {link.fingerprint}</p>
+        </>
+      )}
+      <p className="muted small">
+        Only devices on your Tailscale network or home network can connect, and only when signed in to your Omnex account. The connection is encrypted with a
+        certificate your phone learns through sync. If Windows asks whether Omnex may use private networks, allow it. Without the live link, the phone still works
+        through your sync server (slower, no streaming).
+      </p>
+      <div className="row">
+        <label>Port <input className="input" style={{ width: 90 }} value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))} /></label>
+        <button className="btn btn-sm" disabled={!port || !on} onClick={() => void apply(true, Number(port))}>Use port</button>
+      </div>
+    </div>
+  );
+}
+
+type Ntfy = { enabled: boolean; server?: string; topic?: string };
+
+/** 5.4: push notifications to the phone through the owner's own ntfy server. */
+function MobileNtfySection() {
+  const [cfg, setCfg] = useState<Ntfy | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    api.settingsAll().then((v) => {
+      try { const c = JSON.parse(v["mobile.ntfy"] || "null"); setCfg(c ? { enabled: true, ...c } : { enabled: false }); } catch { setCfg({ enabled: false }); }
+    }).catch(() => setCfg({ enabled: false }));
+  }, []);
+  const setup = (off = false) => invoke<Ntfy>("mobile_ntfy_setup", { server: null, off }).then((c) => { setCfg(c); setErr(null); setMsg(off ? "Phone notifications are off." : "Set up. Subscribe on the phone, then send a test."); }).catch((e) => setErr(errorText(e)));
+  const url = cfg?.enabled && cfg.server && cfg.topic ? `${cfg.server}/${cfg.topic}` : null;
+  return (
+    <div className="mobile-sub">
+      <h4>Phone notifications</h4>
+      <p className="muted small">
+        Task finished, usage back, spend alerts and every other Omnex notification, sent to your phone through your own notification server (ntfy) on your
+        tailnet. On the phone, install the free ntfy app, add your server and subscribe to the topic below.
+      </p>
+      {err && <div className="alert alert-error" role="alert">{err}</div>}
+      {msg && <p className="small" role="status">{msg}</p>}
+      {url ? (
+        <>
+          <div className="install-cmd"><span className="muted small">Topic</span><code className="mono grow">{url}</code>
+            <button className="btn btn-sm" onClick={() => void navigator.clipboard.writeText(url).then(() => setMsg("Copied."))}>Copy</button></div>
+          <div className="row">
+            <button className="btn btn-sm" onClick={() => void invoke("mobile_ntfy_test").then(() => setMsg("Test sent. It should appear on your phone in a few seconds.")).catch((e) => setErr(errorText(e)))}>Send test</button>
+            <button className="btn btn-sm btn-ghost" onClick={() => void setup(true)}>Turn off</button>
+          </div>
+        </>
+      ) : (
+        <button className="btn btn-sm" onClick={() => void setup()}>Set up phone notifications</button>
+      )}
+      <p className="muted small">The notification server runs in Docker on the computer with your sync server (selfhost\\ntfy-setup.ps1).</p>
     </div>
   );
 }

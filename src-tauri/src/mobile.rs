@@ -432,6 +432,82 @@ pub fn start(app: AppHandle) {
     });
 }
 
+// ---------------------------------------------------------------- push notifications (ntfy)
+
+pub const NTFY_SETTING: &str = "mobile.ntfy";
+
+/// {server, topic} when phone notifications are set up. Synced, so the phone
+/// knows which topic to subscribe to.
+pub fn ntfy_config(db: &Db) -> Option<(String, String)> {
+    let v: Value = serde_json::from_str(&db.setting_get(NTFY_SETTING).ok().flatten()?).ok()?;
+    let (s, t) = (v["server"].as_str()?.trim_end_matches('/').to_string(), v["topic"].as_str()?.to_string());
+    (s.starts_with("https://") || s.starts_with("http://127.0.0.1")).then_some((s, t))
+}
+
+/// Topic names: 24 random lowercase letters and digits (the topic is the secret).
+pub fn new_topic() -> String {
+    let id = uuid::Uuid::new_v4().simple().to_string();
+    format!("omnex-{}", &id[..24])
+}
+
+/// Sends a notification to the phone through the owner's ntfy server. Fire-and-forget.
+pub fn ntfy_send(db: &Db, title: &str, body: &str) {
+    let Some((server, topic)) = ntfy_config(db) else { return };
+    let (title, body) = (title.chars().take(120).collect::<String>(), body.chars().take(800).collect::<String>());
+    tauri::async_runtime::spawn(async move {
+        let _ = crate::providers::http()
+            .post(format!("{server}/{topic}"))
+            .header("Title", title)
+            .header("Tags", "omnex")
+            .body(body)
+            .timeout(std::time::Duration::from_secs(10))
+            .send()
+            .await;
+    });
+}
+
+/// Sets up phone notifications: keeps an existing topic, defaults the server to
+/// this computer's Tailscale address on port 8443 (see selfhost/ntfy-setup.ps1).
+#[tauri::command]
+pub fn mobile_ntfy_setup(app: AppHandle, server: Option<String>, off: Option<bool>) -> AppResult<Value> {
+    let db = app.state::<Db>();
+    if off == Some(true) {
+        db.setting_set(NTFY_SETTING, "")?;
+        return Ok(json!({ "enabled": false }));
+    }
+    let server = match server.map(|s| s.trim().trim_end_matches('/').to_string()).filter(|s| !s.is_empty()) {
+        Some(s) => s,
+        None => {
+            let host = crate::link::server_host(&app).ok_or_else(|| AppError::Invalid("Sign in to your Omnex server first.".into()))?;
+            format!("https://{host}:8443")
+        }
+    };
+    if !server.starts_with("https://") {
+        return Err(AppError::Invalid("The notification server must start with https://".into()));
+    }
+    let topic = ntfy_config(&db).map(|(_, t)| t).unwrap_or_else(new_topic);
+    db.setting_set(NTFY_SETTING, &json!({ "server": server, "topic": topic }).to_string())?;
+    Ok(json!({ "enabled": true, "server": server, "topic": topic }))
+}
+
+#[tauri::command]
+pub async fn mobile_ntfy_test(app: AppHandle) -> AppResult<()> {
+    let db = app.state::<Db>();
+    let (server, topic) = ntfy_config(&db).ok_or_else(|| AppError::Invalid("Set up phone notifications first.".into()))?;
+    let res = crate::providers::http()
+        .post(format!("{server}/{topic}"))
+        .header("Title", "Omnex test")
+        .body("Phone notifications work.")
+        .timeout(std::time::Duration::from_secs(10))
+        .send()
+        .await
+        .map_err(|e| AppError::Invalid(format!("Couldn't reach the notification server: {e}")))?;
+    if !res.status().is_success() {
+        return Err(AppError::Invalid(format!("The notification server answered {}.", res.status())));
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn mobile_link_status(app: AppHandle) -> AppResult<Value> {
     crate::link::sync_state(&app).await

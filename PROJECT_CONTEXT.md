@@ -2,7 +2,9 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-11-29: 5.2.0 release)
+## Resume here (updated 2026-11-29: 5.4 in progress)
+
+000. **5.4 Omnex Mobile 2.0 is half built and NOT released.** Read the newest DEVELOPMENT_LOG entry for exactly what is done and left. The owner approved auto-publishing once all checks pass.
 
 00. **Latest (2026-11-29, Claude account 2): 5.2.0 = 5.0 Developer Studio + 5.2 Omnex Mobile + Installs page + Local AI model browser + AI Chat/Multi-AI merged.** Tag v5.2.0 (source commit 2026643). Release status: see STATUS.md and the newest DEVELOPMENT_LOG entry (do not infer from version numbers). APK: Omnex-Mobile.apk attached to the release (debug-key signed like NestEgg; build with `flutter build apk --release` in mobile/, `kotlin.incremental=false` is required because N: and the pub cache on C: differ).
    - **Undo option the owner asked for:** `scripts\undo-claude-account-2.ps1` restores the exact pre-session state (e26c462 + Codex's uncommitted Studio files + original memory) from branch `backup/before-claude-account-2` (also on origin). It archives the undone work to `archive/claude-account-2-<time>` first. Flags: `-AlsoRemoveRelease` (delete v5.2.0 release + tag), `-AlsoResetGitHub` (force-push origin/main), `-RestoreDatabase` (puts back %APPDATA%\com.omnex.app\undo-before-5.2\omnex.db, a schema v11 copy taken 00:52 before 5.2; 4.10 cannot open a v12 database). Tested in a throwaway clone; byte-identical result.

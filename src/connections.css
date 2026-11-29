@@ -307,3 +307,7 @@
 .install-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
 .install-cmd { display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); flex-wrap: wrap; }
 .install-cmd code { flex: 1; min-width: 200px; overflow-wrap: anywhere; }
+
+/* 5.4 Omnex Mobile card sections */
+.mobile-sub { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 12px; }
+.mobile-sub h4 { margin: 0 0 6px; }

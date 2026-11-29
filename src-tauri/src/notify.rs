@@ -102,6 +102,7 @@ pub fn push(kind: &str, title: &str, body: &str, provider: Option<&str>, reset_a
     let app = APP.get()?;
     let db = app.state::<Db>();
     let n = db.notification_insert(kind, title, body, provider, reset_at).ok()?;
+    crate::mobile::ntfy_send(&db, title, body);
     let _ = app.emit(EVENT, &n);
     crate::desktop::notify(app, title, body);
     if kind == "usage_out" && setting_on(&db, "usage.popup") {
