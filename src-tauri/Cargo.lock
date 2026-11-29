@@ -2883,7 +2883,7 @@ dependencies = [
 
 [[package]]
 name = "omnex"
-version = "4.10.0"
+version = "5.2.0"
 dependencies = [
  "argon2",
  "base64 0.22.1",

@@ -109,7 +109,11 @@ $saved = Join-Path $data 'undo-before-5.2\omnex.db'
 if ($RestoreDatabase) {
     if (Test-Path $saved) {
         if (Get-Process -Name omnex -ErrorAction SilentlyContinue) { throw 'Quit Omnex first, then run this again with -RestoreDatabase.' }
-        Copy-Item (Join-Path $data 'omnex.db') (Join-Path $data "omnex.db.5.2-$stamp") -ErrorAction SilentlyContinue
+        # Keep the 5.2 database (with its journal files) next to it, then restore.
+        foreach ($ext in @('', '-wal', '-shm')) {
+            $f = Join-Path $data "omnex.db$ext"
+            if (Test-Path $f) { Move-Item $f (Join-Path $data "omnex.db.5.2-$stamp$ext") -Force }
+        }
         Copy-Item $saved (Join-Path $data 'omnex.db') -Force
         Write-Host '      Database restored from before 5.2 (the 5.2 copy was kept next to it).'
     } else { Write-Host '      No pre-5.2 database copy found; nothing to restore.' }

@@ -14,7 +14,10 @@
 | Computer actions | Windows Settings can only be opened, not changed. File actions need a granted folder. Commands time out after 60 s. | By design |
 | Session Sync | Only local Claude Code and Codex sessions sync. claude.ai and ChatGPT web chats are cloud-only, so use Import for those. | — |
 | macOS | The build is unsigned and has not been tested on a real Mac. Computer actions on Mac use /Applications and zsh. In-app Mac updates need the signing secret in GitHub. | Test on a Mac |
-| Phone app | Not built yet. | 5.2 |
+| Phone app | Android only (APK, signed with this PC's debug key like NestEgg). It needs Tailscale on the phone, and one computer must be the host (Settings → Omnex Mobile) with Automation on and dry run off. No push notifications yet; the phone refreshes every 15 s. | — |
+| Phone app | Prompts from the phone start a new conversation; picking an existing chat isn't offered yet. | Later |
+| Installs | Omnex only detects software and opens official download pages; it doesn't install anything itself. Some tools need an Omnex restart before they're detected. | By design |
+| Local AI | The popular Ollama list was checked on 2026-11-29 and doesn't update by itself; Hugging Face search is live. | Refresh with each release |
 | Usage alerts | Only Claude Code, Codex and API keys are detected. The claude.ai website and the ChatGPT app can't be read. | By design |
 | Usage alerts | "Low usage" needs rate-limit headers (Anthropic/OpenAI APIs). Subscription plans only report when they're out. | — |
 | Multi-AI | Multi-AI answers appear when each step finishes (not streamed); Stop applies between steps. Presets can't add brand-new providers. | Later |

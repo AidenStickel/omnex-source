@@ -11,6 +11,22 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.2.0", date: "2026-11-29", title: "Developer Studio, Omnex Mobile and Installs",
+    highlights: [
+      "Developer Studio: edit code in your own folders, review every save as a line-by-line diff, stage and commit with Git, run approved commands and tests, search code, and ask AI to review or debug.",
+      "Omnex Mobile for Android: queue prompts from your phone; your computer runs them (after a usage limit resets if needed) and the answers show up on the phone. Turn it on in Settings → Omnex Mobile.",
+      "New Installs page: everything Omnex works with, what's installed on this computer, what each one unlocks and how to install it.",
+      "Local AI Center: search your downloaded models, browse popular Ollama models with a RAM-fit check, and search Hugging Face for more.",
+      "AI Chat and Multi-AI are now one page: switch between Chat and Multi-AI at the top.",
+    ],
+    fixes: [
+      "Checkbox labels on the Automation page stay next to their box.",
+      "The Developer page no longer scrolls sideways.",
+      "Analytics chart labels like $0.0050 are no longer cut off.",
+      "The OmniRoute gateway card says Checking… while it loads instead of Not checked.",
+    ],
+  },
+  {
     version: "4.10.0", date: "2026-11-28", title: "OmniRoute gateway",
     highlights: ["Connect OmniRoute with an optional OS-vault API key and browse its models.", "Start, check and stop an installed OmniRoute server from Local AI Center. Managed servers bind to localhost.", "Gateway requests retain cloud privacy, budget and offline protections."],
     fixes: ["Optional gateway keys and unauthenticated gateway availability now display correctly."],

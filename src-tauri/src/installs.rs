@@ -334,7 +334,7 @@ mod machine_probe {
             local_runtime("lmstudio", &exe("lms"), &[h(".lmstudio/bin")], local("Programs/LM Studio/LM Studio.exe"), 1234).await,
             program("git", &exe("git"), &[env_dir("ProgramFiles", "Git/cmd")], &["--version"]).await,
             program("claude-cli", &exe("claude"), &[local("Microsoft/WinGet/Links"), h(".local/bin"), npm.clone()], &["--version"]).await,
-            program("codex-cli", &exe("codex"), &[npm.clone()], &["--version"]).await,
+            program("codex-cli", &exe("codex"), std::slice::from_ref(&npm), &["--version"]).await,
             program("node", &exe("node"), &[env_dir("ProgramFiles", "nodejs")], &["--version"]).await,
             omniroute().await,
             docker().await,
