@@ -36,6 +36,7 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { ServerGuidePage } from "./pages/ServerGuidePage";
 import { WorkflowsPage } from "./pages/WorkflowsPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
+import { ImagesPage } from "./pages/ImagesPage";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { hubOf } from "./lib/hubs";
 import { OPEN_TOUR, Tour } from "./components/Tour";
@@ -302,11 +303,12 @@ export default function App() {
           )}
           {page === "overview" && <OverviewPage onNavigate={setPage} />}
           {/* Chat stays mounted so streams and split panes survive navigation. */}
-          <div hidden={page !== "chat" && page !== "multi"} className="chat-host chat-hub">
+          <div hidden={page !== "chat" && page !== "multi" && page !== "images"} className="chat-host chat-hub">
             {!SECONDARY && (
               <div className="seg hub-bar" role="tablist" aria-label="Chat mode">
                 <button role="tab" aria-selected={page === "chat"} className={page === "chat" ? "on" : ""} onClick={() => setPage("chat")}>✦ Chat</button>
                 <button role="tab" aria-selected={page === "multi"} className={page === "multi" ? "on" : ""} onClick={() => setPage("multi")}>⁂ Multi-AI</button>
+                <button role="tab" aria-selected={page === "images"} className={page === "images" ? "on" : ""} onClick={() => setPage("images")}>🖼 Images</button>
               </div>
             )}
             <div className="hub-body" hidden={page !== "chat"}>
@@ -315,6 +317,11 @@ export default function App() {
             {page === "multi" && (
               <div className="hub-body hub-scroll">
                 <MultiAIPage />
+              </div>
+            )}
+            {page === "images" && (
+              <div className="hub-body hub-scroll">
+                <ImagesPage />
               </div>
             )}
           </div>

@@ -763,3 +763,25 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- 5.6 images ---------- */
+.images-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+}
+.images-grid figure {
+  margin: 0;
+  padding: 8px;
+}
+.images-grid img {
+  width: 100%;
+  border-radius: 8px;
+  display: block;
+}
+.images-grid figcaption {
+  margin-top: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -86,6 +86,13 @@ export const TOUR: TourStep[] = [
     target: '[role="tab"][aria-selected="true"]',
   },
   {
+    id: "images",
+    title: "Images",
+    body: "Describe a picture and generate it, choosing per image: Local (free and private, Stable Diffusion WebUI or Forge on this computer) or Cloud (OpenAI with your key).",
+    page: "images",
+    target: '[role="tab"][aria-selected="true"]',
+  },
+  {
     id: "messages",
     title: "Messages",
     body: "Your connected chat and email apps in one inbox, with AI help drafting replies. Nothing is sent without your OK.",

@@ -287,6 +287,14 @@ struct ChatIn {
     privacy: Option<String>,
     /// 5.6: research the web first and cite the sources.
     web: Option<bool>,
+    /// 5.6: photos from the phone: [{name, data (base64)}].
+    images: Option<Vec<PhoneImage>>,
+}
+
+#[derive(Deserialize)]
+struct PhoneImage {
+    name: String,
+    data: String,
 }
 
 async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
@@ -309,7 +317,14 @@ async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
     let sink: Sink = Arc::new(move |e| {
         let _ = tx.send(e);
     });
-    let (stream_id, message_id) = match crate::gateway::begin_chat(&app, &conv, &body.provider_id, &body.model, &body.text, privacy, sink) {
+    let mut atts = Vec::new();
+    for img in body.images.iter().flatten().take(4) {
+        match crate::images::attach_from_phone(&app, &img.name, &img.data) {
+            Ok(id) => atts.push(id),
+            Err(e) => return err(e),
+        }
+    }
+    let (stream_id, message_id) = match crate::gateway::begin_chat(&app, &conv, &body.provider_id, &body.model, &body.text, privacy, &atts, sink) {
         Ok(v) => v,
         Err(e) => return err(e),
     };

@@ -390,7 +390,7 @@ pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
             tauri::async_runtime::spawn(async move {
                 let db = app3.state::<Db>();
                 let started = match crate::gateway::research_for(&app3, &conv3, &prompt, privacy).await {
-                    Ok(_) => crate::gateway::begin_chat(&app3, &conv3, &provider, &model, &prompt, privacy, sink),
+                    Ok(_) => crate::gateway::begin_chat(&app3, &conv3, &provider, &model, &prompt, privacy, &[], sink),
                     Err(e) => Err(e),
                 };
                 match started {
@@ -405,7 +405,16 @@ pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
             });
             continue;
         }
-        match crate::gateway::begin_chat(app, &conv, &provider, &model, &req.prompt, privacy, sink) {
+        // 5.6: a photo sent through the sync server rides in the payload as {"image":{name,data}}.
+        let atts: Vec<String> = req
+            .payload
+            .as_deref()
+            .and_then(|p| serde_json::from_str::<Value>(p).ok())
+            .and_then(|v| Some((v["image"]["name"].as_str()?.to_string(), v["image"]["data"].as_str()?.to_string())))
+            .and_then(|(n, d)| crate::images::attach_from_phone(app, &n, &d).ok())
+            .into_iter()
+            .collect();
+        match crate::gateway::begin_chat(app, &conv, &provider, &model, &req.prompt, privacy, &atts, sink) {
             Ok((_, m)) => {
                 *message_id.lock().unwrap_or_else(|e| e.into_inner()) = m.clone();
                 db.mobile_result(&req.id, "accepted", &json!({ "conversationId": conv, "messageId": m, "status": "streaming" }), None)?;

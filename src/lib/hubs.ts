@@ -76,7 +76,7 @@ const ALL = [...HUBS, NEWS_HUB];
 
 /** The hub a page belongs to (Multi-AI lives inside AI Chat). */
 export function hubOf(page: Page): Hub | undefined {
-  if (page === "multi") return HUBS.find((h) => h.id === "chat");
+  if (page === "multi" || page === "images") return HUBS.find((h) => h.id === "chat");
   return ALL.find((h) => h.id === page || h.tabs?.some((t) => t.id === page));
 }
 
