@@ -2,11 +2,10 @@
 // stop. Notifications: the PC's latest notices and how to get push alerts.
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'home.dart';
-import 'omnex_api.dart';
+import 'phone_notify.dart';
 import 'theme.dart';
 import 'ui.dart';
 
@@ -165,7 +164,8 @@ class NotificationsScreen extends StatefulWidget {
 
 class _NotificationsScreenState extends State<NotificationsScreen> {
   List _notes = [];
-  String? _topicUrl, _error;
+  String? _error;
+  bool _on = true;
   bool _loading = true;
 
   @override
@@ -178,11 +178,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     try {
       final hub = HubScope.of(context);
       final s = await hub.status();
-      final n = await OmnexApi().settingJson('mobile.ntfy');
+      final on = await PhoneNotify.enabled();
       if (!mounted) return;
       setState(() {
         _notes = (s?['notifications'] ?? const []) as List;
-        _topicUrl = n is Map && n['server'] != null && n['topic'] != null ? '${n['server']}/${n['topic']}' : null;
+        _on = on;
         _loading = false;
       });
     } catch (e) {
@@ -201,28 +201,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(16), children: [
-          const SectionTitle('Push alerts on this phone'),
+          const SectionTitle('Alerts on this phone'),
           Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                if (_topicUrl == null)
-                  const Muted('Not set up yet. On your PC: Omnex → Settings → Omnex Mobile → Phone notifications → Set up.')
-                else ...[
-                  const Text('1. Install the free ntfy app from the Play Store.\n2. In ntfy, tap + and paste this address (Use another server is filled in for you).\n3. Keep Tailscale on.'),
-                  const SizedBox(height: 10),
-                  SelectableText(_topicUrl!, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
-                  const SizedBox(height: 6),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: _topicUrl!));
-                      if (context.mounted) toast(context, 'Copied.');
-                    },
-                    icon: const Icon(Icons.copy, size: 18),
-                    label: const Text('Copy address'),
-                  ),
-                ],
-              ]),
+            child: SwitchListTile(
+              title: const Text('Show notifications'),
+              subtitle: const Text('Task finished, usage out or back, spending and update alerts from your PC, as normal Android notifications. No extra app needed. Checked about every 15 minutes in the background and whenever Omnex is open.'),
+              value: _on,
+              onChanged: (v) async {
+                await PhoneNotify.setEnabled(v);
+                setState(() => _on = v);
+              },
             ),
           ),
           const SectionTitle('Latest from your PC'),

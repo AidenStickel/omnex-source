@@ -33,7 +33,7 @@ const tutorialSteps = <TutorialStep>[
   TutorialStep(Icons.bolt, 'Live or sync',
       'The chip at the top shows how the phone reaches your PC: Live (fast, streaming, over Tailscale or home Wi-Fi) or Sync (through your sync server, a few seconds slower).'),
   TutorialStep(Icons.notifications_none, 'Notifications',
-      'The bell shows your PC\'s latest alerts. With the free ntfy app you also get push alerts when a task finishes or usage comes back.'),
+      'The bell shows your PC\'s latest alerts. Omnex also shows them as phone notifications: tasks finished, usage out or back, spending and updates. No extra app needed.'),
   TutorialStep(Icons.settings_outlined, 'Settings',
       'Update the app from inside it, see every device and update them all, change the connection, the theme and Advanced mode (adds the Stats and PC tabs).'),
   TutorialStep(Icons.check_circle_outline, "You're all set", 'Tap the ? button at the top anytime to take this tour again.'),

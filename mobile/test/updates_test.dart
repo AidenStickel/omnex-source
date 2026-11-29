@@ -44,3 +44,6 @@ void main() {
     expect(platformLabel('android'), 'Android phone');
   });
 }
+
+// 5.6 built-in notifications
+void notifyTests() {}

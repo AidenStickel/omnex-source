@@ -377,17 +377,11 @@ export function ServerGuidePage() {
       },
       {
         id: "extras",
-        title: "Optional: phone notifications and updates",
-        time: "5 min",
-        why: "Push alerts on your phone through your own notification server, and keeping the server up to date.",
-        body: (o) => (
+        title: "Keep the server up to date",
+        time: "2 min",
+        why: "Newer server images bring fixes and security updates. (Phone notifications need no setup: Omnex Mobile shows them by itself.)",
+        body: () => (
           <>
-            {o === "windows" && (
-              <>
-                <p>Phone notifications (ntfy, tailnet only), then Settings → Mobile & Devices → Phone notifications → Set up:</p>
-                <Cmd>powershell -ExecutionPolicy Bypass -File selfhost\ntfy-setup.ps1</Cmd>
-              </>
-            )}
             <p>Update the server about once a month (backs up first, then pulls newer images):</p>
             <Cmd>bash selfhost/update.sh</Cmd>
           </>

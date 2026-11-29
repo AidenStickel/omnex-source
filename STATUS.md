@@ -1,10 +1,10 @@
-# STATUS (generated 2026-11-29 07:01 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-11-29 07:04 by scripts/handoff-status.ps1 - do not edit by hand)
 
 Version 5.5.0 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / ae582a2 Handoff: snapshots already exist; team roles to build with workflows |
+| Branch / HEAD | main / e55c6b2 5.6 WIP: workflow engine (graph order, 4 team templates, run as chained tasks) |
 | Sync with origin | ## main...origin/main |
 | Source version (package.json) | 5.5.0 |
 | Published version (live feed) | 5.5.0 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
@@ -18,6 +18,8 @@ Version 5.5.0 is published.
 None.
 
 ## Last commits
+- e55c6b2 2026-11-29 5.6 WIP: workflow engine (graph order, 4 team templates, run as chained tasks)
+- 15d070e 2026-11-29 5.6 WIP: phone push-to-talk (hold mic, on-device speech recognition)
 - ae582a2 2026-11-29 Handoff: snapshots already exist; team roles to build with workflows
 - 6efd6e4 2026-11-29 5.6 WIP: autopilot for roadmaps/update lists; account switch on usage out
 - 2122fc1 2026-11-29 5.6 WIP: out-of-usage popup offers to switch to another account
@@ -28,8 +30,6 @@ None.
 - d5bd217 2026-11-29 5.5.0: simpler, organized Omnex (simple/advanced mode, hubs, looks 1-3, server guide, update all devices)
 - a54fda2 2026-11-29 Handoff: 5.4.0 published (Windows, both Macs, Omnex-Mobile.apk)
 - bcd9645 2026-11-29 Mobile test: create the throwaway TLS fixture when missing
-- 2d1a1af 2026-11-29 5.4.0: Omnex Mobile 2.0 (phone chat, statistics, tasks, PC control, push)
-- 6dcde5b 2026-11-29 5.4 WIP: ntfy push notifications, Settings live link + notifications sections; handoff notes
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.

@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'live_link.dart';
 import 'omnex_api.dart';
 import 'updates.dart';
+import 'phone_notify.dart';
 
 enum LinkMode { auto, live, server }
 
@@ -78,9 +79,11 @@ class Hub extends ChangeNotifier {
     } catch (_) {}
     await refreshLink();
     unawaited(checkFleet());
+    unawaited(PhoneNotify.start().then((_) => PhoneNotify.check(api)));
     _timer = Timer.periodic(const Duration(minutes: 2), (_) {
       refreshLink();
       checkFleet();
+      PhoneNotify.check(api);
     });
   }
 

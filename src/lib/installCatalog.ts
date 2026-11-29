@@ -123,7 +123,7 @@ const CATALOG: InstallInfo[] = [
     id: "docker", name: "Docker Desktop", icon: "docker", level: "required", service: true,
     tagline: "Runs your private Omnex sync server. Required on the computer that hosts it.",
     about: "Your Omnex account server (self-hosted Supabase) runs in Docker containers on your main computer. If Docker stops, sync stops (\"502 Bad Gateway\"), so Omnex opens Docker Desktop whenever Omnex starts. Other computers and your phone don't need Docker; they reach the server through Tailscale. Step-by-step setup: AI & Setup → Private server guide.",
-    unlocks: ["Your own Omnex sync server: accounts, sync, files and live sync", "Phone notifications server (ntfy)", "Nightly server backups (2:30 AM)"],
+    unlocks: ["Your own Omnex sync server: accounts, sync, files and live sync", "Nightly server backups (2:30 AM)"],
     steps: ["Only on the PC that hosts the server.", "Install Docker Desktop and let it start with Windows.", "The server's containers start automatically; Settings → Sync server → Check server confirms they're live."],
     winCommand: "winget install Docker.DockerDesktop",
     macCommand: "brew install --cask docker",

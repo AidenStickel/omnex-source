@@ -229,7 +229,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: ListTile(
             leading: const Icon(Icons.notifications_active_outlined),
             title: const Text('Push alerts and recent notices'),
-            subtitle: const Text('Set up the ntfy app to get alerts from your PC'),
+            subtitle: const Text('Turn phone alerts on or off and see recent notices'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen())),
           ),

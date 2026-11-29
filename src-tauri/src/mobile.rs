@@ -483,21 +483,6 @@ pub fn new_topic() -> String {
     format!("omnex-{}", &id[..24])
 }
 
-/// Sends a notification to the phone through the owner's ntfy server. Fire-and-forget.
-pub fn ntfy_send(db: &Db, title: &str, body: &str) {
-    let Some((server, topic)) = ntfy_config(db) else { return };
-    let (title, body) = (title.chars().take(120).collect::<String>(), body.chars().take(800).collect::<String>());
-    tauri::async_runtime::spawn(async move {
-        let _ = crate::providers::http()
-            .post(format!("{server}/{topic}"))
-            .header("Title", title)
-            .header("Tags", "omnex")
-            .body(body)
-            .timeout(std::time::Duration::from_secs(10))
-            .send()
-            .await;
-    });
-}
 
 /// Sets up phone notifications: keeps an existing topic, defaults the server to
 /// this computer's Tailscale address on port 8443 (see selfhost/ntfy-setup.ps1).
