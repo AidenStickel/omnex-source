@@ -15,6 +15,15 @@ void main() {
   final seenTokens = <String?>[];
 
   setUpAll(() async {
+    // Throwaway certificate, made on first run (*.pem is git-ignored). openssl comes with Git for Windows.
+    if (!File('test/fixtures/test-cert.pem').existsSync()) {
+      Directory('test/fixtures').createSync(recursive: true);
+      final r = await Process.run('openssl', [
+        'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '3650', '-subj', '/CN=omnex-test',
+        '-keyout', 'test/fixtures/test-key.pem', '-out', 'test/fixtures/test-cert.pem',
+      ]);
+      if (r.exitCode != 0) throw StateError('openssl is needed for this test: ${r.stderr}');
+    }
     final cert = File('test/fixtures/test-cert.pem').readAsStringSync();
     fingerprint = fingerprintOf(derOf(cert));
     final ctx = SecurityContext()
