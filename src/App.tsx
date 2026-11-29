@@ -18,6 +18,8 @@ import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { LocalModelsPage } from "./pages/LocalModelsPage";
 import { GitHubPage } from "./pages/GitHubPage";
 import "./integrations.css";
+import "./studio.css";
+import { StudioPage } from "./pages/StudioPage";
 import { AutomationPage } from "./pages/AutomationPage";
 import { MessagesPage } from "./pages/MessagesPage";
 import { MultiAIPage } from "./pages/MultiAIPage";
@@ -249,6 +251,7 @@ export default function App() {
           {page === "automation" && <AutomationPage />}
           {page === "models" && <LocalModelsPage />}
           {page === "github" && <GitHubPage />}
+          {page === "studio" && <StudioPage />}
           {page === "connections" && <ConnectionsPage />}
           {page === "analytics" && <AnalyticsPage />}
           {page === "storage" && <StoragePage />}

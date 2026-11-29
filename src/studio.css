@@ -1,0 +1,13 @@
+.studio-tabs { flex-wrap: wrap; margin: 18px 0; }
+.studio-tools { padding: 0; margin: 0; border: 0; min-width: 0; }
+.studio-workspace { display: grid; grid-template-columns: minmax(180px, 25%) minmax(0, 1fr); gap: 16px; }
+.studio-file-list { display: grid; gap: 5px; max-height: 560px; overflow: auto; }
+.studio-file { text-align: left; overflow-wrap: anywhere; justify-content: flex-start; }
+.studio-editor { min-height: 380px; width: 100%; tab-size: 2; line-height: 1.55; resize: vertical; white-space: pre; overflow: auto; }
+.studio-output { max-height: 500px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.6; }
+.studio-diff { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
+.studio-diff pre { max-height: 400px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); padding: 12px; }
+.studio-review { border: 2px solid var(--accent); margin-bottom: 18px; }
+.studio-hit { display: grid; text-align: left; width: 100%; margin: 6px 0; overflow-wrap: anywhere; }
+.studio-hit code { white-space: pre-wrap; }
+@media (max-width: 950px) { .studio-workspace,.studio-diff { grid-template-columns: 1fr; } .studio-file-list { max-height: 200px; } }

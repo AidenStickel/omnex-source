@@ -1,0 +1,4 @@
+- [Omnex project state](omnex-project-state.md) — at 4.6.1 (Win + Mac); release steps; roadmap.json drives app + PDF
+- [Owner preferences](omnex-user-preferences.md) — single user, server on PC, no full E2E, keep intro, Dark default, Exit quits w/o confirm
+- [Omnex self-host sync](omnex-self-host-sync.md) — PC+Mac sync via self-hosted Supabase over Tailscale; how to check health
+- [Progress bar + ETA](feedback-progress-eta.md) — show a text progress bar and ETA for every task
