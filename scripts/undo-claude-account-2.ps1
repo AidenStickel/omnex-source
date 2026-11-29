@@ -84,6 +84,11 @@ if (Test-Path $Memory) {
         cmd /c "git -c core.autocrlf=false show `"${BackupBranch}:undo-data/memory/$f`" > `"$target`""
         if ($LASTEXITCODE -ne 0) { throw "Could not restore memory file $f" }
     }
+    # Memory notes this session created (they did not exist before).
+    foreach ($f in @('feedback-design-concepts.md')) {
+        $p = Join-Path $Memory $f
+        if (Test-Path $p) { Remove-Item $p -Force }
+    }
 }
 
 Step 5 'Published release'

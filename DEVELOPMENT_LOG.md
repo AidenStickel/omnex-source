@@ -1,3 +1,17 @@
+## 2026-11-29 — Release 5.2.0: Developer Studio, Omnex Mobile, Installs, model browser
+
+Second Claude account continued after Codex stopped. Owner requests this session: pick up 5.0/5.2, vision PDF (150 ideas, designs, updates guide), Installs page, Local AI model search/browser, merge AI Chat and Multi-AI, an undo for everything this account did, and publish.
+- 5.0 Studio finished: line diff in write reviews (src/lib/lineDiff.ts), check_unchanged stale-file guard, Git refresh after stage/commit, tests incl. a real temp repo commit proving hooks are disabled. Mocked UI flow passed in 6 layouts.
+- 5.2 Mobile: schema v12 `phone_requests` (synced). mobile.rs turns new requests into normal tasks via task_create only on the computer with device.mobileHost=1 (device-local), after each sync pull; invalid requests are rejected with a reason. Settings → Omnex Mobile card. Flutter app in mobile/ (sign in, queue, tasks + answers, usage) using supabase_flutter against omnex_rows + omnex_push.
+- Installs page (installs.rs + InstallsPage.tsx): 11 items, live detection (version/path/running), unlocks, steps, copyable winget/brew/npm commands, fixed official URLs. Detection verified on this PC.
+- Local AI Center: downloaded-model search; ModelBrowser with popular Ollama models (names/sizes read from ollama.com 2026-11-29) and Hugging Face GGUF search (local_catalog_search, fixed origin, no redirects, bounded).
+- AI Chat + Multi-AI: one page with a Chat / Multi-AI switch; Multi-AI removed from nav; old "multi" links land on the tab.
+- Fixes from the installed-app tour: toggle label wrapping (global), Developer raw-settings overflow, Analytics axis label clipping, gateway "Not checked" while loading.
+- Vision PDF: docs/Omnex_Vision_Roadmap.pdf (source docs/vision/). Owner disliked its 10 designs; redo is on hold.
+- Undo: scripts/undo-claude-account-2.ps1 + branch backup/before-claude-account-2 (pushed). Tested in a throwaway clone.
+- Checks: npm run build; 153 Rust tests (1 ignored machine probe); clippy only the old portability warning; flutter analyze clean, 5 flutter tests; Playwright mocked UI (installs, hub, browser, mobile card; 6 themes × 6 pages no overflow).
+- Not verified: real phone end-to-end; Mac app not run interactively.
+
 ## 2026-11-29 — Claude took over 5.0/5.2 from Codex; vision PDF
 
 Owner switched to a second Claude account; Codex stopped mid-5.0. Codex staged files in Documents/Codex/2026-11-25/ar/work/omnex-next were already identical to the repo copies. Owner decisions: ship 5.0 and 5.2 together; phone talks to the PC through the self-hosted Supabase over Tailscale; APK tested on the owner's Android phone. Studio additions: line diff with context in the write review (src/lib/lineDiff.ts, LCS with prefix/suffix trimming, falls back to side-by-side when too large), Git view refresh after stage/commit, check_unchanged() shared by propose/decide, tests for stale/removed/new-file races and a real temp-repo stage+commit that proves hooks are disabled (the same hook blocks a plain git commit). Checks: npm run build OK, 142 Rust tests pass, clippy only the existing portability warning. Not done: Studio browser-preview check, 5.2 implementation, release. Also built docs/Omnex_Vision_Roadmap.pdf (25 pages: 150 new features in 13 areas, 10 new design concepts rendered from HTML mockups, 13-update guide 5.0-7.0 with fixes from KNOWN_BUGS.md, 71-item backlog); source docs/vision/. roadmap.json unchanged.
