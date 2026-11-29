@@ -389,6 +389,19 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE phone_requests ADD COLUMN payload TEXT;
     ALTER TABLE phone_requests ADD COLUMN result TEXT;
     "#,
+    // v14: Documents (release 5.6) — rich-text or block documents with AI help (synced).
+    r#"
+    CREATE TABLE editor_docs (
+        id          TEXT PRIMARY KEY,
+        title       TEXT NOT NULL,
+        format      TEXT NOT NULL DEFAULT 'rich',
+        content     TEXT NOT NULL DEFAULT '',
+        project_id  TEXT NOT NULL DEFAULT 'default',
+        created_at  INTEGER NOT NULL,
+        updated_at  INTEGER NOT NULL
+    );
+    CREATE INDEX idx_editor_docs_updated ON editor_docs(updated_at);
+    "#,
 ];
 
 /// File that tells the next start to begin with an empty database.

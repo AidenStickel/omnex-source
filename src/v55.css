@@ -630,3 +630,136 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ---------- 5.6 documents ---------- */
+.docs-layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.docs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.docs-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+.docs-ai {
+  margin: 10px 0;
+}
+.docs-tools {
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.docs-page-editor {
+  min-height: 420px;
+  padding: 28px 36px;
+  line-height: 1.6;
+  outline: none;
+  font-size: 15px;
+}
+.docs-page-editor:focus {
+  border-color: var(--accent);
+}
+.sug-del {
+  color: var(--danger);
+  text-decoration: line-through;
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+}
+.sug-ins {
+  text-decoration: none;
+  background: color-mix(in srgb, var(--ok) 22%, transparent);
+  border-bottom: 2px solid var(--ok);
+}
+.docs-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.doc-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+.doc-block-tools {
+  display: flex;
+  gap: 2px;
+  opacity: 0.25;
+  flex: 0 0 auto;
+}
+.doc-block:hover .doc-block-tools,
+.doc-block.on .doc-block-tools {
+  opacity: 1;
+}
+.doc-block-tools .select {
+  padding: 2px 4px;
+  font-size: 12px;
+}
+.doc-block-text {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  resize: none;
+  outline: none;
+  padding: 4px 2px;
+  line-height: 1.5;
+}
+.doc-block.t-h1 .doc-block-text {
+  font-size: 26px;
+  font-weight: 800;
+}
+.doc-block.t-h2 .doc-block-text {
+  font-size: 20px;
+  font-weight: 700;
+}
+.doc-block.t-quote .doc-block-text {
+  border-left: 3px solid var(--accent);
+  padding-left: 10px;
+  font-style: italic;
+}
+.doc-block.t-code .doc-block-text {
+  font-family: Consolas, monospace;
+  background: var(--bg-elev-2);
+  border-radius: 6px;
+  padding: 8px;
+}
+.doc-block.t-bullet::before {
+  content: "•";
+  margin-top: 6px;
+}
+.doc-sug {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 2px;
+}
+.doc-print {
+  display: none;
+}
+@media print {
+  body.printing-doc > *:not(.doc-print) {
+    display: none !important;
+  }
+  body.printing-doc .doc-print {
+    display: block;
+    color: #000;
+    background: #fff;
+    font-family: Georgia, serif;
+    padding: 24px;
+  }
+}
+@media (max-width: 1000px) {
+  .docs-layout {
+    grid-template-columns: 1fr;
+  }
+}

@@ -35,6 +35,7 @@ import { RoadmapPage } from "./pages/RoadmapPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ServerGuidePage } from "./pages/ServerGuidePage";
 import { WorkflowsPage } from "./pages/WorkflowsPage";
+import { DocumentsPage } from "./pages/DocumentsPage";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { hubOf } from "./lib/hubs";
 import { OPEN_TOUR, Tour } from "./components/Tour";
@@ -336,6 +337,7 @@ export default function App() {
           {page === "profile" && <ProfilePage />}
           {page === "server" && <ServerGuidePage />}
           {page === "workflows" && <WorkflowsPage />}
+          {page === "documents" && <DocumentsPage />}
           {page === "developer" && settings.devMode && (
             <DeveloperPage updater={updater} onReplayIntro={replayIntro} />
           )}

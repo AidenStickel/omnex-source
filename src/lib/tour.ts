@@ -101,6 +101,13 @@ export const TOUR: TourStep[] = [
     target: nav("Projects"),
   },
   {
+    id: "documents",
+    title: "Documents",
+    body: "Write with AI help: a Page like a word processor, or Blocks you can reorder like Notion. Select text and ask the AI to rewrite, expand, shorten or fix it; changes appear as tracked suggestions to accept or reject. Export to Word, PDF, Markdown or HTML.",
+    page: "documents",
+    target: nav("Documents"),
+  },
+  {
     id: "automation",
     title: "Automation",
     body: "Queue prompts as tasks that run on their own: in order, on a schedule, and automatically after a usage limit resets. Dry run rehearses without sending. Your phone can add tasks here too.",
