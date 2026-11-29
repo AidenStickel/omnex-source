@@ -1,3 +1,4 @@
+mod studio;
 mod accounts;
 mod github;
 mod local_center;
@@ -79,6 +80,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            studio::studio_review, studio::studio_preview, studio::studio_files, studio::studio_read, studio::studio_git, studio::studio_propose, studio::studio_decide, studio::studio_search,
             github::github_connect,
             github::github_disconnect,
             github::github_account,

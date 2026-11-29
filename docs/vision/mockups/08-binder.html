@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0} html,body{width:1440px;height:900px;overflow:hidden}
+body{background:#5b4636;background-image:repeating-linear-gradient(90deg,#5b4636 0 18px,#614b3a 18px 36px);font-family:"Segoe UI",sans-serif}
+  .cover{position:absolute;left:40px;top:30px;width:430px;height:840px;background:#1f4e5f;border-radius:14px 0 0 14px;padding:30px;box-shadow:0 20px 40px #0006}
+  .cover h2{color:#e9f1f2;font-family:Georgia,serif;font-size:26px;margin-bottom:18px}
+  .card{background:#fffdf5;padding:14px 16px 14px;margin-bottom:16px;border-radius:2px;background-image:linear-gradient(#e85d5d 0 0),repeating-linear-gradient(#fffdf5 0 22px,#cfe3f1 22px 23px);background-size:100% 2px,100% 100%;background-repeat:no-repeat;background-position:0 38px,0 0;font-size:14px;line-height:23px;position:relative;box-shadow:0 4px 8px #0004}
+  .card b{display:block}.clip{position:absolute;right:20px;top:-14px;width:16px;height:44px;border:3px solid #b9c1c7;border-radius:8px}
+  .rings{position:absolute;left:470px;top:30px;height:840px;width:40px;display:flex;flex-direction:column;justify-content:space-around;align-items:center;z-index:3}.rings i{width:56px;height:26px;border:6px solid #c9ced3;border-radius:14px;background:transparent}
+  .paper{position:absolute;left:480px;top:30px;width:820px;height:840px;background:#fffef9;border-radius:0 6px 6px 0;padding:50px 60px 40px 110px;
+   background-image:linear-gradient(90deg,transparent 88px,#f2a1a1 88px,#f2a1a1 90px,transparent 90px),repeating-linear-gradient(#fffef9 0 33px,#bcd6ea 33px 34px);font-family:"Segoe Print","Comic Sans MS",cursive;font-size:19px;line-height:34px;color:#24364b;box-shadow:0 20px 40px #0006}
+  .paper h1{font-size:28px;line-height:68px;color:#1f4e5f}.you{color:#9b2c2c}.hl{background:linear-gradient(transparent 55%,#fff176 55%)}
+  .tabs{position:absolute;left:1300px;top:70px;display:flex;flex-direction:column;gap:10px}.tabs span{width:110px;padding:14px 12px;border-radius:0 10px 10px 0;font-weight:700;font-size:14px;color:#222;box-shadow:3px 3px 6px #0004}
+  .sticky{position:absolute;left:1060px;top:600px;width:230px;height:200px;background:#ffe066;padding:18px;font-family:"Comic Sans MS",cursive;font-size:16px;transform:rotate(4deg);box-shadow:0 10px 18px #0004;z-index:4}</style></head><body><div class="cover"><h2>Task cards</h2>
+   <div class="card"><i class="clip"></i><b>21:40 · Sync fix</b>Claude · running · $0.13</div>
+   <div class="card"><i class="clip"></i><b>22:05 · Night tests</b>Llama 3.3 local · queued</div>
+   <div class="card"><i class="clip"></i><b>23:52 · PR review</b>GPT-5 · waiting for usage reset</div>
+   <div class="card"><b>02:30 · DB backup</b>Server · nightly</div></div>
+  <div class="rings"><i></i><i></i><i></i><i></i><i></i></div>
+  <div class="paper"><h1>Sync engine · Nov 28</h1><div class="you">Me: Why does the sync engine drop edits when two PCs save at once?</div><div>Claude: <span class="hl">Both PCs write the row with the same updated_at, so last-write-wins keeps one edit and silently drops the other.</span></div><div>Fix: add a per-row version number, reject stale writes, and show a conflict card so you can merge.</div><div class="you">Me: write the migration next…</div><div style="color:#9aa">▏</div></div>
+  <div class="tabs"><span style="background:#ff8fab;width:130px">Chats</span><span style="background:#ffd166;">Projects</span><span style="background:#06d6a0;">Tasks</span><span style="background:#8ecae6;">Models</span><span style="background:#cdb4db;">Studio</span><span style="background:#f4a261;">Usage</span><span style="background:#b5e48c;">Memory</span><span style="background:#d9d9d9;">Settings</span></div>
+  <div class="sticky"><b>Usage</b><br>Claude 62%<br>GPT-5 90% (resets 23:52)<br>Budget $11 / $40</div></body></html>

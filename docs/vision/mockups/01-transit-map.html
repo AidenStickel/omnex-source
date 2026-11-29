@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0} html,body{width:1440px;height:900px;overflow:hidden}
+body{background:#f4f1ea;font-family:"Segoe UI",sans-serif;color:#1d1d1f}
+  .top{height:64px;display:flex;align-items:center;gap:22px;padding:0 28px;background:#fff;border-bottom:3px solid #1d1d1f}
+  .logo{font-weight:800;font-size:22px;letter-spacing:-.5px}.logo b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#d62d20;color:#fff;margin-right:8px}
+  .status{display:flex;gap:10px;margin-left:auto;font-size:13px}.status span{padding:6px 12px;border-radius:14px;background:#eee;font-weight:600}
+  .map{position:absolute;left:0;top:64px;width:930px;height:836px}
+  .panel{position:absolute;right:0;top:64px;width:510px;height:836px;background:#fff;border-left:3px solid #1d1d1f;padding:28px}
+  .roundel{display:flex;align-items:center;gap:12px;margin-bottom:6px}.roundel i{width:26px;height:26px;border-radius:50%;border:6px solid #0072bc}
+  h2{font-size:26px}.line{color:#0072bc;font-weight:700;font-size:13px;letter-spacing:1px;margin-bottom:20px}
+  .msg{padding:14px 16px;border-radius:12px;margin-bottom:12px;font-size:15px;line-height:1.5}.u{background:#1d1d1f;color:#fff;margin-left:60px}.a{background:#eef4fb;border-left:6px solid #0072bc}
+  .comp{position:absolute;left:28px;right:28px;bottom:28px;border:3px solid #1d1d1f;border-radius:30px;padding:14px 20px;font-size:15px;color:#777;display:flex}.comp b{margin-left:auto;color:#d62d20}
+  .legend{position:absolute;left:40px;top:300px;background:#fff;border:2px solid #1d1d1f;padding:14px 18px;font-size:13px;line-height:1.9}.legend i{display:inline-block;width:28px;height:6px;margin-right:8px;vertical-align:middle}
+  .tag{font:700 13px "Segoe UI"}</style></head><body><div class="top"><div class="logo"><b>O</b>Omnex Metro</div><span style="font-size:13px;color:#666">5 lines · 42 stations</span>
+   <div class="status"><span style="background:#e3f5e1">● Claude line: good service</span><span style="background:#fff2cc">● GPT line: limit resets 2h 14m</span><span>● Local line: running</span></div></div>
+  <svg class="map" viewBox="0 0 930 836">
+   <g fill="none" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 140 H420 L520 240 V560 L600 640 H880" stroke="#0072bc"/>
+    <path d="M60 420 H300 L420 300 H880" stroke="#d62d20"/>
+    <path d="M200 760 V620 L320 500 H520 L640 380 V120" stroke="#00a651"/>
+    <path d="M760 760 V520 L680 440 H520" stroke="#f7a800"/>
+    <path d="M60 640 H200" stroke="#8e44ad" stroke-dasharray="2 24"/>
+   </g>
+   <g fill="#fff" stroke="#1d1d1f" stroke-width="5">
+    <circle cx="60" cy="140" r="11"/><circle cx="200" cy="140" r="11"/><circle cx="340" cy="140" r="11"/><circle cx="520" cy="330" r="11"/><circle cx="520" cy="450" r="11"/><circle cx="600" cy="640" r="11"/><circle cx="740" cy="640" r="11"/><circle cx="880" cy="640" r="11"/><circle cx="60" cy="420" r="11"/><circle cx="180" cy="420" r="11"/><circle cx="420" cy="300" r="11"/><circle cx="640" cy="300" r="11"/><circle cx="880" cy="300" r="11"/><circle cx="200" cy="760" r="11"/><circle cx="320" cy="500" r="11"/><circle cx="640" cy="200" r="11"/><circle cx="640" cy="120" r="11"/><circle cx="760" cy="760" r="11"/><circle cx="760" cy="600" r="11"/>
+    <circle cx="520" cy="560" r="20" stroke-width="7"/><circle cx="520" cy="500" r="15"/><circle cx="520" cy="440" r="15"/>
+   </g>
+   <circle cx="520" cy="560" r="30" fill="none" stroke="#0072bc" stroke-width="3" stroke-dasharray="6 6"/>
+   <g class="tag" fill="#1d1d1f">
+    <text x="40" y="115">Release plan</text><text x="175" y="115">Auth refactor</text><text x="320" y="115">Logo brief</text>
+    <text x="545" y="335">Tauri update</text><text x="545" y="568" font-size="16" font-weight="800" fill="#0072bc">Sync engine ▸</text>
+    <text x="40" y="455">Lisbon trip</text><text x="150" y="455">Budget</text><text x="395" y="280">Ollama GPU</text><text x="615" y="280">RAG test</text><text x="840" y="280">Price list</text>
+    <text x="215" y="785">SQL index</text><text x="330" y="525">Studio diff</text><text x="660" y="125">Mobile APK</text><text x="660" y="205">Pairing</text>
+    <text x="780" y="785">Weekly digest</text><text x="580" y="672">Conflict cards</text><text x="720" y="672">Tests</text><text x="850" y="672">Ship 5.0</text>
+    <text x="40" y="605" fill="#8e44ad">Night service (local only)</text>
+   </g>
+  </svg>
+  <div class="legend"><i style="background:#0072bc"></i>Omnex app<br><i style="background:#d62d20"></i>Personal<br><i style="background:#00a651"></i>Developer Studio<br><i style="background:#f7a800"></i>Automation</div>
+  <div class="panel"><div class="roundel"><i></i><span class="line">OMNEX APP LINE · STATION 14 OF 22</span></div><h2>Sync engine</h2><p style="color:#666;margin:4px 0 22px;font-size:14px">Claude Opus 5.5 · interchange with Developer Studio</p>
+   <div class="msg u">Why does the sync engine drop edits when two PCs save at once?</div><div class="msg a">Both PCs write the row with the same updated_at, so last-write-wins keeps one edit and silently drops the other.</div><div class="msg a">Fix: add a per-row version number, reject stale writes, and show a conflict card so you can merge.</div>
+   <div class="comp">Next stop: ask Claude…<b>●</b></div></div></body></html>

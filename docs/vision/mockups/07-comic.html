@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0} html,body{width:1440px;height:900px;overflow:hidden}
+body{background:#fff8e7;font-family:"Comic Sans MS","Segoe UI",sans-serif;color:#111}
+  .top{display:flex;align-items:center;gap:14px;padding:18px 30px}.title{font:900 44px Impact,"Arial Black",sans-serif;color:#e63946;-webkit-text-stroke:2px #111;letter-spacing:2px;transform:rotate(-2deg)}
+  .chaps{display:flex;gap:8px;margin-left:30px}.chaps span{border:3px solid #111;padding:6px 14px;background:#fff;font-weight:700;font-size:14px;box-shadow:4px 4px 0 #111}.chaps .on{background:#ffd60a}
+  .grid{position:absolute;left:30px;right:30px;top:100px;bottom:120px;display:grid;grid-template-columns:1.1fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:16px}
+  .p{border:5px solid #111;background:#fff;position:relative;overflow:hidden;background-image:radial-gradient(#0000001a 1.6px,transparent 1.6px);background-size:10px 10px}
+  .cap{position:absolute;left:0;top:0;background:#ffd60a;border-right:4px solid #111;border-bottom:4px solid #111;padding:6px 12px;font-weight:700;font-size:14px}
+  .bal{position:absolute;background:#fff;border:3px solid #111;border-radius:50% / 40%;padding:22px 26px;font-size:15px;line-height:1.35;text-align:center}
+  .char{position:absolute;bottom:-10px;width:120px;height:150px;border:4px solid #111;border-radius:60px 60px 10px 10px}.char:before,.char:after{content:"";position:absolute;top:44px;width:16px;height:16px;border-radius:50%;background:#111}.char:before{left:28%}.char:after{right:28%}
+  .boom{position:absolute;font:900 40px Impact;color:#ffd60a;-webkit-text-stroke:2px #111;transform:rotate(-12deg)}
+  .comp{position:absolute;left:30px;right:30px;bottom:26px;height:74px;border:5px solid #111;background:#fff;display:flex;align-items:center;padding:0 20px;font-size:18px;box-shadow:8px 8px 0 #111}.comp b{margin-left:auto;background:#e63946;color:#fff;border:3px solid #111;padding:8px 20px;font-family:Impact;letter-spacing:1px}</style></head><body><div class="top"><div class="title">OMNEX!</div><div class="chaps"><span class="on">Ch. 14 · Sync engine</span><span>Ch. 13 · Studio</span><span>Tasks</span><span>Models</span><span>Usage</span><span>Settings</span></div></div>
+  <div class="grid">
+   <div class="p" style="grid-row:span 2;background-color:#cdeffd"><div class="cap">Late one night at the PC…</div><div class="bal" style="left:30px;top:80px;width:320px">Why does the sync engine drop edits when two PCs save at once?</div><div class="char" style="left:150px;background:#ffb4a2"></div></div>
+   <div class="p" style="background-color:#e9d8fd"><div class="cap">Claude Opus 5.5 arrives!</div><div class="bal" style="left:20px;top:46px;width:290px">Both PCs write the row with the same updated_at, so last-write-wins keeps one edit and silently drops the other.</div><div class="char" style="right:20px;background:#c77dff;width:90px;height:100px"></div></div>
+   <div class="p" style="background-color:#d8f3dc"><div class="boom" style="right:30px;top:20px">FIX!</div><div class="bal" style="left:20px;top:70px;width:290px">Fix: add a per-row version number, reject stale writes, and show a conflict card so you can merge.</div><div class="char" style="left:10px;background:#c77dff;width:80px;height:90px"></div></div>
+   <div class="p" style="background-color:#fff1c1"><div class="cap">Meanwhile, in Automation…</div><div class="bal" style="left:24px;top:56px;width:280px;border-radius:12px">GPT-5 is out of usage. Its PR review starts again at 23:52.</div><div class="char" style="right:16px;background:#90e0ef;width:90px;height:100px"></div></div>
+   <div class="p" style="background-color:#ffd6e0"><div class="cap">To be continued…</div><div class="bal" style="left:40px;top:70px;width:260px">"Shall I write the migration and a test next?"</div><div class="char" style="right:16px;background:#c77dff;width:90px;height:100px"></div></div>
+  </div>
+  <div class="comp">What do you say next?…<b>SEND!</b></div></body></html>
