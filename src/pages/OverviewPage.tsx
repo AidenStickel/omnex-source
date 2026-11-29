@@ -3,6 +3,7 @@ import { api, automation, formatUsd, type AppInfo, type AutomationStatus, type C
 import { KIND_LABEL, useProviders } from "../lib/providers";
 import type { Page } from "../components/Sidebar";
 import { useSettings } from "../lib/settings";
+import { MissionControl } from "../components/MissionControl";
 
 export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) {
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -26,6 +27,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
     <div className="page">
       <h1>Overview</h1>
       <p className="lead">Every AI. One destination.</p>
+      <MissionControl />
       <div className="grid">
         <div className="card">
           <h3>Providers</h3>

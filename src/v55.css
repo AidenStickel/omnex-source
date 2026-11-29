@@ -461,3 +461,15 @@
 .tour-btn.compact {
   justify-content: center;
 }
+
+/* ---------- 5.6 mission control ---------- */
+.mission {
+  border-left: 3px solid var(--accent);
+}
+.mission h3 {
+  margin: 0;
+}
+.mission-line {
+  font-size: 15px;
+  margin: 8px 0 12px;
+}

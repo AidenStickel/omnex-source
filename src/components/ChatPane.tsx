@@ -220,6 +220,13 @@ export function ChatPane(props: {
   const [sending, setSending] = useState(false);
   // 5.6: research the web for this message and cite the sources.
   const [webOn, setWebOn] = useState(false);
+  // 5.6: Overview's Daily digest puts its prompt in the (left/only) chat box.
+  useEffect(() => {
+    if (props.label === "Right") return;
+    const h = (e: Event) => setInput((e as CustomEvent<string>).detail);
+    window.addEventListener("omnex:prefill-composer", h);
+    return () => window.removeEventListener("omnex:prefill-composer", h);
+  }, [props.label]);
   const [modelKey, setModelKeyState] = useState(props.modelKey ?? props.defaultModel ?? DEFAULT_MODEL);
   const onModelKeyChange = props.onModelKeyChange;
   const setModelKey = useCallback(

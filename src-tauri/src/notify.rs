@@ -194,6 +194,15 @@ pub fn notifications_clear(db: tauri::State<'_, Db>) -> AppResult<()> {
     })
 }
 
+/// 5.6: the daily mission-control briefing, as a desktop notification only
+/// (not stored, not sent to the phone).
+#[tauri::command]
+pub fn briefing_notify(app: tauri::AppHandle, title: String, body: String) {
+    let title: String = title.chars().take(80).collect();
+    let body: String = body.chars().take(400).collect();
+    crate::desktop::notify(&app, &title, &body);
+}
+
 /// Frontend-originated notices (an update is available, general info).
 #[tauri::command]
 pub fn notification_add(kind: String, title: String, body: String) -> AppResult<()> {
