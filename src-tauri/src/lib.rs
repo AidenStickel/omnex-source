@@ -34,6 +34,7 @@ mod scheduler;
 mod scoring;
 mod docker_app;
 mod fleet;
+mod research;
 mod security;
 mod session_sync;
 mod stats;

@@ -218,6 +218,7 @@ export const api = {
     attachmentIds: string[],
     privacy: Privacy,
     onEvent: (e: ChatEvent) => void,
+    web = false,
   ) => {
     const ch = new Channel<ChatEvent>();
     ch.onmessage = onEvent;
@@ -228,6 +229,7 @@ export const api = {
       content,
       attachmentIds,
       privacy,
+      web,
       onEvent: ch,
     });
   },

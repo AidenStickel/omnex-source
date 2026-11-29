@@ -343,6 +343,14 @@ pub fn build_plan(
             None => block,
         });
     }
+    // 5.6: web research results for this turn (see research.rs).
+    if let Some(web) = crate::research::peek(conversation_id).filter(|w| !w.is_empty()) {
+        let block = crate::research::context_block(&web);
+        system = Some(match system {
+            Some(s) => format!("{s}\n\n{block}"),
+            None => block,
+        });
+    }
     let mut summary = ContextSummary {
         context_tokens: ctx_tokens,
         system_chars: system.as_ref().map_or(0, |s| s.len()),
@@ -783,6 +791,27 @@ pub async fn chat_preflight(
     Ok(plan.preflight)
 }
 
+/// 5.6: runs a web search for this turn and stashes the sources for build_plan.
+/// The query leaves this computer, so the offline switch, offline-only
+/// projects and the privacy firewall all apply first.
+pub async fn research_for(app: &AppHandle, conversation_id: &str, content: &str, privacy: Privacy) -> AppResult<usize> {
+    let db = app.state::<Db>();
+    if offline(&db) {
+        return Err(AppError::Invalid("Web research is off while offline mode is on.".into()));
+    }
+    if crate::context::project_offline_only(&db, conversation_id)? {
+        return Err(AppError::Invalid("This project is offline-only, so web research is off.".into()));
+    }
+    if privacy == Privacy::Check && !firewall::scan(content).is_empty() {
+        return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: This message contains sensitive data, so it wasn't sent to the web search. Review it before sending.".into()));
+    }
+    let sources = crate::research::web(content).await?;
+    let n = sources.len();
+    let _ = db.audit("research.web", &format!("{n} sources"));
+    crate::research::stash(conversation_id, sources);
+    Ok(n)
+}
+
 async fn start(app: AppHandle, conversation_id: String, plan: Plan, pending: Option<(String, Vec<String>)>, on_event: Channel<ChatEvent>) -> AppResult<SendResult> {
     if let Some(reason) = &plan.preflight.blocked {
         return Err(AppError::Invalid(reason.clone()));
@@ -813,7 +842,9 @@ pub fn begin_chat(app: &AppHandle, conversation_id: &str, provider_id: &str, mod
     if content.is_empty() {
         return Err(AppError::Invalid("Message is empty.".into()));
     }
-    let plan = build_plan(app, conversation_id, provider_id, model, Some(Pending { text: &content, attachment_ids: &[] }))?;
+    let plan = build_plan(app, conversation_id, provider_id, model, Some(Pending { text: &content, attachment_ids: &[] }));
+    crate::research::clear(conversation_id);
+    let plan = plan?;
     if plan.preflight.needs_consent && privacy == Privacy::Check {
         return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: This message contains sensitive data. Choose Redact or Send anyway.".into()));
     }
@@ -840,6 +871,7 @@ pub async fn chat_send(
     content: String,
     attachment_ids: Vec<String>,
     privacy: Option<Privacy>,
+    web: Option<bool>,
     on_event: Channel<ChatEvent>,
 ) -> AppResult<SendResult> {
     let privacy = privacy.unwrap_or_default();
@@ -847,7 +879,12 @@ pub async fn chat_send(
     if content.is_empty() && attachment_ids.is_empty() {
         return Err(AppError::Invalid("Message is empty.".into()));
     }
-    let plan = build_plan(&app, &conversation_id, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }))?;
+    if web.unwrap_or(false) {
+        research_for(&app, &conversation_id, &content, privacy).await?;
+    }
+    let plan = build_plan(&app, &conversation_id, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }));
+    crate::research::clear(&conversation_id);
+    let plan = plan?;
     if plan.preflight.needs_consent && privacy == Privacy::Check {
         return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: This message contains sensitive data. Review it before sending.".into()));
     }

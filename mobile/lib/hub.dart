@@ -263,7 +263,7 @@ class Hub extends ChangeNotifier {
   String? _stream;
 
   /// Sends a chat message; yields the reply as it grows.
-  Stream<ChatUpdate> chat({String? conversationId, String? projectId, required String providerId, required String model, required String text, String privacy = 'check'}) async* {
+  Stream<ChatUpdate> chat({String? conversationId, String? projectId, required String providerId, required String model, required String text, String privacy = 'check', bool web = false}) async* {
     _requireRoute();
     if (live) {
       String? conv = conversationId;
@@ -275,6 +275,7 @@ class Hub extends ChangeNotifier {
         'model': model,
         'text': text,
         'privacy': privacy,
+        'web': web,
       })) {
         final d = e['data'];
         switch (e['event']) {
@@ -297,7 +298,7 @@ class Hub extends ChangeNotifier {
     }
     // Relay: the PC runs the chat and the reply syncs back.
     final id = await api.relay(
-        kind: 'chat', prompt: text, conversationId: conversationId, projectId: projectId, providerId: providerId, model: model, payload: {'privacy': privacy});
+        kind: 'chat', prompt: text, conversationId: conversationId, projectId: projectId, providerId: providerId, model: model, payload: {'privacy': privacy, 'web': web});
     yield ChatUpdate(conversationId, '');
     String? conv = conversationId, messageId;
     final end = DateTime.now().add(const Duration(minutes: 10));

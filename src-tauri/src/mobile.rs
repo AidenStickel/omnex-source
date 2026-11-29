@@ -377,6 +377,29 @@ pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
                 let _ = db.mobile_result(&rid, "accepted", &json!({ "conversationId": conv2, "messageId": m, "status": status, "error": error }), None);
             }
         });
+        // 5.6: {"web":true} in the payload researches the web first (async), then chats.
+        let web = req.payload.as_deref().is_some_and(|p| p.contains("\"web\":true"));
+        if web {
+            db.mobile_result(&req.id, "accepted", &json!({ "conversationId": conv, "status": "researching" }), None)?;
+            let (app3, rid, conv3, prompt) = (app.clone(), req.id.clone(), conv.clone(), req.prompt.clone());
+            tauri::async_runtime::spawn(async move {
+                let db = app3.state::<Db>();
+                let started = match crate::gateway::research_for(&app3, &conv3, &prompt, privacy).await {
+                    Ok(_) => crate::gateway::begin_chat(&app3, &conv3, &provider, &model, &prompt, privacy, sink),
+                    Err(e) => Err(e),
+                };
+                match started {
+                    Ok((_, m)) => {
+                        *message_id.lock().unwrap_or_else(|e| e.into_inner()) = m.clone();
+                        let _ = db.mobile_result(&rid, "accepted", &json!({ "conversationId": conv3, "messageId": m, "status": "streaming" }), None);
+                    }
+                    Err(e) => {
+                        let _ = db.mobile_result(&rid, "rejected", &json!({ "conversationId": conv3 }), Some(&e.to_string()));
+                    }
+                }
+            });
+            continue;
+        }
         match crate::gateway::begin_chat(app, &conv, &provider, &model, &req.prompt, privacy, sink) {
             Ok((_, m)) => {
                 *message_id.lock().unwrap_or_else(|e| e.into_inner()) = m.clone();

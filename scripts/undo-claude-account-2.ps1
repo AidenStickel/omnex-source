@@ -85,7 +85,7 @@ if (Test-Path $Memory) {
         if ($LASTEXITCODE -ne 0) { throw "Could not restore memory file $f" }
     }
     # Memory notes this session created (they did not exist before).
-    foreach ($f in @('feedback-design-concepts.md', 'omnex-decisions-2026-11-29.md', 'omnex-decisions-5-5.md')) {
+    foreach ($f in @('feedback-design-concepts.md', 'omnex-decisions-2026-11-29.md', 'omnex-decisions-5-5.md', 'omnex-decisions-5-6.md')) {
         $p = Join-Path $Memory $f
         if (Test-Path $p) { Remove-Item $p -Force }
     }

@@ -96,6 +96,8 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _conv, _provider, _model, _error, _projectId;
   String _reply = '';
   bool _sending = false, _loading = true;
+  /// 5.6: research the web for the next message (cited sources).
+  bool _web = false;
   StreamSubscription<ChatUpdate>? _sub;
 
   @override
@@ -189,7 +191,7 @@ class _ChatScreenState extends State<ChatScreen> {
     });
     _toEnd();
     final done = Completer<void>();
-    _sub = hub.chat(conversationId: _conv, projectId: _projectId, providerId: _provider!, model: _model!, text: text, privacy: privacy).listen(
+    _sub = hub.chat(conversationId: _conv, projectId: _projectId, providerId: _provider!, model: _model!, text: text, privacy: privacy, web: _web).listen(
       (u) {
         if (u.error != null && u.error!.contains('PRIVACY_CONSENT_REQUIRED')) {
           _askPrivacy(text, u.error!.replaceFirst(RegExp(r'^.*PRIVACY_CONSENT_REQUIRED:s*'), ''));
@@ -285,6 +287,12 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 ),
                 Row(children: [
+                  IconButton(
+                    tooltip: _web ? 'Web research on: searches the web and cites sources' : 'Research the web for this message',
+                    isSelected: _web,
+                    onPressed: _sending ? null : () => setState(() => _web = !_web),
+                    icon: Icon(Icons.public, color: _web ? p.accent : p.muted),
+                  ),
                   Expanded(
                     child: TextField(
                       controller: _input,

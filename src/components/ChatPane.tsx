@@ -218,6 +218,8 @@ export function ChatPane(props: {
   const [notice, setNotice] = useState<string | null>(null);
   const [streamId, setStreamId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  // 5.6: research the web for this message and cite the sources.
+  const [webOn, setWebOn] = useState(false);
   const [modelKey, setModelKeyState] = useState(props.modelKey ?? props.defaultModel ?? DEFAULT_MODEL);
   const onModelKeyChange = props.onModelKeyChange;
   const setModelKey = useCallback(
@@ -449,7 +451,9 @@ export function ChatPane(props: {
         props.onSelect(id);
         void notifyConversationsChanged();
       }
-      const res = await api.chatSend(id, pId, mdl, text, ids, privacy, onEvent);
+      if (webOn) setNotice("Searching the web and reading the top pages…");
+      const res = await api.chatSend(id, pId, mdl, text, ids, privacy, onEvent, webOn);
+      if (webOn) setNotice(null);
       if (broadcastText === undefined) {
         setInput("");
         setPending([]);
@@ -823,6 +827,16 @@ export function ChatPane(props: {
           📎
         </button>
         <TemplatePicker current={input} onInsert={(text) => setInput(input ? input + "\n" + text : text)} />
+        <button
+          className={"btn btn-ghost" + (webOn ? " btn-active" : "")}
+          onClick={() => setWebOn((w) => !w)}
+          disabled={busy}
+          aria-pressed={webOn}
+          title={webOn ? "Web research on: Omnex searches the web, reads the top pages and the AI cites them [1]. The search words leave this PC." : "Research the web for this message (free search, cited sources)"}
+          aria-label="Web research"
+        >
+          🌐{webOn ? " Web" : ""}
+        </button>
         {(providerId === "ollama" || providerId === "lmstudio") && <LocalTuningButton />}
         <button
           className="btn btn-ghost"

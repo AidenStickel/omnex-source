@@ -285,6 +285,8 @@ struct ChatIn {
     model: String,
     text: String,
     privacy: Option<String>,
+    /// 5.6: research the web first and cite the sources.
+    web: Option<bool>,
 }
 
 async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
@@ -298,6 +300,11 @@ async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
         Ok(c) => c,
         Err(e) => return err(e),
     };
+    if body.web.unwrap_or(false)
+        && let Err(e) = crate::gateway::research_for(&app, &conv, &body.text, privacy).await
+    {
+        return err(e);
+    }
     let (tx, rx) = tokio::sync::mpsc::unbounded_channel::<ChatEvent>();
     let sink: Sink = Arc::new(move |e| {
         let _ = tx.send(e);
