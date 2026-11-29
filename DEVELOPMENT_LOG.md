@@ -1,3 +1,13 @@
+## 2026-11-29 — Release 5.4.0: Omnex Mobile 2.0 (Claude account 2)
+
+Finished the 5.4 work left below and published it (owner approved auto-publish).
+- Host also publishes mobile.models (provider/model catalog) every 10 minutes for sync-only mode.
+- Flutter app 2.0 (mobile/lib): hub.dart picks Auto / Live only / Sync only; live_link.dart (dart:io HttpClient, SecurityContext without trusted roots, badCertificateCallback accepts only sha256(cert.der) == mobile.liveHost fingerprint; SSE parser); omnex_api.dart adds synced settings, conversations/messages, relay(kind chat|control). Screens: home.dart, chat.dart (stream + relay polling, privacy consent dialog with allow/redact, model picker grouped local/subscription/api), stats.dart (all ranges, forecast, savings, models, projects, daily bars, heatmap), tasks.dart (all PC tasks with state-correct actions, phone queue, task detail), pc.dart (automation, dry run, servers, hardware, emergency stop; notifications screen with ntfy topic). theme.dart mirrors THEME_CARDS via synced ui.theme.
+- Tests: 17 phone tests (live_link_test runs a real local HTTPS server with a throwaway cert made by openssl on first run; wrong fingerprint is refused), preview_test renders the real screens to docs/mobile-2.0/*.png (skipped by default; run with --run-skipped --update-goldens). Desktop: npm build, 159 Rust tests, clippy clean (fixed 3 newer-clippy warnings incl. pre-existing portability.rs). Mocked Settings UI test of live link + notifications in 6 themes passed; fixed a double backslash in the ntfy note.
+- Undo script: also deletes v5.4.0 with -AlsoRemoveRelease and always removes the omnex-ntfy container, volume and tailscale serve :8443.
+- Published https://github.com/AidenStickel/Omnex/releases/tag/v5.4.0 (tag v5.4.0 → bcd9645). Mac run 46265303182 passed; publish-mac signed both. latest.json: 5.4.0 for windows-x86_64, darwin-aarch64, darwin-x86_64, all signed. Windows installer SHA256 1c04d4585709ed734b5855360dde735acc76d78925ad015453cc6544ec1cd230 matches the local build. Omnex-Mobile.apk SHA256 992fda7eaec0418fa7667864d0662ff9078121a5e49ea42fd0723e22ec8a0264 (debug key, versionName 5.4.0, versionCode 2).
+- Not done: Solid Ground items (off-site backup copy, signing-key password plan) were not started; not verified on a real phone or with the real PC's live link; Mac app not run.
+
 ## 2026-11-29 — 5.4 Omnex Mobile 2.0 in progress (Claude account 2, usage limit hit)
 
 Owner approved 5.4 (Mobile 2.0 + Solid Ground) and auto-publish once checks pass. Decisions in memory omnex-decisions-2026-11-29.
