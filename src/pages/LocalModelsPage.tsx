@@ -10,7 +10,7 @@ type Bench = { seconds: number; tokens: number | null; tokensPerSecond: number |
 const gib = (n: number) => `${(n / 1024 ** 3).toFixed(1)} GiB`;
 export function LocalModelsPage() {
   const [gateway, setGateway] = useState<{ installed: boolean; managed: boolean } | null>(null);
-  const [gatewayHealth, setGatewayHealth] = useState("Not checked");
+  const [gatewayHealth, setGatewayHealth] = useState("Checking gateway…");
   const [provider, setProvider] = useState("ollama");
   const [models, setModels] = useState<Model[]>([]);
   const [hardware, setHardware] = useState<Hardware | null>(null);

@@ -30,7 +30,8 @@ function DailyChart({ days, metric }: { days: UsageReport["daily"]; metric: "cos
   if (days.length === 0) return <p className="muted small">No usage in this range.</p>;
   const W = 640;
   const H = 160;
-  const pad = 40;
+  // Wide enough for labels like "$0.0050" (they were clipped at 40).
+  const pad = 60;
   const max = Math.max(...days.map((d) => d[metric]), metric === "costUsd" ? 0.01 : 1);
   const bw = Math.max(4, Math.min(28, (W - pad * 2) / days.length - 2));
   const step = (W - pad * 2) / days.length;

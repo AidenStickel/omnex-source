@@ -41,6 +41,8 @@ pub const TABLES: &[(&str, &str, bool)] = &[
     // 4.9 Multi-AI
     ("personas", "id", false),
     ("model_runs", "id", false),
+    // 5.2 Omnex Mobile
+    ("phone_requests", "id", false),
 ];
 
 /// Settings that belong to one computer and never sync: sign-in, sync state,

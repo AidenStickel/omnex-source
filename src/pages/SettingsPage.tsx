@@ -367,6 +367,52 @@ function DisplayCard() {
   );
 }
 
+type MobileStatus = { host: boolean; waiting: number; accepted: number; rejected: number; lastAt: number | null; automationOn: boolean; dryRun: boolean };
+
+/** 5.2 Omnex Mobile: this computer runs prompts queued on the Android app. */
+function MobileCard() {
+  const [st, setSt] = useState<MobileStatus | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const load = () => invoke<MobileStatus>("mobile_status").then(setSt).catch((e) => setErr(errorText(e)));
+  useEffect(() => {
+    void load();
+    const t = window.setInterval(() => void load(), 15000);
+    return () => window.clearInterval(t);
+  }, []);
+  return (
+    <div className="card mobile-card">
+      <h3>Omnex Mobile</h3>
+      <p className="muted small">
+        Queue prompts from the Omnex Android app. The phone signs in to the same account and sync server; this computer turns each prompt into an
+        automation task, so it runs here (after a usage limit resets, if needed) and the answer syncs back to the phone.
+      </p>
+      {err && <div className="alert alert-error" role="alert">{err}</div>}
+      <label className="row toggle">
+        <input
+          type="checkbox"
+          checked={!!st?.host}
+          disabled={!st}
+          onChange={(e) => void invoke<MobileStatus>("mobile_set_host", { host: e.target.checked }).then(setSt).catch((x) => setErr(errorText(x)))}
+        />
+        Run prompts from my phone on this computer
+      </label>
+      <p className="muted small">Turn this on for one computer only. It applies to this computer and does not sync.</p>
+      {st && (
+        <p className="small" role="status">
+          {st.waiting} waiting · {st.accepted} queued as tasks · {st.rejected} rejected
+          {st.lastAt ? ` · last from phone ${new Date(st.lastAt).toLocaleString()}` : ""}
+        </p>
+      )}
+      {st?.host && !st.automationOn && <div className="alert alert-warn">Automation is off, so phone prompts will wait in the queue. Turn it on in Automation.</div>}
+      {st?.host && st.dryRun && <div className="alert alert-warn">Global dry run is on, so phone prompts are recorded but nothing is sent. Turn it off in Automation.</div>}
+      <div className="row">
+        <button className="btn btn-sm" onClick={() => void invoke("mobile_open_download").catch((x) => setErr(errorText(x)))}>Get the Android app</button>
+      </div>
+      <p className="muted small">On the phone: install the APK, turn on Tailscale, then sign in with your Omnex account.</p>
+    </div>
+  );
+}
+
 /** 4.5: notifications, global shortcuts (off until set) and computer-action folder access. */
 function DesktopCard() {
   const [vals, setVals] = useState<Record<string, string>>({});
@@ -586,6 +632,8 @@ export function SettingsPage(props: {
       <AccountCard />
 
       <AccountTools />
+
+      <MobileCard />
 
       <DisplayCard />
 

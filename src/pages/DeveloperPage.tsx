@@ -110,7 +110,7 @@ export function DeveloperPage({ updater, onReplayIntro }: { updater: UpdaterStat
 
         <div className="card">
           <h3>Settings (raw)</h3>
-          <table className="table">
+          <table className="table dev-raw">
             <tbody>
               {Object.entries(raw).map(([k, v]) => (
                 <tr key={k}>

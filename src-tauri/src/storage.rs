@@ -363,6 +363,26 @@ const MIGRATIONS: &[&str] = &[
     );
     ALTER TABLE tasks ADD COLUMN cost_cap_usd REAL;
     "#,
+    // v12: Omnex Mobile (release 5.2) — prompts queued on the phone. Synced;
+    // the host computer turns each one into a task (mobile.rs).
+    r#"
+    CREATE TABLE phone_requests (
+        id              TEXT PRIMARY KEY,
+        title           TEXT NOT NULL DEFAULT '',
+        prompt          TEXT NOT NULL,
+        project_id      TEXT,
+        conversation_id TEXT,
+        provider_id     TEXT,
+        model           TEXT,
+        state           TEXT NOT NULL DEFAULT 'new' CHECK (state IN ('new','accepted','rejected')),
+        task_id         TEXT,
+        reason          TEXT,
+        handled_by      TEXT,
+        created_at      INTEGER NOT NULL,
+        updated_at      INTEGER NOT NULL
+    );
+    CREATE INDEX idx_phone_requests_state ON phone_requests(state, created_at);
+    "#,
 ];
 
 /// File that tells the next start to begin with an empty database.

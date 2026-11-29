@@ -507,6 +507,24 @@ textarea {
   border-color: var(--danger);
   color: var(--danger);
 }
+/* 5.2: checkbox toggles keep the box and its label on one line, in every layout. */
+label.row.toggle {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+label.row.toggle > input {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+/* 5.2: long raw values (JSON without spaces) wrap instead of widening the page. */
+.dev-raw { table-layout: fixed; width: 100%; }
+.dev-raw td { overflow-wrap: anywhere; word-break: break-all; vertical-align: top; }
+.dev-raw td:first-child { width: 34%; }
+.alert-warn {
+  border-color: #e3a008;
+  color: inherit;
+  cursor: default;
+}
 .update-banner {
   display: flex;
   align-items: center;

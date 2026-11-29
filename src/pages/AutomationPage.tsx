@@ -459,7 +459,7 @@ export function AutomationPage() {
           <h3>Worker</h3>
           <label className="row toggle">
             <input type="checkbox" checked={!!s?.enabled} onChange={(e) => void automation.set(e.target.checked).then(load)} />
-            <strong>Automation on</strong>: run queued tasks in the background
+            <span><strong>Automation on</strong>: run queued tasks in the background</span>
           </label>
           <label className="row toggle">
             <input type="checkbox" checked={!!s?.dryRun} onChange={(e) => void automation.set(undefined, e.target.checked).then(load)} />

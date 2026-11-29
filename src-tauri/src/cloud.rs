@@ -1214,6 +1214,11 @@ async fn cycle(app: &AppHandle) -> AppResult<(usize, usize)> {
         VAULT_CHECKED.store(now, Ordering::SeqCst);
     }
     let pulled = pull(app, &cfg, &s).await?;
+    // 5.2: turn prompts queued on the phone into tasks before pushing, so the
+    // phone sees "accepted" (or the reason it was rejected) in the same pass.
+    if let Err(e) = app.state::<Db>().mobile_accept() {
+        eprintln!("mobile: {e}");
+    }
     let pushed = push(app, &cfg, &s).await?;
     Ok((pulled, pushed))
 }
