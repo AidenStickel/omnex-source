@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.omnex.omnex_mobile"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications needs SDK 37 (same as NestEgg).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {

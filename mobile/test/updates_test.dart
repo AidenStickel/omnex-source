@@ -45,5 +45,3 @@ void main() {
   });
 }
 
-// 5.6 built-in notifications
-void notifyTests() {}
