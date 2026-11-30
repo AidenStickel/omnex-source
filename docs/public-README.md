@@ -13,6 +13,7 @@ Your all-in-one AI command center for **Windows** and **macOS**. Chat with Claud
 [![Latest release](https://img.shields.io/github/v/release/AidenStickel/Omnex?label=latest&color=8b3df0)](https://github.com/AidenStickel/Omnex/releases/latest)
 [![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS-1f1b31)](https://github.com/AidenStickel/Omnex/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/AidenStickel/Omnex/total?color=b384f8)](https://github.com/AidenStickel/Omnex/releases)
+[![Support on PayPal](https://img.shields.io/badge/support-PayPal-0070ba?logo=paypal&logoColor=white)](https://paypal.me/AidenStickel935)
 
 ### 🎉 Omnex is **free**: no price, no subscription, no ads.
 
@@ -40,6 +41,12 @@ Your all-in-one AI command center for **Windows** and **macOS**. Chat with Claud
 | Several AI providers in one app | ✅ | Usually one |
 | Your data stays on your own machines | ✅ | Often in their cloud |
 | Ads or tracking | **None** | Varies |
+
+### ☕ Support the project
+
+Omnex will always be free. If it saves you time or money and you'd like to help keep it going, you can chip in any amount on **[PayPal](https://paypal.me/AidenStickel935)**. It's completely optional, and every feature stays free either way. Thank you! 💜
+
+<a href="https://paypal.me/AidenStickel935"><img src="https://img.shields.io/badge/Support%20Omnex-PayPal-0070ba?style=for-the-badge&logo=paypal&logoColor=white" alt="Support Omnex on PayPal" /></a>
 
 ---
 
@@ -337,6 +344,6 @@ Open an [issue](https://github.com/AidenStickel/Omnex/issues). Feedback is welco
 
 Made with 💜 by **Aiden Stickel** · Built with Tauri, React and Rust
 
-**[⬇ Get Omnex free](https://github.com/AidenStickel/Omnex/releases/latest)**
+**[⬇ Get Omnex free](https://github.com/AidenStickel/Omnex/releases/latest)** · **[☕ Support on PayPal](https://paypal.me/AidenStickel935)**
 
 </div>
