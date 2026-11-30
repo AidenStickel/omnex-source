@@ -1,3 +1,12 @@
+## 2026-11-30 — Release 5.6.9 (Windows only): live plan usage, collapsible menu, two themes removed (Claude account 2)
+
+- Owner rule from now on: build/publish only the Windows update until they say "build all" (memory feedback-windows-only-builds). The v5.6.9 tag's macOS run 46504253513 was cancelled; no APK or server kit. Release notes tell Mac/Android users to use 5.6.8. Macs and phones stay on 5.6.8 (latest.json has only windows-x86_64; the phone treats a release without the APK as 'no update').
+- N51 live plan usage: src-tauri/src/plan_usage.rs + src/components/PlanUsage.tsx. Claude: GET https://api.anthropic.com/api/oauth/usage (anthropic-beta oauth-2025-04-20) with Claude Code's access token from ~/.claude/.credentials.json (macOS keychain 'Claude Code-credentials'); read-only, Omnex never refreshes it (an expired token shows 'open Claude Code once'). Parses `limits` (session/weekly_*), falls back to five_hour/seven_day; extra_usage in cents. Codex: newest `rate_limits` records in ~/.codex/sessions (primary 300 min, secondary 10080 min, resets_at seconds). Windows at 100% → limit_set exact. Shown on Usage (Your plans), Overview (Your AIs) and the chat side panel. Verified on the owner's real data (Claude weekly 100%, extra $50.19/$150; Codex weekly 100%).
+- Menu: Aurora Glass now shows the full labeled sidebar (glass panel) and collapses to the icon rail; every sidebar has a 'Collapse menu' row at the bottom; Ctrl+B also works on AI Chat.
+- Removed themes Orbit and Synthwave Command (CommandPanel.tsx, OrbitMenu.tsx deleted; their CSS in layouts.css/themes.css is now unused); saved unknown themes fall back to Aurora Glass.
+- Checks: npm run build, cargo test 202 passed, clippy 0 warnings; mocked screenshots of the menu (expanded/collapsed, Aurora and Dark), Your plans card and chat side panel. Published https://github.com/AidenStickel/Omnex/releases/tag/v5.6.9 (tag → 0d381be), installer SHA256 b85d39d13c93d195… matches; copy in builds.6.9.
+- Not done: the public README still lists Orbit and Synthwave Command and calls live plan usage 'next' (needs the owner's OK to edit).
+
 ## 2026-11-30 — Release 5.6.8: AI Chat toolbar (N67) (Claude account 2)
 
 - Owner asked to release the toolbar now instead of waiting for 5.7. Published https://github.com/AidenStickel/Omnex/releases/tag/v5.6.8 (tag → 68c025f) on Windows, Apple Silicon, Intel Mac, APK (5.6.8+12) and server kit; latest.json has all three platforms signed. Installer SHA256 09045e169fe2040d…, APK 6dc413d75186aec2… match. Copies in builds.6.8.
