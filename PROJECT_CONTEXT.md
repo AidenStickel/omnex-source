@@ -2,7 +2,9 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-11-29: 5.6.0)
+## Resume here (updated 2026-11-29: 5.6.1)
+
+000000. **5.6.1 Support Omnex link** is published (Windows, both Macs, APK, server kit; tag v5.6.1 → 784252d, Mac run 46361318495; hashes match). PayPal link in desktop Settings > About and phone Settings, plus the public README. Idea PDFs (Next Chapter roadmap, 200 new ideas) are built but uncommitted; roadmap.json unchanged.
 
 00000. **5.6.0 teams, documents, images and research** is published (Windows, both Macs, Omnex-Mobile.apk, Omnex-Server-Kit.zip; tag v5.6.0 → 6272fd1, Mac run 46293472649; installer SHA256 7e913dd9… matches; APK 81af5947… matches GitHub digest). Next: owner tests on real devices (push-to-talk mic permission, images, phone widget/notifications/photos); then 5.7 Orchestration polish or the owner's next request. Decisions: memory omnex-decisions-5-6; build whole updates (feedback-whole-updates).
 

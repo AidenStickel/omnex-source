@@ -1,3 +1,11 @@
+## 2026-11-29 — Release 5.6.1: Support Omnex link (Claude account 2)
+
+- Desktop: Settings > About has Support Omnex on PayPal (desktop::open_support_page, fixed URL https://paypal.me/AidenStickel935). Phone: Settings > Support Omnex tile (url_launcher, VIEW https query in AndroidManifest). In-app changelog entry.
+- Public README: PayPal badge, Support section, footer link and .github/FUNDING.yml (Sponsor button).
+- Checks: npm run build, cargo clippy --all-targets (0 warnings), cargo test (183 passed), flutter analyze clean; mocked Settings screenshot shows the button and the click calls open_support_page.
+- Published https://github.com/AidenStickel/Omnex/releases/tag/v5.6.1 (tag v5.6.1 → 784252d). Mac run 46361318495 passed; publish-mac signed both architectures. Public latest.json lists 5.6.1 for windows-x86_64, darwin-aarch64, darwin-x86_64 with signatures. Installer SHA256 ca4afae0e3611df9… and APK ee9b6bb2c2e5fc08… match GitHub digests. Server kit re-uploaded.
+- Not committed (owner did not decide yet): docs/Omnex_Roadmap_Next_Chapter.pdf + docs/roadmap-next/, docs/Omnex_200_New_Ideas.pdf + docs/ideas-next-200/ (idea PDFs; roadmap.json unchanged).
+
 ## 2026-11-29 — Release 5.6.0: teams, documents, images and research (Claude account 2)
 
 After the usage reset the rest of 5.6 was built in one go (owner: whole updates, memory feedback-whole-updates): workflows canvas (WorkflowsPage, saved defs workflow.def.*, schedules via workflows::tick in mobile::start loop on the computer that set them, phone control type workflow, autonomy automation.autonomy), documents (docs.rs schema v14 editor_docs synced, DocumentsPage page/blocks, tracked AI edits, docx/md/html export, print PDF), images (images.rs local SD WebUI/Forge or OpenAI; phone photos as attachments via live link images[] and relay payload image; begin_chat now takes attachment ids), push-to-talk desktop (speech.rs + lib/speech.ts WAV 16k; local whisper.cpp server :8081 or OpenAI opt-in; reqwest multipart), phone widget (home_widget + OmnexWidgetProvider.kt), live task view, photos, workflows card. ModelPicker gained emptyLabel. Checks: npm build, 183 Rust tests, clippy clean, 8 mocked UI tests (ui-54 updated for the Settings tabs and ntfy removal), phone analyze clean + 26 tests, APK builds.
