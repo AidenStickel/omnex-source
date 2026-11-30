@@ -2,6 +2,10 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.6.1 (2026-11-29): Support Omnex
+- Settings > About: Support Omnex on PayPal (desktop::open_support_page, fixed URL). Phone Settings: Support Omnex tile (url_launcher, VIEW https query in the manifest).
+- README: PayPal badge, Support section, footer link and .github/FUNDING.yml on the public repo.
+
 ## 5.6.0 (2026-11-29): Teams, documents, images and research
 - Workflows (workflows.rs + WorkflowsPage): graph engine (topological order, cycle check), 4 templates, saved defs as synced settings workflow.def.<id>, daily/weekday schedules run on the computer that set them, phone control {type:"workflow"}, autonomy setting automation.autonomy (ask = every step needs approval).
 - Autopilot (autopilot.rs): plan → chained tasks with progress reports every N; near-limit (<10% headers) urgent report.

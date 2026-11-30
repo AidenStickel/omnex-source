@@ -200,6 +200,7 @@ pub fn run() {
             desktop::app_location_warning,
             desktop::move_to_applications,
             desktop::open_releases_page,
+            desktop::open_support_page,
             desktop::app_quit,
             providers::tuning::local_tuning_get,
             providers::tuning::local_tuning_set,

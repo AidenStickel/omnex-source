@@ -790,3 +790,9 @@
 .page.wf-page {
   max-width: none;
 }
+
+/* 5.6.1: Settings > About support link */
+.support-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+.support-row p { flex: 1; margin: 0; }
+.btn-support { white-space: nowrap; background: #0070ba; border-color: #0070ba; color: #fff; }
+.btn-support:hover { background: #005ea6; border-color: #005ea6; }

@@ -983,6 +983,14 @@ export function SettingsPage(props: {
             ? Feature tutorial
           </button>
         </div>
+        <div className="support-row">
+          <p className="muted small">
+            Omnex is free and always will be. If it helps you, you can support the project with any amount. It's optional, and every feature stays free.
+          </p>
+          <button className="btn btn-sm btn-support" onClick={() => void invoke("open_support_page").catch(() => {})}>
+            ☕ Support Omnex on PayPal
+          </button>
+        </div>
         {settings.devUnlocked && (
           <label className="row toggle">
             <input type="checkbox" checked={settings.devMode} onChange={(e) => void set("devMode", e.target.checked)} />

@@ -2,6 +2,7 @@
 // and mode, notifications and account.
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'hub.dart';
 import 'omnex_api.dart';
@@ -9,6 +10,9 @@ import 'pc.dart';
 import 'theme.dart';
 import 'ui.dart';
 import 'updates.dart';
+
+/// 5.6.1: owner's PayPal page, the same link as Settings > About on the desktop.
+const supportUrl = 'https://paypal.me/AidenStickel935';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -248,6 +252,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               },
             ),
           ]),
+        ),
+        const SectionTitle('Support Omnex'),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.favorite_outline, color: Color(0xFF0070BA)),
+            title: const Text('Support the project on PayPal'),
+            subtitle: const Text('Omnex is free and always will be. Chip in any amount if it helps you; every feature stays free.'),
+            trailing: const Icon(Icons.open_in_new),
+            onTap: () => launchUrl(Uri.parse(supportUrl), mode: LaunchMode.externalApplication),
+          ),
         ),
         const SizedBox(height: 16),
         Center(child: Muted('Omnex Mobile $v · Every AI. One destination.')),

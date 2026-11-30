@@ -11,6 +11,12 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.6.1", date: "2026-11-29", title: "Support Omnex",
+    highlights: [
+      "Omnex is free and always will be. If it helps you, you can now support the project with any amount: Settings → About → Support Omnex on PayPal, or Settings → Support Omnex on the phone. It is optional, and every feature stays free.",
+    ],
+  },
+  {
     version: "5.6.0", date: "2026-11-29", title: "Teams, documents, images and research",
     highlights: [
       "Workflows: build an AI team as boxes and arrows (Researcher → Writer → Reviewer…). Start from 4 templates, give each step a role and model, run it now, schedule it, or start it from your phone. Automation → Workflows.",
