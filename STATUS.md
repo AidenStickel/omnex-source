@@ -1,15 +1,15 @@
-# STATUS (generated 2026-11-29 23:45 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-11-30 00:55 by scripts/handoff-status.ps1 - do not edit by hand)
 
-Version 5.6.2 is published.
+Version 5.6.3 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / 4bdd2da Handoff: 5.6.2 published (Hugging Face store) |
+| Branch / HEAD | main / 0c50f77 Handoff: 5.6.3 published (Windows/phone; Mac blocked by Actions billing) |
 | Sync with origin | ## main...origin/main [ahead 1] |
-| Source version (package.json) | 5.6.2 |
-| Published version (live feed) | 5.6.2 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
-| Signed Windows installer built for 5.6.2 | yes (N:\CodingStuff\omnex-build\5.6.2\src-tauri\target\release\bundle\nsis\Omnex_5.6.2_x64-setup.exe) |
-| Newest tags | v5.6.2, v5.6.1, v5.6.0, v5.5.0, v5.4.0, v5.2.0 |
+| Source version (package.json) | 5.6.3 |
+| Published version (live feed) | 5.6.3 (windows-x86_64) |
+| Signed Windows installer built for 5.6.3 | yes (N:\CodingStuff\omnex-build\5.6.3\src-tauri\target\release\bundle\nsis\Omnex_5.6.3_x64-setup.exe) |
+| Newest tags | v5.6.3, v5.6.2, v5.6.1, v5.6.0, v5.5.0, v5.4.0 |
 | Sync server | OK (200) at https://desktop-o4rslts.tail8b74d9.ts.net |
 | Docker containers running | 11 |
 | Newest server backup | omnex-db-20261129-023001.sql.gz (2026-11-29 02:30) |
@@ -22,6 +22,9 @@ Version 5.6.2 is published.
 ```
 
 ## Last commits
+- 0c50f77 2026-11-30 Handoff: 5.6.3 published (Windows/phone; Mac blocked by Actions billing)
+- 1471b5f 2026-11-30 5.6.3: Installs store (look 1) and 36 integration ideas
+- 165f411 2026-11-29 STATUS: 5.6.2 published
 - 4bdd2da 2026-11-29 Handoff: 5.6.2 published (Hugging Face store)
 - e3dc33e 2026-11-29 5.6.2: Hugging Face store
 - 101ddaf 2026-11-29 Hugging Face store in Browse models (live, look C)
@@ -31,9 +34,6 @@ Version 5.6.2 is published.
 - 7c7e467 2026-11-29 docs: public README mirror with PayPal support link
 - e0084af 2026-11-29 docs: public README What's next updated
 - e257870 2026-11-29 docs: public README with feature tour and Omnex Mobile videos
-- 6427cd3 2026-11-29 README launch video, ignore brag-output, Workflows page uses full width
-- 651e60d 2026-11-29 Handoff: 5.6.0 published (Windows, both Macs, APK, server kit)
-- 6272fd1 2026-11-29 5.6.0: teams, documents, images and research
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.
