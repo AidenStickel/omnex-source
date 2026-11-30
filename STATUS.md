@@ -1,11 +1,11 @@
-# STATUS (generated 2026-11-30 04:14 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-11-30 05:03 by scripts/handoff-status.ps1 - do not edit by hand)
 
 Version 5.6.7 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / d810a0c Handoff: 5.6.7 published on all platforms; README updated |
-| Sync with origin | ## main...origin/main [ahead 1] |
+| Branch / HEAD | main / 7570897 README overhaul: transparent logo intro, three brag videos, fresh phone screens |
+| Sync with origin | ## main...origin/main |
 | Source version (package.json) | 5.6.7 |
 | Published version (live feed) | 5.6.7 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
 | Signed Windows installer built for 5.6.7 | yes (N:\CodingStuff\omnex-build\5.6.7\src-tauri\target\release\bundle\nsis\Omnex_5.6.7_x64-setup.exe) |
@@ -22,6 +22,8 @@ Version 5.6.7 is published.
 ```
 
 ## Last commits
+- 7570897 2026-11-30 README overhaul: transparent logo intro, three brag videos, fresh phone screens
+- 5b7d5f3 2026-11-30 STATUS: 5.6.7
 - d810a0c 2026-11-30 Handoff: 5.6.7 published on all platforms; README updated
 - 80de0bb 2026-11-30 README intro: logo and name only (no tagline or greeting)
 - c392126 2026-11-30 5.6.7: Aurora Glass default with 3 background levels, glass ring logo + icons, constellation intro with name, chat start greeting + pick up row, in-app feedback
@@ -32,8 +34,6 @@ Version 5.6.7 is published.
 - 3053a1c 2026-11-30 Theme mockups: 10 store-look themes (3 pages each); roadmap: phone-updates-devices and live Claude/ChatGPT usage for next release
 - 6205d6c 2026-11-30 STATUS: 5.6.5
 - fc60c36 2026-11-30 Handoff: 5.6.5 published on all platforms; redesign screenshots
-- 0801c6e 2026-11-30 5.6.5: new look (command center, store banners, AI Chat app layout, collapsible menu) and Continue where you left off
-- 7113a9e 2026-11-30 STATUS: 5.6.4
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.
