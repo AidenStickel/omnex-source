@@ -2,6 +2,12 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.6.4 (2026-11-30): Installs: apps, AI models and AI skills
+- Installs is its own hub (tabs installs / aimodels / skills); removed from AI & Setup. Tour steps updated.
+- skills.rs: skills_search (skillsmp.com keyword API, category allowlist, 6 h in-memory cache, optional key in the keychain), skill_detail (GitHub contents API, depth 4, 150 files, 6 MB, path checks), skill_install (copies to ~/.claude/skills and/or ~/.codex/skills with a .omnex-skill.json marker; never overwrites unmarked folders), skill_remove (marked folders only), skills_installed, skill_open (skillsmp.com/github.com only).
+- SkillsStore.tsx (Hugging Face store design): featured hero, domain chips, rows, Browse categories, results with Load more, Installed, skill page with SKILL.md, files, scripts warning and per-AI install. lib/skillsCatalog.ts: 12 domains / 63 categories snapshot.
+- AiModelsPage.tsx: Hugging Face store + Popular for Ollama (store cards and model pages) + On this PC, Download to Ollama/LM Studio, download strip. Local models keeps runtime, tuning and benchmarks; ModelBrowser.tsx removed.
+
 ## 5.6.3 (2026-11-30): Installs store
 - InstallsPage.tsx rebuilt as look 1 "Store home" (docs/installs-looks/): recommended-next hero (first missing item by level), progress, rows by the new installCatalog `category` (local, sync, coding), search, category filter, Hide installed, per-install page (unlocks, steps, command, tip, path). Same installs_status / installs_open commands; Omnex still never downloads anything itself.
 - docs/installs-integration-ideas.txt: 36 integration ideas for future Installs cards.

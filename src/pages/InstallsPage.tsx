@@ -278,7 +278,8 @@ export function InstallsPage() {
               </div>
               <div className="hf-grid">
                 {items.map((i) => card(i, false))}
-                {c.id === "local" && items.length < 4 && shortcut("🤗 Models for these apps", "Hugging Face store · Local models", "Browse models →", "models")}
+                {c.id === "local" && shortcut("⬢ Models for these apps", "Popular for Ollama + Hugging Face", "AI models →", "aimodels")}
+                {c.id === "local" && items.length < 3 && shortcut("✦ Skills for your coding AIs", "1M+ skills for Claude and ChatGPT", "AI skills →", "skills")}
               </div>
             </section>
           );

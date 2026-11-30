@@ -44,8 +44,18 @@ export const HUBS: Hub[] = [
     tabs: [
       { id: "connections", label: "Connections", icon: "⇄" },
       { id: "models", label: "Local models", icon: "⬢" },
-      { id: "installs", label: "Installs", icon: "⤓" },
       { id: "server", label: "Private server guide", icon: "🛡" },
+    ],
+  },
+  {
+    // 5.6.4: its own page. Apps, AI models (Ollama + Hugging Face) and AI skills (skillsmp.com).
+    id: "installs",
+    label: "Installs",
+    icon: "⤓",
+    tabs: [
+      { id: "installs", label: "Apps", icon: "⤓" },
+      { id: "aimodels", label: "AI models", icon: "⬢" },
+      { id: "skills", label: "AI skills", icon: "✦" },
     ],
   },
   {

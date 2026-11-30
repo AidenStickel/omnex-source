@@ -871,3 +871,48 @@
 .ins-store .hf-bar > button.chip { padding: 5px 11px; }
 @media (max-width: 1000px) { .ins-cols, .ins-unlocks { grid-template-columns: 1fr; } .ins-store .hf-row .hf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ins-store .hf-stats { display: none; } }.ins-store .hf-bar > input.input { flex: 1 1 200px; width: auto; min-width: 120px; }
 .ins-store .hf-bar > select.input { width: auto; flex: none; }
+
+/* 5.6.4: Installs → AI models and AI skills (same store design as the Hugging Face page) */
+.hf-tile.big { width: 46px; height: 46px; font-size: 21px; border-radius: 11px; }
+.aim-store { display: flex; flex-direction: column; gap: 12px; }
+.aim-head { flex-wrap: wrap; gap: 10px; }
+.aim-head .seg { margin: 0; }
+.aim-head .seg button:disabled { opacity: .45; cursor: not-allowed; }
+.aim-runtime { gap: 8px; font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
+.aim-runtime select.input { width: auto; }
+.aim-downloads { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; }
+.aim-downloads .install-bar { margin-top: 0; }
+.aim-dl-name { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-store .hf-bar { flex-wrap: wrap; }
+.sk-store .hf-bar > .seg { margin: 0; flex: none; }
+.sk-store .hf-bar > input.input { flex: 1 1 240px; min-width: 160px; width: auto; }
+.sk-store .hf-bar > select.input { width: auto; flex: none; max-width: 210px; }
+.sk-nav { gap: 6px; }
+.sk-card .sk-desc { margin: 0; line-height: 1.4; height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.sk-card .row { gap: 6px; }
+.sk-stars { color: #f6c945; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ag { font-size: 10.5px; padding: 2px 7px; border-radius: 9px; font-weight: 600; white-space: nowrap; }
+.ag-c { background: rgba(217, 119, 87, 0.18); color: #f0a080; }
+.ag-g { background: rgba(160, 160, 160, 0.16); color: var(--text); }
+.sk-hero .chip-row { gap: 6px; flex-wrap: wrap; }
+.sk-domain { all: unset; box-sizing: border-box; cursor: pointer; padding: 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-elev); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.sk-domain:hover, .sk-domain.on { border-color: var(--accent-soft); }
+.sk-domain:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+.sk-dom-icon { width: 34px; height: 34px; flex: none; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 22%, transparent); font-size: 15px; font-weight: 700; }
+.sk-domain .row { gap: 10px; align-items: center; }
+.ell-2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sk-cats { flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.link-chip { color: var(--accent-soft); }
+.sk-where { padding: 0; overflow: hidden; }
+.sk-where-row { padding: 10px 12px; gap: 8px; border-top: 1px solid var(--border); }
+.sk-where-row:first-child { border-top: none; }
+.sk-where-row .grow { display: flex; flex-direction: column; min-width: 0; }
+.sk-path { font-size: 11px; }
+.sk-files { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; max-height: 220px; overflow: auto; }
+.skills-key { display: flex; flex-direction: column; gap: 8px; }
+.skills-key p { margin: 0; }
+.alert-ok { padding: 9px 12px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--ok) 45%, var(--border)); background: color-mix(in srgb, var(--ok) 10%, transparent); }
+.warn-text { color: var(--warn); }.aim-store .aim-runtime select.input { width: auto; min-width: 120px; }
+.aim-downloads.card { padding: 10px 14px; }
+.sk-store .hf-bar > button.btn { flex: none; width: auto; }
+.aim-store label.aim-runtime { flex-direction: row; align-items: center; display: flex; width: auto; }

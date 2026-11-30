@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { errorText } from "../lib/api";
+import { errorText, NAVIGATE } from "../lib/api";
 import { clearModelCache, refreshProviders } from "../lib/providers";
 import { LocalTuningButton } from "../components/LocalTuningButton";
 type Model = { id: string; label: string; bytes: number; quantization: string; parameters: string; instances: string[]; gpuBytes: number | null; context: number | null; modelType: string };
 type Hardware = { cpu: string; cores: number; totalRam: number; availableRam: number; architecture: string };
 type Download = { id: string; provider: string; model: string; status: string; completed: number; total: number; detail: string };
 type Bench = { seconds: number; tokens: number | null; tokensPerSecond: number | null; rateBasis: string };
-import { ModelBrowser } from "../components/ModelBrowser";
+
 const gib = (n: number) => `${(n / 1024 ** 3).toFixed(1)} GiB`;
 /** 5.5: OmniRoute is switched off for now (src-tauri/src/providers/mod.rs DISABLED). */
 const OMNIROUTE_ENABLED = false;
@@ -64,7 +64,6 @@ export function LocalModelsPage() {
   useEffect(() => { if (OMNIROUTE_ENABLED) void refreshGateway().catch(e => setGatewayHealth(errorText(e))); }, []);
   const [filter, setFilter] = useState("");
   const shown = models.filter(m => !filter.trim() || [m.label, m.id, m.parameters, m.quantization, m.modelType].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
-  const startDownload = (model: string) => run(async () => { await invoke("local_download_start", { provider, model }); setDownloads(await invoke("local_downloads")); setNotice(`Downloading ${model}. Progress is under Download by name.`); });
   const estimate = Math.max(0, Number(params) || 0) * 1e9 * Number(bits) / 8 * 1.2;
   return <div className="page integration-page"><div className="row"><h1 className="grow">Local AI Center</h1><LocalTuningButton /></div>
     <p className="muted">Manage downloaded models, monitor memory and compare performance on this computer.</p>
@@ -92,7 +91,7 @@ export function LocalModelsPage() {
         {bench[`${provider}:${m.id}`] && <p role="status">{bench[`${provider}:${m.id}`].seconds.toFixed(2)} s total · {bench[`${provider}:${m.id}`].tokens ?? "Unknown"} output tokens · {bench[`${provider}:${m.id}`].tokensPerSecond?.toFixed(1) ?? "Unknown"} tokens/s ({bench[`${provider}:${m.id}`].rateBasis}). Fixed 128-token test; results depend on warm/cold loading.</p>}
       </article>)}
     </section>
-    <ModelBrowser provider={provider} availableRam={hardware?.availableRam} installed={models.map(m => m.id)} busy={busy} onDownload={startDownload} />
+    <section className="card row"><div className="grow"><h2>Browse and download models</h2><p className="muted small">Popular for Ollama and the live Hugging Face store moved to Installs → AI models.</p></div><button className="btn btn-primary" onClick={() => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "aimodels" }))}>Open AI models →</button></section>
     <section className="card"><h2>Download by name</h2><form className="row" onSubmit={e => { e.preventDefault(); void run(async () => { await invoke("local_download_start", { provider, model: modelName.trim() }); setModelName(""); setDownloads(await invoke("local_downloads")); }); }}><input className="grow" aria-label="Model identifier" value={modelName} onChange={e => setModelName(e.target.value)} placeholder={provider === "ollama" ? "Ollama model name, e.g. qwen3:4b" : "LM Studio catalog ID or Hugging Face model URL"} /><button className="btn btn-primary" disabled={busy || !modelName.trim()}>Download</button></form><p className="muted small">Downloads require internet and free disk space. Ollama progress is per layer. LM Studio downloads can be cancelled in LM Studio. Refresh models after completion.</p>
       {downloads.map(d => <div className="model-row" key={d.id}><div className="row"><strong className="grow wrap">{d.provider} · {d.model}</strong><span>{d.status}</span>{d.provider === "ollama" && ["starting", "downloading"].includes(d.status) && <button className="btn btn-sm" onClick={() => void run(async () => { await invoke("local_download_cancel", { id: d.id }); setDownloads(await invoke("local_downloads")); })}>Cancel</button>}</div><progress aria-label={`Download ${d.model}`} max={d.total || 1} value={d.total ? Math.min(d.completed,d.total) : undefined} /><p className="small muted">{d.detail}{d.total > 0 ? ` · ${gib(d.completed)} / ${gib(d.total)}` : ""}</p></div>)}
     </section>

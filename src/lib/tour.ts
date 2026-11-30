@@ -159,15 +159,29 @@ export const TOUR: TourStep[] = [
   {
     id: "models",
     title: "AI & Setup: local models",
-    body: "Download and run free AI models on this computer with Ollama or LM Studio. Browse popular models with a check that they fit your memory, search Hugging Face, and benchmark them.",
+    body: "Run free AI models on this computer with Ollama or LM Studio: load them, tune speed and memory, and benchmark them. Browsing and downloading models is in Installs → AI models.",
     page: "models",
     target: '[role="tab"][aria-selected="true"]',
   },
   {
     id: "installs",
-    title: "AI & Setup: installs",
+    title: "Installs: apps",
     body: "Everything Omnex works with, what's installed on this computer, what each one unlocks and how to install it, from required to optional.",
     page: "installs",
+    target: '[role="tab"][aria-selected="true"]',
+  },
+  {
+    id: "aimodels",
+    title: "Installs: AI models",
+    body: "Find and download AI models in one store: the live Hugging Face catalog, popular Ollama models with a check that they fit your memory, and the models already on this PC.",
+    page: "aimodels",
+    target: '[role="tab"][aria-selected="true"]',
+  },
+  {
+    id: "skills",
+    title: "Installs: AI skills",
+    body: "Over a million skills for Claude Code and Codex from skillsmp.com. Browse by category, read a skill and its files, and install it to either coding AI in one click.",
+    page: "skills",
     target: '[role="tab"][aria-selected="true"]',
   },
   {

@@ -22,6 +22,8 @@ import "./studio.css";
 import "./v55.css";
 import { StudioPage } from "./pages/StudioPage";
 import { InstallsPage } from "./pages/InstallsPage";
+import { AiModelsPage } from "./pages/AiModelsPage";
+import { SkillsStore } from "./components/SkillsStore";
 import { AutomationPage } from "./pages/AutomationPage";
 import { MessagesPage } from "./pages/MessagesPage";
 import { MultiAIPage } from "./pages/MultiAIPage";
@@ -332,6 +334,8 @@ export default function App() {
           {page === "github" && <GitHubPage />}
           {page === "studio" && <StudioPage />}
           {page === "installs" && <InstallsPage />}
+          {page === "aimodels" && <AiModelsPage />}
+          {page === "skills" && <div className="page installs-page"><SkillsStore /></div>}
           {page === "connections" && <ConnectionsPage />}
           {page === "analytics" && <AnalyticsPage />}
           {page === "storage" && <StoragePage />}

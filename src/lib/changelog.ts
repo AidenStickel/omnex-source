@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.6.4", date: "2026-11-30", title: "Installs: apps, AI models and AI skills",
+    highlights: [
+      "Installs is now its own page in the sidebar, with three tabs: Apps, AI models and AI skills.",
+      "AI skills: over a million skills for Claude Code and Codex (ChatGPT) from skillsmp.com. Browse 12 domains and 60+ categories, search, read a skill and all its files, and install it to either coding AI in one click. Update or remove skills Omnex installed.",
+      "AI models: the live Hugging Face store, Popular for Ollama (now with a page per model and every size) and the models on this PC, all in one place with download progress at the top.",
+    ],
+  },
+  {
     version: "5.6.3", date: "2026-11-30", title: "Installs store",
     highlights: [
       "AI & Setup → Installs now looks like an app store: a Recommended next banner for this computer, your progress, and rows for Local AI, Sync & devices, and Subscriptions & coding with a status and Get or Open on every card.",
