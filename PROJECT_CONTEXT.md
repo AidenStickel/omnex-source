@@ -2,7 +2,9 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-11-30: 5.6.3)
+## Resume here (updated 2026-11-30: 5.6.4)
+
+000000000. **5.6.4 Installs (Apps / AI models / AI skills)** is published for Windows + APK + server kit (tag v5.6.4 → a40941c). **Macs are missing for 5.6.3 and 5.6.4** (GitHub Actions billing). After the reset on 2026-12-01: `gh run rerun 46394548342 -R AidenStickel/omnex-source`, then `scripts\publish-mac.ps1 -Version 5.6.4 -RunId 46394548342` (5.6.3 Mac can be skipped; Macs jump to 5.6.4). Next: owner asked to build the Overview command center + every page in the new design (mockups in docs/overview-chat-looks and docs/store-style-pages).
 
 00000000. **5.6.3 Installs store** is published for Windows, APK and server kit (tag v5.6.3 → 1471b5f). **Mac is missing**: GitHub Actions billing blocked run 46384409342. Once the owner fixes billing: `gh run rerun 46384409342 -R AidenStickel/omnex-source`, wait for success, then `scripts\publish-mac.ps1 -Version 5.6.3 -RunId 46384409342`. 36 integration ideas: docs/installs-integration-ideas.txt. Until 2026-12-01 (Actions reset) keep every new build in `builds\<version>\` (gitignored; README.txt there), not only on GitHub.
 

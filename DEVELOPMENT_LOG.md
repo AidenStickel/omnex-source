@@ -1,3 +1,11 @@
+## 2026-11-30 — Release 5.6.4: Installs page with Apps, AI models and AI skills (Claude account 2)
+
+- Installs is its own sidebar hub (installs / aimodels / skills). AI skills: skills.rs + SkillsStore.tsx (skillsmp.com keyword API, 50 searches/day without a key, optional key in keychain, 6 h cache; files from GitHub, copied to ~/.claude/skills and ~/.codex/skills with a .omnex-skill.json marker). AI models: AiModelsPage.tsx (Hugging Face store, Popular for Ollama with model pages, On this PC, download strip). Local models keeps runtime/tuning/benchmarks; ModelBrowser.tsx removed.
+- Version 5.6.4, not 5.7, because docs/roadmap.json reserves 5.7 for Orchestration.
+- Checks: npm run build, clippy 0 warnings, cargo test 190 passed (+ live GitHub listing test, ignored by default); mocked UI test with live skillsmp.com/GitHub/HF data (screens in docs/installs-hub-looks/built/).
+- Published https://github.com/AidenStickel/Omnex/releases/tag/v5.6.4 (tag → a40941c): Windows (signed, SHA256 9ca8a56d223aa48d…), APK a5be15698c804a44…, server kit. Copies in builds\5.6.4. **Mac not built** (Actions billing; runs 46384409342 for 5.6.3 and 46394548342 for 5.6.4 failed at start).
+- Design mockups: docs/store-style-pages (all pages, new menu), docs/overview-chat-looks (Overview command center, AI Chat). Owner chose: build command center + all pages.
+
 ## 2026-11-30 — Release 5.6.3: Installs store (Claude account 2)
 
 - Owner picked look 1 "Store home" from 5 Installs mockups (docs/installs-looks/, builder build.cjs). InstallsPage.tsx rebuilt: recommended-next hero, progress, rows by new installCatalog `category` (local/sync/coding), search, category filter, Hide installed, per-install page. Same backend commands.
