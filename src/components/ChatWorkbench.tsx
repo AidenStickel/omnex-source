@@ -366,7 +366,8 @@ function BrowserPanel() {
   };
   const place = useCallback((go: string | null) => {
     const r = rect();
-    if (!r || r.w < 20 || r.h < 20) return;
+    // Hidden (another page, or the panel collapsed): hide the web view so it never floats over the app.
+    if (!r || r.w < 20 || r.h < 20 || !view.current?.offsetParent) { void workbench.browserHide().catch(() => {}); return; }
     void workbench.browserShow(go, r).then((x) => { setError(null); if (x.url) { setUrl(x.url); setTyped(x.url); } }).catch((e) => setError(errorText(e)));
   }, []);
   useEffect(() => {

@@ -2,6 +2,13 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.6.8 (2026-11-30): AI Chat toolbar (N67)
+- ChatWorkbench.tsx + lib/workbench.ts + src-tauri/src/workbench.rs: toolbar (hide session rail, Terminal, Changes, Browser, Files, More) and one right-hand panel at a time, remembered per chat (omnex.chatPanels); shortcuts Ctrl+` / Ctrl+Shift+G / O / E / L.
+- Terminal: portable-pty shell (PowerShell / login shell) streamed to xterm.js; closing happens off-thread (ConPTY close waits for drained output); shell exit detected.
+- Changes: file_changes journal recorded by AI write_file actions and Developer Studio saves; diff, Git status/diff of the project folder, undo when the file is unchanged since.
+- Browser: Tauri child webview (feature unstable), http/https only, no IPC for web pages.
+- Files: chat attachments, changed files, project folder (chat.folder.<projectId>, native picker, added to allowed folders).
+
 ## 5.6.7 (2026-11-30): Aurora Glass, a new logo and intro (5.6.6 was built but not published; its changes are here)
 - Aurora Glass default for new installs (settings DEFAULTS.theme; first launch persists ui.theme), ui.auroraLevel 1–3 (Frosted fog / Vignette / Muted mesh) as data-aurora-level + Settings → Appearance picker.
 - GlassRing.tsx logo (owner's pick) in sidebar, rail, top bar, chat start; HexMark now renders it everywhere; app icons regenerated (tauri icon from src-tauri/icons/source-glass-ring.png) and copied to the Android app.

@@ -350,6 +350,8 @@ pub fn file_preview(db: State<'_, Db>, path: String) -> AppResult<Value> {
 }
 
 // ---------- browser ----------
+// These commands are async on purpose: child-webview calls made from a synchronous command run on the
+// main thread and deadlock on Windows (Tauri documents this for add_child).
 
 const BROWSER: &str = "chatbrowser";
 pub const BROWSER_EVENT: &str = "omnex://browser";
@@ -368,7 +370,7 @@ fn urlencode(s: &str) -> String {
 }
 
 #[tauri::command]
-pub fn browser_show(app: AppHandle, url: Option<String>, x: f64, y: f64, w: f64, h: f64) -> AppResult<Value> {
+pub async fn browser_show(app: AppHandle, url: Option<String>, x: f64, y: f64, w: f64, h: f64) -> AppResult<Value> {
     use tauri::{LogicalPosition, LogicalSize, WebviewBuilder, WebviewUrl};
     let (pos, size) = (LogicalPosition::new(x.max(0.0), y.max(0.0)), LogicalSize::new(w.max(50.0), h.max(50.0)));
     if let Some(wv) = app.get_webview(BROWSER) {
@@ -389,13 +391,13 @@ pub fn browser_show(app: AppHandle, url: Option<String>, x: f64, y: f64, w: f64,
 }
 
 #[tauri::command]
-pub fn browser_hide(app: AppHandle) -> AppResult<()> {
+pub async fn browser_hide(app: AppHandle) -> AppResult<()> {
     if let Some(wv) = app.get_webview(BROWSER) { wv.hide().map_err(|e| err(e.to_string()))?; }
     Ok(())
 }
 
 #[tauri::command]
-pub fn browser_nav(app: AppHandle, action: String, url: Option<String>) -> AppResult<Value> {
+pub async fn browser_nav(app: AppHandle, action: String, url: Option<String>) -> AppResult<Value> {
     let wv = app.get_webview(BROWSER).ok_or_else(|| err("Open the browser first."))?;
     match action.as_str() {
         "go" => wv.navigate(web_url(url.as_deref().unwrap_or(""))?).map_err(|e| err(e.to_string()))?,

@@ -11,6 +11,16 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.6.8", date: "2026-11-30", title: "AI Chat toolbar: terminal, changes, browser and files",
+    highlights: [
+      "AI Chat has a new toolbar at the top right: hide the chat list, Terminal, Changes, Browser, Files and More. Click a button to open its panel on the right, click it again to hide it. Each chat remembers its panel.",
+      "Terminal: a real PowerShell (or your Mac shell) inside Omnex, starting in your project folder, with tabs (Ctrl+`). You type in it; the AI never runs commands there.",
+      "Changes: every file Omnex changed for you (AI actions you approved and Developer Studio saves) with a side-by-side diff, your project's Git changes, and Undo (Ctrl+Shift+G).",
+      "Browser: browse the web right next to your chat, with back, forward, reload and open in your browser (Ctrl+Shift+O).",
+      "Files: the files in this chat, files Omnex changed, and your project folder, with preview, open and show in folder (Ctrl+Shift+E). Pick a project folder once and the terminal, Files and Changes all use it.",
+    ],
+  },
+  {
     version: "5.6.7", date: "2026-11-30", title: "Aurora Glass, a new logo and intro",
     highlights: [
       "Aurora Glass is the new look and the default for new installs: frosted glass panels over a soft aurora on every page, with three background strengths to choose from (1 Frosted fog, 2 Vignette, 3 Muted mesh) in Settings → Appearance.",
