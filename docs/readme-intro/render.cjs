@@ -15,15 +15,15 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><style>*{margin:0
 #ring{filter:drop-shadow(0 0 60px rgba(45,212,191,.45)) drop-shadow(0 24px 60px rgba(167,139,250,.5))}
 #word{font-weight:700;font-size:112px;letter-spacing:.2em;white-space:nowrap;overflow:hidden;background:linear-gradient(90deg,#e9d5ff,#f9a8d4,#99f6e4);-webkit-background-clip:text;color:transparent;padding-right:.1em}
 #tag{position:absolute;left:50%;top:50%;font-size:34px;font-weight:600;letter-spacing:.04em;color:#e9e6ff;white-space:nowrap}
-</style></head><body>${stars}<div id="band"></div><div id="glow"></div><div id="brand"><div id="ring">${ring(300)}</div><div id="word">OMNEX</div></div><div id="tag">Every AI. One destination.</div>
+</style></head><body>${stars}<div id="band"></div><div id="glow"></div><div id="brand"><div id="ring">${ring(300)}</div><div id="word">OMNEX</div></div>
 <script>const cl=x=>Math.max(0,Math.min(1,x)),seg=(t,a,b)=>cl((t-a)/(b-a)),eo=x=>1-Math.pow(1-x,3),eio=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,$=id=>document.getElementById(id);
 window.render=t=>{document.querySelectorAll('.st').forEach(s=>{const i=+s.dataset.i;s.style.opacity=seg(t,.1+i*.008,.9+i*.008)*(.3+.35*Math.abs(Math.sin(i*1.7+t*1.3)))*(1-.5*seg(t,1,2.5));});
 const b=eio(seg(t,0,1.4));$('band').style.transform='translateY('+(55*(1-b))+'%)';$('band').style.opacity=.15+.85*b;
 const r=eo(seg(t,.5,2.6)),m=eio(seg(t,2.8,3.6));const ringScale=1-.3*m;
 const wordW=520*m;$('word').style.maxWidth=wordW+'px';$('word').style.opacity=m;$('word').style.marginLeft=(26*m)+'px';
-$('brand').style.transform='translate(-50%,-50%) translateY('+(560*(1-r)-40*m)+'px)';$('ring').style.transform='scale('+ringScale+')';$('ring').style.marginRight=(-40*m)+'px';
-$('glow').style.opacity=r*(1-.35*m);$('glow').style.transform='translate(-50%,-50%) translateY('+(560*(1-r)-40*m)+'px) scale('+(.7+.3*r)+')';
-const g=eo(seg(t,3.9,4.5));$('tag').style.opacity=g;$('tag').style.transform='translate(-50%,-50%) translateY('+(150+16*(1-g))+'px)';};
+$('brand').style.transform='translate(-50%,-50%) translateY('+(560*(1-r))+'px)';$('ring').style.transform='scale('+ringScale+')';$('ring').style.marginRight=(-40*m)+'px';
+$('glow').style.opacity=r*(1-.35*m);$('glow').style.transform='translate(-50%,-50%) translateY('+(560*(1-r))+'px) scale('+(.7+.3*r)+')';
+};
 </script></body></html>`;
 
 (async () => {
