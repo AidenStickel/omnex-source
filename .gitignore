@@ -44,3 +44,7 @@ brag-output-*/
 
 # Local release builds kept until GitHub Actions resets (2026-12-01)
 builds/
+
+# Social reels: big video/audio files stay local (remake with docs/social/reels-src)
+docs/social/reels/*.mp4
+docs/social/reels/*.mp3

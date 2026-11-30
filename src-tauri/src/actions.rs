@@ -27,7 +27,7 @@ use crate::error::{AppError, AppResult};
 use crate::storage::{new_id, now_ms, Db};
 
 pub const CHANGED: &str = "omnex://actions-changed";
-const GRANTS_KEY: &str = "actions.grants";
+pub(crate) const GRANTS_KEY: &str = "actions.grants";
 const MAX_ACTIONS_PER_MESSAGE: usize = 5;
 const MAX_READ: u64 = 200 * 1024;
 const MAX_WRITE: usize = 1024 * 1024;
@@ -384,8 +384,12 @@ pub async fn action_decide(app: AppHandle, id: String, approve: bool) -> AppResu
     } else {
         set("approved", None)?;
         let p: Value = serde_json::from_str(&params_json).unwrap_or(Value::Null);
+        // 5.7 Changes panel: keep what a file looked like before the AI writes it, so it can be undone.
+        let target = (kind == "write_file").then(|| check_path(&grants(&db), p.get("path").and_then(Value::as_str).unwrap_or(""), false).ok()).flatten();
+        let before = target.as_deref().map(crate::workbench::snapshot);
         match execute(&app, &kind, &p).await {
             Ok(r) => {
+                if let (Some(t), Some(b)) = (target.as_deref(), before) { let _ = crate::workbench::record(&db, "ai-action", Some(&conv), t, b); }
                 set("done", Some(&r))?;
                 db.audit("action.done", &format!("{kind} {}", crate::security::redact(&params_json)))?;
             }

@@ -137,7 +137,10 @@ pub async fn studio_decide(app: tauri::AppHandle, id: String, approve: bool) -> 
         "write"=>{
             let path=file(&r,&c.relative,false)?;
             check_unchanged(&path,&c.expected_sha)?;
-            std::fs::write(path,c.content.as_bytes())?; json!({"saved":true,"sha":hash(c.content.as_bytes())})
+            let before=crate::workbench::snapshot(&path);
+            std::fs::write(&path,c.content.as_bytes())?;
+            let _=crate::workbench::record(&app.state::<Db>(),"studio",None,&path,before);
+            json!({"saved":true,"sha":hash(c.content.as_bytes())})
         }
         "command" | "test"=>{
             let (shell,args)=if cfg!(windows) {("powershell.exe",vec!["-NoProfile".into(),"-NonInteractive".into(),"-Command".into(),c.content])} else {("/bin/sh",vec!["-c".into(),c.content])};

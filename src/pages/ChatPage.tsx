@@ -62,7 +62,8 @@ function untilText(ms: number) {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-import { ChatSidePanel } from "../components/ChatSidePanel";
+import { ChatToolbar, WorkPanel } from "../components/ChatWorkbench";
+import { panelFor, rememberPanel, type PanelId } from "../lib/workbench";
 import { ContinueDialog, OPEN_HANDOFF } from "../components/ContinueDialog";
 import { PREFILL_COMPOSER } from "../components/MissionControl";
 
@@ -92,21 +93,24 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
       }
       return next;
     });
-  const [panelOpen, setPanelOpen] = useState(() => {
+  // 5.7 toolbar: one right-hand panel at a time (Terminal, Changes, Browser, Files or Chat details), remembered per chat.
+  const [panel, setPanel] = useState<PanelId | null>(() => panelFor(null));
+  const [termMounted, setTermMounted] = useState(false);
+  const [railHidden, setRailHidden] = useState(() => {
     try {
-      return localStorage.getItem(PANEL_KEY) !== "0";
+      return localStorage.getItem(PANEL_KEY + ".rail") === "hidden";
     } catch {
-      return true;
+      return false;
     }
   });
-  const togglePanel = () =>
-    setPanelOpen((o) => {
+  const toggleRail = () =>
+    setRailHidden((h) => {
       try {
-        localStorage.setItem(PANEL_KEY, o ? "0" : "1");
+        localStorage.setItem(PANEL_KEY + ".rail", h ? "shown" : "hidden");
       } catch {
         /* storage unavailable */
       }
-      return !o;
+      return !h;
     });
   const [meter, setMeter] = useState<ProviderUsage[]>([]);
   useEffect(() => {
@@ -157,6 +161,29 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
     layout === "topbar" ? [bentoModel, setBentoModel] : layout === "ide" ? [shared.modelKey, setSharedModel] : null;
   const focusedConversation = panes[focused]?.conversationId ?? null;
   useEffect(() => setActiveConversation(focusedConversation), [focusedConversation]);
+  useEffect(() => setPanel(panelFor(focusedConversation)), [focusedConversation]);
+  const togglePanel = (p: PanelId) => {
+    const next = panel === p ? null : p;
+    if (next === "terminal") setTermMounted(true);
+    setPanel(next);
+    rememberPanel(focusedConversation, next);
+  };
+  const togglePanelRef = useRef(togglePanel);
+  togglePanelRef.current = togglePanel;
+  const toggleRailRef = useRef(toggleRail);
+  toggleRailRef.current = toggleRail;
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      const host = document.querySelector(".chat-host");
+      if (!host || (host as HTMLElement).offsetParent === null || !e.ctrlKey || e.altKey) return;
+      const k = e.key.toLowerCase();
+      const p: PanelId | null = !e.shiftKey && (k === "`" || e.code === "Backquote") ? "terminal" : e.shiftKey && k === "g" ? "changes" : e.shiftKey && k === "o" ? "browser" : e.shiftKey && k === "e" ? "files" : null;
+      if (p) { e.preventDefault(); togglePanelRef.current(p); }
+      else if (e.shiftKey && k === "l") { e.preventDefault(); toggleRailRef.current(); }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, []);
 
   // A deleted project falls back to General.
   useEffect(() => {
@@ -283,7 +310,9 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
     }
   }
 
-  const showSide = panelOpen && !secondaryWindow && (layout === "sidebar" || layout === "rail");
+  const toolbarOn = !secondaryWindow && (layout === "sidebar" || layout === "rail");
+  const showSide = toolbarOn && panel !== null;
+  const focusedProject = conversations.find((c) => c.id === focusedConversation)?.projectId ?? (active === ALL ? "default" : active);
   const limitedNow = meter.filter((u) => u.limit && u.limit.resetAt > Date.now()).sort((a, b) => a.limit!.resetAt - b.limit!.resetAt);
   const busiest = [...meter].sort((a, b) => b.requestsToday - a.requestsToday)[0];
   const pinned = pins.map((id) => conversations.find((c) => c.id === id)).filter((c): c is Conversation => !!c);
@@ -291,15 +320,29 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
   const headerExtra = (
     <>
       <button className="btn btn-ghost" onClick={toggleSplit} title="Ask another AI side by side (Ctrl+\\)">⇉ {panes.length > 1 ? "Single view" : "Ask another AI"}</button>
-      {!secondaryWindow && <button className="btn btn-ghost" onClick={() => goPage("multi")} title="Compare 2–5 AIs with a judge">Compare AIs</button>}
-      <button className="btn btn-ghost" onClick={() => void openWindow()} title="Open another Omnex window" aria-label="New window">⧉</button>
-      {!secondaryWindow && (layout === "sidebar" || layout === "rail") && (
-        <button className={"btn btn-ghost" + (panelOpen ? " btn-active" : "")} onClick={togglePanel} title="Show or hide the chat panel" aria-label="Chat panel" aria-pressed={panelOpen}>◧</button>
+      {toolbarOn ? (
+        <ChatToolbar
+          railHidden={railHidden}
+          onToggleRail={toggleRail}
+          panel={panel}
+          onPanel={togglePanel}
+          more={[
+            { label: "Compare AIs (2–5 with a judge)", onClick: () => goPage("multi") },
+            { label: "Open another Omnex window", onClick: () => void openWindow() },
+            { label: "Continue where you left off", onClick: () => setHandoff(true) },
+            ...(panel ? [{ label: "Close the side panel", onClick: () => togglePanel(panel) }] : []),
+          ]}
+        />
+      ) : (
+        <>
+          {!secondaryWindow && <button className="btn btn-ghost" onClick={() => goPage("multi")} title="Compare 2–5 AIs with a judge">Compare AIs</button>}
+          <button className="btn btn-ghost" onClick={() => void openWindow()} title="Open another Omnex window" aria-label="New window">⧉</button>
+        </>
       )}
     </>
   );
   return (
-    <div className={"chat-layout" + (layout === "topbar" ? " bento-grid" : "") + (showSide ? " with-side" : "")}>
+    <div className={"chat-layout" + (layout === "topbar" ? " bento-grid" : "") + (showSide ? " with-side side-" + panel : "") + (toolbarOn && railHidden ? " rail-hidden" : "")}>
       {layout === "topbar" && (
         <BentoTiles
           modelKey={bentoModel}
@@ -511,7 +554,11 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
           }}
         />
       )}
-      {showSide && <ChatSidePanel projectName={projectName(conversations.find((c) => c.id === panes[focused]?.conversationId)?.projectId ?? (active === ALL ? "default" : active))} />}
+      {toolbarOn && (panel || termMounted) && (
+        <div className="cw-slot" style={{ display: showSide ? "contents" : "none" }}>
+          <WorkPanel panel={panel ?? "terminal"} onClose={() => panel && togglePanel(panel)} conversationId={focusedConversation} projectId={focusedProject} projectName={projectName(focusedProject)} mountedTerminal={termMounted} />
+        </div>
+      )}
 
       {confirm && (
         <ConfirmDialog

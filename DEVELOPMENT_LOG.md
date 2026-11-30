@@ -1,3 +1,16 @@
+## 2026-11-30 — Social kit, Instagram reels, AI Chat toolbar (N67) (Claude account 2)
+
+- Social kit (docs/social): profile picture + X/LinkedIn/YouTube/Facebook headers + transparent ring (render-social.cjs, out/); reels plan v2 with captions and hashtags (reels-plan-and-captions.md).
+- 4 Instagram reels (1080×1920, 30.6–33.4 s): hype, calm, professional, trailer; narrated with the owner's ElevenLabs voice 'Product Promoter Male' (x9b1bnjgFXIbqGZGZc6i, key from ELEVENLABS_API_KEY, ~2,000 credits) and music-only versions. Scripts in docs/social/reels-src (reels.cjs → build-narration.cjs → render-reel.cjs); MP4s are local only (gitignored) in docs/social/reels.
+- Instagram @omnexapp (owner-approved, via Claude in Chrome): glass ring picture, name 'Omnex | Every AI in one app', new bio, switched to a Business account (category Software, no public contact info). Reel 1 posted with caption + Set A hashtags and Meta's AI label (AI voice): https://www.instagram.com/reel/DgXuXmWiu7j/. Not done on web: bio link (Instagram only allows it in the phone app) and pinning (phone app only). Reels 2–4 wait for the owner's go, one per day.
+- N67 AI Chat toolbar (roadmap 5.7, not released): ChatWorkbench.tsx + lib/workbench.ts + src-tauri/src/workbench.rs. Buttons: hide session rail (Ctrl+Shift+L), Terminal (Ctrl+`), Changes (Ctrl+Shift+G), Browser (Ctrl+Shift+O), Files (Ctrl+Shift+E), More (Chat details, Compare AIs, new window, Continue). One right panel at a time, remembered per chat (localStorage omnex.chatPanels).
+  - Terminal: portable-pty (PowerShell / login shell) streamed to xterm.js, tabs, starts in the project folder; user-only input. Close/exit handled off-thread (Windows ConPTY close blocks until output is drained).
+  - Changes: file_changes journal (lazy table) recorded by AI computer actions (write_file) and Developer Studio saves; diff view, Git status/diff of the project folder, undo when the file is unchanged since.
+  - Browser: Tauri child webview 'chatbrowser' (tauri feature 'unstable'), http/https only, no IPC for web pages; positioned over the panel.
+  - Files: chat attachments, files changed through Omnex, project folder tree with preview/open/reveal. Project folder per project (setting chat.folder.<id>, picked with a native dialog and added to allowed folders).
+  - Note: an old 'workbench' layout already used .wb-* classes; the new panel classes are .cw-*.
+- Checks: npm run build ok; cargo test (incl. a real PowerShell-on-PTY test) and clippy; mocked preview screenshots of every panel. The child-webview browser was not exercised inside the real app window yet.
+
 ## 2026-11-30 — README overhaul: transparent logo intro, three new brag videos, bigger comparison table (Claude account 2)
 
 - Public README (AidenStickel/Omnex d6388b9) reorganized for 5.6.7: What's new, quick links, Omnex vs typical AI desktop apps grouped by topic (~25 rows), features (at a glance + details), Omnex Companion App section, Android APK and server kit under Download.
