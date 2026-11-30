@@ -2,6 +2,10 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.6.2 (2026-11-29): Hugging Face store
+- Browse models → Search Hugging Face (look C): hf_hub.rs adds hf_browse (allowlisted sort/task, GGUF filter, 4 MB cap), hf_model (quant sizes from blobs, split files summed, model card front matter stripped) and hf_open_window (top-level hf-browser window, no capabilities, on_navigation limited to huggingface.co/hf.co, other links go to the system browser, emits omnex://hf-nav).
+- HuggingFaceStore.tsx: trending hero, 4 rows, results grid, detail page with fit badges and Recommended size, Find a GGUF version, Live follow banner. lib/miniMarkdown.tsx renders model cards as React elements (no raw HTML).
+
 ## 5.6.1 (2026-11-29): Support Omnex
 - Settings > About: Support Omnex on PayPal (desktop::open_support_page, fixed URL). Phone Settings: Support Omnex tile (url_launcher, VIEW https query in the manifest).
 - README: PayPal badge, Support section, footer link and .github/FUNDING.yml on the public repo.

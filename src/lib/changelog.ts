@@ -11,6 +11,14 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.6.2", date: "2026-11-29", title: "Hugging Face store",
+    highlights: [
+      "Browse models → Search Hugging Face is now a live store: this week's trending model, rows for models that run great on your PC, coding, vision and embeddings, plus search, sort, task filters and a Runs in Ollama / LM Studio switch.",
+      "Each model has its own page with stats, license, context length, the model card, and every size with a Fits your PC badge. The best size is marked Recommended and downloads in one click.",
+      "Open huggingface.co opens the real site in its own window beside Omnex. Open a model there and Omnex shows a Live banner to jump straight to its sizes and download.",
+    ],
+  },
+  {
     version: "5.6.1", date: "2026-11-29", title: "Support Omnex",
     highlights: [
       "Omnex is free and always will be. If it helps you, you can now support the project with any amount: Settings → About → Support Omnex on PayPal, or Settings → Support Omnex on the phone. It is optional, and every feature stays free.",
