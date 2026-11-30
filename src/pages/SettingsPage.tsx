@@ -25,9 +25,9 @@ const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: st
   {
     id: "aurora",
     name: "Aurora Glass",
-    note: "Design #2 · frosted glass",
-    bg: "radial-gradient(circle at 20% 30%, #2de2c5aa, transparent 55%), radial-gradient(circle at 80% 20%, #7b5cffcc, transparent 60%), radial-gradient(circle at 70% 90%, #ff4fd888, transparent 60%), #070814",
-    dots: ["#2de2c5", "#7b5cff", "#ff4fd8"],
+    note: "New · frosted glass over an aurora",
+    bg: "radial-gradient(60% 70% at 15% 10%, #7c3aedcc, transparent 60%), radial-gradient(50% 60% at 85% 20%, #14b8a6aa, transparent 60%), radial-gradient(60% 60% at 60% 100%, #ec489988, transparent 60%), #0d0b1f",
+    dots: ["#a78bfa", "#2dd4bf", "#f472b6"],
   },
   { id: "bento", name: "Bento Board", note: "Design #10 · tiles + lime", bg: "#0e0e10", dots: ["#c6f432", "#ff7a1a", "#5b8cff"] },
   {

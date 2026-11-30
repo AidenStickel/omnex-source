@@ -2,6 +2,11 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.6.6 (2026-11-30): Aurora Glass and a personal greeting
+- aurora-glass.css: the existing aurora theme (same id) rebuilt from look 03 in docs/theme-looks: glass on store parts, chat, dialogs; violet/teal accent; floating rail; reduce-transparency keeps panels solid. Rail chat layout gets three columns (redesign.css).
+- lib/greeting.ts: time-of-day greeting with the profile's first name (or e-mail name) on Overview (title) and the AI Chat start screen.
+- Design images only (not built): docs/chat-layouts (10 different chat layouts), docs/chat-start-variants (10 start-screen variations with the same middle).
+
 ## 5.6.5 (2026-11-30): New look and Continue where you left off
 - handoff.rs: handoff_list (latest Claude Code/Codex sessions via session_sync parsers + imported exports), handoff_import (claude.ai / ChatGPT export .zip or conversations.json, trimmed copy in app data/handoff, 3,000 chats × last 40 messages), handoff_forget, handoff_context (carry-over brief: earlier one-liners + recent in full, ~10k chars). ContinueDialog.tsx; entry in the chat list and the Overview Continue widget.
 - Overview command center (OverviewPage.tsx) and shared store parts (components/Store.tsx, redesign.css). PageBanner.tsx: store banner with live stats on every other page; old page titles hidden.

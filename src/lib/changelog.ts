@@ -11,6 +11,13 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.6.6", date: "2026-11-30", title: "Aurora Glass and a personal greeting",
+    highlights: [
+      "Aurora Glass is rebuilt on the new look: frosted glass panels over a slow violet, teal and pink aurora, a floating icon rail and violet-to-teal accents on every page. Settings → Appearance → Aurora Glass (Reduce transparency still makes panels solid).",
+      "Omnex greets you by name for the time of day (Good morning, Good afternoon, Good evening, Working late) on Overview and on the AI Chat start screen. The name comes from Settings → Account.",
+    ],
+  },
+  {
     version: "5.6.5", date: "2026-11-30", title: "New look and Continue where you left off",
     highlights: [
       "Continue where you left off: pick up a chat from Claude Code, Codex, Claude or ChatGPT in Omnex with its context carried over. Claude Code and Codex sessions on this PC appear by themselves; import your Claude or ChatGPT data export once to add those chats. AI Chat → Continue where you left off.",

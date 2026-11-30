@@ -11,6 +11,7 @@ import { useSettings } from "../lib/settings";
 import { CHANGELOG } from "../lib/changelog";
 import { briefingText, buildBriefing, digestPrompt, PREFILL_COMPOSER } from "../components/MissionControl";
 import { MiniBars, StatStrip, StoreTile, Widget, WidgetLine } from "../components/Store";
+import { useGreeting } from "../lib/greeting";
 
 type Device = { id: string; name: string; platform: string; version: string; at: number; me: boolean };
 type Doc = { id: string; title: string; updatedAt?: number; kind?: string };
@@ -45,6 +46,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
   const [auto, setAuto] = useState<{ enabled: boolean; dryRun: boolean } | null>(null);
   const { statuses } = useProviders();
   const advanced = useSettings().settings.advancedMode;
+  const greeting = useGreeting();
 
   useEffect(() => {
     api.appInfo().then(setInfo).catch(() => {});
@@ -83,8 +85,8 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
     <div className="page cc-page">
       <div className="row cc-head">
         <div className="grow">
-          <h1>Command center</h1>
-          <span className="muted small">{new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · everything Omnex is doing, at a glance</span>
+          <h1>{greeting}</h1>
+          <span className="muted small">Command center · {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })} · everything Omnex is doing, at a glance</span>
         </div>
         <button className="btn" onClick={() => go("usage")}>▥ Usage</button>
         <button className="btn btn-primary" onClick={() => { go("chat"); window.setTimeout(() => requestOpenConversation(null), 150); }}>＋ New chat</button>

@@ -230,4 +230,12 @@ button.st-line:focus-visible { outline: 2px solid var(--accent-soft); outline-of
 .ho-text { display: flex; flex-direction: column; min-width: 0; }
 .ho-import { display: flex; gap: 14px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; border: 1px dashed var(--border); }
 .ho-import p { margin: 4px 0 8px; line-height: 1.5; }
-.cl-continue { color: var(--accent-soft); }
+.cl-continue { color: var(--accent-soft); }.layout-rail .chat-layout.with-side { grid-template-columns: 280px minmax(0, 1fr) 290px; gap: 14px; }
+.layout-rail .chat-layout { grid-template-rows: minmax(0, 1fr); }
+.layout-rail .chat-side { border: 1px solid var(--border); border-radius: 24px; }
+@media (max-width: 1100px) { .layout-rail .chat-layout.with-side { grid-template-columns: 240px minmax(0, 1fr); } }
+.chat-hub .pane-title { min-width: 140px; flex: 1 1 auto; }
+.chat-hub .pane-chips { flex: 0 1 auto; }
+.chat-hub .pane-header .btn-ghost { padding: 4px 9px; font-size: 12px; }
+@media (max-width: 1500px) { .layout-rail .chat-hub .pane-chips { display: none; } }
+.chat-greeting { font-size: 15px; font-weight: 600; color: var(--accent-soft); margin-bottom: -6px; }

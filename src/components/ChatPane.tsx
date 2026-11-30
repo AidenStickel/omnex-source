@@ -33,6 +33,7 @@ import { listen } from "@tauri-apps/api/event";
 import { HexMark } from "./HexMark";
 import { setPaneInfo } from "../lib/chatShared";
 import { useProviders } from "../lib/providers";
+import { useGreeting } from "../lib/greeting";
 import { PrivacyDialog } from "./PrivacyDialog";
 import { multi, MULTI_KEYS, type Persona, type Target } from "../lib/multi";
 
@@ -447,6 +448,7 @@ export function ChatPane(props: {
 
   const [providerId, model] = modelKey.split("::");
   const { statuses } = useProviders();
+  const greeting = useGreeting();
   const [limits, setLimits] = useState<Record<string, number>>({});
   useEffect(() => {
     center.usageMeter().then((u) => setLimits(Object.fromEntries((Array.isArray(u) ? u : []).filter((x) => x.limit && x.limit.resetAt > Date.now()).map((x) => [x.providerId, x.limit!.resetAt])))).catch(() => {});
@@ -739,6 +741,7 @@ export function ChatPane(props: {
         {messages.length === 0 && (
           <div className="empty chat-start">
             <HexMark size={44} />
+            <div className="chat-greeting">{greeting}</div>
             <div className="empty-title">What should we work on today?</div>
             
           </div>
