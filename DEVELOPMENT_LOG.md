@@ -1,3 +1,11 @@
+## 2026-11-30 — README overhaul: transparent logo intro, three new brag videos, bigger comparison table (Claude account 2)
+
+- Public README (AidenStickel/Omnex d6388b9) reorganized for 5.6.7: What's new, quick links, Omnex vs typical AI desktop apps grouped by topic (~25 rows), features (at a glance + details), Omnex Companion App section, Android APK and server kit under Download.
+- Logo intro: docs/readme-intro/render-alpha.cjs renders a transparent animated WebP (omnex-intro-dark/-light.webp, plays once, no box) shown with <picture> for GitHub dark/light; footer uses omnex-logo-dark/-light.png.
+- Three new brag videos ending on the glass ring + OMNEX: launch 31.5 s, feature tour 44 s, Companion App 29 s (media/omnex-*-567.mp4; new names so jsDelivr can't serve cached old ones). Previews are animated WebP (~3 MB) instead of GIFs. Scripts and notes in docs/readme-intro/videos/.
+- App screens: Aurora level 2 mock captures, profile name 'Alex' (not the owner's); Multi-AI pickers set to real models. Phone screens re-rendered by mobile/test/preview (sample data now 'Desktop PC'/'MacBook Pro' and 5.6.7 instead of the real PC hostname and old versions; home_widget plugin mocked so the preview test runs again).
+- Noticed: the phone app's in-app header still uses the old purple mark (mobile/assets/omnex-mark.png); only the launcher icon is the glass ring. Swap it in 5.7.
+
 ## 2026-11-30 — Release 5.6.7: Aurora Glass default, glass ring logo, new intro, feedback (Claude account 2)
 
 - 5.6.6 (Aurora Glass rebuild + greeting) was tagged and built but **not published** (owner asked to add the new theme work first); its changes ship in 5.6.7. Tag v5.6.6 exists on omnex-source only.

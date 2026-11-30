@@ -38,8 +38,8 @@ Map<String, dynamic> task(String id, String title, String state, String provider
     };
 
 final pcStatus = <String, dynamic>{
-  'name': 'DESKTOP-O4RSLTS',
-  'version': '5.4.0',
+  'name': 'Desktop PC',
+  'version': '5.6.7',
   'at': ago(const Duration(seconds: 20)),
   'automation': {
     'enabled': true,
@@ -51,7 +51,7 @@ final pcStatus = <String, dynamic>{
   'tasks': [
     task('t1', 'Refactor the sync outbox tests', 'running', 'claude-cli', 'claude-opus-5-5', note: 'Sending attempt 1'),
     task('t2', "Summarize this week's research notes", 'waiting_limit', 'codex-cli', 'gpt-5.5', next: ahead(const Duration(hours: 1, minutes: 12))),
-    task('t3', 'Draft release notes for 5.4', 'blocked', 'anthropic', 'claude-sonnet-5-5', note: 'Needs approval: sends a file outside the project'),
+    task('t3', 'Draft release notes for 5.7', 'blocked', 'anthropic', 'claude-sonnet-5-5', note: 'Needs approval: sends a file outside the project'),
     task('t4', 'Translate the onboarding copy', 'queued', 'ollama', 'qwen3:8b'),
     task('t5', 'Fix flaky analytics chart test', 'failed', 'claude-cli', 'claude-opus-5-5', err: 'Tests still failing after 3 attempts'),
   ],
@@ -65,10 +65,10 @@ final pcStatus = <String, dynamic>{
   ],
   'hardware': {'cpu': 'AMD Ryzen 5 5500', 'cores': 12, 'totalRam': 32 * 1073741824, 'availableRam': 14 * 1073741824},
   'notifications': [
-    {'kind': 'task', 'title': 'Task finished', 'body': 'Write the 5.4 changelog: done with Claude (your subscription).', 'createdAt': ago(const Duration(minutes: 4))},
+    {'kind': 'task', 'title': 'Task finished', 'body': 'Write the 5.7 changelog: done with Claude (your subscription).', 'createdAt': ago(const Duration(minutes: 4))},
     {'kind': 'usage_out', 'title': 'Out of usage', 'body': 'ChatGPT (your subscription) resets at 3:40 PM.', 'createdAt': ago(const Duration(minutes: 48))},
     {'kind': 'usage_low', 'title': 'Usage running low', 'body': 'Claude (Anthropic API): about 8% of your rate limit is left.', 'createdAt': ago(const Duration(hours: 2))},
-    {'kind': 'update', 'title': 'Omnex 5.4.0', 'body': 'Omnex Mobile 2.0 is here.', 'createdAt': ago(const Duration(hours: 5))},
+    {'kind': 'update', 'title': 'Omnex 5.6.7', 'body': 'Aurora Glass, a new logo and intro.', 'createdAt': ago(const Duration(hours: 5))},
   ],
   'link': true,
 };
@@ -123,8 +123,8 @@ class FakeHub extends Hub {
   FakeHub(String t, {bool adv = true}) {
     theme = t;
     advanced = adv;
-    version = '5.5.0';
-    host = LiveHost('DESKTOP-O4RSLTS', 'ab:cd:ef:01:23:45:67:89:ab:cd:ef:01:23:45:67:89', 20130, now,
+    version = '5.6.7';
+    host = LiveHost('Desktop PC', 'ab:cd:ef:01:23:45:67:89:ab:cd:ef:01:23:45:67:89', 20130, now,
         [(kind: 'tailscale', ip: '100.88.1.4'), (kind: 'wifi', ip: '192.168.1.42')]);
   }
   @override
@@ -163,9 +163,9 @@ class FakeApi extends OmnexApi {
   String get email => 'you@example.com';
   @override
   Future<Map<String, String>> settingsWithPrefix(String prefix) async => {
-        'fleet.device.phone-1': '{"name":"Pixel 9","platform":"android","version":"5.5.0","at":$now}',
-        'fleet.device.pc1': '{"name":"DESKTOP-O4RSLTS","platform":"windows","version":"5.5.0","at":$now}',
-        'fleet.device.mac1': '{"name":"news-macbook-pro","platform":"mac","version":"5.4.0","at":$now}',
+        'fleet.device.phone-1': '{"name":"Pixel 9","platform":"android","version":"5.6.7","at":$now}',
+        'fleet.device.pc1': '{"name":"Desktop PC","platform":"windows","version":"5.6.7","at":$now}',
+        'fleet.device.mac1': '{"name":"MacBook Pro","platform":"mac","version":"5.6.5","at":$now}',
       };
   @override
   Future<List<PhoneRequest>> requests() async => [
@@ -202,6 +202,10 @@ void main() {
     OmnexApi.instance = FakeApi();
     SharedPreferences.setMockInitialValues({'device.name': 'Pixel 9', 'tutorial.done': true});
     await loadFonts();
+    // The phone home-screen widget plugin has no test implementation.
+    final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    m.setMockMethodCallHandler(const MethodChannel('home_widget'), (_) async => null);
+    m.setMockStreamHandler(const EventChannel('home_widget/updates'), MockStreamHandler.inline(onListen: (_, __) {}));
   });
 
   Future<void> shot(WidgetTester t, String name, Widget w, {String? tab}) async {
