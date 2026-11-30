@@ -2,7 +2,9 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-11-30: 5.6.4)
+## Resume here (updated 2026-11-30: 5.6.5)
+
+0000000000. **5.6.5 new look + Continue where you left off** is published on every platform (Windows, both Macs, APK, server kit; tag v5.6.5 → 0801c6e, Mac run 46399738254). GitHub Actions billing is fixed, so normal releases work again; the local builds\ folder rule has ended. Next: owner tries the new look and Continue in the real app (only tested with mocked data); then 5.7 Orchestration per docs/roadmap.json.
 
 000000000. **5.6.4 Installs (Apps / AI models / AI skills)** is published for Windows + APK + server kit (tag v5.6.4 → a40941c). **Macs are missing for 5.6.3 and 5.6.4** (GitHub Actions billing). After the reset on 2026-12-01: `gh run rerun 46394548342 -R AidenStickel/omnex-source`, then `scripts\publish-mac.ps1 -Version 5.6.4 -RunId 46394548342` (5.6.3 Mac can be skipped; Macs jump to 5.6.4). Next: owner asked to build the Overview command center + every page in the new design (mockups in docs/overview-chat-looks and docs/store-style-pages).
 
