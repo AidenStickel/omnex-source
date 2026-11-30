@@ -41,3 +41,6 @@ src-tauri/target/
 # /brag launch videos (generated)
 brag-output/
 brag-output-*/
+
+# Local release builds kept until GitHub Actions resets (2026-12-01)
+builds/
