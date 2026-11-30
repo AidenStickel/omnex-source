@@ -1,3 +1,10 @@
+## 2026-11-29 — Release 5.6.2: Hugging Face store (Claude account 2)
+
+- Browse models → Search Hugging Face is a live app-store browser (owner chose hybrid + look C; mockups in docs/hf-browser-looks/). hf_hub.rs: hf_browse, hf_model, hf_open_window (separate hf-browser window, no capabilities, navigation limited to huggingface.co/hf.co, emits omnex://hf-nav). Frontend: HuggingFaceStore.tsx, lib/miniMarkdown.tsx (safe model-card renderer).
+- Checks: npm run build, cargo clippy --all-targets (0 warnings), cargo test (186 passed); mocked UI with live HF data: rows, search (40), detail, Recommended download sends hf.co/<id>:Q4_K_M, live banner.
+- Published https://github.com/AidenStickel/Omnex/releases/tag/v5.6.2 (tag v5.6.2 → e3dc33e). Mac run 46374827074 passed; publish-mac signed both architectures. latest.json lists 5.6.2 for windows-x86_64, darwin-aarch64, darwin-x86_64 with signatures. Installer SHA256 b241fd30c3ddb3de… and APK 9a027e7808768384… match the downloaded release files. Server kit uploaded.
+- Not verified: the hf-browser window (docking, on_navigation) in the real app. Idea PDFs still uncommitted.
+
 ## 2026-11-29 — Release 5.6.1: Support Omnex link (Claude account 2)
 
 - Desktop: Settings > About has Support Omnex on PayPal (desktop::open_support_page, fixed URL https://paypal.me/AidenStickel935). Phone: Settings > Support Omnex tile (url_launcher, VIEW https query in AndroidManifest). In-app changelog entry.

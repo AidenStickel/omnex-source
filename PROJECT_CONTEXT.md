@@ -2,7 +2,9 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-11-29: 5.6.1)
+## Resume here (updated 2026-11-29: 5.6.2)
+
+0000000. **5.6.2 Hugging Face store** is published (Windows, both Macs, APK, server kit; tag v5.6.2 → e3dc33e, Mac run 46374827074; hashes match). Search Hugging Face in Browse models is a live store (look C) plus a separate huggingface.co window the store follows. Next: owner tries the Hugging Face window in the real app (not tested live). Idea PDFs still uncommitted.
 
 000000. **5.6.1 Support Omnex link** is published (Windows, both Macs, APK, server kit; tag v5.6.1 → 784252d, Mac run 46361318495; hashes match). PayPal link in desktop Settings > About and phone Settings, plus the public README. Idea PDFs (Next Chapter roadmap, 200 new ideas) are built but uncommitted; roadmap.json unchanged.
 
