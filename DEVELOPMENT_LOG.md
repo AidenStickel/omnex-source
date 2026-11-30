@@ -1,3 +1,10 @@
+## 2026-11-30 — Release 5.6.8: AI Chat toolbar (N67) (Claude account 2)
+
+- Owner asked to release the toolbar now instead of waiting for 5.7. Published https://github.com/AidenStickel/Omnex/releases/tag/v5.6.8 (tag → 68c025f) on Windows, Apple Silicon, Intel Mac, APK (5.6.8+12) and server kit; latest.json has all three platforms signed. Installer SHA256 09045e169fe2040d…, APK 6dc413d75186aec2… match. Copies in builds.6.8.
+- Mac run 46478460494: the Apple Silicon job first failed with 'not acquired by a hosted runner' (GitHub capacity); re-ran the failed job, then publish-mac.ps1.
+- Real-app smoke test before release (tauri dev, WebView2 --remote-debugging-port=9333, driven by Playwright over CDP): terminal ran a real PowerShell command and kept its session across panels; browser loaded DuckDuckGo/example.com inside the panel, Back worked, and it hides on other pages. It found two bugs, fixed before tagging: browser commands must be async (child-webview calls from sync commands deadlock on Windows), and the web view must hide whenever its panel isn't visible.
+- Lesson: `tauri dev --config {identifier: …}` does NOT isolate data (Omnex stores its DB in a fixed place), so the test opened the owner's real data (read-only use plus one terminal.open audit line). Next time copy the data to a throwaway folder first.
+
 ## 2026-11-30 — Social kit, Instagram reels, AI Chat toolbar (N67) (Claude account 2)
 
 - Social kit (docs/social): profile picture + X/LinkedIn/YouTube/Facebook headers + transparent ring (render-social.cjs, out/); reels plan v2 with captions and hashtags (reels-plan-and-captions.md).
