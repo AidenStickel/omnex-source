@@ -845,3 +845,29 @@
 .hf-row .hf-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .hf-store .hf-bar > select:not([multiple]), .hf-store .hf-bar > button:not(.x) { width: auto; flex: none; }
 .hf-store .hf-bar > input:not([type=checkbox]) { width: auto; flex: 1 1 200px; min-width: 120px; }
+
+/* 5.6.3: Installs store (look 1 "Store home") */
+.ins-store { margin-top: 0; }
+.ins-head { gap: 12px; align-items: center; }
+.ins-about { margin: 0; max-width: 640px; line-height: 1.5; }
+.ins-actions { flex-wrap: wrap; gap: 8px; }
+.ins-cmd-btn { font-size: 12px; max-width: 380px; overflow: hidden; text-overflow: ellipsis; }
+.ins-progress { gap: 12px; }
+.ins-progress .install-bar { margin-top: 0; }
+.ins-hint { font-weight: 400; margin-left: 6px; }
+.ins-st { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ins-st.tone-ok { color: var(--ok); }
+.ins-st.tone-warn { color: var(--warn); }
+.ins-st.tone-muted { color: var(--text-muted); }
+.ins-shortcut { border-style: dashed; background: color-mix(in srgb, var(--accent) 6%, transparent); justify-content: space-between; }
+.ins-cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; align-items: start; }
+.ins-cols section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ins-label { margin: 0; font-size: 11px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--text-muted); }
+.ins-unlocks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ins-unlocks .hf-card { line-height: 1.45; }
+.ins-steps { margin: 0; padding-left: 20px; line-height: 1.7; }
+.ins-tip { border-color: color-mix(in srgb, var(--warn) 40%, var(--border)); background: color-mix(in srgb, var(--warn) 7%, transparent); display: block; }
+.ins-tip strong { color: var(--warn); }
+.ins-store .hf-bar > button.chip { padding: 5px 11px; }
+@media (max-width: 1000px) { .ins-cols, .ins-unlocks { grid-template-columns: 1fr; } .ins-store .hf-row .hf-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ins-store .hf-stats { display: none; } }.ins-store .hf-bar > input.input { flex: 1 1 200px; width: auto; min-width: 120px; }
+.ins-store .hf-bar > select.input { width: auto; flex: none; }

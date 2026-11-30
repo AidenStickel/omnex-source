@@ -1,0 +1,211 @@
+OMNEX - 36 APP INTEGRATIONS FOR THE INSTALLS PAGE
+=================================================
+Ideas for new cards on AI & Setup > Installs. Each one is a real app or tool that
+runs on your computer (or that you sign in to). For each: what it unlocks in Omnex,
+which store row it fits, and the install command where one exists.
+Rows: Local AI | Sync & devices | Subscriptions & coding | NEW rows suggested below.
+
+
+LOCAL AI (run models on this computer)
+--------------------------------------
+1. llama.cpp (llama-server)
+   Unlocks: a lightweight local server for any GGUF from the Hugging Face store,
+   with no background app; speculative decoding and exact GPU layer control.
+   winget install ggml.llamacpp  |  brew install llama.cpp
+
+2. Jan
+   Unlocks: a third local model app (open source, offline). Omnex chats with its
+   OpenAI-style server on localhost:1337 and lists its models.
+   winget install Jan.Jan  |  brew install --cask jan
+
+3. GPT4All
+   Unlocks: local chat plus its LocalDocs folders as a knowledge source in Omnex.
+   winget install Nomic.GPT4All  |  brew install --cask gpt4all
+
+4. vLLM (via Docker or WSL)
+   Unlocks: fast multi-user serving for big GPUs; Omnex Multi-AI can run several
+   local models in parallel without slowing down.
+   docker pull vllm/vllm-openai
+
+5. LocalAI
+   Unlocks: one local endpoint for chat, embeddings, speech and images; a single
+   card that covers several Omnex features.
+   docker pull localai/localai
+
+6. whisper.cpp server
+   Unlocks: fully offline push-to-talk (Omnex 5.6 already supports it; this card
+   makes install and detection one click).
+   winget install ggml.whispercpp  |  brew install whisper-cpp
+
+7. Stable Diffusion WebUI Forge
+   Unlocks: local image generation in AI Chat > Images (already supported in 5.6;
+   the card shows whether the API is on and how to turn it on).
+   Download page (no package manager)
+
+8. ComfyUI
+   Unlocks: node-based local image and video workflows; Omnex Workflows could call a
+   saved ComfyUI graph as one step.
+   winget install Comfy.ComfyUI-Desktop  |  brew install --cask comfyui
+
+9. Piper TTS
+   Unlocks: offline read-aloud of answers and briefings in natural voices.
+   pip install piper-tts
+
+10. Open WebUI
+   Unlocks: a browser chat UI for the same local models, reachable from any device
+   on your Tailscale network.
+   docker pull ghcr.io/open-webui/open-webui:main
+
+
+SUBSCRIPTIONS & CODING
+----------------------
+11. Gemini CLI
+   Unlocks: Google Gemini through your Google account (like the Claude Code and Codex
+   cards): AI Chat, Multi-AI, usage-limit detection.
+   npm install -g @google/gemini-cli
+
+12. GitHub CLI (gh)
+   Unlocks: Developer Studio pull requests, issues and CI status without tokens in
+   Omnex; GitHub page sign-in reuses gh auth.
+   winget install GitHub.cli  |  brew install gh
+
+13. Visual Studio Code
+   Unlocks: "Open in VS Code" from Developer Studio diffs, documents and chat code
+   blocks; jump to a file at a line.
+   winget install Microsoft.VisualStudioCode  |  brew install --cask visual-studio-code
+
+14. Cursor
+   Unlocks: same as VS Code, plus import of Cursor chat history into Session Sync.
+   winget install Anysphere.Cursor  |  brew install --cask cursor
+
+15. Python (with uv)
+   Unlocks: runs Python snippets from chat in a sandbox folder, data analysis
+   workflows, and is needed by Piper and several local AI tools.
+   winget install astral-sh.uv  |  brew install uv
+
+16. Aider
+   Unlocks: a third coding agent in Developer Studio that works with any model,
+   including local Ollama models (free, offline coding).
+   uv tool install aider-chat
+
+17. Windows Terminal / iTerm2
+   Unlocks: "Open terminal here" for Developer Studio projects, with Claude Code or
+   Codex already started in the right folder.
+   winget install Microsoft.WindowsTerminal  |  brew install --cask iterm2
+
+18. WSL (Windows Subsystem for Linux)
+   Unlocks: Linux-only AI tools (vLLM, some CUDA builds) on Windows; detection shows
+   which distros are installed.
+   wsl --install
+
+
+SYNC & DEVICES
+--------------
+19. Syncthing
+   Unlocks: a folder that syncs automatically between your PC, Mac and phone; Omnex
+   could use it for large files (models, images) that shouldn't go through the server.
+   winget install Syncthing.Syncthing  |  brew install syncthing
+
+20. Tailscale on the Mac (separate card)
+   Unlocks: a check that your Mac is on the same tailnet, with the exact steps for
+   macOS (menu bar app, VPN permission).
+   brew install --cask tailscale
+
+21. KDE Connect / Phone Link
+   Unlocks: send an Omnex answer or file to your phone in one click, and phone
+   notifications on the PC.
+   winget install KDE.KDEConnect
+
+22. Restic (or Duplicati)
+   Unlocks: off-site, encrypted backups of the Omnex server and database (the
+   roadmap's Solid Ground backup copy) with a status card.
+   winget install restic.restic  |  brew install restic
+
+23. Portainer
+   Unlocks: a friendly view of the Omnex server's Docker containers (logs,
+   restarts) linked from the Server guide.
+   docker volume create portainer_data (then run portainer/portainer-ce)
+
+
+KNOWLEDGE & WRITING (suggested new row)
+---------------------------------------
+24. Obsidian
+   Unlocks: your vault as an Omnex knowledge source (meaning search across notes);
+   "Save to Obsidian" for answers and Documents.
+   winget install Obsidian.Obsidian  |  brew install --cask obsidian
+
+25. Zotero
+   Unlocks: cite papers from your library in Web research answers and Documents;
+   export references with a bibliography.
+   winget install DigitalScholar.Zotero  |  brew install --cask zotero
+
+26. Pandoc
+   Unlocks: more Document export formats (EPUB, LaTeX, ODT) and better Word export
+   with styles.
+   winget install JohnMacFarlane.Pandoc  |  brew install pandoc
+
+27. LibreOffice
+   Unlocks: read and convert .docx, .xlsx and .pptx attachments in chat, even
+   without Microsoft Office; PDF export of spreadsheets.
+   winget install TheDocumentFoundation.LibreOffice  |  brew install --cask libreoffice
+
+28. Tesseract OCR
+   Unlocks: text from scanned PDFs and screenshots, offline, for knowledge search and
+   chat attachments.
+   winget install UB-Mannheim.TesseractOCR  |  brew install tesseract
+
+29. ffmpeg
+   Unlocks: audio and video attachments (transcribe meeting recordings with
+   whisper.cpp, pull frames for vision models).
+   winget install Gyan.FFmpeg  |  brew install ffmpeg
+
+
+AUTOMATION & ALERTS (suggested new row)
+---------------------------------------
+30. n8n (self-hosted)
+   Unlocks: trigger Omnex Workflows from 400+ apps (email, calendar, forms) and send
+   results back, all on your own server.
+   docker pull n8nio/n8n
+
+31. Home Assistant
+   Unlocks: ask Omnex about your home ("is the garage open?") and run scenes from
+   chat or the phone app, through its local API.
+   docker pull ghcr.io/home-assistant/home-assistant:stable
+
+32. AutoHotkey (Windows) / Raycast (Mac)
+   Unlocks: a global hotkey that sends selected text anywhere to Omnex and pastes the
+   answer back (quick rewrite, translate, explain).
+   winget install AutoHotkey.AutoHotkey  |  brew install --cask raycast
+
+33. PowerToys
+   Unlocks: Command Palette entry "Ask Omnex", plus text extraction from any part of
+   the screen straight into a chat.
+   winget install Microsoft.PowerToys
+
+34. Playwright browsers
+   Unlocks: Web research on pages that need JavaScript, and screenshots of sites as
+   chat attachments.
+   npx playwright install chromium
+
+
+MONITORING (suggested new row)
+------------------------------
+35. NVIDIA app / nvidia-smi
+   Unlocks: live GPU memory and temperature on Usage & Stats; the Hugging Face store
+   uses free VRAM (not just RAM) to pick the Recommended size.
+   Comes with the NVIDIA driver (detect nvidia-smi)
+
+36. Uptime Kuma
+   Unlocks: alerts on your phone when the Omnex server, Docker or Tailscale goes down,
+   with a status card on Overview.
+   docker pull louislam/uptime-kuma
+
+
+QUICK PICKS (best value first)
+------------------------------
+- Gemini CLI (11): third subscription AI, same pattern as Claude Code and Codex.
+- llama.cpp (1) and Jan (2): more local AI choices for the Hugging Face store.
+- GitHub CLI (12) and VS Code (13): biggest upgrade for Developer Studio.
+- Obsidian (24): turns notes into a knowledge source.
+- nvidia-smi (35): makes the "Fits your PC" badges smarter.
+- Restic (22): the off-site backup still missing from the roadmap.

@@ -1,30 +1,38 @@
-import { useEffect, useState } from "react";
+// 5.6.3: Installs as a store (look 1 "Store home", docs/installs-looks/): a recommended-next hero,
+// progress, rows by category, search and filters, and a page per install. Omnex still only checks
+// what's on this computer; Get opens the maker's official download page.
+import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { ConnRow, GroupCard, type MenuItem, type Tone } from "./ConnectionsPage";
+import { ProviderIcon } from "../components/ProviderIcon";
 import { errorText, NAVIGATE } from "../lib/api";
-import { INSTALLS, LEVELS, type InstallInfo, type Level } from "../lib/installCatalog";
+import { CATEGORIES, INSTALLS, LEVELS, type Category, type InstallInfo, type Level } from "../lib/installCatalog";
 import "../connections.css";
 
 type Status = { id: string; installed: boolean | null; running: boolean | null; version: string | null; path: string | null; detail: string | null; applies: boolean };
-type Tab = "all" | Level | "missing";
+type Tone = "ok" | "warn" | "muted";
 const isMac = navigator.userAgent.includes("Mac");
+const LEVEL_ORDER: Level[] = ["required", "recommended", "optional"];
 
 function statusLine(info: InstallInfo, s?: Status): { text: string; tone: Tone } {
   if (!s) return { text: "Checking…", tone: "muted" };
-  if (!s.applies) return { text: s.detail ?? "Not needed on this computer", tone: "muted" };
-  if (s.installed === null) return { text: s.detail ?? "Can't be detected from this computer", tone: "muted" };
-  if (!s.installed) return { text: info.level === "required" ? "Not installed: Omnex needs this" : "Not installed", tone: info.level === "optional" ? "muted" : "warn" };
-  const parts = ["Installed", s.version ? `v${s.version}` : null];
-  if (info.service && s.running !== null) parts.push(s.running ? "running" : "not running");
-  return { text: parts.filter(Boolean).join(" · "), tone: info.service && s.running === false ? "warn" : "ok" };
+  if (!s.applies) return { text: s.detail ?? "Not needed here", tone: "muted" };
+  if (s.installed === null) return { text: info.id === "omnex-mobile" ? "Check on your phone" : "Can't be detected", tone: "muted" };
+  if (!s.installed) return { text: info.level === "required" ? "Not installed: needed" : "Not installed", tone: info.level === "optional" ? "muted" : "warn" };
+  if (info.service && s.running !== null) return s.running ? { text: "● Running", tone: "ok" } : { text: "Installed · not running", tone: "warn" };
+  return { text: "✓ Installed", tone: "ok" };
 }
+
+const levelTitle = (l: Level) => LEVELS.find((x) => x.id === l)?.title ?? l;
+const catTitle = (c: Category) => CATEGORIES.find((x) => x.id === c)?.title ?? c;
 
 export function InstallsPage() {
   const [status, setStatus] = useState<Record<string, Status>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("all");
-  const [open, setOpen] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [cat, setCat] = useState<"all" | Category>("all");
+  const [hideInstalled, setHideInstalled] = useState(false);
+  const [detail, setDetail] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
   async function detect() {
@@ -45,15 +53,16 @@ export function InstallsPage() {
 
   const applies = (i: InstallInfo) => status[i.id]?.applies !== false;
   const installed = (i: InstallInfo) => status[i.id]?.installed === true;
-  const missing = INSTALLS.filter((i) => applies(i) && status[i.id]?.installed === false);
+  const isMissing = (i: InstallInfo) => applies(i) && status[i.id]?.installed === false;
   const counted = INSTALLS.filter(applies);
   const done = counted.filter(installed).length;
-  const tabs: [Tab, string, number][] = [
-    ["all", "All", counted.length],
-    ...LEVELS.map((l) => [l.id, l.title, counted.filter((i) => i.level === l.id).length] as [Tab, string, number]),
-    ["missing", "Not installed", missing.length],
-  ];
-  const visible = (i: InstallInfo) => tab === "all" || (tab === "missing" ? missing.includes(i) : i.level === tab);
+  const missingImportant = counted.filter((i) => isMissing(i) && i.level !== "optional").length;
+  const next = useMemo(
+    () => [...INSTALLS].filter(isMissing).sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level))[0],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [status],
+  );
+
   const go = (page: string) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: page }));
   const openPage = (id: string) => void invoke("installs_open", { id }).catch((e) => setError(errorText(e)));
   const copy = async (text: string) => {
@@ -65,109 +74,217 @@ export function InstallsPage() {
       setError("Couldn't copy. Select the command and press Ctrl+C.");
     }
   };
+  const commandOf = (i: InstallInfo) => (isMac ? i.macCommand : i.winCommand);
 
-  const row = (i: InstallInfo) => {
-    const s = status[i.id];
-    const st = statusLine(i, s);
-    const command = isMac ? i.macCommand : i.winCommand;
-    const needsMissing = (i.needs ?? []).filter((n) => status[n]?.installed === false).map((n) => INSTALLS.find((x) => x.id === n)?.name ?? n);
-    const menu: MenuItem[] = [
-      { label: "Open download page", onClick: () => openPage(i.id) },
-      ...(command ? [{ label: "Copy install command", onClick: () => void copy(command) }] : []),
-      ...(i.page ? [{ label: i.page.label, onClick: () => go(i.page!.id) }] : []),
-    ];
-    const action = !applies(i) ? null : installed(i) ? (
-      i.page ? <button className="btn btn-sm" onClick={() => go(i.page!.id)}>Open</button> : null
-    ) : (
-      <button className="btn btn-primary btn-sm" onClick={() => openPage(i.id)}>Get</button>
-    );
+  const q = query.trim().toLowerCase();
+  const filtering = !!q || cat !== "all" || hideInstalled;
+  const matches = INSTALLS.filter(
+    (i) =>
+      (cat === "all" || i.category === cat) &&
+      (!hideInstalled || !installed(i)) &&
+      (!q || [i.name, i.tagline, i.about, ...i.unlocks].join(" ").toLowerCase().includes(q)),
+  );
+
+  const action = (i: InstallInfo, primary = false) => {
+    if (!applies(i)) return null;
+    if (installed(i)) return i.page ? <button className="btn btn-sm" onClick={() => go(i.page!.id)}>Open</button> : <button className="btn btn-sm" onClick={() => setDetail(i.id)}>Details</button>;
+    if (status[i.id]?.installed === null) return <button className="btn btn-sm" onClick={() => setDetail(i.id)}>Details</button>;
+    return <button className={"btn btn-sm" + (primary ? " btn-primary" : "")} onClick={() => openPage(i.id)}>Get</button>;
+  };
+
+  const card = (i: InstallInfo, withCat = true) => {
+    const st = statusLine(i, status[i.id]);
     return (
-      <ConnRow
-        key={i.id}
-        iconId={i.icon}
-        title={i.name}
-        badges={<span className={`badge install-level level-${i.level}`}>{i.level}</span>}
-        status={<>{st.text}<span className="muted small conn-detail"> · {i.tagline}</span></>}
-        tone={st.tone}
-        live={i.service && s?.installed ? !!s.running : undefined}
-        note={needsMissing.length ? { text: `Needs ${needsMissing.join(" and ")} first.`, tone: "warn" } : null}
-        action={action}
-        menu={menu}
-        open={open === i.id}
-        onToggle={() => setOpen(open === i.id ? null : i.id)}
-      >
-        <div className="install-detail">
-          <p>{i.about}</p>
-          {i.caution && <div className="alert alert-warn">{i.caution}</div>}
-          <div className="install-cols">
-            <div>
-              <h4>What it unlocks in Omnex</h4>
-              <ul>{i.unlocks.map((u) => <li key={u}>{u}</li>)}</ul>
-            </div>
-            <div>
-              <h4>How to install</h4>
-              <ol>{i.steps.map((x) => <li key={x}>{x}</li>)}</ol>
-            </div>
-          </div>
-          {command && (
-            <div className="install-cmd">
-              <span className="muted small">{isMac ? "Terminal" : "PowerShell"}</span>
-              <code className="mono grow">{command}</code>
-              <button className="btn btn-sm" onClick={() => void copy(command)}>{copied === command ? "Copied" : "Copy"}</button>
-            </div>
-          )}
-          {s?.path && <p className="muted small mono wrap">Found at {s.path}</p>}
-          {s?.detail && s.applies && <p className="muted small">{s.detail}</p>}
-          {i.tip && <p className="small">💡 {i.tip}</p>}
-          <div className="row">
-            <button className="btn btn-sm" onClick={() => openPage(i.id)}>Open download page</button>
-            {i.page && <button className="btn btn-sm" onClick={() => go(i.page!.id)}>{i.page.label}</button>}
-          </div>
+      <div className="hf-card ins-card" key={i.id}>
+        <button className="hf-card-main" onClick={() => setDetail(i.id)} title={i.tagline}>
+          <ProviderIcon id={i.icon} label={i.name} size={34} />
+          <span className="hf-card-text">
+            <strong>{i.name}</strong>
+            <span className="muted small">{withCat ? `${catTitle(i.category)} · ` : ""}{levelTitle(i.level)}</span>
+          </span>
+        </button>
+        <div className="row">
+          <span className={`ins-st tone-${st.tone} grow`}>{st.text}</span>
+          {action(i, true)}
         </div>
-      </ConnRow>
+      </div>
     );
   };
 
-  return (
-    <div className="page connections-page installs-page">
-      <div className="row">
-        <h1 className="grow">Installs</h1>
-        <button className="btn" onClick={() => void detect()} disabled={busy}>{busy ? "Checking…" : "↻ Check again"}</button>
+  const shortcut = (title: string, hint: string, label: string, page: string) => (
+    <div className="hf-card ins-card ins-shortcut" key={title}>
+      <span className="hf-card-text"><strong>{title}</strong><span className="muted small">{hint}</span></span>
+      <div className="row"><span className="grow" /><button className="btn btn-sm" onClick={() => go(page)}>{label}</button></div>
+    </div>
+  );
+
+  const bar = (
+    <div className="row hf-bar" role="search">
+      <input type="search" className="input" aria-label="Search installs" placeholder="Search installs, e.g. docker or local AI" value={query} onChange={(e) => setQuery(e.target.value)} />
+      <select className="input" aria-label="Category" value={cat} onChange={(e) => setCat(e.target.value as typeof cat)}>
+        <option value="all">All categories</option>
+        {CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+      </select>
+      <button type="button" className={`chip ${hideInstalled ? "on" : ""}`} aria-pressed={hideInstalled} onClick={() => setHideInstalled(!hideInstalled)}>
+        {hideInstalled ? "✓ " : ""}Hide installed
+      </button>
+      <button className="btn" onClick={() => void detect()} disabled={busy}>{busy ? "Checking…" : "↻ Check again"}</button>
+    </div>
+  );
+
+  const stats = (items: [string, string][]) => (
+    <div className="hf-stats">{items.map(([a, b]) => <div className="hf-stat" key={b}><strong>{a}</strong><span className="muted small">{b}</span></div>)}</div>
+  );
+
+  const progress = (
+    <div className="row ins-progress">
+      <strong>{done} of {counted.length} installed</strong>
+      <div className="install-bar grow" aria-hidden><i style={{ width: `${counted.length ? (done / counted.length) * 100 : 0}%` }} /></div>
+      <span className="muted small">{missingImportant ? `${missingImportant} required or recommended still missing` : "All required and recommended items are installed"}</span>
+    </div>
+  );
+
+  // ---- Detail page ----
+  const shown = detail ? INSTALLS.find((i) => i.id === detail) : undefined;
+  if (shown) {
+    const s = status[shown.id];
+    const st = statusLine(shown, s);
+    const command = commandOf(shown);
+    const needsMissing = (shown.needs ?? []).filter((n) => status[n]?.installed === false).map((n) => INSTALLS.find((x) => x.id === n)?.name ?? n);
+    return (
+      <div className="page installs-page hf-store ins-store">
+        <div className="row">
+          <button className="link-btn" onClick={() => setDetail(null)}>← Back to Installs</button>
+          <span className="grow" />
+          <button className="btn btn-sm" onClick={() => openPage(shown.id)}>Official download page ↗</button>
+        </div>
+        {error && <div className="alert alert-error" role="alert">{error}</div>}
+        <div className="hf-hero">
+          <div className="grow">
+            <div className="row ins-head">
+              <ProviderIcon id={shown.icon} label={shown.name} size={60} />
+              <div>
+                <h2 className="hf-title big">{shown.name}</h2>
+                <span className="muted">{catTitle(shown.category)} · {levelTitle(shown.level)}</span>
+              </div>
+            </div>
+            <p className="muted ins-about">{shown.tagline} {shown.about}</p>
+            <div className="row ins-actions">
+              <span className={`ins-st tone-${st.tone}`}>{st.text}</span>
+              {s?.version && <span className="muted small mono">v{s.version}</span>}
+              <span className="grow" />
+              {shown.page && <button className={"btn" + (installed(shown) ? " btn-primary" : "")} onClick={() => go(shown.page!.id)}>{shown.page.label}</button>}
+              {!installed(shown) && applies(shown) && s?.installed !== null && <button className="btn btn-primary" onClick={() => openPage(shown.id)}>Get {shown.name}</button>}
+            </div>
+          </div>
+          {stats([
+            [String(shown.unlocks.length), shown.unlocks.length === 1 ? "feature unlocked" : "features unlocked"],
+            [levelTitle(shown.level), "level"],
+            [s?.version ? `v${s.version}` : installed(shown) ? "Yes" : "—", "installed version"],
+            [shown.service ? (s?.running ? "Running" : s?.installed ? "Stopped" : "—") : "No", "background service"],
+          ])}
+        </div>
+        {needsMissing.length > 0 && <div className="alert alert-warn">Needs {needsMissing.join(" and ")} first.</div>}
+        {shown.caution && <div className="alert alert-warn">{shown.caution}</div>}
+        <div className="ins-cols">
+          <section>
+            <h3 className="ins-label">What it unlocks in Omnex</h3>
+            <div className="ins-unlocks">{shown.unlocks.map((u) => <div className="hf-card" key={u}>{u}</div>)}</div>
+          </section>
+          <section>
+            <h3 className="ins-label">How to install</h3>
+            <div className="hf-card">
+              <ol className="ins-steps">{shown.steps.map((x) => <li key={x}>{x}</li>)}</ol>
+              {command && (
+                <div className="install-cmd">
+                  <span className="muted small">{isMac ? "Terminal" : "PowerShell"}</span>
+                  <code className="mono grow">{command}</code>
+                  <button className="btn btn-sm" onClick={() => void copy(command)}>{copied === command ? "Copied" : "Copy"}</button>
+                </div>
+              )}
+              {s?.path && <p className="muted small mono wrap">Found at {s.path}</p>}
+              {s?.detail && s.applies && <p className="muted small">{s.detail}</p>}
+            </div>
+            {shown.tip && <div className="hf-card ins-tip"><strong>Tip</strong> <span className="muted">{shown.tip}</span></div>}
+          </section>
+        </div>
       </div>
-      <p className="muted conn-intro">
-        Everything Omnex can work with, what each one unlocks and how to install it. Omnex only checks what's on this computer; it never downloads or installs
-        anything itself. Downloads open each maker's official page. After installing something, press Check again (some tools need an Omnex restart).
-      </p>
+    );
+  }
+
+  // ---- Store home ----
+  const nextCommand = next ? commandOf(next) : undefined;
+  return (
+    <div className="page installs-page hf-store ins-store">
+      {bar}
       {error && <div className="alert alert-error" role="alert">{error}</div>}
 
-      <div className="install-summary card">
-        <div className="row">
-          <strong className="grow">{done} of {counted.length} installed</strong>
-          <span className="muted small">{missing.filter((i) => i.level !== "optional").length ? `${missing.filter((i) => i.level !== "optional").length} recommended still missing` : "All required and recommended items are installed"}</span>
-        </div>
-        <div className="install-bar" aria-hidden><i style={{ width: `${counted.length ? (done / counted.length) * 100 : 0}%` }} /></div>
-      </div>
+      {!filtering && (
+        next ? (
+          <div className="hf-hero hf-feature">
+            <div className="grow">
+              <span className="chip static">★ Recommended next for this computer</span>
+              <div className="row ins-head">
+                <ProviderIcon id={next.icon} label={next.name} size={44} />
+                <h2 className="hf-title big">{next.name}</h2>
+              </div>
+              <p className="muted ins-about">{next.tagline} {next.about}</p>
+              <div className="row ins-actions">
+                <button className="btn btn-primary" onClick={() => openPage(next.id)}>↓ Get {next.name}</button>
+                <button className="btn" onClick={() => setDetail(next.id)}>Details</button>
+                {nextCommand && (
+                  <button className="btn mono ins-cmd-btn" onClick={() => void copy(nextCommand)} title="Copy install command">
+                    {copied === nextCommand ? "Copied" : `⧉ ${nextCommand}`}
+                  </button>
+                )}
+              </div>
+            </div>
+            {stats([
+              [String(next.unlocks.length), next.unlocks.length === 1 ? "feature unlocked" : "features unlocked"],
+              [levelTitle(next.level), "level"],
+              [catTitle(next.category), "category"],
+              ["Free", "Omnex never charges"],
+            ])}
+          </div>
+        ) : Object.keys(status).length > 0 ? (
+          <div className="hf-hero hf-feature">
+            <div className="grow">
+              <span className="chip static">✓ All set</span>
+              <h2 className="hf-title big">Everything that applies here is installed</h2>
+              <p className="muted ins-about">Omnex only checks what's on this computer; it never downloads or installs anything itself. After you install something new, press Check again.</p>
+            </div>
+            {stats([[String(done), "installed"], [String(counted.filter((i) => i.service && status[i.id]?.running).length), "running"]])}
+          </div>
+        ) : null
+      )}
 
-      <div className="conn-tabs" role="tablist" aria-label="Install groups">
-        {tabs.map(([id, label, n]) => (
-          <button key={id} role="tab" aria-selected={tab === id} className={"conn-tab" + (tab === id ? " active" : "")} onClick={() => setTab(id)}>
-            {label}
-            <span className="conn-tab-count">{n}</span>
-          </button>
-        ))}
-      </div>
+      {progress}
 
-      {LEVELS.map((l) => {
-        const items = INSTALLS.filter((i) => i.level === l.id && visible(i));
-        if (!items.length) return null;
-        const inGroup = INSTALLS.filter((i) => i.level === l.id && applies(i));
-        return (
-          <GroupCard key={l.id} title={l.title} hint={l.hint} active={inGroup.filter(installed).length} total={inGroup.length} unit="installed">
-            {items.map(row)}
-          </GroupCard>
-        );
-      })}
-      {tab === "missing" && !missing.length && <p className="muted">Everything that applies to this computer is installed.</p>}
+      {filtering ? (
+        <section className="hf-row">
+          <div className="row"><h3 className="grow">{matches.length} {matches.length === 1 ? "result" : "results"}</h3>
+            <button className="link-btn" onClick={() => { setQuery(""); setCat("all"); setHideInstalled(false); }}>Clear filters</button></div>
+          {matches.length ? <div className="hf-grid">{matches.map((i) => card(i))}</div> : <p className="muted">Nothing matches. Try another word or category.</p>}
+        </section>
+      ) : (
+        CATEGORIES.map((c) => {
+          const items = INSTALLS.filter((i) => i.category === c.id);
+          if (!items.length) return null;
+          return (
+            <section className="hf-row" key={c.id}>
+              <div className="row">
+                <h3 className="grow">{c.title} <span className="muted small ins-hint">{c.hint}</span></h3>
+                <button className="link-btn" onClick={() => setCat(c.id)}>See all →</button>
+              </div>
+              <div className="hf-grid">
+                {items.map((i) => card(i, false))}
+                {c.id === "local" && items.length < 4 && shortcut("🤗 Models for these apps", "Hugging Face store · Local models", "Browse models →", "models")}
+              </div>
+            </section>
+          );
+        })
+      )}
+      <p className="muted small">Omnex only checks what's on this computer; it never downloads or installs anything itself. Get opens each maker's official page.</p>
     </div>
   );
 }

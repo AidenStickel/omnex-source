@@ -11,6 +11,13 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.6.3", date: "2026-11-30", title: "Installs store",
+    highlights: [
+      "AI & Setup → Installs now looks like an app store: a Recommended next banner for this computer, your progress, and rows for Local AI, Sync & devices, and Subscriptions & coding with a status and Get or Open on every card.",
+      "Search installs, filter by category or hide what you already have. Each install has its own page with what it unlocks in Omnex, the install steps and a copyable install command.",
+    ],
+  },
+  {
     version: "5.6.2", date: "2026-11-29", title: "Hugging Face store",
     highlights: [
       "Browse models → Search Hugging Face is now a live store: this week's trending model, rows for models that run great on your PC, coding, vision and embeddings, plus search, sort, task filters and a Runs in Ollama / LM Studio switch.",

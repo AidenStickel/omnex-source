@@ -3,6 +3,8 @@
 import type { Page } from "../components/Sidebar";
 
 export type Level = "required" | "recommended" | "optional";
+/** 5.6.3 store rows. */
+export type Category = "local" | "sync" | "coding";
 export type InstallInfo = {
   id: string;
   name: string;
@@ -19,13 +21,14 @@ export type InstallInfo = {
   page?: { id: Page; label: string };
   tip?: string;
   caution?: string;
+  category: Category;
   /** Background service: show running state. */
   service?: boolean;
 };
 
 const CATALOG: InstallInfo[] = [
   {
-    id: "webview2", name: "Microsoft Edge WebView2", icon: "webview2", level: "required",
+    id: "webview2", name: "Microsoft Edge WebView2", icon: "webview2", level: "required", category: "sync",
     tagline: "The web engine that draws the Omnex window on Windows.",
     about: "Omnex's interface is a web page shown inside a native window. On Windows that window is powered by WebView2, which comes with Windows 10 and 11 and updates itself with Microsoft Edge.",
     unlocks: ["Omnex itself on Windows: every page and window"],
@@ -34,7 +37,7 @@ const CATALOG: InstallInfo[] = [
     tip: "macOS doesn't need it: Omnex uses the built-in WebKit there.",
   },
   {
-    id: "tailscale", name: "Tailscale", icon: "tailscale", level: "recommended", service: true,
+    id: "tailscale", name: "Tailscale", icon: "tailscale", level: "recommended", category: "sync", service: true,
     tagline: "Private network that connects your PC, Mac and phone to your Omnex server.",
     about: "Your Omnex sync server runs on your PC and is only reachable over your private Tailscale network (your tailnet). Every device that syncs, including the Omnex Android app, needs Tailscale on and signed in to the same Tailscale account.",
     unlocks: ["Cloud sync of chats, projects, settings and files between computers", "Signing in to your Omnex account on another computer", "Omnex Mobile: queue prompts from your phone", "Live sync (changes appear on other devices within seconds)"],
@@ -45,7 +48,7 @@ const CATALOG: InstallInfo[] = [
     tip: "On your phone, install Tailscale from the Play Store and turn it on before signing in to Omnex Mobile.",
   },
   {
-    id: "ollama", name: "Ollama", icon: "ollama", level: "recommended", service: true,
+    id: "ollama", name: "Ollama", icon: "ollama", level: "recommended", category: "local", service: true,
     tagline: "Runs AI models on your own computer: free, private, works offline.",
     about: "Ollama downloads and runs open models (Qwen, Llama, Gemma, DeepSeek and more) locally. Omnex chats with it over localhost, manages its models in the Local AI Center and can start and stop its server.",
     unlocks: ["Local AI chat with no usage limits or per-message cost", "Local AI Center: browse, download, load and benchmark models", "Knowledge meaning search (with the nomic-embed-text model)", "Offline projects and the emergency offline switch", "Cheaper Multi-AI runs by mixing local and cloud models"],
@@ -56,7 +59,7 @@ const CATALOG: InstallInfo[] = [
     tip: "Models are large (1–20 GB each). The Local AI Center shows which ones fit your memory.",
   },
   {
-    id: "lmstudio", name: "LM Studio", icon: "lmstudio", level: "optional", service: true,
+    id: "lmstudio", name: "LM Studio", icon: "lmstudio", level: "optional", category: "local", service: true,
     tagline: "Desktop app for local models with its own model browser.",
     about: "An alternative to Ollama with a graphical app. Omnex talks to LM Studio's local server and can manage its models through the lms command-line tool.",
     unlocks: ["Local AI chat through LM Studio", "Local AI Center model management and downloads for LM Studio", "Server start and stop from Omnex (with the lms CLI)"],
@@ -67,7 +70,7 @@ const CATALOG: InstallInfo[] = [
     tip: "Using a different port? Set it in Connections → LM Studio so Omnex finds the server.",
   },
   {
-    id: "git", name: "Git", icon: "git", level: "recommended",
+    id: "git", name: "Git", icon: "git", level: "recommended", category: "coding",
     tagline: "Version control for your code projects.",
     about: "Developer Studio uses Git to show changes, stage files and make checkpoint commits, always after your review. Claude Code and Codex also expect Git for repository work.",
     unlocks: ["Developer Studio: Git status, diffs, staging and commits", "Checkpoints you can roll back to", "Repository work in Claude Code and Codex"],
@@ -77,7 +80,7 @@ const CATALOG: InstallInfo[] = [
     page: { id: "studio", label: "Open Developer Studio" },
   },
   {
-    id: "claude-cli", name: "Claude Code", icon: "claude-cli", level: "optional",
+    id: "claude-cli", name: "Claude Code", icon: "claude-cli", level: "optional", category: "coding",
     tagline: "Use your Claude Pro or Max subscription in Omnex, no API key.",
     about: "Omnex can send chats through the official Claude Code command-line tool, signed in with your Claude subscription. Usage counts against your plan instead of a pay-per-use API key, and Omnex can import your Claude Code sessions.",
     unlocks: ["Claude (your subscription) in AI Chat, Multi-AI and Automation", "Usage-limit detection and reset countdowns for your plan", "Session Sync: see your Claude Code terminal sessions in Omnex", "Multiple Claude accounts with manual switching"],
@@ -88,7 +91,7 @@ const CATALOG: InstallInfo[] = [
     tip: "If Windows says claude isn't recognized after installing, sign out of Windows and back in so the new PATH applies.",
   },
   {
-    id: "codex-cli", name: "Codex CLI", icon: "codex-cli", level: "optional",
+    id: "codex-cli", name: "Codex CLI", icon: "codex-cli", level: "optional", category: "coding",
     tagline: "Use your ChatGPT Plus or Pro subscription in Omnex, no API key.",
     about: "Like Claude Code, but for ChatGPT: Omnex sends chats through OpenAI's Codex command-line tool signed in with your ChatGPT account.",
     unlocks: ["ChatGPT (your subscription) in AI Chat, Multi-AI and Automation", "Usage-limit detection for your ChatGPT plan", "Session Sync for Codex sessions", "Multiple ChatGPT accounts with manual switching"],
@@ -99,7 +102,7 @@ const CATALOG: InstallInfo[] = [
     page: { id: "connections", label: "Open Connections" },
   },
   {
-    id: "node", name: "Node.js", icon: "node", level: "optional",
+    id: "node", name: "Node.js", icon: "node", level: "optional", category: "coding",
     tagline: "JavaScript runtime that some add-on tools need.",
     about: "Omnex doesn't need Node.js itself, but OmniRoute and the npm install of Codex do. The LTS (long-term support) version is the safe choice.",
     unlocks: ["Installing Codex CLI with npm"],
@@ -108,7 +111,7 @@ const CATALOG: InstallInfo[] = [
     macCommand: "brew install node",
   },
   {
-    id: "omniroute", name: "OmniRoute", icon: "omniroute", level: "optional", service: true,
+    id: "omniroute", name: "OmniRoute", icon: "omniroute", level: "optional", category: "local", service: true,
     tagline: "AI gateway: one endpoint that routes to 60+ providers with fallback.",
     about: "OmniRoute runs on your computer at localhost:20128 and forwards requests to the upstream providers you configure in its own dashboard. Omnex treats it as one provider and can start and stop it from the Local AI Center.",
     unlocks: ["OmniRoute provider in AI Chat, Multi-AI and Automation", "Automatic fallback across your configured upstream providers", "Gateway start/stop and health in the Local AI Center"],
@@ -120,7 +123,7 @@ const CATALOG: InstallInfo[] = [
     caution: "Some OmniRoute \"free\" providers reuse consumer subscription logins or pool accounts, which may break those providers' terms. You choose which upstream providers to enable.",
   },
   {
-    id: "docker", name: "Docker Desktop", icon: "docker", level: "required", service: true,
+    id: "docker", name: "Docker Desktop", icon: "docker", level: "required", category: "sync", service: true,
     tagline: "Runs your private Omnex sync server. Required on the computer that hosts it.",
     about: "Your Omnex account server (self-hosted Supabase) runs in Docker containers on your main computer. If Docker stops, sync stops (\"502 Bad Gateway\"), so Omnex opens Docker Desktop whenever Omnex starts. Other computers and your phone don't need Docker; they reach the server through Tailscale. Step-by-step setup: AI & Setup → Private server guide.",
     unlocks: ["Your own Omnex sync server: accounts, sync, files and live sync", "Nightly server backups (2:30 AM)"],
@@ -131,7 +134,7 @@ const CATALOG: InstallInfo[] = [
     tip: "If sync stops working with 502 Bad Gateway, Docker Desktop isn't running on the server computer. Omnex opens it at startup; turn that off in the guide if you don't host a server here.",
   },
   {
-    id: "omnex-mobile", name: "Omnex Mobile (Android)", icon: "omnex-mobile", level: "optional",
+    id: "omnex-mobile", name: "Omnex Mobile (Android)", icon: "omnex-mobile", level: "optional", category: "sync",
     tagline: "Queue prompts and watch tasks from your phone.",
     about: "The Android companion app signs in to your Omnex account and sends prompts to your computer, which runs them as automation tasks, after a usage limit resets if needed. Answers and usage show up on the phone.",
     unlocks: ["Queue prompts from anywhere", "See task status and read answers on your phone", "See which AIs are out of usage and when they reset"],
@@ -149,4 +152,10 @@ export const LEVELS: { id: Level; title: string; hint: string }[] = [
   { id: "required", title: "Required", hint: "Omnex needs these to run" },
   { id: "recommended", title: "Recommended", hint: "unlock the most useful features" },
   { id: "optional", title: "Optional", hint: "add-ons for specific features" },
+];
+
+export const CATEGORIES: { id: Category; title: string; hint: string }[] = [
+  { id: "local", title: "Local AI", hint: "run models on this computer" },
+  { id: "sync", title: "Sync & devices", hint: "your server, your phone and the Omnex window" },
+  { id: "coding", title: "Subscriptions & coding", hint: "Claude Code, Codex and the tools they need" },
 ];
