@@ -2,7 +2,9 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-11-29: 5.6.2)
+## Resume here (updated 2026-11-30: 5.6.3)
+
+00000000. **5.6.3 Installs store** is published for Windows, APK and server kit (tag v5.6.3 → 1471b5f). **Mac is missing**: GitHub Actions billing blocked run 46384409342. Once the owner fixes billing: `gh run rerun 46384409342 -R AidenStickel/omnex-source`, wait for success, then `scripts\publish-mac.ps1 -Version 5.6.3 -RunId 46384409342`. 36 integration ideas: docs/installs-integration-ideas.txt.
 
 0000000. **5.6.2 Hugging Face store** is published (Windows, both Macs, APK, server kit; tag v5.6.2 → e3dc33e, Mac run 46374827074; hashes match). Search Hugging Face in Browse models is a live store (look C) plus a separate huggingface.co window the store follows. Next: owner tries the Hugging Face window in the real app (not tested live). Idea PDFs still uncommitted.
 

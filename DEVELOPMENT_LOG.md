@@ -1,3 +1,11 @@
+## 2026-11-30 — Release 5.6.3: Installs store (Claude account 2)
+
+- Owner picked look 1 "Store home" from 5 Installs mockups (docs/installs-looks/, builder build.cjs). InstallsPage.tsx rebuilt: recommended-next hero, progress, rows by new installCatalog `category` (local/sync/coding), search, category filter, Hide installed, per-install page. Same backend commands.
+- docs/installs-integration-ideas.txt: 36 integration ideas for future Installs cards (owner request).
+- Checks: npm run build, cargo clippy --all-targets (0 warnings), cargo test (186 passed); mocked UI test: hero, 3 rows, Hide installed, search, detail page, Get calls installs_open. Screenshots docs/installs-looks/built-*.png.
+- Published https://github.com/AidenStickel/Omnex/releases/tag/v5.6.3 (tag v5.6.3 → 1471b5f) for Windows + APK + server kit. Installer SHA256 8f1b49858ed66fcd… and APK 6dd0c0a7bd798403… match the release files.
+- **Mac NOT built:** run 46384409342 never started (GitHub: recent account payments failed or spending limit). latest.json lists only windows-x86_64 for 5.6.3, so Macs on 5.6.2 see no update (or an update-check error). After the owner fixes GitHub billing: `gh run rerun 46384409342 -R AidenStickel/omnex-source`, then `scripts\publish-mac.ps1 -Version 5.6.3 -RunId 46384409342`.
+
 ## 2026-11-29 — Release 5.6.2: Hugging Face store (Claude account 2)
 
 - Browse models → Search Hugging Face is a live app-store browser (owner chose hybrid + look C; mockups in docs/hf-browser-looks/). hf_hub.rs: hf_browse, hf_model, hf_open_window (separate hf-browser window, no capabilities, navigation limited to huggingface.co/hf.co, emits omnex://hf-nav). Frontend: HuggingFaceStore.tsx, lib/miniMarkdown.tsx (safe model-card renderer).
