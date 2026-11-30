@@ -2,7 +2,9 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-11-30: 5.6.5)
+## Resume here (updated 2026-11-30: 5.6.7)
+
+00000000000. **5.6.7 Aurora Glass default + glass ring logo + constellation intro + feedback** is published on every platform (tag v5.6.7 → c392126, Mac run 46413452998; 5.6.6 was never published). README updated (intro GIF, big PayPal button). Next: the big 5.7 update the owner queued in docs/roadmap.json (N50–N66): phone device updates, live Claude/ChatGPT usage, multi-select delete, and the chosen Claude/ChatGPT features (Artifacts + Canvas, Memory + About you, chat basics first).
 
 0000000000. **5.6.5 new look + Continue where you left off** is published on every platform (Windows, both Macs, APK, server kit; tag v5.6.5 → 0801c6e, Mac run 46399738254). GitHub Actions billing is fixed, so normal releases work again; the local builds\ folder rule has ended. Next: owner tries the new look and Continue in the real app (only tested with mocked data); then 5.7 Orchestration per docs/roadmap.json.
 

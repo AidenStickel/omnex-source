@@ -1,3 +1,14 @@
+## 2026-11-30 — Release 5.6.7: Aurora Glass default, glass ring logo, new intro, feedback (Claude account 2)
+
+- 5.6.6 (Aurora Glass rebuild + greeting) was tagged and built but **not published** (owner asked to add the new theme work first); its changes ship in 5.6.7. Tag v5.6.6 exists on omnex-source only.
+- Owner picks: theme look 03 Aurora Glass (docs/theme-looks), background levels 1 Frosted fog / 2 Vignette (default) / 3 Muted mesh (ui.auroraLevel), Aurora default for new installs (first launch persists ui.theme), logo 'Glass ring' (GlassRing.tsx; HexMark renders it; app + Android icons regenerated from src-tauri/icons/source-glass-ring.png), intro D constellation → ring + OMNEX → greeting with profile name (Intro.tsx, video docs/intro-logo-looks/intro-official-in-app.mp4).
+- AI Chat start screen: greeting as title + 'What should we work on today?' + Pick up where you left off row (handoff_list + recent chats). Owner reviewed 10 radical layouts (docs/chat-layouts) and 10 start variants (docs/chat-start-variants, docs/chat-start-final).
+- Feedback: FeedbackDialog.tsx + desktop::feedback_send (first name, email, message required; mailto to fixed owner address aidenstickelbusiness5@gmail.com, opened in the user's email app; owner chose this over a form service). ✉ Feedback in the sidebar and Settings → About.
+- README (public repo 73277f0): new intro GIF at the top (brag-slim render, plays once, logo + name only; docs/readme-intro), large PayPal button image (media/support-paypal.png), new sections for Continue, Installs (AI models/skills), new look, feedback, What's next.
+- Checks: npm run build, clippy 0 warnings, cargo test 194 passed (+ feedback link test); mocked screenshots of every level, chat start, intro (docs/redesign-built/aurora).
+- Published https://github.com/AidenStickel/Omnex/releases/tag/v5.6.7 (tag → c392126) on Windows, Apple Silicon, Intel Mac, APK and server kit; Mac run 46413452998; latest.json has all three platforms signed. Installer SHA256 11f37c3478f936fe…, APK 9a47d75c47efe238… match. Copies in builds\5.6.7.
+- Next (owner's queue, roadmap 5.7): N50 phone updates other devices, N51 live Claude/ChatGPT usage, N52 select-and-delete many chats, N53–N66 Claude/ChatGPT features (memory decisions: omnex-decisions-claude-chatgpt), one big update.
+
 ## 2026-11-30 — Release 5.6.5: new look + Continue where you left off (Claude account 2)
 
 - Owner picked the command center Overview and the new look on every page, and approved the AI Chat mockups (docs/overview-chat-looks 03/04) as the target. Built: Store.tsx + redesign.css (shared store parts), OverviewPage command center (stat strip + three widget columns from real data), PageBanner.tsx (store banner with live stats on every other page; old h1 hidden via .banner-on), collapsible main menu (« / », Ctrl+B, localStorage omnex.menuCollapsed; AI Chat shows the menu as icons).
