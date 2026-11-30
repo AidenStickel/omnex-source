@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { automation, center, formatTokens, formatUsd, NAVIGATE, type ProviderUsage, type Task } from "../lib/api";
 import { usePaneInfo } from "../lib/chatShared";
+import { PlanBars, usePlanUsage } from "./PlanUsage";
 
 const go = (page: string) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: page }));
 
@@ -40,6 +41,8 @@ export function ChatSidePanel(props: { projectName?: string }) {
   }, []);
 
   const mine = info ? usage.find((u) => u.providerId === info.providerId) : undefined;
+  const [plans] = usePlanUsage();
+  const plan = info ? plans.find((p) => p.providerId === info.providerId && (p.windows.length || p.note)) : undefined;
   const limited = mine?.limit && mine.limit.resetAt > Date.now();
   const ctx = info?.ctx;
   const pct = ctx ? Math.min(100, Math.round((ctx.est / Math.max(1, ctx.window)) * 100)) : 0;
@@ -76,6 +79,7 @@ export function ChatSidePanel(props: { projectName?: string }) {
 
       <section>
         <div className="cs-title">Usage</div>
+        {plan && <PlanBars usage={plan} compact />}
         {mine ? (
           <>
             <div className="row cs-usage-row"><span className="grow">{mine.label}</span><span className={limited ? "tone-warn" : "tone-ok"}>{limited ? `back in ${until(mine.limit!.resetAt)}` : "available"}</span></div>

@@ -112,7 +112,6 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
               <div className="brand-name">OMNEX</div>
               <div className="brand-sub">v{props.version}</div>
             </div>
-            {props.onToggleCollapse && <button className="menu-toggle" onClick={props.onToggleCollapse} title="Collapse menu (Ctrl+B)" aria-label="Collapse menu">«</button>}
           </>
         )}
       </div>
@@ -137,6 +136,12 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
         {extra.map((n) => item(n))}
         <TourButton compact={rail} />
         <AdvancedSwitch advanced={props.advanced} onToggle={props.onToggleAdvanced} compact={rail} />
+        {props.onToggleCollapse && !rail && (
+          <button className="nav-item collapse-btn" onClick={props.onToggleCollapse} title="Collapse the menu to icons (Ctrl+B)" aria-label="Collapse menu">
+            <span className="nav-icon" aria-hidden>«</span>
+            <span>Collapse menu</span>
+          </button>
+        )}
       </div>
     </nav>
   );

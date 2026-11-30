@@ -14,7 +14,7 @@ import { playIntroSound } from "../lib/sound";
 import { UPDATE_REPO } from "../lib/updater";
 import type { UpdaterState } from "../lib/useUpdater";
 
-/** Custom Themes (27). Aurora, Bento and Synthwave come from the 15 design directions (#2, #10, #13). */
+/** Custom Themes (27). Aurora and Bento come from the design directions (#2, #10). Orbit and Synthwave Command were removed in 5.6.9. */
 const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: string[] }[] = [
   { id: "mica", name: "Mica Violet", note: "New look #1 · Windows 11 Fluent", bg: "radial-gradient(120% 80% at 0% 0%, #2b2436, #1f1d24 60%)", dots: ["#b794ff", "#34313b", "#f3f2f6"] },
   { id: "graphite", name: "Graphite Pro", note: "New look #2 · dense pro tool", bg: "#17181b", dots: ["#8b5cf6", "#26282d", "#e6e6ea"] },
@@ -30,20 +30,6 @@ const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: st
     dots: ["#a78bfa", "#2dd4bf", "#f472b6"],
   },
   { id: "bento", name: "Bento Board", note: "Design #10 · tiles + lime", bg: "#0e0e10", dots: ["#c6f432", "#ff7a1a", "#5b8cff"] },
-  {
-    id: "synthwave",
-    name: "Synthwave Command",
-    note: "Design #13 · neon sunset",
-    bg: "linear-gradient(180deg, #1a0b2e 0%, #4a1342 70%, #ff2e88 130%)",
-    dots: ["#ff2e88", "#ff9e3d", "#2de2e6"],
-  },
-  {
-    id: "orbit",
-    name: "Orbit",
-    note: "Layout #5 · radial menu, deep space",
-    bg: "radial-gradient(circle at 80% 55%, #2c1d63 0, #0b0920 60%, #06050f 100%)",
-    dots: ["#7c5cff", "#a9a5d0", "#ecebff"],
-  },
   {
     id: "workbench",
     name: "Workbench",

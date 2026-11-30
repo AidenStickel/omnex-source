@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.6.9", date: "2026-11-30", title: "Live plan usage and a collapsible menu",
+    highlights: [
+      "See how much of your Claude and ChatGPT plans you've used, the same numbers the real apps show: the 5-hour and weekly windows with exact reset times, plus Claude's extra usage. Usage & Stats → Limits & resets, Overview → Your AIs, and the chat side panel.",
+      "Claude's numbers come live from your Claude Code sign-in on this computer; ChatGPT's come from Codex (they update when you use Codex). When a window hits 100%, Omnex counts down to the exact reset and queued tasks wait for it.",
+      "Aurora Glass now has the full menu with labels, like the other themes, and every theme has a Collapse menu button at the bottom of the menu (or Ctrl+B) to shrink it to icons.",
+      "The Orbit and Synthwave Command themes were removed. If you used one, Omnex switches you to Aurora Glass.",
+    ],
+  },
+  {
     version: "5.6.8", date: "2026-11-30", title: "AI Chat toolbar: terminal, changes, browser and files",
     highlights: [
       "AI Chat has a new toolbar at the top right: hide the chat list, Terminal, Changes, Browser, Files and More. Click a button to open its panel on the right, click it again to hide it. Each chat remembers its panel.",

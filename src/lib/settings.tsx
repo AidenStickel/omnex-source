@@ -4,8 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { listen } from "@tauri-apps/api/event";
 import { api, OFFLINE_CHANGED } from "./api";
 
-export type Theme = "dark" | "light" | "oled" | "aurora" | "bento" | "synthwave" | "orbit" | "workbench" | "mica" | "graphite" | "sand";
-export const THEMES: Theme[] = ["dark", "light", "oled", "aurora", "bento", "synthwave", "orbit", "workbench", "mica", "graphite", "sand"];
+export type Theme = "dark" | "light" | "oled" | "aurora" | "bento" | "workbench" | "mica" | "graphite" | "sand";
+export const THEMES: Theme[] = ["dark", "light", "oled", "aurora", "bento", "workbench", "mica", "graphite", "sand"];
 /** 5.5: light themes (the picker groups Dark / Light). */
 export const LIGHT_THEMES: Theme[] = ["light", "sand"];
 
@@ -96,6 +96,8 @@ function decode(raw: Record<string, string>): Settings {
   // so nothing they had disappears; brand-new installs start simple on Mica Violet.
   const existing = !!raw[KEYS.lastSeenVersion];
   if (raw[KEYS.theme] === undefined && existing) s.theme = "dark";
+  // 5.6.9: Orbit and Synthwave Command were removed; anyone on them (or an unknown theme) gets Aurora Glass.
+  if (!THEMES.includes(s.theme)) s.theme = "aurora";
   if (raw[KEYS.advancedMode] === undefined && existing) s.advancedMode = true;
   // 5.6: the tutorial is required on new installs only; existing users open it with ?.
   if (raw[KEYS.tutorialDone] === undefined && existing) s.tutorialDone = true;
@@ -121,7 +123,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    // Development-only preview override (e.g. http://localhost:1420/?theme=synthwave).
+    // Development-only preview override (e.g. http://localhost:1420/?theme=bento).
     const devTheme = import.meta.env.DEV ? (new URLSearchParams(window.location.search).get("theme") as Theme | null) : null;
     api
       .settingsAll()

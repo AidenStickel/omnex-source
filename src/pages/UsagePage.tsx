@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { api, center, NAVIGATE, type ProviderUsage } from "../lib/api";
 import { NOTIFICATION_EVENT } from "../lib/notify";
 import { Countdown } from "../components/NotificationCenter";
+import { PlanUsageCard } from "../components/PlanUsage";
 
 const KIND_LABEL: Record<string, string> = { cloud: "Cloud AI", local: "Local AI", mock: "Test", subscription: "Subscription" };
 
@@ -37,6 +38,7 @@ export function UsagePage() {
         When an AI runs out of usage (Claude Code, Codex or an API key), Omnex shows when it comes back and counts down live. Queued tasks
         wait and resume automatically.
       </p>
+      <PlanUsageCard />
       {waiting.length === 0 && (
         <div className="card">
           <h3>✓ Everything is available</h3>

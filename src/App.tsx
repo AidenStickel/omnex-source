@@ -3,8 +3,6 @@ import { getVersion } from "@tauri-apps/api/app";
 import { Intro } from "./components/Intro";
 import { UpdateDialog } from "./components/UpdateDialog";
 import { allNav, Sidebar, TopNav, type NavProps, type Page } from "./components/Sidebar";
-import { CommandPanel } from "./components/CommandPanel";
-import { OrbitMenu } from "./components/OrbitMenu";
 import { WorkbenchShell } from "./components/WorkbenchShell";
 import { layoutFor } from "./lib/layout";
 import { useSettings } from "./lib/settings";
@@ -182,7 +180,7 @@ export default function App() {
     return () => window.removeEventListener("omnex:toggle-advanced", t);
   }, [set]);
 
-  // 5.7: collapsible main menu (classic sidebar only), remembered on this device. Ctrl+B toggles.
+  // 5.7: collapsible main menu (classic sidebar and Aurora Glass), remembered on this device. Ctrl+B toggles.
   const [menuCollapsed, setMenuCollapsed] = useState(() => {
     try {
       return localStorage.getItem("omnex.menuCollapsed") === "1";
@@ -191,6 +189,7 @@ export default function App() {
     }
   });
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
+  const pageRef = useRef<string>("");
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   useEffect(() => {
     const open = () => setFeedbackOpen(true);
@@ -213,7 +212,9 @@ export default function App() {
         const t = e.target as HTMLElement | null;
         if (t && (t.tagName === "TEXTAREA" || t.isContentEditable)) return;
         e.preventDefault();
-        toggleMenu();
+        // AI Chat keeps its own open/closed menu (it starts as icons, like the Claude app).
+        if (pageRef.current === "chat") setChatMenuOpen((o) => !o);
+        else toggleMenu();
       }
     };
     window.addEventListener("keydown", k);
@@ -245,6 +246,7 @@ export default function App() {
 
   const layout = layoutFor(settings.theme);
   // 5.7: like the Claude and ChatGPT apps, AI Chat shows the main menu as icons (» opens it for now).
+  pageRef.current = page;
   const railNow = page === "chat" && !SECONDARY ? !chatMenuOpen : menuCollapsed;
   const navProps: NavProps = {
     // 5.5: the nav highlights the hub a page belongs to (Multi-AI is inside AI Chat).
@@ -295,17 +297,13 @@ export default function App() {
           }}
         />
       )}
-      <div className={`app layout-${layout}` + (railNow && layout === "sidebar" ? " menu-collapsed" : "") + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
+      <div className={`app layout-${layout}` + (railNow && (layout === "sidebar" || layout === "rail") ? " menu-collapsed" : "") + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
         {layout === "topbar" ? (
           <TopNav {...navProps} />
-        ) : layout === "command" ? (
-          <CommandPanel {...navProps} />
-        ) : layout === "radial" ? (
-          <OrbitMenu {...navProps} />
         ) : layout === "ide" ? (
           <WorkbenchShell {...navProps} />
         ) : (
-          <Sidebar {...navProps} variant={layout === "rail" || railNow ? "rail" : "full"} onToggleCollapse={layout === "sidebar" ? (page === "chat" ? () => setChatMenuOpen((o) => !o) : toggleMenu) : undefined} />
+          <Sidebar {...navProps} variant={railNow ? "rail" : "full"} onToggleCollapse={layout === "sidebar" || layout === "rail" ? (page === "chat" ? () => setChatMenuOpen((o) => !o) : toggleMenu) : undefined} />
         )}
         <main className={"content" + (BANNER_PAGES.includes(page) ? " banner-on" : "")}>
           {!SECONDARY && <NotificationCenter avatar={profile?.avatar} name={profile?.name || profile?.email} />}

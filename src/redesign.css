@@ -374,3 +374,28 @@ button.st-line:focus-visible { outline: 2px solid var(--accent-soft); outline-of
 .chat-hub .pane-header .pane-title { flex: 1 1 140px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-hub .pane-header .cw-bar { margin-left: auto; }
 .chat-layout > .chat-main, .chat-layout .pane, .chat-layout .panes { min-width: 0; }
+
+/* ---------- 5.6.9 plan usage (Claude + ChatGPT) ---------- */
+.plan-bars { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.plan-bars.compact { gap: 6px; margin: 4px 0 6px; }
+.plan-win { display: flex; flex-direction: column; gap: 4px; }
+.plan-meter { height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+.plan-bars.compact .plan-meter { height: 6px; }
+.plan-meter i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #a78bfa, #2dd4bf); }
+.plan-meter i.warn { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+.plan-meter i.bad { background: linear-gradient(90deg, #f472b6, #ef4444); }
+.plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; margin-top: 10px; }
+.plan-col { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,.03); }
+.plan-src, .plan-note { margin: 2px 0 0; }
+:root:not([data-theme="aurora"]):not([data-theme="sand"]):not([data-theme="light"]) .plan-meter { background: var(--bg-elev, #1b1830); }
+:root[data-theme="light"] .plan-meter, :root[data-theme="sand"] .plan-meter { background: rgba(0,0,0,.08); }
+
+/* ---------- 5.6.9 full menu everywhere + collapse ---------- */
+.sidebar .collapse-btn { color: var(--text-muted); }
+.sidebar .collapse-btn .nav-icon { font-size: 15px; font-weight: 700; }
+.sidebar .collapse-btn:hover { color: var(--text); }
+/* Aurora Glass: the full labeled menu as a floating glass panel (same items and layout as the regular themes). */
+.app.layout-rail:not(.menu-collapsed) { grid-template-columns: 264px 1fr; }
+.app.layout-rail > .sidebar:not(.rail) { margin: 24px 0 24px 24px; padding: 16px 10px; border-radius: 26px; border: 1px solid var(--border); min-height: 0; overflow-y: auto; scrollbar-width: none; }
+:root[data-theme="aurora"] .app.layout-rail > .sidebar:not(.rail) { background: rgba(255, 255, 255, 0.045); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+:root[data-theme="aurora"] .app.layout-rail > .sidebar:not(.rail) .nav-item.active { background: linear-gradient(90deg, rgba(167,139,250,.28), rgba(45,212,191,.12)); }

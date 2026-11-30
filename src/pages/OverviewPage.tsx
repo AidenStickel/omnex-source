@@ -12,6 +12,7 @@ import { CHANGELOG } from "../lib/changelog";
 import { briefingText, buildBriefing, digestPrompt, PREFILL_COMPOSER } from "../components/MissionControl";
 import { MiniBars, StatStrip, StoreTile, Widget, WidgetLine } from "../components/Store";
 import { useGreeting } from "../lib/greeting";
+import { resetText, tightest, usePlanUsage } from "../components/PlanUsage";
 
 type Device = { id: string; name: string; platform: string; version: string; at: number; me: boolean };
 type Doc = { id: string; title: string; updatedAt?: number; kind?: string };
@@ -47,6 +48,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
   const { statuses } = useProviders();
   const advanced = useSettings().settings.advancedMode;
   const greeting = useGreeting();
+  const [plans] = usePlanUsage();
 
   useEffect(() => {
     api.appInfo().then(setInfo).catch(() => {});
@@ -130,6 +132,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
             {ais.length === 0 && <p className="muted small">No AI connected yet. <button className="link-btn" onClick={() => go("connections")}>Connect one</button></p>}
             {ais.map((p) => {
               const u = meter.find((m) => m.providerId === p.id);
+              const pw = tightest(plans.find((x) => x.providerId === p.id));
               const limited = u?.limit && u.limit.resetAt > Date.now();
               const ok = p.available && !p.blockedByOffline;
               const tone = limited ? "warn" : ok ? "ok" : "muted";
@@ -138,12 +141,19 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
                   <StoreTile label={p.label.slice(0, 1).toUpperCase()} size={28} />
                   <div className="grow cc-ai-body">
                     <div className="row"><strong className="grow ell">{p.label}</strong><span className={`st-status tone-${tone}`}>{limited ? `back in ${until(u!.limit!.resetAt)}` : !ok ? (p.blockedByOffline ? "offline" : "not ready") : u?.requestsToday ? `${u.requestsToday} today` : "ready"}</span></div>
-                    <div className="st-meter"><i className={`tone-${tone === "muted" ? "accent" : tone}`} style={{ width: `${limited ? 100 : Math.max(3, ((u?.tokensMonth ?? 0) / maxTok) * 100)}%` }} /></div>
+                    {pw ? (
+                      <>
+                        <div className="st-meter" title={`${pw.label}: ${Math.round(pw.percent)}% of your plan used`}><i className={`tone-${pw.percent >= 100 ? "bad" : pw.percent >= 80 ? "warn" : "ok"}`} style={{ width: `${Math.max(3, Math.min(100, pw.percent))}%` }} /></div>
+                        <div className="muted small">{pw.label} {Math.round(pw.percent)}% used{pw.resetsAt && pw.percent > 0 ? ` · ${resetText(pw.resetsAt)}` : ""}</div>
+                      </>
+                    ) : (
+                      <div className="st-meter"><i className={`tone-${tone === "muted" ? "accent" : tone}`} style={{ width: `${limited ? 100 : Math.max(3, ((u?.tokensMonth ?? 0) / maxTok) * 100)}%` }} /></div>
+                    )}
                   </div>
                 </div>
               );
             })}
-            <p className="muted small cc-foot">Bars show each AI's share of this month's use.</p>
+            <p className="muted small cc-foot">Claude and ChatGPT bars show how much of your plan you've used; others show their share of this month's use.</p>
           </Widget>
           <Widget title="Automation" more={{ label: "Queue →", onClick: () => go("automation") }}>
             <div className="row small"><span className={`st-status tone-${auto?.enabled ? "ok" : "muted"}`}>{auto ? (auto.enabled ? "● On" : "○ Off") : "…"}</span>{auto?.dryRun && <span className="chip static">dry run</span>}<span className="grow" /><span className="muted">{activeTasks.length} active</span></div>

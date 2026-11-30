@@ -2,6 +2,11 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.6.9 (2026-11-30): Live plan usage (N51), collapsible menu, two themes removed (Windows-only build)
+- plan_usage.rs + components/PlanUsage.tsx: Claude plan usage from Anthropic's OAuth usage endpoint with Claude Code's sign-in (~/.claude/.credentials.json or the macOS keychain; read-only, never refreshed by Omnex), Codex plan usage from rate_limits records in ~/.codex/sessions. 100% windows become exact limits (limit_set). Cached 60 s, polled every 2 min. Shown on Usage, Overview and the chat side panel.
+- Aurora Glass uses the full sidebar (glass panel) when expanded; Collapse menu row at the bottom of every sidebar; Ctrl+B also works on AI Chat.
+- Removed the Orbit and Synthwave Command themes (CommandPanel.tsx, OrbitMenu.tsx); saved unknown themes fall back to Aurora Glass.
+
 ## 5.6.8 (2026-11-30): AI Chat toolbar (N67)
 - ChatWorkbench.tsx + lib/workbench.ts + src-tauri/src/workbench.rs: toolbar (hide session rail, Terminal, Changes, Browser, Files, More) and one right-hand panel at a time, remembered per chat (omnex.chatPanels); shortcuts Ctrl+` / Ctrl+Shift+G / O / E / L.
 - Terminal: portable-pty shell (PowerShell / login shell) streamed to xterm.js; closing happens off-thread (ConPTY close waits for drained output); shell exit detected.
