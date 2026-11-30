@@ -11,10 +11,12 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
-    version: "5.6.6", date: "2026-11-30", title: "Aurora Glass and a personal greeting",
+    version: "5.6.7", date: "2026-11-30", title: "Aurora Glass, a new logo and intro",
     highlights: [
-      "Aurora Glass is rebuilt on the new look: frosted glass panels over a slow violet, teal and pink aurora, a floating icon rail and violet-to-teal accents on every page. Settings → Appearance → Aurora Glass (Reduce transparency still makes panels solid).",
-      "Omnex greets you by name for the time of day (Good morning, Good afternoon, Good evening, Working late) on Overview and on the AI Chat start screen. The name comes from Settings → Account.",
+      "Aurora Glass is the new look and the default for new installs: frosted glass panels over a soft aurora on every page, with three background strengths to choose from (1 Frosted fog, 2 Vignette, 3 Muted mesh) in Settings → Appearance.",
+      "A new Omnex logo, the glass ring, in the app, the menu and the app icon, and a new intro: stars connect into the ring, OMNEX appears beside it and Omnex greets you by name.",
+      "Omnex greets you for the time of day on Overview and AI Chat. The AI Chat start screen now shows your greeting big, plus a Pick up where you left off row with your latest Claude Code, Codex and Omnex chats.",
+      "Report a bug or send feedback right from Omnex: ✉ Feedback at the bottom of the menu, or Settings → About.",
     ],
   },
   {

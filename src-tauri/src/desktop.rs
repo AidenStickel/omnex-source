@@ -283,6 +283,69 @@ pub fn open_support_page(app: AppHandle) -> crate::error::AppResult<()> {
         .map_err(|e| crate::error::AppError::Invalid(e.to_string()))
 }
 
+/// 5.6.7: "Report a bug / Send feedback" goes to the owner by e-mail. The address is fixed here;
+/// the form fills in a new message in the user's own e-mail app, and they press Send there.
+pub const FEEDBACK_TO: &str = "aidenstickelbusiness5@gmail.com";
+const FEEDBACK_MAX: usize = 1_600;
+
+/// Percent-encodes for a mailto: link (spaces as %20, line breaks as %0D%0A).
+pub(crate) fn mail_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() * 3);
+    for b in s.replace("\r\n", "\n").replace('\n', "\r\n").bytes() {
+        if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+            out.push(b as char);
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+pub(crate) fn valid_email(e: &str) -> bool {
+    let e = e.trim();
+    let Some((user, host)) = e.split_once('@') else { return false };
+    !user.is_empty() && host.contains('.') && !host.starts_with('.') && !host.ends_with('.') && e.len() <= 254 && !e.chars().any(|c| c.is_whitespace() || "<>(),;:\"[]\\".contains(c))
+}
+
+/// The mailto: link for a report (validated; the message is capped so the link stays openable).
+pub(crate) fn feedback_link(email: &str, first_name: &str, kind: &str, message: &str, app_info: Option<&str>) -> Result<String, String> {
+    let name = first_name.trim();
+    let msg = message.trim();
+    if name.is_empty() || name.chars().count() > 60 {
+        return Err("Enter your first name.".into());
+    }
+    if !valid_email(email) {
+        return Err("Enter a valid email address so the reply can reach you.".into());
+    }
+    if msg.chars().count() < 10 {
+        return Err("Write a little more (at least 10 characters).".into());
+    }
+    let label = match kind {
+        "bug" => "Bug report",
+        "idea" => "Idea",
+        _ => "Feedback",
+    };
+    let body_msg: String = msg.chars().take(FEEDBACK_MAX).collect();
+    let mut body = format!("{label} from {name} ({})\n\n{body_msg}", email.trim());
+    if msg.chars().count() > FEEDBACK_MAX {
+        body.push_str("\n\n[Message shortened to fit the email link]");
+    }
+    if let Some(info) = app_info.filter(|i| !i.trim().is_empty()) {
+        body.push_str(&format!("\n\n---\n{}", info.chars().take(300).collect::<String>()));
+    }
+    let subject = format!("[Omnex {label}] {name}");
+    Ok(format!("mailto:{FEEDBACK_TO}?subject={}&body={}", mail_encode(&subject), mail_encode(&body)))
+}
+
+#[tauri::command]
+pub fn feedback_send(app: AppHandle, email: String, first_name: String, kind: String, message: String, app_info: Option<String>) -> crate::error::AppResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    let link = feedback_link(&email, &first_name, &kind, &message, app_info.as_deref()).map_err(crate::error::AppError::Invalid)?;
+    app.opener()
+        .open_url(&link, None::<&str>)
+        .map_err(|_| crate::error::AppError::Invalid(format!("Couldn't open your email app. You can write to {FEEDBACK_TO} directly.")))
+}
+
 /// 4.7.2: Exit button. Quits Omnex completely (the user chose no warning).
 #[tauri::command]
 pub fn app_quit(app: AppHandle) {
@@ -319,6 +382,21 @@ pub fn window_fullscreen(app: AppHandle, window: tauri::WebviewWindow, on: Optio
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn feedback_mail_links() {
+        use super::*;
+        assert!(valid_email("a.b@example.com") && !valid_email("nope") && !valid_email("a@b") && !valid_email("a b@x.com"));
+        assert!(feedback_link("bad", "Sam", "bug", "It crashes when I click", None).is_err());
+        assert!(feedback_link("sam@x.com", "", "bug", "It crashes when I click", None).is_err());
+        assert!(feedback_link("sam@x.com", "Sam", "bug", "short", None).is_err());
+        let l = feedback_link("sam@x.com", "Sam", "bug", "It crashes when I click Send\nevery time", Some("Omnex 5.6.7 · Windows")).unwrap();
+        assert!(l.starts_with(&format!("mailto:{FEEDBACK_TO}?subject=%5BOmnex%20Bug%20report%5D%20Sam&body=")));
+        assert!(l.contains("%0D%0A") && !l.contains(' ') && l.contains("Omnex%205.6.7"));
+        let long = feedback_link("sam@x.com", "Sam", "idea", &"x".repeat(5000), None).unwrap();
+        assert!(long.len() < 2_200 && long.contains("shortened"));
+        assert_eq!(mail_encode("a b&c=d?"), "a%20b%26c%3Dd%3F");
+    }
+
     #[test]
     fn detects_mac_translocation_and_dmg() {
         assert!(super::location_problem("/private/var/folders/q6/x/T/AppTranslocation/CF5/d/Omnex.app/Contents/MacOS/omnex").is_some());

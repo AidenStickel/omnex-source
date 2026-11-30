@@ -1,14 +1,23 @@
-// Logo intro shown when the main window opens. Click, Enter, Space or Esc skips.
+// 5.6.7: the official intro (owner's pick: "Constellation + greeting", docs/intro-logo-looks).
+// Stars connect into a hexagon, it becomes the glass ring logo with OMNEX beside it, then the user
+// is greeted by the name they signed up with. Click, Enter, Space or Esc skips.
 
 import { useEffect, useRef } from "react";
-import logo from "../assets/omnex-logo.png";
 import { playIntroSound } from "../lib/sound";
+import { GlassRing } from "./GlassRing";
+import { useGreeting } from "../lib/greeting";
 
-const DURATION_MS = 2900;
+const DURATION_MS = 3400;
+const HEX = [0, 1, 2, 3, 4, 5].map((k) => {
+  const a = (Math.PI / 180) * (60 * k - 90);
+  return [50 + 40 * Math.cos(a), 50 + 40 * Math.sin(a)] as const;
+});
+const STARS = Array.from({ length: 36 }, (_, i) => ({ x: (i * 197) % 100, y: (i * 131) % 100, d: (i % 9) * 0.07, s: 1 + (i % 3) * 0.5 }));
 
 export function Intro({ sound, volume, onDone }: { sound: boolean; volume: number; onDone: () => void }) {
   const done = useRef(false);
   const stopSound = useRef<() => void>(() => {});
+  const greeting = useGreeting();
 
   const finish = (skipped: boolean) => {
     if (done.current) return;
@@ -34,10 +43,31 @@ export function Intro({ sound, volume, onDone }: { sound: boolean; volume: numbe
   }, []);
 
   return (
-    <div className="intro" role="presentation" onClick={() => finish(true)}>
-      <div className="intro-glow" />
-      <img className="intro-logo" src={logo} alt="Omnex" draggable={false} />
-      <div className="intro-tagline">Every AI. One destination.</div>
+    <div className="intro intro2" role="presentation" onClick={() => finish(true)} aria-label="Omnex">
+      <div className="intro2-sky" aria-hidden>
+        {STARS.map((s, i) => (
+          <i key={i} style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, animationDelay: `${s.d}s` }} />
+        ))}
+      </div>
+      <div className="intro2-stage">
+        <svg className="intro2-constellation" viewBox="0 0 100 100" aria-hidden>
+          <path className="intro2-edge" d={`M${HEX.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" L")}Z`} />
+          {HEX.map(([x, y], i) => (
+            <g key={i}>
+              <line className="intro2-spoke" x1="50" y1="50" x2={x} y2={y} />
+              <circle className="intro2-star" cx={x} cy={y} r="1.8" style={{ animationDelay: `${0.05 + i * 0.07}s` }} />
+            </g>
+          ))}
+        </svg>
+        <div className="intro2-brand">
+          <GlassRing size={150} className="intro2-logo" title="Omnex" />
+          <div className="intro2-word">OMNEX</div>
+        </div>
+      </div>
+      <div className="intro2-hello">
+        <div className="intro2-greet">{greeting}</div>
+        <div className="intro2-ready">Omnex is ready</div>
+      </div>
       <div className="intro-skip">Click or press Esc to skip</div>
     </div>
   );

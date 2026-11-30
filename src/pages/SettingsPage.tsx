@@ -25,7 +25,7 @@ const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: st
   {
     id: "aurora",
     name: "Aurora Glass",
-    note: "New · frosted glass over an aurora",
+    note: "New · default · frosted glass, 3 background levels",
     bg: "radial-gradient(60% 70% at 15% 10%, #7c3aedcc, transparent 60%), radial-gradient(50% 60% at 85% 20%, #14b8a6aa, transparent 60%), radial-gradient(60% 60% at 60% 100%, #ec489988, transparent 60%), #0d0b1f",
     dots: ["#a78bfa", "#2dd4bf", "#f472b6"],
   },
@@ -991,6 +991,12 @@ export function SettingsPage(props: {
             ☕ Support Omnex on PayPal
           </button>
         </div>
+        <div className="support-row">
+          <p className="muted small">Found a bug or have an idea? Tell the person who makes Omnex.</p>
+          <button className="btn btn-sm" onClick={() => window.dispatchEvent(new Event("omnex:open-feedback"))}>
+            ✉ Report a bug or send feedback
+          </button>
+        </div>
         {settings.devUnlocked && (
           <label className="row toggle">
             <input type="checkbox" checked={settings.devMode} onChange={(e) => void set("devMode", e.target.checked)} />
@@ -1032,6 +1038,23 @@ export function SettingsPage(props: {
             </div>
           </div>
         ))}
+        {settings.theme === "aurora" && (
+          <div className="aurora-level-pick">
+            <div className="small"><strong>Aurora background</strong> <span className="muted">· how bold the background is</span></div>
+            <div className="aurora-levels" role="radiogroup" aria-label="Aurora background">
+              {([
+                [1, "1 · Frosted fog", "radial-gradient(40% 40% at 25% 30%, rgba(167,139,250,.25), transparent 70%), radial-gradient(45% 40% at 80% 70%, rgba(45,212,191,.2), transparent 70%), #111019"],
+                [2, "2 · Vignette", "radial-gradient(65% 65% at 55% 45%, rgba(60,38,110,.7), #07060c 100%)"],
+                [3, "3 · Muted mesh", "radial-gradient(60% 70% at 15% 10%, rgba(110,90,170,.55), transparent 60%), radial-gradient(50% 60% at 85% 20%, rgba(70,130,130,.5), transparent 60%), radial-gradient(60% 60% at 60% 100%, rgba(150,90,130,.45), transparent 60%), #13121c"],
+              ] as [number, string, string][]).map(([lvl, label, bg]) => (
+                <button key={lvl} role="radio" aria-checked={settings.auroraLevel === lvl} className={"aurora-level" + (settings.auroraLevel === lvl ? " on" : "")} onClick={() => void set("auroraLevel", lvl)}>
+                  <i className="sw" style={{ background: bg }} />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {settings.theme === "aurora" && (
           <label className="row toggle">
             <input

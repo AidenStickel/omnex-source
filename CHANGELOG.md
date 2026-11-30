@@ -2,7 +2,12 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
-## 5.6.6 (2026-11-30): Aurora Glass and a personal greeting
+## 5.6.7 (2026-11-30): Aurora Glass, a new logo and intro (5.6.6 was built but not published; its changes are here)
+- Aurora Glass default for new installs (settings DEFAULTS.theme; first launch persists ui.theme), ui.auroraLevel 1–3 (Frosted fog / Vignette / Muted mesh) as data-aurora-level + Settings → Appearance picker.
+- GlassRing.tsx logo (owner's pick) in sidebar, rail, top bar, chat start; HexMark now renders it everywhere; app icons regenerated (tauri icon from src-tauri/icons/source-glass-ring.png) and copied to the Android app.
+- Intro.tsx rebuilt: constellation → glass ring + OMNEX → greeting with the profile name (lib/greeting.ts).
+- AI Chat start: greeting as the title, Pick up where you left off row (handoff_list + recent chats).
+- FeedbackDialog.tsx + desktop::feedback_send: first name, email and message required; opens a filled-in email to the owner's fixed address in the user's email app.
 - aurora-glass.css: the existing aurora theme (same id) rebuilt from look 03 in docs/theme-looks: glass on store parts, chat, dialogs; violet/teal accent; floating rail; reduce-transparency keeps panels solid. Rail chat layout gets three columns (redesign.css).
 - lib/greeting.ts: time-of-day greeting with the profile's first name (or e-mail name) on Overview (title) and the AI Chat start screen.
 - Design images only (not built): docs/chat-layouts (10 different chat layouts), docs/chat-start-variants (10 start-screen variations with the same middle).

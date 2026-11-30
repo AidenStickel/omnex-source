@@ -25,6 +25,7 @@ import "./aurora-glass.css";
 import { StudioPage } from "./pages/StudioPage";
 import { InstallsPage } from "./pages/InstallsPage";
 import { BANNER_PAGES, PageBanner } from "./components/PageBanner";
+import { FeedbackDialog, OPEN_FEEDBACK } from "./components/FeedbackDialog";
 import { AiModelsPage } from "./pages/AiModelsPage";
 import { SkillsStore } from "./components/SkillsStore";
 import { AutomationPage } from "./pages/AutomationPage";
@@ -190,6 +191,12 @@ export default function App() {
     }
   });
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setFeedbackOpen(true);
+    window.addEventListener(OPEN_FEEDBACK, open);
+    return () => window.removeEventListener(OPEN_FEEDBACK, open);
+  }, []);
   const toggleMenu = useCallback(() => {
     setMenuCollapsed((c) => {
       try {
@@ -329,6 +336,7 @@ export default function App() {
             </div>
           )}
           <UpdateDialog u={updater} currentVersion={version} />
+          {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
           {!SECONDARY && <FleetPrompt updater={updater} version={version} />}
           {hub?.tabs && (
             <div className="seg hub-tabs" role="tablist" aria-label={hub.label}>

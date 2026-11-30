@@ -30,7 +30,9 @@ import { TemplatePicker } from "./TemplatePicker";
 import { LocalTuningButton } from "./LocalTuningButton";
 import { ConversationCost, CostPreview } from "./CostWidgets";
 import { listen } from "@tauri-apps/api/event";
+import { invoke } from "@tauri-apps/api/core";
 import { HexMark } from "./HexMark";
+import { GlassRing } from "./GlassRing";
 import { setPaneInfo } from "../lib/chatShared";
 import { useProviders } from "../lib/providers";
 import { useGreeting } from "../lib/greeting";
@@ -449,6 +451,35 @@ export function ChatPane(props: {
   const [providerId, model] = modelKey.split("::");
   const { statuses } = useProviders();
   const greeting = useGreeting();
+  const [pickup, setPickup] = useState<{ source: string; id: string; title: string; sub: string; at: number }[]>([]);
+  useEffect(() => {
+    if (messages.length > 0 || props.label === "Right") return;
+    let live = true;
+    const label: Record<string, string> = { "claude-code": "Claude Code", codex: "Codex", claude: "Claude", chatgpt: "ChatGPT" };
+    const omnex = [...props.conversations].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 3).map((c) => ({ source: "omnex", id: c.id, title: c.title, sub: "Omnex", at: c.updatedAt }));
+    setPickup(omnex.slice(0, 3));
+    invoke<{ items: { source: string; id: string; title: string; folder: string | null; updatedAt: number }[] }>("handoff_list")
+      .then((r) => {
+        if (!live) return;
+        const ext = (r.items ?? []).filter((i) => i.source === "claude-code" || i.source === "codex").slice(0, 2).map((i) => ({ source: i.source, id: i.id, title: i.title, sub: label[i.source] ?? i.source, at: i.updatedAt }));
+        setPickup([...ext, ...omnex].sort((a, b) => b.at - a.at).slice(0, 3));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages.length === 0, props.conversations.length]);
+  const pickUp = (p: { source: string; id: string }) => {
+    if (p.source === "omnex") return props.onSelect(p.id);
+    invoke<{ text: string }>("handoff_context", { source: p.source, id: p.id })
+      .then((r) => setInput(r.text))
+      .catch((e) => setError(errorText(e)));
+  };
+  const agoShort = (ms: number) => {
+    const m = Math.max(1, Math.round((Date.now() - ms) / 60000));
+    return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : m < 2880 ? "yesterday" : `${Math.round(m / 1440)} d ago`;
+  };
   const [limits, setLimits] = useState<Record<string, number>>({});
   useEffect(() => {
     center.usageMeter().then((u) => setLimits(Object.fromEntries((Array.isArray(u) ? u : []).filter((x) => x.limit && x.limit.resetAt > Date.now()).map((x) => [x.providerId, x.limit!.resetAt])))).catch(() => {});
@@ -740,9 +771,9 @@ export function ChatPane(props: {
       <div className="messages" ref={scroller} aria-live="polite">
         {messages.length === 0 && (
           <div className="empty chat-start">
-            <HexMark size={44} />
-            <div className="chat-greeting">{greeting}</div>
-            <div className="empty-title">What should we work on today?</div>
+            <GlassRing size={92} glow className="chat-start-logo" />
+            <div className="empty-title chat-hello">{greeting}</div>
+            <div className="chat-sub">What should we work on today?</div>
             
           </div>
         )}
@@ -1004,6 +1035,20 @@ export function ChatPane(props: {
               );
             })}
           </div>
+          {pickup.length > 0 && (
+            <div className="chat-pickup">
+              <div className="row"><span className="chat-ais-label grow">PICK UP WHERE YOU LEFT OFF</span><button className="link-btn small" onClick={() => window.dispatchEvent(new Event("omnex:open-handoff"))}>See all →</button></div>
+              <div className="chat-pickup-grid">
+                {pickup.map((p) => (
+                  <button key={`${p.source}:${p.id}`} className="chat-pickup-item" onClick={() => pickUp(p)} title={p.source === "omnex" ? "Open this chat" : "Start a new chat with this session's context"}>
+                    <span className={"chat-pickup-icon src-" + p.source} aria-hidden>{p.source === "claude-code" ? "⌨" : p.source === "codex" ? "⌘" : "✦"}</span>
+                    <span className="grow chat-pickup-text"><strong>{p.title}</strong><span className="muted small">{p.sub} · {agoShort(p.at)}</span></span>
+                    <span className="chat-pickup-go" aria-hidden>↺</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       )}
       {messages.length === 0 && <div className="pe-spacer" aria-hidden />}

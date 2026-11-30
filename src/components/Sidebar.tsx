@@ -1,5 +1,4 @@
-import logo from "../assets/omnex-logo.png";
-import { HexMark } from "./HexMark";
+import { GlassRing } from "./GlassRing";
 import { NotifyButtons } from "./NotifyButtons";
 import { HUBS, NEWS_HUB, visibleHubs } from "../lib/hubs";
 import { TourButton } from "./Tour";
@@ -105,10 +104,10 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
     <nav className={"sidebar" + (rail ? " rail" : "")} aria-label="Main">
       <div className="brand" title={`Omnex v${props.version}`}>
         {rail ? (
-          <HexMark size={34} className="rail-mark" />
+          <GlassRing size={36} glow className="rail-mark" title="Omnex" />
         ) : (
           <>
-            <img src={logo} alt="" className="brand-logo" />
+            <GlassRing size={34} glow className="brand-logo" />
             <div>
               <div className="brand-name">OMNEX</div>
               <div className="brand-sub">v{props.version}</div>
@@ -131,6 +130,10 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
           <span aria-hidden>{props.offline ? "⛔" : "●"}</span>
           {!rail && (props.offline ? "Offline mode" : "Online")}
         </button>
+        <button className="nav-item feedback-btn" onClick={() => window.dispatchEvent(new Event("omnex:open-feedback"))} aria-label="Report a bug or send feedback" title="Report a bug or send feedback">
+          <span className="nav-icon" aria-hidden>✉</span>
+          {!rail && <span>Feedback</span>}
+        </button>
         {extra.map((n) => item(n))}
         <TourButton compact={rail} />
         <AdvancedSwitch advanced={props.advanced} onToggle={props.onToggleAdvanced} compact={rail} />
@@ -144,7 +147,7 @@ export function TopNav(props: NavProps) {
   return (
     <nav className="topnav" aria-label="Main">
       <div className="topnav-brand" title={`Omnex v${props.version}`}>
-        <HexMark size={30} />
+        <GlassRing size={30} glow />
         <span>Omnex</span>
       </div>
       <div className="topnav-items">

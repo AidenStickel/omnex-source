@@ -153,3 +153,32 @@
   -webkit-backdrop-filter: none;
 }
 :root[data-theme="aurora"] .cl-search, :root[data-theme="aurora"] .cl-search:focus { background: transparent; border: 0; box-shadow: none; }
+
+/* 5.6.7: background strength (Settings → Appearance → Aurora background). 1 Frosted fog, 2 Vignette (default), 3 Muted mesh. */
+:root[data-theme="aurora"][data-aurora-level="1"] body {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"),
+    radial-gradient(40% 40% at 25% 30%, rgba(167, 139, 250, 0.14), transparent 70%),
+    radial-gradient(45% 40% at 80% 70%, rgba(45, 212, 191, 0.11), transparent 70%),
+    radial-gradient(35% 35% at 60% 15%, rgba(244, 114, 182, 0.09), transparent 70%),
+    #111019;
+  background-attachment: fixed;
+}
+:root[data-theme="aurora"][data-aurora-level="2"] body {
+  background: radial-gradient(65% 65% at 55% 45%, rgba(60, 38, 110, 0.42), rgba(14, 12, 28, 0.96) 62%, #07060c 100%), #0c0a16;
+  background-attachment: fixed;
+}
+:root[data-theme="aurora"][data-aurora-level="3"] body {
+  background:
+    radial-gradient(60% 70% at 15% 10%, rgba(110, 90, 170, 0.3), transparent 60%),
+    radial-gradient(50% 60% at 85% 20%, rgba(70, 130, 130, 0.26), transparent 60%),
+    radial-gradient(60% 60% at 60% 100%, rgba(150, 90, 130, 0.22), transparent 60%),
+    #13121c;
+  background-attachment: fixed;
+}
+.aurora-levels { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.aurora-level { all: unset; box-sizing: border-box; cursor: pointer; width: 168px; border-radius: 12px; border: 1px solid var(--border); overflow: hidden; display: flex; flex-direction: column; }
+.aurora-level .sw { height: 64px; }
+.aurora-level span { padding: 7px 10px; font-size: 12.5px; }
+.aurora-level.on { border-color: var(--accent-soft); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-soft) 60%, transparent); }
+.aurora-level:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }

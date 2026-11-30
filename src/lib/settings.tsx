@@ -30,11 +30,13 @@ export interface Settings {
   advancedMode: boolean;
   /** 5.6: the feature tutorial was finished or skipped on this device. */
   tutorialDone: boolean;
+  /** 5.6.7: Aurora Glass background strength: 1 Frosted fog, 2 Vignette, 3 Muted mesh. */
+  auroraLevel: number;
 }
 
 const DEFAULTS: Settings = {
-  // 5.5: new installs start on Mica Violet; existing installs keep their look (see decode).
-  theme: "mica",
+  // 5.6.7: new installs start on Aurora Glass; existing installs keep their look (see decode).
+  theme: "aurora",
   introEnabled: true,
   introSound: true,
   introVolume: 0.6,
@@ -52,6 +54,7 @@ const DEFAULTS: Settings = {
   offlineEnabled: false,
   advancedMode: false,
   tutorialDone: false,
+  auroraLevel: 2,
 };
 
 // Settings field -> database key.
@@ -74,6 +77,7 @@ const KEYS: Record<keyof Settings, string> = {
   offlineEnabled: "offline.enabled",
   advancedMode: "device.advancedMode",
   tutorialDone: "device.tutorialDone",
+  auroraLevel: "ui.auroraLevel",
 };
 
 function decode(raw: Record<string, string>): Settings {
@@ -96,6 +100,7 @@ function decode(raw: Record<string, string>): Settings {
   // 5.6: the tutorial is required on new installs only; existing users open it with ?.
   if (raw[KEYS.tutorialDone] === undefined && existing) s.tutorialDone = true;
   if (!THEMES.includes(s.theme)) s.theme = "dark";
+  s.auroraLevel = [1, 2, 3].includes(s.auroraLevel) ? s.auroraLevel : 2;
   return s;
 }
 
@@ -120,7 +125,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const devTheme = import.meta.env.DEV ? (new URLSearchParams(window.location.search).get("theme") as Theme | null) : null;
     api
       .settingsAll()
-      .then((raw) => setSettings(decode(raw)))
+      .then((raw) => {
+        const s = decode(raw);
+        setSettings(s);
+        if (raw[KEYS.theme] === undefined && !raw[KEYS.lastSeenVersion]) void api.settingsSet(KEYS.theme, s.theme).catch(() => {});
+      })
       .catch(() => setSettings({ ...DEFAULTS, introEnabled: !devTheme }))
       .finally(() => {
         if (devTheme && THEMES.includes(devTheme)) setSettings((s) => ({ ...s, theme: devTheme, introEnabled: false }));
@@ -132,7 +141,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = settings.theme;
     document.documentElement.dataset.reduceTransparency = settings.reduceTransparency ? "1" : "0";
     document.documentElement.dataset.mode = settings.advancedMode ? "advanced" : "simple";
-  }, [settings.theme, settings.reduceTransparency, settings.advancedMode]);
+    document.documentElement.dataset.auroraLevel = String(settings.auroraLevel);
+  }, [settings.theme, settings.reduceTransparency, settings.advancedMode, settings.auroraLevel]);
 
   // Cloud sync pulled settings from another computer.
   useEffect(() => {
