@@ -31,6 +31,8 @@ import { LocalTuningButton } from "./LocalTuningButton";
 import { ConversationCost, CostPreview } from "./CostWidgets";
 import { listen } from "@tauri-apps/api/event";
 import { HexMark } from "./HexMark";
+import { setPaneInfo } from "../lib/chatShared";
+import { useProviders } from "../lib/providers";
 import { PrivacyDialog } from "./PrivacyDialog";
 import { multi, MULTI_KEYS, type Persona, type Target } from "../lib/multi";
 
@@ -185,6 +187,13 @@ function SummaryPanel(props: { conversationId: string; providerId: string; model
   );
 }
 
+const STARTERS: { icon: string; title: string; hint: string; prompt: string; web?: boolean; attach?: boolean }[] = [
+  { icon: "✎", title: "Write", hint: "Draft, rewrite or shorten", prompt: "Help me write " },
+  { icon: "⌨", title: "Code", hint: "Fix, explain or review", prompt: "Help me with this code:\n" },
+  { icon: "🔎", title: "Research", hint: "Cited answers from the web", prompt: "Research ", web: true },
+  { icon: "📄", title: "Analyze a file", hint: "PDF, sheet, image or code", prompt: "Summarize the attached file and list the key points.", attach: true },
+];
+
 export interface PaneActions {
   onBranch?: (messageId: string) => void;
   onRemember?: (text: string) => void;
@@ -208,6 +217,10 @@ export function ChatPane(props: {
   /** Split view: also send this pane's messages to the other pane (44). */
   sendBoth?: boolean;
   onToggleSendBoth?: () => void;
+  /** 5.7: project of this chat (header and composer chip). */
+  projectName?: string;
+  /** 5.7: page-level buttons shown in this pane's header (Ask another AI, New window, Panel). */
+  headerExtra?: ReactNode;
 }) {
   const { conversationId } = props;
   const conv = props.conversations.find((c) => c.id === conversationId) ?? null;
@@ -433,6 +446,22 @@ export function ChatPane(props: {
   };
 
   const [providerId, model] = modelKey.split("::");
+  const { statuses } = useProviders();
+  const [limits, setLimits] = useState<Record<string, number>>({});
+  useEffect(() => {
+    center.usageMeter().then((u) => setLimits(Object.fromEntries((Array.isArray(u) ? u : []).filter((x) => x.limit && x.limit.resetAt > Date.now()).map((x) => [x.providerId, x.limit!.resetAt])))).catch(() => {});
+  }, [messages.length]);
+  useEffect(() => {
+    if (!props.focused && props.label !== "") return;
+    const files = messages.flatMap((m) => m.attachments.map((a) => ({ name: a.name, bytes: a.sizeBytes, kind: a.kind })));
+    setPaneInfo({
+      conversationId: conversationId ?? null, title: conv?.title ?? "New chat", model: model ?? "", providerId: providerId ?? "", webOn, actionsOn,
+      ctx: lastPf ? { est: lastPf.estInputTokens, window: lastPf.context.contextTokens, sent: lastPf.context.messagesSent, dropped: lastPf.context.messagesDropped, memories: lastPf.context.memories ?? 0, docChunks: lastPf.context.docChunks ?? 0, summary: !!lastPf.context.summaryUsed, kind: lastPf.kind } : null,
+      files: files.slice(-20),
+      outputTokens: messages.reduce((t, m) => t + (m.outputTokens ?? 0), 0),
+      costUsd: messages.reduce((t, m) => t + (m.costUsd ?? 0), 0),
+    });
+  }, [props.focused, props.label, conversationId, conv?.title, model, providerId, webOn, actionsOn, lastPf, messages]);
   const busy = sending || streamId !== null;
 
   async function send(privacy: Privacy = "check", opts?: { text?: string; fromBroadcast?: boolean }) {
@@ -633,22 +662,18 @@ export function ChatPane(props: {
   const ctxPct = lastPf ? Math.min(100, Math.round((lastPf.estInputTokens / Math.max(1, lastPf.context.contextTokens)) * 100)) : null;
 
   return (
-    <section className={"pane" + (props.focused ? " focused" : "")} onMouseDown={props.onFocus} aria-label={props.label}>
+    <section className={"pane" + (props.focused ? " focused" : "") + (messages.length === 0 ? " is-empty" : "")} onMouseDown={props.onFocus} aria-label={props.label}>
       <header className="pane-header">
         <div className="pane-title" title={conv?.title}>
           <span className="pane-label">{props.label}</span>
           {conv?.parentId && <span className="badge" title="Branched conversation">⑂ branch</span>}{" "}
-          {conv ? conv.title : "New conversation"}
+          {conv ? conv.title : "New chat"}
         </div>
-        <ModelPicker value={modelKey} onChange={(v) => void changeModel(v)} disabled={busy || auto} />
-        <button
-          className={"btn btn-ghost" + (auto ? " btn-active" : "")}
-          onClick={() => setAuto((a) => !a)}
-          disabled={busy}
-          title="Auto: Omnex picks the model for each message by your router rules (Settings → Multi-AI), context size, Local-First and price. No AI is used to decide."
-        >
-          ⚡ {auto ? "Auto on" : "Auto"}
-        </button>
+        <span className="pane-chips">
+          {!conv && <span className="chip static">{auto ? "⚡ Auto picks the best AI with usage left" : "Pick an AI below, or turn on ⚡ Auto"}</span>}
+          {conv && props.projectName && <span className="chip static">▤ {props.projectName}</span>}
+          {conv && <span className="chip static">✦ {model}</span>}
+        </span>
         {conv && personas.length > 0 && (
           <select
             className="select"
@@ -698,6 +723,7 @@ export function ChatPane(props: {
         <button className="btn btn-ghost" onClick={() => props.onSelect(null)} disabled={busy} title="New chat">
           + New
         </button>
+        {props.headerExtra}
         {props.onClose && (
           <button className="btn btn-ghost" onClick={props.onClose} disabled={busy} aria-label="Close pane" title="Close pane">
             ✕
@@ -708,14 +734,13 @@ export function ChatPane(props: {
       {showSummary && conversationId && (
         <SummaryPanel conversationId={conversationId} providerId={providerId} model={model} onClose={() => setShowSummary(false)} />
       )}
+      {messages.length === 0 && <div className="pe-spacer" aria-hidden />}
       <div className="messages" ref={scroller} aria-live="polite">
         {messages.length === 0 && (
-          <div className="empty">
-            <div className="empty-title">Start a conversation</div>
-            <div className="muted">
-              Pick any connected model above. Local models never leave this PC; cloud requests pass the privacy firewall
-              and budget first. Use 📎 to attach text, code or images.
-            </div>
+          <div className="empty chat-start">
+            <HexMark size={44} />
+            <div className="empty-title">What should we work on today?</div>
+            
           </div>
         )}
         {messages.map((m) =>
@@ -735,13 +760,34 @@ export function ChatPane(props: {
                 {m.status === "streaming" && <span className="badge badge-live">streaming</span>}
                 {m.status === "cancelled" && <span className="badge">stopped</span>}
                 {m.status === "error" && <span className="badge badge-error">error</span>}
-                {m.role === "assistant" && m.status !== "streaming" && (m.outputTokens !== null || m.costUsd !== null) && (
-                  <span className="msg-usage" title="Input / output tokens reported by the provider">
-                    {formatTokens(m.inputTokens)} in · {formatTokens(m.outputTokens)} out · {formatUsd(m.costUsd)}
-                  </span>
-                )}
-                <span className="msg-actions">
-                  {m.role === "assistant" && m.status !== "streaming" && (
+              </div>
+              {m.attachments.length > 0 && (
+                <div className="chips">
+                  {m.attachments.map((a) => (
+                    <span key={a.id} className="chip" title={`${a.mime}, ${kb(a.sizeBytes)}`}>
+                      {a.kind === "image" ? "🖼" : "📄"} {a.name}
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="msg-body">
+                {renderInline(m.content)}
+                {m.status === "streaming" && <span className="caret" />}
+              </div>
+              {m.error && <div className="msg-error">{m.error}</div>}
+              {m.status !== "streaming" && (
+                <div className="msg-foot">
+                  {m.content && (
+                    <button className="link-btn" onClick={() => void navigator.clipboard.writeText(m.content).then(() => setNotice("Copied.")).catch(() => {})} title="Copy">
+                      ⧉ Copy
+                    </button>
+                  )}
+                  {m.role === "assistant" && last?.id === m.id && !busy && (
+                    <button className="link-btn" onClick={() => void regenerate()} title="Ask again">
+                      ↻ Retry
+                    </button>
+                  )}
+                  {m.role === "assistant" && (
                     <>
                       <button
                         className={"link-btn" + (votes[m.id] === 1 ? " vote-on" : "")}
@@ -763,32 +809,24 @@ export function ChatPane(props: {
                       </button>
                     </>
                   )}
-                  {props.actions?.onBranch && m.status !== "streaming" && (
+                  {props.actions?.onBranch && (
                     <button className="link-btn" onClick={() => props.actions!.onBranch!(m.id)} title="Branch from here">
                       ⑂
                     </button>
                   )}
-                  {props.actions?.onRemember && m.content && m.status !== "streaming" && (
+                  {props.actions?.onRemember && m.content && (
                     <button className="link-btn" onClick={() => props.actions!.onRemember!(m.content)} title="Remember this">
                       ✚ memory
                     </button>
                   )}
-                </span>
-              </div>
-              {m.attachments.length > 0 && (
-                <div className="chips">
-                  {m.attachments.map((a) => (
-                    <span key={a.id} className="chip" title={`${a.mime}, ${kb(a.sizeBytes)}`}>
-                      {a.kind === "image" ? "🖼" : "📄"} {a.name}
-                    </span>
-                  ))}
+                  <span className="grow" />
+                  {m.role === "assistant" && (m.outputTokens !== null || m.costUsd !== null) && (
+                  <span className="msg-usage" title="Input / output tokens reported by the provider">
+                    {formatTokens(m.inputTokens)} in · {formatTokens(m.outputTokens)} out · {formatUsd(m.costUsd)}
+                  </span>
+                )}
                 </div>
               )}
-              <div className="msg-body">
-                {renderInline(m.content)}
-                {m.status === "streaming" && <span className="caret" />}
-              </div>
-              {m.error && <div className="msg-error">{m.error}</div>}
             </div>
           ),
         )}
@@ -804,11 +842,7 @@ export function ChatPane(props: {
             }
           }}
         />
-        {!busy && last?.role === "assistant" && (
-          <button className="btn btn-ghost btn-sm regen" onClick={() => void regenerate()}>
-            ↻ Regenerate
-          </button>
-        )}
+
       </div>
 
       {notice && (
@@ -857,12 +891,65 @@ export function ChatPane(props: {
         </div>
       )}
       <CostPreview providerId={providerId} model={model} chars={input.length} />
-      <div className="composer">
-        <button className="btn btn-ghost" onClick={() => void attach()} disabled={busy} title="Attach files" aria-label="Attach files">
-          📎
+      <div className="composer cp-box">
+        <textarea
+          value={input}
+          onChange={(e) => {
+            setInput(e.target.value);
+            markActive();
+          }}
+          onKeyDown={onKey}
+          placeholder="Ask anything…  (Enter to send, Shift+Enter for a new line)"
+          rows={messages.length === 0 ? 3 : 2}
+          aria-label="Message"
+        />
+        <div className="cp-bar">
+          <button className="btn btn-ghost cp-plus" onClick={() => void attach()} disabled={busy} title="Attach files" aria-label="Attach files">
+          ＋
         </button>
-        <TemplatePicker current={input} onInsert={(text) => setInput(input ? input + "\n" + text : text)} />
-        <button
+          <TemplatePicker current={input} onInsert={(text) => setInput(input ? input + "\n" + text : text)} />
+          <button
+          className={"btn btn-ghost" + (webOn ? " btn-active" : "")}
+          onClick={() => setWebOn((w) => !w)}
+          disabled={busy}
+          aria-pressed={webOn}
+          title={webOn ? "Web research on: Omnex searches the web, reads the top pages and the AI cites them [1]. The search words leave this PC." : "Research the web for this message (free search, cited sources)"}
+          aria-label="Web research"
+        >
+          🌐{webOn ? " Web" : ""}
+        </button>
+          <button
+          className="btn btn-ghost"
+          onClick={() => void improvePrompt()}
+          disabled={busy || improving || !input.trim()}
+          title="Improve this prompt with a local model (Ollama / LM Studio). Nothing leaves this PC."
+          aria-label="Improve prompt"
+        >
+          {improving ? "…" : "✎"}
+        </button>
+          {(providerId === "ollama" || providerId === "lmstudio") && <LocalTuningButton />}
+          {props.onToggleSendBoth && (
+            <button
+              className={"btn btn-ghost" + (props.sendBoth ? " btn-active" : "")}
+              onClick={props.onToggleSendBoth}
+              title="Send to both panes: messages sent here also go to the other pane, using its model"
+              aria-pressed={!!props.sendBoth}
+            >
+              ⇉ Both
+            </button>
+          )}
+          {props.projectName && <span className="chip static cp-project" title="New chats are saved in this project">▤ {props.projectName}</span>}
+          <span className="grow" />
+          <ModelPicker value={modelKey} onChange={(v) => void changeModel(v)} disabled={busy || auto} />
+          <button
+            className={"btn btn-ghost cp-auto" + (auto ? " btn-active" : "")}
+            onClick={() => setAuto((a) => !a)}
+            disabled={busy}
+            title="Auto: Omnex picks the model for each message by your router rules (Settings → Multi-AI), context size, Local-First and price. No AI is used to decide."
+          >
+            ⚡ {auto ? "Auto on" : "Auto"}
+          </button>
+          <button
           className={"btn btn-ghost" + (talking ? " btn-active" : "")}
           onMouseDown={() => void talkStart()}
           onMouseUp={() => void talkStop()}
@@ -873,58 +960,51 @@ export function ChatPane(props: {
         >
           {transcribing ? "…" : talking ? "● Rec" : "🎙"}
         </button>
-        <button
-          className={"btn btn-ghost" + (webOn ? " btn-active" : "")}
-          onClick={() => setWebOn((w) => !w)}
-          disabled={busy}
-          aria-pressed={webOn}
-          title={webOn ? "Web research on: Omnex searches the web, reads the top pages and the AI cites them [1]. The search words leave this PC." : "Research the web for this message (free search, cited sources)"}
-          aria-label="Web research"
-        >
-          🌐{webOn ? " Web" : ""}
-        </button>
-        {(providerId === "ollama" || providerId === "lmstudio") && <LocalTuningButton />}
-        <button
-          className="btn btn-ghost"
-          onClick={() => void improvePrompt()}
-          disabled={busy || improving || !input.trim()}
-          title="Improve this prompt with a local model (Ollama / LM Studio). Nothing leaves this PC."
-          aria-label="Improve prompt"
-        >
-          {improving ? "…" : "✎"}
-        </button>
-        {props.onToggleSendBoth && (
-          <button
-            className={"btn btn-ghost" + (props.sendBoth ? " btn-active" : "")}
-            onClick={props.onToggleSendBoth}
-            title="Send to both panes: messages sent here also go to the other pane, using its model"
-            aria-pressed={!!props.sendBoth}
-          >
-            ⇉ Both
-          </button>
-        )}
-        <textarea
-          value={input}
-          onChange={(e) => {
-            setInput(e.target.value);
-            markActive();
-          }}
-          onKeyDown={onKey}
-          placeholder="Message Omnex…  (Enter to send, Shift+Enter for a new line)"
-          rows={2}
-          aria-label="Message"
-        />
-        {streamId ? (
+          {streamId ? (
           <button className="btn btn-danger" onClick={() => void stop()}>
-            ■ Stop
+            ■
           </button>
         ) : (
           <button className="btn btn-primary" onClick={() => void send()} disabled={busy || (!input.trim() && pending.length === 0)}>
-            <span className="send-label">{sending ? "…" : "Send"}</span>
+            <span className="send-label" aria-label="Send">{sending ? "…" : "↑"}</span>
           </button>
         )}
+        </div>
       </div>
-      {lastPf && (
+      {messages.length === 0 && (
+        <div className="chat-after">
+          <div className="chat-starters">
+            {STARTERS.map((st) => (
+              <button
+                key={st.title}
+                className="chat-starter"
+                onClick={() => {
+                  if (st.web) setWebOn(true);
+                  if (st.attach) void attach();
+                  setInput(st.prompt);
+                  window.setTimeout(() => document.querySelector<HTMLTextAreaElement>(".pane.focused .cp-box textarea, .cp-box textarea")?.focus(), 30);
+                }}
+              >
+                <span className="row"><span className="chat-starter-icon" aria-hidden>{st.icon}</span><strong>{st.title}</strong></span>
+                <span className="muted small">{st.hint}</span>
+              </button>
+            ))}
+          </div>
+          <div className="row chat-ais">
+            <span className="chat-ais-label grow">YOUR AIS</span>
+            {statuses.filter((p) => p.available || limits[p.id]).slice(0, 6).map((p) => {
+              const back = limits[p.id];
+              return (
+                <button key={p.id} className="chip chat-ai-chip" disabled={busy} title={back ? `Out of usage, back in ${Math.max(1, Math.round((back - Date.now()) / 60000))} min` : `Use ${p.label}`} onClick={() => setAuto(false)}>
+                  <span className="chat-ai-dot" aria-hidden>{p.label.slice(0, 1)}</span> {p.label.replace(/ \(your subscription\)/i, "")} <span className={back ? "tone-warn" : p.kind === "local" ? "tone-teal" : "tone-ok"}>{back ? "limit" : p.kind === "local" ? "local" : "ready"}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {messages.length === 0 && <div className="pe-spacer" aria-hidden />}
+      {lastPf && messages.length > 0 && (
         <div className="context-meter" title="Context Window Monitor: estimated tokens of the last request vs. the model's window">
           <span className={"meter" + (ctxPct! >= 90 ? " meter-bad" : ctxPct! >= 70 ? " meter-warn" : "")}>
             <span style={{ width: `${ctxPct}%` }} />

@@ -11,6 +11,15 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.6.5", date: "2026-11-30", title: "New look and Continue where you left off",
+    highlights: [
+      "Continue where you left off: pick up a chat from Claude Code, Codex, Claude or ChatGPT in Omnex with its context carried over. Claude Code and Codex sessions on this PC appear by themselves; import your Claude or ChatGPT data export once to add those chats. AI Chat → Continue where you left off.",
+      "Overview is now a command center: usage, spending, tasks, your AIs, automation, devices, recent outputs and what's new at a glance.",
+      "AI Chat feels like the Claude and ChatGPT apps: a centered start screen with starter cards, one rounded message box with the AI picker, Pinned chats, Projects, chats grouped by date and a side panel with this chat's context, usage and files.",
+      "Every page has the new store-style look, and the main menu collapses to icons with the « button or Ctrl+B.",
+    ],
+  },
+  {
     version: "5.6.4", date: "2026-11-30", title: "Installs: apps, AI models and AI skills",
     highlights: [
       "Installs is now its own page in the sidebar, with three tabs: Apps, AI models and AI skills.",

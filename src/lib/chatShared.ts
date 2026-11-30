@@ -48,3 +48,30 @@ export function pruneTabs(existing: Set<string>) {
   const openTabs = state.openTabs.filter((t) => existing.has(t));
   if (openTabs.length !== state.openTabs.length) update({ openTabs });
 }
+
+// 5.7 AI Chat makeover: what the focused chat pane is showing, for the right-hand panel.
+export interface PaneInfo {
+  conversationId: string | null;
+  title: string;
+  model: string;
+  providerId: string;
+  webOn: boolean;
+  actionsOn: boolean;
+  ctx: { est: number; window: number; sent: number; dropped: number; memories: number; docChunks: number; summary: boolean; kind: string } | null;
+  files: { name: string; bytes: number; kind: string }[];
+  outputTokens: number;
+  costUsd: number;
+}
+let pane: PaneInfo | null = null;
+const paneListeners = new Set<() => void>();
+export function setPaneInfo(next: PaneInfo | null) {
+  if (JSON.stringify(next) === JSON.stringify(pane)) return;
+  pane = next;
+  paneListeners.forEach((l) => l());
+}
+export function usePaneInfo(): PaneInfo | null {
+  return useSyncExternalStore((l) => {
+    paneListeners.add(l);
+    return () => paneListeners.delete(l);
+  }, () => pane);
+}

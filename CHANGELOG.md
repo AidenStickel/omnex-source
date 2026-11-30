@@ -2,6 +2,12 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.6.5 (2026-11-30): New look and Continue where you left off
+- handoff.rs: handoff_list (latest Claude Code/Codex sessions via session_sync parsers + imported exports), handoff_import (claude.ai / ChatGPT export .zip or conversations.json, trimmed copy in app data/handoff, 3,000 chats × last 40 messages), handoff_forget, handoff_context (carry-over brief: earlier one-liners + recent in full, ~10k chars). ContinueDialog.tsx; entry in the chat list and the Overview Continue widget.
+- Overview command center (OverviewPage.tsx) and shared store parts (components/Store.tsx, redesign.css). PageBanner.tsx: store banner with live stats on every other page; old page titles hidden.
+- AI Chat: chat list (Continue, Search Ctrl K, New chat Ctrl N, Pinned, Projects, date groups, usage card), pane header with chips and Ask another AI / Compare / Panel, rounded composer with model picker and Auto, centered start screen with starters and Your AIs, answer footer (Copy, Retry, votes, branch, memory, tokens), ChatSidePanel rebuilt (This chat, Context, Usage, Files, Queue) and shown in Simple mode too (◧ hides it).
+- Collapsible main menu (« / », Ctrl+B, per device); AI Chat shows the menu as icons.
+
 ## 5.6.4 (2026-11-30): Installs: apps, AI models and AI skills
 - Installs is its own hub (tabs installs / aimodels / skills); removed from AI & Setup. Tour steps updated.
 - skills.rs: skills_search (skillsmp.com keyword API, category allowlist, 6 h in-memory cache, optional key in the keychain), skill_detail (GitHub contents API, depth 4, 150 files, 6 MB, path checks), skill_install (copies to ~/.claude/skills and/or ~/.codex/skills with a .omnex-skill.json marker; never overwrites unmarked folders), skill_remove (marked folders only), skills_installed, skill_open (skillsmp.com/github.com only).

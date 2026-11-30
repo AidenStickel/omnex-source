@@ -45,6 +45,8 @@ export interface NavProps {
   /** 5.5: Advanced mode shows Messages and Developer, and more detail. */
   advanced: boolean;
   onToggleAdvanced: () => void;
+  /** 5.7: collapse the sidebar to icons (« / » button, Ctrl+B). Only for the classic sidebar. */
+  onToggleCollapse?: () => void;
 }
 
 /** All destinations for the current mode, including What's New and the hidden developer page. */
@@ -111,9 +113,11 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
               <div className="brand-name">OMNEX</div>
               <div className="brand-sub">v{props.version}</div>
             </div>
+            {props.onToggleCollapse && <button className="menu-toggle" onClick={props.onToggleCollapse} title="Collapse menu (Ctrl+B)" aria-label="Collapse menu">«</button>}
           </>
         )}
       </div>
+      {rail && props.onToggleCollapse && <button className="menu-toggle" onClick={props.onToggleCollapse} title="Expand menu (Ctrl+B)" aria-label="Expand menu">»</button>}
       <div className="nav-group">{main.map((n, i) => item(n, i))}</div>
       <div className="nav-group nav-bottom">
         <NotifyButtons vertical={rail} />

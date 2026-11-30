@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { Intro } from "./components/Intro";
 import { UpdateDialog } from "./components/UpdateDialog";
@@ -20,8 +20,10 @@ import { GitHubPage } from "./pages/GitHubPage";
 import "./integrations.css";
 import "./studio.css";
 import "./v55.css";
+import "./redesign.css";
 import { StudioPage } from "./pages/StudioPage";
 import { InstallsPage } from "./pages/InstallsPage";
+import { BANNER_PAGES, PageBanner } from "./components/PageBanner";
 import { AiModelsPage } from "./pages/AiModelsPage";
 import { SkillsStore } from "./components/SkillsStore";
 import { AutomationPage } from "./pages/AutomationPage";
@@ -178,6 +180,38 @@ export default function App() {
     return () => window.removeEventListener("omnex:toggle-advanced", t);
   }, [set]);
 
+  // 5.7: collapsible main menu (classic sidebar only), remembered on this device. Ctrl+B toggles.
+  const [menuCollapsed, setMenuCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("omnex.menuCollapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [chatMenuOpen, setChatMenuOpen] = useState(false);
+  const toggleMenu = useCallback(() => {
+    setMenuCollapsed((c) => {
+      try {
+        localStorage.setItem("omnex.menuCollapsed", c ? "0" : "1");
+      } catch {
+        /* storage unavailable */
+      }
+      return !c;
+    });
+  }, []);
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "b") {
+        const t = e.target as HTMLElement | null;
+        if (t && (t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+        e.preventDefault();
+        toggleMenu();
+      }
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [toggleMenu]);
+
   // 5.6: feature tutorial (required once on new installs; ? button or F1 anytime).
   const [tour, setTour] = useState(false);
   useEffect(() => {
@@ -202,6 +236,8 @@ export default function App() {
     (!auth.signedIn || (!auth.localAccount && !auth.sync.vaultUnlocked && (auth.sync.needsPassphrase || justSignedIn) && !skippedPass));
 
   const layout = layoutFor(settings.theme);
+  // 5.7: like the Claude and ChatGPT apps, AI Chat shows the main menu as icons (» opens it for now).
+  const railNow = page === "chat" && !SECONDARY ? !chatMenuOpen : menuCollapsed;
   const navProps: NavProps = {
     // 5.5: the nav highlights the hub a page belongs to (Multi-AI is inside AI Chat).
     page: hubOf(page)?.id ?? page,
@@ -251,7 +287,7 @@ export default function App() {
           }}
         />
       )}
-      <div className={`app layout-${layout}` + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
+      <div className={`app layout-${layout}` + (railNow && layout === "sidebar" ? " menu-collapsed" : "") + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
         {layout === "topbar" ? (
           <TopNav {...navProps} />
         ) : layout === "command" ? (
@@ -261,9 +297,9 @@ export default function App() {
         ) : layout === "ide" ? (
           <WorkbenchShell {...navProps} />
         ) : (
-          <Sidebar {...navProps} variant={layout === "rail" ? "rail" : "full"} />
+          <Sidebar {...navProps} variant={layout === "rail" || railNow ? "rail" : "full"} onToggleCollapse={layout === "sidebar" ? (page === "chat" ? () => setChatMenuOpen((o) => !o) : toggleMenu) : undefined} />
         )}
-        <main className="content">
+        <main className={"content" + (BANNER_PAGES.includes(page) ? " banner-on" : "")}>
           {!SECONDARY && <NotificationCenter avatar={profile?.avatar} name={profile?.name || profile?.email} />}
           {locationWarning && (
             <div className="update-banner" role="alert">
@@ -303,16 +339,18 @@ export default function App() {
               ))}
             </div>
           )}
+          {BANNER_PAGES.includes(page) && page !== "multi" && page !== "images" && <PageBanner page={page} onNavigate={setPage} />}
           {page === "overview" && <OverviewPage onNavigate={setPage} />}
           {/* Chat stays mounted so streams and split panes survive navigation. */}
           <div hidden={page !== "chat" && page !== "multi" && page !== "images"} className="chat-host chat-hub">
-            {!SECONDARY && (
+            {!SECONDARY && !(["chat"] as Page[]).includes(page) && (
               <div className="seg hub-bar" role="tablist" aria-label="Chat mode">
                 <button role="tab" aria-selected={page === "chat"} className={page === "chat" ? "on" : ""} onClick={() => setPage("chat")}>✦ Chat</button>
                 <button role="tab" aria-selected={page === "multi"} className={page === "multi" ? "on" : ""} onClick={() => setPage("multi")}>⁂ Multi-AI</button>
                 <button role="tab" aria-selected={page === "images"} className={page === "images" ? "on" : ""} onClick={() => setPage("images")}>🖼 Images</button>
               </div>
             )}
+            {(page === "multi" || page === "images") && <PageBanner page={page} onNavigate={setPage} />}
             <div className="hub-body" hidden={page !== "chat"}>
               <ChatPage secondaryWindow={SECONDARY} layout={layout} />
             </div>

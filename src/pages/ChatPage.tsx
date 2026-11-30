@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChatPane, DEFAULT_MODEL } from "../components/ChatPane";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import {
@@ -12,11 +12,13 @@ import {
   type Project,
   type SearchHit,
   OPEN_CONVERSATION,
+  NAVIGATE,
 } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import type { Layout } from "../lib/layout";
 import { BentoTiles } from "../components/BentoTiles";
 import { setActiveConversation, setSharedModel, useChatShared } from "../lib/chatShared";
+import { center, type ProviderUsage } from "../lib/api";
 
 interface PaneState {
   key: number;
@@ -34,7 +36,35 @@ function ago(ms: number) {
 
 const ALL = "__all__";
 
+/** Today / Yesterday / Previous 7 days / Earlier, like the Claude and ChatGPT apps. */
+function groupOf(ms: number): string {
+  const d0 = new Date().setHours(0, 0, 0, 0);
+  if (ms >= d0) return "Today";
+  if (ms >= d0 - 86_400_000) return "Yesterday";
+  if (ms >= d0 - 7 * 86_400_000) return "Previous 7 days";
+  if (ms >= d0 - 30 * 86_400_000) return "Previous 30 days";
+  return "Earlier";
+}
+const goPage = (p: string) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: p }));
+const PIN_KEY = "omnex.pinnedChats";
+const PANEL_KEY = "omnex.chatPanel";
+function readPins(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(PIN_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+function untilText(ms: number) {
+  const d = ms - Date.now();
+  const h = Math.floor(d / 3_600_000), m = Math.max(1, Math.ceil((d % 3_600_000) / 60_000));
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
 import { ChatSidePanel } from "../components/ChatSidePanel";
+import { ContinueDialog, OPEN_HANDOFF } from "../components/ContinueDialog";
+import { PREFILL_COMPOSER } from "../components/MissionControl";
 
 export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWindow: boolean; layout?: Layout }) {
   const { settings, set } = useSettings();
@@ -51,6 +81,47 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
   const [confirm, setConfirm] = useState<{ kind: "one"; conv: Conversation } | { kind: "all" } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
+  const [pins, setPins] = useState<string[]>(readPins);
+  const togglePin = (id: string) =>
+    setPins((p) => {
+      const next = p.includes(id) ? p.filter((x) => x !== id) : [id, ...p].slice(0, 12);
+      try {
+        localStorage.setItem(PIN_KEY, JSON.stringify(next));
+      } catch {
+        /* storage unavailable */
+      }
+      return next;
+    });
+  const [panelOpen, setPanelOpen] = useState(() => {
+    try {
+      return localStorage.getItem(PANEL_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const togglePanel = () =>
+    setPanelOpen((o) => {
+      try {
+        localStorage.setItem(PANEL_KEY, o ? "0" : "1");
+      } catch {
+        /* storage unavailable */
+      }
+      return !o;
+    });
+  const [meter, setMeter] = useState<ProviderUsage[]>([]);
+  useEffect(() => {
+    const load = () => void center.usageMeter().then((u) => setMeter(Array.isArray(u) ? u : [])).catch(() => {});
+    load();
+    const t = window.setInterval(load, 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [handoff, setHandoff] = useState(false);
+  useEffect(() => {
+    const open = () => setHandoff(true);
+    window.addEventListener(OPEN_HANDOFF, open);
+    return () => window.removeEventListener(OPEN_HANDOFF, open);
+  }, []);
 
   const reload = useCallback(() => {
     api.conversations().then(setConversations).catch((e) => setNotice(errorText(e)));
@@ -109,7 +180,7 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
   }, [filter, active]);
 
   const visible = useMemo(
-    () => (active === ALL ? conversations : conversations.filter((c) => c.projectId === active)),
+    () => [...(active === ALL ? conversations : conversations.filter((c) => c.projectId === active))].sort((a, b) => b.updatedAt - a.updatedAt),
     [conversations, active],
   );
 
@@ -134,6 +205,16 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
       if (e.ctrlKey && e.key === "\\") {
         e.preventDefault();
         toggleSplit();
+      }
+      const host = document.querySelector(".chat-host");
+      if (host && (host as HTMLElement).offsetParent !== null && e.ctrlKey && !e.shiftKey && !e.altKey) {
+        if (e.key.toLowerCase() === "n") {
+          e.preventDefault();
+          setPaneConversation(focused, null);
+        } else if (e.key.toLowerCase() === "k") {
+          e.preventDefault();
+          searchRef.current?.focus();
+        }
       }
     };
     window.addEventListener("keydown", key);
@@ -202,7 +283,21 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
     }
   }
 
-  const showSide = settings.advancedMode && !secondaryWindow && (layout === "sidebar" || layout === "rail");
+  const showSide = panelOpen && !secondaryWindow && (layout === "sidebar" || layout === "rail");
+  const limitedNow = meter.filter((u) => u.limit && u.limit.resetAt > Date.now()).sort((a, b) => a.limit!.resetAt - b.limit!.resetAt);
+  const busiest = [...meter].sort((a, b) => b.requestsToday - a.requestsToday)[0];
+  const pinned = pins.map((id) => conversations.find((c) => c.id === id)).filter((c): c is Conversation => !!c);
+  const projectName = (id: string | undefined) => projects.find((p) => p.id === id)?.name;
+  const headerExtra = (
+    <>
+      <button className="btn btn-ghost" onClick={toggleSplit} title="Ask another AI side by side (Ctrl+\\)">⇉ {panes.length > 1 ? "Single view" : "Ask another AI"}</button>
+      {!secondaryWindow && <button className="btn btn-ghost" onClick={() => goPage("multi")} title="Compare 2–5 AIs with a judge">Compare AIs</button>}
+      <button className="btn btn-ghost" onClick={() => void openWindow()} title="Open another Omnex window" aria-label="New window">⧉</button>
+      {!secondaryWindow && (layout === "sidebar" || layout === "rail") && (
+        <button className={"btn btn-ghost" + (panelOpen ? " btn-active" : "")} onClick={togglePanel} title="Show or hide the chat panel" aria-label="Chat panel" aria-pressed={panelOpen}>◧</button>
+      )}
+    </>
+  );
   return (
     <div className={"chat-layout" + (layout === "topbar" ? " bento-grid" : "") + (showSide ? " with-side" : "")}>
       {layout === "topbar" && (
@@ -215,38 +310,57 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
         />
       )}
       <aside className="conv-list" aria-label="Conversations">
-        <div className="conv-list-title">
-          <span>{layout === "topbar" ? "Conversations" : "Chats"}</span>
-          <button className="link-btn" onClick={() => setPaneConversation(focused, null)}>
-            + New
+        <nav className="cl-menu" aria-label="Chat menu">
+          <button className="cl-item cl-new" onClick={() => setPaneConversation(focused, null)}>
+            <span aria-hidden>✎</span><span className="grow">New chat</span><kbd>Ctrl N</kbd>
           </button>
-        </div>
-        <div className="conv-list-head">
-          <select
-            className="select"
-            value={active}
-            onChange={(e) => void set("activeProject", e.target.value)}
-            aria-label="Project"
-            title="Project: new chats are created here"
-          >
-            {projects.map((p) => (
-              <option key={p.id} value={p.id}>
-                ▤ {p.name} ({p.conversationCount})
-              </option>
-            ))}
-            <option value={ALL}>All projects</option>
-          </select>
-          <button className="btn btn-primary btn-block" onClick={() => setPaneConversation(focused, null)}>
-            + New chat
-          </button>
-          <input
-            className="input"
-            placeholder="Search all messages"
-            value={filter}
-            onChange={(e) => setFilter(e.target.value)}
-            aria-label="Search messages"
-          />
-        </div>
+          {!secondaryWindow && (
+            <button className="cl-item cl-continue" onClick={() => setHandoff(true)} title="Continue a chat from Claude Code, Codex, Claude or ChatGPT">
+              <span aria-hidden>↺</span><span className="grow">Continue where you left off</span>
+            </button>
+          )}
+          <label className="cl-item cl-search-item">
+            <span aria-hidden>⌕</span>
+            <input ref={searchRef} className="cl-search" placeholder="Search chats" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Search chats and messages" />
+            {filter ? <button className="link-btn" onClick={() => setFilter("")} aria-label="Clear search">✕</button> : <kbd>Ctrl K</kbd>}
+          </label>
+          {!secondaryWindow && (
+            <>
+              <button className="cl-item" onClick={() => goPage("multi")}><span aria-hidden>⇉</span><span className="grow">Multi-AI compare</span></button>
+              <button className="cl-item" onClick={() => goPage("images")}><span aria-hidden>🖼</span><span className="grow">Images</span></button>
+              <button className="cl-item" onClick={() => goPage("documents")}><span aria-hidden>◫</span><span className="grow">Outputs & files</span></button>
+            </>
+          )}
+        </nav>
+        <div className="cl-scroll">
+        {hits === null && pinned.length > 0 && (
+          <>
+            <div className="cl-group">Pinned</div>
+            <ul className="conv-items">
+              {pinned.map((c) => (
+                <li key={c.id} className={"conv-item cl-pin" + (panes.some((p) => p.conversationId === c.id) ? " open" : "")}>
+                  <button className="conv-open" onClick={() => setPaneConversation(focused, c.id)}><span className="conv-title">📌 {c.title}</span></button>
+                  <button className="icon-btn" onClick={() => togglePin(c.id)} aria-label={`Unpin ${c.title}`} title="Unpin">✕</button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {hits === null && (
+          <>
+            <div className="cl-group">Projects</div>
+            <ul className="conv-items">
+              {[...projects.map((p) => ({ id: p.id, name: p.name, count: p.conversationCount })), { id: ALL, name: "All projects", count: conversations.length }].map((p) => (
+                <li key={p.id} className={"conv-item cl-project" + (active === p.id ? " open" : "")}>
+                  <button className="conv-open" onClick={() => void set("activeProject", p.id)} title={p.id === ALL ? "Show chats from every project" : "Show this project's chats; new chats are saved here"}>
+                    <span className="conv-title"><span className="muted" aria-hidden>{active === p.id ? "▾" : "▸"}</span> {p.name}</span>
+                  </button>
+                  <span className="cl-count">{p.count}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         {hits !== null ? (
           <ul className="conv-items">
             {hits.length === 0 && <li className="muted conv-empty">No messages match.</li>}
@@ -265,10 +379,14 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
         ) : (
           <ul className="conv-items">
             {visible.length === 0 && <li className="muted conv-empty">No conversations yet.</li>}
-            {visible.map((c) => {
+            {visible.map((c, idx) => {
               const openIn = panes.findIndex((p) => p.conversationId === c.id);
+              const group = groupOf(c.updatedAt);
+              const head = idx === 0 || groupOf(visible[idx - 1].updatedAt) !== group;
               return (
-                <li key={c.id} className={"conv-item" + (openIn >= 0 ? " open" : "")}>
+                <Fragment key={c.id}>
+                {head && <li className="cl-group" aria-hidden>{group}</li>}
+                <li className={"conv-item" + (openIn >= 0 ? " open" : "")}>
                   {renaming?.id === c.id ? (
                     <input
                       className="input"
@@ -296,6 +414,9 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
                       </span>
                     </button>
                   )}
+                  <button className="icon-btn" onClick={() => togglePin(c.id)} aria-label={`${pins.includes(c.id) ? "Unpin" : "Pin"} ${c.title}`} title={pins.includes(c.id) ? "Unpin" : "Pin to the top"}>
+                    📌
+                  </button>
                   <button
                     className="icon-btn danger"
                     onClick={() => setConfirm({ kind: "one", conv: c })}
@@ -305,19 +426,28 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
                     🗑
                   </button>
                 </li>
+                </Fragment>
               );
             })}
           </ul>
         )}
-        {conversations.length > 0 && (
-          <button className="btn btn-ghost btn-sm danger-text" onClick={() => setConfirm({ kind: "all" })}>
+        {conversations.length > 0 && settings.advancedMode && (
+          <button className="btn btn-ghost btn-sm danger-text cl-delete-all" onClick={() => setConfirm({ kind: "all" })}>
             Delete all conversations
+          </button>
+        )}
+        </div>
+        {!secondaryWindow && (
+          <button className="cl-usage" onClick={() => goPage("usage")} title="Limits & resets">
+            <span className={"cl-dot " + (limitedNow.length ? "tone-warn" : "tone-ok")} aria-hidden>●</span>
+            <span className="grow ell">{limitedNow[0] ? `${limitedNow[0].label.replace(/ \(your subscription\)/i, "")} out of usage` : busiest?.requestsToday ? `${busiest.label.replace(/ \(your subscription\)/i, "")} · ${busiest.requestsToday} today` : "Every AI available"}</span>
+            <span className="muted small">{limitedNow[0] ? untilText(limitedNow[0].limit!.resetAt) : "→"}</span>
           </button>
         )}
       </aside>
 
       <div className="chat-main">
-        <div className="toolbar">
+        <div className="toolbar" hidden={panes.length === 1}>
           <div className="toolbar-title">
             {secondaryWindow ? "AI Chat (extra window)" : "AI Chat"}
             {activeProject && active !== "default" && <span className="muted small"> · {activeProject.name}</span>}
@@ -343,7 +473,7 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
               conversationId={p.conversationId}
               conversations={conversations}
               defaultModel={i === 0 ? projectDefault : p.defaultModel}
-              focused={panes.length > 1 && focused === i}
+              focused={panes.length > 1 ? focused === i : true}
               onFocus={() => setFocused(i)}
               onSelect={(id) => setPaneConversation(i, id)}
               newConversation={newConversation}
@@ -351,6 +481,8 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
               onModelKeyChange={liftedModel && i === 0 ? liftedModel[1] : undefined}
               sendBoth={panes.length > 1 && sendBoth}
               onToggleSendBoth={panes.length > 1 ? () => setSendBoth((s) => !s) : undefined}
+              projectName={projectName(conversations.find((c) => c.id === p.conversationId)?.projectId ?? (active === ALL ? "default" : active))}
+              headerExtra={panes.length === 1 || i === panes.length - 1 ? headerExtra : undefined}
               actions={{
                 onBranch: (mid) => void branch(i, p.conversationId, mid),
                 onRemember: (text) => void remember(p.conversationId, text),
@@ -368,7 +500,18 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
         </div>
       </div>
 
-      {showSide && <ChatSidePanel />}
+      {handoff && (
+        <ContinueDialog
+          onClose={() => setHandoff(false)}
+          onContinue={(text, title) => {
+            setHandoff(false);
+            setPaneConversation(focused, null);
+            window.setTimeout(() => window.dispatchEvent(new CustomEvent(PREFILL_COMPOSER, { detail: text })), 120);
+            setNotice(`Context from "${title}" is in the message box. Check it, pick an AI and send.`);
+          }}
+        />
+      )}
+      {showSide && <ChatSidePanel projectName={projectName(conversations.find((c) => c.id === panes[focused]?.conversationId)?.projectId ?? (active === ALL ? "default" : active))} />}
 
       {confirm && (
         <ConfirmDialog

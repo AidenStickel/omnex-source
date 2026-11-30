@@ -28,7 +28,7 @@ export function GitHubPage() {
   const [notice, setNotice] = useState("");
   const generation = useRef(0);
   const dirty = view?.kind === "file" && draft !== view.content;
-  const refreshSkills = () => invoke<Skill[]>("github_skills").then(setSkills);
+  const refreshSkills = () => invoke<Skill[]>("github_skills").then((s) => setSkills(Array.isArray(s) ? s : []));
   const reset = () => { generation.current++; setAccount(""); setRepos([]); setNextPage(1); setMore(true); setRepo(null); setView(null); setDraft(""); setReview(false); setNotice(""); };
   useEffect(() => {
     void refreshSkills().catch(e => setError(errorText(e)));
