@@ -314,6 +314,13 @@ async fn claude_hook_route(AxState(ctx): AxState<Ctx>, h: HeaderMap, Json(ev): J
     StatusCode::OK
 }
 
+/// 5.8 (N106): Claude Code's status line (the reply is printed in the terminal).
+async fn status_line_route(AxState(ctx): AxState<Ctx>, h: HeaderMap, body: String) -> (StatusCode, String) {
+    if !authorized(&ctx, &h) { return (StatusCode::UNAUTHORIZED, String::new()); }
+    let session: Value = serde_json::from_str(&body).unwrap_or(Value::Null);
+    (StatusCode::OK, crate::status_line::current(&session))
+}
+
 /// 5.8 (N100): a Claude Code permission prompt; the reply body is the hook's answer ("" = ask in the terminal).
 async fn claude_permission_route(AxState(ctx): AxState<Ctx>, h: HeaderMap, Json(ev): Json<Value>) -> (StatusCode, String) {
     if !authorized(&ctx, &h) { return (StatusCode::UNAUTHORIZED, String::new()); }
@@ -345,6 +352,7 @@ pub fn start(app: AppHandle) {
         .route("/v1/logs", post(logs_route))
         .route("/hooks/claude", post(claude_hook_route))
         .route("/hooks/claude/permission", post(claude_permission_route))
+        .route("/statusline", post(status_line_route))
         .route("/hooks/codex", post(codex_hook_route))
         .with_state(ctx);
     tauri::async_runtime::spawn(async move {
@@ -370,12 +378,25 @@ fn tag_connected_folders(app: &AppHandle) {
         let Ok(text) = std::fs::read_to_string(&f) else { continue };
         let Ok(mut cur) = serde_json::from_str::<Value>(&text) else { continue };
         let tagged = with_account_tag(&mut cur, &account);
-        let next = with_permission_hook(&mut tagged.clone().unwrap_or(cur)).or(tagged);
+        let permission = with_permission_hook(&mut tagged.clone().unwrap_or(cur.clone())).or(tagged);
+        let next = with_status_line(&mut permission.clone().unwrap_or(cur)).or(permission);
         if let Some(next) = next {
             backup(&f);
             let _ = std::fs::write(&f, serde_json::to_string_pretty(&next).unwrap_or_default());
         }
     }
+}
+
+/// 5.8 (N106): folders connected before 5.8 get Omnex's status line (when they have none), with the
+/// port and key of Omnex's own Stop hook. None when there is nothing to add.
+fn with_status_line(s: &mut Value) -> Option<Value> {
+    if s.get("statusLine").is_some() { return None; }
+    let stop = s.pointer("/hooks/Stop")?.as_array()?.iter().find(|g| g.to_string().contains(MARK))?;
+    let cmd = stop.pointer("/hooks/0/command")?.as_str()?;
+    let port: u16 = cmd.split("http://127.0.0.1:").nth(1)?.split('/').next()?.parse().ok()?;
+    let secret = cmd.split("Bearer ").nth(1)?.split('\\').next()?.split('"').next()?.to_string();
+    s.as_object_mut()?.insert("statusLine".into(), json!({ "type": "command", "command": status_command(port, &secret), "padding": 0 }));
+    Some(s.clone())
 }
 
 /// 5.8 (N100): folders connected before 5.8 get the PermissionRequest hook, copied from Omnex's own Stop hook
@@ -426,6 +447,11 @@ fn cli_dirs(db: &Db) -> (Vec<(PathBuf, String)>, Vec<PathBuf>) {
         if a.provider == "claude-cli" { claude.push((dir, a.id)) } else if a.provider == "codex-cli" { codex.push(dir) }
     }
     (claude, codex)
+}
+
+/// 5.8 (N106): prints Omnex's line; prints "Omnex" alone when Omnex isn't running.
+fn status_command(port: u16, secret: &str) -> String {
+    format!("curl -s -m 1 -X POST -H \"Authorization: Bearer {secret}\" --data-binary @- http://127.0.0.1:{port}/statusline || echo Omnex")
 }
 
 fn hook_command(port: u16, secret: &str, path: &str) -> String {
@@ -481,6 +507,13 @@ pub fn claude_settings(mut s: Value, port: u16, secret: &str, account: &str, on:
             }
         }
         if hooks.get("PermissionRequest").and_then(Value::as_array).is_some_and(|a| a.is_empty()) { hooks.remove("PermissionRequest"); }
+    }
+    // 5.8 (N106): Omnex's status line, only when there's no status line of your own.
+    let ours = |v: &Value| v.pointer("/command").and_then(Value::as_str).is_some_and(|c| c.contains("/statusline") && c.contains("127.0.0.1:47"));
+    let obj = s.as_object_mut().unwrap();
+    if obj.get("statusLine").is_some_and(ours) { obj.remove("statusLine"); }
+    if on && !obj.contains_key("statusLine") {
+        obj.insert("statusLine".into(), json!({ "type": "command", "command": status_command(port, secret), "padding": 0 }));
     }
     if s.get("hooks").and_then(Value::as_object).is_some_and(|h| h.is_empty()) { s.as_object_mut().unwrap().remove("hooks"); }
     s
@@ -644,6 +677,15 @@ mod tests {
         let up = with_permission_hook(&mut old).unwrap();
         assert_eq!(up["hooks"]["PermissionRequest"], on["hooks"]["PermissionRequest"]);
         assert!(with_permission_hook(&mut up.clone()).is_none());
+        // 5.8 (N106): status line added, removed on disconnect, never over the person's own.
+        assert!(on["statusLine"]["command"].as_str().unwrap().contains("/statusline"));
+        assert!(off.get("statusLine").is_none());
+        let theirs = claude_settings(json!({"statusLine": {"type": "command", "command": "my-line"}}), 47318, "sec", "default", true);
+        assert_eq!(theirs["statusLine"]["command"], "my-line");
+        let mut old2 = on.clone();
+        old2.as_object_mut().unwrap().remove("statusLine");
+        let up2 = with_status_line(&mut old2).unwrap();
+        assert_eq!(up2["statusLine"], on["statusLine"]);
     }
 
     #[test]

@@ -3,6 +3,7 @@ mod artifacts;
 mod approvals;
 mod mcp;
 mod shared_memory;
+mod status_line;
 mod metrics;
 mod telemetry;
 mod insights;

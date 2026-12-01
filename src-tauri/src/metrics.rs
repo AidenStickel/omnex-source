@@ -331,6 +331,7 @@ pub fn start(app: AppHandle) {
             let plans = tauri::async_runtime::block_on(crate::plan_usage::plan_usage(app.clone(), false)).unwrap_or_default();
             let db = app.state::<Db>();
             let live = crate::live_usage::poll_all(&db);
+            crate::status_line::remember(&plans);
             crate::insights::tick(&app, &plans, &live);
             let readings = flush(&db);
             let now = now_ms();
