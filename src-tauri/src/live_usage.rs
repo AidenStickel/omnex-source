@@ -155,8 +155,10 @@ pub fn claude_window(model: Option<&str>, used: u64) -> u64 {
     if used > 200_000 || model.is_some_and(|m| m.contains("1m")) { 1_000_000 } else { 200_000 }
 }
 
+/// The last folder in a path, for both Windows (`C:\Code\app`) and macOS/Linux (`/Users/me/app`) paths,
+/// whichever computer wrote the log.
 fn folder_name(p: &str) -> Option<String> {
-    Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).or_else(|| Some(p.to_string()))
+    p.rsplit(['/', '\\']).find(|s| !s.is_empty()).map(str::to_string)
 }
 
 // ---------- incremental tracking ----------
@@ -418,6 +420,13 @@ mod tests {
             let c = u.current.as_ref();
             println!("{p}: available={} today={} turns={} sessions={} ctx={:?}/{:?} model={:?} streaming={} first read {:?}, next {:?}", u.available, u.today.total, u.turns_today, u.sessions_today, c.map(|c| c.context_used), c.and_then(|c| c.context_window), c.and_then(|c| c.model.clone()), u.streaming, first, t.elapsed());
         }
+    }
+
+    #[test]
+    fn folder_names_from_any_platform() {
+        assert_eq!(folder_name(r"C:\Code\omnex").as_deref(), Some("omnex"));
+        assert_eq!(folder_name("/Users/me/api/").as_deref(), Some("api"));
+        assert_eq!(folder_name("").as_deref(), None);
     }
 
     #[test]
