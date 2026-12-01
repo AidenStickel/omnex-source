@@ -20,6 +20,54 @@ const GROUPS: [string, string, (k: string) => boolean][] = [
 ];
 const STATUS: Record<string, string> = { waiting: "Waiting for you", tool: "Using a tool", working: "Working", idle: "Idle", finished: "Finished" };
 
+interface PendingPermission { id: string; sessionId: string; tool: string; summary: string; project: string | null; account: string; at: number }
+
+/** 5.8 (N100): Claude Code permission prompts answered here (approvals.rs), plus the on/off switch for this computer. */
+function AgentPermissions() {
+  const [list, setList] = useState<PendingPermission[]>([]);
+  const [on, setOn] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    const load = () => void invoke<PendingPermission[]>("agent_permissions").then(setList).catch(() => {});
+    load();
+    invoke<Record<string, string>>("settings_get_all").then((s) => setOn(s["device.remoteApproval"] === "1")).catch(() => {});
+    const un = listen("omnex://agent-permissions", load);
+    const t = window.setInterval(load, 5000);
+    return () => { void un.then((f) => f()); window.clearInterval(t); };
+  }, []);
+  const toggle = async (v: boolean) => {
+    setOn(v);
+    await invoke("settings_set", { key: "device.remoteApproval", value: v ? "1" : "0" }).catch((e) => setMsg(errorText(e)));
+  };
+  const decide = async (p: PendingPermission, allow: boolean) => {
+    setMsg(null);
+    try {
+      await invoke("agent_permission_decide", { id: p.id, allow });
+      setList((l) => l.filter((x) => x.id !== p.id));
+    } catch (e) { setMsg(errorText(e)); }
+  };
+  return (
+    <div className="card inbox-perms">
+      <div className="row">
+        <h3 className="grow">Claude Code permission requests{list.length ? ` (${list.length})` : ""}</h3>
+        <label className="row toggle small" title="When on, Claude Code waits up to about 2 minutes for your Allow or Deny here before asking in the terminal. Off: it asks in the terminal right away.">
+          <input type="checkbox" checked={on} onChange={(e) => void toggle(e.target.checked)} /> Approve from Omnex
+        </label>
+      </div>
+      {!list.length && <p className="muted small">{on ? "Nothing waiting. When Claude Code asks to run a command or edit a file, it shows up here for about 2 minutes (then it asks in the terminal)." : "Off: Claude Code asks in its terminal as usual. Turn this on to answer from Omnex, for example while you're away from the terminal. Needs Claude Code connected (Usage & Stats → Data health)."}</p>}
+      {list.map((p) => (
+        <div key={p.id} className="inbox-item urgent" style={{ ["--ai" as string]: aiColor("claude-cli") }}>
+          <span className="ai-dot" style={{ background: aiColor("claude-cli") }} />
+          <span className="grow"><b>{p.summary}</b><small className="muted">{[p.project, p.account === "default" ? "this computer's sign-in" : p.account, timeAgo(p.at)].filter(Boolean).join(" · ")}</small></span>
+          <button className="btn btn-sm" onClick={() => void decide(p, false)}>Deny</button>
+          <button className="btn btn-primary btn-sm" onClick={() => void decide(p, true)}>Allow</button>
+        </div>
+      ))}
+      {msg && <p className="small tone-warn">{msg}</p>}
+    </div>
+  );
+}
+
 export function InboxPage() {
   const [items, setItems] = useState<OmnexNotification[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -54,6 +102,8 @@ export function InboxPage() {
       </div>
       <p className="muted">Everything that needs you, from every AI: approvals, agents waiting for permission, finished runs and alerts.</p>
       {err && <p className="small tone-warn">{err}</p>}
+
+      <AgentPermissions />
 
       {(approvals.length > 0 || waiting.length > 0) && (
         <div className="card inbox-waiting">

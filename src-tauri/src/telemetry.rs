@@ -314,6 +314,14 @@ async fn claude_hook_route(AxState(ctx): AxState<Ctx>, h: HeaderMap, Json(ev): J
     StatusCode::OK
 }
 
+/// 5.8 (N100): a Claude Code permission prompt; the reply body is the hook's answer ("" = ask in the terminal).
+async fn claude_permission_route(AxState(ctx): AxState<Ctx>, h: HeaderMap, Json(ev): Json<Value>) -> (StatusCode, String) {
+    if !authorized(&ctx, &h) { return (StatusCode::UNAUTHORIZED, String::new()); }
+    let profiles = crate::accounts::cli_profiles(&ctx.app.state::<Db>()).unwrap_or_default().into_iter().map(|(a, p)| (a.id, p)).collect::<Vec<_>>();
+    let account = account_for_transcript(ev.get("transcript_path").and_then(Value::as_str), &profiles);
+    (StatusCode::OK, crate::approvals::request(&ctx.app, &ev, &account).await)
+}
+
 async fn codex_hook_route(AxState(ctx): AxState<Ctx>, h: HeaderMap, Json(ev): Json<Value>) -> StatusCode {
     if !authorized(&ctx, &h) { return StatusCode::UNAUTHORIZED; }
     let account = active_account("codex-cli");
@@ -336,6 +344,7 @@ pub fn start(app: AppHandle) {
         .route("/v1/metrics", post(metrics_route))
         .route("/v1/logs", post(logs_route))
         .route("/hooks/claude", post(claude_hook_route))
+        .route("/hooks/claude/permission", post(claude_permission_route))
         .route("/hooks/codex", post(codex_hook_route))
         .with_state(ctx);
     tauri::async_runtime::spawn(async move {
@@ -360,11 +369,29 @@ fn tag_connected_folders(app: &AppHandle) {
         let f = d.join("settings.json");
         let Ok(text) = std::fs::read_to_string(&f) else { continue };
         let Ok(mut cur) = serde_json::from_str::<Value>(&text) else { continue };
-        if let Some(next) = with_account_tag(&mut cur, &account) {
+        let tagged = with_account_tag(&mut cur, &account);
+        let next = with_permission_hook(&mut tagged.clone().unwrap_or(cur)).or(tagged);
+        if let Some(next) = next {
             backup(&f);
             let _ = std::fs::write(&f, serde_json::to_string_pretty(&next).unwrap_or_default());
         }
     }
+}
+
+/// 5.8 (N100): folders connected before 5.8 get the PermissionRequest hook, copied from Omnex's own Stop hook
+/// (same port and key). None when there is nothing to add.
+fn with_permission_hook(s: &mut Value) -> Option<Value> {
+    let hooks = s.get("hooks")?;
+    if hooks.get("PermissionRequest").is_some_and(|v| v.to_string().contains(MARK)) { return None; }
+    let stop = hooks.get("Stop")?.as_array()?.iter().find(|g| g.to_string().contains(MARK))?;
+    let cmd = stop.pointer("/hooks/0/command")?.as_str()?;
+    if !cmd.contains("/hooks/claude ") { return None; }
+    let wait = crate::approvals::WAIT_SECS;
+    let cmd = cmd.replace("/hooks/claude ", "/hooks/claude/permission ").replace("-m 2 ", &format!("-m {} ", wait + 5));
+    let entry = json!({ "matcher": "*", "hooks": [{ "type": "command", "command": cmd, "timeout": wait + 10 }], MARK: true });
+    let list = s["hooks"].as_object_mut()?.entry("PermissionRequest").or_insert_with(|| json!([]));
+    list.as_array_mut()?.push(entry);
+    Some(s.clone())
 }
 
 /// The settings with the account tag added to Omnex's telemetry headers, or None when there is nothing to add.
@@ -402,7 +429,12 @@ fn cli_dirs(db: &Db) -> (Vec<(PathBuf, String)>, Vec<PathBuf>) {
 }
 
 fn hook_command(port: u16, secret: &str, path: &str) -> String {
-    format!("curl -s -m 2 -X POST -H \"Authorization: Bearer {secret}\" -H \"Content-Type: application/json\" --data-binary @- http://127.0.0.1:{port}{path} || exit 0")
+    hook_command_wait(port, secret, path, 2)
+}
+
+/// Same, waiting up to `secs` for Omnex's answer (5.8: permission requests wait for Allow or Deny).
+fn hook_command_wait(port: u16, secret: &str, path: &str, secs: u64) -> String {
+    format!("curl -s -m {secs} -X POST -H \"Authorization: Bearer {secret}\" -H \"Content-Type: application/json\" --data-binary @- http://127.0.0.1:{port}{path} || exit 0")
 }
 
 const HOOK_EVENTS: [&str; 8] = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "SessionEnd", "PreCompact"];
@@ -439,6 +471,16 @@ pub fn claude_settings(mut s: Value, port: u16, secret: &str, account: &str, on:
             }
             if hooks.get(ev).and_then(Value::as_array).is_some_and(|a| a.is_empty()) { hooks.remove(ev); }
         }
+        // 5.8 (N100): permission prompts can be answered in Omnex (approvals.rs). Answers at once with no
+        // decision unless "Approve from Omnex" is on, so the terminal prompt isn't delayed.
+        let list = hooks.entry("PermissionRequest").or_insert_with(|| json!([]));
+        if let Some(arr) = list.as_array_mut() {
+            arr.retain(|g| !g.to_string().contains(MARK));
+            if on {
+                arr.push(json!({ "matcher": "*", "hooks": [{ "type": "command", "command": hook_command_wait(port, secret, "/hooks/claude/permission", crate::approvals::WAIT_SECS + 5), "timeout": crate::approvals::WAIT_SECS + 10 }], MARK: true }));
+            }
+        }
+        if hooks.get("PermissionRequest").and_then(Value::as_array).is_some_and(|a| a.is_empty()) { hooks.remove("PermissionRequest"); }
     }
     if s.get("hooks").and_then(Value::as_object).is_some_and(|h| h.is_empty()) { s.as_object_mut().unwrap().remove("hooks"); }
     s
@@ -590,8 +632,18 @@ mod tests {
         assert_eq!(on["hooks"]["PreToolUse"][0]["matcher"], "*");
         let twice = claude_settings(on.clone(), 47318, "sec", "default", true);
         assert_eq!(twice, on, "connecting twice changes nothing");
-        let off = claude_settings(on, 47318, "sec", "default", false);
+        let off = claude_settings(on.clone(), 47318, "sec", "default", false);
         assert_eq!(off, mine, "disconnect restores the original settings");
+        // 5.8 (N100): the permission hook waits for Omnex's answer.
+        let ph = on["hooks"]["PermissionRequest"][0]["hooks"][0].clone();
+        assert!(ph["command"].as_str().unwrap().contains("/hooks/claude/permission"));
+        assert!(ph["timeout"].as_u64().unwrap() > crate::approvals::WAIT_SECS);
+        // Folders connected before 5.8 get it once, from the Stop hook.
+        let mut old = on.clone();
+        old["hooks"].as_object_mut().unwrap().remove("PermissionRequest");
+        let up = with_permission_hook(&mut old).unwrap();
+        assert_eq!(up["hooks"]["PermissionRequest"], on["hooks"]["PermissionRequest"]);
+        assert!(with_permission_hook(&mut up.clone()).is_none());
     }
 
     #[test]

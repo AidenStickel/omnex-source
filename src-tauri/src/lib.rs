@@ -1,5 +1,6 @@
 mod studio;
 mod artifacts;
+mod approvals;
 mod metrics;
 mod telemetry;
 mod insights;
@@ -156,6 +157,8 @@ pub fn run() {
             commands::conversation_options,
             commands::temporary_purge,
             artifacts::artifact_put,
+            approvals::agent_permissions,
+            approvals::agent_permission_decide,
             commands::conversation_rename,
             commands::conversation_set_model,
             commands::conversation_delete,

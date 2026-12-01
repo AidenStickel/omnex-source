@@ -1345,7 +1345,8 @@ fn migrate(conn: &mut Connection) -> AppResult<()> {
 
 /// 5.8 (N56): copies an assistant message into message_versions, anchored to the user message before it.
 fn keep_version(tx: &rusqlite::Transaction<'_>, conversation_id: &str, assistant_id: &str) -> AppResult<()> {
-    let row: Option<(String, Option<String>, Option<String>, i64, i64)> = tx
+    type Row = (String, Option<String>, Option<String>, i64, i64);
+    let row: Option<Row> = tx
         .query_row("SELECT content, provider_id, model, created_at, rowid FROM messages WHERE id = ?1", [assistant_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
         .optional()?;
     let Some((content, provider, model, created, rowid)) = row else { return Ok(()) };

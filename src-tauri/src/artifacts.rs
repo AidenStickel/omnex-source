@@ -9,7 +9,8 @@ use std::{borrow::Cow, collections::HashMap, sync::Mutex};
 const MAX_BYTES: usize = 2 * 1024 * 1024;
 const MAX_KEPT: usize = 40;
 
-static STORE: Mutex<Option<(Vec<String>, HashMap<String, String>)>> = Mutex::new(None);
+type Store = Option<(Vec<String>, HashMap<String, String>)>;
+static STORE: Mutex<Store> = Mutex::new(None);
 
 /// What the frame may do: inline scripts and styles of the artifact itself, data: images and fonts. Nothing else.
 pub const POLICY: &str = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
