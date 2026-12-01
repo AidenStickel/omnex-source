@@ -23,6 +23,9 @@ export const UPDATES = [
       ["export", "N83", "CSV and JSON export", "Export any table or chart, plus a full metrics dump.", "S"],
       ["menu", "N84", "Menu quick tiles and account shortcut", "Pin your own four quick tiles, a one-line description on each menu place, and a keyboard shortcut to switch accounts.", "S"],
       ["multidelete", "N52"],
+      // Owner request (2026-11-30), not from the recommendations report.
+      ["versions", "N123", "Version switcher (developer)", "A developer toggle that lists every Omnex version already on this PC (past builds and installers) plus the latest local build. Pick one and Omnex closes and relaunches as that version, with no install, update or downgrade. Each version gets data it can read: a newer database is never opened by an older version; the switcher uses a separate copy restored from the newest compatible backup, so switching back and forth keeps your real data safe.", "M", "owner"],
+      ["downgrade", "N124", "Downgrade from GitHub", "Pick any earlier release from GitHub and Omnex downloads that version (signature-checked like every update), installs it or keeps it ready to run from the version switcher, so an older version works even if it was never on this PC.", "M", "owner"],
     ],
   },
   {

@@ -23,11 +23,11 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const PHASE1 = ["N68", "N69", "N70", "N71", "N72", "N73", "N74", "N75"];
 const byKey = new Map();
 for (const u of UPDATES) for (const f of u.features) {
-  const [key, id, title, desc, size] = f;
+  const [key, id, title, desc, size, origin] = f;
   if (byKey.has(key)) throw new Error(`duplicate key ${key}`);
   const existing = data.features[id];
   if (!title && !existing) throw new Error(`${key}: ${id} is not in roadmap.json`);
-  byKey.set(key, { key, id: String(id), title: title ?? existing[0], desc: desc ?? existing[1], size: size ?? "M", update: u.id, carried: !title && !PHASE1.includes(String(id)), covers: [] });
+  byKey.set(key, { key, id: String(id), title: title ?? existing[0], desc: desc ?? existing[1], size: size ?? "M", update: u.id, carried: !title && !PHASE1.includes(String(id)), owner: origin === "owner", covers: [] });
 }
 
 // ---------- coverage ----------
@@ -54,7 +54,7 @@ check("Design", R.DESIGN.map((x) => x[0]), COVER.DESIGN);
 check("Engineering", R.ENGINEERING.map((x) => x[0]), COVER.ENGINEERING);
 check("Growth", R.GROWTH.map((x) => x[0]), COVER.GROWTH);
 check("Quick win", R.QUICK_WINS, COVER.QUICK_WINS);
-for (const f of byKey.values()) if (!f.carried && !f.covers.length) problems.push(`new feature ${f.id} ${f.title} covers nothing from the recommendations`);
+for (const f of byKey.values()) if (!f.carried && !f.owner && !f.covers.length) problems.push(`new feature ${f.id} ${f.title} covers nothing from the recommendations`);
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
 const totalItems = [...byKey.values()].reduce((a, f) => a + f.covers.length, 0);
 const itemCount = R.TOP20.length + R.AUDIT.reduce((a, x) => a + x.items.length, 0) + R.WIDGETS.length + R.TRACKING.reduce((a, c) => a + c.rows.length, 0)
@@ -91,7 +91,7 @@ const updateSection = (u) => {
   <div class="uh"><div class="ver">${esc(u.id)}</div><div><div class="kick">UPDATE ${UPDATES.indexOf(u) + 1} OF 4</div><h2>${esc(u.name)}</h2></div></div>
   <p class="goal">${esc(u.goal)}</p>
   <div class="facts"><span><b>${fs.length}</b> features</span><span><b>${fs.reduce((a, f) => a + f.covers.length, 0)}</b> recommendation items</span><span>${counts.L} large · ${counts.M} medium · ${counts.S} small</span></div>
-  ${fs.map((f) => `<div class="feat"><div class="fh"><code>${esc(f.id)}</code><b>${esc(f.title)}</b><span class="grow"></span>${f.carried ? '<span class="pill carried">Already planned</span>' : ""}<span class="pill sz-${f.size}">${SZ[f.size]}</span></div>
+  ${fs.map((f) => `<div class="feat"><div class="fh"><code>${esc(f.id)}</code><b>${esc(f.title)}</b><span class="grow"></span>${f.carried ? '<span class="pill carried">Already planned</span>' : ""}${f.owner ? '<span class="pill owner">Your request</span>' : ""}<span class="pill sz-${f.size}">${SZ[f.size]}</span></div>
     <p>${esc(f.desc)}</p>${f.covers.length ? `<p class="from"><b>From the recommendations:</b> ${f.covers.map(esc).join(" · ")}</p>` : ""}</div>`).join("")}
   <div class="exit"><b>Done when:</b> ${esc(u.exit)}</div>
 </div>`;
@@ -133,7 +133,7 @@ p { margin: 3px 0 6px; }
 .grow { flex: 1; }
 .pill { font-size: 7.6pt; font-weight: 700; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
 .sz-S { background: #dcfce7; color: #166534; } .sz-M { background: #fef9c3; color: #854d0e; } .sz-L { background: #fee2e2; color: #991b1b; }
-.carried { background: #e0f2fe; color: #075985; }
+.carried { background: #e0f2fe; color: #075985; } .owner { background: #fce7f3; color: #9d174d; }
 .from { font-size: 8.6pt; color: #6b6588; }
 .exit { background: #ecfdf5; border-radius: 10px; padding: 8px 12px; margin-top: 10px; font-size: 9.6pt; page-break-inside: avoid; }
 .note { background: #f8f7fe; border-left: 4px solid #8b6cf6; padding: 8px 12px; border-radius: 6px; margin: 8px 0; }
