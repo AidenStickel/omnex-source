@@ -5,6 +5,7 @@ mod mcp;
 mod shared_memory;
 mod status_line;
 mod habits;
+mod replay;
 mod metrics;
 mod telemetry;
 mod insights;
@@ -166,6 +167,7 @@ pub fn run() {
             gateway::memory_suggest,
             mcp::mcp_list,
             habits::habits,
+            replay::session_replay,
             habits::automation_stats,
             images::chat_image,
             images::image_read,

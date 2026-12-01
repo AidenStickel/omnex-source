@@ -412,6 +412,12 @@ pub struct SessionRow {
     pub session: LiveSession,
 }
 
+/// 5.8 (N101): the log file of a session the trackers know.
+pub fn session_file(session_id: &str) -> Option<PathBuf> {
+    let g = STATE.lock().ok()?;
+    g.as_ref()?.values().flat_map(|t| t.files.iter()).find(|(_, f)| f.session.id == session_id).map(|(p, _)| p.clone())
+}
+
 /// Sessions written to since `since` (ms), newest first (from the trackers the live loop keeps up to date).
 pub fn sessions(since: i64) -> Vec<SessionRow> {
     let Ok(g) = STATE.lock() else { return vec![] };

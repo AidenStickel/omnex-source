@@ -75,10 +75,40 @@ interface AgentRow {
 }
 const fmtK = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
 
+interface Step { ts: number; kind: string; text: string; tokens: number | null }
+
+/** 5.8 (N101): step-by-step timeline of one session. */
+function Replay(props: { row: AgentRow; onClose: () => void }) {
+  const [steps, setSteps] = useState<Step[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { invoke<Step[]>("session_replay", { providerId: props.row.providerId, sessionId: props.row.session.id }).then(setSteps).catch((e) => setErr(errorText(e))); }, [props.row]);
+  const icon: Record<string, string> = { prompt: "You", reply: "AI", tool: "Tool", tokens: "Tokens" };
+  return (
+    <div className="modal-backdrop" onMouseDown={props.onClose}>
+      <div className="modal replay" role="dialog" aria-modal="true" aria-label="Session replay" onMouseDown={(e) => e.stopPropagation()}>
+        <div className="row"><h2 className="grow">{props.row.session.project ?? "Session"} · replay</h2><button className="btn btn-sm" onClick={props.onClose}>Close</button></div>
+        {err && <p className="small tone-warn">{err}</p>}
+        {!steps && !err && <p className="muted small">Reading the session…</p>}
+        <div className="replay-list">
+          {steps?.filter((s) => s.kind !== "tokens").map((s, i) => (
+            <div key={i} className={"replay-step rs-" + s.kind}>
+              <span className="rs-kind">{icon[s.kind] ?? s.kind}</span>
+              <span className="grow">{s.text}</span>
+              <span className="small muted">{s.ts ? new Date(s.ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""}{s.tokens ? ` · ${fmtK(s.tokens)} out` : ""}</span>
+            </div>
+          ))}
+        </div>
+        {steps && <p className="small muted">{steps.filter((s) => s.kind === "prompt").length} prompts · {steps.filter((s) => s.kind === "tool").length} tool calls</p>}
+      </div>
+    </div>
+  );
+}
+
 /** 5.8 (N99): every Claude Code and Codex session from the last day, on every account, with Resume. */
 function AgentsCard() {
   const [rows, setRows] = useState<AgentRow[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  const [replay, setReplay] = useState<AgentRow | null>(null);
   useEffect(() => {
     const load = () => void invoke<AgentRow[]>("agent_sessions").then(setRows).catch(() => {});
     load();
@@ -103,11 +133,13 @@ function AgentsCard() {
                 {r.detail ? ` · ${r.detail}` : ""}
               </small>
             </span>
+            <button className="btn btn-sm btn-ghost" title="See this session step by step" onClick={() => setReplay(r)}>Replay</button>
             <button className="btn btn-sm" title="Open this session in a terminal" onClick={() => void invoke("agent_resume", { providerId: r.providerId, accountId: r.accountId, sessionId: r.session.id }).catch((e) => setMsg(errorText(e)))}>Resume</button>
           </div>
         );
       })}
       {msg && <p className="small tone-warn">{msg}</p>}
+      {replay && <Replay row={replay} onClose={() => setReplay(null)} />}
     </div>
   );
 }
