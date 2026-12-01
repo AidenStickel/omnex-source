@@ -74,6 +74,12 @@ pub fn apply_line(line: &str, on_delta: &mut (dyn FnMut(&str) + Send)) -> Result
         on_delta(t);
     }
     if v.get("done").and_then(Value::as_bool) == Some(true) {
+        // 5.7 (N81): local speed and tokens in the usage history.
+        if let (Some(n), Some(d)) = (v.get("eval_count").and_then(Value::as_f64), v.get("eval_duration").and_then(Value::as_f64)) {
+            let now = crate::storage::now_ms();
+            crate::metrics::add(now, "ollama", "default", "local.tokens", n + v.get("prompt_eval_count").and_then(Value::as_f64).unwrap_or(0.0), "ollama");
+            if d > 0.0 { crate::metrics::gauge(now, "ollama", "default", "local.tok_per_s", n / (d / 1e9), "ollama"); }
+        }
         let finish = match v.get("done_reason").and_then(Value::as_str) {
             Some("length") => Finish::Length,
             _ => Finish::Complete,

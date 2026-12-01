@@ -81,6 +81,8 @@ pub struct LiveUsage {
     pub sessions_today: u64,
     /// Tokens per model today, biggest first.
     pub models_today: Vec<(String, u64)>,
+    /// 5.7: tokens per model today, split by kind (for subscription value at API prices).
+    pub model_tokens: Vec<(String, Tokens)>,
     pub last_minute: u64,
     /// Tokens per minute for the last 30 minutes, oldest first.
     pub per_minute: Vec<u64>,
@@ -176,7 +178,7 @@ struct FileAcc {
 struct Agg {
     today: Tokens,
     turns: u64,
-    models: HashMap<String, u64>,
+    models: HashMap<String, Tokens>,
     /// minute index (ms / 60000) → tokens
     minutes: HashMap<i64, u64>,
     sessions: HashSet<String>,
@@ -187,7 +189,7 @@ impl Agg {
         if ts < midnight || t.total == 0 { return; }
         self.today.add(t);
         self.turns += 1;
-        *self.models.entry(model.unwrap_or("unknown").to_string()).or_default() += t.total;
+        self.models.entry(model.unwrap_or("unknown").to_string()).or_default().add(t);
         *self.minutes.entry(ts / 60_000).or_default() += t.total;
         self.sessions.insert(session.to_string());
         self.last_activity = self.last_activity.max(ts);
@@ -297,7 +299,7 @@ fn poll(provider: &'static str) -> LiveUsage {
     };
     let now = now_ms();
     let midnight = local_midnight();
-    let mut out = LiveUsage { provider_id: provider.into(), account_id, available: false, note: None, today: Tokens::default(), turns_today: 0, sessions_today: 0, models_today: vec![], last_minute: 0, per_minute: vec![0; 30], last_activity: None, streaming: false, current: None, as_of: now };
+    let mut out = LiveUsage { provider_id: provider.into(), account_id, available: false, note: None, today: Tokens::default(), turns_today: 0, sessions_today: 0, models_today: vec![], model_tokens: vec![], last_minute: 0, per_minute: vec![0; 30], last_activity: None, streaming: false, current: None, as_of: now };
     let logs = root.join(if claude { "projects" } else { "sessions" });
     if !logs.is_dir() {
         out.note = Some(if claude { "Claude Code hasn't been used with this account on this computer yet." } else { "Codex hasn't been used with this account on this computer yet." }.into());
@@ -332,7 +334,8 @@ fn poll(provider: &'static str) -> LiveUsage {
     out.today = agg.today.clone();
     out.turns_today = agg.turns;
     out.sessions_today = agg.sessions.len() as u64;
-    let mut models: Vec<(String, u64)> = agg.models.iter().map(|(k, v)| (k.clone(), *v)).collect();
+    let mut models: Vec<(String, u64)> = agg.models.iter().map(|(k, v)| (k.clone(), v.total)).collect();
+    out.model_tokens = agg.models.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
     models.sort_by_key(|m| std::cmp::Reverse(m.1));
     out.models_today = models;
     let activity = agg.last_activity.max(*newest_write);
@@ -364,6 +367,24 @@ fn record(u: &LiveUsage) {
         for (m, v) in [("tokens.input", d.input), ("tokens.output", d.output), ("tokens.cache_read", d.cache_read), ("tokens.cache_write", d.cache_write), ("tokens.total", d.total)] {
             crate::metrics::add(ts, ai, &acct, m, v as f64, src);
         }
+    }
+    // Per model too, for subscription value at API prices.
+    for (model, t) in &u.model_tokens {
+        let mk = format!("{key}/{model}");
+        let before = map.get(&mk).filter(|(m, _)| *m == midnight).map(|(_, t)| t.clone());
+        if let Some(b) = &before {
+            let d = t.minus(b);
+            let ts = u.last_activity.unwrap_or(u.as_of);
+            for (k, v) in [("input", d.input), ("output", d.output), ("cache_read", d.cache_read), ("cache_write", d.cache_write)] {
+                crate::metrics::add(ts, ai, &acct, &format!("model.{model}.{k}"), v as f64, src);
+            }
+        } else if prev.is_some() {
+            // A model first seen after the baseline: all of its tokens are new.
+            for (k, v) in [("input", t.input), ("output", t.output), ("cache_read", t.cache_read), ("cache_write", t.cache_write)] {
+                crate::metrics::add(u.as_of, ai, &acct, &format!("model.{model}.{k}"), v as f64, src);
+            }
+        }
+        map.insert(mk, (midnight, t.clone()));
     }
     // The first poll after start (or after midnight) sets the baseline instead of counting the whole day again.
     map.insert(key, (midnight, u.today.clone()));

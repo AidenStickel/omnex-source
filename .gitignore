@@ -48,3 +48,5 @@ builds/
 # Social reels: big video/audio files stay local (remake with docs/social/reels-src)
 docs/social/reels/*.mp4
 docs/social/reels/*.mp3
+docs/omnex-recommendations/report.html
+docs/roadmap-5.7-6.0/roadmap.html

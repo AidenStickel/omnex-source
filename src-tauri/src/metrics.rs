@@ -323,12 +323,14 @@ pub fn start(app: AppHandle) {
     source("codex-plan", "ChatGPT plan usage (Codex logs)", "codex-cli", 60_000);
     source("claude-logs", "Claude Code session logs", "claude-cli", 10_000);
     source("codex-logs", "Codex session logs", "codex-cli", 10_000);
+    crate::insights::register_sources();
     std::thread::spawn(move || {
         let mut last_roll = 0i64;
         loop {
             let started = std::time::Instant::now();
             let plans = tauri::async_runtime::block_on(crate::plan_usage::plan_usage(app.clone(), false)).unwrap_or_default();
             let live = crate::live_usage::poll_all();
+            crate::insights::tick(&app, &plans, &live);
             let db = app.state::<Db>();
             let readings = flush(&db);
             let now = now_ms();

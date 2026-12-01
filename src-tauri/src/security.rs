@@ -41,7 +41,7 @@ pub fn misc_entry(name: &str) -> AppResult<keyring::Entry> {
 
 /// Provider IDs allowed to hold a credential. Anything else is rejected so the
 /// frontend cannot write arbitrary Credential Manager entries.
-pub const CREDENTIAL_PROVIDERS: &[&str] = &["openai", "anthropic", "gemini", "openrouter", "mistral", "deepseek", "slack", "omniroute"];
+pub const CREDENTIAL_PROVIDERS: &[&str] = &["openai", "anthropic", "gemini", "openrouter", "mistral", "deepseek", "slack", "omniroute", "elevenlabs"];
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]

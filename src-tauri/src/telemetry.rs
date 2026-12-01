@@ -237,6 +237,7 @@ pub fn apply_claude_hook(agents: &mut HashMap<String, AgentState>, ev: &Value, a
         }
         "Stop" => { a.status = "finished".into(); a.detail = Some("Finished its turn".into()); return Some((format!("Claude Code finished in {place}"), "Ready for your next message.".into())); }
         "SessionEnd" => { a.status = "finished".into(); a.detail = Some("Session ended".into()); }
+        "PreCompact" => { a.detail = Some("Compacting its context".into()); }
         _ => {}
     }
     None
@@ -367,7 +368,7 @@ fn hook_command(port: u16, secret: &str, path: &str) -> String {
     format!("curl -s -m 2 -X POST -H \"Authorization: Bearer {secret}\" -H \"Content-Type: application/json\" --data-binary @- http://127.0.0.1:{port}{path} || exit 0")
 }
 
-const HOOK_EVENTS: [&str; 7] = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "SessionEnd"];
+const HOOK_EVENTS: [&str; 8] = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "SessionEnd", "PreCompact"];
 
 /// Claude Code settings.json with Omnex's telemetry env and hooks added (or removed when `on` is false).
 pub fn claude_settings(mut s: Value, port: u16, secret: &str, on: bool) -> Value {

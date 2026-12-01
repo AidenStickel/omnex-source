@@ -99,13 +99,18 @@ fn setting_on(db: &Db, key: &str) -> bool {
 
 /// Records a notice and shows it in the app and on the desktop.
 pub fn push(kind: &str, title: &str, body: &str, provider: Option<&str>, reset_at: Option<i64>) -> Option<Notification> {
+    push_with(kind, title, body, provider, reset_at, true)
+}
+
+/// 5.7: like `push`; with `desktop` false the notice only goes to the Inbox (quiet hours).
+pub fn push_with(kind: &str, title: &str, body: &str, provider: Option<&str>, reset_at: Option<i64>, desktop: bool) -> Option<Notification> {
     let app = APP.get()?;
     let db = app.state::<Db>();
     let n = db.notification_insert(kind, title, body, provider, reset_at).ok()?;
     // 5.6: phones get notices through the synced status snapshot (built-in
     // Android notifications in Omnex Mobile); ntfy is no longer used.
     let _ = app.emit(EVENT, &n);
-    crate::desktop::notify(app, title, body);
+    if desktop { crate::desktop::notify(app, title, body); }
     if kind == "usage_out" && setting_on(&db, "usage.popup") {
         // Bring Omnex forward so the "You're out of usage" popup is seen.
         if let Some(w) = app.get_webview_window("main") {
