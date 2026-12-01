@@ -93,14 +93,6 @@ export const TOUR: TourStep[] = [
     target: '[role="tab"][aria-selected="true"]',
   },
   {
-    id: "messages",
-    title: "Messages",
-    body: "Your connected chat and email apps in one inbox, with AI help drafting replies. Nothing is sent without your OK.",
-    page: "messages",
-    target: nav("Messages"),
-    advanced: true,
-  },
-  {
     id: "projects",
     title: "Projects",
     body: "Group chats by project. Each project has its own memories (facts the AI remembers), knowledge documents the AI can quote with citations, a default model, and can be set to local-only.",

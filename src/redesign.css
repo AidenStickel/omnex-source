@@ -537,3 +537,61 @@ button.st-line:focus-visible { outline: 2px solid var(--accent-soft); outline-of
   .glass-ring.animated, .glass-ring.animated .gr-comet, .glass-ring.animated .gr-glint { animation: none; }
   .glass-ring.animated .gr-comet { display: none; }
 }
+
+/* ---------- 5.6.11: Settings search + collapsible categories ---------- */
+.settings-page .set-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.settings-page .set-top h1 { margin: 0; }
+.set-search { display: flex; align-items: center; gap: 8px; flex: 1 1 380px; max-width: 560px; padding: 6px 10px 6px 12px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,.04); color: var(--text-muted); }
+.set-search:focus-within { border-color: var(--accent-soft); }
+.set-search input { flex: 1; min-width: 0; border: 0 !important; background: transparent !important; color: var(--text); font: inherit; outline: none; padding: 2px 0; box-shadow: none; }
+.set-search .icon-btn { opacity: 1; }
+.set-groups { display: flex; flex-direction: column; gap: 8px; }
+.set-group { border: 1px solid var(--border); border-radius: 14px; background: rgba(255,255,255,.025); overflow: hidden; }
+.set-group.open { border-color: color-mix(in srgb, var(--c) 38%, var(--border)); }
+.set-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.set-head:hover { background: rgba(255,255,255,.04); }
+.set-ico { width: 32px; height: 32px; flex: none; border-radius: 10px; display: grid; place-items: center; font-size: 15px; color: var(--c); background: color-mix(in srgb, var(--c) 20%, transparent); }
+.set-titles { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.set-titles b { font-size: 14px; }
+.set-titles small { color: var(--text-muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.set-chev { color: var(--text-muted); font-size: 12px; transition: transform .15s ease; }
+.set-group.open .set-chev { transform: rotate(180deg); color: var(--c); }
+.set-body { padding: 2px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.set-body > .card { margin: 0; padding: 12px 14px; border-radius: 12px; box-shadow: none; }
+.set-body > .card h3 { font-size: 13.5px; margin: 0 0 6px; }
+.set-body .row.toggle { margin: 3px 0; }
+.set-body .muted.small { margin: 4px 0; }
+.set-body > .card[data-hide="1"] { display: none; }
+.set-none { padding: 14px 4px; }
+
+/* 5.6.11: big collapse button right of the logo; the rail's expand button matches it */
+.sidebar .brand { padding-right: 4px; }
+.brand-collapse { margin-left: auto; width: 38px; height: 38px; flex: none; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,.04); color: var(--text-muted); cursor: pointer; }
+.brand-collapse:hover { color: var(--text); border-color: var(--accent-soft); background: rgba(255,255,255,.08); }
+.brand-collapse:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sidebar.rail .menu-toggle { width: 36px; height: 36px; border-radius: 10px; font-size: 16px; }
+
+/* 5.6.11: multi-line text boxes are rectangles (Aurora's .input pill rule made the autopilot box a capsule) */
+:root[data-theme] textarea.input, :root[data-theme] textarea { border-radius: 12px; }
+.ws-card.flash { border-color: rgba(94,234,212,.7); box-shadow: 0 0 0 3px rgba(94,234,212,.15); transition: box-shadow .3s, border-color .3s; }
+.ws-text small.ws-flash { color: #5eead4; }
+
+/* ---------- 5.6.11: live tokens & context ---------- */
+.live-line { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; }
+.live-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: rgba(255,255,255,.22); display: inline-block; }
+.live-dot.on { background: #34d399; box-shadow: 0 0 0 0 rgba(52,211,153,.6); animation: live-pulse 1.2s ease-out infinite; }
+@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.55); } 100% { box-shadow: 0 0 0 7px rgba(52,211,153,0); } }
+@media (prefers-reduced-motion: reduce) { .live-dot.on { animation: none; } }
+.live-rate { color: #5eead4; }
+.live-block { display: flex; flex-direction: column; gap: 6px; }
+.live-head { align-items: center; gap: 6px; }
+.live-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.live-stats span { display: flex; flex-direction: column; padding: 6px 8px; border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid var(--border); min-width: 0; }
+.live-stats b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.live-stats small { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-panel .live-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.live-spark { display: flex; align-items: flex-end; gap: 2px; height: 38px; padding: 4px 0; }
+.live-spark i { flex: 1; min-height: 2px; border-radius: 2px 2px 0 0; background: linear-gradient(180deg, #a78bfa, #2dd4bf); opacity: .85; }
+.live-split { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.live-models { display: flex; flex-wrap: wrap; gap: 6px; }
+.live-models .chip { padding: 2px 8px; border-radius: 99px; background: rgba(255,255,255,.06); border: 1px solid var(--border); font-size: 11px; }

@@ -10,7 +10,7 @@
 use crate::{error::{AppError, AppResult}, storage::{now_ms, Db}};
 use serde::Serialize;
 use serde_json::Value;
-use std::{io::{Read, Seek, SeekFrom}, path::{Path, PathBuf}, sync::Mutex, time::Duration};
+use std::{collections::HashMap, io::{Read, Seek, SeekFrom}, path::{Path, PathBuf}, sync::{atomic::{AtomicI64, Ordering}, Mutex}, time::Duration};
 use tauri::{AppHandle, Manager};
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -112,16 +112,20 @@ fn claude_login(profile: Option<&Path>) -> Option<Value> {
     None
 }
 
-async fn claude(profile: Option<&Path>) -> PlanUsage {
+#[cfg(test)]
+async fn claude(profile: Option<&Path>) -> PlanUsage { claude_fetch(profile).await.0 }
+
+/// One live reading from Anthropic, plus the HTTP status when the request got an answer.
+async fn claude_fetch(profile: Option<&Path>) -> (PlanUsage, Option<u16>) {
     let mut u = PlanUsage { provider_id: "claude-cli".into(), label: "Claude (your subscription)".into(), source: "unavailable".into(), plan: None, windows: vec![], extra: None, as_of: None, note: None };
-    let Some(login) = claude_login(profile) else { u.note = Some("Sign in to Claude Code on this computer (run `claude` once) to see your plan usage.".into()); return u };
+    let Some(login) = claude_login(profile) else { u.note = Some("Sign in to Claude Code on this computer (run `claude` once) to see your plan usage.".into()); return (u, None) };
     u.plan = login.get("subscriptionType").and_then(Value::as_str).map(str::to_string);
-    let Some(token) = login.get("accessToken").and_then(Value::as_str) else { u.note = Some("Claude Code's sign-in is incomplete. Sign in again in Claude Code.".into()); return u };
+    let Some(token) = login.get("accessToken").and_then(Value::as_str) else { u.note = Some("Claude Code's sign-in is incomplete. Sign in again in Claude Code.".into()); return (u, None) };
     if login.get("expiresAt").and_then(Value::as_i64).is_some_and(|e| e < now_ms()) {
         u.note = Some("Claude Code's sign-in needs a refresh. Open Claude Code once and usage shows here again.".into());
-        return u;
+        return (u, None);
     }
-    let client = match reqwest::Client::builder().timeout(Duration::from_secs(15)).build() { Ok(c) => c, Err(_) => return u };
+    let client = match reqwest::Client::builder().timeout(Duration::from_secs(15)).build() { Ok(c) => c, Err(_) => return (u, None) };
     let res = client
         .get("https://api.anthropic.com/api/oauth/usage")
         .bearer_auth(token)
@@ -129,6 +133,7 @@ async fn claude(profile: Option<&Path>) -> PlanUsage {
         .header("User-Agent", concat!("omnex/", env!("CARGO_PKG_VERSION")))
         .send()
         .await;
+    let status = res.as_ref().ok().map(|r| r.status().as_u16());
     match res {
         Ok(r) if r.status().is_success() => match r.json::<Value>().await {
             Ok(v) => {
@@ -144,7 +149,62 @@ async fn claude(profile: Option<&Path>) -> PlanUsage {
         Ok(r) => u.note = Some(format!("Anthropic didn't return usage right now ({}).", r.status().as_u16())),
         Err(_) => u.note = Some("Couldn't reach Anthropic to check usage (offline?).".into()),
     }
+    (u, status)
+}
+
+/// 5.6.11: the meter refreshes every second, but Anthropic's usage check is a network call, so each
+/// account is asked at most every 5 s while Claude Code is working (15 s when idle), backing off up
+/// to 2 minutes when Anthropic says "slow down". In between, the last live reading is returned with
+/// its `as_of` time so the app can say how fresh it is.
+struct ClaudeSlot { asked_at: i64, good: Option<PlanUsage>, last: PlanUsage, fails: u32, retry_at: i64 }
+type ClaudeSlots = Option<HashMap<String, ClaudeSlot>>;
+static CLAUDE_SLOTS: Mutex<ClaudeSlots> = Mutex::new(None);
+/// When Claude Code last wrote a turn (set by the live token tracker), so the meter asks more often while you work.
+pub static CLAUDE_ACTIVE_AT: AtomicI64 = AtomicI64::new(0);
+
+/// A window whose reset time has passed is back to 0 %.
+fn settle(mut u: PlanUsage) -> PlanUsage {
+    for w in &mut u.windows { if w.resets_at.is_some_and(|r| r < now_ms()) { w.percent = 0.0; w.severity = severity(0.0); } }
     u
+}
+
+pub fn claude_interval(force: bool, active_at: i64, now: i64) -> i64 {
+    if force { 2_000 } else if now - active_at < 120_000 { 5_000 } else { 15_000 }
+}
+pub fn claude_backoff(fails: u32) -> i64 { (15_000i64 << fails.saturating_sub(1).min(4)).min(120_000) }
+
+async fn claude_cached(profile: Option<&Path>, force: bool) -> PlanUsage {
+    let key = profile.map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|| "default".into());
+    let now = now_ms();
+    let every = claude_interval(force, CLAUDE_ACTIVE_AT.load(Ordering::Relaxed), now);
+    {
+        let Ok(mut g) = CLAUDE_SLOTS.lock() else { return claude_fetch(profile).await.0 };
+        let slots = g.get_or_insert_with(HashMap::new);
+        let placeholder = || PlanUsage { provider_id: "claude-cli".into(), label: "Claude (your subscription)".into(), source: "unavailable".into(), plan: None, windows: vec![], extra: None, as_of: None, note: Some("Checking your Claude plan…".into()) };
+        let s = slots.entry(key.clone()).or_insert_with(|| ClaudeSlot { asked_at: 0, good: None, last: placeholder(), fails: 0, retry_at: 0 });
+        if now < s.retry_at || now - s.asked_at < every { return settle(s.last.clone()); }
+        s.asked_at = now; // other polls in the next second get the last reading instead of asking again
+    }
+    let (u, status) = claude_fetch(profile).await;
+    let Ok(mut g) = CLAUDE_SLOTS.lock() else { return u };
+    let Some(s) = g.get_or_insert_with(HashMap::new).get_mut(&key) else { return u };
+    if u.source == "live" {
+        s.good = Some(u.clone());
+        s.last = u;
+        s.fails = 0;
+        s.retry_at = 0;
+    } else if status.is_none_or(|c| c == 429 || c >= 500) && u.note.as_deref().is_some_and(|n| n.contains("reach") || n.contains("didn't return")) {
+        // Busy, offline or a server hiccup: keep showing the last good reading and try again later.
+        s.fails += 1;
+        s.retry_at = now_ms() + claude_backoff(s.fails);
+        s.last = match &s.good {
+            Some(good) => PlanUsage { note: Some(if status == Some(429) { "Anthropic asked Omnex to check less often; showing the last reading.".into() } else { "Couldn't reach Anthropic just now; showing the last reading.".into() }), ..good.clone() },
+            None => u,
+        };
+    } else {
+        s.last = u; // signed out, needs a refresh, etc.
+    }
+    settle(s.last.clone())
 }
 
 // ---------- Codex (ChatGPT) ----------
@@ -197,8 +257,8 @@ pub fn codex_windows(rl: &Value) -> Vec<PlanWindow> {
 /// None = this computer's own Codex (~/.codex); Some(dir) = an Omnex account profile (CODEX_HOME).
 fn codex_home(profile: Option<&Path>) -> PathBuf { profile.map(Path::to_path_buf).unwrap_or_else(|| home().join(".codex")) }
 
-fn codex(profile: Option<&Path>) -> PlanUsage {
-    let mut u = PlanUsage { provider_id: "codex-cli".into(), label: "ChatGPT (your subscription)".into(), source: "unavailable".into(), plan: None, windows: vec![], extra: None, as_of: None, note: None };
+/// Codex session files, newest first (at most 25).
+fn codex_files(home: &Path) -> Vec<(std::time::SystemTime, PathBuf)> {
     let mut files: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
     fn walk(dir: &Path, depth: u8, out: &mut Vec<(std::time::SystemTime, PathBuf)>) {
         let Ok(rd) = std::fs::read_dir(dir) else { return };
@@ -209,12 +269,50 @@ fn codex(profile: Option<&Path>) -> PlanUsage {
             }
         }
     }
-    walk(&codex_home(profile).join("sessions"), 4, &mut files);
-    if files.is_empty() { u.note = Some("Use Codex once on this computer and your ChatGPT plan usage shows here.".into()); return u; }
+    walk(&home.join("sessions"), 4, &mut files);
     files.sort_by_key(|f| std::cmp::Reverse(f.0));
+    files.truncate(25);
+    files
+}
+
+#[cfg(test)]
+fn codex(profile: Option<&Path>) -> PlanUsage { codex_from(&codex_files(&codex_home(profile))) }
+
+/// 5.6.11: read Codex every second, cheaply. The folder is walked again only every 10 s (to catch new
+/// sessions); in between, only the newest file is checked, and it's re-read only when it changed.
+struct CodexSlot { walked_at: i64, files: Vec<(std::time::SystemTime, PathBuf)>, newest_sig: Option<(u64, std::time::SystemTime)>, result: PlanUsage }
+type CodexSlots = Option<HashMap<PathBuf, CodexSlot>>;
+static CODEX_SLOTS: Mutex<CodexSlots> = Mutex::new(None);
+
+fn file_sig(p: &Path) -> Option<(u64, std::time::SystemTime)> { std::fs::metadata(p).ok().and_then(|m| Some((m.len(), m.modified().ok()?))) }
+
+fn codex_cached(profile: Option<&Path>, force: bool) -> PlanUsage {
+    let home = codex_home(profile);
+    let now = now_ms();
+    let Ok(mut g) = CODEX_SLOTS.lock() else { return codex_from(&codex_files(&home)) };
+    let slots = g.get_or_insert_with(HashMap::new);
+    if let Some(s) = slots.get_mut(&home) {
+        let rewalk = force || now - s.walked_at >= 10_000;
+        if rewalk { s.files = codex_files(&home); s.walked_at = now; }
+        let sig = s.files.first().and_then(|(_, p)| file_sig(p));
+        if !rewalk && sig.is_some() && sig == s.newest_sig { return settle(s.result.clone()); }
+        s.newest_sig = sig;
+        s.result = codex_from(&s.files);
+        return s.result.clone();
+    }
+    let files = codex_files(&home);
+    let newest_sig = files.first().and_then(|(_, p)| file_sig(p));
+    let result = codex_from(&files);
+    slots.insert(home, CodexSlot { walked_at: now, files, newest_sig, result: result.clone() });
+    result
+}
+
+fn codex_from(files: &[(std::time::SystemTime, PathBuf)]) -> PlanUsage {
+    let mut u = PlanUsage { provider_id: "codex-cli".into(), label: "ChatGPT (your subscription)".into(), source: "unavailable".into(), plan: None, windows: vec![], extra: None, as_of: None, note: None };
+    if files.is_empty() { u.note = Some("Use Codex once on this computer and your ChatGPT plan usage shows here.".into()); return u; }
     let mut latest_any: Option<(i64, Value)> = None;
     let mut latest_pct: Option<(i64, Value)> = None;
-    for (_, f) in files.iter().take(25) {
+    for (_, f) in files.iter() {
         let Some(text) = tail(f, 512 * 1024) else { continue };
         for (ts, rl) in codex_records(&text) {
             if latest_any.as_ref().is_none_or(|(t, _)| ts > *t) { latest_any = Some((ts, rl.clone())); }
@@ -226,8 +324,7 @@ fn codex(profile: Option<&Path>) -> PlanUsage {
         u.windows = codex_windows(rl);
         u.as_of = Some(*ts);
         u.source = "files".into();
-        // A window whose reset time has passed is back to 0 %.
-        for w in &mut u.windows { if w.resets_at.is_some_and(|r| r < now_ms()) { w.percent = 0.0; w.severity = severity(0.0); } }
+        u = settle(u);
     }
     if let Some((ts, rl)) = &latest_any {
         u.plan = rl.get("plan_type").and_then(Value::as_str).map(str::to_string);
@@ -245,8 +342,6 @@ fn codex(profile: Option<&Path>) -> PlanUsage {
 
 // ---------- command ----------
 
-static CACHE: Mutex<Option<(i64, Vec<PlanUsage>)>> = Mutex::new(None);
-
 /// Records full windows as exact usage limits so countdowns and the queue use the real reset time.
 fn record_limits(db: &Db, all: &[PlanUsage]) {
     for u in all {
@@ -259,17 +354,15 @@ fn record_limits(db: &Db, all: &[PlanUsage]) {
 }
 
 #[tauri::command]
+/// 5.6.11: called every second by the app. Codex is read fresh (cheaply); Claude returns the last live
+/// reading between its throttled checks (see `claude_cached`).
 pub async fn plan_usage(app: AppHandle, force: bool) -> AppResult<Vec<PlanUsage>> {
-    if !force
-        && let Some((at, v)) = CACHE.lock().map_err(|_| AppError::Invalid("cache".into()))?.clone()
-            && now_ms() - at < 60_000 { return Ok(v); }
     // The account that's active for each AI, or this computer's own sign-in.
     let claude_home = crate::accounts::cli_env("claude-cli").map(|(_, h)| PathBuf::from(h));
     let codex_profile = crate::accounts::cli_env("codex-cli").map(|(_, h)| PathBuf::from(h));
-    let codex = tauri::async_runtime::spawn_blocking(move || codex(codex_profile.as_deref())).await.map_err(|e| AppError::Invalid(e.to_string()))?;
-    let all = vec![claude(claude_home.as_deref()).await, codex];
+    let codex = tauri::async_runtime::spawn_blocking(move || codex_cached(codex_profile.as_deref(), force)).await.map_err(|e| AppError::Invalid(e.to_string()))?;
+    let all = vec![claude_cached(claude_home.as_deref(), force).await, codex];
     record_limits(&app.state::<Db>(), &all);
-    *CACHE.lock().map_err(|_| AppError::Invalid("cache".into()))? = Some((now_ms(), all.clone()));
     Ok(all)
 }
 
@@ -332,7 +425,7 @@ static ACCOUNTS_CACHE: Mutex<AccountsCache> = Mutex::new(None);
 pub async fn ai_accounts(app: AppHandle, force: bool) -> AppResult<Vec<AiAccount>> {
     if !force
         && let Some((at, v)) = ACCOUNTS_CACHE.lock().map_err(|_| AppError::Invalid("cache".into()))?.clone()
-        && now_ms() - at < 60_000 { return Ok(v); }
+        && now_ms() - at < 10_000 { return Ok(v); }
     let profiles = crate::accounts::cli_profiles(&app.state::<Db>())?;
     let mut out = Vec::new();
     for provider in ["claude-cli", "codex-cli"] {
@@ -345,10 +438,10 @@ pub async fn ai_accounts(app: AppHandle, force: bool) -> AppResult<Vec<AiAccount
             let usage = if !signed_in {
                 PlanUsage { provider_id: provider.into(), label: label.clone(), source: "unavailable".into(), plan: None, windows: vec![], extra: None, as_of: None, note: Some("Not signed in yet.".into()) }
             } else if provider == "claude-cli" {
-                claude(home.as_deref()).await
+                claude_cached(home.as_deref(), force).await
             } else {
                 let h = home.clone();
-                tauri::async_runtime::spawn_blocking(move || codex(h.as_deref())).await.map_err(|e| AppError::Invalid(e.to_string()))?
+                tauri::async_runtime::spawn_blocking(move || codex_cached(h.as_deref(), force)).await.map_err(|e| AppError::Invalid(e.to_string()))?
             };
             if !active
                 && let Some(id) = &id
@@ -374,8 +467,10 @@ pub async fn ai_accounts(app: AppHandle, force: bool) -> AppResult<Vec<AiAccount
 
 /// Forget cached readings after an account is added, switched or removed.
 pub fn clear_caches() {
-    if let Ok(mut c) = CACHE.lock() { *c = None; }
     if let Ok(mut c) = ACCOUNTS_CACHE.lock() { *c = None; }
+    // Ask again at once (a sign-in may have changed), but keep the last good Claude reading for backoff.
+    if let Ok(mut c) = CLAUDE_SLOTS.lock() && let Some(m) = c.as_mut() { for s in m.values_mut() { s.asked_at = 0; s.retry_at = 0; } }
+    if let Ok(mut c) = CODEX_SLOTS.lock() { *c = None; }
 }
 
 #[cfg(test)]
@@ -408,6 +503,16 @@ mod tests {
         assert!(w[1].resets_at.unwrap() > 1_790_000_000_000);
         let e = e.unwrap();
         assert!((e.limit - 150.0).abs() < 1e-9 && (e.used - 50.19).abs() < 1e-9);
+    }
+
+    #[test]
+    fn claude_checks_more_often_while_working_and_backs_off() {
+        let now = 1_000_000_000;
+        assert_eq!(claude_interval(false, now - 10_000, now), 5_000);
+        assert_eq!(claude_interval(false, 0, now), 15_000);
+        assert_eq!(claude_interval(true, 0, now), 2_000);
+        assert_eq!((claude_backoff(1), claude_backoff(2), claude_backoff(3)), (15_000, 30_000, 60_000));
+        assert_eq!(claude_backoff(9), 120_000);
     }
 
     #[test]

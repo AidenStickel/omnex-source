@@ -2,12 +2,12 @@
 // colored spaces (#4) with quick space tiles, a workspace switcher (#3) for connected accounts and the
 // local offline workspace, and live plan usage (#8) at the bottom.
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { errorText } from "../lib/api";
 import { account, PROFILE_CHANGED, type Profile } from "../lib/account";
-import { clearModelCache, refreshProviders } from "../lib/providers";
+import { onAiAccountSwitched, switchAiAccount } from "../lib/accountSwitch";
 import { ACCOUNTS_TAB_EVENT, useAiAccounts, type AiAccount } from "../pages/AccountsPage";
 import { resetText, tightest, usePlanUsage } from "./PlanUsage";
+import { LiveLine, liveFor, useLiveUsage } from "./LiveUsage";
 import type { Page } from "./Sidebar";
 
 /** One color per area of the app (colored spaces). */
@@ -37,9 +37,20 @@ const shortName = (a: AiAccount) => (a.id ? a.label : a.email?.split("@")[0] || 
 export function WorkspaceSwitcher(props: { offline: boolean; onToggleOffline: () => void; onNavigate: (p: Page) => void }) {
   const [open, setOpen] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [all, reload] = useAiAccounts();
+  const [all] = useAiAccounts();
   const [err, setErr] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // 5.6.11: whichever screen switches the account, the workspace card follows it and says so for a moment.
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => {
+    let t = 0;
+    const off = onAiAccountSwitched((d) => {
+      if (d.provider !== "claude-cli" && d.provider !== "codex-cli") return;
+      setFlash(`Switched to ${d.label ?? "this computer's sign-in"} (${d.provider === "claude-cli" ? "Claude" : "ChatGPT"})`);
+      window.clearTimeout(t); t = window.setTimeout(() => setFlash(null), 3000);
+    });
+    return () => { off(); window.clearTimeout(t); };
+  }, []);
   useEffect(() => {
     const load = () => void account.profile().then(setProfile).catch(() => {});
     load();
@@ -62,8 +73,8 @@ export function WorkspaceSwitcher(props: { offline: boolean; onToggleOffline: ()
   const use = async (a: AiAccount) => {
     setErr(null);
     try {
-      await invoke("connection_account_select", { provider: a.providerId, id: a.id });
-      clearModelCache(); await refreshProviders().catch(() => {}); await reload(true);
+      await switchAiAccount(a.providerId, a.id, a.label);
+      setOpen(false);
     } catch (e) { setErr(errorText(e)); }
   };
   const manage = () => {
@@ -93,11 +104,11 @@ export function WorkspaceSwitcher(props: { offline: boolean; onToggleOffline: ()
 
   return (
     <div className="ws-wrap" ref={box}>
-      <button className={"ws-card" + (props.offline ? " offline" : "")} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} title="Switch account or go to your local (offline) workspace">
+      <button className={"ws-card" + (props.offline ? " offline" : "") + (flash ? " flash" : "")} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} title="Switch account or go to your local (offline) workspace">
         <span className="ws-av" aria-hidden>{profile?.avatar ? <img src={profile.avatar} alt="" /> : (name || "O").charAt(0).toUpperCase()}</span>
         <span className="ws-text">
           <b>{name ? `${name}'s Omnex` : "Omnex"}</b>
-          <small>{sub}</small>
+          <small className={flash ? "ws-flash" : undefined}>{flash ? `✓ ${flash}` : sub}</small>
         </span>
         <span className="ws-caret" aria-hidden>▾</span>
       </button>
@@ -123,6 +134,7 @@ export function WorkspaceSwitcher(props: { offline: boolean; onToggleOffline: ()
 /** Live plan usage at the bottom of the menu. */
 export function MenuUsage(props: { offline: boolean; onNavigate: (p: Page) => void }) {
   const [plans] = usePlanUsage();
+  const live = useLiveUsage();
   const rows = plans.map((u) => ({ u, w: tightest(u) })).filter((r) => r.w);
   if (!rows.length) return null;
   return (
@@ -132,6 +144,7 @@ export function MenuUsage(props: { offline: boolean; onNavigate: (p: Page) => vo
           <span className="mu-top"><span className="grow">{u.providerId === "claude-cli" ? "Claude" : "ChatGPT"} · {w!.label.replace(" session", "").replace(" (all models)", "")}</span><b className={w!.percent >= 100 ? "tone-bad" : w!.percent >= 80 ? "tone-warn" : ""}>{Math.round(w!.percent)}%</b></span>
           <span className="mu-bar"><i className={w!.percent >= 100 ? "bad" : w!.percent >= 80 ? "warn" : ""} style={{ width: `${Math.max(3, Math.min(100, w!.percent))}%` }} /></span>
           {w!.percent >= 100 && w!.resetsAt && <span className="mu-reset">{resetText(w!.resetsAt)}</span>}
+          <LiveLine live={liveFor(live, u.providerId)} />
         </span>
       ))}
       {props.offline && <span className="mu-off">⌂ Local workspace: cloud AI paused</span>}

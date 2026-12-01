@@ -1,9 +1,8 @@
 // 5.6.10: quick account switcher next to the model picker (Claude / ChatGPT subscriptions):
 // shows which account is in use and how much of its plan is left; one click switches.
 import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { errorText, NAVIGATE } from "../lib/api";
-import { clearModelCache, refreshProviders } from "../lib/providers";
+import { switchAiAccount } from "../lib/accountSwitch";
 import { ACCOUNTS_TAB_EVENT, useAiAccounts, type AiAccount } from "../pages/AccountsPage";
 import { tightest } from "./PlanUsage";
 
@@ -34,8 +33,8 @@ export function AccountChip(props: { provider: "claude-cli" | "codex-cli"; disab
   const use = async (a: AiAccount) => {
     setErr(null);
     try {
-      await invoke("connection_account_select", { provider: props.provider, id: a.id });
-      clearModelCache(); await refreshProviders().catch(() => {}); await reload(true); setOpen(false);
+      await switchAiAccount(props.provider, a.id, a.label);
+      await reload(true); setOpen(false);
     } catch (e) { setErr(errorText(e)); }
   };
   const w = tightest(active.usage);

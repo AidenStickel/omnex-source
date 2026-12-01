@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MultiAISettingsCard } from "../components/MultiAISettingsCard";
@@ -570,15 +570,33 @@ function BackupsCard() {
   );
 }
 
-type SettingsTab = "general" | "appearance" | "account" | "privacy" | "mobile" | "advanced";
-const SETTINGS_TABS: { id: SettingsTab; label: string }[] = [
-  { id: "general", label: "General" },
-  { id: "appearance", label: "Appearance" },
-  { id: "account", label: "Account & Server" },
-  { id: "privacy", label: "Privacy & Spending" },
-  { id: "mobile", label: "Mobile & Devices" },
-  { id: "advanced", label: "Advanced" },
+type GroupId = "general" | "appearance" | "account" | "privacy" | "devices" | "updates" | "data" | "advanced";
+interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: string; summary: string; keywords: string }
+/** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
+const SETTINGS_GROUPS: SettingsGroupDef[] = [
+  { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "Mode, workflow autonomy, push-to-talk, desktop and folder access", keywords: "simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
+  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, background, glass panels, logo animation, display and intro", keywords: "theme dark light oled aurora glass mica graphite sand bento workbench colors background level frosted vignette mesh see-through transparency solid panels logo animation animate display full screen zoom size startup intro sound volume replay" },
+  { id: "account", icon: "👤", color: "#5eead4", title: "Account, sync & server", summary: "Omnex account, cloud sync, API keys, private server and backups", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker private server backups restore export import" },
+  { id: "privacy", icon: "🛡", color: "#34d399", title: "Privacy & spending", summary: "Privacy firewall, offline switch, monthly budget and prices", keywords: "privacy firewall sensitive data offline local only switch budget spending cost money monthly limit price overrides dollars" },
+  { id: "devices", icon: "📱", color: "#60a5fa", title: "Phone & devices", summary: "Omnex Mobile, linking your phone and your other computers", keywords: "mobile phone android app link pair qr ntfy notifications widget devices mac pc fleet update all devices versions" },
+  { id: "updates", icon: "⟳", color: "#fbbf24", title: "Updates & about", summary: "Automatic updates, version, what's new, support and feedback", keywords: "updates update check automatically install github releases previous versions version about what's new tutorial tour support paypal donate feedback bug report developer mode" },
+  { id: "data", icon: "🗂", color: "#fb923c", title: "Data", summary: "Delete all conversations and open the data folder", keywords: "data delete all conversations chats history data folder files storage database" },
+  { id: "advanced", icon: "🧪", color: "#94a3b8", title: "Advanced", summary: "Multi-AI defaults and diagnostics", keywords: "advanced multi-ai compare defaults diagnostics health checks audit log debug" },
 ];
+
+function SettingsGroup(props: { group: SettingsGroupDef; open: boolean; onToggle: () => void; children: ReactNode }) {
+  const g = props.group;
+  return (
+    <section className={"set-group" + (props.open ? " open" : "")} style={{ ["--c" as string]: g.color }}>
+      <button className="set-head" aria-expanded={props.open} onClick={props.onToggle}>
+        <span className="set-ico" aria-hidden>{g.icon}</span>
+        <span className="set-titles"><b>{g.title}</b><small>{g.summary}</small></span>
+        <span className="set-chev" aria-hidden>▾</span>
+      </button>
+      {props.open && <div className="set-body">{props.children}</div>}
+    </section>
+  );
+}
 
 type DockerApp = { installed: boolean; running: boolean; autoStart: boolean };
 
@@ -787,7 +805,37 @@ export function SettingsPage(props: {
     center.locationWarning().then(setLocationWarning).catch(() => {});
   }, []);
   const [confirmAll, setConfirmAll] = useState(false);
-  const [tab, setTab] = useState<SettingsTab>("general");
+  // 5.6.11: categories you open or close are remembered on this computer.
+  const [open, setOpenState] = useState<GroupId[]>(() => {
+    try { const v = JSON.parse(localStorage.getItem("omnex.settingsOpen") || "null"); if (Array.isArray(v)) return v; } catch { /* default */ }
+    return ["general"];
+  });
+  const setOpen = (v: GroupId[]) => { setOpenState(v); localStorage.setItem("omnex.settingsOpen", JSON.stringify(v)); };
+  const toggle = (id: GroupId) => setOpen(open.includes(id) ? open.filter((x) => x !== id) : [...open, id]);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const groups = SETTINGS_GROUPS.filter((g) => settings.advancedMode || g.id !== "advanced");
+  const matches = (g: SettingsGroupDef) => q.split(/\s+/).every((w) => `${g.title} ${g.summary} ${g.keywords}`.toLowerCase().includes(w));
+  const allOpen = groups.every((g) => open.includes(g.id));
+  const searchBox = useRef<HTMLInputElement>(null);
+  const groupsBox = useRef<HTMLDivElement>(null);
+  // Ctrl+F jumps to the settings search.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") { e.preventDefault(); searchBox.current?.focus(); } };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, []);
+  // While searching, hide the cards inside a matching category that don't mention the words (if none do, show them all).
+  useEffect(() => {
+    const box = groupsBox.current;
+    if (!box) return;
+    box.querySelectorAll<HTMLElement>(".set-body").forEach((body) => {
+      const cards = [...body.querySelectorAll<HTMLElement>(":scope > .card")];
+      const hit = (el: HTMLElement) => q.split(/\s+/).every((w) => (el.textContent || "").toLowerCase().includes(w));
+      const any = !!q && cards.some(hit);
+      cards.forEach((c) => { c.dataset.hide = any && !hit(c) ? "1" : "0"; });
+    });
+  });
   const taps = useRef({ n: 0, last: 0 });
   const u = props.updater;
 
@@ -824,178 +872,41 @@ export function SettingsPage(props: {
   }
 
   return (
-    <div className="page">
-      <h1>Settings</h1>
+    <div className="page settings-page">
+      <div className="set-top">
+        <label className="set-search">
+          <span aria-hidden>⌕</span>
+          <input ref={searchBox} type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search settings" aria-label="Search settings" />
+          {query && <button className="icon-btn" onClick={() => setQuery("")} aria-label="Clear search">✕</button>}
+        </label>
+        <button className="btn btn-sm btn-ghost" onClick={() => setOpen(allOpen ? [] : groups.map((g) => g.id))}>{allOpen ? "Collapse all" : "Expand all"}</button>
+      </div>
       {toast && (
         <div className="alert" role="status" onClick={() => setToast(null)}>
           {toast}
         </div>
       )}
-
-      <div className="seg settings-tabs" role="tablist" aria-label="Settings sections">
-        {SETTINGS_TABS.filter((t) => settings.advancedMode || t.id !== "advanced").map((t) => (
-          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
-      {tab === "general" && (
-        <>
+      {q && !groups.some((g) => matches(g)) && <p className="muted set-none">No settings match “{query}”.</p>}
+      <div className="set-groups" ref={groupsBox}>
+        {groups.filter((g) => !q || matches(g)).map((g) => (
+          <SettingsGroup key={g.id} group={g} open={!!q || open.includes(g.id)} onToggle={() => toggle(g.id)}>
+            {g.id === "general" && (
+              <>
       <div className="card">
         <h3>Mode</h3>
         <label className="row toggle">
           <input type="checkbox" checked={settings.advancedMode} onChange={(e) => void set("advancedMode", e.target.checked)} />
-          Advanced mode: show every page (Messages, Developer), the chat side panel, more detail and diagnostics
+          Advanced mode: show every page (like Developer), the chat side panel, more detail and diagnostics
         </label>
         <p className="muted small">Off: a simpler, more compact Omnex with the essentials. Applies to this computer only. Shortcut: Ctrl+Shift+A.</p>
       </div>
-
       <AutonomyCard />
-
       <PushToTalkCard />
-
-      <DisplayCard />
-
       <DesktopCard />
-
-      <div className="card">
-        <h3>Startup intro</h3>
-        <label className="row toggle">
-          <input type="checkbox" checked={settings.introEnabled} onChange={(e) => void set("introEnabled", e.target.checked)} />
-          Show the logo intro when Omnex opens
-        </label>
-        <label className="row toggle">
-          <input
-            type="checkbox"
-            checked={settings.introSound}
-            disabled={!settings.introEnabled}
-            onChange={(e) => void set("introSound", e.target.checked)}
-          />
-          Play the intro sound
-        </label>
-        <div className="row">
-          <label htmlFor="vol">Volume</label>
-          <input
-            id="vol"
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={settings.introVolume}
-            onChange={(e) => void set("introVolume", Number(e.target.value))}
-          />
-          <button className="btn btn-sm" onClick={() => playIntroSound(settings.introVolume)}>
-            ▶ Preview sound
-          </button>
-          <button className="btn btn-sm" onClick={props.onReplayIntro}>
-            Replay intro
-          </button>
-        </div>
-      </div>
-
-      <div className="card">
-        <h3>Updates</h3>
-        <label className="row toggle">
-          <input
-            type="checkbox"
-            checked={settings.updateAutoCheck}
-            onChange={(e) => void set("updateAutoCheck", e.target.checked)}
-          />
-          Check GitHub for updates automatically (on startup and every hour)
-        </label>
-        <div className="row">
-          <button
-            className="btn"
-            onClick={() => void u.checkNow()}
-            disabled={u.phase === "checking" || u.phase === "downloading" || u.phase === "installing"}
-          >
-            {u.phase === "checking" ? "Checking…" : "Check for updates"}
-          </button>
-          {u.phase === "available" && u.update && (
-            <button className="btn btn-primary" onClick={u.openDialog}>
-              Omnex {u.update.version} available: view and install
-            </button>
-          )}
-          {(u.phase === "downloading" || u.phase === "installing") && (
-            <span className="muted">{u.phase === "installing" ? "Installing…" : "Downloading…"}</span>
-          )}
-        </div>
-        {locationWarning && (
-          <div className="alert" role="alert">
-            {locationWarning}{" "}
-            <button className="btn btn-sm btn-primary" onClick={() => void center.moveToApplications().catch((e) => setToast(errorText(e)))}>
-              Move to Applications and reopen
-            </button>
-          </div>
-        )}
-        {u.message && <p className={u.phase === "error" ? "error-text" : "muted"}>{u.message}</p>}
-        <p className="muted small">
-          Source: github.com/{UPDATE_REPO}/releases. Each update is signature-checked before it installs.
-          {settings.updateSkipVersion && ` Skipped version: ${settings.updateSkipVersion}.`}
-          {settings.updateLastCheck > 0 && ` Last checked ${new Date(settings.updateLastCheck).toLocaleString()}.`}
-        </p>
-        <p className="muted small">
-          Need to go back? Every earlier version stays on GitHub. Download the installer for the version you want (Windows: …_x64-setup.exe, Mac: …
-          .dmg) and run it; your data is kept.{" "}
-          <button className="link-btn" onClick={() => void invoke("open_releases_page").catch(() => {})}>
-            Previous versions…
-          </button>
-        </p>
-      </div>
-
-      <div className="card">
-        <h3>Data</h3>
-        <div className="row">
-          <button className="btn btn-danger" onClick={() => setConfirmAll(true)}>
-            Delete all conversations
-          </button>
-          <button className="btn" onClick={() => void api.openDataDir().catch((e) => setToast(errorText(e)))}>
-            Open data folder
-          </button>
-        </div>
-      </div>
-
-      <div className="card">
-        <h3>About</h3>
-        <div className="row">
-          <button className="version-tap" onClick={() => void tapVersion()} aria-label="Version">
-            Omnex version {props.version}
-          </button>
-          <button className="btn btn-sm" onClick={() => props.onNavigate("whatsnew")}>
-            What's new
-          </button>
-          <button className="btn btn-sm" onClick={() => window.dispatchEvent(new Event("omnex:open-tour"))}>
-            ? Feature tutorial
-          </button>
-        </div>
-        <div className="support-row">
-          <p className="muted small">
-            Omnex is free and always will be. If it helps you, you can support the project with any amount. It's optional, and every feature stays free.
-          </p>
-          <button className="btn btn-sm btn-support" onClick={() => void invoke("open_support_page").catch(() => {})}>
-            ☕ Support Omnex on PayPal
-          </button>
-        </div>
-        <div className="support-row">
-          <p className="muted small">Found a bug or have an idea? Tell the person who makes Omnex.</p>
-          <button className="btn btn-sm" onClick={() => window.dispatchEvent(new Event("omnex:open-feedback"))}>
-            ✉ Report a bug or send feedback
-          </button>
-        </div>
-        {settings.devUnlocked && (
-          <label className="row toggle">
-            <input type="checkbox" checked={settings.devMode} onChange={(e) => void set("devMode", e.target.checked)} />
-            Developer mode
-          </label>
-        )}
-      </div>
-
-        </>
-      )}
-
-      {tab === "appearance" && (
-        <>
+              </>
+            )}
+            {g.id === "appearance" && (
+              <>
       <div className="card">
         <h3>Appearance</h3>
         {(["dark", "light"] as const).map((group) => (
@@ -1060,42 +971,167 @@ export function SettingsPage(props: {
           Animate the Omnex logo on the new-chat page (a loop of light runs around the ring)
         </label>
       </div>
-        </>
-      )}
-
-      {tab === "account" && (
-        <>
+      <DisplayCard />
+      <div className="card">
+        <h3>Startup intro</h3>
+        <label className="row toggle">
+          <input type="checkbox" checked={settings.introEnabled} onChange={(e) => void set("introEnabled", e.target.checked)} />
+          Show the logo intro when Omnex opens
+        </label>
+        <label className="row toggle">
+          <input
+            type="checkbox"
+            checked={settings.introSound}
+            disabled={!settings.introEnabled}
+            onChange={(e) => void set("introSound", e.target.checked)}
+          />
+          Play the intro sound
+        </label>
+        <div className="row">
+          <label htmlFor="vol">Volume</label>
+          <input
+            id="vol"
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={settings.introVolume}
+            onChange={(e) => void set("introVolume", Number(e.target.value))}
+          />
+          <button className="btn btn-sm" onClick={() => playIntroSound(settings.introVolume)}>
+            ▶ Preview sound
+          </button>
+          <button className="btn btn-sm" onClick={props.onReplayIntro}>
+            Replay intro
+          </button>
+        </div>
+      </div>
+              </>
+            )}
+            {g.id === "account" && (
+              <>
       <AccountCard />
-
       <AccountTools />
-
       <DockerCard onGuide={() => props.onNavigate("server")} />
-
       <BackupsCard />
-        </>
-      )}
-
-      {tab === "privacy" && (
-        <>
-      <PrivacySpending />
-        </>
-      )}
-
-      {tab === "mobile" && (
-        <>
+              </>
+            )}
+            {g.id === "privacy" && <PrivacySpending />}
+            {g.id === "devices" && (
+              <>
       <MobileCard />
-
       <DevicesCard version={props.version} />
-        </>
-      )}
-
-      {tab === "advanced" && settings.advancedMode && (
-        <>
+              </>
+            )}
+            {g.id === "updates" && (
+              <>
+      <div className="card">
+        <h3>Updates</h3>
+        <label className="row toggle">
+          <input
+            type="checkbox"
+            checked={settings.updateAutoCheck}
+            onChange={(e) => void set("updateAutoCheck", e.target.checked)}
+          />
+          Check GitHub for updates automatically (on startup and every hour)
+        </label>
+        <div className="row">
+          <button
+            className="btn"
+            onClick={() => void u.checkNow()}
+            disabled={u.phase === "checking" || u.phase === "downloading" || u.phase === "installing"}
+          >
+            {u.phase === "checking" ? "Checking…" : "Check for updates"}
+          </button>
+          {u.phase === "available" && u.update && (
+            <button className="btn btn-primary" onClick={u.openDialog}>
+              Omnex {u.update.version} available: view and install
+            </button>
+          )}
+          {(u.phase === "downloading" || u.phase === "installing") && (
+            <span className="muted">{u.phase === "installing" ? "Installing…" : "Downloading…"}</span>
+          )}
+        </div>
+        {locationWarning && (
+          <div className="alert" role="alert">
+            {locationWarning}{" "}
+            <button className="btn btn-sm btn-primary" onClick={() => void center.moveToApplications().catch((e) => setToast(errorText(e)))}>
+              Move to Applications and reopen
+            </button>
+          </div>
+        )}
+        {u.message && <p className={u.phase === "error" ? "error-text" : "muted"}>{u.message}</p>}
+        <p className="muted small">
+          Source: github.com/{UPDATE_REPO}/releases. Each update is signature-checked before it installs.
+          {settings.updateSkipVersion && ` Skipped version: ${settings.updateSkipVersion}.`}
+          {settings.updateLastCheck > 0 && ` Last checked ${new Date(settings.updateLastCheck).toLocaleString()}.`}
+        </p>
+        <p className="muted small">
+          Need to go back? Every earlier version stays on GitHub. Download the installer for the version you want (Windows: …_x64-setup.exe, Mac: …
+          .dmg) and run it; your data is kept.{" "}
+          <button className="link-btn" onClick={() => void invoke("open_releases_page").catch(() => {})}>
+            Previous versions…
+          </button>
+        </p>
+      </div>
+      <div className="card">
+        <h3>About</h3>
+        <div className="row">
+          <button className="version-tap" onClick={() => void tapVersion()} aria-label="Version">
+            Omnex version {props.version}
+          </button>
+          <button className="btn btn-sm" onClick={() => props.onNavigate("whatsnew")}>
+            What's new
+          </button>
+          <button className="btn btn-sm" onClick={() => window.dispatchEvent(new Event("omnex:open-tour"))}>
+            ? Feature tutorial
+          </button>
+        </div>
+        <div className="support-row">
+          <p className="muted small">
+            Omnex is free and always will be. If it helps you, you can support the project with any amount. It's optional, and every feature stays free.
+          </p>
+          <button className="btn btn-sm btn-support" onClick={() => void invoke("open_support_page").catch(() => {})}>
+            ☕ Support Omnex on PayPal
+          </button>
+        </div>
+        <div className="support-row">
+          <p className="muted small">Found a bug or have an idea? Tell the person who makes Omnex.</p>
+          <button className="btn btn-sm" onClick={() => window.dispatchEvent(new Event("omnex:open-feedback"))}>
+            ✉ Report a bug or send feedback
+          </button>
+        </div>
+        {settings.devUnlocked && (
+          <label className="row toggle">
+            <input type="checkbox" checked={settings.devMode} onChange={(e) => void set("devMode", e.target.checked)} />
+            Developer mode
+          </label>
+        )}
+      </div>
+              </>
+            )}
+            {g.id === "data" && (
+      <div className="card">
+        <h3>Data</h3>
+        <div className="row">
+          <button className="btn btn-danger" onClick={() => setConfirmAll(true)}>
+            Delete all conversations
+          </button>
+          <button className="btn" onClick={() => void api.openDataDir().catch((e) => setToast(errorText(e)))}>
+            Open data folder
+          </button>
+        </div>
+      </div>
+            )}
+            {g.id === "advanced" && (
+              <>
       <MultiAISettingsCard />
-
       <DiagnosticsCard />
-        </>
-      )}
+              </>
+            )}
+          </SettingsGroup>
+        ))}
+      </div>
 
       {confirmAll && (
         <ConfirmDialog

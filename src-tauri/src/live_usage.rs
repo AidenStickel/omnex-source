@@ -1,0 +1,442 @@
+//! 5.6.11: live token and context tracking for the Claude and ChatGPT accounts in use (owner: "stream/track
+//! as much as possible from each AI"). Everything comes from the session logs Claude Code and Codex
+//! already write on this computer, for the account Omnex has active (CLAUDE_CONFIG_DIR / CODEX_HOME, or
+//! ~/.claude and ~/.codex). Nothing leaves the computer.
+//! - Claude Code: `<dir>/projects/<project>/<session>.jsonl` (and subagent files below it). Every
+//!   assistant turn carries `message.usage` (input, cache write, cache read, output tokens).
+//! - Codex: `<dir>/sessions/YYYY/MM/DD/*.jsonl`. `token_count` events carry the session's running total,
+//!   the last turn and the model's context window; `turn_context` names the model.
+//!
+//! The app asks every second. Files are read incrementally: only bytes appended since the last read are
+//! parsed, and the folders are walked for new sessions about every 10 s.
+use crate::{error::{AppError, AppResult}, storage::now_ms};
+use serde::Serialize;
+use serde_json::Value;
+use std::{
+    collections::{HashMap, HashSet},
+    io::{Read, Seek, SeekFrom},
+    path::{Path, PathBuf},
+    sync::Mutex,
+};
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Tokens {
+    /// New (uncached) input tokens.
+    pub input: u64,
+    pub output: u64,
+    pub cache_read: u64,
+    pub cache_write: u64,
+    /// Reasoning tokens (Codex; already part of `output`).
+    pub reasoning: u64,
+    pub total: u64,
+}
+impl Tokens {
+    fn add(&mut self, o: &Tokens) {
+        self.input += o.input;
+        self.output += o.output;
+        self.cache_read += o.cache_read;
+        self.cache_write += o.cache_write;
+        self.reasoning += o.reasoning;
+        self.total += o.total;
+    }
+    fn minus(&self, o: &Tokens) -> Tokens {
+        Tokens {
+            input: self.input.saturating_sub(o.input),
+            output: self.output.saturating_sub(o.output),
+            cache_read: self.cache_read.saturating_sub(o.cache_read),
+            cache_write: self.cache_write.saturating_sub(o.cache_write),
+            reasoning: self.reasoning.saturating_sub(o.reasoning),
+            total: self.total.saturating_sub(o.total),
+        }
+    }
+}
+
+#[derive(Serialize, Clone, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveSession {
+    pub id: String,
+    pub model: Option<String>,
+    /// The project folder's name.
+    pub project: Option<String>,
+    /// Tokens in the model's context after the latest turn.
+    pub context_used: u64,
+    pub context_window: Option<u64>,
+    pub session_tokens: u64,
+    pub last_turn: Tokens,
+    pub turns: u64,
+    pub updated_at: i64,
+}
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveUsage {
+    pub provider_id: String,
+    /// None = this computer's own sign-in; Some(id) = the Omnex account profile in use.
+    pub account_id: Option<String>,
+    pub available: bool,
+    pub note: Option<String>,
+    pub today: Tokens,
+    pub turns_today: u64,
+    pub sessions_today: u64,
+    /// Tokens per model today, biggest first.
+    pub models_today: Vec<(String, u64)>,
+    pub last_minute: u64,
+    /// Tokens per minute for the last 30 minutes, oldest first.
+    pub per_minute: Vec<u64>,
+    pub last_activity: Option<i64>,
+    /// The AI wrote something in the last few seconds.
+    pub streaming: bool,
+    pub current: Option<LiveSession>,
+    pub as_of: i64,
+}
+
+// ---------- parsing (pure, tested) ----------
+
+fn ts_of(v: &Value) -> i64 {
+    v.get("timestamp").and_then(Value::as_str).and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok()).map(|d| d.timestamp_millis()).unwrap_or(0)
+}
+fn s(v: Option<&Value>) -> Option<String> { v.and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string) }
+
+#[derive(Debug, PartialEq)]
+pub struct ClaudeTurn { pub id: Option<String>, pub ts: i64, pub model: Option<String>, pub tokens: Tokens, pub sidechain: bool, pub cwd: Option<String> }
+
+/// One Claude Code assistant turn with token usage, or None for any other line.
+pub fn claude_turn(line: &str) -> Option<ClaudeTurn> {
+    if !line.contains("\"usage\"") { return None; }
+    let v: Value = serde_json::from_str(line).ok()?;
+    if v.get("type").and_then(Value::as_str) != Some("assistant") { return None; }
+    let m = v.get("message")?;
+    let u = m.get("usage")?;
+    let n = |k: &str| u.get(k).and_then(Value::as_u64).unwrap_or(0);
+    let mut t = Tokens { input: n("input_tokens"), output: n("output_tokens"), cache_read: n("cache_read_input_tokens"), cache_write: n("cache_creation_input_tokens"), reasoning: 0, total: 0 };
+    t.total = t.input + t.output + t.cache_read + t.cache_write;
+    if t.total == 0 { return None; }
+    Some(ClaudeTurn { id: s(m.get("id")), ts: ts_of(&v), model: s(m.get("model")).filter(|m| !m.starts_with('<')), tokens: t, sidechain: v.get("isSidechain").and_then(Value::as_bool).unwrap_or(false), cwd: s(v.get("cwd")) })
+}
+
+#[derive(Debug, PartialEq)]
+pub enum CodexEvent {
+    Tokens { ts: i64, total: Tokens, last: Tokens, window: Option<u64> },
+    Model(String),
+    Meta { cwd: Option<String> },
+}
+
+fn codex_tokens(o: &Value) -> Tokens {
+    let n = |k: &str| o.get(k).and_then(Value::as_u64).unwrap_or(0);
+    let cached = n("cached_input_tokens");
+    let total = match n("total_tokens") { 0 => n("input_tokens") + n("output_tokens"), t => t };
+    Tokens { input: n("input_tokens").saturating_sub(cached), output: n("output_tokens"), cache_read: cached, cache_write: 0, reasoning: n("reasoning_output_tokens"), total }
+}
+
+/// A Codex token count, model or session-start record, or None for any other line.
+pub fn codex_event(line: &str) -> Option<CodexEvent> {
+    if !(line.contains("token_count") || line.contains("turn_context") || line.contains("session_meta")) { return None; }
+    let v: Value = serde_json::from_str(line).ok()?;
+    let p = v.get("payload")?;
+    match v.get("type").and_then(Value::as_str)? {
+        "event_msg" if p.get("type").and_then(Value::as_str) == Some("token_count") => {
+            let info = p.get("info").filter(|i| i.is_object())?;
+            Some(CodexEvent::Tokens {
+                ts: ts_of(&v),
+                total: codex_tokens(info.get("total_token_usage")?),
+                last: info.get("last_token_usage").map(codex_tokens).unwrap_or_default(),
+                window: info.get("model_context_window").and_then(Value::as_u64),
+            })
+        }
+        "turn_context" => s(p.get("model")).map(CodexEvent::Model),
+        "session_meta" => Some(CodexEvent::Meta { cwd: s(p.get("cwd")) }),
+        _ => None,
+    }
+}
+
+/// Claude's context window: 200k, unless the turn already holds more (then it's a 1M-context session).
+pub fn claude_window(model: Option<&str>, used: u64) -> u64 {
+    if used > 200_000 || model.is_some_and(|m| m.contains("1m")) { 1_000_000 } else { 200_000 }
+}
+
+fn folder_name(p: &str) -> Option<String> {
+    Path::new(p).file_name().map(|n| n.to_string_lossy().into_owned()).or_else(|| Some(p.to_string()))
+}
+
+// ---------- incremental tracking ----------
+
+#[derive(Default)]
+struct FileAcc {
+    offset: u64,
+    seen: HashSet<String>,
+    prev_total: Option<Tokens>,
+    main: bool,
+    session: LiveSession,
+}
+
+#[derive(Default)]
+struct Agg {
+    today: Tokens,
+    turns: u64,
+    models: HashMap<String, u64>,
+    /// minute index (ms / 60000) → tokens
+    minutes: HashMap<i64, u64>,
+    sessions: HashSet<String>,
+    last_activity: i64,
+}
+impl Agg {
+    fn count(&mut self, ts: i64, t: &Tokens, model: Option<&str>, session: &str, midnight: i64) {
+        if ts < midnight || t.total == 0 { return; }
+        self.today.add(t);
+        self.turns += 1;
+        *self.models.entry(model.unwrap_or("unknown").to_string()).or_default() += t.total;
+        *self.minutes.entry(ts / 60_000).or_default() += t.total;
+        self.sessions.insert(session.to_string());
+        self.last_activity = self.last_activity.max(ts);
+    }
+}
+
+fn apply_claude(acc: &mut FileAcc, agg: &mut Agg, session_id: &str, line: &str, midnight: i64) {
+    let Some(turn) = claude_turn(line) else { return };
+    // Claude Code writes one line per content block, all with the same message id and usage: count it once.
+    if let Some(id) = &turn.id && !acc.seen.insert(id.clone()) { return; }
+    agg.count(turn.ts, &turn.tokens, turn.model.as_deref(), session_id, midnight);
+    let s = &mut acc.session;
+    s.session_tokens += turn.tokens.total;
+    s.turns += 1;
+    if turn.sidechain { return; }
+    acc.main = true;
+    s.id = session_id.to_string();
+    if turn.model.is_some() { s.model = turn.model.clone(); }
+    if let Some(cwd) = &turn.cwd { s.project = folder_name(cwd); }
+    s.context_used = turn.tokens.total;
+    s.context_window = Some(claude_window(s.model.as_deref(), s.context_used));
+    s.last_turn = turn.tokens;
+    s.updated_at = s.updated_at.max(turn.ts);
+}
+
+fn apply_codex(acc: &mut FileAcc, agg: &mut Agg, session_id: &str, line: &str, midnight: i64) {
+    let Some(ev) = codex_event(line) else { return };
+    let s = &mut acc.session;
+    s.id = session_id.to_string();
+    match ev {
+        CodexEvent::Model(m) => s.model = Some(m),
+        CodexEvent::Meta { cwd } => { if let Some(c) = cwd { s.project = folder_name(&c); } }
+        CodexEvent::Tokens { ts, total, last, window } => {
+            let delta = match &acc.prev_total { Some(p) if total.total >= p.total => total.minus(p), _ => total.clone() };
+            if delta.total > 0 {
+                agg.count(ts, &delta, s.model.as_deref(), session_id, midnight);
+                s.turns += 1;
+            }
+            acc.main = true;
+            s.session_tokens = total.total;
+            s.context_used = last.total;
+            if window.is_some() { s.context_window = window; }
+            s.last_turn = last;
+            s.updated_at = s.updated_at.max(ts);
+            acc.prev_total = Some(total);
+        }
+    }
+}
+
+struct Tracker {
+    root: PathBuf,
+    midnight: i64,
+    walked_at: i64,
+    files: HashMap<PathBuf, FileAcc>,
+    agg: Agg,
+    newest_write: i64,
+}
+impl Tracker {
+    fn new(root: PathBuf, midnight: i64) -> Self { Tracker { root, midnight, walked_at: 0, files: HashMap::new(), agg: Agg::default(), newest_write: 0 } }
+}
+
+static STATE: Mutex<Option<HashMap<&'static str, Tracker>>> = Mutex::new(None);
+
+fn home() -> PathBuf { std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_default() }
+
+fn local_midnight() -> i64 {
+    use chrono::{Local, TimeZone};
+    let d = Local::now().date_naive();
+    d.and_hms_opt(0, 0, 0).and_then(|t| Local.from_local_datetime(&t).earliest()).map(|t| t.timestamp_millis()).unwrap_or(0)
+}
+
+fn mtime_ms(m: &std::fs::Metadata) -> i64 {
+    m.modified().ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as i64).unwrap_or(0)
+}
+
+/// Session files written today under `dir` (up to `depth` folders down).
+fn walk_today(dir: &Path, depth: u8, since: i64, out: &mut Vec<PathBuf>) {
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let p = e.path();
+        let Ok(m) = e.metadata() else { continue };
+        if m.is_dir() {
+            if depth > 0 { walk_today(&p, depth - 1, since, out); }
+        } else if p.extension().is_some_and(|x| x == "jsonl") && mtime_ms(&m) >= since {
+            out.push(p);
+        }
+    }
+}
+
+/// Complete new lines appended to `path` since `offset` (the offset moves past them).
+fn read_new(path: &Path, offset: &mut u64, len: u64) -> Option<String> {
+    if len <= *offset { return None; }
+    let mut f = std::fs::File::open(path).ok()?;
+    f.seek(SeekFrom::Start(*offset)).ok()?;
+    let mut buf = Vec::with_capacity((len - *offset) as usize);
+    f.take(len - *offset).read_to_end(&mut buf).ok()?;
+    let end = buf.iter().rposition(|b| *b == b'\n')? + 1; // a half-written last line waits for the next read
+    *offset += end as u64;
+    Some(String::from_utf8_lossy(&buf[..end]).into_owned())
+}
+
+fn poll(provider: &'static str) -> LiveUsage {
+    let claude = provider == "claude-cli";
+    let (root, account_id) = match crate::accounts::cli_env(provider) {
+        Some((_, h)) => { let p = PathBuf::from(&h); let id = p.file_name().map(|n| n.to_string_lossy().into_owned()); (p, id) }
+        None => (home().join(if claude { ".claude" } else { ".codex" }), None),
+    };
+    let now = now_ms();
+    let midnight = local_midnight();
+    let mut out = LiveUsage { provider_id: provider.into(), account_id, available: false, note: None, today: Tokens::default(), turns_today: 0, sessions_today: 0, models_today: vec![], last_minute: 0, per_minute: vec![0; 30], last_activity: None, streaming: false, current: None, as_of: now };
+    let logs = root.join(if claude { "projects" } else { "sessions" });
+    if !logs.is_dir() {
+        out.note = Some(if claude { "Claude Code hasn't been used with this account on this computer yet." } else { "Codex hasn't been used with this account on this computer yet." }.into());
+        return out;
+    }
+    out.available = true;
+    let Ok(mut guard) = STATE.lock() else { return out };
+    let map = guard.get_or_insert_with(HashMap::new);
+    let t = map.entry(provider).or_insert_with(|| Tracker::new(root.clone(), midnight));
+    if t.root != root || t.midnight != midnight { *t = Tracker::new(root.clone(), midnight); }
+    if now - t.walked_at >= 10_000 {
+        let mut found = Vec::new();
+        walk_today(&logs, if claude { 3 } else { 4 }, midnight, &mut found);
+        for p in found { t.files.entry(p).or_default(); }
+        t.walked_at = now;
+    }
+    let Tracker { files, agg, newest_write, .. } = t;
+    for (path, acc) in files.iter_mut() {
+        let Ok(m) = std::fs::metadata(path) else { continue };
+        *newest_write = (*newest_write).max(mtime_ms(&m));
+        if m.len() < acc.offset { *acc = FileAcc::default(); } // file was rewritten: start over
+        let Some(text) = read_new(path, &mut acc.offset, m.len()) else { continue };
+        let session_id = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        for line in text.lines() {
+            if claude { apply_claude(acc, agg, &session_id, line, midnight) } else { apply_codex(acc, agg, &session_id, line, midnight) }
+        }
+    }
+    let minute = now / 60_000;
+    agg.minutes.retain(|m, _| *m > minute - 30);
+    out.per_minute = (0..30).map(|i| agg.minutes.get(&(minute - 29 + i)).copied().unwrap_or(0)).collect();
+    out.last_minute = out.per_minute[29] + out.per_minute[28] * (60 - (now / 1000) % 60) as u64 / 60;
+    out.today = agg.today.clone();
+    out.turns_today = agg.turns;
+    out.sessions_today = agg.sessions.len() as u64;
+    let mut models: Vec<(String, u64)> = agg.models.iter().map(|(k, v)| (k.clone(), *v)).collect();
+    models.sort_by_key(|m| std::cmp::Reverse(m.1));
+    out.models_today = models;
+    let activity = agg.last_activity.max(*newest_write);
+    if activity > 0 { out.last_activity = Some(activity); }
+    out.streaming = now - activity < 10_000;
+    out.current = files.values().filter(|f| f.main).map(|f| &f.session).max_by_key(|s| s.updated_at).cloned();
+    if claude && activity > 0 { crate::plan_usage::CLAUDE_ACTIVE_AT.store(activity, std::sync::atomic::Ordering::Relaxed); }
+    out
+}
+
+/// Live tokens, context and activity for the Claude and ChatGPT accounts in use. The app asks every second.
+#[tauri::command]
+pub async fn live_usage() -> AppResult<Vec<LiveUsage>> {
+    tauri::async_runtime::spawn_blocking(|| vec![poll("claude-cli"), poll("codex-cli")]).await.map_err(|e| AppError::Invalid(e.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const MID: i64 = 1_796_000_000_000; // "midnight" for the tests
+
+    fn claude_line(id: &str, ts: &str, input: u64, cache_read: u64, out: u64, side: bool) -> String {
+        format!(r#"{{"type":"assistant","isSidechain":{side},"cwd":"C:\\Code\\omnex","sessionId":"s1","timestamp":"{ts}","message":{{"id":"{id}","model":"claude-opus-5-5","usage":{{"input_tokens":{input},"cache_creation_input_tokens":100,"cache_read_input_tokens":{cache_read},"output_tokens":{out}}}}}}}"#)
+    }
+
+    #[test]
+    fn reads_a_claude_turn() {
+        let t = claude_turn(&claude_line("m1", "2026-12-01T10:00:00Z", 10, 5_000, 300, false)).unwrap();
+        assert_eq!(t.tokens, Tokens { input: 10, output: 300, cache_read: 5_000, cache_write: 100, reasoning: 0, total: 5_410 });
+        assert_eq!(t.model.as_deref(), Some("claude-opus-5-5"));
+        assert!(claude_turn(r#"{"type":"user","message":{"usage":{}}}"#).is_none());
+        assert!(claude_turn("not json with \"usage\"").is_none());
+    }
+
+    #[test]
+    fn counts_each_claude_message_once_and_tracks_context() {
+        let (mut acc, mut agg) = (FileAcc::default(), Agg::default());
+        let a = claude_line("m1", "2026-12-01T10:00:00Z", 10, 5_000, 300, false);
+        apply_claude(&mut acc, &mut agg, "s1", &a, MID);
+        apply_claude(&mut acc, &mut agg, "s1", &a, MID); // same message id, second content block
+        apply_claude(&mut acc, &mut agg, "s1", &claude_line("m2", "2026-12-01T10:01:00Z", 20, 6_000, 100, true), MID);
+        assert_eq!(agg.turns, 2);
+        assert_eq!(agg.today.total, 5_410 + 6_220);
+        assert_eq!(acc.session.context_used, 5_410, "subagent turns don't change the main context");
+        assert_eq!(acc.session.context_window, Some(200_000));
+        assert_eq!(acc.session.project.as_deref(), Some("omnex"));
+        // Turns from before midnight count for the session but not for today.
+        apply_claude(&mut acc, &mut agg, "s1", &claude_line("m0", "2020-01-01T00:00:00Z", 1, 1, 1, false), MID);
+        assert_eq!(agg.turns, 2);
+    }
+
+    #[test]
+    fn reads_codex_token_counts_as_deltas() {
+        let tok = |ts: &str, tin: u64, tcached: u64, tout: u64, last: u64| format!(
+            r#"{{"timestamp":"{ts}","type":"event_msg","payload":{{"type":"token_count","info":{{"total_token_usage":{{"input_tokens":{tin},"cached_input_tokens":{tcached},"output_tokens":{tout},"reasoning_output_tokens":5,"total_tokens":{}}},"last_token_usage":{{"input_tokens":{last},"cached_input_tokens":0,"output_tokens":0,"total_tokens":{last}}},"model_context_window":258400}},"rate_limits":null}}}}"#,
+            tin + tout
+        );
+        let lines = [
+            r#"{"timestamp":"2026-12-01T09:59:00Z","type":"session_meta","payload":{"id":"abc","cwd":"/home/me/api"}}"#.to_string(),
+            r#"{"timestamp":"2026-12-01T09:59:01Z","type":"turn_context","payload":{"model":"gpt-5.5-codex","cwd":"/home/me/api"}}"#.to_string(),
+            tok("2026-12-01T10:00:00Z", 1_000, 200, 100, 1_100),
+            tok("2026-12-01T10:01:00Z", 3_000, 1_200, 400, 2_300),
+            r#"{"timestamp":"2026-12-01T10:01:01Z","type":"event_msg","payload":{"type":"token_count","info":null}}"#.to_string(),
+        ];
+        let (mut acc, mut agg) = (FileAcc::default(), Agg::default());
+        for l in &lines { apply_codex(&mut acc, &mut agg, "abc", l, MID); }
+        assert_eq!(agg.turns, 2);
+        assert_eq!(agg.today.total, 3_400, "the session total, counted as two deltas");
+        assert_eq!(agg.today.cache_read, 1_200);
+        let s = &acc.session;
+        assert_eq!((s.model.as_deref(), s.project.as_deref()), (Some("gpt-5.5-codex"), Some("api")));
+        assert_eq!((s.context_used, s.context_window, s.session_tokens), (2_300, Some(258_400), 3_400));
+    }
+
+    #[test]
+    #[ignore = "reads this computer's real Claude Code and Codex logs"]
+    fn live_usage_on_this_computer() {
+        for p in ["claude-cli", "codex-cli"] {
+            let t = std::time::Instant::now();
+            let u = poll(p);
+            let first = t.elapsed();
+            let t = std::time::Instant::now();
+            let _ = poll(p);
+            let c = u.current.as_ref();
+            println!("{p}: available={} today={} turns={} sessions={} ctx={:?}/{:?} model={:?} streaming={} first read {:?}, next {:?}", u.available, u.today.total, u.turns_today, u.sessions_today, c.map(|c| c.context_used), c.and_then(|c| c.context_window), c.and_then(|c| c.model.clone()), u.streaming, first, t.elapsed());
+        }
+    }
+
+    #[test]
+    fn claude_window_grows_for_1m_sessions() {
+        assert_eq!(claude_window(Some("claude-opus-5-5"), 50_000), 200_000);
+        assert_eq!(claude_window(Some("claude-opus-5-5"), 450_000), 1_000_000);
+    }
+
+    #[test]
+    fn reads_only_complete_appended_lines() {
+        let dir = std::env::temp_dir().join(format!("omnex-live-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("s.jsonl");
+        std::fs::write(&f, "one\ntwo\nhal").unwrap();
+        let mut off = 0;
+        assert_eq!(read_new(&f, &mut off, std::fs::metadata(&f).unwrap().len()).as_deref(), Some("one\ntwo\n"));
+        std::fs::write(&f, "one\ntwo\nhalf\n").unwrap();
+        assert_eq!(read_new(&f, &mut off, std::fs::metadata(&f).unwrap().len()).as_deref(), Some("half\n"));
+        assert!(read_new(&f, &mut off, std::fs::metadata(&f).unwrap().len()).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

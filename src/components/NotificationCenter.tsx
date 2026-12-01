@@ -8,6 +8,7 @@ import { api, NAVIGATE } from "../lib/api";
 import { KIND_ICON, NOTIFICATION_EVENT, notifications, splitCountdown, timeAgo, type OmnexNotification } from "../lib/notify";
 import type { Page } from "./Sidebar";
 import { setNc, useNc } from "../lib/ncStore";
+import { switchAiAccount } from "../lib/accountSwitch";
 
 const go = (p: Page) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: p }));
 
@@ -57,7 +58,7 @@ function UsageOutPopup(props: { n: OmnexNotification; onClose: () => void }) {
   }, [key, provider]);
   const usable = alts.filter((a) => !a.outUntil);
   const switchTo = (a: Alternative) =>
-    void invoke("connection_account_select", { provider, id: a.id })
+    void switchAiAccount(provider, a.id, a.label)
       .then(() => {
         void notifications.add("info", "Switched account", `Now using ${a.label}. Your next messages and queued tasks use this account.`).catch(() => {});
         props.onClose();

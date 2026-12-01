@@ -111,10 +111,20 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
         ) : (
           <>
             <GlassRing size={34} glow className="brand-logo" />
-            <div>
+            <div className="grow">
               <div className="brand-name">OMNEX</div>
               <div className="brand-sub">v{props.version}</div>
             </div>
+            {/* 5.6.11: a big collapse button right of the logo (owner). */}
+            {props.onToggleCollapse && (
+              <button className="brand-collapse" onClick={props.onToggleCollapse} title="Collapse the menu to icons (Ctrl+B)" aria-label="Collapse menu">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <path d="M9 4v16" />
+                  <path d="M16 9l-3 3 3 3" />
+                </svg>
+              </button>
+            )}
           </>
         )}
       </div>
@@ -142,12 +152,6 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
         {extra.map((n) => item(n))}
         <TourButton compact={rail} />
         <AdvancedSwitch advanced={props.advanced} onToggle={props.onToggleAdvanced} compact={rail} />
-        {props.onToggleCollapse && !rail && (
-          <button className="nav-item collapse-btn" onClick={props.onToggleCollapse} title="Collapse the menu to icons (Ctrl+B)" aria-label="Collapse menu">
-            <span className="nav-icon" aria-hidden>«</span>
-            <span>Collapse menu</span>
-          </button>
-        )}
       </div>
     </nav>
   );

@@ -2,6 +2,7 @@
 // saved readings): 5-hour and weekly bars with exact reset times, shown like the real apps.
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { onAiAccountSwitched } from "../lib/accountSwitch";
 
 export interface PlanWindow { kind: string; label: string; percent: number; resetsAt: number | null; severity: string }
 export interface PlanUsage {
@@ -13,24 +14,36 @@ export interface PlanUsage {
 const listeners = new Set<(v: PlanUsage[]) => void>();
 let last: PlanUsage[] = [];
 let timer: number | null = null;
+let busy = false;
+let offSwitch: (() => void) | null = null;
 async function fetchPlans(force = false) {
+  if (busy && !force) return; // the last check is still running
+  busy = true;
   try {
     last = await invoke<PlanUsage[]>("plan_usage", { force });
     listeners.forEach((f) => f(last));
   } catch {
     /* keep the last reading */
+  } finally {
+    busy = false;
   }
 }
-/** Shared, polled every 2 minutes while anything shows plan usage. */
+/** 5.6.11: shared and refreshed every second while anything shows plan usage (paused while Omnex is hidden).
+ * Codex is read fresh each time; Claude returns its last live reading between Anthropic checks (5–15 s). */
 export function usePlanUsage(): [PlanUsage[], () => void] {
   const [v, setV] = useState<PlanUsage[]>(last);
   useEffect(() => {
     listeners.add(setV);
     if (!last.length) void fetchPlans();
-    if (timer === null) timer = window.setInterval(() => void fetchPlans(), 120_000);
+    if (timer === null) timer = window.setInterval(() => { if (!document.hidden) void fetchPlans(); }, 1_000);
+    // Switching accounts anywhere shows the new account's usage at once.
+    if (!offSwitch) offSwitch = onAiAccountSwitched(() => void fetchPlans(true));
     return () => {
       listeners.delete(setV);
-      if (!listeners.size && timer !== null) { window.clearInterval(timer); timer = null; }
+      if (!listeners.size) {
+        if (timer !== null) { window.clearInterval(timer); timer = null; }
+        offSwitch?.(); offSwitch = null;
+      }
     };
   }, []);
   return [v, useCallback(() => void fetchPlans(true), [])];
@@ -44,9 +57,12 @@ export function resetText(ms: number | null): string {
   if (d < 24 * 3_600_000) return `resets in ${h > 0 ? `${h}h ${m}m` : `${m}m`}`;
   return `resets ${new Date(ms).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}`;
 }
-const ago = (ms: number) => {
-  const m = Math.round((Date.now() - ms) / 60000);
-  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+export const ago = (ms: number) => {
+  const sec = Math.max(0, Math.round((Date.now() - ms) / 1000));
+  if (sec < 5) return "just now";
+  if (sec < 60) return `${sec}s ago`;
+  const m = Math.round(sec / 60);
+  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 const tone = (s: string, p: number) => (s === "critical" || p >= 100 ? "bad" : s === "warning" || p >= 80 ? "warn" : "ok");
 /** The window that matters most right now: the fullest one. */
@@ -71,7 +87,7 @@ export function PlanBars(props: { usage: PlanUsage; compact?: boolean }) {
       )}
       {!props.compact && (
         <p className="muted small plan-src">
-          {u.source === "live" ? "Live from your Claude plan" : u.source === "files" ? `From Codex${u.asOf ? `, ${ago(u.asOf)}` : ""} · updates when you use Codex` : ""}
+          {u.source === "live" ? `Live from your Claude plan${u.asOf ? `, updated ${ago(u.asOf)}` : ""}` : u.source === "files" ? `From Codex${u.asOf ? `, ${ago(u.asOf)}` : ""} · updates when you use Codex` : ""}
           {u.plan ? ` · ${u.plan[0].toUpperCase()}${u.plan.slice(1)} plan` : ""}
         </p>
       )}

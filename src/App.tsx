@@ -27,7 +27,6 @@ import { FeedbackDialog, OPEN_FEEDBACK } from "./components/FeedbackDialog";
 import { AiModelsPage } from "./pages/AiModelsPage";
 import { SkillsStore } from "./components/SkillsStore";
 import { AutomationPage } from "./pages/AutomationPage";
-import { MessagesPage } from "./pages/MessagesPage";
 import { MultiAIPage } from "./pages/MultiAIPage";
 import { ProjectsPage } from "./pages/ProjectsPage";
 import { SettingsPage } from "./pages/SettingsPage";
@@ -55,6 +54,8 @@ const SECONDARY = new URLSearchParams(window.location.search).get("window") === 
 export default function App() {
   const { settings, loaded, set } = useSettings();
   const [page, setPage] = useState<Page>(SECONDARY ? "chat" : "overview");
+  // 5.6.11: Messages is hidden everywhere (owner); any old link to it lands on the Overview.
+  useEffect(() => { if (page === "messages") setPage("overview"); }, [page]);
   const [version, setVersion] = useState("");
   const [introDone, setIntroDone] = useState(SECONDARY);
   const [unreadNews, setUnreadNews] = useState(false);
@@ -372,7 +373,6 @@ export default function App() {
               </div>
             )}
           </div>
-          {page === "messages" && <MessagesPage />}
           {page === "projects" && <ProjectsPage onOpenChat={() => setPage("chat")} />}
           {page === "automation" && <AutomationPage />}
           {page === "models" && <LocalModelsPage />}

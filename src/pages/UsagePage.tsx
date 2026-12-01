@@ -7,6 +7,7 @@ import { api, center, NAVIGATE, type ProviderUsage } from "../lib/api";
 import { NOTIFICATION_EVENT } from "../lib/notify";
 import { Countdown } from "../components/NotificationCenter";
 import { PlanUsageCard } from "../components/PlanUsage";
+import { LiveUsageCard } from "../components/LiveUsage";
 
 const KIND_LABEL: Record<string, string> = { cloud: "Cloud AI", local: "Local AI", mock: "Test", subscription: "Subscription" };
 
@@ -39,6 +40,7 @@ export function UsagePage() {
         wait and resume automatically.
       </p>
       <PlanUsageCard />
+      <LiveUsageCard />
       {waiting.length === 0 && (
         <div className="card">
           <h3>✓ Everything is available</h3>

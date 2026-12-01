@@ -7,6 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { errorText } from "../lib/api";
 import { clearModelCache, refreshProviders } from "../lib/providers";
+import { onAiAccountSwitched, switchAiAccount } from "../lib/accountSwitch";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ConnectionAccounts } from "../components/ConnectionAccounts";
 import { PlanBars, type PlanUsage } from "../components/PlanUsage";
@@ -38,7 +39,9 @@ export function useAiAccounts(): [AiAccount[] | null, (force?: boolean) => Promi
   useEffect(() => {
     void load();
     const un = listen("omnex://connection-account-changed", () => void load(true));
-    return () => void un.then((f) => f());
+    // 5.6.11: a switch anywhere (menu, chat chip, Accounts, notifications) refreshes every list at once.
+    const off = onAiAccountSwitched(() => void load(true));
+    return () => { off(); void un.then((f) => f()); };
   }, [load]);
   return [list, load];
 }
@@ -105,16 +108,16 @@ function AiTab({ provider }: { provider: "claude-cli" | "codex-cli" }) {
       if (done) setMsg({ text: done, tone: "ok" });
     } catch (e) { setMsg({ text: errorText(e), tone: "warn" }); } finally { setBusy(false); }
   };
-  const use = (a: AiAccount) => run(() => invoke("connection_account_select", { provider, id: a.id }), `${a.label} is now in use for ${brand}.`);
+  const use = (a: AiAccount) => run(() => switchAiAccount(provider, a.id, a.label), `${a.label} is now in use for ${brand}.`);
   const signIn = (a: AiAccount) => run(async () => {
-    if (!a.active) await invoke("connection_account_select", { provider, id: a.id });
+    if (!a.active) await switchAiAccount(provider, a.id, a.label);
     await invoke("cli_sign_in", { providerId: provider });
     waitFor.current = a.id ?? "default";
   }, `A ${tool} sign-in window opened. Sign in there with the account you want; this page updates by itself.`);
   const add = () => run(async () => {
     const label = name.trim() || `${brand} account ${list.length + 1}`;
     const id = await invoke<string>("connection_account_add", { provider, label, secret: null });
-    await invoke("connection_account_select", { provider, id });
+    await switchAiAccount(provider, id, label);
     await invoke("cli_sign_in", { providerId: provider });
     waitFor.current = id; setAdding(false); setName("");
   }, `Added. A ${tool} sign-in window opened: sign in with the new account there and it appears here.`);
