@@ -4,9 +4,10 @@
 // Connections. Backend: src-tauri/src/elevenlabs.rs.
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { api, errorText, NAVIGATE } from "../lib/api";
 
-export interface ElStatus { connected: boolean; source: string | null; tier: string | null; used: number; limit: number; resetsAt: number | null; voiceSlotsUsed: number | null; voiceLimit: number | null; canClone: boolean; canProfessional: boolean; name: string | null; error: string | null }
+export interface ElStatus { connected: boolean; source: string | null; tier: string | null; used: number; limit: number; resetsAt: number | null; voiceSlotsUsed: number | null; voiceLimit: number | null; canClone: boolean; canProfessional: boolean; name: string | null; error: string | null; missing: string[] }
 interface Voice { voiceId: string; name: string; category: string | null; description: string | null; labels: [string, string][]; previewUrl: string | null }
 interface Settings { stability: number; similarityBoost: number; style: number; useSpeakerBoost: boolean; speed: number }
 interface Clip { dataUrl: string; path: string; bytes: number }
@@ -44,13 +45,79 @@ function PreviewButton(props: { url: string | null }) {
   return <button className="icon-btn" onClick={() => void play()} title="Play a preview" aria-label="Play a preview">{busy ? "…" : "▶"}</button>;
 }
 
+/** Clips that already played once after the click that made them. Redrawing a tab or coming back to
+ * the page never plays them again; only the play button does (owner: "only play if clicked"). */
+const PLAYED = new Set<string>();
+
+/** An audio player that starts once, right after you asked for it, and otherwise only when you press play. */
+function AudioOnce(props: { id: string; src: string }) {
+  const ref = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    if (PLAYED.has(props.id)) return;
+    PLAYED.add(props.id);
+    void ref.current?.play().catch(() => {});
+  }, [props.id]);
+  return <audio ref={ref} controls preload="metadata" src={props.src} />;
+}
+
 function Player(props: { clip: Clip | null; label?: string }) {
   if (!props.clip) return null;
   return (
     <div className="vs-player">
-      <audio controls autoPlay src={props.clip.dataUrl} />
+      <AudioOnce id={props.clip.path} src={props.clip.dataUrl} />
       <span className="muted small grow">{props.label ?? "Saved in Omnex's voice folder"} · {(props.clip.bytes / 1024).toFixed(0)} KB</span>
       <button className="btn btn-sm" onClick={() => void invoke("el_save_as", { path: props.clip!.path })}>Save as…</button>
+    </div>
+  );
+}
+
+/** What each ElevenLabs permission unlocks in Omnex (matches FEATURES in elevenlabs.rs). */
+export const EL_FEATURES: Record<string, string> = {
+  voices_read: "Your voices", voices_write: "Saving, editing, cloning and adding voices", text_to_speech: "Speak and Read aloud",
+  voice_generation: "Voice Design", speech_to_speech: "Voice changer", sound_generation: "Sound effects", audio_isolation: "Noise removal",
+  speech_to_text: "Speech to text", speech_history_read: "History", models_read: "Model list",
+};
+export const EL_CONNECT_DONE = "omnex://elevenlabs-connected";
+
+/** Connect (or fix) ElevenLabs without pasting: Omnex opens the key page and picks up the key you copy. */
+export function ConnectFlow(props: { fix?: boolean; autoStart?: boolean; onDone: () => void; onCancel?: () => void }) {
+  const [state, setState] = useState<"idle" | "waiting" | "done">("idle");
+  const [note, setNote] = useState<string | null>(null);
+  const [manual, setManual] = useState(false);
+  const [key, setKey] = useState("");
+  useEffect(() => {
+    const un = listen<{ ok: boolean; name: string | null; missing: string[]; error: string | null }>(EL_CONNECT_DONE, (e) => {
+      if (e.payload.ok) {
+        setState("done");
+        setNote(e.payload.missing.length ? `Connected${e.payload.name ? ` as ${e.payload.name}` : ""}. A few features are still off: ${e.payload.missing.map((m) => EL_FEATURES[m] ?? m).join(", ")}. Make the key with every permission on to use everything.` : `Connected${e.payload.name ? ` as ${e.payload.name}` : ""}. Everything is ready.`);
+        props.onDone();
+      } else setNote(e.payload.error);
+    });
+    return () => { void un.then((f) => f()); void invoke("el_connect_stop"); };
+  }, []);
+  const start = () => { setState("waiting"); setNote(null); void invoke("el_connect_start").catch((e) => setNote(errorText(e))); };
+  // A Fix button already was the click: start right away.
+  useEffect(() => { if (props.autoStart) start(); }, []);
+  const paste = async () => { try { await api.credentialStore("elevenlabs", key.trim()); await invoke("el_permissions_refresh"); setKey(""); setState("done"); setNote("Connected."); props.onDone(); } catch (e) { setNote(errorText(e)); } };
+  if (state === "idle") return (
+    <div className="el-connect">
+      <button className="btn btn-primary" onClick={start}>{props.fix ? "Fix connection" : "Connect ElevenLabs"}</button>
+      <span className="muted small">{props.fix ? "Makes a new key with every permission on; Omnex swaps it in for you." : "Opens elevenlabs.io; copy a new key there and Omnex does the rest."}</span>
+    </div>
+  );
+  if (state === "done") return <p className="small el-done">✓ {note}</p>;
+  return (
+    <div className="el-connect waiting">
+      <ol className="el-steps">
+        <li>Sign in on <b>elevenlabs.io</b> (it just opened in your browser).</li>
+        <li>Click <b>Create API Key</b>, give it any name and <b>leave every permission on</b> (or pick “Full access”).</li>
+        <li>Click <b>Copy</b>. Omnex picks the key up, checks it, saves it in your system vault and clears your clipboard.</li>
+      </ol>
+      <div className="row"><span className="live-dot on" aria-hidden /><span className="small grow">Waiting for you to copy the key… Omnex only looks for an ElevenLabs key, and only while this is open.</span>
+        <button className="btn btn-sm btn-ghost" onClick={() => { void invoke("el_connect_stop"); setState("idle"); props.onCancel?.(); }}>Cancel</button></div>
+      {note && <p className="small tone-warn">{note}</p>}
+      <button className="link-btn small" onClick={() => setManual((m) => !m)}>{manual ? "Hide" : "Paste the key yourself instead"}</button>
+      {manual && <div className="row"><input className="input grow" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="sk_…" aria-label="ElevenLabs API key" /><button className="btn btn-sm" disabled={key.trim().length < 8} onClick={() => void paste()}>Save</button></div>}
     </div>
   );
 }
@@ -58,11 +125,9 @@ function Player(props: { clip: Clip | null; label?: string }) {
 /** Connect / plan card (Voice Studio, Accounts → ElevenLabs, Connections). */
 export function ElevenLabsAccount(props: { compact?: boolean; onChange?: () => void }) {
   const [s, reload] = useElStatus();
-  const [key, setKey] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
-  const save = async () => {
-    try { await api.credentialStore("elevenlabs", key.trim()); setKey(""); setMsg("Connected."); reload(); props.onChange?.(); } catch (e) { setMsg(errorText(e)); }
-  };
+  const [fixing, setFixing] = useState(false);
+  const done = () => { reload(); props.onChange?.(); setFixing(false); };
   const remove = async () => { try { await api.credentialDelete("elevenlabs"); setMsg("Signed out of ElevenLabs on this computer."); reload(); props.onChange?.(); } catch (e) { setMsg(errorText(e)); } };
   if (!s) return <div className="card vs-account"><p className="muted">Checking ElevenLabs…</p></div>;
   const pct = s.limit > 0 ? (s.used / s.limit) * 100 : 0;
@@ -73,7 +138,14 @@ export function ElevenLabsAccount(props: { compact?: boolean; onChange?: () => v
         <>
           <div className="row small"><span className="grow">{s.used.toLocaleString()} of {s.limit.toLocaleString()} characters this period{s.resetsAt ? ` · resets ${new Date(s.resetsAt).toLocaleDateString([], { month: "short", day: "numeric" })}` : ""}</span><b>{Math.round(pct)}%</b></div>
           <div className="plan-meter"><i className={pct >= 100 ? "bad" : pct >= 80 ? "warn" : "ok"} style={{ width: `${Math.min(100, pct)}%` }} /></div>
-          <p className="muted small">{s.voiceSlotsUsed !== null ? `${s.voiceSlotsUsed} of ${s.voiceLimit} voice slots used · ` : ""}Instant cloning {s.canClone ? "included" : "not in your plan"}{s.source === "environment" ? " · key from ELEVENLABS_API_KEY" : " · key in your system vault"}</p>
+          {s.missing.length > 0 && !fixing && (
+            <div className="el-off">
+              <span className="grow small">Off with this connection: {s.missing.map((m) => EL_FEATURES[m] ?? m).join(", ")}.</span>
+              <button className="btn btn-sm btn-primary" onClick={() => setFixing(true)}>Fix connection</button>
+            </div>
+          )}
+          {fixing && <ConnectFlow fix autoStart onDone={done} onCancel={() => setFixing(false)} />}
+          <p className="muted small">{s.voiceSlotsUsed !== null ? `${s.voiceSlotsUsed} of ${s.voiceLimit} voice slots used · ` : ""}Instant cloning {s.canClone ? "included" : "not in your plan"}{s.source === "environment" ? " · using the ELEVENLABS_API_KEY set on this PC" : " · connected in Omnex"}</p>
           <div className="row">
             {!props.compact && <span className="grow" />}
             {props.compact && <button className="btn btn-sm btn-primary" onClick={() => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "voice" }))}>🎙 Open Voice Studio</button>}
@@ -83,12 +155,7 @@ export function ElevenLabsAccount(props: { compact?: boolean; onChange?: () => v
       ) : (
         <>
           {s.error && <p className="small tone-warn">{s.error}</p>}
-          <p className="muted small">Paste your ElevenLabs API key (elevenlabs.io → Profile → API keys). It's stored in your system's credential vault; Omnex never shows it again.</p>
-          <div className="row">
-            <input className="input grow" type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="ElevenLabs API key" aria-label="ElevenLabs API key" />
-            <button className="btn btn-primary" disabled={key.trim().length < 8} onClick={() => void save()}>Connect</button>
-          </div>
-          <button className="link-btn small" onClick={() => void invoke("el_open_site", { page: "keys" }).catch(() => {})}>Get an API key on elevenlabs.io →</button>
+          <ConnectFlow onDone={done} />
         </>
       )}
       {msg && <p className="small muted">{msg}</p>}
@@ -151,7 +218,7 @@ export function VoiceStudioPage() {
   const [tab, setTab] = useState<Tab>("speak");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const run = async <T,>(f: () => Promise<T>): Promise<T | undefined> => { setBusy(true); setErr(null); try { return await f(); } catch (e) { setErr(errorText(e)); return undefined; } finally { setBusy(false); } };
+  const run = async <T,>(f: () => Promise<T>): Promise<T | undefined> => { setBusy(true); setErr(null); try { return await f(); } catch (e) { const t = errorText(e); setErr(t); if (t.includes("Fix connection")) reloadStatus(); return undefined; } finally { setBusy(false); } };
 
   // speak
   const [voice, setVoice] = useState("");
@@ -159,7 +226,9 @@ export function VoiceStudioPage() {
   const [model, setModel] = useState("eleven_multilingual_v2");
   const [text, setText] = useState("");
   const [set, setSet] = useState<Settings>(DEFAULTS);
-  const [clip, setClip] = useState<Clip | null>(null);
+  const [clip, setClip] = useState<Clip | null>(null); // Speak
+  const [convClip, setConvClip] = useState<Clip | null>(null); // voice changer / noise removal
+  const [sfxClip, setSfxClip] = useState<Clip | null>(null); // sound effects
   // If the key can't list models (keys with limited permissions), offer the main ones anyway.
   useEffect(() => {
     const fallback: Model[] = [["eleven_multilingual_v2", "Eleven Multilingual v2"], ["eleven_v3", "Eleven v3"], ["eleven_flash_v2_5", "Eleven Flash v2.5 (fastest)"], ["eleven_turbo_v2_5", "Eleven Turbo v2.5"]].map(([modelId, name]) => ({ modelId, name, description: null, tts: true, sts: false, languages: 0 }));
@@ -196,12 +265,17 @@ export function VoiceStudioPage() {
   const [playing, setPlaying] = useState<{ id: string; url: string } | null>(null);
   useEffect(() => {
     if (!on) return;
-    if (tab === "history" && !hist.length) void run(async () => { const [h, n] = await invoke<[Hist[], string | null]>("el_history", { after: null }); setHist(h); setAfter(n); });
+    if (tab === "history" && !hist.length && !status?.missing.includes("speech_history_read")) void run(async () => { const [h, n] = await invoke<[Hist[], string | null]>("el_history", { after: null }); setHist(h); setAfter(n); });
     if (tab === "library" && !lib.length) void run(async () => setLib((await invoke<[LibVoice[], boolean]>("el_library", { search: null, gender: null, page: 0 }))[0]));
   }, [tab, on]);
 
   const pct = status && status.limit > 0 ? (status.used / status.limit) * 100 : 0;
   const v = voices.find((x) => x.voiceId === voice);
+  const off = (perm: string) => !!status?.missing.includes(perm);
+  const [fixing, setFixing] = useState(false);
+  const fixBar = (perm: string) => off(perm) ? (
+    <div className="el-off"><span className="grow small">{EL_FEATURES[perm]} {EL_FEATURES[perm]?.endsWith("s") ? "are" : "is"} off with this ElevenLabs connection.</span><button className="btn btn-sm btn-primary" onClick={() => setFixing(true)}>Fix connection</button></div>
+  ) : null;
   return (
     <div className="page voice-studio">
       <div className="row"><h1 className="grow">Voice Studio</h1>
@@ -216,16 +290,20 @@ export function VoiceStudioPage() {
           <div className="seg vs-tabs" role="tablist" aria-label="Voice Studio">
             {TABS.map(([id, icon, label]) => <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}><span aria-hidden>{icon}</span> {label}</button>)}
           </div>
-          {err && <div className="alert" role="alert" onClick={() => setErr(null)}>{err}</div>}
+          {fixing && <div className="card"><ConnectFlow fix autoStart onDone={() => { setFixing(false); reloadStatus(); reloadVoices(); }} onCancel={() => setFixing(false)} /></div>}
+          {err && (err.includes("Fix connection") ? (
+            <div className="el-off"><span className="grow small">That isn't part of this ElevenLabs connection yet.</span><button className="btn btn-sm btn-primary" onClick={() => { setErr(null); setFixing(true); }}>Fix connection</button></div>
+          ) : <div className="alert" role="alert" onClick={() => setErr(null)}>{err}</div>)}
 
           {tab === "speak" && (
             <div className="vs-grid">
               <div className="card">
                 <h3>Text to speech</h3>
+                {fixBar("text_to_speech")}
                 <textarea className="input" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="Type or paste what the voice should say…" aria-label="Text to speak" />
                 <div className="row small muted"><span className="grow">{text.length.toLocaleString()} characters</span>{v && <span>{v.name}</span>}</div>
                 <div className="row">
-                  <button className="btn btn-primary" disabled={busy || !voice || !text.trim()} onClick={() => void run(async () => setClip(await invoke<Clip>("el_tts", { voiceId: voice, modelId: model, text, settings: set })))}>{busy ? "Generating…" : "▶ Generate speech"}</button>
+                  <button className="btn btn-primary" disabled={busy || !voice || !text.trim() || off("text_to_speech")} onClick={() => void run(async () => setClip(await invoke<Clip>("el_tts", { voiceId: voice, modelId: model, text, settings: set })))}>{busy ? "Generating…" : "▶ Generate speech"}</button>
                   <button className="btn btn-sm btn-ghost" disabled={!voice} onClick={() => void api.settingsSet(VOICE_DEFAULT_KEY, voice)} title="Used for Read aloud in AI Chat">Make this my default voice</button>
                 </div>
                 <Player clip={clip} />
@@ -248,6 +326,7 @@ export function VoiceStudioPage() {
 
           {tab === "voices" && (
             <div className="card">
+              {fixBar("voices_write")}
               <div className="row"><h3 className="grow">My voices ({voices.length})</h3><button className="btn btn-sm btn-ghost" onClick={reloadVoices}>↻</button></div>
               <div className="vs-voices">
                 {voices.map((x) => (
@@ -264,8 +343,8 @@ export function VoiceStudioPage() {
                     ) : (
                       <div className="row">
                         <button className="btn btn-sm" onClick={() => { setVoice(x.voiceId); setTab("speak"); }}>Use</button>
-                        {x.category !== "premade" && <button className="btn btn-sm btn-ghost" onClick={() => setEditing({ id: x.voiceId, name: x.name, description: x.description ?? "" })}>Edit</button>}
-                        {x.category !== "premade" && <button className="btn btn-sm btn-ghost danger-text" onClick={() => { if (window.confirm(`Delete the voice "${x.name}" from your ElevenLabs account? This can't be undone.`)) void run(async () => { await invoke("el_voice_delete", { voiceId: x.voiceId }); reloadVoices(); }); }}>Delete</button>}
+                        {x.category !== "premade" && !off("voices_write") && <button className="btn btn-sm btn-ghost" onClick={() => setEditing({ id: x.voiceId, name: x.name, description: x.description ?? "" })}>Edit</button>}
+                        {x.category !== "premade" && !off("voices_write") && <button className="btn btn-sm btn-ghost danger-text" onClick={() => { if (window.confirm(`Delete the voice "${x.name}" from your ElevenLabs account? This can't be undone.`)) void run(async () => { await invoke("el_voice_delete", { voiceId: x.voiceId }); reloadVoices(); }); }}>Delete</button>}
                       </div>
                     )}
                   </div>
@@ -277,16 +356,17 @@ export function VoiceStudioPage() {
           {tab === "design" && (
             <div className="card">
               <h3>Voice Design</h3>
+              {fixBar("voice_generation")}
               <p className="muted small">Describe the voice you want (age, accent, tone, pace, setting). ElevenLabs makes three voices to choose from; save the one you like to your voices.</p>
               <textarea className="input" rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="A calm, warm male narrator in his 40s with a slight British accent, speaking slowly like a documentary host" aria-label="Voice description" />
               <textarea className="input" rows={2} value={designText} onChange={(e) => setDesignText(e.target.value)} placeholder="Optional: what the previews should say (100+ characters), or leave empty for a sample line" aria-label="Preview text" />
-              <button className="btn btn-primary" disabled={busy || desc.trim().length < 20} onClick={() => void run(async () => setPreviews(await invoke("el_design", { description: desc, text: designText || null })))}>{busy ? "Designing…" : "✦ Design voices"}</button>
+              <button className="btn btn-primary" disabled={busy || desc.trim().length < 20 || off("voice_generation")} onClick={() => void run(async () => setPreviews(await invoke("el_design", { description: desc, text: designText || null })))}>{busy ? "Designing…" : "✦ Design voices"}</button>
               {previews.length > 0 && (
                 <div className="vs-previews">
                   {previews.map((p, i) => (
                     <div key={p.generatedVoiceId} className="vs-preview">
                       <b>Voice {i + 1}</b>
-                      <audio controls src={p.dataUrl} />
+                      <audio controls preload="metadata" src={p.dataUrl} />
                       <div className="row">
                         <input className="input grow" value={names[p.generatedVoiceId] ?? ""} onChange={(e) => setNames({ ...names, [p.generatedVoiceId]: e.target.value })} placeholder="Name to save as" aria-label={`Name for voice ${i + 1}`} />
                         <button className="btn btn-sm btn-primary" disabled={!(names[p.generatedVoiceId] ?? "").trim()} onClick={() => void run(async () => { await invoke("el_design_save", { name: names[p.generatedVoiceId].trim(), description: desc, generatedVoiceId: p.generatedVoiceId }); setNames({}); setPreviews([]); reloadVoices(); setTab("voices"); })}>Save</button>
@@ -301,6 +381,7 @@ export function VoiceStudioPage() {
           {tab === "clone" && (
             <div className="card">
               <h3>Clone a voice (instant)</h3>
+              {fixBar("voices_write")}
               <p className="muted small">Add one to a few minutes of clean speech from one person. Only clone voices you have the right to use.{status && !status.canClone ? " Your current ElevenLabs plan doesn't include instant cloning." : ""}</p>
               <input className="input" value={cloneName} onChange={(e) => setCloneName(e.target.value)} placeholder="Voice name" aria-label="Voice name" />
               <input className="input" value={cloneDesc} onChange={(e) => setCloneDesc(e.target.value)} placeholder="Description (optional)" aria-label="Description" />
@@ -310,7 +391,7 @@ export function VoiceStudioPage() {
                 <label className="row toggle"><input type="checkbox" checked={noise} onChange={(e) => setNoise(e.target.checked)} />Remove background noise</label>
               </div>
               {files.length > 0 && <ul className="vs-files">{files.map((f) => <li key={f}><span className="grow">{fileName(f)}</span><button className="icon-btn" onClick={() => setFiles(files.filter((x) => x !== f))} aria-label="Remove">✕</button></li>)}</ul>}
-              <button className="btn btn-primary" disabled={busy || !cloneName.trim() || !files.length} onClick={() => void run(async () => { await invoke("el_clone", { name: cloneName.trim(), description: cloneDesc, files, removeNoise: noise }); setFiles([]); setCloneName(""); reloadVoices(); setTab("voices"); })}>{busy ? "Cloning…" : "Create voice"}</button>
+              <button className="btn btn-primary" disabled={busy || !cloneName.trim() || !files.length || off("voices_write")} onClick={() => void run(async () => { await invoke("el_clone", { name: cloneName.trim(), description: cloneDesc, files, removeNoise: noise }); setFiles([]); setCloneName(""); reloadVoices(); setTab("voices"); })}>{busy ? "Cloning…" : "Create voice"}</button>
             </div>
           )}
 
@@ -327,7 +408,7 @@ export function VoiceStudioPage() {
                     <div className="row"><b className="grow">{x.name}</b><PreviewButton url={x.previewUrl} /></div>
                     <div className="vs-labels">{[x.gender, x.age, x.accent, x.useCase, x.language].filter(Boolean).map((l) => <span key={l} className="chip">{l}</span>)}</div>
                     {x.description && <p className="small muted">{x.description.slice(0, 140)}</p>}
-                    <div className="row"><span className="muted small grow">{x.addedBy ? `${x.addedBy.toLocaleString()} added` : ""}</span><button className="btn btn-sm" onClick={() => void run(async () => { await invoke("el_library_add", { publicOwnerId: x.publicOwnerId, voiceId: x.voiceId, name: x.name }); reloadVoices(); })}>+ Add to my voices</button></div>
+                    <div className="row"><span className="muted small grow">{x.addedBy ? `${x.addedBy.toLocaleString()} added` : ""}</span><button className="btn btn-sm" disabled={off("voices_write")} onClick={() => void run(async () => { await invoke("el_library_add", { publicOwnerId: x.publicOwnerId, voiceId: x.voiceId, name: x.name }); reloadVoices(); })}>+ Add to my voices</button></div>
                   </div>
                 ))}
               </div>
@@ -344,18 +425,21 @@ export function VoiceStudioPage() {
                 </div>
                 <p className="small">{src ? fileName(src) : <span className="muted">No audio chosen yet.</span>}</p>
                 <h3>Voice changer</h3>
-                <div className="row"><VoiceSelect voices={voices} value={voice} onChange={setVoice} /><button className="btn btn-primary" disabled={busy || !src || !voice} onClick={() => void run(async () => setClip(await invoke<Clip>("el_sts", { voiceId: voice, file: src, removeNoise: true })))}>Change voice</button></div>
+                {fixBar("speech_to_speech")}
+                <div className="row"><VoiceSelect voices={voices} value={voice} onChange={setVoice} /><button className="btn btn-primary" disabled={busy || !src || !voice || off("speech_to_speech")} onClick={() => void run(async () => setConvClip(await invoke<Clip>("el_sts", { voiceId: voice, file: src, removeNoise: true })))}>Change voice</button></div>
                 <h3>Clean up</h3>
-                <button className="btn" disabled={busy || !src} onClick={() => void run(async () => setClip(await invoke<Clip>("el_isolate", { file: src })))}>Remove background noise and music</button>
+                {fixBar("audio_isolation")}
+                <button className="btn" disabled={busy || !src || off("audio_isolation")} onClick={() => void run(async () => setConvClip(await invoke<Clip>("el_isolate", { file: src })))}>Remove background noise and music</button>
                 <h3>Speech to text</h3>
-                <button className="btn" disabled={busy || !src} onClick={() => void run(async () => { const [t, lang] = await invoke<[string, string | null]>("el_transcribe", { file: src }); setTranscript(`${lang ? `[${lang}] ` : ""}${t}`); })}>Transcribe</button>
+                {fixBar("speech_to_text")}
+                <button className="btn" disabled={busy || !src || off("speech_to_text")} onClick={() => void run(async () => { const [t, lang] = await invoke<[string, string | null]>("el_transcribe", { file: src }); setTranscript(`${lang ? `[${lang}] ` : ""}${t}`); })}>Transcribe</button>
               </div>
               <div className="card">
                 <h3>Result</h3>
                 {busy && <p className="muted">Working…</p>}
-                <Player clip={clip} />
+                <Player clip={convClip} />
                 {transcript && <><textarea className="input" rows={8} readOnly value={transcript} aria-label="Transcript" /><button className="btn btn-sm" onClick={() => void navigator.clipboard.writeText(transcript)}>Copy</button></>}
-                {!clip && !transcript && !busy && <p className="muted small">Results appear here and are saved in Omnex's voice folder.</p>}
+                {!convClip && !transcript && !busy && <p className="muted small">Results appear here and are saved in Omnex's voice folder.</p>}
               </div>
             </div>
           )}
@@ -363,21 +447,23 @@ export function VoiceStudioPage() {
           {tab === "sfx" && (
             <div className="card">
               <h3>Sound effects</h3>
+              {fixBar("sound_generation")}
               <textarea className="input" rows={3} value={sfx} onChange={(e) => setSfx(e.target.value)} placeholder="A heavy wooden door creaks open in an empty stone hall" aria-label="Sound description" />
               <Slider label={secs ? `Length ${secs.toFixed(1)} s` : "Length: automatic"} value={secs} min={0} max={22} step={0.5} hint="0 lets ElevenLabs choose" onChange={setSecs} />
-              <button className="btn btn-primary" disabled={busy || !sfx.trim()} onClick={() => void run(async () => setClip(await invoke<Clip>("el_sfx", { text: sfx, seconds: secs || null, influence: null })))}>{busy ? "Making…" : "✺ Make sound"}</button>
-              <Player clip={clip} />
+              <button className="btn btn-primary" disabled={busy || !sfx.trim() || off("sound_generation")} onClick={() => void run(async () => setSfxClip(await invoke<Clip>("el_sfx", { text: sfx, seconds: secs || null, influence: null })))}>{busy ? "Making…" : "✺ Make sound"}</button>
+              <Player clip={sfxClip} />
             </div>
           )}
 
           {tab === "history" && (
             <div className="card">
+              {fixBar("speech_history_read")}
               <div className="row"><h3 className="grow">History</h3><button className="btn btn-sm btn-ghost" onClick={() => void run(async () => { const [h, n] = await invoke<[Hist[], string | null]>("el_history", { after: null }); setHist(h); setAfter(n); })}>↻</button></div>
               <ul className="vs-history">
                 {hist.map((h) => (
                   <li key={h.id}>
                     <span className="grow"><b>{h.voiceName ?? "Voice"}</b><small>{h.text?.slice(0, 140) ?? h.source ?? ""}</small><small className="muted">{new Date(h.at).toLocaleString()}{h.chars ? ` · ${h.chars} chars` : ""}{h.modelId ? ` · ${h.modelId}` : ""}</small></span>
-                    {playing?.id === h.id ? <audio controls autoPlay src={playing.url} /> : <button className="btn btn-sm" onClick={() => void run(async () => setPlaying({ id: h.id, url: await invoke<string>("el_history_audio", { id: h.id }) }))}>▶ Play</button>}
+                    {playing?.id === h.id ? <AudioOnce id={"history-" + h.id} src={playing.url} /> : <button className="btn btn-sm" onClick={() => void run(async () => setPlaying({ id: h.id, url: await invoke<string>("el_history_audio", { id: h.id }) }))}>▶ Play</button>}
                   </li>
                 ))}
               </ul>

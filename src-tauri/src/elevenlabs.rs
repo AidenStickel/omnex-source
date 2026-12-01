@@ -48,7 +48,7 @@ pub fn explain(status: u16, body: &str) -> String {
         401 if detail.as_deref().is_some_and(|d| d.contains("permission")) => {
             let d = detail.unwrap_or_default();
             let perm = d.split("permission ").nth(1).and_then(|r| r.split_whitespace().next()).unwrap_or("this");
-            format!("Your ElevenLabs API key isn't allowed to do this (missing permission: {perm}). Turn it on at elevenlabs.io → Developers → API keys, or use a key with full access.")
+            format!("Your ElevenLabs connection doesn't include this yet (it needs “{perm}”). Use Fix connection to update it in one step.")
         }
         401 => "ElevenLabs didn't accept the API key. Check it in Accounts → ElevenLabs.".into(),
         402 => detail.unwrap_or_else(|| "Your ElevenLabs plan doesn't include this, or you're out of credits.".into()),
@@ -61,6 +61,7 @@ async fn check(r: reqwest::Response) -> AppResult<reqwest::Response> {
     if r.status().is_success() { return Ok(r); }
     let s = r.status().as_u16();
     let body = r.text().await.unwrap_or_default();
+    if is_missing_permission(s, &body) { remember_missing(&body); }
     Err(AppError::Invalid(explain(s, &body)))
 }
 
@@ -113,6 +114,8 @@ pub struct ElStatus {
     pub can_professional: bool,
     pub name: Option<String>,
     pub error: Option<String>,
+    /// 5.7.1: permissions this key lacks (see FEATURES); empty when everything works.
+    pub missing: Vec<String>,
 }
 
 /// Who you're signed in as, your plan and how much is left.
@@ -137,6 +140,7 @@ pub async fn el_status() -> AppResult<ElStatus> {
         }
         Err(e) => s.error = Some(e.to_string()),
     }
+    if s.error.is_none() { s.missing = missing_now(false).await; }
     Ok(s)
 }
 
@@ -486,6 +490,192 @@ pub fn el_open_folder(app: AppHandle) -> AppResult<()> {
     tauri_plugin_opener::open_path(d.display().to_string(), None::<&str>).map_err(|e| AppError::Invalid(e.to_string()))
 }
 
+
+// ---------- 5.7.1: what the key may do (probed without spending credits) ----------
+
+/// (permission id, what it unlocks in Omnex)
+pub const FEATURES: &[(&str, &str)] = &[
+    ("voices_read", "Your voices"),
+    ("voices_write", "Saving, editing, cloning and adding voices"),
+    ("text_to_speech", "Speak and Read aloud"),
+    ("voice_generation", "Voice Design"),
+    ("speech_to_speech", "Voice changer"),
+    ("sound_generation", "Sound effects"),
+    ("audio_isolation", "Noise removal"),
+    ("speech_to_text", "Speech to text"),
+    ("speech_history_read", "History"),
+    ("models_read", "Model list"),
+];
+
+/// A reply that means "this key lacks a permission" (401 naming a permission).
+pub fn is_missing_permission(status: u16, body: &str) -> bool { status == 401 && body.contains("permission") }
+
+/// Each probe is built to fail harmlessly when allowed (unknown voice, empty text, no file), so it never
+/// generates audio or uses characters; only a missing permission answers 401.
+async fn probe(c: &reqwest::Client, key: &str, perm: &str) -> Option<bool> {
+    let fake = "omnex-permission-check";
+    let rb = match perm {
+        "voices_read" => c.get(format!("{API}/v1/voices")),
+        "models_read" => c.get(format!("{API}/v1/models")),
+        "speech_history_read" => c.get(format!("{API}/v1/history?page_size=1")),
+        "text_to_speech" => c.post(format!("{API}/v1/text-to-speech/{fake}")).json(&json!({ "text": "." })),
+        "speech_to_speech" => c.post(format!("{API}/v1/speech-to-speech/{fake}")),
+        "sound_generation" => c.post(format!("{API}/v1/sound-generation")).json(&json!({ "text": "" })),
+        "audio_isolation" => c.post(format!("{API}/v1/audio-isolation")),
+        "speech_to_text" => c.post(format!("{API}/v1/speech-to-text")),
+        "voice_generation" => c.post(format!("{API}/v1/text-to-voice/create-previews")).json(&json!({ "voice_description": "x" })),
+        _ => return None,
+    };
+    let r = rb.header("xi-api-key", key).send().await.ok()?;
+    let s = r.status().as_u16();
+    let body = r.text().await.unwrap_or_default();
+    Some(!is_missing_permission(s, &body))
+}
+
+/// Permissions this key is missing (empty = everything works). None if the key itself isn't accepted.
+async fn missing_for(key: &str) -> AppResult<Option<Vec<String>>> {
+    let c = client(15)?;
+    let u = c.get(format!("{API}/v1/user")).header("xi-api-key", key).send().await.map_err(net)?;
+    if u.status().as_u16() == 401 {
+        let body = u.text().await.unwrap_or_default();
+        if !body.contains("permission") { return Ok(None); }
+    }
+    let mut missing = Vec::new();
+    for (perm, _) in FEATURES {
+        if probe(&c, key, perm).await == Some(false) { missing.push((*perm).to_string()); }
+    }
+    Ok(Some(missing))
+}
+
+type PermCache = Option<(u64, Vec<String>)>;
+static PERMS: std::sync::Mutex<PermCache> = std::sync::Mutex::new(None);
+
+fn key_hash(k: &str) -> u64 { use std::hash::{Hash, Hasher}; let mut h = std::collections::hash_map::DefaultHasher::new(); k.hash(&mut h); h.finish() }
+
+/// The permission named in a missing-permission reply ("…missing the permission voices_write to…").
+pub fn permission_named(body: &str) -> Option<String> {
+    let after = body.split("permission ").nth(1)?;
+    let p: String = after.chars().take_while(|c| c.is_ascii_alphanumeric() || *c == '_').collect();
+    (!p.is_empty()).then_some(p)
+}
+
+/// 5.7.1: some permissions (voices_write) can only be seen when an action needs them. Remember it so the
+/// app shows that feature as off with Fix connection from then on.
+fn remember_missing(body: &str) {
+    let (Some(p), Ok(k)) = (permission_named(body), key()) else { return };
+    let h = key_hash(&k);
+    if let Ok(mut g) = PERMS.lock() {
+        match g.as_mut() {
+            Some((hh, m)) if *hh == h => { if !m.contains(&p) { m.push(p); } }
+            _ => *g = Some((h, vec![p])),
+        }
+    }
+}
+
+/// Missing permissions for the key in use, checked once per key and remembered.
+pub async fn missing_now(force: bool) -> Vec<String> {
+    let Ok(k) = key() else { return vec![] };
+    let h = key_hash(&k);
+    if !force && let Some((hh, m)) = PERMS.lock().ok().and_then(|g| g.clone()) && hh == h { return m; }
+    let m = missing_for(&k).await.ok().flatten().unwrap_or_default();
+    if let Ok(mut g) = PERMS.lock() { *g = Some((h, m.clone())); }
+    m
+}
+
+// ---------- 5.7.1: Connect without pasting ----------
+
+static WATCHING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// An ElevenLabs API key copied to the clipboard (they start with "sk_").
+pub fn looks_like_key(s: &str) -> Option<String> {
+    let t = s.trim();
+    (t.starts_with("sk_") && t.len() >= 30 && t.len() <= 120 && t.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')).then(|| t.to_string())
+}
+
+fn read_clipboard() -> Option<String> {
+    #[cfg(windows)]
+    let out = {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", "Get-Clipboard -Raw"]).creation_flags(0x0800_0000).output().ok()?
+    };
+    #[cfg(not(windows))]
+    let out = std::process::Command::new("pbpaste").output().ok()?;
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+fn clear_clipboard() {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        let _ = std::process::Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-Command", "Set-Clipboard -Value $null"]).creation_flags(0x0800_0000).status();
+    }
+    #[cfg(not(windows))]
+    {
+        use std::io::Write;
+        if let Ok(mut c) = std::process::Command::new("pbcopy").stdin(std::process::Stdio::piped()).spawn() { if let Some(s) = c.stdin.as_mut() { let _ = s.write_all(b""); } let _ = c.wait(); }
+    }
+}
+
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+struct Connected { ok: bool, name: Option<String>, missing: Vec<String>, error: Option<String> }
+
+/// Starts "Connect ElevenLabs": opens the API key page, then watches the clipboard (only while this runs,
+/// up to 10 minutes) for a new ElevenLabs key. When one is copied it's checked, saved in the vault,
+/// cleared from the clipboard, and `omnex://elevenlabs-connected` tells the app.
+#[tauri::command]
+pub fn el_connect_start(app: AppHandle) -> AppResult<()> {
+    use tauri::Emitter;
+    let _ = el_open_site(app.clone(), "keys".into());
+    if WATCHING.swap(true, std::sync::atomic::Ordering::SeqCst) { return Ok(()); }
+    let current = key().ok();
+    std::thread::spawn(move || {
+        let start = std::time::Instant::now();
+        let mut seen = read_clipboard().and_then(|s| looks_like_key(&s)); // ignore whatever was already copied
+        while WATCHING.load(std::sync::atomic::Ordering::SeqCst) && start.elapsed() < std::time::Duration::from_secs(600) {
+            std::thread::sleep(std::time::Duration::from_millis(1200));
+            let Some(k) = read_clipboard().and_then(|s| looks_like_key(&s)) else { continue };
+            if seen.as_deref() == Some(k.as_str()) || current.as_deref() == Some(k.as_str()) { continue; }
+            seen = Some(k.clone());
+            let checked = tauri::async_runtime::block_on(async {
+                let m = missing_for(&k).await?;
+                let name = if m.is_some() { get_json_with(&k, "/v1/user").await.ok().and_then(|u| u.get("first_name").and_then(Value::as_str).map(str::to_string)) } else { None };
+                Ok::<_, AppError>((m, name))
+            });
+            match checked {
+                Ok((Some(missing), name)) => {
+                    if let Err(e) = crate::security::store("elevenlabs", &k) {
+                        let _ = app.emit("omnex://elevenlabs-connected", Connected { ok: false, name: None, missing: vec![], error: Some(e.to_string()) });
+                        break;
+                    }
+                    clear_clipboard();
+                    if let Ok(mut g) = PERMS.lock() { *g = Some((key_hash(&k), missing.clone())); }
+                    let _ = app.state::<Db>().audit("elevenlabs.connect", &format!("key saved from clipboard; missing {}", missing.join(",")));
+                    let _ = app.emit("omnex://elevenlabs-connected", Connected { ok: true, name, missing, error: None });
+                    break;
+                }
+                Ok((None, _)) => { let _ = app.emit("omnex://elevenlabs-connected", Connected { ok: false, name: None, missing: vec![], error: Some("ElevenLabs didn't accept that key. Copy it again from the key page.".into()) }); }
+                Err(_) => {}
+            }
+        }
+        WATCHING.store(false, std::sync::atomic::Ordering::SeqCst);
+    });
+    Ok(())
+}
+
+/// Stops watching the clipboard.
+#[tauri::command]
+pub fn el_connect_stop() { WATCHING.store(false, std::sync::atomic::Ordering::SeqCst); }
+
+async fn get_json_with(key: &str, path: &str) -> AppResult<Value> {
+    let r = client(20)?.get(format!("{API}{path}")).header("xi-api-key", key).send().await.map_err(net)?;
+    check(r).await?.json().await.map_err(net)
+}
+
+/// Checks again what the key may do (after you change its permissions on elevenlabs.io).
+#[tauri::command]
+pub async fn el_permissions_refresh() -> Vec<String> { missing_now(true).await }
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -503,7 +693,15 @@ mod tests {
     fn errors_in_plain_words() {
         assert!(explain(401, "").contains("didn't accept"));
         let perm = explain(401, r#"{"detail":{"status":"missing_permissions","message":"The API key you used is missing the permission speech_history_read to execute this operation."}}"#);
-        assert!(perm.contains("missing permission: speech_history_read"), "{perm}");
+        assert!(perm.contains("speech_history_read") && perm.contains("Fix connection"), "{perm}");
+        assert!(is_missing_permission(401, &perm.replace("needs", "permission")));
+        assert!(!is_missing_permission(404, "permission"));
+        assert_eq!(permission_named("The API key you used is missing the permission voices_write to execute this operation.").as_deref(), Some("voices_write"));
+        assert_eq!(permission_named("nothing here"), None);
+        assert_eq!(looks_like_key("  sk_0123456789abcdef0123456789abcdef0123456789abcdef 
+").as_deref(), Some("sk_0123456789abcdef0123456789abcdef0123456789abcdef"));
+        assert!(looks_like_key("sk_short").is_none());
+        assert!(looks_like_key("hello sk_0123456789abcdef0123456789abcdef0123").is_none());
         assert_eq!(explain(422, r#"{"detail":[{"msg":"text too long"}]}"#), "text too long");
         assert_eq!(explain(400, r#"{"detail":{"status":"x","message":"Voice not found"}}"#), "Voice not found");
         assert!(explain(500, "oops").contains("500"));
@@ -516,6 +714,15 @@ mod tests {
         assert!(!preview_allowed("https://storage.googleapis.com/other-bucket/x.mp3"));
         assert!(!preview_allowed("http://storage.googleapis.com/eleven-public-prod/x"));
         assert!(!preview_allowed("https://evil.com/elevenlabs.io"));
+    }
+
+    #[test]
+    #[ignore = "calls ElevenLabs with this computer's key (no audio, no credits)"]
+    fn permissions_on_this_computer() {
+        let k = std::env::var("ELEVENLABS_API_KEY").expect("ELEVENLABS_API_KEY");
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let m = rt.block_on(missing_for(&k)).unwrap();
+        println!("key accepted: {} · missing: {:?}", m.is_some(), m);
     }
 
     #[test]
