@@ -1,4 +1,5 @@
 mod studio;
+mod artifacts;
 mod metrics;
 mod telemetry;
 mod insights;
@@ -65,6 +66,8 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // 5.8 (N54): artifact previews, served with their own strict security policy (artifacts.rs).
+        .register_uri_scheme_protocol("artifact", |_ctx, req| artifacts::serve(req.uri().path()))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -152,6 +155,7 @@ pub fn run() {
             commands::version_restore,
             commands::conversation_options,
             commands::temporary_purge,
+            artifacts::artifact_put,
             commands::conversation_rename,
             commands::conversation_set_model,
             commands::conversation_delete,

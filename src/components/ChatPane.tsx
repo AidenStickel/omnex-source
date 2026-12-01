@@ -1,6 +1,8 @@
 // One chat surface. The Chat page shows one or two of these side by side;
 // each pane has its own conversation, model and stream.
 
+import { ArtifactPanel, CanvasPanel, ChatMarkdown, ThinkingPicker, VersionNav, findArtifacts } from "./ChatExtras";
+import type { MessageVersion } from "../lib/api";
 import { ReadAloud } from "../pages/VoiceStudioPage";
 import { Recorder, transcribe } from "../lib/speech";
 import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -231,6 +233,14 @@ export function ChatPane(props: {
   const [sending, setSending] = useState(false);
   // 5.6: research the web for this message and cite the sources.
   const [webOn, setWebOn] = useState(false);
+  // 5.8: answer versions, editing your messages, Artifacts, Canvas, temporary chats, thinking level.
+  const [versions, setVersions] = useState<MessageVersion[]>([]);
+  const [verView, setVerView] = useState<Record<string, number>>({});
+  const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
+  const [artifactKey, setArtifactKey] = useState<string | null>(null);
+  const [canvas, setCanvas] = useState<{ text: string; lang: string } | null>(null);
+  const [tempNext, setTempNext] = useState(false);
+  const [thinking, setThinking] = useState("");
   // 5.6 push-to-talk: hold the mic button, speak, release.
   const recorder = useRef<Recorder | null>(null);
   const [talking, setTalking] = useState(false);
@@ -326,6 +336,7 @@ export function ChatPane(props: {
   const reload = useCallback(() => {
     if (!conversationId || busyRef.current) return;
     api.messages(conversationId).then(setMessages).catch((e) => setError(errorText(e)));
+    api.messageVersions(conversationId).then(setVersions).catch(() => {});
   }, [conversationId]);
 
   // Load history when the conversation changes.
@@ -335,12 +346,30 @@ export function ChatPane(props: {
     setError(null);
     setNotice(null);
     setLastPf(null);
+    setVerView({});
+    setEditing(null);
+    setArtifactKey(null);
     if (!conversationId) {
       setMessages([]);
+      setVersions([]);
       return;
     }
     reload();
   }, [conversationId, reload]);
+
+  // 5.8: versions change when an answer finishes (Retry keeps the old one).
+  useEffect(() => {
+    if (!streamId && conversationId) api.messageVersions(conversationId).then(setVersions).catch(() => {});
+  }, [streamId, conversationId]);
+  // 5.8: the chat's thinking level; temporary chats are removed once you move on.
+  useEffect(() => setThinking(conv?.thinking ?? ""), [conv?.id, conv?.thinking]);
+  useEffect(() => {
+    if (props.conversations.some((c) => c.temporary && c.id !== conversationId)) {
+      void api.temporaryPurge(conversationId ?? null).then((n) => { if (n > 0) void notifyConversationsChanged(); }).catch(() => {});
+    }
+    if (conversationId) setTempNext(false);
+  }, [conversationId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const artifacts = findArtifacts(messages);
 
   // Follow the conversation's saved model.
   useEffect(() => {
@@ -532,8 +561,9 @@ export function ChatPane(props: {
       if (notes.length) setNotice(notes.join(" "));
       let id = conversationId;
       if (!id) {
-        const c = props.newConversation ? await props.newConversation(pId, mdl) : await api.conversationCreate(pId, mdl);
+        const c = tempNext ? await api.conversationCreate(pId, mdl, true) : props.newConversation ? await props.newConversation(pId, mdl) : await api.conversationCreate(pId, mdl);
         id = c.id;
+        if (thinking) await api.conversationOptions(id, { thinking }).catch(() => {});
         props.onSelect(id);
         void notifyConversationsChanged();
       }
@@ -617,7 +647,7 @@ export function ChatPane(props: {
     }
   }
 
-  async function regenerate(privacy: Privacy = "check", target?: Target) {
+  async function regenerate(privacy: Privacy = "check", target?: Target, afterEdit = false) {
     if (!conversationId || (busy && !target) || busyRef.current) return;
     const pId = target?.providerId ?? providerId;
     const mdl = target?.model ?? model;
@@ -626,10 +656,12 @@ export function ChatPane(props: {
     setSending(true);
     try {
       const res = await api.chatRegenerate(conversationId, pId, mdl, privacy, onEvent);
-      setMessages((ms) => {
-        const lastAssistant = [...ms].reverse().find((m) => m.role === "assistant");
-        return ms.filter((m) => m.id !== lastAssistant?.id);
-      });
+      if (!afterEdit) {
+        setMessages((ms) => {
+          const lastAssistant = [...ms].reverse().find((m) => m.role === "assistant");
+          return ms.filter((m) => m.id !== lastAssistant?.id);
+        });
+      }
       applyResult(res);
     } catch (e) {
       const msg = errorText(e);
@@ -648,6 +680,41 @@ export function ChatPane(props: {
   }
 
   regenRef.current = regenerate;
+
+  // 5.8 (N56): edit one of your messages, keep the old answer as a version, and ask again.
+  async function saveEdit() {
+    if (!editing || !conversationId || busy) return;
+    try {
+      await api.messageEdit(conversationId, editing.id, editing.text);
+      setEditing(null);
+      setMessages(await api.messages(conversationId));
+      void regenerate("check", undefined, true);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+  async function useVersion(v: MessageVersion, messageId: string) {
+    if (!conversationId) return;
+    try {
+      await api.versionRestore(conversationId, v.id);
+      setVerView((x) => { const n = { ...x }; delete n[messageId]; return n; });
+      reload();
+    } catch (e) {
+      setError(errorText(e));
+    }
+  }
+  const anchorOf: Record<string, string> = {};
+  {
+    let lastUser = "";
+    for (const m of messages) {
+      if (m.role === "user") lastUser = m.id;
+      else if (m.role === "assistant") anchorOf[m.id] = lastUser;
+    }
+  }
+  async function setThinkingLevel(v: string) {
+    setThinking(v);
+    if (conversationId) await api.conversationOptions(conversationId, { thinking: v }).then(() => notifyConversationsChanged()).catch((e) => setError(errorText(e)));
+  }
 
   async function stop() {
     if (streamIdRef.current) await api.chatCancel(streamIdRef.current);
@@ -692,6 +759,12 @@ export function ChatPane(props: {
           {conv ? conv.title : "New chat"}
         </div>
         <span className="pane-chips">
+          {conv?.temporary && <span className="chip static temp-chip" title="Temporary chat: not kept after you leave it, never synced, no memory">◌ Temporary</span>}
+          {!conv && (
+            <button className={"btn btn-ghost btn-sm" + (tempNext ? " btn-active" : "")} aria-pressed={tempNext} onClick={() => setTempNext((v) => !v)} title="Temporary chat: never saved after you leave it, synced or remembered">
+              ◌ {tempNext ? "Temporary on" : "Temporary"}
+            </button>
+          )}
           {!conv && <span className="chip static">{auto ? "⚡ Auto picks the best AI with usage left" : "Pick an AI below, or turn on ⚡ Auto"}</span>}
           {conv && props.projectName && <span className="chip static">▤ {props.projectName}</span>}
           {conv && <span className="chip static">✦ {model}</span>}
@@ -712,6 +785,15 @@ export function ChatPane(props: {
               </option>
             ))}
           </select>
+        )}
+        {conv && !conv.temporary && (
+          <button
+            className={"btn btn-ghost" + (conv.aboutOff ? "" : " btn-active")}
+            onClick={() => void api.conversationOptions(conv.id, { aboutOff: !conv.aboutOff }).then(() => notifyConversationsChanged()).catch((e) => setError(errorText(e)))}
+            title={conv.aboutOff ? "About you is off for this chat" : "About you is sent to the AI in this chat (Settings → About you)"}
+          >
+            👤 {conv.aboutOff ? "About you off" : "About you"}
+          </button>
         )}
         {conv && (
           <button
@@ -793,10 +875,28 @@ export function ChatPane(props: {
                   ))}
                 </div>
               )}
-              <div className="msg-body">
-                {renderInline(m.content)}
-                {m.status === "streaming" && <span className="caret" />}
-              </div>
+              {(() => {
+                const vs = m.role === "assistant" ? versions.filter((v) => v.anchorId === anchorOf[m.id]) : [];
+                const vi = verView[m.id] ?? vs.length;
+                const shown = vi < vs.length ? vs[vi].content : m.content;
+                if (editing?.id === m.id) {
+                  return (
+                    <div className="msg-edit">
+                      <textarea className="input" value={editing.text} rows={Math.min(10, editing.text.split("\n").length + 1)} onChange={(e) => setEditing({ id: m.id, text: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void saveEdit(); } if (e.key === "Escape") setEditing(null); }} autoFocus aria-label="Edit message" />
+                      <div className="row"><span className="small muted grow">The answer after it is kept as an earlier version.</span><button className="btn btn-sm" onClick={() => setEditing(null)}>Cancel</button><button className="btn btn-primary btn-sm" disabled={!editing.text.trim() || busy} onClick={() => void saveEdit()}>Save and ask again</button></div>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="msg-body">
+                    {m.role === "assistant" ? <ChatMarkdown text={shown} messageId={m.id} onPreview={setArtifactKey} onCanvas={(text, lang) => setCanvas({ text, lang })} /> : renderInline(m.content)}
+                    {m.status === "streaming" && <span className="caret" />}
+                    {vs.length > 0 && m.status !== "streaming" && (
+                      <VersionNav count={vs.length + 1} index={vi} onIndex={(i) => setVerView((x) => ({ ...x, [m.id]: i }))} onUse={vi < vs.length ? () => void useVersion(vs[vi], m.id) : undefined} />
+                    )}
+                  </div>
+                );
+              })()}
               {m.error && <div className="msg-error">{m.error}</div>}
               {m.status !== "streaming" && (
                 <div className="msg-foot">
@@ -804,6 +904,12 @@ export function ChatPane(props: {
                     <button className="link-btn" onClick={() => void navigator.clipboard.writeText(m.content).then(() => setNotice("Copied.")).catch(() => {})} title="Copy">
                       ⧉ Copy
                     </button>
+                  )}
+                  {m.role === "user" && !busy && conversationId && (
+                    <button className="link-btn" onClick={() => setEditing({ id: m.id, text: m.content })} title="Edit this message and ask again">✎ Edit</button>
+                  )}
+                  {m.role === "assistant" && m.content && (
+                    <button className="link-btn" onClick={() => setCanvas({ text: m.content, lang: "markdown" })} title="Open this answer in Canvas and edit it with the AI">▤ Canvas</button>
                   )}
                   {m.role === "assistant" && last?.id === m.id && !busy && (
                     <button className="link-btn" onClick={() => void regenerate()} title="Ask again">
@@ -965,6 +1071,7 @@ export function ChatPane(props: {
           )}
           {props.projectName && <span className="chip static cp-project" title="New chats are saved in this project">▤ {props.projectName}</span>}
           <span className="grow" />
+          <ThinkingPicker value={thinking} onChange={(v) => void setThinkingLevel(v)} disabled={busy} />
           <ModelPicker value={modelKey} onChange={(v) => void changeModel(v)} disabled={busy || auto} />
           {!auto && (providerId === "claude-cli" || providerId === "codex-cli") && <AccountChip provider={providerId} disabled={busy} />}
           <button
@@ -1035,6 +1142,12 @@ export function ChatPane(props: {
         </div>
       )}
 
+      {artifactKey && artifacts.length > 0 && (
+        <ArtifactPanel artifacts={artifacts} openKey={artifactKey} onClose={() => setArtifactKey(null)} onCanvas={(text, lang) => { setArtifactKey(null); setCanvas({ text, lang }); }} />
+      )}
+      {canvas && (
+        <CanvasPanel initial={canvas.text} lang={canvas.lang} providerId={providerId} model={model} onClose={() => setCanvas(null)} onSendToChat={(text) => { setInput(text); setCanvas(null); }} />
+      )}
       {consent && (
         <PrivacyDialog
           preflight={consent.pf}

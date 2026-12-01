@@ -35,6 +35,34 @@ const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: st
   },
 ];
 
+/** 5.8 (N53): one About you profile sent to every AI (Claude, ChatGPT, local), off per chat or in temporary chats. */
+function AboutYouCard() {
+  const [text, setText] = useState("");
+  const [on, setOn] = useState(true);
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => {
+    api.settingsAll().then((s) => { setText(s["profile.aboutYou"] ?? ""); setOn(s["profile.aboutOn"] !== "0"); }).catch(() => {});
+  }, []);
+  const save = async () => {
+    await api.settingsSet("profile.aboutYou", text.trim().slice(0, 4000));
+    await api.settingsSet("profile.aboutOn", on ? "1" : "0");
+    setSaved("Saved. Every AI gets this from your next message.");
+  };
+  return (
+    <div className="card">
+      <h3>About you</h3>
+      <p className="muted small">What every AI in Omnex should know about you: your work, how you like answers, what to avoid. It's added to Claude, ChatGPT and local AI chats (not to temporary chats). Turn it off for one chat with the About you button in that chat. Synced to your other computers.</p>
+      <textarea className="input" rows={5} value={text} maxLength={4000} onChange={(e) => { setText(e.target.value); setSaved(null); }} placeholder="e.g. I build the Omnex desktop app (Tauri, React, Rust). Keep answers short and practical; show code, not theory." style={{ width: "100%" }} />
+      <div className="row" style={{ marginTop: 8, gap: 10 }}>
+        <label className="row toggle grow"><input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); setSaved(null); }} /> Send About you to every AI</label>
+        <span className="small muted">{text.length} / 4000</span>
+        <button className="btn btn-primary btn-sm" onClick={() => void save()}>Save</button>
+      </div>
+      {saved && <p className="small tone-ok">{saved}</p>}
+    </div>
+  );
+}
+
 /** Privacy firewall (109), offline switch (110), budget (36, 93), price overrides. */
 function PrivacySpending() {
   const { settings, set } = useSettings();
@@ -570,7 +598,7 @@ type GroupId = "general" | "appearance" | "account" | "privacy" | "devices" | "u
 interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: string; summary: string; keywords: string }
 /** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
 const SETTINGS_GROUPS: SettingsGroupDef[] = [
-  { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "Mode, workflow autonomy, push-to-talk, desktop and folder access", keywords: "simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
+  { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "About you, mode, workflow autonomy, push-to-talk, desktop and folder access", keywords: "about you profile personal instructions custom instructions simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
   { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, logo animation, display and intro", keywords: "theme carbon pro dark light oled mica graphite sand bento workbench colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
   { id: "account", icon: "👤", color: "#5eead4", title: "Account, sync & server", summary: "Omnex account, cloud sync, API keys, private server and backups", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker private server backups restore export import" },
   { id: "privacy", icon: "🛡", color: "#34d399", title: "Privacy & spending", summary: "Privacy firewall, offline switch, monthly budget and prices", keywords: "privacy firewall sensitive data offline local only switch budget spending cost money monthly limit price overrides dollars" },
@@ -889,6 +917,7 @@ export function SettingsPage(props: {
           <SettingsGroup key={g.id} group={g} open={!!q || open.includes(g.id)} onToggle={() => toggle(g.id)}>
             {g.id === "general" && (
               <>
+      <AboutYouCard />
       <div className="card">
         <h3>Mode</h3>
         <label className="row toggle">

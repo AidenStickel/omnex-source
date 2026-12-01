@@ -24,7 +24,7 @@
     ],
     "security": {
       "devCsp": null,
-      "csp": "default-src 'self'; img-src 'self' data: asset:; style-src 'self' 'unsafe-inline'; media-src 'self' data:; connect-src ipc: http://ipc.localhost"
+      "csp": "default-src 'self'; img-src 'self' data: asset:; style-src 'self' 'unsafe-inline'; media-src 'self' data:; connect-src ipc: http://ipc.localhost; frame-src 'self' artifact: http://artifact.localhost"
     }
   },
   "bundle": {

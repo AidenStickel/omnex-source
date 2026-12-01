@@ -34,7 +34,16 @@ export interface Conversation {
   parentId?: string | null;
   actionsEnabled?: boolean;
   cliSessionId?: string | null;
+  /** 5.8: never kept after you leave it, never synced or remembered. */
+  temporary?: boolean;
+  /** 5.8: About you is not sent in this chat. */
+  aboutOff?: boolean;
+  /** 5.8: "", "off", "low", "medium" or "high". */
+  thinking?: string;
 }
+
+/** 5.8: an earlier answer to one of your messages (kept on Retry and Edit). */
+export interface MessageVersion { id: string; anchorId: string; content: string; providerId: string | null; model: string | null; createdAt: number }
 
 export type MessageStatus = "complete" | "streaming" | "cancelled" | "error";
 
@@ -193,8 +202,14 @@ export const api = {
   settingsSet: (key: string, value: string) => invoke<void>("settings_set", { key, value }),
 
   conversations: () => invoke<Conversation[]>("conversation_list"),
-  conversationCreate: (providerId: string, model: string) =>
-    invoke<Conversation>("conversation_create", { providerId, model }),
+  conversationCreate: (providerId: string, model: string, temporary = false) =>
+    invoke<Conversation>("conversation_create", { providerId, model, temporary }),
+  // 5.8: versions, edit, per-chat options, temporary chats
+  messageVersions: (conversationId: string) => invoke<MessageVersion[]>("message_versions", { conversationId }),
+  messageEdit: (conversationId: string, messageId: string, content: string) => invoke<void>("message_edit", { conversationId, messageId, content }),
+  versionRestore: (conversationId: string, versionId: string) => invoke<void>("version_restore", { conversationId, versionId }),
+  conversationOptions: (id: string, o: { aboutOff?: boolean; thinking?: string }) => invoke<void>("conversation_options", { id, aboutOff: o.aboutOff ?? null, thinking: o.thinking ?? null }),
+  temporaryPurge: (keep: string | null) => invoke<number>("temporary_purge", { keep }),
   conversationRename: (id: string, title: string) => invoke<void>("conversation_rename", { id, title }),
   conversationSetModel: (id: string, providerId: string, model: string) =>
     invoke<void>("conversation_set_model", { id, providerId, model }),

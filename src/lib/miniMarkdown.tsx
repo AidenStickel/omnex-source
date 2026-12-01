@@ -41,8 +41,9 @@ export function cleanCard(md: string): string {
     .replace(/\n{3,}/g, "\n\n");
 }
 
-export function MiniMarkdown(props: { text: string; onLink: LinkFn }) {
-  const lines = cleanCard(props.text).split(/\r?\n/);
+/** raw: keep the text as written (chat answers; React still escapes it). onCode: draws a code block (5.8 Artifacts). */
+export function MiniMarkdown(props: { text: string; onLink: LinkFn; raw?: boolean; onCode?: (lang: string, code: string, key: string) => ReactNode }) {
+  const lines = (props.raw ? props.text : cleanCard(props.text)).split(/\r?\n/);
   const blocks: ReactNode[] = [];
   let i = 0;
   let n = 0;
@@ -50,11 +51,13 @@ export function MiniMarkdown(props: { text: string; onLink: LinkFn }) {
   while (i < lines.length) {
     const line = lines[i];
     if (/^\s*```/.test(line)) {
+      const lang = line.replace(/^\s*```/, "").trim().toLowerCase();
       const code: string[] = [];
       i++;
       while (i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i++]);
       i++;
-      blocks.push(<pre key={key()} className="md-code">{code.join("\n")}</pre>);
+      const k = key();
+      blocks.push(props.onCode ? props.onCode(lang, code.join("\n"), k) : <pre key={k} className="md-code">{code.join("\n")}</pre>);
       continue;
     }
     const h = /^(#{1,6})\s+(.*)$/.exec(line);

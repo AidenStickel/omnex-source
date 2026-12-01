@@ -20,6 +20,7 @@ import "./studio.css";
 import "./v55.css";
 import "./redesign.css";
 import "./carbon.css";
+import "./chat58.css";
 import "./voice.css";
 import { StudioPage } from "./pages/StudioPage";
 import { InstallsPage } from "./pages/InstallsPage";
