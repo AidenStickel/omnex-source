@@ -45,6 +45,11 @@ pub fn explain(status: u16, body: &str) -> String {
         d.get("message").and_then(Value::as_str).map(str::to_string).or_else(|| d.as_str().map(str::to_string)).or_else(|| d.as_array().and_then(|a| a.first()).and_then(|x| x.get("msg")).and_then(Value::as_str).map(str::to_string))
     });
     match status {
+        401 if detail.as_deref().is_some_and(|d| d.contains("permission")) => {
+            let d = detail.unwrap_or_default();
+            let perm = d.split("permission ").nth(1).and_then(|r| r.split_whitespace().next()).unwrap_or("this");
+            format!("Your ElevenLabs API key isn't allowed to do this (missing permission: {perm}). Turn it on at elevenlabs.io → Developers → API keys, or use a key with full access.")
+        }
         401 => "ElevenLabs didn't accept the API key. Check it in Accounts → ElevenLabs.".into(),
         402 => detail.unwrap_or_else(|| "Your ElevenLabs plan doesn't include this, or you're out of credits.".into()),
         429 => "ElevenLabs is busy or you've hit your plan's limit. Try again in a moment.".into(),
@@ -497,6 +502,8 @@ mod tests {
     #[test]
     fn errors_in_plain_words() {
         assert!(explain(401, "").contains("didn't accept"));
+        let perm = explain(401, r#"{"detail":{"status":"missing_permissions","message":"The API key you used is missing the permission speech_history_read to execute this operation."}}"#);
+        assert!(perm.contains("missing permission: speech_history_read"), "{perm}");
         assert_eq!(explain(422, r#"{"detail":[{"msg":"text too long"}]}"#), "text too long");
         assert_eq!(explain(400, r#"{"detail":{"status":"x","message":"Voice not found"}}"#), "Voice not found");
         assert!(explain(500, "oops").contains("500"));

@@ -160,7 +160,11 @@ export function VoiceStudioPage() {
   const [text, setText] = useState("");
   const [set, setSet] = useState<Settings>(DEFAULTS);
   const [clip, setClip] = useState<Clip | null>(null);
-  useEffect(() => { if (on) void invoke<Model[]>("el_models").then((m) => setModels(m.filter((x) => x.tts))).catch(() => {}); }, [on]);
+  // If the key can't list models (keys with limited permissions), offer the main ones anyway.
+  useEffect(() => {
+    const fallback: Model[] = [["eleven_multilingual_v2", "Eleven Multilingual v2"], ["eleven_v3", "Eleven v3"], ["eleven_flash_v2_5", "Eleven Flash v2.5 (fastest)"], ["eleven_turbo_v2_5", "Eleven Turbo v2.5"]].map(([modelId, name]) => ({ modelId, name, description: null, tts: true, sts: false, languages: 0 }));
+    if (on) void invoke<Model[]>("el_models").then((m) => setModels(m.filter((x) => x.tts))).catch(() => setModels(fallback));
+  }, [on]);
   useEffect(() => { void api.settingsAll().then((s) => { if (s[VOICE_DEFAULT_KEY]) setVoice(s[VOICE_DEFAULT_KEY]); }).catch(() => {}); }, []);
   useEffect(() => { if (!voice && voices.length) setVoice(voices[0].voiceId); }, [voices, voice]);
   useEffect(() => { if (voice && on) void invoke<Settings>("el_voice_settings", { voiceId: voice }).then(setSet).catch(() => setSet(DEFAULTS)); }, [voice, on]);

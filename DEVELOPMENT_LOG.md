@@ -1,3 +1,11 @@
+## 2026-11-30 — 5.7: ElevenLabs Voice Studio and the every-page book (Claude account 2)
+
+- Owner asked for a full ElevenLabs (Voice Lab) integration in Accounts and Connections. Built src-tauri/src/elevenlabs.rs: key from the vault entry "elevenlabs" or ELEVENLABS_API_KEY; account and plan, voices (list, edit, delete, settings), models, text to speech, Voice Design previews and save, instant cloning (file picker or in-app recording), Voice Library search and add, speech to speech, sound effects, audio isolation, Scribe speech to text, history and its audio, save-as, open folder, el_preview (fetches only ElevenLabs preview URLs, because the CSP blocks remote audio), plain-words errors including missing key permissions. Clips are saved in <data>/voice/. The privacy firewall applies to text to speech.
+- App: Voice Studio page (menu id "voice", 8 tabs), ElevenLabs tab in Accounts, card on Connections, Read aloud (speaker button) under chat answers using the default voice set in Voice Studio. Styles in src/voice.css.
+- Checked with read-only calls against the owner's real key: user/subscription, voices and shared voices match the parsed shapes; /v1/models and /v1/history return 401 for that key's permissions (handled: fallback model list and a clear message naming the permission). No audio was generated (no credits used). Mocked screenshots of every tab and the Accounts tab.
+- docs/Omnex_5.7_Every_Page.pdf (source docs/omnex-5.7-pages): screenshots of all 23 pages with what's new.
+- The version switcher (N123/N124) was finished by its own session (commits 156fd78, 86799ad, 6dc683d).
+
 ## 2026-11-30 — 5.7 version switcher (N123) and downgrade from GitHub (N124), not released (Claude account 2)
 
 - Owner request: relaunch any Omnex version without installing, and downgrade from GitHub. src-tauri/src/versions.rs + src/components/VersionSwitcher.tsx (Settings → Developer, shown in Advanced mode or with developer options unlocked) + a test-copy banner.
