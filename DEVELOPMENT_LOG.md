@@ -1,3 +1,15 @@
+## 2026-11-30 — For 5.6.10 (not built yet): Accounts page, multiple Claude/ChatGPT accounts, solid popups, roomier new chat (Claude account 2)
+
+- Owner: don't build until they add more for this update. Everything below is committed only.
+- Accounts page (left menu → Accounts; src/pages/AccountsPage.tsx) with tabs GitHub, ChatGPT, Claude, Omnex Account. Claude/ChatGPT: every account (this computer's sign-in + saved profiles) shows who it is (email, name, org from .claude.json / Codex auth.json id_token, read locally) and its live plan bars; Use this account, Sign in (official CLI sign-in window, page polls until signed in), Sign out (cli_sign_out: removes that profile's sign-in file; for this computer's sign-in it signs Claude Code/Codex out after a confirm), Rename, Remove (removing the active one switches back first). GitHub: tokens with @login (github_accounts_info), Connect (token + 'Create one on GitHub'), switch, sign out. Omnex Account embeds the Profile page.
+- Backend: plan_usage.rs is account-aware (claude_files/codex_home per profile; active account via accounts::cli_env); ai_accounts command; full windows on inactive accounts are written to connection_limits so 'switch to your other account' knows. accounts.rs: cli_profiles, connection_account_rename, cli_sign_out, remove-active. github.rs: github_accounts_info, github_open_token_page.
+- AccountChip next to the model picker (Claude/ChatGPT subscription models): in-use account + %, one-click switch, Add or manage accounts.
+- Developer hub lost 'GitHub & skills' (GitHubPage.tsx deleted; page id 'github' now opens Accounts → GitHub). Connections keeps only other API-key accounts and links to Accounts.
+- Solid panels by default (setting ui.glassPanels replaces ui.reduceTransparency); popups/dialogs/menus always solid in Aurora.
+- New chat: removed the Write/Code/Research/Analyze starter cards and the Your AIs row; Search chats moved to the very top of the chat list. Menu logo no longer has the old white tile.
+- Docs: docs/Omnex_Usage_Meter_Accuracy_Guide.pdf (source docs/usage-meter-guide), docs/menu-chat-designs (10 menu + chat-list designs, owner to pick).
+- Checks: npm run build, cargo test 202 passed, clippy 0 warnings; mocked screenshots of every Accounts tab, the switcher and the new chat page; identity reading verified on the owner's real Claude/Codex sign-ins (no values printed).
+
 ## 2026-11-30 — Release 5.6.9 (Windows only): live plan usage, collapsible menu, two themes removed (Claude account 2)
 
 - Owner rule from now on: build/publish only the Windows update until they say "build all" (memory feedback-windows-only-builds). The v5.6.9 tag's macOS run 46504253513 was cancelled; no APK or server kit. Release notes tell Mac/Android users to use 5.6.8. Macs and phones stay on 5.6.8 (latest.json has only windows-x86_64; the phone treats a release without the APK as 'no update').

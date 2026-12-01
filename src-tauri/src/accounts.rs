@@ -87,6 +87,18 @@ pub fn load(db: &Db) -> AppResult<()> {
     *ACTIVE.write().map_err(|_| err("Account selector unavailable."))? = map;
     Ok(())
 }
+/// Saved Claude / ChatGPT subscription profiles with the folder each one signs in to.
+pub fn cli_profiles(db: &Db) -> AppResult<Vec<(Account, PathBuf)>> {
+    let root = db.path().parent().unwrap_or(std::path::Path::new(".")).join("connection-accounts");
+    Ok(list(db)?
+        .into_iter()
+        .filter(|a| a.provider == "claude-cli" || a.provider == "codex-cli")
+        .map(|a| {
+            let home = root.join(&a.id);
+            (a, home)
+        })
+        .collect())
+}
 fn list(db: &Db) -> AppResult<Vec<Account>> {
     db.with_conn(|c| {
         let mut s = c.prepare("SELECT id,provider,label,active FROM connection_accounts ORDER BY provider,label")?;
@@ -171,7 +183,24 @@ pub fn connection_account_select(app: tauri::AppHandle, provider: String, id: Op
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .clear();
+    crate::plan_usage::clear_caches();
     let _ = app.emit("omnex://connection-account-changed", &provider);
+    Ok(())
+}
+/// 5.6.10: rename a saved account ("Work", "Personal"…).
+#[tauri::command]
+pub fn connection_account_rename(app: tauri::AppHandle, id: String, label: String) -> AppResult<()> {
+    let label = label.trim();
+    if label.is_empty() || label.len() > 100 || label.chars().any(char::is_control) {
+        return Err(err("Use a name up to 100 characters."));
+    }
+    let db = app.state::<Db>();
+    let n = db.with_conn(|c| Ok(c.execute("UPDATE connection_accounts SET label=?2 WHERE id=?1", rusqlite::params![id, label])?))?;
+    if n == 0 {
+        return Err(err("Account not found."));
+    }
+    crate::plan_usage::clear_caches();
+    let _ = app.emit("omnex://connection-account-changed", "");
     Ok(())
 }
 fn select(db: &Db, provider: &str, id: Option<&str>) -> AppResult<()> {
@@ -202,13 +231,15 @@ fn select(db: &Db, provider: &str, id: Option<&str>) -> AppResult<()> {
     })
 }
 #[tauri::command]
-pub fn connection_account_remove(db: State<'_, Db>, id: String) -> AppResult<()> {
+pub fn connection_account_remove(app: tauri::AppHandle, id: String) -> AppResult<()> {
+    let db = app.state::<Db>();
     let a = list(&db)?
         .into_iter()
         .find(|a| a.id == id)
         .ok_or_else(|| err("Account not found."))?;
     if a.active {
-        return Err(err("Select another account before removing the active one."));
+        // 5.6.10: removing the active account switches back to this computer's own sign-in first.
+        connection_account_select(app.clone(), a.provider.clone(), None)?;
     }
     if a.provider != "claude-cli" && a.provider != "codex-cli" {
         match crate::security::misc_entry(&format!("account:{id}"))?.delete_credential() {
@@ -220,7 +251,10 @@ pub fn connection_account_remove(db: State<'_, Db>, id: String) -> AppResult<()>
         c.execute("DELETE FROM connection_accounts WHERE id=?1", [&id])?;
         c.execute("DELETE FROM connection_limits WHERE account=?1", [&id])?;
         Ok(())
-    })
+    })?;
+    crate::plan_usage::clear_caches();
+    let _ = app.emit("omnex://connection-account-changed", &a.provider);
+    Ok(())
     // CLI profile folders remain on disk intentionally, preserving official CLI session history.
 }
 #[cfg(test)]
@@ -330,4 +364,43 @@ mod alt_tests {
         assert_eq!(alts[0].out_until, None);
         assert!(alts[1].out_until.is_some());
     }
+}
+
+/// 5.6.10: sign a Claude / ChatGPT account out. A saved account loses only its own sign-in files
+/// (its folder and chat history stay); `id = None` signs this computer's own Claude Code / Codex out
+/// (the Accounts page asks the user to confirm that first).
+#[tauri::command]
+pub fn cli_sign_out(app: tauri::AppHandle, provider: String, id: Option<String>) -> AppResult<()> {
+    if provider != "claude-cli" && provider != "codex-cli" {
+        return Err(err("Only Claude and ChatGPT sign-ins can be signed out here."));
+    }
+    if *REQUESTS.lock().unwrap_or_else(|e| e.into_inner()) > 0 || app.state::<crate::gateway::Streams>().active() > 0 {
+        return Err(err("Wait for active AI replies to finish before signing out."));
+    }
+    let db = app.state::<Db>();
+    let home_dir = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_default();
+    let files: Vec<PathBuf> = match (&id, provider.as_str()) {
+        (Some(id), p) => {
+            let (_, dir) = cli_profiles(&db)?.into_iter().find(|(a, _)| &a.id == id && a.provider == p).ok_or_else(|| err("Account not found."))?;
+            if p == "claude-cli" { vec![dir.join(".credentials.json")] } else { vec![dir.join("auth.json")] }
+        }
+        (None, "claude-cli") => {
+            if cfg!(target_os = "macos") {
+                let _ = std::process::Command::new("security").args(["delete-generic-password", "-s", "Claude Code-credentials"]).output();
+            }
+            vec![home_dir.join(".claude").join(".credentials.json")]
+        }
+        (None, _) => vec![home_dir.join(".codex").join("auth.json")],
+    };
+    for f in files {
+        match std::fs::remove_file(&f) {
+            Ok(()) => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+            Err(_) => return Err(err("Could not remove the sign-in file. Close Claude Code or Codex and try again.")),
+        }
+    }
+    db.audit("cli.sign_out", &format!("{provider} {}", id.as_deref().unwrap_or("this computer")))?;
+    crate::plan_usage::clear_caches();
+    let _ = app.emit("omnex://connection-account-changed", &provider);
+    Ok(())
 }

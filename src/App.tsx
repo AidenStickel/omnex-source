@@ -14,7 +14,7 @@ import { DeveloperPage } from "./pages/DeveloperPage";
 import { OverviewPage } from "./pages/OverviewPage";
 import { AnalyticsPage } from "./pages/AnalyticsPage";
 import { LocalModelsPage } from "./pages/LocalModelsPage";
-import { GitHubPage } from "./pages/GitHubPage";
+import { AccountsPage } from "./pages/AccountsPage";
 import "./integrations.css";
 import "./studio.css";
 import "./v55.css";
@@ -376,7 +376,8 @@ export default function App() {
           {page === "projects" && <ProjectsPage onOpenChat={() => setPage("chat")} />}
           {page === "automation" && <AutomationPage />}
           {page === "models" && <LocalModelsPage />}
-          {page === "github" && <GitHubPage />}
+          {page === "github" && <AccountsPage initialTab="github" />}
+          {page === "accounts" && <AccountsPage />}
           {page === "studio" && <StudioPage />}
           {page === "installs" && <InstallsPage />}
           {page === "aimodels" && <AiModelsPage />}

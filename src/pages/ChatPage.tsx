@@ -353,6 +353,12 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
         />
       )}
       <aside className="conv-list" aria-label="Conversations">
+        {/* 5.6.10: search sits at the very top of the chat list (owner). */}
+        <label className="cl-item cl-search-item cl-search-top">
+          <span aria-hidden>⌕</span>
+          <input ref={searchRef} className="cl-search" placeholder="Search chats" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Search chats and messages" />
+          {filter ? <button className="link-btn" onClick={() => setFilter("")} aria-label="Clear search">✕</button> : <kbd>Ctrl K</kbd>}
+        </label>
         <nav className="cl-menu" aria-label="Chat menu">
           <button className="cl-item cl-new" onClick={() => setPaneConversation(focused, null)}>
             <span aria-hidden>✎</span><span className="grow">New chat</span><kbd>Ctrl N</kbd>
@@ -362,11 +368,6 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
               <span aria-hidden>↺</span><span className="grow">Continue where you left off</span>
             </button>
           )}
-          <label className="cl-item cl-search-item">
-            <span aria-hidden>⌕</span>
-            <input ref={searchRef} className="cl-search" placeholder="Search chats" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Search chats and messages" />
-            {filter ? <button className="link-btn" onClick={() => setFilter("")} aria-label="Clear search">✕</button> : <kbd>Ctrl K</kbd>}
-          </label>
           {!secondaryWindow && (
             <>
               <button className="cl-item" onClick={() => goPage("multi")}><span aria-hidden>⇉</span><span className="grow">Multi-AI compare</span></button>

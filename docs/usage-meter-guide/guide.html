@@ -1,0 +1,150 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Omnex · Making the usage meter as accurate as possible</title>
+<style>
+@page { size: Letter; margin: 0.7in 0.75in; }
+* { box-sizing: border-box; }
+body { font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; color: #1d1a2e; font-size: 10.5pt; line-height: 1.5; margin: 0; }
+h1 { font-size: 26pt; margin: 0 0 4px; letter-spacing: -.02em; }
+h2 { font-size: 15pt; margin: 26px 0 8px; padding-top: 6px; border-top: 2px solid #ece8ff; color: #3b2a7a; page-break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 16px 0 4px; page-break-after: avoid; }
+p { margin: 4px 0 8px; }
+.sub { color: #5b5675; font-size: 11pt; margin-bottom: 18px; }
+.cover { background: linear-gradient(120deg, #2a1d5c, #3b2a7a 55%, #0f766e); color: #fff; border-radius: 16px; padding: 26px 28px; margin-bottom: 18px; }
+.cover .sub { color: #e2dcff; }
+.cover b { color: #99f6e4; }
+table { width: 100%; border-collapse: collapse; margin: 8px 0 12px; font-size: 9.6pt; page-break-inside: avoid; }
+th, td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid #e6e3f2; }
+th { background: #f4f2fc; color: #3b2a7a; font-weight: 700; }
+ol.steps { padding-left: 0; list-style: none; counter-reset: s; }
+ol.steps > li { counter-increment: s; position: relative; padding: 10px 12px 10px 46px; margin: 8px 0; border: 1px solid #e6e3f2; border-radius: 12px; page-break-inside: avoid; }
+ol.steps > li::before { content: counter(s); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, #8b6cf6, #2dd4bf); color: #fff; font-weight: 800; font-size: 10pt; display: grid; place-items: center; }
+.tag { display: inline-block; font-size: 8.5pt; font-weight: 700; padding: 1px 8px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; }
+.gain-high { background: #dcfce7; color: #166534; } .gain-med { background: #fef9c3; color: #854d0e; } .gain-low { background: #e0e7ff; color: #3730a3; }
+.effort { background: #f3e8ff; color: #6b21a8; }
+.note { background: #f8f7fe; border-left: 4px solid #8b6cf6; padding: 8px 12px; border-radius: 6px; margin: 8px 0; }
+.warn { background: #fff7ed; border-left-color: #f59e0b; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 9pt; background: #f1effa; padding: 1px 5px; border-radius: 4px; }
+ul { margin: 4px 0 8px 18px; padding: 0; }
+.small { font-size: 9pt; color: #5b5675; }
+.check li { list-style: "☐  "; }
+</style></head><body>
+
+<div class="cover">
+  <h1>Making the usage meter as accurate as possible</h1>
+  <div class="sub">A step-by-step guide for Omnex 5.6.9+ · written 30 November 2026</div>
+  <p>Omnex shows two different things that people call "usage": <b>how much of your Claude and ChatGPT plans you've used</b> (the 5-hour and weekly bars) and <b>what your AI use costs</b> (tokens and dollars). This guide explains where each number comes from today, what you can do right now to make it more accurate, and the improvements that would close the remaining gaps, in the order that gives the most accuracy for the least work.</p>
+</div>
+
+<h2>1. Where every number comes from today</h2>
+<table>
+  <tr><th>What you see</th><th>Source</th><th>How accurate</th><th>When it can be wrong</th></tr>
+  <tr><td>Claude plan bars (5-hour, weekly, extra usage)</td><td>Asked live from Anthropic with the Claude Code sign-in on this computer (the same numbers as Claude's own usage screen)</td><td>Exact</td><td>Claude Code's sign-in has expired (Omnex never refreshes it); offline; Anthropic changes the reply</td></tr>
+  <tr><td>ChatGPT plan bars (5-hour, weekly)</td><td>The newest reading Codex saved in its session files</td><td>Exact when fresh</td><td>Only updates when you use Codex; ChatGPT app/website use isn't included</td></tr>
+  <tr><td>Countdown to reset</td><td>The reset time from the plan reading, or the time an AI states when it says you're out</td><td>Exact (marked "estimated" when the AI didn't say)</td><td>AI replied "out of usage" without a time</td></tr>
+  <tr><td>Tokens per chat / day / month</td><td>Token counts the AI reports for every reply Omnex sends</td><td>Exact for Omnex's own requests</td><td>Work done outside Omnex (terminal Claude Code/Codex, the ChatGPT or Claude apps) isn't counted</td></tr>
+  <tr><td>Cost ($)</td><td>Tokens × price. Claude prices are built in; other providers use prices you enter; OpenRouter can be refreshed live</td><td>Good for Claude; depends on your prices elsewhere</td><td>Missing prices count as $0; cache-read/cache-write tokens aren't priced separately yet</td></tr>
+  <tr><td>Totals across PC, Mac, phone</td><td>Each device records its own use; sync merges them</td><td>Exact with sync on</td><td>Sync off, or a device offline for a long time</td></tr>
+</table>
+
+<h2>2. What you can do today (no new code)</h2>
+<ol class="steps">
+  <li><b>Keep Claude Code signed in, and open it when Omnex says "needs a refresh".</b> Omnex reads Claude Code's sign-in but deliberately never refreshes it (that would rotate Claude Code's own tokens and could sign it out). The sign-in renews itself whenever Claude Code runs, so opening it once brings the live bars back.</li>
+  <li><b>Use Codex once at the start of a work session.</b> ChatGPT's numbers come from what Codex writes after each message. One quick Codex message makes the reading current; the "as of …" note under the bars tells you how old it is.</li>
+  <li><b>Add every Claude and ChatGPT account in Accounts.</b> Each account signs in to its own private folder, so each one gets its own bars. Switch with the account chip next to the model picker; the bars follow the account in use, and accounts at 100% are marked so "switch to your other account" picks one that still has room.</li>
+  <li><b>Send AI work through Omnex where you can.</b> Only Omnex's own requests add tokens and dollars to Usage & Stats. The new Terminal panel is still a plain shell: Claude Code started there isn't counted (see improvement 1).</li>
+  <li><b>Enter prices for every paid API you use.</b> Usage & Stats → Spending & charts → prices. Add OpenAI, Gemini, Mistral and DeepSeek prices per 1M tokens, and press "refresh" for OpenRouter's live prices. Check them once a month; providers change prices often.</li>
+  <li><b>Add your subscriptions</b> (Claude Pro/Max/Team, ChatGPT Plus/Team) in the subscription tracker so monthly totals and forecasts include them.</li>
+  <li><b>Turn on sync on every computer and the phone</b> (Settings → Account & Server). Totals then include every device, and each record is counted once.</li>
+  <li><b>Set a monthly budget</b> (Settings → Privacy & Spending). The forecast compares against it and warns you early.</li>
+  <li><b>Keep Omnex running while you work.</b> It checks recent Claude Code and Codex sessions every few minutes for "you're out of usage" messages, so the countdown starts even when you hit the limit in a terminal.</li>
+</ol>
+
+<h2>3. Improvements to build, in priority order</h2>
+<p class="small">Each step lists the accuracy gain and rough effort. Steps 1–4 close the biggest gaps; 5–9 make the numbers smarter; 10–12 make them trustworthy over time.</p>
+
+<ol class="steps">
+  <li><b>Count terminal Claude Code and Codex sessions</b><span class="tag gain-high">big gain</span><span class="tag effort">medium</span>
+    <ul>
+      <li>Session Sync already finds every Claude Code (<code>~/.claude/projects/**.jsonl</code>) and Codex (<code>~/.codex/sessions/**.jsonl</code>) session, including each account's own folder.</li>
+      <li>Every assistant line in those files carries a <code>usage</code> block (input, output, cache-read and cache-write tokens) and a message id.</li>
+      <li>Add a small reader that walks new lines since the last run, writes one <code>usage_events</code> row per reply with a <code>source = "terminal"</code> tag, and skips message ids it already saw (so restarts never double count).</li>
+      <li>Show "Omnex" vs "Terminal" split in Spending & charts.</li>
+    </ul></li>
+  <li><b>Price cache tokens correctly</b><span class="tag gain-high">big gain for Claude</span><span class="tag effort">small</span>
+    <ul>
+      <li>Claude Code sessions are mostly cache reads (often 90%+ of input tokens), which cost about a tenth of normal input; cache writes cost more.</li>
+      <li>Store cache-read and cache-write counts separately on each usage event and add both rates to the price table (built in for Claude; editable for others).</li>
+      <li>Without this, API-key costs for long chats are overstated (if cache reads are billed at full price) or understated (if cache writes are ignored).</li>
+    </ul></li>
+  <li><b>Refresh plan readings at the right moments</b><span class="tag gain-med">medium gain</span><span class="tag effort">small</span>
+    <ul>
+      <li>Today plan usage refreshes every 2 minutes while a screen shows it.</li>
+      <li>Also refresh right after every reply from Claude or ChatGPT finishes, right after switching accounts, and when Claude Code's credentials file changes (a file watcher), so the bars move as you work.</li>
+      <li>Back off to every 10 minutes when nothing is happening, so Anthropic isn't asked needlessly.</li>
+    </ul></li>
+  <li><b>Fresher ChatGPT numbers</b><span class="tag gain-med">medium gain</span><span class="tag effort">medium, check first</span>
+    <ul>
+      <li>Codex's own <code>/status</code> screen fetches live limits from OpenAI. Check whether the installed Codex version can report them non-interactively (for example through its app-server mode); if it can, ask it on a timer the same way Claude is asked.</li>
+      <li>If not, keep the file reading and show the age prominently ("from 2 h ago, use Codex to update").</li>
+    </ul>
+    <div class="note warn">Only use what Codex itself exposes, with the account's own sign-in, the same rule as Claude: never copy or refresh tokens.</div></li>
+  <li><b>Keep a history of plan readings</b><span class="tag gain-med">medium gain</span><span class="tag effort">small</span>
+    <ul>
+      <li>Store every reading (account, window, percent, reset time, timestamp) in a small table instead of only the latest one.</li>
+      <li>This powers the next three steps and lets you see a chart of each weekly window filling up.</li>
+    </ul></li>
+  <li><b>Burn-rate forecast</b><span class="tag gain-med">medium gain</span><span class="tag effort">small</span>
+    <ul>
+      <li>From the history, compute the recent rate (% per hour of active use) and show "At this pace you'll hit the weekly limit Thursday around 3 PM" or "You'll finish the week with ~35% left".</li>
+      <li>Use only the last few hours of activity, and say "not enough data yet" until there are 3+ readings.</li>
+    </ul></li>
+  <li><b>Fill gaps between readings with a calibrated estimate</b><span class="tag gain-med">medium gain</span><span class="tag effort">medium</span>
+    <ul>
+      <li>Pair each change in a plan reading with the tokens used in between (from step 1) to learn roughly how many tokens of each model equal 1% of a window, per account.</li>
+      <li>Between readings (mainly for ChatGPT), move the bar by that estimate and mark it "estimated" until the next real reading replaces it.</li>
+    </ul></li>
+  <li><b>Smart switching</b><span class="tag gain-med">medium gain</span><span class="tag effort">small</span>
+    <ul>
+      <li>When the account in use is about to run out (e.g. 95%) and another signed-in account has room, offer a one-click switch before the limit is hit.</li>
+      <li>Optionally let the automation queue pick the account with the most room for each task.</li>
+    </ul></li>
+  <li><b>Plan readings on every device</b><span class="tag gain-low">small gain</span><span class="tag effort">small</span>
+    <ul>
+      <li>Sync the latest plan reading per account through the private server, newest wins, so the phone and the Mac show the same bars as the PC.</li>
+    </ul></li>
+  <li><b>Reconcile with the providers' own billing</b><span class="tag gain-high">big gain for API keys</span><span class="tag effort">medium</span>
+    <ul>
+      <li>Anthropic and OpenAI offer organization usage/cost reports for admin keys. Once a day, pull yesterday's real cost and compare it with Omnex's total for that key.</li>
+      <li>Show the difference ("Omnex counted $4.10, Anthropic billed $4.32") and use it to correct the month-end forecast.</li>
+      <li>This needs an admin key the user chooses to add; skip it for people who don't have one.</li>
+    </ul></li>
+  <li><b>Freshness and trust indicators</b><span class="tag gain-low">small gain</span><span class="tag effort">small</span>
+    <ul>
+      <li>Every number shows how old it is and where it came from ("live", "from Codex 12 min ago", "estimated", "price entered by you").</li>
+      <li>Grey out readings older than an hour and say how to refresh them.</li>
+    </ul></li>
+  <li><b>Alerts that match how you work</b><span class="tag gain-low">small gain</span><span class="tag effort">small</span>
+    <ul>
+      <li>Per account and window, notify at 80% and 95% (desktop and phone), and when a full window resets.</li>
+      <li>Respect quiet hours; group alerts so several accounts don't spam at once.</li>
+    </ul></li>
+</ol>
+
+<h2>4. How to check that the numbers are right</h2>
+<ul class="check">
+  <li>Open Claude Code and run <code>/usage</code>; the Claude bars in Omnex (Usage & Stats → Your plans) should match within a minute.</li>
+  <li>Run <code>/status</code> in Codex; after your next Codex message, Omnex's ChatGPT bars should match.</li>
+  <li>Switch accounts with the chip next to the model picker; the bars should change to the other account within a few seconds.</li>
+  <li>Hit a limit on purpose with a small test account; the countdown should show the exact reset time (no "estimated" badge) and queued tasks should wait.</li>
+  <li>For API keys, compare a week of Omnex's cost for a key with the provider's billing page; the gap should be under a few percent once cache pricing (step 2) is in.</li>
+  <li>With sync on, the same day's totals should match on the PC, the Mac and the phone.</li>
+</ul>
+
+<h2>5. Privacy rules that stay in place</h2>
+<ul>
+  <li>Sign-ins are only read, never refreshed, copied or sent anywhere except to the provider they belong to.</li>
+  <li>Session files are read locally; only token counts and reset times are stored, never chat text.</li>
+  <li>Plan readings sync only through your own private server.</li>
+  <li>Admin billing keys (step 10) are optional and live in the system's secure vault like other keys.</li>
+</ul>
+</body></html>

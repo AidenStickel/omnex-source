@@ -26,6 +26,7 @@ import {
   type SendResult,
 } from "../lib/api";
 import { ModelPicker } from "./ModelPicker";
+import { AccountChip } from "./AccountChip";
 import { TemplatePicker } from "./TemplatePicker";
 import { LocalTuningButton } from "./LocalTuningButton";
 import { ConversationCost, CostPreview } from "./CostWidgets";
@@ -34,7 +35,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { HexMark } from "./HexMark";
 import { GlassRing } from "./GlassRing";
 import { setPaneInfo } from "../lib/chatShared";
-import { useProviders } from "../lib/providers";
 import { useGreeting } from "../lib/greeting";
 import { PrivacyDialog } from "./PrivacyDialog";
 import { multi, MULTI_KEYS, type Persona, type Target } from "../lib/multi";
@@ -189,13 +189,6 @@ function SummaryPanel(props: { conversationId: string; providerId: string; model
     </div>
   );
 }
-
-const STARTERS: { icon: string; title: string; hint: string; prompt: string; web?: boolean; attach?: boolean }[] = [
-  { icon: "✎", title: "Write", hint: "Draft, rewrite or shorten", prompt: "Help me write " },
-  { icon: "⌨", title: "Code", hint: "Fix, explain or review", prompt: "Help me with this code:\n" },
-  { icon: "🔎", title: "Research", hint: "Cited answers from the web", prompt: "Research ", web: true },
-  { icon: "📄", title: "Analyze a file", hint: "PDF, sheet, image or code", prompt: "Summarize the attached file and list the key points.", attach: true },
-];
 
 export interface PaneActions {
   onBranch?: (messageId: string) => void;
@@ -449,7 +442,6 @@ export function ChatPane(props: {
   };
 
   const [providerId, model] = modelKey.split("::");
-  const { statuses } = useProviders();
   const greeting = useGreeting();
   const [pickup, setPickup] = useState<{ source: string; id: string; title: string; sub: string; at: number }[]>([]);
   useEffect(() => {
@@ -480,10 +472,6 @@ export function ChatPane(props: {
     const m = Math.max(1, Math.round((Date.now() - ms) / 60000));
     return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : m < 2880 ? "yesterday" : `${Math.round(m / 1440)} d ago`;
   };
-  const [limits, setLimits] = useState<Record<string, number>>({});
-  useEffect(() => {
-    center.usageMeter().then((u) => setLimits(Object.fromEntries((Array.isArray(u) ? u : []).filter((x) => x.limit && x.limit.resetAt > Date.now()).map((x) => [x.providerId, x.limit!.resetAt])))).catch(() => {});
-  }, [messages.length]);
   useEffect(() => {
     if (!props.focused && props.label !== "") return;
     const files = messages.flatMap((m) => m.attachments.map((a) => ({ name: a.name, bytes: a.sizeBytes, kind: a.kind })));
@@ -975,6 +963,7 @@ export function ChatPane(props: {
           {props.projectName && <span className="chip static cp-project" title="New chats are saved in this project">▤ {props.projectName}</span>}
           <span className="grow" />
           <ModelPicker value={modelKey} onChange={(v) => void changeModel(v)} disabled={busy || auto} />
+          {!auto && (providerId === "claude-cli" || providerId === "codex-cli") && <AccountChip provider={providerId} disabled={busy} />}
           <button
             className={"btn btn-ghost cp-auto" + (auto ? " btn-active" : "")}
             onClick={() => setAuto((a) => !a)}
@@ -1007,34 +996,7 @@ export function ChatPane(props: {
       </div>
       {messages.length === 0 && (
         <div className="chat-after">
-          <div className="chat-starters">
-            {STARTERS.map((st) => (
-              <button
-                key={st.title}
-                className="chat-starter"
-                onClick={() => {
-                  if (st.web) setWebOn(true);
-                  if (st.attach) void attach();
-                  setInput(st.prompt);
-                  window.setTimeout(() => document.querySelector<HTMLTextAreaElement>(".pane.focused .cp-box textarea, .cp-box textarea")?.focus(), 30);
-                }}
-              >
-                <span className="row"><span className="chat-starter-icon" aria-hidden>{st.icon}</span><strong>{st.title}</strong></span>
-                <span className="muted small">{st.hint}</span>
-              </button>
-            ))}
-          </div>
-          <div className="row chat-ais">
-            <span className="chat-ais-label grow">YOUR AIS</span>
-            {statuses.filter((p) => p.available || limits[p.id]).slice(0, 6).map((p) => {
-              const back = limits[p.id];
-              return (
-                <button key={p.id} className="chip chat-ai-chip" disabled={busy} title={back ? `Out of usage, back in ${Math.max(1, Math.round((back - Date.now()) / 60000))} min` : `Use ${p.label}`} onClick={() => setAuto(false)}>
-                  <span className="chat-ai-dot" aria-hidden>{p.label.slice(0, 1)}</span> {p.label.replace(/ \(your subscription\)/i, "")} <span className={back ? "tone-warn" : p.kind === "local" ? "tone-teal" : "tone-ok"}>{back ? "limit" : p.kind === "local" ? "local" : "ready"}</span>
-                </button>
-              );
-            })}
-          </div>
+          {/* 5.6.10: starter cards and the Your AIs row were removed to give the new chat more room (owner). */}
           {pickup.length > 0 && (
             <div className="chat-pickup">
               <div className="row"><span className="chat-ais-label grow">PICK UP WHERE YOU LEFT OFF</span><button className="link-btn small" onClick={() => window.dispatchEvent(new Event("omnex:open-handoff"))}>See all →</button></div>

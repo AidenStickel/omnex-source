@@ -16,6 +16,7 @@ export type Page =
   | "aimodels"
   | "skills"
   | "github"
+  | "accounts"
   | "connections"
   | "analytics"
   | "settings"

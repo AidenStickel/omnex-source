@@ -417,3 +417,46 @@ mod tests {
         server.await.unwrap();
     }
 }
+
+/// 5.6.10 Accounts page: every GitHub account Omnex has a token for (the main one and saved
+/// accounts), with who it signs in as. A failing token shows its error instead of a name.
+#[tauri::command]
+pub async fn github_accounts_info(db: State<'_, Db>) -> AppResult<Vec<Value>> {
+    online(&db)?;
+    let mut tokens: Vec<(Option<String>, String, bool, Option<String>)> = Vec::new();
+    let selected = crate::accounts::selected_id("github");
+    if let Ok(t) = crate::security::misc_entry("integration:github")?.get_password() {
+        tokens.push((None, "Main account".into(), selected.is_none(), Some(t)));
+    }
+    let saved: Vec<(String, String)> = db.with_conn(|c| {
+        let mut st = c.prepare("SELECT id,label FROM connection_accounts WHERE provider='github' ORDER BY label")?;
+        let rows = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    })?;
+    for (id, label) in saved {
+        let t = crate::security::misc_entry(&format!("account:{id}"))?.get_password().ok();
+        let active = selected.as_deref() == Some(id.as_str());
+        tokens.push((Some(id), label, active, t));
+    }
+    let mut out = Vec::new();
+    for (id, label, active, t) in tokens {
+        let who = match &t {
+            Some(t) => request(t, reqwest::Method::GET, url(&["user"]), None).await.map(|u| (u["login"].as_str().map(str::to_string), u["name"].as_str().map(str::to_string))),
+            None => Err(invalid("Token missing")),
+        };
+        out.push(match who {
+            Ok((login, name)) => json!({"id": id, "label": label, "active": active, "login": login, "name": name, "error": null}),
+            Err(e) => json!({"id": id, "label": label, "active": active, "login": null, "name": null, "error": e.to_string()}),
+        });
+    }
+    Ok(out)
+}
+
+/// Opens GitHub's "new token" page so connecting an account is one paste.
+#[tauri::command]
+pub fn github_open_token_page(app: tauri::AppHandle) -> AppResult<()> {
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url("https://github.com/settings/personal-access-tokens/new", None::<&str>)
+        .map_err(|e| invalid(&e.to_string()))
+}

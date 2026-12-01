@@ -58,16 +58,10 @@ export const HUBS: Hub[] = [
       { id: "skills", label: "AI skills", icon: "✦" },
     ],
   },
-  {
-    id: "studio",
-    label: "Developer",
-    icon: "⌨",
-    advanced: true,
-    tabs: [
-      { id: "studio", label: "Studio", icon: "⌨" },
-      { id: "github", label: "GitHub & skills", icon: "⌘" },
-    ],
-  },
+  // 5.6.10: GitHub & skills left Developer (skills live in Installs → AI skills; GitHub sign-in in Accounts).
+  { id: "studio", label: "Developer", icon: "⌨", advanced: true },
+  // 5.6.10: one place to sign in to GitHub, ChatGPT, Claude and your Omnex account.
+  { id: "accounts", label: "Accounts", icon: "◉" },
   { id: "settings", label: "Settings", icon: "⚙" },
 ];
 
@@ -87,6 +81,7 @@ const ALL = [...HUBS, NEWS_HUB];
 /** The hub a page belongs to (Multi-AI lives inside AI Chat). */
 export function hubOf(page: Page): Hub | undefined {
   if (page === "multi" || page === "images") return HUBS.find((h) => h.id === "chat");
+  if (page === "github") return HUBS.find((h) => h.id === "accounts");
   return ALL.find((h) => h.id === page || h.tabs?.some((t) => t.id === page));
 }
 

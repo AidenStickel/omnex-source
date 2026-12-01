@@ -92,20 +92,29 @@ pub fn parse_claude(v: &Value) -> (Vec<PlanWindow>, Option<ExtraUsage>) {
     (out, extra)
 }
 
-/// Claude Code's sign-in: the credentials file (Windows/Linux) or the macOS keychain item.
-fn claude_login() -> Option<Value> {
-    let file = home().join(".claude").join(".credentials.json");
+/// Where a Claude Code profile keeps its sign-in and account details. None = this computer's
+/// own Claude Code sign-in; Some(dir) = an Omnex account profile (CLAUDE_CONFIG_DIR).
+fn claude_files(profile: Option<&Path>) -> (PathBuf, PathBuf) {
+    match profile {
+        Some(d) => (d.join(".credentials.json"), d.join(".claude.json")),
+        None => (home().join(".claude").join(".credentials.json"), home().join(".claude.json")),
+    }
+}
+
+/// Claude Code's sign-in: the credentials file (Windows/Linux) or, for the default profile, the macOS keychain item.
+fn claude_login(profile: Option<&Path>) -> Option<Value> {
+    let file = claude_files(profile).0;
     if let Ok(text) = std::fs::read_to_string(&file) { return serde_json::from_str::<Value>(&text).ok()?.get("claudeAiOauth").cloned(); }
-    if cfg!(target_os = "macos") {
+    if cfg!(target_os = "macos") && profile.is_none() {
         let out = std::process::Command::new("security").args(["find-generic-password", "-s", "Claude Code-credentials", "-w"]).output().ok()?;
         if out.status.success() { return serde_json::from_slice::<Value>(&out.stdout).ok()?.get("claudeAiOauth").cloned(); }
     }
     None
 }
 
-async fn claude() -> PlanUsage {
+async fn claude(profile: Option<&Path>) -> PlanUsage {
     let mut u = PlanUsage { provider_id: "claude-cli".into(), label: "Claude (your subscription)".into(), source: "unavailable".into(), plan: None, windows: vec![], extra: None, as_of: None, note: None };
-    let Some(login) = claude_login() else { u.note = Some("Sign in to Claude Code on this computer (run `claude` once) to see your plan usage.".into()); return u };
+    let Some(login) = claude_login(profile) else { u.note = Some("Sign in to Claude Code on this computer (run `claude` once) to see your plan usage.".into()); return u };
     u.plan = login.get("subscriptionType").and_then(Value::as_str).map(str::to_string);
     let Some(token) = login.get("accessToken").and_then(Value::as_str) else { u.note = Some("Claude Code's sign-in is incomplete. Sign in again in Claude Code.".into()); return u };
     if login.get("expiresAt").and_then(Value::as_i64).is_some_and(|e| e < now_ms()) {
@@ -185,7 +194,10 @@ pub fn codex_windows(rl: &Value) -> Vec<PlanWindow> {
         .collect()
 }
 
-fn codex() -> PlanUsage {
+/// None = this computer's own Codex (~/.codex); Some(dir) = an Omnex account profile (CODEX_HOME).
+fn codex_home(profile: Option<&Path>) -> PathBuf { profile.map(Path::to_path_buf).unwrap_or_else(|| home().join(".codex")) }
+
+fn codex(profile: Option<&Path>) -> PlanUsage {
     let mut u = PlanUsage { provider_id: "codex-cli".into(), label: "ChatGPT (your subscription)".into(), source: "unavailable".into(), plan: None, windows: vec![], extra: None, as_of: None, note: None };
     let mut files: Vec<(std::time::SystemTime, PathBuf)> = Vec::new();
     fn walk(dir: &Path, depth: u8, out: &mut Vec<(std::time::SystemTime, PathBuf)>) {
@@ -197,7 +209,7 @@ fn codex() -> PlanUsage {
             }
         }
     }
-    walk(&home().join(".codex").join("sessions"), 4, &mut files);
+    walk(&codex_home(profile).join("sessions"), 4, &mut files);
     if files.is_empty() { u.note = Some("Use Codex once on this computer and your ChatGPT plan usage shows here.".into()); return u; }
     files.sort_by_key(|f| std::cmp::Reverse(f.0));
     let mut latest_any: Option<(i64, Value)> = None;
@@ -251,11 +263,119 @@ pub async fn plan_usage(app: AppHandle, force: bool) -> AppResult<Vec<PlanUsage>
     if !force
         && let Some((at, v)) = CACHE.lock().map_err(|_| AppError::Invalid("cache".into()))?.clone()
             && now_ms() - at < 60_000 { return Ok(v); }
-    let codex = tauri::async_runtime::spawn_blocking(codex).await.map_err(|e| AppError::Invalid(e.to_string()))?;
-    let all = vec![claude().await, codex];
+    // The account that's active for each AI, or this computer's own sign-in.
+    let claude_home = crate::accounts::cli_env("claude-cli").map(|(_, h)| PathBuf::from(h));
+    let codex_profile = crate::accounts::cli_env("codex-cli").map(|(_, h)| PathBuf::from(h));
+    let codex = tauri::async_runtime::spawn_blocking(move || codex(codex_profile.as_deref())).await.map_err(|e| AppError::Invalid(e.to_string()))?;
+    let all = vec![claude(claude_home.as_deref()).await, codex];
     record_limits(&app.state::<Db>(), &all);
     *CACHE.lock().map_err(|_| AppError::Invalid("cache".into()))? = Some((now_ms(), all.clone()));
     Ok(all)
+}
+
+// ---------- every Claude / ChatGPT account on this computer ----------
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct AiAccount {
+    pub provider_id: String,
+    /// None = this computer's own sign-in (the default account).
+    pub id: Option<String>,
+    pub label: String,
+    pub active: bool,
+    pub signed_in: bool,
+    pub email: Option<String>,
+    pub name: Option<String>,
+    pub org: Option<String>,
+    pub plan: Option<String>,
+    pub usage: PlanUsage,
+}
+
+type Identity = (bool, Option<String>, Option<String>, Option<String>, Option<String>);
+
+fn jwt_claims(token: &str) -> Option<Value> {
+    use base64::Engine;
+    let part = token.split('.').nth(1)?;
+    serde_json::from_slice(&base64::engine::general_purpose::URL_SAFE_NO_PAD.decode(part.trim_end_matches('=')).ok()?).ok()
+}
+
+/// Who a Claude profile is signed in as (local files only): (signed in, email, name, organization, plan).
+fn claude_identity(profile: Option<&Path>) -> Identity {
+    let login = claude_login(profile);
+    let signed_in = login.as_ref().and_then(|l| l.get("accessToken")).and_then(Value::as_str).is_some_and(|t| !t.is_empty());
+    let plan = login.as_ref().and_then(|l| l.get("subscriptionType")).and_then(Value::as_str).map(str::to_string);
+    let acct = std::fs::read_to_string(claude_files(profile).1).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| v.get("oauthAccount").cloned());
+    let get = |k: &str| acct.as_ref().and_then(|a| a.get(k)).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string);
+    (signed_in, get("emailAddress"), get("displayName").or_else(|| get("fullName")), get("organizationName"), plan)
+}
+
+/// Who a Codex profile is signed in as (its auth.json; local only).
+fn codex_identity(profile: Option<&Path>) -> Identity {
+    let Some(auth) = std::fs::read_to_string(codex_home(profile).join("auth.json")).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { return (false, None, None, None, None) };
+    let tokens = auth.get("tokens");
+    let signed_in = tokens.and_then(|t| t.get("access_token")).and_then(Value::as_str).is_some_and(|t| !t.is_empty())
+        || auth.get("OPENAI_API_KEY").and_then(Value::as_str).is_some_and(|k| !k.is_empty());
+    let claims = tokens.and_then(|t| t.get("id_token")).and_then(Value::as_str).and_then(jwt_claims);
+    let c = |k: &str| claims.as_ref().and_then(|c| c.get(k)).and_then(Value::as_str).map(str::to_string);
+    let plan = claims.as_ref().and_then(|c| c.pointer("/https:~1~1api.openai.com~1auth/chatgpt_plan_type")).and_then(Value::as_str).map(str::to_string);
+    (signed_in, c("email"), c("name"), None, plan)
+}
+
+type AccountsCache = Option<(i64, Vec<AiAccount>)>;
+static ACCOUNTS_CACHE: Mutex<AccountsCache> = Mutex::new(None);
+
+/// Every Claude and ChatGPT account Omnex can use here: this computer's own sign-in plus each saved
+/// account profile, with who it is, its plan and its live plan usage. Full windows on accounts that
+/// aren't active are recorded against that account, so "switch to your other account" knows which
+/// ones still have usage.
+#[tauri::command]
+pub async fn ai_accounts(app: AppHandle, force: bool) -> AppResult<Vec<AiAccount>> {
+    if !force
+        && let Some((at, v)) = ACCOUNTS_CACHE.lock().map_err(|_| AppError::Invalid("cache".into()))?.clone()
+        && now_ms() - at < 60_000 { return Ok(v); }
+    let profiles = crate::accounts::cli_profiles(&app.state::<Db>())?;
+    let mut out = Vec::new();
+    for provider in ["claude-cli", "codex-cli"] {
+        let mine: Vec<_> = profiles.iter().filter(|(a, _)| a.provider == provider).collect();
+        let default_active = !mine.iter().any(|(a, _)| a.active);
+        let mut entries: Vec<(Option<String>, String, bool, Option<PathBuf>)> = vec![(None, "This computer's sign-in".into(), default_active, None)];
+        entries.extend(mine.iter().map(|(a, home)| (Some(a.id.clone()), a.label.clone(), a.active, Some(home.clone()))));
+        for (id, label, active, home) in entries {
+            let (signed_in, email, name, org, plan) = if provider == "claude-cli" { claude_identity(home.as_deref()) } else { codex_identity(home.as_deref()) };
+            let usage = if !signed_in {
+                PlanUsage { provider_id: provider.into(), label: label.clone(), source: "unavailable".into(), plan: None, windows: vec![], extra: None, as_of: None, note: Some("Not signed in yet.".into()) }
+            } else if provider == "claude-cli" {
+                claude(home.as_deref()).await
+            } else {
+                let h = home.clone();
+                tauri::async_runtime::spawn_blocking(move || codex(h.as_deref())).await.map_err(|e| AppError::Invalid(e.to_string()))?
+            };
+            if !active
+                && let Some(id) = &id
+                && let Some(w) = usage.windows.iter().filter(|w| w.percent >= 100.0 && w.resets_at.is_some_and(|r| r > now_ms())).max_by_key(|w| w.resets_at)
+            {
+                let reset = w.resets_at.unwrap_or_default();
+                let reason = format!("{} plan usage at {:.0}%", w.label, w.percent);
+                let _ = app.state::<Db>().with_conn(|c| {
+                    c.execute(
+                        "INSERT INTO connection_limits(provider,account,reset_at,exact,reason,updated_at) VALUES(?1,?2,?3,1,?4,?5) ON CONFLICT(provider,account) DO UPDATE SET reset_at=excluded.reset_at,exact=1,reason=excluded.reason,updated_at=excluded.updated_at",
+                        rusqlite::params![provider, id, reset, reason, now_ms()],
+                    )?;
+                    Ok(())
+                });
+            }
+            let plan = plan.or_else(|| usage.plan.clone());
+            out.push(AiAccount { provider_id: provider.into(), id, label, active, signed_in, email, name, org, plan, usage });
+        }
+    }
+    *ACCOUNTS_CACHE.lock().map_err(|_| AppError::Invalid("cache".into()))? = Some((now_ms(), out.clone()));
+    Ok(out)
+}
+
+/// Forget cached readings after an account is added, switched or removed.
+pub fn clear_caches() {
+    if let Ok(mut c) = CACHE.lock() { *c = None; }
+    if let Ok(mut c) = ACCOUNTS_CACHE.lock() { *c = None; }
 }
 
 #[cfg(test)]
@@ -266,7 +386,8 @@ mod tests {
     #[tokio::test]
     #[ignore = "reads this computer's real Claude Code sign-in and Codex files"]
     async fn live_plan_usage_on_this_computer() {
-        for u in [claude().await, codex()] { println!("{} [{}] plan={:?} as_of={:?} note={:?}", u.label, u.source, u.plan, u.as_of, u.note); for w in &u.windows { println!("  {}: {:.0}% resets {:?} ({})", w.label, w.percent, w.resets_at, w.severity); } if let Some(e) = &u.extra { println!("  extra: {:.2}/{:.2} {} ({:.0}%)", e.used, e.limit, e.currency, e.percent); } }
+        for (name, id) in [("claude", claude_identity(None)), ("codex", codex_identity(None))] { println!("{name}: signed_in={} email_found={} name_found={} org={:?} plan={:?}", id.0, id.1.is_some(), id.2.is_some(), id.3.is_some(), id.4); }
+        for u in [claude(None).await, codex(None)] { println!("{} [{}] plan={:?} as_of={:?} note={:?}", u.label, u.source, u.plan, u.as_of, u.note); for w in &u.windows { println!("  {}: {:.0}% resets {:?} ({})", w.label, w.percent, w.resets_at, w.severity); } if let Some(e) = &u.extra { println!("  extra: {:.2}/{:.2} {} ({:.0}%)", e.used, e.limit, e.currency, e.percent); } }
     }
 
     #[test]

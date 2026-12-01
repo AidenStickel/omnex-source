@@ -884,7 +884,7 @@ export function ConnectionsPage() {
         </button>
       </div>
       <ConnectionAccounts />
-      <button className="btn" onClick={() => navigate("github")}>Open GitHub & skills</button>
+      <button className="btn" onClick={() => navigate("accounts")}>◉ Accounts: sign in to Claude, ChatGPT, GitHub and more</button>
       <p className="muted conn-intro">
         The provider key controls below edit the Default connection; named accounts are managed above. API keys are stored in the OS credential store; Omnex keeps only a reference and never shows a stored key again. A
         ChatGPT Plus or Claude Pro subscription does not include API access: keys come from platform.openai.com and
