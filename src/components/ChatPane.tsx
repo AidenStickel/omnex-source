@@ -235,6 +235,8 @@ export function ChatPane(props: {
   const [sending, setSending] = useState(false);
   // 5.6: research the web for this message and cite the sources.
   const [webOn, setWebOn] = useState(false);
+  // 5.8 (N59): deep research (several searches, a cited report).
+  const [deepOn, setDeepOn] = useState(false);
   // 5.8: answer versions, editing your messages, Artifacts, Canvas, temporary chats, thinking level.
   const [versions, setVersions] = useState<MessageVersion[]>([]);
   const [verView, setVerView] = useState<Record<string, number>>({});
@@ -605,9 +607,10 @@ export function ChatPane(props: {
         props.onSelect(id);
         void notifyConversationsChanged();
       }
-      if (webOn) setNotice("Searching the web and reading the top pages…");
-      const res = await api.chatSend(id, pId, mdl, text, ids, privacy, onEvent, webOn);
-      if (webOn) setNotice(null);
+      if (deepOn) setNotice("Deep research: planning searches, then reading the sources (this takes a minute)…");
+      else if (webOn) setNotice("Searching the web and reading the top pages…");
+      const res = await api.chatSend(id, pId, mdl, text, ids, privacy, onEvent, webOn || deepOn, deepOn);
+      if (webOn || deepOn) setNotice(null);
       if (broadcastText === undefined) {
         setInput("");
         setPending([]);
@@ -1086,14 +1089,14 @@ export function ChatPane(props: {
         </button>
           <TemplatePicker current={input} onInsert={(text) => setInput(input ? input + "\n" + text : text)} />
           <button
-          className={"btn btn-ghost" + (webOn ? " btn-active" : "")}
-          onClick={() => setWebOn((w) => !w)}
+          className={"btn btn-ghost" + (webOn || deepOn ? " btn-active" : "")}
+          onClick={() => { if (deepOn) { setDeepOn(false); setWebOn(false); } else if (webOn) { setWebOn(false); setDeepOn(true); } else setWebOn(true); }}
           disabled={busy}
-          aria-pressed={webOn}
-          title={webOn ? "Web research on: Omnex searches the web, reads the top pages and the AI cites them [1]. The search words leave this PC." : "Research the web for this message (free search, cited sources)"}
+          aria-pressed={webOn || deepOn}
+          title={deepOn ? "Deep research on: the AI plans several searches, Omnex reads up to 12 sources and you get a cited report. Click to turn off." : webOn ? "Web research on (click again for Deep research): Omnex searches the web, reads the top pages and the AI cites them [1]. The search words leave this PC." : "Research the web for this message (free search, cited sources)"}
           aria-label="Web research"
         >
-          🌐{webOn ? " Web" : ""}
+          🌐{deepOn ? " Deep research" : webOn ? " Web" : ""}
         </button>
           <button
           className="btn btn-ghost"

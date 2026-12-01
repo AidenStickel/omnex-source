@@ -345,7 +345,11 @@ pub fn build_plan(
     }
     // 5.6: web research results for this turn (see research.rs).
     if let Some(web) = crate::research::peek(conversation_id).filter(|w| !w.is_empty()) {
-        let block = crate::research::context_block(&web);
+        let mut block = crate::research::context_block(&web);
+        if crate::research::is_deep(conversation_id) {
+            block.push_str("\n\n");
+            block.push_str(crate::research::DEEP_REPORT);
+        }
         system = Some(match system {
             Some(s) => format!("{s}\n\n{block}"),
             None => block,
@@ -813,6 +817,27 @@ pub async fn research_for(app: &AppHandle, conversation_id: &str, content: &str,
     Ok(n)
 }
 
+/// 5.8 (N59): deep research. The AI plans several searches, Omnex runs them and reads the pages, and the
+/// answer is a cited report. Same offline, project and privacy rules as web research.
+pub async fn deep_research_for(app: &AppHandle, conversation_id: &str, provider_id: &str, model: &str, content: &str, privacy: Privacy) -> AppResult<usize> {
+    research_for(app, conversation_id, content, privacy).await?; // checks the rules and gets the first sources
+    let first = crate::research::peek(conversation_id).unwrap_or_default();
+    let planner = "You plan web research. Reply with ONLY 3 to 5 web search queries that together cover the user's question from different angles (facts, recent news, comparisons, criticism), one per line, no numbering, no other text.";
+    let queries = match one_shot(app, "", provider_id, model, planner, content, privacy == Privacy::Allow).await {
+        Ok((reply, _)) => crate::research::plan_queries(&reply, content),
+        Err(_) => vec![],
+    };
+    let batches = futures_util::future::join_all(queries.iter().map(|q| crate::research::web(q))).await;
+    let mut all = vec![first];
+    all.extend(batches.into_iter().filter_map(Result::ok));
+    let merged = crate::research::merge(all, 12);
+    let n = merged.len();
+    let _ = app.state::<Db>().audit("research.deep", &format!("{} searches, {n} sources", queries.len() + 1));
+    crate::research::stash(conversation_id, merged);
+    crate::research::mark_deep(conversation_id);
+    Ok(n)
+}
+
 async fn start(app: AppHandle, conversation_id: String, plan: Plan, pending: Option<(String, Vec<String>)>, on_event: Channel<ChatEvent>) -> AppResult<SendResult> {
     if let Some(reason) = &plan.preflight.blocked {
         return Err(AppError::Invalid(reason.clone()));
@@ -874,6 +899,7 @@ pub async fn chat_send(
     attachment_ids: Vec<String>,
     privacy: Option<Privacy>,
     web: Option<bool>,
+    deep: Option<bool>,
     on_event: Channel<ChatEvent>,
 ) -> AppResult<SendResult> {
     let privacy = privacy.unwrap_or_default();
@@ -881,7 +907,10 @@ pub async fn chat_send(
     if content.is_empty() && attachment_ids.is_empty() {
         return Err(AppError::Invalid("Message is empty.".into()));
     }
-    if web.unwrap_or(false) {
+    if deep.unwrap_or(false) {
+        crate::research::clear(&conversation_id);
+        deep_research_for(&app, &conversation_id, &provider_id, &model, &content, privacy).await?;
+    } else if web.unwrap_or(false) {
         research_for(&app, &conversation_id, &content, privacy).await?;
     }
     let plan = build_plan(&app, &conversation_id, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }));

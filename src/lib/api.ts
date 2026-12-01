@@ -234,10 +234,12 @@ export const api = {
     privacy: Privacy,
     onEvent: (e: ChatEvent) => void,
     web = false,
+    deep = false,
   ) => {
     const ch = new Channel<ChatEvent>();
     ch.onmessage = onEvent;
     return invoke<SendResult>("chat_send", {
+      deep,
       conversationId,
       providerId,
       model,

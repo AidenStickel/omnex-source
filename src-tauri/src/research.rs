@@ -45,7 +45,58 @@ pub fn peek(conversation_id: &str) -> Option<Vec<Source>> {
 }
 pub fn clear(conversation_id: &str) {
     pending().remove(conversation_id);
+    deep_set().remove(conversation_id);
 }
+
+// 5.8 (N59): deep research marks the stash so the answer is written as a cited report.
+static DEEP: OnceLock<Mutex<std::collections::HashSet<String>>> = OnceLock::new();
+fn deep_set() -> std::sync::MutexGuard<'static, std::collections::HashSet<String>> {
+    DEEP.get_or_init(|| Mutex::new(Default::default())).lock().unwrap_or_else(|e| e.into_inner())
+}
+pub fn mark_deep(conversation_id: &str) {
+    deep_set().insert(conversation_id.to_string());
+}
+pub fn is_deep(conversation_id: &str) -> bool {
+    deep_set().contains(conversation_id)
+}
+
+/// 5.8 (N59): search queries from the planner's reply (one per line), the question itself as a fallback.
+pub fn plan_queries(reply: &str, question: &str) -> Vec<String> {
+    let mut v: Vec<String> = reply
+        .lines()
+        .map(|l| l.trim().trim_start_matches(|c: char| c.is_ascii_digit() || ".-*) ".contains(c)).trim_matches('"').trim().to_string())
+        .filter(|l| l.len() >= 3 && l.len() <= 200)
+        .take(5)
+        .collect();
+    if v.is_empty() {
+        v.push(question.chars().take(300).collect());
+    }
+    v
+}
+
+/// 5.8 (N59): sources from several searches, without repeats, numbered again (at most `max`).
+pub fn merge(batches: Vec<Vec<Source>>, max: usize) -> Vec<Source> {
+    let mut seen = std::collections::HashSet::new();
+    let mut out = Vec::new();
+    // Round-robin, so every query contributes its best pages first.
+    let longest = batches.iter().map(Vec::len).max().unwrap_or(0);
+    for i in 0..longest {
+        for b in &batches {
+            if let Some(s) = b.get(i)
+                && out.len() < max
+                && seen.insert(s.url.clone())
+            {
+                let mut s = s.clone();
+                s.n = out.len() + 1;
+                out.push(s);
+            }
+        }
+    }
+    out
+}
+
+/// Extra instructions for a deep research answer.
+pub const DEEP_REPORT: &str = "This is a DEEP RESEARCH request. Write a structured report: a short summary first, then sections with headings covering each part of the question, comparisons or tables where useful, what is uncertain or disputed, and a final \"Sources\" list of the [n] sources you used with their titles. Cite every claim inline as [n].";
 
 fn decode_entities(s: &str) -> String {
     s.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&#x27;", "'").replace("&#39;", "'").replace("&nbsp;", " ")
@@ -209,6 +260,19 @@ pub fn context_block(sources: &[Source]) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deep_research_plans_and_merges() {
+        assert_eq!(plan_queries("1. rust tauri 2 plugins\n- tauri vs electron 2026\n\n\"tauri security\"", "q"), vec!["rust tauri 2 plugins", "tauri vs electron 2026", "tauri security"]);
+        assert_eq!(plan_queries("", "what is omnex"), vec!["what is omnex"]);
+        let s = |u: &str| Source { n: 9, title: u.into(), url: u.into(), snippet: String::new(), text: "x".into() };
+        let m = merge(vec![vec![s("a"), s("b")], vec![s("a"), s("c")], vec![s("d")]], 3);
+        assert_eq!(m.iter().map(|x| (x.n, x.url.as_str())).collect::<Vec<_>>(), vec![(1, "a"), (2, "d"), (3, "b")]);
+        mark_deep("conv-x");
+        assert!(is_deep("conv-x"));
+        clear("conv-x");
+        assert!(!is_deep("conv-x"));
+    }
 
     const SAMPLE: &str = r##"
       <div class="result"><a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=https%3A%2F%2Fexample.com%2Fa%3Fx%3D1&amp;rut=abc">Example <b>A</b></a>
