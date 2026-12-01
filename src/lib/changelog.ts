@@ -11,6 +11,22 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.8.0", date: "2026-12-01", title: "Claude and ChatGPT in Omnex, and agents you can steer",
+    highlights: [
+      "Answers look like Claude and ChatGPT: headings, lists, tables and code with Copy. Click Preview on a web page, app or SVG the AI writes to see it live in a sealed side panel (Artifacts), or Canvas on any answer to edit it together with the AI.",
+      "Edit any message you sent and ask again; Retry and Edit keep earlier answers, so you can flip between versions and bring an old one back.",
+      "Thinking control (Off to High), quick model picks (Fast, Thinking, Best for code), response styles (or your own from a writing sample), suggested follow-ups, temporary chats that are never kept or synced, and About you: one profile every AI gets.",
+      "Deep research: the AI plans several searches, Omnex reads up to 12 sources and you get a cited report. Make images in chat, drop files or paste screenshots, and talk hands-free in voice mode.",
+      "Agents: approve Claude Code permission prompts from Omnex's Inbox, see every Claude Code and Codex session from today with Replay and Resume, Omnex meters in Claude Code's status line, and Remember from this chat.",
+      "Connectors: add GitHub, Notion, Linear, web pages or a folder once and Claude Code and Codex get it on every account. Share About you and your memories with Claude Code and Codex in the terminal.",
+      "Habits and automation stats on Spending & charts, and a What's New tour: click Show me what's new on this page.",
+    ],
+    fixes: [
+      "Things only Claude.ai and ChatGPT keep on their own servers (your chat history there, their memory, custom GPTs) stay there; Omnex has its own memory, projects and imported history instead.",
+      "Coming in 5.8.1: agents and approvals on the phone, updating devices from the phone, a data-analysis sandbox, release channels and account health.",
+    ],
+  },
+  {
     version: "5.7.1", date: "2026-12-01", title: "Carbon Pro: a cleaner, more professional look",
     highlights: [
       "Carbon Pro is the new look and the default for new installs: flat charcoal panels with thin borders, line icons instead of emoji everywhere, grey charts and one quiet violet accent. It replaces Aurora Glass; if you used Aurora, you are moved to Carbon Pro automatically.",

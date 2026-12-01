@@ -2,6 +2,11 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.8.0 (2026-12-01): Claude and ChatGPT in Omnex, agents you can steer
+- Chat: Markdown answers, Artifacts (artifacts.rs: sealed artifact:// preview with its own CSP), Canvas, edit + answer versions (migration 16: message_versions, conversations.temporary/about_off/thinking), thinking levels (Claude Code MAX_THINKING_TOKENS, Codex model_reasoning_effort, Anthropic thinking, OpenAI reasoning_effort), temporary chats (never synced: trigger guards), About you, styles + style_from_sample, follow-ups, quick model picks, drop/paste files, deep research, images in chat, voice mode, memory suggestions, What's New tour.
+- Agents: approvals.rs (PermissionRequest hook, Approve from Omnex), agent_sessions + Replay (replay.rs) + Resume, status_line.rs, mcp.rs connectors hub, shared_memory.rs (CLAUDE.md/AGENTS.md block), habits.rs (habits, automation stats).
+- Moved to 5.8.1: phone parity, phone device updates, data-analysis sandbox, release channels/crash reports, account health.
+
 ## 5.7.1 (2026-12-01): Carbon Pro theme, workspace editing, per-account live usage
 - carbon.css replaces aurora-glass.css; Carbon Pro is the default and "aurora" settings fall back to it. Line icons: NavGlyph for the menu and quick tiles, and an icon font (src/assets/carbon-icons.woff2, Lucide outlines, ISC) mapped onto the emoji code points (docs/carbon-pro-looks/build-icon-font.cjs). Muted per-AI colors in Carbon.
 - Edit workspace (name, initials, photo) stored as workspace.* settings (synced).
