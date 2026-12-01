@@ -11,11 +11,18 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.8.2", date: "2026-12-02", title: "Claude accounts on a Mac",
+    highlights: [
+      "Claude accounts you add in Omnex on a Mac now show as signed in after you sign in. Omnex reads each account's own entry in the macOS Keychain (where Claude Code keeps it), and Sign out removes it again.",
+    ],
+    fixes: ["Coming in 5.8.3: agents and approvals on the phone, updating devices from the phone, a data-analysis sandbox, release channels and account health."],
+  },
+  {
     version: "5.8.1", date: "2026-12-01", title: "The right account, live",
     highlights: [
       "Live tokens, plan meters, the menu and your usage history now follow the Claude or ChatGPT account you are actually using: the one whose Claude Code or Codex was active in the last 30 minutes. Before, they always followed the account selected in Omnex, so working on your other account showed and recorded the wrong one. The account selected in Omnex still decides which account Omnex's own chats use.",
     ],
-    fixes: ["Coming in 5.8.2: agents and approvals on the phone, updating devices from the phone, a data-analysis sandbox, release channels and account health."],
+    fixes: ["Coming in 5.8.3: agents and approvals on the phone, updating devices from the phone, a data-analysis sandbox, release channels and account health."],
   },
   {
     version: "5.8.0", date: "2026-12-01", title: "Claude and ChatGPT in Omnex, and agents you can steer",

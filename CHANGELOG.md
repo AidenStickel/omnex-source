@@ -2,6 +2,9 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.8.2 (2026-12-02): Claude accounts on a Mac
+- plan_usage::claude_keychain_service: a saved Claude account's sign-in on macOS is the keychain item "Claude Code-credentials-<first 8 hex of sha256(profile folder)>"; identity falls back to the folder's .claude.json; cli_sign_out deletes that item. Roadmap: Phone and polish is now 5.8.3.
+
 ## 5.8.1 (2026-12-01): the right account, live
 - live_usage::mark_in_use / in_use_home: the account in use follows recent Claude Code / Codex activity (30 min), else the account selected in Omnex; plan_usage and telemetry active_account use it. Owner saw live tracking and analytics on the account they weren't using.
 
