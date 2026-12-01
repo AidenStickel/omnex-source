@@ -256,7 +256,47 @@ export function StylePicker(props: { providerId: string; model: string; disabled
   );
 }
 
-export const THINKING: [string, string][] =[["", "Default"], ["off", "Off"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]];
+/** 5.8 (N53): the AI suggests what to remember from this chat; you pick what to keep. */
+export function MemorySuggest(props: { conversationId: string; providerId: string; model: string; onClose: () => void }) {
+  const [items, setItems] = useState<{ text: string; on: boolean }[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  useEffect(() => {
+    invoke<string[]>("memory_suggest", { conversationId: props.conversationId, providerId: props.providerId, model: props.model })
+      .then((v) => setItems(v.map((text) => ({ text, on: true }))))
+      .catch((e) => setErr(errorText(e)));
+  }, [props.conversationId, props.providerId, props.model]);
+  const save = async () => {
+    const keep = (items ?? []).filter((i) => i.on && i.text.trim());
+    try {
+      for (const i of keep) await invoke("memory_save", { id: null, projectId: null, kind: "fact", content: i.text.trim(), access: "all", source: "chat" });
+      setDone(`Saved ${keep.length} memor${keep.length === 1 ? "y" : "ies"}. Every AI gets them from your next message (Memory page to edit).`);
+    } catch (e) { setErr(errorText(e)); }
+  };
+  return (
+    <div className="modal-backdrop" onMouseDown={props.onClose}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="Remember from this chat" onMouseDown={(e) => e.stopPropagation()} style={{ width: "min(560px, 92vw)" }}>
+        <h2>Remember from this chat</h2>
+        {!items && !err && <p className="muted small">Reading the chat…</p>}
+        {items && items.length === 0 && <p className="muted small">Nothing in this chat looks worth remembering.</p>}
+        {items && items.map((it, i) => (
+          <label key={i} className="row toggle mem-sugg">
+            <input type="checkbox" checked={it.on} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)))} />
+            <input className="input grow" value={it.text} onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
+          </label>
+        ))}
+        {err && <p className="small tone-warn">{err}</p>}
+        {done && <p className="small tone-ok">{done}</p>}
+        <div className="modal-actions">
+          <button className="btn" onClick={props.onClose}>{done ? "Close" : "Cancel"}</button>
+          {!done && <button className="btn btn-primary" disabled={!items?.some((i) => i.on)} onClick={() => void save()}>Save to memory</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export const THINKING: [string, string][] = [["", "Default"], ["off", "Off"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]];
 
 /** Thinking level for this chat (how long the AI reasons before answering). */
 export function ThinkingPicker(props: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
