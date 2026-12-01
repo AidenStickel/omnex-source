@@ -72,8 +72,13 @@ pub struct LiveSession {
 #[serde(rename_all = "camelCase")]
 pub struct LiveUsage {
     pub provider_id: String,
-    /// None = this computer's own sign-in; Some(id) = the Omnex account profile in use.
+    /// None = this computer's own sign-in; Some(id) = a saved Omnex account profile.
     pub account_id: Option<String>,
+    /// 5.7.1: the saved account's name (None for this computer's own sign-in).
+    pub label: Option<String>,
+    /// 5.7.1: the account Omnex has in use. Every account with logs is tracked (and counted in the
+    /// history under its own name); the menu, chat panel and plan meters show the one in use.
+    pub active: bool,
     pub available: bool,
     pub note: Option<String>,
     pub today: Tokens,
@@ -249,7 +254,6 @@ fn apply_codex(acc: &mut FileAcc, agg: &mut Agg, session_id: &str, line: &str, m
 }
 
 struct Tracker {
-    root: PathBuf,
     midnight: i64,
     walked_at: i64,
     files: HashMap<PathBuf, FileAcc>,
@@ -257,10 +261,45 @@ struct Tracker {
     newest_write: i64,
 }
 impl Tracker {
-    fn new(root: PathBuf, midnight: i64) -> Self { Tracker { root, midnight, walked_at: 0, files: HashMap::new(), agg: Agg::default(), newest_write: 0 } }
+    fn new(midnight: i64) -> Self { Tracker { midnight, walked_at: 0, files: HashMap::new(), agg: Agg::default(), newest_write: 0 } }
 }
 
-static STATE: Mutex<Option<HashMap<&'static str, Tracker>>> = Mutex::new(None);
+/// One tracker per log folder (5.7.1: per account, not per AI, so switching accounts doesn't drop or mix totals).
+static STATE: Mutex<Option<HashMap<PathBuf, Tracker>>> = Mutex::new(None);
+
+/// A log folder to watch: this computer's own sign-in (account None) or a saved account profile.
+#[derive(Clone, Debug)]
+pub struct Home {
+    pub root: PathBuf,
+    pub account_id: Option<String>,
+    pub label: Option<String>,
+    pub active: bool,
+}
+
+/// Every log folder to watch for one AI, the account in use first. 5.7.1: before, only the account in
+/// use was read, so Claude Code run in a terminal (which always uses this computer's own sign-in) went
+/// uncounted whenever another account was active in Omnex.
+pub fn homes(provider: &str, profiles: &[(crate::accounts::Account, PathBuf)]) -> Vec<Home> {
+    homes_in(provider, &home(), crate::accounts::selected_id(provider).as_deref(), profiles)
+}
+
+fn homes_in(provider: &str, user_home: &Path, active_id: Option<&str>, profiles: &[(crate::accounts::Account, PathBuf)]) -> Vec<Home> {
+    let claude = provider == "claude-cli";
+    let logs = if claude { "projects" } else { "sessions" };
+    let mut out = Vec::new();
+    let own = user_home.join(if claude { ".claude" } else { ".codex" });
+    if active_id.is_none() || own.join(logs).is_dir() {
+        out.push(Home { root: own, account_id: None, label: None, active: active_id.is_none() });
+    }
+    for (a, dir) in profiles.iter().filter(|(a, _)| a.provider == provider) {
+        let active = active_id == Some(a.id.as_str());
+        if active || dir.join(logs).is_dir() {
+            out.push(Home { root: dir.clone(), account_id: Some(a.id.clone()), label: Some(a.label.clone()), active });
+        }
+    }
+    out.sort_by_key(|h| !h.active);
+    out
+}
 
 fn home() -> PathBuf { std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_default() }
 
@@ -300,15 +339,12 @@ fn read_new(path: &Path, offset: &mut u64, len: u64) -> Option<String> {
     Some(String::from_utf8_lossy(&buf[..end]).into_owned())
 }
 
-fn poll(provider: &'static str) -> LiveUsage {
+fn poll(provider: &'static str, h: &Home) -> LiveUsage {
     let claude = provider == "claude-cli";
-    let (root, account_id) = match crate::accounts::cli_env(provider) {
-        Some((_, h)) => { let p = PathBuf::from(&h); let id = p.file_name().map(|n| n.to_string_lossy().into_owned()); (p, id) }
-        None => (home().join(if claude { ".claude" } else { ".codex" }), None),
-    };
+    let root = h.root.clone();
     let now = now_ms();
     let midnight = local_midnight();
-    let mut out = LiveUsage { provider_id: provider.into(), account_id, available: false, note: None, today: Tokens::default(), turns_today: 0, sessions_today: 0, models_today: vec![], model_tokens: vec![], last_minute: 0, per_minute: vec![0; 30], last_activity: None, streaming: false, current: None, as_of: now };
+    let mut out = LiveUsage { provider_id: provider.into(), account_id: h.account_id.clone(), label: h.label.clone(), active: h.active, available: false, note: None, today: Tokens::default(), turns_today: 0, sessions_today: 0, models_today: vec![], model_tokens: vec![], last_minute: 0, per_minute: vec![0; 30], last_activity: None, streaming: false, current: None, as_of: now };
     let logs = root.join(if claude { "projects" } else { "sessions" });
     if !logs.is_dir() {
         out.note = Some(if claude { "Claude Code hasn't been used with this account on this computer yet." } else { "Codex hasn't been used with this account on this computer yet." }.into());
@@ -317,8 +353,8 @@ fn poll(provider: &'static str) -> LiveUsage {
     out.available = true;
     let Ok(mut guard) = STATE.lock() else { return out };
     let map = guard.get_or_insert_with(HashMap::new);
-    let t = map.entry(provider).or_insert_with(|| Tracker::new(root.clone(), midnight));
-    if t.root != root || t.midnight != midnight { *t = Tracker::new(root.clone(), midnight); }
+    let t = map.entry(root.clone()).or_insert_with(|| Tracker::new(midnight));
+    if t.midnight != midnight { *t = Tracker::new(midnight); }
     if now - t.walked_at >= 10_000 {
         let mut found = Vec::new();
         walk_today(&logs, if claude { 3 } else { 4 }, midnight, &mut found);
@@ -357,7 +393,7 @@ fn poll(provider: &'static str) -> LiveUsage {
     if activity > 0 { out.last_activity = Some(activity); }
     out.streaming = now - activity < 10_000;
     out.current = files.values().filter(|f| f.main).map(|f| &f.session).max_by_key(|s| s.updated_at).cloned();
-    if claude && activity > 0 { crate::plan_usage::CLAUDE_ACTIVE_AT.store(activity, std::sync::atomic::Ordering::Relaxed); }
+    if claude && activity > 0 { crate::plan_usage::CLAUDE_ACTIVE_AT.fetch_max(activity, std::sync::atomic::Ordering::Relaxed); }
     out
 }
 
@@ -412,17 +448,24 @@ fn record(u: &LiveUsage) {
     crate::metrics::gauge(u.as_of, ai, &acct, "tokens.per_min", u.last_minute as f64, src);
 }
 
-/// Polls both AIs and records the readings (the backend loop calls this every second).
-pub fn poll_all() -> Vec<LiveUsage> {
-    let v = vec![poll("claude-cli"), poll("codex-cli")];
+/// Every Claude and ChatGPT account with logs on this computer, the account in use first for each AI.
+fn poll_every(profiles: &[(crate::accounts::Account, PathBuf)]) -> Vec<LiveUsage> {
+    ["claude-cli", "codex-cli"].into_iter().flat_map(|p| homes(p, profiles).into_iter().map(move |h| poll(p, &h))).collect()
+}
+
+/// Polls every account and records the readings under each account (the backend loop calls this every second).
+pub fn poll_all(db: &crate::storage::Db) -> Vec<LiveUsage> {
+    let profiles = crate::accounts::cli_profiles(db).unwrap_or_default();
+    let v = poll_every(&profiles);
     v.iter().for_each(record);
     v
 }
 
-/// Live tokens, context and activity for the Claude and ChatGPT accounts in use. The app asks every second.
+/// Live tokens, context and activity for every Claude and ChatGPT account, the one in use first. The app asks every second.
 #[tauri::command]
-pub async fn live_usage() -> AppResult<Vec<LiveUsage>> {
-    tauri::async_runtime::spawn_blocking(|| vec![poll("claude-cli"), poll("codex-cli")]).await.map_err(|e| AppError::Invalid(e.to_string()))
+pub async fn live_usage(db: tauri::State<'_, crate::storage::Db>) -> AppResult<Vec<LiveUsage>> {
+    let profiles = crate::accounts::cli_profiles(&db).unwrap_or_default();
+    tauri::async_runtime::spawn_blocking(move || poll_every(&profiles)).await.map_err(|e| AppError::Invalid(e.to_string()))
 }
 
 #[cfg(test)]
@@ -488,13 +531,15 @@ mod tests {
     #[ignore = "reads this computer's real Claude Code and Codex logs"]
     fn live_usage_on_this_computer() {
         for p in ["claude-cli", "codex-cli"] {
-            let t = std::time::Instant::now();
-            let u = poll(p);
-            let first = t.elapsed();
-            let t = std::time::Instant::now();
-            let _ = poll(p);
-            let c = u.current.as_ref();
-            println!("{p}: available={} today={} turns={} sessions={} ctx={:?}/{:?} model={:?} streaming={} first read {:?}, next {:?}", u.available, u.today.total, u.turns_today, u.sessions_today, c.map(|c| c.context_used), c.and_then(|c| c.context_window), c.and_then(|c| c.model.clone()), u.streaming, first, t.elapsed());
+            for h in homes_in(p, &home(), None, &[]) {
+                let t = std::time::Instant::now();
+                let u = poll(p, &h);
+                let first = t.elapsed();
+                let t = std::time::Instant::now();
+                let _ = poll(p, &h);
+                let c = u.current.as_ref();
+                println!("{p} {:?}: available={} today={} in={} out={} cache_r={} cache_w={} turns={} sessions={} ctx={:?}/{:?} project={:?} model={:?} streaming={} first read {:?}, next {:?}", h.root, u.available, u.today.total, u.today.input, u.today.output, u.today.cache_read, u.today.cache_write, u.turns_today, u.sessions_today, c.map(|c| c.context_used), c.and_then(|c| c.context_window), c.and_then(|c| c.project.clone()), c.and_then(|c| c.model.clone()), u.streaming, first, t.elapsed());
+            }
         }
     }
 
@@ -533,5 +578,31 @@ mod tests {
         assert_eq!(read_new(&f, &mut off, std::fs::metadata(&f).unwrap().len()).as_deref(), Some("half\n"));
         assert!(read_new(&f, &mut off, std::fs::metadata(&f).unwrap().len()).is_none());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn tracks_every_account_with_logs_and_puts_the_one_in_use_first() {
+        let base = std::env::temp_dir().join(format!("omnex-homes-{}", std::process::id()));
+        let user = base.join("user");
+        let p1 = base.join("acc-1");
+        let p2 = base.join("acc-2");
+        std::fs::create_dir_all(user.join(".claude").join("projects")).unwrap();
+        std::fs::create_dir_all(p1.join("projects")).unwrap();
+        std::fs::create_dir_all(&p2).unwrap(); // never used Claude Code: no logs
+        let acct = |id: &str, label: &str| crate::accounts::Account { id: id.into(), provider: "claude-cli".into(), label: label.into(), active: false };
+        let profiles = vec![(acct("acc-1", "Work"), p1.clone()), (acct("acc-2", "Spare"), p2.clone())];
+        // A saved account in use comes first, and this computer's own sign-in is still tracked.
+        let h = homes_in("claude-cli", &user, Some("acc-1"), &profiles);
+        assert_eq!(h.iter().map(|h| (h.account_id.clone(), h.active)).collect::<Vec<_>>(), vec![(Some("acc-1".into()), true), (None, false)]);
+        assert_eq!(h[0].label.as_deref(), Some("Work"));
+        // This computer's sign-in in use; an account without logs is skipped unless it is the one in use.
+        let h = homes_in("claude-cli", &user, None, &profiles);
+        assert_eq!(h.iter().map(|h| (h.account_id.clone(), h.active)).collect::<Vec<_>>(), vec![(None, true), (Some("acc-1".into()), false)]);
+        let h = homes_in("claude-cli", &user, Some("acc-2"), &profiles);
+        assert_eq!(h[0].account_id.as_deref(), Some("acc-2"));
+        assert!(h[0].active);
+        // Other AIs' accounts are ignored.
+        assert!(homes_in("codex-cli", &user, None, &profiles).iter().all(|h| h.account_id.is_none()));
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

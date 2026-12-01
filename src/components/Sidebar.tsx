@@ -3,6 +3,7 @@ import { NotifyButtons } from "./NotifyButtons";
 import { HUBS, NEWS_HUB, visibleHubs } from "../lib/hubs";
 import { TourButton } from "./Tour";
 import { MenuUsage, SPACE_COLOR, SPACE_INFO, SpaceTiles, useInboxUnread, WorkspaceSwitcher } from "./MenuExtras";
+import { NavGlyph } from "./NavGlyph";
 
 export type Page =
   | "overview"
@@ -99,7 +100,7 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
       title={`${n.label}${SPACE_INFO[n.id] ? `: ${SPACE_INFO[n.id]}` : ""}${idx !== undefined && idx < 9 ? ` (Ctrl+${idx + 1})` : ""}`}
     >
       <span className="nav-icon" aria-hidden>
-        {n.icon}
+        <NavGlyph id={n.id} glyph={n.icon} />
       </span>
       {!rail && <span>{n.label}</span>}
       {n.id === "whatsnew" && props.hasUnreadNews && <span className="dot" aria-label="new" />}
@@ -150,7 +151,7 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
           {!rail && (props.offline ? "Offline mode" : "Online")}
         </button>}
         <button className="nav-item feedback-btn" onClick={() => window.dispatchEvent(new Event("omnex:open-feedback"))} aria-label="Report a bug or send feedback" title="Report a bug or send feedback">
-          <span className="nav-icon" aria-hidden>✉</span>
+          <span className="nav-icon" aria-hidden><NavGlyph id="feedback" glyph="✉" /></span>
           {!rail && <span>Feedback</span>}
         </button>
         {extra.map((n) => item(n))}

@@ -27,8 +27,9 @@ const palettes = <String, OmnexPalette>{
       Color(0xFF1C1530), Color(0x991C1530)),
   'oled': OmnexPalette('oled', 'OLED Black', Brightness.dark, Color(0xFF000000), Color(0xFF121016), Color(0xFFB384F8), Color(0xFF8B3DF0),
       Color(0xFFECE9F6), Color(0x99ECE9F6)),
-  'aurora': OmnexPalette('aurora', 'Aurora Glass', Brightness.dark, Color(0xFF070814), Color(0xFF151A33), Color(0xFF2DE2C5), Color(0xFF7B5CFF),
-      Color(0xFFEAF2FF), Color(0x99EAF2FF)),
+  // 5.7.1: Carbon Pro replaced Aurora Glass and is the default (flat charcoal, one quiet violet accent).
+  'carbon': OmnexPalette('carbon', 'Carbon Pro', Brightness.dark, Color(0xFF111111), Color(0xFF181818), Color(0xFFB49CFB), Color(0xFF8B5CF6),
+      Color(0xFFEDEDED), Color(0x99EDEDED)),
   'bento': OmnexPalette('bento', 'Bento Board', Brightness.dark, Color(0xFF0E0E10), Color(0xFF1B1B1F), Color(0xFFC6F432), Color(0xFF5B8CFF),
       Color(0xFFF2F2F2), Color(0x99F2F2F2)),
   'synthwave': OmnexPalette('synthwave', 'Synthwave Command', Brightness.dark, Color(0xFF1A0B2E), Color(0xFF2E1446), Color(0xFFFF2E88),
@@ -41,8 +42,9 @@ const palettes = <String, OmnexPalette>{
 
 /// The synced value may be a bare id or a JSON string ("\"dark\"").
 OmnexPalette paletteFor(String? raw) {
-  final id = (raw ?? 'dark').replaceAll('"', '').trim();
-  return palettes[id] ?? palettes['dark']!;
+  var id = (raw ?? 'carbon').replaceAll('"', '').trim();
+  if (id == 'aurora') id = 'carbon'; // 5.7.1: Aurora Glass was replaced by Carbon Pro.
+  return palettes[id] ?? palettes['carbon']!;
 }
 
 ThemeData themeFor(OmnexPalette p) {

@@ -1,13 +1,13 @@
 import type { Theme } from "./settings";
 
 /** App shell per theme, matching the design directions:
- *  aurora → glass menu that collapses to a floating icon rail (#2), bento → top bar with pills (#10),
+ *  carbon → floating menu that collapses to an icon rail (#2), bento → top bar with pills (#10),
  *  workbench → IDE shell with bottom panel (layout #22); everything else → classic sidebar. */
 export type Layout = "sidebar" | "rail" | "topbar" | "ide";
 
 export function layoutFor(theme: Theme): Layout {
   switch (theme) {
-    case "aurora":
+    case "carbon":
       return "rail";
     case "bento":
       return "topbar";

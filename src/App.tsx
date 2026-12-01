@@ -19,7 +19,7 @@ import "./integrations.css";
 import "./studio.css";
 import "./v55.css";
 import "./redesign.css";
-import "./aurora-glass.css";
+import "./carbon.css";
 import "./voice.css";
 import { StudioPage } from "./pages/StudioPage";
 import { InstallsPage } from "./pages/InstallsPage";

@@ -1,0 +1,240 @@
+/* 5.7.1: Carbon Pro, the default theme (owner's pick "1. Carbon Pro" from docs/Omnex_Carbon_Pro_Looks.pdf).
+   Replaces Aurora Glass. Charcoal neutrals, flat 4px panels with hairline borders, one quiet violet accent,
+   grey data, muted status and per-AI colors, and line icons instead of emoji (see the icon font below).
+   Built from the approved mockup layers in docs/theme-merge-looks/common.css and docs/carbon-pro-looks/carbon.css. */
+
+/* Line icons: Lucide outlines (ISC) placed on the emoji/symbol code points Omnex uses, so every icon in
+   buttons, tabs, menus and titles draws as a thin line icon with no source changes. Only these code
+   points use the font (unicode-range); all other text uses Plus Jakarta Sans. Rebuild with
+   docs/carbon-pro-looks/build-icon-font.cjs. */
+@font-face {
+  font-family: "Omnex Carbon Icons";
+  src: url("./assets/carbon-icons.woff2") format("woff2");
+  font-display: block;
+  unicode-range: U+2726, U+2699, U+29C9, U+1F5BC, U+21C4, U+21C9, U+27F3, U+21BB, U+21BA, U+21B6, U+2605, U+1F4C4, U+1F6E1, U+26A1, U+25A4, U+1F310, U+1F399, U+2302, U+2709, U+25A5, U+25A0, U+2328, U+26D4, U+2B22, U+2B21, U+2738, U+2733, U+273A, U+25B6, U+1F44D, U+1F44E, U+2601, U+2B73, U+2913, U+23F3, U+25C9, U+25CE, U+2442, U+1F5B1, U+271A, U+2630, U+2261, U+1F4C1, U+1F5C2, U+2665, U+1F49C, U+1F512, U+26F3, U+2315, U+25E7, U+25EB, U+25A6, U+1F4A1, U+1F514, U+1F515, U+25C6, U+25C8, U+1F511, U+23F0, U+23F1, U+1F3A8, U+1F5D1, U+1F4CC, U+2611, U+2610, U+1F4F1, U+1F4BB, U+275A, U+1F41E, U+1F4AC, U+1F525, U+25D0, U+25D1, U+25D4, U+23FB, U+1F4CE, U+1F4E5, U+2B06, U+21C5, U+270B, U+1F6E0, U+1F4BC, U+1F4D8, U+1F52C, U+2618, U+26C1, U+26D3, U+1F917, U+275D, U+2600, U+1F464, U+1F9EA, U+2615, U+1F5E3, U+1F50A, U+270E, U+270F, U+1F4DD, U+1F3A4, U+1F4CA, U+1F4C8, U+1F50D, U+231B, U+2728, U+1F916, U+1F9E0, U+1F4CB, U+1F517, U+1F680, U+2B50, U+1F4C5, U+1F552, U+1F4B0, U+1F3E0, U+1F4C2, U+1F4C3, U+1F5A5, U+1F504, U+1F3B5, U+1F508, U+2B07, U+FE0F;
+}
+
+:root[data-theme="carbon"] {
+  --cp-bg-color: #111111;
+  --cp-bg: #111111;
+  --cp-surface: #181818;
+  --cp-surface-2: #212121;
+  --cp-line: #262626;
+  --cp-input: #141414;
+  --cp-text: #ededed;
+  --cp-muted: #8f8f8f;
+  --cp-accent: #8b5cf6;
+  --cp-accent-soft: #b49cfb;
+  --cp-r: 4px;
+  --cp-shadow: none;
+  --cp-blur: none;
+  --cp-font: 13px;
+  --cp-hero: none;
+  --cp-meter: #d4d4d8;
+  --cp-warn: #e0a83c;
+  --cp-bad: #ef4444;
+  --cp-bar-off: #232323;
+  --cp-sel: #2a2a2a;
+  --cp-sel-text: #ffffff;
+  --cp-side: #141414;
+  --cp-side-r: 4px;
+  --cp-icon: #a1a1a1;
+  --cp-nav-active: #1f1f1f;
+  --cp-hover: #1b1b1b;
+  --cp-tile: #1d1d1d;
+  --cp-avatar: #2a2a2a;
+  --cp-popup: #1a1a1a;
+  --cp-bubble: #232323;
+  --cp-h3-case: uppercase;
+  --cp-h3-ls: .08em;
+  --cp-h3-size: 11.5px;
+  --cp-h3-color: #a3a3a3;
+  --bg: #111111;
+  --bg-elev: #181818;
+  --bg-elev-2: #212121;
+  --border: #262626;
+  --text: #ededed;
+  --text-muted: #8f8f8f;
+  --accent: #8b5cf6;
+  --accent-soft: #b49cfb;
+  --accent-deep: #2a2140;
+  --accent-contrast: #ffffff;
+  /* Less colorful: status colors are muted; amber and red only for real warnings. */
+  --ok: #8fb5a0;
+  --warn: #d6a957;
+  --danger: #e06666;
+  --user-bubble: #232323;
+  --shadow: none;
+  --glass: #181818;
+  --glass-strong: #181818;
+  --glass-blur: none;
+  --popup-bg: #1a1a1a;
+  color-scheme: dark;
+}
+:root[data-theme="carbon"] body {
+  font-family: "Omnex Carbon Icons", "Plus Jakarta Sans", "Segoe UI", sans-serif;
+  font-variant-emoji: text;
+}
+:root[data-theme="carbon"] :is(button, input, select, textarea, .input, .select) { font-family: inherit; }
+
+/* Layout: the floating menu that collapses to an icon rail (kept from the old default theme). */
+:root[data-theme="carbon"] .app.layout-rail { grid-template-rows: minmax(0, 1fr); }
+:root[data-theme="carbon"] .app.layout-rail > .sidebar { min-height: 0; overflow-y: auto; scrollbar-width: none; }
+:root[data-theme="carbon"] :is(.pane, .panes, .chat-main, .chat-layout, .messages) { background: transparent; }
+:root[data-theme="carbon"] .chat-hub .pane-header { background: transparent; backdrop-filter: none; }
+:root[data-theme="carbon"] .chat-hub .msg-assistant { backdrop-filter: none; background: transparent; }
+:root[data-theme="carbon"] .chat-hub .cp-box textarea { background: transparent; }
+:root[data-theme="carbon"] :is(.cl-search, .cl-search:focus) { background: transparent; border: 0; box-shadow: none; }
+:root[data-theme="carbon"] :is(pre, .md-code) { background: #0c0c0c; border-radius: var(--cp-r); }
+:root[data-theme="carbon"] :is(.input, .select, input:not([type=checkbox]):not([type=radio]), select, textarea) { background-color: var(--cp-input); border-color: var(--border); }
+:root[data-theme="carbon"] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* Popups, dialogs, menus and toasts: always solid. */
+:root[data-theme="carbon"] :is(.modal, .ho-dialog, .fb-dialog, .update-modal, .tour-card, .notif-panel, .toast, .popover, .cw-menu, .conn-menu, .conn-menu-list, .wb-menu-pop, .halo-card, .studio-review, .acct-menu, .ws-menu, .tile-picker) {
+  background: var(--popup-bg) !important;
+  border-color: var(--border) !important;
+  border-radius: calc(var(--cp-r) + 2px) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5) !important;
+}
+:root[data-theme="carbon"] :is(.modal-backdrop, .ho-backdrop) { background: rgba(0, 0, 0, 0.7); }
+:root[data-theme="carbon"] .plan-meter { background: var(--cp-bar-off); }
+
+/* ---------- Professional layer: surfaces, actions, data, menu, chat ---------- */
+html:root[data-theme="carbon"] {
+  --bg: var(--cp-bg-color);
+  --bg-elev: var(--cp-surface);
+  --bg-elev-2: var(--cp-surface-2);
+  --border: var(--cp-line);
+  --text: var(--cp-text);
+  --text-muted: var(--cp-muted);
+  --accent: var(--cp-accent);
+  --accent-soft: var(--cp-accent-soft);
+  --glass: var(--cp-surface);
+  --popup-bg: var(--cp-popup);
+  --user-bubble: var(--cp-bubble);
+}
+html:root[data-theme="carbon"] body { background: var(--cp-bg) !important; background-attachment: fixed !important; font-size: var(--cp-font, 14px); letter-spacing: -0.005em; }
+
+/* Surfaces: quieter, consistent corners, no glow. */
+html:root[data-theme="carbon"] :is(.card, .st-card, .st-widget, .st-strip-item, .st-stat, .hf-card, .hf-stat, .ins-card, .cp-box, .cl-usage, .dw, .ho-item, .conv-list, .chat-side, .vs-voice, .sbs-col) {
+  background-color: var(--cp-surface) !important;
+  border-color: var(--cp-line) !important;
+  box-shadow: var(--cp-shadow) !important;
+  backdrop-filter: var(--cp-blur) !important;
+  -webkit-backdrop-filter: var(--cp-blur) !important;
+}
+html:root[data-theme="carbon"] :is(.card, .st-card, .st-widget, .st-strip-item, .hf-card, .ins-card, .dw, .ho-item, .st-stat, .hf-stat, .cp-box, .sbs-col) { border-radius: var(--cp-r) !important; }
+html:root[data-theme="carbon"] :is(.st-hero, .hf-hero, .cc-brief) {
+  background-image: var(--cp-hero) !important;
+  background-color: var(--cp-surface) !important;
+  border-radius: var(--cp-r) !important;
+  box-shadow: none !important;
+  border-color: var(--cp-line) !important;
+}
+html:root[data-theme="carbon"] .content { background: var(--cp-content, transparent) !important; border-color: var(--cp-line) !important; border-radius: var(--cp-content-r, var(--cp-r)) !important; box-shadow: none !important; }
+
+/* Actions: solid, no gradients or glow. */
+html:root[data-theme="carbon"] .btn-primary { background: var(--cp-accent) !important; color: var(--cp-on-accent, #fff) !important; box-shadow: none !important; border-color: transparent !important; }
+html:root[data-theme="carbon"] .btn:not(.btn-primary) { border-radius: calc(var(--cp-r) - 2px); }
+html:root[data-theme="carbon"] :is(.chip.on, .seg button.on, .hub-tabs button.on, .acc-tabs button.on, .conn-tab.active) {
+  background: var(--cp-sel) !important; color: var(--cp-sel-text) !important; box-shadow: none !important;
+}
+html:root[data-theme="carbon"] :is(.seg, .hub-tabs, .acc-tabs) { border-radius: var(--cp-r) !important; }
+
+/* Data: thin, solid meters; one data color. */
+html:root[data-theme="carbon"] :is(.plan-meter, .mu-bar) { height: 4px !important; }
+html:root[data-theme="carbon"] :is(.plan-meter i, .mu-bar i, .st-meter i, .cs-bar i) { background: var(--cp-meter) !important; border-radius: 2px !important; }
+html:root[data-theme="carbon"] :is(.plan-meter i.warn, .mu-bar i.warn) { background: var(--cp-warn) !important; }
+html:root[data-theme="carbon"] :is(.plan-meter i.bad, .mu-bar i.bad) { background: var(--cp-bad) !important; }
+html:root[data-theme="carbon"] .st-bars i { background: var(--cp-bar-off) !important; border-radius: 2px !important; }
+html:root[data-theme="carbon"] :is(.st-bars i.on, .live-spark i, .history-chart i) { background: var(--cp-meter) !important; }
+html:root[data-theme="carbon"] :is(.st-stat b, .dw-big, .value-big b, .st-strip-item b, .live-stats b, .mu-top b) { font-variant-numeric: tabular-nums; }
+
+/* Menu: one icon color, a slim accent line for the active page, neutral tiles. */
+html:root[data-theme="carbon"] .sidebar:not(.rail) { background: var(--cp-side) !important; border-color: var(--cp-line) !important; border-radius: var(--cp-side-r, var(--cp-r)) !important; box-shadow: none !important; backdrop-filter: var(--cp-side-blur, none) !important; }
+html:root[data-theme="carbon"] .sidebar .nav-item .nav-icon { color: var(--cp-icon) !important; filter: grayscale(1) brightness(1.15); opacity: .85; }
+html:root[data-theme="carbon"] .sidebar .nav-item.active .nav-icon { color: var(--cp-accent-soft) !important; opacity: 1; }
+html:root[data-theme="carbon"] .sidebar .nav-item.active, html:root[data-theme="carbon"] .sidebar .nav-item.active[style] { background: var(--cp-nav-active) !important; box-shadow: inset 2px 0 0 var(--cp-accent) !important; color: var(--cp-text) !important; border-radius: calc(var(--cp-r) - 2px) !important; }
+html:root[data-theme="carbon"] .sidebar .nav-item[style]:hover:not(.active) { background: var(--cp-hover) !important; }
+html:root[data-theme="carbon"] .space-tile { background: var(--cp-tile) !important; color: var(--cp-icon) !important; filter: grayscale(1); border-radius: calc(var(--cp-r) - 2px) !important; }
+html:root[data-theme="carbon"] .space-tile.on { background: var(--cp-sel) !important; color: var(--cp-sel-text) !important; filter: none; }
+html:root[data-theme="carbon"] :is(.ws-card, .menu-usage) { background: var(--cp-surface) !important; border-color: var(--cp-line) !important; border-radius: var(--cp-r) !important; }
+html:root[data-theme="carbon"] :is(.ws-av, .conv-av, .acc-av, .ws-dot) { background: var(--cp-avatar) !important; color: var(--cp-text) !important; }
+html:root[data-theme="carbon"] .nav-count { background: var(--cp-accent) !important; }
+
+/* Logo and chat: no glow, calmer bubbles. */
+html:root[data-theme="carbon"] .glass-ring.glow, html:root[data-theme="carbon"] .chat-start-logo { filter: grayscale(1) brightness(1.3) !important; }
+html:root[data-theme="carbon"] .chat-hub .msg-assistant > .msg-avatar { background: var(--cp-avatar) !important; }
+html:root[data-theme="carbon"] .conv-item.open, html:root[data-theme="carbon"] .conv-item:hover { background: var(--cp-hover) !important; }
+
+/* Type: steadier headings. */
+html:root[data-theme="carbon"] h1 { font-weight: 650; letter-spacing: -0.015em; }
+html:root[data-theme="carbon"] :is(.card h3, .dw-head) { letter-spacing: var(--cp-h3-ls, 0); text-transform: var(--cp-h3-case, none); font-size: var(--cp-h3-size, inherit); color: var(--cp-h3-color, inherit); }
+
+/* Chat: flat message bubble, no gradient or glow. */
+html:root[data-theme="carbon"] .chat-hub .msg-user, html:root[data-theme="carbon"] .msg-user { background: var(--cp-bubble) !important; border-color: var(--cp-line) !important; box-shadow: none !important; }
+html:root[data-theme="carbon"] .chat-hub .conv-item.open, html:root[data-theme="carbon"] .cl-new { background: var(--cp-nav-active) !important; border-color: var(--cp-line) !important; }
+html:root[data-theme="carbon"] .sidebar.rail { background: var(--cp-side) !important; border-color: var(--cp-line) !important; box-shadow: none !important; border-radius: var(--cp-side-r, var(--cp-r)) !important; }
+html:root[data-theme="carbon"] .sidebar.rail .nav-item.active { background: var(--cp-sel) !important; box-shadow: none !important; }
+html:root[data-theme="carbon"] .sidebar.rail .rail-mark { filter: none !important; }
+
+/* ---------- Carbon Pro refinements ---------- */
+html:root[data-theme="carbon"] h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+html:root[data-theme="carbon"] :is(.card > h3, .card > .row > h3, .dw-head) { padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--cp-line); }
+html:root[data-theme="carbon"] .btn { border-radius: var(--cp-r) !important; font-weight: 500; box-shadow: none !important; }
+html:root[data-theme="carbon"] .btn:not(.btn-primary) { background: var(--cp-surface-2) !important; border-color: var(--cp-line) !important; }
+html:root[data-theme="carbon"] .btn-ghost { background: transparent !important; border-color: transparent !important; }
+html:root[data-theme="carbon"] :is(.input, select.input, textarea.input, .cl-search-top, .set-search) { border-radius: var(--cp-r) !important; background: var(--cp-input) !important; border-color: var(--cp-line) !important; box-shadow: none !important; }
+html:root[data-theme="carbon"] :is(.badge, .chip, .pill) { border-radius: 3px !important; }
+html:root[data-theme="carbon"] .badge { text-transform: uppercase; font-size: 10px; letter-spacing: .06em; font-weight: 600; background: var(--cp-surface-2) !important; color: var(--cp-muted) !important; }
+html:root[data-theme="carbon"] :is(.conv-av, .ws-av, .acc-av, .ws-dot, .acct-dot) { border-radius: var(--cp-r) !important; font-weight: 600; }
+html:root[data-theme="carbon"] :is(.st-tile, .st-hero .st-icon, .hf-hero .st-tile) { background: var(--cp-surface-2) !important; filter: grayscale(1) brightness(1.2); border-radius: var(--cp-r) !important; }
+html:root[data-theme="carbon"] :is(.st-hero, .hf-hero) { padding: 14px 16px !important; }
+html:root[data-theme="carbon"] .live-dot.on { animation: none !important; box-shadow: none !important; }
+html:root[data-theme="carbon"] .nav-icon { width: 18px; display: inline-grid; place-items: center; }
+html:root[data-theme="carbon"] .space-tile { filter: none !important; }
+html:root[data-theme="carbon"] .sidebar .nav-item { font-weight: 450; }
+html:root[data-theme="carbon"] .sidebar .nav-item.active { font-weight: 600; }
+html:root[data-theme="carbon"] :is(.st-strip-item b, .st-stat b) { font-weight: 600; }
+html:root[data-theme="carbon"] .dw-big { font-weight: 600; font-size: 21px; }
+html:root[data-theme="carbon"] .glass-ring.brand-logo { width: 28px; height: 28px; }
+html:root[data-theme="carbon"] .brand-name { letter-spacing: .14em; font-weight: 700; }
+html:root[data-theme="carbon"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+html:root[data-theme="carbon"] ::-webkit-scrollbar-thumb { background: var(--cp-surface-2); border-radius: 4px; }
+html:root[data-theme="carbon"] .msg-user { border-radius: var(--cp-r) !important; }
+html:root[data-theme="carbon"] .cp-box { border-radius: var(--cp-r) !important; }
+html:root[data-theme="carbon"] .cl-group { letter-spacing: .09em; font-size: 10.5px; }
+html:root[data-theme="carbon"] .inbox-item.unread b::after { background: var(--cp-accent) !important; }
+/* Floating layout: same tight corners as everything else. */
+html:root[data-theme="carbon"] :is(.sidebar.rail, .layout-rail .conv-list, .layout-rail .chat-main, .layout-rail .composer, .layout-rail .page, .layout-rail .chat-side, .app.layout-rail > .sidebar:not(.rail), .layout-rail .content, .chat-hub .composer.cp-box) { border-radius: calc(var(--cp-r) + 2px) !important; }
+html:root[data-theme="carbon"] .chat-hub .composer.cp-box { background-color: var(--cp-surface) !important; box-shadow: none !important; }
+html:root[data-theme="carbon"] input[type=range], html:root[data-theme="carbon"] .vs-slider input[type=range] { accent-color: var(--cp-accent) !important; }
+html:root[data-theme="carbon"] input[type=checkbox] { accent-color: var(--cp-accent); }
+/* Leftover Aurora tints → neutral Carbon surfaces. */
+html:root[data-theme="carbon"] .layout-rail .page, html:root[data-theme="carbon"] .page { background-color: var(--cp-content, transparent) !important; background-image: none !important; }
+html:root[data-theme="carbon"] :is(.seg, .hub-bar, .hub-tabs, .inbox-filter) { background: var(--cp-surface) !important; border-color: var(--cp-line) !important; }
+html:root[data-theme="carbon"] :is(.nc-btn, .alert, .chip.static, .st-hero-chip) { background: var(--cp-surface-2) !important; border-color: var(--cp-line) !important; }
+html:root[data-theme="carbon"] .cs-bar { background: var(--cp-bar-off) !important; }
+html:root[data-theme="carbon"] .avatar-btn { background: var(--cp-avatar) !important; }
+html:root[data-theme="carbon"] input[type=radio] { accent-color: var(--cp-accent); }
+
+/* Less colorful (owner, 5.7.1): one quiet accent, neutral icons and section tiles, muted status text. */
+html:root[data-theme="carbon"] [style*="--c"] { --c: var(--cp-icon) !important; }
+html:root[data-theme="carbon"] :is(.set-ico, .tp-ico, .st-tile, .ho-icon, .chat-starter-icon) { background: var(--cp-surface-2) !important; color: var(--cp-icon) !important; filter: none !important; }
+html:root[data-theme="carbon"] .set-group.open { border-color: var(--border) !important; }
+html:root[data-theme="carbon"] :is(.glass-ring, .brand-logo, .rail-mark, .chat-start-logo, .msg-avatar svg) { filter: grayscale(1) brightness(1.25) !important; }
+html:root[data-theme="carbon"] :is(.inbox-item.urgent, .inbox-item) { background: var(--cp-surface) !important; }
+html:root[data-theme="carbon"] .inbox-item.unread { background: var(--cp-surface-2) !important; }
+html:root[data-theme="carbon"] .tag, html:root[data-theme="carbon"] .chip:not(.on) { background: var(--cp-surface-2); color: var(--text-muted); border-color: var(--border); }
+html:root[data-theme="carbon"] a { color: var(--accent-soft); }
+html:root[data-theme="carbon"] ::selection { background: rgba(139, 92, 246, 0.35); }
+
+/* Bright teals and greens from older rules → the muted status color. */
+html:root[data-theme="carbon"] :is(.tone-teal, .dw-big.teal, .dw-big.ok, .live-rate, .ws-text small.ws-flash, .el-done) { color: var(--ok) !important; }
+html:root[data-theme="carbon"] :is(.acc-pill.in-use, .badge.ok, .hs-badge-live, .cw-badge.new) { color: var(--ok) !important; background: var(--cp-surface-2) !important; border-color: var(--border) !important; }
+html:root[data-theme="carbon"] :is(.live-dot.on, .fresh i, .hs-live .hs-dot) { background: var(--ok) !important; box-shadow: none !important; }
+html:root[data-theme="carbon"] :is(.acc-av, .acct-dot, .ws-av, .ws-dot) { background: var(--cp-avatar) !important; color: var(--text) !important; }
+html:root[data-theme="carbon"] .sidebar.rail .rail-mark, html:root[data-theme="carbon"] .layout-rail .msg-avatar .hexmark { color: var(--text) !important; filter: grayscale(1) !important; }
+html:root[data-theme="carbon"] .layout-rail .msg-avatar { background: var(--cp-avatar) !important; border-color: var(--border) !important; }
+html:root[data-theme="carbon"] .nav-svg { display: block; }
+html:root[data-theme="carbon"] .space-tile .nav-svg { width: 16px; height: 16px; }

@@ -182,16 +182,26 @@ fn active_account(ai: &str) -> String {
     crate::accounts::cli_env(ai).and_then(|(_, h)| Path::new(&h).file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_else(|| "default".into())
 }
 
-fn record_points(points: Vec<OtelPoint>) {
+/// 5.7.1: which account sent an export. Omnex tags each Claude Code folder's telemetry with its account
+/// (an X-Omnex-Account header), so usage is counted for the account that did the work, not whichever
+/// account Omnex has in use. Exports without the tag (Codex, or folders set up before 5.7.1) fall back to
+/// the account in use.
+fn header_account(h: &HeaderMap) -> Option<String> {
+    let v = h.get("x-omnex-account")?.to_str().ok()?.trim();
+    (!v.is_empty() && v.len() <= 64 && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')).then(|| v.to_string())
+}
+
+fn record_points(points: Vec<OtelPoint>, account: Option<&str>) {
     for p in points {
         let v = if p.cumulative { growth(&p.series, p.value) } else { p.value };
-        crate::metrics::add(p.ts, &p.ai, &active_account(&p.ai), &p.metric, v, "otel");
+        let acct = account.map(str::to_string).unwrap_or_else(|| active_account(&p.ai));
+        crate::metrics::add(p.ts, &p.ai, &acct, &p.metric, v, "otel");
     }
 }
 
-fn record_events(events: Vec<OtelEvent>) {
+fn record_events(events: Vec<OtelEvent>, account: Option<&str>) {
     for e in events {
-        let acct = active_account(&e.ai);
+        let acct = account.map(str::to_string).unwrap_or_else(|| active_account(&e.ai));
         let short = e.name.rsplit('.').next().unwrap_or(&e.name).to_string();
         crate::metrics::add(e.ts, &e.ai, &acct, &format!("events.{short}"), 1.0, "otel");
         let n = |k: &str| e.attrs.get(k).and_then(|v| v.parse::<f64>().ok());
@@ -273,14 +283,14 @@ async fn metrics_route(AxState(ctx): AxState<Ctx>, h: HeaderMap, Json(body): Jso
     if !authorized(&ctx, &h) { return StatusCode::UNAUTHORIZED; }
     let points = parse_metrics(&body);
     crate::metrics::ok("otel", Some(format!("{} readings in the last export", points.len())));
-    record_points(points);
+    record_points(points, header_account(&h).as_deref());
     StatusCode::OK
 }
 
 async fn logs_route(AxState(ctx): AxState<Ctx>, h: HeaderMap, Json(body): Json<Value>) -> StatusCode {
     if !authorized(&ctx, &h) { return StatusCode::UNAUTHORIZED; }
     crate::metrics::ok("otel", None);
-    record_events(parse_logs(&body));
+    record_events(parse_logs(&body), header_account(&h).as_deref());
     StatusCode::OK
 }
 
@@ -332,12 +342,38 @@ pub fn start(app: AppHandle) {
         for p in port..port + 10 {
             if let Ok(listener) = tokio::net::TcpListener::bind(("127.0.0.1", p)).await {
                 if let Ok(mut g) = PORT.lock() { *g = Some(p); }
+                tag_connected_folders(&app);
                 let _ = axum::serve(listener, router).await;
                 return;
             }
         }
         crate::metrics::fail("otel", "Omnex couldn't open its local telemetry port (47318–47327 are all in use).");
     });
+}
+
+/// 5.7.1: Claude Code folders connected before account tags existed get their tag once, so their telemetry
+/// counts for the right account. Only files Omnex already set up are touched, and only the tag is added:
+/// the endpoint and key stay as they are (a test copy of Omnex must never point them at itself).
+fn tag_connected_folders(app: &AppHandle) {
+    let (claude, _) = cli_dirs(&app.state::<Db>());
+    for (d, account) in claude {
+        let f = d.join("settings.json");
+        let Ok(text) = std::fs::read_to_string(&f) else { continue };
+        let Ok(mut cur) = serde_json::from_str::<Value>(&text) else { continue };
+        if let Some(next) = with_account_tag(&mut cur, &account) {
+            backup(&f);
+            let _ = std::fs::write(&f, serde_json::to_string_pretty(&next).unwrap_or_default());
+        }
+    }
+}
+
+/// The settings with the account tag added to Omnex's telemetry headers, or None when there is nothing to add.
+fn with_account_tag(s: &mut Value, account: &str) -> Option<Value> {
+    let ours = s.pointer("/env/OTEL_EXPORTER_OTLP_ENDPOINT").and_then(Value::as_str).is_some_and(|e| e.starts_with("http://127.0.0.1:47"));
+    let headers = s.pointer("/env/OTEL_EXPORTER_OTLP_HEADERS").and_then(Value::as_str)?.to_string();
+    if !ours || headers.contains("X-Omnex-Account=") { return None; }
+    s["env"]["OTEL_EXPORTER_OTLP_HEADERS"] = Value::String(format!("{headers},X-Omnex-Account={account}"));
+    Some(s.clone())
 }
 
 pub fn agents_snapshot() -> Vec<AgentState> {
@@ -354,12 +390,13 @@ pub fn agents_live() -> Vec<AgentState> { agents_snapshot() }
 
 fn home() -> PathBuf { std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_default() }
 
-/// Claude Code and Codex folders for this computer's sign-in and every Omnex account profile.
-fn cli_dirs(db: &Db) -> (Vec<PathBuf>, Vec<PathBuf>) {
-    let mut claude = vec![home().join(".claude")];
+/// Claude Code folders (with the account each belongs to: "default" is this computer's sign-in) and Codex
+/// folders, for this computer's sign-in and every Omnex account profile.
+fn cli_dirs(db: &Db) -> (Vec<(PathBuf, String)>, Vec<PathBuf>) {
+    let mut claude = vec![(home().join(".claude"), "default".to_string())];
     let mut codex = vec![home().join(".codex")];
     for (a, dir) in crate::accounts::cli_profiles(db).unwrap_or_default() {
-        if a.provider == "claude-cli" { claude.push(dir) } else if a.provider == "codex-cli" { codex.push(dir) }
+        if a.provider == "claude-cli" { claude.push((dir, a.id)) } else if a.provider == "codex-cli" { codex.push(dir) }
     }
     (claude, codex)
 }
@@ -371,7 +408,7 @@ fn hook_command(port: u16, secret: &str, path: &str) -> String {
 const HOOK_EVENTS: [&str; 8] = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "SessionEnd", "PreCompact"];
 
 /// Claude Code settings.json with Omnex's telemetry env and hooks added (or removed when `on` is false).
-pub fn claude_settings(mut s: Value, port: u16, secret: &str, on: bool) -> Value {
+pub fn claude_settings(mut s: Value, port: u16, secret: &str, account: &str, on: bool) -> Value {
     if !s.is_object() { s = json!({}); }
     let env_keys = ["CLAUDE_CODE_ENABLE_TELEMETRY", "OTEL_METRICS_EXPORTER", "OTEL_LOGS_EXPORTER", "OTEL_EXPORTER_OTLP_PROTOCOL", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_HEADERS", "OTEL_METRIC_EXPORT_INTERVAL", "OTEL_LOGS_EXPORT_INTERVAL"];
     let env = s.as_object_mut().unwrap().entry("env").or_insert_with(|| json!({}));
@@ -383,7 +420,7 @@ pub fn claude_settings(mut s: Value, port: u16, secret: &str, on: bool) -> Value
             for (k, v) in [
                 ("CLAUDE_CODE_ENABLE_TELEMETRY", "1".to_string()), ("OTEL_METRICS_EXPORTER", "otlp".into()), ("OTEL_LOGS_EXPORTER", "otlp".into()),
                 ("OTEL_EXPORTER_OTLP_PROTOCOL", "http/json".into()), ("OTEL_EXPORTER_OTLP_ENDPOINT", format!("http://127.0.0.1:{port}")),
-                ("OTEL_EXPORTER_OTLP_HEADERS", format!("Authorization=Bearer {secret}")), ("OTEL_METRIC_EXPORT_INTERVAL", "10000".into()), ("OTEL_LOGS_EXPORT_INTERVAL", "5000".into()),
+                ("OTEL_EXPORTER_OTLP_HEADERS", format!("Authorization=Bearer {secret},X-Omnex-Account={account}")), ("OTEL_METRIC_EXPORT_INTERVAL", "10000".into()), ("OTEL_LOGS_EXPORT_INTERVAL", "5000".into()),
             ] { env.insert(k.into(), Value::String(v)); }
         }
     }
@@ -441,8 +478,8 @@ pub fn telemetry_status(app: AppHandle) -> AppResult<TelemetryStatus> {
     let has = |p: PathBuf| std::fs::read_to_string(p).map(|t| t.contains(MARK)).unwrap_or(false);
     Ok(TelemetryStatus {
         port: PORT.lock().ok().and_then(|g| *g),
-        claude_connected: claude.iter().filter(|d| has(d.join("settings.json"))).count(),
-        claude_total: claude.iter().filter(|d| d.is_dir()).count(),
+        claude_connected: claude.iter().filter(|(d, _)| has(d.join("settings.json"))).count(),
+        claude_total: claude.iter().filter(|(d, _)| d.is_dir()).count(),
         codex_connected: codex.iter().filter(|d| has(d.join("config.toml"))).count(),
         codex_total: codex.iter().filter(|d| d.is_dir()).count(),
         notes: vec![],
@@ -458,11 +495,11 @@ pub fn telemetry_connect(app: AppHandle, target: String, on: bool) -> AppResult<
     let (claude, codex) = cli_dirs(&app.state::<Db>());
     let mut notes = Vec::new();
     if target == "claude" || target == "all" {
-        for d in claude.iter().filter(|d| d.is_dir()) {
+        for (d, account) in claude.iter().filter(|(d, _)| d.is_dir()) {
             let f = d.join("settings.json");
             let cur = std::fs::read_to_string(&f).ok().map(|t| serde_json::from_str::<Value>(&t)).transpose()
                 .map_err(|_| AppError::Invalid(format!("{} isn't valid JSON, so Omnex didn't change it.", f.display())))?.unwrap_or_else(|| json!({}));
-            let next = claude_settings(cur, port, &secret, on);
+            let next = claude_settings(cur, port, &secret, account, on);
             backup(&f);
             std::fs::write(&f, serde_json::to_string_pretty(&next).unwrap_or_default())?;
         }
@@ -546,15 +583,31 @@ mod tests {
     #[test]
     fn claude_settings_add_and_remove_only_omnex_parts() {
         let mine = json!({"model":"opus","env":{"FOO":"1"},"hooks":{"Stop":[{"hooks":[{"type":"command","command":"say done"}]}]}});
-        let on = claude_settings(mine.clone(), 47318, "sec", true);
+        let on = claude_settings(mine.clone(), 47318, "sec", "default", true);
         assert_eq!(on["env"]["CLAUDE_CODE_ENABLE_TELEMETRY"], "1");
-        assert_eq!(on["env"]["OTEL_EXPORTER_OTLP_HEADERS"], "Authorization=Bearer sec");
+        assert_eq!(on["env"]["OTEL_EXPORTER_OTLP_HEADERS"], "Authorization=Bearer sec,X-Omnex-Account=default");
         assert_eq!(on["hooks"]["Stop"].as_array().unwrap().len(), 2, "the person's own Stop hook stays");
         assert_eq!(on["hooks"]["PreToolUse"][0]["matcher"], "*");
-        let twice = claude_settings(on.clone(), 47318, "sec", true);
+        let twice = claude_settings(on.clone(), 47318, "sec", "default", true);
         assert_eq!(twice, on, "connecting twice changes nothing");
-        let off = claude_settings(on, 47318, "sec", false);
+        let off = claude_settings(on, 47318, "sec", "default", false);
         assert_eq!(off, mine, "disconnect restores the original settings");
+    }
+
+    #[test]
+    fn adds_the_account_tag_once_and_keeps_endpoint_and_key() {
+        let mut s = json!({"env":{"OTEL_EXPORTER_OTLP_ENDPOINT":"http://127.0.0.1:47318","OTEL_EXPORTER_OTLP_HEADERS":"Authorization=Bearer old"}});
+        let next = with_account_tag(&mut s, "acc-1").unwrap();
+        assert_eq!(next["env"]["OTEL_EXPORTER_OTLP_HEADERS"], "Authorization=Bearer old,X-Omnex-Account=acc-1");
+        assert_eq!(next["env"]["OTEL_EXPORTER_OTLP_ENDPOINT"], "http://127.0.0.1:47318");
+        assert!(with_account_tag(&mut next.clone(), "acc-1").is_none(), "already tagged");
+        let mut theirs = json!({"env":{"OTEL_EXPORTER_OTLP_ENDPOINT":"https://otel.example.com","OTEL_EXPORTER_OTLP_HEADERS":"x=1"}});
+        assert!(with_account_tag(&mut theirs, "default").is_none(), "someone else's telemetry is left alone");
+        let mut h = HeaderMap::new();
+        h.insert("x-omnex-account", "acc-1".parse().unwrap());
+        assert_eq!(header_account(&h).as_deref(), Some("acc-1"));
+        h.insert("x-omnex-account", "../etc".parse().unwrap());
+        assert!(header_account(&h).is_none());
     }
 
     #[test]

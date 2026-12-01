@@ -8,7 +8,7 @@ import { aiColor, aiName } from "../lib/aiColors";
 import { useAiAccounts } from "../pages/AccountsPage";
 import type { Page } from "./Sidebar";
 import { resetText, tightest, usePlanUsage } from "./PlanUsage";
-import { contextPct, fmtTokens, useLiveUsage } from "./LiveUsage";
+import { accountName, contextPct, fmtTokens, liveKey, useLiveUsage } from "./LiveUsage";
 import { HistoryModal, usePace } from "./Insights";
 import { useInboxUnread } from "./MenuExtras";
 
@@ -83,6 +83,9 @@ export function DashboardWidgets(props: { onNavigate: (p: Page) => void }) {
   const sumBy = (t: Totals, metric?: string) => t.filter((r) => !metric || r[2] === metric).reduce((a, r) => a + r[3], 0);
   const perMin = live.reduce((a, l) => a + l.lastMinute, 0);
   const streaming = live.some((l) => l.streaming);
+  // 5.7.1: today's total comes straight from the logs for every account; the history only starts when Omnex
+  // started recording, so for Today the larger of the two is the real number.
+  const tokensShown = range === "today" ? Math.max(sumBy(tokens), live.reduce((a, l) => a + l.today.total, 0)) : sumBy(tokens);
   const forecast = pace.filter((p) => p.fullAt).sort((a, b) => a.fullAt! - b.fullAt!)[0];
   const resets = useMemo(() => {
     const out: { ai: string; label: string; at: number }[] = [];
@@ -108,13 +111,14 @@ export function DashboardWidgets(props: { onNavigate: (p: Page) => void }) {
           </div>
         ); });
       case "tokens":
-        return <>{num(`${fmtTokens(perMin)}/min`, { title: "Tokens per minute", metric: "tokens.total", agg: "sum" })}<small className="muted"><i className={"live-dot" + (streaming ? " on" : "")} /> {streaming ? "streaming" : "quiet"} · {fmtTokens(sumBy(tokens))} {range === "today" ? "today" : "this week"}</small></>;
+        return <>{num(`${fmtTokens(perMin)}/min`, { title: "Tokens per minute", metric: "tokens.total", agg: "sum" })}<small className="muted"><i className={"live-dot" + (streaming ? " on" : "")} /> {streaming ? "streaming" : "quiet"} · {fmtTokens(tokensShown)} {range === "today" ? "today" : "this week"}</small></>;
       case "context": {
-        const rows = live.filter((l) => l.current);
+        // 5.7.1: every account's session, but other accounts only while they're recent (the last hour).
+        const rows = live.filter((l) => l.current && (l.active !== false || Date.now() - l.current.updatedAt < 3_600_000));
         if (!rows.length) return <small className="muted">No active session right now.</small>;
         return rows.map((l) => { const c = contextPct(l.current) ?? 0; return (
-          <div key={l.providerId} className="dw-line" style={{ ["--ai" as string]: aiColor(l.providerId) }}>
-            <button className="link row small" onClick={() => open({ title: `${aiName(l.providerId)} context`, metric: "context.pct", agg: "last", unit: "%", ai: l.providerId })}><span className="grow">{l.current!.project ?? aiName(l.providerId)}</span><b>{Math.round(c)}%</b></button>
+          <div key={liveKey(l)} className="dw-line" style={{ ["--ai" as string]: aiColor(l.providerId) }}>
+            <button className="link row small" onClick={() => open({ title: `${aiName(l.providerId)} context`, metric: "context.pct", agg: "last", unit: "%", ai: l.providerId })} title={accountName(l)}><span className="grow">{l.current!.project ?? aiName(l.providerId)}{l.active === false ? <small className="muted"> · {accountName(l)}</small> : null}</span><b>{Math.round(c)}%</b></button>
             <div className="plan-meter"><i className={c >= 90 ? "bad" : c >= 80 ? "warn" : "ok"} style={{ width: `${c}%` }} /></div>
           </div>
         ); });

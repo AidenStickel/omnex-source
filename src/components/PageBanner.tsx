@@ -10,6 +10,12 @@ import { CHANGELOG } from "../lib/changelog";
 import type { Page } from "./Sidebar";
 import { PageHero, StoreTile } from "./Store";
 
+/** 5.7.1: theme names for the Settings banner (the setting stores the id). */
+const THEME_NAMES: Record<string, string> = {
+  carbon: "Carbon Pro", mica: "Mica Violet", graphite: "Graphite Pro", sand: "Sand & Ink", dark: "Omnex Dark",
+  light: "Light", oled: "OLED Black", bento: "Bento Board", workbench: "Workbench",
+};
+
 type Stat = [ReactNode, ReactNode];
 type Def = {
   icon: string;
@@ -134,7 +140,7 @@ export function PageBanner(props: { page: Page; onNavigate: (p: Page) => void })
     const ok = statuses.filter((p) => p.available && !p.blockedByOffline);
     extra = [[`${ok.length} / ${statuses.length}`, "ready"], [String(statuses.filter((p) => p.kind === "local").length), "local"], [String(statuses.filter((p) => p.kind === "cloud").length), "cloud"], [settings.offlineEnabled ? "On" : "Off", "offline switch"]];
   } else if (props.page === "settings") {
-    extra = [[settings.theme, "look"], [settings.advancedMode ? "Advanced" : "Simple", "mode"], [settings.offlineEnabled ? "On" : "Off", "offline switch"], [CHANGELOG[0]?.version ?? "", "version"]];
+    extra = [[THEME_NAMES[settings.theme] ?? settings.theme, "look"], [settings.advancedMode ? "Advanced" : "Simple", "mode"], [settings.offlineEnabled ? "On" : "Off", "offline switch"], [CHANGELOG[0]?.version ?? "", "version"]];
   } else if (props.page === "whatsnew" && CHANGELOG[0]) {
     extra = [[CHANGELOG[0].version, "latest"], [CHANGELOG[0].date, "released"], [String(CHANGELOG[0].highlights.length), "highlights"], [String(CHANGELOG.length), "releases"]];
   }

@@ -329,9 +329,9 @@ pub fn start(app: AppHandle) {
         loop {
             let started = std::time::Instant::now();
             let plans = tauri::async_runtime::block_on(crate::plan_usage::plan_usage(app.clone(), false)).unwrap_or_default();
-            let live = crate::live_usage::poll_all();
-            crate::insights::tick(&app, &plans, &live);
             let db = app.state::<Db>();
+            let live = crate::live_usage::poll_all(&db);
+            crate::insights::tick(&app, &plans, &live);
             let readings = flush(&db);
             let now = now_ms();
             if now - last_roll >= 60_000 {

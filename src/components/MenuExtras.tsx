@@ -12,6 +12,8 @@ import { ACCOUNTS_TAB_EVENT, useAiAccounts, type AiAccount } from "../pages/Acco
 import { resetText, tightest, usePlanUsage } from "./PlanUsage";
 import { LiveLine, liveFor, useLiveUsage } from "./LiveUsage";
 import type { Page } from "./Sidebar";
+import { NavGlyph } from "./NavGlyph";
+import { useWorkspaceLook, WorkspaceEditor } from "./WorkspaceEditor";
 
 /** One color per area of the app (colored spaces). */
 export const SPACE_COLOR: Partial<Record<Page, string>> = {
@@ -43,10 +45,10 @@ export function SpaceTiles(props: { page: Page; onNavigate: (p: Page) => void })
       <div className="space-tiles" role="group" aria-label="Quick spaces">
         {tiles.map((id) => { const h = hub(id); if (!h) return null; return (
           <button key={id} className={"space-tile" + (props.page === id ? " on" : "")} style={{ ["--c" as string]: SPACE_COLOR[id] }} onClick={() => props.onNavigate(id)} title={`${h.label}${SPACE_INFO[id] ? `: ${SPACE_INFO[id]}` : ""}`} aria-label={h.label}>
-            {h.icon}
+            <NavGlyph id={id} glyph={h.icon} />
           </button>
         ); })}
-        <button className={"space-tile edit" + (editing ? " on" : "")} onClick={() => setEditing((e) => !e)} title="Choose your quick tiles" aria-label="Choose your quick tiles" aria-expanded={editing}>✎</button>
+        <button className={"space-tile edit" + (editing ? " on" : "")} onClick={() => setEditing((e) => !e)} title="Choose your quick tiles" aria-label="Choose your quick tiles" aria-expanded={editing}><NavGlyph id="edit" glyph="✎" /></button>
       </div>
       {editing && (
         <div className="tile-picker" role="group" aria-label="Pick up to four quick tiles">
@@ -84,6 +86,8 @@ export function WorkspaceSwitcher(props: { offline: boolean; onToggleOffline: ()
   const [profile, setProfile] = useState<Profile | null>(null);
   const [all] = useAiAccounts();
   const [err, setErr] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const look = useWorkspaceLook();
   const box = useRef<HTMLDivElement>(null);
   // 5.6.11: whichever screen switches the account, the workspace card follows it and says so for a moment.
   const [flash, setFlash] = useState<string | null>(null);
@@ -118,6 +122,11 @@ export function WorkspaceSwitcher(props: { offline: boolean; onToggleOffline: ()
   }, [open]);
 
   const name = profile?.name || profile?.email?.split("@")[0] || "";
+  // 5.7.1: a name, initials or photo set in Edit workspace wins over the account ones.
+  const accountTitle = name ? `${name}'s Omnex` : "Omnex";
+  const title = look.name || accountTitle;
+  const photo = look.photo || profile?.avatar || "";
+  const initials = (look.initials || title.replace(/[^\p{L}\p{N} ]/gu, "").split(/\s+/).filter(Boolean)[0]?.charAt(0) || "O").toUpperCase();
   const claude = (all ?? []).find((a) => a.providerId === "claude-cli" && a.active);
   const chatgpt = (all ?? []).find((a) => a.providerId === "codex-cli" && a.active);
   const sub = props.offline ? "Local workspace · offline" : [claude && `Claude · ${shortName(claude)}`, chatgpt && `ChatGPT · ${shortName(chatgpt)}`].filter(Boolean).join("  ·  ") || "Connect an account";
@@ -156,9 +165,9 @@ export function WorkspaceSwitcher(props: { offline: boolean; onToggleOffline: ()
   return (
     <div className="ws-wrap" ref={box}>
       <button className={"ws-card" + (props.offline ? " offline" : "") + (flash ? " flash" : "")} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} title="Switch account or go to your local (offline) workspace (Ctrl+Alt+A)">
-        <span className="ws-av" aria-hidden>{profile?.avatar ? <img src={profile.avatar} alt="" /> : (name || "O").charAt(0).toUpperCase()}</span>
+        <span className="ws-av" aria-hidden>{photo ? <img src={photo} alt="" /> : initials}</span>
         <span className="ws-text">
-          <b>{name ? `${name}'s Omnex` : "Omnex"}</b>
+          <b>{title}</b>
           <small className={flash ? "ws-flash" : undefined}>{flash ? `✓ ${flash}` : sub}</small>
         </span>
         <span className="ws-caret" aria-hidden>▾</span>
@@ -176,8 +185,10 @@ export function WorkspaceSwitcher(props: { offline: boolean; onToggleOffline: ()
           <div className="ws-sep" />
           {err && <p className="small tone-warn ws-err">{err}</p>}
           <button role="menuitem" onClick={manage}><span className="ws-dot add" aria-hidden>＋</span><span className="grow">Add or manage accounts</span></button>
+          <button role="menuitem" onClick={() => { setOpen(false); setEditing(true); }}><span className="ws-dot add" aria-hidden>✎</span><span className="grow">Edit workspace<small>Name, initials and photo</small></span></button>
         </div>
       )}
+      {editing && <WorkspaceEditor look={look} fallbackName={accountTitle} fallbackPhoto={profile?.avatar} onClose={() => setEditing(false)} />}
     </div>
   );
 }

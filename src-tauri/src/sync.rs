@@ -471,13 +471,13 @@ mod tests {
     fn push_builds_rows_and_skips_local_settings() {
         let db = Db::open_in_memory().unwrap();
         clear(&db);
-        db.setting_set("ui.theme", "aurora").unwrap();
+        db.setting_set("ui.theme", "carbon").unwrap();
         db.setting_set("auth.session", "secret-ish").unwrap();
         db.setting_set("offline.enabled", "1").unwrap();
         let out = db.sync_outgoing(100, 1 << 20).unwrap();
         assert_eq!(out.len(), 1);
         assert_eq!(out[0].key, "ui.theme");
-        assert_eq!(out[0].data.as_ref().unwrap()["value"], "aurora");
+        assert_eq!(out[0].data.as_ref().unwrap()["value"], "carbon");
         db.sync_ack(&out).unwrap();
         assert_eq!(db.sync_pending(), 0, "local-only settings are dropped, pushed rows acked");
     }

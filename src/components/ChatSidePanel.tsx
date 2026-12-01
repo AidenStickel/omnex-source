@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { automation, center, formatTokens, formatUsd, NAVIGATE, type ProviderUsage, type Task } from "../lib/api";
 import { usePaneInfo } from "../lib/chatShared";
 import { PlanBars, usePlanUsage } from "./PlanUsage";
-import { LiveBlock, toolOf, useLiveUsage } from "./LiveUsage";
+import { LiveBlock, liveKey, toolOf, useLiveUsage } from "./LiveUsage";
 
 const go = (page: string) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: page }));
 
@@ -48,7 +48,7 @@ export function ChatSidePanel(props: { projectName?: string }) {
   const ctx = info?.ctx;
   const pct = ctx ? Math.min(100, Math.round((ctx.est / Math.max(1, ctx.window)) * 100)) : 0;
   // 5.6.11: live tokens and context from Claude Code / Codex for the account in use, every second.
-  const live = useLiveUsage().filter((l) => l.available && (info?.providerId === "claude-cli" || info?.providerId === "codex-cli" ? l.providerId === info.providerId : true));
+  const live = useLiveUsage().filter((l) => l.available && l.active !== false && (info?.providerId === "claude-cli" || info?.providerId === "codex-cli" ? l.providerId === info.providerId : true));
   const queue = tasks.filter((t) => !["completed", "cancelled"].includes(t.state)).slice(0, 4);
 
   return (
@@ -84,7 +84,7 @@ export function ChatSidePanel(props: { projectName?: string }) {
         <section className="cs-live">
           <div className="row cs-title-row"><span className="cs-title grow">Live</span><span className="muted small">every second</span></div>
           {live.map((l) => (
-            <div key={l.providerId}>
+            <div key={liveKey(l)}>
               {live.length > 1 && <div className="small muted">{toolOf(l.providerId)}</div>}
               <LiveBlock live={l} />
             </div>

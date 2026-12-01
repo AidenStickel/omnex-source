@@ -4,8 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { listen } from "@tauri-apps/api/event";
 import { api, OFFLINE_CHANGED } from "./api";
 
-export type Theme = "dark" | "light" | "oled" | "aurora" | "bento" | "workbench" | "mica" | "graphite" | "sand";
-export const THEMES: Theme[] = ["dark", "light", "oled", "aurora", "bento", "workbench", "mica", "graphite", "sand"];
+export type Theme = "dark" | "light" | "oled" | "carbon" | "bento" | "workbench" | "mica" | "graphite" | "sand";
+export const THEMES: Theme[] = ["dark", "light", "oled", "carbon", "bento", "workbench", "mica", "graphite", "sand"];
 /** 5.5: light themes (the picker groups Dark / Light). */
 export const LIGHT_THEMES: Theme[] = ["light", "sand"];
 
@@ -33,13 +33,11 @@ export interface Settings {
   advancedMode: boolean;
   /** 5.6: the feature tutorial was finished or skipped on this device. */
   tutorialDone: boolean;
-  /** 5.6.7: Aurora Glass background strength: 1 Frosted fog, 2 Vignette, 3 Muted mesh. */
-  auroraLevel: number;
 }
 
 const DEFAULTS: Settings = {
-  // 5.6.7: new installs start on Aurora Glass; existing installs keep their look (see decode).
-  theme: "aurora",
+  // 5.7.1: new installs start on Carbon Pro; existing installs keep their look (see decode).
+  theme: "carbon",
   introEnabled: true,
   introSound: true,
   introVolume: 0.6,
@@ -58,7 +56,6 @@ const DEFAULTS: Settings = {
   offlineEnabled: false,
   advancedMode: false,
   tutorialDone: false,
-  auroraLevel: 2,
 };
 
 // Settings field -> database key.
@@ -82,7 +79,6 @@ const KEYS: Record<keyof Settings, string> = {
   offlineEnabled: "offline.enabled",
   advancedMode: "device.advancedMode",
   tutorialDone: "device.tutorialDone",
-  auroraLevel: "ui.auroraLevel",
 };
 
 function decode(raw: Record<string, string>): Settings {
@@ -98,16 +94,15 @@ function decode(raw: Record<string, string>): Settings {
     } else (s as unknown as Record<string, unknown>)[field] = v;
   }
   // 5.5: computers that used Omnex before keep Omnex Dark and get Advanced mode,
-  // so nothing they had disappears; brand-new installs start simple on Mica Violet.
+  // so nothing they had disappears; brand-new installs start simple on Carbon Pro (5.7.1).
   const existing = !!raw[KEYS.lastSeenVersion];
   if (raw[KEYS.theme] === undefined && existing) s.theme = "dark";
-  // 5.6.9: Orbit and Synthwave Command were removed; anyone on them (or an unknown theme) gets Aurora Glass.
-  if (!THEMES.includes(s.theme)) s.theme = "aurora";
+  // 5.6.9 removed Orbit and Synthwave Command; 5.7.1 replaced Aurora Glass with Carbon Pro.
+  // Anyone on a removed (or unknown) theme gets Carbon Pro, the default.
+  if (!THEMES.includes(s.theme)) s.theme = "carbon";
   if (raw[KEYS.advancedMode] === undefined && existing) s.advancedMode = true;
   // 5.6: the tutorial is required on new installs only; existing users open it with ?.
   if (raw[KEYS.tutorialDone] === undefined && existing) s.tutorialDone = true;
-  if (!THEMES.includes(s.theme)) s.theme = "dark";
-  s.auroraLevel = [1, 2, 3].includes(s.auroraLevel) ? s.auroraLevel : 2;
   return s;
 }
 
@@ -148,9 +143,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = settings.theme;
     document.documentElement.dataset.reduceTransparency = settings.glassPanels ? "0" : "1";
     document.documentElement.dataset.mode = settings.advancedMode ? "advanced" : "simple";
-    document.documentElement.dataset.auroraLevel = String(settings.auroraLevel);
     document.documentElement.dataset.logoAnim = settings.logoAnimation ? "1" : "0";
-  }, [settings.theme, settings.glassPanels, settings.advancedMode, settings.auroraLevel, settings.logoAnimation]);
+  }, [settings.theme, settings.glassPanels, settings.advancedMode, settings.logoAnimation]);
 
   // Cloud sync pulled settings from another computer.
   useEffect(() => {

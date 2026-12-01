@@ -15,21 +15,16 @@ import { playIntroSound } from "../lib/sound";
 import { UPDATE_REPO } from "../lib/updater";
 import type { UpdaterState } from "../lib/useUpdater";
 
-/** Custom Themes (27). Aurora and Bento come from the design directions (#2, #10). Orbit and Synthwave Command were removed in 5.6.9. */
+/** Custom Themes (27). Bento comes from the design directions (#10). Orbit and Synthwave Command were removed in 5.6.9;
+ *  5.7.1 replaced Aurora Glass with Carbon Pro (the default). */
 const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: string[] }[] = [
+  { id: "carbon", name: "Carbon Pro", note: "Default · flat charcoal, line icons, quiet color", bg: "linear-gradient(90deg, #141414 0 30%, #111111 30%)", dots: ["#8b5cf6", "#262626", "#ededed"] },
   { id: "mica", name: "Mica Violet", note: "New look #1 · Windows 11 Fluent", bg: "radial-gradient(120% 80% at 0% 0%, #2b2436, #1f1d24 60%)", dots: ["#b794ff", "#34313b", "#f3f2f6"] },
   { id: "graphite", name: "Graphite Pro", note: "New look #2 · dense pro tool", bg: "#17181b", dots: ["#8b5cf6", "#26282d", "#e6e6ea"] },
   { id: "sand", name: "Sand & Ink", note: "New look #3 · warm paper, plum ink", bg: "#f4efe6", dots: ["#5b2a86", "#efe7da", "#2b1d3a"] },
   { id: "dark", name: "Omnex Dark", note: "Classic", bg: "#0f0d17", dots: ["#8b3df0", "#b384f8", "#ece9f6"] },
   { id: "light", name: "Light", note: "Bright", bg: "#f6f4fb", dots: ["#7a2be0", "#9a5cf0", "#1c1530"] },
   { id: "oled", name: "OLED Black", note: "Pure black", bg: "#000000", dots: ["#8b3df0", "#b384f8", "#ece9f6"] },
-  {
-    id: "aurora",
-    name: "Aurora Glass",
-    note: "New · default · frosted glass, 3 background levels",
-    bg: "radial-gradient(60% 70% at 15% 10%, #7c3aedcc, transparent 60%), radial-gradient(50% 60% at 85% 20%, #14b8a6aa, transparent 60%), radial-gradient(60% 60% at 60% 100%, #ec489988, transparent 60%), #0d0b1f",
-    dots: ["#a78bfa", "#2dd4bf", "#f472b6"],
-  },
   { id: "bento", name: "Bento Board", note: "Design #10 · tiles + lime", bg: "#0e0e10", dots: ["#c6f432", "#ff7a1a", "#5b8cff"] },
   {
     id: "workbench",
@@ -576,7 +571,7 @@ interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: st
 /** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
 const SETTINGS_GROUPS: SettingsGroupDef[] = [
   { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "Mode, workflow autonomy, push-to-talk, desktop and folder access", keywords: "simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
-  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, background, glass panels, logo animation, display and intro", keywords: "theme dark light oled aurora glass mica graphite sand bento workbench colors background level frosted vignette mesh see-through transparency solid panels logo animation animate display full screen zoom size startup intro sound volume replay" },
+  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, logo animation, display and intro", keywords: "theme carbon pro dark light oled mica graphite sand bento workbench colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
   { id: "account", icon: "👤", color: "#5eead4", title: "Account, sync & server", summary: "Omnex account, cloud sync, API keys, private server and backups", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker private server backups restore export import" },
   { id: "privacy", icon: "🛡", color: "#34d399", title: "Privacy & spending", summary: "Privacy firewall, offline switch, monthly budget and prices", keywords: "privacy firewall sensitive data offline local only switch budget spending cost money monthly limit price overrides dollars" },
   { id: "devices", icon: "📱", color: "#60a5fa", title: "Phone & devices", summary: "Omnex Mobile, linking your phone and your other computers", keywords: "mobile phone android app link pair qr ntfy notifications widget devices mac pc fleet update all devices versions" },
@@ -937,33 +932,6 @@ export function SettingsPage(props: {
             </div>
           </div>
         ))}
-        {settings.theme === "aurora" && (
-          <div className="aurora-level-pick">
-            <div className="small"><strong>Aurora background</strong> <span className="muted">· how bold the background is</span></div>
-            <div className="aurora-levels" role="radiogroup" aria-label="Aurora background">
-              {([
-                [1, "1 · Frosted fog", "radial-gradient(40% 40% at 25% 30%, rgba(167,139,250,.25), transparent 70%), radial-gradient(45% 40% at 80% 70%, rgba(45,212,191,.2), transparent 70%), #111019"],
-                [2, "2 · Vignette", "radial-gradient(65% 65% at 55% 45%, rgba(60,38,110,.7), #07060c 100%)"],
-                [3, "3 · Muted mesh", "radial-gradient(60% 70% at 15% 10%, rgba(110,90,170,.55), transparent 60%), radial-gradient(50% 60% at 85% 20%, rgba(70,130,130,.5), transparent 60%), radial-gradient(60% 60% at 60% 100%, rgba(150,90,130,.45), transparent 60%), #13121c"],
-              ] as [number, string, string][]).map(([lvl, label, bg]) => (
-                <button key={lvl} role="radio" aria-checked={settings.auroraLevel === lvl} className={"aurora-level" + (settings.auroraLevel === lvl ? " on" : "")} onClick={() => void set("auroraLevel", lvl)}>
-                  <i className="sw" style={{ background: bg }} />
-                  <span>{label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {settings.theme === "aurora" && (
-          <label className="row toggle">
-            <input
-              type="checkbox"
-              checked={settings.glassPanels}
-              onChange={(e) => void set("glassPanels", e.target.checked)}
-            />
-            See-through glass panels (off = solid panels, easier to read; menus and popups always stay solid)
-          </label>
-        )}
         <label className="row toggle">
           <input
             type="checkbox"

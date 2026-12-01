@@ -12,7 +12,8 @@ export interface LiveSession {
   sessionTokens: number; lastTurn: Tokens; turns: number; updatedAt: number;
 }
 export interface LiveUsage {
-  providerId: string; accountId: string | null; available: boolean; note: string | null;
+  /** accountId null = this computer's own sign-in; label = the saved account's name; active = the account in use (5.7.1: every account with logs is listed, the one in use first). */
+  providerId: string; accountId: string | null; label?: string | null; active?: boolean; available: boolean; note: string | null;
   today: Tokens; turnsToday: number; sessionsToday: number; modelsToday: [string, number][];
   lastMinute: number; perMinute: number[]; lastActivity: number | null; streaming: boolean;
   current: LiveSession | null; asOf: number;
@@ -68,7 +69,11 @@ export function useLiveUsage(): LiveUsage[] {
   return v;
 }
 
-export const liveFor = (all: LiveUsage[], providerId: string) => all.find((l) => l.providerId === providerId);
+/** The account in use for this AI (falls back to the first reading for older backends). */
+export const liveFor = (all: LiveUsage[], providerId: string) => all.find((l) => l.providerId === providerId && l.active !== false) ?? all.find((l) => l.providerId === providerId);
+/** "This computer's sign-in" or the saved account's name. */
+export const accountName = (l: LiveUsage) => l.label || (l.accountId ? "Saved account" : "This computer's sign-in");
+export const liveKey = (l: LiveUsage) => `${l.providerId}/${l.accountId ?? "default"}`;
 export const brandOf = (providerId: string) => (providerId === "claude-cli" ? "Claude" : "ChatGPT");
 export const toolOf = (providerId: string) => (providerId === "claude-cli" ? "Claude Code" : "Codex");
 
@@ -161,11 +166,11 @@ export function LiveUsageCard() {
   return (
     <div className="card plan-card live-card">
       <div className="row"><h3 className="grow">Live tokens & context</h3><span className="muted small">updates every second</span></div>
-      <p className="muted small">What your Claude and ChatGPT accounts are doing right now, read from Claude Code's and Codex's logs on this computer (nothing leaves it): context in use, tokens per minute and today's totals for the account in use.</p>
+      <p className="muted small">What your Claude and ChatGPT accounts are doing right now, read from Claude Code's and Codex's logs on this computer (nothing leaves it): context in use, tokens per minute and today's totals for each account, counted under the account that did the work.</p>
       <div className="plan-grid">
         {live.map((l) => (
-          <div key={l.providerId} className="plan-col">
-            <strong>{brandOf(l.providerId)} ({toolOf(l.providerId)})</strong>
+          <div key={liveKey(l)} className="plan-col">
+            <strong>{brandOf(l.providerId)} ({toolOf(l.providerId)}) · {accountName(l)}{l.active !== false && live.filter((x) => x.providerId === l.providerId).length > 1 ? <span className="badge" style={{ marginLeft: 6 }}>in use</span> : null}</strong>
             <LiveBlock live={l} detailed />
           </div>
         ))}
