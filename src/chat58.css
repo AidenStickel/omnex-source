@@ -54,3 +54,14 @@
 .connectors-card .conn-row { align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .connectors-card .conn-row small { font-weight: 400; }
 .connectors-card .conn-form { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
+
+/* 5.8 (N65): voice mode */
+.voice-mode { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%); z-index: 35; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 26px; min-width: 300px; background: var(--popup-bg, var(--bg-elev)); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 16px 40px rgba(0,0,0,.4); }
+.vm-orb { width: 74px; height: 74px; border-radius: 50%; border: 1px solid var(--border); cursor: pointer; background: var(--bg-elev-2); box-shadow: 0 0 0 calc(var(--lvl, 0) * 18px) color-mix(in srgb, var(--accent) 28%, transparent); transition: box-shadow .1s; }
+.vm-hearing { background: color-mix(in srgb, var(--accent) 35%, var(--bg-elev-2)); }
+.vm-speaking { background: var(--accent); animation: vm-pulse 1.4s ease-in-out infinite; }
+.vm-thinking, .vm-transcribing { animation: vm-pulse 1s ease-in-out infinite; }
+@keyframes vm-pulse { 50% { transform: scale(.92); opacity: .75; } }
+.vm-state { font-weight: 600; }
+.vm-heard { max-width: 420px; text-align: center; }
+.vm-foot { margin: 0; }

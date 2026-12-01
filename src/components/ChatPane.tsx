@@ -1,6 +1,7 @@
 // One chat surface. The Chat page shows one or two of these side by side;
 // each pane has its own conversation, model and stream.
 
+import { VoiceMode } from "./VoiceMode";
 import { ArtifactPanel, CanvasPanel, ChatMarkdown, StylePicker, ThinkingPicker, VersionNav, findArtifacts, splitFollowups } from "./ChatExtras";
 import type { MessageVersion } from "../lib/api";
 import { ReadAloud } from "../pages/VoiceStudioPage";
@@ -241,6 +242,7 @@ export function ChatPane(props: {
   const [canvas, setCanvas] = useState<{ text: string; lang: string } | null>(null);
   const [tempNext, setTempNext] = useState(false);
   const [thinking, setThinking] = useState("");
+  const [voiceOn, setVoiceOn] = useState(false);
   // 5.6 push-to-talk: hold the mic button, speak, release.
   const recorder = useRef<Recorder | null>(null);
   const [talking, setTalking] = useState(false);
@@ -1100,6 +1102,9 @@ export function ChatPane(props: {
         >
           {transcribing ? "…" : talking ? "● Rec" : "🎙"}
         </button>
+          <button className={"btn btn-ghost" + (voiceOn ? " btn-active" : "")} onClick={() => setVoiceOn((v) => !v)} title="Voice mode: talk hands-free; answers are read aloud" aria-label="Voice mode">
+            ◉
+          </button>
           {streamId ? (
           <button className="btn btn-danger" onClick={() => void stop()}>
             ■
@@ -1149,6 +1154,14 @@ export function ChatPane(props: {
         </div>
       )}
 
+      {voiceOn && (
+        <VoiceMode
+          busy={busy}
+          answer={(() => { const a = [...messages].reverse().find((m) => m.role === "assistant" && m.status === "complete"); return a ? { id: a.id, text: splitFollowups(a.content).body } : null; })()}
+          onSend={(text) => void send("check", { text })}
+          onClose={() => setVoiceOn(false)}
+        />
+      )}
       {artifactKey && artifacts.length > 0 && (
         <ArtifactPanel artifacts={artifacts} openKey={artifactKey} onClose={() => setArtifactKey(null)} onCanvas={(text, lang) => { setArtifactKey(null); setCanvas({ text, lang }); }} />
       )}
