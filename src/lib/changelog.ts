@@ -11,6 +11,22 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.7.0", date: "2026-12-01", title: "Live foundation: your AI dashboard, Inbox and Voice Studio",
+    highlights: [
+      "Your dashboard: the Overview now has ten live widgets you can arrange (plan meters, live tokens, context, subscription value, limit forecast, reset calendar, agents, what needs you, queue and work done). Pick Today or Week, and click any number to see its history.",
+      "Omnex now keeps a history of every usage reading and pushes updates every second. Each number says where it came from and how fresh it is, and Data health on the Usage page shows every source.",
+      "Connect Claude Code and Codex in one click (Usage → Data health): Omnex hears the moment an agent uses a tool, needs your permission or finishes, and counts tokens, cost, lines changed, commits and pull requests live.",
+      "Inbox replaces Messages: task approvals, agents waiting for you, finished runs and alerts in one place, with an unread count in the menu.",
+      "Usage & Stats: pace and a forecast under every plan window, accounts side by side, a reset calendar with reminders, what your subscriptions did at API prices, local AI and GPU, voice credits, smart alerts with quiet hours and a Monday summary, and export of your whole history.",
+      "Voice Studio with ElevenLabs: speak with any voice, design and clone voices, browse the Voice Library, change voices in recordings, remove background noise, transcribe, make sound effects, and Read aloud any chat answer. Connect it in Accounts → ElevenLabs.",
+      "Version switcher (Settings → Developer): run any Omnex version on this PC without installing, on a separate copy of your data, or install an older version from GitHub.",
+    ],
+    fixes: [
+      "Countdowns no longer show times like \"1h 60m\".",
+      "Select several chats in AI Chat and delete them together; one color per AI everywhere; pick your own quick tiles in the menu; Ctrl+Alt+A opens the account switcher.",
+    ],
+  },
+  {
     version: "5.6.11", date: "2026-12-01", title: "Live usage every second and a tidier Settings",
     highlights: [
       "Your Claude and ChatGPT plan meters now refresh every second. ChatGPT is read straight from Codex; Claude is checked with Anthropic every few seconds while you work, and the app shows how fresh each reading is.",

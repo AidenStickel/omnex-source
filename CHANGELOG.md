@@ -2,6 +2,12 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.7.0 (2026-12-01): Live foundation, Inbox, Voice Studio, version switcher
+- metrics.rs (event bus, once-a-second loop, metric_raw/min/hour history, data health), telemetry.rs (127.0.0.1 OTLP JSON receiver, Claude Code hooks, Codex notify, one-click connect), insights.rs (pace, reminders, alerts, subscription value, GPU/Ollama, ElevenLabs credits, export).
+- Overview dashboard widgets (28), Inbox (N74) replacing Messages, Usage insight cards, AI colors, quick tiles, Ctrl+Alt+A, multi-select delete (N52), API value under answers, cache hit rate, log format alarm.
+- elevenlabs.rs + Voice Studio page, ElevenLabs in Accounts and Connections, Read aloud in chat.
+- versions.rs: version switcher with OMNEX_DATA_DIR test data and folder swap for older builds, downgrade from GitHub; releases now include a portable Windows exe.
+
 ## 5.6.11 (2026-12-01): Live usage every second, live token/context tracker, Settings search + categories
 - plan_usage.rs: no 60 s cache. Codex is read each second (folder walked every 10 s; the newest file is re-read only when it changes). Claude's OAuth usage check is throttled per account: 5 s while Claude Code is active, 15 s idle, 2 s floor when forced, backoff up to 2 min on 429/5xx/offline with the last good reading kept. The frontend polls every 1 s (paused while hidden).
 - live_usage.rs (new, command live_usage): incremental tracking of Claude Code (projects/**/*.jsonl message.usage, deduped by message id) and Codex (sessions/**/*.jsonl token_count deltas, turn_context model, model_context_window) for the active account dir: tokens today by kind, last minute, 30-minute series, models, sessions, current session context/window, streaming flag. Shown in the menu, the chat side panel and the Usage page (LiveUsage.tsx).

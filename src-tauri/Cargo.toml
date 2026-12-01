@@ -1,6 +1,6 @@
 [package]
 name = "omnex"
-version = "5.6.11"
+version = "5.7.0"
 description = "Omnex - every AI, one destination"
 authors = ["Omnex"]
 edition = "2024"
