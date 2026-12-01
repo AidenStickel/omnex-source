@@ -11,6 +11,20 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.6.10", date: "2026-11-30", title: "Multiple AI accounts and a new look",
+    highlights: [
+      "Add as many Claude and ChatGPT accounts as you like and switch between them in one click. The new Accounts page (in the menu) has a tab each for GitHub, ChatGPT, Claude and your Omnex account: sign in, sign out, rename, remove, and see each account's plan usage.",
+      "New look for the menu: every area has its own color, quick tiles for AI Chat, Projects, Automation and Usage, and live plan usage bars at the bottom.",
+      "Workspace switcher at the top of the menu: see which Claude and ChatGPT accounts are in use, switch accounts, or go to your Local workspace (offline), where only the AI on this PC is used.",
+      "Chat list: each chat shows a colored badge for its AI and how long ago you used it. Search chats is now at the very top, and the model picker has an account switcher next to it.",
+      "Panels, menus and popups are solid by default so everything is easy to read (turn see-through glass back on in Settings → Appearance). The new-chat logo now has a looping animation you can turn off there too.",
+    ],
+    fixes: [
+      "The new-chat page has more room: the starter cards and the Your AIs row were removed.",
+      "GitHub & Skills moved from Developer into Accounts → GitHub.",
+    ],
+  },
+  {
     version: "5.6.9", date: "2026-11-30", title: "Live plan usage and a collapsible menu",
     highlights: [
       "See how much of your Claude and ChatGPT plans you've used, the same numbers the real apps show: the 5-hour and weekly windows with exact reset times, plus Claude's extra usage. Usage & Stats → Limits & resets, Overview → Your AIs, and the chat side panel.",

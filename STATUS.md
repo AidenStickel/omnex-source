@@ -1,11 +1,11 @@
-# STATUS (generated 2026-11-30 12:25 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-11-30 18:04 by scripts/handoff-status.ps1 - do not edit by hand)
 
 Version 5.6.9 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / 977e071 Handoff: 5.6.9 published for Windows |
-| Sync with origin | ## main...origin/main [ahead 1] |
+| Branch / HEAD | main / 63fbf53 New look: colored-spaces menu, workspace switcher with local offline workspace, live usage in the menu, avatar chat list, animated new-chat logo (for 5.6.10) |
+| Sync with origin | ## main...origin/main |
 | Source version (package.json) | 5.6.9 |
 | Published version (live feed) | 5.6.9 (windows-x86_64) |
 | Signed Windows installer built for 5.6.9 | yes (N:\CodingStuff\omnex-build\5.6.9\src-tauri\target\release\bundle\nsis\Omnex_5.6.9_x64-setup.exe) |
@@ -22,6 +22,10 @@ Version 5.6.9 is published.
 ```
 
 ## Last commits
+- 63fbf53 2026-11-30 New look: colored-spaces menu, workspace switcher with local offline workspace, live usage in the menu, avatar chat list, animated new-chat logo (for 5.6.10)
+- 842e1e6 2026-11-30 Accounts page with multiple Claude/ChatGPT/GitHub accounts, account switcher, roomier new chat (for 5.6.10)
+- fc53555 2026-11-30 Solid panels by default; popups, dialogs and menus always solid (for 5.6.10)
+- d81cb10 2026-11-30 STATUS: 5.6.9 (Windows)
 - 977e071 2026-11-30 Handoff: 5.6.9 published for Windows
 - 0d381be 2026-11-30 5.6.9: live Claude/ChatGPT plan usage (N51), collapsible menu everywhere, remove Orbit and Synthwave
 - c164648 2026-11-30 STATUS: 5.6.8
@@ -30,10 +34,6 @@ Version 5.6.9 is published.
 - 1bd0777 2026-11-30 STATUS: N67 toolbar committed (unreleased)
 - 8b14373 2026-11-30 AI Chat toolbar (N67): terminal, changes, browser and files panels; social kit and reels
 - 952d9be 2026-11-30 STATUS: README overhaul
-- 7570897 2026-11-30 README overhaul: transparent logo intro, three brag videos, fresh phone screens
-- 5b7d5f3 2026-11-30 STATUS: 5.6.7
-- d810a0c 2026-11-30 Handoff: 5.6.7 published on all platforms; README updated
-- 80de0bb 2026-11-30 README intro: logo and name only (no tagline or greeting)
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.

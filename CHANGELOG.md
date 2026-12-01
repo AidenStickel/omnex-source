@@ -2,6 +2,11 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.6.10 (2026-11-30): Multiple AI accounts, Accounts page, new look (Windows-only build)
+- AccountsPage.tsx (tabs GitHub / ChatGPT / Claude / Omnex Account): several Claude Code and Codex profiles (connection-accounts/<id> as CLAUDE_CONFIG_DIR / CODEX_HOME), identity read locally, per-account plan usage (plan_usage.rs account-aware, ai_accounts), sign in / sign out / rename / remove; GitHub tokens with @login. AccountChip next to the model picker. GitHub & Skills page removed from Developer.
+- New look (owner's mix of docs/menu-chat-designs): colored spaces + quick tiles, WorkspaceSwitcher (accounts + Local workspace offline), MenuUsage bars at the bottom of the menu, chat list with AI avatar and short time (MenuExtras.tsx).
+- Solid panels by default (ui.glassPanels), popups always solid; new-chat GlassRing animation (ui.logoAnimation, honors reduced motion); starter cards and Your AIs row removed; chat search at the top; transparent menu logo.
+
 ## 5.6.9 (2026-11-30): Live plan usage (N51), collapsible menu, two themes removed (Windows-only build)
 - plan_usage.rs + components/PlanUsage.tsx: Claude plan usage from Anthropic's OAuth usage endpoint with Claude Code's sign-in (~/.claude/.credentials.json or the macOS keychain; read-only, never refreshed by Omnex), Codex plan usage from rate_limits records in ~/.codex/sessions. 100% windows become exact limits (limit_set). Cached 60 s, polled every 2 min. Shown on Usage, Overview and the chat side panel.
 - Aurora Glass uses the full sidebar (glass panel) when expanded; Collapse menu row at the bottom of every sidebar; Ctrl+B also works on AI Chat.
