@@ -343,6 +343,46 @@ fn poll(provider: &'static str) -> LiveUsage {
     out
 }
 
+/// 5.7: what was already counted for each AI and account, so only the growth is recorded in the history.
+static RECORDED: Mutex<Option<HashMap<String, (i64, Tokens)>>> = Mutex::new(None);
+
+/// Records the new tokens since the last poll and the context level in the usage history (metrics.rs).
+fn record(u: &LiveUsage) {
+    let ai = u.provider_id.as_str();
+    let acct = u.account_id.clone().unwrap_or_else(|| "default".into());
+    let src = if ai == "claude-cli" { "claude-logs" } else { "codex-logs" };
+    if !u.available { crate::metrics::fail(src, u.note.as_deref().unwrap_or("No session logs yet.")); return; }
+    crate::metrics::ok(src, None);
+    let key = format!("{ai}/{acct}");
+    let Ok(mut g) = RECORDED.lock() else { return };
+    let map = g.get_or_insert_with(HashMap::new);
+    let midnight = local_midnight();
+    let prev = map.get(&key).filter(|(m, _)| *m == midnight).map(|(_, t)| t.clone());
+    if let Some(p) = &prev {
+        let d = u.today.minus(p);
+        let ts = u.last_activity.unwrap_or(u.as_of);
+        for (m, v) in [("tokens.input", d.input), ("tokens.output", d.output), ("tokens.cache_read", d.cache_read), ("tokens.cache_write", d.cache_write), ("tokens.total", d.total)] {
+            crate::metrics::add(ts, ai, &acct, m, v as f64, src);
+        }
+    }
+    // The first poll after start (or after midnight) sets the baseline instead of counting the whole day again.
+    map.insert(key, (midnight, u.today.clone()));
+    if let Some(c) = &u.current {
+        crate::metrics::gauge(u.as_of, ai, &acct, "context.used", c.context_used as f64, src);
+        if let Some(w) = c.context_window.filter(|w| *w > 0) {
+            crate::metrics::gauge(u.as_of, ai, &acct, "context.pct", c.context_used as f64 / w as f64 * 100.0, src);
+        }
+    }
+    crate::metrics::gauge(u.as_of, ai, &acct, "tokens.per_min", u.last_minute as f64, src);
+}
+
+/// Polls both AIs and records the readings (the backend loop calls this every second).
+pub fn poll_all() -> Vec<LiveUsage> {
+    let v = vec![poll("claude-cli"), poll("codex-cli")];
+    v.iter().for_each(record);
+    v
+}
+
 /// Live tokens, context and activity for the Claude and ChatGPT accounts in use. The app asks every second.
 #[tauri::command]
 pub async fn live_usage() -> AppResult<Vec<LiveUsage>> {

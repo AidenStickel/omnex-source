@@ -360,10 +360,28 @@ pub async fn plan_usage(app: AppHandle, force: bool) -> AppResult<Vec<PlanUsage>
     // The account that's active for each AI, or this computer's own sign-in.
     let claude_home = crate::accounts::cli_env("claude-cli").map(|(_, h)| PathBuf::from(h));
     let codex_profile = crate::accounts::cli_env("codex-cli").map(|(_, h)| PathBuf::from(h));
+    let accts = [&claude_home, &codex_profile].map(|p| p.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "default".into()));
     let codex = tauri::async_runtime::spawn_blocking(move || codex_cached(codex_profile.as_deref(), force)).await.map_err(|e| AppError::Invalid(e.to_string()))?;
     let all = vec![claude_cached(claude_home.as_deref(), force).await, codex];
     record_limits(&app.state::<Db>(), &all);
+    record_history(&all, &accts);
     Ok(all)
+}
+
+/// 5.7 (N69/N70): each window's percent goes into the usage history; Data health learns whether the
+/// source answered and how fresh its reading is.
+fn record_history(all: &[PlanUsage], accts: &[String; 2]) {
+    for (u, acct) in all.iter().zip(accts) {
+        let src = if u.provider_id == "claude-cli" { "claude-plan" } else { "codex-plan" };
+        match (u.source.as_str(), &u.note) {
+            ("unavailable", Some(n)) => crate::metrics::fail(src, n),
+            (_, Some(n)) if u.windows.is_empty() => crate::metrics::fail(src, n),
+            _ => crate::metrics::ok(src, u.plan.as_ref().map(|p| format!("{p} plan"))),
+        }
+        let ts = u.as_of.unwrap_or_else(now_ms);
+        for w in &u.windows { crate::metrics::gauge(ts, &u.provider_id, acct, &format!("plan.{}", w.kind), w.percent, src); }
+        if let Some(e) = &u.extra { crate::metrics::gauge(ts, &u.provider_id, acct, "plan.extra_used", e.used, src); }
+    }
 }
 
 // ---------- every Claude / ChatGPT account on this computer ----------

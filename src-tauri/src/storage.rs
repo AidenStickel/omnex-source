@@ -402,6 +402,31 @@ const MIGRATIONS: &[&str] = &[
     );
     CREATE INDEX idx_editor_docs_updated ON editor_docs(updated_at);
     "#,
+    // 5.7 (N69): usage history. Raw readings (two hours), one-minute and one-hour roll-ups (see metrics.rs).
+    r#"
+    CREATE TABLE metric_raw (
+        ts      INTEGER NOT NULL,
+        ai      TEXT NOT NULL,
+        account TEXT NOT NULL,
+        metric  TEXT NOT NULL,
+        value   REAL NOT NULL,
+        source  TEXT NOT NULL
+    );
+    CREATE INDEX idx_metric_raw ON metric_raw(metric, ts);
+    CREATE TABLE metric_min (
+        bucket INTEGER NOT NULL, ai TEXT NOT NULL, account TEXT NOT NULL, metric TEXT NOT NULL,
+        sum REAL NOT NULL, max REAL NOT NULL, last REAL NOT NULL, last_ts INTEGER NOT NULL, n INTEGER NOT NULL,
+        PRIMARY KEY (bucket, ai, account, metric)
+    );
+    CREATE INDEX idx_metric_min ON metric_min(metric, bucket);
+    CREATE TABLE metric_hour (
+        bucket INTEGER NOT NULL, ai TEXT NOT NULL, account TEXT NOT NULL, metric TEXT NOT NULL,
+        sum REAL NOT NULL, max REAL NOT NULL, last REAL NOT NULL, last_ts INTEGER NOT NULL, n INTEGER NOT NULL,
+        PRIMARY KEY (bucket, ai, account, metric)
+    );
+    CREATE INDEX idx_metric_hour ON metric_hour(metric, bucket);
+    CREATE TABLE metric_state (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
+    "#,
 ];
 
 /// File that tells the next start to begin with an empty database.
