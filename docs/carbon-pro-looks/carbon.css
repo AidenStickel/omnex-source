@@ -1,0 +1,47 @@
+/* Carbon Pro: the refined professional layer (on top of docs/theme-merge-looks/common.css). */
+html:root[data-theme="aurora"] h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+html:root[data-theme="aurora"] :is(.card > h3, .card > .row > h3, .dw-head) { padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--lk-line); }
+html:root[data-theme="aurora"] .btn { border-radius: var(--lk-r) !important; font-weight: 500; box-shadow: none !important; }
+html:root[data-theme="aurora"] .btn:not(.btn-primary) { background: var(--lk-surface-2) !important; border-color: var(--lk-line) !important; }
+html:root[data-theme="aurora"] .btn-ghost { background: transparent !important; border-color: transparent !important; }
+html:root[data-theme="aurora"] :is(.input, select.input, textarea.input, .cl-search-top, .set-search) { border-radius: var(--lk-r) !important; background: var(--lk-input) !important; border-color: var(--lk-line) !important; box-shadow: none !important; }
+html:root[data-theme="aurora"] :is(.badge, .chip, .pill) { border-radius: 3px !important; }
+html:root[data-theme="aurora"] .badge { text-transform: uppercase; font-size: 10px; letter-spacing: .06em; font-weight: 600; background: var(--lk-surface-2) !important; color: var(--lk-muted) !important; }
+html:root[data-theme="aurora"] :is(.conv-av, .ws-av, .acc-av, .ws-dot, .acct-dot) { border-radius: var(--lk-r) !important; font-weight: 600; }
+html:root[data-theme="aurora"] :is(.st-tile, .st-hero .st-icon, .hf-hero .st-tile) { background: var(--lk-surface-2) !important; filter: grayscale(1) brightness(1.2); border-radius: var(--lk-r) !important; }
+html:root[data-theme="aurora"] :is(.st-hero, .hf-hero) { padding: 14px 16px !important; }
+html:root[data-theme="aurora"] .live-dot.on { animation: none !important; box-shadow: none !important; }
+html:root[data-theme="aurora"] .nav-icon svg, html:root[data-theme="aurora"] .space-tile svg { display: block; }
+html:root[data-theme="aurora"] .nav-icon { width: 18px; display: inline-grid; place-items: center; }
+html:root[data-theme="aurora"] .space-tile { filter: none !important; }
+html:root[data-theme="aurora"] .sidebar .nav-item { font-weight: 450; }
+html:root[data-theme="aurora"] .sidebar .nav-item.active { font-weight: 600; }
+html:root[data-theme="aurora"] .nav-sec { font-size: 10.5px; letter-spacing: .09em; text-transform: uppercase; color: var(--lk-muted); padding: 14px 12px 4px; font-weight: 600; }
+html:root[data-theme="aurora"] .nav-sec:first-child { padding-top: 4px; }
+html:root[data-theme="aurora"] :is(.st-strip-item b, .st-stat b) { font-weight: 600; }
+html:root[data-theme="aurora"] .dw-big { font-weight: 600; font-size: 21px; }
+html:root[data-theme="aurora"] .glass-ring.brand-logo { width: 28px; height: 28px; }
+html:root[data-theme="aurora"] .brand-name { letter-spacing: .14em; font-weight: 700; }
+html:root[data-theme="aurora"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+html:root[data-theme="aurora"] ::-webkit-scrollbar-thumb { background: var(--lk-surface-2); border-radius: 4px; }
+html:root[data-theme="aurora"] .msg-user { border-radius: var(--lk-r) !important; }
+html:root[data-theme="aurora"] .cp-box { border-radius: var(--lk-r) !important; }
+html:root[data-theme="aurora"] .cl-group { letter-spacing: .09em; font-size: 10.5px; }
+html:root[data-theme="aurora"] .inbox-item.unread b::after { background: var(--lk-accent) !important; }
+/* Floating layout: same tight corners as everything else. */
+html:root[data-theme="aurora"] :is(.sidebar.rail, .layout-rail .conv-list, .layout-rail .chat-main, .layout-rail .composer, .layout-rail .page, .layout-rail .chat-side, .app.layout-rail > .sidebar:not(.rail), .layout-rail .content, .chat-hub .composer.cp-box) { border-radius: calc(var(--lk-r) + 2px) !important; }
+html:root[data-theme="aurora"] .chat-hub .composer.cp-box { background-color: var(--lk-surface) !important; box-shadow: none !important; }
+/* Menu sections are hidden on the slim icon rail (labels don't fit). */
+html:root[data-theme="aurora"] .sidebar.rail .nav-sec { font-size: 0; padding: 6px 0 0; margin: 6px 10px 4px; border-top: 1px solid var(--lk-line); }
+/* Line icons swapped in for emoji. */
+html:root[data-theme="aurora"] .lk-ic { display: inline-grid; place-items: center; vertical-align: -2px; margin-right: 4px; color: currentColor; opacity: .9; }
+html:root[data-theme="aurora"] .lk-ic svg { width: 1em; height: 1em; }
+html:root[data-theme="aurora"] input[type=range], html:root[data-theme="aurora"] .vs-slider input[type=range] { accent-color: var(--lk-accent) !important; }
+html:root[data-theme="aurora"] input[type=checkbox] { accent-color: var(--lk-accent); }
+/* Leftover Aurora tints → neutral Carbon surfaces. */
+html:root[data-theme="aurora"] .layout-rail .page, html:root[data-theme="aurora"] .page { background-color: var(--lk-content, transparent) !important; background-image: none !important; }
+html:root[data-theme="aurora"] :is(.seg, .hub-bar, .hub-tabs, .inbox-filter) { background: var(--lk-surface) !important; border-color: var(--lk-line) !important; }
+html:root[data-theme="aurora"] :is(.nc-btn, .alert, .chip.static, .st-hero-chip) { background: var(--lk-surface-2) !important; border-color: var(--lk-line) !important; }
+html:root[data-theme="aurora"] .cs-bar { background: var(--lk-bar-off) !important; }
+html:root[data-theme="aurora"] .avatar-btn { background: var(--lk-avatar) !important; }
+html:root[data-theme="aurora"] input[type=radio] { accent-color: var(--lk-accent); }
