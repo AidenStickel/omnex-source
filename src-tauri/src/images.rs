@@ -181,3 +181,32 @@ mod tests {
         assert_eq!(local_url(&db).unwrap(), "http://localhost:7861");
     }
 }
+
+/// 5.8 (N61): makes an image inside a chat. Your prompt and the picture are saved as a turn of that chat
+/// (local engine first, then the cloud one if you set it up), and the picture shows inline.
+#[tauri::command]
+pub async fn chat_image(app: AppHandle, conversation_id: String, prompt: String) -> AppResult<()> {
+    let e = image_engines(app.clone()).await?;
+    let engine = if e.local_ready { "local" } else if e.cloud_ready { "cloud" } else {
+        return Err(AppError::Invalid("No image engine is ready. Start Stable Diffusion WebUI (or Forge) on this PC, or add an OpenAI key, from the Images page.".into()));
+    };
+    let g = image_generate(app.clone(), engine.into(), prompt.clone(), "1024x1024".into(), None).await?;
+    let db = app.state::<Db>();
+    let ex = db.begin_exchange(&conversation_id, Some(&format!("Image: {}", prompt.trim())), &[], "images", engine)?;
+    let alt: String = prompt.chars().filter(|c| *c != ']' && *c != '[').take(120).collect();
+    db.finish_message(&ex.assistant.id, &format!("![{alt}]({})", g.path), "complete", None)?;
+    Ok(())
+}
+
+/// 5.8 (N61): an image from Omnex's images folder as a data URL (any other path is refused).
+#[tauri::command]
+pub fn image_read(app: AppHandle, path: String) -> AppResult<String> {
+    use base64::Engine;
+    let root = dir(&app)?.canonicalize()?;
+    let p = std::path::Path::new(&path).canonicalize().map_err(|_| AppError::Invalid("That image is gone.".into()))?;
+    if !p.starts_with(&root) {
+        return Err(AppError::Invalid("Only images Omnex made can be shown here.".into()));
+    }
+    let mime = if p.extension().is_some_and(|x| x == "jpg" || x == "jpeg") { "image/jpeg" } else { "image/png" };
+    Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(std::fs::read(&p)?)))
+}

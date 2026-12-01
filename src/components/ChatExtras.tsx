@@ -35,8 +35,19 @@ export function findArtifacts(messages: { id: string; role: string; content: str
 
 const openLink = (url: string) => void openUrl(url).catch(() => {});
 
+/** 5.8 (N61): an image Omnex made in this chat (read from its images folder). */
+function ChatImage(props: { path: string; alt: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { invoke<string>("image_read", { path: props.path }).then(setSrc).catch((e) => setErr(errorText(e))); }, [props.path]);
+  if (err) return <p className="small muted">{err}</p>;
+  return src ? <img className="chat-image" src={src} alt={props.alt} title={props.alt} /> : <p className="small muted">Loading image…</p>;
+}
+
 /** An answer as Markdown; code blocks get Copy, Preview (when it's a page or image) and Canvas. */
 export function ChatMarkdown(props: { text: string; messageId: string; onPreview?: (key: string) => void; onCanvas?: (text: string, lang: string) => void }) {
+  const img = /^!\[([^\]]*)\]\(([^)]+)\)\s*$/.exec(props.text.trim());
+  if (img) return <ChatImage alt={img[1]} path={img[2]} />;
   let n = 0;
   return (
     <MiniMarkdown

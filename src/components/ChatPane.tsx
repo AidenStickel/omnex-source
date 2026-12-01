@@ -237,6 +237,8 @@ export function ChatPane(props: {
   const [webOn, setWebOn] = useState(false);
   // 5.8 (N59): deep research (several searches, a cited report).
   const [deepOn, setDeepOn] = useState(false);
+  // 5.8 (N61): the next message makes an image instead of a text answer.
+  const [imageOn, setImageOn] = useState(false);
   // 5.8: answer versions, editing your messages, Artifacts, Canvas, temporary chats, thinking level.
   const [versions, setVersions] = useState<MessageVersion[]>([]);
   const [verView, setVerView] = useState<Record<string, number>>({});
@@ -569,6 +571,23 @@ export function ChatPane(props: {
     let mdl = model;
     const notes: string[] = [];
     try {
+      if (imageOn && text) {
+        let cid = conversationId;
+        if (!cid) {
+          const c = props.newConversation ? await props.newConversation(pId, mdl) : await api.conversationCreate(pId, mdl);
+          cid = c.id;
+          props.onSelect(cid);
+        }
+        setNotice("Making the image…");
+        await invoke("chat_image", { conversationId: cid, prompt: text });
+        setNotice(null);
+        if (broadcastText === undefined) setInput("");
+        setMessages(await api.messages(cid));
+        void notifyConversationsChanged();
+        busyRef.current = false;
+        setSending(false);
+        return;
+      }
       const s = await api.settingsAll().catch(() => ({}) as Record<string, string>);
       // Smart AI Router (51): deterministic rules pick the model.
       if (auto) {
@@ -1108,6 +1127,9 @@ export function ChatPane(props: {
           {improving ? "…" : "✎"}
         </button>
           {(providerId === "ollama" || providerId === "lmstudio") && <LocalTuningButton />}
+          <button className={"btn btn-ghost" + (imageOn ? " btn-active" : "")} onClick={() => setImageOn((v) => !v)} disabled={busy} aria-pressed={imageOn} title={imageOn ? "Image on: your next message makes a picture (local engine first). Click to turn off." : "Make an image from your next message"} aria-label="Image">
+            🖼{imageOn ? " Image" : ""}
+          </button>
           {props.onToggleSendBoth && (
             <button
               className={"btn btn-ghost" + (props.sendBoth ? " btn-active" : "")}
