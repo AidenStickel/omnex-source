@@ -11,6 +11,13 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.8.1", date: "2026-12-01", title: "The right account, live",
+    highlights: [
+      "Live tokens, plan meters, the menu and your usage history now follow the Claude or ChatGPT account you are actually using: the one whose Claude Code or Codex was active in the last 30 minutes. Before, they always followed the account selected in Omnex, so working on your other account showed and recorded the wrong one. The account selected in Omnex still decides which account Omnex's own chats use.",
+    ],
+    fixes: ["Coming in 5.8.2: agents and approvals on the phone, updating devices from the phone, a data-analysis sandbox, release channels and account health."],
+  },
+  {
     version: "5.8.0", date: "2026-12-01", title: "Claude and ChatGPT in Omnex, and agents you can steer",
     highlights: [
       "Answers look like Claude and ChatGPT: headings, lists, tables and code with Copy. Click Preview on a web page, app or SVG the AI writes to see it live in a sealed side panel (Artifacts), or Canvas on any answer to edit it together with the AI.",
@@ -23,7 +30,7 @@ export const CHANGELOG: ReleaseNote[] = [
     ],
     fixes: [
       "Things only Claude.ai and ChatGPT keep on their own servers (your chat history there, their memory, custom GPTs) stay there; Omnex has its own memory, projects and imported history instead.",
-      "Coming in 5.8.1: agents and approvals on the phone, updating devices from the phone, a data-analysis sandbox, release channels and account health.",
+      "Coming in 5.8.2: agents and approvals on the phone, updating devices from the phone, a data-analysis sandbox, release channels and account health.",
     ],
   },
   {

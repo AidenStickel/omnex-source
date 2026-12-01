@@ -2,6 +2,9 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.8.1 (2026-12-01): the right account, live
+- live_usage::mark_in_use / in_use_home: the account in use follows recent Claude Code / Codex activity (30 min), else the account selected in Omnex; plan_usage and telemetry active_account use it. Owner saw live tracking and analytics on the account they weren't using.
+
 ## 5.8.0 (2026-12-01): Claude and ChatGPT in Omnex, agents you can steer
 - Chat: Markdown answers, Artifacts (artifacts.rs: sealed artifact:// preview with its own CSP), Canvas, edit + answer versions (migration 16: message_versions, conversations.temporary/about_off/thinking), thinking levels (Claude Code MAX_THINKING_TOKENS, Codex model_reasoning_effort, Anthropic thinking, OpenAI reasoning_effort), temporary chats (never synced: trigger guards), About you, styles + style_from_sample, follow-ups, quick model picks, drop/paste files, deep research, images in chat, voice mode, memory suggestions, What's New tour.
 - Agents: approvals.rs (PermissionRequest hook, Approve from Omnex), agent_sessions + Replay (replay.rs) + Resume, status_line.rs, mcp.rs connectors hub, shared_memory.rs (CLAUDE.md/AGENTS.md block), habits.rs (habits, automation stats).
