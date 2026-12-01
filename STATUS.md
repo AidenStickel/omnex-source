@@ -1,15 +1,15 @@
-# STATUS (generated 2026-12-01 08:23 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-12-01 09:58 by scripts/handoff-status.ps1 - do not edit by hand)
 
-Version 5.7.1 is published.
+Version 5.8.0 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / bbed14c 5.7.1: Carbon Pro theme, edit workspace, per-account live usage, ElevenLabs one-click connect, fewer notices |
+| Branch / HEAD | main / 40dcfad 5.8.0: Claude and ChatGPT in Omnex (Artifacts, Canvas, versions, thinking, temporary chats, About you, styles, follow-ups, deep research, images, voice mode) and agents you can steer (approve from Omnex, agents list with Replay, connectors, shared memory, status line), What's New tour |
 | Sync with origin | ## main...origin/main |
-| Source version (package.json) | 5.7.1 |
-| Published version (live feed) | 5.7.1 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
-| Signed Windows installer built for 5.7.1 | yes (N:\CodingStuff\omnex-build\5.7.1\src-tauri\target\release\bundle\nsis\Omnex_5.7.1_x64-setup.exe) |
-| Newest tags | v5.7.1, v5.7.0, v5.6.11, v5.6.10, v5.6.9, v5.6.8 |
+| Source version (package.json) | 5.8.0 |
+| Published version (live feed) | 5.8.0 (windows-x86_64) |
+| Signed Windows installer built for 5.8.0 | yes (N:\CodingStuff\omnex-build\5.8.0\src-tauri\target\release\bundle\nsis\Omnex_5.8.0_x64-setup.exe) |
+| Newest tags | v5.8.0, v5.7.1, v5.7.0, v5.6.11, v5.6.10, v5.6.9 |
 | Sync server | NOT reachable at https://desktop-o4rslts.tail8b74d9.ts.net (is this PC on, Docker running, Tailscale connected?) |
 | Docker containers running | 11 |
 | Newest server backup | omnex-db-20261201-023001.sql.gz (2026-12-01 02:30) |
@@ -24,18 +24,18 @@ Version 5.7.1 is published.
 ```
 
 ## Last commits
-- bbed14c 2026-12-01 5.7.1: Carbon Pro theme, edit workspace, per-account live usage, ElevenLabs one-click connect, fewer notices
-- 4739fee 2026-12-01 Carbon Pro replaces Aurora Glass as the default theme (line icons via NavGlyph and an emoji-to-line-icon font, muted colors); Edit workspace (name, initials, photo, synced); live tokens and context tracked for every Claude/ChatGPT account and recorded under the right account; telemetry tagged per account folder; dashboard token total uses the live logs for today
-- fcb026a 2026-12-01 Docs: Carbon Pro looks, five professional variations on six real Omnex screens, plus the line-icon set (design proposals, not applied)
-- 9a3fabb 2026-12-01 Docs: five Graphite x Aurora theme looks on real Omnex screens (design proposals, not applied)
-- f04d2b8 2026-12-01 Fewer usage notices: one per 15% step by default (10/15/20/25 in Smart alerts), remembered across restarts and reset with each window; context alerts at most every 30 minutes; weekly summary once per week even after restarts; stop clearing and re-setting plan-usage limits every second
-- 9978670 2026-12-01 ElevenLabs: one-click Connect that picks up the copied key (checks it, saves it, clears the clipboard), permissions checked without spending credits and learned from refusals, features shown as off with Fix connection instead of errors; audio only plays when you click (no replay on tab or page switches)
-- f3334dd 2026-12-01 Handoff: 5.7.0 published on every platform
-- b4657c6 2026-12-01 5.7.0: Live foundation (dashboard, history, telemetry, Inbox, insights), Voice Studio with ElevenLabs, version switcher
-- 7adc4e5 2026-12-01 5.7 fix: allow the new notice types (agent, pace, context, spike, weekly, reset) found in the real-app test; voice picker fits its card
-- 48847cc 2026-11-30 ElevenLabs: explain missing key permissions, fallback model list; log
-- 5ac7c9b 2026-11-30 5.7 work: ElevenLabs integration. Voice Studio (speak, my voices, Voice Design, instant cloning with recording, Voice Library, voice changer, audio isolation, speech to text, sound effects, history), ElevenLabs tab in Accounts, card on Connections, Read aloud in chat, previews fetched safely by the backend
-- 6dc683d 2026-11-30 5.7 work: version switcher UI (Settings ΓåÆ Developer) with test data choices, GitHub download and downgrade with confirm, test-copy banner, portable exe in releases, test-info command
+- 40dcfad 2026-12-01 5.8.0: Claude and ChatGPT in Omnex (Artifacts, Canvas, versions, thinking, temporary chats, About you, styles, follow-ups, deep research, images, voice mode) and agents you can steer (approve from Omnex, agents list with Replay, connectors, shared memory, status line), What's New tour
+- fe4be0e 2026-12-01 Fix: answer versions reload when a reply finishes even without a new stream id (found by the 5.8 real-app test)
+- 9de8254 2026-12-01 Roadmap: 5.8 ships now; phone parity, phone device updates, data-analysis sandbox, release channels and account health move to 5.8.1 (owner's choice)
+- 869c9c0 2026-12-01 5.8 (N101): session replay: a step-by-step timeline (prompts, replies, tool calls, tokens) of any Claude Code or Codex session from today, from the agents list
+- ecf357f 2026-12-01 Fix: MemorySuggest component (missed in the previous commit)
+- 1e0b1b1 2026-12-01 5.8 (N53): Remember from this chat: the AI suggests up to 6 durable facts, you edit and pick which to save to memory (none in temporary chats)
+- 168787c 2026-12-01 5.8 (N103, N109): Habits (weekday x hour heatmap in your time zone, prompts per day, tokens per AI) and Automation runs (success rate, time, tokens, failures by cause) on Spending & charts
+- f869094 2026-12-01 5.8 (N61): images in chat: Image toggle makes a picture from your message (local engine first, then cloud), saved as a turn of the chat and shown inline (read only from Omnex's images folder)
+- 3b58780 2026-12-01 5.8 (N59): Deep research in chat (Web button, click twice): the AI plans 3-5 searches, Omnex reads up to 12 sources and the answer is a structured, cited report; same offline/project/privacy rules
+- 5f90737 2026-12-01 5.8 (N99): Agents today in the Inbox: every Claude Code and Codex session from the last day on every account (status from hooks, project, model, context, tokens, account) with Resume in a terminal on the right account
+- a86e46c 2026-12-01 5.8 (N106): Omnex status line in Claude Code (plan meters, context, model), only when you have none; folders connected earlier get it once; removed on disconnect
+- 0e3d5ed 2026-12-01 5.8 (N58, N64): Quick picks in the chat model list (Fast, Thinking, Best for code, subscriptions first; Thinking sets high, Fast sets off), drop files on the chat and paste screenshots into the message box
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.
