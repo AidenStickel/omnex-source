@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MultiAISettingsCard } from "../components/MultiAISettingsCard";
+import { VersionSwitcherCard } from "../components/VersionSwitcher";
 import type { Page } from "../components/Sidebar";
 import { api, center, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
 import { LIGHT_THEMES, useSettings, type Theme } from "../lib/settings";
@@ -570,7 +571,7 @@ function BackupsCard() {
   );
 }
 
-type GroupId = "general" | "appearance" | "account" | "privacy" | "devices" | "updates" | "data" | "advanced";
+type GroupId = "general" | "appearance" | "account" | "privacy" | "devices" | "updates" | "data" | "advanced" | "developer";
 interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: string; summary: string; keywords: string }
 /** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
 const SETTINGS_GROUPS: SettingsGroupDef[] = [
@@ -581,6 +582,7 @@ const SETTINGS_GROUPS: SettingsGroupDef[] = [
   { id: "devices", icon: "📱", color: "#60a5fa", title: "Phone & devices", summary: "Omnex Mobile, linking your phone and your other computers", keywords: "mobile phone android app link pair qr ntfy notifications widget devices mac pc fleet update all devices versions" },
   { id: "updates", icon: "⟳", color: "#fbbf24", title: "Updates & about", summary: "Automatic updates, version, what's new, support and feedback", keywords: "updates update check automatically install github releases previous versions version about what's new tutorial tour support paypal donate feedback bug report developer mode" },
   { id: "data", icon: "🗂", color: "#fb923c", title: "Data", summary: "Delete all conversations and open the data folder", keywords: "data delete all conversations chats history data folder files storage database" },
+  { id: "developer", icon: "⌘", color: "#f472b6", title: "Developer", summary: "Version switcher: run any Omnex version, download or downgrade from GitHub", keywords: "developer version switcher versions history downgrade older version rollback github release test copy build portable relaunch" },
   { id: "advanced", icon: "🧪", color: "#94a3b8", title: "Advanced", summary: "Multi-AI defaults and diagnostics", keywords: "advanced multi-ai compare defaults diagnostics health checks audit log debug" },
 ];
 
@@ -814,7 +816,7 @@ export function SettingsPage(props: {
   const toggle = (id: GroupId) => setOpen(open.includes(id) ? open.filter((x) => x !== id) : [...open, id]);
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
-  const groups = SETTINGS_GROUPS.filter((g) => settings.advancedMode || g.id !== "advanced");
+  const groups = SETTINGS_GROUPS.filter((g) => (g.id === "advanced" ? settings.advancedMode : g.id === "developer" ? settings.advancedMode || settings.devUnlocked : true));
   const matches = (g: SettingsGroupDef) => q.split(/\s+/).every((w) => `${g.title} ${g.summary} ${g.keywords}`.toLowerCase().includes(w));
   const allOpen = groups.every((g) => open.includes(g.id));
   const searchBox = useRef<HTMLInputElement>(null);
@@ -1123,6 +1125,7 @@ export function SettingsPage(props: {
         </div>
       </div>
             )}
+            {g.id === "developer" && <VersionSwitcherCard />}
             {g.id === "advanced" && (
               <>
       <MultiAISettingsCard />

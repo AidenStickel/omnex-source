@@ -35,6 +35,8 @@ import { WhatsNewPage } from "./pages/WhatsNewPage";
 import { LoginPage } from "./pages/LoginPage";
 import { UsagePage } from "./pages/UsagePage";
 import { InboxPage } from "./pages/InboxPage";
+import { VoiceStudioPage } from "./pages/VoiceStudioPage";
+import { TestCopyBanner } from "./components/VersionSwitcher";
 import { RoadmapPage } from "./pages/RoadmapPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ServerGuidePage } from "./pages/ServerGuidePage";
@@ -308,6 +310,8 @@ export default function App() {
           <Sidebar {...navProps} variant={railNow ? "rail" : "full"} onToggleCollapse={layout === "sidebar" || layout === "rail" ? (page === "chat" ? () => setChatMenuOpen((o) => !o) : toggleMenu) : undefined} />
         )}
         <main className={"content" + (BANNER_PAGES.includes(page) ? " banner-on" : "")}>
+          {/* 5.7 (N123): shown while a switched version runs on its test data. */}
+          <TestCopyBanner />
           {!SECONDARY && <NotificationCenter avatar={profile?.avatar} name={profile?.name || profile?.email} />}
           {locationWarning && (
             <div className="update-banner" role="alert">
@@ -392,6 +396,7 @@ export default function App() {
           {page === "whatsnew" && <WhatsNewPage version={version} />}
           {page === "usage" && <UsagePage />}
           {page === "inbox" && <InboxPage />}
+          {page === "voice" && <VoiceStudioPage />}
           {page === "roadmap" && <RoadmapPage version={version} />}
           {page === "profile" && <ProfilePage />}
           {page === "server" && <ServerGuidePage />}

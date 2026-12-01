@@ -173,6 +173,13 @@ pub async fn versions_list(app: AppHandle) -> AppResult<VersionsInfo> {
     .map_err(|e| AppError::Invalid(e.to_string()))?
 }
 
+/// Set when this Omnex is a test copy started by the version switcher: (version, its data folder).
+#[tauri::command]
+pub fn version_test_info() -> Option<(String, String)> {
+    let v = std::env::var(TEST_ENV).ok().filter(|v| !v.is_empty())?;
+    Some((v, std::env::var(DATA_ENV).unwrap_or_default()))
+}
+
 /// Adds a folder to search for builds (picked in a folder dialog).
 #[tauri::command]
 pub async fn versions_add_folder(app: AppHandle) -> AppResult<Option<String>> {
