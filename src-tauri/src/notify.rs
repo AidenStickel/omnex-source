@@ -15,7 +15,11 @@ use crate::error::{AppError, AppResult};
 use crate::storage::{Db, now_ms};
 
 pub const EVENT: &str = "omnex://notification";
-pub const KINDS: &[&str] = &["update", "usage_low", "usage_out", "usage_reset", "task", "sync", "info"];
+pub const KINDS: &[&str] = &[
+    "update", "usage_low", "usage_out", "usage_reset", "task", "sync", "info",
+    // 5.7: agents (hooks / Codex notify), smart alerts and reset reminders.
+    "agent_waiting", "agent_done", "pace", "context", "spike", "weekly", "reset",
+];
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 /// Last "usage low" notice per provider (ms), to avoid repeating it.
@@ -225,6 +229,15 @@ pub fn notification_add(kind: String, title: String, body: String) -> AppResult<
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn new_57_kinds_are_allowed() {
+        let db = crate::storage::Db::open_in_memory().unwrap();
+        for k in ["agent_waiting", "agent_done", "pace", "context", "spike", "weekly", "reset"] {
+            assert!(db.notification_insert(k, "t", "b", None, None).is_ok(), "{k}");
+        }
+        assert!(db.notification_insert("bogus", "t", "b", None, None).is_err());
+    }
+
     use super::*;
     use reqwest::header::{HeaderMap, HeaderValue};
 

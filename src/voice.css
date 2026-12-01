@@ -31,3 +31,5 @@
 @media (max-width: 900px) { .vs-grid { grid-template-columns: 1fr; } }
 .voice-studio .card .row > .input { width: auto; flex: 0 1 auto; }
 .voice-studio .card .row > .input.grow { flex: 1 1 auto; }
+.voice-studio .card .row > select.input { flex: 1 1 auto; min-width: 0; max-width: 100%; }
+.voice-studio .vs-grid > .card { min-width: 0; overflow: hidden; }

@@ -2,7 +2,7 @@
 
 import { invoke } from "@tauri-apps/api/core";
 
-export type NotificationKind = "update" | "usage_low" | "usage_out" | "usage_reset" | "task" | "sync" | "info";
+export type NotificationKind = "update" | "usage_low" | "usage_out" | "usage_reset" | "task" | "sync" | "info" | "agent_waiting" | "agent_done" | "pace" | "context" | "spike" | "weekly" | "reset";
 
 export interface OmnexNotification {
   id: string;
@@ -33,6 +33,13 @@ export const KIND_ICON: Record<NotificationKind, string> = {
   task: "⟳",
   sync: "⇅",
   info: "ℹ",
+  agent_waiting: "✋",
+  agent_done: "✓",
+  pace: "↗",
+  context: "◑",
+  spike: "⚡",
+  weekly: "▥",
+  reset: "⏰",
 };
 
 /** Days / hours / minutes / seconds until `ms` (all zero once passed). */
