@@ -16,6 +16,74 @@ export interface TourStep {
 
 const nav = (label: string) => `nav [aria-label="${label}"]`;
 
+/** 5.8 (N125): the guided tour of what's new. Shown from What's New (and offered after an update). */
+export const WHATS_NEW_TOUR: TourStep[] = [
+  {
+    id: "wn-start",
+    title: "What's new in Omnex 5.8",
+    body: "A quick walk through what changed: Claude and ChatGPT features inside Omnex chat, the Carbon Pro look and the new workspace and usage tools. Use Next and Back, or Close tour anytime. You can take this tour again from What's New.",
+  },
+  {
+    id: "wn-thinking",
+    title: "Thinking control",
+    body: "Pick how long the AI reasons before answering: Off, Low, Medium or High, per chat. Higher is slower and uses more of your plan. It works with Claude Code, Codex and API keys.",
+    page: "chat",
+    target: ".think-pick",
+  },
+  {
+    id: "wn-temp",
+    title: "Temporary chats",
+    body: "Turn on Temporary before you start: the chat isn't kept after you leave it, never syncs to your other computers and doesn't use or make memories.",
+    page: "chat",
+    target: ".temp-btn",
+  },
+  {
+    id: "wn-edit",
+    title: "Edit and versions",
+    body: "Hover any message you sent and click Edit to change it and ask again. Retry and Edit keep the earlier answers: flip between them with the ‹ 1 / 2 › arrows under an answer, and click Use this to bring an older one back.",
+    page: "chat",
+    target: ".composer",
+  },
+  {
+    id: "wn-artifacts",
+    title: "Artifacts and Canvas",
+    body: "Answers are formatted like Claude and ChatGPT now. When an AI writes a web page, app or SVG, click Preview on the code to see it live in a side panel, sealed off from the internet and your files. Click Canvas on any answer or code to edit it together with the AI: select a part, ask for a change, undo, then save it to Documents.",
+    page: "chat",
+    target: ".messages",
+  },
+  {
+    id: "wn-about",
+    title: "About you",
+    body: "Tell every AI about yourself once, in Settings → General → About you. Claude, ChatGPT and local AI all get it. Turn it off for one chat with the About you button at the top of that chat.",
+    page: "settings",
+  },
+  {
+    id: "wn-look",
+    title: "Carbon Pro",
+    body: "Omnex has a new default look: flat charcoal panels, line icons instead of emoji and calmer colors. Change it anytime in Settings → Appearance.",
+    page: "overview",
+    target: ".sidebar",
+  },
+  {
+    id: "wn-workspace",
+    title: "Edit your workspace",
+    body: "Click your workspace card and choose Edit workspace to set its name, initials and photo. It syncs to your other computers.",
+    target: ".ws-card",
+  },
+  {
+    id: "wn-live",
+    title: "Usage for every account",
+    body: "Live tokens and context now follow every Claude and ChatGPT account on this computer, each counted under its own account, including Claude Code you run in a terminal.",
+    page: "usage",
+    target: ".live-card",
+  },
+  {
+    id: "wn-end",
+    title: "That's what's new",
+    body: "Take this tour again anytime from What's New. The full feature tutorial is still under the ? button.",
+  },
+];
+
 export const TOUR: TourStep[] = [
   {
     id: "welcome",

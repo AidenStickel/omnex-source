@@ -761,7 +761,7 @@ export function ChatPane(props: {
         <span className="pane-chips">
           {conv?.temporary && <span className="chip static temp-chip" title="Temporary chat: not kept after you leave it, never synced, no memory">◌ Temporary</span>}
           {!conv && (
-            <button className={"btn btn-ghost btn-sm" + (tempNext ? " btn-active" : "")} aria-pressed={tempNext} onClick={() => setTempNext((v) => !v)} title="Temporary chat: never saved after you leave it, synced or remembered">
+            <button className={"btn btn-ghost btn-sm temp-btn" + (tempNext ? " btn-active" : "")} aria-pressed={tempNext} onClick={() => setTempNext((v) => !v)} title="Temporary chat: never saved after you leave it, synced or remembered">
               ◌ {tempNext ? "Temporary on" : "Temporary"}
             </button>
           )}

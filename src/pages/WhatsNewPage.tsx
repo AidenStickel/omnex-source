@@ -1,11 +1,17 @@
 import { CHANGELOG } from "../lib/changelog";
+import { OPEN_WHATS_NEW_TOUR } from "../components/Tour";
 import { RELEASES } from "../lib/roadmap";
 
 export function WhatsNewPage({ version }: { version: string }) {
   const next = RELEASES.filter((r) => !r.status && r.id > version.split(".").slice(0, 2).join(".")).slice(0, 2);
   return (
     <div className="page">
-      <h1>What's New</h1>
+      <div className="row whatsnew-head">
+        <h1 className="grow">What's New</h1>
+        <button className="btn btn-primary" onClick={() => window.dispatchEvent(new Event(OPEN_WHATS_NEW_TOUR))} title="A guided tour of the new features on the real screens">
+          ▶ Show me what's new
+        </button>
+      </div>
       {CHANGELOG.map((r) => (
         <article key={r.version} className="card release">
           <header className="release-head">

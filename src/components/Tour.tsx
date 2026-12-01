@@ -3,9 +3,11 @@
 // one element; "Skip tutorial" ends it at any point.
 import { useEffect, useLayoutEffect, useState } from "react";
 import { NAVIGATE } from "../lib/api";
-import { tourFor } from "../lib/tour";
+import { tourFor, type TourStep } from "../lib/tour";
 
 export const OPEN_TOUR = "omnex:open-tour";
+/** 5.8 (N125): opens the guided tour of what's new in this version. */
+export const OPEN_WHATS_NEW_TOUR = "omnex:open-whats-new-tour";
 
 interface Rect {
   top: number;
@@ -14,8 +16,9 @@ interface Rect {
   height: number;
 }
 
-export function Tour(props: { advanced: boolean; onClose: (finished: boolean) => void }) {
-  const steps = tourFor(props.advanced);
+export function Tour(props: { advanced: boolean; onClose: (finished: boolean) => void; steps?: TourStep[]; label?: string }) {
+  const steps = (props.steps ?? tourFor(props.advanced)).filter((s) => props.advanced || !s.advanced);
+  const label = props.label ?? "Feature tutorial";
   const [i, setI] = useState(0);
   const [rect, setRect] = useState<Rect | null>(null);
   const step = steps[i];
@@ -77,7 +80,7 @@ export function Tour(props: { advanced: boolean; onClose: (finished: boolean) =>
   const pct = Math.round(((i + 1) / steps.length) * 100);
 
   return (
-    <div className="tour" role="dialog" aria-modal="true" aria-label="Feature tutorial">
+    <div className="tour" role="dialog" aria-modal="true" aria-label={label}>
       {rect ? <div className="tour-spot" style={rect} /> : <div className="tour-dim" />}
       <div className="tour-card" style={{ ...cardStyle, width: cardW }}>
         <div className="tour-progress" aria-hidden>
@@ -90,7 +93,7 @@ export function Tour(props: { advanced: boolean; onClose: (finished: boolean) =>
         <p>{step.body}</p>
         <div className="row">
           <button className="btn btn-ghost btn-sm" onClick={() => props.onClose(false)}>
-            Skip tutorial
+            {props.steps ? "Close tour" : "Skip tutorial"}
           </button>
           <span className="grow" />
           {i > 0 && (

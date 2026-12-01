@@ -47,7 +47,8 @@ import { DocumentsPage } from "./pages/DocumentsPage";
 import { ImagesPage } from "./pages/ImagesPage";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { hubOf } from "./lib/hubs";
-import { OPEN_TOUR, Tour } from "./components/Tour";
+import { OPEN_TOUR, OPEN_WHATS_NEW_TOUR, Tour } from "./components/Tour";
+import { WHATS_NEW_TOUR } from "./lib/tour";
 import { NotificationCenter } from "./components/NotificationCenter";
 import { notifications } from "./lib/notify";
 import { PROFILE_CHANGED, type Profile } from "./lib/account";
@@ -229,10 +230,16 @@ export default function App() {
 
   // 5.6: feature tutorial (required once on new installs; ? button or F1 anytime).
   const [tour, setTour] = useState(false);
+  const [newsTour, setNewsTour] = useState(false);
   useEffect(() => {
     const open = () => setTour(true);
+    const openNews = () => setNewsTour(true);
     window.addEventListener(OPEN_TOUR, open);
-    return () => window.removeEventListener(OPEN_TOUR, open);
+    window.addEventListener(OPEN_WHATS_NEW_TOUR, openNews);
+    return () => {
+      window.removeEventListener(OPEN_TOUR, open);
+      window.removeEventListener(OPEN_WHATS_NEW_TOUR, openNews);
+    };
   }, []);
 
   const [replay, setReplay] = useState(false);
@@ -292,6 +299,9 @@ export default function App() {
             refreshAuth();
           }}
         />
+      )}
+      {newsTour && !showTour && !showIntro && !showLogin && (
+        <Tour advanced={settings.advancedMode} steps={WHATS_NEW_TOUR} label="What's new tour" onClose={() => { setNewsTour(false); setPage("whatsnew"); }} />
       )}
       {showTour && (
         <Tour
