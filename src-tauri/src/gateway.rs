@@ -927,6 +927,20 @@ pub fn chat_cancel(streams: State<'_, Streams>, stream_id: String) -> bool {
     streams.cancel(&stream_id)
 }
 
+// ---------- 5.8 (N62): a writing style from your own sample ----------
+
+/// Describes the writing style of a sample, as instructions an AI can follow.
+#[tauri::command]
+pub async fn style_from_sample(app: AppHandle, provider_id: String, model: String, sample: String) -> AppResult<String> {
+    let sample: String = sample.chars().take(8000).collect();
+    if sample.trim().len() < 80 {
+        return Err(AppError::Invalid("Paste a longer sample (a few paragraphs you wrote).".into()));
+    }
+    let system = "You describe writing styles. Reply with ONLY 3 to 6 short imperative sentences an AI can follow to write in this style (tone, sentence length, structure, vocabulary, formatting). No preamble, no quotes from the sample.";
+    let (text, _) = one_shot(&app, "", &provider_id, &model, system, &format!("Writing sample:\n{sample}"), false).await?;
+    Ok(text.trim().chars().take(2000).collect())
+}
+
 // ---------- conversation summaries (64) ----------
 
 #[derive(Serialize)]

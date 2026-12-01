@@ -170,7 +170,82 @@ export function CanvasPanel(props: { initial: string; lang: string; providerId: 
   );
 }
 
-export const THINKING: [string, string][] = [["", "Default"], ["off", "Off"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]];
+/** 5.8 (N62): the answer without its ">> " follow-up lines, and those follow-ups. */
+export function splitFollowups(text: string): { body: string; followups: string[] } {
+  const lines = text.replace(/\s+$/, "").split(/\r?\n/);
+  const followups: string[] = [];
+  while (lines.length && /^\s*>>\s+\S/.test(lines[lines.length - 1])) followups.unshift(lines.pop()!.replace(/^\s*>>\s+/, "").trim());
+  // Streaming: a half-written ">>" line shouldn't flash in the answer.
+  if (lines.length && /^\s*>>?\s*$/.test(lines[lines.length - 1])) lines.pop();
+  return { body: lines.join("\n").replace(/\s+$/, ""), followups: followups.slice(0, 3) };
+}
+
+const STYLE_PRESETS: [string, string][] = [["normal", "Normal"], ["concise", "Concise"], ["explanatory", "Explanatory"], ["formal", "Formal"], ["casual", "Casual"]];
+interface OwnStyle { id: string; name: string; prompt: string }
+
+/** 5.8 (N62): response style for every chat (presets and your own, made from a writing sample). */
+export function StylePicker(props: { providerId: string; model: string; disabled?: boolean }) {
+  const [style, setStyle] = useState("normal");
+  const [own, setOwn] = useState<OwnStyle[]>([]);
+  const [making, setMaking] = useState(false);
+  const [name, setName] = useState("");
+  const [sample, setSample] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    invoke<Record<string, string>>("settings_get_all").then((s) => {
+      setStyle(s["chat.style"] || "normal");
+      try { setOwn(JSON.parse(s["chat.styles"] || "[]")); } catch { setOwn([]); }
+    }).catch(() => {});
+  }, []);
+  const choose = async (v: string) => {
+    if (v === "__new") { setMaking(true); return; }
+    setStyle(v);
+    await invoke("settings_set", { key: "chat.style", value: v }).catch(() => {});
+  };
+  const create = async () => {
+    setBusy(true); setErr(null);
+    try {
+      const prompt = await invoke<string>("style_from_sample", { providerId: props.providerId, model: props.model, sample });
+      const s: OwnStyle = { id: `own-${Date.now()}`, name: name.trim() || "My style", prompt };
+      const next = [...own, s];
+      await invoke("settings_set", { key: "chat.styles", value: JSON.stringify(next) });
+      setOwn(next);
+      await choose(s.id);
+      setMaking(false); setName(""); setSample("");
+    } catch (e) { setErr(errorText(e)); }
+    setBusy(false);
+  };
+  return (
+    <>
+      <label className="think-pick" title="Response style for every chat">
+        <span aria-hidden>✎</span>
+        <select value={style} disabled={props.disabled} onChange={(e) => void choose(e.target.value)} aria-label="Response style">
+          {STYLE_PRESETS.map(([v, l]) => <option key={v} value={v}>Style: {l}</option>)}
+          {own.map((s) => <option key={s.id} value={s.id}>Style: {s.name}</option>)}
+          <option value="__new">New style from my writing…</option>
+        </select>
+      </label>
+      {making && (
+        <div className="modal-backdrop" onMouseDown={() => !busy && setMaking(false)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-label="New style" onMouseDown={(e) => e.stopPropagation()} style={{ width: "min(560px, 92vw)" }}>
+            <h2>New style from your writing</h2>
+            <p className="muted small">Paste a few paragraphs you wrote. The AI in this chat describes the style once, and every AI then writes that way when you pick it.</p>
+            <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Style name, e.g. My emails" style={{ width: "100%", marginBottom: 8 }} />
+            <textarea className="input" rows={8} value={sample} onChange={(e) => setSample(e.target.value)} placeholder="Paste your writing here…" style={{ width: "100%" }} />
+            {err && <p className="small tone-warn">{err}</p>}
+            <div className="modal-actions">
+              <button className="btn" disabled={busy} onClick={() => setMaking(false)}>Cancel</button>
+              <button className="btn btn-primary" disabled={busy || sample.trim().length < 80} onClick={() => void create()}>{busy ? "Reading your style…" : "Create style"}</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export const THINKING: [string, string][] =[["", "Default"], ["off", "Off"], ["low", "Low"], ["medium", "Medium"], ["high", "High"]];
 
 /** Thinking level for this chat (how long the AI reasons before answering). */
 export function ThinkingPicker(props: { value: string; onChange: (v: string) => void; disabled?: boolean }) {

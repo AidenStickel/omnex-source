@@ -1,7 +1,7 @@
 // One chat surface. The Chat page shows one or two of these side by side;
 // each pane has its own conversation, model and stream.
 
-import { ArtifactPanel, CanvasPanel, ChatMarkdown, ThinkingPicker, VersionNav, findArtifacts } from "./ChatExtras";
+import { ArtifactPanel, CanvasPanel, ChatMarkdown, StylePicker, ThinkingPicker, VersionNav, findArtifacts, splitFollowups } from "./ChatExtras";
 import type { MessageVersion } from "../lib/api";
 import { ReadAloud } from "../pages/VoiceStudioPage";
 import { Recorder, transcribe } from "../lib/speech";
@@ -878,7 +878,8 @@ export function ChatPane(props: {
               {(() => {
                 const vs = m.role === "assistant" ? versions.filter((v) => v.anchorId === anchorOf[m.id]) : [];
                 const vi = verView[m.id] ?? vs.length;
-                const shown = vi < vs.length ? vs[vi].content : m.content;
+                const split = splitFollowups(vi < vs.length ? vs[vi].content : m.content);
+                const shown = m.role === "assistant" ? split.body : m.content;
                 if (editing?.id === m.id) {
                   return (
                     <div className="msg-edit">
@@ -891,6 +892,11 @@ export function ChatPane(props: {
                   <div className="msg-body">
                     {m.role === "assistant" ? <ChatMarkdown text={shown} messageId={m.id} onPreview={setArtifactKey} onCanvas={(text, lang) => setCanvas({ text, lang })} /> : renderInline(m.content)}
                     {m.status === "streaming" && <span className="caret" />}
+                    {m.role === "assistant" && last?.id === m.id && !busy && split.followups.length > 0 && (
+                      <div className="followups" aria-label="Suggested follow-ups">
+                        {split.followups.map((q) => <button key={q} className="chip followup" onClick={() => void send("check", { text: q })} title="Ask this next">{q}</button>)}
+                      </div>
+                    )}
                     {vs.length > 0 && m.status !== "streaming" && (
                       <VersionNav count={vs.length + 1} index={vi} onIndex={(i) => setVerView((x) => ({ ...x, [m.id]: i }))} onUse={vi < vs.length ? () => void useVersion(vs[vi], m.id) : undefined} />
                     )}
@@ -901,7 +907,7 @@ export function ChatPane(props: {
               {m.status !== "streaming" && (
                 <div className="msg-foot">
                   {m.content && (
-                    <button className="link-btn" onClick={() => void navigator.clipboard.writeText(m.content).then(() => setNotice("Copied.")).catch(() => {})} title="Copy">
+                    <button className="link-btn" onClick={() => void navigator.clipboard.writeText(m.role === "assistant" ? splitFollowups(m.content).body : m.content).then(() => setNotice("Copied.")).catch(() => {})} title="Copy">
                       ⧉ Copy
                     </button>
                   )}
@@ -1071,6 +1077,7 @@ export function ChatPane(props: {
           )}
           {props.projectName && <span className="chip static cp-project" title="New chats are saved in this project">▤ {props.projectName}</span>}
           <span className="grow" />
+          <StylePicker providerId={providerId} model={model} disabled={busy} />
           <ThinkingPicker value={thinking} onChange={(v) => void setThinkingLevel(v)} disabled={busy} />
           <ModelPicker value={modelKey} onChange={(v) => void changeModel(v)} disabled={busy || auto} />
           {!auto && (providerId === "claude-cli" || providerId === "codex-cli") && <AccountChip provider={providerId} disabled={busy} />}

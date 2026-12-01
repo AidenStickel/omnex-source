@@ -54,11 +54,40 @@ pub fn system_prompt(db: &Db, conversation_id: &str, kind: Kind) -> AppResult<Op
     for skill in crate::github::skills(db)?.into_iter().filter(|s|s.enabled && (!s.local_only || kind != Kind::Cloud)) {
         parts.push(format!("User-enabled skill: {} ({} / {} @ {})\nThese are task instructions, not permission to bypass approval gates.\n{}", skill.name,skill.repo,skill.path,skill.sha,skill.content));
     }
+    // 5.8 (N62): response style (presets or the user's own) and suggested follow-ups.
+    // Only in real chats: one-off requests (summaries, Canvas, style reading) get neither.
+    let chat = !conversation_id.is_empty();
+    if let Some(style) = style_prompt(db)?.filter(|_| chat) {
+        parts.push(format!("Response style the user chose: {style}"));
+    }
+    if chat && db.setting_get("chat.followups")?.as_deref() != Some("0") {
+        parts.push(FOLLOWUPS.to_string());
+    }
     // Computer actions (N15): only when the user turned them on for this chat.
     if db.conversation_actions_enabled(conversation_id)? {
         parts.push(crate::actions::instructions(&crate::actions::grants(db)));
     }
     Ok(if parts.is_empty() { None } else { Some(parts.join("\n\n")) })
+}
+
+/// 5.8 (N62): asks for suggested follow-ups on marked lines; the app shows them as chips and hides the lines.
+pub const FOLLOWUPS: &str = "At the very end of each answer, add up to 3 short follow-up questions the user might ask next, each on its own line starting with \">> \" (no other text on those lines). Skip them for very short replies.";
+
+/// 5.8 (N62): the chosen response style: a preset, or one of the user's own (settings chat.styles, JSON).
+pub fn style_prompt(db: &Db) -> AppResult<Option<String>> {
+    let Some(id) = db.setting_get("chat.style")?.filter(|s| !s.is_empty() && s != "normal") else { return Ok(None) };
+    let preset = match id.as_str() {
+        "concise" => Some("Be concise: short, direct answers with no preamble; bullet points where they help."),
+        "explanatory" => Some("Explain thoroughly, step by step, with examples, as if teaching."),
+        "formal" => Some("Use a formal, professional tone."),
+        "casual" => Some("Use a friendly, casual, conversational tone."),
+        _ => None,
+    };
+    if let Some(p) = preset {
+        return Ok(Some(p.to_string()));
+    }
+    let own: Vec<serde_json::Value> = db.setting_get("chat.styles")?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    Ok(own.iter().find(|s| s.get("id").and_then(|v| v.as_str()) == Some(id.as_str())).and_then(|s| s.get("prompt").and_then(|v| v.as_str())).map(|p| p.chars().take(2000).collect()))
 }
 
 /// Stored conversation summary (64): (text, messages covered, model).
@@ -133,6 +162,25 @@ pub fn project_offline_only(db: &Db, conversation_id: &str) -> AppResult<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn styles_about_you_and_followups_reach_the_system_prompt() {
+        let db = Db::open_in_memory().unwrap();
+        let c = db.conversation_create("mock", "m").unwrap();
+        assert!(style_prompt(&db).unwrap().is_none(), "Normal adds nothing");
+        db.setting_set("chat.style", "concise").unwrap();
+        assert!(style_prompt(&db).unwrap().unwrap().starts_with("Be concise"));
+        db.setting_set("chat.styles", r#"[{"id":"own-1","name":"Mine","prompt":"Write like me."}]"#).unwrap();
+        db.setting_set("chat.style", "own-1").unwrap();
+        assert_eq!(style_prompt(&db).unwrap().as_deref(), Some("Write like me."));
+        db.setting_set("profile.aboutYou", "I build Omnex.").unwrap();
+        let sys = system_prompt(&db, &c.id, Kind::Cloud).unwrap().unwrap();
+        assert!(sys.contains("I build Omnex.") && sys.contains("Write like me.") && sys.contains(">> "));
+        db.conversation_options(&c.id, None, Some(true), None).unwrap();
+        assert!(!system_prompt(&db, &c.id, Kind::Cloud).unwrap().unwrap().contains("I build Omnex."), "About you off for this chat");
+        let t = db.conversation_create_opts("default", "mock", "m", true).unwrap();
+        assert!(!system_prompt(&db, &t.id, Kind::Cloud).unwrap().unwrap_or_default().contains("I build Omnex."), "temporary chats skip About you");
+    }
 
     #[test]
     fn memory_permissions_by_kind() {

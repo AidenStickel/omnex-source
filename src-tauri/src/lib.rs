@@ -158,6 +158,7 @@ pub fn run() {
             commands::temporary_purge,
             artifacts::artifact_put,
             approvals::agent_permissions,
+            gateway::style_from_sample,
             approvals::agent_permission_decide,
             commands::conversation_rename,
             commands::conversation_set_model,
