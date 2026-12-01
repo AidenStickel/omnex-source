@@ -1,7 +1,9 @@
 // 5.6.9 (N51): live plan usage for Claude (asked live, like Claude Code's /usage) and ChatGPT (Codex's
 // saved readings): 5-hour and weekly bars with exact reset times, shown like the real apps.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { aiColor } from "../lib/aiColors";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { onAiAccountSwitched } from "../lib/accountSwitch";
 
 export interface PlanWindow { kind: string; label: string; percent: number; resetsAt: number | null; severity: string }
@@ -16,6 +18,20 @@ let last: PlanUsage[] = [];
 let timer: number | null = null;
 let busy = false;
 let offSwitch: (() => void) | null = null;
+/** 5.7 (N76): the backend pushes plan and live usage every second; polling is only the fallback. */
+export const USAGE_PUSH = "omnex://usage-live";
+let lastPush = 0;
+let pushHooked = false;
+function hookPush() {
+  if (pushHooked) return;
+  pushHooked = true;
+  void listen<{ plans: PlanUsage[] }>(USAGE_PUSH, (e) => {
+    lastPush = Date.now();
+    if (!e.payload.plans?.length) return;
+    last = e.payload.plans;
+    listeners.forEach((f) => f(last));
+  });
+}
 async function fetchPlans(force = false) {
   if (busy && !force) return; // the last check is still running
   busy = true;
@@ -35,7 +51,8 @@ export function usePlanUsage(): [PlanUsage[], () => void] {
   useEffect(() => {
     listeners.add(setV);
     if (!last.length) void fetchPlans();
-    if (timer === null) timer = window.setInterval(() => { if (!document.hidden) void fetchPlans(); }, 1_000);
+    hookPush();
+    if (timer === null) timer = window.setInterval(() => { if (!document.hidden && Date.now() - lastPush > 3_000) void fetchPlans(); }, 1_000);
     // Switching accounts anywhere shows the new account's usage at once.
     if (!offSwitch) offSwitch = onAiAccountSwitched(() => void fetchPlans(true));
     return () => {
@@ -53,7 +70,8 @@ export function resetText(ms: number | null): string {
   if (!ms) return "";
   const d = ms - Date.now();
   if (d <= 0) return "resets any moment";
-  const h = Math.floor(d / 3_600_000), m = Math.ceil((d % 3_600_000) / 60_000);
+  // Round up to whole minutes first, so 1 h 59.5 min reads "2h 0m", never "1h 60m".
+  const mins = Math.ceil(d / 60_000), h = Math.floor(mins / 60), m = mins % 60;
   if (d < 24 * 3_600_000) return `resets in ${h > 0 ? `${h}h ${m}m` : `${m}m`}`;
   return `resets ${new Date(ms).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" })}`;
 }
@@ -68,7 +86,21 @@ const tone = (s: string, p: number) => (s === "critical" || p >= 100 ? "bad" : s
 /** The window that matters most right now: the fullest one. */
 export const tightest = (u: PlanUsage | undefined) => (u?.windows.length ? [...u.windows].sort((a, b) => b.percent - a.percent)[0] : undefined);
 
-export function PlanBars(props: { usage: PlanUsage; compact?: boolean }) {
+/** 5.7 (N70): where a number came from and how old it is; it fades when older than twice its refresh time. */
+export function Fresh(props: { at: number | null | undefined; every: number; label: string }) {
+  const [, tick] = useState(0);
+  useEffect(() => { const t = window.setInterval(() => tick((n) => n + 1), 1_000); return () => window.clearInterval(t); }, []);
+  if (!props.at) return <span className="fresh waiting">{props.label} · waiting for a first reading</span>;
+  const age = Date.now() - props.at;
+  const state = age <= props.every * 2 + 2_000 ? "live" : "stale";
+  return (
+    <span className={`fresh ${state}`} title={`${props.label}. Updated ${new Date(props.at).toLocaleTimeString()}.`}>
+      <i aria-hidden />{props.label} · {ago(props.at)}
+    </span>
+  );
+}
+
+export function PlanBars(props: { usage: PlanUsage; compact?: boolean; below?: (w: PlanWindow) => ReactNode }) {
   const u = props.usage;
   return (
     <div className={"plan-bars" + (props.compact ? " compact" : "")}>
@@ -77,6 +109,7 @@ export function PlanBars(props: { usage: PlanUsage; compact?: boolean }) {
           <div className="row small"><span className="grow">{w.label}</span><strong className={`tone-${tone(w.severity, w.percent)}`}>{Math.round(w.percent)}% used</strong></div>
           <div className="plan-meter" aria-label={`${w.label}: ${Math.round(w.percent)}% used`}><i className={tone(w.severity, w.percent)} style={{ width: `${Math.min(100, Math.max(w.percent > 0 ? 2 : 0, w.percent))}%` }} /></div>
           {w.resetsAt && !props.compact && <div className="muted small">{resetText(w.resetsAt)}</div>}
+          {!props.compact && props.below?.(w)}
         </div>
       ))}
       {u.extra && (
@@ -87,7 +120,7 @@ export function PlanBars(props: { usage: PlanUsage; compact?: boolean }) {
       )}
       {!props.compact && (
         <p className="muted small plan-src">
-          {u.source === "live" ? `Live from your Claude plan${u.asOf ? `, updated ${ago(u.asOf)}` : ""}` : u.source === "files" ? `From Codex${u.asOf ? `, ${ago(u.asOf)}` : ""} · updates when you use Codex` : ""}
+          {u.source === "live" ? <Fresh at={u.asOf} every={15_000} label="Live from Anthropic" /> : u.source === "files" ? <Fresh at={u.asOf} every={3_600_000} label="From Codex logs (updates when you use Codex)" /> : ""}
           {u.plan ? ` · ${u.plan[0].toUpperCase()}${u.plan.slice(1)} plan` : ""}
         </p>
       )}
@@ -97,7 +130,7 @@ export function PlanBars(props: { usage: PlanUsage; compact?: boolean }) {
 }
 
 /** The "Your plans" card on Usage & Stats. */
-export function PlanUsageCard() {
+export function PlanUsageCard(props: { below?: (u: PlanUsage, w: PlanWindow) => ReactNode } = {}) {
   const [plans, refresh] = usePlanUsage();
   if (!plans.length) return null;
   return (
@@ -106,9 +139,9 @@ export function PlanUsageCard() {
       <p className="muted small">How much of your Claude and ChatGPT plans you've used, the same numbers the real apps show. A window at 100% counts down to its exact reset, and queued tasks wait for it.</p>
       <div className="plan-grid">
         {plans.map((u) => (
-          <div key={u.providerId} className="plan-col">
+          <div key={u.providerId} className="plan-col" style={{ ["--ai" as string]: aiColor(u.providerId) }}>
             <strong>{u.label}</strong>
-            <PlanBars usage={u} />
+            <PlanBars usage={u} below={props.below ? (w) => props.below!(u, w) : undefined} />
           </div>
         ))}
       </div>

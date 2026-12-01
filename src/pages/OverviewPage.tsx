@@ -13,6 +13,7 @@ import { briefingText, buildBriefing, digestPrompt, PREFILL_COMPOSER } from "../
 import { MiniBars, StatStrip, StoreTile, Widget, WidgetLine } from "../components/Store";
 import { useGreeting } from "../lib/greeting";
 import { resetText, tightest, usePlanUsage } from "../components/PlanUsage";
+import { DashboardWidgets } from "../components/Dashboard";
 
 type Device = { id: string; name: string; platform: string; version: string; at: number; me: boolean };
 type Doc = { id: string; title: string; updatedAt?: number; kind?: string };
@@ -25,7 +26,7 @@ const ago = (ms: number) => {
 const until = (ms: number) => {
   const d = ms - Date.now();
   if (d <= 0) return "now";
-  const h = Math.floor(d / 3_600_000), m = Math.ceil((d % 3_600_000) / 60_000);
+  const mins = Math.ceil(d / 60_000), h = Math.floor(mins / 60), m = mins % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 };
 const compact = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)}k` : String(n));
@@ -102,6 +103,9 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
         { value: devices.length ? `${liveDevices} / ${devices.length}` : "1", label: "devices online", note: devices.length ? "synced" : "this computer", tone: "ok", onClick: () => go("settings") },
         { value: compact(info?.db.conversations ?? convs.length), label: "conversations", note: `${compact(info?.db.messages ?? 0)} messages`, tone: "muted", onClick: () => go("chat") },
       ]} />
+
+      {/* 5.7 (feature 28): your own dashboard of live widgets. */}
+      <DashboardWidgets onNavigate={onNavigate} />
 
       <div className="cc-grid">
         <div className="cc-col">

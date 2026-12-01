@@ -16,7 +16,8 @@ export interface Hub {
 export const HUBS: Hub[] = [
   { id: "overview", label: "Overview", icon: "◈" },
   { id: "chat", label: "AI Chat", icon: "✦" },
-  // 5.6.11: Messages is hidden everywhere until the owner decides what it should be (page code kept in MessagesPage.tsx).
+  // 5.6.11: Messages was hidden; 5.7 (N74) gives the spot to the Inbox (everything that needs you).
+  { id: "inbox", label: "Inbox", icon: "📥" },
   { id: "projects", label: "Projects", icon: "▤" },
   { id: "documents", label: "Documents", icon: "✎" },
   {

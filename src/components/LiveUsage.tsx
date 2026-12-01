@@ -2,8 +2,9 @@
 // from the session logs Claude Code and Codex write on this computer (live_usage.rs).
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { onAiAccountSwitched } from "../lib/accountSwitch";
-import { ago } from "./PlanUsage";
+import { ago, USAGE_PUSH } from "./PlanUsage";
 
 export interface Tokens { input: number; output: number; cacheRead: number; cacheWrite: number; reasoning: number; total: number }
 export interface LiveSession {
@@ -15,6 +16,7 @@ export interface LiveUsage {
   today: Tokens; turnsToday: number; sessionsToday: number; modelsToday: [string, number][];
   lastMinute: number; perMinute: number[]; lastActivity: number | null; streaming: boolean;
   current: LiveSession | null; asOf: number;
+  modelTokens?: [string, Tokens][];
 }
 
 const listeners = new Set<(v: LiveUsage[]) => void>();
@@ -22,6 +24,18 @@ let last: LiveUsage[] = [];
 let timer: number | null = null;
 let busy = false;
 let offSwitch: (() => void) | null = null;
+let lastPush = 0;
+let pushHooked = false;
+function hookPush() {
+  if (pushHooked) return;
+  pushHooked = true;
+  void listen<{ live: LiveUsage[] }>(USAGE_PUSH, (e) => {
+    lastPush = Date.now();
+    if (!e.payload.live?.length) return;
+    last = e.payload.live;
+    listeners.forEach((f) => f(last));
+  });
+}
 async function fetchLive() {
   if (busy) return;
   busy = true;
@@ -40,7 +54,8 @@ export function useLiveUsage(): LiveUsage[] {
   useEffect(() => {
     listeners.add(setV);
     if (!last.length) void fetchLive();
-    if (timer === null) timer = window.setInterval(() => { if (!document.hidden) void fetchLive(); }, 1_000);
+    hookPush();
+    if (timer === null) timer = window.setInterval(() => { if (!document.hidden && Date.now() - lastPush > 3_000) void fetchLive(); }, 1_000);
     if (!offSwitch) offSwitch = onAiAccountSwitched(() => void fetchLive());
     return () => {
       listeners.delete(setV);
@@ -123,6 +138,7 @@ export function LiveBlock(props: { live: LiveUsage; detailed?: boolean }) {
             <span>Input {fmtTokens(l.today.input)}</span>
             <span>Output {fmtTokens(l.today.output)}</span>
             <span>Cache read {fmtTokens(l.today.cacheRead)}</span>
+            {l.today.input + l.today.cacheRead + l.today.cacheWrite > 0 && <span title="Share of input served from the prompt cache (cheaper and faster)">Cache hit {Math.round((l.today.cacheRead / (l.today.input + l.today.cacheRead + l.today.cacheWrite)) * 100)}%</span>}
             {l.today.cacheWrite > 0 && <span>Cache write {fmtTokens(l.today.cacheWrite)}</span>}
             {l.today.reasoning > 0 && <span>Reasoning {fmtTokens(l.today.reasoning)}</span>}
             <span>{l.sessionsToday} session{l.sessionsToday === 1 ? "" : "s"} today</span>

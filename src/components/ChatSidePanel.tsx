@@ -12,8 +12,8 @@ const go = (page: string) => window.dispatchEvent(new CustomEvent(NAVIGATE, { de
 function until(ms: number): string {
   const d = ms - Date.now();
   if (d <= 0) return "any moment";
-  const h = Math.floor(d / 3_600_000);
-  const m = Math.ceil((d % 3_600_000) / 60_000);
+  const h = Math.floor(Math.ceil(d / 60_000) / 60);
+  const m = Math.ceil(d / 60_000) % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 const kb = (b: number) => (b >= 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);

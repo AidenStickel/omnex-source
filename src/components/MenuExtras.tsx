@@ -2,6 +2,9 @@
 // colored spaces (#4) with quick space tiles, a workspace switcher (#3) for connected accounts and the
 // local offline workspace, and live plan usage (#8) at the bottom.
 import { useEffect, useRef, useState } from "react";
+import { listen } from "@tauri-apps/api/event";
+import { HUBS } from "../lib/hubs";
+import { NOTIFICATION_EVENT, notifications } from "../lib/notify";
 import { errorText } from "../lib/api";
 import { account, PROFILE_CHANGED, type Profile } from "../lib/account";
 import { onAiAccountSwitched, switchAiAccount } from "../lib/accountSwitch";
@@ -12,23 +15,65 @@ import type { Page } from "./Sidebar";
 
 /** One color per area of the app (colored spaces). */
 export const SPACE_COLOR: Partial<Record<Page, string>> = {
-  overview: "#a78bfa", chat: "#8b6cf6", messages: "#60a5fa", projects: "#f472b6", documents: "#fb923c",
+  overview: "#a78bfa", chat: "#8b6cf6", messages: "#60a5fa", inbox: "#fda4af", projects: "#f472b6", documents: "#fb923c",
   automation: "#2dd4bf", usage: "#fbbf24", connections: "#34d399", installs: "#c084fc", studio: "#94a3b8",
   accounts: "#5eead4", settings: "#cbd5e1", whatsnew: "#f9a8d4", developer: "#94a3b8",
 };
 
-/** Quick space tiles under the workspace switcher. */
+/** 5.7 (N84): one line on what lives in each place (menu tooltips). */
+export const SPACE_INFO: Partial<Record<Page, string>> = {
+  overview: "your dashboard: live meters, agents, forecasts and what needs you", chat: "chat with every AI, side by side", inbox: "approvals, agents waiting for you, finished runs and alerts",
+  projects: "projects with their own instructions, memory and files", documents: "documents with tracked AI edits", automation: "queue, autopilot and visual workflows",
+  usage: "plan limits, live tokens, forecasts, value and data health", connections: "local AI and connected apps", installs: "apps, AI models and skills to install",
+  accounts: "Claude, ChatGPT, GitHub and Omnex accounts", settings: "everything you can change, with search", whatsnew: "what changed in each update",
+};
+
+const TILE_KEY = "omnex.quickTiles";
+const DEFAULT_TILES: Page[] = ["chat", "inbox", "automation", "usage"];
+
+/** Quick space tiles under the workspace switcher. 5.7 (N84): pick your own four with ✎. */
 export function SpaceTiles(props: { page: Page; onNavigate: (p: Page) => void }) {
-  const spaces: [Page, string, string][] = [["chat", "✦", "AI Chat"], ["projects", "▤", "Projects"], ["automation", "⟳", "Automation"], ["usage", "▥", "Usage & Stats"]];
+  const [tiles, setTiles] = useState<Page[]>(() => { try { const v = JSON.parse(localStorage.getItem(TILE_KEY) || "null"); if (Array.isArray(v) && v.length) return v; } catch { /* default */ } return DEFAULT_TILES; });
+  const [editing, setEditing] = useState(false);
+  const hub = (id: Page) => HUBS.find((h) => h.id === id);
+  const save = (v: Page[]) => { setTiles(v); localStorage.setItem(TILE_KEY, JSON.stringify(v)); };
+  const toggle = (id: Page) => save(tiles.includes(id) ? tiles.filter((t) => t !== id) : tiles.length >= 4 ? [...tiles.slice(1), id] : [...tiles, id]);
   return (
-    <div className="space-tiles" role="group" aria-label="Quick spaces">
-      {spaces.map(([id, icon, label]) => (
-        <button key={id} className={"space-tile" + (props.page === id ? " on" : "")} style={{ ["--c" as string]: SPACE_COLOR[id] }} onClick={() => props.onNavigate(id)} title={label} aria-label={label}>
-          {icon}
-        </button>
-      ))}
+    <div className="space-tiles-wrap">
+      <div className="space-tiles" role="group" aria-label="Quick spaces">
+        {tiles.map((id) => { const h = hub(id); if (!h) return null; return (
+          <button key={id} className={"space-tile" + (props.page === id ? " on" : "")} style={{ ["--c" as string]: SPACE_COLOR[id] }} onClick={() => props.onNavigate(id)} title={`${h.label}${SPACE_INFO[id] ? `: ${SPACE_INFO[id]}` : ""}`} aria-label={h.label}>
+            {h.icon}
+          </button>
+        ); })}
+        <button className={"space-tile edit" + (editing ? " on" : "")} onClick={() => setEditing((e) => !e)} title="Choose your quick tiles" aria-label="Choose your quick tiles" aria-expanded={editing}>✎</button>
+      </div>
+      {editing && (
+        <div className="tile-picker" role="group" aria-label="Pick up to four quick tiles">
+          <small>Pick up to four</small>
+          {HUBS.map((h) => (
+            <label key={h.id} className="tp-item" style={{ ["--c" as string]: SPACE_COLOR[h.id] }}>
+              <input type="checkbox" checked={tiles.includes(h.id)} onChange={() => toggle(h.id)} /><span className="tp-ico">{h.icon}</span>{h.label}
+            </label>
+          ))}
+          <button className="btn btn-sm" onClick={() => setEditing(false)}>Done</button>
+        </div>
+      )}
     </div>
   );
+}
+
+/** 5.7 (N74): unread count for the Inbox in the menu. */
+export function useInboxUnread(): number {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const load = () => void notifications.unread().then(setN).catch(() => {});
+    load();
+    const un = listen(NOTIFICATION_EVENT, load);
+    const t = window.setInterval(load, 15_000);
+    return () => { void un.then((f) => f()); window.clearInterval(t); };
+  }, []);
+  return n;
 }
 
 const shortName = (a: AiAccount) => (a.id ? a.label : a.email?.split("@")[0] || "This computer");
@@ -50,6 +95,12 @@ export function WorkspaceSwitcher(props: { offline: boolean; onToggleOffline: ()
       window.clearTimeout(t); t = window.setTimeout(() => setFlash(null), 3000);
     });
     return () => { off(); window.clearTimeout(t); };
+  }, []);
+  // 5.7 (N84): Ctrl+Alt+A opens the account switcher from anywhere.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "a") { e.preventDefault(); setOpen((o) => !o); } };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
   }, []);
   useEffect(() => {
     const load = () => void account.profile().then(setProfile).catch(() => {});
@@ -104,7 +155,7 @@ export function WorkspaceSwitcher(props: { offline: boolean; onToggleOffline: ()
 
   return (
     <div className="ws-wrap" ref={box}>
-      <button className={"ws-card" + (props.offline ? " offline" : "") + (flash ? " flash" : "")} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} title="Switch account or go to your local (offline) workspace">
+      <button className={"ws-card" + (props.offline ? " offline" : "") + (flash ? " flash" : "")} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} title="Switch account or go to your local (offline) workspace (Ctrl+Alt+A)">
         <span className="ws-av" aria-hidden>{profile?.avatar ? <img src={profile.avatar} alt="" /> : (name || "O").charAt(0).toUpperCase()}</span>
         <span className="ws-text">
           <b>{name ? `${name}'s Omnex` : "Omnex"}</b>

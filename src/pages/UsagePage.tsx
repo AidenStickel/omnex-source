@@ -6,7 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { api, center, NAVIGATE, type ProviderUsage } from "../lib/api";
 import { NOTIFICATION_EVENT } from "../lib/notify";
 import { Countdown } from "../components/NotificationCenter";
-import { PlanUsageCard } from "../components/PlanUsage";
+import { AlertsCard, DataHealthCard, downloadCsv, ExportCard, LocalAiCard, PlansWithPace, ResetCalendar, SideBySideAccounts, ValueCard, VoiceCreditsCard } from "../components/Insights";
 import { LiveUsageCard } from "../components/LiveUsage";
 
 const KIND_LABEL: Record<string, string> = { cloud: "Cloud AI", local: "Local AI", mock: "Test", subscription: "Subscription" };
@@ -39,8 +39,18 @@ export function UsagePage() {
         When an AI runs out of usage (Claude Code, Codex or an API key), Omnex shows when it comes back and counts down live. Queued tasks
         wait and resume automatically.
       </p>
-      <PlanUsageCard />
+      {/* 5.7: plans with pace forecasts, accounts side by side, resets, live tokens, value, local AI, voice, alerts, data health. */}
+      <PlansWithPace />
+      <SideBySideAccounts />
+      <div className="usage-two">
+        <ResetCalendar />
+        <ValueCard />
+      </div>
       <LiveUsageCard />
+      <div className="usage-two">
+        <LocalAiCard />
+        <VoiceCreditsCard />
+      </div>
       {waiting.length === 0 && (
         <div className="card">
           <h3>✓ Everything is available</h3>
@@ -87,7 +97,7 @@ export function UsagePage() {
       ))}
       {available.length > 0 && (
         <div className="card">
-          <h3>Available</h3>
+          <div className="row"><h3 className="grow">Available</h3><button className="btn btn-sm btn-ghost" onClick={() => downloadCsv("omnex-usage-by-ai.csv", [["AI", "Kind", "Requests today", "Tokens today", "Requests this month", "Tokens this month"], ...available.map((r) => [r.label, r.kind, r.requestsToday, r.tokensToday, r.requestsMonth, r.tokensMonth])])}>⭳ CSV</button></div>
           <table className="table">
             <thead>
               <tr>
@@ -126,6 +136,11 @@ export function UsagePage() {
           </label>
         </div>
       )}
+      <div className="usage-two">
+        <AlertsCard />
+        <ExportCard />
+      </div>
+      <DataHealthCard />
     </div>
   );
 }

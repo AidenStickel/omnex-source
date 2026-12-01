@@ -18,8 +18,8 @@ function startOfToday(): number {
 function until(ms: number): string {
   const d = ms - Date.now();
   if (d <= 0) return "now";
-  const h = Math.floor(d / 3_600_000);
-  const m = Math.ceil((d % 3_600_000) / 60_000);
+  const h = Math.floor(Math.ceil(d / 60_000) / 60);
+  const m = Math.ceil(d / 60_000) % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 

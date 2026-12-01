@@ -334,6 +334,10 @@ pub fn value_rows(totals: &[(String, String, String, f64)]) -> Vec<ValueRow> {
     v
 }
 
+/// API list price per 1M tokens (input, output) for a subscription model, for the cost line under chat answers.
+#[tauri::command]
+pub fn model_list_price(ai: String, model: String) -> Option<(f64, f64)> { list_price(&ai, &model) }
+
 /// What the subscription usage since `from` would have cost at API list prices, per account and model.
 #[tauri::command]
 pub fn plan_value(db: State<'_, Db>, from: i64) -> AppResult<Vec<ValueRow>> {
@@ -346,9 +350,23 @@ pub fn plan_value(db: State<'_, Db>, from: i64) -> AppResult<Vec<ValueRow>> {
 /// (resolution, time, ai, account, metric, sum, max, last, count)
 type ExportRow = (String, i64, String, String, String, f64, f64, f64, i64);
 
-/// Writes the usage history (all three tables) as CSV or JSON to `path` (chosen in a save dialog).
+/// Asks where to save, then writes the whole usage history as CSV or JSON. None if the person cancels.
 #[tauri::command]
-pub fn metrics_export(db: State<'_, Db>, path: String, format: String) -> AppResult<usize> {
+pub async fn metrics_export(app: AppHandle, format: String) -> AppResult<Option<(String, usize)>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri_plugin_dialog::DialogExt;
+        let ext = if format == "json" { "json" } else { "csv" };
+        let name = format!("omnex-usage-{}.{ext}", chrono::Local::now().format("%Y-%m-%d"));
+        let Some(path) = app.dialog().file().set_title("Export usage history").set_file_name(&name).add_filter(ext.to_uppercase(), &[ext]).blocking_save_file() else { return Ok(None) };
+        let path = path.into_path().map_err(|e| AppError::Invalid(e.to_string()))?;
+        let n = write_export(&app.state::<Db>(), &path.to_string_lossy(), &format)?;
+        Ok(Some((path.to_string_lossy().into_owned(), n)))
+    })
+    .await
+    .map_err(|e| AppError::Invalid(e.to_string()))?
+}
+
+fn write_export(db: &Db, path: &str, format: &str) -> AppResult<usize> {
     let rows: Vec<ExportRow> = db.with_conn(|c| {
         let mut out = Vec::new();
         for (table, sql) in [
@@ -372,7 +390,7 @@ pub fn metrics_export(db: State<'_, Db>, path: String, format: String) -> AppRes
         }
         s
     };
-    std::fs::write(&path, text).map_err(|e| AppError::Invalid(format!("Couldn't save the file: {e}")))?;
+    std::fs::write(path, text).map_err(|e| AppError::Invalid(format!("Couldn't save the file: {e}")))?;
     Ok(rows.len())
 }
 

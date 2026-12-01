@@ -152,6 +152,15 @@ pub fn codex_event(line: &str) -> Option<CodexEvent> {
     }
 }
 
+/// Some(parsed?) for lines that should carry usage; None for every other line.
+pub fn format_check(claude: bool, line: &str) -> Option<bool> {
+    if claude {
+        (line.contains("\"type\":\"assistant\"") && line.contains("\"message\"")).then(|| claude_turn(line).is_some() || line.contains("\"output_tokens\":0"))
+    } else {
+        line.contains("\"token_count\"").then(|| codex_event(line).is_some() || line.contains("\"info\":null"))
+    }
+}
+
 /// Claude's context window: 200k, unless the turn already holds more (then it's a 1M-context session).
 pub fn claude_window(model: Option<&str>, used: u64) -> u64 {
     if used > 200_000 || model.is_some_and(|m| m.contains("1m")) { 1_000_000 } else { 200_000 }
@@ -317,6 +326,8 @@ fn poll(provider: &'static str) -> LiveUsage {
         t.walked_at = now;
     }
     let Tracker { files, agg, newest_write, .. } = t;
+    // 5.7 (N75): lines that look like usage records but don't parse mean the CLI changed its log format.
+    let (mut candidates, mut parsed) = (0u32, 0u32);
     for (path, acc) in files.iter_mut() {
         let Ok(m) = std::fs::metadata(path) else { continue };
         *newest_write = (*newest_write).max(mtime_ms(&m));
@@ -324,8 +335,12 @@ fn poll(provider: &'static str) -> LiveUsage {
         let Some(text) = read_new(path, &mut acc.offset, m.len()) else { continue };
         let session_id = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
         for line in text.lines() {
+            if let Some(ok) = format_check(claude, line) { candidates += 1; parsed += ok as u32; }
             if claude { apply_claude(acc, agg, &session_id, line, midnight) } else { apply_codex(acc, agg, &session_id, line, midnight) }
         }
+    }
+    if candidates >= 20 && parsed == 0 {
+        crate::metrics::fail(if claude { "claude-logs" } else { "codex-logs" }, &format!("{}'s log format seems to have changed: Omnex couldn't read {candidates} usage lines. Update Omnex, or report it with Feedback.", if claude { "Claude Code" } else { "Codex" }));
     }
     let minute = now / 60_000;
     agg.minutes.retain(|m, _| *m > minute - 30);
@@ -481,6 +496,16 @@ mod tests {
             let c = u.current.as_ref();
             println!("{p}: available={} today={} turns={} sessions={} ctx={:?}/{:?} model={:?} streaming={} first read {:?}, next {:?}", u.available, u.today.total, u.turns_today, u.sessions_today, c.map(|c| c.context_used), c.and_then(|c| c.context_window), c.and_then(|c| c.model.clone()), u.streaming, first, t.elapsed());
         }
+    }
+
+    #[test]
+    fn format_alarm_spots_unreadable_usage_lines() {
+        let good = claude_line("m1", "2026-12-01T10:00:00Z", 10, 5, 3, false);
+        assert_eq!(format_check(true, &good), Some(true));
+        let renamed = good.replace("\"usage\"", "\"tokenUsage\"");
+        assert_eq!(format_check(true, &renamed), Some(false));
+        assert_eq!(format_check(true, r#"{"type":"user","message":{}}"#), None);
+        assert_eq!(format_check(false, r#"{"type":"event_msg","payload":{"type":"token_count","info":null}}"#), Some(true));
     }
 
     #[test]

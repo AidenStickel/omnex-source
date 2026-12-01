@@ -25,7 +25,7 @@ const n = (x: number) => (x >= 1e6 ? `${(x / 1e6).toFixed(1)}M` : x >= 1e4 ? `${
 const until = (ms: number) => {
   const d = ms - Date.now();
   if (d <= 0) return "now";
-  const h = Math.floor(d / 3_600_000), m = Math.ceil((d % 3_600_000) / 60_000);
+  const h = Math.floor(Math.ceil(d / 60_000) / 60), m = Math.ceil(d / 60_000) % 60;
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 };
 const ago = (ms: number) => {

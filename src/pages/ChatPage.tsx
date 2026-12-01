@@ -1,3 +1,4 @@
+import { aiLook } from "../lib/aiColors";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChatPane, DEFAULT_MODEL } from "../components/ChatPane";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -57,14 +58,6 @@ function readPins(): string[] {
   }
 }
 /** 5.6.10 new look: each chat shows a colored avatar for its AI (slim-rail design). */
-const AI_LOOK: Record<string, [string, string]> = {
-  "claude-cli": ["C", "#a78bfa"], anthropic: ["C", "#a78bfa"], "codex-cli": ["G", "#2dd4bf"], openai: ["G", "#2dd4bf"],
-  gemini: ["G", "#60a5fa"], openrouter: ["R", "#f472b6"], mistral: ["M", "#fb923c"], deepseek: ["D", "#38bdf8"],
-  ollama: ["L", "#fbbf24"], lmstudio: ["L", "#fbbf24"], mock: ["T", "#94a3b8"],
-};
-function aiLook(providerId: string): [string, string] {
-  return AI_LOOK[providerId] ?? [providerId.charAt(0).toUpperCase() || "?", "#c084fc"];
-}
 function shortAgo(ms: number) {
   const m = Math.round((Date.now() - ms) / 60000);
   if (m < 1) return "now";
@@ -75,7 +68,7 @@ function shortAgo(ms: number) {
 }
 function untilText(ms: number) {
   const d = ms - Date.now();
-  const h = Math.floor(d / 3_600_000), m = Math.max(1, Math.ceil((d % 3_600_000) / 60_000));
+  const h = Math.floor(Math.ceil(d / 60_000) / 60), m = Math.max(1, Math.ceil(d / 60_000) % 60);
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
@@ -96,7 +89,11 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
   const [sendBoth, setSendBoth] = useState(false);
   const [filter, setFilter] = useState("");
   const [hits, setHits] = useState<SearchHit[] | null>(null);
-  const [confirm, setConfirm] = useState<{ kind: "one"; conv: Conversation } | { kind: "all" } | null>(null);
+  const [confirm, setConfirm] = useState<{ kind: "one"; conv: Conversation } | { kind: "all" } | { kind: "many"; ids: string[] } | null>(null);
+  // 5.7 (N52): select several chats (click, Shift-click for a range, Select all) and delete them together.
+  const [selecting, setSelecting] = useState(false);
+  const [sel, setSel] = useState<Set<string>>(new Set());
+  const lastPick = useRef<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
   const [pins, setPins] = useState<string[]>(readPins);
@@ -273,6 +270,20 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
     }
   }
 
+  /** Click toggles one chat; Shift-click selects the range from the last one picked. */
+  function pick(id: string, range: boolean) {
+    setSel((cur) => {
+      const next = new Set(cur);
+      const ids = visible.map((c) => c.id);
+      const a = lastPick.current ? ids.indexOf(lastPick.current) : -1;
+      const b = ids.indexOf(id);
+      if (range && a >= 0 && b >= 0) { for (const x of ids.slice(Math.min(a, b), Math.max(a, b) + 1)) next.add(x); }
+      else if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+    lastPick.current = id;
+  }
+
   async function doDelete() {
     if (!confirm) return;
     try {
@@ -280,6 +291,12 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
         await api.conversationDelete(confirm.conv.id);
         await notifyConversationsChanged({ deletedIds: [confirm.conv.id] });
         setNotice(`Deleted "${confirm.conv.title}".`);
+      } else if (confirm.kind === "many") {
+        for (const id of confirm.ids) await api.conversationDelete(id);
+        await notifyConversationsChanged({ deletedIds: confirm.ids });
+        setNotice(`Deleted ${confirm.ids.length} conversation${confirm.ids.length === 1 ? "" : "s"}.`);
+        setSel(new Set());
+        setSelecting(false);
       } else {
         const ids = conversations.map((c) => c.id);
         const n = await api.conversationDeleteAll();
@@ -438,7 +455,22 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
             ))}
           </ul>
         ) : (
-          <ul className="conv-items">
+          <>
+          {visible.length > 0 && (
+            <div className="cl-select-bar">
+              {selecting ? (
+                <>
+                  <button className="btn btn-ghost btn-sm" onClick={() => setSel(sel.size === visible.length ? new Set() : new Set(visible.map((c) => c.id)))}>{sel.size === visible.length ? "Select none" : "Select all"}</button>
+                  <span className="grow" />
+                  <button className="btn btn-sm danger-text" disabled={!sel.size} onClick={() => setConfirm({ kind: "many", ids: [...sel] })}>Delete{sel.size ? ` ${sel.size}` : ""}</button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => { setSelecting(false); setSel(new Set()); }}>Cancel</button>
+                </>
+              ) : (
+                <button className="btn btn-ghost btn-sm" onClick={() => setSelecting(true)} title="Select several chats to delete them together">☑ Select</button>
+              )}
+            </div>
+          )}
+          <ul className={"conv-items" + (selecting ? " selecting" : "")}>
             {visible.length === 0 && <li className="muted conv-empty">No conversations yet.</li>}
             {visible.map((c, idx) => {
               const openIn = panes.findIndex((p) => p.conversationId === c.id);
@@ -447,7 +479,8 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
               return (
                 <Fragment key={c.id}>
                 {head && <li className="cl-group" aria-hidden>{group}</li>}
-                <li className={"conv-item" + (openIn >= 0 ? " open" : "")}>
+                <li className={"conv-item" + (openIn >= 0 ? " open" : "") + (sel.has(c.id) ? " picked" : "")}>
+                  {selecting && <input type="checkbox" className="conv-check" checked={sel.has(c.id)} onChange={() => {}} onClick={(e) => pick(c.id, e.shiftKey)} aria-label={`Select ${c.title}`} />}
                   {renaming?.id === c.id ? (
                     <input
                       className="input"
@@ -464,7 +497,7 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
                   ) : (
                     <button
                       className="conv-open"
-                      onClick={() => setPaneConversation(focused, c.id)}
+                      onClick={(e) => (selecting ? pick(c.id, e.shiftKey) : setPaneConversation(focused, c.id))}
                       onDoubleClick={() => setRenaming({ id: c.id, title: c.title })}
                       title="Open (double-click to rename)"
                     >
@@ -495,6 +528,7 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
               );
             })}
           </ul>
+          </>
         )}
         {conversations.length > 0 && settings.advancedMode && (
           <button className="btn btn-ghost btn-sm danger-text cl-delete-all" onClick={() => setConfirm({ kind: "all" })}>
@@ -584,9 +618,11 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
 
       {confirm && (
         <ConfirmDialog
-          title={confirm.kind === "one" ? "Delete conversation?" : "Delete all conversations?"}
+          title={confirm.kind === "one" ? "Delete conversation?" : confirm.kind === "many" ? `Delete ${confirm.ids.length} conversations?` : "Delete all conversations?"}
           body={
-            confirm.kind === "one"
+            confirm.kind === "many"
+              ? `${confirm.ids.map((id) => conversations.find((c) => c.id === id)?.title ?? "Untitled").slice(0, 5).map((t) => `"${t}"`).join(", ")}${confirm.ids.length > 5 ? ` and ${confirm.ids.length - 5} more` : ""} will be permanently deleted with their messages. This cannot be undone.`
+              : confirm.kind === "one"
               ? `"${confirm.conv.title}" and its ${confirm.conv.messageCount} messages will be permanently deleted. This cannot be undone.`
               : `All ${conversations.length} conversations in every project, and their messages, will be permanently deleted. This cannot be undone.`
           }

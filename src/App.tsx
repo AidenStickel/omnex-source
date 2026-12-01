@@ -34,6 +34,7 @@ import { StoragePage } from "./pages/StoragePage";
 import { WhatsNewPage } from "./pages/WhatsNewPage";
 import { LoginPage } from "./pages/LoginPage";
 import { UsagePage } from "./pages/UsagePage";
+import { InboxPage } from "./pages/InboxPage";
 import { RoadmapPage } from "./pages/RoadmapPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ServerGuidePage } from "./pages/ServerGuidePage";
@@ -54,8 +55,8 @@ const SECONDARY = new URLSearchParams(window.location.search).get("window") === 
 export default function App() {
   const { settings, loaded, set } = useSettings();
   const [page, setPage] = useState<Page>(SECONDARY ? "chat" : "overview");
-  // 5.6.11: Messages is hidden everywhere (owner); any old link to it lands on the Overview.
-  useEffect(() => { if (page === "messages") setPage("overview"); }, [page]);
+  // 5.6.11 hid Messages; 5.7 (N74) sends any old link to it to the Inbox.
+  useEffect(() => { if (page === "messages") setPage("inbox"); }, [page]);
   const [version, setVersion] = useState("");
   const [introDone, setIntroDone] = useState(SECONDARY);
   const [unreadNews, setUnreadNews] = useState(false);
@@ -390,6 +391,7 @@ export default function App() {
           )}
           {page === "whatsnew" && <WhatsNewPage version={version} />}
           {page === "usage" && <UsagePage />}
+          {page === "inbox" && <InboxPage />}
           {page === "roadmap" && <RoadmapPage version={version} />}
           {page === "profile" && <ProfilePage />}
           {page === "server" && <ServerGuidePage />}

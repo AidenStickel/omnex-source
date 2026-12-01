@@ -2,13 +2,14 @@ import { GlassRing } from "./GlassRing";
 import { NotifyButtons } from "./NotifyButtons";
 import { HUBS, NEWS_HUB, visibleHubs } from "../lib/hubs";
 import { TourButton } from "./Tour";
-import { MenuUsage, SPACE_COLOR, SpaceTiles, WorkspaceSwitcher } from "./MenuExtras";
+import { MenuUsage, SPACE_COLOR, SPACE_INFO, SpaceTiles, useInboxUnread, WorkspaceSwitcher } from "./MenuExtras";
 
 export type Page =
   | "overview"
   | "chat"
   | "multi"
   | "messages"
+  | "inbox"
   | "projects"
   | "automation"
   | "models"
@@ -84,6 +85,7 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
   const extra: { id: Page; label: string; icon: string }[] = [{ id: NEWS_HUB.id, label: NEWS_HUB.label, icon: NEWS_HUB.icon }];
   if (props.devMode) extra.push({ id: "developer", label: "Developer tools", icon: "⌘" });
   const main = visibleHubs(props.advanced);
+  const inboxUnread = useInboxUnread();
 
   const item = (n: { id: Page; label: string; icon: string }, idx?: number) => (
     <button
@@ -93,13 +95,14 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
       aria-current={props.page === n.id ? "page" : undefined}
       aria-label={n.label}
       onClick={() => props.onNavigate(n.id)}
-      title={idx !== undefined && idx < 9 ? `${n.label} (Ctrl+${idx + 1})` : n.label}
+      title={`${n.label}${SPACE_INFO[n.id] ? `: ${SPACE_INFO[n.id]}` : ""}${idx !== undefined && idx < 9 ? ` (Ctrl+${idx + 1})` : ""}`}
     >
       <span className="nav-icon" aria-hidden>
         {n.icon}
       </span>
       {!rail && <span>{n.label}</span>}
       {n.id === "whatsnew" && props.hasUnreadNews && <span className="dot" aria-label="new" />}
+      {n.id === "inbox" && inboxUnread > 0 && <span className="nav-count" aria-label={`${inboxUnread} unread`}>{inboxUnread > 99 ? "99+" : inboxUnread}</span>}
     </button>
   );
 

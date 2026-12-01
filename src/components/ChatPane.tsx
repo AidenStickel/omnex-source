@@ -845,6 +845,7 @@ export function ChatPane(props: {
                   {m.role === "assistant" && (m.outputTokens !== null || m.costUsd !== null) && (
                   <span className="msg-usage" title="Input / output tokens reported by the provider">
                     {formatTokens(m.inputTokens)} in · {formatTokens(m.outputTokens)} out · {formatUsd(m.costUsd)}
+                    <ApiValue provider={m.providerId ?? providerId} model={m.model ?? model} input={m.inputTokens} output={m.outputTokens} />
                   </span>
                 )}
                 </div>
@@ -1050,4 +1051,20 @@ export function ChatPane(props: {
       )}
     </section>
   );
+}
+
+// 5.7 (N73): subscription answers cost nothing extra, so show what they would cost at API list prices.
+const PRICE_CACHE = new Map<string, Promise<[number, number] | null>>();
+function ApiValue(props: { provider: string; model: string; input: number | null; output: number | null }) {
+  const [p, setP] = useState<[number, number] | null>(null);
+  const sub = props.provider === "claude-cli" || props.provider === "codex-cli";
+  useEffect(() => {
+    if (!sub || !props.model) return;
+    const key = props.provider + "|" + props.model;
+    if (!PRICE_CACHE.has(key)) PRICE_CACHE.set(key, invoke<[number, number] | null>("model_list_price", { ai: props.provider, model: props.model }).catch(() => null));
+    void PRICE_CACHE.get(key)!.then(setP);
+  }, [sub, props.provider, props.model]);
+  if (!sub || !p) return null;
+  const usd = ((props.input ?? 0) * p[0] + (props.output ?? 0) * p[1]) / 1_000_000;
+  return <span title="What this answer would cost at API list prices; your subscription covers it."> · ≈{formatUsd(usd)} API value</span>;
 }
