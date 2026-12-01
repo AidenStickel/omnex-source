@@ -402,8 +402,8 @@ export function ChatPane(props: {
 
   // 5.8: versions change when an answer finishes (Retry keeps the old one).
   useEffect(() => {
-    if (!streamId && conversationId) api.messageVersions(conversationId).then(setVersions).catch(() => {});
-  }, [streamId, conversationId]);
+    if (!streamId && !sending && conversationId) api.messageVersions(conversationId).then(setVersions).catch(() => {});
+  }, [streamId, sending, conversationId, messages.length]);
   // 5.8: the chat's thinking level; temporary chats are removed once you move on.
   useEffect(() => setThinking(conv?.thinking ?? ""), [conv?.id, conv?.thinking]);
   useEffect(() => {
