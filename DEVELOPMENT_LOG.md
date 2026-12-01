@@ -1,3 +1,11 @@
+## 2026-11-30 — Release 5.6.10 on every platform: multiple AI accounts, Accounts page, new look; reels 2–4 posted (Claude account 2)
+
+- Owner said 'build and update', then 'Build the update for all platforms', which ends the Windows-only rule (memory feedback-windows-only-builds). The v5.6.10 macOS run 46558365805 was first cancelled, then re-run; both Mac jobs passed and publish-mac.ps1 signed and added them.
+- Published https://github.com/AidenStickel/Omnex/releases/tag/v5.6.10 (tag → 1592509) on Windows, Apple Silicon, Intel Mac, APK and server kit; latest.json has all three platforms signed. Installer SHA256 681a013868f38f24…, APK 7adf00c5a3a72f1c…. Copies in builds\5.6.10.
+- Phone app: pubspec bumped to 5.6.10+13 in c2c3bfb (after the tag; no other mobile changes since 5.6.8) and the APK was built from that commit.
+- Contents: the two 'For 5.6.10' entries below (Accounts page + multiple Claude/ChatGPT/GitHub accounts, solid panels, roomier new chat, new look menu/chat list, animated new-chat logo).
+- Instagram @omnexapp (owner asked): reels 2 (calm), 3 (professional) and 4 (trailer) posted through Claude in Chrome with their captions from docs/social/reels-plan-and-captions.md, hashtag sets B+#aesthetic, B+#aiautomation and C, Meta's AI label on, full 9:16 frame. The profile now has 4 reels. Uploads used *-narrated-ig.mp4 re-encodes (~2.2 Mb/s, faststart; local only). Bio link and pinning still need the phone app.
+
 ## 2026-11-30 — For 5.6.10 (not built yet): new look for the menu and chat list, animated logo (Claude account 2)
 
 - Owner picked a mix of docs/menu-chat-designs: colored spaces (#4) for the menu, workspace switcher (#3), live usage (#8) at the bottom of the menu, slim icon rail (#2) style for the chat list. Still committed only; owner is adding more before 5.6.10 is built.
