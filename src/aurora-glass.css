@@ -1,7 +1,7 @@
 /* 5.6.6: Aurora Glass, rebuilt on the store design (owner's pick: look 03 in docs/theme-looks).
    Frosted glass panels over a slow aurora (violet, teal, pink), a floating icon rail, rounder
    cards and a violet-to-teal accent. Same theme id ("aurora"), so anyone using it gets the new look.
-   "Reduce transparency" (Settings → Appearance) still turns every panel solid. */
+   5.6.10: panels are solid by default; Settings → Appearance → "See-through glass panels" turns the glass on. */
 
 :root[data-theme="aurora"] {
   --bg: #0d0b1f;
@@ -182,3 +182,12 @@
 .aurora-level span { padding: 7px 10px; font-size: 12.5px; }
 .aurora-level.on { border-color: var(--accent-soft); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-soft) 60%, transparent); }
 .aurora-level:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+/* 5.6.10: popups, dialogs, menus and toasts are always solid, even with see-through glass panels on
+   (owner: see-through popups were hard to read over chat text). Solid panels are the default. */
+:root[data-theme="aurora"] { --popup-bg: #1b1736; }
+:root[data-theme="aurora"] :is(.modal, .ho-dialog, .fb-dialog, .update-modal, .tour-card, .notif-panel, .toast, .popover, .cw-menu, .conn-menu, .conn-menu-list, .wb-menu-pop, .halo-card, .studio-review) {
+  background: var(--popup-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+:root[data-theme="aurora"] :is(.modal-backdrop, .ho-backdrop) { background: rgba(4, 3, 10, 0.72); }

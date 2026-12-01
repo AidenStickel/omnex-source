@@ -1045,10 +1045,10 @@ export function SettingsPage(props: {
           <label className="row toggle">
             <input
               type="checkbox"
-              checked={settings.reduceTransparency}
-              onChange={(e) => void set("reduceTransparency", e.target.checked)}
+              checked={settings.glassPanels}
+              onChange={(e) => void set("glassPanels", e.target.checked)}
             />
-            Reduce transparency (solid panels; easier to read, lighter on the GPU)
+            See-through glass panels (off = solid panels, easier to read; menus and popups always stay solid)
           </label>
         )}
       </div>

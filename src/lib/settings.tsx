@@ -20,7 +20,8 @@ export interface Settings {
   mockError: boolean;
   lastSeenVersion: string;
   activeProject: string;
-  reduceTransparency: boolean;
+  /** 5.6.10: see-through glass panels (Aurora). Off by default: panels and popups are solid (the old "Reduce transparency" look is now normal). */
+  glassPanels: boolean;
   updateLastCheck: number;
   updateSkipVersion: string;
   privacyFirewall: boolean;
@@ -46,7 +47,7 @@ const DEFAULTS: Settings = {
   mockError: false,
   lastSeenVersion: "",
   activeProject: "default",
-  reduceTransparency: false,
+  glassPanels: false,
   updateLastCheck: 0,
   updateSkipVersion: "",
   privacyFirewall: true,
@@ -69,7 +70,7 @@ const KEYS: Record<keyof Settings, string> = {
   mockError: "dev.mockError",
   lastSeenVersion: "app.lastSeenVersion",
   activeProject: "project.active",
-  reduceTransparency: "ui.reduceTransparency",
+  glassPanels: "ui.glassPanels",
   updateLastCheck: "update.lastCheck",
   updateSkipVersion: "update.skipVersion",
   privacyFirewall: "privacy.firewall",
@@ -141,10 +142,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
-    document.documentElement.dataset.reduceTransparency = settings.reduceTransparency ? "1" : "0";
+    document.documentElement.dataset.reduceTransparency = settings.glassPanels ? "0" : "1";
     document.documentElement.dataset.mode = settings.advancedMode ? "advanced" : "simple";
     document.documentElement.dataset.auroraLevel = String(settings.auroraLevel);
-  }, [settings.theme, settings.reduceTransparency, settings.advancedMode, settings.auroraLevel]);
+  }, [settings.theme, settings.glassPanels, settings.advancedMode, settings.auroraLevel]);
 
   // Cloud sync pulled settings from another computer.
   useEffect(() => {
