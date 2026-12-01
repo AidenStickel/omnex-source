@@ -250,15 +250,15 @@ pub fn helper_script(swap: bool) -> String {
     let swap_in = if swap {
         r#"
 $deadline = (Get-Date).AddSeconds(30)
-while ($true) { try { Rename-Item -LiteralPath $Real -NewName (Split-Path $Parked -Leaf) -ErrorAction Stop; break } catch { if ((Get-Date) -gt $deadline) { exit 1 }; Start-Sleep -Milliseconds 500 } }
-Rename-Item -LiteralPath $Test -NewName (Split-Path $Real -Leaf)
+while ($true) { try { Move-Item -LiteralPath $Real -Destination $Parked -ErrorAction Stop; break } catch { if ((Get-Date) -gt $deadline) { exit 1 }; Start-Sleep -Milliseconds 500 } }
+try { Move-Item -LiteralPath $Test -Destination $Real -ErrorAction Stop } catch { Move-Item -LiteralPath $Parked -Destination $Real; exit 1 }
 "#
     } else { "" };
     let swap_out = if swap {
         r#"
 $deadline = (Get-Date).AddSeconds(60)
-while ($true) { try { Rename-Item -LiteralPath $Real -NewName (Split-Path $Test -Leaf) -ErrorAction Stop; break } catch { if ((Get-Date) -gt $deadline) { break }; Start-Sleep -Milliseconds 500 } }
-if (Test-Path -LiteralPath $Parked) { Rename-Item -LiteralPath $Parked -NewName (Split-Path $Real -Leaf) }
+while ($true) { try { Move-Item -LiteralPath $Real -Destination $Test -ErrorAction Stop; break } catch { if ((Get-Date) -gt $deadline) { break }; Start-Sleep -Milliseconds 500 } }
+if (Test-Path -LiteralPath $Parked) { Move-Item -LiteralPath $Parked -Destination $Real }
 if (-not (Test-Path -LiteralPath $Real)) { exit 1 }
 Remove-Item -LiteralPath $Marker -ErrorAction SilentlyContinue
 "#
@@ -287,7 +287,10 @@ pub struct SwapMarker { pub real: String, pub parked: String, pub test: String, 
 /// Runs at start (before the database opens): if a folder swap for an old version was interrupted,
 /// put the real data back.
 pub fn recover_swap<R: Runtime>(p: &PathResolver<R>) {
-    let Ok(root) = versions_root(p) else { return };
+    if let Ok(root) = versions_root(p) { recover_at(&root); }
+}
+
+fn recover_at(root: &Path) {
     let marker = root.join("swap.json");
     let Some(m) = std::fs::read_to_string(&marker).ok().and_then(|t| serde_json::from_str::<SwapMarker>(&t).ok()) else { return };
     let (real, parked, test) = (PathBuf::from(&m.real), PathBuf::from(&m.parked), PathBuf::from(&m.test));
@@ -516,10 +519,39 @@ mod tests {
     #[test]
     fn helper_script_swaps_only_for_old_versions() {
         let old = helper_script(true);
-        assert!(old.contains("Rename-Item") && !old.contains("$env:OMNEX_DATA_DIR = $Test"));
+        assert!(old.contains("Move-Item") && !old.contains("$env:OMNEX_DATA_DIR = $Test"));
         let new = helper_script(false);
-        assert!(new.contains("$env:OMNEX_DATA_DIR = $Test") && !new.contains("Rename-Item"));
+        assert!(new.contains("$env:OMNEX_DATA_DIR = $Test") && !new.contains("Move-Item"));
         assert!(new.contains("Start-Process -FilePath $Return"));
+    }
+
+    /// Writes both helper scripts to $OMNEX_DUMP_DIR for a manual dry run with temp folders.
+    #[test]
+    #[ignore = "writes files for a manual dry run"]
+    fn dump_helper_scripts() {
+        let dir = PathBuf::from(std::env::var("OMNEX_DUMP_DIR").expect("set OMNEX_DUMP_DIR"));
+        std::fs::write(dir.join("helper-swap.ps1"), helper_script(true)).unwrap();
+        std::fs::write(dir.join("helper-env.ps1"), helper_script(false)).unwrap();
+    }
+
+    #[test]
+    fn recovers_an_interrupted_swap() {
+        let base = std::env::temp_dir().join(format!("omnex-swap-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        let (real, parked, test, root) = (base.join("com.omnex.app"), base.join("com.omnex.app.main-while-testing"), base.join("com.omnex.app.versions").join("5.6.9"), base.join("com.omnex.app.versions"));
+        // Interrupted mid-run: real data parked, the test copy sitting in the real folder's place.
+        std::fs::create_dir_all(&parked).unwrap();
+        std::fs::write(parked.join("omnex.db"), "real").unwrap();
+        std::fs::create_dir_all(&real).unwrap();
+        std::fs::write(real.join("OMNEX-TEST-COPY.txt"), "x").unwrap();
+        std::fs::create_dir_all(&root).unwrap();
+        let m = SwapMarker { real: real.display().to_string(), parked: parked.display().to_string(), test: test.display().to_string(), version: "5.6.9".into(), at: 1 };
+        std::fs::write(root.join("swap.json"), serde_json::to_string(&m).unwrap()).unwrap();
+        recover_at(&root);
+        assert_eq!(std::fs::read_to_string(real.join("omnex.db")).unwrap(), "real", "real data is back");
+        assert!(test.join("OMNEX-TEST-COPY.txt").is_file(), "test copy moved to its own folder");
+        assert!(!parked.exists() && !root.join("swap.json").exists());
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     #[test]
