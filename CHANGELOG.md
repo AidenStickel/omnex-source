@@ -2,6 +2,12 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.6.11 (2026-12-01): Live usage every second, live token/context tracker, Settings search + categories
+- plan_usage.rs: no 60 s cache. Codex is read each second (folder walked every 10 s; the newest file is re-read only when it changes). Claude's OAuth usage check is throttled per account: 5 s while Claude Code is active, 15 s idle, 2 s floor when forced, backoff up to 2 min on 429/5xx/offline with the last good reading kept. The frontend polls every 1 s (paused while hidden).
+- live_usage.rs (new, command live_usage): incremental tracking of Claude Code (projects/**/*.jsonl message.usage, deduped by message id) and Codex (sessions/**/*.jsonl token_count deltas, turn_context model, model_context_window) for the active account dir: tokens today by kind, last minute, 30-minute series, models, sessions, current session context/window, streaming flag. Shown in the menu, the chat side panel and the Usage page (LiveUsage.tsx).
+- lib/accountSwitch.ts: every Claude/ChatGPT switch (menu workspace switcher, chat account chip, Accounts, notification center) goes through switchAiAccount, which emits omnex:ai-account-switched so plan usage, live usage, account lists and the workspace card refresh at once.
+- Settings: tabs replaced by collapsible categories (General, Appearance, Account/sync/server, Privacy & spending, Phone & devices, Updates & about, Data, Advanced) with search and Ctrl+F; compact cards. Big collapse button next to the logo; textareas are 12 px rectangles; Messages hidden.
+
 ## 5.6.10 (2026-11-30): Multiple AI accounts, Accounts page, new look (Windows-only build)
 - AccountsPage.tsx (tabs GitHub / ChatGPT / Claude / Omnex Account): several Claude Code and Codex profiles (connection-accounts/<id> as CLAUDE_CONFIG_DIR / CODEX_HOME), identity read locally, per-account plan usage (plan_usage.rs account-aware, ai_accounts), sign in / sign out / rename / remove; GitHub tokens with @login. AccountChip next to the model picker. GitHub & Skills page removed from Developer.
 - New look (owner's mix of docs/menu-chat-designs): colored spaces + quick tiles, WorkspaceSwitcher (accounts + Local workspace offline), MenuUsage bars at the bottom of the menu, chat list with AI avatar and short time (MenuExtras.tsx).

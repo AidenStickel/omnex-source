@@ -11,6 +11,20 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.6.11", date: "2026-12-01", title: "Live usage every second and a tidier Settings",
+    highlights: [
+      "Your Claude and ChatGPT plan meters now refresh every second. ChatGPT is read straight from Codex; Claude is checked with Anthropic every few seconds while you work, and the app shows how fresh each reading is.",
+      "New live tracker for the account in use: context used of the model's window, tokens in the last minute, this session and today, replies, input, output, cache and reasoning tokens, models used and a 30-minute chart. It's read from Claude Code's and Codex's logs on this computer. You'll see it at the bottom of the menu, in the chat side panel and on Usage & Stats.",
+      "Switching Claude or ChatGPT accounts anywhere now moves your workspace to that account straight away: the menu says who you switched to, and every meter shows the new account's live usage.",
+      "Settings are grouped into categories you click to open, with a search bar at the top (Ctrl+F). Each category opens to show its settings, and the page is more compact.",
+      "The Collapse menu button is now a big button right next to the Omnex logo.",
+    ],
+    fixes: [
+      "The autopilot plan box and other multi-line text boxes are rectangles again instead of capsules.",
+      "The Messages page is hidden for now.",
+    ],
+  },
+  {
     version: "5.6.10", date: "2026-11-30", title: "Multiple AI accounts and a new look",
     highlights: [
       "Add as many Claude and ChatGPT accounts as you like and switch between them in one click. The new Accounts page (in the menu) has a tab each for GitHub, ChatGPT, Claude and your Omnex account: sign in, sign out, rename, remove, and see each account's plan usage.",
