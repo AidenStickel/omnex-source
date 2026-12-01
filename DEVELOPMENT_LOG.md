@@ -1,3 +1,11 @@
+## 2026-12-01 — Release 5.8.1 (Windows + Android + server kit; Mac pending): the right account, live (Claude account 2)
+
+- Owner: live tracking and analytics showed the Claude account they were not using. Cause: plan meters, live view, history and telemetry always followed the account SELECTED in Omnex (here the saved Gmail profile, which has no Claude Code logs), while the owner worked on this computer's sign-in (EverBetter, ~/.claude).
+- Fix: live_usage::mark_in_use / in_use_home / in_use_account: the account in use is the one whose Claude Code or Codex wrote most recently (30 min window), else the selected one; plan_usage and telemetry::active_account use it. Test the_account_in_use_follows_recent_activity. cargo test 258, clippy 0.
+- Note for investigating real data: the Claude desktop app runs Claude Code inside a Windows package sandbox, so %APPDATA%com.omnex.app seen from Claude Code is a stale redirected copy (PackagesClaude_*LocalCacheRoaming). The owner's real Omnex database is not readable from here; don't trust what you see there.
+- Published https://github.com/AidenStickel/Omnex/releases/tag/v5.8.1 (tag → a2fe4bd): Windows installer (c80d0968215b51b4…) + .sig + portable, APK 5.8.1+18, server kit. 5.8.0 never got a Mac build (GitHub had no macOS runners; cancelled). **Mac 5.8.1: run 46711688737 → scriptspublish-mac.ps1 -Version 5.8.1 -RunId 46711688737**, then check latest.json has windows + both darwin.
+- Roadmap: "Phone and polish" is now 5.8.2 (N107, N50, N60, N108, N110).
+
 ## 2026-12-01 — Release 5.8.0 on every platform: Claude and ChatGPT in Omnex, agents you can steer (Claude account 2)
 
 - Owner asks this round: finish 5.7.1 (done, see below), swap the roadmap so "Agents and control" ships next as 5.8 (popup answer), fold all Claude/ChatGPT features into it ("run Claude or ChatGPT entirely from the Omnex app"), add a What's New guided tour, and publish. With weekly usage at 89% the owner chose (popup) to release 5.8 now and move the unbuilt items to 5.8.1 (roadmap.json: N107 phone parity, N50 phone device updates, N60 data-analysis sandbox, N108 release channels/crash reports, N110 account health).
