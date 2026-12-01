@@ -1,0 +1,78 @@
+// Five Graphite × Aurora looks (owner: merge Graphite Pro and Aurora Glass into something more
+// professional and less cartoony). Each is a set of --lk-* variables on top of common.css.
+export const LOOKS = [
+  {
+    id: "graphite-glass", name: "Graphite Glass",
+    pitch: "Graphite's calm, dense base with a whisper of Aurora: faint violet and teal haze, light frosting, one violet accent.",
+    vars: {
+      "--lk-bg-color": "#121317",
+      "--lk-bg": "radial-gradient(55% 45% at 8% 0%, rgba(124,58,237,.10), transparent 70%), radial-gradient(45% 40% at 100% 10%, rgba(20,184,166,.06), transparent 70%), #121317",
+      "--lk-surface": "rgba(255,255,255,.035)", "--lk-surface-2": "rgba(255,255,255,.06)", "--lk-line": "rgba(255,255,255,.08)",
+      "--lk-text": "#e8e8ee", "--lk-muted": "#8f93a0", "--lk-accent": "#8b5cf6", "--lk-accent-soft": "#b9a3fb",
+      "--lk-r": "10px", "--lk-shadow": "none", "--lk-blur": "blur(14px) saturate(120%)",
+      "--lk-hero": "linear-gradient(120deg, rgba(139,92,246,.10), transparent 60%)", "--lk-meter": "#8b5cf6", "--lk-warn": "#d9a441", "--lk-bad": "#e5566a",
+      "--lk-bar-off": "rgba(255,255,255,.07)", "--lk-sel": "rgba(139,92,246,.16)", "--lk-sel-text": "#d8ccff",
+      "--lk-side": "rgba(255,255,255,.025)", "--lk-icon": "#9aa0ab", "--lk-nav-active": "rgba(255,255,255,.05)", "--lk-hover": "rgba(255,255,255,.04)",
+      "--lk-tile": "rgba(255,255,255,.05)", "--lk-avatar": "#2a2b33", "--lk-popup": "#1a1b20", "--lk-bubble": "rgba(139,92,246,.14)",
+    },
+  },
+  {
+    id: "midnight-console", name: "Midnight Console",
+    pitch: "Near-black and flat like a trading terminal: crisp 6px corners, compact text, violet for actions and teal only for data.",
+    vars: {
+      "--lk-bg-color": "#0b0d12", "--lk-bg": "#0b0d12",
+      "--lk-surface": "#11141b", "--lk-surface-2": "#171b24", "--lk-line": "#1e2330",
+      "--lk-text": "#e3e6ee", "--lk-muted": "#7d8496", "--lk-accent": "#7c6cf6", "--lk-accent-soft": "#a99ff9",
+      "--lk-r": "6px", "--lk-shadow": "none", "--lk-blur": "none", "--lk-font": "13px",
+      "--lk-hero": "none", "--lk-meter": "#2dd4bf", "--lk-warn": "#e3b341", "--lk-bad": "#f05d6c",
+      "--lk-bar-off": "#1a1f2a", "--lk-sel": "#1d2233", "--lk-sel-text": "#ffffff",
+      "--lk-side": "#0e1016", "--lk-side-r": "6px", "--lk-icon": "#8a91a3", "--lk-nav-active": "#161a24", "--lk-hover": "#141822",
+      "--lk-tile": "#151924", "--lk-avatar": "#1f2431", "--lk-popup": "#141821", "--lk-bubble": "#1b2030",
+    },
+  },
+  {
+    id: "slate-aurora", name: "Slate Aurora",
+    pitch: "Cool slate with a single soft aurora band across the top of the window; solid cards and a confident indigo accent.",
+    vars: {
+      "--lk-bg-color": "#15171c",
+      "--lk-bg": "linear-gradient(180deg, rgba(99,102,241,.28) 0, rgba(45,212,191,.10) 150px, transparent 320px), #15171c",
+      "--lk-surface": "#1b1e24", "--lk-surface-2": "#22262e", "--lk-line": "#2a2e37",
+      "--lk-text": "#ecedf2", "--lk-muted": "#959aa8", "--lk-accent": "#6366f1", "--lk-accent-soft": "#a5b4fc",
+      "--lk-r": "12px", "--lk-shadow": "0 1px 0 rgba(255,255,255,.03) inset", "--lk-blur": "none",
+      "--lk-hero": "linear-gradient(120deg, rgba(99,102,241,.14), transparent 65%)", "--lk-meter": "#818cf8", "--lk-warn": "#f0b54a", "--lk-bad": "#ef5f73",
+      "--lk-bar-off": "#262a33", "--lk-sel": "#6366f1", "--lk-sel-text": "#ffffff",
+      "--lk-side": "transparent", "--lk-icon": "#9aa1b3", "--lk-nav-active": "rgba(99,102,241,.14)", "--lk-hover": "rgba(255,255,255,.04)",
+      "--lk-tile": "#20242c", "--lk-avatar": "#2b3040", "--lk-popup": "#1e2128", "--lk-bubble": "rgba(99,102,241,.16)",
+    },
+  },
+  {
+    id: "carbon-pro", name: "Carbon Pro",
+    pitch: "Neutral charcoal like a pro design tool: 4px corners, small uppercase section labels, grey chrome, violet only on actions and the active page.",
+    vars: {
+      "--lk-bg-color": "#111111", "--lk-bg": "#111111",
+      "--lk-surface": "#181818", "--lk-surface-2": "#202020", "--lk-line": "#262626",
+      "--lk-text": "#ededed", "--lk-muted": "#8f8f8f", "--lk-accent": "#8b5cf6", "--lk-accent-soft": "#b49cfb",
+      "--lk-r": "4px", "--lk-shadow": "none", "--lk-blur": "none", "--lk-font": "13px",
+      "--lk-hero": "none", "--lk-meter": "#d4d4d8", "--lk-warn": "#e0a83c", "--lk-bad": "#ef4444",
+      "--lk-bar-off": "#232323", "--lk-sel": "#2a2a2a", "--lk-sel-text": "#ffffff",
+      "--lk-side": "#141414", "--lk-side-r": "4px", "--lk-icon": "#a1a1a1", "--lk-nav-active": "#1f1f1f", "--lk-hover": "#1b1b1b",
+      "--lk-tile": "#1d1d1d", "--lk-avatar": "#2a2a2a", "--lk-popup": "#1a1a1a", "--lk-bubble": "#232323",
+      "--lk-h3-case": "uppercase", "--lk-h3-ls": ".08em", "--lk-h3-size": "11.5px", "--lk-h3-color": "#a3a3a3",
+    },
+  },
+  {
+    id: "frosted-graphite", name: "Frosted Graphite",
+    pitch: "Solid graphite workspace with a frosted, softly lit menu; roomier cards and a gentle lavender accent. The most refined of the five.",
+    vars: {
+      "--lk-bg-color": "#17181b",
+      "--lk-bg": "radial-gradient(28% 80% at 0% 40%, rgba(139,92,246,.30), transparent 75%), radial-gradient(22% 50% at 0% 100%, rgba(20,184,166,.16), transparent 75%), #17181b",
+      "--lk-surface": "#1d1e22", "--lk-surface-2": "#25262b", "--lk-line": "#2c2d33",
+      "--lk-text": "#ececf1", "--lk-muted": "#9497a2", "--lk-accent": "#9b7cf8", "--lk-accent-soft": "#c4b5fd",
+      "--lk-r": "14px", "--lk-shadow": "0 1px 2px rgba(0,0,0,.25)", "--lk-blur": "none",
+      "--lk-hero": "linear-gradient(120deg, rgba(167,139,250,.12), transparent 60%)", "--lk-meter": "#a78bfa", "--lk-warn": "#e6b04a", "--lk-bad": "#ec6378",
+      "--lk-bar-off": "#2a2b31", "--lk-sel": "rgba(167,139,250,.18)", "--lk-sel-text": "#e4dcff",
+      "--lk-side": "rgba(255,255,255,.04)", "--lk-side-blur": "blur(24px) saturate(140%)", "--lk-side-r": "18px", "--lk-icon": "#a4a8b4", "--lk-nav-active": "rgba(167,139,250,.12)", "--lk-hover": "rgba(255,255,255,.05)",
+      "--lk-tile": "rgba(255,255,255,.06)", "--lk-avatar": "#2d2e36", "--lk-popup": "#202126", "--lk-bubble": "rgba(167,139,250,.15)",
+    },
+  },
+];

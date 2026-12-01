@@ -1,0 +1,79 @@
+/* Graphite × Aurora looks: the shared "professional" layer, applied over Aurora Glass for the mockups.
+   Each look file sets the --lk-* variables. html:root beats Aurora's :root selectors. */
+html:root[data-theme="aurora"] {
+  --bg: var(--lk-bg-color);
+  --bg-elev: var(--lk-surface);
+  --bg-elev-2: var(--lk-surface-2);
+  --border: var(--lk-line);
+  --text: var(--lk-text);
+  --text-muted: var(--lk-muted);
+  --accent: var(--lk-accent);
+  --accent-soft: var(--lk-accent-soft);
+  --glass: var(--lk-surface);
+  --popup-bg: var(--lk-popup);
+  --user-bubble: var(--lk-bubble);
+}
+html:root[data-theme="aurora"] body { background: var(--lk-bg) !important; background-attachment: fixed !important; font-size: var(--lk-font, 14px); letter-spacing: -0.005em; }
+
+/* Surfaces: quieter, consistent corners, no glow. */
+html:root[data-theme="aurora"] :is(.card, .st-card, .st-widget, .st-strip-item, .st-stat, .hf-card, .hf-stat, .ins-card, .cp-box, .cl-usage, .dw, .ho-item, .conv-list, .chat-side, .vs-voice, .sbs-col) {
+  background-color: var(--lk-surface) !important;
+  border-color: var(--lk-line) !important;
+  box-shadow: var(--lk-shadow) !important;
+  backdrop-filter: var(--lk-blur) !important;
+  -webkit-backdrop-filter: var(--lk-blur) !important;
+}
+html:root[data-theme="aurora"] :is(.card, .st-card, .st-widget, .st-strip-item, .hf-card, .ins-card, .dw, .ho-item, .st-stat, .hf-stat, .cp-box, .sbs-col) { border-radius: var(--lk-r) !important; }
+html:root[data-theme="aurora"] :is(.st-hero, .hf-hero, .cc-brief) {
+  background-image: var(--lk-hero) !important;
+  background-color: var(--lk-surface) !important;
+  border-radius: var(--lk-r) !important;
+  box-shadow: none !important;
+  border-color: var(--lk-line) !important;
+}
+html:root[data-theme="aurora"] .content { background: var(--lk-content, transparent) !important; border-color: var(--lk-line) !important; border-radius: var(--lk-content-r, var(--lk-r)) !important; box-shadow: none !important; }
+
+/* Actions: solid, no gradients or glow. */
+html:root[data-theme="aurora"] .btn-primary { background: var(--lk-accent) !important; color: var(--lk-on-accent, #fff) !important; box-shadow: none !important; border-color: transparent !important; }
+html:root[data-theme="aurora"] .btn:not(.btn-primary) { border-radius: calc(var(--lk-r) - 2px); }
+html:root[data-theme="aurora"] :is(.chip.on, .seg button.on, .hub-tabs button.on, .acc-tabs button.on, .conn-tab.active) {
+  background: var(--lk-sel) !important; color: var(--lk-sel-text) !important; box-shadow: none !important;
+}
+html:root[data-theme="aurora"] :is(.seg, .hub-tabs, .acc-tabs) { border-radius: var(--lk-r) !important; }
+
+/* Data: thin, solid meters; one data color. */
+html:root[data-theme="aurora"] :is(.plan-meter, .mu-bar) { height: 4px !important; }
+html:root[data-theme="aurora"] :is(.plan-meter i, .mu-bar i, .st-meter i, .cs-bar i) { background: var(--lk-meter) !important; border-radius: 2px !important; }
+html:root[data-theme="aurora"] :is(.plan-meter i.warn, .mu-bar i.warn) { background: var(--lk-warn) !important; }
+html:root[data-theme="aurora"] :is(.plan-meter i.bad, .mu-bar i.bad) { background: var(--lk-bad) !important; }
+html:root[data-theme="aurora"] .st-bars i { background: var(--lk-bar-off) !important; border-radius: 2px !important; }
+html:root[data-theme="aurora"] :is(.st-bars i.on, .live-spark i, .history-chart i) { background: var(--lk-meter) !important; }
+html:root[data-theme="aurora"] :is(.st-stat b, .dw-big, .value-big b, .st-strip-item b, .live-stats b, .mu-top b) { font-variant-numeric: tabular-nums; }
+
+/* Menu: one icon color, a slim accent line for the active page, neutral tiles. */
+html:root[data-theme="aurora"] .sidebar:not(.rail) { background: var(--lk-side) !important; border-color: var(--lk-line) !important; border-radius: var(--lk-side-r, var(--lk-r)) !important; box-shadow: none !important; backdrop-filter: var(--lk-side-blur, none) !important; }
+html:root[data-theme="aurora"] .sidebar .nav-item .nav-icon { color: var(--lk-icon) !important; filter: grayscale(1) brightness(1.15); opacity: .85; }
+html:root[data-theme="aurora"] .sidebar .nav-item.active .nav-icon { color: var(--lk-accent-soft) !important; opacity: 1; }
+html:root[data-theme="aurora"] .sidebar .nav-item.active, html:root[data-theme="aurora"] .sidebar .nav-item.active[style] { background: var(--lk-nav-active) !important; box-shadow: inset 2px 0 0 var(--lk-accent) !important; color: var(--lk-text) !important; border-radius: calc(var(--lk-r) - 2px) !important; }
+html:root[data-theme="aurora"] .sidebar .nav-item[style]:hover:not(.active) { background: var(--lk-hover) !important; }
+html:root[data-theme="aurora"] .space-tile { background: var(--lk-tile) !important; color: var(--lk-icon) !important; filter: grayscale(1); border-radius: calc(var(--lk-r) - 2px) !important; }
+html:root[data-theme="aurora"] .space-tile.on { background: var(--lk-sel) !important; color: var(--lk-sel-text) !important; filter: none; }
+html:root[data-theme="aurora"] :is(.ws-card, .menu-usage) { background: var(--lk-surface) !important; border-color: var(--lk-line) !important; border-radius: var(--lk-r) !important; }
+html:root[data-theme="aurora"] :is(.ws-av, .conv-av, .acc-av, .ws-dot) { background: var(--lk-avatar) !important; color: var(--lk-text) !important; }
+html:root[data-theme="aurora"] .nav-count { background: var(--lk-accent) !important; }
+
+/* Logo and chat: no glow, calmer bubbles. */
+html:root[data-theme="aurora"] .glass-ring.glow, html:root[data-theme="aurora"] .chat-start-logo { filter: none !important; }
+html:root[data-theme="aurora"] .chat-hub .msg-assistant > .msg-avatar { background: var(--lk-avatar) !important; }
+html:root[data-theme="aurora"] .conv-item.open, html:root[data-theme="aurora"] .conv-item:hover { background: var(--lk-hover) !important; }
+
+/* Type: steadier headings. */
+html:root[data-theme="aurora"] h1 { font-weight: 650; letter-spacing: -0.015em; }
+html:root[data-theme="aurora"] :is(.card h3, .dw-head) { letter-spacing: var(--lk-h3-ls, 0); text-transform: var(--lk-h3-case, none); font-size: var(--lk-h3-size, inherit); color: var(--lk-h3-color, inherit); }
+
+/* Chat: flat message bubble, no gradient or glow. */
+html:root[data-theme="aurora"] .chat-hub .msg-user, html:root[data-theme="aurora"] .msg-user { background: var(--lk-bubble) !important; border-color: var(--lk-line) !important; box-shadow: none !important; }
+html:root[data-theme="aurora"] .chat-hub .conv-item.open, html:root[data-theme="aurora"] .cl-new { background: var(--lk-nav-active) !important; border-color: var(--lk-line) !important; }
+html:root[data-theme="aurora"] .sidebar.rail { background: var(--lk-side) !important; border-color: var(--lk-line) !important; box-shadow: none !important; border-radius: var(--lk-side-r, var(--lk-r)) !important; }
+html:root[data-theme="aurora"] .sidebar.rail .nav-item.active { background: var(--lk-sel) !important; box-shadow: none !important; }
+html:root[data-theme="aurora"] .sidebar.rail .rail-mark { filter: none !important; }
