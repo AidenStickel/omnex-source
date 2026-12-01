@@ -223,8 +223,8 @@ export function VoiceCreditsCard() {
 // ---------- alerts (N72) ----------
 
 const ALERT_KINDS: [string, string][] = [
-  ["pace", "A plan window is filling faster than it resets"],
-  ["context", "A session's context is 80% full"],
+  ["pace", "Plan usage steps (with a warning if it will run out before it resets)"],
+  ["context", "A session's context is 80% full (at most every 30 minutes)"],
   ["spike", "Unusual usage (3× your usual hour)"],
   ["weekly", "Monday summary of your AI week"],
   ["agent_waiting", "An agent is waiting for you (permission or a question)"],
@@ -242,6 +242,7 @@ export function AlertsCard() {
       {ALERT_KINDS.map(([k, label]) => (
         <label key={k} className="row toggle"><input type="checkbox" checked={s[`alerts.${k}`] !== "0"} onChange={(e) => set(`alerts.${k}`, e.target.checked ? "1" : "0")} />{label}</label>
       ))}
+      <label className="row">Usage notices every <select className="input" style={{ width: 90 }} value={s["alerts.usageStep"] ?? "15"} onChange={(e) => set("alerts.usageStep", e.target.value)} aria-label="Usage notice step">{["10", "15", "20", "25"].map((v) => <option key={v} value={v}>{v}%</option>)}</select><span className="muted small">used, per plan window</span></label>
       <label className="row">Quiet hours <input className="input" style={{ width: 90 }} placeholder="22-7" value={s["alerts.quiet"] ?? ""} onChange={(e) => set("alerts.quiet", e.target.value.replace(/[^0-9-]/g, ""))} aria-label="Quiet hours, for example 22-7" /><span className="muted small">e.g. 22-7 (10 PM to 7 AM)</span></label>
     </div>
   );

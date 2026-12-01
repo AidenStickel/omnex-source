@@ -164,7 +164,9 @@ pub fn is_limit_text(text: &str) -> bool {
 pub fn clear_false_limits(db: &Db) {
     if let Ok(active) = db.limits_active() {
         for l in active {
-            if (l.provider_id == "claude-cli" || l.provider_id == "codex-cli") && !is_limit_text(&l.reason) && !l.reason.to_lowercase().contains("rate") {
+            // 5.7.1: limits recorded from live plan usage ("… plan usage at 100% …") are real; clearing them made
+            // Omnex set and clear the same limit every second.
+            if (l.provider_id == "claude-cli" || l.provider_id == "codex-cli") && !is_limit_text(&l.reason) && !l.reason.to_lowercase().contains("rate") && !l.reason.contains("plan usage") {
                 let _ = db.limit_clear(&l.provider_id);
             }
         }

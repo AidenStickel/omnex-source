@@ -79,7 +79,7 @@ pub fn plan_pace(db: State<'_, Db>) -> Vec<Pace> {
 // ---------- alerts ----------
 
 #[derive(Default)]
-struct AlertState { sent: HashSet<String>, last_tick: i64, gpu_at: i64, ollama_at: i64, voice_at: i64 }
+struct AlertState { sent: HashSet<String>, last_context: i64, last_tick: i64, gpu_at: i64, ollama_at: i64, voice_at: i64 }
 static ALERTS: LazyLock<Mutex<AlertState>> = LazyLock::new(|| Mutex::new(AlertState::default()));
 
 fn on(db: &Db, key: &str) -> bool { db.setting_get(key).ok().flatten().as_deref() != Some("0") }
@@ -100,6 +100,33 @@ fn alert(db: &Db, kind: &str, key: String, title: &str, body: &str, provider: Op
     crate::notify::push_with(kind, title, body, provider, None, !quiet);
 }
 
+/// 5.7.1 (owner: "too many usage notices; once every 10-15% used"). Given the last notified step and the
+/// window's reset (minutes), returns the step to announce now (if any) and the state to keep. The first
+/// reading and each new window cycle only set the starting point; a notice comes when usage crosses into a
+/// new step of `step` percent.
+pub fn step_notice(prev: Option<(i64, i64)>, pct: f64, step: f64, reset_min: i64) -> (Option<i64>, (i64, i64)) {
+    let band = (pct.clamp(0.0, 100.0) / step.max(1.0)).floor() as i64;
+    match prev {
+        None => (None, (band, reset_min)),
+        Some((_, r)) if (r - reset_min).abs() > 30 => (None, (band, reset_min)),
+        Some((b, _)) if band > b && band >= 1 => (Some(band), (band, reset_min)),
+        Some((b, _)) => (None, (b.max(band), reset_min)),
+    }
+}
+
+fn state_get(db: &Db, key: &str) -> Option<i64> {
+    db.with_conn(|c| Ok(c.query_row("SELECT value FROM metric_state WHERE key=?1", [key], |r| r.get::<_, i64>(0))?)).ok()
+}
+fn state_set(db: &Db, key: &str, v: i64) {
+    let _ = db.with_conn(|c| { c.execute("INSERT INTO metric_state(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value", params![key, v])?; Ok(()) });
+}
+/// Notices that must survive a restart (once per week, once per step): true the first time `v` is seen.
+fn once_persisted(db: &Db, key: &str, v: i64) -> bool {
+    if state_get(db, key) == Some(v) { return false; }
+    state_set(db, key, v);
+    true
+}
+
 fn brand(ai: &str) -> &str { if ai == "claude-cli" { "Claude" } else { "ChatGPT" } }
 fn when(ms: i64) -> String {
     use chrono::TimeZone;
@@ -109,18 +136,28 @@ fn span(ms: i64) -> String { let m = ms / 60_000; if m >= 120 { format!("{} h", 
 
 fn check_alerts(db: &Db, plans: &[PlanUsage], live: &[LiveUsage]) {
     let now = now_ms();
+    // Plan usage: one notice each time a window crosses another step (15% by default), with the pace
+    // forecast when it would run out before resetting.
+    let step = db.setting_get("alerts.usageStep").ok().flatten().and_then(|v| v.parse::<f64>().ok()).filter(|v| (5.0..=50.0).contains(v)).unwrap_or(15.0);
     for p in paces(db, plans) {
-        if let (Some(full), true) = (p.full_at, p.percent >= 50.0) {
-            let label = plans.iter().find(|u| u.provider_id == p.ai).and_then(|u| u.windows.iter().find(|w| w.kind == p.kind)).map(|w| w.label.clone()).unwrap_or(p.kind.clone());
-            let before = p.resets_at.map(|r| format!(", {} before it resets", span(r - full))).unwrap_or_default();
-            alert(db, "pace", format!("pace/{}/{}/{}/{:?}", p.ai, p.account, p.kind, p.resets_at), &format!("{} {label} is filling fast", brand(&p.ai)),
-                &format!("At this pace it runs out {}{before}. It's at {:.0}% now.", when(full), p.percent), Some(&p.ai));
-        }
+        let base = format!("alert.step.{}.{}.{}", p.ai, p.account, p.kind);
+        let prev = state_get(db, &format!("{base}.band")).zip(state_get(db, &format!("{base}.reset")));
+        let reset_min = p.resets_at.map(|r| r / 60_000).unwrap_or(0);
+        let (notify, (band, reset)) = step_notice(prev, p.percent, step, reset_min);
+        state_set(db, &format!("{base}.band"), band);
+        state_set(db, &format!("{base}.reset"), reset);
+        if notify.is_none() || p.percent >= 100.0 { continue; } // 100% has its own "out of usage" notice
+        let label = plans.iter().find(|u| u.provider_id == p.ai).and_then(|u| u.windows.iter().find(|w| w.kind == p.kind)).map(|w| w.label.clone()).unwrap_or(p.kind.clone());
+        let resets = p.resets_at.map(|r| format!("Resets {}.", when(r))).unwrap_or_default();
+        let pace = match (p.full_at, p.resets_at) { (Some(full), Some(r)) => format!(" At this pace it runs out {}, {} before it resets.", when(full), span(r - full)), (Some(full), None) => format!(" At this pace it runs out {}.", when(full)), _ => String::new() };
+        alert(db, "pace", format!("{base}/{band}/{reset}"), &format!("{} {label} at {:.0}%", brand(&p.ai), p.percent), &format!("{resets}{pace}"), Some(&p.ai));
     }
     for l in live {
         if let Some(s) = &l.current && let Some(w) = s.context_window.filter(|w| *w > 0) {
             let pct = s.context_used as f64 / w as f64 * 100.0;
-            if pct >= 80.0 && now - s.updated_at < 10 * 60_000 {
+            let quiet_ctx = ALERTS.lock().map(|g| now - g.last_context < 30 * 60_000).unwrap_or(true);
+            if pct >= 80.0 && now - s.updated_at < 10 * 60_000 && !quiet_ctx && !ALERTS.lock().map(|g| g.sent.contains(&format!("ctx/{}", s.id))).unwrap_or(true) {
+                if let Ok(mut g) = ALERTS.lock() { g.last_context = now; }
                 let place = s.project.clone().unwrap_or_else(|| "a session".into());
                 alert(db, "context", format!("ctx/{}", s.id), &format!("Context {pct:.0}% full in {place}"),
                     &format!("{} will compact soon and may lose detail. Finish the step or start a fresh session.", if l.provider_id == "claude-cli" { "Claude Code" } else { "Codex" }), Some(&l.provider_id));
@@ -147,7 +184,7 @@ fn check_alerts(db: &Db, plans: &[PlanUsage], live: &[LiveUsage]) {
         }).unwrap_or_default();
         if !totals.is_empty() {
             let body = totals.iter().map(|(ai, n)| format!("{} {:.1}M tokens", brand(ai), n / 1e6)).collect::<Vec<_>>().join(", ");
-            alert(db, "weekly", format!("weekly/{}", t.iso_week().week()), "Your AI week", &format!("Last 7 days: {body}. Open Usage for the full picture."), None);
+            if once_persisted(db, "alert.weekly", t.iso_week().week() as i64) { alert(db, "weekly", format!("weekly/{}", t.iso_week().week()), "Your AI week", &format!("Last 7 days: {body}. Open Usage for the full picture."), None); }
         }
     }
 }
@@ -440,6 +477,25 @@ mod tests {
         assert_eq!(full_at(0, 80.0, 10.0, None), Some(2 * h));
         assert_eq!(full_at(0, 80.0, 10.0, Some(h)), None, "resets before it runs out");
         assert_eq!(full_at(0, 80.0, 0.0, None), None);
+    }
+
+    #[test]
+    fn usage_notices_once_per_step() {
+        // First reading only sets the starting point.
+        assert_eq!(step_notice(None, 37.0, 15.0, 100), (None, (2, 100)));
+        // Small rises inside the same step: nothing.
+        assert_eq!(step_notice(Some((2, 100)), 44.0, 15.0, 100), (None, (2, 100)));
+        // Crossing 45%: one notice.
+        assert_eq!(step_notice(Some((2, 100)), 45.5, 15.0, 100), (Some(3), (3, 100)));
+        // Wobbling back under doesn't re-arm it.
+        assert_eq!(step_notice(Some((3, 100)), 44.9, 15.0, 100), (None, (3, 100)));
+        assert_eq!(step_notice(Some((3, 100)), 46.0, 15.0, 100), (None, (3, 100)));
+        // A new window (reset moved) starts over quietly.
+        assert_eq!(step_notice(Some((5, 100)), 3.0, 15.0, 400), (None, (0, 400)));
+        // Reset time jitter of a few minutes is the same window.
+        assert_eq!(step_notice(Some((1, 100)), 31.0, 15.0, 102), (Some(2), (2, 102)));
+        // A 10% step.
+        assert_eq!(step_notice(Some((4, 9)), 50.0, 10.0, 9), (Some(5), (5, 9)));
     }
 
     #[test]
