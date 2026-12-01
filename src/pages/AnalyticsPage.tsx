@@ -2,6 +2,7 @@
 // usage heatmap, forecast, local savings, price comparison, subscriptions,
 // CSV export and printable (Save as PDF) report.
 
+import { AutomationStatsCard, HabitsCard } from "../components/HabitsCards";
 import { useEffect, useMemo, useState } from "react";
 import { api, errorText } from "../lib/api";
 import { compact, usage, usd, type PriceRow, type RangeKind, type Subscription, type SubscriptionPreset, type UsageReport } from "../lib/usage";
@@ -342,6 +343,9 @@ export function AnalyticsPage() {
       </div>
       <h1 className="print-only">Omnex usage report: {RANGES.find((r) => r[0] === range)?.[1]}</h1>
       {msg && <p className="muted small">{msg}</p>}
+      {/* 5.8 (N103, N109) */}
+      <HabitsCard />
+      <AutomationStatsCard />
       {rep && (
         <>
           <div className="kpis">

@@ -71,3 +71,11 @@
 
 /* 5.8 (N61): images in chat */
 .chat-image { display: block; max-width: min(520px, 100%); border-radius: 6px; border: 1px solid var(--border); }
+
+/* 5.8 (N103): habits heatmap */
+.heatmap { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; }
+.hm-row { display: grid; grid-template-columns: 34px repeat(24, 1fr); gap: 2px; align-items: center; }
+.hm-row i { display: block; height: 14px; border-radius: 2px; background: var(--accent); }
+.hm-day { font-size: 11px; color: var(--text-muted); }
+.hm-hours b { font-size: 10px; font-weight: 400; color: var(--text-muted); }
+.habits-split { flex-wrap: wrap; gap: 14px; }

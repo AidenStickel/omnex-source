@@ -4,6 +4,7 @@ mod approvals;
 mod mcp;
 mod shared_memory;
 mod status_line;
+mod habits;
 mod metrics;
 mod telemetry;
 mod insights;
@@ -163,6 +164,8 @@ pub fn run() {
             approvals::agent_permissions,
             gateway::style_from_sample,
             mcp::mcp_list,
+            habits::habits,
+            habits::automation_stats,
             images::chat_image,
             images::image_read,
             telemetry::agent_sessions,
