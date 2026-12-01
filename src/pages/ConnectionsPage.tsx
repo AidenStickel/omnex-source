@@ -2,6 +2,7 @@
 // API keys and connection tests. Laid out as a block list: one row per
 // connection with an icon, a one-line status and an action; details expand.
 
+import { ElevenLabsAccount } from "./VoiceStudioPage";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
@@ -885,6 +886,8 @@ export function ConnectionsPage() {
       </div>
       <ConnectionAccounts />
       <button className="btn" onClick={() => navigate("accounts")}>◉ Accounts: sign in to Claude, ChatGPT, GitHub and more</button>
+      {/* 5.7: ElevenLabs voices, Voice Design, cloning and more (Voice Studio). */}
+      <div className="conn-eleven"><ElevenLabsAccount compact /></div>
       <p className="muted conn-intro">
         The provider key controls below edit the Default connection; named accounts are managed above. API keys are stored in the OS credential store; Omnex keeps only a reference and never shows a stored key again. A
         ChatGPT Plus or Claude Pro subscription does not include API access: keys come from platform.openai.com and

@@ -2,6 +2,7 @@
 // Add, sign in, sign out, remove and switch accounts in one or two clicks. ChatGPT and Claude
 // accounts each sign in to their own private folder, so several can stay signed in at once and
 // Omnex uses whichever one is marked "In use".
+import { ElevenLabsAccount } from "./VoiceStudioPage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -13,7 +14,7 @@ import { ConnectionAccounts } from "../components/ConnectionAccounts";
 import { PlanBars, type PlanUsage } from "../components/PlanUsage";
 import { ProfilePage } from "./ProfilePage";
 
-export type AccountsTab = "github" | "chatgpt" | "claude" | "omnex";
+export type AccountsTab = "github" | "chatgpt" | "claude" | "elevenlabs" | "omnex";
 export interface AiAccount {
   providerId: "claude-cli" | "codex-cli"; id: string | null; label: string; active: boolean; signedIn: boolean;
   email: string | null; name: string | null; org: string | null; plan: string | null; usage: PlanUsage;
@@ -25,6 +26,7 @@ const TABS: { id: AccountsTab; label: string; icon: string }[] = [
   { id: "github", label: "GitHub", icon: "⌘" },
   { id: "chatgpt", label: "ChatGPT", icon: "◎" },
   { id: "claude", label: "Claude", icon: "✳" },
+  { id: "elevenlabs", label: "ElevenLabs", icon: "🎙" },
   { id: "omnex", label: "Omnex Account", icon: "⬡" },
 ];
 const cap = (s: string | null) => (s ? s[0].toUpperCase() + s.slice(1) : "");
@@ -67,6 +69,7 @@ export function AccountsPage(props: { initialTab?: AccountsTab }) {
       {tab === "claude" && <AiTab provider="claude-cli" />}
       {tab === "chatgpt" && <AiTab provider="codex-cli" />}
       {tab === "github" && <GitHubTab />}
+      {tab === "elevenlabs" && <div className="acc-eleven"><ElevenLabsAccount compact /></div>}
       {tab === "omnex" && <div className="acc-omnex"><ProfilePage /></div>}
     </div>
   );

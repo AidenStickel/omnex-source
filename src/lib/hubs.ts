@@ -20,6 +20,8 @@ export const HUBS: Hub[] = [
   { id: "inbox", label: "Inbox", icon: "📥" },
   { id: "projects", label: "Projects", icon: "▤" },
   { id: "documents", label: "Documents", icon: "✎" },
+  // 5.7: ElevenLabs Voice Studio.
+  { id: "voice", label: "Voice Studio", icon: "🎙" },
   {
     id: "automation",
     label: "Automation",

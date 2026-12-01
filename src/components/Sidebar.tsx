@@ -10,6 +10,7 @@ export type Page =
   | "multi"
   | "messages"
   | "inbox"
+  | "voice"
   | "projects"
   | "automation"
   | "models"

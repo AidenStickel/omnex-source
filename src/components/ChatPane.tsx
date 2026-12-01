@@ -1,6 +1,7 @@
 // One chat surface. The Chat page shows one or two of these side by side;
 // each pane has its own conversation, model and stream.
 
+import { ReadAloud } from "../pages/VoiceStudioPage";
 import { Recorder, transcribe } from "../lib/speech";
 import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
@@ -836,6 +837,7 @@ export function ChatPane(props: {
                       ⑂
                     </button>
                   )}
+                  {m.role === "assistant" && m.content && <ReadAloud text={m.content} />}
                   {props.actions?.onRemember && m.content && (
                     <button className="link-btn" onClick={() => props.actions!.onRemember!(m.content)} title="Remember this">
                       ✚ memory

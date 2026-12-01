@@ -20,6 +20,7 @@ import "./studio.css";
 import "./v55.css";
 import "./redesign.css";
 import "./aurora-glass.css";
+import "./voice.css";
 import { StudioPage } from "./pages/StudioPage";
 import { InstallsPage } from "./pages/InstallsPage";
 import { BANNER_PAGES, PageBanner } from "./components/PageBanner";
