@@ -1,4 +1,4 @@
-## 2026-12-01 — Release 5.8.1 (Windows + Android + server kit; Mac pending): the right account, live (Claude account 2)
+## 2026-12-01 — Release 5.8.1 on every platform (Mac published after an Intel runner rerun): the right account, live (Claude account 2)
 
 - Owner: live tracking and analytics showed the Claude account they were not using. Cause: plan meters, live view, history and telemetry always followed the account SELECTED in Omnex (here the saved Gmail profile, which has no Claude Code logs), while the owner worked on this computer's sign-in (EverBetter, ~/.claude).
 - Fix: live_usage::mark_in_use / in_use_home / in_use_account: the account in use is the one whose Claude Code or Codex wrote most recently (30 min window), else the selected one; plan_usage and telemetry::active_account use it. Test the_account_in_use_follows_recent_activity. cargo test 258, clippy 0.

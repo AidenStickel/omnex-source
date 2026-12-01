@@ -8,12 +8,12 @@ Open this in the other account first. Then run `powershell -ExecutionPolicy Bypa
 |---|---|
 | 5.7.1 (Carbon Pro theme, Edit workspace, per-account live usage) | Published on **every** platform |
 | 5.8.0 (Claude/ChatGPT in Omnex + agents) | Published for **Windows + Android + server kit**. No Mac build (GitHub had no macOS runners); Macs skip straight to 5.8.1 |
-| 5.8.1 (the account in use follows activity) | Published for **Windows + Android + server kit**. **Mac not published yet**: see step 1 |
+| 5.8.1 (the account in use follows activity) | Published on **every** platform (Mac done, run 46711688737) |
 | 5.8.2 "Phone and polish" | Not started; planned in `docs/roadmap.json` |
 
 Everything is committed and pushed to `main` (origin `AidenStickel/omnex-source`). Releases live on the public repo `AidenStickel/Omnex`. Nothing is uncommitted except other sessions' idea PDFs (`docs/Omnex_200_New_Ideas.pdf`, `docs/Omnex_Roadmap_Next_Chapter.pdf`, `docs/ideas-next-200/`, `docs/roadmap-next/`). Leave those alone.
 
-## Step 1: finish the 5.8.1 Mac release (owner approved publishing)
+## Step 1: DONE (Mac 5.8.1 published, latest.json has all three platforms signed)
 
 GitHub Actions run **46711688737** (repo omnex-source). Apple Silicon built; the Intel job was re-run because no Intel runner was available.
 
