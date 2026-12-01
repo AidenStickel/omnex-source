@@ -2,6 +2,12 @@
 
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
+## 5.7.1 (2026-12-01): Carbon Pro theme, workspace editing, per-account live usage
+- carbon.css replaces aurora-glass.css; Carbon Pro is the default and "aurora" settings fall back to it. Line icons: NavGlyph for the menu and quick tiles, and an icon font (src/assets/carbon-icons.woff2, Lucide outlines, ISC) mapped onto the emoji code points (docs/carbon-pro-looks/build-icon-font.cjs). Muted per-AI colors in Carbon.
+- Edit workspace (name, initials, photo) stored as workspace.* settings (synced).
+- live_usage: one tracker per account folder (this computer's sign-in plus every saved profile with logs), active first, recorded under each account. Telemetry: X-Omnex-Account header per Claude Code folder.
+- ElevenLabs one-click connect, audio plays only on click, fewer usage notices (already on main since 5.7.0).
+
 ## 5.7.0 (2026-12-01): Live foundation, Inbox, Voice Studio, version switcher
 - metrics.rs (event bus, once-a-second loop, metric_raw/min/hour history, data health), telemetry.rs (127.0.0.1 OTLP JSON receiver, Claude Code hooks, Codex notify, one-click connect), insights.rs (pace, reminders, alerts, subscription value, GPU/Ollama, ElevenLabs credits, export).
 - Overview dashboard widgets (28), Inbox (N74) replacing Messages, Usage insight cards, AI colors, quick tiles, Ctrl+Alt+A, multi-select delete (N52), API value under answers, cache hit rate, log format alarm.

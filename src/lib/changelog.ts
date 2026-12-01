@@ -11,6 +11,21 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.7.1", date: "2026-12-01", title: "Carbon Pro: a cleaner, more professional look",
+    highlights: [
+      "Carbon Pro is the new look and the default for new installs: flat charcoal panels with thin borders, line icons instead of emoji everywhere, grey charts and one quiet violet accent. It replaces Aurora Glass; if you used Aurora, you are moved to Carbon Pro automatically.",
+      "Less color: status colors are muted, each AI keeps its color but softer, and amber and red appear only when something is close to or at a limit.",
+      "Edit your workspace: open the workspace card at the top of the menu and choose Edit workspace to set its name, initials and photo. They sync to your other computers.",
+      "ElevenLabs connects in one click: copy your key on elevenlabs.io and Omnex checks it, saves it and clears the clipboard. Features your key can't use show as off with a Fix connection button instead of errors.",
+    ],
+    fixes: [
+      "Live tokens and context now follow every Claude and ChatGPT account on this computer, each counted under its own account. Before, Claude Code used in a terminal went uncounted whenever another account was in use in Omnex.",
+      "Telemetry from each Claude Code account folder is now credited to that account instead of the one in use.",
+      "Voice Studio audio only plays when you click it (no more replays when you switch pages or tabs).",
+      "Fewer usage notices: one per 15% used by default (10, 15, 20 or 25 in Smart alerts), remembered across restarts; context alerts at most every 30 minutes; the weekly summary once a week.",
+    ],
+  },
+  {
     version: "5.7.0", date: "2026-12-01", title: "Live foundation: your AI dashboard, Inbox and Voice Studio",
     highlights: [
       "Your dashboard: the Overview now has ten live widgets you can arrange (plan meters, live tokens, context, subscription value, limit forecast, reset calendar, agents, what needs you, queue and work done). Pick Today or Week, and click any number to see its history.",
