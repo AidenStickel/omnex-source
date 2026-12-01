@@ -82,6 +82,36 @@ pub async fn attachments_pick(app: AppHandle) -> AppResult<Vec<AttachmentInfo>> 
     Ok(out)
 }
 
+/// 5.8 (N64): files dropped on the chat (paths from the window's drag-and-drop event).
+#[tauri::command]
+pub fn attachments_from_paths(app: AppHandle, paths: Vec<String>) -> AppResult<Vec<AttachmentInfo>> {
+    let db = app.state::<Db>();
+    let mut out = Vec::new();
+    for p in paths.iter().take(20) {
+        let path = PathBuf::from(p);
+        if path.is_file() {
+            out.push(import_file(&app, &db, &path)?);
+        }
+    }
+    Ok(out)
+}
+
+/// 5.8 (N64): a pasted screenshot or image (base64), saved like any attachment.
+#[tauri::command]
+pub fn attachment_from_bytes(app: AppHandle, name: String, base64: String) -> AppResult<AttachmentInfo> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(base64.trim()).map_err(|_| AppError::Invalid("That image couldn't be read.".into()))?;
+    if bytes.len() > 20 * 1024 * 1024 {
+        return Err(AppError::Invalid("That image is too large (20 MB limit).".into()));
+    }
+    let safe: String = name.chars().filter(|c| c.is_alphanumeric() || ".-_".contains(*c)).take(60).collect();
+    let tmp = std::env::temp_dir().join(format!("omnex-paste-{}-{}", uuid::Uuid::new_v4().simple(), if safe.is_empty() { "image.png".into() } else { safe }));
+    std::fs::write(&tmp, &bytes)?;
+    let out = import_file(&app, &app.state::<Db>(), &tmp);
+    let _ = std::fs::remove_file(&tmp);
+    out
+}
+
 /// Removes an attachment that was never sent.
 #[tauri::command]
 pub fn attachment_discard(db: tauri::State<'_, Db>, id: String) -> AppResult<()> {

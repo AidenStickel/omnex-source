@@ -193,6 +193,8 @@ pub fn run() {
             gateway::cli_install,
             gateway::offline_set,
             attachments::attachments_pick,
+            attachments::attachments_from_paths,
+            attachments::attachment_from_bytes,
             attachments::attachment_discard,
             projects::project_list,
             projects::project_create,

@@ -65,3 +65,6 @@
 .vm-state { font-weight: 600; }
 .vm-heard { max-width: 420px; text-align: center; }
 .vm-foot { margin: 0; }
+
+/* 5.8 (N64): drop files */
+.drop-hint { position: absolute; inset: 8px; z-index: 25; display: grid; place-items: center; border: 2px dashed var(--accent-soft); border-radius: 8px; background: color-mix(in srgb, var(--bg) 70%, transparent); font-weight: 600; pointer-events: none; }

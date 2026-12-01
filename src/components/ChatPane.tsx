@@ -1,6 +1,7 @@
 // One chat surface. The Chat page shows one or two of these side by side;
 // each pane has its own conversation, model and stream.
 
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { VoiceMode } from "./VoiceMode";
 import { ArtifactPanel, CanvasPanel, ChatMarkdown, StylePicker, ThinkingPicker, VersionNav, findArtifacts, splitFollowups } from "./ChatExtras";
 import type { MessageVersion } from "../lib/api";
@@ -243,6 +244,41 @@ export function ChatPane(props: {
   const [tempNext, setTempNext] = useState(false);
   const [thinking, setThinking] = useState("");
   const [voiceOn, setVoiceOn] = useState(false);
+  // 5.8 (N64): drop files on the focused chat, or paste a screenshot into the message box.
+  const [dropping, setDropping] = useState(false);
+  const focusedRef = useRef(props.focused);
+  focusedRef.current = props.focused;
+  useEffect(() => {
+    let un: (() => void) | null = null;
+    getCurrentWebview()
+      .onDragDropEvent((e) => {
+        if (!focusedRef.current) return;
+        const p = e.payload;
+        if (p.type === "over" || p.type === "enter") setDropping(true);
+        else if (p.type === "leave") setDropping(false);
+        else if (p.type === "drop") {
+          setDropping(false);
+          if (p.paths.length) invoke<AttachmentInfo[]>("attachments_from_paths", { paths: p.paths }).then((a) => setPending((x) => [...x, ...a])).catch((err) => setError(errorText(err)));
+        }
+      })
+      .then((f) => { un = f; })
+      .catch(() => {});
+    return () => un?.();
+  }, []);
+  const onPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const file = [...e.clipboardData.files].find((x) => x.type.startsWith("image/"));
+    if (!file) return;
+    e.preventDefault();
+    const r = new FileReader();
+    r.onload = () => {
+      const b64 = String(r.result).split(",")[1] ?? "";
+      const ext = file.type.split("/")[1]?.replace("jpeg", "jpg") || "png";
+      invoke<AttachmentInfo>("attachment_from_bytes", { name: file.name && file.name !== "image.png" ? file.name : `screenshot-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.${ext}`, base64: b64 })
+        .then((a) => setPending((x) => [...x, a]))
+        .catch((err) => setError(errorText(err)));
+    };
+    r.readAsDataURL(file);
+  };
   // 5.6 push-to-talk: hold the mic button, speak, release.
   const recorder = useRef<Recorder | null>(null);
   const [talking, setTalking] = useState(false);
@@ -1030,6 +1066,7 @@ export function ChatPane(props: {
         </div>
       )}
       <CostPreview providerId={providerId} model={model} chars={input.length} />
+      {dropping && <div className="drop-hint" aria-hidden>Drop files to attach them</div>}
       <div className="composer cp-box">
         <textarea
           value={input}
@@ -1038,6 +1075,7 @@ export function ChatPane(props: {
             markActive();
           }}
           onKeyDown={onKey}
+          onPaste={onPaste}
           placeholder="Ask anything…  (Enter to send, Shift+Enter for a new line)"
           rows={messages.length === 0 ? 3 : 2}
           aria-label="Message"
@@ -1081,7 +1119,7 @@ export function ChatPane(props: {
           <span className="grow" />
           <StylePicker providerId={providerId} model={model} disabled={busy} />
           <ThinkingPicker value={thinking} onChange={(v) => void setThinkingLevel(v)} disabled={busy} />
-          <ModelPicker value={modelKey} onChange={(v) => void changeModel(v)} disabled={busy || auto} />
+          <ModelPicker value={modelKey} onChange={(v) => void changeModel(v)} disabled={busy || auto} quick onQuick={(q) => { if (q === "thinking") void setThinkingLevel("high"); else if (q === "fast") void setThinkingLevel("off"); }} />
           {!auto && (providerId === "claude-cli" || providerId === "codex-cli") && <AccountChip provider={providerId} disabled={busy} />}
           <button
             className={"btn btn-ghost cp-auto" + (auto ? " btn-active" : "")}
