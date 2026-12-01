@@ -43,9 +43,21 @@ function AboutYouCard() {
   useEffect(() => {
     api.settingsAll().then((s) => { setText(s["profile.aboutYou"] ?? ""); setOn(s["profile.aboutOn"] !== "0"); }).catch(() => {});
   }, []);
+  // 5.8 (N105): the same About you and memories in Claude Code's CLAUDE.md and Codex's AGENTS.md.
+  const [shared, setShared] = useState<{ synced: string[]; targets: string[] } | null>(null);
+  const loadShared = () => void invoke<{ synced: string[]; targets: string[] }>("shared_memory_status").then(setShared).catch(() => {});
+  useEffect(loadShared, []);
+  const share = async (v: boolean) => {
+    try {
+      const n = await invoke<number>("shared_memory_sync", { on: v });
+      setSaved(v ? `Shared with Claude Code and Codex (${n} file${n === 1 ? "" : "s"} updated).` : "Removed from Claude Code and Codex.");
+      loadShared();
+    } catch (e) { setSaved(errorText(e)); }
+  };
   const save = async () => {
     await api.settingsSet("profile.aboutYou", text.trim().slice(0, 4000));
     await api.settingsSet("profile.aboutOn", on ? "1" : "0");
+    if (shared?.synced.length) await invoke("shared_memory_sync", { on: true }).catch(() => {});
     setSaved("Saved. Every AI gets this from your next message.");
   };
   return (
@@ -58,6 +70,21 @@ function AboutYouCard() {
         <span className="small muted">{text.length} / 4000</span>
         <button className="btn btn-primary btn-sm" onClick={() => void save()}>Save</button>
       </div>
+      {shared && shared.targets.length > 0 && (
+        <div className="row" style={{ marginTop: 10, gap: 8, flexWrap: "wrap" }}>
+          <span className="small muted grow">
+            {shared.synced.length ? `Also in Claude Code and Codex in the terminal (${shared.synced.length} file${shared.synced.length === 1 ? "" : "s"}: CLAUDE.md / AGENTS.md).` : "Claude Code and Codex in the terminal don't know this yet. Share it to add About you and your global memories to their CLAUDE.md / AGENTS.md (your own text there stays as it is)."}
+          </span>
+          {shared.synced.length ? (
+            <>
+              <button className="btn btn-sm" onClick={() => void share(true)}>Update</button>
+              <button className="btn btn-sm btn-ghost" onClick={() => void share(false)}>Remove</button>
+            </>
+          ) : (
+            <button className="btn btn-sm" onClick={() => void share(true)}>Share with Claude Code and Codex</button>
+          )}
+        </div>
+      )}
       {saved && <p className="small tone-ok">{saved}</p>}
     </div>
   );

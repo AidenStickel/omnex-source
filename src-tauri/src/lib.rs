@@ -2,6 +2,7 @@ mod studio;
 mod artifacts;
 mod approvals;
 mod mcp;
+mod shared_memory;
 mod metrics;
 mod telemetry;
 mod insights;
@@ -161,6 +162,8 @@ pub fn run() {
             approvals::agent_permissions,
             gateway::style_from_sample,
             mcp::mcp_list,
+            shared_memory::shared_memory_status,
+            shared_memory::shared_memory_sync,
             mcp::mcp_add,
             mcp::mcp_remove,
             approvals::agent_permission_decide,
