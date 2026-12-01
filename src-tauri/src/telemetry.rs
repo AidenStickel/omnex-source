@@ -179,6 +179,10 @@ fn growth(series: &str, value: f64) -> f64 {
 }
 
 fn active_account(ai: &str) -> String {
+    // 5.8.0 fix: the account in use by activity first (see live_usage::in_use_home).
+    if let Some(a) = crate::live_usage::in_use_account(ai) {
+        return a;
+    }
     crate::accounts::cli_env(ai).and_then(|(_, h)| Path::new(&h).file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_else(|| "default".into())
 }
 

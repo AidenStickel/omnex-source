@@ -357,9 +357,11 @@ fn record_limits(db: &Db, all: &[PlanUsage]) {
 /// 5.6.11: called every second by the app. Codex is read fresh (cheaply); Claude returns the last live
 /// reading between its throttled checks (see `claude_cached`).
 pub async fn plan_usage(app: AppHandle, force: bool) -> AppResult<Vec<PlanUsage>> {
-    // The account that's active for each AI, or this computer's own sign-in.
-    let claude_home = crate::accounts::cli_env("claude-cli").map(|(_, h)| PathBuf::from(h));
-    let codex_profile = crate::accounts::cli_env("codex-cli").map(|(_, h)| PathBuf::from(h));
+    // The account in use for each AI: the one with recent Claude Code / Codex activity (5.8.0 fix), else
+    // the account selected in Omnex, else this computer's own sign-in.
+    let pick = |ai: &str| crate::live_usage::in_use_home(ai).unwrap_or_else(|| crate::accounts::cli_env(ai).map(|(_, h)| PathBuf::from(h)));
+    let claude_home = pick("claude-cli");
+    let codex_profile = pick("codex-cli");
     let accts = [&claude_home, &codex_profile].map(|p| p.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "default".into()));
     let codex = tauri::async_runtime::spawn_blocking(move || codex_cached(codex_profile.as_deref(), force)).await.map_err(|e| AppError::Invalid(e.to_string()))?;
     let all = vec![claude_cached(claude_home.as_deref(), force).await, codex];

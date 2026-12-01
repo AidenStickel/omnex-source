@@ -486,7 +486,58 @@ fn record(u: &LiveUsage) {
 
 /// Every Claude and ChatGPT account with logs on this computer, the account in use first for each AI.
 fn poll_every(profiles: &[(crate::accounts::Account, PathBuf)]) -> Vec<LiveUsage> {
-    ["claude-cli", "codex-cli"].into_iter().flat_map(|p| homes(p, profiles).into_iter().map(move |h| poll(p, &h))).collect()
+    let mut v: Vec<LiveUsage> = ["claude-cli", "codex-cli"].into_iter().flat_map(|p| homes(p, profiles).into_iter().map(move |h| poll(p, &h))).collect();
+    mark_in_use(&mut v, now_ms());
+    v
+}
+
+/// 5.8.0 fix: how recent activity must be for an account to count as the one you're using.
+pub const IN_USE_WINDOW_MS: i64 = 30 * 60_000;
+
+/// "In use" follows what you actually do: for each AI, the account whose Claude Code / Codex wrote most
+/// recently (within IN_USE_WINDOW_MS). With no recent activity anywhere, the account selected in Omnex
+/// stays in use. Before, the selected account was always shown as in use, so working in a terminal on
+/// your other account showed (and recorded) the wrong one. The account in use comes first.
+pub fn mark_in_use(v: &mut [LiveUsage], now: i64) {
+    for p in ["claude-cli", "codex-cli"] {
+        let newest = v
+            .iter()
+            .enumerate()
+            .filter(|(_, l)| l.provider_id == p && l.available)
+            .filter_map(|(i, l)| l.last_activity.filter(|t| now - *t < IN_USE_WINDOW_MS).map(|t| (i, t)))
+            .max_by_key(|(_, t)| *t)
+            .map(|(i, _)| i);
+        if let Some(i) = newest {
+            for (j, l) in v.iter_mut().enumerate() {
+                if l.provider_id == p {
+                    l.active = j == i;
+                }
+            }
+        }
+    }
+    v.sort_by_key(|l| (l.provider_id != "claude-cli", !l.active));
+}
+
+/// The account in use for an AI right now, by activity: Some(None) = this computer's own sign-in,
+/// Some(Some(folder)) = a saved account's folder, None = no recent activity (use the selected account).
+pub fn in_use_home(provider: &str) -> Option<Option<PathBuf>> {
+    let now = now_ms();
+    let g = STATE.lock().ok()?;
+    let (root, t) = g
+        .as_ref()?
+        .iter()
+        .filter(|(_, t)| t.provider == provider)
+        .map(|(root, t)| (root, t.agg.last_activity.max(t.newest_write)))
+        .filter(|(_, at)| now - *at < IN_USE_WINDOW_MS)
+        .max_by_key(|(_, at)| *at)?;
+    let _ = t;
+    let tracker = g.as_ref()?.get(root)?;
+    Some(tracker.account_id.as_ref().map(|_| root.clone()))
+}
+
+/// The account id in use by activity ("default" = this computer's sign-in), or None without recent activity.
+pub fn in_use_account(provider: &str) -> Option<String> {
+    in_use_home(provider).map(|h| h.and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_else(|| "default".into()))
 }
 
 /// Polls every account and records the readings under each account (the backend loop calls this every second).
@@ -614,6 +665,25 @@ mod tests {
         assert_eq!(read_new(&f, &mut off, std::fs::metadata(&f).unwrap().len()).as_deref(), Some("half\n"));
         assert!(read_new(&f, &mut off, std::fs::metadata(&f).unwrap().len()).is_none());
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_account_in_use_follows_recent_activity() {
+        let now = 10_000_000;
+        let mk = |acct: Option<&str>, active: bool, last: Option<i64>| LiveUsage { provider_id: "claude-cli".into(), account_id: acct.map(str::to_string), label: None, active, available: true, note: None, today: Tokens::default(), turns_today: 0, sessions_today: 0, models_today: vec![], model_tokens: vec![], last_minute: 0, per_minute: vec![], last_activity: last, streaming: false, current: None, as_of: now };
+        // Selected in Omnex: the saved (idle) account. Working in a terminal: this computer's sign-in.
+        let mut v = vec![mk(Some("gmail"), true, None), mk(None, false, Some(now - 60_000))];
+        mark_in_use(&mut v, now);
+        assert_eq!((v[0].account_id.as_deref(), v[0].active, v[1].active), (None, true, false), "this computer's sign-in is in use and first");
+        // Nothing recent anywhere: the selected account stays in use.
+        let mut v = vec![mk(Some("gmail"), true, Some(now - 2 * IN_USE_WINDOW_MS)), mk(None, false, None)];
+        mark_in_use(&mut v, now);
+        assert!(v[0].active && v[0].account_id.as_deref() == Some("gmail"));
+        // The most recent of two active accounts wins.
+        let mut v = vec![mk(Some("gmail"), false, Some(now - 1_000)), mk(None, true, Some(now - 120_000))];
+        mark_in_use(&mut v, now);
+        assert_eq!(v[0].account_id.as_deref(), Some("gmail"));
+        assert!(v[0].active && !v[1].active);
     }
 
     #[test]
