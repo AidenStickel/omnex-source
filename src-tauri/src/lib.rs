@@ -163,6 +163,8 @@ pub fn run() {
             approvals::agent_permissions,
             gateway::style_from_sample,
             mcp::mcp_list,
+            telemetry::agent_sessions,
+            telemetry::agent_resume,
             shared_memory::shared_memory_status,
             shared_memory::shared_memory_sync,
             mcp::mcp_add,

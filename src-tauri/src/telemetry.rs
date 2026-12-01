@@ -430,6 +430,45 @@ pub fn agents_snapshot() -> Vec<AgentState> {
     v
 }
 
+/// 5.8 (N99): one row of the agent list: the session from the logs plus what the hooks last said.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentRow {
+    #[serde(flatten)]
+    pub row: crate::live_usage::SessionRow,
+    /// From hooks when connected: "working", "tool", "waiting", "idle", "finished".
+    pub status: Option<String>,
+    pub detail: Option<String>,
+    pub tool_calls: Option<u64>,
+}
+
+/// Every Claude Code and Codex session from the last 24 hours on every account, newest first.
+#[tauri::command]
+pub fn agent_sessions() -> Vec<AgentRow> {
+    let hooks = agents_snapshot();
+    crate::live_usage::sessions(now_ms() - 86_400_000)
+        .into_iter()
+        .map(|row| {
+            let h = hooks.iter().find(|a| a.session_id == row.session.id);
+            AgentRow { status: h.map(|a| a.status.clone()), detail: h.and_then(|a| a.detail.clone()), tool_calls: h.map(|a| a.tool_calls), row }
+        })
+        .collect()
+}
+
+/// Reopens a session in a terminal, on the account it ran on.
+#[tauri::command]
+pub fn agent_resume(app: AppHandle, provider_id: String, account_id: Option<String>, session_id: String) -> AppResult<()> {
+    use crate::providers::cli::Tool;
+    let tool = if provider_id == "claude-cli" { Tool::Claude } else { Tool::Codex };
+    let db = app.state::<Db>();
+    let path = db.provider_endpoint(&provider_id).ok().flatten().unwrap_or_default();
+    let home = match account_id {
+        Some(id) => crate::accounts::cli_profiles(&db)?.into_iter().find(|(a, _)| a.id == id).map(|(_, p)| p.display().to_string()),
+        None => None,
+    };
+    crate::providers::cli::resume_in(tool, &path, &session_id, home).map_err(AppError::Invalid)
+}
+
 /// Agents Omnex has heard from (hooks and notify), newest first.
 #[tauri::command]
 pub fn agents_live() -> Vec<AgentState> { agents_snapshot() }

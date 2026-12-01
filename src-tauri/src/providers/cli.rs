@@ -589,6 +589,17 @@ pub fn open_session(tool: Tool, override_path: &str, session_id: &str) -> Result
     open_console(&term_line(&bin, &["--resume", session_id]), tool.strip_env(), crate::accounts::cli_env(if tool == Tool::Claude {"claude-cli"} else {"codex-cli"}))
 }
 
+/// 5.8 (N99): reopens a session in a terminal on the account it ran on (home None = this computer's sign-in).
+pub fn resume_in(tool: Tool, override_path: &str, session_id: &str, home: Option<String>) -> Result<(), String> {
+    let bin = find_binary(tool, override_path).ok_or("Install the CLI first.")?;
+    if session_id.is_empty() || !session_id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return Err("Invalid session id.".into());
+    }
+    let args: [&str; 2] = if tool == Tool::Claude { ["--resume", session_id] } else { ["resume", session_id] };
+    let profile = home.map(|h| (if tool == Tool::Claude { "CLAUDE_CONFIG_DIR" } else { "CODEX_HOME" }, h));
+    open_console(&term_line(&bin, &args), tool.strip_env(), profile)
+}
+
 /// Opens a visible terminal running the CLI's sign-in (the user completes it
 /// in their browser; Omnex never handles the credentials).
 pub fn open_sign_in(tool: Tool, override_path: &str) -> Result<(), String> {

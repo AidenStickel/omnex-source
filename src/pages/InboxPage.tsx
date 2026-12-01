@@ -68,6 +68,50 @@ function AgentPermissions() {
   );
 }
 
+interface AgentRow {
+  providerId: string; accountId: string | null; accountLabel: string | null;
+  session: { id: string; model: string | null; project: string | null; contextUsed: number; contextWindow: number | null; sessionTokens: number; turns: number; updatedAt: number };
+  status: string | null; detail: string | null; toolCalls: number | null;
+}
+const fmtK = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}k` : String(n));
+
+/** 5.8 (N99): every Claude Code and Codex session from the last day, on every account, with Resume. */
+function AgentsCard() {
+  const [rows, setRows] = useState<AgentRow[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    const load = () => void invoke<AgentRow[]>("agent_sessions").then(setRows).catch(() => {});
+    load();
+    const t = window.setInterval(load, 3000);
+    return () => window.clearInterval(t);
+  }, []);
+  if (!rows.length) return null;
+  const live = (r: AgentRow) => Date.now() - r.session.updatedAt < 60_000;
+  return (
+    <div className="card inbox-agents">
+      <h3>Agents today ({rows.length})</h3>
+      {rows.slice(0, 12).map((r) => {
+        const ctx = r.session.contextWindow ? Math.round((r.session.contextUsed / r.session.contextWindow) * 100) : null;
+        const state = r.status ?? (live(r) ? "working" : "idle");
+        return (
+          <div key={r.providerId + r.session.id} className="inbox-item" style={{ ["--ai" as string]: aiColor(r.providerId) }}>
+            <span className={"live-dot" + (live(r) ? " on" : "")} aria-hidden />
+            <span className="grow">
+              <b>{aiName(r.providerId) === "Claude" ? "Claude Code" : "Codex"} · {r.session.project ?? "a session"}</b>
+              <small className="muted">
+                {[state, r.session.model, ctx !== null ? `context ${ctx}%` : null, `${fmtK(r.session.sessionTokens)} tokens`, r.accountLabel ?? (r.accountId ? "saved account" : "this computer's sign-in"), timeAgo(r.session.updatedAt)].filter(Boolean).join(" · ")}
+                {r.detail ? ` · ${r.detail}` : ""}
+              </small>
+            </span>
+            <button className="btn btn-sm" title="Open this session in a terminal" onClick={() => void invoke("agent_resume", { providerId: r.providerId, accountId: r.accountId, sessionId: r.session.id }).catch((e) => setMsg(errorText(e)))}>Resume</button>
+          </div>
+        );
+      })}
+      {msg && <p className="small tone-warn">{msg}</p>}
+    </div>
+  );
+}
+
 export function InboxPage() {
   const [items, setItems] = useState<OmnexNotification[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -104,6 +148,7 @@ export function InboxPage() {
       {err && <p className="small tone-warn">{err}</p>}
 
       <AgentPermissions />
+      <AgentsCard />
 
       {(approvals.length > 0 || waiting.length > 0) && (
         <div className="card inbox-waiting">

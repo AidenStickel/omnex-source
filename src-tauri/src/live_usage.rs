@@ -254,6 +254,10 @@ fn apply_codex(acc: &mut FileAcc, agg: &mut Agg, session_id: &str, line: &str, m
 }
 
 struct Tracker {
+    // 5.8 (N99): whose folder this is, for the agent list.
+    provider: &'static str,
+    account_id: Option<String>,
+    account_label: Option<String>,
     midnight: i64,
     walked_at: i64,
     files: HashMap<PathBuf, FileAcc>,
@@ -261,7 +265,7 @@ struct Tracker {
     newest_write: i64,
 }
 impl Tracker {
-    fn new(midnight: i64) -> Self { Tracker { midnight, walked_at: 0, files: HashMap::new(), agg: Agg::default(), newest_write: 0 } }
+    fn new(midnight: i64, provider: &'static str, h: &Home) -> Self { Tracker { provider, account_id: h.account_id.clone(), account_label: h.label.clone(), midnight, walked_at: 0, files: HashMap::new(), agg: Agg::default(), newest_write: 0 } }
 }
 
 /// One tracker per log folder (5.7.1: per account, not per AI, so switching accounts doesn't drop or mix totals).
@@ -353,8 +357,9 @@ fn poll(provider: &'static str, h: &Home) -> LiveUsage {
     out.available = true;
     let Ok(mut guard) = STATE.lock() else { return out };
     let map = guard.get_or_insert_with(HashMap::new);
-    let t = map.entry(root.clone()).or_insert_with(|| Tracker::new(midnight));
-    if t.midnight != midnight { *t = Tracker::new(midnight); }
+    let t = map.entry(root.clone()).or_insert_with(|| Tracker::new(midnight, provider, h));
+    if t.midnight != midnight { *t = Tracker::new(midnight, provider, h); }
+    t.account_label = h.label.clone();
     if now - t.walked_at >= 10_000 {
         let mut found = Vec::new();
         walk_today(&logs, if claude { 3 } else { 4 }, midnight, &mut found);
@@ -394,6 +399,31 @@ fn poll(provider: &'static str, h: &Home) -> LiveUsage {
     out.streaming = now - activity < 10_000;
     out.current = files.values().filter(|f| f.main).map(|f| &f.session).max_by_key(|s| s.updated_at).cloned();
     if claude && activity > 0 { crate::plan_usage::CLAUDE_ACTIVE_AT.fetch_max(activity, std::sync::atomic::Ordering::Relaxed); }
+    out
+}
+
+/// 5.8 (N99): one Claude Code or Codex session from today, on any account.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionRow {
+    pub provider_id: String,
+    pub account_id: Option<String>,
+    pub account_label: Option<String>,
+    pub session: LiveSession,
+}
+
+/// Sessions written to since `since` (ms), newest first (from the trackers the live loop keeps up to date).
+pub fn sessions(since: i64) -> Vec<SessionRow> {
+    let Ok(g) = STATE.lock() else { return vec![] };
+    let mut out: Vec<SessionRow> = g
+        .as_ref()
+        .map(|m| {
+            m.values()
+                .flat_map(|t| t.files.values().filter(|f| f.main && f.session.updated_at >= since).map(move |f| SessionRow { provider_id: t.provider.to_string(), account_id: t.account_id.clone(), account_label: t.account_label.clone(), session: f.session.clone() }))
+                .collect()
+        })
+        .unwrap_or_default();
+    out.sort_by_key(|r| std::cmp::Reverse(r.session.updated_at));
     out
 }
 
