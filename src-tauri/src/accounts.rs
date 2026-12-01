@@ -382,11 +382,15 @@ pub fn cli_sign_out(app: tauri::AppHandle, provider: String, id: Option<String>)
     let files: Vec<PathBuf> = match (&id, provider.as_str()) {
         (Some(id), p) => {
             let (_, dir) = cli_profiles(&db)?.into_iter().find(|(a, _)| &a.id == id && a.provider == p).ok_or_else(|| err("Account not found."))?;
+            if p == "claude-cli" && cfg!(target_os = "macos") {
+                // 5.8.2: a Mac keeps a saved account's sign-in in its own keychain item.
+                let _ = std::process::Command::new("security").args(["delete-generic-password", "-s", &crate::plan_usage::claude_keychain_service(Some(&dir))]).output();
+            }
             if p == "claude-cli" { vec![dir.join(".credentials.json")] } else { vec![dir.join("auth.json")] }
         }
         (None, "claude-cli") => {
             if cfg!(target_os = "macos") {
-                let _ = std::process::Command::new("security").args(["delete-generic-password", "-s", "Claude Code-credentials"]).output();
+                let _ = std::process::Command::new("security").args(["delete-generic-password", "-s", &crate::plan_usage::claude_keychain_service(None)]).output();
             }
             vec![home_dir.join(".claude").join(".credentials.json")]
         }

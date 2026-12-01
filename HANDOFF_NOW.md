@@ -28,9 +28,15 @@ powershell -ExecutionPolicy Bypass -File scripts\publish-mac.ps1 -Version 5.8.1 
 - If Intel failed again with "job was not acquired by Runner": `gh run rerun 46711688737 --failed -R AidenStickel/omnex-source` and wait (GitHub's macOS capacity problem, not our code).
 - Afterwards: add a line to `DEVELOPMENT_LOG.md`, update "Resume here" in `PROJECT_CONTEXT.md`, run `scripts\handoff-status.ps1`, commit `STATUS.md`.
 
-## Step 2: next update, 5.8.2 "Phone and polish"
+## Step 1b: ship the Mac sign-in fix first (committed, not released)
 
-The owner chose to release 5.8 now and move these five items here (`docs/roadmap.json`, release `5.8.2`):
+Owner report: signing in to a Claude account in Omnex on the MacBook never shows it as signed in. Cause: on macOS Claude Code keeps a saved account's sign-in in the keychain item `Claude Code-credentials-<first 8 hex of sha256(profile folder path)>`; Omnex only looked for `.credentials.json` (never there on a Mac) or the default `Claude Code-credentials`. Fix committed in `plan_usage.rs` (`claude_keychain_service`, plus a fallback that treats the account recorded in the folder's `.claude.json` as signed in) and `accounts.rs` (sign-out deletes the right item). Not tested on a real Mac.
+
+Do: release it as **5.8.2** (bump like 5.8.1; changelog: "Claude accounts added on a Mac now show as signed in"), rename the roadmap release "Phone and polish" from 5.8.2 to **5.8.3** in `docs/roadmap.json` and run `node docs/build-roadmap-pdf.mjs`. Then ask the owner to try signing in on the MacBook again. If it still doesn't show, on the Mac run `security dump-keychain | grep "Claude Code-credentials"` to see the real item name.
+
+## Step 2: next update, 5.8.3 "Phone and polish"
+
+The owner chose to release 5.8 now and move these five items here (`docs/roadmap.json`, release `5.8.3`):
 - **N107 phone parity:** agents, approvals (Allow/Deny from the phone), meters and widgets in Omnex Mobile (`mobile/`, Flutter). The desktop side already exists: `src-tauri/src/approvals.rs` (`agent_permissions`, `agent_permission_decide`), `telemetry::agent_sessions`.
 - **N50:** update other computers from the phone.
 - **N60:** data-analysis sandbox (Python on uploaded files, charts in chat). Safest route is Codex with `--sandbox workspace-write` in a per-chat temp folder; be careful with security.

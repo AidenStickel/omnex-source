@@ -101,12 +101,28 @@ fn claude_files(profile: Option<&Path>) -> (PathBuf, PathBuf) {
     }
 }
 
-/// Claude Code's sign-in: the credentials file (Windows/Linux) or, for the default profile, the macOS keychain item.
+/// The macOS keychain item Claude Code keeps a sign-in in. This computer's own sign-in uses
+/// "Claude Code-credentials"; a profile (CLAUDE_CONFIG_DIR) adds "-" and the first 8 hex characters of
+/// the SHA-256 of that folder's path. 5.8.2 fix: Omnex only checked the first, so accounts added on a
+/// Mac never showed as signed in.
+pub fn claude_keychain_service(profile: Option<&Path>) -> String {
+    use sha2::{Digest, Sha256};
+    match profile {
+        None => "Claude Code-credentials".into(),
+        Some(d) => {
+            let h = Sha256::digest(d.to_string_lossy().as_bytes());
+            let hex: String = h.iter().take(4).map(|b| format!("{b:02x}")).collect();
+            format!("Claude Code-credentials-{hex}")
+        }
+    }
+}
+
+/// Claude Code's sign-in: the credentials file (Windows/Linux) or the macOS keychain item.
 fn claude_login(profile: Option<&Path>) -> Option<Value> {
     let file = claude_files(profile).0;
     if let Ok(text) = std::fs::read_to_string(&file) { return serde_json::from_str::<Value>(&text).ok()?.get("claudeAiOauth").cloned(); }
-    if cfg!(target_os = "macos") && profile.is_none() {
-        let out = std::process::Command::new("security").args(["find-generic-password", "-s", "Claude Code-credentials", "-w"]).output().ok()?;
+    if cfg!(target_os = "macos") {
+        let out = std::process::Command::new("security").args(["find-generic-password", "-s", &claude_keychain_service(profile), "-w"]).output().ok()?;
         if out.status.success() { return serde_json::from_slice::<Value>(&out.stdout).ok()?.get("claudeAiOauth").cloned(); }
     }
     None
@@ -114,6 +130,19 @@ fn claude_login(profile: Option<&Path>) -> Option<Value> {
 
 #[cfg(test)]
 async fn claude(profile: Option<&Path>) -> PlanUsage { claude_fetch(profile).await.0 }
+
+#[cfg(test)]
+mod keychain_tests {
+    use super::*;
+    #[test]
+    fn profile_keychain_name_has_the_folder_hash() {
+        assert_eq!(claude_keychain_service(None), "Claude Code-credentials");
+        // sha256("/Users/me/omnex/acc-1") starts with these 8 hex characters.
+        let n = claude_keychain_service(Some(Path::new("/Users/me/omnex/acc-1")));
+        assert!(n.starts_with("Claude Code-credentials-") && n.len() == "Claude Code-credentials-".len() + 8, "{n}");
+        assert_ne!(n, claude_keychain_service(Some(Path::new("/Users/me/omnex/acc-2"))));
+    }
+}
 
 /// One live reading from Anthropic, plus the HTTP status when the request got an answer.
 async fn claude_fetch(profile: Option<&Path>) -> (PlanUsage, Option<u16>) {
@@ -415,7 +444,12 @@ fn jwt_claims(token: &str) -> Option<Value> {
 /// Who a Claude profile is signed in as (local files only): (signed in, email, name, organization, plan).
 fn claude_identity(profile: Option<&Path>) -> Identity {
     let login = claude_login(profile);
-    let signed_in = login.as_ref().and_then(|l| l.get("accessToken")).and_then(Value::as_str).is_some_and(|t| !t.is_empty());
+    let mut signed_in = login.as_ref().and_then(|l| l.get("accessToken")).and_then(Value::as_str).is_some_and(|t| !t.is_empty());
+    // 5.8.2: on a Mac the token sits in the keychain; if it can't be read, the account Claude Code
+    // recorded for this folder still means it is signed in.
+    if !signed_in && cfg!(target_os = "macos") {
+        signed_in = std::fs::read_to_string(claude_files(profile).1).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).is_some_and(|v| v.pointer("/oauthAccount/emailAddress").is_some());
+    }
     let plan = login.as_ref().and_then(|l| l.get("subscriptionType")).and_then(Value::as_str).map(str::to_string);
     let acct = std::fs::read_to_string(claude_files(profile).1).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).and_then(|v| v.get("oauthAccount").cloned());
     let get = |k: &str| acct.as_ref().and_then(|a| a.get(k)).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_string);
