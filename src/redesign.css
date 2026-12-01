@@ -458,3 +458,82 @@ button.st-line:focus-visible { outline: 2px solid var(--accent-soft); outline-of
 .brand .brand-logo, .brand .glass-ring { background: transparent !important; border-radius: 0; box-shadow: none; }
 .cp-bar .acct-name { display: none; }
 .cp-bar .acct-chip { padding-right: 8px; gap: 5px; }
+
+/* ---------- 5.6.10 new look: colored spaces menu + workspace switcher + live usage + chat avatars ---------- */
+.sidebar .nav-item[style] .nav-icon { color: var(--c); }
+.sidebar .nav-item.active[style] { background: color-mix(in srgb, var(--c) 26%, transparent); color: #fff; box-shadow: inset 3px 0 0 var(--c); }
+.sidebar.rail .nav-item.active[style] { box-shadow: none; }
+.sidebar .nav-item[style]:hover:not(.active) { background: color-mix(in srgb, var(--c) 10%, transparent); }
+
+.ws-wrap { position: relative; margin: 2px 2px 10px; }
+.ws-card { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,.045); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ws-card:hover { border-color: var(--accent-soft); }
+.ws-card.offline { border-color: rgba(251,191,36,.55); background: rgba(251,191,36,.08); }
+.ws-av { width: 34px; height: 34px; border-radius: 10px; flex: none; display: grid; place-items: center; font-weight: 800; color: #fff; background: linear-gradient(135deg, #8b6cf6, #2dd4bf); overflow: hidden; }
+.ws-av img { width: 100%; height: 100%; object-fit: cover; }
+.ws-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.ws-text b { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-text small { color: var(--text-muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-caret { color: var(--text-muted); font-size: 11px; }
+.ws-menu { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60; padding: 6px; border-radius: 14px; border: 1px solid var(--border); background: var(--popup-bg, var(--bg-elev)); box-shadow: 0 18px 50px rgba(0,0,0,.55); display: flex; flex-direction: column; gap: 2px; }
+:root[data-theme="aurora"] .ws-menu { background: var(--popup-bg) !important; }
+.ws-head { padding: 8px 10px 4px; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-muted); }
+.ws-menu button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 8px 10px; border-radius: 10px; border: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+.ws-menu button:hover { background: rgba(255,255,255,.07); }
+.ws-menu button.on { background: rgba(94,234,212,.1); }
+.ws-menu button .grow { min-width: 0; }
+.ws-menu button small { display: block; color: var(--text-muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-menu button b { display: block; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ws-dot { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff; background: linear-gradient(135deg, #8b6cf6, #2dd4bf); }
+.ws-dot.local { background: rgba(251,191,36,.25); color: #fcd34d; border-radius: 8px; }
+.ws-dot.add { background: rgba(255,255,255,.08); color: var(--text); border-radius: 8px; }
+.ws-local.on { background: rgba(251,191,36,.12) !important; }
+.ws-sep { height: 1px; background: var(--border); margin: 4px 6px; }
+.ws-err { margin: 2px 10px; }
+
+.space-tiles { display: flex; gap: 8px; padding: 0 6px 10px; }
+.space-tile { width: 38px; height: 38px; border-radius: 12px; border: 0; display: grid; place-items: center; cursor: pointer; font-size: 16px; color: var(--c); background: color-mix(in srgb, var(--c) 20%, transparent); }
+.space-tile:hover { background: color-mix(in srgb, var(--c) 32%, transparent); }
+.space-tile.on { background: var(--c); color: #120f22; }
+
+.menu-usage { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 10px; margin: 0 0 6px; border-radius: 14px; border: 1px solid var(--border); background: rgba(255,255,255,.035); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.menu-usage:hover { border-color: var(--accent-soft); }
+.mu-row { display: flex; flex-direction: column; gap: 4px; }
+.mu-top { display: flex; font-size: 12px; color: var(--text-muted); }
+.mu-top b { color: var(--text); font-size: 12px; }
+.mu-top b.tone-warn { color: var(--warn); } .mu-top b.tone-bad { color: var(--danger); }
+.mu-bar { height: 6px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+.mu-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #a78bfa, #2dd4bf); }
+.mu-bar i.warn { background: linear-gradient(90deg, #fbbf24, #f59e0b); } .mu-bar i.bad { background: linear-gradient(90deg, #f472b6, #ef4444); }
+.mu-reset, .mu-off { font-size: 11px; color: var(--text-muted); }
+.mu-off { color: #fcd34d; }
+
+/* chat list: colored AI avatar + time (slim-rail design) */
+.conv-item .conv-open:has(.conv-av) { display: flex; align-items: center; gap: 10px; flex-direction: row; }
+.conv-av { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #120f22; }
+.conv-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.conv-text .conv-title, .conv-text .conv-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv-when { flex: none; font-size: 11.5px; color: var(--text-muted); margin-left: auto; }
+/* pin / delete take no room until the row is hovered or focused; then they replace the time */
+.chat-hub .conv-item:has(.conv-av):not(:hover):not(:focus-within) .icon-btn { width: 0; min-width: 0; padding: 0; margin: 0; border: 0; overflow: hidden; }
+.chat-hub .conv-item:has(.conv-av):is(:hover, :focus-within) .conv-when { display: none; }
+
+/* 5.6.10: the logo on the new-chat page gently animates on a loop (Settings → Appearance → "Animate the logo") */
+.glass-ring .gr-comet { display: none; }
+.glass-ring.animated .gr-comet { display: block; animation: gr-comet 3.6s linear infinite; }
+.glass-ring.animated .gr-glint { animation: gr-glint 3.6s ease-in-out infinite; }
+.glass-ring.animated { animation: gr-breathe 3.6s ease-in-out infinite; transform-origin: 50% 50%; }
+.chat-start-logo.glow.animated { animation: gr-breathe 3.6s ease-in-out infinite, gr-glow 3.6s ease-in-out infinite; }
+@keyframes gr-comet { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
+@keyframes gr-glint { 0%, 55% { opacity: .6; } 70% { opacity: 1; } 85%, 100% { opacity: .6; } }
+@keyframes gr-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+@keyframes gr-glow {
+  0%, 100% { filter: drop-shadow(0 0 22px rgba(45, 212, 191, 0.35)) drop-shadow(0 10px 28px rgba(167, 139, 250, 0.4)); }
+  50% { filter: drop-shadow(0 0 34px rgba(244, 114, 182, 0.5)) drop-shadow(0 10px 36px rgba(167, 139, 250, 0.6)); }
+}
+:root[data-logo-anim="0"] .glass-ring.animated, :root[data-logo-anim="0"] .glass-ring.animated .gr-comet, :root[data-logo-anim="0"] .glass-ring.animated .gr-glint { animation: none; }
+:root[data-logo-anim="0"] .glass-ring.animated .gr-comet { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .glass-ring.animated, .glass-ring.animated .gr-comet, .glass-ring.animated .gr-glint { animation: none; }
+  .glass-ring.animated .gr-comet { display: none; }
+}

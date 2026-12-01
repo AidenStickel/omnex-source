@@ -1,3 +1,11 @@
+## 2026-11-30 — For 5.6.10 (not built yet): new look for the menu and chat list, animated logo (Claude account 2)
+
+- Owner picked a mix of docs/menu-chat-designs: colored spaces (#4) for the menu, workspace switcher (#3), live usage (#8) at the bottom of the menu, slim icon rail (#2) style for the chat list. Still committed only; owner is adding more before 5.6.10 is built.
+- src/components/MenuExtras.tsx: SPACE_COLOR (one color per area; nav items use it via --c), SpaceTiles (quick tiles: AI Chat, Projects, Automation, Usage), WorkspaceSwitcher ("<name>'s Omnex" card; menu lists signed-in Claude and ChatGPT accounts with % used, one click switches via connection_account_select; "Local workspace (offline)" turns offline mode on/off; "Add or manage accounts" opens Accounts), MenuUsage (tightest plan window per provider, links to Usage). Offline pill now only shows in the collapsed rail.
+- Chat list rows: colored AI avatar letter, title + model, short time on the right; pin/delete take no room until the row is hovered or focused, then replace the time.
+- New-chat logo animates on a loop (GlassRing `animated`: a light runs around the ring, gentle breathe and glow pulse). Setting ui.logoAnimation (Settings → Appearance → "Animate the Omnex logo", on by default); also stops for prefers-reduced-motion.
+- Checks: npm run build, cargo test 202 passed, clippy clean; mocked screenshots of the menu, switcher, chat list (normal + hover), animated logo frames and the setting turned off.
+
 ## 2026-11-30 — For 5.6.10 (not built yet): Accounts page, multiple Claude/ChatGPT accounts, solid popups, roomier new chat (Claude account 2)
 
 - Owner: don't build until they add more for this update. Everything below is committed only.

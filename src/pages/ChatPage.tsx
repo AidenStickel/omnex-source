@@ -56,6 +56,23 @@ function readPins(): string[] {
     return [];
   }
 }
+/** 5.6.10 new look: each chat shows a colored avatar for its AI (slim-rail design). */
+const AI_LOOK: Record<string, [string, string]> = {
+  "claude-cli": ["C", "#a78bfa"], anthropic: ["C", "#a78bfa"], "codex-cli": ["G", "#2dd4bf"], openai: ["G", "#2dd4bf"],
+  gemini: ["G", "#60a5fa"], openrouter: ["R", "#f472b6"], mistral: ["M", "#fb923c"], deepseek: ["D", "#38bdf8"],
+  ollama: ["L", "#fbbf24"], lmstudio: ["L", "#fbbf24"], mock: ["T", "#94a3b8"],
+};
+function aiLook(providerId: string): [string, string] {
+  return AI_LOOK[providerId] ?? [providerId.charAt(0).toUpperCase() || "?", "#c084fc"];
+}
+function shortAgo(ms: number) {
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return "now";
+  if (m < 60) return `${m}m`;
+  if (m < 1440) return `${Math.round(m / 60)}h`;
+  if (m < 2880) return "Yesterday";
+  return new Date(ms).toLocaleDateString(undefined, m < 7 * 1440 ? { weekday: "short" } : { month: "short", day: "numeric" });
+}
 function untilText(ms: number) {
   const d = ms - Date.now();
   const h = Math.floor(d / 3_600_000), m = Math.max(1, Math.ceil((d % 3_600_000) / 60_000));
@@ -451,11 +468,15 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
                       onDoubleClick={() => setRenaming({ id: c.id, title: c.title })}
                       title="Open (double-click to rename)"
                     >
-                      <span className="conv-title">{c.title}</span>
-                      <span className="conv-sub">
-                        {c.model} · {c.messageCount} msg · {ago(c.updatedAt)}
-                        {panes.length > 1 && openIn >= 0 && ` · ${openIn === 0 ? "Left" : "Right"}`}
+                      <span className="conv-av" style={{ background: aiLook(c.providerId)[1] }} aria-hidden>{aiLook(c.providerId)[0]}</span>
+                      <span className="conv-text">
+                        <span className="conv-title">{c.title}</span>
+                        <span className="conv-sub">
+                          {c.model}
+                          {panes.length > 1 && openIn >= 0 && ` · ${openIn === 0 ? "Left" : "Right"}`}
+                        </span>
                       </span>
+                      <span className="conv-when" title={`${c.messageCount} messages · ${ago(c.updatedAt)}`}>{shortAgo(c.updatedAt)}</span>
                     </button>
                   )}
                   <button className="icon-btn" onClick={() => togglePin(c.id)} aria-label={`${pins.includes(c.id) ? "Unpin" : "Pin"} ${c.title}`} title={pins.includes(c.id) ? "Unpin" : "Pin to the top"}>

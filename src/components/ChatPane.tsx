@@ -759,7 +759,7 @@ export function ChatPane(props: {
       <div className="messages" ref={scroller} aria-live="polite">
         {messages.length === 0 && (
           <div className="empty chat-start">
-            <GlassRing size={92} glow className="chat-start-logo" />
+            <GlassRing size={92} glow animated className="chat-start-logo" />
             <div className="empty-title chat-hello">{greeting}</div>
             <div className="chat-sub">What should we work on today?</div>
             

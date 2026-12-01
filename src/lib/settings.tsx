@@ -22,6 +22,8 @@ export interface Settings {
   activeProject: string;
   /** 5.6.10: see-through glass panels (Aurora). Off by default: panels and popups are solid (the old "Reduce transparency" look is now normal). */
   glassPanels: boolean;
+  /** 5.6.10: the logo on the new-chat page animates on a loop. On by default. */
+  logoAnimation: boolean;
   updateLastCheck: number;
   updateSkipVersion: string;
   privacyFirewall: boolean;
@@ -48,6 +50,7 @@ const DEFAULTS: Settings = {
   lastSeenVersion: "",
   activeProject: "default",
   glassPanels: false,
+  logoAnimation: true,
   updateLastCheck: 0,
   updateSkipVersion: "",
   privacyFirewall: true,
@@ -71,6 +74,7 @@ const KEYS: Record<keyof Settings, string> = {
   lastSeenVersion: "app.lastSeenVersion",
   activeProject: "project.active",
   glassPanels: "ui.glassPanels",
+  logoAnimation: "ui.logoAnimation",
   updateLastCheck: "update.lastCheck",
   updateSkipVersion: "update.skipVersion",
   privacyFirewall: "privacy.firewall",
@@ -145,7 +149,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.reduceTransparency = settings.glassPanels ? "0" : "1";
     document.documentElement.dataset.mode = settings.advancedMode ? "advanced" : "simple";
     document.documentElement.dataset.auroraLevel = String(settings.auroraLevel);
-  }, [settings.theme, settings.glassPanels, settings.advancedMode, settings.auroraLevel]);
+    document.documentElement.dataset.logoAnim = settings.logoAnimation ? "1" : "0";
+  }, [settings.theme, settings.glassPanels, settings.advancedMode, settings.auroraLevel, settings.logoAnimation]);
 
   // Cloud sync pulled settings from another computer.
   useEffect(() => {

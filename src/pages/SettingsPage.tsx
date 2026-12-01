@@ -1051,6 +1051,14 @@ export function SettingsPage(props: {
             See-through glass panels (off = solid panels, easier to read; menus and popups always stay solid)
           </label>
         )}
+        <label className="row toggle">
+          <input
+            type="checkbox"
+            checked={settings.logoAnimation}
+            onChange={(e) => void set("logoAnimation", e.target.checked)}
+          />
+          Animate the Omnex logo on the new-chat page (a loop of light runs around the ring)
+        </label>
       </div>
         </>
       )}

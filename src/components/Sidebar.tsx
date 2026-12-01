@@ -2,6 +2,7 @@ import { GlassRing } from "./GlassRing";
 import { NotifyButtons } from "./NotifyButtons";
 import { HUBS, NEWS_HUB, visibleHubs } from "../lib/hubs";
 import { TourButton } from "./Tour";
+import { MenuUsage, SPACE_COLOR, SpaceTiles, WorkspaceSwitcher } from "./MenuExtras";
 
 export type Page =
   | "overview"
@@ -88,6 +89,7 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
     <button
       key={n.id}
       className={"nav-item" + (props.page === n.id ? " active" : "")}
+      style={SPACE_COLOR[n.id] ? ({ ["--c" as string]: SPACE_COLOR[n.id] } as React.CSSProperties) : undefined}
       aria-current={props.page === n.id ? "page" : undefined}
       aria-label={n.label}
       onClick={() => props.onNavigate(n.id)}
@@ -117,10 +119,13 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
         )}
       </div>
       {rail && props.onToggleCollapse && <button className="menu-toggle" onClick={props.onToggleCollapse} title="Expand menu (Ctrl+B)" aria-label="Expand menu">»</button>}
+      {!rail && <WorkspaceSwitcher offline={props.offline} onToggleOffline={props.onToggleOffline} onNavigate={props.onNavigate} />}
+      {!rail && <SpaceTiles page={props.page} onNavigate={props.onNavigate} />}
       <div className="nav-group">{main.map((n, i) => item(n, i))}</div>
       <div className="nav-group nav-bottom">
+        {!rail && <MenuUsage offline={props.offline} onNavigate={props.onNavigate} />}
         <NotifyButtons vertical={rail} />
-        <button
+        {rail && <button
           className={"offline-toggle" + (props.offline ? " on" : "")}
           onClick={props.onToggleOffline}
           aria-pressed={props.offline}
@@ -129,7 +134,7 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
         >
           <span aria-hidden>{props.offline ? "⛔" : "●"}</span>
           {!rail && (props.offline ? "Offline mode" : "Online")}
-        </button>
+        </button>}
         <button className="nav-item feedback-btn" onClick={() => window.dispatchEvent(new Event("omnex:open-feedback"))} aria-label="Report a bug or send feedback" title="Report a bug or send feedback">
           <span className="nav-icon" aria-hidden>✉</span>
           {!rail && <span>Feedback</span>}

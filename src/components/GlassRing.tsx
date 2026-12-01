@@ -10,7 +10,8 @@ const hex = (r: number) => {
   return `M${p.join(" L")}Z`;
 };
 
-export function GlassRing(props: { size?: number; glow?: boolean; className?: string; title?: string }) {
+/** `animated` (5.6.10): a loop of light runs around the ring while it gently breathes; Settings can turn it off. */
+export function GlassRing(props: { size?: number; glow?: boolean; animated?: boolean; className?: string; title?: string }) {
   const id = useId().replace(/:/g, "");
   const s = props.size ?? 32;
   return (
@@ -18,7 +19,7 @@ export function GlassRing(props: { size?: number; glow?: boolean; className?: st
       width={s}
       height={s}
       viewBox="0 0 100 100"
-      className={"glass-ring" + (props.glow ? " glow" : "") + (props.className ? ` ${props.className}` : "")}
+      className={"glass-ring" + (props.glow ? " glow" : "") + (props.animated ? " animated" : "") + (props.className ? ` ${props.className}` : "")}
       role={props.title ? "img" : undefined}
       aria-label={props.title}
       aria-hidden={props.title ? undefined : true}
@@ -37,7 +38,10 @@ export function GlassRing(props: { size?: number; glow?: boolean; className?: st
       <path d={hex(42)} fill={`url(#i${id})`} stroke={`url(#r${id})`} strokeWidth="11" strokeLinejoin="round" />
       <path d={hex(47)} fill="none" stroke="rgba(255,255,255,.5)" strokeWidth="1" />
       <path d={hex(36.5)} fill="none" stroke="rgba(255,255,255,.3)" strokeWidth="1" />
-      <path d="M22 30 Q38 14 56 12" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".6" fill="none" />
+      {props.animated && (
+        <path className="gr-comet" d={hex(42)} pathLength={100} fill="none" stroke="#fff" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" strokeDasharray="10 90" opacity=".85" style={{ filter: "drop-shadow(0 0 3px #fff)" }} />
+      )}
+      <path className="gr-glint" d="M22 30 Q38 14 56 12" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".6" fill="none" />
     </svg>
   );
 }
