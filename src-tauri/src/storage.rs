@@ -429,6 +429,16 @@ const MIGRATIONS: &[&str] = &[
     "#,
 ];
 
+/// The schema version this build writes (one per migration).
+pub fn schema_latest() -> i64 {
+    MIGRATIONS.len() as i64
+}
+
+/// 5.7 (N123): how to take a copy of the database back one schema version, for running an older Omnex
+/// on a copy of today's data. Only migrations that purely add tables can be undone here; older ones
+/// fall back to the newest compatible backup. Key: the schema version being undone.
+pub const UNDO: &[(i64, &str)] = &[(15, "DROP TABLE IF EXISTS metric_raw; DROP TABLE IF EXISTS metric_min; DROP TABLE IF EXISTS metric_hour; DROP TABLE IF EXISTS metric_state;")];
+
 /// File that tells the next start to begin with an empty database.
 pub const RESET_MARKER: &str = "reset-on-start";
 

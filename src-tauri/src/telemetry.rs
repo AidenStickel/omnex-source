@@ -58,7 +58,7 @@ static CUMULATIVE: LazyLock<Mutex<HashMap<String, f64>>> = LazyLock::new(|| Mute
 
 // ---------- config: port and secret (app data folder, never synced) ----------
 
-fn config_path(app: &AppHandle) -> Option<PathBuf> { app.path().app_data_dir().ok().map(|d| d.join("telemetry.json")) }
+fn config_path(app: &AppHandle) -> Option<PathBuf> { crate::versions::data_dir(app.path()).ok().map(|d| d.join("telemetry.json")) }
 
 fn load_or_create(app: &AppHandle) -> (u16, String) {
     let path = config_path(app);

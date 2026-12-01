@@ -215,7 +215,7 @@ fn omnex_counts(db: &Db) -> Vec<Count> {
 
 #[tauri::command]
 pub async fn system_stats(app: AppHandle, db: State<'_, Db>) -> AppResult<SystemStats> {
-    let dir = app.path().app_data_dir().map_err(|e| AppError::Invalid(e.to_string()))?;
+    let dir = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?;
     let counts = omnex_counts(&db);
     let mut stats = tokio::task::spawn_blocking(move || -> AppResult<SystemStats> {
         let mut s = sample_system()?;

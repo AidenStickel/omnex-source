@@ -21,7 +21,7 @@ const DEFAULT_LOCAL: &str = "http://127.0.0.1:7860";
 const SIZES: &[&str] = &["1024x1024", "1024x1536", "1536x1024"];
 
 fn dir(app: &AppHandle) -> AppResult<std::path::PathBuf> {
-    let d = app.path().app_data_dir().map_err(|e| AppError::Invalid(e.to_string()))?.join("images");
+    let d = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?.join("images");
     std::fs::create_dir_all(&d)?;
     Ok(d)
 }

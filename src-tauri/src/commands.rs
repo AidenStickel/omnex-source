@@ -34,7 +34,7 @@ pub fn app_info(app: AppHandle, db: State<'_, Db>, streams: State<'_, Streams>) 
         name: cfg.product_name.clone().unwrap_or_else(|| "Omnex".into()),
         version: app.package_info().version.to_string(),
         identifier: cfg.identifier.clone(),
-        data_dir: app.path().app_data_dir().map(|p| p.display().to_string()).unwrap_or_default(),
+        data_dir: crate::versions::data_dir(app.path()).map(|p| p.display().to_string()).unwrap_or_default(),
         debug_build: cfg!(debug_assertions),
         db: db.info()?,
         active_streams: streams.active(),
@@ -177,7 +177,7 @@ pub fn window_open(app: AppHandle) -> AppResult<String> {
 #[tauri::command]
 pub fn open_data_dir(app: AppHandle) -> AppResult<()> {
     use tauri_plugin_opener::OpenerExt;
-    let dir = app.path().app_data_dir().map_err(|e| AppError::Invalid(e.to_string()))?;
+    let dir = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?;
     app.opener()
         .open_path(dir.display().to_string(), None::<&str>)
         .map_err(|e| AppError::Invalid(e.to_string()))

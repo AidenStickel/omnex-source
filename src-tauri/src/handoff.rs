@@ -28,7 +28,7 @@ fn err(m: &str) -> AppError {
 }
 
 fn store_dir(app: &AppHandle) -> AppResult<PathBuf> {
-    let d = app.path().app_data_dir().map_err(|e| err(&e.to_string()))?.join("handoff");
+    let d = crate::versions::data_dir(app.path()).map_err(|e| err(&e.to_string()))?.join("handoff");
     std::fs::create_dir_all(&d).map_err(|e| err(&e.to_string()))?;
     Ok(d)
 }

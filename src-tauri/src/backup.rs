@@ -22,7 +22,7 @@ pub struct BackupInfo {
 }
 
 pub fn dir(app: &AppHandle) -> AppResult<PathBuf> {
-    let d = app.path().app_data_dir().map_err(|e| AppError::Invalid(e.to_string()))?.join("backups");
+    let d = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?.join("backups");
     std::fs::create_dir_all(&d)?;
     Ok(d)
 }

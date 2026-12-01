@@ -734,7 +734,7 @@ pub async fn auth_start_fresh(app: AppHandle, confirm: String) -> AppResult<()> 
     if confirm.trim() != "START FRESH" {
         return Err(AppError::Invalid("Type START FRESH to confirm.".into()));
     }
-    let dir = app.path().app_data_dir().map_err(|e| AppError::Invalid(e.to_string()))?;
+    let dir = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?;
     std::fs::write(dir.join(crate::storage::RESET_MARKER), b"1")?;
     app.state::<Db>().audit("auth.start_fresh", "")?;
     save_session(None);
@@ -1125,7 +1125,7 @@ fn local_file(db: &Db, tbl: &str, key: &str) -> Option<String> {
 
 async fn pull(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
     let db = app.state::<Db>();
-    let data_dir = app.path().app_data_dir().map_err(|e| AppError::Invalid(e.to_string()))?;
+    let data_dir = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?;
     let (att, snap) = (data_dir.join("attachments"), data_dir.join("snapshots"));
     let _ = std::fs::create_dir_all(&att);
     let _ = std::fs::create_dir_all(&snap);

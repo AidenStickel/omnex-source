@@ -158,7 +158,7 @@ fn check_alerts(db: &Db, plans: &[PlanUsage], live: &[LiveUsage]) {
 #[serde(rename_all = "camelCase")]
 pub struct Reminder { pub at: i64, pub title: String }
 
-fn reminders_path(app: &AppHandle) -> Option<std::path::PathBuf> { app.path().app_data_dir().ok().map(|d| d.join("reminders.json")) }
+fn reminders_path(app: &AppHandle) -> Option<std::path::PathBuf> { crate::versions::data_dir(app.path()).ok().map(|d| d.join("reminders.json")) }
 fn reminders(app: &AppHandle) -> Vec<Reminder> { reminders_path(app).and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default() }
 fn save_reminders(app: &AppHandle, v: &[Reminder]) { if let Some(p) = reminders_path(app) { let _ = std::fs::write(p, serde_json::to_string(v).unwrap_or_default()); } }
 

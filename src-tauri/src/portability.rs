@@ -542,7 +542,7 @@ pub struct Snapshot {
 }
 
 fn snapshots_dir(app: &AppHandle) -> AppResult<PathBuf> {
-    let d = app.path().app_data_dir().map_err(|e| AppError::Invalid(e.to_string()))?.join("snapshots");
+    let d = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?.join("snapshots");
     std::fs::create_dir_all(&d)?;
     Ok(d)
 }
