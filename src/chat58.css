@@ -79,3 +79,5 @@
 .hm-day { font-size: 11px; color: var(--text-muted); }
 .hm-hours b { font-size: 10px; font-weight: 400; color: var(--text-muted); }
 .habits-split { flex-wrap: wrap; gap: 14px; }
+
+.mem-sugg { gap: 8px; margin: 4px 0; }

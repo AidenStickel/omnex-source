@@ -970,6 +970,36 @@ pub async fn style_from_sample(app: AppHandle, provider_id: String, model: Strin
     Ok(text.trim().chars().take(2000).collect())
 }
 
+// ---------- 5.8 (N53): memory suggestions from a chat ----------
+
+/// Facts from this chat worth remembering across chats, for you to review (nothing is saved here).
+#[tauri::command]
+pub async fn memory_suggest(app: AppHandle, conversation_id: String, provider_id: String, model: String) -> AppResult<Vec<String>> {
+    let db = app.state::<Db>();
+    if db.conversation_flags(&conversation_id)?.0 {
+        return Err(AppError::Invalid("Temporary chats don't make memories.".into()));
+    }
+    let msgs = db.messages(&conversation_id)?;
+    let mut text = String::new();
+    for m in msgs.iter().rev().filter(|m| m.role != "system").take(24).collect::<Vec<_>>().into_iter().rev() {
+        let body: String = m.content.chars().take(1500).collect();
+        text.push_str(&format!("{}: {}
+
+", if m.role == "user" { "User" } else { "AI" }, body));
+    }
+    if text.trim().is_empty() {
+        return Ok(vec![]);
+    }
+    let system = "You pick what an assistant should remember about the user across chats. From the conversation, list up to 6 durable facts: the user's preferences, decisions, requirements, projects and context. Skip one-off details and anything sensitive (passwords, keys, health, money details). One short fact per line, no numbering. Reply NONE if nothing is worth remembering.";
+    let (reply, _) = one_shot(&app, "", &provider_id, &model, system, &text, false).await?;
+    Ok(reply
+        .lines()
+        .map(|l| l.trim().trim_start_matches(|c: char| "-*0123456789.) ".contains(c)).trim().to_string())
+        .filter(|l| l.len() > 3 && !l.eq_ignore_ascii_case("none"))
+        .take(6)
+        .collect())
+}
+
 // ---------- conversation summaries (64) ----------
 
 #[derive(Serialize)]

@@ -3,7 +3,7 @@
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { VoiceMode } from "./VoiceMode";
-import { ArtifactPanel, CanvasPanel, ChatMarkdown, StylePicker, ThinkingPicker, VersionNav, findArtifacts, splitFollowups } from "./ChatExtras";
+import { ArtifactPanel, CanvasPanel, ChatMarkdown, MemorySuggest, StylePicker, ThinkingPicker, VersionNav, findArtifacts, splitFollowups } from "./ChatExtras";
 import type { MessageVersion } from "../lib/api";
 import { ReadAloud } from "../pages/VoiceStudioPage";
 import { Recorder, transcribe } from "../lib/speech";
@@ -239,6 +239,7 @@ export function ChatPane(props: {
   const [deepOn, setDeepOn] = useState(false);
   // 5.8 (N61): the next message makes an image instead of a text answer.
   const [imageOn, setImageOn] = useState(false);
+  const [memOpen, setMemOpen] = useState(false);
   // 5.8: answer versions, editing your messages, Artifacts, Canvas, temporary chats, thinking level.
   const [versions, setVersions] = useState<MessageVersion[]>([]);
   const [verView, setVerView] = useState<Record<string, number>>({});
@@ -846,6 +847,11 @@ export function ChatPane(props: {
             ))}
           </select>
         )}
+        {conv && !conv.temporary && messages.length > 1 && (
+          <button className="btn btn-ghost" onClick={() => setMemOpen(true)} disabled={busy} title="The AI suggests what to remember from this chat; you choose what to keep">
+            ✚ Remember
+          </button>
+        )}
         {conv && !conv.temporary && (
           <button
             className={"btn btn-ghost" + (conv.aboutOff ? "" : " btn-active")}
@@ -1225,6 +1231,7 @@ export function ChatPane(props: {
           onClose={() => setVoiceOn(false)}
         />
       )}
+      {memOpen && conversationId && <MemorySuggest conversationId={conversationId} providerId={providerId} model={model} onClose={() => setMemOpen(false)} />}
       {artifactKey && artifacts.length > 0 && (
         <ArtifactPanel artifacts={artifacts} openKey={artifactKey} onClose={() => setArtifactKey(null)} onCanvas={(text, lang) => { setArtifactKey(null); setCanvas({ text, lang }); }} />
       )}

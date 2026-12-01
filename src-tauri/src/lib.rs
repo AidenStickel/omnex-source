@@ -163,6 +163,7 @@ pub fn run() {
             artifacts::artifact_put,
             approvals::agent_permissions,
             gateway::style_from_sample,
+            gateway::memory_suggest,
             mcp::mcp_list,
             habits::habits,
             habits::automation_stats,
