@@ -82,6 +82,7 @@ pub fn run() {
                 db.audit("automation.recover", &format!("{unknown} task(s) need review after restart"))?;
             }
             attachments::cleanup_stale(&db);
+            let _ = db.purge_temporary(None); // 5.8 (N57): temporary chats never outlive the session
             db.audit("app.start", &format!("v{} (recovered {recovered} interrupted streams)", app.package_info().version))?;
             accounts::load(&db)?;
             app.manage(db);
@@ -146,6 +147,11 @@ pub fn run() {
             commands::settings_set,
             commands::conversation_list,
             commands::conversation_create,
+            commands::message_versions,
+            commands::message_edit,
+            commands::version_restore,
+            commands::conversation_options,
+            commands::temporary_purge,
             commands::conversation_rename,
             commands::conversation_set_model,
             commands::conversation_delete,

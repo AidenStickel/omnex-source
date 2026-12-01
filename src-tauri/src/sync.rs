@@ -105,10 +105,12 @@ pub fn prepare(conn: &Connection) -> AppResult<()> {
                 enqueue("d", "OLD"),
             ));
         } else {
+            // 5.8 (N57): temporary chats, their messages and attachments are never synced.
+            let (gn, go) = (not_temporary(t, "NEW"), not_temporary(t, "OLD"));
             sql.push_str(&format!(
-                "CREATE TRIGGER sync_{t}_ai AFTER INSERT ON {t} WHEN {NOT_APPLYING} BEGIN {} END;
-                 CREATE TRIGGER sync_{t}_au AFTER UPDATE ON {t} WHEN {NOT_APPLYING} BEGIN {} END;
-                 CREATE TRIGGER sync_{t}_ad AFTER DELETE ON {t} WHEN {NOT_APPLYING} BEGIN {} END;",
+                "CREATE TRIGGER sync_{t}_ai AFTER INSERT ON {t} WHEN {NOT_APPLYING}{gn} BEGIN {} END;
+                 CREATE TRIGGER sync_{t}_au AFTER UPDATE ON {t} WHEN {NOT_APPLYING}{gn} BEGIN {} END;
+                 CREATE TRIGGER sync_{t}_ad AFTER DELETE ON {t} WHEN {NOT_APPLYING}{go} BEGIN {} END;",
                 enqueue("u", "NEW"),
                 enqueue("u", "NEW"),
                 enqueue("d", "OLD"),
@@ -117,6 +119,16 @@ pub fn prepare(conn: &Connection) -> AppResult<()> {
     }
     conn.execute_batch(&sql)?;
     Ok(())
+}
+
+/// Extra trigger condition that keeps temporary chats out of sync (empty for other tables).
+fn not_temporary(tbl: &str, row: &str) -> String {
+    match tbl {
+        "conversations" => format!(" AND COALESCE({row}.temporary, 0) = 0"),
+        "messages" => format!(" AND NOT EXISTS (SELECT 1 FROM conversations tc WHERE tc.id = {row}.conversation_id AND tc.temporary = 1)"),
+        "attachments" => format!(" AND {row}.message_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM messages tm JOIN conversations tc ON tc.id = tm.conversation_id WHERE tm.id = {row}.message_id AND tc.temporary = 1)"),
+        _ => String::new(),
+    }
 }
 
 fn columns(conn: &Connection, tbl: &str) -> AppResult<Vec<(String, String)>> {

@@ -149,6 +149,18 @@ pub struct ChatRequest {
     pub max_tokens: u32,
     /// Subscription bridge: Claude Code session to create or resume (4.5, N13).
     pub session: Option<CliSession>,
+    /// 5.8 (N55): "", "off", "low", "medium" or "high" ("" = the model's default).
+    pub thinking: String,
+}
+
+/// 5.8 (N55): thinking budget in tokens for a level (Claude Code and the Anthropic API).
+pub fn thinking_budget(level: &str) -> Option<u32> {
+    match level {
+        "low" => Some(4_000),
+        "medium" => Some(12_000),
+        "high" => Some(32_000),
+        _ => None,
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]

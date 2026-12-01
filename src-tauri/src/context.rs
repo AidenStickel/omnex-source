@@ -22,6 +22,13 @@ pub fn allowed(m: &Memory, kind: Kind) -> bool {
 pub fn system_prompt(db: &Db, conversation_id: &str, kind: Kind) -> AppResult<Option<String>> {
     let project = if conversation_id.is_empty() { None } else { db.project_of_conversation(conversation_id)? };
     let mut parts: Vec<String> = Vec::new();
+    let (temporary, about_off, _) = db.conversation_flags(conversation_id)?;
+    // 5.8 (N53): one About you profile for every AI, unless it's off for this chat or the chat is temporary.
+    if !temporary && !about_off && db.setting_get("profile.aboutOn")?.as_deref() != Some("0")
+        && let Some(about) = db.setting_get("profile.aboutYou")?.filter(|s| !s.trim().is_empty())
+    {
+        parts.push(format!("About the user (their own words; use it to tailor answers, don't repeat it back):\n{}", about.trim()));
+    }
     // Persona Library (F57): the chat's persona, else the project's.
     if let Some(persona) = db.persona_for(conversation_id)? {
         parts.push(crate::personas::block(&persona));
@@ -31,11 +38,11 @@ pub fn system_prompt(db: &Db, conversation_id: &str, kind: Kind) -> AppResult<Op
     {
         parts.push(format!("Project \"{}\" instructions:\n{}", p.name, p.instructions.trim()));
     }
-    let memories: Vec<Memory> = db
-        .memories(project.as_ref().map(|p| p.id.as_str()), true)?
-        .into_iter()
-        .filter(|m| allowed(m, kind))
-        .collect();
+    let memories: Vec<Memory> = if temporary {
+        Vec::new() // 5.8 (N57): temporary chats don't use or make memories
+    } else {
+        db.memories(project.as_ref().map(|p| p.id.as_str()), true)?.into_iter().filter(|m| allowed(m, kind)).collect()
+    };
     if !memories.is_empty() {
         let lines: Vec<String> = memories
             .iter()

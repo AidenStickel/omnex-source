@@ -75,9 +75,39 @@ pub fn conversation_list(db: State<'_, Db>) -> AppResult<Vec<Conversation>> {
 }
 
 #[tauri::command]
-pub fn conversation_create(db: State<'_, Db>, provider_id: String, model: String, project_id: Option<String>) -> AppResult<Conversation> {
+pub fn conversation_create(db: State<'_, Db>, provider_id: String, model: String, project_id: Option<String>, temporary: Option<bool>) -> AppResult<Conversation> {
     check_model(&provider_id, &model)?;
-    db.conversation_create_in(project_id.as_deref().unwrap_or("default"), &provider_id, &model)
+    db.conversation_create_opts(project_id.as_deref().unwrap_or("default"), &provider_id, &model, temporary.unwrap_or(false))
+}
+
+/// 5.8 (N56): earlier answers in a chat (kept when you retry or edit).
+#[tauri::command]
+pub fn message_versions(db: State<'_, Db>, conversation_id: String) -> AppResult<Vec<crate::storage::MessageVersion>> {
+    db.message_versions(&conversation_id)
+}
+
+/// 5.8 (N56): edit one of your messages; the app then asks for a new answer.
+#[tauri::command]
+pub fn message_edit(db: State<'_, Db>, conversation_id: String, message_id: String, content: String) -> AppResult<()> {
+    db.message_edit(&conversation_id, &message_id, &content)
+}
+
+/// 5.8 (N56): make an earlier answer the current one.
+#[tauri::command]
+pub fn version_restore(db: State<'_, Db>, conversation_id: String, version_id: String) -> AppResult<()> {
+    db.version_restore(&conversation_id, &version_id)
+}
+
+/// 5.8: per-chat options (About you off, thinking level). Temporary is chosen when the chat is created.
+#[tauri::command]
+pub fn conversation_options(db: State<'_, Db>, id: String, about_off: Option<bool>, thinking: Option<String>) -> AppResult<()> {
+    db.conversation_options(&id, None, about_off, thinking.as_deref())
+}
+
+/// 5.8 (N57): removes temporary chats except the one still open.
+#[tauri::command]
+pub fn temporary_purge(db: State<'_, Db>, keep: Option<String>) -> AppResult<usize> {
+    db.purge_temporary(keep.as_deref())
 }
 
 #[tauri::command]

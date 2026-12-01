@@ -64,6 +64,11 @@ pub fn body(provider_id: &str, req: &ChatRequest) -> Value {
     // OpenAI reports usage on streams only when asked; other servers may reject unknown fields.
     if provider_id == "openai" || provider_id == "openrouter" {
         b["stream_options"] = json!({"include_usage": true});
+        // 5.8 (N55): reasoning effort, only for OpenAI reasoning models (others reject the field).
+        let reasoning = req.model.starts_with('o') || req.model.starts_with("gpt-5");
+        if provider_id == "openai" && reasoning && !req.thinking.is_empty() {
+            b["reasoning_effort"] = json!(if req.thinking == "off" { "minimal" } else { req.thinking.as_str() });
+        }
         if req.max_tokens > 0 {
             b["max_completion_tokens"] = json!(req.max_tokens);
         }
@@ -186,7 +191,7 @@ mod tests {
             model: "local-model".into(),
             system: None,
             messages: vec![ChatMessage { role: Role::User, text: "hi".into(), images: vec![] }],
-            max_tokens: 0, session: None
+            max_tokens: 0, session: None, thinking: String::new()
         };
         let cancel = AtomicBool::new(false);
         let mut text = String::new();
@@ -210,7 +215,7 @@ mod tests {
             let resp = format!("HTTP/1.1 429 Too Many Requests\r\nRetry-After: 7\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}", body.len());
             sock.write_all(resp.as_bytes()).await.unwrap();
         });
-        let req = ChatRequest { model: "m".into(), system: None, messages: vec![ChatMessage { role: Role::User, text: "hi".into(), images: vec![] }], max_tokens: 0 , session: None};
+        let req = ChatRequest { model: "m".into(), system: None, messages: vec![ChatMessage { role: Role::User, text: "hi".into(), images: vec![] }], max_tokens: 0 , session: None, thinking: String::new() };
         let cancel = AtomicBool::new(false);
         let mut sink = |_: &str| {};
         match stream_chat("openai", &format!("http://{addr}/v1"), Some("sk-test"), &req, &cancel, &mut sink).await {
@@ -230,6 +235,7 @@ mod tests {
             messages: vec![ChatMessage { role: Role::User, text: "look".into(), images: vec![ImagePart { media_type: "image/png".into(), base64: "AAA".into() }] }],
             max_tokens: 100,
             session: None,
+            thinking: String::new(),
         };
         let b = body("lmstudio", &req);
         assert_eq!(b["messages"][0]["role"], "system");

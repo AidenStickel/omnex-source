@@ -78,6 +78,13 @@ pub fn body(req: &ChatRequest) -> Value {
         "stream": true,
         "messages": messages,
     });
+    // 5.8 (N55): extended thinking at the chosen level (needs max_tokens above the budget).
+    if let Some(budget) = super::thinking_budget(&req.thinking) {
+        b["thinking"] = json!({"type": "enabled", "budget_tokens": budget});
+        if req.max_tokens <= budget {
+            b["max_tokens"] = json!(budget + 4_096);
+        }
+    }
     if let Some(s) = &req.system {
         b["system"] = json!(s);
     }
@@ -221,7 +228,7 @@ mod tests {
             model: DEFAULT_MODEL.into(),
             system: Some("be brief".into()),
             messages: vec![ChatMessage { role: Role::User, text: "hi".into(), images: vec![] }],
-            max_tokens: 64000, session: None
+            max_tokens: 64000, session: None, thinking: String::new()
         };
         let b = body(&req);
         assert_eq!(b["system"], "be brief");

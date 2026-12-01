@@ -511,7 +511,8 @@ pub fn build_plan(
         // The CLI session already holds the history: send only the new message.
         picked.drain(..picked.len().saturating_sub(1));
     }
-    let request = ChatRequest { model: model.to_string(), system, messages: picked, max_tokens, session };
+    let thinking = db.conversation_flags(conversation_id)?.2;
+    let request = ChatRequest { model: model.to_string(), system, messages: picked, max_tokens, session, thinking };
     Ok(Plan {
         def: d,
         endpoint: ep,
@@ -1032,6 +1033,7 @@ pub async fn one_shot_detailed(
         messages: vec![ChatMessage { role: Role::User, text: user_text.into(), images: vec![] }],
         max_tokens: max_output(d, model).min(4_096).max(if d.api == providers::Api::Anthropic { 4_096 } else { 0 }),
         session: None,
+        thinking: String::new(),
     };
     let cancel = AtomicBool::new(false);
     let mut text = String::new();

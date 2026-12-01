@@ -427,6 +427,23 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX idx_metric_hour ON metric_hour(metric, bucket);
     CREATE TABLE metric_state (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
     "#,
+    // 5.8 (N56, N57, N55, N53): earlier answers kept as versions, temporary chats, About you off per chat,
+    // and the thinking level per chat.
+    r#"
+    CREATE TABLE message_versions (
+        id              TEXT PRIMARY KEY,
+        conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
+        anchor_id       TEXT NOT NULL,
+        content         TEXT NOT NULL,
+        provider_id     TEXT,
+        model           TEXT,
+        created_at      INTEGER NOT NULL
+    );
+    CREATE INDEX idx_message_versions ON message_versions(conversation_id, anchor_id);
+    ALTER TABLE conversations ADD COLUMN temporary INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE conversations ADD COLUMN about_off INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE conversations ADD COLUMN thinking TEXT NOT NULL DEFAULT '';
+    "#,
 ];
 
 /// The schema version this build writes (one per migration).
@@ -437,7 +454,7 @@ pub fn schema_latest() -> i64 {
 /// 5.7 (N123): how to take a copy of the database back one schema version, for running an older Omnex
 /// on a copy of today's data. Only migrations that purely add tables can be undone here; older ones
 /// fall back to the newest compatible backup. Key: the schema version being undone.
-pub const UNDO: &[(i64, &str)] = &[(15, "DROP TABLE IF EXISTS metric_raw; DROP TABLE IF EXISTS metric_min; DROP TABLE IF EXISTS metric_hour; DROP TABLE IF EXISTS metric_state;")];
+pub const UNDO: &[(i64, &str)] = &[(16, "DROP TRIGGER IF EXISTS sync_conversations_ai; DROP TRIGGER IF EXISTS sync_conversations_au; DROP TRIGGER IF EXISTS sync_conversations_ad; DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; DROP TRIGGER IF EXISTS sync_attachments_ai; DROP TRIGGER IF EXISTS sync_attachments_au; DROP TRIGGER IF EXISTS sync_attachments_ad; DROP TABLE IF EXISTS message_versions; DELETE FROM conversations WHERE temporary = 1; ALTER TABLE conversations DROP COLUMN temporary; ALTER TABLE conversations DROP COLUMN about_off; ALTER TABLE conversations DROP COLUMN thinking;"), (15, "DROP TABLE IF EXISTS metric_raw; DROP TABLE IF EXISTS metric_min; DROP TABLE IF EXISTS metric_hour; DROP TABLE IF EXISTS metric_state;")];
 
 /// File that tells the next start to begin with an empty database.
 pub const RESET_MARKER: &str = "reset-on-start";
@@ -467,6 +484,25 @@ pub struct Conversation {
     pub parent_id: Option<String>,
     pub actions_enabled: bool,
     pub cli_session_id: Option<String>,
+    /// 5.8 (N57): never kept after you leave it, never synced or remembered.
+    pub temporary: bool,
+    /// 5.8 (N53): About you is not sent in this chat.
+    pub about_off: bool,
+    /// 5.8 (N55): "", "off", "low", "medium" or "high" ("" = the model's default).
+    pub thinking: String,
+}
+
+/// 5.8 (N56): an earlier answer to the same message, kept when you retry or edit.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct MessageVersion {
+    pub id: String,
+    /// The user message this answered.
+    pub anchor_id: String,
+    pub content: String,
+    pub provider_id: Option<String>,
+    pub model: Option<String>,
+    pub created_at: i64,
 }
 
 #[derive(Serialize, Clone)]
@@ -651,7 +687,7 @@ impl Db {
         let mut st = c.prepare(
             "SELECT c.id, c.project_id, c.title, c.provider_id, c.model, c.created_at, c.updated_at,
                     (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id AND m.role != 'system'),
-                    c.parent_id, c.actions_enabled, c.cli_session_id
+                    c.parent_id, c.actions_enabled, c.cli_session_id, c.temporary, c.about_off, c.thinking
              FROM conversations c ORDER BY c.updated_at DESC",
         )?;
         let rows = st
@@ -668,6 +704,9 @@ impl Db {
                     parent_id: r.get(8)?,
                     actions_enabled: r.get::<_, i64>(9)? != 0,
                     cli_session_id: r.get(10)?,
+                    temporary: r.get::<_, i64>(11)? != 0,
+                    about_off: r.get::<_, i64>(12)? != 0,
+                    thinking: r.get(13)?,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
@@ -687,12 +726,17 @@ impl Db {
     }
 
     pub fn conversation_create_in(&self, project_id: &str, provider_id: &str, model: &str) -> AppResult<Conversation> {
+        self.conversation_create_opts(project_id, provider_id, model, false)
+    }
+
+    /// 5.8 (N57): `temporary` chats are created with the flag set, so the sync triggers never queue them.
+    pub fn conversation_create_opts(&self, project_id: &str, provider_id: &str, model: &str, temporary: bool) -> AppResult<Conversation> {
         let id = new_id();
         let now = now_ms();
         let n = self.conn().execute(
-            "INSERT INTO conversations (id, project_id, title, provider_id, model, created_at, updated_at)
-             SELECT ?1, p.id, 'New conversation', ?2, ?3, ?4, ?4 FROM projects p WHERE p.id = ?5",
-            params![id, provider_id, model, now, project_id],
+            "INSERT INTO conversations (id, project_id, title, provider_id, model, created_at, updated_at, temporary)
+             SELECT ?1, p.id, ?6, ?2, ?3, ?4, ?4, ?7 FROM projects p WHERE p.id = ?5",
+            params![id, provider_id, model, now, project_id, if temporary { "Temporary chat" } else { "New conversation" }, temporary as i64],
         )?;
         if n == 0 {
             return Err(AppError::NotFound("project".into()));
@@ -989,6 +1033,7 @@ impl Db {
         if let Some((id, role)) = last
             && role == "assistant"
         {
+            keep_version(&tx, conversation_id, &id)?;
             tx.execute("DELETE FROM messages WHERE id = ?1", [id])?;
         }
         let prompt: Option<String> = tx
@@ -1000,6 +1045,113 @@ impl Db {
             .optional()?;
         tx.commit()?;
         prompt.ok_or_else(|| AppError::Invalid("Nothing to regenerate.".into()))
+    }
+
+    // ---------- 5.8: versions, edits, per-chat options ----------
+
+    /// Earlier answers in a conversation, oldest first.
+    pub fn message_versions(&self, conversation_id: &str) -> AppResult<Vec<MessageVersion>> {
+        let c = self.conn();
+        let mut st = c.prepare("SELECT id, anchor_id, content, provider_id, model, created_at FROM message_versions WHERE conversation_id = ?1 ORDER BY created_at, rowid")?;
+        let rows = st
+            .query_map([conversation_id], |r| Ok(MessageVersion { id: r.get(0)?, anchor_id: r.get(1)?, content: r.get(2)?, provider_id: r.get(3)?, model: r.get(4)?, created_at: r.get(5)? }))?
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(rows)
+    }
+
+    /// Edits one of your messages: its old answer is kept as a version, everything after it is removed,
+    /// and the text is replaced. The caller then asks for a new answer (regenerate).
+    pub fn message_edit(&self, conversation_id: &str, message_id: &str, content: &str) -> AppResult<()> {
+        let content = content.trim();
+        if content.is_empty() {
+            return Err(AppError::Invalid("The message can't be empty.".into()));
+        }
+        let mut c = self.conn();
+        let tx = c.transaction()?;
+        let (role, created, rowid): (String, i64, i64) = tx
+            .query_row("SELECT role, created_at, rowid FROM messages WHERE id = ?1 AND conversation_id = ?2", [message_id, conversation_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .optional()?
+            .ok_or_else(|| AppError::Invalid("That message is gone.".into()))?;
+        if role != "user" {
+            return Err(AppError::Invalid("Only your own messages can be edited.".into()));
+        }
+        let next: Option<(String, String)> = tx
+            .query_row(
+                "SELECT id, role FROM messages WHERE conversation_id = ?1 AND (created_at > ?2 OR (created_at = ?2 AND rowid > ?3)) AND role != 'system' ORDER BY created_at, rowid LIMIT 1",
+                params![conversation_id, created, rowid],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .optional()?;
+        if let Some((id, role)) = next
+            && role == "assistant"
+        {
+            keep_version(&tx, conversation_id, &id)?;
+        }
+        tx.execute("DELETE FROM messages WHERE conversation_id = ?1 AND (created_at > ?2 OR (created_at = ?2 AND rowid > ?3))", params![conversation_id, created, rowid])?;
+        tx.execute("UPDATE messages SET content = ?1 WHERE id = ?2", params![content, message_id])?;
+        tx.execute("UPDATE conversations SET updated_at = ?1 WHERE id = ?2", params![now_ms(), conversation_id])?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Makes an earlier answer the current one again (the current one becomes that version).
+    pub fn version_restore(&self, conversation_id: &str, version_id: &str) -> AppResult<()> {
+        let mut c = self.conn();
+        let tx = c.transaction()?;
+        let (anchor, content, provider, model): (String, String, Option<String>, Option<String>) = tx
+            .query_row("SELECT anchor_id, content, provider_id, model FROM message_versions WHERE id = ?1 AND conversation_id = ?2", [version_id, conversation_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+            .optional()?
+            .ok_or_else(|| AppError::Invalid("That version is gone.".into()))?;
+        let (created, rowid): (i64, i64) = tx.query_row("SELECT created_at, rowid FROM messages WHERE id = ?1", [&anchor], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        let current: Option<(String, String, Option<String>, Option<String>)> = tx
+            .query_row(
+                "SELECT id, content, provider_id, model FROM messages WHERE conversation_id = ?1 AND role = 'assistant' AND (created_at > ?2 OR (created_at = ?2 AND rowid > ?3)) ORDER BY created_at, rowid LIMIT 1",
+                params![conversation_id, created, rowid],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .optional()?;
+        let Some((cur_id, cur_content, cur_provider, cur_model)) = current else {
+            return Err(AppError::Invalid("There's no answer to swap with.".into()));
+        };
+        tx.execute("UPDATE message_versions SET content = ?1, provider_id = ?2, model = ?3 WHERE id = ?4", params![cur_content, cur_provider, cur_model, version_id])?;
+        tx.execute("UPDATE messages SET content = ?1, provider_id = ?2, model = ?3, status = 'complete', error = NULL WHERE id = ?4", params![content, provider, model, cur_id])?;
+        tx.commit()?;
+        Ok(())
+    }
+
+    /// Per-chat options (5.8): temporary, About you off, thinking level.
+    pub fn conversation_options(&self, id: &str, temporary: Option<bool>, about_off: Option<bool>, thinking: Option<&str>) -> AppResult<()> {
+        let c = self.conn();
+        if let Some(v) = temporary {
+            c.execute("UPDATE conversations SET temporary = ?1 WHERE id = ?2", params![v as i64, id])?;
+        }
+        if let Some(v) = about_off {
+            c.execute("UPDATE conversations SET about_off = ?1 WHERE id = ?2", params![v as i64, id])?;
+        }
+        if let Some(v) = thinking {
+            if !["", "off", "low", "medium", "high"].contains(&v) {
+                return Err(AppError::Invalid("Unknown thinking level.".into()));
+            }
+            c.execute("UPDATE conversations SET thinking = ?1 WHERE id = ?2", params![v, id])?;
+        }
+        Ok(())
+    }
+
+    /// (temporary, about_off, thinking) for one chat; defaults for unknown or empty ids.
+    pub fn conversation_flags(&self, id: &str) -> AppResult<(bool, bool, String)> {
+        if id.is_empty() {
+            return Ok((false, false, String::new()));
+        }
+        Ok(self
+            .conn()
+            .query_row("SELECT temporary, about_off, thinking FROM conversations WHERE id = ?1", [id], |r| Ok((r.get::<_, i64>(0)? != 0, r.get::<_, i64>(1)? != 0, r.get::<_, String>(2)?)))
+            .optional()?
+            .unwrap_or((false, false, String::new())))
+    }
+
+    /// Temporary chats are removed when Omnex starts and when you leave them.
+    pub fn purge_temporary(&self, keep: Option<&str>) -> AppResult<usize> {
+        Ok(self.conn().execute("DELETE FROM conversations WHERE temporary = 1 AND id != ?1", [keep.unwrap_or("")])?)
     }
 
     // ---------- provider endpoints ----------
@@ -1191,6 +1343,30 @@ fn migrate(conn: &mut Connection) -> AppResult<()> {
     Ok(())
 }
 
+/// 5.8 (N56): copies an assistant message into message_versions, anchored to the user message before it.
+fn keep_version(tx: &rusqlite::Transaction<'_>, conversation_id: &str, assistant_id: &str) -> AppResult<()> {
+    let row: Option<(String, Option<String>, Option<String>, i64, i64)> = tx
+        .query_row("SELECT content, provider_id, model, created_at, rowid FROM messages WHERE id = ?1", [assistant_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))
+        .optional()?;
+    let Some((content, provider, model, created, rowid)) = row else { return Ok(()) };
+    if content.trim().is_empty() {
+        return Ok(());
+    }
+    let anchor: Option<String> = tx
+        .query_row(
+            "SELECT id FROM messages WHERE conversation_id = ?1 AND role = 'user' AND (created_at < ?2 OR (created_at = ?2 AND rowid < ?3)) ORDER BY created_at DESC, rowid DESC LIMIT 1",
+            params![conversation_id, created, rowid],
+            |r| r.get(0),
+        )
+        .optional()?;
+    let Some(anchor) = anchor else { return Ok(()) };
+    tx.execute(
+        "INSERT INTO message_versions (id, conversation_id, anchor_id, content, provider_id, model, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![uuid::Uuid::new_v4().to_string(), conversation_id, anchor, content, provider, model, now_ms()],
+    )?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1263,6 +1439,47 @@ mod tests {
         db.finish_message(&ex.assistant.id, "ans", "complete", None).unwrap();
         assert_eq!(db.pop_last_assistant(&c.id).unwrap(), "q");
         assert_eq!(db.messages(&c.id).unwrap().len(), 1);
+        // 5.8 (N56): the popped answer is kept as a version of "q".
+        let v = db.message_versions(&c.id).unwrap();
+        assert_eq!((v.len(), v[0].content.as_str(), v[0].anchor_id.as_str()), (1, "ans", ex.before.last().unwrap().id.as_str()));
+    }
+
+    #[test]
+    fn edit_keeps_versions_and_restore_swaps() {
+        let db = Db::open_in_memory().unwrap();
+        let c = db.conversation_create("mock", "m").unwrap();
+        let a = db.begin_exchange(&c.id, Some("first"), &[], "mock", "m").unwrap();
+        db.finish_message(&a.assistant.id, "one", "complete", None).unwrap();
+        let b = db.begin_exchange(&c.id, Some("second"), &[], "mock", "m").unwrap();
+        db.finish_message(&b.assistant.id, "two", "complete", None).unwrap();
+        let first = a.before.last().unwrap().id.clone();
+        db.message_edit(&c.id, &first, "first, edited").unwrap();
+        let ms = db.messages(&c.id).unwrap();
+        assert_eq!(ms.iter().map(|m| m.content.as_str()).collect::<Vec<_>>(), vec!["first, edited"], "everything after the edited message is gone");
+        let v = db.message_versions(&c.id).unwrap();
+        assert_eq!((v.len(), v[0].content.as_str()), (1, "one"));
+        // A new answer arrives, then the old one is brought back.
+        let ans = db.begin_exchange(&c.id, None, &[], "mock", "m").unwrap();
+        db.finish_message(&ans.assistant.id, "new", "complete", None).unwrap();
+        db.version_restore(&c.id, &v[0].id).unwrap();
+        assert_eq!(db.messages(&c.id).unwrap()[1].content, "one");
+        assert_eq!(db.message_versions(&c.id).unwrap()[0].content, "new");
+        assert!(db.message_edit(&c.id, &ans.assistant.id, "x").is_err(), "answers can't be edited");
+    }
+
+    #[test]
+    fn temporary_chats_never_reach_the_sync_outbox() {
+        let db = Db::open_in_memory().unwrap();
+        let t = db.conversation_create_opts("default", "mock", "m", true).unwrap();
+        let ex = db.begin_exchange(&t.id, Some("secret"), &[], "mock", "m").unwrap();
+        db.finish_message(&ex.assistant.id, "ok", "complete", None).unwrap();
+        let queued = |id: &str| db.with_conn(|c| Ok(c.query_row("SELECT COUNT(*) FROM sync_outbox WHERE key = ?1", [id], |r| r.get::<_, i64>(0))?)).unwrap();
+        assert_eq!(queued(&t.id), 0);
+        assert_eq!(queued(&ex.assistant.id), 0);
+        let normal = db.conversation_create("mock", "m").unwrap();
+        assert_eq!(queued(&normal.id), 1, "normal chats still sync");
+        assert_eq!(db.purge_temporary(None).unwrap(), 1);
+        assert!(db.conversations().unwrap().iter().all(|c| !c.temporary));
     }
 
     #[test]

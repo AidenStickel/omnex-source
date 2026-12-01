@@ -250,6 +250,12 @@ pub fn args(tool: Tool, req: &ChatRequest) -> Vec<String> {
             for x in ["exec", "--json", "--sandbox", "read-only", "--skip-git-repo-check"] {
                 a.push(x.into());
             }
+            // 5.8 (N55): reasoning effort for this chat ("off" = minimal).
+            if !req.thinking.is_empty() {
+                let effort = if req.thinking == "off" { "minimal" } else { req.thinking.as_str() };
+                a.push("-c".into());
+                a.push(format!("model_reasoning_effort=\"{effort}\""));
+            }
             if req.model != "default" {
                 a.push("--model".into());
                 a.push(req.model.clone());
@@ -429,6 +435,10 @@ pub async fn stream_chat(
         ProviderError::Invalid(format!("The {} CLI isn't installed. Install it from Connections.", if tool == Tool::Claude { "Claude Code" } else { "Codex" }))
     })?;
     let mut c = command(tool, &bin);
+    // 5.8 (N55): Claude Code takes its thinking budget from MAX_THINKING_TOKENS ("off" = 0).
+    if tool == Tool::Claude && !req.thinking.is_empty() {
+        c.env("MAX_THINKING_TOKENS", super::thinking_budget(&req.thinking).unwrap_or(0).to_string());
+    }
     c.args(args(tool, req)).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = c.spawn().map_err(|e| ProviderError::Transient(format!("Couldn't start {}: {e}", bin.display())))?;
 
@@ -601,7 +611,7 @@ mod tests {
         for i in 0..n {
             messages.push(ChatMessage { role: if i % 2 == 0 { Role::User } else { Role::Assistant }, text: format!("m{i}"), images: vec![] });
         }
-        ChatRequest { model: model.into(), system: Some("Be brief".into()), messages, max_tokens: 0 , session: None}
+        ChatRequest { model: model.into(), system: Some("Be brief".into()), messages, max_tokens: 0 , session: None, thinking: String::new() }
     }
 
     #[test]

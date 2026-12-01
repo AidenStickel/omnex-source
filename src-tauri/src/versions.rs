@@ -516,9 +516,17 @@ mod tests {
         let c = rusqlite::Connection::open(&copy).unwrap();
         let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
         assert_eq!(v, latest - 1);
-        let n: i64 = c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE name='metric_raw'", [], |r| r.get(0)).unwrap();
-        assert_eq!(n, 0, "the 5.7 tables are gone, everything else stays");
-        assert!(take_back(&copy, latest - 2).is_err(), "older steps can't be undone; the caller falls back to a backup");
+        let has = |c: &rusqlite::Connection, name: &str| c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE name=?1", [name], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!(has(&c, "message_versions"), 0, "the 5.8 table is gone");
+        assert_eq!(has(&c, "metric_raw"), 1, "everything older stays");
+        let cols: i64 = c.query_row("SELECT COUNT(*) FROM pragma_table_info('conversations') WHERE name IN ('temporary','about_off','thinking')", [], |r| r.get(0)).unwrap();
+        assert_eq!(cols, 0, "the 5.8 columns are gone");
+        drop(c);
+        // Opening it with this build's sync triggers still works after the old schema (no stale trigger).
+        take_back(&copy, latest - 2).unwrap();
+        let c = rusqlite::Connection::open(&copy).unwrap();
+        assert_eq!(has(&c, "metric_raw"), 0, "the 5.7 tables are gone too");
+        assert!(take_back(&copy, latest - 3).is_err(), "older steps can't be undone; the caller falls back to a backup");
         drop(c);
         let _ = std::fs::remove_dir_all(&dir);
     }
