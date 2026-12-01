@@ -1,6 +1,7 @@
 mod studio;
 mod artifacts;
 mod approvals;
+mod mcp;
 mod metrics;
 mod telemetry;
 mod insights;
@@ -159,6 +160,9 @@ pub fn run() {
             artifacts::artifact_put,
             approvals::agent_permissions,
             gateway::style_from_sample,
+            mcp::mcp_list,
+            mcp::mcp_add,
+            mcp::mcp_remove,
             approvals::agent_permission_decide,
             commands::conversation_rename,
             commands::conversation_set_model,

@@ -48,3 +48,9 @@
 .followups { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .chip.followup { cursor: pointer; text-align: left; white-space: normal; }
 .chip.followup:hover { border-color: var(--accent-soft); }
+
+/* 5.8 (N104): connectors */
+.connectors-card .conn-list { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+.connectors-card .conn-row { align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.connectors-card .conn-row small { font-weight: 400; }
+.connectors-card .conn-form { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
