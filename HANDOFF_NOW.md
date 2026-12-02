@@ -28,7 +28,7 @@ powershell -ExecutionPolicy Bypass -File scripts\publish-mac.ps1 -Version 5.8.1 
 - If Intel failed again with "job was not acquired by Runner": `gh run rerun 46711688737 --failed -R AidenStickel/omnex-source` and wait (GitHub's macOS capacity problem, not our code).
 - Afterwards: add a line to `DEVELOPMENT_LOG.md`, update "Resume here" in `PROJECT_CONTEXT.md`, run `scripts\handoff-status.ps1`, commit `STATUS.md`.
 
-## Step 1b: Mac sign-in fix: RELEASED as 5.8.2 for Windows + Android; **Mac still to publish**
+## Step 1b: DONE: 5.8.2 (Mac sign-in fix) published on every platform
 
 Run 46748112591 (omnex-source). If it succeeded: `scripts\publish-mac.ps1 -Version 5.8.2 -RunId 46748112591`, then check latest.json has windows + both darwin. If it shows "not acquired by Runner": `gh run rerun 46748112591 --failed` (GitHub macOS capacity). Then ask the owner to sign in on the MacBook again.
 
