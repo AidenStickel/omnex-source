@@ -272,6 +272,22 @@ export function VoiceStudioPage() {
   const pct = status && status.limit > 0 ? (status.used / status.limit) * 100 : 0;
   const v = voices.find((x) => x.voiceId === voice);
   const off = (perm: string) => !!status?.missing.includes(perm);
+  // 5.8.3: "Add to my voices" shows what happened on the voice itself (it used to look like nothing happened:
+  // success only refreshed My voices, and errors appeared at the top of the page, out of view).
+  const [libAdd, setLibAdd] = useState<Record<string, { state: "adding" | "added" | "error"; text?: string }>>({});
+  const addFromLibrary = async (x: LibVoice) => {
+    const k = x.publicOwnerId + x.voiceId;
+    setLibAdd((m) => ({ ...m, [k]: { state: "adding" } }));
+    try {
+      await invoke("el_library_add", { publicOwnerId: x.publicOwnerId, voiceId: x.voiceId, name: x.name });
+      setLibAdd((m) => ({ ...m, [k]: { state: "added" } }));
+      reloadVoices();
+    } catch (e) {
+      const text = errorText(e);
+      setLibAdd((m) => ({ ...m, [k]: { state: "error", text } }));
+      if (text.includes("Fix connection")) reloadStatus();
+    }
+  };
   const [fixing, setFixing] = useState(false);
   const fixBar = (perm: string) => off(perm) ? (
     <div className="el-off"><span className="grow small">{EL_FEATURES[perm]} {EL_FEATURES[perm]?.endsWith("s") ? "are" : "is"} off with this ElevenLabs connection.</span><button className="btn btn-sm btn-primary" onClick={() => setFixing(true)}>Fix connection</button></div>
@@ -408,7 +424,12 @@ export function VoiceStudioPage() {
                     <div className="row"><b className="grow">{x.name}</b><PreviewButton url={x.previewUrl} /></div>
                     <div className="vs-labels">{[x.gender, x.age, x.accent, x.useCase, x.language].filter(Boolean).map((l) => <span key={l} className="chip">{l}</span>)}</div>
                     {x.description && <p className="small muted">{x.description.slice(0, 140)}</p>}
-                    <div className="row"><span className="muted small grow">{x.addedBy ? `${x.addedBy.toLocaleString()} added` : ""}</span><button className="btn btn-sm" disabled={off("voices_write")} onClick={() => void run(async () => { await invoke("el_library_add", { publicOwnerId: x.publicOwnerId, voiceId: x.voiceId, name: x.name }); reloadVoices(); })}>+ Add to my voices</button></div>
+                    <div className="row"><span className="muted small grow">{x.addedBy ? `${x.addedBy.toLocaleString()} added` : ""}</span>{(() => { const s = libAdd[x.publicOwnerId + x.voiceId]; return (
+                      <button className="btn btn-sm" disabled={s?.state === "adding" || s?.state === "added"} title={off("voices_write") ? "Your ElevenLabs connection may not allow adding voices; try it, or use Fix connection." : "Copy this voice into My voices"} onClick={() => void addFromLibrary(x)}>
+                        {s?.state === "adding" ? "Adding…" : s?.state === "added" ? "✓ Added to My voices" : "+ Add to my voices"}
+                      </button>
+                    ); })()}</div>
+                    {libAdd[x.publicOwnerId + x.voiceId]?.state === "error" && <p className="small tone-warn">{libAdd[x.publicOwnerId + x.voiceId]?.text}</p>}
                   </div>
                 ))}
               </div>

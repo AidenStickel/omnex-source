@@ -38,6 +38,12 @@ Owner report: signing in to a Claude account in Omnex on the MacBook never shows
 
 Do: release it as **5.8.2** (bump like 5.8.1; changelog: "Claude accounts added on a Mac now show as signed in"), rename the roadmap release "Phone and polish" from 5.8.2 to **5.8.3** in `docs/roadmap.json` and run `node docs/build-roadmap-pdf.mjs`. Then ask the owner to try signing in on the MacBook again. If it still doesn't show, on the Mac run `security dump-keychain | grep "Claude Code-credentials"` to see the real item name.
 
+## Step 1c: release the ElevenLabs "Add to my voices" fix as 5.8.3 (committed, not released)
+
+Owner: in Voice Studio → Voice Library, "Add to my voices" did nothing. Causes: success only refreshed My voices silently, errors showed at the top of the page out of view, and the button was greyed out whenever Omnex had guessed (possibly stale) that the key lacks voices_write. Fix in `src/pages/VoiceStudioPage.tsx` (`addFromLibrary`): the button shows Adding… / ✓ Added to My voices, or the error under that voice, and it always tries. Not tested against the owner's real ElevenLabs account (adding changes their voice list).
+
+Do: bump to **5.8.3** (copy the 5.8.2 bump; changelog: "Add to my voices in the Voice Library now shows that it worked, or why not"), rename roadmap "Phone and polish" from 5.8.3 to **5.8.4**, release on all platforms. If the owner still sees an error, it will now say why (likely the key needs the Voices write permission: Fix connection).
+
 ## Step 2: next update, 5.8.3 "Phone and polish"
 
 The owner chose to release 5.8 now and move these five items here (`docs/roadmap.json`, release `5.8.3`):
