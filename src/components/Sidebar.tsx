@@ -37,6 +37,7 @@ export type Page =
   | "notes"
   | "aistatus"
   | "history"
+  | "slack"
   | "images"
   | "profile";
 

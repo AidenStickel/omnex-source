@@ -81,10 +81,10 @@ export function AccountHealthPanel() {
         <h3>Your devices</h3>
         {r.devices.length === 0 ? <p className="muted small">Sign in to your Omnex account to see your other devices.</p> : (
           <table className="health-table">
-            <thead><tr><th>Device</th><th>Version</th><th>Last checked in</th></tr></thead>
+            <thead><tr><th>Device</th><th>Version</th><th>Last checked in</th><th /></tr></thead>
             <tbody>
               {r.devices.map((d) => (
-                <tr key={d.id}><td>{d.name}{d.thisDevice && <span className="chip static small">this device</span>}<div className="muted small">{d.platform}</div></td><td>{d.version}</td><td>{ago(d.lastSeen)}</td></tr>
+                <tr key={d.id}><td>{d.name}{d.thisDevice && <span className="chip static small">this device</span>}<div className="muted small">{d.platform}</div></td><td>{d.version}</td><td>{ago(d.lastSeen)}</td><td>{!d.thisDevice && <button className="btn btn-sm btn-ghost" title="Remove this device from the list (an old PC, a reset phone or a test copy)" onClick={() => { if (window.confirm(`Remove "${d.name}" from your devices? If it is still in use, it adds itself back when it next starts.`)) void invoke("fleet_forget_device", { id: d.id }).then(load).catch((e) => setErr(String(e))); }}>Remove</button>}</td></tr>
               ))}
             </tbody>
           </table>

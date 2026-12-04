@@ -69,6 +69,22 @@ pub fn devices(db: &Db) -> Vec<(String, Value)> {
         .collect()
 }
 
+/// 5.9: forgets a device in Account health (an old PC, a reset phone, a test copy). Its entry is removed
+/// on every device through sync. A device that is still in use adds itself back when it next starts.
+#[tauri::command]
+pub fn fleet_forget_device(app: AppHandle, id: String) -> AppResult<()> {
+    let db = app.state::<Db>();
+    if id == db.device_id() {
+        return Err(crate::error::AppError::Invalid("This is the device you're using now.".into()));
+    }
+    if id.is_empty() || id.len() > 100 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err(crate::error::AppError::Invalid("Unknown device.".into()));
+    }
+    db.setting_delete(&format!("{DEVICE_PREFIX}{id}"))?;
+    db.audit("fleet.forget_device", &id)?;
+    Ok(())
+}
+
 #[tauri::command]
 pub fn fleet_status(app: AppHandle) -> AppResult<FleetStatus> {
     let _ = publish(&app);

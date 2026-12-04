@@ -38,6 +38,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { UsagePage } from "./pages/UsagePage";
 import { AiStatusPage } from "./pages/AiStatusPage";
 import { HistoryPage } from "./pages/HistoryPage";
+import { SlackPage } from "./pages/SlackPage";
 import { InboxPage } from "./pages/InboxPage";
 import { VoiceStudioPage } from "./pages/VoiceStudioPage";
 import { TestCopyBanner } from "./components/VersionSwitcher";
@@ -431,6 +432,7 @@ export default function App() {
           {page === "usage" && <UsagePage />}
           {page === "aistatus" && <AiStatusPage />}
           {page === "history" && <HistoryPage />}
+          {page === "slack" && <SlackPage />}
           {page === "inbox" && <InboxPage />}
           {page === "voice" && <VoiceStudioPage />}
           {page === "roadmap" && <RoadmapPage version={version} />}

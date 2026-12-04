@@ -184,3 +184,13 @@ html.quick-mode, html.quick-mode body { background: var(--bg, #111214); overflow
 /* 5.9: Google Drive in projects */
 .drive-links, .drive-files { list-style: none; padding: 0; margin: 6px 0; max-height: 280px; overflow: auto; }
 .drive-links li, .drive-files li { padding: 4px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+
+/* 5.9: Slack page */
+.slack-page { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.slack-web { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.slack-web-bar { gap: 6px; padding: 4px 0; }
+.slack-web-view { flex: 1; min-height: 420px; border: 1px solid var(--border); border-radius: 6px; }
+.slack-out { margin-top: 8px; }
+.slack-summary { white-space: pre-wrap; font-family: inherit; background: var(--bg-elev-2); border-radius: 8px; padding: 10px 12px; }
+.slack-hits { list-style: none; padding: 0; margin: 8px 0 0; max-height: 50vh; overflow: auto; }
+.slack-hits li { padding: 8px 0; border-bottom: 1px solid var(--border); }

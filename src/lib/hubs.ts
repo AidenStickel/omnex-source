@@ -19,7 +19,16 @@ export const HUBS: Hub[] = [
   // 5.9 (N92): every chat from every AI in one list.
   { id: "history", label: "History", icon: "🕘" },
   // 5.6.11: Messages was hidden; 5.7 (N74) gives the spot to the Inbox (everything that needs you).
-  { id: "inbox", label: "Inbox", icon: "📥" },
+  {
+    id: "inbox",
+    label: "Inbox",
+    icon: "📥",
+    // 5.9: Slack in Omnex (its web app, themed, plus AI tools).
+    tabs: [
+      { id: "inbox", label: "Inbox", icon: "📥" },
+      { id: "slack", label: "Slack", icon: "#" },
+    ],
+  },
   { id: "projects", label: "Projects", icon: "▤" },
   { id: "documents", label: "Documents", icon: "✎" },
   // 5.8.4 (N127): notes that sync live to every device.
