@@ -139,6 +139,7 @@ function PrivacySpending() {
         <input type="checkbox" checked={settings.privacyFirewall} onChange={(e) => void set("privacyFirewall", e.target.checked)} />
         Privacy firewall: ask before sending emails, phone numbers, SSNs, card numbers, keys, MRNs or dates of birth to a cloud model
       </label>
+      {settings.privacyFirewall && <LocalOnlyToggle />}
       <div className="row">
         <label htmlFor="budget">Monthly cloud budget (USD)</label>
         <input id="budget" className="input narrow" value={budget} onChange={(e) => setBudget(e.target.value)} />
@@ -154,7 +155,7 @@ function PrivacySpending() {
       </p>
       <div className="row">
         <select className="select" value={price.provider} onChange={(e) => setPrice({ ...price, provider: e.target.value })} aria-label="Provider">
-          {["openai", "gemini", "openrouter", "mistral", "deepseek", "anthropic"].map((p) => (
+          {["openai", "gemini", "openrouter", "mistral", "deepseek", "groq", "xai", "anthropic"].map((p) => (
             <option key={p}>{p}</option>
           ))}
         </select>
@@ -1002,6 +1003,7 @@ export function SettingsPage(props: {
           <input type="checkbox" checked={settings.reduceMotion} onChange={(e) => void set("reduceMotion", e.target.checked)} />
           Reduce motion: turn off page and panel animations on this computer (also follows the Windows and macOS setting)
         </label>
+        <WebImagesToggle />
       </div>
       <DisplayCard />
       <div className="card">
@@ -1172,5 +1174,29 @@ export function SettingsPage(props: {
         />
       )}
     </div>
+  );
+}
+
+/** 5.9: show web pictures in AI answers (Omnex fetches them, so the window never loads remote content). */
+function WebImagesToggle() {
+  const [on, setOn] = useState(true);
+  useEffect(() => void api.settingsAll().then((s) => setOn(s["chat.webImages"] !== "0")).catch(() => {}), []);
+  return (
+    <label className="row toggle">
+      <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); void api.settingsSet("chat.webImages", e.target.checked ? "1" : "0"); }} />
+      Show web pictures in AI answers (Omnex loads them for you; the website can see your internet address)
+    </label>
+  );
+}
+
+/** 5.9 (N91): messages the privacy firewall flags go to a local model only. */
+function LocalOnlyToggle() {
+  const [on, setOn] = useState(false);
+  useEffect(() => void api.settingsAll().then((s) => setOn(s["privacy.localOnly"] === "1")).catch(() => {}), []);
+  return (
+    <label className="row toggle">
+      <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); void api.settingsSet("privacy.localOnly", e.target.checked ? "1" : "0"); }} />
+      Send flagged messages to a local model only (no question; asks first when no local model is running)
+    </label>
   );
 }

@@ -1,13 +1,15 @@
 // Small, safe Markdown renderer for model cards. Builds React elements (no raw HTML):
 // headings, paragraphs, lists, quotes, code blocks, tables, bold, italics, inline code and links.
-// HTML tags and images are dropped. Links are handed to onLink instead of navigating.
+// HTML tags are dropped. Links are handed to onLink instead of navigating. Images are drawn by
+// onImage when given (5.9: chat answers), otherwise dropped.
 import type { ReactNode } from "react";
 
 type LinkFn = (url: string) => void;
+export type ImageFn = (alt: string, src: string, key: string) => ReactNode;
 
-function inline(text: string, onLink: LinkFn, key: string): ReactNode[] {
+function inline(text: string, onLink: LinkFn, key: string, onImage?: ImageFn): ReactNode[] {
   const out: ReactNode[] = [];
-  const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(__[^_]+__)|(\*[^*\s][^*]*\*)|(\[[^\]]+\]\([^)\s]+\))/g;
+  const re = /(`[^`]+`)|(\*\*[^*]+\*\*)|(__[^_]+__)|(\*[^*\s][^*]*\*)|(!\[[^\]]*\]\(<?[^)>]+>?\))|(\[[^\]]+\]\([^)\s]+\))/g;
   let last = 0;
   let m: RegExpExecArray | null;
   let i = 0;
@@ -18,7 +20,10 @@ function inline(text: string, onLink: LinkFn, key: string): ReactNode[] {
     if (m[1]) out.push(<code key={k}>{t.slice(1, -1)}</code>);
     else if (m[2] || m[3]) out.push(<strong key={k}>{t.slice(2, -2)}</strong>);
     else if (m[4]) out.push(<em key={k}>{t.slice(1, -1)}</em>);
-    else {
+    else if (m[5]) {
+      const [, alt, src] = /^!\[([^\]]*)\]\(<?([^)>]+?)>?\)$/.exec(t) ?? [];
+      if (onImage && src) out.push(onImage(alt ?? "", src.trim(), k));
+    } else {
       const [, label, url] = /^\[([^\]]+)\]\(([^)\s]+)\)$/.exec(t) ?? [];
       out.push(/^https?:\/\//.test(url ?? "")
         ? <button key={k} className="md-link" title={url} onClick={() => onLink(url!)}>{label}</button>
@@ -42,7 +47,8 @@ export function cleanCard(md: string): string {
 }
 
 /** raw: keep the text as written (chat answers; React still escapes it). onCode: draws a code block (5.8 Artifacts). */
-export function MiniMarkdown(props: { text: string; onLink: LinkFn; raw?: boolean; onCode?: (lang: string, code: string, key: string) => ReactNode }) {
+export function MiniMarkdown(props: { text: string; onLink: LinkFn; raw?: boolean; onCode?: (lang: string, code: string, key: string) => ReactNode; onImage?: ImageFn }) {
+  const il = (t: string, k: string) => inline(t, props.onLink, k, props.onImage);
   const lines = (props.raw ? props.text : cleanCard(props.text)).split(/\r?\n/);
   const blocks: ReactNode[] = [];
   let i = 0;
@@ -78,7 +84,7 @@ export function MiniMarkdown(props: { text: string; onLink: LinkFn; raw?: boolea
       const k = key();
       blocks.push(
         <div key={k} className="md-table"><table><tbody>{rows.slice(0, 40).map((r, ri) => (
-          <tr key={ri}>{r.map((c, ci) => ri === 0 ? <th key={ci}>{inline(c, props.onLink, `${k}${ri}${ci}`)}</th> : <td key={ci}>{inline(c, props.onLink, `${k}${ri}${ci}`)}</td>)}</tr>
+          <tr key={ri}>{r.map((c, ci) => ri === 0 ? <th key={ci}>{il(c, `${k}${ri}${ci}`)}</th> : <td key={ci}>{il(c, `${k}${ri}${ci}`)}</td>)}</tr>
         ))}</tbody></table></div>,
       );
       continue;
@@ -88,7 +94,7 @@ export function MiniMarkdown(props: { text: string; onLink: LinkFn; raw?: boolea
       const ordered = /^\s*\d/.test(line);
       while (i < lines.length && /^\s*([-*+]|\d+[.)])\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*+]|\d+[.)])\s+/, ""));
       const k = key();
-      const lis = items.map((t, j) => <li key={j}>{inline(t, props.onLink, `${k}${j}`)}</li>);
+      const lis = items.map((t, j) => <li key={j}>{il(t, `${k}${j}`)}</li>);
       blocks.push(ordered ? <ol key={k}>{lis}</ol> : <ul key={k}>{lis}</ul>);
       continue;
     }
@@ -96,7 +102,7 @@ export function MiniMarkdown(props: { text: string; onLink: LinkFn; raw?: boolea
       const q: string[] = [];
       while (i < lines.length && /^\s*>/.test(lines[i])) q.push(lines[i++].replace(/^\s*>\s?/, ""));
       const k = key();
-      blocks.push(<blockquote key={k}>{inline(q.join(" "), props.onLink, k)}</blockquote>);
+      blocks.push(<blockquote key={k}>{il(q.join(" "), k)}</blockquote>);
       continue;
     }
     if (!line.trim() || /^\s*([-*_])\1{2,}\s*$/.test(line)) {
@@ -106,7 +112,7 @@ export function MiniMarkdown(props: { text: string; onLink: LinkFn; raw?: boolea
     const para: string[] = [];
     while (i < lines.length && lines[i].trim() && !/^(\s*```|#{1,6}\s|\s*\||\s*([-*+]|\d+[.)])\s+|\s*>)/.test(lines[i])) para.push(lines[i++].trim());
     const k = key();
-    blocks.push(<p key={k}>{inline(para.join(" "), props.onLink, k)}</p>);
+    blocks.push(<p key={k}>{il(para.join(" "), k)}</p>);
   }
   return <div className="md">{blocks}</div>;
 }

@@ -36,6 +36,8 @@ import { StoragePage } from "./pages/StoragePage";
 import { WhatsNewPage } from "./pages/WhatsNewPage";
 import { LoginPage } from "./pages/LoginPage";
 import { UsagePage } from "./pages/UsagePage";
+import { AiStatusPage } from "./pages/AiStatusPage";
+import { HistoryPage } from "./pages/HistoryPage";
 import { InboxPage } from "./pages/InboxPage";
 import { VoiceStudioPage } from "./pages/VoiceStudioPage";
 import { TestCopyBanner } from "./components/VersionSwitcher";
@@ -48,6 +50,7 @@ import { NotesPage } from "./pages/NotesPage";
 import { ResumeCard, SessionKeeper } from "./components/PickUp";
 import { SyncWatchdog } from "./components/SyncWatchdog";
 import { SupportNudge } from "./components/Support";
+import { RotationWatcher } from "./components/Rotation";
 import { ImagesPage } from "./pages/ImagesPage";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { hubOf } from "./lib/hubs";
@@ -331,7 +334,7 @@ export default function App() {
           {/* 5.7 (N123): shown while a switched version runs on its test data. */}
           <TestCopyBanner />
           {!SECONDARY && <NotificationCenter avatar={profile?.avatar} name={profile?.name || profile?.email} />}
-          {!SECONDARY && !showIntro && !showLogin && <><SessionKeeper page={page} /><ResumeCard /><SyncWatchdog /><SupportNudge version={version} /></>}
+          {!SECONDARY && !showIntro && !showLogin && <><SessionKeeper page={page} /><ResumeCard /><SyncWatchdog /><SupportNudge version={version} /><RotationWatcher /></>}
           {locationWarning && (
             <div className="update-banner" role="alert">
               <span>
@@ -414,6 +417,8 @@ export default function App() {
           )}
           {page === "whatsnew" && <WhatsNewPage version={version} />}
           {page === "usage" && <UsagePage />}
+          {page === "aistatus" && <AiStatusPage />}
+          {page === "history" && <HistoryPage />}
           {page === "inbox" && <InboxPage />}
           {page === "voice" && <VoiceStudioPage />}
           {page === "roadmap" && <RoadmapPage version={version} />}

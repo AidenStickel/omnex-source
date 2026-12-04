@@ -8,6 +8,8 @@ export function PrivacyDialog(props: {
   onCancel: () => void;
   onRedact: () => void;
   onAllow: () => void;
+  /** 5.9 (N91): send it to a local model on this PC instead. */
+  onLocal?: () => void;
 }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
   const p = props.preflight;
@@ -44,6 +46,11 @@ export function PrivacyDialog(props: {
           <button ref={cancelRef} className="btn" onClick={props.onCancel}>
             Cancel
           </button>
+          {props.onLocal && (
+            <button className="btn btn-primary" onClick={props.onLocal}>
+              Use a local model
+            </button>
+          )}
           <button className="btn" onClick={props.onRedact}>
             Redact and send
           </button>

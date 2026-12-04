@@ -481,6 +481,15 @@ const MIGRATIONS: &[&str] = &[
         created_at  INTEGER NOT NULL
     );
     "#,
+    // 5.9 "Every AI, every account".
+    r#"
+    -- N90: which account answered, for soft budgets per account.
+    ALTER TABLE usage_events ADD COLUMN account TEXT;
+    -- N92 / N63: chat folders, tags (JSON list) and archive, on every device.
+    ALTER TABLE conversations ADD COLUMN folder TEXT NOT NULL DEFAULT '';
+    ALTER TABLE conversations ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
+    ALTER TABLE conversations ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
+    "#,
 ];
 
 /// The schema version this build writes (one per migration).
@@ -491,7 +500,7 @@ pub fn schema_latest() -> i64 {
 /// 5.7 (N123): how to take a copy of the database back one schema version, for running an older Omnex
 /// on a copy of today's data. Only migrations that purely add tables can be undone here; older ones
 /// fall back to the newest compatible backup. Key: the schema version being undone.
-pub const UNDO: &[(i64, &str)] = &[(17, "DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; ALTER TABLE messages DROP COLUMN reasoning; DROP TRIGGER IF EXISTS sync_notes_ai; DROP TRIGGER IF EXISTS sync_notes_au; DROP TRIGGER IF EXISTS sync_notes_ad; DROP TRIGGER IF EXISTS sync_note_files_ai; DROP TRIGGER IF EXISTS sync_note_files_au; DROP TRIGGER IF EXISTS sync_note_files_ad; DROP TRIGGER IF EXISTS sync_crash_reports_ai; DROP TRIGGER IF EXISTS sync_crash_reports_au; DROP TRIGGER IF EXISTS sync_crash_reports_ad; DROP TABLE IF EXISTS crash_reports; DROP TABLE IF EXISTS note_files; DROP TABLE IF EXISTS notes;"), (16, "DROP TRIGGER IF EXISTS sync_conversations_ai; DROP TRIGGER IF EXISTS sync_conversations_au; DROP TRIGGER IF EXISTS sync_conversations_ad; DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; DROP TRIGGER IF EXISTS sync_attachments_ai; DROP TRIGGER IF EXISTS sync_attachments_au; DROP TRIGGER IF EXISTS sync_attachments_ad; DROP TABLE IF EXISTS message_versions; DELETE FROM conversations WHERE temporary = 1; ALTER TABLE conversations DROP COLUMN temporary; ALTER TABLE conversations DROP COLUMN about_off; ALTER TABLE conversations DROP COLUMN thinking;"), (15, "DROP TABLE IF EXISTS metric_raw; DROP TABLE IF EXISTS metric_min; DROP TABLE IF EXISTS metric_hour; DROP TABLE IF EXISTS metric_state;")];
+pub const UNDO: &[(i64, &str)] = &[(18, "ALTER TABLE usage_events DROP COLUMN account; ALTER TABLE conversations DROP COLUMN folder; ALTER TABLE conversations DROP COLUMN tags; ALTER TABLE conversations DROP COLUMN archived;"), (17, "DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; ALTER TABLE messages DROP COLUMN reasoning; DROP TRIGGER IF EXISTS sync_notes_ai; DROP TRIGGER IF EXISTS sync_notes_au; DROP TRIGGER IF EXISTS sync_notes_ad; DROP TRIGGER IF EXISTS sync_note_files_ai; DROP TRIGGER IF EXISTS sync_note_files_au; DROP TRIGGER IF EXISTS sync_note_files_ad; DROP TRIGGER IF EXISTS sync_crash_reports_ai; DROP TRIGGER IF EXISTS sync_crash_reports_au; DROP TRIGGER IF EXISTS sync_crash_reports_ad; DROP TABLE IF EXISTS crash_reports; DROP TABLE IF EXISTS note_files; DROP TABLE IF EXISTS notes;"), (16, "DROP TRIGGER IF EXISTS sync_conversations_ai; DROP TRIGGER IF EXISTS sync_conversations_au; DROP TRIGGER IF EXISTS sync_conversations_ad; DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; DROP TRIGGER IF EXISTS sync_attachments_ai; DROP TRIGGER IF EXISTS sync_attachments_au; DROP TRIGGER IF EXISTS sync_attachments_ad; DROP TABLE IF EXISTS message_versions; DELETE FROM conversations WHERE temporary = 1; ALTER TABLE conversations DROP COLUMN temporary; ALTER TABLE conversations DROP COLUMN about_off; ALTER TABLE conversations DROP COLUMN thinking;"), (15, "DROP TABLE IF EXISTS metric_raw; DROP TABLE IF EXISTS metric_min; DROP TABLE IF EXISTS metric_hour; DROP TABLE IF EXISTS metric_state;")];
 
 /// File that tells the next start to begin with an empty database.
 pub const RESET_MARKER: &str = "reset-on-start";
@@ -527,6 +536,10 @@ pub struct Conversation {
     pub about_off: bool,
     /// 5.8 (N55): "", "off", "low", "medium" or "high" ("" = the model's default).
     pub thinking: String,
+    /// 5.9 (N92): folder name ("" = none), tags and archive.
+    pub folder: String,
+    pub tags: Vec<String>,
+    pub archived: bool,
 }
 
 /// 5.8 (N56): an earlier answer to the same message, kept when you retry or edit.
@@ -727,7 +740,8 @@ impl Db {
         let mut st = c.prepare(
             "SELECT c.id, c.project_id, c.title, c.provider_id, c.model, c.created_at, c.updated_at,
                     (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id AND m.role != 'system'),
-                    c.parent_id, c.actions_enabled, c.cli_session_id, c.temporary, c.about_off, c.thinking
+                    c.parent_id, c.actions_enabled, c.cli_session_id, c.temporary, c.about_off, c.thinking,
+                    c.folder, c.tags, c.archived
              FROM conversations c ORDER BY c.updated_at DESC",
         )?;
         let rows = st
@@ -747,6 +761,9 @@ impl Db {
                     temporary: r.get::<_, i64>(11)? != 0,
                     about_off: r.get::<_, i64>(12)? != 0,
                     thinking: r.get(13)?,
+                    folder: r.get(14)?,
+                    tags: serde_json::from_str(&r.get::<_, String>(15)?).unwrap_or_default(),
+                    archived: r.get::<_, i64>(16)? != 0,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
@@ -1007,6 +1024,7 @@ impl Db {
         input_tokens: Option<u64>,
         output_tokens: Option<u64>,
         cost_usd: Option<f64>,
+        account: Option<&str>,
     ) -> AppResult<()> {
         let mut c = self.conn();
         let tx = c.transaction()?;
@@ -1015,8 +1033,8 @@ impl Db {
             params![message_id, input_tokens.map(|x| x as i64), output_tokens.map(|x| x as i64), cost_usd],
         )?;
         tx.execute(
-            "INSERT INTO usage_events (conversation_id, provider_id, model, kind, input_tokens, output_tokens, cost_usd, priced, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+            "INSERT INTO usage_events (conversation_id, provider_id, model, kind, input_tokens, output_tokens, cost_usd, priced, created_at, account)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
             params![
                 conversation_id,
                 provider_id,
@@ -1026,7 +1044,8 @@ impl Db {
                 output_tokens.map(|x| x as i64),
                 cost_usd,
                 cost_usd.is_some() as i64,
-                now_ms()
+                now_ms(),
+                account
             ],
         )?;
         tx.commit()?;
@@ -1471,8 +1490,8 @@ mod tests {
         let db = Db::open_in_memory().unwrap();
         let c = db.conversation_create("mock", "mock-claude-style").unwrap();
         let ex = db.begin_exchange(&c.id, Some("q"), &[], "mock", "mock-claude-style").unwrap();
-        db.record_usage(&ex.assistant.id, &c.id, "anthropic", "claude-opus-5-5", "cloud", Some(1000), Some(500), Some(0.014)).unwrap();
-        db.record_usage(&ex.assistant.id, &c.id, "openai", "x", "cloud", Some(10), Some(5), None).unwrap();
+        db.record_usage(&ex.assistant.id, &c.id, "anthropic", "claude-opus-5-5", "cloud", Some(1000), Some(500), Some(0.014), None).unwrap();
+        db.record_usage(&ex.assistant.id, &c.id, "openai", "x", "cloud", Some(10), Some(5), None, Some("acct-1")).unwrap();
         let (spent, unpriced) = db.month_spend(0).unwrap();
         assert!((spent - 0.014).abs() < 1e-9);
         assert_eq!(unpriced, 1);

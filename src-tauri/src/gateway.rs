@@ -734,7 +734,12 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
             Kind::Local => "local",
             Kind::Mock => "mock",
         };
-        let _ = db.record_usage(&message_id, &conversation_id, plan.def.id, &plan.request.model, kind, usage.input_tokens, usage.output_tokens, cost);
+        let account = crate::accounts::selected_id(plan.def.id);
+        let _ = db.record_usage(&message_id, &conversation_id, plan.def.id, &plan.request.model, kind, usage.input_tokens, usage.output_tokens, cost, account.as_deref());
+        // 5.9 (N90): soft budgets warn at 80% and 100%.
+        if cost.is_some_and(|c| c > 0.0) {
+            crate::rotation::after_usage(&db);
+        }
     }
     // Model Performance Scoring (59): one run record per answer, keyed by the message id.
     if status != "cancelled" {

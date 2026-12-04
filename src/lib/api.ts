@@ -40,6 +40,10 @@ export interface Conversation {
   aboutOff?: boolean;
   /** 5.8: "", "off", "low", "medium" or "high". */
   thinking?: string;
+  /** 5.9: folder ("" = none), tags and archive. */
+  folder?: string;
+  tags?: string[];
+  archived?: boolean;
 }
 
 /** 5.8: an earlier answer to one of your messages (kept on Retry and Edit). */

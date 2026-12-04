@@ -26,7 +26,7 @@ function Planned({ release }: { release: string }) {
 
 export function LocalModelsPage() {
   const { statuses, models, errors, refresh } = useProviders();
-  const local = statuses.filter((p) => p.id === "ollama" || p.id === "lmstudio");
+  const local = statuses.filter((p) => p.kind === "local" || p.id === "ollama" || p.id === "lmstudio");
   return (
     <div className="page">
       <div className="row">

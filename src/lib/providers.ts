@@ -71,3 +71,14 @@ export function useProviders() {
 }
 
 export const KIND_LABEL: Record<string, string> = { mock: "Test", local: "Local", cloud: "Cloud" };
+
+/** 5.9 (N91): the first local model that is running (for messages the privacy firewall flags). */
+export async function firstLocalModel(): Promise<{ providerId: string; model: string } | null> {
+  const list = statusCache ?? (await refreshProviders().catch(() => [] as ProviderStatus[]));
+  for (const p of list.filter((s) => s.kind === "local" && s.available)) {
+    const models = await loadModels(p.id).catch(() => [] as ModelInfo[]);
+    const m = models.find((x) => !x.cloud);
+    if (m) return { providerId: p.id, model: m.id };
+  }
+  return null;
+}

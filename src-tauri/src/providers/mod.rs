@@ -26,6 +26,8 @@ pub enum Api {
     CliClaude,
     /// Official OpenAI Codex CLI with the user's ChatGPT plan (4.4.1).
     CliCodex,
+    /// 5.9: Google's Gemini CLI with the user's Google account.
+    CliGemini,
 }
 
 /// Where data goes. Cloud requests are subject to the offline switch,
@@ -54,20 +56,33 @@ pub const PROVIDERS: &[ProviderDef] = &[
     ProviderDef { id: "lmstudio", label: "LM Studio", api: Api::OpenAiCompat, kind: Kind::Local, default_endpoint: "http://localhost:1234/v1", needs_key: false, default_context: 8_192 },
     ProviderDef { id: "claude-cli", label: "Claude (your subscription)", api: Api::CliClaude, kind: Kind::Cloud, default_endpoint: "", needs_key: false, default_context: 200_000 },
     ProviderDef { id: "codex-cli", label: "ChatGPT (your subscription)", api: Api::CliCodex, kind: Kind::Cloud, default_endpoint: "", needs_key: false, default_context: 128_000 },
+    ProviderDef { id: "gemini-cli", label: "Gemini (your Google account)", api: Api::CliGemini, kind: Kind::Cloud, default_endpoint: "", needs_key: false, default_context: 1_000_000 },
     ProviderDef { id: "anthropic", label: "Claude (Anthropic API)", api: Api::Anthropic, kind: Kind::Cloud, default_endpoint: "https://api.anthropic.com", needs_key: true, default_context: 200_000 },
     ProviderDef { id: "openai", label: "ChatGPT (OpenAI API)", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://api.openai.com/v1", needs_key: true, default_context: 128_000 },
     ProviderDef { id: "gemini", label: "Gemini", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://generativelanguage.googleapis.com/v1beta/openai", needs_key: true, default_context: 128_000 },
     ProviderDef { id: "openrouter", label: "OpenRouter", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://openrouter.ai/api/v1", needs_key: true, default_context: 128_000 },
     ProviderDef { id: "mistral", label: "Mistral", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://api.mistral.ai/v1", needs_key: true, default_context: 32_000 },
     ProviderDef { id: "deepseek", label: "DeepSeek", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://api.deepseek.com/v1", needs_key: true, default_context: 64_000 },
+    // 5.9: more cloud APIs and local servers (all OpenAI-compatible).
+    ProviderDef { id: "groq", label: "Groq", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://api.groq.com/openai/v1", needs_key: true, default_context: 128_000 },
+    ProviderDef { id: "xai", label: "Grok (xAI API)", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "https://api.x.ai/v1", needs_key: true, default_context: 256_000 },
+    ProviderDef { id: "llamacpp", label: "llama.cpp server", api: Api::OpenAiCompat, kind: Kind::Local, default_endpoint: "http://localhost:8080/v1", needs_key: false, default_context: 8_192 },
+    ProviderDef { id: "jan", label: "Jan", api: Api::OpenAiCompat, kind: Kind::Local, default_endpoint: "http://localhost:1337/v1", needs_key: false, default_context: 8_192 },
+    ProviderDef { id: "gpt4all", label: "GPT4All", api: Api::OpenAiCompat, kind: Kind::Local, default_endpoint: "http://localhost:4891/v1", needs_key: false, default_context: 4_096 },
+    ProviderDef { id: "local-openai", label: "Other local server (OpenAI-compatible)", api: Api::OpenAiCompat, kind: Kind::Local, default_endpoint: "http://localhost:8000/v1", needs_key: false, default_context: 8_192 },
     // 4.10: OmniRoute gateway (github.com/diegosouzapw/OmniRoute) running on this PC.
     // Cloud kind: it forwards prompts to internet providers, so the firewall and offline switch apply.
     ProviderDef { id: "omniroute", label: "OmniRoute (AI gateway)", api: Api::OpenAiCompat, kind: Kind::Cloud, default_endpoint: "http://localhost:20128/v1", needs_key: false, default_context: 128_000 },
 ];
 
+/// 5.9: local servers that speak the OpenAI API (LM Studio, llama.cpp, Jan, GPT4All, vLLM...).
+pub fn is_local_compat(id: &str) -> bool {
+    PROVIDERS.iter().any(|p| p.id == id && p.kind == Kind::Local && p.api == Api::OpenAiCompat)
+}
+
 /// Subscription-bridge providers use the user's plan limits, not per-request billing.
 pub fn is_subscription(d: &ProviderDef) -> bool {
-    matches!(d.api, Api::CliClaude | Api::CliCodex)
+    matches!(d.api, Api::CliClaude | Api::CliCodex | Api::CliGemini)
 }
 
 /// 5.5: providers switched off for now (owner's request, 2026-11-29). A disabled
@@ -334,7 +349,7 @@ pub async fn list_models(d: &ProviderDef, endpoint: &str, key: Option<&str>) -> 
         Api::Ollama => ollama::list_models(endpoint).await,
         Api::OpenAiCompat => openai::list_models(endpoint, key, d.default_context).await,
         Api::Anthropic => anthropic::list_models(endpoint, key.unwrap_or_default()).await,
-        Api::CliClaude | Api::CliCodex => Ok(cli::models(cli::Tool::of(d.api).expect("cli tool"))),
+        Api::CliClaude | Api::CliCodex | Api::CliGemini => Ok(cli::models(cli::Tool::of(d.api).expect("cli tool"))),
     }
 }
 
@@ -351,7 +366,7 @@ pub async fn stream_chat(
         Api::Ollama => ollama::stream_chat(endpoint, req, cancel, on_delta).await,
         Api::OpenAiCompat => openai::stream_chat(d.id, endpoint, key, req, cancel, on_delta).await,
         Api::Anthropic => anthropic::stream_chat(endpoint, key.unwrap_or_default(), req, cancel, on_delta).await,
-        Api::CliClaude | Api::CliCodex => cli::stream_chat(cli::Tool::of(d.api).expect("cli tool"), endpoint, req, cancel, on_delta).await,
+        Api::CliClaude | Api::CliCodex | Api::CliGemini => cli::stream_chat(cli::Tool::of(d.api).expect("cli tool"), endpoint, req, cancel, on_delta).await,
     }
 }
 

@@ -76,6 +76,8 @@ import { ChatToolbar, WorkPanel } from "../components/ChatWorkbench";
 import { panelFor, rememberPanel, type PanelId } from "../lib/workbench";
 import { ContinueDialog, OPEN_HANDOFF } from "../components/ContinueDialog";
 import { PREFILL_COMPOSER } from "../components/MissionControl";
+import { OrganizeDialog } from "./HistoryPage";
+import { invoke } from "@tauri-apps/api/core";
 
 export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWindow: boolean; layout?: Layout }) {
   const { settings, set } = useSettings();
@@ -135,6 +137,10 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
   }, []);
   const searchRef = useRef<HTMLInputElement>(null);
   const [handoff, setHandoff] = useState(false);
+  // 5.9 (N92): folder filter and the Folder & tags dialog.
+  const [folderView, setFolderView] = useState("");
+  const [organizing, setOrganizing] = useState<Conversation | null>(null);
+  const folders = useMemo(() => Array.from(new Set(conversations.map((c) => c.folder ?? "").filter(Boolean))).sort(), [conversations]);
   useEffect(() => {
     const open = () => setHandoff(true);
     window.addEventListener(OPEN_HANDOFF, open);
@@ -221,8 +227,12 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
   }, [filter, active]);
 
   const visible = useMemo(
-    () => [...(active === ALL ? conversations : conversations.filter((c) => c.projectId === active))].sort((a, b) => b.updatedAt - a.updatedAt),
-    [conversations, active],
+    () =>
+      [...(active === ALL ? conversations : conversations.filter((c) => c.projectId === active))]
+        // 5.9 (N92/N63): archived chats live in History; a folder filter narrows the list.
+        .filter((c) => !c.archived && (folderView === "" || (c.folder ?? "") === folderView))
+        .sort((a, b) => b.updatedAt - a.updatedAt),
+    [conversations, active, folderView],
   );
 
   const setPaneConversation = (idx: number, id: string | null) =>
@@ -456,6 +466,14 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
           </ul>
         ) : (
           <>
+          {folders.length > 0 && (
+            <div className="cl-folders" role="radiogroup" aria-label="Folder">
+              <button role="radio" aria-checked={folderView === ""} className={folderView === "" ? "on" : ""} onClick={() => setFolderView("")}>All</button>
+              {folders.map((f) => (
+                <button key={f} role="radio" aria-checked={folderView === f} className={folderView === f ? "on" : ""} onClick={() => setFolderView(f)}>📁 {f}</button>
+              ))}
+            </div>
+          )}
           {visible.length > 0 && (
             <div className="cl-select-bar">
               {selecting ? (
@@ -506,6 +524,8 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
                         <span className="conv-title">{c.title}</span>
                         <span className="conv-sub">
                           {c.model}
+                          {c.folder ? ` · 📁 ${c.folder}` : ""}
+                          {(c.tags ?? []).slice(0, 2).map((t) => ` #${t}`).join("")}
                           {panes.length > 1 && openIn >= 0 && ` · ${openIn === 0 ? "Left" : "Right"}`}
                         </span>
                       </span>
@@ -515,6 +535,8 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
                   <button className="icon-btn" onClick={() => togglePin(c.id)} aria-label={`${pins.includes(c.id) ? "Unpin" : "Pin"} ${c.title}`} title={pins.includes(c.id) ? "Unpin" : "Pin to the top"}>
                     📌
                   </button>
+                  <button className="icon-btn" onClick={() => setOrganizing(c)} aria-label={`Folder and tags for ${c.title}`} title="Folder and tags">📁</button>
+                  <button className="icon-btn" onClick={() => void invoke("conversation_organize", { id: c.id, folder: null, tags: null, archived: true }).then(() => reload())} aria-label={`Archive ${c.title}`} title="Archive (find it in History)">🗄</button>
                   <button
                     className="icon-btn danger"
                     onClick={() => setConfirm({ kind: "one", conv: c })}
@@ -599,6 +621,7 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
         </div>
       </div>
 
+      {organizing && <OrganizeDialog conv={organizing} onClose={() => setOrganizing(null)} onSaved={() => void reload()} />}
       {handoff && (
         <ContinueDialog
           onClose={() => setHandoff(false)}

@@ -31,6 +31,8 @@ use super::*;
 pub enum Tool {
     Claude,
     Codex,
+    /// 5.9: Gemini CLI (npm @google/gemini-cli), signed in with a Google account.
+    Gemini,
 }
 
 impl Tool {
@@ -38,6 +40,7 @@ impl Tool {
         match api {
             Api::CliClaude => Some(Tool::Claude),
             Api::CliCodex => Some(Tool::Codex),
+            Api::CliGemini => Some(Tool::Gemini),
             _ => None,
         }
     }
@@ -45,6 +48,22 @@ impl Tool {
         match self {
             Tool::Claude => &["claude.exe", "claude.cmd", "claude"],
             Tool::Codex => &["codex.exe", "codex.cmd", "codex"],
+            Tool::Gemini => &["gemini.exe", "gemini.cmd", "gemini"],
+        }
+    }
+    /// The Omnex provider id for this tool.
+    pub fn provider_id(self) -> &'static str {
+        match self {
+            Tool::Claude => "claude-cli",
+            Tool::Codex => "codex-cli",
+            Tool::Gemini => "gemini-cli",
+        }
+    }
+    pub fn display_name(self) -> &'static str {
+        match self {
+            Tool::Claude => "Claude Code",
+            Tool::Codex => "Codex",
+            Tool::Gemini => "Gemini CLI",
         }
     }
     pub fn install_command(self) -> &'static str {
@@ -52,18 +71,22 @@ impl Tool {
             Tool::Claude if cfg!(windows) => "winget install --id Anthropic.ClaudeCode -e",
             Tool::Claude => "curl -fsSL https://claude.ai/install.sh | bash",
             Tool::Codex => "npm install -g @openai/codex",
+            Tool::Gemini => "npm install -g @google/gemini-cli",
         }
     }
     pub fn login_args(self) -> &'static [&'static str] {
         match self {
             Tool::Claude => &["auth", "login"],
             Tool::Codex => &["login"],
+            // Gemini CLI asks you to sign in with Google the first time it runs.
+            Tool::Gemini => &[],
         }
     }
     fn status_args(self) -> &'static [&'static str] {
         match self {
             Tool::Claude => &["auth", "status"],
             Tool::Codex => &["login", "status"],
+            Tool::Gemini => &["--version"],
         }
     }
     /// Environment variables that would replace the subscription login.
@@ -78,6 +101,7 @@ impl Tool {
                 "CLAUDE_CODE_USE_FOUNDRY",
             ],
             Tool::Codex => &["OPENAI_API_KEY", "CODEX_API_KEY", "OPENAI_BASE_URL"],
+            Tool::Gemini => &["GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENAI_USE_VERTEXAI", "GOOGLE_CLOUD_PROJECT"],
         }
     }
 }
@@ -130,7 +154,7 @@ fn command(tool: Tool, bin: &Path) -> tokio::process::Command {
     for k in tool.strip_env() {
         c.env_remove(k);
     }
-    if let Some((key,value)) = crate::accounts::cli_env(if tool == Tool::Claude {"claude-cli"} else {"codex-cli"}) {
+    if let Some((key,value)) = crate::accounts::cli_env(tool.provider_id()) {
         c.env(key,value);
         if tool == Tool::Claude { c.env_remove("CLAUDE_SECURESTORAGE_CONFIG_DIR"); c.env_remove("CLAUDE_CODE_OAUTH_TOKEN"); }
     }
@@ -152,6 +176,9 @@ pub enum Auth {
 /// Zero-token sign-in check (`claude auth status` / `codex login status`).
 pub async fn auth_status(tool: Tool, override_path: &str) -> Auth {
     let Some(bin) = find_binary(tool, override_path) else { return Auth::NotInstalled };
+    if tool == Tool::Gemini {
+        return gemini_auth();
+    }
     let mut c = command(tool, &bin);
     c.args(tool.status_args()).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let Ok(out) = tokio::time::timeout(Duration::from_secs(10), c.output()).await else { return Auth::SignedOut };
@@ -170,6 +197,22 @@ pub async fn auth_status(tool: Tool, override_path: &str) -> Auth {
     Auth::SignedIn(how)
 }
 
+/// 5.9: Gemini CLI keeps its Google sign-in in ~/.gemini (oauth_creds.json); no status command exists.
+fn gemini_auth() -> Auth {
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from).unwrap_or_default();
+    let dir = home.join(".gemini");
+    if dir.join("oauth_creds.json").is_file() {
+        let who = std::fs::read_to_string(dir.join("google_accounts.json"))
+            .ok()
+            .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+            .and_then(|v| v.get("active").and_then(Value::as_str).map(str::to_string))
+            .unwrap_or_else(|| "Google account".into());
+        Auth::SignedIn(who)
+    } else {
+        Auth::SignedOut
+    }
+}
+
 pub fn models(tool: Tool) -> Vec<ModelInfo> {
     let m = |id: &str, label: &str, ctx: u64| ModelInfo { id: id.into(), label: label.into(), context_tokens: Some(ctx), cloud: false };
     match tool {
@@ -180,6 +223,11 @@ pub fn models(tool: Tool) -> Vec<ModelInfo> {
             m("haiku", "Claude Haiku (plan)", 200_000),
         ],
         Tool::Codex => vec![m("default", "ChatGPT/Codex · plan default", 128_000)],
+        Tool::Gemini => vec![
+            m("default", "Gemini · account default", 1_000_000),
+            m("gemini-2.5-pro", "Gemini 2.5 Pro (account)", 1_000_000),
+            m("gemini-2.5-flash", "Gemini 2.5 Flash (account)", 1_000_000),
+        ],
     }
 }
 
@@ -203,10 +251,56 @@ pub fn transcript(req: &ChatRequest, include_system: bool) -> String {
         }
         s.push_str("</conversation>\n\nReply to the user's last message. Do not repeat the conversation.");
     }
-    if dropped_images > 0 {
-        s.push_str("\n\n[Note: the user attached image(s) that cannot be passed through this connection.]");
+    if dropped_images > MAX_IMAGES {
+        s.push_str(&format!("\n\n[Note: the user attached {dropped_images} images; the first {MAX_IMAGES} are included.]"));
     }
     s
+}
+
+/// 5.9: pictures passed to Claude Code (stream-json input) and Codex (--image files).
+pub const MAX_IMAGES: usize = 5;
+
+/// Every attached picture in the conversation, the newest MAX_IMAGES, in order (pure, for tests).
+pub fn images_of(req: &ChatRequest) -> Vec<&ImagePart> {
+    let mut v: Vec<&ImagePart> = req.messages.iter().rev().flat_map(|m| m.images.iter()).collect();
+    v.truncate(MAX_IMAGES);
+    v.reverse();
+    v
+}
+
+/// Claude Code's stream-json input: one user message with the pictures and the transcript (pure, for tests).
+pub fn claude_stream_input(images: &[&ImagePart], text: &str) -> String {
+    let mut content: Vec<Value> = images
+        .iter()
+        .map(|i| serde_json::json!({"type": "image", "source": {"type": "base64", "media_type": i.media_type, "data": i.base64}}))
+        .collect();
+    content.push(serde_json::json!({"type": "text", "text": text}));
+    serde_json::json!({"type": "user", "message": {"role": "user", "content": content}}).to_string() + "\n"
+}
+
+/// Pictures written to temporary files for Codex's --image (removed when this drops).
+pub struct TempImages(pub Vec<PathBuf>);
+impl Drop for TempImages {
+    fn drop(&mut self) {
+        for p in &self.0 {
+            let _ = std::fs::remove_file(p);
+        }
+    }
+}
+fn temp_images(images: &[&ImagePart]) -> TempImages {
+    use base64::Engine;
+    let dir = std::env::temp_dir();
+    let files = images
+        .iter()
+        .filter_map(|i| {
+            let ext = match i.media_type.as_str() { "image/jpeg" => "jpg", "image/gif" => "gif", "image/webp" => "webp", _ => "png" };
+            let bytes = base64::engine::general_purpose::STANDARD.decode(&i.base64).ok()?;
+            let path = dir.join(format!("omnex-img-{}.{ext}", uuid::Uuid::new_v4().simple()));
+            std::fs::write(&path, bytes).ok()?;
+            Some(path)
+        })
+        .collect();
+    TempImages(files)
 }
 
 pub fn args(tool: Tool, req: &ChatRequest) -> Vec<String> {
@@ -262,8 +356,56 @@ pub fn args(tool: Tool, req: &ChatRequest) -> Vec<String> {
             }
             a.push("-".into()); // prompt from stdin
         }
+        Tool::Gemini => {
+            // Headless mode: the transcript comes on stdin, -p adds the instruction after it.
+            for x in ["--output-format", "stream-json", "-p", "Reply to the user's last message above."] {
+                a.push(x.into());
+            }
+            if req.model != "default" {
+                a.push("-m".into());
+                a.push(req.model.clone());
+            }
+        }
     }
     a
+}
+
+#[derive(Default, Debug)]
+pub struct GeminiState {
+    pub any_text: bool,
+    pub usage: Usage,
+    pub done: bool,
+    pub error: Option<String>,
+}
+
+/// One line of Gemini CLI output: stream-json events, or plain text from builds without it.
+pub fn gemini_line(line: &str, st: &mut GeminiState, on_delta: &mut (dyn FnMut(&str) + Send)) {
+    let Ok(v) = serde_json::from_str::<Value>(line) else {
+        if !line.trim().is_empty() {
+            st.any_text = true;
+            on_delta(&format!("{line}\n"));
+        }
+        return;
+    };
+    match v.get("type").and_then(Value::as_str).unwrap_or("") {
+        "message" if v.get("role").and_then(Value::as_str) == Some("assistant") => {
+            if let Some(t) = v.get("content").and_then(Value::as_str) {
+                st.any_text = true;
+                on_delta(t);
+            }
+        }
+        "result" => {
+            st.done = true;
+            let stats = v.get("stats").cloned().unwrap_or(Value::Null);
+            st.usage.input_tokens = stats.get("input_tokens").and_then(Value::as_u64);
+            st.usage.output_tokens = stats.get("output_tokens").and_then(Value::as_u64);
+            if v.get("status").and_then(Value::as_str) == Some("error") {
+                st.error = v.pointer("/error/message").and_then(Value::as_str).map(str::to_string).or(Some("Gemini reported an error.".into()));
+            }
+        }
+        "error" => st.error = v.get("message").and_then(Value::as_str).map(str::to_string).or(Some("Gemini reported an error.".into())),
+        _ => {}
+    }
 }
 
 // ---------- parsers (pure, unit-tested) ----------
@@ -462,22 +604,36 @@ pub async fn stream_chat(
     on_delta: &mut (dyn FnMut(&str) + Send),
 ) -> Result<Outcome, ProviderError> {
     let bin = find_binary(tool, override_path).ok_or_else(|| {
-        ProviderError::Invalid(format!("The {} CLI isn't installed. Install it from Connections.", if tool == Tool::Claude { "Claude Code" } else { "Codex" }))
+        ProviderError::Invalid(format!("The {} isn't installed. Install it from Connections.", tool.display_name()))
     })?;
     let mut c = command(tool, &bin);
     // 5.8 (N55): Claude Code takes its thinking budget from MAX_THINKING_TOKENS ("off" = 0).
     if tool == Tool::Claude && !req.thinking.is_empty() {
         c.env("MAX_THINKING_TOKENS", super::thinking_budget(&req.thinking).unwrap_or(0).to_string());
     }
-    c.args(args(tool, req)).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    // 5.9: attached pictures reach the AI (Claude Code: stream-json input; Codex: --image files).
+    let pics = images_of(req);
+    let temp = if tool == Tool::Codex && !pics.is_empty() { temp_images(&pics) } else { TempImages(vec![]) };
+    let mut a = args(tool, req);
+    if tool == Tool::Claude && !pics.is_empty() {
+        a.splice(1..1, ["--input-format".to_string(), "stream-json".to_string()]);
+    }
+    if tool == Tool::Codex && !temp.0.is_empty() {
+        let at = a.len() - 1; // before the final "-" (prompt from stdin)
+        let extra: Vec<String> = temp.0.iter().flat_map(|p| ["--image".to_string(), p.display().to_string()]).collect();
+        a.splice(at..at, extra);
+    }
+    c.args(a).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = c.spawn().map_err(|e| ProviderError::Transient(format!("Couldn't start {}: {e}", bin.display())))?;
 
     // Prompt over stdin (Claude: system prompt goes via --append-system-prompt).
-    let prompt = transcript(req, tool == Tool::Codex);
+    let text = transcript(req, tool != Tool::Claude);
+    let prompt = if tool == Tool::Claude && !pics.is_empty() { claude_stream_input(&pics, &text) } else { text };
     if let Some(mut stdin) = child.stdin.take() {
         let _ = stdin.write_all(prompt.as_bytes()).await; // a closed pipe is reported via exit status
         let _ = stdin.shutdown().await;
     }
+    let _keep_images = temp;
     let mut stderr = child.stderr.take();
     let err_task = tokio::spawn(async move {
         let mut s = String::new();
@@ -491,6 +647,7 @@ pub async fn stream_chat(
     let mut lines = BufReader::new(stdout).lines();
     let mut cst = ClaudeState::default();
     let mut xst = CodexState::default();
+    let mut gst = GeminiState::default();
     let mut idle = Duration::ZERO;
     const TICK: Duration = Duration::from_millis(200);
     loop {
@@ -511,6 +668,7 @@ pub async fn stream_chat(
                 match tool {
                     Tool::Claude => claude_line(&line, &mut cst, on_delta),
                     Tool::Codex => codex_line(&line, &mut xst, on_delta),
+                    Tool::Gemini => gemini_line(&line, &mut gst, on_delta),
                 }
             }
             Ok(Ok(None)) => break,
@@ -547,6 +705,15 @@ pub async fn stream_chat(
                 return Err(ProviderError::Transient("Codex returned no message.".into()));
             }
             Ok(Outcome { finish: Finish::Complete, usage: xst.usage })
+        }
+        Tool::Gemini => {
+            if let Some(e) = gst.error {
+                return Err(classify(&e));
+            }
+            if !gst.any_text {
+                return Err(classify(if tail.is_empty() { "Gemini CLI exited without a reply. Open it once in a terminal to sign in with Google." } else { &tail }));
+            }
+            Ok(Outcome { finish: Finish::Complete, usage: gst.usage })
         }
     }
 }
@@ -646,6 +813,51 @@ pub fn open_install(tool: Tool) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn gemini_cli_args_and_stream() {
+        let a = args(Tool::Gemini, &req("gemini-2.5-pro", 1)).join(" ");
+        assert!(a.contains("--output-format stream-json") && a.contains("-m gemini-2.5-pro"));
+        assert!(!args(Tool::Gemini, &req("default", 1)).contains(&"-m".to_string()));
+        let mut out = String::new();
+        let mut st = GeminiState::default();
+        {
+            let mut sink = |d: &str| out.push_str(d);
+            for l in [
+                r#"{"type":"init","session_id":"s","model":"gemini-2.5-pro"}"#,
+                r#"{"type":"message","role":"user","content":"hi"}"#,
+                r#"{"type":"message","role":"assistant","content":"Hel","delta":true}"#,
+                r#"{"type":"message","role":"assistant","content":"lo","delta":true}"#,
+                r#"{"type":"result","status":"success","stats":{"input_tokens":12,"output_tokens":3}}"#,
+            ] {
+                gemini_line(l, &mut st, &mut sink);
+            }
+        }
+        assert_eq!(out, "Hello");
+        assert!(st.done && st.usage.output_tokens == Some(3));
+        let mut plain = String::new();
+        let mut st2 = GeminiState::default();
+        gemini_line("Plain answer", &mut st2, &mut |d: &str| plain.push_str(d));
+        assert!(st2.any_text && plain.starts_with("Plain answer"));
+        assert_eq!(Tool::Gemini.provider_id(), "gemini-cli");
+    }
+
+    #[test]
+    fn pictures_reach_the_cli() {
+        let img = |n: &str| ImagePart { media_type: "image/png".into(), base64: n.into() };
+        let mut r = req("default", 1);
+        r.messages[0].images = vec![img("AAAA")];
+        let pics = images_of(&r);
+        assert_eq!(pics.len(), 1);
+        let line = claude_stream_input(&pics, "what is this?");
+        let v: Value = serde_json::from_str(line.trim()).unwrap();
+        assert_eq!(v["message"]["content"][0]["type"], "image");
+        assert_eq!(v["message"]["content"][1]["text"], "what is this?");
+        assert!(!transcript(&r, false).contains("cannot be passed"), "pictures are passed now");
+        let mut many = req("default", 1);
+        many.messages[0].images = (0..7).map(|i| img(&i.to_string())).collect();
+        assert_eq!(images_of(&many).len(), MAX_IMAGES);
+    }
 
     fn req(model: &str, n: usize) -> ChatRequest {
         let mut messages = Vec::new();

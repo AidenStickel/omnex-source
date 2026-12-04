@@ -6,7 +6,7 @@ import { clearModelCache, refreshProviders } from "../lib/providers";
 
 type Account = { id: string; provider: string; label: string; active: boolean };
 export const ACCOUNTS_CHANGED = "omnex:connection-accounts-changed";
-const PROVIDERS: [string, string][] = [["github", "GitHub"], ["claude-cli", "Claude subscription"], ["codex-cli", "ChatGPT / Codex subscription"], ["anthropic", "Anthropic API"], ["openai", "OpenAI API"], ["gemini", "Gemini API"], ["openrouter", "OpenRouter"], ["mistral", "Mistral"], ["deepseek", "DeepSeek"]];
+const PROVIDERS: [string, string][] = [["github", "GitHub"], ["claude-cli", "Claude subscription"], ["codex-cli", "ChatGPT / Codex subscription"], ["anthropic", "Anthropic API"], ["openai", "OpenAI API"], ["gemini", "Gemini API"], ["openrouter", "OpenRouter"], ["mistral", "Mistral"], ["deepseek", "DeepSeek"], ["groq", "Groq"], ["xai", "xAI Grok"]];
 /** 5.6.10: GitHub, Claude and ChatGPT accounts moved to the Accounts page; this card keeps the other API keys. */
 const MOVED = ["github", "claude-cli", "codex-cli", "anthropic", "openai"];
 export function ConnectionAccounts({ only, locked = false }: { only?: string; locked?: boolean }) {
@@ -32,7 +32,7 @@ export function ConnectionAccounts({ only, locked = false }: { only?: string; lo
   };
   return <section className="card account-center">
     <div className="row"><h3 className="grow">{only ? "API key accounts" : "Other API key accounts"}</h3><button className="btn btn-sm" onClick={() => setExpanded(!expanded)}>{expanded ? "Collapse" : "Manage accounts"}</button></div>
-    <p className="muted small">{only ? "Several API keys for this AI; pick which one handles new requests." : <>Several API keys for Gemini, OpenRouter, Mistral or DeepSeek. Claude, ChatGPT and GitHub accounts are in <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "accounts" }))}>Accounts</button>.</>}</p>
+    <p className="muted small">{only ? "Several API keys for this AI; pick which one handles new requests." : <>Several API keys for Gemini, OpenRouter, Mistral, DeepSeek, Groq or xAI. Claude, ChatGPT and GitHub accounts are in <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "accounts" }))}>Accounts</button>.</>}</p>
     {error && <p className="error-text" role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {expanded && <>
       <div className="account-selectors">{PROVIDERS.filter(([id]) => (only ? id === only : !MOVED.includes(id))).map(([id, name]) => <label key={id}>{name}

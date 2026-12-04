@@ -213,7 +213,17 @@ fn session_from(v: &Value) -> AppResult<Session> {
 
 // ---------- session persistence (refresh token lives in the OS credential store) ----------
 
+/// 5.9: a test copy of Omnex (OMNEX_DATA_DIR, used by the version switcher and by testing) never uses
+/// the real account. The sign-in lives in the OS credential store, not the data folder, so without this
+/// a test copy would sign in as you and sync its test data to your real devices.
+pub fn is_test_copy() -> bool {
+    std::env::var_os(crate::versions::DATA_ENV).is_some_and(|v| !v.is_empty()) && std::env::var_os("OMNEX_TEST_SYNC").is_none()
+}
+
 fn save_session(s: Option<&Session>) {
+    if is_test_copy() {
+        return;
+    }
     let Ok(e) = security::misc_entry("auth:session") else { return };
     match s {
         Some(s) => {
@@ -226,6 +236,9 @@ fn save_session(s: Option<&Session>) {
 }
 
 fn load_session() -> Option<Session> {
+    if is_test_copy() {
+        return None;
+    }
     let e = security::misc_entry("auth:session").ok()?;
     serde_json::from_str(&e.get_password().ok()?).ok()
 }

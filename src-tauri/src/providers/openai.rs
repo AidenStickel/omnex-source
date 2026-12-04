@@ -72,8 +72,14 @@ pub fn body(provider_id: &str, req: &ChatRequest) -> Value {
         if req.max_tokens > 0 {
             b["max_completion_tokens"] = json!(req.max_tokens);
         }
-    } else if provider_id == "lmstudio" {
-        // 4.7.0: Speed control for the local LM Studio server.
+    } else if provider_id == "groq" || provider_id == "xai" {
+        // 5.9: both report usage on streams when asked.
+        b["stream_options"] = json!({"include_usage": true});
+        if req.max_tokens > 0 {
+            b["max_tokens"] = json!(req.max_tokens);
+        }
+    } else if super::is_local_compat(provider_id) {
+        // 4.7.0: Speed control for local servers (LM Studio; 5.9: llama.cpp, Jan, GPT4All, others).
         super::tuning::apply_openai_local(&mut b, req.max_tokens);
     } else if req.max_tokens > 0 {
         b["max_tokens"] = json!(req.max_tokens);

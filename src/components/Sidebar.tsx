@@ -35,6 +35,8 @@ export type Page =
   | "workflows"
   | "documents"
   | "notes"
+  | "aistatus"
+  | "history"
   | "images"
   | "profile";
 

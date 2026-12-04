@@ -52,6 +52,7 @@ pub fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
 pub fn known_schema(v: &str) -> Option<i64> {
     let (a, b, c) = parse_version(v)?;
     match (a, b) {
+        (5, 9) => Some(18),
         // 5.8.4 added Notes (schema 17); 5.8.0 to 5.8.3 used 16.
         (5, 8) if c >= 4 => Some(17),
         (5, 8) => Some(16),
@@ -516,7 +517,16 @@ mod tests {
         db.with_conn(|c| { c.execute_batch(&format!("VACUUM INTO '{q}'"))?; Ok(()) }).unwrap();
         let latest = crate::storage::schema_latest();
         let has = |c: &rusqlite::Connection, name: &str| c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE name=?1", [name], |r| r.get::<_, i64>(0)).unwrap();
-        // 5.8.4: Notes go first.
+        // 5.9: the usage account column goes first.
+        take_back(&copy, latest - 1).unwrap();
+        {
+            let c = rusqlite::Connection::open(&copy).unwrap();
+            let cols: i64 = c.query_row("SELECT COUNT(*) FROM pragma_table_info('usage_events') WHERE name = 'account'", [], |r| r.get(0)).unwrap();
+            assert_eq!(cols, 0, "the 5.9 column is gone");
+            assert_eq!(has(&c, "notes"), 1, "5.8.4 is untouched");
+        }
+        let latest = latest - 1;
+        // 5.8.4: Notes next.
         take_back(&copy, latest).unwrap();
         take_back(&copy, latest - 1).unwrap();
         let c = rusqlite::Connection::open(&copy).unwrap();

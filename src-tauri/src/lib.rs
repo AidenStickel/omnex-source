@@ -72,6 +72,9 @@ mod usage;
 mod workbench;
 mod plan_usage;
 mod live_usage;
+mod ai_status;
+mod rotation;
+mod history;
 
 use tauri::Manager;
 
@@ -179,7 +182,7 @@ pub fn run() {
             replay::session_replay,
             habits::automation_stats,
             images::chat_image,
-            images::image_read,
+            images::image_read, images::image_fetch, ai_status::ai_status, ai_status::ai_status_public, ai_status::model_hints, rotation::rotation_check, rotation::rotation_rules_save, rotation::budget_status, rotation::budget_set, history::conversation_organize, history::chat_brief, history::history_folders,
             telemetry::agent_sessions,
             telemetry::agent_resume,
             shared_memory::shared_memory_status,

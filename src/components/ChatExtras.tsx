@@ -35,13 +35,34 @@ export function findArtifacts(messages: { id: string; role: string; content: str
 
 const openLink = (url: string) => void openUrl(url).catch(() => {});
 
-/** 5.8 (N61): an image Omnex made in this chat (read from its images folder). */
-function ChatImage(props: { path: string; alt: string }) {
-  const [src, setSrc] = useState<string | null>(null);
+/** 5.9: open any chat image full size (ChatPane shows the overlay). */
+export const LIGHTBOX = "omnex:lightbox";
+export const openLightbox = (src: string, alt = "") => window.dispatchEvent(new CustomEvent(LIGHTBOX, { detail: { src, alt } }));
+
+/** Where an image in an answer lives (pure, for tests). */
+export function imageSource(src: string): "data" | "web" | "file" {
+  if (src.startsWith("data:image/")) return "data";
+  if (/^https?:\/\//i.test(src)) return "web";
+  return "file";
+}
+
+/** 5.8 (N61) / 5.9: an image in an answer: one Omnex made, a file in a folder you allowed, a web picture
+ *  (fetched by Omnex, so the window never loads remote content) or an inline data image. */
+export function ChatImage(props: { path: string; alt: string }) {
+  const kind = imageSource(props.path);
+  const [src, setSrc] = useState<string | null>(kind === "data" ? props.path : null);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { invoke<string>("image_read", { path: props.path }).then(setSrc).catch((e) => setErr(errorText(e))); }, [props.path]);
-  if (err) return <p className="small muted">{err}</p>;
-  return src ? <img className="chat-image" src={src} alt={props.alt} title={props.alt} /> : <p className="small muted">Loading image…</p>;
+  useEffect(() => {
+    if (kind === "data") return;
+    setErr(null);
+    invoke<string>(kind === "web" ? "image_fetch" : "image_read", kind === "web" ? { url: props.path } : { path: props.path }).then(setSrc).catch((e) => setErr(errorText(e)));
+  }, [props.path, kind]);
+  if (err) return <span className="chat-image-missing small muted" title={props.path}>🖼 {props.alt || "Image"}: {err}{kind === "web" && <> <button className="link-btn" onClick={() => openLink(props.path)}>Open in browser</button></>}</span>;
+  return src ? (
+    <button className="chat-image-btn" onClick={() => openLightbox(src, props.alt)} title={props.alt ? `${props.alt} (click to enlarge)` : "Click to enlarge"}>
+      <img className="chat-image" src={src} alt={props.alt} />
+    </button>
+  ) : <span className="small muted">Loading image…</span>;
 }
 
 /** An answer as Markdown; code blocks get Copy, Preview (when it's a page or image) and Canvas. */
@@ -54,6 +75,7 @@ export function ChatMarkdown(props: { text: string; messageId: string; onPreview
       text={props.text}
       raw
       onLink={openLink}
+      onImage={(alt, src, k) => <ChatImage key={k} alt={alt} path={src} />}
       onCode={(lang, code, k) => {
         const idx = n++;
         const canPreview = PREVIEWABLE.has(lang) || code.trim().startsWith("<svg");

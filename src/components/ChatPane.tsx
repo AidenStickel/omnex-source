@@ -3,7 +3,7 @@
 
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { VoiceMode } from "./VoiceMode";
-import { ArtifactPanel, CanvasPanel, ChatMarkdown, MemorySuggest, StylePicker, ThinkingPicker, VersionNav, findArtifacts, splitFollowups } from "./ChatExtras";
+import { ArtifactPanel, CanvasPanel, ChatMarkdown, LIGHTBOX, MemorySuggest, StylePicker, ThinkingPicker, VersionNav, findArtifacts, openLightbox, splitFollowups } from "./ChatExtras";
 import type { MessageVersion } from "../lib/api";
 import { ReadAloud } from "../pages/VoiceStudioPage";
 import { Recorder, transcribe } from "../lib/speech";
@@ -31,6 +31,7 @@ import {
   type SendResult,
 } from "../lib/api";
 import { ModelPicker } from "./ModelPicker";
+import { firstLocalModel } from "../lib/providers";
 import { AccountChip } from "./AccountChip";
 import { TemplatePicker } from "./TemplatePicker";
 import { LocalTuningButton } from "./LocalTuningButton";
@@ -43,6 +44,7 @@ import { setPaneInfo } from "../lib/chatShared";
 import { useGreeting } from "../lib/greeting";
 import { PrivacyDialog } from "./PrivacyDialog";
 import { multi, MULTI_KEYS, type Persona, type Target } from "../lib/multi";
+import { setActiveProject } from "./Rotation";
 
 export const DEFAULT_MODEL = "mock::mock-claude-style";
 
@@ -215,12 +217,44 @@ function Reasoning({ text, live }: { text: string; live: boolean }) {
 }
 
 /** 5.8.4 (N130): a small preview of an image waiting to be sent. */
-function AttachThumb({ id }: { id: string }) {
+function AttachThumb({ id, big, alt }: { id: string; big?: boolean; alt?: string }) {
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     void invoke<string | null>("attachment_preview", { id }).then(setSrc).catch(() => {});
   }, [id]);
-  return src ? <img className="attach-thumb" src={src} alt="" /> : <>🖼</>;
+  if (!src) return <>🖼</>;
+  // 5.9: pictures you sent show as real thumbnails; click for full size.
+  return big ? (
+    <button className="chat-image-btn" onClick={() => openLightbox(src, alt)} title={`${alt ?? "Image"} (click to enlarge)`}><img className="sent-thumb" src={src} alt={alt ?? ""} /></button>
+  ) : <img className="attach-thumb" src={src} alt="" />;
+}
+
+/** 5.9: "make an image" typed into a text chat (pure, for tests). */
+export function wantsImage(text: string): boolean {
+  return /(make|create|generate|draw|paint|design|render)[^.?!]{0,40}(image|picture|photo|drawing|illustration|logo|icon|wallpaper|art)/i.test(text);
+}
+
+/** 5.9: full-size image viewer for chat images (opened by openLightbox). */
+function Lightbox() {
+  const [img, setImg] = useState<{ src: string; alt: string } | null>(null);
+  useEffect(() => {
+    const h = (e: Event) => setImg((e as CustomEvent<{ src: string; alt: string }>).detail);
+    window.addEventListener(LIGHTBOX, h);
+    const k = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") setImg(null); };
+    window.addEventListener("keydown", k);
+    return () => { window.removeEventListener(LIGHTBOX, h); window.removeEventListener("keydown", k); };
+  }, []);
+  if (!img) return null;
+  return (
+    <div className="lightbox" role="dialog" aria-label={img.alt || "Image"} onClick={() => setImg(null)}>
+      <img src={img.src} alt={img.alt} onClick={(e) => e.stopPropagation()} />
+      <div className="lightbox-bar" onClick={(e) => e.stopPropagation()}>
+        <span className="grow small">{img.alt}</span>
+        <a className="btn btn-sm" href={img.src} download={(img.alt || "image").replace(/[^a-z0-9-_ ]/gi, "").slice(0, 40) + ".png"}>Save</a>
+        <button className="btn btn-sm" onClick={() => setImg(null)}>Close</button>
+      </div>
+    </div>
+  );
 }
 
 export function ChatPane(props: {
@@ -247,6 +281,8 @@ export function ChatPane(props: {
 }) {
   const { conversationId } = props;
   const conv = props.conversations.find((c) => c.id === conversationId) ?? null;
+  // 5.9 (N90): project rules for account rotation follow the open chat.
+  useEffect(() => setActiveProject(conv?.projectId ?? null), [conv?.projectId]);
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -336,7 +372,13 @@ export function ChatPane(props: {
   // 5.6: Overview's Daily digest puts its prompt in the (left/only) chat box.
   useEffect(() => {
     if (props.label === "Right") return;
-    const h = (e: Event) => setInput((e as CustomEvent<string>).detail);
+    // 5.9 (N93): the detail may also carry the AI to continue on ({ text, modelKey }).
+    const h = (e: Event) => {
+      const d = (e as CustomEvent<string | { text: string; modelKey?: string }>).detail;
+      if (typeof d === "string") return setInput(d);
+      setInput(d.text);
+      if (d.modelKey) setModelKey(d.modelKey);
+    };
     window.addEventListener("omnex:prefill-composer", h);
     return () => window.removeEventListener("omnex:prefill-composer", h);
   }, [props.label]);
@@ -596,7 +638,7 @@ export function ChatPane(props: {
     return () => window.clearTimeout(t);
   }, [busy, queued, error]);
 
-  async function send(privacy: Privacy = "check", opts?: { text?: string; fromBroadcast?: boolean }) {
+  async function send(privacy: Privacy = "check", opts?: { text?: string; fromBroadcast?: boolean; local?: { providerId: string; model: string } }) {
     const broadcastText = opts?.text;
     const text = (broadcastText ?? input).trim();
     const atts = broadcastText !== undefined ? [] : pending;
@@ -606,9 +648,13 @@ export function ChatPane(props: {
     busyRef.current = true;
     setSending(true);
     fallbackTried.current = [];
-    let pId = providerId;
-    let mdl = model;
+    let pId = opts?.local?.providerId ?? providerId;
+    let mdl = opts?.local?.model ?? model;
     const notes: string[] = [];
+    if (opts?.local) {
+      setModelKey(`${pId}::${mdl}`);
+      notes.push(`Sent to ${mdl} on this PC: the privacy firewall flagged this message.`);
+    }
     try {
       if (imageOn && text) {
         let cid = conversationId;
@@ -629,7 +675,7 @@ export function ChatPane(props: {
       }
       const s = await api.settingsAll().catch(() => ({}) as Record<string, string>);
       // Smart AI Router (51): deterministic rules pick the model.
-      if (auto) {
+      if (auto && !opts?.local) {
         const c = await multi.routerPick(text, conversationId);
         if (c.needsConfirm && !window.confirm(`Local-First: no local model fits. Send to the cloud model ${c.model}?`)) {
           throw new Error("Not sent: Local-First kept this message on this PC.");
@@ -644,6 +690,16 @@ export function ChatPane(props: {
       setLastPf(pf);
       if (pf.blocked) throw new Error(pf.blocked);
       if (pf.needsConsent && privacy === "check") {
+        // 5.9 (N91): "flagged messages go to a local model only" sends it to a local model without asking.
+        if (s["privacy.localOnly"] === "1") {
+          const local = await firstLocalModel();
+          if (local) {
+            busyRef.current = false;
+            setSending(false);
+            return send("check", { ...opts, local });
+          }
+          notes.push("No local model is running, so Omnex is asking first.");
+        }
         setConsent({ pf, regenerate: false });
         busyRef.current = false;
         setSending(false);
@@ -859,6 +915,7 @@ export function ChatPane(props: {
 
   return (
     <section className={"pane" + (props.focused ? " focused" : "") + (messages.length === 0 ? " is-empty" : "")} onMouseDown={props.onFocus} aria-label={props.label}>
+      {props.label !== "Right" && <Lightbox />}
       <header className="pane-header">
         <div className="pane-title" title={conv?.title}>
           <span className="pane-label">{props.label}</span>
@@ -980,9 +1037,11 @@ export function ChatPane(props: {
               </div>
               {m.attachments.length > 0 && (
                 <div className="chips">
-                  {m.attachments.map((a) => (
+                  {m.attachments.map((a) => a.kind === "image" ? (
+                    <AttachThumb key={a.id} id={a.id} big alt={a.name} />
+                  ) : (
                     <span key={a.id} className="chip" title={`${a.mime}, ${kb(a.sizeBytes)}`}>
-                      {a.kind === "image" ? "🖼" : "📄"} {a.name}
+                      📄 {a.name}
                     </span>
                   ))}
                 </div>
@@ -1140,6 +1199,12 @@ export function ChatPane(props: {
           </div>
         </div>
       )}
+      {!imageOn && wantsImage(input) && (
+        <div className="image-hint" role="status">
+          <span className="grow small">Text models can't draw pictures. Make this with Images instead?</span>
+          <button className="btn btn-sm btn-primary" onClick={() => setImageOn(true)}>🖼 Make it with Images</button>
+        </div>
+      )}
       <CostPreview providerId={providerId} model={model} chars={input.length} />
       {queued.length > 0 && (
         <div className="chips composer-chips queued-chips" aria-label="Queued messages">
@@ -1190,7 +1255,7 @@ export function ChatPane(props: {
         >
           {improving ? "…" : "✎"}
         </button>
-          {(providerId === "ollama" || providerId === "lmstudio") && <LocalTuningButton />}
+          {["ollama", "lmstudio", "llamacpp", "jan", "gpt4all", "local-openai"].includes(providerId) && <LocalTuningButton />}
           <button className={"btn btn-ghost" + (imageOn ? " btn-active" : "")} onClick={() => setImageOn((v) => !v)} disabled={busy} aria-pressed={imageOn} title={imageOn ? "Image on: your next message makes a picture (local engine first). Click to turn off." : "Make an image from your next message"} aria-label="Image">
             🖼{imageOn ? " Image" : ""}
           </button>
@@ -1314,6 +1379,10 @@ export function ChatPane(props: {
             const r = consent.regenerate;
             setConsent(null);
             void (r ? regenerate("allow") : send("allow"));
+          }}
+          onLocal={consent.regenerate ? undefined : () => {
+            setConsent(null);
+            void firstLocalModel().then((local) => (local ? send("check", { local }) : setError("No local model is running. Start Ollama or LM Studio in AI & Setup, then try again.")));
           }}
         />
       )}

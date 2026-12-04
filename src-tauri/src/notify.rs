@@ -130,6 +130,7 @@ pub fn push_with(kind: &str, title: &str, body: &str, provider: Option<&str>, re
 /// once per 30 minutes when fewer than 10% of requests or tokens remain.
 pub fn observe_rate_headers(provider_id: &str, headers: &reqwest::header::HeaderMap) {
     let Some(frac) = remaining_fraction(headers) else { return };
+    crate::ai_status::remember_headroom(provider_id, frac);
     if frac > 0.10 {
         return;
     }

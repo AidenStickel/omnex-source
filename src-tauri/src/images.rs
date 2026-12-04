@@ -165,6 +165,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn image_types_for_chat() {
+        assert_eq!(image_mime("C:/x/pic.PNG"), Some("image/png"));
+        assert_eq!(image_mime("https://a.b/c.jpg?w=200"), Some("image/jpeg"));
+        assert_eq!(image_mime("evil.svg"), None, "SVG can carry scripts");
+        assert_eq!(image_mime("notes.txt"), None);
+    }
+
+    #[test]
     fn file_names_are_safe_slugs() {
         assert_eq!(slug("A cat, on the MOON!"), "a-cat-on-the-moon");
         assert_eq!(slug("../../etc"), "etc");
@@ -198,15 +206,75 @@ pub async fn chat_image(app: AppHandle, conversation_id: String, prompt: String)
     Ok(())
 }
 
-/// 5.8 (N61): an image from Omnex's images folder as a data URL (any other path is refused).
+/// 5.8 (N61) / 5.9: an image Omnex keeps (images, chat attachments, note files) or one in this
+/// project's chat folder, as a data URL. Any other path is refused.
 #[tauri::command]
 pub fn image_read(app: AppHandle, path: String) -> AppResult<String> {
     use base64::Engine;
-    let root = dir(&app)?.canonicalize()?;
-    let p = std::path::Path::new(&path).canonicalize().map_err(|_| AppError::Invalid("That image is gone.".into()))?;
-    if !p.starts_with(&root) {
-        return Err(AppError::Invalid("Only images Omnex made can be shown here.".into()));
+    let raw = path.trim().trim_start_matches("file:///").trim_start_matches("file://");
+    let p = std::path::Path::new(raw).canonicalize().map_err(|_| AppError::Invalid("That image is gone.".into()))?;
+    let db = app.state::<Db>();
+    let data = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?;
+    let mut roots: Vec<std::path::PathBuf> = ["images", "attachments", "note-files"].iter().filter_map(|d| data.join(d).canonicalize().ok()).collect();
+    roots.extend(crate::actions::grants(&db).into_iter().filter_map(|g| std::path::PathBuf::from(g).canonicalize().ok()));
+    if !roots.iter().any(|r| p.starts_with(r)) {
+        return Err(AppError::Invalid("Only images in Omnex's own folders or folders you allowed can be shown here.".into()));
     }
-    let mime = if p.extension().is_some_and(|x| x == "jpg" || x == "jpeg") { "image/jpeg" } else { "image/png" };
+    let mime = image_mime(&p.display().to_string()).ok_or_else(|| AppError::Invalid("That file isn't an image.".into()))?;
+    let meta = std::fs::metadata(&p)?;
+    if meta.len() > 25 * 1024 * 1024 {
+        return Err(AppError::Invalid("That image is too large to show (25 MB limit).".into()));
+    }
     Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(std::fs::read(&p)?)))
+}
+
+/// Image type from a file name or URL path (pure, for tests).
+pub fn image_mime(name: &str) -> Option<&'static str> {
+    let n = name.split(['?', '#']).next().unwrap_or("").to_ascii_lowercase();
+    let ext = n.rsplit('.').next().unwrap_or("");
+    Some(match ext {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "bmp" => "image/bmp",
+        "svg" => return None, // SVG can carry scripts; shown through the artifact preview instead
+        _ => return None,
+    })
+}
+
+/// 5.9: a web image in an AI answer, fetched by Omnex (the window itself never loads remote images).
+/// Respects the offline switch and Settings → Chat → "Show web images"; 15 MB limit; images only.
+#[tauri::command]
+pub async fn image_fetch(app: AppHandle, url: String) -> AppResult<String> {
+    use base64::Engine;
+    let db = app.state::<Db>();
+    if crate::gateway::offline(&db) {
+        return Err(AppError::Invalid("Offline mode is on, so web images aren't loaded.".into()));
+    }
+    if db.setting_get("chat.webImages")?.as_deref() == Some("0") {
+        return Err(AppError::Invalid("Web images are off (Settings → Chat).".into()));
+    }
+    let u = reqwest::Url::parse(&url).map_err(|_| AppError::Invalid("That isn't a web address.".into()))?;
+    if u.scheme() != "https" && u.scheme() != "http" {
+        return Err(AppError::Invalid("Only web images can be loaded.".into()));
+    }
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20)).build().map_err(|e| AppError::Invalid(e.to_string()))?;
+    let resp = client.get(u).header("User-Agent", "Omnex").send().await.map_err(|e| AppError::Invalid(format!("Couldn't load the image: {e}")))?;
+    if !resp.status().is_success() {
+        return Err(AppError::Invalid(format!("The image didn't load ({}).", resp.status())));
+    }
+    let ctype = resp.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_ascii_lowercase();
+    let mime = match ctype.split(';').next().unwrap_or("").trim() {
+        m @ ("image/png" | "image/jpeg" | "image/gif" | "image/webp" | "image/bmp") => m.to_string(),
+        _ => return Err(AppError::Invalid("That link isn't a picture.".into())),
+    };
+    if resp.content_length().is_some_and(|n| n > 15 * 1024 * 1024) {
+        return Err(AppError::Invalid("That image is too large (15 MB limit).".into()));
+    }
+    let bytes = resp.bytes().await.map_err(|e| AppError::Invalid(e.to_string()))?;
+    if bytes.len() > 15 * 1024 * 1024 {
+        return Err(AppError::Invalid("That image is too large (15 MB limit).".into()));
+    }
+    Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)))
 }

@@ -39,6 +39,7 @@ fn label(source: &str) -> &'static str {
         "codex" => "Codex",
         "claude" => "Claude (claude.ai)",
         "chatgpt" => "ChatGPT",
+        "omnex" => "another AI in Omnex",
         _ => "another app",
     }
 }
@@ -214,6 +215,44 @@ fn local_session(tool: &str, path: &Path) -> (Option<String>, Vec<SyncedMessage>
     if tool == "codex" { parse_codex(&text) } else { parse_claude(&text) }
 }
 
+/// 5.9 (N66): days after which an imported claude.ai / ChatGPT export counts as stale.
+pub const REIMPORT_DAYS: i64 = 7;
+
+/// True when an export imported at `imported_ms` should be refreshed, and no reminder went out in the last week.
+pub fn reimport_due(imported_ms: i64, last_reminder_ms: i64, now: i64) -> bool {
+    let week = REIMPORT_DAYS * 86_400_000;
+    imported_ms > 0 && now - imported_ms >= week && now - last_reminder_ms >= week
+}
+
+/// Weekly reminder to import a fresh claude.ai / ChatGPT export (turn off with setting handoff.reimportReminder = "0").
+pub fn reimport_tick(app: &AppHandle) {
+    use tauri::Manager;
+    let db = app.state::<crate::storage::Db>();
+    if db.setting_get("handoff.reimportReminder").ok().flatten().as_deref() == Some("0") {
+        return;
+    }
+    let Ok(dir) = store_dir(app) else { return };
+    let now = crate::storage::now_ms();
+    for src in ["claude", "chatgpt"] {
+        let path = dir.join(format!("{src}.json"));
+        if !path.is_file() {
+            continue;
+        }
+        let key = format!("handoff.reminded.{src}");
+        let last = db.setting_get(&key).ok().flatten().and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
+        if reimport_due(modified_ms(&path), last, now) {
+            let _ = db.setting_set(&key, &now.to_string());
+            crate::notify::push(
+                "reimport",
+                &format!("Refresh your {} chats", label(src)),
+                &format!("Your imported {} export is over a week old. Download a new export (Settings → Export data) and import it in AI Chat → Continue where you left off, so History has your newest chats.", label(src)),
+                None,
+                None,
+            );
+        }
+    }
+}
+
 /// Recent chats from every source, newest first.
 #[tauri::command]
 pub async fn handoff_list(app: AppHandle) -> AppResult<Value> {
@@ -298,6 +337,16 @@ pub async fn handoff_context(app: AppHandle, source: String, id: String) -> AppR
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn reimport_reminder_once_a_week() {
+        let day = 86_400_000;
+        let now = 100 * day;
+        assert!(super::reimport_due(now - 8 * day, 0, now));
+        assert!(!super::reimport_due(now - 3 * day, 0, now), "fresh export");
+        assert!(!super::reimport_due(now - 8 * day, now - day, now), "reminded yesterday");
+        assert!(!super::reimport_due(0, 0, now), "never imported");
+    }
+
     use super::*;
 
     #[test]

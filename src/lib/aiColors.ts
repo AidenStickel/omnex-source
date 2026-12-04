@@ -4,6 +4,8 @@ export const AI_LOOK: Record<string, [string, string, string]> = {
   "codex-cli": ["G", "#2dd4bf", "ChatGPT"], openai: ["G", "#2dd4bf", "ChatGPT"],
   gemini: ["G", "#60a5fa", "Gemini"], "gemini-cli": ["G", "#60a5fa", "Gemini"],
   openrouter: ["R", "#f472b6", "OpenRouter"], mistral: ["M", "#fb923c", "Mistral"], deepseek: ["D", "#38bdf8", "DeepSeek"],
+  groq: ["Q", "#fb923c", "Groq"], xai: ["X", "#94a3b8", "Grok"],
+  llamacpp: ["L", "#fbbf24", "Local AI"], jan: ["L", "#fbbf24", "Local AI"], gpt4all: ["L", "#fbbf24", "Local AI"], "local-openai": ["L", "#fbbf24", "Local AI"],
   ollama: ["L", "#fbbf24", "Local AI"], lmstudio: ["L", "#fbbf24", "Local AI"], local: ["L", "#fbbf24", "Local AI"],
   elevenlabs: ["E", "#f9a8d4", "ElevenLabs"], mock: ["T", "#94a3b8", "Test"],
 };
