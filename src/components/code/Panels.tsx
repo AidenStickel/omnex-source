@@ -93,7 +93,18 @@ export function RunPanel(props: { env: Environment; session: Session | null; hos
         </div>
       )}
       {err && <p className="cx-err cx-pad">{err}</p>}
-      {props.kind === "test" && log.summary && <p className={"cx-pad " + (log.exit === 0 ? "cx-ok" : "cx-del")}><b>{log.summary}</b></p>}
+      {props.kind === "test" && log.summary && (
+        <div className="cx-pad cx-testres">
+          <b className={log.exit === 0 ? "cx-ok" : "cx-del"}>{log.summary}</b>
+          {log.exit !== 0 && log.exit != null && props.session && !props.session.finished && (
+            <button className="cx-btn cx-sm cx-pri" onClick={() => {
+              const tail = log.lines.slice(-80).map(([, l]) => l).join("\n");
+              const fence = "```";
+              void codeCall({ type: "send", id: props.session!.id, text: `The tests failed (${log.summary}). Here is the end of the output:\n${fence}\n${tail}\n${fence}\nFind the cause and fix it, then run the tests again.` }, props.host).then(() => setErr(null)).catch((e) => setErr(errorText(e)));
+            }}>Send the failure to the agent</button>
+          )}
+        </div>
+      )}
       {props.kind === "run" && log.url && props.host === "local" && (
         <div className="cx-prevbar">
           <Ico n="globe" s={13} /><code>{log.url}</code><span className="cx-sp" />

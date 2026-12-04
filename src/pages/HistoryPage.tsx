@@ -9,6 +9,7 @@ import { aiLook, aiName } from "../lib/aiColors";
 import { useProviders } from "../lib/providers";
 import { PREFILL_COMPOSER } from "../components/MissionControl";
 import { OpenSharedLink } from "../components/Share";
+import { CodeHistoryRows } from "../components/code/CodeBoard";
 
 type External = { source: string; id: string; title: string; folder: string | null; updatedAt: number; messages: number };
 interface Row {
@@ -259,6 +260,8 @@ export function HistoryPage() {
         )}
         <label className="row small"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} /> Archived</label>
       </div>
+      {/* 5.10: Code sessions sit with every chat, tagged Code. */}
+      <CodeHistoryRows q={q} />
       <p className="muted small">{shown.length} of {rows.length} chats{deep && term ? " (message text searched too)" : ""}. Import claude.ai or ChatGPT exports from AI Chat → Continue where you left off.</p>
       <ul className="history-list">
         {shown.map((r) => {

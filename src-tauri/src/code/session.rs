@@ -210,13 +210,11 @@ fn on_out(id: &str, o: agent::Out) {
             } else if t == "text" {
                 let txt = ev["text"].as_str().unwrap_or("").chars().take(300).collect::<String>();
                 c.update(id, |x| x.last_text = Some(txt));
-            } else if t == "tool" {
-                if super::notify_level() == "every" {
-                    if let Ok(s) = c.session(id) {
+            } else if t == "tool"
+                && super::notify_level() == "every"
+                    && let Ok(s) = c.session(id) {
                         notice("step", &s.title, ev["summary"].as_str().unwrap_or(""));
                     }
-                }
-            }
             c.push(id, ev);
         }
         agent::Out::Delta(d) => c.delta(id, &d),
@@ -751,19 +749,17 @@ pub fn pr_status(id: &str) -> AppResult<Pr> {
                 notice("failed", &format!("{}: check still failing", s.title), &format!("\"{}\" failed after 3 fix tries. It needs you.", fail.name));
             }
         }
-        if pr.fail == 0 && pr.pending == 0 && pr.draft {
-            if git::pr_ready(&wd, &pr.number.to_string()).is_ok() {
+        if pr.fail == 0 && pr.pending == 0 && pr.draft
+            && git::pr_ready(&wd, &pr.number.to_string()).is_ok() {
                 pr.draft = false;
                 c.push(id, json!({"t": "pr", "text": "All checks passed: the pull request is ready for review.", "url": pr.url}));
             }
-        }
-        if pr.fail == 0 && pr.pending == 0 && pr.auto_merge && !pr.draft {
-            if git::pr_merge(&wd, &pr.number.to_string(), false).is_ok() {
+        if pr.fail == 0 && pr.pending == 0 && pr.auto_merge && !pr.draft
+            && git::pr_merge(&wd, &pr.number.to_string(), false).is_ok() {
                 pr.state = "MERGED".into();
                 c.push(id, json!({"t": "pr", "text": "Merged (auto-merge after checks passed).", "url": pr.url}));
                 notice("done", &format!("{} merged", s.title), &pr.url);
             }
-        }
     }
     // New review comments: you decide whether the agent sees them.
     if let Ok(cms) = git::pr_review_comments(&wd, &pr.number.to_string()) {
@@ -915,16 +911,14 @@ pub fn summary_text(id: &str) -> AppResult<String> {
     } else {
         out.push_str(&format!("Folder: {}\n", s.cwd));
     }
-    if let Ok(base) = base_of(&s) {
-        if let Ok(files) = git::diff(Path::new(&s.cwd), &base) {
-            if !files.is_empty() {
+    if let Ok(base) = base_of(&s)
+        && let Ok(files) = git::diff(Path::new(&s.cwd), &base)
+            && !files.is_empty() {
                 out.push_str(&format!("Changed so far ({} files):\n", files.len()));
                 for f in files.iter().take(15) {
                     out.push_str(&format!("- {} ({}, +{} −{})\n", f.path, f.status, f.adds, f.dels));
                 }
             }
-        }
-    }
     if let Some(todos) = log.iter().rev().find(|e| e["t"] == "tool" && e.get("todos").is_some_and(|t| t.is_array())).and_then(|e| e["todos"].as_array()) {
         out.push_str("Checklist:\n");
         for t in todos.iter().take(20) {

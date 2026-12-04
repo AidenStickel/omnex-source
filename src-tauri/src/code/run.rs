@@ -592,13 +592,20 @@ fn node_tally(lines: &[String]) -> Option<Tally> {
     let re = cached(&RE, r"^\s*(?:ℹ|#)\s*(pass|fail)\s+(\d+)\s*$");
     let mut t = Tally { passed: 0, failed: 0, errors: 0 };
     let mut seen = false;
-    for l in lines.iter().rev().take(40) {
+    // Node prints its totals before the details of failing tests, so look through the whole log.
+    let (mut pass, mut fail) = (None, None);
+    for l in lines.iter().rev() {
         if let Some(c) = re.captures(l) {
             let n: u64 = c[2].parse().unwrap_or(0);
-            if &c[1] == "pass" { t.passed = n } else { t.failed = n }
+            if &c[1] == "pass" { pass.get_or_insert(n); } else { fail.get_or_insert(n); }
             seen = true;
         }
+        if pass.is_some() && fail.is_some() {
+            break;
+        }
     }
+    t.passed = pass.unwrap_or(0);
+    t.failed = fail.unwrap_or(0);
     seen.then_some(t)
 }
 
@@ -688,7 +695,7 @@ mod node_tests {
     fn reads_node_test_runner_totals() {
         let lines: Vec<String> = ["✔ greets (0.5ms)", "ℹ tests 3", "ℹ pass 3", "ℹ fail 0", "ℹ duration_ms 52"].iter().map(|s| s.to_string()).collect();
         assert_eq!(summarize_test_output(&lines, Some(0)), "3 passed");
-        let bad: Vec<String> = ["ℹ pass 2", "ℹ fail 1"].iter().map(|s| s.to_string()).collect();
+        let bad: Vec<String> = ["ℹ pass 2", "ℹ fail 1", "failing tests:", "  AssertionError", "  }"].iter().map(|s| s.to_string()).collect();
         assert_eq!(summarize_test_output(&bad, Some(1)), "1 failed, 2 passed");
     }
 }

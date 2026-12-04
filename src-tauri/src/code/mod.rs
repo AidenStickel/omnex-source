@@ -421,7 +421,7 @@ pub fn scan() -> Vec<Found> {
             let mut files = Vec::new();
             jsonl_in(&d.path(), 0, &mut files);
             let mut files: Vec<(PathBuf, i64)> = files.into_iter().map(|p| { let t = mtime(&p); (p, t) }).collect();
-            files.sort_by(|a, b| b.1.cmp(&a.1));
+            files.sort_by_key(|f| std::cmp::Reverse(f.1));
             let cwd = files.iter().take(4).find_map(|(p, _)| crate::session_sync::parse_claude(&read_head(p, 256 * 1024)).0);
             let Some(cwd) = cwd else { continue };
             if cwd.to_lowercase().starts_with(&sandbox) {
@@ -494,13 +494,11 @@ fn folder_name(p: &str) -> String {
 /// Folders Claude Code and Codex have worked in, with session counts (cached for a minute).
 pub fn detect(force: bool) -> Vec<Value> {
     let Ok(c) = code() else { return vec![] };
-    if !force {
-        if let Some((at, v)) = c.detect_cache.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-            if now_ms() - at < 60_000 {
+    if !force
+        && let Some((at, v)) = c.detect_cache.lock().unwrap_or_else(|e| e.into_inner()).as_ref()
+            && now_ms() - at < 60_000 {
                 return v.clone();
             }
-        }
-    }
     let ours: Vec<String> = {
         let st = c.state.lock().unwrap_or_else(|e| e.into_inner());
         st.sessions.iter().filter_map(|s| s.agent_session.clone()).collect()
@@ -925,7 +923,8 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
         // Run, test and project setup
         "commands" => extras::commands(&s(&a, "envId")),
         "commandsSave" => extras::commands_save(&s(&a, "envId"), opt(&a, "run"), opt(&a, "test")).map(|_| json!({"ok": true})),
-        "run" => extras::run_start(opt(&a, "envId"), opt(&a, "sessionId"), &s(&a, "kind"), opt(&a, "command")),
+        // From another device only the saved or detected command runs (no typed-in commands).
+        "run" => extras::run_start(opt(&a, "envId"), opt(&a, "sessionId"), &s(&a, "kind"), if remote { None } else { opt(&a, "command") }),
         "runStop" => extras::run_stop(&s(&a, "key")).map(|_| json!({"ok": true})),
         "runLog" => extras::run_log(&s(&a, "key")),
         "runs" => Ok(extras::runs()),

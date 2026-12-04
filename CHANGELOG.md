@@ -1,5 +1,20 @@
 # Changelog
 
+## 5.10.0 (2026-12-04): Coding cockpit
+- Code: a new page next to Chat where Claude Code and Codex work in your projects. Start a session, watch every reply, command and file edit live, and steer it with follow-ups. No terminal window needed.
+- Environments: pick a folder or create one (name it and choose where on your PC), with optional environment variables. Choose environment sits in the top bar, like the Claude app.
+- Omnex finds the projects Claude Code and Codex already use, adds the recent ones by itself (with Review and Undo), and keeps their sessions in sync. Bring any of them into Omnex and continue it, or export an environment to a file or open it in Claude Code or Codex.
+- A worktree for every session: each one works on its own branch in .omnex/worktrees, so Claude Code and Codex can run at once on the same repository without clashing. When it's done: Merge, Keep as branch, or Discard.
+- Pick how much each session may do: Ask, Accept edits, Plan or Auto (Auto only inside a worktree). In Plan, the agent's plan is a checklist you edit and approve before anything changes. Permission prompts show as Allow / Deny cards, in the Inbox and on your phone.
+- Review: the full diff against where the session started, unified or side by side. Undo a file or a single change, comment on lines and send them all as one task, and commit with a message the AI suggests and you edit.
+- Pull requests: push and open a draft pull request with an AI-drafted description you edit. It turns ready when every check passes; a failing check goes back to the same session to fix (three tries at most). Review comments reach the agent after you choose them. Merge asks first.
+- Run and test: Omnex finds how to start and test each project. Run starts the dev server and shows the page in a preview pane; Tests shows the results, and Send the failure to the agent hands it over.
+- Type @ to point the agent at files, folders, notes, chats or a web page. One editor keeps CLAUDE.md and AGENTS.md in step, with parts only one agent reads. Side chats fork a session without touching it.
+- Keep going: when a plan or account runs out mid-task, Omnex offers to continue the same task on the other agent or another account, in the same worktree, with a summary of what was done (built by Omnex or written by AI). It asks first.
+- A session board on Overview and in the Code sidebar, Code sessions in History (tagged Code), cost, plan use and context per session, notifications you choose (Settings → Code sessions), and a limit on how many run at once.
+- Sessions on your always-on PC: run a session on the server PC and steer it from this computer or the phone. The phone shows every session with its live log and diff: approve, comment, merge or start a task.
+- Chat and Code share a new side panel with one big Menu button that holds every page, so the panel shows your pinned and recent chats, or your environments and their sessions. Settings → Appearance has ten looks and ten menus; the default is Split Panel with the Icon launcher.
+
 ## 5.9.0 (2026-12-04): Every AI, every account
 - More AIs: Groq, Grok (xAI), llama.cpp, Jan, GPT4All and any OpenAI-compatible server join Claude, ChatGPT, Gemini, OpenRouter, Ollama and LM Studio. Usage → AI status shows each AI's health, speed and room left, and the model picker marks a ★ Smart pick.
 - Accounts that look after themselves: when an account runs low, Omnex offers the next one (rules by percent, project or time of day), with soft budgets per account and project.

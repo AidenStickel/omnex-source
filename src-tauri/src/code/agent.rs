@@ -483,11 +483,10 @@ impl Proc {
             }
             "stream_event" => {
                 let e = &v["event"];
-                if e.get("type").and_then(Value::as_str) == Some("content_block_delta") && e["delta"].get("type").and_then(Value::as_str) == Some("text_delta") {
-                    if let Some(t) = e["delta"].get("text").and_then(Value::as_str) {
+                if e.get("type").and_then(Value::as_str) == Some("content_block_delta") && e["delta"].get("type").and_then(Value::as_str) == Some("text_delta")
+                    && let Some(t) = e["delta"].get("text").and_then(Value::as_str) {
                         on(Out::Delta(t.to_string()));
                     }
-                }
             }
             "assistant" => {
                 let m = &v["message"];
@@ -644,11 +643,10 @@ impl Proc {
                 }
                 "item/fileChange/requestApproval" | "applyPatchApproval" => {
                     let mut files: Vec<String> = p.get("fileChanges").or_else(|| p.get("changes")).and_then(Value::as_object).map(|o| o.keys().cloned().collect()).unwrap_or_default();
-                    if files.is_empty() {
-                        if let Some(f) = p.get("itemId").and_then(Value::as_str).and_then(|i| st.changes.get(i)) {
+                    if files.is_empty()
+                        && let Some(f) = p.get("itemId").and_then(Value::as_str).and_then(|i| st.changes.get(i)) {
                             files = f.clone();
                         }
-                    }
                     let what = if files.is_empty() { p.get("reason").and_then(Value::as_str).unwrap_or("change files").to_string() } else { files.join(", ") };
                     let ev = json!({"t": "ask", "rid": rid, "kind": "permission", "tool": "Edit", "summary": clip(&format!("Edit: {what}"), 400)});
                     self.ask(rid.clone(), rpc, "permission", p.clone(), ev, on);
@@ -724,11 +722,10 @@ impl Proc {
                 let status = t.get("status").and_then(Value::as_str).unwrap_or("completed");
                 let ok = status == "completed";
                 let err = t["error"].get("message").and_then(Value::as_str).map(str::to_string);
-                if let Some(e) = &err {
-                    if looks_like_limit(e) {
+                if let Some(e) = &err
+                    && looks_like_limit(e) {
                         on(Out::Limit(clip(e, 300)));
                     }
-                }
                 on(Out::Event(json!({"t": "result", "ok": ok, "cost": null, "ms": t.get("durationMs"), "error": err.map(|e| clip(&e, 600)), "status": status})));
                 on(Out::Turn { ok, cost: None });
                 let next = {
@@ -799,11 +796,10 @@ pub fn tidy_command(cmd: &str) -> String {
 
 impl Drop for Proc {
     fn drop(&mut self) {
-        if let Some(c) = self.child.get_mut().unwrap_or_else(|e| e.into_inner()).as_mut() {
-            if matches!(c.try_wait(), Ok(None)) {
+        if let Some(c) = self.child.get_mut().unwrap_or_else(|e| e.into_inner()).as_mut()
+            && matches!(c.try_wait(), Ok(None)) {
                 kill_tree(c);
             }
-        }
     }
 }
 

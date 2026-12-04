@@ -169,8 +169,11 @@
 .cx-runbody { display: flex; flex-direction: column; }
 .cx-runbody > .cw-browser { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .cx-runbody > .cw-browser .cw-view { flex: 1; min-height: 200px; }
+/* Previews of your own app don't need the AI browser controls. */
+.cx-runbody .ba-bar, .cx-runbody .ba-panel { display: none; }
 .cx-runlog { flex: 1; margin: 8px; max-height: none; }
 .cx-cmds { border-bottom: 1px solid var(--x-line); }
+.cx-testres { display: flex; align-items: center; gap: 10px; }
 .cx-cmds .cx-in { margin-bottom: 4px; }
 .cx-termbody { display: flex; flex-direction: column; }
 .cx-termbody > * { flex: 1; min-height: 0; }
@@ -216,6 +219,21 @@
 .chat-panel .cl-usage { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: var(--x-r); font-size: 12px; color: var(--x-muted); }
 .chat-panel .cl-usage:hover { background: var(--x-hover); }
 .chat-panel .cl-delete-all { margin: 8px 6px; }
+
+/* Overview board and History rows (outside the .cx scope, app tokens) */
+.code-board-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.code-board-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border-radius: 6px; border: 0; background: none; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.code-board-row:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+.code-board-row .ell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.code-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: color-mix(in srgb, var(--text-muted) 50%, transparent); }
+.code-dot-need { background: #d6a957; }
+.code-dot-run { background: #8fb5a0; }
+.code-dot-fail { background: #e06666; }
+.code-st { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.code-st-need { color: #d6a957; }
+.code-st-run { color: #8fb5a0; }
+.code-st-fail { color: #e06666; }
+.code-tag { font-size: 10px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border); color: var(--accent-soft); }
 
 /* Settings → Appearance: look and menu pickers */
 .look-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 8px 0 14px; }

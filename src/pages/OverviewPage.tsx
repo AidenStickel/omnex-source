@@ -15,6 +15,7 @@ import { MiniBars, StatStrip, StoreTile, Widget, WidgetLine } from "../component
 import { useGreeting } from "../lib/greeting";
 import { resetText, tightest, usePlanUsage } from "../components/PlanUsage";
 import { DashboardWidgets } from "../components/Dashboard";
+import { CodeBoardCard } from "../components/code/CodeBoard";
 
 type Device = { id: string; name: string; platform: string; version: string; at: number; me: boolean };
 type Doc = { id: string; title: string; updatedAt?: number; kind?: string };
@@ -97,6 +98,8 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
         <button className="btn btn-primary" onClick={() => { go("chat"); window.setTimeout(() => requestOpenConversation(null), 150); }}>＋ New chat</button>
       </div>
 
+      {/* 5.10 (N144): every coding session at a glance. */}
+      <CodeBoardCard />
       <StatStrip items={[
         { value: compact(requestsMonth), label: "AI requests this month", note: `${compact(tokensMonth)} tokens`, tone: "muted", onClick: () => go("analytics") },
         { value: formatUsd(b?.spentUsd ?? 0), label: "spent this month", note: b?.limitUsd != null ? `of ${formatUsd(b.limitUsd)} budget` : "no budget set", tone: b?.limitUsd != null && b.spentUsd > b.limitUsd * 0.9 ? "warn" : "ok", onClick: () => go("analytics") },

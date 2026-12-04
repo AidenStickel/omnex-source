@@ -43,7 +43,7 @@ pub fn external(env_id: &str) -> AppResult<Value> {
     let e = c.env(env_id)?;
     let ours: Vec<String> = c.state.lock().unwrap_or_else(|x| x.into_inner()).sessions.iter().filter_map(|s| s.agent_session.clone()).collect();
     let mut found: Vec<super::Found> = super::scan().into_iter().filter(|f| e.folders.iter().any(|d| same_path(d, &f.folder)) && !ours.iter().any(|o| o == &f.id)).collect();
-    found.sort_by(|a, b| b.at.cmp(&a.at));
+    found.sort_by_key(|f| std::cmp::Reverse(f.at));
     found.truncate(40);
     let out: Vec<Value> = found
         .into_iter()
@@ -87,8 +87,8 @@ pub fn adopt(env_id: &str, tool: &str, session_id: &str, title: &str) -> AppResu
     };
     c.state.lock().unwrap_or_else(|x| x.into_inner()).sessions.push(s.clone());
     c.save();
-    if let Some(f) = file {
-        if std::fs::metadata(&f.path).map(|m| m.len()).unwrap_or(u64::MAX) < 30 * 1024 * 1024 {
+    if let Some(f) = file
+        && std::fs::metadata(&f.path).map(|m| m.len()).unwrap_or(u64::MAX) < 30 * 1024 * 1024 {
             let text = std::fs::read_to_string(&f.path).unwrap_or_default();
             let (_, msgs) = if f.tool == "codex" { crate::session_sync::parse_codex(&text) } else { crate::session_sync::parse_claude(&text) };
             let keep: Vec<_> = msgs.iter().filter(|m| !m.text.trim().is_empty() && !m.text.trim_start().starts_with('<')).collect();
@@ -100,7 +100,6 @@ pub fn adopt(env_id: &str, tool: &str, session_id: &str, title: &str) -> AppResu
                 c.push(&s.id, json!({"t": if m.role == "user" { "user" } else { "text" }, "text": m.text.chars().take(8000).collect::<String>(), "at": m.at}));
             }
         }
-    }
     c.push(&s.id, json!({"t": "note", "text": format!("Imported from {}. Send a message to continue it here.", ag.name())}));
     emit(json!({"kind": "envs"}));
     Ok(s)
@@ -193,12 +192,11 @@ pub fn run_start(env_id: Option<String>, session_id: Option<String>, kind: &str,
                 while r.lines.len() > 3000 {
                     r.lines.pop_front();
                 }
-                if r.url.is_none() {
-                    if let Some(u) = run::find_url(line) {
+                if r.url.is_none()
+                    && let Some(u) = run::find_url(line) {
                         r.url = Some(u.clone());
                         found = Some(u);
                     }
-                }
             }
             emit(json!({"kind": "run", "key": k1, "line": line, "err": err, "url": found}));
         },
@@ -216,29 +214,26 @@ pub fn run_start(env_id: Option<String>, session_id: Option<String>, kind: &str,
                 }
             };
             let summary = run::summarize_test_output(&lines, code_);
-            if kind_s == "test" {
-                if let Some(sid) = &sid {
+            if kind_s == "test"
+                && let Some(sid) = &sid {
                     c.push(sid, json!({"t": "test", "ok": code_ == Some(0), "summary": summary}));
                 }
-            }
             emit(json!({"kind": "run", "key": k2, "exit": code_, "summary": summary}));
         },
     )?;
-    if let Some(r) = c.runs.lock().unwrap_or_else(|x| x.into_inner()).get_mut(&key) {
-        if r.exit.is_none() {
+    if let Some(r) = c.runs.lock().unwrap_or_else(|x| x.into_inner()).get_mut(&key)
+        && r.exit.is_none() {
             r.handle = Some(h);
         }
-    }
     Ok(json!({"key": key, "command": cmd, "cwd": root.display().to_string()}))
 }
 
 pub fn run_stop(key: &str) -> AppResult<()> {
     let c = code()?;
-    if let Some(r) = c.runs.lock().unwrap_or_else(|x| x.into_inner()).get_mut(key) {
-        if let Some(h) = r.handle.take() {
+    if let Some(r) = c.runs.lock().unwrap_or_else(|x| x.into_inner()).get_mut(key)
+        && let Some(h) = r.handle.take() {
             h.stop();
         }
-    }
     Ok(())
 }
 
