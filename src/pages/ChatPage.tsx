@@ -78,6 +78,10 @@ import { ContinueDialog, OPEN_HANDOFF } from "../components/ContinueDialog";
 import { PREFILL_COMPOSER } from "../components/MissionControl";
 import { OrganizeDialog } from "./HistoryPage";
 import { invoke } from "@tauri-apps/api/core";
+import { SidePanel } from "../components/code/SidePanel";
+import { Ico } from "../components/code/Ico";
+import "../code.css";
+import "../code2.css";
 
 export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWindow: boolean; layout?: Layout }) {
   const { settings, set } = useSettings();
@@ -354,6 +358,7 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
 
   const toolbarOn = !secondaryWindow && (layout === "sidebar" || layout === "rail");
   const showSide = toolbarOn && panel !== null;
+  const ownPanel = toolbarOn;
   const focusedProject = conversations.find((c) => c.id === focusedConversation)?.projectId ?? (active === ALL ? "default" : active);
   const limitedNow = meter.filter((u) => u.limit && u.limit.resetAt > Date.now()).sort((a, b) => a.limit!.resetAt - b.limit!.resetAt);
   const busiest = [...meter].sort((a, b) => b.requestsToday - a.requestsToday)[0];
@@ -383,8 +388,169 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
       )}
     </>
   );
+  // 5.10 (N156): the chat list, shown in the shared side panel (Claude look: Pinned, then Recents).
+  // 5.6.10: search sits at the very top of the chat list (owner).
+  const searchBox = (
+          <label className="cl-item cl-search-item cl-search-top">
+            <span aria-hidden>⌕</span>
+            <input ref={searchRef} className="cl-search" placeholder="Search chats" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Search chats and messages" />
+            {filter ? <button className="link-btn" onClick={() => setFilter("")} aria-label="Clear search">✕</button> : <kbd>Ctrl K</kbd>}
+          </label>
+  );
+  const listBody = (
+    <>
+          {hits === null && pinned.length > 0 && (
+            <>
+              <div className="cl-group cl-pinned-h">Pinned</div>
+              <ul className="conv-items">
+                {pinned.map((c) => (
+                  <li key={c.id} className={"conv-item cl-pin" + (panes.some((p) => p.conversationId === c.id) ? " open" : "")}>
+                    <button className="conv-open" onClick={() => setPaneConversation(focused, c.id)}><span className="conv-title">📌 {c.title}</span></button>
+                    <button className="icon-btn" onClick={() => togglePin(c.id)} aria-label={`Unpin ${c.title}`} title="Unpin">✕</button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {hits === null && (
+            <>
+              <div className="cl-group cl-projects-h">Projects</div>
+              <ul className="conv-items">
+                {[...projects.map((p) => ({ id: p.id, name: p.name, count: p.conversationCount })), { id: ALL, name: "All projects", count: conversations.length }].map((p) => (
+                  <li key={p.id} className={"conv-item cl-project" + (active === p.id ? " open" : "")}>
+                    <button className="conv-open" onClick={() => void set("activeProject", p.id)} title={p.id === ALL ? "Show chats from every project" : "Show this project's chats; new chats are saved here"}>
+                      <span className="conv-title"><span className="muted" aria-hidden>{active === p.id ? "▾" : "▸"}</span> {p.name}</span>
+                    </button>
+                    <span className="cl-count">{p.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {hits !== null ? (
+            <ul className="conv-items">
+              {hits.length === 0 && <li className="muted conv-empty">No messages match.</li>}
+              {hits.map((h) => (
+                <li key={h.messageId} className="conv-item">
+                  <button className="conv-open" onClick={() => setPaneConversation(focused, h.conversationId)}>
+                    <span className="conv-title">{h.conversationTitle}</span>
+                    <span className="conv-sub snippet">
+                      {h.role === "user" ? "You: " : ""}
+                      {h.snippet}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <>
+            {folders.length > 0 && (
+              <div className="cl-folders" role="radiogroup" aria-label="Folder">
+                <button role="radio" aria-checked={folderView === ""} className={folderView === "" ? "on" : ""} onClick={() => setFolderView("")}>All</button>
+                {folders.map((f) => (
+                  <button key={f} role="radio" aria-checked={folderView === f} className={folderView === f ? "on" : ""} onClick={() => setFolderView(f)}>📁 {f}</button>
+                ))}
+              </div>
+            )}
+            {visible.length > 0 && (
+              <div className="cl-select-bar">
+                {selecting ? (
+                  <>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setSel(sel.size === visible.length ? new Set() : new Set(visible.map((c) => c.id)))}>{sel.size === visible.length ? "Select none" : "Select all"}</button>
+                    <span className="grow" />
+                    <button className="btn btn-sm danger-text" disabled={!sel.size} onClick={() => setConfirm({ kind: "many", ids: [...sel] })}>Delete{sel.size ? ` ${sel.size}` : ""}</button>
+                    <button className="btn btn-ghost btn-sm" onClick={() => { setSelecting(false); setSel(new Set()); }}>Cancel</button>
+                  </>
+                ) : (
+                  <button className="btn btn-ghost btn-sm" onClick={() => setSelecting(true)} title="Select several chats to delete them together">☑ Select</button>
+                )}
+              </div>
+            )}
+            <div className="cl-group cl-recents-h">Recents</div>
+          <ul className={"conv-items" + (selecting ? " selecting" : "")}>
+              {visible.length === 0 && <li className="muted conv-empty">No conversations yet.</li>}
+              {visible.map((c, idx) => {
+                const openIn = panes.findIndex((p) => p.conversationId === c.id);
+                const group = groupOf(c.updatedAt);
+                const head = idx === 0 || groupOf(visible[idx - 1].updatedAt) !== group;
+                return (
+                  <Fragment key={c.id}>
+                  {head && <li className="cl-group" aria-hidden>{group}</li>}
+                  <li className={"conv-item" + (openIn >= 0 ? " open" : "") + (sel.has(c.id) ? " picked" : "")}>
+                    {selecting && <input type="checkbox" className="conv-check" checked={sel.has(c.id)} onChange={() => {}} onClick={(e) => pick(c.id, e.shiftKey)} aria-label={`Select ${c.title}`} />}
+                    {renaming?.id === c.id ? (
+                      <input
+                        className="input"
+                        autoFocus
+                        value={renaming.title}
+                        onChange={(e) => setRenaming({ id: c.id, title: e.target.value })}
+                        onBlur={() => void saveRename()}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") void saveRename();
+                          if (e.key === "Escape") setRenaming(null);
+                        }}
+                        aria-label="Conversation title"
+                      />
+                    ) : (
+                      <button
+                        className="conv-open"
+                        onClick={(e) => (selecting ? pick(c.id, e.shiftKey) : setPaneConversation(focused, c.id))}
+                        onDoubleClick={() => setRenaming({ id: c.id, title: c.title })}
+                        title="Open (double-click to rename)"
+                      >
+                        <span className="conv-av" style={{ background: aiLook(c.providerId)[1] }} aria-hidden>{aiLook(c.providerId)[0]}</span>
+                        <span className="conv-text">
+                          <span className="conv-title">{c.title}</span>
+                          <span className="conv-sub">
+                            {c.model}
+                            {c.folder ? ` · 📁 ${c.folder}` : ""}
+                            {(c.tags ?? []).slice(0, 2).map((t) => ` #${t}`).join("")}
+                            {panes.length > 1 && openIn >= 0 && ` · ${openIn === 0 ? "Left" : "Right"}`}
+                          </span>
+                        </span>
+                        <span className="conv-when" title={`${c.messageCount} messages · ${ago(c.updatedAt)}`}>{shortAgo(c.updatedAt)}</span>
+                      </button>
+                    )}
+                    <button className="icon-btn" onClick={() => togglePin(c.id)} aria-label={`${pins.includes(c.id) ? "Unpin" : "Pin"} ${c.title}`} title={pins.includes(c.id) ? "Unpin" : "Pin to the top"}>
+                      📌
+                    </button>
+                    <button className="icon-btn" onClick={() => setOrganizing(c)} aria-label={`Folder and tags for ${c.title}`} title="Folder and tags">📁</button>
+                    <button className="icon-btn" onClick={() => void invoke("conversation_organize", { id: c.id, folder: null, tags: null, archived: true }).then(() => reload())} aria-label={`Archive ${c.title}`} title="Archive (find it in History)">🗄</button>
+                    <button
+                      className="icon-btn danger"
+                      onClick={() => setConfirm({ kind: "one", conv: c })}
+                      aria-label={`Delete ${c.title}`}
+                      title="Delete conversation"
+                    >
+                      🗑
+                    </button>
+                  </li>
+                  </Fragment>
+                );
+              })}
+            </ul>
+            </>
+          )}
+          {conversations.length > 0 && settings.advancedMode && (
+            <button className="btn btn-ghost btn-sm danger-text cl-delete-all" onClick={() => setConfirm({ kind: "all" })}>
+              Delete all conversations
+            </button>
+          )}
+    </>
+  );
+  const usageButton = (
+    <>
+          {!secondaryWindow && (
+            <button className="cl-usage" onClick={() => goPage("usage")} title="Limits & resets">
+              <span className={"cl-dot " + (limitedNow.length ? "tone-warn" : "tone-ok")} aria-hidden>●</span>
+              <span className="grow ell">{limitedNow[0] ? `${limitedNow[0].label.replace(/ \(your subscription\)/i, "")} out of usage` : busiest?.requestsToday ? `${busiest.label.replace(/ \(your subscription\)/i, "")} · ${busiest.requestsToday} today` : "Every AI available"}</span>
+              <span className="muted small">{limitedNow[0] ? untilText(limitedNow[0].limit!.resetAt) : "→"}</span>
+            </button>
+          )}
+    </>
+  );
   return (
-    <div className={"chat-layout" + (layout === "topbar" ? " bento-grid" : "") + (showSide ? " with-side side-" + panel : "") + (toolbarOn && railHidden ? " rail-hidden" : "")}>
+    <div className={"chat-layout" + (ownPanel ? " own-panel" : "") + (layout === "topbar" ? " bento-grid" : "") + (showSide ? " with-side side-" + panel : "") + (toolbarOn && railHidden ? " rail-hidden" : "")}>
       {layout === "topbar" && (
         <BentoTiles
           modelKey={bentoModel}
@@ -394,13 +560,27 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
           onOpen={(id) => setPaneConversation(focused, id)}
         />
       )}
+      {ownPanel ? (
+        <SidePanel
+          page="chat"
+          className="chat-panel"
+          actions={
+            <>
+              <button className="cx-row-a" onClick={() => setPaneConversation(focused, null)}><Ico n="plus" /><span>New chat</span><kbd>Ctrl N</kbd></button>
+              <button className="cx-row-a" onClick={() => setHandoff(true)} title="Continue a chat from Claude Code, Codex, Claude or ChatGPT"><Ico n="refresh" /><span>Continue where you left off</span></button>
+              <button className="cx-row-a" onClick={() => goPage("multi")}><Ico n="split" /><span>Compare AIs</span></button>
+              <button className="cx-row-a" onClick={() => goPage("images")}><Ico n="spark" /><span>Images</span></button>
+            </>
+          }
+          footer={<div className="cx-chatfoot">{usageButton}</div>}
+        >
+          <div className="cx-chatsearch">{searchBox}</div>
+          <div className="cx-chatlist">{listBody}</div>
+          <button className="cx-crow cx-viewall" onClick={() => goPage("history")}><span>View all</span><Ico n="chevR" s={13} /></button>
+        </SidePanel>
+      ) : (
       <aside className="conv-list" aria-label="Conversations">
-        {/* 5.6.10: search sits at the very top of the chat list (owner). */}
-        <label className="cl-item cl-search-item cl-search-top">
-          <span aria-hidden>⌕</span>
-          <input ref={searchRef} className="cl-search" placeholder="Search chats" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Search chats and messages" />
-          {filter ? <button className="link-btn" onClick={() => setFilter("")} aria-label="Clear search">✕</button> : <kbd>Ctrl K</kbd>}
-        </label>
+        {searchBox}
         <nav className="cl-menu" aria-label="Chat menu">
           <button className="cl-item cl-new" onClick={() => setPaneConversation(focused, null)}>
             <span aria-hidden>✎</span><span className="grow">New chat</span><kbd>Ctrl N</kbd>
@@ -419,151 +599,11 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
           )}
         </nav>
         <div className="cl-scroll">
-        {hits === null && pinned.length > 0 && (
-          <>
-            <div className="cl-group">Pinned</div>
-            <ul className="conv-items">
-              {pinned.map((c) => (
-                <li key={c.id} className={"conv-item cl-pin" + (panes.some((p) => p.conversationId === c.id) ? " open" : "")}>
-                  <button className="conv-open" onClick={() => setPaneConversation(focused, c.id)}><span className="conv-title">📌 {c.title}</span></button>
-                  <button className="icon-btn" onClick={() => togglePin(c.id)} aria-label={`Unpin ${c.title}`} title="Unpin">✕</button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {hits === null && (
-          <>
-            <div className="cl-group">Projects</div>
-            <ul className="conv-items">
-              {[...projects.map((p) => ({ id: p.id, name: p.name, count: p.conversationCount })), { id: ALL, name: "All projects", count: conversations.length }].map((p) => (
-                <li key={p.id} className={"conv-item cl-project" + (active === p.id ? " open" : "")}>
-                  <button className="conv-open" onClick={() => void set("activeProject", p.id)} title={p.id === ALL ? "Show chats from every project" : "Show this project's chats; new chats are saved here"}>
-                    <span className="conv-title"><span className="muted" aria-hidden>{active === p.id ? "▾" : "▸"}</span> {p.name}</span>
-                  </button>
-                  <span className="cl-count">{p.count}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {hits !== null ? (
-          <ul className="conv-items">
-            {hits.length === 0 && <li className="muted conv-empty">No messages match.</li>}
-            {hits.map((h) => (
-              <li key={h.messageId} className="conv-item">
-                <button className="conv-open" onClick={() => setPaneConversation(focused, h.conversationId)}>
-                  <span className="conv-title">{h.conversationTitle}</span>
-                  <span className="conv-sub snippet">
-                    {h.role === "user" ? "You: " : ""}
-                    {h.snippet}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <>
-          {folders.length > 0 && (
-            <div className="cl-folders" role="radiogroup" aria-label="Folder">
-              <button role="radio" aria-checked={folderView === ""} className={folderView === "" ? "on" : ""} onClick={() => setFolderView("")}>All</button>
-              {folders.map((f) => (
-                <button key={f} role="radio" aria-checked={folderView === f} className={folderView === f ? "on" : ""} onClick={() => setFolderView(f)}>📁 {f}</button>
-              ))}
-            </div>
-          )}
-          {visible.length > 0 && (
-            <div className="cl-select-bar">
-              {selecting ? (
-                <>
-                  <button className="btn btn-ghost btn-sm" onClick={() => setSel(sel.size === visible.length ? new Set() : new Set(visible.map((c) => c.id)))}>{sel.size === visible.length ? "Select none" : "Select all"}</button>
-                  <span className="grow" />
-                  <button className="btn btn-sm danger-text" disabled={!sel.size} onClick={() => setConfirm({ kind: "many", ids: [...sel] })}>Delete{sel.size ? ` ${sel.size}` : ""}</button>
-                  <button className="btn btn-ghost btn-sm" onClick={() => { setSelecting(false); setSel(new Set()); }}>Cancel</button>
-                </>
-              ) : (
-                <button className="btn btn-ghost btn-sm" onClick={() => setSelecting(true)} title="Select several chats to delete them together">☑ Select</button>
-              )}
-            </div>
-          )}
-          <ul className={"conv-items" + (selecting ? " selecting" : "")}>
-            {visible.length === 0 && <li className="muted conv-empty">No conversations yet.</li>}
-            {visible.map((c, idx) => {
-              const openIn = panes.findIndex((p) => p.conversationId === c.id);
-              const group = groupOf(c.updatedAt);
-              const head = idx === 0 || groupOf(visible[idx - 1].updatedAt) !== group;
-              return (
-                <Fragment key={c.id}>
-                {head && <li className="cl-group" aria-hidden>{group}</li>}
-                <li className={"conv-item" + (openIn >= 0 ? " open" : "") + (sel.has(c.id) ? " picked" : "")}>
-                  {selecting && <input type="checkbox" className="conv-check" checked={sel.has(c.id)} onChange={() => {}} onClick={(e) => pick(c.id, e.shiftKey)} aria-label={`Select ${c.title}`} />}
-                  {renaming?.id === c.id ? (
-                    <input
-                      className="input"
-                      autoFocus
-                      value={renaming.title}
-                      onChange={(e) => setRenaming({ id: c.id, title: e.target.value })}
-                      onBlur={() => void saveRename()}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") void saveRename();
-                        if (e.key === "Escape") setRenaming(null);
-                      }}
-                      aria-label="Conversation title"
-                    />
-                  ) : (
-                    <button
-                      className="conv-open"
-                      onClick={(e) => (selecting ? pick(c.id, e.shiftKey) : setPaneConversation(focused, c.id))}
-                      onDoubleClick={() => setRenaming({ id: c.id, title: c.title })}
-                      title="Open (double-click to rename)"
-                    >
-                      <span className="conv-av" style={{ background: aiLook(c.providerId)[1] }} aria-hidden>{aiLook(c.providerId)[0]}</span>
-                      <span className="conv-text">
-                        <span className="conv-title">{c.title}</span>
-                        <span className="conv-sub">
-                          {c.model}
-                          {c.folder ? ` · 📁 ${c.folder}` : ""}
-                          {(c.tags ?? []).slice(0, 2).map((t) => ` #${t}`).join("")}
-                          {panes.length > 1 && openIn >= 0 && ` · ${openIn === 0 ? "Left" : "Right"}`}
-                        </span>
-                      </span>
-                      <span className="conv-when" title={`${c.messageCount} messages · ${ago(c.updatedAt)}`}>{shortAgo(c.updatedAt)}</span>
-                    </button>
-                  )}
-                  <button className="icon-btn" onClick={() => togglePin(c.id)} aria-label={`${pins.includes(c.id) ? "Unpin" : "Pin"} ${c.title}`} title={pins.includes(c.id) ? "Unpin" : "Pin to the top"}>
-                    📌
-                  </button>
-                  <button className="icon-btn" onClick={() => setOrganizing(c)} aria-label={`Folder and tags for ${c.title}`} title="Folder and tags">📁</button>
-                  <button className="icon-btn" onClick={() => void invoke("conversation_organize", { id: c.id, folder: null, tags: null, archived: true }).then(() => reload())} aria-label={`Archive ${c.title}`} title="Archive (find it in History)">🗄</button>
-                  <button
-                    className="icon-btn danger"
-                    onClick={() => setConfirm({ kind: "one", conv: c })}
-                    aria-label={`Delete ${c.title}`}
-                    title="Delete conversation"
-                  >
-                    🗑
-                  </button>
-                </li>
-                </Fragment>
-              );
-            })}
-          </ul>
-          </>
-        )}
-        {conversations.length > 0 && settings.advancedMode && (
-          <button className="btn btn-ghost btn-sm danger-text cl-delete-all" onClick={() => setConfirm({ kind: "all" })}>
-            Delete all conversations
-          </button>
-        )}
+          {listBody}
         </div>
-        {!secondaryWindow && (
-          <button className="cl-usage" onClick={() => goPage("usage")} title="Limits & resets">
-            <span className={"cl-dot " + (limitedNow.length ? "tone-warn" : "tone-ok")} aria-hidden>●</span>
-            <span className="grow ell">{limitedNow[0] ? `${limitedNow[0].label.replace(/ \(your subscription\)/i, "")} out of usage` : busiest?.requestsToday ? `${busiest.label.replace(/ \(your subscription\)/i, "")} · ${busiest.requestsToday} today` : "Every AI available"}</span>
-            <span className="muted small">{limitedNow[0] ? untilText(limitedNow[0].limit!.resetAt) : "→"}</span>
-          </button>
-        )}
+        {usageButton}
       </aside>
+      )}
 
       <div className="chat-main">
         <div className="toolbar" hidden={panes.length === 1}>

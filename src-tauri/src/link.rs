@@ -357,6 +357,14 @@ async fn cancel(State(link): State<Link>, Json(b): Json<CancelIn>) -> Json<Value
 
 /// Starts or stops the server to match the settings, and republishes the
 /// addresses + fingerprint the phone needs. Safe to call repeatedly.
+async fn code_action(Json(action): Json<Value>) -> Response {
+    match tauri::async_runtime::spawn_blocking(move || crate::code::dispatch(action, true)).await {
+        Ok(Ok(v)) => Json(v).into_response(),
+        Ok(Err(e)) => err(e),
+        Err(e) => err(e),
+    }
+}
+
 pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
     let db = app.state::<Db>();
     let want = enabled(&db);
@@ -388,6 +396,8 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
             .route("/v1/control", post(control))
             .route("/v1/chat", post(chat))
             .route("/v1/chat/cancel", post(cancel))
+            // 5.10 (N150, N151): Code sessions from the phone and from other PCs.
+            .route("/v1/code", post(code_action))
             .layer(middleware::from_fn_with_state(link.clone(), guard))
             .with_state(link);
         let handle = axum_server::Handle::new();

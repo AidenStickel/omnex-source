@@ -92,6 +92,7 @@ mod filesearch;
 mod routine;
 mod creative;
 mod localtools;
+mod code;
 
 use tauri::Manager;
 
@@ -151,6 +152,8 @@ pub fn run() {
             telemetry::start(app.handle().clone());
             // 5.9: the Office add-ins talk to Omnex here (127.0.0.1 only, pairing code).
             office::start(app.handle().clone());
+            // 5.10: Code page environments and agent sessions.
+            code::init(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -282,6 +285,7 @@ pub fn run() {
             desktop::app_location_warning,
             desktop::move_to_applications,
             desktop::open_releases_page,
+            code::code_call, code::remote::code_remote, code::remote::code_hosts,
             desktop::open_support_page, desktop::support_options, desktop::feedback_send,
             desktop::app_quit,
             providers::tuning::local_tuning_get,
@@ -378,6 +382,7 @@ pub fn run() {
         .run(|app, event| {
             // 5.8.4 (N129): a normal quit marks the session closed (see resume.rs).
             if let tauri::RunEvent::Exit = event {
+                code::shutdown();
                 resume::on_exit(app);
             }
         });

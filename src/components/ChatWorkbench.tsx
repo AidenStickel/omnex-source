@@ -107,7 +107,7 @@ export function WorkPanel(props: Ctx & { panel: PanelId; onClose: () => void; mo
 // ---------- Terminal ----------
 type Session = { id: string; title: string; term: Terminal; fit: FitAddon; el: HTMLDivElement; exited: boolean };
 
-function TerminalPanel(props: { folder: string | null; hidden: boolean }) {
+export function TerminalPanel(props: { folder: string | null; hidden: boolean }) {
   const host = useRef<HTMLDivElement>(null);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [active, setActive] = useState<string | null>(null);
@@ -355,7 +355,8 @@ function FilesPanel(props: Ctx & { folder: string | null; onPick: () => void }) 
 }
 
 // ---------- Browser ----------
-function BrowserPanel() {
+/** 5.10: `start` opens a page (the Code page's Preview passes the dev server's address). */
+export function BrowserPanel(props: { start?: string | null } = {}) {
   const view = useRef<HTMLDivElement>(null);
   const [url, setUrl] = useState("");
   const [typed, setTyped] = useState("");
@@ -374,14 +375,16 @@ function BrowserPanel() {
   useEffect(() => {
     let saved: string | null = null;
     try { saved = localStorage.getItem("omnex.browserUrl"); } catch { /* ignore */ }
-    place(saved);
+    place(props.start ?? saved);
     const un = workbench.onBrowserUrl((u) => { setUrl(u); setTyped(u); last.current = u; try { localStorage.setItem("omnex.browserUrl", u); } catch { /* ignore */ } });
     const ro = new ResizeObserver(() => place(null));
     if (view.current) ro.observe(view.current);
     const onWin = () => place(null);
     window.addEventListener("resize", onWin);
     return () => { void un.then((f) => f()); ro.disconnect(); window.removeEventListener("resize", onWin); void workbench.browserHide().catch(() => {}); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [place]);
+  useEffect(() => { if (props.start) place(props.start); }, [props.start, place]);
   const nav = (a: "back" | "forward" | "reload" | "external") => void workbench.browserNav(a).catch((e) => setError(errorText(e)));
   return (
     <div className="cw-browser">

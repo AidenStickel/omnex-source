@@ -90,7 +90,7 @@ impl Tool {
         }
     }
     /// Environment variables that would replace the subscription login.
-    fn strip_env(self) -> &'static [&'static str] {
+    pub fn strip_env(self) -> &'static [&'static str] {
         match self {
             Tool::Claude => &[
                 "ANTHROPIC_API_KEY",
@@ -729,11 +729,16 @@ pub fn cmd_line(bin: &Path, args: &[&str]) -> String {
 
 /// Opens a new console window running `cmd.exe /k <line>`.
 fn open_console(line: &str, strip: &[&str], profile: Option<(&str,String)>) -> Result<(), String> {
+    open_console_in(&sandbox_dir(), line, strip, profile)
+}
+
+/// 5.10: like `open_console`, in a chosen folder (Code page: Open in terminal).
+pub fn open_console_in(dir: &Path, line: &str, strip: &[&str], profile: Option<(&str,String)>) -> Result<(), String> {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         let mut c = std::process::Command::new("cmd.exe");
-        c.raw_arg(format!("/k {line}")).current_dir(sandbox_dir()).creation_flags(0x0000_0010); // CREATE_NEW_CONSOLE
+        c.raw_arg(format!("/k {line}")).current_dir(dir).creation_flags(0x0000_0010); // CREATE_NEW_CONSOLE
         for k in strip {
             c.env_remove(k);
         }
@@ -745,7 +750,7 @@ fn open_console(line: &str, strip: &[&str], profile: Option<(&str,String)>) -> R
         // Terminal.app via AppleScript. The env vars are unset inside the shell.
         let unset: String = strip.iter().map(|k| format!("unset {k}; ")).collect();
         let profile_env = profile.as_ref().map(|(key,value)|format!("unset CLAUDE_SECURESTORAGE_CONFIG_DIR CLAUDE_CODE_OAUTH_TOKEN; export {key}={}; ",sh_quote(value))).unwrap_or_default();
-        let script_line = format!("cd {}; {unset}{profile_env}{line}", sh_quote(&sandbox_dir().display().to_string()));
+        let script_line = format!("cd {}; {unset}{profile_env}{line}", sh_quote(&dir.display().to_string()));
         let esc = script_line.replace('\\', "\\\\").replace('"', "\\\"");
         std::process::Command::new("osascript")
             .args(["-e", &format!("tell application \"Terminal\" to do script \"{esc}\""), "-e", "tell application \"Terminal\" to activate"])
@@ -755,7 +760,7 @@ fn open_console(line: &str, strip: &[&str], profile: Option<(&str,String)>) -> R
     }
     #[cfg(not(any(windows, target_os = "macos")))]
     {
-        let _ = (line, strip, profile);
+        let _ = (dir, line, strip, profile);
         Err("Opening a terminal is not supported on this system yet.".into())
     }
 }
@@ -767,7 +772,7 @@ fn sh_quote(s: &str) -> String {
 }
 
 /// The command line for a new terminal: cmd.exe quoting on Windows, POSIX shell quoting elsewhere.
-fn term_line(bin: &Path, args: &[&str]) -> String {
+pub fn term_line(bin: &Path, args: &[&str]) -> String {
     if cfg!(windows) {
         cmd_line(bin, args)
     } else {

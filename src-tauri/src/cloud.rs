@@ -268,6 +268,11 @@ pub(crate) fn link_identity(app: &AppHandle) -> Option<(String, String, String)>
     Some((cfg.url, cfg.anon, s.user_id))
 }
 
+/// 5.10 (N150): a fresh sign-in token, for calling the server PC's link like the phone does.
+pub(crate) async fn access_token(app: &AppHandle) -> AppResult<String> {
+    access(app).await.map(|(_, s)| s.access_token)
+}
+
 async fn access(app: &AppHandle) -> AppResult<(Config, Session)> {
     let db = app.state::<Db>();
     let cfg = config(&db).ok_or_else(|| AppError::Invalid("Cloud sync is not set up.".into()))?;

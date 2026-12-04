@@ -10,6 +10,7 @@ import { NavGlyph } from "./NavGlyph";
 export type Page =
   | "overview"
   | "chat"
+  | "code"
   | "multi"
   | "messages"
   | "inbox"

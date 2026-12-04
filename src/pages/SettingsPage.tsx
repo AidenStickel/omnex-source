@@ -18,6 +18,7 @@ import { UPDATE_REPO } from "../lib/updater";
 import type { UpdaterState } from "../lib/useUpdater";
 import { DriveSettings } from "../components/DrivePanel";
 import { OfficeSettings } from "../components/OfficeSettings";
+import { CodeSessionSettings, LookSettings } from "../components/code/CodeSettings";
 
 /** Custom Themes (27). Bento comes from the design directions (#10). Orbit and Synthwave Command were removed in 5.6.9;
  *  5.7.1 replaced Aurora Glass with Carbon Pro (the default). */
@@ -635,7 +636,7 @@ interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: st
 /** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
 const SETTINGS_GROUPS: SettingsGroupDef[] = [
   { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "About you, mode, workflow autonomy, push-to-talk, desktop and folder access", keywords: "about you profile personal instructions custom instructions simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
-  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, logo animation, display and intro", keywords: "theme carbon pro dark light oled mica graphite sand bento workbench colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
+  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, logo animation, display and intro", keywords: "chat code layout look menu button split panel icon launcher sidebar environments theme carbon pro dark light oled mica graphite sand bento workbench colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
   { id: "account", icon: "👤", color: "#5eead4", title: "Account, sync & server", summary: "Omnex account, cloud sync, API keys, private server and backups", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker private server backups restore export import" },
   { id: "privacy", icon: "🛡", color: "#34d399", title: "Privacy & spending", summary: "Privacy firewall, offline switch, monthly budget and prices", keywords: "privacy firewall sensitive data offline local only switch budget spending cost money monthly limit price overrides dollars" },
   { id: "devices", icon: "📱", color: "#60a5fa", title: "Phone & devices", summary: "Omnex Mobile, linking your phone and your other computers", keywords: "mobile phone android app link pair qr ntfy notifications widget devices mac pc fleet update all devices versions" },
@@ -965,12 +966,14 @@ export function SettingsPage(props: {
       <AutonomyCard />
       <PushToTalkCard />
       <DesktopCard />
+      <CodeSessionSettings />
       <DriveSettings />
       <OfficeSettings />
               </>
             )}
             {g.id === "appearance" && (
               <>
+      <LookSettings />
       <div className="card">
         <h3>Appearance</h3>
         {(["dark", "light"] as const).map((group) => (

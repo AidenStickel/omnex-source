@@ -40,6 +40,12 @@ export interface Settings {
   menuHidden: string;
   /** 5.8.4 (N130): turn off page and panel animations on this device. */
   reduceMotion: boolean;
+  /** 5.10 (N156): the Chat / Code sidebar look (1–10; owner's default 7 Split Panel). Syncs. */
+  codeLook: number;
+  /** 5.10 (N156): which of the 10 menus the Menu button opens (default 10 Icon launcher). Syncs. */
+  menuStyle: number;
+  /** 5.10: your changes to the look's parts (JSON: switch, env, picker, dialog, dense, quiet). Syncs. */
+  codeParts: string;
 }
 
 const DEFAULTS: Settings = {
@@ -66,6 +72,9 @@ const DEFAULTS: Settings = {
   menuOrder: "",
   menuHidden: "",
   reduceMotion: false,
+  codeLook: 7,
+  menuStyle: 10,
+  codeParts: "",
 };
 
 // Settings field -> database key.
@@ -92,6 +101,9 @@ const KEYS: Record<keyof Settings, string> = {
   menuOrder: "ui.menuOrder",
   menuHidden: "ui.menuHidden",
   reduceMotion: "device.reduceMotion",
+  codeLook: "ui.codeLook",
+  menuStyle: "ui.menuStyle",
+  codeParts: "ui.codeParts",
 };
 
 function decode(raw: Record<string, string>): Settings {
@@ -112,6 +124,8 @@ function decode(raw: Record<string, string>): Settings {
   // 5.6.9 removed Orbit and Synthwave Command; 5.7.1 replaced Aurora Glass with Carbon Pro.
   // Anyone on a removed (or unknown) theme gets Carbon Pro, the default.
   // 5.9: only Carbon Pro and Light remain; Sand & Ink (a light look) becomes Light, the rest Carbon Pro.
+  if (!(s.codeLook >= 1 && s.codeLook <= 10)) s.codeLook = 7;
+  if (!(s.menuStyle >= 1 && s.menuStyle <= 10)) s.menuStyle = 10;
   if (!THEMES.includes(s.theme)) s.theme = s.theme === "sand" ? "light" : "carbon";
   if (raw[KEYS.advancedMode] === undefined && existing) s.advancedMode = true;
   // 5.6: the tutorial is required on new installs only; existing users open it with ?.

@@ -9,6 +9,7 @@ import { useSettings } from "./lib/settings";
 import { center, NAVIGATE, requestOpenConversation } from "./lib/api";
 import { useUpdater } from "./lib/useUpdater";
 import { ChatPage } from "./pages/ChatPage";
+import { CodePage } from "./pages/CodePage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { DeveloperPage } from "./pages/DeveloperPage";
 import { OverviewPage } from "./pages/OverviewPage";
@@ -267,6 +268,9 @@ export default function App() {
     }
   });
   const [chatMenuOpen, setChatMenuOpen] = useState(false);
+  // 5.10: the Code page stays mounted after the first visit (sessions keep streaming).
+  const [codeSeen, setCodeSeen] = useState(false);
+  useEffect(() => { if (page === "code") setCodeSeen(true); }, [page]);
   const pageRef = useRef<string>("");
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   useEffect(() => {
@@ -332,6 +336,8 @@ export default function App() {
   // 5.7: like the Claude and ChatGPT apps, AI Chat shows the main menu as icons (» opens it for now).
   pageRef.current = page;
   const railNow = page === "chat" && !SECONDARY ? !chatMenuOpen : menuCollapsed;
+  // 5.10 (N156): Chat and Code carry their own side panel with one big Menu button, so the main menu steps aside.
+  const ownPanel = !SECONDARY && (page === "chat" || page === "code") && (layout === "sidebar" || layout === "rail");
   const navProps: NavProps = {
     // 5.5: the nav highlights the hub a page belongs to (Multi-AI is inside AI Chat).
     page: hubOf(page)?.id ?? page,
@@ -385,12 +391,12 @@ export default function App() {
           }}
         />
       )}
-      <div className={`app layout-${layout}` + (railNow && (layout === "sidebar" || layout === "rail") ? " menu-collapsed" : "") + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
+      <div className={`app layout-${layout}` + (ownPanel ? " own-panel" : "") + (railNow && (layout === "sidebar" || layout === "rail") ? " menu-collapsed" : "") + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
         {layout === "topbar" ? (
           <TopNav {...navProps} />
         ) : layout === "ide" ? (
           <WorkbenchShell {...navProps} />
-        ) : (
+        ) : ownPanel ? null : (
           <Sidebar {...navProps} variant={railNow ? "rail" : "full"} onToggleCollapse={layout === "sidebar" || layout === "rail" ? (page === "chat" ? () => setChatMenuOpen((o) => !o) : toggleMenu) : undefined} />
         )}
         <main className={"content" + (BANNER_PAGES.includes(page) ? " banner-on" : "")}>
@@ -463,6 +469,11 @@ export default function App() {
               </div>
             )}
           </div>
+          {codeSeen && (
+            <div hidden={page !== "code"} className="code-host">
+              <CodePage />
+            </div>
+          )}
           {page === "projects" && <ProjectsPage onOpenChat={() => setPage("chat")} />}
           {page === "automation" && <AutomationPage />}
           {page === "models" && <LocalModelsPage />}
