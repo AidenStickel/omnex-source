@@ -44,6 +44,10 @@ pub const TABLES: &[(&str, &str, bool)] = &[
     // 5.2 Omnex Mobile
     ("phone_requests", "id", false),
     ("editor_docs", "id", false),
+    // 5.8.4 Notes on every device
+    ("notes", "id", false),
+    ("note_files", "id", false),
+    ("crash_reports", "id", false),
 ];
 
 /// Settings that belong to one computer and never sync: sign-in, sync state,
@@ -382,7 +386,7 @@ fn apply_one(c: &Connection, r: &Incoming, fix: RowFix<'_>) -> AppResult<bool> {
     );
     let values: Vec<SqlValue> = names.iter().map(|n| from_json(&data[*n])).collect();
     c.execute(&sql, rusqlite::params_from_iter(values))?;
-    Ok(t == "attachments" || t == "snapshots")
+    Ok(t == "attachments" || t == "snapshots" || t == "note_files")
 }
 
 // ---------- end-to-end encrypted secrets ----------

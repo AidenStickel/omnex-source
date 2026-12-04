@@ -37,6 +37,8 @@ pub struct UsageInfo {
 pub enum ChatEvent {
     Started { stream_id: String, message_id: String },
     Delta { text: String },
+    /// 5.8.4: the AI's reasoning while it works (shown folded above the answer).
+    Reasoning { text: String },
     Finished { status: String, error: Option<String>, usage: Option<UsageInfo> },
 }
 
@@ -506,6 +508,10 @@ pub fn build_plan(
         warnings.push(format!("{} older messages don't fit this model's context and won't be sent.", summary.messages_dropped));
     }
     let findings = if kind == Kind::Cloud && firewall_on(&db) { firewall::scan(&outgoing) } else { vec![] };
+    if !findings.is_empty() {
+        // 5.8.4 (N110): counted in Account health (the matches themselves are never logged).
+        let _ = db.audit("privacy.firewall", &format!("{} finding(s)", findings.len()));
+    }
     let needs_consent = !findings.is_empty();
 
     let session = cli_session_plan(&db, d, conversation_id, pending.is_some())?;
@@ -654,11 +660,18 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
     let _ = app.emit(CONVERSATION_UPDATED, serde_json::json!({ "conversationId": conversation_id }));
 
     let mut text = String::new();
+    let mut thought = String::new();
     let result = {
         let sink2 = sink.clone();
         let mut on_delta = |t: &str| {
-            text.push_str(t);
-            sink2(ChatEvent::Delta { text: t.to_string() });
+            let (is_reasoning, t) = providers::split_reasoning(t);
+            if is_reasoning {
+                thought.push_str(t);
+                sink2(ChatEvent::Reasoning { text: t.to_string() });
+            } else {
+                text.push_str(t);
+                sink2(ChatEvent::Delta { text: t.to_string() });
+            }
         };
         if plan.def.kind == Kind::Mock {
             let force = db.setting_get("dev.mockError").ok().flatten().as_deref() == Some("1");
@@ -684,6 +697,9 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
         Err(e) => ("error", Some(e.message()), None, Some(e), Usage::default()),
     };
     let _ = db.finish_message(&message_id, &text, status, err_text.as_deref());
+    if !thought.trim().is_empty() {
+        let _ = db.message_set_reasoning(&message_id, thought.trim());
+    }
     if status == "complete" {
         crate::actions::after_reply(app, &conversation_id, &message_id, &text);
     }
@@ -1113,11 +1129,11 @@ pub async fn one_shot_detailed(
     let started = Instant::now();
     let outcome = if d.kind == Kind::Mock {
         let force = db.setting_get("dev.mockError").ok().flatten().as_deref() == Some("1");
-        let mut sink = |t: &str| text.push_str(t);
+        let mut sink = |t: &str| if !providers::split_reasoning(t).0 { text.push_str(t) };
         mock_stream(&req, force, &cancel, &mut sink).await
     } else {
         let key = key_for(&db,d).map_err(|e| CallError::Provider(ProviderError::Auth(e.to_string())))?;
-        let mut sink = |t: &str| text.push_str(t);
+        let mut sink = |t: &str| if !providers::split_reasoning(t).0 { text.push_str(t) };
         providers::stream_chat(d, &ep, key.as_deref(), &req, &cancel, &mut sink).await
     };
     let latency_ms = started.elapsed().as_millis() as i64;

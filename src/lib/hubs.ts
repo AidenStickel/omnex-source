@@ -20,6 +20,8 @@ export const HUBS: Hub[] = [
   { id: "inbox", label: "Inbox", icon: "📥" },
   { id: "projects", label: "Projects", icon: "▤" },
   { id: "documents", label: "Documents", icon: "✎" },
+  // 5.8.4 (N127): notes that sync live to every device.
+  { id: "notes", label: "Notes", icon: "🗒" },
   // 5.7: ElevenLabs Voice Studio.
   { id: "voice", label: "Voice Studio", icon: "🎙" },
   {
@@ -91,4 +93,38 @@ export function hubOf(page: Page): Hub | undefined {
 /** Sidebar entries for the current mode. */
 export function visibleHubs(advanced: boolean): Hub[] {
   return HUBS.filter((h) => advanced || !h.advanced);
+}
+
+/** Pages that can't be hidden from the menu, so you can always get back. */
+export const ALWAYS_SHOWN: Page[] = ["settings", "chat"];
+
+function list(raw: string): string[] {
+  try {
+    const v = JSON.parse(raw || "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** 5.8.4 (N130): hubs in your order; new hubs keep their standard place. Hidden ones are left out unless `withHidden`. */
+export function arrangeHubs(hubs: Hub[], orderRaw: string, hiddenRaw: string, withHidden = false): Hub[] {
+  const order = list(orderRaw);
+  const hidden = new Set(list(hiddenRaw).filter((id) => !ALWAYS_SHOWN.includes(id as Page)));
+  const rank = (h: Hub, i: number) => {
+    const at = order.indexOf(h.id);
+    if (at >= 0) return at;
+    // Not in your saved order (a newer hub): place it after the saved hub that precedes it in the standard order.
+    for (let j = i - 1; j >= 0; j--) {
+      const k = order.indexOf(hubs[j].id);
+      if (k >= 0) return k + 0.5;
+    }
+    return -0.5;
+  };
+  const sorted = hubs.map((h, i) => ({ h, r: rank(h, i), i })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.h);
+  return withHidden ? sorted : sorted.filter((h) => !hidden.has(h.id));
+}
+
+export function hiddenSet(hiddenRaw: string): Set<string> {
+  return new Set(list(hiddenRaw).filter((id) => !ALWAYS_SHOWN.includes(id as Page)));
 }

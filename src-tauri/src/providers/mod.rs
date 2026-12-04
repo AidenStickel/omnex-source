@@ -153,6 +153,23 @@ pub struct ChatRequest {
     pub thinking: String,
 }
 
+/// 5.8.4: reasoning text travels through the same delta callback as the answer, marked with
+/// this first character, so every adapter keeps its simple `on_delta(&str)` signature.
+pub const REASONING_MARK: char = '';
+
+/// Marks a piece of reasoning for `on_delta`.
+pub fn reasoning(text: &str) -> String {
+    format!("{REASONING_MARK}{text}")
+}
+
+/// Splits a delta into (is_reasoning, text).
+pub fn split_reasoning(delta: &str) -> (bool, &str) {
+    match delta.strip_prefix(REASONING_MARK) {
+        Some(t) => (true, t),
+        None => (false, delta),
+    }
+}
+
 /// 5.8 (N55): thinking budget in tokens for a level (Claude Code and the Anthropic API).
 pub fn thinking_budget(level: &str) -> Option<u32> {
     match level {

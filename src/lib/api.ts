@@ -69,6 +69,8 @@ export interface Message {
   outputTokens: number | null;
   costUsd: number | null;
   attachments: AttachmentInfo[];
+  /** 5.8.4: the AI's reasoning before this answer, when the model shares it. */
+  reasoning?: string | null;
 }
 
 export type ProviderKind = "mock" | "local" | "cloud";
@@ -185,6 +187,7 @@ export interface UsageInfo {
 export type ChatEvent =
   | { event: "started"; data: { streamId: string; messageId: string } }
   | { event: "delta"; data: { text: string } }
+  | { event: "reasoning"; data: { text: string } }
   | { event: "finished"; data: { status: MessageStatus; error: string | null; usage: UsageInfo | null } };
 
 export interface SendResult {

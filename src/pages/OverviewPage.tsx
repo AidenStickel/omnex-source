@@ -2,6 +2,7 @@
 // a stat strip, then three columns of widgets: briefing, usage and Continue; your AIs and
 // automation; devices, recent outputs and what's new. Everything comes from data Omnex
 // already has on this computer.
+import { SinceLastVisit } from "../components/PickUp";
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { api, automation, center, formatUsd, requestOpenConversation, type AppInfo, type Conversation, type ProviderUsage, type Task, type UsageSummary } from "../lib/api";
@@ -86,6 +87,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
 
   return (
     <div className="page cc-page">
+      <SinceLastVisit />
       <div className="row cc-head">
         <div className="grow">
           <h1>{greeting}</h1>

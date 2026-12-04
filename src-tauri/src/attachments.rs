@@ -82,16 +82,61 @@ pub async fn attachments_pick(app: AppHandle) -> AppResult<Vec<AttachmentInfo>> 
     Ok(out)
 }
 
+/// Most files a dropped folder adds to one message.
+pub const FOLDER_LIMIT: usize = 30;
+
+/// 5.8.4 (N130): the text, code and image files inside a dropped folder (breadth first,
+/// skipping hidden folders, dependencies and build output), at most `limit`.
+pub fn folder_files(root: &Path, limit: usize) -> Vec<PathBuf> {
+    const SKIP: &[&str] = &["node_modules", "target", "dist", "build", "__pycache__", "venv", ".venv"];
+    let mut out = Vec::new();
+    let mut queue = std::collections::VecDeque::from([root.to_path_buf()]);
+    while let Some(dir) = queue.pop_front() {
+        let Ok(rd) = std::fs::read_dir(&dir) else { continue };
+        let mut entries: Vec<PathBuf> = rd.filter_map(|e| e.ok().map(|e| e.path())).collect();
+        entries.sort();
+        for p in entries {
+            let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("");
+            if name.starts_with('.') {
+                continue;
+            }
+            if p.is_dir() {
+                if !SKIP.contains(&name) {
+                    queue.push_back(p);
+                }
+            } else if classify(name).is_some() && std::fs::metadata(&p).map(|m| m.len() <= MAX_BYTES).unwrap_or(false) {
+                out.push(p);
+                if out.len() >= limit {
+                    return out;
+                }
+            }
+        }
+    }
+    out
+}
+
 /// 5.8 (N64): files dropped on the chat (paths from the window's drag-and-drop event).
+/// 5.8.4: a dropped folder adds the readable files inside it.
 #[tauri::command]
 pub fn attachments_from_paths(app: AppHandle, paths: Vec<String>) -> AppResult<Vec<AttachmentInfo>> {
     let db = app.state::<Db>();
     let mut out = Vec::new();
+    let mut skipped = Vec::new();
     for p in paths.iter().take(20) {
         let path = PathBuf::from(p);
-        if path.is_file() {
-            out.push(import_file(&app, &db, &path)?);
+        if path.is_dir() {
+            for f in folder_files(&path, FOLDER_LIMIT) {
+                out.push(import_file(&app, &db, &f)?);
+            }
+        } else if path.is_file() {
+            match import_file(&app, &db, &path) {
+                Ok(a) => out.push(a),
+                Err(e) => skipped.push(e.to_string()),
+            }
         }
+    }
+    if out.is_empty() && !skipped.is_empty() {
+        return Err(AppError::Invalid(skipped.join(" ")));
     }
     Ok(out)
 }
@@ -110,6 +155,20 @@ pub fn attachment_from_bytes(app: AppHandle, name: String, base64: String) -> Ap
     let out = import_file(&app, &app.state::<Db>(), &tmp);
     let _ = std::fs::remove_file(&tmp);
     out
+}
+
+/// 5.8.4 (N130): a thumbnail (data URL) for an image waiting to be sent.
+#[tauri::command]
+pub fn attachment_preview(db: tauri::State<'_, Db>, id: String) -> AppResult<Option<String>> {
+    let row: Option<(String, String)> = db.with_conn(|c| {
+        use rusqlite::OptionalExtension;
+        Ok(c.query_row("SELECT path, mime FROM attachments WHERE id = ?1 AND kind = 'image'", [&id], |r| Ok((r.get(0)?, r.get(1)?))).optional()?)
+    })?;
+    let Some((path, mime)) = row else { return Ok(None) };
+    match std::fs::metadata(&path) {
+        Ok(m) if m.len() <= 8 * 1024 * 1024 => Ok(Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(std::fs::read(&path)?)))),
+        _ => Ok(None),
+    }
 }
 
 /// Removes an attachment that was never sent.
@@ -156,6 +215,23 @@ pub fn cleanup_stale(db: &Db) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn dropped_folders_add_readable_files_only() {
+        let root = std::env::temp_dir().join(format!("omnex-drop-{}", uuid::Uuid::new_v4().simple()));
+        std::fs::create_dir_all(root.join("src")).unwrap();
+        std::fs::create_dir_all(root.join("node_modules/x")).unwrap();
+        std::fs::create_dir_all(root.join(".git")).unwrap();
+        std::fs::write(root.join("README.md"), "hi").unwrap();
+        std::fs::write(root.join("src/main.rs"), "fn main(){}").unwrap();
+        std::fs::write(root.join("app.exe"), "x").unwrap();
+        std::fs::write(root.join("node_modules/x/i.js"), "x").unwrap();
+        std::fs::write(root.join(".git/config"), "x").unwrap();
+        let names: Vec<String> = super::folder_files(&root, 30).iter().map(|p| p.file_name().unwrap().to_string_lossy().into_owned()).collect();
+        assert_eq!(names, vec!["README.md", "main.rs"]);
+        assert_eq!(super::folder_files(&root, 1).len(), 1);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
     use super::*;
 
     #[test]

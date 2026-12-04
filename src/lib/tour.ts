@@ -20,8 +20,29 @@ const nav = (label: string) => `nav [aria-label="${label}"]`;
 export const WHATS_NEW_TOUR: TourStep[] = [
   {
     id: "wn-start",
-    title: "What's new in Omnex 5.8",
-    body: "A quick walk through what changed: Claude and ChatGPT features inside Omnex chat, the Carbon Pro look and the new workspace and usage tools. Use Next and Back, or Close tour anytime. You can take this tour again from What's New.",
+    title: "What's new in Omnex 5.8.4",
+    body: "A quick walk through what changed: Notes on every device, the phone's new powers, account health, and the Claude and ChatGPT features from 5.8. Use Next and Back, or Close tour anytime. You can take this tour again from What's New.",
+  },
+  {
+    id: "wn-notes",
+    title: "Notes on every device",
+    body: "Jot an idea here or on your phone and it shows up on every device you're signed in on. Notes can hold checklists, pins and files, and Chat about this note starts a chat with it.",
+    page: "notes",
+    target: ".notes-head",
+  },
+  {
+    id: "wn-arrange",
+    title: "Arrange the menu",
+    body: "Arrange menu lets you drag pages into your own order and hide the ones you don't use. Settings and AI Chat always stay.",
+    page: "overview",
+    target: ".nav-arrange-bar",
+  },
+  {
+    id: "wn-health",
+    title: "Account health",
+    body: "Accounts → Health shows whether each Claude and ChatGPT account is signed in, which one did the work this week, how old your API keys are and when each device last checked in.",
+    page: "accounts",
+    target: ".acc-tabs",
   },
   {
     id: "wn-thinking",

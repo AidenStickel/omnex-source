@@ -1,5 +1,23 @@
 # Changelog
 
+## 5.8.4 (2026-12-03): Phone and polish
+- Notes on every device: a new Notes page on Windows, Mac and the phone. Notes, checklists, pins and attached files sync live through your server. Start a chat from any note.
+- Phone: Allow or Deny Claude Code's permission prompts from the app or straight from the notification, see the agents working on your PC and your plan meters, and update another computer from the phone.
+- Phone: Share to Omnex from any app (save as a note or ask the AI), reply to a notification without opening the app, hold the mic to send a voice message, a new home-screen usage widget, and the Carbon Pro look.
+- See the AI's reasoning: when a model shares its thinking (Claude Code, Codex, Claude API), it shows folded above the answer.
+- AI Chat: type your next message while the AI is still answering; it sends when the answer finishes. Drop whole folders into a chat, and pictures you attach show a preview.
+- Pick up where you left off: after a crash, restart or update a card restores what was open and reruns interrupted tasks, and Overview shows what changed since your last visit.
+- Account health (Accounts → Health): sign-in state and expiry for each Claude and ChatGPT account, which account did the work this week, API key age and last use, and when each device last checked in.
+- Usage guards: the tray shows each AI's usage and reset countdown, and Omnex warns when a limit is climbing unusually fast and says which session is using it.
+- Sync watchdog: when your server can't be reached, Omnex says why (Docker stopped, server not answering, Tailscale sharing off) and repairs it in one click on the computer that runs it.
+- Beta or Stable updates (Settings → Updates), opt-in crash reports with no message content, and start-up time and memory checked against budgets.
+- Arrange menu: drag to reorder the left menu and hide pages you don't use. Smoother motion, with a Reduce motion switch.
+
+Fixes:
+- Add to my voices in the Voice Library shows Adding, confirmation or the error beside the voice, and is no longer blocked by a stale permission estimate.
+- Thinking levels now work with the newest Claude models over an API key (they use adaptive thinking).
+- The data-analysis sandbox moves to 6.0.
+
 The in-app What's New tab reads `src/lib/changelog.ts`. Keep both in step.
 
 ## 5.8.2 (2026-12-02): Claude accounts on a Mac

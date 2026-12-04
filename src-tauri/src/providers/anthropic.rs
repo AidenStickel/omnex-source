@@ -1,8 +1,9 @@
 //! Claude via the Anthropic Messages API over raw HTTP (Rust has no official
 //! Anthropic SDK). POST /v1/messages with `stream: true` (SSE events:
 //! message_start, content_block_delta, message_delta, message_stop, error).
-//! Thinking stays at the model default; thinking blocks are not displayed or
-//! stored, so only text is sent back in later turns.
+//! 5.8.4: with a thinking level set, newer models use adaptive thinking with
+//! summarized reasoning shown above the answer (older models keep a token budget).
+//! Thinking blocks are shown and stored as text only, never sent back in later turns.
 
 use std::sync::atomic::AtomicBool;
 
@@ -16,6 +17,11 @@ pub const API_VERSION: &str = "2023-06-01";
 pub const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 #[allow(dead_code)] // referenced by the UI default and tests
 pub const DEFAULT_MODEL: &str = "claude-opus-5-5";
+
+/// Models that take adaptive thinking and reject a thinking budget (Claude 4.6 and later).
+pub fn uses_adaptive(model: &str) -> bool {
+    ["opus-5", "sonnet-5", "haiku-5", "fable-5", "mythos-5", "opus-4-8", "opus-4-7", "opus-4-6", "sonnet-4-6"].iter().any(|m| model.contains(m))
+}
 
 fn supports_default_fallback(model: &str) -> bool {
     matches!(model, "claude-opus-5-5" | "claude-opus-5" | "claude-sonnet-5-5" | "claude-fable-5-2" | "claude-fable-5-1")
@@ -78,8 +84,19 @@ pub fn body(req: &ChatRequest) -> Value {
         "stream": true,
         "messages": messages,
     });
-    // 5.8 (N55): extended thinking at the chosen level (needs max_tokens above the budget).
-    if let Some(budget) = super::thinking_budget(&req.thinking) {
+    // 5.8.4: adaptive thinking (newer models): the level becomes the effort, reasoning comes back summarized.
+    if uses_adaptive(&req.model) {
+        match req.thinking.as_str() {
+            "low" | "medium" | "high" => {
+                b["thinking"] = json!({"type": "adaptive", "display": "summarized"});
+                b["output_config"] = json!({"effort": req.thinking});
+            }
+            "off" => b["output_config"] = json!({"effort": "low"}),
+            _ => {}
+        }
+    }
+    // 5.8 (N55): extended thinking at the chosen level on older models (needs max_tokens above the budget).
+    else if let Some(budget) = super::thinking_budget(&req.thinking) {
         b["thinking"] = json!({"type": "enabled", "budget_tokens": budget});
         if req.max_tokens <= budget {
             b["max_tokens"] = json!(budget + 4_096);
@@ -109,10 +126,19 @@ pub fn apply_line(line: &str, st: &mut StreamState, on_delta: &mut (dyn FnMut(&s
             st.usage.input_tokens = v.pointer("/message/usage/input_tokens").and_then(Value::as_u64);
         }
         Some("content_block_delta") => {
-            if v.pointer("/delta/type").and_then(Value::as_str) == Some("text_delta")
-                && let Some(t) = v.pointer("/delta/text").and_then(Value::as_str)
-            {
-                on_delta(t);
+            match v.pointer("/delta/type").and_then(Value::as_str) {
+                Some("text_delta") => {
+                    if let Some(t) = v.pointer("/delta/text").and_then(Value::as_str) {
+                        on_delta(t);
+                    }
+                }
+                // 5.8.4: thinking is shown folded above the answer (marked, never part of it).
+                Some("thinking_delta") => {
+                    if let Some(t) = v.pointer("/delta/thinking").and_then(Value::as_str) {
+                        on_delta(&super::reasoning(t));
+                    }
+                }
+                _ => {}
             }
         }
         Some("message_delta") => {
@@ -189,9 +215,29 @@ mod tests {
     use super::*;
 
     #[test]
+    fn newer_models_get_adaptive_thinking() {
+        let mk = |model: &str, thinking: &str| ChatRequest {
+            model: model.into(), system: None, messages: vec![ChatMessage { role: Role::User, text: "hi".into(), images: vec![] }],
+            max_tokens: 8000, session: None, thinking: thinking.into(),
+        };
+        let b = body(&mk("claude-opus-5-5", "high"));
+        assert_eq!(b["thinking"]["type"], "adaptive");
+        assert_eq!(b["thinking"]["display"], "summarized");
+        assert_eq!(b["output_config"]["effort"], "high");
+        assert!(b["thinking"].get("budget_tokens").is_none());
+        assert!(body(&mk("claude-sonnet-5-5", "off")).get("thinking").is_none());
+        let old = body(&mk("claude-sonnet-4-5", "medium"));
+        assert_eq!(old["thinking"]["type"], "enabled");
+    }
+
+    #[test]
     fn parses_event_stream() {
         let mut text = String::new();
-        let mut sink = |d: &str| text.push_str(d);
+        let mut thought = String::new();
+        let mut sink = |d: &str| match super::super::split_reasoning(d) {
+            (true, t) => thought.push_str(t),
+            (false, t) => text.push_str(t),
+        };
         let mut st = StreamState::default();
         let events = [
             "event: message_start",
@@ -207,7 +253,9 @@ mod tests {
             assert!(!apply_line(e, &mut st, &mut sink).unwrap());
         }
         assert!(apply_line(r#"data: {"type":"message_stop"}"#, &mut st, &mut sink).unwrap());
+        drop(sink);
         assert_eq!(text, "Hello!");
+        assert_eq!(thought, "hidden", "thinking is kept apart from the answer");
         assert_eq!(st.usage.input_tokens, Some(25));
         assert_eq!(st.usage.output_tokens, Some(15));
         assert_eq!(finish_from(st.stop_reason.as_deref()), Finish::Length);

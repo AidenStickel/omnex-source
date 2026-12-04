@@ -6,6 +6,9 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'chat.dart';
 import 'home.dart';
 import 'hub.dart';
+import 'notes.dart';
+import 'phone_notify.dart';
+import 'share_intake.dart';
 import 'omnex_api.dart';
 import 'pc.dart';
 import 'settings.dart';
@@ -174,7 +177,14 @@ class _ShellState extends State<Shell> {
     });
     WidgetService.clicks.listen((u) {
       if (u?.host == 'ask' && mounted) _ask();
+      if (u?.host == 'notes' && mounted) setState(() => _tab = 'notes');
     });
+    // 5.8.4 (N128): Share to Omnex from any app.
+    ShareIntake.listen(() => context);
+    // 5.8.4 (N128): tapping a notification's Reply opened the app with no model chosen yet.
+    PhoneNotify.onOpenChat = (text) {
+      if (mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(initialText: text)));
+    };
   }
 
   void _ask() {
@@ -182,7 +192,7 @@ class _ShellState extends State<Shell> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChatScreen()));
   }
 
-  void go(int i) => setState(() => _tab = const ['home', 'chat', 'stats', 'tasks', 'pc'][i]);
+  void go(int i) => setState(() => _tab = const ['home', 'chat', 'stats', 'tasks', 'pc', 'notes'][i]);
 
   @override
   Widget build(BuildContext context) {
@@ -193,10 +203,12 @@ class _ShellState extends State<Shell> {
       'home': (HomeTab(onGo: go), const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home')),
       'chat': (const ChatTab(), const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Chat')),
       'stats': (const StatsTab(), const NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Stats')),
+      // 5.8.4 (N127): notes that sync to every device.
+      'notes': (const NotesTab(), const NavigationDestination(icon: Icon(Icons.sticky_note_2_outlined), selectedIcon: Icon(Icons.sticky_note_2), label: 'Notes')),
       'tasks': (const TasksTab(), const NavigationDestination(icon: Icon(Icons.task_alt_outlined), selectedIcon: Icon(Icons.task_alt), label: 'Tasks')),
       'pc': (const PcTab(), const NavigationDestination(icon: Icon(Icons.computer_outlined), selectedIcon: Icon(Icons.computer), label: 'PC')),
     };
-    final ids = hub.advanced ? const ['home', 'chat', 'stats', 'tasks', 'pc'] : const ['home', 'chat', 'tasks'];
+    final ids = hub.advanced ? const ['home', 'chat', 'notes', 'stats', 'tasks', 'pc'] : const ['home', 'chat', 'notes', 'tasks'];
     final index = ids.contains(_tab) ? ids.indexOf(_tab) : 0;
     return Scaffold(
       appBar: AppBar(

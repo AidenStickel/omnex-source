@@ -33,6 +33,12 @@ export interface Settings {
   advancedMode: boolean;
   /** 5.6: the feature tutorial was finished or skipped on this device. */
   tutorialDone: boolean;
+  /** 5.8.4 (N130): your menu order (JSON list of page ids; empty = the standard order). Syncs. */
+  menuOrder: string;
+  /** 5.8.4 (N130): pages hidden from the menu (JSON list). Syncs. */
+  menuHidden: string;
+  /** 5.8.4 (N130): turn off page and panel animations on this device. */
+  reduceMotion: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -56,6 +62,9 @@ const DEFAULTS: Settings = {
   offlineEnabled: false,
   advancedMode: false,
   tutorialDone: false,
+  menuOrder: "",
+  menuHidden: "",
+  reduceMotion: false,
 };
 
 // Settings field -> database key.
@@ -79,6 +88,9 @@ const KEYS: Record<keyof Settings, string> = {
   offlineEnabled: "offline.enabled",
   advancedMode: "device.advancedMode",
   tutorialDone: "device.tutorialDone",
+  menuOrder: "ui.menuOrder",
+  menuHidden: "ui.menuHidden",
+  reduceMotion: "device.reduceMotion",
 };
 
 function decode(raw: Record<string, string>): Settings {
@@ -144,7 +156,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     document.documentElement.dataset.reduceTransparency = settings.glassPanels ? "0" : "1";
     document.documentElement.dataset.mode = settings.advancedMode ? "advanced" : "simple";
     document.documentElement.dataset.logoAnim = settings.logoAnimation ? "1" : "0";
-  }, [settings.theme, settings.glassPanels, settings.advancedMode, settings.logoAnimation]);
+    document.documentElement.dataset.motion = settings.reduceMotion ? "reduce" : "full";
+  }, [settings.theme, settings.glassPanels, settings.advancedMode, settings.logoAnimation, settings.reduceMotion]);
 
   // Cloud sync pulled settings from another computer.
   useEffect(() => {

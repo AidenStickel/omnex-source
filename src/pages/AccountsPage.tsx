@@ -2,6 +2,7 @@
 // Add, sign in, sign out, remove and switch accounts in one or two clicks. ChatGPT and Claude
 // accounts each sign in to their own private folder, so several can stay signed in at once and
 // Omnex uses whichever one is marked "In use".
+import { AccountHealthPanel } from "../components/AccountHealth";
 import { ElevenLabsAccount } from "./VoiceStudioPage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -14,7 +15,7 @@ import { ConnectionAccounts } from "../components/ConnectionAccounts";
 import { PlanBars, type PlanUsage } from "../components/PlanUsage";
 import { ProfilePage } from "./ProfilePage";
 
-export type AccountsTab = "github" | "chatgpt" | "claude" | "elevenlabs" | "omnex";
+export type AccountsTab = "github" | "chatgpt" | "claude" | "elevenlabs" | "omnex" | "health";
 export interface AiAccount {
   providerId: "claude-cli" | "codex-cli"; id: string | null; label: string; active: boolean; signedIn: boolean;
   email: string | null; name: string | null; org: string | null; plan: string | null; usage: PlanUsage;
@@ -28,6 +29,8 @@ const TABS: { id: AccountsTab; label: string; icon: string }[] = [
   { id: "claude", label: "Claude", icon: "✳" },
   { id: "elevenlabs", label: "ElevenLabs", icon: "🎙" },
   { id: "omnex", label: "Omnex Account", icon: "⬡" },
+  // 5.8.4 (N110): sign-in state, key age, who did the work, devices.
+  { id: "health", label: "Health", icon: "♡" },
 ];
 const cap = (s: string | null) => (s ? s[0].toUpperCase() + s.slice(1) : "");
 const initial = (a: { label: string; name?: string | null; email?: string | null }) => (a.name || a.email || a.label || "?").trim().charAt(0).toUpperCase();
@@ -71,6 +74,7 @@ export function AccountsPage(props: { initialTab?: AccountsTab }) {
       {tab === "github" && <GitHubTab />}
       {tab === "elevenlabs" && <div className="acc-eleven"><ElevenLabsAccount compact /></div>}
       {tab === "omnex" && <div className="acc-omnex"><ProfilePage /></div>}
+      {tab === "health" && <AccountHealthPanel />}
     </div>
   );
 }

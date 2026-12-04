@@ -44,6 +44,9 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { ServerGuidePage } from "./pages/ServerGuidePage";
 import { WorkflowsPage } from "./pages/WorkflowsPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
+import { NotesPage } from "./pages/NotesPage";
+import { ResumeCard, SessionKeeper } from "./components/PickUp";
+import { SyncWatchdog } from "./components/SyncWatchdog";
 import { ImagesPage } from "./pages/ImagesPage";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { hubOf } from "./lib/hubs";
@@ -150,6 +153,8 @@ export default function App() {
 
   const advancedRef = useRef(settings.advancedMode);
   advancedRef.current = settings.advancedMode;
+  const menuRef = useRef({ order: settings.menuOrder, hidden: settings.menuHidden });
+  menuRef.current = { order: settings.menuOrder, hidden: settings.menuHidden };
   // Ctrl+1..9 jumps to the first nine sections in sidebar order; Ctrl+Shift+A toggles Advanced mode.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -171,7 +176,7 @@ export default function App() {
       }
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;
       const n = Number(e.key);
-      const items = allNav(false, advancedRef.current);
+      const items = allNav(false, advancedRef.current, menuRef.current);
       if (n >= 1 && n <= items.length) {
         e.preventDefault();
         setPage(items[n - 1].id);
@@ -325,6 +330,7 @@ export default function App() {
           {/* 5.7 (N123): shown while a switched version runs on its test data. */}
           <TestCopyBanner />
           {!SECONDARY && <NotificationCenter avatar={profile?.avatar} name={profile?.name || profile?.email} />}
+          {!SECONDARY && !showIntro && !showLogin && <><SessionKeeper page={page} /><ResumeCard /><SyncWatchdog /></>}
           {locationWarning && (
             <div className="update-banner" role="alert">
               <span>
@@ -414,6 +420,7 @@ export default function App() {
           {page === "server" && <ServerGuidePage />}
           {page === "workflows" && <WorkflowsPage />}
           {page === "documents" && <DocumentsPage />}
+          {page === "notes" && <NotesPage />}
           {page === "developer" && settings.devMode && (
             <DeveloperPage updater={updater} onReplayIntro={replayIntro} />
           )}

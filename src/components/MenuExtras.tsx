@@ -17,7 +17,7 @@ import { useWorkspaceLook, WorkspaceEditor } from "./WorkspaceEditor";
 
 /** One color per area of the app (colored spaces). */
 export const SPACE_COLOR: Partial<Record<Page, string>> = {
-  overview: "#a78bfa", chat: "#8b6cf6", messages: "#60a5fa", inbox: "#fda4af", voice: "#f9a8d4", projects: "#f472b6", documents: "#fb923c",
+  overview: "#a78bfa", chat: "#8b6cf6", messages: "#60a5fa", inbox: "#fda4af", voice: "#f9a8d4", projects: "#f472b6", documents: "#fb923c", notes: "#fcd34d",
   automation: "#2dd4bf", usage: "#fbbf24", connections: "#34d399", installs: "#c084fc", studio: "#94a3b8",
   accounts: "#5eead4", settings: "#cbd5e1", whatsnew: "#f9a8d4", developer: "#94a3b8",
 };
@@ -25,7 +25,7 @@ export const SPACE_COLOR: Partial<Record<Page, string>> = {
 /** 5.7 (N84): one line on what lives in each place (menu tooltips). */
 export const SPACE_INFO: Partial<Record<Page, string>> = {
   overview: "your dashboard: live meters, agents, forecasts and what needs you", chat: "chat with every AI, side by side", inbox: "approvals, agents waiting for you, finished runs and alerts",
-  voice: "ElevenLabs: speak, design and clone voices, sound effects", projects: "projects with their own instructions, memory and files", documents: "documents with tracked AI edits", automation: "queue, autopilot and visual workflows",
+  voice: "ElevenLabs: speak, design and clone voices, sound effects", projects: "projects with their own instructions, memory and files", documents: "documents with tracked AI edits", notes: "quick notes and checklists that sync to every device", automation: "queue, autopilot and visual workflows",
   usage: "plan limits, live tokens, forecasts, value and data health", connections: "local AI and connected apps", installs: "apps, AI models and skills to install",
   accounts: "Claude, ChatGPT, GitHub and Omnex accounts", settings: "everything you can change, with search", whatsnew: "what changed in each update",
 };

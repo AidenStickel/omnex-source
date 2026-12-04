@@ -275,6 +275,8 @@ pub struct ClaudeState {
     pub stop_reason: Option<String>,
     pub usage: Usage,
     pub done: bool,
+    /// 5.8.4: thinking arrived as deltas (so whole thinking blocks are not repeated).
+    pub thought_streamed: bool,
     pub error: Option<String>,
 }
 
@@ -288,6 +290,13 @@ pub fn claude_line(line: &str, st: &mut ClaudeState, on_delta: &mut (dyn FnMut(&
                     if let Some(t) = ev.pointer("/delta/text").and_then(Value::as_str) {
                         st.streamed = true;
                         on_delta(t);
+                    }
+                }
+                // 5.8.4: Claude Code's thinking, shown folded above the answer.
+                Some("content_block_delta") if ev.pointer("/delta/type").and_then(Value::as_str) == Some("thinking_delta") => {
+                    if let Some(t) = ev.pointer("/delta/thinking").and_then(Value::as_str) {
+                        st.thought_streamed = true;
+                        on_delta(&super::reasoning(t));
                     }
                 }
                 Some("message_delta") => {
@@ -305,6 +314,14 @@ pub fn claude_line(line: &str, st: &mut ClaudeState, on_delta: &mut (dyn FnMut(&
                         && let Some(t) = b.get("text").and_then(Value::as_str)
                     {
                         st.fallback_text.push_str(t);
+                    }
+                    // Whole thinking blocks (when partial messages aren't streamed).
+                    if !st.thought_streamed
+                        && b.get("type").and_then(Value::as_str) == Some("thinking")
+                        && let Some(t) = b.get("thinking").and_then(Value::as_str).filter(|t| !t.is_empty())
+                    {
+                        on_delta(&super::reasoning(&format!("{t}
+")));
                     }
                 }
             }
@@ -363,6 +380,19 @@ pub fn codex_line(line: &str, st: &mut CodexState, on_delta: &mut (dyn FnMut(&st
         "item.started" | "item.updated" | "item.completed" => {
             let item = &v["item"];
             let itype = item.get("type").or_else(|| item.get("item_type")).and_then(Value::as_str).unwrap_or("");
+            // 5.8.4: Codex's reasoning summaries, shown folded above the answer.
+            if itype == "reasoning" {
+                let id = format!("r:{}", item.get("id").and_then(Value::as_str).unwrap_or("item"));
+                if let Some(text) = codex_item_text(item) {
+                    let already = *st.emitted.get(&id).unwrap_or(&0);
+                    let chars: Vec<char> = text.chars().collect();
+                    if chars.len() > already {
+                        let new: String = chars[already..].iter().collect();
+                        on_delta(&super::reasoning(&new));
+                        st.emitted.insert(id, chars.len());
+                    }
+                }
+            }
             if itype == "agent_message" || itype == "assistant_message" {
                 let id = item.get("id").and_then(Value::as_str).unwrap_or("item").to_string();
                 if let Some(text) = codex_item_text(item) {
@@ -708,8 +738,12 @@ mod tests {
     #[test]
     fn parses_codex_jsonl_tolerantly() {
         let mut out = String::new();
+        let mut thought = String::new();
         let mut st = CodexState::default();
-        let mut sink = |d: &str| out.push_str(d);
+        let mut sink = |d: &str| match super::super::split_reasoning(d) {
+            (true, t) => thought.push_str(t),
+            (false, t) => out.push_str(t),
+        };
         for l in [
             r#"{"type":"thread.started","thread_id":"t1"}"#,
             r#"{"type":"turn.started"}"#,
@@ -720,7 +754,9 @@ mod tests {
         ] {
             codex_line(l, &mut st, &mut sink);
         }
+        drop(sink);
         assert_eq!(out, "Hi there");
+        assert_eq!(thought, "thinking", "reasoning is shown apart from the answer");
         assert!(st.done && st.usage.input_tokens == Some(20));
         let mut st2 = CodexState::default();
         let mut sink2 = |_: &str| {};

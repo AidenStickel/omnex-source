@@ -333,6 +333,7 @@ pub fn start(app: AppHandle) {
             let live = crate::live_usage::poll_all(&db);
             crate::status_line::remember(&plans);
             crate::insights::tick(&app, &plans, &live);
+            crate::guards::tick(&app, &plans, &live);
             let readings = flush(&db);
             let now = now_ms();
             if now - last_roll >= 60_000 {

@@ -4,8 +4,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'agents.dart';
 import 'omnex_api.dart';
 import 'pc.dart';
+import 'phone_notify.dart';
 import 'settings.dart';
 import 'tasks.dart';
 import 'theme.dart';
@@ -28,7 +30,7 @@ class _HomeTabState extends State<HomeTab> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _load());
+    _timer = Timer.periodic(const Duration(seconds: 10), (_) => _load());
   }
 
   @override
@@ -40,6 +42,7 @@ class _HomeTabState extends State<HomeTab> {
   Future<void> _load() async {
     try {
       final s = await HubScope.of(context).status();
+      PhoneNotify.approvals(s); // 5.8.4: Allow / Deny right from the notification
       if (!mounted) return;
       setState(() {
         _s = s;
@@ -112,6 +115,8 @@ class _HomeTabState extends State<HomeTab> {
             StatTile('Out of usage', '${limits.length}', color: limits.isEmpty ? ok : warn, sub: limits.isEmpty ? 'everything available' : 'see below'),
           ]),
         ],
+        // 5.8.4 (N107): permission prompts, plan meters and agents.
+        if (s != null) AgentsSection(status: s, onChanged: _load),
         const SectionTitle('Quick actions'),
         Row(children: [
           Expanded(child: FilledButton.icon(onPressed: () => widget.onGo(1), icon: const Icon(Icons.chat_bubble_outline), label: const Text('New chat'))),

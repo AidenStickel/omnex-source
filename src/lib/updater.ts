@@ -9,6 +9,8 @@
 
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 
 export const UPDATE_REPO = "AidenStickel/Omnex";
 export const RELEASES_URL = `https://github.com/${UPDATE_REPO}/releases`;
@@ -18,8 +20,31 @@ export const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
 export type { Update };
 
+/**
+ * 5.8.4 (N108): Stable checks GitHub's latest release (as before). Beta asks the backend, which
+ * also looks at the beta release and offers whichever is newer; the result behaves like an Update.
+ */
 export async function checkForUpdate(): Promise<Update | null> {
-  return await check({ timeout: 20000 });
+  const channel = await invoke<string>("update_channel_get").catch(() => "stable");
+  if (channel !== "beta") return await check({ timeout: 20000 });
+  const info = await invoke<{ version: string; currentVersion: string; body: string | null; date: string | null; channel: string } | null>("update_check_channel");
+  if (!info) return null;
+  const shim = {
+    ...info,
+    body: info.channel === "beta" ? `Beta. ${info.body ?? ""}` : info.body ?? undefined,
+    async downloadAndInstall(cb?: (e: { event: string; data: { contentLength?: number; chunkLength: number } }) => void) {
+      const un = await listen<{ event: string; total?: number; chunk?: number }>("omnex://update-progress", (e) => {
+        const d = e.payload;
+        cb?.({ event: d.event, data: { contentLength: d.total ?? undefined, chunkLength: d.chunk ?? 0 } });
+      });
+      try {
+        await invoke("update_install_channel");
+      } finally {
+        un();
+      }
+    },
+  };
+  return shim as unknown as Update;
 }
 
 export interface DownloadProgress {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ReliabilityCard } from "../components/Reliability";
 import { invoke } from "@tauri-apps/api/core";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { MultiAISettingsCard } from "../components/MultiAISettingsCard";
@@ -996,6 +997,10 @@ export function SettingsPage(props: {
           />
           Animate the Omnex logo on the new-chat page (a loop of light runs around the ring)
         </label>
+        <label className="row toggle">
+          <input type="checkbox" checked={settings.reduceMotion} onChange={(e) => void set("reduceMotion", e.target.checked)} />
+          Reduce motion: turn off page and panel animations on this computer (also follows the Windows and macOS setting)
+        </label>
       </div>
       <DisplayCard />
       <div className="card">
@@ -1100,6 +1105,7 @@ export function SettingsPage(props: {
           </button>
         </p>
       </div>
+      <ReliabilityCard />
       <div className="card">
         <h3>About</h3>
         <div className="row">

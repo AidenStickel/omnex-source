@@ -201,6 +201,28 @@ export interface PaneActions {
   onSummarize?: () => void;
 }
 
+/** 5.8.4: the AI's reasoning, open while it thinks and folded once the answer starts. */
+function Reasoning({ text, live }: { text: string; live: boolean }) {
+  const [open, setOpen] = useState<boolean | null>(null);
+  const isOpen = open ?? live;
+  const words = text.trim().split(/s+/).length;
+  return (
+    <details className={"reasoning" + (live ? " live" : "")} open={isOpen} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary>{live ? "Thinking…" : `Thought process (${words} word${words === 1 ? "" : "s"})`}</summary>
+      <div className="reasoning-text">{text.trim()}</div>
+    </details>
+  );
+}
+
+/** 5.8.4 (N130): a small preview of an image waiting to be sent. */
+function AttachThumb({ id }: { id: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    void invoke<string | null>("attachment_preview", { id }).then(setSrc).catch(() => {});
+  }, [id]);
+  return src ? <img className="attach-thumb" src={src} alt="" /> : <>🖼</>;
+}
+
 export function ChatPane(props: {
   conversationId: string | null;
   conversations: Conversation[];
@@ -457,6 +479,10 @@ export function ChatPane(props: {
     } else if (e.event === "delta") {
       const id = streamMsgId.current;
       setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, content: m.content + e.data.text } : m)));
+    } else if (e.event === "reasoning") {
+      // 5.8.4: visible reasoning, shown folded above the answer.
+      const id = streamMsgId.current;
+      setMessages((ms) => ms.map((m) => (m.id === id ? { ...m, reasoning: (m.reasoning ?? "") + e.data.text } : m)));
     } else {
       const id = streamMsgId.current;
       const u = e.data.usage;
@@ -557,6 +583,18 @@ export function ChatPane(props: {
     });
   }, [props.focused, props.label, conversationId, conv?.title, model, providerId, webOn, actionsOn, lastPf, messages]);
   const busy = sending || streamId !== null;
+  // 5.8.4 (N130): messages typed while the AI answers; each sends when the previous answer finishes.
+  const [queued, setQueued] = useState<string[]>([]);
+  useEffect(() => {
+    if (busy || queued.length === 0 || error) return;
+    const t = window.setTimeout(() => {
+      if (busyRef.current) return;
+      const [next, ...rest] = queued;
+      setQueued(rest);
+      void sendRef.current("check", { text: next });
+    }, 400);
+    return () => window.clearTimeout(t);
+  }, [busy, queued, error]);
 
   async function send(privacy: Privacy = "check", opts?: { text?: string; fromBroadcast?: boolean }) {
     const broadcastText = opts?.text;
@@ -804,8 +842,16 @@ export function ChatPane(props: {
   function onKey(e: KeyboardEvent<HTMLTextAreaElement>) {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      void send();
+      // 5.8.4 (N130): while the AI is answering, Enter queues the message instead.
+      if (busy && input.trim()) queueMessage();
+      else void send();
     }
+  }
+  function queueMessage() {
+    const t = input.trim();
+    if (!t) return;
+    setQueued((q) => [...q, t]);
+    setInput("");
   }
 
   const last = [...messages].reverse().find((m) => m.role !== "system");
@@ -956,6 +1002,7 @@ export function ChatPane(props: {
                 }
                 return (
                   <div className="msg-body">
+                    {m.role === "assistant" && m.reasoning && <Reasoning text={m.reasoning} live={m.status === "streaming" && !m.content} />}
                     {m.role === "assistant" ? <ChatMarkdown text={shown} messageId={m.id} onPreview={setArtifactKey} onCanvas={(text, lang) => setCanvas({ text, lang })} /> : renderInline(m.content)}
                     {m.status === "streaming" && <span className="caret" />}
                     {m.role === "assistant" && last?.id === m.id && !busy && split.followups.length > 0 && (
@@ -1062,8 +1109,8 @@ export function ChatPane(props: {
       {pending.length > 0 && (
         <div className="chips composer-chips">
           {pending.map((a) => (
-            <span key={a.id} className="chip">
-              {a.kind === "image" ? "🖼" : "📄"} {a.name} <span className="muted">{kb(a.sizeBytes)}</span>
+            <span key={a.id} className="chip attach-chip">
+              {a.kind === "image" ? <AttachThumb id={a.id} /> : "📄"} {a.name} <span className="muted">{kb(a.sizeBytes)}</span>
               <button className="link-btn" onClick={() => void unattach(a)} aria-label={`Remove ${a.name}`}>
                 ✕
               </button>
@@ -1094,7 +1141,18 @@ export function ChatPane(props: {
         </div>
       )}
       <CostPreview providerId={providerId} model={model} chars={input.length} />
-      {dropping && <div className="drop-hint" aria-hidden>Drop files to attach them</div>}
+      {queued.length > 0 && (
+        <div className="chips composer-chips queued-chips" aria-label="Queued messages">
+          {queued.map((q, i) => (
+            <span key={i + q} className="chip queued-chip" title={q}>
+              <span className="muted small">{i === 0 ? "Next" : `#${i + 1}`}</span> {q.length > 60 ? q.slice(0, 60) + "…" : q}
+              <button className="link-btn" onClick={() => setQueued((x) => x.filter((_, j) => j !== i))} aria-label="Remove queued message">✕</button>
+            </span>
+          ))}
+          {error && <button className="link-btn small" onClick={() => setError(null)}>Resume queue</button>}
+        </div>
+      )}
+      {dropping && <div className="drop-hint" aria-hidden>Drop files or folders to attach them</div>}
       <div className="composer cp-box">
         <textarea
           value={input}
@@ -1174,6 +1232,11 @@ export function ChatPane(props: {
           <button className={"btn btn-ghost" + (voiceOn ? " btn-active" : "")} onClick={() => setVoiceOn((v) => !v)} title="Voice mode: talk hands-free; answers are read aloud" aria-label="Voice mode">
             ◉
           </button>
+          {busy && input.trim() && (
+            <button className="btn btn-ghost" onClick={queueMessage} title="Queue this message: it sends when the current answer finishes (Enter)">
+              ⏎ Queue
+            </button>
+          )}
           {streamId ? (
           <button className="btn btn-danger" onClick={() => void stop()}>
             ■

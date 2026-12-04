@@ -266,6 +266,14 @@ pub async fn execute_control(app: &AppHandle, a: &Value) -> AppResult<Value> {
             let id = a["id"].as_str().ok_or_else(|| AppError::Invalid("Missing workflow.".into()))?;
             crate::workflows::run_saved(app, id, a["input"].as_str().map(String::from))
         }
+        // 5.8.4 (N107): Allow or Deny a Claude Code permission prompt from the phone.
+        "approval" => {
+            let id = a["id"].as_str().ok_or_else(|| AppError::Invalid("Missing request.".into()))?;
+            let allow = a["allow"].as_bool().unwrap_or(false);
+            crate::approvals::agent_permission_decide(id.to_string(), allow)?;
+            publish_status_soon(app);
+            Ok(json!({ "ok": true, "allow": allow }))
+        }
         "emergencyStop" => {
             crate::automation::automation_emergency_stop(app.clone())?;
             Ok(json!({ "ok": true }))
@@ -340,7 +348,27 @@ pub async fn pc_status(app: &AppHandle) -> AppResult<Value> {
         "hardware": crate::local_center::local_hardware().unwrap_or(json!({})),
         "notifications": db.notifications(15)?,
         "link": crate::link::enabled(&db),
+        // 5.8.4 (N107): agents, their permission prompts and the plan meters on the phone.
+        "agents": crate::telemetry::agents_snapshot().into_iter().filter(|a| now_ms() - a.updated_at < 6 * 3_600_000).take(20).collect::<Vec<_>>(),
+        "approvals": crate::approvals::agent_permissions(),
+        "approvalsOn": db.setting_get(crate::approvals::SETTING)?.as_deref() == Some("1"),
+        "plans": crate::insights::last_plans(),
     }))
+}
+
+/// 5.8.4 (N107): republish the phone's snapshot now (an approval appeared or was answered),
+/// instead of waiting for the next minute.
+pub fn publish_status_soon(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if !app.state::<Db>().mobile_is_host() {
+            return;
+        }
+        if let Ok(v) = pc_status(&app).await {
+            let _ = app.state::<Db>().setting_set("mobile.pcStatus", &v.to_string());
+            crate::cloud::sync_now(app.clone());
+        }
+    });
 }
 
 /// Handles relayed chats and controls from the phone (host only). Tasks are

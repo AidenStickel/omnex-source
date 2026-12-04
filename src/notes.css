@@ -1,0 +1,87 @@
+/* 5.8.4 (N127): Notes on every device. Neutral Carbon Pro surfaces, one accent. */
+.notes-page .notes-head { gap: 8px; align-items: center; }
+.notes-search { width: 220px; max-width: 40vw; }
+.notes-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 10px; }
+.notes-layout:has(.note-editor) { grid-template-columns: minmax(240px, 1fr) minmax(320px, 1.2fr); }
+.notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; align-content: start; }
+.notes-layout:has(.note-editor) .notes-grid { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.notes-empty { grid-column: 1 / -1; }
+.note-card { text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 12px; cursor: pointer; min-height: 96px; border: 1px solid var(--border); color: inherit; font: inherit; }
+.note-card:hover { border-color: var(--accent-soft); }
+.note-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.note-card-top { gap: 6px; align-items: center; }
+.note-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-pin { color: var(--accent); display: inline-flex; }
+.note-snippet { margin: 0; white-space: pre-wrap; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; font-size: 13px; color: var(--text-muted); }
+.note-editor { display: flex; flex-direction: column; gap: 10px; padding: 14px; align-self: start; position: sticky; top: 0; }
+.note-editor.dropping { outline: 2px dashed var(--accent); outline-offset: -4px; }
+.note-title-input { font-size: 16px; font-weight: 600; }
+.note-body { resize: vertical; min-height: 140px; font: inherit; line-height: 1.5; }
+.note-checklist { display: flex; flex-direction: column; gap: 4px; }
+.note-check { gap: 8px; align-items: center; }
+.note-check.done .input { text-decoration: line-through; color: var(--text-muted); }
+.note-files { display: flex; flex-wrap: wrap; gap: 8px; }
+.note-files:empty { display: none; }
+.note-file { display: flex; align-items: center; gap: 2px; border: 1px solid var(--border); border-radius: 8px; padding: 4px; background: var(--bg-elev); }
+.note-file-open { display: flex; align-items: center; gap: 6px; background: none; border: 0; color: inherit; cursor: pointer; max-width: 220px; text-align: left; }
+.note-file-open span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; }
+.note-file-icon { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }
+.note-actions { gap: 8px; align-items: center; }
+@media (max-width: 900px) {
+  .notes-layout:has(.note-editor) { grid-template-columns: minmax(0, 1fr); }
+  .note-editor { position: static; }
+}
+
+/* 5.8.4 (N130): image previews and queued messages in the chat box. */
+.attach-chip { display: inline-flex; align-items: center; gap: 6px; }
+.attach-thumb { width: 28px; height: 28px; object-fit: cover; border-radius: 5px; }
+.queued-chip { max-width: 100%; }
+
+/* 5.8.4 (N130): Arrange menu (drag to reorder, eye to hide). */
+.nav-arrange-bar { display: flex; justify-content: flex-end; gap: 10px; padding: 2px 10px 0; opacity: .7; }
+.nav-arrange-bar:hover { opacity: 1; }
+.nav-arrange { cursor: grab; user-select: none; }
+.nav-arrange.dragging { opacity: .45; }
+.nav-arrange.is-hidden .grow, .nav-arrange.is-hidden .nav-icon { opacity: .4; text-decoration: line-through; }
+.nav-grip { color: var(--text-muted); font-size: 11px; letter-spacing: -2px; width: 12px; }
+.nav-eye { background: none; border: 0; color: var(--text-muted); cursor: pointer; padding: 2px 4px; display: inline-flex; }
+.nav-eye:hover { color: var(--text); }
+.nav-group.arranging { outline: 1px dashed var(--border); border-radius: 10px; }
+
+/* 5.8.4 (N129): pick up where you left off. */
+.resume-card { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: min(380px, calc(100vw - 36px)); display: flex; flex-direction: column; gap: 6px; padding: 14px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.resume-list { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.since-card { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; margin-bottom: 12px; }
+.since-items { display: flex; flex-wrap: wrap; gap: 8px; }
+.since-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev); color: inherit; cursor: pointer; font: inherit; text-align: left; max-width: 320px; }
+.since-item:hover { border-color: var(--accent-soft); }
+.since-item.k-tasks_failed { border-color: color-mix(in srgb, var(--danger) 45%, var(--border)); }
+.since-detail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 290px; }
+
+/* 5.8.4 (N108): crash reports and performance budgets. */
+.crash-list { margin: 6px 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+.perf-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.badge-ok { border-color: color-mix(in srgb, var(--ok) 50%, var(--border)); }
+.badge-warn { border-color: color-mix(in srgb, var(--danger) 50%, var(--border)); color: var(--danger); }
+
+/* 5.8.4 (N110): account health. */
+.health { display: flex; flex-direction: column; gap: 12px; }
+.health-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.health-table th { text-align: left; font-weight: 500; color: var(--text-muted); padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.health-table td { padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.health-table .chip { margin-left: 6px; }
+.health-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); margin-right: 4px; }
+.health-dot.warning { background: #d4a72c; }
+.health-dot.problem { background: var(--danger); }
+.health-bar { height: 4px; background: var(--bg-elev-2); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+.health-bar span { display: block; height: 100%; background: var(--accent); }
+
+/* 5.8.4: visible reasoning above an answer. */
+.reasoning { border-left: 2px solid var(--border); padding: 2px 0 2px 10px; margin: 0 0 8px; color: var(--text-muted); font-size: 13px; }
+.reasoning summary { cursor: pointer; user-select: none; list-style: none; font-size: 12px; }
+.reasoning summary::-webkit-details-marker { display: none; }
+.reasoning summary::before { content: "›"; display: inline-block; width: 12px; transition: transform .15s ease; }
+.reasoning[open] summary::before { transform: rotate(90deg); }
+.reasoning.live summary { color: var(--accent); }
+.reasoning-text { white-space: pre-wrap; margin-top: 6px; max-height: 320px; overflow: auto; line-height: 1.45; }

@@ -1,0 +1,28 @@
+/* 5.8.4 (N130): smoother motion. Subtle page, panel and popup transitions.
+   Off with Settings -> Reduce motion (data-motion="reduce") or the system setting. */
+@keyframes omx-page-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes omx-pop-in { from { opacity: 0; transform: translateY(-4px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes omx-fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+[data-motion="full"] .content > .page,
+[data-motion="full"] .content > div > .page { animation: omx-page-in .22s cubic-bezier(.2, .7, .2, 1) both; }
+[data-motion="full"] .note-editor,
+[data-motion="full"] .modal,
+[data-motion="full"] .dialog,
+[data-motion="full"] .popover,
+[data-motion="full"] .menu-pop { animation: omx-pop-in .18s cubic-bezier(.2, .7, .2, 1) both; }
+[data-motion="full"] .msg,
+[data-motion="full"] .chip { animation: omx-fade-in .18s ease-out both; }
+[data-motion="full"] .nav-item,
+[data-motion="full"] .btn,
+[data-motion="full"] .card,
+[data-motion="full"] .note-card { transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease, transform .15s ease; }
+[data-motion="full"] .note-card:hover { transform: translateY(-1px); }
+[data-motion="full"] .sidebar { transition: width .2s cubic-bezier(.2, .7, .2, 1); }
+
+[data-motion="reduce"] *, [data-motion="reduce"] *::before, [data-motion="reduce"] *::after {
+  animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}

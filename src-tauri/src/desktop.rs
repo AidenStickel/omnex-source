@@ -16,6 +16,8 @@ use crate::storage::Db;
 pub struct TrayState {
     automation: Mutex<Option<CheckMenuItem<Wry>>>,
     offline: Mutex<Option<CheckMenuItem<Wry>>>,
+    /// 5.8.4 (N131): usage and reset countdown line at the top of the tray menu.
+    usage: Mutex<Option<MenuItem<Wry>>>,
     /// Registered global shortcuts → action name.
     shortcuts: Mutex<Vec<(Shortcut, &'static str)>>,
 }
@@ -70,17 +72,19 @@ pub fn sync_tray(app: &AppHandle) {
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let db = app.state::<Db>();
     let open = MenuItem::with_id(app, "open", "Open Omnex", true, None::<&str>)?;
+    let usage = MenuItem::with_id(app, "usage", "Usage: checking…", false, None::<&str>)?;
     let auto = CheckMenuItem::with_id(app, "automation", "Automation on", true, crate::automation::enabled(&db), None::<&str>)?;
     let stop = MenuItem::with_id(app, "stop", "■ Emergency stop", true, None::<&str>)?;
     let offline = CheckMenuItem::with_id(app, "offline", "Offline mode (block cloud)", true, crate::gateway::offline(&db), None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Omnex", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&open, &sep, &auto, &stop, &offline, &sep2, &quit])?;
+    let menu = Menu::with_items(app, &[&usage, &open, &sep, &auto, &stop, &offline, &sep2, &quit])?;
     {
         let st = app.state::<TrayState>();
         *st.automation.lock().unwrap_or_else(|p| p.into_inner()) = Some(auto.clone());
         *st.offline.lock().unwrap_or_else(|p| p.into_inner()) = Some(offline.clone());
+        *st.usage.lock().unwrap_or_else(|p| p.into_inner()) = Some(usage.clone());
     }
     let mut builder = TrayIconBuilder::with_id("omnex")
         .tooltip("Omnex")
@@ -380,6 +384,18 @@ pub fn window_fullscreen(app: AppHandle, window: tauri::WebviewWindow, on: Optio
     Ok(next)
 }
 
+/// 5.8.4 (N131): shows each AI's fullest limit and its reset countdown in the tray tooltip and menu.
+pub fn set_usage_line(app: &AppHandle, lines: &[String]) {
+    let text = if lines.is_empty() { "Usage: no live numbers yet".to_string() } else { lines.join("  ·  ") };
+    if let Some(item) = app.state::<TrayState>().usage.lock().unwrap_or_else(|p| p.into_inner()).as_ref() {
+        let _ = item.set_text(&text);
+    }
+    if let Some(tray) = app.tray_by_id("omnex") {
+        let tip = if lines.is_empty() { "Omnex".to_string() } else { format!("Omnex\n{}", lines.join("\n")) };
+        let _ = tray.set_tooltip(Some(tip));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -406,3 +422,4 @@ mod tests {
         assert!(b.ends_with("Omnex.app"));
     }
 }
+

@@ -1,6 +1,8 @@
 import { GlassRing } from "./GlassRing";
 import { NotifyButtons } from "./NotifyButtons";
-import { HUBS, NEWS_HUB, visibleHubs } from "../lib/hubs";
+import { useState } from "react";
+import { ALWAYS_SHOWN, arrangeHubs, hiddenSet, HUBS, NEWS_HUB, visibleHubs } from "../lib/hubs";
+import { useSettings } from "../lib/settings";
 import { TourButton } from "./Tour";
 import { MenuUsage, SPACE_COLOR, SPACE_INFO, SpaceTiles, useInboxUnread, WorkspaceSwitcher } from "./MenuExtras";
 import { NavGlyph } from "./NavGlyph";
@@ -32,6 +34,7 @@ export type Page =
   | "server"
   | "workflows"
   | "documents"
+  | "notes"
   | "images"
   | "profile";
 
@@ -54,9 +57,10 @@ export interface NavProps {
 }
 
 /** All destinations for the current mode, including What's New and the hidden developer page. */
-export function allNav(devMode: boolean, advanced = true) {
+export function allNav(devMode: boolean, advanced = true, menu?: { order: string; hidden: string }) {
+  const hubs = menu ? arrangeHubs(visibleHubs(advanced), menu.order, menu.hidden) : visibleHubs(advanced);
   const items: { id: Page; label: string; icon: string }[] = [
-    ...visibleHubs(advanced).map(({ id, label, icon }) => ({ id, label, icon })),
+    ...hubs.map(({ id, label, icon }) => ({ id, label, icon })),
     { id: NEWS_HUB.id, label: NEWS_HUB.label, icon: NEWS_HUB.icon },
   ];
   if (devMode) items.push({ id: "developer", label: "Developer tools", icon: "⌘" });
@@ -86,8 +90,52 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
   const rail = props.variant === "rail";
   const extra: { id: Page; label: string; icon: string }[] = [{ id: NEWS_HUB.id, label: NEWS_HUB.label, icon: NEWS_HUB.icon }];
   if (props.devMode) extra.push({ id: "developer", label: "Developer tools", icon: "⌘" });
-  const main = visibleHubs(props.advanced);
+  const { settings, set } = useSettings();
+  // 5.8.4 (N130): your own menu order and hidden pages (Arrange menu).
+  const [arranging, setArranging] = useState(false);
+  const [dragId, setDragId] = useState<Page | null>(null);
+  const main = arrangeHubs(visibleHubs(props.advanced), settings.menuOrder, settings.menuHidden, arranging);
+  const hidden = hiddenSet(settings.menuHidden);
   const inboxUnread = useInboxUnread();
+  const moveTo = (from: Page, to: Page) => {
+    if (from === to) return;
+    const ids = main.map((h) => h.id);
+    const a = ids.indexOf(from);
+    const b = ids.indexOf(to);
+    if (a < 0 || b < 0) return;
+    ids.splice(b, 0, ...ids.splice(a, 1));
+    void set("menuOrder", JSON.stringify(ids));
+  };
+  const toggleHidden = (id: Page) => {
+    const next = new Set(hidden);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    void set("menuHidden", JSON.stringify([...next]));
+  };
+  const arrangeRow = (n: { id: Page; label: string; icon: string }) => (
+    <div
+      key={n.id}
+      className={"nav-item nav-arrange" + (hidden.has(n.id) ? " is-hidden" : "") + (dragId === n.id ? " dragging" : "")}
+      draggable
+      onDragStart={(e) => { setDragId(n.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", n.id); }}
+      onDragOver={(e) => { e.preventDefault(); if (dragId) moveTo(dragId, n.id); }}
+      onDragEnd={() => setDragId(null)}
+      title="Drag to move"
+    >
+      <span className="nav-grip" aria-hidden>⋮⋮</span>
+      <span className="nav-icon" aria-hidden><NavGlyph id={n.id} glyph={n.icon} /></span>
+      <span className="grow">{n.label}</span>
+      {ALWAYS_SHOWN.includes(n.id) ? (
+        <span className="nav-eye muted" title="Always shown">·</span>
+      ) : (
+        <button className="nav-eye" onClick={() => toggleHidden(n.id)} aria-pressed={!hidden.has(n.id)} title={hidden.has(n.id) ? "Show in the menu" : "Hide from the menu"} aria-label={hidden.has(n.id) ? `Show ${n.label}` : `Hide ${n.label}`}>
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            {hidden.has(n.id) ? <><path d="M3 3l18 18" /><path d="M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.2 3.9" /><path d="M6.6 6.6A17 17 0 0 0 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6" /></> : <><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>}
+          </svg>
+        </button>
+      )}
+    </div>
+  );
 
   const item = (n: { id: Page; label: string; icon: string }, idx?: number) => (
     <button
@@ -136,7 +184,17 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
       {rail && props.onToggleCollapse && <button className="menu-toggle" onClick={props.onToggleCollapse} title="Expand menu (Ctrl+B)" aria-label="Expand menu">»</button>}
       {!rail && <WorkspaceSwitcher offline={props.offline} onToggleOffline={props.onToggleOffline} onNavigate={props.onNavigate} />}
       {!rail && <SpaceTiles page={props.page} onNavigate={props.onNavigate} />}
-      <div className="nav-group">{main.map((n, i) => item(n, i))}</div>
+      <div className={"nav-group" + (arranging ? " arranging" : "")}>
+        {arranging ? main.map(arrangeRow) : main.map((n, i) => item(n, i))}
+        {!rail && (
+          <div className="nav-arrange-bar">
+            {arranging && <button className="link-btn small" onClick={() => { void set("menuOrder", ""); void set("menuHidden", ""); }} title="Standard order, nothing hidden">Reset</button>}
+            <button className="link-btn small" onClick={() => setArranging((a) => !a)} title={arranging ? "Finish arranging" : "Drag to reorder the menu and hide pages you don't use"}>
+              {arranging ? "Done" : "Arrange menu"}
+            </button>
+          </div>
+        )}
+      </div>
       <div className="nav-group nav-bottom">
         {!rail && <MenuUsage offline={props.offline} onNavigate={props.onNavigate} />}
         <NotifyButtons vertical={rail} />
@@ -164,6 +222,8 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
 
 /** Bento Board (#10): logo + nav pills across the top. */
 export function TopNav(props: NavProps) {
+  const { settings } = useSettings();
+  const menu = { order: settings.menuOrder, hidden: settings.menuHidden };
   return (
     <nav className="topnav" aria-label="Main">
       <div className="topnav-brand" title={`Omnex v${props.version}`}>
@@ -171,7 +231,7 @@ export function TopNav(props: NavProps) {
         <span>Omnex</span>
       </div>
       <div className="topnav-items">
-        {allNav(props.devMode, props.advanced).map((n, i) => (
+        {allNav(props.devMode, props.advanced, menu).map((n, i) => (
           <button
             key={n.id}
             className={"pill" + (props.page === n.id ? " active" : "")}

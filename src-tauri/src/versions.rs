@@ -50,8 +50,11 @@ pub fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
 
 /// Database schema each released version writes (from git history), for versions without source here.
 pub fn known_schema(v: &str) -> Option<i64> {
-    let (a, b, _) = parse_version(v)?;
+    let (a, b, c) = parse_version(v)?;
     match (a, b) {
+        // 5.8.4 added Notes (schema 17); 5.8.0 to 5.8.3 used 16.
+        (5, 8) if c >= 4 => Some(17),
+        (5, 8) => Some(16),
         (5, 2) | (5, 3) => Some(12),
         (5, 4) | (5, 5) => Some(13),
         (5, 6) => Some(14),
@@ -512,11 +515,19 @@ mod tests {
         let q = copy.to_string_lossy().replace('\'', "''");
         db.with_conn(|c| { c.execute_batch(&format!("VACUUM INTO '{q}'"))?; Ok(()) }).unwrap();
         let latest = crate::storage::schema_latest();
+        let has = |c: &rusqlite::Connection, name: &str| c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE name=?1", [name], |r| r.get::<_, i64>(0)).unwrap();
+        // 5.8.4: Notes go first.
+        take_back(&copy, latest).unwrap();
+        take_back(&copy, latest - 1).unwrap();
+        let c = rusqlite::Connection::open(&copy).unwrap();
+        assert_eq!(has(&c, "notes"), 0, "the 5.8.4 Notes tables are gone");
+        assert_eq!(has(&c, "message_versions"), 1, "5.8 is untouched");
+        drop(c);
+        let latest = latest - 1;
         take_back(&copy, latest - 1).unwrap();
         let c = rusqlite::Connection::open(&copy).unwrap();
         let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
         assert_eq!(v, latest - 1);
-        let has = |c: &rusqlite::Connection, name: &str| c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE name=?1", [name], |r| r.get::<_, i64>(0)).unwrap();
         assert_eq!(has(&c, "message_versions"), 0, "the 5.8 table is gone");
         assert_eq!(has(&c, "metric_raw"), 1, "everything older stays");
         let cols: i64 = c.query_row("SELECT COUNT(*) FROM pragma_table_info('conversations') WHERE name IN ('temporary','about_off','thinking')", [], |r| r.get(0)).unwrap();

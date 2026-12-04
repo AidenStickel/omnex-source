@@ -51,6 +51,12 @@ mod docker_app;
 mod fleet;
 mod autopilot;
 mod docs;
+mod notes;
+mod health;
+mod channels;
+mod watchdog;
+mod guards;
+mod resume;
 mod images;
 mod speech;
 mod workflows;
@@ -71,6 +77,7 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    channels::mark_launch();
     tauri::Builder::default()
         // 5.8 (N54): artifact previews, served with their own strict security policy (artifacts.rs).
         .register_uri_scheme_protocol("artifact", |_ctx, req| artifacts::serve(req.uri().path()))
@@ -94,6 +101,7 @@ pub fn run() {
             let _ = db.purge_temporary(None); // 5.8 (N57): temporary chats never outlive the session
             db.audit("app.start", &format!("v{} (recovered {recovered} interrupted streams)", app.package_info().version))?;
             accounts::load(&db)?;
+            resume::on_start(&db);
             app.manage(db);
             app.manage(gateway::Streams::default());
             app.manage(gateway::ModelCache::default());
@@ -101,6 +109,7 @@ pub fn run() {
             app.manage(desktop::TrayState::default());
             app.manage(cloud::Cloud::default());
             notify::init(app.handle());
+            channels::init(app.handle());
             providers::tuning::load(&app.state::<storage::Db>());
             automation::start(app.handle().clone());
             session_sync::start(app.handle().clone());
@@ -123,7 +132,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            plan_usage::plan_usage, plan_usage::ai_accounts, live_usage::live_usage, metrics::metrics_sources, metrics::metrics_series, metrics::metrics_totals, telemetry::telemetry_status, telemetry::telemetry_connect, telemetry::agents_live, insights::plan_pace, insights::reset_remind, insights::reset_reminders, insights::local_live, insights::voice_credits, insights::plan_value, insights::metrics_export, insights::model_list_price, versions::versions_list, versions::versions_add_folder, versions::version_launch, versions::versions_github, versions::version_download, versions::version_install, versions::version_forget_data, versions::versions_open_folder, versions::version_test_info, elevenlabs::el_status, elevenlabs::el_voices, elevenlabs::el_voice_settings, elevenlabs::el_voice_settings_save, elevenlabs::el_voice_edit, elevenlabs::el_voice_delete, elevenlabs::el_models, elevenlabs::el_tts, elevenlabs::el_design, elevenlabs::el_design_save, elevenlabs::el_pick_audio, elevenlabs::el_save_recording, elevenlabs::el_clone, elevenlabs::el_library, elevenlabs::el_library_add, elevenlabs::el_sts, elevenlabs::el_sfx, elevenlabs::el_isolate, elevenlabs::el_transcribe, elevenlabs::el_history, elevenlabs::el_history_audio, elevenlabs::el_save_as, elevenlabs::el_open_folder, elevenlabs::el_preview, elevenlabs::el_open_site, elevenlabs::el_connect_start, elevenlabs::el_connect_stop, elevenlabs::el_permissions_refresh, github::github_accounts_info, github::github_open_token_page, accounts::connection_account_rename, accounts::cli_sign_out, workbench::workbench_folder_get, workbench::workbench_folder_pick, workbench::workbench_folder_clear, workbench::term_open, workbench::term_write, workbench::term_resize, workbench::term_close, workbench::changes_list, workbench::changes_diff, workbench::changes_revert, workbench::files_for_chat, workbench::file_open, workbench::file_preview, workbench::browser_show, workbench::browser_hide, workbench::browser_nav, studio::studio_review, studio::studio_preview, studio::studio_files, studio::studio_read, studio::studio_git, studio::studio_propose, studio::studio_decide, studio::studio_search, mobile::mobile_status, mobile::mobile_set_host, mobile::mobile_open_download, local_center::local_catalog_search, hf_hub::hf_browse, hf_hub::hf_model, hf_hub::hf_open_window, skills::skills_search, skills::skills_key_status, skills::skills_key_set, skills::skill_detail, skills::skill_install, skills::skill_remove, skills::skills_installed, skills::skill_open, handoff::handoff_import, handoff::handoff_forget, handoff::handoff_list, handoff::handoff_context, installs::installs_status, installs::installs_open, mobile::mobile_link_status, mobile::mobile_link_set, mobile::mobile_ntfy_setup, mobile::mobile_ntfy_test, docker_app::docker_app_status, docker_app::docker_app_set_autostart, docker_app::docker_app_start, fleet::fleet_status, notify::briefing_notify, autopilot::autopilot_start, autopilot::autopilot_list, autopilot::autopilot_stop, workflows::workflow_templates, workflows::workflow_run, workflows::workflow_list, workflows::workflow_save, workflows::workflow_delete, workflows::workflow_run_saved, docs::doc_list, docs::doc_get, docs::doc_save, docs::doc_delete, docs::doc_ai, docs::doc_export, images::image_engines, images::image_generate, images::image_recent, images::image_open_folder, speech::speech_status, speech::speech_transcribe, fleet::fleet_request_update, fleet::fleet_mark_handled,
+            plan_usage::plan_usage, plan_usage::ai_accounts, live_usage::live_usage, metrics::metrics_sources, metrics::metrics_series, metrics::metrics_totals, telemetry::telemetry_status, telemetry::telemetry_connect, telemetry::agents_live, insights::plan_pace, insights::reset_remind, insights::reset_reminders, insights::local_live, insights::voice_credits, insights::plan_value, insights::metrics_export, insights::model_list_price, versions::versions_list, versions::versions_add_folder, versions::version_launch, versions::versions_github, versions::version_download, versions::version_install, versions::version_forget_data, versions::versions_open_folder, versions::version_test_info, elevenlabs::el_status, elevenlabs::el_voices, elevenlabs::el_voice_settings, elevenlabs::el_voice_settings_save, elevenlabs::el_voice_edit, elevenlabs::el_voice_delete, elevenlabs::el_models, elevenlabs::el_tts, elevenlabs::el_design, elevenlabs::el_design_save, elevenlabs::el_pick_audio, elevenlabs::el_save_recording, elevenlabs::el_clone, elevenlabs::el_library, elevenlabs::el_library_add, elevenlabs::el_sts, elevenlabs::el_sfx, elevenlabs::el_isolate, elevenlabs::el_transcribe, elevenlabs::el_history, elevenlabs::el_history_audio, elevenlabs::el_save_as, elevenlabs::el_open_folder, elevenlabs::el_preview, elevenlabs::el_open_site, elevenlabs::el_connect_start, elevenlabs::el_connect_stop, elevenlabs::el_permissions_refresh, github::github_accounts_info, github::github_open_token_page, accounts::connection_account_rename, accounts::cli_sign_out, workbench::workbench_folder_get, workbench::workbench_folder_pick, workbench::workbench_folder_clear, workbench::term_open, workbench::term_write, workbench::term_resize, workbench::term_close, workbench::changes_list, workbench::changes_diff, workbench::changes_revert, workbench::files_for_chat, workbench::file_open, workbench::file_preview, workbench::browser_show, workbench::browser_hide, workbench::browser_nav, studio::studio_review, studio::studio_preview, studio::studio_files, studio::studio_read, studio::studio_git, studio::studio_propose, studio::studio_decide, studio::studio_search, mobile::mobile_status, mobile::mobile_set_host, mobile::mobile_open_download, local_center::local_catalog_search, hf_hub::hf_browse, hf_hub::hf_model, hf_hub::hf_open_window, skills::skills_search, skills::skills_key_status, skills::skills_key_set, skills::skill_detail, skills::skill_install, skills::skill_remove, skills::skills_installed, skills::skill_open, handoff::handoff_import, handoff::handoff_forget, handoff::handoff_list, handoff::handoff_context, installs::installs_status, installs::installs_open, mobile::mobile_link_status, mobile::mobile_link_set, mobile::mobile_ntfy_setup, mobile::mobile_ntfy_test, docker_app::docker_app_status, docker_app::docker_app_set_autostart, docker_app::docker_app_start, fleet::fleet_status, notify::briefing_notify, autopilot::autopilot_start, autopilot::autopilot_list, autopilot::autopilot_stop, workflows::workflow_templates, workflows::workflow_run, workflows::workflow_list, workflows::workflow_save, workflows::workflow_delete, workflows::workflow_run_saved, channels::update_channel_get, channels::update_channel_set, channels::update_check_channel, channels::update_install_channel, channels::crash_reports, channels::crash_reports_set, channels::crash_report_js, channels::crash_reports_clear, channels::crash_reports_email, channels::perf_ready, channels::perf_status, health::account_health, watchdog::watchdog_check, watchdog::watchdog_fix, resume::session_save, resume::session_resume_info, resume::session_resume_dismiss, resume::since_last_visit, resume::since_last_visit_seen, notes::notes_list, notes::note_save, notes::note_delete, notes::note_attach, notes::note_attach_paths, notes::note_file_remove, notes::note_file_open, notes::note_file_preview, docs::doc_list, docs::doc_get, docs::doc_save, docs::doc_delete, docs::doc_ai, docs::doc_export, images::image_engines, images::image_generate, images::image_recent, images::image_open_folder, speech::speech_status, speech::speech_transcribe, fleet::fleet_request_update, fleet::fleet_mark_handled,
             github::github_connect,
             github::github_disconnect,
             github::github_account,
@@ -204,7 +213,7 @@ pub fn run() {
             gateway::cli_install,
             gateway::offline_set,
             attachments::attachments_pick,
-            attachments::attachments_from_paths,
+            attachments::attachments_from_paths, attachments::attachment_preview,
             attachments::attachment_from_bytes,
             attachments::attachment_discard,
             projects::project_list,
@@ -342,6 +351,12 @@ pub fn run() {
             catalog::preset_list,
             catalog::preset_apply,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Omnex");
+        .build(tauri::generate_context!())
+        .expect("error while running Omnex")
+        .run(|app, event| {
+            // 5.8.4 (N129): a normal quit marks the session closed (see resume.rs).
+            if let tauri::RunEvent::Exit = event {
+                resume::on_exit(app);
+            }
+        });
 }

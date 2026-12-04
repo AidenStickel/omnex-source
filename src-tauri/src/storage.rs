@@ -444,6 +444,43 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE conversations ADD COLUMN about_off INTEGER NOT NULL DEFAULT 0;
     ALTER TABLE conversations ADD COLUMN thinking TEXT NOT NULL DEFAULT '';
     "#,
+    // 5.8.4 (N127): Notes on every device, with a checklist, pins and attached files (both synced).
+    r#"
+    CREATE TABLE notes (
+        id          TEXT PRIMARY KEY,
+        title       TEXT NOT NULL DEFAULT '',
+        body        TEXT NOT NULL DEFAULT '',
+        items       TEXT NOT NULL DEFAULT '[]',
+        pinned      INTEGER NOT NULL DEFAULT 0,
+        device      TEXT NOT NULL DEFAULT '',
+        created_at  INTEGER NOT NULL,
+        updated_at  INTEGER NOT NULL
+    );
+    CREATE INDEX idx_notes_updated ON notes(updated_at);
+    CREATE TABLE note_files (
+        id          TEXT PRIMARY KEY,
+        note_id     TEXT NOT NULL,
+        name        TEXT NOT NULL,
+        mime        TEXT NOT NULL DEFAULT '',
+        size        INTEGER NOT NULL DEFAULT 0,
+        path        TEXT NOT NULL DEFAULT '',
+        created_at  INTEGER NOT NULL
+    );
+    CREATE INDEX idx_note_files_note ON note_files(note_id);
+    -- 5.8.4: the AI's visible reasoning for an answer (shown folded above it).
+    ALTER TABLE messages ADD COLUMN reasoning TEXT;
+    -- 5.8.4 (N108): opt-in crash reports from your devices (no message content; synced so every device lists them).
+    CREATE TABLE crash_reports (
+        id          TEXT PRIMARY KEY,
+        device      TEXT NOT NULL DEFAULT '',
+        version     TEXT NOT NULL DEFAULT '',
+        os          TEXT NOT NULL DEFAULT '',
+        kind        TEXT NOT NULL DEFAULT 'app',
+        message     TEXT NOT NULL DEFAULT '',
+        location    TEXT NOT NULL DEFAULT '',
+        created_at  INTEGER NOT NULL
+    );
+    "#,
 ];
 
 /// The schema version this build writes (one per migration).
@@ -454,7 +491,7 @@ pub fn schema_latest() -> i64 {
 /// 5.7 (N123): how to take a copy of the database back one schema version, for running an older Omnex
 /// on a copy of today's data. Only migrations that purely add tables can be undone here; older ones
 /// fall back to the newest compatible backup. Key: the schema version being undone.
-pub const UNDO: &[(i64, &str)] = &[(16, "DROP TRIGGER IF EXISTS sync_conversations_ai; DROP TRIGGER IF EXISTS sync_conversations_au; DROP TRIGGER IF EXISTS sync_conversations_ad; DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; DROP TRIGGER IF EXISTS sync_attachments_ai; DROP TRIGGER IF EXISTS sync_attachments_au; DROP TRIGGER IF EXISTS sync_attachments_ad; DROP TABLE IF EXISTS message_versions; DELETE FROM conversations WHERE temporary = 1; ALTER TABLE conversations DROP COLUMN temporary; ALTER TABLE conversations DROP COLUMN about_off; ALTER TABLE conversations DROP COLUMN thinking;"), (15, "DROP TABLE IF EXISTS metric_raw; DROP TABLE IF EXISTS metric_min; DROP TABLE IF EXISTS metric_hour; DROP TABLE IF EXISTS metric_state;")];
+pub const UNDO: &[(i64, &str)] = &[(17, "DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; ALTER TABLE messages DROP COLUMN reasoning; DROP TRIGGER IF EXISTS sync_notes_ai; DROP TRIGGER IF EXISTS sync_notes_au; DROP TRIGGER IF EXISTS sync_notes_ad; DROP TRIGGER IF EXISTS sync_note_files_ai; DROP TRIGGER IF EXISTS sync_note_files_au; DROP TRIGGER IF EXISTS sync_note_files_ad; DROP TRIGGER IF EXISTS sync_crash_reports_ai; DROP TRIGGER IF EXISTS sync_crash_reports_au; DROP TRIGGER IF EXISTS sync_crash_reports_ad; DROP TABLE IF EXISTS crash_reports; DROP TABLE IF EXISTS note_files; DROP TABLE IF EXISTS notes;"), (16, "DROP TRIGGER IF EXISTS sync_conversations_ai; DROP TRIGGER IF EXISTS sync_conversations_au; DROP TRIGGER IF EXISTS sync_conversations_ad; DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; DROP TRIGGER IF EXISTS sync_attachments_ai; DROP TRIGGER IF EXISTS sync_attachments_au; DROP TRIGGER IF EXISTS sync_attachments_ad; DROP TABLE IF EXISTS message_versions; DELETE FROM conversations WHERE temporary = 1; ALTER TABLE conversations DROP COLUMN temporary; ALTER TABLE conversations DROP COLUMN about_off; ALTER TABLE conversations DROP COLUMN thinking;"), (15, "DROP TABLE IF EXISTS metric_raw; DROP TABLE IF EXISTS metric_min; DROP TABLE IF EXISTS metric_hour; DROP TABLE IF EXISTS metric_state;")];
 
 /// File that tells the next start to begin with an empty database.
 pub const RESET_MARKER: &str = "reset-on-start";
@@ -521,6 +558,8 @@ pub struct Message {
     pub output_tokens: Option<i64>,
     pub cost_usd: Option<f64>,
     pub attachments: Vec<crate::attachments::AttachmentInfo>,
+    /// 5.8.4: what the AI thought before answering, when the model shares it.
+    pub reasoning: Option<String>,
 }
 
 impl Message {
@@ -539,6 +578,7 @@ impl Message {
             output_tokens: None,
             cost_usd: None,
             attachments: vec![],
+            reasoning: None,
         }
     }
 }
@@ -803,11 +843,18 @@ impl Db {
 
     // ---------- messages ----------
 
+    /// 5.8.4: keeps the reasoning shown while the answer streamed.
+    pub fn message_set_reasoning(&self, id: &str, reasoning: &str) -> AppResult<()> {
+        let text: String = reasoning.chars().take(100_000).collect();
+        self.conn().execute("UPDATE messages SET reasoning = ?2 WHERE id = ?1", rusqlite::params![id, text])?;
+        Ok(())
+    }
+
     pub fn messages(&self, conversation_id: &str) -> AppResult<Vec<Message>> {
         let c = self.conn();
         let mut st = c.prepare(
             "SELECT id, conversation_id, role, content, status, error, provider_id, model, created_at,
-                    input_tokens, output_tokens, cost_usd
+                    input_tokens, output_tokens, cost_usd, reasoning
              FROM messages WHERE conversation_id = ?1 ORDER BY created_at, rowid",
         )?;
         let mut rows = st
@@ -826,6 +873,7 @@ impl Db {
                     output_tokens: r.get(10)?,
                     cost_usd: r.get(11)?,
                     attachments: vec![],
+                    reasoning: r.get(12)?,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;

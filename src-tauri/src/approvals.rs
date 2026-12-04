@@ -70,12 +70,14 @@ pub async fn request(app: &AppHandle, ev: &Value, account: &str) -> String {
         g.insert(p.id.clone(), (p.clone(), Some(tx)));
     }
     let _ = app.emit(CHANGED, ());
+    crate::mobile::publish_status_soon(app);
     crate::notify::push("agent_waiting", &format!("Claude Code wants to use {}", p.tool), &format!("{} · Allow or Deny in Omnex's Inbox.", p.summary), Some("claude-cli"), None);
     let out = tokio::time::timeout(std::time::Duration::from_secs(WAIT_SECS), rx).await;
     if let Ok(mut g) = PENDING.lock() {
         g.remove(&p.id);
     }
     let _ = app.emit(CHANGED, ());
+    crate::mobile::publish_status_soon(app);
     match out {
         Ok(Ok(allow)) => decision_json(allow).to_string(),
         _ => String::new(), // no answer: Claude Code asks in the terminal

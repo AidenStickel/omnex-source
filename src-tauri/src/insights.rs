@@ -69,6 +69,11 @@ fn paces(db: &Db, plans: &[PlanUsage]) -> Vec<Pace> {
 
 static LAST_PLANS: LazyLock<Mutex<Vec<PlanUsage>>> = LazyLock::new(|| Mutex::new(Vec::new()));
 
+/// 5.8.4 (N107): the newest plan meters (for the phone's status snapshot).
+pub fn last_plans() -> Vec<PlanUsage> {
+    LAST_PLANS.lock().map(|g| g.clone()).unwrap_or_default()
+}
+
 /// Pace and forecast for each plan window of the accounts in use.
 #[tauri::command]
 pub fn plan_pace(db: State<'_, Db>) -> Vec<Pace> {

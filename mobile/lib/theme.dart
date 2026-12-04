@@ -47,19 +47,38 @@ OmnexPalette paletteFor(String? raw) {
   return palettes[id] ?? palettes['carbon']!;
 }
 
+/// 5.8.4: Carbon Pro on the phone matches the desktop: hairline borders, tighter corners, flat bars.
+const carbonLine = Color(0xFF2A2A2A);
+
 ThemeData themeFor(OmnexPalette p) {
   final scheme = ColorScheme.fromSeed(seedColor: p.accentDeep, brightness: p.brightness, surface: p.bg, primary: p.accent);
+  final carbon = p.id == 'carbon';
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: p.bg,
     appBarTheme: AppBarTheme(backgroundColor: p.bg, foregroundColor: p.text, elevation: 0, scrolledUnderElevation: 0),
-    cardTheme: CardThemeData(color: p.panel, elevation: 0, margin: const EdgeInsets.symmetric(vertical: 6)),
+    cardTheme: CardThemeData(
+      color: p.panel,
+      elevation: 0,
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      shape: carbon ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(10), side: const BorderSide(color: carbonLine)) : null,
+    ),
+    dividerColor: carbon ? carbonLine : null,
+    outlinedButtonTheme: carbon
+        ? OutlinedButtonThemeData(style: OutlinedButton.styleFrom(side: const BorderSide(color: carbonLine), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))))
+        : null,
+    filledButtonTheme: carbon ? FilledButtonThemeData(style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)))) : null,
+    chipTheme: carbon ? ChipThemeData(side: const BorderSide(color: carbonLine), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))) : null,
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: p.panel,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
     ),
-    navigationBarTheme: NavigationBarThemeData(backgroundColor: p.panel, indicatorColor: p.accent.withValues(alpha: 0.3)),
+    navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: carbon ? p.bg : p.panel,
+        indicatorColor: p.accent.withValues(alpha: carbon ? 0.16 : 0.3),
+        surfaceTintColor: Colors.transparent,
+        elevation: 0),
     textTheme: ThemeData(brightness: p.brightness).textTheme.apply(bodyColor: p.text, displayColor: p.text),
   );
 }

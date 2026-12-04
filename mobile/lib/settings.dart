@@ -2,6 +2,7 @@
 // and mode, notifications and account.
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'hub.dart';
@@ -23,6 +24,7 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   Release? _latest;
   String? _updateMsg, _fleetMsg, _server;
+  bool _voiceAutoSend = true;
   bool _checking = false;
   double? _progress;
   List<FleetDevice> _devices = [];
@@ -37,6 +39,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
     Updates.deviceName().then((n) => _name.text = n);
     ServerConfig.load().then((c) => setState(() => _server = c.url));
+    SharedPreferences.getInstance().then((p) => setState(() => _voiceAutoSend = p.getBool('voice.autoSend') ?? true));
   }
 
   Future<void> _check() async {
@@ -135,6 +138,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 leading: Icon(d.platform == 'android' ? Icons.phone_android : Icons.computer, color: newer(newest, d.version) ? warn : ok),
                 title: Text('${d.name}${d.me ? ' (this phone)' : ''}'),
                 subtitle: Text('${platformLabel(d.platform)} · ${d.version} · seen ${agoText(d.at)}'),
+                // 5.8.4 (N50): update one computer from the phone (it installs with its own signed updater).
+                trailing: !d.me && d.platform != 'android' && newer(newest, d.version)
+                    ? TextButton(onPressed: () => _updateAll(newest, [d]), child: Text('Update to $newest'))
+                    : null,
               ),
             if (_devices.isEmpty) const Padding(padding: EdgeInsets.all(14), child: Muted('No devices have reported a version yet.')),
             if (_fleetMsg != null) Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 8), child: Muted(_fleetMsg!)),
@@ -162,6 +169,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
               await hub.checkFleet();
               _loadFleet();
             },
+          ),
+        ),
+
+        // ------------------------------------------------ voice (5.8.4)
+        const SectionTitle('Voice'),
+        Card(
+          child: SwitchListTile(
+            value: _voiceAutoSend,
+            onChanged: (v) async {
+              (await SharedPreferences.getInstance()).setBool('voice.autoSend', v);
+              setState(() => _voiceAutoSend = v);
+            },
+            title: const Text('Send voice messages when I let go'),
+            subtitle: const Text('Hold the mic in Chat, speak, and let go: your words go straight to the AI on your PC. Off: they wait in the message box.'),
           ),
         ),
 

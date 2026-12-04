@@ -60,6 +60,15 @@ pub struct FleetStatus {
     handled: i64,
 }
 
+/// 5.8.4: every device's published entry (id, {name, version, platform, at}).
+pub fn devices(db: &Db) -> Vec<(String, Value)> {
+    db.settings_with_prefix(DEVICE_PREFIX)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(k, v)| Some((k.strip_prefix(DEVICE_PREFIX)?.to_string(), serde_json::from_str(&v).ok()?)))
+        .collect()
+}
+
 #[tauri::command]
 pub fn fleet_status(app: AppHandle) -> AppResult<FleetStatus> {
     let _ = publish(&app);

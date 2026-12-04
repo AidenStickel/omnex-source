@@ -103,6 +103,11 @@ fn config(db: &Db) -> Option<Config> {
     Some(Config { url: url.trim_end_matches('/').to_string(), anon })
 }
 
+/// 5.8.4: the sync server address in use (for the watchdog).
+pub fn server_url(db: &Db) -> String {
+    config(db).map(|c| c.url).unwrap_or_default()
+}
+
 fn check_url(url: &str) -> AppResult<()> {
     let u = reqwest::Url::parse(url).map_err(|_| AppError::Invalid("That is not a valid server address.".into()))?;
     let local = matches!(u.host_str(), Some("localhost") | Some("127.0.0.1"));
@@ -1129,10 +1134,14 @@ async fn pull(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
     let (att, snap) = (data_dir.join("attachments"), data_dir.join("snapshots"));
     let _ = std::fs::create_dir_all(&att);
     let _ = std::fs::create_dir_all(&snap);
+    let notes_dir = data_dir.join("note-files");
+    let _ = std::fs::create_dir_all(&notes_dir);
     let fix = |tbl: &str, key: &str, m: &mut serde_json::Map<String, Value>| {
         let p = match tbl {
             "attachments" => att.join(format!("synced-{key}")),
             "snapshots" => snap.join(format!("{key}.omnex.json")),
+            // 5.8.4: files attached to notes keep their name so they open in the right app.
+            "note_files" => notes_dir.join(format!("{key}-{}", crate::notes::safe_name(m.get("name").and_then(Value::as_str).unwrap_or("file")))),
             _ => return,
         };
         m.insert("path".into(), Value::String(p.display().to_string()));
@@ -1193,7 +1202,7 @@ async fn push(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
             break;
         }
         read_json(authed(http().post(format!("{}/rest/v1/rpc/omnex_push", cfg.url)), cfg, s).json(&json!({ "rows": rows })).send().await.map_err(net)?).await?;
-        for r in rows.iter().filter(|r| r.tbl == "attachments" || r.tbl == "snapshots") {
+        for r in rows.iter().filter(|r| r.tbl == "attachments" || r.tbl == "snapshots" || r.tbl == "note_files") {
             let obj = format!("{}/storage/v1/object/{BUCKET}/{}", cfg.url, object_path(&s.user_id, &r.tbl, &r.key));
             if r.deleted {
                 let _ = authed(http().delete(obj), cfg, s).send().await;
@@ -1263,6 +1272,7 @@ async fn run_once(app: &AppHandle) {
     {
         let _ = app.emit("omnex://conversations-changed", json!({}));
         let _ = app.emit("omnex://settings-changed", ());
+        let _ = app.emit(crate::notes::CHANGED, ());
     }
     // Only tell the UI when something happened or the state changed (cycles run every few seconds).
     let after = cloud.status();

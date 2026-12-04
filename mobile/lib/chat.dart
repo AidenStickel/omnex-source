@@ -87,7 +87,11 @@ class _ChatTabState extends State<ChatTab> {
 
 class ChatScreen extends StatefulWidget {
   final Map<String, dynamic>? conversation;
-  const ChatScreen({super.key, this.conversation});
+  /// 5.8.4: text to start with (a shared link or text, or "Chat about this note").
+  final String? initialText;
+  /// 5.8.4: a picture shared from another app, attached to the first message.
+  final ({String name, String data})? initialPhoto;
+  const ChatScreen({super.key, this.conversation, this.initialText, this.initialPhoto});
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -139,6 +143,11 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _talkStop() async {
     await _speech.stop();
     if (mounted) setState(() => _listening = false);
+    // 5.8.4 (N128): voice messages. Letting go sends what you said (Settings → Voice to turn off).
+    final p = await SharedPreferences.getInstance();
+    if (!(p.getBool('voice.autoSend') ?? true)) return;
+    await Future.delayed(const Duration(milliseconds: 500)); // the last words arrive just after stop
+    if (mounted && _input.text.trim().isNotEmpty && _input.text.trim() != _beforeTalk.trim()) _send();
   }
   StreamSubscription<ChatUpdate>? _sub;
 
@@ -150,6 +159,8 @@ class _ChatScreenState extends State<ChatScreen> {
     _provider = c?['providerId'] as String?;
     _model = c?['model'] as String?;
     _projectId = c?['projectId'] as String?;
+    if (widget.initialText != null) _input.text = widget.initialText!;
+    if (widget.initialPhoto != null) _photos.add(widget.initialPhoto!);
     WidgetsBinding.instance.addPostFrameCallback((_) => _init());
   }
 
@@ -373,8 +384,8 @@ class _ChatScreenState extends State<ChatScreen> {
                     onLongPressStart: _sending ? null : (_) => _talkStart(),
                     onLongPressEnd: (_) => _talkStop(),
                     child: IconButton(
-                      tooltip: 'Hold to talk',
-                      onPressed: () => toast(context, "Hold the mic and speak; let go when you're done."),
+                      tooltip: 'Hold to send a voice message',
+                      onPressed: () => toast(context, "Hold the mic and speak; let go to send it to your PC's AI."),
                       icon: Icon(_listening ? Icons.mic : Icons.mic_none, color: _listening ? bad : p.muted),
                     ),
                   ),

@@ -5,6 +5,8 @@ import 'dart:io';
 
 import 'package:home_widget/home_widget.dart';
 
+import 'agents.dart';
+
 /// The three widget lines from a PC status snapshot and stats (pure, for tests).
 ({String limits, String queue, String spend}) widgetLines(Map? status, Map? stats, {DateTime? now}) {
   final t = now ?? DateTime.now();
@@ -44,6 +46,15 @@ class WidgetService {
       await HomeWidget.saveWidgetData<String>('omnex_spend', l.spend);
       await HomeWidget.saveWidgetData<String>('omnex_updated', 'Updated ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}');
       await HomeWidget.updateWidget(androidName: 'OmnexWidgetProvider');
+      // 5.8.4 (N128): the meters widget, fullest windows first.
+      final m = meterRows(status['plans'])..sort((a, b) => b.percent.compareTo(a.percent));
+      for (var i = 0; i < 3; i++) {
+        final r = i < m.length ? m[i] : null;
+        await HomeWidget.saveWidgetData<String>('omnex_m${i}_label', r == null ? '' : '${r.ai} · ${r.label}');
+        await HomeWidget.saveWidgetData<int>('omnex_m${i}_pct', r?.percent.round() ?? 0);
+        await HomeWidget.saveWidgetData<String>('omnex_m${i}_reset', r?.resetsAt == null ? '' : 'Resets in ${_until(r!.resetsAt!, t)}');
+      }
+      await HomeWidget.updateWidget(androidName: 'OmnexMetersWidgetProvider');
     } catch (_) {
       // No widget placed or not supported: nothing to do.
     }
@@ -61,4 +72,11 @@ class WidgetService {
   }
 
   static Stream<Uri?> get clicks => HomeWidget.widgetClicked;
+}
+
+String _until(int ms, DateTime now) {
+  final d = DateTime.fromMillisecondsSinceEpoch(ms).difference(now);
+  if (d.isNegative) return 'a moment';
+  if (d.inDays > 0) return '${d.inDays}d ${d.inHours % 24}h';
+  return d.inHours > 0 ? '${d.inHours}h ${d.inMinutes % 60}m' : '${d.inMinutes + 1}m';
 }
