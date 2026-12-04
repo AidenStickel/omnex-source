@@ -238,3 +238,4 @@ html.wallboard-mode body { background: var(--bg, #111); }
 .report-grid.two { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
 .sched-row { padding: 6px 0; border-bottom: 1px solid var(--border); gap: 8px; }
 .sched-new { display: grid; gap: 6px; margin-top: 10px; }
+.nav-arrange { cursor: grab; touch-action: none; user-select: none; } .nav-arrange.dragging { cursor: grabbing; opacity: .7; outline: 1px dashed var(--accent); }

@@ -99,17 +99,54 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
   // 5.8.4 (N130): your own menu order and hidden pages (Arrange menu).
   const [arranging, setArranging] = useState(false);
   const [dragId, setDragId] = useState<Page | null>(null);
-  const main = arrangeHubs(visibleHubs(props.advanced), settings.menuOrder, settings.menuHidden, arranging);
+  const arranged = arrangeHubs(visibleHubs(props.advanced), settings.menuOrder, settings.menuHidden, arranging);
+  // 5.9 fix: while arranging, the order lives here and is saved once (on drop, ↑/↓ or Done). HTML drag and
+  // drop never fired on Windows (Tauri's file drop takes those events), so rows move with the pointer instead.
+  const [draft, setDraft] = useState<Page[] | null>(null);
+  const main = arranging && draft ? draft.map((id) => arranged.find((h) => h.id === id)).filter((h): h is (typeof arranged)[number] => !!h) : arranged;
   const hidden = hiddenSet(settings.menuHidden);
   const inboxUnread = useInboxUnread();
+  const saveOrder = (ids: Page[]) => void set("menuOrder", JSON.stringify(ids));
   const moveTo = (from: Page, to: Page) => {
     if (from === to) return;
-    const ids = main.map((h) => h.id);
-    const a = ids.indexOf(from);
-    const b = ids.indexOf(to);
-    if (a < 0 || b < 0) return;
-    ids.splice(b, 0, ...ids.splice(a, 1));
-    void set("menuOrder", JSON.stringify(ids));
+    setDraft((cur) => {
+      const ids = [...(cur ?? arranged.map((h) => h.id))];
+      const a = ids.indexOf(from);
+      const b = ids.indexOf(to);
+      if (a < 0 || b < 0) return cur;
+      ids.splice(b, 0, ...ids.splice(a, 1));
+      return ids;
+    });
+  };
+  const nudge = (id: Page, d: number) => {
+    const ids = [...(draft ?? arranged.map((h) => h.id))];
+    const i = ids.indexOf(id);
+    const j = i + d;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    setDraft(ids);
+    saveOrder(ids);
+  };
+  const startArrange = () => { setDraft(arranged.map((h) => h.id)); setArranging(true); };
+  const finishArrange = () => { if (draft) saveOrder(draft); setArranging(false); setDraft(null); setDragId(null); };
+  /** Pointer drag: the row under the pointer becomes the drop place; saved when you let go. */
+  const onPointerDown = (e: React.PointerEvent, id: Page) => {
+    if ((e.target as HTMLElement).closest("button")) return;
+    e.preventDefault();
+    setDragId(id);
+    const move = (ev: PointerEvent) => {
+      const el = document.elementFromPoint(ev.clientX, ev.clientY)?.closest("[data-hub]") as HTMLElement | null;
+      const over = el?.dataset.hub as Page | undefined;
+      if (over) moveTo(id, over);
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setDragId(null);
+      setDraft((cur) => { if (cur) saveOrder(cur); return cur; });
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
   };
   const toggleHidden = (id: Page) => {
     const next = new Set(hidden);
@@ -121,15 +158,15 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
     <div
       key={n.id}
       className={"nav-item nav-arrange" + (hidden.has(n.id) ? " is-hidden" : "") + (dragId === n.id ? " dragging" : "")}
-      draggable
-      onDragStart={(e) => { setDragId(n.id); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", n.id); }}
-      onDragOver={(e) => { e.preventDefault(); if (dragId) moveTo(dragId, n.id); }}
-      onDragEnd={() => setDragId(null)}
-      title="Drag to move"
+      data-hub={n.id}
+      onPointerDown={(e) => onPointerDown(e, n.id)}
+      title="Drag to move, or use the arrows"
     >
       <span className="nav-grip" aria-hidden>⋮⋮</span>
       <span className="nav-icon" aria-hidden><NavGlyph id={n.id} glyph={n.icon} /></span>
       <span className="grow">{n.label}</span>
+      <button className="nav-eye" onClick={() => nudge(n.id, -1)} aria-label={`Move ${n.label} up`} title="Move up">↑</button>
+      <button className="nav-eye" onClick={() => nudge(n.id, 1)} aria-label={`Move ${n.label} down`} title="Move down">↓</button>
       {ALWAYS_SHOWN.includes(n.id) ? (
         <span className="nav-eye muted" title="Always shown">·</span>
       ) : (
@@ -193,8 +230,8 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
         {arranging ? main.map(arrangeRow) : main.map((n, i) => item(n, i))}
         {!rail && (
           <div className="nav-arrange-bar">
-            {arranging && <button className="link-btn small" onClick={() => { void set("menuOrder", ""); void set("menuHidden", ""); }} title="Standard order, nothing hidden">Reset</button>}
-            <button className="link-btn small" onClick={() => setArranging((a) => !a)} title={arranging ? "Finish arranging" : "Drag to reorder the menu and hide pages you don't use"}>
+            {arranging && <button className="link-btn small" onClick={() => { setDraft(null); void set("menuOrder", ""); void set("menuHidden", ""); }} title="Standard order, nothing hidden">Reset</button>}
+            <button className="link-btn small" onClick={() => (arranging ? finishArrange() : startArrange())} title={arranging ? "Finish arranging" : "Drag to reorder the menu and hide pages you don't use"}>
               {arranging ? "Done" : "Arrange menu"}
             </button>
           </div>
