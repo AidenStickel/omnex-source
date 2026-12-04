@@ -205,7 +205,7 @@ void main() {
     // The phone home-screen widget plugin has no test implementation.
     final m = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     m.setMockMethodCallHandler(const MethodChannel('home_widget'), (_) async => null);
-    m.setMockStreamHandler(const EventChannel('home_widget/updates'), MockStreamHandler.inline(onListen: (_, __) {}));
+    m.setMockStreamHandler(const EventChannel('home_widget/updates'), MockStreamHandler.inline(onListen: (_, _) {}));
   });
 
   Future<void> shot(WidgetTester t, String name, Widget w, {String? tab}) async {

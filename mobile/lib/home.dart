@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'agents.dart';
+import 'code.dart';
 import 'omnex_api.dart';
 import 'pc.dart';
 import 'phone_notify.dart';
@@ -130,6 +131,13 @@ class _HomeTabState extends State<HomeTab> {
                   icon: const Icon(Icons.schedule_send),
                   label: const Text('Queue task'))),
         ]),
+        // 5.10 (N151): coding sessions on your PC (a tab in Advanced mode, a screen otherwise).
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => hub.advanced ? widget.onGo(6) : Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CodeScreen())),
+          icon: const Icon(Icons.code),
+          label: const Text('Code sessions'),
+        ),
         if (limits.isNotEmpty) ...[
           const SectionTitle('Usage limits'),
           for (final l in limits)

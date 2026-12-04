@@ -263,6 +263,13 @@ class Hub extends ChangeNotifier {
     throw LiveError('Sent. Your PC has not answered yet; it will run it when it next syncs.');
   }
 
+  /// 5.10 (N151): one Code action on the PC (sessions, review, pull requests; see code.dart).
+  /// Live link only: a session needs answers within seconds, which the sync relay can't give.
+  Future<dynamic> code(Map<String, dynamic> action) async {
+    if (!live) throw LiveError('Coding from the phone needs the live link: same Wi-Fi or Tailscale.');
+    return _live!.post('/v1/code', action);
+  }
+
   String? _stream;
 
   /// Sends a chat message; yields the reply as it grows.

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'chat.dart';
+import 'code.dart';
 import 'home.dart';
 import 'hub.dart';
 import 'notes.dart';
@@ -196,23 +197,25 @@ class _ShellState extends State<Shell> {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ChatScreen()));
   }
 
-  void go(int i) => setState(() => _tab = const ['home', 'chat', 'stats', 'tasks', 'pc', 'notes'][i]);
+  void go(int i) => setState(() => _tab = const ['home', 'chat', 'stats', 'tasks', 'pc', 'notes', 'code'][i]);
 
   @override
   Widget build(BuildContext context) {
     final hub = HubScope.of(context);
     final p = PaletteScope.of(context);
-    // 5.5: simple mode shows Home, Chat, Tasks; Advanced adds Stats and PC.
+    // 5.5: simple mode shows Home, Chat, Notes, Tasks; Advanced adds Code (5.10), Stats and PC.
     final all = <String, (Widget, NavigationDestination)>{
       'home': (HomeTab(onGo: go), const NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home')),
       'chat': (const ChatTab(), const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), selectedIcon: Icon(Icons.chat_bubble), label: 'Chat')),
+      // 5.10 (N151): coding sessions on your PC, over the live link.
+      'code': (CodeTab(active: _tab == 'code'), const NavigationDestination(icon: Icon(Icons.code), selectedIcon: Icon(Icons.code), label: 'Code')),
       'stats': (const StatsTab(), const NavigationDestination(icon: Icon(Icons.insights_outlined), selectedIcon: Icon(Icons.insights), label: 'Stats')),
       // 5.8.4 (N127): notes that sync to every device.
       'notes': (const NotesTab(), const NavigationDestination(icon: Icon(Icons.sticky_note_2_outlined), selectedIcon: Icon(Icons.sticky_note_2), label: 'Notes')),
       'tasks': (const TasksTab(), const NavigationDestination(icon: Icon(Icons.task_alt_outlined), selectedIcon: Icon(Icons.task_alt), label: 'Tasks')),
       'pc': (const PcTab(), const NavigationDestination(icon: Icon(Icons.computer_outlined), selectedIcon: Icon(Icons.computer), label: 'PC')),
     };
-    final ids = hub.advanced ? const ['home', 'chat', 'notes', 'stats', 'tasks', 'pc'] : const ['home', 'chat', 'notes', 'tasks'];
+    final ids = hub.advanced ? const ['home', 'chat', 'code', 'notes', 'stats', 'tasks', 'pc'] : const ['home', 'chat', 'notes', 'tasks'];
     final index = ids.contains(_tab) ? ids.indexOf(_tab) : 0;
     return Scaffold(
       appBar: AppBar(
