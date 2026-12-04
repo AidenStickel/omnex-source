@@ -104,7 +104,7 @@ void main() {
   });
 
   test('theme follows the desktop setting', () {
-    expect(paletteFor('bento').accent.toARGB32(), 0xFFC6F432);
+    expect(paletteFor('bento').id, 'carbon'); // 5.9: only Carbon Pro and Light remain
     expect(paletteFor('"light"').id, 'light');
     expect(paletteFor(null).id, 'carbon'); // 5.7.1: Carbon Pro is the default
     expect(paletteFor('unknown').id, 'carbon');

@@ -98,6 +98,14 @@ export default function App() {
     return () => window.removeEventListener("omnex:mini-mode", h);
   }, []);
   useEffect(() => { document.documentElement.classList.toggle("mini-mode", mini); }, [mini]);
+  // 5.9: the phone asked to continue a chat here.
+  useEffect(() => {
+    const un = listen<{ id: string }>("omnex://open-chat", (e) => {
+      setPage("chat");
+      window.setTimeout(() => requestOpenConversation(e.payload.id), 200);
+    });
+    return () => void un.then((f) => f());
+  }, []);
   // 5.9: the tray popover and wallboard can open a page here.
   useEffect(() => {
     const un = listen<string>("omnex://navigate", (e) => setPage(e.payload as Page));

@@ -57,7 +57,9 @@ class _ChatTabState extends State<ChatTab> {
   @override
   Widget build(BuildContext context) {
     final q = _search.text.toLowerCase();
-    final list = q.isEmpty ? _convs : _convs.where((c) => '${c['title']} ${c['model']}'.toLowerCase().contains(q)).toList();
+    // 5.9: archived chats stay in History on the PC; folders and tags show and are searchable.
+    final open = _convs.where((c) => c['archived'] != 1 && c['archived'] != true).toList();
+    final list = q.isEmpty ? open : open.where((c) => '${c['title']} ${c['model']} ${c['folder'] ?? ''} ${c['tags'] ?? ''}'.toLowerCase().contains(q)).toList();
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(onPressed: () => _open(null), icon: const Icon(Icons.add), label: const Text('New chat')),
       body: RefreshIndicator(
@@ -75,7 +77,7 @@ class _ChatTabState extends State<ChatTab> {
             Card(
               child: ListTile(
                 title: Text((c['title'] ?? 'Chat') as String, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text('${providerLabel((c['providerId'] ?? '') as String)} · ${c['model'] ?? ''} · ${agoText((c['updatedAt'] ?? 0) as int)}',
+                subtitle: Text('${(c['folder'] ?? '') != '' ? '📁 ${c['folder']} · ' : ''}${providerLabel((c['providerId'] ?? '') as String)} · ${c['model'] ?? ''} · ${agoText((c['updatedAt'] ?? 0) as int)}',
                     maxLines: 1, overflow: TextOverflow.ellipsis),
                 onTap: () => _open(c),
               ),
@@ -308,7 +310,23 @@ class _ChatScreenState extends State<ChatScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text((widget.conversation?['title'] ?? 'New chat') as String, overflow: TextOverflow.ellipsis),
-        actions: [if (_sending && hub.live) IconButton(tooltip: 'Stop', icon: const Icon(Icons.stop_circle_outlined), onPressed: hub.cancelChat)],
+        actions: [
+          if (_sending && hub.live) IconButton(tooltip: 'Stop', icon: const Icon(Icons.stop_circle_outlined), onPressed: hub.cancelChat),
+          // 5.9: hand this chat to the PC.
+          if (_conv != null)
+            IconButton(
+              tooltip: 'Continue on PC',
+              icon: const Icon(Icons.computer_outlined),
+              onPressed: () async {
+                try {
+                  await OmnexApi().relay(kind: 'control', payload: {'type': 'openChat', 'id': _conv});
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Opening this chat on your PC…')));
+                } catch (e) {
+                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(friendlyError(e))));
+                }
+              },
+            ),
+        ],
       ),
       body: Column(children: [
         Expanded(

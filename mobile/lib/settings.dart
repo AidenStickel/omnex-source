@@ -244,7 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
         if (hub.themeOverride != null)
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final t in palettes.values)
+            for (final t in palettes.values.where((p) => keptPalettes.contains(p.id)))
               ChoiceChip(
                 avatar: CircleAvatar(backgroundColor: t.accent, radius: 7),
                 label: Text(t.name),

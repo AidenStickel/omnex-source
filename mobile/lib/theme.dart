@@ -40,10 +40,15 @@ const palettes = <String, OmnexPalette>{
       Color(0xFFD4D4D4), Color(0x99D4D4D4)),
 };
 
+/// 5.9: the looks you can pick.
+const keptPalettes = ['carbon', 'light'];
+
 /// The synced value may be a bare id or a JSON string ("\"dark\"").
 OmnexPalette paletteFor(String? raw) {
   var id = (raw ?? 'carbon').replaceAll('"', '').trim();
   if (id == 'aurora') id = 'carbon'; // 5.7.1: Aurora Glass was replaced by Carbon Pro.
+  // 5.9: only Carbon Pro and Light remain (Sand & Ink becomes Light, the rest Carbon Pro), like the desktop.
+  if (!keptPalettes.contains(id)) id = id == 'sand' ? 'light' : 'carbon';
   return palettes[id] ?? palettes['carbon']!;
 }
 

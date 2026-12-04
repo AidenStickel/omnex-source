@@ -56,6 +56,7 @@ export function CommandPalette() {
       { id: "c:mini", label: "Mini mode", hint: "Command", run: () => window.dispatchEvent(new CustomEvent("omnex:mini-mode")) },
       { id: "c:wallboard", label: "Open the wallboard (second screen)", hint: "Command", run: () => void invoke("wallboard_open") },
       { id: "c:report", label: "This week's report", hint: "Command", run: () => go("report") },
+      { id: "c:sendfiles", label: "Send files to my phone", hint: "Command", run: () => void invoke("send_files_to_phone") },
       { id: "c:chatgpt", label: "ChatGPT (your plan, pictures)", hint: "Page", run: () => go("chatgpt") },
     ];
     const chats: Item[] = convs.slice(0, 400).map((c) => ({ id: `chat:${c.id}`, label: c.title, hint: c.archived ? "Archived chat" : "Chat", run: () => { go("chat"); window.setTimeout(() => requestOpenConversation(c.id), 120); } }));

@@ -185,6 +185,10 @@ class _ShellState extends State<Shell> {
     PhoneNotify.onOpenChat = (text) {
       if (mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(initialText: text)));
     };
+    // 5.9: "Continue on your phone" from the PC opens that chat here.
+    PhoneNotify.onOpenConversation = (id) {
+      if (mounted) Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(conversation: {'id': id, 'title': 'Continued from your PC'})));
+    };
   }
 
   void _ask() {

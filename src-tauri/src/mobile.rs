@@ -274,6 +274,12 @@ pub async fn execute_control(app: &AppHandle, a: &Value) -> AppResult<Value> {
             publish_status_soon(app);
             Ok(json!({ "ok": true, "allow": allow }))
         }
+        // 5.9: continue a chat on the PC (from the phone).
+        "openChat" => {
+            let id = a["id"].as_str().ok_or_else(|| AppError::Invalid("Missing chat.".into()))?;
+            crate::handoff_devices::open_chat_here(app, id)?;
+            Ok(json!({ "ok": true }))
+        }
         "emergencyStop" => {
             crate::automation::automation_emergency_stop(app.clone())?;
             Ok(json!({ "ok": true }))

@@ -37,9 +37,10 @@ void main() {
     expect(Updates.behind(all, '5.5.0').map((d) => d.id), ['pc']);
   });
 
-  test('new looks 1-3 are available on the phone', () {
-    expect(paletteFor('mica').name, 'Mica Violet');
-    expect(paletteFor('graphite').name, 'Graphite Pro');
+  test('5.9: older looks move to Carbon Pro or Light', () {
+    expect(paletteFor('mica').id, 'carbon');
+    expect(paletteFor('graphite').id, 'carbon');
+    expect(paletteFor('sand').id, 'light');
     expect(paletteFor('sand').brightness.name, 'light');
     expect(platformLabel('android'), 'Android phone');
   });

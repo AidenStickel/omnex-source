@@ -74,6 +74,8 @@ class PhoneNotify {
   static bool _ready = false;
   /// 5.8.4: set by the main screen; opens a chat with this text (Reply with no model chosen).
   static void Function(String text)? onOpenChat;
+  /// 5.9: set by the main screen; opens a chat by id ("Continue on your phone" from the PC).
+  static void Function(String id)? onOpenConversation;
 
   static Future<void> _init() async {
     if (_ready) return;
@@ -81,6 +83,12 @@ class PhoneNotify {
       settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')),
       onDidReceiveNotificationResponse: (r) async {
         try {
+          // 5.9: a hand-off notice opens that chat.
+          final p = r.payload ?? '';
+          if (r.actionId == null && p.startsWith('conv:')) {
+            onOpenConversation?.call(p.substring(5));
+            return;
+          }
           final open = await handleAction(r);
           if (open != null) onOpenChat?.call(open);
         } catch (_) {}
@@ -169,7 +177,7 @@ class PhoneNotify {
         id: ((n['createdAt'] ?? 0) as int) % 2147483647,
         title: (n['title'] ?? 'Omnex') as String,
         body: (n['body'] ?? '') as String,
-        payload: 'notice:${n['id'] ?? ''}',
+        payload: kind == 'handoff' && (n['providerId'] ?? '') != '' ? 'conv:${n['providerId']}' : 'notice:${n['id'] ?? ''}',
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             kind.startsWith('usage') ? 'omnex_usage' : 'omnex_general',

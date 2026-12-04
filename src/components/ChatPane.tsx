@@ -1086,6 +1086,11 @@ export function ChatPane(props: {
             ↗ Share
           </button>
         )}
+        {conv && !conv.temporary && messages.length > 0 && (
+          <button className="btn btn-ghost" onClick={() => void invoke("handoff_to_phone", { conversationId: conv.id }).then(() => setNotice("Sent: tap the notice on your phone to continue this chat there.")).catch((e) => setError(errorText(e)))} title="Continue this chat on your phone">
+            📱 On phone
+          </button>
+        )}
         {conv && messages.length > 0 && (
           <span className="tt-wrap">
             <button className={"btn btn-ghost" + (exportOpen ? " btn-active" : "")} onClick={() => setExportOpen((v) => !v)} title="Save this chat as Markdown or PDF">⤓ Export</button>
