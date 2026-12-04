@@ -1,3 +1,8 @@
+## 2026-12-03 — Release 5.8.4 published on every platform (Claude account 1)
+
+- Owner said Publish. Tag v5.8.4 -> 816097c. Windows installer (SHA256 483a04c6964f0417…) + .sig + portable exe, Omnex-Mobile.apk 5.8.4+20 (SHA256 c8742e77312db8ab…), Omnex-Server-Kit.zip. Mac run 47250046521 (both jobs succeeded first try), published with publish-mac.ps1. latest.json lists windows-x86_64, darwin-aarch64 and darwin-x86_64, all signed.
+- Sync server is back after the owner restarted WSL (Docker had also needed an update). Note: the new gateway (supabase-envoy) answers 401 to /auth/v1/health without the apikey header; with the anon key it is 200. handoff-status.ps1 reports OK (200).
+
 ## 2026-12-03 — 5.8.4 "Phone and polish" built (not released yet; owner approval needed to publish) (Claude account 1)
 
 - Owner decisions (popups, saved in memory omnex-decisions-5-8-4): fold the 5.8.3 Voice Library fix into 5.8.4; build N107, N50, N108, N110 and visible reasoning; skip the N60 sandbox (moved to 6.0 in roadmap.json); plus Notes on every device (checklists, pins, files; plain rows on the server), Share to Omnex, Reply from notification, voice messages, home-screen meters widget, what changed since last visit, session resume, queued chat messages, drop folders into chat, attachment previews, sync watchdog, tray reset countdown, heavy-use warning, Arrange menu (drag/hide), smoother motion + Reduce motion, Carbon Pro look on the phone. Not picked: voice extras and agent extras (skipped twice), Mac-only changes.
