@@ -120,6 +120,68 @@ pub async fn slackweb_nav(app: AppHandle, action: String) -> AppResult<()> {
     Ok(())
 }
 
+// ---------- 5.9: Slack with no tokens (owner: "just sign into your Slack in the Omnex app") ----------
+//
+// The AI tools run Slack's own Web API calls inside the signed-in Slack window, with the session you
+// signed in with there. Only the results come back to Omnex; the session stays in that window.
+// Results are read with eval_with_callback (no navigation), polling a per-call slot.
+
+/// Creates the Slack window hidden when it doesn't exist yet (your sign-in is kept between runs).
+pub async fn ensure(app: &AppHandle) -> AppResult<tauri::Webview> {
+    if let Some(wv) = app.get_webview(LABEL) {
+        return Ok(wv);
+    }
+    slackweb_show(app.clone(), "carbon".into(), 0.0, 0.0, 1.0, 1.0).await?;
+    let wv = app.get_webview(LABEL).ok_or_else(|| err("Slack couldn't open."))?;
+    let _ = wv.hide();
+    // Wait for Slack's page to be up (sign-in data is in its storage).
+    for _ in 0..40 {
+        if eval_json(&wv, "location.host".into()).await.ok().and_then(|v| v.as_str().map(str::to_string)).is_some_and(|h| h.ends_with("slack.com")) {
+            return Ok(wv);
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+    }
+    Ok(wv)
+}
+
+async fn eval_json(wv: &tauri::Webview, js: String) -> AppResult<Value> {
+    let (tx, rx) = tokio::sync::oneshot::channel::<String>();
+    let tx = std::sync::Mutex::new(Some(tx));
+    wv.eval_with_callback(js, move |r| {
+        if let Some(t) = tx.lock().ok().and_then(|mut g| g.take()) {
+            let _ = t.send(r);
+        }
+    })
+    .map_err(|e| err(e.to_string()))?;
+    let raw = tokio::time::timeout(std::time::Duration::from_secs(10), rx).await.map_err(|_| err("Slack didn't answer."))?.map_err(|_| err("Slack didn't answer."))?;
+    Ok(serde_json::from_str(&raw).unwrap_or(Value::Null))
+}
+
+/// The script for one Web API call with the signed-in session (pure, for tests).
+pub fn call_script(slot: &str, method: &str, params: &[(&str, &str)]) -> String {
+    let m = serde_json::to_string(method).unwrap_or_default();
+    let p = serde_json::to_string(&params.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect::<std::collections::BTreeMap<_, _>>()).unwrap_or_default();
+    let slot = serde_json::to_string(slot).unwrap_or_default();
+    format!(
+        "(function(){{window.__omx=window.__omx||{{}};var S={slot};(async function(){{var cfg={{}};try{{cfg=JSON.parse(localStorage.getItem('localConfig_v2')||'{{}}');}}catch(e){{}}var id=cfg.lastActiveTeamId||Object.keys(cfg.teams||{{}})[0];var t=(cfg.teams||{{}})[id]||{{}};var token=t.token||(window.boot_data&&window.boot_data.api_token);if(!token)return {{ok:false,error:'not_signed_in'}};var f=new FormData();f.append('token',token);var P={p};for(var k in P)f.append(k,P[k]);var base=(t.url||'https://slack.com/');var r=await fetch(base+'api/'+{m},{{method:'POST',body:f,credentials:'include'}});var j=await r.json();if(j&&typeof j==='object'){{j.__team=t.name||null;}}return j;}})().then(function(v){{window.__omx[S]=JSON.stringify(v);}},function(e){{window.__omx[S]=JSON.stringify({{ok:false,error:String(e&&e.message||e)}});}});return 0;}})()"
+    )
+}
+
+/// One Slack Web API call through the signed-in Slack window.
+pub async fn session_call(app: &AppHandle, method: &str, params: &[(&str, &str)]) -> AppResult<Value> {
+    let wv = ensure(app).await?;
+    let slot = uuid::Uuid::new_v4().simple().to_string();
+    eval_json(&wv, call_script(&slot, method, params)).await?;
+    let poll = format!("(function(){{var o=window.__omx||{{}};var v=o['{slot}'];if(v===undefined)return null;delete o['{slot}'];return v;}})()");
+    for _ in 0..150 {
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        if let Value::String(s) = eval_json(&wv, poll.clone()).await? {
+            return serde_json::from_str(&s).map_err(|_| err("Slack sent back something unreadable."));
+        }
+    }
+    Err(err("Slack took too long to answer."))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -131,6 +193,15 @@ mod tests {
         assert!(slack_host("slack.com"));
         assert!(!slack_host("evilslack.com"));
         assert!(!slack_host("accounts.google.com"));
+    }
+
+    #[test]
+    fn session_calls_quote_everything() {
+        let js = call_script("s1", "conversations.history", &[("channel", r#"C1"); alert(1); //"#)]);
+        assert!(js.contains(r#""conversations.history""#));
+        assert!(js.contains("localConfig_v2") && js.contains("credentials:'include'"));
+        assert!(!js.contains(r#"C1"); alert(1)"#), "parameters are JSON-encoded");
+        assert!(js.contains(r#"C1\"); alert(1); //"#));
     }
 
     #[test]

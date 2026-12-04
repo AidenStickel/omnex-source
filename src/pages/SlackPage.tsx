@@ -2,7 +2,8 @@
 // - Slack tab: Slack's own web app inside Omnex, restyled to Carbon Pro / Light. Sign in once; huddles,
 //   calls, threads, files and everything else work as in Slack.
 // - AI tools tab: catch me up, summarize, draft a reply and search across your Slack, with any AI.
-//   Uses a Slack connection (one-click app setup below); nothing is sent without your OK.
+//   They use the Slack you signed in to on the Slack tab: no app, API or token needed (slackweb.rs runs
+//   the calls inside that window). A Slack app token still works for those who prefer it.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -46,7 +47,7 @@ function SlackWeb() {
   );
 }
 
-function SlackTools() {
+function SlackTools(props: { onOpenSlack: () => void }) {
   const shared = useChatShared();
   const [status, setStatus] = useState<SlackStatus | null>(null);
   const [token, setToken] = useState("");
@@ -59,6 +60,7 @@ function SlackTools() {
   const [hits, setHits] = useState<{ channel: string; channelId: string; user: string; text: string; permalink: string }[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
   const load = () => {
     slack.status().then((s) => { setStatus(s); if (s.connected) slack.conversations().then((c) => setConvs(c.filter((x) => x.isMember || x.kind === "im" || x.kind === "mpim"))).catch(() => {}); }).catch((e) => setMsg(errorText(e)));
   };
@@ -87,9 +89,17 @@ function SlackTools() {
   if (!status) return <p className="muted">Loading…</p>;
   if (!status.connected) {
     return (
-      <div className="card">
-        <h3>Connect Slack for AI tools</h3>
-        <p className="muted small">The Slack tab works on its own. To let any AI catch you up, summarize, draft replies and search, connect Slack once:</p>
+      <div className="card slack-signin">
+        <h3>Sign in to Slack</h3>
+        <p>Sign in to your Slack once, right here in Omnex. That's all: no app, API or token. Then any AI can catch you up, summarize channels, draft replies and search your Slack.</p>
+        <div className="row">
+          <button className="btn btn-primary" onClick={props.onOpenSlack}>Sign in to Slack</button>
+          <button className="btn" disabled={checking} onClick={() => { setChecking(true); slack.status().then((s) => { setStatus(s); if (!s.connected) setMsg("Not signed in yet. Sign in on the Slack tab, then try again."); else load(); }).catch((e) => setMsg(errorText(e))).finally(() => setChecking(false)); }}>{checking ? "Checking…" : "I've signed in"}</button>
+        </div>
+        <p className="muted small">Your Slack sign-in stays inside Omnex's Slack window. "Sign in with Google" doesn't work inside apps: use your email and the code Slack sends.</p>
+        {msg && <p className="small tone-warn">{msg}</p>}
+        <details className="small">
+          <summary>Advanced: use a Slack app token instead</summary>
         <ol className="small">
           <li><button className="link-btn" onClick={() => void invoke<string>("slack_setup_url").then((u) => openUrl(u))}>Create the Omnex Slack app</button> (everything is filled in: pick your workspace, then Create).</li>
           <li>Click <b>Install to workspace</b> and Allow.</li>
@@ -100,7 +110,7 @@ function SlackTools() {
           <button className="btn btn-primary btn-sm" disabled={!token.trim()} onClick={() => void slack.connect(token.trim()).then(() => { setToken(""); load(); }).catch((e) => setMsg(errorText(e)))}>Connect</button>
         </div>
         <p className="muted small">The token stays in this computer's secure vault and never leaves Omnex.</p>
-        {msg && <p className="small tone-warn">{msg}</p>}
+        </details>
       </div>
     );
   }
@@ -108,8 +118,12 @@ function SlackTools() {
     <div className="slack-tools">
       <div className="card">
         <div className="row wrap">
-          <span className="grow small">Connected to <b>{status.team}</b> as {status.user}.</span>
-          <button className="btn btn-sm btn-ghost" onClick={() => void slack.disconnect().then(load)}>Disconnect</button>
+          <span className="grow small">Signed in to <b>{status.team}</b> as {status.user}{status.tokenType === "session" ? " (your Slack sign-in in Omnex)" : ""}.</span>
+          {status.tokenType === "session" ? (
+            <button className="btn btn-sm btn-ghost" onClick={props.onOpenSlack} title="Sign out from Slack's own menu on the Slack tab">Manage on the Slack tab</button>
+          ) : (
+            <button className="btn btn-sm btn-ghost" onClick={() => void slack.disconnect().then(load)}>Disconnect</button>
+          )}
         </div>
         <div className="row wrap">
           <select className="select" value={conv} onChange={(e) => { setConv(e.target.value); setOut(null); }} aria-label="Conversation">
@@ -173,7 +187,7 @@ export function SlackPage() {
           <button className={tab === "tools" ? "on" : ""} onClick={() => pick("tools")}>AI tools</button>
         </div>
       </div>
-      {tab === "web" ? <SlackWeb /> : <SlackTools />}
+      {tab === "web" ? <SlackWeb /> : <SlackTools onOpenSlack={() => pick("web")} />}
     </div>
   );
 }

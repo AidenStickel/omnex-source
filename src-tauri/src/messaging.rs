@@ -137,15 +137,28 @@ fn parse_retry_after(h: &reqwest::header::HeaderMap) -> Option<u64> {
 struct Api {
     base: String,
     token: String,
+    /// 5.9: no token: calls run in the signed-in Slack window inside Omnex (slackweb.rs).
+    session: Option<AppHandle>,
 }
 
 impl Api {
     fn new(token: String) -> Self {
-        Api { base: DEFAULT_BASE.into(), token }
+        Api { base: DEFAULT_BASE.into(), token, session: None }
+    }
+
+    fn session(app: &AppHandle) -> Self {
+        Api { base: DEFAULT_BASE.into(), token: String::new(), session: Some(app.clone()) }
     }
 
     /// POSTs a form-encoded Web API call. Retries once on a short rate-limit wait.
     async fn call(&self, method: &str, form: &[(&str, &str)]) -> Result<Value, SlackError> {
+        if let Some(app) = &self.session {
+            let v = crate::slackweb::session_call(app, method, form).await.map_err(|e| SlackError::Network(e.to_string()))?;
+            if v.get("error").and_then(Value::as_str) == Some("not_signed_in") {
+                return Err(SlackError::Network("Sign in to Slack first: Inbox → Slack, then sign in there once.".into()));
+            }
+            return check_ok(v, None);
+        }
         let url = format!("{}/{method}", self.base.trim_end_matches('/'));
         for attempt in 0..2 {
             let resp = providers::http()
@@ -509,11 +522,12 @@ fn ensure_online(app: &AppHandle) -> AppResult<()> {
     }
 }
 
-fn stored_api() -> AppResult<Api> {
-    match security::read(PROVIDER)? {
-        Some(t) => Ok(Api::new(t)),
-        None => Err(AppError::Invalid("Slack is not connected.".into())),
-    }
+/// A saved token if there is one (the old way), else the Slack you're signed in to inside Omnex.
+fn stored_api(app: &AppHandle) -> AppResult<Api> {
+    Ok(match security::read(PROVIDER)? {
+        Some(t) => Api::new(t),
+        None => Api::session(app),
+    })
 }
 
 fn status_from(a: &AuthInfo, token: &str) -> SlackStatus {
@@ -540,8 +554,20 @@ pub async fn slack_connect(app: AppHandle, token: String) -> AppResult<SlackStat
 #[tauri::command]
 pub async fn slack_status(app: AppHandle) -> AppResult<SlackStatus> {
     let Some(token) = security::read(PROVIDER)? else {
-        set_auth(None);
-        return Ok(SlackStatus::default());
+        // 5.9: no token needed: check the Slack you're signed in to inside Omnex.
+        if ensure_online(&app).is_err() {
+            return Ok(SlackStatus { error: Some("Offline mode is on.".into()), ..Default::default() });
+        }
+        if let Some(a) = cached_auth() {
+            return Ok(SlackStatus { connected: true, team: Some(a.team), user: Some(a.user), token_type: Some("session".into()), ..Default::default() });
+        }
+        return Ok(match me(&Api::session(&app)).await {
+            Ok(a) => {
+                set_auth(Some(a.clone()));
+                SlackStatus { connected: true, team: Some(a.team), user: Some(a.user), token_type: Some("session".into()), ..Default::default() }
+            }
+            Err(_) => SlackStatus::default(),
+        });
     };
     if let Some(a) = cached_auth() {
         return Ok(status_from(&a, &token));
@@ -572,14 +598,14 @@ pub fn slack_disconnect(app: AppHandle) -> AppResult<()> {
 #[tauri::command]
 pub async fn slack_conversations(app: AppHandle) -> AppResult<Vec<SlackConversation>> {
     ensure_online(&app)?;
-    let api = stored_api()?;
+    let api = stored_api(&app)?;
     list_conversations(&api).await.map_err(|e| to_app(e, Some(&api.token)))
 }
 
 #[tauri::command]
 pub async fn slack_users(app: AppHandle) -> AppResult<Vec<SlackUser>> {
     ensure_online(&app)?;
-    let api = stored_api()?;
+    let api = stored_api(&app)?;
     list_users(&api).await.map_err(|e| to_app(e, Some(&api.token)))
 }
 
@@ -589,7 +615,7 @@ pub async fn slack_history(app: AppHandle, channel_id: String, limit: Option<u32
         return Err(AppError::Invalid("Invalid Slack conversation.".into()));
     }
     ensure_online(&app)?;
-    let api = stored_api()?;
+    let api = stored_api(&app)?;
     history(&api, &channel_id, limit.unwrap_or(50)).await.map_err(|e| to_app(e, Some(&api.token)))
 }
 
@@ -614,7 +640,7 @@ pub async fn slack_send(app: AppHandle, channel_id: String, text: String, allow_
         return Err(AppError::Invalid(msg));
     }
     ensure_online(&app)?;
-    let api = stored_api()?;
+    let api = stored_api(&app)?;
     let ts = post(&api, &channel_id, &text).await.map_err(|e| to_app(e, Some(&api.token)))?;
     app.state::<Db>().audit("slack.send", &channel_id)?;
     Ok(ts)
@@ -626,7 +652,7 @@ pub async fn slack_open_dm(app: AppHandle, user_id: String) -> AppResult<String>
         return Err(AppError::Invalid("Invalid Slack user.".into()));
     }
     ensure_online(&app)?;
-    let api = stored_api()?;
+    let api = stored_api(&app)?;
     open_dm(&api, &user_id).await.map_err(|e| to_app(e, Some(&api.token)))
 }
 
@@ -673,7 +699,7 @@ pub async fn slack_search(app: AppHandle, query: String) -> AppResult<Vec<SlackH
         return Err(AppError::Invalid("Type what to search for.".into()));
     }
     ensure_online(&app)?;
-    let api = stored_api()?;
+    let api = stored_api(&app)?;
     let v = api.call("search.messages", &[("query", q), ("count", "40"), ("sort", "timestamp")]).await.map_err(|e| to_app(e, Some(&api.token)))?;
     Ok(v["messages"]["matches"]
         .as_array()
@@ -698,7 +724,7 @@ pub async fn slack_ai(app: AppHandle, op: String, channel_id: String, instructio
         return Err(AppError::Invalid("Invalid Slack conversation.".into()));
     }
     ensure_online(&app)?;
-    let api = stored_api()?;
+    let api = stored_api(&app)?;
     let msgs = history(&api, &channel_id, 120).await.map_err(|e| to_app(e, Some(&api.token)))?;
     let mut lines: Vec<String> = msgs.iter().rev().filter(|m| !m.text.trim().is_empty()).map(|m| format!("{}{}: {}", m.user_name, if m.mine { " (me)" } else { "" }, m.text.replace('\n', " "))).collect();
     if lines.is_empty() {
@@ -934,7 +960,7 @@ mod tests {
             ok("chat.postMessage", json!({"ok":true,"channel":"D1","ts":"1700000000.1"})),
         ])
         .await;
-        let api = Api { base, token: "xoxp-test-token".into() };
+        let api = Api { base, token: "xoxp-test-token".into(), session: None };
         let a = auth_test(&api).await.unwrap();
         assert_eq!(a.team, "Acme");
         assert_eq!(post(&api, "D1", "a < b").await.unwrap(), "1700000000.1");
@@ -951,7 +977,7 @@ mod tests {
             Route { method: "auth.test", status: "500 Internal Server Error", headers: "", body: "oops".into() },
         ])
         .await;
-        let api = Api { base, token: "xoxb-test-token".into() };
+        let api = Api { base, token: "xoxb-test-token".into(), session: None };
         let e = api.call("conversations.history", &[("channel", "C1")]).await.unwrap_err();
         assert_eq!(e, SlackError::Api { code: "not_in_channel".into(), needed: None });
         assert_eq!(post(&api, "C1", "hi").await.unwrap_err(), SlackError::RateLimited(Some(30)));
@@ -967,7 +993,7 @@ mod tests {
             ok("users.info", json!({"ok":true,"user":{"id":"UZED9","name":"zed","profile":{"display_name":"Zed"}}})),
         ])
         .await;
-        let api = Api { base, token: "xoxb-test-token".into() };
+        let api = Api { base, token: "xoxb-test-token".into(), session: None };
         let c = list_conversations(&api).await.unwrap();
         assert_eq!(c.len(), 2);
         assert_eq!(c[0].name, "zeta"); // channels sort before DMs

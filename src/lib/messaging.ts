@@ -7,7 +7,8 @@ export interface SlackStatus {
   connected: boolean;
   team: string | null;
   user: string | null;
-  tokenType: "bot" | "user" | null;
+  /** "session": the Slack you signed in to inside Omnex (5.9, no token). */
+  tokenType: "bot" | "user" | "session" | null;
   hint: string | null;
   error: string | null;
 }
