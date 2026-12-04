@@ -180,3 +180,7 @@ html.quick-mode, html.quick-mode body { background: var(--bg, #111214); overflow
 .qe-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .qe-chip { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; color: var(--text-muted); max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qe-chip.on { color: var(--text); border-color: var(--accent); }
+
+/* 5.9: Google Drive in projects */
+.drive-links, .drive-files { list-style: none; padding: 0; margin: 6px 0; max-height: 280px; overflow: auto; }
+.drive-links li, .drive-files li { padding: 4px 0; border-bottom: 1px solid var(--border); gap: 8px; }

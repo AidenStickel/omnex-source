@@ -335,7 +335,7 @@ pub async fn document_add(app: AppHandle, project_id: String) -> AppResult<Vec<D
         .dialog()
         .file()
         .set_title("Add documents to the knowledge base")
-        .add_filter("Text documents", &["txt", "md", "markdown", "csv", "json", "html", "htm", "xml", "yaml", "yml", "log", "rs", "ts", "tsx", "js", "py", "sql"])
+        .add_filter("Documents", &["txt", "md", "markdown", "csv", "json", "html", "htm", "xml", "yaml", "yml", "log", "rs", "ts", "tsx", "js", "py", "sql", "pdf", "docx", "pptx", "xlsx", "xls", "ods", "odt"])
         .blocking_pick_files()
     else {
         return Ok(vec![]);
@@ -347,6 +347,13 @@ pub async fn document_add(app: AppHandle, project_id: String) -> AppResult<Vec<D
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("document").to_string();
         if std::fs::metadata(&path)?.len() > MAX_DOC_BYTES {
             return Err(AppError::Invalid(format!("{name} is larger than 5 MB.")));
+        }
+        // 5.9: PDF, Word, Excel and PowerPoint are read with docread.
+        let ext = Path::new(&name).extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+        if crate::docread::mime_for(&ext).is_some() {
+            let d = crate::docread::read(&path, &name)?;
+            out.push(db.document_add(&project_id, &name, &path.display().to_string(), &d.text)?);
+            continue;
         }
         let bytes = std::fs::read(&path)?;
         let text = String::from_utf8_lossy(&bytes);

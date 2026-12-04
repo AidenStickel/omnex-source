@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { errorText, knowledge, type ChunkHit, type KbDocument, type Project } from "../lib/api";
+import { DrivePanel } from "./DrivePanel";
 
 export function KnowledgePanel({ project }: { project: Project }) {
   const [docs, setDocs] = useState<KbDocument[]>([]);
@@ -55,10 +56,12 @@ export function KnowledgePanel({ project }: { project: Project }) {
 
   return (
     <>
+      {/* 5.9: Google Drive in Projects. */}
+      <DrivePanel projectId={project.id} onChanged={load} />
       <div className="card">
         <h3>Documents</h3>
         <p className="muted small">
-          Add text, Markdown, CSV, JSON, HTML or code files. Omnex splits them into passages and, when you chat in this project,
+          Add PDF, Word, Excel, PowerPoint, text, Markdown, CSV, JSON, HTML or code files. Omnex splits them into passages and, when you chat in this project,
           includes the few passages most relevant to your message. They are fenced and labeled as reference data, not
           instructions. {project.docsCloudAllowed ? "Cloud models may receive excerpts (change this in Profile)." : "Excerpts are sent to local models only."}
         </p>

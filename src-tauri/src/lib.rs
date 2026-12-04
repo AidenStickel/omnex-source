@@ -81,6 +81,7 @@ mod runner;
 mod share;
 mod browser_agent;
 mod quick;
+mod gdrive;
 
 use tauri::Manager;
 
@@ -224,7 +225,7 @@ pub fn run() {
             attachments::attachments_pick,
             attachments::attachments_from_paths, attachments::attachment_preview,
             attachments::attachment_from_bytes,
-            attachments::attachment_discard, attachments::attachment_bytes, attachments::attachment_doc_info, outputs::run_store, outputs::run_load, outputs::output_open, outputs::output_save_as, outputs::output_attach, share::conversation_import_shared, artifacts::artifact_ask, artifacts::artifact_data_get, artifacts::artifact_data_set, browser_agent::browser_agent_read, browser_agent::browser_agent_act, browser_agent::browser_agent_think, quick::quick_send, quick::quick_hide, quick::quick_open,
+            attachments::attachment_discard, attachments::attachment_bytes, attachments::attachment_doc_info, outputs::run_store, outputs::run_load, outputs::output_open, outputs::output_save_as, outputs::output_attach, share::conversation_import_shared, artifacts::artifact_ask, artifacts::artifact_data_get, artifacts::artifact_data_set, browser_agent::browser_agent_read, browser_agent::browser_agent_act, browser_agent::browser_agent_think, quick::quick_send, quick::quick_hide, quick::quick_open, gdrive::gdrive_status, gdrive::gdrive_config_set, gdrive::gdrive_sign_in, gdrive::gdrive_sign_out, gdrive::gdrive_list, gdrive::gdrive_links, gdrive::gdrive_link, gdrive::gdrive_unlink, gdrive::gdrive_sync,
             projects::project_list,
             projects::project_create,
             projects::project_update,
