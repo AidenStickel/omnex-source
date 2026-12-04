@@ -9,6 +9,7 @@ import { errorText } from "../lib/api";
 import { hunks, lineDiff, workbench, type ChangeDiff, type ChangeRow, type ChatFile, type FolderEntry, type PanelId, type Preview } from "../lib/workbench";
 import { ChatSidePanel } from "./ChatSidePanel";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { BrowserAgent } from "./BrowserAgent";
 
 // ---------- icons (line icons in the style of the reference) ----------
 const I = {
@@ -392,6 +393,7 @@ function BrowserPanel() {
         <button type="button" className="cw-btn sm" onClick={() => nav("external")} title="Open in your browser" aria-label="Open in your browser">↗</button>
       </form>
       {error && <p className="tone-warn small cw-pad">{error}</p>}
+      <BrowserAgent />
       <div className="cw-view" ref={view} data-url={url}>
         <p className="muted small">Loading the page…</p>
       </div>

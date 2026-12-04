@@ -155,3 +155,17 @@
 .open-shared { gap: 8px; margin: 6px 0 4px; }
 .artifact-ai-ask { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
 .artifact-ai-ask pre { white-space: pre-wrap; max-height: 120px; overflow: auto; margin: 6px 0; }
+
+/* 5.9: browser agent */
+.ba-bar { padding: 4px 8px; }
+.ba-panel { padding: 6px 8px; border-bottom: 1px solid var(--border); display: grid; gap: 6px; max-height: 40%; overflow: auto; }
+.ba-row { display: flex; gap: 6px; }
+.ba-row input { flex: 1; min-width: 0; background: var(--bg-elev-2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 5px 8px; }
+.ba-note { margin: 0; font-size: 11.5px; color: var(--text-muted); }
+.ba-approve { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; border: 1px solid var(--accent); border-radius: 8px; padding: 6px 8px; font-size: 12.5px; }
+.ba-approve span { flex: 1; }
+.cw-btn.primary { background: var(--accent); color: var(--accent-contrast, #111); }
+.ba-log { margin: 0; padding-left: 20px; font-size: 12px; }
+.ba-log .ba-done { color: var(--success, #4ade80); }
+.ba-log .ba-error { color: var(--danger); }
+.ba-log .ba-note { color: var(--warning, #fbbf24); }

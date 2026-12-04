@@ -37,6 +37,8 @@ const QUICK: { id: string; label: string; re: RegExp }[] = [
   { id: "thinking", label: "Thinking", re: /opus|\bo[34]\b|o[34]-|reason|think|gpt-5(?!.*(mini|nano))/i },
   { id: "code", label: "Best for code", re: /codex|sonnet|coder|code/i },
 ];
+/** 5.9: AIs added in 5.9 show in the picker only once they are set up (key added, server running). */
+const OPTIONAL = new Set(["gemini-cli", "groq", "xai", "llamacpp", "jan", "gpt4all", "local-openai"]);
 const ORDER = ["claude-cli", "codex-cli", "anthropic", "openai", "gemini", "openrouter"];
 
 /** Value format: "providerId::modelId". */
@@ -83,7 +85,7 @@ export function ModelPicker(props: { value: string; onChange: (v: string) => voi
         </optgroup>
       )}
       {!knownValue && vp && <option value={props.value}>{vm} ({vp})</option>}
-      {statuses.map((p) => {
+      {statuses.filter((p) => p.available || !OPTIONAL.has(p.id) || p.id === vp).map((p) => {
         const list = models.get(p.id);
         const tag = p.kind === "cloud" ? "☁" : p.kind === "local" ? "⌂" : "⚙";
         if (!p.available || p.blockedByOffline) {
