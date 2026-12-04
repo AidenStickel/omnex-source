@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Omnex 5.10 Code page looks</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  html, body { height: auto; overflow: auto; }
+  .gal { max-width: 1280px; margin: 0 auto; padding: 40px 28px 80px; }
+  .gal h1 { font-size: 30px; margin: 0 0 6px; letter-spacing: -.02em; }
+  .gal h2 { font-size: 20px; margin: 44px 0 4px; }
+  .gal .lead { color: var(--muted); max-width: 760px; margin: 0 0 18px; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
+  .card { border: 1px solid var(--line); background: var(--surface); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .card img { width: 100%; display: block; border-bottom: 1px solid var(--line); aspect-ratio: 1440/900; object-fit: cover; background: #0c0c0c; }
+  .card .b { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .card h3 { margin: 0; font-size: 16px; }
+  .card p { margin: 0; color: var(--muted); }
+  .card .k { font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; margin-top: 4px; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .links a { font-size: 12px; color: var(--text); border: 1px solid var(--line2); border-radius: 8px; padding: 4px 10px; text-decoration: none; }
+  .links a.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .links a:hover { border-color: #444; }
+  .mgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .mcard { border: 1px solid var(--line); background: var(--surface); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+  .mcard .im { height: 300px; background: #0f0f0f; display: grid; place-items: center; border-bottom: 1px solid var(--line); overflow: hidden; }
+  .mcard img { max-width: 100%; max-height: 100%; display: block; }
+  .mcard .b { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  .mcard h3 { margin: 0; font-size: 13.5px; }
+  .mcard p { margin: 0; color: var(--muted); }
+  .mcard a { color: var(--accent-soft); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="gal" id="gal"></div>
+<script src="looks.js"></script>
+<script>
+  const pad = (n) => String(n).padStart(2, "0");
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  document.getElementById("gal").innerHTML = `
+  <h1>Omnex 5.10: Code page, environments and menus</h1>
+  <p class="lead">Ten looks for the new Code page (environments in the sidebar, Choose environment, New environment), the Chat page with recents, and the Menu button. Every look is a working prototype: click around. Each look has its own Menu design, and any menu can be tried on any look from the toolbar at the bottom right.</p>
+  <div class="grid">${LOOKS.map((l, i) => `<div class="card"><a href="look.html?look=${i + 1}"><img src="img/look-${pad(i + 1)}-code.png" alt="${esc(l.name)}" loading="lazy"></a><div class="b"><h3>${i + 1}. ${esc(l.name)}</h3><p>${esc(l.blurb)}</p><div class="k">Where things are</div><p>${esc(l.where)}</p><div class="k">Best for</div><p>${esc(l.best)}</p><div class="k">Menu</div><p>${l.o.menu}. ${esc(MENUS[l.o.menu - 1].name)}</p><div class="links"><a class="pri" href="look.html?look=${i + 1}">Open look ${i + 1}</a><a href="look.html?look=${i + 1}&state=menu">Menu open</a><a href="look.html?look=${i + 1}&state=new">New environment</a><a href="look.html?look=${i + 1}&state=import">Import</a><a href="look.html?look=${i + 1}&state=chat">Chat page</a></div></div></div>`).join("")}</div>
+  <h2>The 10 menus</h2>
+  <p class="lead">Every page in Omnex, organized ten different ways. Pick menus separately from looks: any menu works with any look.</p>
+  <div class="mgrid">${MENUS.map((m, i) => `<div class="mcard"><div class="im"><img src="img/menu-${pad(i + 1)}.png" alt="${esc(m.name)}" loading="lazy"></div><div class="b"><h3>${i + 1}. ${esc(m.name)}</h3><p>${esc(m.how)}</p><p><b>Best for:</b> ${esc(m.best)}</p><a href="look.html?look=${LOOKS.findIndex((l) => l.o.menu === i + 1) + 1}&state=menu">Try it</a></div></div>`).join("")}</div>`;
+</script>
+</body>
+</html>

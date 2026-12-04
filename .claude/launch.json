@@ -4,14 +4,29 @@
     {
       "name": "omnex-vite",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": ["node_modules/vite/bin/vite.js", "--port", "1420", "--strictPort"],
+      "runtimeArgs": [
+        "node_modules/vite/bin/vite.js",
+        "--port",
+        "1420",
+        "--strictPort"
+      ],
       "port": 1420
     },
     {
       "name": "github-makeover",
       "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
-      "runtimeArgs": ["docs/github-makeover/serve.mjs"],
+      "runtimeArgs": [
+        "docs/github-makeover/serve.mjs"
+      ],
       "port": 4173
+    },
+    {
+      "name": "code-looks",
+      "runtimeExecutable": "C:\\Program Files\\nodejs\\node.exe",
+      "runtimeArgs": [
+        "docs/code-page-looks/serve.mjs"
+      ],
+      "port": 4174
     }
   ]
 }
