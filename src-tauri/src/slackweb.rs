@@ -144,7 +144,7 @@ pub async fn ensure(app: &AppHandle) -> AppResult<tauri::Webview> {
     Ok(wv)
 }
 
-async fn eval_json(wv: &tauri::Webview, js: String) -> AppResult<Value> {
+pub async fn eval_json(wv: &tauri::Webview, js: String) -> AppResult<Value> {
     let (tx, rx) = tokio::sync::oneshot::channel::<String>();
     let tx = std::sync::Mutex::new(Some(tx));
     wv.eval_with_callback(js, move |r| {

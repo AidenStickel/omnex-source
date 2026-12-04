@@ -41,6 +41,7 @@ export type Page =
   | "report"
   | "schedules"
   | "pdf"
+  | "chatgpt"
   | "images"
   | "profile";
 

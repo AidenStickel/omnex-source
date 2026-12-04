@@ -53,6 +53,17 @@ pub struct Engines {
     pub cloud_ready: bool,
     pub local_ready: bool,
     pub local_url: String,
+    /// 5.9: the free online engine (no key, no install); off in offline mode or when turned off.
+    pub free_ready: bool,
+}
+
+/// 5.9: the free online engine (Pollinations): no key, no install. The prompt goes to that service.
+pub const FREE_URL: &str = "https://image.pollinations.ai/prompt/";
+
+/// The free engine's request URL (pure, for tests).
+pub fn free_url(prompt: &str, w: u32, h: u32) -> String {
+    let enc: String = prompt.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect();
+    format!("{FREE_URL}{enc}?width={}&height={}&nologo=true&safe=true", w.min(1536), h.min(1536))
 }
 
 #[tauri::command]
@@ -61,7 +72,8 @@ pub async fn image_engines(app: AppHandle) -> AppResult<Engines> {
     let cloud = crate::providers::def("openai").and_then(|d| crate::gateway::key_for(&db, d).ok().flatten()).is_some();
     let url = local_url(&db).unwrap_or_else(|_| DEFAULT_LOCAL.into());
     let port = reqwest::Url::parse(&url).ok().and_then(|u| u.port_or_known_default()).unwrap_or(7860);
-    Ok(Engines { cloud_ready: cloud, local_ready: crate::installs::port_open(port).await, local_url: url })
+    let free = !crate::gateway::offline(&db) && db.setting_get("images.freeEngine").ok().flatten().as_deref() != Some("0");
+    Ok(Engines { cloud_ready: cloud, local_ready: crate::installs::port_open(port).await, local_url: url, free_ready: free })
 }
 
 /// Generates one image. `engine` is "local" or "cloud"; `size` like "1024x1024".
@@ -114,13 +126,34 @@ pub async fn image_generate(app: AppHandle, engine: String, prompt: String, size
             }
             v["data"][0]["b64_json"].as_str().ok_or_else(|| AppError::Invalid("OpenAI returned no image.".into()))?.to_string()
         }
-        _ => return Err(AppError::Invalid("Choose Local or Cloud.".into())),
+        "free" => {
+            if crate::gateway::offline(&db) {
+                return Err(AppError::Invalid("The free online engine is off while offline mode is on. Use Local.".into()));
+            }
+            if !allow_sensitive.unwrap_or(false) && !crate::firewall::scan(&prompt).is_empty() {
+                return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: The prompt contains sensitive data. Remove it or confirm to send it anyway.".into()));
+            }
+            let r = crate::providers::http()
+                .get(free_url(&prompt, w, h))
+                .timeout(Duration::from_secs(180))
+                .send()
+                .await
+                .map_err(|e| AppError::Invalid(format!("The free image service didn't answer ({e}). Try again in a minute.")))?;
+            let ok_type = r.headers().get("content-type").and_then(|v| v.to_str().ok()).is_some_and(|t| t.starts_with("image/"));
+            if !r.status().is_success() || !ok_type {
+                return Err(AppError::Invalid(format!("The free image service answered {}. Try again in a minute, or use Local or OpenAI.", r.status())));
+            }
+            let bytes = r.bytes().await.map_err(|e| AppError::Invalid(e.to_string()))?;
+            base64::engine::general_purpose::STANDARD.encode(&bytes)
+        }
+        _ => return Err(AppError::Invalid("Choose Local, Cloud or Free.".into())),
     };
     let bytes = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|_| AppError::Invalid("The image data was damaged.".into()))?;
-    let path = dir(&app)?.join(format!("{}-{}.png", now_ms(), slug(&prompt)));
+    let jpeg = bytes.starts_with(&[0xFF, 0xD8]);
+    let path = dir(&app)?.join(format!("{}-{}.{}", now_ms(), slug(&prompt), if jpeg { "jpg" } else { "png" }));
     std::fs::write(&path, &bytes)?;
     let _ = db.audit("image.generate", &format!("{engine}: {}", prompt.chars().take(80).collect::<String>()));
-    Ok(Generated { path: path.display().to_string(), data_url: format!("data:image/png;base64,{}", b64.trim()), engine })
+    Ok(Generated { path: path.display().to_string(), data_url: format!("data:image/{};base64,{}", if jpeg { "jpeg" } else { "png" }, b64.trim()), engine })
 }
 
 /// The newest generated images (as data URLs for display).
@@ -165,6 +198,12 @@ mod tests {
     use super::*;
 
     #[test]
+    fn free_engine_url() {
+        let u = free_url("a ripe banana & co", 2000, 512);
+        assert_eq!(u, "https://image.pollinations.ai/prompt/a%20ripe%20banana%20%26%20co?width=1536&height=512&nologo=true&safe=true");
+    }
+
+    #[test]
     fn image_types_for_chat() {
         assert_eq!(image_mime("C:/x/pic.PNG"), Some("image/png"));
         assert_eq!(image_mime("https://a.b/c.jpg?w=200"), Some("image/jpeg"));
@@ -195,12 +234,19 @@ mod tests {
 #[tauri::command]
 pub async fn chat_image(app: AppHandle, conversation_id: String, prompt: String) -> AppResult<()> {
     let e = image_engines(app.clone()).await?;
-    let engine = if e.local_ready { "local" } else if e.cloud_ready { "cloud" } else {
-        return Err(AppError::Invalid("No image engine is ready. Start Stable Diffusion WebUI (or Forge) on this PC, or add an OpenAI key, from the Images page.".into()));
+    // 5.9: local first (free, private), then OpenAI with your key, then the free online engine.
+    let engine = if e.local_ready { "local" } else if e.cloud_ready { "cloud" } else if e.free_ready { "free" } else {
+        return Err(AppError::Invalid("No image engine is ready. Offline mode is on and no local Stable Diffusion is running: start one, or turn offline mode off to use the free online engine.".into()));
     };
     let g = image_generate(app.clone(), engine.into(), prompt.clone(), "1024x1024".into(), None).await?;
     let db = app.state::<Db>();
-    let ex = db.begin_exchange(&conversation_id, Some(&format!("Image: {}", prompt.trim())), &[], "images", engine)?;
+    // 5.9: a picture never changes which AI the chat uses.
+    let keep = db.conversation(&conversation_id).ok().map(|c| (c.provider_id, c.model));
+    let label = match engine { "local" => "Stable Diffusion (this PC)", "cloud" => "OpenAI gpt-image-1", _ => "Free online images" };
+    let ex = db.begin_exchange(&conversation_id, Some(&format!("Image: {}", prompt.trim())), &[], "images", label)?;
+    if let Some((p, m)) = keep.filter(|(p, _)| p != "images") {
+        let _ = db.conversation_set_model(&conversation_id, &p, &m);
+    }
     let alt: String = prompt.chars().filter(|c| *c != ']' && *c != '[').take(120).collect();
     db.finish_message(&ex.assistant.id, &format!("![{alt}]({})", g.path), "complete", None)?;
     Ok(())

@@ -265,3 +265,4 @@ html.wallboard-mode body { background: var(--bg, #111); }
 .pdf-page-wrap .textLayer ::selection { background: rgba(139, 92, 246, .35); }
 .pdf-side { position: sticky; top: 0; max-height: calc(100vh - 120px); overflow: auto; display: grid; gap: 8px; }
 .pdf-note { border-left: 4px solid; padding: 6px 8px; background: var(--bg-elev-1, #181818); border-radius: 4px; display: grid; gap: 4px; }
+.gpt-page .slack-web-view { min-height: 520px; }

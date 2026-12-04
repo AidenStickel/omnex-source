@@ -33,6 +33,7 @@ import {
 import { ModelPicker } from "./ModelPicker";
 import { firstLocalModel } from "../lib/providers";
 import { RunPanel } from "./RunPanel";
+import { openChatGpt } from "../pages/ChatGptPage";
 import { ShareDialog } from "./Share";
 import { exportChat, parseSlash, SLASH, SlashMenu, TextToolsMenu, textTool, TranslateButton } from "./ChatTools";
 import { scannedPdfPictures } from "../lib/pdfPages";
@@ -241,7 +242,7 @@ function AttachThumb({ id, big, alt }: { id: string; big?: boolean; alt?: string
 
 /** 5.9: "make an image" typed into a text chat (pure, for tests). */
 export function wantsImage(text: string): boolean {
-  return /(make|create|generate|draw|paint|design|render)[^.?!]{0,40}(image|picture|photo|drawing|illustration|logo|icon|wallpaper|art)/i.test(text);
+  return /\b(make|create|generate|draw|paint|design|render)\b[^.?!]{0,40}\b(image|picture|photo|drawing|illustration|logo|icon|wallpaper|art)\b/i.test(text);
 }
 
 /** 5.9: full-size image viewer for chat images (opened by openLightbox). */
@@ -740,14 +741,17 @@ export function ChatPane(props: {
       notes.push(`Sent to ${mdl} on this PC: the privacy firewall flagged this message.`);
     }
     try {
-      if (imageOn && text) {
+      // 5.9: "make an image of …" makes the picture with Omnex's image engines, whatever AI the chat uses
+      // (chat AIs reached through Claude Code / Codex can't paint). Settings → Appearance can turn this off.
+      const autoImage = !imageOn && text && !atts.length && wantsImage(text) && (await api.settingsAll().catch(() => ({}) as Record<string, string>))["chat.autoImage"] !== "0";
+      if ((imageOn || autoImage) && text) {
         let cid = conversationId;
         if (!cid) {
           const c = props.newConversation ? await props.newConversation(pId, mdl) : await api.conversationCreate(pId, mdl);
           cid = c.id;
           props.onSelect(cid);
         }
-        setNotice("Making the image…");
+        setNotice(autoImage ? "Making the picture with Omnex's image engine…" : "Making the image…");
         await invoke("chat_image", { conversationId: cid, prompt: text });
         setNotice(null);
         if (broadcastText === undefined) setInput("");
@@ -1338,8 +1342,8 @@ export function ChatPane(props: {
       )}
       {!imageOn && wantsImage(input) && (
         <div className="image-hint" role="status">
-          <span className="grow small">Text models can't draw pictures. Make this with Images instead?</span>
-          <button className="btn btn-sm btn-primary" onClick={() => setImageOn(true)}>🖼 Make it with Images</button>
+          <span className="grow small">🖼 Omnex will make this picture with its image engine when you send.</span>
+          <button className="btn btn-sm" onClick={() => { openChatGpt({ prompt: input.trim(), conversationId }); setInput(""); }} title="Make it in ChatGPT on your own plan, then save it here">Make it in ChatGPT (your plan)</button>
         </div>
       )}
       <CostPreview providerId={providerId} model={model} chars={input.length} />

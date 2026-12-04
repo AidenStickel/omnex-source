@@ -1012,6 +1012,7 @@ export function SettingsPage(props: {
           Reduce motion: turn off page and panel animations on this computer (also follows the Windows and macOS setting)
         </label>
         <WebImagesToggle />
+        <ChatImageToggles />
       </div>
       <DisplayCard />
       <div className="card">
@@ -1186,6 +1187,25 @@ export function SettingsPage(props: {
 }
 
 /** 5.9: show web pictures in AI answers (Omnex fetches them, so the window never loads remote content). */
+/** 5.9: picture requests in chat go to Omnex's image engines; the free online engine can be turned off. */
+function ChatImageToggles() {
+  const [auto, setAuto] = useState(true);
+  const [free, setFree] = useState(true);
+  useEffect(() => void api.settingsAll().then((s) => { setAuto(s["chat.autoImage"] !== "0"); setFree(s["images.freeEngine"] !== "0"); }).catch(() => {}), []);
+  return (
+    <>
+      <label className="row toggle">
+        <input type="checkbox" checked={auto} onChange={(e) => { setAuto(e.target.checked); void api.settingsSet("chat.autoImage", e.target.checked ? "1" : "0"); }} />
+        Make pictures in chat when I ask for one ("make an image of…"), with any AI
+      </label>
+      <label className="row toggle">
+        <input type="checkbox" checked={free} onChange={(e) => { setFree(e.target.checked); void api.settingsSet("images.freeEngine", e.target.checked ? "1" : "0"); }} />
+        Use the free online image engine when no local engine or OpenAI key is set up (the description goes to Pollinations)
+      </label>
+    </>
+  );
+}
+
 function WebImagesToggle() {
   const [on, setOn] = useState(true);
   useEffect(() => void api.settingsAll().then((s) => setOn(s["chat.webImages"] !== "0")).catch(() => {}), []);

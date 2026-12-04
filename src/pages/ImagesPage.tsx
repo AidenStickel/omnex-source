@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText, NAVIGATE } from "../lib/api";
 import { CreativeStudio } from "../components/CreativeStudio";
+import { openChatGpt } from "./ChatGptPage";
 
 interface Generated {
   path: string;
@@ -15,11 +16,13 @@ interface Engines {
   cloudReady: boolean;
   localReady: boolean;
   localUrl: string;
+  /** 5.9: the free online engine (no key, no install). */
+  freeReady: boolean;
 }
 
 export function ImagesPage() {
   const [engines, setEngines] = useState<Engines | null>(null);
-  const [engine, setEngine] = useState<"local" | "cloud">("local");
+  const [engine, setEngine] = useState<"local" | "cloud" | "free">("local");
   const [prompt, setPrompt] = useState("");
   const [size, setSize] = useState("1024x1024");
   const [busy, setBusy] = useState(false);
@@ -32,6 +35,7 @@ export function ImagesPage() {
       .then((e) => {
         setEngines(e);
         if (!e.localReady && e.cloudReady) setEngine("cloud");
+        else if (!e.localReady && !e.cloudReady && e.freeReady) setEngine("free");
       })
       .catch(() => {});
     load();
@@ -67,9 +71,14 @@ export function ImagesPage() {
           <button role="radio" aria-checked={engine === "cloud"} className={engine === "cloud" ? "on" : ""} onClick={() => setEngine("cloud")}>
             ☁ Cloud (OpenAI) {engines && (engines.cloudReady ? "· ready" : "· needs a key")}
           </button>
+          <button role="radio" aria-checked={engine === "free"} className={engine === "free" ? "on" : ""} onClick={() => setEngine("free")}>
+            🌐 Free online {engines && (engines.freeReady ? "· ready" : "· off")}
+          </button>
         </div>
         <p className="muted small">
-          {engine === "local" ? (
+          {engine === "free" ? (
+            <>Free, nothing to set up: made by Pollinations, a free online image service (your description goes to it; pictures carry a small mark). Offline mode blocks it; the privacy firewall checks the prompt first.</>
+          ) : engine === "local" ? (
             <>
               Free and private: runs Stable Diffusion WebUI or Forge on this computer ({engines?.localUrl ?? "http://127.0.0.1:7860"}), started with the <code>--api</code> option. Needs a
               graphics card with 6 GB+ of memory for good speed.
@@ -93,6 +102,7 @@ export function ImagesPage() {
             <option value="1536x1024">Landscape</option>
           </select>
           <span className="grow" />
+          <button className="btn btn-sm" disabled={!prompt.trim()} onClick={() => openChatGpt({ prompt: prompt.trim(), conversationId: null })} title="Make it in ChatGPT on your own plan, then save it here">ChatGPT (your plan)</button>
           <button className="btn btn-sm btn-ghost" onClick={() => void invoke("image_open_folder")}>
             Open folder
           </button>
