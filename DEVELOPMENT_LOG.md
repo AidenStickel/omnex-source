@@ -1,3 +1,14 @@
+## 2026-12-04 — Release 5.9.0 "Every AI, every account" published on every platform (Claude account 1)
+
+- Owner said "Publish after all builds complete". Tag v5.9.0 -> 33acba8. Windows installer (SHA256 6f7dd8ede7e8493d…) + .sig + portable exe, Omnex-Mobile.apk 5.9.0+22 (SHA256 385e443226a06700…, 60.5 MB), Omnex-Server-Kit.zip. Mac run 47305267720 (both jobs succeeded), publish-mac.ps1. latest.json: windows-x86_64, darwin-aarch64, darwin-x86_64, all signed.
+- Public repo (AidenStickel/Omnex d201cf8): docs/s.html (shared chat/artifact viewer, content in the #fragment), docs/office/taskpane.html (Office add-in pane), README "What's new in 5.9".
+- What 5.9 holds: see CHANGELOG.md. Roadmap: 5.9 gains N133–N142 and 101–103 (moved from 6.2); docs/Omnex_Build_Roadmap.pdf rebuilt. What's New PDF: docs/Omnex_5.9_Whats_New.pdf (docs/showcase-5.9).
+- Last piece built today: phone AI (mobile/lib/offline_ai.dart): flutter_gemma 0.13.6, Qwen2.5-0.5B-Instruct q8 .task (~0.5 GB, litert-community, no sign-in), Settings → Phone AI download, "Phone AI (offline)" in the model list, chats kept on the phone (prefs phoneai.chats), "Answer on this phone" when the PC can't be reached. NOT run on a real phone yet (no device or emulator here).
+- APK fixes: device_calendar 3.9 used jcenter() (Gradle removed it) -> device_calendar_plus 0.12; R8 keep rules (android/app/proguard-rules.pro); unused flutter_gemma native libs excluded (LiteRT-LM, embeddings, vision, image generation, RAG) and jniLibs.useLegacyPackaging = true: 265 MB -> 60.5 MB. minSdk 24.
+- release.ps1 read changelog.ts as ANSI, so release notes showed "â†’" (5.8.5's GitHub notes still do). Fixed with -Encoding UTF8; the 5.9.0 latest.json notes were rewritten before publishing.
+- Checks: npm run build, cargo test (321 passed), cargo clippy --all-targets clean, flutter analyze (1 old info in test/preview), flutter test (34 passed).
+- Needs the owner (can't be verified without their accounts): Slack signed-in session, Google Drive (make the OAuth client: Settings → Google Drive), ChatGPT "Save picture", Office add-in install (Settings → Office), paid creative APIs, the phone AI download on the real phone.
+
 ## 2026-12-04 — Release 5.8.5 published on every platform: pay what you want (Claude account 1)
 
 - Owner set up Ko-fi (https://ko-fi.com/omnex), kept PayPal, approved GitHub Pages. GitHub Sponsors is pending approval: when the link arrives set SPONSORS_URL (desktop.rs), sponsorsUrl (mobile/lib/support.dart) and add github: to the public .github/FUNDING.yml.

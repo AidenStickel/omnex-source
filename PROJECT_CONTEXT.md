@@ -2,7 +2,9 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-04: 5.8.5 published on every platform)
+## Resume here (updated 2026-12-04: 5.9.0 published on every platform)
+
+**5.9.0 Every AI, every account is published on every platform** (tag v5.9.0 → 33acba8, Mac run 47305267720; public d201cf8 adds the share viewer docs/s.html and the Office pane docs/office/taskpane.html). Next: the owner tries the parts only they can sign in to: Slack inside Omnex, Google Drive (create the OAuth client in Settings → Google Drive), ChatGPT pictures (sign in on the ChatGPT page, then Save picture), the Office add-in (Settings → Office), and the phone AI download on the real phone (never run on a device here). Optional: fix the garbled arrows in the published 5.8.5 release notes (owner's OK needed). Then 6.0 Platform and intelligence (docs/roadmap.json).
 
 **5.8.5 Pay what you want is published on every platform** (tag v5.8.5, Mac run 47266096677). Download page live at https://aidenstickel.github.io/Omnex/. Waiting on the owner: GitHub Sponsors link, a download banner pick (docs/Omnex_Download_Banners.pdf), a GitHub makeover pick (docs/github-makeover, node docs/github-makeover/serve.mjs), and OK for repo Website / release-notes banner. Then 5.9 Every AI, every account.
 
