@@ -33,6 +33,7 @@ import {
 import { ModelPicker } from "./ModelPicker";
 import { firstLocalModel } from "../lib/providers";
 import { RunPanel } from "./RunPanel";
+import { ShareDialog } from "./Share";
 import { scannedPdfPictures } from "../lib/pdfPages";
 import { runBlock, setRunnerOn } from "../lib/codeRunner";
 import { AccountChip } from "./AccountChip";
@@ -429,6 +430,7 @@ export function ChatPane(props: {
   const [consent, setConsent] = useState<{ pf: Preflight; regenerate: boolean } | null>(null);
   const [lastPf, setLastPf] = useState<Preflight | null>(null);
   const [showSummary, setShowSummary] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [actions, setActions] = useState<ComputerAction[]>([]);
   const [actionsOn, setActionsOn] = useState(false);
   useEffect(() => setActionsOn(!!conv?.actionsEnabled), [conv?.id, conv?.actionsEnabled]);
@@ -1000,6 +1002,11 @@ export function ChatPane(props: {
             ≡ Summary
           </button>
         )}
+        {conv && !conv.temporary && messages.length > 0 && (
+          <button className="btn btn-ghost" onClick={() => setSharing(true)} disabled={busy} title="Make a read-only link to this chat">
+            ↗ Share
+          </button>
+        )}
         {conv && (
           <button
             className={"btn btn-ghost" + (actionsOn ? " btn-active" : "")}
@@ -1411,8 +1418,9 @@ export function ChatPane(props: {
       )}
       {memOpen && conversationId && <MemorySuggest conversationId={conversationId} providerId={providerId} model={model} onClose={() => setMemOpen(false)} />}
       {artifactKey && artifacts.length > 0 && (
-        <ArtifactPanel artifacts={artifacts} openKey={artifactKey} onClose={() => setArtifactKey(null)} onCanvas={(text, lang) => { setArtifactKey(null); setCanvas({ text, lang }); }} />
+        <ArtifactPanel artifacts={artifacts} openKey={artifactKey} conversationId={conversationId ?? ""} providerId={providerId} model={model} onClose={() => setArtifactKey(null)} onCanvas={(text, lang) => { setArtifactKey(null); setCanvas({ text, lang }); }} />
       )}
+      {sharing && conv && <ShareDialog kind="chat" title={conv.title} messages={messages} onClose={() => setSharing(false)} />}
       {canvas && (
         <CanvasPanel initial={canvas.text} lang={canvas.lang} providerId={providerId} model={model} onClose={() => setCanvas(null)} onSendToChat={(text) => { setInput(text); setCanvas(null); }} />
       )}

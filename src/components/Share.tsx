@@ -1,0 +1,90 @@
+// 5.9: Share a chat by link, publish an artifact, and open a shared link (remix).
+import { useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { errorText, type Message } from "../lib/api";
+import { artifactLink, chatLink, decodeShared, shareHash, type Shared } from "../lib/share";
+
+export function ShareDialog(props: { kind: "chat"; title: string; messages: Message[]; onClose: () => void } | { kind: "artifact"; title: string; lang: string; code: string; onClose: () => void }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [cut, setCut] = useState(0);
+  const [err, setErr] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [title, setTitle] = useState(props.title);
+  useEffect(() => {
+    setUrl(null);
+    const t = window.setTimeout(() => {
+      const make = props.kind === "chat"
+        ? chatLink(title, props.messages.filter((m) => (m.role === "user" || m.role === "assistant") && m.content.trim()).map((m) => ({ r: m.role === "user" ? ("u" as const) : ("a" as const), c: m.content, ...(m.role === "assistant" && m.model ? { m: m.model } : {}) }))).then((r) => { setCut(r.cut); return r.url; })
+        : artifactLink(title, props.lang, props.code);
+      make.then(setUrl).catch((e) => setErr(errorText(e)));
+    }, 250);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title]);
+  const copy = () => url && void navigator.clipboard.writeText(url).then(() => setCopied(true));
+  return (
+    <div className="modal-backdrop" role="presentation" onClick={props.onClose}>
+      <div className="modal share-dialog" role="dialog" aria-labelledby="sh-title" onClick={(e) => e.stopPropagation()}>
+        <h2 id="sh-title">{props.kind === "chat" ? "Share this chat" : "Publish this artifact"}</h2>
+        <label className="field">
+          <span>Title</span>
+          <input className="input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+        </label>
+        <p className="small">
+          {props.kind === "chat" ? "Anyone with the link can read this chat" : "Anyone with the link can open and use this artifact"} on your download site. The {props.kind} is packed into the link itself, so nothing is uploaded or stored.
+        </p>
+        <p className="small tone-warn">A link can't be taken back once you send it. Check that the {props.kind} holds nothing private.</p>
+        {cut > 0 && <p className="small muted">The {cut} oldest messages were left out so the link stays short enough for other apps.</p>}
+        {err && <div className="alert alert-error">{err}</div>}
+        <input className="input mono small" readOnly value={url ?? "Making the link…"} onFocus={(e) => e.target.select()} aria-label="Share link" />
+        {url && <p className="muted small">{(url.length / 1000).toFixed(1)}k characters</p>}
+        <div className="row" style={{ justifyContent: "flex-end" }}>
+          <button className="btn" onClick={props.onClose}>Close</button>
+          <button className="btn" disabled={!url} onClick={() => url && void openUrl(url)}>Open</button>
+          <button className="btn btn-primary" disabled={!url} onClick={copy}>{copied ? "Copied" : "Copy link"}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Paste a share link: a chat becomes a new Omnex chat; an artifact opens in Canvas to remix. */
+export function OpenSharedLink(props: { onChat: (conversationId: string | null) => void; onArtifact: (s: Extract<Shared, { t: "artifact" }>) => void }) {
+  const [link, setLink] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const go = async () => {
+    const h = shareHash(link);
+    if (!h) return setMsg("Paste a link that starts with https://aidenstickel.github.io/Omnex/s.html#");
+    setBusy(true);
+    setMsg(null);
+    try {
+      const s = await decodeShared(h);
+      if (s.t === "artifact") {
+        props.onArtifact(s);
+      } else {
+        const r = await invoke<{ imported: number; skippedDuplicates: number }>("conversation_import_shared", {
+          projectId: null,
+          title: s.title,
+          messages: s.msgs.map((m) => ({ role: m.r === "u" ? "user" : "assistant", text: m.c, model: m.m ?? null })),
+          linkHash: h.slice(0, 400),
+        });
+        setMsg(r.imported ? `Added "${s.title} (shared)" to your chats.` : "You already opened this shared chat; it's in your chats.");
+        props.onChat(null);
+      }
+      setLink("");
+    } catch (e) {
+      setMsg(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="row wrap open-shared">
+      <input className="input grow" placeholder="Open a shared link (chat or artifact)" value={link} onChange={(e) => setLink(e.target.value)} onKeyDown={(e) => e.key === "Enter" && void go()} aria-label="Shared link" />
+      <button className="btn btn-sm" disabled={busy || !link.trim()} onClick={() => void go()}>Open</button>
+      {msg && <span className="small muted">{msg}</span>}
+    </div>
+  );
+}

@@ -15,17 +15,93 @@ static STORE: Mutex<Store> = Mutex::new(None);
 /// What the frame may do: inline scripts and styles of the artifact itself, data: images and fonts. Nothing else.
 pub const POLICY: &str = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
 
+/// 5.9 (AI-powered artifacts): `window.omnex` inside every artifact. ask(prompt) asks the chat's AI
+/// (the person allows it once per artifact), get(key) / set(key, value) keep the artifact's own data.
+/// Everything goes through postMessage to the Omnex window, which checks the sender and asks first.
+pub const BRIDGE: &str = "<script>(function(){var n=0,w={};window.addEventListener('message',function(e){var d=e.data;if(e.source!==parent||!d||d.omnexBridge!==2||!w[d.id])return;var p=w[d.id];delete w[d.id];d.error?p[1](new Error(d.error)):p[0](d.value)});function call(op,a){return new Promise(function(ok,no){var id=++n;w[id]=[ok,no];parent.postMessage({omnexBridge:1,id:id,op:op,args:a},'*')})}window.omnex={ask:function(prompt,opts){return call('ask',{prompt:String(prompt),system:opts&&opts.system?String(opts.system):''})},get:function(k){return call('get',{key:String(k)})},set:function(k,v){return call('set',{key:String(k),value:v===undefined?null:v})}};})();</script>";
+
 /// A full HTML page for an artifact (SVG and bare HTML fragments get a page around them).
 pub fn page(lang: &str, code: &str) -> String {
     let lang = lang.trim().to_ascii_lowercase();
     let body = if lang == "svg" || code.trim_start().starts_with("<svg") {
         format!("<div style=\"display:grid;place-items:center;min-height:96vh\">{code}</div>")
     } else if code.to_ascii_lowercase().contains("<html") {
-        return code.to_string();
+        return with_bridge(code);
     } else {
         code.to_string()
     };
-    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><style>body{{margin:0;padding:16px;font-family:system-ui,sans-serif;background:#fff;color:#111}}</style></head><body>{body}</body></html>")
+    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{BRIDGE}<style>body{{margin:0;padding:16px;font-family:system-ui,sans-serif;background:#fff;color:#111}}</style></head><body>{body}</body></html>")
+}
+
+/// Puts the bridge first inside a full page's <head> (or before everything when it has none).
+fn with_bridge(code: &str) -> String {
+    let lower = code.to_ascii_lowercase();
+    if let Some(i) = lower.find("<head") {
+        if let Some(end) = lower[i..].find('>') {
+            let at = i + end + 1;
+            return format!("{}{BRIDGE}{}", &code[..at], &code[at..]);
+        }
+    }
+    format!("{BRIDGE}{code}")
+}
+
+// ---------- 5.9: AI-powered artifacts ----------
+
+/// Most data one artifact may keep (all keys together).
+const DATA_LIMIT: usize = 1024 * 1024;
+
+fn data_file(app: &tauri::AppHandle, app_key: &str) -> AppResult<std::path::PathBuf> {
+    use tauri::Manager;
+    if app_key.is_empty() || app_key.len() > 80 || !app_key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err(AppError::Invalid("Unknown artifact.".into()));
+    }
+    let d = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?.join("artifact-data");
+    std::fs::create_dir_all(&d)?;
+    Ok(d.join(format!("{app_key}.json")))
+}
+
+fn data_read(app: &tauri::AppHandle, app_key: &str) -> AppResult<serde_json::Map<String, serde_json::Value>> {
+    let p = data_file(app, app_key)?;
+    Ok(std::fs::read(p).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default())
+}
+
+#[tauri::command]
+pub fn artifact_data_get(app: tauri::AppHandle, app_key: String, key: String) -> AppResult<serde_json::Value> {
+    Ok(data_read(&app, &app_key)?.get(&key).cloned().unwrap_or(serde_json::Value::Null))
+}
+
+#[tauri::command]
+pub fn artifact_data_set(app: tauri::AppHandle, app_key: String, key: String, value: serde_json::Value) -> AppResult<()> {
+    if key.is_empty() || key.len() > 200 {
+        return Err(AppError::Invalid("Keys are 1 to 200 characters.".into()));
+    }
+    let mut m = data_read(&app, &app_key)?;
+    if value.is_null() {
+        m.remove(&key);
+    } else {
+        m.insert(key, value);
+    }
+    let bytes = serde_json::to_vec(&m).map_err(|e| AppError::Invalid(e.to_string()))?;
+    if bytes.len() > DATA_LIMIT {
+        return Err(AppError::Invalid("This artifact's saved data would go over 1 MB.".into()));
+    }
+    std::fs::write(data_file(&app, &app_key)?, bytes)?;
+    Ok(())
+}
+
+/// One question from an artifact to the chat's AI (the app asks the person first).
+#[tauri::command]
+pub async fn artifact_ask(app: tauri::AppHandle, provider_id: String, model: String, prompt: String, system: Option<String>) -> AppResult<String> {
+    if prompt.trim().is_empty() || prompt.len() > 50_000 {
+        return Err(AppError::Invalid("The question is empty or too long.".into()));
+    }
+    let base = "You are answering a request from a small app (an artifact) running inside Omnex. Reply with just the answer the app asked for, without preamble.";
+    let sys = match system.filter(|s| !s.trim().is_empty()) {
+        Some(s) => format!("{base}\n\nThe app's instructions:\n{}", s.chars().take(4000).collect::<String>()),
+        None => base.to_string(),
+    };
+    let (text, _) = crate::gateway::one_shot(&app, "", &provider_id, &model, &sys, &prompt, false).await?;
+    Ok(text.trim().to_string())
 }
 
 /// Stores an artifact page and returns its id (only the newest few are kept).
@@ -111,8 +187,12 @@ mod tests {
     fn wraps_svg_and_fragments_and_keeps_full_pages() {
         assert!(page("svg", "<svg></svg>").contains("<body><div"));
         assert!(page("html", "<h1>Hi</h1>").starts_with("<!doctype html>"));
-        let full = "<!doctype html><html><body>x</body></html>";
-        assert_eq!(page("html", full), full);
+        assert!(page("html", "<h1>Hi</h1>").contains("window.omnex"));
+        let full = "<!doctype html><html><head><title>x</title></head><body>x</body></html>";
+        let p = page("html", full);
+        assert!(p.starts_with("<!doctype html><html><head><script>"), "bridge first in <head>: {p}");
+        assert!(p.ends_with("<title>x</title></head><body>x</body></html>"));
+        assert!(page("html", "<html><body>y</body></html>").starts_with("<script>"));
     }
 
     #[test]

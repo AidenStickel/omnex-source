@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob: https://aidenstickel.github.io; font-src data:; media-src data: blob:; frame-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Shared from Omnex</title>
+<style>
+  :root { --bg:#111214; --panel:#17181b; --line:#26282d; --text:#e8e8ea; --muted:#9a9ca3; --accent:#a59cc6; --you:#1d1f24; }
+  @media (prefers-color-scheme: light) { :root { --bg:#f6f6f7; --panel:#fff; --line:#e3e3e6; --text:#17181b; --muted:#62646b; --accent:#6b5fb5; --you:#eeeef1; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; }
+  header img { width:28px; height:28px; }
+  header .t { flex:1; min-width:0; }
+  header h1 { font-size:16px; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  header .s { color:var(--muted); font-size:12.5px; }
+  a.btn, button.btn { border:1px solid var(--line); background:transparent; color:var(--text); border-radius:8px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; text-decoration:none; white-space:nowrap; }
+  a.btn.primary { background:var(--accent); color:#111; border-color:var(--accent); }
+  main { max-width:860px; margin:0 auto; padding:18px 16px 60px; }
+  .msg { padding:12px 14px; border-radius:12px; margin:10px 0; overflow-wrap:anywhere; }
+  .msg.u { background:var(--you); }
+  .msg .who { color:var(--muted); font-size:12px; margin-bottom:4px; }
+  .msg pre { background:#0b0c0e; color:#e6e6e6; padding:10px 12px; border-radius:8px; overflow:auto; font-size:13px; }
+  .msg code { font-family:ui-monospace,Consolas,monospace; font-size:13px; }
+  .msg p { margin:6px 0; }
+  .note { color:var(--muted); font-size:13px; border:1px dashed var(--line); padding:8px 12px; border-radius:8px; }
+  iframe { width:100%; height:calc(100vh - 140px); border:1px solid var(--line); border-radius:10px; background:#fff; }
+  footer { color:var(--muted); font-size:12px; text-align:center; margin-top:30px; }
+  .err { color:#e88; }
+</style>
+</head>
+<body>
+<header>
+  <img alt="" src="logo.png">
+  <div class="t"><h1 id="title">Shared from Omnex</h1><div class="s" id="sub"></div></div>
+  <button class="btn" id="copy" hidden>Copy code</button>
+  <a class="btn primary" href="https://aidenstickel.github.io/Omnex/" rel="noopener">Get Omnex</a>
+</header>
+<main id="main"><p class="note">Opening…</p></main>
+<script>
+(function () {
+  "use strict";
+  var main = document.getElementById("main");
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  // Small Markdown: code fences, inline code, bold, italics, headings, lists, links (text only). Everything is escaped first.
+  function md(text) {
+    var out = [], parts = String(text).split(/```/);
+    for (var i = 0; i < parts.length; i++) {
+      if (i % 2 === 1) { var nl = parts[i].indexOf("\n"); var body = nl >= 0 ? parts[i].slice(nl + 1) : parts[i]; out.push("<pre><code>" + esc(body.replace(/\n$/, "")) + "</code></pre>"); continue; }
+      var lines = esc(parts[i]).split(/\n/), buf = [];
+      lines.forEach(function (l) {
+        l = l.replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|\s)\*([^*\s][^*]*)\*/g, "$1<i>$2</i>")
+             .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" rel="noopener noreferrer nofollow" target="_blank">$1</a>');
+        var h = /^(#{1,4})\s+(.*)$/.exec(l);
+        if (h) buf.push("<p><b>" + h[2] + "</b></p>");
+        else if (/^\s*[-*]\s+/.test(l)) buf.push("<p>• " + l.replace(/^\s*[-*]\s+/, "") + "</p>");
+        else if (l.trim()) buf.push("<p>" + l + "</p>");
+      });
+      out.push(buf.join(""));
+    }
+    return out.join("");
+  }
+  function b64(s) {
+    var b = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+    var u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u;
+  }
+  async function decode(h) {
+    var stream = new Blob([b64(h)]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    var s = JSON.parse(new TextDecoder().decode(await new Response(stream).arrayBuffer()));
+    if (!s || s.v !== 1) throw new Error("not an Omnex link");
+    return s;
+  }
+  var POLICY = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
+  // AI-powered artifacts call window.omnex; on the web page they get a clear message instead.
+  var STUB = "<script>window.omnex={ask:function(){return Promise.reject(new Error('AI features work when this is opened in the Omnex app.'))},get:function(k){try{return Promise.resolve(JSON.parse(localStorage.getItem('omnex:'+k)))}catch(e){return Promise.resolve(null)}},set:function(k,v){try{localStorage.setItem('omnex:'+k,JSON.stringify(v))}catch(e){}return Promise.resolve()}};<\/script>";
+  function page(lang, code) {
+    var head = '<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="' + POLICY + '">' + STUB;
+    if (lang === "svg" || /^\s*<svg/.test(code)) return "<!doctype html><html><head>" + head + "</head><body style='margin:0;display:grid;place-items:center;min-height:96vh'>" + code + "</body></html>";
+    if (/<head[^>]*>/i.test(code)) return code.replace(/<head[^>]*>/i, function (m) { return m + head; });
+    if (/<html[^>]*>/i.test(code)) return code.replace(/<html[^>]*>/i, function (m) { return m + "<head>" + head + "</head>"; });
+    return "<!doctype html><html><head>" + head + "<style>body{margin:0;padding:16px;font-family:system-ui,sans-serif}</style></head><body>" + code + "</body></html>";
+  }
+  window.addEventListener("hashchange", function () { location.reload(); });
+  var h = location.hash.slice(1);
+  if (!h) { main.innerHTML = '<p class="note">This page shows chats and artifacts shared from <a href="https://aidenstickel.github.io/Omnex/">Omnex</a>. The link you opened has nothing in it.</p>'; return; }
+  decode(h).then(function (s) {
+    document.title = s.title + " · Omnex";
+    document.getElementById("title").textContent = s.title;
+    var when = new Date(s.at).toLocaleDateString();
+    if (s.t === "chat") {
+      document.getElementById("sub").textContent = "Shared chat · " + s.msgs.length + " messages · " + when;
+      var html = s.cut ? '<p class="note">' + s.cut + " earlier messages were left out to fit the link.</p>" : "";
+      s.msgs.forEach(function (m) { html += '<div class="msg ' + (m.r === "u" ? "u" : "a") + '"><div class="who">' + (m.r === "u" ? "You" : esc(m.m || "AI")) + "</div>" + md(m.c) + "</div>"; });
+      main.innerHTML = html + '<footer>Shared from Omnex. The chat is inside the link itself; nothing was uploaded.</footer>';
+    } else {
+      document.getElementById("sub").textContent = "Published artifact · " + when;
+      var copy = document.getElementById("copy"); copy.hidden = false;
+      copy.onclick = function () { navigator.clipboard.writeText(s.code).then(function () { copy.textContent = "Copied"; }); };
+      var f = document.createElement("iframe");
+      f.setAttribute("sandbox", "allow-scripts allow-modals");
+      f.setAttribute("title", s.title);
+      f.srcdoc = page(String(s.lang || "html").toLowerCase(), s.code);
+      main.innerHTML = "";
+      main.appendChild(f);
+      var foot = document.createElement("footer");
+      foot.textContent = "Runs in a sealed frame with no internet. To remix it, paste this link into Omnex (History → Open a shared link).";
+      main.appendChild(foot);
+    }
+  }).catch(function () { main.innerHTML = '<p class="note err">This link is damaged or cut off. Ask the person who shared it to copy it again.</p>'; });
+})();
+</script>
+</body>
+</html>

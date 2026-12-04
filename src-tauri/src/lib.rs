@@ -78,6 +78,7 @@ mod history;
 mod docread;
 mod outputs;
 mod runner;
+mod share;
 
 use tauri::Manager;
 
@@ -221,7 +222,7 @@ pub fn run() {
             attachments::attachments_pick,
             attachments::attachments_from_paths, attachments::attachment_preview,
             attachments::attachment_from_bytes,
-            attachments::attachment_discard, attachments::attachment_bytes, attachments::attachment_doc_info, outputs::run_store, outputs::run_load, outputs::output_open, outputs::output_save_as, outputs::output_attach,
+            attachments::attachment_discard, attachments::attachment_bytes, attachments::attachment_doc_info, outputs::run_store, outputs::run_load, outputs::output_open, outputs::output_save_as, outputs::output_attach, share::conversation_import_shared, artifacts::artifact_ask, artifacts::artifact_data_get, artifacts::artifact_data_set,
             projects::project_list,
             projects::project_create,
             projects::project_update,

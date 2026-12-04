@@ -148,3 +148,10 @@
 .run-files { list-style: none; padding: 0; margin: 8px 0 0; }
 .run-files li { gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
 .run-file-icon { font-size: 20px; }
+
+/* 5.9: share, publish, AI-powered artifacts */
+.share-dialog { max-width: 560px; }
+.share-dialog .mono { font-family: var(--font-mono, ui-monospace, monospace); }
+.open-shared { gap: 8px; margin: 6px 0 4px; }
+.artifact-ai-ask { border: 1px solid var(--accent); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
+.artifact-ai-ask pre { white-space: pre-wrap; max-height: 120px; overflow: auto; margin: 6px 0; }

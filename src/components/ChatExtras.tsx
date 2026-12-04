@@ -9,6 +9,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { MiniMarkdown } from "../lib/miniMarkdown";
 import { errorText } from "../lib/api";
+import { ShareDialog } from "./Share";
 
 export const PREVIEWABLE = new Set(["html", "htm", "svg", "xhtml"]);
 export interface Artifact { key: string; messageId: string; lang: string; code: string; title: string }
@@ -98,11 +99,23 @@ export function ChatMarkdown(props: { text: string; messageId: string; onPreview
 const artifactUrl = (id: string) => (navigator.userAgent.includes("Windows") ? `http://artifact.localhost/${id}` : `artifact://localhost/${id}`);
 
 /** Side panel: live preview and code of the chat's artifacts, with < n / m > between versions. */
-export function ArtifactPanel(props: { artifacts: Artifact[]; openKey: string; onClose: () => void; onCanvas: (text: string, lang: string) => void }) {
+/** 5.9: a stable id for an artifact's saved data: the chat plus the artifact's title. */
+function appKey(conversationId: string, title: string) {
+  let h = 0;
+  for (const ch of `${conversationId}|${title}`) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+  return `a${(h >>> 0).toString(16)}`;
+}
+
+export function ArtifactPanel(props: { artifacts: Artifact[]; openKey: string; conversationId: string; providerId: string; model: string; onClose: () => void; onCanvas: (text: string, lang: string) => void }) {
   const [idx, setIdx] = useState(() => Math.max(0, props.artifacts.findIndex((a) => a.key === props.openKey)));
   const [tab, setTab] = useState<"preview" | "code">("preview");
   const [src, setSrc] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [publish, setPublish] = useState(false);
+  // 5.9 AI-powered artifacts: asks once per artifact before it may use the AI.
+  const [aiAsk, setAiAsk] = useState<{ prompt: string; resolve: (ok: boolean) => void } | null>(null);
+  const allowed = useRef(new Set<string>());
+  const frameRef = useRef<HTMLIFrameElement>(null);
   useEffect(() => { const i = props.artifacts.findIndex((a) => a.key === props.openKey); if (i >= 0) setIdx(i); }, [props.openKey, props.artifacts]);
   const a = props.artifacts[Math.min(idx, props.artifacts.length - 1)];
   useEffect(() => {
@@ -110,6 +123,32 @@ export function ArtifactPanel(props: { artifacts: Artifact[]; openKey: string; o
     setErr(null);
     invoke<string>("artifact_put", { lang: a.lang, code: a.code }).then((id) => setSrc(artifactUrl(id))).catch((e) => setErr(errorText(e)));
   }, [a?.key, a?.code]); // eslint-disable-line react-hooks/exhaustive-deps
+  const key = a ? appKey(props.conversationId, a.title) : "";
+  useEffect(() => {
+    const onMsg = (e: MessageEvent) => {
+      const f = frameRef.current;
+      const d = e.data as { omnexBridge?: number; id?: number; op?: string; args?: { prompt?: string; system?: string; key?: string; value?: unknown } };
+      if (!f || e.source !== f.contentWindow || d?.omnexBridge !== 1 || typeof d.id !== "number") return;
+      const reply = (value: unknown, error?: string) => f.contentWindow?.postMessage({ omnexBridge: 2, id: d.id, value, error }, "*");
+      const args = d.args ?? {};
+      if (d.op === "get") {
+        invoke("artifact_data_get", { appKey: key, key: String(args.key ?? "") }).then((v) => reply(v)).catch((x) => reply(null, errorText(x)));
+      } else if (d.op === "set") {
+        invoke("artifact_data_set", { appKey: key, key: String(args.key ?? ""), value: args.value ?? null }).then(() => reply(true)).catch((x) => reply(null, errorText(x)));
+      } else if (d.op === "ask") {
+        const ask = () =>
+          invoke<string>("artifact_ask", { providerId: props.providerId, model: props.model, prompt: String(args.prompt ?? ""), system: args.system || null })
+            .then((t) => reply(t))
+            .catch((x) => reply(null, errorText(x)));
+        if (allowed.current.has(key)) return void ask();
+        new Promise<boolean>((resolve) => setAiAsk({ prompt: String(args.prompt ?? "").slice(0, 400), resolve })).then((ok) => {
+          if (ok) { allowed.current.add(key); void ask(); } else reply(null, "You didn't allow this artifact to use the AI.");
+        });
+      } else reply(null, "Unknown request.");
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, [key, props.providerId, props.model]);
   if (!a) return null;
   return (
     <aside className="side-panel artifact-panel" aria-label="Artifact preview">
@@ -128,15 +167,27 @@ export function ArtifactPanel(props: { artifacts: Artifact[]; openKey: string; o
         </div>
         <button className="link-btn" onClick={() => void navigator.clipboard.writeText(a.code)} title="Copy code">⧉</button>
         <button className="link-btn" onClick={() => props.onCanvas(a.code, a.lang)} title="Edit in Canvas">✎</button>
+        <button className="link-btn" onClick={() => setPublish(true)} title="Publish: a link anyone can open">↗</button>
         <button className="link-btn" onClick={props.onClose} aria-label="Close preview">✕</button>
       </div>
       {err && <p className="small tone-warn">{err}</p>}
       {tab === "preview" ? (
-        src ? <iframe key={src} className="artifact-frame" src={src} sandbox="allow-scripts allow-modals" title={a.title} /> : <p className="muted small">Preparing preview…</p>
+        src ? <iframe ref={frameRef} key={src} className="artifact-frame" src={src} sandbox="allow-scripts allow-modals" title={a.title} /> : <p className="muted small">Preparing preview…</p>
       ) : (
         <pre className="md-code artifact-code">{a.code}</pre>
       )}
-      <p className="small muted sp-foot">Runs in a sealed preview: no internet, no access to Omnex or your files.</p>
+      {aiAsk && (
+        <div className="artifact-ai-ask">
+          <p className="small"><b>{a.title}</b> wants to ask the AI ({props.model || "this chat's model"}):</p>
+          <pre className="small">{aiAsk.prompt}</pre>
+          <div className="row">
+            <button className="btn btn-sm" onClick={() => { aiAsk.resolve(false); setAiAsk(null); }}>Don't allow</button>
+            <button className="btn btn-sm btn-primary" onClick={() => { aiAsk.resolve(true); setAiAsk(null); }}>Allow for this artifact</button>
+          </div>
+        </div>
+      )}
+      <p className="small muted sp-foot">Runs in a sealed preview: no internet and no access to your files. It can ask the AI only when you allow it, and keeps its own saved data.</p>
+      {publish && <ShareDialog kind="artifact" title={a.title} lang={a.lang} code={a.code} onClose={() => setPublish(false)} />}
     </aside>
   );
 }

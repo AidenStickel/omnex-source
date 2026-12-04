@@ -8,6 +8,7 @@ import { api, errorText, NAVIGATE, requestOpenConversation, workspaces, type Con
 import { aiLook, aiName } from "../lib/aiColors";
 import { useProviders } from "../lib/providers";
 import { PREFILL_COMPOSER } from "../components/MissionControl";
+import { OpenSharedLink } from "../components/Share";
 
 type External = { source: string; id: string; title: string; folder: string | null; updatedAt: number; messages: number };
 interface Row {
@@ -213,6 +214,19 @@ export function HistoryPage() {
       <h1>History</h1>
       <p className="muted">Every chat in one place: Omnex chats on every AI, Claude Code and Codex sessions on this PC, and chats imported from claude.ai and ChatGPT.</p>
       {error && <div className="alert alert-error">{error}</div>}
+      {/* 5.9: a chat link becomes a chat here; an artifact link opens in a new chat to remix. */}
+      <OpenSharedLink
+        onChat={() => load()}
+        onArtifact={(s) => {
+          window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "chat" }));
+          window.setTimeout(() => {
+            requestOpenConversation(null);
+            const fence = "```";
+            const text = `I want to remix this shared artifact, "${s.title}". Show it first, then ask me what to change.\n\n${fence}${s.lang || "html"}\n${s.code}\n${fence}`;
+            window.setTimeout(() => window.dispatchEvent(new CustomEvent(PREFILL_COMPOSER, { detail: text })), 150);
+          }, 150);
+        }}
+      />
       <div className="row wrap history-bar">
         <input className="input grow" placeholder="Search titles, folders, tags and messages" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search history" />
         <select className="select" value={source} onChange={(e) => setSource(e.target.value)} aria-label="AI">
