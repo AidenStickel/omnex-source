@@ -44,7 +44,9 @@ if (-not (Select-String -Path "src\lib\changelog.ts" -Pattern "version: `"$versi
 # Default release notes = this version's What's New highlights (shown in the
 # app's "Update available" dialog and on the GitHub release page).
 if (-not $Notes) {
-  $changelog = Get-Content "src\lib\changelog.ts" -Raw
+  # -Encoding UTF8: Windows PowerShell 5.1 otherwise reads the file as ANSI and arrows, stars and
+  # curly quotes come out garbled ("â†’") in the update dialog and on the release page.
+  $changelog = Get-Content "src\lib\changelog.ts" -Raw -Encoding UTF8
   $m = [regex]::Match($changelog, "version:\s*`"$([regex]::Escape($version))`"[\s\S]*?highlights:\s*\[([\s\S]*?)\]")
   $items = [regex]::Matches($m.Groups[1].Value, '"((?:[^"\\]|\\.)*)"') | ForEach-Object { "- " + ($_.Groups[1].Value -replace '\\"', '"' -replace "\\'", "'") }
   $Notes = ($items -join "`n")
