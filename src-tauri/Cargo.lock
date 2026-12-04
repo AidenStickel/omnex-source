@@ -3059,7 +3059,7 @@ dependencies = [
 
 [[package]]
 name = "omnex"
-version = "5.8.4"
+version = "5.8.5"
 dependencies = [
  "argon2",
  "axum",
