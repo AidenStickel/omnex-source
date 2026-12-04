@@ -11,6 +11,30 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.9.0", date: "2026-12-04", title: "Every AI, every account",
+    highlights: [
+      "More AIs: Groq, Grok (xAI), llama.cpp, Jan, GPT4All and any OpenAI-compatible server join Claude, ChatGPT, Gemini, OpenRouter, Ollama and LM Studio. Usage → AI status shows each AI's health, speed and room left, and the model picker marks a ★ Smart pick.",
+      "Accounts that look after themselves: when an account runs low, Omnex offers the next one (rules by percent, project or time of day), with soft budgets per account and project.",
+      "One history: every chat from every AI in History, with folders, tags and archive. Move a chat to another AI with a summary carried over. Ctrl K opens a command palette.",
+      "The AI makes Word, Excel, PowerPoint and PDF files. Turn on Code & files in a chat and it runs code with charts and tables in a sealed sandbox. Attach PDFs and Office files; scanned PDFs are read as pictures.",
+      "Share a chat or publish an artifact as a link (the content travels in the link; nothing is stored). Artifacts can ask the AI and keep their own data.",
+      "The AI can drive Omnex's built-in browser: give it a task and watch it click, type and read pages, with its own model picker and a Stop button.",
+      "Quick entry over any app: Ctrl+Alt+Space opens a small ask box anywhere, with an optional screenshot. Click the tray icon for live meters; a full-screen wallboard and mini mode are one click away.",
+      "Pictures in any chat: ask for a picture and it appears, made by Stable Diffusion on this PC, your OpenAI key or a free online engine. Or make it in ChatGPT inside Omnex on your own plan and save it into the chat.",
+      "Slack inside Omnex: sign in to Slack right in the app, with no tokens or setup, in the Omnex look, with search and AI summaries.",
+      "Google Drive in Projects (Settings → Google Drive) and an Omnex pane in Word, Excel and PowerPoint (Settings → Office).",
+      "Writing tools: fix, rewrite, shorten and translate, slash commands, export a chat to PDF or Markdown, scheduled prompts and exports, a weekly report, and all 24 dashboard widgets with saved layouts and a time range per widget.",
+      "Creative studio: edit and upscale pictures, and make music and video with your own keys. Local tools: a live CPU, GPU and temperature monitor, model benchmarks, best-model picks and model updates.",
+      "Documents: a PDF reader with highlights and notes, and search inside your files, with text recognition for scans.",
+      "Phone: an AI that runs on the phone itself, with no PC or internet (Settings → Phone AI). Hand a chat between PC and phone, send files to your phone, and let the AI use your location and calendar (off until you turn them on).",
+      "Two looks: Carbon Pro and Light. Other looks move to the closest one.",
+    ],
+    fixes: [
+      "Arrange menu: dragging pages to reorder the left menu works again, and ↑/↓ buttons move them too.",
+      "Asking for a picture in a chat makes a picture instead of a drawing written in code.",
+    ],
+  },
+  {
     version: "5.8.5", date: "2026-12-04", title: "Pay what you want",
     highlights: [
       "Pay what you want: Omnex stays free for everyone. Settings → About has a new Support card with suggested amounts, One time or Monthly, Ko-fi and PayPal. Payment opens in your browser; Omnex never sees your card.",
