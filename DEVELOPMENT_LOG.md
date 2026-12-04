@@ -1,3 +1,13 @@
+## 2026-12-04 — Release 5.8.5 published on every platform: pay what you want (Claude account 1)
+
+- Owner set up Ko-fi (https://ko-fi.com/omnex), kept PayPal, approved GitHub Pages. GitHub Sponsors is pending approval: when the link arrives set SPONSORS_URL (desktop.rs), sponsorsUrl (mobile/lib/support.dart) and add github: to the public .github/FUNDING.yml.
+- In the apps: Support card (Settings > About, phone Settings), P5 corner nudge (after a big update or 14 days, at most every 60 days, off via synced support.supported / support.nudgeOff). Installer: P3 welcome page via custom NSIS template src-tauri/windows/installer.nsi + hooks.nsh (Tauri's template engine mangles $$
+, so the text lives in hooks.nsh) + branded sidebar bmp; passive updates skip it. Verified by building the installer and screenshotting the welcome page.
+- Public repo (AidenStickel/Omnex, commit 6c353e0): GitHub Pages download page in docs/ with the P6 popup (pay what you want, $0 allowed, links from the latest release via the GitHub API), README links to it, FUNDING.yml lists Ko-fi + PayPal. Live at https://aidenstickel.github.io/Omnex/.
+- Design docs: Omnex_Support_Designs.pdf, Omnex_Support_Popups_and_Pages.pdf (10 popups + 10 pages), Omnex_Download_Banners.pdf (10 banners), docs/github-makeover (10 local repo makeover mockups; serve.mjs on port 4173; site/assets is gitignored).
+- Published https://github.com/AidenStickel/Omnex/releases/tag/v5.8.5 (tag 7736e9e): Windows installer (SHA256 84d7662aad45d62e…) + .sig + portable, APK 5.8.5+21 (SHA256 e3b16596d118c496…), server kit; Mac run 47266096677 (both jobs succeeded), publish-mac.ps1. latest.json: windows-x86_64, darwin-aarch64, darwin-x86_64, all signed.
+- Pending owner picks: a download banner, a GitHub makeover design, and whether to set the repo Website / add a download banner to release notes / hide the Releases box.
+
 ## 2026-12-03 — Release 5.8.4 published on every platform (Claude account 1)
 
 - Owner said Publish. Tag v5.8.4 -> 816097c. Windows installer (SHA256 483a04c6964f0417…) + .sig + portable exe, Omnex-Mobile.apk 5.8.4+20 (SHA256 c8742e77312db8ab…), Omnex-Server-Kit.zip. Mac run 47250046521 (both jobs succeeded first try), published with publish-mac.ps1. latest.json lists windows-x86_64, darwin-aarch64 and darwin-x86_64, all signed.
