@@ -665,10 +665,10 @@ export function ChatPane(props: {
     return () => window.clearTimeout(t);
   }, [busy, queued, error]);
 
-  async function send(privacy: Privacy = "check", opts?: { text?: string; fromBroadcast?: boolean; local?: { providerId: string; model: string } }) {
+  async function send(privacy: Privacy = "check", opts?: { text?: string; fromBroadcast?: boolean; local?: { providerId: string; model: string }; attachments?: AttachmentInfo[] }) {
     const broadcastText = opts?.text;
     const text = (broadcastText ?? input).trim();
-    const atts = broadcastText !== undefined ? [] : pending;
+    const atts = opts?.attachments ?? (broadcastText !== undefined ? [] : pending);
     if ((!text && atts.length === 0) || busy || busyRef.current) return;
     setError(null);
     setNotice(null);
@@ -772,6 +772,16 @@ export function ChatPane(props: {
   // Send to both panes (44): the other pane sends the same text with its own model.
   const sendRef = useRef(send);
   sendRef.current = send;
+  // 5.9: quick entry over any app sends its question (and screenshots) through the left/only pane.
+  useEffect(() => {
+    if (props.label === "Right") return;
+    const h = (e: Event) => {
+      const d = (e as CustomEvent<{ text: string; attachments: AttachmentInfo[] }>).detail;
+      void sendRef.current("check", { text: d.text || "What's in this screenshot?", attachments: d.attachments });
+    };
+    window.addEventListener("omnex:quick-send", h);
+    return () => window.removeEventListener("omnex:quick-send", h);
+  }, [props.label]);
   const sendBoth = props.sendBoth;
   useEffect(() => {
     const h = (e: Event) => {

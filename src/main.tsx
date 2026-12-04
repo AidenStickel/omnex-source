@@ -11,11 +11,15 @@ import "./notes.css";
 import "./motion.css";
 import { invoke } from "@tauri-apps/api/core";
 import { installWindowCrashHook } from "./components/Reliability";
+import { QuickEntry } from "./components/QuickEntry";
+
+// 5.9: the quick-entry box is its own small window (quick.rs).
+const QUICK = new URLSearchParams(window.location.search).get("window") === "quick";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <SettingsProvider>
-      <App />
+      {QUICK ? <QuickEntry /> : <App />}
     </SettingsProvider>
   </React.StrictMode>,
 );

@@ -45,6 +45,7 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
 pdf-extract = "0.9"
 calamine = "0.31"
+xcap = "0.7"
 
 [profile.release]
 codegen-units = 1

@@ -513,7 +513,7 @@ function DesktopCard() {
   const sc = (k: string) => vals[`shortcut.${k}`] ?? "";
   async function saveShortcuts() {
     try {
-      const problems = await center.shortcutsSet(sc("open"), sc("automation"), sc("stop"));
+      const problems = await center.shortcutsSet(sc("open"), sc("automation"), sc("stop"), vals["shortcut.quick"] ?? "Ctrl+Alt+Space");
       setMsg(problems.length ? problems.join(" ") : "Shortcuts saved. Leave a box empty to turn that shortcut off.");
     } catch (e) {
       setMsg(errorText(e));
@@ -543,13 +543,14 @@ function DesktopCard() {
           ["open", "Show Omnex"],
           ["automation", "Turn automation on/off"],
           ["stop", "Emergency stop"],
+          ["quick", "Quick entry over any app (5.9)"],
         ].map(([k, label]) => (
           <label key={k} className="field">
             <span>{label}</span>
             <input
               className="input mono"
               placeholder="Off"
-              value={sc(k)}
+              value={k === "quick" ? (vals["shortcut.quick"] ?? "Ctrl+Alt+Space") : sc(k)}
               onChange={(e) => setVals({ ...vals, [`shortcut.${k}`]: e.target.value })}
             />
           </label>

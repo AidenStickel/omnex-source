@@ -666,7 +666,7 @@ export const center = {
   syncFolders: () => invoke<SyncFolder[]>("session_sync_folders"),
   syncSet: (tool: string, folder: string, enabled: boolean) => invoke<number>("session_sync_set", { tool, folder, enabled }),
   syncNow: () => invoke<number>("session_sync_now"),
-  shortcutsSet: (open: string, automation: string, stop: string) => invoke<string[]>("shortcuts_set", { open, automation, stop }),
+  shortcutsSet: (open: string, automation: string, stop: string, quick?: string) => invoke<string[]>("shortcuts_set", { open, automation, stop, quick: quick ?? null }),
   openClaudeSession: (conversationId: string) => invoke<void>("cli_open_session", { conversationId }),
   /** Full screen for this window; toggles when `on` is omitted. `remember` saves it as the launch default. */
   fullscreen: (on: boolean | null, remember: boolean) => invoke<boolean>("window_fullscreen", { on, remember }),

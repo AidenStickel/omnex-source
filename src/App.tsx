@@ -6,7 +6,7 @@ import { allNav, Sidebar, TopNav, type NavProps, type Page } from "./components/
 import { WorkbenchShell } from "./components/WorkbenchShell";
 import { layoutFor } from "./lib/layout";
 import { useSettings } from "./lib/settings";
-import { center, NAVIGATE } from "./lib/api";
+import { center, NAVIGATE, requestOpenConversation } from "./lib/api";
 import { useUpdater } from "./lib/useUpdater";
 import { ChatPage } from "./pages/ChatPage";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
@@ -69,6 +69,18 @@ export default function App() {
   const [page, setPage] = useState<Page>(SECONDARY ? "chat" : "overview");
   // 5.6.11 hid Messages; 5.7 (N74) sends any old link to it to the Inbox.
   useEffect(() => { if (page === "messages") setPage("inbox"); }, [page]);
+  // 5.9: a question from the quick-entry box opens a new chat and sends it there.
+  useEffect(() => {
+    if (SECONDARY) return;
+    const un = listen<{ text: string; attachments: unknown[] }>("omnex://quick-ask", (e) => {
+      setPage("chat");
+      window.setTimeout(() => {
+        requestOpenConversation(null);
+        window.setTimeout(() => window.dispatchEvent(new CustomEvent("omnex:quick-send", { detail: e.payload })), 300);
+      }, 200);
+    });
+    return () => void un.then((f) => f());
+  }, []);
   const [version, setVersion] = useState("");
   const [introDone, setIntroDone] = useState(SECONDARY);
   const [unreadNews, setUnreadNews] = useState(false);

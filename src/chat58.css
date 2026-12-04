@@ -169,3 +169,14 @@
 .ba-log .ba-done { color: var(--success, #4ade80); }
 .ba-log .ba-error { color: var(--danger); }
 .ba-log .ba-note { color: var(--warning, #fbbf24); }
+
+/* 5.9: quick entry window */
+html.quick-mode, html.quick-mode body { background: var(--bg, #111214); overflow: hidden; }
+.quick-entry { display: grid; gap: 8px; padding: 10px 14px; height: 100vh; box-sizing: border-box; border: 1px solid var(--border); border-radius: 12px; }
+.qe-head { display: flex; gap: 8px; align-items: center; }
+.qe-logo { color: var(--accent); }
+.qe-input { width: 100%; resize: none; background: var(--bg-elev-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font: inherit; font-size: 15px; }
+.qe-input:focus { outline: none; border-color: var(--accent); }
+.qe-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.qe-chip { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; color: var(--text-muted); max-width: 300px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qe-chip.on { color: var(--text); border-color: var(--accent); }

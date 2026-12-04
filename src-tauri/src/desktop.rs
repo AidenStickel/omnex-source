@@ -23,7 +23,7 @@ pub struct TrayState {
 }
 
 /// Global shortcut actions and their settings keys. Off until the user picks keys.
-pub const SHORTCUT_ACTIONS: &[(&str, &str)] = &[("open", "shortcut.open"), ("automation", "shortcut.automation"), ("stop", "shortcut.stop")];
+pub const SHORTCUT_ACTIONS: &[(&str, &str)] = &[("open", "shortcut.open"), ("automation", "shortcut.automation"), ("stop", "shortcut.stop"), ("quick", "shortcut.quick")];
 
 /// Shows a Windows toast unless the user turned notifications off.
 pub fn notify(app: &AppHandle, title: &str, body: &str) {
@@ -76,10 +76,11 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let auto = CheckMenuItem::with_id(app, "automation", "Automation on", true, crate::automation::enabled(&db), None::<&str>)?;
     let stop = MenuItem::with_id(app, "stop", "■ Emergency stop", true, None::<&str>)?;
     let offline = CheckMenuItem::with_id(app, "offline", "Offline mode (block cloud)", true, crate::gateway::offline(&db), None::<&str>)?;
+    let quick = MenuItem::with_id(app, "quick", "Quick entry…", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Omnex", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&usage, &open, &sep, &auto, &stop, &offline, &sep2, &quit])?;
+    let menu = Menu::with_items(app, &[&usage, &open, &quick, &sep, &auto, &stop, &offline, &sep2, &quit])?;
     {
         let st = app.state::<TrayState>();
         *st.automation.lock().unwrap_or_else(|p| p.into_inner()) = Some(auto.clone());
@@ -92,6 +93,10 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_main(app),
+            "quick" => {
+                let a = app.clone();
+                tauri::async_runtime::spawn(async move { crate::quick::open(&a) });
+            }
             "automation" => {
                 toggle_automation(app);
             }
@@ -129,7 +134,10 @@ pub fn apply_shortcuts(app: &AppHandle) -> Vec<String> {
     }
     let mut problems = Vec::new();
     for (action, key) in SHORTCUT_ACTIONS {
-        let Some(text) = db.setting_get(key).ok().flatten().filter(|s| !s.trim().is_empty()) else { continue };
+        // 5.9: quick entry is on by default (Ctrl+Alt+Space); an empty setting turns it off.
+        let stored = db.setting_get(key).ok().flatten();
+        let stored = if *action == "quick" && stored.is_none() { Some(crate::quick::DEFAULT_KEYS.to_string()) } else { stored };
+        let Some(text) = stored.filter(|s| !s.trim().is_empty()) else { continue };
         match text.parse::<Shortcut>() {
             Ok(sc) => match gs.register(sc) {
                 Ok(()) => current.push((sc, action)),
@@ -146,9 +154,13 @@ pub fn apply_shortcuts(app: &AppHandle) -> Vec<String> {
 
 /// Saves global shortcuts (empty string = off) and applies them.
 #[tauri::command]
-pub fn shortcuts_set(app: AppHandle, open: String, automation: String, stop: String) -> crate::error::AppResult<Vec<String>> {
+pub fn shortcuts_set(app: AppHandle, open: String, automation: String, stop: String, quick: Option<String>) -> crate::error::AppResult<Vec<String>> {
     let db = app.state::<Db>();
-    for (key, val) in [("shortcut.open", open), ("shortcut.automation", automation), ("shortcut.stop", stop)] {
+    let mut all = vec![("shortcut.open", open), ("shortcut.automation", automation), ("shortcut.stop", stop)];
+    if let Some(q) = quick {
+        all.push(("shortcut.quick", q));
+    }
+    for (key, val) in all {
         let v = val.trim().to_string();
         if !v.is_empty() {
             v.parse::<Shortcut>().map_err(|e| crate::error::AppError::Invalid(format!("\"{v}\" is not a valid shortcut: {e}")))?;
@@ -173,6 +185,11 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, state: ShortcutState) {
         .map(|(_, a)| *a);
     match action {
         Some("open") => show_main(app),
+        // 5.9: capture first, then the quick box (off the main thread: building a window here can deadlock).
+        Some("quick") => {
+            let a = app.clone();
+            tauri::async_runtime::spawn(async move { crate::quick::open(&a) });
+        }
         Some("automation") => {
             toggle_automation(app);
             let _ = app.emit(crate::automation::CHANGED, ());
