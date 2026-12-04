@@ -20,13 +20,13 @@ pub const LOCAL_URL_SETTING: &str = "images.localUrl";
 const DEFAULT_LOCAL: &str = "http://127.0.0.1:7860";
 const SIZES: &[&str] = &["1024x1024", "1024x1536", "1536x1024"];
 
-fn dir(app: &AppHandle) -> AppResult<std::path::PathBuf> {
+pub(crate) fn dir(app: &AppHandle) -> AppResult<std::path::PathBuf> {
     let d = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?.join("images");
     std::fs::create_dir_all(&d)?;
     Ok(d)
 }
 
-fn local_url(db: &Db) -> AppResult<String> {
+pub(crate) fn local_url(db: &Db) -> AppResult<String> {
     let u = db.setting_get(LOCAL_URL_SETTING)?.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| DEFAULT_LOCAL.into());
     if !crate::providers::is_loopback(&u) {
         return Err(AppError::Invalid("The local image server must be on this computer (localhost).".into()));

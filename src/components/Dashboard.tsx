@@ -32,7 +32,7 @@ const BUILT_IN: Record<string, W[]> = {
 };
 /** Widgets with their own time range. */
 type Range = "today" | "week" | "month";
-const RANGED: W[] = ["tokens", "work", "spend", "time"];
+const RANGED: W[] = ["tokens", "work", "time"];
 const RANGES_KEY = "omnex.dashRanges";
 const loadJson = <T,>(k: string, d: T): T => { try { const v = JSON.parse(localStorage.getItem(k) || "null"); return v ?? d; } catch { return d; } };
 const saveJson = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
@@ -138,7 +138,6 @@ export function DashboardWidgets(props: { onNavigate: (p: Page) => void; readOnl
   };
   const extras = useExtras(order.some((w) => ["spend", "budgets", "aistatus", "vendors", "recent", "notes", "projects", "rotation", "headroom", "speed", "sync", "devices", "report"].includes(w)));
   const timeTotals = useTotals("time.active_min", fromOf("time"), 60_000);
-  const spendFrom = fromOf("spend");
 
   const [plans] = usePlanUsage();
   const live = useLiveUsage();
@@ -219,7 +218,7 @@ export function DashboardWidgets(props: { onNavigate: (p: Page) => void; readOnl
       case "queue":
         return <button className="link dw-stack" onClick={() => props.onNavigate("automation")}>{num(String(qCount("running") + qCount("queued") + qCount("ready")), null)}<small className="muted">{qCount("running")} running · {qCount("queued") + qCount("ready")} queued · {qCount("waiting_limit")} waiting for reset</small></button>;
       case "spend":
-        return <>{num(`${extras.spend.toFixed(2)}`, null)}<small className="muted">API spending this month{spendFrom ? "" : ""}</small></>;
+        return <>{num(`$${extras.spend.toFixed(2)}`, null)}<small className="muted">API spending this month</small></>;
       case "budgets":
         return extras.budgets.length ? extras.budgets.slice(0, 3).map((b) => (
           <div key={b.label} className="dw-line"><div className="row small"><span className="grow">{b.label}</span><b>{Math.round(b.percent)}%</b></div><div className="plan-meter"><i className={b.percent >= 100 ? "bad" : b.percent >= 80 ? "warn" : "ok"} style={{ width: `${Math.min(100, b.percent)}%` }} /></div></div>

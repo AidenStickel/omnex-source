@@ -23,18 +23,18 @@ use tauri::{AppHandle, Manager, State};
 
 const API: &str = "https://api.elevenlabs.io";
 
-fn key() -> AppResult<String> {
+pub(crate) fn key() -> AppResult<String> {
     crate::security::read("elevenlabs")?
         .or_else(|| std::env::var("ELEVENLABS_API_KEY").ok())
         .filter(|k| !k.trim().is_empty())
         .ok_or_else(|| AppError::Invalid("Connect ElevenLabs first: Accounts → ElevenLabs, paste your API key.".into()))
 }
 
-fn net(e: reqwest::Error) -> AppError {
+pub(crate) fn net(e: reqwest::Error) -> AppError {
     if e.is_timeout() { AppError::Invalid("ElevenLabs took too long to answer. Try again.".into()) } else if e.is_connect() { AppError::Invalid("Couldn't reach ElevenLabs (offline?).".into()) } else { AppError::Invalid(format!("ElevenLabs request failed: {e}")) }
 }
 
-fn client(secs: u64) -> AppResult<reqwest::Client> {
+pub(crate) fn client(secs: u64) -> AppResult<reqwest::Client> {
     reqwest::Client::builder().timeout(std::time::Duration::from_secs(secs)).user_agent(concat!("omnex/", env!("CARGO_PKG_VERSION"))).build().map_err(net)
 }
 
@@ -86,7 +86,7 @@ fn slug(s: &str) -> String {
 pub struct Clip { pub data_url: String, pub path: String, pub bytes: usize }
 
 /// Saves audio in Omnex's voice folder and returns it ready to play.
-fn keep(app: &AppHandle, kind: &str, label: &str, bytes: &[u8], mime: &str) -> AppResult<Clip> {
+pub(crate) fn keep(app: &AppHandle, kind: &str, label: &str, bytes: &[u8], mime: &str) -> AppResult<Clip> {
     let ext = if mime.contains("wav") { "wav" } else { "mp3" };
     let path = voice_dir(app)?.join(format!("{}-{kind}-{}.{ext}", chrono::Local::now().format("%Y%m%d-%H%M%S"), slug(label)));
     std::fs::write(&path, bytes)?;

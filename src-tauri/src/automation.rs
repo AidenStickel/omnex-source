@@ -666,9 +666,15 @@ pub fn start(app: AppHandle) {
             auto.ticks.fetch_add(1, Ordering::SeqCst);
             crate::limits::tick(&app);
             crate::usage::tick(&app.state::<Db>());
-            crate::handoff::reimport_tick(&app);
-            crate::gdrive::tick(&app);
-            crate::routine::tick(&app);
+            // 5.9: once a minute (the loop ticks every 3 seconds): reminders, Drive sync, schedules,
+            // local model updates and the heat watch.
+            if auto.ticks.load(Ordering::SeqCst) % 20 == 0 {
+                crate::handoff::reimport_tick(&app);
+                crate::gdrive::tick(&app);
+                crate::routine::tick(&app);
+                crate::localtools::update_tick(&app);
+                crate::localtools::tick(&app);
+            }
             let db = app.state::<Db>();
             if !enabled(&db) || auto.busy.load(Ordering::SeqCst) {
                 continue;
