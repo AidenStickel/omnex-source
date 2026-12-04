@@ -38,6 +38,8 @@ import { LoginPage } from "./pages/LoginPage";
 import { UsagePage } from "./pages/UsagePage";
 import { AiStatusPage } from "./pages/AiStatusPage";
 import { HistoryPage } from "./pages/HistoryPage";
+import { ReportPage } from "./pages/ReportPage";
+import { SchedulesPage } from "./pages/SchedulesPage";
 import { SlackPage } from "./pages/SlackPage";
 import { InboxPage } from "./pages/InboxPage";
 import { VoiceStudioPage } from "./pages/VoiceStudioPage";
@@ -52,6 +54,7 @@ import { ResumeCard, SessionKeeper } from "./components/PickUp";
 import { SyncWatchdog } from "./components/SyncWatchdog";
 import { SupportNudge } from "./components/Support";
 import { RotationWatcher } from "./components/Rotation";
+import { CommandPalette } from "./components/CommandPalette";
 import { ImagesPage } from "./pages/ImagesPage";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { hubOf } from "./lib/hubs";
@@ -61,6 +64,7 @@ import { NotificationCenter } from "./components/NotificationCenter";
 import { notifications } from "./lib/notify";
 import { PROFILE_CHANGED, type Profile } from "./lib/account";
 import { listen } from "@tauri-apps/api/event";
+import { invoke } from "@tauri-apps/api/core";
 import { account, SYNC_CHANGED, type AuthStatus } from "./lib/account";
 
 const SECONDARY = new URLSearchParams(window.location.search).get("window") === "secondary";
@@ -70,6 +74,41 @@ export default function App() {
   const [page, setPage] = useState<Page>(SECONDARY ? "chat" : "overview");
   // 5.6.11 hid Messages; 5.7 (N74) sends any old link to it to the Inbox.
   useEffect(() => { if (page === "messages") setPage("inbox"); }, [page]);
+  // 5.9: time tracking. One active minute is counted when you used Omnex in the last minute.
+  const timePage = useRef(page);
+  timePage.current = page;
+  useEffect(() => {
+    if (SECONDARY) return;
+    let last = 0;
+    const mark = () => { last = Date.now(); };
+    const evs = ["keydown", "mousedown", "wheel"];
+    evs.forEach((e) => window.addEventListener(e, mark, { passive: true }));
+    const t = window.setInterval(() => {
+      if (document.hasFocus() && Date.now() - last < 60_000) void invoke("time_tick", { page: timePage.current, project: null }).catch(() => {});
+    }, 60_000);
+    return () => { evs.forEach((e) => window.removeEventListener(e, mark)); window.clearInterval(t); };
+  }, []);
+  // 5.9: mini mode (command palette, or the button in the corner while it's on).
+  const [mini, setMini] = useState(false);
+  useEffect(() => {
+    const h = () => setMini((m) => { const next = !m; void invoke("mini_mode", { on: next }).catch(() => {}); if (next) setPage("chat"); return next; });
+    window.addEventListener("omnex:mini-mode", h);
+    return () => window.removeEventListener("omnex:mini-mode", h);
+  }, []);
+  useEffect(() => { document.documentElement.classList.toggle("mini-mode", mini); }, [mini]);
+  // 5.9: the tray popover and wallboard can open a page here.
+  useEffect(() => {
+    const un = listen<string>("omnex://navigate", (e) => setPage(e.payload as Page));
+    return () => void un.then((f) => f());
+  }, []);
+  // 5.9: the command palette can turn offline mode on or off.
+  const offlineRef = useRef(settings.offlineEnabled);
+  offlineRef.current = settings.offlineEnabled;
+  useEffect(() => {
+    const h = () => void set("offlineEnabled", !offlineRef.current);
+    window.addEventListener("omnex:toggle-offline", h);
+    return () => window.removeEventListener("omnex:toggle-offline", h);
+  }, [set]);
   // 5.9: a question from the quick-entry box opens a new chat and sends it there.
   useEffect(() => {
     if (SECONDARY) return;
@@ -292,6 +331,7 @@ export default function App() {
     version,
     offline: settings.offlineEnabled,
     onToggleOffline: () => void set("offlineEnabled", !settings.offlineEnabled),
+    // (5.9: the command palette sends omnex:toggle-offline, handled below.)
     advanced: settings.advancedMode,
     onToggleAdvanced: () => void set("advancedMode", !settings.advancedMode),
   };
@@ -347,7 +387,7 @@ export default function App() {
           {/* 5.7 (N123): shown while a switched version runs on its test data. */}
           <TestCopyBanner />
           {!SECONDARY && <NotificationCenter avatar={profile?.avatar} name={profile?.name || profile?.email} />}
-          {!SECONDARY && !showIntro && !showLogin && <><SessionKeeper page={page} /><ResumeCard /><SyncWatchdog /><SupportNudge version={version} /><RotationWatcher /></>}
+          {!SECONDARY && !showIntro && !showLogin && <><SessionKeeper page={page} /><ResumeCard /><SyncWatchdog /><SupportNudge version={version} /><RotationWatcher /><CommandPalette /></>}
           {locationWarning && (
             <div className="update-banner" role="alert">
               <span>
@@ -432,6 +472,8 @@ export default function App() {
           {page === "usage" && <UsagePage />}
           {page === "aistatus" && <AiStatusPage />}
           {page === "history" && <HistoryPage />}
+          {page === "report" && <ReportPage />}
+          {page === "schedules" && <SchedulesPage />}
           {page === "slack" && <SlackPage />}
           {page === "inbox" && <InboxPage />}
           {page === "voice" && <VoiceStudioPage />}
@@ -444,6 +486,7 @@ export default function App() {
           {page === "developer" && settings.devMode && (
             <DeveloperPage updater={updater} onReplayIntro={replayIntro} />
           )}
+          {mini && <button className="btn btn-sm mini-exit" onClick={() => window.dispatchEvent(new CustomEvent("omnex:mini-mode"))} title="Back to the full window">⤢ Full window</button>}
         </main>
       </div>
     </>

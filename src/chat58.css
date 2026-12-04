@@ -210,3 +210,31 @@ html.quick-mode, html.quick-mode body { background: var(--bg, #111214); overflow
 .slash-menu button { text-align: left; background: none; border: 0; color: var(--text); padding: 6px 10px; cursor: pointer; }
 .slash-menu button:hover { background: var(--bg-elev-2); }
 .tt-menu.down { top: calc(100% + 6px); bottom: auto; right: 0; left: auto; }
+
+/* 5.9: Ctrl K command palette */
+.palette-backdrop { align-items: flex-start; padding-top: 12vh; }
+.palette { width: min(640px, 92vw); background: var(--bg-elev-1, #181818); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 16px 48px rgba(0,0,0,.45); overflow: hidden; }
+.palette-input { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: 16px; padding: 14px 16px; outline: none; }
+.palette-list { list-style: none; margin: 0; padding: 6px; max-height: 52vh; overflow: auto; }
+.palette-list li { display: flex; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.palette-list li.on { background: var(--bg-elev-2); }
+
+/* 5.9: dashboard catalog, mini mode, tray popover, wallboard, report and schedules */
+.dw-range { margin-left: auto; font-size: 11px; background: transparent; color: var(--text-muted); border: 1px solid var(--border); border-radius: 6px; padding: 0 4px; }
+.dash-layout { font-size: 12px; }
+html.mini-mode .sidebar, html.mini-mode .rail, html.mini-mode .topnav, html.mini-mode .conv-list, html.mini-mode .ws-switcher, html.mini-mode .page-tabs { display: none !important; }
+.mini-exit { position: fixed; right: 10px; bottom: 10px; z-index: 50; }
+html.popover-mode, html.popover-mode body { background: var(--bg, #111); overflow: hidden; }
+.tray-pop { display: grid; gap: 10px; padding: 12px; height: 100vh; box-sizing: border-box; border: 1px solid var(--border); border-radius: 10px; overflow: auto; }
+.pop-section { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); text-align: left; }
+.pop-link { display: flex; cursor: pointer; }
+.pop-actions { gap: 6px; }
+html.wallboard-mode body { background: var(--bg, #111); }
+.wallboard { padding: 20px 28px; display: grid; gap: 14px; }
+.wallboard .dash-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.wallboard .dw-big { font-size: 34px; }
+.wb-clock { font-size: 28px; font-variant-numeric: tabular-nums; }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.report-grid.two { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.sched-row { padding: 6px 0; border-bottom: 1px solid var(--border); gap: 8px; }
+.sched-new { display: grid; gap: 6px; margin-top: 10px; }

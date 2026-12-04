@@ -262,10 +262,8 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
         if (e.key.toLowerCase() === "n") {
           e.preventDefault();
           setPaneConversation(focused, null);
-        } else if (e.key.toLowerCase() === "k") {
-          e.preventDefault();
-          searchRef.current?.focus();
         }
+        // 5.9: Ctrl K opens the command palette everywhere (it searches chats too).
       }
     };
     window.addEventListener("keydown", key);

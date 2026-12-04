@@ -38,6 +38,8 @@ export type Page =
   | "aistatus"
   | "history"
   | "slack"
+  | "report"
+  | "schedules"
   | "images"
   | "profile";
 

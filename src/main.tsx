@@ -12,14 +12,16 @@ import "./motion.css";
 import { invoke } from "@tauri-apps/api/core";
 import { installWindowCrashHook } from "./components/Reliability";
 import { QuickEntry } from "./components/QuickEntry";
+import { TrayPopover, Wallboard } from "./components/Windows59";
 
 // 5.9: the quick-entry box is its own small window (quick.rs).
-const QUICK = new URLSearchParams(window.location.search).get("window") === "quick";
+const WIN = new URLSearchParams(window.location.search).get("window");
+const QUICK = WIN === "quick";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <SettingsProvider>
-      {QUICK ? <QuickEntry /> : <App />}
+      {QUICK ? <QuickEntry /> : WIN === "popover" ? <TrayPopover /> : WIN === "wallboard" ? <Wallboard /> : <App />}
     </SettingsProvider>
   </React.StrictMode>,
 );

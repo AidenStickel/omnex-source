@@ -71,6 +71,11 @@ function kb(n: number) {
   return n > 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
 }
 
+/** 5.9: errors that mean "no connection" (not a refusal or a bad request). */
+export function isOfflineError(msg: string): boolean {
+  return /offline mode is on|error sending request|connection (refused|reset|closed)|could not connect|network is unreachable|dns error|failed to lookup|timed out|no internet|temporary provider error/i.test(msg);
+}
+
 function actionSummary(a: ComputerAction): string {
   const p = a.params as Record<string, string>;
   switch (a.kind) {
@@ -654,6 +659,20 @@ export function ChatPane(props: {
     });
   }, [props.focused, props.label, conversationId, conv?.title, model, providerId, webOn, actionsOn, lastPf, messages]);
   const busy = sending || streamId !== null;
+  // 5.9: the offline queue (messages waiting for a connection), retried every 30 s and when you go online.
+  const [offlineQ, setOfflineQ] = useState<string[]>([]);
+  useEffect(() => {
+    if (!offlineQ.length) return;
+    const retry = () => {
+      if (busyRef.current || !navigator.onLine) return;
+      const [next, ...rest] = offlineQ;
+      setOfflineQ(rest);
+      void sendRef.current("check", { text: next });
+    };
+    const t = window.setInterval(retry, 30_000);
+    window.addEventListener("online", retry);
+    return () => { window.clearInterval(t); window.removeEventListener("online", retry); };
+  }, [offlineQ]);
   // 5.8.4 (N130): messages typed while the AI answers; each sends when the previous answer finishes.
   const [queued, setQueued] = useState<string[]>([]);
   useEffect(() => {
@@ -801,9 +820,17 @@ export function ChatPane(props: {
         window.dispatchEvent(new CustomEvent(PANE_BROADCAST, { detail: { from: paneId.current, text } }));
       }
     } catch (e) {
-      setError(errorText(e).replace(/^PRIVACY_CONSENT_REQUIRED: /, ""));
+      const msg = errorText(e);
       busyRef.current = false;
       setSending(false);
+      // 5.9: offline queue. A message that couldn't go out for lack of a connection waits and sends itself.
+      if (isOfflineError(msg) && text && !atts.length && !opts?.fromBroadcast) {
+        setOfflineQ((q) => (q.includes(text) ? q : [...q, text]));
+        if (broadcastText === undefined) setInput("");
+        setNotice("No connection right now: your message waits and sends by itself when Omnex is back online.");
+        return;
+      }
+      setError(msg.replace(/^PRIVACY_CONSENT_REQUIRED: /, ""));
     }
   }
 
@@ -1316,6 +1343,16 @@ export function ChatPane(props: {
         </div>
       )}
       <CostPreview providerId={providerId} model={model} chars={input.length} />
+      {offlineQ.length > 0 && (
+        <div className="chips composer-chips queued-chips" aria-label="Waiting for a connection">
+          {offlineQ.map((q, i) => (
+            <span key={i + q} className="chip queued-chip" title={q}>
+              <span className="muted small">⏳ offline</span> {q.length > 60 ? q.slice(0, 60) + "…" : q}
+              <button className="link-btn" onClick={() => setOfflineQ((x) => x.filter((_, j) => j !== i))} aria-label="Remove waiting message">✕</button>
+            </span>
+          ))}
+        </div>
+      )}
       {queued.length > 0 && (
         <div className="chips composer-chips queued-chips" aria-label="Queued messages">
           {queued.map((q, i) => (

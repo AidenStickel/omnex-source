@@ -87,6 +87,7 @@ mod office;
 mod slackweb;
 mod texttools;
 mod filesearch;
+mod routine;
 
 use tauri::Manager;
 
@@ -232,7 +233,7 @@ pub fn run() {
             attachments::attachments_pick,
             attachments::attachments_from_paths, attachments::attachment_preview,
             attachments::attachment_from_bytes,
-            attachments::attachment_discard, attachments::attachment_bytes, attachments::attachment_doc_info, outputs::run_store, outputs::run_load, outputs::output_open, outputs::output_save_as, outputs::output_attach, share::conversation_import_shared, artifacts::artifact_ask, artifacts::artifact_data_get, artifacts::artifact_data_set, browser_agent::browser_agent_read, browser_agent::browser_agent_act, browser_agent::browser_agent_think, quick::quick_send, quick::quick_hide, quick::quick_open, gdrive::gdrive_status, gdrive::gdrive_config_set, gdrive::gdrive_sign_in, gdrive::gdrive_sign_out, gdrive::gdrive_list, gdrive::gdrive_links, gdrive::gdrive_link, gdrive::gdrive_unlink, gdrive::gdrive_sync, office::office_status, fleet::fleet_forget_device, slackweb::slackweb_show, slackweb::slackweb_hide, slackweb::slackweb_theme, slackweb::slackweb_nav, messaging::slack_setup_url, messaging::slack_search, messaging::slack_ai, texttools::text_tool, texttools::file_save_as, filesearch::files_search, office::office_install, office::office_uninstall,
+            attachments::attachment_discard, attachments::attachment_bytes, attachments::attachment_doc_info, outputs::run_store, outputs::run_load, outputs::output_open, outputs::output_save_as, outputs::output_attach, share::conversation_import_shared, artifacts::artifact_ask, artifacts::artifact_data_get, artifacts::artifact_data_set, browser_agent::browser_agent_read, browser_agent::browser_agent_act, browser_agent::browser_agent_think, quick::quick_send, quick::quick_hide, quick::quick_open, gdrive::gdrive_status, gdrive::gdrive_config_set, gdrive::gdrive_sign_in, gdrive::gdrive_sign_out, gdrive::gdrive_list, gdrive::gdrive_links, gdrive::gdrive_link, gdrive::gdrive_unlink, gdrive::gdrive_sync, office::office_status, fleet::fleet_forget_device, slackweb::slackweb_show, slackweb::slackweb_hide, slackweb::slackweb_theme, slackweb::slackweb_nav, messaging::slack_setup_url, messaging::slack_search, messaging::slack_ai, texttools::text_tool, texttools::file_save_as, filesearch::files_search, routine::scheduled_prompts, routine::scheduled_prompts_save, routine::scheduled_prompt_run, routine::scheduled_exports, routine::scheduled_exports_save, routine::export_folder_pick, routine::export_now, routine::time_tick, routine::weekly_report, routine::templates_to_cli, routine::wallboard_open, desktop::popover_hide, desktop::app_show_main, desktop::mini_mode, office::office_install, office::office_uninstall,
             projects::project_list,
             projects::project_create,
             projects::project_update,

@@ -21,7 +21,7 @@ import { OfficeSettings } from "../components/OfficeSettings";
 
 /** Custom Themes (27). Bento comes from the design directions (#10). Orbit and Synthwave Command were removed in 5.6.9;
  *  5.7.1 replaced Aurora Glass with Carbon Pro (the default). */
-const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: string[] }[] = [
+const ALL_THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: string[] }[] = [
   { id: "carbon", name: "Carbon Pro", note: "Default · flat charcoal, line icons, quiet color", bg: "linear-gradient(90deg, #141414 0 30%, #111111 30%)", dots: ["#8b5cf6", "#262626", "#ededed"] },
   { id: "mica", name: "Mica Violet", note: "New look #1 · Windows 11 Fluent", bg: "radial-gradient(120% 80% at 0% 0%, #2b2436, #1f1d24 60%)", dots: ["#b794ff", "#34313b", "#f3f2f6"] },
   { id: "graphite", name: "Graphite Pro", note: "New look #2 · dense pro tool", bg: "#17181b", dots: ["#8b5cf6", "#26282d", "#e6e6ea"] },
@@ -38,6 +38,9 @@ const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: st
     dots: ["#007acc", "#264f78", "#d4d4d4"],
   },
 ];
+
+/** 5.9: Carbon Pro and Light only. */
+const THEME_CARDS = ALL_THEME_CARDS.filter((t) => t.id === "carbon" || t.id === "light");
 
 /** 5.8 (N53): one About you profile sent to every AI (Claude, ChatGPT, local), off per chat or in temporary chats. */
 function AboutYouCard() {

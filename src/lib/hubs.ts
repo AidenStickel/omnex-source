@@ -42,6 +42,8 @@ export const HUBS: Hub[] = [
     tabs: [
       { id: "automation", label: "Queue & autopilot", icon: "⟳" },
       { id: "workflows", label: "Workflows", icon: "⧉" },
+      // 5.9: scheduled prompts and exports, prompt library for the CLIs.
+      { id: "schedules", label: "Schedules", icon: "⏰" },
     ],
   },
   {
@@ -53,6 +55,8 @@ export const HUBS: Hub[] = [
       { id: "analytics", label: "Spending & charts", icon: "▥" },
       // 5.9: speed, errors, headroom and vendor status pages.
       { id: "aistatus", label: "AI status", icon: "◉" },
+      // 5.9 (N95): last week on one page.
+      { id: "report", label: "Weekly report", icon: "📋" },
     ],
   },
   {

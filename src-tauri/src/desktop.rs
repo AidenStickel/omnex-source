@@ -110,8 +110,10 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = event {
-                show_main(tray.app_handle());
+            // 5.9 (N96): left-click opens the tray popover (Open Omnex is inside it).
+            if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, position, .. } = event {
+                let app = tray.app_handle().clone();
+                tauri::async_runtime::spawn(async move { toggle_popover(&app, Some((position.x, position.y))) });
             }
         });
     if let Some(icon) = app.default_window_icon() {
@@ -433,6 +435,91 @@ pub fn set_usage_line(app: &AppHandle, lines: &[String]) {
         let tip = if lines.is_empty() { "Omnex".to_string() } else { format!("Omnex\n{}", lines.join("\n")) };
         let _ = tray.set_tooltip(Some(tip));
     }
+}
+
+// ---------- 5.9: tray popover (N96) and mini mode ----------
+
+const POPOVER: &str = "omnex-popover";
+
+/// Left-click on the tray icon: a small panel with live meters, agents, the Inbox and Pause.
+pub fn toggle_popover(app: &AppHandle, at: Option<(f64, f64)>) {
+    if let Some(w) = app.get_webview_window(POPOVER) {
+        if w.is_visible().unwrap_or(false) {
+            let _ = w.hide();
+        } else {
+            let _ = w.show();
+            let _ = w.set_focus();
+        }
+        return;
+    }
+    let (w, h) = (360.0, 520.0);
+    let mut b = tauri::WebviewWindowBuilder::new(app, POPOVER, tauri::WebviewUrl::App("index.html?window=popover".into()))
+        .title("Omnex")
+        .inner_size(w, h)
+        .resizable(false)
+        .decorations(false)
+        .always_on_top(true)
+        .skip_taskbar(true)
+        .focused(true);
+    if let Some((x, y)) = at {
+        // Just above (or below, for a top taskbar) the tray icon, kept on screen.
+        let scale = app.primary_monitor().ok().flatten().map(|m| m.scale_factor()).unwrap_or(1.0);
+        let (lx, ly) = (x / scale, y / scale);
+        let px = (lx - w + 24.0).max(8.0);
+        let py = if ly > h + 40.0 { ly - h - 12.0 } else { ly + 24.0 };
+        b = b.position(px, py);
+    } else {
+        b = b.center();
+    }
+    if let Err(e) = b.build() {
+        eprintln!("tray popover: {e}");
+    }
+}
+
+/// Brings the main window forward (tray popover, wallboard).
+#[tauri::command]
+pub fn app_show_main(app: AppHandle, page: Option<String>) {
+    show_main(&app);
+    if let Some(p) = page {
+        let _ = app.emit_to("main", "omnex://navigate", p);
+    }
+    popover_hide(app);
+}
+
+#[tauri::command]
+pub fn popover_hide(app: AppHandle) {
+    if let Some(w) = app.get_webview_window(POPOVER) {
+        let _ = w.hide();
+    }
+}
+
+static MINI_PREV: std::sync::Mutex<Option<(tauri::PhysicalSize<u32>, tauri::PhysicalPosition<i32>, bool)>> = std::sync::Mutex::new(None);
+
+/// Mini mode: the main window becomes a small always-on-top chat; off restores its size and place.
+#[tauri::command]
+pub async fn mini_mode(app: AppHandle, on: bool) -> crate::error::AppResult<()> {
+    let w = app.get_webview_window("main").ok_or_else(|| crate::error::AppError::Invalid("Main window not found.".into()))?;
+    let e = |x: tauri::Error| crate::error::AppError::Invalid(x.to_string());
+    if on {
+        let prev = (w.inner_size().map_err(e)?, w.outer_position().map_err(e)?, w.is_maximized().unwrap_or(false));
+        *MINI_PREV.lock().unwrap_or_else(|p| p.into_inner()) = Some(prev);
+        if prev.2 {
+            w.unmaximize().map_err(e)?;
+        }
+        w.set_size(tauri::LogicalSize::new(440.0, 700.0)).map_err(e)?;
+        w.set_always_on_top(true).map_err(e)?;
+    } else {
+        w.set_always_on_top(false).map_err(e)?;
+        if let Some((size, pos, max)) = MINI_PREV.lock().unwrap_or_else(|p| p.into_inner()).take() {
+            w.set_size(size).map_err(e)?;
+            w.set_position(pos).map_err(e)?;
+            if max {
+                w.maximize().map_err(e)?;
+            }
+        }
+    }
+    let _ = app.emit("omnex://mini-mode", on);
+    Ok(())
 }
 
 #[cfg(test)]

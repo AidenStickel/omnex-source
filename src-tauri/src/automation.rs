@@ -668,6 +668,7 @@ pub fn start(app: AppHandle) {
             crate::usage::tick(&app.state::<Db>());
             crate::handoff::reimport_tick(&app);
             crate::gdrive::tick(&app);
+            crate::routine::tick(&app);
             let db = app.state::<Db>();
             if !enabled(&db) || auto.busy.load(Ordering::SeqCst) {
                 continue;
