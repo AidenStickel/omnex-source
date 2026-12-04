@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://appsforoffice.microsoft.com; style-src 'unsafe-inline'; img-src 'self' data:; connect-src http://127.0.0.1:47340 http://127.0.0.1:47341 http://127.0.0.1:47342 http://127.0.0.1:47343 http://127.0.0.1:47344 http://127.0.0.1:47345 http://127.0.0.1:47346 http://127.0.0.1:47347 http://127.0.0.1:47348 http://127.0.0.1:47349; frame-src https://appsforoffice.microsoft.com; base-uri 'none'; form-action 'none'">
+<title>Omnex</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<style>
+  :root { --bg:#111214; --panel:#17181b; --line:#2a2c31; --text:#e8e8ea; --muted:#9a9ca3; --accent:#a59cc6; --bad:#ff8a80; }
+  @media (prefers-color-scheme: light) { :root { --bg:#fafafa; --panel:#fff; --line:#dedfe3; --text:#17181b; --muted:#62646b; --accent:#6b5fb5; } }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:12px; background:var(--bg); color:var(--text); font:14px/1.5 system-ui,"Segoe UI",sans-serif; }
+  h1 { font-size:15px; margin:0 0 8px; display:flex; gap:8px; align-items:center; }
+  h1 img { width:20px; height:20px; }
+  textarea, input { width:100%; background:var(--panel); color:var(--text); border:1px solid var(--line); border-radius:8px; padding:8px; font:inherit; }
+  textarea { min-height:80px; resize:vertical; }
+  button { border:1px solid var(--line); background:var(--panel); color:var(--text); border-radius:8px; padding:6px 12px; font:inherit; cursor:pointer; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#111; }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:6px; align-items:center; margin:8px 0; flex-wrap:wrap; }
+  .muted { color:var(--muted); font-size:12.5px; }
+  .answer { white-space:pre-wrap; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px; margin-top:8px; max-height:50vh; overflow:auto; }
+  .err { color:var(--bad); font-size:13px; }
+  .chip { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+</style>
+</head>
+<body>
+<h1><img src="../logo.png" alt=""> Omnex</h1>
+<div id="pair" hidden>
+  <p class="muted">Omnex must be open on this computer. Paste the pairing code from Omnex → Settings → Office add-ins.</p>
+  <input id="code" placeholder="Pairing code" autocomplete="off">
+  <div class="row"><button class="primary" id="pairBtn">Pair</button></div>
+</div>
+<div id="main" hidden>
+  <div class="row"><span class="chip" id="status">Connecting…</span></div>
+  <textarea id="prompt" placeholder="Ask about your selection, e.g. 'summarize these rows' or 'rewrite this more simply'"></textarea>
+  <label class="row muted"><input type="checkbox" id="useSel" checked style="width:auto"> Include my selection</label>
+  <div class="row">
+    <button class="primary" id="ask">Ask</button>
+    <button id="insert" disabled>Insert into document</button>
+    <span class="grow"></span>
+    <button id="unpair" title="Forget the pairing code">Unpair</button>
+  </div>
+  <div id="err" class="err"></div>
+  <div id="answer" class="answer" hidden></div>
+  <p class="muted">Your selection and question go only to Omnex on this computer, which asks the AI you chose in Omnex.</p>
+</div>
+<script>
+(function () {
+  "use strict";
+  var host = "unknown", port = null, answer = "";
+  var $ = function (id) { return document.getElementById(id); };
+  function code() { try { return localStorage.getItem("omnex.office.code") || ""; } catch (e) { return ""; } }
+  function setCode(c) { try { c ? localStorage.setItem("omnex.office.code", c) : localStorage.removeItem("omnex.office.code"); } catch (e) {} }
+  async function call(body) {
+    var ports = port ? [port] : [47340, 47341, 47342, 47343, 47344, 47345, 47346, 47347, 47348, 47349];
+    var last = "Omnex isn't running on this computer. Open Omnex and try again.";
+    for (var i = 0; i < ports.length; i++) {
+      try {
+        var r = await fetch("http://127.0.0.1:" + ports[i] + "/office", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + code() }, body: JSON.stringify(body) });
+        var j = await r.json();
+        if (r.status === 401) { last = j.error; continue; }
+        port = ports[i];
+        if (!r.ok) throw new Error(j.error || "Omnex couldn't answer.");
+        return j;
+      } catch (e) { if (e && e.message && port) throw e; }
+    }
+    throw new Error(last);
+  }
+  function show(paired) { $("pair").hidden = paired; $("main").hidden = !paired; }
+  async function connect() {
+    if (!code()) return show(false);
+    show(true);
+    try { var p = await call({ op: "ping" }); $("status").textContent = "Connected to Omnex · " + p.model; }
+    catch (e) { $("status").textContent = e.message; if (/Pair/.test(e.message)) { setCode(""); show(false); } }
+  }
+  // ---- selection in and answer out, per app ----
+  function tableFrom(text) {
+    var lines = text.split(/\r?\n/).filter(function (l) { return /^\s*\|.*\|\s*$/.test(l); });
+    if (lines.length < 2) return null;
+    // Skip the |---|---| separator row; numbers become numbers.
+    var rows = lines.filter(function (l) { return !/^[\s|:-]+$/.test(l); })
+      .map(function (l) { return l.trim().replace(/^\||\|$/g, "").split("|").map(function (c) { var t = c.trim(); var n = Number(t.replace(/,/g, "")); return t !== "" && !isNaN(n) ? n : t; }); });
+    var w = Math.max.apply(null, rows.map(function (r) { return r.length; }));
+    return rows.map(function (r) { while (r.length < w) r.push(""); return r; });
+  }
+  async function selection() {
+    if (host === "excel") {
+      return Excel.run(async function (ctx) {
+        var r = ctx.workbook.getSelectedRange(); r.load("values,address"); await ctx.sync();
+        return "Range " + r.address + ":\n" + r.values.map(function (row) { return row.map(function (v) { return String(v).indexOf(",") >= 0 ? '"' + String(v).replace(/"/g, '""') + '"' : String(v); }).join(","); }).join("\n");
+      });
+    }
+    if (host === "word") {
+      return Word.run(async function (ctx) { var s = ctx.document.getSelection(); s.load("text"); await ctx.sync(); return s.text; });
+    }
+    return new Promise(function (ok) { Office.context.document.getSelectedDataAsync(Office.CoercionType.Text, function (r) { ok(r.status === "succeeded" ? String(r.value || "") : ""); }); });
+  }
+  async function insert(text) {
+    if (host === "excel") {
+      var t = tableFrom(text);
+      return Excel.run(async function (ctx) {
+        var start = ctx.workbook.getSelectedRange().getCell(0, 0);
+        if (t) { start.getResizedRange(t.length - 1, t[0].length - 1).values = t; } else { start.values = [[text]]; }
+        await ctx.sync();
+      });
+    }
+    if (host === "word") {
+      return Word.run(async function (ctx) { ctx.document.getSelection().insertText(text, "Replace"); await ctx.sync(); });
+    }
+    return new Promise(function (ok, no) { Office.context.document.setSelectedDataAsync(text, function (r) { r.status === "succeeded" ? ok() : no(new Error(r.error && r.error.message || "PowerPoint didn't accept the text.")); }); });
+  }
+  $("pairBtn").onclick = function () { setCode($("code").value.trim()); connect(); };
+  $("unpair").onclick = function () { setCode(""); show(false); };
+  $("ask").onclick = async function () {
+    $("err").textContent = ""; $("ask").disabled = true; $("ask").textContent = "Thinking…";
+    try {
+      var sel = $("useSel").checked ? await selection() : "";
+      var r = await call({ op: "ask", host: host, prompt: $("prompt").value, selection: sel || "" });
+      answer = r.answer || "";
+      $("answer").textContent = answer; $("answer").hidden = false; $("insert").disabled = !answer;
+    } catch (e) { $("err").textContent = e.message || String(e); }
+    $("ask").disabled = false; $("ask").textContent = "Ask";
+  };
+  $("insert").onclick = async function () {
+    $("err").textContent = "";
+    try { await insert(answer); } catch (e) { $("err").textContent = e.message || String(e); }
+  };
+  Office.onReady(function (info) {
+    host = info.host === Office.HostType.Excel ? "excel" : info.host === Office.HostType.Word ? "word" : info.host === Office.HostType.PowerPoint ? "powerpoint" : "unknown";
+    connect();
+  });
+})();
+</script>
+</body>
+</html>

@@ -17,6 +17,7 @@ import { playIntroSound } from "../lib/sound";
 import { UPDATE_REPO } from "../lib/updater";
 import type { UpdaterState } from "../lib/useUpdater";
 import { DriveSettings } from "../components/DrivePanel";
+import { OfficeSettings } from "../components/OfficeSettings";
 
 /** Custom Themes (27). Bento comes from the design directions (#10). Orbit and Synthwave Command were removed in 5.6.9;
  *  5.7.1 replaced Aurora Glass with Carbon Pro (the default). */
@@ -962,6 +963,7 @@ export function SettingsPage(props: {
       <PushToTalkCard />
       <DesktopCard />
       <DriveSettings />
+      <OfficeSettings />
               </>
             )}
             {g.id === "appearance" && (
