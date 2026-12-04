@@ -7,6 +7,7 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { NAVIGATE, requestOpenConversation } from "../lib/api";
 import { PREFILL_COMPOSER } from "../components/MissionControl";
+import { NoteEditor } from "../components/NoteEditor";
 
 export interface CheckItem { id: string; text: string; done: boolean }
 export interface NoteFile { id: string; noteId: string; name: string; mime: string; size: number; present: boolean; createdAt: number }
@@ -217,7 +218,7 @@ export function NotesPage() {
               </button>
               <button className="nc-btn" onClick={() => void flush().then(() => setOpen(null))} title="Close" aria-label="Close note">✕</button>
             </div>
-            <textarea className="input note-body" placeholder="Write your note…" value={open.body} onChange={(e) => edit({ body: e.target.value })} rows={8} />
+            <NoteEditor value={open.body} onChange={(body) => edit({ body })} />
 
             <div className="note-checklist">
               {open.items.map((i) => (

@@ -194,3 +194,19 @@ html.quick-mode, html.quick-mode body { background: var(--bg, #111214); overflow
 .slack-summary { white-space: pre-wrap; font-family: inherit; background: var(--bg-elev-2); border-radius: 8px; padding: 10px 12px; }
 .slack-hits { list-style: none; padding: 0; margin: 8px 0 0; max-height: 50vh; overflow: auto; }
 .slack-hits li { padding: 8px 0; border-bottom: 1px solid var(--border); }
+
+/* 5.9: chat tools (writing tools, translate, export menu, slash commands) */
+.tt-wrap { position: relative; display: inline-flex; }
+.tt-menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 30; display: grid; gap: 2px; min-width: 200px; padding: 6px; background: var(--bg-elev-1, #181818); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+.tt-menu > button { text-align: left; background: none; border: 0; color: var(--text); padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+.tt-menu > button:hover { background: var(--bg-elev-2); }
+.tt-translate { display: flex; gap: 4px; padding: 4px 0; }
+.tt-translate select { flex: 1; background: var(--bg-elev-2); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+.tt-translate button { background: var(--accent); color: var(--accent-contrast, #111); border: 0; border-radius: 6px; padding: 4px 8px; cursor: pointer; }
+.tt-inline { font-size: 12px; padding: 1px 4px; }
+.tt-result { flex-basis: 100%; margin-top: 6px; border-left: 2px solid var(--accent); padding-left: 10px; }
+.tt-text { white-space: pre-wrap; }
+.slash-menu { display: grid; gap: 1px; max-height: 260px; overflow: auto; margin-bottom: 6px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev-1, #181818); }
+.slash-menu button { text-align: left; background: none; border: 0; color: var(--text); padding: 6px 10px; cursor: pointer; }
+.slash-menu button:hover { background: var(--bg-elev-2); }
+.tt-menu.down { top: calc(100% + 6px); bottom: auto; right: 0; left: auto; }

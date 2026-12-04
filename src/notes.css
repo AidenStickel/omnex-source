@@ -102,3 +102,13 @@
 .support-pay { gap: 8px; }
 .support-nudge { position: fixed; right: 20px; bottom: 20px; z-index: 55; width: min(360px, calc(100vw - 40px)); background: var(--bg-elev); border: 1px solid var(--border); border-radius: 8px; padding: 14px; box-shadow: 0 12px 32px rgba(0, 0, 0, .35); }
 .support-nudge-x { position: absolute; right: 8px; top: 8px; }
+
+/* 5.9: note formatting */
+.note-editor { display: grid; gap: 4px; }
+.note-tools { display: flex; gap: 2px; align-items: center; }
+.note-tool { background: none; border: 1px solid transparent; color: var(--text-muted); border-radius: 6px; padding: 2px 8px; cursor: pointer; font-size: 13px; }
+.note-tool:hover:not(:disabled) { color: var(--text); border-color: var(--border); }
+.note-tool.on { color: var(--text); border-color: var(--accent); }
+.note-tool.nt-b { font-weight: 700; }
+.note-tool.nt-i { font-style: italic; }
+.note-preview { min-height: 160px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }

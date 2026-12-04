@@ -34,6 +34,7 @@ import { ModelPicker } from "./ModelPicker";
 import { firstLocalModel } from "../lib/providers";
 import { RunPanel } from "./RunPanel";
 import { ShareDialog } from "./Share";
+import { exportChat, parseSlash, SLASH, SlashMenu, TextToolsMenu, textTool, TranslateButton } from "./ChatTools";
 import { scannedPdfPictures } from "../lib/pdfPages";
 import { runBlock, setRunnerOn } from "../lib/codeRunner";
 import { AccountChip } from "./AccountChip";
@@ -431,6 +432,7 @@ export function ChatPane(props: {
   const [lastPf, setLastPf] = useState<Preflight | null>(null);
   const [showSummary, setShowSummary] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
   const [actions, setActions] = useState<ComputerAction[]>([]);
   const [actionsOn, setActionsOn] = useState(false);
   useEffect(() => setActionsOn(!!conv?.actionsEnabled), [conv?.id, conv?.actionsEnabled]);
@@ -665,9 +667,45 @@ export function ChatPane(props: {
     return () => window.clearTimeout(t);
   }, [busy, queued, error]);
 
+  /** 5.9: slash commands typed in the message box. Returns true when the input was a command. */
+  async function runSlash(raw: string): Promise<boolean> {
+    const p = parseSlash(raw);
+    if (!p || !SLASH.some((s) => s.cmd === p.cmd)) return false;
+    const rest = p.rest;
+    const rewrite = (op: string, text: string, lang?: string) => {
+      if (!text) { setNotice(`Type the text after ${p.cmd}.`); return; }
+      setNotice("Working on it…");
+      void textTool(op, text, providerId, model, lang).then((t) => { setInput(t); setNotice(null); }).catch((e) => setNotice(errorText(e)));
+    };
+    switch (p.cmd) {
+      case "/web": setWebOn(true); setDeepOn(false); setInput(rest); break;
+      case "/deep": setDeepOn(true); setInput(rest); break;
+      case "/image": setImageOn(true); setInput(rest); break;
+      case "/code": if (!runnerOn) toggleRunner(); setInput(rest); break;
+      case "/new": setInput(""); props.onSelect(null); break;
+      case "/share": setInput(""); if (conv) setSharing(true); else setNotice("Send a message first; then the chat can be shared."); break;
+      case "/summary": setInput(""); if (conv) setShowSummary(true); break;
+      case "/export": {
+        setInput("");
+        const kind = rest.toLowerCase().startsWith("p") ? "pdf" : "md";
+        void exportChat(conv?.title ?? "Chat", messages, kind).then((path) => path && setNotice(`Saved to ${path}`)).catch((e) => setNotice(errorText(e)));
+        break;
+      }
+      case "/translate": {
+        const i = rest.indexOf(":");
+        if (i < 1) { setNotice("Use /translate Language: text"); break; }
+        rewrite("translate", rest.slice(i + 1).trim(), rest.slice(0, i).trim());
+        break;
+      }
+      default: rewrite(p.cmd.slice(1), rest);
+    }
+    return true;
+  }
+
   async function send(privacy: Privacy = "check", opts?: { text?: string; fromBroadcast?: boolean; local?: { providerId: string; model: string }; attachments?: AttachmentInfo[] }) {
     const broadcastText = opts?.text;
     const text = (broadcastText ?? input).trim();
+    if (broadcastText === undefined && !opts?.attachments && text.startsWith("/") && (await runSlash(text))) return;
     const atts = opts?.attachments ?? (broadcastText !== undefined ? [] : pending);
     if ((!text && atts.length === 0) || busy || busyRef.current) return;
     setError(null);
@@ -1017,6 +1055,20 @@ export function ChatPane(props: {
             ↗ Share
           </button>
         )}
+        {conv && messages.length > 0 && (
+          <span className="tt-wrap">
+            <button className={"btn btn-ghost" + (exportOpen ? " btn-active" : "")} onClick={() => setExportOpen((v) => !v)} title="Save this chat as Markdown or PDF">⤓ Export</button>
+            {exportOpen && (
+              <span className="tt-menu down" role="menu">
+                {(["md", "pdf"] as const).map((k) => (
+                  <button key={k} role="menuitem" onClick={() => { setExportOpen(false); void exportChat(conv.title, messages, k).then((p) => p && setNotice(`Saved to ${p}`)).catch((e) => setError(errorText(e))); }}>
+                    {k === "md" ? "Markdown (.md)" : "PDF (.pdf)"}
+                  </button>
+                ))}
+              </span>
+            )}
+          </span>
+        )}
         {conv && (
           <button
             className={"btn btn-ghost" + (actionsOn ? " btn-active" : "")}
@@ -1179,6 +1231,7 @@ export function ChatPane(props: {
                     </button>
                   )}
                   {m.role === "assistant" && m.content && <ReadAloud text={m.content} />}
+                  {m.role === "assistant" && m.content && <TranslateButton text={m.content} providerId={m.providerId ?? providerId} model={m.model ?? model} />}
                   {props.actions?.onRemember && m.content && (
                     <button className="link-btn" onClick={() => props.actions!.onRemember!(m.content)} title="Remember this">
                       ✚ memory
@@ -1276,6 +1329,7 @@ export function ChatPane(props: {
       )}
       {dropping && <div className="drop-hint" aria-hidden>Drop files or folders to attach them</div>}
       <div className="composer cp-box">
+        <SlashMenu input={input} onPick={(cmd) => setInput(`${cmd} `)} />
         <textarea
           value={input}
           onChange={(e) => {
@@ -1293,6 +1347,7 @@ export function ChatPane(props: {
           ＋
         </button>
           <TemplatePicker current={input} onInsert={(text) => setInput(input ? input + "\n" + text : text)} />
+          <TextToolsMenu text={input} providerId={providerId} model={model} onResult={setInput} disabled={busy} />
           <button
           className={"btn btn-ghost" + (webOn || deepOn ? " btn-active" : "")}
           onClick={() => { if (deepOn) { setDeepOn(false); setWebOn(false); } else if (webOn) { setWebOn(false); setDeepOn(true); } else setWebOn(true); }}

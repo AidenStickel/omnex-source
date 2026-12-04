@@ -143,6 +143,7 @@ export function HistoryPage() {
   const [organize, setOrganize] = useState<Conversation | null>(null);
   const [move, setMove] = useState<Row | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"chats" | "files">("chats");
 
   const load = () => {
     api.conversations().then(setConvs).catch((e) => setError(errorText(e)));
@@ -211,7 +212,14 @@ export function HistoryPage() {
 
   return (
     <div className="page history-page">
-      <h1>History</h1>
+      <div className="row">
+        <h1 className="grow">History</h1>
+        <div className="seg" role="tablist">
+          <button className={mode === "chats" ? "on" : ""} onClick={() => setMode("chats")}>Chats</button>
+          <button className={mode === "files" ? "on" : ""} onClick={() => setMode("files")}>Inside files</button>
+        </div>
+      </div>
+      {mode === "files" ? <FileSearchPanel /> : <>
       <p className="muted">Every chat in one place: Omnex chats on every AI, Claude Code and Codex sessions on this PC, and chats imported from claude.ai and ChatGPT.</p>
       {error && <div className="alert alert-error">{error}</div>}
       {/* 5.9: a chat link becomes a chat here; an artifact link opens in a new chat to remix. */}
@@ -276,8 +284,57 @@ export function HistoryPage() {
         })}
         {shown.length === 0 && <li className="muted">Nothing matches.</li>}
       </ul>
+      </>}
       {organize && <OrganizeDialog conv={organize} onClose={() => setOrganize(null)} onSaved={load} />}
       {move && <MoveDialog row={move} onClose={() => setMove(null)} />}
+    </div>
+  );
+}
+
+interface FileHit { attachmentId: string; name: string; kind: string; conversationId: string | null; conversationTitle: string | null; snippet: string; createdAt: number }
+
+/** 5.9: search inside the files attached in your chats (text, PDFs, Office files, and pictures with OCR on Windows). */
+export function FileSearchPanel() {
+  const [q, setQ] = useState("");
+  const [res, setRes] = useState<{ hits: FileHit[]; searched: number; pendingOcr: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const go = () => {
+    if (q.trim().length < 2) return;
+    setBusy(true);
+    setErr(null);
+    invoke<{ hits: FileHit[]; searched: number; pendingOcr: number }>("files_search", { query: q }).then(setRes).catch((e) => setErr(errorText(e))).finally(() => setBusy(false));
+  };
+  const open = (h: FileHit) => {
+    if (!h.conversationId) return;
+    window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "chat" }));
+    window.setTimeout(() => requestOpenConversation(h.conversationId), 150);
+  };
+  return (
+    <div className="card">
+      <div className="row">
+        <input className="input grow" placeholder="Search inside attached files: text, PDFs, Word, Excel, PowerPoint and the words in pictures" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} aria-label="Search inside files" />
+        <button className="btn btn-sm btn-primary" disabled={busy || q.trim().length < 2} onClick={go}>{busy ? "Searching…" : "Search"}</button>
+      </div>
+      <p className="muted small">Text is read on this PC (pictures with Windows' built-in text recognition) and remembered, so the first search takes longest.</p>
+      {err && <div className="alert alert-error">{err}</div>}
+      {res && (
+        <>
+          <p className="muted small">{res.hits.length} match{res.hits.length === 1 ? "" : "es"} in {res.searched} files{res.pendingOcr > 0 ? ` · ${res.pendingOcr} pictures still to read: search again to include them` : ""}.</p>
+          <ul className="history-list">
+            {res.hits.map((h) => (
+              <li key={h.attachmentId} className="history-row">
+                <span aria-hidden>{h.kind === "picture" ? "🖼" : h.kind === "document" ? "📕" : "📄"}</span>
+                <button className="history-open grow" onClick={() => open(h)} disabled={!h.conversationId}>
+                  <span className="conv-title">{h.name}</span>
+                  <span className="muted small">{h.snippet}</span>
+                  <span className="muted small">{h.conversationTitle ?? "(not in a chat)"} · {new Date(h.createdAt).toLocaleDateString()}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
     </div>
   );
 }
