@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText, NAVIGATE } from "../lib/api";
+import { CreativeStudio } from "../components/CreativeStudio";
 
 interface Generated {
   path: string;
@@ -105,6 +106,8 @@ export function ImagesPage() {
           </p>
         )}
       </div>
+      {/* 5.9: edit, upscale, music and video. */}
+      <CreativeStudio pictures={recent} onMade={load} />
       {recent.length > 0 && (
         <div className="images-grid">
           {recent.map((g) => (

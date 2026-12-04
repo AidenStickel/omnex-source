@@ -255,6 +255,55 @@ pub fn read(path: &Path, name: &str) -> AppResult<DocText> {
     Ok(DocText { text: clean.trim().to_string(), scanned })
 }
 
+// ---------- 5.9: PDF reader with highlights ----------
+
+fn notes_file(app: &tauri::AppHandle, pdf: &str) -> AppResult<std::path::PathBuf> {
+    use sha2::{Digest, Sha256};
+    use tauri::Manager;
+    let d = crate::versions::data_dir(app.path()).map_err(|e| err(e.to_string()))?.join("pdf-notes");
+    std::fs::create_dir_all(&d)?;
+    let h = Sha256::digest(pdf.as_bytes());
+    Ok(d.join(format!("{}.json", h.iter().take(12).map(|b| format!("{b:02x}")).collect::<String>())))
+}
+
+/// Picks a PDF to read; returns its path, name and bytes (base64).
+#[tauri::command]
+pub async fn pdf_pick(app: tauri::AppHandle) -> AppResult<Option<serde_json::Value>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use base64::Engine;
+        use tauri_plugin_dialog::DialogExt;
+        let Some(f) = app.dialog().file().set_title("Open a PDF").add_filter("PDF", &["pdf"]).blocking_pick_file() else { return Ok(None) };
+        let p = f.into_path().map_err(|e| err(e.to_string()))?;
+        if std::fs::metadata(&p)?.len() > 150 * 1024 * 1024 {
+            return Err(err("That PDF is larger than 150 MB."));
+        }
+        let bytes = std::fs::read(&p)?;
+        Ok(Some(serde_json::json!({ "path": p.display().to_string(), "name": p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(), "base64": base64::engine::general_purpose::STANDARD.encode(bytes) })))
+    })
+    .await
+    .map_err(|e| err(e.to_string()))?
+}
+
+/// The highlights saved for a PDF (by its path).
+#[tauri::command]
+pub fn pdf_notes_get(app: tauri::AppHandle, path: String) -> AppResult<serde_json::Value> {
+    let f = notes_file(&app, &path)?;
+    Ok(std::fs::read(f).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(serde_json::json!([])))
+}
+
+#[tauri::command]
+pub fn pdf_notes_set(app: tauri::AppHandle, path: String, notes: serde_json::Value) -> AppResult<()> {
+    if !notes.is_array() {
+        return Err(err("Highlights must be a list."));
+    }
+    let bytes = serde_json::to_vec(&notes).map_err(|e| err(e.to_string()))?;
+    if bytes.len() > 2 * 1024 * 1024 {
+        return Err(err("Too many highlights for one PDF."));
+    }
+    std::fs::write(notes_file(&app, &path)?, bytes)?;
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

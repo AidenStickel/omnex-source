@@ -40,6 +40,7 @@ export type Page =
   | "slack"
   | "report"
   | "schedules"
+  | "pdf"
   | "images"
   | "profile";
 

@@ -239,3 +239,29 @@ html.wallboard-mode body { background: var(--bg, #111); }
 .sched-row { padding: 6px 0; border-bottom: 1px solid var(--border); gap: 8px; }
 .sched-new { display: grid; gap: 6px; margin-top: 10px; }
 .nav-arrange { cursor: grab; touch-action: none; user-select: none; } .nav-arrange.dragging { cursor: grabbing; opacity: .7; outline: 1px dashed var(--accent); }
+
+/* 5.9: creative studio */
+.creative { display: grid; gap: 8px; }
+.creative-pics { display: flex; gap: 6px; flex-wrap: wrap; }
+.creative-pics button { padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; cursor: pointer; }
+.creative-pics button.on { border-color: var(--accent); }
+.creative-pics img { width: 72px; height: 72px; object-fit: cover; border-radius: 4px; display: block; }
+.creative-out img { max-width: 100%; border-radius: 6px; }
+.creative-out audio { width: 100%; }
+.hw-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 8px; } .local-tools { display: grid; gap: 10px; margin-bottom: 12px; }
+
+/* 5.9: PDF reader */
+.pdf-layout { display: grid; grid-template-columns: 1fr 300px; gap: 12px; align-items: start; }
+.pdf-main { min-width: 0; }
+.pdf-bar, .pdf-selbar { gap: 6px; margin-bottom: 6px; }
+.pdf-swatch { width: 18px; height: 18px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; }
+.pdf-swatch.on { border-color: var(--text); }
+.pdf-page-wrap { position: relative; display: inline-block; max-width: 100%; overflow: auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,.35); }
+.pdf-page-wrap canvas { display: block; }
+.pdf-marks { position: absolute; inset: 0; pointer-events: none; }
+.pdf-marks span { position: absolute; opacity: .45; mix-blend-mode: multiply; border-radius: 2px; }
+.pdf-page-wrap .textLayer { position: absolute; inset: 0; overflow: hidden; line-height: 1; text-size-adjust: none; forced-color-adjust: none; transform-origin: 0 0; z-index: 2; }
+.pdf-page-wrap .textLayer span, .pdf-page-wrap .textLayer br { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0 0; }
+.pdf-page-wrap .textLayer ::selection { background: rgba(139, 92, 246, .35); }
+.pdf-side { position: sticky; top: 0; max-height: calc(100vh - 120px); overflow: auto; display: grid; gap: 8px; }
+.pdf-note { border-left: 4px solid; padding: 6px 8px; background: var(--bg-elev-1, #181818); border-radius: 4px; display: grid; gap: 4px; }

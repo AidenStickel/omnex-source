@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { errorText, NAVIGATE } from "../lib/api";
 import { clearModelCache, refreshProviders } from "../lib/providers";
 import { LocalTuningButton } from "../components/LocalTuningButton";
+import { LocalTools } from "../components/LocalTools";
 type Model = { id: string; label: string; bytes: number; quantization: string; parameters: string; instances: string[]; gpuBytes: number | null; context: number | null; modelType: string };
 type Hardware = { cpu: string; cores: number; totalRam: number; availableRam: number; architecture: string };
 type Download = { id: string; provider: string; model: string; status: string; completed: number; total: number; detail: string };
@@ -67,6 +68,8 @@ export function LocalModelsPage() {
   const estimate = Math.max(0, Number(params) || 0) * 1e9 * Number(bits) / 8 * 1.2;
   return <div className="page integration-page"><div className="row"><h1 className="grow">Local AI Center</h1><LocalTuningButton /></div>
     <p className="muted">Manage downloaded models, monitor memory and compare performance on this computer.</p>
+    {/* 5.9: live monitor, heat warning, benchmarks, best model per task, weekly updates. */}
+    <LocalTools />
     {OMNIROUTE_ENABLED && <section className="card"><div className="row"><h2 className="grow">OmniRoute gateway</h2><button className="btn" disabled={busy} onClick={() => void run(refreshGateway)}>Check gateway</button><button className="btn" disabled={busy || !gateway?.installed} onClick={() => void run(async () => { try { await invoke("local_server_control", { provider: "omniroute", action: gateway?.managed ? "stop" : "start" }); } finally { await refreshGateway(); } })}>{gateway?.managed ? "Stop managed gateway" : "Start gateway"}</button></div>
       <p role="status">{gatewayHealth}</p><p className="muted">Routes requests through your configured upstream providers. Cloud and offline restrictions still apply, even when the gateway runs on this computer.</p>
       <p className="small muted">Configure its endpoint and optional API key in Connections. Omnex starts an installed server on localhost and stops only its own process. Manage upstream accounts and routing in the OmniRoute dashboard.</p>

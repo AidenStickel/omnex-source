@@ -40,6 +40,7 @@ import { AiStatusPage } from "./pages/AiStatusPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { ReportPage } from "./pages/ReportPage";
 import { SchedulesPage } from "./pages/SchedulesPage";
+import { PdfReaderPage } from "./pages/PdfReaderPage";
 import { SlackPage } from "./pages/SlackPage";
 import { InboxPage } from "./pages/InboxPage";
 import { VoiceStudioPage } from "./pages/VoiceStudioPage";
@@ -474,6 +475,7 @@ export default function App() {
           {page === "history" && <HistoryPage />}
           {page === "report" && <ReportPage />}
           {page === "schedules" && <SchedulesPage />}
+          {page === "pdf" && <PdfReaderPage />}
           {page === "slack" && <SlackPage />}
           {page === "inbox" && <InboxPage />}
           {page === "voice" && <VoiceStudioPage />}

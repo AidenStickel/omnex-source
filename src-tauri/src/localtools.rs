@@ -72,6 +72,30 @@ fn nvidia() -> Result<Vec<Gpu>, String> {
     }
 }
 
+/// Any GPU on Windows (AMD, Intel, NVIDIA): load and memory from Windows' own performance counters.
+/// Slow (about 1.5 s), so callers cache it. Temperature isn't available this way.
+#[cfg(windows)]
+fn windows_gpus() -> Vec<Gpu> {
+    use base64::Engine;
+    use std::os::windows::process::CommandExt;
+    const PS: &str = r#"
+$ErrorActionPreference = 'SilentlyContinue'
+$name = (Get-CimInstance Win32_VideoController | Select-Object -First 1 -ExpandProperty Name)
+$load = ((Get-Counter '\GPU Engine(*engtype_3D)\Utilization Percentage').CounterSamples | Measure-Object -Property CookedValue -Sum).Sum
+$mem = ((Get-Counter '\GPU Adapter Memory(*)\Dedicated Usage').CounterSamples | Measure-Object -Property CookedValue -Maximum).Maximum
+[Console]::Out.WriteLine((@{ name = [string]$name; load = [double]$load; mem = [double]$mem } | ConvertTo-Json -Compress))
+"#;
+    let enc = base64::engine::general_purpose::STANDARD.encode(PS.encode_utf16().flat_map(|u| u.to_le_bytes()).collect::<Vec<u8>>());
+    let Ok(o) = std::process::Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-EncodedCommand", &enc]).creation_flags(0x0800_0000).output() else { return vec![] };
+    let v: Value = serde_json::from_str(String::from_utf8_lossy(&o.stdout).trim()).unwrap_or_default();
+    match v["name"].as_str().filter(|n| !n.is_empty()) {
+        Some(n) => vec![Gpu { name: n.to_string(), load: v["load"].as_f64().map(|l| l.min(100.0)), mem_used_mb: v["mem"].as_f64().map(|m| m / 1_048_576.0), mem_total_mb: None, temp_c: None }],
+        None => vec![],
+    }
+}
+
+static GPU_CACHE: Mutex<Option<(Instant, Vec<Gpu>)>> = Mutex::new(None);
+
 static SYS: Mutex<Option<sysinfo::System>> = Mutex::new(None);
 
 pub fn sample() -> HwNow {
@@ -100,7 +124,18 @@ pub fn sample() -> HwNow {
     }
     match nvidia() {
         Ok(g) => out.gpus = g,
-        Err(n) => out.gpu_note = Some(n),
+        Err(n) => {
+            // 5.9: AMD and Intel GPUs on Windows: load and memory from Windows (cached 10 s).
+            #[cfg(windows)]
+            {
+                let mut c = GPU_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+                if c.as_ref().is_none_or(|(at, _)| at.elapsed() > Duration::from_secs(10)) {
+                    *c = Some((Instant::now(), windows_gpus()));
+                }
+                out.gpus = c.as_ref().map(|x| x.1.clone()).unwrap_or_default();
+            }
+            out.gpu_note = Some(if out.gpus.is_empty() { n } else { "Load and memory from Windows; this GPU doesn't report its temperature to apps.".into() });
+        }
     }
     out
 }

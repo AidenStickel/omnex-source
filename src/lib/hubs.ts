@@ -30,7 +30,16 @@ export const HUBS: Hub[] = [
     ],
   },
   { id: "projects", label: "Projects", icon: "▤" },
-  { id: "documents", label: "Documents", icon: "✎" },
+  {
+    id: "documents",
+    label: "Documents",
+    icon: "✎",
+    // 5.9: PDF reader with highlights.
+    tabs: [
+      { id: "documents", label: "Documents", icon: "✎" },
+      { id: "pdf", label: "PDF reader", icon: "📕" },
+    ],
+  },
   // 5.8.4 (N127): notes that sync live to every device.
   { id: "notes", label: "Notes", icon: "🗒" },
   // 5.7: ElevenLabs Voice Studio.
