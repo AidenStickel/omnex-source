@@ -1259,6 +1259,19 @@ impl Db {
             .optional()?)
     }
 
+    /// 5.9: any attachment (sent or not) with its path.
+    pub fn attachment_get(&self, id: &str) -> AppResult<Option<AttachmentRow>> {
+        Ok(self
+            .conn()
+            .query_row("SELECT id, name, kind, mime, size_bytes, path FROM attachments WHERE id = ?1", [id], |r| {
+                Ok(AttachmentRow {
+                    info: crate::attachments::AttachmentInfo { id: r.get(0)?, name: r.get(1)?, kind: r.get(2)?, mime: r.get(3)?, size_bytes: r.get(4)? },
+                    path: r.get(5)?,
+                })
+            })
+            .optional()?)
+    }
+
     pub fn attachment_insert(&self, id: &str, name: &str, kind: &str, mime: &str, size: i64, path: &str) -> AppResult<()> {
         self.conn().execute(
             "INSERT INTO attachments (id, message_id, name, kind, mime, size_bytes, path, created_at) VALUES (?1, NULL, ?2, ?3, ?4, ?5, ?6, ?7)",

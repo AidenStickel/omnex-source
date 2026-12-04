@@ -46,6 +46,45 @@ pub fn artifact_put(lang: String, code: String) -> AppResult<String> {
     Ok(id)
 }
 
+// ---------- 5.9: the sealed code runner ----------
+
+/// The runner page may also load its own script from this protocol; the network stays blocked.
+pub const RUNNER_POLICY: &str = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' artifact://localhost http://artifact.localhost; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
+
+const RUNNER_PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Omnex code runner</title></head><body><script src=\"runner.js\"></script></body></html>";
+
+/// The runner bundle (public/runner.js): from the app's built assets, or the source tree in development.
+fn runner_js<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Option<Vec<u8>> {
+    if let Some(a) = app.asset_resolver().get("runner.js".into()) {
+        return Some(a.bytes);
+    }
+    let dev = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("public").join("runner.js");
+    std::fs::read(dev).ok()
+}
+
+fn respond(status: u16, mime: &str, policy: &str, body: Vec<u8>) -> tauri::http::Response<Cow<'static, [u8]>> {
+    tauri::http::Response::builder()
+        .status(status)
+        .header("Content-Type", mime)
+        .header("Content-Security-Policy", policy)
+        .header("X-Content-Type-Options", "nosniff")
+        .header("Cache-Control", "no-store")
+        .body(Cow::Owned(body))
+        .unwrap_or_else(|_| tauri::http::Response::new(Cow::Borrowed(&b""[..])))
+}
+
+/// Routes the protocol: `/runner/` (page), `/runner/runner.js` (bundle), else an artifact.
+pub fn route<R: tauri::Runtime>(app: &tauri::AppHandle<R>, path: &str) -> tauri::http::Response<Cow<'static, [u8]>> {
+    match path.split('?').next().unwrap_or("") {
+        "/runner" | "/runner/" => respond(200, "text/html; charset=utf-8", RUNNER_POLICY, RUNNER_PAGE.as_bytes().to_vec()),
+        "/runner/runner.js" => match runner_js(app) {
+            Some(js) => respond(200, "text/javascript; charset=utf-8", RUNNER_POLICY, js),
+            None => respond(404, "text/javascript", RUNNER_POLICY, b"window.parent.postMessage({type:'missing'},'*')".to_vec()),
+        },
+        p => serve(p),
+    }
+}
+
 /// Serves `artifact://localhost/<id>` (http://artifact.localhost/<id> on Windows).
 pub fn serve(path: &str) -> tauri::http::Response<Cow<'static, [u8]>> {
     let id = path.trim_start_matches('/').split(['/', '?']).next().unwrap_or("");

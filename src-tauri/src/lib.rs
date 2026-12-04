@@ -75,6 +75,9 @@ mod live_usage;
 mod ai_status;
 mod rotation;
 mod history;
+mod docread;
+mod outputs;
+mod runner;
 
 use tauri::Manager;
 
@@ -83,7 +86,7 @@ pub fn run() {
     channels::mark_launch();
     tauri::Builder::default()
         // 5.8 (N54): artifact previews, served with their own strict security policy (artifacts.rs).
-        .register_uri_scheme_protocol("artifact", |_ctx, req| artifacts::serve(req.uri().path()))
+        .register_uri_scheme_protocol("artifact", |ctx, req| artifacts::route(ctx.app_handle(), req.uri().path()))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -218,7 +221,7 @@ pub fn run() {
             attachments::attachments_pick,
             attachments::attachments_from_paths, attachments::attachment_preview,
             attachments::attachment_from_bytes,
-            attachments::attachment_discard,
+            attachments::attachment_discard, attachments::attachment_bytes, attachments::attachment_doc_info, outputs::run_store, outputs::run_load, outputs::output_open, outputs::output_save_as, outputs::output_attach,
             projects::project_list,
             projects::project_create,
             projects::project_update,

@@ -39,7 +39,9 @@ pub fn classify(name: &str) -> Option<(&'static str, String)> {
     if TEXT_EXT.contains(&ext.as_str()) {
         return Some(("text", "text/plain".to_string()));
     }
-    None
+    // 5.9: PDF, Word, Excel and PowerPoint (text read on this PC, see docread.rs). They are stored as
+    // kind "text" with their own type, so older Omnex versions on other devices still accept the rows.
+    crate::docread::mime_for(&ext).map(|m| ("text", m.to_string()))
 }
 
 pub fn dir(app: &AppHandle) -> AppResult<PathBuf> {
@@ -51,7 +53,7 @@ pub fn dir(app: &AppHandle) -> AppResult<PathBuf> {
 /// Copies a user-chosen file into storage and records it (not yet linked to a message).
 pub fn import_file(app: &AppHandle, db: &Db, src: &Path) -> AppResult<AttachmentInfo> {
     let name = src.file_name().and_then(|n| n.to_str()).unwrap_or("file").to_string();
-    let (kind, mime) = classify(&name).ok_or_else(|| AppError::Invalid(format!("{name}: unsupported file type. Use text, code or image files.")))?;
+    let (kind, mime) = classify(&name).ok_or_else(|| AppError::Invalid(format!("{name}: unsupported file type. Use text, code, images, PDF, Word, Excel or PowerPoint files.")))?;
     let size = std::fs::metadata(src)?.len();
     if size > MAX_BYTES {
         return Err(AppError::Invalid(format!("{name} is larger than 20 MB.")));
@@ -70,7 +72,7 @@ pub async fn attachments_pick(app: AppHandle) -> AppResult<Vec<AttachmentInfo>> 
         .dialog()
         .file()
         .set_title("Attach files")
-        .add_filter("Text, code and images", &[TEXT_EXT, &IMAGE_EXT.iter().map(|(e, _)| *e).collect::<Vec<_>>()].concat())
+        .add_filter("Text, code, images and documents", &[TEXT_EXT, &IMAGE_EXT.iter().map(|(e, _)| *e).collect::<Vec<_>>(), &crate::docread::DOC_EXT.iter().map(|(e, _)| *e).collect::<Vec<_>>()].concat())
         .blocking_pick_files();
     let Some(files) = picked else { return Ok(vec![]) };
     let db = app.state::<Db>();
@@ -172,6 +174,28 @@ pub fn attachment_preview(db: tauri::State<'_, Db>, id: String) -> AppResult<Opt
 }
 
 /// Removes an attachment that was never sent.
+/// 5.9: a file's bytes (base64) for the code runner, which works on the original file.
+#[tauri::command]
+pub fn attachment_bytes(db: tauri::State<'_, Db>, id: String) -> AppResult<serde_json::Value> {
+    let a = db.attachment_get(&id)?.ok_or_else(|| AppError::NotFound("attachment".into()))?;
+    let bytes = std::fs::read(&a.path)?;
+    if bytes.len() as u64 > MAX_BYTES {
+        return Err(AppError::Invalid("That file is larger than 20 MB.".into()));
+    }
+    Ok(serde_json::json!({ "name": a.info.name, "mime": a.info.mime, "base64": base64::engine::general_purpose::STANDARD.encode(bytes) }))
+}
+
+/// 5.9: whether a document attachment is a scanned PDF (the app then adds page pictures).
+#[tauri::command]
+pub fn attachment_doc_info(db: tauri::State<'_, Db>, id: String) -> AppResult<serde_json::Value> {
+    let a = db.attachment_get(&id)?.ok_or_else(|| AppError::NotFound("attachment".into()))?;
+    if !crate::docread::is_doc_mime(&a.info.mime) {
+        return Ok(serde_json::json!({ "scanned": false, "chars": 0 }));
+    }
+    let d = crate::docread::read(Path::new(&a.path), &a.info.name)?;
+    Ok(serde_json::json!({ "scanned": d.scanned, "chars": d.text.chars().count() }))
+}
+
 #[tauri::command]
 pub fn attachment_discard(db: tauri::State<'_, Db>, id: String) -> AppResult<()> {
     if let Some(path) = db.attachment_discard_pending(&id)? {
@@ -187,6 +211,20 @@ pub enum Loaded {
 }
 
 pub fn load(path: &str, name: &str, kind: &str, mime: &str) -> AppResult<Loaded> {
+    if crate::docread::is_doc_mime(mime) {
+        let d = crate::docread::read(Path::new(path), name)?;
+        let mut text = if d.scanned {
+            format!("[{name} looks like a scanned PDF with little or no text. Omnex adds pictures of its first pages when it can.]
+{}", d.text)
+        } else {
+            d.text
+        };
+        if text.chars().count() > MAX_TEXT_CHARS {
+            text = text.chars().take(MAX_TEXT_CHARS).collect::<String>() + "
+[...truncated by Omnex at 200,000 characters]";
+        }
+        return Ok(Loaded::Text { name: name.to_string(), text });
+    }
     let bytes = std::fs::read(path)?;
     Ok(if kind == "image" {
         Loaded::Image { media_type: mime.to_string(), base64: base64::engine::general_purpose::STANDARD.encode(bytes) }

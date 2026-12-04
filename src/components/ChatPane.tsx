@@ -32,6 +32,9 @@ import {
 } from "../lib/api";
 import { ModelPicker } from "./ModelPicker";
 import { firstLocalModel } from "../lib/providers";
+import { RunPanel } from "./RunPanel";
+import { scannedPdfPictures } from "../lib/pdfPages";
+import { runBlock, setRunnerOn } from "../lib/codeRunner";
 import { AccountChip } from "./AccountChip";
 import { TemplatePicker } from "./TemplatePicker";
 import { LocalTuningButton } from "./LocalTuningButton";
@@ -281,12 +284,32 @@ export function ChatPane(props: {
 }) {
   const { conversationId } = props;
   const conv = props.conversations.find((c) => c.id === conversationId) ?? null;
+  useEffect(() => {
+    if (!conversationId) return;
+    api.settingsAll().then((s) => setRunnerOnState(s[`runner.on.${conversationId}`] === "1")).catch(() => {});
+  }, [conversationId]);
+  const toggleRunner = () => {
+    const next = !runnerOn;
+    setRunnerOnState(next);
+    if (conversationId) void setRunnerOn(conversationId, next).catch(() => {});
+  };
   // 5.9 (N90): project rules for account rotation follow the open chat.
   useEffect(() => setActiveProject(conv?.projectId ?? null), [conv?.projectId]);
 
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<AttachmentInfo[]>([]);
+  // 5.9: a scanned PDF (no text) gets pictures of its first pages, so the AI can still read it.
+  const pdfChecked = useRef(new Set<string>());
+  useEffect(() => {
+    for (const a of pending) {
+      if (a.mime !== "application/pdf" || pdfChecked.current.has(a.id)) continue;
+      pdfChecked.current.add(a.id);
+      void scannedPdfPictures(a)
+        .then((pics) => { if (pics.length) { setPending((p) => [...p, ...pics]); setNotice(`${a.name} is a scanned PDF, so pictures of its first ${pics.length} page(s) were added.`); } })
+        .catch(() => {});
+    }
+  }, [pending]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [streamId, setStreamId] = useState<string | null>(null);
@@ -297,6 +320,8 @@ export function ChatPane(props: {
   const [deepOn, setDeepOn] = useState(false);
   // 5.8 (N61): the next message makes an image instead of a text answer.
   const [imageOn, setImageOn] = useState(false);
+  // 5.9: Code & files (the sealed code runner) for this chat; saved per chat.
+  const [runnerOn, setRunnerOnState] = useState(false);
   const [memOpen, setMemOpen] = useState(false);
   // 5.8: answer versions, editing your messages, Artifacts, Canvas, temporary chats, thinking level.
   const [versions, setVersions] = useState<MessageVersion[]>([]);
@@ -718,6 +743,7 @@ export function ChatPane(props: {
         const c = tempNext ? await api.conversationCreate(pId, mdl, true) : props.newConversation ? await props.newConversation(pId, mdl) : await api.conversationCreate(pId, mdl);
         id = c.id;
         if (thinking) await api.conversationOptions(id, { thinking }).catch(() => {});
+        if (runnerOn) await setRunnerOn(id, true).catch(() => {});
         props.onSelect(id);
         void notifyConversationsChanged();
       }
@@ -1064,6 +1090,20 @@ export function ChatPane(props: {
                     {m.role === "assistant" && m.reasoning && <Reasoning text={m.reasoning} live={m.status === "streaming" && !m.content} />}
                     {m.role === "assistant" ? <ChatMarkdown text={shown} messageId={m.id} onPreview={setArtifactKey} onCanvas={(text, lang) => setCanvas({ text, lang })} /> : renderInline(m.content)}
                     {m.status === "streaming" && <span className="caret" />}
+                    {m.role === "assistant" && m.status !== "streaming" && (() => {
+                      const code = runBlock(shown);
+                      if (!code) return null;
+                      return (
+                        <RunPanel
+                          messageId={m.id}
+                          code={code}
+                          fileIds={messages.flatMap((x) => x.attachments.map((a) => a.id))}
+                          autoRun={runnerOn && Date.now() - m.createdAt < 5 * 60_000}
+                          onAsk={(t) => setInput(t)}
+                          onAttach={(a) => setPending((p) => [...p, a])}
+                        />
+                      );
+                    })()}
                     {m.role === "assistant" && last?.id === m.id && !busy && split.followups.length > 0 && (
                       <div className="followups" aria-label="Suggested follow-ups">
                         {split.followups.map((q) => <button key={q} className="chip followup" onClick={() => void send("check", { text: q })} title="Ask this next">{q}</button>)}
@@ -1246,6 +1286,16 @@ export function ChatPane(props: {
         >
           🌐{deepOn ? " Deep research" : webOn ? " Web" : ""}
         </button>
+          <button
+            className={"btn btn-ghost" + (runnerOn ? " btn-active" : "")}
+            onClick={toggleRunner}
+            disabled={busy}
+            aria-pressed={runnerOn}
+            title={runnerOn ? "Code & files on: the AI can run code on this chat's files in a sealed sandbox (no internet), draw charts and make Word, Excel, PowerPoint and PDF files. Click to turn off." : "Let the AI run code, analyze your files, draw charts and make Word, Excel, PowerPoint and PDF files"}
+            aria-label="Code and files"
+          >
+            ⚙{runnerOn ? " Code & files" : ""}
+          </button>
           <button
           className="btn btn-ghost"
           onClick={() => void improvePrompt()}

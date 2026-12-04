@@ -215,12 +215,15 @@ pub fn image_read(app: AppHandle, path: String) -> AppResult<String> {
     let p = std::path::Path::new(raw).canonicalize().map_err(|_| AppError::Invalid("That image is gone.".into()))?;
     let db = app.state::<Db>();
     let data = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?;
-    let mut roots: Vec<std::path::PathBuf> = ["images", "attachments", "note-files"].iter().filter_map(|d| data.join(d).canonicalize().ok()).collect();
+    let mut roots: Vec<std::path::PathBuf> = ["images", "attachments", "note-files", "outputs"].iter().filter_map(|d| data.join(d).canonicalize().ok()).collect();
     roots.extend(crate::actions::grants(&db).into_iter().filter_map(|g| std::path::PathBuf::from(g).canonicalize().ok()));
     if !roots.iter().any(|r| p.starts_with(r)) {
         return Err(AppError::Invalid("Only images in Omnex's own folders or folders you allowed can be shown here.".into()));
     }
-    let mime = image_mime(&p.display().to_string()).ok_or_else(|| AppError::Invalid("That file isn't an image.".into()))?;
+    // The file name only: Windows canonical paths start with a verbatim prefix that holds a '?',
+    // which image_mime treats as the start of a URL query.
+    let fname = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let mime = image_mime(&fname).ok_or_else(|| AppError::Invalid("That file isn't an image.".into()))?;
     let meta = std::fs::metadata(&p)?;
     if meta.len() > 25 * 1024 * 1024 {
         return Err(AppError::Invalid("That image is too large to show (25 MB limit).".into()));

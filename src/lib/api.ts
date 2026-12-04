@@ -51,9 +51,13 @@ export interface MessageVersion { id: string; anchorId: string; content: string;
 
 export type MessageStatus = "complete" | "streaming" | "cancelled" | "error";
 
+/** 5.9: a PDF, Word, Excel or PowerPoint attachment (text is read from it on this PC). */
+export const isDocument = (a: { kind: string; mime: string }) => a.kind === "text" && /^application\/(pdf|vnd\.openxmlformats|vnd\.ms-excel|vnd\.oasis)/.test(a.mime);
+
 export interface AttachmentInfo {
   id: string;
   name: string;
+  /** 5.9: PDF, Word, Excel and PowerPoint files are "text" with their own mime type (see isDocument). */
   kind: "text" | "image";
   mime: string;
   sizeBytes: number;

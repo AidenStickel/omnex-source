@@ -43,6 +43,8 @@ axum = { version = "0.8", default-features = false, features = ["http1", "json",
 axum-server = { version = "0.7", default-features = false, features = ["tls-rustls-no-provider"] }
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
 rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"] }
+pdf-extract = "0.9"
+calamine = "0.31"
 
 [profile.release]
 codegen-units = 1

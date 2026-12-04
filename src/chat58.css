@@ -134,3 +134,17 @@
 .cl-folders { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 8px; }
 .cl-folders button { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
 .cl-folders button.on { color: var(--text); border-color: var(--accent); }
+
+/* 5.9: code runner results */
+.run-panel { margin-top: 10px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg-elev-1, transparent); }
+.run-head { gap: 8px; }
+.run-out, .run-error pre, .run-code { white-space: pre-wrap; font-family: var(--font-mono, ui-monospace, monospace); font-size: 12.5px; max-height: 320px; overflow: auto; margin: 8px 0 0; }
+.run-error { margin-top: 8px; border-left: 3px solid var(--danger); padding-left: 10px; }
+.run-error pre { color: var(--danger); }
+.run-table-wrap { margin-top: 8px; max-height: 360px; overflow: auto; }
+.run-table td, .run-table th { font-size: 12.5px; padding: 3px 8px; white-space: nowrap; }
+.run-charts { display: grid; gap: 8px; margin-top: 8px; }
+.run-charts img { max-width: 100%; border-radius: 8px; background: #fff; }
+.run-files { list-style: none; padding: 0; margin: 8px 0 0; }
+.run-files li { gap: 8px; padding: 6px 0; border-top: 1px solid var(--border); }
+.run-file-icon { font-size: 20px; }

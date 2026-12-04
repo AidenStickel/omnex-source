@@ -55,3 +55,6 @@ docs/theme-merge-looks/looks.html
 
 # 5.8.5: local GitHub makeover mockups copy ~17 MB of media; regenerate with docs/github-makeover/build.mjs
 docs/github-makeover/site/assets/
+
+# 5.9: built by scripts/build-runner.mjs
+public/runner.js
