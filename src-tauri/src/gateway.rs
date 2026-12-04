@@ -345,6 +345,15 @@ pub fn build_plan(
             None => block,
         });
     }
+    // 5.9: what the person shared from their phone for this message (phonectx.rs).
+    if let Some(block) = crate::phonectx::peek(conversation_id) {
+        system = Some(match system {
+            Some(s) => format!("{s}
+
+{block}"),
+            None => block,
+        });
+    }
     // 5.9: the code runner guide, when Code & files is on for this chat (runner.rs).
     if crate::runner::on(&db, conversation_id) {
         system = Some(match system {

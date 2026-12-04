@@ -48,6 +48,8 @@ dependencies:
   image_picker: ^1.2.4
   home_widget: 0.10.0
   url_launcher: ^6.3.2
+  geolocator: ^14.0.1
+  device_calendar: ^3.9.0
 
 dev_dependencies:
   flutter_test:

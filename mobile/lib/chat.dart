@@ -13,6 +13,7 @@ import 'hub.dart';
 import 'omnex_api.dart';
 import 'theme.dart';
 import 'ui.dart';
+import 'phone_tools.dart';
 
 class ChatTab extends StatefulWidget {
   const ChatTab({super.key});
@@ -245,7 +246,8 @@ class _ChatScreenState extends State<ChatScreen> {
     });
     _toEnd();
     final done = Completer<void>();
-    _sub = hub.chat(conversationId: _conv, projectId: _projectId, providerId: _provider!, model: _model!, text: text, privacy: privacy, web: _web, images: List.of(_photos)).listen(
+    final phone = await phoneContext();
+    _sub = hub.chat(conversationId: _conv, projectId: _projectId, providerId: _provider!, model: _model!, text: text, privacy: privacy, web: _web, images: List.of(_photos), phone: phone).listen(
       (u) {
         if (u.error != null && u.error!.contains('PRIVACY_CONSENT_REQUIRED')) {
           _askPrivacy(text, u.error!.replaceFirst(RegExp(r'^.*PRIVACY_CONSENT_REQUIRED:s*'), ''));
@@ -419,10 +421,14 @@ class Bubble extends StatelessWidget {
           borderRadius: BorderRadius.circular(14),
           border: err ? Border.all(color: bad) : null,
         ),
-        child: SelectableText(
-          err && ((m['content'] ?? '') as String).isEmpty ? (m['error'] ?? 'Error') as String : (m['content'] ?? '') as String,
-          style: TextStyle(color: p.text, height: 1.35),
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          SelectableText(
+            err && ((m['content'] ?? '') as String).isEmpty ? (m['error'] ?? 'Error') as String : (mine ? (m['content'] ?? '') as String : withoutPhoneBlocks((m['content'] ?? '') as String)),
+            style: TextStyle(color: p.text, height: 1.35),
+          ),
+          // 5.9: events, reminders and map searches the AI suggested; nothing happens until you tap.
+          if (!mine && m['status'] != 'streaming') for (final a in phoneActions((m['content'] ?? '') as String)) PhoneActionCard(a),
+        ]),
       ),
     );
   }

@@ -11,6 +11,7 @@ import 'theme.dart';
 import 'ui.dart';
 import 'support.dart';
 import 'updates.dart';
+import 'phone_tools.dart';
 
 /// 5.6.1 PayPal link; 5.8.5 moved the support links to support.dart.
 const supportUrl = paypalUrl;
@@ -185,6 +186,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: const Text('Hold the mic in Chat, speak, and let go: your words go straight to the AI on your PC. Off: they wait in the message box.'),
           ),
         ),
+
+        // ------------------------------------------------ phone integrations (5.9)
+        const SectionTitle('What the AI may use'),
+        const Card(child: PhoneToolsSettings()),
 
         // ------------------------------------------------ connection + server
         const SectionTitle('Connection'),

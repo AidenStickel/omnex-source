@@ -266,7 +266,7 @@ class Hub extends ChangeNotifier {
   String? _stream;
 
   /// Sends a chat message; yields the reply as it grows.
-  Stream<ChatUpdate> chat({String? conversationId, String? projectId, required String providerId, required String model, required String text, String privacy = 'check', bool web = false, List<({String name, String data})> images = const []}) async* {
+  Stream<ChatUpdate> chat({String? conversationId, String? projectId, required String providerId, required String model, required String text, String privacy = 'check', bool web = false, List<({String name, String data})> images = const [], Map<String, dynamic>? phone}) async* {
     _requireRoute();
     if (live) {
       String? conv = conversationId;
@@ -280,6 +280,8 @@ class Hub extends ChangeNotifier {
         'privacy': privacy,
         'web': web,
         'images': [for (final i in images) {'name': i.name, 'data': i.data}],
+        // 5.9: location and calendar, when you allowed them (phone_tools.dart).
+        'phone': ?phone,
       })) {
         final d = e['data'];
         switch (e['event']) {
@@ -305,6 +307,7 @@ class Hub extends ChangeNotifier {
         kind: 'chat', prompt: text, conversationId: conversationId, projectId: projectId, providerId: providerId, model: model, payload: {
           'privacy': privacy,
           'web': web,
+          'phone': ?phone,
           // Through the sync server one photo travels in the request (keep it small).
           if (images.isNotEmpty) 'image': {'name': images.first.name, 'data': images.first.data},
         });

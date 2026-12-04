@@ -410,6 +410,10 @@ pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
                 let _ = db.mobile_result(&rid, "accepted", &json!({ "conversationId": conv2, "messageId": m, "status": status, "error": error }), None);
             }
         });
+        // 5.9: location and calendar shared from the phone ride in the payload as {"phone":{...}}.
+        if let Some(p) = req.payload.as_deref().and_then(|p| serde_json::from_str::<Value>(p).ok()).and_then(|v| v.get("phone").cloned()) {
+            crate::phonectx::stash(&conv, &p);
+        }
         // 5.6: {"web":true} in the payload researches the web first (async), then chats.
         let web = req.payload.as_deref().is_some_and(|p| p.contains("\"web\":true"));
         if web {

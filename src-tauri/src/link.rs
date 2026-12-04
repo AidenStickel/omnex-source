@@ -289,6 +289,8 @@ struct ChatIn {
     web: Option<bool>,
     /// 5.6: photos from the phone: [{name, data (base64)}].
     images: Option<Vec<PhoneImage>>,
+    /// 5.9: location and calendar the person shared from the phone (phonectx.rs).
+    phone: Option<serde_json::Value>,
 }
 
 #[derive(Deserialize)]
@@ -308,6 +310,9 @@ async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
         Ok(c) => c,
         Err(e) => return err(e),
     };
+    if let Some(p) = &body.phone {
+        crate::phonectx::stash(&conv, p);
+    }
     if body.web.unwrap_or(false)
         && let Err(e) = crate::gateway::research_for(&app, &conv, &body.text, privacy).await
     {
