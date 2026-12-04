@@ -276,15 +276,37 @@ pub fn open_releases_page(app: AppHandle) -> crate::error::AppResult<()> {
         .map_err(|e| crate::error::AppError::Invalid(e.to_string()))
 }
 
-/// 5.6.1: Settings > About "Support Omnex" opens the owner's PayPal page. Fixed URL only.
-pub const SUPPORT_URL: &str = "https://paypal.me/AidenStickel935";
+/// 5.8.5: pay what you want. Ko-fi (main), PayPal, and GitHub Sponsors once approved.
+/// Fixed URLs only: the window can pick a service and an amount, never an address.
+pub const KOFI_URL: &str = "https://ko-fi.com/omnex";
+pub const PAYPAL_URL: &str = "https://paypal.me/AidenStickel935";
+/// Set when the owner's GitHub Sponsors profile is approved.
+pub const SPONSORS_URL: Option<&str> = None;
+
+/// The page to open for a service and an optional whole-dollar amount (pure, for tests).
+pub fn support_url(target: &str, amount: Option<u32>) -> Option<String> {
+    let amount = amount.filter(|a| (1..=1000).contains(a));
+    match target {
+        "kofi" | "" => Some(KOFI_URL.to_string()),
+        // paypal.me takes the amount in the path, e.g. /5USD.
+        "paypal" => Some(match amount { Some(a) => format!("{PAYPAL_URL}/{a}USD"), None => PAYPAL_URL.to_string() }),
+        "sponsors" => SPONSORS_URL.map(str::to_string),
+        _ => None,
+    }
+}
 
 #[tauri::command]
-pub fn open_support_page(app: AppHandle) -> crate::error::AppResult<()> {
+pub fn open_support_page(app: AppHandle, target: Option<String>, amount: Option<u32>) -> crate::error::AppResult<()> {
     use tauri_plugin_opener::OpenerExt;
-    app.opener()
-        .open_url(SUPPORT_URL, None::<&str>)
-        .map_err(|e| crate::error::AppError::Invalid(e.to_string()))
+    let url = support_url(target.as_deref().unwrap_or("kofi"), amount).ok_or_else(|| crate::error::AppError::Invalid("That support option isn't available yet.".into()))?;
+    let _ = app.state::<Db>().audit("support.open", target.as_deref().unwrap_or("kofi"));
+    app.opener().open_url(url, None::<&str>).map_err(|e| crate::error::AppError::Invalid(e.to_string()))
+}
+
+/// Which services are available (GitHub Sponsors appears once its link is set).
+#[tauri::command]
+pub fn support_options() -> serde_json::Value {
+    serde_json::json!({ "kofi": true, "paypal": true, "sponsors": SPONSORS_URL.is_some() })
 }
 
 /// 5.6.7: "Report a bug / Send feedback" goes to the owner by e-mail. The address is fixed here;
@@ -398,6 +420,15 @@ pub fn set_usage_line(app: &AppHandle, lines: &[String]) {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn support_links_are_fixed() {
+        assert_eq!(super::support_url("kofi", Some(5)).unwrap(), "https://ko-fi.com/omnex");
+        assert_eq!(super::support_url("paypal", Some(5)).unwrap(), "https://paypal.me/AidenStickel935/5USD");
+        assert_eq!(super::support_url("paypal", Some(0)).unwrap(), "https://paypal.me/AidenStickel935");
+        assert!(super::support_url("https://evil.example", None).is_none());
+        assert_eq!(super::support_url("sponsors", None).is_some(), super::SPONSORS_URL.is_some());
+    }
     #[test]
     fn feedback_mail_links() {
         use super::*;

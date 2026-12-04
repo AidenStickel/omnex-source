@@ -313,7 +313,8 @@ class OmnexApi {
 
   /// Writes a synced setting (5.5: `fleet.device.<id>`, `fleet.updateRequest`).
   Future<void> pushSetting(String key, String value) async {
-    if (!key.startsWith('fleet.')) throw ArgumentError('The phone only writes fleet settings.');
+    // 5.8.5: also the support flags ("I supported", "Don't remind me"), shared with your computers.
+    if (!key.startsWith('fleet.') && key != 'support.supported' && key != 'support.nudgeOff') throw ArgumentError('The phone only writes fleet and support settings.');
     final now = DateTime.now().millisecondsSinceEpoch;
     await _c.rpc('omnex_push', params: {
       'rows': [

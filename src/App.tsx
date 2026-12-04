@@ -47,6 +47,7 @@ import { DocumentsPage } from "./pages/DocumentsPage";
 import { NotesPage } from "./pages/NotesPage";
 import { ResumeCard, SessionKeeper } from "./components/PickUp";
 import { SyncWatchdog } from "./components/SyncWatchdog";
+import { SupportNudge } from "./components/Support";
 import { ImagesPage } from "./pages/ImagesPage";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { hubOf } from "./lib/hubs";
@@ -330,7 +331,7 @@ export default function App() {
           {/* 5.7 (N123): shown while a switched version runs on its test data. */}
           <TestCopyBanner />
           {!SECONDARY && <NotificationCenter avatar={profile?.avatar} name={profile?.name || profile?.email} />}
-          {!SECONDARY && !showIntro && !showLogin && <><SessionKeeper page={page} /><ResumeCard /><SyncWatchdog /></>}
+          {!SECONDARY && !showIntro && !showLogin && <><SessionKeeper page={page} /><ResumeCard /><SyncWatchdog /><SupportNudge version={version} /></>}
           {locationWarning && (
             <div className="update-banner" role="alert">
               <span>

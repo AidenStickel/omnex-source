@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Omnex GitHub makeover · 10 designs</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0d1117;color:#e6edf3;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
+a{color:#4493f8;text-decoration:none}a:hover{text-decoration:underline}
+.gh-top{background:#010409;border-bottom:1px solid #30363d;height:64px;display:flex;align-items:center;gap:14px;padding:0 24px}
+.gh-top .oct{width:32px;height:32px;border-radius:50%;background:#e6edf3}
+.crumb{font-size:16px}.crumb b{font-weight:600}.pub{border:1px solid #30363d;border-radius:12px;padding:0 8px;font-size:12px;color:#9198a1;margin-left:8px}
+.search{margin-left:auto;border:1px solid #30363d;border-radius:6px;padding:5px 12px;color:#9198a1;width:260px}
+.tabs{display:flex;gap:2px;padding:0 24px;border-bottom:1px solid #30363d;background:#010409}
+.tabs span{padding:10px 12px;color:#e6edf3;font-size:14px}.tabs span.on{border-bottom:2px solid #f78166;font-weight:600}
+.rhead{max-width:1280px;margin:0 auto;padding:20px 24px 0;display:flex;align-items:center;gap:10px}
+.rhead img{width:24px;height:24px;border-radius:50%}.rhead .name{font-size:20px;font-weight:600}
+.rhead .acts{margin-left:auto;display:flex;gap:8px}
+.ghbtn{border:1px solid #30363d;background:#212830;border-radius:6px;padding:3px 12px;font-size:12px;font-weight:500;color:#e6edf3;display:inline-flex;gap:6px;align-items:center}
+.ghbtn.sponsor{color:#db61a2}
+.wrap{max-width:1280px;margin:0 auto;padding:16px 24px 60px;display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:24px}
+.files{border:1px solid #30363d;border-radius:6px;overflow:hidden;margin-bottom:16px}
+.files .bar{background:#151b23;padding:12px 16px;display:flex;gap:10px;align-items:center;font-size:13px;color:#9198a1}
+.files .bar b{color:#e6edf3}
+.files .f{border-top:1px solid #30363d;padding:8px 16px;display:flex;gap:10px;font-size:13px}.files .f span:last-child{margin-left:auto;color:#9198a1}
+.readme{border:1px solid #30363d;border-radius:6px}
+.readme .rbar{padding:8px 16px;border-bottom:1px solid #30363d;font-size:13px;font-weight:600;display:flex;gap:16px}
+.md{padding:32px 40px;font-size:16px;line-height:1.6;word-wrap:break-word}
+.md h1{font-size:2em;border-bottom:1px solid #3d444db3;padding-bottom:.3em;margin:24px 0 16px;font-weight:600}
+.md h2{font-size:1.5em;border-bottom:1px solid #3d444db3;padding-bottom:.3em;margin:24px 0 16px;font-weight:600}
+.md h3{font-size:1.25em;margin:24px 0 16px;font-weight:600}
+.md p{margin:0 0 16px}.md img{max-width:100%;border-radius:0}
+.md table{border-collapse:collapse;margin:0 0 16px;display:table;width:auto}.md td,.md th{border:1px solid #3d444d;padding:6px 13px}.md tr:nth-child(2n){background:#151b23}.md th{font-weight:600}
+.md details{margin:0 0 16px}.md summary{cursor:pointer;font-weight:600}
+.md blockquote{margin:0 0 16px;padding:0 1em;color:#9198a1;border-left:.25em solid #3d444d}
+.md hr{height:.25em;background:#3d444d;border:0;margin:24px 0}
+.md ul{padding-left:2em;margin:0 0 16px}
+.md code{background:#656c7633;border-radius:6px;padding:.2em .4em;font-size:85%}
+.center{text-align:center}
+.side h2{font-size:16px;font-weight:600;margin:0 0 12px}.side p{margin:0 0 12px}
+.side .box{border-bottom:1px solid #30363d;padding-bottom:20px;margin-bottom:20px}
+.topic{display:inline-block;background:#388bfd1a;color:#4493f8;border-radius:2em;padding:0 10px;font-size:12px;line-height:22px;margin:0 4px 6px 0;font-weight:500}
+.rel{display:flex;gap:8px;align-items:flex-start}.latest{border:1px solid #238636;color:#3fb950;border-radius:2em;padding:0 7px;font-size:12px}
+.badges img{height:20px;margin:2px}
+.shield{display:inline-flex;font:11px Verdana,sans-serif;border-radius:3px;overflow:hidden;margin:2px;height:20px;align-items:stretch}.shield span{padding:3px 6px;color:#fff}.shield span:first-child{background:#555}
+.note{position:fixed;left:16px;bottom:16px;max-width:380px;background:#161b22;border:1px solid #8b5cf6;border-radius:10px;padding:12px 14px;font-size:13px;color:#c9d1d9;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:5}
+.note b{color:#fff}.note a{display:inline-block;margin-top:6px}
+.nav{position:fixed;right:16px;bottom:16px;display:flex;gap:6px;z-index:5}.nav a{background:#8b5cf6;color:#fff;border-radius:8px;padding:8px 12px;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media (max-width:1012px){.wrap{grid-template-columns:minmax(0,1fr)}.md{padding:20px}.grid3{grid-template-columns:1fr 1fr}.search{display:none}.rhead .acts .ghbtn:not(.sponsor){display:none}}
+@media (max-width:620px){.grid2,.grid3{grid-template-columns:1fr}.note{display:none}.tabs{overflow:hidden}}
+
+.hero{max-width:1100px;margin:0 auto;padding:40px 24px}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;margin-top:24px}
+.card{border:1px solid #30363d;border-radius:10px;padding:18px;background:#151b23;color:#e6edf3;display:block}.card:hover{border-color:#8b5cf6;text-decoration:none}.card b{font-size:17px}.card p{color:#9198a1;margin:6px 0 0}</style></head><body>
+<div class="hero"><div style="display:flex;align-items:center;gap:12px"><img src="assets/logo.png" width="44"><h1 style="margin:0">Omnex GitHub makeover: 10 designs</h1></div>
+<p style="color:#9198a1;max-width:760px">Local mockups of the AidenStickel/Omnex repo page (nothing on GitHub is changed). Every design only uses what GitHub can show: images made by us (banners, cards, screenshots), Markdown tables, headings, collapsible sections and links. Use the arrows at the bottom right of each page to flip through them.</p>
+<div class="cards"><a class="card" href="d1.html"><b>1. Launch page</b><p>Reads like a product launch: aurora banner, the 32-second video, six feature cards, then download and pay what you want.</p></a><a class="card" href="d2.html"><b>2. Clean docs</b><p>Quiet and text-first like well-known developer tools: small logo, a one-line pitch, a contents list and tidy sections.</p></a><a class="card" href="d3.html"><b>3. Screenshot gallery</b><p>Lets the app sell itself: a big download banner, then a grid of real screens with one-line captions.</p></a><a class="card" href="d4.html"><b>4. Why Omnex (comparison first)</b><p>Leads with the argument: a short pitch and the Omnex vs typical AI apps table right at the top, then download.</p></a><a class="card" href="d5.html"><b>5. Story scroll</b><p>Alternating picture and text rows, one feature at a time, like a modern product website, all in plain Markdown tables.</p></a><a class="card" href="d6.html"><b>6. Dashboard</b><p>Feels like the app itself: a row of stat badges, quick-link tiles and short status blocks for the latest release and what's next.</p></a><a class="card" href="d7.html"><b>7. What's new first</b><p>Puts the latest release front and center with its own banner and highlights, then a roadmap timeline. Great for returning visitors.</p></a><a class="card" href="d8.html"><b>8. Download hub</b><p>For people who arrive ready to install: the device banner, big per-platform links, first-launch tips and FAQ. Minimal reading.</p></a><a class="card" href="d9.html"><b>9. Bento</b><p>A bento grid of differently sized feature tiles, like the Omnex Overview. On GitHub the grid is one generated image with the same layout.</p></a><a class="card" href="d10.html"><b>10. Neon</b><p>The boldest look: the neon banner, gradient divider images between sections and collapsible details to keep it short.</p></a></div></div></body></html>

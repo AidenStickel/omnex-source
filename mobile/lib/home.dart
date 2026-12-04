@@ -9,6 +9,7 @@ import 'omnex_api.dart';
 import 'pc.dart';
 import 'phone_notify.dart';
 import 'settings.dart';
+import 'support.dart';
 import 'tasks.dart';
 import 'theme.dart';
 import 'ui.dart';
@@ -115,6 +116,8 @@ class _HomeTabState extends State<HomeTab> {
             StatTile('Out of usage', '${limits.length}', color: limits.isEmpty ? ok : warn, sub: limits.isEmpty ? 'everything available' : 'see below'),
           ]),
         ],
+        // 5.8.5 (P5): the occasional support nudge.
+        SupportNudge(version: hub.version),
         // 5.8.4 (N107): permission prompts, plan meters and agents.
         if (s != null) AgentsSection(status: s, onChanged: _load),
         const SectionTitle('Quick actions'),

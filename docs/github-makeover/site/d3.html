@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>3. Screenshot gallery · Omnex GitHub makeover</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0d1117;color:#e6edf3;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif}
+a{color:#4493f8;text-decoration:none}a:hover{text-decoration:underline}
+.gh-top{background:#010409;border-bottom:1px solid #30363d;height:64px;display:flex;align-items:center;gap:14px;padding:0 24px}
+.gh-top .oct{width:32px;height:32px;border-radius:50%;background:#e6edf3}
+.crumb{font-size:16px}.crumb b{font-weight:600}.pub{border:1px solid #30363d;border-radius:12px;padding:0 8px;font-size:12px;color:#9198a1;margin-left:8px}
+.search{margin-left:auto;border:1px solid #30363d;border-radius:6px;padding:5px 12px;color:#9198a1;width:260px}
+.tabs{display:flex;gap:2px;padding:0 24px;border-bottom:1px solid #30363d;background:#010409}
+.tabs span{padding:10px 12px;color:#e6edf3;font-size:14px}.tabs span.on{border-bottom:2px solid #f78166;font-weight:600}
+.rhead{max-width:1280px;margin:0 auto;padding:20px 24px 0;display:flex;align-items:center;gap:10px}
+.rhead img{width:24px;height:24px;border-radius:50%}.rhead .name{font-size:20px;font-weight:600}
+.rhead .acts{margin-left:auto;display:flex;gap:8px}
+.ghbtn{border:1px solid #30363d;background:#212830;border-radius:6px;padding:3px 12px;font-size:12px;font-weight:500;color:#e6edf3;display:inline-flex;gap:6px;align-items:center}
+.ghbtn.sponsor{color:#db61a2}
+.wrap{max-width:1280px;margin:0 auto;padding:16px 24px 60px;display:grid;grid-template-columns:minmax(0,1fr) 296px;gap:24px}
+.files{border:1px solid #30363d;border-radius:6px;overflow:hidden;margin-bottom:16px}
+.files .bar{background:#151b23;padding:12px 16px;display:flex;gap:10px;align-items:center;font-size:13px;color:#9198a1}
+.files .bar b{color:#e6edf3}
+.files .f{border-top:1px solid #30363d;padding:8px 16px;display:flex;gap:10px;font-size:13px}.files .f span:last-child{margin-left:auto;color:#9198a1}
+.readme{border:1px solid #30363d;border-radius:6px}
+.readme .rbar{padding:8px 16px;border-bottom:1px solid #30363d;font-size:13px;font-weight:600;display:flex;gap:16px}
+.md{padding:32px 40px;font-size:16px;line-height:1.6;word-wrap:break-word}
+.md h1{font-size:2em;border-bottom:1px solid #3d444db3;padding-bottom:.3em;margin:24px 0 16px;font-weight:600}
+.md h2{font-size:1.5em;border-bottom:1px solid #3d444db3;padding-bottom:.3em;margin:24px 0 16px;font-weight:600}
+.md h3{font-size:1.25em;margin:24px 0 16px;font-weight:600}
+.md p{margin:0 0 16px}.md img{max-width:100%;border-radius:0}
+.md table{border-collapse:collapse;margin:0 0 16px;display:table;width:auto}.md td,.md th{border:1px solid #3d444d;padding:6px 13px}.md tr:nth-child(2n){background:#151b23}.md th{font-weight:600}
+.md details{margin:0 0 16px}.md summary{cursor:pointer;font-weight:600}
+.md blockquote{margin:0 0 16px;padding:0 1em;color:#9198a1;border-left:.25em solid #3d444d}
+.md hr{height:.25em;background:#3d444d;border:0;margin:24px 0}
+.md ul{padding-left:2em;margin:0 0 16px}
+.md code{background:#656c7633;border-radius:6px;padding:.2em .4em;font-size:85%}
+.center{text-align:center}
+.side h2{font-size:16px;font-weight:600;margin:0 0 12px}.side p{margin:0 0 12px}
+.side .box{border-bottom:1px solid #30363d;padding-bottom:20px;margin-bottom:20px}
+.topic{display:inline-block;background:#388bfd1a;color:#4493f8;border-radius:2em;padding:0 10px;font-size:12px;line-height:22px;margin:0 4px 6px 0;font-weight:500}
+.rel{display:flex;gap:8px;align-items:flex-start}.latest{border:1px solid #238636;color:#3fb950;border-radius:2em;padding:0 7px;font-size:12px}
+.badges img{height:20px;margin:2px}
+.shield{display:inline-flex;font:11px Verdana,sans-serif;border-radius:3px;overflow:hidden;margin:2px;height:20px;align-items:stretch}.shield span{padding:3px 6px;color:#fff}.shield span:first-child{background:#555}
+.note{position:fixed;left:16px;bottom:16px;max-width:380px;background:#161b22;border:1px solid #8b5cf6;border-radius:10px;padding:12px 14px;font-size:13px;color:#c9d1d9;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:5}
+.note b{color:#fff}.note a{display:inline-block;margin-top:6px}
+.nav{position:fixed;right:16px;bottom:16px;display:flex;gap:6px;z-index:5}.nav a{background:#8b5cf6;color:#fff;border-radius:8px;padding:8px 12px;font-weight:600}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media (max-width:1012px){.wrap{grid-template-columns:minmax(0,1fr)}.md{padding:20px}.grid3{grid-template-columns:1fr 1fr}.search{display:none}.rhead .acts .ghbtn:not(.sponsor){display:none}}
+@media (max-width:620px){.grid2,.grid3{grid-template-columns:1fr}.note{display:none}.tabs{overflow:hidden}}
+</style></head><body>
+  <div class="gh-top"><div class="oct"></div><div class="crumb">AidenStickel / <b>Omnex</b></div><div class="search">Type / to search</div></div>
+  <div class="tabs"><span class="on">&lt;&gt; Code</span><span>⊙ Issues</span><span>⇅ Pull requests</span><span>▷ Actions</span><span>▤ Projects</span><span>🛡 Security</span><span>📈 Insights</span></div>
+  <div class="rhead"><img src="assets/logo.png"><span class="name">Omnex</span><span class="pub">Public</span><div class="acts"><span class="ghbtn sponsor">♥ Sponsor</span><span class="ghbtn">👁 Watch</span><span class="ghbtn">⑂ Fork</span><span class="ghbtn">☆ Star</span></div></div>
+  <div class="wrap"><main><div class="files"><div class="bar"><img src="assets/logo.png" style="width:20px;height:20px;border-radius:50%"><b>AidenStickel</b> Download page with pay what you want (P6) <span style="margin-left:auto">c058294 · 2 hours ago</span></div>
+    <div class="f"><span>📁 .github</span><span style="color:#9198a1;margin-left:24px">Sponsor button: Ko-fi and PayPal</span><span>today</span></div><div class="f"><span>📁 docs</span><span style="color:#9198a1;margin-left:24px">Download page (GitHub Pages)</span><span>today</span></div><div class="f"><span>📁 media</span><span style="color:#9198a1;margin-left:24px">Banners and previews</span><span>today</span></div><div class="f"><span>📄 README.md</span><span style="color:#9198a1;margin-left:24px">Revamped README</span><span>today</span></div></div><div class="readme"><div class="rbar"><span>📖 README</span><span style="color:#9198a1;font-weight:400">♥ Sponsor</span></div><div class="md"><p align="center"><a href="#"><img src="assets/download-banner-1.png"></a></p><p align="center" class="badges"><span class="shield"><span>price</span><span style="background:#3ccf8e">100% FREE</span></span><span class="shield"><span>latest</span><span style="background:#8b3df0">v5.8.4</span></span><span class="shield"><span>platforms</span><span style="background:#1f1b31">Windows | macOS | Android</span></span><span class="shield"><span>pay what you want</span><span style="background:#8b5cf6">Ko-fi</span></span><span class="shield"><span>support</span><span style="background:#0070ba">PayPal</span></span></p>
+      <h2>📸 A look inside</h2><div class="grid2"><div><img src="assets/omnex-launch.jpg" style="border:1px solid #3d444d;border-radius:6px"><p align="center"><sub><b>Command center</b></sub></p></div><div><img src="assets/shot-notes.png" style="border:1px solid #3d444d;border-radius:6px"><p align="center"><sub><b>Notes on every device</b></sub></p></div><div><img src="assets/shot-health.png" style="border:1px solid #3d444d;border-radius:6px"><p align="center"><sub><b>Account health</b></sub></p></div><div><img src="assets/omnex-features.jpg" style="border:1px solid #3d444d;border-radius:6px"><p align="center"><sub><b>Every feature at a glance</b></sub></p></div><div><img src="assets/shot-support.png" style="border:1px solid #3d444d;border-radius:6px"><p align="center"><sub><b>Pay what you want</b></sub></p></div><div><img src="assets/omnex-mobile.jpg" style="border:1px solid #3d444d;border-radius:6px"><p align="center"><sub><b>Omnex on your phone</b></sub></p></div></div>
+      <h2>⬇ Get it</h2><p align="center"><a href="#"><img src="assets/support-p6.png" width="640"></a></p></div></div></main><aside class="side"><div class="box"><h2>About</h2><p>Every AI. One destination. Free AI command center for Windows, macOS and Android: Claude, ChatGPT, Gemini and local models side by side.</p><p>🔗 <a href="#">aidenstickel.github.io/Omnex</a></p><div><span class="topic">ai</span><span class="topic">claude</span><span class="topic">chatgpt</span><span class="topic">gemini</span><span class="topic">ollama</span><span class="topic">llm</span><span class="topic">ai-dashboard</span><span class="topic">tauri</span><span class="topic">desktop-app</span><span class="topic">productivity</span><span class="topic">local-ai</span><span class="topic">free</span></div>
+    <p style="color:#9198a1;font-size:13px;margin-top:10px">📖 Readme · ⚖ Activity · ☆ Stars · 👁 Watching · ⑂ Forks</p></div>
+    <div class="box"><h2>Releases <span class="pub" style="margin:0">40+</span></h2><div class="rel">🏷 <div><b>Omnex 5.8.4: Phone and polish</b> <span class="latest">Latest</span><div style="color:#9198a1;font-size:12px">Dec 3, 2026</div></div></div></div>
+    <div class="box"><h2>Sponsor this project</h2><p>☕ <a href="#">ko-fi.com/omnex</a><br>💳 <a href="#">paypal.me/AidenStickel935</a></p></div>
+    <div><h2>Languages</h2><div style="height:8px;border-radius:6px;overflow:hidden;display:flex"><span style="width:46%;background:#3178c6"></span><span style="width:34%;background:#dea584"></span><span style="width:12%;background:#00b4ab"></span><span style="width:8%;background:#e34c26"></span></div><p style="font-size:12px;color:#9198a1;margin-top:8px">TypeScript · Rust · Dart · HTML</p></div></aside></div>
+  <div class="note"><b>Design 3: Screenshot gallery.</b> Lets the app sell itself: a big download banner, then a grid of real screens with one-line captions.<br><a href="index.html">← All 10 designs</a></div>
+  <div class="nav"><a href="d2.html">← 2</a><a href="d4.html">4 →</a></div>
+  </body></html>

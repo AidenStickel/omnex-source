@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.8.5 (2026-12-04): Pay what you want
+- Pay what you want: Omnex stays free for everyone. Settings → About has a new Support card with suggested amounts, One time or Monthly, Ko-fi and PayPal. Payment opens in your browser; Omnex never sees your card.
+- A small corner card now and then (after a big update, at most every 60 days) mentions that you can support Omnex. It never blocks anything, and "I supported" or "Don't remind me" turns it off on all your devices.
+- The Windows installer's welcome page says Omnex is free and links to Ko-fi. Automatic updates skip it.
+- Phone: the same Support card in Settings and the occasional corner card on Home.
+- New download page at aidenstickel.github.io/Omnex: pick your device, then pay what you want or download free.
+
 ## 5.8.4 (2026-12-03): Phone and polish
 - Notes on every device: a new Notes page on Windows, Mac and the phone. Notes, checklists, pins and attached files sync live through your server. Start a chat from any note.
 - Phone: Allow or Deny Claude Code's permission prompts from the app or straight from the notification, see the agents working on your PC and your plan meters, and update another computer from the phone.

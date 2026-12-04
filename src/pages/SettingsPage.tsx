@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { SupportCard } from "../components/Support";
 import { ReliabilityCard } from "../components/Reliability";
 import { invoke } from "@tauri-apps/api/core";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -631,7 +632,7 @@ const SETTINGS_GROUPS: SettingsGroupDef[] = [
   { id: "account", icon: "👤", color: "#5eead4", title: "Account, sync & server", summary: "Omnex account, cloud sync, API keys, private server and backups", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker private server backups restore export import" },
   { id: "privacy", icon: "🛡", color: "#34d399", title: "Privacy & spending", summary: "Privacy firewall, offline switch, monthly budget and prices", keywords: "privacy firewall sensitive data offline local only switch budget spending cost money monthly limit price overrides dollars" },
   { id: "devices", icon: "📱", color: "#60a5fa", title: "Phone & devices", summary: "Omnex Mobile, linking your phone and your other computers", keywords: "mobile phone android app link pair qr ntfy notifications widget devices mac pc fleet update all devices versions" },
-  { id: "updates", icon: "⟳", color: "#fbbf24", title: "Updates & about", summary: "Automatic updates, version, what's new, support and feedback", keywords: "updates update check automatically install github releases previous versions version about what's new tutorial tour support paypal donate feedback bug report developer mode" },
+  { id: "updates", icon: "⟳", color: "#fbbf24", title: "Updates & about", summary: "Automatic updates, version, what's new, support and feedback", keywords: "updates update check automatically install github releases previous versions version about what's new tutorial tour support paypal ko-fi kofi sponsor donate pay what you want feedback bug report developer mode" },
   { id: "data", icon: "🗂", color: "#fb923c", title: "Data", summary: "Delete all conversations and open the data folder", keywords: "data delete all conversations chats history data folder files storage database" },
   { id: "developer", icon: "⌘", color: "#f472b6", title: "Developer", summary: "Version switcher: run any Omnex version, download or downgrade from GitHub", keywords: "developer version switcher versions history downgrade older version rollback github release test copy build portable relaunch" },
   { id: "advanced", icon: "🧪", color: "#94a3b8", title: "Advanced", summary: "Multi-AI defaults and diagnostics", keywords: "advanced multi-ai compare defaults diagnostics health checks audit log debug" },
@@ -1119,14 +1120,8 @@ export function SettingsPage(props: {
             ? Feature tutorial
           </button>
         </div>
-        <div className="support-row">
-          <p className="muted small">
-            Omnex is free and always will be. If it helps you, you can support the project with any amount. It's optional, and every feature stays free.
-          </p>
-          <button className="btn btn-sm btn-support" onClick={() => void invoke("open_support_page").catch(() => {})}>
-            ☕ Support Omnex on PayPal
-          </button>
-        </div>
+        {/* 5.8.5: pay what you want (Ko-fi, PayPal, GitHub Sponsors once approved). */}
+        <SupportCard />
         <div className="support-row">
           <p className="muted small">Found a bug or have an idea? Tell the person who makes Omnex.</p>
           <button className="btn btn-sm" onClick={() => window.dispatchEvent(new Event("omnex:open-feedback"))}>
