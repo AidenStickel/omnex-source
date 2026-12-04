@@ -12,6 +12,7 @@ import 'ui.dart';
 import 'support.dart';
 import 'updates.dart';
 import 'phone_tools.dart';
+import 'offline_ai.dart';
 
 /// 5.6.1 PayPal link; 5.8.5 moved the support links to support.dart.
 const supportUrl = paypalUrl;
@@ -190,6 +191,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // ------------------------------------------------ phone integrations (5.9)
         const SectionTitle('What the AI may use'),
         const Card(child: PhoneToolsSettings()),
+        const SectionTitle('Phone AI'),
+        const Card(child: PhoneAiSettings()),
 
         // ------------------------------------------------ connection + server
         const SectionTitle('Connection'),

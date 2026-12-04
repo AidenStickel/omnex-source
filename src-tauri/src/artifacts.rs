@@ -36,12 +36,11 @@ pub fn page(lang: &str, code: &str) -> String {
 /// Puts the bridge first inside a full page's <head> (or before everything when it has none).
 fn with_bridge(code: &str) -> String {
     let lower = code.to_ascii_lowercase();
-    if let Some(i) = lower.find("<head") {
-        if let Some(end) = lower[i..].find('>') {
+    if let Some(i) = lower.find("<head")
+        && let Some(end) = lower[i..].find('>') {
             let at = i + end + 1;
             return format!("{}{BRIDGE}{}", &code[..at], &code[at..]);
         }
-    }
     format!("{BRIDGE}{code}")
 }
 

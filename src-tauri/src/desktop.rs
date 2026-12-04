@@ -493,7 +493,9 @@ pub fn popover_hide(app: AppHandle) {
     }
 }
 
-static MINI_PREV: std::sync::Mutex<Option<(tauri::PhysicalSize<u32>, tauri::PhysicalPosition<i32>, bool)>> = std::sync::Mutex::new(None);
+/// The main window's size, place and maximized state before mini mode.
+type WindowPlace = (tauri::PhysicalSize<u32>, tauri::PhysicalPosition<i32>, bool);
+static MINI_PREV: std::sync::Mutex<Option<WindowPlace>> = std::sync::Mutex::new(None);
 
 /// Mini mode: the main window becomes a small always-on-top chat; off restores its size and place.
 #[tauri::command]

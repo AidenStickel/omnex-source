@@ -45,24 +45,22 @@ fn capture(app: &AppHandle) -> Value {
         let title = w.title().unwrap_or_default();
         let app_name = w.app_name().unwrap_or_default();
         // Never capture Omnex itself.
-        if !title.starts_with("Omnex") && !app_name.to_lowercase().starts_with("omnex") {
-            if let Ok(img) = w.capture_image() {
+        if !title.starts_with("Omnex") && !app_name.to_lowercase().starts_with("omnex")
+            && let Ok(img) = w.capture_image() {
                 let p = d.join(format!("{ts}-window.png"));
                 if img.save(&p).is_ok() {
                     out["window"] = json!({ "path": p.display().to_string(), "title": title, "app": app_name });
                 }
             }
-        }
     }
     let monitor = front.and_then(|w| w.current_monitor().ok()).or_else(|| xcap::Monitor::all().ok().and_then(|m| m.into_iter().find(|m| m.is_primary().unwrap_or(false))));
-    if let Some(m) = monitor {
-        if let Ok(img) = m.capture_image() {
+    if let Some(m) = monitor
+        && let Ok(img) = m.capture_image() {
             let p = d.join(format!("{ts}-screen.png"));
             if img.save(&p).is_ok() {
                 out["screen"] = json!({ "path": p.display().to_string() });
             }
         }
-    }
     out
 }
 

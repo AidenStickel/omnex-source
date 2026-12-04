@@ -326,6 +326,7 @@ pub fn templates_to_cli(db: State<'_, Db>) -> AppResult<usize> {
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(std::path::PathBuf::from).ok_or_else(|| err("No home folder."))?;
     let dirs = [home.join(".claude").join("commands"), home.join(".codex").join("prompts")];
     let templates = db.templates()?;
+    let blank = regex::Regex::new(r"\{\{\s*[A-Za-z0-9_ -]{1,40}\s*\}\}").expect("regex");
     for d in &dirs {
         std::fs::create_dir_all(d)?;
         // Remove Omnex's old files first, so renamed or deleted templates disappear too.
@@ -341,7 +342,7 @@ pub fn templates_to_cli(db: State<'_, Db>) -> AppResult<usize> {
                 continue; // a file of the person's own with that name: leave it alone
             }
             // {{blank}} becomes $ARGUMENTS so the CLI fills it from what you type after the command.
-            let body = regex::Regex::new(r"\{\{\s*[A-Za-z0-9_ -]{1,40}\s*\}\}").expect("regex").replace_all(&t.body, "$$ARGUMENTS");
+            let body = blank.replace_all(&t.body, "$$ARGUMENTS");
             std::fs::write(&p, format!("{MARK}\n{body}\n"))?;
         }
     }

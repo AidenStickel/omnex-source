@@ -7,7 +7,7 @@
 //   nothing is added until you tap Add.
 import 'dart:convert';
 
-import 'package:device_calendar/device_calendar.dart';
+import 'package:device_calendar_plus/device_calendar_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -18,7 +18,7 @@ import 'theme.dart';
 const kShareLocation = 'phone.shareLocation';
 const kShareCalendar = 'phone.shareCalendar';
 
-final _cal = DeviceCalendarPlugin();
+final _cal = DeviceCalendar.instance;
 
 String _iso(DateTime d) => d.toIso8601String().substring(0, 16);
 
@@ -30,10 +30,12 @@ Future<bool> askPermission(String what) async {
     if (p == LocationPermission.denied) p = await Geolocator.requestPermission();
     return p == LocationPermission.always || p == LocationPermission.whileInUse;
   }
-  final has = await _cal.hasPermissions();
-  if (has.data == true) return true;
-  final r = await _cal.requestPermissions();
-  return r.data == true;
+  try {
+    if (await _cal.hasPermissions() == CalendarPermissionStatus.granted) return true;
+    return await _cal.requestPermissions() == CalendarPermissionStatus.granted;
+  } catch (_) {
+    return false;
+  }
 }
 
 /// What this message carries from the phone, or null when nothing is shared.
@@ -55,15 +57,10 @@ Future<Map<String, dynamic>?> phoneContext() async {
   }
   if (cal) {
     try {
-      final cals = (await _cal.retrieveCalendars()).data ?? [];
-      final events = <Map<String, dynamic>>[];
-      for (final c in cals) {
-        final r = await _cal.retrieveEvents(c.id, RetrieveEventsParams(startDate: now, endDate: now.add(const Duration(days: 7))));
-        for (final e in r.data ?? <Event>[]) {
-          if (e.start == null) continue;
-          events.add({'title': e.title ?? '', 'start': _iso(e.start!.toLocal()), 'end': e.end == null ? '' : _iso(e.end!.toLocal()), 'location': e.location ?? ''});
-        }
-      }
+      final events = <Map<String, dynamic>>[
+        for (final e in await _cal.listEvents(now, now.add(const Duration(days: 7))))
+          {'title': e.title, 'start': _iso(e.startDate.toLocal()), 'end': _iso(e.endDate.toLocal()), 'location': e.location ?? '', if (e.isAllDay) 'allDay': true},
+      ];
       events.sort((a, b) => (a['start'] as String).compareTo(b['start'] as String));
       out['events'] = events.take(40).toList();
     } catch (_) {/* calendar unavailable */}
@@ -90,12 +87,11 @@ DateTime? _time(dynamic s) => s is String ? DateTime.tryParse(s) : null;
 
 Future<String> _addEvent(String title, DateTime start, DateTime end, {String? location, String? notes, bool alert = false}) async {
   if (!await askPermission('calendar')) return 'Calendar permission is off.';
-  final cals = ((await _cal.retrieveCalendars()).data ?? []).where((c) => c.isReadOnly != true).toList();
+  final cals = (await _cal.listCalendars()).where((c) => !c.readOnly && !c.hidden).toList();
   if (cals.isEmpty) return 'No calendar on this phone can be written to.';
-  final target = cals.firstWhere((c) => c.isDefault == true, orElse: () => cals.first);
-  final e = Event(target.id, title: title, start: start, end: end, description: notes, reminders: alert ? [Reminder(minutes: 0)] : null)..location = location;
-  final r = await _cal.createOrUpdateEvent(e);
-  return r?.isSuccess == true ? 'Added to ${target.name ?? 'your calendar'}.' : 'Could not add it: ${r?.errors.map((x) => x.errorMessage).join(', ') ?? 'unknown error'}';
+  final target = cals.firstWhere((c) => c.isPrimary, orElse: () => cals.first);
+  await _cal.createEvent(calendarId: target.id, title: title, startDate: start, endDate: end, description: notes, location: location, reminders: alert ? [Duration.zero] : null);
+  return 'Added to ${target.name.isEmpty ? 'your calendar' : target.name}.';
 }
 
 /// One suggested action with an Add button.

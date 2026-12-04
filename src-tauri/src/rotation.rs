@@ -106,27 +106,23 @@ fn make(ctx: &Ctx, a: &Alternative, kind: &str, reason: String) -> Suggestion {
 pub fn suggest(ctx: &Ctx, threshold: f64, rules: &[Rule]) -> Option<Suggestion> {
     let mine = rules.iter().filter(|r| r.provider == ctx.provider);
     for r in mine.clone().filter(|r| r.when == "project") {
-        if r.project.is_some() && r.project.as_deref() == ctx.project {
-            if let Some(a) = target(ctx, &r.account) {
+        if r.project.is_some() && r.project.as_deref() == ctx.project
+            && let Some(a) = target(ctx, &r.account) {
                 return Some(make(ctx, a, "project", format!("Your rule uses {} for this project.", a.label)));
             }
-        }
     }
     for r in mine.filter(|r| r.when == "time") {
-        if in_window(ctx.minutes, r.from.as_deref().unwrap_or(""), r.to.as_deref().unwrap_or("")) {
-            if let Some(a) = target(ctx, &r.account) {
+        if in_window(ctx.minutes, r.from.as_deref().unwrap_or(""), r.to.as_deref().unwrap_or(""))
+            && let Some(a) = target(ctx, &r.account) {
                 let (f, t) = (r.from.clone().unwrap_or_default(), r.to.clone().unwrap_or_default());
                 return Some(make(ctx, a, "time", format!("Your rule uses {} from {f} to {t}.", a.label)));
             }
-        }
     }
-    if threshold > 0.0 {
-        if let Some(p) = ctx.percent.filter(|p| *p >= threshold) {
-            if let Some(a) = ctx.others.iter().find(|a| a.out_until.is_none()) {
+    if threshold > 0.0
+        && let Some(p) = ctx.percent.filter(|p| *p >= threshold)
+            && let Some(a) = ctx.others.iter().find(|a| a.out_until.is_none()) {
                 return Some(make(ctx, a, "percent", format!("The account in use is at {:.0}% of its usage.", p.min(100.0))));
             }
-        }
-    }
     None
 }
 

@@ -63,11 +63,10 @@ async fn run(app: &AppHandle, body: &str) -> AppResult<Value> {
     WAITING.lock().map_err(|_| err("Busy."))?.get_or_insert_with(HashMap::new).insert(nonce.clone(), tx);
     wv.eval(wrap(&nonce, body)).map_err(|e| err(e.to_string()))?;
     let res = tokio::time::timeout(Duration::from_secs(10), rx).await;
-    if let Ok(mut g) = WAITING.lock() {
-        if let Some(m) = g.as_mut() {
+    if let Ok(mut g) = WAITING.lock()
+        && let Some(m) = g.as_mut() {
             m.remove(&nonce);
         }
-    }
     let text = match res {
         Ok(Ok(t)) => t,
         _ => return Err(err("The page didn't answer (it may still be loading, or it blocks scripts).")),

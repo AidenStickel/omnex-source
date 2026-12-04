@@ -68,6 +68,10 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/omnex_meters_widget_info" />
         </receiver>
+        <!-- 5.9: lets the phone AI use the GPU where the phone has it (optional). -->
+        <uses-native-library android:name="libOpenCL.so" android:required="false"/>
+        <uses-native-library android:name="libOpenCL-car.so" android:required="false"/>
+        <uses-native-library android:name="libOpenCL-pixel.so" android:required="false"/>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

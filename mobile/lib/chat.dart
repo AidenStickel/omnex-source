@@ -14,6 +14,7 @@ import 'omnex_api.dart';
 import 'theme.dart';
 import 'ui.dart';
 import 'phone_tools.dart';
+import 'offline_ai.dart';
 
 class ChatTab extends StatefulWidget {
   const ChatTab({super.key});
@@ -34,17 +35,21 @@ class _ChatTabState extends State<ChatTab> {
   }
 
   Future<void> _load() async {
+    final hub = HubScope.of(context);
+    final local = await PhoneChats.list(); // 5.9: phone AI chats stay on the phone
+    int at(Map<String, dynamic> c) => (c['updatedAt'] ?? 0) as int;
     try {
-      final c = await HubScope.of(context).conversations();
+      final c = await hub.conversations();
       if (!mounted) return;
       setState(() {
-        _convs = c;
+        _convs = [...local, ...c]..sort((a, b) => at(b).compareTo(at(a)));
         _error = null;
         _loading = false;
       });
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        _convs = local;
         _error = friendlyError(e);
         _loading = false;
       });
@@ -173,7 +178,14 @@ class _ChatScreenState extends State<ChatScreen> {
     super.dispose();
   }
 
+  /// 5.9: the phone AI is downloaded (offers "Answer on this phone" when the PC can't be reached).
+  bool _phoneReady = false;
+  bool get _onPhone => _provider == PhoneAi.providerId;
+
   Future<void> _init() async {
+    PhoneAi.installed().then((r) {
+      if (mounted) setState(() => _phoneReady = r);
+    });
     if (_provider == null) {
       final p = await SharedPreferences.getInstance();
       setState(() {
@@ -190,7 +202,7 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
     try {
-      final m = await HubScope.of(context).messages(_conv!);
+      final m = PhoneChats.isPhone(_conv) ? await PhoneChats.messages(_conv!) : await HubScope.of(context).messages(_conv!);
       if (!mounted) return;
       setState(() {
         _msgs = m;
@@ -235,6 +247,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (_provider == null) return;
     }
     if (!mounted) return;
+    if (_onPhone) return _sendPhone(text, save: true);
     final hub = HubScope.of(context);
     setState(() {
       _sending = true;
@@ -284,6 +297,47 @@ class _ChatScreenState extends State<ChatScreen> {
     if (mounted) setState(() => _reply = '');
   }
 
+  /// 5.9: answers on the phone. [save] keeps it as a phone AI chat; otherwise (a PC chat the PC couldn't
+  /// answer) the reply shows here only, marked as answered on the phone.
+  Future<void> _sendPhone(String text, {required bool save}) async {
+    if (_photos.isNotEmpty) {
+      toast(context, "The phone AI reads text only, so the photos weren't sent.");
+      setState(() => _photos.clear());
+    }
+    final before = _msgs.isNotEmpty && _msgs.last['role'] == 'user' && _msgs.last['content'] == text ? _msgs.sublist(0, _msgs.length - 1) : List.of(_msgs);
+    setState(() {
+      _sending = true;
+      _error = null;
+      _reply = '';
+      if (_msgs.isEmpty || _msgs.last['role'] != 'user' || _msgs.last['content'] != text) {
+        _msgs = [..._msgs, {'id': 'local-${_msgs.length}', 'role': 'user', 'content': text, 'status': 'complete'}];
+      }
+      if (save) _input.clear();
+    });
+    _toEnd();
+    var out = '';
+    try {
+      await for (final t in PhoneAi.reply(before, text)) {
+        out = t;
+        if (!mounted) return;
+        setState(() => _reply = out);
+        _toEnd();
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = friendlyError(e));
+    }
+    if (!mounted) return;
+    setState(() {
+      if (out.trim().isNotEmpty) {
+        _msgs = [..._msgs, {'id': 'local-${_msgs.length}', 'role': 'assistant', 'content': save ? out.trim() : '${out.trim()}\n\n_(Answered on this phone: your PC could not be reached.)_', 'status': 'complete'}];
+      }
+      _sending = false;
+      _reply = '';
+    });
+    if (save) _conv = await PhoneChats.save(_conv, _msgs);
+    _toEnd();
+  }
+
   Future<void> _askPrivacy(String text, String detail) async {
     final choice = await showDialog<String>(
       context: context,
@@ -311,9 +365,9 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         title: Text((widget.conversation?['title'] ?? 'New chat') as String, overflow: TextOverflow.ellipsis),
         actions: [
-          if (_sending && hub.live) IconButton(tooltip: 'Stop', icon: const Icon(Icons.stop_circle_outlined), onPressed: hub.cancelChat),
-          // 5.9: hand this chat to the PC.
-          if (_conv != null)
+          if (_sending && (hub.live || _onPhone)) IconButton(tooltip: 'Stop', icon: const Icon(Icons.stop_circle_outlined), onPressed: _onPhone ? PhoneAi.stop : hub.cancelChat),
+          // 5.9: hand this chat to the PC (phone AI chats stay on the phone).
+          if (_conv != null && !PhoneChats.isPhone(_conv))
             IconButton(
               tooltip: 'Continue on PC',
               icon: const Icon(Icons.computer_outlined),
@@ -334,10 +388,26 @@ class _ChatScreenState extends State<ChatScreen> {
               ? const Center(child: CircularProgressIndicator())
               : ListView(controller: _scroll, padding: const EdgeInsets.all(12), children: [
                   if (_msgs.isEmpty && !_sending)
-                    Padding(padding: const EdgeInsets.all(24), child: Muted(hub.live ? 'Replies stream live from your PC.' : 'Your PC runs the chat; the reply appears when it syncs (a few seconds).')),
+                    Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Muted(_onPhone
+                            ? 'This AI runs on your phone: no PC or internet needed, and the chat stays on this phone.'
+                            : hub.live
+                                ? 'Replies stream live from your PC.'
+                                : 'Your PC runs the chat; the reply appears when it syncs (a few seconds).')),
                   for (final m in _msgs) Bubble(m),
                   if (_sending) Bubble({'role': 'assistant', 'content': _reply.isEmpty ? '…' : _reply, 'status': 'streaming'}),
                   if (_error != null) ErrorText(_error!),
+                  // 5.9: the PC couldn't answer; the phone AI can.
+                  if (_error != null && !_sending && !_onPhone && _phoneReady && _msgs.isNotEmpty && _msgs.last['role'] == 'user')
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        icon: const Icon(Icons.phone_android),
+                        label: const Text('Answer on this phone'),
+                        onPressed: () => _sendPhone('${_msgs.last['content']}', save: false),
+                      ),
+                    ),
                 ]),
         ),
         Material(
@@ -464,10 +534,14 @@ class _ModelPickerState extends State<ModelPicker> {
   bool _loading = true;
   String? _error;
   final _q = TextEditingController();
+  bool _phone = false;
 
   @override
   void initState() {
     super.initState();
+    PhoneAi.installed().then((r) {
+      if (mounted) setState(() => _phone = r);
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
         final g = await HubScope.of(context).models();
@@ -494,6 +568,16 @@ class _ModelPickerState extends State<ModelPicker> {
         child: _loading
             ? const Center(child: CircularProgressIndicator())
             : ListView(padding: const EdgeInsets.all(16), children: [
+                // 5.9: the AI on this phone (works with no PC and no internet).
+                const SectionTitle('On this phone'),
+                ListTile(
+                  dense: true,
+                  leading: const Icon(Icons.phone_android),
+                  title: const Text(PhoneAi.label),
+                  subtitle: Text(_phone ? 'Works with no PC and no internet' : 'Download it first: Settings → Phone AI (${PhoneAi.sizeText})'),
+                  enabled: _phone,
+                  onTap: () => Navigator.pop(context, (PhoneAi.providerId, PhoneAi.modelId)),
+                ),
                 if (_error != null) ErrorText(_error!),
                 for (final (g, title) in order) ...[
                   if (_groups.any((x) => x.group == g)) SectionTitle(title),

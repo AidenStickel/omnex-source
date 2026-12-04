@@ -21,7 +21,7 @@ android {
         applicationId = "com.omnex.omnex_mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        minSdk = maxOf(flutter.minSdkVersion, 24) // 5.9: the phone AI (flutter_gemma) needs Android 7+
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)
@@ -36,6 +36,25 @@ android {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") // 5.9: phone AI
+        }
+    }
+    // 5.9: the phone AI runs .task models on MediaPipe's LLM engine only. The AI package also brings
+    // LiteRT-LM, embeddings, vision, image generation and search engines Omnex never loads (they add
+    // ~200 MB); leave them out. They load only when used, so the app starts fine without them.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true // compressed in the APK: a smaller download for phone updates
+            excludes += listOf(
+                "**/liblitertlm_jni.so",
+                "**/libgemma_embedding_model_jni.so",
+                "**/libgecko_embedding_model_jni.so",
+                "**/libmediapipe_tasks_vision_jni.so",
+                "**/libmediapipe_tasks_vision_image_generator_jni.so",
+                "**/libimagegenerator_gpu.so",
+                "**/libtext_chunker_jni.so",
+                "**/libsqlite_vector_store_jni.so",
+            )
         }
     }
 }

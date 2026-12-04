@@ -3,6 +3,7 @@
 //! - Upscale 2x/4x: your local Stable Diffusion's Real-ESRGAN upscaler (free, on this PC).
 //! - Music: ElevenLabs Music with your ElevenLabs key (Voice Studio's account).
 //! - Video: OpenAI Sora with your OpenAI key. It renders in the background; Omnex waits for it.
+//!
 //! Cloud tools are off in offline mode and their prompts pass the privacy firewall. Results land in
 //! Omnex's images or voice folder, or `videos` for video.
 

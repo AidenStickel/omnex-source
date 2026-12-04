@@ -89,6 +89,7 @@ String providerLabel(String id) => const {
       'mistral': 'Mistral',
       'deepseek': 'DeepSeek',
       'gemini-cli': 'Gemini (your Google account)',
+      'phone': 'Phone AI (offline)',
       'groq': 'Groq',
       'xai': 'Grok (xAI API)',
       'llamacpp': 'llama.cpp server',

@@ -163,11 +163,10 @@ async fn token(db: &Db) -> AppResult<String> {
     if crate::gateway::offline(db) {
         return Err(err("Offline mode is on."));
     }
-    if let Some((t, exp)) = TOKEN.lock().unwrap_or_else(|e| e.into_inner()).clone() {
-        if exp > now_ms() {
+    if let Some((t, exp)) = TOKEN.lock().unwrap_or_else(|e| e.into_inner()).clone()
+        && exp > now_ms() {
             return Ok(t);
         }
-    }
     let id = client_id(db).ok_or_else(|| err("Google Drive isn't set up."))?;
     let secret = vault("client_secret")?.get_password().map_err(|_| err("Google Drive isn't set up."))?;
     let refresh = vault("refresh")?.get_password().map_err(|_| err("Sign in to Google Drive first."))?;
