@@ -900,11 +900,9 @@ pub fn pr_status(id: &str) -> AppResult<Pr> {
     pr.number = info.number;
     tally(&mut pr, &info);
     let open = pr.state.eq_ignore_ascii_case("open");
-    // 5.12: a finished (merged, kept or discarded) session never auto-fixes or auto-merges.
-    let live = s.finished.is_none();
-    // 5.12: the fix prompt goes only to a session that isn't in the middle of a turn, so the turn that
-    // ends next is the fix turn (finish_fix commits and pushes only that).
-    let idle = !["running", "starting", "waiting", "queued"].contains(&s.status.as_str());
+    // 5.12: a finished (merged, kept or discarded) session never auto-fixes or auto-merges, and the
+    // fix prompt goes only to a session between turns (finish_fix commits and pushes only that turn).
+    let (live, idle) = pr_may(&s);
     if open && live && pr.fixing.is_none() {
         if let Some(fail) = info.checks.iter().find(|c| c.status == "fail") {
             let tries = pr.fixes.get(&fail.name).copied().unwrap_or(0);
@@ -1288,34 +1286,38 @@ pub fn open_terminal(id: &str) -> AppResult<()> {
     Ok(())
 }
 
+fn busy(s: &Session) -> bool {
+    ["running", "starting", "waiting", "queued"].contains(&s.status.as_str())
+}
+
+/// 5.12: an auto-fix whose turn never ended normally (crash, Stop, failed send) is let go after an
+/// hour, or two minutes after the session stopped working on it.
+fn fix_stuck(s: &Session, now: i64) -> bool {
+    s.pr.as_ref().is_some_and(|p| p.fixing.is_some() && (now - p.fixing_at > 3_600_000 || (now - p.fixing_at > 120_000 && !busy(s))))
+}
+
+/// 5.12: open pull requests of unfinished sessions are checked once a minute (a discarded session's
+/// pull request is never auto-merged).
+fn pr_due(s: &Session, now: i64) -> bool {
+    s.finished.is_none() && s.pr.as_ref().is_some_and(|p| p.state.eq_ignore_ascii_case("open") && p.fixing.is_none() && now - p.checked_at > 55_000)
+}
+
+/// 5.12: what pr_status may do by itself: auto-merge and mark ready only for an unfinished session, and
+/// start an auto-fix only when it is also between turns (so the next turn end is the fix turn).
+fn pr_may(s: &Session) -> (bool, bool) {
+    let live = s.finished.is_none();
+    (live, live && !busy(s))
+}
+
 /// Every minute: open pull requests (checks, auto-fix, ready, auto-merge, review comments).
 pub fn watch_prs() {
     let Ok(c) = code() else { return };
     let now = now_ms();
-    // 5.12: an auto-fix whose turn never ended normally (crash, Stop, failed send) is let go after an
-    // hour, or as soon as the session is no longer working on it.
-    let stuck: Vec<String> = c
-        .state
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .sessions
-        .iter()
-        .filter(|s| s.pr.as_ref().is_some_and(|p| p.fixing.is_some() && (now - p.fixing_at > 3_600_000 || (now - p.fixing_at > 120_000 && !["running", "starting", "waiting", "queued"].contains(&s.status.as_str())))))
-        .map(|s| s.id.clone())
-        .collect();
+    let stuck: Vec<String> = c.state.lock().unwrap_or_else(|e| e.into_inner()).sessions.iter().filter(|s| fix_stuck(s, now)).map(|s| s.id.clone()).collect();
     for id in stuck {
         clear_fixing(&id);
     }
-    // 5.12: finished sessions are not polled (no auto-merge after Discard).
-    let ids: Vec<String> = c
-        .state
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .sessions
-        .iter()
-        .filter(|s| s.finished.is_none() && s.pr.as_ref().is_some_and(|p| p.state.eq_ignore_ascii_case("open") && p.fixing.is_none() && now - p.checked_at > 55_000))
-        .map(|s| s.id.clone())
-        .collect();
+    let ids: Vec<String> = c.state.lock().unwrap_or_else(|e| e.into_inner()).sessions.iter().filter(|s| pr_due(s, now)).map(|s| s.id.clone()).collect();
     for id in ids {
         let _ = pr_status(&id);
     }
@@ -1357,6 +1359,38 @@ mod tests {
         // A session's own status doesn't count against itself.
         let mut one = super::super::State { sessions: vec![sess("x", "starting")], ..Default::default() };
         assert!(claim(&mut one, "x", 1));
+    }
+
+    #[test]
+    fn a_stop_is_remembered_for_one_turn_end() {
+        STOPPING.lock().unwrap().push("stop-test".into());
+        assert!(stopping_take("stop-test"), "the turn end the interrupt causes reads as stopped");
+        assert!(!stopping_take("stop-test"), "a later failure is a real failure");
+    }
+
+    #[test]
+    fn finished_sessions_never_auto_merge_and_fixes_wait_for_idle() {
+        let now = 10_000_000;
+        let pr = |fixing: Option<&str>, at: i64| Some(Pr { state: "OPEN".into(), fixing: fixing.map(str::to_string), fixing_at: at, checked_at: 0, ..Default::default() });
+        let mut s = Session { pr: pr(None, 0), status: "idle".into(), ..Default::default() };
+        assert!(pr_due(&s, now));
+        assert_eq!(pr_may(&s), (true, true));
+        // Discarded: not polled, nothing done by itself (CODE-07).
+        s.finished = Some("discarded".into());
+        assert!(!pr_due(&s, now));
+        assert_eq!(pr_may(&s), (false, false));
+        // Mid-turn: no fix prompt (CODE-10), auto-merge still allowed.
+        let mut r = Session { pr: pr(None, 0), status: "running".into(), ..Default::default() };
+        assert_eq!(pr_may(&r), (true, false));
+        // A fix that never ended (CODE-09): let go once the session stopped working, or after an hour.
+        r.pr = pr(Some("build"), now - 200_000);
+        assert!(!fix_stuck(&r, now), "still running: give it time");
+        r.status = "stopped".into();
+        assert!(fix_stuck(&r, now));
+        r.status = "running".into();
+        r.pr = pr(Some("build"), now - 4_000_000);
+        assert!(fix_stuck(&r, now));
+        assert!(!pr_due(&r, now), "not polled while fixing");
     }
 
     #[test]
