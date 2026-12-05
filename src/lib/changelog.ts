@@ -11,6 +11,32 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.12.0", date: "2026-12-05", title: "Massive Hotfix Update",
+    highlights: [
+      "Massive Hotfix Update: every one of the 317 problems the 5.12 audit found is dealt with: 291 fixed, 24 improved, across AI Chat, Code, the browser extension, Server and sync, usage and automation, the phone app, storage and security.",
+      "Restore a backup from inside Omnex: Settings → Backups → Restore and restart. Your current data is saved as a backup first, and each computer now makes its own daily backup, even when Omnex lives in the tray for weeks.",
+      "Private details for browser tasks (Browser → Setup): emails, phone numbers and similar details are swapped for placeholders before the AI sees them, and put back afterwards. Code sessions ask before acting on sites they didn't open.",
+      "Refresh (the button, F5 or Ctrl+R) reloads your data without closing what you're working on: AI Chat, Code, Studio, the PDF reader, Documents and Notes stay as they are.",
+      "Only one Omnex runs at a time: opening it again brings the running one to the front. If Omnex can't start, it now tells you why.",
+      "Notices that were silently dropped (browser tasks, schedules, reports, budgets, files and more) now reach the bell and the Inbox. Emergency stop also stops browser tasks and stays on across your computers.",
+      "Phone: a dropped live link is noticed and retried, photos up to 40 MB send, and approval notifications stay hidden on the lock screen.",
+    ],
+    fixes: [
+      "A crash inside one part of Omnex (for example a broken PDF) no longer closes the whole app.",
+      "Links and Open in browser buttons work again.",
+      "Documents always save into the right document, and a deleted document can't come back.",
+      "Choosing Redact in the privacy check can never send your text as is.",
+      "Merging a Code session refuses to merge into the wrong branch.",
+      "Sync can no longer get stuck after an error; a stuck sync repairs itself when Omnex opens.",
+      "Scheduled prompts and exports run on the computer that added them, not on every computer.",
+      "Codex: Accept edits asks before commands, mode changes also change the sandbox, and a failed start no longer leaves a session stuck on running.",
+      "Retry in AI Chat now checks the right message before sending again, and stopping deep research stops it.",
+      "Discard on a Code session also closes its pull request (the confirm dialog says so).",
+      "The Fully automatic option is gone; finished runs of repeating tasks older than 30 days are cleaned up.",
+      "Security updates for the PDF and spreadsheet tools, and portable copies in the version switcher are now signature-checked.",
+    ],
+  },
+  {
     version: "5.11.1", date: "2026-12-05", title: "Easier extension install",
     highlights: [
       "Browser → Setup now walks you through installing the extension: Install copies it and shows its folder, then you paste chrome://extensions into the address bar, turn on Developer mode and choose Load unpacked (Copy path fills in the folder). A check turns green the moment the extension connects.",

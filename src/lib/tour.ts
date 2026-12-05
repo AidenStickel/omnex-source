@@ -19,8 +19,26 @@ const nav = (label: string) => `nav [aria-label="${label}"]`;
 /** 5.8 (N125): the guided tour of what's new. Shown from What's New (and offered after an update). */
 export const WHATS_NEW_TOUR: TourStep[] = [
   {
+    id: "wn-512",
+    title: "What's new in Omnex 5.12: Massive Hotfix Update",
+    body: "This update fixes or improves all 317 problems a full review of Omnex found, in every part of the app. A few things you'll notice are next. Use Next and Back, or Close tour anytime.",
+  },
+  {
+    id: "wn-512-backups",
+    title: "Restore a backup",
+    body: "Settings → Backups can now restore a backup and restart. Your current data is kept as a backup too.",
+    page: "settings",
+  },
+  {
+    id: "wn-512-private",
+    title: "Private details in browser tasks",
+    body: "Browser → Setup: with Redact on (the default), emails, phone numbers and similar details are hidden from the AI and put back afterwards.",
+    page: "browser",
+    target: nav("Browser"),
+  },
+  {
     id: "wn-start",
-    title: "What's new in Omnex 5.11",
+    title: "Also new since 5.11",
     body: "Omnex in Chrome: Claude or ChatGPT does tasks in your own browser through the Omnex extension. Plus a Server page with Docker and Tailscale inside Omnex, live sync of your Claude and ChatGPT chats, and a Refresh button. Use Next and Back, or Close tour anytime.",
   },
   {
