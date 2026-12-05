@@ -2,9 +2,13 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-04: per-project skills and connectors built, unreleased)
+## Resume here (updated 2026-12-04: 5.10.1 published)
 
-**5.10.0 Coding cockpit is published** (tag v5.10.0 → 80514f2). **On main, not released:** Skills and connectors per environment (src-tauri/src/code/tools.rs, the plug panel on the Code page, "One project only…" in the skills store), plus a live pass of plan task 5 (pull request with a failing check fixed by the agent) on the private scratch repo AidenStickel/omnex-pr-check. Coding score: 8.9 proven live, 9.1 if the phone-only and server-PC parts work. Next: the owner OKs a 5.10.1 release (version bump, changelog, What's New), then tries coding from the phone (task 7) and a session on the server PC; then 6.0 Platform and intelligence.
+**5.10.1 Skills and connectors per project is published** (tag v5.10.1 → 90c7ec6; Mac run 47494918510; Windows, both Macs, Omnex-Mobile.apk 5.10.1+24 and the server kit). Skills and connectors per environment (src-tauri/src/code/tools.rs, the plug panel on the Code page, "One project only…" in the skills store). Plan task 5 (pull request with a failing check fixed by the agent) passed live on the private scratch repo AidenStickel/omnex-pr-check, which still exists (the gh token can't delete repos). Coding score: 8.9 proven live, 9.1 if the phone-only and server-PC parts work. Next: the owner tries coding from the phone (task 7), a session on the server PC and connectors off with a real connector; optional: add 5.10.1 to the public README (owner's OK). Then 6.0 Platform and intelligence.
+
+### Earlier: per-project skills and connectors built (2026-12-04)
+
+Built and tested on main before the 5.10.1 release; see the DEVELOPMENT_LOG entry "Closing the coding 9.1 gap".
 
 ### Earlier: 5.10.0 release (2026-12-04)
 

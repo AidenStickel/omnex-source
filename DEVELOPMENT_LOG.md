@@ -1,3 +1,12 @@
+## 2026-12-04 — Release 5.10.1 "Skills and connectors per project" published (Claude account 1)
+
+- Owner said "Yes, publish 5.10.1". Tag v5.10.1 → 90c7ec6 (version bump, What's New, changelog, a tour step for the plug button; phone app 5.10.1+24 so the phone updater sees a matching APK).
+- Assets: Windows installer (SHA256 c9171fa5f1294bcc…) + .sig + portable exe, Omnex-Mobile.apk 5.10.1+24 (SHA256 2ed3c6055cf5afc8…, 60.7 MB; aapt2 shows versionCode 24, versionName 5.10.1), Omnex-Server-Kit.zip. GitHub digests match the local files. releases/latest is v5.10.1 and its latest.json says 5.10.1.
+- Build speed-up: the 5.10.0 worktree's src-tauri/target (2.4 GB) was copied into the new worktree with robocopy before release.ps1, so only Omnex itself recompiled. The server kit must be written outside dist/ (the web build empties dist/).
+- Smoke test of the release exe on the test copy (OMNEX_DATA_DIR + WEBVIEW2_USER_DATA_FOLDER, CDP port 9334): version 5.10.1, What's New shows the 5.10.1 entry, the plug button the tour step points at exists, and the Skills and connectors panel opens (3 of 3 tries; one earlier miss was the test script clicking during startup). No console errors.
+- Mac run 47494918510: both jobs passed on the first try (about 20 min). publish-mac.ps1 signed both .app.tar.gz files locally and added them with the two .dmg files. The live latest.json (no BOM, clean UTF-8 notes) lists windows-x86_64, darwin-aarch64 and darwin-x86_64, all signed; all three download URLs return 200.
+- Public README not changed (a separate public edit; needs the owner's OK).
+
 ## 2026-12-04 — Closing the coding 9.1 gap: per-project skills and connectors, live pull-request check (Claude account 1, unreleased)
 
 - Owner asked for a re-rating ("Has it reached 9.1?"), then "Yes, close it". Rating before this work: coding 8.6 proven live, 9.0 if everything works; important features 6.5. Not published: the version is still 5.10.0 and publishing needs the owner's OK.
