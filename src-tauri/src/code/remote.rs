@@ -63,7 +63,7 @@ static LAST: Mutex<Option<String>> = Mutex::new(None);
 
 /// Sends one Code action to the server PC and returns its answer.
 pub async fn call(app: &AppHandle, action: &Value) -> AppResult<Value> {
-    let info = server(&app.state::<Db>()).ok_or_else(|| AppError::Invalid("No server PC yet. On the always-on PC, turn on Settings → Devices → Phone link.".into()))?;
+    let info = server(&app.state::<Db>()).ok_or_else(|| AppError::Invalid("No server PC yet. On the always-on PC, turn on Server → Phone & PCs → Live link.".into()))?;
     if info["device"].as_str() == Some(app.state::<Db>().device_id().as_str()) {
         return Err(AppError::Invalid("This computer is the server PC.".into()));
     }

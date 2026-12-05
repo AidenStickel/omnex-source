@@ -2,6 +2,7 @@
 //! starts (the server runs in Docker; without it every sync request gets
 //! "502 Bad Gateway" from Tailscale Serve). On by default on computers with
 //! Docker Desktop installed; device-local setting `device.dockerAutoStart`.
+//! 5.11: everything else about Docker lives on the Server page (server/docker.rs).
 
 use std::path::PathBuf;
 
@@ -40,12 +41,18 @@ pub fn desktop_running() -> bool {
     })
 }
 
-/// Opens Docker Desktop. Returns false when it was already running.
+/// Starts Docker's engine; since 5.11 in the background (`docker desktop start`, no Docker Desktop
+/// window). Returns false when it was already running.
 pub fn start_desktop() -> AppResult<bool> {
     if desktop_running() {
         return Ok(false);
     }
-    let app = desktop_app().ok_or_else(|| AppError::Invalid("Docker Desktop isn't installed. See Installs → Docker Desktop.".into()))?;
+    crate::server::docker::start_engine_blocking()
+}
+
+/// Opens the Docker Desktop app itself: the fallback when its command-line plugin is missing.
+pub fn open_desktop_app() -> AppResult<bool> {
+    let app = desktop_app().ok_or_else(|| AppError::Invalid("Docker Desktop isn't installed. Install it in Server → Docker.".into()))?;
     let res = if cfg!(target_os = "macos") {
         std::process::Command::new("open").arg("-g").arg("-a").arg(&app).spawn()
     } else {
@@ -55,12 +62,14 @@ pub fn start_desktop() -> AppResult<bool> {
     Ok(true)
 }
 
-fn enabled(db: &Db) -> bool {
+pub fn enabled(db: &Db) -> bool {
     db.setting_get(SETTING).ok().flatten().as_deref() != Some("0")
 }
 
 /// Called once at startup, off the main thread.
 pub fn autostart(app: &AppHandle) {
+    // 5.11: the Server page's tracking (CPU, memory, disk, uptime, incidents) starts with it.
+    crate::server::start(app.clone());
     let db = app.state::<Db>();
     if !enabled(&db) || desktop_app().is_none() {
         return;

@@ -52,7 +52,7 @@ import { VoiceStudioPage } from "./pages/VoiceStudioPage";
 import { TestCopyBanner } from "./components/VersionSwitcher";
 import { RoadmapPage } from "./pages/RoadmapPage";
 import { ProfilePage } from "./pages/ProfilePage";
-import { ServerGuidePage } from "./pages/ServerGuidePage";
+import { ServerPage } from "./pages/ServerPage";
 import { WorkflowsPage } from "./pages/WorkflowsPage";
 import { DocumentsPage } from "./pages/DocumentsPage";
 import { NotesPage } from "./pages/NotesPage";
@@ -519,7 +519,7 @@ export default function App() {
           {page === "voice" && <VoiceStudioPage />}
           {page === "roadmap" && <RoadmapPage version={version} />}
           {page === "profile" && <ProfilePage />}
-          {page === "server" && <ServerGuidePage />}
+          {page === "server" && <ServerPage version={version} />}
           {page === "workflows" && <WorkflowsPage />}
           {page === "documents" && <DocumentsPage />}
           {page === "notes" && <NotesPage />}

@@ -7,6 +7,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { api, NAVIGATE } from "../lib/api";
 import { KIND_ICON, NOTIFICATION_EVENT, notifications, splitCountdown, timeAgo, type OmnexNotification } from "../lib/notify";
 import type { Page } from "./Sidebar";
+import { openServer } from "../lib/server";
 import { setNc, useNc } from "../lib/ncStore";
 import { switchAiAccount } from "../lib/accountSwitch";
 
@@ -199,6 +200,7 @@ export function NotificationCenter(props: { avatar?: string | null; name?: strin
     else if (n.kind.startsWith("usage")) go("usage");
     else if (n.kind === "task") go("automation");
     else if (n.kind.startsWith("chrome")) go("browser");
+    else if (n.kind === "server") openServer("tracking");
     setOpen(false);
   };
 

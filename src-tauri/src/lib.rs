@@ -98,6 +98,7 @@ mod routine;
 mod creative;
 mod localtools;
 mod code;
+mod server; // 5.11 Server page
 
 use tauri::Manager;
 
@@ -394,6 +395,21 @@ pub fn run() {
             catalog::model_cards,
             catalog::preset_list,
             catalog::preset_apply,
+            // 5.11 Server page
+            server::overview::server_overview,
+            server::docker::docker_info, server::docker::docker_containers, server::docker::docker_stats, server::docker::docker_inspect,
+            server::docker::docker_container_action, server::docker::docker_logs, server::docker::docker_logs_stop,
+            server::docker::docker_images, server::docker::docker_image_action, server::docker::docker_volumes,
+            server::docker::docker_compose_list, server::docker::docker_compose_action, server::docker::docker_engine,
+            server::docker::docker_hub_login, server::docker::docker_hub_login_web, server::docker::docker_hub_logout,
+            server::install::server_install, server::install::docker_license_accept,
+            server::tailscale::ts_status, server::tailscale::ts_serve_status, server::tailscale::ts_profiles, server::tailscale::ts_ping,
+            server::tailscale::ts_login, server::tailscale::ts_login_cancel, server::tailscale::ts_logout, server::tailscale::ts_switch,
+            server::tailscale::ts_connect, server::tailscale::ts_exit_node, server::tailscale::ts_serve_set, server::tailscale::ts_funnel_set,
+            server::tailscale::ts_open_admin,
+            server::backups::server_backups, server::backups::server_backup_now, server::backups::server_backup_schedule,
+            server::backups::server_backup_open, server::backups::server_selfhost_pick, server::backups::server_backup_copy_pick,
+            server::tracking::server_tracking, server::tracking::server_tracking_set, server::tracking::server_incidents_clear,
         ])
         .build(tauri::generate_context!())
         .expect("error while running Omnex")

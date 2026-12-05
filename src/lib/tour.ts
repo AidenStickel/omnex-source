@@ -255,10 +255,10 @@ export const TOUR: TourStep[] = [
   },
   {
     id: "server",
-    title: "AI & Setup: private server guide",
-    body: "Run your own sync server on a computer you own with Docker and Tailscale, step by step with live checks. Your data then syncs between your devices without any company's cloud.",
+    title: "Server",
+    body: "Your own sync server in one place: install and run Docker and Tailscale from Omnex (no other apps to open), set up the server, the phone link, backups and tracking with alerts. Pick one of five looks in Settings → Appearance.",
     page: "server",
-    target: '[role="tab"][aria-selected="true"]',
+    target: nav("Server"),
   },
   {
     id: "developer",
@@ -278,7 +278,7 @@ export const TOUR: TourStep[] = [
   {
     id: "devices",
     title: "Your devices and updates",
-    body: "Omnex updates itself from GitHub (every update is signature-checked). Settings → Mobile & Devices lists every device on your account and can update all of them to the same version in one click.",
+    body: "Omnex updates itself from GitHub (every update is signature-checked). Server → Phone and PCs lists every device on your account and can update all of them to the same version in one click.",
     page: "settings",
     target: '[role="tab"]',
   },

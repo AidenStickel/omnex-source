@@ -19,6 +19,8 @@ pub const KINDS: &[&str] = &[
     "update", "usage_low", "usage_out", "usage_reset", "task", "sync", "info",
     // 5.7: agents (hooks / Codex notify), smart alerts and reset reminders.
     "agent_waiting", "agent_done", "pace", "context", "spike", "weekly", "reset",
+    // 5.11: Server page incidents (sync server down, container unhealthy, disk full…).
+    "server",
 ];
 
 static APP: OnceLock<AppHandle> = OnceLock::new();

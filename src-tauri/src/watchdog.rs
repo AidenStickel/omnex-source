@@ -111,7 +111,7 @@ pub async fn check(app: &AppHandle) -> WatchdogReport {
         });
     }
     if problems.is_empty() {
-        problems.push(Problem { id: "unknown".into(), title: "Can't reach your sync server".into(), detail: "The server runs here and Tailscale is sharing it. The address in Settings → Account may be wrong, or Tailscale is still reconnecting.".into(), fix: None });
+        problems.push(Problem { id: "unknown".into(), title: "Can't reach your sync server".into(), detail: "The server runs here and Tailscale is sharing it. The address in Server → Sync server may be wrong, or Tailscale is still reconnecting.".into(), fix: None });
     }
     WatchdogReport { server, reachable, host, problems }
 }

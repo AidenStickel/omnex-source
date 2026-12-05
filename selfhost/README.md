@@ -22,7 +22,7 @@ Supabase's official Docker setup (downloaded on first run), plus a small Omnex o
    powershell -ExecutionPolicy Bypass -File selfhost\setup-windows.ps1
    ```
 3. The first start downloads about 2–3 GB. At the end it prints the **Project URL** (`http://localhost:8000`) and the **Public key**.
-4. In Omnex, paste both on the sign-in card (or Settings → Account), then create an account. Local mode confirms emails automatically, so no email server is needed.
+4. In Omnex, paste both on the sign-in card (or Server → Sync server → Change server), then create an account. Local mode confirms emails automatically, so no email server is needed.
 
 Limits of local mode:
 - Sync works only while this PC and Docker are running.

@@ -16,13 +16,13 @@ const GROUP_OF: Record<string, (typeof GROUPS)[number]> = {
   overview: "Work", chat: "Work", code: "Work", history: "Work", inbox: "Work", projects: "Work",
   documents: "Create", notes: "Create", voice: "Create",
   automation: "Automate", usage: "Track",
-  connections: "Setup", installs: "Setup", studio: "Setup", accounts: "Setup", settings: "Setup", developer: "Setup",
+  connections: "Setup", server: "Setup", installs: "Setup", studio: "Setup", accounts: "Setup", settings: "Setup", developer: "Setup",
   whatsnew: "About",
 };
 const DESC: Record<string, string> = {
   overview: "Your day at a glance", chat: "Talk to any AI", code: "Agents working in your projects", history: "Every chat from every AI",
   inbox: "Approvals, alerts and Slack", projects: "Instructions, files and Drive", documents: "Write and edit with AI", notes: "Notes on every device",
-  voice: "Voices, music and video", automation: "Queue, autopilot and workflows", usage: "Limits, spending, AI status", connections: "Connections and local models",
+  voice: "Voices, music and video", automation: "Queue, autopilot and workflows", usage: "Limits, spending, AI status", connections: "Connections and local models", server: "Docker, Tailscale, sync and backups",
   installs: "Apps, AI models and skills", studio: "Developer tools", accounts: "Claude, ChatGPT and GitHub", settings: "Look, phone and privacy",
   whatsnew: "What changed, and what's next",
 };

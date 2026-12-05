@@ -1,9 +1,11 @@
 // 5.5: step-by-step guide to running your own private Omnex sync server
 // (Supabase in Docker on a computer you own, reachable only through
 // Tailscale). Live checks show which steps are already done on this computer.
+// 5.11: lives in Server → Sync server; Docker and Tailscale steps are done in Omnex.
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { errorText, NAVIGATE } from "../lib/api";
+import { errorText } from "../lib/api";
+import { openServer, type ServerTab } from "../lib/server";
 import { RELEASES_URL } from "../lib/updater";
 
 type Os = "windows" | "mac";
@@ -28,7 +30,7 @@ interface HealthCheck {
 
 const KIT_URL = `${RELEASES_URL}/latest/download/Omnex-Server-Kit.zip`;
 const DONE_KEY = "omnex.serverGuide.done";
-const go = (page: string) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: page }));
+const go = (tab: ServerTab) => openServer(tab);
 
 function Cmd({ children }: { children: string }) {
   const [copied, setCopied] = useState(false);
@@ -67,7 +69,7 @@ interface Step {
   status?: ReactNode;
 }
 
-export function ServerGuidePage() {
+export function ServerGuide() {
   const [os, setOs] = useState<Os>(navigator.userAgent.includes("Mac") ? "mac" : "windows");
   const [installs, setInstalls] = useState<InstallStatus[] | null>(null);
   const [docker, setDocker] = useState<DockerApp | null>(null);
@@ -104,7 +106,7 @@ export function ServerGuidePage() {
     void invoke<DockerApp>("docker_app_start")
       .then((d) => {
         setDocker(d);
-        setMsg("Docker Desktop is starting. The server is back in about a minute; then press Check again.");
+        setMsg("Docker is starting in the background. The server is back in about a minute; then press Check again.");
       })
       .catch((e) => setMsg(errorText(e)));
   const setAuto = (on: boolean) => void invoke<DockerApp>("docker_app_set_autostart", { enabled: on }).then(setDocker).catch((e) => setMsg(errorText(e)));
@@ -166,28 +168,29 @@ export function ServerGuidePage() {
         body: (o) => (
           <>
             <ol>
-              <li>Install it:</li>
+              <li>
+                In Omnex: <b>Server → Docker → Install Docker Desktop</b>. Accept Docker's license there and allow the admin prompt. Or install it yourself:
+              </li>
             </ol>
             <Cmd>{o === "mac" ? "brew install --cask docker" : "winget install Docker.DockerDesktop"}</Cmd>
             <p className="muted small">
               Or download it from docker.com/products/docker-desktop. {o === "mac" ? "Pick Apple Silicon or Intel to match your Mac." : "Keep \"Use WSL 2 instead of Hyper-V\" checked."}
             </p>
             <ol start={2}>
-              <li>Open <b>Docker Desktop</b>, accept the agreement (you can skip signing in) and wait until the bottom-left says <b>Engine running</b>.</li>
               <li>
-                In Docker Desktop: <b>Settings → General</b>, turn on <b>Start Docker Desktop when you sign in to your computer</b>, then <b>Apply</b>.
+                Press <b>Start engine</b> in Server → Docker. Omnex starts Docker in the background; you never need to open Docker Desktop.
               </li>
-              <li>Omnex can also open Docker for you whenever Omnex starts:</li>
+              <li>Let Omnex start Docker whenever Omnex opens:</li>
             </ol>
             {docker && (
               <label className="row toggle">
                 <input type="checkbox" checked={docker.autoStart} disabled={!docker.installed} onChange={(e) => setAuto(e.target.checked)} />
-                Open Docker Desktop when Omnex opens (this computer)
+                Start Docker when Omnex opens (this computer)
               </label>
             )}
             {docker?.installed && !docker.running && (
               <button className="btn btn-sm btn-primary" onClick={startDocker}>
-                Start Docker Desktop now
+                Start Docker now
               </button>
             )}
           </>
@@ -212,13 +215,18 @@ export function ServerGuidePage() {
                 <Cmd>winget install Git.Git</Cmd>
               </>
             )}
-            <p>Tailscale:</p>
+            <p>
+              Tailscale: <b>Server → Tailscale → Install Tailscale</b>, or yourself:
+            </p>
             <Cmd>{o === "mac" ? "brew install --cask tailscale" : "winget install Tailscale.Tailscale"}</Cmd>
             <ol>
-              <li>Open Tailscale and <b>sign in</b> (Google, Microsoft, GitHub or Apple). Use the same login on every device you'll use Omnex on.</li>
               <li>
-                Open the Tailscale admin console (login.tailscale.com/admin), go to <b>DNS</b>, and turn on <b>MagicDNS</b> and <b>HTTPS Certificates</b>. This gives
-                your server a private address like <code>https://my-pc.tail1234.ts.net</code> with a real certificate.
+                <b>Server → Tailscale → Sign in</b>. The sign-in page opens in an Omnex window (Google, Microsoft, GitHub or Apple). Use the same login on every device
+                you'll use Omnex on.
+              </li>
+              <li>
+                In Server → Tailscale, <b>HTTPS certificate → Turn on</b> opens the admin console's DNS page in an Omnex window: turn on <b>MagicDNS</b> and{" "}
+                <b>HTTPS Certificates</b>. This gives your server a private address like <code>https://my-pc.tail1234.ts.net</code> with a real certificate.
               </li>
               <li>Windows: in the Tailscale menu, turn on <b>Run unattended</b> so it stays connected after a restart, before anyone signs in.</li>
             </ol>
@@ -260,7 +268,7 @@ export function ServerGuidePage() {
             <ul>
               <li>The first run downloads about 2–3 GB. Leave the window open until it prints <b>Omnex sync server is running</b>.</li>
               <li>It shows a <b>Project URL</b> (http://localhost:8000) and a <b>Public key</b>. You'll get the private address in the next step.</li>
-              <li>In Docker Desktop → Containers you should now see about a dozen <code>supabase-…</code> containers, all running.</li>
+              <li>In Server → Docker you should now see about a dozen <code>supabase-…</code> containers, all running.</li>
               <li>
                 Your passwords and keys are in <code>selfhost/supabase/docker/.env</code>. Keep that file private and never share it.
               </li>
@@ -275,6 +283,9 @@ export function ServerGuidePage() {
         why: "Makes the server reachable over HTTPS from your own devices only. It is not exposed to the internet or to other people on your Wi-Fi.",
         body: (o) => (
           <>
+            <p>
+              In Omnex: <b>Server → Tailscale → Serve · sync server: On</b>. Or run:
+            </p>
             <Cmd>{o === "mac" ? "tailscale serve --bg http://127.0.0.1:8000" : "powershell -ExecutionPolicy Bypass -File selfhost\\tailnet-windows.ps1"}</Cmd>
             <ul>
               <li>
@@ -296,7 +307,7 @@ export function ServerGuidePage() {
           <>
             <ol>
               <li>
-                Open <b>Settings → Account & Server</b> and choose <b>Change server</b>. Paste the Project URL and Public key.
+                In <b>Server → Sync server</b>, choose <b>Change server</b>. Paste the Project URL and Public key.
               </li>
               <li>Create your account (email and a password). Your own server confirms the email automatically.</li>
               <li>
@@ -306,8 +317,8 @@ export function ServerGuidePage() {
                 Press <b>Check server</b>: Sign-in, Data, Files and Live sync should all show ✓.
               </li>
             </ol>
-            <button className="btn btn-sm" onClick={() => go("settings")}>
-              Open Settings
+            <button className="btn btn-sm" onClick={() => go("sync")}>
+              Change server
             </button>
           </>
         ),
@@ -328,7 +339,7 @@ export function ServerGuidePage() {
               same account (the server address is filled in for the built-in server; change it under Server settings if yours is different).
             </li>
             <li>
-              On the server computer, open <b>Settings → Mobile & Devices</b> and turn on "Run prompts from my phone on this computer" and the Live link for streaming
+              On the server computer, open <b>Server → Phone and PCs</b> and turn on "Run prompts from my phone on this computer" and the Live link for streaming
               chat on the phone.
             </li>
           </ul>
@@ -341,7 +352,7 @@ export function ServerGuidePage() {
         why: "Sync only works while the server computer is on, awake, and Docker and Tailscale are running.",
         body: (o) => (
           <ul>
-            <li>Docker Desktop starts when you sign in (step 3), and Omnex opens it too if it isn't running.</li>
+            <li>Omnex starts Docker in the background whenever it opens (step 3).</li>
             <li>
               {o === "mac" ? (
                 <>System Settings → Energy (or Battery → Options): turn on <b>Prevent automatic sleeping when the display is off</b>.</>
@@ -361,7 +372,9 @@ export function ServerGuidePage() {
         why: "The server holds everything. A nightly backup lets you recover from a broken disk or a bad update.",
         body: (o) => (
           <>
-            <p>Schedule a nightly backup (02:30, keeps the last 14):</p>
+            <p>
+              In Omnex: <b>Server → Backups → Nightly backup: On</b> (02:30, keeps the last 14), and pick a second folder for copies. Or schedule it yourself:
+            </p>
             <Cmd>{o === "mac" ? "(crontab -l; echo \"30 2 * * * cd ~/OmnexServer/selfhost && bash backup.sh\") | crontab -" : "powershell -ExecutionPolicy Bypass -File selfhost\\schedule-backup-windows.ps1"}</Cmd>
             <ul>
               <li>
@@ -382,7 +395,9 @@ export function ServerGuidePage() {
         why: "Newer server images bring fixes and security updates. (Phone notifications need no setup: Omnex Mobile shows them by itself.)",
         body: () => (
           <>
-            <p>Update the server about once a month (backs up first, then pulls newer images):</p>
+            <p>
+              Update the server about once a month: <b>Server → Docker → Update server stack</b> (back up first). Or run (backs up first, then pulls newer images):
+            </p>
             <Cmd>bash selfhost/update.sh</Cmd>
           </>
         ),
@@ -394,10 +409,10 @@ export function ServerGuidePage() {
   const pct = Math.round((done.filter((d) => steps.some((s) => s.id === d)).length / steps.length) * 100);
 
   return (
-    <div className="page guide-page">
+    <div className="guide-page guide-embedded">
       <header className="page-header">
         <div>
-          <h1>Private server guide</h1>
+          <h2>Setup guide</h2>
           <p className="muted">
             Run your own Omnex sync server on a computer you own, so your chats, projects and settings sync between your devices without any company's cloud. About
             45 minutes, once.
@@ -433,9 +448,9 @@ export function ServerGuidePage() {
         </div>
         {docker?.installed && !docker.running && (
           <div className="alert alert-warn">
-            Docker Desktop isn't running, so a server on this computer is down (Omnex shows "502 Bad Gateway").{" "}
+            Docker isn't running, so a server on this computer is down (Omnex shows "502 Bad Gateway").{" "}
             <button className="btn btn-sm btn-primary" onClick={startDocker}>
-              Start Docker Desktop
+              Start Docker
             </button>
           </div>
         )}
@@ -486,7 +501,7 @@ export function ServerGuidePage() {
         <h3>Troubleshooting</h3>
         <dl className="guide-trouble">
           <dt>"The cloud server answered 502 Bad Gateway"</dt>
-          <dd>Tailscale reached the server computer but nothing answered on port 8000: Docker Desktop isn't running, or the containers are still starting. Start Docker and wait a minute. On the server: <code>bash selfhost/start.sh</code>.</dd>
+          <dd>Tailscale reached the server computer but nothing answered on port 8000: Docker isn't running, or the containers are still starting. Start Docker in Server → Docker and wait a minute. On the server: <code>bash selfhost/start.sh</code>.</dd>
           <dt>"Can't reach your Omnex server" / timeouts</dt>
           <dd>This device isn't on your tailnet or the server computer is off or asleep. Open Tailscale and check both devices show as connected.</dd>
           <dt>401 or "Invalid API key"</dt>
@@ -500,14 +515,14 @@ export function ServerGuidePage() {
           <dt>Docker says WSL or virtualization isn't available</dt>
           <dd>Do step 2 again, restart, and turn on virtualization in the BIOS/UEFI if asked.</dd>
           <dt>Disk is filling up</dt>
-          <dd>Old backups are pruned to 14. In Docker Desktop → Troubleshoot → Clean / Purge data only removes Docker's cache if you choose it; never delete the supabase volumes.</dd>
+          <dd>Old backups are pruned to 14. Server → Docker → Images shows what can be removed; never delete the supabase volumes.</dd>
         </dl>
       </div>
 
       <div className="card">
         <h3>Security checklist</h3>
         <ul className="small">
-          <li>The server is only reachable through your tailnet. Don't use Tailscale Funnel or port forwarding for it.</li>
+          <li>The server is only reachable through your tailnet. Never use Tailscale Funnel or port forwarding for it; Omnex only allows a public site on port 8443.</li>
           <li>Keep <code>selfhost/supabase/docker/.env</code> private; it holds the database password and service key.</li>
           <li>Use a strong Omnex password and a sync passphrase; store the recovery key safely.</li>
           <li>Keep Windows/macOS, Docker and Tailscale updated, and run <code>update.sh</code> monthly.</li>

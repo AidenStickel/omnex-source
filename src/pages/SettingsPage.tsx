@@ -8,7 +8,6 @@ import { VersionSwitcherCard } from "../components/VersionSwitcher";
 import type { Page } from "../components/Sidebar";
 import { api, center, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
 import { LIGHT_THEMES, useSettings, type Theme } from "../lib/settings";
-import { behind, newer, platformLabel, type FleetStatus } from "../components/FleetPrompt";
 import type { AuditEvent, Check } from "../lib/api";
 import { listen } from "@tauri-apps/api/event";
 import { AccountTools } from "../components/AccountTools";
@@ -20,6 +19,8 @@ import { DriveSettings } from "../components/DrivePanel";
 import { OfficeSettings } from "../components/OfficeSettings";
 import { CodeSessionSettings, LookSettings } from "../components/code/CodeSettings";
 import { LiveSyncSettings } from "../components/LiveSync";
+import { ServerLookSettings } from "../components/server/ServerLookSettings";
+import { openServer, type ServerTab } from "../lib/server";
 
 /** Custom Themes (27). Bento comes from the design directions (#10). Orbit and Synthwave Command were removed in 5.6.9;
  *  5.7.1 replaced Aurora Glass with Carbon Pro (the default). */
@@ -340,55 +341,12 @@ function AccountCard() {
         </>
       )}
       {msg && <p className="muted small">{msg}</p>}
-      <ServerPicker current={s.configured ? s.url : ""} onSaved={() => void load()} />
-    </div>
-  );
-}
-
-/** Change the sync server (hosted Supabase or your own). */
-function ServerPicker(props: { current: string; onSaved: () => void }) {
-  const [open, setOpen] = useState(false);
-  const [url, setUrl] = useState("");
-  const [key, setKey] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  return (
-    <div>
       <p className="muted small">
-        Server: {props.current || "not set up"}{" "}
-        <button className="link-btn" onClick={() => setOpen(!open)}>
-          {open ? "Cancel" : "Change server"}
+        Sync server: <span className="mono">{s.configured ? s.url : "not set up"}</span>{" "}
+        <button className="link-btn" onClick={() => openServer("sync")}>
+          Change it on the Server page
         </button>
       </p>
-      {open && (
-        <>
-          <p className="muted small">
-            Enter your Supabase project URL (hosted or self-hosted) and its public (anon) key. Omnex tests them before
-            saving. Leave the key blank to use the built-in one. Sign out first if you're moving to a new server.
-          </p>
-          <div className="row">
-            <input className="input grow mono" placeholder="https://sync.example.com" value={url} onChange={(e) => setUrl(e.target.value)} />
-          </div>
-          <div className="row">
-            <input className="input grow mono" placeholder="Public (anon) key — leave blank for the built-in key" value={key} onChange={(e) => setKey(e.target.value)} />
-            <button
-              className="btn btn-sm"
-              onClick={() =>
-                void account
-                  .configure(url, key)
-                  .then(() => {
-                    setOpen(false);
-                    setErr(null);
-                    props.onSaved();
-                  })
-                  .catch((e) => setErr(errorText(e)))
-              }
-            >
-              Save
-            </button>
-          </div>
-          {err && <p className="error-text small">{err}</p>}
-        </>
-      )}
     </div>
   );
 }
@@ -415,94 +373,6 @@ function DisplayCard() {
         Full screen (Omnex opens in full screen every time)
       </label>
       <p className="muted small">Press F11 any time to switch between full screen and a window.</p>
-    </div>
-  );
-}
-
-type MobileStatus = { host: boolean; waiting: number; accepted: number; rejected: number; lastAt: number | null; automationOn: boolean; dryRun: boolean };
-
-/** 5.2 Omnex Mobile: this computer runs prompts queued on the Android app. */
-function MobileCard() {
-  const [st, setSt] = useState<MobileStatus | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  const load = () => invoke<MobileStatus>("mobile_status").then(setSt).catch((e) => setErr(errorText(e)));
-  useEffect(() => {
-    void load();
-    const t = window.setInterval(() => void load(), 15000);
-    return () => window.clearInterval(t);
-  }, []);
-  return (
-    <div className="card mobile-card">
-      <h3>Omnex Mobile</h3>
-      <p className="muted small">
-        Queue prompts from the Omnex Android app. The phone signs in to the same account and sync server; this computer turns each prompt into an
-        automation task, so it runs here (after a usage limit resets, if needed) and the answer syncs back to the phone.
-      </p>
-      {err && <div className="alert alert-error" role="alert">{err}</div>}
-      <label className="row toggle">
-        <input
-          type="checkbox"
-          checked={!!st?.host}
-          disabled={!st}
-          onChange={(e) => void invoke<MobileStatus>("mobile_set_host", { host: e.target.checked }).then(setSt).catch((x) => setErr(errorText(x)))}
-        />
-        Run prompts from my phone on this computer
-      </label>
-      <p className="muted small">Turn this on for one computer only. It applies to this computer and does not sync.</p>
-      {st && (
-        <p className="small" role="status">
-          {st.waiting} waiting · {st.accepted} queued as tasks · {st.rejected} rejected
-          {st.lastAt ? ` · last from phone ${new Date(st.lastAt).toLocaleString()}` : ""}
-        </p>
-      )}
-      {st?.host && !st.automationOn && <div className="alert alert-warn">Automation is off, so phone prompts will wait in the queue. Turn it on in Automation.</div>}
-      {st?.host && st.dryRun && <div className="alert alert-warn">Global dry run is on, so phone prompts are recorded but nothing is sent. Turn it off in Automation.</div>}
-      <div className="row">
-        <button className="btn btn-sm" onClick={() => void invoke("mobile_open_download").catch((x) => setErr(errorText(x)))}>Get the Android app</button>
-      </div>
-      <p className="muted small">On the phone: install the APK, turn on Tailscale, then sign in with your Omnex account.</p>
-      {st?.host && <MobileLinkSection />}
-      <p className="muted small">Phone notifications are built into Omnex Mobile: it shows this computer's notices as normal Android notifications. No extra app needed.</p>
-    </div>
-  );
-}
-
-type LinkState = { running: boolean; port?: number; fingerprint?: string; addresses?: { kind: string; ip: string }[] };
-
-/** 5.4: the live link the phone uses for streaming chat, statistics and PC control. */
-function MobileLinkSection() {
-  const [link, setLink] = useState<LinkState | null>(null);
-  const [on, setOn] = useState(true);
-  const [port, setPort] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const load = () => invoke<LinkState>("mobile_link_status").then((l) => { setLink(l); setOn(l.running); if (l.port) setPort(String(l.port)); }).catch((e) => setErr(errorText(e)));
-  useEffect(() => { void load(); }, []);
-  const apply = (enabled: boolean, p?: number) => invoke<LinkState>("mobile_link_set", { enabled, port: p ?? null }).then((l) => { setLink(l); setOn(l.running); setErr(null); }).catch((e) => setErr(errorText(e)));
-  return (
-    <div className="mobile-sub">
-      <h4>Live link</h4>
-      <label className="row toggle">
-        <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); void apply(e.target.checked); }} />
-        Let my phone chat, see statistics and control this computer directly (streams replies)
-      </label>
-      {err && <div className="alert alert-error" role="alert">{err}</div>}
-      {link?.running && (
-        <>
-          <p className="small" role="status">
-            Listening on port {link.port} · {(link.addresses ?? []).map((a) => `${a.kind === "tailscale" ? "Tailscale" : "Wi-Fi"} ${a.ip}`).join(" · ") || "no network address found"}
-          </p>
-          <p className="muted small mono wrap">Certificate fingerprint {link.fingerprint}</p>
-        </>
-      )}
-      <p className="muted small">
-        Only devices on your Tailscale network or home network can connect, and only when signed in to your Omnex account. The connection is encrypted with a
-        certificate your phone learns through sync. If Windows asks whether Omnex may use private networks, allow it. Without the live link, the phone still works
-        through your sync server (slower, no streaming).
-      </p>
-      <div className="row">
-        <label>Port <input className="input" style={{ width: 90 }} value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ""))} /></label>
-        <button className="btn btn-sm" disabled={!port || !on} onClick={() => void apply(true, Number(port))}>Use port</button>
-      </div>
     </div>
   );
 }
@@ -637,11 +507,11 @@ interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: st
 /** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
 const SETTINGS_GROUPS: SettingsGroupDef[] = [
   { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "About you, mode, workflow autonomy, push-to-talk, desktop and folder access", keywords: "about you profile personal instructions custom instructions simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
-  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, logo animation, display and intro", keywords: "chat code layout look menu button split panel icon launcher sidebar environments theme carbon pro dark light oled mica graphite sand bento workbench colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
-  { id: "account", icon: "👤", color: "#5eead4", title: "Account, sync & server", summary: "Omnex account, cloud sync, API keys, private server and backups", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker private server backups restore export import" },
+  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, logo animation, display and intro", keywords: "chat code layout look menu button split panel icon launcher sidebar environments server page look tabbed console section rail one page status wall service explorer theme carbon pro dark light oled mica graphite sand bento workbench colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
+  { id: "account", icon: "👤", color: "#5eead4", title: "Account & sync", summary: "Omnex account, cloud sync, API keys and this computer's backups (the server moved to the Server page)", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker tailscale private server backups restore export import moved server page" },
   { id: "sync", icon: "⇅", color: "#a5b4fc", title: "Live sync", summary: "Claude and ChatGPT chats, Claude Code and Codex sessions, synced into Omnex as they happen", keywords: "live sync claude chatgpt claude.ai chatgpt.com conversations chats sessions claude code codex browser extension import carry over continue sync now last sync badge" },
   { id: "privacy", icon: "🛡", color: "#34d399", title: "Privacy & spending", summary: "Privacy firewall, offline switch, monthly budget and prices", keywords: "privacy firewall sensitive data offline local only switch budget spending cost money monthly limit price overrides dollars" },
-  { id: "devices", icon: "📱", color: "#60a5fa", title: "Phone & devices", summary: "Omnex Mobile, linking your phone and your other computers", keywords: "mobile phone android app link pair qr ntfy notifications widget devices mac pc fleet update all devices versions" },
+  { id: "devices", icon: "📱", color: "#60a5fa", title: "Phone & devices", summary: "Moved to the Server page: Omnex Mobile, the live link and your other computers", keywords: "mobile phone android app link pair qr ntfy notifications widget devices mac pc fleet update all devices versions moved server page" },
   { id: "updates", icon: "⟳", color: "#fbbf24", title: "Updates & about", summary: "Automatic updates, version, what's new, support and feedback", keywords: "updates update check automatically install github releases previous versions version about what's new tutorial tour support paypal ko-fi kofi sponsor donate pay what you want feedback bug report developer mode" },
   { id: "data", icon: "🗂", color: "#fb923c", title: "Data", summary: "Delete all conversations and open the data folder", keywords: "data delete all conversations chats history data folder files storage database" },
   { id: "developer", icon: "⌘", color: "#f472b6", title: "Developer", summary: "Version switcher: run any Omnex version, download or downgrade from GitHub", keywords: "developer version switcher versions history downgrade older version rollback github release test copy build portable relaunch" },
@@ -662,96 +532,15 @@ function SettingsGroup(props: { group: SettingsGroupDef; open: boolean; onToggle
   );
 }
 
-type DockerApp = { installed: boolean; running: boolean; autoStart: boolean };
-
-/** 5.5: Docker Desktop keeps the private sync server running. */
-function DockerCard(props: { onGuide: () => void }) {
-  const [d, setD] = useState<DockerApp | null>(null);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => {
-    void invoke<DockerApp>("docker_app_status").then(setD).catch(() => {});
-  }, []);
-  const state = d ? (d.installed ? (d.running ? "Docker Desktop is running on this computer." : "Docker Desktop is installed but not running.") : "Docker Desktop isn't installed on this computer.") : "";
+/** 5.11: a short pointer where a server setting used to be. */
+function MovedCard(props: { title: string; body: string; tab: ServerTab; button: string }) {
   return (
-    <div className="card">
-      <h3>Private server (Docker)</h3>
-      <p className="muted small">Your own sync server runs in Docker Desktop. If Docker isn't running, sync fails with "502 Bad Gateway". {state}</p>
-      {d?.installed && (
-        <label className="row toggle">
-          <input
-            type="checkbox"
-            checked={d.autoStart}
-            onChange={(e) => void invoke<DockerApp>("docker_app_set_autostart", { enabled: e.target.checked }).then(setD).catch((x) => setErr(errorText(x)))}
-          />
-          Open Docker Desktop when Omnex opens (this computer)
-        </label>
-      )}
-      {err && <div className="alert alert-error">{err}</div>}
-      <div className="row">
-        {d?.installed && !d.running && (
-          <button className="btn btn-sm btn-primary" onClick={() => void invoke<DockerApp>("docker_app_start").then(setD).catch((x) => setErr(errorText(x)))}>
-            Start Docker Desktop
-          </button>
-        )}
-        <button className="btn btn-sm" onClick={props.onGuide}>
-          Open the private server guide
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** 5.5: every device on your account, its Omnex version, and Update all. */
-function DevicesCard(props: { version: string }) {
-  const [s, setS] = useState<FleetStatus | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
-  const load = () => void invoke<FleetStatus>("fleet_status").then(setS).catch((e) => setMsg(errorText(e)));
-  useEffect(load, []);
-  const late = s ? behind(s, props.version) : [];
-  const plural = late.length === 1 ? "" : "s";
-  return (
-    <div className="card">
-      <h3>Your devices</h3>
-      <p className="muted small">Every computer and phone signed in to this account, and the Omnex version it runs.</p>
-      <ul className="health-list">
-        {(s?.devices ?? []).map((d) => (
-          <li key={d.id}>
-            <b>{d.name}</b>
-            {d.me && <span className="muted small"> (this computer)</span>} · {platformLabel(d.platform)} · {d.version}
-            {newer(props.version, d.version) && <span className="warn-text"> · needs update</span>}
-            <span className="muted small"> · seen {new Date(d.at).toLocaleString()}</span>
-          </li>
-        ))}
-      </ul>
-      {s?.request && (
-        <p className="muted small">
-          Last update request: {s.request.version} from {s.request.fromName}, {new Date(s.request.at).toLocaleString()}.
-        </p>
-      )}
-      {msg && (
-        <p className="small" role="status">
-          {msg}
-        </p>
-      )}
-      <div className="row">
-        <button
-          className="btn btn-sm btn-primary"
-          disabled={!late.length}
-          onClick={() =>
-            void invoke("fleet_request_update", { version: props.version, targets: late.map((d) => d.id) })
-              .then(() => {
-                setMsg(`Asked ${late.length} device${plural} to update to ${props.version}. Computers install it on their own while Omnex is open; phones show an Update button.`);
-                load();
-              })
-              .catch((e) => setMsg(errorText(e)))
-          }
-        >
-          {late.length ? `Update ${late.length} device${plural} to ${props.version}` : "All devices are up to date"}
-        </button>
-        <button className="btn btn-sm btn-ghost" onClick={load}>
-          Refresh
-        </button>
-      </div>
+    <div className="card moved-card">
+      <h3>{props.title}</h3>
+      <p className="muted small">{props.body}</p>
+      <button className="btn btn-sm" onClick={() => openServer(props.tab)}>
+        {props.button}
+      </button>
     </div>
   );
 }
@@ -976,6 +765,7 @@ export function SettingsPage(props: {
             {g.id === "appearance" && (
               <>
       <LookSettings />
+      <ServerLookSettings />
       <div className="card">
         <h3>Appearance</h3>
         {(["dark", "light"] as const).map((group) => (
@@ -1060,7 +850,7 @@ export function SettingsPage(props: {
               <>
       <AccountCard />
       <AccountTools />
-      <DockerCard onGuide={() => props.onNavigate("server")} />
+      <MovedCard title="Private server, Docker and Tailscale" body="Moved to the Server page: the sync server address and checks, Docker, Tailscale, backups of the server and tracking." tab="sync" button="Open the Server page" />
       <BackupsCard />
               </>
             )}
@@ -1068,8 +858,7 @@ export function SettingsPage(props: {
             {g.id === "privacy" && <PrivacySpending />}
             {g.id === "devices" && (
               <>
-      <MobileCard />
-      <DevicesCard version={props.version} />
+      <MovedCard title="Omnex Mobile and your devices" body="Moved to the Server page → Phone and PCs: running phone prompts on this computer, the live link, your devices with Update all, and Code on the server PC." tab="devices" button="Open Phone and PCs" />
               </>
             )}
             {g.id === "updates" && (
