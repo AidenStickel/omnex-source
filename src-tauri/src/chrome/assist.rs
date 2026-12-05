@@ -418,6 +418,16 @@ pub async fn handle(method: &str, p: Value) -> AppResult<Value> {
             changed("settings", json!(st));
             Ok(ext_settings())
         }
+        // 5.11 live sync: claude.ai and ChatGPT conversations read by the extension (chatsync.rs stores them).
+        "sync.conversations" => {
+            let app = super::app().ok_or_else(|| invalid("Omnex is still starting."))?.clone();
+            let source = s(&p, "source");
+            if source != "claude" && source != "chatgpt" {
+                return Err(invalid("Unknown chat source."));
+            }
+            let list = p.get("conversations").cloned().unwrap_or(Value::Null);
+            tauri::async_runtime::spawn_blocking(move || crate::chatsync::import(&app, &source, &list)).await.map_err(|e| invalid(e.to_string()))?
+        }
         "sites.allow" | "sites.block" => {
             let h = safety::host_of(&s(&p, "host"));
             if h.is_empty() {

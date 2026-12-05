@@ -293,6 +293,19 @@ async fn drive(id: &str) -> Result<String, String> {
         Some(x) => x,
         None => {
             let url = start_url(&t.goal).unwrap_or_else(|| "about:blank".into());
+            // Never even load a blocked site before the owner allows it.
+            let st = settings();
+            if let Some(kind) = safety::check_site(&url, &st.allowed, &st.blocked) {
+                let host = safety::host_of(&url);
+                match wait_for(id, Pending { kind: "blocked".into(), text: format!("{host} is blocked ({kind}). Allow this site for browser tasks?"), host: host.clone(), ..Default::default() }).await {
+                    Decision::Allow(_) => with(|s| {
+                        if !s.settings.allowed.contains(&host) {
+                            s.settings.allowed.push(host.clone());
+                        }
+                    }),
+                    Decision::Deny => return Err(format!("Stopped at {host}, a blocked site.")),
+                }
+            }
             let r = bridge::call("tabs.open", json!({"url": url, "background": true, "taskId": id}), 30).await.map_err(|e| e.to_string())?;
             r.get("tabId").and_then(|x| x.as_i64()).ok_or("The browser didn't open a tab.")?
         }
@@ -446,6 +459,7 @@ async fn drive(id: &str) -> Result<String, String> {
                 }
             }
             "back" => bridge::call("page.back", json!({"tabId": tab}), 20).await.map(|_| "went back".to_string()).map_err(|e| e.to_string()),
+            "newtab" if safety::check_site(step.text.trim(), &st.allowed, &st.blocked).is_some() => Err(format!("{} is blocked.", safety::host_of(step.text.trim()))),
             "newtab" => match bridge::call("tabs.open", json!({"url": step.text.trim(), "background": true, "taskId": id}), 30).await {
                 Ok(v) => {
                     if let Some(x) = v.get("tabId").and_then(|x| x.as_i64()) {

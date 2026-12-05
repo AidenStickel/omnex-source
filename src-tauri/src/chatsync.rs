@@ -535,17 +535,25 @@ pub fn chatsync_set(app: AppHandle, source: String, on: bool) -> AppResult<Value
 /// extension sees to send its claude.ai and ChatGPT chats again.
 #[tauri::command]
 pub async fn chatsync_now(app: AppHandle) -> AppResult<Value> {
-    tauri::async_runtime::spawn_blocking(move || {
+    let out: Value = tauri::async_runtime::spawn_blocking(move || {
         let db = app.state::<Db>();
         let now = now_ms();
         db.setting_set(REQUEST_KEY, &now.to_string())?;
         let local = crate::session_sync::run_sync(&app).unwrap_or(0);
         let code = crate::code::live::sync_now();
         let _ = app.emit("omnex://chatsync-request", json!({"at": now}));
-        Ok(json!({"requested": now, "local": local, "code": code}))
+        Ok::<Value, crate::error::AppError>(json!({"requested": now, "local": local, "code": code}))
     })
     .await
-    .map_err(|e| invalid(e.to_string()))?
+    .map_err(|e| invalid(e.to_string()))??;
+    // 5.11: the browser extension reads claude.ai and ChatGPT; ask it to sync now (it answers {conversations}).
+    let mut out = out;
+    if crate::chrome::bridge::connected() {
+        out["browser"] = crate::chrome::bridge::call("sync.now", json!({}), 60).await.unwrap_or_else(|e| json!({"error": e.to_string()}));
+    } else {
+        out["browser"] = json!({"error": "The Omnex browser extension isn't connected, so claude.ai and ChatGPT chats can't be read right now."});
+    }
+    Ok(out)
 }
 
 /// Lets synced chats you deleted come back the next time the extension sends them.

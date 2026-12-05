@@ -1,5 +1,18 @@
 # Changelog
 
+## 5.11.0 (2026-12-05): Omnex in Chrome
+- Omnex in your browser: install the Omnex extension from Omnex (Browser → Setup) into Chrome, Edge, Brave, Arc, Opera or Vivaldi. It talks to Omnex through native messaging, or through a paired local WebSocket if you prefer.
+- Browser tasks: Claude or ChatGPT does tasks in your own browser with your sign-ins, in a purple Omnex tab group. Many tasks run in the background, and every step shows live on the Browser page and in the extension's side panel.
+- Safety first: risky steps (send, post, delete, sign in) wait for your OK. Banks, health portals, government and adult sites stay blocked until you allow them one by one. A purchase shows the item, total and card before you approve it. The AI never types a password: you sign in, or your browser or password manager fills the login.
+- Shortcuts: record a task once, edit the steps, save it as a / shortcut and chain shortcuts into bigger jobs. Schedules run browser tasks at set times, and page watching tells you when a page changes (a price drop, back in stock, a new post).
+- Page tools and writing help: summarize a page or video, ask across several tabs, extract tables to Excel, CSV or Word, and translate a page in place. Select text anywhere to fix, rewrite, shorten or translate it; draft email replies in Gmail and Outlook; fill forms from your profile; type / for Omnex in any text box.
+- Save the web into Omnex: pages and selections go to Notes, highlights come back when you return to a page, browsing memory is there if you turn it on, and the AI can search your browser history.
+- From anywhere: Do it in the browser in AI Chat, browser tools for Claude Code and Codex sessions (open your app, click through it, read console and network logs), and start, watch and approve browser tasks from the phone. Voice in the side panel: push-to-talk, or talk and hear back.
+- Server: one page for everything server related, with Docker and Tailscale run fully inside Omnex. Set them up, sign in, start and stop, see containers, logs, devices and backups, and track the server's health. Five layouts in Settings → Appearance; Tabbed Console is the default.
+- Live sync: your Claude and ChatGPT conversations and your Claude Code and Codex sessions sync into Omnex with every message, so you can read them and carry on in Omnex with the full context.
+- A Refresh button next to the logo (or F5) refreshes everything at once: sync, plan usage, AI status, sessions, installs, the phone link and the browser.
+- The Code page opens with the AI Chat look: the logo, a greeting with your name and the same composer.
+
 ## 5.10.1 (2026-12-04): Skills and connectors per project
 - Skills just for one project: the new plug button on the Code page (also in each environment's menu) opens Skills and connectors. Skills you add there load only in that project's Claude Code and Codex sessions. Your other projects don't see them.
 - Add a skill folder, move one of your own skills into the project, or pick "One project only…" when you install a skill from the skills store. Project skills are kept in Omnex's data folder, so your repository stays untouched.
