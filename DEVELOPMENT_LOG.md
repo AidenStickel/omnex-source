@@ -1,3 +1,10 @@
+## 2026-12-05 — 5.12.0 published on every platform; chat-order fix on main (Claude account 1)
+
+- 5.12.0 is live for Windows, both Macs, Omnex-Mobile.apk 5.12.0+27 and the server kit. latest.json lists windows-x86_64, darwin-aarch64 and darwin-x86_64, all signed.
+- Mac: Apple silicon in tag run 47534194599 failed storage::tests::edit_keeps_versions_and_restore_swaps (storage.rs:1631, versions empty). Cause: begin_exchange timed messages from now_ms() only. Two exchanges in the same millisecond put the second question (t+1) before the first answer (t+2), so message_edit found no answer to keep. Re-ran the failed job on the tag (attempt 2 passed), then scripts\publish-mac.ps1 -Version 5.12.0 -RunId 47534194599. The Mac build has the same code as Windows 5.12.0.
+- Fix on main (678fe1f, not in 5.12.0): begin_exchange starts at max(now, newest message in the chat + 1). New test exchanges_stay_in_order_when_the_clock_does_not_move reproduces it on any machine. Checks: npm run build; cargo test 529 passed (10 ignored); clippy --all-targets clean. Ships with the next release.
+- The C: drive cleanup scan was cancelled by the owner; nothing was deleted.
+
 ## 2026-12-05 — 5.12.0 "Massive Hotfix Update" built, not published yet (Claude account 1)
 
 - Owner: "Yes, fix everything" for the 317 audit findings, then named the release "Massive Hotfix Update". Rules: docs/audit-5.12/FIX-SPEC.md.
