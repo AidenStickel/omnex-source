@@ -2,7 +2,10 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-05: 5.11.0 Omnex in Chrome published, Windows first)
+## Resume here (updated 2026-12-05: 5.11.1 published, Windows first)
+
+**5.11.1 Easier extension install is published** (tag v5.11.1 → 024f0e4; Mac run 47512821528; Windows, both Macs, APK 5.11.1+26 and the server kit): Browser → Setup walks through Developer mode → Load unpacked, because browsers won't open chrome://extensions for other programs. The owner can install the extension from %APPDATA%\com.omnex.app\chrome\extension.
+
 
 **5.11.0 Omnex in Chrome is published** (tag v5.11.0 → 2bf1acc; Windows first, then Omnex-Mobile.apk 5.11.0+25 and the server kit; both Macs from Mac run 47510545941 (main e5ca340, a macOS-only test fix)). The Omnex browser extension (extension/, Browser page, Do it in the browser, Code-session browser tools, phone screen), the Server page with Docker and Tailscale inside Omnex (five looks, Tabbed Console default), live sync of Claude/ChatGPT chats and Code sessions, the Refresh button, and the Code start screen in the Chat look. Release rule from now on: Windows first (memory feedback-windows-first). Next: the owner installs the extension (Browser → Setup → Install, Developer mode, Load unpacked), tries native messaging in real Chrome, and checks claude.ai/ChatGPT sync and the Docker/Tailscale actions on the real server; the owner's picks from docs/Omnex_Page_Layouts.pdf and the 20 feature ideas decide the next update.
 

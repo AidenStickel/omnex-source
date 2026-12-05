@@ -1,3 +1,10 @@
+## 2026-12-05 — Release 5.11.1 "Easier extension install" published, Windows first (Claude account 1)
+
+- Owner: "When pressing the install button for omnex extension it only opens new chrome tab, nothing shows up", then "Yes, publish 5.11.1". Install had copied the extension to %APPDATA%\com.omnex.app\chrome\extension and registered com.omnex.bridge for Chrome (checked read-only); Chrome just refuses chrome://extensions from another program.
+- Fix: Browser → Setup is a guided install (Install copies and shows the folder in Explorer; Copy chrome://extensions per browser; Developer mode; Load unpacked with Copy path; live Connected check). install.rs no longer launches the browser with the page; new openBrowser action; test copies never re-register the native host.
+- Tag v5.11.1 → 024f0e4. Windows first: installer (SHA256 3f469a4fe7460e14…) + .sig + portable, then Omnex-Mobile.apk 5.11.1+26 (SHA256 9732df1afb2c2c3d…) and the server kit; digests match. Mac run 47512821528 (both jobs passed first try); publish-mac.ps1 signed both; latest.json lists windows-x86_64, darwin-aarch64 and darwin-x86_64, all signed, all downloads 200.
+- Checks: npm run build; cargo test 434 passed; clippy clean; the guided Setup rendered on a test copy with no console errors (Install not pressed there).
+
 ## 2026-12-05 — Release 5.11.0 "Omnex in Chrome" published, Windows first (Claude account 1)
 
 - Owner asked for an Omnex browser extension "exactly like the claude chrome extension and more", answered 20 questions (memory omnex-decisions-chrome-extension), then added mid-build: both connection modes, 10 layouts for every page, 20 feature-idea images, 5 Server page designs (all five selectable, Tabbed Console default), the Code page in the Chat look, a Server page with Docker and Tailscale fully inside Omnex, live sync of Claude/ChatGPT chats and Code sessions, and an app-wide Refresh button. "Move on to the next build" + "After you're done, build and publish new update" = publish approval for 5.11. New standing rule: Windows is built and published first; the rest follows (memory feedback-windows-first).
