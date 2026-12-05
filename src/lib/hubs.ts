@@ -18,6 +18,8 @@ export const HUBS: Hub[] = [
   { id: "chat", label: "AI Chat", icon: "✦" },
   // 5.10 (N154): agent coding sessions in your environments.
   { id: "code", label: "Code", icon: "⌨" },
+  // 5.11 (N157–N167): the AI does tasks in your own browser through the Omnex extension.
+  { id: "browser", label: "Browser", icon: "🌐" },
   // 5.9 (N92): every chat from every AI in one list.
   { id: "history", label: "History", icon: "🕘" },
   // 5.6.11: Messages was hidden; 5.7 (N74) gives the spot to the Inbox (everything that needs you).

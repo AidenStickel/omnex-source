@@ -270,6 +270,12 @@ class Hub extends ChangeNotifier {
     return _live!.post('/v1/code', action);
   }
 
+  /// 5.11 (N166): one browser-task action on the PC (see browser.dart). Live link only.
+  Future<dynamic> browser(Map<String, dynamic> action) async {
+    if (!live) throw LiveError('Browser tasks from the phone need the live link: same Wi-Fi or Tailscale.');
+    return _live!.post('/v1/chrome', action);
+  }
+
   String? _stream;
 
   /// Sends a chat message; yields the reply as it grows.

@@ -256,3 +256,15 @@
 .cx-tool-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; }
 .cx-tool-add select.cx-in { width: auto; max-width: 260px; }
 .cx-tools .cx-tgl small { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+
+/* 5.11 (N168): the Code start screen in the AI Chat look (logo, greeting, composer). */
+.cx-home .cx-home-logo { margin: 0 0 14px; }
+.cx-home h1.cx-hello { font-size: 34px; font-weight: 650; letter-spacing: -0.01em; margin: 0; color: var(--x-text); text-align: center; }
+.cx-home .cx-hello-sub { font-size: 16px; color: var(--x-muted); margin: 6px 0 4px; }
+.cx-home > .cx-m { font-size: 12.5px; margin: 0 0 16px; }
+.cx-home .cx-composer { padding: 12px; border-radius: 10px; background: var(--x-surface); border: 1px solid var(--x-line2); }
+.cx-home .cx-composer textarea { height: 70px; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--x-text) 3%, transparent); border: 1px solid var(--x-line); margin-bottom: 10px; box-sizing: border-box; }
+.cx-home .cx-cbar { gap: 6px; }
+.cx-home .cx-cbar .cx-chip { border: 1px solid var(--x-line2); border-radius: 8px; min-height: 32px; }
+.cx-home .cx-send { width: 44px; height: 44px; border-radius: 6px; background: #5b3aa0; color: #fff; }
+.cx-home .cx-send:disabled { opacity: 0.55; }

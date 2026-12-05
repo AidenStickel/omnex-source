@@ -365,6 +365,13 @@ async fn code_action(Json(action): Json<Value>) -> Response {
     }
 }
 
+async fn chrome_action(Json(action): Json<Value>) -> Response {
+    match crate::chrome::dispatch(action, true).await {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(e),
+    }
+}
+
 pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
     let db = app.state::<Db>();
     let want = enabled(&db);
@@ -398,6 +405,8 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
             .route("/v1/chat/cancel", post(cancel))
             // 5.10 (N150, N151): Code sessions from the phone and from other PCs.
             .route("/v1/code", post(code_action))
+            // 5.11: browser tasks from the phone (list, start, approve, stop).
+            .route("/v1/chrome", post(chrome_action))
             .layer(middleware::from_fn_with_state(link.clone(), guard))
             .with_state(link);
         let handle = axum_server::Handle::new();

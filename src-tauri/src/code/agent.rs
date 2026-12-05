@@ -79,6 +79,8 @@ pub struct Spec {
     pub codex_config: Vec<String>,
     /// 5.10.1: extra Codex skills roots (the environment's own skills).
     pub skill_roots: Vec<String>,
+    /// 5.11: Claude Code `--mcp-config` (the Omnex browser tools).
+    pub mcp_config: Option<String>,
 }
 
 /// What the process reports. `Event` values are stored in the session's log.
@@ -199,6 +201,9 @@ pub fn claude_args(s: &Spec) -> Vec<String> {
     }
     for d in &s.add_dirs {
         a.extend(["--add-dir".into(), d.clone()]);
+    }
+    if let Some(m) = &s.mcp_config {
+        a.extend(["--mcp-config".into(), m.clone()]);
     }
     if !s.deny.is_empty() {
         a.push("--disallowedTools".into());
@@ -863,6 +868,7 @@ mod tests {
             deny: vec![],
             codex_config: vec![],
             skill_roots: vec![],
+            mcp_config: None,
         }
     }
 

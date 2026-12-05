@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLook } from "../../lib/looks";
 import { MENUS } from "../../lib/looks";
 import { GlassRing } from "../GlassRing";
+import { RefreshButton } from "../RefreshButton";
 import { FloatingMenu, goPage, MenuBody, MenuButton } from "./MainMenu";
 import { Ico } from "./Ico";
 import type { Page } from "../Sidebar";
@@ -50,22 +51,23 @@ export function SidePanel(props: { page: "chat" | "code"; actions: ReactNode; ch
             <GlassRing size={24} />
             <b className="cx-brandname">Omnex</b>
             <span className="cx-sp" />
+            <RefreshButton className="cx-ib cx-refresh" />
             <div className="cx-icsw">{sw("chat", "Chat", "chat")}{sw("code", "Code", "code")}</div>
           </div>
         );
       case "segmented":
         return (
           <>
-            <div className="cx-brand"><GlassRing size={24} /><b>Omnex</b></div>
+            <div className="cx-brand"><GlassRing size={24} /><b>Omnex</b><span className="cx-sp" /><RefreshButton className="cx-ib cx-refresh" /></div>
             <div className="cx-seg">{sw("chat", "Chat", "chat")}{sw("code", "Code", "code")}</div>
           </>
         );
       case "pills":
         return (
-          <div className="cx-brand"><GlassRing size={24} /><b>Omnex</b><span className="cx-sp" /><div className="cx-pills">{sw("chat", "Chat", "chat")}{sw("code", "Code", "code")}</div></div>
+          <div className="cx-brand"><GlassRing size={24} /><b>Omnex</b><span className="cx-sp" /><RefreshButton className="cx-ib cx-refresh" /><div className="cx-pills">{sw("chat", "Chat", "chat")}{sw("code", "Code", "code")}</div></div>
         );
       default:
-        return <div className="cx-brand"><b className="cx-ttl">{props.page === "code" ? "Code" : "Chat"}</b><span className="cx-sp" /></div>;
+        return <div className="cx-brand"><b className="cx-ttl">{props.page === "code" ? "Code" : "Chat"}</b><span className="cx-sp" /><RefreshButton className="cx-ib cx-refresh" /></div>;
     }
   };
   const showBtn = look.switch !== "rail" && look.switch !== "bottom";

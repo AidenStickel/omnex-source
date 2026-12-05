@@ -1,4 +1,5 @@
 import { GlassRing } from "./GlassRing";
+import { RefreshButton } from "./RefreshButton";
 import { NotifyButtons } from "./NotifyButtons";
 import { useState } from "react";
 import { ALWAYS_SHOWN, arrangeHubs, hiddenSet, HUBS, NEWS_HUB, visibleHubs } from "../lib/hubs";
@@ -11,6 +12,7 @@ export type Page =
   | "overview"
   | "chat"
   | "code"
+  | "browser"
   | "multi"
   | "messages"
   | "inbox"
@@ -213,6 +215,7 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
               <div className="brand-name">OMNEX</div>
               <div className="brand-sub">v{props.version}</div>
             </div>
+            <RefreshButton className="brand-refresh" size={18} />
             {/* 5.6.11: a big collapse button right of the logo (owner). */}
             {props.onToggleCollapse && (
               <button className="brand-collapse" onClick={props.onToggleCollapse} title="Collapse the menu to icons (Ctrl+B)" aria-label="Collapse menu">

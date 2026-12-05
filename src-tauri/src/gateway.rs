@@ -1105,6 +1105,27 @@ pub async fn one_shot_detailed(
     user_text: &str,
     allow_sensitive: bool,
 ) -> Result<OneShot, CallError> {
+    one_shot_inner(app, conversation_id, provider_id, model, system, user_text, allow_sensitive, vec![]).await
+}
+
+/// 5.11: a one-shot request with pictures (browser tasks send a screenshot when the AI asks to look).
+/// Same policy checks as `one_shot`.
+pub async fn one_shot_images(app: &AppHandle, provider_id: &str, model: &str, system: &str, user_text: &str, images: Vec<ImagePart>) -> AppResult<String> {
+    let r = one_shot_inner(app, "", provider_id, model, Some(system), user_text, false, images).await.map_err(|e| AppError::Invalid(e.message()))?;
+    Ok(r.text)
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn one_shot_inner(
+    app: &AppHandle,
+    conversation_id: &str,
+    provider_id: &str,
+    model: &str,
+    system: Option<&str>,
+    user_text: &str,
+    allow_sensitive: bool,
+    images: Vec<ImagePart>,
+) -> Result<OneShot, CallError> {
     let _account_guard=crate::accounts::request_guard();
     let db = app.state::<Db>();
     let pol = |m: &str| CallError::Policy(m.to_string());
@@ -1142,7 +1163,7 @@ pub async fn one_shot_detailed(
     let req = ChatRequest {
         model: model.into(),
         system: system.filter(|s| !s.trim().is_empty()).map(str::to_string),
-        messages: vec![ChatMessage { role: Role::User, text: user_text.into(), images: vec![] }],
+        messages: vec![ChatMessage { role: Role::User, text: user_text.into(), images }],
         max_tokens: max_output(d, model).min(4_096).max(if d.api == providers::Api::Anthropic { 4_096 } else { 0 }),
         session: None,
         thinking: String::new(),

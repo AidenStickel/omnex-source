@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'agents.dart';
+import 'browser.dart';
 import 'code.dart';
 import 'omnex_api.dart';
 import 'pc.dart';
@@ -137,6 +138,13 @@ class _HomeTabState extends State<HomeTab> {
           onPressed: () => hub.advanced ? widget.onGo(6) : Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CodeScreen())),
           icon: const Icon(Icons.code),
           label: const Text('Code sessions'),
+        ),
+        // 5.11 (N166): browser tasks on your PC through the Omnex extension.
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BrowserScreen())),
+          icon: const Icon(Icons.travel_explore),
+          label: const Text('Browser tasks'),
         ),
         if (limits.isNotEmpty) ...[
           const SectionTitle('Usage limits'),

@@ -1,4 +1,8 @@
 mod studio;
+// 5.11: the Omnex browser extension (Chrome, Edge, Brave, Arc, Opera, Vivaldi).
+mod chrome;
+// 5.11: the app-wide Refresh button.
+mod refresh;
 mod artifacts;
 mod approvals;
 mod mcp;
@@ -98,6 +102,15 @@ use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // 5.11: when a browser starts Omnex as its native messaging host, or Claude Code / Codex start it as an
+    // MCP server, run only the relay (no window) and exit.
+    let args: Vec<String> = std::env::args().collect();
+    if args.iter().skip(1).any(|a| a == "--chrome-host" || a.starts_with("chrome-extension://")) {
+        std::process::exit(chrome::bridge::run_native_host());
+    }
+    if args.iter().skip(1).any(|a| a == "--chrome-mcp") {
+        std::process::exit(chrome::bridge::run_mcp());
+    }
     channels::mark_launch();
     tauri::Builder::default()
         // 5.8 (N54): artifact previews, served with their own strict security policy (artifacts.rs).
@@ -154,6 +167,8 @@ pub fn run() {
             office::start(app.handle().clone());
             // 5.10: Code page environments and agent sessions.
             code::init(app.handle());
+            // 5.11: the browser extension bridge, browser tasks, schedules and page watching.
+            chrome::init(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -285,7 +300,7 @@ pub fn run() {
             desktop::app_location_warning,
             desktop::move_to_applications,
             desktop::open_releases_page,
-            code::code_call, code::remote::code_remote, code::remote::code_hosts,
+            code::code_call, chrome::chrome_call, refresh::refresh_all, code::remote::code_remote, code::remote::code_hosts,
             desktop::open_support_page, desktop::support_options, desktop::feedback_send,
             desktop::app_quit,
             providers::tuning::local_tuning_get,

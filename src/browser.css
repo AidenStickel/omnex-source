@@ -1,0 +1,45 @@
+/* 5.11 Omnex in Chrome: the Browser page (src/pages/BrowserPage.tsx). Theme variables only. */
+.browser-page { max-width: 1100px; margin: 0 auto; padding: 16px 24px 48px; display: flex; flex-direction: column; gap: 12px; }
+.browser-page h2 { margin: 0; }
+.browser-page h3 { margin: 4px 0 8px; font-size: 15px; }
+.browser-page h4 { margin: 16px 0 4px; font-size: 13px; }
+.br-head { gap: 8px; align-items: center; position: sticky; top: 0; background: var(--bg); padding: 8px 0; z-index: 2; }
+.br-goal-in { width: 100%; margin: 8px 0; resize: vertical; }
+.br-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--border); white-space: nowrap; }
+.br-pill-running, .br-pill-queued { color: var(--accent-soft); border-color: var(--accent-soft); }
+.br-pill-waiting { color: var(--warn); border-color: var(--warn); }
+.br-pill-done { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 60%, transparent); }
+.br-pill-failed, .br-pill-stopped { color: var(--text-muted); }
+.br-task { display: flex; flex-direction: column; gap: 8px; }
+.br-task .row { gap: 8px; align-items: center; }
+.br-goal { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-waiting { border-color: var(--warn); }
+.br-pending { border: 1px solid var(--warn); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; background: color-mix(in srgb, var(--warn) 7%, transparent); }
+.br-pending p { margin: 0; }
+.br-pending.br-buy { border-color: var(--accent-soft); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.br-buy { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; }
+.br-result { margin: 0; white-space: pre-wrap; line-height: 1.45; }
+.br-bad { color: var(--danger); }
+.br-last { margin: 0; }
+.br-steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.br-steps li.row { gap: 8px; }
+.br-act { font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 1px 6px; border-radius: 6px; background: var(--bg-elev-2); color: var(--accent-soft); }
+.br-shot { display: block; margin-top: 6px; max-width: 220px; border-radius: 8px; border: 1px solid var(--border); cursor: zoom-in; }
+.br-shot-big { max-width: 100%; cursor: zoom-out; }
+.br-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; }
+.br-row { padding: 6px 0; border-bottom: 1px solid var(--border); gap: 8px; align-items: center; }
+.br-radio { display: flex; align-items: baseline; gap: 6px; padding: 4px 0; }
+.br-code { font-size: 22px; letter-spacing: 4px; padding: 4px 12px; border: 1px dashed var(--accent-soft); border-radius: 8px; }
+.br-howto { margin: 0 0 8px; padding-left: 20px; line-height: 1.6; }
+.br-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px 12px; }
+.br-field { display: flex; flex-direction: column; gap: 4px; }
+.br-edit { display: flex; flex-direction: column; gap: 8px; }
+/* 5.11: the app-wide Refresh button (App.tsx). */
+.refresh-all { position: relative; }
+.refresh-all.spinning svg, .refresh-all.spinning .refresh-ico { animation: omx-spin 0.9s linear infinite; }
+@keyframes omx-spin { to { transform: rotate(360deg); } }
+.brand-refresh, .cx-refresh { display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; }
+.brand-refresh:hover, .cx-refresh:hover { background: var(--bg-elev-2); color: var(--text); }
+.cx .cx-refresh { color: var(--x-muted, var(--text-muted)); }
+.chat-browser-task { max-width: 820px; margin: 0 auto 8px; width: calc(100% - 32px); }
+.chat-browser-task .card { margin: 0; }

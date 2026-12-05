@@ -198,6 +198,7 @@ export function NotificationCenter(props: { avatar?: string | null; name?: strin
     if (n.kind === "update") go("settings");
     else if (n.kind.startsWith("usage")) go("usage");
     else if (n.kind === "task") go("automation");
+    else if (n.kind.startsWith("chrome")) go("browser");
     setOpen(false);
   };
 

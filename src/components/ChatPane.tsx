@@ -1,6 +1,8 @@
 // One chat surface. The Chat page shows one or two of these side by side;
 // each pane has its own conversation, model and stream.
 
+import { TaskCard } from "../pages/BrowserPage";
+import { chromeCall, onBrowserChanged, type BrowserTask } from "../lib/chrome";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { VoiceMode } from "./VoiceMode";
 import { ArtifactPanel, CanvasPanel, ChatMarkdown, LIGHTBOX, MemorySuggest, StylePicker, ThinkingPicker, VersionNav, findArtifacts, openLightbox, splitFollowups } from "./ChatExtras";
@@ -320,6 +322,18 @@ export function ChatPane(props: {
   }, [pending]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // 5.11 (N166): "Do it in the browser" hands the message to a browser task; its live card shows above the composer.
+  const [browserTask, setBrowserTask] = useState<BrowserTask | null>(null);
+  useEffect(() => {
+    if (!browserTask) return;
+    const un = onBrowserChanged((what, data) => { if (what === "task" && (data as BrowserTask)?.id === browserTask.id) setBrowserTask(data as BrowserTask); });
+    return () => { void un.then((f) => f()); };
+  }, [browserTask?.id]);
+  const runInBrowser = () => {
+    const goal = input.trim();
+    if (!goal) return;
+    void chromeCall<BrowserTask>({ type: "taskStart", goal, source: "chat" }).then((t) => { setBrowserTask(t); setInput(""); }).catch((e) => setNotice(errorText(e)));
+  };
   const [streamId, setStreamId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   // 5.6: research the web for this message and cite the sources.
@@ -1374,6 +1388,12 @@ export function ChatPane(props: {
         </div>
       )}
       {dropping && <div className="drop-hint" aria-hidden>Drop files or folders to attach them</div>}
+      {browserTask && (
+        <div className="chat-browser-task">
+          <TaskCard t={browserTask} onMsg={(m) => setNotice(m)} />
+          {!["running", "waiting", "queued"].includes(browserTask.status) && <button className="link-btn small" onClick={() => setBrowserTask(null)}>Hide</button>}
+        </div>
+      )}
       <div className="composer cp-box">
         <SlashMenu input={input} onPick={(cmd) => setInput(`${cmd} `)} />
         <textarea
@@ -1426,6 +1446,9 @@ export function ChatPane(props: {
           {["ollama", "lmstudio", "llamacpp", "jan", "gpt4all", "local-openai"].includes(providerId) && <LocalTuningButton />}
           <button className={"btn btn-ghost" + (imageOn ? " btn-active" : "")} onClick={() => setImageOn((v) => !v)} disabled={busy} aria-pressed={imageOn} title={imageOn ? "Image on: your next message makes a picture (local engine first). Click to turn off." : "Make an image from your next message"} aria-label="Image">
             🖼{imageOn ? " Image" : ""}
+          </button>
+          <button className="btn btn-ghost" onClick={runInBrowser} disabled={busy || !input.trim()} title="Do it in the browser: Claude or ChatGPT does this in your own Chrome or Edge through the Omnex extension, and asks before risky steps" aria-label="Do it in the browser">
+            🧭
           </button>
           {props.onToggleSendBoth && (
             <button

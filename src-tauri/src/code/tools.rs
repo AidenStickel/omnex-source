@@ -89,6 +89,8 @@ pub struct Launch {
     pub codex_config: Vec<String>,
     /// Codex extra skills roots.
     pub skill_roots: Vec<String>,
+    /// 5.11: Claude Code `--mcp-config` file with the Omnex browser tools.
+    pub mcp_config: Option<String>,
 }
 
 /// Builds the flags from what is turned off, the project skills folder (when it has skills) and the
@@ -121,7 +123,34 @@ pub fn launch(env: &Environment, codex_home: Option<&str>) -> Launch {
     let project = root(&env.id).ok().filter(|r| !list_skills(&r.join(".claude").join("skills")).is_empty());
     let cfg_path = codex_home.map(PathBuf::from).or_else(|| home().map(|h| h.join(".codex"))).map(|h| h.join("config.toml"));
     let cfg = cfg_path.and_then(|p| std::fs::read_to_string(p).ok()).unwrap_or_default();
-    flags(&env.skills_off, &env.connectors_off, project.as_deref(), &cfg)
+    let mut l = flags(&env.skills_off, &env.connectors_off, project.as_deref(), &cfg);
+    // 5.11: the Omnex browser tools (a connector the owner can turn off per environment).
+    if crate::chrome::settings().code_tools
+        && !env.connectors_off.iter().any(|c| c == BROWSER_TOOLS)
+        && let Ok(exe) = std::env::current_exe()
+    {
+        let (cfg_file, codex) = browser_tools(&exe);
+        if let Ok(d) = crate::chrome::dir() {
+            let p = d.join("mcp.json");
+            if std::fs::write(&p, cfg_file.to_string()).is_ok() {
+                l.mcp_config = Some(p.display().to_string());
+            }
+        }
+        l.codex_config.extend(codex);
+    }
+    l
+}
+
+/// The connector name of the Omnex browser tools.
+pub const BROWSER_TOOLS: &str = "omnex_chrome";
+
+/// The MCP config for Claude Code and the overrides for Codex that start `omnex.exe --chrome-mcp` (pure, for tests).
+pub fn browser_tools(exe: &Path) -> (Value, Vec<String>) {
+    let p = exe.display().to_string();
+    let cfg = json!({"mcpServers": {BROWSER_TOOLS: {"command": p, "args": ["--chrome-mcp"]}}});
+    // TOML literal strings ('...') keep Windows backslashes as they are.
+    let codex = vec![format!("mcp_servers.{BROWSER_TOOLS}.command='{}'", p.replace('\'', "")), format!("mcp_servers.{BROWSER_TOOLS}.args=[\"--chrome-mcp\"]")];
+    (cfg, codex)
 }
 
 /// Copies a skill folder: no links, no build or git folders, and size limits.
@@ -200,6 +229,7 @@ pub fn state(env_id: &str) -> AppResult<Value> {
         .unwrap_or_default()
         .into_iter()
         .map(|k| json!({"name": k.name, "kind": k.kind, "on": !e.connectors_off.contains(&k.name)}))
+        .chain(std::iter::once(json!({"name": BROWSER_TOOLS, "kind": "Omnex browser tools (your Chrome or Edge)", "on": !e.connectors_off.iter().any(|c| c == BROWSER_TOOLS)})))
         .collect();
     let skills: Vec<Value> = user_skills()
         .into_iter()
@@ -335,5 +365,14 @@ mod tests {
         assert!(!dest.join("node_modules").exists());
         let _ = std::fs::remove_dir_all(&base);
         let _ = std::fs::remove_dir_all(&dest);
+    }
+
+    #[test]
+    fn browser_tools_reach_both_agents() {
+        let (cfg, codex) = browser_tools(Path::new(r"C:AppsOmnexomnex.exe"));
+        assert_eq!(cfg["mcpServers"][BROWSER_TOOLS]["args"], json!(["--chrome-mcp"]));
+        assert_eq!(cfg["mcpServers"][BROWSER_TOOLS]["command"], r"C:AppsOmnexomnex.exe");
+        assert_eq!(codex[0], r"mcp_servers.omnex_chrome.command='C:AppsOmnexomnex.exe'");
+        assert_eq!(codex[1], "mcp_servers.omnex_chrome.args=[\"--chrome-mcp\"]");
     }
 }

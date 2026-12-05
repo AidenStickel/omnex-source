@@ -1,6 +1,8 @@
 // 5.10 Coding cockpit (N143–N156): the Code page. Its own page next to Chat, with the same side panel
 // (Settings → Appearance picks the look and the menu; default look 7 Split Panel with menu 10 Icon
 // launcher). Environments are local folders; each session is Claude Code or Codex in its own worktree.
+import { GlassRing } from "../components/GlassRing";
+import { useGreeting } from "../lib/greeting";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { agentName, codeCall, OPEN_CODE_SESSION, stateOf, useCodeState, type Environment, type ExternalSession, type Host, type Mode, type Session, type Snapshot } from "../lib/code";
@@ -46,6 +48,7 @@ function Board({ snap, onOpen }: { snap: Snapshot; onOpen: (id: string) => void 
 
 export function CodePage() {
   const look = useLook();
+  const greeting = useGreeting();
   const hosts = useHosts();
   const [host, setHost] = useState<Host>("local");
   const { state: snap, error, reload } = useCodeState(host);
@@ -219,7 +222,10 @@ export function CodePage() {
     );
     return (
       <div className="cx-home">
-        <h1>What should we build?</h1>
+        {/* 5.11 (N168): the AI Chat start screen look, carried over. */}
+        <GlassRing size={92} glow animated className="chat-start-logo cx-home-logo" />
+        <h1 className="cx-hello">{greeting}</h1>
+        <p className="cx-hello-sub">What should we work on today?</p>
         <p className="cx-m">{env ? <>Working in <b>{env.name}</b>{env.folders[0] ? <> · <code>{env.folders[0]}</code></> : null}</> : "Pick an environment, then describe the task."}</p>
         {look.picker === "home" && <div className="cx-home-pk">{picker("home", true)}</div>}
         {err && <p className="cx-err">{err}</p>}

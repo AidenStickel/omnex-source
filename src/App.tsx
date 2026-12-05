@@ -10,6 +10,9 @@ import { center, NAVIGATE, requestOpenConversation } from "./lib/api";
 import { useUpdater } from "./lib/useUpdater";
 import { ChatPage } from "./pages/ChatPage";
 import { CodePage } from "./pages/CodePage";
+import { BrowserPage } from "./pages/BrowserPage";
+import { refreshEverything, REFRESH_DONE } from "./components/RefreshButton";
+import "./browser.css";
 import { ConnectionsPage } from "./pages/ConnectionsPage";
 import { DeveloperPage } from "./pages/DeveloperPage";
 import { OverviewPage } from "./pages/OverviewPage";
@@ -73,6 +76,15 @@ import { account, SYNC_CHANGED, type AuthStatus } from "./lib/account";
 const SECONDARY = new URLSearchParams(window.location.search).get("window") === "secondary";
 
 export default function App() {
+  // 5.11: the app-wide Refresh button (and F5) reloads every page after the backend refreshed everything.
+  const [refreshKey, setRefreshKey] = useState(0);
+  useEffect(() => {
+    const done = () => setRefreshKey((k) => k + 1);
+    const key = (e: KeyboardEvent) => { if (e.key === "F5" && !e.ctrlKey) { e.preventDefault(); void refreshEverything(); } };
+    window.addEventListener(REFRESH_DONE, done);
+    window.addEventListener("keydown", key);
+    return () => { window.removeEventListener(REFRESH_DONE, done); window.removeEventListener("keydown", key); };
+  }, []);
   const { settings, loaded, set } = useSettings();
   const [page, setPage] = useState<Page>(SECONDARY ? "chat" : "overview");
   // 5.6.11 hid Messages; 5.7 (N74) sends any old link to it to the Inbox.
@@ -399,7 +411,7 @@ export default function App() {
         ) : ownPanel ? null : (
           <Sidebar {...navProps} variant={railNow ? "rail" : "full"} onToggleCollapse={layout === "sidebar" || layout === "rail" ? (page === "chat" ? () => setChatMenuOpen((o) => !o) : toggleMenu) : undefined} />
         )}
-        <main className={"content" + (BANNER_PAGES.includes(page) ? " banner-on" : "")}>
+        <main key={refreshKey} className={"content" + (BANNER_PAGES.includes(page) ? " banner-on" : "")}>
           {/* 5.7 (N123): shown while a switched version runs on its test data. */}
           <TestCopyBanner />
           {!SECONDARY && <NotificationCenter avatar={profile?.avatar} name={profile?.name || profile?.email} />}
@@ -472,6 +484,11 @@ export default function App() {
           {codeSeen && (
             <div hidden={page !== "code"} className="code-host">
               <CodePage />
+            </div>
+          )}
+          {page === "browser" && (
+            <div className="hub-body hub-scroll">
+              <BrowserPage />
             </div>
           )}
           {page === "projects" && <ProjectsPage onOpenChat={() => setPage("chat")} />}

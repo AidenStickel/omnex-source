@@ -174,6 +174,7 @@ fn launch(id: &str, first: Option<&str>) -> AppResult<()> {
         deny: extra.deny,
         codex_config: extra.codex_config,
         skill_roots: extra.skill_roots,
+        mcp_config: extra.mcp_config,
     };
     let sid = id.to_string();
     let on: agent::OnOut = Arc::new(move |o| on_out(&sid, o));
