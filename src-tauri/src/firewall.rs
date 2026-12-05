@@ -98,6 +98,24 @@ pub fn scan(text: &str) -> Vec<Finding> {
     out
 }
 
+/// 5.12: where each finding sits in `text` (byte start, end, kind), sorted and never overlapping.
+/// Lets a caller swap findings for numbered placeholders and put them back later (browser tasks).
+pub fn spans(text: &str) -> Vec<(usize, usize, &'static str)> {
+    let mut all: Vec<(usize, usize, &'static str)> = rules()
+        .iter()
+        .flat_map(|r| r.re.find_iter(text).filter(|m| (r.check)(m.as_str())).map(|m| (m.start(), m.end(), r.kind)).collect::<Vec<_>>())
+        .collect();
+    // Earliest first, the longest match winning a tie (a card number over the phone number inside it).
+    all.sort_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)));
+    let mut out: Vec<(usize, usize, &'static str)> = Vec::new();
+    for s in all {
+        if out.last().is_none_or(|l| s.0 >= l.1) {
+            out.push(s);
+        }
+    }
+    out
+}
+
 /// Replaces every finding in `text` with a placeholder like [EMAIL].
 pub fn redact(text: &str) -> String {
     let mut s = text.to_string();
