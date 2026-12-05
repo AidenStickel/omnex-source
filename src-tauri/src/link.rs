@@ -142,12 +142,6 @@ fn addresses() -> Vec<Value> {
     out
 }
 
-/// Host name of the owner's sync server (for example desktop-x.tailnet.ts.net).
-pub fn server_host(app: &AppHandle) -> Option<String> {
-    let (url, _, _) = crate::cloud::link_identity(app)?;
-    reqwest::Url::parse(&url).ok()?.host_str().map(str::to_string)
-}
-
 fn port(db: &Db) -> u16 {
     db.setting_get(PORT_SETTING).ok().flatten().and_then(|v| v.parse().ok()).filter(|p| *p >= 1024).unwrap_or(DEFAULT_PORT)
 }
