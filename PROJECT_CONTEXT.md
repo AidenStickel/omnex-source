@@ -2,7 +2,11 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-04: 5.10.1 published)
+## Resume here (updated 2026-12-05: 5.11.0 Omnex in Chrome published, Windows first)
+
+**5.11.0 Omnex in Chrome is published** (tag v5.11.0 → 2bf1acc; Windows first, then Omnex-Mobile.apk 5.11.0+25 and the server kit; both Macs from Mac run 47510545941 (main e5ca340, a macOS-only test fix)). The Omnex browser extension (extension/, Browser page, Do it in the browser, Code-session browser tools, phone screen), the Server page with Docker and Tailscale inside Omnex (five looks, Tabbed Console default), live sync of Claude/ChatGPT chats and Code sessions, the Refresh button, and the Code start screen in the Chat look. Release rule from now on: Windows first (memory feedback-windows-first). Next: the owner installs the extension (Browser → Setup → Install, Developer mode, Load unpacked), tries native messaging in real Chrome, and checks claude.ai/ChatGPT sync and the Docker/Tailscale actions on the real server; the owner's picks from docs/Omnex_Page_Layouts.pdf and the 20 feature ideas decide the next update.
+
+### Earlier: 5.10.1 (2026-12-04)
 
 **5.10.1 Skills and connectors per project is published** (tag v5.10.1 → 90c7ec6; Mac run 47494918510; Windows, both Macs, Omnex-Mobile.apk 5.10.1+24 and the server kit). Skills and connectors per environment (src-tauri/src/code/tools.rs, the plug panel on the Code page, "One project only…" in the skills store). Plan task 5 (pull request with a failing check fixed by the agent) passed live on the private scratch repo AidenStickel/omnex-pr-check, which still exists (the gh token can't delete repos). Coding score: 8.9 proven live, 9.1 if the phone-only and server-PC parts work. Next: the owner tries coding from the phone (task 7), a session on the server PC and connectors off with a real connector; optional: add 5.10.1 to the public README (owner's OK). Then 6.0 Platform and intelligence.
 

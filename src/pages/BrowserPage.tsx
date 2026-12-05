@@ -238,24 +238,42 @@ function SetupTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
   const prof = (k: string, label: string) => (
     <label className="small br-field">{label}<input className="input" value={s.profile?.[k] ?? ""} onChange={(e) => setS({ ...s, profile: { ...s.profile, [k]: e.target.value } })} onBlur={() => save(s)} aria-label={label} /></label>
   );
-  const install = (browser?: string) => void chromeCall<{ folder: string; registered: string[]; opened: string | null }>({ type: "install", browser }).then((r) => props.onMsg(`Copied the extension to ${r.folder}. Registered with ${r.registered.join(", ") || "no browser"}.${r.opened ? ` ${r.opened} opened its extensions page.` : ""}`)).catch((e) => props.onMsg(errorText(e)));
+  const [browser, setBrowser] = useState<"Chrome" | "Edge" | "Brave" | "Vivaldi" | "Opera">("Chrome");
+  const [copied, setCopied] = useState("");
+  const [done, setDone] = useState<{ folder: string; registered: string[] } | null>(null);
+  const page = browser === "Edge" ? "edge://extensions" : browser === "Brave" ? "brave://extensions" : browser === "Vivaldi" ? "vivaldi://extensions" : browser === "Opera" ? "opera://extensions" : "chrome://extensions";
+  const folder = done?.folder ?? st.install.folder ?? "";
+  const copy = (what: string, text: string) => { void navigator.clipboard.writeText(text).then(() => { setCopied(what); window.setTimeout(() => setCopied(""), 2500); }).catch(() => props.onMsg("Couldn't copy; select the text and press Ctrl+C.")); };
+  const install = () => void chromeCall<{ folder: string; registered: string[] }>({ type: "install", browser }).then((r) => setDone({ folder: r.folder, registered: r.registered })).catch((e) => props.onMsg(errorText(e)));
+  const connected = st.browsers.length > 0;
   return (
     <>
       <div className="card">
-        <h3>Install the Omnex extension</h3>
+        <div className="row"><h3 className="grow">Install the Omnex extension</h3>{connected ? <span className="br-pill br-pill-done">● Connected: {st.browsers.map((x) => x.browser).join(", ")}</span> : <span className="br-pill br-pill-waiting">Not connected yet</span>}</div>
         {st.install.serverError && <p className="br-bad small">{st.install.serverError}</p>}
-        <ol className="small br-howto">
-          <li>Press Install. Omnex copies the extension and links it to this app for Chrome, Edge, Brave, Arc, Opera and Vivaldi.</li>
-          <li>On the extensions page that opens, turn on <b>Developer mode</b> (top right).</li>
-          <li>Choose <b>Load unpacked</b> and pick the folder below. Pin Omnex to the toolbar.</li>
-        </ol>
-        <p className="small mono">{st.install.folder ?? "…"}{st.install.installed ? ` · version ${st.install.version}` : " · not copied yet"}</p>
+        <p className="muted small">The extension isn't in a store, so the browser needs one manual step the first time. Omnex does the rest, and later updates arrive with Omnex by themselves.</p>
         <div className="row wrap">
-          <button className="btn btn-primary" onClick={() => install()}>Install</button>
-          <button className="btn btn-sm" onClick={() => install("Chrome")}>Chrome</button>
-          <button className="btn btn-sm" onClick={() => install("Edge")}>Edge</button>
-          <button className="btn btn-sm btn-ghost" onClick={() => void chromeCall({ type: "openFolder" }).catch((e) => props.onMsg(errorText(e)))}>Open folder</button>
+          <span className="small">Browser:</span>
+          {(["Chrome", "Edge", "Brave", "Vivaldi", "Opera"] as const).map((x) => <button key={x} className={"btn btn-sm" + (browser === x ? " btn-primary" : " btn-ghost")} onClick={() => setBrowser(x)}>{x}</button>)}
         </div>
+        <ol className="br-steps br-guide">
+          <li className={done || st.install.installed ? "br-ok" : ""}>
+            <b>Copy the extension into place.</b> <button className="btn btn-sm btn-primary" onClick={install}>{done || st.install.installed ? "Install again" : "Install"}</button>
+            {(done || st.install.installed) && <div className="small muted">Copied (version {st.install.version ?? st.install.shipped}){done ? ` and linked to ${done.registered.join(", ") || "no browser"}` : ""}. The folder is open in Explorer.</div>}
+          </li>
+          <li>
+            <b>Open {browser}'s extensions page.</b> Paste this into {browser}'s address bar and press Enter (browsers only open it when you type or paste it):
+            <div className="row wrap"><code className="br-copy">{page}</code><button className="btn btn-sm" onClick={() => copy("page", page)}>{copied === "page" ? "Copied ✓" : "Copy"}</button><button className="btn btn-sm btn-ghost" onClick={() => void chromeCall({ type: "openBrowser", browser }).catch((e) => props.onMsg(errorText(e)))}>Open {browser}</button></div>
+          </li>
+          <li><b>Turn on Developer mode</b> (the switch in the top right corner of that page).</li>
+          <li>
+            <b>Click Load unpacked and choose this folder</b> (paste the path into the folder box), or drag the folder from Explorer onto the page:
+            <div className="row wrap"><code className="br-copy">{folder || "…"}</code><button className="btn btn-sm" disabled={!folder} onClick={() => copy("folder", folder)}>{copied === "folder" ? "Copied ✓" : "Copy path"}</button><button className="btn btn-sm btn-ghost" onClick={() => void chromeCall({ type: "openFolder" }).catch((e) => props.onMsg(errorText(e)))}>Show folder</button></div>
+          </li>
+          <li className={connected ? "br-ok" : ""}>
+            <b>Pin Omnex</b> (the puzzle icon → pin) and open it. {connected ? <span className="br-ok-t">It's connected. You're done.</span> : <span className="muted">This turns green by itself when the extension connects.</span>}
+          </li>
+        </ol>
       </div>
       <div className="card">
         <h3>Connection</h3>

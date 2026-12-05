@@ -1,5 +1,13 @@
 # Changelog
 
+## 5.11.1 (2026-12-05): Easier extension install
+- Browser → Setup now walks you through installing the extension: Install copies it and shows its folder, then you paste chrome://extensions into the address bar, turn on Developer mode and choose Load unpacked (Copy path fills in the folder). A check turns green the moment the extension connects.
+- Pick Chrome, Edge, Brave, Vivaldi or Opera to see that browser's own steps.
+
+Fixes:
+- Install no longer opens an empty browser tab. Browsers don't let other programs open their extensions page, so Omnex shows you where to paste it.
+- A test copy of Omnex never takes the browser helper away from your installed Omnex.
+
 ## 5.11.0 (2026-12-05): Omnex in Chrome
 - Omnex in your browser: install the Omnex extension from Omnex (Browser → Setup) into Chrome, Edge, Brave, Arc, Opera or Vivaldi. It talks to Omnex through native messaging, or through a paired local WebSocket if you prefer.
 - Browser tasks: Claude or ChatGPT does tasks in your own browser with your sign-ins, in a purple Omnex tab group. Many tasks run in the background, and every step shows live on the Browser page and in the extension's side panel.

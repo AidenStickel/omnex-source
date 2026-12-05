@@ -85,6 +85,10 @@ fn refresh() -> AppResult<PathBuf> {
 
 /// At start: refresh the folder and the host registration if the owner installed the extension before.
 pub fn refresh_quietly() {
+    // A test copy (OMNEX_DATA_DIR) must never take the browser's helper away from the installed Omnex.
+    if crate::cloud::is_test_copy() {
+        return;
+    }
     std::thread::spawn(|| {
         if ext_dir().map(|d| d.join("manifest.json").exists()).unwrap_or(false) {
             let _ = refresh();
@@ -167,20 +171,44 @@ pub fn launch_browser() {
 }
 
 /// Install button: copy the extension, register the host, open the browser's extensions page.
+/// The extensions page of a browser (pure, for tests). Browsers only open it when it's typed or pasted
+/// into the address bar; started from another program they show a blank tab instead (5.11.0 bug).
+pub fn extensions_page(browser: &str) -> &'static str {
+    match browser.to_lowercase().as_str() {
+        "edge" => "edge://extensions",
+        "brave" => "brave://extensions",
+        "vivaldi" => "vivaldi://extensions",
+        "opera" => "opera://extensions",
+        _ => "chrome://extensions",
+    }
+}
+
+/// Install button: copy the extension, register the native host, and show the folder in Explorer (or
+/// Finder) so it can be dragged onto the extensions page. The window then walks through the one manual
+/// step the browser requires (Developer mode → Load unpacked).
 pub fn install(browser: Option<&str>) -> AppResult<Value> {
     let dir = refresh()?;
     let registered = register_hosts()?;
-    let mut opened = None;
-    if let Some((name, exe)) = find_browser(browser) {
-        let page = if name == "Edge" { "edge://extensions" } else if name == "Brave" { "brave://extensions" } else if name == "Vivaldi" { "vivaldi://extensions" } else { "chrome://extensions" };
-        if std::process::Command::new(&exe).arg(page).spawn().is_ok() {
-            opened = Some(name);
-        }
+    let name = find_browser(browser).map(|(n, _)| n).unwrap_or_else(|| browser.unwrap_or("Chrome").to_string());
+    if cfg!(windows) {
+        let _ = std::process::Command::new("explorer").arg(format!("/select,{}", dir.display())).spawn();
     } else if cfg!(target_os = "macos") {
-        let _ = std::process::Command::new("open").args(["-a", "Google Chrome", "--args", "chrome://extensions"]).spawn();
-        opened = Some("Chrome".into());
+        let _ = std::process::Command::new("open").arg("-R").arg(&dir).spawn();
     }
-    Ok(json!({ "folder": dir, "registered": registered, "opened": opened }))
+    Ok(json!({ "folder": dir, "registered": registered, "browser": name, "page": extensions_page(&name) }))
+}
+
+/// Opens the browser itself (a normal window), for the guided steps.
+pub fn open_browser(browser: Option<&str>) -> AppResult<Value> {
+    if let Some((name, exe)) = find_browser(browser) {
+        std::process::Command::new(exe).spawn().map_err(|e| invalid(e.to_string()))?;
+        return Ok(json!({ "opened": name }));
+    }
+    if cfg!(target_os = "macos") {
+        let _ = std::process::Command::new("open").args(["-a", "Google Chrome"]).spawn();
+        return Ok(json!({ "opened": "Chrome" }));
+    }
+    Err(invalid("Couldn't find Chrome or Edge on this computer."))
 }
 
 pub fn status() -> Value {
@@ -207,6 +235,14 @@ mod tests {
         assert_eq!(m["type"], "stdio");
         assert_eq!(m["allowed_origins"], json!([format!("chrome-extension://{EXT_ID}/")]));
         assert!(m["path"].as_str().unwrap().ends_with("omnex.exe"));
+    }
+
+    #[test]
+    fn each_browser_has_its_extensions_page() {
+        assert_eq!(extensions_page("Chrome"), "chrome://extensions");
+        assert_eq!(extensions_page("Edge"), "edge://extensions");
+        assert_eq!(extensions_page("brave"), "brave://extensions");
+        assert_eq!(extensions_page("Arc"), "chrome://extensions");
     }
 
     #[test]

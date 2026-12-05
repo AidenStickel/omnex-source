@@ -11,6 +11,17 @@ export interface ReleaseNote {
 
 export const CHANGELOG: ReleaseNote[] = [
   {
+    version: "5.11.1", date: "2026-12-05", title: "Easier extension install",
+    highlights: [
+      "Browser → Setup now walks you through installing the extension: Install copies it and shows its folder, then you paste chrome://extensions into the address bar, turn on Developer mode and choose Load unpacked (Copy path fills in the folder). A check turns green the moment the extension connects.",
+      "Pick Chrome, Edge, Brave, Vivaldi or Opera to see that browser's own steps.",
+    ],
+    fixes: [
+      "Install no longer opens an empty browser tab. Browsers don't let other programs open their extensions page, so Omnex shows you where to paste it.",
+      "A test copy of Omnex never takes the browser helper away from your installed Omnex.",
+    ],
+  },
+  {
     version: "5.11.0", date: "2026-12-05", title: "Omnex in Chrome",
     highlights: [
       "Omnex in your browser: install the Omnex extension from Omnex (Browser → Setup) into Chrome, Edge, Brave, Arc, Opera or Vivaldi. It talks to Omnex through native messaging, or through a paired local WebSocket if you prefer.",

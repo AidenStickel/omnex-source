@@ -428,6 +428,12 @@ pub async fn dispatch(action: Value, remote: bool) -> AppResult<Value> {
             }
             install::install(action.get("browser").and_then(|x| x.as_str()))
         }
+        "openBrowser" => {
+            if remote {
+                return Err(invalid("Open the browser on the computer."));
+            }
+            install::open_browser(action.get("browser").and_then(|x| x.as_str()))
+        }
         "openFolder" => {
             let p = install::ext_dir()?;
             let _ = std::process::Command::new(if cfg!(windows) { "explorer" } else { "open" }).arg(&p).spawn();

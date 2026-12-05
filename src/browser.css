@@ -43,3 +43,10 @@
 .cx .cx-refresh { color: var(--x-muted, var(--text-muted)); }
 .chat-browser-task { max-width: 820px; margin: 0 auto 8px; width: calc(100% - 32px); }
 .chat-browser-task .card { margin: 0; }
+/* 5.11.1: guided install. */
+.br-guide { gap: 12px; font-size: 13.5px; }
+.br-guide li { line-height: 1.5; }
+.br-guide li.br-ok::marker { color: var(--ok); }
+.br-guide .row { margin-top: 6px; gap: 8px; align-items: center; }
+.br-copy { padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-elev-2); font-size: 12.5px; user-select: all; word-break: break-all; }
+.br-ok-t { color: var(--ok); font-weight: 600; }
