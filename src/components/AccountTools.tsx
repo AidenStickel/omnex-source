@@ -1,18 +1,12 @@
-// 4.7.0 account and server tools (Settings): local → cloud, recovery key,
-// start fresh (switch account), server health and live-sync status.
+// 4.7.0 account tools (Settings): local → cloud, recovery key, start fresh (switch account).
+// 5.11: the server health checks and live-sync status moved to Server → Sync server.
 
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { errorText } from "../lib/api";
+import { openServer } from "../lib/server";
 import { account, SYNC_CHANGED, type AuthStatus } from "../lib/account";
-
-interface HealthCheck {
-  name: string;
-  ok: boolean;
-  status: number;
-  ms: number;
-}
 
 export function AccountTools() {
   const [s, setS] = useState<AuthStatus | null>(null);
@@ -21,20 +15,10 @@ export function AccountTools() {
   const [code, setCode] = useState<string | null>(null);
   const [recovery, setRecovery] = useState("");
   const [fresh, setFresh] = useState("");
-  const [health, setHealth] = useState<HealthCheck[] | null>(null);
-  const [checking, setChecking] = useState(false);
 
   const load = () => account.status().then(setS).catch(() => {});
-  const checkHealth = () => {
-    setChecking(true);
-    invoke<HealthCheck[]>("server_health")
-      .then(setHealth)
-      .catch((e) => setMsg(errorText(e)))
-      .finally(() => setChecking(false));
-  };
   useEffect(() => {
     void load();
-    checkHealth();
     const un = listen(SYNC_CHANGED, () => void load());
     return () => {
       void un.then((f) => f());
@@ -45,29 +29,14 @@ export function AccountTools() {
 
   return (
     <div className="card">
-      <h3>Sync server and account tools</h3>
-      <div className="row">
-        <span className="grow small">
-          Server: <span className="mono">{s.url || "not set up"}</span>
-        </span>
-        {s.signedIn && !s.localAccount && <span className={`sync-pill ${s.sync.live ? "idle" : ""}`}>{s.sync.live ? "● Live" : "○ Checking every 5 s"}</span>}
-        <button className="btn btn-sm" onClick={checkHealth} disabled={checking}>
-          {checking ? "Checking…" : "Check server"}
+      <h3>Account tools</h3>
+      <p className="muted small">
+        Sync server <span className="mono">{s.url || "not set up"}</span>: checks and Change server are on the{" "}
+        <button className="link-btn" onClick={() => openServer("sync")}>
+          Server page
         </button>
-      </div>
-      {health && (
-        <ul className="health-list">
-          {health.map((h) => (
-            <li key={h.name}>
-              <span className={h.ok ? "ok-text" : "error-text"}>{h.ok ? "✓" : "✗"}</span> {h.name}
-              <span className="muted small">
-                {" "}
-                · {h.status || "no answer"} · {h.ms} ms
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+        .
+      </p>
 
       {s.localAccount && (
         <>

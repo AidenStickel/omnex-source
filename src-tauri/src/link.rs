@@ -152,6 +152,11 @@ fn port(db: &Db) -> u16 {
     db.setting_get(PORT_SETTING).ok().flatten().and_then(|v| v.parse().ok()).filter(|p| *p >= 1024).unwrap_or(DEFAULT_PORT)
 }
 
+/// 5.11 (Server page): the port the live link listens on right now, if it runs.
+pub fn running_port() -> Option<u16> {
+    RUNNING.lock().unwrap_or_else(|e| e.into_inner()).as_ref().map(|(_, p)| *p)
+}
+
 pub fn enabled(db: &Db) -> bool {
     db.mobile_is_host() && db.setting_get(ENABLED_SETTING).ok().flatten().as_deref() != Some("0")
 }
@@ -403,7 +408,7 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
         let handle = axum_server::Handle::new();
         let addr = SocketAddr::from(([0, 0, 0, 0], p));
         // Fail fast with a clear message if the port is taken.
-        std::net::TcpListener::bind(addr).map_err(|e| AppError::Invalid(format!("Port {p} is in use ({e}). Pick another in Settings → Omnex Mobile.")))?;
+        std::net::TcpListener::bind(addr).map_err(|e| AppError::Invalid(format!("Port {p} is in use ({e}). Pick another in Server → Phone & PCs.")))?;
         let h2 = handle.clone();
         tauri::async_runtime::spawn(async move {
             let _ = axum_server::bind_rustls(addr, config).handle(h2).serve(router.into_make_service_with_connect_info::<SocketAddr>()).await;

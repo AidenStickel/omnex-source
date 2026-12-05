@@ -89,7 +89,7 @@ struct Config {
 }
 
 /// Built-in sync server (the owner's self-hosted Supabase, 4.6.1). A server
-/// chosen in Settings → Account overrides it. The anon key is public by
+/// chosen in Server → Sync server overrides it. The anon key is public by
 /// design; row-level security protects the data.
 /// 4.6.2: the owner's server over Tailscale (reachable only from their tailnet).
 const BUILT_IN_URL: &str = "https://desktop-o4rslts.tail8b74d9.ts.net";

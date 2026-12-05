@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { account, SYNC_CHANGED } from "../lib/account";
+import { openServer } from "../lib/server";
 
 interface Problem { id: string; title: string; detail: string; fix: string | null }
 interface Report { server: string; reachable: boolean; host: boolean; problems: Problem[] }
@@ -81,6 +82,7 @@ export function SyncWatchdog() {
           {busy ? "Repairing…" : FIX_LABEL[p.fix!] ?? "Repair"}
         </button>
       ))}
+      <button className="btn btn-sm" onClick={() => openServer("overview")}>Open Server</button>
       <button className="btn btn-sm" onClick={() => void invoke<Report>("watchdog_check").then((r) => setReport(r.reachable ? null : r)).catch(() => {})} disabled={busy}>Check again</button>
       <button className="nc-btn" onClick={() => setHidden(true)} aria-label="Hide">✕</button>
     </div>

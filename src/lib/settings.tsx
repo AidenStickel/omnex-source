@@ -46,6 +46,8 @@ export interface Settings {
   menuStyle: number;
   /** 5.10: your changes to the look's parts (JSON: switch, env, picker, dialog, dense, quiet). Syncs. */
   codeParts: string;
+  /** 5.11: the Server page look (1–5; default 1 Tabbed Console). Syncs. */
+  serverLook: number;
 }
 
 const DEFAULTS: Settings = {
@@ -75,6 +77,7 @@ const DEFAULTS: Settings = {
   codeLook: 7,
   menuStyle: 10,
   codeParts: "",
+  serverLook: 1,
 };
 
 // Settings field -> database key.
@@ -104,6 +107,7 @@ const KEYS: Record<keyof Settings, string> = {
   codeLook: "ui.codeLook",
   menuStyle: "ui.menuStyle",
   codeParts: "ui.codeParts",
+  serverLook: "ui.serverLook",
 };
 
 function decode(raw: Record<string, string>): Settings {
@@ -126,6 +130,7 @@ function decode(raw: Record<string, string>): Settings {
   // 5.9: only Carbon Pro and Light remain; Sand & Ink (a light look) becomes Light, the rest Carbon Pro.
   if (!(s.codeLook >= 1 && s.codeLook <= 10)) s.codeLook = 7;
   if (!(s.menuStyle >= 1 && s.menuStyle <= 10)) s.menuStyle = 10;
+  if (!(s.serverLook >= 1 && s.serverLook <= 5)) s.serverLook = 1;
   if (!THEMES.includes(s.theme)) s.theme = s.theme === "sand" ? "light" : "carbon";
   if (raw[KEYS.advancedMode] === undefined && existing) s.advancedMode = true;
   // 5.6: the tutorial is required on new installs only; existing users open it with ?.

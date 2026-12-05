@@ -120,7 +120,7 @@ const DEFS: Partial<Record<Page, Def>> = {
   multi: { icon: "⇉", title: "Multi-AI compare", chip: "⇉ Ask several AIs at once", text: "Send one question to 2–5 AIs side by side, let a judge pick the best answer, or merge the best parts.", links: [["Back to chat", "chat"]] },
 };
 
-export const BANNER_PAGES = Object.keys(DEFS) as Page[];
+export const BANNER_PAGES: Page[] = (Object.keys(DEFS) as Page[]).filter((p): boolean => p !== "server");
 
 export function PageBanner(props: { page: Page; onNavigate: (p: Page) => void }) {
   const def = DEFS[props.page];

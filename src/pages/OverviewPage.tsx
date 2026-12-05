@@ -179,7 +179,7 @@ export function OverviewPage({ onNavigate }: { onNavigate: (p: Page) => void }) 
             {devices.length ? devices.slice(0, 5).map((d) => (
               <WidgetLine key={d.id} left={<>{/android|ios|phone/i.test(d.platform) ? "📱" : "💻"} {d.name}{d.me ? <span className="muted small"> · this one</span> : null} <span className="muted small">· v{d.version}</span></>} right={Date.now() - d.at < 15 * 60_000 ? "● Live" : ago(d.at)} tone={Date.now() - d.at < 15 * 60_000 ? "ok" : "muted"} />
             )) : <WidgetLine left="💻 This computer" right="● Live" tone="ok" />}
-            <WidgetLine left="🛡 Private server guide and health checks" right="Open" tone="accent" onClick={() => go("server")} />
+            <WidgetLine left="🛡 Server: Docker, Tailscale, backups and health" right="Open" tone="accent" onClick={() => go("server")} />
           </Widget>
           <Widget title="Recent outputs" more={{ label: "Images →", onClick: () => go("images") }}>
             {images.some((i) => i.dataUrl) && <div className="cc-thumbs">{images.filter((i) => i.dataUrl).slice(0, 2).map((i, n) => <img key={n} src={i.dataUrl} alt={i.prompt ?? "Generated image"} title={i.prompt} />)}</div>}

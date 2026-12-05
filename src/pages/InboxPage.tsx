@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { openServer } from "../lib/server";
 import { automation, errorText, NAVIGATE, type Task } from "../lib/api";
 import { NOTIFICATION_EVENT, notifications, timeAgo, type OmnexNotification } from "../lib/notify";
 import { aiColor, aiName } from "../lib/aiColors";
@@ -16,7 +17,8 @@ const GROUPS: [string, string, (k: string) => boolean][] = [
   ["alerts", "Alerts", (k) => ["pace", "context", "spike", "weekly", "reset"].includes(k)],
   ["usage", "Usage", (k) => k.startsWith("usage")],
   ["runs", "Runs", (k) => k === "task"],
-  ["other", "Other", (k) => !k.startsWith("agent") && !k.startsWith("usage") && !["pace", "context", "spike", "weekly", "reset", "task"].includes(k)],
+  ["server", "Server", (k) => k === "server"],
+  ["other", "Other", (k) => !k.startsWith("agent") && !k.startsWith("usage") && !["pace", "context", "spike", "weekly", "reset", "task", "server"].includes(k)],
 ];
 const STATUS: Record<string, string> = { waiting: "Waiting for you", tool: "Using a tool", working: "Working", idle: "Idle", finished: "Finished" };
 
@@ -225,7 +227,7 @@ export function InboxPage() {
         {shown.length === 0 && <p className="muted">Nothing here. Agents, alerts and finished runs show up here as they happen; connect live telemetry on the Usage page for agent alerts.</p>}
         {shown.map((n) => (
           <button key={n.id} className={"inbox-item" + (n.read ? "" : " unread")} style={{ ["--ai" as string]: n.providerId ? aiColor(n.providerId) : "var(--accent)" }}
-            onClick={() => { if (!n.read) act(notifications.markRead(n.id)); if (String(n.kind).startsWith("usage") || ["pace", "reset", "spike", "weekly"].includes(String(n.kind))) window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "usage" })); else if (n.kind === "task") window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "automation" })); }}>
+            onClick={() => { if (!n.read) act(notifications.markRead(n.id)); if (String(n.kind).startsWith("usage") || ["pace", "reset", "spike", "weekly"].includes(String(n.kind))) window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "usage" })); else if (n.kind === "task") window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "automation" })); else if (n.kind === "server") openServer("tracking"); }}>
             <span className="ai-dot" style={{ background: n.providerId ? aiColor(n.providerId) : "var(--accent)" }} />
             <span className="grow"><b>{n.title}</b><small>{n.body}</small></span>
             <span className="muted small">{timeAgo(n.createdAt)}</span>

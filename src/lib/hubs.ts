@@ -77,9 +77,10 @@ export const HUBS: Hub[] = [
     tabs: [
       { id: "connections", label: "Connections", icon: "⇄" },
       { id: "models", label: "Local models", icon: "⬢" },
-      { id: "server", label: "Private server guide", icon: "🛡" },
     ],
   },
+  // 5.11: everything about your own sync server: Docker, Tailscale, setup, phone link, backups, tracking.
+  { id: "server", label: "Server", icon: "🛡" },
   {
     // 5.6.4: its own page. Apps, AI models (Ollama + Hugging Face) and AI skills (skillsmp.com).
     id: "installs",
