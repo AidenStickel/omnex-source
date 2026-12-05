@@ -8,6 +8,7 @@ import { openServer } from "../lib/server";
 import { automation, errorText, NAVIGATE, type Task } from "../lib/api";
 import { NOTIFICATION_EVENT, notifications, timeAgo, type OmnexNotification } from "../lib/notify";
 import { aiColor, aiName } from "../lib/aiColors";
+import { agentName, CODE_EVENT, codeCall, openCodeSession, type CodeEvent, type Session as CodeSession } from "../lib/code";
 
 interface Agent { sessionId: string; ai: string; account: string; project: string | null; status: string; detail: string | null; startedAt: number; updatedAt: number; toolCalls: number }
 
@@ -23,6 +24,48 @@ const GROUPS: [string, string, (k: string) => boolean][] = [
 const STATUS: Record<string, string> = { waiting: "Waiting for you", tool: "Using a tool", working: "Working", idle: "Idle", finished: "Finished" };
 
 interface PendingPermission { id: string; sessionId: string; tool: string; summary: string; project: string | null; account: string; at: number }
+
+/** 5.12: Code page sessions waiting on a prompt, answered here (Allow / Deny), as 5.10.0 promised.
+ * Plans and questions open the session in Code (they need more than a yes or no). */
+function CodePrompts() {
+  const [list, setList] = useState<{ s: CodeSessionLite; ev: CodeEvent }[]>([]);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    const load = () => void codeCall<{ sessions: CodeSessionLite[] }>({ type: "state" }).then((snap) => setList(snap.sessions.flatMap((s) => (s.pending ?? []).filter((e) => e.rid).map((ev) => ({ s, ev }))))).catch(() => {});
+    load();
+    const un = listen<{ kind: string }>(CODE_EVENT, (e) => { if (e.payload.kind === "session" || e.payload.kind === "envs") load(); });
+    const t = window.setInterval(load, 15_000);
+    return () => { void un.then((f) => f()); window.clearInterval(t); };
+  }, []);
+  if (!list.length) return null;
+  const decide = async (s: CodeSessionLite, rid: string, allow: boolean) => {
+    setMsg(null);
+    try {
+      await codeCall({ type: "decide", id: s.id, rid, allow });
+      setList((l) => l.filter((x) => !(x.s.id === s.id && x.ev.rid === rid)));
+    } catch (e) { setMsg(errorText(e)); }
+  };
+  return (
+    <div className="card inbox-waiting">
+      <h3>Code sessions waiting on you ({list.length})</h3>
+      {msg && <p className="small tone-warn">{msg}</p>}
+      {list.map(({ s, ev }) => (
+        <div key={s.id + ev.rid} className="inbox-item urgent">
+          <span className="grow"><b>{s.title}</b><small>{agentName(s.agent)} · {ev.kind === "plan" ? "Plan ready for your review" : ev.kind === "question" ? "Has a question for you" : ev.summary ?? ev.tool ?? "Wants permission"}</small></span>
+          {ev.kind === "permission" || !ev.kind ? (
+            <>
+              <button className="btn btn-sm btn-primary" onClick={() => void decide(s, ev.rid!, true)}>Allow</button>
+              <button className="btn btn-sm btn-ghost" onClick={() => void decide(s, ev.rid!, false)}>Deny</button>
+            </>
+          ) : (
+            <button className="btn btn-sm" onClick={() => openCodeSession(s.id)}>Open in Code</button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+type CodeSessionLite = Pick<CodeSession, "id" | "title" | "agent" | "pending">;
 
 /** 5.8 (N100): Claude Code permission prompts answered here (approvals.rs), plus the on/off switch for this computer. */
 function AgentPermissions() {
@@ -181,6 +224,7 @@ export function InboxPage() {
       <p className="muted">Everything that needs you, from every AI: approvals, agents waiting for permission, finished runs and alerts.</p>
       {err && <p className="small tone-warn">{err}</p>}
 
+      <CodePrompts />
       <AgentPermissions />
       <AgentsCard />
 

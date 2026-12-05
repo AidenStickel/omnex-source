@@ -96,8 +96,9 @@ export function CodePage() {
   const session: Session | null = useMemo(() => snap?.sessions.find((s) => s.id === sessionId) ?? null, [snap, sessionId]);
   const env: Environment | null = useMemo(() => {
     if (!snap) return null;
-    const id = session?.envId ?? envId;
-    return snap.envs.find((e) => e.id === id) ?? snap.envs[0] ?? null;
+    // 5.12: a session whose environment was removed has none (never another project's).
+    if (session) return snap.envs.find((e) => e.id === session.envId) ?? null;
+    return snap.envs.find((e) => e.id === envId) ?? snap.envs[0] ?? null;
   }, [snap, session, envId]);
 
   const call = useCallback(<T,>(a: Record<string, unknown>, done?: string) => codeCall<T>(a, host).then((r) => { if (done) setToast(done); reload(); return r; }).catch((e) => { setToast(errorText(e)); throw e; }), [host, reload]);
@@ -110,9 +111,13 @@ export function CodePage() {
       case "instructions": setEnvId(e.id); setPanel("instructions"); break;
       case "tools": setEnvId(e.id); setPanel("tools"); break;
       case "export": void call<{ path: string | null }>({ type: "envExport", id: e.id }).then((r) => r.path && setToast(`Saved ${r.path}`)); break;
-      case "useclaude": void call({ type: "envUse", id: e.id, agent: "claude" }, "Wrote CLAUDE.md and AGENTS.md and opened Claude Code there"); break;
-      case "usecodex": void call({ type: "envUse", id: e.id, agent: "codex" }, "Wrote CLAUDE.md and AGENTS.md and opened Codex there"); break;
+      // 5.12: opening the CLI no longer rewrites CLAUDE.md and AGENTS.md (Instructions → Save does that).
+      case "useclaude": void call({ type: "envUse", id: e.id, agent: "claude" }, "Opened Claude Code there"); break;
+      case "usecodex": void call({ type: "envUse", id: e.id, agent: "codex" }, "Opened Codex there"); break;
       case "pin": void call({ type: "envPin", id: e.id }); break;
+      case "deleteFinished":
+        setConfirm({ title: `Delete finished sessions in ${e.name}?`, body: "Removes merged, kept, discarded and moved sessions and their logs from Omnex. Branches you kept stay in git. This can't be undone.", label: "Delete", danger: true, run: () => void call<{ deleted: number }>({ type: "deleteFinished", envId: e.id }).then((r) => setToast(`Deleted ${r.deleted} finished session${r.deleted === 1 ? "" : "s"}`)) });
+        break;
       case "remove":
         setConfirm({ title: `Remove ${e.name} from Omnex?`, body: "The folder and its files stay on your PC. Sessions in it stay in Claude Code and Codex.", label: "Remove", run: () => void call({ type: "envRemove", id: e.id }, "Removed from Omnex. The folder stays on your PC.") });
         break;
@@ -203,6 +208,10 @@ export function CodePage() {
           {pbtn("tools", "plug", "Skills and connectors for this project")}
           {session && local && <button className="cx-ib" onClick={() => void call({ type: "openTerminal", id: session.id })} title="Open in terminal (the CLI, resumed)"><Ico n="open" /></button>}
           {session?.agentSession && <button className="cx-ib" onClick={() => void call<Session>({ type: "fork", id: session.id }, "Side chat opened").then((s) => setSessionId(s.id))} title="Side chat: a fork of this session"><Ico n="side" /></button>}
+          {session && <button className="cx-ib" onClick={() => {
+            const s = session;
+            setConfirm({ title: `Delete "${s.title}"?`, body: s.worktree && !s.shared && !s.finished ? "Finish it first (Merge, Keep as branch or Discard) so its worktree isn't left behind; Omnex will say so if it's still open." : "Removes the session and its log from Omnex. Files and branches stay. This can't be undone.", label: "Delete", danger: true, run: () => void call({ type: "delete", id: s.id }, "Session deleted").then(() => setSessionId(null)) });
+          }} title="Delete this session"><Ico n="x" /></button>}
         </div>
       </header>
     );
@@ -295,22 +304,24 @@ export function CodePage() {
             {limited && <div className="cx-finbar cx-limitbar"><span><b>{agentName(session.agent)} ran out of usage.</b> Keep going on another AI or account?</span><span className="cx-sp" /><button className="cx-btn cx-sm cx-pri" onClick={() => setKeepGoing(true)}>Keep going…</button></div>}
             {session.handedTo && <div className="cx-finbar"><span>This task continues in another session.</span><span className="cx-sp" /><button className="cx-btn cx-sm" onClick={() => setSessionId(session.handedTo!)}>Open it</button></div>}
             {finishBar()}
-            {!session.finished && <SessionComposer session={session} host={host} />}
+            {!session.finished && <SessionComposer session={session} host={host} onOpenSession={(id) => { setSessionId(id); reload(); }} />}
           </>
         ) : (
           startScreen()
         )}
       </main>
-      {panel && env && (
+      {panel && (env || session) && (
         <section className="cx-side-pane" aria-label="Panel">
           {panel === "changes" && session && <ReviewPanel session={session} host={host} onClose={() => setPanel(null)} onFinished={() => { reload(); setToast("Finished. The worktree was removed."); }} />}
           {panel === "changes" && !session && <div className="cx-pane"><div className="cx-pane-h"><b>Changes</b><span className="cx-sp" /><button className="cx-ib" onClick={() => setPanel(null)}><Ico n="x" s={15} /></button></div><p className="cx-m cx-pad">Open a session to review its changes.</p></div>}
           {panel === "pr" && session && <PrPanel session={session} host={host} onClose={() => setPanel(null)} />}
-          {panel === "terminal" && (local ? <TermPanel cwd={session?.cwd ?? env.folders[0] ?? ""} onClose={() => setPanel(null)} /> : <div className="cx-pane"><p className="cx-m cx-pad">The terminal opens on the computer the session runs on.</p></div>)}
-          {panel === "files" && <FilesPanel env={env} session={session} host={host} onClose={() => setPanel(null)} />}
-          {(panel === "run" || panel === "test") && <RunPanel key={panel + (session?.id ?? env.id)} env={env} session={session} host={host} kind={panel} onClose={() => setPanel(null)} />}
-          {panel === "instructions" && <InstructionsPanel env={env} host={host} onClose={() => setPanel(null)} />}
-          {panel === "tools" && <ToolsPanel key={env.id} env={env} host={host} onClose={() => setPanel(null)} />}
+          {/* 5.12: one terminal per folder: switching sessions opens the terminal in the new session's folder. */}
+          {panel === "terminal" && (local ? <TermPanel key={session?.id ?? env?.id ?? ""} cwd={session?.cwd ?? env?.folders[0] ?? ""} onClose={() => setPanel(null)} /> : <div className="cx-pane"><p className="cx-m cx-pad">The terminal opens on the computer the session runs on.</p></div>)}
+          {env && panel === "files" && <FilesPanel env={env} session={session} host={host} onClose={() => setPanel(null)} />}
+          {env && (panel === "run" || panel === "test") && <RunPanel key={panel + (session?.id ?? env.id)} env={env} session={session} host={host} kind={panel} onClose={() => setPanel(null)} />}
+          {env && panel === "instructions" && <InstructionsPanel env={env} host={host} onClose={() => setPanel(null)} />}
+          {env && panel === "tools" && <ToolsPanel key={env.id} env={env} host={host} onClose={() => setPanel(null)} />}
+          {!env && ["files", "run", "test", "instructions", "tools"].includes(panel) && <div className="cx-pane"><p className="cx-m cx-pad">This session's environment was removed from Omnex, so this panel has nothing to show.</p></div>}
         </section>
       )}
       {dialog === "new" && <EnvDialog style={look.dialog} dense={look.dense} host={host} onClose={() => setDialog(null)} onSaved={(e) => { setDialog(null); setEnvId(e.id); setSessionId(null); reload(); setToast(`Environment "${e.name}" created`); }} />}

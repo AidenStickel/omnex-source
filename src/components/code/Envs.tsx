@@ -43,6 +43,7 @@ function EnvMenuButton(props: { e: Environment; act: EnvActions; host: Host }) {
     ["code", "Use in Claude Code", "useclaude", local],
     ["code", "Use in Codex", "usecodex", local],
     ["pin", props.e.pinned ? "Unpin" : "Pin", "pin", true],
+    ["x", "Delete finished sessions…", "deleteFinished", true],
     ["x", "Remove from Omnex", "remove", true],
   ];
   return (
@@ -103,7 +104,26 @@ function External(props: { e: Environment; host: Host; act: EnvActions }) {
   );
 }
 
-export function EnvList(props: { style: EnvStyle; dense?: boolean; snap: Snapshot; envId: string | null; sessionId: string | null; act: EnvActions; host: Host }) {
+interface EnvListProps { style: EnvStyle; dense?: boolean; snap: Snapshot; envId: string | null; sessionId: string | null; act: EnvActions; host: Host }
+
+/** The environment list, plus (5.12) sessions whose environment was removed, under "Other". */
+export function EnvList(props: EnvListProps) {
+  const ids = new Set(props.snap.envs.map((e) => e.id));
+  const other = props.snap.sessions.filter((s) => !ids.has(s.envId));
+  return (
+    <>
+      <EnvListBody {...props} />
+      {other.length > 0 && (
+        <div className="cx-eg">
+          <div className="cx-cap cx-row" title="Sessions whose environment was removed from Omnex">Other</div>
+          {other.map((s) => <SessRow key={s.id} s={s} on={s.id === props.sessionId} open={props.act.open} />)}
+        </div>
+      )}
+    </>
+  );
+}
+
+function EnvListBody(props: EnvListProps) {
   const { envs, sessions } = props.snap;
   const [closed, setClosed] = useState<string[]>([]);
   const of = (e: Environment) => sessions.filter((s) => s.envId === e.id);
