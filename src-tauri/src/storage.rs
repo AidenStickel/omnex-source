@@ -1695,7 +1695,7 @@ mod tests {
         let first = db.begin_exchange(&c.id, Some("one"), &[], "mock", "m").unwrap();
         db.finish_message(&first.assistant.id, "ok", "complete", None).unwrap();
         db.begin_exchange(&c.id, Some("two"), &["att-b".to_string()], "mock", "m").unwrap();
-        db.message_edit(&c.id, &first.before.last().unwrap().id, "one, edited").unwrap();
+        db.message_edit(&c.id, &first.before.last().unwrap().id, "one, edited", Some(3)).unwrap(); // 5.12: the person agreed to remove the 3 later messages
         assert!(!b.exists(), "the edited-away message's picture is gone");
         let _ = std::fs::remove_dir_all(&dir);
     }

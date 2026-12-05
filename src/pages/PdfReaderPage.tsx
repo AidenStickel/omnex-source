@@ -81,7 +81,7 @@ export function PdfReaderPage() {
   // 5.12: free the pdf.js document when the reader closes.
   const pdfRef = useRef<PdfDoc | null>(null);
   pdfRef.current = pdf;
-  useEffect(() => () => void pdfRef.current?.destroy().catch(() => {}), []);
+  useEffect(() => () => void pdfRef.current?.loadingTask.destroy().catch(() => {}), []); // pdf.js 6: the loading task frees the document
 
   const save = (next: Highlight[]) => { setNotes(next); if (doc) void invoke("pdf_notes_set", { path: doc.path, notes: next }).catch((e) => setMsg(errorText(e))); };
   const onMouseUp = () => {
