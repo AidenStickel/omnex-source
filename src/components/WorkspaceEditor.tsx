@@ -4,6 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api, errorText } from "../lib/api";
+import { fileToDataUrl } from "../lib/account";
 
 export const WORKSPACE_CHANGED = "omnex:workspace-changed";
 const KEYS = { name: "workspace.name", initials: "workspace.initials", photo: "workspace.photo" } as const;
@@ -32,22 +33,24 @@ export function useWorkspaceLook(): WorkspaceLook {
 
 /** Shrink a picked image to a 160 px square (center crop) so it stays small enough to sync. */
 function squarePhoto(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => {
-      const side = Math.min(img.naturalWidth, img.naturalHeight);
-      const c = document.createElement("canvas");
-      c.width = c.height = 160;
-      const g = c.getContext("2d");
-      if (!g) return reject(new Error("Could not read the image."));
-      g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 160, 160);
-      URL.revokeObjectURL(url);
-      resolve(c.toDataURL("image/jpeg", 0.86));
-    };
-    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That file isn't an image Omnex can read.")); };
-    img.src = url;
-  });
+  // 5.12 (CORE-23): a data: URL, because the installed app's CSP blocks blob: images.
+  return fileToDataUrl(file).then(
+    (url) =>
+      new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const side = Math.min(img.naturalWidth, img.naturalHeight);
+          const c = document.createElement("canvas");
+          c.width = c.height = 160;
+          const g = c.getContext("2d");
+          if (!g) return reject(new Error("Could not read the image."));
+          g.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, 160, 160);
+          resolve(c.toDataURL("image/jpeg", 0.86));
+        };
+        img.onerror = () => reject(new Error("That file isn't an image Omnex can read."));
+        img.src = url;
+      }),
+  );
 }
 
 export function WorkspaceEditor(props: { look: WorkspaceLook; fallbackName: string; fallbackPhoto?: string | null; onClose: () => void }) {
