@@ -6,9 +6,9 @@
 # Unsigned means macOS Gatekeeper asks the user to allow the app the first
 # time (right-click > Open, or System Settings > Privacy & Security).
 #
-# In-app updates for Mac need the updater signing key as the repository secret
-# TAURI_SIGNING_PRIVATE_KEY. Without it, this workflow still builds the .dmg
-# and skips the updater files.
+# In-app updates for Mac: this workflow also packs each .app as a .app.tar.gz.
+# scripts/publish-mac.ps1 signs those on the owner's PC, so the updater signing
+# key never reaches GitHub. Never add it as a repository secret.
 name: macOS build
 
 on:
@@ -55,17 +55,9 @@ jobs:
         run: cargo test --target ${{ matrix.target }}
         if: matrix.target == 'aarch64-apple-darwin'
 
+      # 5.12: always without updater files; the update package is signed locally (publish-mac.ps1).
       - name: Build app
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            npm run tauri build -- --target ${{ matrix.target }} --bundles app,dmg
-          else
-            echo "No signing secret: building without updater files."
-            npm run tauri build -- --target ${{ matrix.target }} --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":false}}'
-          fi
+        run: npm run tauri build -- --target ${{ matrix.target }} --bundles app,dmg --config '{"bundle":{"createUpdaterArtifacts":false}}'
 
       - name: Collect files
         run: |

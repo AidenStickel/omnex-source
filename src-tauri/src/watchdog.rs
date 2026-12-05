@@ -5,7 +5,6 @@
 //! Deterministic: plain HTTP checks and the Tailscale command line.
 
 use std::path::PathBuf;
-use std::process::Command;
 use std::time::Duration;
 
 use serde::Serialize;
@@ -37,15 +36,6 @@ pub struct WatchdogReport {
     pub problems: Vec<Problem>,
 }
 
-fn quiet(cmd: &mut Command) -> &mut Command {
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000);
-    }
-    cmd
-}
-
 /// The Tailscale command line, if installed.
 pub fn tailscale_bin() -> Option<PathBuf> {
     let candidates: Vec<PathBuf> = if cfg!(windows) {
@@ -54,12 +44,6 @@ pub fn tailscale_bin() -> Option<PathBuf> {
         vec![PathBuf::from("/Applications/Tailscale.app/Contents/MacOS/Tailscale"), PathBuf::from("/usr/local/bin/tailscale"), PathBuf::from("/opt/homebrew/bin/tailscale"), PathBuf::from("/usr/bin/tailscale")]
     };
     candidates.into_iter().find(|p| p.exists())
-}
-
-/// True when `tailscale serve status` shows something served (pure, for tests).
-pub fn serve_is_on(status_text: &str) -> bool {
-    let t = status_text.to_ascii_lowercase();
-    !t.contains("no serve config") && (t.contains("proxy") || t.contains("https://") || t.contains("|--"))
 }
 
 /// Whether the server address is a Tailscale name (served from a computer on the tailnet).
@@ -79,26 +63,32 @@ pub async fn check(app: &AppHandle) -> WatchdogReport {
     let local_ok = healthy(&format!("http://127.0.0.1:{LOCAL_PORT}")).await;
     let docker_installed = crate::docker_app::desktop_app().is_some();
     let docker_running = docker_installed && crate::docker_app::desktop_running();
-    // This computer hosts the server when its own gateway answers (or Docker, which runs it, is here).
-    let host = local_ok || docker_installed;
+    // This computer hosts the server when its own gateway answers, or when it is the server PC and
+    // Docker (which runs the server) is here. 5.12 (SRV-20): Docker alone doesn't make a host.
+    let host = local_ok || (docker_installed && crate::docker_app::hosts_server(app).await);
     let mut problems = Vec::new();
     if reachable {
         return WatchdogReport { server, reachable, host, problems };
     }
-    if host || docker_installed {
+    if host {
         if docker_installed && !docker_running {
             problems.push(Problem { id: "docker".into(), title: "Docker isn't running".into(), detail: "The sync server runs in Docker on this computer. Start Docker Desktop; the server starts with it.".into(), fix: Some("docker".into()) });
         } else if !local_ok && docker_installed {
             problems.push(Problem { id: "local".into(), title: "The sync server isn't answering on this computer".into(), detail: format!("Nothing answers on port {LOCAL_PORT}. Docker may still be starting; wait a minute, or restart the server containers from Docker Desktop."), fix: Some("docker".into()) });
         }
         if local_ok && is_tailnet(&server) {
-            let serve = tailscale_bin().and_then(|b| quiet(Command::new(b).args(["serve", "status"])).output().ok()).map(|o| String::from_utf8_lossy(&o.stdout).to_string() + &String::from_utf8_lossy(&o.stderr));
+            // 5.12 (SRV-28): read Serve as JSON and look for the sync server's share (port 8000)
+            // itself; another share (ntfy on 8443) doesn't count. SRV-29: with a time limit.
+            let serve = match tailscale_bin() {
+                Some(b) => crate::server::cmd::run(&b, &crate::server::cmd::args(&["serve", "status", "--json"]), Duration::from_secs(15)).await.ok(),
+                None => None,
+            };
             match serve {
                 None => problems.push(Problem { id: "tailscale".into(), title: "Tailscale isn't installed or running".into(), detail: "Other devices reach your server through Tailscale. Open Tailscale and sign in.".into(), fix: None }),
-                Some(s) if s.to_ascii_lowercase().contains("unable to connect") || s.to_ascii_lowercase().contains("not running") => {
+                Some(o) if !o.ok && { let e = format!("{}{}", o.stdout, o.stderr).to_ascii_lowercase(); e.contains("unable to connect") || e.contains("not running") || e.contains("stopped") } => {
                     problems.push(Problem { id: "tailscale".into(), title: "Tailscale is disconnected".into(), detail: "Open Tailscale and connect; then try Repair again.".into(), fix: Some("tailscale_up".into()) })
                 }
-                Some(s) if !serve_is_on(&s) => problems.push(Problem { id: "serve".into(), title: "Tailscale Serve is off".into(), detail: format!("The server runs, but Tailscale isn't sharing it with your other devices. Repair turns sharing back on (tailscale serve --bg {LOCAL_PORT})."), fix: Some("serve".into()) }),
+                Some(o) if !crate::server::tailscale::parse_serve(&o.stdout).sync_shared => problems.push(Problem { id: "serve".into(), title: "Tailscale Serve is off".into(), detail: format!("The server runs, but Tailscale isn't sharing it with your other devices. Repair turns sharing back on (tailscale serve --bg {LOCAL_PORT})."), fix: Some("serve".into()) }),
                 _ => {}
             }
         }
@@ -131,12 +121,12 @@ pub async fn watchdog_fix(app: AppHandle, fix: String) -> AppResult<WatchdogRepo
         }
         "serve" | "tailscale_up" => {
             let bin = tailscale_bin().ok_or_else(|| AppError::Invalid("Tailscale isn't installed on this computer.".into()))?;
-            let args: Vec<String> = if fix == "serve" { vec!["serve".into(), "--bg".into(), "--yes".into(), LOCAL_PORT.to_string()] } else { vec!["up".into()] };
-            let out = tauri::async_runtime::spawn_blocking(move || quiet(Command::new(bin).args(&args)).output())
-                .await
-                .map_err(|e| AppError::Invalid(e.to_string()))??;
-            if !out.status.success() {
-                let msg = String::from_utf8_lossy(&out.stderr).trim().to_string();
+            // 5.12 (SRV-29): a time limit, so a `tailscale up` waiting for an interactive sign-in
+            // can't leave the banner on "Repairing…".
+            let args: Vec<String> = if fix == "serve" { vec!["serve".into(), "--bg".into(), "--yes".into(), LOCAL_PORT.to_string()] } else { vec!["up".into(), "--timeout".into(), "20s".into()] };
+            let out = crate::server::cmd::run(&bin, &args, Duration::from_secs(30)).await?;
+            if !out.ok {
+                let msg = out.stderr.trim().to_string();
                 return Err(AppError::Invalid(if msg.is_empty() { "Tailscale didn't accept the change. Open Tailscale and check you're signed in.".into() } else { msg }));
             }
         }
@@ -153,10 +143,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reads_tailscale_serve_status() {
-        assert!(!serve_is_on("No serve config"));
-        assert!(serve_is_on("https://desktop.tail.ts.net (tailnet only)\n|-- / proxy http://127.0.0.1:8000"));
-        assert!(!serve_is_on(""));
+    fn only_the_sync_share_counts_as_serve_on() {
+        use crate::server::tailscale::parse_serve;
+        let sync = r#"{"Web":{"pc.tail.ts.net:443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:8000"}}}}}"#;
+        assert!(parse_serve(sync).sync_shared);
+        // 5.12 (SRV-28): ntfy on 8443 alone is not the sync server.
+        let ntfy = r#"{"Web":{"pc.tail.ts.net:8443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:2586"}}}}}"#;
+        assert!(!parse_serve(ntfy).sync_shared);
+        assert!(!parse_serve("").sync_shared);
     }
 
     #[test]

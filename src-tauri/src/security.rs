@@ -34,9 +34,56 @@ pub fn delete_synced(provider_id: &str) -> AppResult<()> {
     }
 }
 
+/// 5.12 (SRV-11): the credential-store service for a test copy's data folder. Test copies keep their
+/// own entries, so a key change, Start fresh or a sign-out there never touches the real install.
+pub fn service_for(data_dir: &str) -> String {
+    use sha2::Digest;
+    let h = sha2::Sha256::digest(data_dir.as_bytes());
+    format!("{SERVICE}-test-{}", h.iter().take(8).map(|b| format!("{b:02x}")).collect::<String>())
+}
+
+/// The service every entry lives under: "Omnex", or a per-folder one in a test copy. On first use a
+/// test copy gets copies of the real API keys (read once, never written back).
+fn service() -> String {
+    static SEEDED: std::sync::Once = std::sync::Once::new();
+    if !crate::cloud::is_test_copy() {
+        return SERVICE.to_string();
+    }
+    let svc = service_for(&std::env::var(crate::versions::DATA_ENV).unwrap_or_default());
+    SEEDED.call_once(|| seed_test_keys(&svc));
+    svc
+}
+
+fn seed_test_keys(svc: &str) {
+    let Ok(done) = keyring::Entry::new(svc, "test:seeded") else { return };
+    if done.get_password().is_ok() {
+        return;
+    }
+    for p in CREDENTIAL_PROVIDERS {
+        let name = format!("provider:{p}");
+        if let (Ok(real), Ok(test)) = (keyring::Entry::new(SERVICE, &name), keyring::Entry::new(svc, &name))
+            && let Ok(secret) = real.get_password()
+        {
+            let _ = test.set_password(&secret);
+        }
+    }
+    let _ = done.set_password("1");
+}
+
+/// Removes a test copy's entries (called by the real Omnex when its test data is forgotten).
+pub fn forget_test_entries(data_dir: &str) {
+    let svc = service_for(data_dir);
+    let names = CREDENTIAL_PROVIDERS.iter().map(|p| format!("provider:{p}")).chain(["test:seeded", "auth:session", "sync:vaultkey", "integration:github", "integration:lmstudio", "office:token"].map(String::from));
+    for n in names {
+        if let Ok(e) = keyring::Entry::new(&svc, &n) {
+            let _ = e.delete_credential();
+        }
+    }
+}
+
 /// Any Omnex secret that is not a provider key (sign-in session, sync key).
 pub fn misc_entry(name: &str) -> AppResult<keyring::Entry> {
-    keyring::Entry::new(SERVICE, name).map_err(|e| AppError::Vault(e.to_string()))
+    keyring::Entry::new(&service(), name).map_err(|e| AppError::Vault(e.to_string()))
 }
 
 /// Provider IDs allowed to hold a credential. Anything else is rejected so the
@@ -61,7 +108,7 @@ fn check_provider(provider_id: &str) -> AppResult<()> {
 }
 
 fn entry(provider_id: &str) -> AppResult<keyring::Entry> {
-    keyring::Entry::new(SERVICE, &format!("provider:{provider_id}")).map_err(|e| AppError::Vault(e.to_string()))
+    keyring::Entry::new(&service(), &format!("provider:{provider_id}")).map_err(|e| AppError::Vault(e.to_string()))
 }
 
 /// The value persisted in SQLite instead of the secret.
@@ -152,6 +199,15 @@ pub fn redact(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_copies_use_their_own_credential_service() {
+        let a = service_for("C:\\data.versions\\5.8.4");
+        assert!(a.starts_with("Omnex-test-") && a != SERVICE);
+        assert_ne!(a, service_for("C:\\data.versions\\5.10.0"));
+        assert_eq!(a, service_for("C:\\data.versions\\5.8.4"), "stable per folder");
+        assert_eq!(service(), SERVICE, "the normal app keeps the real entries");
+    }
 
     #[test]
     fn redacts_keys() {

@@ -59,7 +59,9 @@ pub fn is_local_setting(key: &str) -> bool {
     PREFIXES.iter().any(|p| key.starts_with(p)) || EXACT.contains(&key)
 }
 
-const NOW_SQL: &str = "CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)";
+/// 5.12 (SRV-09): a hybrid logical clock. A change is dated after every row this device has pulled,
+/// even when its own clock runs behind, so a later edit made on a slow clock still wins.
+const NOW_SQL: &str = "MAX(CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER), COALESCE((SELECT CAST(v AS INTEGER) FROM sync_state WHERE k = 'hlc'), 0) + 1)";
 const NOT_APPLYING: &str = "NOT EXISTS (SELECT 1 FROM sync_state WHERE k = 'applying')";
 
 fn table(tbl: &str) -> AppResult<(&'static str, &'static str, bool)> {
@@ -80,6 +82,18 @@ pub fn prepare(conn: &Connection) -> AppResult<()> {
             params![uuid::Uuid::new_v4().to_string(), crate::storage::now_ms()],
         )?;
     }
+    // 5.12 (SRV-01): no apply is running at open. Clears a flag left set by
+    // builds before 5.12, which would otherwise stop all change tracking.
+    conn.execute("DELETE FROM sync_state WHERE k = 'applying'", [])?;
+    // 5.12 (SRV-24): the schema grew since the last open (an upgrade, or coming back after a
+    // downgrade dropped tables): pull every row again so new or recreated tables fill up.
+    // Newest-wins makes the re-pull safe.
+    let latest = crate::storage::schema_latest();
+    let seen: Option<i64> = conn.query_row("SELECT v FROM sync_state WHERE k = 'schema'", [], |r| r.get::<_, String>(0)).optional()?.and_then(|v| v.parse().ok());
+    if seen.is_some_and(|s| s < latest) {
+        conn.execute("UPDATE sync_state SET v = '0' WHERE k = 'last_seq'", [])?;
+    }
+    mark_schema(conn, latest)?;
     // Reinstalled on every open so trigger fixes reach existing databases.
     let mut sql = String::new();
     for (t, _, _) in TABLES {
@@ -122,6 +136,12 @@ pub fn prepare(conn: &Connection) -> AppResult<()> {
         }
     }
     conn.execute_batch(&sql)?;
+    Ok(())
+}
+
+/// Records the schema the synced tables were last complete for (see `prepare`).
+pub fn mark_schema(conn: &Connection, schema: i64) -> AppResult<()> {
+    conn.execute("INSERT OR REPLACE INTO sync_state (k, v) VALUES ('schema', ?1)", [schema.to_string()])?;
     Ok(())
 }
 
@@ -220,6 +240,33 @@ pub struct ApplyReport {
     /// (table, key) of rows that have a file to download (attachments, snapshots).
     #[serde(skip)]
     pub files: Vec<(String, String)>,
+    /// 5.12 (SRV-18): tables that had rows applied, so the UI reloads only what changed.
+    #[serde(skip)]
+    pub tables: std::collections::BTreeSet<String>,
+}
+
+/// 5.12 (SRV-06/07): a file whose upload or download failed, retried with backoff.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct Retry {
+    pub tbl: String,
+    pub key: String,
+    pub tries: u32,
+    pub next: i64,
+}
+
+/// Lists of files to retry (in `sync_state`).
+pub const FILES_UP: &str = "files_up";
+pub const FILES_DOWN: &str = "files_down";
+const RETRY_MAX_TRIES: u32 = 40;
+
+/// 5 s, 10 s, 20 s … up to an hour.
+pub fn retry_delay_ms(tries: u32) -> i64 {
+    (5_000i64 << tries.clamp(1, 11).saturating_sub(1)).min(3_600_000)
+}
+
+/// A row key that is safe in a local file name (5.12, SRV-10): ids are UUIDs or hex.
+pub fn safe_key(key: &str) -> bool {
+    !key.is_empty() && key.len() <= 64 && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 impl Db {
@@ -236,6 +283,62 @@ impl Db {
             c.execute("INSERT OR REPLACE INTO sync_state (k, v) VALUES (?1, ?2)", params![k, v])?;
             Ok(())
         })
+    }
+
+    /// 5.12 (SRV-09): remembers the newest change time pulled from the server (the logical clock).
+    /// Times more than a day ahead of this clock are capped so one bad clock can't run it away.
+    pub fn sync_seen_ts(&self, ts: i64) -> AppResult<()> {
+        let ts = ts.min(crate::storage::now_ms() + 86_400_000);
+        self.with_conn(|c| {
+            c.execute(
+                "INSERT INTO sync_state (k, v) VALUES ('hlc', ?1) ON CONFLICT(k) DO UPDATE SET v = excluded.v WHERE CAST(sync_state.v AS INTEGER) < CAST(excluded.v AS INTEGER)",
+                [ts.to_string()],
+            )?;
+            Ok(())
+        })
+    }
+
+    fn retry_load(&self, list: &str) -> Vec<Retry> {
+        self.sync_get(list).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+    }
+
+    fn retry_save(&self, list: &str, v: &[Retry]) -> AppResult<()> {
+        self.sync_put(list, &serde_json::to_string(v).unwrap_or_else(|_| "[]".into()))
+    }
+
+    /// A file transfer failed: try again later (gives up after many tries).
+    pub fn sync_retry_failed(&self, list: &str, tbl: &str, key: &str, now: i64) -> AppResult<()> {
+        let mut v = self.retry_load(list);
+        match v.iter_mut().find(|r| r.tbl == tbl && r.key == key) {
+            Some(r) => {
+                r.tries += 1;
+                r.next = now + retry_delay_ms(r.tries);
+            }
+            None => v.push(Retry { tbl: tbl.into(), key: key.into(), tries: 1, next: now + retry_delay_ms(1) }),
+        }
+        v.retain(|r| r.tries <= RETRY_MAX_TRIES);
+        if v.len() > 1000 {
+            let cut = v.len() - 1000;
+            v.drain(..cut);
+        }
+        self.retry_save(list, &v)
+    }
+
+    pub fn sync_retry_done(&self, list: &str, tbl: &str, key: &str) -> AppResult<()> {
+        let mut v = self.retry_load(list);
+        let n = v.len();
+        v.retain(|r| !(r.tbl == tbl && r.key == key));
+        if v.len() != n { self.retry_save(list, &v) } else { Ok(()) }
+    }
+
+    /// Files whose next try is due.
+    pub fn sync_retry_due(&self, list: &str, now: i64) -> Vec<(String, String)> {
+        self.retry_load(list).into_iter().filter(|r| r.next <= now).map(|r| (r.tbl, r.key)).collect()
+    }
+
+    /// Files still waiting to upload or download.
+    pub fn sync_retry_count(&self) -> usize {
+        self.retry_load(FILES_UP).len() + self.retry_load(FILES_DOWN).len()
     }
 
     pub fn sync_pending(&self) -> i64 {
@@ -269,6 +372,21 @@ impl Db {
             )?;
             tx.commit()?;
             Ok(n)
+        })
+    }
+
+    /// 5.12 (SRV-04): pull everything again and queue every local row (each dated by its own time).
+    pub fn sync_resync(&self) -> AppResult<usize> {
+        self.sync_put("last_seq", "0")?;
+        self.sync_enqueue_all()
+    }
+
+    /// 5.12 (SRV-17): moving to another sync server: forget this server's account, position, vault
+    /// and file retries. The first sign-in on the new server then uploads everything.
+    pub fn sync_forget_server(&self) -> AppResult<()> {
+        self.with_conn(|c| {
+            c.execute("DELETE FROM sync_state WHERE k IN ('user', 'last_seq', 'vault_salt', 'vault_seen', 'files_up', 'files_down')", [])?;
+            Ok(())
         })
     }
 
@@ -321,41 +439,44 @@ impl Db {
         rows.sort_by_key(|r| if r.deleted { (1, usize::MAX - rank(&r.tbl)) } else { (0, rank(&r.tbl)) });
         self.with_conn(|c| {
             let mut rep = ApplyReport::default();
-            c.execute("INSERT OR REPLACE INTO sync_state (k, v) VALUES ('applying', '1')", [])?;
-            let result = (|| -> AppResult<()> {
-                for r in &rows {
-                    if r.tbl == "settings" && is_local_setting(&r.key) {
-                        rep.skipped += 1;
-                        continue;
-                    }
-                    let pending: Option<i64> =
-                        c.query_row("SELECT ts FROM sync_outbox WHERE tbl = ?1 AND key = ?2", params![r.tbl, r.key], |x| x.get(0)).optional()?;
-                    if pending.is_some_and(|ts| ts > r.ts) {
-                        rep.skipped += 1; // our newer local edit wins and will be pushed
-                        continue;
-                    }
-                    let sp = c.savepoint()?;
-                    let ok = apply_one(&sp, r, fix);
-                    match ok {
-                        Ok(file) => {
-                            sp.execute("DELETE FROM sync_outbox WHERE tbl = ?1 AND key = ?2", params![r.tbl, r.key])?;
-                            sp.commit()?;
-                            rep.applied += 1;
-                            if file {
-                                rep.files.push((r.tbl.clone(), r.key.clone()));
-                            }
+            // 5.12 (SRV-01): set and clear 'applying' inside one transaction. An
+            // error, a panic or a crash rolls the flag back with the rows, so it can
+            // never stay set and silence every sync trigger.
+            let mut tx = c.transaction()?;
+            tx.execute("INSERT OR REPLACE INTO sync_state (k, v) VALUES ('applying', '1')", [])?;
+            for r in &rows {
+                if r.tbl == "settings" && is_local_setting(&r.key) {
+                    rep.skipped += 1;
+                    continue;
+                }
+                let pending: Option<i64> =
+                    tx.query_row("SELECT ts FROM sync_outbox WHERE tbl = ?1 AND key = ?2", params![r.tbl, r.key], |x| x.get(0)).optional()?;
+                if pending.is_some_and(|ts| ts > r.ts) {
+                    rep.skipped += 1; // our newer local edit wins and will be pushed
+                    continue;
+                }
+                let sp = tx.savepoint()?;
+                let ok = apply_one(&sp, r, fix);
+                match ok {
+                    Ok(file) => {
+                        sp.execute("DELETE FROM sync_outbox WHERE tbl = ?1 AND key = ?2", params![r.tbl, r.key])?;
+                        sp.commit()?;
+                        rep.applied += 1;
+                        rep.tables.insert(r.tbl.clone());
+                        if file {
+                            rep.files.push((r.tbl.clone(), r.key.clone()));
                         }
-                        Err(e) => {
-                            drop(sp); // rolls back this row only
-                            eprintln!("sync: skipped {}/{}: {e}", r.tbl, r.key);
-                            rep.failed += 1;
-                        }
+                    }
+                    Err(e) => {
+                        drop(sp); // rolls back this row only
+                        eprintln!("sync: skipped {}/{}: {e}", r.tbl, r.key);
+                        rep.failed += 1;
                     }
                 }
-                Ok(())
-            })();
-            c.execute("DELETE FROM sync_state WHERE k = 'applying'", [])?;
-            result.map(|_| rep)
+            }
+            tx.execute("DELETE FROM sync_state WHERE k = 'applying'", [])?;
+            tx.commit()?;
+            Ok(rep)
         })
     }
 }
@@ -527,6 +648,98 @@ mod tests {
         db.sync_apply(&[del], &|_, _, _| {}).unwrap();
         let n: i64 = db.with_conn(|c| Ok(c.query_row("SELECT COUNT(*) FROM projects WHERE id = 'p-remote'", [], |r| r.get(0))?)).unwrap();
         assert_eq!(n, 0);
+    }
+
+    fn applying_set(db: &Db) -> bool {
+        db.sync_get("applying").is_some()
+    }
+
+    #[test]
+    fn a_panic_during_apply_never_leaves_tracking_off() {
+        let db = Db::open_in_memory().unwrap();
+        clear(&db);
+        let mut data = Map::new();
+        data.insert("name".into(), "Remote".into());
+        data.insert("created_at".into(), 1.into());
+        data.insert("updated_at".into(), 1.into());
+        let inc = Incoming { tbl: "projects".into(), key: "p-x".into(), data: Some(data), deleted: false, ts: 1, device: "mac".into(), seq: 1 };
+        let boom = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ = db.sync_apply(std::slice::from_ref(&inc), &|_, _, _| panic!("boom"));
+        }));
+        assert!(boom.is_err());
+        assert!(!applying_set(&db), "the flag rolls back with the transaction");
+        db.project_create("After").unwrap();
+        assert!(outbox(&db).iter().any(|o| o.0 == "projects"), "local edits are still queued");
+    }
+
+    #[test]
+    fn a_stale_applying_flag_is_cleared_at_open() {
+        let db = Db::open_in_memory().unwrap();
+        db.sync_put("applying", "1").unwrap();
+        clear(&db);
+        db.project_create("Ignored").unwrap();
+        assert!(outbox(&db).is_empty(), "the flag silences triggers");
+        db.with_conn(|c| prepare(c)).unwrap();
+        assert!(!applying_set(&db));
+        db.project_create("Tracked").unwrap();
+        assert_eq!(outbox(&db).iter().filter(|o| o.0 == "projects").count(), 1);
+    }
+
+    #[test]
+    fn resync_and_server_moves() {
+        let db = Db::open_in_memory().unwrap();
+        clear(&db);
+        db.sync_put("user", "u1").unwrap();
+        db.sync_put("last_seq", "500").unwrap();
+        db.sync_put("vault_salt", "s").unwrap();
+        assert!(db.sync_resync().unwrap() > 0);
+        assert_eq!(db.sync_get("last_seq").as_deref(), Some("0"));
+        assert!(outbox(&db).iter().any(|o| o.0 == "projects"), "every row is queued again");
+        assert_eq!(db.sync_get("user").as_deref(), Some("u1"), "a resync keeps the account");
+        db.sync_forget_server().unwrap();
+        assert!(db.sync_get("user").is_none() && db.sync_get("last_seq").is_none() && db.sync_get("vault_salt").is_none());
+    }
+
+    #[test]
+    fn failed_files_are_retried_with_backoff() {
+        let db = Db::open_in_memory().unwrap();
+        db.sync_retry_failed(FILES_UP, "attachments", "a1", 1_000).unwrap();
+        assert!(db.sync_retry_due(FILES_UP, 1_000).is_empty(), "not before the delay");
+        assert_eq!(db.sync_retry_due(FILES_UP, 6_000), vec![("attachments".to_string(), "a1".to_string())]);
+        db.sync_retry_failed(FILES_UP, "attachments", "a1", 6_000).unwrap();
+        assert!(db.sync_retry_due(FILES_UP, 11_000).is_empty(), "the second wait is longer");
+        assert_eq!(db.sync_retry_count(), 1);
+        db.sync_retry_done(FILES_UP, "attachments", "a1").unwrap();
+        assert_eq!(db.sync_retry_count(), 0);
+        assert_eq!(retry_delay_ms(1), 5_000);
+        assert_eq!(retry_delay_ms(30), 3_600_000);
+        assert!(safe_key("0b7a-11ef_x") && !safe_key("../x") && !safe_key(""));
+    }
+
+    #[test]
+    fn local_changes_are_dated_after_pulled_ones() {
+        let db = Db::open_in_memory().unwrap();
+        clear(&db);
+        // Another device's clock is an hour ahead of ours.
+        let ahead = crate::storage::now_ms() + 3_600_000;
+        db.sync_seen_ts(ahead).unwrap();
+        db.sync_seen_ts(5).unwrap(); // never goes back
+        db.project_create("Later edit").unwrap();
+        let ts: i64 = db.with_conn(|c| Ok(c.query_row("SELECT ts FROM sync_outbox WHERE tbl = 'projects'", [], |r| r.get(0))?)).unwrap();
+        assert!(ts > ahead, "the edit wins over what we already saw");
+    }
+
+    #[test]
+    fn a_grown_schema_pulls_everything_again() {
+        let db = Db::open_in_memory().unwrap();
+        db.sync_put("last_seq", "900").unwrap();
+        db.with_conn(|c| prepare(c)).unwrap();
+        assert_eq!(db.sync_get("last_seq").as_deref(), Some("900"), "same schema keeps the position");
+        // A downgrade took the data back one schema; this build opens it again.
+        db.with_conn(|c| mark_schema(c, crate::storage::schema_latest() - 1)).unwrap();
+        db.with_conn(|c| prepare(c)).unwrap();
+        assert_eq!(db.sync_get("last_seq").as_deref(), Some("0"));
+        assert_eq!(db.sync_get("schema"), Some(crate::storage::schema_latest().to_string()));
     }
 
     #[test]

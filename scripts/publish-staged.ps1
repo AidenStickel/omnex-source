@@ -9,9 +9,11 @@
 param(
   [Parameter(Mandatory)][string[]]$Versions,
   [string]$BuildRoot = "N:\CodingStuff\omnex-build",
-  [string]$Repo = "AidenStickel/Omnex"
+  [string]$Repo = "AidenStickel/Omnex",
+  [string]$KeyPath = "$env:USERPROFILE\.tauri\omnex.key"
 )
 $ErrorActionPreference = "Stop"
+Set-Location (Split-Path $PSScriptRoot -Parent)   # npx tauri (signing) runs from the repo
 
 foreach ($v in $Versions) {
   $dir = Join-Path $BuildRoot "$v\src-tauri\target\release\bundle\nsis"
@@ -38,7 +40,18 @@ foreach ($v in $Versions) {
   if (Test-Path $raw) {
     $portable = Join-Path $dir "Omnex_${v}_x64-portable.exe"
     Copy-Item $raw $portable -Force
-    $assets += $portable
+    # 5.12 (SRV-25): sign it with the updater key (on this PC, like the installer), so the switcher
+    # can check it before running it. Omnex 5.12+ refuses an unsigned portable copy.
+    if (-not $env:TAURI_SIGNING_PRIVATE_KEY) {
+      if (-not (Test-Path $KeyPath)) { throw "Signing key not found at $KeyPath" }
+      $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $KeyPath -Raw
+    }
+    if (-not $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD) { $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = "" }
+    $prev = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+    npx tauri signer sign $portable 2>&1 | ForEach-Object { "$_" }
+    $code = $LASTEXITCODE; $ErrorActionPreference = $prev
+    if ($code -ne 0 -or -not (Test-Path "$portable.sig")) { throw "${v}: signing the portable exe failed ($code)" }
+    $assets += $portable, "$portable.sig"
   }
 
   $notesFile = Join-Path $env:TEMP "omnex-notes-$v.md"

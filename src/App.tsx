@@ -151,7 +151,15 @@ export default function App() {
   const [version, setVersion] = useState("");
   const [introDone, setIntroDone] = useState(SECONDARY);
   const [unreadNews, setUnreadNews] = useState(false);
-  const updater = useUpdater(!SECONDARY && introDone);
+  // 5.12 (SRV-34): a test copy from the version switcher never offers to update (it would replace the
+  // real installed Omnex) and never answers Update all.
+  const [testCopy, setTestCopy] = useState<boolean | null>(null);
+  useEffect(() => {
+    invoke<[string, string] | null>("version_test_info")
+      .then((v) => setTestCopy(!!v))
+      .catch(() => setTestCopy(false));
+  }, []);
+  const updater = useUpdater(!SECONDARY && introDone && testCopy === false);
   // Accounts (4.6): the sign-in page shows after the intro until the user
   // signs in or chooses "Use offline on this PC".
   const [auth, setAuth] = useState<AuthStatus | null>(null);
@@ -458,7 +466,7 @@ export default function App() {
           )}
           <UpdateDialog u={updater} currentVersion={version} />
           {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
-          {!SECONDARY && <FleetPrompt updater={updater} version={version} />}
+          {!SECONDARY && testCopy === false && <FleetPrompt updater={updater} version={version} />}
           {hub?.tabs && (
             <div className="seg hub-tabs" role="tablist" aria-label={hub.label}>
               {hub.tabs.map((t) => (

@@ -3782,6 +3782,7 @@ dependencies = [
  "futures-util",
  "image",
  "keyring",
+ "minisign-verify",
  "pdf-extract",
  "portable-pty",
  "rcgen",

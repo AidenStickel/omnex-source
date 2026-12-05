@@ -314,6 +314,16 @@ pub fn funnel_target(input: &str) -> AppResult<String> {
     Ok(format!("http://127.0.0.1:{port}"))
 }
 
+/// 5.12 (SRV-19): a private share on 8443 (the ntfy phone-notification server) that Funnel would
+/// replace, or that turning Funnel off would remove. Funnel and ntfy can't share the port.
+pub fn funnel_conflict(s: &ServeStatus) -> Option<String> {
+    let private = s.entries.iter().find(|e| e.port == FUNNEL_PORT && !e.funnel)?;
+    Some(format!(
+        "Port {FUNNEL_PORT} already shares {} privately on your tailnet (phone notifications use it). A public site would replace it, and turning Funnel off would remove it. Move that share first.",
+        private.target
+    ))
+}
+
 /// Public site on 8443 only (`tailscale funnel --https=8443`), or off.
 pub fn funnel_args(target: Option<&str>) -> AppResult<Vec<String>> {
     let https = format!("--https={FUNNEL_PORT}");
@@ -444,6 +454,12 @@ pub async fn ts_serve_set(app: AppHandle, db: State<'_, Db>, on: bool) -> AppRes
 #[tauri::command]
 pub async fn ts_funnel_set(app: AppHandle, db: State<'_, Db>, target: Option<String>) -> AppResult<Option<String>> {
     let args = funnel_args(target.as_deref())?;
+    // 5.12 (SRV-19): 8443 may already carry the private phone-notification server (ntfy).
+    if let Ok(o) = ts(&a(&["serve", "status", "--json"]), SLOW).await
+        && let Some(why) = funnel_conflict(&parse_serve(&o.stdout))
+    {
+        return Err(AppError::Invalid(why));
+    }
     let o = ts(&args, SLOW).await?;
     if let Some(url) = parse_approval_url(&format!("{}\n{}", o.stdout, o.stderr)) {
         return Ok(Some(url));
@@ -572,6 +588,15 @@ mod tests {
         assert_eq!(serve_args(false), vec!["serve", "--https=443", "off"]);
         assert_eq!(ping_args("pixel").unwrap(), vec!["ping", "-c", "3", "--timeout", "5s", "pixel"]);
         assert!(ping_args("-c").is_err());
+    }
+
+    #[test]
+    fn funnel_never_replaces_the_private_ntfy_share() {
+        let ntfy = parse_serve(r#"{"Web":{"pc.tail.ts.net:8443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:2586"}}}}}"#);
+        assert!(funnel_conflict(&ntfy).unwrap().contains("127.0.0.1:2586"));
+        let public = parse_serve(r#"{"Web":{"pc.tail.ts.net:8443":{"Handlers":{"/":{"Proxy":"http://127.0.0.1:3000"}}}},"AllowFunnel":{"pc.tail.ts.net:8443":true}}"#);
+        assert!(funnel_conflict(&public).is_none(), "an existing public site can be changed or turned off");
+        assert!(funnel_conflict(&parse_serve("")).is_none());
     }
 
     #[test]

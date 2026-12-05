@@ -164,11 +164,12 @@ async fn local_gateway() -> bool {
     matches!(c.get(format!("http://127.0.0.1:{}/auth/v1/health", super::tailscale::SYNC_PORT)).send().await, Ok(r) if r.status().as_u16() < 500)
 }
 
-async fn sync_part(url: String) -> SyncPart {
+async fn sync_part(url: String, probe: bool) -> SyncPart {
     let tailnet = crate::watchdog::is_tailnet(&url);
     let (reach, local) = tokio::join!(
         async {
-            if url.is_empty() {
+            // Offline mode: no network call; the alert for an unreachable server doesn't show.
+            if url.is_empty() || !probe {
                 return (None, None);
             }
             let Ok(c) = reqwest::Client::builder().timeout(Duration::from_secs(6)).build() else { return (None, None) };
@@ -194,8 +195,9 @@ async fn docker_part() -> DockerPart {
     let ps = ps.unwrap_or_default();
     d.containers = ps.len() as u32;
     d.running = ps.iter().filter(|c| c.state == "running").count() as u32;
-    d.unhealthy = ps.iter().filter(|c| c.health.as_deref() == Some("unhealthy")).map(|c| c.name.clone()).collect();
     if let Some(p) = &project {
+        // 5.12 (SRV-32): only the server stack's containers count, like tracking.
+        d.unhealthy = ps.iter().filter(|c| c.project.as_ref() == Some(p) && c.health.as_deref() == Some("unhealthy")).map(|c| c.name.clone()).collect();
         d.stopped = ps.iter().filter(|c| c.project.as_ref() == Some(p) && c.state != "running").map(|c| c.name.clone()).collect();
     }
     d.project = project;
@@ -229,14 +231,16 @@ async fn tailscale_part() -> TailscalePart {
 #[tauri::command]
 pub async fn server_overview(app: AppHandle) -> AppResult<Overview> {
     let db = app.state::<Db>();
-    let url = crate::cloud::server_url(&db);
+    // 5.12 (SRV-22): no session means no sync server in use (the built-in address is only a default).
+    let url = crate::cloud::signed_in_url(&app).unwrap_or_default();
+    let probe = !crate::gateway::offline(&db);
     let link = {
         let me = db.device_id();
         let server_pc = crate::code::remote::server(&db).filter(|i| i["device"].as_str() != Some(me.as_str())).and_then(|i| i["name"].as_str().map(String::from));
         let port = crate::link::running_port();
         LinkPart { host: db.mobile_is_host(), running: port.is_some(), port, server_pc }
     };
-    let (sync, docker, tailscale) = tokio::join!(sync_part(url), docker_part(), tailscale_part());
+    let (sync, docker, tailscale) = tokio::join!(sync_part(url, probe), docker_part(), tailscale_part());
     let hosts = docker.project.is_some() || (docker.installed && sync.local_gateway);
     let backups = if hosts {
         let b = super::backups::info(&db).await;

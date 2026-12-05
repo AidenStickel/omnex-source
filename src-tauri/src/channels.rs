@@ -13,6 +13,8 @@
 //! Performance budgets: start-up time and memory are measured on every start
 //! and compared with fixed budgets (Settings → About).
 
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex, OnceLock};
 use std::time::Instant;
 
@@ -42,16 +44,53 @@ pub fn mark_launch() {
     let _ = STARTED.set(Instant::now());
 }
 
+/// 5.12 (SRV-05): the crash opt-in, cached so the panic hook never takes the database lock (a panic
+/// inside a database closure still holds it, and re-locking it on the same thread hangs the app).
+static OPT_IN: AtomicBool = AtomicBool::new(false);
+/// File the panic hook appends to; imported into the database at the next start or when the list opens.
+static PENDING_FILE: OnceLock<PathBuf> = OnceLock::new();
+const PENDING_NAME: &str = "crash-pending.jsonl";
+
 /// Installs the crash hook (it only records anything when crash reports are on).
 pub fn init(app: &AppHandle) {
     let _ = APP.set(app.clone());
+    let db = app.state::<Db>();
+    OPT_IN.store(db.setting_get(CRASH_OPT_IN).ok().flatten().as_deref() == Some("1"), Ordering::SeqCst);
+    if let Ok(dir) = crate::versions::data_dir(app.path()) {
+        let file = dir.join(PENDING_NAME);
+        import_pending(&db, &file, &app.package_info().version.to_string());
+        let _ = PENDING_FILE.set(file);
+    }
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        let msg = info.payload().downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| info.payload().downcast_ref::<String>().cloned()).unwrap_or_else(|| "panic".into());
-        let at = info.location().map(|l| format!("{}:{}", l.file(), l.line())).unwrap_or_default();
-        record("app", &msg, &at);
+        if OPT_IN.load(Ordering::SeqCst)
+            && let Some(file) = PENDING_FILE.get()
+        {
+            let msg = info.payload().downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| info.payload().downcast_ref::<String>().cloned()).unwrap_or_else(|| "panic".into());
+            let at = info.location().map(|l| format!("{}:{}", l.file(), l.line())).unwrap_or_default();
+            queue_report(file, "app", &msg, &at);
+        }
         previous(info);
     }));
+}
+
+/// Appends one scrubbed report to the pending file (no database, no locks: safe in the panic hook).
+fn queue_report(file: &Path, kind: &str, message: &str, location: &str) {
+    use std::io::Write;
+    let line = json!({ "kind": kind, "message": scrub(message), "location": scrub(location), "at": now_ms() }).to_string();
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(file) {
+        let _ = writeln!(f, "{line}");
+    }
+}
+
+/// Moves reports the panic hook queued into the database.
+fn import_pending(db: &Db, file: &Path, version: &str) {
+    let Ok(text) = std::fs::read_to_string(file) else { return };
+    let _ = std::fs::remove_file(file);
+    for v in text.lines().filter_map(|l| serde_json::from_str::<Value>(l).ok()) {
+        let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+        let _ = db.crash_insert(&s("kind"), &s("message"), &s("location"), version);
+    }
 }
 
 /// Removes anything quoted, paths under the user's folder and long numbers (pure, for tests).
@@ -81,10 +120,10 @@ pub fn scrub(text: &str) -> String {
 
 fn record(kind: &str, message: &str, location: &str) {
     let Some(app) = APP.get() else { return };
-    let db = app.state::<Db>();
-    if db.setting_get(CRASH_OPT_IN).ok().flatten().as_deref() != Some("1") {
+    if !OPT_IN.load(Ordering::SeqCst) {
         return;
     }
+    let db = app.state::<Db>();
     let _ = db.crash_insert(kind, &scrub(message), &scrub(location), &app.package_info().version.to_string());
 }
 
@@ -154,10 +193,19 @@ pub fn newer(a: &str, b: &str) -> bool {
     p(a) > p(b)
 }
 
-async fn check_one(app: &AppHandle, url: &str) -> Option<tauri_plugin_updater::Update> {
+async fn check_one(app: &AppHandle, url: &str) -> Result<Option<tauri_plugin_updater::Update>, String> {
     use tauri_plugin_updater::UpdaterExt;
-    let url: tauri::Url = url.parse().ok()?;
-    app.updater_builder().endpoints(vec![url]).ok()?.build().ok()?.check().await.ok().flatten()
+    let url: tauri::Url = url.parse().map_err(|_| "Bad update address.".to_string())?;
+    app.updater_builder().endpoints(vec![url]).map_err(|e| e.to_string())?.build().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())
+}
+
+/// 5.12 (SRV-33): a failed stable check is an error, not "you're up to date", unless the beta
+/// check found an update anyway. A missing beta release (an error too) just means no beta.
+fn settle<T>(stable: Result<Option<T>, String>, beta: Result<Option<T>, String>) -> Result<(Option<T>, Option<T>), String> {
+    match (stable, beta) {
+        (Err(e), Ok(None) | Err(_)) => Err(e),
+        (s, b) => Ok((s.ok().flatten(), b.ok().flatten())),
+    }
 }
 
 /// Beta channel check: the newest of the beta and stable releases. Returns what the update dialog shows.
@@ -165,6 +213,7 @@ async fn check_one(app: &AppHandle, url: &str) -> Option<tauri_plugin_updater::U
 pub async fn update_check_channel(app: AppHandle) -> AppResult<Option<Value>> {
     let stable = check_one(&app, &format!("https://github.com/{REPO}/releases/latest/download/latest.json")).await;
     let beta = check_one(&app, &format!("https://github.com/{REPO}/releases/download/beta/latest.json")).await;
+    let (stable, beta) = settle(stable, beta).map_err(|e| AppError::Invalid(format!("Couldn't check for updates: {e}")))?;
     let pick = match (stable, beta) {
         (Some(s), Some(b)) => Some(if newer(&b.version, &s.version) { (b, "beta") } else { (s, "stable") }),
         (Some(s), None) => Some((s, "stable")),
@@ -208,13 +257,18 @@ pub async fn update_install_channel(app: AppHandle) -> AppResult<()> {
 // ---------- crash reports ----------
 
 #[tauri::command]
-pub fn crash_reports(db: tauri::State<'_, Db>) -> AppResult<Value> {
+pub fn crash_reports(app: AppHandle, db: tauri::State<'_, Db>) -> AppResult<Value> {
+    if let Some(file) = PENDING_FILE.get() {
+        import_pending(&db, file, &app.package_info().version.to_string());
+    }
     Ok(json!({ "optIn": db.setting_get(CRASH_OPT_IN)?.as_deref() == Some("1"), "reports": db.crash_list()? }))
 }
 
 #[tauri::command]
 pub fn crash_reports_set(db: tauri::State<'_, Db>, on: bool) -> AppResult<()> {
-    db.setting_set(CRASH_OPT_IN, if on { "1" } else { "0" })
+    db.setting_set(CRASH_OPT_IN, if on { "1" } else { "0" })?;
+    OPT_IN.store(on, Ordering::SeqCst);
+    Ok(())
 }
 
 /// A window error (message and the script position only).
@@ -316,6 +370,34 @@ mod tests {
         assert!(newer("5.10.0", "5.9.9"));
         assert!(!newer("5.8.4", "5.8.4"));
         assert!(newer("v6.0.0", "5.9.0"));
+    }
+
+    #[test]
+    fn a_failed_check_is_not_up_to_date() {
+        let err = || Err::<Option<u8>, String>("offline".into());
+        assert!(settle(err(), err()).is_err());
+        assert!(settle(err(), Ok(None)).is_err());
+        assert_eq!(settle(err(), Ok(Some(2))).unwrap(), (None, Some(2)), "a beta update still shows");
+        assert_eq!(settle(Ok(None), err()).unwrap(), (None, None), "no beta release is fine");
+        assert_eq!(settle(Ok(Some(1)), Ok(None)).unwrap(), (Some(1), None));
+    }
+
+    #[test]
+    fn panic_reports_queue_to_a_file_without_the_database() {
+        let db = Db::open_in_memory().unwrap();
+        let file = std::env::temp_dir().join(format!("omnex-crash-{}.jsonl", std::process::id()));
+        let _ = std::fs::remove_file(&file);
+        // The hook path holds the database lock, as a panic inside `with_conn` would.
+        db.with_conn(|_| {
+            queue_report(&file, "app", "index out of bounds \"secret\"", "src/x.rs:1");
+            Ok(())
+        })
+        .unwrap();
+        import_pending(&db, &file, "5.12.0");
+        let list = db.crash_list().unwrap();
+        assert_eq!(list.len(), 1);
+        assert!(!list[0].message.contains("secret") && list[0].version == "5.12.0");
+        assert!(!file.exists(), "imported once");
     }
 
     #[test]

@@ -66,12 +66,37 @@ pub fn enabled(db: &Db) -> bool {
     db.setting_get(SETTING).ok().flatten().as_deref() != Some("0")
 }
 
+/// 5.12 (SRV-20): set once this computer has been seen running the Omnex server stack.
+pub const HOSTS_SETTING: &str = "device.hostsServer";
+
+/// The host part of a URL without a trailing dot, lowercased (pure, tested).
+pub fn url_host(url: &str) -> Option<String> {
+    reqwest::Url::parse(url).ok()?.host_str().map(|h| h.trim_end_matches('.').to_ascii_lowercase())
+}
+
+/// 5.12 (SRV-20): whether this computer runs the Omnex sync server, not just Docker: it was seen
+/// running the stack, the server kit is here, or the sync address is this computer's Tailscale name.
+pub async fn hosts_server(app: &AppHandle) -> bool {
+    let db = app.state::<Db>();
+    if db.setting_get(HOSTS_SETTING).ok().flatten().as_deref() == Some("1") || crate::server::backups::selfhost_dir(&db).await.is_some() {
+        return true;
+    }
+    let Some(server) = url_host(&crate::cloud::server_url(&db)) else { return false };
+    let ts = crate::server::tailscale::status().await;
+    ts.me.is_some_and(|m| m.dns_name.trim_end_matches('.').eq_ignore_ascii_case(&server))
+}
+
 /// Called once at startup, off the main thread.
 pub fn autostart(app: &AppHandle) {
     // 5.11: the Server page's tracking (CPU, memory, disk, uptime, incidents) starts with it.
     crate::server::start(app.clone());
     let db = app.state::<Db>();
     if !enabled(&db) || desktop_app().is_none() {
+        return;
+    }
+    // 5.12 (SRV-20): on by default only on the server computer; "1" means the person turned it on.
+    let chosen = db.setting_get(SETTING).ok().flatten().as_deref() == Some("1");
+    if !chosen && !tauri::async_runtime::block_on(hosts_server(app)) {
         return;
     }
     if let Ok(true) = start_desktop() {
@@ -116,6 +141,13 @@ mod tests {
         db.setting_set(SETTING, "0").unwrap();
         assert!(!enabled(&db));
         assert!(crate::sync::is_local_setting(SETTING), "each computer decides for itself");
+        assert!(crate::sync::is_local_setting(HOSTS_SETTING));
+    }
+
+    #[test]
+    fn compares_server_hosts() {
+        assert_eq!(url_host("https://Desktop-X.tail8b74d9.ts.net/").as_deref(), Some("desktop-x.tail8b74d9.ts.net"));
+        assert_eq!(url_host("not a url"), None);
     }
 
     #[test]

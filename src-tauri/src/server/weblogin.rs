@@ -14,9 +14,11 @@ use tokio::io::AsyncReadExt;
 
 use crate::error::{AppError, AppResult};
 
-pub const TAILSCALE: &str = "omnex-login-tailscale";
-pub const DOCKER: &str = "omnex-login-docker";
-pub const TAILSCALE_ADMIN: &str = "omnex-tailscale-admin";
+// 5.12 (SRV-36): labels outside "omnex-*", so no capability for app windows can ever match these
+// remote pages, whatever its `remote` URL list says.
+pub const TAILSCALE: &str = "ext-login-tailscale";
+pub const DOCKER: &str = "ext-login-docker";
+pub const TAILSCALE_ADMIN: &str = "ext-tailscale-admin";
 /// Sent when a sign-in started here finishes: `{ label, ok }`.
 pub const DONE_EVENT: &str = "omnex://server-login";
 
@@ -164,5 +166,17 @@ mod tests {
         assert!(!allowed("http://login.tailscale.com/a/abc123"));
         assert!(!allowed("file:///C:/secret.txt"));
         assert!(!allowed("not a url"));
+    }
+
+    #[test]
+    fn sign_in_windows_never_match_an_app_capability() {
+        let caps: serde_json::Value = serde_json::from_str(include_str!("../../capabilities/default.json")).unwrap();
+        let windows: Vec<&str> = caps["windows"].as_array().unwrap().iter().filter_map(|w| w.as_str()).collect();
+        for label in [TAILSCALE, DOCKER, TAILSCALE_ADMIN] {
+            for w in &windows {
+                let hit = match w.strip_suffix('*') { Some(prefix) => label.starts_with(prefix), None => label == *w };
+                assert!(!hit, "{label} matches capability window {w}");
+            }
+        }
     }
 }
