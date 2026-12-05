@@ -20,6 +20,25 @@ fn err(m: impl Into<String>) -> AppError {
 }
 
 /// Hosts that stay inside the ChatGPT window (sign-in and pictures included).
+/// 5.12 (CORE-30): the embedded panels (ChatGPT, Slack, Hugging Face) open outside links in the browser.
+/// Redirect chains and script-driven navigations could pop up tab after tab, so the same link opens at
+/// most once in 10 s and at most 3 links open per 10 s in all.
+static OPENED: std::sync::Mutex<Vec<(i64, String)>> = std::sync::Mutex::new(Vec::new());
+
+pub(crate) fn external_allowed(url: &str) -> bool {
+    let mut seen = OPENED.lock().unwrap_or_else(|e| e.into_inner());
+    allow_open(&mut seen, url, now_ms())
+}
+
+fn allow_open(seen: &mut Vec<(i64, String)>, url: &str, now: i64) -> bool {
+    seen.retain(|(t, _)| now - t < 10_000);
+    if seen.len() >= 3 || seen.iter().any(|(_, u)| u == url) {
+        return false;
+    }
+    seen.push((now, url.to_string()));
+    true
+}
+
 pub fn gpt_host(host: &str) -> bool {
     let h = host.to_ascii_lowercase();
     ["chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com", "auth0.com", "live.com", "microsoftonline.com", "apple.com", "challenges.cloudflare.com"]
@@ -59,8 +78,10 @@ pub async fn gptweb_show(app: AppHandle, prompt: Option<String>, x: f64, y: f64,
         if u.host_str().is_some_and(gpt_host) {
             return true;
         }
-        use tauri_plugin_opener::OpenerExt;
-        let _ = a.opener().open_url(u.to_string(), None::<&str>);
+        if external_allowed(u.as_str()) {
+            use tauri_plugin_opener::OpenerExt;
+            let _ = a.opener().open_url(u.to_string(), None::<&str>);
+        }
         false
     });
     window.add_child(builder, pos, size).map_err(|e| err(format!("Could not open ChatGPT: {e}")))?;
@@ -148,6 +169,18 @@ pub async fn gptweb_save_latest(app: AppHandle, conversation_id: Option<String>,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// CORE-30: repeated or bursty navigations don't keep opening browser tabs.
+    #[test]
+    fn outside_links_are_rate_limited() {
+        let mut seen = Vec::new();
+        assert!(allow_open(&mut seen, "https://a.example", 0));
+        assert!(!allow_open(&mut seen, "https://a.example", 500), "same link again");
+        assert!(allow_open(&mut seen, "https://b.example", 600));
+        assert!(allow_open(&mut seen, "https://c.example", 700));
+        assert!(!allow_open(&mut seen, "https://d.example", 800), "four in 10 s");
+        assert!(allow_open(&mut seen, "https://a.example", 11_000), "later is fine");
+    }
 
     #[test]
     fn chatgpt_window_rules() {

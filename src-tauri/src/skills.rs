@@ -130,6 +130,62 @@ pub(crate) fn parse_github(url: &str) -> Option<Source> {
     Some(Source { owner: owner.into(), repo: repo.into(), branch, path: rest.join("/") })
 }
 
+/// 5.12 (CORE-33): a link like /tree/feature/x/skills/pdf can't tell where a branch with a slash ends, so
+/// the first few path segments are also tried as part of the branch (the plain reading first).
+pub(crate) fn branch_candidates(src: &Source) -> Vec<Source> {
+    let seg: Vec<&str> = src.path.split('/').filter(|s| !s.is_empty()).collect();
+    let mut out = vec![src.clone()];
+    for k in 1..=seg.len().min(3) {
+        out.push(Source { branch: format!("{}/{}", src.branch, seg[..k].join("/")), path: seg[k..].join("/"), ..src.clone() });
+    }
+    out
+}
+
+/// Lists the skill's files, trying each reading of the branch; returns the one that worked.
+async fn resolve(c: &reqwest::Client, src: Source) -> AppResult<(Source, Vec<RemoteFile>)> {
+    let mut first_err = None;
+    for s in branch_candidates(&src) {
+        match list_files(c, &s).await {
+            Ok(files) => return Ok((s, files)),
+            Err(e) => {
+                first_err.get_or_insert(e);
+            }
+        }
+    }
+    Err(first_err.unwrap_or_else(|| err("That GitHub link isn't a skill folder.")))
+}
+
+/// 5.12 (CORE-33): the skills folders of saved accounts for "claude" (each saved Claude Code account's
+/// CLAUDE_CONFIG_DIR) or "codex" (CODEX_HOME), so a skill follows you when you switch accounts.
+fn account_dirs(db: &Db, target: &str) -> Vec<PathBuf> {
+    let want = match target {
+        "claude" => "claude-cli",
+        "codex" => "codex-cli",
+        _ => return vec![],
+    };
+    crate::accounts::cli_profiles(db).unwrap_or_default().into_iter().filter(|(a, _)| a.provider == want).map(|(_, d)| d.join("skills")).collect()
+}
+
+/// Writes the skill into `root/name` (through a temporary folder, replacing an earlier Omnex copy).
+fn write_skill(root: &Path, name: &str, data: &[(PathBuf, Vec<u8>)], marker: &Value) -> AppResult<()> {
+    std::fs::create_dir_all(root).map_err(|e| err(&format!("Could not create {}: {e}", root.display())))?;
+    let tmp = root.join(format!(".omnex-tmp-{name}"));
+    let _ = std::fs::remove_dir_all(&tmp);
+    for (rel, bytes) in data {
+        let p = tmp.join(rel);
+        if let Some(parent) = p.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| err(&e.to_string()))?;
+        }
+        std::fs::write(&p, bytes).map_err(|e| err(&format!("Could not write {}: {e}", rel.display())))?;
+    }
+    std::fs::write(tmp.join(MARKER), serde_json::to_vec_pretty(marker).unwrap_or_default()).map_err(|e| err(&e.to_string()))?;
+    let dest = root.join(name);
+    if dest.exists() {
+        std::fs::remove_dir_all(&dest).map_err(|e| err(&format!("Could not replace the old version: {e}")))?;
+    }
+    std::fs::rename(&tmp, &dest).map_err(|e| err(&format!("Could not finish installing: {e}")))
+}
+
 /// Folder name the skill is installed under.
 pub(crate) fn skill_name(src: &Source) -> String {
     src.path.rsplit('/').find(|s| !s.is_empty()).unwrap_or(&src.repo).to_string()
@@ -405,7 +461,7 @@ pub async fn skill_detail(db: State<'_, Db>, github_url: String) -> AppResult<Va
     online(&db)?;
     let src = parse_github(&github_url).ok_or_else(|| err("That isn't a GitHub skill link."))?;
     let c = client()?;
-    let files = list_files(&c, &src).await?;
+    let (src, files) = resolve(&c, src).await?;
     let skill_md = files.iter().find(|f| f.rel.eq_ignore_ascii_case("SKILL.md")).map(|f| f.url.clone()).unwrap_or_default();
     let raw = String::from_utf8_lossy(&fetch_raw(&c, &skill_md, MAX_FILE_BYTES).await?).to_string();
     let (fm, body) = front_matter(&raw);
@@ -435,6 +491,8 @@ pub async fn skill_install(db: State<'_, Db>, github_url: String, targets: Vec<S
         return Err(err("Choose Claude Code, Codex or both."));
     }
     let src = parse_github(&github_url).ok_or_else(|| err("That isn't a GitHub skill link."))?;
+    let c = client()?;
+    let (src, files) = resolve(&c, src).await?;
     let name = skill_name(&src);
     if !safe_seg(&name) || name.starts_with('.') {
         return Err(err("This skill's folder name can't be used."));
@@ -446,8 +504,6 @@ pub async fn skill_install(db: State<'_, Db>, github_url: String, targets: Vec<S
             return Err(err(&format!("A skill called {name} is already in {} and wasn't installed by Omnex, so it was left as is.", d.display())));
         }
     }
-    let c = client()?;
-    let files = list_files(&c, &src).await?;
     let mut data = vec![];
     for f in &files {
         data.push((safe_rel(&f.rel).ok_or_else(|| err("Unsafe file path in skill."))?, fetch_raw(&c, &f.url, MAX_FILE_BYTES).await?));
@@ -457,32 +513,30 @@ pub async fn skill_install(db: State<'_, Db>, github_url: String, targets: Vec<S
         "installedAt": chrono::Utc::now().to_rfc3339(), "files": files.iter().map(|f| &f.rel).collect::<Vec<_>>(), "by": "Omnex",
     });
     for t in &targets {
-        let root = target_dir(t)?;
-        std::fs::create_dir_all(&root).map_err(|e| err(&format!("Could not create {}: {e}", root.display())))?;
-        let tmp = root.join(format!(".omnex-tmp-{name}"));
-        let _ = std::fs::remove_dir_all(&tmp);
-        for (rel, bytes) in &data {
-            let p = tmp.join(rel);
-            if let Some(parent) = p.parent() {
-                std::fs::create_dir_all(parent).map_err(|e| err(&e.to_string()))?;
+        write_skill(&target_dir(t)?, &name, &data, &marker)?;
+        // Saved accounts too (best effort; a folder Omnex didn't install is left alone).
+        for root in account_dirs(&db, t) {
+            let d = root.join(&name);
+            if !d.exists() || marker_of(&d).is_some() {
+                let _ = write_skill(&root, &name, &data, &marker);
             }
-            std::fs::write(&p, bytes).map_err(|e| err(&format!("Could not write {}: {e}", rel.display())))?;
         }
-        std::fs::write(tmp.join(MARKER), serde_json::to_vec_pretty(&marker).unwrap_or_default()).map_err(|e| err(&e.to_string()))?;
-        let dest = root.join(&name);
-        if dest.exists() {
-            std::fs::remove_dir_all(&dest).map_err(|e| err(&format!("Could not replace the old version: {e}")))?;
-        }
-        std::fs::rename(&tmp, &dest).map_err(|e| err(&format!("Could not finish installing: {e}")))?;
     }
     Ok(installed_state(&name))
 }
 
 /// Removes a skill folder, only if Omnex installed it.
 #[tauri::command]
-pub fn skill_remove(name: String, target: String) -> AppResult<Value> {
+pub fn skill_remove(db: State<'_, Db>, name: String, target: String) -> AppResult<Value> {
     if !safe_seg(&name) || name.starts_with('.') {
         return Err(err("Unknown skill."));
+    }
+    // 5.12 (CORE-33): the saved accounts' copies go too (only ones Omnex installed).
+    for root in account_dirs(&db, &target) {
+        let d = root.join(&name);
+        if marker_of(&d).is_some() {
+            let _ = std::fs::remove_dir_all(&d);
+        }
     }
     let d = target_dir(&target)?.join(&name);
     if !d.exists() {
@@ -546,6 +600,11 @@ mod tests {
         let root = parse_github("https://github.com/o/my-skill").unwrap();
         assert_eq!((root.branch.as_str(), skill_name(&root).as_str()), ("HEAD", "my-skill"));
         assert_eq!(parse_github("https://github.com/o/r/tree/main/.agents/skills/x").unwrap().path, ".agents/skills/x");
+        // CORE-33: a branch with a slash is tried as well.
+        let c = branch_candidates(&parse_github("https://github.com/o/r/tree/feature/x/skills/pdf").unwrap());
+        assert_eq!((c[0].branch.as_str(), c[0].path.as_str()), ("feature", "x/skills/pdf"));
+        assert_eq!((c[1].branch.as_str(), c[1].path.as_str()), ("feature/x", "skills/pdf"));
+        assert_eq!(c.len(), 4);
         for bad in ["http://github.com/o/r", "https://evil.com/o/r/tree/main/x", "https://github.com/o/r/issues/1", "https://github.com/o/r/tree/main/a%20b", "https://github.com/o/r/tree/main/a%2F..%2Fb"] {
             assert!(parse_github(bad).is_none(), "{bad}");
         }

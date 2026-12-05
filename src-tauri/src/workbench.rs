@@ -384,6 +384,9 @@ pub async fn browser_show(app: AppHandle, url: Option<String>, x: f64, y: f64, w
     let window = app.get_window("main").ok_or_else(|| err("Main window not found."))?;
     let a = app.clone();
     let builder = WebviewBuilder::new(BROWSER, WebviewUrl::External(start.clone()))
+        // 5.12 (CORE-24): private (InPrivate) profile, so pages the AI opens here never see the cookies of
+        // the signed-in Slack and ChatGPT panels, and nothing is kept after Omnex closes.
+        .incognito(true)
         // 5.9: the browser agent's reports are caught and cancelled here (browser_agent.rs).
         .on_navigation(|u| !crate::browser_agent::intercept(u) && ["http", "https"].contains(&u.scheme()))
         .on_page_load(move |_wv, p| { let _ = a.emit(BROWSER_EVENT, json!({ "url": p.url().to_string() })); });

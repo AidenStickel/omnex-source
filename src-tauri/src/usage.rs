@@ -52,6 +52,13 @@ fn catalog() -> &'static Catalog {
     C.get_or_init(|| serde_json::from_str(include_str!("price_catalog.json")).unwrap_or_default())
 }
 
+/// 5.12 (CORE-34): the catalog's models for a provider, newest-looking names first (empty if none).
+pub fn catalog_models(provider_id: &str) -> Vec<String> {
+    let mut v: Vec<String> = catalog().providers.get(provider_id).map(|p| p.models.keys().cloned().collect()).unwrap_or_default();
+    v.sort_by(|a, b| b.cmp(a));
+    v
+}
+
 /// Built-in catalog price for a non-Anthropic provider model.
 pub fn catalog_price(provider_id: &str, model: &str) -> Option<Price> {
     catalog().providers.get(provider_id)?.models.get(model).map(|p| Price { input_per_m: p[0], output_per_m: p[1] })

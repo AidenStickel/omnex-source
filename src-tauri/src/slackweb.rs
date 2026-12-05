@@ -82,8 +82,10 @@ pub async fn slackweb_show(app: AppHandle, theme: String, x: f64, y: f64, w: f64
                 return true;
             }
             // Everything else (links people share, Google sign-in) opens in the browser.
-            use tauri_plugin_opener::OpenerExt;
-            let _ = a.opener().open_url(u.to_string(), None::<&str>);
+            if crate::gptweb::external_allowed(u.as_str()) {
+                use tauri_plugin_opener::OpenerExt;
+                let _ = a.opener().open_url(u.to_string(), None::<&str>);
+            }
             false
         });
     window.add_child(builder, pos, size).map_err(|e| err(format!("Could not open Slack: {e}")))?;

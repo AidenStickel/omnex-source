@@ -23,7 +23,18 @@ use tauri::{AppHandle, Manager, State};
 
 const API: &str = "https://api.elevenlabs.io";
 
+/// 5.12 (CORE-18): every ElevenLabs call goes through key(), so this one check keeps text and audio
+/// on the computer while Offline mode is on.
+fn offline_guard(db: Option<&Db>) -> AppResult<()> {
+    if db.is_some_and(crate::gateway::offline) {
+        return Err(AppError::Invalid("Offline mode is on. Turn it off to use ElevenLabs.".into()));
+    }
+    Ok(())
+}
+
 pub(crate) fn key() -> AppResult<String> {
+    let app = crate::code::app();
+    offline_guard(app.and_then(|a| a.try_state::<Db>()).as_deref())?;
     crate::security::read("elevenlabs")?
         .or_else(|| std::env::var("ELEVENLABS_API_KEY").ok())
         .filter(|k| !k.trim().is_empty())
@@ -457,6 +468,15 @@ pub async fn el_preview(url: String) -> AppResult<String> {
     Ok(d)
 }
 
+/// 5.12 (CORE-29): true when `path` really is inside `dir` after resolving `..` and links
+/// (a plain starts_with lets `<voice>/../omnex.db` through).
+fn inside(dir: &std::path::Path, path: &std::path::Path) -> bool {
+    match (dir.canonicalize(), path.canonicalize()) {
+        (Ok(d), Ok(p)) => p.starts_with(d),
+        _ => false,
+    }
+}
+
 /// Saves a clip (a file in the voice folder) somewhere you choose.
 #[tauri::command]
 pub async fn el_save_as(app: AppHandle, path: String) -> AppResult<Option<String>> {
@@ -464,7 +484,7 @@ pub async fn el_save_as(app: AppHandle, path: String) -> AppResult<Option<String
         use tauri_plugin_dialog::DialogExt;
         let src = PathBuf::from(&path);
         let voice = voice_dir(&app)?;
-        if !src.starts_with(&voice) || !src.is_file() { return Err(AppError::Invalid("That clip isn't in Omnex's voice folder.".into())); }
+        if !inside(&voice, &src) || !src.is_file() { return Err(AppError::Invalid("That clip isn't in Omnex's voice folder.".into())); }
         let name = src.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "clip.mp3".into());
         let Some(dest) = app.dialog().file().set_title("Save audio").set_file_name(&name).blocking_save_file() else { return Ok(None) };
         let dest = dest.into_path().map_err(|e| AppError::Invalid(e.to_string()))?;
@@ -679,6 +699,30 @@ pub async fn el_permissions_refresh() -> Vec<String> { missing_now(true).await }
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// CORE-18: Offline mode stops every ElevenLabs call.
+    #[test]
+    fn offline_mode_blocks_elevenlabs() {
+        let db = Db::open_in_memory().unwrap();
+        assert!(offline_guard(Some(&db)).is_ok());
+        db.setting_set("offline.enabled", "1").unwrap();
+        assert!(offline_guard(Some(&db)).unwrap_err().to_string().contains("Offline mode"));
+        assert!(offline_guard(None).is_ok());
+    }
+
+    /// CORE-29: `..` can't walk out of the voice folder.
+    #[test]
+    fn save_as_stays_in_the_voice_folder() {
+        let root = std::env::temp_dir().join(format!("omnex-voice-{}", crate::storage::new_id()));
+        let voice = root.join("voice");
+        std::fs::create_dir_all(&voice).unwrap();
+        std::fs::write(voice.join("clip.mp3"), b"x").unwrap();
+        std::fs::write(root.join("omnex.db"), b"x").unwrap();
+        assert!(inside(&voice, &voice.join("clip.mp3")));
+        assert!(voice.join("../omnex.db").starts_with(&voice), "the old check let this through");
+        assert!(!inside(&voice, &voice.join("../omnex.db")));
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn reads_voices() {

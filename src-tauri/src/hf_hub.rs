@@ -266,7 +266,7 @@ pub async fn hf_open_window(app: AppHandle, db: State<'_, Db>, url: Option<Strin
                 true
             } else {
                 // Links that leave Hugging Face open in the normal browser, never in this window.
-                if u.scheme() == "https" || u.scheme() == "http" {
+                if (u.scheme() == "https" || u.scheme() == "http") && crate::gptweb::external_allowed(u.as_str()) {
                     use tauri_plugin_opener::OpenerExt;
                     let _ = nav_app.opener().open_url(u.as_str(), None::<&str>);
                 }
