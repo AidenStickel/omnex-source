@@ -77,8 +77,11 @@ fn home() -> AppResult<PathBuf> {
     std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")).map(PathBuf::from).ok_or_else(|| err("Could not find your home folder."))
 }
 
-/// Where each coding AI reads skills from.
+/// Where each coding AI reads skills from. `env:<id>` is one Code environment only (5.10.1).
 fn target_dir(target: &str) -> AppResult<PathBuf> {
+    if let Some(id) = target.strip_prefix("env:") {
+        return crate::code::tools::skills_dir_checked(id);
+    }
     let h = home()?;
     match target {
         "claude" => Ok(h.join(".claude").join("skills")),
@@ -428,7 +431,7 @@ pub async fn skill_detail(db: State<'_, Db>, github_url: String) -> AppResult<Va
 #[tauri::command]
 pub async fn skill_install(db: State<'_, Db>, github_url: String, targets: Vec<String>) -> AppResult<Value> {
     online(&db)?;
-    if targets.is_empty() || targets.iter().any(|t| t != "claude" && t != "codex") {
+    if targets.is_empty() || targets.iter().any(|t| t != "claude" && t != "codex" && !t.starts_with("env:")) {
         return Err(err("Choose Claude Code, Codex or both."));
     }
     let src = parse_github(&github_url).ok_or_else(|| err("That isn't a GitHub skill link."))?;

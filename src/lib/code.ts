@@ -18,6 +18,9 @@ export interface Environment {
   testCmd?: string | null;
   createdAt: number;
   lastUsed: number;
+  /** 5.10.1: skills and connectors turned off in this environment. */
+  skillsOff?: string[];
+  connectorsOff?: string[];
 }
 export interface Pr {
   number: number; url: string; state: string; draft: boolean; pass: number; fail: number; pending: number;

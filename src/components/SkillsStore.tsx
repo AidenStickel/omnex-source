@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText } from "../lib/api";
+import { codeCall } from "../lib/code";
 import { MiniMarkdown } from "../lib/miniMarkdown";
 import { ALL_SKILL_CATEGORIES, SKILL_DOMAINS, SKILL_ROWS, browseWord, categoryTitle, compactNum, domainOf } from "../lib/skillsCatalog";
 
@@ -122,6 +123,15 @@ export function SkillsStore() {
         setNotice(`Installed ${hit.name} for ${to.map((t) => AGENT_NAME[t]).join(" and ")}. It's ready the next time you start a session.`);
         void refreshInstalled();
       })
+      .catch((x) => setError(errorText(x)))
+      .finally(() => setBusy(false));
+  };
+  // 5.10.1: install into one Code environment only (Claude Code and Codex both read it there).
+  const installProject = (hit: SkillHit, env: { id: string; name: string }) => {
+    setBusy(true);
+    setError(null);
+    invoke("skill_install", { githubUrl: hit.githubUrl, targets: [`env:${env.id}`] })
+      .then(() => setNotice(`Installed ${hit.name} for ${env.name} only. Claude Code and Codex load it in that project's Code sessions.`))
       .catch((x) => setError(errorText(x)))
       .finally(() => setBusy(false));
   };
@@ -249,6 +259,7 @@ export function SkillsStore() {
             <div className="row ins-actions">
               <button className="btn btn-primary" disabled={busy || !d} onClick={() => install(hit, targets)}>{busy ? "Installing…" : `Install to ${targets.map((t) => (t === "claude" ? "Claude Code" : "Codex")).join(" + ")}`}</button>
               {agents === "both" && <><button className="btn" disabled={busy || !d} onClick={() => install(hit, ["claude"])}>Claude Code only</button><button className="btn" disabled={busy || !d} onClick={() => install(hit, ["codex"])}>Codex only</button></>}
+              <ProjectPick disabled={busy || !d} onPick={(env) => installProject(hit, env)} />
             </div>
           </div>
           <div className="hf-stats">
@@ -391,5 +402,20 @@ export function SkillsStore() {
         </>
       )}
     </div>
+  );
+}
+
+/** 5.10.1: "One project only…" — the Code environments a skill can be installed into. */
+function ProjectPick(props: { disabled: boolean; onPick: (env: { id: string; name: string }) => void }) {
+  const [envs, setEnvs] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    void codeCall<{ envs: { id: string; name: string }[] }>({ type: "state" }).then((s) => setEnvs(s.envs ?? [])).catch(() => {});
+  }, []);
+  if (!envs.length) return null;
+  return (
+    <select className="input" aria-label="Install for one project only" value="" disabled={props.disabled} onChange={(e) => { const env = envs.find((x) => x.id === e.target.value); if (env) props.onPick(env); }}>
+      <option value="">One project only…</option>
+      {envs.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+    </select>
   );
 }

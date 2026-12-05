@@ -2,7 +2,11 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-04: 5.10.0 Coding cockpit released)
+## Resume here (updated 2026-12-04: per-project skills and connectors built, unreleased)
+
+**5.10.0 Coding cockpit is published** (tag v5.10.0 → 80514f2). **On main, not released:** Skills and connectors per environment (src-tauri/src/code/tools.rs, the plug panel on the Code page, "One project only…" in the skills store), plus a live pass of plan task 5 (pull request with a failing check fixed by the agent) on the private scratch repo AidenStickel/omnex-pr-check. Coding score: 8.9 proven live, 9.1 if the phone-only and server-PC parts work. Next: the owner OKs a 5.10.1 release (version bump, changelog, What's New), then tries coding from the phone (task 7) and a session on the server PC; then 6.0 Platform and intelligence.
+
+### Earlier: 5.10.0 release (2026-12-04)
 
 **5.10.0 Coding cockpit is published** (tag v5.10.0 → 80514f2; Mac run 47413943175; public README 8e83819). The Code page (agents in your projects, worktrees, review, pull requests, run/test, keep going, phone), environments with Claude Code / Codex sync, and the shared Chat/Code side panel with the big Menu button (default look 7 + menu 10; all ten in Settings → Appearance). See DEVELOPMENT_LOG for what was and wasn't verified live. Next: the owner tries a real pull request with CI (task 5) and coding from the phone (task 7); then 6.0 Platform and intelligence.
 

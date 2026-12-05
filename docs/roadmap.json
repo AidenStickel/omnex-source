@@ -289,7 +289,7 @@
     "N149": ["Run, preview and test", "Save how to start each project once. Run starts the dev server and shows the page in the preview pane, with its console and logs."],
     "N150": ["Sessions on your always-on PC", "Run a session on the PC that hosts your sync server instead of this one. It keeps working when your laptop sleeps or you leave, and you steer it from the laptop, the Mac or the phone."],
     "N151": ["Coding from the phone", "The phone shows every session, its live log and its diff. Approve prompts, leave comments, merge a pull request, or start a new task on a project."],
-    "N152": ["Project setup and @-mentions", "Type @ to point the agent at files and folders. Edit the project's CLAUDE.md and AGENTS.md in Omnex."],
+    "N152": ["Project setup and @-mentions", "Type @ to point the agent at files and folders. Edit the project's CLAUDE.md and AGENTS.md in Omnex. Give a project its own skills and turn skills and connectors on or off per project (5.10.1)."],
     "N153": ["Keep going on another AI", "When a plan or account runs low mid-task, Omnex offers to continue the same task in the other agent or on another account, in the same worktree, with a summary of what was done. It asks first."],
     "N154": ["Code page and environments", "A separate Code page next to Chat. Local environments are folders you pick or create (name it, choose where on your PC), with optional environment variables, and a Choose environment picker like the Claude app's."],
     "N155": ["Bring environments in and out", "Omnex finds the projects Claude Code and Codex already use, imports them with their sessions and keeps them in sync; any environment exports to a file or to Claude Code and Codex."],

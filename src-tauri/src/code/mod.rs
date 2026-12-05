@@ -15,6 +15,7 @@ pub mod git;
 pub mod remote;
 pub mod run;
 pub mod session;
+pub mod tools;
 
 use crate::{
     error::{AppError, AppResult},
@@ -65,6 +66,10 @@ pub struct Environment {
     pub test_cmd: Option<String>,
     pub created_at: i64,
     pub last_used: i64,
+    /// 5.10.1: skills installed for every project that are off in this environment (by name).
+    pub skills_off: Vec<String>,
+    /// 5.10.1: connectors from the hub that are off in this environment (by name).
+    pub connectors_off: Vec<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -643,6 +648,13 @@ fn env_save(v: &Value) -> AppResult<Environment> {
             st.envs.push(e.clone());
         } else if let Some(x) = st.envs.iter_mut().find(|x| x.id == e.id) {
             e.created_at = x.created_at;
+            // Callers that don't know about skills and connectors (older phones, the edit dialog) keep them.
+            if v.get("skillsOff").is_none() {
+                e.skills_off = x.skills_off.clone();
+            }
+            if v.get("connectorsOff").is_none() {
+                e.connectors_off = x.connectors_off.clone();
+            }
             *x = e.clone();
         } else {
             return Err(AppError::NotFound("environment".into()));
@@ -672,6 +684,7 @@ fn env_remove(id: &str) -> AppResult<()> {
         st.envs.retain(|e| e.id != id);
         st.added.retain(|a| a != id);
     }
+    tools::forget(id);
     c.save();
     emit(json!({"kind": "envs"}));
     Ok(())
@@ -710,8 +723,15 @@ pub fn export_json(e: &Environment) -> Value {
         "runCommand": e.run_cmd,
         "testCommand": e.test_cmd,
         "worktrees": e.worktrees,
+        "skillsOff": e.skills_off,
+        "connectorsOff": e.connectors_off,
         "exportedAt": now_ms(),
     })
+}
+
+/// Skill or connector names from a JSON list (unusable names are dropped).
+fn names(v: &Value) -> Vec<String> {
+    v.as_array().map(|a| a.iter().filter_map(Value::as_str).filter(|n| tools::valid_name(n)).map(str::to_string).collect()).unwrap_or_default()
 }
 
 /// Reads an environment file. Variable values are never exported, so they come back empty.
@@ -727,6 +747,8 @@ pub fn import_json(v: &Value) -> AppResult<Environment> {
         run_cmd: v["runCommand"].as_str().map(str::to_string),
         test_cmd: v["testCommand"].as_str().map(str::to_string),
         worktrees: v["worktrees"].as_bool().unwrap_or(true),
+        skills_off: names(&v["skillsOff"]),
+        connectors_off: names(&v["connectorsOff"]),
         source: "file".into(),
         keep_sync: true,
         ..Default::default()
@@ -817,7 +839,11 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
             Ok(json!({"ok": true}))
         }
         "folderCreate" => Ok(json!({"path": folder_create(&s(&a, "parent"), &s(&a, "name"))?})),
-        "folderPick" => Ok(json!({"path": pick_folder(if s(&a, "purpose") == "location" { "Where should the new folder go?" } else { "Choose a folder for this environment" })})),
+        "folderPick" => Ok(json!({"path": pick_folder(match s(&a, "purpose").as_str() {
+            "location" => "Where should the new folder go?",
+            "skill" => "Choose a skill folder (it has a SKILL.md file)",
+            _ => "Choose a folder for this environment",
+        })})),
         "import" => {
             let paths: Vec<String> = a["paths"].as_array().map(|x| x.iter().filter_map(Value::as_str).map(str::to_string).collect()).unwrap_or_default();
             Ok(json!({"added": import(&paths, a["keepSync"].as_bool().unwrap_or(true))?}))
@@ -932,6 +958,11 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
         "fetchPage" => extras::fetch_page(&s(&a, "url")),
         "instructions" => extras::instructions(&s(&a, "envId")),
         "instructionsSave" => extras::instructions_save(&s(&a, "envId"), &s(&a, "shared"), &s(&a, "claude"), &s(&a, "codex")).map(|_| json!({"ok": true})),
+        "tools" => tools::state(&s(&a, "envId")),
+        "toolsSet" => tools::set(&s(&a, "envId"), names(&a["skillsOff"]), names(&a["connectorsOff"])),
+        "skillAddFolder" => tools::add_folder(&s(&a, "envId"), &s(&a, "path")),
+        "skillCopy" => tools::copy_user(&s(&a, "envId"), &s(&a, "name"), a["turnOff"].as_bool().unwrap_or(false)),
+        "skillRemove" => tools::remove(&s(&a, "envId"), &s(&a, "name")),
         _ => Err(invalid("Unknown Code action.")),
     }
 }

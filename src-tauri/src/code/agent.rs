@@ -73,6 +73,12 @@ pub struct Spec {
     /// Side chat: a fork of `resume`.
     pub fork: bool,
     pub add_dirs: Vec<String>,
+    /// 5.10.1: Claude Code `--disallowedTools` entries (skills and connectors off in this environment).
+    pub deny: Vec<String>,
+    /// 5.10.1: Codex `-c key=value` overrides.
+    pub codex_config: Vec<String>,
+    /// 5.10.1: extra Codex skills roots (the environment's own skills).
+    pub skill_roots: Vec<String>,
 }
 
 /// What the process reports. `Event` values are stored in the session's log.
@@ -124,6 +130,8 @@ struct CodexSt {
     effort: Option<String>,
     model: Option<String>,
     plan_mode: bool,
+    /// Extra skills roots, sent once before the thread starts.
+    skill_roots: Vec<String>,
 }
 
 fn hidden(c: &mut Command) {
@@ -192,6 +200,19 @@ pub fn claude_args(s: &Spec) -> Vec<String> {
     for d in &s.add_dirs {
         a.extend(["--add-dir".into(), d.clone()]);
     }
+    if !s.deny.is_empty() {
+        a.push("--disallowedTools".into());
+        a.extend(s.deny.iter().cloned());
+    }
+    a
+}
+
+/// Codex's command line: `app-server` plus the environment's config overrides.
+pub fn codex_args(s: &Spec) -> Vec<String> {
+    let mut a = vec!["app-server".to_string()];
+    for kv in &s.codex_config {
+        a.extend(["-c".into(), kv.clone()]);
+    }
     a
 }
 
@@ -247,7 +268,7 @@ impl Proc {
                 c.args(claude_args(&spec));
             }
             Agent::Codex => {
-                c.arg("app-server");
+                c.args(codex_args(&spec));
             }
         }
         hidden(&mut c);
@@ -266,6 +287,7 @@ impl Proc {
                 effort: spec.effort.clone(),
                 model: spec.model.clone().filter(|m| !m.is_empty() && m != "smart"),
                 plan_mode: spec.mode == "plan",
+                skill_roots: spec.skill_roots.clone(),
                 ..Default::default()
             })),
             next: AtomicU64::new(10),
@@ -594,10 +616,15 @@ impl Proc {
             if id == 1 {
                 // initialize → initialized, then start or resume the thread.
                 self.write(&json!({"jsonrpc": "2.0", "method": "initialized", "params": {}}));
-                let first = {
+                let (first, roots) = {
                     let mut c = self.codex.lock().unwrap_or_else(|e| e.into_inner());
-                    if c.queue.first().is_some_and(|q| q.starts_with('\u{0}')) { Some(c.queue.remove(0)) } else { None }
+                    let first = if c.queue.first().is_some_and(|q| q.starts_with('\u{0}')) { Some(c.queue.remove(0)) } else { None };
+                    (first, std::mem::take(&mut c.skill_roots))
                 };
+                // The environment's own skills, before the thread starts (id 3; its empty reply is ignored).
+                if !roots.is_empty() {
+                    self.write(&json!({"jsonrpc": "2.0", "id": 3, "method": "skills/extraRoots/set", "params": {"extraRoots": roots}}));
+                }
                 if let Some(f) = first {
                     let mut it = f.trim_start_matches('\u{0}').splitn(2, '\u{0}');
                     let m = it.next().unwrap_or("thread/start").to_string();
@@ -833,7 +860,23 @@ mod tests {
             resume: Some("abc".into()),
             fork: true,
             add_dirs: vec!["D:/x".into()],
+            deny: vec![],
+            codex_config: vec![],
+            skill_roots: vec![],
         }
+    }
+
+    #[test]
+    fn environment_switches_reach_both_command_lines() {
+        let mut s = spec("acceptEdits");
+        s.deny = vec!["Skill(pdf)".into(), "mcp__github".into()];
+        s.codex_config = vec!["mcp_servers.github.enabled=false".into()];
+        let a = claude_args(&s);
+        let i = a.iter().position(|x| x == "--disallowedTools").expect("deny flag");
+        assert_eq!(&a[i + 1..], &["Skill(pdf)".to_string(), "mcp__github".to_string()], "the deny list comes last so nothing follows it");
+        assert!(!claude_args(&spec("ask")).iter().any(|x| x == "--disallowedTools"));
+        assert_eq!(codex_args(&s), vec!["app-server", "-c", "mcp_servers.github.enabled=false"]);
+        assert_eq!(codex_args(&spec("ask")), vec!["app-server"]);
     }
 
     #[test]

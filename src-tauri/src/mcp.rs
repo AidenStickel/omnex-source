@@ -40,7 +40,7 @@ fn valid_name(n: &str) -> bool {
     !n.is_empty() && n.len() <= 40 && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
-fn saved(db: &Db) -> Vec<Connector> {
+pub(crate) fn saved(db: &Db) -> Vec<Connector> {
     db.setting_get(SETTING).ok().flatten().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
 }
 

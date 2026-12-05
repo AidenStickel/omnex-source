@@ -10,13 +10,13 @@ import { SidePanel } from "../components/code/SidePanel";
 import { EnvDialog, EnvList, EnvPicker, ImportDialog, SyncBanner } from "../components/code/Envs";
 import { Composer, KeepGoingDialog, ModeChip, PickChip, SessionComposer, Transcript } from "../components/code/SessionView";
 import { PrPanel, ReviewPanel } from "../components/code/Review";
-import { FilesPanel, InstructionsPanel, RunPanel, TermPanel } from "../components/code/Panels";
+import { FilesPanel, InstructionsPanel, RunPanel, TermPanel, ToolsPanel } from "../components/code/Panels";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Ico } from "../components/code/Ico";
 import "../code.css";
 import "../code2.css";
 
-type Panel = "changes" | "terminal" | "files" | "run" | "test" | "pr" | "instructions";
+type Panel = "changes" | "terminal" | "files" | "run" | "test" | "pr" | "instructions" | "tools";
 const ENV_KEY = "omnex.codeEnv";
 const SES_KEY = "omnex.codeSession";
 const OPTS_KEY = "omnex.codeStart";
@@ -105,6 +105,7 @@ export function CodePage() {
       case "edit": setDialog({ edit: e }); break;
       case "commands": setEnvId(e.id); setSessionId(null); setPanel("run"); break;
       case "instructions": setEnvId(e.id); setPanel("instructions"); break;
+      case "tools": setEnvId(e.id); setPanel("tools"); break;
       case "export": void call<{ path: string | null }>({ type: "envExport", id: e.id }).then((r) => r.path && setToast(`Saved ${r.path}`)); break;
       case "useclaude": void call({ type: "envUse", id: e.id, agent: "claude" }, "Wrote CLAUDE.md and AGENTS.md and opened Claude Code there"); break;
       case "usecodex": void call({ type: "envUse", id: e.id, agent: "codex" }, "Wrote CLAUDE.md and AGENTS.md and opened Codex there"); break;
@@ -196,6 +197,7 @@ export function CodePage() {
           {pbtn("test", "test", "Tests")}
           {session?.branch && pbtn("pr", "pr", "Pull request", session.pr ? `#${session.pr.number}` : undefined)}
           {pbtn("instructions", "docs", "Instructions (CLAUDE.md and AGENTS.md)")}
+          {pbtn("tools", "plug", "Skills and connectors for this project")}
           {session && local && <button className="cx-ib" onClick={() => void call({ type: "openTerminal", id: session.id })} title="Open in terminal (the CLI, resumed)"><Ico n="open" /></button>}
           {session?.agentSession && <button className="cx-ib" onClick={() => void call<Session>({ type: "fork", id: session.id }, "Side chat opened").then((s) => setSessionId(s.id))} title="Side chat: a fork of this session"><Ico n="side" /></button>}
         </div>
@@ -302,6 +304,7 @@ export function CodePage() {
           {panel === "files" && <FilesPanel env={env} session={session} host={host} onClose={() => setPanel(null)} />}
           {(panel === "run" || panel === "test") && <RunPanel key={panel + (session?.id ?? env.id)} env={env} session={session} host={host} kind={panel} onClose={() => setPanel(null)} />}
           {panel === "instructions" && <InstructionsPanel env={env} host={host} onClose={() => setPanel(null)} />}
+          {panel === "tools" && <ToolsPanel key={env.id} env={env} host={host} onClose={() => setPanel(null)} />}
         </section>
       )}
       {dialog === "new" && <EnvDialog style={look.dialog} dense={look.dense} host={host} onClose={() => setDialog(null)} onSaved={(e) => { setDialog(null); setEnvId(e.id); setSessionId(null); reload(); setToast(`Environment "${e.name}" created`); }} />}

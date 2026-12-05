@@ -153,18 +153,27 @@ fn launch(id: &str, first: Option<&str>) -> AppResult<()> {
         (None, Some(f)) => (Some(f.clone()), true),
         _ => (None, false),
     };
+    let home = account_home(app, s.account.as_deref());
+    // Skills and connectors for this environment (5.10.1).
+    let codex_home = home.as_ref().filter(|(k, _)| k == "CODEX_HOME").map(|(_, v)| v.as_str());
+    let extra = env.as_ref().map(|e| super::tools::launch(e, codex_home)).unwrap_or_default();
+    let mut add_dirs: Vec<String> = env.as_ref().map(|e| e.folders.iter().skip(1).cloned().collect()).unwrap_or_default();
+    add_dirs.extend(extra.add_dir.clone());
     let spec = agent::Spec {
         agent: ag,
         bin,
         cwd: PathBuf::from(&s.cwd),
         vars: env.as_ref().map(|e| e.vars.iter().map(|v| (v.key.clone(), v.value.clone())).collect()).unwrap_or_default(),
-        home: account_home(app, s.account.as_deref()),
+        home,
         mode: s.mode.clone(),
         model: s.model.clone(),
         effort: Some(s.effort.clone()),
         resume,
         fork,
-        add_dirs: env.map(|e| e.folders.iter().skip(1).cloned().collect()).unwrap_or_default(),
+        add_dirs,
+        deny: extra.deny,
+        codex_config: extra.codex_config,
+        skill_roots: extra.skill_roots,
     };
     let sid = id.to_string();
     let on: agent::OnOut = Arc::new(move |o| on_out(&sid, o));

@@ -198,3 +198,103 @@ export function InstructionsPanel(props: { env: Environment; host: Host; onClose
     </div>
   );
 }
+
+interface ToolsState {
+  connectors: { name: string; kind: string; on: boolean }[];
+  skills: { name: string; description?: string; claude: boolean; codex: boolean; on: boolean }[];
+  project: { name: string; description?: string }[];
+  folder: string;
+}
+
+/** 5.10.1 (N152): skills and connectors for one environment. Changes apply to sessions started after. */
+export function ToolsPanel(props: { env: Environment; host: Host; onClose: () => void }) {
+  const [v, setV] = useState<ToolsState | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const [copy, setCopy] = useState("");
+  const call = <T,>(a: Record<string, unknown>) => codeCall<T>({ envId: props.env.id, ...a }, props.host);
+  const run = (p: Promise<unknown>, done?: string) => {
+    setErr(null);
+    setNote(null);
+    void p.then(() => done && setNote(done)).catch((e) => setErr(errorText(e)));
+  };
+  useEffect(() => {
+    void call<ToolsState>({ type: "tools" }).then(setV).catch((e) => setErr(errorText(e)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.env.id, props.host]);
+  const save = (next: ToolsState) => {
+    setV(next);
+    run(call<ToolsState>({
+      type: "toolsSet",
+      skillsOff: next.skills.filter((s) => !s.on).map((s) => s.name),
+      connectorsOff: next.connectors.filter((c) => !c.on).map((c) => c.name),
+    }).then(setV), "Saved. New sessions in this environment use it.");
+  };
+  const addFolder = () => run(
+    codeCall<{ path: string | null }>({ type: "folderPick", purpose: "skill" }).then(async (r) => {
+      if (!r.path) return;
+      const out = await call<{ name: string; state: ToolsState }>({ type: "skillAddFolder", path: r.path });
+      setV(out.state);
+      setNote(`Added ${out.name}. It loads only in ${props.env.name}.`);
+    }),
+  );
+  const copyIn = (name: string) => run(
+    call<{ name: string; state: ToolsState }>({ type: "skillCopy", name, turnOff: true }).then((out) => {
+      setV(out.state);
+      setCopy("");
+      setNote(`${out.name} now loads only here; the copy for every project is off in ${props.env.name}.`);
+    }),
+  );
+  const removeOwn = (name: string) => run(call<ToolsState>({ type: "skillRemove", name }).then(setV), `Removed ${name} from ${props.env.name}.`);
+  return (
+    <div className="cx-pane">
+      <div className="cx-pane-h"><b>Skills and connectors</b><span className="cx-m cx-sm">{props.env.name}</span><span className="cx-sp" /><button className="cx-ib" onClick={props.onClose} aria-label="Close"><Ico n="x" s={15} /></button></div>
+      <div className="cx-pane-b cx-pad cx-tools">
+        {err && <p className="cx-err">{err}</p>}
+        {note && <p className="cx-m cx-sm" role="status">{note}</p>}
+        {v && (
+          <>
+            <h4 className="cx-lab">Skills only in this project</h4>
+            <p className="cx-m cx-sm">Claude Code and Codex load these only in {props.env.name}'s sessions. They're kept in Omnex, not in your repository.</p>
+            {v.project.length === 0 && <p className="cx-m cx-sm cx-empty">None yet.</p>}
+            {v.project.map((s) => (
+              <div className="cx-tool-row" key={s.name}>
+                <span className="cx-tool-t"><b>{s.name}</b>{s.description && <small>{s.description}</small>}</span>
+                <button className="cx-btn cx-sm" onClick={() => removeOwn(s.name)} aria-label={`Remove ${s.name}`}><Ico n="trash" s={14} /> Remove</button>
+              </div>
+            ))}
+            <div className="cx-tool-add">
+              {props.host === "local" && <button className="cx-btn" onClick={addFolder}><Ico n="folder" s={14} /> Add a skill folder…</button>}
+              {v.skills.length > 0 && (
+                <select className="cx-in" aria-label="Move one of your skills into this project" value={copy} onChange={(e) => { setCopy(e.target.value); if (e.target.value) copyIn(e.target.value); }}>
+                  <option value="">Move one of your skills here…</option>
+                  {v.skills.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
+                </select>
+              )}
+              <span className="cx-m cx-sm">Or install from Installs → AI skills with "One project only".</span>
+            </div>
+
+            <h4 className="cx-lab">Your skills for every project</h4>
+            {v.skills.length === 0 && <p className="cx-m cx-sm cx-empty">No skills in Claude Code's or Codex's skills folders.</p>}
+            {v.skills.map((s, i) => (
+              <label className="cx-tgl" key={s.name}>
+                <input type="checkbox" checked={s.on} onChange={(e) => save({ ...v, skills: v.skills.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)) })} />
+                <span><b>{s.name}</b><small>{[s.claude && "Claude Code", s.codex && "Codex"].filter(Boolean).join(" + ")}{s.description ? ` · ${s.description}` : ""}</small></span>
+              </label>
+            ))}
+
+            <h4 className="cx-lab">Connectors</h4>
+            {v.connectors.length === 0 && <p className="cx-m cx-sm cx-empty">No connectors yet. Add them on the Connections page.</p>}
+            {v.connectors.map((c, i) => (
+              <label className="cx-tgl" key={c.name}>
+                <input type="checkbox" checked={c.on} onChange={(e) => save({ ...v, connectors: v.connectors.map((x, j) => (j === i ? { ...x, on: e.target.checked } : x)) })} />
+                <span><b>{c.name}</b><small>{c.kind === "http" ? "Web connector" : "Runs on this PC"}{c.on ? "" : " · off in this project"}</small></span>
+              </label>
+            ))}
+            <p className="cx-m cx-sm">Off means the agent can't use it here: Claude Code blocks its tools and Codex doesn't start it. Running sessions keep what they started with.</p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

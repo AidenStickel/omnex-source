@@ -37,6 +37,7 @@ function EnvMenuButton(props: { e: Environment; act: EnvActions; host: Host }) {
     ["edit", "Edit environment…", "edit", true],
     ["play", "Run and test settings…", "commands", true],
     ["docs", "Instructions (CLAUDE.md and AGENTS.md)…", "instructions", true],
+    ["plug", "Skills and connectors…", "tools", true],
     ["exp", "Export environment file…", "export", local],
     ["code", "Use in Claude Code", "useclaude", local],
     ["code", "Use in Codex", "usecodex", local],
