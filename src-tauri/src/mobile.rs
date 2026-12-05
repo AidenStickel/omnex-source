@@ -231,6 +231,28 @@ pub fn ensure_conversation(app: &AppHandle, id: Option<&str>, project: Option<&s
     Ok(db.conversation_create_in(project.filter(|s| !s.trim().is_empty()).unwrap_or("default"), provider_id, model)?.id)
 }
 
+/// 5.12: the options of a chat relayed through the sync server, read as JSON fields.
+pub struct RelayOptions {
+    pub privacy: crate::gateway::Privacy,
+    pub web: bool,
+    pub phone: Option<Value>,
+    pub image: Option<(String, String)>,
+}
+
+pub fn relay_options(payload: Option<&str>) -> RelayOptions {
+    let v: Value = payload.and_then(|p| serde_json::from_str(p).ok()).unwrap_or(Value::Null);
+    RelayOptions {
+        privacy: match v["privacy"].as_str() {
+            Some("allow") => crate::gateway::Privacy::Allow,
+            Some("redact") => crate::gateway::Privacy::Redact,
+            _ => crate::gateway::Privacy::Check,
+        },
+        web: v["web"].as_bool() == Some(true),
+        phone: v.get("phone").filter(|p| !p.is_null()).cloned(),
+        image: v["image"]["name"].as_str().zip(v["image"]["data"].as_str()).map(|(n, d)| (n.to_string(), d.to_string())),
+    }
+}
+
 const TASK_ACTIONS: &[&str] = &["approve", "cancel", "retry", "pause", "resume"];
 const SERVERS: &[&str] = &["ollama", "lmstudio"];
 
@@ -402,11 +424,9 @@ pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
             }
         };
         let (app2, rid, conv2) = (app.clone(), req.id.clone(), conv.clone());
-        let privacy = match req.payload.as_deref() {
-            Some(p) if p.contains("\"redact\"") => crate::gateway::Privacy::Redact,
-            Some(p) if p.contains("\"allow\"") => crate::gateway::Privacy::Allow,
-            _ => crate::gateway::Privacy::Check,
-        };
+        // 5.12: read the payload's fields, not substrings anywhere in it (calendar text could contain "allow").
+        let opts = relay_options(req.payload.as_deref());
+        let privacy = opts.privacy;
         let message_id = Arc::new(Mutex::new(String::new()));
         let mid = message_id.clone();
         let sink: crate::gateway::Sink = Arc::new(move |e| {
@@ -417,18 +437,20 @@ pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
             }
         });
         // 5.9: location and calendar shared from the phone ride in the payload as {"phone":{...}}.
-        if let Some(p) = req.payload.as_deref().and_then(|p| serde_json::from_str::<Value>(p).ok()).and_then(|v| v.get("phone").cloned()) {
-            crate::phonectx::stash(&conv, &p);
+        if let Some(p) = &opts.phone {
+            crate::phonectx::stash(&conv, p);
         }
+        // 5.6: a photo sent through the sync server rides in the payload as {"image":{name,data}}.
+        // 5.12: attached before the web branch too, so web research keeps the photo.
+        let atts: Vec<String> = opts.image.as_ref().and_then(|(n, d)| crate::images::attach_from_phone(app, n, d).ok()).into_iter().collect();
         // 5.6: {"web":true} in the payload researches the web first (async), then chats.
-        let web = req.payload.as_deref().is_some_and(|p| p.contains("\"web\":true"));
-        if web {
+        if opts.web {
             db.mobile_result(&req.id, "accepted", &json!({ "conversationId": conv, "status": "researching" }), None)?;
             let (app3, rid, conv3, prompt) = (app.clone(), req.id.clone(), conv.clone(), req.prompt.clone());
             tauri::async_runtime::spawn(async move {
                 let db = app3.state::<Db>();
                 let started = match crate::gateway::research_for(&app3, &conv3, &prompt, privacy).await {
-                    Ok(_) => crate::gateway::begin_chat(&app3, &conv3, &provider, &model, &prompt, privacy, &[], sink),
+                    Ok(_) => crate::gateway::begin_chat(&app3, &conv3, &provider, &model, &prompt, privacy, &atts, sink),
                     Err(e) => Err(e),
                 };
                 match started {
@@ -443,15 +465,6 @@ pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
             });
             continue;
         }
-        // 5.6: a photo sent through the sync server rides in the payload as {"image":{name,data}}.
-        let atts: Vec<String> = req
-            .payload
-            .as_deref()
-            .and_then(|p| serde_json::from_str::<Value>(p).ok())
-            .and_then(|v| Some((v["image"]["name"].as_str()?.to_string(), v["image"]["data"].as_str()?.to_string())))
-            .and_then(|(n, d)| crate::images::attach_from_phone(app, &n, &d).ok())
-            .into_iter()
-            .collect();
         match crate::gateway::begin_chat(app, &conv, &provider, &model, &req.prompt, privacy, &atts, sink) {
             Ok((_, m)) => {
                 *message_id.lock().unwrap_or_else(|e| e.into_inner()) = m.clone();
@@ -647,6 +660,24 @@ mod tests {
     fn state(d: &Db, id: &str) -> (String, Option<String>, Option<String>) {
         d.with_conn(|c| Ok(c.query_row("SELECT state, task_id, reason FROM phone_requests WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?))
             .unwrap()
+    }
+
+    /// 5.12 (MOB-19, MOB-20): relayed chat options are fields, not substrings of the whole payload.
+    #[test]
+    fn relayed_chat_options_are_read_as_fields() {
+        use crate::gateway::Privacy;
+        let calendar = r#"{"privacy":"check","web":false,"phone":{"events":[{"title":"allow"},{"title":"\"web\":true"}]}}"#;
+        let o = relay_options(Some(calendar));
+        assert!(o.privacy == Privacy::Check, "an event titled 'allow' doesn't skip the privacy check");
+        assert!(!o.web);
+        assert!(o.phone.is_some());
+        let o = relay_options(Some(r#"{"privacy":"allow","web":true,"image":{"name":"a.jpg","data":"QUJD"}}"#));
+        assert!(o.privacy == Privacy::Allow && o.web);
+        assert_eq!(o.image, Some(("a.jpg".to_string(), "QUJD".to_string())), "the photo is kept with web research on");
+        assert!(relay_options(Some(r#"{"privacy":"redact"}"#)).privacy == Privacy::Redact);
+        let none = relay_options(None);
+        assert!(none.privacy == Privacy::Check && !none.web && none.phone.is_none() && none.image.is_none());
+        assert!(relay_options(Some("not json")).privacy == Privacy::Check);
     }
 
     #[test]

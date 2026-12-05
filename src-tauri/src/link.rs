@@ -21,7 +21,7 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use axum::extract::{ConnectInfo, Path, Query, Request, State};
+use axum::extract::{ConnectInfo, DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::sse::{Event, KeepAlive, Sse};
@@ -41,6 +41,9 @@ pub const DEFAULT_PORT: u16 = 20130;
 pub const PORT_SETTING: &str = "device.mobileLinkPort";
 pub const ENABLED_SETTING: &str = "device.mobileLink";
 pub const HOST_INFO_SETTING: &str = "mobile.liveHost";
+/// 5.12: largest request body the link accepts. A chat carries up to 4 photos of up to
+/// 6 MB each, base64-encoded (about 32 MB), plus the text; axum's own default is 2 MB.
+pub const BODY_LIMIT: usize = 40 * 1024 * 1024;
 
 static RUNNING: Mutex<Option<(axum_server::Handle, u16)>> = Mutex::new(None);
 
@@ -170,13 +173,28 @@ struct Link {
     tokens: Arc<Mutex<HashMap<String, i64>>>,
 }
 
-async fn verify(link: &Link, token: &str) -> bool {
+/// 5.12: why a phone's token was refused, so the phone can say what to do.
+/// `status`: the sync server's HTTP status (None: it couldn't be reached); `same_account`:
+/// whether the token belongs to this computer's account.
+fn verdict(status: Option<u16>, same_account: bool) -> Result<(), (StatusCode, &'static str)> {
+    match status {
+        None => Err((StatusCode::SERVICE_UNAVAILABLE, "Your PC couldn't reach your sync server to check this phone's sign-in. Try again in a minute.")),
+        Some(s) if (200..300).contains(&s) && same_account => Ok(()),
+        Some(s) if (200..300).contains(&s) => Err((StatusCode::UNAUTHORIZED, "This phone is signed in to a different Omnex account.")),
+        Some(401 | 403) => Err((StatusCode::UNAUTHORIZED, "This phone's sign-in has expired. Open Omnex on the phone again, or sign in again.")),
+        Some(_) => Err((StatusCode::SERVICE_UNAVAILABLE, "Your sync server couldn't check this phone's sign-in right now. Try again in a minute.")),
+    }
+}
+
+async fn verify(link: &Link, token: &str) -> Result<(), (StatusCode, &'static str)> {
     let key = format!("{:x}", Sha256::digest(token.as_bytes()));
     let now = now_ms();
     if link.tokens.lock().unwrap_or_else(|e| e.into_inner()).get(&key).is_some_and(|t| *t > now) {
-        return true;
+        return Ok(());
     }
-    let Some((url, anon, me)) = crate::cloud::link_identity(&link.app) else { return false };
+    let Some((url, anon, me)) = crate::cloud::link_identity(&link.app) else {
+        return Err((StatusCode::SERVICE_UNAVAILABLE, "This PC isn't signed in to Omnex sync, so it can't check the phone."));
+    };
     let res = crate::providers::http()
         .get(format!("{url}/auth/v1/user"))
         .header("apikey", anon)
@@ -184,16 +202,20 @@ async fn verify(link: &Link, token: &str) -> bool {
         .timeout(Duration::from_secs(8))
         .send()
         .await;
-    let ok = match res {
-        Ok(r) if r.status().is_success() => r.json::<Value>().await.ok().and_then(|v| v["id"].as_str().map(|s| s == me)).unwrap_or(false),
-        _ => false,
+    let out = match res {
+        Ok(r) => {
+            let status = r.status().as_u16();
+            let same = r.status().is_success() && r.json::<Value>().await.ok().and_then(|v| v["id"].as_str().map(|s| s == me)).unwrap_or(false);
+            verdict(Some(status), same)
+        }
+        Err(_) => verdict(None, false),
     };
-    if ok {
+    if out.is_ok() {
         let mut t = link.tokens.lock().unwrap_or_else(|e| e.into_inner());
         t.retain(|_, until| *until > now);
         t.insert(key, now + 5 * 60_000);
     }
-    ok
+    out
 }
 
 async fn guard(State(link): State<Link>, ConnectInfo(peer): ConnectInfo<SocketAddr>, req: Request, next: Next) -> Response {
@@ -204,8 +226,8 @@ async fn guard(State(link): State<Link>, ConnectInfo(peer): ConnectInfo<SocketAd
     let Some(token) = bearer(req.headers()) else {
         return (StatusCode::UNAUTHORIZED, "Sign in to Omnex on the phone first.").into_response();
     };
-    if !verify(&link, &token).await {
-        return (StatusCode::UNAUTHORIZED, "This phone is signed in to a different Omnex account.").into_response();
+    if let Err((code, why)) = verify(&link, &token).await {
+        return (code, why).into_response();
     }
     next.run(req).await
 }
@@ -412,6 +434,8 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
             .route("/v1/code", post(code_action))
             // 5.11: browser tasks from the phone (list, start, approve, stop).
             .route("/v1/chrome", post(chrome_action))
+            // 5.12: photos from the phone are larger than axum's 2 MB default.
+            .layer(DefaultBodyLimit::max(BODY_LIMIT))
             .layer(middleware::from_fn_with_state(link.clone(), guard))
             .with_state(link);
         let handle = axum_server::Handle::new();
@@ -495,6 +519,55 @@ mod tests {
         assert_eq!(res.text().await.unwrap(), "pong");
         assert_eq!(info.as_deref(), Some(expected.as_str()), "served certificate matches the published fingerprint");
         handle.shutdown();
+    }
+
+    /// 5.12 (MOB-03): a chat with several phone photos is far over axum's 2 MB default.
+    #[tokio::test]
+    async fn photo_sized_bodies_fit_under_the_link_limit() {
+        // 4 photos of 6 MB, base64, plus text (checked when compiling).
+        const _: () = assert!(BODY_LIMIT >= 4 * 6 * 1024 * 1024 * 4 / 3 + 64 * 1024);
+        async fn serve(router: Router) -> (SocketAddr, axum_server::Handle) {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            let addr = listener.local_addr().unwrap();
+            let handle = axum_server::Handle::new();
+            let h2 = handle.clone();
+            tokio::spawn(async move { axum_server::from_tcp(listener).handle(h2).serve(router.into_make_service()).await });
+            handle.listening().await;
+            (addr, handle)
+        }
+        let echo = |limit: Option<usize>| {
+            let r = Router::new().route("/v1/chat", post(|Json(v): Json<Value>| async move { v["images"][0]["data"].as_str().map(str::len).unwrap_or(0).to_string() }));
+            match limit {
+                Some(l) => r.layer(DefaultBodyLimit::max(l)),
+                None => r,
+            }
+        };
+        // About 8 MB of base64, like two or three camera photos.
+        let body = json!({ "text": "what is this?", "images": [{ "name": "a.jpg", "data": "A".repeat(8 * 1024 * 1024) }] });
+        let client = reqwest::Client::new();
+        let (plain, h1) = serve(echo(None)).await;
+        // axum's default refuses it: a 413, or the connection closes before the upload ends.
+        if let Ok(res) = client.post(format!("http://{plain}/v1/chat")).json(&body).send().await {
+            assert_eq!(res.status(), reqwest::StatusCode::PAYLOAD_TOO_LARGE);
+        }
+        let (limited, h2) = serve(echo(Some(BODY_LIMIT))).await;
+        let res = client.post(format!("http://{limited}/v1/chat")).json(&body).send().await.unwrap();
+        assert_eq!(res.status(), reqwest::StatusCode::OK);
+        assert_eq!(res.text().await.unwrap(), (8 * 1024 * 1024).to_string());
+        h1.shutdown();
+        h2.shutdown();
+    }
+
+    /// 5.12 (MOB-23): the phone learns why its token was refused.
+    #[test]
+    fn refused_tokens_say_why() {
+        assert!(verdict(Some(200), true).is_ok());
+        assert_eq!(verdict(Some(200), false).unwrap_err().1, "This phone is signed in to a different Omnex account.");
+        let (code, why) = verdict(Some(401), false).unwrap_err();
+        assert_eq!(code, StatusCode::UNAUTHORIZED);
+        assert!(why.contains("expired"));
+        assert_eq!(verdict(None, false).unwrap_err().0, StatusCode::SERVICE_UNAVAILABLE, "an unreachable sync server isn't a wrong account");
+        assert_eq!(verdict(Some(502), false).unwrap_err().0, StatusCode::SERVICE_UNAVAILABLE);
     }
 
     #[test]
