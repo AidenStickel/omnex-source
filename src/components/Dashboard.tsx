@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { automation, type Task } from "../lib/api";
+import { awaitingApproval } from "../lib/notify";
 import { aiColor, aiName } from "../lib/aiColors";
 import { useAiAccounts } from "../pages/AccountsPage";
 import type { Page } from "./Sidebar";
@@ -79,7 +80,9 @@ function useExtras(on: boolean): Extras {
   return x;
 }
 const dayStart = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
-const weekStart = () => Date.now() - 7 * 86_400_000;
+// 5.12 (USE-20): rounded to the minute, so it is a stable effect dependency (the Dashboard
+// re-renders every second and a new value re-queried 7 days of roll-ups each time).
+const weekStart = () => Math.floor((Date.now() - 7 * 86_400_000) / 60_000) * 60_000;
 const monthStart = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); };
 const when = (ms: number) => new Date(ms).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
 
@@ -172,7 +175,7 @@ export function DashboardWidgets(props: { onNavigate: (p: Page) => void; readOnl
     for (const a of accounts ?? []) for (const w of a.usage.windows) if (w.resetsAt && w.resetsAt > Date.now() && w.percent > 0) out.push({ ai: a.providerId, label: `${a.label}: ${w.label}`, at: w.resetsAt });
     return out.sort((x, y) => x.at - y.at).slice(0, 3);
   }, [accounts]);
-  const approvals = tasks.filter((t) => t.requiresApproval && !t.approved && !["done", "failed", "cancelled"].includes(String(t.state)));
+  const approvals = tasks.filter(awaitingApproval);
   const waitingAgents = agents.filter((a) => a.status === "waiting");
   const activeAgents = agents.filter((a) => a.status !== "finished" && Date.now() - a.updatedAt < 3_600_000);
   const qCount = (s: string) => tasks.filter((t) => String(t.state) === s).length;
