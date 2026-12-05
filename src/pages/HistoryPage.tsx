@@ -10,6 +10,7 @@ import { useProviders } from "../lib/providers";
 import { PREFILL_COMPOSER } from "../components/MissionControl";
 import { OpenSharedLink } from "../components/Share";
 import { CodeHistoryRows } from "../components/code/CodeBoard";
+import { SyncBadge, SyncNowButton } from "../components/LiveSync";
 
 type External = { source: string; id: string; title: string; folder: string | null; updatedAt: number; messages: number };
 interface Row {
@@ -154,7 +155,9 @@ export function HistoryPage() {
   useEffect(() => {
     load();
     const un = listen("omnex://conversation-updated", () => api.conversations().then(setConvs).catch(() => {}));
-    return () => void un.then((f) => f());
+    // 5.11: chats synced live from claude.ai / ChatGPT appear without reopening the page.
+    const un2 = listen("omnex://conversations-changed", () => api.conversations().then(setConvs).catch(() => {}));
+    return () => { void un.then((f) => f()); void un2.then((f) => f()); };
   }, []);
   // Searching inside Omnex messages too (full-text index).
   useEffect(() => {
@@ -221,7 +224,10 @@ export function HistoryPage() {
         </div>
       </div>
       {mode === "files" ? <FileSearchPanel /> : <>
-      <p className="muted">Every chat in one place: Omnex chats on every AI, Claude Code and Codex sessions on this PC, and chats imported from claude.ai and ChatGPT.</p>
+      <div className="row wrap">
+        <p className="muted grow">Every chat in one place: Omnex chats on every AI, Claude Code and Codex sessions on this PC, and chats from claude.ai and ChatGPT (synced live by the browser extension, or imported).</p>
+        <SyncNowButton onDone={load} />
+      </div>
       {error && <div className="alert alert-error">{error}</div>}
       {/* 5.9: a chat link becomes a chat here; an artifact link opens in a new chat to remix. */}
       <OpenSharedLink
@@ -271,7 +277,7 @@ export function HistoryPage() {
               <span className="conv-av" style={{ background: look[1] }} aria-hidden>{r.kind === "omnex" ? look[0] : (EXT_LABEL[r.source] ?? "?")[0]}</span>
               <button className="history-open grow" onClick={() => open(r)} title={r.kind === "omnex" ? "Open this chat" : "Continue this chat in Omnex"}>
                 <span className="conv-title">{r.title || "Untitled"}</span>
-                <span className="muted small">{r.sub} · {r.messages} messages · {ago(r.updatedAt)}</span>
+                <span className="muted small">{r.conv && <SyncBadge conv={r.conv} />}{r.sub} · {r.messages} messages · {ago(r.updatedAt)}</span>
               </button>
               <span className="history-actions">
                 <button className="btn btn-sm" onClick={() => setMove(r)} title="Continue this chat in another AI">⇄ Another AI</button>

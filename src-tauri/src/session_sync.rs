@@ -271,15 +271,16 @@ impl Db {
                 } else {
                     (None, None)
                 };
+                // 5.11: labeled with where it was written (Claude Code or Codex).
                 tx.execute(
-                    "INSERT INTO messages (id, conversation_id, role, content, status, provider_id, model, created_at) VALUES (?1, ?2, ?3, ?4, 'complete', ?5, ?6, ?7)",
-                    params![new_id(), cid, m.role, m.text, provider, model, at],
+                    "INSERT INTO messages (id, conversation_id, role, content, status, provider_id, model, created_at, origin) VALUES (?1, ?2, ?3, ?4, 'complete', ?5, ?6, ?7, ?8)",
+                    params![new_id(), cid, m.role, m.text, provider, model, at, tool],
                 )?;
                 added += 1;
             }
             if added > 0 {
                 let last = msgs.last().map(|m| m.at).filter(|t| *t > 0).unwrap_or_else(now_ms);
-                tx.execute("UPDATE conversations SET updated_at = ?2 WHERE id = ?1", params![cid, last])?;
+                tx.execute("UPDATE conversations SET updated_at = ?2, synced_at = ?3 WHERE id = ?1", params![cid, last, now_ms()])?;
             }
             tx.commit()?;
             Ok(added)

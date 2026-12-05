@@ -471,7 +471,18 @@ pub fn delete(id: &str) -> AppResult<()> {
     if let Some(p) = proc_of(id) {
         p.kill();
     }
-    c.state.lock().unwrap_or_else(|e| e.into_inner()).sessions.retain(|x| x.id != id);
+    {
+        let mut st = c.state.lock().unwrap_or_else(|e| e.into_inner());
+        // 5.11: a Claude Code / Codex session you delete isn't followed back in by live sync.
+        if let (Some("claude") | Some("codex"), Some(a)) = (s.origin.as_deref(), s.agent_session.clone()) {
+            st.ignored_sessions.push(a);
+            let n = st.ignored_sessions.len();
+            if n > 2000 {
+                st.ignored_sessions.drain(..n - 2000);
+            }
+        }
+        st.sessions.retain(|x| x.id != id);
+    }
     c.forget_log(id);
     c.save();
     emit(json!({"kind": "envs"}));

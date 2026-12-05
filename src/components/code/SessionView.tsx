@@ -2,7 +2,7 @@
 // edit and approve, questions, the composer with @-mentions, and "keep going on another AI".
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { agentName, codeCall, EFFORTS, MODES, modeLabel, useSessionLog, type CodeEvent, type Host, type Mode, type Question, type Session, type Snapshot } from "../../lib/code";
+import { agentName, codeCall, EFFORTS, isLiveOutside, MODES, modeLabel, useSessionLog, type CodeEvent, type Host, type Mode, type Question, type Session, type Snapshot } from "../../lib/code";
 import { MiniMarkdown } from "../../lib/miniMarkdown";
 import { api, errorText } from "../../lib/api";
 import { Ico } from "./Ico";
@@ -417,13 +417,20 @@ export function Transcript(props: { session: Session; host: Host; snap: Snapshot
   const lastCodexPlan = s.agent === "codex" && s.mode === "plan" && s.status === "idle" ? [...events].reverse().find((e) => e.t === "text") : undefined;
   return (
     <div className="cx-tx" ref={box}>
+      {(s.origin === "claude" || s.origin === "codex") && (
+        <div className="cx-extbar" role="note">
+          <Ico n="code" s={13} />
+          <span><b>{isLiveOutside(s) ? `Live in ${agentName(s.origin)}` : `From ${agentName(s.origin)}`}</b> · activity outside Omnex shows here as it happens. Send a message to continue it in Omnex with its full history.</span>
+        </div>
+      )}
       {events.map((e, i) => {
         switch (e.t) {
           case "user":
-            return <div className="cx-msg cx-u" key={i}><span>{e.text}</span></div>;
+            return <div className="cx-msg cx-u" key={i}><span>{e.ext && <small className="cx-from">in {agentName(e.ext)}</small>}{e.text}</span></div>;
           case "text":
             return (
               <div className="cx-msg cx-a" key={i}>
+                {e.ext && <small className="cx-from">{agentName(e.ext)}, outside Omnex</small>}
                 {md(e.text ?? "")}
                 {e === lastCodexPlan && <PlanCard ev={e} session={s} host={props.host} live codexPlan />}
               </div>

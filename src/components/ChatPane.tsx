@@ -51,6 +51,8 @@ import { useGreeting } from "../lib/greeting";
 import { PrivacyDialog } from "./PrivacyDialog";
 import { multi, MULTI_KEYS, type Persona, type Target } from "../lib/multi";
 import { setActiveProject } from "./Rotation";
+import { OriginTag, SyncedChatBar, syncSource } from "./LiveSync";
+import { aiName } from "../lib/aiColors";
 
 export const DEFAULT_MODEL = "mock::mock-claude-style";
 
@@ -292,6 +294,8 @@ export function ChatPane(props: {
 }) {
   const { conversationId } = props;
   const conv = props.conversations.find((c) => c.id === conversationId) ?? null;
+  // 5.11: a chat synced from claude.ai / ChatGPT (or Claude Code / Codex): each message shows where it was written.
+  const synced = !!syncSource(conv);
   useEffect(() => {
     if (!conversationId) return;
     api.settingsAll().then((s) => setRunnerOnState(s[`runner.on.${conversationId}`] === "1")).catch(() => {});
@@ -518,13 +522,25 @@ export function ChatPane(props: {
     if (conv) setModelKey(`${conv.providerId}::${conv.model}`);
   }, [conv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Changes from other windows or automation.
+  // Changes from other windows, automation or live sync (5.11). While an answer streams here, the
+  // reload waits until it finishes, so the streaming text isn't replaced mid-answer.
+  const pendingReload = useRef(false);
   useEffect(() => {
-    const un = onConversationUpdated((id) => id === conversationId && reload());
+    const un = onConversationUpdated((id) => {
+      if (id !== conversationId) return;
+      if (busyRef.current) pendingReload.current = true;
+      else reload();
+    });
     return () => {
       void un.then((f) => f());
     };
   }, [conversationId, reload]);
+  useEffect(() => {
+    if (!streamId && !sending && pendingReload.current) {
+      pendingReload.current = false;
+      reload();
+    }
+  }, [streamId, sending, reload]);
 
   // A conversation deleted here or in another window closes in this pane.
   useEffect(() => {
@@ -1138,6 +1154,7 @@ export function ChatPane(props: {
       {showSummary && conversationId && (
         <SummaryPanel conversationId={conversationId} providerId={providerId} model={model} onClose={() => setShowSummary(false)} />
       )}
+      {conv && synced && <SyncedChatBar conv={conv} continuesOn={aiName(providerId)} />}
       {messages.length === 0 && <div className="pe-spacer" aria-hidden />}
       <div className="messages" ref={scroller} aria-live="polite">
         {messages.length === 0 && (
@@ -1162,6 +1179,7 @@ export function ChatPane(props: {
               )}
               <div className="msg-meta">
                 {m.role === "user" ? "You" : m.model ?? "Assistant"}
+                <OriginTag origin={m.origin} synced={synced} />
                 {m.status === "streaming" && <span className="badge badge-live">streaming</span>}
                 {m.status === "cancelled" && <span className="badge">stopped</span>}
                 {m.status === "error" && <span className="badge badge-error">error</span>}

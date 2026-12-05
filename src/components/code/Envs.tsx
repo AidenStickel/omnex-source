@@ -2,7 +2,8 @@
 // Choose environment picker, New environment (local folders only: pick or create one, name it,
 // choose where on the PC) and bringing environments in from Claude Code / Codex and out again.
 import { useEffect, useState } from "react";
-import { ago, codeCall, stateOf, type Environment, type ExternalSession, type Host, type Session, type Snapshot } from "../../lib/code";
+import { ago, codeCall, isLiveOutside, stateOf, type Environment, type ExternalSession, type Host, type Session, type Snapshot } from "../../lib/code";
+import "../../livesync.css";
 import type { DialogStyle, EnvStyle, PickerPlace } from "../../lib/looks";
 import { errorText } from "../../lib/api";
 import { Ico } from "./Ico";
@@ -64,6 +65,7 @@ function SessRow(props: { s: Session; on: boolean; cls?: string; open: (id: stri
     <button className={"cx-sess" + (props.cls ? " " + props.cls : "") + (props.on ? " cx-on" : "")} onClick={() => props.open(s.id)} title={`${s.title} · ${s.agent === "codex" ? "Codex" : "Claude Code"}${s.waiting ? " · " + s.waiting : ""}`}>
       <Dot s={s} />
       <span className="cx-st">{s.title}</span>
+      {isLiveOutside(s) && <span className="cx-live" title={`Being written in ${s.origin === "codex" ? "Codex" : "Claude Code"} right now; it updates here live`}>Live</span>}
       {s.pr && <Ico n="pr" s={13} />}
       <span className="cx-ago">{s.finished ? s.finished === "handedOff" ? "moved" : s.finished : ago(s.updatedAt)}</span>
     </button>
@@ -77,7 +79,11 @@ function External(props: { e: Environment; host: Host; act: EnvActions }) {
   useEffect(() => {
     setList(null);
     if (!props.e.keepSync) return;
-    void codeCall<ExternalSession[]>({ type: "external", envId: props.e.id }, props.host).then(setList).catch(() => setList([]));
+    const load = () => void codeCall<ExternalSession[]>({ type: "external", envId: props.e.id }, props.host).then(setList).catch(() => setList([]));
+    load();
+    // 5.11: sessions being written right now are followed in by themselves; the rest refresh here.
+    const t = window.setInterval(load, 30_000);
+    return () => window.clearInterval(t);
   }, [props.e.id, props.e.keepSync, props.host]);
   if (!list?.length) return null;
   return (
@@ -89,6 +95,7 @@ function External(props: { e: Environment; host: Host; act: EnvActions }) {
         <button key={x.sessionId} className="cx-sess cx-ext-row" onClick={() => props.act.adopt(props.e, x)} title="Bring it into Omnex and continue it here">
           <span className="cx-src">{x.tool === "codex" ? "Codex" : "Claude"}</span>
           <span className="cx-st">{x.title}</span>
+          {x.live && <span className="cx-live" title="Being written right now">Live</span>}
           <span className="cx-ago">{ago(x.at)}</span>
         </button>
       ))}

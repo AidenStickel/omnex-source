@@ -80,6 +80,7 @@ import { OrganizeDialog } from "./HistoryPage";
 import { invoke } from "@tauri-apps/api/core";
 import { SidePanel } from "../components/code/SidePanel";
 import { Ico } from "../components/code/Ico";
+import { SyncBadge, SyncNowButton, syncSource } from "../components/LiveSync";
 import "../code.css";
 import "../code2.css";
 
@@ -462,7 +463,10 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
                     <button className="btn btn-ghost btn-sm" onClick={() => { setSelecting(false); setSel(new Set()); }}>Cancel</button>
                   </>
                 ) : (
-                  <button className="btn btn-ghost btn-sm" onClick={() => setSelecting(true)} title="Select several chats to delete them together">☑ Select</button>
+                  <>
+                    <button className="btn btn-ghost btn-sm" onClick={() => setSelecting(true)} title="Select several chats to delete them together">☑ Select</button>
+                    <SyncNowButton compact onDone={reload} />
+                  </>
                 )}
               </div>
             )}
@@ -502,7 +506,7 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
                         <span className="conv-text">
                           <span className="conv-title">{c.title}</span>
                           <span className="conv-sub">
-                            {c.model}
+                            {syncSource(c) ? <SyncBadge conv={c} /> : c.model}
                             {c.folder ? ` · 📁 ${c.folder}` : ""}
                             {(c.tags ?? []).slice(0, 2).map((t) => ` #${t}`).join("")}
                             {panes.length > 1 && openIn >= 0 && ` · ${openIn === 0 ? "Left" : "Right"}`}
