@@ -99,6 +99,7 @@ mod creative;
 mod localtools;
 mod code;
 mod server; // 5.11 Server page
+mod startup; // 5.12: setup-failure message and single-instance guard
 
 use tauri::Manager;
 
@@ -114,7 +115,12 @@ pub fn run() {
         std::process::exit(chrome::bridge::run_mcp());
     }
     channels::mark_launch();
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    // 5.12 (CORE-05): a second launch focuses the running copy instead of opening a second one on the same data.
+    if startup::single_instance_wanted() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| desktop::show_main(app)));
+    }
+    let built = builder
         // 5.8 (N54): artifact previews, served with their own strict security policy (artifacts.rs).
         .register_uri_scheme_protocol("artifact", |ctx, req| artifacts::route(ctx.app_handle(), req.uri().path()))
         .plugin(tauri_plugin_opener::init())
@@ -127,7 +133,12 @@ pub fn run() {
             // 5.7 (N123): finish an interrupted version-switch folder swap before opening the data.
             versions::recover_swap(app.path());
             let dir = crate::versions::data_dir(app.path())?;
+            startup::remember_data_dir(&dir);
+            let restored = backup::apply_pending_restore(&dir)?; // 5.12 (CORE-08)
             let db = storage::Db::open(&dir)?;
+            if let Some(name) = restored {
+                db.audit("backup.restored", &name)?;
+            }
             let recovered = db.recover_interrupted()?;
             let unknown = db.automation_recover()?;
             if unknown > 0 {
@@ -278,6 +289,7 @@ pub fn run() {
             backup::backup_now,
             backup::backup_list,
             backup::backup_open_dir,
+            backup::backup_restore,
             gateway::conversation_summarize,
             gateway::conversation_summary,
             knowledge::document_add,
@@ -411,12 +423,20 @@ pub fn run() {
             server::backups::server_backup_open, server::backups::server_selfhost_pick, server::backups::server_backup_copy_pick,
             server::tracking::server_tracking, server::tracking::server_tracking_set, server::tracking::server_incidents_clear,
         ])
-        .build(tauri::generate_context!())
-        .expect("error while running Omnex")
-        .run(|app, event| {
+        .build(tauri::generate_context!());
+    // 5.12 (CORE-04): a setup error shows a message instead of the process disappearing.
+    let app = match built {
+        Ok(app) => app,
+        Err(e) => {
+            startup::show_failure(&e.to_string());
+            std::process::exit(1);
+        }
+    };
+    app.run(|app, event| {
             // 5.8.4 (N129): a normal quit marks the session closed (see resume.rs).
             if let tauri::RunEvent::Exit = event {
                 code::shutdown();
+                local_server::shutdown(); // 5.12 (CORE-27)
                 resume::on_exit(app);
             }
         });

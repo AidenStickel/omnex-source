@@ -19,6 +19,22 @@ enum Server {
     LmStudio,
 }
 static SERVERS: LazyLock<Mutex<HashMap<String, Server>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+/// 5.12 (CORE-27): stops the servers this session started (Ollama, OmniRoute) when Omnex quits; dropping a
+/// std Child does not kill it. LM Studio's server belongs to LM Studio and is left alone.
+pub fn shutdown() -> usize {
+    let Ok(mut servers) = SERVERS.lock() else { return 0 };
+    let mut stopped = 0;
+    for (_, s) in servers.drain() {
+        if let Server::Process(mut child) = s {
+            if child.kill().is_ok() {
+                stopped += 1;
+            }
+            let _ = child.wait();
+        }
+    }
+    stopped
+}
 fn binary(provider: &str) -> Option<PathBuf> {
     let name = match (provider, cfg!(windows)) {
         ("node", true) => "node.exe",
@@ -246,5 +262,23 @@ mod tests {
         assert!(control_endpoint(&db, "omniroute").is_err());
         assert!(control_endpoint(&db, "openai").is_err());
         assert!(crate::local_center::base(&db, "omniroute").is_err());
+    }
+
+    /// CORE-27: servers Omnex started are killed on quit.
+    #[test]
+    fn shutdown_kills_managed_servers() {
+        let mut c = if cfg!(windows) {
+            let mut c = Command::new("cmd");
+            c.args(["/c", "ping -n 30 127.0.0.1 >NUL"]);
+            c
+        } else {
+            let mut c = Command::new("sleep");
+            c.arg("30");
+            c
+        };
+        let child = c.stdin(Stdio::null()).stdout(Stdio::null()).spawn().unwrap();
+        SERVERS.lock().unwrap().insert("test-shutdown".into(), Server::Process(child));
+        assert!(shutdown() >= 1);
+        assert!(SERVERS.lock().unwrap().is_empty());
     }
 }

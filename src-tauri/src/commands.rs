@@ -184,8 +184,9 @@ pub fn audit_recent(db: State<'_, Db>, limit: i64) -> AppResult<Vec<AuditEvent>>
 /// Opens another Omnex workspace window. Built in Rust so every window shares
 /// the main window's WebView2 browser arguments (mismatched arguments make
 /// WebView2 refuse to create the second window).
+/// 5.12 (CORE-06): async, because building a webview window in a synchronous command deadlocks on Windows.
 #[tauri::command]
-pub fn window_open(app: AppHandle) -> AppResult<String> {
+pub async fn window_open(app: AppHandle) -> AppResult<String> {
     use tauri::{WebviewUrl, WebviewWindowBuilder};
     let open = app.webview_windows().len();
     if open >= 6 {

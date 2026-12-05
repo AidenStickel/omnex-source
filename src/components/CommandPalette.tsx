@@ -50,7 +50,7 @@ export function CommandPalette() {
     const commands: Item[] = [
       { id: "c:new", label: "New chat", hint: "Command", run: () => { go("chat"); window.setTimeout(() => requestOpenConversation(null), 120); } },
       { id: "c:quick", label: "Quick entry (Ctrl+Alt+Space)", hint: "Command", run: () => void invoke("quick_open") },
-      { id: "c:offline", label: "Turn offline mode on or off", hint: "Command", run: () => void invoke<boolean>("settings_all").then(() => window.dispatchEvent(new CustomEvent("omnex:toggle-offline"))) },
+      { id: "c:offline", label: "Turn offline mode on or off", hint: "Command", run: () => window.dispatchEvent(new CustomEvent("omnex:toggle-offline")) }, // 5.12 (CORE-03): App.tsx flips it; no round trip
       { id: "c:pause", label: "Pause all automation and agents", hint: "Command", run: () => void invoke("automation_set", { enabled: false, dryRun: null }) },
       { id: "c:stop", label: "Emergency stop", hint: "Command", run: () => void invoke("automation_emergency_stop") },
       { id: "c:mini", label: "Mini mode", hint: "Command", run: () => window.dispatchEvent(new CustomEvent("omnex:mini-mode")) },
