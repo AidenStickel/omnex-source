@@ -125,8 +125,10 @@ export async function open({ url, background, taskId } = {}) {
   }
   tracked.add(tab.id);
   try { await addToGroup(tab.id); } catch { /* grouping is best effort */ }
-  // Attach before the page loads, so its console and network activity are captured from the start.
-  if (/^https?:|^file:/i.test(target)) { try { await cdp.ensure(tab.id); } catch { /* still usable without */ } }
+  // Code sessions: attach before the page loads, so its console and network activity are captured from the
+  // start. 5.12 (BRW-32): task and watch tabs attach only when they first need trusted input or a screenshot,
+  // so Chrome's "started debugging" bar doesn't show for every task and watch check.
+  if (taskId === 'code' && /^https?:|^file:/i.test(target)) { try { await cdp.ensure(tab.id); } catch { /* still usable without */ } }
   const res = target === 'about:blank' ? {} : await waitForLoad(tab.id, 15_000, () => chrome.tabs.update(tab.id, { url: target }));
   return { tabId: tab.id, taskId: taskId || undefined, ...(await urlTitle(tab.id, res)) };
 }
@@ -156,7 +158,8 @@ export async function back({ tabId }) {
   return urlTitle(tabId, res);
 }
 
-/** The owner dragged a tab into the Omnex group: hand it over (event tabs.grouped). */
+/** The owner dragged a tab into the Omnex group: tell Omnex (event tabs.grouped). Code sessions may then use
+ *  that tab; Omnex doesn't start a task on it by itself. */
 export function watchHandOver(onGrouped) {
   chrome.tabs.onUpdated.addListener(async (tabId, info, tab) => {
     if (info.groupId === undefined || info.groupId < 0 || opening.has(tabId)) return;

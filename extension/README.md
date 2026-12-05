@@ -6,12 +6,12 @@ The extension is the hands and eyes of Omnex in your real browser. It works in C
 
 Omnex installs the extension; there is no store listing.
 
-1. In Omnex, open Settings → Chrome extension → Install. Omnex copies this folder to `<data>/chrome/extension` and opens the browser's extensions page.
+1. In Omnex, open Browser → Setup → Install. Omnex copies this folder to `<data>/chrome/extension` and shows it in Explorer; the guide there walks through the rest.
 2. Turn on **Developer mode** (top right on `chrome://extensions`, left side on `edge://extensions`).
 3. Click **Load unpacked** and pick `<data>/chrome/extension`.
 4. Pin Omnex in the toolbar. Click it (or press Alt+Shift+O) to open the side panel.
 
-`manifest.json` carries the public key from `pinned-key.json`, so the extension ID is always `kacaoaagbkmjanognjoohlbjebfchnlm`. The native host and the WebSocket server only accept that ID. Each Omnex update refreshes the folder. The extension reloads itself when Omnex's `welcome` reports a newer `extVersion`, or when Omnex sends `ext.reload`.
+`manifest.json` carries the public key from `pinned-key.json`, so the extension ID is always `kacaoaagbkmjanognjoohlbjebfchnlm`. The native host and the WebSocket server only accept that ID. Each Omnex update refreshes the folder. Omnex writes a build stamp (`omnex-build.txt`, a hash of the files) into the copy, so a changed file refreshes the folder even when the manifest version stays the same. The extension reloads itself when Omnex's `welcome` reports a different `extVersion` or `extBuild`, or when Omnex sends `ext.reload`.
 
 ## Connection modes
 
@@ -20,7 +20,7 @@ Both modes carry the same JSON protocol (see `docs/superpowers/specs/2026-12-05-
 | Mode | How | Setup |
 |---|---|---|
 | Native (default) | `chrome.runtime.connectNative("com.omnex.bridge")`; the browser starts `omnex.exe --chrome-host <origin>`, which relays to the running Omnex. | Omnex registers the host for every installed browser (`allowed_origins: chrome-extension://kacaoaagbkmjanognjoohlbjebfchnlm/`). |
-| WebSocket | `ws://127.0.0.1:47319/ext`. The first time, enter the 6-digit code from Omnex in the panel (Settings → Connection). The extension sends `pair {code}` and keeps the returned token, then sends `auth {token}` on every connect. | Pick WebSocket in the panel's Settings. Omnex checks the `Origin` header is the pinned extension. |
+| WebSocket | `ws://127.0.0.1:47319/ext`. The first time, get a 6-digit code in Omnex → Browser → Setup and enter it in the panel (Settings → Connection). The extension sends `pair {code}` and keeps the returned token, then sends `auth {token}` on every connect. | Pick WebSocket in the panel's Settings. Omnex checks the `Origin` header is the pinned extension. |
 
 The service worker reconnects with backoff (1 s doubling to 30 s), wakes every 30 s with an alarm, and sends `{"type":"event","method":"ping"}` every 20 s while connected. The panel shows the state, the mode, the Omnex version and the last error.
 
@@ -52,7 +52,7 @@ The service worker reconnects with backoff (1 s doubling to 30 s), wakes every 3
 | `sw.js` | Service worker: the request router, panel hub, context menus, recorder state, lifecycle. |
 | `lib/connection.js` | Native and WebSocket connection, handshake, pairing, part-frame joining, keepalive. |
 | `lib/cdp.js` | `chrome.debugger`: trusted input, keys, screenshots, eval, console and network buffers. |
-| `lib/tabs.js` | Tabs, the "Omnex" tab group, waiting for loads, hand-over by dragging a tab into the group. |
+| `lib/tabs.js` | Tabs, the "Omnex" tab group, waiting for loads. A tab dragged into the group can be used by Code sessions (Omnex does not start a task on it by itself). |
 | `lib/page.js` | `page.*` requests; talks to the content script. |
 | `lib/state.js` | Chat log, tasks and recorder state the panel shows (kept in `chrome.storage.session`). |
 | `lib/store.js` | Local settings and the cached copy of Omnex's settings. |

@@ -72,13 +72,19 @@ conn.onEvent = async (method, params) => {
   }
 };
 
+// 5.12 (BRW-38): the build Omnex stamped into this folder when it copied it, read once when the worker starts.
+const MY_BUILD = fetch(chrome.runtime.getURL('omnex-build.txt')).then((r) => (r.ok ? r.text() : '')).then((t) => t.trim()).catch(() => '');
+
 conn.onWelcome = async (w) => {
   broadcast({ kind: 'settings', settings: await omnexSettings() });
-  // Omnex refreshed the extension folder with a newer build: reload once to pick it up.
-  if (w.extVersion && w.extVersion !== EXT_VERSION) {
+  // Omnex refreshed the extension folder with a newer build: reload once to pick it up. The build stamp
+  // catches changed files even when the manifest version stayed the same.
+  const mine = await MY_BUILD;
+  const want = w.extVersion && w.extVersion !== EXT_VERSION ? `v:${w.extVersion}` : (w.extBuild && mine && w.extBuild !== mine ? `b:${w.extBuild}` : '');
+  if (want) {
     const { reloadedFor } = await chrome.storage.session.get('reloadedFor');
-    if (reloadedFor !== w.extVersion) {
-      await chrome.storage.session.set({ reloadedFor: w.extVersion });
+    if (reloadedFor !== want) {
+      await chrome.storage.session.set({ reloadedFor: want });
       chrome.runtime.reload();
       return;
     }
@@ -133,6 +139,7 @@ const FROM_OMNEX = {
   'page.console': (p) => page.consoleLog(p),
   'page.network': (p) => page.network(p),
   'page.focusField': (p) => page.focusField(p),
+  'page.detach': (p) => page.detach(p),
   'history.search': historySearch,
   'tts.speak': ttsSpeak,
   'tts.stop': async () => { chrome.tts.stop(); return { ok: true }; },
@@ -159,15 +166,16 @@ function onChatDelta({ reqId, text }) {
   broadcast({ kind: 'chat', entry: e });
 }
 
-function onChatDone({ reqId, text, file }) {
+function onChatDone({ reqId, text, file, error }) {
   const e = state.chatByReq(reqId);
   if (!e) {
     const list = state.chat.early.get(reqId) || [];
-    list.push({ done: true, text, file });
+    list.push({ done: true, text, file, error });
     state.chat.early.set(reqId, list);
     return;
   }
-  if (typeof text === 'string' && text) e.text = text;
+  // 5.12 (BRW-34): an error from Omnex shows as an error, not as the AI's answer.
+  if (error) { e.error = String(text || 'Omnex could not answer.'); e.text = ''; } else if (typeof text === 'string' && text) e.text = text;
   if (file) e.file = file;
   e.done = true;
   state.save();
@@ -180,7 +188,11 @@ function applyEarly(e) {
   state.chat.early.delete(e.reqId);
   for (const x of list) {
     if (x.delta) e.text = (e.text || '') + x.delta;
-    if (x.done) { if (x.text) e.text = x.text; if (x.file) e.file = x.file; e.done = true; }
+    if (x.done) {
+      if (x.error) { e.error = String(x.text || 'Omnex could not answer.'); e.text = ''; } else if (x.text) e.text = x.text;
+      if (x.file) e.file = x.file;
+      e.done = true;
+    }
   }
 }
 
@@ -209,6 +221,8 @@ function onTaskUpdate(task) {
 async function refreshTasks() {
   const list = await conn.call('task.list', {});
   const arr = Array.isArray(list) ? list : (list?.tasks || []);
+  // 5.12 (BRW-37): Omnex's list replaces the cache, so cleared tasks and stale "waiting" ones go away.
+  state.tasks.clear();
   for (const t of arr) state.upsertTask(t);
   updateBadge();
   broadcast({ kind: 'tasks', tasks: [...state.tasks.values()] });
@@ -239,15 +253,16 @@ async function bumpHighlightIndex(url, delta) {
 // ---------------------------------------------------------------- panel and content → Omnex
 
 const PANEL_FORWARD = new Set([
-  'chat.ask', 'task.start', 'task.list', 'task.decide', 'task.continue', 'task.stop',
+  'chat.ask', 'task.start', 'task.list', 'task.decide', 'task.continue', 'task.stop', 'task.forget', 'task.shot',
   'save.page', 'highlight.save', 'highlight.list', 'highlight.delete', 'memory.add', 'write.assist', 'form.profile',
   'shortcut.list', 'shortcut.save', 'shortcut.delete', 'shortcut.run', 'recording.save',
   'schedule.list', 'schedule.save', 'schedule.delete', 'watch.list', 'watch.save', 'watch.delete',
-  'stt.transcribe', 'settings.get', 'settings.set', 'sites.allow', 'sites.block',
+  'stt.transcribe', 'settings.get', 'settings.set', 'sites.allow', 'sites.block', 'sites.unallow', 'sites.unblock',
 ]);
 
+// 5.12 (BRW-43): no form.profile here; the worker fetches it itself for Fill form.
 const CONTENT_FORWARD = new Set([
-  'write.assist', 'highlight.save', 'highlight.list', 'highlight.delete', 'form.profile',
+  'write.assist', 'highlight.save', 'highlight.list', 'highlight.delete',
   'shortcut.list', 'shortcut.run', 'memory.add', 'save.page',
 ]);
 
@@ -260,12 +275,16 @@ async function forward(method, params) {
     await cacheOmnexSettings(method === 'settings.set' ? { ...params, ...(res && typeof res === 'object' && !Array.isArray(res) ? res : {}) } : res);
     broadcast({ kind: 'settings', settings: await omnexSettings() });
   }
-  if (method === 'sites.allow' || method === 'sites.block') {
+  if (method.startsWith('sites.')) {
     const s = await omnexSettings();
     const host = String(params.host || '').toLowerCase();
-    const allowed = new Set(Array.isArray(res?.allowedSites) ? res.allowedSites : s.allowedSites);
-    if (!Array.isArray(res?.allowedSites)) { if (method === 'sites.allow') allowed.add(host); else allowed.delete(host); }
-    await cacheOmnexSettings({ allowedSites: [...allowed] });
+    if (Array.isArray(res?.allowedSites)) {
+      await cacheOmnexSettings({ allowedSites: res.allowedSites, blockedSites: Array.isArray(res.blockedSites) ? res.blockedSites : (s.blockedSites || []) });
+    } else {
+      const allowed = new Set(s.allowedSites || []);
+      if (method === 'sites.allow') allowed.add(host); else allowed.delete(host);
+      await cacheOmnexSettings({ allowedSites: [...allowed] });
+    }
     broadcast({ kind: 'settings', settings: await omnexSettings() });
   }
   if (method === 'task.start' || method === 'shortcut.run') {
@@ -402,7 +421,13 @@ async function panelCall(method, p) {
     case 'ext.tasks':
       if (conn.status.connected) { try { return await refreshTasks(); } catch { /* fall back to cache */ } }
       return [...state.tasks.values()];
-    case 'ext.forgetTask': state.tasks.delete(String(p.id)); state.save(); updateBadge(); return { ok: true };
+    case 'ext.forgetTask':
+      state.tasks.delete(String(p.id));
+      state.save();
+      updateBadge();
+      // 5.12 (BRW-37): forget it in Omnex too, so the next refresh doesn't bring it back.
+      if (conn.status.connected) await conn.call('task.forget', { taskId: String(p.id) }).catch(() => {});
+      return { ok: true };
     case 'ext.activeTab': { const t = await activeTab(); return { tabId: t.id, url: t.url || '', title: t.title || '', windowId: t.windowId }; }
     case 'ext.tabs': {
       const cur = await activeTab().catch(() => null);

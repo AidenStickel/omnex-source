@@ -302,6 +302,7 @@ const TOOLS = [
   { id: 'tabs', label: 'Ask across tabs', icon: 'tabs' },
   { id: 'extract', label: 'Extract', icon: 'file' },
   { id: 'translate', label: 'Translate', icon: 'translate' },
+  { id: 'history', label: 'Find in history', icon: 'clock' },
   { id: 'save', label: 'Save page', icon: 'save' },
   { id: 'fill', label: 'Fill form', icon: 'form' },
 ];
@@ -316,7 +317,7 @@ function renderBanner() {
   const pair = st.state === 'pair';
   bannerSlot.replaceChildren(h('div', { class: 'banner' }, icon('plug'), h('div', {},
     h('b', { text: pair ? 'Pair this browser with Omnex' : 'Omnex is not connected' }),
-    h('span', { text: pair ? 'Enter the 6-digit code from Omnex in Settings.' : (st.lastError || 'Open Omnex on this PC. The extension connects on its own.') }),
+    h('span', { text: pair ? 'Enter the 6-digit code from Omnex → Browser → Setup in Settings here.' : (st.lastError || 'Open Omnex on this PC. The extension connects on its own.') }),
     h('button', { text: pair ? 'Open Settings' : 'Connection settings', onclick: () => show('settings') }))));
 }
 
@@ -341,7 +342,7 @@ scopeBtn.addEventListener('click', () => {
   renderScope();
 });
 
-const TOOL_LABEL = { summarize: 'Summarize', translate: 'Translate', extract: 'Extract', ask: '' };
+const TOOL_LABEL = { summarize: 'Summarize', translate: 'Translate', extract: 'Extract', history: 'History', ask: '' };
 
 function renderMessages() {
   const nearBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 80;
@@ -480,7 +481,8 @@ function renderMini() {
     const what = h('input', { class: 'in', placeholder: 'What to pull out, e.g. every product with its price' });
     let fmt = 'xlsx';
     const seg = h('div', { class: 'seg' });
-    const fmts = [['xlsx', 'Excel'], ['csv', 'CSV'], ['docx', 'Word'], ['pdf', 'PDF']];
+    // 5.12 (BRW-33): no PDF; Omnex writes Excel-ready CSV, CSV or Word.
+    const fmts = [['xlsx', 'Excel'], ['csv', 'CSV'], ['docx', 'Word']];
     const drawSeg = () => seg.replaceChildren(...fmts.map(([k, l]) => h('button', { class: fmt === k ? 'on' : '', onclick: () => { fmt = k; drawSeg(); } }, l)));
     drawSeg();
     miniSlot.replaceChildren(h('div', { class: 'mini' },
@@ -493,6 +495,21 @@ function renderMini() {
           ask({ text: what.value.trim() || 'The main data on the page as a table', tabIds: ids, tool: 'extract', format: fmt });
           close();
         } }, icon('file'), 'Extract'))));
+    setTimeout(() => what.focus(), 0);
+  } else if (S.mini === 'history') {
+    // 5.12 (BRW-22): the AI looks through this browser's history (90 days) for what you describe.
+    const what = h('input', { class: 'in', placeholder: 'e.g. the hiking boots review I read last week' });
+    const go = () => {
+      const q = what.value.trim();
+      if (!q) { toast('Say what you are looking for.'); return; }
+      ask({ text: q, tabIds: [], tool: 'history' });
+      close();
+    };
+    what.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });
+    miniSlot.replaceChildren(h('div', { class: 'mini' },
+      h('div', { class: 'row' }, h('b', { text: 'Find something in your history' }), h('span', { class: 'sp' }), h('button', { class: 'ib sm', onclick: close, title: 'Close' }, icon('x'))),
+      h('label', { class: 'lab', text: 'What you saw' }), what,
+      h('div', { class: 'row', style: 'margin-top:10px' }, h('span', { class: 'sp' }), h('button', { class: 'btn pri sm', onclick: go }, icon('clock'), 'Find'))));
     setTimeout(() => what.focus(), 0);
   } else if (S.mini === 'translate') {
     const lang = h('input', { class: 'in', value: S.local.translateTo || 'English', placeholder: 'Language' });
@@ -522,16 +539,27 @@ function renderMic() {
   micBtn.title = S.settings.voice === 'talk' ? 'Hold to talk. Omnex reads the reply aloud.' : 'Hold to talk';
 }
 
+// 5.12 (BRW-46): true while the button is held; a release that comes before the microphone opens stops at once.
+let micPressed = false;
+
 async function micDown(ev) {
   ev.preventDefault();
-  if (mediaRec) return;
+  if (mediaRec || micPressed) return;
+  micPressed = true;
   try {
     recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) {
+    micPressed = false;
     if (e.name === 'NotAllowedError' || e.name === 'SecurityError') {
       toast('Allow the microphone once in the tab that just opened, then try again.', 5000);
       call('ext.openMicSetup').catch(() => {});
     } else toast(`Microphone: ${e.message}`);
+    return;
+  }
+  if (!micPressed) {
+    recStream.getTracks().forEach((t) => t.stop());
+    recStream = null;
+    toast('Hold the mic button while you talk.');
     return;
   }
   chunks = [];
@@ -542,6 +570,7 @@ async function micDown(ev) {
 }
 
 async function micUp() {
+  micPressed = false;
   const r = mediaRec;
   if (!r) return;
   mediaRec = null;
@@ -583,7 +612,18 @@ function lightbox(src) {
   document.body.appendChild(lb);
 }
 
-const shotSrc = (s) => (!s ? null : String(s).startsWith('data:') ? s : `data:image/jpeg;base64,${s}`);
+// 5.12 (BRW-23): a step's `shot` is a file name in Omnex; fetch each picture once with task.shot.
+const shotCache = new Map();
+function shotImg(t, s, cls, alt) {
+  const img = h('img', { class: cls || undefined, alt: alt || '' });
+  const key = `${t.id}/${s.shot}`;
+  const show = (url) => { img.src = url; img.onclick = () => lightbox(url); };
+  if (shotCache.has(key)) show(shotCache.get(key));
+  else {
+    call('task.shot', { taskId: t.id, name: s.shot }).then((r) => { if (r?.url) { shotCache.set(key, r.url); show(r.url); } }).catch(() => img.remove());
+  }
+  return img;
+}
 
 function aiName(t) {
   if (!t.ai) return '';
@@ -654,7 +694,7 @@ function taskCard(t) {
         t.updated || t.started ? h('span', { text: ago(t.updated || t.started) }) : null))),
     t.status === 'waiting' ? approvalCard(t) : null,
     (t.result || t.error) && t.status !== 'running' ? h('div', { class: 't-res', text: t.error || t.result }) : null,
-    shots.length && !open ? h('div', { class: 'thumbs' }, shots.map((s) => h('img', { src: shotSrc(s.shot), alt: 'Step screenshot', onclick: () => lightbox(shotSrc(s.shot)) }))) : null,
+    shots.length && !open ? h('div', { class: 'thumbs' }, shots.map((s) => shotImg(t, s, '', 'Step screenshot'))) : null,
     steps.length ? h('div', { class: `steps ${open ? 'open' : ''}` },
       h('button', { onclick: () => { if (open) openSteps.delete(t.id); else openSteps.add(t.id); renderTasks(); } }, open ? 'Hide steps' : 'Show steps', icon('chev')),
       h('ol', {}, steps.map((s, i) => h('li', {},
@@ -662,7 +702,7 @@ function taskCard(t) {
         h('div', { class: 'b' }, `${s.action || s.op || 'step'}${s.text && s.action !== 'type' ? `: ${String(s.text).slice(0, 120)}` : s.action === 'type' ? ' text' : ''}`,
           s.thought ? h('small', { text: s.thought }) : null,
           s.msg ? h('small', { class: s.ok === false ? 'bad' : '', text: s.msg }) : null),
-        s.shot ? h('img', { src: shotSrc(s.shot), alt: '', onclick: () => lightbox(shotSrc(s.shot)) }) : null)))) : null,
+        s.shot ? shotImg(t, s) : null)))) : null,
     h('div', { class: 't-act' },
       t.tabId && t.pending?.kind !== 'signin' ? h('button', { class: 'btn ghost sm', onclick: () => call('ext.focusTab', { tabId: t.tabId }).catch((e) => toast(e.message)) }, icon('eye'), 'Show tab') : null,
       t.status === 'running' || t.status === 'waiting' ? h('button', { class: 'btn ghost sm danger', onclick: () => call('task.stop', { taskId: t.id }).catch((e) => toast(e.message)) }, icon('stop'), 'Stop') : null,
@@ -678,7 +718,9 @@ function renderTasks() {
       const g = goal.value.trim();
       if (!g) return;
       try {
-        await call('task.start', { goal: g, tabId: S.activeTab?.tabId });
+        // 5.12 (BRW-12): a task from here opens its own tab in the Omnex group ("Run as task" in Chat works
+        // on this page when the scope says so).
+        await call('task.start', { goal: g });
         goal.value = '';
       } catch (e) { toast(e.message); }
     };
@@ -691,7 +733,7 @@ function renderTasks() {
     if (!connected()) out.push(h('div', { class: 'empty', text: 'Tasks run in Omnex. Connect to Omnex to start one.' }));
     if (waiting.length) out.push(h('div', { class: 'cap' }, 'Needs you', h('span', { class: 'cnt', text: String(waiting.length) })), waiting.map(taskCard));
     out.push(h('div', { class: 'cap' }, 'Running', h('span', { class: 'cnt', text: String(running.length) })));
-    out.push(running.length ? running.map(taskCard) : h('div', { class: 'empty', text: 'Nothing running. Tasks from AI Chat, Code, Automation and your phone show up here too.' }));
+    out.push(running.length ? running.map(taskCard) : h('div', { class: 'empty', text: 'Nothing running. Tasks you start in Omnex (Browser page or AI Chat), scheduled tasks and tasks from your phone show up here too.' }));
     if (done.length) out.push(h('div', { class: 'cap' }, 'Finished', h('span', { class: 'cnt', text: String(done.length) })), done.slice(0, 30).map(taskCard));
     return out;
   });
@@ -822,7 +864,7 @@ function renderShortcuts() {
       const chainNames = (s.chain || []).map((id) => S.shortcuts.find((x) => x.id === id)?.name).filter(Boolean);
       out.push(h('div', { class: 'sc' },
         h('div', { class: 'sc-h' }, h('b', { text: s.name || 'Shortcut' }),
-          h('button', { class: 'btn sm', onclick: async () => { try { await call('shortcut.run', { id: s.id, tabId: S.activeTab?.tabId }); show('tasks'); } catch (e) { toast(e.message); } } }, icon('play'), 'Run'),
+          h('button', { class: 'btn sm', onclick: async () => { try { await call('shortcut.run', { id: s.id }); show('tasks'); } catch (e) { toast(e.message); } } }, icon('play'), 'Run'),
           h('button', { class: 'ib sm', title: 'Edit', onclick: () => openEditor(s, false) }, icon('edit')),
           confirmBtn('Delete', async () => { try { await call('shortcut.delete', { id: s.id }); loadShortcuts(); } catch (e) { toast(e.message); } })),
         h('div', { class: 'sc-m' },
@@ -1000,10 +1042,10 @@ function renderSettings() {
       h('div', { class: 'seg' },
         h('button', { class: !ws ? 'on' : '', onclick: async () => { S.local.mode = 'native'; renderSettings(); await call('ext.setMode', { mode: 'native' }).catch((e) => toast(e.message)); } }, 'Native'),
         h('button', { class: ws ? 'on' : '', onclick: async () => { S.local.mode = 'ws'; renderSettings(); await call('ext.setMode', { mode: 'ws' }).catch((e) => toast(e.message)); } }, 'WebSocket')),
-      h('p', { style: 'margin-top:8px', text: ws ? 'Connects to ws://127.0.0.1:47319 on this PC. Pair once with the code Omnex shows in Settings, Chrome extension.' : 'The browser starts Omnex\'s helper directly. Omnex sets this up when you install the extension from it.' }),
+      h('p', { style: 'margin-top:8px', text: ws ? 'Connects to ws://127.0.0.1:47319 on this PC. Pair once with the code from Omnex → Browser → Setup.' : 'The browser starts Omnex\'s helper directly. Omnex sets this up when you install the extension from Omnex → Browser → Setup.' }),
       h('div', { class: 'row' }, h('span', { class: `dot ${st.state === 'connected' ? 'ok' : st.state === 'pair' ? 'need' : st.state === 'connecting' ? 'run' : 'bad'}` }), h('span', { class: 'sp', text: statusLine }),
         h('button', { class: 'btn ghost sm', onclick: () => call('ext.reconnect').catch((e) => toast(e.message)) }, icon('refresh'), 'Reconnect')),
-      st.state === 'pair' && !st.lastError ? h('p', { style: 'margin:8px 0 0', text: 'Enter the 6-digit code shown in Omnex (Settings, Chrome extension).' }) : null,
+      st.state === 'pair' && !st.lastError ? h('p', { style: 'margin:8px 0 0', text: 'Enter the 6-digit code shown in Omnex (Browser → Setup → Get a pairing code).' }) : null,
       st.lastError && st.state !== 'connected' ? h('div', { class: 'err', text: st.lastError }) : null,
       ws && st.state !== 'connected' ? h('div', { class: 'row', style: 'margin-top:10px' }, code, h('button', { class: 'btn pri sm', onclick: pair }, 'Pair')) : null,
       pairErr ? h('div', { class: 'err', text: pairErr }) : null,
@@ -1060,9 +1102,12 @@ function renderSettings() {
       h('p', { text: 'Omnex will not work on these kinds of sites until you allow a site, one at a time.' }),
       blocked.map((b) => h('div', { class: 'blk' }, icon('shield'), h('span', { class: 'sp', text: b.label || b.name || b.id }), h('span', { class: 'pilltag', text: b.on === false ? 'Allowed' : 'Blocked' }))),
       h('label', { class: 'lab', text: 'Allowed sites' }),
+      // 5.12 (BRW-28): x undoes the allow only; sites you blocked yourself are listed with their own x.
       S.settings.allowedSites?.length ? h('div', { class: 'sites' }, S.settings.allowedSites.map((s) => h('span', { class: 'site' }, s,
-        h('button', { class: 'ib', title: `Block ${s} again`, onclick: () => call('sites.block', { host: s }).catch((e) => toast(e.message)) }, icon('x'))))) : h('div', { class: 'empty', text: 'None.' }),
-      h('div', { class: 'row' }, allowIn, h('button', { class: 'btn sm', onclick: allow }, 'Allow'))));
+        h('button', { class: 'ib', title: `Stop allowing ${s}`, onclick: () => call('sites.unallow', { host: s }).catch((e) => toast(e.message)) }, icon('x'))))) : h('div', { class: 'empty', text: 'None.' }),
+      h('div', { class: 'row' }, allowIn, h('button', { class: 'btn sm', onclick: allow }, 'Allow')),
+      S.settings.blockedSites?.length ? [h('label', { class: 'lab', text: 'Sites you blocked' }), h('div', { class: 'sites' }, S.settings.blockedSites.map((s) => h('span', { class: 'site' }, s,
+        h('button', { class: 'ib', title: `Unblock ${s}`, onclick: () => call('sites.unblock', { host: s }).catch((e) => toast(e.message)) }, icon('x')))))] : null));
 
     // browsing memory and page helpers
     out.push(h('div', { class: 'cap' }, 'Memory and page helpers'), h('div', { class: 'card' },
