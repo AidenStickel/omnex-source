@@ -101,6 +101,14 @@ pub fn stop(id: &str) {
     });
 }
 
+/// 5.12 (USE-06): Emergency stop also stops every browser task that hasn't finished.
+pub fn stop_all() {
+    let ids: Vec<String> = with(|s| s.tasks.iter().filter(|t| matches!(t.status.as_str(), "queued" | "running" | "waiting")).map(|t| t.id.clone()).collect());
+    for id in ids {
+        stop(&id);
+    }
+}
+
 async fn run(id: String) {
     // Wait for a free slot (Settings: tasks at once).
     loop {
@@ -503,6 +511,10 @@ pub fn start_ticker() {
         loop {
             tokio::time::sleep(Duration::from_secs(30)).await;
             let now = chrono::Local::now();
+            // 5.12 (USE-06): browser schedules pause after an Emergency stop.
+            if super::app().is_some_and(|a| crate::automation::halted(&tauri::Manager::state::<crate::storage::Db>(a))) {
+                continue;
+            }
             let due: Vec<super::Schedule> = with(|s| {
                 let mut out = vec![];
                 for x in s.schedules.iter_mut().filter(|x| x.enabled) {

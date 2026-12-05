@@ -62,6 +62,9 @@ pub struct Task {
     pub state: String,
     pub priority: i64,
     pub dry_run: bool,
+    /// 5.12 (USE-16): "Run for real" was pressed, so it sends even with global dry run on
+    /// (stored as dry_run = -1).
+    pub force_real: bool,
     pub allow_sensitive: bool,
     pub max_attempts: i64,
     pub attempts: i64,
@@ -143,26 +146,39 @@ pub const RECURRENCES: &[&str] = &["hourly", "daily", "weekdays", "weekly"];
 
 /// Next run for a recurring task, from the previous scheduled time (or now).
 pub fn next_occurrence(recurrence: &str, from_ms: i64) -> Option<i64> {
+    next_occurrence_after(recurrence, from_ms, now_ms())
+}
+
+/// 5.12 (USE-15): daily, weekday and weekly runs add calendar days and keep the local
+/// clock time, so they stay at the same hour across daylight-saving changes.
+pub fn next_occurrence_after(recurrence: &str, from_ms: i64, now: i64) -> Option<i64> {
     use chrono::{Datelike, Local, TimeZone, Weekday};
-    let from = Local.timestamp_millis_opt(from_ms).single()?;
-    let next = match recurrence {
-        "hourly" => from + chrono::Duration::hours(1),
-        "daily" => from + chrono::Duration::days(1),
-        "weekly" => from + chrono::Duration::weeks(1),
-        "weekdays" => {
-            let mut d = from + chrono::Duration::days(1);
-            while matches!(d.weekday(), Weekday::Sat | Weekday::Sun) {
-                d += chrono::Duration::days(1);
+    let step = |ms: i64| -> Option<i64> {
+        let from = Local.timestamp_millis_opt(ms).single()?;
+        let (date, time) = (from.date_naive(), from.time());
+        let local = |d: chrono::NaiveDate| {
+            let at = d.and_time(time);
+            // A clock time skipped by the spring change runs an hour later that day.
+            at.and_local_timezone(Local).earliest().or_else(|| (at + chrono::Duration::hours(1)).and_local_timezone(Local).earliest()).map(|t| t.timestamp_millis())
+        };
+        match recurrence {
+            "hourly" => Some(ms + 3_600_000),
+            "daily" => local(date + chrono::Days::new(1)),
+            "weekly" => local(date + chrono::Days::new(7)),
+            "weekdays" => {
+                let mut d = date + chrono::Days::new(1);
+                while matches!(d.weekday(), Weekday::Sat | Weekday::Sun) {
+                    d = d + chrono::Days::new(1);
+                }
+                local(d)
             }
-            d
+            _ => None,
         }
-        _ => return None,
     };
     // Never schedule in the past (e.g. after the PC was off for days).
-    let mut n = next.timestamp_millis();
-    let now = now_ms();
+    let mut n = step(from_ms)?;
     while n <= now {
-        n = next_occurrence(recurrence, n)?;
+        n = step(n)?;
     }
     Some(n)
 }
@@ -200,7 +216,8 @@ fn row_task(r: &rusqlite::Row) -> rusqlite::Result<Task> {
         model: r.get(6)?,
         state: r.get(7)?,
         priority: r.get(8)?,
-        dry_run: r.get::<_, i64>(9)? != 0,
+        dry_run: r.get::<_, i64>(9)? > 0,
+        force_real: r.get::<_, i64>(9)? < 0,
         allow_sensitive: r.get::<_, i64>(10)? != 0,
         max_attempts: r.get(11)?,
         attempts: r.get(12)?,
@@ -530,17 +547,27 @@ impl Db {
     /// The next runnable task: due (next_run_at and run_at), every dependency
     /// completed (13), ordered by priority then queue position (11, 12).
     pub fn next_due_task(&self) -> AppResult<Option<Task>> {
-        let candidates: Vec<Task> = self.with_conn(|c| {
-            let mut st = c.prepare(&format!(
-                "SELECT {TASK_COLS} FROM tasks WHERE state IN ('queued','ready','waiting_limit') AND next_run_at <= ?1 AND run_at <= ?1 AND {MINE}
-                 ORDER BY priority DESC, position, created_at LIMIT 50"
-            ))?;
-            let rows = st.query_map([now_ms()], row_task)?.collect::<Result<Vec<_>, _>>()?;
-            Ok(rows)
-        })?;
-        for t in candidates {
-            if self.deps_done(&t)? {
-                return Ok(Some(t));
+        // 5.12 (USE-19): page through the due tasks, so 50 tasks waiting on a dependency
+        // can't hide a runnable one further down.
+        const PAGE: i64 = 50;
+        let now = now_ms();
+        for page in 0.. {
+            let candidates: Vec<Task> = self.with_conn(|c| {
+                let mut st = c.prepare(&format!(
+                    "SELECT {TASK_COLS} FROM tasks WHERE state IN ('queued','ready','waiting_limit') AND next_run_at <= ?1 AND run_at <= ?1 AND {MINE}
+                     ORDER BY priority DESC, position, created_at LIMIT ?2 OFFSET ?3"
+                ))?;
+                let rows = st.query_map(params![now, PAGE, page * PAGE], row_task)?.collect::<Result<Vec<_>, _>>()?;
+                Ok(rows)
+            })?;
+            let last = (candidates.len() as i64) < PAGE;
+            for t in candidates {
+                if self.deps_done(&t)? {
+                    return Ok(Some(t));
+                }
+            }
+            if last {
+                break;
             }
         }
         Ok(None)
@@ -592,6 +619,13 @@ impl Db {
     /// Recurring tasks (15): clone a finished run with the next schedule.
     pub fn task_schedule_next(&self, t: &Task) -> AppResult<Option<String>> {
         let Some(rec) = t.recurrence.as_deref() else { return Ok(None) };
+        // 5.12 (USE-05): one next occurrence per run, whichever final state it reached first.
+        let existing: Option<String> = self.with_conn(|c| {
+            Ok(c.query_row("SELECT id FROM tasks WHERE substr(idempotency_key, 1, length(?1) + 1) = ?1 || ':'", [&t.id], |r| r.get(0)).optional()?)
+        })?;
+        if existing.is_some() {
+            return Ok(existing);
+        }
         let Some(next) = next_occurrence(rec, t.run_at.max(t.created_at)) else { return Ok(None) };
         let n = NewTask {
             idempotency_key: format!("{}:{}", t.id, next),
@@ -616,6 +650,60 @@ impl Db {
         };
         Ok(Some(self.task_create(&n)?.id))
     }
+
+    /// 5.12 (USE-08): Retry / Run again start fresh: attempts, continuations, the
+    /// follow-up prompt and the last error are cleared with the state change.
+    pub fn task_retry(&self, id: &str, from: &[&str], note: &str) -> AppResult<bool> {
+        let placeholders = from.iter().map(|s| format!("'{s}'")).collect::<Vec<_>>().join(",");
+        let n = self.with_conn(|c| {
+            Ok(c.execute(
+                &format!(
+                    "UPDATE tasks SET state = 'ready', attempts = 0, continuations = 0, next_prompt = NULL, last_error = NULL,
+                        status_note = ?2, next_run_at = 0, updated_at = ?3 WHERE id = ?1 AND state IN ({placeholders})"
+                ),
+                params![id, note, now_ms()],
+            )?)
+        })?;
+        if n > 0 {
+            self.task_event(id, "ready", note)?;
+        }
+        Ok(n > 0)
+    }
+
+    /// 5.12 (USE-03): approval only applies to a task that can still be approved.
+    pub fn task_approve(&self, id: &str) -> AppResult<bool> {
+        let n = self.with_conn(|c| {
+            Ok(c.execute(
+                "UPDATE tasks SET approved = 1, updated_at = ?2 WHERE id = ?1 AND state IN ('blocked','paused','queued','ready')",
+                params![id, now_ms()],
+            )?)
+        })?;
+        Ok(n > 0 && self.task_transition(id, &["blocked", "paused", "queued", "ready"], "ready", Some("Approved by you; sending next."), None, Some(0))?)
+    }
+
+    /// 5.12 (USE-29): task counts per state without loading every prompt.
+    pub fn task_counts(&self) -> AppResult<HashMap<String, i64>> {
+        self.with_conn(|c| {
+            let mut st = c.prepare("SELECT state, COUNT(*) FROM tasks GROUP BY state")?;
+            let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?)))?.collect::<Result<HashMap<_, _>, _>>()?;
+            Ok(rows)
+        })
+    }
+
+    /// 5.12 (USE-29): finished occurrences of recurring tasks older than 30 days are removed
+    /// (the newest occurrence of each series stays, it carries the schedule).
+    pub fn tasks_prune(&self) -> AppResult<usize> {
+        let cutoff = now_ms() - 30 * 86_400_000;
+        self.with_conn(|c| {
+            Ok(c.execute(
+                &format!(
+                    "DELETE FROM tasks WHERE recurrence IS NOT NULL AND state IN ('completed','cancelled','failed') AND completed_at < ?1 AND {MINE}
+                       AND EXISTS (SELECT 1 FROM tasks n WHERE substr(n.idempotency_key, 1, length(tasks.id) + 1) = tasks.id || ':')"
+                ),
+                [cutoff],
+            )?)
+        })
+    }
 }
 
 // ---------- worker ----------
@@ -630,6 +718,27 @@ pub struct Automation {
     /// conversation ID → last time the user typed or sent there.
     pub user_activity: Mutex<HashMap<String, i64>>,
     pub current_stream: Mutex<Option<String>>,
+    /// 5.12 (USE-06): other Omnex-started streams (scheduled prompts) Emergency stop cancels.
+    pub bg_streams: Mutex<std::collections::HashSet<String>>,
+}
+
+/// 5.12 (USE-06): set by Emergency stop and cleared when Automation is turned back on.
+/// Scheduled prompts, exports, workflow schedules and browser schedules check it.
+pub const HALTED: &str = "automation.halted";
+pub fn halted(db: &Db) -> bool {
+    setting_on(db, HALTED, false)
+}
+
+pub fn bg_stream_started(app: &AppHandle, stream_id: &str) {
+    if let Some(a) = app.try_state::<Automation>() {
+        a.bg_streams.lock().unwrap_or_else(|p| p.into_inner()).insert(stream_id.to_string());
+    }
+}
+
+pub fn bg_stream_done(app: &AppHandle, stream_id: &str) {
+    if let Some(a) = app.try_state::<Automation>() {
+        a.bg_streams.lock().unwrap_or_else(|p| p.into_inner()).remove(stream_id);
+    }
 }
 
 fn setting_on(db: &Db, key: &str, default: bool) -> bool {
@@ -675,6 +784,9 @@ pub fn start(app: AppHandle) {
                 crate::localtools::update_tick(&app);
                 crate::localtools::tick(&app);
             }
+            if auto.ticks.load(Ordering::SeqCst) % 1200 == 1 {
+                let _ = app.state::<Db>().tasks_prune(); // about once an hour
+            }
             let db = app.state::<Db>();
             if !enabled(&db) || auto.busy.load(Ordering::SeqCst) {
                 continue;
@@ -689,24 +801,32 @@ pub fn start(app: AppHandle) {
             };
             auto.busy.store(true, Ordering::SeqCst);
             // Each task runs in its own spawned future; a panic there is caught
-            // by the JoinHandle and the loop keeps going (supervision).
+            // by the JoinHandle (supervision). 5.12 (USE-12): a separate supervisor
+            // awaits it, so this loop keeps ticking (schedules, resets, heat watch)
+            // while a task runs; `busy` keeps it to one task at a time.
             let app2 = app.clone();
             let tid = task.id.clone();
-            let res = tauri::async_runtime::spawn(async move { process(&app2, task).await }).await;
-            match res {
-                Ok(Ok(())) => {}
-                Ok(Err(e)) => {
-                    *auto.last_error.lock().unwrap_or_else(|p| p.into_inner()) = Some(e.to_string());
-                    let _ = db.task_transition(&tid, &["queued", "ready", "waiting_limit", "submitting", "running"], "blocked", None, Some(&e.to_string()), None);
+            let handle = tauri::async_runtime::spawn(async move { process(&app2, task).await });
+            let app3 = app.clone();
+            tauri::async_runtime::spawn(async move {
+                let res = handle.await;
+                let auto = app3.state::<Automation>();
+                let db = app3.state::<Db>();
+                match res {
+                    Ok(Ok(())) => {}
+                    Ok(Err(e)) => {
+                        *auto.last_error.lock().unwrap_or_else(|p| p.into_inner()) = Some(e.to_string());
+                        let _ = db.task_transition(&tid, &["queued", "ready", "waiting_limit", "submitting", "running"], "blocked", None, Some(&e.to_string()), None);
+                    }
+                    Err(e) => {
+                        auto.restarts.fetch_add(1, Ordering::SeqCst);
+                        *auto.last_error.lock().unwrap_or_else(|p| p.into_inner()) = Some(format!("worker task crashed: {e}"));
+                        let _ = db.automation_recover();
+                    }
                 }
-                Err(e) => {
-                    auto.restarts.fetch_add(1, Ordering::SeqCst);
-                    *auto.last_error.lock().unwrap_or_else(|p| p.into_inner()) = Some(format!("worker task crashed: {e}"));
-                    let _ = db.automation_recover();
-                }
-            }
-            auto.busy.store(false, Ordering::SeqCst);
-            notify(&app);
+                auto.busy.store(false, Ordering::SeqCst);
+                notify(&app3);
+            });
         }
     });
 }
@@ -779,17 +899,19 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
     }
 
     // Dry Run Mode (33): record exactly what would happen; send nothing.
-    if task.dry_run || global_dry_run(&db) {
+    // 5.12 (USE-16): "Run for real" (force_real) sends even with global dry run on.
+    if task.dry_run || (global_dry_run(&db) && !task.force_real) {
         let Some(a) = db.attempt_begin(&task.id, "dry_run")? else { return Ok(()) };
-        let note = format!(
-            "Dry run: would send ~{} tokens ({} messages{}) to {} in the locked conversation.{}",
+        let mut note = format!(
+            "Dry run: would send ~{} tokens ({} messages{}) to {} in the locked conversation.{} Press Run for real to send it.",
             plan.preflight.est_input_tokens,
             plan.preflight.context.messages_sent,
             if plan.preflight.est_cost_usd.is_some() { format!(", est. ${:.4}", plan.preflight.est_cost_usd.unwrap_or(0.0)) } else { String::new() },
             task.model,
-            if global_dry_run(&db) && !task.dry_run { " Global dry-run is on (Automation page)." } else { "" }
+            if global_dry_run(&db) && !task.dry_run { " Global dry run is on (Automation page)." } else { "" }
         );
         db.attempt_finish(&a.id, "dry_run", None, None, None, None)?;
+        note.push_str(&series_note(&db, &task));
         db.task_transition(&task.id, &["submitting"], "completed", Some(&note), None, None)?;
         return Ok(());
     }
@@ -807,7 +929,7 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
                     cap.unwrap_or(0.0)
                 );
                 if db.task_transition(&task.id, &["queued", "ready", "waiting_limit"], "blocked", Some(&note), None, None)? {
-                    crate::desktop::notify(app, "Task reached its cost cap", &task.title);
+                    task_notice("Task reached its cost cap", &task.title, &task.provider_id);
                 }
                 return Ok(());
             }
@@ -817,53 +939,72 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
     // Task Approval Gate (20): pause before every real send until approved.
     if task.requires_approval && !task.approved {
         if db.task_transition(&task.id, &["queued", "ready", "waiting_limit"], "blocked", Some("Waiting for your approval before sending."), None, None)? {
-            crate::desktop::notify(app, "Task needs your approval", &task.title);
+            task_notice("Task needs your approval", &task.title, &task.provider_id);
         }
         return Ok(());
     }
 
+    // 5.12 (USE-06): the stream id is known before the attempt row is written, so an
+    // Emergency stop from here on cancels it.
+    let stream_id = new_id();
+    *auto.current_stream.lock().unwrap_or_else(|p| p.into_inner()) = Some(stream_id.clone());
     // Duplicate Prevention (8): attempt row + 'submitting' committed before sending.
-    let Some(a) = db.attempt_begin(&task.id, kind)? else { return Ok(()) };
+    let Some(a) = db.attempt_begin(&task.id, kind)? else {
+        *auto.current_stream.lock().unwrap_or_else(|p| p.into_inner()) = None;
+        return Ok(());
+    };
+    if !enabled(&db) {
+        // Stopped between picking the task and sending: send nothing.
+        *auto.current_stream.lock().unwrap_or_else(|p| p.into_inner()) = None;
+        db.attempt_finish(&a.id, "cancelled", Some("cancelled"), None, None, None)?;
+        db.task_set(&task.id, "attempts = MAX(attempts - 1, 0)", &[])?;
+        db.task_transition(&task.id, &["submitting"], "paused", Some("Stopped (emergency stop or Automation off) before sending."), None, None)?;
+        return Ok(());
+    }
     if task.requires_approval || task.approved {
         db.task_set(&task.id, "approved = 0", &[])?; // one approval = one send (also for cost caps)
     }
     let ex = db.begin_exchange(&conversation_id, Some(&prompt), &[], &task.provider_id, &task.model)?;
     db.attempt_running(&a.id, &task.id, &ex.assistant.id)?;
     notify(app);
-    let stream_id = new_id();
-    *auto.current_stream.lock().unwrap_or_else(|p| p.into_inner()) = Some(stream_id.clone());
     let sink: gateway::Sink = Arc::new(|_| {});
     let res = gateway::run(app, plan, conversation_id.clone(), ex.assistant.id.clone(), stream_id, sink).await;
     *auto.current_stream.lock().unwrap_or_else(|p| p.into_inner()) = None;
 
     let (inp, out) = (res.usage.input_tokens, res.usage.output_tokens);
     match (res.finish, res.error) {
+        // 5.12 (USE-14): out of usage is checked first and doesn't use up an attempt,
+        // so a task that hits its limit on the last attempt waits for the reset.
+        (_, Some(e)) if e.is_retryable() && crate::limits::is_limit(&e) => {
+            db.attempt_finish(&a.id, "failed", None, Some(&e.message()), inp, out)?;
+            // Out of usage: wait for the reset the provider stated (or an estimate).
+            let reset = crate::limits::record(&db, &task.provider_id, &e);
+            let exact = db.limit_get(&task.provider_id)?.is_some_and(|l| l.exact);
+            crate::notify::push("task", "Out of usage", &format!("{} resumes at {} ({}).", task.title, fmt_time(reset), if exact { "stated" } else { "estimated" }), Some(&task.provider_id), Some(reset));
+            let note = format!("Out of usage until {}. Resumes automatically.", fmt_time(reset));
+            db.task_transition(&task.id, &["running"], "waiting_limit", Some(&note), Some(&e.message()), Some(now_ms() + (reset - now_ms()).max(1_000) + 30_000))?;
+            db.task_set(&task.id, "next_prompt = ?2, attempts = MAX(attempts - 1, 0)", &[&prompt])?;
+        }
         // Automatic Error Recovery (5) + waiting for availability (1).
         (_, Some(e)) if e.is_retryable() => {
             db.attempt_finish(&a.id, "failed", None, Some(&e.message()), inp, out)?;
             if task.attempts + 1 >= task.max_attempts {
-                db.task_transition(&task.id, &["running"], "failed", Some("Gave up after the maximum attempts."), Some(&e.message()), None)?;
-                crate::desktop::notify(app, "Task failed", &task.title);
+                let note = format!("Gave up after the maximum attempts.{}", series_note(&db, &task));
+                db.task_transition(&task.id, &["running"], "failed", Some(&note), Some(&e.message()), None)?;
+                task_notice("Task failed", &task.title, &task.provider_id);
             } else {
-                let (wait, note) = if crate::limits::is_limit(&e) {
-                    // Out of usage: wait for the reset the provider stated (or an estimate).
-                    let reset = crate::limits::record(&db, &task.provider_id, &e);
-                    let exact = db.limit_get(&task.provider_id)?.is_some_and(|l| l.exact);
-                    crate::desktop::notify(app, "Out of usage", &format!("{} resumes at {} ({}).", task.title, fmt_time(reset), if exact { "stated" } else { "estimated" }));
-                    ((reset - now_ms()).max(1_000) + 30_000, format!("Out of usage until {}. Resumes automatically.", fmt_time(reset)))
-                } else {
-                    let w = backoff_ms(task.attempts + 1, None);
-                    (w, format!("Waiting {}s before retrying (backoff).", w / 1000))
-                };
-                db.task_transition(&task.id, &["running"], "waiting_limit", Some(&note), Some(&e.message()), Some(now_ms() + wait))?;
+                let w = backoff_ms(task.attempts + 1, None);
+                let note = format!("Waiting {}s before retrying (backoff).", w / 1000);
+                db.task_transition(&task.id, &["running"], "waiting_limit", Some(&note), Some(&e.message()), Some(now_ms() + w))?;
                 // The failed exchange is not repeated verbatim in history.
                 db.task_set(&task.id, "next_prompt = ?2", &[&prompt])?;
             }
         }
         (_, Some(e)) => {
             db.attempt_finish(&a.id, "failed", None, Some(&e.message()), inp, out)?;
-            db.task_transition(&task.id, &["running"], "failed", None, Some(&e.message()), None)?;
-            crate::desktop::notify(app, "Task failed", &task.title);
+            let note = series_note(&db, &task);
+            db.task_transition(&task.id, &["running"], "failed", (!note.is_empty()).then_some(note.trim()), Some(&e.message()), None)?;
+            task_notice("Task failed", &task.title, &task.provider_id);
         }
         (Some(Finish::Cancelled), None) => {
             db.attempt_finish(&a.id, "cancelled", Some("cancelled"), None, inp, out)?;
@@ -871,7 +1012,9 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
         }
         (Some(Finish::Refusal), None) => {
             db.attempt_finish(&a.id, "failed", Some("refusal"), Some("The model declined."), inp, out)?;
-            db.task_transition(&task.id, &["running"], "failed", None, Some("The model declined this task."), None)?;
+            let note = series_note(&db, &task);
+            db.task_transition(&task.id, &["running"], "failed", (!note.is_empty()).then_some(note.trim()), Some("The model declined this task."), None)?;
+            task_notice("Task failed", &format!("{}: the model declined.", task.title), &task.provider_id);
         }
         // Intelligent Completion Detection (3) → Smart Continuation (7).
         (Some(Finish::Length), None) => {
@@ -881,6 +1024,7 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
                 db.task_set(&task.id, "next_prompt = ?2, continuations = continuations + 1, attempts = attempts - 1", &[&cp])?;
                 db.task_transition(&task.id, &["running"], "ready", Some("Reply hit the output limit; continuing."), None, Some(now_ms()))?;
             } else {
+                db.task_set(&task.id, "next_prompt = NULL", &[])?;
                 db.task_transition(&task.id, &["running"], "completed", Some("Completed with a partial final reply (continuation limit reached)."), None, None)?;
                 on_completed(app, &db, &task, &res.text)?;
             }
@@ -897,7 +1041,9 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
             } else {
                 db.attempt_finish(&a.id, "failed", Some("verification"), Some(&unmet.join("; ")), inp, out)?;
                 if task.attempts + 1 >= task.max_attempts {
-                    db.task_transition(&task.id, &["running"], "failed", Some("Verification failed."), Some(&unmet.join("; ")), None)?;
+                    let note = format!("Verification failed.{}", series_note(&db, &task));
+                    db.task_transition(&task.id, &["running"], "failed", Some(&note), Some(&unmet.join("; ")), None)?;
+                    task_notice("Task failed", &format!("{}: verification failed.", task.title), &task.provider_id);
                 } else {
                     db.task_set(&task.id, "next_prompt = ?2", &[&retry_prompt(&unmet)])?;
                     db.task_transition(&task.id, &["running"], "ready", Some("Verification failed; asking the model to fix it."), None, Some(now_ms()))?;
@@ -915,7 +1061,7 @@ fn fmt_time(ms: i64) -> String {
 
 /// After a task completes: checkpoint to project memory (18), schedule the
 /// next recurring run (15), notify (26).
-fn on_completed(app: &AppHandle, db: &Db, task: &Task, answer: &str) -> AppResult<()> {
+fn on_completed(_app: &AppHandle, db: &Db, task: &Task, answer: &str) -> AppResult<()> {
     if task.checkpoint_to_memory {
         let excerpt: String = answer.chars().take(600).collect();
         let note = format!("Task \"{}\" completed {}: {}", task.title, fmt_time(now_ms()), excerpt.trim());
@@ -926,8 +1072,24 @@ fn on_completed(app: &AppHandle, db: &Db, task: &Task, answer: &str) -> AppResul
         Some(_) => format!("{} · next run scheduled ({}).", task.title, task.recurrence.as_deref().unwrap_or("")),
         None => task.title.clone(),
     };
-    crate::desktop::notify(app, "Task completed", &body);
+    task_notice("Task completed", &body, &task.provider_id);
     Ok(())
+}
+
+/// 5.12 (USE-05): a recurring task schedules its next run whatever final state this run
+/// reached (failed, declined, dry run), and the note says so. Empty for one-off tasks.
+fn series_note(db: &Db, task: &Task) -> String {
+    let Some(rec) = task.recurrence.as_deref() else { return String::new() };
+    match db.task_schedule_next(task) {
+        Ok(Some(_)) => format!(" Next run scheduled ({rec})."),
+        _ => " The series stopped: the next run couldn't be scheduled.".into(),
+    }
+}
+
+/// 5.12 (USE-17): task notices go through the notification center (Inbox "Runs",
+/// phone snapshot) instead of a desktop-only toast; it still shows the desktop toast.
+fn task_notice(title: &str, body: &str, provider: &str) {
+    crate::notify::push("task", title, body, Some(provider), None);
 }
 
 /// Assistant text produced in this conversation since the task was created
@@ -964,10 +1126,7 @@ pub fn automation_status(app: AppHandle) -> AppResult<AutomationStatus> {
     let auto = app.state::<Automation>();
     let hb = auto.heartbeat.load(Ordering::SeqCst);
     let age = if hb == 0 { i64::MAX } else { now_ms() - hb };
-    let mut counts = HashMap::new();
-    for t in db.tasks()? {
-        *counts.entry(t.state).or_insert(0) += 1;
-    }
+    let counts = db.task_counts()?;
     Ok(AutomationStatus {
         enabled: enabled(&db),
         dry_run: global_dry_run(&db),
@@ -986,6 +1145,10 @@ pub fn automation_set(app: AppHandle, enabled: Option<bool>, dry_run: Option<boo
     let db = app.state::<Db>();
     if let Some(e) = enabled {
         db.setting_set("automation.enabled", if e { "1" } else { "0" })?;
+        if e {
+            // 5.12 (USE-06): turning Automation back on ends an Emergency stop.
+            db.setting_set(HALTED, "0")?;
+        }
         db.audit("automation.enabled", if e { "on" } else { "off" })?;
     }
     if let Some(d) = dry_run {
@@ -993,19 +1156,30 @@ pub fn automation_set(app: AppHandle, enabled: Option<bool>, dry_run: Option<boo
         db.audit("automation.dryRun", if d { "on" } else { "off" })?;
     }
     notify(&app);
+    // 5.12 (USE-32): keep the tray's "Automation on" check mark in step.
+    crate::desktop::sync_tray(&app);
     Ok(())
 }
 
-/// Emergency Stop: no new submissions, and the running request is cancelled.
+/// Emergency Stop: no new submissions, every Omnex-started request is cancelled, and
+/// scheduled prompts, exports, workflow and browser schedules pause until Automation is on again.
 #[tauri::command]
 pub fn automation_emergency_stop(app: AppHandle) -> AppResult<()> {
     let db = app.state::<Db>();
     db.setting_set("automation.enabled", "0")?;
-    if let Some(sid) = app.state::<Automation>().current_stream.lock().unwrap_or_else(|p| p.into_inner()).clone() {
-        app.state::<Streams>().cancel(&sid);
+    db.setting_set(HALTED, "1")?;
+    let auto = app.state::<Automation>();
+    let streams = app.state::<Streams>();
+    if let Some(sid) = auto.current_stream.lock().unwrap_or_else(|p| p.into_inner()).clone() {
+        streams.cancel(&sid);
     }
+    for sid in auto.bg_streams.lock().unwrap_or_else(|p| p.into_inner()).drain() {
+        streams.cancel(&sid);
+    }
+    crate::chrome::engine::stop_all();
     db.audit("automation.emergency_stop", "all automation stopped")?;
     notify(&app);
+    crate::desktop::sync_tray(&app);
     Ok(())
 }
 
@@ -1035,16 +1209,21 @@ pub fn task_action(app: AppHandle, id: String, action: String) -> AppResult<Task
         "pause" => db.task_transition(&id, &["queued", "ready", "waiting_limit", "blocked"], "paused", Some("Paused by you."), None, None)?,
         "resume" => db.task_transition(&id, &["paused", "blocked"], "ready", Some("Resumed."), None, Some(0))?,
         "cancel" => db.task_transition(&id, &["queued", "ready", "waiting_limit", "paused", "blocked", "unknown_submission", "failed"], "cancelled", Some("Cancelled by you."), None, None)?,
-        "retry" => db.task_transition(&id, &["failed", "unknown_submission", "cancelled", "completed"], "ready", Some("Retry requested by you."), None, Some(0))?,
-        "mark_done" => db.task_transition(&id, &["unknown_submission", "blocked", "failed", "paused"], "completed", Some("Marked done by you."), None, None)?,
+        "retry" => db.task_retry(&id, &["failed", "unknown_submission", "cancelled", "completed"], "Retry requested by you.")?,
+        "mark_done" => {
+            let ok = db.task_transition(&id, &["unknown_submission", "blocked", "failed", "paused"], "completed", Some("Marked done by you."), None, None)?;
+            if ok {
+                // 5.12 (USE-05): a recurring task keeps its schedule.
+                let _ = db.task_schedule_next(&db.task(&id)?);
+            }
+            ok
+        }
         "run_real" => {
-            db.task_set(&id, "dry_run = 0", &[])?;
-            db.task_transition(&id, &["completed", "queued", "ready", "paused", "blocked"], "ready", Some("Will run for real (dry run off)."), None, Some(0))?
+            // 5.12 (USE-16): -1 = send for real even while global dry run is on.
+            db.task_set(&id, "dry_run = -1", &[])?;
+            db.task_retry(&id, &["completed", "queued", "ready", "paused", "blocked"], "Will run for real (dry run off for this task).")?
         }
-        "approve" => {
-            db.task_set(&id, "approved = 1", &[])?;
-            db.task_transition(&id, &["blocked", "paused", "queued", "ready"], "ready", Some("Approved by you; sending next."), None, Some(0))?
-        }
+        "approve" => db.task_approve(&id)?,
         "approve_sensitive" => {
             db.task_set(&id, "allow_sensitive = 1", &[])?;
             db.task_transition(&id, &["blocked"], "ready", Some("Sensitive data approved by you."), None, Some(0))?
@@ -1180,6 +1359,86 @@ mod tests {
         assert!(db.next_due_task().unwrap().is_none()); // paused tasks don't run
         assert!(db.task_transition(&t.id, &["paused"], "waiting_limit", None, None, Some(now_ms() + 60_000)).unwrap());
         assert!(db.next_due_task().unwrap().is_none()); // not due yet
+    }
+
+    #[test]
+    fn retry_starts_fresh_and_approve_checks_the_state() {
+        let db = Db::open_in_memory().unwrap();
+        let t = new_task(&db, "k");
+        db.task_set(&t.id, "attempts = 3, continuations = 2, next_prompt = 'stale', last_error = 'x', state = 'failed'", &[]).unwrap();
+        assert!(db.task_retry(&t.id, &["failed"], "Retry requested by you.").unwrap());
+        let r = db.task(&t.id).unwrap();
+        assert_eq!((r.state.as_str(), r.attempts, r.continuations), ("ready", 0, 0));
+        assert!(r.next_prompt.is_none() && r.last_error.is_none());
+        // A completed gated task can't be approved (USE-03) and isn't left marked approved.
+        db.task_set(&t.id, "state = 'completed', requires_approval = 1, approved = 0", &[]).unwrap();
+        assert!(!db.task_approve(&t.id).unwrap());
+        assert!(!db.task(&t.id).unwrap().approved);
+        db.task_set(&t.id, "state = 'blocked'", &[]).unwrap();
+        assert!(db.task_approve(&t.id).unwrap());
+        let a = db.task(&t.id).unwrap();
+        assert!(a.approved && a.state == "ready");
+        assert_eq!(db.task_counts().unwrap().get("ready"), Some(&1));
+    }
+
+    #[test]
+    fn recurring_tasks_schedule_one_next_run_and_keep_the_clock_time() {
+        use chrono::{Local, TimeZone, Timelike};
+        let db = Db::open_in_memory().unwrap();
+        let mut t = new_task(&db, "k");
+        db.task_set(&t.id, "recurrence = 'daily'", &[]).unwrap();
+        t = db.task(&t.id).unwrap();
+        let a = db.task_schedule_next(&t).unwrap().unwrap();
+        // Failing and then being marked done must not add a second next run (USE-05).
+        assert_eq!(db.task_schedule_next(&t).unwrap().unwrap(), a);
+        assert!(series_note(&db, &t).contains("Next run scheduled"));
+        assert_eq!(db.tasks().unwrap().len(), 2);
+        // USE-15: daily and weekly runs keep 09:00 local time.
+        let nine = Local.with_ymd_and_hms(2026, 3, 1, 9, 0, 0).single().unwrap().timestamp_millis();
+        for rec in ["daily", "weekly", "weekdays"] {
+            let n = next_occurrence_after(rec, nine, nine).unwrap();
+            let d = Local.timestamp_millis_opt(n).single().unwrap();
+            assert_eq!((d.hour(), d.minute()), (9, 0), "{rec}");
+        }
+        // Many days later still lands on 09:00 (no fixed 24 h steps).
+        let later = Local.with_ymd_and_hms(2026, 11, 20, 12, 0, 0).single().unwrap().timestamp_millis();
+        let d = Local.timestamp_millis_opt(next_occurrence_after("daily", nine, later).unwrap()).single().unwrap();
+        assert_eq!((d.hour(), d.minute()), (9, 0));
+        assert_eq!(next_occurrence_after("hourly", nine, nine), Some(nine + 3_600_000));
+    }
+
+    #[test]
+    fn a_long_line_of_blocked_dependents_does_not_hide_a_runnable_task() {
+        let db = Db::open_in_memory().unwrap();
+        let first = new_task(&db, "first");
+        // `first` is not due, so its 60 dependents can't run either.
+        db.task_set(&first.id, "next_run_at = ?2", &[&(now_ms() + 3_600_000)]).unwrap();
+        for i in 0..60 {
+            let n = NewTask {
+                idempotency_key: format!("dep{i}"),
+                project_id: "default".into(),
+                conversation_id: None,
+                title: "dep".into(),
+                prompt: "p".into(),
+                provider_id: "mock".into(),
+                model: "mock-claude-style".into(),
+                priority: 3,
+                dry_run: true,
+                max_attempts: 3,
+                max_continuations: 2,
+                verify_contains: None,
+                verify_regex: None,
+                verify_files: None,
+                depends_on: vec![first.id.clone()],
+                run_at: 0,
+                recurrence: None,
+                requires_approval: false,
+                checkpoint_to_memory: false,
+            };
+            db.task_create(&n).unwrap();
+        }
+        let free = new_task(&db, "free");
+        assert_eq!(db.next_due_task().unwrap().unwrap().id, free.id);
     }
 
     #[test]

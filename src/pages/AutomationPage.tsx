@@ -241,7 +241,9 @@ function TaskRow({ t, onChanged, titles }: { t: Task; onChanged: () => void; tit
     }
   };
   const actions = [...(ACTIONS[t.state] ?? [])];
-  if (t.dryRun && (t.state === "completed" || t.state === "queued" || t.state === "paused")) actions.unshift(["run_real", "Run for real"]);
+  // 5.12 (USE-16): also for tasks that only dry-ran because global dry run is on.
+  const dryRan = t.state === "completed" && (t.statusNote ?? "").startsWith("Dry run");
+  if (dryRan || (t.dryRun && (t.state === "completed" || t.state === "queued" || t.state === "paused"))) actions.unshift(["run_real", "Run for real"]);
   if (t.state === "blocked" && t.statusNote?.startsWith("Needs approval")) actions.unshift(["approve_sensitive", "Approve & send"]);
   if (t.state === "blocked" && t.statusNote?.startsWith("Waiting for your approval")) actions.unshift(["approve", "Approve & send"]);
   const movable = !["completed", "cancelled", "running", "submitting"].includes(t.state);
@@ -438,7 +440,14 @@ export function AutomationPage() {
   useEffect(() => {
     load();
     const un = onAutomationChanged(load);
-    const t = window.setInterval(load, 3000); // heartbeat + countdowns
+    // 5.12 (USE-29): the heartbeat (small) every 3 s; the full task list on every change
+    // event and otherwise every 15 s.
+    let n = 0;
+    const t = window.setInterval(() => {
+      n += 1;
+      if (n % 5 === 0) load();
+      else automation.status().then(setStatus).catch(() => {});
+    }, 3000);
     return () => {
       void un.then((f) => f());
       window.clearInterval(t);
@@ -473,6 +482,7 @@ export function AutomationPage() {
             {s?.busy && " · working"}
             {!!s?.restarts && ` · recovered ${s.restarts}×`}
           </p>
+          {s?.enabled && s.dryRun && <p className="small tone-warn">Global dry run is on: queued tasks (including phone, workflow and autopilot tasks) are only recorded, never sent. Turn it off, or press Run for real on a task.</p>}
           {s?.lastError && <p className="error-text small">Last error: {s.lastError}</p>}
           <p className="muted small">Legacy Claude Auto-Resume control.txt: {s?.legacyControl ?? "not found"} (Omnex never changes it).</p>
         </div>

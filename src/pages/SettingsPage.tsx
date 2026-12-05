@@ -585,12 +585,12 @@ function DiagnosticsCard() {
 function AutonomyCard() {
   const [v, setV] = useState("limits");
   useEffect(() => {
-    void api.settingsAll().then((s) => setV(s["automation.autonomy"] || "limits")).catch(() => {});
+    // 5.12 (USE-33): the old "full" choice behaved like "limits" and was removed.
+    void api.settingsAll().then((s) => setV(s["automation.autonomy"] === "ask" ? "ask" : "limits")).catch(() => {});
   }, []);
   const opts: [string, string, string][] = [
     ["ask", "Ask before each step", "Every workflow step waits in Automation until you approve it."],
     ["limits", "Automatic within limits", "Steps run on their own within your budget, privacy firewall and allowed folders (recommended)."],
-    ["full", "Fully automatic", "Steps run on their own; you review the results afterwards. Budget and privacy firewall still apply."],
   ];
   return (
     <div className="card">

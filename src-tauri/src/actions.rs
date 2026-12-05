@@ -362,6 +362,13 @@ pub fn actions_set_enabled(db: State<'_, Db>, conversation_id: String, enabled: 
     db.audit("actions.enabled", &format!("{conversation_id} {}", if enabled { "on" } else { "off" }))
 }
 
+/// Moves a pending action to `to`; false when another call decided it first.
+fn claim_pending(db: &Db, id: &str, to: &str) -> AppResult<bool> {
+    db.with_conn(|c| {
+        Ok(c.execute("UPDATE computer_actions SET state = ?2, decided_at = ?3 WHERE id = ?1 AND state = 'pending'", params![id, to, now_ms()])? == 1)
+    })
+}
+
 /// Approve (runs it) or deny a pending action. Returns the result text.
 #[tauri::command]
 pub async fn action_decide(app: AppHandle, id: String, approve: bool) -> AppResult<Action> {
@@ -369,7 +376,9 @@ pub async fn action_decide(app: AppHandle, id: String, approve: bool) -> AppResu
     let (kind, params_json, conv, state): (String, String, String, String) = db.with_conn(|c| {
         Ok(c.query_row("SELECT kind, params, conversation_id, state FROM computer_actions WHERE id = ?1", [&id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?)
     })?;
-    if state != "pending" {
+    // 5.12 (USE-25): the decision is claimed atomically, so a double click or a second
+    // window can't run the same command twice.
+    if state != "pending" || !claim_pending(&db, &id, if approve { "approved" } else { "denied" })? {
         return Err(AppError::Invalid("This action was already decided.".into()));
     }
     let set = |state: &str, result: Option<&str>| {
@@ -382,7 +391,6 @@ pub async fn action_decide(app: AppHandle, id: String, approve: bool) -> AppResu
         set("denied", Some("Denied by the user."))?;
         db.audit("action.denied", &format!("{kind} {}", crate::security::redact(&params_json)))?;
     } else {
-        set("approved", None)?;
         let p: Value = serde_json::from_str(&params_json).unwrap_or(Value::Null);
         // 5.7 Changes panel: keep what a file looked like before the AI writes it, so it can be undone.
         let target = (kind == "write_file").then(|| check_path(&grants(&db), p.get("path").and_then(Value::as_str).unwrap_or(""), false).ok()).flatten();
@@ -437,6 +445,23 @@ pub fn action_grant_remove(db: State<'_, Db>, path: String) -> AppResult<Vec<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_decision_is_claimed_only_once() {
+        let db = Db::open_in_memory().unwrap();
+        let conv = db.conversation_create_in("default", "mock", "mock-claude-style").unwrap();
+        db.with_conn(|c| {
+            c.execute(
+                "INSERT INTO computer_actions (id, conversation_id, message_id, kind, params, state, created_at) VALUES ('a1', ?1, NULL, 'open_url', '{}', 'pending', 1)",
+                [&conv.id],
+            )?;
+            Ok(())
+        })
+        .unwrap();
+        assert!(claim_pending(&db, "a1", "approved").unwrap());
+        assert!(!claim_pending(&db, "a1", "approved").unwrap(), "a second approve must not run it again");
+        assert!(!claim_pending(&db, "a1", "denied").unwrap());
+    }
 
     #[test]
     fn parses_action_blocks() {
