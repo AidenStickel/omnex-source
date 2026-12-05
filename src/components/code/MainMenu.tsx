@@ -13,14 +13,14 @@ import type { Page } from "../Sidebar";
 
 export const GROUPS = ["Work", "Create", "Automate", "Track", "Setup", "About"] as const;
 const GROUP_OF: Record<string, (typeof GROUPS)[number]> = {
-  overview: "Work", chat: "Work", code: "Work", history: "Work", inbox: "Work", projects: "Work",
+  overview: "Work", chat: "Work", code: "Work", browser: "Work", history: "Work", inbox: "Work", projects: "Work",
   documents: "Create", notes: "Create", voice: "Create",
   automation: "Automate", usage: "Track",
   connections: "Setup", server: "Setup", installs: "Setup", studio: "Setup", accounts: "Setup", settings: "Setup", developer: "Setup",
   whatsnew: "About",
 };
 const DESC: Record<string, string> = {
-  overview: "Your day at a glance", chat: "Talk to any AI", code: "Agents working in your projects", history: "Every chat from every AI",
+  overview: "Your day at a glance", chat: "Talk to any AI", code: "Agents working in your projects", browser: "AI tasks in your own browser", history: "Every chat from every AI",
   inbox: "Approvals, alerts and Slack", projects: "Instructions, files and Drive", documents: "Write and edit with AI", notes: "Notes on every device",
   voice: "Voices, music and video", automation: "Queue, autopilot and workflows", usage: "Limits, spending, AI status", connections: "Connections and local models", server: "Docker, Tailscale, sync and backups",
   installs: "Apps, AI models and skills", studio: "Developer tools", accounts: "Claude, ChatGPT and GitHub", settings: "Look, phone and privacy",
@@ -54,7 +54,7 @@ export function useMenuPages(): MenuPage[] {
   const counts = useCodeCounts();
   return useMemo(() => {
     const hubs = [...arrangeHubs(visibleHubs(settings.advancedMode), settings.menuOrder, settings.menuHidden), NEWS_HUB];
-    return hubs.map((h, i) => {
+    const pages = hubs.map((h, i) => {
       const p: MenuPage = {
         id: h.id,
         label: h.label === "AI Chat" ? "Chat" : h.label,
@@ -69,7 +69,10 @@ export function useMenuPages(): MenuPage[] {
       if (h.id === "code" && (counts.need || counts.run)) { p.live = counts.need ? `${counts.need} waiting` : `${counts.run} running`; p.state = counts.need ? "need" : "run"; }
       return p;
     });
-  }, [settings.advancedMode, settings.menuOrder, settings.menuHidden, inbox, counts.need, counts.run]);
+    // 5.12: Developer tools, as in the classic sidebar (Chat and Code replace that sidebar).
+    if (settings.devMode) pages.push({ id: "developer", label: "Developer tools", glyph: "⌘", group: "Setup", desc: "Diagnostics and test tools", subs: [] });
+    return pages;
+  }, [settings.advancedMode, settings.devMode, settings.menuOrder, settings.menuHidden, inbox, counts.need, counts.run]);
 }
 
 const Live = ({ p }: { p: MenuPage }) => (p.live ? <span className={"cx-live" + (p.state ? " cx-" + p.state : "")}>{p.live}</span> : null);
@@ -351,11 +354,18 @@ export function FloatingMenu(props: { anchor: HTMLElement | null; children: Reac
     window.addEventListener("keydown", k);
     return () => { window.removeEventListener("resize", place); window.removeEventListener("keydown", k); };
   }, [anchor]);
+  // 5.12: move focus into the menu when it opens (unless a design already focused its search box).
+  const box = useRef<HTMLDivElement>(null);
+  const placed = !!pos;
+  useEffect(() => {
+    if (!placed || !box.current || box.current.contains(document.activeElement)) return;
+    box.current.querySelector<HTMLElement>("input, button, [tabindex]")?.focus();
+  }, [placed]);
   if (!pos) return null;
   return (
     <>
       <div className="cx-float-scrim" onClick={props.onClose} />
-      <div className="cx-float-menu" style={pos.bottom !== undefined ? { left: pos.left, bottom: pos.bottom, top: "auto", maxHeight: `calc(100vh - ${pos.bottom + 12}px)` } : { left: pos.left, top: pos.top, maxHeight: `calc(100vh - ${(pos.top ?? 0) + 12}px)` }} role="dialog" aria-label="All pages">
+      <div ref={box} className="cx-float-menu" style={pos.bottom !== undefined ? { left: pos.left, bottom: pos.bottom, top: "auto", maxHeight: `calc(100vh - ${pos.bottom + 12}px)` } : { left: pos.left, top: pos.top, maxHeight: `calc(100vh - ${(pos.top ?? 0) + 12}px)` }} role="dialog" aria-label="All pages">
         {props.children}
       </div>
     </>

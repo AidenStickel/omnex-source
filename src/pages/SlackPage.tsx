@@ -11,8 +11,10 @@ import { errorText } from "../lib/api";
 import { consentFindings, slack, type SlackConversation, type SlackStatus } from "../lib/messaging";
 import { ModelPicker } from "../components/ModelPicker";
 import { useChatShared } from "../lib/chatShared";
+import { useNativeViewTracking } from "../lib/nativeView";
 
 const theme = () => (document.documentElement.dataset.theme === "light" ? "light" : "carbon");
+const hideView = () => void invoke("slackweb_hide").catch(() => {});
 
 function SlackWeb() {
   const view = useRef<HTMLDivElement>(null);
@@ -32,6 +34,7 @@ function SlackWeb() {
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => { ro.disconnect(); mo.disconnect(); window.removeEventListener("resize", place); void invoke("slackweb_hide").catch(() => {}); };
   }, [place]);
+  useNativeViewTracking(view, place, hideView);
   const nav = (action: string) => void invoke("slackweb_nav", { action }).catch((e) => setError(errorText(e)));
   return (
     <div className="slack-web">

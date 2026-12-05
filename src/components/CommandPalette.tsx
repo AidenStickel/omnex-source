@@ -1,12 +1,16 @@
 // 5.9 (N63): Ctrl K. One box to jump to any page, open any chat, or run a command.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { api, NAVIGATE, requestOpenConversation, type Conversation } from "../lib/api";
-import { HUBS } from "../lib/hubs";
+import { api, errorText, NAVIGATE, requestOpenConversation, type Conversation } from "../lib/api";
+import { palettePages } from "../lib/hubs";
+import { useSettings } from "../lib/settings";
+import { toast } from "../lib/shellEvents";
 
 interface Item { id: string; label: string; hint: string; run: () => void }
 
 const go = (page: string) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: page }));
+/** 5.12: a command's result (or error) as a toast. */
+const report = (p: Promise<unknown>, done: string) => void p.then(() => toast(done)).catch((e) => toast("That didn't work", errorText(e)));
 
 /** Simple fuzzy score: every typed word must appear; earlier and shorter matches rank higher. */
 export function score(text: string, q: string): number {
@@ -21,6 +25,7 @@ export function score(text: string, q: string): number {
 }
 
 export function CommandPalette() {
+  const { settings } = useSettings();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [convs, setConvs] = useState<Conversation[]>([]);
@@ -45,14 +50,14 @@ export function CommandPalette() {
   }, [open]);
 
   const items: Item[] = useMemo(() => {
-    const pages: Item[] = HUBS.flatMap((h) => (h.tabs ?? [{ id: h.id, label: h.label }]).map((t) => ({ id: `p:${t.id}`, label: t.label === h.label ? h.label : `${h.label}: ${t.label}`, hint: "Page", run: () => go(t.id) })));
-    pages.push({ id: "p:settings", label: "Settings", hint: "Page", run: () => go("settings") });
+    // 5.12: every page in this mode (one row each), including What's New, Roadmap, Multi-AI, Images and Developer tools.
+    const pages: Item[] = palettePages(settings.advancedMode, settings.devMode).map((p) => ({ id: `p:${p.id}`, label: p.label, hint: "Page", run: () => go(p.id) }));
     const commands: Item[] = [
       { id: "c:new", label: "New chat", hint: "Command", run: () => { go("chat"); window.setTimeout(() => requestOpenConversation(null), 120); } },
       { id: "c:quick", label: "Quick entry (Ctrl+Alt+Space)", hint: "Command", run: () => void invoke("quick_open") },
       { id: "c:offline", label: "Turn offline mode on or off", hint: "Command", run: () => void invoke<boolean>("settings_all").then(() => window.dispatchEvent(new CustomEvent("omnex:toggle-offline"))) },
-      { id: "c:pause", label: "Pause all automation and agents", hint: "Command", run: () => void invoke("automation_set", { enabled: false, dryRun: null }) },
-      { id: "c:stop", label: "Emergency stop", hint: "Command", run: () => void invoke("automation_emergency_stop") },
+      { id: "c:pause", label: "Pause all automation and agents", hint: "Command", run: () => report(invoke("automation_set", { enabled: false, dryRun: null }), "Automation paused") },
+      { id: "c:stop", label: "Emergency stop", hint: "Command", run: () => report(invoke("automation_emergency_stop"), "Emergency stop: everything stopped") },
       { id: "c:mini", label: "Mini mode", hint: "Command", run: () => window.dispatchEvent(new CustomEvent("omnex:mini-mode")) },
       { id: "c:wallboard", label: "Open the wallboard (second screen)", hint: "Command", run: () => void invoke("wallboard_open") },
       { id: "c:report", label: "This week's report", hint: "Command", run: () => go("report") },
@@ -63,7 +68,7 @@ export function CommandPalette() {
     const all = [...commands, ...pages, ...chats];
     if (!q.trim()) return [...commands.slice(0, 4), ...pages.slice(0, 6), ...chats.slice(0, 6)];
     return all.map((i) => ({ i, s: score(`${i.label} ${i.hint}`, q) })).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s).slice(0, 30).map((x) => x.i);
-  }, [q, convs]);
+  }, [q, convs, settings.advancedMode, settings.devMode]);
 
   if (!open) return null;
   const pick = (i: Item | undefined) => { if (!i) return; setOpen(false); i.run(); };

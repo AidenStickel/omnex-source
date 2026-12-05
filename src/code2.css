@@ -3,6 +3,7 @@
 .app.own-panel > .content { padding: 0 !important; margin: 0 !important; border-radius: 0 !important; border: 0 !important; }
 .code-host, .code-host > .code-page { height: 100%; min-height: 0; }
 .code-page { display: flex; height: 100%; min-height: 0; background: var(--x-bg); position: relative; }
+.code-page.cx-side-hidden > .cx-shellside { display: none; } /* 5.12: Ctrl+B */
 .cx-shellside { display: flex; height: 100%; min-height: 0; flex: none; position: relative; }
 .cx-side { width: var(--x-side-w); height: 100%; }
 .cx-g { display: inline-grid; place-items: center; width: 18px; color: var(--x-muted); flex: none; }

@@ -70,6 +70,8 @@ export const HUBS: Hub[] = [
       { id: "aistatus", label: "AI status", icon: "◉" },
       // 5.9 (N95): last week on one page.
       { id: "report", label: "Weekly report", icon: "📋" },
+      // 5.12: drives and folder sizes (was unreachable).
+      { id: "storage", label: "Storage", icon: "◔" },
     ],
   },
   {
@@ -158,4 +160,16 @@ export function arrangeHubs(hubs: Hub[], orderRaw: string, hiddenRaw: string, wi
 
 export function hiddenSet(hiddenRaw: string): Set<string> {
   return new Set(list(hiddenRaw).filter((id) => !ALWAYS_SHOWN.includes(id as Page)));
+}
+
+/** 5.12: every page the command palette can open, in this mode: hub pages and tabs, the AI Chat modes, What's New and Roadmap, and Developer tools. */
+export function palettePages(advanced: boolean, devMode: boolean): { id: Page; label: string }[] {
+  const out: { id: Page; label: string }[] = [];
+  for (const h of [...visibleHubs(advanced), NEWS_HUB]) {
+    for (const t of h.tabs ?? [{ id: h.id, label: h.label }]) out.push({ id: t.id, label: t.label === h.label ? h.label : `${h.label}: ${t.label}` });
+    if (h.id === "chat") out.push({ id: "multi", label: "AI Chat: Multi-AI" }, { id: "images", label: "AI Chat: Images" });
+  }
+  if (devMode) out.push({ id: "developer", label: "Developer tools" });
+  const seen = new Set<string>();
+  return out.filter((p) => !seen.has(p.id) && seen.add(p.id));
 }

@@ -7,8 +7,12 @@
 // Markdown, Word, HTML or PDF.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { ModelPicker } from "../components/ModelPicker";
+import { REFRESH_DONE } from "../components/RefreshButton";
+import { SYNC_CHANGED } from "../lib/account";
 import { errorText } from "../lib/api";
+import { Autosaver } from "../lib/docAutosave";
 
 type Kind = "rich" | "blocks";
 type BlockType = "p" | "h1" | "h2" | "bullet" | "todo" | "quote" | "code";
@@ -152,64 +156,127 @@ export function DocumentsPage() {
   const [custom, setCustom] = useState("");
   const [saved, setSaved] = useState(true);
   const editor = useRef<HTMLDivElement>(null);
-  const saveTimer = useRef(0);
-
-  const loadList = useCallback(() => void invoke<Summary[]>("doc_list").then(setList).catch(() => {}), []);
-  useEffect(loadList, [loadList]);
-
-  const open = async (id: string) => {
-    const d = await invoke<Doc>("doc_get", { id });
-    setDoc(d);
-    setMsg(null);
-    if (d.format === "blocks") setBlocks(parseBlocks(d.content));
-    else window.setTimeout(() => editor.current && (editor.current.innerHTML = d.content || "<p><br></p>"), 0);
-  };
-  const create = async (format: Kind) => {
-    const d = await invoke<Doc>("doc_save", { id: null, title: "Untitled", format, content: format === "blocks" ? JSON.stringify([{ id: uid(), type: "h1", text: "" }]) : "<h1><br></h1><p><br></p>", projectId: null });
-    loadList();
-    await open(d.id);
-  };
-
-  const persist = useCallback(
-    async (d: Doc | null = doc) => {
-      if (!d) return;
-      const c = d.format === "blocks" ? JSON.stringify(blocks) : editor.current?.innerHTML ?? d.content;
+  // 5.12: the latest doc and blocks for handlers that outlive a render (timers, listeners).
+  const docRef = useRef<Doc | null>(null);
+  docRef.current = doc;
+  const blocksRef = useRef<Block[]>(blocks);
+  blocksRef.current = blocks;
+  /** updatedAt and content of the open document as last loaded or saved here. */
+  const loaded = useRef<{ id: string; updatedAt: number; content: string } | null>(null);
+  const saver = useRef<Autosaver | null>(null);
+  if (!saver.current) {
+    saver.current = new Autosaver(async (s) => {
       try {
-        const s = await invoke<Doc>("doc_save", { id: d.id, title: d.title, format: d.format, content: c, projectId: d.projectId });
-        setSaved(true);
-        setList((l) => l.map((x) => (x.id === s.id ? { ...x, title: s.title, updatedAt: s.updatedAt } : x)));
+        const r = await invoke<Doc>("doc_save", { id: s.id, title: s.title, format: s.format, content: s.content, projectId: s.projectId });
+        if (loaded.current?.id === r.id) loaded.current = { id: r.id, updatedAt: r.updatedAt, content: s.content };
+        if (!saver.current?.pending()) setSaved(true);
+        setList((l) => l.map((x) => (x.id === r.id ? { ...x, title: r.title, updatedAt: r.updatedAt } : x)));
       } catch (e) {
         setMsg(errorText(e));
       }
-    },
-    [doc, blocks],
-  );
-  const changed = () => {
+    });
+  }
+
+  const loadList = useCallback(() => invoke<Summary[]>("doc_list").then((l) => { setList(l); return l; }).catch(() => null), []);
+  useEffect(() => void loadList(), [loadList]);
+  // 5.12: write a pending save when the page goes away (page change or Refresh).
+  useEffect(() => () => void saver.current?.flush(), []);
+
+  const show = (d: Doc) => {
+    loaded.current = { id: d.id, updatedAt: d.updatedAt, content: d.content };
+    setDoc(d);
+    setSaved(true);
+    if (d.format === "blocks") setBlocks(parseBlocks(d.content));
+    else window.setTimeout(() => editor.current && docRef.current?.id === d.id && (editor.current.innerHTML = d.content || "<p><br></p>"), 0);
+  };
+  const open = async (id: string) => {
+    // 5.12: save the current document (with its own content) before the editor shows another one.
+    await saver.current!.flush();
+    try {
+      show(await invoke<Doc>("doc_get", { id }));
+      setMsg(null);
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+  };
+  const create = async (format: Kind) => {
+    try {
+      const d = await invoke<Doc>("doc_save", { id: null, title: "Untitled", format, content: format === "blocks" ? JSON.stringify([{ id: uid(), type: "h1", text: "" }]) : "<h1><br></h1><p><br></p>", projectId: null });
+      void loadList();
+      await open(d.id);
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+  };
+
+  // 5.12 (UI-09): another device changed a document, or Refresh ran: reload the list, and the open document when it has no unsaved edits.
+  useEffect(() => {
+    const reload = async () => {
+      const l = await loadList();
+      const cur = docRef.current;
+      if (!l || !cur || saver.current!.busy()) return;
+      const s = l.find((x) => x.id === cur.id);
+      if (!s) {
+        setDoc(null);
+        return;
+      }
+      if (loaded.current?.id === cur.id && s.updatedAt !== loaded.current.updatedAt) {
+        try {
+          const d = await invoke<Doc>("doc_get", { id: cur.id });
+          if (docRef.current?.id === d.id && !saver.current!.busy()) show(d);
+        } catch {
+          /* keep what is shown */
+        }
+      }
+    };
+    const un = listen(SYNC_CHANGED, () => void reload());
+    window.addEventListener(REFRESH_DONE, reload);
+    return () => {
+      void un.then((f) => f());
+      window.removeEventListener(REFRESH_DONE, reload);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadList]);
+
+  /** Schedule a save of `d` (default: the open document) with the content it has right now. */
+  const changed = (d: Doc | null = docRef.current, bs: Block[] = blocksRef.current) => {
+    if (!d) return;
+    const content = d.format === "blocks" ? JSON.stringify(bs) : editor.current?.innerHTML ?? d.content;
     setSaved(false);
-    window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => void persist(), 900);
+    saver.current!.schedule({ id: d.id, title: d.title, format: d.format, content, projectId: d.projectId });
   };
   useEffect(() => {
-    if (doc?.format === "blocks") changed();
+    const d = docRef.current;
+    if (d?.format !== "blocks") return;
+    // 5.12 (UI-09): opening a Blocks document sets the blocks too; that is not an edit.
+    if (loaded.current?.id === d.id && JSON.stringify(blocks) === loaded.current.content && !saver.current!.pending()) return;
+    changed(d, blocks);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blocks]);
 
   const switchKind = async () => {
     if (!doc) return;
-    if (doc.format === "rich") {
-      const bs = htmlToBlocks(editor.current?.innerHTML ?? "");
-      setBlocks(bs);
-      const d = { ...doc, format: "blocks" as Kind };
-      setDoc(d);
-      await invoke("doc_save", { id: d.id, title: d.title, format: "blocks", content: JSON.stringify(bs), projectId: d.projectId });
-    } else {
-      const html = blocksToHtml(blocks);
-      const d = { ...doc, format: "rich" as Kind };
-      setDoc(d);
-      window.setTimeout(() => editor.current && (editor.current.innerHTML = html), 0);
-      await invoke("doc_save", { id: d.id, title: d.title, format: "rich", content: html, projectId: d.projectId });
+    await saver.current!.flush();
+    try {
+      if (doc.format === "rich") {
+        const bs = htmlToBlocks(editor.current?.innerHTML ?? "");
+        const content = JSON.stringify(bs);
+        const s = await invoke<Doc>("doc_save", { id: doc.id, title: doc.title, format: "blocks", content, projectId: doc.projectId });
+        loaded.current = { id: s.id, updatedAt: s.updatedAt, content };
+        setDoc({ ...doc, format: "blocks" });
+        setBlocks(bs);
+      } else {
+        const html = blocksToHtml(blocks);
+        const s = await invoke<Doc>("doc_save", { id: doc.id, title: doc.title, format: "rich", content: html, projectId: doc.projectId });
+        loaded.current = { id: s.id, updatedAt: s.updatedAt, content: html };
+        setDoc({ ...doc, format: "rich" });
+        window.setTimeout(() => editor.current && (editor.current.innerHTML = html), 0);
+      }
+      void loadList();
+    } catch (e) {
+      // 5.12 (UI-27): the stored format didn't change, so the view doesn't either.
+      setMsg(errorText(e));
     }
-    loadList();
   };
 
   // ---------- AI with tracked changes ----------
@@ -339,8 +406,10 @@ export function DocumentsPage() {
                 className="input grow docs-title"
                 value={doc.title}
                 onChange={(e) => {
-                  setDoc({ ...doc, title: e.target.value });
-                  changed();
+                  // 5.12 (UI-02): save the new title, not the one from this render.
+                  const next = { ...doc, title: e.target.value };
+                  setDoc(next);
+                  changed(next);
                 }}
                 aria-label="Document title"
               />
@@ -358,7 +427,15 @@ export function DocumentsPage() {
               <button
                 className="btn btn-sm btn-ghost"
                 onClick={() => {
-                  if (window.confirm(`Delete "${doc.title}"?`)) void invoke("doc_delete", { id: doc.id }).then(() => { setDoc(null); loadList(); });
+                  if (!window.confirm(`Delete "${doc.title}"?`)) return;
+                  // 5.12 (UI-08): a pending autosave must not bring the document back.
+                  saver.current!.cancel(doc.id);
+                  void invoke("doc_delete", { id: doc.id })
+                    .then(() => {
+                      setDoc(null);
+                      void loadList();
+                    })
+                    .catch((e) => setMsg(errorText(e)));
                 }}
               >
                 Delete
@@ -428,7 +505,7 @@ export function DocumentsPage() {
                   className="card docs-page-editor"
                   contentEditable
                   suppressContentEditableWarning
-                  onInput={changed}
+                  onInput={() => changed()}
                   onClick={(e) => {
                     const t = e.target as HTMLElement;
                     const s = t.closest("span.sug") as HTMLElement | null;

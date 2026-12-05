@@ -21,8 +21,6 @@ export interface Settings {
   mockError: boolean;
   lastSeenVersion: string;
   activeProject: string;
-  /** 5.6.10: see-through glass panels (Aurora). Off by default: panels and popups are solid (the old "Reduce transparency" look is now normal). */
-  glassPanels: boolean;
   /** 5.6.10: the logo on the new-chat page animates on a loop. On by default. */
   logoAnimation: boolean;
   updateLastCheck: number;
@@ -62,7 +60,6 @@ const DEFAULTS: Settings = {
   mockError: false,
   lastSeenVersion: "",
   activeProject: "default",
-  glassPanels: false,
   logoAnimation: true,
   updateLastCheck: 0,
   updateSkipVersion: "",
@@ -92,7 +89,6 @@ const KEYS: Record<keyof Settings, string> = {
   mockError: "dev.mockError",
   lastSeenVersion: "app.lastSeenVersion",
   activeProject: "project.active",
-  glassPanels: "ui.glassPanels",
   logoAnimation: "ui.logoAnimation",
   updateLastCheck: "update.lastCheck",
   updateSkipVersion: "update.skipVersion",
@@ -173,11 +169,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
-    document.documentElement.dataset.reduceTransparency = settings.glassPanels ? "0" : "1";
     document.documentElement.dataset.mode = settings.advancedMode ? "advanced" : "simple";
     document.documentElement.dataset.logoAnim = settings.logoAnimation ? "1" : "0";
     document.documentElement.dataset.motion = settings.reduceMotion ? "reduce" : "full";
-  }, [settings.theme, settings.glassPanels, settings.advancedMode, settings.logoAnimation, settings.reduceMotion]);
+  }, [settings.theme, settings.advancedMode, settings.logoAnimation, settings.reduceMotion]);
 
   // Cloud sync pulled settings from another computer.
   useEffect(() => {

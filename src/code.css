@@ -10,7 +10,8 @@
   --x-line2: color-mix(in srgb, var(--x-line) 82%, var(--text) 10%);
   --x-text: var(--text);
   --x-muted: var(--text-muted);
-  --x-dim: color-mix(in srgb, var(--text-muted) 72%, var(--bg));
+  /* 5.12: 92% keeps hints at about 4.8:1 or better in Carbon Pro and Light (72% was about 3.4:1). */
+  --x-dim: color-mix(in srgb, var(--text-muted) 92%, var(--bg));
   --x-accent: var(--accent);
   --x-accent-soft: var(--accent-soft);
   --x-accent-deep: color-mix(in srgb, var(--accent) 20%, var(--bg));
@@ -28,14 +29,16 @@
 :where(.cx) :is(code, kbd, .cx-mono) { font-family: "Cascadia Mono", Consolas, monospace; font-size: .86em; }
 :where(.cx) kbd { color: var(--x-dim); font-size: 10.5px; border: 1px solid var(--x-line2); border-radius: 4px; padding: 0 4px; white-space: nowrap; background: none; }
 /* Code page looks: Carbon Pro base (src/carbon.css colors) + per-look variations. */
-button { background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
-kbd { color: var(--x-dim); font-size: 10.5px; border: 1px solid var(--x-line2); border-radius: 4px; padding: 0 4px; white-space: nowrap; }
+/* 5.12: this file loads app-wide. The button reset stays (pages since 5.10 rely on it) but has no weight, and
+   .btn gets its centered text back; kbd and hr rules live only inside .cx (layouts.css styles kbd elsewhere). */
+:where(button) { background: none; border: 0; cursor: pointer; padding: 0; text-align: left; }
+:where(.btn) { text-align: center; }
+:where(.cx) hr { border: 0; border-top: 1px solid var(--x-line); margin: 6px 0; }
 .cx-i { flex: none; }
 .cx-sp { flex: 1; }
 .cx-m { color: var(--x-muted); }
 .cx-sm { font-size: 11.5px; }
 .cx-pad { padding: 8px 10px; margin: 0; }
-hr { border: 0; border-top: 1px solid var(--x-line); margin: 6px 0; }
 .cx-cap { font-size: 11px; font-weight: 600; color: var(--x-muted); padding: 12px 10px 4px; display: flex; align-items: center; gap: 4px; letter-spacing: .01em; }
 .cx-cap.cx-row { justify-content: flex-start; }
 .cx-cap .cx-ib { margin-left: auto; }
@@ -486,3 +489,42 @@ hr { border: 0; border-top: 1px solid var(--x-line); margin: 6px 0; }
 .cx-quiet { --x-bg: #0d0d0d; --x-side: #101010; --x-surface: #151515; --x-line: #1f1f1f; --x-line2: #282828; }
 .cx-quiet .cx-rail { background: #0a0a0a; border-right-color: #1a1a1a; }
 .cx-quiet .cx-mh { border-bottom-color: transparent; }
+
+
+/* ---- 5.12: Light theme ----
+   The rules above were drawn for Carbon Pro and use dark hex backgrounds. In Light these use the theme tokens,
+   and the per-look dark sides (looks 1, 4, 5, 7, 9 and Focus) step back to the Light surfaces. */
+:root[data-theme="light"] .cx {
+  --x-bg: var(--bg); --x-side: var(--bg-elev); --x-surface: var(--bg-elev); --x-surface2: var(--bg-elev-2);
+  --x-line: var(--border); --x-line2: color-mix(in srgb, var(--border) 70%, var(--text) 18%);
+  --x-sel: color-mix(in srgb, var(--accent) 10%, var(--bg-elev)); --x-pop: var(--bg-elev);
+}
+:root[data-theme="light"] .cx-dlg { background: var(--x-pop); box-shadow: 0 30px 80px rgba(40, 20, 80, .22); }
+:root[data-theme="light"] .cx-inp { background: var(--x-surface2); }
+:root[data-theme="light"] .cx-in { background: var(--x-surface); }
+:root[data-theme="light"] :is(.cx-frow, .cx-mk, .cx-det) { background: var(--x-surface2); }
+:root[data-theme="light"] .cx-rail, :root[data-theme="light"] .cx-quiet .cx-rail { background: var(--x-side); border-right-color: var(--x-line); }
+:root[data-theme="light"] .cx-approve { border-color: color-mix(in srgb, var(--x-warn) 40%, var(--x-line)); background: color-mix(in srgb, var(--x-warn) 9%, var(--x-surface)); }
+:root[data-theme="light"] .cx-approve code { color: var(--x-text); }
+:root[data-theme="light"] .cx-banner { border-color: color-mix(in srgb, var(--x-accent) 30%, var(--x-line)); background: color-mix(in srgb, var(--x-accent) 6%, var(--x-surface)); }
+:root[data-theme="light"] .cx-st-row.cx-need { background: color-mix(in srgb, var(--x-warn) 10%, var(--x-surface)); }
+:root[data-theme="light"] .cx-try { color: var(--x-accent); background: color-mix(in srgb, var(--x-accent) 10%, var(--x-surface)); }
+:root[data-theme="light"] :is(.cx-ecard.cx-on, .cx-tile:hover, .cx-chip:hover, .cx-chip.cx-on, .cx-btn:not(.cx-pri):hover) { background: var(--x-sel); border-color: var(--x-line2); }
+:root[data-theme="light"] :is(.cx-ic:hover, .cx-ic.cx-on) .cx-icb { background: var(--x-sel); }
+:root[data-theme="light"] .cx-split-div { background: repeating-linear-gradient(90deg, transparent 0 3px, var(--x-line2) 3px 4px); }
+:root[data-theme="light"] :is(.cx-drop, .cx-chip) { border-color: var(--x-line2); }
+:root[data-theme="light"] :is(.cx-drop a, .cx-pk-r > .cx-i:last-child) { color: var(--x-accent); }
+:root[data-theme="light"] :is(.cx-grab, .cx-dot) { background: color-mix(in srgb, var(--text) 25%, var(--bg)); }
+:root[data-theme="light"] .cx-dot.cx-run { background: var(--x-ok); }
+:root[data-theme="light"] .cx-dot.cx-need { background: var(--x-warn); }
+:root[data-theme="light"] :is(.cx-star, .cx-sl) { color: var(--x-dim); }
+:root[data-theme="light"] .cx-look6 :is(.cx-row-a, .cx-cm) kbd { border-color: var(--x-line2); color: var(--x-dim); }
+:root[data-theme="light"] :is(.cx-pop, .cx-pk, .cx-pk2, .cx-modepop, .cx-float-menu) { box-shadow: 0 18px 50px rgba(40, 20, 80, .18); }
+:root[data-theme="light"] .cx-mn5 { box-shadow: 0 -12px 40px rgba(40, 20, 80, .18); }
+:root[data-theme="light"] .code-dot-need { background: #9a6a12; }
+:root[data-theme="light"] .code-dot-run { background: #3f7a5a; }
+:root[data-theme="light"] .code-dot-fail { background: #c0392b; }
+:root[data-theme="light"] .code-st-need { color: #9a6a12; }
+:root[data-theme="light"] .code-st-run { color: #3f7a5a; }
+:root[data-theme="light"] .code-st-fail { color: #c0392b; }
+:root[data-theme="light"] .cx-mb-need { color: #fff; }

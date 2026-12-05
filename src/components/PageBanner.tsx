@@ -11,10 +11,7 @@ import type { Page } from "./Sidebar";
 import { PageHero, StoreTile } from "./Store";
 
 /** 5.7.1: theme names for the Settings banner (the setting stores the id). */
-const THEME_NAMES: Record<string, string> = {
-  carbon: "Carbon Pro", mica: "Mica Violet", graphite: "Graphite Pro", sand: "Sand & Ink", dark: "Omnex Dark",
-  light: "Light", oled: "OLED Black", bento: "Bento Board", workbench: "Workbench",
-};
+const THEME_NAMES: Record<string, string> = { carbon: "Carbon Pro", light: "Light" };
 
 type Stat = [ReactNode, ReactNode];
 type Def = {
@@ -40,7 +37,6 @@ const ago = (ms: number) => {
 };
 
 const DEFS: Partial<Record<Page, Def>> = {
-  messages: { icon: "✉", title: "Messages", chip: "✉ Between your devices", text: "Prompts and notes between this computer, your other computers and your phone. Phone prompts run here as automation tasks.", tone: "blue", links: [["Open queue", "automation"], ["Phone settings", "settings"]] },
   projects: {
     icon: "▤", title: "Projects", chip: "▤ Chats, files and instructions together", text: "Each project keeps its own instructions, files, memory and default AI, shared with every chat inside it.", tone: "blue", links: [["New chat", "chat"], ["Documents", "documents"]],
     stats: async () => {
@@ -68,8 +64,9 @@ const DEFS: Partial<Record<Page, Def>> = {
   workflows: {
     icon: "⧉", title: "Workflows", chip: "⧉ Teams of AIs", text: "Boxes and arrows: give each step a role and an AI (Researcher → Writer → Reviewer), then run it now, on a schedule or from your phone.", tone: "orange", links: [["Queue", "automation"]],
     stats: async () => {
-      const [mine, tpl] = await Promise.all([invoke<unknown[]>("workflow_list").catch(() => []), invoke<unknown[]>("workflow_templates").catch(() => [])]);
-      return [[String(mine.length), "my workflows"], [String(tpl.length), "templates"], ["Daily", "schedules"], ["Phone", "can start them"]];
+      const [mine, tpl] = await Promise.all([invoke<{ scheduleTime?: string }[]>("workflow_list").catch(() => []), invoke<unknown[]>("workflow_templates").catch(() => [])]);
+      // 5.12: real counts instead of the fixed "Daily" and "Phone" tiles.
+      return [[String(mine.length), "my workflows"], [String(tpl.length), "templates"], [String(mine.filter((w) => w.scheduleTime).length), "on a schedule"]];
     },
   },
   usage: {
@@ -105,8 +102,8 @@ const DEFS: Partial<Record<Page, Def>> = {
       return [[String(f.devices.length), "devices"], [String(live), "online now"], ["Docker", "runs it"], ["Tailscale", "reaches it"]];
     },
   },
-  studio: { icon: "⌨", title: "Developer Studio", chip: "⌨ Coding agents, reviewed", text: "Claude Code and Codex work in your repositories. Review every change, make checkpoints you can roll back to and run dev servers.", links: [["GitHub & skills", "github"], ["AI skills", "skills"]] },
-  github: { icon: "⌘", title: "GitHub & skills", chip: "⌘ Repositories and skills", text: "Browse your connected repositories, review skills and edit text files with a commit you approve.", tone: "red", links: [["AI skills store", "skills"], ["Studio", "studio"]] },
+  // 5.12: Studio is a folder editor; coding agents live on the Code page. GitHub sign-in is in Accounts (no banner of its own).
+  studio: { icon: "⌨", title: "Developer Studio", chip: "⌨ Edit code, reviewed", text: "Edit files in folders you allow, see every change as a diff before it's saved, run Git, commands and tests, and ask an AI to review. Coding agents work on the Code page.", links: [["Code", "code"], ["AI skills", "skills"]] },
   images: {
     icon: "🖼", title: "Images", chip: "🖼 Make an image", text: "Generate pictures on your PC (Stable Diffusion WebUI or Forge, free and private) or in the cloud with OpenAI, chosen per image.", tone: "green", links: [["AI Chat", "chat"]],
     stats: async () => {
@@ -114,7 +111,7 @@ const DEFS: Partial<Record<Page, Def>> = {
       return [[String(r.length), "recent images"], [String(Array.isArray(e) ? e.filter((x) => x.available !== false).length : 0), "engines ready"], ["Local", "first choice"], ["Chat", "attach to"]];
     },
   },
-  settings: { icon: "⚙", title: "Settings", chip: "⚙ Look, devices, privacy and account", text: "Themes, the Simple / Advanced mode, devices, sync, privacy controls, backups and your account.", tone: "blue", links: [["What's New", "whatsnew"]] },
+  settings: { icon: "⚙", title: "Settings", chip: "⚙ Look, privacy and account", text: "Theme, the Simple / Advanced mode, sync, privacy controls, backups and your account. Your server, phone and other PCs are on the Server page.", tone: "blue", links: [["What's New", "whatsnew"], ["Server", "server"]] },
   whatsnew: { icon: "✸", title: "What's New", chip: "✸ Latest updates", text: "Every release with what changed and how to try it.", links: [["Roadmap", "roadmap"]] },
   roadmap: { icon: "⛳", title: "Roadmap", chip: "⛳ What's coming", text: "Past releases and what's planned next, from the same plan the team works from.", tone: "orange", links: [["What's New", "whatsnew"]] },
   multi: { icon: "⇉", title: "Multi-AI compare", chip: "⇉ Ask several AIs at once", text: "Send one question to 2–5 AIs side by side, let a judge pick the best answer, or merge the best parts.", links: [["Back to chat", "chat"]] },

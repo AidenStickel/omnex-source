@@ -190,7 +190,8 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
       className={"nav-item" + (props.page === n.id ? " active" : "")}
       style={SPACE_COLOR[n.id] ? ({ ["--c" as string]: SPACE_COLOR[n.id] } as React.CSSProperties) : undefined}
       aria-current={props.page === n.id ? "page" : undefined}
-      aria-label={n.label}
+      // 5.12: the label carries the unread count and "new" dot, which a plain label would hide.
+      aria-label={n.label + (n.id === "inbox" && inboxUnread > 0 ? `, ${inboxUnread} unread` : "") + (n.id === "whatsnew" && props.hasUnreadNews ? ", new" : "")}
       onClick={() => props.onNavigate(n.id)}
       title={`${n.label}${SPACE_INFO[n.id] ? `: ${SPACE_INFO[n.id]}` : ""}${idx !== undefined && idx < 9 ? ` (Ctrl+${idx + 1})` : ""}`}
     >
@@ -264,46 +265,6 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
         <TourButton compact={rail} />
         <AdvancedSwitch advanced={props.advanced} onToggle={props.onToggleAdvanced} compact={rail} />
       </div>
-    </nav>
-  );
-}
-
-/** Bento Board (#10): logo + nav pills across the top. */
-export function TopNav(props: NavProps) {
-  const { settings } = useSettings();
-  const menu = { order: settings.menuOrder, hidden: settings.menuHidden };
-  return (
-    <nav className="topnav" aria-label="Main">
-      <div className="topnav-brand" title={`Omnex v${props.version}`}>
-        <GlassRing size={30} glow />
-        <span>Omnex</span>
-      </div>
-      <div className="topnav-items">
-        {allNav(props.devMode, props.advanced, menu).map((n, i) => (
-          <button
-            key={n.id}
-            className={"pill" + (props.page === n.id ? " active" : "")}
-            aria-current={props.page === n.id ? "page" : undefined}
-            onClick={() => props.onNavigate(n.id)}
-            title={i < 9 ? `Ctrl+${i + 1}` : undefined}
-          >
-            {n.label}
-            {n.id === "whatsnew" && props.hasUnreadNews && <span className="dot" aria-label="new" />}
-          </button>
-        ))}
-      </div>
-      <NotifyButtons />
-      <TourButton compact />
-      <AdvancedSwitch advanced={props.advanced} onToggle={props.onToggleAdvanced} compact />
-      <button
-        className={"offline-toggle compact" + (props.offline ? " on" : "")}
-        onClick={props.onToggleOffline}
-        aria-pressed={props.offline}
-        title="Emergency offline switch"
-      >
-        <span aria-hidden>{props.offline ? "⛔" : "●"}</span>
-        {props.offline ? "Offline" : "Online"}
-      </button>
     </nav>
   );
 }

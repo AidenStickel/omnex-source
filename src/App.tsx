@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { Intro } from "./components/Intro";
 import { UpdateDialog } from "./components/UpdateDialog";
-import { allNav, Sidebar, TopNav, type NavProps, type Page } from "./components/Sidebar";
-import { WorkbenchShell } from "./components/WorkbenchShell";
+import { allNav, Sidebar, type NavProps, type Page } from "./components/Sidebar";
 import { layoutFor } from "./lib/layout";
 import { useSettings } from "./lib/settings";
 import { center, NAVIGATE, requestOpenConversation } from "./lib/api";
@@ -72,6 +71,7 @@ import { PROFILE_CHANGED, type Profile } from "./lib/account";
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { account, SYNC_CHANGED, type AuthStatus } from "./lib/account";
+import { OPEN_SWITCHER, TOGGLE_SIDE_PANEL } from "./lib/shellEvents";
 
 const SECONDARY = new URLSearchParams(window.location.search).get("window") === "secondary";
 
@@ -80,7 +80,11 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   useEffect(() => {
     const done = () => setRefreshKey((k) => k + 1);
-    const key = (e: KeyboardEvent) => { if (e.key === "F5" && !e.ctrlKey) { e.preventDefault(); void refreshEverything(); } };
+    // 5.12: Ctrl+R, Ctrl+Shift+R and Ctrl+F5 would reload the whole window (streams, drafts); they refresh like F5.
+    const key = (e: KeyboardEvent) => {
+      const reload = e.key === "F5" || (e.ctrlKey && !e.altKey && e.key.toLowerCase() === "r");
+      if (reload) { e.preventDefault(); void refreshEverything(); }
+    };
     window.addEventListener(REFRESH_DONE, done);
     window.addEventListener("keydown", key);
     return () => { window.removeEventListener(REFRESH_DONE, done); window.removeEventListener("keydown", key); };
@@ -205,6 +209,11 @@ export default function App() {
   // What's New: badge when this version hasn't been seen; open it after an upgrade.
   useEffect(() => {
     if (!loaded || !version || SECONDARY) return;
+    // 5.12: a fresh install records its version, so the next update opens What's New by itself.
+    if (!settings.lastSeenVersion && version !== "dev") {
+      void set("lastSeenVersion", version);
+      return;
+    }
     if (settings.lastSeenVersion !== version) {
       setUnreadNews(true);
       if (settings.lastSeenVersion) setPage("whatsnew");
@@ -279,10 +288,13 @@ export default function App() {
       return false;
     }
   });
-  const [chatMenuOpen, setChatMenuOpen] = useState(false);
   // 5.10: the Code page stays mounted after the first visit (sessions keep streaming).
   const [codeSeen, setCodeSeen] = useState(false);
   useEffect(() => { if (page === "code") setCodeSeen(true); }, [page]);
+  // 5.12: the PDF reader and Developer Studio also stay mounted after the first visit (open file, unsaved edits).
+  const [pdfSeen, setPdfSeen] = useState(false);
+  const [studioSeen, setStudioSeen] = useState(false);
+  useEffect(() => { if (page === "pdf") setPdfSeen(true); if (page === "studio") setStudioSeen(true); }, [page]);
   const pageRef = useRef<string>("");
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   useEffect(() => {
@@ -306,9 +318,16 @@ export default function App() {
         const t = e.target as HTMLElement | null;
         if (t && (t.tagName === "TEXTAREA" || t.isContentEditable)) return;
         e.preventDefault();
-        // AI Chat keeps its own open/closed menu (it starts as icons, like the Claude app).
-        if (pageRef.current === "chat") setChatMenuOpen((o) => !o);
+        // 5.12: Chat and Code replace the main menu with their own side panel, so Ctrl+B hides or shows that panel.
+        if (!SECONDARY && (pageRef.current === "chat" || pageRef.current === "code")) window.dispatchEvent(new Event(TOGGLE_SIDE_PANEL));
         else toggleMenu();
+      }
+      // 5.12: Ctrl+Alt+A opens the account switcher from any page (it lives in the full main menu; elsewhere Accounts opens).
+      if (e.ctrlKey && e.altKey && !e.shiftKey && !e.getModifierState("AltGraph") && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        const ev = new CustomEvent(OPEN_SWITCHER, { detail: { handled: false } });
+        window.dispatchEvent(ev);
+        if (!ev.detail.handled) setPage("accounts");
       }
     };
     window.addEventListener("keydown", k);
@@ -347,7 +366,7 @@ export default function App() {
   const layout = layoutFor(settings.theme);
   // 5.7: like the Claude and ChatGPT apps, AI Chat shows the main menu as icons (» opens it for now).
   pageRef.current = page;
-  const railNow = page === "chat" && !SECONDARY ? !chatMenuOpen : menuCollapsed;
+  const railNow = menuCollapsed;
   // 5.10 (N156): Chat and Code carry their own side panel with one big Menu button, so the main menu steps aside.
   const ownPanel = !SECONDARY && (page === "chat" || page === "code") && (layout === "sidebar" || layout === "rail");
   const navProps: NavProps = {
@@ -404,14 +423,9 @@ export default function App() {
         />
       )}
       <div className={`app layout-${layout}` + (ownPanel ? " own-panel" : "") + (railNow && (layout === "sidebar" || layout === "rail") ? " menu-collapsed" : "") + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
-        {layout === "topbar" ? (
-          <TopNav {...navProps} />
-        ) : layout === "ide" ? (
-          <WorkbenchShell {...navProps} />
-        ) : ownPanel ? null : (
-          <Sidebar {...navProps} variant={railNow ? "rail" : "full"} onToggleCollapse={layout === "sidebar" || layout === "rail" ? (page === "chat" ? () => setChatMenuOpen((o) => !o) : toggleMenu) : undefined} />
-        )}
-        <main key={refreshKey} className={"content" + (BANNER_PAGES.includes(page) ? " banner-on" : "")}>
+        {/* 5.12: Carbon Pro and Light both use the sidebar/rail shell (the top bar and IDE shells were removed). */}
+        {ownPanel ? null : <Sidebar {...navProps} variant={railNow ? "rail" : "full"} onToggleCollapse={toggleMenu} />}
+        <main className={"content" + (BANNER_PAGES.includes(page) ? " banner-on" : "")}>
           {/* 5.7 (N123): shown while a switched version runs on its test data. */}
           <TestCopyBanner />
           {!SECONDARY && <NotificationCenter avatar={profile?.avatar} name={profile?.name || profile?.email} />}
@@ -455,8 +469,11 @@ export default function App() {
               ))}
             </div>
           )}
-          {BANNER_PAGES.includes(page) && page !== "multi" && page !== "images" && <PageBanner page={page} onNavigate={setPage} />}
-          {page === "overview" && <OverviewPage onNavigate={setPage} />}
+          {/* 5.12: Refresh remounts only these data pages. Chat, Code and the editors keep their streams and unsaved work. */}
+          <Fragment key={"top" + refreshKey}>
+            {BANNER_PAGES.includes(page) && page !== "multi" && page !== "images" && <PageBanner page={page} onNavigate={setPage} />}
+            {page === "overview" && <OverviewPage onNavigate={setPage} />}
+          </Fragment>
           {/* Chat stays mounted so streams and split panes survive navigation. */}
           <div hidden={page !== "chat" && page !== "multi" && page !== "images"} className="chat-host chat-hub">
             {!SECONDARY && !(["chat"] as Page[]).includes(page) && (
@@ -467,7 +484,7 @@ export default function App() {
               </div>
             )}
             {(page === "multi" || page === "images") && <PageBanner page={page} onNavigate={setPage} />}
-            <div className="hub-body" hidden={page !== "chat"}>
+            <div className="hub-body chat-body" hidden={page !== "chat"}>
               <ChatPage secondaryWindow={SECONDARY} layout={layout} />
             </div>
             {page === "multi" && (
@@ -486,6 +503,7 @@ export default function App() {
               <CodePage />
             </div>
           )}
+          <Fragment key={"pages" + refreshKey}>
           {page === "browser" && (
             <div className="hub-body hub-scroll">
               <BrowserPage />
@@ -496,7 +514,6 @@ export default function App() {
           {page === "models" && <LocalModelsPage />}
           {page === "github" && <AccountsPage initialTab="github" />}
           {page === "accounts" && <AccountsPage />}
-          {page === "studio" && <StudioPage />}
           {page === "installs" && <InstallsPage />}
           {page === "aimodels" && <AiModelsPage />}
           {page === "skills" && <div className="page installs-page"><SkillsStore /></div>}
@@ -512,7 +529,6 @@ export default function App() {
           {page === "history" && <HistoryPage />}
           {page === "report" && <ReportPage />}
           {page === "schedules" && <SchedulesPage />}
-          {page === "pdf" && <PdfReaderPage />}
           {page === "chatgpt" && <ChatGptPage />}
           {page === "slack" && <SlackPage />}
           {page === "inbox" && <InboxPage />}
@@ -521,11 +537,14 @@ export default function App() {
           {page === "profile" && <ProfilePage />}
           {page === "server" && <ServerPage version={version} />}
           {page === "workflows" && <WorkflowsPage />}
-          {page === "documents" && <DocumentsPage />}
-          {page === "notes" && <NotesPage />}
           {page === "developer" && settings.devMode && (
             <DeveloperPage updater={updater} onReplayIntro={replayIntro} />
           )}
+          </Fragment>
+          {studioSeen && <div hidden={page !== "studio"} className="keep-host"><StudioPage /></div>}
+          {pdfSeen && <div hidden={page !== "pdf"} className="keep-host"><PdfReaderPage /></div>}
+          {page === "documents" && <DocumentsPage />}
+          {page === "notes" && <NotesPage />}
           {mini && <button className="btn btn-sm mini-exit" onClick={() => window.dispatchEvent(new CustomEvent("omnex:mini-mode"))} title="Back to the full window">⤢ Full window</button>}
         </main>
       </div>

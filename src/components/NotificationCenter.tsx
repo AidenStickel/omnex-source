@@ -10,6 +10,7 @@ import type { Page } from "./Sidebar";
 import { openServer } from "../lib/server";
 import { setNc, useNc } from "../lib/ncStore";
 import { switchAiAccount } from "../lib/accountSwitch";
+import { LOCAL_TOAST } from "../lib/shellEvents";
 
 const go = (p: Page) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: p }));
 
@@ -166,8 +167,17 @@ export function NotificationCenter(props: { avatar?: string | null; name?: strin
         window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== n.id)), 7000);
       }
     });
+    // 5.12: short in-app messages (for example Refresh results) use the same toasts but are not stored.
+    const local = (e: Event) => {
+      const d = (e as CustomEvent<{ title: string; body?: string }>).detail;
+      const n: OmnexNotification = { id: "local:" + Date.now() + Math.random(), kind: "info", title: d.title, body: d.body ?? "", providerId: null, resetAt: null, createdAt: Date.now(), read: true };
+      setToasts((t) => [...t, n].slice(-4));
+      window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== n.id)), 7000);
+    };
+    window.addEventListener(LOCAL_TOAST, local);
     return () => {
       void un.then((f) => f());
+      window.removeEventListener(LOCAL_TOAST, local);
     };
   }, [load]);
 
@@ -195,6 +205,10 @@ export function NotificationCenter(props: { avatar?: string | null; name?: strin
     return () => window.removeEventListener("keydown", esc);
   }, [open]);
   const openItem = (n: OmnexNotification) => {
+    if (n.id.startsWith("local:")) {
+      setToasts((t) => t.filter((x) => x.id !== n.id));
+      return;
+    }
     void notifications.markRead(n.id).then(load);
     if (n.kind === "update") go("settings");
     else if (n.kind.startsWith("usage")) go("usage");
@@ -244,7 +258,20 @@ export function NotificationCenter(props: { avatar?: string | null; name?: strin
       )}
       <div className="toast-stack" aria-live="polite">
         {toasts.map((n) => (
-          <div key={n.id} className={`toast k-${n.kind}`} role="status" onClick={() => openItem(n)}>
+          // 5.12: toasts are reachable by keyboard (Enter or Space opens them).
+          <div
+            key={n.id}
+            className={`toast k-${n.kind}`}
+            role="button"
+            tabIndex={0}
+            onClick={() => openItem(n)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                openItem(n);
+              }
+            }}
+          >
             <span aria-hidden>{KIND_ICON[n.kind]}</span>
             <span className="grow">
               <strong>{n.title}</strong>
