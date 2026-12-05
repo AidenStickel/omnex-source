@@ -190,7 +190,8 @@ export function Sidebar(props: NavProps & { variant?: "full" | "rail" }) {
       className={"nav-item" + (props.page === n.id ? " active" : "")}
       style={SPACE_COLOR[n.id] ? ({ ["--c" as string]: SPACE_COLOR[n.id] } as React.CSSProperties) : undefined}
       aria-current={props.page === n.id ? "page" : undefined}
-      aria-label={n.label}
+      // 5.12: the label carries the unread count and "new" dot, which a plain label would hide.
+      aria-label={n.label + (n.id === "inbox" && inboxUnread > 0 ? `, ${inboxUnread} unread` : "") + (n.id === "whatsnew" && props.hasUnreadNews ? ", new" : "")}
       onClick={() => props.onNavigate(n.id)}
       title={`${n.label}${SPACE_INFO[n.id] ? `: ${SPACE_INFO[n.id]}` : ""}${idx !== undefined && idx < 9 ? ` (Ctrl+${idx + 1})` : ""}`}
     >

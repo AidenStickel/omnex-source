@@ -4,6 +4,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText, NAVIGATE, requestOpenConversation } from "../lib/api";
+import { useNativeViewTracking } from "../lib/nativeView";
+
+const hideGpt = () => void invoke("gptweb_hide").catch(() => {});
 
 /** Opens the ChatGPT page with a prompt, to save the picture into `conversationId` afterwards. */
 export const OPEN_CHATGPT = "omnex:open-chatgpt";
@@ -37,6 +40,8 @@ export function ChatGptPage() {
     window.addEventListener(OPEN_CHATGPT, onOpen);
     return () => { ro.disconnect(); window.removeEventListener("resize", onWin); window.removeEventListener(OPEN_CHATGPT, onOpen); void invoke("gptweb_hide").catch(() => {}); };
   }, [place]);
+  const replace = useCallback(() => place(null), [place]);
+  useNativeViewTracking(view, replace, hideGpt);
   const nav = (action: string) => void invoke("gptweb_nav", { action }).catch((e) => setMsg(errorText(e)));
   const save = () => {
     setBusy(true);

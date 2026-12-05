@@ -56,8 +56,10 @@ export function Tour(props: { advanced: boolean; onClose: (finished: boolean) =>
   const back = () => setI(Math.max(0, i - 1));
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      // 5.12: Enter on a focused button (Skip, Back) runs that button, not Next.
+      const onButton = (e.target as HTMLElement | null)?.closest?.("button, a, input, textarea, select");
       if (e.key === "Escape") props.onClose(false);
-      else if (e.key === "ArrowRight" || e.key === "Enter") next();
+      else if (e.key === "ArrowRight" || (e.key === "Enter" && !onButton)) next();
       else if (e.key === "ArrowLeft") back();
       else return;
       e.preventDefault();

@@ -4,13 +4,17 @@
 
 import { useMemo, useState } from "react";
 import data from "../../docs/roadmap.json";
-import { RELEASES, featureName, type Release } from "../lib/roadmap";
+import { CHANGELOG } from "../lib/changelog";
+import { RELEASES, featureName, isBuilt, type Release } from "../lib/roadmap";
 
 const DESC = data.features as Record<string, string[]>;
+// 5.12: a release with a shipped version counts as built even if roadmap.json lacks its status.
+const SHIPPED = CHANGELOG.map((r) => r.version);
+const built_ = (r: Release) => isBuilt(r, SHIPPED);
 
 function status(r: Release): "built" | "next" | "planned" {
-  if (r.status === "built") return "built";
-  const firstOpen = RELEASES.find((x) => x.status !== "built" && x.id !== "3.1");
+  if (built_(r)) return "built";
+  const firstOpen = RELEASES.find((x) => !built_(x) && x.id !== "3.1");
   return firstOpen?.id === r.id ? "next" : "planned";
 }
 
@@ -18,9 +22,9 @@ export function RoadmapPage(props: { version: string }) {
   const [filter, setFilter] = useState<"all" | "built" | "planned">("all");
   const [open, setOpen] = useState<string | null>(null);
   const total = useMemo(() => RELEASES.reduce((n, r) => n + r.features.length, 0), []);
-  const built = useMemo(() => RELEASES.filter((r) => r.status === "built").reduce((n, r) => n + r.features.length, 0), []);
+  const built = useMemo(() => RELEASES.filter(built_).reduce((n, r) => n + r.features.length, 0), []);
   const pct = total ? Math.round((built / total) * 100) : 0;
-  const shown = RELEASES.filter((r) => filter === "all" || (filter === "built" ? r.status === "built" : r.status !== "built"));
+  const shown = RELEASES.filter((r) => filter === "all" || (filter === "built" ? built_(r) : !built_(r)));
 
   return (
     <div className="page">

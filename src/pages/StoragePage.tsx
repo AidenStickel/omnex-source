@@ -3,7 +3,6 @@
 // Charts are hand-written SVG; each has an aria-label and a visible table/legend.
 
 import { useEffect, useState } from "react";
-import { NAVIGATE } from "../lib/api";
 import {
   driveLabel,
   formatBytes,
@@ -334,9 +333,6 @@ export function StoragePage() {
   return (
     <div className="page">
       <div className="row">
-        <button className="btn btn-ghost" onClick={() => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "analytics" }))}>
-          ← Analytics
-        </button>
         <h1 className="grow">Storage</h1>
         <button className="btn" onClick={load}>
           ↻ Refresh

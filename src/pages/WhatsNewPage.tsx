@@ -1,9 +1,12 @@
 import { CHANGELOG } from "../lib/changelog";
 import { OPEN_WHATS_NEW_TOUR } from "../components/Tour";
-import { RELEASES } from "../lib/roadmap";
+import { cmpVersion, isBuilt, RELEASES } from "../lib/roadmap";
+
+const SHIPPED = CHANGELOG.map((r) => r.version);
 
 export function WhatsNewPage({ version }: { version: string }) {
-  const next = RELEASES.filter((r) => !r.status && r.id > version.split(".").slice(0, 2).join(".")).slice(0, 2);
+  // 5.12: numeric compare ("5.7" < "5.11") and shipped releases never show as coming next.
+  const next = RELEASES.filter((r) => !isBuilt(r, SHIPPED) && cmpVersion(r.id, version.split(".").slice(0, 2).join(".")) > 0).slice(0, 2);
   return (
     <div className="page">
       <div className="row whatsnew-head">

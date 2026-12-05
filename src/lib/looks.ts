@@ -40,7 +40,7 @@ export const MENUS: MenuDesign[] = [
   { id: 5, name: "Bottom sheet", how: "Rises from the bottom of the sidebar with an icon grid per group.", sheet: true },
   { id: 6, name: "Search first", how: "A Go to… box with recent pages and a shortcut beside each page." },
   { id: 7, name: "Mega menu", how: "Groups on the left; point at one to see its pages and their tabs.", floating: true },
-  { id: 8, name: "Compact index", how: "Two tight text columns with an Alt+number for each page." },
+  { id: 8, name: "Compact index", how: "Two tight text columns with a Ctrl+number for each page." },
   { id: 9, name: "Favorites first", how: "Cards with a description; star the pages you use most." },
   { id: 10, name: "Icon launcher", how: "A quiet grid of icons with small labels and a search box, opening beside the sidebar.", floating: true },
 ];

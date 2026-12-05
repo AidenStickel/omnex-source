@@ -292,6 +292,10 @@ export default function App() {
   // 5.10: the Code page stays mounted after the first visit (sessions keep streaming).
   const [codeSeen, setCodeSeen] = useState(false);
   useEffect(() => { if (page === "code") setCodeSeen(true); }, [page]);
+  // 5.12: the PDF reader and Developer Studio also stay mounted after the first visit (open file, unsaved edits).
+  const [pdfSeen, setPdfSeen] = useState(false);
+  const [studioSeen, setStudioSeen] = useState(false);
+  useEffect(() => { if (page === "pdf") setPdfSeen(true); if (page === "studio") setStudioSeen(true); }, [page]);
   const pageRef = useRef<string>("");
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   useEffect(() => {
@@ -543,8 +547,8 @@ export default function App() {
             <DeveloperPage updater={updater} onReplayIntro={replayIntro} />
           )}
           </Fragment>
-          {page === "studio" && <StudioPage />}
-          {page === "pdf" && <PdfReaderPage />}
+          {studioSeen && <div hidden={page !== "studio"} className="keep-host"><StudioPage /></div>}
+          {pdfSeen && <div hidden={page !== "pdf"} className="keep-host"><PdfReaderPage /></div>}
           {page === "documents" && <DocumentsPage />}
           {page === "notes" && <NotesPage />}
           {mini && <button className="btn btn-sm mini-exit" onClick={() => window.dispatchEvent(new CustomEvent("omnex:mini-mode"))} title="Back to the full window">⤢ Full window</button>}

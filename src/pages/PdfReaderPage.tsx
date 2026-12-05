@@ -11,6 +11,7 @@ interface Doc { path: string; name: string }
 type PdfDoc = { numPages: number; getPage: (n: number) => Promise<unknown>; destroy: () => Promise<void> };
 
 const COLORS = ["#fde68a", "#a7f3d0", "#bfdbfe", "#fbcfe8"];
+const COLOR_NAMES: Record<string, string> = { "#fde68a": "yellow", "#a7f3d0": "green", "#bfdbfe": "blue", "#fbcfe8": "pink" };
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export function PdfReaderPage() {
@@ -51,15 +52,20 @@ export function PdfReaderPage() {
   useEffect(() => {
     if (!pdf || !canvas.current || !layer.current) return;
     let cancelled = false;
+    // 5.12: a running render is cancelled before the next one uses the same canvas (fast page flips).
+    let task: { cancel: () => void } | null = null;
     void (async () => {
       const pdfjs = await import("pdfjs-dist");
-      const page = (await pdf.getPage(pageNo)) as { getViewport: (o: { scale: number }) => { width: number; height: number; scale: number }; render: (o: object) => { promise: Promise<void> }; streamTextContent: () => ReadableStream };
+      const page = (await pdf.getPage(pageNo)) as { getViewport: (o: { scale: number }) => { width: number; height: number; scale: number }; render: (o: object) => { promise: Promise<void>; cancel: () => void }; streamTextContent: () => ReadableStream };
       if (cancelled) return;
       const vp = page.getViewport({ scale });
       const c = canvas.current!;
       c.width = Math.ceil(vp.width);
       c.height = Math.ceil(vp.height);
-      await page.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp }).promise;
+      const t = page.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp });
+      task = t;
+      await t.promise;
+      if (cancelled) return;
       const l = layer.current!;
       l.innerHTML = "";
       l.style.width = `${vp.width}px`;
@@ -67,9 +73,13 @@ export function PdfReaderPage() {
       l.style.setProperty("--scale-factor", String(vp.scale));
       const tl = new pdfjs.TextLayer({ textContentSource: page.streamTextContent(), container: l, viewport: vp as never });
       await tl.render();
-    })().catch((e) => setMsg(errorText(e)));
-    return () => { cancelled = true; };
+    })().catch((e) => { if (!cancelled) setMsg(errorText(e)); });
+    return () => { cancelled = true; task?.cancel(); };
   }, [pdf, pageNo, scale]);
+  // 5.12: free the pdf.js document when the reader closes.
+  const pdfRef = useRef<PdfDoc | null>(null);
+  pdfRef.current = pdf;
+  useEffect(() => () => void pdfRef.current?.destroy().catch(() => {}), []);
 
   const save = (next: Highlight[]) => { setNotes(next); if (doc) void invoke("pdf_notes_set", { path: doc.path, notes: next }).catch((e) => setMsg(errorText(e))); };
   const onMouseUp = () => {
@@ -114,7 +124,7 @@ export function PdfReaderPage() {
             </div>
             {sel && (
               <div className="row pdf-selbar">
-                {COLORS.map((c) => <button key={c} className={"pdf-swatch" + (c === color ? " on" : "")} style={{ background: c }} onClick={() => setColor(c)} aria-label="Highlight color" />)}
+                {COLORS.map((c) => <button key={c} className={"pdf-swatch" + (c === color ? " on" : "")} style={{ background: c }} onClick={() => setColor(c)} aria-label={`Highlight color: ${COLOR_NAMES[c] ?? c}`} aria-pressed={c === color} />)}
                 <button className="btn btn-sm btn-primary" onClick={highlight}>Highlight</button>
                 <span className="muted small grow">{sel.text.slice(0, 80)}{sel.text.length > 80 ? "…" : ""}</span>
               </div>
