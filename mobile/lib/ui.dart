@@ -1,7 +1,11 @@
 // Shared bits for the Omnex Mobile screens.
+import 'dart:async';
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'hub.dart';
+import 'live_link.dart';
 import 'theme.dart';
 
 class HubScope extends InheritedNotifier<Hub> {
@@ -16,12 +20,36 @@ Widget brand({double size = 28}) => Row(mainAxisSize: MainAxisSize.min, children
     ]);
 
 String friendlyError(Object e) {
+  // 5.12: live-link failures say what went wrong (a changed certificate, an unreachable PC).
+  if (e is LiveUnreachable || e is TlsException) return describeLinkError(e);
+  if (e is TimeoutException && e.message == 'Your PC stopped answering.') return 'Your PC stopped answering. The connection may have dropped; try again.';
   final s = e.toString();
   if (s.contains('SocketException') || s.contains('Failed host lookup') || s.contains('Connection refused') || s.contains('TimeoutException')) {
     return "Can't reach your Omnex server. Turn on Tailscale and make sure your PC is on.";
   }
   return s.replaceFirst('Invalid argument(s): ', '').replaceFirst(RegExp(r'^[A-Za-z]*(Exception|Error): '), '');
 }
+
+/// 5.12: the tabs in each mode (main.dart builds them; Settings and the tutorial describe them).
+const simpleTabs = ['home', 'chat', 'notes', 'tasks'];
+const advancedTabs = ['home', 'chat', 'code', 'notes', 'stats', 'tasks', 'pc'];
+const tabLabels = {'home': 'Home', 'chat': 'Chat', 'code': 'Code', 'notes': 'Notes', 'stats': 'Stats', 'tasks': 'Tasks', 'pc': 'PC'};
+String tabsText(bool advanced) => (advanced ? advancedTabs : simpleTabs).map((t) => tabLabels[t]).join(', ');
+
+/// 5.12: tells a tab whether it is the one on screen (the others stop polling).
+class TabActive extends InheritedWidget {
+  final bool active;
+  const TabActive({super.key, required this.active, required super.child});
+  /// Rebuilds the caller when the tab is shown or hidden.
+  static bool of(BuildContext c) => c.dependOnInheritedWidgetOfExactType<TabActive>()?.active ?? true;
+  static bool peek(BuildContext c) => c.getInheritedWidgetOfExactType<TabActive>()?.active ?? true;
+  @override
+  bool updateShouldNotify(TabActive old) => old.active != active;
+}
+
+/// 5.12: true when a polling screen is really on screen: its tab is shown, no other
+/// screen covers it and the app is in the foreground.
+bool onScreen(State s) => s.mounted && TabActive.peek(s.context) && (ModalRoute.isCurrentOf(s.context) ?? true) && appInForeground();
 
 String untilText(int ms) {
   final d = DateTime.fromMillisecondsSinceEpoch(ms).difference(DateTime.now());
@@ -113,13 +141,13 @@ class ErrorText extends StatelessWidget {
   final String text;
   const ErrorText(this.text, {super.key});
   @override
-  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(text, style: const TextStyle(color: bad)));
+  Widget build(BuildContext context) => Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Text(text, style: TextStyle(color: PaletteScope.of(context).bad)));
 }
 
 Color stateColor(String s, OmnexPalette p) {
-  if (s == 'completed' || s == 'accepted') return ok;
-  if (s == 'failed' || s == 'rejected' || s == 'blocked' || s == 'unknown_submission') return bad;
-  if (s == 'waiting_limit' || s == 'paused') return warn;
+  if (s == 'completed' || s == 'accepted') return p.ok;
+  if (s == 'failed' || s == 'rejected' || s == 'blocked' || s == 'unknown_submission') return p.bad;
+  if (s == 'waiting_limit' || s == 'paused') return p.warn;
   return p.accent;
 }
 

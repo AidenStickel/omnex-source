@@ -168,19 +168,23 @@ class _PhoneToolsSettingsState extends State<PhoneToolsSettings> {
   @override
   void initState() {
     super.initState();
-    SharedPreferences.getInstance().then((p) => setState(() {
-          _loc = p.getBool(kShareLocation) ?? false;
-          _cal = p.getBool(kShareCalendar) ?? false;
-        }));
+    SharedPreferences.getInstance().then((p) {
+      if (!mounted) return;
+      setState(() {
+        _loc = p.getBool(kShareLocation) ?? false;
+        _cal = p.getBool(kShareCalendar) ?? false;
+      });
+    });
   }
 
   Future<void> _set(String key, String what, bool on) async {
     if (on && !await askPermission(what)) {
-      setState(() => _msg = 'Android said no, so this stays off. You can allow it in the phone\'s settings.');
+      if (mounted) setState(() => _msg = 'Android said no, so this stays off. You can allow it in the phone\'s settings.');
       return;
     }
     final p = await SharedPreferences.getInstance();
     await p.setBool(key, on);
+    if (!mounted) return;
     setState(() {
       if (key == kShareLocation) {
         _loc = on;
@@ -206,7 +210,7 @@ class _PhoneToolsSettingsState extends State<PhoneToolsSettings> {
         value: _cal,
         onChanged: (v) => _set(kShareCalendar, 'calendar', v),
       ),
-      if (_msg != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(_msg!, style: const TextStyle(color: bad))),
+      if (_msg != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(_msg!, style: TextStyle(color: PaletteScope.of(context).bad))),
     ]);
   }
 }

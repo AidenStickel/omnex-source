@@ -89,36 +89,57 @@ class Updates {
   static Future<void> install(Release r, void Function(double) progress) async {
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/Omnex-Mobile-${r.version}.apk');
-    final c = HttpClient();
+    await download(r, file, progress);
+    final res = await OpenFilex.open(file.path, type: 'application/vnd.android.package-archive');
+    if (res.type != ResultType.done) {
+      throw StateError(res.message.isEmpty ? "Android couldn't open the installer. Allow Omnex to install apps when asked." : res.message);
+    }
+  }
+
+  /// 5.12: downloads [r] into [file] with connect and stall timeouts. A partial file is deleted,
+  /// and the size (and the checksum, when GitHub publishes one) must match before it is kept.
+  static Future<void> download(Release r, File file, void Function(double) progress, {Duration stall = const Duration(seconds: 30)}) async {
+    final c = HttpClient()
+      ..connectionTimeout = const Duration(seconds: 15)
+      ..idleTimeout = const Duration(seconds: 15);
+    IOSink? sink;
+    var ok = false;
     try {
       final req = await c.getUrl(Uri.parse(r.url));
       req.headers.set(HttpHeaders.userAgentHeader, 'OmnexMobile');
-      final res = await req.close();
+      final res = await req.close().timeout(stall);
       if (res.statusCode != 200) throw HttpException('Download failed (${res.statusCode}).');
       final total = res.contentLength > 0 ? res.contentLength : r.size;
-      final sink = file.openWrite();
+      sink = file.openWrite();
       var got = 0;
       final hasher = AccumulatorSink<Digest>();
       final hash = sha256.startChunkedConversion(hasher);
-      await for (final chunk in res) {
+      await for (final chunk in res.timeout(stall, onTimeout: (s) {
+        s.addError(TimeoutException('The download stalled. Check your connection and try again.'));
+        s.close();
+      })) {
         sink.add(chunk);
         hash.add(chunk);
         got += chunk.length;
         if (total > 0) progress(got / total);
       }
       await sink.close();
+      sink = null;
       hash.close();
+      if (total > 0 && got != total) throw StateError("The download stopped early ($got of $total bytes), so it wasn't installed.");
       final sum = hasher.events.single.toString();
-      if (r.sha256 != null && sum != r.sha256) {
-        await file.delete();
-        throw StateError("The download didn't match GitHub's checksum, so it wasn't installed.");
-      }
+      if (r.sha256 != null && sum != r.sha256) throw StateError("The download didn't match GitHub's checksum, so it wasn't installed.");
+      ok = true;
     } finally {
-      c.close();
-    }
-    final res = await OpenFilex.open(file.path, type: 'application/vnd.android.package-archive');
-    if (res.type != ResultType.done) {
-      throw StateError(res.message.isEmpty ? "Android couldn't open the installer. Allow Omnex to install apps when asked." : res.message);
+      c.close(force: true);
+      if (!ok) {
+        try {
+          await sink?.close();
+        } catch (_) {}
+        try {
+          if (await file.exists()) await file.delete();
+        } catch (_) {}
+      }
     }
   }
 
@@ -129,10 +150,20 @@ class Updates {
   static Future<void> setDeviceName(String n) async => (await SharedPreferences.getInstance()).setString('device.name', n.trim().isEmpty ? 'Android phone' : n.trim());
 
   /// Writes this phone's version so other devices can see it.
+  /// 5.12: only when the name or version changed, or once an hour (not every 2 minutes).
   static Future<void> publish(OmnexApi api) async {
     final id = await api.deviceId();
-    await api.pushSetting('fleet.device.$id', jsonEncode({'name': await deviceName(), 'platform': 'android', 'version': await currentVersion(), 'at': DateTime.now().millisecondsSinceEpoch}));
+    final name = await deviceName(), version = await currentVersion();
+    final p = await SharedPreferences.getInstance();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (!publishDue(p.getString('fleet.publishedSig'), p.getInt('fleet.publishedAt') ?? 0, '$name|$version', now)) return;
+    await api.pushSetting('fleet.device.$id', jsonEncode({'name': name, 'platform': 'android', 'version': version, 'at': now}));
+    await p.setString('fleet.publishedSig', '$name|$version');
+    await p.setInt('fleet.publishedAt', now);
   }
+
+  /// 5.12: whether this phone's fleet row needs writing again (pure, for tests).
+  static bool publishDue(String? lastSig, int lastAt, String sig, int now) => lastSig != sig || now - lastAt >= 3600 * 1000;
 
   static Future<(List<FleetDevice>, UpdateRequest?)> fleet(OmnexApi api) async {
     final me = await api.deviceId();

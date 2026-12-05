@@ -88,7 +88,7 @@ class _AgentsSectionState extends State<AgentsSection> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Row(children: [
                       Expanded(child: Text('${m.ai} · ${m.label}', style: const TextStyle(fontWeight: FontWeight.w600))),
-                      Text('${m.percent.round()}%', style: TextStyle(color: m.percent >= 90 ? bad : (m.percent >= 75 ? warn : p.text))),
+                      Text('${m.percent.round()}%', style: TextStyle(color: m.percent >= 90 ? p.bad : (m.percent >= 75 ? p.warn : p.text))),
                     ]),
                     const SizedBox(height: 4),
                     ClipRRect(
@@ -97,7 +97,7 @@ class _AgentsSectionState extends State<AgentsSection> {
                           value: (m.percent / 100).clamp(0, 1),
                           minHeight: 6,
                           backgroundColor: p.muted.withValues(alpha: 0.15),
-                          color: m.percent >= 90 ? bad : (m.percent >= 75 ? warn : p.accent)),
+                          color: m.percent >= 90 ? p.bad : (m.percent >= 75 ? p.warn : p.accent)),
                     ),
                     if (m.resetsAt != null) Padding(padding: const EdgeInsets.only(top: 3), child: Muted('Resets ${untilText(m.resetsAt!)}')),
                   ]),
@@ -113,7 +113,7 @@ class _AgentsSectionState extends State<AgentsSection> {
             child: ListTile(
               leading: Icon(
                 switch (a['status']) { 'working' || 'tool' => Icons.autorenew, 'waiting' => Icons.front_hand_outlined, 'finished' => Icons.task_alt, _ => Icons.pause_circle_outline },
-                color: switch (a['status']) { 'waiting' => warn, 'working' || 'tool' => p.accent, _ => p.muted },
+                color: switch (a['status']) { 'waiting' => p.warn, 'working' || 'tool' => p.accent, _ => p.muted },
               ),
               title: Text('${_ai((a['ai'] ?? '') as String)} · ${a['project'] ?? 'session'}'),
               subtitle: Text([

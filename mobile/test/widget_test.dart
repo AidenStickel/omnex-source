@@ -1,3 +1,4 @@
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:omnex_mobile/hub.dart';
@@ -96,6 +97,14 @@ void main() {
   });
 
   test('task actions follow the PC rules', () {
+    // 5.12: checked against the PC's own list (src-tauri/src/mobile.rs TASK_ACTIONS), not against itself.
+    final rust = File('../src-tauri/src/mobile.rs').readAsStringSync();
+    final pcActions = RegExp(r'"(\w+)"').allMatches(RegExp(r'const TASK_ACTIONS[^;]*;').firstMatch(rust)!.group(0)!).map((m) => m.group(1)).toSet();
+    for (final s in ['blocked', 'paused', 'queued', 'ready', 'waiting_limit', 'failed', 'unknown_submission', 'cancelled', 'completed', 'running']) {
+      for (final x in actionsFor(s)) {
+        expect(pcActions, contains(x.$1), reason: 'the PC accepts "${x.$1}"');
+      }
+    }
     List<String> a(String s) => [for (final x in actionsFor(s)) x.$1];
     expect(a('blocked'), containsAll(['approve', 'pause', 'resume', 'cancel']));
     expect(a('failed'), containsAll(['retry', 'cancel']));

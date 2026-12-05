@@ -35,23 +35,43 @@ class _NotesTabState extends State<NotesTab> {
   void initState() {
     super.initState();
     _load();
-    try {
-      _live = _api.watch(() {
-        _debounce?.cancel();
-        _debounce = Timer(const Duration(milliseconds: 600), _load);
-      });
-    } catch (_) {}
+  }
+
+  /// 5.12: the live channel is open only while the Notes tab is on screen.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TabActive.of(context);
+    if (shown && _live == null) {
+      try {
+        _live = _api.watch(() {
+          _debounce?.cancel();
+          _debounce = Timer(const Duration(milliseconds: 600), _load);
+        });
+      } catch (_) {}
+      if (!_loading) _load();
+    } else if (!shown && _live != null) {
+      _closeLive();
+    }
+  }
+
+  void _closeLive() {
+    final ch = _live;
+    _live = null;
+    if (ch != null) Supabase.instance.client.removeChannel(ch);
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
-    if (_live != null) Supabase.instance.client.removeChannel(_live!);
+    _closeLive();
     super.dispose();
   }
 
   Future<void> _load() async {
     try {
+      // 5.12: edits that couldn't be saved earlier go up first.
+      await _api.flushDrafts();
       final n = await _api.list();
       if (!mounted) return;
       setState(() {
@@ -146,10 +166,21 @@ class _NoteEditorState extends State<NoteEditor> {
   bool _dirty = false, _busy = false;
   String? _error;
   final _thumbs = <String, Uint8List>{};
+  /// 5.12: the version this editor last loaded or saved, and a newer one from another device.
+  late int _base = n.updatedAt;
+  Note? _conflict;
+  RealtimeChannel? _watch;
+  /// 5.12: checklist rows are keyed by item id, so removing one doesn't shift the others' text.
+  final _itemText = <String, TextEditingController>{};
+
+  TextEditingController _itemField(CheckItem i) => _itemText.putIfAbsent(i.id, () => TextEditingController(text: i.text));
 
   @override
   void initState() {
     super.initState();
+    try {
+      _watch = _api.watchNote(n.id, _remoteChanged);
+    } catch (_) {}
     if (widget.sharedText != null) {
       _body.text = n.body.isEmpty ? widget.sharedText! : '${n.body}\n${widget.sharedText!}';
       n.body = _body.text;
@@ -167,22 +198,98 @@ class _NoteEditorState extends State<NoteEditor> {
   @override
   void dispose() {
     _save?.cancel();
-    if (_dirty) _api.save(n);
+    final w = _watch;
+    if (w != null) Supabase.instance.client.removeChannel(w);
+    for (final c in _itemText.values) {
+      c.dispose();
+    }
+    // 5.12: keep the edit on the phone first, then send it; Notes sends it later if this fails.
+    if (_dirty && _conflict == null) {
+      final base = _base;
+      _api.saveDraft(n, base).then((_) => _api.save(n, base: base)).catchError((_) => n);
+    } else if (_dirty) {
+      _api.saveDraft(n, _base);
+    }
     super.dispose();
+  }
+
+  /// 5.12: someone changed this note on another device while it is open.
+  Future<void> _remoteChanged() async {
+    try {
+      final r = await _api.remote(n.id);
+      final theirs = r.note;
+      // Our own save echoing back carries the time this editor just saved.
+      if (!mounted || theirs == null || theirs.updatedAt <= _base || theirs.updatedAt == n.updatedAt) return;
+      if (_dirty) {
+        setState(() => _conflict = theirs);
+      } else {
+        _useTheirs(theirs);
+      }
+    } catch (_) {}
+  }
+
+  void _useTheirs(Note theirs) {
+    setState(() {
+      n.title = theirs.title;
+      n.body = theirs.body;
+      n.items = theirs.items;
+      n.pinned = theirs.pinned;
+      n.device = theirs.device;
+      n.updatedAt = theirs.updatedAt;
+      _title.text = theirs.title;
+      _body.text = theirs.body;
+      for (final c in _itemText.values) {
+        c.dispose();
+      }
+      _itemText.clear();
+      _base = theirs.updatedAt;
+      _conflict = null;
+      _dirty = false;
+      _error = null;
+    });
+    _api.clearDraft(n.id);
+  }
+
+  Future<void> _saveNow({bool force = false}) async {
+    try {
+      await _api.save(n, base: _base, force: force);
+      if (mounted) {
+        setState(() {
+          _base = n.updatedAt;
+          _dirty = false;
+          _conflict = null;
+          _error = null;
+        });
+      }
+    } on NoteConflict catch (e) {
+      await _api.saveDraft(n, _base);
+      if (mounted) setState(() => _conflict = e.theirs);
+    } catch (e) {
+      await _api.saveDraft(n, _base);
+      if (mounted) setState(() => _error = 'Not saved yet: ${friendlyError(e)} Your text is kept on this phone and sent when the server can be reached.');
+    }
   }
 
   void _changed() {
     _dirty = true;
     _save?.cancel();
-    _save = Timer(const Duration(milliseconds: 800), () async {
-      try {
-        await _api.save(n);
-        if (mounted) setState(() => _dirty = false);
-      } catch (e) {
-        if (mounted) setState(() => _error = friendlyError(e));
-      }
-    });
+    if (_conflict == null) _save = Timer(const Duration(milliseconds: 800), _saveNow);
     setState(() {});
+  }
+
+  /// 5.12: leaving with an edit that hasn't reached the server says where it went.
+  Future<void> _leave() async {
+    final stay = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Not saved to your server yet'),
+        content: Text(_conflict != null
+            ? 'This note was changed on another device. If you leave, your version is kept on this phone and saved as a separate copy.'
+            : 'Your changes are kept on this phone and sent the next time the server can be reached.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('Stay')), FilledButton(onPressed: () => Navigator.pop(c, false), child: const Text('Leave'))],
+      ),
+    );
+    if (stay == false && mounted) Navigator.of(context).pop();
   }
 
   Future<void> _attachBytes(String name, Uint8List bytes) async {
@@ -191,6 +298,7 @@ class _NoteEditorState extends State<NoteEditor> {
       final f = await _api.attach(n, name, bytes);
       if (f.isImage) _thumbs[f.id] = bytes;
       _dirty = false;
+      _base = n.updatedAt;
     } catch (e) {
       _error = friendlyError(e);
     }
@@ -226,6 +334,7 @@ class _NoteEditorState extends State<NoteEditor> {
     if (ok != true) return;
     _save?.cancel();
     _dirty = false;
+    await _api.clearDraft(n.id);
     await _api.delete(n);
     if (mounted) Navigator.of(context).pop();
   }
@@ -233,9 +342,15 @@ class _NoteEditorState extends State<NoteEditor> {
   @override
   Widget build(BuildContext context) {
     final p = PaletteScope.of(context);
-    return Scaffold(
+    final unsaved = _dirty && (_error != null || _conflict != null);
+    return PopScope(
+      canPop: !unsaved,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leave();
+      },
+      child: Scaffold(
       appBar: AppBar(
-        title: Text(_dirty ? 'Saving…' : 'Saved', style: TextStyle(fontSize: 14, color: p.muted)),
+        title: Text(unsaved ? 'Not saved yet' : (_dirty ? 'Saving…' : 'Saved'), style: TextStyle(fontSize: 14, color: unsaved ? p.warn : p.muted)),
         actions: [
           IconButton(tooltip: n.pinned ? 'Unpin' : 'Pin', icon: Icon(n.pinned ? Icons.push_pin : Icons.push_pin_outlined), onPressed: () {
             n.pinned = !n.pinned;
@@ -268,7 +383,7 @@ class _NoteEditorState extends State<NoteEditor> {
             }),
         const SizedBox(height: 10),
         for (final i in n.items)
-          Row(children: [
+          Row(key: ValueKey(i.id), children: [
             Checkbox(
                 value: i.done,
                 onChanged: (v) {
@@ -276,8 +391,8 @@ class _NoteEditorState extends State<NoteEditor> {
                   _changed();
                 }),
             Expanded(
-                child: TextFormField(
-                    initialValue: i.text,
+                child: TextField(
+                    controller: _itemField(i),
                     style: TextStyle(decoration: i.done ? TextDecoration.lineThrough : null, color: i.done ? p.muted : null),
                     decoration: const InputDecoration(hintText: 'List item', isDense: true, filled: false, border: InputBorder.none),
                     onChanged: (v) {
@@ -288,6 +403,7 @@ class _NoteEditorState extends State<NoteEditor> {
                 icon: const Icon(Icons.close, size: 18),
                 onPressed: () {
                   n.items.remove(i);
+                  _itemText.remove(i.id)?.dispose();
                   _changed();
                 }),
           ]),
@@ -324,9 +440,25 @@ class _NoteEditorState extends State<NoteEditor> {
           if (_busy) const Padding(padding: EdgeInsets.only(left: 12), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))),
         ]),
         if (_error != null) ErrorText(_error!),
+        // 5.12: a newer version arrived from another device while you were editing.
+        if (_conflict != null)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('This note was changed on ${_conflict!.device.isEmpty ? 'another device' : _conflict!.device} while you were editing.', style: TextStyle(color: p.warn)),
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, children: [
+                  FilledButton(onPressed: () => _saveNow(force: true), child: const Text('Keep mine')),
+                  OutlinedButton(onPressed: () => _useTheirs(_conflict!), child: const Text('Use theirs')),
+                ]),
+              ]),
+            ),
+          ),
         const SizedBox(height: 8),
         Muted('${n.device.isNotEmpty ? 'Last changed on ${n.device} · ' : ''}${agoText(n.updatedAt)}'),
       ]),
+    ),
     );
   }
 }

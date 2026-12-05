@@ -33,12 +33,26 @@ class _TasksTabState extends State<TasksTab> {
   bool _loading = true;
   String _filter = 'active';
   Timer? _timer;
+  bool _shown = true;
+  /// 5.12: tasks with an action on the way (their buttons wait).
+  final Set<String> _busy = {};
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => refresh());
-    _timer = Timer.periodic(const Duration(seconds: 20), (_) => refresh());
+    // 5.12: only while the Tasks tab is on screen.
+    _timer = Timer.periodic(const Duration(seconds: 20), (_) {
+      if (onScreen(this)) refresh();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TabActive.of(context);
+    if (shown && !_shown) refresh();
+    _shown = shown;
   }
 
   @override
@@ -49,12 +63,13 @@ class _TasksTabState extends State<TasksTab> {
 
   Future<void> refresh() async {
     try {
-      final s = await HubScope.of(context).status();
+      // 5.12: up to 100 tasks over the live link (the sync snapshot carries the 40 newest).
+      final all = await HubScope.of(context).tasks();
       final reqs = await _api.requests();
       final tasks = await _api.tasks([for (final r in reqs) if (r.taskId != null) r.taskId!]);
       if (!mounted) return;
       setState(() {
-        _all = [for (final t in (s?['tasks'] ?? const []) as List) t as Map<String, dynamic>];
+        _all = all;
         _requests = reqs;
         _tasks = tasks;
         _error = null;
@@ -70,11 +85,15 @@ class _TasksTabState extends State<TasksTab> {
   }
 
   Future<void> _act(String id, String action) async {
+    if (_busy.contains(id)) return;
+    setState(() => _busy.add(id));
     try {
       await HubScope.of(context).control({'type': 'task', 'action': action, 'id': id});
       if (mounted) toast(context, 'Done.');
     } catch (e) {
       if (mounted) toast(context, friendlyError(e));
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
     }
     await refresh();
   }
@@ -135,14 +154,15 @@ class _TasksTabState extends State<TasksTab> {
                         ),
                       ),
                     ]),
-                    if (t['lastError'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t['lastError']}', style: const TextStyle(color: bad, fontSize: 12))),
+                    if (t['lastError'] != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text('${t['lastError']}', style: TextStyle(color: p.bad, fontSize: 12))),
                     if (t['statusNote'] != null && t['lastError'] == null)
                       Padding(padding: const EdgeInsets.only(top: 4), child: Muted('${t['statusNote']}')),
                     // 5.6 live view: a running task expands into its answer as it's written.
                     if (['running', 'submitting'].contains(t['state']) && t['conversationId'] != null) LiveAnswer(conversationId: t['conversationId'] as String),
-                    Wrap(children: [
+                    Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                       for (final (a, l, icon) in actionsFor((t['state'] ?? '') as String))
-                        TextButton.icon(onPressed: () => _act(t['id'] as String, a), icon: Icon(icon, size: 18), label: Text(l)),
+                        TextButton.icon(onPressed: _busy.contains(t['id']) ? null : () => _act(t['id'] as String, a), icon: Icon(icon, size: 18), label: Text(l)),
+                      if (_busy.contains(t['id'])) const Padding(padding: EdgeInsets.all(8), child: SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))),
                     ]),
                   ]),
                 ),
@@ -214,13 +234,14 @@ class _QueueScreenState extends State<QueueScreen> {
           if (g.available)
             for (final m in g.models) ModelChoice(g.providerId, m.id)
       ];
+      if (!mounted) return;
       setState(() {
         _projects = projects;
         _models = models;
         _project ??= _projects.isEmpty ? null : _projects.first.id;
       });
     } catch (e) {
-      setState(() => _msg = friendlyError(e));
+      if (mounted) setState(() => _msg = friendlyError(e));
     }
   }
 
@@ -235,7 +256,7 @@ class _QueueScreenState extends State<QueueScreen> {
       toast(context, 'Sent to your computer. It runs as soon as it can.');
       Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _msg = friendlyError(e));
+      if (mounted) setState(() => _msg = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -346,8 +367,13 @@ class _TaskDetailState extends State<TaskDetail> {
           const SizedBox(height: 20),
           OutlinedButton(
             onPressed: () async {
-              await _api.withdraw(r.id);
-              if (context.mounted) Navigator.of(context).pop();
+              // 5.12: a failed withdraw says so instead of failing silently.
+              try {
+                await _api.withdraw(r.id);
+                if (context.mounted) Navigator.of(context).pop();
+              } catch (e) {
+                if (context.mounted) toast(context, friendlyError(e));
+              }
             },
             child: const Text('Withdraw (not picked up yet)'),
           ),

@@ -88,12 +88,12 @@ class _StatsTabState extends State<StatsTab> {
             const SectionTitle('This month'),
             tileGrid([
               StatTile('Projected', money(f['projectedUsd'] as num?),
-                  color: f['overBudget'] == true ? bad : null, sub: 'day ${f['daysElapsed'] ?? 0} of ${f['daysInMonth'] ?? 30}'),
+                  color: f['overBudget'] == true ? p.bad : null, sub: 'day ${f['daysElapsed'] ?? 0} of ${f['daysInMonth'] ?? 30}'),
               StatTile('Budget', f['budgetUsd'] == null ? 'None' : money(f['budgetUsd'] as num?), sub: f['overBudget'] == true ? 'On track to go over' : 'On track'),
             ]),
           ],
           tileGrid([
-            StatTile('Saved by local AI', money(sv['savedUsd'] as num?), color: ok,
+            StatTile('Saved by local AI', money(sv['savedUsd'] as num?), color: p.ok,
                 sub: '${compact(((sv['localInputTokens'] ?? 0) as num) + ((sv['localOutputTokens'] ?? 0) as num))} local tokens'),
             StatTile('Subscriptions', '${money(r['subscriptionsMonthlyUsd'] as num?)}/mo'),
           ]),

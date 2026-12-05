@@ -16,6 +16,9 @@ import 'ui.dart';
 import 'phone_tools.dart';
 import 'offline_ai.dart';
 
+/// 5.12: the firewall's explanation from a PRIVACY_CONSENT_REQUIRED error (pure, for tests).
+String privacyDetail(String error) => error.replaceFirst(RegExp(r'^.*PRIVACY_CONSENT_REQUIRED:\s*', dotAll: true), '').trim();
+
 class ChatTab extends StatefulWidget {
   const ChatTab({super.key});
   @override
@@ -59,6 +62,20 @@ class _ChatTabState extends State<ChatTab> {
   void _open(Map<String, dynamic>? c) =>
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => ChatScreen(conversation: c))).then((_) => _load());
 
+  Future<void> _deletePhoneChat(Map<String, dynamic> c) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Delete this chat?'),
+        content: const Text('It is removed from this phone. Phone AI chats are not stored anywhere else.'),
+        actions: [TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')), FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete'))],
+      ),
+    );
+    if (ok != true) return;
+    await PhoneChats.delete(c['id'] as String);
+    await _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final q = _search.text.toLowerCase();
@@ -84,6 +101,10 @@ class _ChatTabState extends State<ChatTab> {
                 title: Text((c['title'] ?? 'Chat') as String, maxLines: 1, overflow: TextOverflow.ellipsis),
                 subtitle: Text('${(c['folder'] ?? '') != '' ? '📁 ${c['folder']} · ' : ''}${providerLabel((c['providerId'] ?? '') as String)} · ${c['model'] ?? ''} · ${agoText((c['updatedAt'] ?? 0) as int)}',
                     maxLines: 1, overflow: TextOverflow.ellipsis),
+                // 5.12: phone AI chats live only on this phone, so they can be deleted here.
+                trailing: PhoneChats.isPhone(c['id'] as String?)
+                    ? IconButton(tooltip: 'Delete this chat', icon: const Icon(Icons.delete_outline), onPressed: () => _deletePhoneChat(c))
+                    : null,
                 onTap: () => _open(c),
               ),
             ),
@@ -186,8 +207,22 @@ class _ChatScreenState extends State<ChatScreen> {
     PhoneAi.installed().then((r) {
       if (mounted) setState(() => _phoneReady = r);
     });
+    // 5.12: a chat opened by id (handed off from the PC) continues on its own model.
+    if (_provider == null && _conv != null && !PhoneChats.isPhone(_conv)) {
+      try {
+        final c = (await HubScope.of(context).conversations()).where((c) => c['id'] == _conv).firstOrNull;
+        if (mounted && c != null && '${c['providerId'] ?? ''}'.isNotEmpty && '${c['model'] ?? ''}'.isNotEmpty) {
+          setState(() {
+            _provider = c['providerId'] as String;
+            _model = c['model'] as String;
+            _projectId ??= c['projectId'] as String?;
+          });
+        }
+      } catch (_) {}
+    }
     if (_provider == null) {
       final p = await SharedPreferences.getInstance();
+      if (!mounted) return;
       setState(() {
         _provider = p.getString('chat.provider');
         _model = p.getString('chat.model');
@@ -229,10 +264,20 @@ class _ChatScreenState extends State<ChatScreen> {
       showDragHandle: true,
       builder: (_) => const FractionallySizedBox(heightFactor: 0.85, child: ModelPicker()),
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
+    // 5.12: phone AI chats stay on the phone and PC chats on the PC, so crossing over starts a new chat.
+    final crossing = _conv != null && PhoneChats.isPhone(_conv) != (picked.$1 == PhoneAi.providerId);
+    if (crossing) {
+      toast(context, picked.$1 == PhoneAi.providerId ? 'Phone AI chats stay on this phone, so this starts a new chat.' : 'Your PC can\'t continue a phone AI chat, so this starts a new chat.');
+    }
     setState(() {
       _provider = picked.$1;
       _model = picked.$2;
+      if (crossing) {
+        _conv = null;
+        _msgs = [];
+        _error = null;
+      }
     });
     final p = await SharedPreferences.getInstance();
     await p.setString('chat.provider', picked.$1);
@@ -260,12 +305,29 @@ class _ChatScreenState extends State<ChatScreen> {
       _photosSent = _photos.length;
     });
     _toEnd();
+    // 5.12: through the sync server only the first photo travels; say so instead of dropping them silently.
+    if (!hub.live && _photos.length > 1) toast(context, 'Through the sync server only the first photo is sent. Use the live link to send all of them.');
     final done = Completer<void>();
     final phone = await phoneContext();
-    _sub = hub.chat(conversationId: _conv, projectId: _projectId, providerId: _provider!, model: _model!, text: text, privacy: privacy, web: _web, images: List.of(_photos), phone: phone).listen(
+    // 5.12: the privacy firewall's question. Asked after this send ends, so the photos are still here for the retry.
+    String? consent;
+    _sub = hub
+        .chat(
+            conversationId: PhoneChats.isPhone(_conv) ? null : _conv,
+            projectId: _projectId,
+            providerId: _provider!,
+            model: _model!,
+            text: text,
+            privacy: privacy,
+            web: _web,
+            images: List.of(_photos),
+            phone: phone)
+        .listen(
       (u) {
         if (u.error != null && u.error!.contains('PRIVACY_CONSENT_REQUIRED')) {
-          _askPrivacy(text, u.error!.replaceFirst(RegExp(r'^.*PRIVACY_CONSENT_REQUIRED:s*'), ''));
+          consent = privacyDetail(u.error!);
+          setState(() => _conv = u.conversationId ?? _conv);
+          if (!done.isCompleted) done.complete();
           return;
         }
         setState(() {
@@ -278,7 +340,7 @@ class _ChatScreenState extends State<ChatScreen> {
       onError: (Object e) {
         final s = e.toString();
         if (s.contains('PRIVACY_CONSENT_REQUIRED')) {
-          _askPrivacy(text, s.replaceFirst(RegExp(r'^.*PRIVACY_CONSENT_REQUIRED:\s*'), ''));
+          consent = privacyDetail(s);
         } else {
           setState(() => _error = friendlyError(e));
         }
@@ -290,8 +352,19 @@ class _ChatScreenState extends State<ChatScreen> {
       cancelOnError: true,
     );
     await done.future;
-    if (_error == null && _photosSent > 0 && mounted) setState(() => _photos.clear());
+    await _sub?.cancel();
     if (!mounted) return;
+    final ask = consent;
+    if (ask != null) {
+      setState(() {
+        _sending = false;
+        _reply = '';
+      });
+      await _askPrivacy(text, ask);
+      return;
+    }
+    // Photos stay attached until a send works.
+    if (_error == null && _photosSent > 0) setState(() => _photos.clear());
     setState(() => _sending = false);
     await _loadMessages();
     if (mounted) setState(() => _reply = '');
@@ -334,6 +407,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _sending = false;
       _reply = '';
     });
+    // 5.12: never under a PC chat's id (PhoneChats.save starts a new phone chat then).
     if (save) _conv = await PhoneChats.save(_conv, _msgs);
     _toEnd();
   }
@@ -476,7 +550,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     child: IconButton(
                       tooltip: 'Hold to send a voice message',
                       onPressed: () => toast(context, "Hold the mic and speak; let go to send it to your PC's AI."),
-                      icon: Icon(_listening ? Icons.mic : Icons.mic_none, color: _listening ? bad : p.muted),
+                      icon: Icon(_listening ? Icons.mic : Icons.mic_none, color: _listening ? p.bad : p.muted),
                     ),
                   ),
                   IconButton.filled(onPressed: _sending ? null : () => _send(), icon: const Icon(Icons.arrow_upward)),
@@ -507,7 +581,7 @@ class Bubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: mine ? p.accentDeep.withValues(alpha: 0.35) : p.panel,
           borderRadius: BorderRadius.circular(14),
-          border: err ? Border.all(color: bad) : null,
+          border: err ? Border.all(color: p.bad) : null,
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           SelectableText(

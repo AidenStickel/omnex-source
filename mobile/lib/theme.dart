@@ -13,6 +13,14 @@ const ok = Color(0xFF7CE38B);
 const warn = Color(0xFFFFC66D);
 const bad = Color(0xFFFF8A80);
 
+/// 5.12: status colors that stay readable on the Light look (the pastel ones are for dark backgrounds).
+extension StatusColors on OmnexPalette {
+  bool get _light => brightness == Brightness.light;
+  Color get ok => _light ? const Color(0xFF1B7A35) : const Color(0xFF7CE38B);
+  Color get warn => _light ? const Color(0xFF8A5A00) : const Color(0xFFFFC66D);
+  Color get bad => _light ? const Color(0xFFB3261E) : const Color(0xFFFF8A80);
+}
+
 const palettes = <String, OmnexPalette>{
   // 5.5: new looks 1-3 (Mica Violet is the default for new installs).
   'mica': OmnexPalette('mica', 'Mica Violet', Brightness.dark, Color(0xFF1F1D24), Color(0xFF2A2830), Color(0xFFB794FF), Color(0xFF9D6BFF),
