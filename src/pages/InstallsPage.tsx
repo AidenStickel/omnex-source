@@ -6,7 +6,11 @@ import { invoke } from "@tauri-apps/api/core";
 import { ProviderIcon } from "../components/ProviderIcon";
 import { errorText, NAVIGATE } from "../lib/api";
 import { CATEGORIES, INSTALLS, LEVELS, type Category, type InstallInfo, type Level } from "../lib/installCatalog";
+import { openServer, type ServerTab } from "../lib/server";
 import "../connections.css";
+
+/** 5.12: catalog items whose page is a Server tab. */
+const SERVER_TAB: Record<string, ServerTab> = { docker: "docker", tailscale: "tailscale", "omnex-mobile": "devices" };
 
 type Status = { id: string; installed: boolean | null; running: boolean | null; version: string | null; path: string | null; detail: string | null; applies: boolean };
 type Tone = "ok" | "warn" | "muted";
@@ -64,7 +68,10 @@ export function InstallsPage() {
   );
 
   const go = (page: string) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: page }));
-  const openPage = (id: string) => void invoke("installs_open", { id }).catch((e) => setError(errorText(e)));
+  const openSite = (id: string) => void invoke("installs_open", { id }).catch((e) => setError(errorText(e)));
+  // 5.12: Docker and Tailscale install in one click on the Server page; Get goes there. Others open the maker's page.
+  const openPage = (id: string) => (id in SERVER_TAB && id !== "omnex-mobile" ? openServer(SERVER_TAB[id]) : openSite(id));
+  const goPage = (i: InstallInfo) => (i.page?.id === "server" && SERVER_TAB[i.id] ? openServer(SERVER_TAB[i.id]) : go(i.page!.id));
   const copy = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -87,7 +94,7 @@ export function InstallsPage() {
 
   const action = (i: InstallInfo, primary = false) => {
     if (!applies(i)) return null;
-    if (installed(i)) return i.page ? <button className="btn btn-sm" onClick={() => go(i.page!.id)}>Open</button> : <button className="btn btn-sm" onClick={() => setDetail(i.id)}>Details</button>;
+    if (installed(i)) return i.page ? <button className="btn btn-sm" onClick={() => goPage(i)}>Open</button> : <button className="btn btn-sm" onClick={() => setDetail(i.id)}>Details</button>;
     if (status[i.id]?.installed === null) return <button className="btn btn-sm" onClick={() => setDetail(i.id)}>Details</button>;
     return <button className={"btn btn-sm" + (primary ? " btn-primary" : "")} onClick={() => openPage(i.id)}>Get</button>;
   };
@@ -156,7 +163,7 @@ export function InstallsPage() {
         <div className="row">
           <button className="link-btn" onClick={() => setDetail(null)}>← Back to Installs</button>
           <span className="grow" />
-          <button className="btn btn-sm" onClick={() => openPage(shown.id)}>Official download page ↗</button>
+          <button className="btn btn-sm" onClick={() => openSite(shown.id)}>Official download page ↗</button>
         </div>
         {error && <div className="alert alert-error" role="alert">{error}</div>}
         <div className="hf-hero">
@@ -173,7 +180,7 @@ export function InstallsPage() {
               <span className={`ins-st tone-${st.tone}`}>{st.text}</span>
               {s?.version && <span className="muted small mono">v{s.version}</span>}
               <span className="grow" />
-              {shown.page && <button className={"btn" + (installed(shown) ? " btn-primary" : "")} onClick={() => go(shown.page!.id)}>{shown.page.label}</button>}
+              {shown.page && <button className={"btn" + (installed(shown) ? " btn-primary" : "")} onClick={() => goPage(shown)}>{shown.page.label}</button>}
               {!installed(shown) && applies(shown) && s?.installed !== null && <button className="btn btn-primary" onClick={() => openPage(shown.id)}>Get {shown.name}</button>}
             </div>
           </div>
@@ -251,7 +258,7 @@ export function InstallsPage() {
             <div className="grow">
               <span className="chip static">✓ All set</span>
               <h2 className="hf-title big">Everything that applies here is installed</h2>
-              <p className="muted ins-about">Omnex only checks what's on this computer; it never downloads or installs anything itself. After you install something new, press Check again.</p>
+              <p className="muted ins-about">Omnex checks what's on this computer. Docker and Tailscale install from the Server page; everything else installs from its maker's page. After you install something new, press Check again.</p>
             </div>
             {stats([[String(done), "installed"], [String(counted.filter((i) => i.service && status[i.id]?.running).length), "running"]])}
           </div>
@@ -285,7 +292,7 @@ export function InstallsPage() {
           );
         })
       )}
-      <p className="muted small">Omnex only checks what's on this computer; it never downloads or installs anything itself. Get opens each maker's official page.</p>
+      <p className="muted small">Omnex checks what's on this computer. Get installs Docker and Tailscale from the Server page (you approve it there) and opens each other maker's official page.</p>
     </div>
   );
 }

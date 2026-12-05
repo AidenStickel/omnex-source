@@ -2,8 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { Intro } from "./components/Intro";
 import { UpdateDialog } from "./components/UpdateDialog";
-import { allNav, Sidebar, TopNav, type NavProps, type Page } from "./components/Sidebar";
-import { WorkbenchShell } from "./components/WorkbenchShell";
+import { allNav, Sidebar, type NavProps, type Page } from "./components/Sidebar";
 import { layoutFor } from "./lib/layout";
 import { useSettings } from "./lib/settings";
 import { center, NAVIGATE, requestOpenConversation } from "./lib/api";
@@ -424,13 +423,8 @@ export default function App() {
         />
       )}
       <div className={`app layout-${layout}` + (ownPanel ? " own-panel" : "") + (railNow && (layout === "sidebar" || layout === "rail") ? " menu-collapsed" : "") + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
-        {layout === "topbar" ? (
-          <TopNav {...navProps} />
-        ) : layout === "ide" ? (
-          <WorkbenchShell {...navProps} />
-        ) : ownPanel ? null : (
-          <Sidebar {...navProps} variant={railNow ? "rail" : "full"} onToggleCollapse={layout === "sidebar" || layout === "rail" ? toggleMenu : undefined} />
-        )}
+        {/* 5.12: Carbon Pro and Light both use the sidebar/rail shell (the top bar and IDE shells were removed). */}
+        {ownPanel ? null : <Sidebar {...navProps} variant={railNow ? "rail" : "full"} onToggleCollapse={toggleMenu} />}
         <main className={"content" + (BANNER_PAGES.includes(page) ? " banner-on" : "")}>
           {/* 5.7 (N123): shown while a switched version runs on its test data. */}
           <TestCopyBanner />

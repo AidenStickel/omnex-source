@@ -22,28 +22,11 @@ import { LiveSyncSettings } from "../components/LiveSync";
 import { ServerLookSettings } from "../components/server/ServerLookSettings";
 import { openServer, type ServerTab } from "../lib/server";
 
-/** Custom Themes (27). Bento comes from the design directions (#10). Orbit and Synthwave Command were removed in 5.6.9;
- *  5.7.1 replaced Aurora Glass with Carbon Pro (the default). */
-const ALL_THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: string[] }[] = [
+/** 5.9: Carbon Pro (the default) and Light are the only themes. 5.12: the removed theme cards are gone. */
+const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: string[] }[] = [
   { id: "carbon", name: "Carbon Pro", note: "Default · flat charcoal, line icons, quiet color", bg: "linear-gradient(90deg, #141414 0 30%, #111111 30%)", dots: ["#8b5cf6", "#262626", "#ededed"] },
-  { id: "mica", name: "Mica Violet", note: "New look #1 · Windows 11 Fluent", bg: "radial-gradient(120% 80% at 0% 0%, #2b2436, #1f1d24 60%)", dots: ["#b794ff", "#34313b", "#f3f2f6"] },
-  { id: "graphite", name: "Graphite Pro", note: "New look #2 · dense pro tool", bg: "#17181b", dots: ["#8b5cf6", "#26282d", "#e6e6ea"] },
-  { id: "sand", name: "Sand & Ink", note: "New look #3 · warm paper, plum ink", bg: "#f4efe6", dots: ["#5b2a86", "#efe7da", "#2b1d3a"] },
-  { id: "dark", name: "Omnex Dark", note: "Classic", bg: "#0f0d17", dots: ["#8b3df0", "#b384f8", "#ece9f6"] },
   { id: "light", name: "Light", note: "Bright", bg: "#f6f4fb", dots: ["#7a2be0", "#9a5cf0", "#1c1530"] },
-  { id: "oled", name: "OLED Black", note: "Pure black", bg: "#000000", dots: ["#8b3df0", "#b384f8", "#ece9f6"] },
-  { id: "bento", name: "Bento Board", note: "Design #10 · tiles + lime", bg: "#0e0e10", dots: ["#c6f432", "#ff7a1a", "#5b8cff"] },
-  {
-    id: "workbench",
-    name: "Workbench",
-    note: "Layout #22 · IDE dark, bottom panel",
-    bg: "linear-gradient(180deg, #252526 0 22%, #1e1e1e 22% 91%, #007acc 91%)",
-    dots: ["#007acc", "#264f78", "#d4d4d4"],
-  },
 ];
-
-/** 5.9: Carbon Pro and Light only. */
-const THEME_CARDS = ALL_THEME_CARDS.filter((t) => t.id === "carbon" || t.id === "light");
 
 /** 5.8 (N53): one About you profile sent to every AI (Claude, ChatGPT, local), off per chat or in temporary chats. */
 function AboutYouCard() {
@@ -474,8 +457,8 @@ function BackupsCard() {
     <div className="card">
       <h3>Backups</h3>
       <p className="muted small">
-        Omnex copies its database once a day when it starts and keeps the newest 7 copies. API keys stay in Windows Credential
-        Manager and are not in backups. To restore, close Omnex and replace omnex.db in the data folder with a backup copy.
+        Omnex copies its database once a day when it starts and keeps the newest 7 copies. API keys stay in this computer's secure key store (Windows Credential Manager or the macOS Keychain)
+        and are not in backups. To restore, close Omnex and replace omnex.db in the data folder with a backup copy.
       </p>
       <div className="row">
         <button
@@ -507,7 +490,7 @@ interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: st
 /** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
 const SETTINGS_GROUPS: SettingsGroupDef[] = [
   { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "About you, mode, workflow autonomy, push-to-talk, desktop and folder access", keywords: "about you profile personal instructions custom instructions simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
-  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, logo animation, display and intro", keywords: "chat code layout look menu button split panel icon launcher sidebar environments server page look tabbed console section rail one page status wall service explorer theme carbon pro dark light oled mica graphite sand bento workbench colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
+  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, logo animation, display and intro", keywords: "chat code layout look menu button split panel icon launcher sidebar environments server page look tabbed console section rail one page status wall service explorer theme carbon pro dark light colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
   { id: "account", icon: "👤", color: "#5eead4", title: "Account & sync", summary: "Omnex account, cloud sync, API keys and this computer's backups (the server moved to the Server page)", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker tailscale private server backups restore export import moved server page" },
   { id: "sync", icon: "⇅", color: "#a5b4fc", title: "Live sync", summary: "Claude and ChatGPT chats, Claude Code and Codex sessions, synced into Omnex as they happen", keywords: "live sync claude chatgpt claude.ai chatgpt.com conversations chats sessions claude code codex browser extension import carry over continue sync now last sync badge" },
   { id: "privacy", icon: "🛡", color: "#34d399", title: "Privacy & spending", summary: "Privacy firewall, offline switch, monthly budget and prices", keywords: "privacy firewall sensitive data offline local only switch budget spending cost money monthly limit price overrides dollars" },
@@ -616,7 +599,7 @@ function PushToTalkCard() {
   return (
     <div className="card">
       <h3>Push-to-talk</h3>
-      <p className="muted small">Hold 🎙 in the chat box, speak, and let go: your words are typed into the message. Omnex never reads anything aloud.</p>
+      <p className="muted small">Hold 🎙 in the chat box, speak, and let go: your words are typed into the message. Push-to-talk only types; Read aloud and Voice mode in the chat are separate and only speak when you ask.</p>
       <label className="row toggle">
         <input type="radio" name="speech" checked={s?.engine !== "cloud"} onChange={() => setEngine("local")} />
         <span>
@@ -750,7 +733,7 @@ export function SettingsPage(props: {
         <h3>Mode</h3>
         <label className="row toggle">
           <input type="checkbox" checked={settings.advancedMode} onChange={(e) => void set("advancedMode", e.target.checked)} />
-          Advanced mode: show every page (like Developer), the chat side panel, more detail and diagnostics
+          Advanced mode: show every page (like Developer), more detail and diagnostics
         </label>
         <p className="muted small">Off: a simpler, more compact Omnex with the essentials. Applies to this computer only. Shortcut: Ctrl+Shift+A.</p>
       </div>

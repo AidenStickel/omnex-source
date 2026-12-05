@@ -1,21 +1,11 @@
 import type { Theme } from "./settings";
 
-/** App shell per theme, matching the design directions:
- *  carbon → floating menu that collapses to an icon rail (#2), bento → top bar with pills (#10),
- *  workbench → IDE shell with bottom panel (layout #22); everything else → classic sidebar. */
+/** App shell per theme: Carbon Pro → menu that collapses to an icon rail; Light → classic sidebar.
+ *  5.12: "topbar" and "ide" stay in the type for older checks but are never returned (Bento and Workbench were removed). */
 export type Layout = "sidebar" | "rail" | "topbar" | "ide";
 
 export function layoutFor(theme: Theme): Layout {
-  switch (theme) {
-    case "carbon":
-      return "rail";
-    case "bento":
-      return "topbar";
-    case "workbench":
-      return "ide";
-    default:
-      return "sidebar";
-  }
+  return theme === "carbon" ? "rail" : "sidebar";
 }
 
 export function relTime(ms: number): string {

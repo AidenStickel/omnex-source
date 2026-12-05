@@ -139,7 +139,7 @@ const CATALOG: InstallInfo[] = [
     about: "The Android companion app signs in to your Omnex account and sends prompts to your computer, which runs them as automation tasks, after a usage limit resets if needed. Answers and usage show up on the phone.",
     unlocks: ["Queue prompts from anywhere", "See task status and read answers on your phone", "See which AIs are out of usage and when they reset"],
     steps: ["On your phone, open the latest Omnex release page and download Omnex-Mobile.apk.", "Allow installing from your browser when Android asks, then install.", "Install Tailscale on the phone and turn it on.", "Open Omnex and sign in with your Omnex account.", "On this computer: Server → Phone and PCs → turn on \"Run prompts from my phone on this computer\"."],
-    page: { id: "settings", label: "Open Omnex Mobile settings" },
+    page: { id: "server", label: "Open Server → Phone and PCs" },
     tip: "Automation must be on and global dry run off on the host computer, or phone prompts wait without being sent.",
   },
 ];

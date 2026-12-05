@@ -263,7 +263,7 @@ export const TOUR: TourStep[] = [
   {
     id: "developer",
     title: "Developer",
-    body: "Developer Studio edits code in folders you allow, shows every change as a diff before saving, and runs Git, tests and AI code review. GitHub & skills browses your repositories.",
+    body: "Developer Studio edits code in folders you allow, shows every change as a diff before saving, and runs Git, commands, tests and AI code review.",
     page: "studio",
     target: nav("Developer"),
     advanced: true,
@@ -271,7 +271,7 @@ export const TOUR: TourStep[] = [
   {
     id: "settings",
     title: "Settings",
-    body: "Everything is in tabs: General, Appearance (11 themes), Account & Server, Privacy & Spending, Mobile & Devices, and Advanced.",
+    body: "Settings are groups you open with a click, with a search box: General, Appearance (Carbon Pro or Light, and the Chat and Code looks), Account & sync, Live sync, Privacy & spending, Updates & about, and Data. Your server, phone and other PCs live on the Server page.",
     page: "settings",
     target: nav("Settings"),
   },
@@ -279,19 +279,19 @@ export const TOUR: TourStep[] = [
     id: "devices",
     title: "Your devices and updates",
     body: "Omnex updates itself from GitHub (every update is signature-checked). Server → Phone and PCs lists every device on your account and can update all of them to the same version in one click.",
-    page: "settings",
-    target: '[role="tab"]',
+    page: "server",
+    target: nav("Server"),
   },
   {
     id: "phone",
     title: "Omnex Mobile",
-    body: "The Android app chats with your PC's models, shows every statistic, controls tasks and your PC, and sends push alerts. Turn it on in Settings → Mobile & Devices.",
-    page: "settings",
+    body: "The Android app chats with your PC's models, shows every statistic, controls tasks and your PC, and sends push alerts. Turn it on in Server → Phone and PCs.",
+    page: "server",
   },
   {
     id: "advanced",
     title: "Simple and Advanced mode",
-    body: "Simple mode shows the essentials. Advanced adds Messages, Developer, a chat side panel with limits and your queue, more detail, and diagnostics. Switch here or press Ctrl+Shift+A. Each device chooses its own.",
+    body: "Simple mode shows the essentials. Advanced adds Developer Studio, the Advanced settings (Multi-AI defaults and diagnostics) and more detail. Switch here or press Ctrl+Shift+A. Each device chooses its own.",
     target: '[aria-label="Advanced mode"]',
   },
   {
