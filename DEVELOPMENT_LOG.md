@@ -1,3 +1,15 @@
+## 2026-12-05 — 5.12.0 "Massive Hotfix Update" built, not published yet (Claude account 1)
+
+- Owner: "Yes, fix everything" for the 317 audit findings, then named the release "Massive Hotfix Update". Rules: docs/audit-5.12/FIX-SPEC.md.
+- Eight fixers (core+automated, browser, usage-automation, shell-ui, chat-core incl. UI-05, code incl. MOB-14, server-sync, mobile) each worked in .claude/worktrees/agent-<id> with a shared Cargo target (N:CodingStuffomnex-fix-target); the run was paused once at the owner's request and resumed. Records: docs/audit-5.12/fixes/*.json.
+- Result (unique findings): 291 fixed, 24 partial, 1 needs-owner (MOB-18, real phone), 1 deferred (AUTO-05 pedantic clippy). Every partial is in KNOWN_BUGS.md or docs/Omnex_5.12_Massive_Hotfix_Update.pdf (91 pages; generator docs/audit-5.12/build-fixes.mjs).
+- Merge: branch fix/5.12 (worktree N:CodingStuffomnex-fix-512), 6 conflicts resolved keeping both sides (backup.rs per-computer time + hourly check; versions.rs version_dir + signature check + test-entry cleanup; CommandPalette; Settings backup text; chrome engine stop_all with read()/live(); NotificationCenter both listeners); 2 cross-branch errors fixed (pdf.js 6 loadingTask.destroy in the kept-loaded reader; storage test passes the new edit confirmation). Fast-forwarded main.
+- New dependencies: tauri-plugin-single-instance, rfd 0.17, minisign-verify 0.3; image (png only); serde_json preserve_order; npm pdfjs-dist 6, jspdf 4 + overrides. Release-script change: publish-staged.ps1 and publish-mac.ps1 now sign portable copies (first real run is the 5.12 publish).
+- Checks on the merged code: cargo test 528 passed (10 ignored); clippy --all-targets clean; npm run build; node --test tests/ui 10/10; flutter analyze clean; flutter test 63; extension node --check. Live on a test copy (OMNEX_DATA_DIR, port 1430, CDP 9333): 12/12 (settings_get_all, deleted doc stays deleted, 33 pages open, roadmap shows 5.12, Ctrl+R/F5 keep state, PDF reader on pdf.js 6); its one React key warning (Analytics heatmap) fixed.
+- Owner decisions open: USE-33 Fully automatic removed, USE-29 30-day cleanup, CORE-24 SmartScreen, CHAT-27 WebView2 WebRTC flag, CHAT-29 jpeg feature, CODE-37 windows-sys, CORE-19 tokens.
+- Not verified live: real phone, real Codex, the extension in real Chrome, Discard closing a PR, server scripts (backup/restore/ntfy), the first signed publish, a real AI reply (Retry).
+- Also: owner's comparison asked (Omnex 7.7 / Claude 7.5 / ChatGPT 7.9 averages; next: phone without PC, realtime voice, smoke tests, crash log, first-run wizard). REA 7.0.0 installed for Claude Code; offline backup in DocumentsREA-Backup.
+
 ## 2026-12-05 — Release 5.11.1 "Easier extension install" published, Windows first (Claude account 1)
 
 - Owner: "When pressing the install button for omnex extension it only opens new chrome tab, nothing shows up", then "Yes, publish 5.11.1". Install had copied the extension to %APPDATA%\com.omnex.app\chrome\extension and registered com.omnex.bridge for Chrome (checked read-only); Chrome just refuses chrome://extensions from another program.
