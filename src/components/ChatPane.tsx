@@ -51,6 +51,7 @@ import { GlassRing } from "./GlassRing";
 import { setPaneInfo } from "../lib/chatShared";
 import { useGreeting } from "../lib/greeting";
 import { PrivacyDialog } from "./PrivacyDialog";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { multi, MULTI_KEYS, type Persona, type Target } from "../lib/multi";
 import { setActiveProject } from "./Rotation";
 import { OriginTag, SyncedChatBar, syncSource } from "./LiveSync";
@@ -222,7 +223,7 @@ export interface PaneActions {
 function Reasoning({ text, live }: { text: string; live: boolean }) {
   const [open, setOpen] = useState<boolean | null>(null);
   const isOpen = open ?? live;
-  const words = text.trim().split(/s+/).length;
+  const words = text.trim().split(/\s+/).length;
   return (
     <details className={"reasoning" + (live ? " live" : "")} open={isOpen} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
       <summary>{live ? "Thinking…" : `Thought process (${words} word${words === 1 ? "" : "s"})`}</summary>
@@ -247,6 +248,14 @@ function AttachThumb({ id, big, alt }: { id: string; big?: boolean; alt?: string
 /** 5.9: "make an image" typed into a text chat (pure, for tests). */
 export function wantsImage(text: string): boolean {
   return /\b(make|create|generate|draw|paint|design|render)\b[^.?!]{0,40}\b(image|picture|photo|drawing|illustration|logo|icon|wallpaper|art)\b/i.test(text);
+}
+
+/** 5.12 (CHAT-10): only a plain picture request goes straight to the image engine: it starts with the verb
+ *  and names nothing that sounds like code ("generate an icon component in React" stays with the chat AI).
+ *  Anything else that looks like a picture request shows a "Make it as a picture" button instead (pure). */
+export function autoRoutesImage(text: string): boolean {
+  const t = text.trim();
+  return wantsImage(t) && /^(please\s+)?(make|create|generate|draw|paint|design|render)\b/i.test(t) && !/\b(component|react|vue|svelte|code|function|class|css|html|svg|script|app|website|web ?page|ui|button|api|json)\b/i.test(t);
 }
 
 /** 5.9: full-size image viewer for chat images (opened by openLightbox). */
@@ -299,7 +308,8 @@ export function ChatPane(props: {
   // 5.11: a chat synced from claude.ai / ChatGPT (or Claude Code / Codex): each message shows where it was written.
   const synced = !!syncSource(conv);
   useEffect(() => {
-    if (!conversationId) return;
+    // 5.12 (CHAT-40): a new chat starts with Code & files off (it no longer inherits the last chat's).
+    if (!conversationId) return void (busyRef.current || setRunnerOnState(false));
     api.settingsAll().then((s) => setRunnerOnState(s[`runner.on.${conversationId}`] === "1")).catch(() => {});
   }, [conversationId]);
   const toggleRunner = () => {
@@ -362,11 +372,15 @@ export function ChatPane(props: {
   const [dropping, setDropping] = useState(false);
   const focusedRef = useRef(props.focused);
   focusedRef.current = props.focused;
+  const sectionRef = useRef<HTMLElement>(null);
   useEffect(() => {
     let un: (() => void) | null = null;
     getCurrentWebview()
       .onDragDropEvent((e) => {
-        if (!focusedRef.current) return;
+        // 5.12 (UI-05): AI Chat stays mounted on every page; a file dropped on Notes or Documents must not
+        // also land in the hidden chat's composer.
+        const el = sectionRef.current;
+        if (!focusedRef.current || !el || el.offsetParent === null || el.closest("[hidden]")) return;
         const p = e.payload;
         if (p.type === "over" || p.type === "enter") setDropping(true);
         else if (p.type === "leave") setDropping(false);
@@ -452,7 +466,9 @@ export function ChatPane(props: {
     lastActive.current = Date.now();
     void automation.userActive(conversationId).catch(() => {});
   }, [conversationId]);
-  const [consent, setConsent] = useState<{ pf: Preflight; regenerate: boolean } | null>(null);
+  const [consent, setConsent] = useState<{ pf: Preflight; regenerate: boolean; target?: Target } | null>(null);
+  // 5.12 (CHAT-01): an edit that would also remove later messages waits for this confirmation.
+  const [editConfirm, setEditConfirm] = useState<{ id: string; text: string; removed: number } | null>(null);
   const [lastPf, setLastPf] = useState<Preflight | null>(null);
   const [showSummary, setShowSummary] = useState(false);
   const [sharing, setSharing] = useState(false);
@@ -491,8 +507,20 @@ export function ChatPane(props: {
   const streamMsgId = useRef<string | null>(null);
   const streamIdRef = useRef<string | null>(null);
   const busyRef = useRef(false);
+  // 5.12 (CHAT-03): the live view belongs to one conversation. Opening another chat mid-answer detaches it
+  // (the answer keeps streaming into its own chat in the background); events of a detached send are ignored.
+  const genRef = useRef(0);
+  const ownSelect = useRef<string | null>(null);
+  const selectOwn = (id: string) => {
+    ownSelect.current = id;
+    props.onSelect(id);
+  };
+  // 5.12 (CHAT-21): research (web or deep) runs before the stream starts; this id stops it.
+  const researchIdRef = useRef<string | null>(null);
+  const [researching, setResearching] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
 
+  const pendingReload = useRef(false);
   const reload = useCallback(() => {
     if (!conversationId || busyRef.current) return;
     api.messages(conversationId).then(setMessages).catch((e) => setError(errorText(e)));
@@ -501,21 +529,46 @@ export function ChatPane(props: {
 
   // Load history when the conversation changes.
   useEffect(() => {
+    const own = conversationId !== null && conversationId === ownSelect.current;
+    ownSelect.current = null;
     // A conversation this pane just created mid-send keeps its notices and meter.
-    if (busyRef.current) return;
+    if (busyRef.current && own) return;
+    if (busyRef.current) {
+      // 5.12 (CHAT-03): another chat was opened mid-answer; stop showing this one's stream here.
+      genRef.current += 1;
+      streamMsgId.current = null;
+      streamIdRef.current = null;
+      researchIdRef.current = null;
+      busyRef.current = false;
+      pendingReload.current = false;
+      setStreamId(null);
+      setSending(false);
+      setResearching(false);
+    }
+    const dropped = own ? 0 : queued.length + offlineQ.length;
+    if (!own) {
+      // Queued and waiting messages were typed for the chat you left; they never go to this one.
+      setQueued([]);
+      setOfflineQ([]);
+      // 5.12 (CHAT-09): research and image modes don't carry over to another chat.
+      setWebOn(false);
+      setDeepOn(false);
+      setImageOn(false);
+    }
     setError(null);
     setNotice(null);
     setLastPf(null);
     setVerView({});
     setEditing(null);
     setArtifactKey(null);
+    if (dropped > 0) setNotice(`${dropped} queued message${dropped === 1 ? " was" : "s were"} cleared: they were typed for the chat you left.`);
     if (!conversationId) {
       setMessages([]);
       setVersions([]);
       return;
     }
     reload();
-  }, [conversationId, reload]);
+  }, [conversationId, reload]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 5.8: versions change when an answer finishes (Retry keeps the old one).
   useEffect(() => {
@@ -538,7 +591,6 @@ export function ChatPane(props: {
 
   // Changes from other windows, automation or live sync (5.11). While an answer streams here, the
   // reload waits until it finishes, so the streaming text isn't replaced mid-answer.
-  const pendingReload = useRef(false);
   useEffect(() => {
     const un = onConversationUpdated((id) => {
       if (id !== conversationId) return;
@@ -561,6 +613,8 @@ export function ChatPane(props: {
     const un = onConversationsChanged(({ deletedIds }) => {
       if (conversationId && deletedIds?.includes(conversationId)) {
         if (streamIdRef.current) void api.chatCancel(streamIdRef.current);
+        if (researchIdRef.current) void api.chatCancel(researchIdRef.current);
+        genRef.current += 1;
         streamIdRef.current = null;
         streamMsgId.current = null;
         busyRef.current = false;
@@ -725,7 +779,7 @@ export function ChatPane(props: {
     const rewrite = (op: string, text: string, lang?: string) => {
       if (!text) { setNotice(`Type the text after ${p.cmd}.`); return; }
       setNotice("Working on it…");
-      void textTool(op, text, providerId, model, lang).then((t) => { setInput(t); setNotice(null); }).catch((e) => setNotice(errorText(e)));
+      void textTool(op, text, providerId, model, lang, conversationId).then((t) => { setInput(t); setNotice(null); }).catch((e) => setNotice(errorText(e)));
     };
     switch (p.cmd) {
       case "/web": setWebOn(true); setDeepOn(false); setInput(rest); break;
@@ -752,7 +806,7 @@ export function ChatPane(props: {
     return true;
   }
 
-  async function send(privacy: Privacy = "check", opts?: { text?: string; fromBroadcast?: boolean; local?: { providerId: string; model: string }; attachments?: AttachmentInfo[] }) {
+  async function send(privacy: Privacy = "check", opts?: { text?: string; fromBroadcast?: boolean; local?: { providerId: string; model: string }; attachments?: AttachmentInfo[]; image?: boolean }) {
     const broadcastText = opts?.text;
     const text = (broadcastText ?? input).trim();
     if (broadcastText === undefined && !opts?.attachments && text.startsWith("/") && (await runSlash(text))) return;
@@ -762,6 +816,8 @@ export function ChatPane(props: {
     setNotice(null);
     busyRef.current = true;
     setSending(true);
+    const gen = ++genRef.current;
+    const live = () => gen === genRef.current;
     fallbackTried.current = [];
     let pId = opts?.local?.providerId ?? providerId;
     let mdl = opts?.local?.model ?? model;
@@ -773,16 +829,20 @@ export function ChatPane(props: {
     try {
       // 5.9: "make an image of …" makes the picture with Omnex's image engines, whatever AI the chat uses
       // (chat AIs reached through Claude Code / Codex can't paint). Settings → Appearance can turn this off.
-      const autoImage = !imageOn && text && !atts.length && wantsImage(text) && (await api.settingsAll().catch(() => ({}) as Record<string, string>))["chat.autoImage"] !== "0";
-      if ((imageOn || autoImage) && text) {
+      const imageTurn = imageOn || !!opts?.image;
+      const autoImage = !imageTurn && text && !atts.length && autoRoutesImage(text) && (await api.settingsAll().catch(() => ({}) as Record<string, string>))["chat.autoImage"] !== "0";
+      if ((imageTurn || autoImage) && text) {
         let cid = conversationId;
         if (!cid) {
           const c = props.newConversation ? await props.newConversation(pId, mdl) : await api.conversationCreate(pId, mdl);
           cid = c.id;
-          props.onSelect(cid);
+          selectOwn(cid);
         }
         setNotice(autoImage ? "Making the picture with Omnex's image engine…" : "Making the image…");
         await invoke("chat_image", { conversationId: cid, prompt: text });
+        // 5.12 (CHAT-09): Image is for one message; the next one is a normal answer again.
+        setImageOn(false);
+        if (!live()) return;
         setNotice(null);
         if (broadcastText === undefined) setInput("");
         setMessages(await api.messages(cid));
@@ -837,13 +897,27 @@ export function ChatPane(props: {
         id = c.id;
         if (thinking) await api.conversationOptions(id, { thinking }).catch(() => {});
         if (runnerOn) await setRunnerOn(id, true).catch(() => {});
-        props.onSelect(id);
+        selectOwn(id);
         void notifyConversationsChanged();
       }
       if (deepOn) setNotice("Deep research: planning searches, then reading the sources (this takes a minute)…");
       else if (webOn) setNotice("Searching the web and reading the top pages…");
-      const res = await api.chatSend(id, pId, mdl, text, ids, privacy, onEvent, webOn || deepOn, deepOn);
-      if (webOn || deepOn) setNotice(null);
+      const research = webOn || deepOn;
+      if (research) researched.current.add(id);
+      const rid = research ? Math.random().toString(36).slice(2) + Date.now().toString(36) : null;
+      researchIdRef.current = rid;
+      setResearching(research);
+      let res: SendResult;
+      try {
+        res = await api.chatSend(id, pId, mdl, text, ids, privacy, (e) => { if (live()) onEvent(e); }, research, deepOn, rid);
+      } finally {
+        if (researchIdRef.current === rid) researchIdRef.current = null;
+        if (live()) setResearching(false);
+      }
+      // 5.12 (CHAT-09): deep research is for one message (it is slow and searches a lot).
+      if (deepOn) setDeepOn(false);
+      if (!live()) return;
+      if (research) setNotice(null);
       if (broadcastText === undefined) {
         setInput("");
         setPending([]);
@@ -855,8 +929,13 @@ export function ChatPane(props: {
       }
     } catch (e) {
       const msg = errorText(e);
+      if (!live()) return;
       busyRef.current = false;
       setSending(false);
+      if (msg.startsWith("STOPPED")) {
+        setNotice("Stopped. Nothing was sent to the AI.");
+        return;
+      }
       // 5.9: offline queue. A message that couldn't go out for lack of a connection waits and sends itself.
       if (isOfflineError(msg) && text && !atts.length && !opts?.fromBroadcast) {
         setOfflineQ((q) => (q.includes(text) ? q : [...q, text]));
@@ -946,8 +1025,10 @@ export function ChatPane(props: {
     setError(null);
     busyRef.current = true;
     setSending(true);
+    const gen = ++genRef.current;
     try {
-      const res = await api.chatRegenerate(conversationId, pId, mdl, privacy, onEvent);
+      const res = await api.chatRegenerate(conversationId, pId, mdl, privacy, (e) => { if (gen === genRef.current) onEvent(e); });
+      if (gen !== genRef.current) return;
       if (!afterEdit) {
         setMessages((ms) => {
           const lastAssistant = [...ms].reverse().find((m) => m.role === "assistant");
@@ -957,12 +1038,15 @@ export function ChatPane(props: {
       applyResult(res);
     } catch (e) {
       const msg = errorText(e);
+      if (gen !== genRef.current) return;
       busyRef.current = false;
       setSending(false);
       if (msg.startsWith("PRIVACY_CONSENT_REQUIRED")) {
-        const pf = await api.chatPreflight(conversationId, providerId, model, "", []).catch(() => null);
+        // 5.12 (CHAT-20): the old answer is still there (the backend asks before removing it); the dialog
+        // describes the model the retry goes to (a fallback target included).
+        const pf = await api.chatPreflight(conversationId, pId, mdl, "", []).catch(() => null);
         if (pf) {
-          setConsent({ pf, regenerate: true });
+          setConsent({ pf, regenerate: true, target });
           return;
         }
       }
@@ -974,15 +1058,20 @@ export function ChatPane(props: {
   regenRef.current = regenerate;
 
   // 5.8 (N56): edit one of your messages, keep the old answer as a version, and ask again.
-  async function saveEdit() {
-    if (!editing || !conversationId || busy) return;
+  async function saveEdit(confirmed?: { id: string; text: string; removed: number }) {
+    const ed = confirmed ?? editing;
+    if (!ed || !conversationId || busy) return;
     try {
-      await api.messageEdit(conversationId, editing.id, editing.text);
+      await api.messageEdit(conversationId, ed.id, ed.text, confirmed?.removed ?? null);
       setEditing(null);
+      setEditConfirm(null);
       setMessages(await api.messages(conversationId));
       void regenerate("check", undefined, true);
     } catch (e) {
-      setError(errorText(e));
+      const msg = errorText(e);
+      const m = /EDIT_REMOVES_LATER: (\d+)/.exec(msg);
+      if (m) return setEditConfirm({ id: ed.id, text: ed.text, removed: Number(m[1]) });
+      setError(msg);
     }
   }
   async function useVersion(v: MessageVersion, messageId: string) {
@@ -995,6 +1084,14 @@ export function ChatPane(props: {
       setError(errorText(e));
     }
   }
+  // 5.12 (CHAT-27): code from an answer that read web pages or newly attached files waits for a click
+  // (Run) instead of running by itself, since that content could steer what the code does.
+  const researched = useRef(new Set<string>());
+  const untrustedInput = (answerId: string) => {
+    if (conversationId && researched.current.has(conversationId)) return true;
+    const asked = messages.find((x) => x.id === anchorOf[answerId]);
+    return !!asked && asked.attachments.length > 0;
+  };
   const anchorOf: Record<string, string> = {};
   {
     let lastUser = "";
@@ -1010,6 +1107,7 @@ export function ChatPane(props: {
 
   async function stop() {
     if (streamIdRef.current) await api.chatCancel(streamIdRef.current);
+    else if (researchIdRef.current) await api.chatCancel(researchIdRef.current);
   }
 
   async function attach() {
@@ -1051,7 +1149,7 @@ export function ChatPane(props: {
   const ctxPct = lastPf ? Math.min(100, Math.round((lastPf.estInputTokens / Math.max(1, lastPf.context.contextTokens)) * 100)) : null;
 
   return (
-    <section className={"pane" + (props.focused ? " focused" : "") + (messages.length === 0 ? " is-empty" : "")} onMouseDown={props.onFocus} aria-label={props.label}>
+    <section ref={sectionRef} className={"pane" + (props.focused ? " focused" : "") + (messages.length === 0 ? " is-empty" : "")} onMouseDown={props.onFocus} aria-label={props.label}>
       {props.label !== "Right" && <Lightbox />}
       <header className="pane-header">
         <div className="pane-title" title={conv?.title}>
@@ -1218,7 +1316,7 @@ export function ChatPane(props: {
                   return (
                     <div className="msg-edit">
                       <textarea className="input" value={editing.text} rows={Math.min(10, editing.text.split("\n").length + 1)} onChange={(e) => setEditing({ id: m.id, text: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void saveEdit(); } if (e.key === "Escape") setEditing(null); }} autoFocus aria-label="Edit message" />
-                      <div className="row"><span className="small muted grow">The answer after it is kept as an earlier version.</span><button className="btn btn-sm" onClick={() => setEditing(null)}>Cancel</button><button className="btn btn-primary btn-sm" disabled={!editing.text.trim() || busy} onClick={() => void saveEdit()}>Save and ask again</button></div>
+                      <div className="row"><span className="small muted grow">{last && messages.indexOf(m) < messages.length - 2 ? "Everything after this message is removed (Omnex asks first); its answer is kept as an earlier version. To keep the rest, use ⑂ Branch instead." : "The answer after it is kept as an earlier version."}</span><button className="btn btn-sm" onClick={() => setEditing(null)}>Cancel</button><button className="btn btn-primary btn-sm" disabled={!editing.text.trim() || busy} onClick={() => void saveEdit()}>Save and ask again</button></div>
                     </div>
                   );
                 }
@@ -1235,7 +1333,7 @@ export function ChatPane(props: {
                           messageId={m.id}
                           code={code}
                           fileIds={messages.flatMap((x) => x.attachments.map((a) => a.id))}
-                          autoRun={runnerOn && Date.now() - m.createdAt < 5 * 60_000}
+                          autoRun={runnerOn && Date.now() - m.createdAt < 5 * 60_000 && !untrustedInput(m.id)}
                           onAsk={(t) => setInput(t)}
                           onAttach={(a) => setPending((p) => [...p, a])}
                         />
@@ -1299,7 +1397,7 @@ export function ChatPane(props: {
                     </button>
                   )}
                   {m.role === "assistant" && m.content && <ReadAloud text={m.content} />}
-                  {m.role === "assistant" && m.content && <TranslateButton text={m.content} providerId={m.providerId ?? providerId} model={m.model ?? model} />}
+                  {m.role === "assistant" && m.content && <TranslateButton text={m.content} providerId={m.providerId ?? providerId} model={m.model ?? model} conversationId={conversationId} />}
                   {props.actions?.onRemember && m.content && (
                     <button className="link-btn" onClick={() => props.actions!.onRemember!(m.content)} title="Remember this">
                       ✚ memory
@@ -1324,8 +1422,9 @@ export function ChatPane(props: {
             // Hand the result back to the AI so it can continue.
             if (a.state === "done" || a.state === "failed" || a.state === "denied") {
               const text = a.state === "denied" ? `The user denied this action: ${actionSummary(a)}.` : `Action result (${actionSummary(a)}):\n${a.result ?? ""}`;
-              setInput(text);
-              window.setTimeout(() => document.querySelector<HTMLButtonElement>(".pane.focused .composer .btn-primary, .composer .btn-primary")?.click(), 50);
+              // 5.12 (CHAT-22): this pane sends it (no Send button lookup, which found the other pane's).
+              if (busyRef.current) setQueued((q) => [...q, text]);
+              else void sendRef.current("check", { text });
             }
           }}
         />
@@ -1379,7 +1478,8 @@ export function ChatPane(props: {
       )}
       {!imageOn && wantsImage(input) && (
         <div className="image-hint" role="status">
-          <span className="grow small">🖼 Omnex will make this picture with its image engine when you send.</span>
+          <span className="grow small">{autoRoutesImage(input) ? "🖼 Omnex will make this picture with its image engine when you send." : "🖼 Looks like a picture request. Send asks the chat AI."}</span>
+          {!autoRoutesImage(input) && <button className="btn btn-sm" disabled={busy} onClick={() => void send("check", { image: true })} title="Make it with Omnex's image engine instead">Make it as a picture</button>}
           <button className="btn btn-sm" onClick={() => { openChatGpt({ prompt: input.trim(), conversationId }); setInput(""); }} title="Make it in ChatGPT on your own plan, then save it here">Make it in ChatGPT (your plan)</button>
         </div>
       )}
@@ -1431,7 +1531,7 @@ export function ChatPane(props: {
           ＋
         </button>
           <TemplatePicker current={input} onInsert={(text) => setInput(input ? input + "\n" + text : text)} />
-          <TextToolsMenu text={input} providerId={providerId} model={model} onResult={setInput} disabled={busy} />
+          <TextToolsMenu text={input} providerId={providerId} model={model} conversationId={conversationId} onResult={setInput} disabled={busy} />
           <button
           className={"btn btn-ghost" + (webOn || deepOn ? " btn-active" : "")}
           onClick={() => { if (deepOn) { setDeepOn(false); setWebOn(false); } else if (webOn) { setWebOn(false); setDeepOn(true); } else setWebOn(true); }}
@@ -1511,8 +1611,8 @@ export function ChatPane(props: {
               ⏎ Queue
             </button>
           )}
-          {streamId ? (
-          <button className="btn btn-danger" onClick={() => void stop()}>
+          {streamId || researching ? (
+          <button className="btn btn-danger" onClick={() => void stop()} title={researching && !streamId ? "Stop the research" : "Stop the answer"}>
             ■
           </button>
         ) : (
@@ -1576,19 +1676,29 @@ export function ChatPane(props: {
       {canvas && (
         <CanvasPanel initial={canvas.text} lang={canvas.lang} providerId={providerId} model={model} onClose={() => setCanvas(null)} onSendToChat={(text) => { setInput(text); setCanvas(null); }} />
       )}
+      {editConfirm && (
+        <ConfirmDialog
+          title="Remove the later messages?"
+          body={`Asking again from this message removes the ${editConfirm.removed} messages after it. The answer right after it is kept as an earlier version; the rest can't be brought back. To keep them, cancel and use ⑂ Branch from here instead.`}
+          confirmLabel={`Remove ${editConfirm.removed} and ask again`}
+          danger
+          onConfirm={() => void saveEdit(editConfirm)}
+          onCancel={() => setEditConfirm(null)}
+        />
+      )}
       {consent && (
         <PrivacyDialog
           preflight={consent.pf}
           onCancel={() => setConsent(null)}
-          onRedact={() => {
-            const r = consent.regenerate;
+          onRedact={consent.regenerate ? undefined : () => {
+            // 5.12 (CHAT-02): Redact exists only for a new message; Retry offers Send anyway or Cancel.
             setConsent(null);
-            void (r ? regenerate("allow") : send("redact"));
+            void send("redact");
           }}
           onAllow={() => {
-            const r = consent.regenerate;
+            const c = consent;
             setConsent(null);
-            void (r ? regenerate("allow") : send("allow"));
+            void (c.regenerate ? regenerate("allow", c.target) : send("allow"));
           }}
           onLocal={consent.regenerate ? undefined : () => {
             setConsent(null);

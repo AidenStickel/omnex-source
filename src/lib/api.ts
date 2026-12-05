@@ -224,7 +224,9 @@ export const api = {
     invoke<Conversation>("conversation_create", { providerId, model, temporary }),
   // 5.8: versions, edit, per-chat options, temporary chats
   messageVersions: (conversationId: string) => invoke<MessageVersion[]>("message_versions", { conversationId }),
-  messageEdit: (conversationId: string, messageId: string, content: string) => invoke<void>("message_edit", { conversationId, messageId, content }),
+  // 5.12 (CHAT-01): an edit that would remove later messages fails with "EDIT_REMOVES_LATER: <n>" until n is confirmed.
+  messageEdit: (conversationId: string, messageId: string, content: string, confirmedRemoved: number | null = null) =>
+    invoke<void>("message_edit", { conversationId, messageId, content, confirmedRemoved }),
   versionRestore: (conversationId: string, versionId: string) => invoke<void>("version_restore", { conversationId, versionId }),
   conversationOptions: (id: string, o: { aboutOff?: boolean; thinking?: string }) => invoke<void>("conversation_options", { id, aboutOff: o.aboutOff ?? null, thinking: o.thinking ?? null }),
   temporaryPurge: (keep: string | null) => invoke<number>("temporary_purge", { keep }),
@@ -253,11 +255,13 @@ export const api = {
     onEvent: (e: ChatEvent) => void,
     web = false,
     deep = false,
+    researchId: string | null = null,
   ) => {
     const ch = new Channel<ChatEvent>();
     ch.onmessage = onEvent;
     return invoke<SendResult>("chat_send", {
       deep,
+      researchId,
       conversationId,
       providerId,
       model,

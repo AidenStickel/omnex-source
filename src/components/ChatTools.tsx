@@ -8,11 +8,12 @@ const LANGS = ["English", "Spanish", "French", "German", "Italian", "Portuguese"
 const lastLang = () => { try { return localStorage.getItem("omnex.translateTo") || "English"; } catch { return "English"; } };
 const saveLang = (l: string) => { try { localStorage.setItem("omnex.translateTo", l); } catch { /* ignore */ } };
 
-export const textTool = (op: string, text: string, providerId: string, model: string, lang?: string) =>
-  invoke<string>("text_tool", { op, text, lang: lang ?? null, providerId, model });
+// 5.12 (CHAT-04): the chat's id goes along, so an offline-only project keeps the rewrite on local models.
+export const textTool = (op: string, text: string, providerId: string, model: string, lang?: string, conversationId?: string | null) =>
+  invoke<string>("text_tool", { op, text, lang: lang ?? null, providerId, model, conversationId: conversationId ?? null });
 
 /** "Aa" next to the message box: rewrite your draft. */
-export function TextToolsMenu(props: { text: string; providerId: string; model: string; onResult: (t: string) => void; disabled?: boolean }) {
+export function TextToolsMenu(props: { text: string; providerId: string; model: string; conversationId?: string | null; onResult: (t: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [lang, setLang] = useState(lastLang);
@@ -27,7 +28,7 @@ export function TextToolsMenu(props: { text: string; providerId: string; model: 
   const run = (op: string) => {
     setBusy(op);
     setErr(null);
-    textTool(op, props.text, props.providerId, props.model, op === "translate" ? lang : undefined)
+    textTool(op, props.text, props.providerId, props.model, op === "translate" ? lang : undefined, props.conversationId)
       .then((t) => { props.onResult(t); setOpen(false); })
       .catch((e) => setErr(errorText(e)))
       .finally(() => setBusy(null));
@@ -55,7 +56,7 @@ export function TextToolsMenu(props: { text: string; providerId: string; model: 
 }
 
 /** "Translate" on an answer: shows the translation under it. */
-export function TranslateButton(props: { text: string; providerId: string; model: string }) {
+export function TranslateButton(props: { text: string; providerId: string; model: string; conversationId?: string | null }) {
   const [out, setOut] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [lang, setLang] = useState(lastLang);
@@ -65,7 +66,7 @@ export function TranslateButton(props: { text: string; providerId: string; model
     setBusy(true);
     saveLang(l);
     setLang(l);
-    textTool("translate", props.text, props.providerId, props.model, l).then(setOut).catch((e) => setOut(`(${errorText(e)})`)).finally(() => setBusy(false));
+    textTool("translate", props.text, props.providerId, props.model, l, props.conversationId).then(setOut).catch((e) => setOut(`(${errorText(e)})`)).finally(() => setBusy(false));
   };
   return (
     <>

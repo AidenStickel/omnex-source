@@ -34,11 +34,21 @@ export function VoiceMode(props: { busy: boolean; answer: { id: string; text: st
   const spoken = useRef<string | null>(props.answer?.id ?? null);
   const sentAt = useRef(0);
   const alive = useRef(true);
+  // 5.12 (CHAT-28): the level meter's AudioContext (closed with the mic, on every path), and whether the
+  // chat got busy after we sent (so a blocked or failed send doesn't leave "Thinking…" forever).
+  const audio = useRef<AudioContext | null>(null);
+  const sawBusy = useRef(false);
+  // The newest props for callbacks started by the mic timer (created on an earlier render).
+  const latest = useRef(props);
+  latest.current = props;
+  const answerBefore = useRef<string | null>(null);
 
   const stopMic = () => {
     window.clearInterval(timer.current);
     stream.current?.getTracks().forEach((t) => t.stop());
     stream.current = null;
+    void audio.current?.close().catch(() => {});
+    audio.current = null;
   };
 
   const listen = async () => {
@@ -50,6 +60,7 @@ export function VoiceMode(props: { busy: boolean; answer: { id: string; text: st
       const s = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.current = s;
       const ctx = new AudioContext();
+      audio.current = ctx;
       const an = ctx.createAnalyser();
       an.fftSize = 1024;
       ctx.createMediaStreamSource(s).connect(an);
@@ -70,8 +81,6 @@ export function VoiceMode(props: { busy: boolean; answer: { id: string; text: st
         } else if (speaking) {
           if (!quietSince) quietSince = now;
           else if (now - quietSince > END_SILENCE_MS) {
-            window.clearInterval(timer.current);
-            void ctx.close();
             void finish();
           }
         }
@@ -96,7 +105,9 @@ export function VoiceMode(props: { busy: boolean; answer: { id: string; text: st
       setHeard(text);
       setPhase("thinking");
       sentAt.current = Date.now();
-      props.onSend(text);
+      sawBusy.current = false;
+      answerBefore.current = latest.current.answer?.id ?? null;
+      latest.current.onSend(text);
     } catch (e) {
       setErr(errorText(e));
       setPhase("paused");
@@ -118,6 +129,29 @@ export function VoiceMode(props: { busy: boolean; answer: { id: string; text: st
     window.speechSynthesis.speak(u);
   }, [props.busy, props.answer?.id, phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // 5.12 (CHAT-28): the send ended (or never started) without a new answer: say so and listen again.
+  useEffect(() => {
+    if (phase !== "thinking") return;
+    if (props.busy) {
+      sawBusy.current = true;
+      return;
+    }
+    const a = props.answer;
+    if (a && a.id !== answerBefore.current) return; // a new answer: the effect above reads it aloud
+    const giveUp = () => {
+      if (!alive.current) return;
+      const u = new SpeechSynthesisUtterance("No answer this time. Check the chat window.");
+      u.onend = () => alive.current && void listen();
+      u.onerror = () => alive.current && void listen();
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+      setPhase("speaking");
+    };
+    if (sawBusy.current) return giveUp();
+    const t = window.setTimeout(giveUp, 4000); // the send never started (blocked before it began)
+    return () => window.clearTimeout(t);
+  }, [props.busy, props.answer?.id, phase]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     alive.current = true;
     void listen();
@@ -135,9 +169,9 @@ export function VoiceMode(props: { busy: boolean; answer: { id: string; text: st
   const interrupt = () => {
     if (phase === "speaking") { window.speechSynthesis.cancel(); void listen(); }
     else if (phase === "hearing") { void finish(); }
-    else if (phase === "paused") { void listen(); }
+    else if (phase === "paused" || phase === "thinking") { void listen(); }
   };
-  const label: Record<Phase, string> = { listening: "Listening…", hearing: "Hearing you…", transcribing: "Writing down what you said…", thinking: "Thinking…", speaking: "Speaking (tap to interrupt)", paused: "Paused (tap to listen)" };
+  const label: Record<Phase, string> = { listening: "Listening…", hearing: "Hearing you…", transcribing: "Writing down what you said…", thinking: "Thinking… (tap to talk again)", speaking: "Speaking (tap to interrupt)", paused: "Paused (tap to listen)" };
 
   return (
     <div className="voice-mode" role="dialog" aria-label="Voice mode">

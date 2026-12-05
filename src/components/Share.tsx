@@ -3,6 +3,9 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { errorText, type Message } from "../lib/api";
+
+/** One kind of sensitive data the privacy firewall found (src-tauri/src/firewall.rs). */
+interface Finding { kind: string; label: string; count: number; sample: string }
 import { artifactLink, chatLink, decodeShared, shareHash, type Shared } from "../lib/share";
 
 export function ShareDialog(props: { kind: "chat"; title: string; messages: Message[]; onClose: () => void } | { kind: "artifact"; title: string; lang: string; code: string; onClose: () => void }) {
@@ -11,17 +14,31 @@ export function ShareDialog(props: { kind: "chat"; title: string; messages: Mess
   const [err, setErr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [title, setTitle] = useState(props.title);
+  // 5.12 (CHAT-33): the privacy firewall checks the chat before it goes into a public link; matches can be
+  // replaced with placeholders like [EMAIL] in the link (the chat itself is not changed).
+  const [findings, setFindings] = useState<Finding[] | null>(props.kind === "chat" ? null : []);
+  const [redact, setRedact] = useState(true);
+  const shared = props.kind === "chat" ? props.messages.filter((m) => (m.role === "user" || m.role === "assistant") && m.content.trim()) : [];
+  useEffect(() => {
+    if (props.kind !== "chat") return;
+    invoke<Finding[]>("share_scan", { texts: shared.map((m) => m.content) }).then(setFindings).catch(() => setFindings([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     setUrl(null);
+    if (findings === null) return;
     const t = window.setTimeout(() => {
+      const clean = props.kind === "chat" && findings.length > 0 && redact;
       const make = props.kind === "chat"
-        ? chatLink(title, props.messages.filter((m) => (m.role === "user" || m.role === "assistant") && m.content.trim()).map((m) => ({ r: m.role === "user" ? ("u" as const) : ("a" as const), c: m.content, ...(m.role === "assistant" && m.model ? { m: m.model } : {}) }))).then((r) => { setCut(r.cut); return r.url; })
+        ? (clean ? invoke<string[]>("share_redact", { texts: shared.map((m) => m.content) }) : Promise.resolve(shared.map((m) => m.content)))
+            .then((texts) => chatLink(title, shared.map((m, i) => ({ r: m.role === "user" ? ("u" as const) : ("a" as const), c: texts[i] ?? m.content, ...(m.role === "assistant" && m.model ? { m: m.model } : {}) }))))
+            .then((r) => { setCut(r.cut); return r.url; })
         : artifactLink(title, props.lang, props.code);
       make.then(setUrl).catch((e) => setErr(errorText(e)));
     }, 250);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title]);
+  }, [title, findings, redact]);
   const copy = () => url && void navigator.clipboard.writeText(url).then(() => setCopied(true));
   return (
     <div className="modal-backdrop" role="presentation" onClick={props.onClose}>
@@ -35,6 +52,15 @@ export function ShareDialog(props: { kind: "chat"; title: string; messages: Mess
           {props.kind === "chat" ? "Anyone with the link can read this chat" : "Anyone with the link can open and use this artifact"} on your download site. The {props.kind} is packed into the link itself, so nothing is uploaded or stored.
         </p>
         <p className="small tone-warn">A link can't be taken back once you send it. Check that the {props.kind} holds nothing private.</p>
+        {findings && findings.length > 0 && (
+          <div className="alert small" role="status">
+            🛡 The privacy firewall found: {findings.map((f) => `${f.label} × ${f.count}`).join(", ")}.
+            <label className="row" style={{ gap: 6, marginTop: 4 }}>
+              <input type="checkbox" checked={redact} onChange={(e) => setRedact(e.target.checked)} />
+              Replace them with placeholders like [EMAIL] in the link
+            </label>
+          </div>
+        )}
         {cut > 0 && <p className="small muted">The {cut} oldest messages were left out so the link stays short enough for other apps.</p>}
         {err && <div className="alert alert-error">{err}</div>}
         <input className="input mono small" readOnly value={url ?? "Making the link…"} onFocus={(e) => e.target.select()} aria-label="Share link" />
@@ -68,7 +94,8 @@ export function OpenSharedLink(props: { onChat: (conversationId: string | null) 
           projectId: null,
           title: s.title,
           messages: s.msgs.map((m) => ({ role: m.r === "u" ? "user" : "assistant", text: m.c, model: m.m ?? null })),
-          linkHash: h.slice(0, 400),
+          // 5.12 (CHAT-34): the whole payload identifies the chat (a long shared opening no longer collides).
+          linkHash: h,
         });
         setMsg(r.imported ? `Added "${s.title} (shared)" to your chats.` : "You already opened this shared chat; it's in your chats.");
         props.onChat(null);
