@@ -1,11 +1,11 @@
-# STATUS (generated 2026-12-04 12:55 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-12-04 21:41 by scripts/handoff-status.ps1 - do not edit by hand)
 
 Version 5.10.0 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / 80514f2 5.10 phone: coding from the phone (N151) |
-| Sync with origin | ## main...origin/main |
+| Branch / HEAD | main / e21425d Code: skills and connectors per environment; live PR auto-fix check |
+| Sync with origin | ## main...origin/main [ahead 1] |
 | Source version (package.json) | 5.10.0 |
 | Published version (live feed) | 5.10.0 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
 | Signed Windows installer built for 5.10.0 | yes (N:\CodingStuff\omnex-build\5.10.0\src-tauri\target\release\bundle\nsis\Omnex_5.10.0_x64-setup.exe) |
@@ -15,10 +15,7 @@ Version 5.10.0 is published.
 | Newest server backup | omnex-db-20261204-023001.sql.gz (2026-12-04 02:30) |
 
 ## Uncommitted changes
-```nM DEVELOPMENT_LOG.md
- M PROJECT_CONTEXT.md
- M STATUS.md
-?? docs/Omnex_200_New_Ideas.pdf
+```n?? docs/Omnex_200_New_Ideas.pdf
 ?? docs/Omnex_Complete_AI_Dashboard.pdf
 ?? docs/Omnex_Roadmap_Next_Chapter.pdf
 ?? docs/complete-dashboard/
@@ -28,6 +25,8 @@ Version 5.10.0 is published.
 ```
 
 ## Last commits
+- e21425d 2026-12-04 Code: skills and connectors per environment; live PR auto-fix check
+- 41c345c 2026-12-04 Handoff: 5.10.0 Coding cockpit published on every platform
 - 80514f2 2026-12-04 5.10 phone: coding from the phone (N151)
 - 7c6eb32 2026-12-04 5.10.0: session board, Code in History, test failures to the agent, release notes and tour
 - 9e99888 2026-12-04 5.10: Code page, environments, agent sessions, review, PRs, run/test, 10 looks and 10 menus
@@ -38,8 +37,6 @@ Version 5.10.0 is published.
 - 4593122 2026-12-04 release.ps1: read changelog.ts as UTF-8 so release notes keep arrows and stars
 - 33acba8 2026-12-04 5.9.0: Every AI, every account
 - 548d9bf 2026-12-04 5.9 (in progress): an AI that runs on the phone itself
-- 17a8af5 2026-12-04 5.9 (in progress): hand chats between PC and phone, send files, phone themes and folders
-- a6cf212 2026-12-04 5.9 (in progress): pictures in chat just work; ChatGPT pictures on your plan
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.
