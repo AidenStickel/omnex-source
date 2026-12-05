@@ -3,7 +3,7 @@
 // CSV export and printable (Save as PDF) report.
 
 import { AutomationStatsCard, HabitsCard } from "../components/HabitsCards";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, Fragment } from "react";
 import { api, errorText } from "../lib/api";
 import { compact, usage, usd, type PriceRow, type RangeKind, type Subscription, type SubscriptionPreset, type UsageReport } from "../lib/usage";
 
@@ -94,7 +94,7 @@ function Heatmap({ grid }: { grid: number[][] }) {
           </span>
         ))}
         {grid.map((row, d) => (
-          <>
+          <Fragment key={d}>
             <span key={`l${d}`} className="hm-day">
               {DAYS[d]}
             </span>
@@ -107,7 +107,7 @@ function Heatmap({ grid }: { grid: number[][] }) {
                 onMouseLeave={() => setHover(null)}
               />
             ))}
-          </>
+          </Fragment>
         ))}
       </div>
       <div className="chart-tip" role="status">
