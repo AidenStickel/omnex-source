@@ -234,6 +234,10 @@ mod tests {
 #[tauri::command]
 pub async fn chat_image(app: AppHandle, conversation_id: String, prompt: String) -> AppResult<()> {
     let e = image_engines(app.clone()).await?;
+    // 5.12 (CHAT-11): an offline-only project keeps the prompt on this PC (local engine only).
+    if !e.local_ready && crate::context::project_offline_only(&app.state::<Db>(), &conversation_id)? {
+        return Err(AppError::Invalid("This project is offline only, so pictures are made on this PC only. Start a local Stable Diffusion (WebUI or Forge with --api).".into()));
+    }
     // 5.9: local first (free, private), then OpenAI with your key, then the free online engine.
     let engine = if e.local_ready { "local" } else if e.cloud_ready { "cloud" } else if e.free_ready { "free" } else {
         return Err(AppError::Invalid("No image engine is ready. Offline mode is on and no local Stable Diffusion is running: start one, or turn offline mode off to use the free online engine.".into()));
@@ -308,8 +312,9 @@ pub async fn image_fetch(app: AppHandle, url: String) -> AppResult<String> {
     if u.scheme() != "https" && u.scheme() != "http" {
         return Err(AppError::Invalid("Only web images can be loaded.".into()));
     }
-    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20)).build().map_err(|e| AppError::Invalid(e.to_string()))?;
-    let resp = client.get(u).header("User-Agent", "Omnex").send().await.map_err(|e| AppError::Invalid(format!("Couldn't load the image: {e}")))?;
+    // 5.12 (CHAT-05): public hosts only (resolved and checked, redirects checked per hop), so an answer
+    // can't make Omnex reach this PC, the LAN or the cloud metadata address.
+    let resp = crate::research::public_get(u.as_str(), std::time::Duration::from_secs(20)).await.map_err(|e| AppError::Invalid(format!("Couldn't load the image: {e}")))?;
     if !resp.status().is_success() {
         return Err(AppError::Invalid(format!("The image didn't load ({}).", resp.status())));
     }

@@ -210,20 +210,81 @@ pub enum Loaded {
     Image { media_type: String, base64: String },
 }
 
+/// 5.12 (CHAT-24): extracted text of documents (PDF, Word, Excel, PowerPoint) by path, size and
+/// modified time, so each preflight and send doesn't parse every attachment in the chat again.
+/// Bounded to ~40 MB of text; the oldest entries go first.
+type TextCache = Vec<((String, u64, Option<std::time::SystemTime>), String)>;
+fn text_cache() -> &'static std::sync::Mutex<TextCache> {
+    static C: std::sync::OnceLock<std::sync::Mutex<TextCache>> = std::sync::OnceLock::new();
+    C.get_or_init(Default::default)
+}
+const TEXT_CACHE_BYTES: usize = 40 * 1024 * 1024;
+
+fn cache_key(path: &str) -> Option<(String, u64, Option<std::time::SystemTime>)> {
+    let m = std::fs::metadata(path).ok()?;
+    Some((path.to_string(), m.len(), m.modified().ok()))
+}
+
+fn cached_doc_text(path: &str, name: &str) -> AppResult<String> {
+    let key = cache_key(path);
+    if let Some(k) = &key
+        && let Some((_, t)) = text_cache().lock().unwrap_or_else(|e| e.into_inner()).iter().find(|(c, _)| c == k)
+    {
+        return Ok(t.clone());
+    }
+    let d = crate::docread::read(Path::new(path), name)?;
+    let mut text = if d.scanned {
+        format!("[{name} looks like a scanned PDF with little or no text. Omnex adds pictures of its first pages when it can.]
+{}", d.text)
+    } else {
+        d.text
+    };
+    if text.chars().count() > MAX_TEXT_CHARS {
+        text = text.chars().take(MAX_TEXT_CHARS).collect::<String>() + "
+[...truncated by Omnex at 200,000 characters]";
+    }
+    if let Some(k) = key {
+        let mut c = text_cache().lock().unwrap_or_else(|e| e.into_inner());
+        c.retain(|(old, _)| old.0 != k.0);
+        c.push((k, text.clone()));
+        while c.iter().map(|(_, t)| t.len()).sum::<usize>() > TEXT_CACHE_BYTES && c.len() > 1 {
+            c.remove(0);
+        }
+    }
+    Ok(text)
+}
+
+/// 5.12 (CHAT-29): the Claude API rejects images over 5 MB (and over 8,000 px). A bigger PNG is shrunk to
+/// 1,568 px on its long side (Anthropic's recommended size); other big formats are refused with a clear
+/// message before anything is uploaded. Ok(None) = send it as it is.
+pub const CLAUDE_IMAGE_BYTES: usize = 4_500_000;
+
+pub fn fit_image_for_claude(media_type: &str, b64: &str) -> Result<Option<(String, String)>, String> {
+    let raw_len = b64.len() / 4 * 3;
+    if raw_len <= CLAUDE_IMAGE_BYTES {
+        return Ok(None);
+    }
+    if media_type != "image/png" {
+        return Err(format!("this picture is {:.1} MB, and Claude accepts pictures up to 5 MB. Save it smaller (or as PNG) and attach it again.", raw_len as f64 / 1e6));
+    }
+    let bytes = base64::engine::general_purpose::STANDARD.decode(b64.as_bytes()).map_err(|_| "the picture couldn't be read.".to_string())?;
+    let img = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png).map_err(|_| "the picture couldn't be read.".to_string())?;
+    // A detailed picture (photos, noise) may need a smaller size than the recommended one.
+    for side in [1_568, 1_092, 768] {
+        let small = img.resize(side, side, image::imageops::FilterType::Triangle);
+        let mut out = std::io::Cursor::new(Vec::new());
+        small.write_to(&mut out, image::ImageFormat::Png).map_err(|e| e.to_string())?;
+        let out = out.into_inner();
+        if out.len() <= CLAUDE_IMAGE_BYTES {
+            return Ok(Some(("image/png".into(), base64::engine::general_purpose::STANDARD.encode(out))));
+        }
+    }
+    Err("this picture is still over 5 MB after shrinking it. Attach a smaller one.".into())
+}
+
 pub fn load(path: &str, name: &str, kind: &str, mime: &str) -> AppResult<Loaded> {
     if crate::docread::is_doc_mime(mime) {
-        let d = crate::docread::read(Path::new(path), name)?;
-        let mut text = if d.scanned {
-            format!("[{name} looks like a scanned PDF with little or no text. Omnex adds pictures of its first pages when it can.]
-{}", d.text)
-        } else {
-            d.text
-        };
-        if text.chars().count() > MAX_TEXT_CHARS {
-            text = text.chars().take(MAX_TEXT_CHARS).collect::<String>() + "
-[...truncated by Omnex at 200,000 characters]";
-        }
-        return Ok(Loaded::Text { name: name.to_string(), text });
+        return Ok(Loaded::Text { name: name.to_string(), text: cached_doc_text(path, name)? });
     }
     let bytes = std::fs::read(path)?;
     Ok(if kind == "image" {
@@ -253,6 +314,29 @@ pub fn cleanup_stale(db: &Db) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn big_pictures_are_fitted_for_claude() {
+        use base64::Engine;
+        let b64 = |b: &[u8]| base64::engine::general_purpose::STANDARD.encode(b);
+        assert!(super::fit_image_for_claude("image/png", &b64(&[0u8; 1000])).unwrap().is_none(), "small: sent as is");
+        assert!(super::fit_image_for_claude("image/jpeg", &b64(&vec![0u8; 5_000_000])).is_err(), "big JPEG: refused before upload");
+        // A noisy 1,800 x 1,800 PNG is ~9.7 MB; it comes back as a PNG at most 1,568 px wide and under the limit.
+        let mut seed = 7u32;
+        let img = image::RgbImage::from_fn(1_800, 1_800, |_, _| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            image::Rgb([(seed >> 24) as u8, (seed >> 16) as u8, (seed >> 8) as u8])
+        });
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::ImageRgb8(img).write_to(&mut png, image::ImageFormat::Png).unwrap();
+        let png = png.into_inner();
+        assert!(png.len() > super::CLAUDE_IMAGE_BYTES);
+        let (m, out) = super::fit_image_for_claude("image/png", &b64(&png)).unwrap().unwrap();
+        let bytes = base64::engine::general_purpose::STANDARD.decode(out).unwrap();
+        assert_eq!(m, "image/png");
+        assert!(bytes.len() <= super::CLAUDE_IMAGE_BYTES);
+        assert!(image::load_from_memory(&bytes).unwrap().width() <= 1_568);
+    }
+
     #[test]
     fn dropped_folders_add_readable_files_only() {
         let root = std::env::temp_dir().join(format!("omnex-drop-{}", uuid::Uuid::new_v4().simple()));

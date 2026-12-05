@@ -72,8 +72,9 @@ pub fn body(provider_id: &str, req: &ChatRequest) -> Value {
         if req.max_tokens > 0 {
             b["max_completion_tokens"] = json!(req.max_tokens);
         }
-    } else if provider_id == "groq" || provider_id == "xai" {
-        // 5.9: both report usage on streams when asked.
+    } else if matches!(provider_id, "groq" | "xai" | "gemini" | "deepseek") {
+        // 5.9: these report usage on streams when asked (5.12, CHAT-14: Gemini and DeepSeek too;
+        // Mistral sends usage in its last chunk without being asked).
         b["stream_options"] = json!({"include_usage": true});
         if req.max_tokens > 0 {
             b["max_tokens"] = json!(req.max_tokens);
@@ -249,5 +250,7 @@ mod tests {
         assert_eq!(b["max_tokens"], 100);
         assert!(b.get("stream_options").is_none());
         assert!(body("openai", &req).get("stream_options").is_some());
+        // 5.12 (CHAT-14): Gemini and DeepSeek report stream usage too, so their prices apply.
+        assert!(body("gemini", &req).get("stream_options").is_some() && body("deepseek", &req).get("stream_options").is_some());
     }
 }

@@ -35,7 +35,32 @@ const CLAUDE: &[(&str, f64, f64)] = &[
     ("claude-sonnet-4-6", 3.0, 15.0),
     ("claude-haiku-5-5", 0.10, 0.50),
     ("claude-haiku-4-5", 1.0, 5.0),
+    // 5.12 (CHAT-16): earlier models the API still serves (list prices).
+    ("claude-opus-4-5", 5.0, 25.0),
+    ("claude-opus-4-1", 15.0, 75.0),
+    ("claude-opus-4-0", 15.0, 75.0),
+    ("claude-opus-4", 15.0, 75.0),
+    ("claude-sonnet-4-5", 3.0, 15.0),
+    ("claude-sonnet-4-0", 3.0, 15.0),
+    ("claude-sonnet-4", 3.0, 15.0),
+    ("claude-3-7-sonnet", 3.0, 15.0),
+    ("claude-3-5-haiku", 0.80, 4.0),
 ];
+
+/// 5.12 (CHAT-16): a model id without its snapshot date (`claude-sonnet-4-5-20250929` -> `claude-sonnet-4-5`)
+/// or `-latest` alias, so dated ids from /v1/models match the table.
+pub fn base_model_id(model: &str) -> &str {
+    let m = model.strip_suffix("-latest").unwrap_or(model);
+    match m.rsplit_once('-') {
+        Some((head, tail)) if tail.len() == 8 && tail.bytes().all(|b| b.is_ascii_digit()) => head,
+        _ => m,
+    }
+}
+
+fn claude_price(model: &str) -> Option<Price> {
+    let id = base_model_id(model);
+    CLAUDE.iter().find(|(m, _, _)| *m == model || *m == id).map(|&(_, i, o)| Price { input_per_m: i, output_per_m: o })
+}
 
 /// Built-in Claude prices (model, (input, output) per 1M tokens).
 pub fn claude_prices() -> impl Iterator<Item = (&'static str, (f64, f64))> {
@@ -57,7 +82,7 @@ pub fn price(db: &Db, provider_id: &str, model: &str, kind: Kind) -> Option<Pric
         return Some(Price { input_per_m: 0.0, output_per_m: 0.0 });
     }
     if provider_id == "anthropic" {
-        return CLAUDE.iter().find(|(id, _, _)| *id == model).map(|&(_, i, o)| Price { input_per_m: i, output_per_m: o });
+        return claude_price(model);
     }
     // 4.9: live OpenRouter prices, then the built-in catalog (F50).
     if provider_id == "openrouter" {
@@ -123,6 +148,18 @@ mod tests {
         assert!(price(&db, "openai", "some-model", Kind::Cloud).is_none());
         db.setting_set("price.openai.some-model", "1.5, 6").unwrap();
         assert_eq!(price(&db, "openai", "some-model", Kind::Cloud).unwrap().output_per_m, 6.0);
+    }
+
+    #[test]
+    fn dated_claude_ids_are_priced() {
+        let db = Db::open_in_memory().unwrap();
+        assert_eq!(base_model_id("claude-sonnet-4-5-20250929"), "claude-sonnet-4-5");
+        assert_eq!(base_model_id("claude-3-5-haiku-latest"), "claude-3-5-haiku");
+        assert_eq!(base_model_id("claude-opus-5-5"), "claude-opus-5-5");
+        let p = price(&db, "anthropic", "claude-sonnet-4-5-20250929", Kind::Cloud).unwrap();
+        assert_eq!((p.input_per_m, p.output_per_m), (3.0, 15.0));
+        assert_eq!(price(&db, "anthropic", "claude-opus-4-1-20250805", Kind::Cloud).unwrap().output_per_m, 75.0);
+        assert!(price(&db, "anthropic", "claude-unknown-9", Kind::Cloud).is_none());
     }
 
     #[test]

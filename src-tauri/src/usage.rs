@@ -24,6 +24,22 @@ struct CatalogProvider {
     source: String,
     #[serde(default)]
     models: BTreeMap<String, [f64; 2]>,
+    /// 5.12: announced price changes, (YYYY-MM-DD, input, output) per model; each applies from its date.
+    #[serde(default)]
+    steps: BTreeMap<String, Vec<(String, f64, f64)>>,
+}
+
+impl CatalogProvider {
+    /// The price in effect on `today` (YYYY-MM-DD): the base price, or the latest step on or before it.
+    fn price_on(&self, model: &str, today: &str) -> Option<[f64; 2]> {
+        let base = *self.models.get(model)?;
+        let stepped = self.steps.get(model).and_then(|s| s.iter().filter(|(d, _, _)| d.as_str() <= today).max_by(|a, b| a.0.cmp(&b.0)).map(|&(_, i, o)| [i, o]));
+        Some(stepped.unwrap_or(base))
+    }
+}
+
+fn today_ymd() -> String {
+    Local::now().format("%Y-%m-%d").to_string()
 }
 
 #[derive(Deserialize, Default, Clone, Serialize)]
@@ -54,7 +70,7 @@ fn catalog() -> &'static Catalog {
 
 /// Built-in catalog price for a non-Anthropic provider model.
 pub fn catalog_price(provider_id: &str, model: &str) -> Option<Price> {
-    catalog().providers.get(provider_id)?.models.get(model).map(|p| Price { input_per_m: p[0], output_per_m: p[1] })
+    catalog().providers.get(provider_id)?.price_on(model, &today_ymd()).map(|p| Price { input_per_m: p[0], output_per_m: p[1] })
 }
 
 const OPENROUTER_CACHE: &str = "pricing.openrouter";
@@ -85,8 +101,10 @@ pub struct PriceRow {
 pub fn price_catalog(db: State<'_, Db>) -> AppResult<Vec<PriceRow>> {
     let mut rows: Vec<PriceRow> = Vec::new();
     let checked = catalog().checked.clone();
+    let today = today_ymd();
     for (pid, p) in &catalog().providers {
-        for (model, v) in &p.models {
+        for model in p.models.keys() {
+            let Some(v) = p.price_on(model, &today) else { continue };
             rows.push(PriceRow { provider_id: pid.clone(), model: model.clone(), input_per_m: v[0], output_per_m: v[1], source: "built-in".into(), checked: checked.clone(), source_url: p.source.clone() });
         }
     }
@@ -623,6 +641,18 @@ mod tests {
             Ok(())
         })
         .unwrap();
+    }
+
+    #[test]
+    fn catalog_price_steps_apply_from_their_date() {
+        // 5.12 (CHAT-15): gemini-4-carbon rose to $4/$20 on 2026-12-01.
+        let g = &catalog().providers["gemini"];
+        assert_eq!(g.price_on("gemini-4-carbon", "2026-12-05"), Some([4.0, 20.0]));
+        assert_eq!(g.price_on("gemini-4-argon", "2026-12-05"), Some([4.0, 20.0]));
+        // gemini-3.8-flash steps up on 2027-01-01.
+        assert_eq!(g.price_on("gemini-3.8-flash", "2026-12-31"), Some([0.75, 3.75]));
+        assert_eq!(g.price_on("gemini-3.8-flash", "2027-01-01"), Some([1.50, 7.50]));
+        assert_eq!(g.price_on("no-such-model", "2027-01-01"), None);
     }
 
     #[test]

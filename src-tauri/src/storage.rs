@@ -1038,6 +1038,12 @@ impl Db {
         Ok(())
     }
 
+    /// 5.12 (CHAT-12): saves the text of an answer that is still streaming (it stays 'streaming').
+    pub fn message_set_partial(&self, id: &str, content: &str) -> AppResult<()> {
+        self.conn().execute("UPDATE messages SET content = ?2 WHERE id = ?1 AND status = 'streaming'", params![id, content])?;
+        Ok(())
+    }
+
     /// Stores provider-reported usage on the message and in usage_events.
     #[allow(clippy::too_many_arguments)]
     pub fn record_usage(
@@ -1154,7 +1160,9 @@ impl Db {
 
     /// Edits one of your messages: its old answer is kept as a version, everything after it is removed,
     /// and the text is replaced. The caller then asks for a new answer (regenerate).
-    pub fn message_edit(&self, conversation_id: &str, message_id: &str, content: &str) -> AppResult<()> {
+    /// 5.12 (CHAT-01): when more than the one answer right after it would be removed, the edit is refused
+    /// with `EDIT_REMOVES_LATER: <n>` unless `confirmed_removed` is that count (the person agreed).
+    pub fn message_edit(&self, conversation_id: &str, message_id: &str, content: &str, confirmed_removed: Option<i64>) -> AppResult<()> {
         let content = content.trim();
         if content.is_empty() {
             return Err(AppError::Invalid("The message can't be empty.".into()));
@@ -1175,6 +1183,15 @@ impl Db {
                 |r| Ok((r.get(0)?, r.get(1)?)),
             )
             .optional()?;
+        let later: i64 = tx.query_row(
+            "SELECT COUNT(*) FROM messages WHERE conversation_id = ?1 AND (created_at > ?2 OR (created_at = ?2 AND rowid > ?3)) AND role != 'system'",
+            params![conversation_id, created, rowid],
+            |r| r.get(0),
+        )?;
+        let kept_as_version = matches!(&next, Some((_, r)) if r == "assistant") as i64;
+        if later > kept_as_version && confirmed_removed != Some(later) {
+            return Err(AppError::Invalid(format!("EDIT_REMOVES_LATER: {later}")));
+        }
         if let Some((id, role)) = next
             && role == "assistant"
         {
@@ -1560,7 +1577,12 @@ mod tests {
         let b = db.begin_exchange(&c.id, Some("second"), &[], "mock", "m").unwrap();
         db.finish_message(&b.assistant.id, "two", "complete", None).unwrap();
         let first = a.before.last().unwrap().id.clone();
-        db.message_edit(&c.id, &first, "first, edited").unwrap();
+        // 5.12 (CHAT-01): "second" and its answer would go too, so the edit needs the count confirmed.
+        let e = db.message_edit(&c.id, &first, "first, edited", None).unwrap_err().to_string();
+        assert!(e.contains("EDIT_REMOVES_LATER: 3"), "{e}");
+        assert!(db.message_edit(&c.id, &first, "first, edited", Some(2)).is_err(), "a stale count is refused");
+        assert_eq!(db.messages(&c.id).unwrap().len(), 4, "nothing was removed");
+        db.message_edit(&c.id, &first, "first, edited", Some(3)).unwrap();
         let ms = db.messages(&c.id).unwrap();
         assert_eq!(ms.iter().map(|m| m.content.as_str()).collect::<Vec<_>>(), vec!["first, edited"], "everything after the edited message is gone");
         let v = db.message_versions(&c.id).unwrap();
@@ -1571,7 +1593,10 @@ mod tests {
         db.version_restore(&c.id, &v[0].id).unwrap();
         assert_eq!(db.messages(&c.id).unwrap()[1].content, "one");
         assert_eq!(db.message_versions(&c.id).unwrap()[0].content, "new");
-        assert!(db.message_edit(&c.id, &ans.assistant.id, "x").is_err(), "answers can't be edited");
+        assert!(db.message_edit(&c.id, &ans.assistant.id, "x", None).is_err(), "answers can't be edited");
+        // Editing the last message (only its own answer follows) needs no confirmation.
+        let last_user = db.messages(&c.id).unwrap()[0].id.clone();
+        db.message_edit(&c.id, &last_user, "again", None).unwrap();
     }
 
     #[test]
@@ -1593,8 +1618,14 @@ mod tests {
     fn interrupted_streams_recovered() {
         let db = Db::open_in_memory().unwrap();
         let c = db.conversation_create("mock", "mock-claude-style").unwrap();
-        db.begin_exchange(&c.id, Some("q"), &[], "mock", "mock-claude-style").unwrap();
+        let ex = db.begin_exchange(&c.id, Some("q"), &[], "mock", "mock-claude-style").unwrap();
+        // 5.12 (CHAT-12): the partial answer saved during the stream survives the crash.
+        db.message_set_partial(&ex.assistant.id, "half an ans").unwrap();
         assert_eq!(db.recover_interrupted().unwrap(), 1);
+        let m = db.messages(&c.id).unwrap().pop().unwrap();
+        assert_eq!((m.content.as_str(), m.status.as_str()), ("half an ans", "cancelled"));
+        db.message_set_partial(&ex.assistant.id, "late").unwrap();
+        assert_eq!(db.messages(&c.id).unwrap().pop().unwrap().content, "half an ans", "a finished answer is never overwritten");
     }
 
     #[test]
