@@ -35,6 +35,17 @@ function Invoke-Native([scriptblock]$Block, [string]$What) {
 }
 
 if (-not (Test-Path $KeyPath)) { throw "Signing key not found at $KeyPath" }
+
+# 5.12 (SRV-26): only sign what the tag push for v$Version built (not a manual run from a branch).
+$run = (gh run view $RunId --repo $SourceRepo --json headBranch,headSha,event,conclusion | Out-String) | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or -not $run) { throw "Couldn't read Actions run $RunId" }
+$tagSha = try { (git rev-parse "v$Version^{commit}" 2>$null | Out-String).Trim() } catch { "" }
+if (-not $tagSha) { throw "No local tag v$Version to compare the run with." }
+if ($run.event -ne "push") { throw "Run $RunId was started by '$($run.event)', not by the tag push." }
+if ($run.headBranch -ne "v$Version") { throw "Run $RunId built '$($run.headBranch)', not v$Version." }
+if ($run.headSha -ne $tagSha) { throw "Run $RunId built $($run.headSha), but v$Version is $tagSha." }
+if ($run.conclusion -ne "success") { throw "Run $RunId didn't succeed ($($run.conclusion))." }
+
 $work = Join-Path $env:TEMP "omnex-mac-$Version"
 if (Test-Path $work) { Remove-Item -Recurse -Force $work }
 New-Item -ItemType Directory $work | Out-Null
@@ -67,6 +78,7 @@ foreach ($t in $tars) {
 # UTF-8 without BOM: the updater rejects a BOM.
 [IO.File]::WriteAllText($feed, ($m | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding $false))
 
-$files = @($tars.FullName) + @($dmgs.FullName) + @($feed)
+# 5.12 (SRV-25): the .sig files go up too; the version switcher checks the .app.tar.gz with them.
+$files = @($tars.FullName) + @($tars | ForEach-Object { "$($_.FullName).sig" }) + @($dmgs.FullName) + @($feed)
 Invoke-Native { gh release upload "v$Version" @files --repo $Repo --clobber } "Upload to release"
 Write-Host "Mac updates added to v$Version ($($tars.Count) packages)." -ForegroundColor Green

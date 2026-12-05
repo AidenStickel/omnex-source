@@ -60,21 +60,28 @@ export function FleetPrompt({ updater, version }: { updater: UpdaterState; versi
   }, []);
 
   // A request from another device that targets this computer: install it.
+  // 5.12 (SRV-16): the request stays pending until the install starts. When the version isn't out
+  // for this computer yet (Windows publishes first), it checks again every 30 minutes.
+  const waiting = useRef<{ at: number; checked: number } | null>(null);
   useEffect(() => {
     const r = status?.request;
     if (!status || !r || !version || busy.current) return;
     if (!r.targets.includes(status.me) || r.at <= status.handled || !newer(r.version, version)) return;
+    const w = waiting.current;
+    if (w && w.at === r.at && Date.now() - w.checked < 30 * 60_000) return;
     busy.current = true;
-    void invoke("fleet_mark_handled", { at: r.at });
-    setSelfUpdate(`Updating to Omnex ${r.version}, as asked from ${r.fromName}…`);
+    if (!w || w.at !== r.at) setSelfUpdate(`Updating to Omnex ${r.version}, as asked from ${r.fromName}…`);
     void (async () => {
       try {
         const u = await checkForUpdate();
         if (!u || newer(r.version, u.version)) {
           setSelfUpdate(null);
-          setMsg(`${r.fromName} asked this computer to update to ${r.version}, but that version isn't available here yet. It will update when it is.`);
+          if (!w || w.at !== r.at) setMsg(`${r.fromName} asked this computer to update to ${r.version}, but that version isn't available here yet. It will update when it is.`);
+          waiting.current = { at: r.at, checked: Date.now() };
           return;
         }
+        waiting.current = null;
+        await invoke("fleet_mark_handled", { at: r.at });
         await downloadAndInstall(
           u,
           (p) => setSelfUpdate(`Updating to Omnex ${u.version} (asked from ${r.fromName}): ${formatMB(p.received)}${p.total ? ` of ${formatMB(p.total)}` : ""}`),
@@ -82,6 +89,7 @@ export function FleetPrompt({ updater, version }: { updater: UpdaterState; versi
         );
       } catch (e) {
         setSelfUpdate(null);
+        waiting.current = { at: r.at, checked: Date.now() };
         setMsg(`Couldn't update as ${r.fromName} asked: ${friendlyUpdateError(e)}`);
       } finally {
         busy.current = false;

@@ -473,14 +473,49 @@ pub async fn versions_github() -> AppResult<Vec<GithubVersion>> {
     }).collect())
 }
 
+/// 5.12 (SRV-25): the updater's public key (tauri.conf.json → plugins.updater.pubkey, base64).
+pub fn updater_pubkey() -> Option<String> {
+    let conf: Value = serde_json::from_str(include_str!("../tauri.conf.json")).ok()?;
+    conf["plugins"]["updater"]["pubkey"].as_str().map(String::from)
+}
+
+/// Checks `data` against a Tauri updater signature (a `.sig` file: base64 of the minisign signature).
+pub fn verify_signature(data: &[u8], sig_b64: &str, pubkey_b64: &str) -> AppResult<()> {
+    use base64::Engine;
+    let text = |b64: &str| -> AppResult<String> {
+        let raw = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|_| AppError::Invalid("The signature isn't valid base64.".into()))?;
+        String::from_utf8(raw).map_err(|_| AppError::Invalid("The signature isn't text.".into()))
+    };
+    let key = minisign_verify::PublicKey::decode(&text(pubkey_b64)?).map_err(|e| AppError::Invalid(format!("Bad updater key: {e}")))?;
+    let sig = minisign_verify::Signature::decode(&text(sig_b64)?).map_err(|e| AppError::Invalid(format!("Bad signature: {e}")))?;
+    key.verify(data, &sig, true).map_err(|_| AppError::Invalid("The download doesn't match its signature. It wasn't saved.".into()))
+}
+
+/// Releases after 5.11.1 publish a signature for their portable copy; older ones have none.
+pub fn portable_signed(version: &str) -> bool {
+    parse_version(version).is_some_and(|v| v > (5, 11, 1))
+}
+
 /// Downloads a release's portable copy into the versions cache so it shows up in the switcher.
 #[tauri::command]
 pub async fn version_download(app: AppHandle, version: String, url: String) -> AppResult<String> {
     check_version(&version)?;
     if !url.starts_with(&format!("https://github.com/{REPO}/releases/download/")) { return Err(AppError::Invalid("Only Omnex's own GitHub releases can be downloaded here.".into())); }
     let dir = versions_root(app.path())?.join("_downloads").join(&version);
+    let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(600)).build().map_err(net)?;
+    let bytes = client.get(&url).send().await.map_err(net)?.error_for_status().map_err(net)?.bytes().await.map_err(net)?;
+    // 5.12 (SRV-25): check the download against the updater key before anything is written.
+    let sig = client.get(format!("{url}.sig")).send().await.map_err(net)?;
+    let signed = if sig.status().is_success() {
+        let key = updater_pubkey().ok_or_else(|| AppError::Invalid("This build has no updater key.".into()))?;
+        verify_signature(&bytes, &sig.text().await.map_err(net)?, &key)?;
+        true
+    } else if portable_signed(&version) {
+        return Err(AppError::Invalid(format!("Omnex {version}'s download has no signature, so it wasn't saved.")));
+    } else {
+        false // released before portable copies were signed
+    };
     std::fs::create_dir_all(&dir)?;
-    let bytes = reqwest::Client::builder().timeout(std::time::Duration::from_secs(600)).build().map_err(net)?.get(&url).send().await.map_err(net)?.error_for_status().map_err(net)?.bytes().await.map_err(net)?;
     if cfg!(windows) {
         std::fs::write(dir.join(EXE), &bytes)?;
     } else {
@@ -496,7 +531,7 @@ pub async fn version_download(app: AppHandle, version: String, url: String) -> A
             let _ = bin;
         }
     }
-    app.state::<Db>().audit("versions.download", &version)?;
+    app.state::<Db>().audit("versions.download", &format!("{version} ({})", if signed { "signature checked" } else { "unsigned older release" }))?;
     Ok(dir.join(EXE).display().to_string())
 }
 
@@ -607,6 +642,18 @@ mod tests {
         for bad in ["", "..", ".", "../5.1.0", "5.1.0/..", "5.1.0\\x", "abc", "5..1"] {
             assert!(check_version(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn portable_downloads_are_checked_with_the_updater_key() {
+        use base64::Engine;
+        let key = updater_pubkey().expect("tauri.conf.json has the updater key");
+        let decoded = String::from_utf8(base64::engine::general_purpose::STANDARD.decode(&key).unwrap()).unwrap();
+        assert!(minisign_verify::PublicKey::decode(&decoded).is_ok(), "the key decodes");
+        assert!(verify_signature(b"data", "not base64!", &key).is_err());
+        let fake = base64::engine::general_purpose::STANDARD.encode("untrusted comment: x\nRWQ=\ntrusted comment: y\nAA==\n");
+        assert!(verify_signature(b"data", &fake, &key).is_err(), "a bad signature is refused");
+        assert!(portable_signed("5.12.0") && !portable_signed("5.11.1") && !portable_signed("5.6.10"));
     }
 
     #[test]

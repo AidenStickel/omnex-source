@@ -56,7 +56,7 @@ export function TailscaleTab({ setPrimary }: { setPrimary: SetPrimary }) {
       }
     }), 2000);
     const un = listen<{ label: string; ok: boolean }>(SERVER_LOGIN_DONE, (e) => {
-      if (e.payload.label === "omnex-login-tailscale") {
+      if (e.payload.label === "ext-login-tailscale") {
         setLogin(null);
         load();
       }

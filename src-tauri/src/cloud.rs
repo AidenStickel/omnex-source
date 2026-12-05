@@ -1342,11 +1342,12 @@ async fn push(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
         // 5.12 (SRV-06/07): files go up before their rows, so another device that pulls the row at
         // once finds the file. A file the server refuses no longer blocks the batch: its row is
         // pushed and acked, and the file is retried on later cycles.
+        // Any per-file problem (refused, timed out, file locked) goes to the retry list; if the server
+        // is unreachable altogether, the row push below fails and the batch waits as before.
         for r in rows.iter().filter(|r| has_file(&r.tbl) && !r.deleted) {
             match upload_file(&db, cfg, s, &r.tbl, &r.key).await {
                 Ok(true) => db.sync_retry_done(crate::sync::FILES_UP, &r.tbl, &r.key)?,
-                Ok(false) => db.sync_retry_failed(crate::sync::FILES_UP, &r.tbl, &r.key, now_ms())?,
-                Err(e) => return Err(e), // the server is unreachable: the whole push waits
+                Ok(false) | Err(_) => db.sync_retry_failed(crate::sync::FILES_UP, &r.tbl, &r.key, now_ms())?,
             }
         }
         read_json(authed(http().post(format!("{}/rest/v1/rpc/omnex_push", cfg.url)), cfg, s).json(&json!({ "rows": rows })).send().await.map_err(net)?).await?;

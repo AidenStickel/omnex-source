@@ -542,7 +542,7 @@ function HubCard({ info, onChanged, ask }: { info: DockerInfo; onChanged: () => 
   changed.current = onChanged;
   useEffect(() => {
     const un = listen<{ label: string; ok: boolean }>(SERVER_LOGIN_DONE, (e) => {
-      if (e.payload.label !== "omnex-login-docker") return;
+      if (e.payload.label !== "ext-login-docker") return;
       setWeb(null);
       act.setMsg(e.payload.ok ? { text: "Signed in to Docker Hub.", tone: "ok" } : { text: "The Docker Hub sign-in didn't finish.", tone: "bad" });
       changed.current();
