@@ -360,7 +360,8 @@ pub fn start(app: AppHandle) {
         .route("/hooks/codex", post(codex_hook_route))
         .with_state(ctx);
     tauri::async_runtime::spawn(async move {
-        for p in port..port + 10 {
+        // 5.11: 47319 belongs to the browser extension bridge (chrome/bridge.rs); never take it.
+        for p in (port..port + 11).filter(|p| *p != crate::chrome::bridge::PORT).take(10) {
             if let Ok(listener) = tokio::net::TcpListener::bind(("127.0.0.1", p)).await {
                 if let Ok(mut g) = PORT.lock() { *g = Some(p); }
                 tag_connected_folders(&app);

@@ -20,8 +20,28 @@ const nav = (label: string) => `nav [aria-label="${label}"]`;
 export const WHATS_NEW_TOUR: TourStep[] = [
   {
     id: "wn-start",
-    title: "What's new in Omnex 5.10",
-    body: "The coding cockpit: Claude Code and Codex working in your projects inside Omnex, each in its own worktree, with review, pull requests, run and test. Use Next and Back, or Close tour anytime. You can take this tour again from What's New.",
+    title: "What's new in Omnex 5.11",
+    body: "Omnex in Chrome: Claude or ChatGPT does tasks in your own browser through the Omnex extension. Plus a Server page with Docker and Tailscale inside Omnex, live sync of your Claude and ChatGPT chats, and a Refresh button. Use Next and Back, or Close tour anytime.",
+  },
+  {
+    id: "wn-browser",
+    title: "The Browser page",
+    body: "Install the Omnex extension in Setup, then start a task. Every step shows live; risky steps, purchases, sign-ins and blocked sites wait for you. Shortcuts, schedules and page watching are here too.",
+    page: "browser",
+    target: nav("Browser"),
+  },
+  {
+    id: "wn-chat-browser",
+    title: "Do it in the browser",
+    body: "Type a task in AI Chat and press the compass button: the browser does it while you watch the steps above the composer.",
+    page: "chat",
+    target: '[aria-label="Do it in the browser"]',
+  },
+  {
+    id: "wn-refresh",
+    title: "Refresh everything",
+    body: "This button (or F5) refreshes sync, plan usage, AI status, sessions, installs, the phone link and the browser at once.",
+    target: '[aria-label="Refresh everything"]',
   },
   {
     id: "wn-code",
