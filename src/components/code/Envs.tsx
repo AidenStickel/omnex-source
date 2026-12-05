@@ -409,7 +409,8 @@ export function EnvDialog(props: { style: DialogStyle; dense?: boolean; host: Ho
         <span><b>Environment variables</b><small>{vars.length ? vars.map((v) => v.key).filter(Boolean).join(", ") : "None for this environment"}</small></span>
         <Ico n={varsOpen ? "chevD" : "chevR"} s={15} />
       </button>
-      {varsOpen && (
+      {varsOpen && !local && <p className="cx-m cx-sm cx-pad">5.12: variables and their values stay on the server PC; edit them there.</p>}
+      {varsOpen && local && (
         <div className="cx-vars">
           {vars.map((v, i) => (
             <div className="cx-var" key={i}>

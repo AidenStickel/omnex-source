@@ -130,13 +130,16 @@ pub fn adopt_with(env_id: &str, tool: &str, session_id: &str, title: &str, auto:
     c.session(&s.id)
 }
 
-/// Use in Claude Code / Codex: the instruction files are written, then the CLI opens in the folder.
-pub fn use_in(e: &Environment, agent_id: &str) -> AppResult<()> {
+/// Use in Claude Code / Codex: the CLI opens in the folder. 5.12: the instruction files are written
+/// first only when you ticked that (`sync`); otherwise nothing in the folder changes.
+pub fn use_in(e: &Environment, agent_id: &str, sync: bool) -> AppResult<()> {
     let folder = e.folders.first().ok_or_else(|| invalid("This environment has no folder."))?;
-    let ins = instructions(&e.id)?;
-    let shared = ins["shared"].as_str().unwrap_or("");
-    if !shared.trim().is_empty() {
-        instructions_save(&e.id, shared, ins["claude"].as_str().unwrap_or(""), ins["codex"].as_str().unwrap_or(""))?;
+    if sync {
+        let ins = instructions(&e.id)?;
+        let shared = ins["shared"].as_str().unwrap_or("");
+        if !shared.trim().is_empty() {
+            instructions_save(&e.id, shared, ins["claude"].as_str().unwrap_or(""), ins["codex"].as_str().unwrap_or(""))?;
+        }
     }
     let app = super::app().ok_or_else(|| invalid("Not ready."))?;
     let ag = agent::Agent::parse(agent_id);
@@ -260,6 +263,40 @@ pub fn run_stop(key: &str) -> AppResult<()> {
             h.stop();
         }
     Ok(())
+}
+
+/// 5.12: stops a session's dev server and test run and waits (up to about 5 s) until they have ended,
+/// so its worktree can be removed (Finish, Delete).
+pub fn stop_session_runs(session_id: &str) {
+    let Ok(c) = code() else { return };
+    let prefix = format!("{session_id}:");
+    let keys: Vec<String> = {
+        let mut g = c.runs.lock().unwrap_or_else(|x| x.into_inner());
+        let mut keys = vec![];
+        for (k, r) in g.iter_mut() {
+            if (r.session.as_deref() == Some(session_id) || k.starts_with(&prefix))
+                && let Some(h) = r.handle.take()
+            {
+                h.stop();
+                keys.push(k.clone());
+            }
+        }
+        keys
+    };
+    if keys.is_empty() {
+        return;
+    }
+    let until = now_ms() + 5000;
+    while now_ms() < until {
+        let done = {
+            let g = c.runs.lock().unwrap_or_else(|x| x.into_inner());
+            keys.iter().all(|k| g.get(k).is_none_or(|r| r.exit.is_some()))
+        };
+        if done {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
 }
 
 pub fn run_log(key: &str) -> AppResult<Value> {
@@ -400,15 +437,26 @@ pub fn instructions(env_id: &str) -> AppResult<Value> {
     let folder = PathBuf::from(e.folders.first().ok_or_else(|| invalid("This environment has no folder."))?);
     let cl = std::fs::read_to_string(folder.join("CLAUDE.md")).ok();
     let ag = std::fs::read_to_string(folder.join("AGENTS.md")).ok();
-    let (cs, conly, cm) = split_instructions(cl.as_deref().unwrap_or(""));
-    let (xs, xonly, xm) = split_instructions(ag.as_deref().unwrap_or(""));
-    let (shared, codex, note) = match (&cl, &ag) {
-        (Some(_), Some(_)) if !cm && !xm && cs.trim() != xs.trim() => (cs.clone(), xs.clone(), Some("CLAUDE.md and AGENTS.md were different, so AGENTS.md's text is under Codex only. Move what both should read into Shared.")),
-        (Some(_), _) => (cs.clone(), xonly.clone(), None),
-        (None, Some(_)) => (xs.clone(), xonly.clone(), None),
-        (None, None) => (String::new(), String::new(), None),
-    };
-    Ok(json!({"folder": folder.display().to_string(), "shared": shared, "claude": conly, "codex": codex, "hasClaude": cl.is_some(), "hasAgents": ag.is_some(), "note": note}))
+    let (shared, claude, codex, note) = merge_instructions(cl.as_deref(), ag.as_deref());
+    Ok(json!({"folder": folder.display().to_string(), "shared": shared, "claude": claude, "codex": codex, "hasClaude": cl.is_some(), "hasAgents": ag.is_some(), "note": note}))
+}
+
+/// 5.12: the editor's three parts (shared, Claude-only, Codex-only) from the two files, for every
+/// combination of markers. Shared comes from CLAUDE.md when it exists; any AGENTS.md text that isn't
+/// that same shared text goes under Codex only, so saving never drops it.
+pub fn merge_instructions(cl: Option<&str>, ag: Option<&str>) -> (String, String, String, Option<&'static str>) {
+    let (cs, conly, _) = split_instructions(cl.unwrap_or(""));
+    let (xs, xonly, _) = split_instructions(ag.unwrap_or(""));
+    match (cl, ag) {
+        (None, None) => (String::new(), String::new(), String::new(), None),
+        (None, Some(_)) => (xs, String::new(), xonly, None),
+        (Some(_), None) => (cs, conly, String::new(), None),
+        (Some(_), Some(_)) if xs.trim().is_empty() || xs.trim() == cs.trim() => (cs, conly, xonly, None),
+        (Some(_), Some(_)) => {
+            let codex = if xonly.trim().is_empty() { xs } else { format!("{}\n\n{}", xs.trim_end(), xonly.trim()) };
+            (cs, conly, codex, Some("CLAUDE.md and AGENTS.md were different, so AGENTS.md's own text is under Codex only. Move what both should read into Shared."))
+        }
+    }
 }
 
 /// One editor, both files: CLAUDE.md = shared + Claude-only, AGENTS.md = shared + Codex-only.
@@ -441,6 +489,28 @@ mod tests {
         assert_eq!(join_instructions("x", ""), "x\n");
         let (s2, o2, m2) = split_instructions("plain");
         assert_eq!((s2.as_str(), o2.as_str(), m2), ("plain", "", false));
+    }
+
+    #[test]
+    fn agents_md_text_is_never_dropped() {
+        let marked_claude = join_instructions("# Shared", "Claude bits");
+        // CLAUDE.md written by Omnex, AGENTS.md rewritten by Codex /init (no marker): kept under Codex.
+        let (s, c, x, note) = merge_instructions(Some(&marked_claude), Some("# Codex own rules"));
+        assert_eq!((s.as_str(), c.as_str(), x.as_str()), ("# Shared", "Claude bits", "# Codex own rules"));
+        assert!(note.is_some());
+        // Both written by Omnex with the same shared part: Codex-only part only.
+        let marked_agents = join_instructions("# Shared", "Codex bits");
+        let (_, _, x, note) = merge_instructions(Some(&marked_claude), Some(&marked_agents));
+        assert_eq!((x.as_str(), note), ("Codex bits", None));
+        // AGENTS.md marked with a different shared part: both of its parts stay under Codex.
+        let other = join_instructions("# Other", "Codex bits");
+        let (_, _, x, _) = merge_instructions(Some(&marked_claude), Some(&other));
+        assert!(x.contains("# Other") && x.contains("Codex bits"));
+        // Only one file.
+        assert_eq!(merge_instructions(None, Some(&marked_agents)).0, "# Shared");
+        assert_eq!(merge_instructions(Some("plain"), None).2, "");
+        // Same unmarked text in both: nothing extra for Codex.
+        assert_eq!(merge_instructions(Some("same"), Some("same\n")).2, "");
     }
 
     #[test]
