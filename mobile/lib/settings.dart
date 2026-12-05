@@ -40,8 +40,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _loadFleet();
     });
     Updates.deviceName().then((n) => _name.text = n);
-    ServerConfig.load().then((c) => setState(() => _server = c.url));
-    SharedPreferences.getInstance().then((p) => setState(() => _voiceAutoSend = p.getBool('voice.autoSend') ?? true));
+    ServerConfig.load().then((c) {
+      if (mounted) setState(() => _server = c.url);
+    });
+    SharedPreferences.getInstance().then((p) {
+      if (mounted) setState(() => _voiceAutoSend = p.getBool('voice.autoSend') ?? true);
+    });
   }
 
   Future<void> _check() async {
@@ -52,6 +56,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final v = HubScope.of(context).version;
     try {
       final r = await Updates.latest();
+      if (!mounted) return;
       setState(() {
         _latest = r;
         _updateMsg = r == null
@@ -59,7 +64,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             : (newer(r.version, v) ? 'Omnex Mobile ${r.version} is available.' : "You're on the latest version ($v).");
       });
     } catch (e) {
-      setState(() => _updateMsg = "Couldn't check GitHub: ${friendlyError(e)}");
+      if (mounted) setState(() => _updateMsg = "Couldn't check GitHub: ${friendlyError(e)}");
     } finally {
       if (mounted) setState(() => _checking = false);
     }
@@ -70,10 +75,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
     if (r == null) return;
     setState(() => _progress = 0);
     try {
-      await Updates.install(r, (p) => setState(() => _progress = p));
-      setState(() => _updateMsg = 'Confirm the install in the Android window. Omnex restarts on the new version.');
+      await Updates.install(r, (p) {
+        if (mounted) setState(() => _progress = p);
+      });
+      if (mounted) setState(() => _updateMsg = 'Confirm the install in the Android window. Omnex restarts on the new version.');
     } catch (e) {
-      setState(() => _updateMsg = friendlyError(e));
+      if (mounted) setState(() => _updateMsg = friendlyError(e));
     } finally {
       if (mounted) setState(() => _progress = null);
     }
@@ -91,9 +98,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _updateAll(String version, List<FleetDevice> late) async {
     try {
       await Updates.requestUpdate(HubScope.of(context).api, version, [for (final d in late) d.id]);
-      setState(() => _fleetMsg = 'Asked ${late.length} device${late.length == 1 ? '' : 's'} to update to $version. Computers install it on their own while Omnex is open.');
+      if (mounted) setState(() => _fleetMsg = 'Asked ${late.length} device${late.length == 1 ? '' : 's'} to update to $version. Computers install it on their own while Omnex is open.');
     } catch (e) {
-      setState(() => _fleetMsg = friendlyError(e));
+      if (mounted) setState(() => _fleetMsg = friendlyError(e));
     }
   }
 
@@ -137,7 +144,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             for (final d in _devices)
               ListTile(
                 dense: true,
-                leading: Icon(d.platform == 'android' ? Icons.phone_android : Icons.computer, color: newer(newest, d.version) ? warn : ok),
+                leading: Icon(d.platform == 'android' ? Icons.phone_android : Icons.computer, color: newer(newest, d.version) ? p.warn : p.ok),
                 title: Text('${d.name}${d.me ? ' (this phone)' : ''}'),
                 subtitle: Text('${platformLabel(d.platform)} · ${d.version} · seen ${agoText(d.at)}'),
                 // 5.8.4 (N50): update one computer from the phone (it installs with its own signed updater).
@@ -210,7 +217,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(children: [
             ListTile(
               dense: true,
-              leading: Icon(hub.live ? Icons.bolt : Icons.cloud_sync, color: hub.live ? ok : p.muted),
+              leading: Icon(hub.live ? Icons.bolt : Icons.cloud_sync, color: hub.live ? p.ok : p.muted),
               title: Text(hub.live ? 'Connected live to ${hub.host?.name ?? 'your PC'}' : 'Using your sync server'),
               subtitle: Text(hub.live ? hub.routeLabel : 'Replies arrive whole, a few seconds after your PC finishes.'),
               trailing: IconButton(onPressed: hub.connecting ? null : hub.refreshLink, icon: const Icon(Icons.refresh)),
@@ -233,7 +240,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           child: Column(children: [
             SwitchListTile(
               title: const Text('Advanced mode'),
-              subtitle: Text(hub.advanced ? 'All tabs: Home, Chat, Stats, Tasks, PC' : 'Simple: Home, Chat, Tasks'),
+              subtitle: Text(hub.advanced ? 'All tabs: ${tabsText(true)}' : 'Simple: ${tabsText(false)}. On adds ${advancedTabs.where((t) => !simpleTabs.contains(t)).map((t) => tabLabels[t]).join(', ')}.'),
               value: hub.advanced,
               onChanged: hub.setAdvanced,
             ),
@@ -273,8 +280,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ListTile(dense: true, leading: const Icon(Icons.person_outline), title: const Text('Signed in as'), subtitle: Text(email)),
             ListTile(
               dense: true,
-              leading: const Icon(Icons.logout, color: bad),
-              title: const Text('Sign out', style: TextStyle(color: bad)),
+              leading: Icon(Icons.logout, color: p.bad),
+              title: Text('Sign out', style: TextStyle(color: p.bad)),
               onTap: () async {
                 await Supabase.instance.client.auth.signOut();
                 if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);

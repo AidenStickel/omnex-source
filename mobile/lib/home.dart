@@ -18,7 +18,9 @@ import 'ui.dart';
 
 class HomeTab extends StatefulWidget {
   final void Function(int tab) onGo;
-  const HomeTab({super.key, required this.onGo});
+  /// 5.12: opens a new chat (same as the widget's Ask button).
+  final VoidCallback? onNewChat;
+  const HomeTab({super.key, required this.onGo, this.onNewChat});
   @override
   State<HomeTab> createState() => _HomeTabState();
 }
@@ -28,12 +30,24 @@ class _HomeTabState extends State<HomeTab> {
   String? _error;
   bool _loading = true;
   Timer? _timer;
+  bool _shown = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-    _timer = Timer.periodic(const Duration(seconds: 10), (_) => _load());
+    // 5.12: only while Home is on screen.
+    _timer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (onScreen(this)) _load();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TabActive.of(context);
+    if (shown && !_shown) _load();
+    _shown = shown;
   }
 
   @override
@@ -104,18 +118,18 @@ class _HomeTabState extends State<HomeTab> {
         if (s != null) ...[
           Card(
             child: ListTile(
-              leading: Icon(Icons.computer, color: fresh ? ok : warn, size: 32),
+              leading: Icon(Icons.computer, color: fresh ? p.ok : p.warn, size: 32),
               title: Text((s['name'] ?? 'Your PC') as String, style: const TextStyle(fontWeight: FontWeight.w700)),
               subtitle: Text(fresh ? 'Online · Omnex ${s['version'] ?? ''} · ${hub.routeLabel}' : 'Last seen ${agoText(at)} · may be asleep or off'),
             ),
           ),
           tileGrid([
             StatTile('Automation', auto['enabled'] == true ? (auto['dryRun'] == true ? 'Dry run' : 'On') : 'Off',
-                color: auto['enabled'] == true ? ok : p.muted, sub: auto['busy'] == true ? 'Working on a task' : 'Idle'),
+                color: auto['enabled'] == true ? p.ok : p.muted, sub: auto['busy'] == true ? 'Working on a task' : 'Idle'),
             StatTile('Tasks waiting', '${c('queued') + c('ready') + c('waiting_limit')}', sub: '${c('running') + c('submitting')} running'),
             StatTile('Need you', '${c('blocked') + c('unknown_submission') + c('failed')}',
-                color: c('blocked') + c('unknown_submission') + c('failed') > 0 ? bad : null, sub: 'blocked or failed'),
-            StatTile('Out of usage', '${limits.length}', color: limits.isEmpty ? ok : warn, sub: limits.isEmpty ? 'everything available' : 'see below'),
+                color: c('blocked') + c('unknown_submission') + c('failed') > 0 ? p.bad : null, sub: 'blocked or failed'),
+            StatTile('Out of usage', '${limits.length}', color: limits.isEmpty ? p.ok : p.warn, sub: limits.isEmpty ? 'everything available' : 'see below'),
           ]),
         ],
         // 5.8.5 (P5): the occasional support nudge.
@@ -124,7 +138,7 @@ class _HomeTabState extends State<HomeTab> {
         if (s != null) AgentsSection(status: s, onChanged: _load),
         const SectionTitle('Quick actions'),
         Row(children: [
-          Expanded(child: FilledButton.icon(onPressed: () => widget.onGo(1), icon: const Icon(Icons.chat_bubble_outline), label: const Text('New chat'))),
+          Expanded(child: FilledButton.icon(onPressed: widget.onNewChat ?? () => widget.onGo(1), icon: const Icon(Icons.chat_bubble_outline), label: const Text('New chat'))),
           const SizedBox(width: 10),
           Expanded(
               child: OutlinedButton.icon(
@@ -151,7 +165,7 @@ class _HomeTabState extends State<HomeTab> {
           for (final l in limits)
             Card(
               child: ListTile(
-                leading: const Icon(Icons.hourglass_bottom, color: warn),
+                leading: Icon(Icons.hourglass_bottom, color: PaletteScope.of(context).warn),
                 title: Text(providerLabel((l['providerId'] ?? '') as String)),
                 subtitle: Text('Back ${untilText((l['resetAt'] ?? 0) as int)}${l['exact'] == true ? '' : ' (estimated)'}'),
               ),
@@ -184,7 +198,7 @@ class NotificationTile extends StatelessWidget {
     };
     return Card(
       child: ListTile(
-        leading: Icon(icon, color: kind == 'usage_out' ? bad : (kind == 'usage_low' ? warn : PaletteScope.of(context).accent)),
+        leading: Icon(icon, color: kind == 'usage_out' ? PaletteScope.of(context).bad : (kind == 'usage_low' ? PaletteScope.of(context).warn : PaletteScope.of(context).accent)),
         title: Text((n['title'] ?? '') as String),
         subtitle: Text('${n['body'] ?? ''}\n${agoText((n['createdAt'] ?? 0) as int)}'),
         isThreeLine: true,

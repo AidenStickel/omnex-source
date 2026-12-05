@@ -141,9 +141,10 @@ class PhoneChats {
   static bool isPhone(String? id) => id != null && id.startsWith('phone-');
 
   /// Saves a chat's messages; returns its id (new chats get one).
+  /// 5.12: a PC chat's id is never reused here (that copy would be hidden and duplicate the PC chat).
   static Future<String> save(String? id, List<Map<String, dynamic>> msgs) async {
     final all = await _all();
-    final cid = id ?? 'phone-${DateTime.now().millisecondsSinceEpoch}';
+    final cid = isPhone(id) ? id! : 'phone-${DateTime.now().millisecondsSinceEpoch}';
     final first = msgs.firstWhere((m) => m['role'] == 'user', orElse: () => {'content': 'Phone AI chat'});
     final title = '${first['content']}'.replaceAll('\n', ' ');
     all.removeWhere((c) => c['id'] == cid);

@@ -123,6 +123,19 @@ String stateLabel(String s) => const {
     }[s] ??
     s;
 
+/// 5.12: true when a synced phone request came from [device]. Requests from before 5.12
+/// carry no device and are shown (pure, for tests).
+bool requestFromDevice(Map data, String device) {
+  final raw = data['payload'];
+  if (raw is! String || raw.isEmpty) return true;
+  try {
+    final from = (jsonDecode(raw) as Map)['device'];
+    return from == null || from == device;
+  } catch (_) {
+    return true;
+  }
+}
+
 class OmnexApi {
   /// Replaceable for previews and tests.
   static OmnexApi instance = OmnexApi.base();
@@ -197,9 +210,11 @@ class OmnexApi {
   }
 
   /// Task requests queued from this phone (chats and controls are shown elsewhere).
+  /// 5.12: only this phone's (other phones' requests on the same account stay out).
   Future<List<PhoneRequest>> requests() async {
+    final me = await deviceId();
     final rows = await _rows('phone_requests');
-    final list = rows.map(_request).where((r) => r.kind == 'task').toList();
+    final list = rows.where((r) => requestFromDevice(r['data'] as Map, me)).map(_request).where((r) => r.kind == 'task').toList();
     list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
     return list;
   }
@@ -249,6 +264,10 @@ class OmnexApi {
             'model': r['data']['model'] ?? '',
             'projectId': r['data']['project_id'],
             'updatedAt': r['data']['updated_at'] ?? 0,
+            // 5.12: so archived chats stay hidden and folders and tags are searchable in Sync mode too.
+            'archived': r['data']['archived'] ?? 0,
+            'folder': r['data']['folder'] ?? '',
+            'tags': r['data']['tags'] ?? '',
           }
     ];
     list.sort((a, b) => ((b['updatedAt'] ?? 0) as int).compareTo((a['updatedAt'] ?? 0) as int));
@@ -390,7 +409,8 @@ class OmnexApi {
       'reason': null,
       'handled_by': null,
       'kind': 'task',
-      'payload': null,
+      // 5.12: which phone asked, so "From this phone" lists only its own requests.
+      'payload': jsonEncode({'device': await deviceId()}),
       'result': null,
       'created_at': now,
       'updated_at': now,

@@ -70,32 +70,130 @@ class LiveError implements Exception {
   String toString() => message;
 }
 
+/// 5.12: the phone couldn't open a connection to the PC, so nothing reached it
+/// (safe to send the same request through the sync server instead).
+class LiveUnreachable implements Exception {
+  final Object cause;
+  LiveUnreachable(this.cause);
+  @override
+  String toString() => 'SocketException: ${describeLinkError(cause)}';
+}
+
+/// 5.12: true for network failures (socket, TLS, timeout) that mean the live link dropped.
+bool isTransportError(Object e) =>
+    e is LiveUnreachable || e is SocketException || e is TlsException || e is TimeoutException || e is HttpException;
+
+/// 5.12: plain words for why the live link failed (shown in the Connection sheet).
+String describeLinkError(Object e) {
+  if (e is LiveUnreachable) return describeLinkError(e.cause);
+  if (e is TlsException) {
+    return "Your PC's link certificate doesn't match the one this phone knows. If the PC made a new one, wait a minute for it to sync.";
+  }
+  if (e is TimeoutException) return 'Your PC took too long to answer.';
+  if (e is SocketException) return "Couldn't reach your PC at this address. Is it on, and is Tailscale or the same Wi-Fi on?";
+  if (e is LiveError) return e.message;
+  return e.toString();
+}
+
+/// 5.12: the first PC version that has each live-link route (older PCs answer 404).
+const featureSince = {'/v1/code': '5.10.0', '/v1/chrome': '5.11.0'};
+
+/// Numeric dotted-version compare: true when [a] is older than [b].
+bool versionBelow(String a, String b) {
+  List<int> p(String s) => s.replaceFirst(RegExp(r'^v'), '').split(RegExp(r'[.+-]')).take(3).map((x) => int.tryParse(x) ?? 0).toList();
+  final x = p(a), y = p(b);
+  for (var i = 0; i < 3; i++) {
+    final xi = i < x.length ? x[i] : 0, yi = i < y.length ? y[i] : 0;
+    if (xi != yi) return xi < yi;
+  }
+  return false;
+}
+
 class LiveLink {
   final LiveHost host;
   final Future<String?> Function() token;
   late final HttpClient _http;
+  /// 5.12: actions (POSTs) never reuse a pooled connection, so a failure to connect
+  /// reliably means the PC got nothing (see [LiveUnreachable]).
+  late final HttpClient _once;
   String? base;
+  /// 5.12: the PC's Omnex version from /v1/hello (empty until connected).
+  String pcVersion = '';
+  /// 5.12: why the last connect failed, by address.
+  final Map<String, String> lastErrors = {};
+  /// 5.12: the kind ('tailscale' or 'wifi') of the address in use.
+  String? kind;
 
   LiveLink(this.host, this.token) {
-    _http = HttpClient(context: SecurityContext(withTrustedRoots: false))
+    HttpClient pinned() => HttpClient(context: SecurityContext(withTrustedRoots: false))
       ..connectionTimeout = const Duration(seconds: 4)
       ..badCertificateCallback = (cert, h, p) => fingerprintOf(cert.der) == host.fingerprint;
+    _http = pinned();
+    _once = pinned();
   }
 
-  void close() => _http.close(force: true);
+  void close() {
+    _http.close(force: true);
+    _once.close(force: true);
+  }
 
   /// Tries each published address and keeps the first that answers.
   Future<bool> connect() async {
     for (final a in host.addresses) {
       final b = 'https://${a.ip.contains(':') ? '[${a.ip}]' : a.ip}:${host.port}';
       try {
-        await _get('$b/v1/hello').timeout(const Duration(seconds: 5));
+        final hello = await _get('$b/v1/hello').timeout(const Duration(seconds: 5));
+        pcVersion = hello is Map && hello['version'] is String ? hello['version'] as String : '';
+        lastErrors.remove(a.ip);
         base = b;
+        kind = a.kind;
+        return true;
+      } catch (e) {
+        lastErrors[a.ip] = describeLinkError(e);
+      }
+    }
+    drop();
+    return false;
+  }
+
+  /// 5.12: re-checks the address in use with a quick /v1/hello, and reconnects when it stopped answering.
+  Future<bool> check() async {
+    final b = base;
+    if (b != null) {
+      try {
+        await _get('$b/v1/hello').timeout(const Duration(seconds: 5));
         return true;
       } catch (_) {}
     }
+    return connect();
+  }
+
+  /// 5.12: forgets the address in use after a network failure.
+  void drop() {
     base = null;
-    return false;
+    kind = null;
+  }
+
+  /// 5.12: a clear message when the PC runs an Omnex older than the feature at [path].
+  void _requireFeature(String path) {
+    final since = featureSince[path];
+    if (since != null && pcVersion.isNotEmpty && versionBelow(pcVersion, since)) {
+      throw LiveError('Update Omnex on your PC to use this. It needs $since or newer; your PC has $pcVersion.');
+    }
+  }
+
+  /// Opens the request; a failure here means nothing reached the PC.
+  Future<HttpClientRequest> _connect(String method, String url) async {
+    final HttpClientRequest req;
+    try {
+      req = await _once.openUrl(method, Uri.parse(url));
+    } catch (e) {
+      throw LiveUnreachable(e);
+    }
+    req.persistentConnection = false; // a fresh connection every time (see _once)
+    final t = await token();
+    if (t != null) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $t');
+    return req;
   }
 
   Future<HttpClientRequest> _open(String method, String url) async {
@@ -124,29 +222,41 @@ class LiveLink {
     return _get('$base$path').timeout(const Duration(seconds: 20));
   }
 
-  Future<dynamic> post(String path, Object body) async {
+  /// 5.12: [timeout] covers the whole request: connecting, the PC's work and the answer.
+  Future<dynamic> post(String path, Object body, {Duration timeout = const Duration(seconds: 60)}) async {
     if (base == null) throw LiveError('Not connected to your PC.');
-    final req = await _open('POST', '$base$path');
-    req.headers.contentType = ContentType.json;
-    req.write(jsonEncode(body));
-    return _read(await req.close()).timeout(const Duration(seconds: 60));
+    _requireFeature(path);
+    final req = await _connect('POST', '$base$path');
+    Future<dynamic> run() async {
+      req.headers.contentType = ContentType.json;
+      req.write(jsonEncode(body));
+      return _read(await req.close());
+    }
+
+    return run().timeout(timeout);
   }
 
   /// Streams a chat reply. Yields decoded events: first
   /// {event: conversation, data: {conversationId, streamId, messageId}},
   /// then {event: delta, data: {text}} … {event: finished, data: {...}}.
-  Stream<Map<String, dynamic>> chat(Map<String, dynamic> body) async* {
+  /// 5.12: [idle] ends the stream with a TimeoutException when no line arrives for that long
+  /// (the PC sends a keep-alive every 15 seconds).
+  Stream<Map<String, dynamic>> chat(Map<String, dynamic> body, {Duration idle = const Duration(seconds: 45)}) async* {
     if (base == null) throw LiveError('Not connected to your PC.');
-    final req = await _open('POST', '$base/v1/chat');
+    final req = await _connect('POST', '$base/v1/chat');
     req.headers.contentType = ContentType.json;
     req.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
     req.write(jsonEncode(body));
-    final res = await req.close();
+    // Web research runs before the first byte, so waiting for the reply to start may take longer.
+    final res = await req.close().timeout(const Duration(minutes: 3));
     if (res.statusCode >= 400) {
       await _read(res);
       return;
     }
-    final lines = res.transform(utf8.decoder).transform(const LineSplitter());
+    final lines = res.transform(utf8.decoder).transform(const LineSplitter()).timeout(idle, onTimeout: (sink) {
+      sink.addError(TimeoutException('Your PC stopped answering.'));
+      sink.close();
+    });
     await for (final e in parseSse(lines)) {
       final d = jsonDecode(e.data);
       if (e.event == 'conversation') {

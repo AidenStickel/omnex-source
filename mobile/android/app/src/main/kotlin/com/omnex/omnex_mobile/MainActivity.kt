@@ -1,8 +1,15 @@
 package com.omnex.omnex_mobile
 
+import android.content.ContentResolver
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
 import android.net.Uri
 import android.os.Build
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -56,17 +63,66 @@ class MainActivity : FlutterActivity() {
                 intent.getParcelableExtra(Intent.EXTRA_STREAM)
             }
             if (uri == null) return null
+            // 5.12: only content:// from other apps; never file:// paths or this app's own providers
+            // (they could point at Omnex's private files, such as the saved sign-in).
+            if (uri.scheme != ContentResolver.SCHEME_CONTENT) return null
+            if (uri.authority?.startsWith(packageName) != false) return null
             return try {
-                val bytes = contentResolver.openInputStream(uri)?.use { s ->
+                val raw = contentResolver.openInputStream(uri)?.use { s ->
                     val data = s.readBytes()
                     if (data.size > 15 * 1024 * 1024) null else data
                 } ?: return null
                 val ext = when (type) { "image/png" -> "png"; "image/webp" -> "webp"; "image/gif" -> "gif"; else -> "jpg" }
-                mapOf("kind" to "image", "bytes" to bytes, "name" to "shared.$ext", "text" to intent.getStringExtra(Intent.EXTRA_TEXT))
+                // 5.12: large photos are scaled down like the in-app picker, so they fit a chat message.
+                val small = shrink(raw, type)
+                val bytes = small ?: raw
+                mapOf("kind" to "image", "bytes" to bytes, "name" to "shared.${if (small != null) "jpg" else ext}", "text" to intent.getStringExtra(Intent.EXTRA_TEXT))
             } catch (e: Exception) {
                 null
             }
         }
         return null
+    }
+
+    /**
+     * 5.12: scales a photo to at most [MAX_SIDE] pixels on its long side and re-encodes it as
+     * JPEG (keeping its rotation). Returns null when it is already small, or is a GIF.
+     */
+    private fun shrink(data: ByteArray, type: String): ByteArray? {
+        if (type == "image/gif") return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
+        val w = bounds.outWidth
+        val h = bounds.outHeight
+        if (w <= 0 || h <= 0) return null
+        if (maxOf(w, h) <= MAX_SIDE && data.size <= SMALL_BYTES) return null
+        var sample = 1
+        while (maxOf(w, h) / (sample * 2) >= MAX_SIDE) sample *= 2
+        val decoded = BitmapFactory.decodeByteArray(data, 0, data.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+        val scale = minOf(1f, MAX_SIDE.toFloat() / maxOf(decoded.width, decoded.height))
+        val matrix = Matrix()
+        matrix.postScale(scale, scale)
+        val degrees = try {
+            when (ExifInterface(ByteArrayInputStream(data)).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)) {
+                ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+                ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+                ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+                else -> 0f
+            }
+        } catch (e: Exception) {
+            0f
+        }
+        if (degrees != 0f) matrix.postRotate(degrees)
+        val out = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+        val buf = ByteArrayOutputStream()
+        out.compress(Bitmap.CompressFormat.JPEG, 85, buf)
+        if (out !== decoded) out.recycle()
+        decoded.recycle()
+        return buf.toByteArray()
+    }
+
+    companion object {
+        private const val MAX_SIDE = 2048
+        private const val SMALL_BYTES = 1_500_000
     }
 }

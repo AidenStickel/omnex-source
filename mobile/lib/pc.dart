@@ -21,12 +21,24 @@ class _PcTabState extends State<PcTab> {
   String? _error, _busy;
   bool _loading = true;
   Timer? _timer;
+  bool _shown = true;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _load());
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _load());
+    // 5.12: only while the PC tab is on screen.
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (onScreen(this)) _load();
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final shown = TabActive.of(context);
+    if (shown && !_shown) _load();
+    _shown = shown;
   }
 
   @override

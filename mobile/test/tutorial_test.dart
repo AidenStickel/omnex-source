@@ -16,8 +16,8 @@ void main() {
     expect(await Tutorial.due(), isTrue);
   });
 
-  test('simple mode skips the Stats and PC steps', () {
-    expect(tutorialSteps.where((s) => !s.advanced).length, tutorialSteps.length - 2);
+  test('simple mode skips the Code, Stats and PC steps', () {
+    expect(tutorialSteps.where((s) => !s.advanced).length, tutorialSteps.length - 3);
   });
 
   testWidgets('Next walks through the steps and Skip tutorial ends it', (t) async {
@@ -32,10 +32,10 @@ void main() {
                 home: Builder(builder: (c) => Scaffold(body: TextButton(onPressed: () => Tutorial.open(c, advanced: false), child: const Text('open'))))))));
     await t.tap(find.text('open'));
     await t.pumpAndSettle();
-    expect(find.text('Step 1 of 10'), findsOneWidget);
+    expect(find.text('Step 1 of 15'), findsOneWidget);
     await t.tap(find.text('Next'));
     await t.pumpAndSettle();
-    expect(find.text('Step 2 of 10'), findsOneWidget);
+    expect(find.text('Step 2 of 15'), findsOneWidget);
     await t.tap(find.text('Skip tutorial'));
     await t.pumpAndSettle();
     expect(find.text('open'), findsOneWidget);
