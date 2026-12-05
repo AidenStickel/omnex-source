@@ -2,7 +2,9 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-05: 5.12 fix pass approved, not started)
+## Resume here (updated 2026-12-05: 5.12 fix pass started, then paused by the owner)
+
+**Paused 2026-12-05:** the eight fixers were launched (worktrees `.claude/worktrees/agent-<id>`: af175224cb1aae636 core, a1a2eab49bfc02528 browser, aee09d619b98a3c03 usage-automation, aba35508b0850e1a2 shell-ui, a49502bbf63c450dd chat-core, a86400760e849cb12 code, aca973df5ad0a4604 server-sync, adcdead3226748552 mobile; branches `worktree-agent-<id>`) and stopped minutes later at the owner's "pause". No commits yet; core, usage-automation and server-sync have a few uncommitted edits. Shared Rust build folder: `N:\CodingStuff\omnex-fix-target`. To resume, restart each fixer in its worktree with the same brief (FIX-SPEC.md + its area file).
 
 **5.11.1 is published.** The owner asked to fix everything the 5.12 audit found ("Yes, fix everything"; publishing 5.12 still needs the owner's OK). The audit is done and committed: 317 findings (4 critical, 45 high, 146 medium, 122 low) in docs/audit-5.12/findings/*.json, docs/audit-5.12/AUDIT.md, docs/Omnex_5.12_Audit_Complete.pdf; lead-confirmed items in docs/audit-5.12/verified.json. The fix rules are in docs/audit-5.12/FIX-SPEC.md (commit 0ffa7e9). **Next:** start the fixers, one per area in its own worktree (core+automated, browser, usage-automation, shell-ui, chat-core incl. UI-05, code incl. MOB-14, server-sync, mobile), each writing docs/audit-5.12/fixes/<area>.json; then merge, run npm run build / cargo test / clippy / flutter analyze+test, live-test on a test copy (dev server on port 1430, OMNEX_DATA_DIR), bump to 5.12.0 with notes, and ask the owner before publishing (Windows first). The first launch of the fixers failed with an empty tool error before the owner paused the PC; nothing was changed by it. Disk: build folders are large (main src-tauri/target/debug is 38 GB, N: had 73 GB free) — fixers build with CARGO_INCREMENTAL=0 and CARGO_PROFILE_DEV_DEBUG=0.
 
