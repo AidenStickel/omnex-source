@@ -2,7 +2,11 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-05: 5.11.1 published, Windows first)
+## Resume here (updated 2026-12-05: 5.12 fix pass approved, not started)
+
+**5.11.1 is published.** The owner asked to fix everything the 5.12 audit found ("Yes, fix everything"; publishing 5.12 still needs the owner's OK). The audit is done and committed: 317 findings (4 critical, 45 high, 146 medium, 122 low) in docs/audit-5.12/findings/*.json, docs/audit-5.12/AUDIT.md, docs/Omnex_5.12_Audit_Complete.pdf; lead-confirmed items in docs/audit-5.12/verified.json. The fix rules are in docs/audit-5.12/FIX-SPEC.md (commit 0ffa7e9). **Next:** start the fixers, one per area in its own worktree (core+automated, browser, usage-automation, shell-ui, chat-core incl. UI-05, code incl. MOB-14, server-sync, mobile), each writing docs/audit-5.12/fixes/<area>.json; then merge, run npm run build / cargo test / clippy / flutter analyze+test, live-test on a test copy (dev server on port 1430, OMNEX_DATA_DIR), bump to 5.12.0 with notes, and ask the owner before publishing (Windows first). The first launch of the fixers failed with an empty tool error before the owner paused the PC; nothing was changed by it. Disk: build folders are large (main src-tauri/target/debug is 38 GB, N: had 73 GB free) — fixers build with CARGO_INCREMENTAL=0 and CARGO_PROFILE_DEV_DEBUG=0.
+
+### Earlier: 5.11.1 published, Windows first
 
 **5.11.1 Easier extension install is published** (tag v5.11.1 → 024f0e4; Mac run 47512821528; Windows, both Macs, APK 5.11.1+26 and the server kit): Browser → Setup walks through Developer mode → Load unpacked, because browsers won't open chrome://extensions for other programs. The owner can install the extension from %APPDATA%\com.omnex.app\chrome\extension.
 
