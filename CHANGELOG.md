@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.10.1 (2026-12-04): Skills and connectors per project
+- Skills just for one project: the new plug button on the Code page (also in each environment's menu) opens Skills and connectors. Skills you add there load only in that project's Claude Code and Codex sessions. Your other projects don't see them.
+- Add a skill folder, move one of your own skills into the project, or pick "One project only…" when you install a skill from the skills store. Project skills are kept in Omnex's data folder, so your repository stays untouched.
+- Turn any of your skills or connectors off for one project. Omnex passes the switches to Claude Code and Codex each time a session starts there.
+- Editing an environment keeps its switches, environment files carry them, and removing an environment removes its project skills.
+
 ## 5.10.0 (2026-12-04): Coding cockpit
 - Code: a new page next to Chat where Claude Code and Codex work in your projects. Start a session, watch every reply, command and file edit live, and steer it with follow-ups. No terminal window needed.
 - Environments: pick a folder or create one (name it and choose where on your PC), with optional environment variables. Choose environment sits in the top bar, like the Claude app.

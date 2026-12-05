@@ -59,6 +59,13 @@ export const WHATS_NEW_TOUR: TourStep[] = [
     target: ".code-page .cx-panels",
   },
   {
+    id: "wn-tools",
+    title: "Skills and connectors per project (5.10.1)",
+    body: "The plug button gives this project its own skills, which Claude Code and Codex load only here. You can also turn any of your skills or connectors off for this project.",
+    page: "code",
+    target: '.code-page [title="Skills and connectors for this project"]',
+  },
+  {
     id: "wn-look",
     title: "Ten looks, ten menus",
     body: "Pick the layout of the Chat and Code panel and the design of the Menu here, or change single parts of a look.",
