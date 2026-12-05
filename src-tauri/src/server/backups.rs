@@ -67,7 +67,10 @@ pub fn parse_stamp(name: &str) -> Option<String> {
 
 /// The selfhost folder from a compose project's files (the folder holding docker-compose.omnex.yml).
 pub fn selfhost_from_files(files: &[String]) -> Option<PathBuf> {
-    files.iter().find(|f| f.replace('\\', "/").ends_with("/docker-compose.omnex.yml")).and_then(|f| Path::new(f).parent().map(Path::to_path_buf))
+    // String-based on purpose: Path splits only on '/' on macOS, where the Rust tests also run.
+    let f = files.iter().find(|f| f.replace('\\', "/").ends_with("/docker-compose.omnex.yml"))?;
+    let cut = f.rfind(['/', '\\'])?;
+    Some(PathBuf::from(&f[..cut]))
 }
 
 /// "N:\CodingStuff\Omnex\selfhost" → "/n/CodingStuff/Omnex/selfhost" (Git Bash paths).
