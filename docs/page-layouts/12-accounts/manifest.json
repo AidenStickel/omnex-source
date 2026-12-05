@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Rotation & budgets and the primary Add account are top right; each account row carries Use this account, Sign in or Sign out.",
+    "best": "Opening Accounts to see which accounts are in use and whether anything needs a sign-in."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Search and the primary Add account sit above the grouped account list; Rename, Sign out and Remove are in the selected account's header.",
+    "best": "Managing one account at a time, with its limits, folder and rules."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "The primary Add account is top right; each service tile carries its own switch, sign-in or link to Health and Rotation.",
+    "best": "A one-glance status board of every account Omnex signs in to."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "The account-type tabs sit under the title; search, filter and sort are in the toolbar, and each card has its own buttons beside the Add another card.",
+    "best": "Handling several accounts of one service, the way the app does today."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Account cards fill the middle; the selected account's details with the primary Use this account, Sign out and Remove are in the right inspector.",
+    "best": "Comparing accounts and switching the one in use with full context."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "The primary Add account is top right; each column (In use, Standing by, Needs sign-in, API keys) shows the right action on every card.",
+    "best": "Seeing which accounts are active, idle, broken or just keys."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Search and the primary Check sign-ins are top right; filter chips sit above the bulk bar (Sign out, Check sign-in, Remove) and the health table.",
+    "best": "Auditing every sign-in, key and device at once."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Back is top left; Cancel and the primary Add and sign in float at the bottom of the form.",
+    "best": "Adding a new account without distractions."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "The service filter and the primary Add account are top right; the calendar and event filters are in the right rail.",
+    "best": "Seeing when accounts switched, signed in, or asked to rotate."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Services and accounts are in the left tree, rotation rules and budgets in the middle with the primary Add rule, and a live preview of the ask-first prompt on the right.",
+    "best": "Setting up ask-first rotation and soft budgets across accounts."
+  }
+]

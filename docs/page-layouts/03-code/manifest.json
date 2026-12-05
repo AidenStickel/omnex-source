@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "New environment and New session sit top right of the large header; Allow, Answer and Merge are on the cards in each section below the stats.",
+    "best": "A morning check of every environment and agent before diving into one."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Search and status filters sit above the session list (grouped by environment); the open session's branch, panels and Allow are in its header and transcript, with the finish bar and composer at the bottom.",
+    "best": "Hopping between agents in different projects and steering each one."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "The new-session start screen (greeting and composer with its send button) is the biggest tile; New session is top right and Allow, Merge when checks pass and Open sit on their tiles.",
+    "best": "Starting the next task while tests, changes and pull requests stay in view."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Tabs switch between Sessions, Environments, Pull requests, Skills & connectors and Instructions; search, agent, sort and the grid or list switch are in the toolbar; New environment is top right.",
+    "best": "Managing many projects: folders, branches, instructions and skills per environment."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "The start screen fills the center (greeting, composer, recent environments); the right inspector holds the new session's environment, agent, model, effort, mode and worktree options.",
+    "best": "Setting up a session exactly: which agent, account, model and how much it may do."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "Sessions sit in status columns (Needs you, Running, Ready to review, Pull requests and done); Allow, Review, Merge and Merge when checks pass are on the cards; New session is top right.",
+    "best": "Running several agents at once and moving each from working to merged."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Filter chips and search sit above a sticky-header table of every session; Open in terminal, Stop and Merge act on the selected rows from the bulk bar; New session is top right.",
+    "best": "Auditing all agent work across projects: what changed, what it cost, what's left."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "The AI Chat start screen alone: hexagon, greeting and the composer (tools, environment, model picker, mode chip, purple send); recent environments sit below and the environment, branch, worktree and panels float in a bar at the bottom.",
+    "best": "Starting a new coding task the same way you start a chat."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "A calendar, event types and environments sit in the left rail; Allow, Review and Merge are inline on events; New session is top right.",
+    "best": "Seeing what every agent did overnight, in order, with the decisions waiting on you."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Files are a tree on the left, the Changes review (diff with Undo and comments) is in the middle with Commit and Merge at its foot, and Run and preview with Tests is on the right.",
+    "best": "Reviewing an agent's work like a pro tool: files, diff and the running app side by side."
+  }
+]

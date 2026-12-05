@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Local AI speed and Open AI models (primary) sit top right; each downloaded model row has Load or Unload and Run benchmark at its right edge.",
+    "best": "Checking memory, the loaded model and every downloaded model in one calm page."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Runtime picker, search and type chips top left; the selected model's Run benchmark (primary), Chat and Unload sit in its detail header.",
+    "best": "Getting to know one model: size, fit, speed history and what it is best at."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Local AI speed and Open AI models (primary) top right; tiles hold their own actions (Unload, Cancel, Use).",
+    "best": "A live dashboard of the PC, the loaded model, downloads and speeds at a glance."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Hugging Face, Popular for Ollama and On this PC tabs under the title; search and label chips in the toolbar; Download (primary) in the recommended banner; Download to top right.",
+    "best": "Browsing and pulling new models that fit this computer."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Source switch and Download to in the header; search and label chips above the grid; the inspector's foot holds Download recommended (primary) and Open the model card.",
+    "best": "Comparing sizes of one model while browsing the catalog."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "Runtime, search and live memory in the bar under the header; each card has Load, Unload, Cancel or Pull at its top right; Open AI models (primary) top right.",
+    "best": "Seeing what is loaded, on disk, downloading and worth getting next."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Filter chips, search and sort above the table; the bulk bar runs benchmarks, loads, updates or removes the selected models; Run benchmark (primary) top right.",
+    "best": "Managing many models and freeing disk space in bulk."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Model picker at the top of the column; the floating bar holds Run again, Use for general chat and Run benchmark on all (primary).",
+    "best": "Running and reading a benchmark without distractions."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "Calendar, Show filters and heat warning limits in the left rail; Open AI models (primary) top right.",
+    "best": "Tracing downloads, loads, benchmarks, heat warnings and weekly updates over time."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Runtimes, models, profiles and tools in the tree; Unload and Save as profile (primary) in the model header; a live monitor and a test prompt on the right.",
+    "best": "Tuning speed and memory like a pro tool, with live feedback."
+  }
+]

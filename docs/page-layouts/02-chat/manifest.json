@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Compare AIs and New chat sit top right of the large header; the composer is the first section, with its tools, model picker and send button on its bottom row.",
+    "best": "A chat home that shows your limits, what to pick up and what you pinned before you type."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Search and AI filters sit above the chat list on the left; the open chat's tools (Temporary, Memory, Share, Export, panels) are in its header and the composer is at the bottom.",
+    "best": "Scanning many chats with previews, like an email app, and replying in place."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "The start screen (greeting and composer with its send button) is the biggest tile; New chat is top right and every other tile links to its page.",
+    "best": "Starting a chat while seeing limits, memory and recent work around it."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Tabs split chats into All, Pinned, Projects, Folders, Shared links and Archived; search, AI, project, sort and the grid or list switch are in the toolbar; New chat is top right.",
+    "best": "Browsing and tidying a big library of chats."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "The open chat fills the center with the composer at the bottom; the right inspector holds the chat's model, project, persona, memory and usage, with Share, Export and Branch at its foot.",
+    "best": "Long working chats where you tune the model, persona and memory as you go."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "One question, one column per AI; the judge's pick is marked, Continue with is at the foot of each column and the shared composer is at the bottom.",
+    "best": "Asking several AIs the same thing and keeping the best answer."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Filter chips and search sit above a sticky-header table of chats; Move to folder, Tag, Archive and Delete act on the selected rows from the bulk bar; New chat is top right.",
+    "best": "Cleaning up: tagging, filing and archiving dozens of chats at once."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "The start screen alone: hexagon, greeting and the composer (tools, model picker, mode chip, send) in one centered column; Temporary chat, Continue, Compare AIs and Voice mode float in a bar at the bottom.",
+    "best": "Starting fresh with nothing else on screen."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "A calendar, jump-to points and filters (messages, files, branches, memories) sit in the left rail; the chat runs down the middle with day separators and the composer at the bottom.",
+    "best": "Long chats that run over several days, like a release checklist."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "The chat's outline, files and branches are a tree on the left, the chat is in the middle with the composer at the bottom, and the answer opens in Canvas on the right with Edit with AI and Export.",
+    "best": "Turning an answer into a document or code you keep editing next to the chat."
+  }
+]

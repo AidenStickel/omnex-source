@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Usage and New chat sit top right of the large greeting; Open Code is on the Code sessions card and Daily digest on the Briefing card.",
+    "best": "Opening Omnex in the morning and seeing every number and every session before anything else."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Filters and search sit above the list on the left; the selected item's Allow and Deny are at the top of its detail, Open in Code is in the detail header.",
+    "best": "Working through what needs you one item at a time without leaving Overview."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Usage and New chat are top right; each tile has its own small link (Open Code, Limits, Queue, Charts) in its corner and Allow sits on the big Code sessions tile.",
+    "best": "A wall-screen glance: the biggest tile is what needs you, the small ones are the numbers."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Tabs split Overview into Today, Code, AIs & usage, Automation, Devices and Outputs; search, sort, filter and Customize widgets are in the toolbar; New chat is top right.",
+    "best": "People who want one tidy dashboard per topic instead of everything on one screen."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "The selected session's properties sit in the right inspector with Stop, Review and Open in Code at its foot; New chat stays top right of the center.",
+    "best": "Keeping an eye on one running agent while the rest of the day stays visible."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "Every session, task and alert sits in a status column (Needs you, Running, Queued, Done today); Allow, Answer and Approve are on the cards; New chat is top right.",
+    "best": "Running several agents and automations at once and moving them along."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Filter chips and search sit above a sticky-header table; Open in Code, Stop and Allow act on the selected rows from the bulk bar; New chat is top right.",
+    "best": "Sorting and acting on many sessions and tasks at once, like a task manager."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "One calm column: the greeting, what needs you, what's running and what to continue; New chat, Daily digest, Open Code and Usage float in a bar at the bottom.",
+    "best": "Starting the day without noise: only what needs a decision."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "A calendar, type filters and saved views sit in the left rail; Allow and Merge are inline on each event; New chat is top right.",
+    "best": "Catching up on what happened since you last looked, in order."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Sections are a tree on the left, the chosen section fills the middle and a live preview of the selected session sits on the right with Review and Open in Code at its foot.",
+    "best": "A power-user desk: jump between parts of the command center without losing the preview."
+  }
+]

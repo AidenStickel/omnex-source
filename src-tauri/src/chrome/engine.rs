@@ -263,7 +263,7 @@ fn plan_for(shortcut_id: &Option<String>) -> String {
             }
             out.push_str(&format!("Shortcut \"{}\": {}\n", sc.name, sc.goal));
             for (i, st) in sc.steps.iter().enumerate() {
-                let kind = st.get("kind").and_then(|x| x.as_str()).unwrap_or("");
+                let kind = st.get("op").or_else(|| st.get("kind")).and_then(|x| x.as_str()).unwrap_or("");
                 let label = st.get("label").and_then(|x| x.as_str()).unwrap_or("");
                 let extra = st.get("url").or_else(|| st.get("text")).and_then(|x| x.as_str()).unwrap_or("");
                 out.push_str(&format!("  {}. {kind} {label} {extra}\n", i + 1));
@@ -471,7 +471,9 @@ async fn drive(id: &str) -> Result<String, String> {
         };
         history.push(format!("{n}. {} {} -> {}{msg}", step.action, if label.is_empty() { step.text.chars().take(80).collect::<String>() } else { format!("\"{label}\"") }, if ok { "" } else { "FAILED: " }));
         record(id, Step { ok, msg, ..rec });
-        tokio::time::sleep(Duration::from_millis(700)).await;
+        // Clicks and Enter may start a page load; give it a moment before reading the page again.
+        let pause = if ["click", "enter", "go", "back", "buy"].contains(&step.action.as_str()) { 1500 } else { 600 };
+        tokio::time::sleep(Duration::from_millis(pause)).await;
     }
     Err(format!("Stopped after {MAX_STEPS} steps."))
 }
@@ -490,7 +492,15 @@ pub fn start_ticker() {
             let due: Vec<super::Schedule> = with(|s| {
                 let mut out = vec![];
                 for x in s.schedules.iter_mut().filter(|x| x.enabled) {
-                    if crate::routine::due(&x.when, x.last_run, now) {
+                    let due = match x.repeat.as_str() {
+                        "hourly" => now.timestamp_millis() - x.last_run >= 3_600_000,
+                        "once" => x.once_at > 0 && now.timestamp_millis() >= x.once_at && x.last_run < x.once_at,
+                        _ => crate::routine::due(&x.when, x.last_run, now),
+                    };
+                    if x.repeat == "once" && due {
+                        x.enabled = false;
+                    }
+                    if due {
                         x.last_run = now.timestamp_millis();
                         out.push(x.clone());
                     }

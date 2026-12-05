@@ -1,0 +1,13 @@
+{
+  "name": "omnex-extension-tests",
+  "private": true,
+  "type": "module",
+  "description": "Fake Omnex and the Playwright run for the Omnex browser extension.",
+  "scripts": {
+    "fake": "node fake-omnex.mjs",
+    "test": "node run-playwright.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.23.1"
+  }
+}

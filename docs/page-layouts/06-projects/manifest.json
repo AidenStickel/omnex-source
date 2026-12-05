@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Import and New project sit top right of the large header; each project card has Open in chat and Settings, and Global memory has Manage.",
+    "best": "Seeing every project, how big it is and which model it uses, before opening one."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Projects (and Global memory) are a list on the left with New project at its foot; the selected project's tabs and form are on the right with Open in chat and Delete project in its header, Save under the form.",
+    "best": "Editing one project's instructions and settings, the way the page works today."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "The project's instructions are the biggest tile with Edit; Open in chat is top right and each tile (memory, knowledge, Drive, snapshots, privacy) has its own action.",
+    "best": "A one-screen summary of what a project tells the AI and what it knows."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Project tabs (Profile, Memory, Knowledge, Snapshots & export, Import) sit under the title; search, access filter, sort and Add memory are in the toolbar; Open in chat is top right.",
+    "best": "Reviewing and pruning what the AI remembers about a project."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Project cards fill the center; the right inspector holds the selected project's default model, privacy switches and instructions, with Delete project and Open in chat at its foot.",
+    "best": "Comparing projects and adjusting each one's model and privacy quickly."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "One column per project with its instructions on top and its chats below; New chat here is at the foot of each column and New project is top right.",
+    "best": "Working across a few projects at once and filing chats where they belong."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Chips and search sit above a sticky-header table of projects; Snapshot, Export and Delete act on the selected rows from the bulk bar; New project is top right.",
+    "best": "Housekeeping across projects: sizes, models, privacy and backups."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "One centered column for the project's name, instructions and default model; Save, Open in chat, Take snapshot and the privacy switches float in a bar at the bottom.",
+    "best": "Writing good project instructions without distractions."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "A calendar, projects and change types sit in the left rail; project changes (memories, files, instructions, snapshots) run down the middle by day; Restore and Forget are inline.",
+    "best": "Seeing what changed in a project's memory and files, and undoing it."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Projects and their sections are a tree on the left, the Knowledge list with its search is in the middle and the selected file's preview is on the right with Ask about this file at its foot.",
+    "best": "Managing a project's files: add, search by meaning and check what the AI will read."
+  }
+]

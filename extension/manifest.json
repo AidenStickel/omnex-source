@@ -1,0 +1,97 @@
+{
+  "manifest_version": 3,
+  "name": "Omnex",
+  "short_name": "Omnex",
+  "version": "5.11.0",
+  "description": "Omnex in Chrome: your Omnex AI reads pages and does tasks in this browser, and asks before risky steps.",
+  "minimum_chrome_version": "116",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAwupoLwTxzUADa9kbPncLD/InYx827aIjyGbr8S70nzczIf3v1+dXc0Vno+NHvXtkuunWqQllC0ru12KnUulmQLiDvaQ0Ft68feJe2nzbBdtjt/N3aa41cGVtbhoSQlma2wwZtcVVRHi+++myEUBvujQmIJQrG3/TNPrYfBDm4V7u3kIcrcWl7kEqNm7y+PtkfS0VqOnwHc8Cb1D0iYXF3b4sPQ+VwCz5acr29V3jLC/xya7czkByjTbZsmUsvUhQyDYxVRGL1VMaAw8tPHk2yfpktL7tiyDHmbUJ6XFPKMRLRGol7v00tis3X7q3m1mlsW1KvZe9Df8Yxf7kU4rPJwIDAQAB",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Open Omnex",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "background": {
+    "service_worker": "sw.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://claude.ai/*"
+      ],
+      "js": [
+        "sync/common.js",
+        "sync/claude.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    },
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*"
+      ],
+      "js": [
+        "sync/common.js",
+        "sync/chatgpt.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "unlimitedStorage",
+    "scripting",
+    "debugger",
+    "tabs",
+    "tabGroups",
+    "alarms",
+    "notifications",
+    "nativeMessaging",
+    "offscreen",
+    "webNavigation",
+    "history",
+    "contextMenus",
+    "tts"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+O"
+      },
+      "description": "Open Omnex"
+    }
+  }
+}

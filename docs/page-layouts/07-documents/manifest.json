@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "+ Page (primary), + Blocks and Open a PDF… sit top right of the header; each section has its own link or Accept and Reject buttons on its rows.",
+    "best": "Opening Documents to see what changed, what waits for review and where to pick up writing."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "+ Page sits above the filterable list; Use blocks, Export… and Delete are in the editor's top bar, with AI help and formatting right above the page.",
+    "best": "Writing every day while hopping between a handful of documents."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "+ Page (primary) and Open a PDF… are top right; each tile carries its own action (Open, Accept all, Ask the AI, export formats).",
+    "best": "A quick morning glance: what to continue, what to review and what was highlighted."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "+ Page (primary) is top right; the tab strip switches kinds, and search, project, date and sort sit in the toolbar above the grid.",
+    "best": "Browsing and finding documents by kind, project or date in a large library."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Formatting is in the top bar; AI help with the primary Ask button, tracked changes, export and Delete are in the right inspector.",
+    "best": "Editing one document with AI help always in reach."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "Group-by and + Page (primary) are top right; each column has its own add button at the bottom and review cards carry Accept and Reject.",
+    "best": "Seeing documents by kind and clearing the review column."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Search and + Page (primary) are top right; filter chips sit above the bulk-actions bar (Export, Convert, Move, Delete) and the table.",
+    "best": "Tidying up many documents at once: export, convert, move or delete in bulk."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Back is top left; formatting, AI actions, the instruction box and the primary Ask button float at the bottom.",
+    "best": "Distraction-free writing with AI help one click away."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "Kind filters and + Page (primary) are top right; each event has its own action, and the calendar and filters sit in the right rail.",
+    "best": "Reviewing what happened across documents and PDFs over the week."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "The document tree is on the left, block tools appear on the focused block, and Export (primary) with Use page is in the top bar above the live export preview.",
+    "best": "Building structured Blocks documents and checking exactly how they will export."
+  }
+]

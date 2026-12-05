@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Detect again (primary) and Accounts sit top right of the big header; each connection row keeps its own action and ⋯ menu at its right edge.",
+    "best": "A quick health check of every AI you use, subscriptions first, with the totals in one strip."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Search and filter chips top left; the selected connection's Start a chat button sits in its green status banner, with Check again and ⋯ in the detail header.",
+    "best": "Setting up one connection at a time: its accounts, usage, endpoint and how it works side by side."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Detect again and Accounts sit top right; each tile carries its own small action (Sign in, Add key, Sync now, Catch me up).",
+    "best": "Seeing at a glance what is active, what needs you and how Ollama, Slack and sync are doing."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Tabs (All, Subscriptions, Local, Cloud API, Other) under the title; search, status filter and sort in the toolbar; Detect again top right.",
+    "best": "Managing many API keys: one card per provider with its endpoint, monthly use and key actions."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Group switch above the list; the inspector on the right holds the endpoint field and, at its foot, Test connection (primary) and Open Local AI Center.",
+    "best": "Editing endpoints and testing local servers without leaving the list."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "Filter chips and search in a bar under the header; every card has its action bottom left; Detect again top right.",
+    "best": "Comparing subscriptions, local servers, cloud keys and sync tools side by side."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Filter chips and sort above the table; the purple bulk bar holds Add keys, Edit endpoint and Test connection for the selected rows; each row ends with its action.",
+    "best": "Fixing many connections at once, for example adding several missing API keys."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Everything sits in one centered column; the floating bar at the bottom holds Accounts, Connectors and Detect again (primary).",
+    "best": "First-time setup: three plain steps from subscriptions to local models to an API key."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "Calendar and Show filters in the left rail; actions such as Sign in appear inside the event that needs them; Detect again top right.",
+    "best": "Finding out when a key was saved, a connector added or sync broke, and what fixed it."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Tree of every connection on the left; Cancel and Add connector (primary) in the editor header; a live preview of what Claude Code and Codex get on the right.",
+    "best": "Adding and checking connectors (MCP servers) like a pro tool, with the resulting config in view."
+  }
+]

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex page layout</title>
+<link rel="stylesheet" href="/docs/code-page-looks/base.css">
+<link rel="stylesheet" href="kit.css">
+<style>html, body { width: 1600px; height: 1000px; overflow: hidden; } .shell { height: 1000px; }</style>
+</head>
+<body class="look7">
+<div id="app"></div>
+<script src="kit.js"></script>
+<script src="layouts.js"></script>
+<script>window.PAGES = {};</script>
+<script src="pages/13-connections.js"></script>
+<script src="pages/14-installs.js"></script>
+<script src="pages/15-models.js"></script>
+<script src="pages/16-settings.js"></script>
+<script src="pages/17-whatsnew.js"></script>
+<script src="pages/18-developer.js"></script>
+<script>
+  // page.html?p=13&l=1  renders page 13, layout 1 inside the Omnex shell.
+  const q = new URLSearchParams(location.search);
+  const pg = window.PAGES[q.get("p") || "13"];
+  const n = +(q.get("l") || 1);
+  document.getElementById("app").innerHTML = window.K.shell(pg ? pg.layouts[n]() : `<p class="pad">Unknown page</p>`);
+</script>
+</body>
+</html>

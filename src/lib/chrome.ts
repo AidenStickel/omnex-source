@@ -34,9 +34,9 @@ export interface BrowserTask {
   created: number;
   updated: number;
 }
-export interface Shortcut { id: string; name: string; goal: string; steps: { kind: string; label: string; text?: string; url?: string }[]; chain: string[]; created: number }
+export interface Shortcut { id: string; name: string; goal: string; steps: { op?: string; kind?: string; label: string; text?: string; url?: string; masked?: boolean }[]; chain: string[]; created: number }
 export interface When { every: "daily" | "weekdays" | "weekly"; at: string; weekday: number }
-export interface Schedule { id: string; name: string; goal: string; shortcutId: string | null; when: When; enabled: boolean; lastRun: number }
+export interface Schedule { id: string; name: string; goal: string; shortcutId: string | null; when: When; enabled: boolean; lastRun: number; repeat?: string; onceAt?: number }
 export interface Watch { id: string; name: string; url: string; selector: string; everyMin: number; enabled: boolean; lastCheck: number; lastHash: string; lastText: string; lastChange: number }
 export interface ConnectedBrowser { browser: string; mode: "native" | "ws"; version: string; since: number }
 export interface InstallStatus { folder: string | null; installed: boolean; version: string | null; shipped: string | null; serverError: string | null; browsers: string | null; extId: string }

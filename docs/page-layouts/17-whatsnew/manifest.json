@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "What's New / Roadmap switch and Show me what's new (primary) sit top right; Show all 13 and Roadmap → links sit inside their cards.",
+    "best": "Opening Omnex after an update: what you have, what changed this week and what's next."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Search and version chips top left; Show me what's new (primary) top right; Open Code and Roadmap: 5.10 in the release header.",
+    "best": "Reading one release in full while skimming every earlier one."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Show me what's new (primary) top right; the tour, roadmap and planned tiles carry their own buttons.",
+    "best": "A one-glance update summary: installed release, tour, next release and roadmap progress."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "What's New and Roadmap tabs under the title; Built / Coming up filter, search and sort in the toolbar; Show me what's new top right.",
+    "best": "Browsing the roadmap release by release, with goals and item counts."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Filter and search above the roadmap list; the inspector shows the selected release's goal, done-when and items; Show me what's new top right.",
+    "best": "Understanding what the next release (5.11 Omnex in Chrome) will and won't do."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "Built / Coming up chips and search under the header; each column ends with how many items remain; Show me what's new top right.",
+    "best": "Seeing the whole plan as a board: built, next, planned and later."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Filter chips, search and sort above the table; the bulk bar compares or copies notes for the selected releases; each row has Read.",
+    "best": "Looking up when something shipped and how many fixes a release had."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Breadcrumb top left and the installed date top right; the floating bar holds the previous release, Roadmap and Show me what's new (primary).",
+    "best": "Reading the newest release notes calmly, like an article."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "Calendar, Show filters and Next up in the left rail; Show me what's new (primary) top right.",
+    "best": "Following how fast releases arrived, day by day."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Releases and roadmap in the tree; Open Code and Show me what's new (primary) in the release header; a live tour preview with Back, Skip and Next on the right.",
+    "best": "Reviewing release notes next to the guided tour that shows them on the real screens."
+  }
+]

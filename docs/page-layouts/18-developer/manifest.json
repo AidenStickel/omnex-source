@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Open data folder and Run diagnostics (primary) sit top right; Refresh is on the Build card and the test buttons sit inside Test switches.",
+    "best": "A quick health read of the build, schema, database and recent audit events."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Search and scope chips top left; Copy key and Open in Settings in the key header; Copy as JSON on the stored-value card.",
+    "best": "Understanding one raw setting: its value, default, meaning, related keys and history."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Open data folder and Run diagnostics (primary) top right; every tile has its own small action (Refresh, Run again, Open switcher).",
+    "best": "Everything a developer checks first, at a glance."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Build, Test switches, Diagnostics, Settings (raw), Audit log and Version switcher tabs under the title; search, filters, sort and Copy all as JSON in the toolbar.",
+    "best": "Scanning every raw setting grouped by area."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Add a folder with builds and Look again on the On this PC card; each row has Run… or Download; the inspector's foot holds Run… (primary) and Forget data.",
+    "best": "Running an older or development build safely next to the installed one."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "Filter chips under the header; switches, Run buttons and badges sit at the top right of each card; Run diagnostics (primary) top right.",
+    "best": "Seeing health checks, test switches, one-time resets and things to watch side by side."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Kind and date chips, search and sort above the table; the bulk bar copies the selected events as JSON or text; each row has Copy.",
+    "best": "Investigating what happened and when, across many audit events."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Breadcrumb top left; the floating bar holds Copy report, Open data folder and Run diagnostics (primary).",
+    "best": "Running diagnostics and sharing the result without distractions."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "Calendar and kind filters in the left rail; Run diagnostics (primary) top right.",
+    "best": "Reading the audit log as a story, day by day."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Developer sections and settings prefixes in the tree; raw keys with line numbers in the middle; the selected key, related keys and JSON with Copy on the right.",
+    "best": "Inspecting raw settings like a code editor."
+  }
+]

@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Medium tabs sit above the title; Open folder and the primary New image are top right, and each tool card has its own Generate or Make button.",
+    "best": "Starting any kind of creation from one page and seeing what was made recently."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "The search and medium chips sit above the creations list; Edit picture, Upscale, Use in chat and Open folder sit under the selected picture.",
+    "best": "Going through recent creations one by one and acting on each."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Open folder and elevenlabs.io are top right; the big generator tile holds the primary Generate, and every other tile has its own action.",
+    "best": "A creative dashboard: generate a picture while voice, music and video jobs run."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Medium tabs sit under the title; search, engine, size and sort are in the toolbar, and the primary Generate is top right.",
+    "best": "Browsing a large picture library by engine, size or date."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Zoom and compare sit above the picture; Creative studio (Edit picture, Upscale, Music, Video) with the primary Edit button is in the right inspector.",
+    "best": "Editing and upscaling one picture with words."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "The primary New image is top right; each column (Images, Voice, Music, Video) shows jobs in progress first and adds at the bottom.",
+    "best": "Watching several creative jobs at once, grouped by medium."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Search and the primary Generate are top right; filter chips sit above the bulk bar (Open folder, Upscale, Delete) and the table.",
+    "best": "Sorting, cleaning up and exporting many creations at once."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Back is top left; the voice, model, speed and the primary Generate speech button float at the bottom.",
+    "best": "Writing a voice-over and generating speech without distractions."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "Medium filter and the primary New image are top right; the calendar and type and engine filters are in the right rail.",
+    "best": "Looking back at what was made, with which engine and what it cost."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Every Studio tool is in the left tree; Text to speech with the primary Generate speech is in the middle, and voice settings and the player sit in the right pane.",
+    "best": "Long voice sessions: trying voices and settings side by side."
+  }
+]

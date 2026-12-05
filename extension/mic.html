@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Omnex: allow the microphone</title>
+  <link rel="stylesheet" href="sidepanel.css">
+  <style>
+    body { align-items: center; justify-content: center; }
+    .box { max-width: 380px; text-align: center; padding: 24px; }
+    .box img { width: 44px; height: 44px; margin-bottom: 12px; }
+    .box h1 { font-size: 18px; font-weight: 600; margin: 0 0 6px; }
+    .box p { color: var(--muted); margin: 0 0 16px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <img src="icons/icon128.png" alt="">
+    <h1>Allow the microphone</h1>
+    <p id="msg">The side panel can't ask for the microphone itself. Allow it here once; push-to-talk then works in the panel.</p>
+    <button class="btn pri" id="go">Allow microphone</button>
+  </div>
+  <script src="mic.js"></script>
+</body>
+</html>

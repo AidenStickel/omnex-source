@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Hub tabs sit above the title; Export CSV and the primary Export report are top right, with Refresh on the Your plans section.",
+    "best": "Opening Usage & Stats to see how much of every plan is left and what this month costs."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Account search sits above the list of every AI account; Notify me, View queue and It's back sit in the selected account's detail.",
+    "best": "Checking one account at a time: its windows, pace, resets and models."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Refresh and the primary Export report are top right; each tile links to its full view.",
+    "best": "A one-screen dashboard of limits, money, tokens and AI health."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Hub tabs sit under the title; range, metric, Export CSV and Save as PDF are in the toolbar, with charts and tables in the grid below.",
+    "best": "Digging into spending and token charts over a chosen range."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Range and Export CSV are in the top bar; the selected model's numbers with the primary Set a soft budget button are in the right inspector.",
+    "best": "Understanding what one model costs and setting a budget for it."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "Hub tabs and the primary Check now are top right; each AI card sits in its state column with its own action.",
+    "best": "Seeing at a glance which AIs are working, slow, near a limit or failing."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Range and the primary Export CSV are top right; filter chips sit above the bulk bar (Compare, Set budget, Hide) and the usage table.",
+    "best": "Comparing usage and cost across every model and account in detail."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Week arrows are top left; Email me every Monday and the primary Save as PDF float at the bottom.",
+    "best": "Reading last week's summary like a short report."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "AI filter and the primary Notify me button are top right; the calendar and filters sit in the right rail.",
+    "best": "Planning around resets and seeing when limits and budgets were hit."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Sections are in the left tree, limits and the reset calendar in the middle, and smart alerts and data health with the primary Save alerts in the right pane.",
+    "best": "Setting alerts and checking that every usage source is fresh."
+  }
+]

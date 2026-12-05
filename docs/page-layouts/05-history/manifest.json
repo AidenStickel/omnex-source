@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "The Chats / Inside files switch and Open shared link sit top right of the large header; search and filters are the first section, and Another AI, Folder and Archive are on each row.",
+    "best": "Finding any past chat from any AI, with the totals in view."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Search and source filters sit above the history list on the left; the selected chat's preview is on the right with Open and Continue in another AI in its header, Folder and Archive beside them.",
+    "best": "Reading an old chat before deciding to reopen it or move it to another AI."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Search is the biggest tile with its filters; Open shared link is top right and each tile (sources, Code sessions, folders, tags, archived) opens a filtered list.",
+    "best": "Getting a feel for everything you've asked every AI, then drilling in."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Tabs split History into All, Omnex chats, Code sessions, Imported, Archived and Inside files; search, AI, project, folder, tag and sort are in the toolbar; Open shared link is top right.",
+    "best": "Browsing history by where it came from."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "The history list fills the center under search and filters; the right inspector holds the selected chat's source, folder and tags, with Continue in another AI and Archive at its foot.",
+    "best": "Organizing: filing chats into folders and tagging them as you go."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "One column per source (Omnex chats, Code sessions, claude.ai, ChatGPT); each column has its own count and the cards open the chat; search and Open shared link are in the header.",
+    "best": "Seeing what lives where before importing or cleaning up."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Source chips and search sit above a sticky-header table; Move to folder, Tag, Archive and Continue in another AI act on the selected rows from the bulk bar; Open shared link is top right.",
+    "best": "Filing and archiving dozens of old chats in one go."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "One centered search for the text inside attached files (PDFs, Word, Excel, PowerPoint and pictures) with results below; Chats / Inside files, file type and Search float in a bar at the bottom.",
+    "best": "Finding that one number or sentence in a file you attached weeks ago."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "A calendar, sources and folders sit in the left rail; chats run down the middle by day with separators; search and Open shared link are in the header.",
+    "best": "Remembering what you were working on on a given day."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Folders, tags and sources are a tree on the left, the matching chats fill the middle and the selected chat's preview is on the right with Continue in another AI at its foot.",
+    "best": "Tidying history like files in a pro tool: browse a folder, preview, act."
+  }
+]

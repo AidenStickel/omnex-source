@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Clear and Mark all read sit top right of the large header; Allow, Approve, Replay and Resume are on the rows of each section below the stats.",
+    "best": "Clearing everything that needs you in one pass, top to bottom."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Group filters and search sit above the notification list on the left; the selected request's Deny and Allow are in its detail header on the right, with Replay and Resume below.",
+    "best": "Reading each alert or request in full before you act on it."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Permission requests are the biggest tile with Allow and the Approve from Omnex switch; Mark all read is top right and each smaller tile has its own action.",
+    "best": "A glance at how many things need you and how close you are to your limits."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Tabs split the inbox into All, Agents, Alerts, Usage, Runs, Other and Slack; search, AI filter, Unread only and sort are in the toolbar; Mark all read is top right.",
+    "best": "Sorting a busy inbox by kind, like folders in an email app."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "The inbox list fills the center in Needs you, Today and Earlier sections; the right inspector shows the selected agent with Replay and Resume at its foot.",
+    "best": "Watching your coding agents: who is working, waiting or nearly out of context."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "Columns by kind: Needs you, Agents, Alerts and usage, Runs and other; Allow, Approve and Resume are on the cards; Mark all read is top right.",
+    "best": "Seeing at once which kind of thing is piling up."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Group chips and search sit above a sticky-header table; Mark read, Open and Clear act on the selected rows from the bulk bar; Mark all read is top right.",
+    "best": "Bulk-clearing a long inbox after a day away."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "One calm column with only what needs a decision, each with its own Allow, Answer or Approve; Mark all read, the Approve from Omnex switch and the group filter float in a bar at the bottom.",
+    "best": "Answering agents quickly without the noise of every alert."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "A calendar, kinds and AIs sit in the left rail; the inbox runs down the middle by time with day separators; Allow and Approve are inline; Mark all read is top right.",
+    "best": "Reconstructing what happened and when, like an activity log."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Inbox sections and Slack channels are a tree on the left, agents fill the middle and the selected session's step-by-step replay is on the right with Resume at its foot.",
+    "best": "Following an agent's work in detail while the rest of the inbox stays one click away."
+  }
+]

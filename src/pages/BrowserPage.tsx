@@ -141,7 +141,7 @@ function ShortcutsTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
             <ol className="br-steps">
               {edit.steps.map((s, i) => (
                 <li key={i} className="row">
-                  <span className="br-act">{s.kind}</span>
+                  <span className="br-act">{s.op ?? s.kind}</span>
                   <input className="input grow" value={s.label} onChange={(e) => setEdit({ ...edit, steps: edit.steps.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} aria-label={`Step ${i + 1}`} />
                   {s.url && <span className="muted small mono">{s.url}</span>}
                   <button className="btn btn-sm btn-ghost" onClick={() => setEdit({ ...edit, steps: edit.steps.filter((_, j) => j !== i) })}>Remove</button>
@@ -314,7 +314,7 @@ function SetupTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
         </div>
         <h4>Form profile</h4>
         <p className="muted small">Fill form from my info uses these. Never passwords or card numbers.</p>
-        <div className="br-grid">{prof("name", "Full name")}{prof("email", "Email")}{prof("phone", "Phone")}{prof("address", "Street address")}{prof("city", "City")}{prof("postal", "ZIP / postal code")}{prof("country", "Country")}{prof("company", "Company")}</div>
+        <div className="br-grid">{prof("name", "Full name")}{prof("givenName", "First name")}{prof("familyName", "Last name")}{prof("email", "Email")}{prof("phone", "Phone")}{prof("organization", "Company")}{prof("jobTitle", "Job title")}{prof("address1", "Street address")}{prof("address2", "Apartment, suite")}{prof("city", "City")}{prof("state", "State")}{prof("postalCode", "ZIP / postal code")}{prof("country", "Country")}{prof("website", "Website")}</div>
       </div>
     </>
   );

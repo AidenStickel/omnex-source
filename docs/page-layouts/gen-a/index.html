@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex page layouts (gen-a)</title>
+<link rel="stylesheet" href="/docs/code-page-looks/base.css">
+<link rel="stylesheet" href="kit.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="shell.js"></script>
+<script src="p-overview.js"></script>
+<script src="p-chat.js"></script>
+<script src="p-code.js"></script>
+<script src="p-inbox.js"></script>
+<script src="p-history.js"></script>
+<script src="p-projects.js"></script>
+<script>
+  // index.html?p=02-chat&l=8 renders one layout. The left panel is the same Split Panel everywhere.
+  const q = new URLSearchParams(location.search);
+  const id = q.get("p") || "01-overview";
+  const n = Math.min(10, Math.max(1, +q.get("l") || 1));
+  const P = window.PAGES[id];
+  const r = P.layouts[n - 1];
+  document.title = `${P.title} · layout ${n}`;
+  document.getElementById("app").innerHTML = `<div class="shell look7">${K.sidebar(P.side, r.side || {})}<main class="pg pg-${id} lay-${n}">${r.html()}</main></div>`;
+</script>
+</body>
+</html>

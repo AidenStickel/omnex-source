@@ -1,10 +1,10 @@
-﻿//! 5.11: what the extension's side panel and content script ask Omnex for: page tools, writing help,
+//! 5.11: what the extension's side panel and content script ask Omnex for: page tools, writing help,
 //! saving pages and highlights, browsing memory, the form profile, shortcuts, schedules, watches, voice.
 
 use serde_json::{json, Value};
 use tauri::Manager;
 
-use super::{bridge, changed, engine, invalid, new_id, now_ms, safety, settings, with, Highlight, Schedule, Shortcut, Watch};
+use super::{bridge, changed, engine, ext_settings, ext_task, invalid, new_id, now_ms, safety, settings, with, Highlight, Schedule, Shortcut, Watch};
 use crate::error::AppResult;
 
 fn s(v: &Value, k: &str) -> String {
@@ -37,11 +37,43 @@ pub fn shortcut_save(mut x: Shortcut) -> AppResult<Shortcut> {
     Ok(out)
 }
 
+/// A schedule from the extension: {goal, url?, repeat: once|hourly|daily|weekdays|weekly, time?, at?, enabled}.
+pub fn schedule_from_ext(p: &Value) -> Schedule {
+    let mut x: Schedule = serde_json::from_value(p.clone()).unwrap_or_default();
+    let repeat = s(p, "repeat");
+    if !repeat.is_empty() {
+        let time = s(p, "time");
+        match repeat.as_str() {
+            "hourly" | "once" => x.repeat = repeat.clone(),
+            r => {
+                x.repeat = String::new();
+                x.when.every = r.to_string();
+            }
+        }
+        if !time.is_empty() {
+            x.when.at = time;
+        }
+        if repeat == "once"
+            && let Ok(t) = chrono::DateTime::parse_from_rfc3339(&s(p, "at"))
+        {
+            x.once_at = t.timestamp_millis();
+        }
+    }
+    let url = s(p, "url");
+    if !url.is_empty() && !x.goal.contains(&url) {
+        x.goal = format!("Start at {url}. {}", x.goal);
+    }
+    x
+}
+
 pub fn schedule_save(mut x: Schedule) -> AppResult<Schedule> {
     if x.goal.trim().is_empty() && x.shortcut_id.is_none() {
         return Err(invalid("Say what the scheduled task should do, or pick a shortcut."));
     }
-    if !["daily", "weekdays", "weekly"].contains(&x.when.every.as_str()) {
+    if x.repeat == "once" && x.once_at <= now_ms() {
+        return Err(invalid("Pick a time in the future."));
+    }
+    if x.repeat.is_empty() && !["daily", "weekdays", "weekly"].contains(&x.when.every.as_str()) {
         return Err(invalid("Pick daily, weekdays or weekly."));
     }
     if x.name.trim().is_empty() {
@@ -157,13 +189,14 @@ async fn pages_text(tab_ids: &[i64]) -> (String, String) {
 async fn chat_ask(req: String, p: Value) {
     let tool = s(&p, "tool");
     let format = s(&p, "format");
+    let lang = { let l = s(&p, "lang"); if l.is_empty() { format.clone() } else { l } };
     let text = s(&p, "text");
     let tabs: Vec<i64> = p.get("tabIds").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|x| x.as_i64()).collect()).unwrap_or_default();
     let result: AppResult<Value> = async {
         if tool == "translate" && let Some(seg) = p.get("segments").and_then(|x| x.as_array()) {
             // In-place translation: a JSON array in, the same length out.
             let list: Vec<String> = seg.iter().filter_map(|x| x.as_str().map(str::to_string)).take(300).collect();
-            let reply = ai(&format!("{} Reply with a JSON array of strings, the same length and order as the input.", tool_prompt("translate", &format)), &serde_json::to_string(&list).unwrap_or_default()).await?;
+            let reply = ai(&format!("{} Reply with a JSON array of strings, the same length and order as the input.", tool_prompt("translate", &lang)), &serde_json::to_string(&list).unwrap_or_default()).await?;
             let start = reply.find('[').unwrap_or(0);
             let end = reply.rfind(']').map(|e| e + 1).unwrap_or(reply.len());
             let out: Vec<String> = serde_json::from_str(&reply[start..end]).map_err(|_| invalid("The translation came back in the wrong shape."))?;
@@ -176,7 +209,7 @@ async fn chat_ask(req: String, p: Value) {
         }
         let (pages, title) = pages_text(&tabs).await;
         let user = format!("{}\n\nPages:\n{pages}", if text.is_empty() { "Go ahead.".to_string() } else { text.clone() });
-        let reply = ai(&tool_prompt(&tool, &format), &user).await?;
+        let reply = ai(&tool_prompt(&tool, if tool == "translate" { &lang } else { &format }), &user).await?;
         if tool == "extract" {
             let csv = clean_csv(&reply);
             let file = save_extract(if title.is_empty() { "Extracted data" } else { &title }, &csv, &format)?;
@@ -207,15 +240,16 @@ pub async fn handle(method: &str, p: Value) -> AppResult<Value> {
         }
         "task.start" => {
             let t = engine::start(s(&p, "goal"), "panel", p.get("shortcutId").and_then(|x| x.as_str()).map(str::to_string), p.get("tabId").and_then(|x| x.as_i64()))?;
-            Ok(json!({"taskId": t.id, "task": t}))
+            Ok(json!({"taskId": t.id, "task": ext_task(&t)}))
         }
-        "task.list" => Ok(json!(with(|s| s.tasks.iter().rev().take(30).cloned().collect::<Vec<_>>()))),
+        "task.list" => Ok(json!(with(|s| s.tasks.iter().rev().take(30).map(ext_task).collect::<Vec<_>>()))),
         "task.decide" => {
             engine::decide(&s(&p, "taskId"), p.get("allow").and_then(|x| x.as_bool()).unwrap_or(false), p.get("text").and_then(|x| x.as_str()).map(str::to_string))?;
             Ok(json!({"ok": true}))
         }
         "task.continue" => {
-            engine::decide(&s(&p, "taskId"), true, None)?;
+            let ans = s(&p, "answer");
+            engine::decide(&s(&p, "taskId"), true, if ans.is_empty() { None } else { Some(ans) })?;
             Ok(json!({"ok": true}))
         }
         "task.stop" => {
@@ -244,6 +278,12 @@ pub async fn handle(method: &str, p: Value) -> AppResult<Value> {
             }
             with(|s| s.highlights.push(h.clone()));
             Ok(json!(h))
+        }
+        "highlight.list" if p.get("urlsOnly").and_then(|x| x.as_bool()) == Some(true) => {
+            let mut urls: Vec<String> = with(|s| s.highlights.iter().map(|h| h.url.split('#').next().unwrap_or("").to_string()).collect());
+            urls.sort();
+            urls.dedup();
+            Ok(json!(urls))
         }
         "highlight.list" => {
             let url = s(&p, "url");
@@ -278,7 +318,7 @@ pub async fn handle(method: &str, p: Value) -> AppResult<Value> {
                 "fix" => "Fix spelling, grammar and punctuation. Change nothing else.".to_string(),
                 "rewrite" => "Rewrite it to read more clearly.".to_string(),
                 "shorten" => "Make it shorter and keep the meaning.".to_string(),
-                "translate" => format!("Translate it into {}.", { let l = s(&p, "language"); if l.is_empty() { "English".to_string() } else { l } }),
+                "translate" => format!("Translate it into {}. Keep every [[n]] marker exactly as it is, at the start of its line.", { let l = { let x = s(&p, "lang"); if x.is_empty() { s(&p, "language") } else { x } }; if l.is_empty() { "English".to_string() } else { l } }),
                 "reply" => "Write a reply to this email. Friendly, clear and short. The person reviews and sends it themselves.".to_string(),
                 _ => return Err(invalid("Unknown writing action.")),
             };
@@ -300,7 +340,10 @@ pub async fn handle(method: &str, p: Value) -> AppResult<Value> {
         "shortcut.list" => Ok(json!(with(|s| s.shortcuts.clone()))),
         "shortcut.save" => Ok(json!(shortcut_save(serde_json::from_value(p.get("shortcut").cloned().unwrap_or(p.clone())).map_err(|e| invalid(e.to_string()))?)?)),
         "recording.save" => {
-            let sc = Shortcut { id: String::new(), name: s(&p, "name"), goal: s(&p, "goal"), steps: p.get("steps").and_then(|x| x.as_array()).cloned().unwrap_or_default(), chain: vec![], created: 0 };
+            let chain: Vec<String> = p.get("chain").and_then(|x| x.as_array()).map(|a| a.iter().filter_map(|c| c.as_str().map(str::to_string)).collect()).unwrap_or_default();
+            let url = s(&p, "url");
+            let goal = { let g = s(&p, "goal"); if g.is_empty() && !url.is_empty() { format!("Repeat the recorded steps, starting at {url}.") } else { g } };
+            let sc = Shortcut { id: String::new(), name: s(&p, "name"), goal, steps: p.get("steps").and_then(|x| x.as_array()).cloned().unwrap_or_default(), chain, created: 0 };
             Ok(json!(shortcut_save(sc)?))
         }
         "shortcut.delete" => {
@@ -311,17 +354,30 @@ pub async fn handle(method: &str, p: Value) -> AppResult<Value> {
         "shortcut.run" => {
             let id = s(&p, "id");
             let t = engine::start(String::new(), "panel", Some(id), p.get("tabId").and_then(|x| x.as_i64()))?;
-            Ok(json!({"taskId": t.id, "task": t}))
+            Ok(json!({"taskId": t.id, "task": ext_task(&t)}))
         }
         "schedule.list" => Ok(json!(with(|s| s.schedules.clone()))),
-        "schedule.save" => Ok(json!(schedule_save(serde_json::from_value(p.get("schedule").cloned().unwrap_or(p.clone())).map_err(|e| invalid(e.to_string()))?)?)),
+        "schedule.save" => {
+            let src = p.get("schedule").cloned().unwrap_or(p.clone());
+            Ok(json!(schedule_save(schedule_from_ext(&src))?))
+        }
         "schedule.delete" => {
             let id = s(&p, "id");
             with(|s| s.schedules.retain(|x| x.id != id));
             Ok(json!({"ok": true}))
         }
         "watch.list" => Ok(json!(with(|s| s.watches.clone()))),
-        "watch.save" => Ok(json!(watch_save(serde_json::from_value(p.get("watch").cloned().unwrap_or(p.clone())).map_err(|e| invalid(e.to_string()))?)?)),
+        "watch.save" => {
+            let src = p.get("watch").cloned().unwrap_or(p.clone());
+            let mut w: Watch = serde_json::from_value(src.clone()).map_err(|e| invalid(e.to_string()))?;
+            if let Some(n) = src.get("everyMinutes").and_then(|x| x.as_u64()) {
+                w.every_min = n as u32;
+            }
+            if w.every_min == 0 {
+                w.every_min = 60;
+            }
+            Ok(json!(watch_save(w)?))
+        }
         "watch.delete" => {
             let id = s(&p, "id");
             with(|s| s.watches.retain(|x| x.id != id));
@@ -332,25 +388,35 @@ pub async fn handle(method: &str, p: Value) -> AppResult<Value> {
             let text = crate::speech::speech_transcribe(app, s(&p, "audio"), None).await?;
             Ok(json!({"text": text}))
         }
-        "settings.get" => Ok(json!(settings())),
+        "settings.get" => Ok(ext_settings()),
         "settings.set" => {
             let mut st = settings();
             if let Some(m) = p.get("mode").and_then(|x| x.as_str()) {
                 st.mode = if m == "ws" { "ws".into() } else { "native".into() };
             }
-            if let Some(x) = p.get("signIn").and_then(|x| x.as_str()).filter(|x| ["me", "chrome", "manager"].contains(x)) {
-                st.sign_in = x.into();
+            if let Some(x) = p.get("signinMethod").or_else(|| p.get("signIn")).and_then(|x| x.as_str()) {
+                match x {
+                    "self" | "me" => st.sign_in = "me".into(),
+                    "chrome" | "manager" => st.sign_in = x.into(),
+                    _ => {}
+                }
             }
-            if let Some(x) = p.get("voice").and_then(|x| x.as_str()).filter(|x| ["ptt", "talk", "off"].contains(x)) {
-                st.voice = x.into();
+            if let Some(x) = p.get("voice").and_then(|x| x.as_str()) {
+                match x {
+                    "push" | "ptt" => st.voice = "ptt".into(),
+                    "talk" | "off" => st.voice = x.into(),
+                    _ => {}
+                }
             }
-            if let Some(x) = p.get("memory").and_then(|x| x.as_bool()) {
+            if let Some(x) = p.get("browsingMemory").or_else(|| p.get("memory")).and_then(|x| x.as_bool()) {
                 st.memory = x;
+            }
+            if let Some(list) = p.get("allowedSites").and_then(|x| x.as_array()) {
+                st.allowed = list.iter().filter_map(|h| h.as_str().map(safety::host_of)).filter(|h| !h.is_empty()).collect();
             }
             with(|s| s.settings = st.clone());
             changed("settings", json!(st));
-            bridge::event("settings", json!(st));
-            Ok(json!(st))
+            Ok(ext_settings())
         }
         "sites.allow" | "sites.block" => {
             let h = safety::host_of(&s(&p, "host"));
@@ -364,7 +430,7 @@ pub async fn handle(method: &str, p: Value) -> AppResult<Value> {
                 if allow { s.settings.allowed.push(h.clone()) } else { s.settings.blocked.push(h.clone()) }
             });
             changed("settings", json!(settings()));
-            Ok(json!(settings()))
+            Ok(ext_settings())
         }
         _ => Err(invalid(format!("Omnex doesn't know \"{method}\" yet. Update Omnex."))),
     }
@@ -379,6 +445,19 @@ mod tests {
         assert_eq!(clean_csv("```csv\na,b\n1,2\n```"), "a,b\n1,2");
         assert_eq!(clean_csv("a,b"), "a,b");
         assert_eq!(csv_to_markdown("Name,Price\nTea,\"3\""), "| Name | Price |\n| --- | --- |\n| Tea | 3 |\n");
+    }
+
+    #[test]
+    fn schedules_from_the_extension_are_understood() {
+        let x = schedule_from_ext(&json!({"goal": "check prices", "url": "https://shop.test/x", "repeat": "weekdays", "time": "07:30"}));
+        assert_eq!(x.when.every, "weekdays");
+        assert_eq!(x.when.at, "07:30");
+        assert!(x.goal.starts_with("Start at https://shop.test/x."));
+        let h = schedule_from_ext(&json!({"goal": "g", "repeat": "hourly"}));
+        assert_eq!(h.repeat, "hourly");
+        let o = schedule_from_ext(&json!({"goal": "g", "repeat": "once", "at": "2030-01-02T03:04:05Z"}));
+        assert_eq!(o.repeat, "once");
+        assert!(o.once_at > 0);
     }
 
     #[test]

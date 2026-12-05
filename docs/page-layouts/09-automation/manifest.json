@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Hub tabs sit above the title; Emergency stop and the primary New task are top right, and each queued task carries its own actions.",
+    "best": "Opening Automation to see what is running, what waits for a reset and what needs you."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "The state chips and New task sit above the task list; the primary Approve & send, Edit prompt and Cancel task sit in the selected task's approval box.",
+    "best": "Working through tasks one by one, especially approvals and failures."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Emergency stop and the primary New task are top right; every tile carries its own action (Approve & send, Pause, Run now).",
+    "best": "A dashboard glance at Autopilot, approvals, the worker and upcoming resets."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Hub tabs sit under the title with Workflows open; search, autonomy and sort are in the toolbar, and each workflow card has Run now and Edit.",
+    "best": "Choosing and starting saved AI teams and templates."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Workflow name, + Step, Save and Delete are in the top bar; the selected step's role and the run settings with the primary Run now are in the right inspector.",
+    "best": "Building and tuning an AI team as a node graph."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "The primary New task is top right; each card shows its own actions and each column adds tasks at the bottom.",
+    "best": "Seeing the whole queue by state, like a board."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Search and the primary New task are top right; filter chips sit above the bulk bar (Pause, Resume, Move up, Cancel) and the table.",
+    "best": "Managing a long queue in bulk."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Back is top left; Dry run, Cancel and the primary Queue task float at the bottom of the form.",
+    "best": "Writing one new task carefully, with verification and limits."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "The state filter and the primary New task are top right; the calendar, filters and Emergency stop sit in the right rail.",
+    "best": "Reviewing what the worker did today and why something waited or failed."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Queue, Autopilot, Workflows and Schedules are in the left tree; the schedule list is in the middle with Add scheduled prompt (primary), and the right pane previews the last answer.",
+    "best": "Setting up scheduled prompts and exports and checking what they produced."
+  }
+]

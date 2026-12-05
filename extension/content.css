@@ -1,0 +1,14 @@
+/* Omnex highlights saved on web pages (restored when the page is visited again). */
+mark.omnex-hl {
+  background: rgba(139, 92, 246, 0.28) !important;
+  color: inherit !important;
+  border-bottom: 2px solid rgba(139, 92, 246, 0.85) !important;
+  border-radius: 2px !important;
+  padding: 0 !important;
+  cursor: pointer !important;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+mark.omnex-hl.omnex-hl-yellow { background: rgba(214, 169, 87, 0.3) !important; border-bottom-color: rgba(214, 169, 87, 0.9) !important; }
+mark.omnex-hl.omnex-hl-green { background: rgba(143, 181, 160, 0.3) !important; border-bottom-color: rgba(143, 181, 160, 0.9) !important; }
+mark.omnex-hl.omnex-hl-blue { background: rgba(143, 179, 230, 0.3) !important; border-bottom-color: rgba(143, 179, 230, 0.9) !important; }

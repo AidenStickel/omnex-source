@@ -282,7 +282,8 @@ async fn serve(stream: tokio::net::TcpStream) {
                         }
                     }
                     drop(g);
-                    let _ = tx.send(reply(&rid, true, json!({"omnex": VERSION, "settings": super::settings()})));
+                    let ext_version = super::install::status().get("shipped").and_then(|x| x.as_str()).map(str::to_string);
+                    let _ = tx.send(reply(&rid, true, json!({"omnex": VERSION, "settings": super::ext_settings(), "extVersion": ext_version})));
                     super::changed("browsers", json!(browsers()));
                     continue;
                 }

@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Apps / AI models / AI skills switch and Check again (primary) sit top right; the recommended app's Get and Details buttons sit in its banner, and each card has Open or Get.",
+    "best": "Seeing what this computer has and what to add next, category by category."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Search and filter chips top left; the selected app's Start or Get (primary) and Official download page sit at the right of its detail header.",
+    "best": "Fixing one app at a time with its unlocks, install steps, command and tip in view."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Check again (primary) top right; tiles carry their own small actions (Get LM Studio, Start, Open →, Browse →).",
+    "best": "A one-glance picture of installs, services, models and skills."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Apps, AI models and AI skills tabs under the title; search, category, sort and Claude/ChatGPT switch in the toolbar; Install (primary) in the featured banner.",
+    "best": "Browsing and installing skills for Claude Code and Codex."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Search, category and Hide installed above the cards; the inspector's foot holds Open Local AI Center (primary) and Official download page.",
+    "best": "Browsing the store while reading one app's status, unlocks and command."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "Search and filters in the bar under the header; each card has its action at the top right; Check again (primary) top right.",
+    "best": "Spotting at once what needs attention, what runs, what is installed and what is missing."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Filter chips, progress and search above the table; the bulk bar copies install commands or opens download pages; each row ends with Open, Get or Details.",
+    "best": "Setting up a new PC: copy every missing command in one go."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Back to Installs top left and Official download page top right; the floating bar holds Copy command, Open Local AI Center and Get (primary).",
+    "best": "Reading one install page calmly before getting it."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "Calendar, Show filters and a Right now summary in the left rail; fixes such as Start Docker Desktop appear inside the event; Check again top right.",
+    "best": "Knowing when something was installed, updated or stopped, and what it affected."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Tree of apps, models and skills on the left; GitHub source and Install (primary) in the skill header; where it installs (everywhere or one project) on the right.",
+    "best": "Reading a skill's SKILL.md and choosing exactly where it goes before installing."
+  }
+]

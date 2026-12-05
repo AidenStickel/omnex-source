@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex server page looks</title>
+<link rel="stylesheet" href="/docs/code-page-looks/base.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="designs.css">
+<link rel="stylesheet" href="designs-b.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="kit.js"></script>
+<script src="srv.js"></script>
+<script src="designs.js"></script>
+<script src="designs-b.js"></script>
+<script>
+  // page.html?d=3&s=docker renders one screen (d = 1..5, s = overview | docker | tailscale).
+  // The left Split Panel (look 7 + menu 10) is the same in every image; only the page area changes.
+  const q = new URLSearchParams(location.search);
+  const d = Math.min(DESIGNS.length, Math.max(1, +q.get("d") || 1));
+  const s = ["overview", "docker", "tailscale"].includes(q.get("s")) ? q.get("s") : "overview";
+  const D = DESIGNS[d - 1];
+  document.title = `${d}. ${D.name} · ${s}`;
+  document.getElementById("app").innerHTML = `<div class="shell look7">${K.sidebar("chat", { chat: null })}<main class="pg d${d} s-${s}">${D.screens[s]()}</main></div>`;
+</script>
+</body>
+</html>

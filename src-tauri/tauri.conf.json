@@ -49,6 +49,23 @@
         "installerHooks": "windows/hooks.nsh",
         "sidebarImage": "windows/installer-sidebar.bmp"
       }
+    },
+    "resources": {
+      "../extension/manifest.json": "extension/manifest.json",
+      "../extension/sw.js": "extension/sw.js",
+      "../extension/content.js": "extension/content.js",
+      "../extension/content.css": "extension/content.css",
+      "../extension/sidepanel.html": "extension/sidepanel.html",
+      "../extension/sidepanel.css": "extension/sidepanel.css",
+      "../extension/sidepanel.js": "extension/sidepanel.js",
+      "../extension/mic.html": "extension/mic.html",
+      "../extension/mic.js": "extension/mic.js",
+      "../extension/README.md": "extension/README.md",
+      "../extension/pinned-key.json": "extension/pinned-key.json",
+      "../extension/lib/*": "extension/lib/",
+      "../extension/sync/*": "extension/sync/",
+      "../extension/icons/*": "extension/icons/",
+      "../extension/fonts/*": "extension/fonts/"
     }
   },
   "plugins": {

@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Search, + Checklist and the primary + Note sit top right of the header; pinned and recent notes sit in stacked sections below.",
+    "best": "Opening Notes to see what's pinned and what changed on your other devices."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "+ Checklist and the primary + Note sit above the searchable list; Attach files, Chat about this note and Delete sit under the open note.",
+    "best": "Jotting and editing notes one after another."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "+ Checklist and the primary + Note are top right; the quick-note tile has its own Add button and each tile carries its own action.",
+    "best": "A glance at pinned notes, open checklists, files and which devices are in sync."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "+ Checklist and the primary + Note are top right; the tab strip picks pinned, checklists or notes with files, and search, device and sort sit in the toolbar.",
+    "best": "Browsing a large collection of notes like a board of cards."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Close and the saved status are in the top bar; Pin, progress, files and the primary Chat about this note sit in the right inspector, Delete at its foot.",
+    "best": "Working on one long note or checklist with its details beside it."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "The primary + Note is top right; each column has its own add button at the bottom.",
+    "best": "Seeing at a glance which checklists are still open and which are done."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Search and the primary + Note are top right; filter chips sit above the bulk bar (Pin, Chat about these, Delete) and the table.",
+    "best": "Cleaning up: pinning, chatting about or deleting many notes at once."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Back is top left; Pin, add item, Attach files, the saved status and the primary Chat about this note float at the bottom.",
+    "best": "Writing or ticking off one note with nothing else on screen."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "Device filter and the primary + Note are top right; the calendar, device and activity filters sit in the right rail.",
+    "best": "Checking what changed on the phone, laptop or desktop and when."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Sections and notes are in the left tree, the editor is in the middle, and the right pane previews the note on the phone; the primary Chat about this note is in the top bar.",
+    "best": "Managing many notes while checking how they look on the phone."
+  }
+]

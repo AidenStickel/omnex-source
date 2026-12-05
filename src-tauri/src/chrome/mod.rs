@@ -1,4 +1,4 @@
-﻿//! 5.11 Omnex in Chrome: the Omnex extension for Chrome, Edge, Brave, Arc, Opera and Vivaldi.
+//! 5.11 Omnex in Chrome: the Omnex extension for Chrome, Edge, Brave, Arc, Opera and Vivaldi.
 //!
 //! - bridge.rs: one local server on 127.0.0.1:47319 for the extension (native messaging relay or a paired
 //!   WebSocket) and the Code-session MCP relay; `omnex.exe --chrome-host` and `--chrome-mcp` modes.
@@ -114,12 +114,52 @@ pub struct Schedule {
     pub when: crate::routine::When,
     pub enabled: bool,
     pub last_run: i64,
+    /// "" (use `when`), "hourly" or "once" (at `once_at`).
+    pub repeat: String,
+    pub once_at: i64,
 }
 
 impl Default for Schedule {
     fn default() -> Self {
-        Schedule { id: String::new(), name: String::new(), goal: String::new(), shortcut_id: None, when: crate::routine::When { every: "daily".into(), at: "09:00".into(), weekday: 0 }, enabled: true, last_run: 0 }
+        Schedule { id: String::new(), name: String::new(), goal: String::new(), shortcut_id: None, when: crate::routine::When { every: "daily".into(), at: "09:00".into(), weekday: 0 }, enabled: true, last_run: 0, repeat: String::new(), once_at: 0 }
     }
+}
+
+/// A task in the shape the extension's side panel reads (extension/sidepanel.js).
+pub fn ext_task(t: &Task) -> Value {
+    let pending = t.pending.as_ref().map(|p| {
+        json!({
+            "kind": p.kind, "text": p.text, "reason": p.text, "question": if p.kind == "ask" { p.text.clone() } else { String::new() },
+            "item": p.item, "total": p.total, "cardLast4": p.card, "site": p.host,
+            "method": if p.kind == "signin" { settings().sign_in } else { String::new() },
+        })
+    });
+    let steps: Vec<Value> = t.steps.iter().enumerate().map(|(i, s)| json!({"n": i + 1, "action": s.action, "text": s.detail, "thought": s.thought, "ok": s.ok, "msg": s.msg, "url": s.url})).collect();
+    json!({
+        "id": t.id, "taskId": t.id, "goal": t.goal, "status": t.status, "tabId": t.tab_id, "source": t.source,
+        "ai": {"provider": t.provider, "model": t.model}, "started": t.created, "updated": t.updated,
+        "result": if t.status == "failed" { String::new() } else { t.result.clone() },
+        "error": if t.status == "failed" { t.result.clone() } else { String::new() },
+        "steps": steps, "pending": pending,
+    })
+}
+
+/// Settings in the shape the extension reads (its own key names).
+pub fn ext_settings() -> Value {
+    let s = settings();
+    json!({
+        "mode": s.mode,
+        "signinMethod": if s.sign_in == "me" { "self" } else { s.sign_in.as_str() },
+        "passwordManager": "",
+        "voice": if s.voice == "ptt" { "push" } else { s.voice.as_str() },
+        "browsingMemory": s.memory,
+        "blocked": safety::KINDS.iter().map(|(id, l)| json!({"id": id, "label": l})).collect::<Vec<_>>(),
+        "allowedSites": s.allowed,
+        "blockedSites": s.blocked,
+        "codeTools": s.code_tools,
+        "maxTasks": s.max_tasks,
+        "ai": {"provider": s.provider, "model": s.model},
+    })
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -254,8 +294,13 @@ pub fn changed(what: &str, data: Value) {
     if let Some(a) = app() {
         let _ = a.emit(EVENT, json!({ "what": what, "data": data }));
     }
-    if what == "task" {
-        bridge::event("task.update", json!({ "task": data }));
+    if what == "task"
+        && let Ok(t) = serde_json::from_value::<Task>(data.clone())
+    {
+        bridge::event("task.update", json!({ "task": ext_task(&t) }));
+    }
+    if what == "settings" {
+        bridge::event("settings.changed", ext_settings());
     }
 }
 

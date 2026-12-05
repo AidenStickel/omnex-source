@@ -1,0 +1,62 @@
+[
+  {
+    "n": 1,
+    "name": "Command header",
+    "where": "Search settings (Ctrl F) and Expand all sit top right; the open General group shows its controls inline, and every other group is one click below.",
+    "best": "Opening Settings and seeing version, sync, budget, devices and backups before changing anything."
+  },
+  {
+    "n": 2,
+    "name": "List and detail",
+    "where": "Search and the nine groups on the left; Back to the default sits at the right of the Appearance header; looks, menus and themes are clickable cards.",
+    "best": "Picking a look, a menu and a theme with real thumbnails side by side."
+  },
+  {
+    "n": 3,
+    "name": "Bento grid",
+    "where": "Search top right; each tile has its own control (Change →, toggles, Update all devices, Ko-fi, Check for updates, Back up now).",
+    "best": "The most-used settings and their state at a glance, including support."
+  },
+  {
+    "n": 4,
+    "name": "Tabs and toolbar",
+    "where": "Group tabs under the title; filter chips (Changed from default, This computer only, Synced) and Expand all in the toolbar; search top right.",
+    "best": "Working through one group, here Phone & devices, with filters for what was changed."
+  },
+  {
+    "n": 5,
+    "name": "Inspector",
+    "where": "Search top right; settings listed as rows in the center; the inspector edits the selected setting and ends with Reset to default.",
+    "best": "Changing one setting with its full options, scope and default in view."
+  },
+  {
+    "n": 6,
+    "name": "Columns",
+    "where": "Group and scope chips under the header; each card has its own switch or fix button; Reset all to default at the foot of the last column.",
+    "best": "Seeing every switch by state: what needs you, what is on, off or changed."
+  },
+  {
+    "n": 7,
+    "name": "Table first",
+    "where": "Filter chips and search above the table; the bulk bar resets or copies the selected settings; each row ends with Reset and Open.",
+    "best": "Auditing or resetting many settings at once."
+  },
+  {
+    "n": 8,
+    "name": "Focus",
+    "where": "Breadcrumb top left and search top right; the floating bar holds Report a bug or send feedback and Check for updates (primary).",
+    "best": "Reading About, updates and the pay-what-you-want card calmly."
+  },
+  {
+    "n": 9,
+    "name": "Timeline",
+    "where": "Calendar, group filters and an applies-to switch in the left rail; Undo appears inside the change that can be undone.",
+    "best": "Finding when and where a setting changed, including changes synced from another device."
+  },
+  {
+    "n": 10,
+    "name": "Workspace",
+    "where": "Groups and cards in the tree; look, menu and part pickers in the middle; a live preview of the chosen look and menu on the right; Back to the default top right.",
+    "best": "Designing the Chat and Code panel with an instant preview."
+  }
+]
