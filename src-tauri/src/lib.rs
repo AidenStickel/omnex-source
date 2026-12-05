@@ -67,6 +67,7 @@ mod workflows;
 mod research;
 mod security;
 mod session_sync;
+mod chatsync;
 mod stats;
 mod storage;
 mod structured;
@@ -335,6 +336,8 @@ pub fn run() {
             session_sync::session_sync_folders,
             session_sync::session_sync_set,
             session_sync::session_sync_now,
+            // 5.11 live sync
+            chatsync::chatsync_import, chatsync::chatsync_status, chatsync::chatsync_set, chatsync::chatsync_now, chatsync::chatsync_forget_deleted,
             actions::actions_list,
             actions::actions_set_enabled,
             actions::action_decide,

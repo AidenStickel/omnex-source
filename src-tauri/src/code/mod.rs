@@ -12,6 +12,7 @@
 pub mod agent;
 pub mod extras;
 pub mod git;
+pub mod live;
 pub mod remote;
 pub mod run;
 pub mod session;
@@ -142,6 +143,11 @@ pub struct Session {
     pub limit: Option<String>,
     /// external: adopted from Claude Code / Codex
     pub origin: Option<String>,
+    /// 5.11: the Claude Code / Codex session file followed (live.rs) and how far it has been shown.
+    pub ext_file: Option<String>,
+    pub ext_offset: u64,
+    /// 5.11: last activity outside Omnex (the CLI or desktop app wrote to the session).
+    pub live_at: Option<i64>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -153,6 +159,8 @@ pub struct State {
     pub ignored: Vec<String>,
     /// Recently added from Claude Code / Codex (the "Synced from" notice).
     pub added: Vec<String>,
+    /// 5.11: Claude Code / Codex session ids you deleted here; live sync doesn't bring them back.
+    pub ignored_sessions: Vec<String>,
 }
 
 pub struct RunState {
@@ -295,6 +303,46 @@ impl Code {
         index
     }
 
+    /// 5.11: adds many events at once (history brought in from Claude Code / Codex): one file write,
+    /// and the windows are told once that the session changed.
+    pub fn push_many(&self, id: &str, evs: Vec<Value>) {
+        if evs.is_empty() {
+            return;
+        }
+        let _ = self.log(id);
+        let now = now_ms();
+        let evs: Vec<Value> = evs
+            .into_iter()
+            .map(|mut ev| {
+                if ev.get("at").is_none() {
+                    ev["at"] = json!(now);
+                }
+                ev
+            })
+            .collect();
+        let mut text = String::new();
+        for ev in &evs {
+            text.push_str(&ev.to_string());
+            text.push('\n');
+        }
+        {
+            let mut g = self.logs.lock().unwrap_or_else(|e| e.into_inner());
+            let v = g.entry(id.to_string()).or_default();
+            v.extend(evs);
+            if v.len() > 6000 {
+                let cut = v.len() - 5000;
+                v.drain(..cut);
+            }
+        }
+        let _ = std::fs::create_dir_all(self.dir.join("logs"));
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(self.log_path(id)) {
+            use std::io::Write;
+            let _ = f.write_all(text.as_bytes());
+        }
+        self.deltas.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
+        emit(json!({"kind": "events", "id": id}));
+    }
+
     pub fn delta(&self, id: &str, text: &str) {
         let mut g = self.deltas.lock().unwrap_or_else(|e| e.into_inner());
         let d = g.entry(id.to_string()).or_default();
@@ -358,10 +406,13 @@ pub fn init(app: &AppHandle) {
             session::pump_queue();
         }
     });
+    // 5.11: Claude Code / Codex sessions written outside Omnex, followed live.
+    live::start();
 }
 
 /// Stops every agent process (app exit).
 pub fn shutdown() {
+    live::persist();
     if let Some(c) = CODE.get() {
         for p in c.procs.lock().unwrap_or_else(|e| e.into_inner()).values() {
             p.kill();

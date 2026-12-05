@@ -44,6 +44,11 @@ export interface Conversation {
   folder?: string;
   tags?: string[];
   archived?: boolean;
+  /** 5.11: where a synced chat comes from ("web:claude:<id>", "web:chatgpt:<id>", "claude-code:<id>", "codex:<id>"). */
+  source?: string | null;
+  /** 5.11: the original chat's address and when live sync last changed it. */
+  syncUrl?: string | null;
+  syncedAt?: number | null;
 }
 
 /** 5.8: an earlier answer to one of your messages (kept on Retry and Edit). */
@@ -79,6 +84,8 @@ export interface Message {
   attachments: AttachmentInfo[];
   /** 5.8.4: the AI's reasoning before this answer, when the model shares it. */
   reasoning?: string | null;
+  /** 5.11: where it was written: "claude" (claude.ai), "chatgpt", "claude-code", "codex"; null = in Omnex. */
+  origin?: string | null;
 }
 
 export type ProviderKind = "mock" | "local" | "cloud";

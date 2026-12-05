@@ -490,6 +490,20 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE conversations ADD COLUMN tags TEXT NOT NULL DEFAULT '[]';
     ALTER TABLE conversations ADD COLUMN archived INTEGER NOT NULL DEFAULT 0;
     "#,
+    // 5.11 live sync (chatsync.rs): chats from claude.ai / ChatGPT and where each message came from.
+    r#"
+    ALTER TABLE conversations ADD COLUMN sync_url TEXT;
+    ALTER TABLE conversations ADD COLUMN synced_at INTEGER;
+    ALTER TABLE conversations ADD COLUMN sync_title TEXT;
+    ALTER TABLE messages ADD COLUMN origin TEXT;
+    ALTER TABLE messages ADD COLUMN external_id TEXT;
+    CREATE INDEX idx_messages_external ON messages(conversation_id, external_id) WHERE external_id IS NOT NULL;
+    -- A synced chat you delete stays deleted on this computer (Settings → Live sync can forget the list).
+    CREATE TABLE chat_sync_ignored (key TEXT PRIMARY KEY, at INTEGER NOT NULL);
+    CREATE TRIGGER chatsync_forget AFTER DELETE ON conversations WHEN OLD.source LIKE 'web:%' BEGIN
+        INSERT OR REPLACE INTO chat_sync_ignored (key, at) VALUES (OLD.source, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER));
+    END;
+    "#,
 ];
 
 /// The schema version this build writes (one per migration).
@@ -500,7 +514,7 @@ pub fn schema_latest() -> i64 {
 /// 5.7 (N123): how to take a copy of the database back one schema version, for running an older Omnex
 /// on a copy of today's data. Only migrations that purely add tables can be undone here; older ones
 /// fall back to the newest compatible backup. Key: the schema version being undone.
-pub const UNDO: &[(i64, &str)] = &[(18, "ALTER TABLE usage_events DROP COLUMN account; ALTER TABLE conversations DROP COLUMN folder; ALTER TABLE conversations DROP COLUMN tags; ALTER TABLE conversations DROP COLUMN archived;"), (17, "DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; ALTER TABLE messages DROP COLUMN reasoning; DROP TRIGGER IF EXISTS sync_notes_ai; DROP TRIGGER IF EXISTS sync_notes_au; DROP TRIGGER IF EXISTS sync_notes_ad; DROP TRIGGER IF EXISTS sync_note_files_ai; DROP TRIGGER IF EXISTS sync_note_files_au; DROP TRIGGER IF EXISTS sync_note_files_ad; DROP TRIGGER IF EXISTS sync_crash_reports_ai; DROP TRIGGER IF EXISTS sync_crash_reports_au; DROP TRIGGER IF EXISTS sync_crash_reports_ad; DROP TABLE IF EXISTS crash_reports; DROP TABLE IF EXISTS note_files; DROP TABLE IF EXISTS notes;"), (16, "DROP TRIGGER IF EXISTS sync_conversations_ai; DROP TRIGGER IF EXISTS sync_conversations_au; DROP TRIGGER IF EXISTS sync_conversations_ad; DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; DROP TRIGGER IF EXISTS sync_attachments_ai; DROP TRIGGER IF EXISTS sync_attachments_au; DROP TRIGGER IF EXISTS sync_attachments_ad; DROP TABLE IF EXISTS message_versions; DELETE FROM conversations WHERE temporary = 1; ALTER TABLE conversations DROP COLUMN temporary; ALTER TABLE conversations DROP COLUMN about_off; ALTER TABLE conversations DROP COLUMN thinking;"), (15, "DROP TABLE IF EXISTS metric_raw; DROP TABLE IF EXISTS metric_min; DROP TABLE IF EXISTS metric_hour; DROP TABLE IF EXISTS metric_state;")];
+pub const UNDO: &[(i64, &str)] = &[(19, "DROP TRIGGER IF EXISTS chatsync_forget; DROP TABLE IF EXISTS chat_sync_ignored; DROP INDEX IF EXISTS idx_messages_external; ALTER TABLE messages DROP COLUMN external_id; ALTER TABLE messages DROP COLUMN origin; ALTER TABLE conversations DROP COLUMN sync_title; ALTER TABLE conversations DROP COLUMN synced_at; ALTER TABLE conversations DROP COLUMN sync_url;"), (18,"ALTER TABLE usage_events DROP COLUMN account; ALTER TABLE conversations DROP COLUMN folder; ALTER TABLE conversations DROP COLUMN tags; ALTER TABLE conversations DROP COLUMN archived;"), (17, "DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; ALTER TABLE messages DROP COLUMN reasoning; DROP TRIGGER IF EXISTS sync_notes_ai; DROP TRIGGER IF EXISTS sync_notes_au; DROP TRIGGER IF EXISTS sync_notes_ad; DROP TRIGGER IF EXISTS sync_note_files_ai; DROP TRIGGER IF EXISTS sync_note_files_au; DROP TRIGGER IF EXISTS sync_note_files_ad; DROP TRIGGER IF EXISTS sync_crash_reports_ai; DROP TRIGGER IF EXISTS sync_crash_reports_au; DROP TRIGGER IF EXISTS sync_crash_reports_ad; DROP TABLE IF EXISTS crash_reports; DROP TABLE IF EXISTS note_files; DROP TABLE IF EXISTS notes;"), (16, "DROP TRIGGER IF EXISTS sync_conversations_ai; DROP TRIGGER IF EXISTS sync_conversations_au; DROP TRIGGER IF EXISTS sync_conversations_ad; DROP TRIGGER IF EXISTS sync_messages_ai; DROP TRIGGER IF EXISTS sync_messages_au; DROP TRIGGER IF EXISTS sync_messages_ad; DROP TRIGGER IF EXISTS sync_attachments_ai; DROP TRIGGER IF EXISTS sync_attachments_au; DROP TRIGGER IF EXISTS sync_attachments_ad; DROP TABLE IF EXISTS message_versions; DELETE FROM conversations WHERE temporary = 1; ALTER TABLE conversations DROP COLUMN temporary; ALTER TABLE conversations DROP COLUMN about_off; ALTER TABLE conversations DROP COLUMN thinking;"), (15, "DROP TABLE IF EXISTS metric_raw; DROP TABLE IF EXISTS metric_min; DROP TABLE IF EXISTS metric_hour; DROP TABLE IF EXISTS metric_state;")];
 
 /// File that tells the next start to begin with an empty database.
 pub const RESET_MARKER: &str = "reset-on-start";
@@ -540,6 +554,11 @@ pub struct Conversation {
     pub folder: String,
     pub tags: Vec<String>,
     pub archived: bool,
+    /// 5.11: where a synced chat comes from ("web:claude:<id>", "web:chatgpt:<id>", "claude-code:<id>", "codex:<id>").
+    pub source: Option<String>,
+    /// 5.11: the original chat's address, and when live sync last changed it.
+    pub sync_url: Option<String>,
+    pub synced_at: Option<i64>,
 }
 
 /// 5.8 (N56): an earlier answer to the same message, kept when you retry or edit.
@@ -573,6 +592,8 @@ pub struct Message {
     pub attachments: Vec<crate::attachments::AttachmentInfo>,
     /// 5.8.4: what the AI thought before answering, when the model shares it.
     pub reasoning: Option<String>,
+    /// 5.11: where the message was written ("claude", "chatgpt", "claude-code", "codex"; None = in Omnex).
+    pub origin: Option<String>,
 }
 
 impl Message {
@@ -592,6 +613,7 @@ impl Message {
             cost_usd: None,
             attachments: vec![],
             reasoning: None,
+            origin: None,
         }
     }
 }
@@ -741,7 +763,7 @@ impl Db {
             "SELECT c.id, c.project_id, c.title, c.provider_id, c.model, c.created_at, c.updated_at,
                     (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id AND m.role != 'system'),
                     c.parent_id, c.actions_enabled, c.cli_session_id, c.temporary, c.about_off, c.thinking,
-                    c.folder, c.tags, c.archived
+                    c.folder, c.tags, c.archived, c.source, c.sync_url, c.synced_at
              FROM conversations c ORDER BY c.updated_at DESC",
         )?;
         let rows = st
@@ -764,6 +786,9 @@ impl Db {
                     folder: r.get(14)?,
                     tags: serde_json::from_str(&r.get::<_, String>(15)?).unwrap_or_default(),
                     archived: r.get::<_, i64>(16)? != 0,
+                    source: r.get(17)?,
+                    sync_url: r.get(18)?,
+                    synced_at: r.get(19)?,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
@@ -871,7 +896,7 @@ impl Db {
         let c = self.conn();
         let mut st = c.prepare(
             "SELECT id, conversation_id, role, content, status, error, provider_id, model, created_at,
-                    input_tokens, output_tokens, cost_usd, reasoning
+                    input_tokens, output_tokens, cost_usd, reasoning, origin
              FROM messages WHERE conversation_id = ?1 ORDER BY created_at, rowid",
         )?;
         let mut rows = st
@@ -891,6 +916,7 @@ impl Db {
                     cost_usd: r.get(11)?,
                     attachments: vec![],
                     reasoning: r.get(12)?,
+                    origin: r.get(13)?,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;

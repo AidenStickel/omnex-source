@@ -36,12 +36,18 @@ export interface Session {
   contextPct?: number | null; planPct?: number | null; filesChanged: number; adds: number; dels: number; pr?: Pr | null;
   finished?: string | null; error?: string | null; waiting?: string | null; lastText?: string | null; pending: CodeEvent[];
   limit?: string | null; origin?: string | null;
+  /** 5.11: the Claude Code / Codex session file followed, and the last activity outside Omnex. */
+  extFile?: string | null; extOffset?: number; liveAt?: number | null;
 }
+/** 5.11: the outside session was written in the last two minutes. */
+export const isLiveOutside = (s: Session) => !!s.origin && !!s.liveAt && Date.now() - s.liveAt < 120_000;
 export interface CodeEvent {
   t: "user" | "text" | "tool" | "toolResult" | "ask" | "answer" | "result" | "error" | "note" | "limit" | "pr" | "test";
   at?: number; text?: string; id?: string; name?: string; summary?: string; ok?: boolean; cost?: number | null; ms?: number;
   rid?: string; kind?: "permission" | "plan" | "question"; tool?: string; plan?: string; questions?: Question[]; allow?: boolean;
   todos?: { content: string; status: string; activeForm?: string }[]; url?: string; error?: string | null; reason?: string;
+  /** 5.11: happened outside Omnex, in "claude" (Claude Code) or "codex". */
+  ext?: string;
 }
 export interface Question { question: string; header?: string; multiSelect?: boolean; options: { label: string; description?: string }[] }
 export interface Detected { path: string; name: string; from: string; claude: number; codex: number; sessions: number; lastUsed: number }
@@ -54,7 +60,7 @@ export interface Snapshot {
 export interface DiffLine { t: " " | "+" | "-" | "\\"; old?: number | null; new?: number | null; s: string }
 export interface Hunk { header: string; oldStart: number; oldLines: number; newStart: number; newLines: number; lines: DiffLine[] }
 export interface FileDiff { path: string; oldPath?: string | null; status: string; binary: boolean; adds: number; dels: number; hunks: Hunk[] }
-export interface ExternalSession { tool: "claude" | "codex"; sessionId: string; title: string; at: number }
+export interface ExternalSession { tool: "claude" | "codex"; sessionId: string; title: string; at: number; live?: boolean }
 
 /** "local" = this PC; "server" = the always-on PC (N150). */
 export type Host = "local" | "server";
@@ -173,6 +179,7 @@ export function useSessionLog(id: string | null, host: Host = "local") {
       const p = e.payload;
       if (p.kind === "session" && p.session?.id === id) setSession(p.session);
       if (p.id !== id) return;
+      if (p.kind === "events") void pull(); // 5.11: many at once (history or outside activity)
       if (p.kind === "delta") setLive((l) => l + (p.text ?? ""));
       if (p.kind === "event" && p.event && p.index !== undefined) {
         if (p.index === next.current) {

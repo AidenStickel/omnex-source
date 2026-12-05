@@ -28,7 +28,7 @@ pub fn codex_thread_id(stem: &str) -> String {
     stem.to_string()
 }
 
-fn first_prompt(msgs: &[crate::session_sync::SyncedMessage]) -> String {
+pub fn first_prompt(msgs: &[crate::session_sync::SyncedMessage]) -> String {
     msgs.iter()
         .filter(|m| m.role == "user")
         .map(|m| m.text.trim())
@@ -50,7 +50,8 @@ pub fn external(env_id: &str) -> AppResult<Value> {
         .map(|f| {
             let head = read_head(&f.path, 96 * 1024);
             let (_, msgs) = if f.tool == "codex" { crate::session_sync::parse_codex(&head) } else { crate::session_sync::parse_claude(&head) };
-            json!({"tool": f.tool, "sessionId": f.id, "title": first_prompt(&msgs), "at": f.at})
+            // 5.11: "live" = the CLI or desktop app is writing it right now.
+            json!({"tool": f.tool, "sessionId": f.id, "title": first_prompt(&msgs), "at": f.at, "live": now_ms() - f.at < super::live::LIVE_WINDOW_MS})
         })
         .collect();
     Ok(json!(out))
@@ -58,17 +59,35 @@ pub fn external(env_id: &str) -> AppResult<Value> {
 
 /// Brings a Claude Code / Codex session into Omnex: its recent messages show, and sending continues it.
 pub fn adopt(env_id: &str, tool: &str, session_id: &str, title: &str) -> AppResult<Session> {
+    adopt_with(env_id, tool, session_id, title, false)
+}
+
+/// 5.11: brings a session in with its whole history (messages, tool calls, file edits) and keeps following
+/// its file, so activity outside Omnex keeps showing (code/live.rs). `auto`: followed by itself because
+/// it is being written right now.
+pub fn adopt_with(env_id: &str, tool: &str, session_id: &str, title: &str, auto: bool) -> AppResult<Session> {
     let c = code()?;
     let e = c.env(env_id)?;
     if session_id.is_empty() || !session_id.chars().all(|x| x.is_ascii_alphanumeric() || x == '-') {
         return Err(invalid("Invalid session id."));
     }
-    if let Some(s) = c.state.lock().unwrap_or_else(|x| x.into_inner()).sessions.iter().find(|s| s.agent_session.as_deref() == Some(session_id)) {
-        return Ok(s.clone());
+    {
+        let mut st = c.state.lock().unwrap_or_else(|x| x.into_inner());
+        if let Some(s) = st.sessions.iter().find(|s| s.agent_session.as_deref() == Some(session_id)) {
+            return Ok(s.clone());
+        }
+        // Brought in again by hand after you deleted it: follow it again.
+        st.ignored_sessions.retain(|x| x != session_id);
     }
     let folder = e.folders.first().cloned().ok_or_else(|| invalid("This environment has no folder."))?;
     let ag = agent::Agent::parse(tool);
-    let file = super::scan().into_iter().find(|f| f.id == session_id && (f.tool == "codex") == (ag == agent::Agent::Codex));
+    let tool_id = if ag == agent::Agent::Codex { "codex" } else { "claude" };
+    let path = super::live::locate(tool_id, session_id);
+    let cwd = path.as_ref().and_then(|p| {
+        let head = read_head(p, 256 * 1024);
+        if tool_id == "codex" { crate::session_sync::parse_codex(&head).0 } else { crate::session_sync::parse_claude(&head).0 }
+    });
+    let (lines, offset) = path.as_deref().map(super::live::read_all).unwrap_or_default();
     let now = now_ms();
     let s = Session {
         id: new_id(),
@@ -78,31 +97,37 @@ pub fn adopt(env_id: &str, tool: &str, session_id: &str, title: &str) -> AppResu
         effort: "high".into(),
         mode: "ask".into(),
         status: "idle".into(),
-        cwd: file.as_ref().map(|f| f.folder.clone()).filter(|f| Path::new(f).is_dir()).unwrap_or(folder),
+        cwd: cwd.filter(|f| Path::new(f).is_dir()).unwrap_or(folder),
         agent_session: Some(session_id.to_string()),
         origin: Some(ag.id().into()),
         created_at: now,
         updated_at: now,
+        ext_file: path.as_ref().map(|p| p.display().to_string()),
+        ext_offset: offset,
+        live_at: if auto { Some(now) } else { None },
         ..Default::default()
     };
     c.state.lock().unwrap_or_else(|x| x.into_inner()).sessions.push(s.clone());
     c.save();
-    if let Some(f) = file
-        && std::fs::metadata(&f.path).map(|m| m.len()).unwrap_or(u64::MAX) < 30 * 1024 * 1024 {
-            let text = std::fs::read_to_string(&f.path).unwrap_or_default();
-            let (_, msgs) = if f.tool == "codex" { crate::session_sync::parse_codex(&text) } else { crate::session_sync::parse_claude(&text) };
-            let keep: Vec<_> = msgs.iter().filter(|m| !m.text.trim().is_empty() && !m.text.trim_start().starts_with('<')).collect();
-            let skip = keep.len().saturating_sub(30);
-            if skip > 0 {
-                c.push(&s.id, json!({"t": "note", "text": format!("{skip} earlier messages are in {}.", ag.name())}));
-            }
-            for m in keep.into_iter().skip(skip) {
-                c.push(&s.id, json!({"t": if m.role == "user" { "user" } else { "text" }, "text": m.text.chars().take(8000).collect::<String>(), "at": m.at}));
-            }
-        }
-    c.push(&s.id, json!({"t": "note", "text": format!("Imported from {}. Send a message to continue it here.", ag.name())}));
+    let events = super::live::events_of(tool_id, &lines);
+    let skip = events.len().saturating_sub(super::live::MAX_IMPORT_EVENTS);
+    let mut log = Vec::with_capacity(events.len() - skip + 2);
+    if skip > 0 {
+        log.push(json!({"t": "note", "text": format!("{skip} earlier steps are in {}.", ag.name())}));
+    }
+    let last = events.iter().rev().find(|x| x["t"] == "text").and_then(|x| x["text"].as_str()).map(|t| t.chars().take(300).collect::<String>());
+    log.extend(events.into_iter().skip(skip));
+    log.push(json!({"t": "note", "text": if auto {
+        format!("Following a live {} session from outside Omnex: new activity there shows here as it happens. Send a message to continue it in Omnex with its full history.", ag.name())
+    } else {
+        format!("Imported from {} with its full history. Send a message to continue it here; activity outside Omnex keeps showing here.", ag.name())
+    }}));
+    c.push_many(&s.id, log);
+    if last.is_some() {
+        c.update(&s.id, |x| x.last_text = last);
+    }
     emit(json!({"kind": "envs"}));
-    Ok(s)
+    c.session(&s.id)
 }
 
 /// Use in Claude Code / Codex: the instruction files are written, then the CLI opens in the folder.
