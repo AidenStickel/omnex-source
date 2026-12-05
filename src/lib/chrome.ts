@@ -8,6 +8,12 @@ export interface BrowserSettings {
   provider: string;
   model: string;
   signIn: "me" | "chrome" | "manager";
+  /** 5.12: the password manager's fill shortcut, shown on sign-in cards. */
+  passwordManager: string;
+  /** 5.12: private details on pages: hidden from the AI ("redact") or sent as they are ("allow"). */
+  privacy: "redact" | "allow";
+  /** 5.12: close the tabs a task opened when it ends. */
+  closeTabs: boolean;
   voice: "ptt" | "talk" | "off";
   memory: boolean;
   allowed: string[];
@@ -34,7 +40,7 @@ export interface BrowserTask {
   created: number;
   updated: number;
 }
-export interface Shortcut { id: string; name: string; goal: string; steps: { op?: string; kind?: string; label: string; text?: string; url?: string; masked?: boolean }[]; chain: string[]; created: number }
+export interface Shortcut { id: string; name: string; goal: string; steps: { op?: string; kind?: string; label: string; text?: string; url?: string; masked?: boolean }[]; chain: string[]; created: number; trigger: string }
 export interface When { every: "daily" | "weekdays" | "weekly"; at: string; weekday: number }
 export interface Schedule { id: string; name: string; goal: string; shortcutId: string | null; when: When; enabled: boolean; lastRun: number; repeat?: string; onceAt?: number }
 export interface Watch { id: string; name: string; url: string; selector: string; everyMin: number; enabled: boolean; lastCheck: number; lastHash: string; lastText: string; lastChange: number }
