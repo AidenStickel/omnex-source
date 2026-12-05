@@ -68,6 +68,20 @@ pub fn known_schema(v: &str) -> Option<i64> {
 /// Whether a version understands OMNEX_DATA_DIR (5.7 and later).
 pub fn supports_data_env(v: &str) -> bool { parse_version(v).is_some_and(|x| x >= (5, 7, 0)) }
 
+/// 5.12 (SRV-02): whether a version refuses the real account in a test copy (`cloud::is_test_copy`, 5.9+).
+pub fn guards_test_session(v: &str) -> bool { parse_version(v).is_some_and(|x| x >= (5, 9, 0)) }
+
+/// 5.12 (SRV-35): a version string that is safe as a folder name: starts with a digit, then digits,
+/// letters, dots and dashes (betas), no "..", and parseable.
+pub fn check_version(v: &str) -> AppResult<()> {
+    let ok = v.len() <= 32
+        && v.starts_with(|c: char| c.is_ascii_digit())
+        && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+        && !v.contains("..")
+        && parse_version(v).is_some();
+    if ok { Ok(()) } else { Err(AppError::Invalid(format!("\"{v}\" isn't a version number."))) }
+}
+
 /// Migrations in a storage.rs source file (the `r#"` blocks in MIGRATIONS).
 pub fn count_migrations(src: &str) -> Option<i64> {
     let start = src.find("const MIGRATIONS")?;
@@ -227,7 +241,61 @@ pub fn take_back(path: &Path, target: i64) -> AppResult<()> {
 
 /// Prepares `<versions>/<version>` for a test run. mode: "copy" (today's data, made readable for that
 /// version), "fresh" (empty), "keep" (reuse the folder from last time). Returns a note for the person.
-fn prepare(db: &Db, folder: &Path, backups: &Path, schema: Option<i64>, mode: &str) -> AppResult<String> {
+fn prepare(db: &Db, folder: &Path, backups: &Path, version: &str, schema: Option<i64>, mode: &str) -> AppResult<String> {
+    if mode == "fresh" && !guards_test_session(version) {
+        return Err(AppError::Invalid(format!(
+            "Omnex {version} can't start with empty data: versions before 5.9 would sign in with your real account. Choose a copy of your data instead."
+        )));
+    }
+    let note = fill(db, folder, backups, schema, mode)?;
+    let dbfile = folder.join("omnex.db");
+    if dbfile.is_file() {
+        isolate(&dbfile, version)?;
+        if !guards_test_session(version) {
+            return Ok(format!("{note} It starts offline, so it can't sync with your real account."));
+        }
+    } else if !guards_test_session(version) {
+        // 5.12 (SRV-02): a build before 5.9 that starts on empty data would sign in with the real
+        // account from the OS keyring and sync as a new device. Only a prepared copy can be kept offline.
+        return Err(AppError::Invalid(format!(
+            "Omnex {version} can't run on empty test data: versions before 5.9 would sign in with your real account. Choose a copy of your data instead."
+        )));
+    }
+    Ok(note)
+}
+
+/// 5.12 (SRV-02): cuts a test copy loose from sync. It gets its own device id and forgets the account,
+/// sync position and queued changes. Versions before 5.9 can't refuse the real sign-in, so their copy
+/// also starts with the offline switch on (it stops sync and AI calls until it's turned off there).
+pub fn isolate(dbfile: &Path, version: &str) -> AppResult<()> {
+    let c = rusqlite::Connection::open(dbfile)?;
+    let has = |t: &str| c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1", [t], |r| r.get::<_, i64>(0)).is_ok_and(|n| n > 0);
+    // Old backups may predate sync (no sync tables) or the settings timestamp column.
+    let stamped = c.query_row("SELECT COUNT(*) FROM pragma_table_info('settings') WHERE name = 'updated_at'", [], |r| r.get::<_, i64>(0)).is_ok_and(|n| n > 0);
+    let set = |k: &str, v: &str| {
+        if stamped {
+            c.execute("INSERT OR REPLACE INTO settings (key, value, updated_at) VALUES (?1, ?2, ?3)", rusqlite::params![k, v, now_ms()])
+        } else {
+            c.execute("INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)", rusqlite::params![k, v])
+        }
+    };
+    if has("settings") {
+        set("device.id", &uuid::Uuid::new_v4().to_string())?;
+        if !guards_test_session(version) {
+            set("offline.enabled", "1")?;
+        }
+    }
+    // Last, so changes made above by the copy's own triggers are dropped too.
+    for t in ["sync_state", "sync_outbox"] {
+        if has(t) {
+            c.execute(&format!("DELETE FROM {t}"), [])?;
+        }
+    }
+    Ok(())
+}
+
+/// Puts the data for a test run in `folder` (see `prepare`).
+fn fill(db: &Db, folder: &Path, backups: &Path, schema: Option<i64>, mode: &str) -> AppResult<String> {
     let dbfile = folder.join("omnex.db");
     if mode == "keep" && dbfile.is_file() { return Ok("Using its test data from last time.".into()); }
     if folder.exists() { std::fs::remove_dir_all(folder)?; }
@@ -317,6 +385,7 @@ fn recover_at(root: &Path) {
 /// Closes Omnex and relaunches as the chosen version with its own test data. Close it to come back.
 #[tauri::command]
 pub async fn version_launch(app: AppHandle, path: String, version: String, schema: Option<i64>, mode: String) -> AppResult<String> {
+    check_version(&version)?;
     let exe = PathBuf::from(&path);
     if !exe.is_file() { return Err(AppError::Invalid("That build isn't there any more.".into())); }
     if std::env::var_os(DATA_ENV).is_some() { return Err(AppError::Invalid("Switch versions from your normal Omnex, not from a test copy.".into())); }
@@ -326,7 +395,8 @@ pub async fn version_launch(app: AppHandle, path: String, version: String, schem
     let test = root.join(&version);
     std::fs::create_dir_all(&root)?;
     let a2 = app.clone();
-    let note = tauri::async_runtime::spawn_blocking(move || prepare(&a2.state::<Db>(), &test, &backups, schema, &mode)).await.map_err(|e| AppError::Invalid(e.to_string()))??;
+    let v2 = version.clone();
+    let note = tauri::async_runtime::spawn_blocking(move || prepare(&a2.state::<Db>(), &test, &backups, &v2, schema, &mode)).await.map_err(|e| AppError::Invalid(e.to_string()))??;
     let test = root.join(&version);
     let swap = !supports_data_env(&version);
     let parked = real.with_file_name(format!("{}.main-while-testing", real.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()));
@@ -406,6 +476,7 @@ pub async fn versions_github() -> AppResult<Vec<GithubVersion>> {
 /// Downloads a release's portable copy into the versions cache so it shows up in the switcher.
 #[tauri::command]
 pub async fn version_download(app: AppHandle, version: String, url: String) -> AppResult<String> {
+    check_version(&version)?;
     if !url.starts_with(&format!("https://github.com/{REPO}/releases/download/")) { return Err(AppError::Invalid("Only Omnex's own GitHub releases can be downloaded here.".into())); }
     let dir = versions_root(app.path())?.join("_downloads").join(&version);
     std::fs::create_dir_all(&dir)?;
@@ -429,19 +500,38 @@ pub async fn version_download(app: AppHandle, version: String, url: String) -> A
     Ok(dir.join(EXE).display().to_string())
 }
 
+/// 5.12 (SRV-03): whether `version` can replace `current`. A newer version always can (it upgrades the
+/// data itself). An older one needs a known schema that every undo step between it and today reaches.
+pub fn install_allowed(version: &str, current: &str, target: Option<i64>, now: i64) -> AppResult<()> {
+    if parse_version(version) > parse_version(current) {
+        return Ok(());
+    }
+    let readable = match target {
+        Some(t) if t >= now => true,
+        Some(t) => (t + 1..=now).all(|s| crate::storage::UNDO.iter().any(|(u, _)| *u == s)),
+        None => false,
+    };
+    if readable {
+        Ok(())
+    } else {
+        Err(AppError::Invalid(format!("Omnex {version} can't read today's data. Try it with the version switcher instead (it runs on a test copy).")))
+    }
+}
+
 /// Installs another release over this one with the signed updater (downgrades included). If the
 /// database is newer than that version can read, a full backup is saved first and the data is taken
 /// back to its schema; if that isn't possible the install is refused (use the switcher's test copy).
 #[tauri::command]
 pub async fn version_install(app: AppHandle, version: String) -> AppResult<()> {
     use tauri_plugin_updater::UpdaterExt;
+    check_version(&version)?;
     let target = known_schema(&version);
     let now = crate::storage::schema_latest();
     let db = app.state::<Db>();
-    if let Some(t) = target.filter(|t| *t < now) {
-        if !(t + 1..=now).all(|s| crate::storage::UNDO.iter().any(|(u, _)| *u == s)) {
-            return Err(AppError::Invalid(format!("Omnex {version} can't read today's data. Try it with the version switcher instead (it runs on a test copy).")));
-        }
+    let current = app.package_info().version.to_string();
+    install_allowed(&version, &current, target, now)?;
+    {
+        // 5.12 (SRV-03): a full backup before every install that changes the version.
         let backups = real_dir(app.path())?.join("backups");
         std::fs::create_dir_all(&backups)?;
         let keep = backups.join(format!("before-{version}-{}.db", chrono::Local::now().format("%Y%m%d-%H%M%S")));
@@ -464,6 +554,9 @@ pub async fn version_install(app: AppHandle, version: String) -> AppResult<()> {
         let path = db.path().to_path_buf();
         db.with_conn(|c| { c.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")?; Ok(()) })?;
         take_back(&path, t)?;
+        // 5.12 (SRV-24): the dropped tables come back empty after the next upgrade; record the
+        // schema so that build pulls every row again (`sync::prepare`).
+        db.with_conn(|c| { crate::sync::mark_schema(c, t)?; Ok(()) })?;
     }
     update.install(bytes).map_err(|e| AppError::Invalid(e.to_string()))?;
     app.restart();
@@ -472,8 +565,13 @@ pub async fn version_install(app: AppHandle, version: String) -> AppResult<()> {
 /// Removes a version's test data folder.
 #[tauri::command]
 pub fn version_forget_data(app: AppHandle, version: String) -> AppResult<()> {
+    check_version(&version)?;
     let dir = versions_root(app.path())?.join(&version);
-    if dir.join("OMNEX-TEST-COPY.txt").is_file() || dir.join("omnex.db").is_file() { std::fs::remove_dir_all(dir)?; }
+    if dir.join("OMNEX-TEST-COPY.txt").is_file() || dir.join("omnex.db").is_file() {
+        // 5.12 (SRV-11): the test copy's own credential-store entries go with it.
+        crate::security::forget_test_entries(&dir.display().to_string());
+        std::fs::remove_dir_all(dir)?;
+    }
     Ok(())
 }
 
@@ -499,6 +597,59 @@ mod tests {
         assert_eq!(known_schema("5.7.0"), Some(15));
         assert!(supports_data_env("5.7.0") && !supports_data_env("5.6.11"));
         assert_eq!(semver_desc("5.6.9", "5.6.10"), std::cmp::Ordering::Greater, "5.6.10 sorts before 5.6.9");
+    }
+
+    #[test]
+    fn version_strings_must_be_safe_folder_names() {
+        for ok in ["5.11.1", "5.6.10", "5.12.0-beta.1"] {
+            assert!(check_version(ok).is_ok(), "{ok}");
+        }
+        for bad in ["", "..", ".", "../5.1.0", "5.1.0/..", "5.1.0\\x", "abc", "5..1"] {
+            assert!(check_version(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn installs_need_a_readable_schema_or_a_newer_version() {
+        let now = crate::storage::schema_latest();
+        assert!(install_allowed("9.0.0", "5.11.1", None, now).is_ok(), "upgrades always");
+        assert!(install_allowed("5.1.0", "5.11.1", known_schema("5.1.0"), now).is_err(), "unknown old schema is refused");
+        assert!(install_allowed("4.9.0", "5.11.1", None, now).is_err());
+        assert!(install_allowed("5.11.0", "5.11.1", Some(now), now).is_ok(), "same schema");
+        assert!(install_allowed("5.10.0", "5.11.1", Some(now - 1), now).is_ok() == crate::storage::UNDO.iter().any(|(u, _)| *u == now), "one undo step");
+        assert!(install_allowed("5.2.0", "5.11.1", known_schema("5.2.0"), now).is_err(), "no undo that far back");
+    }
+
+    #[test]
+    fn test_copies_are_cut_loose_from_sync() {
+        let dir = std::env::temp_dir().join(format!("omnex-iso-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let db = Db::open(&dir).unwrap();
+        db.sync_put("user", "real-user").unwrap();
+        db.sync_put("last_seq", "42").unwrap();
+        db.setting_set("ui.theme", "carbon").unwrap();
+        let real_id = db.device_id();
+        let copy = dir.join("copy.db");
+        let q = copy.to_string_lossy().replace('\'', "''");
+        db.with_conn(|c| { c.execute_batch(&format!("VACUUM INTO '{q}'"))?; Ok(()) }).unwrap();
+        isolate(&copy, "5.8.4").unwrap();
+        let c = rusqlite::Connection::open(&copy).unwrap();
+        let get = |k: &str| c.query_row("SELECT value FROM settings WHERE key = ?1", [k], |r| r.get::<_, String>(0)).ok();
+        assert_ne!(get("device.id").unwrap(), real_id, "a new device id");
+        assert_eq!(get("offline.enabled").as_deref(), Some("1"), "pre-5.9 copies start offline");
+        let n = |t: &str| c.query_row(&format!("SELECT COUNT(*) FROM {t}"), [], |r| r.get::<_, i64>(0)).unwrap();
+        assert_eq!((n("sync_state"), n("sync_outbox")), (0, 0), "no account, position or queue");
+        drop(c);
+        let copy2 = dir.join("copy2.db");
+        let q = copy2.to_string_lossy().replace('\'', "''");
+        db.with_conn(|c| { c.execute_batch(&format!("VACUUM INTO '{q}'"))?; Ok(()) }).unwrap();
+        isolate(&copy2, "5.11.0").unwrap();
+        let c = rusqlite::Connection::open(&copy2).unwrap();
+        let off: Option<String> = c.query_row("SELECT value FROM settings WHERE key = 'offline.enabled'", [], |r| r.get(0)).ok();
+        assert_ne!(off.as_deref(), Some("1"), "5.9+ refuses the real session by itself");
+        drop(c);
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

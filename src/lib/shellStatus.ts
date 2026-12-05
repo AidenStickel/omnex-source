@@ -32,6 +32,7 @@ function syncInfo(a: AuthStatus | null): ShellStatus["sync"] {
     case "off":
       return { label: "Sync off", ok: false, title: "Cloud sync is off." };
     default:
+      if (a.sync.notice) return { label: "Sync warning", ok: false, title: a.sync.notice };
       return {
         label: a.sync.pending > 0 ? `${a.sync.pending} to sync` : "Synced",
         ok: true,

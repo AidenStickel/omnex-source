@@ -57,6 +57,8 @@ pub struct SyncStatus {
     pub vault_unlocked: bool,
     /// 4.7.0: a live connection to the server is open (instant sync).
     pub live: bool,
+    /// 5.12: a warning that doesn't stop sync (clock off, files waiting to retry).
+    pub notice: Option<String>,
 }
 
 /// Last time the encrypted vault was checked (ms); checked every 30 s.
@@ -311,6 +313,10 @@ fn authed(req: reqwest::RequestBuilder, cfg: &Config, s: &Session) -> reqwest::R
 /// Finishes any sign-in: refuses an account other than the one this
 /// computer's data already belongs to, then stores the session.
 async fn finish_sign_in(app: &AppHandle, s: Session) -> AppResult<()> {
+    // 5.12 (SRV-02): a test copy never syncs its test data with the real account.
+    if is_test_copy() {
+        return Err(AppError::Invalid("This is a test copy of Omnex, so it doesn't sign in to sync. Sign in from your normal Omnex.".into()));
+    }
     let db = app.state::<Db>();
     if let Some(owner) = db.sync_get("user")
         && owner != s.user_id
@@ -1146,42 +1152,119 @@ fn local_file(db: &Db, tbl: &str, key: &str) -> Option<String> {
     .flatten()
 }
 
-async fn pull(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
+/// Local folder for a synced file table (attachments, snapshots, note files).
+fn file_dir(data_dir: &std::path::Path, tbl: &str) -> Option<std::path::PathBuf> {
+    Some(data_dir.join(match tbl {
+        "attachments" => "attachments",
+        "snapshots" => "snapshots",
+        "note_files" => "note-files",
+        _ => return None,
+    }))
+}
+
+/// 5.12 (SRV-10): the local path chosen for a pulled file, or None when the key isn't safe in a file name.
+fn synced_path(data_dir: &std::path::Path, tbl: &str, key: &str, name: Option<&str>) -> Option<std::path::PathBuf> {
+    if !crate::sync::safe_key(key) {
+        return None;
+    }
+    let dir = file_dir(data_dir, tbl)?;
+    Some(match tbl {
+        "attachments" => dir.join(format!("synced-{key}")),
+        "snapshots" => dir.join(format!("{key}.omnex.json")),
+        // 5.8.4: files attached to notes keep their name so they open in the right app.
+        _ => dir.join(format!("{key}-{}", crate::notes::safe_name(name.unwrap_or("file")))),
+    })
+}
+
+/// 5.12 (SRV-10): a download may only write directly inside its table's folder.
+fn inside_file_dir(data_dir: &std::path::Path, tbl: &str, path: &std::path::Path) -> bool {
+    let Some(dir) = file_dir(data_dir, tbl) else { return false };
+    // file_name() is None for a last component of "..".
+    path.parent() == Some(dir.as_path()) && path.file_name().is_some()
+}
+
+/// Fetches one synced file. Ok(true) when done (written, already there, or nothing to fetch).
+async fn download_file(db: &Db, data_dir: &std::path::Path, cfg: &Config, s: &Session, tbl: &str, key: &str) -> AppResult<bool> {
+    let Some(path) = local_file(db, tbl, key).filter(|p| !p.is_empty()) else { return Ok(true) };
+    let path = std::path::PathBuf::from(path);
+    if !crate::sync::safe_key(key) || !inside_file_dir(data_dir, tbl, &path) {
+        return Ok(true); // never written outside the data folder
+    }
+    if path.exists() {
+        return Ok(true);
+    }
+    let url = format!("{}/storage/v1/object/authenticated/{BUCKET}/{}", cfg.url, object_path(&s.user_id, tbl, key));
+    let resp = authed(http().get(url), cfg, s).send().await.map_err(net)?;
+    if !resp.status().is_success() {
+        return Ok(false);
+    }
+    let bytes = resp.bytes().await.map_err(net)?;
+    std::fs::write(&path, &bytes)?;
+    Ok(true)
+}
+
+/// Uploads one synced file. Ok(true) when done (uploaded, too big to sync, or gone).
+async fn upload_file(db: &Db, cfg: &Config, s: &Session, tbl: &str, key: &str) -> AppResult<bool> {
+    let Some(path) = local_file(db, tbl, key) else { return Ok(true) };
+    let Ok(meta) = std::fs::metadata(&path) else { return Ok(true) };
+    if meta.len() > MAX_FILE {
+        return Ok(true);
+    }
+    let bytes = std::fs::read(&path)?;
+    let obj = format!("{}/storage/v1/object/{BUCKET}/{}", cfg.url, object_path(&s.user_id, tbl, key));
+    let resp = authed(http().post(obj), cfg, s).header("x-upsert", "true").header("Content-Type", "application/octet-stream").body(bytes).send().await.map_err(net)?;
+    if !resp.status().is_success() {
+        eprintln!("sync: upload {tbl}/{key} failed ({})", resp.status());
+    }
+    Ok(resp.status().is_success())
+}
+
+/// 5.12 (SRV-09): how far this computer's clock is from the server's (ms, from the Date header).
+static CLOCK_SKEW_MS: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
+fn note_skew(resp: &reqwest::Response) {
+    if let Some(d) = resp.headers().get(reqwest::header::DATE).and_then(|v| v.to_str().ok()).and_then(|t| chrono::DateTime::parse_from_rfc2822(t).ok()) {
+        CLOCK_SKEW_MS.store(now_ms() - d.timestamp_millis(), Ordering::SeqCst);
+    }
+}
+
+/// Rows pulled and the tables they touched.
+type Pulled = (usize, std::collections::BTreeSet<String>);
+
+async fn pull(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<Pulled> {
     let db = app.state::<Db>();
     let data_dir = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?;
-    let (att, snap) = (data_dir.join("attachments"), data_dir.join("snapshots"));
-    let _ = std::fs::create_dir_all(&att);
-    let _ = std::fs::create_dir_all(&snap);
-    let notes_dir = data_dir.join("note-files");
-    let _ = std::fs::create_dir_all(&notes_dir);
+    for t in ["attachments", "snapshots", "note_files"] {
+        if let Some(d) = file_dir(&data_dir, t) {
+            let _ = std::fs::create_dir_all(d);
+        }
+    }
     let fix = |tbl: &str, key: &str, m: &mut serde_json::Map<String, Value>| {
-        let p = match tbl {
-            "attachments" => att.join(format!("synced-{key}")),
-            "snapshots" => snap.join(format!("{key}.omnex.json")),
-            // 5.8.4: files attached to notes keep their name so they open in the right app.
-            "note_files" => notes_dir.join(format!("{key}-{}", crate::notes::safe_name(m.get("name").and_then(Value::as_str).unwrap_or("file")))),
-            _ => return,
-        };
-        m.insert("path".into(), Value::String(p.display().to_string()));
+        if file_dir(&data_dir, tbl).is_none() {
+            return;
+        }
+        // An unsafe key gets no local path (and no download), never the sender's path.
+        let p = synced_path(&data_dir, tbl, key, m.get("name").and_then(Value::as_str)).map(|p| p.display().to_string()).unwrap_or_default();
+        m.insert("path".into(), Value::String(p));
     };
     let mut total = 0;
+    let mut tables = std::collections::BTreeSet::new();
     loop {
         let last: i64 = db.sync_get("last_seq").and_then(|v| v.parse().ok()).unwrap_or(0);
         let from = (last - PULL_OVERLAP).max(0);
-        let v = read_json(
-            authed(
-                http().get(format!(
-                    "{}/rest/v1/omnex_rows?select=tbl,key,data,deleted,ts,device,seq&seq=gt.{}&order=seq.asc&limit={PULL_PAGE}",
-                    cfg.url, from
-                )),
-                cfg,
-                s,
-            )
-            .send()
-            .await
-            .map_err(net)?,
+        let resp = authed(
+            http().get(format!(
+                "{}/rest/v1/omnex_rows?select=tbl,key,data,deleted,ts,device,seq&seq=gt.{}&order=seq.asc&limit={PULL_PAGE}",
+                cfg.url, from
+            )),
+            cfg,
+            s,
         )
-        .await?;
+        .send()
+        .await
+        .map_err(net)?;
+        note_skew(&resp);
+        let v = read_json(resp).await?;
         let rows: Vec<Incoming> = serde_json::from_value(v).map_err(|e| AppError::Invalid(format!("Unexpected sync data: {e}")))?;
         let fresh: Vec<Incoming> = rows.iter().filter(|r| r.seq > last).cloned().collect();
         if fresh.is_empty() {
@@ -1189,17 +1272,15 @@ async fn pull(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
         }
         let rep = db.sync_apply(&rows, &fix)?;
         total += rep.applied;
+        tables.extend(rep.tables);
+        if let Some(ts) = fresh.iter().map(|r| r.ts).max() {
+            db.sync_seen_ts(ts)?;
+        }
+        // 5.12 (SRV-06): a file that isn't on the server yet (still uploading) is retried later.
         for (tbl, key) in rep.files {
-            if let Some(path) = local_file(&db, &tbl, &key)
-                && !std::path::Path::new(&path).exists()
-            {
-                let url = format!("{}/storage/v1/object/authenticated/{BUCKET}/{}", cfg.url, object_path(&s.user_id, &tbl, &key));
-                if let Ok(resp) = authed(http().get(url), cfg, s).send().await
-                    && resp.status().is_success()
-                    && let Ok(bytes) = resp.bytes().await
-                {
-                    let _ = std::fs::write(&path, &bytes);
-                }
+            match download_file(&db, &data_dir, cfg, s, &tbl, &key).await {
+                Ok(true) => db.sync_retry_done(crate::sync::FILES_DOWN, &tbl, &key)?,
+                _ => db.sync_retry_failed(crate::sync::FILES_DOWN, &tbl, &key, now_ms())?,
             }
         }
         let max = fresh.iter().map(|r| r.seq).max().unwrap_or(last);
@@ -1208,7 +1289,11 @@ async fn pull(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
             break;
         }
     }
-    Ok(total)
+    Ok((total, tables))
+}
+
+fn has_file(tbl: &str) -> bool {
+    tbl == "attachments" || tbl == "snapshots" || tbl == "note_files"
 }
 
 async fn push(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
@@ -1219,21 +1304,21 @@ async fn push(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
         if rows.is_empty() {
             break;
         }
-        read_json(authed(http().post(format!("{}/rest/v1/rpc/omnex_push", cfg.url)), cfg, s).json(&json!({ "rows": rows })).send().await.map_err(net)?).await?;
-        for r in rows.iter().filter(|r| r.tbl == "attachments" || r.tbl == "snapshots" || r.tbl == "note_files") {
-            let obj = format!("{}/storage/v1/object/{BUCKET}/{}", cfg.url, object_path(&s.user_id, &r.tbl, &r.key));
-            if r.deleted {
-                let _ = authed(http().delete(obj), cfg, s).send().await;
-            } else if let Some(path) = local_file(&db, &r.tbl, &r.key)
-                && let Ok(meta) = std::fs::metadata(&path)
-                && meta.len() <= MAX_FILE
-                && let Ok(bytes) = std::fs::read(&path)
-            {
-                let resp = authed(http().post(obj), cfg, s).header("x-upsert", "true").header("Content-Type", "application/octet-stream").body(bytes).send().await.map_err(net)?;
-                if !resp.status().is_success() {
-                    return Err(AppError::Invalid(format!("File upload failed ({}).", resp.status())));
-                }
+        // 5.12 (SRV-06/07): files go up before their rows, so another device that pulls the row at
+        // once finds the file. A file the server refuses no longer blocks the batch: its row is
+        // pushed and acked, and the file is retried on later cycles.
+        for r in rows.iter().filter(|r| has_file(&r.tbl) && !r.deleted) {
+            match upload_file(&db, cfg, s, &r.tbl, &r.key).await {
+                Ok(true) => db.sync_retry_done(crate::sync::FILES_UP, &r.tbl, &r.key)?,
+                Ok(false) => db.sync_retry_failed(crate::sync::FILES_UP, &r.tbl, &r.key, now_ms())?,
+                Err(e) => return Err(e), // the server is unreachable: the whole push waits
             }
+        }
+        read_json(authed(http().post(format!("{}/rest/v1/rpc/omnex_push", cfg.url)), cfg, s).json(&json!({ "rows": rows })).send().await.map_err(net)?).await?;
+        for r in rows.iter().filter(|r| has_file(&r.tbl) && r.deleted) {
+            let obj = format!("{}/storage/v1/object/{BUCKET}/{}", cfg.url, object_path(&s.user_id, &r.tbl, &r.key));
+            let _ = authed(http().delete(obj), cfg, s).send().await;
+            db.sync_retry_done(crate::sync::FILES_UP, &r.tbl, &r.key)?;
         }
         db.sync_ack(&rows)?;
         total += rows.len();
@@ -1241,7 +1326,37 @@ async fn push(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<usize> {
     Ok(total)
 }
 
-async fn cycle(app: &AppHandle) -> AppResult<(usize, usize)> {
+/// 5.12 (SRV-06/07): retries file uploads and downloads that failed earlier, when due.
+async fn retry_files(app: &AppHandle, cfg: &Config, s: &Session) -> AppResult<()> {
+    let db = app.state::<Db>();
+    let data_dir = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?;
+    let now = now_ms();
+    for (tbl, key) in db.sync_retry_due(crate::sync::FILES_UP, now) {
+        match upload_file(&db, cfg, s, &tbl, &key).await {
+            Ok(true) => db.sync_retry_done(crate::sync::FILES_UP, &tbl, &key)?,
+            _ => db.sync_retry_failed(crate::sync::FILES_UP, &tbl, &key, now)?,
+        }
+    }
+    for (tbl, key) in db.sync_retry_due(crate::sync::FILES_DOWN, now) {
+        match download_file(&db, &data_dir, cfg, s, &tbl, &key).await {
+            Ok(true) => db.sync_retry_done(crate::sync::FILES_DOWN, &tbl, &key)?,
+            _ => db.sync_retry_failed(crate::sync::FILES_DOWN, &tbl, &key, now)?,
+        }
+    }
+    Ok(())
+}
+
+/// A warning that doesn't stop sync: a wrong clock or files still waiting.
+fn sync_notice(skew_ms: i64, files_waiting: usize) -> Option<String> {
+    if skew_ms.abs() > 60_000 {
+        let mins = (skew_ms.abs() + 30_000) / 60_000;
+        let dir = if skew_ms > 0 { "ahead of" } else { "behind" };
+        return Some(format!("This computer's clock is about {mins} min {dir} the sync server's. Set the clock automatically so edits are ordered correctly."));
+    }
+    (files_waiting > 0).then(|| format!("{files_waiting} file(s) are waiting to sync; Omnex keeps retrying."))
+}
+
+async fn cycle(app: &AppHandle) -> AppResult<(Pulled, usize)> {
     let (cfg, s) = access(app).await?;
     let now = now_ms();
     if now - VAULT_CHECKED.load(Ordering::SeqCst) > 30_000 || security::VAULT_DIRTY.load(Ordering::SeqCst) {
@@ -1255,49 +1370,76 @@ async fn cycle(app: &AppHandle) -> AppResult<(usize, usize)> {
         eprintln!("mobile: {e}");
     }
     let pushed = push(app, &cfg, &s).await?;
+    if let Err(e) = retry_files(app, &cfg, &s).await {
+        eprintln!("sync: file retry: {e}");
+    }
     Ok((pulled, pushed))
 }
 
-/// One sync pass with status bookkeeping and UI events.
-async fn run_once(app: &AppHandle) {
+/// 5.12 (SRV-18): which UI events a pull needs (conversations, settings, notes), by the tables it touched.
+fn change_events(tables: &std::collections::BTreeSet<String>) -> (bool, bool, bool) {
+    const NOT_CHATS: &[&str] = &["settings", "notes", "note_files", "crash_reports", "usage_events", "audit_events"];
+    let chats = tables.iter().any(|t| !NOT_CHATS.contains(&t.as_str()));
+    let settings = tables.contains("settings");
+    let notes = tables.contains("notes") || tables.contains("note_files");
+    (chats, settings, notes)
+}
+
+/// One sync pass with status bookkeeping and UI events. Returns false when the cycle failed.
+async fn run_once(app: &AppHandle) -> bool {
     let cloud = app.state::<Cloud>();
-    let Ok(_guard) = cloud.busy.try_lock() else { return };
+    let Ok(_guard) = cloud.busy.try_lock() else { return true };
     let db = app.state::<Db>();
     if cloud.current().is_none() {
         cloud.update(|st| st.state = "off".into());
-        return;
+        return true;
     }
     if crate::gateway::offline(&db) {
         cloud.update(|st| st.state = "offline".into());
         let _ = app.emit(SYNC_CHANGED, ());
-        return;
+        return true;
     }
     let before = cloud.status();
     let res = cycle(app).await;
-    cloud.update(|st| match &res {
-        Ok(_) => {
-            st.state = "idle".into();
-            st.last_sync_at = now_ms();
-            st.last_error = None;
+    let notice = sync_notice(CLOCK_SKEW_MS.load(Ordering::SeqCst), db.sync_retry_count());
+    cloud.update(|st| {
+        match &res {
+            Ok(_) => {
+                st.state = "idle".into();
+                st.last_sync_at = now_ms();
+                st.last_error = None;
+            }
+            Err(e) => {
+                st.state = "error".into();
+                st.last_error = Some(e.to_string());
+            }
         }
-        Err(e) => {
-            st.state = "error".into();
-            st.last_error = Some(e.to_string());
-        }
+        st.notice = notice;
     });
-    if let Ok((pulled, _)) = res
-        && pulled > 0
-    {
-        let _ = app.emit("omnex://conversations-changed", json!({}));
-        let _ = app.emit("omnex://settings-changed", ());
-        let _ = app.emit(crate::notes::CHANGED, ());
+    if let Ok(((_, tables), _)) = &res {
+        let (chats, settings, notes) = change_events(tables);
+        if chats {
+            let _ = app.emit("omnex://conversations-changed", json!({}));
+        }
+        if settings {
+            let _ = app.emit("omnex://settings-changed", ());
+        }
+        if notes {
+            let _ = app.emit(crate::notes::CHANGED, ());
+        }
     }
     // Only tell the UI when something happened or the state changed (cycles run every few seconds).
     let after = cloud.status();
-    let moved = matches!(res, Ok((a, b)) if a + b > 0);
-    if moved || before.state != after.state || before.last_error != after.last_error {
+    let moved = matches!(&res, Ok(((a, _), b)) if a + b > 0);
+    if moved || before.state != after.state || before.last_error != after.last_error || before.notice != after.notice {
         let _ = app.emit(SYNC_CHANGED, ());
     }
+    res.is_ok()
+}
+
+/// 5.12 (SRV-08): wait after failed cycles: 5 s, 10 s, 20 s … up to 5 minutes.
+fn backoff_ms(fails: u32) -> i64 {
+    if fails == 0 { 0 } else { (5_000i64 << (fails - 1).min(6)).min(300_000) }
 }
 
 // ---------- live sync (4.7.0) ----------
@@ -1397,6 +1539,7 @@ pub fn start(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_secs(3)).await;
         let mut last = 0i64;
+        let mut fails = 0u32;
         loop {
             // 4.7.0: check every second; sync at once on a live change or a local
             // edit, otherwise every 5 s (30 s while the live connection is up).
@@ -1407,8 +1550,11 @@ pub fn start(app: AppHandle) {
             };
             let pending = app.state::<Db>().sync_pending() > 0;
             let every = if cloud.status().live { 30_000 } else { 5_000 };
-            if woke || pending || now_ms() - last >= every {
-                run_once(&app).await;
+            // 5.12 (SRV-08): after failures, local edits and the timer wait out the backoff; a live
+            // change or Sync now still tries at once.
+            let waited = now_ms() - last >= backoff_ms(fails);
+            if woke || (waited && (pending || now_ms() - last >= every)) {
+                fails = if run_once(&app).await { 0 } else { fails.saturating_add(1) };
                 last = now_ms();
             }
         }
@@ -1426,6 +1572,44 @@ mod tests {
         let (v, c) = pkce_pair();
         assert_eq!(v.len(), 43);
         assert_eq!(pkce_challenge(&v), c);
+    }
+
+    #[test]
+    fn pulled_files_stay_inside_the_data_folder() {
+        let data = std::path::Path::new("C:\\omnex-data");
+        let p = synced_path(data, "attachments", "0b7a-11ef", None).unwrap();
+        assert!(inside_file_dir(data, "attachments", &p));
+        assert!(synced_path(data, "attachments", "../../../Startup/x.cmd", None).is_none());
+        assert!(synced_path(data, "note_files", "..", Some("a.txt")).is_none());
+        let n = synced_path(data, "note_files", "k1", Some("..\\..\\evil.cmd")).unwrap();
+        assert!(inside_file_dir(data, "note_files", &n), "names are made safe too: {}", n.display());
+        assert!(!inside_file_dir(data, "attachments", std::path::Path::new("C:\\Windows\\x")));
+        assert!(!inside_file_dir(data, "attachments", &data.join("snapshots").join("x")));
+    }
+
+    #[test]
+    fn failed_cycles_back_off_up_to_five_minutes() {
+        assert_eq!(backoff_ms(0), 0);
+        assert_eq!(backoff_ms(1), 5_000);
+        assert_eq!(backoff_ms(2), 10_000);
+        assert_eq!(backoff_ms(7), 300_000);
+        assert_eq!(backoff_ms(100), 300_000);
+    }
+
+    #[test]
+    fn only_touched_tables_reload_the_ui() {
+        let set = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<std::collections::BTreeSet<_>>();
+        assert_eq!(change_events(&set(&["settings"])), (false, true, false), "a status snapshot reloads settings only");
+        assert_eq!(change_events(&set(&["messages"])), (true, false, false));
+        assert_eq!(change_events(&set(&["notes"])), (false, false, true));
+        assert_eq!(change_events(&set(&[])), (false, false, false));
+    }
+
+    #[test]
+    fn sync_notices() {
+        assert!(sync_notice(0, 0).is_none());
+        assert!(sync_notice(-180_000, 0).unwrap().contains("3 min behind"));
+        assert!(sync_notice(0, 2).unwrap().contains("2 file"));
     }
 
     #[test]
