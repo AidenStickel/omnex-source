@@ -1,18 +1,18 @@
-# STATUS (generated 2026-12-04 23:59 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-12-05 03:06 by scripts/handoff-status.ps1 - do not edit by hand)
 
-Version 5.10.1 is published.
+**Version 5.11.1 is NOT published yet** (live feed: 5.11.0 (windows-x86_64, darwin-aarch64, darwin-x86_64)).
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / 3fd8f51 Handoff: 5.10.1 published on every platform |
+| Branch / HEAD | main / 024f0e4 5.11.1: guided extension install; test copies never re-register the browser helper |
 | Sync with origin | ## main...origin/main [ahead 1] |
-| Source version (package.json) | 5.10.1 |
-| Published version (live feed) | 5.10.1 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
-| Signed Windows installer built for 5.10.1 | yes (N:\CodingStuff\omnex-build\5.10.1\src-tauri\target\release\bundle\nsis\Omnex_5.10.1_x64-setup.exe) |
-| Newest tags | v5.10.1, v5.10.0, v5.9.0, v5.8.5, v5.8.4, v5.8.2 |
+| Source version (package.json) | 5.11.1 |
+| Published version (live feed) | 5.11.0 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
+| Signed Windows installer built for 5.11.1 | no |
+| Newest tags | v5.11.1, v5.11.0, v5.10.1, v5.10.0, v5.9.0, v5.8.5 |
 | Sync server | OK (200) at https://desktop-o4rslts.tail8b74d9.ts.net |
 | Docker containers running | 11 |
-| Newest server backup | omnex-db-20261204-023001.sql.gz (2026-12-04 02:30) |
+| Newest server backup | omnex-db-20261205-023003.sql.gz (2026-12-05 02:30) |
 
 ## Uncommitted changes
 ```n?? docs/Omnex_200_New_Ideas.pdf
@@ -25,18 +25,18 @@ Version 5.10.1 is published.
 ```
 
 ## Last commits
-- 3fd8f51 2026-12-04 Handoff: 5.10.1 published on every platform
-- 90c7ec6 2026-12-04 5.10.1: skills and connectors per project
-- ab05b30 2026-12-04 Handoff status after the 9.1 gap work
-- e21425d 2026-12-04 Code: skills and connectors per environment; live PR auto-fix check
-- 41c345c 2026-12-04 Handoff: 5.10.0 Coding cockpit published on every platform
-- 80514f2 2026-12-04 5.10 phone: coding from the phone (N151)
-- 7c6eb32 2026-12-04 5.10.0: session board, Code in History, test failures to the agent, release notes and tour
-- 9e99888 2026-12-04 5.10: Code page, environments, agent sessions, review, PRs, run/test, 10 looks and 10 menus
-- 76184f9 2026-12-04 5.10 design options: Code page, environments and 10 menus (prototype + images)
-- 8cd7714 2026-12-04 Plan 5.10 Coding cockpit: roadmap N143-N153 and the plan PDF
-- 3d2eaac 2026-12-04 STATUS: 5.9.0 published
-- ef9a107 2026-12-04 Handoff: 5.9.0 published on every platform
+- 024f0e4 2026-12-05 5.11.1: guided extension install; test copies never re-register the browser helper
+- e5ca340 2026-12-05 5.11.0 Mac: find the selfhost folder without Path (macOS splits only on '/')
+- 2bf1acc 2026-12-05 5.11.0: Omnex in Chrome
+- 7c6f0c2 2026-12-05 Merge 5.11 Server page: Docker and Tailscale inside Omnex, five looks
+- bb66c77 2026-12-05 5.11: telemetry never takes the browser bridge port; What's New tour for 5.11
+- f83b2be 2026-12-05 5.11 Server page: Docker and Tailscale inside Omnex
+- 06369f0 2026-12-05 5.11: connect live sync to the extension; blocked check before opening a tab; release notes draft
+- b97e9f7 2026-12-05 Merge 5.11 live sync: Claude and ChatGPT chats and Code sessions into Omnex
+- a6f187a 2026-12-05 5.11 live sync: Claude and ChatGPT chats and Code sessions into Omnex
+- bfab1ac 2026-12-05 5.11: the Omnex browser extension, protocol matched, bundled; page layouts, feature ideas and Server designs
+- e97a0a8 2026-12-05 5.11: Codex browser-tools override uses TOML single quotes (survives the npm .cmd shim)
+- 5e7775d 2026-12-05 5.11 (work in progress): Omnex side of the browser extension, Browser page, Refresh button
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.
