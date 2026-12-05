@@ -20,8 +20,12 @@ pub fn line(plans: &[PlanUsage], session: &Value) -> String {
     let mut parts = vec!["Omnex".to_string()];
     if let Some(u) = plans.iter().find(|u| u.provider_id == "claude-cli") {
         for w in &u.windows {
-            let name = match w.kind.as_str() {
+            // 5.12 (USE-31): model-specific weekly windows get their own names.
+            let kind = w.kind.to_lowercase();
+            let name = match kind.as_str() {
                 k if k.contains("five") || k.contains("5h") || w.label.contains("5-hour") => "5h",
+                k if k.contains("opus") || w.label.to_lowercase().contains("opus") => "opus",
+                k if k.contains("sonnet") || w.label.to_lowercase().contains("sonnet") => "sonnet",
                 _ if w.label.to_lowercase().contains("week") => "week",
                 _ => continue,
             };
@@ -57,5 +61,9 @@ mod tests {
         let s = json!({"model": {"display_name": "Opus"}, "context_window": {"used_percentage": 44.4}});
         assert_eq!(line(&plans, &s), "Omnex · 5h 38% · week 84% · ctx 44% · Opus");
         assert_eq!(line(&[], &json!({})), "Omnex");
+        let mut more = plans.clone();
+        more[0].windows.push(w("seven_day_opus", "Weekly (Opus)", 12.0));
+        more[0].windows.push(w("weekly_sonnet", "Weekly (Sonnet)", 30.0));
+        assert_eq!(line(&more, &json!({})), "Omnex · 5h 38% · week 84% · opus 12% · sonnet 30%");
     }
 }

@@ -307,8 +307,9 @@ impl Db {
             let mut st = c.prepare(&format!(
                 "SELECT {TASK_COLS} FROM tasks ORDER BY CASE state WHEN 'running' THEN 0 WHEN 'submitting' THEN 0 WHEN 'unknown_submission' THEN 1
                    WHEN 'blocked' THEN 1 WHEN 'ready' THEN 2 WHEN 'queued' THEN 2 WHEN 'waiting_limit' THEN 3 WHEN 'paused' THEN 4 ELSE 5 END,
-                   priority DESC, created_at DESC"
+                   priority DESC, created_at DESC LIMIT 500"
             ))?;
+            // 5.12 (USE-29): open tasks come first; only the newest finished ones fill up to 500.
             let rows = st.query_map([], row_task)?.collect::<Result<Vec<_>, _>>()?;
             Ok(rows)
         })
@@ -1136,7 +1137,7 @@ pub fn automation_status(app: AppHandle) -> AppResult<AutomationStatus> {
         restarts: auto.restarts.load(Ordering::SeqCst),
         last_error: auto.last_error.lock().unwrap_or_else(|p| p.into_inner()).clone(),
         counts,
-        legacy_control: crate::scheduler::status().legacy_control,
+        legacy_control: crate::scheduler::legacy_control(),
     })
 }
 

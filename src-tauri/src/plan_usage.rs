@@ -192,20 +192,34 @@ static CLAUDE_SLOTS: Mutex<ClaudeSlots> = Mutex::new(None);
 pub static CLAUDE_ACTIVE_AT: AtomicI64 = AtomicI64::new(0);
 
 /// A window whose reset time has passed is back to 0 %.
+/// 5.12 (USE-30): its old reset time is dropped too, so it doesn't say "resets any moment".
 fn settle(mut u: PlanUsage) -> PlanUsage {
-    for w in &mut u.windows { if w.resets_at.is_some_and(|r| r < now_ms()) { w.percent = 0.0; w.severity = severity(0.0); } }
+    for w in &mut u.windows { if w.resets_at.is_some_and(|r| r < now_ms()) { w.percent = 0.0; w.severity = severity(0.0); w.resets_at = None; } }
     u
 }
 
-pub fn claude_interval(force: bool, active_at: i64, now: i64) -> i64 {
-    if force { 2_000 } else if now - active_at < 120_000 { 5_000 } else { 15_000 }
+/// 5.12 (USE-21): how often Anthropic is asked. While Claude Code works: 5 s. Idle with the
+/// Omnex window open: 15 s. Idle and hidden: 60 s (the tray and alerts tolerate a minute).
+/// Accounts not in use: every 5 minutes.
+pub fn claude_interval(force: bool, active_at: i64, now: i64, visible: bool, in_use: bool) -> i64 {
+    if force { 2_000 } else if !in_use { 300_000 } else if now - active_at < 120_000 { 5_000 } else if visible { 15_000 } else { 60_000 }
 }
 pub fn claude_backoff(fails: u32) -> i64 { (15_000i64 << fails.saturating_sub(1).min(4)).min(120_000) }
 
-async fn claude_cached(profile: Option<&Path>, force: bool) -> PlanUsage {
+/// Whether the main window is on screen (updated by `plan_usage`).
+static WINDOW_VISIBLE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+/// 5.12 (USE-07, USE-22): the account each AI's meter was read from ("default" = this computer's sign-in).
+static IN_USE: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+/// The account the last plan reading for `provider` came from.
+pub fn account_in_use(provider: &str) -> Option<String> {
+    IN_USE.lock().ok()?.iter().find(|(p, _)| p == provider).map(|(_, a)| a.clone())
+}
+
+async fn claude_cached(profile: Option<&Path>, force: bool, in_use: bool) -> PlanUsage {
     let key = profile.map(|p| p.to_string_lossy().into_owned()).unwrap_or_else(|| "default".into());
     let now = now_ms();
-    let every = claude_interval(force, CLAUDE_ACTIVE_AT.load(Ordering::Relaxed), now);
+    let every = claude_interval(force, CLAUDE_ACTIVE_AT.load(Ordering::Relaxed), now, WINDOW_VISIBLE.load(Ordering::Relaxed), in_use);
     {
         let Ok(mut g) = CLAUDE_SLOTS.lock() else { return claude_fetch(profile).await.0 };
         let slots = g.get_or_insert_with(HashMap::new);
@@ -371,13 +385,35 @@ fn codex_from(files: &[(std::time::SystemTime, PathBuf)]) -> PlanUsage {
 
 // ---------- command ----------
 
+/// 5.12 (USE-04): a window that stops every model (5-hour, weekly all models, Codex's windows).
+/// Model-specific weekly windows (Opus, Sonnet) only stop that model, so they don't block the queue.
+pub fn blocks_every_model(kind: &str) -> bool {
+    let k = kind.to_lowercase();
+    !k.contains("opus") && !k.contains("sonnet")
+}
+
+/// The full window that blocks the AI, if any (pure, for tests). None while extra usage is on
+/// with budget left: Claude keeps answering past 100% then.
+pub fn blocking_window(u: &PlanUsage, now: i64) -> Option<&PlanWindow> {
+    if u.extra.as_ref().is_some_and(|e| e.limit > 0.0 && e.used < e.limit) {
+        return None;
+    }
+    u.windows.iter().filter(|w| blocks_every_model(&w.kind) && w.percent >= 100.0 && w.resets_at.is_some_and(|r| r > now)).max_by_key(|w| w.resets_at)
+}
+
 /// Records full windows as exact usage limits so countdowns and the queue use the real reset time.
-fn record_limits(db: &Db, all: &[PlanUsage]) {
-    for u in all {
-        if let Some(w) = u.windows.iter().filter(|w| w.percent >= 100.0 && w.resets_at.is_some_and(|r| r > now_ms())).max_by_key(|w| w.resets_at) {
+/// 5.12 (USE-07): filed under the account the reading came from. (USE-26): a new limit also
+/// sends the "You're out of usage" notice.
+fn record_limits(db: &Db, all: &[PlanUsage], accts: &[String; 2]) {
+    for (u, acct) in all.iter().zip(accts) {
+        if let Some(w) = blocking_window(u, now_ms()) {
             let reset = w.resets_at.unwrap_or_default();
-            let known = db.limit_get(&u.provider_id).ok().flatten().is_some_and(|l| l.exact && (l.reset_at - reset).abs() < 60_000);
-            if !known { let _ = db.limit_set(&u.provider_id, reset, true, &format!("{} plan usage at {:.0}% ({})", u.label, w.percent, w.label)); }
+            let known = db.limit_get_for(&u.provider_id, acct).ok().flatten().is_some_and(|l| l.exact && (l.reset_at - reset).abs() < 60_000);
+            if !known && db.limit_set_for(&u.provider_id, acct, reset, true, &format!("{} plan usage at {:.0}% ({})", u.label, w.percent, w.label)).is_ok() {
+                let brand = if u.provider_id == "claude-cli" { "Claude" } else { "ChatGPT" };
+                let when = chrono::DateTime::from_timestamp_millis(reset).map(|d| d.with_timezone(&chrono::Local).format("%-I:%M %p").to_string()).unwrap_or_default();
+                crate::notify::push("usage_out", "You're out of usage", &format!("{brand} {} is full. It resets at {when}.", w.label), Some(&u.provider_id), Some(reset));
+            }
         }
     }
 }
@@ -392,9 +428,16 @@ pub async fn plan_usage(app: AppHandle, force: bool) -> AppResult<Vec<PlanUsage>
     let claude_home = pick("claude-cli");
     let codex_profile = pick("codex-cli");
     let accts = [&claude_home, &codex_profile].map(|p| p.as_ref().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "default".into()));
+    if let Some(w) = app.get_webview_window("main") {
+        let shown = w.is_visible().unwrap_or(true) && !w.is_minimized().unwrap_or(false);
+        WINDOW_VISIBLE.store(shown, Ordering::Relaxed);
+    }
+    if let Ok(mut g) = IN_USE.lock() {
+        *g = vec![("claude-cli".into(), accts[0].clone()), ("codex-cli".into(), accts[1].clone())];
+    }
     let codex = tauri::async_runtime::spawn_blocking(move || codex_cached(codex_profile.as_deref(), force)).await.map_err(|e| AppError::Invalid(e.to_string()))?;
-    let all = vec![claude_cached(claude_home.as_deref(), force).await, codex];
-    record_limits(&app.state::<Db>(), &all);
+    let all = vec![claude_cached(claude_home.as_deref(), force, true).await, codex];
+    record_limits(&app.state::<Db>(), &all, &accts);
     record_history(&all, &accts);
     Ok(all)
 }
@@ -492,14 +535,15 @@ pub async fn ai_accounts(app: AppHandle, force: bool) -> AppResult<Vec<AiAccount
             let usage = if !signed_in {
                 PlanUsage { provider_id: provider.into(), label: label.clone(), source: "unavailable".into(), plan: None, windows: vec![], extra: None, as_of: None, note: Some("Not signed in yet.".into()) }
             } else if provider == "claude-cli" {
-                claude_cached(home.as_deref(), force).await
+                let in_use = account_in_use(provider).is_none_or(|a| a == id.clone().unwrap_or_else(|| "default".into()));
+                claude_cached(home.as_deref(), force, in_use || active).await
             } else {
                 let h = home.clone();
                 tauri::async_runtime::spawn_blocking(move || codex_cached(h.as_deref(), force)).await.map_err(|e| AppError::Invalid(e.to_string()))?
             };
             if !active
                 && let Some(id) = &id
-                && let Some(w) = usage.windows.iter().filter(|w| w.percent >= 100.0 && w.resets_at.is_some_and(|r| r > now_ms())).max_by_key(|w| w.resets_at)
+                && let Some(w) = blocking_window(&usage, now_ms())
             {
                 let reset = w.resets_at.unwrap_or_default();
                 let reason = format!("{} plan usage at {:.0}%", w.label, w.percent);
@@ -562,11 +606,36 @@ mod tests {
     #[test]
     fn claude_checks_more_often_while_working_and_backs_off() {
         let now = 1_000_000_000;
-        assert_eq!(claude_interval(false, now - 10_000, now), 5_000);
-        assert_eq!(claude_interval(false, 0, now), 15_000);
-        assert_eq!(claude_interval(true, 0, now), 2_000);
+        assert_eq!(claude_interval(false, now - 10_000, now, true, true), 5_000);
+        assert_eq!(claude_interval(false, 0, now, true, true), 15_000);
+        assert_eq!(claude_interval(true, 0, now, false, false), 2_000);
+        // 5.12 (USE-21): idle and hidden, or an account not in use, is asked far less often.
+        assert_eq!(claude_interval(false, 0, now, false, true), 60_000);
+        assert_eq!(claude_interval(false, now - 10_000, now, true, false), 300_000);
         assert_eq!((claude_backoff(1), claude_backoff(2), claude_backoff(3)), (15_000, 30_000, 60_000));
         assert_eq!(claude_backoff(9), 120_000);
+    }
+
+    #[test]
+    fn only_windows_that_stop_every_model_block_the_queue() {
+        let now = 1_000;
+        let win = |kind: &str, p: f64| PlanWindow { kind: kind.into(), label: kind.into(), percent: p, resets_at: Some(now + 60_000), severity: severity(p) };
+        let mut u = PlanUsage { provider_id: "claude-cli".into(), label: "Claude".into(), source: "live".into(), plan: None, windows: vec![win("five_hour", 40.0), win("seven_day_opus", 100.0)], extra: None, as_of: None, note: None };
+        assert!(blocking_window(&u, now).is_none(), "a full Opus week doesn't stop Sonnet");
+        u.windows.push(win("weekly_all", 100.0));
+        assert_eq!(blocking_window(&u, now).unwrap().kind, "weekly_all");
+        u.extra = Some(ExtraUsage { used: 10.0, limit: 50.0, percent: 20.0, currency: "USD".into() });
+        assert!(blocking_window(&u, now).is_none(), "extra usage with budget left keeps it going");
+        u.extra = Some(ExtraUsage { used: 50.0, limit: 50.0, percent: 100.0, currency: "USD".into() });
+        assert!(blocking_window(&u, now).is_some());
+        assert!(blocks_every_model("primary") && blocks_every_model("five_hour") && !blocks_every_model("weekly_sonnet"));
+    }
+
+    #[test]
+    fn a_passed_reset_is_cleared() {
+        let u = PlanUsage { provider_id: "codex-cli".into(), label: "x".into(), source: "files".into(), plan: None, windows: vec![PlanWindow { kind: "primary".into(), label: "5-hour".into(), percent: 80.0, resets_at: Some(1), severity: "warning".into() }], extra: None, as_of: None, note: None };
+        let s = settle(u);
+        assert_eq!((s.windows[0].percent, s.windows[0].resets_at), (0.0, None));
     }
 
     #[test]

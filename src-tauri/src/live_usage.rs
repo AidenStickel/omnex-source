@@ -197,6 +197,9 @@ struct Agg {
     minutes: HashMap<i64, u64>,
     sessions: HashSet<String>,
     last_activity: i64,
+    /// 5.12 (USE-38): message ids counted in today's totals for this account folder, so a turn
+    /// copied into a resumed session's new file isn't counted twice.
+    counted: HashSet<String>,
 }
 impl Agg {
     fn count(&mut self, ts: i64, t: &Tokens, model: Option<&str>, session: &str, midnight: i64) {
@@ -214,7 +217,9 @@ fn apply_claude(acc: &mut FileAcc, agg: &mut Agg, session_id: &str, line: &str, 
     let Some(turn) = claude_turn(line) else { return };
     // Claude Code writes one line per content block, all with the same message id and usage: count it once.
     if let Some(id) = &turn.id && !acc.seen.insert(id.clone()) { return; }
-    agg.count(turn.ts, &turn.tokens, turn.model.as_deref(), session_id, midnight);
+    if turn.id.as_ref().is_none_or(|id| agg.counted.insert(id.clone())) {
+        agg.count(turn.ts, &turn.tokens, turn.model.as_deref(), session_id, midnight);
+    }
     let s = &mut acc.session;
     s.session_tokens += turn.tokens.total;
     s.turns += 1;
@@ -589,6 +594,11 @@ mod tests {
         // Turns from before midnight count for the session but not for today.
         apply_claude(&mut acc, &mut agg, "s1", &claude_line("m0", "2020-01-01T00:00:00Z", 1, 1, 1, false), MID);
         assert_eq!(agg.turns, 2);
+        // USE-38: a resumed session's new file repeats m1; today's totals count it once.
+        let mut resumed = FileAcc::default();
+        apply_claude(&mut resumed, &mut agg, "s2", &a, MID);
+        assert_eq!(agg.turns, 2);
+        assert_eq!(resumed.session.session_tokens, 5_410, "the new file's own session still shows it");
     }
 
     #[test]

@@ -151,6 +151,8 @@ pub fn start(app: &AppHandle, s: &StartIn) -> AppResult<Value> {
     let rec = json!({
         "id": id, "name": name, "projectId": s.project_id, "conversationId": conv.id, "providerId": s.provider_id, "model": s.model,
         "items": items, "tasks": tasks, "createdAt": now_ms(), "lastUrgentReport": 0,
+        // 5.12 (USE-23): the urgent report follows the plan's dry-run choice.
+        "dryRun": s.dry_run,
     });
     db.setting_set(&format!("{PREFIX}{id}"), &rec.to_string())?;
     let _ = db.audit("autopilot.start", &format!("{name}: {} updates", items.len()));
@@ -176,6 +178,10 @@ pub fn near_limit(app: &AppHandle, provider_id: &str) {
             continue;
         }
         let name = p["name"].as_str().unwrap_or("My plan").to_string();
+        // 5.12 (USE-23): plans saved before 5.12 have no dryRun field; their first task knows.
+        let dry_run = p["dryRun"].as_bool().unwrap_or_else(|| {
+            p["tasks"].as_array().and_then(|t| t.first()).and_then(Value::as_str).and_then(|id| db.task(id).ok()).is_some_and(|t| t.dry_run)
+        });
         let t = NewTask {
             idempotency_key: format!("autopilot:{}:urgent{}", p["id"].as_str().unwrap_or(""), now_ms()),
             project_id: p["projectId"].as_str().unwrap_or("default").to_string(),
@@ -185,7 +191,7 @@ pub fn near_limit(app: &AppHandle, provider_id: &str) {
             provider_id: provider_id.to_string(),
             model: p["model"].as_str().unwrap_or("").to_string(),
             priority: 9,
-            dry_run: false,
+            dry_run,
             max_attempts: 2,
             max_continuations: 1,
             verify_contains: None,

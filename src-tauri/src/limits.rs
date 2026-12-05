@@ -93,6 +93,29 @@ impl Db {
         })?;
         self.audit("usage.limit",&format!("{provider_id} until {reset_at} ({})",if exact {"stated"} else {"estimated"}))
     }
+    /// 5.12 (USE-07): records a limit for a named account ("default" = this computer's own
+    /// sign-in), not for whichever account is selected in Omnex.
+    pub fn limit_set_for(&self, provider_id: &str, account: &str, reset_at: i64, exact: bool, reason: &str) -> AppResult<()> {
+        self.with_conn(|c| {
+            let known: bool = account != "default"
+                && c.query_row("SELECT 1 FROM connection_accounts WHERE provider=?1 AND id=?2", [provider_id, account], |_| Ok(())).optional()?.is_some();
+            if known {
+                c.execute("INSERT INTO connection_limits(provider,account,reset_at,exact,reason,updated_at) VALUES(?1,?2,?3,?4,?5,?6) ON CONFLICT(provider,account) DO UPDATE SET reset_at=excluded.reset_at,exact=excluded.exact,reason=excluded.reason,updated_at=excluded.updated_at",params![provider_id,account,reset_at,exact as i64,reason,now_ms()])?;
+            } else {
+                c.execute("INSERT INTO provider_limits(provider_id,reset_at,exact,reason,updated_at) VALUES(?1,?2,?3,?4,?5) ON CONFLICT(provider_id) DO UPDATE SET reset_at=excluded.reset_at,exact=excluded.exact,reason=excluded.reason,updated_at=excluded.updated_at",params![provider_id,reset_at,exact as i64,reason,now_ms()])?;
+            }
+            Ok(())
+        })?;
+        self.audit("usage.limit",&format!("{provider_id} ({account}) until {reset_at} ({})",if exact {"stated"} else {"estimated"}))
+    }
+    /// The limit stored for a named account ("default" = this computer's own sign-in).
+    pub fn limit_get_for(&self, provider_id: &str, account: &str) -> AppResult<Option<Limit>> {
+        self.with_conn(|c| {
+            Ok(c.query_row("SELECT l.provider,l.reset_at,l.exact,l.reason FROM connection_limits l WHERE l.provider=?1 AND l.account=?2
+                UNION ALL SELECT provider_id,reset_at,exact,reason FROM provider_limits WHERE provider_id=?1 AND (?2='default' OR NOT EXISTS(SELECT 1 FROM connection_accounts WHERE provider=?1 AND id=?2))",[provider_id,account],
+                |r|Ok(Limit{provider_id:r.get(0)?,reset_at:r.get(1)?,exact:r.get::<_,i64>(2)?!=0,reason:r.get(3)?})).optional()?)
+        })
+    }
     pub fn limit_get(&self, provider_id: &str) -> AppResult<Option<Limit>> {
         self.with_conn(|c| {
             Ok(c.query_row("SELECT provider_id,reset_at,exact,reason FROM provider_limits WHERE provider_id=?1 AND NOT EXISTS(SELECT 1 FROM connection_accounts WHERE provider=?1 AND active=1)
@@ -353,6 +376,24 @@ mod tests {
         let iso = parse_reset("limit resets at 2026-11-28T09:00:00Z", now).unwrap();
         assert_eq!(iso.timestamp(), chrono::DateTime::parse_from_rfc3339("2026-11-28T09:00:00Z").unwrap().timestamp());
         assert!(parse_reset("something unrelated", now).is_none());
+    }
+
+    #[test]
+    fn limits_are_filed_under_the_account_that_was_read() {
+        let db = Db::open_in_memory().unwrap();
+        db.with_conn(|c| {
+            c.execute("INSERT INTO connection_accounts(id,provider,label,active) VALUES('acc-a','claude-cli','A',1),('acc-b','claude-cli','B',0)", [])?;
+            Ok(())
+        })
+        .unwrap();
+        let later = now_ms() + 3_600_000;
+        // Account B (not selected) is full: the selected account A isn't blocked.
+        db.limit_set_for("claude-cli", "acc-b", later, true, "plan usage at 100%").unwrap();
+        assert!(db.limit_get("claude-cli").unwrap().is_none());
+        assert_eq!(db.limit_get_for("claude-cli", "acc-b").unwrap().unwrap().reset_at, later);
+        db.limit_set_for("claude-cli", "acc-a", later, true, "plan usage at 100%").unwrap();
+        assert!(db.limit_get("claude-cli").unwrap().is_some());
+        assert!(db.limit_get_for("claude-cli", "default").unwrap().is_none());
     }
 
     #[test]

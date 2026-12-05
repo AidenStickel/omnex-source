@@ -248,13 +248,29 @@ fn days_in_month(y: i32, m: u32) -> u32 {
     (next - first).num_days() as u32
 }
 
-/// Projected month-end spend from the month-to-date trend (F51).
+/// Projected month-end spend from the month-to-date trend (F51), without last month's numbers.
+#[cfg(test)]
 pub fn project_month(spent: f64, now: chrono::DateTime<Local>) -> (f64, u32, u32) {
+    project_month_with(spent, now, None)
+}
+
+/// 5.12 (USE-37): for the first three days the trend is blended with last month's daily average
+/// (when there is one), so a few dollars in the first hours don't project to 60 times that.
+/// Without last month's numbers the trend counts at least two days.
+pub fn project_month_with(spent: f64, now: chrono::DateTime<Local>, last_month_daily: Option<f64>) -> (f64, u32, u32) {
     let dim = days_in_month(now.year(), now.month());
     let elapsed_days = (now.day() as f64 - 1.0) + (now.hour() as f64 + now.minute() as f64 / 60.0) / 24.0;
-    let elapsed = elapsed_days.max(0.5);
-    let projected = spent / elapsed * dim as f64;
-    (projected, now.day(), dim)
+    let projected = match last_month_daily {
+        Some(daily) if elapsed_days < 3.0 => {
+            let w = (elapsed_days / 3.0).clamp(0.0, 1.0);
+            let trend = spent / elapsed_days.max(0.5) * dim as f64;
+            let history = spent + daily * (dim as f64 - elapsed_days).max(0.0);
+            w * trend + (1.0 - w) * history
+        }
+        Some(_) => spent / elapsed_days * dim as f64,
+        None => spent / elapsed_days.max(2.0) * dim as f64,
+    };
+    (projected.max(spent), now.day(), dim)
 }
 
 impl Db {
@@ -337,7 +353,13 @@ impl Db {
         // Forecast (F51): month to date, regardless of the selected range.
         let month = pricing::month_start_ms();
         let spent: f64 = self.with_conn(|c| Ok(c.query_row("SELECT COALESCE(SUM(cost_usd),0) FROM usage_events WHERE created_at >= ?1", [month], |r| r.get(0))?))?;
-        let (projected, elapsed, dim) = project_month(spent, Local::now());
+        // 5.12 (USE-37): last month's daily average steadies the first days' forecast.
+        let now = Local::now();
+        let (py, pm) = if now.month() == 1 { (now.year() - 1, 12) } else { (now.year(), now.month() - 1) };
+        let prev_start = Local.with_ymd_and_hms(py, pm, 1, 0, 0, 0).single().map(|d| d.timestamp_millis()).unwrap_or(month);
+        let (prev_spent, prev_n): (f64, i64) = self.with_conn(|c| Ok(c.query_row("SELECT COALESCE(SUM(cost_usd),0), COUNT(*) FROM usage_events WHERE created_at >= ?1 AND created_at < ?2", [prev_start, month], |r| Ok((r.get(0)?, r.get(1)?)))?))?;
+        let last_daily = (prev_n > 0).then(|| prev_spent / days_in_month(py, pm) as f64);
+        let (projected, elapsed, dim) = project_month_with(spent, now, last_daily);
         let budget = pricing::budget_limit(self);
         rep.forecast = Forecast { month_spent_usd: spent, projected_usd: projected, budget_usd: budget, over_budget: budget.is_some_and(|b| projected > b), days_elapsed: elapsed, days_in_month: dim };
 
@@ -655,6 +677,14 @@ mod tests {
         let (proj, day, dim) = project_month(15.0, t);
         assert_eq!((day, dim), (16, 30));
         assert!((proj - 30.0).abs() < 1e-6, "15 days in, $15 → $30 for 30 days");
+        // USE-37: $2 in the first two hours no longer projects to $360.
+        let early = Local.with_ymd_and_hms(2026, 12, 1, 2, 0, 0).single().unwrap();
+        let (p0, _, _) = project_month(2.0, early);
+        assert!((p0 - 31.0).abs() < 1e-6, "counts at least two days (31-day month): {p0}");
+        let (p1, _, _) = project_month_with(2.0, early, Some(1.0));
+        assert!(p1 > 25.0 && p1 < 40.0, "close to last month's $1 a day: {p1}");
+        let (p2, _, _) = project_month_with(15.0, t, Some(100.0));
+        assert!((p2 - 30.0).abs() < 1e-6, "after three days only the trend counts");
         assert!(over_cap(Some(1.0), 0.8, Some(0.3)));
         assert!(!over_cap(Some(1.0), 0.5, Some(0.3)));
         assert!(!over_cap(None, 99.0, Some(1.0)));

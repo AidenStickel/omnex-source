@@ -22,7 +22,7 @@ const QUIET_MS: i64 = 60 * 60_000;
 
 #[derive(Default)]
 struct State {
-    /// (ai, window kind) → recent (time, percent) readings.
+    /// (ai, "account/window kind") → recent (time, percent) readings.
     history: HashMap<(String, String), VecDeque<(i64, f64)>>,
     warned: HashMap<(String, String), i64>,
     tray_at: i64,
@@ -105,8 +105,12 @@ pub fn tick(app: &AppHandle, plans: &[PlanUsage], live: &[LiveUsage]) {
             st.tray_at = now;
         }
         for p in plans.iter().filter(|p| p.source != "unavailable") {
+            // 5.12 (USE-22): history per account, so switching accounts isn't a "climb";
+            // the other accounts' readings are dropped when the account in use changes.
+            let acct = crate::plan_usage::account_in_use(&p.provider_id).unwrap_or_else(|| "default".into());
+            st.history.retain(|(ai, kind), _| ai != &p.provider_id || kind.starts_with(&format!("{acct}/")));
             for w in &p.windows {
-                let key = (p.provider_id.clone(), w.kind.clone());
+                let key = (p.provider_id.clone(), format!("{acct}/{}", w.kind));
                 let h = st.history.entry(key.clone()).or_default();
                 if h.back().is_some_and(|(t, _)| now - t < 20_000) {
                     continue; // one reading every 20 s is plenty

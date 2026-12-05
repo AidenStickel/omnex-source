@@ -138,14 +138,24 @@ pub fn metrics_sources() -> AppResult<Vec<SourceHealth>> {
 
 // ---------- storage ----------
 
+/// 5.12 (USE-13): a reading stamped before the minutes already rolled up (OTLP event time, a Codex
+/// reading's `as_of`, a session log's last activity) is stored at the first minute not yet rolled
+/// up, so the roll-up still counts it instead of it vanishing after two hours.
+pub fn stored_ts(ts: i64, rolled_until: i64, now: i64) -> i64 {
+    ts.max(rolled_until.max(now - 3_600_000).min(now))
+}
+
 fn flush(db: &Db) -> Vec<Reading> {
     let batch = match BUS.lock() { Ok(mut b) => std::mem::take(&mut b.pending), Err(_) => return vec![] };
     if batch.is_empty() { return batch; }
     let _ = db.with_conn(|c| {
         let tx = c.transaction()?;
         {
+            // Same thread as rollup(), so no reading can land behind the watermark after this.
+            let rolled = watermark(&tx, "metrics.rolledMin");
+            let now = now_ms();
             let mut st = tx.prepare_cached("INSERT INTO metric_raw(ts,ai,account,metric,value,source) VALUES(?1,?2,?3,?4,?5,?6)")?;
-            for r in &batch { st.execute(params![r.ts, r.ai, r.account, r.metric, r.value, r.source])?; }
+            for r in &batch { st.execute(params![stored_ts(r.ts, rolled, now), r.ai, r.account, r.metric, r.value, r.source])?; }
         }
         tx.commit()?;
         Ok(())
@@ -391,6 +401,16 @@ mod tests {
         let b = BUS.lock().unwrap();
         let mine = b.pending[before..].iter().filter(|r| r.ai == "t-ai").count();
         assert_eq!(mine, 3);
+    }
+
+    #[test]
+    fn late_readings_land_after_the_rolled_minutes() {
+        let now = 10 * 3_600_000;
+        let rolled = now - 30_000;
+        assert_eq!(stored_ts(now - 5_000, rolled, now), now - 5_000, "not yet rolled: unchanged");
+        assert_eq!(stored_ts(now - 3 * 3_600_000, rolled, now), rolled, "hours-old reading still counted");
+        // Before the first roll-up (watermark 0) an old reading moves into the last hour, inside what roll-up reads.
+        assert_eq!(stored_ts(0, 0, now), now - 3_600_000);
     }
 
     #[test]

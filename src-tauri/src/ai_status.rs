@@ -27,9 +27,14 @@ pub fn remember_headroom(provider_id: &str, fraction: f64) {
     m.lock().unwrap_or_else(|e| e.into_inner()).insert(provider_id.to_string(), (fraction.clamp(0.0, 1.0), now_ms()));
 }
 
-/// Latest remaining fraction for a provider (0-1), if it reported one.
+/// Latest remaining fraction for a provider (0-1), if it reported one in the last few minutes.
 pub fn headroom_of(provider_id: &str) -> Option<f64> {
-    headroom(provider_id).map(|h| h.0)
+    fresh_headroom(headroom(provider_id), now_ms())
+}
+
+/// 5.12 (USE-36): headroom older than five minutes says nothing about now.
+pub fn fresh_headroom(h: Option<(f64, i64)>, now: i64) -> Option<f64> {
+    h.filter(|(_, at)| now - at < 5 * 60_000).map(|(f, _)| f)
 }
 
 fn headroom(provider_id: &str) -> Option<(f64, i64)> {
@@ -160,7 +165,8 @@ pub fn ai_status(db: State<'_, Db>) -> AppResult<Vec<AiStatus>> {
         .map(|d| {
             let c = all.get(d.id).cloned().unwrap_or_default();
             let h = headroom(d.id);
-            let (state, rate, avg, tps) = judge(&c, h.map(|x| x.0), d.kind);
+            // 5.12 (USE-36): API rate-limit windows reset within minutes, so old headroom is ignored.
+            let (state, rate, avg, tps) = judge(&c, fresh_headroom(h, now_ms()), d.kind);
             let kind = if providers::is_subscription(d) { "subscription" } else if d.kind == Kind::Local { "local" } else { "cloud" };
             AiStatus {
                 id: d.id.into(),
@@ -383,6 +389,10 @@ mod tests {
         let slow = Counts { runs: 2, errors: 0, latency_sum: 120_000, ..Default::default() };
         assert_eq!(judge(&slow, None, Kind::Cloud).0, "slow");
         assert_eq!(judge(&slow, None, Kind::Local).0, "ok");
+        // USE-36: low headroom from an old reply no longer marks the AI limited.
+        assert_eq!(fresh_headroom(Some((0.05, 1_000)), 1_000 + 60_000), Some(0.05));
+        assert_eq!(fresh_headroom(Some((0.05, 1_000)), 1_000 + 10 * 60_000), None);
+        assert_eq!(judge(&good, fresh_headroom(Some((0.05, 0)), 3_600_000), Kind::Cloud).0, "ok");
     }
 
     #[test]
