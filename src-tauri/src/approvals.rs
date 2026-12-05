@@ -71,7 +71,8 @@ pub async fn request(app: &AppHandle, ev: &Value, account: &str) -> String {
     }
     let _ = app.emit(CHANGED, ());
     crate::mobile::publish_status_soon(app);
-    crate::notify::push("agent_waiting", &format!("Claude Code wants to use {}", p.tool), &format!("{} · Allow or Deny in Omnex's Inbox.", p.summary), Some("claude-cli"), None);
+    // 5.12 (USE-09): honors the "An agent is waiting" switch and quiet hours.
+    crate::insights::agent_notice(&app.state::<crate::storage::Db>(), "agent_waiting", &format!("Claude Code wants to use {}", p.tool), &format!("{} · Allow or Deny in Omnex's Inbox.", p.summary), Some("claude-cli"));
     let out = tokio::time::timeout(std::time::Duration::from_secs(WAIT_SECS), rx).await;
     if let Ok(mut g) = PENDING.lock() {
         g.remove(&p.id);

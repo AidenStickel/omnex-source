@@ -299,7 +299,7 @@ async fn logs_route(AxState(ctx): AxState<Ctx>, h: HeaderMap, Json(body): Json<V
 }
 
 fn notice_and_push(ctx: &Ctx, kind: &str, notice: Option<(String, String)>, ai: &str) {
-    if let Some((title, body)) = notice { crate::notify::push(kind, &title, &body, Some(ai), None); }
+    if let Some((title, body)) = notice { crate::insights::agent_notice(&ctx.app.state::<Db>(), kind, &title, &body, Some(ai)); }
     let _ = ctx.app.emit("omnex://agents", agents_snapshot());
 }
 
@@ -509,15 +509,27 @@ fn hook_command_wait(port: u16, secret: &str, path: &str, secs: u64) -> String {
 
 const HOOK_EVENTS: [&str; 8] = ["SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Notification", "Stop", "SessionEnd", "PreCompact"];
 
+/// 5.12 (USE-10): true when the settings already send OpenTelemetry somewhere other than Omnex.
+pub fn foreign_otel(s: &Value) -> bool {
+    s.pointer("/env/OTEL_EXPORTER_OTLP_ENDPOINT").and_then(Value::as_str).is_some_and(|e| !e.starts_with("http://127.0.0.1:47"))
+}
+
+/// The port of Omnex's endpoint in Claude Code settings, if it points at Omnex.
+fn omnex_port(s: &Value) -> Option<u16> {
+    s.pointer("/env/OTEL_EXPORTER_OTLP_ENDPOINT").and_then(Value::as_str)?.strip_prefix("http://127.0.0.1:")?.trim_end_matches('/').parse().ok()
+}
+
 /// Claude Code settings.json with Omnex's telemetry env and hooks added (or removed when `on` is false).
+/// 5.12 (USE-10): connecting leaves settings that send telemetry elsewhere unchanged.
 pub fn claude_settings(mut s: Value, port: u16, secret: &str, account: &str, on: bool) -> Value {
     if !s.is_object() { s = json!({}); }
+    if on && foreign_otel(&s) { return s; }
     let env_keys = ["CLAUDE_CODE_ENABLE_TELEMETRY", "OTEL_METRICS_EXPORTER", "OTEL_LOGS_EXPORTER", "OTEL_EXPORTER_OTLP_PROTOCOL", "OTEL_EXPORTER_OTLP_ENDPOINT", "OTEL_EXPORTER_OTLP_HEADERS", "OTEL_METRIC_EXPORT_INTERVAL", "OTEL_LOGS_EXPORT_INTERVAL"];
     let env = s.as_object_mut().unwrap().entry("env").or_insert_with(|| json!({}));
     if let Some(env) = env.as_object_mut() {
         // Only remove values Omnex set (its endpoint), never someone else's telemetry setup.
         let ours = env.get("OTEL_EXPORTER_OTLP_ENDPOINT").and_then(Value::as_str).is_some_and(|e| e.starts_with("http://127.0.0.1:47"));
-        if on || ours { for k in env_keys { env.remove(k); } }
+        if ours { for k in env_keys { env.remove(k); } }
         if on {
             for (k, v) in [
                 ("CLAUDE_CODE_ENABLE_TELEMETRY", "1".to_string()), ("OTEL_METRICS_EXPORTER", "otlp".into()), ("OTEL_LOGS_EXPORTER", "otlp".into()),
@@ -586,22 +598,47 @@ pub fn codex_config(text: &str, port: u16, secret: &str, on: bool) -> Result<Str
 #[serde(rename_all = "camelCase")]
 pub struct TelemetryStatus { pub port: Option<u16>, pub claude_connected: usize, pub claude_total: usize, pub codex_connected: usize, pub codex_total: usize, pub notes: Vec<String> }
 
+/// 5.12 (USE-10): keeps the first backup (the file as it was before Omnex changed it); later
+/// writes never overwrite it.
 fn backup(path: &Path) {
-    if path.exists() { let _ = std::fs::copy(path, path.with_extension(format!("{}.omnex-backup", path.extension().and_then(|e| e.to_str()).unwrap_or("bak")))); }
+    let to = path.with_extension(format!("{}.omnex-backup", path.extension().and_then(|e| e.to_str()).unwrap_or("bak")));
+    if path.exists() && !to.exists() { let _ = std::fs::copy(path, to); }
 }
 
 /// Whether Claude Code and Codex are connected, per folder.
+/// 5.12 (USE-11): a folder counts as connected only when it sends to the port Omnex listens on;
+/// a folder still pointing at another port gets a note (Connect again fixes it).
 #[tauri::command]
 pub fn telemetry_status(app: AppHandle) -> AppResult<TelemetryStatus> {
     let (claude, codex) = cli_dirs(&app.state::<Db>());
-    let has = |p: PathBuf| std::fs::read_to_string(p).map(|t| t.contains(MARK)).unwrap_or(false);
+    let port = PORT.lock().ok().and_then(|g| *g);
+    let mut notes = Vec::new();
+    let mut claude_connected = 0;
+    for (d, _) in &claude {
+        let Ok(text) = std::fs::read_to_string(d.join("settings.json")) else { continue };
+        if !text.contains(MARK) { continue; }
+        let sent_to = serde_json::from_str::<Value>(&text).ok().as_ref().and_then(omnex_port);
+        match (sent_to, port) {
+            (Some(a), Some(b)) if a != b => notes.push(format!("{} sends to port {a}, but Omnex listens on {b}. Press Connect to point it at Omnex again.", d.display())),
+            _ => claude_connected += 1,
+        }
+    }
+    let mut codex_connected = 0;
+    for d in &codex {
+        let Ok(text) = std::fs::read_to_string(d.join("config.toml")) else { continue };
+        let Some(line) = text.lines().find(|l| l.contains(MARK)) else { continue };
+        match port {
+            Some(b) if !line.contains(&format!("127.0.0.1:{b}/")) => notes.push(format!("{} sends Codex alerts to another port; Omnex listens on {b}. Press Connect to point it at Omnex again.", d.display())),
+            _ => codex_connected += 1,
+        }
+    }
     Ok(TelemetryStatus {
-        port: PORT.lock().ok().and_then(|g| *g),
-        claude_connected: claude.iter().filter(|(d, _)| has(d.join("settings.json"))).count(),
+        port,
+        claude_connected,
         claude_total: claude.iter().filter(|(d, _)| d.is_dir()).count(),
-        codex_connected: codex.iter().filter(|d| has(d.join("config.toml"))).count(),
+        codex_connected,
         codex_total: codex.iter().filter(|d| d.is_dir()).count(),
-        notes: vec![],
+        notes,
     })
 }
 
@@ -610,7 +647,14 @@ pub fn telemetry_status(app: AppHandle) -> AppResult<TelemetryStatus> {
 #[tauri::command]
 pub fn telemetry_connect(app: AppHandle, target: String, on: bool) -> AppResult<TelemetryStatus> {
     let port = PORT.lock().ok().and_then(|g| *g).ok_or_else(|| AppError::Invalid("Omnex's telemetry listener isn't running yet.".into()))?;
-    let (_, secret) = load_or_create(&app);
+    let (saved, secret) = load_or_create(&app);
+    // 5.12 (USE-11): the CLIs now point at the port Omnex listens on; remember it so the next
+    // start listens there first (it may differ from the saved one when that was taken).
+    if on && saved != port
+        && let Some(path) = config_path(&app)
+    {
+        let _ = std::fs::write(path, json!({ "port": port, "secret": secret }).to_string());
+    }
     let (claude, codex) = cli_dirs(&app.state::<Db>());
     let mut notes = Vec::new();
     if target == "claude" || target == "all" {
@@ -618,9 +662,15 @@ pub fn telemetry_connect(app: AppHandle, target: String, on: bool) -> AppResult<
             let f = d.join("settings.json");
             let cur = std::fs::read_to_string(&f).ok().map(|t| serde_json::from_str::<Value>(&t)).transpose()
                 .map_err(|_| AppError::Invalid(format!("{} isn't valid JSON, so Omnex didn't change it.", f.display())))?.unwrap_or_else(|| json!({}));
-            let next = claude_settings(cur, port, &secret, account, on);
-            backup(&f);
-            std::fs::write(&f, serde_json::to_string_pretty(&next).unwrap_or_default())?;
+            if on && foreign_otel(&cur) {
+                notes.push(format!("{} already sends telemetry to another OpenTelemetry endpoint; Omnex left it alone.", f.display()));
+                continue;
+            }
+            let next = claude_settings(cur.clone(), port, &secret, account, on);
+            if next != cur {
+                backup(&f);
+                std::fs::write(&f, serde_json::to_string_pretty(&next).unwrap_or_default())?;
+            }
         }
     }
     if target == "codex" || target == "all" {
@@ -634,7 +684,7 @@ pub fn telemetry_connect(app: AppHandle, target: String, on: bool) -> AppResult<
         }
     }
     let mut st = telemetry_status(app)?;
-    st.notes = notes;
+    st.notes.extend(notes);
     Ok(st)
 }
 
@@ -730,6 +780,31 @@ mod tests {
         old2.as_object_mut().unwrap().remove("statusLine");
         let up2 = with_status_line(&mut old2).unwrap();
         assert_eq!(up2["statusLine"], on["statusLine"]);
+    }
+
+    #[test]
+    fn someone_elses_telemetry_and_the_first_backup_are_kept() {
+        // USE-10: connecting never replaces the person's own OpenTelemetry setup.
+        let theirs = json!({"env":{"OTEL_EXPORTER_OTLP_ENDPOINT":"https://otel.example.com","CLAUDE_CODE_ENABLE_TELEMETRY":"1"}});
+        assert!(foreign_otel(&theirs));
+        assert_eq!(claude_settings(theirs.clone(), 47318, "sec", "default", true), theirs);
+        assert_eq!(claude_settings(theirs.clone(), 47318, "sec", "default", false), theirs);
+        // USE-34: the person's key order survives an edit.
+        let mine: Value = serde_json::from_str(r#"{"zeta":1,"alpha":2}"#).unwrap();
+        let on = claude_settings(mine, 47318, "sec", "default", true);
+        let text = serde_json::to_string(&on).unwrap();
+        assert!(text.find("zeta").unwrap() < text.find("alpha").unwrap());
+        assert_eq!(omnex_port(&on), Some(47318));
+        // The first backup is the pre-Omnex file; later writes don't overwrite it.
+        let dir = std::env::temp_dir().join(format!("omnex-backup-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = dir.join("settings.json");
+        std::fs::write(&f, "original").unwrap();
+        backup(&f);
+        std::fs::write(&f, "changed").unwrap();
+        backup(&f);
+        assert_eq!(std::fs::read_to_string(dir.join("settings.json.omnex-backup")).unwrap(), "original");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

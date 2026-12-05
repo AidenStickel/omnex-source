@@ -267,18 +267,25 @@ export function TelemetryConnect() {
   };
   if (!t) return null;
   const claudeOn = t.claudeConnected > 0, codexOn = t.codexConnected > 0;
+  // 5.12 (USE-35, USE-11): account folders added later (or pointing at an old port) can be connected
+  // without disconnecting the others first.
+  const claudeRest = claudeOn && (t.claudeConnected < t.claudeTotal || t.notes.length > 0);
+  const codexRest = codexOn && (t.codexConnected < t.codexTotal || t.notes.length > 0);
   return (
     <div className="telemetry-connect">
       <div className="tc-row">
         <span className="ai-dot" style={{ background: aiColor("claude-cli") }} />
         <span className="grow"><b>Claude Code live telemetry and hooks</b><small>{claudeOn ? `Connected on ${t.claudeConnected} of ${t.claudeTotal} account folders` : "Tokens, cost, lines changed, commits and agent status, sent to Omnex the moment they happen"}</small></span>
+        {claudeRest && <button className="btn btn-sm btn-primary" disabled={busy || !t.port} onClick={() => go("claude", true)}>Connect the rest</button>}
         <button className={"btn btn-sm" + (claudeOn ? "" : " btn-primary")} disabled={busy || !t.port} onClick={() => go("claude", !claudeOn)}>{claudeOn ? "Disconnect" : "Connect"}</button>
       </div>
       <div className="tc-row">
         <span className="ai-dot" style={{ background: aiColor("codex-cli") }} />
         <span className="grow"><b>Codex finished alerts</b><small>{codexOn ? `Connected on ${t.codexConnected} of ${t.codexTotal} account folders` : "An instant notice when a Codex turn finishes"}</small></span>
+        {codexRest && <button className="btn btn-sm btn-primary" disabled={busy || !t.port} onClick={() => go("codex", true)}>Connect the rest</button>}
         <button className={"btn btn-sm" + (codexOn ? "" : " btn-primary")} disabled={busy || !t.port} onClick={() => go("codex", !codexOn)}>{codexOn ? "Disconnect" : "Connect"}</button>
       </div>
+      {t.notes.length > 0 && !msg && <p className="small tone-warn">{t.notes.join(" ")}</p>}
       <p className="muted small">Omnex listens on 127.0.0.1:{t.port ?? "…"} only, with a private key. Connecting edits Claude Code's settings.json and Codex's config.toml (after a backup) and never touches your sign-ins.</p>
       {msg && <p className="small">{msg}</p>}
     </div>
