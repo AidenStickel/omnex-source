@@ -35,14 +35,76 @@ fn window(agent: &str, model: Option<&str>) -> f64 {
     }
 }
 
-fn running_count() -> usize {
-    let Ok(c) = code() else { return 0 };
-    c.state.lock().unwrap_or_else(|e| e.into_inner()).sessions.iter().filter(|s| ["running", "starting"].contains(&s.status.as_str())).count()
+/// 5.12: takes a parallel slot for `id` under the state lock: if fewer than `cap` other sessions are
+/// running or starting, marks it "starting" and returns true. Picking and marking happen in one lock,
+/// so two threads can never launch the same session or overfill the limit.
+fn claim(st: &mut super::State, id: &str, cap: usize) -> bool {
+    let busy = st.sessions.iter().filter(|s| s.id != id && ["running", "starting"].contains(&s.status.as_str())).count();
+    if cap != 0 && busy >= cap {
+        return false;
+    }
+    match st.sessions.iter_mut().find(|s| s.id == id) {
+        Some(s) => {
+            s.status = "starting".into();
+            true
+        }
+        None => false,
+    }
 }
 
-fn slot_free() -> bool {
+/// Claims a slot for one session (see `claim`); otherwise queues it with its message.
+fn claim_or_queue(id: &str, prompt: &str) -> bool {
+    let Ok(c) = code() else { return false };
     let cap = super::max_parallel();
-    cap == 0 || running_count() < cap
+    let ok = {
+        let mut st = c.state.lock().unwrap_or_else(|e| e.into_inner());
+        claim(&mut st, id, cap)
+    };
+    if !ok {
+        c.update(id, |x| {
+            x.status = "queued".into();
+            x.queued_prompt = Some(prompt.to_string());
+        });
+    }
+    ok
+}
+
+/// Launches a claimed session; a launch error marks it failed (5.12: it no longer stays "starting").
+fn launch_or_fail(id: &str, first: Option<&str>) -> AppResult<()> {
+    let r = launch(id, first);
+    if let Err(e) = &r
+        && let Ok(c) = code()
+    {
+        c.update(id, |x| {
+            x.status = "failed".into();
+            x.error = Some(e.to_string());
+        });
+    }
+    r
+}
+
+/// 5.12: sessions where you pressed Stop: the turn end that the interrupt causes is "stopped", not
+/// "failed" (and sends no failure notice).
+static STOPPING: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+fn stopping_take(id: &str) -> bool {
+    let mut g = STOPPING.lock().unwrap_or_else(|e| e.into_inner());
+    let had = g.iter().any(|x| x == id);
+    g.retain(|x| x != id);
+    had
+}
+
+/// 5.12: clears a pending auto-fix (the fix turn ended badly, was stopped or never started).
+fn clear_fixing(id: &str) {
+    let Ok(c) = code() else { return };
+    let set = c.session(id).ok().and_then(|s| s.pr).is_some_and(|p| p.fixing.is_some());
+    if set {
+        c.update(id, |x| {
+            if let Some(p) = x.pr.as_mut() {
+                p.fixing = None;
+            }
+        });
+    }
 }
 
 /// A session's name from its first message: the first line, at most 60 characters.
@@ -101,7 +163,8 @@ pub fn start(a: &Value) -> AppResult<Session> {
         model: super::opt(a, "model").filter(|m| m != "smart"),
         effort: super::opt(a, "effort").unwrap_or_else(|| "high".into()),
         mode,
-        status: "starting".into(),
+        status: "queued".into(),
+        queued_prompt: Some(prompt.clone()),
         cwd: tree.as_ref().map(|t| t.path.clone()).unwrap_or_else(|| folder.clone()),
         repo: tree.as_ref().map(|t| t.repo.clone()).or_else(|| repo.map(|r| r.display().to_string())),
         worktree: tree.as_ref().map(|t| t.path.clone()),
@@ -112,26 +175,24 @@ pub fn start(a: &Value) -> AppResult<Session> {
         updated_at: now,
         ..Default::default()
     };
-    {
+    let cap = super::max_parallel();
+    let claimed = {
         let mut st = c.state.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(e) = st.envs.iter_mut().find(|e| e.id == env.id) {
             e.last_used = now;
         }
         st.sessions.push(s.clone());
-    }
+        claim(&mut st, &s.id, cap)
+    };
     c.save();
     c.push(&s.id, json!({"t": "user", "text": prompt}));
     if let Some(t) = &tree {
         c.push(&s.id, json!({"t": "note", "text": format!("Working in its own worktree on branch {} (from {}).", t.branch, t.base_branch.clone().unwrap_or_else(|| t.base.chars().take(8).collect()))}));
     }
-    if slot_free() {
-        launch(&s.id, Some(&prompt))?;
+    if claimed {
+        launch_or_fail(&s.id, Some(&prompt))?;
     } else {
-        c.update(&s.id, |x| {
-            x.status = "queued".into();
-            x.queued_prompt = Some(prompt.clone());
-        });
-        c.push(&s.id, json!({"t": "note", "text": format!("Queued: {} sessions are already running (Settings → Code changes the limit).", super::max_parallel())}));
+        c.push(&s.id, json!({"t": "note", "text": format!("Queued: {cap} sessions are already running (Settings → Code changes the limit).")}));
     }
     emit(json!({"kind": "envs"}));
     c.session(&s.id)
@@ -238,6 +299,7 @@ fn on_out(id: &str, o: agent::Out) {
             c.clear_delta(id);
             let stats = c.session(id).ok().and_then(|s| s.base.clone().map(|b| (s.cwd.clone(), b))).and_then(|(cwd, base)| git::diff_stat(Path::new(&cwd), &base).ok());
             let fixing = c.session(id).ok().and_then(|s| s.pr.and_then(|p| p.fixing));
+            let stopped = stopping_take(id);
             let s = c.update(id, |x| {
                 if let Some(cst) = cost {
                     x.cost_usd += cst;
@@ -248,7 +310,15 @@ fn on_out(id: &str, o: agent::Out) {
                     x.dels = d;
                 }
                 if x.status != "limited" {
-                    x.status = if !x.pending.is_empty() { "waiting".into() } else if ok { "idle".into() } else { "failed".into() };
+                    x.status = if !x.pending.is_empty() {
+                        "waiting".into()
+                    } else if ok {
+                        "idle".into()
+                    } else if stopped {
+                        "stopped".into()
+                    } else {
+                        "failed".into()
+                    };
                 }
                 if x.status != "waiting" {
                     x.waiting = None;
@@ -257,7 +327,12 @@ fn on_out(id: &str, o: agent::Out) {
             });
             if let Some(s) = s {
                 if let Some(check) = fixing {
-                    finish_fix(&s, &check);
+                    // 5.12: only a fix turn that ended normally is committed and pushed.
+                    if ok && !stopped {
+                        finish_fix(&s, &check);
+                    } else {
+                        clear_fixing(id);
+                    }
                 } else if s.status == "idle" {
                     notice("done", &format!("{} is done", s.title), &s.last_text.clone().unwrap_or_else(|| "Ready for your review.".into()));
                 } else if s.status == "failed" {
@@ -290,8 +365,16 @@ fn on_out(id: &str, o: agent::Out) {
             }
         }
         agent::Out::Exit(code_, tail) => {
-            c.procs.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
+            // Only forget the process if it is this one (a relaunch may already have replaced it).
+            {
+                let mut g = c.procs.lock().unwrap_or_else(|e| e.into_inner());
+                if g.get(id).is_some_and(|p| !p.alive()) {
+                    g.remove(id);
+                }
+            }
             c.clear_delta(id);
+            stopping_take(id);
+            clear_fixing(id);
             c.update(id, |x| {
                 x.pending.clear();
                 x.waiting = None;
@@ -313,21 +396,20 @@ fn on_out(id: &str, o: agent::Out) {
 /// Starts queued sessions while there is room.
 pub fn pump_queue() {
     let Ok(c) = code() else { return };
+    let cap = super::max_parallel();
     loop {
-        if !slot_free() {
-            return;
-        }
+        // 5.12: pick and claim in one lock, so two pumps never launch the same session.
         let next = {
-            let st = c.state.lock().unwrap_or_else(|e| e.into_inner());
-            st.sessions.iter().filter(|s| s.status == "queued").min_by_key(|s| s.created_at).map(|s| (s.id.clone(), s.queued_prompt.clone()))
+            let mut st = c.state.lock().unwrap_or_else(|e| e.into_inner());
+            let pick = st.sessions.iter().filter(|s| s.status == "queued").min_by_key(|s| s.created_at).map(|s| (s.id.clone(), s.queued_prompt.clone()));
+            match pick {
+                Some((id, prompt)) if claim(&mut st, &id, cap) => Some((id, prompt)),
+                _ => None,
+            }
         };
         let Some((id, prompt)) = next else { return };
-        if let Err(e) = launch(&id, prompt.as_deref()) {
-            c.update(&id, |x| {
-                x.status = "failed".into();
-                x.error = Some(e.to_string());
-            });
-        }
+        c.save();
+        let _ = launch_or_fail(&id, prompt.as_deref());
     }
 }
 
@@ -343,6 +425,7 @@ pub fn send(id: &str, text: &str) -> AppResult<()> {
         return Err(invalid("This session is finished. Start a new one, or open a side chat."));
     }
     c.push(id, json!({"t": "user", "text": text}));
+    stopping_take(id);
     match proc_of(id) {
         Some(p) => {
             p.send(text)?;
@@ -353,14 +436,9 @@ pub fn send(id: &str, text: &str) -> AppResult<()> {
             });
         }
         None => {
-            if !slot_free() {
-                c.update(id, |x| {
-                    x.status = "queued".into();
-                    x.queued_prompt = Some(text.to_string());
-                });
-                return Ok(());
+            if claim_or_queue(id, text) {
+                launch_or_fail(id, Some(text))?;
             }
-            launch(id, Some(text))?;
         }
     }
     Ok(())
@@ -368,7 +446,14 @@ pub fn send(id: &str, text: &str) -> AppResult<()> {
 
 pub fn stop(id: &str) -> AppResult<()> {
     let c = code()?;
+    clear_fixing(id);
     if let Some(p) = proc_of(id) {
+        {
+            let mut g = STOPPING.lock().unwrap_or_else(|e| e.into_inner());
+            if !g.iter().any(|x| x == id) {
+                g.push(id.to_string());
+            }
+        }
         p.interrupt();
         // Codex keeps its process; Claude Code ends the turn. Either way the session stays open.
         std::thread::sleep(std::time::Duration::from_millis(300));
@@ -391,6 +476,11 @@ pub fn stop(id: &str) -> AppResult<()> {
 /// Allow or deny a waiting prompt (permission, question).
 pub fn decide(id: &str, rid: &str, allow: bool, input: Option<Value>, message: Option<String>) -> AppResult<()> {
     let c = code()?;
+    // 5.12: only a prompt this session is waiting on now can be answered (a stale card from the phone
+    // or another PC can't approve a newer request that reuses its id).
+    if !c.session(id)?.pending.iter().any(|e| e["rid"].as_str() == Some(rid)) {
+        return Err(invalid("That request already ended."));
+    }
     let p = proc_of(id).ok_or_else(|| invalid("The session stopped before you answered. Send a message to continue."))?;
     p.answer(rid, allow, input, message.as_deref())?;
     c.update(id, |x| {
@@ -472,6 +562,7 @@ pub fn delete(id: &str) -> AppResult<()> {
     if let Some(p) = proc_of(id) {
         p.kill();
     }
+    super::extras::stop_session_runs(id);
     {
         let mut st = c.state.lock().unwrap_or_else(|e| e.into_inner());
         // 5.11: a Claude Code / Codex session you delete isn't followed back in by live sync.
@@ -488,6 +579,27 @@ pub fn delete(id: &str) -> AppResult<()> {
     c.save();
     emit(json!({"kind": "envs"}));
     Ok(())
+}
+
+/// 5.12: deletes every finished session (of one environment, or all), keeping their worktree guard.
+pub fn delete_finished(env_id: Option<&str>) -> AppResult<usize> {
+    let c = code()?;
+    let ids: Vec<String> = c
+        .state
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .sessions
+        .iter()
+        .filter(|s| s.finished.is_some() && env_id.is_none_or(|e| s.env_id == e))
+        .map(|s| s.id.clone())
+        .collect();
+    let mut n = 0;
+    for id in ids {
+        if delete(&id).is_ok() {
+            n += 1;
+        }
+    }
+    Ok(n)
 }
 
 /// A side chat: a fork of the same agent session in the same folder.
@@ -553,11 +665,31 @@ pub fn revert_file(id: &str, path: &str) -> AppResult<()> {
     Ok(())
 }
 
-pub fn revert_hunk(id: &str, path: &str, hunk: usize) -> AppResult<()> {
+/// 5.12: a hunk's identity for undo: its changed and context lines (the same text the Review panel
+/// sends as `sig`: each line's marker followed by its text, joined with newlines).
+pub fn hunk_sig(h: &git::Hunk) -> String {
+    h.lines.iter().map(|l| format!("{}{}", l.t, l.s)).collect::<Vec<_>>().join("\n")
+}
+
+/// 5.12: which hunk of the fresh diff is the one you saw. The index is trusted only when its lines
+/// still match; a hunk that moved (the agent added one above it) is found by its lines. Callers that
+/// send no signature (older phones) keep the index.
+pub fn pick_hunk(f: &git::FileDiff, index: usize, header: Option<&str>, sig: Option<&str>) -> Option<usize> {
+    let Some(sig) = sig else { return Some(index) };
+    let same = |h: &git::Hunk| hunk_sig(h) == sig;
+    if f.hunks.get(index).is_some_and(|h| same(h) && header.is_none_or(|x| x == h.header)) {
+        return Some(index);
+    }
+    let hits: Vec<usize> = f.hunks.iter().enumerate().filter(|(_, h)| same(h)).map(|(i, _)| i).collect();
+    if hits.len() == 1 { Some(hits[0]) } else { None }
+}
+
+pub fn revert_hunk(id: &str, path: &str, hunk: usize, header: Option<String>, sig: Option<&str>) -> AppResult<()> {
     let c = code()?;
     let s = c.session(id)?;
     let files = git::diff(Path::new(&s.cwd), &base_of(&s)?)?;
     let f = files.iter().find(|f| f.path == path).ok_or_else(|| invalid("That file has no changes now."))?;
+    let hunk = pick_hunk(f, hunk, header.as_deref(), sig).ok_or_else(|| invalid("That change is different now (the agent kept editing). Refresh the diff and try again."))?;
     git::revert_hunk(Path::new(&s.cwd), f, hunk)?;
     c.push(id, json!({"t": "note", "text": format!("Undid one change in {path}.")}));
     Ok(())
@@ -630,7 +762,12 @@ pub fn ai_text(prompt: &str, input: &str) -> Option<String> {
                 k.args(["/T", "/F", "/PID", &pid.to_string()]).creation_flags(0x0800_0000);
                 let _ = k.output();
             }
-            let _ = pid;
+            // 5.12: macOS and Linux end the timed-out run too (the waiting thread hasn't reaped it,
+            // so the pid is still this child's).
+            #[cfg(not(windows))]
+            {
+                let _ = Command::new("kill").args(["-9", &pid.to_string()]).output();
+            }
             None
         }
     }
@@ -721,11 +858,24 @@ pub fn pr_create(id: &str, title: &str, body: &str, auto_merge: bool) -> AppResu
     let cwd = Path::new(&s.cwd);
     git::commit_all(cwd, title.trim())?;
     git::push(cwd, &branch)?;
-    let url = git::pr_create(cwd, title.trim(), body, s.base_branch.as_deref(), true)?;
-    let info = git::pr_view(cwd, &url)?;
-    let pr = Pr { number: info.number, url: info.url.clone(), state: info.state.clone(), draft: info.is_draft, auto_merge, checked_at: now_ms(), ..Default::default() };
+    // 5.12: a pull request that already exists for this branch (an earlier try that failed after
+    // GitHub opened it) is picked up instead of failing again.
+    let url = match git::pr_create(cwd, title.trim(), body, s.base_branch.as_deref(), true) {
+        Ok(u) => u,
+        Err(e) if e.to_string().contains("already exists") => git::pr_view(cwd, &branch).map(|i| i.url).map_err(|_| e)?,
+        Err(e) => return Err(e),
+    };
+    // Saved right away, so a failed read-back doesn't make Omnex forget the pull request.
+    let mut pr = Pr { number: git::pr_number(&url).unwrap_or(0), url: url.clone(), state: "OPEN".into(), draft: true, auto_merge, checked_at: 0, ..Default::default() };
+    if let Ok(info) = git::pr_view(cwd, &url) {
+        pr.number = info.number;
+        pr.url = info.url.clone();
+        pr.state = info.state.clone();
+        pr.draft = info.is_draft;
+        pr.checked_at = now_ms();
+    }
     c.update(id, |x| x.pr = Some(pr.clone()));
-    c.push(id, json!({"t": "pr", "text": format!("Opened draft pull request #{}", info.number), "url": info.url}));
+    c.push(id, json!({"t": "pr", "text": format!("Opened draft pull request #{}", pr.number), "url": pr.url}));
     Ok(pr)
 }
 
@@ -746,16 +896,21 @@ pub fn pr_status(id: &str) -> AppResult<Pr> {
     let mut pr = s.pr.clone().ok_or_else(|| invalid("No pull request yet."))?;
     let cwd = PathBuf::from(&s.cwd);
     let wd = if cwd.is_dir() { cwd } else { PathBuf::from(s.repo.clone().unwrap_or_default()) };
-    let info = git::pr_view(&wd, &pr.number.to_string())?;
+    let info = git::pr_view(&wd, &if pr.number > 0 { pr.number.to_string() } else { pr.url.clone() })?;
+    pr.number = info.number;
     tally(&mut pr, &info);
     let open = pr.state.eq_ignore_ascii_case("open");
-    if open && pr.fixing.is_none() {
+    // 5.12: a finished (merged, kept or discarded) session never auto-fixes or auto-merges, and the
+    // fix prompt goes only to a session between turns (finish_fix commits and pushes only that turn).
+    let (live, idle) = pr_may(&s);
+    if open && live && pr.fixing.is_none() {
         if let Some(fail) = info.checks.iter().find(|c| c.status == "fail") {
             let tries = pr.fixes.get(&fail.name).copied().unwrap_or(0);
-            if tries < 3 && wd.join(".git").exists() && s.finished.is_none() {
+            if tries < 3 && idle && wd.join(".git").exists() {
                 let log = fail.run_id.and_then(|r| git::failed_log(&wd, r).ok()).unwrap_or_default();
                 pr.fixes.insert(fail.name.clone(), tries + 1);
                 pr.fixing = Some(fail.name.clone());
+                pr.fixing_at = now_ms();
                 c.update(id, |x| x.pr = Some(pr.clone()));
                 let msg = format!(
                     "The pull request check \"{}\" failed (auto-fix try {} of 3). Find the cause and fix it in this worktree. Omnex commits and pushes when you finish.\n\nEnd of the failing log:\n```\n{}\n```",
@@ -764,9 +919,13 @@ pub fn pr_status(id: &str) -> AppResult<Pr> {
                     log.chars().rev().take(6000).collect::<String>().chars().rev().collect::<String>()
                 );
                 c.push(id, json!({"t": "note", "text": format!("Check \"{}\" failed. Asked {} to fix it (try {} of 3).", fail.name, agent::Agent::parse(&s.agent).name(), tries + 1)}));
-                let _ = send(id, &msg);
-                return Ok(pr);
-            } else if tries >= 3 {
+                if send(id, &msg).is_err() {
+                    clear_fixing(id);
+                }
+                return c.session(id)?.pr.ok_or_else(|| invalid("No pull request yet."));
+            } else if tries >= 3 && !pr.notified.contains(&fail.name) {
+                // 5.12: told once per check, not every minute.
+                pr.notified.push(fail.name.clone());
                 notice("failed", &format!("{}: check still failing", s.title), &format!("\"{}\" failed after 3 fix tries. It needs you.", fail.name));
             }
         }
@@ -861,21 +1020,68 @@ pub fn pr_comments_send(id: &str, ids: Vec<u64>) -> AppResult<()> {
     send_comments(id, chosen, Some("These came from the pull request review. Push the fixes when done.".into()))
 }
 
+/// 5.12: removes a worktree, trying once more after a moment (Windows keeps files locked briefly after
+/// a dev server or agent ends).
+fn remove_tree(repo: &Path, wt: &Path, branch: Option<&str>, force: bool) -> AppResult<()> {
+    match git::worktree_remove(repo, wt, branch, force) {
+        Ok(()) => Ok(()),
+        Err(_) => {
+            std::thread::sleep(std::time::Duration::from_millis(1500));
+            git::worktree_remove(repo, wt, branch, force)
+        }
+    }
+}
+
 /// Merge / Keep as branch / Discard. The worktree is removed in every case (that's your delete).
-pub fn finish(id: &str, how: &str, message: Option<String>) -> AppResult<String> {
+/// 5.12: "cleanup" removes the local copy after the pull request was merged on GitHub (no local merge);
+/// `close_pr` (Discard) also closes the open pull request and deletes its branch on GitHub.
+pub fn finish(id: &str, how: &str, message: Option<String>, close_pr: bool) -> AppResult<String> {
     let c = code()?;
     let s = c.session(id)?;
     if s.shared {
         return Err(invalid("This session shares its folder with the session it came from. Finish that one instead."));
     }
+    if s.finished.is_some() {
+        return Err(invalid("This session is already finished."));
+    }
     let (Some(wt), Some(branch), Some(repo)) = (s.worktree.clone(), s.branch.clone(), s.repo.clone()) else {
         return Err(invalid("This session works in the folder directly; there is no worktree to finish."));
     };
+    let pr_merged = s.pr.as_ref().is_some_and(|p| p.state.eq_ignore_ascii_case("merged"));
+    let wtp = PathBuf::from(&wt);
+    let repo_p = PathBuf::from(&repo);
+    // 5.12: check before anything changes.
+    match how {
+        "merge" if pr_merged => {
+            return Err(invalid("The pull request is already merged on GitHub. Use Clean up to remove the local copy, so the changes don't land twice."));
+        }
+        "merge" => {
+            if let (Some(want), Some(now)) = (s.base_branch.as_deref(), git::branch(&repo_p))
+                && want != now
+            {
+                return Err(invalid(format!("The main folder is on {now} now, but this session started from {want}. Check out {want} in {repo} and merge again, or keep the work as a branch.")));
+            }
+        }
+        "cleanup" if !pr_merged => return Err(invalid("Clean up is for a session whose pull request was merged on GitHub.")),
+        "cleanup" => {
+            if wtp.is_dir() && git::git(&wtp, &["status", "--porcelain"]).is_ok_and(|x| !x.is_empty()) {
+                return Err(invalid("This worktree has changes that were never pushed. Commit and push them, or Discard."));
+            }
+        }
+        "keep" | "discard" => {}
+        _ => return Err(invalid("Choose Merge, Keep as branch or Discard.")),
+    }
     if let Some(p) = proc_of(id) {
         p.kill();
     }
-    let wtp = PathBuf::from(&wt);
-    let repo_p = PathBuf::from(&repo);
+    // 5.12: dev servers and test runs in this worktree end first (they hold its files).
+    super::extras::stop_session_runs(id);
+    for k in c.state.lock().unwrap_or_else(|e| e.into_inner()).sessions.iter().filter(|x| x.shared && x.cwd == s.cwd && x.id != s.id).map(|x| x.id.clone()).collect::<Vec<_>>() {
+        if let Some(p) = proc_of(&k) {
+            p.kill();
+        }
+        super::extras::stop_session_runs(&k);
+    }
     let summary = match how {
         "merge" | "keep" => {
             if wtp.is_dir() {
@@ -883,20 +1089,40 @@ pub fn finish(id: &str, how: &str, message: Option<String>) -> AppResult<String>
                 let msg = message.filter(|m| !m.trim().is_empty()).unwrap_or_else(|| git::default_commit_message(&files));
                 git::commit_all(&wtp, &msg)?;
             }
-            let summary = if how == "merge" { git::merge_into(&repo_p, &branch)? } else { format!("Kept as branch {branch}.") };
+            let summary = if how == "merge" { git::merge_into(&repo_p, &branch, s.base_branch.as_deref())? } else { format!("Kept as branch {branch}.") };
             if wtp.is_dir() {
-                git::worktree_remove(&repo_p, &wtp, if how == "merge" { Some(branch.as_str()) } else { None }, false)?;
+                remove_tree(&repo_p, &wtp, if how == "merge" { Some(branch.as_str()) } else { None }, false)?;
             }
             summary
         }
-        "discard" => {
-            git::worktree_remove(&repo_p, &wtp, Some(&branch), true)?;
-            "Discarded the worktree and its branch.".to_string()
+        "cleanup" => {
+            // The squash commit is on GitHub; the local branch is never merged locally, so it goes with force.
+            remove_tree(&repo_p, &wtp, Some(&branch), true)?;
+            "The pull request was merged on GitHub; removed the local worktree and branch. Pull to get the merge.".to_string()
         }
-        _ => return Err(invalid("Choose Merge, Keep as branch or Discard.")),
+        _ => {
+            remove_tree(&repo_p, &wtp, Some(&branch), true)?;
+            let mut out = "Discarded the worktree and its branch.".to_string();
+            if close_pr
+                && let Some(pr) = s.pr.as_ref().filter(|p| p.state.eq_ignore_ascii_case("open"))
+            {
+                match git::pr_close(&repo_p, &pr.number.to_string()) {
+                    Ok(()) => {
+                        out.push_str(&format!(" Closed pull request #{} and deleted its branch on GitHub.", pr.number));
+                        c.update(id, |x| {
+                            if let Some(p) = x.pr.as_mut() {
+                                p.state = "CLOSED".into();
+                            }
+                        });
+                    }
+                    Err(e) => out.push_str(&format!(" Couldn't close pull request #{}: {e}", pr.number)),
+                }
+            }
+            out
+        }
     };
     let fin = match how {
-        "merge" => "merged",
+        "merge" | "cleanup" => "merged",
         "keep" => "kept",
         _ => "discarded",
     };
@@ -907,11 +1133,9 @@ pub fn finish(id: &str, how: &str, message: Option<String>) -> AppResult<String>
     });
     c.push(id, json!({"t": "note", "text": summary.clone()}));
     // Side chats on this worktree end with it.
-    let kids: Vec<String> = c.state.lock().unwrap_or_else(|e| e.into_inner()).sessions.iter().filter(|x| x.shared && x.cwd == s.cwd).map(|x| x.id.clone()).collect();
+    // 5.12: sessions already finished (a handed-off one) keep their own result.
+    let kids: Vec<String> = c.state.lock().unwrap_or_else(|e| e.into_inner()).sessions.iter().filter(|x| x.shared && x.cwd == s.cwd && x.finished.is_none()).map(|x| x.id.clone()).collect();
     for k in kids {
-        if let Some(p) = proc_of(&k) {
-            p.kill();
-        }
         c.update(&k, |x| {
             x.finished = Some(fin.into());
             x.status = "finished".into();
@@ -964,6 +1188,9 @@ pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &s
     let c = code()?;
     let app = super::app().ok_or_else(|| invalid("Not ready."))?;
     let s = c.session(id)?;
+    if s.finished.is_some() {
+        return Err(invalid("This session is finished, so there is nothing to keep going on."));
+    }
     let ag = agent::Agent::parse(agent_id);
     if binary(app, ag).is_none() {
         return Err(invalid(format!("{} isn't installed on this PC.", ag.name())));
@@ -985,8 +1212,13 @@ pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &s
         account_label: account_label(app, account.as_deref()),
         account,
         model: None,
-        status: "starting".into(),
+        status: "queued".into(),
         agent_session: None,
+        // 5.12: the new session isn't the outside Claude Code / Codex session the old one followed.
+        origin: None,
+        ext_file: None,
+        ext_offset: 0,
+        live_at: None,
         fork_from: None,
         parent: Some(s.id.clone()),
         handed_to: None,
@@ -1004,7 +1236,9 @@ pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &s
         queued_prompt: None,
         ..s.clone()
     };
-    {
+    let first = format!("You are continuing a coding task another AI started in this folder; it ran out of usage. Here is where it stands:\n\n{}\n\nCheck the current state of the files, then continue the task.", text.trim());
+    let cap = super::max_parallel();
+    let claimed = {
         let mut st = c.state.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(o) = st.sessions.iter_mut().find(|x| x.id == s.id) {
             o.status = "finished".into();
@@ -1012,14 +1246,20 @@ pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &s
             o.handed_to = Some(n.id.clone());
             o.shared = true; // the new session owns the worktree now
             o.pending.clear();
+            // 5.12: the pull request moves with the work (it is watched once, not twice).
+            o.pr = None;
         }
-        st.sessions.push(n.clone());
-    }
+        let mut q = n.clone();
+        q.queued_prompt = Some(first.clone());
+        st.sessions.push(q);
+        claim(&mut st, &n.id, cap)
+    };
     c.save();
     c.push(&s.id, json!({"t": "note", "text": format!("Continued in {} (new session).", ag.name())}));
-    let first = format!("You are continuing a coding task another AI started in this folder; it ran out of usage. Here is where it stands:\n\n{}\n\nCheck the current state of the files, then continue the task.", text.trim());
     c.push(&n.id, json!({"t": "user", "text": first}));
-    launch(&n.id, Some(&first))?;
+    if claimed {
+        launch_or_fail(&n.id, Some(&first))?;
+    }
     emit(json!({"kind": "envs"}));
     c.session(&n.id)
 }
@@ -1046,18 +1286,38 @@ pub fn open_terminal(id: &str) -> AppResult<()> {
     Ok(())
 }
 
+fn busy(s: &Session) -> bool {
+    ["running", "starting", "waiting", "queued"].contains(&s.status.as_str())
+}
+
+/// 5.12: an auto-fix whose turn never ended normally (crash, Stop, failed send) is let go after an
+/// hour, or two minutes after the session stopped working on it.
+fn fix_stuck(s: &Session, now: i64) -> bool {
+    s.pr.as_ref().is_some_and(|p| p.fixing.is_some() && (now - p.fixing_at > 3_600_000 || (now - p.fixing_at > 120_000 && !busy(s))))
+}
+
+/// 5.12: open pull requests of unfinished sessions are checked once a minute (a discarded session's
+/// pull request is never auto-merged).
+fn pr_due(s: &Session, now: i64) -> bool {
+    s.finished.is_none() && s.pr.as_ref().is_some_and(|p| p.state.eq_ignore_ascii_case("open") && p.fixing.is_none() && now - p.checked_at > 55_000)
+}
+
+/// 5.12: what pr_status may do by itself: auto-merge and mark ready only for an unfinished session, and
+/// start an auto-fix only when it is also between turns (so the next turn end is the fix turn).
+fn pr_may(s: &Session) -> (bool, bool) {
+    let live = s.finished.is_none();
+    (live, live && !busy(s))
+}
+
 /// Every minute: open pull requests (checks, auto-fix, ready, auto-merge, review comments).
 pub fn watch_prs() {
     let Ok(c) = code() else { return };
-    let ids: Vec<String> = c
-        .state
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .sessions
-        .iter()
-        .filter(|s| s.pr.as_ref().is_some_and(|p| p.state.eq_ignore_ascii_case("open") && p.fixing.is_none() && now_ms() - p.checked_at > 55_000))
-        .map(|s| s.id.clone())
-        .collect();
+    let now = now_ms();
+    let stuck: Vec<String> = c.state.lock().unwrap_or_else(|e| e.into_inner()).sessions.iter().filter(|s| fix_stuck(s, now)).map(|s| s.id.clone()).collect();
+    for id in stuck {
+        clear_fixing(&id);
+    }
+    let ids: Vec<String> = c.state.lock().unwrap_or_else(|e| e.into_inner()).sessions.iter().filter(|s| pr_due(s, now)).map(|s| s.id.clone()).collect();
     for id in ids {
         let _ = pr_status(&id);
     }
@@ -1081,6 +1341,75 @@ mod tests {
         assert_eq!(mode_name("whatever"), "Ask");
         assert_eq!(window("codex", None), 272_000.0);
         assert_eq!(window("claude", Some("claude-opus-5-5[1m]")), 1_000_000.0);
+    }
+
+    fn sess(id: &str, status: &str) -> Session {
+        Session { id: id.into(), status: status.into(), ..Default::default() }
+    }
+
+    #[test]
+    fn claiming_a_slot_respects_the_limit_and_marks_starting() {
+        let mut st = super::super::State { sessions: vec![sess("a", "running"), sess("b", "starting"), sess("q", "queued"), sess("r", "queued")], ..Default::default() };
+        assert!(!claim(&mut st, "q", 2), "two are busy already");
+        assert_eq!(st.sessions[2].status, "queued");
+        assert!(claim(&mut st, "q", 3));
+        assert_eq!(st.sessions[2].status, "starting");
+        assert!(!claim(&mut st, "r", 3), "q now holds the last slot, so a second pump can't take it too");
+        assert!(claim(&mut st, "r", 0), "0 = no limit");
+        // A session's own status doesn't count against itself.
+        let mut one = super::super::State { sessions: vec![sess("x", "starting")], ..Default::default() };
+        assert!(claim(&mut one, "x", 1));
+    }
+
+    #[test]
+    fn a_stop_is_remembered_for_one_turn_end() {
+        STOPPING.lock().unwrap().push("stop-test".into());
+        assert!(stopping_take("stop-test"), "the turn end the interrupt causes reads as stopped");
+        assert!(!stopping_take("stop-test"), "a later failure is a real failure");
+    }
+
+    #[test]
+    fn finished_sessions_never_auto_merge_and_fixes_wait_for_idle() {
+        let now = 10_000_000;
+        let pr = |fixing: Option<&str>, at: i64| Some(Pr { state: "OPEN".into(), fixing: fixing.map(str::to_string), fixing_at: at, checked_at: 0, ..Default::default() });
+        let mut s = Session { pr: pr(None, 0), status: "idle".into(), ..Default::default() };
+        assert!(pr_due(&s, now));
+        assert_eq!(pr_may(&s), (true, true));
+        // Discarded: not polled, nothing done by itself (CODE-07).
+        s.finished = Some("discarded".into());
+        assert!(!pr_due(&s, now));
+        assert_eq!(pr_may(&s), (false, false));
+        // Mid-turn: no fix prompt (CODE-10), auto-merge still allowed.
+        let mut r = Session { pr: pr(None, 0), status: "running".into(), ..Default::default() };
+        assert_eq!(pr_may(&r), (true, false));
+        // A fix that never ended (CODE-09): let go once the session stopped working, or after an hour.
+        r.pr = pr(Some("build"), now - 200_000);
+        assert!(!fix_stuck(&r, now), "still running: give it time");
+        r.status = "stopped".into();
+        assert!(fix_stuck(&r, now));
+        r.status = "running".into();
+        r.pr = pr(Some("build"), now - 4_000_000);
+        assert!(fix_stuck(&r, now));
+        assert!(!pr_due(&r, now), "not polled while fixing");
+    }
+
+    #[test]
+    fn hunk_undo_finds_the_hunk_you_saw() {
+        let h = |head: &str, text: &str| git::Hunk { header: head.into(), old_start: 1, old_lines: 1, new_start: 1, new_lines: 1, lines: vec![git::DiffLine { t: '+', old: None, new: Some(1), s: text.into() }] };
+        let f = |hunks: Vec<git::Hunk>| git::FileDiff { path: "a".into(), old_path: None, status: "modified".into(), binary: false, adds: 0, dels: 0, hunks };
+        let shown_b = h("@@ -5 +5 @@", "B");
+        let sig = hunk_sig(&shown_b);
+        assert_eq!(sig, "+B");
+        // The agent added a hunk above: B moved from index 1 to 2.
+        let now = f(vec![h("@@ -1 +1 @@", "NEW"), h("@@ -2 +2 @@", "A"), h("@@ -6 +6 @@", "B")]);
+        assert_eq!(pick_hunk(&now, 1, Some(&shown_b.header), Some(&sig)), Some(2));
+        // B is gone: refused instead of undoing something else.
+        let gone = f(vec![h("@@ -1 +1 @@", "A")]);
+        assert_eq!(pick_hunk(&gone, 0, Some(&shown_b.header), Some(&sig)), None);
+        // Unchanged: the index is used. Old callers without a signature keep the index.
+        let same = f(vec![h("@@ -1 +1 @@", "A"), shown_b.clone()]);
+        assert_eq!(pick_hunk(&same, 1, Some(&shown_b.header), Some(&sig)), Some(1));
+        assert_eq!(pick_hunk(&gone, 0, None, None), Some(0));
     }
 
     #[test]

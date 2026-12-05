@@ -87,6 +87,10 @@ pub struct Pr {
     /// Auto-fix tries per failing check name.
     pub fixes: HashMap<String, u32>,
     pub fixing: Option<String>,
+    /// 5.12: when the auto-fix turn started (a stuck fix is cleared after an hour).
+    pub fixing_at: i64,
+    /// 5.12: checks already reported as "still failing after 3 tries" (told once).
+    pub notified: Vec<String>,
     pub seen_comments: Vec<u64>,
     pub new_comments: u32,
     pub checked_at: i64,
@@ -175,10 +179,88 @@ pub struct RunState {
     pub handle: Option<run::RunHandle>,
 }
 
+/// 5.12: one session's log in memory: the newest events plus the absolute index of the first one, so
+/// event indexes only ever grow (trimming the front no longer makes new events look old).
+#[derive(Default)]
+pub struct LogBuf {
+    pub base: usize,
+    pub events: Vec<Value>,
+    used: i64,
+}
+
+/// Events kept in memory per session, the trim threshold, and how many logs stay cached.
+const LOG_KEEP: usize = 5000;
+const LOG_MAX: usize = 6000;
+const LOG_CACHE: usize = 8;
+
+/// 5.12: the first line of a trimmed log file names the absolute index of the line after it.
+fn parse_log(text: &str) -> LogBuf {
+    let mut base = 0usize;
+    let mut events = Vec::new();
+    for (i, l) in text.lines().enumerate() {
+        let Ok(v) = serde_json::from_str::<Value>(l) else { continue };
+        if i == 0
+            && let Some(b) = v.get("_base").and_then(Value::as_u64)
+        {
+            base = b as usize;
+            continue;
+        }
+        events.push(v);
+    }
+    if events.len() > LOG_KEEP {
+        let cut = events.len() - LOG_KEEP;
+        events.drain(..cut);
+        base += cut;
+    }
+    LogBuf { base, events, used: 0 }
+}
+
+fn log_file_text(b: &LogBuf) -> String {
+    let mut t = json!({"_base": b.base}).to_string();
+    t.push('\n');
+    for ev in &b.events {
+        t.push_str(&ev.to_string());
+        t.push('\n');
+    }
+    t
+}
+
+/// 5.12: writes state.json safely: a unique temp file per write, then a rename (callers hold the save lock).
+fn write_state(dir: &Path, text: &str) -> std::io::Result<()> {
+    static N: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let n = N.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let tmp = dir.join(format!("state.json.{}-{n}.tmp", std::process::id()));
+    std::fs::write(&tmp, text)?;
+    std::fs::rename(&tmp, dir.join("state.json")).inspect_err(|_| {
+        let _ = std::fs::remove_file(&tmp);
+    })
+}
+
+/// 5.12: reads state.json; a damaged file is kept as state.json.bad-<time> and the last good backup
+/// (state.json.bak) is used instead of starting empty.
+fn read_state(dir: &Path) -> State {
+    let main = dir.join("state.json");
+    let bak = dir.join("state.json.bak");
+    match std::fs::read_to_string(&main) {
+        Ok(t) => match serde_json::from_str(&t) {
+            Ok(s) => return s,
+            Err(_) => {
+                let _ = std::fs::copy(&main, dir.join(format!("state.json.bad-{}", now_ms())));
+            }
+        },
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => return State::default(),
+        Err(_) => {}
+    }
+    std::fs::read_to_string(&bak).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+}
+
 pub struct Code {
     dir: PathBuf,
     pub state: Mutex<State>,
-    logs: Mutex<HashMap<String, Vec<Value>>>,
+    logs: Mutex<HashMap<String, LogBuf>>,
+    /// 5.12: saves are debounced and written by one writer at a time.
+    dirty: std::sync::atomic::AtomicBool,
+    save_lock: Mutex<i64>,
     pub procs: Mutex<HashMap<String, Arc<agent::Proc>>>,
     pub runs: Mutex<HashMap<String, RunState>>,
     deltas: Mutex<HashMap<String, String>>,
@@ -233,14 +315,30 @@ impl Code {
         self.dir.join("logs").join(format!("{id}.jsonl"))
     }
 
+    /// 5.12: marks the state changed; the writer thread saves it within about half a second, so a
+    /// burst of agent events becomes one write (see `flush`).
     pub fn save(&self) {
+        self.dirty.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    /// Writes the state now if it changed. One writer at a time; the snapshot is taken under the save
+    /// lock so an older snapshot can never land after a newer one.
+    pub fn flush(&self) {
+        let mut last_bak = self.save_lock.lock().unwrap_or_else(|e| e.into_inner());
+        if !self.dirty.swap(false, std::sync::atomic::Ordering::SeqCst) {
+            return;
+        }
         let text = {
             let st = self.state.lock().unwrap_or_else(|e| e.into_inner());
             serde_json::to_string_pretty(&*st).unwrap_or_default()
         };
-        let tmp = self.dir.join("state.json.tmp");
-        if std::fs::write(&tmp, text).is_ok() {
-            let _ = std::fs::rename(&tmp, self.state_path());
+        // A backup of the last good file, at most once a minute.
+        if now_ms() - *last_bak > 60_000 && self.state_path().is_file() {
+            let _ = std::fs::copy(self.state_path(), self.dir.join("state.json.bak"));
+            *last_bak = now_ms();
+        }
+        if write_state(&self.dir, &text).is_err() {
+            self.dirty.store(true, std::sync::atomic::Ordering::SeqCst);
         }
     }
 
@@ -266,36 +364,60 @@ impl Code {
         self.state.lock().unwrap_or_else(|e| e.into_inner()).envs.iter().find(|e| e.id == id).cloned().ok_or_else(|| AppError::NotFound("environment".into()))
     }
 
-    pub fn log(&self, id: &str) -> Vec<Value> {
-        let mut g = self.logs.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(v) = g.get(id) {
-            return v.clone();
+    /// Loads a session's log into the cache (at most LOG_CACHE logs stay; 5.12) and runs `f` on it.
+    /// A file that grew past the limit is rewritten trimmed, with its base index on the first line.
+    fn with_log<R>(&self, g: &mut HashMap<String, LogBuf>, id: &str, f: impl FnOnce(&mut LogBuf) -> R) -> R {
+        if !g.contains_key(id) {
+            let text = std::fs::read_to_string(self.log_path(id)).unwrap_or_default();
+            let b = parse_log(&text);
+            if text.lines().count() > LOG_KEEP + 1 {
+                let _ = std::fs::write(self.log_path(id), log_file_text(&b));
+            }
+            if g.len() >= LOG_CACHE
+                && let Some(old) = g.iter().min_by_key(|(_, b)| b.used).map(|(k, _)| k.clone())
+            {
+                g.remove(&old);
+            }
+            g.insert(id.to_string(), b);
         }
-        let v: Vec<Value> = std::fs::read_to_string(self.log_path(id)).unwrap_or_default().lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
-        g.insert(id.to_string(), v.clone());
-        v
+        let b = g.get_mut(id).expect("just inserted");
+        b.used = now_ms();
+        f(b)
     }
 
-    /// Adds one event to a session's log and tells the windows.
+    pub fn log(&self, id: &str) -> Vec<Value> {
+        self.log_window(id).1
+    }
+
+    /// The log with the absolute index of its first event (5.12).
+    pub fn log_window(&self, id: &str) -> (usize, Vec<Value>) {
+        let mut g = self.logs.lock().unwrap_or_else(|e| e.into_inner());
+        self.with_log(&mut g, id, |b| (b.base, b.events.clone()))
+    }
+
+    /// Adds one event to a session's log and tells the windows. Returns its absolute index.
     pub fn push(&self, id: &str, mut ev: Value) -> usize {
         if ev.get("at").is_none() {
             ev["at"] = json!(now_ms());
         }
-        let _ = self.log(id);
+        let _ = std::fs::create_dir_all(self.dir.join("logs"));
         let index = {
             let mut g = self.logs.lock().unwrap_or_else(|e| e.into_inner());
-            let v = g.entry(id.to_string()).or_default();
-            v.push(ev.clone());
-            if v.len() > 6000 {
-                v.drain(..1000);
-            }
-            v.len() - 1
+            let path = self.log_path(id);
+            self.with_log(&mut g, id, |b| {
+                b.events.push(ev.clone());
+                if b.events.len() > LOG_MAX {
+                    let cut = b.events.len() - LOG_KEEP;
+                    b.events.drain(..cut);
+                    b.base += cut;
+                    let _ = std::fs::write(&path, log_file_text(b));
+                } else if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+                    use std::io::Write;
+                    let _ = writeln!(f, "{ev}");
+                }
+                b.base + b.events.len() - 1
+            })
         };
-        let _ = std::fs::create_dir_all(self.dir.join("logs"));
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(self.log_path(id)) {
-            use std::io::Write;
-            let _ = writeln!(f, "{ev}");
-        }
         if ev["t"] == "text" {
             self.deltas.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
         }
@@ -309,7 +431,6 @@ impl Code {
         if evs.is_empty() {
             return;
         }
-        let _ = self.log(id);
         let now = now_ms();
         let evs: Vec<Value> = evs
             .into_iter()
@@ -325,19 +446,22 @@ impl Code {
             text.push_str(&ev.to_string());
             text.push('\n');
         }
+        let _ = std::fs::create_dir_all(self.dir.join("logs"));
         {
             let mut g = self.logs.lock().unwrap_or_else(|e| e.into_inner());
-            let v = g.entry(id.to_string()).or_default();
-            v.extend(evs);
-            if v.len() > 6000 {
-                let cut = v.len() - 5000;
-                v.drain(..cut);
-            }
-        }
-        let _ = std::fs::create_dir_all(self.dir.join("logs"));
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(self.log_path(id)) {
-            use std::io::Write;
-            let _ = f.write_all(text.as_bytes());
+            let path = self.log_path(id);
+            self.with_log(&mut g, id, |b| {
+                b.events.extend(evs);
+                if b.events.len() > LOG_MAX {
+                    let cut = b.events.len() - LOG_KEEP;
+                    b.events.drain(..cut);
+                    b.base += cut;
+                    let _ = std::fs::write(&path, log_file_text(b));
+                } else if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
+                    use std::io::Write;
+                    let _ = f.write_all(text.as_bytes());
+                }
+            });
         }
         self.deltas.lock().unwrap_or_else(|e| e.into_inner()).remove(id);
         emit(json!({"kind": "events", "id": id}));
@@ -376,7 +500,7 @@ pub fn init(app: &AppHandle) {
     let _ = APP.set(app.clone());
     let Ok(dir) = crate::versions::data_dir(app.path()).map(|d| d.join("code")) else { return };
     let _ = std::fs::create_dir_all(dir.join("logs"));
-    let mut st: State = std::fs::read_to_string(dir.join("state.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let mut st: State = read_state(&dir);
     for s in st.sessions.iter_mut() {
         if ["running", "starting", "waiting", "queued"].contains(&s.status.as_str()) {
             s.status = if s.status == "queued" { "queued".into() } else { "stopped".into() };
@@ -388,10 +512,19 @@ pub fn init(app: &AppHandle) {
         dir,
         state: Mutex::new(st),
         logs: Mutex::new(HashMap::new()),
+        dirty: std::sync::atomic::AtomicBool::new(false),
+        save_lock: Mutex::new(0),
         procs: Mutex::new(HashMap::new()),
         runs: Mutex::new(HashMap::new()),
         deltas: Mutex::new(HashMap::new()),
         detect_cache: Mutex::new(None),
+    });
+    // 5.12: the one writer of state.json (saves are debounced to about half a second).
+    std::thread::spawn(|| loop {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        if let Some(c) = CODE.get() {
+            c.flush();
+        }
     });
     // Background: pull request checks (auto-fix), review comments and new Claude Code / Codex folders.
     std::thread::spawn(|| {
@@ -422,6 +555,7 @@ pub fn shutdown() {
                 h.stop();
             }
         }
+        c.flush();
     }
 }
 
@@ -669,9 +803,18 @@ pub fn folder_create(parent: &str, name: &str) -> AppResult<String> {
     Ok(p.display().to_string())
 }
 
-fn env_save(v: &Value) -> AppResult<Environment> {
+/// `remote`: from the phone or another PC. 5.12: those can't set variables or the run and test
+/// commands (a saved command runs on this PC), so the existing ones are kept.
+fn env_save(v: &Value, remote: bool) -> AppResult<Environment> {
     let c = code()?;
     let mut e: Environment = serde_json::from_value(v.clone()).map_err(|_| invalid("That environment is incomplete."))?;
+    if remote {
+        let old = if e.id.is_empty() { None } else { c.env(&e.id).ok() };
+        let old = old.unwrap_or_default();
+        e.vars = old.vars;
+        e.run_cmd = old.run_cmd;
+        e.test_cmd = old.test_cmd;
+    }
     e.name = valid_name(&e.name)?;
     e.folders = e.folders.iter().map(|f| f.trim().to_string()).filter(|f| !f.is_empty()).collect();
     e.folders.dedup_by(|a, b| same_path(a, b));
@@ -722,6 +865,11 @@ fn env_remove(id: &str) -> AppResult<()> {
         let mut st = c.state.lock().unwrap_or_else(|e| e.into_inner());
         if st.sessions.iter().any(|s| s.env_id == id && ["running", "waiting", "starting"].contains(&s.status.as_str())) {
             return Err(invalid("Stop its running sessions first."));
+        }
+        // 5.12: a worktree session left open would be orphaned (its branch and folder never cleaned up).
+        let open = st.sessions.iter().filter(|s| s.env_id == id && s.worktree.is_some() && !s.shared && s.finished.is_none() && Path::new(&s.cwd).is_dir()).count();
+        if open > 0 {
+            return Err(invalid(format!("Finish its {open} worktree session{} first (Merge, Keep as branch or Discard), so no worktree is left behind.", if open == 1 { "" } else { "s" })));
         }
         let Some(e) = st.envs.iter().find(|e| e.id == id).cloned() else { return Ok(()) };
         // Detected folders you remove stay removed.
@@ -822,12 +970,16 @@ fn status_rank(s: &str) -> u8 {
     }
 }
 
-/// Everything the Code page needs to draw its sidebar.
-pub fn snapshot() -> AppResult<Value> {
+/// Everything the Code page needs to draw its sidebar. 5.12: for the phone and other PCs (`remote`)
+/// variable values are left out; they stay on this PC.
+pub fn snapshot(remote: bool) -> AppResult<Value> {
     let c = code()?;
     let found = detect(false);
     let st = c.state.lock().unwrap_or_else(|e| e.into_inner());
     let mut envs = st.envs.clone();
+    if remote {
+        mask_vars(&mut envs);
+    }
     envs.sort_by(|a, b| b.pinned.cmp(&a.pinned).then(b.last_used.cmp(&a.last_used)));
     let mut sessions = st.sessions.clone();
     sessions.sort_by(|a, b| status_rank(&a.status).cmp(&status_rank(&b.status)).then(b.updated_at.cmp(&a.updated_at)));
@@ -854,6 +1006,14 @@ pub fn snapshot() -> AppResult<Value> {
     }))
 }
 
+fn mask_vars(envs: &mut [Environment]) {
+    for e in envs.iter_mut() {
+        for v in e.vars.iter_mut() {
+            v.value.clear();
+        }
+    }
+}
+
 fn s(a: &Value, k: &str) -> String {
     a.get(k).and_then(Value::as_str).unwrap_or("").to_string()
 }
@@ -863,7 +1023,12 @@ fn opt(a: &Value, k: &str) -> Option<String> {
 }
 
 /// Actions that open a window on this PC: not allowed from the phone or another PC.
-const LOCAL_ONLY: &[&str] = &["folderPick", "envExport", "envImportFile", "envUse", "openFolder", "openTerminal"];
+/// 5.12: nor actions that save something this PC later runs or reads as instructions (run and test
+/// commands, CLAUDE.md / AGENTS.md, skills from a folder) or that fetch any address from its network.
+const LOCAL_ONLY: &[&str] = &[
+    "folderPick", "envExport", "envImportFile", "envUse", "openFolder", "openTerminal",
+    "commandsSave", "instructionsSave", "skillAddFolder", "skillCopy", "fetchPage",
+];
 
 /// One entry point for every Code action (desktop, phone and other PCs).
 pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
@@ -873,9 +1038,15 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
     }
     let c = code()?;
     match kind.as_str() {
-        "state" => snapshot(),
+        "state" => snapshot(remote),
         "detect" => Ok(json!(detect(a["force"].as_bool().unwrap_or(false)))),
-        "envSave" => Ok(json!(env_save(&a["env"])?)),
+        "envSave" => {
+            let mut e = env_save(&a["env"], remote)?;
+            if remote {
+                mask_vars(std::slice::from_mut(&mut e));
+            }
+            Ok(json!(e))
+        }
         "envRemove" => env_remove(&s(&a, "id")).map(|_| json!({"ok": true})),
         "envPin" => {
             let id = s(&a, "id");
@@ -926,10 +1097,10 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
             let Some(file) = app.dialog().file().add_filter("Omnex environment", &["json"]).blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(json!({"env": null})) };
             let v: Value = serde_json::from_str(&std::fs::read_to_string(&file)?).map_err(|_| invalid("That file isn't an Omnex environment file."))?;
             let e = import_json(&v)?;
-            let e = env_save(&serde_json::to_value(&e).unwrap_or_default())?;
+            let e = env_save(&serde_json::to_value(&e).unwrap_or_default(), false)?;
             Ok(json!({"env": e}))
         }
-        "envUse" => extras::use_in(&c.env(&s(&a, "id"))?, &s(&a, "agent")).map(|_| json!({"ok": true})),
+        "envUse" => extras::use_in(&c.env(&s(&a, "id"))?, &s(&a, "agent"), a["sync"].as_bool().unwrap_or(false)).map(|_| json!({"ok": true})),
         "openFolder" => {
             let p = s(&a, "path");
             if !Path::new(&p).exists() {
@@ -966,9 +1137,10 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
         "events" => {
             let id = s(&a, "id");
             let after = a["after"].as_u64().unwrap_or(0) as usize;
-            let log = c.log(&id);
-            let from = after.min(log.len());
-            Ok(json!({"events": &log[from..], "next": log.len(), "live": c.live_text(&id), "session": c.session(&id)?}))
+            // 5.12: indexes are absolute (they keep growing when old events are trimmed).
+            let (base, log) = c.log_window(&id);
+            let from = after.saturating_sub(base).min(log.len());
+            Ok(json!({"events": &log[from..], "next": base + log.len(), "live": c.live_text(&id), "session": c.session(&id)?}))
         }
         "rename" => {
             let t = s(&a, "title").trim().chars().take(120).collect::<String>();
@@ -979,10 +1151,11 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
             Ok(json!({"ok": true}))
         }
         "delete" => session::delete(&s(&a, "id")).map(|_| json!({"ok": true})),
+        "deleteFinished" => session::delete_finished(opt(&a, "envId").as_deref()).map(|n| json!({"deleted": n})),
         "fork" => session::fork(&s(&a, "id")).map(|s| json!(s)),
         "diff" => session::diff(&s(&a, "id")),
         "revertFile" => session::revert_file(&s(&a, "id"), &s(&a, "path")).map(|_| json!({"ok": true})),
-        "revertHunk" => session::revert_hunk(&s(&a, "id"), &s(&a, "path"), a["hunk"].as_u64().unwrap_or(0) as usize).map(|_| json!({"ok": true})),
+        "revertHunk" => session::revert_hunk(&s(&a, "id"), &s(&a, "path"), a["hunk"].as_u64().unwrap_or(0) as usize, opt(&a, "header"), a.get("sig").and_then(Value::as_str)).map(|_| json!({"ok": true})),
         "comments" => session::send_comments(&s(&a, "id"), a["comments"].as_array().cloned().unwrap_or_default(), opt(&a, "note")).map(|_| json!({"ok": true})),
         "commitSuggest" => session::commit_suggest(&s(&a, "id")).map(|m| json!({"message": m})),
         "commit" => session::commit(&s(&a, "id"), &s(&a, "message")).map(|r| json!({"commit": r})),
@@ -992,7 +1165,7 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
         "prMerge" => session::pr_merge(&s(&a, "id"), a["auto"].as_bool().unwrap_or(false)).map(|_| json!({"ok": true})),
         "prComments" => session::pr_comments(&s(&a, "id")),
         "prCommentsSend" => session::pr_comments_send(&s(&a, "id"), a["ids"].as_array().map(|x| x.iter().filter_map(Value::as_u64).collect()).unwrap_or_default()).map(|_| json!({"ok": true})),
-        "finish" => session::finish(&s(&a, "id"), &s(&a, "how"), opt(&a, "message")).map(|r| json!({"summary": r})),
+        "finish" => session::finish(&s(&a, "id"), &s(&a, "how"), opt(&a, "message"), a["closePr"].as_bool().unwrap_or(false)).map(|r| json!({"summary": r})),
         "summary" => session::summary_text(&s(&a, "id")).map(|t| json!({"summary": t})),
         "keepGoing" => session::keep_going(&s(&a, "id"), &s(&a, "agent"), opt(&a, "account"), &s(&a, "summary"), opt(&a, "text")).map(|s| json!(s)),
         "external" => extras::external(&s(&a, "envId")),
@@ -1063,6 +1236,47 @@ mod tests {
         assert!(Path::new(&p).is_dir());
         assert!(folder_create(&base.display().to_string(), "My app").is_err(), "already exists");
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn log_indexes_only_grow_across_trims_and_restarts() {
+        let lines: String = (0..LOG_MAX + 10).map(|i| format!("{}\n", json!({"t": "text", "n": i}))).collect();
+        let b = parse_log(&lines);
+        assert_eq!(b.events.len(), LOG_KEEP);
+        assert_eq!(b.base, LOG_MAX + 10 - LOG_KEEP);
+        assert_eq!(b.events[0]["n"], b.base);
+        // A trimmed file names its base on the first line, so indexes match after a restart.
+        let back = parse_log(&log_file_text(&b));
+        assert_eq!((back.base, back.events.len()), (b.base, b.events.len()));
+        assert_eq!(back.events.last().unwrap()["n"], LOG_MAX + 9);
+        let small = parse_log("{\"t\":\"a\"}\nnot json\n{\"t\":\"b\"}\n");
+        assert_eq!((small.base, small.events.len()), (0, 2));
+    }
+
+    #[test]
+    fn a_damaged_state_file_falls_back_to_the_backup() {
+        let dir = std::env::temp_dir().join(format!("omnex-code-state-{}", new_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let good = State { ignored: vec!["x".into()], ..Default::default() };
+        write_state(&dir, &serde_json::to_string(&good).unwrap()).unwrap();
+        assert_eq!(read_state(&dir).ignored, ["x"]);
+        std::fs::copy(dir.join("state.json"), dir.join("state.json.bak")).unwrap();
+        std::fs::write(dir.join("state.json"), "{\"envs\": [] }garbage").unwrap();
+        assert_eq!(read_state(&dir).ignored, ["x"], "the backup is used, not an empty state");
+        assert!(std::fs::read_dir(&dir).unwrap().flatten().any(|e| e.file_name().to_string_lossy().starts_with("state.json.bad-")), "the damaged file is kept");
+        assert!(!std::fs::read_dir(&dir).unwrap().flatten().any(|e| e.file_name().to_string_lossy().ends_with(".tmp")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn remote_snapshots_leave_variable_values_out() {
+        let mut envs = vec![Environment { vars: vec![EnvVar { key: "TOKEN".into(), value: "secret".into() }], ..Default::default() }];
+        mask_vars(&mut envs);
+        assert_eq!(envs[0].vars[0].key, "TOKEN");
+        assert!(envs[0].vars[0].value.is_empty());
+        for k in ["commandsSave", "instructionsSave", "skillAddFolder", "skillCopy", "fetchPage"] {
+            assert!(LOCAL_ONLY.contains(&k), "{k} must be local only");
+        }
     }
 
     #[test]

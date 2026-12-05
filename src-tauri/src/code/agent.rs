@@ -120,6 +120,9 @@ pub struct Proc {
     /// Codex: thread id, active turn id, next JSON-RPC id, turns waiting for the thread.
     codex: Arc<Mutex<CodexSt>>,
     next: AtomicU64,
+    /// 5.12: per-process token in Codex prompt ids (Codex numbers requests from 0 in every process, so
+    /// an id alone could match an older prompt from a previous process).
+    token: String,
 }
 
 #[derive(Default)]
@@ -134,6 +137,11 @@ struct CodexSt {
     plan_mode: bool,
     /// Extra skills roots, sent once before the thread starts.
     skill_roots: Vec<String>,
+    /// 5.12: Accept edits: Omnex accepts file-change approvals by itself.
+    auto_edits: bool,
+    /// 5.12: the sandbox the thread runs with, and the one the current mode wants.
+    sandbox_now: String,
+    sandbox_want: String,
 }
 
 fn hidden(c: &mut Command) {
@@ -143,6 +151,24 @@ fn hidden(c: &mut Command) {
         c.creation_flags(0x0800_0000);
     }
     let _ = c;
+}
+
+/// 5.12: lines of a pipe, decoded leniently: a line that isn't valid UTF-8 (a tool's cp1252 output)
+/// no longer ends reading, which used to fill the pipe and freeze the agent.
+pub fn lossy_lines<R: std::io::Read>(r: R) -> impl Iterator<Item = String> {
+    let mut r = BufReader::new(r);
+    std::iter::from_fn(move || {
+        let mut buf = Vec::new();
+        match r.read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => None,
+            Ok(_) => {
+                while buf.last().is_some_and(|b| *b == b'\n' || *b == b'\r') {
+                    buf.pop();
+                }
+                Some(String::from_utf8_lossy(&buf).into_owned())
+            }
+        }
+    })
 }
 
 /// Claude Code's permission mode for an Omnex mode.
@@ -155,13 +181,24 @@ pub fn claude_mode(mode: &str) -> &'static str {
     }
 }
 
-/// Codex approval policy for an Omnex mode.
+/// Codex approval policy for an Omnex mode. 5.12: Accept edits is "untrusted" too (Codex asks before
+/// commands); Omnex itself accepts its file-change requests (see `CodexSt::auto_edits`). "on-request"
+/// let Codex run commands without asking.
 pub fn codex_approval(mode: &str) -> &'static str {
     match mode {
-        "acceptEdits" => "on-request",
         "auto" => "never",
         _ => "untrusted",
     }
+}
+
+/// Codex sandbox for an Omnex mode, as thread/start names it.
+pub fn codex_sandbox(mode: &str) -> &'static str {
+    if mode == "auto" { "danger-full-access" } else { "workspace-write" }
+}
+
+/// 5.12: the same sandbox as a turn/start `sandboxPolicy` (sent when the mode changed mid-thread).
+fn codex_sandbox_policy(sandbox: &str) -> Value {
+    if sandbox == "danger-full-access" { json!({"type": "dangerFullAccess"}) } else { json!({"type": "workspaceWrite"}) }
 }
 
 /// The text a Codex turn starts with in Plan mode (Codex has no separate plan tool here).
@@ -293,16 +330,20 @@ impl Proc {
                 model: spec.model.clone().filter(|m| !m.is_empty() && m != "smart"),
                 plan_mode: spec.mode == "plan",
                 skill_roots: spec.skill_roots.clone(),
+                auto_edits: spec.mode == "acceptEdits",
+                sandbox_now: codex_sandbox(&spec.mode).into(),
+                sandbox_want: codex_sandbox(&spec.mode).into(),
                 ..Default::default()
             })),
             next: AtomicU64::new(10),
+            token: uuid::Uuid::new_v4().simple().to_string()[..6].to_string(),
         });
         // stderr: keep the tail for the exit report.
         let tail = Arc::new(Mutex::new(String::new()));
         if let Some(e) = stderr {
             let tail = tail.clone();
             std::thread::spawn(move || {
-                for line in BufReader::new(e).lines().map_while(Result::ok) {
+                for line in lossy_lines(e) {
                     let mut t = tail.lock().unwrap_or_else(|e| e.into_inner());
                     t.push_str(&line);
                     t.push('\n');
@@ -319,7 +360,7 @@ impl Proc {
             let on2 = on.clone();
             std::thread::spawn(move || {
                 let mut st = ReadSt::default();
-                for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                for line in lossy_lines(stdout) {
                     let line = line.trim();
                     if line.is_empty() {
                         continue;
@@ -331,7 +372,7 @@ impl Proc {
                     }
                 }
                 p2.alive.store(false, Ordering::SeqCst);
-                let code = p2.child.lock().ok().and_then(|mut c| c.as_mut().and_then(|c| c.wait().ok()).map(|s| s.code())).flatten();
+                let code = p2.wait_exit();
                 let t = tail.lock().map(|t| t.clone()).unwrap_or_default();
                 if looks_like_limit(&t) {
                     on2(Out::Limit(clip(t.trim(), 300)));
@@ -348,7 +389,7 @@ impl Proc {
                 let mut params = json!({
                     "cwd": spec.cwd.display().to_string(),
                     "approvalPolicy": codex_approval(&spec.mode),
-                    "sandbox": if spec.mode == "auto" { "danger-full-access" } else { "workspace-write" },
+                    "sandbox": codex_sandbox(&spec.mode),
                 });
                 if let Some(m) = spec.model.as_deref().filter(|m| !m.is_empty() && *m != "smart") {
                     params["model"] = json!(m);
@@ -373,6 +414,29 @@ impl Proc {
 
     pub fn alive(&self) -> bool {
         self.alive.load(Ordering::SeqCst)
+    }
+
+    /// 5.12: waits for the process to end without holding the child lock while it waits, so Stop,
+    /// Finish and Delete (which need that lock to kill it) never hang behind this.
+    fn wait_exit(&self) -> Option<i32> {
+        for _ in 0..600 {
+            {
+                let mut g = self.child.lock().unwrap_or_else(|e| e.into_inner());
+                match g.as_mut().map(|c| c.try_wait()) {
+                    None => return None,
+                    Some(Ok(Some(s))) => return s.code(),
+                    Some(Err(_)) => return None,
+                    Some(Ok(None)) => {}
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        // Output closed a minute ago but it still runs: end it.
+        if let Some(c) = self.child.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+            kill_tree(c);
+            return c.try_wait().ok().flatten().and_then(|s| s.code());
+        }
+        None
     }
 
     fn write(&self, v: &Value) -> bool {
@@ -411,6 +475,11 @@ impl Proc {
         let thread = st.thread.clone().unwrap_or_default();
         let body = if st.plan_mode { format!("{CODEX_PLAN_PREFIX}{text}") } else { text.to_string() };
         let mut params = json!({"threadId": thread, "input": [{"type": "text", "text": body}], "approvalPolicy": st.approval});
+        // 5.12: a mode switch mid-thread changes the sandbox too (it holds for later turns).
+        if st.sandbox_want != st.sandbox_now {
+            params["sandboxPolicy"] = codex_sandbox_policy(&st.sandbox_want);
+            st.sandbox_now = st.sandbox_want.clone();
+        }
         if let Some(e) = st.effort.as_deref().filter(|e| ["low", "medium", "high", "xhigh"].contains(e)) {
             params["effort"] = json!(e);
         }
@@ -459,6 +528,8 @@ impl Proc {
                 let mut st = self.codex.lock().unwrap_or_else(|e| e.into_inner());
                 st.approval = codex_approval(mode).into();
                 st.plan_mode = mode == "plan";
+                st.auto_edits = mode == "acceptEdits";
+                st.sandbox_want = codex_sandbox(mode).into();
             }
         }
     }
@@ -609,10 +680,30 @@ impl Proc {
                     on(Out::Limit(clip(&msg, 300)));
                 }
                 on(Out::Event(json!({"t": "error", "text": clip(&msg, 600)})));
-                if id >= 10 {
-                    let mut c = self.codex.lock().unwrap_or_else(|e| e.into_inner());
-                    if c.turn.as_deref() == Some("") {
+                // 5.12: a failed thread start/resume or turn start ends the turn (the session no longer
+                // shows "working" forever or holds a parallel slot). A failed thread start can't take
+                // messages, so its process ends; sending again starts a new one.
+                if id == 1 || id == 2 {
+                    {
+                        let mut c = self.codex.lock().unwrap_or_else(|e| e.into_inner());
+                        c.queue.clear();
                         c.turn = None;
+                    }
+                    on(Out::Turn { ok: false, cost: None });
+                    self.kill();
+                } else if id >= 10 {
+                    let was_starting = {
+                        let mut c = self.codex.lock().unwrap_or_else(|e| e.into_inner());
+                        let starting = c.turn.as_deref() == Some("");
+                        if starting {
+                            c.turn = None;
+                            // Messages behind the rejected turn would fail the same way.
+                            c.queue.retain(|q| q.starts_with('\u{0}'));
+                        }
+                        starting
+                    };
+                    if was_starting {
+                        on(Out::Turn { ok: false, cost: None });
                     }
                 }
                 return;
@@ -663,7 +754,7 @@ impl Proc {
         // Requests from Codex (approvals).
         if has_id {
             let rpc = v["id"].clone();
-            let rid = format!("x{}", rpc.to_string().trim_matches('"'));
+            let rid = format!("x{}-{}", self.token, rpc.to_string().trim_matches('"'));
             match method {
                 "item/commandExecution/requestApproval" | "execCommandApproval" => {
                     let cmd = p.get("command").map(|c| match c {
@@ -680,6 +771,11 @@ impl Proc {
                             files = f.clone();
                         }
                     let what = if files.is_empty() { p.get("reason").and_then(Value::as_str).unwrap_or("change files").to_string() } else { files.join(", ") };
+                    // 5.12: Accept edits: file changes are accepted without asking (commands still ask).
+                    if self.codex.lock().unwrap_or_else(|e| e.into_inner()).auto_edits {
+                        self.write(&json!({"jsonrpc": "2.0", "id": rpc, "result": {"decision": "accept"}}));
+                        return;
+                    }
                     let ev = json!({"t": "ask", "rid": rid, "kind": "permission", "tool": "Edit", "summary": clip(&format!("Edit: {what}"), 400)});
                     self.ask(rid.clone(), rpc, "permission", p.clone(), ev, on);
                 }
@@ -898,7 +994,7 @@ mod tests {
         assert!(auto.contains("--permission-mode bypassPermissions") && auto.contains("--allow-dangerously-skip-permissions"));
         assert_eq!(claude_mode("plan"), "plan");
         assert_eq!(codex_approval("ask"), "untrusted");
-        assert_eq!(codex_approval("acceptEdits"), "on-request");
+        assert_eq!(codex_approval("acceptEdits"), "untrusted");
         assert_eq!(codex_approval("auto"), "never");
     }
 
@@ -935,7 +1031,7 @@ mod tests {
     }
 
     fn proc(agent: Agent) -> Proc {
-        Proc { agent, stdin: Mutex::new(None), child: Mutex::new(None), alive: Arc::new(AtomicBool::new(true)), asks: Arc::new(Mutex::new(HashMap::new())), codex: Arc::new(Mutex::new(CodexSt::default())), next: AtomicU64::new(10) }
+        Proc { agent, stdin: Mutex::new(None), child: Mutex::new(None), alive: Arc::new(AtomicBool::new(true)), asks: Arc::new(Mutex::new(HashMap::new())), codex: Arc::new(Mutex::new(CodexSt::default())), next: AtomicU64::new(10), token: "t1".into() }
     }
 
     #[test]
@@ -985,12 +1081,86 @@ mod tests {
         let g = got.lock().unwrap();
         assert_eq!(g[0]["session"], "th-1");
         assert_eq!(g[1]["delta"], "I'll");
-        assert_eq!(g[2]["rid"], "x0");
+        assert_eq!(g[2]["rid"], "xt1-0", "prompt ids carry the process token");
         assert_eq!(g[2]["summary"], "Bash: git status");
         assert_eq!(g[3]["name"], "Bash");
         assert_eq!(g[4]["text"], "clean");
         assert_eq!(g[5]["t"], "result");
         assert_eq!(p.waiting(), 1);
         assert!(p.codex.lock().unwrap().ready);
+    }
+
+    #[test]
+    fn codex_error_replies_end_the_turn() {
+        // thread/resume rejected: the turn ends (not ok) instead of "working" forever.
+        let p = proc(Agent::Codex);
+        let (on, got) = collect();
+        let mut st = ReadSt::default();
+        p.codex.lock().unwrap().queue.push("hello".into());
+        p.codex_line(&serde_json::from_str(r#"{"jsonrpc":"2.0","id":2,"error":{"message":"no rollout found"}}"#).unwrap(), &mut st, &on);
+        {
+            let g = got.lock().unwrap();
+            assert_eq!(g[0]["t"], "error");
+            assert_eq!(g[1]["turn"], false);
+        }
+        assert!(p.codex.lock().unwrap().queue.is_empty());
+        assert!(!p.alive());
+        // turn/start rejected while starting: also ends the turn.
+        let p = proc(Agent::Codex);
+        let (on, got) = collect();
+        p.codex.lock().unwrap().turn = Some(String::new());
+        p.codex_line(&serde_json::from_str(r#"{"jsonrpc":"2.0","id":11,"error":{"message":"bad param"}}"#).unwrap(), &mut st, &on);
+        assert_eq!(got.lock().unwrap()[1]["turn"], false);
+        assert!(p.codex.lock().unwrap().turn.is_none());
+        // An error for something else (an interrupt during a named turn) doesn't.
+        let p = proc(Agent::Codex);
+        let (on, got) = collect();
+        p.codex.lock().unwrap().turn = Some("turn-1".into());
+        p.codex_line(&serde_json::from_str(r#"{"jsonrpc":"2.0","id":12,"error":{"message":"x"}}"#).unwrap(), &mut st, &on);
+        assert_eq!(got.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn codex_accept_edits_asks_for_commands_only() {
+        assert_eq!(codex_approval("acceptEdits"), "untrusted", "Codex must still ask before commands");
+        let p = proc(Agent::Codex);
+        let (on, got) = collect();
+        let mut st = ReadSt::default();
+        p.set_mode("acceptEdits");
+        p.codex_line(&serde_json::from_str(r#"{"jsonrpc":"2.0","id":0,"method":"item/fileChange/requestApproval","params":{"fileChanges":{"a.txt":{}}}}"#).unwrap(), &mut st, &on);
+        assert_eq!(p.waiting(), 0, "file changes are accepted by Omnex");
+        p.codex_line(&serde_json::from_str(r#"{"jsonrpc":"2.0","id":1,"method":"item/commandExecution/requestApproval","params":{"command":"npm install"}}"#).unwrap(), &mut st, &on);
+        assert_eq!(p.waiting(), 1, "commands still ask");
+        assert_eq!(got.lock().unwrap()[0]["tool"], "Bash");
+    }
+
+    #[test]
+    fn codex_mode_switch_sends_the_sandbox_once() {
+        let p = proc(Agent::Codex);
+        {
+            let mut st = p.codex.lock().unwrap();
+            st.sandbox_now = codex_sandbox("auto").into();
+            st.sandbox_want = st.sandbox_now.clone();
+        }
+        let first = p.codex_turn(&mut p.codex.lock().unwrap(), "a");
+        assert!(first["params"].get("sandboxPolicy").is_none());
+        p.set_mode("ask");
+        let t = p.codex_turn(&mut p.codex.lock().unwrap(), "b");
+        assert_eq!(t["params"]["sandboxPolicy"]["type"], "workspaceWrite");
+        assert_eq!(t["params"]["approvalPolicy"], "untrusted");
+        let again = p.codex_turn(&mut p.codex.lock().unwrap(), "c");
+        assert!(again["params"].get("sandboxPolicy").is_none());
+        p.set_mode("auto");
+        assert_eq!(p.codex_turn(&mut p.codex.lock().unwrap(), "d")["params"]["sandboxPolicy"]["type"], "dangerFullAccess");
+    }
+
+    #[test]
+    fn unreadable_bytes_dont_stop_reading() {
+        let data: &[u8] = b"one\r\ncaf\xe9 au lait\ntwo\n";
+        let lines: Vec<String> = lossy_lines(data).collect();
+        assert_eq!(lines.len(), 3);
+        assert_eq!(lines[0], "one");
+        assert!(lines[1].starts_with("caf"));
+        assert_eq!(lines[2], "two");
     }
 }

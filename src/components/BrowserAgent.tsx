@@ -11,7 +11,25 @@ import { ModelPicker } from "./ModelPicker";
 
 interface Step { thought?: string; action: string; id?: number; text?: string; risky?: boolean }
 const MAX_STEPS = 30;
-const RISKY_WORDS = /\b(buy|purchase|pay|checkout|order|place order|send|post|publish|submit|delete|remove|sign in|log in|sign out|log out|subscribe|book|confirm|accept|transfer)\b/i;
+const RISKY_WORDS = /\b(buy|purchase|pay|checkout|order|place order|send|post|publish|submit|delete|remove|sign in|log in|sign out|log out|subscribe|book|confirm|accept|transfer|reply|save|continue|yes|share|upload|apply|agree)\b/i;
+
+interface PageEl { id: number; label: string; tag: string; type: string; href?: string }
+const hostOf = (u: string, base?: string) => { try { return new URL(u, base).host.toLowerCase(); } catch { return ""; } };
+
+/** 5.12: steps that ask first no matter what the AI says: opening another site (directly or through a
+ * link), submitting a form, the risky words, and Enter. A page can't steer the AI into leaking what it
+ * read through an address without you seeing it. */
+export function needsApproval(step: Step, el: PageEl | undefined, pageUrl: string): boolean {
+  if (step.risky || step.action === "enter") return true;
+  const here = hostOf(pageUrl);
+  if (step.action === "go") return !here || hostOf(step.text ?? "", pageUrl) !== here;
+  if (step.action === "click") {
+    if (RISKY_WORDS.test(el?.label ?? "")) return true;
+    if (el?.href && hostOf(el.href, pageUrl) !== here) return true;
+    if ((el?.tag === "input" && ["submit", "image"].includes(el.type)) || (el?.tag === "button" && el.type === "submit")) return true;
+  }
+  return false;
+}
 
 /** Pulls the JSON step out of an AI reply (it may wrap it in a code fence or add words). */
 export function parseStep(reply: string): Step | null {
@@ -52,7 +70,7 @@ export function BrowserAgent() {
     const history: string[] = [];
     try {
       for (let i = 0; i < MAX_STEPS && !stop.current; i++) {
-        const page = await invoke<{ url: string; title: string; elements: { id: number; label: string; tag: string; type: string }[] }>("browser_agent_read");
+        const page = await invoke<{ url: string; title: string; elements: PageEl[] }>("browser_agent_read");
         const reply = await invoke<string>("browser_agent_think", { providerId: provider, model, task: task.trim(), page, history });
         if (stop.current) break;
         const step = parseStep(reply);
@@ -61,9 +79,7 @@ export function BrowserAgent() {
         const what = step.action === "type" ? `type "${(step.text ?? "").slice(0, 60)}" into ${el ? `"${el.label}"` : `#${step.id}`}` : step.action === "click" ? `click ${el ? `"${el.label}"` : `#${step.id}`}` : step.action === "go" ? `open ${step.text}` : `${step.action}${step.text ? ` ${step.text}` : ""}`;
         if (step.action === "done") { add("done", step.text || "Done."); break; }
         if (step.action === "ask") { add("note", `The AI needs you: ${step.text ?? ""}`); break; }
-        // Risky if the AI says so, or the button's words say so.
-        const risky = !!step.risky || (step.action === "click" && RISKY_WORDS.test(el?.label ?? "")) || step.action === "enter";
-        if (risky) {
+        if (needsApproval(step, el, page.url)) {
           const ok = await new Promise<boolean>((resolve) => setApprove({ step, label: what, resolve }));
           setApprove(null);
           if (!ok) { add("note", `You said no to: ${what}. Stopped.`); break; }
@@ -97,7 +113,7 @@ export function BrowserAgent() {
         <button type="button" className="cw-btn sm" onClick={() => setOpen(false)} aria-label="Close" disabled={running}>✕</button>
       </form>
       <div className="ba-row"><ModelPicker value={modelKey} onChange={setModelKey} disabled={running} /></div>
-      <p className="ba-note">The AI sees this page's text; it asks before sending, buying, deleting or signing in, and never types passwords or card numbers.</p>
+      <p className="ba-note">The AI sees this page's text; it asks before opening another site, submitting a form, sending, buying, deleting or signing in, and never types passwords or card numbers.</p>
       {approve && (
         <div className="ba-approve">
           <span>Allow the AI to <b>{approve.label}</b>?</span>

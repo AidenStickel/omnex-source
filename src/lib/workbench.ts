@@ -1,6 +1,7 @@
 // 5.7 AI Chat workbench (toolbar panels): typed wrappers for src-tauri/src/workbench.rs.
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { lineDiff as sharedLineDiff } from "./lineDiff";
 
 export type PanelId = "details" | "terminal" | "changes" | "browser" | "files";
 
@@ -57,24 +58,14 @@ export function rememberPanel(convId: string | null, panel: PanelId | null) {
   }
 }
 
-/** Small line diff (LCS) for the Changes panel; falls back to "all removed / all added" for very big files. */
+/** Line diff for the Changes panel. 5.12: the shared one in lib/lineDiff (it trims the common start and
+ * end first, so one changed line in a big file shows as one line); only a huge changed middle falls
+ * back to "all removed / all added". */
 export type DiffLine = { t: " " | "+" | "-"; s: string };
 export function lineDiff(a: string, b: string): DiffLine[] {
-  const A = a.split("\n"), B = b.split("\n");
-  if (A.length * B.length > 4_000_000) return [...A.map((s) => ({ t: "-" as const, s })), ...B.map((s) => ({ t: "+" as const, s }))];
-  const n = A.length, m = B.length;
-  const dp: Uint32Array[] = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-  const out: DiffLine[] = [];
-  let i = 0, j = 0;
-  while (i < n && j < m) {
-    if (A[i] === B[j]) { out.push({ t: " ", s: A[i] }); i++; j++; }
-    else if (dp[i + 1][j] >= dp[i][j + 1]) out.push({ t: "-", s: A[i++] });
-    else out.push({ t: "+", s: B[j++] });
-  }
-  while (i < n) out.push({ t: "-", s: A[i++] });
-  while (j < m) out.push({ t: "+", s: B[j++] });
-  return out;
+  const r = sharedLineDiff(a, b);
+  if (!r) return [...a.split("\n").map((s) => ({ t: "-" as const, s })), ...b.split("\n").map((s) => ({ t: "+" as const, s }))];
+  return r.map((l): DiffLine => ({ t: l.kind === "add" ? "+" : l.kind === "del" ? "-" : " ", s: l.text }));
 }
 /** Keeps changed lines plus 3 lines of context, collapsing the rest. */
 export function hunks(lines: DiffLine[], ctx = 3): (DiffLine | { gap: number })[] {

@@ -43,6 +43,7 @@ function EnvMenuButton(props: { e: Environment; act: EnvActions; host: Host }) {
     ["code", "Use in Claude Code", "useclaude", local],
     ["code", "Use in Codex", "usecodex", local],
     ["pin", props.e.pinned ? "Unpin" : "Pin", "pin", true],
+    ["x", "Delete finished sessions…", "deleteFinished", true],
     ["x", "Remove from Omnex", "remove", true],
   ];
   return (
@@ -103,7 +104,26 @@ function External(props: { e: Environment; host: Host; act: EnvActions }) {
   );
 }
 
-export function EnvList(props: { style: EnvStyle; dense?: boolean; snap: Snapshot; envId: string | null; sessionId: string | null; act: EnvActions; host: Host }) {
+interface EnvListProps { style: EnvStyle; dense?: boolean; snap: Snapshot; envId: string | null; sessionId: string | null; act: EnvActions; host: Host }
+
+/** The environment list, plus (5.12) sessions whose environment was removed, under "Other". */
+export function EnvList(props: EnvListProps) {
+  const ids = new Set(props.snap.envs.map((e) => e.id));
+  const other = props.snap.sessions.filter((s) => !ids.has(s.envId));
+  return (
+    <>
+      <EnvListBody {...props} />
+      {other.length > 0 && (
+        <div className="cx-eg">
+          <div className="cx-cap cx-row" title="Sessions whose environment was removed from Omnex">Other</div>
+          {other.map((s) => <SessRow key={s.id} s={s} on={s.id === props.sessionId} open={props.act.open} />)}
+        </div>
+      )}
+    </>
+  );
+}
+
+function EnvListBody(props: EnvListProps) {
   const { envs, sessions } = props.snap;
   const [closed, setClosed] = useState<string[]>([]);
   const of = (e: Environment) => sessions.filter((s) => s.envId === e.id);
@@ -409,7 +429,8 @@ export function EnvDialog(props: { style: DialogStyle; dense?: boolean; host: Ho
         <span><b>Environment variables</b><small>{vars.length ? vars.map((v) => v.key).filter(Boolean).join(", ") : "None for this environment"}</small></span>
         <Ico n={varsOpen ? "chevD" : "chevR"} s={15} />
       </button>
-      {varsOpen && (
+      {varsOpen && !local && <p className="cx-m cx-sm cx-pad">5.12: variables and their values stay on the server PC; edit them there.</p>}
+      {varsOpen && local && (
         <div className="cx-vars">
           {vars.map((v, i) => (
             <div className="cx-var" key={i}>

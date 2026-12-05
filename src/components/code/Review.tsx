@@ -106,17 +106,29 @@ export function ReviewPanel(props: { session: Session; host: Host; onClose: () =
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [commitMsg, setCommitMsg] = useState<string | null>(null);
-  const [finish, setFinish] = useState<"merge" | "keep" | "discard" | null>(null);
+  const [finish, setFinish] = useState<"merge" | "keep" | "discard" | "cleanup" | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // 5.12: undo asks first (it can't be undone itself).
+  const [undo, setUndo] = useState<{ path: string; hunk?: Hunk; index?: number } | null>(null);
   const load = useCallback(() => {
     setErr(null);
     void codeCall<{ files: FileDiff[] }>({ type: "diff", id: s.id }, props.host).then((r) => setFiles(r.files)).catch((e) => setErr(errorText(e)));
   }, [s.id, props.host]);
-  useEffect(() => { if (!s.finished) load(); }, [load, s.status, s.finished]);
-  const call = (a: Record<string, unknown>, done?: string) => void codeCall({ ...a, id: s.id }, props.host).then(() => { if (done) setNotice(done); load(); }).catch((e) => setErr(errorText(e)));
+  // 5.12: reloads after every agent turn too (its change counts update when a turn ends).
+  useEffect(() => { if (!s.finished) load(); }, [load, s.status, s.finished, s.filesChanged, s.adds, s.dels]);
+  const call = (a: Record<string, unknown>, done?: string) => void codeCall({ ...a, id: s.id }, props.host).then(() => { if (done) setNotice(done); load(); }).catch((e) => { setErr(errorText(e)); load(); });
   const adds = files?.reduce((a, f) => a + f.adds, 0) ?? 0;
   const dels = files?.reduce((a, f) => a + f.dels, 0) ?? 0;
   const canFinish = !!s.worktree && !s.shared && !s.finished;
+  const prMerged = s.pr?.state === "MERGED";
+  const prOpen = s.pr?.state === "OPEN";
+  const doUndo = () => {
+    const u = undo;
+    setUndo(null);
+    if (!u) return;
+    if (u.hunk) call({ type: "revertHunk", path: u.path, hunk: u.index, header: u.hunk.header, sig: u.hunk.lines.map((l) => l.t + l.s).join("\n") }, `Undid one change in ${u.path}`);
+    else call({ type: "revertFile", path: u.path }, `Undid ${u.path}`);
+  };
   return (
     <div className="cx-pane cx-review">
       <div className="cx-pane-h">
@@ -137,8 +149,8 @@ export function ReviewPanel(props: { session: Session; host: Host; onClose: () =
         {!s.finished && files && !files.length && <p className="cx-m cx-pad">No changes yet.</p>}
         {!s.finished && files?.map((f) => (
           <FileView key={f.path} f={f} sbs={sbs} comments={comments.filter((c) => c.path === f.path)} onComment={(c) => setComments((x) => [...x, c])}
-            onUndoFile={() => call({ type: "revertFile", path: f.path }, `Undid ${f.path}`)}
-            onUndoHunk={(i) => call({ type: "revertHunk", path: f.path, hunk: i }, `Undid one change in ${f.path}`)} />
+            onUndoFile={() => setUndo({ path: f.path })}
+            onUndoHunk={(i) => setUndo({ path: f.path, hunk: f.hunks[i], index: i })} />
         ))}
       </div>
       <div className="cx-pane-f">
@@ -158,7 +170,13 @@ export function ReviewPanel(props: { session: Session; host: Host; onClose: () =
         )}
         <div className="cx-finish">
           <button className="cx-btn cx-sm" disabled={!files?.length || !!msg} onClick={() => { setMsg("…"); void codeCall<{ message: string }>({ type: "commitSuggest", id: s.id }, props.host).then((r) => setCommitMsg(r.message)).catch((e) => setErr(errorText(e))).finally(() => setMsg(null)); }} title="The AI suggests a message; you edit it">{msg ? "Suggesting…" : "Commit…"}</button>
-          {canFinish && (
+          {canFinish && prMerged && (
+            <>
+              <span className="cx-sp" />
+              <button className="cx-btn cx-sm cx-pri" onClick={() => setFinish("cleanup")} title="The pull request is merged on GitHub; remove the local worktree and branch">Clean up</button>
+            </>
+          )}
+          {canFinish && !prMerged && (
             <>
               <span className="cx-sp" />
               <button className="cx-btn cx-sm" onClick={() => setFinish("discard")}>Discard</button>
@@ -168,14 +186,28 @@ export function ReviewPanel(props: { session: Session; host: Host; onClose: () =
           )}
         </div>
       </div>
+      {undo && (
+        <ConfirmDialog
+          title={undo.hunk ? "Undo this change?" : `Undo every change to ${undo.path}?`}
+          body={undo.hunk ? `Puts this part of ${undo.path} back the way it was when the session started. This can't be undone.` : `Puts ${undo.path} back the way it was when the session started (a new file is deleted). This can't be undone.`}
+          confirmLabel="Undo"
+          danger
+          onCancel={() => setUndo(null)}
+          onConfirm={doUndo}
+        />
+      )}
       {finish && (
         <ConfirmDialog
-          title={finish === "merge" ? `Merge ${s.branch}?` : finish === "keep" ? "Keep as a branch?" : "Discard this work?"}
-          body={finish === "merge" ? `Commits what's left, merges ${s.branch} into ${s.baseBranch ?? "the branch it started from"} in ${s.repo}, then removes the worktree and the branch.` : finish === "keep" ? `Commits what's left and removes the worktree. The branch ${s.branch} stays, so you can open it later.` : `Removes the worktree and the branch ${s.branch}. Every change in this session is lost. This cannot be undone.`}
-          confirmLabel={finish === "merge" ? "Merge" : finish === "keep" ? "Keep as branch" : "Discard"}
+          title={finish === "merge" ? `Merge ${s.branch}?` : finish === "keep" ? "Keep as a branch?" : finish === "cleanup" ? "Clean up the local copy?" : "Discard this work?"}
+          body={finish === "merge"
+            ? `Commits what's left, merges ${s.branch} into ${s.baseBranch ?? "the branch the main folder is on"} in ${s.repo}, then removes the worktree and the branch.${s.baseBranch ? ` The main folder must be on ${s.baseBranch}; Omnex stops if it is on another branch.` : ""}`
+            : finish === "keep" ? `Commits what's left and removes the worktree. The branch ${s.branch} stays, so you can open it later.`
+            : finish === "cleanup" ? `Pull request #${s.pr?.number} is merged on GitHub. Removes the worktree and the local branch ${s.branch} without merging again; pull ${s.baseBranch ?? "the base branch"} to get the merge.`
+            : `Removes the worktree and the branch ${s.branch}. Every change in this session is lost. This cannot be undone.${prOpen ? ` Pull request #${s.pr?.number} is also closed and its branch deleted on GitHub.` : ""}`}
+          confirmLabel={finish === "merge" ? "Merge" : finish === "keep" ? "Keep as branch" : finish === "cleanup" ? "Clean up" : "Discard"}
           danger={finish === "discard"}
           onCancel={() => setFinish(null)}
-          onConfirm={() => { const how = finish; setFinish(null); void codeCall<{ summary: string }>({ type: "finish", id: s.id, how }, props.host).then((r) => { setNotice(r.summary); props.onFinished?.(); }).catch((e) => setErr(errorText(e))); }}
+          onConfirm={() => { const how = finish; setFinish(null); void codeCall<{ summary: string }>({ type: "finish", id: s.id, how, closePr: how === "discard" && prOpen }, props.host).then((r) => { setNotice(r.summary); props.onFinished?.(); }).catch((e) => setErr(errorText(e))); }}
         />
       )}
     </div>
@@ -191,6 +223,7 @@ export function PrPanel(props: { session: Session; host: Host; onClose: () => vo
   const [autoMerge, setAutoMerge] = useState(false);
   const [cms, setCms] = useState<{ comment: { id: number; author: string; body: string; path?: string; line?: number; url: string }; seen: boolean }[] | null>(null);
   const [pickC, setPickC] = useState<number[]>([]);
+  const [confirmMerge, setConfirmMerge] = useState(false);
   const pr: Pr | null | undefined = s.pr;
   useEffect(() => {
     if (pr) void codeCall<typeof cms>({ type: "prComments", id: s.id }, props.host).then(setCms).catch(() => setCms([]));
@@ -232,7 +265,7 @@ export function PrPanel(props: { session: Session; host: Host; onClose: () => vo
               <button className="cx-btn cx-sm" disabled={!!busy} onClick={() => run("refresh", codeCall({ type: "prStatus", id: s.id }, props.host))}><Ico n="refresh" s={13} /> Check now</button>
               <span className="cx-sp" />
               {pr.state === "OPEN" && !pr.autoMerge && <button className="cx-btn cx-sm" disabled={!!busy} onClick={() => run("auto", codeCall({ type: "prMerge", id: s.id, auto: true }, props.host))}>Merge when checks pass</button>}
-              {pr.state === "OPEN" && <button className="cx-btn cx-sm cx-pri" disabled={!!busy || pr.fail > 0} onClick={() => run("merge", codeCall({ type: "prMerge", id: s.id, auto: false }, props.host))}>Merge now</button>}
+              {pr.state === "OPEN" && <button className="cx-btn cx-sm cx-pri" disabled={!!busy || pr.fail > 0} onClick={() => setConfirmMerge(true)}>Merge now</button>}
             </div>
             {pr.autoMerge && pr.state === "OPEN" && <p className="cx-m cx-sm">Merges by itself when every check passes.</p>}
             {cms && cms.length > 0 && (
@@ -250,6 +283,15 @@ export function PrPanel(props: { session: Session; host: Host; onClose: () => vo
           </div>
         )}
       </div>
+      {confirmMerge && pr && (
+        <ConfirmDialog
+          title={`Merge pull request #${pr.number}?`}
+          body={`Squash-merges #${pr.number} into ${s.baseBranch ?? "its base branch"} on GitHub and deletes the branch ${s.branch} there. Afterwards, use Clean up in Changes to remove the local copy.`}
+          confirmLabel="Merge now"
+          onCancel={() => setConfirmMerge(false)}
+          onConfirm={() => { setConfirmMerge(false); run("merge", codeCall({ type: "prMerge", id: s.id, auto: false }, props.host)); }}
+        />
+      )}
     </div>
   );
 }

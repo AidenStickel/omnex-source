@@ -46,6 +46,7 @@ export function SessionKeeper({ page }: { page: Page }) {
 export function ResumeCard() {
   const [info, setInfo] = useState<ResumeInfo | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   useEffect(() => {
     const t = window.setTimeout(() => void invoke<ResumeInfo>("session_resume_info").then((i) => i.offer && setInfo(i)).catch(() => {}), 1500);
     return () => window.clearTimeout(t);
@@ -57,14 +58,19 @@ export function ResumeCard() {
     void invoke("session_resume_dismiss").catch(() => {});
     setInfo(null);
   };
+  // 5.12: Restore all brings back pages and chats only. An interrupted task may already have sent or
+  // submitted something, so each one runs again only after you checked it and confirmed.
   const restoreAll = async () => {
-    for (const t of info.interrupted) await automation.action(t.id, "retry").catch(() => {});
     if (chats.length) {
       go("chat");
       window.setTimeout(() => requestOpenConversation(chats[0].id), 150);
     } else if (snap?.page) go(snap.page as Page);
-    setMsg(info.interrupted.length ? `Restored. ${info.interrupted.length} task${info.interrupted.length === 1 ? "" : "s"} queued to run again.` : "Restored.");
-    window.setTimeout(close, 1800);
+    if (info.interrupted.length) {
+      setMsg(`Restored. Check the ${info.interrupted.length} interrupted task${info.interrupted.length === 1 ? "" : "s"} above before running ${info.interrupted.length === 1 ? "it" : "them"} again.`);
+    } else {
+      setMsg("Restored.");
+      window.setTimeout(close, 1800);
+    }
   };
   return (
     <div className="card resume-card" role="dialog" aria-label="Pick up where you left off">
@@ -76,7 +82,16 @@ export function ResumeCard() {
           <li key={c.id}><button className="link-btn" onClick={() => { go("chat"); window.setTimeout(() => requestOpenConversation(c.id), 150); }}>{c.title}</button></li>
         ))}
         {info.interrupted.map((t) => (
-          <li key={t.id}>Interrupted task: {t.title} <button className="link-btn small" onClick={() => void automation.action(t.id, "retry").then(() => setMsg(`"${t.title}" queued again.`)).catch((e) => setMsg(String(e)))}>Run again</button></li>
+          <li key={t.id}>Interrupted task: {t.title} <span className="muted small">(it may have finished part of its work)</span>{" "}
+            {confirmId === t.id ? (
+              <>
+                <button className="link-btn small" onClick={() => { setConfirmId(null); void automation.action(t.id, "retry").then(() => setMsg(`"${t.title}" queued again.`)).catch((e) => setMsg(String(e))); }}>Yes, run it again</button>{" "}
+                <button className="link-btn small" onClick={() => setConfirmId(null)}>Cancel</button>
+              </>
+            ) : (
+              <button className="link-btn small" onClick={() => setConfirmId(t.id)} title="Check first whether it already sent or submitted something">Check and run again…</button>
+            )}
+          </li>
         ))}
       </ul>
       {msg && <p className="small">{msg}</p>}

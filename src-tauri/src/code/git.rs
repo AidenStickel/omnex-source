@@ -1238,14 +1238,23 @@ pub fn default_commit_message(files: &[FileDiff]) -> String {
 }
 
 /// Merges `branch` into the repository's current branch with a merge commit.
+/// 5.12: with `target`, refuses unless the main folder has exactly that branch
+/// checked out (the branch the session started from), so the merge never lands
+/// on a branch you switched to meanwhile.
 /// Refuses when tracked files have uncommitted changes; a conflicting merge is
 /// aborted and the conflicting files are named in the error.
-pub fn merge_into(repo: &Path, branch_name: &str) -> AppResult<String> {
+pub fn merge_into(repo: &Path, branch_name: &str, target: Option<&str>) -> AppResult<String> {
     check_arg(branch_name, "branch name")?;
     let root = top(repo)?;
     let Some(current) = branch(&root) else {
         return Err(AppError::Invalid("The main folder is not on a branch. Check out a branch before merging.".into()));
     };
+    if let Some(t) = target.filter(|t| *t != current) {
+        return Err(AppError::Invalid(format!(
+            "The main folder is on {current} now, but this session started from {t}. Check out {t} in {} and merge again, or keep the work as a branch.",
+            root.display()
+        )));
+    }
     if current == branch_name {
         return Err(AppError::Invalid("A branch cannot be merged into itself.".into()));
     }
@@ -1452,6 +1461,12 @@ pub fn pr_merge(worktree: &Path, n: &str, auto: bool) -> AppResult<()> {
     }
 }
 
+/// 5.12: closes a pull request without merging and deletes its branch on GitHub (Discard).
+pub fn pr_close(worktree: &Path, n: &str) -> AppResult<()> {
+    check_arg(n, "pull request")?;
+    gh(worktree, &["pr", "close", n, "--delete-branch"], None).map(|_| ())
+}
+
 /// The last 150 lines of the failed steps' logs of a workflow run.
 pub fn failed_log(worktree: &Path, run_id: u64) -> AppResult<String> {
     let out = gh(worktree, &["run", "view", &run_id.to_string(), "--log-failed"], None)?;
@@ -1466,7 +1481,7 @@ fn pull_re() -> &'static Regex {
 }
 
 /// Pull request number from "12", "#12" or a pull request URL.
-fn pr_number(s: &str) -> Option<u64> {
+pub fn pr_number(s: &str) -> Option<u64> {
     let t = s.trim().trim_start_matches('#');
     if let Ok(n) = t.parse() {
         return Some(n);
@@ -1997,10 +2012,10 @@ mod tests {
         push(&w, &wt.branch).unwrap();
         assert!(git_ok(&remote, &["show-ref", "--verify", "--quiet", "refs/heads/omnex/fix-the-login-bug"]));
 
-        let summary = merge_into(&repo, &wt.branch).unwrap();
+        let summary = merge_into(&repo, &wt.branch, None).unwrap();
         assert!(summary.starts_with("Merged omnex/fix-the-login-bug into main"), "{summary}");
         assert_eq!(read(&repo, "new dir/c d.txt"), "hello\nworld");
-        assert!(merge_into(&repo, &wt.branch).unwrap().contains("already has"));
+        assert!(merge_into(&repo, &wt.branch, None).unwrap().contains("already has"));
 
         worktree_remove(&repo, &w, Some(&wt.branch), false).unwrap();
         assert!(!w.exists());
@@ -2091,16 +2106,36 @@ mod tests {
         write(&repo, "a.txt", "ours\n");
         git(&repo, &["commit", "-q", "-am", "ours"]).unwrap();
 
-        let err = merge_into(&repo, &wt.branch).unwrap_err().to_string();
+        let err = merge_into(&repo, &wt.branch, None).unwrap_err().to_string();
         assert!(err.contains("a.txt") && err.contains("conflict"), "{err}");
         assert_eq!(git(&repo, &["status", "--porcelain"]).unwrap(), "");
         assert!(!git_ok(&repo, &["rev-parse", "-q", "--verify", "MERGE_HEAD"]));
 
         write(&repo, "a.txt", "dirty\n");
-        let err = merge_into(&repo, &wt.branch).unwrap_err().to_string();
+        let err = merge_into(&repo, &wt.branch, None).unwrap_err().to_string();
         assert!(err.contains("uncommitted"), "{err}");
-        assert!(merge_into(&repo, "omnex/missing").is_err());
+        assert!(merge_into(&repo, "omnex/missing", None).is_err());
 
+        worktree_remove(&repo, &w, Some(&wt.branch), true).unwrap();
+        wipe(&repo);
+    }
+
+    #[test]
+    fn merge_refuses_when_the_main_folder_switched_branch() {
+        let Some(repo) = test_repo("target", &[("a.txt", "base\n")]) else { return };
+        let wt = worktree_add(&repo, "target").unwrap();
+        let w = PathBuf::from(&wt.path);
+        write(&w, "b.txt", "new\n");
+        commit_all(&w, "add b").unwrap();
+        git(&repo, &["checkout", "-q", "-b", "release"]).unwrap();
+        let before = head(&repo).unwrap();
+        let err = merge_into(&repo, &wt.branch, Some("main")).unwrap_err().to_string();
+        assert!(err.contains("release") && err.contains("main"), "{err}");
+        assert_eq!(head(&repo).unwrap(), before, "nothing lands on the other branch");
+        assert!(!on_disk(&repo, "b.txt").exists());
+        git(&repo, &["checkout", "-q", "main"]).unwrap();
+        assert!(merge_into(&repo, &wt.branch, Some("main")).unwrap().starts_with("Merged"));
+        assert!(on_disk(&repo, "b.txt").exists());
         worktree_remove(&repo, &w, Some(&wt.branch), true).unwrap();
         wipe(&repo);
     }

@@ -472,20 +472,59 @@ export function Transcript(props: { session: Session; host: Host; snap: Snapshot
   );
 }
 
-export function SessionComposer(props: { session: Session; host: Host; onModeChange?: (m: Mode) => void }) {
+export function SessionComposer(props: { session: Session; host: Host; onModeChange?: (m: Mode) => void; onOpenSession?: (id: string) => void }) {
   const s = props.session;
   const [err, setErr] = useState<string | null>(null);
+  // 5.12: a message to a session still live in the CLI waits for your choice (a second writer on the
+  // same session interleaves both histories); the text stays in the box until then.
+  const [held, setHeld] = useState<string | null>(null);
+  const [ck, setCk] = useState(0);
   const busy = s.status === "running" || s.status === "starting";
+  const sendHeld = async (side: boolean) => {
+    const t = held;
+    if (!t) return;
+    setErr(null);
+    try {
+      if (side) {
+        const f = await codeCall<Session>({ type: "fork", id: s.id }, props.host);
+        await codeCall({ type: "send", id: f.id, text: t }, props.host);
+        props.onOpenSession?.(f.id);
+      } else {
+        await codeCall({ type: "send", id: s.id, text: t }, props.host);
+      }
+      setHeld(null);
+      setCk((k) => k + 1);
+    } catch (e) {
+      setErr(errorText(e));
+    }
+  };
   return (
     <>
       {err && <p className="cx-err cx-center">{err}</p>}
+      {held !== null && (
+        <div className="cx-finbar" role="alert">
+          <span><b>Still live in {agentName(s.origin ?? s.agent)}.</b> Continuing it here too means two programs write the same session and edit the same folder.</span>
+          <span className="cx-sp" />
+          <button className="cx-btn cx-sm" onClick={() => setHeld(null)}>Cancel</button>
+          {s.agentSession && <button className="cx-btn cx-sm cx-pri" onClick={() => void sendHeld(true)}>Side chat instead</button>}
+          <button className="cx-btn cx-sm" onClick={() => void sendHeld(false)}>Send here anyway</button>
+        </div>
+      )}
       <Composer
+        key={ck}
         host={props.host}
         sessionId={s.id}
         busy={busy}
         placeholder={s.finished ? "This session is finished." : `Message ${agentName(s.agent)}…  Type @ for files, folders, notes, chats or web pages`}
         onStop={() => void codeCall({ type: "stop", id: s.id }, props.host).catch((e) => setErr(errorText(e)))}
-        onSend={async (t) => { setErr(null); await codeCall({ type: "send", id: s.id, text: t }, props.host).catch((e) => { setErr(errorText(e)); throw e; }); }}
+        onSend={async (t) => {
+          setErr(null);
+          if (isLiveOutside(s)) {
+            setHeld(t);
+            throw new Error("held until you choose");
+          }
+          await codeCall({ type: "send", id: s.id, text: t }, props.host).catch((e) => { setErr(errorText(e)); throw e; });
+        }}
         extra={
           <>
             <ModeChip mode={s.mode} worktree={!!s.worktree} onPick={(m) => void codeCall({ type: "setMode", id: s.id, mode: m }, props.host).catch((e) => setErr(errorText(e)))} />
