@@ -123,6 +123,7 @@ fn check(app: &AppHandle) {
     if now_ms() - last < DAY_MS {
         return;
     }
+    let _ = db.audit_prune(90); // 5.12 (CORE-25): the audit log keeps 90 days
     if let Ok(d) = dir(app)
         && let Err(e) = run_backup(&db, &d)
     {

@@ -257,10 +257,38 @@ async fn file_text(at: &str, f: &DriveFile) -> AppResult<String> {
         let _ = std::fs::remove_file(&tmp);
         return Ok(r?.text);
     }
-    if f.mime_type.starts_with("image/") || f.mime_type.starts_with("video/") || f.mime_type.starts_with("audio/") {
+    if f.mime_type.starts_with("image/") || f.mime_type.starts_with("video/") || f.mime_type.starts_with("audio/") || looks_binary(&bytes) {
         return Err(err(format!("{} isn't a text document.", f.name)));
     }
     Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+/// 5.12 (CORE-26): zip, exe and other binaries are refused instead of stored as garbage text: a NUL byte
+/// in the first 8 KB, or mostly invalid UTF-8.
+fn looks_binary(bytes: &[u8]) -> bool {
+    let head = &bytes[..bytes.len().min(8192)];
+    if head.contains(&0) {
+        return true;
+    }
+    let text = String::from_utf8_lossy(head);
+    let bad = text.chars().filter(|c| *c == char::REPLACEMENT_CHARACTER).count();
+    bad * 10 > text.chars().count().max(1)
+}
+
+/// 5.12 (CORE-26): replaces the project's documents for a Drive file (every copy, so two computers that
+/// both refreshed the file don't leave duplicates) with one new document.
+fn replace_doc(db: &Db, project_id: &str, f: &DriveFile, text: &str) -> AppResult<String> {
+    let source = format!("gdrive:{}", f.id);
+    let old: Vec<String> = db.with_conn(|c| {
+        let mut st = c.prepare("SELECT id FROM documents WHERE project_id = ?1 AND source_path = ?2")?;
+        let rows = st.query_map([project_id, source.as_str()], |r| r.get(0))?.collect::<Result<Vec<String>, _>>()?;
+        Ok(rows)
+    })?;
+    let doc = db.document_add(project_id, &format!("{} (Google Drive)", f.name), &source, text)?;
+    for id in old {
+        let _ = db.document_delete(&id);
+    }
+    Ok(doc.id)
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -272,6 +300,9 @@ pub struct Link {
     pub modified_time: String,
     pub doc_id: String,
     pub synced_at: i64,
+    /// 5.12 (CORE-26): the last sync error for this file, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 fn links_key(project_id: &str) -> String {
@@ -302,9 +333,10 @@ pub async fn gdrive_link(db: State<'_, Db>, project_id: String, files: Vec<Drive
         }
         let text = file_text(&at, &f).await?;
         let doc = db.document_add(&project_id, &format!("{} (Google Drive)", f.name), &format!("gdrive:{}", f.id), &text)?;
-        list.push(Link { file_id: f.id, name: f.name, mime_type: f.mime_type, modified_time: f.modified_time, doc_id: doc.id, synced_at: now_ms() });
+        list.push(Link { file_id: f.id, name: f.name, mime_type: f.mime_type, modified_time: f.modified_time, doc_id: doc.id, synced_at: now_ms(), error: None });
+        // 5.12 (CORE-11): save after each file, so a document is never left without its link.
+        save_links(&db, &project_id, &list)?;
     }
-    save_links(&db, &project_id, &list)?;
     Ok(list)
 }
 
@@ -326,31 +358,45 @@ pub async fn sync_project(db: &Db, project_id: &str) -> AppResult<usize> {
     }
     let at = token(db).await?;
     let mut changed = 0;
+    // 5.12 (CORE-26): one failing file is recorded on its link; the others still sync.
     for l in list.iter_mut() {
-        let meta: Value = http()
-            .get(format!("https://www.googleapis.com/drive/v3/files/{}", l.file_id))
-            .bearer_auth(&at)
-            .query(&[("fields", "id,name,mimeType,modifiedTime,trashed")])
-            .send()
-            .await
-            .map_err(|e| err(e.to_string()))?
-            .json()
-            .await
-            .unwrap_or_default();
-        let Some(m) = meta["modifiedTime"].as_str() else { continue };
-        if m == l.modified_time || meta["trashed"].as_bool() == Some(true) {
-            l.synced_at = now_ms();
-            continue;
+        match sync_one(db, project_id, &at, l).await {
+            Ok(true) => changed += 1,
+            Ok(false) => {}
+            Err(e) => {
+                let msg = e.to_string();
+                let _ = db.audit("gdrive.sync_failed", &format!("{}: {msg}", l.name));
+                l.error = Some(msg);
+            }
         }
-        let f = DriveFile { id: l.file_id.clone(), name: meta["name"].as_str().unwrap_or(&l.name).to_string(), mime_type: l.mime_type.clone(), modified_time: m.to_string(), size: None };
-        let text = file_text(&at, &f).await?;
-        let _ = db.document_delete(&l.doc_id);
-        let doc = db.document_add(project_id, &format!("{} (Google Drive)", f.name), &format!("gdrive:{}", f.id), &text)?;
-        *l = Link { file_id: f.id, name: f.name, mime_type: f.mime_type, modified_time: f.modified_time, doc_id: doc.id, synced_at: now_ms() };
-        changed += 1;
     }
     save_links(db, project_id, &list)?;
     Ok(changed)
+}
+
+/// Refreshes one linked file if it changed. Ok(true) when it was re-read.
+async fn sync_one(db: &Db, project_id: &str, at: &str, l: &mut Link) -> AppResult<bool> {
+    let meta: Value = http()
+        .get(format!("https://www.googleapis.com/drive/v3/files/{}", l.file_id))
+        .bearer_auth(at)
+        .query(&[("fields", "id,name,mimeType,modifiedTime,trashed")])
+        .send()
+        .await
+        .map_err(|e| err(e.to_string()))?
+        .json()
+        .await
+        .unwrap_or_default();
+    let Some(m) = meta["modifiedTime"].as_str() else { return Ok(false) };
+    if m == l.modified_time || meta["trashed"].as_bool() == Some(true) {
+        l.synced_at = now_ms();
+        l.error = None;
+        return Ok(false);
+    }
+    let f = DriveFile { id: l.file_id.clone(), name: meta["name"].as_str().unwrap_or(&l.name).to_string(), mime_type: l.mime_type.clone(), modified_time: m.to_string(), size: None };
+    let text = file_text(at, &f).await?;
+    let doc_id = replace_doc(db, project_id, &f, &text)?;
+    *l = Link { file_id: f.id, name: f.name, mime_type: f.mime_type, modified_time: f.modified_time, doc_id, synced_at: now_ms(), error: None };
+    Ok(true)
 }
 
 #[tauri::command]
@@ -396,5 +442,26 @@ mod tests {
         assert_eq!(links_key("p1"), "gdrive.links.p1");
         let f: DriveFile = serde_json::from_value(json!({"id":"1","name":"a","mimeType":"text/plain","modifiedTime":"t"})).unwrap();
         assert_eq!(f.size, None);
+    }
+
+    /// CORE-26: binaries are refused; ordinary and accented text is kept.
+    #[test]
+    fn binary_files_are_not_text() {
+        assert!(looks_binary(b"PK\x03\x04\0\0rest"));
+        assert!(looks_binary(&[0xff, 0xfe, 0xfd, 0xfc, 0xfb, 0xfa, 0xf9, 0xf8, 0xf7, 0xf6, 0x41]));
+        assert!(!looks_binary("Résumé — notes, line 2\n".as_bytes()));
+        assert!(!looks_binary(b""));
+    }
+
+    /// CORE-26: re-reading a Drive file leaves exactly one document for it.
+    #[test]
+    fn replacing_a_drive_document_leaves_one_copy() {
+        let db = Db::open_in_memory().unwrap();
+        let f = DriveFile { id: "f1".into(), name: "Plan".into(), mime_type: "text/plain".into(), modified_time: "t".into(), size: None };
+        db.document_add("default", "Plan (Google Drive)", "gdrive:f1", "old text").unwrap();
+        db.document_add("default", "Plan (Google Drive)", "gdrive:f1", "other device's copy").unwrap();
+        replace_doc(&db, "default", &f, "new text").unwrap();
+        let n: i64 = db.with_conn(|c| Ok(c.query_row("SELECT COUNT(*) FROM documents WHERE source_path = 'gdrive:f1'", [], |r| r.get(0))?)).unwrap();
+        assert_eq!(n, 1);
     }
 }

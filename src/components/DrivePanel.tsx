@@ -7,7 +7,7 @@ import { errorText, NAVIGATE } from "../lib/api";
 
 interface Status { configured: boolean; signedIn: boolean; email: string | null }
 interface DriveFile { id: string; name: string; mimeType: string; modifiedTime: string; size?: string | null }
-interface Link { fileId: string; name: string; mimeType: string; modifiedTime: string; docId: string; syncedAt: number }
+interface Link { fileId: string; name: string; mimeType: string; modifiedTime: string; docId: string; syncedAt: number; error?: string }
 
 const kind = (m: string) =>
   m.includes("google-apps.document") ? "Google Doc" : m.includes("spreadsheet") ? "Sheet" : m.includes("presentation") ? "Slides" : m === "application/pdf" ? "PDF" : m.split("/").pop() ?? m;
@@ -57,7 +57,7 @@ export function DrivePanel(props: { projectId: string; onChanged: () => void }) 
             <ul className="drive-links">
               {links.map((l) => (
                 <li key={l.fileId} className="row">
-                  <span className="grow">☁ <b>{l.name}</b> <span className="muted small">{kind(l.mimeType)} · synced {new Date(l.syncedAt).toLocaleString()}</span></span>
+                  <span className="grow">☁ <b>{l.name}</b> <span className="muted small">{kind(l.mimeType)} · synced {new Date(l.syncedAt).toLocaleString()}</span>{l.error && <span className="small danger-text" title={l.error}> · last refresh failed</span>}</span>
                   <button className="btn btn-sm btn-ghost" disabled={busy} onClick={() => run(() => invoke("gdrive_unlink", { projectId: props.projectId, fileId: l.fileId }), `Removed ${l.name}.`)}>Remove</button>
                 </li>
               ))}

@@ -251,6 +251,13 @@ pub fn cleanup_stale(db: &Db) {
     }
 }
 
+/// 5.12 (CORE-10): attachment file paths of the rows a delete is about to remove (`filter` is the WHERE
+/// part over `attachments a JOIN messages m`). Read inside the same transaction, removed after commit.
+pub fn paths_for(c: &rusqlite::Connection, filter: &str, p: impl rusqlite::Params) -> Vec<String> {
+    let sql = format!("SELECT a.path FROM attachments a JOIN messages m ON m.id = a.message_id {filter}");
+    c.prepare(&sql).and_then(|mut st| st.query_map(p, |r| r.get::<_, String>(0))?.collect()).unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
