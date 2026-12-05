@@ -170,9 +170,46 @@ pub fn fetchable(url: &str) -> bool {
         return false;
     }
     if let Ok(ip) = host.parse::<IpAddr>() {
-        return !crate::link::allowed_peer(ip) && !ip.is_unspecified() && !ip.is_multicast();
+        return public_ip(ip);
     }
     true
+}
+
+/// An address on the public internet (not this computer, a LAN, link-local, CGNAT/Tailscale or multicast).
+pub fn public_ip(ip: IpAddr) -> bool {
+    !crate::link::allowed_peer(ip) && !ip.is_unspecified() && !ip.is_multicast()
+}
+
+/// 5.12 (CHAT-26, CHAT-05): GETs a page on the public web. The host name is resolved first and every
+/// address must be public; the connection is pinned to the checked address (no DNS rebinding), and
+/// each redirect is checked the same way before it is followed.
+pub async fn public_get(url: &str, timeout: Duration) -> Result<reqwest::Response, String> {
+    const PRIVATE: &str = "That address is on this computer or a private network, so Omnex won't load it.";
+    let mut current = url.to_string();
+    for _ in 0..5 {
+        if !fetchable(&current) {
+            return Err(PRIVATE.into());
+        }
+        let u = reqwest::Url::parse(&current).map_err(|e| e.to_string())?;
+        let host = u.host_str().unwrap_or("").trim_start_matches('[').trim_end_matches(']').to_string();
+        let port = u.port_or_known_default().unwrap_or(443);
+        let addrs: Vec<std::net::SocketAddr> = tokio::net::lookup_host((host.as_str(), port)).await.map_err(|e| e.to_string())?.collect();
+        if addrs.is_empty() || addrs.iter().any(|a| !public_ip(a.ip())) {
+            return Err(PRIVATE.into());
+        }
+        let mut b = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).timeout(timeout).user_agent("Omnex");
+        if host.parse::<IpAddr>().is_err() {
+            b = b.resolve(&host, addrs[0]);
+        }
+        let resp = b.build().map_err(|e| e.to_string())?.get(u.clone()).send().await.map_err(|e| e.to_string())?;
+        if resp.status().is_redirection() {
+            let loc = resp.headers().get(reqwest::header::LOCATION).and_then(|v| v.to_str().ok()).ok_or("A redirect without a destination.")?;
+            current = u.join(loc).map_err(|e| e.to_string())?.to_string();
+            continue;
+        }
+        return Ok(resp);
+    }
+    Err("Too many redirects.".into())
 }
 
 /// Readable text from an HTML page (scripts, styles, nav and footers dropped).
@@ -185,11 +222,8 @@ pub fn page_text(html: &str) -> String {
 }
 
 async fn fetch_page(url: &str) -> Option<String> {
-    if !fetchable(url) {
-        return None;
-    }
-    let resp = crate::providers::http().get(url).timeout(Duration::from_secs(8)).send().await.ok()?;
-    if !resp.status().is_success() || !fetchable(resp.url().as_str()) {
+    let resp = public_get(url, Duration::from_secs(8)).await.ok()?;
+    if !resp.status().is_success() {
         return None;
     }
     let ct = resp.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_ascii_lowercase();
@@ -310,6 +344,17 @@ mod tests {
         ] {
             assert!(!fetchable(bad), "{bad}");
         }
+    }
+
+    #[tokio::test]
+    async fn public_get_refuses_private_hosts_before_connecting() {
+        // 5.12 (CHAT-26): checked before any request leaves (no network needed for these).
+        for bad in ["http://127.0.0.1:9/", "http://localhost:9/", "http://[::ffff:192.168.1.1]/", "http://169.254.169.254/"] {
+            assert!(public_get(bad, Duration::from_secs(1)).await.is_err(), "{bad}");
+        }
+        assert!(!public_ip("::ffff:10.0.0.1".parse().unwrap()));
+        assert!(!public_ip("fd7a:115c:a1e0::1".parse().unwrap()));
+        assert!(public_ip("93.184.216.34".parse().unwrap()));
     }
 
     #[test]

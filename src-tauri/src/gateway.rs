@@ -29,6 +29,8 @@ pub struct UsageInfo {
     pub input_tokens: Option<u64>,
     pub output_tokens: Option<u64>,
     pub cost_usd: Option<f64>,
+    /// 5.12: the tokens were estimated (the provider reported none for this answer).
+    pub estimated: bool,
 }
 
 /// Normalized stream events (handbook step 4.03). Every adapter maps to these.
@@ -44,17 +46,25 @@ pub enum ChatEvent {
 
 pub type Sink = Arc<dyn Fn(ChatEvent) + Send + Sync>;
 
-/// Active streams: stream ID → (conversation ID, cancel flag).
+/// One active stream: conversation ID, cancel flag, and whether it reaches the cloud.
+type StreamEntry = (String, Arc<AtomicBool>, bool);
+
+/// Active streams: stream ID → (conversation ID, cancel flag, cloud).
 #[derive(Default)]
-pub struct Streams(Mutex<HashMap<String, (String, Arc<AtomicBool>)>>);
+pub struct Streams(Mutex<HashMap<String, StreamEntry>>);
 
 impl Streams {
-    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, (String, Arc<AtomicBool>)>> {
+    fn lock(&self) -> std::sync::MutexGuard<'_, HashMap<String, StreamEntry>> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
+    /// A cloud stream (stopped by the offline switch).
     pub fn register(&self, id: &str, conversation_id: &str) -> Arc<AtomicBool> {
+        self.register_kind(id, conversation_id, true)
+    }
+    /// 5.12 (CHAT-38): local streams keep running when offline mode is turned on.
+    pub fn register_kind(&self, id: &str, conversation_id: &str, cloud: bool) -> Arc<AtomicBool> {
         let flag = Arc::new(AtomicBool::new(false));
-        self.lock().insert(id.into(), (conversation_id.into(), flag.clone()));
+        self.lock().insert(id.into(), (conversation_id.into(), flag.clone(), cloud));
         flag
     }
     pub fn remove(&self, id: &str) {
@@ -62,24 +72,30 @@ impl Streams {
     }
     pub fn cancel(&self, id: &str) -> bool {
         match self.lock().get(id) {
-            Some((_, f)) => {
+            Some((_, f, _)) => {
                 f.store(true, Ordering::SeqCst);
                 true
             }
             None => false,
         }
     }
+    #[allow(dead_code)] // kept for callers that must stop everything
     pub fn cancel_all(&self) -> usize {
         let g = self.lock();
-        g.values().for_each(|(_, f)| f.store(true, Ordering::SeqCst));
+        g.values().for_each(|(_, f, _)| f.store(true, Ordering::SeqCst));
         g.len()
+    }
+    /// Stops only the streams that reach the cloud (offline switch).
+    pub fn cancel_cloud(&self) -> usize {
+        let g = self.lock();
+        g.values().filter(|(_, _, cloud)| *cloud).map(|(_, f, _)| f.store(true, Ordering::SeqCst)).count()
     }
     pub fn active(&self) -> usize {
         self.lock().len()
     }
     #[allow(dead_code)] // idle detection (4.4)
     pub fn active_in(&self, conversation_id: &str) -> bool {
-        self.lock().values().any(|(c, _)| c == conversation_id)
+        self.lock().values().any(|(c, _, _)| c == conversation_id)
     }
 }
 
@@ -87,6 +103,20 @@ impl Streams {
 
 #[derive(Default)]
 pub struct ModelCache(pub Mutex<HashMap<String, (Instant, Vec<ModelInfo>)>>);
+
+/// How long a provider's model list is trusted.
+pub const MODEL_CACHE_TTL: Duration = Duration::from_secs(600);
+
+/// 5.12 (CHAT-31): each provider's availability from the last status check (Connections, pickers).
+fn last_status() -> &'static Mutex<HashMap<String, bool>> {
+    static S: std::sync::OnceLock<Mutex<HashMap<String, bool>>> = std::sync::OnceLock::new();
+    S.get_or_init(Default::default)
+}
+
+/// Whether the last status check found this provider usable (None: not checked yet).
+pub fn last_available(provider_id: &str) -> Option<bool> {
+    last_status().lock().unwrap_or_else(|e| e.into_inner()).get(provider_id).copied()
+}
 
 pub fn endpoint(db: &Db, d: &ProviderDef) -> String {
     db.provider_endpoint(d.id).ok().flatten().filter(|e| !e.trim().is_empty()).unwrap_or_else(|| d.default_endpoint.to_string())
@@ -113,7 +143,7 @@ async fn models_for(app: &AppHandle, d: &'static ProviderDef, refresh: bool) -> 
     let cache = app.state::<ModelCache>();
     if !refresh
         && let Some((at, m)) = cache.0.lock().unwrap_or_else(|e| e.into_inner()).get(d.id)
-        && at.elapsed() < Duration::from_secs(600)
+        && at.elapsed() < MODEL_CACHE_TTL
     {
         return Ok(m.clone());
     }
@@ -140,11 +170,44 @@ pub fn cached_context(app: &AppHandle, d: &ProviderDef, model: &str) -> u64 {
 
 fn max_output(d: &ProviderDef, model: &str) -> u32 {
     match d.api {
-        providers::Api::Anthropic if model.starts_with("claude-3") => 8_192,
-        providers::Api::Anthropic => 64_000,
-        providers::Api::Ollama | providers::Api::OpenAiCompat if d.kind == Kind::Local => 4_096,
+        providers::Api::Anthropic => anthropic_max_output(model),
+        // 5.12 (CHAT-08): local servers take the answer length from the Speed preset (tuning.rs).
         _ => 0, // provider default
     }
+}
+
+/// 5.12 (CHAT-17): the output cap of a Claude model; unknown ids get a value every current model accepts.
+fn anthropic_max_output(model: &str) -> u32 {
+    let id = pricing::base_model_id(model);
+    if id.starts_with("claude-3-7") {
+        return 64_000;
+    }
+    if id.starts_with("claude-3-5") {
+        return 8_192;
+    }
+    if id.starts_with("claude-3") {
+        return 4_096;
+    }
+    // claude-<family>-<major>[-<minor>]
+    let mut parts = id.strip_prefix("claude-").unwrap_or("").split('-');
+    let family = parts.next().unwrap_or("");
+    let major: u32 = parts.next().and_then(|p| p.parse().ok()).unwrap_or(0);
+    let minor: u32 = parts.next().and_then(|p| p.parse().ok()).unwrap_or(0);
+    match (family, major, minor) {
+        ("opus", 4, m) if m < 5 => 32_000,
+        (_, 4, _) | (_, 5.., _) if !family.is_empty() => 64_000,
+        _ => 32_000,
+    }
+}
+
+/// 5.12 (CHAT-07): the context window the request will really get, and the part kept for the answer.
+/// Ollama uses the num_ctx Omnex sends (Speed preset), not the server default.
+fn plan_window(api: providers::Api, model_ctx: u64, max_tokens: u32, speed: &str) -> (u64, u64) {
+    if api == providers::Api::Ollama {
+        let (num_ctx, predict, _) = providers::tuning::speed_params(speed);
+        return (num_ctx.min(model_ctx.max(1)), predict);
+    }
+    (model_ctx, (max_tokens as u64).min(model_ctx / 4).max(model_ctx / 8))
 }
 
 #[derive(Serialize)]
@@ -198,6 +261,7 @@ pub async fn provider_status_list(app: AppHandle) -> AppResult<Vec<ProviderStatu
             },
         };
         let kind = if d.kind == Kind::Local && !providers::is_loopback(&ep) { Kind::Cloud } else { d.kind };
+        last_status().lock().unwrap_or_else(|e| e.into_inner()).insert(d.id.to_string(), available);
         out.push(ProviderStatus {
             id: d.id.into(),
             label: d.label.into(),
@@ -291,6 +355,18 @@ pub struct Plan {
     pub kind: Kind,
     pub request: ChatRequest,
     pub preflight: Preflight,
+    /// 5.12 (CHAT-19): keys of every sensitive match in the outgoing text (see firewall::approve).
+    pub sensitive_keys: Vec<String>,
+}
+
+impl Plan {
+    /// 5.12 (CHAT-19): the person agreed (Send anyway or Redact) to what this plan sends; later messages
+    /// in the chat only ask about new sensitive data.
+    pub fn remember_consent(&self, conversation_id: &str, privacy: Privacy) {
+        if privacy != Privacy::Check {
+            firewall::approve(conversation_id, &self.sensitive_keys);
+        }
+    }
 }
 
 /// New user input not yet stored.
@@ -312,6 +388,18 @@ pub fn build_plan(
     model: &str,
     pending: Option<Pending<'_>>,
 ) -> AppResult<Plan> {
+    build_plan_skipping(app, conversation_id, provider_id, model, pending, None)
+}
+
+/// `build_plan` that leaves out one stored message (Retry plans without the answer it replaces).
+pub fn build_plan_skipping(
+    app: &AppHandle,
+    conversation_id: &str,
+    provider_id: &str,
+    model: &str,
+    pending: Option<Pending<'_>>,
+    skip_message: Option<&str>,
+) -> AppResult<Plan> {
     let db = app.state::<Db>();
     let d = providers::def(provider_id).ok_or_else(|| AppError::Invalid("Unknown provider.".into()))?;
     if model.trim().is_empty() {
@@ -322,11 +410,14 @@ pub fn build_plan(
     }
     let ep = endpoint(&db, d);
     let kind = providers::effective_kind(d, &ep, model);
-    let ctx_tokens = cached_context(app, d, model);
     let max_tokens = max_output(d, model);
-    let reserve = (max_tokens as u64).min(ctx_tokens / 4).max(ctx_tokens / 8);
+    let (ctx_tokens, reserve) = plan_window(d.api, cached_context(app, d, model), max_tokens, &providers::tuning::current().speed);
     let mut system: Option<String> = crate::context::system_prompt(&db, conversation_id, kind)?;
-    let memories_used = if conversation_id.is_empty() {
+    // 5.12 (CHAT-40): temporary chats send no memories (context::system_prompt), so none are counted.
+    let temporary = !conversation_id.is_empty() && db.conversation_flags(conversation_id)?.0;
+    let memories_used = if temporary {
+        0
+    } else if conversation_id.is_empty() {
         db.memories(None, true)?.iter().filter(|m| crate::context::allowed(m, kind)).count()
     } else {
         let pid = db.project_of_conversation(conversation_id)?.map(|p| p.id);
@@ -382,12 +473,31 @@ pub fn build_plan(
         doc_chunks: kb.len(),
         ..Default::default()
     };
-    let mut budget_left = ctx_tokens.saturating_sub(reserve).saturating_sub(pricing::estimate_tokens(system.as_deref().unwrap_or("")));
+    let window = ctx_tokens.saturating_sub(reserve);
+    let system_tokens = pricing::estimate_tokens(system.as_deref().unwrap_or(""));
+    let mut budget_left = window.saturating_sub(system_tokens);
+    // 5.12 (CHAT-23, CHAT-29): set when the message can't be sent as it is (blocks the request).
+    let mut too_big: Option<String> = None;
+    let claude_images = matches!(d.api, providers::Api::Anthropic | providers::Api::CliClaude);
+    let fit = |media_type: String, base64: String, name: &str, too_big: &mut Option<String>| -> Option<ImagePart> {
+        if !claude_images {
+            return Some(ImagePart { media_type, base64 });
+        }
+        match attachments::fit_image_for_claude(&media_type, &base64) {
+            Ok(Some((m, b))) => Some(ImagePart { media_type: m, base64: b }),
+            Ok(None) => Some(ImagePart { media_type, base64 }),
+            Err(e) => {
+                too_big.get_or_insert(format!("{name}: {e}"));
+                None
+            }
+        }
+    };
 
     // Collect candidate turns oldest → newest.
     let history: Vec<Message> = db.messages(conversation_id)?;
     let mut turns: Vec<(Role, String, Vec<String>)> = Vec::new(); // role, text, attachment message id
-    for m in &history {
+    let mut turn_msgs: Vec<&Message> = Vec::new(); // the stored message of each turn
+    for m in history.iter().filter(|m| Some(m.id.as_str()) != skip_message) {
         let role = match m.role.as_str() {
             "user" => Role::User,
             "assistant" => Role::Assistant,
@@ -398,6 +508,7 @@ pub fn build_plan(
         }
         let atts = if m.attachments.is_empty() { vec![] } else { vec![m.id.clone()] };
         turns.push((role, m.content.clone(), atts));
+        turn_msgs.push(m);
     }
 
     let mut pending_atts = Vec::new();
@@ -416,8 +527,10 @@ pub fn build_plan(
                     summary.text_attachments += 1;
                 }
                 Loaded::Image { media_type, base64 } => {
-                    images.push(ImagePart { media_type, base64 });
-                    summary.images += 1;
+                    if let Some(img) = fit(media_type, base64, &a.info.name, &mut too_big) {
+                        images.push(img);
+                        summary.images += 1;
+                    }
                 }
             }
         }
@@ -425,6 +538,10 @@ pub fn build_plan(
             text = "(image attached)".into();
         }
         let cost = pricing::estimate_tokens(&text) + images.len() as u64 * 1_600;
+        // 5.12 (CHAT-23): the new message alone must fit, or the provider rejects it after the upload.
+        if cost > budget_left {
+            too_big.get_or_insert(over_window_message(system_tokens + cost, window));
+        }
         budget_left = budget_left.saturating_sub(cost);
         new_user = Some(ChatMessage { role: Role::User, text, images });
     }
@@ -443,8 +560,10 @@ pub fn build_plan(
                         summary.text_attachments += 1;
                     }
                     Ok(Loaded::Image { media_type, base64 }) if new_user.is_none() && Some(i) == latest_user_idx => {
-                        images.push(ImagePart { media_type, base64 });
-                        summary.images += 1;
+                        if let Some(img) = fit(media_type, base64, &a.info.name, &mut too_big) {
+                            images.push(img);
+                            summary.images += 1;
+                        }
                     }
                     Ok(Loaded::Image { .. }) => full.push_str("\n[image attached earlier]"),
                     Err(_) => full.push_str(&format!("\n[attachment {} is missing]", a.info.name)),
@@ -452,9 +571,13 @@ pub fn build_plan(
             }
         }
         let cost = pricing::estimate_tokens(&full) + images.len() as u64 * 1_600;
-        if cost > budget_left && !picked.is_empty() {
+        if cost > budget_left && (!picked.is_empty() || new_user.is_some()) {
             summary.messages_dropped = i + 1;
             break;
+        }
+        if cost > budget_left {
+            // Retry: the latest message itself is over the window.
+            too_big.get_or_insert(over_window_message(system_tokens + cost, window));
         }
         budget_left = budget_left.saturating_sub(cost);
         picked.push(ChatMessage { role: *role, text: full, images });
@@ -473,9 +596,21 @@ pub fn build_plan(
     summary.messages_sent = picked.len();
 
     // Context Transfer (63): when older turns don't fit, carry the stored summary.
-    if summary.messages_dropped > 0
-        && let Some((text, covered, model_name)) = crate::context::summary(&db, conversation_id)?
-    {
+    // 5.12 (CHAT-25): only when it covers every dropped message; otherwise a zero-token extractive
+    // summary of the dropped messages is made for this request.
+    let mut summary_note = None;
+    if summary.messages_dropped > 0 {
+        let dropped_n = summary.messages_dropped;
+        let (text, covered, model_name) = match crate::context::summary(&db, conversation_id)? {
+            Some((t, c, m)) if c >= dropped_n as i64 => (t, c, m),
+            older => {
+                let dropped: Vec<Message> = turn_msgs.iter().take(dropped_n).map(|m| (*m).clone()).collect();
+                if let Some((_, c, _)) = older {
+                    summary_note = Some(format!("The saved summary covers {c} messages but {dropped_n} were dropped, so Omnex summarized the dropped ones itself (no AI). Summarize again to update it."));
+                }
+                (cap_summary(&crate::context::extractive_summary(&dropped)), dropped.len() as i64, "Omnex extractive (no AI)".to_string())
+            }
+        };
         let block = format!("Summary of the earlier conversation ({covered} messages, written by {model_name}):\n{text}");
         system = Some(match system {
             Some(s) => format!("{s}\n\n{block}"),
@@ -499,6 +634,9 @@ pub fn build_plan(
     }
     if blocked.is_none() && kind == Kind::Cloud && crate::context::project_offline_only(&db, conversation_id)? {
         blocked = Some("This project is set to offline only. Use a local model.".to_string());
+    }
+    if blocked.is_none() {
+        blocked = too_big;
     }
     if blocked.is_none() && d.needs_key && !key_for(&db,d).map(|s|s.is_some()).unwrap_or(false) {
         blocked = Some(format!("No API key saved for {}. Add one in Connections.", d.label));
@@ -525,7 +663,8 @@ pub fn build_plan(
     if summary.messages_dropped > 0 {
         warnings.push(format!("{} older messages don't fit this model's context and won't be sent.", summary.messages_dropped));
     }
-    let findings = if kind == Kind::Cloud && firewall_on(&db) { firewall::scan(&outgoing) } else { vec![] };
+    warnings.extend(summary_note);
+    let (findings, sensitive_keys) = if kind == Kind::Cloud && firewall_on(&db) { firewall::scan_unapproved(conversation_id, &outgoing) } else { (vec![], vec![]) };
     if !findings.is_empty() {
         // 5.8.4 (N110): counted in Account health (the matches themselves are never logged).
         let _ = db.audit("privacy.firewall", &format!("{} finding(s)", findings.len()));
@@ -560,6 +699,7 @@ pub fn build_plan(
             context: summary,
             warnings,
         },
+        sensitive_keys,
     })
 }
 
@@ -658,6 +798,47 @@ async fn mock_stream(req: &ChatRequest, force_error: bool, cancel: &AtomicBool, 
     })
 }
 
+/// 5.12 (CHAT-23): why a message that can't fit the model's window is blocked.
+fn over_window_message(tokens: u64, window: u64) -> String {
+    format!(
+        "This message and its attachments are about {tokens} tokens, {} over what this model can take (~{window}). Remove some attachments, or pick a model with a larger context.",
+        tokens.saturating_sub(window)
+    )
+}
+
+/// 5.12 (CHAT-25): an on-the-fly summary keeps its newest lines within ~6,000 characters.
+fn cap_summary(text: &str) -> String {
+    const MAX: usize = 6_000;
+    let mut out: Vec<&str> = Vec::new();
+    let mut n = 0;
+    for line in text.lines().rev() {
+        n += line.chars().count() + 1;
+        if n > MAX {
+            break;
+        }
+        out.push(line);
+    }
+    out.reverse();
+    out.join("\n")
+}
+
+/// 5.12 (CHAT-12): how often a streaming answer is saved.
+const PARTIAL_FLUSH: Duration = Duration::from_secs(3);
+
+/// 5.12 (CHAT-13, CHAT-14): fills tokens the provider did not report from the planned input and the
+/// streamed text. Only when something was streamed (a request refused before generating costs nothing).
+/// Returns the usage and whether any part of it is an estimate.
+fn fill_usage(usage: Usage, est_input: u64, streamed: &str) -> (Usage, bool) {
+    if streamed.trim().is_empty() || (usage.input_tokens.is_some() && usage.output_tokens.is_some()) {
+        return (usage, false);
+    }
+    let filled = Usage {
+        input_tokens: usage.input_tokens.or(Some(est_input)),
+        output_tokens: usage.output_tokens.or(Some(pricing::estimate_tokens(streamed))),
+    };
+    (filled, true)
+}
+
 #[allow(dead_code)] // consumed by the automation worker (4.4)
 pub struct RunResult {
     pub text: String,
@@ -672,7 +853,7 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
     let _account_guard=crate::accounts::request_guard();
     let db = app.state::<Db>();
     let streams = app.state::<Streams>();
-    let cancel = streams.register(&stream_id, &conversation_id);
+    let cancel = streams.register_kind(&stream_id, &conversation_id, plan.kind == Kind::Cloud);
     let started_at = Instant::now();
     sink(ChatEvent::Started { stream_id: stream_id.clone(), message_id: message_id.clone() });
     let _ = app.emit(CONVERSATION_UPDATED, serde_json::json!({ "conversationId": conversation_id }));
@@ -681,6 +862,11 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
     let mut thought = String::new();
     let result = {
         let sink2 = sink.clone();
+        // 5.12 (CHAT-12): the partial answer is saved every few seconds, so closing or crashing the app
+        // mid-reply keeps what arrived (startup marks it "Interrupted").
+        let mut last_flush = Instant::now();
+        let db2 = &db;
+        let mid = message_id.as_str();
         let mut on_delta = |t: &str| {
             let (is_reasoning, t) = providers::split_reasoning(t);
             if is_reasoning {
@@ -689,6 +875,10 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
             } else {
                 text.push_str(t);
                 sink2(ChatEvent::Delta { text: t.to_string() });
+                if last_flush.elapsed() >= PARTIAL_FLUSH {
+                    last_flush = Instant::now();
+                    let _ = db2.message_set_partial(mid, &text);
+                }
             }
         };
         if plan.def.kind == Kind::Mock {
@@ -714,6 +904,12 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
         }
         Err(e) => ("error", Some(e.message()), None, Some(e), Usage::default()),
     };
+    // 5.12 (CHAT-13, CHAT-14): a cloud stream that errors, is stopped, or reports no usage still cost money.
+    let (usage, estimated) = if plan.kind == Kind::Cloud && !providers::is_subscription(plan.def) {
+        fill_usage(usage, plan.preflight.est_input_tokens, &format!("{thought}{text}"))
+    } else {
+        (usage, false)
+    };
     let _ = db.finish_message(&message_id, &text, status, err_text.as_deref());
     if !thought.trim().is_empty() {
         let _ = db.message_set_reasoning(&message_id, thought.trim());
@@ -737,7 +933,7 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
         crate::limits::record(&db, plan.def.id, e);
     }
 
-    // Usage + cost (provider-reported tokens; estimates only fill gaps for the mock).
+    // Usage + cost (provider-reported tokens; estimates fill gaps, see fill_usage).
     let price = pricing::price(&db, plan.def.id, &plan.request.model, plan.kind);
     let cost = match (price, usage.input_tokens, usage.output_tokens) {
         (Some(p), i, o) if i.is_some() || o.is_some() => Some(pricing::cost(p, i.unwrap_or(0), o.unwrap_or(0))),
@@ -782,7 +978,7 @@ pub async fn run(app: &AppHandle, plan: Plan, conversation_id: String, message_i
     sink(ChatEvent::Finished {
         status: status.into(),
         error: err_text,
-        usage: Some(UsageInfo { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens, cost_usd: cost }),
+        usage: Some(UsageInfo { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens, cost_usd: cost, estimated }),
     });
     let _ = app.emit(CONVERSATION_UPDATED, serde_json::json!({ "conversationId": conversation_id }));
     RunResult { text, finish, error, usage }
@@ -862,7 +1058,7 @@ pub async fn deep_research_for(app: &AppHandle, conversation_id: &str, provider_
     research_for(app, conversation_id, content, privacy).await?; // checks the rules and gets the first sources
     let first = crate::research::peek(conversation_id).unwrap_or_default();
     let planner = "You plan web research. Reply with ONLY 3 to 5 web search queries that together cover the user's question from different angles (facts, recent news, comparisons, criticism), one per line, no numbering, no other text.";
-    let queries = match one_shot(app, "", provider_id, model, planner, content, privacy == Privacy::Allow).await {
+    let queries = match one_shot(app, conversation_id, provider_id, model, planner, content, privacy == Privacy::Allow).await {
         Ok((reply, _)) => crate::research::plan_queries(&reply, content),
         Err(_) => vec![],
     };
@@ -917,6 +1113,7 @@ pub fn begin_chat(app: &AppHandle, conversation_id: &str, provider_id: &str, mod
     if let Some(reason) = &plan.preflight.blocked {
         return Err(AppError::Invalid(reason.clone()));
     }
+    plan.remember_consent(conversation_id, privacy);
     let db = app.state::<Db>();
     let ex = db.begin_exchange(conversation_id, Some(&content), attachment_ids, plan.def.id, &plan.request.model)?;
     let stream_id = crate::storage::new_id();
@@ -939,6 +1136,7 @@ pub async fn chat_send(
     privacy: Option<Privacy>,
     web: Option<bool>,
     deep: Option<bool>,
+    research_id: Option<String>,
     on_event: Channel<ChatEvent>,
 ) -> AppResult<SendResult> {
     let privacy = privacy.unwrap_or_default();
@@ -946,11 +1144,26 @@ pub async fn chat_send(
     if content.is_empty() && attachment_ids.is_empty() {
         return Err(AppError::Invalid("Message is empty.".into()));
     }
-    if deep.unwrap_or(false) {
-        crate::research::clear(&conversation_id);
-        deep_research_for(&app, &conversation_id, &provider_id, &model, &content, privacy).await?;
-    } else if web.unwrap_or(false) {
-        research_for(&app, &conversation_id, &content, privacy).await?;
+    let (deep, web) = (deep.unwrap_or(false), web.unwrap_or(false));
+    if deep || web {
+        // 5.12 (CHAT-21): research can take a minute, so it can be stopped (chat_cancel with research_id).
+        let streams = app.state::<Streams>();
+        let stop_id = research_id.filter(|id| !id.trim().is_empty()).unwrap_or_else(crate::storage::new_id);
+        let flag = streams.register(&stop_id, &conversation_id);
+        let research = async {
+            if deep {
+                crate::research::clear(&conversation_id);
+                deep_research_for(&app, &conversation_id, &provider_id, &model, &content, privacy).await.map(|_| ())
+            } else {
+                research_for(&app, &conversation_id, &content, privacy).await.map(|_| ())
+            }
+        };
+        let r = or_stopped(&flag, research).await;
+        streams.remove(&stop_id);
+        if r.is_err() {
+            crate::research::clear(&conversation_id);
+        }
+        r?;
     }
     let plan = build_plan(&app, &conversation_id, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }));
     crate::research::clear(&conversation_id);
@@ -958,7 +1171,29 @@ pub async fn chat_send(
     if plan.preflight.needs_consent && privacy == Privacy::Check {
         return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: This message contains sensitive data. Review it before sending.".into()));
     }
+    if plan.preflight.blocked.is_none() {
+        plan.remember_consent(&conversation_id, privacy);
+    }
     start(app, conversation_id, plan, Some((content, attachment_ids)), on_event).await
+}
+
+/// 5.12 (CHAT-21): what a stopped research step returns (the composer shows it as a notice).
+pub const STOPPED: &str = "STOPPED: Research stopped before the answer started.";
+
+/// Runs the future until it finishes or the flag is set (checked every 200 ms; the future is dropped then,
+/// which also drops its open web requests).
+async fn or_stopped<T>(flag: &AtomicBool, fut: impl std::future::Future<Output = AppResult<T>>) -> AppResult<T> {
+    let mut fut = std::pin::pin!(fut);
+    loop {
+        tokio::select! {
+            r = &mut fut => return r,
+            _ = tokio::time::sleep(Duration::from_millis(200)) => {
+                if flag.load(Ordering::SeqCst) {
+                    return Err(AppError::Invalid(STOPPED.into()));
+                }
+            }
+        }
+    }
 }
 
 #[tauri::command]
@@ -970,22 +1205,31 @@ pub async fn chat_regenerate(
     privacy: Option<Privacy>,
     on_event: Channel<ChatEvent>,
 ) -> AppResult<SendResult> {
-    // Plan first so a blocked request doesn't delete the old answer.
+    let privacy = privacy.unwrap_or_default();
+    // 5.12 (CHAT-02): Redact changes only a new message, and Retry has none; it must never turn into
+    // "send everything as it is".
+    if privacy == Privacy::Redact {
+        return Err(AppError::Invalid("Redact works on a new message only. To retry, choose Send anyway or use a local model.".into()));
+    }
+    // Plan first, without the answer it replaces, so a blocked request or a privacy question
+    // (5.12, CHAT-20: Cancel in the privacy dialog) never deletes the old answer.
     let db = app.state::<Db>();
     let msgs = db.messages(&conversation_id)?;
-    if let Some(last) = msgs.iter().rev().find(|m| m.role != "system")
-        && last.role == "assistant"
-    {
-        // Dry-run the plan without the last answer by planning from history (assistant turns are context only).
-        let probe = build_plan(&app, &conversation_id, &provider_id, &model, None)?;
-        if let Some(reason) = probe.preflight.blocked {
-            return Err(AppError::Invalid(reason));
-        }
+    let last_answer = msgs.iter().rev().find(|m| m.role != "system").filter(|m| m.role == "assistant").map(|m| m.id.clone());
+    let probe = build_plan_skipping(&app, &conversation_id, &provider_id, &model, None, last_answer.as_deref())?;
+    if let Some(reason) = probe.preflight.blocked {
+        return Err(AppError::Invalid(reason));
+    }
+    if probe.preflight.needs_consent && privacy == Privacy::Check {
+        return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: This conversation contains sensitive data. Review it before sending.".into()));
     }
     db.pop_last_assistant(&conversation_id)?;
     let plan = build_plan(&app, &conversation_id, &provider_id, &model, None)?;
-    if plan.preflight.needs_consent && privacy.unwrap_or_default() == Privacy::Check {
+    if plan.preflight.needs_consent && privacy == Privacy::Check {
         return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: This conversation contains sensitive data. Review it before sending.".into()));
+    }
+    if plan.preflight.blocked.is_none() {
+        plan.remember_consent(&conversation_id, privacy);
     }
     start(app, conversation_id, plan, None, on_event).await
 }
@@ -1030,7 +1274,8 @@ pub async fn memory_suggest(app: AppHandle, conversation_id: String, provider_id
         return Ok(vec![]);
     }
     let system = "You pick what an assistant should remember about the user across chats. From the conversation, list up to 6 durable facts: the user's preferences, decisions, requirements, projects and context. Skip one-off details and anything sensitive (passwords, keys, health, money details). One short fact per line, no numbering. Reply NONE if nothing is worth remembering.";
-    let (reply, _) = one_shot(&app, "", &provider_id, &model, system, &text, false).await?;
+    // 5.12 (CHAT-04): the real chat id, so an offline-only project applies.
+    let (reply, _) = one_shot(&app, &conversation_id, &provider_id, &model, system, &text, false).await?;
     Ok(reply
         .lines()
         .map(|l| l.trim().trim_start_matches(|c: char| "-*0123456789.) ".contains(c)).trim().to_string())
@@ -1146,13 +1391,21 @@ async fn one_shot_inner(
             return Err(pol("This project is set to offline only. Use a local model."));
         }
         let b = pricing::budget_status(&db).map_err(|e| pol(&e.to_string()))?;
+        let outgoing = format!("{}\n{}", system.unwrap_or(""), user_text);
         if !providers::is_subscription(d)
             && let Some(limit) = b.limit_usd
-            && b.spent_usd >= limit
         {
-            return Err(pol("Monthly budget reached."));
+            if b.spent_usd >= limit {
+                return Err(pol("Monthly budget reached."));
+            }
+            // 5.12 (CHAT-37): the same estimated-cost check as chat (build_plan).
+            let est_input = pricing::estimate_tokens(&outgoing) + images.len() as u64 * 1_600;
+            if let Some(c) = pricing::price(&db, d.id, model, kind).map(|p| pricing::cost(p, est_input, 500))
+                && b.spent_usd + c > limit
+            {
+                return Err(pol(&format!("This request (~${c:.4}) would exceed the monthly budget (${:.2} left).", limit - b.spent_usd)));
+            }
         }
-        let outgoing = format!("{}\n{}", system.unwrap_or(""), user_text);
         if firewall_on(&db) && !allow_sensitive && !firewall::scan(&outgoing).is_empty() {
             return Err(pol("PRIVACY_CONSENT_REQUIRED: The conversation contains sensitive data. Use a local model or allow it."));
         }
@@ -1217,6 +1470,10 @@ async fn one_shot_inner(
         Ok(())
     })
     .map_err(|e| pol(&e.to_string()))?;
+    // 5.12 (CHAT-37): soft budgets warn at 80% and 100% for one-shot requests too.
+    if cost.is_some_and(|c| c > 0.0) {
+        crate::rotation::after_usage(&db);
+    }
     if outcome.finish == Finish::Refusal {
         return Err(pol("The model declined this request."));
     }
@@ -1257,7 +1514,7 @@ pub async fn conversation_summarize(
         let (text, usage) = one_shot(&app, &conversation_id, &provider_id, &model, system, &transcript, allow_sensitive.unwrap_or(false)).await?;
         let price = providers::def(&provider_id).map(|d| pricing::price(&db, d.id, &model, providers::effective_kind(d, &endpoint(&db, d), &model)));
         let cost = price.flatten().map(|p| pricing::cost(p, usage.input_tokens.unwrap_or(0), usage.output_tokens.unwrap_or(0)));
-        (text.trim().to_string(), model.clone(), Some(UsageInfo { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens, cost_usd: cost }))
+        (text.trim().to_string(), model.clone(), Some(UsageInfo { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens, cost_usd: cost, estimated: false }))
     };
     if summary.is_empty() {
         return Err(AppError::Invalid("The model returned an empty summary.".into()));
@@ -1333,7 +1590,8 @@ pub fn offline_set(app: AppHandle, enabled: bool) -> AppResult<()> {
     db.audit("offline.set", if enabled { "on" } else { "off" })?;
     if enabled {
         crate::local_center::cancel_downloads();
-        app.state::<Streams>().cancel_all();
+        // 5.12 (CHAT-38): only cloud streams; local answers keep running.
+        app.state::<Streams>().cancel_cloud();
     }
     let _ = app.emit("omnex://offline-changed", enabled);
     Ok(())
@@ -1364,4 +1622,86 @@ pub fn cli_install(app: AppHandle, provider_id: String) -> AppResult<String> {
     providers::cli::open_install(tool).map_err(AppError::Invalid)?;
     app.state::<Db>().audit("cli.install", d.id)?;
     Ok(tool.install_command().to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ollama_plans_against_the_window_it_is_sent() {
+        // 5.12 (CHAT-07): the Speed preset's num_ctx, minus its answer length.
+        assert_eq!(plan_window(providers::Api::Ollama, 8_192, 0, "fast"), (2_048, 512));
+        assert_eq!(plan_window(providers::Api::Ollama, 8_192, 0, "balanced"), (4_096, 1_024));
+        assert_eq!(plan_window(providers::Api::Ollama, 2_000, 0, "quality"), (2_000, 2_048), "never above the model's own window");
+        assert_eq!(plan_window(providers::Api::Anthropic, 200_000, 64_000, "fast"), (200_000, 50_000));
+    }
+
+    #[test]
+    fn output_caps_follow_the_model() {
+        // 5.12 (CHAT-08): local servers leave the answer length to the Speed preset.
+        let ollama = providers::def("ollama").unwrap();
+        let lmstudio = providers::def("lmstudio").unwrap();
+        assert_eq!((max_output(ollama, "llama3"), max_output(lmstudio, "x")), (0, 0));
+        // 5.12 (CHAT-17): Claude caps per model.
+        assert_eq!(anthropic_max_output("claude-opus-4-1-20250805"), 32_000);
+        assert_eq!(anthropic_max_output("claude-opus-4"), 32_000);
+        assert_eq!(anthropic_max_output("claude-opus-4-5"), 64_000);
+        assert_eq!(anthropic_max_output("claude-sonnet-4-20250514"), 64_000);
+        assert_eq!(anthropic_max_output("claude-opus-5-5"), 64_000);
+        assert_eq!(anthropic_max_output("claude-3-5-sonnet-latest"), 8_192);
+        assert_eq!(anthropic_max_output("claude-3-opus-20240229"), 4_096);
+        assert_eq!(anthropic_max_output("claude-3-7-sonnet-20250219"), 64_000);
+        assert_eq!(anthropic_max_output("some-new-name"), 32_000, "unknown ids get a safe cap");
+    }
+
+    #[test]
+    fn missing_usage_is_estimated_only_when_something_streamed() {
+        // 5.12 (CHAT-13, CHAT-14)
+        let none = Usage::default();
+        let (u, est) = fill_usage(none, 1_000, "twelve chars");
+        assert_eq!((u.input_tokens, u.output_tokens, est), (Some(1_000), Some(3), true));
+        let (u, est) = fill_usage(none, 1_000, "  ");
+        assert_eq!((u.input_tokens, est), (None, false), "refused before generating: nothing to count");
+        let reported = Usage { input_tokens: Some(5), output_tokens: Some(7) };
+        assert!(!fill_usage(reported, 1_000, "text").1);
+        let input_only = Usage { input_tokens: Some(5), output_tokens: None };
+        let (u, est) = fill_usage(input_only, 1_000, "abcdefgh");
+        assert_eq!((u.input_tokens, u.output_tokens, est), (Some(5), Some(2), true));
+    }
+
+    #[test]
+    fn offline_switch_stops_only_cloud_streams() {
+        // 5.12 (CHAT-38)
+        let s = Streams::default();
+        let cloud = s.register_kind("a", "c1", true);
+        let local = s.register_kind("b", "c2", false);
+        assert_eq!(s.cancel_cloud(), 1);
+        assert!(cloud.load(Ordering::SeqCst) && !local.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
+    async fn research_can_be_stopped() {
+        // 5.12 (CHAT-21)
+        let flag = AtomicBool::new(true);
+        let r: AppResult<()> = or_stopped(&flag, async {
+            tokio::time::sleep(Duration::from_secs(30)).await;
+            Ok(())
+        })
+        .await;
+        assert!(r.unwrap_err().to_string().contains("STOPPED"));
+        let go = AtomicBool::new(false);
+        assert_eq!(or_stopped(&go, async { Ok(7) }).await.unwrap(), 7);
+    }
+
+    #[test]
+    fn oversize_messages_say_how_much_is_over() {
+        // 5.12 (CHAT-23)
+        let m = over_window_message(10_000, 6_000);
+        assert!(m.contains("10000") && m.contains("4000 over"), "{m}");
+        // 5.12 (CHAT-25): an on-the-fly summary keeps its newest lines.
+        let long: String = (0..2_000).map(|i| format!("- User asked: line {i}\n")).collect();
+        let c = cap_summary(&long);
+        assert!(c.len() <= 6_000 && c.ends_with("line 1999"));
+    }
 }

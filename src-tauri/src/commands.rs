@@ -88,8 +88,8 @@ pub fn message_versions(db: State<'_, Db>, conversation_id: String) -> AppResult
 
 /// 5.8 (N56): edit one of your messages; the app then asks for a new answer.
 #[tauri::command]
-pub fn message_edit(db: State<'_, Db>, conversation_id: String, message_id: String, content: String) -> AppResult<()> {
-    db.message_edit(&conversation_id, &message_id, &content)
+pub fn message_edit(db: State<'_, Db>, conversation_id: String, message_id: String, content: String, confirmed_removed: Option<i64>) -> AppResult<()> {
+    db.message_edit(&conversation_id, &message_id, &content, confirmed_removed)
 }
 
 /// 5.8 (N56): make an earlier answer the current one.

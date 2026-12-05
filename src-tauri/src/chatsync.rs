@@ -159,7 +159,7 @@ fn chat_url(source: &str, id: &str, sent: Option<&str>) -> String {
     if source == "claude" { format!("https://claude.ai/chat/{id}") } else { format!("https://chatgpt.com/c/{id}") }
 }
 
-fn parse_message(source: &str, i: usize, m: &Value) -> Option<InMsg> {
+fn parse_message(source: &str, m: &Value) -> Option<InMsg> {
     let role = match m["role"].as_str().or_else(|| m["sender"].as_str())? {
         "user" | "human" => "user",
         "assistant" => "assistant",
@@ -184,8 +184,29 @@ fn parse_message(source: &str, i: usize, m: &Value) -> Option<InMsg> {
     if body.trim().is_empty() {
         return None;
     }
-    let id = m["id"].as_str().map(str::trim).filter(|s| !s.is_empty()).map(|s| clip(s, 200)).unwrap_or_else(|| format!("#{i}"));
+    // 5.12 (CHAT-35): without a site id, a hash of role and text (made unique in parse_chat), never the
+    // list position, which shifts when the site adds or hides a message.
+    let id = m["id"].as_str().map(str::trim).filter(|s| !s.is_empty()).map(|s| clip(s, 200)).unwrap_or_else(|| content_id(role, &body));
     Some(InMsg { id, role: role.into(), text: clip(&body, MAX_TEXT), at: ms(&m["at"]).or_else(|| ms(&m["created"])) })
+}
+
+/// 5.12 (CHAT-35): a stable id for a message the site gave no id ("h:" + hash of role and text).
+fn content_id(role: &str, text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let d = Sha256::digest(format!("{role}\n{text}").as_bytes());
+    format!("h:{}", d.iter().take(12).map(|b| format!("{b:02x}")).collect::<String>())
+}
+
+/// Content ids repeat when the same text is sent twice ("ok"); the 2nd, 3rd... get ":2", ":3".
+fn unique_content_ids(messages: &mut [InMsg]) {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    for m in messages.iter_mut().filter(|m| m.id.starts_with("h:")) {
+        let n = seen.entry(m.id.clone()).or_insert(0);
+        *n += 1;
+        if *n > 1 {
+            m.id = format!("{}:{n}", m.id);
+        }
+    }
 }
 
 fn parse_chat(source: &str, v: &Value) -> Option<InChat> {
@@ -193,7 +214,8 @@ fn parse_chat(source: &str, v: &Value) -> Option<InChat> {
     if !valid_id(&id) {
         return None;
     }
-    let messages = v["messages"].as_array().into_iter().flatten().take(MAX_MESSAGES).enumerate().filter_map(|(i, m)| parse_message(source, i, m)).collect();
+    let mut messages: Vec<InMsg> = v["messages"].as_array().into_iter().flatten().take(MAX_MESSAGES).filter_map(|m| parse_message(source, m)).collect();
+    unique_content_ids(&mut messages);
     Some(InChat {
         title: v["title"].as_str().map(|t| clip(&t.split_whitespace().collect::<Vec<_>>().join(" "), 200)).unwrap_or_default(),
         url: v["url"].as_str().map(str::to_string),
@@ -407,13 +429,32 @@ pub fn import_db(db: &Db, source: &str, conversations: &Value, route_of: &dyn Fn
             for m in &chat.messages {
                 if let Some((mid, content, at)) = have.get(&m.id).cloned() {
                     prev_at = at;
-                    if content != m.text {
+                    // 5.12 (CHAT-35): only a real site id can mean "edited"; a position id ("#3", from
+                    // older versions) or a content id never overwrites a message.
+                    if content != m.text && !m.id.starts_with('#') && !m.id.starts_with("h:") {
                         tx.execute("UPDATE messages SET content = ?2, status = 'complete' WHERE id = ?1", params![mid, m.text])?;
                         have.insert(m.id.clone(), (mid, m.text.clone(), at));
                         report.edited += 1;
                         changed = true;
                     }
                     continue;
+                }
+                // 5.12 (CHAT-35): a message stored by an older version under its list position takes
+                // its content id instead of being added a second time.
+                if m.id.starts_with("h:") {
+                    let old: Option<(String, i64)> = tx
+                        .query_row(
+                            "SELECT id, created_at FROM messages WHERE conversation_id = ?1 AND external_id LIKE '#%' AND role = ?2 AND content = ?3 ORDER BY created_at LIMIT 1",
+                            params![cid, m.role, m.text],
+                            |r| Ok((r.get(0)?, r.get(1)?)),
+                        )
+                        .optional()?;
+                    if let Some((mid, at)) = old {
+                        tx.execute("UPDATE messages SET external_id = ?2 WHERE id = ?1", params![mid, m.id])?;
+                        have.insert(m.id.clone(), (mid, m.text.clone(), at));
+                        prev_at = at;
+                        continue;
+                    }
                 }
                 // New: the site's time, else just after the message before it (and not before now).
                 let at = m.at.unwrap_or_else(|| (prev_at + 1).max(now));
@@ -614,6 +655,23 @@ mod tests {
         assert!(msgs[2].content.ends_with("(Attached in claude.ai: map.png (image))"));
         assert_eq!(msgs[2].created_at, 1_796_119_500_000, "seconds become milliseconds");
         assert_eq!(c.updated_at, 1_796_119_520_000);
+    }
+
+    #[test]
+    fn messages_without_site_ids_survive_a_shifted_list() {
+        // 5.12 (CHAT-35): no ids; the site later hides the first message. Nothing is overwritten or duplicated.
+        let db = Db::open_in_memory().unwrap();
+        let chat = |msgs: Value| json!([{ "id": "6f1c2a0e-1111-4222-8333-944455556677", "title": "T", "messages": msgs }]);
+        let a = json!({"role": "user", "text": "first"});
+        let b = json!({"role": "assistant", "text": "ok"});
+        let c = json!({"role": "user", "text": "second"});
+        let d = json!({"role": "assistant", "text": "ok"});
+        import_db(&db, "claude", &chat(json!([a, b, c, d])), &cli).unwrap();
+        let cid = db.conversations().unwrap()[0].id.clone();
+        assert_eq!(texts(&db, &cid), vec!["first", "ok", "second", "ok"]);
+        let r = import_db(&db, "claude", &chat(json!([b, c, d, {"role": "user", "text": "third"}])), &cli).unwrap();
+        assert_eq!(r.edited, 0, "a shifted list is not an edit");
+        assert_eq!(texts(&db, &cid), vec!["first", "ok", "second", "ok", "third"]);
     }
 
     #[test]

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ModelPicker } from "../components/ModelPicker";
 import {
+  api,
   errorText,
   notifyConversationsChanged,
   notifyProjectsChanged,
@@ -113,6 +114,8 @@ function SnapshotsTab({ p }: { p: Project }) {
   const [name, setName] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
   const [withFiles, setWithFiles] = useState(true);
+  // 5.12 (CHAT-30): a snapshot is deleted only after a confirmation.
+  const [confirmSnap, setConfirmSnap] = useState<Snapshot | null>(null);
   const load = useCallback(() => {
     workspaces.snapshots(p.id).then(setSnaps).catch((e) => setMsg(errorText(e)));
   }, [p.id]);
@@ -172,7 +175,7 @@ function SnapshotsTab({ p }: { p: Project }) {
                   >
                     restore as copy
                   </button>
-                  <button className="link-btn danger-text" onClick={() => void run(() => workspaces.snapshotDelete(s.id))}>
+                  <button className="link-btn danger-text" onClick={() => setConfirmSnap(s)}>
                     delete
                   </button>
                 </td>
@@ -181,6 +184,16 @@ function SnapshotsTab({ p }: { p: Project }) {
           </tbody>
         </table>
         {snaps.length === 0 && <p className="muted small">No snapshots yet.</p>}
+        {confirmSnap && (
+          <ConfirmDialog
+            title="Delete this snapshot?"
+            body={`"${confirmSnap.name}" and its saved files are removed for good. The project itself is not changed.`}
+            confirmLabel="Delete snapshot"
+            danger
+            onConfirm={() => { const s = confirmSnap; setConfirmSnap(null); void run(() => workspaces.snapshotDelete(s.id)); }}
+            onCancel={() => setConfirmSnap(null)}
+          />
+        )}
       </div>
       <div className="card">
         <h3>Export and restore</h3>
@@ -300,12 +313,14 @@ export function ProjectsPage({ onOpenChat }: { onOpenChat: () => void }) {
 
   async function remove(proj: Project) {
     try {
+      // 5.12 (CHAT-30): its chats go with it, so open chat panes close (and stop their streams).
+      const gone = await api.conversations().then((cs) => cs.filter((c) => c.projectId === proj.id).map((c) => c.id)).catch(() => [] as string[]);
       await workspaces.projectDelete(proj.id);
       setConfirmDelete(null);
       setSelected("default");
       if (settings.activeProject === proj.id) await set("activeProject", "default");
       void notifyProjectsChanged();
-      void notifyConversationsChanged();
+      void notifyConversationsChanged({ deletedIds: gone });
     } catch (e) {
       setMsg(errorText(e));
     }

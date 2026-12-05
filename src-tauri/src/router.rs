@@ -310,9 +310,15 @@ pub fn candidates(app: &AppHandle) -> Vec<Candidate> {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .iter()
+        // 5.12 (CHAT-31): a model list older than the cache lifetime no longer proves the server is up.
+        .filter(|(_, (at, _))| at.elapsed() < gateway::MODEL_CACHE_TTL)
         .map(|(k, (_, m))| (k.clone(), m.clone()))
         .collect();
-    let has_key = |d: &providers::ProviderDef| !d.needs_key || crate::security::status(d.id).map(|s| s.stored).unwrap_or(false);
+    // 5.12 (CHAT-31): keys saved under accounts count (gateway::key_for), and a provider the last status
+    // check found not running or signed out (CLI bridges, local servers) is not available.
+    let has_key = |d: &providers::ProviderDef| {
+        (!d.needs_key || gateway::key_for(&db, d).map(|k| k.is_some()).unwrap_or(false)) && gateway::last_available(d.id) != Some(false)
+    };
     let mut out: Vec<Candidate> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
     for d in providers::active() {

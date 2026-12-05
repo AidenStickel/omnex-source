@@ -1,7 +1,8 @@
 //! Privacy Firewall (backlog 109): scans text that is about to leave the
 //! computer for sensitive data. Deterministic pattern checks only — no AI.
 
-use std::sync::OnceLock;
+use std::collections::{HashMap, HashSet};
+use std::sync::{Mutex, OnceLock};
 
 use regex::Regex;
 use serde::Serialize;
@@ -76,7 +77,44 @@ fn mask(s: &str) -> String {
 }
 
 pub fn scan(text: &str) -> Vec<Finding> {
+    scan_filtered(text, |_| false).0
+}
+
+/// 5.12 (CHAT-19): a stable key for one matched value (its hash; the value itself is never kept).
+fn hit_key(kind: &str, value: &str) -> String {
+    use sha2::{Digest, Sha256};
+    Sha256::digest(format!("{kind}:{value}").as_bytes()).iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn approved() -> &'static Mutex<HashMap<String, HashSet<String>>> {
+    static A: OnceLock<Mutex<HashMap<String, HashSet<String>>>> = OnceLock::new();
+    A.get_or_init(Default::default)
+}
+
+/// 5.12 (CHAT-19): findings in `text` the person has not already agreed to send in this conversation,
+/// plus the keys of every match (pass them to `approve` once the person agrees). Kept in memory only,
+/// so a restart asks again.
+pub fn scan_unapproved(conversation_id: &str, text: &str) -> (Vec<Finding>, Vec<String>) {
+    let ok: HashSet<String> = if conversation_id.is_empty() {
+        HashSet::new()
+    } else {
+        approved().lock().unwrap_or_else(|e| e.into_inner()).get(conversation_id).cloned().unwrap_or_default()
+    };
+    scan_filtered(text, |k| ok.contains(k))
+}
+
+/// Remembers that these matches may go to the cloud in this conversation.
+pub fn approve(conversation_id: &str, keys: &[String]) {
+    if conversation_id.is_empty() || keys.is_empty() {
+        return;
+    }
+    approved().lock().unwrap_or_else(|e| e.into_inner()).entry(conversation_id.to_string()).or_default().extend(keys.iter().cloned());
+}
+
+/// Scans `text`, skipping matches whose key `skip` accepts. Returns the findings and every key.
+fn scan_filtered(text: &str, skip: impl Fn(&str) -> bool) -> (Vec<Finding>, Vec<String>) {
     let mut out = Vec::new();
+    let mut keys = Vec::new();
     // Digits inside a card number can also look like a phone number or SSN.
     let card_spans: Vec<(usize, usize)> = rules()
         .iter()
@@ -91,11 +129,19 @@ pub fn scan(text: &str) -> Vec<Finding> {
             .filter(|m| rule.kind == "card" || !card_spans.iter().any(|&(s, e)| m.start() >= s && m.end() <= e))
             .map(|m| m.as_str())
             .collect();
-        if let Some(first) = hits.first() {
-            out.push(Finding { kind: rule.kind.into(), label: rule.label.into(), count: hits.len(), sample: mask(first) });
+        let mut fresh = Vec::new();
+        for h in hits {
+            let k = hit_key(rule.kind, h);
+            if !skip(&k) {
+                fresh.push(h);
+            }
+            keys.push(k);
+        }
+        if let Some(first) = fresh.first() {
+            out.push(Finding { kind: rule.kind.into(), label: rule.label.into(), count: fresh.len(), sample: mask(first) });
         }
     }
-    out
+    (out, keys)
 }
 
 /// Replaces every finding in `text` with a placeholder like [EMAIL].
@@ -131,6 +177,21 @@ mod tests {
     fn clean_text_and_luhn() {
         assert!(scan("Write a haiku about autumn leaves.").is_empty());
         assert!(scan("order 1234 5678 9012 3456").iter().all(|f| f.kind != "card")); // fails Luhn
+    }
+
+    #[test]
+    fn approved_matches_are_not_asked_again() {
+        let conv = "fw-test-conv";
+        let text = "About you: jane.doe@example.com";
+        let (f, keys) = scan_unapproved(conv, text);
+        assert_eq!(f.len(), 1);
+        approve(conv, &keys);
+        assert!(scan_unapproved(conv, text).0.is_empty(), "already agreed in this chat");
+        let (f2, _) = scan_unapproved(conv, "jane.doe@example.com and SSN 123-45-6789");
+        assert_eq!(f2.iter().map(|x| x.kind.as_str()).collect::<Vec<_>>(), vec!["ssn"], "new data still asks");
+        assert_eq!(scan_unapproved("other-conv", text).0.len(), 1, "consent is per conversation");
+        approve("", &keys);
+        assert_eq!(scan_unapproved("", text).0.len(), 1, "a chat without an id never remembers");
     }
 
     #[test]

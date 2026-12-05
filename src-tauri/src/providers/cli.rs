@@ -166,6 +166,35 @@ fn command(tool: Tool, bin: &Path) -> tokio::process::Command {
     c
 }
 
+/// 5.12 (CHAT-18): an npm install of a CLI (codex.cmd, gemini.cmd) runs node under cmd.exe, and killing
+/// the direct child leaves node running (and spending plan usage). This ends the whole process tree:
+/// on Stop, on the idle timeout, and when the turn is dropped before the CLI exits.
+struct TreeKill(Option<u32>);
+
+impl TreeKill {
+    fn kill_now(&mut self) {
+        #[cfg(windows)]
+        if let Some(pid) = self.0.take() {
+            use std::os::windows::process::CommandExt;
+            let _ = std::process::Command::new("taskkill")
+                .args(["/T", "/F", "/PID", &pid.to_string()])
+                .creation_flags(0x0800_0000)
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .status();
+        }
+        #[cfg(not(windows))]
+        let _ = self.0;
+        self.0 = None;
+    }
+}
+
+impl Drop for TreeKill {
+    fn drop(&mut self) {
+        self.kill_now();
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Auth {
     NotInstalled,
@@ -225,8 +254,12 @@ pub fn models(tool: Tool) -> Vec<ModelInfo> {
         Tool::Codex => vec![m("default", "ChatGPT/Codex · plan default", 128_000)],
         Tool::Gemini => vec![
             m("default", "Gemini · account default", 1_000_000),
+            // 5.12 (CHAT-36): the current models of the price catalog; 2.5 Pro stays for older CLI versions.
+            m("gemini-4-neon", "Gemini 4 Neon (account)", 1_000_000),
+            m("gemini-4-carbon", "Gemini 4 Carbon (account)", 1_000_000),
+            m("gemini-4-argon", "Gemini 4 Argon (account)", 1_000_000),
+            m("gemini-3.8-flash", "Gemini 3.8 Flash (account)", 1_000_000),
             m("gemini-2.5-pro", "Gemini 2.5 Pro (account)", 1_000_000),
-            m("gemini-2.5-flash", "Gemini 2.5 Flash (account)", 1_000_000),
         ],
     }
 }
@@ -303,6 +336,15 @@ fn temp_images(images: &[&ImagePart]) -> TempImages {
     TempImages(files)
 }
 
+/// 5.12 (CHAT-06): a long system prompt (deep research, big memories or knowledge) would pass the
+/// Windows command-line limit (32,767 characters), so only a short one goes on the command line;
+/// a long one goes into the stdin transcript instead.
+pub const SYSTEM_ARG_MAX: usize = 8_000;
+
+pub fn system_in_args(req: &ChatRequest) -> bool {
+    req.system.as_ref().is_some_and(|s| s.chars().count() <= SYSTEM_ARG_MAX)
+}
+
 pub fn args(tool: Tool, req: &ChatRequest) -> Vec<String> {
     let mut a: Vec<String> = Vec::new();
     match tool {
@@ -334,7 +376,7 @@ pub fn args(tool: Tool, req: &ChatRequest) -> Vec<String> {
                 a.push("--model".into());
                 a.push(req.model.clone());
             }
-            if let Some(sys) = &req.system {
+            if let Some(sys) = req.system.as_ref().filter(|_| system_in_args(req)) {
                 a.push("--append-system-prompt".into());
                 a.push(sys.clone());
             }
@@ -625,9 +667,10 @@ pub async fn stream_chat(
     }
     c.args(a).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
     let mut child = c.spawn().map_err(|e| ProviderError::Transient(format!("Couldn't start {}: {e}", bin.display())))?;
+    let mut tree = TreeKill(child.id());
 
-    // Prompt over stdin (Claude: system prompt goes via --append-system-prompt).
-    let text = transcript(req, tool != Tool::Claude);
+    // Prompt over stdin (Claude: a short system prompt goes via --append-system-prompt).
+    let text = transcript(req, tool != Tool::Claude || !system_in_args(req));
     let prompt = if tool == Tool::Claude && !pics.is_empty() { claude_stream_input(&pics, &text) } else { text };
     if let Some(mut stdin) = child.stdin.take() {
         let _ = stdin.write_all(prompt.as_bytes()).await; // a closed pipe is reported via exit status
@@ -652,6 +695,7 @@ pub async fn stream_chat(
     const TICK: Duration = Duration::from_millis(200);
     loop {
         if cancel.load(Ordering::SeqCst) {
+            tree.kill_now();
             let _ = child.kill().await;
             return Ok(Outcome { finish: Finish::Cancelled, usage: Usage::default() });
         }
@@ -659,6 +703,7 @@ pub async fn stream_chat(
             Err(_) => {
                 idle += TICK;
                 if idle >= Duration::from_secs(240) {
+                    tree.kill_now();
                     let _ = child.kill().await;
                     return Err(ProviderError::Transient("No output from the CLI for 4 minutes.".into()));
                 }
@@ -676,6 +721,7 @@ pub async fn stream_chat(
         }
     }
     let status = child.wait().await.map_err(|e| ProviderError::Transient(e.to_string()))?;
+    tree.0 = None; // exited by itself
     let stderr_text: String = err_task.await.unwrap_or_default();
     let tail: String = stderr_text.trim().lines().rev().take(4).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join(" ");
 
@@ -890,6 +936,18 @@ mod tests {
         r.session = Some(CliSession { id: "abc".into(), resume: true });
         let j2 = args(Tool::Claude, &r).join(" ");
         assert!(j2.contains("--resume abc") && !j2.contains("--no-session-persistence"));
+    }
+
+    #[test]
+    fn long_system_prompt_stays_off_the_command_line() {
+        let mut r = req("default", 1);
+        r.system = Some("x".repeat(SYSTEM_ARG_MAX + 1));
+        let a = args(Tool::Claude, &r);
+        assert!(!a.contains(&"--append-system-prompt".to_string()));
+        assert!(a.iter().map(|x| x.len()).sum::<usize>() < 2_000, "argv stays small");
+        assert!(transcript(&r, !system_in_args(&r)).starts_with("<instructions>
+"), "it goes over stdin");
+        assert!(system_in_args(&req("default", 1)), "short prompts keep the flag");
     }
 
     #[test]

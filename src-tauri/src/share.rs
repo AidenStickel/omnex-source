@@ -18,11 +18,24 @@ pub struct SharedMessage {
 }
 
 /// A short stable id for a shared link, so opening it twice doesn't import it twice.
+/// 5.12 (CHAT-34): SHA-256 of the whole link payload (stable across Rust releases; two chats that
+/// start the same way no longer collide).
 pub fn link_key(link_hash: &str) -> String {
-    use std::hash::{Hash, Hasher};
-    let mut h = std::collections::hash_map::DefaultHasher::new();
-    link_hash.hash(&mut h);
-    format!("shared:{:016x}", h.finish())
+    use sha2::{Digest, Sha256};
+    let d = Sha256::digest(link_hash.as_bytes());
+    format!("shared:{}", d.iter().take(16).map(|b| format!("{b:02x}")).collect::<String>())
+}
+
+/// 5.12 (CHAT-33): what the privacy firewall finds in a chat before it is packed into a public link.
+#[tauri::command]
+pub fn share_scan(texts: Vec<String>) -> Vec<crate::firewall::Finding> {
+    crate::firewall::scan(&texts.join("\n"))
+}
+
+/// 5.12 (CHAT-33): the same texts with every finding replaced by a placeholder like [EMAIL].
+#[tauri::command]
+pub fn share_redact(texts: Vec<String>) -> Vec<String> {
+    texts.iter().map(|t| crate::firewall::redact(t)).collect()
 }
 
 /// Imports a shared chat (already unpacked by the app) as a new conversation.
@@ -53,5 +66,15 @@ mod tests {
         assert_eq!(super::link_key("abc"), super::link_key("abc"));
         assert_ne!(super::link_key("abc"), super::link_key("abd"));
         assert!(super::link_key("x").starts_with("shared:"));
+        // 5.12 (CHAT-34): links that share a long opening are still different chats.
+        let a = "x".repeat(400);
+        assert_ne!(super::link_key(&format!("{a}tail-one")), super::link_key(&format!("{a}tail-two")));
+        assert_eq!(super::link_key("abc"), "shared:ba7816bf8f01cfea414140de5dae2223", "stable (SHA-256)");
+    }
+
+    #[test]
+    fn shares_are_scanned_and_redacted() {
+        assert_eq!(super::share_scan(vec!["hi".into(), "mail jane.doe@example.com".into()]).len(), 1);
+        assert_eq!(super::share_redact(vec!["mail jane.doe@example.com".into()]), vec!["mail [EMAIL]".to_string()]);
     }
 }

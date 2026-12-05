@@ -46,6 +46,8 @@ rcgen = { version = "0.13", default-features = false, features = ["ring", "pem"]
 pdf-extract = "0.9"
 calamine = "0.31"
 xcap = "0.7"
+# 5.12 (CHAT-29): shrink big PNG attachments for Claude (already in the tree through xcap; PNG only).
+image = { version = "0.25", default-features = false, features = ["png"] }
 
 [profile.release]
 codegen-units = 1

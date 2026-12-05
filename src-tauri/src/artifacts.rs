@@ -15,6 +15,11 @@ static STORE: Mutex<Store> = Mutex::new(None);
 /// What the frame may do: inline scripts and styles of the artifact itself, data: images and fonts. Nothing else.
 pub const POLICY: &str = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'";
 
+/// 5.12 (CHAT-27): CSP's connect-src doesn't cover WebRTC, so a page could still reach the network through
+/// ICE (a STUN server name carries data). This runs before any artifact or runner code: the WebRTC
+/// constructors are removed and child frames (which would bring fresh ones) can't be reached from script.
+pub const NO_WEBRTC: &str = "<script>(function(){var w=window;['RTCPeerConnection','webkitRTCPeerConnection','mozRTCPeerConnection','RTCDataChannel','RTCRtpSender','RTCRtpReceiver','RTCRtpTransceiver','RTCIceCandidate','RTCSessionDescription','RTCDtlsTransport','RTCIceTransport','RTCSctpTransport'].forEach(function(k){try{Object.defineProperty(w,k,{value:undefined,writable:false,configurable:false})}catch(e){}});[w.HTMLIFrameElement,w.HTMLFrameElement,w.HTMLObjectElement].forEach(function(C){if(!C)return;['contentWindow','contentDocument'].forEach(function(p){try{Object.defineProperty(C.prototype,p,{get:function(){return null},configurable:false})}catch(e){}})});try{Object.defineProperty(w,'frames',{get:function(){return w},configurable:false})}catch(e){}})();</script>";
+
 /// 5.9 (AI-powered artifacts): `window.omnex` inside every artifact. ask(prompt) asks the chat's AI
 /// (the person allows it once per artifact), get(key) / set(key, value) keep the artifact's own data.
 /// Everything goes through postMessage to the Omnex window, which checks the sender and asks first.
@@ -30,7 +35,7 @@ pub fn page(lang: &str, code: &str) -> String {
     } else {
         code.to_string()
     };
-    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{BRIDGE}<style>body{{margin:0;padding:16px;font-family:system-ui,sans-serif;background:#fff;color:#111}}</style></head><body>{body}</body></html>")
+    format!("<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">{NO_WEBRTC}{BRIDGE}<style>body{{margin:0;padding:16px;font-family:system-ui,sans-serif;background:#fff;color:#111}}</style></head><body>{body}</body></html>")
 }
 
 /// Puts the bridge first inside a full page's <head> (or before everything when it has none).
@@ -39,9 +44,9 @@ fn with_bridge(code: &str) -> String {
     if let Some(i) = lower.find("<head")
         && let Some(end) = lower[i..].find('>') {
             let at = i + end + 1;
-            return format!("{}{BRIDGE}{}", &code[..at], &code[at..]);
+            return format!("{}{NO_WEBRTC}{BRIDGE}{}", &code[..at], &code[at..]);
         }
-    format!("{BRIDGE}{code}")
+    format!("{NO_WEBRTC}{BRIDGE}{code}")
 }
 
 // ---------- 5.9: AI-powered artifacts ----------
@@ -90,7 +95,7 @@ pub fn artifact_data_set(app: tauri::AppHandle, app_key: String, key: String, va
 
 /// One question from an artifact to the chat's AI (the app asks the person first).
 #[tauri::command]
-pub async fn artifact_ask(app: tauri::AppHandle, provider_id: String, model: String, prompt: String, system: Option<String>) -> AppResult<String> {
+pub async fn artifact_ask(app: tauri::AppHandle, provider_id: String, model: String, prompt: String, system: Option<String>, conversation_id: Option<String>) -> AppResult<String> {
     if prompt.trim().is_empty() || prompt.len() > 50_000 {
         return Err(AppError::Invalid("The question is empty or too long.".into()));
     }
@@ -99,7 +104,8 @@ pub async fn artifact_ask(app: tauri::AppHandle, provider_id: String, model: Str
         Some(s) => format!("{base}\n\nThe app's instructions:\n{}", s.chars().take(4000).collect::<String>()),
         None => base.to_string(),
     };
-    let (text, _) = crate::gateway::one_shot(&app, "", &provider_id, &model, &sys, &prompt, false).await?;
+    // 5.12 (CHAT-04): the chat's id, so an offline-only project keeps this on local models.
+    let (text, _) = crate::gateway::one_shot(&app, conversation_id.as_deref().unwrap_or(""), &provider_id, &model, &sys, &prompt, false).await?;
     Ok(text.trim().to_string())
 }
 
@@ -128,6 +134,11 @@ pub const RUNNER_POLICY: &str = "default-src 'none'; script-src 'unsafe-inline' 
 
 const RUNNER_PAGE: &str = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Omnex code runner</title></head><body><script src=\"runner.js\"></script></body></html>";
 
+/// The runner page with WebRTC removed before runner.js loads (5.12, CHAT-27).
+fn runner_page() -> String {
+    RUNNER_PAGE.replacen("<title>", &format!("{NO_WEBRTC}<title>"), 1)
+}
+
 /// The runner bundle (public/runner.js): from the app's built assets, or the source tree in development.
 fn runner_js<R: tauri::Runtime>(app: &tauri::AppHandle<R>) -> Option<Vec<u8>> {
     if let Some(a) = app.asset_resolver().get("runner.js".into()) {
@@ -151,7 +162,7 @@ fn respond(status: u16, mime: &str, policy: &str, body: Vec<u8>) -> tauri::http:
 /// Routes the protocol: `/runner/` (page), `/runner/runner.js` (bundle), else an artifact.
 pub fn route<R: tauri::Runtime>(app: &tauri::AppHandle<R>, path: &str) -> tauri::http::Response<Cow<'static, [u8]>> {
     match path.split('?').next().unwrap_or("") {
-        "/runner" | "/runner/" => respond(200, "text/html; charset=utf-8", RUNNER_POLICY, RUNNER_PAGE.as_bytes().to_vec()),
+        "/runner" | "/runner/" => respond(200, "text/html; charset=utf-8", RUNNER_POLICY, runner_page().into_bytes()),
         "/runner/runner.js" => match runner_js(app) {
             Some(js) => respond(200, "text/javascript; charset=utf-8", RUNNER_POLICY, js),
             None => respond(404, "text/javascript", RUNNER_POLICY, b"window.parent.postMessage({type:'missing'},'*')".to_vec()),
@@ -181,6 +192,16 @@ pub fn serve(path: &str) -> tauri::http::Response<Cow<'static, [u8]>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn webrtc_is_removed_before_any_page_code() {
+        // 5.12 (CHAT-27)
+        for p in [page("html", "<script>new RTCPeerConnection()</script>"), page("html", "<html><head><title>x</title></head><body></body></html>"), runner_page()] {
+            let guard = p.find("RTCPeerConnection'").expect("guard present");
+            let code = p.find("<script>new RTCPeerConnection").or_else(|| p.find("<title>")).or_else(|| p.find("runner.js")).unwrap();
+            assert!(guard < code, "{p}");
+        }
+    }
 
     #[test]
     fn wraps_svg_and_fragments_and_keeps_full_pages() {

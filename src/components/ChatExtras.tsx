@@ -53,11 +53,23 @@ export function ChatImage(props: { path: string; alt: string }) {
   const kind = imageSource(props.path);
   const [src, setSrc] = useState<string | null>(kind === "data" ? props.path : null);
   const [err, setErr] = useState<string | null>(null);
+  // 5.12 (CHAT-05): a web picture in an answer loads only when you click it. An answer shaped by a
+  // prompt injection could otherwise put chat data in the image address and have Omnex fetch it.
+  const [load, setLoad] = useState(false);
   useEffect(() => {
-    if (kind === "data") return;
+    if (kind === "data" || (kind === "web" && !load)) return;
     setErr(null);
     invoke<string>(kind === "web" ? "image_fetch" : "image_read", kind === "web" ? { url: props.path } : { path: props.path }).then(setSrc).catch((e) => setErr(errorText(e)));
-  }, [props.path, kind]);
+  }, [props.path, kind, load]);
+  if (kind === "web" && !load && !src) {
+    let host = props.path;
+    try { host = new URL(props.path).host; } catch { /* keep the address */ }
+    return (
+      <span className="chat-image-missing small muted" title={props.path}>
+        🖼 {props.alt || "Web image"} <button className="link-btn" onClick={() => setLoad(true)} title={"Omnex fetches it from " + host}>Load image from {host}</button>
+      </span>
+    );
+  }
   if (err) return <span className="chat-image-missing small muted" title={props.path}>🖼 {props.alt || "Image"}: {err}{kind === "web" && <> <button className="link-btn" onClick={() => openLink(props.path)}>Open in browser</button></>}</span>;
   return src ? (
     <button className="chat-image-btn" onClick={() => openLightbox(src, props.alt)} title={props.alt ? `${props.alt} (click to enlarge)` : "Click to enlarge"}>
@@ -137,7 +149,7 @@ export function ArtifactPanel(props: { artifacts: Artifact[]; openKey: string; c
         invoke("artifact_data_set", { appKey: key, key: String(args.key ?? ""), value: args.value ?? null }).then(() => reply(true)).catch((x) => reply(null, errorText(x)));
       } else if (d.op === "ask") {
         const ask = () =>
-          invoke<string>("artifact_ask", { providerId: props.providerId, model: props.model, prompt: String(args.prompt ?? ""), system: args.system || null })
+          invoke<string>("artifact_ask", { providerId: props.providerId, model: props.model, prompt: String(args.prompt ?? ""), system: args.system || null, conversationId: props.conversationId || null })
             .then((t) => reply(t))
             .catch((x) => reply(null, errorText(x)));
         if (allowed.current.has(key)) return void ask();
@@ -148,7 +160,7 @@ export function ArtifactPanel(props: { artifacts: Artifact[]; openKey: string; c
     };
     window.addEventListener("message", onMsg);
     return () => window.removeEventListener("message", onMsg);
-  }, [key, props.providerId, props.model]);
+  }, [key, props.providerId, props.model, props.conversationId]);
   if (!a) return null;
   return (
     <aside className="side-panel artifact-panel" aria-label="Artifact preview">

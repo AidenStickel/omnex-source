@@ -6,7 +6,8 @@ import { formatUsd, type Preflight } from "../lib/api";
 export function PrivacyDialog(props: {
   preflight: Preflight;
   onCancel: () => void;
-  onRedact: () => void;
+  /** Absent for Retry (5.12, CHAT-02): Redact changes only a new message, and Retry has none. */
+  onRedact?: () => void;
   onAllow: () => void;
   /** 5.9 (N91): send it to a local model on this PC instead. */
   onLocal?: () => void;
@@ -40,7 +41,9 @@ export function PrivacyDialog(props: {
           {p.context.images > 0 && `, ${p.context.images} image(s)`} · ~{p.estInputTokens.toLocaleString()} tokens ·{" "}
           {p.priceKnown ? `~${formatUsd(p.estCostUsd)}` : "price unknown"}.
           <br />
-          "Redact" replaces matches in your new message with placeholders like [EMAIL]. Earlier messages are not changed.
+          {props.onRedact
+            ? '"Redact" replaces matches in your new message with placeholders like [EMAIL]. Earlier messages are not changed.'
+            : "Retry sends the conversation as it is; there is no new message to redact."}
         </p>
         <div className="modal-actions">
           <button ref={cancelRef} className="btn" onClick={props.onCancel}>
@@ -51,9 +54,11 @@ export function PrivacyDialog(props: {
               Use a local model
             </button>
           )}
-          <button className="btn" onClick={props.onRedact}>
-            Redact and send
-          </button>
+          {props.onRedact && (
+            <button className="btn" onClick={props.onRedact}>
+              Redact and send
+            </button>
+          )}
           <button className="btn btn-danger" onClick={props.onAllow}>
             Send anyway
           </button>

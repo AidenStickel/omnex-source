@@ -72,12 +72,18 @@ export function useProviders() {
 
 export const KIND_LABEL: Record<string, string> = { mock: "Test", local: "Local", cloud: "Cloud" };
 
-/** 5.9 (N91): the first local model that is running (for messages the privacy firewall flags). */
+/** 5.12 (CHAT-32): embedding and reranker models can't chat (pure). */
+export function isEmbeddingModel(id: string): boolean {
+  return /embed|minilm|\bbge\b|bge-|e5-|gte-|rerank|nomic-bert/i.test(id);
+}
+
+/** 5.9 (N91): the first local model that is running (for messages the privacy firewall flags).
+ *  5.12 (CHAT-32): statuses are checked again (a server may have stopped) and only chat models count. */
 export async function firstLocalModel(): Promise<{ providerId: string; model: string } | null> {
-  const list = statusCache ?? (await refreshProviders().catch(() => [] as ProviderStatus[]));
+  const list = await refreshProviders().catch(() => statusCache ?? ([] as ProviderStatus[]));
   for (const p of list.filter((s) => s.kind === "local" && s.available)) {
-    const models = await loadModels(p.id).catch(() => [] as ModelInfo[]);
-    const m = models.find((x) => !x.cloud);
+    const models = await loadModels(p.id, true).catch(() => [] as ModelInfo[]);
+    const m = models.find((x) => !x.cloud && !isEmbeddingModel(x.id));
     if (m) return { providerId: p.id, model: m.id };
   }
   return null;
