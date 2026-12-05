@@ -1,14 +1,14 @@
-# STATUS (generated 2026-12-05 03:06 by scripts/handoff-status.ps1 - do not edit by hand)
+# STATUS (generated 2026-12-05 03:30 by scripts/handoff-status.ps1 - do not edit by hand)
 
-**Version 5.11.1 is NOT published yet** (live feed: 5.11.0 (windows-x86_64, darwin-aarch64, darwin-x86_64)).
+Version 5.11.1 is published.
 
 | Item | Value |
 |---|---|
-| Branch / HEAD | main / 024f0e4 5.11.1: guided extension install; test copies never re-register the browser helper |
+| Branch / HEAD | main / 12b91cf Handoff: 5.11.1 published on every platform, Windows first |
 | Sync with origin | ## main...origin/main [ahead 1] |
 | Source version (package.json) | 5.11.1 |
-| Published version (live feed) | 5.11.0 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
-| Signed Windows installer built for 5.11.1 | no |
+| Published version (live feed) | 5.11.1 (windows-x86_64, darwin-aarch64, darwin-x86_64) |
+| Signed Windows installer built for 5.11.1 | yes (N:\CodingStuff\omnex-build\5.11.1\src-tauri\target\release\bundle\nsis\Omnex_5.11.1_x64-setup.exe) |
 | Newest tags | v5.11.1, v5.11.0, v5.10.1, v5.10.0, v5.9.0, v5.8.5 |
 | Sync server | OK (200) at https://desktop-o4rslts.tail8b74d9.ts.net |
 | Docker containers running | 11 |
@@ -25,6 +25,8 @@
 ```
 
 ## Last commits
+- 12b91cf 2026-12-05 Handoff: 5.11.1 published on every platform, Windows first
+- d5b20c7 2026-12-05 STATUS: 5.11.0 published (5.11.1 built, waiting for the OK)
 - 024f0e4 2026-12-05 5.11.1: guided extension install; test copies never re-register the browser helper
 - e5ca340 2026-12-05 5.11.0 Mac: find the selfhost folder without Path (macOS splits only on '/')
 - 2bf1acc 2026-12-05 5.11.0: Omnex in Chrome
@@ -35,8 +37,6 @@
 - b97e9f7 2026-12-05 Merge 5.11 live sync: Claude and ChatGPT chats and Code sessions into Omnex
 - a6f187a 2026-12-05 5.11 live sync: Claude and ChatGPT chats and Code sessions into Omnex
 - bfab1ac 2026-12-05 5.11: the Omnex browser extension, protocol matched, bundled; page layouts, feature ideas and Server designs
-- e97a0a8 2026-12-05 5.11: Codex browser-tools override uses TOML single quotes (survives the npm .cmd shim)
-- 5e7775d 2026-12-05 5.11 (work in progress): Omnex side of the browser extension, Browser page, Refresh button
 
 ## Resume
 Read CLAUDE.md, PROJECT_CONTEXT.md (Resume here), the newest DEVELOPMENT_LOG.md entry and docs/roadmap.json.
