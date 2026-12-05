@@ -4,7 +4,7 @@ Owner request (2026-12-05): "an actual Omnex chrome extension so that omnex can 
 
 ## Intent
 
-Claude or ChatGPT, running through Omnex, does tasks in the owner's real browser with the owner's sign-ins. Any part of Omnex can hand it a task: AI Chat, Code sessions, Automation and the phone. It matches Claude in Chrome (side panel, tab group, approvals, shortcuts, recording, schedules, developer tools) and adds more: many background tasks, chained shortcuts, page watching, page and writing tools, saving into Omnex, browsing memory, AI history search, voice, and purchases after an OK.
+Claude or ChatGPT, running through Omnex, does tasks in the owner's real browser with the owner's sign-ins. Tasks start from the Browser page, AI Chat, the side panel, Browser schedules and the phone; Code sessions get browser tools (MCP) instead of tasks. (5.12: Automation has no Chrome task kind yet.) It matches Claude in Chrome (side panel, tab group, approvals, shortcuts, recording, schedules, developer tools) and adds more: many background tasks, chained shortcuts, page watching, page and writing tools, saving into Omnex, browsing memory, AI history search, voice, and purchases after an OK.
 
 ## Goals, non-goals, anti-goals
 
@@ -33,8 +33,8 @@ Browser: Omnex extension (MV3)        Omnex desktop app (Rust)
                                                             └─ omnex.exe --chrome-mcp (stdio MCP for Claude Code / Codex)
 ```
 
-- One local server inside Omnex on 127.0.0.1:47319. Clients: the native host relay (authenticates with the host token in `<data>/chrome/host-token`), the extension in WebSocket mode (paired token + Origin check), and the MCP relay (host token).
-- The agent loop runs in Rust, so phone, Automation and Code tasks run with no Omnex window open.
+- One local server inside Omnex on 127.0.0.1:47319. Clients: the native host relay (authenticates with the host token in the bridge file: `%LOCALAPPDATA%Omnexchrome-bridge.json` on Windows, `~/Library/Application Support/Omnex/chrome-bridge.json` on macOS, `~/.config/Omnex/chrome-bridge.json` on Linux; the newest running copy writes it), the extension in WebSocket mode (paired token + Origin check), and the MCP relay (host token).
+- The agent loop runs in Rust, so phone and scheduled tasks run with no Omnex window open.
 - The extension is the hands and eyes: tabs, the "Omnex" tab group, page reading, actions through chrome.debugger (trusted input), screenshots, console and network buffers, history search, recording, highlights, writing help, voice capture, text to speech.
 
 ## Protocol (JSON; identical over native messaging and WebSocket)
@@ -83,19 +83,19 @@ Safety, independent of the AI:
 - Purchases (`buy`): the approval card shows item, total and the card's last four digits read from the page; after the OK the click happens.
 - Sign-in (`signin`): three methods, chosen in settings: the owner signs in and presses Continue; Chrome's password manager (Omnex focuses the field, the owner picks the saved login); a password manager extension (same, with its shortcut named). The AI never sees or types a password.
 - Blocked until allowed one by one: banks, payments and crypto; health portals; government and ID; adult and pirated. A built-in host list plus keywords; `sites.allow` adds a host.
-- 60 steps per task at most; a stuck page (same page three times) stops with a question.
+- 60 steps per task at most; a stuck page (the same page text five reads in a row) stops with a question.
 
 Approvals reach the extension's panel, Omnex's Inbox and the phone.
 
 ## Everything else
 
 - Shortcuts and recordings: recorded steps (click/type/navigate with labels, not coordinates), edited in the panel, saved in Omnex, run as a task with the steps as a plan, chained by listing shortcuts.
-- Schedules: Automation's scheduled prompts gain a "Chrome task" kind; Omnex opens the browser when no extension is connected and waits up to 60 s.
+- Schedules: Browser → Schedules & watching (and the side panel's Schedule view) hold browser schedules; Omnex opens the browser that connected last when no extension is connected and waits up to 60 s. (Automation's "Chrome task" kind was not built.)
 - Page watching: a URL, an optional CSS selector, an interval; Omnex reads the page text in a background tab of the group, compares a hash, and notifies (Inbox, phone) with the change.
 - Code sessions: `omnex.exe --chrome-mcp` is a stdio MCP server with tools chrome_tabs, chrome_open, chrome_navigate, chrome_read, chrome_act, chrome_screenshot, chrome_console, chrome_network, chrome_eval. Claude Code gets it through `--mcp-config`; Codex through `-c mcp_servers.omnex_chrome.command=...`. It is a connector in the environment's Skills and connectors panel, on by default.
 - Phone: link endpoint `/v1/chrome` (list, start, decide, stop); a Chrome tasks screen in the app.
 - Page tools, writing help, saving, highlights, browsing memory (opt-in, off by default), AI history search, voice (push-to-talk, talk and hear back, or off) as in the protocol.
-- Install from Omnex: Settings → Chrome extension shows Install: Omnex copies the extension to `<data>/chrome/extension`, opens the browser's extensions page, and walks the owner through Developer mode → Load unpacked; then it registers the native host for every installed browser. Each Omnex update refreshes the folder and the extension reloads itself.
+- Install from Omnex: Browser → Setup shows Install: Omnex copies the extension to `<data>/chrome/extension`, shows the folder, and walks the owner through Developer mode → Load unpacked; then it registers the native host for every installed browser. Each Omnex update refreshes the folder (by a hash of its files, stamped in `omnex-build.txt`) and the extension reloads itself.
 - Code page: its start screen takes the AI Chat look (hex logo, "<time of day>, <name>", "What should we work on today?", the same composer style).
 
 ## Left to the builder
