@@ -54,6 +54,22 @@ pub fn studio_read(db: State<'_, Db>, folder: String, relative: String) -> AppRe
     let r=root(&db,&folder)?; let text=read(&file(&r,&relative,true)?)?;
     Ok(json!({"sha":hash(text.as_bytes()),"text":text}))
 }
+/// 5.12: ends a process and its children (Windows: taskkill /T; elsewhere its direct children first).
+async fn kill_tree(pid: u32) {
+    #[cfg(windows)]
+    let mut k = { let mut k=tokio::process::Command::new("taskkill"); k.args(["/T","/F","/PID",&pid.to_string()]); k.creation_flags(0x0800_0000); k };
+    #[cfg(not(windows))]
+    let mut k = { let mut k=tokio::process::Command::new("pkill"); k.args(["-KILL","-P",&pid.to_string()]); k };
+    k.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    let _=k.status().await;
+}
+
+/// 5.12: a file saved from the editor keeps its Windows (CRLF) line endings: the editor box turns
+/// them into LF, so they are put back when the file on disk used CRLF.
+fn keep_line_endings(old: &str, new: String) -> String {
+    if old.contains("\r\n") && !new.contains('\r') { new.replace('\n', "\r\n") } else { new }
+}
+
 async fn process(program: &str, args: &[String], cwd: &Path) -> AppResult<Value> {
     let mut c=tokio::process::Command::new(program);
     c.args(args).current_dir(cwd).kill_on_drop(true).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped());
@@ -71,7 +87,12 @@ async fn process(program: &str, args: &[String], cwd: &Path) -> AppResult<Value>
         Ok(result) => { let (mut out,mut error,status)=result?; let truncated=out.len()>OUTPUT_LIMIT as usize || error.len()>OUTPUT_LIMIT as usize;
             out.truncate(OUTPUT_LIMIT as usize);error.truncate(OUTPUT_LIMIT as usize);
             Ok(json!({"code":status.code(),"success":status.success(),"stdout":String::from_utf8_lossy(&out),"stderr":String::from_utf8_lossy(&error),"truncated":truncated})) }
-        Err(_) => { let _=child.kill().await; Err(err("Command exceeded 90 seconds and was stopped. Check whether it started separate background processes.")) }
+        Err(_) => {
+            // 5.12: end everything the command started (a dev server's children too), not only the shell.
+            if let Some(pid)=child.id() { kill_tree(pid).await; }
+            let _=child.kill().await;
+            Err(err("Command exceeded 90 seconds and was stopped, with everything it started. Long-running commands such as dev servers belong in the Code page's Run panel."))
+        }
     }
 }
 async fn git(cwd: &Path, args: &[&str]) -> AppResult<Value> {
@@ -107,6 +128,7 @@ pub async fn studio_propose(app: tauri::AppHandle, mut change: Change) -> AppRes
             let p=file(&r,&change.relative,false)?;
             check_unchanged(&p,&change.expected_sha)?;
             let old=if p.exists() {read(&p)?} else {String::new()};
+            change.content=keep_line_endings(&old,std::mem::take(&mut change.content));
             json!({"before":old,"after":change.content,"path":change.relative})
         }
         "command" | "test" => { if change.content.trim().is_empty() || change.content.len()>8000 {return Err(err("Enter a command up to 8,000 characters."));} json!({"command":change.content,"cwd":r}) }
@@ -196,6 +218,13 @@ pub fn studio_preview(url: String, app: tauri::AppHandle) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn crlf_files_keep_their_line_endings() {
+        assert_eq!(keep_line_endings("a\r\nb\r\n", "a\nB\n".into()), "a\r\nB\r\n");
+        assert_eq!(keep_line_endings("a\nb\n", "a\nB\n".into()), "a\nB\n");
+        assert_eq!(keep_line_endings("", "new\n".into()), "new\n");
+        assert_eq!(keep_line_endings("a\r\n", "x\r\ny\n".into()), "x\r\ny\n", "mixed text is left as typed");
+    }
     #[test]
     fn files_cannot_escape_repository_or_edit_git_metadata() {
         let r=std::env::temp_dir().join(format!("omnex-studio-{}",new_id()));std::fs::create_dir_all(&r).unwrap();

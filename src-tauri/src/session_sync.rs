@@ -138,6 +138,24 @@ fn sandbox_marker() -> String {
 /// Finds session files. The folder is the session's working directory
 /// (read from the file), falling back to the storage folder name.
 pub fn discover() -> Vec<SessionFile> {
+    let sandbox = sandbox_marker();
+    list_files()
+        .into_iter()
+        .filter_map(|mut f| {
+            if std::fs::metadata(&f.path).map(|m| m.len()).unwrap_or(0) > MAX_FILE_BYTES {
+                return None;
+            }
+            f.folder = cwd_of(&f);
+            if f.folder.to_lowercase().starts_with(&sandbox) {
+                return None; // Omnex's own bridge sessions
+            }
+            Some(f)
+        })
+        .collect()
+}
+
+/// Session files without reading them (5.12: cheap; callers read only what they need).
+fn list_files() -> Vec<SessionFile> {
     let Some(h) = home() else { return vec![] };
     let mut out = Vec::new();
     let mut files = Vec::new();
@@ -151,21 +169,48 @@ pub fn discover() -> Vec<SessionFile> {
         let sid = p.file_stem().and_then(|s| s.to_str()).unwrap_or("").to_string();
         out.push(SessionFile { tool: "codex", session_id: sid, folder: String::new(), path: p });
     }
-    let sandbox = sandbox_marker();
-    out.into_iter()
-        .filter_map(|mut f| {
-            if std::fs::metadata(&f.path).map(|m| m.len()).unwrap_or(0) > MAX_FILE_BYTES {
-                return None;
-            }
-            let head = read_head(&f.path);
-            let (cwd, _) = if f.tool == "codex" { parse_codex(&head) } else { parse_claude(&head) };
-            f.folder = cwd.unwrap_or_else(|| f.path.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str()).unwrap_or("unknown").to_string());
-            if f.folder.to_lowercase().starts_with(&sandbox) {
-                return None; // Omnex's own bridge sessions
-            }
-            Some(f)
-        })
-        .collect()
+    out
+}
+
+/// 5.12: a session file's working folder never changes, so it is read from the file's start once and
+/// remembered (the 30-second loop no longer reads 64 KB of every session file each time).
+fn cwd_of(f: &SessionFile) -> String {
+    static CACHE: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<PathBuf, String>>> = std::sync::LazyLock::new(Default::default);
+    if let Some(c) = CACHE.lock().unwrap_or_else(|e| e.into_inner()).get(&f.path) {
+        return c.clone();
+    }
+    let head = read_head(&f.path);
+    let (cwd, _) = if f.tool == "codex" { parse_codex(&head) } else { parse_claude(&head) };
+    let Some(cwd) = cwd else {
+        // Not known yet (a brand-new file): try again next time.
+        return f.path.parent().and_then(|p| p.file_name()).and_then(|n| n.to_str()).unwrap_or("unknown").to_string();
+    };
+    CACHE.lock().unwrap_or_else(|e| e.into_inner()).insert(f.path.clone(), cwd.clone());
+    cwd
+}
+
+fn mtime_ms(p: &Path) -> Option<i64> {
+    std::fs::metadata(p).and_then(|m| m.modified()).ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as i64)
+}
+
+/// 5.12: the last `max` bytes of a file (whole lines only).
+fn read_tail(p: &Path, max: u64) -> String {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut f) = std::fs::File::open(p) else { return String::new() };
+    let len = f.metadata().map(|m| m.len()).unwrap_or(0);
+    let start = len.saturating_sub(max);
+    if f.seek(SeekFrom::Start(start)).is_err() {
+        return String::new();
+    }
+    let mut buf = Vec::new();
+    let _ = f.take(max).read_to_end(&mut buf);
+    let text = String::from_utf8_lossy(&buf).into_owned();
+    if start > 0 {
+        // Drop the partial first line.
+        text.split_once('\n').map(|(_, rest)| rest.to_string()).unwrap_or_default()
+    } else {
+        text
+    }
 }
 
 fn read_head(p: &Path) -> String {
@@ -293,16 +338,16 @@ impl Db {
 /// terminal Claude Code / Codex session also shows Omnex's popup.
 pub fn scan_limits(db: &Db) {
     let now = crate::storage::now_ms();
-    for f in discover() {
-        let fresh = std::fs::metadata(&f.path)
-            .and_then(|m| m.modified())
-            .ok()
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .is_some_and(|d| now - (d.as_millis() as i64) < 15 * 60_000);
-        if !fresh {
+    // 5.12: the modified time is checked before anything is read, and only the end of a recent file
+    // is read (the last few replies are all that matter here).
+    for f in list_files() {
+        if !mtime_ms(&f.path).is_some_and(|t| now - t < 15 * 60_000) {
             continue;
         }
-        let Ok(text) = std::fs::read_to_string(&f.path) else { continue };
+        if cwd_of(&f).to_lowercase().starts_with(&sandbox_marker()) {
+            continue;
+        }
+        let text = read_tail(&f.path, 256 * 1024);
         let (_, msgs) = if f.tool == "codex" { parse_codex(&text) } else { parse_claude(&text) };
         let provider = if f.tool == "codex" { "codex-cli" } else { "claude-cli" };
         if crate::accounts::selected_id(provider).is_some() { continue; }
@@ -311,6 +356,9 @@ pub fn scan_limits(db: &Db) {
         }
     }
 }
+
+/// 5.12: size and modified time of each session file at its last sync.
+static SEEN: std::sync::LazyLock<std::sync::Mutex<std::collections::HashMap<PathBuf, (u64, i64)>>> = std::sync::LazyLock::new(Default::default);
 
 /// Syncs every opted-in folder. Returns messages added.
 pub fn run_sync(app: &AppHandle) -> AppResult<usize> {
@@ -321,13 +369,19 @@ pub fn run_sync(app: &AppHandle) -> AppResult<usize> {
         return Ok(0);
     }
     let mut added = 0;
+    // 5.12: files unchanged since their last sync are skipped (no whole-file read every 30 s).
     for f in discover() {
         if !enabled.contains(&format!("{}|{}", f.tool, f.folder)) {
+            continue;
+        }
+        let stamp = (std::fs::metadata(&f.path).map(|m| m.len()).unwrap_or(0), mtime_ms(&f.path).unwrap_or(0));
+        if SEEN.lock().unwrap_or_else(|e| e.into_inner()).get(&f.path) == Some(&stamp) {
             continue;
         }
         let Ok(text) = std::fs::read_to_string(&f.path) else { continue };
         let (_, msgs) = if f.tool == "codex" { parse_codex(&text) } else { parse_claude(&text) };
         added += db.sync_session(f.tool, &f.session_id, &f.folder, &msgs)?;
+        SEEN.lock().unwrap_or_else(|e| e.into_inner()).insert(f.path.clone(), stamp);
     }
     if added > 0 {
         let _ = app.emit("omnex://conversations-changed", serde_json::json!({}));
@@ -338,6 +392,8 @@ pub fn run_sync(app: &AppHandle) -> AppResult<usize> {
 
 #[tauri::command]
 pub fn session_sync_now(app: AppHandle) -> AppResult<usize> {
+    // Sync now reads every file again.
+    SEEN.lock().unwrap_or_else(|e| e.into_inner()).clear();
     run_sync(&app)
 }
 
@@ -367,6 +423,16 @@ mod tests {
 {"type":"response_item","timestamp":"2026-11-27T11:00:01Z","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Write tests"}]}}
 {"type":"response_item","timestamp":"2026-11-27T11:00:05Z","payload":{"type":"message","role":"assistant","content":[{"type":"output_text","text":"Done."}]}}
 {"type":"response_item","payload":{"type":"function_call","name":"shell"}}"#;
+
+    #[test]
+    fn tails_keep_whole_lines_only() {
+        let p = std::env::temp_dir().join(format!("omnex-tail-{}.jsonl", new_id()));
+        std::fs::write(&p, "first line\nsecond line\nthird\n").unwrap();
+        assert_eq!(read_tail(&p, 1024), "first line\nsecond line\nthird\n");
+        assert_eq!(read_tail(&p, 10), "third\n", "the cut first line is dropped");
+        let _ = std::fs::remove_file(&p);
+        assert_eq!(read_tail(&p, 10), "");
+    }
 
     #[test]
     fn parses_claude_code_sessions() {
