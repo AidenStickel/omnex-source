@@ -11,7 +11,6 @@ use crate::diagnostics::{self, Check};
 use crate::error::{AppError, AppResult};
 use crate::gateway::Streams;
 use crate::providers;
-use crate::scheduler::{self, SchedulerStatus};
 use crate::security::{self, CredentialStatus};
 use crate::storage::{AuditEvent, Conversation, Db, DbInfo, Message};
 
@@ -169,11 +168,6 @@ pub fn credential_delete(db: State<'_, Db>, provider_id: String) -> AppResult<()
 #[tauri::command]
 pub fn diagnostics_run(db: State<'_, Db>) -> Vec<Check> {
     diagnostics::run(&db)
-}
-
-#[tauri::command]
-pub fn scheduler_status() -> SchedulerStatus {
-    scheduler::status()
 }
 
 #[tauri::command]

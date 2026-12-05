@@ -51,6 +51,11 @@ pub struct ScheduledPrompt {
     pub last_run: i64,
     #[serde(default)]
     pub conversation_id: Option<String>,
+    /// 5.12 (USE-02): the computer that runs it (settings sync, so every computer sees the list).
+    #[serde(default)]
+    pub device: String,
+    #[serde(default)]
+    pub device_name: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -63,6 +68,76 @@ pub struct ScheduledExport {
     pub enabled: bool,
     #[serde(default)]
     pub last_run: i64,
+    #[serde(default)]
+    pub device: String,
+    #[serde(default)]
+    pub device_name: String,
+}
+
+/// 5.12: what the save commands and the tick share, so neither works from a stale copy.
+trait Sched: Clone {
+    fn id(&self) -> &str;
+    fn device_mut(&mut self) -> (&mut String, &mut String);
+    /// Copies the fields only the tick changes (last run, chat) from the stored copy.
+    fn keep_runtime(&mut self, stored: &Self);
+}
+impl Sched for ScheduledPrompt {
+    fn id(&self) -> &str { &self.id }
+    fn device_mut(&mut self) -> (&mut String, &mut String) { (&mut self.device, &mut self.device_name) }
+    fn keep_runtime(&mut self, s: &Self) {
+        self.last_run = s.last_run;
+        self.conversation_id = s.conversation_id.clone();
+        self.device = s.device.clone();
+        self.device_name = s.device_name.clone();
+    }
+}
+impl Sched for ScheduledExport {
+    fn id(&self) -> &str { &self.id }
+    fn device_mut(&mut self) -> (&mut String, &mut String) { (&mut self.device, &mut self.device_name) }
+    fn keep_runtime(&mut self, s: &Self) {
+        self.last_run = s.last_run;
+        self.device = s.device.clone();
+        self.device_name = s.device_name.clone();
+    }
+}
+
+/// Serializes read-modify-write of the schedule lists (the tick and the page).
+static EDIT: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Merges one change into the stored list (pure, for tests). `upsert` replaces the item
+/// with the same id but keeps its last run, chat and computer; a new item runs on `me`.
+fn merge<T: Sched>(mut stored: Vec<T>, upsert: Option<T>, remove: Option<&str>, move_here: Option<&str>, me: (&str, &str)) -> Vec<T> {
+    if let Some(mut u) = upsert {
+        match stored.iter_mut().find(|s| s.id() == u.id()) {
+            Some(s) => {
+                u.keep_runtime(s);
+                *s = u;
+            }
+            None => {
+                let (d, n) = u.device_mut();
+                *d = me.0.to_string();
+                *n = me.1.to_string();
+                stored.push(u);
+            }
+        }
+    }
+    if let Some(id) = remove {
+        stored.retain(|s| s.id() != id);
+    }
+    if let Some(id) = move_here
+        && let Some(s) = stored.iter_mut().find(|s| s.id() == id)
+    {
+        let (d, n) = s.device_mut();
+        *d = me.0.to_string();
+        *n = me.1.to_string();
+    }
+    stored
+}
+
+/// True when this computer runs the item. An item saved before 5.12 has no computer:
+/// the first computer whose tick sees it claims it.
+fn runs_here(device: &str, me: &str) -> bool {
+    device.is_empty() || device == me
 }
 
 fn hhmm(s: &str) -> Option<(u32, u32)> {
@@ -120,18 +195,40 @@ pub fn scheduled_prompts(db: State<'_, Db>) -> Vec<ScheduledPrompt> {
     load(&db, "routine.prompts")
 }
 
+fn me(db: &Db) -> (String, String) {
+    (db.device_id(), crate::mobile::device_name())
+}
+
+/// 5.12 (USE-18): saves one change by id (`upsert`, `remove`, `moveHere`) on top of the stored
+/// list, so a stale page copy never rolls back the last run. A whole `list` (older callers) is
+/// merged item by item the same way.
 #[tauri::command]
-pub fn scheduled_prompts_save(db: State<'_, Db>, list: Vec<ScheduledPrompt>) -> AppResult<()> {
-    if list.len() > 50 {
+pub fn scheduled_prompts_save(
+    db: State<'_, Db>,
+    list: Option<Vec<ScheduledPrompt>>,
+    upsert: Option<ScheduledPrompt>,
+    remove: Option<String>,
+    move_here: Option<String>,
+) -> AppResult<Vec<ScheduledPrompt>> {
+    let _g = EDIT.lock().unwrap_or_else(|e| e.into_inner());
+    let (id, name) = me(&db);
+    let mut out: Vec<ScheduledPrompt> = load(&db, "routine.prompts");
+    if let Some(list) = list {
+        out.retain(|s| list.iter().any(|l| l.id == s.id));
+        for l in list { out = merge(out, Some(l), None, None, (&id, &name)); }
+    }
+    let out = merge(out, upsert, remove.as_deref(), move_here.as_deref(), (&id, &name));
+    if out.len() > 50 {
         return Err(err("At most 50 scheduled prompts."));
     }
-    for p in &list {
+    for p in &out {
         check_when(&p.when)?;
         if p.prompt.trim().is_empty() || p.prompt.len() > 20_000 || !p.model_key.contains("::") {
             return Err(err("Each scheduled prompt needs a prompt and an AI."));
         }
     }
-    store(&db, "routine.prompts", &list)
+    store(&db, "routine.prompts", &out)?;
+    Ok(out)
 }
 
 #[tauri::command]
@@ -140,17 +237,33 @@ pub fn scheduled_exports(db: State<'_, Db>) -> Vec<ScheduledExport> {
 }
 
 #[tauri::command]
-pub fn scheduled_exports_save(db: State<'_, Db>, list: Vec<ScheduledExport>) -> AppResult<()> {
-    if list.len() > 10 {
+pub fn scheduled_exports_save(
+    db: State<'_, Db>,
+    list: Option<Vec<ScheduledExport>>,
+    upsert: Option<ScheduledExport>,
+    remove: Option<String>,
+    move_here: Option<String>,
+) -> AppResult<Vec<ScheduledExport>> {
+    let _g = EDIT.lock().unwrap_or_else(|e| e.into_inner());
+    let (id, name) = me(&db);
+    let mut out: Vec<ScheduledExport> = load(&db, "routine.exports");
+    if let Some(list) = list {
+        out.retain(|s| list.iter().any(|l| l.id == s.id));
+        for l in list { out = merge(out, Some(l), None, None, (&id, &name)); }
+    }
+    let out = merge(out, upsert, remove.as_deref(), move_here.as_deref(), (&id, &name));
+    if out.len() > 10 {
         return Err(err("At most 10 scheduled exports."));
     }
-    for e in &list {
+    for e in &out {
         check_when(&e.when)?;
-        if !std::path::Path::new(&e.folder).is_dir() {
+        // The folder only has to exist on the computer that runs the export.
+        if runs_here(&e.device, &id) && !std::path::Path::new(&e.folder).is_dir() {
             return Err(err(format!("{} isn't a folder on this computer.", e.folder)));
         }
     }
-    store(&db, "routine.exports", &list)
+    store(&db, "routine.exports", &out)?;
+    Ok(out)
 }
 
 /// Runs one scheduled prompt now (also used by "Run now").
@@ -164,25 +277,42 @@ pub fn run_prompt(app: &AppHandle, p: &ScheduledPrompt) -> AppResult<String> {
     let name = p.name.clone();
     let a = app.clone();
     let conv2 = conv.clone();
+    let sid = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    let sid2 = sid.clone();
     let sink: crate::gateway::Sink = std::sync::Arc::new(move |e| {
         if let crate::gateway::ChatEvent::Finished { status, .. } = e {
+            // 5.12 (USE-06): no longer an Omnex-started stream that Emergency stop must cancel.
+            crate::automation::bg_stream_done(&a, &sid2.lock().unwrap_or_else(|e| e.into_inner()));
             crate::notify::push("scheduled", "Scheduled prompt answered", &format!("\"{name}\" finished ({status}). Open AI Chat to read it."), None, None);
             let _ = a.emit(crate::gateway::CONVERSATION_UPDATED, json!({ "conversationId": conv2 }));
         }
     });
-    crate::gateway::begin_chat(app, &conv, provider, model, &p.prompt, crate::gateway::Privacy::Check, &[], sink)?;
+    let (stream_id, _) = crate::gateway::begin_chat(app, &conv, provider, model, &p.prompt, crate::gateway::Privacy::Check, &[], sink)?;
+    *sid.lock().unwrap_or_else(|e| e.into_inner()) = stream_id.clone();
+    crate::automation::bg_stream_started(app, &stream_id);
     Ok(conv)
+}
+
+/// Records a run on the stored copy (by id) without touching anything else.
+fn mark_prompt_run(db: &Db, id: &str, at: i64, conv: Option<String>) -> AppResult<()> {
+    let _g = EDIT.lock().unwrap_or_else(|e| e.into_inner());
+    let mut list: Vec<ScheduledPrompt> = load(db, "routine.prompts");
+    let (me_id, me_name) = me(db);
+    if let Some(p) = list.iter_mut().find(|p| p.id == id) {
+        p.last_run = at;
+        if conv.is_some() { p.conversation_id = conv; }
+        if p.device.is_empty() { (p.device, p.device_name) = (me_id, me_name); }
+    }
+    store(db, "routine.prompts", &list)
 }
 
 #[tauri::command]
 pub fn scheduled_prompt_run(app: AppHandle, id: String) -> AppResult<String> {
     let db = app.state::<Db>();
-    let mut list: Vec<ScheduledPrompt> = load(&db, "routine.prompts");
-    let p = list.iter_mut().find(|p| p.id == id).ok_or_else(|| err("Unknown scheduled prompt."))?;
+    let list: Vec<ScheduledPrompt> = load(&db, "routine.prompts");
+    let p = list.iter().find(|p| p.id == id).ok_or_else(|| err("Unknown scheduled prompt."))?;
     let conv = run_prompt(&app, p)?;
-    p.conversation_id = Some(conv.clone());
-    p.last_run = now_ms();
-    store(&db, "routine.prompts", &list)?;
+    mark_prompt_run(&db, &id, now_ms(), Some(conv.clone()))?;
     Ok(conv)
 }
 
@@ -372,36 +502,39 @@ pub async fn wallboard_open(app: AppHandle) -> AppResult<()> {
 pub fn tick(app: &AppHandle) {
     let db = app.state::<Db>();
     let now = Local::now();
-    let mut prompts: Vec<ScheduledPrompt> = load(&db, "routine.prompts");
-    let mut changed = false;
-    for p in prompts.iter_mut().filter(|p| p.enabled) {
+    let me_id = db.device_id();
+    // 5.12 (USE-06): Emergency stop pauses scheduled prompts and exports too.
+    let halted = crate::automation::halted(&db);
+    let prompts: Vec<ScheduledPrompt> = load(&db, "routine.prompts");
+    for p in prompts.iter().filter(|p| p.enabled && !halted && runs_here(&p.device, &me_id)) {
         if due(&p.when, p.last_run, now) {
-            p.last_run = now.timestamp_millis();
-            changed = true;
+            // Recorded before sending, so a failure never repeats every minute.
+            let _ = mark_prompt_run(&db, &p.id, now.timestamp_millis(), None);
             match run_prompt(app, p) {
-                Ok(c) => p.conversation_id = Some(c),
+                Ok(c) => { let _ = mark_prompt_run(&db, &p.id, now.timestamp_millis(), Some(c)); }
                 Err(e) => {
                     crate::notify::push("scheduled", "Scheduled prompt didn't run", &format!("\"{}\": {e}", p.name), None, None);
                 }
             }
         }
     }
-    if changed {
-        let _ = store(&db, "routine.prompts", &prompts);
-    }
-    let mut exports: Vec<ScheduledExport> = load(&db, "routine.exports");
-    let mut changed = false;
-    for e in exports.iter_mut().filter(|e| e.enabled) {
+    let exports: Vec<ScheduledExport> = load(&db, "routine.exports");
+    for e in exports.iter().filter(|e| e.enabled && !halted && runs_here(&e.device, &me_id)) {
         if due(&e.when, e.last_run, now) {
-            e.last_run = now.timestamp_millis();
-            changed = true;
+            {
+                let _g = EDIT.lock().unwrap_or_else(|x| x.into_inner());
+                let mut list: Vec<ScheduledExport> = load(&db, "routine.exports");
+                let (mi, mn) = me(&db);
+                if let Some(s) = list.iter_mut().find(|s| s.id == e.id) {
+                    s.last_run = now.timestamp_millis();
+                    if s.device.is_empty() { (s.device, s.device_name) = (mi, mn); }
+                }
+                let _ = store(&db, "routine.exports", &list);
+            }
             if let Err(x) = export_all(&db, std::path::Path::new(&e.folder)) {
                 crate::notify::push("scheduled", "Scheduled export failed", &x.to_string(), None, None);
             }
         }
-    }
-    if changed {
-        let _ = store(&db, "routine.exports", &exports);
     }
     // Monday from 8:00: one notice that last week's report is ready.
     let week = format!("{}-{}", now.iso_week().year(), now.iso_week().week());
@@ -434,6 +567,39 @@ mod tests {
         assert!(due(&weekly, 0, at(2026, 12, 2, 10, 1)), "Wednesday");
         assert!(!due(&weekly, 0, at(2026, 12, 3, 10, 1)), "Thursday");
         assert!(last_due(&When { every: "hourly".into(), at: "10:00".into(), weekday: 0 }, at(2026, 12, 2, 11, 0)).is_none());
+    }
+
+    fn sp(id: &str, last_run: i64, device: &str) -> ScheduledPrompt {
+        ScheduledPrompt {
+            id: id.into(),
+            name: "n".into(),
+            prompt: "p".into(),
+            model_key: "mock::m".into(),
+            when: When { every: "daily".into(), at: "09:00".into(), weekday: 0 },
+            enabled: true,
+            last_run,
+            conversation_id: None,
+            device: device.into(),
+            device_name: String::new(),
+        }
+    }
+
+    #[test]
+    fn saving_a_stale_copy_keeps_the_last_run_and_the_computer() {
+        // USE-18: the tick ran "a" at 500 while the page still had last_run 0.
+        let stored = vec![sp("a", 500, "pc"), sp("b", 0, "pc")];
+        let mut stale = sp("a", 0, "");
+        stale.enabled = false;
+        let out = merge(stored.clone(), Some(stale), None, None, ("mac", "Mac"));
+        assert_eq!(out[0].last_run, 500);
+        assert!(!out[0].enabled);
+        assert_eq!(out[0].device, "pc", "an edit doesn't move it to the editing computer");
+        // New items run on the computer that added them (USE-02); remove and move-here by id.
+        let out = merge(out, Some(sp("c", 0, "")), Some("b"), Some("a"), ("mac", "Mac"));
+        assert_eq!(out.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), ["a", "c"]);
+        assert_eq!(out[1].device, "mac");
+        assert_eq!(out[0].device, "mac");
+        assert!(runs_here("", "pc") && runs_here("pc", "pc") && !runs_here("mac", "pc"));
     }
 
     #[test]

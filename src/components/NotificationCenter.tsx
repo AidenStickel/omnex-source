@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { api, NAVIGATE } from "../lib/api";
-import { KIND_ICON, NOTIFICATION_EVENT, notifications, splitCountdown, timeAgo, type OmnexNotification } from "../lib/notify";
+import { KIND_ICON, NOTIFICATION_EVENT, NOTIFICATIONS_CHANGED_EVENT, notifications, splitCountdown, timeAgo, type OmnexNotification } from "../lib/notify";
 import type { Page } from "./Sidebar";
 import { openServer } from "../lib/server";
 import { setNc, useNc } from "../lib/ncStore";
@@ -175,8 +175,11 @@ export function NotificationCenter(props: { avatar?: string | null; name?: strin
       window.setTimeout(() => setToasts((t) => t.filter((x) => x.id !== n.id)), 7000);
     };
     window.addEventListener(LOCAL_TOAST, local);
+    // 5.12 (USE-28): the Inbox page's Mark all read / Clear update the bell too.
+    const unChanged = listen(NOTIFICATIONS_CHANGED_EVENT, () => void load());
     return () => {
       void un.then((f) => f());
+      void unChanged.then((f) => f());
       window.removeEventListener(LOCAL_TOAST, local);
     };
   }, [load]);

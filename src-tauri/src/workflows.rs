@@ -145,13 +145,13 @@ pub struct RunIn {
 
 /// Settings → Automation → Autonomy: how much a workflow may do on its own.
 /// "ask" = every step waits for your approval; "limits" (default) = runs on its
-/// own within your budget, privacy firewall and allowed folders; "full" = same
-/// limits but steps that touch files or commands also run without asking.
+/// own within your budget, privacy firewall and allowed folders.
+/// 5.12 (USE-33): the old "full" option did the same as "limits" (workflow steps are
+/// chat prompts, never file or command steps), so it was removed and reads as "limits".
 pub const AUTONOMY: &str = "automation.autonomy";
 pub fn autonomy(db: &Db) -> String {
     match db.setting_get(AUTONOMY).ok().flatten().as_deref() {
         Some("ask") => "ask".into(),
-        Some("full") => "full".into(),
         _ => "limits".into(),
     }
 }
@@ -167,6 +167,16 @@ pub fn run(app: &AppHandle, r: &RunIn) -> AppResult<Value> {
         Ok((p.to_string(), m.to_string()))
     };
     let (dp, dm) = split(&r.model)?;
+    // 5.12 (USE-27): check every step's AI before creating anything, so a bad step
+    // can't leave a half-queued run behind.
+    let by_id_check: HashMap<&str, &Node> = r.graph.nodes.iter().map(|n| (n.id.as_str(), n)).collect();
+    for sid in &steps {
+        let n = by_id_check[sid.as_str()];
+        let (p, m) = if n.model.contains("::") { split(&n.model)? } else { (dp.clone(), dm.clone()) };
+        if crate::providers::def(&p).is_none() || m.trim().is_empty() {
+            return Err(AppError::Invalid(format!("Step \"{}\" has no valid model. Choose one, then run again.", n.title)));
+        }
+    }
     let db = app.state::<Db>();
     let conv = db.conversation_create_in(&r.project_id, &dp, &dm)?;
     let run_id = new_id();
@@ -320,8 +330,17 @@ pub fn tick(app: &AppHandle) {
     let me = db.device_id();
     let now = chrono::Local::now();
     let Ok(defs) = list(&db) else { return };
+    // 5.12 (USE-24, USE-06): no scheduled runs while Automation is off or stopped, so no
+    // backlog of chats and queued tasks builds up. Each skipped day is noted once.
+    let off = !crate::automation::enabled(&db) || crate::automation::halted(&db);
     for mut d in defs {
         if !due(&d, &me, now) {
+            continue;
+        }
+        if off {
+            d.last_scheduled_run = now.format("%Y-%m-%d").to_string();
+            let _ = db.setting_set(&format!("{DEF_PREFIX}{}", d.id), &serde_json::to_string(&d).unwrap_or_default());
+            let _ = db.audit("workflow.schedule", &format!("{}: skipped (Automation is off)", d.graph.name));
             continue;
         }
         d.last_scheduled_run = now.format("%Y-%m-%d").to_string();

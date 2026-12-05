@@ -148,6 +148,14 @@ pub fn stop(id: &str) {
     });
 }
 
+/// 5.12 (USE-06): Emergency stop also stops every browser task that hasn't finished.
+pub fn stop_all() {
+    let ids: Vec<String> = read(|s| s.tasks.iter().filter(|t| live(&t.status)).map(|t| t.id.clone()).collect());
+    for id in ids {
+        stop(&id);
+    }
+}
+
 /// 5.12 (BRW-30): the browser closed a tab; a task working in it stops with a plain message.
 pub fn tab_closed(tab: i64) {
     let ids: Vec<String> = read(|s| s.tasks.iter().filter(|t| t.tab_id == Some(tab) && live(&t.status)).map(|t| t.id.clone()).collect());
@@ -721,6 +729,10 @@ pub fn start_ticker() {
         loop {
             tokio::time::sleep(Duration::from_secs(30)).await;
             let now = chrono::Local::now();
+            // 5.12 (USE-06): browser schedules pause after an Emergency stop.
+            if super::app().is_some_and(|a| crate::automation::halted(&tauri::Manager::state::<crate::storage::Db>(a))) {
+                continue;
+            }
             let due: Vec<super::Schedule> = with(|s| {
                 let mut out = vec![];
                 for x in s.schedules.iter_mut().filter(|x| x.enabled) {

@@ -185,14 +185,6 @@ export interface AuditEvent {
   createdAt: number;
 }
 
-export interface SchedulerStatus {
-  enabled: boolean;
-  dryRun: boolean;
-  queued: number;
-  legacyControl: string | null;
-  note: string;
-}
-
 export interface UsageInfo {
   inputTokens: number | null;
   outputTokens: number | null;
@@ -305,7 +297,6 @@ export const api = {
   credentialDelete: (providerId: string) => invoke<void>("credential_delete", { providerId }),
 
   diagnostics: () => invoke<Check[]>("diagnostics_run"),
-  schedulerStatus: () => invoke<SchedulerStatus>("scheduler_status"),
   auditRecent: (limit = 100) => invoke<AuditEvent[]>("audit_recent", { limit }),
   openDataDir: () => invoke<void>("open_data_dir"),
   windowOpen: () => invoke<string>("window_open"),

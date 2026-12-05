@@ -83,7 +83,7 @@ export function WorkflowsPage() {
     void invoke<Graph[]>("workflow_templates").then(setTemplates).catch(() => {});
     void multi.personas().then(setPersonas).catch(() => {});
     void workspaces.projects().then(setProjects).catch(() => {});
-    void invoke<Record<string, string>>("settings_get_all").then((s) => setAutonomy(s["automation.autonomy"] || "limits")).catch(() => {});
+    void invoke<Record<string, string>>("settings_get_all").then((s) => setAutonomy(s["automation.autonomy"] === "ask" ? "ask" : "limits")).catch(() => {});
   }, []);
 
   const g = d.graph;
@@ -173,7 +173,6 @@ export function WorkflowsPage() {
           <select className="select" value={autonomy} onChange={(e) => setAuto(e.target.value)} aria-label="Autonomy">
             <option value="ask">Ask before each step</option>
             <option value="limits">Automatic within limits</option>
-            <option value="full">Fully automatic</option>
           </select>
         </label>
       </div>

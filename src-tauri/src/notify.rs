@@ -21,7 +21,12 @@ pub const KINDS: &[&str] = &[
     "agent_waiting", "agent_done", "pace", "context", "spike", "weekly", "reset",
     // 5.11: Server page incidents (sync server down, container unhealthy, disk full…).
     "server",
+    // 5.12: kinds that were pushed but missing here, so they were dropped (USE-01).
+    "usage_fast", "scheduled", "report", "heat", "chrome", "chrome_wait", "chrome_watch",
+    "handoff", "files", "reimport", "budget",
 ];
+/// 5.12: tells open windows (bell, Inbox) to reload after mark-read or clear.
+pub const CHANGED_EVENT: &str = "omnex://notifications-changed";
 
 static APP: OnceLock<AppHandle> = OnceLock::new();
 /// Last "usage low" notice per provider (ms), to avoid repeating it.
@@ -112,6 +117,11 @@ pub fn push(kind: &str, title: &str, body: &str, provider: Option<&str>, reset_a
 pub fn push_with(kind: &str, title: &str, body: &str, provider: Option<&str>, reset_at: Option<i64>, desktop: bool) -> Option<Notification> {
     let app = APP.get()?;
     let db = app.state::<Db>();
+    // 5.12: an unknown kind is logged and stored as "info" instead of being dropped.
+    let kind = if KINDS.contains(&kind) { kind } else {
+        eprintln!("notify: unknown notification kind {kind:?}; stored as info");
+        "info"
+    };
     let n = db.notification_insert(kind, title, body, provider, reset_at).ok()?;
     // 5.6: phones get notices through the synced status snapshot (built-in
     // Android notifications in Omnex Mobile); ntfy is no longer used.
@@ -193,22 +203,27 @@ pub fn notifications_unread(db: tauri::State<'_, Db>) -> i64 {
 
 /// Marks one notice (or all, when `id` is None) as read.
 #[tauri::command]
-pub fn notifications_mark_read(db: tauri::State<'_, Db>, id: Option<String>) -> AppResult<()> {
+pub fn notifications_mark_read(app: AppHandle, db: tauri::State<'_, Db>, id: Option<String>) -> AppResult<()> {
     db.with_conn(|c| {
         match id {
             Some(id) => c.execute("UPDATE notifications SET read_at = ?2 WHERE id = ?1", params![id, now_ms()])?,
             None => c.execute("UPDATE notifications SET read_at = ?1 WHERE read_at IS NULL", [now_ms()])?,
         };
         Ok(())
-    })
+    })?;
+    // 5.12 (USE-28): the bell and the Inbox page keep separate lists.
+    let _ = app.emit(CHANGED_EVENT, ());
+    Ok(())
 }
 
 #[tauri::command]
-pub fn notifications_clear(db: tauri::State<'_, Db>) -> AppResult<()> {
+pub fn notifications_clear(app: AppHandle, db: tauri::State<'_, Db>) -> AppResult<()> {
     db.with_conn(|c| {
         c.execute("DELETE FROM notifications", [])?;
         Ok(())
-    })
+    })?;
+    let _ = app.emit(CHANGED_EVENT, ());
+    Ok(())
 }
 
 /// 5.6: the daily mission-control briefing, as a desktop notification only
@@ -243,6 +258,44 @@ mod tests {
 
     use super::*;
     use reqwest::header::{HeaderMap, HeaderValue};
+
+    /// 5.12 (USE-01): every literal kind passed to `notify::push*` (and to the
+    /// helpers that forward their kind to it) must be in KINDS.
+    #[test]
+    fn every_pushed_kind_is_allowed() {
+        fn walk(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+            for e in std::fs::read_dir(dir).unwrap().flatten() {
+                let p = e.path();
+                if p.is_dir() { walk(&p, out); } else if p.extension().is_some_and(|x| x == "rs") { out.push(p); }
+            }
+        }
+        let mut files = Vec::new();
+        walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+        let callers = ["notify::push(", "notify::push_with(", "notice_and_push(&ctx, ", "alert(db, "];
+        let mut checked = 0;
+        for f in &files {
+            let mut src = std::fs::read_to_string(f).unwrap().replace("\r\n", "\n");
+            if f.ends_with("notify.rs") {
+                // Calls inside this module have no `notify::` prefix; drop this test from the scan.
+                src = src.split("#[cfg(test)]").next().unwrap().replace("    push(\n", "notify::push(\n");
+            }
+            for c in callers {
+                let mut rest = src.as_str();
+                while let Some(i) = rest.find(c) {
+                    rest = &rest[i + c.len()..];
+                    let Some(lit) = rest.trim_start().strip_prefix('"') else { continue };
+                    let kind = &lit[..lit.find('"').unwrap()];
+                    assert!(KINDS.contains(&kind), "{} pushes unknown notification kind {kind:?}", f.display());
+                    checked += 1;
+                }
+            }
+        }
+        // Kinds chosen at run time: code::notice and telemetry pick one of these.
+        for k in ["agent_waiting", "agent_done"] { assert!(KINDS.contains(&k)); }
+        assert!(checked >= 25, "the scan found only {checked} notice calls");
+        let db = Db::open_in_memory().unwrap();
+        for k in KINDS { assert!(db.notification_insert(k, "t", "b", None, None).is_ok(), "{k}"); }
+    }
 
     #[test]
     fn stores_and_lists_notifications() {

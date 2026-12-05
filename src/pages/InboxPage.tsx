@@ -6,20 +6,23 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openServer } from "../lib/server";
 import { automation, errorText, NAVIGATE, type Task } from "../lib/api";
-import { NOTIFICATION_EVENT, notifications, timeAgo, type OmnexNotification } from "../lib/notify";
+import { awaitingApproval, NOTIFICATION_EVENT, NOTIFICATIONS_CHANGED_EVENT, notifications, timeAgo, type OmnexNotification } from "../lib/notify";
 import { aiColor, aiName } from "../lib/aiColors";
 import { agentName, CODE_EVENT, codeCall, openCodeSession, type CodeEvent, type Session as CodeSession } from "../lib/code";
 
 interface Agent { sessionId: string; ai: string; account: string; project: string | null; status: string; detail: string | null; startedAt: number; updatedAt: number; toolCalls: number }
 
+// 5.12 (USE-01): scheduled prompts, reports, browser tasks and the heat watch have their own kinds now.
+const ALERTS = ["pace", "context", "spike", "weekly", "reset", "heat", "budget", "report", "reimport"];
+const RUNS = ["task", "scheduled", "chrome", "chrome_wait", "chrome_watch"];
 const GROUPS: [string, string, (k: string) => boolean][] = [
   ["all", "All", () => true],
   ["agents", "Agents", (k) => k.startsWith("agent")],
-  ["alerts", "Alerts", (k) => ["pace", "context", "spike", "weekly", "reset"].includes(k)],
+  ["alerts", "Alerts", (k) => ALERTS.includes(k)],
   ["usage", "Usage", (k) => k.startsWith("usage")],
-  ["runs", "Runs", (k) => k === "task"],
+  ["runs", "Runs", (k) => RUNS.includes(k)],
   ["server", "Server", (k) => k === "server"],
-  ["other", "Other", (k) => !k.startsWith("agent") && !k.startsWith("usage") && !["pace", "context", "spike", "weekly", "reset", "task", "server"].includes(k)],
+  ["other", "Other", (k) => !k.startsWith("agent") && !k.startsWith("usage") && !ALERTS.includes(k) && !RUNS.includes(k) && k !== "server"],
 ];
 const STATUS: Record<string, string> = { waiting: "Waiting for you", tool: "Using a tool", working: "Working", idle: "Idle", finished: "Finished" };
 
@@ -204,11 +207,12 @@ export function InboxPage() {
     load();
     const a = listen(NOTIFICATION_EVENT, load);
     const b = listen<Agent[]>("omnex://agents", (e) => setAgents(e.payload));
+    const c = listen(NOTIFICATIONS_CHANGED_EVENT, load); // 5.12 (USE-28): the bell's Mark all read / Clear
     const t = window.setInterval(load, 10_000);
-    return () => { void a.then((f) => f()); void b.then((f) => f()); window.clearInterval(t); };
+    return () => { void a.then((f) => f()); void b.then((f) => f()); void c.then((f) => f()); window.clearInterval(t); };
   }, []);
 
-  const approvals = tasks.filter((t) => t.requiresApproval && !t.approved && !["done", "failed", "cancelled"].includes(String(t.state)));
+  const approvals = tasks.filter(awaitingApproval);
   const waiting = agents.filter((a) => a.status === "waiting");
   const active = agents.filter((a) => a.status !== "waiting" && Date.now() - a.updatedAt < 6 * 3_600_000);
   const shown = useMemo(() => items.filter((n) => GROUPS.find((g) => g[0] === group)![2](String(n.kind))), [items, group]);

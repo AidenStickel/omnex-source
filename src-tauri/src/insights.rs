@@ -49,8 +49,14 @@ fn gauge_points(db: &Db, ai: &str, account: &str, metric: &str, from: i64) -> Ve
     .unwrap_or_default()
 }
 
+/// 5.12 (USE-07): the accounts plan_usage actually read (by activity), so paces and step notices
+/// use the same account the gauges were filed under.
 fn accounts_now() -> [String; 2] {
-    ["claude-cli", "codex-cli"].map(|p| crate::accounts::cli_env(p).and_then(|(_, h)| std::path::Path::new(&h).file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_else(|| "default".into()))
+    ["claude-cli", "codex-cli"].map(|p| {
+        crate::plan_usage::account_in_use(p)
+            .or_else(|| crate::accounts::cli_env(p).and_then(|(_, h)| std::path::Path::new(&h).file_name().map(|n| n.to_string_lossy().into_owned())))
+            .unwrap_or_else(|| "default".into())
+    })
 }
 
 fn paces(db: &Db, plans: &[PlanUsage]) -> Vec<Pace> {
@@ -103,6 +109,14 @@ fn alert(db: &Db, kind: &str, key: String, title: &str, body: &str, provider: Op
     use chrono::Timelike;
     let quiet = in_quiet_hours(db.setting_get("alerts.quiet").ok().flatten().as_deref(), chrono::Local::now().hour());
     crate::notify::push_with(kind, title, body, provider, None, !quiet);
+}
+
+/// 5.12 (USE-09): agent notices (Claude Code hooks, Codex notify, permission prompts) honor the
+/// "An agent finished" / "An agent is waiting" switches and quiet hours. Off or quiet = Inbox only.
+pub fn agent_notice(db: &Db, kind: &str, title: &str, body: &str, provider: Option<&str>) {
+    use chrono::Timelike;
+    let quiet = in_quiet_hours(db.setting_get("alerts.quiet").ok().flatten().as_deref(), chrono::Local::now().hour());
+    crate::notify::push_with(kind, title, body, provider, None, on(db, &format!("alerts.{kind}")) && !quiet);
 }
 
 /// 5.7.1 (owner: "too many usage notices; once every 10-15% used"). Given the last notified step and the

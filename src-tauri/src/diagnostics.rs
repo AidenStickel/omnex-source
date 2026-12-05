@@ -54,7 +54,7 @@ pub fn run(db: &Db) -> Vec<Check> {
         crate::security::probe().map(|_| "read/write OK".into()).map_err(|e| e.to_string()),
     ));
 
-    let legacy = crate::scheduler::status().legacy_control;
+    let legacy = crate::scheduler::legacy_control();
     out.push(check(
         "Legacy Auto-Resume is OFF",
         match legacy.as_deref() {
