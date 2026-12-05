@@ -14,6 +14,7 @@ import { LiveLine, liveFor, useLiveUsage } from "./LiveUsage";
 import type { Page } from "./Sidebar";
 import { NavGlyph } from "./NavGlyph";
 import { useWorkspaceLook, WorkspaceEditor } from "./WorkspaceEditor";
+import { OPEN_SWITCHER } from "../lib/shellEvents";
 
 /** One color per area of the app (colored spaces). */
 export const SPACE_COLOR: Partial<Record<Page, string>> = {
@@ -100,11 +101,11 @@ export function WorkspaceSwitcher(props: { offline: boolean; onToggleOffline: ()
     });
     return () => { off(); window.clearTimeout(t); };
   }, []);
-  // 5.7 (N84): Ctrl+Alt+A opens the account switcher from anywhere.
+  // 5.7 (N84): Ctrl+Alt+A opens the account switcher. 5.12: App listens for the key on every page and asks here first.
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.ctrlKey && e.altKey && e.key.toLowerCase() === "a") { e.preventDefault(); setOpen((o) => !o); } };
-    window.addEventListener("keydown", k);
-    return () => window.removeEventListener("keydown", k);
+    const k = (e: Event) => { (e as CustomEvent<{ handled: boolean }>).detail.handled = true; setOpen((o) => !o); };
+    window.addEventListener(OPEN_SWITCHER, k);
+    return () => window.removeEventListener(OPEN_SWITCHER, k);
   }, []);
   useEffect(() => {
     const load = () => void account.profile().then(setProfile).catch(() => {});

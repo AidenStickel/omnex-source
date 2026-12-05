@@ -17,10 +17,12 @@ import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Ico } from "../components/code/Ico";
 import "../code.css";
 import "../code2.css";
+import { TOGGLE_SIDE_PANEL } from "../lib/shellEvents";
 
 type Panel = "changes" | "terminal" | "files" | "run" | "test" | "pr" | "instructions" | "tools";
 const ENV_KEY = "omnex.codeEnv";
 const SES_KEY = "omnex.codeSession";
+const SIDE_KEY = "omnex.codeSideHidden";
 const OPTS_KEY = "omnex.codeStart";
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* storage unavailable */ } };
@@ -56,6 +58,13 @@ export function CodePage() {
   const [sessionId, setSessionId] = useState<string | null>(() => read(SES_KEY));
   const [dialog, setDialog] = useState<null | "new" | "import" | { edit: Environment }>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
+  // 5.12: Ctrl+B (from App) hides or shows the side panel, remembered on this device.
+  const [sideHidden, setSideHidden] = useState(() => read(SIDE_KEY) === "1");
+  useEffect(() => {
+    const t = () => setSideHidden((h) => { write(SIDE_KEY, h ? null : "1"); return !h; });
+    window.addEventListener(TOGGLE_SIDE_PANEL, t);
+    return () => window.removeEventListener(TOGGLE_SIDE_PANEL, t);
+  }, []);
   const [toast, setToast] = useState<string | null>(null);
   const [keepGoing, setKeepGoing] = useState(false);
   const [confirm, setConfirm] = useState<{ title: string; body: string; label: string; danger?: boolean; run: () => void } | null>(null);
@@ -278,7 +287,7 @@ export function CodePage() {
   const limited = session && session.status === "limited";
 
   return (
-    <div className={`cx code-page cx-look${look.look}${look.dense ? " cx-dense" : ""}${look.quiet ? " cx-quiet" : ""}`}>
+    <div className={`cx code-page cx-look${look.look}${look.dense ? " cx-dense" : ""}${look.quiet ? " cx-quiet" : ""}${sideHidden ? " cx-side-hidden" : ""}`}>
       <SidePanel page="code" actions={actions} footer={footer}>
         {!local && <div className="cx-hostbar"><Ico n="server" s={13} /> Sessions on {hosts.server?.name}<button className="cx-link" onClick={() => setHost("local")}>This PC</button></div>}
         {snap && <SyncBanner snap={snap} host={host} onReview={() => setDialog("import")} reload={reload} />}

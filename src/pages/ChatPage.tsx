@@ -81,6 +81,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { SidePanel } from "../components/code/SidePanel";
 import { Ico } from "../components/code/Ico";
 import { SyncBadge, SyncNowButton, syncSource } from "../components/LiveSync";
+import { TOGGLE_SIDE_PANEL } from "../lib/shellEvents";
 import "../code.css";
 import "../code2.css";
 
@@ -207,7 +208,13 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
       else if (e.shiftKey && k === "l") { e.preventDefault(); toggleRailRef.current(); }
     };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    // 5.12: Ctrl+B (from App) hides or shows the side panel.
+    const side = () => toggleRailRef.current();
+    window.addEventListener(TOGGLE_SIDE_PANEL, side);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener(TOGGLE_SIDE_PANEL, side);
+    };
   }, []);
 
   // A deleted project falls back to General.
@@ -258,12 +265,14 @@ export function ChatPage({ secondaryWindow, layout = "sidebar" }: { secondaryWin
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      // 5.12: only while AI Chat itself is showing (not on other pages, Multi-AI or Images).
+      const host = document.querySelector(".chat-body") ?? document.querySelector(".chat-host");
+      if (!host || (host as HTMLElement).offsetParent === null) return;
       if (e.ctrlKey && e.key === "\\") {
         e.preventDefault();
         toggleSplit();
       }
-      const host = document.querySelector(".chat-host");
-      if (host && (host as HTMLElement).offsetParent !== null && e.ctrlKey && !e.shiftKey && !e.altKey) {
+      if (e.ctrlKey && !e.shiftKey && !e.altKey) {
         if (e.key.toLowerCase() === "n") {
           e.preventDefault();
           setPaneConversation(focused, null);

@@ -23,6 +23,14 @@ where
     json!({"name": name, "ok": ok, "error": err, "ms": t.elapsed().as_millis() as u64})
 }
 
+/// 5.12: the Sync step reports the sync state read after the other steps ran (the pass itself runs in
+/// the background), instead of always saying OK.
+fn sync_step(st: &crate::cloud::SyncStatus) -> Value {
+    let ok = st.state != "error";
+    let err = if ok { None } else { Some(st.last_error.clone().unwrap_or_else(|| "sync failed".to_string())) };
+    json!({"name": "Sync", "ok": ok, "error": err, "ms": 0, "state": st.state})
+}
+
 #[tauri::command]
 pub async fn refresh_all(app: AppHandle) -> AppResult<Value> {
     crate::cloud::sync_now(app.clone());
@@ -44,6 +52,23 @@ pub async fn refresh_all(app: AppHandle) -> AppResult<Value> {
         Ok::<_, crate::error::AppError>(())
     });
     let (c, ac, st, he, ins, li, br) = tokio::join!(code, accounts, status, health, installs, link, browser);
-    let steps = vec![json!({"name": "Sync", "ok": true, "error": null, "ms": 0}), c, ac, st, he, ins, li, br];
+    let sync = sync_step(&crate::cloud::auth_status(app.clone()).sync);
+    let steps = vec![sync, c, ac, st, he, ins, li, br];
     Ok(json!({"steps": steps, "ok": steps.iter().filter(|s| s["ok"] == true).count(), "total": steps.len()}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sync_step_reports_errors() {
+        let mut st = crate::cloud::SyncStatus { state: "idle".into(), ..Default::default() };
+        assert_eq!(sync_step(&st)["ok"], true);
+        st.state = "error".into();
+        st.last_error = Some("server down".into());
+        let v = sync_step(&st);
+        assert_eq!(v["ok"], false);
+        assert_eq!(v["error"], "server down");
+    }
 }
