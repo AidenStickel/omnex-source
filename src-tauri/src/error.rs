@@ -24,3 +24,9 @@ impl Serialize for AppError {
 }
 
 pub type AppResult<T> = Result<T, AppError>;
+
+/// 5.12 (CORE-09): runs blocking work (file copies, big reads, long queries) on the blocking pool, so
+/// async commands keep the window responsive.
+pub async fn blocking<T: Send + 'static>(f: impl FnOnce() -> AppResult<T> + Send + 'static) -> AppResult<T> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(|e| AppError::Invalid(e.to_string()))?
+}

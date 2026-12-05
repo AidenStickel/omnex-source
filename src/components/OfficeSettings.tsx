@@ -29,6 +29,8 @@ export function OfficeSettings() {
         <span className="small">Pairing code: <code className="mono">{show ? s.code : "••••••••••••"}</code></span>
         <button className="btn btn-sm btn-ghost" onClick={() => setShow((v) => !v)}>{show ? "Hide" : "Show"}</button>
         <button className="btn btn-sm btn-ghost" onClick={() => void navigator.clipboard.writeText(s.code).then(() => setMsg("Code copied. Paste it into the Omnex pane in Office once."))}>Copy</button>
+        {/* 5.12 (CORE-28): replace a code that leaked. */}
+        <button className="btn btn-sm btn-ghost" onClick={() => { if (window.confirm("Make a new pairing code? The Office add-in needs the new code before it works again.")) void invoke<string>("office_new_code").then(() => { setMsg("New code made. Paste it into the Omnex pane in Office."); load(); }).catch((e) => setMsg(errorText(e))); }}>New code</button>
       </div>
       <label className="row small">
         AI for Office

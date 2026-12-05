@@ -34,7 +34,7 @@ pub const TABLES: &[(&str, &str, bool)] = &[
     ("tasks", "id", false),
     ("task_attempts", "id", false),
     ("computer_actions", "id", false),
-    ("audit_events", "gid", true),
+    // 5.12 (CORE-25): audit_events no longer sync (a log of this computer, pruned after 90 days).
     ("usage_events", "gid", true),
     // 4.9 Usage and cost
     ("subscriptions", "id", false),
@@ -95,7 +95,14 @@ pub fn prepare(conn: &Connection) -> AppResult<()> {
     }
     mark_schema(conn, latest)?;
     // Reinstalled on every open so trigger fixes reach existing databases.
+    // 5.12 (CORE-25): tables that stopped syncing lose their triggers and queued rows.
     let mut sql = String::new();
+    for t in ["audit_events"] {
+        for s in ["gid", "ai", "au", "ad"] {
+            sql.push_str(&format!("DROP TRIGGER IF EXISTS sync_{t}_{s};"));
+        }
+        sql.push_str(&format!("DELETE FROM sync_outbox WHERE tbl = '{t}';"));
+    }
     for (t, _, _) in TABLES {
         for s in ["gid", "ai", "au", "ad"] {
             sql.push_str(&format!("DROP TRIGGER IF EXISTS sync_{t}_{s};"));
@@ -485,7 +492,15 @@ impl Db {
 fn apply_one(c: &Connection, r: &Incoming, fix: RowFix<'_>) -> AppResult<bool> {
     let (t, keycol, int) = table(&r.tbl)?;
     if r.deleted || r.data.is_none() {
+        // 5.12 (CORE-10): a delete from another device also removes the attachment files here.
+        let paths = match t {
+            "attachments" => crate::attachments::paths_for(c, "WHERE a.id = ?1", [&r.key]),
+            "messages" => crate::attachments::paths_for(c, "WHERE m.id = ?1", [&r.key]),
+            "conversations" => crate::attachments::paths_for(c, "WHERE m.conversation_id = ?1", [&r.key]),
+            _ => Vec::new(),
+        };
         c.execute(&format!("DELETE FROM {t} WHERE {keycol} = ?1"), [&r.key])?;
+        crate::attachments::remove_files(&paths);
         return Ok(false);
     }
     let mut data = r.data.clone().unwrap_or_default();
@@ -595,13 +610,17 @@ mod tests {
     fn integer_tables_get_global_ids() {
         let db = Db::open_in_memory().unwrap();
         clear(&db);
-        db.audit("test", "hello").unwrap();
+        db.with_conn(|c| Ok(c.execute("INSERT INTO usage_events (provider_id, model, kind, priced, created_at) VALUES ('mock', 'hello', 'chat', 0, 1)", [])?)).unwrap();
         let o = outbox(&db);
         assert_eq!(o.len(), 1);
-        assert_eq!(o[0].0, "audit_events");
+        assert_eq!(o[0].0, "usage_events");
         assert_eq!(o[0].1.len(), 32);
-        let row = db.with_conn(|c| row_json(c, "audit_events", &o[0].1)).unwrap().unwrap();
-        assert!(!row.contains_key("id") && row["detail"] == "hello");
+        let row = db.with_conn(|c| row_json(c, "usage_events", &o[0].1)).unwrap().unwrap();
+        assert!(!row.contains_key("id") && row["model"] == "hello");
+        // CORE-25: the audit log stays on this computer.
+        clear(&db);
+        db.audit("test", "hello").unwrap();
+        assert!(outbox(&db).is_empty());
     }
 
     #[test]

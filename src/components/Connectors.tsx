@@ -50,7 +50,7 @@ export function ConnectorsCard() {
   return (
     <div className="card connectors-card">
       <h3>Connectors</h3>
-      <p className="muted small">Give Claude Code and Codex access to your tools (GitHub, Notion, Linear, web pages, a folder…). Add one here and Omnex sets it up for both, on this computer's sign-in and every saved account. Tokens are kept in Windows' credential vault.</p>
+      <p className="muted small">Give Claude Code and Codex access to your tools (GitHub, Notion, Linear, web pages, a folder…). Add one here and Omnex sets it up for both, on this computer's sign-in and every saved account. Omnex keeps tokens in Windows' credential vault, but Claude Code and Codex also save them in plain text in their own settings files (~/.claude.json and ~/.codex/config.toml), because that is where they read them. Use tokens with only the access you need.</p>
       {list && list.length > 0 && (
         <div className="conn-list">
           {list.map((s) => (

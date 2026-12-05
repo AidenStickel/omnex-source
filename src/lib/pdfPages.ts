@@ -16,7 +16,8 @@ export async function renderPdfPages(data: Uint8Array, maxPages = MAX_PAGES, sca
   const pdfjs = await import("pdfjs-dist");
   const workerUrl = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
   pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-  const doc = await pdfjs.getDocument({ data }).promise;
+  // 5.12 (AUTO-02): pdfjs 6 (no eval-based fonts); no XFA forms, no background fetching.
+  const doc = await pdfjs.getDocument({ data, enableXfa: false, disableAutoFetch: true }).promise;
   const out: Uint8Array[] = [];
   for (let n = 1; n <= Math.min(doc.numPages, maxPages); n++) {
     const page = await doc.getPage(n);
@@ -28,7 +29,7 @@ export async function renderPdfPages(data: Uint8Array, maxPages = MAX_PAGES, sca
     const blob: Blob = await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("Page could not be drawn."))), "image/png"));
     out.push(new Uint8Array(await blob.arrayBuffer()));
   }
-  await doc.destroy();
+  await doc.loadingTask.destroy();
   return out;
 }
 

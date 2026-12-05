@@ -406,6 +406,8 @@ export interface BackupInfo {
   name: string;
   sizeBytes: number;
   createdAt: number;
+  /** 5.12: "daily", "reset", "downgrade" or "restore". */
+  kind: string;
 }
 
 export const workspaces = {
@@ -437,6 +439,7 @@ export const workspaces = {
   backupNow: () => invoke<BackupInfo>("backup_now"),
   backups: () => invoke<BackupInfo[]>("backup_list"),
   backupOpenDir: () => invoke<void>("backup_open_dir"),
+  backupRestore: (name: string) => invoke<void>("backup_restore", { name }),
 };
 
 export const PROJECTS_CHANGED = "omnex://projects-changed";

@@ -347,11 +347,6 @@ pub fn workflow_delete(db: tauri::State<'_, Db>, id: String) -> AppResult<()> {
 }
 
 #[tauri::command]
-pub fn workflow_run_saved(app: AppHandle, id: String, input: Option<String>) -> AppResult<Value> {
-    run_saved(&app, &id, input)
-}
-
-#[tauri::command]
 pub fn workflow_templates() -> Vec<Graph> {
     templates()
 }

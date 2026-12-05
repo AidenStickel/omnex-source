@@ -233,9 +233,20 @@ pub const PRESETS: &[Preset] = &[
     },
 ];
 
+/// 5.12 (CORE-34): model suggestions come from the built-in price catalog when it lists the provider,
+/// so the gallery and Spending stay in step (the fixed lists are the fallback).
 #[tauri::command]
-pub fn preset_list() -> Vec<Preset> {
-    PRESETS.to_vec()
+pub fn preset_list() -> Vec<serde_json::Value> {
+    PRESETS.iter().map(preset_view).collect()
+}
+
+fn preset_view(p: &Preset) -> serde_json::Value {
+    let mut v = serde_json::to_value(p).unwrap_or_default();
+    let models = crate::usage::catalog_models(p.provider_id);
+    if !models.is_empty() {
+        v["models"] = serde_json::json!(models.into_iter().take(3).collect::<Vec<_>>());
+    }
+    v
 }
 
 #[derive(Serialize)]
@@ -300,5 +311,11 @@ mod tests {
             let d = providers::def(p.provider_id).expect("preset provider exists");
             assert_eq!(p.base_url, d.default_endpoint, "{}", p.id);
         }
+        // CORE-34: suggested models are ones the price catalog knows.
+        let openai = preset_list().into_iter().find(|v| v["id"] == "openai").unwrap();
+        for m in openai["models"].as_array().unwrap() {
+            assert!(crate::usage::catalog_price("openai", m.as_str().unwrap()).is_some(), "{m}");
+        }
+        assert!(!openai["models"].as_array().unwrap().iter().any(|m| m == "gpt-4o"));
     }
 }

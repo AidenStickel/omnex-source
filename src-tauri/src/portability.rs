@@ -20,7 +20,9 @@ use crate::error::{AppError, AppResult};
 use crate::storage::{new_id, now_ms, Db};
 
 pub const ARCHIVE_FORMAT: &str = "omnex-project";
-pub const ARCHIVE_VERSION: u32 = 1;
+/// 5.12 (CORE-15): version 2 adds knowledge files, Documents, earlier answers, reasoning and per-chat
+/// folder, tags, archive and thinking. Version 1 files still restore.
+pub const ARCHIVE_VERSION: u32 = 2;
 const MAX_IMPORT_BYTES: u64 = 500 * 1024 * 1024;
 
 // ---------- conversation import ----------
@@ -163,11 +165,16 @@ pub struct ImportResult {
 
 impl Db {
     pub fn import_conversations(&self, project_id: &str, format: &str, convs: &[ImportedConversation]) -> AppResult<ImportResult> {
-        self.project(project_id)?;
+        let project = self.project(project_id)?;
         let mut res = ImportResult { format: format.into(), ..Default::default() };
+        // 5.12 (CORE-13): continue imported chats on the project's default model, else on the plan that
+        // matches the source (Codex for ChatGPT, Claude Code for Claude), never on the Mock AI.
+        let (conv_provider, conv_model) = import_model(project.default_model.as_deref(), format);
+        // 5.12 (CORE-14): commit every 200 chats, so other screens get the database between batches.
+        for batch in convs.chunks(200) {
         self.with_conn(|c| {
             let tx = c.transaction()?;
-            for conv in convs {
+            for conv in batch {
                 let exists: i64 = tx.query_row("SELECT COUNT(*) FROM conversations WHERE source = ?1", [&conv.source], |r| r.get(0))?;
                 if exists > 0 {
                     res.skipped_duplicates += 1;
@@ -178,8 +185,8 @@ impl Db {
                 let title: String = conv.title.chars().take(200).collect();
                 tx.execute(
                     "INSERT INTO conversations (id, project_id, title, provider_id, model, created_at, updated_at, source)
-                     VALUES (?1, ?2, ?3, 'mock', 'mock-claude-style', ?4, ?5, ?6)",
-                    params![cid, project_id, title, conv.created_at, updated, conv.source],
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                    params![cid, project_id, title, conv_provider, conv_model, conv.created_at, updated, conv.source],
                 )?;
                 for (i, m) in conv.messages.iter().enumerate() {
                     let t = if m.created_at > 0 { m.created_at } else { conv.created_at + i as i64 };
@@ -194,15 +201,22 @@ impl Db {
                 }
                 res.imported += 1;
             }
-            tx.execute(
-                "INSERT INTO audit_events (kind, detail, created_at) VALUES ('import.conversations', ?1, ?2)",
-                params![format!("{format}: {} imported, {} duplicates", res.imported, res.skipped_duplicates), now_ms()],
-            )?;
             tx.commit()?;
             Ok(())
         })?;
+        }
+        self.audit("import.conversations", &format!("{format}: {} imported, {} duplicates", res.imported, res.skipped_duplicates))?;
         Ok(res)
     }
+}
+
+/// The provider and model an imported chat continues on.
+fn import_model(project_default: Option<&str>, format: &str) -> (String, String) {
+    if let Some((p, m)) = project_default.and_then(|v| v.split_once("::")).filter(|(p, m)| !p.is_empty() && !m.is_empty() && *p != "mock") {
+        return (p.to_string(), m.to_string());
+    }
+    let (p, m) = crate::chatsync::route(if format == "ChatGPT" { "chatgpt" } else { "claude" }, true, false, None, &[]);
+    (p.to_string(), m)
 }
 
 fn read_limited(path: &Path) -> AppResult<Vec<u8>> {
@@ -214,21 +228,28 @@ fn read_limited(path: &Path) -> AppResult<Vec<u8>> {
 }
 
 /// Reads conversations.json directly or from inside the export .zip.
+/// 5.12 (CORE-14): the zip is read from the file and conversations.json is parsed straight from it, so the
+/// export is no longer held in memory twice (file bytes and the unzipped copy) before parsing.
 fn read_export(path: &Path) -> AppResult<Value> {
-    let bytes = read_limited(path)?;
-    let json_bytes = if bytes.starts_with(b"PK") {
-        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| AppError::Invalid(format!("Bad zip: {e}")))?;
-        let mut f = zip.by_name("conversations.json").map_err(|_| AppError::Invalid("No conversations.json in this zip.".into()))?;
+    let size = std::fs::metadata(path)?.len();
+    if size > MAX_IMPORT_BYTES {
+        return Err(AppError::Invalid("File is larger than 500 MB.".into()));
+    }
+    let mut file = std::fs::File::open(path)?;
+    let mut magic = [0u8; 2];
+    let is_zip = file.read(&mut magic)? == 2 && &magic == b"PK";
+    drop(file);
+    let bad = |e: serde_json::Error| AppError::Invalid(format!("Not valid JSON: {e}"));
+    if is_zip {
+        let mut zip = zip::ZipArchive::new(std::fs::File::open(path)?).map_err(|e| AppError::Invalid(format!("Bad zip: {e}")))?;
+        let f = zip.by_name("conversations.json").map_err(|_| AppError::Invalid("No conversations.json in this zip.".into()))?;
         if f.size() > MAX_IMPORT_BYTES {
             return Err(AppError::Invalid("conversations.json is larger than 500 MB.".into()));
         }
-        let mut buf = Vec::with_capacity(f.size() as usize);
-        f.read_to_end(&mut buf)?;
-        buf
+        serde_json::from_reader(std::io::BufReader::new(f.take(MAX_IMPORT_BYTES))).map_err(bad)
     } else {
-        bytes
-    };
-    serde_json::from_slice(&json_bytes).map_err(|e| AppError::Invalid(format!("Not valid JSON: {e}")))
+        serde_json::from_reader(std::io::BufReader::new(std::fs::File::open(path)?)).map_err(bad)
+    }
 }
 
 #[tauri::command]
@@ -243,10 +264,15 @@ pub async fn import_conversations(app: AppHandle, project_id: String) -> AppResu
         return Ok(None);
     };
     let path = file.into_path().map_err(|e| AppError::Invalid(e.to_string()))?;
-    let v = read_export(&path)?;
-    let (format, convs) = parse_export(&v)?;
-    let db = app.state::<Db>();
-    Ok(Some(db.import_conversations(&project_id, format, &convs)?))
+    // 5.12 (CORE-14): the read, parse and write run on the blocking pool.
+    crate::error::blocking(move || {
+        let v = read_export(&path)?;
+        let (format, convs) = parse_export(&v)?;
+        drop(v);
+        let db = app.state::<Db>();
+        Ok(Some(db.import_conversations(&project_id, format, &convs)?))
+    })
+    .await
 }
 
 // ---------- project archives ----------
@@ -276,6 +302,42 @@ pub struct ArchiveMessage {
     pub created_at: i64,
     #[serde(default)]
     pub attachments: Vec<ArchiveAttachment>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning: Option<String>,
+}
+
+/// An earlier answer kept by Regenerate or Edit; `anchor` is the index of its user message.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveVersion {
+    pub anchor: usize,
+    pub content: String,
+    #[serde(default)]
+    pub provider_id: Option<String>,
+    #[serde(default)]
+    pub model: Option<String>,
+    pub created_at: i64,
+}
+
+/// A knowledge-base file, as its chunks (embeddings are rebuilt by indexing again).
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveDocument {
+    pub name: String,
+    pub source_path: String,
+    pub created_at: i64,
+    pub chunks: Vec<String>,
+}
+
+/// A Document (the editor) that belongs to the project.
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct ArchiveEditorDoc {
+    pub title: String,
+    pub format: String,
+    pub content: String,
+    pub created_at: i64,
+    pub updated_at: i64,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -287,6 +349,16 @@ pub struct ArchiveConversation {
     pub created_at: i64,
     pub updated_at: i64,
     pub messages: Vec<ArchiveMessage>,
+    #[serde(default)]
+    pub folder: String,
+    #[serde(default)]
+    pub tags: Vec<String>,
+    #[serde(default)]
+    pub archived: bool,
+    #[serde(default)]
+    pub thinking: String,
+    #[serde(default)]
+    pub versions: Vec<ArchiveVersion>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -319,6 +391,10 @@ pub struct Archive {
     pub project: ArchiveProject,
     pub memories: Vec<ArchiveMemory>,
     pub conversations: Vec<ArchiveConversation>,
+    #[serde(default)]
+    pub documents: Vec<ArchiveDocument>,
+    #[serde(default)]
+    pub editor_docs: Vec<ArchiveEditorDoc>,
 }
 
 impl Db {
@@ -331,9 +407,16 @@ impl Db {
             .map(|m| ArchiveMemory { kind: m.kind, content: m.content, access: m.access })
             .collect();
         let mut conversations = Vec::new();
-        for c in self.conversations()?.into_iter().filter(|c| c.project_id == project_id) {
+        for c in self.conversations()?.into_iter().filter(|c| c.project_id == project_id && !c.temporary) {
             let mut messages = Vec::new();
-            for m in self.messages(&c.id)? {
+            let all = self.messages(&c.id)?;
+            let ids: Vec<String> = all.iter().map(|m| m.id.clone()).collect();
+            let versions = self
+                .message_versions(&c.id)?
+                .into_iter()
+                .filter_map(|v| Some(ArchiveVersion { anchor: ids.iter().position(|i| *i == v.anchor_id)?, content: v.content, provider_id: v.provider_id, model: v.model, created_at: v.created_at }))
+                .collect();
+            for m in all {
                 let mut attachments = Vec::new();
                 if !m.attachments.is_empty() {
                     for a in self.attachments_for_message(&m.id)? {
@@ -354,10 +437,38 @@ impl Db {
                     model: m.model,
                     created_at: m.created_at,
                     attachments,
+                    reasoning: m.reasoning,
                 });
             }
-            conversations.push(ArchiveConversation { title: c.title, provider_id: c.provider_id, model: c.model, created_at: c.created_at, updated_at: c.updated_at, messages });
+            conversations.push(ArchiveConversation {
+                title: c.title,
+                provider_id: c.provider_id,
+                model: c.model,
+                created_at: c.created_at,
+                updated_at: c.updated_at,
+                messages,
+                folder: c.folder,
+                tags: c.tags,
+                archived: c.archived,
+                thinking: c.thinking,
+                versions,
+            });
         }
+        let (documents, editor_docs) = self.with_conn(|c| {
+            let mut st = c.prepare("SELECT id, name, source_path, created_at FROM documents WHERE project_id = ?1 ORDER BY created_at")?;
+            let docs = st.query_map([project_id], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?, r.get::<_, i64>(3)?)))?.collect::<Result<Vec<_>, _>>()?;
+            let mut documents = Vec::new();
+            for (id, name, source_path, created_at) in docs {
+                let mut ch = c.prepare("SELECT content FROM doc_chunks WHERE document_id = ?1 ORDER BY idx")?;
+                let chunks = ch.query_map([&id], |r| r.get::<_, String>(0))?.collect::<Result<Vec<_>, _>>()?;
+                documents.push(ArchiveDocument { name, source_path, created_at, chunks });
+            }
+            let mut st = c.prepare("SELECT title, format, content, created_at, updated_at FROM editor_docs WHERE project_id = ?1 ORDER BY created_at")?;
+            let editor_docs = st
+                .query_map([project_id], |r| Ok(ArchiveEditorDoc { title: r.get(0)?, format: r.get(1)?, content: r.get(2)?, created_at: r.get(3)?, updated_at: r.get(4)? }))?
+                .collect::<Result<Vec<_>, _>>()?;
+            Ok((documents, editor_docs))
+        })?;
         Ok(Archive {
             format: ARCHIVE_FORMAT.into(),
             version: ARCHIVE_VERSION,
@@ -366,6 +477,8 @@ impl Db {
             project: ArchiveProject { name: p.name, description: p.description, instructions: p.instructions, default_model: p.default_model, offline_only: p.offline_only },
             memories,
             conversations,
+            documents,
+            editor_docs,
         })
     }
 
@@ -412,17 +525,21 @@ impl Db {
             }
             for (ci, conv) in a.conversations.iter().enumerate() {
                 let cid = new_id();
+                let tags = serde_json::to_string(&conv.tags).unwrap_or_else(|_| "[]".into());
                 tx.execute(
-                    "INSERT INTO conversations (id, project_id, title, provider_id, model, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
-                    params![cid, pid, conv.title, conv.provider_id, conv.model, conv.created_at, conv.updated_at],
+                    "INSERT INTO conversations (id, project_id, title, provider_id, model, created_at, updated_at, folder, tags, archived, thinking)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+                    params![cid, pid, conv.title, conv.provider_id, conv.model, conv.created_at, conv.updated_at, conv.folder, tags, conv.archived as i64, conv.thinking],
                 )?;
+                let mut mids = Vec::with_capacity(conv.messages.len());
                 for (mi, m) in conv.messages.iter().enumerate() {
                     let mid = new_id();
                     tx.execute(
-                        "INSERT INTO messages (id, conversation_id, role, content, status, error, provider_id, model, created_at)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
-                        params![mid, cid, m.role, m.content, m.status, m.error, m.provider_id, m.model, m.created_at],
+                        "INSERT INTO messages (id, conversation_id, role, content, status, error, provider_id, model, created_at, reasoning)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+                        params![mid, cid, m.role, m.content, m.status, m.error, m.provider_id, m.model, m.created_at, m.reasoning],
                     )?;
+                    mids.push(mid.clone());
                     if let Some(Some(stored)) = files.get(ci).and_then(|f| f.get(mi)) {
                         for (path, att) in stored {
                             let size = std::fs::metadata(path).map(|x| x.len() as i64).unwrap_or(0);
@@ -433,6 +550,31 @@ impl Db {
                         }
                     }
                 }
+                for v in &conv.versions {
+                    if let Some(anchor) = mids.get(v.anchor) {
+                        tx.execute(
+                            "INSERT INTO message_versions (id, conversation_id, anchor_id, content, provider_id, model, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                            params![new_id(), cid, anchor, v.content, v.provider_id, v.model, v.created_at],
+                        )?;
+                    }
+                }
+            }
+            for d in &a.documents {
+                let did = new_id();
+                let size: usize = d.chunks.iter().map(String::len).sum();
+                tx.execute(
+                    "INSERT INTO documents (id, project_id, name, source_path, size_bytes, chunk_count, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    params![did, pid, d.name, d.source_path, size as i64, d.chunks.len() as i64, d.created_at],
+                )?;
+                for (i, ch) in d.chunks.iter().enumerate() {
+                    tx.execute("INSERT INTO doc_chunks (document_id, idx, content) VALUES (?1, ?2, ?3)", params![did, i as i64, ch])?;
+                }
+            }
+            for e in &a.editor_docs {
+                tx.execute(
+                    "INSERT INTO editor_docs (id, title, format, content, project_id, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    params![new_id(), e.title, e.format, e.content, pid, e.created_at, e.updated_at],
+                )?;
             }
             tx.execute(
                 "INSERT INTO audit_events (kind, detail, created_at) VALUES ('project.restore', ?1, ?2)",
@@ -548,7 +690,12 @@ fn snapshots_dir(app: &AppHandle) -> AppResult<PathBuf> {
 }
 
 #[tauri::command]
-pub fn snapshot_create(app: AppHandle, project_id: String, name: String) -> AppResult<Snapshot> {
+pub async fn snapshot_create(app: AppHandle, project_id: String, name: String) -> AppResult<Snapshot> {
+    crate::error::blocking(move || snapshot_create_now(&app, project_id, name)).await // 5.12 (CORE-09)
+}
+
+fn snapshot_create_now(app: &AppHandle, project_id: String, name: String) -> AppResult<Snapshot> {
+    let app = app.clone();
     let db = app.state::<Db>();
     let name = if name.trim().is_empty() { chrono::Local::now().format("Snapshot %Y-%m-%d %H:%M").to_string() } else { name.trim().chars().take(120).collect() };
     let archive = db.project_archive(&project_id, &app.package_info().version.to_string(), true)?;
@@ -588,12 +735,15 @@ fn snapshot_path(db: &Db, id: &str) -> AppResult<(String, String)> {
 
 /// Restores a snapshot as a separate project; the current project is untouched.
 #[tauri::command]
-pub fn snapshot_restore(app: AppHandle, id: String) -> AppResult<String> {
-    let db = app.state::<Db>();
-    let (path, name) = snapshot_path(&db, &id)?;
-    let archive: Archive = serde_json::from_slice(&std::fs::read(&path)?).map_err(|e| AppError::Invalid(e.to_string()))?;
-    let write = store_attachment(&app)?;
-    db.project_restore(&archive, &format!(" ({name})"), &write)
+pub async fn snapshot_restore(app: AppHandle, id: String) -> AppResult<String> {
+    crate::error::blocking(move || {
+        let db = app.state::<Db>();
+        let (path, name) = snapshot_path(&db, &id)?;
+        let archive: Archive = serde_json::from_slice(&std::fs::read(&path)?).map_err(|e| AppError::Invalid(e.to_string()))?;
+        let write = store_attachment(&app)?;
+        db.project_restore(&archive, &format!(" ({name})"), &write)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -648,6 +798,11 @@ mod tests {
         let r2 = db.import_conversations("default", fmt, &convs).unwrap();
         assert_eq!((r2.imported, r2.skipped_duplicates), (0, 1));
         assert!(parse_export(&serde_json::json!([{"foo": 1}])).is_err());
+        // CORE-13: the chat continues on Claude Code, not the Mock AI.
+        let c = db.conversations().unwrap().into_iter().find(|c| c.title.contains("bread") || c.provider_id != "mock").unwrap();
+        assert_eq!((c.provider_id.as_str(), c.model.as_str()), ("claude-cli", "default"));
+        assert_eq!(import_model(Some("openai::gpt-6"), "Claude"), ("openai".to_string(), "gpt-6".to_string()));
+        assert_eq!(import_model(None, "ChatGPT").0, "codex-cli");
     }
 
     #[test]
@@ -691,5 +846,45 @@ mod tests {
         let mut newer = back;
         newer.version = 99;
         assert!(validate_archive(&newer).is_err());
+    }
+
+    /// CORE-15: knowledge files, Documents, earlier answers, reasoning and chat folders survive a round trip;
+    /// version 1 files (without those fields) still restore.
+    #[test]
+    fn archive_v2_keeps_knowledge_documents_versions_and_folders() {
+        let db = Db::open_in_memory().unwrap();
+        let p = db.project_create("Beta").unwrap();
+        db.document_add(&p.id, "spec.md", "C:/spec.md", "The spec says hello.").unwrap();
+        db.with_conn(|c| Ok(c.execute("INSERT INTO editor_docs (id, title, format, content, project_id, created_at, updated_at) VALUES ('e1', 'Plan', 'rich', '<p>x</p>', ?1, 1, 2)", [&p.id])?)).unwrap();
+        let c = db.conversation_create_in(&p.id, "mock", "mock-claude-style").unwrap();
+        db.with_conn(|x| Ok(x.execute("UPDATE conversations SET folder = 'Work', tags = '[\"a\"]', archived = 1, thinking = 'high' WHERE id = ?1", [&c.id])?)).unwrap();
+        let ex = db.begin_exchange(&c.id, Some("q"), &[], "mock", "mock-claude-style").unwrap();
+        db.finish_message(&ex.assistant.id, "first", "complete", None).unwrap();
+        db.with_conn(|x| Ok(x.execute("UPDATE messages SET reasoning = 'thought' WHERE id = ?1", [&ex.assistant.id])?)).unwrap();
+        let user = ex.before.last().unwrap().id.clone();
+        db.with_conn(|x| Ok(x.execute("INSERT INTO message_versions (id, conversation_id, anchor_id, content, created_at) VALUES ('v1', ?1, ?2, 'older', 1)", [&c.id, &user])?)).unwrap();
+
+        let a = db.project_archive(&p.id, "5.12.0", false).unwrap();
+        assert_eq!(a.version, 2);
+        let back: Archive = serde_json::from_str(&serde_json::to_string(&a).unwrap()).unwrap();
+        let pid = db.project_restore(&back, " (r)", &|_, _| Ok(String::new())).unwrap();
+        let docs = db.documents(&pid).unwrap();
+        assert_eq!(docs.len(), 1);
+        assert_eq!(db.kb_keyword(&pid, "spec hello", 5).unwrap().len(), 1, "chunks are searchable again");
+        let n: i64 = db.with_conn(|x| Ok(x.query_row("SELECT COUNT(*) FROM editor_docs WHERE project_id = ?1", [&pid], |r| r.get(0))?)).unwrap();
+        assert_eq!(n, 1);
+        let rc = db.conversations().unwrap().into_iter().find(|x| x.project_id == pid).unwrap();
+        assert_eq!((rc.folder.as_str(), rc.tags.clone(), rc.archived, rc.thinking.as_str()), ("Work", vec!["a".to_string()], true, "high"));
+        let ms = db.messages(&rc.id).unwrap();
+        assert_eq!(ms[1].reasoning.as_deref(), Some("thought"));
+        let vs = db.message_versions(&rc.id).unwrap();
+        assert_eq!((vs.len(), vs[0].content.as_str(), vs[0].anchor_id.as_str()), (1, "older", ms[0].id.as_str()));
+
+        // A version 1 file has none of the new fields.
+        let mut v1 = serde_json::to_value(&a).unwrap();
+        v1["version"] = 1.into();
+        for k in ["documents", "editorDocs"] { v1.as_object_mut().unwrap().remove(k); }
+        let v1: Archive = serde_json::from_value(v1).unwrap();
+        assert!(db.project_restore(&v1, " (v1)", &|_, _| Ok(String::new())).is_ok());
     }
 }

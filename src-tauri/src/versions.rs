@@ -41,6 +41,28 @@ fn versions_root<R: Runtime>(p: &PathResolver<R>) -> AppResult<PathBuf> {
     Ok(r.with_file_name(format!("{}.versions", r.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| "omnex".into()))))
 }
 
+/// 5.12 (CORE-17): a version string safe to use as a folder name: parses as a version and has only
+/// letters, digits, dots and dashes (so never `..`, slashes or a drive).
+pub fn safe_version(v: &str) -> bool {
+    !v.is_empty()
+        && v.len() <= 40
+        && parse_version(v).is_some()
+        && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+        && !v.contains("..")
+}
+
+/// `<root>/<version>`, refused unless the version is safe and the folder stays directly inside root.
+fn version_dir(root: &Path, version: &str) -> AppResult<PathBuf> {
+    if !safe_version(version) {
+        return Err(AppError::Invalid(format!("\"{version}\" is not a version number.")));
+    }
+    let dir = root.join(version);
+    if dir.parent() != Some(root) {
+        return Err(AppError::Invalid("Bad version folder.".into()));
+    }
+    Ok(dir)
+}
+
 // ---------- versions and schemas (pure, tested) ----------
 
 pub fn parse_version(v: &str) -> Option<(u64, u64, u64)> {
@@ -134,12 +156,14 @@ fn describe(exe: &Path, downloads: &Path, current_exe: &Path) -> Option<VersionE
     let (version, schema, kind) = if let Some(td) = tauri_dir {
         let conf: Value = serde_json::from_str(&std::fs::read_to_string(td.join("tauri.conf.json")).ok()?).ok()?;
         let v = conf.get("version")?.as_str()?.to_string();
+        if !safe_version(&v) { return None; } // 5.12 (CORE-17)
         let schema = std::fs::read_to_string(td.join("src").join("storage.rs")).ok().and_then(|s| count_migrations(&s)).or_else(|| known_schema(&v));
         // A build folder named after its version is a release build; the working copy is "dev".
         let named = td.parent().and_then(|p| p.file_name()).is_some_and(|n| n.to_string_lossy() == v);
         (v, schema, if named { "build" } else { "dev" })
     } else if exe.starts_with(downloads) {
         let v = exe.parent()?.file_name()?.to_string_lossy().into_owned();
+        if !safe_version(&v) { return None; }
         let schema = known_schema(&v);
         (v, schema, "downloaded")
     } else {
@@ -221,21 +245,26 @@ pub async fn versions_add_folder(app: AppHandle) -> AppResult<Option<String>> {
 
 /// Newest backup whose schema the target can open.
 fn compatible_backup(backups: &Path, schema: i64) -> Option<PathBuf> {
-    let mut list: Vec<PathBuf> = std::fs::read_dir(backups).ok()?.flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "db")).collect();
-    list.sort();
-    list.into_iter().rev().find(|p| rusqlite::Connection::open(p).and_then(|c| c.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))).is_ok_and(|v| v <= schema))
+    // 5.12 (CORE-07): daily copies only, newest first by their timestamp (reset copies sorted above them by name).
+    crate::backup::daily(backups).into_iter().find(|p| rusqlite::Connection::open(p).and_then(|c| c.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))).is_ok_and(|v| v <= schema))
 }
 
 /// Takes a database copy back to `target` schema with `storage::UNDO`. Err if a step isn't undoable.
+/// 5.12 (CORE-16): every step and the user_version change run in one transaction, so a failure part-way
+/// leaves the database exactly as it was (never some tables dropped while it still claims the newer schema).
+/// Other writers (the running app's loops) wait on the lock instead of interleaving with the steps.
 pub fn take_back(path: &Path, target: i64) -> AppResult<()> {
-    let c = rusqlite::Connection::open(path)?;
-    let mut v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    let mut c = rusqlite::Connection::open(path)?;
+    c.busy_timeout(std::time::Duration::from_secs(30))?;
+    let tx = c.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    let mut v: i64 = tx.query_row("PRAGMA user_version", [], |r| r.get(0))?;
     while v > target {
         let sql = crate::storage::UNDO.iter().find(|(s, _)| *s == v).map(|(_, q)| *q).ok_or_else(|| AppError::Invalid(format!("schema {v} can't be undone")))?;
-        c.execute_batch(sql)?;
+        tx.execute_batch(sql)?;
         v -= 1;
-        c.pragma_update(None, "user_version", v)?;
+        tx.pragma_update(None, "user_version", v)?;
     }
+    tx.commit()?;
     Ok(())
 }
 
@@ -392,7 +421,7 @@ pub async fn version_launch(app: AppHandle, path: String, version: String, schem
     let root = versions_root(app.path())?;
     let real = real_dir(app.path())?;
     let backups = real.join("backups");
-    let test = root.join(&version);
+    let test = version_dir(&root, &version)?; // 5.12 (CORE-17)
     std::fs::create_dir_all(&root)?;
     let a2 = app.clone();
     let v2 = version.clone();
@@ -501,7 +530,7 @@ pub fn portable_signed(version: &str) -> bool {
 pub async fn version_download(app: AppHandle, version: String, url: String) -> AppResult<String> {
     check_version(&version)?;
     if !url.starts_with(&format!("https://github.com/{REPO}/releases/download/")) { return Err(AppError::Invalid("Only Omnex's own GitHub releases can be downloaded here.".into())); }
-    let dir = versions_root(app.path())?.join("_downloads").join(&version);
+    let dir = version_dir(&versions_root(app.path())?.join("_downloads"), &version)?;
     let client = reqwest::Client::builder().timeout(std::time::Duration::from_secs(600)).build().map_err(net)?;
     let bytes = client.get(&url).send().await.map_err(net)?.error_for_status().map_err(net)?.bytes().await.map_err(net)?;
     // 5.12 (SRV-25): check the download against the updater key before anything is written.
@@ -601,7 +630,7 @@ pub async fn version_install(app: AppHandle, version: String) -> AppResult<()> {
 #[tauri::command]
 pub fn version_forget_data(app: AppHandle, version: String) -> AppResult<()> {
     check_version(&version)?;
-    let dir = versions_root(app.path())?.join(&version);
+    let dir = version_dir(&versions_root(app.path())?, &version)?;
     if dir.join("OMNEX-TEST-COPY.txt").is_file() || dir.join("omnex.db").is_file() {
         // 5.12 (SRV-11): the test copy's own credential-store entries go with it.
         crate::security::forget_test_entries(&dir.display().to_string());
@@ -758,6 +787,39 @@ mod tests {
         assert!(take_back(&copy, latest - 3).is_err(), "older steps can't be undone; the caller falls back to a backup");
         drop(c);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// CORE-16: a take-back that fails part-way changes nothing.
+    #[test]
+    fn failed_take_back_leaves_the_database_untouched() {
+        let dir = std::env::temp_dir().join(format!("omnex-ver-atomic-{}", crate::storage::new_id()));
+        let db = Db::open(&dir).unwrap();
+        let copy = dir.join("copy.db");
+        let q = copy.to_string_lossy().replace('\'', "''");
+        db.with_conn(|c| { c.execute_batch(&format!("VACUUM INTO '{q}'"))?; Ok(()) }).unwrap();
+        let latest = crate::storage::schema_latest();
+        let lowest = crate::storage::UNDO.iter().map(|(s, _)| *s).min().unwrap();
+        assert!(take_back(&copy, lowest - 2).is_err());
+        let c = rusqlite::Connection::open(&copy).unwrap();
+        let v: i64 = c.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        assert_eq!(v, latest, "user_version is unchanged");
+        let t: i64 = c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE name='chat_sync_ignored'", [], |r| r.get(0)).unwrap();
+        assert_eq!(t, 1, "no step was kept");
+        drop(c);
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// CORE-17: only plain version numbers become folder names.
+    #[test]
+    fn version_folder_names_are_checked() {
+        assert!(safe_version("5.11.1") && safe_version("5.12.0-beta.1"));
+        for bad in ["../com.omnex.app", "..", "5.1/..", "5.1\\x", "C:5.1", "", "abc", "5.11.1 x"] {
+            assert!(!safe_version(bad), "{bad}");
+        }
+        let root = Path::new("/data.versions");
+        assert!(version_dir(root, "../com.omnex.app").is_err());
+        assert_eq!(version_dir(root, "5.11.1").unwrap(), root.join("5.11.1"));
     }
 
     #[test]

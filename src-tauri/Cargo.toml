@@ -21,6 +21,9 @@ tauri-plugin-updater = "2"
 # 5.12 (SRV-25): checks the version switcher's portable downloads with the updater key (already used by the updater).
 minisign-verify = "0.3"
 tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
+# 5.12 (CORE-04): native message box when setup fails (same rfd that tauri-plugin-dialog uses).
+rfd = { version = "0.17", default-features = false, features = ["common-controls-v6"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rusqlite = { version = "0.37", features = ["bundled"] }
@@ -55,7 +58,8 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 codegen-units = 1
 lto = true
 opt-level = 3
-panic = "abort"
+# 5.12 (CORE-01): unwind, so the PDF reader's catch_unwind stops a bad PDF from closing the app.
+panic = "unwind"
 strip = true
 
 [target.'cfg(windows)'.dependencies]

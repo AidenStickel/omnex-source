@@ -2,25 +2,28 @@
 // dashboard for a second monitor or a tablet). Pause and Emergency stop work from both.
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { automation } from "../lib/api";
+import { api, automation } from "../lib/api";
 import { PlanBars, usePlanUsage } from "./PlanUsage";
 import { DashboardWidgets } from "./Dashboard";
 
-function useAutomation(): [boolean | null, () => void] {
+function useAutomation(): [boolean | null, () => void, string] {
   const [on, setOn] = useState<boolean | null>(null);
-  const load = () => void invoke<Record<string, string>>("settings_all").then((s) => setOn(s["automation.enabled"] !== "0")).catch(() => {});
+  const [err, setErr] = useState("");
+  // 5.12 (CORE-03): the command is settings_get_all; show the error instead of a button that stays greyed out.
+  const load = () => void api.settingsAll().then((s) => { setOn(s["automation.enabled"] !== "0"); setErr(""); }).catch((e) => setErr(String(e)));
   useEffect(() => {
     load();
     const t = window.setInterval(load, 5000);
     return () => window.clearInterval(t);
   }, []);
-  return [on, () => void automation.set(!on).then(load)];
+  return [on, () => void automation.set(!on).then(load).catch((e) => setErr(String(e))), err];
 }
 
 function PauseButtons() {
-  const [on, toggle] = useAutomation();
+  const [on, toggle, err] = useAutomation();
   return (
     <div className="row pop-actions">
+      {err && <span className="muted small" title={err}>Could not read the automation state.</span>}
       <button className="btn btn-sm" onClick={toggle} disabled={on === null}>{on ? "⏸ Pause agents" : "▶ Resume agents"}</button>
       <button className="btn btn-sm danger-text" onClick={() => { if (window.confirm("Stop every running AI task and pause automation?")) void invoke("automation_emergency_stop"); }}>■ Emergency stop</button>
     </div>

@@ -449,6 +449,7 @@ function DesktopCard() {
 function BackupsCard() {
   const [list, setList] = useState<BackupInfo[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
+  const [pick, setPick] = useState("");
   const load = () => workspaces.backups().then(setList).catch(() => {});
   useEffect(() => {
     void load();
@@ -457,8 +458,8 @@ function BackupsCard() {
     <div className="card">
       <h3>Backups</h3>
       <p className="muted small">
-        Omnex copies its database once a day when it starts and keeps the newest 7 copies. API keys stay in this computer's secure key store (Windows Credential Manager or the macOS Keychain)
-        and are not in backups. To restore, close Omnex and replace omnex.db in the data folder with a backup copy.
+        Omnex copies its database once a day and keeps the newest 7 daily copies. API keys stay in this computer's secure key store (Windows Credential Manager or the macOS Keychain)
+        and are not in backups. Restoring keeps your current data as a backup too, then restarts Omnex.
       </p>
       <div className="row">
         <button
@@ -481,9 +482,34 @@ function BackupsCard() {
         {list[0] && <span className="muted small">Latest: {new Date(list[0].createdAt).toLocaleString()}</span>}
       </div>
       {msg && <p className="muted small">{msg}</p>}
+      {/* 5.12 (CORE-08): restore any copy from here. */}
+      {list.length > 0 && (
+        <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+          <select className="input" value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Backup to restore">
+            <option value="">Restore a backup…</option>
+            {list.map((b) => (
+              <option key={b.name} value={b.name}>
+                {new Date(b.createdAt).toLocaleString()} · {BACKUP_KIND[b.kind] ?? b.kind} · {(b.sizeBytes / 1048576).toFixed(1)} MB
+              </option>
+            ))}
+          </select>
+          <button
+            className="btn"
+            disabled={!pick}
+            onClick={() => {
+              if (!window.confirm("Restore this backup? Omnex keeps your current data as a backup, then restarts.")) return;
+              void workspaces.backupRestore(pick).catch((e) => setMsg(errorText(e)));
+            }}
+          >
+            Restore and restart
+          </button>
+        </div>
+      )}
     </div>
   );
 }
+
+const BACKUP_KIND: Record<string, string> = { daily: "daily", reset: "before Start fresh", downgrade: "before installing an older version", restore: "before a restore" };
 
 type GroupId = "general" | "appearance" | "account" | "sync" | "privacy" | "devices" | "updates" | "data" | "advanced" | "developer";
 interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: string; summary: string; keywords: string }

@@ -294,16 +294,20 @@ pub async fn note_attach(app: AppHandle, note_id: String) -> AppResult<Vec<NoteF
 
 /// Files dropped on a note (paths from the window's drag-and-drop event).
 #[tauri::command]
-pub fn note_attach_paths(app: AppHandle, note_id: String, paths: Vec<String>) -> AppResult<Vec<NoteFile>> {
-    let mut out = Vec::new();
-    for p in paths.iter().take(20) {
-        let path = PathBuf::from(p);
-        if path.is_file() {
-            out.push(import(&app, &note_id, &path)?);
+pub async fn note_attach_paths(app: AppHandle, note_id: String, paths: Vec<String>) -> AppResult<Vec<NoteFile>> {
+    // 5.12 (CORE-09): up to 20 files of 50 MB are copied off the main thread.
+    crate::error::blocking(move || {
+        let mut out = Vec::new();
+        for p in paths.iter().take(20) {
+            let path = PathBuf::from(p);
+            if path.is_file() {
+                out.push(import(&app, &note_id, &path)?);
+            }
         }
-    }
-    changed(&app);
-    Ok(out)
+        changed(&app);
+        Ok(out)
+    })
+    .await
 }
 
 #[tauri::command]

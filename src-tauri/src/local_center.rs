@@ -223,6 +223,10 @@ pub fn cancel_downloads() {
         }
     }
 }
+/// 5.12 (CORE-22): a download's status ("starting", "downloading", "completed", "failed", "cancelled").
+pub fn download_status(id: &str) -> Option<String> {
+    DOWNLOADS.lock().ok()?.get(id).map(|j| j.view.status.clone())
+}
 fn update(id: &str, status: &str, completed: u64, total: u64, detail: &str) {
     if let Ok(mut jobs) = DOWNLOADS.lock()
         && let Some(job) = jobs.get_mut(id)
@@ -526,36 +530,6 @@ pub(crate) fn hub_entry(v: &Value) -> Option<Value> {
         "ollama": format!("hf.co/{id}"),
         "lmstudio": format!("https://huggingface.co/{id}"),
     }))
-}
-
-/// Searches the public Hugging Face model list for GGUF models (the format
-/// Ollama and LM Studio run). Read-only, fixed origin, no redirects, no sign-in.
-#[tauri::command]
-pub async fn local_catalog_search(db: State<'_, Db>, query: String) -> AppResult<Vec<Value>> {
-    if crate::gateway::offline(&db) {
-        return Err(err("Model search needs internet. Turn off Offline mode first."));
-    }
-    let q = hub_query(&query)?;
-    let client = reqwest::Client::builder()
-        .redirect(reqwest::redirect::Policy::none())
-        .timeout(Duration::from_secs(15))
-        .build()
-        .map_err(|_| err("Could not start the search."))?;
-    let res = client
-        .get("https://huggingface.co/api/models")
-        .query(&[("search", q.as_str()), ("filter", "gguf"), ("sort", "downloads"), ("direction", "-1"), ("limit", "30")])
-        .send()
-        .await
-        .map_err(|_| err("Could not reach Hugging Face. Check your internet connection."))?;
-    if !res.status().is_success() {
-        return Err(err("Hugging Face search is unavailable right now. Try again later."));
-    }
-    let bytes = res.bytes().await.map_err(|_| err("Search response was interrupted."))?;
-    if bytes.len() > 2 * 1024 * 1024 {
-        return Err(err("Search response was too large."));
-    }
-    let list: Vec<Value> = serde_json::from_slice(&bytes).map_err(|_| err("Unexpected search response."))?;
-    Ok(list.iter().filter_map(hub_entry).collect())
 }
 
 #[cfg(test)]

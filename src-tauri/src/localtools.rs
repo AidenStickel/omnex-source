@@ -379,11 +379,42 @@ async fn update_now(app: AppHandle) -> AppResult<usize> {
     }
     let v: Value = reqwest::Client::new().get(format!("{}/api/tags", ep.trim_end_matches('/'))).timeout(Duration::from_secs(10)).send().await.map_err(|_| err("Ollama isn't running."))?.json().await.map_err(|e| err(e.to_string()))?;
     let names: Vec<String> = v["models"].as_array().into_iter().flatten().filter_map(|m| m["name"].as_str().map(String::from)).filter(|n| !crate::providers::is_cloud_model_name(n)).collect();
-    for n in &names {
-        let _ = crate::local_center::local_download_start(app.clone(), "ollama".into(), n.clone());
+    // 5.12 (CORE-22): Ollama takes one download at a time, so the models are pulled one after another in
+    // the background (the call returns how many were queued), and the audit row says how many finished.
+    let queued = names.len();
+    tauri::async_runtime::spawn(async move {
+        let done = pull_in_turn(&app, names).await;
+        let _ = app.state::<Db>().audit("local.auto_update", &format!("{done} of {queued} models refreshed"));
+    });
+    Ok(queued)
+}
+
+/// Pulls each model after the previous download ends. Returns how many completed.
+async fn pull_in_turn(app: &AppHandle, names: Vec<String>) -> usize {
+    let busy = |s: &Option<String>| matches!(s.as_deref(), Some("starting" | "downloading"));
+    let mut done = 0;
+    for n in names {
+        let mut waited = 0u64;
+        let id = loop {
+            match crate::local_center::local_download_start(app.clone(), "ollama".into(), n.clone()) {
+                Ok(id) => break Some(id),
+                // Another Ollama download is running (maybe the owner's own): wait for it, up to 12 hours.
+                Err(e) if e.to_string().contains("active download") && waited < 12 * 3600 => {
+                    tokio::time::sleep(Duration::from_secs(5)).await;
+                    waited += 5;
+                }
+                Err(_) => break None,
+            }
+        };
+        let Some(id) = id else { continue };
+        while busy(&crate::local_center::download_status(&id)) {
+            tokio::time::sleep(Duration::from_secs(3)).await;
+        }
+        if crate::local_center::download_status(&id).as_deref() == Some("completed") {
+            done += 1;
+        }
     }
-    let _ = app.state::<Db>().audit("local.auto_update", &format!("{} models", names.len()));
-    Ok(names.len())
+    done
 }
 
 #[cfg(test)]

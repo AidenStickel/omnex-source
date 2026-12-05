@@ -53,7 +53,7 @@ pub async fn send_files_to_phone(app: AppHandle) -> AppResult<usize> {
         app.clone(),
         crate::notes::NoteInput { id: None, title: format!("📎 From {}", crate::mobile::device_name()), body: format!("Sent to your devices: {}", names.join(", ")), items: vec![], pinned: true },
     )?;
-    let sent = crate::notes::note_attach_paths(app.clone(), note.id.clone(), paths)?;
+    let sent = crate::notes::note_attach_paths(app.clone(), note.id.clone(), paths).await?;
     crate::notify::push_with("files", "Files sent to your phone", &format!("{} file(s) are in Notes on your other devices: {}", sent.len(), names.join(", ")), None, None, false);
     Ok(sent.len())
 }

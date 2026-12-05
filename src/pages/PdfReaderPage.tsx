@@ -8,7 +8,8 @@ import { PREFILL_COMPOSER } from "../components/MissionControl";
 interface Rect { x: number; y: number; w: number; h: number }
 interface Highlight { id: string; page: number; text: string; note: string; color: string; rects: Rect[]; at: number }
 interface Doc { path: string; name: string }
-type PdfDoc = { numPages: number; getPage: (n: number) => Promise<unknown>; destroy: () => Promise<void> };
+// 5.12 (AUTO-02): pdfjs 6 destroys a document through its loading task.
+type PdfDoc = { numPages: number; getPage: (n: number) => Promise<unknown>; loadingTask: { destroy: () => Promise<void> } };
 
 const COLORS = ["#fde68a", "#a7f3d0", "#bfdbfe", "#fbcfe8"];
 const COLOR_NAMES: Record<string, string> = { "#fde68a": "yellow", "#a7f3d0": "green", "#bfdbfe": "blue", "#fbcfe8": "pink" };
@@ -37,8 +38,9 @@ export function PdfReaderPage() {
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
-      if (pdf) await pdf.destroy();
-      const d = (await pdfjs.getDocument({ data: bytes }).promise) as unknown as PdfDoc;
+      if (pdf) await pdf.loadingTask.destroy();
+      // 5.12 (AUTO-02): pdfjs 6 (no eval-based fonts); no XFA forms, no background fetching.
+      const d = (await pdfjs.getDocument({ data: bytes, enableXfa: false, disableAutoFetch: true }).promise) as unknown as PdfDoc;
       setPdf(d);
       setDoc({ path: r.path, name: r.name });
       setPageNo(1);

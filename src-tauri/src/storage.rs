@@ -713,6 +713,14 @@ impl Db {
         if dest.exists() {
             return Err(AppError::Invalid("Backup file already exists.".into()));
         }
+        // 5.12 (CORE-09): copy through a second, read-only connection (WAL lets it read while the app writes),
+        // so a long copy no longer holds the one database lock every command waits on.
+        if self.path.is_file() {
+            let c = Connection::open_with_flags(&self.path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            c.busy_timeout(std::time::Duration::from_secs(5))?;
+            c.execute("VACUUM INTO ?1", [dest.display().to_string()])?;
+            return Ok(());
+        }
         self.conn().execute("VACUUM INTO ?1", [dest.display().to_string()])?;
         Ok(())
     }
@@ -743,7 +751,9 @@ impl Db {
         validate_setting_key(key)?;
         // 5.6: phone snapshots (mobile.stats, mobile.pcStatus, mobile.models) and
         // autopilot plans are bigger than ordinary settings.
-        let cap = if key.starts_with("mobile.") || key.starts_with("autopilot.") || key.starts_with("workflow.") { 512 * 1024 } else { 16 * 1024 };
+        // 5.12 (CORE-11): the OpenRouter price list (pricing.*) and Drive link lists (gdrive.links.*) too.
+        let big = ["mobile.", "autopilot.", "workflow.", "pricing.", "gdrive.links."];
+        let cap = if big.iter().any(|p| key.starts_with(p)) { 512 * 1024 } else { 16 * 1024 };
         if value.len() > cap {
             return Err(AppError::Invalid("Setting value is too large.".into()));
         }
@@ -758,16 +768,21 @@ impl Db {
     // ---------- conversations ----------
 
     pub fn conversations(&self) -> AppResult<Vec<Conversation>> {
+        self.conversation_rows("", [])
+    }
+
+    /// 5.12 (CORE-31): `filter` is a WHERE clause over `conversations c` ("" = every chat).
+    fn conversation_rows<P: rusqlite::Params>(&self, filter: &str, p: P) -> AppResult<Vec<Conversation>> {
         let c = self.conn();
-        let mut st = c.prepare(
+        let mut st = c.prepare(&format!(
             "SELECT c.id, c.project_id, c.title, c.provider_id, c.model, c.created_at, c.updated_at,
                     (SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.id AND m.role != 'system'),
                     c.parent_id, c.actions_enabled, c.cli_session_id, c.temporary, c.about_off, c.thinking,
                     c.folder, c.tags, c.archived, c.source, c.sync_url, c.synced_at
-             FROM conversations c ORDER BY c.updated_at DESC",
-        )?;
+             FROM conversations c {filter} ORDER BY c.updated_at DESC"
+        ))?;
         let rows = st
-            .query_map([], |r| {
+            .query_map(p, |r| {
                 Ok(Conversation {
                     id: r.get(0)?,
                     project_id: r.get(1)?,
@@ -795,10 +810,11 @@ impl Db {
         Ok(rows)
     }
 
+    /// 5.12 (CORE-31): one row by id, instead of loading and counting every chat.
     pub fn conversation(&self, id: &str) -> AppResult<Conversation> {
-        self.conversations()?
+        self.conversation_rows("WHERE c.id = ?1", [id])?
             .into_iter()
-            .find(|c| c.id == id)
+            .next()
             .ok_or_else(|| AppError::NotFound("conversation".into()))
     }
 
@@ -1197,10 +1213,14 @@ impl Db {
         {
             keep_version(&tx, conversation_id, &id)?;
         }
+        // 5.12 (CORE-10): files attached to the removed messages go with them.
+        let paths = attachment_paths(&tx, "WHERE m.conversation_id = ?1 AND (m.created_at > ?2 OR (m.created_at = ?2 AND m.rowid > ?3))", params![conversation_id, created, rowid])?;
         tx.execute("DELETE FROM messages WHERE conversation_id = ?1 AND (created_at > ?2 OR (created_at = ?2 AND rowid > ?3))", params![conversation_id, created, rowid])?;
         tx.execute("UPDATE messages SET content = ?1 WHERE id = ?2", params![content, message_id])?;
         tx.execute("UPDATE conversations SET updated_at = ?1 WHERE id = ?2", params![now_ms(), conversation_id])?;
         tx.commit()?;
+        drop(c);
+        crate::attachments::remove_files(&paths);
         Ok(())
     }
 
@@ -1260,8 +1280,19 @@ impl Db {
     }
 
     /// Temporary chats are removed when Omnex starts and when you leave them.
+    /// 5.12 (CORE-10): their attachment files are deleted too ("never kept" includes pasted pictures).
     pub fn purge_temporary(&self, keep: Option<&str>) -> AppResult<usize> {
-        Ok(self.conn().execute("DELETE FROM conversations WHERE temporary = 1 AND id != ?1", [keep.unwrap_or("")])?)
+        let (n, paths) = {
+            let mut c = self.conn();
+            let tx = c.transaction()?;
+            let keep = keep.unwrap_or("");
+            let paths = attachment_paths(&tx, "JOIN conversations tc ON tc.id = m.conversation_id WHERE tc.temporary = 1 AND tc.id != ?1", [keep])?;
+            let n = tx.execute("DELETE FROM conversations WHERE temporary = 1 AND id != ?1", [keep])?;
+            tx.commit()?;
+            (n, paths)
+        };
+        crate::attachments::remove_files(&paths);
+        Ok(n)
     }
 
     // ---------- provider endpoints ----------
@@ -1385,6 +1416,17 @@ impl Db {
             params![kind, crate::security::redact(detail), now_ms()],
         )?;
         Ok(())
+    }
+
+    /// 5.12 (CORE-25): deletes audit rows older than `days` and adds how many to the `device.auditPruned` count (this computer only).
+    pub fn audit_prune(&self, days: i64) -> AppResult<usize> {
+        let cutoff = now_ms() - days * 86_400_000;
+        let n = self.conn().execute("DELETE FROM audit_events WHERE created_at < ?1", [cutoff])?;
+        if n > 0 {
+            let before: usize = self.setting_get("device.auditPruned")?.and_then(|v| v.parse().ok()).unwrap_or(0);
+            self.setting_set("device.auditPruned", &(before + n).to_string())?;
+        }
+        Ok(n)
     }
 
     pub fn audit_recent(&self, limit: i64) -> AppResult<Vec<AuditEvent>> {
@@ -1612,6 +1654,50 @@ mod tests {
         assert_eq!(queued(&normal.id), 1, "normal chats still sync");
         assert_eq!(db.purge_temporary(None).unwrap(), 1);
         assert!(db.conversations().unwrap().iter().all(|c| !c.temporary));
+    }
+
+    /// CORE-25: old audit rows are pruned and counted; CORE-11: big feature values fit in settings.
+    #[test]
+    fn audit_prune_and_big_settings() {
+        let db = Db::open_in_memory().unwrap();
+        db.with_conn(|c| Ok(c.execute("INSERT INTO audit_events (kind, detail, created_at) VALUES ('old', '', 1)", [])?)).unwrap();
+        db.audit("new", "").unwrap();
+        assert_eq!(db.audit_prune(90).unwrap(), 1);
+        assert_eq!(db.setting_get("device.auditPruned").unwrap().as_deref(), Some("1"));
+        assert!(db.audit_recent(10).unwrap().iter().all(|e| e.kind != "old"));
+        let big = "x".repeat(40 * 1024);
+        assert!(db.setting_set("pricing.openrouter", &big).is_ok());
+        assert!(db.setting_set("gdrive.links.p1", &big).is_ok());
+        assert!(db.setting_set("ui.theme", &big).is_err(), "ordinary settings keep the 16 KB cap");
+    }
+
+    /// CORE-10: leaving a temporary chat, or editing a message, also deletes the attachment files.
+    #[test]
+    fn removed_messages_take_their_attachment_files() {
+        let db = Db::open_in_memory().unwrap();
+        let dir = std::env::temp_dir().join(format!("omnex-att-{}", new_id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = |n: &str| {
+            let p = dir.join(n);
+            std::fs::write(&p, b"png").unwrap();
+            p
+        };
+        let a = file("a.png");
+        db.attachment_insert("att-a", "a.png", "image", "image/png", 3, &a.display().to_string()).unwrap();
+        let t = db.conversation_create_opts("default", "mock", "m", true).unwrap();
+        db.begin_exchange(&t.id, Some("look"), &["att-a".to_string()], "mock", "m").unwrap();
+        db.purge_temporary(None).unwrap();
+        assert!(!a.exists(), "the temporary chat's picture is gone");
+        // Edit: the later message's file goes with it.
+        let b = file("b.png");
+        db.attachment_insert("att-b", "b.png", "image", "image/png", 3, &b.display().to_string()).unwrap();
+        let c = db.conversation_create("mock", "m").unwrap();
+        let first = db.begin_exchange(&c.id, Some("one"), &[], "mock", "m").unwrap();
+        db.finish_message(&first.assistant.id, "ok", "complete", None).unwrap();
+        db.begin_exchange(&c.id, Some("two"), &["att-b".to_string()], "mock", "m").unwrap();
+        db.message_edit(&c.id, &first.before.last().unwrap().id, "one, edited").unwrap();
+        assert!(!b.exists(), "the edited-away message's picture is gone");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

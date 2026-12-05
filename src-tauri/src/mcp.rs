@@ -2,9 +2,12 @@
 //! sets it up for Claude Code and Codex, on this computer's sign-in and every saved account, using the
 //! CLIs' own `mcp add / list / remove` commands (Omnex never hand-edits their config files for this).
 //! The list lives on this computer (device.* setting); tokens go to the OS credential vault.
+//! 5.12 (CORE-19): Claude Code and Codex also keep the token values in their own config files
+//! (~/.claude.json, ~/.codex/config.toml) in plain text, because that is where they read them; the
+//! Connectors page says so.
 use crate::{error::{AppError, AppResult}, providers::cli::{find_binary, Tool}, storage::Db};
 use serde::{Deserialize, Serialize};
-use std::{path::PathBuf, process::Command};
+use std::path::PathBuf;
 use tauri::State;
 
 const SETTING: &str = "device.mcpServers";
@@ -57,22 +60,40 @@ fn homes(db: &Db) -> (Vec<Option<PathBuf>>, Vec<Option<PathBuf>>) {
     (claude, codex)
 }
 
-fn run(tool: Tool, db: &Db, home: &Option<PathBuf>, args: &[String]) -> Result<String, String> {
+/// 5.12 (CORE-21): one CLI call may take this long (`claude mcp list` health-checks every server).
+const RUN_SECS: u64 = 20;
+
+/// Runs the CLI without blocking a runtime thread, and gives up after RUN_SECS (the process is killed).
+async fn run(tool: Tool, db: &Db, home: &Option<PathBuf>, args: &[String]) -> Result<String, String> {
     let path = db.provider_endpoint(if tool == Tool::Claude { "claude-cli" } else { "codex-cli" }).ok().flatten().unwrap_or_default();
     let bin = find_binary(tool, &path).ok_or_else(|| format!("{} isn't installed.", if tool == Tool::Claude { "Claude Code" } else { "Codex" }))?;
-    let mut c = Command::new(bin);
-    c.args(args);
+    let mut c = tokio::process::Command::new(bin);
+    c.args(args).stdin(std::process::Stdio::null()).kill_on_drop(true);
     if let Some(h) = home {
         c.env(if tool == Tool::Claude { "CLAUDE_CONFIG_DIR" } else { "CODEX_HOME" }, h);
     }
     #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        c.creation_flags(0x0800_0000);
-    }
-    let out = c.output().map_err(|e| e.to_string())?;
+    c.creation_flags(0x0800_0000);
+    let out = match tokio::time::timeout(std::time::Duration::from_secs(RUN_SECS), c.output()).await {
+        Err(_) => return Err(format!("no answer after {RUN_SECS} s")),
+        Ok(r) => r.map_err(|e| e.to_string())?,
+    };
     let text = String::from_utf8_lossy(&out.stdout).to_string() + &String::from_utf8_lossy(&out.stderr);
     if out.status.success() { Ok(text) } else { Err(text.trim().chars().take(300).collect()) }
+}
+
+/// 5.12 (CORE-20): on Windows, npx/npm/pnpm/yarn/bunx are .cmd scripts, which Claude Code and Codex can't
+/// start directly; they run through `cmd /c`, as Claude Code's documentation says for native Windows.
+fn stdio_command(c: &Connector, windows: bool) -> Vec<String> {
+    let base = c.command.trim().to_ascii_lowercase();
+    let base = base.strip_suffix(".cmd").unwrap_or(&base);
+    let mut a = Vec::new();
+    if windows && ["npx", "npm", "pnpm", "yarn", "bunx"].contains(&base) {
+        a.extend(["cmd".to_string(), "/c".to_string()]);
+    }
+    a.push(c.command.clone());
+    a.extend(c.args.iter().cloned());
+    a
 }
 
 /// `claude mcp add` arguments for one connector (user scope, so every project sees it).
@@ -89,8 +110,7 @@ pub fn claude_add_args(c: &Connector, env: &[(String, String)]) -> Vec<String> {
         a.push(c.url.clone());
     } else {
         a.push("--".into());
-        a.push(c.command.clone());
-        a.extend(c.args.iter().cloned());
+        a.extend(stdio_command(c, cfg!(windows)));
     }
     a
 }
@@ -106,8 +126,7 @@ pub fn codex_add_args(c: &Connector, env: &[(String, String)]) -> Vec<String> {
         a.extend(["--env".into(), format!("{k}={v}")]);
     }
     a.push("--".into());
-    a.push(c.command.clone());
-    a.extend(c.args.iter().cloned());
+    a.extend(stdio_command(c, cfg!(windows)));
     a
 }
 
@@ -130,8 +149,9 @@ pub async fn mcp_list(db: State<'_, Db>) -> AppResult<Vec<ConnectorStatus>> {
     if list.is_empty() {
         return Ok(vec![]);
     }
-    let claude = run(Tool::Claude, &db, &None, &["mcp".into(), "list".into()]).unwrap_or_default();
-    let codex = run(Tool::Codex, &db, &None, &["mcp".into(), "list".into()]).unwrap_or_default();
+    let list_args = ["mcp".to_string(), "list".to_string()];
+    let (claude, codex) = tokio::join!(run(Tool::Claude, &db, &None, &list_args), run(Tool::Codex, &db, &None, &list_args));
+    let (claude, codex) = (claude.unwrap_or_default(), codex.unwrap_or_default());
     Ok(list
         .into_iter()
         .map(|c| ConnectorStatus { claude: claude_state(&claude, &c.name), codex: if codex.lines().any(|l| l.split_whitespace().next() == Some(c.name.as_str())) { "added".into() } else { "missing".into() }, connector: c })
@@ -158,19 +178,20 @@ pub async fn mcp_add(db: State<'_, Db>, connector: Connector, env: Vec<(String, 
         vault(&c.name)?.set_password(&serde_json::to_string(&env).unwrap_or_default()).map_err(|e| AppError::Vault(e.to_string()))?;
     }
     let (claude, codex) = homes(&db);
-    let mut notes = Vec::new();
-    for h in &claude {
-        let _ = run(Tool::Claude, &db, h, &["mcp".into(), "remove".into(), "--scope".into(), "user".into(), c.name.clone()]);
-        if let Err(e) = run(Tool::Claude, &db, h, &claude_add_args(&c, &env)) {
-            notes.push(format!("Claude Code{}: {e}", if h.is_some() { " (saved account)" } else { "" }));
+    // 5.12 (CORE-21): every account at once instead of one after another.
+    let (claude_add, codex_add) = (claude_add_args(&c, &env), codex_add_args(&c, &env));
+    let claude_remove: Vec<String> = vec!["mcp".into(), "remove".into(), "--scope".into(), "user".into(), c.name.clone()];
+    let codex_remove: Vec<String> = vec!["mcp".into(), "remove".into(), c.name.clone()];
+    let db_ref: &Db = &db;
+    let one = |tool: Tool, h: &'static str, home: Option<PathBuf>, remove: &[String], add: &[String]| {
+        let (remove, add) = (remove.to_vec(), add.to_vec());
+        async move {
+            let _ = run(tool, db_ref, &home, &remove).await;
+            run(tool, db_ref, &home, &add).await.err().map(|e| format!("{h}{}: {e}", if home.is_some() { " (saved account)" } else { "" }))
         }
-    }
-    for h in &codex {
-        let _ = run(Tool::Codex, &db, h, &["mcp".into(), "remove".into(), c.name.clone()]);
-        if let Err(e) = run(Tool::Codex, &db, h, &codex_add_args(&c, &env)) {
-            notes.push(format!("Codex{}: {e}", if h.is_some() { " (saved account)" } else { "" }));
-        }
-    }
+    };
+    let jobs = claude.into_iter().map(|h| one(Tool::Claude, "Claude Code", h, &claude_remove, &claude_add)).chain(codex.into_iter().map(|h| one(Tool::Codex, "Codex", h, &codex_remove, &codex_add)));
+    let notes: Vec<String> = futures_util::future::join_all(jobs).await.into_iter().flatten().collect();
     let mut list: Vec<Connector> = saved(&db).into_iter().filter(|x| x.name != c.name).collect();
     list.push(c);
     db.setting_set(SETTING, &serde_json::to_string(&list).unwrap_or_default())?;
@@ -184,12 +205,11 @@ pub async fn mcp_remove(db: State<'_, Db>, name: String) -> AppResult<()> {
         return Err(AppError::Invalid("Unknown connector.".into()));
     }
     let (claude, codex) = homes(&db);
-    for h in &claude {
-        let _ = run(Tool::Claude, &db, h, &["mcp".into(), "remove".into(), "--scope".into(), "user".into(), name.clone()]);
-    }
-    for h in &codex {
-        let _ = run(Tool::Codex, &db, h, &["mcp".into(), "remove".into(), name.clone()]);
-    }
+    let claude_remove: Vec<String> = vec!["mcp".into(), "remove".into(), "--scope".into(), "user".into(), name.clone()];
+    let codex_remove: Vec<String> = vec!["mcp".into(), "remove".into(), name.clone()];
+    let db_ref: &Db = &db;
+    let jobs = claude.iter().map(|h| run(Tool::Claude, db_ref, h, &claude_remove)).chain(codex.iter().map(|h| run(Tool::Codex, db_ref, h, &codex_remove)));
+    let _ = futures_util::future::join_all(jobs).await;
     if let Ok(e) = vault(&name) {
         let _ = e.delete_credential();
     }
@@ -208,8 +228,14 @@ mod tests {
     #[test]
     fn builds_cli_arguments() {
         let env = vec![("GITHUB_TOKEN".to_string(), "t".to_string())];
-        assert_eq!(claude_add_args(&gh(), &env).join(" "), "mcp add --scope user -e GITHUB_TOKEN=t github -- npx -y @modelcontextprotocol/server-github");
-        assert_eq!(codex_add_args(&gh(), &env).join(" "), "mcp add github --env GITHUB_TOKEN=t -- npx -y @modelcontextprotocol/server-github");
+        let pre = if cfg!(windows) { "cmd /c " } else { "" };
+        assert_eq!(claude_add_args(&gh(), &env).join(" "), format!("mcp add --scope user -e GITHUB_TOKEN=t github -- {pre}npx -y @modelcontextprotocol/server-github"));
+        assert_eq!(codex_add_args(&gh(), &env).join(" "), format!("mcp add github --env GITHUB_TOKEN=t -- {pre}npx -y @modelcontextprotocol/server-github"));
+        // CORE-20: only package-runner scripts get the cmd /c wrapper, and only on Windows.
+        assert_eq!(stdio_command(&gh(), true)[..3], ["cmd", "/c", "npx"]);
+        assert_eq!(stdio_command(&gh(), false)[0], "npx");
+        let node = Connector { command: "node".into(), args: vec!["server.js".into()], ..gh() };
+        assert_eq!(stdio_command(&node, true), ["node", "server.js"]);
         let http = Connector { name: "notion".into(), kind: "http".into(), command: String::new(), args: vec![], url: "https://mcp.notion.com/mcp".into(), env_keys: vec![] };
         assert_eq!(claude_add_args(&http, &[]).join(" "), "mcp add --scope user --transport http notion https://mcp.notion.com/mcp");
         assert_eq!(codex_add_args(&http, &[]).join(" "), "mcp add notion --url https://mcp.notion.com/mcp");

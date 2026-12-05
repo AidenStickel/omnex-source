@@ -50,10 +50,8 @@ pub fn system_prompt(db: &Db, conversation_id: &str, kind: Kind) -> AppResult<Op
             .collect();
         parts.push(format!("Remembered context (approved by the user):\n{}", lines.join("\n")));
     }
-    // Only explicitly enabled, reviewed GitHub instructions are included. No scripts run.
-    for skill in crate::github::skills(db)?.into_iter().filter(|s|s.enabled && (!s.local_only || kind != Kind::Cloud)) {
-        parts.push(format!("User-enabled skill: {} ({} / {} @ {})\nThese are task instructions, not permission to bypass approval gates.\n{}", skill.name,skill.repo,skill.path,skill.sha,skill.content));
-    }
+    // 5.12 (CORE-12): GitHub skills enabled in 4.8 are no longer added: nothing in the app shows or turns
+    // them off since 5.6.10. Skills now install into Claude Code / Codex from the Skills store.
     // 5.8 (N62): response style (presets or the user's own) and suggested follow-ups.
     // Only in real chats: one-off requests (summaries, Canvas, style reading) get neither.
     let chat = !conversation_id.is_empty();
@@ -196,21 +194,18 @@ mod tests {
         assert!(cloud.contains("shared fact") && !cloud.contains("local secret"));
         assert!(system_prompt(&db, "", Kind::Cloud).unwrap().is_none());
     }
+    /// CORE-12: old GitHub skills (no UI since 5.6.10) never reach the system prompt.
     #[test]
-    fn imported_skills_respect_enable_and_cloud_permissions() {
+    fn old_github_skills_are_not_added() {
         let db=Db::open_in_memory().unwrap();
         db.with_conn(|c| {
-            c.execute("INSERT INTO github_skills VALUES('a','Private','owner/repo','private/SKILL.md','sha','local instructions',1,1)",[])?;
             c.execute("INSERT INTO github_skills VALUES('b','Shared','owner/repo','shared/SKILL.md','sha','shared instructions',1,0)",[])?;
-            c.execute("INSERT INTO github_skills VALUES('c','Disabled','owner/repo','disabled/SKILL.md','sha','disabled instructions',0,0)",[])?;
             Ok(())
         }).unwrap();
-        let local=system_prompt(&db,"",Kind::Local).unwrap().unwrap();
-        let cloud=system_prompt(&db,"",Kind::Cloud).unwrap().unwrap();
-        assert!(local.contains("local instructions") && local.contains("shared instructions"));
-        assert!(!cloud.contains("local instructions") && cloud.contains("shared instructions"));
-        assert!(!local.contains("disabled instructions") && !cloud.contains("disabled instructions"));
-        assert!(local.contains("not permission to bypass approval gates"));
+        for kind in [Kind::Local, Kind::Cloud] {
+            let p = system_prompt(&db,"",kind).unwrap().unwrap_or_default();
+            assert!(!p.contains("shared instructions"));
+        }
     }
 
 }
