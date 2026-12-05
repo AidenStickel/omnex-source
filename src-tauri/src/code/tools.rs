@@ -149,7 +149,7 @@ pub fn browser_tools(exe: &Path) -> (Value, Vec<String>) {
     let p = exe.display().to_string();
     let cfg = json!({"mcpServers": {BROWSER_TOOLS: {"command": p, "args": ["--chrome-mcp"]}}});
     // TOML literal strings ('...') keep Windows backslashes as they are.
-    let codex = vec![format!("mcp_servers.{BROWSER_TOOLS}.command='{}'", p.replace('\'', "")), format!("mcp_servers.{BROWSER_TOOLS}.args=[\"--chrome-mcp\"]")];
+    let codex = vec![format!("mcp_servers.{BROWSER_TOOLS}.command='{}'", p.replace('\'', "")), format!("mcp_servers.{BROWSER_TOOLS}.args=['--chrome-mcp']")];
     (cfg, codex)
 }
 
@@ -373,6 +373,6 @@ mod tests {
         assert_eq!(cfg["mcpServers"][BROWSER_TOOLS]["args"], json!(["--chrome-mcp"]));
         assert_eq!(cfg["mcpServers"][BROWSER_TOOLS]["command"], r"C:AppsOmnexomnex.exe");
         assert_eq!(codex[0], r"mcp_servers.omnex_chrome.command='C:AppsOmnexomnex.exe'");
-        assert_eq!(codex[1], "mcp_servers.omnex_chrome.args=[\"--chrome-mcp\"]");
+        assert_eq!(codex[1], "mcp_servers.omnex_chrome.args=['--chrome-mcp']");
     }
 }
