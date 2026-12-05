@@ -713,6 +713,14 @@ impl Db {
         if dest.exists() {
             return Err(AppError::Invalid("Backup file already exists.".into()));
         }
+        // 5.12 (CORE-09): copy through a second, read-only connection (WAL lets it read while the app writes),
+        // so a long copy no longer holds the one database lock every command waits on.
+        if self.path.is_file() {
+            let c = Connection::open_with_flags(&self.path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            c.busy_timeout(std::time::Duration::from_secs(5))?;
+            c.execute("VACUUM INTO ?1", [dest.display().to_string()])?;
+            return Ok(());
+        }
         self.conn().execute("VACUUM INTO ?1", [dest.display().to_string()])?;
         Ok(())
     }
