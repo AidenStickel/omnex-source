@@ -238,7 +238,6 @@ pub fn run() {
             commands::credential_store,
             commands::credential_delete,
             commands::diagnostics_run,
-            commands::scheduler_status,
             commands::audit_recent,
             commands::open_data_dir,
             commands::window_open,
