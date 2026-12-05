@@ -69,14 +69,64 @@ fn manifest_version(dir: &Path) -> Option<String> {
     v.get("version").and_then(|x| x.as_str()).map(str::to_string)
 }
 
-/// Copies the extension when the shipped version differs from the installed one.
+/// 5.12 (BRW-38): the file in the installed folder that says which build of the extension it holds.
+pub const BUILD_FILE: &str = "omnex-build.txt";
+
+/// A short hash of every file the copy would include (names and contents), so any change counts, not only
+/// a manifest version bump.
+fn tree_hash(dir: &Path) -> Option<String> {
+    use sha2::{Digest, Sha256};
+    fn walk(base: &Path, d: &Path, out: &mut Vec<(String, PathBuf)>) -> std::io::Result<()> {
+        for e in std::fs::read_dir(d)? {
+            let e = e?;
+            let n = e.file_name().to_string_lossy().to_string();
+            if n == "test" || n == "node_modules" || n.starts_with('.') || n == BUILD_FILE {
+                continue;
+            }
+            let ft = e.file_type()?;
+            if ft.is_dir() {
+                walk(base, &e.path(), out)?;
+            } else if ft.is_file() {
+                out.push((e.path().strip_prefix(base).map(|p| p.to_string_lossy().replace('\\', "/")).unwrap_or(n), e.path()));
+            }
+        }
+        Ok(())
+    }
+    let mut files = vec![];
+    walk(dir, dir, &mut files).ok()?;
+    files.sort();
+    let mut h = Sha256::new();
+    for (rel, p) in files {
+        h.update(rel.as_bytes());
+        h.update([0]);
+        h.update(std::fs::read(p).ok()?);
+        h.update([0]);
+    }
+    Some(h.finalize().iter().take(8).map(|b| format!("{b:02x}")).collect())
+}
+
+fn installed_build(dir: &Path) -> Option<String> {
+    std::fs::read_to_string(dir.join(BUILD_FILE)).ok().map(|s| s.trim().to_string())
+}
+
+/// The shipped extension's build hash (cached; it never changes while Omnex runs).
+pub fn shipped_build() -> Option<String> {
+    static B: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    B.get_or_init(|| source_dir().and_then(|d| tree_hash(&d))).clone()
+}
+
+/// Copies the extension when the shipped files differ from the installed ones.
 fn refresh() -> AppResult<PathBuf> {
     let src = source_dir().ok_or_else(|| invalid("This copy of Omnex doesn't include the extension."))?;
     let dst = ext_dir()?;
-    if manifest_version(&src) != manifest_version(&dst) || !dst.join("manifest.json").exists() {
+    let build = shipped_build();
+    if manifest_version(&src) != manifest_version(&dst) || !dst.join("manifest.json").exists() || build.is_none() || installed_build(&dst) != build {
         let tmp = dst.with_extension("new");
         let _ = std::fs::remove_dir_all(&tmp);
         copy_tree(&src, &tmp).map_err(|e| invalid(format!("Couldn't copy the extension: {e}")))?;
+        if let Some(b) = &build {
+            let _ = std::fs::write(tmp.join(BUILD_FILE), b);
+        }
         let _ = std::fs::remove_dir_all(&dst);
         std::fs::rename(&tmp, &dst).map_err(|e| invalid(format!("Couldn't place the extension: {e}")))?;
     }
@@ -162,10 +212,19 @@ fn find_browser(which: Option<&str>) -> Option<(String, PathBuf)> {
 }
 
 /// Opens the owner's browser (used when a scheduled task needs it). Never closes or changes anything.
+/// 5.12 (BRW-40): the browser that connected last, when Omnex knows it and it's installed.
 pub fn launch_browser() {
+    let last = super::read(|s| s.last_browser.clone());
     if cfg!(target_os = "macos") {
-        let _ = std::process::Command::new("open").args(["-a", "Google Chrome"]).spawn();
-    } else if let Some((_, p)) = find_browser(None) {
+        let app = match last.to_lowercase().as_str() {
+            "edge" => "Microsoft Edge",
+            "brave" => "Brave Browser",
+            "vivaldi" => "Vivaldi",
+            "opera" => "Opera",
+            _ => "Google Chrome",
+        };
+        let _ = std::process::Command::new("open").args(["-a", app]).spawn();
+    } else if let Some((_, p)) = find_browser(Some(last.as_str()).filter(|l| !l.is_empty())).or_else(|| find_browser(None)) {
         let _ = std::process::Command::new(p).spawn();
     }
 }
@@ -218,6 +277,7 @@ pub fn status() -> Value {
         "installed": dir.as_ref().is_some_and(|d| d.join("manifest.json").exists()),
         "version": dir.as_ref().and_then(|d| manifest_version(d)),
         "shipped": source_dir().and_then(|d| manifest_version(&d)),
+        "build": shipped_build(),
         "serverError": super::bridge::server_error(),
         "browsers": find_browser(None).map(|(n, _)| n),
         "extId": EXT_ID,
@@ -256,6 +316,12 @@ mod tests {
         assert!(t.join("dst/manifest.json").exists());
         assert!(!t.join("dst/test").exists() && !t.join("dst/.git").exists());
         assert_eq!(manifest_version(&t.join("dst")).as_deref(), Some("1.2.3"));
+        // A changed file changes the build even when the manifest version stays the same; tests don't count.
+        let a = tree_hash(&t.join("src")).unwrap();
+        std::fs::write(t.join("src/test/x.mjs"), "y").unwrap();
+        assert_eq!(tree_hash(&t.join("src")).unwrap(), a);
+        std::fs::write(t.join("src/content.js"), "fixed").unwrap();
+        assert_ne!(tree_hash(&t.join("src")).unwrap(), a);
         let _ = std::fs::remove_dir_all(&t);
     }
 }

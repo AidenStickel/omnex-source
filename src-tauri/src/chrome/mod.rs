@@ -16,6 +16,7 @@ pub mod install;
 pub mod safety;
 
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use serde::{Deserialize, Serialize};
@@ -55,8 +56,15 @@ pub struct Settings {
     /// Only Claude or ChatGPT drive the browser (safety::PROVIDERS).
     pub provider: String,
     pub model: String,
-    /// "me" (I sign in), "chrome" (Chrome's password manager), "manager" (1Password, Bitwardenâ€¦).
+    /// "me" (I sign in), "chrome" (Chrome's password manager), "manager" (1Password, Bitwarden…).
     pub sign_in: String,
+    /// 5.12 (BRW-27): the password manager's fill shortcut (shown on the sign-in card), e.g. Ctrl+Shift+L.
+    pub password_manager: String,
+    /// 5.12 (BRW-01): private details on pages (emails, phone numbers…): "redact" (default) swaps them for
+    /// placeholders before the AI sees them; "allow" sends them as they are.
+    pub privacy: String,
+    /// 5.12 (BRW-31): close the tabs a task opened when it ends.
+    pub close_tabs: bool,
     /// "ptt", "talk" or "off".
     pub voice: String,
     /// Browsing memory: off until the owner turns it on.
@@ -79,6 +87,9 @@ impl Default for Settings {
             provider: "claude-cli".into(),
             model: "sonnet".into(),
             sign_in: "me".into(),
+            password_manager: String::new(),
+            privacy: "redact".into(),
+            close_tabs: true,
             voice: "ptt".into(),
             memory: false,
             allowed: vec![],
@@ -102,6 +113,8 @@ pub struct Shortcut {
     /// Other shortcuts run first, in order (chaining).
     pub chain: Vec<String>,
     pub created: i64,
+    /// 5.12 (BRW-17): the slash word ("invoice" for /invoice), without the slash.
+    pub trigger: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -134,7 +147,8 @@ pub fn ext_task(t: &Task) -> Value {
             "method": if p.kind == "signin" { settings().sign_in } else { String::new() },
         })
     });
-    let steps: Vec<Value> = t.steps.iter().enumerate().map(|(i, s)| json!({"n": i + 1, "action": s.action, "text": s.detail, "thought": s.thought, "ok": s.ok, "msg": s.msg, "url": s.url})).collect();
+    // 5.12 (BRW-23): `shot` is the screenshot's file name; the panel fetches it with task.shot.
+    let steps: Vec<Value> = t.steps.iter().enumerate().map(|(i, s)| json!({"n": i + 1, "action": s.action, "text": s.detail, "thought": s.thought, "ok": s.ok, "msg": s.msg, "url": s.url, "shot": s.shot})).collect();
     json!({
         "id": t.id, "taskId": t.id, "goal": t.goal, "status": t.status, "tabId": t.tab_id, "source": t.source,
         "ai": {"provider": t.provider, "model": t.model}, "started": t.created, "updated": t.updated,
@@ -150,7 +164,8 @@ pub fn ext_settings() -> Value {
     json!({
         "mode": s.mode,
         "signinMethod": if s.sign_in == "me" { "self" } else { s.sign_in.as_str() },
-        "passwordManager": "",
+        "passwordManager": s.password_manager,
+        "privacy": s.privacy,
         "voice": if s.voice == "ptt" { "push" } else { s.voice.as_str() },
         "browsingMemory": s.memory,
         "blocked": safety::KINDS.iter().map(|(id, l)| json!({"id": id, "label": l})).collect::<Vec<_>>(),
@@ -159,6 +174,24 @@ pub fn ext_settings() -> Value {
         "codeTools": s.code_tools,
         "maxTasks": s.max_tasks,
         "ai": {"provider": s.provider, "model": s.model},
+    })
+}
+
+/// 5.12 (BRW-18): a schedule in the shape the side panel reads (repeat, time, at, enabled).
+pub fn ext_schedule(x: &Schedule) -> Value {
+    let repeat = if x.repeat.is_empty() { x.when.every.clone() } else { x.repeat.clone() };
+    let at = (x.repeat == "once" && x.once_at > 0).then(|| chrono::DateTime::from_timestamp_millis(x.once_at).map(|d| d.to_rfc3339())).flatten();
+    json!({
+        "id": x.id, "name": x.name, "goal": x.goal, "shortcutId": x.shortcut_id, "enabled": x.enabled, "lastRun": x.last_run,
+        "repeat": repeat, "time": if x.repeat.is_empty() { x.when.at.clone() } else { String::new() }, "weekday": x.when.weekday, "at": at,
+    })
+}
+
+/// 5.12 (BRW-18): a watch in the shape the side panel reads (everyMinutes; never the stored page text).
+pub fn ext_watch(w: &Watch) -> Value {
+    json!({
+        "id": w.id, "name": w.name, "url": w.url, "selector": w.selector, "everyMinutes": w.every_min, "enabled": w.enabled,
+        "lastCheck": w.last_check, "lastChange": w.last_change,
     })
 }
 
@@ -246,8 +279,19 @@ pub struct Store {
     pub watches: Vec<Watch>,
     pub highlights: Vec<Highlight>,
     pub tasks: Vec<Task>,
-    /// SHA-256 of WebSocket pairing tokens.
+    /// SHA-256 of WebSocket pairing tokens (before 5.12; moved into `pairs` on load).
     pub paired: Vec<String>,
+    /// 5.12 (BRW-20): paired WebSocket tokens with when they were made, so they expire and can be revoked.
+    pub pairs: Vec<Pair>,
+    /// 5.12 (BRW-40): the browser that connected last ("edge", "chrome"…), opened when a task needs one.
+    pub last_browser: String,
+}
+
+#[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Pair {
+    pub hash: String,
+    pub created: i64,
 }
 
 pub fn dir() -> AppResult<PathBuf> {
@@ -258,10 +302,21 @@ pub fn dir() -> AppResult<PathBuf> {
 }
 
 fn load() -> Store {
-    dir().ok().and_then(|d| std::fs::read_to_string(d.join("state.json")).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default()
+    let mut s: Store = dir().ok().and_then(|d| std::fs::read_to_string(d.join("state.json")).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    migrate(&mut s, now_ms());
+    s
 }
 
-/// Runs `f` on the store and saves it.
+/// Older stores: pairing tokens without a date start their 90 days now.
+fn migrate(s: &mut Store, now: i64) {
+    for h in s.paired.drain(..) {
+        if !s.pairs.iter().any(|p| p.hash == h) {
+            s.pairs.push(Pair { hash: h, created: now });
+        }
+    }
+}
+
+/// Runs `f` on the store and saves it (soon, in the background).
 pub fn with<T>(f: impl FnOnce(&mut Store) -> T) -> T {
     let mut g = STORE.lock().unwrap_or_else(|e| e.into_inner());
     if g.is_none() {
@@ -274,19 +329,69 @@ pub fn with<T>(f: impl FnOnce(&mut Store) -> T) -> T {
         let cut = s.tasks.len() - 200;
         s.tasks.drain(0..cut);
     }
-    if let Ok(d) = dir()
-        && let Ok(t) = serde_json::to_string_pretty(&*s)
-    {
+    drop(g);
+    save_soon();
+    out
+}
+
+/// 5.12 (BRW-16): reads the store without writing it (the phone polls `state` every few seconds).
+pub fn read<T>(f: impl FnOnce(&Store) -> T) -> T {
+    let mut g = STORE.lock().unwrap_or_else(|e| e.into_inner());
+    if g.is_none() {
+        *g = Some(load());
+    }
+    f(g.as_ref().expect("store loaded"))
+}
+
+static DIRTY: AtomicBool = AtomicBool::new(false);
+static SAVER: AtomicBool = AtomicBool::new(false);
+
+/// 5.12 (BRW-16): changes are written at most every 400 ms, in one compact file, off the caller's thread.
+fn save_soon() {
+    DIRTY.store(true, Ordering::SeqCst);
+    if app().is_none() || SAVER.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    std::thread::spawn(|| loop {
+        std::thread::sleep(std::time::Duration::from_millis(400));
+        if DIRTY.swap(false, Ordering::SeqCst) {
+            save_now();
+            continue;
+        }
+        SAVER.store(false, Ordering::SeqCst);
+        // A change that landed between the check and the reset still gets saved.
+        if !DIRTY.load(Ordering::SeqCst) || SAVER.swap(true, Ordering::SeqCst) {
+            break;
+        }
+    });
+}
+
+fn save_now() {
+    let text = read(|s| serde_json::to_string(s).ok());
+    if let (Ok(d), Some(t)) = (dir(), text) {
         let tmp = d.join("state.json.tmp");
         if std::fs::write(&tmp, t).is_ok() {
             let _ = std::fs::rename(&tmp, d.join("state.json"));
         }
     }
-    out
 }
 
 pub fn settings() -> Settings {
-    with(|s| s.settings.clone())
+    read(|s| s.settings.clone())
+}
+
+/// 5.12 (BRW-01): text on its way to the browser AI. With Private details on "redact" (and the privacy
+/// firewall on), emails, phone numbers and the like become placeholders; returns the text and whether the
+/// owner allowed sending private details as they are.
+pub fn ai_text(red: &mut safety::Redactor, text: &str) -> (String, bool) {
+    if settings().privacy == "allow" {
+        return (text.to_string(), true);
+    }
+    let firewall = app().map(|a| crate::gateway::firewall_on(&a.state::<crate::storage::Db>())).unwrap_or(true);
+    if !firewall {
+        return (text.to_string(), false);
+    }
+    (red.protect(text), false)
 }
 
 /// Tells the Omnex window and the extension that something changed.
@@ -334,7 +439,7 @@ pub async fn dispatch(action: Value, remote: bool) -> AppResult<Value> {
     let kind = s(&action, "type");
     match kind.as_str() {
         "state" => {
-            let st = with(|s| {
+            let st = read(|s| {
                 let mut tasks = s.tasks.clone();
                 tasks.reverse();
                 json!({
@@ -360,19 +465,23 @@ pub async fn dispatch(action: Value, remote: bool) -> AppResult<Value> {
             next.max_tasks = next.max_tasks.clamp(1, 12);
             next.allowed = next.allowed.iter().map(|h| safety::host_of(h)).filter(|h| !h.is_empty()).collect();
             next.blocked = next.blocked.iter().map(|h| safety::host_of(h)).filter(|h| !h.is_empty()).collect();
+            if next.privacy != "allow" {
+                next.privacy = "redact".into();
+            }
+            next.password_manager = next.password_manager.trim().chars().take(40).collect();
             with(|s| s.settings = next.clone());
-            bridge::event("settings", json!(next));
+            // 5.12 (BRW-26): only the extension-shaped settings.changed event reaches the extension.
             changed("settings", json!(next));
             Ok(json!(next))
         }
         "taskStart" => {
             let goal = s(&action, "goal");
             let source = if remote { "phone".to_string() } else { action.get("source").and_then(|x| x.as_str()).unwrap_or("app").to_string() };
-            let t = engine::start(goal, &source, action.get("shortcutId").and_then(|x| x.as_str()).map(str::to_string), None)?;
+            let t = engine::start(goal, &source, action.get("shortcutId").and_then(|x| x.as_str()).map(str::to_string), None, None)?;
             Ok(json!(t))
         }
         "taskDecide" => {
-            engine::decide(&s(&action, "id"), action.get("allow").and_then(|x| x.as_bool()).unwrap_or(false), action.get("text").and_then(|x| x.as_str()).map(str::to_string))?;
+            engine::decide(&s(&action, "id"), action.get("allow").and_then(|x| x.as_bool()).unwrap_or(false), action.get("text").and_then(|x| x.as_str()).map(str::to_string), remote)?;
             Ok(json!({"ok": true}))
         }
         "taskStop" => {
@@ -392,6 +501,17 @@ pub async fn dispatch(action: Value, remote: bool) -> AppResult<Value> {
             Ok(json!({"ok": true}))
         }
         "scheduleSave" => Ok(json!(assist::schedule_save(arr(&action, "schedule")?)?)),
+        // 5.12 (BRW-18): turning a schedule on or off never re-checks its time (a fired one-time schedule).
+        "scheduleEnable" => {
+            let id = s(&action, "id");
+            let on = action.get("enabled").and_then(|x| x.as_bool()).unwrap_or(false);
+            let found = with(|s| s.schedules.iter_mut().find(|x| x.id == id).map(|x| x.enabled = on).is_some());
+            if !found {
+                return Err(invalid("That schedule is gone."));
+            }
+            changed("schedules", json!(null));
+            Ok(json!({"ok": true}))
+        }
         "scheduleDelete" => {
             let id = s(&action, "id");
             with(|s| s.schedules.retain(|x| x.id != id));
@@ -406,6 +526,10 @@ pub async fn dispatch(action: Value, remote: bool) -> AppResult<Value> {
             Ok(json!({"ok": true}))
         }
         "siteAllow" => {
+            // 5.12 (BRW-39): browser settings stay on the computer.
+            if remote {
+                return Err(invalid("Allow sites on the computer."));
+            }
             let h = safety::host_of(&s(&action, "host"));
             with(|s| {
                 if !h.is_empty() && !s.settings.allowed.contains(&h) {
@@ -422,6 +546,20 @@ pub async fn dispatch(action: Value, remote: bool) -> AppResult<Value> {
             }
             Ok(json!({ "code": bridge::new_pair_code(), "port": bridge::PORT }))
         }
+        // 5.12 (BRW-20): forget every paired WebSocket browser and drop their links.
+        "unpairAll" => {
+            if remote {
+                return Err(invalid("Unpair browsers on the computer."));
+            }
+            let n = with(|s| {
+                let n = s.pairs.len() + s.paired.len();
+                s.pairs.clear();
+                s.paired.clear();
+                n
+            });
+            bridge::drop_ws();
+            Ok(json!({ "ok": true, "removed": n }))
+        }
         "install" => {
             if remote {
                 return Err(invalid("Install the extension on the computer."));
@@ -435,6 +573,9 @@ pub async fn dispatch(action: Value, remote: bool) -> AppResult<Value> {
             install::open_browser(action.get("browser").and_then(|x| x.as_str()))
         }
         "openFolder" => {
+            if remote {
+                return Err(invalid("Open the folder on the computer."));
+            }
             let p = install::ext_dir()?;
             let _ = std::process::Command::new(if cfg!(windows) { "explorer" } else { "open" }).arg(&p).spawn();
             Ok(json!({ "path": p }))
@@ -457,4 +598,36 @@ pub async fn dispatch(action: Value, remote: bool) -> AppResult<Value> {
 #[tauri::command]
 pub async fn chrome_call(action: Value) -> AppResult<Value> {
     dispatch(action, false).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn schedules_and_watches_reach_the_panel_in_its_shape() {
+        let daily = Schedule { id: "a".into(), goal: "g".into(), when: crate::routine::When { every: "weekdays".into(), at: "07:30".into(), weekday: 0 }, ..Default::default() };
+        let v = ext_schedule(&daily);
+        assert_eq!(v["repeat"], "weekdays");
+        assert_eq!(v["time"], "07:30");
+        let once = Schedule { repeat: "once".into(), once_at: 1_900_000_000_000, ..Default::default() };
+        let v = ext_schedule(&once);
+        assert_eq!(v["repeat"], "once");
+        assert!(v["at"].as_str().unwrap().starts_with("2030-"));
+        let w = Watch { every_min: 15, last_text: "secret page text".into(), ..Default::default() };
+        let v = ext_watch(&w);
+        assert_eq!(v["everyMinutes"], 15);
+        assert!(v.get("lastText").is_none());
+    }
+
+    #[test]
+    fn old_pairing_tokens_get_a_date_and_new_fields_have_defaults() {
+        let mut s: Store = serde_json::from_value(json!({"paired": ["abc"], "shortcuts": [{"id": "1", "name": "x", "trigger": "invoice"}]})).unwrap();
+        migrate(&mut s, 42);
+        assert_eq!(s.pairs, vec![Pair { hash: "abc".into(), created: 42 }]);
+        assert!(s.paired.is_empty());
+        assert_eq!(s.shortcuts[0].trigger, "invoice");
+        assert_eq!(s.settings.privacy, "redact");
+        assert!(s.settings.close_tabs);
+    }
 }

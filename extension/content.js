@@ -59,6 +59,11 @@
     return out.trim() || lab.innerText;
   }
 
+  // 5.12 (BRW-13): one-time codes ("Enter the 6-digit code"), short-hand password names and ID numbers.
+  const CODE_RE = /\bcode\b|\bpwd\b|\bpw\b|passport|driver.?s?.?licen[cs]e|licen[cs]e.?(no|num)|\btax.?id\b|\btin\b|\bein\b|\bitin\b|national.?id|\bnin\b|id.?number/i;
+  // Codes that are fine to type: addresses, coupons, phone prefixes.
+  const OK_CODE_RE = /zip|postal|post.?code|promo|coupon|discount|gift|voucher|referral|invite|country|area|dial|region|airport|product|item|sku|color|colour|source|embed/i;
+
   function isSensitive(e) {
     if (!e || e.nodeType !== 1) return false;
     const tag = e.tagName;
@@ -70,7 +75,19 @@
     const idName = `${e.getAttribute('name') || ''} ${e.id || ''}`;
     if (/card|passw|cvv|cvc/i.test(idName)) return true;
     const hay = [idName, e.getAttribute('aria-label'), e.getAttribute('placeholder'), e.getAttribute('data-testid'), e.labels?.[0] ? labelText(e.labels[0]) : ''].join(' ');
-    return SENSITIVE_RE.test(hay);
+    if (SENSITIVE_RE.test(hay)) return true;
+    if (CODE_RE.test(hay) && !OK_CODE_RE.test(hay)) return true;
+    // Split code boxes: four or more one-character boxes side by side.
+    const max = Number(e.getAttribute('maxlength') || 0);
+    if (max === 1 && tag === 'INPUT') {
+      const sibs = e.parentElement ? [...e.parentElement.querySelectorAll('input')].filter((x) => Number(x.getAttribute('maxlength') || 0) === 1) : [];
+      if (sibs.length >= 4) return true;
+    }
+    // A short numeric box under text that asks for a code ("Enter the 6-digit code we sent").
+    const numeric = /numeric|decimal/i.test(e.getAttribute('inputmode') || '') || type === 'number' || /\[0-9\]|\\d/.test(e.getAttribute('pattern') || '');
+    if (!numeric || max < 1 || max > 8 || OK_CODE_RE.test(hay)) return false;
+    const near = clip(e.closest('form, fieldset, [role=dialog], section')?.innerText || e.parentElement?.innerText, 400);
+    return /\bcode\b|one.?time|verif|\botp\b|sent you|we sent/i.test(near);
   }
 
   function isTextField(e) {
@@ -149,6 +166,8 @@
       if (e.checked || e.getAttribute('aria-checked') === 'true') o.checked = true;
       if (e.disabled || e.getAttribute('aria-disabled') === 'true') o.disabled = true;
       if (sensitive) o.sensitive = true;
+      // 5.12 (BRW-04): Omnex treats unlabeled and Continue-style buttons inside a form as submitting it.
+      if (e.form || e.closest('form')) o.form = true;
       return o;
     });
     const full = (document.body?.innerText || '').replace(/\n{3,}/g, '\n\n');
@@ -555,8 +574,9 @@
     } catch (e) { toast(String(e.message || e)); }
   }
 
-  document.addEventListener('mouseup', (ev) => { if (!fromUI(ev)) setTimeout(showBar, 10); }, true);
-  document.addEventListener('keyup', (ev) => { if (ev.shiftKey && !fromUI(ev)) setTimeout(showBar, 10); }, true);
+  // 5.12 (BRW-02): only the owner's own mouse and keys bring up the toolbar.
+  document.addEventListener('mouseup', (ev) => { if (ev.isTrusted && !fromUI(ev)) setTimeout(showBar, 10); }, true);
+  document.addEventListener('keyup', (ev) => { if (ev.isTrusted && ev.shiftKey && !fromUI(ev)) setTimeout(showBar, 10); }, true);
   document.addEventListener('mousedown', (ev) => { if (!fromUI(ev)) { hideBar(); hidePops(); } }, true);
   addEventListener('scroll', () => { if (!barBusy) hideBar(); }, { passive: true, capture: true });
 
@@ -780,18 +800,19 @@
     slash = null;
   }
 
-  async function openSlash(field, query) {
+  async function openSlash(field, query, slashes = 1) {
     const q = query.toLowerCase();
     const list = await shortcuts();
-    if (!slash || slash.el !== field) slash = { el: field, index: 0 };
+    if (!slash || slash.el !== field) slash = { el: field, index: 0, moved: false };
     slash.query = query;
+    slash.slashes = slashes;
     const writes = WRITE_ACTIONS.filter((a) => !q || a.op.startsWith(q) || a.label.toLowerCase().includes(q))
       .map((a) => ({ kind: 'write', ...a, hint: a.op === 'translate' ? `to ${settings.translateTo || 'English'}` : a.hint }));
     const shorts = list.filter((s) => {
       const name = String(s.name || '').toLowerCase();
       const trig = String(s.trigger || '').toLowerCase().replace(/^\//, '');
       return !q || name.includes(q) || trig.startsWith(q);
-    }).slice(0, 12).map((s) => ({ kind: 'shortcut', id: s.id, label: s.name || 'Shortcut', hint: s.trigger ? `/${String(s.trigger).replace(/^\//, '')}` : '' }));
+    }).slice(0, 12).map((s) => ({ kind: 'shortcut', id: s.id, label: s.name || 'Shortcut', trigger: String(s.trigger || '').toLowerCase().replace(/^\//, ''), hint: s.trigger ? `/${String(s.trigger).replace(/^\//, '')}` : '' }));
     slash.items = [...shorts, ...writes];
     if (slash.index >= slash.items.length) slash.index = 0;
     renderSlash();
@@ -808,7 +829,7 @@
     const row = (it) => el('button', {
       class: items.indexOf(it) === slash.index ? 'on' : '',
       onmousedown: (ev) => ev.preventDefault(),
-      onclick: () => pickSlash(it),
+      onclick: (ev) => { if (ev.isTrusted) pickSlash(it); },
     }, it.label, it.hint ? el('small', { text: it.hint }) : null);
     if (shorts.length) node.append(el('div', { class: 'cap', text: 'Your shortcuts' }), ...shorts.map(row));
     if (writes.length) node.append(el('div', { class: 'cap', text: 'Omnex writing' }), ...writes.map(row));
@@ -840,7 +861,7 @@
   async function pickSlash(it) {
     if (!slash) return;
     const field = slash.el;
-    const n = slash.query.length + 1;
+    const n = slash.query.length + (slash.slashes || 1);
     closeSlash();
     removeSlashToken(field, n);
     if (it.kind === 'shortcut') {
@@ -860,24 +881,35 @@
     } catch (e) { toast(String(e.message || e)); }
   }
 
+  // 5.12 (BRW-15): apps with their own "/" commands get Omnex's menu with "//" instead.
+  const OWN_SLASH = /(^|\.)(slack\.com|discord\.com|notion\.so|notion\.site|github\.com|gitlab\.com|linear\.app|teams\.microsoft\.com|teams\.live\.com|app\.asana\.com|trello\.com|atlassian\.net|figma\.com|chat\.google\.com|mattermost\.com|zulipchat\.com|claude\.ai|chatgpt\.com)$/.test(location.hostname);
+  const SLASH_RE = OWN_SLASH ? /(?:^|\s)\/\/([\w-]{0,24})$/ : /(?:^|\s)\/([\w-]{0,24})$/;
+
   document.addEventListener('input', (ev) => {
-    if (!settings.slash || fromUI(ev)) return;
+    // 5.12 (BRW-02): only the owner's own typing opens the menu, never a script's fake event.
+    if (!ev.isTrusted || !settings.slash || fromUI(ev)) return;
     let t = ev.composedPath()[0];
     if (t && t.nodeType === 1 && t.isContentEditable) t = editableRoot(t);
     if (!t || !isTextField(t) || isSensitive(t) || t.type === 'password') { closeSlash(); return; }
-    const m = textBeforeCaret(t).match(/(?:^|\s)\/([\w-]{0,24})$/);
+    const m = textBeforeCaret(t).match(SLASH_RE);
     if (!m) { closeSlash(); return; }
-    openSlash(t, m[1]);
+    openSlash(t, m[1], OWN_SLASH ? 2 : 1);
   }, true);
 
   document.addEventListener('keydown', (ev) => {
-    if (!slash || !slash.node) return;
+    if (!slash || !slash.node || !ev.isTrusted) return;
     const k = ev.key;
     if (k === 'ArrowDown' || k === 'ArrowUp') {
       slash.index = (slash.index + (k === 'ArrowDown' ? 1 : -1) + slash.items.length) % Math.max(1, slash.items.length);
+      slash.moved = true;
       renderSlash();
     } else if ((k === 'Enter' || k === 'Tab') && slash.items.length) {
-      pickSlash(slash.items[slash.index]);
+      // 5.12 (BRW-15): Enter and Tab belong to the site unless the owner picked in the menu with the arrows
+      // or typed an item's exact word (/fix, /invoice).
+      const q = String(slash.query || '').toLowerCase();
+      const exact = q ? slash.items.find((i) => i.op === q || (i.trigger && i.trigger === q)) : null;
+      if (!slash.moved && !exact) { closeSlash(); return; }
+      pickSlash(slash.moved ? slash.items[slash.index] : exact);
     } else if (k === 'Escape') {
       closeSlash();
     } else return;

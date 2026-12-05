@@ -48,9 +48,29 @@ static CONNS: Mutex<Vec<Conn>> = Mutex::new(Vec::new());
 type Waiter = oneshot::Sender<Result<Value, String>>;
 static PENDING: Mutex<Option<HashMap<String, Waiter>>> = Mutex::new(None);
 static NEXT: AtomicU64 = AtomicU64::new(1);
-static PAIR: Mutex<Option<(String, i64)>> = Mutex::new(None);
+/// The pairing code, when it expires, and wrong guesses so far.
+static PAIR: Mutex<Option<(String, i64, u32)>> = Mutex::new(None);
 static HOST_TOKEN: OnceLock<String> = OnceLock::new();
 static RUNNING: Mutex<Option<String>> = Mutex::new(None);
+
+/// 5.12 (BRW-20): wrong guesses before a pairing code stops working, and how long a paired token lasts.
+const PAIR_TRIES: u32 = 5;
+pub const PAIR_DAYS: i64 = 90;
+/// 5.12 (BRW-36): sync batches and big pages can exceed tungstenite's 16 MiB frame default.
+const MAX_MSG: usize = 128 * 1024 * 1024;
+/// Sent to a connection's writer to close the socket (Unpair all).
+const CLOSE: &str = "\u{0}close";
+
+/// 5.12 (BRW-11): which browser connection a task or a panel request belongs to.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Route {
+    pub conn: u64,
+    pub browser: String,
+}
+
+fn ws_config() -> tokio_tungstenite::tungstenite::protocol::WebSocketConfig {
+    tokio_tungstenite::tungstenite::protocol::WebSocketConfig::default().max_message_size(Some(MAX_MSG)).max_frame_size(Some(MAX_MSG))
+}
 
 fn sha(s: &str) -> String {
     hex(&Sha256::digest(s.as_bytes()))
@@ -81,24 +101,60 @@ pub fn bridge_file() -> Option<PathBuf> {
 pub fn new_pair_code() -> String {
     let n = u32::from_le_bytes(uuid::Uuid::new_v4().as_bytes()[..4].try_into().unwrap_or([0; 4])) % 1_000_000;
     let code = format!("{n:06}");
-    *PAIR.lock().unwrap_or_else(|e| e.into_inner()) = Some((code.clone(), now_ms() + 5 * 60_000));
+    *PAIR.lock().unwrap_or_else(|e| e.into_inner()) = Some((code.clone(), now_ms() + 5 * 60_000, 0));
     code
 }
 
+/// 5.12 (BRW-20): a code works once, and five wrong guesses (from anyone) end it.
 fn take_pair(code: &str) -> bool {
     let mut g = PAIR.lock().unwrap_or_else(|e| e.into_inner());
-    match g.as_ref() {
-        Some((c, exp)) if c == code.trim() && now_ms() < *exp => {
-            *g = None;
-            true
-        }
-        _ => false,
+    let Some((c, exp, tries)) = g.as_mut() else { return false };
+    if now_ms() >= *exp {
+        *g = None;
+        return false;
+    }
+    if c == code.trim() {
+        *g = None;
+        return true;
+    }
+    *tries += 1;
+    if *tries >= PAIR_TRIES {
+        *g = None;
+    }
+    false
+}
+
+/// True when the token was paired and hasn't expired.
+fn token_ok(t: &str) -> bool {
+    if t.is_empty() {
+        return false;
+    }
+    let h = sha(t);
+    let now = now_ms();
+    super::read(|s| s.pairs.iter().any(|p| p.hash == h && now - p.created < PAIR_DAYS * 86_400_000))
+}
+
+/// Closes every WebSocket-mode browser link (after Unpair all).
+pub fn drop_ws() {
+    for c in CONNS.lock().unwrap_or_else(|e| e.into_inner()).iter().filter(|c| c.role == Role::Ext && c.mode == "ws") {
+        let _ = c.tx.send(CLOSE.to_string());
     }
 }
 
 /// Connected browsers (for the window and the phone).
 pub fn browsers() -> Vec<Value> {
     CONNS.lock().unwrap_or_else(|e| e.into_inner()).iter().filter(|c| c.role == Role::Ext).map(|c| json!({"browser": c.browser, "mode": c.mode, "version": c.version, "since": c.since})).collect()
+}
+
+/// The connection for a route: the same one if it's still there, else the newest from the same browser
+/// (a restarted service worker reconnects with a new id but the same tabs), else the newest.
+fn pick(route: Option<&Route>) -> Option<(mpsc::UnboundedSender<String>, Route)> {
+    let g = CONNS.lock().unwrap_or_else(|e| e.into_inner());
+    let ext = || g.iter().filter(|c| c.role == Role::Ext);
+    let c = route
+        .and_then(|r| ext().find(|c| c.id == r.conn).or_else(|| ext().filter(|c| c.browser == r.browser).max_by_key(|c| c.since)))
+        .or_else(|| ext().max_by_key(|c| c.since))?;
+    Some((c.tx.clone(), Route { conn: c.id, browser: c.browser.clone() }))
 }
 
 pub fn connected() -> bool {
@@ -120,11 +176,16 @@ pub fn event(method: &str, params: Value) {
 
 /// Asks the newest connected extension to do something and waits for the answer.
 pub async fn call(method: &str, params: Value, timeout_s: u64) -> AppResult<Value> {
-    let tx = {
-        let g = CONNS.lock().unwrap_or_else(|e| e.into_inner());
-        g.iter().filter(|c| c.role == Role::Ext).max_by_key(|c| c.since).map(|c| c.tx.clone())
-    }
-    .ok_or_else(|| invalid("The Omnex extension isn't connected. Open Chrome (or Edge) with the Omnex extension, or install it in Settings → Browser extension."))?;
+    call_on(None, method, params, timeout_s).await.map(|(v, _)| v)
+}
+
+/// 5.12 (BRW-11): asks the browser a task or request belongs to (see `pick`), and says which one answered.
+pub async fn call_on(route: Option<&Route>, method: &str, params: Value, timeout_s: u64) -> AppResult<(Value, Route)> {
+    let (tx, used) = pick(route).ok_or_else(|| invalid("The Omnex extension isn't connected. Open Chrome (or Edge) with the Omnex extension, or set it up in Omnex → Browser → Setup."))?;
+    call_tx(tx, method, params, timeout_s).await.map(|v| (v, used))
+}
+
+async fn call_tx(tx: mpsc::UnboundedSender<String>, method: &str, params: Value, timeout_s: u64) -> AppResult<Value> {
     let id = super::new_id();
     let (wtx, wrx) = oneshot::channel();
     PENDING.lock().unwrap_or_else(|e| e.into_inner()).get_or_insert_with(HashMap::new).insert(id.clone(), wtx);
@@ -145,11 +206,17 @@ pub async fn call(method: &str, params: Value, timeout_s: u64) -> AppResult<Valu
 pub fn start() {
     let token = HOST_TOKEN.get_or_init(random_token).clone();
     tauri::async_runtime::spawn(async move {
-        let listener = match tokio::net::TcpListener::bind(("127.0.0.1", PORT)).await {
-            Ok(l) => l,
-            Err(e) => {
-                *RUNNING.lock().unwrap_or_else(|x| x.into_inner()) = Some(format!("Port {PORT} is in use ({e}). Close the other copy of Omnex."));
-                return;
+        // 5.12 (BRW-35): after a restart the old copy may still hold the port for a moment; keep trying.
+        let listener = loop {
+            match tokio::net::TcpListener::bind(("127.0.0.1", PORT)).await {
+                Ok(l) => {
+                    *RUNNING.lock().unwrap_or_else(|x| x.into_inner()) = None;
+                    break l;
+                }
+                Err(e) => {
+                    *RUNNING.lock().unwrap_or_else(|x| x.into_inner()) = Some(format!("Port {PORT} is in use ({e}). Close the other copy of Omnex; this one keeps trying."));
+                    tokio::time::sleep(Duration::from_secs(3)).await;
+                }
             }
         };
         if let Some(f) = bridge_file() {
@@ -170,11 +237,15 @@ pub fn start() {
 async fn serve(stream: tokio::net::TcpStream) {
     let mut path = String::new();
     let mut origin = String::new();
-    let ws = tokio_tungstenite::accept_hdr_async(stream, |req: &tokio_tungstenite::tungstenite::handshake::server::Request, resp| {
-        path = req.uri().path().to_string();
-        origin = req.headers().get("origin").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
-        Ok(resp)
-    })
+    let ws = tokio_tungstenite::accept_hdr_async_with_config(
+        stream,
+        |req: &tokio_tungstenite::tungstenite::handshake::server::Request, resp| {
+            path = req.uri().path().to_string();
+            origin = req.headers().get("origin").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+            Ok(resp)
+        },
+        Some(ws_config()),
+    )
     .await;
     let Ok(ws) = ws else { return };
     let door = path.clone();
@@ -192,6 +263,9 @@ async fn serve(stream: tokio::net::TcpStream) {
     let (tx, mut rx) = mpsc::unbounded_channel::<String>();
     tauri::async_runtime::spawn(async move {
         while let Some(m) = rx.recv().await {
+            if m == CLOSE {
+                break;
+            }
             if sink.send(Message::Text(m.into())).await.is_err() {
                 break;
             }
@@ -219,16 +293,18 @@ async fn serve(stream: tokio::net::TcpStream) {
             match method {
                 "pair" => {
                     if !take_pair(p.get("code").and_then(|x| x.as_str()).unwrap_or("")) {
-                        let _ = tx.send(reply(&id, false, json!("That code is wrong or expired. Get a new one in Omnex → Settings → Browser extension.")));
+                        // A pause per wrong guess, on top of the five-guess limit.
+                        tokio::time::sleep(Duration::from_secs(1)).await;
+                        let _ = tx.send(reply(&id, false, json!("That code is wrong or expired. Get a new one in Omnex → Browser → Setup.")));
                         return;
                     }
                     let token = random_token();
-                    with(|s| s.paired.push(sha(&token)));
+                    with(|s| s.pairs.push(super::Pair { hash: sha(&token), created: now_ms() }));
                     let _ = tx.send(reply(&id, true, json!({"token": token})));
                 }
                 "auth" => {
                     let t = p.get("token").and_then(|x| x.as_str()).unwrap_or("");
-                    if t.is_empty() || !with(|s| s.paired.contains(&sha(t))) {
+                    if !token_ok(t) {
                         let _ = tx.send(reply(&id, false, json!("Pair again: Omnex doesn't know this extension.")));
                         return;
                     }
@@ -273,24 +349,33 @@ async fn serve(stream: tokio::net::TcpStream) {
                 let method = v.get("method").and_then(|x| x.as_str()).unwrap_or("").to_string();
                 let params = v.get("params").cloned().unwrap_or(Value::Null);
                 if method == "hello" {
+                    let browser: String = params.get("browser").and_then(|x| x.as_str()).unwrap_or("Browser").chars().take(40).collect();
                     let mut g = CONNS.lock().unwrap_or_else(|e| e.into_inner());
                     if let Some(c) = g.iter_mut().find(|c| c.id == id) {
-                        c.browser = params.get("browser").and_then(|x| x.as_str()).unwrap_or("Browser").chars().take(40).collect();
+                        c.browser = browser.clone();
                         c.version = params.get("version").and_then(|x| x.as_str()).unwrap_or("").chars().take(20).collect();
-                        if let Some(m) = params.get("mode").and_then(|x| x.as_str()) {
+                        // Only a native relay may call itself native: the /ext door is always WebSocket.
+                        if door != "/ext"
+                            && let Some(m) = params.get("mode").and_then(|x| x.as_str())
+                        {
                             c.mode = if m == "ws" { "ws".into() } else { "native".into() };
                         }
                     }
                     drop(g);
-                    let ext_version = super::install::status().get("shipped").and_then(|x| x.as_str()).map(str::to_string);
-                    let _ = tx.send(reply(&rid, true, json!({"omnex": VERSION, "settings": super::ext_settings(), "extVersion": ext_version})));
+                    if role == Role::Ext && super::read(|s| s.last_browser != browser) {
+                        with(|s| s.last_browser = browser.clone());
+                    }
+                    let st = super::install::status();
+                    let ext_version = st.get("shipped").and_then(|x| x.as_str()).map(str::to_string);
+                    let _ = tx.send(reply(&rid, true, json!({"omnex": VERSION, "settings": super::ext_settings(), "extVersion": ext_version, "extBuild": st.get("build")})));
                     super::changed("browsers", json!(browsers()));
                     continue;
                 }
                 let tx2 = tx.clone();
+                let from = Route { conn: id, browser: CONNS.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|c| c.id == id).map(|c| c.browser.clone()).unwrap_or_default() };
                 tauri::async_runtime::spawn(async move {
                     let out = match role {
-                        Role::Ext => super::assist::handle(&method, params).await,
+                        Role::Ext => super::assist::handle(&method, params, Some(from)).await,
                         Role::Mcp => super::engine::mcp_call(&method, params).await,
                     };
                     let _ = tx2.send(match out {
@@ -298,6 +383,12 @@ async fn serve(stream: tokio::net::TcpStream) {
                         Err(e) => json!({"id": rid, "type": "res", "ok": false, "error": e.to_string()}).to_string(),
                     });
                 });
+            }
+            // 5.12 (BRW-30): a task's tab was closed in the browser.
+            Some("event") if role == Role::Ext && v.get("method").and_then(|x| x.as_str()) == Some("tabs.closed") => {
+                if let Some(tab) = v.pointer("/params/tabId").and_then(|x| x.as_i64()) {
+                    super::engine::tab_closed(tab);
+                }
             }
             _ => {}
         }
@@ -375,7 +466,7 @@ pub fn run_native_host() -> i32 {
             tokio::time::sleep(Duration::from_millis(300)).await;
             return 0;
         };
-        let Ok((ws, _)) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}/host")).await else {
+        let Ok((ws, _)) = tokio_tungstenite::connect_async_with_config(format!("ws://127.0.0.1:{port}/host"), Some(ws_config()), false).await else {
             let _ = out_tx.send(offline("Open Omnex on this computer."));
             tokio::time::sleep(Duration::from_millis(300)).await;
             return 0;
@@ -426,6 +517,36 @@ pub fn mcp_tools() -> Value {
     ])
 }
 
+enum McpOutcome {
+    Answer(Result<Value, String>),
+    /// The socket is gone (a send failed or it closed before answering).
+    Dead,
+    Timeout,
+}
+
+type McpWs = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+async fn mcp_round_trip(s: &mut McpWs, rid: &str, tool: &str, args: &Value) -> McpOutcome {
+    if s.send(Message::Text(json!({"id": rid, "type": "req", "method": "mcp.call", "params": {"tool": tool, "args": args}}).to_string().into())).await.is_err() {
+        return McpOutcome::Dead;
+    }
+    let until = tokio::time::Instant::now() + Duration::from_secs(120);
+    loop {
+        match tokio::time::timeout_at(until, s.next()).await {
+            Err(_) => return McpOutcome::Timeout,
+            Ok(None) | Ok(Some(Err(_))) => return McpOutcome::Dead,
+            Ok(Some(Ok(Message::Close(_)))) => return McpOutcome::Dead,
+            Ok(Some(Ok(Message::Text(t)))) => {
+                let Ok(v) = serde_json::from_str::<Value>(&t) else { continue };
+                if v.get("id").and_then(|x| x.as_str()) == Some(rid) {
+                    return McpOutcome::Answer(if v.get("ok").and_then(|x| x.as_bool()) == Some(true) { Ok(v.get("result").cloned().unwrap_or(Value::Null)) } else { Err(v.get("error").and_then(|x| x.as_str()).unwrap_or("Failed.").to_string()) });
+                }
+            }
+            Ok(Some(Ok(_))) => {}
+        }
+    }
+}
+
 /// `omnex.exe --chrome-mcp`: a stdio MCP server for Claude Code and Codex that forwards to Omnex.
 pub fn run_mcp() -> i32 {
     let Ok(rt) = tokio::runtime::Builder::new_current_thread().enable_all().build() else { return 1 };
@@ -451,8 +572,7 @@ pub fn run_mcp() -> i32 {
         let _ = out.flush();
     };
     rt.block_on(async move {
-        type Ws = tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
-        let mut ws: Option<Ws> = None;
+        let mut ws: Option<McpWs> = None;
         while let Some(line) = in_rx.recv().await {
             let Ok(req) = serde_json::from_str::<Value>(&line) else { continue };
             let id = req.get("id").cloned();
@@ -468,34 +588,39 @@ pub fn run_mcp() -> i32 {
                 "tools/call" => {
                     let tool = req.pointer("/params/name").and_then(|x| x.as_str()).unwrap_or("").to_string();
                     let args = req.pointer("/params/arguments").cloned().unwrap_or(json!({}));
-                    if ws.is_none()
-                        && let Some((port, token)) = read_bridge()
-                        && let Ok((mut s, _)) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}/mcp")).await
-                        && s.send(Message::Text(json!({"type": "auth", "token": token}).to_string().into())).await.is_ok()
-                    {
-                        ws = Some(s);
-                    }
-                    let result = match ws.as_mut() {
-                        None => Err("Omnex isn't running on this computer.".to_string()),
-                        Some(s) => {
-                            let rid = uuid::Uuid::new_v4().to_string();
-                            let sent = s.send(Message::Text(json!({"id": rid, "type": "req", "method": "mcp.call", "params": {"tool": tool, "args": args}}).to_string().into())).await;
-                            let mut got = Err("Omnex closed the connection.".to_string());
-                            if sent.is_ok() {
-                                while let Ok(Some(Ok(m))) = tokio::time::timeout(Duration::from_secs(120), s.next()).await {
-                                    let Message::Text(t) = m else { continue };
-                                    let Ok(v) = serde_json::from_str::<Value>(&t) else { continue };
-                                    if v.get("id").and_then(|x| x.as_str()) == Some(rid.as_str()) {
-                                        got = if v.get("ok").and_then(|x| x.as_bool()) == Some(true) { Ok(v.get("result").cloned().unwrap_or(Value::Null)) } else { Err(v.get("error").and_then(|x| x.as_str()).unwrap_or("Failed.").to_string()) };
-                                        break;
-                                    }
-                                }
-                            } else {
-                                ws = None;
-                            }
-                            got
+                    // 5.12 (BRW-44): a socket from before an Omnex restart fails on first use; drop it and
+                    // retry once on a fresh connection. A timeout says so instead of "closed".
+                    let mut result = Err("Omnex isn't running on this computer.".to_string());
+                    for attempt in 0..2 {
+                        if ws.is_none()
+                            && let Some((port, token)) = read_bridge()
+                            && let Ok((mut s, _)) = tokio_tungstenite::connect_async_with_config(format!("ws://127.0.0.1:{port}/mcp"), Some(ws_config()), false).await
+                            && s.send(Message::Text(json!({"type": "auth", "token": token}).to_string().into())).await.is_ok()
+                        {
+                            ws = Some(s);
                         }
-                    };
+                        let Some(s) = ws.as_mut() else { break };
+                        let rid = uuid::Uuid::new_v4().to_string();
+                        let outcome = mcp_round_trip(s, &rid, &tool, &args).await;
+                        match outcome {
+                            McpOutcome::Answer(r) => {
+                                result = r;
+                                break;
+                            }
+                            McpOutcome::Timeout => {
+                                ws = None;
+                                result = Err("Omnex didn't answer in 120 s.".into());
+                                break;
+                            }
+                            McpOutcome::Dead => {
+                                ws = None;
+                                result = Err("Omnex closed the connection.".into());
+                                if attempt == 1 {
+                                    break;
+                                }
+                            }
+                        }
+                    }
                     let content = match &result {
                         Ok(v) => match v.get("jpeg").and_then(|x| x.as_str()) {
                             Some(b64) => json!([{"type": "image", "data": b64, "mimeType": "image/jpeg"}]),
@@ -547,6 +672,13 @@ mod tests {
         assert_eq!(c.len(), 6);
         assert!(!take_pair("000000x"));
         assert!(take_pair(&c));
+        assert!(!take_pair(&c));
+        // Five wrong guesses end the code, even if the sixth is right.
+        let c = new_pair_code();
+        let wrong = if c == "000001" { "000002" } else { "000001" };
+        for _ in 0..PAIR_TRIES {
+            assert!(!take_pair(wrong));
+        }
         assert!(!take_pair(&c));
     }
 

@@ -49,6 +49,23 @@ export function looksLikeCardNumber(text) {
   return sum % 10 === 0;
 }
 
+/** 5.12 (BRW-13): a card number anywhere in the text ("my card is 4111 1111 1111 1111, thanks"). */
+export function containsCardNumber(text) {
+  const runs = String(text || '').match(/\d[\d\s-]{11,30}\d/g) || [];
+  for (const r of runs) {
+    // Whole groups only ("4111 1111 1111 1111" next to "503 555 0182"), never digits cut out of a longer number.
+    const groups = r.split(/[\s-]+/).filter(Boolean);
+    for (let i = 0; i < groups.length; i++) {
+      let digits = '';
+      for (let j = i; j < groups.length && digits.length < 19; j++) {
+        digits += groups[j];
+        if (digits.length >= 13 && looksLikeCardNumber(digits)) return true;
+      }
+    }
+  }
+  return false;
+}
+
 /** Width and height of a base64 JPEG, read from its SOF marker. */
 export function jpegSize(b64) {
   try {

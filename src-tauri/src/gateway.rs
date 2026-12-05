@@ -1354,9 +1354,10 @@ pub async fn one_shot_detailed(
 }
 
 /// 5.11: a one-shot request with pictures (browser tasks send a screenshot when the AI asks to look).
-/// Same policy checks as `one_shot`.
-pub async fn one_shot_images(app: &AppHandle, provider_id: &str, model: &str, system: &str, user_text: &str, images: Vec<ImagePart>) -> AppResult<String> {
-    let r = one_shot_inner(app, "", provider_id, model, Some(system), user_text, false, images).await.map_err(|e| AppError::Invalid(e.message()))?;
+/// Same policy checks as `one_shot`. 5.12 (BRW-01): `allow_sensitive` is the browser's own consent
+/// (Browser → Setup → Private details); otherwise the browser redacts findings before calling.
+pub async fn one_shot_images(app: &AppHandle, provider_id: &str, model: &str, system: &str, user_text: &str, images: Vec<ImagePart>, allow_sensitive: bool) -> AppResult<String> {
+    let r = one_shot_inner(app, "", provider_id, model, Some(system), user_text, allow_sensitive, images).await.map_err(|e| AppError::Invalid(e.message()))?;
     Ok(r.text)
 }
 

@@ -14,6 +14,7 @@ export const SITES = {
 };
 export const SYNC_ALARM = 'omnex-sync';
 const BATCH = 20;
+const BATCH_BYTES = 8 * 1024 * 1024; // 5.12 (BRW-36): a batch also goes when it reaches this size
 const PER_RUN = 250; // conversations fetched per run at most; the rest follow on the next run
 const GAP_MS = 200; // pause between conversation fetches
 const OPEN_EVERY_MS = 30 * 60_000; // the timer opens a background tab at most this often per site
@@ -28,7 +29,7 @@ export function setOnChange(fn) { onChange = fn; }
 
 async function loadState() {
   const { syncState } = await chrome.storage.local.get({ syncState: {} });
-  for (const s of Object.keys(SITES)) syncState[s] = { convs: {}, lastSync: 0, count: 0, signedIn: null, error: '', lastOpen: 0, ...(syncState[s] || {}) };
+  for (const s of Object.keys(SITES)) syncState[s] = { convs: {}, lastSync: 0, cursor: 0, count: 0, signedIn: null, error: '', lastOpen: 0, ...(syncState[s] || {}) };
   return syncState;
 }
 
@@ -119,18 +120,23 @@ async function runSite(source, { force = false, tabId = null } = {}) {
   let updated = 0;
   try {
     await ready(tab.id, source);
-    const list = await syncCs(tab.id, source, { omnex: 'sync.list', since: st.lastSync || 0 });
+    // 5.12 (BRW-05): the list starts from `cursor`, which only moves once every changed conversation went to
+    // Omnex. lastSync is just what the panel shows. (ChatGPT's list stops paging at `since`, so moving it
+    // early lost every conversation past the first 250 and any that failed.)
+    const listedAt = Date.now();
+    const list = await syncCs(tab.id, source, { omnex: 'sync.list', since: st.cursor || 0 });
     if (!list.signedIn) {
       st.signedIn = false;
       st.error = `Not signed in to ${site.label} in this browser.`;
       return { conversations: 0, signedIn: false };
     }
     st.signedIn = true;
-    const changed = (list.conversations || [])
+    const allChanged = (list.conversations || [])
       .filter((c) => c && c.id && st.convs[c.id] !== c.updated)
-      .sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')))
-      .slice(0, PER_RUN);
+      .sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
+    const changed = allChanged.slice(0, PER_RUN);
     let batch = [];
+    let batchBytes = 0;
     const flush = async () => {
       if (!batch.length) return;
       const r = await conn.call('sync.conversations', { source, conversations: batch }, 120_000);
@@ -139,28 +145,39 @@ async function runSite(source, { force = false, tabId = null } = {}) {
       for (const c of batch) st.convs[c.id] = c.updated;
       sent += batch.length;
       batch = [];
+      batchBytes = 0;
       await saveSite(source, st);
       onChange(await status());
     };
     let errors = 0;
+    let stoppedEarly = false;
     for (const c of changed) {
       let full;
       try {
         full = (await syncCs(tab.id, source, { omnex: 'sync.get', id: c.id })).conversation;
       } catch (e) {
-        if (e.status === 429 || e.status === 401 || e.status === 403) break;
+        if (e.status === 429 || e.status === 401 || e.status === 403) { stoppedEarly = true; break; }
+        // One that fails three runs in a row is skipped, so it can't hold the cursor back forever.
+        st.fails = st.fails || {};
+        st.fails[c.id] = (st.fails[c.id] || 0) + 1;
+        if (st.fails[c.id] >= 3) { st.convs[c.id] = c.updated; delete st.fails[c.id]; }
         errors++;
         continue;
       }
       if (full) {
         const { via, ...conv } = full;
         if (!conv.updated) conv.updated = c.updated;
+        if (st.fails) delete st.fails[c.id];
+        const size = JSON.stringify(conv).length;
+        if (batch.length && batchBytes + size > BATCH_BYTES) await flush();
         batch.push(conv);
+        batchBytes += size;
       }
       if (batch.length >= BATCH) await flush();
       await sleep(GAP_MS);
     }
     await flush();
+    if (!stoppedEarly && !errors && allChanged.length <= PER_RUN) st.cursor = listedAt;
     st.lastSync = Date.now();
     st.error = errors ? `${errors} conversation${errors === 1 ? '' : 's'} could not be read.` : '';
     return { conversations: sent, imported, updated, via: list.via };

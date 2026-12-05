@@ -3,7 +3,7 @@
 
 import * as cdp from './cdp.js';
 import { settle, tracked } from './tabs.js';
-import { looksLikeCardNumber, sleep, errText } from './util.js';
+import { containsCardNumber, sleep, errText } from './util.js';
 
 const RESTRICTED = 'Omnex can\'t work in this kind of page (browser pages, the web store and PDF viewers are off limits).';
 
@@ -47,6 +47,9 @@ export async function act(p) {
     case 'hover': {
       const loc = await cs(tabId, { omnex: 'locate', id });
       if (!loc.ok) return loc;
+      // 5.12 (BRW-09): a trusted click at a covered element lands on whatever covers it, which the risk check
+      // never saw. Refuse; the AI can close the cover (a banner, a dialog) and try again.
+      if (loc.covered && op === 'click') return { ok: false, msg: `${loc.label || loc.tag} is covered by "${loc.covered}", so Omnex didn't click. Close or scroll past what covers it first.` };
       if (op === 'hover') {
         await cdp.mouseMove(tabId, loc.x, loc.y);
         return { ok: true, msg: `Hovered ${loc.label || loc.tag}.` };
@@ -62,7 +65,7 @@ export async function act(p) {
     }
     case 'type': {
       const text = String(p.text ?? '');
-      if (looksLikeCardNumber(text)) return { ok: false, msg: REFUSE_SECRET };
+      if (containsCardNumber(text)) return { ok: false, msg: REFUSE_SECRET };
       const prep = await cs(tabId, { omnex: 'prepType', id });
       if (!prep.ok) return prep;
       if (prep.sensitive) return { ok: false, msg: REFUSE_SECRET };
@@ -81,6 +84,7 @@ export async function act(p) {
     case 'check': {
       const st = await cs(tabId, { omnex: 'checkState', id, want: p.text });
       if (!st.ok || st.done) return st;
+      if (st.covered) return { ok: false, msg: `${st.label || 'The box'} is covered by "${st.covered}", so Omnex didn't click.` };
       try { await cdp.click(tabId, st.x, st.y); } catch { await cs(tabId, { omnex: 'domClick', id }); }
       await sleep(150);
       const after = await cs(tabId, { omnex: 'checkState', id, want: p.text });
@@ -132,6 +136,12 @@ export async function network({ tabId, since }) {
   tabId = Number(tabId);
   if (!cdp.isAttached(tabId)) await cdp.ensure(tabId);
   return cdp.networkSince(tabId, since);
+}
+
+/** 5.12 (BRW-32): a task or watch is done with the tab; let go of the debugger (its bar goes away). */
+export async function detach({ tabId }) {
+  await cdp.detach(Number(tabId));
+  return { ok: true };
 }
 
 /** Focuses a login field and clicks it, so the owner's password manager or Chrome autofill can fill it. */

@@ -11,6 +11,8 @@ import {
 type Tab = "tasks" | "shortcuts" | "schedules" | "setup";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const whenText = (w: When) => (w.every === "weekly" ? `${DAYS[w.weekday] ?? "Monday"}s` : w.every === "weekdays" ? "Weekdays" : "Every day") + ` at ${w.at}`;
+// 5.12 (BRW-18): hourly and one-time schedules (from the side panel) say so.
+const scheduleText = (x: Schedule) => (x.repeat === "hourly" ? "Every hour" : x.repeat === "once" ? (x.onceAt ? `Once, ${new Date(x.onceAt).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "Once") : whenText(x.when));
 
 function Shot(props: { task: string; name: string }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -130,12 +132,15 @@ function ShortcutsTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
   return (
     <>
       <div className="card">
-        <p className="muted small">Record a shortcut in the extension's side panel (Shortcuts → Record): do the task once and Omnex saves the steps. Edit them here, chain shortcuts into bigger jobs, and type /name in the side panel or any text box to run one.</p>
-        <button className="btn btn-sm" onClick={() => setEdit({ id: "", name: "", goal: "", steps: [], chain: [], created: 0 })}>New shortcut</button>
+        <p className="muted small">Record a shortcut in the extension's side panel (Shortcuts → Record): do the task once and Omnex saves the steps. Edit them here, chain shortcuts into bigger jobs, and type its /word in any text box to run one (//word in apps with their own / commands, like Slack).</p>
+        <button className="btn btn-sm" onClick={() => setEdit({ id: "", name: "", goal: "", steps: [], chain: [], created: 0, trigger: "" })}>New shortcut</button>
       </div>
       {edit && (
         <div className="card br-edit">
-          <div className="row wrap"><input className="input" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Name (used as /name)" aria-label="Name" /></div>
+          <div className="row wrap">
+            <input className="input" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} placeholder="Name" aria-label="Name" />
+            <input className="input" value={edit.trigger ?? ""} onChange={(e) => setEdit({ ...edit, trigger: e.target.value })} placeholder="Slash word, e.g. invoice" aria-label="Slash word" />
+          </div>
           <textarea className="input" rows={2} value={edit.goal} onChange={(e) => setEdit({ ...edit, goal: e.target.value })} placeholder="What it does, in plain words" aria-label="What it does" />
           {edit.steps.length > 0 && (
             <ol className="br-steps">
@@ -160,7 +165,7 @@ function ShortcutsTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
       )}
       {props.st.shortcuts.map((s) => (
         <div key={s.id} className="card row wrap">
-          <span className="grow"><b>/{s.name}</b> <span className="muted small">{s.goal}{s.steps.length ? ` · ${s.steps.length} recorded steps` : ""}{s.chain.length ? ` · runs ${s.chain.length} first` : ""}</span></span>
+          <span className="grow"><b>{s.name}</b>{s.trigger ? <code className="small"> /{s.trigger}</code> : null} <span className="muted small">{s.goal}{s.steps.length ? ` · ${s.steps.length} recorded steps` : ""}{s.chain.length ? ` · runs ${s.chain.length} first` : ""}</span></span>
           <button className="btn btn-sm" onClick={() => void chromeCall({ type: "taskStart", goal: "", shortcutId: s.id, source: "app" }).catch((e) => props.onMsg(errorText(e)))}>Run</button>
           <button className="btn btn-sm btn-ghost" onClick={() => setEdit(s)}>Edit</button>
           <button className="btn btn-sm btn-ghost" onClick={() => void chromeCall({ type: "shortcutDelete", id: s.id })}>Delete</button>
@@ -182,8 +187,8 @@ function SchedulesTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
         <p className="muted small">Omnex runs the task at the time you pick and opens your browser if it's closed. The result goes to the Inbox and your phone.</p>
         {props.st.schedules.map((x) => (
           <div key={x.id} className="row wrap br-row">
-            <input type="checkbox" checked={x.enabled} onChange={(e) => void chromeCall({ type: "scheduleSave", schedule: { ...x, enabled: e.target.checked } }).catch(err)} aria-label="On" />
-            <span className="grow"><b>{x.name}</b> <span className="muted small">{whenText(x.when)}{x.lastRun ? ` · last ${ago(x.lastRun)}` : ""}</span></span>
+            <input type="checkbox" checked={x.enabled} onChange={(e) => void chromeCall({ type: "scheduleEnable", id: x.id, enabled: e.target.checked }).catch(err)} aria-label="On" />
+            <span className="grow"><b>{x.name}</b> <span className="muted small">{scheduleText(x)}{x.lastRun ? ` · last ${ago(x.lastRun)}` : ""}</span></span>
             <button className="btn btn-sm" onClick={() => void chromeCall({ type: "taskStart", goal: x.goal, shortcutId: x.shortcutId ?? undefined, source: "schedule" }).catch(err)}>Run now</button>
             <button className="btn btn-sm btn-ghost" onClick={() => void chromeCall({ type: "scheduleDelete", id: x.id })}>Remove</button>
           </div>
@@ -232,11 +237,14 @@ function SetupTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
   const [s, setS] = useState<BrowserSettings>(st.settings);
   const [code, setCode] = useState<string | null>(null);
   const [site, setSite] = useState("");
-  useEffect(() => setS(st.settings), [st.settings]);
-  const save = (next: BrowserSettings) => { setS(next); void chromeCall({ type: "settingsSet", settings: next }).catch((e) => props.onMsg(errorText(e))); };
+  // 5.12 (BRW-45): while a text or number field has unsaved edits, a reload from Omnex doesn't wipe them.
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => { if (!dirty) setS(st.settings); }, [st.settings, dirty]);
+  const save = (next: BrowserSettings) => { setS(next); setDirty(false); void chromeCall({ type: "settingsSet", settings: next }).catch((e) => props.onMsg(errorText(e))); };
+  const edit = (next: BrowserSettings) => { setS(next); setDirty(true); };
   const ai = BROWSER_AIS.find((a) => a.provider === s.provider) ?? BROWSER_AIS[0];
   const prof = (k: string, label: string) => (
-    <label className="small br-field">{label}<input className="input" value={s.profile?.[k] ?? ""} onChange={(e) => setS({ ...s, profile: { ...s.profile, [k]: e.target.value } })} onBlur={() => save(s)} aria-label={label} /></label>
+    <label className="small br-field">{label}<input className="input" value={s.profile?.[k] ?? ""} onChange={(e) => edit({ ...s, profile: { ...s.profile, [k]: e.target.value } })} onBlur={() => dirty && save(s)} aria-label={label} /></label>
   );
   const [browser, setBrowser] = useState<"Chrome" | "Edge" | "Brave" | "Vivaldi" | "Opera">("Chrome");
   const [copied, setCopied] = useState("");
@@ -277,17 +285,14 @@ function SetupTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
       </div>
       <div className="card">
         <h3>Connection</h3>
+        {/* 5.12 (BRW-19): the extension picks its own mode, so the choice lives in its side panel. */}
+        <p className="muted small">The extension connects by <b>native messaging</b> (the default: the browser starts a small Omnex helper that only the Omnex extension can use) or by a <b>local WebSocket</b> to 127.0.0.1:{st.port}. Switch in the extension's side panel → Settings → Connection. For WebSocket, get a code here and type it there within 5 minutes; five wrong tries end the code.</p>
         <div className="row wrap">
-          <label className="br-radio"><input type="radio" checked={s.mode === "native"} onChange={() => save({ ...s, mode: "native" })} /> <b>Native messaging</b> <span className="muted small">(default) the browser starts a small Omnex helper; only the Omnex extension can use it</span></label>
-          <label className="br-radio"><input type="radio" checked={s.mode === "ws"} onChange={() => save({ ...s, mode: "ws" })} /> <b>Local WebSocket</b> <span className="muted small">the extension connects to 127.0.0.1:{st.port} after you pair it once</span></label>
+          <button className="btn btn-sm" onClick={() => void chromeCall<{ code: string }>({ type: "pairCode" }).then((r) => setCode(r.code)).catch((e) => props.onMsg(errorText(e)))}>Get a pairing code</button>
+          {code && <span className="br-code mono">{code}</span>}
+          {/* 5.12 (BRW-20): paired browsers keep a token for 90 days; this forgets all of them now. */}
+          <button className="btn btn-sm btn-ghost" onClick={() => void chromeCall<{ removed: number }>({ type: "unpairAll" }).then((r) => props.onMsg(r.removed ? `Unpaired ${r.removed} browser${r.removed === 1 ? "" : "s"}. They need a new code to connect by WebSocket.` : "No browser was paired by WebSocket.")).catch((e) => props.onMsg(errorText(e)))}>Unpair all browsers</button>
         </div>
-        {s.mode === "ws" && (
-          <div className="row wrap">
-            <button className="btn btn-sm" onClick={() => void chromeCall<{ code: string }>({ type: "pairCode" }).then((r) => setCode(r.code))}>Get a pairing code</button>
-            {code && <span className="br-code mono">{code}</span>}
-            {code && <span className="muted small">Type it in the extension's side panel → Settings within 5 minutes.</span>}
-          </div>
-        )}
       </div>
       <div className="card">
         <h3>The AI that drives the browser</h3>
@@ -298,15 +303,27 @@ function SetupTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
           <select className="select" value={s.model} onChange={(e) => save({ ...s, model: e.target.value })} aria-label="Model">
             {ai.models.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
-          <label className="small">Tasks at once <input className="input narrow" type="number" min={1} max={12} value={s.maxTasks} onChange={(e) => save({ ...s, maxTasks: Number(e.target.value) || 1 })} /></label>
+          <label className="small">Tasks at once <input className="input narrow" type="number" min={1} max={12} value={Number.isFinite(s.maxTasks) && s.maxTasks > 0 ? s.maxTasks : ""} onChange={(e) => edit({ ...s, maxTasks: e.target.value === "" ? 0 : Number(e.target.value) })} onBlur={() => dirty && save({ ...s, maxTasks: Math.min(12, Math.max(1, s.maxTasks || 1)) })} /></label>
         </div>
-        <p className="muted small">Only Claude or ChatGPT drive the browser. Page text goes through Omnex's privacy firewall; screenshots are sent only when text isn't enough.</p>
+        <p className="muted small">Only Claude or ChatGPT drive the browser. Screenshots are sent only when text isn't enough. Tasks waiting for you don't count toward "at once", and they stop after 4 hours without an answer.</p>
+        <div className="row wrap">
+          <span className="small">Private details on pages (emails, phone numbers, ID numbers):</span>
+          {/* 5.12 (BRW-01): the browser's own consent for the privacy firewall. */}
+          <select className="select" value={s.privacy ?? "redact"} onChange={(e) => save({ ...s, privacy: e.target.value as BrowserSettings["privacy"] })} aria-label="Private details">
+            <option value="redact">Hide them from the AI (placeholders; Omnex fills them back in)</option>
+            <option value="allow">Send them as they are</option>
+          </select>
+        </div>
+        <label className="br-radio"><input type="checkbox" checked={s.closeTabs ?? true} onChange={(e) => save({ ...s, closeTabs: e.target.checked })} /> <b>Close a task's tabs when it ends</b> <span className="muted small">tabs the task opened; never a tab you started it in</span></label>
       </div>
       <div className="card">
         <h3>Sign-ins</h3>
         {([["me", "I sign in", "The task waits; you sign in in the Omnex tab and press Continue."], ["chrome", "The browser fills it", "Omnex selects the field; you pick your saved login in the browser's list."], ["manager", "My password manager fills it", "1Password, Bitwarden or another manager fills the login when you ask it."]] as const).map(([id, label, note]) => (
           <label key={id} className="br-radio"><input type="radio" checked={s.signIn === id} onChange={() => save({ ...s, signIn: id })} /> <b>{label}</b> <span className="muted small">{note}</span></label>
         ))}
+        {s.signIn === "manager" && (
+          <label className="small br-field">Your password manager's fill shortcut (shown on the sign-in card)<input className="input" value={s.passwordManager ?? ""} onChange={(e) => edit({ ...s, passwordManager: e.target.value })} onBlur={() => dirty && save(s)} placeholder="e.g. Ctrl+Shift+L" aria-label="Password manager shortcut" /></label>
+        )}
         <p className="muted small">The AI never sees or types a password, card number or one-time code.</p>
       </div>
       <div className="card">
@@ -325,7 +342,7 @@ function SetupTab(props: { st: BrowserState; onMsg: (m: string) => void }) {
       <div className="card">
         <h3>More</h3>
         <label className="br-radio"><input type="checkbox" checked={s.codeTools} onChange={(e) => save({ ...s, codeTools: e.target.checked })} /> <b>Browser tools for Code sessions</b> <span className="muted small">Claude Code and Codex can open your app, click through it and read console and network logs</span></label>
-        <label className="br-radio"><input type="checkbox" checked={s.memory} onChange={(e) => save({ ...s, memory: e.target.checked })} /> <b>Browsing memory</b> <span className="muted small">the AI may save facts it learns while browsing to Memory (off by default)</span></label>
+        <label className="br-radio"><input type="checkbox" checked={s.memory} onChange={(e) => save({ ...s, memory: e.target.checked })} /> <b>Browsing memory</b> <span className="muted small">pages you read for 30 seconds are listed in Memory, one per page, switched off for chats until you turn one on; never blocked kinds of sites (off by default)</span></label>
         <div className="row wrap">
           <span className="small">Voice in the side panel:</span>
           {([["ptt", "Push-to-talk"], ["talk", "Talk and hear back"], ["off", "Typing only"]] as const).map(([id, label]) => <label key={id} className="br-radio small"><input type="radio" checked={s.voice === id} onChange={() => save({ ...s, voice: id })} /> {label}</label>)}

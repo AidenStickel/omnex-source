@@ -21,6 +21,7 @@ class Connection {
     this.state = 'off'; // off | connecting | pair | connected
     this.omnex = '';
     this.lastError = '';
+    this.offline = ''; // the relay's own reason, from its omnex.offline event
     this.since = 0;
     this.port = null;
     this.ws = null;
@@ -44,7 +45,7 @@ class Connection {
   setState(state, err) {
     this.state = state;
     if (err !== undefined) this.lastError = err;
-    if (state === 'connected') { this.lastError = ''; this.since = Date.now(); }
+    if (state === 'connected') { this.lastError = ''; this.offline = ''; this.since = Date.now(); }
     this.onStatus(this.status);
   }
 
@@ -109,7 +110,10 @@ class Connection {
       const err = chrome.runtime.lastError?.message || 'Omnex closed the link.';
       if (gen !== this.gen) return;
       this.port = null;
-      this.lost(gen, /not found/i.test(err) ? 'Omnex is not registered with this browser yet (open Omnex, Settings, Chrome extension).' : err);
+      // 5.12 (BRW-25): the relay said why (Omnex closed); that beats the browser's "Native host has exited."
+      const why = this.offline;
+      this.offline = '';
+      this.lost(gen, /not found/i.test(err) ? 'Omnex is not registered with this browser yet (open Omnex → Browser → Setup).' : (why || err));
     });
     this.handshake(gen);
   }
@@ -260,7 +264,7 @@ class Connection {
   }
 
   notConnectedText() {
-    if (this.state === 'pair') return 'Pair with Omnex first (Settings, WebSocket, enter the code).';
+    if (this.state === 'pair') return 'Pair with Omnex first (Settings here, WebSocket, enter the code from Omnex → Browser → Setup).';
     return 'Omnex is not connected. Open Omnex on this PC.';
   }
 
@@ -289,6 +293,12 @@ class Connection {
       case 'event': {
         if (m.method === 'welcome') return this.welcome(m.params || {});
         if (m.method === 'ping') return this.event('pong', { ts: Date.now() });
+        if (m.method === 'omnex.offline') {
+          this.offline = String(m.params?.message || 'Open Omnex on this computer.');
+          this.lastError = this.offline;
+          this.onStatus(this.status);
+          return undefined;
+        }
         return this.onEvent(m.method, m.params || {});
       }
       default:
