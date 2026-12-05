@@ -975,7 +975,10 @@ impl Db {
             })
             .optional()?;
         let (title, prev_provider, prev_model) = row.ok_or_else(|| AppError::NotFound("conversation".into()))?;
-        let now = now_ms();
+        // 5.12.1: new messages always sort after the ones already in the chat, even when two exchanges
+        // start in the same millisecond (fast Macs) or the clock steps back.
+        let last: i64 = tx.query_row("SELECT COALESCE(MAX(created_at), 0) FROM messages WHERE conversation_id = ?1", [conversation_id], |r| r.get(0))?;
+        let now = now_ms().max(last + 1);
         let mut before = Vec::new();
 
         // Instant Model Switching (42): visible divider when the model changes mid-conversation.
@@ -1639,6 +1642,26 @@ mod tests {
         // Editing the last message (only its own answer follows) needs no confirmation.
         let last_user = db.messages(&c.id).unwrap()[0].id.clone();
         db.message_edit(&c.id, &last_user, "again", None).unwrap();
+    }
+
+    /// 5.12.1: two exchanges in the same millisecond (or a clock that steps back) keep their order,
+    /// so an edit still keeps the first answer as a version. This failed on Apple silicon runners.
+    #[test]
+    fn exchanges_stay_in_order_when_the_clock_does_not_move() {
+        let db = Db::open_in_memory().unwrap();
+        let c = db.conversation_create("mock", "m").unwrap();
+        let a = db.begin_exchange(&c.id, Some("first"), &[], "mock", "m").unwrap();
+        db.finish_message(&a.assistant.id, "one", "complete", None).unwrap();
+        // Push the first exchange far into the future: the next one starts "earlier" by the clock.
+        let ahead = now_ms() + 60_000;
+        db.with_conn(|cn| Ok(cn.execute("UPDATE messages SET created_at = created_at + ?1 WHERE conversation_id = ?2", params![ahead - now_ms(), c.id])?)).unwrap();
+        let b = db.begin_exchange(&c.id, Some("second"), &[], "mock", "m").unwrap();
+        db.finish_message(&b.assistant.id, "two", "complete", None).unwrap();
+        let order: Vec<String> = db.messages(&c.id).unwrap().into_iter().map(|m| m.content).collect();
+        assert_eq!(order, vec!["first", "one", "second", "two"]);
+        db.message_edit(&c.id, &a.before.last().unwrap().id, "first, edited", Some(3)).unwrap();
+        let v = db.message_versions(&c.id).unwrap();
+        assert_eq!(v.iter().map(|x| x.content.as_str()).collect::<Vec<_>>(), vec!["one"]);
     }
 
     #[test]
