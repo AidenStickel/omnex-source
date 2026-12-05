@@ -70,15 +70,32 @@ impl Db {
         }
         let title = if title.trim().is_empty() { "Untitled".to_string() } else { title.trim().chars().take(200).collect() };
         let now = now_ms();
-        let id = id.map(String::from).filter(|s| !s.is_empty()).unwrap_or_else(new_id);
-        self.with_conn(|c| {
-            c.execute(
-                "INSERT INTO editor_docs (id, title, format, content, project_id, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)
-                 ON CONFLICT(id) DO UPDATE SET title = excluded.title, format = excluded.format, content = excluded.content, project_id = excluded.project_id, updated_at = excluded.updated_at",
-                params![id, title, format, content, project_id, now],
-            )?;
-            Ok(())
-        })?;
+        let id = match id.map(String::from).filter(|s| !s.is_empty()) {
+            // 5.12: an explicit id only updates, so a late autosave for a deleted document can't bring it back.
+            Some(id) => {
+                let n = self.with_conn(|c| {
+                    Ok(c.execute(
+                        "UPDATE editor_docs SET title = ?2, format = ?3, content = ?4, project_id = ?5, updated_at = ?6 WHERE id = ?1",
+                        params![id, title, format, content, project_id, now],
+                    )?)
+                })?;
+                if n == 0 {
+                    return Err(AppError::Invalid("This document was deleted.".into()));
+                }
+                id
+            }
+            None => {
+                let id = new_id();
+                self.with_conn(|c| {
+                    c.execute(
+                        "INSERT INTO editor_docs (id, title, format, content, project_id, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?6)",
+                        params![id, title, format, content, project_id, now],
+                    )?;
+                    Ok(())
+                })?;
+                id
+            }
+        };
         self.doc_get(&id)
     }
 
@@ -259,6 +276,19 @@ mod tests {
         assert!(db.doc_save(None, "x", "pdf", "", "default").is_err());
         db.doc_delete(&d.id).unwrap();
         assert!(db.doc_list().unwrap().is_empty());
+    }
+
+    #[test]
+    fn saving_a_deleted_document_does_not_bring_it_back() {
+        let db = Db::open_in_memory().unwrap();
+        let d = db.doc_save(None, "Plan", "rich", "<p>Hi</p>", "default").unwrap();
+        db.doc_delete(&d.id).unwrap();
+        // A pending autosave lands after the delete.
+        assert!(db.doc_save(Some(&d.id), "Plan", "rich", "<p>Hi there</p>", "default").is_err());
+        assert!(db.doc_list().unwrap().is_empty());
+        // An unknown explicit id is refused; an empty id still creates.
+        assert!(db.doc_save(Some("nope"), "x", "rich", "", "default").is_err());
+        assert!(db.doc_save(Some(""), "x", "rich", "", "default").is_ok());
     }
 
     #[test]

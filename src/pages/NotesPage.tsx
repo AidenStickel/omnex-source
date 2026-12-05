@@ -8,6 +8,7 @@ import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { NAVIGATE, requestOpenConversation } from "../lib/api";
 import { PREFILL_COMPOSER } from "../components/MissionControl";
 import { NoteEditor } from "../components/NoteEditor";
+import { REFRESH_DONE } from "../components/RefreshButton";
 
 export interface CheckItem { id: string; text: string; done: boolean }
 export interface NoteFile { id: string; noteId: string; name: string; mime: string; size: number; present: boolean; createdAt: number }
@@ -86,7 +87,13 @@ export function NotesPage() {
   useEffect(() => {
     void load();
     const un = listen("omnex://notes-changed", () => void load());
-    return () => void un.then((f) => f());
+    // 5.12: Refresh no longer remounts this page (unsaved edits survive), so reload here.
+    const refreshed = () => void load();
+    window.addEventListener(REFRESH_DONE, refreshed);
+    return () => {
+      void un.then((f) => f());
+      window.removeEventListener(REFRESH_DONE, refreshed);
+    };
   }, [load]);
 
   const save = useCallback(async (n: Note) => {
@@ -119,9 +126,11 @@ export function NotesPage() {
     }
   };
 
+  // 5.12 (UI-07): read the latest note and dirty flag; the drop listener keeps an older closure.
   const flush = async () => {
     window.clearTimeout(timer.current);
-    if (open && dirty) await save(open);
+    const cur = openRef.current;
+    if (cur && dirtyRef.current) await save(cur);
   };
 
   const remove = async (n: Note) => {
@@ -136,6 +145,7 @@ export function NotesPage() {
   };
 
   const attach = async (paths?: string[]) => {
+    const open = openRef.current;
     if (!open) return;
     await flush();
     try {
