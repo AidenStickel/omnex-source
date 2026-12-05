@@ -50,7 +50,7 @@ pub fn run_backup(db: &Db, dir: &Path) -> AppResult<BackupInfo> {
     let name = format!("omnex-{}.db", chrono::Local::now().format("%Y%m%d-%H%M%S"));
     let dest = dir.join(&name);
     db.vacuum_into(&dest)?;
-    db.setting_set("backup.last", &now_ms().to_string())?;
+    db.setting_set(LAST, &now_ms().to_string())?;
     db.audit("backup.create", &name)?;
     // Prune old copies.
     for old in list(dir).into_iter().skip(KEEP) {
@@ -60,16 +60,24 @@ pub fn run_backup(db: &Db, dir: &Path) -> AppResult<BackupInfo> {
     Ok(BackupInfo { name, size_bytes: size, created_at: now_ms() })
 }
 
+/// 5.12 (SRV-12): when this computer last backed up. A `device.` key never syncs; the old
+/// `backup.last` did, so one computer's daily backup stopped the others' own.
+pub const LAST: &str = "device.backupLast";
+
+/// The last backup time on this computer: the setting, else (first run after 5.12) the newest
+/// backup file in this computer's own folder. The old synced `backup.last` is never trusted.
+pub fn last_backup(db: &Db, dir: &Path) -> i64 {
+    db.setting_get(LAST).ok().flatten().and_then(|v| v.parse::<i64>().ok()).unwrap_or_else(|| list(dir).iter().map(|b| b.created_at).max().unwrap_or(0))
+}
+
 /// Startup hook: back up if the last backup is older than a day.
 pub fn auto(app: &AppHandle) {
     let db = app.state::<Db>();
-    let last = db.setting_get("backup.last").ok().flatten().and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
-    if now_ms() - last < DAY_MS {
+    let Ok(d) = dir(app) else { return };
+    if now_ms() - last_backup(&db, &d) < DAY_MS {
         return;
     }
-    if let Ok(d) = dir(app)
-        && let Err(e) = run_backup(&db, &d)
-    {
+    if let Err(e) = run_backup(&db, &d) {
         let _ = db.audit("backup.error", &e.to_string());
     }
 }
@@ -116,6 +124,15 @@ mod tests {
         let theme: String = copy.query_row("SELECT value FROM settings WHERE key = 'ui.theme'", [], |r| r.get(0)).unwrap();
         assert_eq!(theme, "light");
         drop(copy);
+        // 5.12 (SRV-12): the time is per computer and never synced; another device's backup.last is ignored.
+        assert!(crate::sync::is_local_setting(LAST));
+        db.setting_set("backup.last", &now_ms().to_string()).unwrap();
+        db.setting_set(LAST, "5").unwrap();
+        assert_eq!(last_backup(&db, &bdir), 5);
+        db.with_conn(|c| Ok(c.execute("DELETE FROM settings WHERE key = ?1", [LAST])?)).unwrap();
+        assert!(last_backup(&db, &bdir) > 0, "falls back to this computer's newest file");
+        let empty = tmp.join("none");
+        assert_eq!(last_backup(&db, &empty), 0);
         drop(db);
         let _ = std::fs::remove_dir_all(&tmp);
     }

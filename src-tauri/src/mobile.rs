@@ -27,6 +27,8 @@ use crate::storage::{Db, now_ms};
 /// Device-local (the `device.` prefix never syncs), so only this computer hosts.
 pub const HOST_SETTING: &str = "device.mobileHost";
 const MAX_PER_PASS: i64 = 20;
+/// 5.12 (SRV-27): relayed chats and controls older than this are never run.
+const RELAY_MAX_AGE_MS: i64 = 10 * 60_000;
 
 #[derive(Debug, Clone)]
 struct Request {
@@ -76,6 +78,19 @@ pub fn title_for(title: &str, prompt: &str) -> String {
 impl Db {
     pub fn mobile_is_host(&self) -> bool {
         self.setting_get(HOST_SETTING).ok().flatten().as_deref() == Some("1")
+    }
+
+    /// 5.12 (SRV-27): chats and controls the phone queued while no host was on expire after
+    /// `RELAY_MAX_AGE_MS`, so a stale "automation on" or "Allow" never runs days later.
+    pub fn mobile_expire_stale(&self, now: i64) -> AppResult<usize> {
+        let device = self.device_id();
+        self.with_conn(|c| {
+            Ok(c.execute(
+                "UPDATE phone_requests SET state = 'rejected', result = '{}', reason = ?1, handled_by = ?2, updated_at = ?3
+                 WHERE state = 'new' AND kind IN ('chat', 'control') AND created_at < ?4",
+                params!["Expired: no computer was on to run it within 10 minutes. Send it again if you still want it.", device, now, now - RELAY_MAX_AGE_MS],
+            )?)
+        })
     }
 
     fn mobile_pending(&self, kind: &str) -> AppResult<Vec<Request>> {
@@ -362,6 +377,30 @@ pub async fn pc_status(app: &AppHandle) -> AppResult<Value> {
     }))
 }
 
+/// 5.12 (SRV-18): the phone treats a snapshot older than 3 minutes as stale, so an unchanged one is
+/// republished every 2 minutes (not every minute); a changed one at once.
+const STATUS_HEARTBEAT_MS: i64 = 2 * 60_000;
+
+/// Whether a new snapshot is worth syncing: its content (without `at`) changed, or the heartbeat is due.
+pub fn status_worth_publishing(old: Option<&str>, new: &Value, now: i64) -> bool {
+    let Some(mut old) = old.and_then(|o| serde_json::from_str::<Value>(o).ok()) else { return true };
+    let old_at = old.get("at").and_then(Value::as_i64).unwrap_or(0);
+    let mut new = new.clone();
+    for v in [&mut old, &mut new] {
+        if let Some(m) = v.as_object_mut() {
+            m.remove("at");
+        }
+    }
+    old != new || now - old_at >= STATUS_HEARTBEAT_MS
+}
+
+fn publish_status(db: &Db, v: &Value) {
+    let old = db.setting_get("mobile.pcStatus").ok().flatten();
+    if status_worth_publishing(old.as_deref(), v, now_ms()) {
+        let _ = db.setting_set("mobile.pcStatus", &v.to_string());
+    }
+}
+
 /// 5.8.4 (N107): republish the phone's snapshot now (an approval appeared or was answered),
 /// instead of waiting for the next minute.
 pub fn publish_status_soon(app: &AppHandle) {
@@ -385,6 +424,7 @@ pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
     if !db.mobile_is_host() {
         return Ok(n);
     }
+    n += db.mobile_expire_stale(now_ms())?;
     for req in db.mobile_pending("chat")? {
         n += 1;
         let (provider, model) = match (req.provider_id.clone(), req.model.clone()) {
@@ -494,7 +534,7 @@ pub fn start(app: AppHandle) {
             }
             if host {
                 if let Ok(v) = pc_status(&app).await {
-                    let _ = app.state::<Db>().setting_set("mobile.pcStatus", &v.to_string());
+                    publish_status(&app.state::<Db>(), &v);
                 }
                 if tick.is_multiple_of(10) {
                     let db = app.state::<Db>();
@@ -647,6 +687,38 @@ mod tests {
     fn state(d: &Db, id: &str) -> (String, Option<String>, Option<String>) {
         d.with_conn(|c| Ok(c.query_row("SELECT state, task_id, reason FROM phone_requests WHERE id = ?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?))
             .unwrap()
+    }
+
+    #[test]
+    fn unchanged_status_waits_for_the_heartbeat() {
+        let old = json!({ "at": 1_000, "name": "PC", "tasks": [] }).to_string();
+        let same = json!({ "at": 61_000, "name": "PC", "tasks": [] });
+        assert!(!status_worth_publishing(Some(&old), &same, 61_000), "only the time changed");
+        assert!(status_worth_publishing(Some(&old), &same, 1_000 + STATUS_HEARTBEAT_MS), "heartbeat");
+        let changed = json!({ "at": 61_000, "name": "PC", "tasks": [1] });
+        assert!(status_worth_publishing(Some(&old), &changed, 61_000));
+        assert!(status_worth_publishing(None, &same, 61_000));
+    }
+
+    #[test]
+    fn stale_relayed_controls_expire() {
+        let d = db();
+        let now = 100 * 60_000;
+        for (id, kind, at) in [("old-control", "control", 1), ("old-chat", "chat", 1), ("fresh-control", "control", now - 60_000), ("old-task", "task", 1)] {
+            d.with_conn(|c| {
+                c.execute(
+                    "INSERT INTO phone_requests (id, title, prompt, kind, payload, state, created_at, updated_at) VALUES (?1, '', '', ?2, '{\"type\":\"automation\",\"enabled\":true}', 'new', ?3, ?3)",
+                    params![id, kind, at],
+                )?;
+                Ok(())
+            })
+            .unwrap();
+        }
+        assert_eq!(d.mobile_expire_stale(now).unwrap(), 2);
+        assert_eq!(state(&d, "old-control").0, "rejected");
+        assert!(state(&d, "old-chat").2.unwrap().starts_with("Expired"));
+        assert_eq!(state(&d, "fresh-control").0, "new", "recent requests still run");
+        assert_eq!(state(&d, "old-task").0, "new", "queued tasks aren't time-critical");
     }
 
     #[test]

@@ -15,6 +15,8 @@ export function AccountTools() {
   const [code, setCode] = useState<string | null>(null);
   const [recovery, setRecovery] = useState("");
   const [fresh, setFresh] = useState("");
+  // 5.12 (SRV-38): on by default; the old account's keys would go into the new account's vault.
+  const [dropKeys, setDropKeys] = useState(true);
 
   const load = () => account.status().then(setS).catch(() => {});
   useEffect(() => {
@@ -116,9 +118,12 @@ export function AccountTools() {
         Keeps everything on this PC as a backup file, then restarts Omnex empty so another account can sign in. Type <strong>START FRESH</strong> to
         confirm.
       </p>
+      <label className="row small">
+        <input type="checkbox" checked={dropKeys} onChange={(e) => setDropKeys(e.target.checked)} /> Also remove the saved API keys, so the next account doesn't get them
+      </label>
       <div className="row">
         <input className="input grow" placeholder="START FRESH" value={fresh} onChange={(e) => setFresh(e.target.value)} />
-        <button className="btn btn-sm btn-danger" disabled={fresh.trim() !== "START FRESH"} onClick={() => void invoke("auth_start_fresh", { confirm: fresh }).catch((e) => setMsg(errorText(e)))}>
+        <button className="btn btn-sm btn-danger" disabled={fresh.trim() !== "START FRESH"} onClick={() => void invoke("auth_start_fresh", { confirm: fresh, removeKeys: dropKeys }).catch((e) => setMsg(errorText(e)))}>
           Start fresh
         </button>
       </div>

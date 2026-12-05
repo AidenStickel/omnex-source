@@ -126,7 +126,15 @@ pub struct Tracker {
     /// key → (samples in a row, first seen)
     #[serde(skip)]
     seen: HashMap<String, (u32, i64)>,
+    /// 5.12 (SRV-21): open incident key → clean samples in a row.
+    #[serde(skip)]
+    clean: HashMap<String, u32>,
 }
+
+/// 5.12 (SRV-21): an open incident closes only after this many clean samples in a row.
+pub const CLOSE_AFTER: u32 = 3;
+/// 5.12 (SRV-21): a problem that comes back this soon after it closed reopens quietly (no new alert).
+pub const REOPEN_QUIET_MS: i64 = 15 * 60_000;
 
 impl Tracker {
     /// Feeds one sample's problems; returns the incidents that opened and the ones that cleared.
@@ -137,19 +145,34 @@ impl Tracker {
             let e = self.seen.entry(k.clone()).or_insert((0, at));
             e.0 += 1;
             let first = e.1;
+            self.clean.remove(k);
             if let Some(i) = self.open.iter_mut().find(|i| &i.key == k) {
                 i.detail = d.clone();
             } else if e.0 >= OPEN_AFTER {
-                let inc = Incident { key: k.clone(), title: t.clone(), detail: d.clone(), started_at: first, resolved_at: None };
-                self.open.push(inc.clone());
-                opened.push(inc);
+                // Back within the quiet window: reopen the same incident without a new alert.
+                if let Some(pos) = self.history.iter().position(|i| &i.key == k && i.resolved_at.is_some_and(|r| at - r <= REOPEN_QUIET_MS)) {
+                    let mut inc = self.history.remove(pos);
+                    inc.resolved_at = None;
+                    inc.detail = d.clone();
+                    self.open.push(inc);
+                } else {
+                    let inc = Incident { key: k.clone(), title: t.clone(), detail: d.clone(), started_at: first, resolved_at: None };
+                    self.open.push(inc.clone());
+                    opened.push(inc);
+                }
             }
         }
         self.seen.retain(|k, _| keys.contains(k.as_str()));
-        let (still, gone): (Vec<Incident>, Vec<Incident>) = std::mem::take(&mut self.open).into_iter().partition(|i| keys.contains(i.key.as_str()));
+        for i in self.open.iter().filter(|i| !keys.contains(i.key.as_str())) {
+            *self.clean.entry(i.key.clone()).or_insert(0) += 1;
+        }
+        let clean = &self.clean;
+        let (still, gone): (Vec<Incident>, Vec<Incident>) =
+            std::mem::take(&mut self.open).into_iter().partition(|i| keys.contains(i.key.as_str()) || clean.get(&i.key).copied().unwrap_or(0) < CLOSE_AFTER);
         self.open = still;
         let mut resolved = Vec::new();
         for mut g in gone {
+            self.clean.remove(&g.key);
             g.resolved_at = Some(at);
             self.history.insert(0, g.clone());
             resolved.push(g);
@@ -220,7 +243,8 @@ async fn latency(url: &str) -> (Option<bool>, Option<f64>) {
 /// Takes one sample (no incidents, no history): also used by the page before the first tick.
 pub async fn collect(app: &AppHandle) -> Snapshot {
     let db = app.state::<Db>();
-    let sync_url = crate::cloud::server_url(&db);
+    // 5.12 (SRV-22): probe the sync server only when signed in to it and not offline.
+    let sync_url = crate::cloud::signed_in_url(app).filter(|_| !crate::gateway::offline(&db)).unwrap_or_default();
     let ((sync_up, latency_ms), (docker_installed, engine_up), ts) = tokio::join!(latency(&sync_url), super::docker::engine_up(), super::tailscale::status());
     let mut s = Snapshot { at: now_ms(), sync_url, sync_up, latency_ms, ..Default::default() };
     if docker_installed {
@@ -233,6 +257,10 @@ pub async fn collect(app: &AppHandle) -> Snapshot {
         let (ps, st, cp) = tokio::join!(super::docker::containers(), super::docker::stats(), super::docker::compose_projects());
         let omnex: Vec<String> = cp.unwrap_or_default().into_iter().filter(|p| p.omnex).map(|p| p.name).collect();
         s.hosts = !omnex.is_empty();
+        // 5.12 (SRV-20): remember it, so Docker auto-start and the watchdog know this is the server PC.
+        if s.hosts && db.setting_get(crate::docker_app::HOSTS_SETTING).ok().flatten().as_deref() != Some("1") {
+            let _ = db.setting_set(crate::docker_app::HOSTS_SETTING, "1");
+        }
         let stats = st.unwrap_or_default();
         s.containers = ps
             .unwrap_or_default()
@@ -252,7 +280,7 @@ pub async fn collect(app: &AppHandle) -> Snapshot {
             .collect();
     } else if docker_installed {
         // Engine stopped: this is still the server PC if its selfhost folder was set or found before.
-        s.hosts = db.setting_get(super::backups::DIR_SETTING).ok().flatten().is_some_and(|d| !d.is_empty()) || (crate::docker_app::enabled(&db) && crate::watchdog::is_tailnet(&s.sync_url));
+        s.hosts = db.setting_get(super::backups::DIR_SETTING).ok().flatten().is_some_and(|d| !d.is_empty()) || db.setting_get(crate::docker_app::HOSTS_SETTING).ok().flatten().as_deref() == Some("1");
     }
     let selfhost = if s.hosts { super::backups::selfhost_dir(&db).await } else { None };
     if let Some(d) = &selfhost {
@@ -477,10 +505,18 @@ mod tests {
         assert!(o.is_empty(), "no repeat alert while it stays open");
         assert_eq!(t.open.len(), 1);
         let (_, r) = t.step(181_000, &[]);
+        assert!(r.is_empty(), "one clean sample doesn't close it");
+        t.step(241_000, &[]);
+        let (_, r) = t.step(301_000, &[]);
         assert_eq!(r.len(), 1);
-        assert_eq!(r[0].resolved_at, Some(181_000));
+        assert_eq!(r[0].resolved_at, Some(301_000));
         assert!(t.open.is_empty());
         assert_eq!(t.history.len(), 1);
+        // Back within 15 minutes: the same incident reopens with no new alert.
+        t.step(361_000, &p);
+        let (o, _) = t.step(421_000, &p);
+        assert!(o.is_empty() && t.open.len() == 1 && t.history.is_empty());
+        assert_eq!(t.open[0].started_at, 1_000);
 
         // A blip, then fine, then a blip: never opens.
         let mut t = Tracker::default();
@@ -488,6 +524,16 @@ mod tests {
         t.step(2, &[]);
         let (o, _) = t.step(3, &p);
         assert!(o.is_empty());
+
+        // Flapping every other sample: one alert, and it stays open (no "fixed" every few minutes).
+        let mut t = Tracker::default();
+        let mut alerts = (0, 0);
+        for i in 0..20 {
+            let (o, r) = t.step(i * 60_000, if i % 2 == 0 || i < 2 { &p[..] } else { &[] });
+            alerts.0 += o.len();
+            alerts.1 += r.len();
+        }
+        assert_eq!(alerts, (1, 0));
     }
 
     #[test]

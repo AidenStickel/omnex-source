@@ -33,6 +33,16 @@ $dns = ((& $tailscale status --json) | ConvertFrom-Json).Self.DNSName.TrimEnd('.
 if (-not $dns) { throw 'Tailscale is not connected.' }
 $base = "https://${dns}:8443"
 
+# 5.12: port 8443 is also the only port Omnex allows for a public site (Tailscale Funnel). If
+# Funnel is on there, serving ntfy would make the notification server public: stop instead.
+$serve = (& $tailscale serve status --json 2>$null | Out-String)
+if ($serve.Trim()) {
+    $funnel = ($serve | ConvertFrom-Json).AllowFunnel
+    if ($funnel -and ($funnel.PSObject.Properties | Where-Object { $_.Name -like '*:8443' -and $_.Value })) {
+        throw 'A public site (Tailscale Funnel) is using port 8443. Turn it off in Omnex (Server -> Tailscale) before setting up phone notifications.'
+    }
+}
+
 $exists = docker ps -a --filter "name=^$name$" --format '{{.Names}}'
 if (-not $exists) {
     docker run -d --name $name --restart unless-stopped -p 127.0.0.1:2586:80 `

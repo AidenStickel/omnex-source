@@ -64,7 +64,7 @@ export interface TsProfile { id: string; tailnet: string; account: string; curre
 export interface PingResult { repliesMs: number[]; via: string | null; direct: boolean; text: string }
 
 export interface BackupItem { stamp: string; at: number; dbBytes: number; filesBytes: number | null }
-export interface BackupsInfo { dir: string | null; items: BackupItem[]; lastAt: number | null; totalBytes: number; schedule: { on: boolean; nextRun: string | null; lastRun: string | null; lastResult: string | null }; copyTo: string | null; canRun: boolean; log: string[] }
+export interface BackupsInfo { dir: string | null; items: BackupItem[]; lastAt: number | null; totalBytes: number; schedule: { on: boolean; nextRun: string | null; lastRun: string | null; lastResult: string | null }; copyTo: string | null; canRun: boolean; log: string[]; lastFailed?: string | null }
 
 export interface ContainerSample { name: string; state: string; status: string; health: string | null; omnex: boolean; cpuPct: number; memBytes: number }
 export interface Snapshot {

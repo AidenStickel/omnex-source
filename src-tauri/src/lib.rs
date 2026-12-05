@@ -332,6 +332,7 @@ pub fn run() {
             cloud::auth_sign_out,
             cloud::auth_use_offline,
             cloud::sync_now,
+            cloud::sync_resync,
             cloud::vault_create,
             cloud::vault_unlock,
             session_sync::session_sync_folders,

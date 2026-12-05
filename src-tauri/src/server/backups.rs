@@ -53,6 +53,8 @@ pub struct BackupsInfo {
     pub can_run: bool,
     /// The last lines of backups/backup.log (the scheduled runs write there).
     pub log: Vec<String>,
+    /// 5.12 (SRV-13): the stamp of the last run when it failed.
+    pub last_failed: Option<String>,
 }
 
 // ---------------------------------------------------------------- pure helpers (tested)
@@ -102,6 +104,55 @@ pub fn backup_script(dir: &str, copy_to: Option<&str>) -> String {
     s
 }
 
+/// 5.12 (SRV-31): marks the Omnex line in a crontab, so turning the schedule off removes only it.
+pub const CRON_MARK: &str = "# omnex-server-backup";
+
+/// The crontab line for the nightly backup on a Mac or Linux server. 5.12: cron's PATH lacks
+/// Docker's folder (SRV-23), and the copy folder goes along like on Windows (SRV-30).
+pub fn cron_line(dir: &str, copy_to: Option<&str>) -> String {
+    let mut s = String::from("30 2 * * * export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH; ");
+    if let Some(c) = copy_to.filter(|c| !c.trim().is_empty()) {
+        s.push_str(&format!("export OMNEX_BACKUP_COPY_TO={}; ", sh_quote(c)));
+    }
+    s.push_str(&format!("cd {} && bash backup.sh >> backups/backup.log 2>&1 {CRON_MARK}", sh_quote(dir)));
+    s
+}
+
+/// The shell command that installs (`Some(line)`) or removes the Omnex crontab line. Lines from
+/// before 5.12 (no marker) are matched by their exact `cd <dir> && bash backup.sh` text.
+pub fn cron_script(dir: &str, line: Option<&str>) -> String {
+    let old = format!("cd {} && bash backup.sh", sh_quote(dir));
+    let keep = format!("crontab -l 2>/dev/null | grep -vF {} | grep -vF {}", sh_quote(CRON_MARK), sh_quote(&old));
+    match line {
+        Some(l) => format!("({keep}; printf '%s\\n' {}) | crontab -", sh_quote(l)),
+        None => format!("{keep} | crontab -"),
+    }
+}
+
+/// `Get-ScheduledTaskInfo | ConvertTo-Json` (language-independent, unlike schtasks' labels).
+pub fn parse_task_info(json: &str) -> Option<Schedule> {
+    let v: serde_json::Value = serde_json::from_str(json.trim()).ok()?;
+    let when = |k: &str| -> Option<String> {
+        let s = v.get(k)?.as_str()?;
+        let ms = if let Some(rest) = s.trim_start_matches('\\').strip_prefix("/Date(") {
+            rest.split([')', '+', '-']).next()?.parse::<i64>().ok()?
+        } else {
+            chrono::DateTime::parse_from_rfc3339(s).ok()?.timestamp_millis()
+        };
+        // Windows reports "never" as 1999-11-30.
+        let t = chrono::DateTime::from_timestamp_millis(ms)?.with_timezone(&chrono::Local);
+        (chrono::Datelike::year(&t) >= 2000).then(|| t.format("%Y-%m-%d %H:%M").to_string())
+    };
+    let result = v.get("LastTaskResult").and_then(serde_json::Value::as_i64);
+    let last_run = when("LastRunTime");
+    Some(Schedule {
+        on: true,
+        next_run: when("NextRunTime"),
+        last_result: last_run.as_ref().and(result).map(|r| if r == 0 { "OK".into() } else { format!("code {r}") }),
+        last_run,
+    })
+}
+
 /// The PowerShell call that turns the nightly task on (with the copy folder) or off.
 pub fn schedule_args(dir: &Path, on: bool, copy_to: Option<&str>) -> Vec<String> {
     let mut v = cmd::args(&["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File"]);
@@ -129,10 +180,18 @@ pub fn parse_schtasks(text: &str) -> Schedule {
     }
 }
 
+/// 5.12 (SRV-13): a database dump smaller than this is a failed run, not a backup.
+pub const MIN_DUMP_BYTES: u64 = 4096;
+
+/// backups/last-result ("ok <stamp>" or "failed <stamp>", written by backup.sh) → the failed stamp.
+pub fn parse_last_result(text: &str) -> Option<String> {
+    text.trim().strip_prefix("failed").map(|s| s.trim().to_string())
+}
+
 /// The newest-first list of backups in a folder listing (name, bytes, modified ms).
 pub fn group(files: &[(String, u64, i64)]) -> Vec<BackupItem> {
     let mut items: Vec<BackupItem> = Vec::new();
-    for (name, bytes, at) in files.iter().filter(|f| f.0.starts_with("omnex-db-")) {
+    for (name, bytes, at) in files.iter().filter(|f| f.0.starts_with("omnex-db-") && f.1 >= MIN_DUMP_BYTES) {
         if let Some(stamp) = parse_stamp(name) {
             items.push(BackupItem { stamp, at: *at, db_bytes: *bytes, files_bytes: None });
         }
@@ -206,6 +265,17 @@ fn log_tail(dir: &Path) -> Vec<String> {
 
 async fn schedule() -> Schedule {
     if cfg!(windows) {
+        // 5.12 (SRV-37): read the task as JSON first; schtasks' labels are translated on non-English Windows.
+        let ps = format!(
+            "$ErrorActionPreference='Stop'; Get-ScheduledTask -TaskName '{TASK_NAME}' | Get-ScheduledTaskInfo | Select-Object NextRunTime, LastRunTime, LastTaskResult | ConvertTo-Json -Compress"
+        );
+        let o = cmd::run(Path::new("powershell.exe"), &cmd::args(&["-NoProfile", "-NonInteractive", "-Command", &ps]), Duration::from_secs(15)).await;
+        if let Ok(o) = &o
+            && o.ok
+            && let Some(s) = parse_task_info(&o.stdout)
+        {
+            return s;
+        }
         let o = cmd::run(Path::new("schtasks.exe"), &cmd::args(&["/Query", "/TN", TASK_NAME, "/V", "/FO", "LIST"]), Duration::from_secs(8)).await;
         match o {
             Ok(o) if o.ok => parse_schtasks(&o.stdout),
@@ -213,7 +283,8 @@ async fn schedule() -> Schedule {
         }
     } else {
         let o = cmd::run(Path::new("crontab"), &cmd::args(&["-l"]), Duration::from_secs(5)).await;
-        Schedule { on: o.map(|o| o.stdout.lines().any(|l| !l.trim_start().starts_with('#') && l.contains("backup.sh"))).unwrap_or(false), ..Default::default() }
+        let ours = |l: &str| l.contains(CRON_MARK) || (!l.trim_start().starts_with('#') && l.contains("selfhost") && l.contains("bash backup.sh"));
+        Schedule { on: o.map(|o| o.stdout.lines().any(ours)).unwrap_or(false), ..Default::default() }
     }
 }
 
@@ -231,6 +302,7 @@ pub async fn info(db: &Db) -> BackupsInfo {
         copy_to,
         can_run: git_bash().is_some(),
         log: log_tail(&dir),
+        last_failed: std::fs::read_to_string(dir.join("backups").join("last-result")).ok().and_then(|t| parse_last_result(&t)),
         dir: Some(dir.display().to_string()),
     }
 }
@@ -268,19 +340,22 @@ pub async fn server_backup_now(app: AppHandle, db: State<'_, Db>, on_line: Chann
 #[tauri::command]
 pub async fn server_backup_schedule(app: AppHandle, db: State<'_, Db>, on: bool) -> AppResult<()> {
     let dir = need_dir(&db).await?;
-    if cfg!(windows) {
-        let copy = db.setting_get(COPY_SETTING).ok().flatten();
-        cmd::run(Path::new("powershell.exe"), &schedule_args(&dir, on, copy.as_deref()), Duration::from_secs(60)).await?.check("Windows didn't accept the schedule")?;
-    } else {
-        let script = if on {
-            format!("(crontab -l 2>/dev/null | grep -v 'selfhost.*backup.sh'; echo \"30 2 * * * cd {} && bash backup.sh >> backups/backup.log 2>&1\") | crontab -", sh_quote(&dir.display().to_string()))
-        } else {
-            "crontab -l 2>/dev/null | grep -v 'backup.sh' | crontab -".to_string()
-        };
-        cmd::run(Path::new("/bin/sh"), &["-c".to_string(), script], Duration::from_secs(20)).await?.check("cron didn't accept the schedule")?;
-    }
+    register(&db, &dir, on).await?;
     let _ = db.audit("server.backup", if on { "schedule on" } else { "schedule off" });
     super::changed(&app);
+    Ok(())
+}
+
+/// Turns the nightly task on (with today's copy folder) or off.
+async fn register(db: &Db, dir: &Path, on: bool) -> AppResult<()> {
+    let copy = db.setting_get(COPY_SETTING).ok().flatten();
+    if cfg!(windows) {
+        cmd::run(Path::new("powershell.exe"), &schedule_args(dir, on, copy.as_deref()), Duration::from_secs(60)).await?.check("Windows didn't accept the schedule")?;
+    } else {
+        let d = dir.display().to_string();
+        let line = on.then(|| cron_line(&d, copy.as_deref()));
+        cmd::run(Path::new("/bin/sh"), &["-c".to_string(), cron_script(&d, line.as_deref())], Duration::from_secs(20)).await?.check("cron didn't accept the schedule")?;
+    }
     Ok(())
 }
 
@@ -317,14 +392,23 @@ pub async fn server_selfhost_pick(app: AppHandle, db: State<'_, Db>, clear: Opti
 /// Choose (or clear) the second folder every backup is copied to.
 #[tauri::command]
 pub async fn server_backup_copy_pick(app: AppHandle, db: State<'_, Db>, clear: Option<bool>) -> AppResult<Option<String>> {
-    if clear == Some(true) {
+    let picked = if clear == Some(true) {
         db.setting_set(COPY_SETTING, "")?;
-        return Ok(None);
+        None
+    } else {
+        let a2 = app.clone();
+        let Some(d) = tauri::async_runtime::spawn_blocking(move || pick(&a2, "A second folder for server backups")).await.map_err(|e| AppError::Invalid(e.to_string()))? else { return Ok(None) };
+        db.setting_set(COPY_SETTING, &d)?;
+        Some(d)
+    };
+    // 5.12 (SRV-30): the nightly task carries the copy folder in its command line; update it now.
+    if schedule().await.on
+        && let Some(dir) = selfhost_dir(&db).await
+    {
+        register(&db, &dir, true).await?;
+        super::changed(&app);
     }
-    let a2 = app.clone();
-    let Some(d) = tauri::async_runtime::spawn_blocking(move || pick(&a2, "A second folder for server backups")).await.map_err(|e| AppError::Invalid(e.to_string()))? else { return Ok(None) };
-    db.setting_set(COPY_SETTING, &d)?;
-    Ok(Some(d))
+    Ok(picked)
 }
 
 #[cfg(test)]
@@ -338,14 +422,40 @@ mod tests {
         assert_eq!(parse_stamp("env-20261204-023000"), None);
         assert_eq!(parse_stamp("omnex-db-latest.sql.gz"), None);
         let items = group(&[
-            ("omnex-db-20261203-023000.sql.gz".into(), 100, 1),
-            ("omnex-db-20261204-023000.sql.gz".into(), 200, 2),
+            ("omnex-db-20261203-023000.sql.gz".into(), 10_000, 1),
+            ("omnex-db-20261204-023000.sql.gz".into(), 20_000, 2),
             ("omnex-files-20261204-023000.tar.gz".into(), 50, 2),
+            ("omnex-db-20261205-023000.sql.gz".into(), 20, 3),
             ("backup.log".into(), 9, 3),
         ]);
-        assert_eq!(items.len(), 2);
-        assert_eq!((items[0].stamp.as_str(), items[0].db_bytes, items[0].files_bytes), ("20261204-023000", 200, Some(50)));
+        assert_eq!(items.len(), 2, "a 20-byte dump from a failed run isn't a backup");
+        assert_eq!((items[0].stamp.as_str(), items[0].db_bytes, items[0].files_bytes), ("20261204-023000", 20_000, Some(50)));
         assert_eq!(items[1].files_bytes, None);
+        assert_eq!(parse_last_result("failed 20261205-023000\n").as_deref(), Some("20261205-023000"));
+        assert_eq!(parse_last_result("ok 20261205-023000"), None);
+    }
+
+    #[test]
+    fn cron_lines_are_marked_and_find_docker() {
+        let line = cron_line("/Users/me/OmnexServer/selfhost", Some("/Volumes/USB/b"));
+        assert!(line.starts_with("30 2 * * * export PATH=/usr/local/bin:/opt/homebrew/bin:$PATH; "));
+        assert!(line.contains("export OMNEX_BACKUP_COPY_TO='/Volumes/USB/b'; "));
+        assert!(line.ends_with(CRON_MARK));
+        let on = cron_script("/Users/me/OmnexServer/selfhost", Some(&line));
+        assert!(on.contains("grep -vF '# omnex-server-backup'") && on.contains("printf '%s\\n' '30 2"));
+        let off = cron_script("/Users/me/OmnexServer/selfhost", None);
+        assert!(off.contains("grep -vF 'cd '\\''/Users/me/OmnexServer/selfhost'\\'' && bash backup.sh'"), "{off}");
+        assert!(!off.contains("grep -v 'backup.sh'"), "other backup.sh jobs stay");
+    }
+
+    #[test]
+    fn reads_the_task_as_json() {
+        let s = parse_task_info(r#"{"NextRunTime":"\/Date(1796610600000)\/","LastRunTime":"\/Date(943920000000)\/","LastTaskResult":267011}"#).unwrap();
+        assert!(s.on && s.next_run.is_some());
+        assert_eq!((s.last_run, s.last_result), (None, None), "never ran");
+        let s = parse_task_info(r#"{"NextRunTime":null,"LastRunTime":"2026-12-05T02:30:01+01:00","LastTaskResult":0}"#).unwrap();
+        assert_eq!((s.next_run, s.last_result.as_deref()), (None, Some("OK")));
+        assert!(parse_task_info("").is_none());
     }
 
     #[test]

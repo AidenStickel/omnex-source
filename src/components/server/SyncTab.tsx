@@ -91,12 +91,22 @@ export function SyncTab({ setPrimary }: { setPrimary: SetPrimary }) {
             <button className="btn btn-sm sv-ghost" onClick={openAccount}>
               <SIcon n="user" s={14} /> Account tools
             </button>
+            {s?.signedIn && !s.localAccount && (
+              <button
+                className="btn btn-sm sv-ghost"
+                disabled={!!act.busy}
+                title="Pulls every row again and re-uploads what this computer has. Use it after a server backup is restored."
+                onClick={() => void act.run("resync", () => account.resync().then(() => undefined), "Resyncing: this computer pulls everything again and re-uploads its data.")}
+              >
+                Resync this device
+              </button>
+            )}
           </div>
           {open && (
             <div className="sv-form">
               <p className="muted small">
                 Enter your Supabase project URL (your own server, or hosted) and its public (anon) key. Omnex tests them before saving. Leave the key blank to use the
-                built-in one. Sign out first if you're moving to a new server.
+                built-in one. Moving to a new server: sign out first. The data on this computer is uploaded to the new server when you sign in there.
               </p>
               <input className="input mono" placeholder="https://my-pc.tail1234.ts.net" value={url} onChange={(e) => setUrl(e.target.value)} />
               <div className="row">

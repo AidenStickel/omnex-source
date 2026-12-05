@@ -47,6 +47,7 @@ export function BackupsTab({ setPrimary }: { setPrimary: SetPrimary }) {
           ) : (
             <>
               <Prop k="Last backup">{b.lastAt ? `${new Date(b.lastAt).toLocaleString()} (${ago(b.lastAt)})` : "None yet"}</Prop>
+              {b.lastFailed && <p className="small c-warn">The last backup run ({b.lastFailed}) failed. Check the log below and that the server stack is running.</p>}
               <Prop k="Kept">
                 {b.items.length} backups · {fmtBytes(b.totalBytes)} (newest 14 are kept)
               </Prop>
@@ -85,7 +86,7 @@ export function BackupsTab({ setPrimary }: { setPrimary: SetPrimary }) {
           <p className="muted small">A dead disk takes its backups with it. Pick a folder on another drive or a synced folder (OneDrive, a NAS); every backup is copied there.</p>
           <Prop k="Copy to">{b.copyTo ? <span className="mono">{b.copyTo}</span> : "Not set"}</Prop>
           <div className="row">
-            <button className="btn btn-sm sv-ghost" disabled={!!act.busy} onClick={() => void act.run("copy", () => server.copyPick().then(load), "Every backup is copied there too. Turn the nightly schedule off and on to include it in scheduled backups.")}>
+            <button className="btn btn-sm sv-ghost" disabled={!!act.busy} onClick={() => void act.run("copy", () => server.copyPick().then(load), "Every backup is copied there too, nightly ones included.")}>
               <SIcon n="folder" s={14} /> {b.copyTo ? "Change" : "Choose a folder"}
             </button>
             {b.copyTo && (
@@ -114,9 +115,10 @@ export function BackupsTab({ setPrimary }: { setPrimary: SetPrimary }) {
           <li>Keep the server stack running (the restore writes into its database).</li>
           <li>
             In Git Bash in the selfhost folder: <code className="mono">bash restore.sh {b.items[0]?.stamp ?? "<stamp>"}</code> (the stamp of the backup; <code className="mono">bash restore.sh</code> lists them). Type
-            RESTORE when it asks; it backs up the current state first.
+            RESTORE when it asks; it backs up the current state first, and stops if the restore hits errors.
           </li>
           <li>Press Check server in the Sync server tab.</li>
+          <li>On every computer, press Resync this device in the Sync server tab, so each one uploads what the backup is missing.</li>
         </ol>
         <p className="muted small">
           This computer's own Omnex data (chats, settings) is backed up separately every day:{" "}

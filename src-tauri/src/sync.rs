@@ -375,6 +375,21 @@ impl Db {
         })
     }
 
+    /// 5.12 (SRV-04): pull everything again and queue every local row (each dated by its own time).
+    pub fn sync_resync(&self) -> AppResult<usize> {
+        self.sync_put("last_seq", "0")?;
+        self.sync_enqueue_all()
+    }
+
+    /// 5.12 (SRV-17): moving to another sync server: forget this server's account, position, vault
+    /// and file retries. The first sign-in on the new server then uploads everything.
+    pub fn sync_forget_server(&self) -> AppResult<()> {
+        self.with_conn(|c| {
+            c.execute("DELETE FROM sync_state WHERE k IN ('user', 'last_seq', 'vault_salt', 'vault_seen', 'files_up', 'files_down')", [])?;
+            Ok(())
+        })
+    }
+
     /// Next rows to push, parents first, up to roughly `max_bytes` of JSON.
     pub fn sync_outgoing(&self, max_rows: usize, max_bytes: usize) -> AppResult<Vec<Outgoing>> {
         let device = self.device_id();
@@ -668,6 +683,21 @@ mod tests {
         assert!(!applying_set(&db));
         db.project_create("Tracked").unwrap();
         assert_eq!(outbox(&db).iter().filter(|o| o.0 == "projects").count(), 1);
+    }
+
+    #[test]
+    fn resync_and_server_moves() {
+        let db = Db::open_in_memory().unwrap();
+        clear(&db);
+        db.sync_put("user", "u1").unwrap();
+        db.sync_put("last_seq", "500").unwrap();
+        db.sync_put("vault_salt", "s").unwrap();
+        assert!(db.sync_resync().unwrap() > 0);
+        assert_eq!(db.sync_get("last_seq").as_deref(), Some("0"));
+        assert!(outbox(&db).iter().any(|o| o.0 == "projects"), "every row is queued again");
+        assert_eq!(db.sync_get("user").as_deref(), Some("u1"), "a resync keeps the account");
+        db.sync_forget_server().unwrap();
+        assert!(db.sync_get("user").is_none() && db.sync_get("last_seq").is_none() && db.sync_get("vault_salt").is_none());
     }
 
     #[test]

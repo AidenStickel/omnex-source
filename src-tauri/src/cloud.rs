@@ -110,6 +110,13 @@ pub fn server_url(db: &Db) -> String {
     config(db).map(|c| c.url).unwrap_or_default()
 }
 
+/// 5.12 (SRV-22): the sync server address when this computer is signed in to it (a cloud session),
+/// else None. Tracking and the Overview probe the server only then.
+pub fn signed_in_url(app: &AppHandle) -> Option<String> {
+    app.state::<Cloud>().current()?;
+    config(&app.state::<Db>()).map(|c| c.url)
+}
+
 fn check_url(url: &str) -> AppResult<()> {
     let u = reqwest::Url::parse(url).map_err(|_| AppError::Invalid("That is not a valid server address.".into()))?;
     let local = matches!(u.host_str(), Some("localhost") | Some("127.0.0.1"));
@@ -389,6 +396,16 @@ pub async fn auth_configure(app: AppHandle, url: String, anon_key: String) -> Ap
         Err(e) => return Err(net(e)),
     }
     let db = app.state::<Db>();
+    // 5.12 (SRV-17): a different server is a fresh start for sync: forget the old server's account and
+    // position, so the first sign-in there is accepted and uploads everything on this computer.
+    let moving = config(&db).is_some_and(|c| c.url != url);
+    if moving {
+        if app.state::<Cloud>().current().is_some() {
+            return Err(AppError::Invalid("Sign out first, then change the server. Your data stays on this computer and is uploaded to the new server when you sign in there.".into()));
+        }
+        db.sync_forget_server()?;
+        db.audit("sync.change_server", &url)?;
+    }
     db.setting_set("cloud.url", &url)?;
     db.setting_set("cloud.anonKey", key)?;
     Ok(())
@@ -759,15 +776,22 @@ pub async fn vault_unlock_recovery(app: AppHandle, code: String) -> AppResult<us
 /// F3: switch this computer to a different account. The current data is kept
 /// as a backup file and Omnex restarts with an empty database.
 #[tauri::command]
-pub async fn auth_start_fresh(app: AppHandle, confirm: String) -> AppResult<()> {
+pub async fn auth_start_fresh(app: AppHandle, confirm: String, remove_keys: Option<bool>) -> AppResult<()> {
     if confirm.trim() != "START FRESH" {
         return Err(AppError::Invalid("Type START FRESH to confirm.".into()));
     }
     let dir = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?;
     std::fs::write(dir.join(crate::storage::RESET_MARKER), b"1")?;
-    app.state::<Db>().audit("auth.start_fresh", "")?;
+    app.state::<Db>().audit("auth.start_fresh", if remove_keys != Some(false) { "keys removed" } else { "keys kept" })?;
     save_session(None);
     set_vault_key(None);
+    // 5.12 (SRV-38): unless asked to keep them, the old account's API keys go too, so the next
+    // account's first vault upload doesn't carry them to its devices.
+    if remove_keys != Some(false) {
+        for p in security::CREDENTIAL_PROVIDERS {
+            let _ = security::delete_synced(p);
+        }
+    }
     app.restart();
 }
 
@@ -928,6 +952,17 @@ pub fn auth_use_offline(app: AppHandle, on: bool) -> AppResult<()> {
 #[tauri::command]
 pub fn sync_now(app: AppHandle) {
     app.state::<Cloud>().wake.notify_one();
+}
+
+/// 5.12 (SRV-04): pulls every row again and re-uploads everything on this computer (dated by each
+/// row's own time, so newer server rows still win). Use it after a server backup is restored.
+#[tauri::command]
+pub fn sync_resync(app: AppHandle) -> AppResult<usize> {
+    let db = app.state::<Db>();
+    let n = db.sync_resync()?;
+    db.audit("sync.resync", &format!("{n} rows queued"))?;
+    app.state::<Cloud>().wake.notify_one();
+    Ok(n)
 }
 
 fn vault_key() -> Option<[u8; 32]> {

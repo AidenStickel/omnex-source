@@ -82,6 +82,8 @@ export const account = {
   signOut: () => invoke<void>("auth_sign_out"),
   useOffline: (on: boolean) => invoke<void>("auth_use_offline", { on }),
   syncNow: () => invoke<void>("sync_now"),
+  /** 5.12: pull everything again and re-upload this computer's rows (after a server restore). */
+  resync: () => invoke<number>("sync_resync"),
   vaultCreate: (passphrase: string) => invoke<void>("vault_create", { passphrase }),
   vaultUnlock: (passphrase: string) => invoke<number>("vault_unlock", { passphrase }),
 };
