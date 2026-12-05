@@ -1,0 +1,14 @@
+{
+  "AUTO-01": "confirmed: commands.rs registers settings_get_all; settings_all doesn't exist",
+  "CHAT-02": "confirmed: ChatPane.tsx onRedact calls regenerate(\"allow\") for a retry",
+  "CODE-03": "confirmed: git.rs merge_into merges into the currently checked-out branch",
+  "MOB-03": "confirmed: link.rs sets no DefaultBodyLimit (axum default 2 MB)",
+  "USE-01": "confirmed: notify.rs KINDS lacks chrome, chrome_wait, chrome_watch, scheduled, report, usage_fast…",
+  "UI-01": "confirmed: DocumentsPage persist() keeps the old doc id but reads the editor 900 ms later",
+  "BRW-01": "confirmed: chrome engine/assist call one_shot_images with allow_sensitive=false and no consent path",
+  "SRV-01": "confirmed, and wider: no surrounding transaction, so any error (not only a crash) between setting and clearing 'applying' leaves it set",
+  "CORE-01": "confirmed: Cargo.toml:54 panic = \"abort\"",
+  "CORE-02": "confirmed: capabilities/default.json grants no opener permission; 39 openUrl/opener calls in src/",
+  "CORE-03": "confirmed: same missing settings_all command as AUTO-01",
+  "CORE-05": "confirmed: no single-instance plugin in Cargo.toml or lib.rs"
+}

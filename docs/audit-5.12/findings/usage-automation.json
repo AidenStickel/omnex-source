@@ -1,0 +1,766 @@
+{
+  "area": "usage-automation",
+  "coverage": {
+    "read_fully": [
+      "src-tauri/src/telemetry.rs",
+      "src-tauri/src/approvals.rs",
+      "src-tauri/src/status_line.rs",
+      "src-tauri/src/refresh.rs",
+      "src-tauri/src/scheduler.rs",
+      "src-tauri/src/automation.rs",
+      "src-tauri/src/usage.rs",
+      "src-tauri/src/plan_usage.rs",
+      "src-tauri/src/live_usage.rs",
+      "src-tauri/src/metrics.rs",
+      "src-tauri/src/guards.rs",
+      "src-tauri/src/insights.rs",
+      "src-tauri/src/notify.rs",
+      "src-tauri/src/desktop.rs",
+      "src-tauri/src/autopilot.rs",
+      "src-tauri/src/workflows.rs",
+      "src-tauri/src/routine.rs",
+      "src-tauri/src/actions.rs",
+      "src-tauri/src/habits.rs",
+      "src-tauri/src/replay.rs",
+      "src-tauri/src/ai_status.rs",
+      "src/lib/usage.ts",
+      "src/lib/notify.ts",
+      "src/lib/accountSwitch.ts",
+      "src/components/PlanUsage.tsx",
+      "KNOWN_BUGS.md"
+    ],
+    "skimmed": [
+      "src-tauri/src/accounts.rs",
+      "src-tauri/src/messaging.rs",
+      "src-tauri/src/stats.rs",
+      "src-tauri/src/scoring.rs",
+      "src-tauri/src/limits.rs (out of scope; read for automation and plan-limit paths)",
+      "src-tauri/src/sync.rs (is_local_setting only)",
+      "src-tauri/src/mobile.rs (workflow tick loop only)",
+      "src/components/Dashboard.tsx",
+      "src/components/NotificationCenter.tsx",
+      "src/components/Insights.tsx",
+      "src/components/LiveUsage.tsx",
+      "src/components/Rotation.tsx",
+      "src/components/CostWidgets.tsx",
+      "src/pages/InboxPage.tsx",
+      "src/pages/AutomationPage.tsx",
+      "src/pages/SchedulesPage.tsx",
+      "src/pages/UsagePage.tsx",
+      "src/pages/AccountsPage.tsx",
+      "src/pages/WorkflowsPage.tsx",
+      "src/pages/SettingsPage.tsx (AutonomyCard only)",
+      "CHANGELOG.md (grep for promises in this area)"
+    ],
+    "not_read": [
+      "src/pages/AnalyticsPage.tsx",
+      "src/pages/AiStatusPage.tsx",
+      "src/pages/ReportPage.tsx",
+      "src/pages/OverviewPage.tsx",
+      "src/pages/MessagesPage.tsx",
+      "src/components/StatsCards.tsx",
+      "src/components/MissionControl.tsx",
+      "src/components/AutopilotCard.tsx",
+      "src/components/AccountHealth.tsx",
+      "src/components/Reliability.tsx",
+      "src/components/RefreshButton.tsx",
+      "src/lib/stats.ts",
+      "src-tauri/src/rotation.rs (out of scope)",
+      "src-tauri/src/chrome/engine.rs (only the notify calls were checked)"
+    ]
+  },
+  "findings": [
+    {
+      "id": "USE-01",
+      "feature": "Notifications: Inbox, toasts and desktop notices",
+      "kind": "bug",
+      "severity": "critical",
+      "title": "Nine notice kinds are rejected by the notification allow-list, so those notices are silently dropped everywhere.",
+      "where": [
+        "src-tauri/src/notify.rs:18-24",
+        "src-tauri/src/notify.rs:49-51",
+        "src-tauri/src/notify.rs:115",
+        "src-tauri/src/guards.rs:137",
+        "src-tauri/src/routine.rs:169",
+        "src-tauri/src/routine.rs:384",
+        "src-tauri/src/routine.rs:399",
+        "src-tauri/src/routine.rs:410",
+        "src-tauri/src/localtools.rs:184",
+        "src-tauri/src/chrome/engine.rs:130",
+        "src-tauri/src/chrome/engine.rs:179",
+        "src-tauri/src/chrome/engine.rs:526",
+        "src-tauri/src/chrome/engine.rs:587",
+        "src-tauri/src/handoff_devices.rs:24",
+        "src-tauri/src/handoff_devices.rs:57",
+        "src/components/NotificationCenter.tsx:201"
+      ],
+      "evidence": "notification_insert returns Err(\"Unknown notification kind.\") unless the kind is in KINDS, and push_with does `db.notification_insert(...).ok()?`, so it returns before the event emit and the desktop toast. KINDS lacks usage_fast, scheduled, report, heat, chrome, chrome_wait, chrome_watch, handoff and files, which are all used by push() calls. The frontend even routes `chrome*` kinds to the Browser page, a route that can never fire.",
+      "scenario": "A plan window climbs 12% in 15 minutes -> guards pushes usage_fast -> nothing appears (CHANGELOG 5.8.4 promises this warning). A scheduled prompt finishes, a scheduled export fails, the PC overheats, a browser task waits for the user or a watched page changes -> no Inbox entry, no toast, no desktop notification, nothing on the phone.",
+      "fix": "Add every used kind to KINDS (and to NotificationKind, KIND_ICON and the Inbox GROUPS), and add a unit test that greps all notify::push call sites for kinds outside KINDS; log unknown kinds instead of discarding them.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-02",
+      "feature": "Schedules: scheduled prompts and exports",
+      "kind": "bug",
+      "severity": "high",
+      "title": "Scheduled prompts and exports sync to every computer and run on each one, so the PC and the Mac both send the same prompt.",
+      "where": [
+        "src-tauri/src/routine.rs:372-405",
+        "src-tauri/src/routine.rs:103-109",
+        "src-tauri/src/sync.rs:56-60",
+        "src-tauri/src/workflows.rs:305-315"
+      ],
+      "evidence": "Schedules live in the settings `routine.prompts` and `routine.exports`, which is_local_setting does not exclude, so they sync. routine::tick runs every enabled, due item on whichever device ticks, with no device owner. Scheduled workflows store `schedule_device` and check `d.schedule_device != me`; scheduled prompts have no equivalent.",
+      "scenario": "Owner sets \"Morning brief, weekdays 08:00\" on the PC; the Mac is also running. At 08:00 both devices see last_run < due time before sync arrives -> both send the prompt into the same synced conversation (two answers, double usage). A weekly export with a Windows folder runs on the Mac too and fails every week.",
+      "fix": "Store the creating device id on each scheduled prompt and export (like workflows) and only run it on that device; show the owning computer in the Schedules page.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-03",
+      "feature": "Inbox and Dashboard: tasks waiting for approval",
+      "kind": "bug",
+      "severity": "high",
+      "title": "Every approval-gated task stays in \"Waiting on you\" forever after it completes, because the filter checks for a state named \"done\" that does not exist.",
+      "where": [
+        "src/pages/InboxPage.tsx:168",
+        "src/components/Dashboard.tsx:175",
+        "src-tauri/src/automation.rs:827-829",
+        "src-tauri/src/automation.rs:1044-1047"
+      ],
+      "evidence": "The filter is `t.requiresApproval && !t.approved && ![\"done\",\"failed\",\"cancelled\"].includes(t.state)`, but finished tasks are \"completed\". After each approved send the backend resets `approved = 0` (\"one approval = one send\"), so every completed gated task matches again. Clicking Approve on it runs `task_set approved = 1` and then fails the transition with \"Can't approve a task in its current state\".",
+      "scenario": "Workflow autonomy is \"Ask before each step\"; a 4-step workflow is approved step by step and finishes -> Inbox shows \"Waiting on you (4)\" permanently, with Approve and Decline buttons that error out; the Dashboard approvals widget shows the same stale count.",
+      "fix": "Filter on `[\"completed\",\"failed\",\"cancelled\"]` (better: only `blocked` tasks whose note is the approval note, or a backend `awaiting_approval` flag), and make `approve` check the state before setting `approved`.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-04",
+      "feature": "Usage limits: plan meters feeding the automation queue",
+      "kind": "bug",
+      "severity": "high",
+      "title": "Any plan window at 100% (including Weekly Opus or Weekly Sonnet only) blocks every queued task for that AI until that window resets, even with extra usage enabled.",
+      "where": [
+        "src-tauri/src/plan_usage.rs:375-383",
+        "src-tauri/src/automation.rs:748-758",
+        "src-tauri/src/plan_usage.rs:86-91"
+      ],
+      "evidence": "record_limits takes the window with the latest reset among all windows at >= 100% and calls `limit_set(provider, reset, true, ...)` for the whole provider. process() then moves every task for that provider to waiting_limit until reset_at. Neither the window kind (seven_day_opus, seven_day_sonnet) nor `extra_usage.is_enabled` is considered.",
+      "scenario": "Weekly (Opus) hits 100% on Tuesday with a Sunday reset; the 5-hour and all-models windows still have room and the task uses Sonnet -> the task waits until Sunday with \"Out of usage until Sun\". Same when the owner has extra usage turned on and Claude Code keeps working.",
+      "fix": "Only record a provider limit for windows that block every model (five_hour, seven_day/weekly_all), record model-specific windows per model family, and skip recording when extra usage is enabled with budget left.",
+      "effort": "M",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-05",
+      "feature": "Automation: recurring tasks",
+      "kind": "bug",
+      "severity": "high",
+      "title": "A recurring task stops repeating forever after a single failed, refused, blocked or dry-run occurrence.",
+      "where": [
+        "src-tauri/src/automation.rs:918-931",
+        "src-tauri/src/automation.rs:842-875",
+        "src-tauri/src/automation.rs:782-795"
+      ],
+      "evidence": "The next occurrence is created only in on_completed (task_schedule_next). The failed, refusal, blocked and cancelled paths, and the dry-run path that returns early, never call it, and nothing else schedules the next run.",
+      "scenario": "A daily 07:00 report task hits a network error three times one morning -> state failed, and no task exists for tomorrow; the owner sees no daily report again and gets no hint that the series ended.",
+      "fix": "Schedule the next occurrence whenever an occurrence reaches any final state (completed, failed, cancelled by the worker, refused), and say \"next run scheduled\" or \"series stopped\" in the status note.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-06",
+      "feature": "Automation: Emergency stop",
+      "kind": "bug",
+      "severity": "high",
+      "title": "Emergency stop only pauses the task queue; scheduled prompts, scheduled workflows and browser tasks keep running while the notice says all automation stopped.",
+      "where": [
+        "src-tauri/src/automation.rs:999-1010",
+        "src-tauri/src/desktop.rs:54-58",
+        "src-tauri/src/routine.rs:372-391",
+        "src-tauri/src/workflows.rs:318-332",
+        "src-tauri/src/automation.rs:830-834"
+      ],
+      "evidence": "automation_emergency_stop sets automation.enabled = 0 and cancels `current_stream`. routine::tick, workflows::tick and the chrome scheduler never check that setting, and a running scheduled-prompt stream is not cancelled. current_stream is only set after begin_exchange, so a stop clicked between attempt_begin and that line cancels nothing.",
+      "scenario": "Owner hits Emergency stop at 08:58 -> desktop says \"All automation stopped. Running requests were cancelled.\" -> at 09:00 a scheduled prompt still sends and a scheduled workflow still queues new tasks.",
+      "fix": "Have routine, workflow schedules and browser schedules honor an emergency-stop flag, cancel every Omnex-started stream (not just current_stream), and set current_stream before the attempt row is written.",
+      "effort": "M",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-07",
+      "feature": "Usage: plan meters, limits and pace for the account in use",
+      "kind": "bug",
+      "severity": "medium",
+      "title": "Plan readings follow the account in use by activity, but limits and pace forecasts are filed under the account selected in Omnex, so they land on the wrong account.",
+      "where": [
+        "src-tauri/src/plan_usage.rs:391-398",
+        "src-tauri/src/limits.rs:84-90",
+        "src-tauri/src/insights.rs:52-54",
+        "src-tauri/src/insights.rs:56-66"
+      ],
+      "evidence": "plan_usage picks `live_usage::in_use_home(ai)` first (activity) and records gauges under that account, while record_limits calls limit_set, which writes to the `connection_accounts.active = 1` account. insights::accounts_now() uses `accounts::cli_env` (the selected account) to read `plan.*` gauges and to key the step-notice state.",
+      "scenario": "Omnex has the \"Work\" profile selected; the owner works in a terminal on the default sign-in, which reaches 100% -> the limit is stored for Work, so Omnex-chat and queued tasks on Work wait for a reset Work never hit; Usage shows no pace forecast because it looks for gauges under Work.",
+      "fix": "Pass the account that was actually read into record_limits (write connection_limits for that account id) and have paces() use the same account list plan_usage used.",
+      "effort": "M",
+      "confidence": "likely"
+    },
+    {
+      "id": "USE-08",
+      "feature": "Automation: Retry and Run again",
+      "kind": "bug",
+      "severity": "medium",
+      "title": "Retry and Run again keep the old attempt count and the old follow-up prompt, so a retried task gives up after one error or sends a stale continuation prompt.",
+      "where": [
+        "src-tauri/src/automation.rs:1038",
+        "src-tauri/src/automation.rs:844",
+        "src-tauri/src/automation.rs:899",
+        "src-tauri/src/automation.rs:877-886",
+        "src-tauri/src/automation.rs:760-761"
+      ],
+      "evidence": "`retry` only transitions the state; attempts, continuations and next_prompt are never reset (no `attempts = 0` exists in the code). The give-up checks use `task.attempts + 1 >= task.max_attempts`. The length-limit completion path leaves next_prompt set to the continuation prompt.",
+      "scenario": "A task failed after 3/3 attempts; the owner fixes the key and clicks Retry -> one transient error fails it immediately with \"Gave up after the maximum attempts\". A task completed after hitting its continuation limit is \"Run again\" -> it sends \"Your previous reply stopped at the output limit...\" instead of the original prompt.",
+      "fix": "On retry, reset attempts, continuations and next_prompt (and clear last_error) in the same UPDATE, and clear next_prompt on every completion path.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-09",
+      "feature": "Smart alerts: agent notices from Claude Code hooks and Codex",
+      "kind": "bug",
+      "severity": "medium",
+      "title": "The \"An agent finished\" and \"An agent is waiting\" switches and quiet hours have no effect, so every Claude Code turn pops a desktop notice while the owner works in a terminal.",
+      "where": [
+        "src-tauri/src/telemetry.rs:301-303",
+        "src-tauri/src/telemetry.rs:314-317",
+        "src-tauri/src/approvals.rs:74",
+        "src-tauri/src/insights.rs:100-106",
+        "src/components/Insights.tsx:229-231"
+      ],
+      "evidence": "The AlertsCard writes `alerts.agent_done` and `alerts.agent_waiting`, but only insights::alert() reads `alerts.{kind}` and quiet hours. telemetry.rs and approvals.rs call notify::push directly, which only honors the global notifications.enabled switch. The \"finished\" notice is suppressed only when the Omnex window is focused, which is never true while the owner is in a terminal.",
+      "scenario": "Owner unticks \"An agent finished\" and sets quiet hours 22-7 -> every Stop hook from every Claude Code session still produces a Windows toast, including at 2 AM.",
+      "fix": "Route agent notices through a helper that checks `alerts.agent_*` and quiet hours (Inbox only when off or quiet), the same as insights::alert.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-10",
+      "feature": "Live telemetry: Connect and Disconnect for Claude Code settings",
+      "kind": "data-loss",
+      "severity": "medium",
+      "title": "Connect overwrites the owner's own OpenTelemetry settings, Disconnect then deletes them, and the single backup file is overwritten so the original is lost.",
+      "where": [
+        "src-tauri/src/telemetry.rs:515-528",
+        "src-tauri/src/telemetry.rs:589-591",
+        "src-tauri/src/telemetry.rs:379-393",
+        "src/components/Insights.tsx:262"
+      ],
+      "evidence": "With `on = true`, claude_settings removes every OTEL_* key unconditionally (`if on || ours`) before writing Omnex's values. backup() always copies to the same `settings.json.omnex-backup`, and it runs again on disconnect and on every startup where tag_connected_folders adds a tag, status line or permission hook.",
+      "scenario": "Owner exports Claude Code telemetry to their own collector, clicks Connect, later Disconnect -> their OTEL endpoint and headers are gone, and the backup now holds the connected version; the UI says \"Omnex removed only what it added; backups are next to each file\".",
+      "fix": "Refuse to connect (with a note) when a non-Omnex OTEL endpoint is set, as codex_config already does for notify; keep the first pre-Omnex backup instead of overwriting it.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-11",
+      "feature": "Live telemetry: local listener port",
+      "kind": "reliability",
+      "severity": "medium",
+      "title": "When the telemetry port is taken at startup, Omnex listens on another port but connected CLIs keep sending to the old one, while the status still says Connected.",
+      "where": [
+        "src-tauri/src/telemetry.rs:63-73",
+        "src-tauri/src/telemetry.rs:362-373",
+        "src-tauri/src/telemetry.rs:376-393",
+        "src-tauri/src/telemetry.rs:594-606"
+      ],
+      "evidence": "telemetry.json always stores DEFAULT_PORT; start() falls back to the next free port but never rewrites the endpoint in CLI settings (tag_connected_folders deliberately keeps the endpoint). telemetry_status counts a folder as connected when the file merely contains the MARK string.",
+      "scenario": "A test copy of Omnex (OMNEX_DATA_DIR) starts first and takes 47318; the real Omnex binds 47320 -> Claude Code posts to the test copy with the real secret -> 401 -> no hooks, no agent status, no permission prompts in Omnex, and Usage still shows \"Connected\".",
+      "fix": "Persist the bound port, show a warning in telemetry_status when the endpoint in a connected file differs from the bound port, and offer a one-click \"Reconnect\" that rewrites the port.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-12",
+      "feature": "Automation: scheduling loop",
+      "kind": "reliability",
+      "severity": "medium",
+      "title": "While a task is running, the automation loop stops ticking, so scheduled prompts, usage-reset notices, Drive sync and the heat watch all pause for the whole run.",
+      "where": [
+        "src-tauri/src/automation.rs:660-711",
+        "src-tauri/src/automation.rs:695"
+      ],
+      "evidence": "The loop awaits the spawned task (`spawn(async move { process(&app2, task).await }).await`), and limits::tick, usage::tick, routine::tick, gdrive::tick and localtools::tick are called from the same loop. The `busy` flag never matters because the loop cannot reach it while busy.",
+      "scenario": "A 12-minute autopilot step starts at 08:55 -> the 09:00 scheduled prompt fires at 09:07, the \"Your usage is back\" notice is late, and the GPU heat warning cannot fire during a long local-model run.",
+      "fix": "Do not await the task inside the loop: spawn it, keep `busy` as the guard, and handle the JoinHandle result in a separate supervisor task.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-13",
+      "feature": "Usage history: metric roll-ups",
+      "kind": "data-loss",
+      "severity": "medium",
+      "title": "Readings that arrive with a timestamp older than the last roll-up are never rolled up, so they vanish from charts and totals after two hours.",
+      "where": [
+        "src-tauri/src/metrics.rs:189-218",
+        "src-tauri/src/metrics.rs:291-306",
+        "src-tauri/src/live_usage.rs:453",
+        "src-tauri/src/telemetry.rs:167",
+        "src-tauri/src/plan_usage.rs:412-413"
+      ],
+      "evidence": "rollup() only folds metric_raw rows with ts in [watermark, current minute) and then advances the watermark; metrics_totals reads metric_raw only from `max(raw_from, rolled)`. OTLP log events carry their event time (up to 5 s old), live_usage records counters at `last_activity`, and Codex plan gauges use `as_of` (often hours old).",
+      "scenario": "A Claude Code api_request event at 10:04:58 is flushed at 10:05:01, after the 10:05 roll-up -> it is in metric_raw but behind the watermark -> excluded from today's totals and deleted after 2 h without ever reaching metric_min or metric_hour.",
+      "fix": "Stamp counters with the arrival time (keep the event time as an attribute), or have rollup() also fold rows inserted after the watermark by tracking an insert sequence instead of ts.",
+      "effort": "M",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-14",
+      "feature": "Automation: usage limits and max attempts",
+      "kind": "bug",
+      "severity": "medium",
+      "title": "Running out of usage counts as a failed attempt, so a task that hits its plan limit on its last attempt fails instead of waiting for the reset.",
+      "where": [
+        "src-tauri/src/automation.rs:842-861",
+        "src-tauri/src/providers/mod.rs:255-257"
+      ],
+      "evidence": "RateLimited is retryable, but the `task.attempts + 1 >= task.max_attempts` check runs before the `limits::is_limit` branch, and attempt_begin already incremented attempts.",
+      "scenario": "A long autopilot plan with max_attempts 3 hits the 5-hour limit three times over a day -> the third time the step is marked failed (\"Gave up after the maximum attempts\") and every later step is blocked by the dependency.",
+      "fix": "Check is_limit first and give the attempt back (`attempts = attempts - 1`) when the error is an out-of-usage limit, as the continuation path already does.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-15",
+      "feature": "Automation: daily, weekdays and weekly recurrence",
+      "kind": "bug",
+      "severity": "medium",
+      "title": "Recurring tasks drift by an hour at every daylight-saving change and never drift back.",
+      "where": [
+        "src-tauri/src/automation.rs:145-168",
+        "src-tauri/src/automation.rs:595"
+      ],
+      "evidence": "next_occurrence adds `chrono::Duration::days(1)` (or weeks(1)) to a DateTime<Local>, which is a fixed 24 h, and each next run is computed from the previous run time.",
+      "scenario": "A daily 09:00 task -> after the November DST change it runs at 08:00 every day from then on (10:00 after the March change).",
+      "fix": "Add calendar days on the NaiveDate and rebuild the local time from the original HH:MM (`and_local_timezone(Local).earliest()`).",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-16",
+      "feature": "Automation: global dry run",
+      "kind": "ux",
+      "severity": "medium",
+      "title": "With global dry run on (the default), every queued task, including phone, workflow and autopilot tasks, is marked Completed without running and has no \"Run for real\" button.",
+      "where": [
+        "src-tauri/src/automation.rs:646-648",
+        "src-tauri/src/automation.rs:781-795",
+        "src/pages/AutomationPage.tsx:243"
+      ],
+      "evidence": "The dry-run branch completes the task (`task_transition(... \"completed\" ...)`). The page offers \"Run for real\" only when `t.dryRun` (the task's own flag), so tasks completed only because of the global switch show just \"Run again\", which dry-runs again while the global switch is on.",
+      "scenario": "Owner turns Automation on but leaves Global dry run on and queues a task from the phone -> it shows Completed with a note; after turning dry run off, each task must be found and re-run by hand, and recurring ones have already stopped (see USE-05).",
+      "fix": "Leave dry-run tasks in a distinct \"dry run done\" state (or back in paused) with a one-click \"Run for real\" that also explains the global switch, and warn when Automation is enabled with global dry run on.",
+      "effort": "M",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-17",
+      "feature": "Inbox: finished runs",
+      "kind": "incomplete",
+      "severity": "medium",
+      "title": "Task completed, failed, out-of-usage and needs-approval notices are desktop-only, so the Inbox \"Runs\" tab is always empty.",
+      "where": [
+        "src-tauri/src/automation.rs:810",
+        "src-tauri/src/automation.rs:820",
+        "src-tauri/src/automation.rs:846",
+        "src-tauri/src/automation.rs:852",
+        "src-tauri/src/automation.rs:929",
+        "src/pages/InboxPage.tsx:19",
+        "src/pages/InboxPage.tsx:181"
+      ],
+      "evidence": "The worker calls crate::desktop::notify (a toast only); nothing calls notify::push with kind \"task\". The Inbox has a Runs filter for kind \"task\" and says it collects \"finished runs\".",
+      "scenario": "Overnight automation completes three tasks and fails one -> in the morning the Inbox shows nothing; the toasts were missed while the PC was locked.",
+      "fix": "Use notify::push(\"task\", ...) for these events (it already shows the desktop toast) so they are stored and synced to the phone snapshot.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-18",
+      "feature": "Schedules page: saving the list",
+      "kind": "bug",
+      "severity": "medium",
+      "title": "Toggling or removing a schedule saves the page's stale copy, which rolls back last_run and makes an already-run prompt run again.",
+      "where": [
+        "src/pages/SchedulesPage.tsx:36-41",
+        "src/pages/SchedulesPage.tsx:55",
+        "src-tauri/src/routine.rs:124-135",
+        "src-tauri/src/routine.rs:97-101"
+      ],
+      "evidence": "The page loads the list once and saveP sends the whole list back; scheduled_prompts_save stores it as is. routine::tick updates last_run and conversation_id in the background, and due() fires again whenever last_run is older than the last due time within 6 hours.",
+      "scenario": "Page opened at 08:55; the 09:00 brief runs; at 09:20 the owner disables a different schedule -> last_run is reset to yesterday and conversation_id to null -> at 09:21 the brief runs again in a brand-new chat.",
+      "fix": "Make the save commands patch one item by id (enable, remove, add) and keep last_run and conversation_id from the stored copy; reload the list after each save.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-19",
+      "feature": "Automation: picking the next task",
+      "kind": "bug",
+      "severity": "medium",
+      "title": "When more than 50 queued tasks wait on a dependency, independent tasks further down the queue never run.",
+      "where": [
+        "src-tauri/src/automation.rs:532-547"
+      ],
+      "evidence": "next_due_task fetches only `LIMIT 50` due candidates ordered by priority and position, then skips those whose dependencies are not done. Dependents of a task that is waiting_limit are due (next_run_at = 0) and fill the 50 slots.",
+      "scenario": "A 60-item autopilot plan (about 80 tasks with reports) is waiting for the Claude reset -> a new OpenAI task queued afterwards sits behind 50 non-runnable dependents and does not start until Claude resets.",
+      "fix": "Filter unmet dependencies in SQL (NOT EXISTS a dependency that is not completed), or page through candidates until one is runnable.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-20",
+      "feature": "Dashboard: token, time and work totals",
+      "kind": "performance",
+      "severity": "medium",
+      "title": "With the Week range, the Dashboard re-queries 7 days of minute roll-ups every second.",
+      "where": [
+        "src/components/Dashboard.tsx:82",
+        "src/components/Dashboard.tsx:91-99",
+        "src/components/Dashboard.tsx:137-147"
+      ],
+      "evidence": "weekStart() is `Date.now() - 7 * 86_400_000`, computed on every render and passed as a useEffect dependency of useTotals. The Dashboard re-renders every second from the usage push (usePlanUsage, useLiveUsage), so up to four useTotals effects tear down and call metrics_totals each second, and their own intervals never fire.",
+      "scenario": "Dashboard open on Week -> four `SUM ... FROM metric_min WHERE metric LIKE ...` scans over 7 days per second while the window is visible.",
+      "fix": "Round the week start (for example to the current minute or local midnight 7 days ago) or memoize it per range so the dependency is stable.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-21",
+      "feature": "Usage: Claude plan meter polling",
+      "kind": "performance",
+      "severity": "medium",
+      "title": "Omnex asks Anthropic's usage endpoint every 5 to 15 seconds around the clock, even when the window is hidden and Claude is idle.",
+      "where": [
+        "src-tauri/src/metrics.rs:327-347",
+        "src-tauri/src/plan_usage.rs:200-203",
+        "src/components/PlanUsage.tsx:47-55"
+      ],
+      "evidence": "The backend loop calls plan_usage every second regardless of window visibility; claude_interval caps at 15 s when idle, per account. The frontend comment says refresh is \"paused while Omnex is hidden\", which only applies to the UI fallback poll.",
+      "scenario": "Omnex sits in the tray overnight -> about 5,800 calls a day per Claude account to an undocumented OAuth endpoint, with 429 backoff only after Anthropic starts refusing.",
+      "fix": "Back off to 60 s or more when there is no Claude activity and no visible meter (tray and alerts tolerate a minute), and stop polling accounts that are not in use.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-22",
+      "feature": "Usage guards: heavy-use warning",
+      "kind": "bug",
+      "severity": "medium",
+      "title": "The fast-climb history is kept per AI rather than per account, so switching the account in use looks like a sudden climb.",
+      "where": [
+        "src-tauri/src/guards.rs:107-133",
+        "src-tauri/src/plan_usage.rs:391-396"
+      ],
+      "evidence": "History is keyed by (provider_id, window kind) only, while plan_usage switches between accounts by recent activity. A jump from account A at 20% to account B at 60% is a +40-point gain within the 15-minute window.",
+      "scenario": "Owner moves from the default sign-in (20%) to the Work profile (60%) in a terminal -> \"Claude is using your 5-hour session fast: +40% in 6 min\" (visible once USE-01 is fixed).",
+      "fix": "Key the history by account as well (plan_usage already knows the account it read) and clear it when the account in use changes.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-23",
+      "feature": "Autopilot: urgent progress report",
+      "kind": "bug",
+      "severity": "medium",
+      "title": "The \"usage nearly out\" progress report is always a real send, even for a plan started as a dry run.",
+      "where": [
+        "src-tauri/src/autopilot.rs:163-209",
+        "src-tauri/src/autopilot.rs:187"
+      ],
+      "evidence": "near_limit builds the report task with `dry_run: false`; the plan record does not store the plan's dry_run choice, so it cannot be honored.",
+      "scenario": "Owner starts an autopilot plan as a dry run with global dry run off; an unrelated API reply reports under 10% headroom -> Omnex sends a real report request to that API.",
+      "fix": "Store dryRun in the plan record and copy it into the urgent report task.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-24",
+      "feature": "Workflows: scheduled runs",
+      "kind": "ux",
+      "severity": "medium",
+      "title": "Scheduled workflows keep creating a new chat and a set of queued tasks every day while Automation is off, and the backlog all runs once it is turned on.",
+      "where": [
+        "src-tauri/src/workflows.rs:318-332",
+        "src-tauri/src/workflows.rs:160-217"
+      ],
+      "evidence": "workflows::tick calls run() for every due schedule without checking automation.enabled; run() creates a conversation and one task per step each time.",
+      "scenario": "Automation is off for a week with a daily 07:30 workflow -> 7 new chats and 7 sets of tasks pile up; turning Automation on sends all of them.",
+      "fix": "Skip (and note in the audit log) scheduled runs while Automation is off, or skip a run when the previous run's tasks are still unfinished.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-25",
+      "feature": "Computer actions: approve",
+      "kind": "bug",
+      "severity": "medium",
+      "title": "Approving an action is not atomic, so a double click or two windows can run the same command twice.",
+      "where": [
+        "src-tauri/src/actions.rs:367-404"
+      ],
+      "evidence": "action_decide reads `state`, checks `!= \"pending\"`, then updates to \"approved\" in a separate statement, and the command is async, so two concurrent calls can both pass the check before either update.",
+      "scenario": "Owner double-clicks Approve on `run_command: git push --force` or on a write_file -> it executes twice.",
+      "fix": "Use `UPDATE computer_actions SET state='approved' WHERE id=?1 AND state='pending'` and only execute when one row changed.",
+      "effort": "S",
+      "confidence": "likely"
+    },
+    {
+      "id": "USE-26",
+      "feature": "Usage limits: out-of-usage notice from plan meters",
+      "kind": "incomplete",
+      "severity": "medium",
+      "title": "A plan window reaching 100% is recorded silently, so there is no \"You're out of usage\" notice unless a chat error or session-sync scan also reports it.",
+      "where": [
+        "src-tauri/src/plan_usage.rs:375-383",
+        "src-tauri/src/insights.rs:154",
+        "src-tauri/src/limits.rs:196-208"
+      ],
+      "evidence": "record_limits calls limit_set directly; only limits::record_text pushes usage_out. insights skips step notices at 100% with the comment \"100% has its own out of usage notice\".",
+      "scenario": "Claude Code in a terminal exhausts the weekly window -> the Usage page countdown appears, but no popup, toast or Inbox entry tells the owner, and the weekly report's \"limits hit\" (which counts usage_out notices) stays 0.",
+      "fix": "Push one usage_out notice from record_limits when a new limit is stored (the existing `known` check already dedupes).",
+      "effort": "S",
+      "confidence": "likely"
+    },
+    {
+      "id": "USE-27",
+      "feature": "Workflows: running a graph",
+      "kind": "bug",
+      "severity": "low",
+      "title": "If one step's model is invalid, the run fails partway but the steps already queued stay in the queue and run.",
+      "where": [
+        "src-tauri/src/workflows.rs:176-213"
+      ],
+      "evidence": "Tasks are created one by one with `?`; task_create rejects an unknown provider or empty model, and earlier tasks and the new conversation are not rolled back.",
+      "scenario": "A saved workflow references a model that was removed -> the error toast shows, yet steps 1 and 2 are queued and run without the rest of the team.",
+      "fix": "Validate every step's provider and model before creating anything, or create all tasks in one transaction.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-28",
+      "feature": "Notification bell: unread count",
+      "kind": "bug",
+      "severity": "low",
+      "title": "\"Mark all read\" or \"Clear\" on the Inbox page does not update the bell, which keeps the old unread count until the next notice arrives.",
+      "where": [
+        "src/components/NotificationCenter.tsx:155-176",
+        "src/pages/InboxPage.tsx:178-179",
+        "src-tauri/src/notify.rs:195-212"
+      ],
+      "evidence": "The bell computes unread from its own list, reloaded only on mount, on a new-notice event and on its own panel actions. notifications_mark_read and notifications_clear emit no event.",
+      "scenario": "Owner clears 12 unread items in the Inbox -> the bell still shows 12.",
+      "fix": "Emit an `omnex://notifications-changed` event from mark_read and clear, and reload the bell list on it.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-29",
+      "feature": "Automation page: task list",
+      "kind": "performance",
+      "severity": "low",
+      "title": "The tasks table grows forever and the Automation page loads every task with its full prompt twice every 3 seconds.",
+      "where": [
+        "src-tauri/src/automation.rs:288-298",
+        "src-tauri/src/automation.rs:962-982",
+        "src/pages/AutomationPage.tsx:436-446"
+      ],
+      "evidence": "Recurring tasks add a new row per run and nothing prunes completed tasks. automation_status calls db.tasks() (all columns, no LIMIT) just to count states, and the page also calls task_list every 3 s.",
+      "scenario": "One hourly recurring task for a year -> about 8,760 rows with full prompts re-read and re-rendered every 3 seconds while the page is open.",
+      "fix": "Count states with `SELECT state, COUNT(*) GROUP BY state`, page the list, and archive completed recurring occurrences after a while.",
+      "effort": "M",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-30",
+      "feature": "Plan meters: windows past their reset",
+      "kind": "ux",
+      "severity": "low",
+      "title": "A window whose reset has passed shows \"0% used · resets any moment\" until the CLI is used again.",
+      "where": [
+        "src-tauri/src/plan_usage.rs:195-198",
+        "src/components/PlanUsage.tsx:69-72",
+        "src-tauri/src/guards.rs:62"
+      ],
+      "evidence": "settle() zeroes the percent but keeps the past resets_at, and resetText returns \"resets any moment\" for any past time; the tray line similarly says \"resets in now\".",
+      "scenario": "Codex not used since this morning -> the ChatGPT 5-hour bar reads 0% with \"resets any moment\" all evening.",
+      "fix": "Clear resets_at in settle() (or show \"reset at HH:MM, no new reading yet\").",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-31",
+      "feature": "Claude Code status line",
+      "kind": "ux",
+      "severity": "low",
+      "title": "The status line prints several unlabeled \"week\" values when the plan has model-specific weekly windows.",
+      "where": [
+        "src-tauri/src/status_line.rs:150-158"
+      ],
+      "evidence": "Every window whose label contains \"week\" is printed as \"week N%\", so Weekly (all models), Weekly (Opus) and Weekly (Sonnet) all print the same name.",
+      "scenario": "Terminal shows \"Omnex · 5h 38% · week 84% · week 100% · week 12%\" with no way to tell which is which.",
+      "fix": "Print \"wk\", \"opus\" and \"sonnet\" from the window kind, or only the all-models week plus the fullest model window.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-32",
+      "feature": "Tray: Automation on check mark",
+      "kind": "bug",
+      "severity": "low",
+      "title": "The tray's \"Automation on\" check mark goes stale when Automation is toggled or emergency-stopped from the app.",
+      "where": [
+        "src-tauri/src/automation.rs:984-1010",
+        "src-tauri/src/desktop.rs:61-70"
+      ],
+      "evidence": "sync_tray is only called from the tray and shortcut handlers; automation_set and automation_emergency_stop (used by the page) never call it.",
+      "scenario": "Owner presses Emergency stop on the Automation page -> the tray menu still shows Automation on as checked.",
+      "fix": "Call desktop::sync_tray at the end of automation_set and automation_emergency_stop.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-33",
+      "feature": "Workflows: autonomy setting",
+      "kind": "incomplete",
+      "severity": "low",
+      "title": "\"Fully automatic\" behaves exactly like \"Automatic within limits\".",
+      "where": [
+        "src-tauri/src/workflows.rs:146-157",
+        "src-tauri/src/workflows.rs:173",
+        "src/pages/SettingsPage.tsx:590-594"
+      ],
+      "evidence": "The only use of autonomy() is `ask = autonomy == \"ask\"`; the \"full\" value changes nothing, although the backend doc says it lets file and command steps run without asking.",
+      "scenario": "Owner picks Fully automatic expecting fewer prompts -> nothing changes.",
+      "fix": "Either implement the documented difference or remove the third option and its doc comment.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-34",
+      "feature": "Live telemetry: settings.json rewrite",
+      "kind": "ux",
+      "severity": "low",
+      "title": "Every Omnex write to ~/.claude/settings.json re-sorts all keys alphabetically.",
+      "where": [
+        "src-tauri/src/telemetry.rs:390",
+        "src-tauri/src/telemetry.rs:623",
+        "src-tauri/Cargo.toml:23"
+      ],
+      "evidence": "serde_json is built without preserve_order (Cargo.lock shows no indexmap dependency), so Value objects are BTreeMaps and to_string_pretty writes keys sorted.",
+      "scenario": "Owner's hand-ordered settings.json comes back reordered after Connect, after Disconnect and after the startup tag pass.",
+      "fix": "Enable serde_json's preserve_order feature.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-35",
+      "feature": "Live telemetry: new account folders",
+      "kind": "ux",
+      "severity": "low",
+      "title": "An account added after Connect is never connected, and the card only offers Disconnect.",
+      "where": [
+        "src-tauri/src/telemetry.rs:379-393",
+        "src/components/Insights.tsx:265-270"
+      ],
+      "evidence": "tag_connected_folders only touches files that already contain Omnex's hooks; the button is \"Disconnect\" whenever claudeConnected > 0, even at \"1 of 2\".",
+      "scenario": "Owner adds a Work profile -> its Claude Code sends no telemetry or hooks; the only fix is Disconnect then Connect.",
+      "fix": "Show \"Connect the rest\" when connected < total, or connect new profile folders automatically when telemetry is already on.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-36",
+      "feature": "AI status: limited state",
+      "kind": "bug",
+      "severity": "low",
+      "title": "An AI stays marked \"limited\" indefinitely after one low-headroom reply.",
+      "where": [
+        "src-tauri/src/ai_status.rs:20-23",
+        "src-tauri/src/ai_status.rs:74-77"
+      ],
+      "evidence": "judge() uses the last remembered headroom with no age check, though headroom_at is stored; API rate-limit windows reset within a minute.",
+      "scenario": "One reply reports 5% of the per-minute limit left -> AI status shows \"limited\" all day until another reply from that API arrives.",
+      "fix": "Ignore headroom older than a few minutes in judge().",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-37",
+      "feature": "Usage report: month-end forecast",
+      "kind": "ux",
+      "severity": "low",
+      "title": "The month-end forecast and \"over budget\" flag swing wildly in the first day or two of the month.",
+      "where": [
+        "src-tauri/src/usage.rs:252-258",
+        "src-tauri/src/usage.rs:340-342"
+      ],
+      "evidence": "Projection is `spent / max(elapsed_days, 0.5) * days_in_month`, so a few dollars in the first hours of the month projects to 60 times that.",
+      "scenario": "$4 spent by 9 AM on the 1st -> forecast about $240 and \"over budget\" for a $100 budget.",
+      "fix": "Blend with last month's daily average (or hide the forecast) until a few days have passed.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-38",
+      "feature": "Live tokens: Claude Code logs",
+      "kind": "bug",
+      "severity": "low",
+      "title": "Claude Code turns copied into a resumed session's new log file may be counted twice in today's tokens.",
+      "where": [
+        "src-tauri/src/live_usage.rs:213-217",
+        "src-tauri/src/live_usage.rs:182-189"
+      ],
+      "evidence": "Message-id de-duplication uses a `seen` set per file (FileAcc), not per tracker, so the same message id in two session files is counted in both.",
+      "scenario": "Owner resumes a session started earlier today, and the new file repeats earlier assistant turns -> today's token total includes those turns twice.",
+      "fix": "Keep the seen-message-id set on the Tracker (per account folder) instead of per file.",
+      "effort": "S",
+      "confidence": "unverified"
+    },
+    {
+      "id": "USE-39",
+      "feature": "Automation: legacy scheduler stub",
+      "kind": "cleanup",
+      "severity": "low",
+      "title": "scheduler.rs still exposes a scheduler_status command that reports \"Automation arrives in release 4.4\" and nothing in the app calls it.",
+      "where": [
+        "src-tauri/src/scheduler.rs:1-46",
+        "src-tauri/src/commands.rs:174-177",
+        "src/lib/api.ts:304"
+      ],
+      "evidence": "status() hard-codes enabled false, dry_run true, queued 0 and the 4.4 note; only its legacy_control field is used (by automation_status and diagnostics), and `schedulerStatus` has no caller in src/.",
+      "scenario": "A maintainer or a script reading scheduler_status sees automation as never available.",
+      "fix": "Keep a small legacy_control() helper and delete the TaskState enum, scheduler_status command and api wrapper.",
+      "effort": "S",
+      "confidence": "confirmed"
+    },
+    {
+      "id": "USE-40",
+      "feature": "KNOWN_BUGS.md: usage and accounts entries",
+      "kind": "docs",
+      "severity": "low",
+      "title": "KNOWN_BUGS still says subscription plans only report when they are out, and lists the shared-accounts limitation twice.",
+      "where": [
+        "KNOWN_BUGS.md:33-34",
+        "KNOWN_BUGS.md:37",
+        "KNOWN_BUGS.md:46"
+      ],
+      "evidence": "Since 5.6.9, plan_usage reads Claude and Codex plan percentages, and insights sends step and pace notices before a window runs out. The claude.ai and ChatGPT app usage shares those plan windows, so the plan meter does reflect it. Lines 37 and 46 state the same local-accounts limitation.",
+      "scenario": "A reader concludes Omnex cannot warn before a subscription runs out, which is no longer true.",
+      "fix": "Rewrite the two Usage alerts rows to describe the plan meters (and note claude.ai use counts toward them), and merge the duplicate Accounts rows.",
+      "effort": "S",
+      "confidence": "confirmed"
+    }
+  ]
+}
