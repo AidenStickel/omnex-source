@@ -74,12 +74,20 @@ pub fn apply_ollama(body: &mut Value, max_tokens: u32) {
     body["keep_alive"] = json!(keep);
 }
 
-/// LM Studio (OpenAI-compatible local server): answer length and temperature.
+/// 5.13: longest answer for OpenAI-compatible local servers, thinking included. The Ollama numbers above
+/// (512 to 2,048) cut a thinking model off before it reached its answer.
+pub fn openai_local_answer(speed: &str) -> u64 {
+    match speed {
+        "fast" => 4_096,
+        "quality" => 16_384,
+        _ => 8_192,
+    }
+}
+
+/// OpenAI-compatible local servers (LM Studio, llama.cpp, Strata, Jan, GPT4All, others): answer length.
+/// 5.13: no temperature is sent, so the server keeps the settings made for its model.
 pub fn apply_openai_local(body: &mut Value, max_tokens: u32) {
-    let t = current();
-    let (_, predict, temp) = speed_params(&t.speed);
-    body["max_tokens"] = json!(if max_tokens > 0 { max_tokens as u64 } else { predict });
-    body["temperature"] = json!(temp);
+    body["max_tokens"] = json!(if max_tokens > 0 { max_tokens as u64 } else { openai_local_answer(&current().speed) });
 }
 
 #[tauri::command]
@@ -117,7 +125,8 @@ mod tests {
         assert_eq!(c["options"]["num_predict"], 99, "explicit max_tokens wins");
         let mut o = json!({});
         apply_openai_local(&mut o, 0);
-        assert_eq!(o["max_tokens"], 512);
+        assert_eq!(o["max_tokens"], 4_096, "room for thinking and the answer");
+        assert!(o.get("temperature").is_none(), "the server's own sampling is kept");
         set(LocalTuning::default());
     }
 }

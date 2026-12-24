@@ -300,6 +300,10 @@ pub fn network_error(e: reqwest::Error) -> ProviderError {
     ProviderError::Transient(crate::security::redact(&e.to_string()))
 }
 
+/// How long a reply may stay silent: cloud AIs, and servers on this computer.
+const IDLE_LIMIT: Duration = Duration::from_secs(180);
+const LOCAL_IDLE_LIMIT: Duration = Duration::from_secs(900);
+
 /// Streams a response body line by line, honoring cancel and an idle timeout.
 /// `on_line` returns Ok(true) to stop early (terminal event seen).
 pub async fn read_lines(
@@ -308,11 +312,12 @@ pub async fn read_lines(
     mut on_line: impl FnMut(&str) -> Result<bool, ProviderError>,
 ) -> Result<bool, ProviderError> {
     use futures_util::StreamExt;
+    // 5.13: a model on this computer can read a long prompt for minutes before its first word.
+    let idle_limit = if is_loopback(resp.url().as_str()) { LOCAL_IDLE_LIMIT } else { IDLE_LIMIT };
     let mut stream = resp.bytes_stream();
     let mut buf = lines::LineBuffer::default();
     let mut idle = Duration::ZERO;
     const TICK: Duration = Duration::from_millis(200);
-    const IDLE_LIMIT: Duration = Duration::from_secs(180);
     loop {
         if cancel.load(Ordering::SeqCst) {
             return Ok(false);
@@ -320,8 +325,8 @@ pub async fn read_lines(
         match tokio::time::timeout(TICK, stream.next()).await {
             Err(_) => {
                 idle += TICK;
-                if idle >= IDLE_LIMIT {
-                    return Err(ProviderError::Transient("No data from provider for 3 minutes.".into()));
+                if idle >= idle_limit {
+                    return Err(ProviderError::Transient(format!("No data from the AI for {} minutes.", idle_limit.as_secs() / 60)));
                 }
             }
             Ok(None) => {

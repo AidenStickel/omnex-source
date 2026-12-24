@@ -200,6 +200,12 @@ fn anthropic_max_output(model: &str) -> u32 {
     }
 }
 
+/// 5.13: answer length for an OpenAI-compatible local server: the Speed preset, at most a quarter of the
+/// loaded context, so a small context still has room for the conversation.
+fn local_answer_cap(model_ctx: u64, speed: &str) -> u32 {
+    providers::tuning::openai_local_answer(speed).min(model_ctx / 4).max(256) as u32
+}
+
 /// 5.12 (CHAT-07): the context window the request will really get, and the part kept for the answer.
 /// Ollama uses the num_ctx Omnex sends (Speed preset), not the server default.
 fn plan_window(api: providers::Api, model_ctx: u64, max_tokens: u32, speed: &str) -> (u64, u64) {
@@ -410,8 +416,10 @@ pub fn build_plan_skipping(
     }
     let ep = endpoint(&db, d);
     let kind = providers::effective_kind(d, &ep, model);
-    let max_tokens = max_output(d, model);
-    let (ctx_tokens, reserve) = plan_window(d.api, cached_context(app, d, model), max_tokens, &providers::tuning::current().speed);
+    let model_ctx = cached_context(app, d, model);
+    let speed = providers::tuning::current().speed;
+    let max_tokens = if providers::is_local_compat(d.id) { local_answer_cap(model_ctx, &speed) } else { max_output(d, model) };
+    let (ctx_tokens, reserve) = plan_window(d.api, model_ctx, max_tokens, &speed);
     let mut system: Option<String> = crate::context::system_prompt(&db, conversation_id, kind)?;
     // 5.12 (CHAT-40): temporary chats send no memories (context::system_prompt), so none are counted.
     let temporary = !conversation_id.is_empty() && db.conversation_flags(conversation_id)?.0;
@@ -1636,6 +1644,15 @@ mod tests {
         assert_eq!(plan_window(providers::Api::Ollama, 8_192, 0, "balanced"), (4_096, 1_024));
         assert_eq!(plan_window(providers::Api::Ollama, 2_000, 0, "quality"), (2_000, 2_048), "never above the model's own window");
         assert_eq!(plan_window(providers::Api::Anthropic, 200_000, 64_000, "fast"), (200_000, 50_000));
+    }
+
+    #[test]
+    fn local_servers_use_their_real_window() {
+        // 5.13: a 128K server keeps 8K for the answer; an 8K server keeps 2K.
+        assert_eq!(local_answer_cap(131_072, "balanced"), 8_192);
+        assert_eq!(local_answer_cap(8_192, "balanced"), 2_048);
+        assert_eq!(local_answer_cap(131_072, "quality"), 16_384);
+        assert_eq!(plan_window(providers::Api::OpenAiCompat, 131_072, 8_192, "balanced"), (131_072, 16_384));
     }
 
     #[test]
