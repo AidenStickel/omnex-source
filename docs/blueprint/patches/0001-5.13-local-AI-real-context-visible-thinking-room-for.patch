@@ -1,0 +1,708 @@
+From 784f8639dac40f206d652eec8a374b7221907e57 Mon Sep 17 00:00:00 2001
+From: Omnex blueprint <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 13:38:40 -0800
+Subject: [PATCH 1/4] 5.13 local AI: real context, visible thinking, room for
+ answers, ComfyUI pictures; share page fix
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ docs/share/s.html                 |   2 +-
+ src-tauri/src/comfy.rs            | 260 ++++++++++++++++++++++++++++++
+ src-tauri/src/gateway.rs          |  21 ++-
+ src-tauri/src/images.rs           |  24 ++-
+ src-tauri/src/lib.rs              |   3 +-
+ src-tauri/src/providers/mod.rs    |  11 +-
+ src-tauri/src/providers/openai.rs |  64 +++++++-
+ src-tauri/src/providers/tuning.rs |  21 ++-
+ src/pages/ImagesPage.tsx          |  36 ++++-
+ 9 files changed, 418 insertions(+), 24 deletions(-)
+ create mode 100644 src-tauri/src/comfy.rs
+
+diff --git a/docs/share/s.html b/docs/share/s.html
+index 1b20add..49c16ed 100644
+--- a/docs/share/s.html
++++ b/docs/share/s.html
+@@ -92,7 +92,7 @@
+     var when = new Date(s.at).toLocaleDateString();
+     if (s.t === "chat") {
+       document.getElementById("sub").textContent = "Shared chat · " + s.msgs.length + " messages · " + when;
+-      var html = s.cut ? '<p class="note">' + s.cut + " earlier messages were left out to fit the link.</p>" : "";
++      var html = s.cut ? '<p class="note">' + (Number(s.cut) || 0) + " earlier messages were left out to fit the link.</p>" : "";
+       s.msgs.forEach(function (m) { html += '<div class="msg ' + (m.r === "u" ? "u" : "a") + '"><div class="who">' + (m.r === "u" ? "You" : esc(m.m || "AI")) + "</div>" + md(m.c) + "</div>"; });
+       main.innerHTML = html + '<footer>Shared from Omnex. The chat is inside the link itself; nothing was uploaded.</footer>';
+     } else {
+diff --git a/src-tauri/src/comfy.rs b/src-tauri/src/comfy.rs
+new file mode 100644
+index 0000000..675dfe0
+--- /dev/null
++++ b/src-tauri/src/comfy.rs
+@@ -0,0 +1,260 @@
++//! ComfyUI images and the "one job on the card" switch.
++//!
++//! ComfyUI runs workflows, not single prompts. You export a workflow once (Workflow > Export (API)) and
++//! Omnex fills in the placeholders: `{{prompt}}`, `{{width}}`, `{{height}}` and `{{seed}}`.
++//!
++//! A chat model and an image model rarely fit on one card together. `with_free_card` asks a Strata-style
++//! engine to unload, runs the picture, frees ComfyUI's memory, then loads the chat model again. The chat
++//! model comes back even when the picture fails. Engines without `/v1/unload` are left alone.
++
++use std::time::Duration;
++
++use base64::Engine;
++use serde_json::{Value, json};
++
++use crate::error::{AppError, AppResult};
++use crate::storage::Db;
++
++pub const URL_SETTING: &str = "images.comfyUrl";
++pub const WORKFLOW_SETTING: &str = "images.comfyWorkflow";
++pub const SWAP_SETTING: &str = "images.freeCard";
++const DEFAULT_URL: &str = "http://127.0.0.1:8188";
++const POLL: Duration = Duration::from_millis(500);
++const MAX_IMAGE_BYTES: usize = 64 * 1024 * 1024;
++
++fn err(m: impl Into<String>) -> AppError {
++    AppError::Invalid(m.into())
++}
++
++/// ComfyUI has no sign-in, so it must stay on this computer.
++pub fn url(db: &Db) -> AppResult<String> {
++    let u = db.setting_get(URL_SETTING)?.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| DEFAULT_URL.into());
++    if !crate::providers::is_loopback(&u) {
++        return Err(err("ComfyUI must be on this computer (localhost). It has no sign-in of its own."));
++    }
++    Ok(u.trim_end_matches('/').to_string())
++}
++
++/// Checks a pasted workflow: API format, with a place for the prompt.
++pub fn parse_workflow(text: &str) -> AppResult<Value> {
++    let v: Value = serde_json::from_str(text).map_err(|_| err("That isn't a ComfyUI workflow file (JSON)."))?;
++    let nodes = v.as_object().filter(|o| !o.is_empty()).ok_or_else(|| err("The workflow is empty."))?;
++    if v.get("nodes").is_some() || !nodes.values().all(|n| n.get("class_type").is_some_and(Value::is_string)) {
++        return Err(err("Export the workflow in API format: in ComfyUI choose Workflow > Export (API)."));
++    }
++    if !text.contains("{{prompt}}") {
++        return Err(err("Put {{prompt}} in the workflow's prompt box before you export it."));
++    }
++    Ok(v)
++}
++
++/// Fills the placeholders. Values go in as JSON values, so quotes in a prompt can't break the workflow.
++pub fn fill(v: &Value, prompt: &str, w: u32, h: u32, seed: u64) -> Value {
++    match v {
++        Value::String(s) => match s.trim() {
++            "{{width}}" => json!(w),
++            "{{height}}" => json!(h),
++            "{{seed}}" => json!(seed),
++            _ => json!(s.replace("{{prompt}}", prompt)),
++        },
++        Value::Array(a) => Value::Array(a.iter().map(|x| fill(x, prompt, w, h, seed)).collect()),
++        Value::Object(o) => Value::Object(o.iter().map(|(k, x)| (k.clone(), fill(x, prompt, w, h, seed))).collect()),
++        other => other.clone(),
++    }
++}
++
++/// The first picture in a finished job: (filename, subfolder, type).
++pub fn first_image(job: &Value) -> Option<(String, String, String)> {
++    let s = |i: &Value, k: &str| i.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
++    job.get("outputs")?.as_object()?.values().find_map(|o| {
++        let i = o.get("images")?.as_array()?.iter().find(|i| i.get("type").and_then(Value::as_str) != Some("temp"))?;
++        Some((s(i, "filename"), s(i, "subfolder"), s(i, "type")))
++    })
++}
++
++async fn post(url: String, body: Value, key: Option<&str>) -> Result<reqwest::Response, reqwest::Error> {
++    let mut r = crate::providers::http().post(url).json(&body).timeout(Duration::from_secs(120));
++    if let Some(k) = key {
++        r = r.bearer_auth(k);
++    }
++    r.send().await
++}
++
++/// Runs a filled workflow and returns the picture's bytes.
++pub async fn generate(base: &str, workflow: &Value, limit: Duration) -> AppResult<Vec<u8>> {
++    let r = post(format!("{base}/prompt"), json!({ "prompt": workflow }), None)
++        .await
++        .map_err(|_| err(format!("ComfyUI didn't answer at {base}. Open ComfyUI and try again.")))?;
++    let status = r.status();
++    let v: Value = r.json().await.unwrap_or(Value::Null);
++    if !status.is_success() {
++        let why = v.pointer("/error/message").and_then(Value::as_str).unwrap_or("the workflow was refused");
++        return Err(err(format!("ComfyUI: {why}")));
++    }
++    let id = v.get("prompt_id").and_then(Value::as_str).ok_or_else(|| err("ComfyUI returned no job number."))?.to_string();
++    let end = tokio::time::Instant::now() + limit;
++    while tokio::time::Instant::now() < end {
++        let h: Value = match crate::providers::http().get(format!("{base}/history/{id}")).timeout(Duration::from_secs(15)).send().await {
++            Ok(r) => r.json().await.unwrap_or(Value::Null),
++            Err(_) => return Err(err("ComfyUI closed while making the picture.")),
++        };
++        if let Some(job) = h.get(&id) {
++            if job.pointer("/status/status_str").and_then(Value::as_str) == Some("error") {
++                return Err(err("ComfyUI couldn't finish this picture. Open ComfyUI to see which step failed."));
++            }
++            let (file, sub, kind) = first_image(job).ok_or_else(|| err("The workflow finished without a picture. Add a Save Image step."))?;
++            let r = crate::providers::http()
++                .get(format!("{base}/view"))
++                .query(&[("filename", &file), ("subfolder", &sub), ("type", &kind)])
++                .timeout(Duration::from_secs(60))
++                .send()
++                .await
++                .map_err(|e| err(e.to_string()))?;
++            if !r.status().is_success() {
++                return Err(err("ComfyUI made the picture but couldn't send it."));
++            }
++            let b = r.bytes().await.map_err(|e| err(e.to_string()))?;
++            if b.len() > MAX_IMAGE_BYTES {
++                return Err(err("The picture is too large."));
++            }
++            return Ok(b.to_vec());
++        }
++        tokio::time::sleep(POLL).await;
++    }
++    // Stop the job, so it doesn't keep the card busy after Omnex gives up.
++    let _ = post(format!("{base}/interrupt"), json!({}), None).await;
++    Err(err("The picture took too long, so Omnex stopped it."))
++}
++
++/// Unloads the chat model (when the engine supports it), runs `job`, then loads the model again.
++pub async fn with_free_card<T>(engine: Option<&str>, key: Option<&str>, comfy: &str, job: impl std::future::Future<Output = AppResult<T>>) -> AppResult<T> {
++    let mut unloaded = false;
++    if let Some(e) = engine {
++        match post(format!("{e}/v1/unload"), json!({}), key).await {
++            Ok(r) if r.status().is_success() => unloaded = true,
++            Ok(r) if r.status().as_u16() == 409 => return Err(err("The chat model is still answering. Try the picture again when it finishes.")),
++            _ => {} // no such feature, or the engine is off: carry on without swapping
++        }
++    }
++    let out = job.await;
++    if unloaded && let Some(e) = engine {
++        let _ = post(format!("{comfy}/free"), json!({ "unload_models": true, "free_memory": true }), None).await;
++        let _ = post(format!("{e}/v1/load"), json!({}), key).await;
++    }
++    out
++}
++
++/// Makes one picture with the saved workflow; returns it as base64.
++pub async fn picture(db: &Db, prompt: &str, w: u32, h: u32) -> AppResult<String> {
++    let base = url(db)?;
++    let text = db.setting_get(WORKFLOW_SETTING)?.filter(|s| !s.trim().is_empty()).ok_or_else(|| err("Add a ComfyUI workflow first (Images > ComfyUI > Workflow)."))?;
++    let seed = (uuid::Uuid::new_v4().as_u128() & 0xFFFF_FFFF_FFFF) as u64;
++    let wf = fill(&parse_workflow(&text)?, prompt, w, h, seed);
++    let engine = crate::providers::def("llamacpp").map(|d| (crate::gateway::endpoint(db, d), crate::gateway::key_for(db, d).ok().flatten()));
++    let swap = db.setting_get(SWAP_SETTING)?.as_deref() != Some("0");
++    let root = engine.as_ref().filter(|(e, _)| swap && crate::providers::is_loopback(e)).map(|(e, _)| e.trim_end_matches('/').trim_end_matches("/v1").to_string());
++    let key = engine.as_ref().and_then(|(_, k)| k.clone());
++    let bytes = with_free_card(root.as_deref(), key.as_deref(), &base, generate(&base, &wf, Duration::from_secs(900))).await?;
++    Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
++}
++
++/// Saves the workflow after checking it. An empty text removes it.
++#[tauri::command]
++pub fn comfy_workflow_set(db: tauri::State<'_, Db>, workflow: String) -> AppResult<()> {
++    if !workflow.trim().is_empty() {
++        parse_workflow(&workflow)?;
++    }
++    db.setting_set(WORKFLOW_SETTING, workflow.trim())
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use axum::{Json, Router, extract::State, http::StatusCode, routing::{get, post}};
++    use std::sync::{Arc, Mutex};
++
++    const WF: &str = r#"{"1":{"class_type":"Text","inputs":{"text":"{{prompt}}, photo"}},"2":{"class_type":"Size","inputs":{"width":"{{width}}","height":"{{height}}","seed":"{{seed}}","link":["1",0]}}}"#;
++
++    #[test]
++    fn only_api_workflows_with_a_prompt_are_accepted() {
++        assert!(parse_workflow(WF).is_ok());
++        assert!(parse_workflow(r#"{"nodes":[],"links":[]}"#).unwrap_err().to_string().contains("API format"));
++        assert!(parse_workflow(r#"{"1":{"class_type":"Text","inputs":{}}}"#).unwrap_err().to_string().contains("{{prompt}}"));
++        assert!(parse_workflow("[]").is_err());
++        assert!(parse_workflow("nope").is_err());
++    }
++
++    #[test]
++    fn placeholders_become_typed_values_and_quotes_are_safe() {
++        let f = fill(&parse_workflow(WF).unwrap(), r#"a "red" fox {{seed}}"#, 832, 1216, 7);
++        assert_eq!(f["1"]["inputs"]["text"], r#"a "red" fox {{seed}}, photo"#);
++        assert_eq!((f["2"]["inputs"]["width"].clone(), f["2"]["inputs"]["seed"].clone()), (json!(832), json!(7)));
++        assert_eq!(f["2"]["inputs"]["link"], json!(["1", 0]));
++    }
++
++    #[test]
++    fn previews_are_skipped() {
++        let j = json!({"outputs":{"3":{"images":[{"filename":"p.png","subfolder":"","type":"temp"}]},"9":{"images":[{"filename":"x.png","subfolder":"a","type":"output"}]}}});
++        assert_eq!(first_image(&j), Some(("x.png".into(), "a".into(), "output".into())));
++        assert_eq!(first_image(&json!({"outputs":{}})), None);
++    }
++
++    #[derive(Clone)]
++    struct Fake { log: Arc<Mutex<Vec<String>>>, fail: bool, busy: bool }
++
++    async fn serve(fail: bool, busy: bool) -> (String, Arc<Mutex<Vec<String>>>) {
++        let log = Arc::new(Mutex::new(Vec::new()));
++        let st = Fake { log: log.clone(), fail, busy };
++        async fn note(State(s): State<Fake>, uri: axum::http::Uri) -> (StatusCode, Json<Value>) {
++            let p = uri.path().to_string();
++            let code = if s.busy && p == "/v1/unload" { StatusCode::CONFLICT } else { StatusCode::OK };
++            s.log.lock().unwrap().push(p.clone());
++            (code, Json(if p == "/prompt" { json!({"prompt_id":"j1"}) } else { json!({}) }))
++        }
++        async fn history(State(s): State<Fake>) -> Json<Value> {
++            Json(json!({"j1":{"status":{"status_str": if s.fail { "error" } else { "success" }},"outputs":{"9":{"images":[{"filename":"x.png","subfolder":"","type":"output"}]}}}}))
++        }
++        let app = Router::new()
++            .route("/prompt", post(note)).route("/free", post(note)).route("/interrupt", post(note))
++            .route("/v1/unload", post(note)).route("/v1/load", post(note))
++            .route("/history/{id}", get(history)).route("/view", get(|| async { "PNGDATA" }))
++            .with_state(st);
++        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
++        let base = format!("http://{}", l.local_addr().unwrap());
++        tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
++        (base, log)
++    }
++
++    #[tokio::test(flavor = "current_thread")]
++    async fn the_card_is_freed_then_given_back() {
++        let (b, log) = serve(false, false).await;
++        let wf = json!({"1":{"class_type":"X"}});
++        let out = with_free_card(Some(&b), None, &b, generate(&b, &wf, Duration::from_secs(5))).await.unwrap();
++        assert_eq!(out, b"PNGDATA");
++        assert_eq!(*log.lock().unwrap(), ["/v1/unload", "/prompt", "/free", "/v1/load"]);
++    }
++
++    #[tokio::test(flavor = "current_thread")]
++    async fn the_chat_model_returns_after_a_failed_picture() {
++        let (b, log) = serve(true, false).await;
++        let r = with_free_card(Some(&b), None, &b, generate(&b, &json!({}), Duration::from_secs(5))).await;
++        assert!(r.unwrap_err().to_string().contains("couldn't finish"));
++        assert_eq!(log.lock().unwrap().last().unwrap(), "/v1/load");
++    }
++
++    #[tokio::test(flavor = "current_thread")]
++    async fn a_busy_chat_model_is_never_interrupted() {
++        let (b, log) = serve(false, true).await;
++        let r = with_free_card(Some(&b), None, &b, generate(&b, &json!({}), Duration::from_secs(5))).await;
++        assert!(r.unwrap_err().to_string().contains("still answering"));
++        assert_eq!(*log.lock().unwrap(), ["/v1/unload"]);
++    }
++
++    #[test]
++    fn comfyui_must_be_on_this_computer() {
++        let db = Db::open_in_memory().unwrap();
++        assert_eq!(url(&db).unwrap(), DEFAULT_URL);
++        db.setting_set(URL_SETTING, "http://192.168.1.9:8188").unwrap();
++        assert!(url(&db).is_err());
++    }
++}
+diff --git a/src-tauri/src/gateway.rs b/src-tauri/src/gateway.rs
+index 3092462..1ceabd3 100644
+--- a/src-tauri/src/gateway.rs
++++ b/src-tauri/src/gateway.rs
+@@ -200,6 +200,12 @@ fn anthropic_max_output(model: &str) -> u32 {
+     }
+ }
+ 
++/// 5.13: answer length for an OpenAI-compatible local server: the Speed preset, at most a quarter of the
++/// loaded context, so a small context still has room for the conversation.
++fn local_answer_cap(model_ctx: u64, speed: &str) -> u32 {
++    providers::tuning::openai_local_answer(speed).min(model_ctx / 4).max(256) as u32
++}
++
+ /// 5.12 (CHAT-07): the context window the request will really get, and the part kept for the answer.
+ /// Ollama uses the num_ctx Omnex sends (Speed preset), not the server default.
+ fn plan_window(api: providers::Api, model_ctx: u64, max_tokens: u32, speed: &str) -> (u64, u64) {
+@@ -410,8 +416,10 @@ pub fn build_plan_skipping(
+     }
+     let ep = endpoint(&db, d);
+     let kind = providers::effective_kind(d, &ep, model);
+-    let max_tokens = max_output(d, model);
+-    let (ctx_tokens, reserve) = plan_window(d.api, cached_context(app, d, model), max_tokens, &providers::tuning::current().speed);
++    let model_ctx = cached_context(app, d, model);
++    let speed = providers::tuning::current().speed;
++    let max_tokens = if providers::is_local_compat(d.id) { local_answer_cap(model_ctx, &speed) } else { max_output(d, model) };
++    let (ctx_tokens, reserve) = plan_window(d.api, model_ctx, max_tokens, &speed);
+     let mut system: Option<String> = crate::context::system_prompt(&db, conversation_id, kind)?;
+     // 5.12 (CHAT-40): temporary chats send no memories (context::system_prompt), so none are counted.
+     let temporary = !conversation_id.is_empty() && db.conversation_flags(conversation_id)?.0;
+@@ -1638,6 +1646,15 @@ mod tests {
+         assert_eq!(plan_window(providers::Api::Anthropic, 200_000, 64_000, "fast"), (200_000, 50_000));
+     }
+ 
++    #[test]
++    fn local_servers_use_their_real_window() {
++        // 5.13: a 128K server keeps 8K for the answer; an 8K server keeps 2K.
++        assert_eq!(local_answer_cap(131_072, "balanced"), 8_192);
++        assert_eq!(local_answer_cap(8_192, "balanced"), 2_048);
++        assert_eq!(local_answer_cap(131_072, "quality"), 16_384);
++        assert_eq!(plan_window(providers::Api::OpenAiCompat, 131_072, 8_192, "balanced"), (131_072, 16_384));
++    }
++
+     #[test]
+     fn output_caps_follow_the_model() {
+         // 5.12 (CHAT-08): local servers leave the answer length to the Speed preset.
+diff --git a/src-tauri/src/images.rs b/src-tauri/src/images.rs
+index f9d90e5..13fae71 100644
+--- a/src-tauri/src/images.rs
++++ b/src-tauri/src/images.rs
+@@ -55,6 +55,9 @@ pub struct Engines {
+     pub local_url: String,
+     /// 5.9: the free online engine (no key, no install); off in offline mode or when turned off.
+     pub free_ready: bool,
++    /// 5.13: ComfyUI answers on this computer, and whether a workflow is saved.
++    pub comfy_ready: bool,
++    pub comfy_workflow: bool,
+ }
+ 
+ /// 5.9: the free online engine (Pollinations): no key, no install. The prompt goes to that service.
+@@ -73,7 +76,16 @@ pub async fn image_engines(app: AppHandle) -> AppResult<Engines> {
+     let url = local_url(&db).unwrap_or_else(|_| DEFAULT_LOCAL.into());
+     let port = reqwest::Url::parse(&url).ok().and_then(|u| u.port_or_known_default()).unwrap_or(7860);
+     let free = !crate::gateway::offline(&db) && db.setting_get("images.freeEngine").ok().flatten().as_deref() != Some("0");
+-    Ok(Engines { cloud_ready: cloud, local_ready: crate::installs::port_open(port).await, local_url: url, free_ready: free })
++    let comfy_port = crate::comfy::url(&db).ok().and_then(|u| reqwest::Url::parse(&u).ok()).and_then(|u| u.port_or_known_default()).unwrap_or(8188);
++    let comfy_workflow = db.setting_get(crate::comfy::WORKFLOW_SETTING).ok().flatten().is_some_and(|s| !s.trim().is_empty());
++    Ok(Engines {
++        cloud_ready: cloud,
++        local_ready: crate::installs::port_open(port).await,
++        local_url: url,
++        free_ready: free,
++        comfy_ready: crate::installs::port_open(comfy_port).await,
++        comfy_workflow,
++    })
+ }
+ 
+ /// Generates one image. `engine` is "local" or "cloud"; `size` like "1024x1024".
+@@ -87,6 +99,8 @@ pub async fn image_generate(app: AppHandle, engine: String, prompt: String, size
+     let (w, h) = size.split_once('x').map(|(a, b)| (a.parse::<u32>().unwrap_or(1024), b.parse::<u32>().unwrap_or(1024))).unwrap_or((1024, 1024));
+     let db = app.state::<Db>();
+     let b64 = match engine.as_str() {
++        // 5.13: ComfyUI on this computer, with your own workflow.
++        "comfy" => crate::comfy::picture(&db, &prompt, w, h).await?,
+         "local" => {
+             let url = local_url(&db)?;
+             let r = crate::providers::http()
+@@ -146,7 +160,7 @@ pub async fn image_generate(app: AppHandle, engine: String, prompt: String, size
+             let bytes = r.bytes().await.map_err(|e| AppError::Invalid(e.to_string()))?;
+             base64::engine::general_purpose::STANDARD.encode(&bytes)
+         }
+-        _ => return Err(AppError::Invalid("Choose Local, Cloud or Free.".into())),
++        _ => return Err(AppError::Invalid("Choose ComfyUI, Local, Cloud or Free.".into())),
+     };
+     let bytes = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|_| AppError::Invalid("The image data was damaged.".into()))?;
+     let jpeg = bytes.starts_with(&[0xFF, 0xD8]);
+@@ -159,7 +173,7 @@ pub async fn image_generate(app: AppHandle, engine: String, prompt: String, size
+ /// The newest generated images (as data URLs for display).
+ #[tauri::command]
+ pub fn image_recent(app: AppHandle, limit: Option<usize>) -> AppResult<Vec<Generated>> {
+-    let mut files: Vec<_> = std::fs::read_dir(dir(&app)?)?.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "png")).collect();
++    let mut files: Vec<_> = std::fs::read_dir(dir(&app)?)?.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "png" || x == "jpg")).collect();
+     files.sort();
+     files.reverse();
+     Ok(files
+@@ -167,7 +181,9 @@ pub fn image_recent(app: AppHandle, limit: Option<usize>) -> AppResult<Vec<Gener
+         .take(limit.unwrap_or(12).min(24))
+         .filter_map(|p| {
+             let b = std::fs::read(&p).ok()?;
+-            Some(Generated { path: p.display().to_string(), data_url: format!("data:image/png;base64,{}", base64::engine::general_purpose::STANDARD.encode(b)), engine: String::new() })
++            // 5.13: the free engine saves JPEGs, which were missing from this list.
++            let mime = if b.starts_with(&[0xFF, 0xD8]) { "jpeg" } else { "png" };
++            Some(Generated { path: p.display().to_string(), data_url: format!("data:image/{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(b)), engine: String::new() })
+         })
+         .collect())
+ }
+diff --git a/src-tauri/src/lib.rs b/src-tauri/src/lib.rs
+index 6744ec9..0176323 100644
+--- a/src-tauri/src/lib.rs
++++ b/src-tauri/src/lib.rs
+@@ -61,6 +61,7 @@ mod channels;
+ mod watchdog;
+ mod guards;
+ mod resume;
++mod comfy;
+ mod images;
+ mod speech;
+ mod workflows;
+@@ -185,7 +186,7 @@ pub fn run() {
+             Ok(())
+         })
+         .invoke_handler(tauri::generate_handler![
+-            plan_usage::plan_usage, plan_usage::ai_accounts, live_usage::live_usage, metrics::metrics_sources, metrics::metrics_series, metrics::metrics_totals, telemetry::telemetry_status, telemetry::telemetry_connect, telemetry::agents_live, insights::plan_pace, insights::reset_remind, insights::reset_reminders, insights::local_live, insights::voice_credits, insights::plan_value, insights::metrics_export, insights::model_list_price, versions::versions_list, versions::versions_add_folder, versions::version_launch, versions::versions_github, versions::version_download, versions::version_install, versions::version_forget_data, versions::versions_open_folder, versions::version_test_info, elevenlabs::el_status, elevenlabs::el_voices, elevenlabs::el_voice_settings, elevenlabs::el_voice_settings_save, elevenlabs::el_voice_edit, elevenlabs::el_voice_delete, elevenlabs::el_models, elevenlabs::el_tts, elevenlabs::el_design, elevenlabs::el_design_save, elevenlabs::el_pick_audio, elevenlabs::el_save_recording, elevenlabs::el_clone, elevenlabs::el_library, elevenlabs::el_library_add, elevenlabs::el_sts, elevenlabs::el_sfx, elevenlabs::el_isolate, elevenlabs::el_transcribe, elevenlabs::el_history, elevenlabs::el_history_audio, elevenlabs::el_save_as, elevenlabs::el_open_folder, elevenlabs::el_preview, elevenlabs::el_open_site, elevenlabs::el_connect_start, elevenlabs::el_connect_stop, elevenlabs::el_permissions_refresh, github::github_accounts_info, github::github_open_token_page, accounts::connection_account_rename, accounts::cli_sign_out, workbench::workbench_folder_get, workbench::workbench_folder_pick, workbench::workbench_folder_clear, workbench::term_open, workbench::term_write, workbench::term_resize, workbench::term_close, workbench::changes_list, workbench::changes_diff, workbench::changes_revert, workbench::files_for_chat, workbench::file_open, workbench::file_preview, workbench::browser_show, workbench::browser_hide, workbench::browser_nav, studio::studio_review, studio::studio_preview, studio::studio_files, studio::studio_read, studio::studio_git, studio::studio_propose, studio::studio_decide, studio::studio_search, mobile::mobile_status, mobile::mobile_set_host, mobile::mobile_open_download, hf_hub::hf_browse, hf_hub::hf_model, hf_hub::hf_open_window, skills::skills_search, skills::skills_key_status, skills::skills_key_set, skills::skill_detail, skills::skill_install, skills::skill_remove, skills::skills_installed, skills::skill_open, handoff::handoff_import, handoff::handoff_forget, handoff::handoff_list, handoff::handoff_context, installs::installs_status, installs::installs_open, mobile::mobile_link_status, mobile::mobile_link_set, docker_app::docker_app_status, docker_app::docker_app_set_autostart, docker_app::docker_app_start, fleet::fleet_status, notify::briefing_notify, autopilot::autopilot_start, autopilot::autopilot_list, autopilot::autopilot_stop, workflows::workflow_templates, workflows::workflow_run, workflows::workflow_list, workflows::workflow_save, workflows::workflow_delete, channels::update_channel_get, channels::update_channel_set, channels::update_check_channel, channels::update_install_channel, channels::crash_reports, channels::crash_reports_set, channels::crash_report_js, channels::crash_reports_clear, channels::crash_reports_email, channels::perf_ready, channels::perf_status, health::account_health, watchdog::watchdog_check, watchdog::watchdog_fix, resume::session_save, resume::session_resume_info, resume::session_resume_dismiss, resume::since_last_visit, resume::since_last_visit_seen, notes::notes_list, notes::note_save, notes::note_delete, notes::note_attach, notes::note_attach_paths, notes::note_file_remove, notes::note_file_open, notes::note_file_preview, docs::doc_list, docs::doc_get, docs::doc_save, docs::doc_delete, docs::doc_ai, docs::doc_export, images::image_engines, images::image_generate, images::image_recent, images::image_open_folder, speech::speech_status, speech::speech_transcribe, fleet::fleet_request_update, fleet::fleet_mark_handled,
++            plan_usage::plan_usage, plan_usage::ai_accounts, live_usage::live_usage, metrics::metrics_sources, metrics::metrics_series, metrics::metrics_totals, telemetry::telemetry_status, telemetry::telemetry_connect, telemetry::agents_live, insights::plan_pace, insights::reset_remind, insights::reset_reminders, insights::local_live, insights::voice_credits, insights::plan_value, insights::metrics_export, insights::model_list_price, versions::versions_list, versions::versions_add_folder, versions::version_launch, versions::versions_github, versions::version_download, versions::version_install, versions::version_forget_data, versions::versions_open_folder, versions::version_test_info, elevenlabs::el_status, elevenlabs::el_voices, elevenlabs::el_voice_settings, elevenlabs::el_voice_settings_save, elevenlabs::el_voice_edit, elevenlabs::el_voice_delete, elevenlabs::el_models, elevenlabs::el_tts, elevenlabs::el_design, elevenlabs::el_design_save, elevenlabs::el_pick_audio, elevenlabs::el_save_recording, elevenlabs::el_clone, elevenlabs::el_library, elevenlabs::el_library_add, elevenlabs::el_sts, elevenlabs::el_sfx, elevenlabs::el_isolate, elevenlabs::el_transcribe, elevenlabs::el_history, elevenlabs::el_history_audio, elevenlabs::el_save_as, elevenlabs::el_open_folder, elevenlabs::el_preview, elevenlabs::el_open_site, elevenlabs::el_connect_start, elevenlabs::el_connect_stop, elevenlabs::el_permissions_refresh, github::github_accounts_info, github::github_open_token_page, accounts::connection_account_rename, accounts::cli_sign_out, workbench::workbench_folder_get, workbench::workbench_folder_pick, workbench::workbench_folder_clear, workbench::term_open, workbench::term_write, workbench::term_resize, workbench::term_close, workbench::changes_list, workbench::changes_diff, workbench::changes_revert, workbench::files_for_chat, workbench::file_open, workbench::file_preview, workbench::browser_show, workbench::browser_hide, workbench::browser_nav, studio::studio_review, studio::studio_preview, studio::studio_files, studio::studio_read, studio::studio_git, studio::studio_propose, studio::studio_decide, studio::studio_search, mobile::mobile_status, mobile::mobile_set_host, mobile::mobile_open_download, hf_hub::hf_browse, hf_hub::hf_model, hf_hub::hf_open_window, skills::skills_search, skills::skills_key_status, skills::skills_key_set, skills::skill_detail, skills::skill_install, skills::skill_remove, skills::skills_installed, skills::skill_open, handoff::handoff_import, handoff::handoff_forget, handoff::handoff_list, handoff::handoff_context, installs::installs_status, installs::installs_open, mobile::mobile_link_status, mobile::mobile_link_set, docker_app::docker_app_status, docker_app::docker_app_set_autostart, docker_app::docker_app_start, fleet::fleet_status, notify::briefing_notify, autopilot::autopilot_start, autopilot::autopilot_list, autopilot::autopilot_stop, workflows::workflow_templates, workflows::workflow_run, workflows::workflow_list, workflows::workflow_save, workflows::workflow_delete, channels::update_channel_get, channels::update_channel_set, channels::update_check_channel, channels::update_install_channel, channels::crash_reports, channels::crash_reports_set, channels::crash_report_js, channels::crash_reports_clear, channels::crash_reports_email, channels::perf_ready, channels::perf_status, health::account_health, watchdog::watchdog_check, watchdog::watchdog_fix, resume::session_save, resume::session_resume_info, resume::session_resume_dismiss, resume::since_last_visit, resume::since_last_visit_seen, notes::notes_list, notes::note_save, notes::note_delete, notes::note_attach, notes::note_attach_paths, notes::note_file_remove, notes::note_file_open, notes::note_file_preview, docs::doc_list, docs::doc_get, docs::doc_save, docs::doc_delete, docs::doc_ai, docs::doc_export, images::image_engines, images::image_generate, images::image_recent, images::image_open_folder, comfy::comfy_workflow_set, speech::speech_status, speech::speech_transcribe, fleet::fleet_request_update, fleet::fleet_mark_handled,
+             github::github_connect,
+             github::github_disconnect,
+             local_center::local_runtime_token,
+diff --git a/src-tauri/src/providers/mod.rs b/src-tauri/src/providers/mod.rs
+index 18f15df..a6c2828 100644
+--- a/src-tauri/src/providers/mod.rs
++++ b/src-tauri/src/providers/mod.rs
+@@ -300,6 +300,10 @@ pub fn network_error(e: reqwest::Error) -> ProviderError {
+     ProviderError::Transient(crate::security::redact(&e.to_string()))
+ }
+ 
++/// How long a reply may stay silent: cloud AIs, and servers on this computer.
++const IDLE_LIMIT: Duration = Duration::from_secs(180);
++const LOCAL_IDLE_LIMIT: Duration = Duration::from_secs(900);
++
+ /// Streams a response body line by line, honoring cancel and an idle timeout.
+ /// `on_line` returns Ok(true) to stop early (terminal event seen).
+ pub async fn read_lines(
+@@ -308,11 +312,12 @@ pub async fn read_lines(
+     mut on_line: impl FnMut(&str) -> Result<bool, ProviderError>,
+ ) -> Result<bool, ProviderError> {
+     use futures_util::StreamExt;
++    // 5.13: a model on this computer can read a long prompt for minutes before its first word.
++    let idle_limit = if is_loopback(resp.url().as_str()) { LOCAL_IDLE_LIMIT } else { IDLE_LIMIT };
+     let mut stream = resp.bytes_stream();
+     let mut buf = lines::LineBuffer::default();
+     let mut idle = Duration::ZERO;
+     const TICK: Duration = Duration::from_millis(200);
+-    const IDLE_LIMIT: Duration = Duration::from_secs(180);
+     loop {
+         if cancel.load(Ordering::SeqCst) {
+             return Ok(false);
+@@ -320,8 +325,8 @@ pub async fn read_lines(
+         match tokio::time::timeout(TICK, stream.next()).await {
+             Err(_) => {
+                 idle += TICK;
+-                if idle >= IDLE_LIMIT {
+-                    return Err(ProviderError::Transient("No data from provider for 3 minutes.".into()));
++                if idle >= idle_limit {
++                    return Err(ProviderError::Transient(format!("No data from the AI for {} minutes.", idle_limit.as_secs() / 60)));
+                 }
+             }
+             Ok(None) => {
+diff --git a/src-tauri/src/providers/openai.rs b/src-tauri/src/providers/openai.rs
+index 70c1b8f..2e15bf7 100644
+--- a/src-tauri/src/providers/openai.rs
++++ b/src-tauri/src/providers/openai.rs
+@@ -27,10 +27,10 @@ pub async fn list_models(base: &str, key: Option<&str>, default_ctx: u64) -> Res
+         .and_then(Value::as_array)
+         .map(|a| {
+             a.iter()
+-                .filter_map(|m| m.get("id").and_then(Value::as_str))
+-                .map(|id| {
++                .filter_map(|m| m.get("id").and_then(Value::as_str).map(|id| (m, id)))
++                .map(|(m, id)| {
+                     let id = id.trim_start_matches("models/"); // Gemini prefixes ids
+-                    ModelInfo { id: id.into(), label: id.into(), context_tokens: Some(default_ctx), cloud: false }
++                    ModelInfo { id: id.into(), label: id.into(), context_tokens: Some(reported_context(m).unwrap_or(default_ctx)), cloud: false }
+                 })
+                 .collect()
+         })
+@@ -39,6 +39,16 @@ pub async fn list_models(base: &str, key: Option<&str>, default_ctx: u64) -> Res
+     Ok(out)
+ }
+ 
++/// 5.13: the context window a server reports for a model, under the names in use: vLLM's `max_model_len`,
++/// OpenRouter's `context_length`, Strata's `max_context_length` and llama.cpp's `meta.n_ctx`.
++/// llama.cpp's `meta.n_ctx_train` is the most the model was trained for, not what is loaded, so it is ignored.
++pub fn reported_context(m: &Value) -> Option<u64> {
++    ["/max_model_len", "/context_length", "/max_context_length", "/meta/n_ctx"]
++        .iter()
++        .find_map(|p| m.pointer(p).and_then(Value::as_u64))
++        .filter(|n| *n >= 512)
++}
++
+ pub fn body(provider_id: &str, req: &ChatRequest) -> Value {
+     let mut messages = Vec::new();
+     if let Some(s) = &req.system {
+@@ -82,6 +92,15 @@ pub fn body(provider_id: &str, req: &ChatRequest) -> Value {
+     } else if super::is_local_compat(provider_id) {
+         // 4.7.0: Speed control for local servers (LM Studio; 5.9: llama.cpp, Jan, GPT4All, others).
+         super::tuning::apply_openai_local(&mut b, req.max_tokens);
++        // 5.13: real token counts and the chat's Thinking control for llama.cpp and Strata servers.
++        if matches!(provider_id, "llamacpp" | "local-openai") {
++            b["stream_options"] = json!({"include_usage": true});
++            match req.thinking.as_str() {
++                "" => {}
++                "off" => b["chat_template_kwargs"] = json!({"enable_thinking": false}),
++                level => b["reasoning_effort"] = json!(level),
++            }
++        }
+     } else if req.max_tokens > 0 {
+         b["max_tokens"] = json!(req.max_tokens);
+     }
+@@ -108,6 +127,12 @@ pub fn apply_line(line: &str, st: &mut StreamState, on_delta: &mut (dyn FnMut(&s
+         return Err(ProviderError::Invalid(msg.to_string()));
+     }
+     if let Some(choice) = v.pointer("/choices/0") {
++        // 5.13: local servers stream thinking as `reasoning_content` (some as `reasoning`).
++        if let Some(t) = ["/delta/reasoning_content", "/delta/reasoning"].iter().find_map(|p| choice.pointer(p).and_then(Value::as_str))
++            && !t.is_empty()
++        {
++            on_delta(&super::reasoning(t));
++        }
+         if let Some(t) = choice.pointer("/delta/content").and_then(Value::as_str)
+             && !t.is_empty()
+         {
+@@ -174,6 +199,39 @@ mod tests {
+         assert_eq!(st.usage.output_tokens, Some(2));
+     }
+ 
++    #[test]
++    fn context_comes_from_the_server() {
++        assert_eq!(reported_context(&json!({"id":"m","max_model_len":131072})), Some(131_072));
++        assert_eq!(reported_context(&json!({"id":"m","meta":{"n_ctx":65536,"n_ctx_train":262144}})), Some(65_536));
++        assert_eq!(reported_context(&json!({"id":"m","meta":{"n_ctx_train":262144}})), None, "the trained size isn't what is loaded");
++        assert_eq!(reported_context(&json!({"id":"m","context_length":0})), None);
++    }
++
++    #[test]
++    fn local_thinking_is_shown_apart_from_the_answer() {
++        let mut got = Vec::new();
++        let mut st = StreamState::default();
++        for l in [
++            r#"data: {"choices":[{"delta":{"reasoning_content":"Let me check."}}]}"#,
++            r#"data: {"choices":[{"delta":{"content":"Four."},"finish_reason":"stop"}]}"#,
++        ] {
++            apply_line(l, &mut st, &mut |d: &str| got.push(d.to_string())).unwrap();
++        }
++        assert_eq!(split_reasoning(&got[0]), (true, "Let me check."));
++        assert_eq!(split_reasoning(&got[1]), (false, "Four."));
++    }
++
++    #[test]
++    fn local_requests_carry_the_thinking_control() {
++        let mut req = ChatRequest { model: "m".into(), system: None, messages: vec![], max_tokens: 0, session: None, thinking: "off".into() };
++        assert_eq!(body("llamacpp", &req)["chat_template_kwargs"]["enable_thinking"], false);
++        req.thinking = "low".into();
++        assert_eq!(body("llamacpp", &req)["reasoning_effort"], "low");
++        assert!(body("lmstudio", &req).get("reasoning_effort").is_none(), "other servers keep the plain request");
++        req.thinking = String::new();
++        assert!(body("llamacpp", &req).get("reasoning_effort").is_none());
++    }
++
+     /// End-to-end over a real socket: a fake OpenAI-compatible server streams SSE.
+     #[tokio::test(flavor = "current_thread")]
+     async fn streams_from_local_http_server() {
+diff --git a/src-tauri/src/providers/tuning.rs b/src-tauri/src/providers/tuning.rs
+index 751ef6a..8abc5ac 100644
+--- a/src-tauri/src/providers/tuning.rs
++++ b/src-tauri/src/providers/tuning.rs
+@@ -74,12 +74,20 @@ pub fn apply_ollama(body: &mut Value, max_tokens: u32) {
+     body["keep_alive"] = json!(keep);
+ }
+ 
+-/// LM Studio (OpenAI-compatible local server): answer length and temperature.
++/// 5.13: longest answer for OpenAI-compatible local servers, thinking included. The Ollama numbers above
++/// (512 to 2,048) cut a thinking model off before it reached its answer.
++pub fn openai_local_answer(speed: &str) -> u64 {
++    match speed {
++        "fast" => 4_096,
++        "quality" => 16_384,
++        _ => 8_192,
++    }
++}
++
++/// OpenAI-compatible local servers (LM Studio, llama.cpp, Strata, Jan, GPT4All, others): answer length.
++/// 5.13: no temperature is sent, so the server keeps the settings made for its model.
+ pub fn apply_openai_local(body: &mut Value, max_tokens: u32) {
+-    let t = current();
+-    let (_, predict, temp) = speed_params(&t.speed);
+-    body["max_tokens"] = json!(if max_tokens > 0 { max_tokens as u64 } else { predict });
+-    body["temperature"] = json!(temp);
++    body["max_tokens"] = json!(if max_tokens > 0 { max_tokens as u64 } else { openai_local_answer(&current().speed) });
+ }
+ 
+ #[tauri::command]
+@@ -117,7 +125,8 @@ mod tests {
+         assert_eq!(c["options"]["num_predict"], 99, "explicit max_tokens wins");
+         let mut o = json!({});
+         apply_openai_local(&mut o, 0);
+-        assert_eq!(o["max_tokens"], 512);
++        assert_eq!(o["max_tokens"], 4_096, "room for thinking and the answer");
++        assert!(o.get("temperature").is_none(), "the server's own sampling is kept");
+         set(LocalTuning::default());
+     }
+ }
+diff --git a/src/pages/ImagesPage.tsx b/src/pages/ImagesPage.tsx
+index 2a81220..09aaf49 100644
+--- a/src/pages/ImagesPage.tsx
++++ b/src/pages/ImagesPage.tsx
+@@ -18,11 +18,14 @@ interface Engines {
+   localUrl: string;
+   /** 5.9: the free online engine (no key, no install). */
+   freeReady: boolean;
++  /** 5.13: ComfyUI answers on this computer, and a workflow is saved. */
++  comfyReady: boolean;
++  comfyWorkflow: boolean;
+ }
+ 
+ export function ImagesPage() {
+   const [engines, setEngines] = useState<Engines | null>(null);
+-  const [engine, setEngine] = useState<"local" | "cloud" | "free">("local");
++  const [engine, setEngine] = useState<"comfy" | "local" | "cloud" | "free">("local");
+   const [prompt, setPrompt] = useState("");
+   const [size, setSize] = useState("1024x1024");
+   const [busy, setBusy] = useState(false);
+@@ -34,7 +37,8 @@ export function ImagesPage() {
+     void invoke<Engines>("image_engines")
+       .then((e) => {
+         setEngines(e);
+-        if (!e.localReady && e.cloudReady) setEngine("cloud");
++        if (e.comfyReady && e.comfyWorkflow) setEngine("comfy");
++        else if (!e.localReady && e.cloudReady) setEngine("cloud");
+         else if (!e.localReady && !e.cloudReady && e.freeReady) setEngine("free");
+       })
+       .catch(() => {});
+@@ -43,7 +47,7 @@ export function ImagesPage() {
+ 
+   const generate = async (allowSensitive = false) => {
+     setBusy(true);
+-    setMsg(engine === "local" ? "Generating on this computer… (can take a minute)" : "Generating in the cloud…");
++    setMsg(engine === "local" || engine === "comfy" ? "Generating on this computer… (can take a minute)" : "Generating in the cloud…");
+     try {
+       const g = await invoke<Generated>("image_generate", { engine, prompt, size, allowSensitive });
+       setRecent((r) => [g, ...r].slice(0, 12));
+@@ -59,12 +63,27 @@ export function ImagesPage() {
+     setBusy(false);
+   };
+ 
++  // 5.13: the workflow is checked in Rust (API format, with {{prompt}} in it).
++  const pickWorkflow = async (f: File | undefined) => {
++    if (!f) return;
++    try {
++      await invoke("comfy_workflow_set", { workflow: await f.text() });
++      setEngines((e) => e && { ...e, comfyWorkflow: true });
++      setMsg("Workflow saved.");
++    } catch (e) {
++      setMsg(errorText(e));
++    }
++  };
++
+   return (
+     <div className="page images-page">
+       <h1>Images</h1>
+       <p className="muted">Describe a picture and Omnex makes it. Choose for each image where it's made.</p>
+       <div className="card">
+         <div className="seg" role="radiogroup" aria-label="Where to generate">
++          <button role="radio" aria-checked={engine === "comfy"} className={engine === "comfy" ? "on" : ""} onClick={() => setEngine("comfy")}>
++            ⌂ ComfyUI {engines && (!engines.comfyReady ? "· not running" : engines.comfyWorkflow ? "· ready" : "· add a workflow")}
++          </button>
+           <button role="radio" aria-checked={engine === "local"} className={engine === "local" ? "on" : ""} onClick={() => setEngine("local")}>
+             ⌂ Local {engines && (engines.localReady ? "· ready" : "· not running")}
+           </button>
+@@ -76,7 +95,16 @@ export function ImagesPage() {
+           </button>
+         </div>
+         <p className="muted small">
+-          {engine === "free" ? (
++          {engine === "comfy" ? (
++            <>
++              Free and private: runs your own ComfyUI workflow on this computer. Put <code>{"{{prompt}}"}</code> in its prompt box, choose Workflow → Export (API), then add the file here. Omnex frees the graphics card first and loads
++              your chat model again afterwards.{" "}
++              <label className="link-btn small">
++                {engines?.comfyWorkflow ? "Replace workflow" : "Add workflow"}
++                <input type="file" accept=".json,application/json" hidden onChange={(e) => void pickWorkflow(e.target.files?.[0])} />
++              </label>
++            </>
++          ) : engine === "free" ? (
+             <>Free, nothing to set up: made by Pollinations, a free online image service (your description goes to it; pictures carry a small mark). Offline mode blocks it; the privacy firewall checks the prompt first.</>
+           ) : engine === "local" ? (
+             <>
+-- 
+2.43.0
+

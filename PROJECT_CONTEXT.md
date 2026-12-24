@@ -2,7 +2,11 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-05: 5.12.0 published on every platform)
+## Resume here (updated 2026-12-24: blueprint patches 0001–0004 on branch overhaul)
+
+**Overhaul blueprint started.** The plan is docs/blueprint/BLUEPRINT.md (Chapter 1 = how to work; Chapter 5 = patches; Chapter 14 = feature order). Patches 0001–0004 are added on branch **overhaul** (not merged into main); after each one, build, cargo test (563 passed at the end) and clippy passed. Nothing was tried live. **Next:** the owner tries them in the app (Chapter 5 "Try these after you apply them": a long home-model answer, a ComfyUI picture, a Kiwix download with pause/resume, Learn two topics), then decides on `git switch main; git merge overhaul`. After that, the next feature without a checkmark in Chapter 14 (patch 0005 = N175 home engine manager), one at a time with a plan and the owner's OK first. The public share-page patch (Downloads\Omnex-Starter-Kit\public-page) still needs a clone of AidenStickel/Omnex and the owner's push.
+
+### Earlier: 5.12.0 published on every platform (2026-12-05)
 
 **5.12.0 "Massive Hotfix Update" is published on every platform**: Windows (installer, .sig, signed portable copy), both Macs (tag run 47534194599, Apple silicon job re-run), Omnex-Mobile.apk 5.12.0+27 and the server kit (tag v5.12.0 → df36e5f). latest.json lists windows-x86_64, darwin-aarch64 and darwin-x86_64. All 317 audit findings handled (291 fixed, 24 partial, 1 needs the owner's phone, 1 deferred); see docs/Omnex_5.12_Massive_Hotfix_Update.pdf. **On main, not released:** 678fe1f makes new chat messages always sort after earlier ones (the cause of the Apple silicon test race); it ships with the next release. **Next:** the owner's open decisions from the 5.12 log entry (USE-33, USE-29, CORE-24, CHAT-27, CHAT-29, CODE-37, CORE-19) and the next update's scope. Cleanup when convenient: the fixer worktrees (.claude/worktrees/agent-*), N:\CodingStuff\omnex-fix-512 (branch fix/5.12, merged) and N:\CodingStuff\omnex-fix-target.
 

@@ -1,0 +1,224 @@
+{
+  "releases": [
+    {
+      "id": "5.13",
+      "name": "Home AI at full strength",
+      "goal": "Every home model works at its real size, starts with one click and gets an honest score.",
+      "exit": "The home model answers with its full context, survives a restart, and has a graded score in Omnex.",
+      "features": [
+        "N174",
+        "N175",
+        "N176",
+        "N177",
+        "N178",
+        "N179"
+      ]
+    },
+    {
+      "id": "5.14",
+      "name": "Create, prove and learn",
+      "goal": "Pictures, coding agents, proof, the Library and the Learn button.",
+      "exit": "A task ends with passing checks, a picture comes from ComfyUI, and the home AI quotes a downloaded archive.",
+      "features": [
+        "N180",
+        "N181",
+        "N182",
+        "N183",
+        "N184",
+        "N185",
+        "N186",
+        "N187",
+        "N188",
+        "N189"
+      ]
+    },
+    {
+      "id": "5.15",
+      "name": "Improve",
+      "goal": "One button that improves the home AI by itself and Omnex with your approval.",
+      "exit": "An overnight run keeps at least one proven change and every change can be undone.",
+      "features": [
+        "N190",
+        "N191",
+        "N192",
+        "N193",
+        "N194"
+      ]
+    },
+    {
+      "id": "6.0",
+      "name": "Platform and intelligence (added items)",
+      "goal": "Search, safe skills, setup and kits. These join the items already planned for 6.0.",
+      "exit": "A new user gets a working home AI without help.",
+      "features": [
+        "N195",
+        "N196",
+        "N197",
+        "N198"
+      ]
+    },
+    {
+      "id": "6.1",
+      "name": "Solid and simple",
+      "goal": "Seven places, smaller files, automatic checks and trust.",
+      "exit": "A clean PC installs a signed Omnex, and every change is tested by itself.",
+      "features": [
+        "N199",
+        "N200",
+        "N201",
+        "N202",
+        "N203",
+        "N204"
+      ]
+    },
+    {
+      "id": "6.3",
+      "name": "Everywhere",
+      "goal": "Your home AI on every device and in every tool.",
+      "exit": "A phone on mobile data gets a home answer.",
+      "features": [
+        "N205",
+        "N206",
+        "N207"
+      ]
+    }
+  ],
+  "features": {
+    "N174": [
+      "Real local requests",
+      "Home models get their full memory, room to answer and a visible thinking trace."
+    ],
+    "N175": [
+      "Home engine manager",
+      "Omnex starts, stops and watches the home AI. You never open a command window."
+    ],
+    "N176": [
+      "Three modes: Code, Images, Game",
+      "One button decides who gets the graphics card."
+    ],
+    "N177": [
+      "Graphics card monitor for every brand",
+      "Correct load, memory and heat for AMD, NVIDIA and Intel."
+    ],
+    "N178": [
+      "Graded benchmark",
+      "A score that tells you which home model is better, and by how much."
+    ],
+    "N179": [
+      "Ollama memory setting",
+      "Ollama models use the context your card can hold."
+    ],
+    "N180": [
+      "ComfyUI pictures",
+      "Better home pictures inside the Images page."
+    ],
+    "N181": [
+      "Code with the home AI",
+      "A switch on the Code page: Cloud or Home."
+    ],
+    "N182": [
+      "Any coding agent (ACP)",
+      "Pi, OpenCode, Gemini CLI and others inside the Code page."
+    ],
+    "N183": [
+      "Proof before done",
+      "A task counts as finished only when its checks pass."
+    ],
+    "N184": [
+      "Plan in the cloud, build at home",
+      "The strong AI writes the plan. The free AI does the typing."
+    ],
+    "N185": [
+      "Router that learns from results",
+      "Each job goes to the cheapest AI that has proved it can do it."
+    ],
+    "N186": [
+      "Library page",
+      "Browse and download the whole Kiwix library, and search two big public lists."
+    ],
+    "N187": [
+      "Your AI reads the library",
+      "Home answers can quote offline Wikipedia, Stack Overflow and code docs."
+    ],
+    "N188": [
+      "Learn button",
+      "Type topics, press one button, and Omnex reads the web and files the pages for your AI."
+    ],
+    "N189": [
+      "Learn from my browsing",
+      "Pages you read become notes your AI can search."
+    ],
+    "N190": [
+      "Improve page",
+      "One button that makes your home AI and Omnex better until you press Stop."
+    ],
+    "N191": [
+      "Improve: settings track",
+      "Finds faster and better engine settings by itself."
+    ],
+    "N192": [
+      "Improve: knowledge track",
+      "Fills the gaps your AI has shown."
+    ],
+    "N193": [
+      "Improve: Omnex code track",
+      "Writes improvements to Omnex and waits for your approval."
+    ],
+    "N194": [
+      "Improve: model training track",
+      "Trains a small add-on for your home model from your own approved work."
+    ],
+    "N195": [
+      "Search everything you own",
+      "One search box for chats, notes, files, learned pages and the library."
+    ],
+    "N196": [
+      "Skills manager 2",
+      "Safer skills, with proof that each one helps."
+    ],
+    "N197": [
+      "Setup wizard",
+      "A new user gets a working home AI in one evening."
+    ],
+    "N198": [
+      "Tool kits and critics",
+      "Ready-made sets for coding, electronics, research and writing."
+    ],
+    "N199": [
+      "Seven places",
+      "38 pages become 7 clear places."
+    ],
+    "N200": [
+      "Smaller files, safer contracts",
+      "Changes stop breaking far-away screens."
+    ],
+    "N201": [
+      "Checks on every change",
+      "GitHub tests each change before it reaches you."
+    ],
+    "N202": [
+      "Speed budgets",
+      "Omnex stays fast while it grows."
+    ],
+    "N203": [
+      "Trust pack",
+      "People can install Omnex without a warning or a doubt."
+    ],
+    "N204": [
+      "Phone you can trust",
+      "Approvals arrive at once, and sign-in is stored safely."
+    ],
+    "N205": [
+      "Omnex as a tool for other AIs",
+      "Claude Code, Pi and others can ask Omnex for notes, library passages and approvals."
+    ],
+    "N206": [
+      "Home AI on every device",
+      "Your phone and laptop use the PC at home."
+    ],
+    "N207": [
+      "Local eyes and voice",
+      "Your home AI can read a screenshot and talk."
+    ]
+  }
+}

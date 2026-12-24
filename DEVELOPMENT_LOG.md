@@ -1,3 +1,16 @@
+## 2026-12-24 — Overhaul blueprint: patches 0001–0004 added on branch overhaul (Claude account 1)
+
+- Owner set up the Omnex Starter Kit and said "Yes, add them". The kit's omnex folder now lives in docs/blueprint (BLUEPRINT.md, PATCHES.md, apply-patches.mjs, merge-roadmap.mjs, roadmap-additions.json, patches/, the PDF). The pi, test and public-page folders were moved out to Downloads\Omnex-Starter-Kit.
+- `node docs/blueprint/apply-patches.mjs --apply --upto N`, one patch at a time on the new branch overhaul (main untouched apart from a STATUS.md snapshot commit, 2d86a91):
+  - 0001 home AI fixes, ComfyUI pictures, share page fix (new comfy.rs): 540 tests passed.
+  - 0002 Improve rules (new improve.rs, no page yet): 550 passed, all 10 improve tests.
+  - 0003 Library page with Kiwix, datasets, archive tools (new library.rs, LibraryPage.tsx; new crate roxmltree 0.20): 559 passed; new ignored test library::tests::real_lists needs OMNEX_LISTS.
+  - 0004 Learn button (new learn.rs): 563 passed, 11 ignored.
+  - After each: npm run build OK (only the old large-chunk notice), clippy --all-targets clean. Counts are 2 above the blueprint's because main has the chat-order fix and its test.
+- Before applying, the patches were scanned: web addresses are the Kiwix catalog and test fixtures; nothing reads keys or launches programs.
+- Not tested: anything live. No real home model (Strata), ComfyUI, Kiwix download or Learn run; the app was not started.
+- Public share-page patch (Downloads\Omnex-Starter-Kit\public-page) is not applied: there's no local clone of the public repo, and the live docs/s.html line 95 still uses s.cut unescaped.
+
 ## 2026-12-05 — 5.12.0 published on every platform; chat-order fix on main (Claude account 1)
 
 - 5.12.0 is live for Windows, both Macs, Omnex-Mobile.apk 5.12.0+27 and the server kit. latest.json lists windows-x86_64, darwin-aarch64 and darwin-x86_64, all signed.
