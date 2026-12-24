@@ -23,6 +23,7 @@ export type Page =
   | "studio"
   | "installs"
   | "aimodels"
+  | "library"
   | "skills"
   | "github"
   | "accounts"

@@ -30,6 +30,7 @@ import { InstallsPage } from "./pages/InstallsPage";
 import { BANNER_PAGES, PageBanner } from "./components/PageBanner";
 import { FeedbackDialog, OPEN_FEEDBACK } from "./components/FeedbackDialog";
 import { AiModelsPage } from "./pages/AiModelsPage";
+import { LibraryPage } from "./pages/LibraryPage";
 import { SkillsStore } from "./components/SkillsStore";
 import { AutomationPage } from "./pages/AutomationPage";
 import { MultiAIPage } from "./pages/MultiAIPage";
@@ -524,6 +525,7 @@ export default function App() {
           {page === "accounts" && <AccountsPage />}
           {page === "installs" && <InstallsPage />}
           {page === "aimodels" && <AiModelsPage />}
+          {page === "library" && <LibraryPage />}
           {page === "skills" && <div className="page installs-page"><SkillsStore /></div>}
           {page === "connections" && <ConnectionsPage />}
           {page === "analytics" && <AnalyticsPage />}

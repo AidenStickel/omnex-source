@@ -94,6 +94,7 @@ export const HUBS: Hub[] = [
       { id: "installs", label: "Apps", icon: "⤓" },
       { id: "aimodels", label: "AI models", icon: "⬢" },
       { id: "skills", label: "AI skills", icon: "✦" },
+      { id: "library", label: "Library", icon: "📚" },
     ],
   },
   // 5.6.10: GitHub & skills left Developer (skills live in Installs → AI skills; GitHub sign-in in Accounts).

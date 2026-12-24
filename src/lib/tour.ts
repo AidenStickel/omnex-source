@@ -272,6 +272,13 @@ export const TOUR: TourStep[] = [
     target: '[role="tab"][aria-selected="true"]',
   },
   {
+    id: "library",
+    title: "Installs: Library",
+    body: "Offline knowledge for you and your home AI. Browse and download the whole Kiwix catalog (Wikipedia, Stack Exchange, code docs, repair guides, books), and search public datasets and archive tools.",
+    page: "library",
+    target: '[role="tab"][aria-selected="true"]',
+  },
+  {
     id: "server",
     title: "Server",
     body: "Your own sync server in one place: install and run Docker and Tailscale from Omnex (no other apps to open), set up the server, the phone link, backups and tracking with alerts. Pick one of five looks in Settings → Appearance.",
