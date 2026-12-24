@@ -91,6 +91,34 @@ pub fn fts_query(q: &str) -> Option<String> {
     if terms.is_empty() { None } else { Some(terms.join(" ")) }
 }
 
+/// Words that say little about what a question is about.
+const FILLER: &[&str] = &[
+    "about", "also", "and", "any", "are", "but", "can", "could", "did", "does", "doing", "for", "from", "had", "has", "have", "how", "into", "its",
+    "just", "like", "more", "most", "not", "now", "only", "other", "please", "should", "some", "tell", "than", "that", "the", "their", "them", "then",
+    "there", "these", "they", "this", "use", "used", "using", "very", "was", "were", "what", "when", "where", "which", "who", "why", "will", "with",
+    "would", "you", "your",
+];
+
+/// 5.14: an FTS5 query that matches any of the question's important words (best matches first by bm25),
+/// for when no page holds every word. Same quoting as `fts_query`, so nothing typed becomes FTS syntax.
+pub fn fts_query_any(q: &str) -> Option<String> {
+    let mut terms: Vec<String> = Vec::new();
+    for t in q.split(|c: char| !c.is_alphanumeric() && c != '\'' && c != '-').map(|t| t.trim_matches(|c: char| c == '\'' || c == '-')) {
+        let t = t.replace('"', "");
+        if t.chars().count() < 3 || FILLER.contains(&t.to_lowercase().as_str()) {
+            continue;
+        }
+        let quoted = format!("\"{t}\"*");
+        if !terms.contains(&quoted) {
+            terms.push(quoted);
+        }
+        if terms.len() == 12 {
+            break;
+        }
+    }
+    if terms.is_empty() { None } else { Some(terms.join(" OR ")) }
+}
+
 impl Db {
     pub fn projects(&self) -> AppResult<Vec<Project>> {
         self.with_conn(|c| {
@@ -467,6 +495,10 @@ mod tests {
         assert_eq!(fts_query("hello world").unwrap(), "\"hello\"* \"world\"*");
         assert_eq!(fts_query("a\" OR 1=1 --").unwrap(), "\"a\"* \"OR\"* \"1\"* \"1\"*");
         assert!(fts_query("  ** ").is_none());
+        // 5.14: the any-word form keeps the same quoting and drops filler words.
+        assert_eq!(fts_query_any("What is a ZIM file, and what does libzim do?").unwrap(), "\"ZIM\"* OR \"file\"* OR \"libzim\"*");
+        assert_eq!(fts_query_any("abc\" NEAR(x y) OR 1=1 --").unwrap(), "\"abc\"* OR \"NEAR\"*");
+        assert!(fts_query_any("what is it?").is_none());
     }
 
     #[test]

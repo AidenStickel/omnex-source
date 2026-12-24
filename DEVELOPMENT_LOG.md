@@ -8,8 +8,17 @@
   - 0004 Learn button (new learn.rs): 563 passed, 11 ignored.
   - After each: npm run build OK (only the old large-chunk notice), clippy --all-targets clean. Counts are 2 above the blueprint's because main has the chat-order fix and its test.
 - Before applying, the patches were scanned: web addresses are the Kiwix catalog and test fixtures; nothing reads keys or launches programs.
-- Not tested: anything live. No real home model (Strata), ComfyUI, Kiwix download or Learn run; the app was not started.
+- Not tested with real engines: no real home model (Strata, llama.cpp, LM Studio chat model) and no real ComfyUI; both were stood in by fakes (below).
 - Public share-page patch (Downloads\Omnex-Starter-Kit\public-page) is not applied: there's no local clone of the public repo, and the live docs/s.html line 95 still uses s.cut unescaped.
+- Live test on a test copy (OMNEX_DATA_DIR, dev server on 1430, CDP 9333). No real chat model is on this PC (LM Studio has only an embedding model), so a fake llama.cpp server (:8080) and a fake ComfyUI (:8188) stood in; scripts kept in the session scratchpad.
+  - 0001 passed: a 2,002-word answer finished; context 65.5k read from meta.n_ctx (n_ctx_train ignored); Thought process panel opens; Thinking Off/Low send enable_thinking:false / reasoning_effort:low; max_tokens 8192, no temperature, include_usage, real token counts. ComfyUI: refuses a missing or non-API workflow; picture saved; unload → prompt → view → free → load, and free + load also after a failed picture; chat works afterwards; Images shows "ComfyUI · ready".
+  - 0003: real ArchWiki (38.3 MB) download paused at 3.0 MB, listed as "Stopped when Omnex closed" after a restart, Resume finished it, SHA-256 matched Kiwix. Offline mode refuses browse, lists and Learn politely.
+  - 0004: Start learning learned 14 pages for 3 topics (6 skipped as already saved).
+- Two bugs found live and fixed on overhaul, test first:
+  - Library showed "1,333 found" but no books: the live catalog now links the .zim itself, and book() only accepted .meta4 links. It now also takes a .zim link and uses the .meta4 beside it (verified live: same address + .meta4 returns the metalink). Test reads_the_catalog_when_it_links_the_zim_itself.
+  - Questions in "Learned from the web" (any project with documents) found nothing: fts_query requires every word ("what", "is", "does"). kb_keyword now falls back to fts_query_any (important words, OR, same quoting) when the every-word search is empty; chat-history search keeps every-word. Tests questions_find_pages_without_every_word and fts_query_is_safe. This predates the patches (4.3.0, d77c376).
+  - After the fixes: npm run build OK; cargo test 565 passed, 11 ignored; clippy clean. The fixes themselves were not re-run live.
+- Found on the way: the PC restarted on 2026-12-15; Docker (sync server) is not running, Tailscale can't reach its coordination server, and the installed Omnex is closed, so the Mac and phone are not syncing.
 
 ## 2026-12-05 — 5.12.0 published on every platform; chat-order fix on main (Claude account 1)
 

@@ -127,10 +127,18 @@ fn book(e: roxmltree::Node, base: &reqwest::Url) -> Option<Book> {
             b.icon = u.to_string();
         }
         // The catalog marks some .meta4 links as application/x-zim, so the ending decides.
-        if rel.starts_with("http://opds-spec.org/acquisition") && (ty.contains("zim") || ty.contains("metalink")) && kiwix_host(&u) && u.path().ends_with(".meta4") {
+        // 5.14: the live catalog now links the .zim itself; its .meta4 (size, SHA-256, mirrors) sits beside it.
+        if rel.starts_with("http://opds-spec.org/acquisition") && (ty.contains("zim") || ty.contains("metalink")) && kiwix_host(&u) {
+            let meta4 = if u.path().ends_with(".meta4") {
+                u
+            } else if u.path().ends_with(".zim") && u.query().is_none() && u.fragment().is_none() {
+                reqwest::Url::parse(&format!("{u}.meta4")).ok()?
+            } else {
+                continue;
+            };
             b.bytes = l.attribute("length").and_then(|s| s.parse().ok()).unwrap_or(b.bytes);
-            b.file = u.path().rsplit('/').next().and_then(|f| f.strip_suffix(".meta4")).and_then(safe_file)?;
-            b.meta4 = u.to_string();
+            b.file = meta4.path().rsplit('/').next().and_then(|f| f.strip_suffix(".meta4")).and_then(safe_file)?;
+            b.meta4 = meta4.to_string();
         }
     }
     (!b.id.is_empty() && !b.title.is_empty() && !b.meta4.is_empty()).then_some(b)
@@ -664,6 +672,27 @@ mod tests {
         assert_eq!(b.icon, "https://opds.library.kiwix.org/catalog/v2/illustration/abc-1/?size=48");
         assert!(browse_url("", "eng&x=1", "", 0).is_err());
         assert!(parse_page("<feed", &u).is_err());
+    }
+
+    /// The live catalog (checked 2026-12-24) links the .zim itself, not its .meta4. Kiwix serves the
+    /// .meta4 (size, SHA-256, mirrors) at the same address plus ".meta4".
+    #[test]
+    fn reads_the_catalog_when_it_links_the_zim_itself() {
+        let feed = r#"<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:dc="http://purl.org/dc/terms/"><totalResults>1</totalResults><startIndex>0</startIndex>
+          <entry><id>urn:uuid:fbfdc6a7-8d63-f6c8-7580-f6a6faf3b1dd</id><title>ArchWiki</title><summary>Arch Linux documentation</summary><language>eng</language>
+            <name>archlinux_en_all</name><flavour>maxi</flavour><category></category><tags>Linux distro;archlinux;_ftindex:yes</tags>
+            <link type="text/html" href="https://browse.library.kiwix.org/content/archlinux_en_all_maxi_2026-10" />
+            <link rel="http://opds-spec.org/acquisition/open-access" type="application/x-zim" href="https://lb.download.kiwix.org/zim/other/archlinux_en_all_maxi_2026-10.zim" length="38311014" /></entry>
+          <entry><id>urn:uuid:evil</id><title>Evil</title><link rel="http://opds-spec.org/acquisition/open-access" type="application/x-zim" href="https://kiwix.org.evil.com/x.zim" length="1"/></entry>
+          <entry><id>urn:uuid:odd</id><title>Odd name</title><link rel="http://opds-spec.org/acquisition/open-access" type="application/x-zim" href="https://download.kiwix.org/zim/a..b.zim" length="1"/></entry>
+        </feed>"#;
+        let u = browse_url("archlinux", "", "", 0).unwrap();
+        let p = parse_page(feed, &u).unwrap();
+        assert_eq!(p.items.len(), 1, "only the kiwix.org entry with a safe name is kept");
+        let b = &p.items[0];
+        assert_eq!(b.file, "archlinux_en_all_maxi_2026-10.zim");
+        assert_eq!(b.meta4, "https://lb.download.kiwix.org/zim/other/archlinux_en_all_maxi_2026-10.zim.meta4");
+        assert_eq!(b.bytes, 38_311_014);
     }
 
     #[test]

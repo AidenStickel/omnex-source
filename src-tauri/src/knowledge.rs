@@ -162,7 +162,19 @@ impl Db {
 
     /// Keyword search (BM25) over a project's document chunks.
     pub fn kb_keyword(&self, project_id: &str, query: &str, k: i64) -> AppResult<Vec<ChunkHit>> {
+        // Every word first; if no page holds them all, any of the question's important words (5.14).
         let Some(q) = crate::projects::fts_query(query) else { return Ok(vec![]) };
+        let hits = self.kb_match(project_id, &q, k)?;
+        if !hits.is_empty() {
+            return Ok(hits);
+        }
+        match crate::projects::fts_query_any(query) {
+            Some(any) if any != q => self.kb_match(project_id, &any, k),
+            _ => Ok(hits),
+        }
+    }
+
+    fn kb_match(&self, project_id: &str, q: &str, k: i64) -> AppResult<Vec<ChunkHit>> {
         self.with_conn(|c| {
             let mut st = c.prepare(
                 "SELECT k.id, d.id, d.name, k.idx, k.content, bm25(doc_chunks_fts)
@@ -474,6 +486,20 @@ mod tests {
         let fused = fuse(vec![h(1), h(2)], vec![h(2), h(3)], 10);
         assert_eq!(fused[0].chunk_id, 2);
         assert_eq!(fused[0].matched_by, "both");
+    }
+
+    /// A whole question finds pages that hold its important words, even when no page holds every word
+    /// ("what", "is", "does"). Found live with Learn's pages on 2026-12-24.
+    #[test]
+    fn questions_find_pages_without_every_word() {
+        let db = Db::open_in_memory().unwrap();
+        let p = db.project_create("Learned").unwrap();
+        db.document_add(&p.id, "Libzim - openZIM", "https://openzim.org/wiki/Libzim", "Libzim is the reference library for reading and writing ZIM archives.").unwrap();
+        db.document_add(&p.id, "Tauri", "https://v2.tauri.app/", "Tauri builds small desktop apps with a web front end.").unwrap();
+        let hits = db.kb_keyword(&p.id, "What is a ZIM file, and what does libzim do?", 3).unwrap();
+        assert_eq!(hits.first().map(|h| h.document_name.as_str()), Some("Libzim - openZIM"), "{hits:?}");
+        assert!(db.kb_keyword(&p.id, "What is a banana, and how do I peel it?", 3).unwrap().is_empty(), "no important word matches");
+        assert_eq!(db.kb_keyword(&p.id, "libzim archives", 3).unwrap().len(), 1, "an exact match still wins alone");
     }
 
     #[test]
