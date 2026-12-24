@@ -63,6 +63,8 @@ mod guards;
 mod resume;
 mod comfy;
 mod images;
+#[allow(dead_code)] // 5.15: rules for the Improve page; the page and loop call these
+mod improve;
 mod speech;
 mod workflows;
 mod research;
