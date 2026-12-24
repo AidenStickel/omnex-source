@@ -13,10 +13,12 @@ type Choice = { id: string; label: string; count: number | null };
 type Job = { id: string; title: string; file: string; meta4: string; status: string; done: number; total: number; detail: string };
 type Shelf = { folder: string; free: number | null; owned: { file: string; bytes: number }[]; jobs: Job[] };
 type Link = { section: string; name: string; text: string; url: string; stale: boolean };
-type Tab = "kiwix" | "datasets" | "tools" | "mine";
+type Tab = "kiwix" | "learn" | "datasets" | "tools" | "mine";
+type Learning = { running: boolean; topics: string; topic: string; added: number; skipped: number; pages: number; note: string };
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "kiwix", label: "Offline library" },
+  { id: "learn", label: "Learn from the web" },
   { id: "datasets", label: "Datasets" },
   { id: "tools", label: "Archive tools" },
   { id: "mine", label: "On this PC" },
@@ -49,6 +51,42 @@ function Cover(props: { book: Book }) {
     };
   }, [props.book.icon]);
   return src ? <img src={src} alt="" width={34} height={34} style={{ borderRadius: 8 }} /> : <StoreTile label={props.book.title[0] ?? "?"} />;
+}
+
+/** One button: Omnex reads the web about your topics and files the pages where your AI can search them. */
+function LearnPanel() {
+  const [st, setSt] = useState<Learning | null>(null);
+  const [topics, setTopics] = useState("");
+  const [error, setError] = useState("");
+  const load = useCallback((first = false) => invoke<Learning>("learn_status").then((s) => { setSt(s); if (first) setTopics(s.topics); }).catch((e) => setError(errorText(e))), []);
+  useEffect(() => void load(true), [load]);
+  const running = st?.running ?? false;
+  useEffect(() => {
+    if (!running) return;
+    const t = setInterval(() => void load(), 1500);
+    return () => clearInterval(t);
+  }, [running, load]);
+  const press = async () => {
+    setError("");
+    try {
+      if (running) await invoke("learn_stop");
+      else await invoke("learn_start", { topicsText: topics });
+    } catch (e) {
+      setError(errorText(e));
+    }
+    await load();
+  };
+  return (
+    <div style={{ margin: "14px 0" }}>
+      <p className="muted small">Omnex searches the web for each topic, reads the best pages and saves the text with its link. Ask about it in the project “Learned from the web”. Private details are removed, and banks, health and blocked sites are skipped.</p>
+      <textarea className="input" rows={6} style={{ width: "100%" }} aria-label="Topics to learn" placeholder={"One topic per line, for example:\nTauri 2 commands and events\nPhaser 4 platformer basics"} value={topics} disabled={running} onChange={(e) => setTopics(e.target.value)} />
+      <div className="row" style={{ gap: 12, marginTop: 10 }}>
+        <button className={`btn ${running ? "" : "btn-primary"}`} onClick={() => void press()}>{running ? "Stop" : "Start learning"}</button>
+        <span className="muted small" aria-live="polite">{running ? `Reading about ${st?.topic || "your topics"}… ${st?.added ?? 0} new` : `${st?.pages ?? 0} pages learned${st?.added ? `, ${st.added} new` : ""}`}</span>
+      </div>
+      {(error || st?.note) && <p className="error small" role="alert">{error || st?.note}</p>}
+    </div>
+  );
 }
 
 export function LibraryPage() {
@@ -146,7 +184,9 @@ export function LibraryPage() {
       </div>
       {error && <p className="error small" role="alert">{error}</p>}
 
-      {tab !== "mine" && (
+      {tab === "learn" && <LearnPanel />}
+
+      {tab !== "mine" && tab !== "learn" && (
         <div className="row" style={{ flexWrap: "wrap", gap: 8, margin: "12px 0" }}>
           <input className="input grow" type="search" placeholder={tab === "kiwix" ? "Search Wikipedia, Stack Overflow, Arduino, first aid…" : "Search this list"} value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search the library" />
           {tab === "kiwix" ? (
