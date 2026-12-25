@@ -7,6 +7,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { PageHero, StoreCard, StoreTile } from "../components/Store";
 import { errorText } from "../lib/api";
 import { readerLine, type ReaderStatus } from "../lib/library";
+import { learnLine, refreshLine, type Learning } from "../lib/learn";
+import { Switch } from "../components/server/common";
 
 type Book = { id: string; title: string; summary: string; languages: string[]; name: string; flavour: string; category: string; articles: number; media: number; publisher: string; issued: string; bytes: number; meta4: string; file: string; icon: string; searchable: boolean };
 type Catalog = { total: number; start: number; items: Book[] };
@@ -15,7 +17,6 @@ type Job = { id: string; title: string; file: string; meta4: string; status: str
 type Shelf = { folder: string; free: number | null; owned: { file: string; bytes: number }[]; jobs: Job[] };
 type Link = { section: string; name: string; text: string; url: string; stale: boolean };
 type Tab = "kiwix" | "learn" | "datasets" | "tools" | "mine";
-type Learning = { running: boolean; topics: string; topic: string; added: number; skipped: number; pages: number; note: string };
 
 const TABS: { id: Tab; label: string }[] = [
   { id: "kiwix", label: "Offline library" },
@@ -67,23 +68,30 @@ function LearnPanel() {
     const t = setInterval(() => void load(), 1500);
     return () => clearInterval(t);
   }, [running, load]);
-  const press = async () => {
+  const act = async (f: () => Promise<unknown>) => {
     setError("");
     try {
-      if (running) await invoke("learn_stop");
-      else await invoke("learn_start", { topicsText: topics });
+      await f();
     } catch (e) {
       setError(errorText(e));
     }
     await load();
   };
+  const press = () => act(() => (running ? invoke("learn_stop") : invoke("learn_start", { topicsText: topics })));
+  const option = (o: { anyChat?: boolean; weekly?: boolean }) => act(() => invoke("learn_options", o));
   return (
     <div style={{ margin: "14px 0" }}>
-      <p className="muted small">Omnex searches the web for each topic, reads the best pages and saves the text with its link. Ask about it in the project “Learned from the web”. Private details are removed, and banks, health and blocked sites are skipped.</p>
+      <p className="muted small">Omnex searches the web for each topic, reads the best pages in full and saves the text with its link. Ask about it in the project “Learned from the web”, and answers link the pages they used. Private details are removed, and banks, health and blocked sites are skipped.</p>
       <textarea className="input" rows={6} style={{ width: "100%" }} aria-label="Topics to learn" placeholder={"One topic per line, for example:\nTauri 2 commands and events\nPhaser 4 platformer basics"} value={topics} disabled={running} onChange={(e) => setTopics(e.target.value)} />
       <div className="row" style={{ gap: 12, marginTop: 10 }}>
         <button className={`btn ${running ? "" : "btn-primary"}`} onClick={() => void press()}>{running ? "Stop" : "Start learning"}</button>
-        <span className="muted small" aria-live="polite">{running ? `Reading about ${st?.topic || "your topics"}… ${st?.added ?? 0} new` : `${st?.pages ?? 0} pages learned${st?.added ? `, ${st.added} new` : ""}`}</span>
+        <span className="muted small" aria-live="polite">{learnLine(st)}</span>
+        {!running && (st?.pages ?? 0) > 0 && <button className="btn" onClick={() => void act(() => invoke("learn_refresh"))}>Refresh now</button>}
+      </div>
+      <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
+        <Switch on={!!st?.anyChat} disabled={!st} onChange={(v) => void option({ anyChat: v })} label="Let every chat use learned pages (a few parts per answer, with their links)" />
+        <Switch on={!!st?.weekly} disabled={!st} onChange={(v) => void option({ weekly: v })} label="Refresh every week: read the topics again and remove pages whose sites say they are gone" />
+        <span className="muted small">{refreshLine(st)}</span>
       </div>
       {(error || st?.note) && <p className="error small" role="alert">{error || st?.note}</p>}
     </div>
