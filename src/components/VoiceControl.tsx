@@ -9,7 +9,7 @@ import { ACTIONS } from "../lib/voice/commands";
 import { catalogHelp } from "../lib/voice/catalog";
 import { VoiceController, type VoiceUi } from "../lib/voice/controller";
 import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
-import { VOICE_LISTEN } from "../lib/voice/events";
+import { VOICE_LISTEN, VOICE_PAGE_SHEET_KEY } from "../lib/voice/events";
 import { serverChain } from "../lib/voice/library";
 import { rememberEditable } from "../lib/voice/registry";
 import { startPhoneVoice } from "../lib/voice/phoneBridge";
@@ -165,7 +165,11 @@ export function VoiceControl(props: { page: string }) {
       } else if (e.key === "Escape" && (ctl.ui.panel || ["command", "working", "confirm", "slot", "speaking"].includes(ctl.ui.phase))) ctl.escape();
     };
     const focus = (e: FocusEvent) => rememberEditable(e.target);
-    const go = () => (prefsRef.current?.enabled ? void ctl.listen() : window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "settings" })));
+    const go = () => {
+      if (prefsRef.current?.enabled) return void ctl.listen();
+      sessionStorage.setItem(VOICE_PAGE_SHEET_KEY, "listening");
+      window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "voicecontrol" }));
+    };
     window.addEventListener("keydown", key, true);
     window.addEventListener("focusin", focus);
     window.addEventListener(VOICE_LISTEN, go);

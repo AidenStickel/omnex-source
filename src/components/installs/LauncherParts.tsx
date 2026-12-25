@@ -50,16 +50,8 @@ export function TextBar(props: { pct: number; width?: number }) {
 
 // ---------- home ----------
 
-export function Tile(props: { icon: string; title: string; sub: string; active?: boolean; badge?: string; onOpen: () => void }) {
-  return (
-    <button className={`ins-tile ${props.active ? "on" : ""}`} onClick={props.onOpen} aria-label={`${props.title}: ${props.sub}`}>
-      <span className="ins-tile-ico" aria-hidden>{props.icon}</span>
-      <strong>{props.title}</strong>
-      <span className="muted small">{props.sub}</span>
-      {props.badge && <span className="ins-tile-badge">{props.badge}</span>}
-    </button>
-  );
-}
+/** The category tile is the shared Launcher tile (also used by the Voice page). */
+export { LauncherTile as Tile } from "../launcher/Launcher";
 
 /** Dock names stay short (Concept 2): "Voice lab", "Docker". */
 export function shortName(name: string): string {

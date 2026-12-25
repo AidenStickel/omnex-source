@@ -65,6 +65,7 @@ const AnalyticsPage = onOpen(() => import("./pages/AnalyticsPage"), "AnalyticsPa
 const LocalModelsPage = onOpen(() => import("./pages/LocalModelsPage"), "LocalModelsPage");
 const StudioPage = onOpen(() => import("./pages/StudioPage"), "StudioPage");
 const InstallsPage = onOpen(() => import("./pages/InstallsPage"), "InstallsPage");
+const VoicePage = onOpen(() => import("./pages/VoicePage"), "VoicePage");
 const AiModelsPage = onOpen(() => import("./pages/AiModelsPage"), "AiModelsPage");
 const LibraryPage = onOpen(() => import("./pages/LibraryPage"), "LibraryPage");
 const ImprovePage = onOpen(() => import("./pages/ImprovePage"), "ImprovePage");
@@ -642,6 +643,7 @@ export default function App() {
           {page === "slack" && <SlackPage />}
           {page === "inbox" && <InboxPage />}
           {page === "voice" && <VoiceStudioPage />}
+          {page === "voicecontrol" && <VoicePage />}
           {page === "roadmap" && <RoadmapPage version={version} />}
           {page === "profile" && <ProfilePage />}
           {page === "server" && <ServerPage version={version} />}

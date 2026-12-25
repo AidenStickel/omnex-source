@@ -186,7 +186,7 @@ export function chooseEngines(p: VoicePrefs, env: EngineEnv): Engines {
       understanding = { engine: "local", model: p.localModel || "auto" };
       if (env.offline && p.understanding === "cloud") notes.push("Offline mode is on, so a local AI understands requests.");
     } else if (p.cloudModel) understanding = { engine: "cloud", model: p.cloudModel };
-    else notes.push("Pick a cloud AI for understanding in Settings → General → Voice control. Until then only the built-in commands work.");
+    else notes.push("Pick a cloud AI for understanding on the Voice page (Listening). Until then only the built-in commands work.");
   }
 
   let speaking: Engines["speaking"] = p.speaking;
@@ -196,7 +196,7 @@ export function chooseEngines(p: VoicePrefs, env: EngineEnv): Engines {
   }
   if (p.speaking === "natural" && !env.naturalVoice) {
     speaking = "local";
-    notes.push("The natural voice isn't set up yet, so this computer's voices speak. Get it in Installs → “Natural voice” (free), or pick its folder in Settings → General → Voice control.");
+    notes.push("The natural voice isn't set up yet, so this computer's voices speak. Get it in Installs → “Natural voice” (free), or pick its folder on the Voice page (Voices).");
   }
   if (p.speaking === "cloud") {
     const hasKey = p.cloudVoice === "openai" ? env.openaiKey : env.elevenlabsKey;

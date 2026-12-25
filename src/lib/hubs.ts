@@ -50,6 +50,8 @@ export const HUBS: Hub[] = [
   },
   // 5.8.4 (N127): notes that sync live to every device.
   { id: "notes", label: "Notes", icon: "🗒" },
+  // Voice page (Concept 3 "Launcher"): everything about voice control in one place.
+  { id: "voicecontrol", label: "Voice", icon: "🎤" },
   // 5.7: ElevenLabs Voice Studio.
   { id: "voice", label: "Voice Studio", icon: "🎙" },
   {

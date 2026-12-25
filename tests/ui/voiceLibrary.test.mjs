@@ -289,7 +289,8 @@ test("older voice and app phrases keep their meaning", () => {
   assert.notEqual(cmd("use the dark theme")?.action, "voice_library");
   assert.notEqual(cmd("switch to the code page")?.action, "voice_library");
   assert.equal(cmd("next song").action, "media");
-  assert.equal(cmd("open voice settings").args.page, "settings");
+  // The voice settings moved from Settings to the Voice page; the phrase still opens them.
+  assert.equal(cmd("open voice settings").args.page, "voicecontrol");
 });
 
 test("fuzzy voice matching on names, styles and accents", () => {
