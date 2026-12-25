@@ -203,6 +203,11 @@ void main() {
     expect(isWorking({'status': 'waiting'}), isFalse);
     expect(agentName('codex'), 'Codex');
     expect(agentName(null), 'Claude Code');
+    // ACP sessions say which agent, not "Claude Code" (phone voice update).
+    expect(agentName('acp:opencode'), 'Opencode');
+    rememberAcp({'agents': [{'id': 'acp:opencode', 'name': 'OpenCode'}, {'id': 'acp:pi', 'name': 'Pi'}]});
+    expect(agentName('acp:opencode'), 'OpenCode');
+    expect(agentName('acp:pi'), 'Pi');
     expect(checksText({'pass': 2, 'fail': 1, 'pending': 0}), '2 passed · 1 failed');
     expect(checksText({}), 'No checks yet');
     expect(durationText(42_000), '42s');
