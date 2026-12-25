@@ -77,6 +77,7 @@ mod evals; // N191: graded questions for Improve; N178: the graded benchmark
 mod speech;
 mod voice;
 mod voice_tts;
+mod voice_studio; // Voice Studio (local): projects, takes, new voices, effects, export
 mod pc;
 mod workflows;
 mod research;
@@ -440,6 +441,12 @@ pub fn run() {
             server::backups::server_backups, server::backups::server_backup_now, server::backups::server_backup_schedule,
             server::backups::server_backup_open, server::backups::server_selfhost_pick, server::backups::server_backup_copy_pick,
             server::tracking::server_tracking, server::tracking::server_tracking_set, server::tracking::server_incidents_clear,
+            // Voice Studio (local)
+            voice_studio::vs_info, voice_studio::vs_set_root, voice_studio::vs_projects, voice_studio::vs_project_load, voice_studio::vs_project_save,
+            voice_studio::vs_project_slug, voice_studio::vs_project_trash, voice_studio::vs_take, voice_studio::vs_take_import, voice_studio::vs_audio,
+            voice_studio::vs_preview_fx, voice_studio::vs_preview_design, voice_studio::vs_check_recording, voice_studio::vs_make_voice,
+            voice_studio::vs_library_voices, voice_studio::vs_lines_library, voice_studio::vs_transcribe, voice_studio::vs_ai, voice_studio::vs_pick_folder,
+            voice_studio::vs_pick_file, voice_studio::vs_read_script, voice_studio::vs_open_folder, voice_studio::vs_export, voice_studio::vs_godot_check,
         ])
         .build(tauri::generate_context!());
     // 5.12 (CORE-04): a setup error shows a message instead of the process disappearing.

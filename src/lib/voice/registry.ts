@@ -14,6 +14,7 @@ import { calculate, convertUnits, formatDuration, parseDuration } from "./everyd
 import { INSTALLS_OPEN_KEY, OPEN_PALETTE, VOICE_CHAT, type VoiceChatOp } from "./events";
 import type { Macro } from "./smart";
 import { bestMatch } from "./text";
+import { STUDIO_REQUEST_EVENT, STUDIO_REQUEST_KEY, studioRequest } from "./studioCommands";
 
 export interface RunCtx {
   page: string;
@@ -562,6 +563,17 @@ const HANDLERS: Record<string, Handler> = {
   async pc_raw(a) {
     const args = JSON.parse(str(a.args) || "{}") as Record<string, unknown>;
     return pc(str(a.kind), args, true);
+  },
+  // Voice Studio: the page picks the request up (now, or when it opens). "read" brings the last answer along.
+  async voice_studio(a, ctx) {
+    const req = studioRequest(a);
+    if (!req) return { say: "Opened Voice Studio." };
+    const text = req.op === "read" ? await lastAnswer() : "";
+    if (req.op === "read" && !text.trim()) return { say: "There's no answer to read yet." };
+    sessionStorage.setItem(STUDIO_REQUEST_KEY, JSON.stringify({ ...req, text, at: Date.now() }));
+    await toPage(ctx.page, "voice");
+    window.dispatchEvent(new CustomEvent(STUDIO_REQUEST_EVENT));
+    return { say: req.op === "read" ? "Reading it in Voice Studio." : req.op === "lines" ? `Writing ${req.count} lines for ${req.character || "your character"} in Voice Studio.` : "Done in Voice Studio." };
   },
 };
 

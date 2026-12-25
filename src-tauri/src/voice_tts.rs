@@ -242,6 +242,11 @@ fn find(db: &Db, picked: Option<String>) -> NaturalStatus {
     first.unwrap_or_default()
 }
 
+/// Voice Studio: the program and voices found in the saved folders (nothing is remembered).
+pub(crate) fn status(db: &Db) -> NaturalStatus {
+    find(db, None)
+}
+
 /// What's there: the program and the voices, in the picked folder (or the saved one).
 #[tauri::command]
 pub async fn natural_voice_status(app: AppHandle, root: Option<String>) -> AppResult<NaturalStatus> {

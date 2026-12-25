@@ -9,6 +9,7 @@ import { palettePages } from "../hubs.ts";
 import { matchCatalog } from "./catalog.ts";
 import { calculate, numberWordsToDigits } from "./everyday.ts";
 import { cleanTranscript, fitScore, normalize, similarity } from "./text.ts";
+import { describeStudio } from "./studioCommands.ts";
 
 export type ParamType = "text" | "page" | "theme" | "bool" | "direction" | "enum";
 export interface ParamDef {
@@ -92,6 +93,8 @@ export const ACTIONS: ActionDef[] = [
     { id: "macro_rename", describe: "Rename the custom command you just made.", params: [text("phrase", "new phrase")], risk: "safe", examples: ["call it focus instead"] },
     { id: "macro_list", describe: "List your custom commands.", params: [], risk: "safe", examples: ["list my custom commands"] },
     { id: "macro_delete", describe: "Forget a custom command (asks first).", params: [text("phrase", "its phrase")], risk: "confirm", examples: ["forget the command work mode"] },
+    // Voice Studio (studioCommands.ts has the phrasings and the request the page reads).
+    { id: "voice_studio", describe: "Voice Studio: read the last answer in a voice, write lines for a character with the local AI, design a voice, voice the whole script, or export lines.", params: [choice("op", ["read", "lines", "design", "batch", "export"], "what to do"), text("voice", "voice name or style", false), text("count", "how many lines", false), text("character", "character name", false), text("about", "what the lines are about", false), text("description", "the new voice in words", false), text("target", "godot or folder", false)], risk: "safe", examples: ["read this in the storyteller voice", "make 5 lines for my shopkeeper"] },
   ]),
   ...group("Settings", [
     { id: "set_theme", describe: "Switch the look: dark (Carbon Pro) or light.", params: [{ name: "theme", type: "theme", required: true, describe: "dark or light" }], risk: "safe", examples: ["dark mode", "switch to light mode"] },
@@ -652,6 +655,7 @@ export function describeStep(st: Step): string {
     case "windows_settings": return `Open Windows Settings → ${SETTINGS_LABEL[String(a.page)] ?? cap(String(a.page))}`;
     case "screenshot": return "Take a screenshot (saved in the Omnex data folder)";
     case "power": return ({ lock: "Lock the computer", sleep: "Put the computer to sleep", restart: "Restart the computer", shutdown: "Shut down the computer" } as Record<string, string>)[String(a.op)] ?? "Power";
+    case "voice_studio": return describeStudio(a);
     default: return `Unknown action ${st.action}`;
   }
 }

@@ -5,6 +5,7 @@
 // Every entry's example must match that entry (tests/ui/voiceSmart.test.mjs checks it), and help lists them all.
 import type { ArgValue, Step } from "./commands.ts";
 import { calculate, convertUnits, parseDuration } from "./everyday.ts";
+import { STUDIO_CATALOG } from "./studioCommands.ts";
 
 type Slots = Record<string, string>;
 export interface CatalogEntry {
@@ -172,6 +173,8 @@ export const CATALOG: CatalogEntry[] = [
   E("Computer", "Snap the window left or right (asks first)", "snap this window left", ["snap [this|the] [window] {side}"], (s) => (s.side === "left" || s.side === "right" ? keys(`win+${s.side}`) : null)),
   E("Computer", "Switch windows (asks first)", "switch windows", ["(switch|flip) (windows|between windows)", "alt tab"], () => keys("alt+tab")),
   E("Computer", "Control Panel", "open control panel", ["(open|show) [the] control panel"], () => st("open_app", { name: "control panel" })),
+  // ---- Voice Studio (studioCommands.ts) ----
+  ...STUDIO_CATALOG,
 ];
 
 // ---------- the pattern compiler ----------
