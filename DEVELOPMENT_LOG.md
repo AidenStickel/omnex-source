@@ -1,3 +1,17 @@
+## 2026-12-25 — Chapter 14 done on overhaul; voice system rebuilt (Claude account 1)
+
+**Chapter 14 goal met** (docs/blueprint/AUTO.md rules): every item except N194 and N203 is ticked (23) or listed in docs/blueprint/QUESTIONS.md with a reason (10: N182, N187, N189, N190, N191, N197, N200, N204, N205, N206). Each merge into **overhaul** passed `npm run build`, `node --test tests/ui`, `cargo test` and `cargo clippy --all-targets` (latest 1f70c71: 1,142 Rust, 502 UI). Nothing pushed, published or merged to main.
+
+**Also merged on overhaul (owner requests):** voice control (204+ commands, free/local, PC control), Justin Brett Orpheus voice (real time on the RX 6600), 10 character voices, Voice Library, Voice Studio, "update voice commands" (now unlimited, own SQLite tables), custom commands + self-made commands, Voice control 3 (Parakeet + whisper hearing, never stuck, ask again, memory, close fix, scorecard), voice quality (voice lab :8095: tone, reply cache, pronunciation list), model slots (7 per-task model slots with recommendations), portable brain (model-free memory/rules/skills pack, switch with tests, encrypted export), the Voice page and Installs page (both Concept "Launcher"), phone "Hey Omnex" APK (test build at G:\OmnexWork\apk), Installs voice tools.
+
+**Fixes found live:** every window.confirm was skipped (Tauri's async confirm; askYes + dialog:allow-message); 177 learned commands hit the 16 KB setting cap; STATUS_STACK_OVERFLOW at start (8 MB main-thread stack on MSVC); the voice gate misheard "Omnex"; lib.rs command list moved to handlers.rs (N200 size limit).
+
+**PC crash 2026-12-24 20:13:** bug check 0x1A MEMORY_MANAGEMENT with five builders compiling; builds now use at most 3 jobs and per-builder target folders. After the restart the nonpaged-pool leak cleared and Docker/Tailscale started again (sync not re-checked).
+
+**Security note for the owner:** HKCU\Software\Microsoft\Edge\Extensions\llbjbkhnmlidjebalopleeepgdfgcpec loads a cracked IDM Edge add-on from %TEMP%; the owner was told and decides.
+
+**Running/paused:** phone 9.5 builder (offline phone commands, owner-trained wake word, phone-app control, streamed replies, arm64 APK) resumed after the PC work finished. Test copy (port 1440, G:\OmnexWork\testcopies\voice, own data) on 1f70c71.
+
 ## 2026-12-24 — Overhaul blueprint: patches 0001–0004 added on branch overhaul (Claude account 1)
 
 - Owner set up the Omnex Starter Kit and said "Yes, add them". The kit's omnex folder now lives in docs/blueprint (BLUEPRINT.md, PATCHES.md, apply-patches.mjs, merge-roadmap.mjs, roadmap-additions.json, patches/, the PDF). The pi, test and public-page folders were moved out to Downloads\Omnex-Starter-Kit.
