@@ -61,6 +61,17 @@ struct Bus {
 
 static BUS: LazyLock<Mutex<Bus>> = LazyLock::new(|| Mutex::new(Bus::default()));
 
+// ---------- N202: speed budgets ----------
+// Omnex stays fast while it grows. Settings → About compares every start and page change with these, and
+// the tests hold the database to the page budget with 50,000 messages (a slower build fails the check).
+
+/// The window draws its first screen within 1.5 s of launch (release builds).
+pub const BUDGET_WINDOW_MS: i64 = 1_500;
+/// A page change draws within 100 ms.
+pub const BUDGET_PAGE_MS: i64 = 100;
+/// Omnex uses under 400 MB of memory when idle.
+pub const BUDGET_IDLE_MEMORY_MB: f64 = 400.0;
+
 /// Registers (or renames) a source so it shows in Data health even before its first reading.
 pub fn source(id: &str, label: &str, ai: &str, expected_ms: i64) {
     if let Ok(mut b) = BUS.lock() {
@@ -423,6 +434,70 @@ mod tests {
         s.last_error = Some("boom".into());
         s.error_at = Some(96_000);
         assert_eq!(status_of(&s, 100_000), "error");
+    }
+
+    #[test]
+    fn budgets_are_the_n202_targets() {
+        assert_eq!(BUDGET_WINDOW_MS, 1_500);
+        assert_eq!(BUDGET_PAGE_MS, 100);
+        assert_eq!(BUDGET_IDLE_MEMORY_MB, 400.0);
+        assert_eq!(crate::channels::BUDGET_START_MS, BUDGET_WINDOW_MS, "Settings → About shows the same budgets");
+        assert_eq!(crate::channels::BUDGET_MEMORY_MB, BUDGET_IDLE_MEMORY_MB);
+    }
+
+    /// The fastest of three tries, so one busy moment on the test machine doesn't count.
+    fn fastest<T>(mut f: impl FnMut() -> T) -> (u128, T) {
+        let mut best = (u128::MAX, None);
+        for _ in 0..3 {
+            let t = std::time::Instant::now();
+            let v = f();
+            let ms = t.elapsed().as_millis();
+            if ms < best.0 { best = (ms, Some(v)); }
+        }
+        (best.0, best.1.unwrap())
+    }
+
+    #[test]
+    fn fifty_thousand_messages_stay_within_the_page_budget() {
+        // N202: 500 chats of 100 messages each, written the way an import writes them, in a database file.
+        let dir = std::env::temp_dir().join(format!("omnex-speed-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let db = Db::open(&dir).unwrap();
+        let convs: Vec<crate::portability::ImportedConversation> = (0..500)
+            .map(|c| crate::portability::ImportedConversation {
+                source: format!("speed:{c}"),
+                title: format!("Chat {c}"),
+                created_at: 1_700_000_000_000 + c as i64 * 1_000,
+                messages: (0..100)
+                    .map(|m| crate::portability::ImportedMessage {
+                        role: if m % 2 == 0 { "user".into() } else { "assistant".into() },
+                        text: format!("Message {m} of chat {c}: the quick brown fox number {} jumps over the lazy dog.", c * 100 + m),
+                        created_at: 1_700_000_000_000 + c as i64 * 1_000 + m as i64,
+                        model: None,
+                    })
+                    .collect(),
+            })
+            .collect();
+        let r = db.import_conversations("default", "Speed", &convs).unwrap();
+        assert_eq!(r.messages, 50_000);
+        let budget = BUDGET_PAGE_MS as u128;
+        // Opening Chat: the chat list with message counts, then the newest chat.
+        let (ms, list) = fastest(|| db.conversations().unwrap());
+        assert_eq!(list.len(), 500);
+        eprintln!("N202 speed: chat list {ms} ms");
+        assert!(ms <= budget, "chat list took {ms} ms (budget {budget} ms)");
+        let newest = list[0].id.clone();
+        let (ms, msgs) = fastest(|| db.messages(&newest).unwrap());
+        assert_eq!(msgs.len(), 100);
+        eprintln!("N202 speed: open chat {ms} ms");
+        assert!(ms <= budget, "opening a chat took {ms} ms (budget {budget} ms)");
+        // Searching every message.
+        let (ms, hits) = fastest(|| db.search_messages("fox 4242", None, 50).unwrap());
+        assert!(!hits.is_empty());
+        eprintln!("N202 speed: search {ms} ms");
+        assert!(ms <= budget, "search took {ms} ms (budget {budget} ms)");
+        drop(db);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

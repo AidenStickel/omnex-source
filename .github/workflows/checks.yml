@@ -1,0 +1,131 @@
+# N201: checks on every change. GitHub builds and tests each push and pull request on Windows and Linux,
+# and the phone app, before it reaches the owner. The release builds stay where they are (macos.yml and
+# scripts/release.ps1); this workflow only checks.
+#
+# No signing keys: nothing here reads a secret, and the token can only read the code. Never add the
+# updater key or any other secret to this file.
+#
+# Speed: the "web" job (type check, build, screen tests) runs first and shows red in a few minutes. The
+# Rust jobs reuse a build cache, so a broken change shows red within about 20 minutes (the N201 target).
+#
+# Blocking a merge on red is a GitHub setting only the owner can turn on: Settings > Branches > add a rule
+# for main > "Require status checks to pass" > pick "All checks passed".
+name: Checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_PROFILE_TEST_DEBUG: 0
+  CARGO_TERM_COLOR: always
+
+jobs:
+  web:
+    name: Web build and screen tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Type check, build and speed budgets (N202)
+        run: npm run build
+      - name: Screen and UI tests
+        run: node --test tests/ui
+
+  rust:
+    name: Rust (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - name: Linux libraries (WebView, tray, screen capture)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential pkg-config clang libclang-dev libssl-dev \
+            libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libsoup-3.0-dev libgtk-3-dev \
+            libayatana-appindicator3-dev librsvg2-dev libxdo-dev libdbus-1-dev \
+            libpipewire-0.3-dev libspa-0.2-dev libgbm-dev libegl1-mesa-dev libwayland-dev \
+            libxcb1-dev libxrandr-dev
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      # Tauri reads the built web files (../dist) when it compiles.
+      - run: npm run build
+      - name: Clippy
+        working-directory: src-tauri
+        run: cargo clippy --all-targets -- -D warnings
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test
+
+  phone:
+    name: Phone app (Flutter)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.1
+          cache: true
+      - run: flutter pub get
+      - name: Flutter analyze
+        run: flutter analyze
+      # Two TLS tests each make this throwaway certificate when it is missing. Run at the same time on a fresh
+      # checkout they can mix one's key with the other's certificate, so it is made once here first.
+      - name: Test certificate
+        run: |
+          mkdir -p test/fixtures
+          openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj /CN=omnex-test \
+            -keyout test/fixtures/test-key.pem -out test/fixtures/test-cert.pem
+      - name: Flutter test
+        run: flutter test
+
+  all-checks:
+    name: All checks passed
+    if: always()
+    needs: [web, rust, phone]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every check is green
+        run: |
+          echo "web=${{ needs.web.result }} rust=${{ needs.rust.result }} phone=${{ needs.phone.result }}"
+          test "${{ needs.web.result }}" = success
+          test "${{ needs.rust.result }}" = success
+          test "${{ needs.phone.result }}" = success

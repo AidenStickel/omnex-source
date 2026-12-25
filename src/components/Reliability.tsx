@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 interface Crash { id: string; device: string; version: string; os: string; kind: string; message: string; location: string; createdAt: number }
-interface Perf { runs: { at: number; startMs: number; memoryMb: number }[]; memoryMb: number; budgetStartMs: number; budgetMemoryMb: number; startOk: boolean; memoryOk: boolean }
+// N202: page changes (typical and slowest of the last twenty) are held to a 100 ms budget too.
+interface Perf { runs: { at: number; startMs: number; memoryMb: number }[]; memoryMb: number; budgetStartMs: number; budgetMemoryMb: number; startOk: boolean; memoryOk: boolean; budgetPageMs?: number; pages?: { at: number; page: string; ms: number }[]; pageMs?: number; pageSlowestMs?: number; pageOk?: boolean }
 
 const errText = (e: unknown) => (typeof e === "string" ? e : (e as { message?: string })?.message ?? String(e));
 
@@ -77,6 +78,7 @@ export function ReliabilityCard() {
       {perf && (
         <div className="perf-row">
           <span className={"badge " + (perf.startOk ? "badge-ok" : "badge-warn")}>Start-up {last ? `${(last.startMs / 1000).toFixed(1)} s` : "—"} · budget {perf.budgetStartMs / 1000} s</span>
+          {(perf.pages?.length ?? 0) > 0 && <span className={"badge " + (perf.pageOk ? "badge-ok" : "badge-warn")} title={`Typical of the last ${perf.pages!.length} page changes. Slowest: ${perf.pageSlowestMs} ms.`}>Page change {perf.pageMs} ms · budget {perf.budgetPageMs} ms</span>}
           <span className={"badge " + (perf.memoryOk ? "badge-ok" : "badge-warn")}>Memory {Math.round(perf.memoryMb)} MB · budget {perf.budgetMemoryMb} MB</span>
           {perf.runs.length > 1 && <span className="muted small">Last {perf.runs.length} starts: {perf.runs.map((r) => (r.startMs / 1000).toFixed(1)).join(", ")} s</span>}
         </div>

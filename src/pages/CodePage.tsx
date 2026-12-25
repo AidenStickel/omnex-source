@@ -3,7 +3,7 @@
 // launcher). Environments are local folders; each session is Claude Code or Codex in its own worktree.
 import { GlassRing } from "../components/GlassRing";
 import { useGreeting } from "../lib/greeting";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { agentName, codeCall, OPEN_CODE_SESSION, stateOf, useCodeState, type Environment, type ExternalSession, type Host, type Mode, type Session, type Snapshot } from "../lib/code";
 import { agentOptions, isAcp } from "../lib/acp";
@@ -16,6 +16,8 @@ import { ProofCard } from "../components/code/ProofCard";
 import { boardLabel } from "../lib/proof";
 import { PrPanel, ReviewPanel } from "../components/code/Review";
 import { FilesPanel, InstructionsPanel, RunPanel, TermPanel, ToolsPanel } from "../components/code/Panels";
+// Voice lines panel: loaded when opened (keeps start-up small).
+const VoicePanel = lazy(() => import("../components/code/VoicePanel").then((m) => ({ default: m.VoicePanel })));
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Ico } from "../components/code/Ico";
 import "../code.css";
@@ -24,7 +26,7 @@ import { TOGGLE_SIDE_PANEL } from "../lib/shellEvents";
 import { HomeAiBar, PlaceChip, useHomeCheck } from "../components/code/HomeAi";
 import { loadHomeAi, otherPlace, placeName, placeOf, placeTitle, saveHomeAi, startDecision, type HomeAi, type HomeCheck, type Place } from "../lib/homeAi";
 
-type Panel = "changes" | "terminal" | "files" | "run" | "test" | "pr" | "instructions" | "tools";
+type Panel = "changes" | "terminal" | "files" | "run" | "test" | "pr" | "instructions" | "tools" | "voice";
 const ENV_KEY = "omnex.codeEnv";
 const SES_KEY = "omnex.codeSession";
 const SIDE_KEY = "omnex.codeSideHidden";
@@ -240,6 +242,7 @@ export function CodePage() {
           {session?.branch && pbtn("pr", "pr", "Pull request", session.pr ? `#${session.pr.number}` : undefined)}
           {pbtn("instructions", "docs", "Instructions (CLAUDE.md and AGENTS.md)")}
           {pbtn("tools", "plug", "Skills and connectors for this project")}
+          {local && (env || session) && pbtn("voice", "mic", "Voice lines for this game (Voice Studio)")}
           {session && local && placeOf(session) === "cloud" && <button className="cx-ib" onClick={() => void call({ type: "openTerminal", id: session.id })} title="Open in terminal (the CLI, resumed)"><Ico n="open" /></button>}
           {session?.agentSession && <button className="cx-ib" onClick={() => void call<Session>({ type: "fork", id: session.id }, "Side chat opened").then((s) => setSessionId(s.id))} title="Side chat: a fork of this session"><Ico n="side" /></button>}
           {session && <button className="cx-ib" onClick={() => {
@@ -362,6 +365,7 @@ export function CodePage() {
           {env && (panel === "run" || panel === "test") && <RunPanel key={panel + (session?.id ?? env.id)} env={env} session={session} host={host} kind={panel} onClose={() => setPanel(null)} />}
           {env && panel === "instructions" && <InstructionsPanel env={env} host={host} onClose={() => setPanel(null)} />}
           {env && panel === "tools" && <ToolsPanel key={env.id} env={env} host={host} onClose={() => setPanel(null)} />}
+          {panel === "voice" && <Suspense fallback={null}><VoicePanel key={session?.cwd ?? env?.folders[0] ?? ""} folder={session?.cwd ?? env?.folders[0] ?? ""} onClose={() => setPanel(null)} /></Suspense>}
           {!env && ["files", "run", "test", "instructions", "tools"].includes(panel) && <div className="cx-pane"><p className="cx-m cx-pad">This session's environment was removed from Omnex, so this panel has nothing to show.</p></div>}
         </section>
       )}

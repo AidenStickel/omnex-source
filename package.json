@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build-runner.mjs && tsc && vite build",
+    "build": "node scripts/build-runner.mjs && tsc && vite build && node scripts/speed-budgets.mjs",
     "preview": "vite preview",
     "tauri": "tauri"
   },
@@ -36,6 +36,7 @@
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
+    "happy-dom": "^21.0.4",
     "typescript": "~6.0.3",
     "vite": "^8.0.16"
   },

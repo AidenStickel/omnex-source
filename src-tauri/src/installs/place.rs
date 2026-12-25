@@ -340,7 +340,7 @@ pub async fn installs_install(app: AppHandle, id: String, base: String, remember
         if remember {
             app.state::<Db>().setting_set(BASE_SETTING, &ok.display().to_string())?;
         }
-        return super::downloads::install(&app, g, &ok, &on_progress).await.map(|p| p.display().to_string());
+        return super::jobs::stoppable(&id, super::downloads::install(&app, g, &ok, &on_progress)).await.map(|p| p.display().to_string());
     }
     if let Some(b) = crate::voice_tts::bundle(&id) {
         // Natural voice files: official GitHub download, SHA-256 check, unpack. Same folder checks as apps.
@@ -352,7 +352,7 @@ pub async fn installs_install(app: AppHandle, id: String, base: String, remember
         if remember {
             app.state::<Db>().setting_set(BASE_SETTING, &ok.display().to_string())?;
         }
-        return crate::voice_tts::install_bundle(&app, b, &ok, &on_progress).await.map(|p| p.display().to_string());
+        return super::jobs::stoppable(&id, crate::voice_tts::install_bundle(&app, b, &ok, &on_progress)).await.map(|p| p.display().to_string());
     }
     if !cfg!(windows) {
         return Err(AppError::Invalid("On a Mac, install it from the maker's page.".into()));
