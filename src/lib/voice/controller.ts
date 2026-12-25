@@ -29,6 +29,8 @@ import { FOLLOW_UP_MS, GIVE_UP_MS, HEAR_LIMIT_MS, SLOW_MS, WATCHDOG_MS, Watchdog
 import { think, type ThinkHost } from "./v3/think";
 import { lastContext, noteCommand, refreshContext } from "./v3/context";
 import { endWatchTyped, watchFailure, type Link } from "./v3/watch";
+import { bindTeach, type TeachHost } from "./v3/teach";
+import { speechPause } from "./v3/ladderPrefs";
 import { BLOCKED, hooks3 } from "./v3/handlers3";
 import { switchOn } from "./v3/switches";
 import { addCorrection, addFact, forgetFact, learnLink, logRun, markOffered, markWrong, noticedRoutine, recordEvent, recordOutcome, recordUse } from "./v3/learning";
@@ -99,7 +101,7 @@ interface Ask {
 
 // Speed: short pauses end a phrase; a phrase that is already a built-in command ends after an even shorter one.
 const WAKE_TIMING = { endSilenceMs: 450, minSpeechMs: 250, maxSpeechMs: 5000 };
-const COMMAND_TIMING = { endSilenceMs: 450, minSpeechMs: 200, maxSpeechMs: 8000 };
+const COMMAND_TIMING = { get endSilenceMs() { return speechPause(); }, minSpeechMs: 200, maxSpeechMs: 8000 };
 const FAST_END_MS = 250;
 const REPLY_TIMING = { endSilenceMs: 450, minSpeechMs: 150, maxSpeechMs: 4000 };
 const PREROLL_MS = 300;
@@ -176,6 +178,7 @@ export class VoiceController {
   private againCount = 0;
   private reasked = false;
   private aiWarm = false;
+  private wakeMissAt = 0;
   /** The last heard text and the last run (for "no, I said …" and "this was wrong"). */
   private prevHeard = "";
   private lastHeard = "";
@@ -185,6 +188,7 @@ export class VoiceController {
   onLocalHearingLost: (() => void) | null = null;
 
   constructor() {
+    bindTeach(this as unknown as TeachHost);
     hooks3.remember = (key, value) => {
       this.store.update((b) => addFact(b, key, value));
       return `Okay, I'll remember ${key} is ${value}.`;
@@ -382,6 +386,8 @@ export class VoiceController {
     this.token++;
     this.stopSpeaking();
     this.clearAsks();
+    // Spoke, the wake phrase wasn't heard, then the hotkey or a second try: a wake miss (self-tuning, v3/train.ts).
+    if (Date.now() - this.wakeMissAt < 10000) this.store.update((b) => recordEvent(b, "wakeMiss")), (this.wakeMissAt = 0);
     if (!(await this.openMic())) return;
     this.vad?.retime(COMMAND_TIMING);
     this.seg = null;
@@ -515,7 +521,7 @@ export class VoiceController {
         this.timings.mark("heard");
         if (token !== this.token || this.ui.phase !== "wake") return;
         const m = strictWake(text, this.prefs.wakePhrase, this.v3.sensitivity, this.lastSpoken.text);
-        if (!m.matched) return;
+        if (!m.matched) return void (this.wakeMissAt = Date.now());
         if (normalize(m.rest).length > 1) {
           this.sound("listen");
           this.set({ heard: m.rest, plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], times: "" });

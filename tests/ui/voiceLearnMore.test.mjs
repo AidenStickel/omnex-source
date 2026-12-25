@@ -157,3 +157,23 @@ test("the panel shows the ✗ next to the last action", async () => {
   const { WrongMark } = await load("src/components/voice/WrongMark.tsx");
   assert.equal(typeof WrongMark, "function");
 });
+
+test("a live audio trial that made things worse puts the setting back by itself; a wake miss is counted", async () => {
+  const { c, sent } = make();
+  const { startTrial } = await load("src/lib/voice/v3/safety.ts");
+  const { firstTry } = await load("src/lib/voice/v3/learning.ts");
+  const { BRAIN_CHANGED } = await load("src/lib/voice/v3/brainStore.ts");
+  let b = c.store.brain;
+  for (let i = 0; i < 20; i++) b = firstTry(b, true);
+  b = startTrial(b, "device.voice.micGain", "1", "1.5");
+  for (let i = 0; i < 20; i++) b = firstTry(b, false);
+  c.store.brain = b;
+  window.dispatchEvent(new Event(BRAIN_CHANGED));
+  await settle(20);
+  assert.equal(c.store.brain.teach.trial, null);
+  assert.ok(sent("settings_set").some((x) => x.args.key === "device.voice.micGain" && x.args.value === "1"), JSON.stringify(sent("settings_set")));
+  c.wakeMissAt = Date.now();
+  await c.listen(false);
+  const day = Object.values(c.store.brain.days).at(-1);
+  assert.equal(day.wakeMiss, 1);
+});

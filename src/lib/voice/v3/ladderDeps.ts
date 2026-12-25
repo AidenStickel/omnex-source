@@ -29,6 +29,8 @@ function load(): Promise<void> {
   loaded ??= (async () => {
     index = MeaningIndex.fromStore(await storeGet("meanings"));
     model = loadModel(await storeGet("brainmodel"));
+    const q = await storeGet("quiz");
+    quiz = q ? (JSON.parse(q) as Example[]).filter((e) => e && typeof e.phrase === "string" && Array.isArray(e.steps)) : [];
   })().catch(() => {
     index ??= new MeaningIndex();
   });

@@ -17,10 +17,21 @@ export interface Correction { heard: string; meant: string; n: number; at: numbe
  *  `blocked`: corrected or marked wrong, so it is never learned again from the same source. */
 export interface Phrasing { said: string; steps: Step[]; n: number; at: number; source?: "ai" | "watch"; blocked?: boolean }
 export interface Mistake { id: number; at: number; heard: string; ran: string; fixed?: string }
-export interface DayStats { total: number; ok: number; wrong: number; unsure: number; notFound: number; ms: number[]; rescued?: number; yes?: number; no?: number }
+export interface DayStats { total: number; ok: number; wrong: number; unsure: number; notFound: number; ms: number[]; rescued?: number; yes?: number; no?: number; wakeMiss?: number }
 export interface Fact { key: string; value: string; at: number }
 export interface Use { n: number; at: number; action: string; value: string }
 export interface SavedTimer { id: number; label: string; text?: string; endsAt: number }
+
+/** A live trial of an audio setting (safety.ts): kept only if the first-try rate holds over 20 commands. */
+export interface Trial { setting: string; from: string; to: string; at: number; before: number[]; after: number[] }
+/** One "train yourself" run, for the before/after proof. */
+export interface TrainRun { at: number; before: number; after: number; learned: number; tuned: string[]; rolledBack: string[] }
+/** Something it learned by itself, newest last ("forget that" removes the last one). */
+export interface LearnedNote { at: number; kind: "phrasing" | "quiz" | "setting"; key: string; text: string }
+/** Self-teaching: first-try results, the live trial, train runs, its change log and what it learned. */
+export interface Teach { outcomes: number[]; trial: Trial | null; runs: TrainRun[]; log: { at: number; what: string }[]; learned: LearnedNote[] }
+
+export const emptyTeach = (): Teach => ({ outcomes: [], trial: null, runs: [], log: [], learned: [] });
 
 export interface Brain {
   v: 1;
@@ -36,13 +47,21 @@ export interface Brain {
   offered: string[];
   timers: SavedTimer[];
   nextId: number;
+  teach: Teach;
 }
 
 export const LIMITS = { corrections: 500, phrasings: 500, mistakes: 200, days: 60, uses: 300, mornings: 30, facts: 200, timers: 50 };
 /** Phrasings run without the AI from this many uses on. */
 export const PHRASING_AFTER = 2;
 
-export const emptyBrain = (): Brain => ({ v: 1, corrections: [], phrasings: [], mistakes: [], days: {}, facts: [], uses: {}, mornings: {}, offered: [], timers: [], nextId: 1 });
+export const emptyBrain = (): Brain => ({ v: 1, corrections: [], phrasings: [], mistakes: [], days: {}, facts: [], uses: {}, mornings: {}, offered: [], timers: [], nextId: 1, teach: emptyTeach() });
+
+function parseTeach(t: unknown): Teach {
+  const v = (t && typeof t === "object" ? t : {}) as Partial<Teach>;
+  const list = <T>(x: unknown, max: number): T[] => (Array.isArray(x) ? (x as T[]).slice(-max) : []);
+  const trial = v.trial && typeof v.trial === "object" && typeof v.trial.setting === "string" && Array.isArray(v.trial.before) && Array.isArray(v.trial.after) ? v.trial : null;
+  return { outcomes: list<number>(v.outcomes, 40).filter((x) => x === 0 || x === 1), trial, runs: list(v.runs, 30), log: list(v.log, 60), learned: list(v.learned, 300) };
+}
 
 const arr = <T>(x: unknown, ok: (v: T) => boolean, max: number): T[] => (Array.isArray(x) ? (x as T[]).filter((v) => v && typeof v === "object" && ok(v)).slice(-max) : []);
 
@@ -59,6 +78,7 @@ export function parseBrain(raw: string | null | undefined): Brain {
     if (v.days && typeof v.days === "object") b.days = v.days;
     if (v.uses && typeof v.uses === "object") b.uses = v.uses;
     if (v.mornings && typeof v.mornings === "object") b.mornings = v.mornings;
+    b.teach = parseTeach(v.teach);
     b.nextId = typeof v.nextId === "number" ? v.nextId : 1 + Math.max(0, ...b.mistakes.map((m) => m.id), ...b.timers.map((t) => t.id));
     return b;
   } catch {
@@ -145,6 +165,7 @@ export type Outcome = "ok" | "unsure" | "notFound";
 
 /** One command's result for today's readout. `ms` = end of speech → done (only for commands that ran). */
 export function recordOutcome(b: Brain, outcome: Outcome, ms: number | null, now = Date.now()): Brain {
+  b = firstTry(b, outcome === "ok");
   const d = { ...stats(b, now) };
   d.total++;
   if (outcome === "ok") d.ok++;
@@ -154,8 +175,27 @@ export function recordOutcome(b: Brain, outcome: Outcome, ms: number | null, now
   return putDay(b, now, d);
 }
 
-/** Scorecard counters: the watchdog freed a stuck state, a "Did you mean …?" got a yes or a no. */
-export function recordEvent(b: Brain, ev: "rescued" | "yes" | "no", now = Date.now()): Brain {
+/** First try right or not, for the live trials and the smartness trend (the last 40 kept). */
+export function firstTry(b: Brain, ok: boolean): Brain {
+  const t = b.teach ?? emptyTeach();
+  const trial = t.trial ? { ...t.trial, after: [...t.trial.after, ok ? 1 : 0] } : null;
+  return { ...b, teach: { ...t, outcomes: [...t.outcomes, ok ? 1 : 0].slice(-40), trial } };
+}
+
+/** Notes what it learned by itself (newest last), for the quiet note, the recap and "forget that". */
+export function noteLearned(b: Brain, kind: LearnedNote["kind"], key: string, text: string, now = Date.now()): Brain {
+  const t = b.teach ?? emptyTeach();
+  return { ...b, teach: { ...t, learned: [...t.learned, { at: now, kind, key, text }].slice(-300) } };
+}
+
+/** A line in the self-change log (rollbacks and why). */
+export function teachLog(b: Brain, what: string, now = Date.now()): Brain {
+  const t = b.teach ?? emptyTeach();
+  return { ...b, teach: { ...t, log: [...t.log, { at: now, what }].slice(-60) } };
+}
+
+/** Scorecard counters: the watchdog freed a stuck state, a "Did you mean …?" got a yes or a no, a wake miss. */
+export function recordEvent(b: Brain, ev: "rescued" | "yes" | "no" | "wakeMiss", now = Date.now()): Brain {
   const d = { ...stats(b, now) };
   d[ev] = (d[ev] ?? 0) + 1;
   return putDay(b, now, d);

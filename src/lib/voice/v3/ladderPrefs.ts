@@ -17,11 +17,21 @@ export function parseSureness(v: string | undefined): number {
 /** Words for a sureness level, as the slider shows them. */
 export const surenessLabel = (n: number) => (n <= 2 ? "take a chance" : n <= 4 ? "a bit sure" : n <= 7 ? "fairly sure" : n <= 9 ? "very sure" : "certain");
 
-const prefs = { mode: "guess" as GuessMode, sureness: DEFAULT_SURENESS };
+/** End-of-speech pause (ms of quiet that ends a command); "train yourself" may try a longer one. */
+export const PAUSE_KEY = "device.voice.endPauseMs";
+export const DEFAULT_PAUSE_MS = 450;
+export function parsePause(v: string | undefined): number {
+  const n = Math.round(Number(v));
+  return v === undefined || v === "" || !Number.isFinite(n) ? DEFAULT_PAUSE_MS : Math.min(900, Math.max(300, n));
+}
 
-export const ladderPrefs = () => ({ ...prefs });
+const prefs = { mode: "guess" as GuessMode, sureness: DEFAULT_SURENESS, pause: DEFAULT_PAUSE_MS };
+
+export const ladderPrefs = () => ({ mode: prefs.mode, sureness: prefs.sureness });
+export const speechPause = () => prefs.pause;
 
 export function applyLadderSettings(raw: Record<string, string>) {
   prefs.mode = parseGuessMode(raw[GUESS_KEY]);
   prefs.sureness = parseSureness(raw[SURENESS_KEY]);
+  prefs.pause = parsePause(raw[PAUSE_KEY]);
 }
