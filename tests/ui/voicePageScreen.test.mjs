@@ -146,6 +146,14 @@ test("a tile slides its sheet up; Back closes it, and so does Esc", async () => 
   assert.equal(s.host.querySelector("[role=dialog]"), null);
   await s.click(tile(s, "Activity"));
   assert.equal(s.host.querySelector("[role=dialog] h2").textContent, "Activity");
+  // A dialog over the sheet (like the Update voice commands review) takes Esc first.
+  const over = document.createElement("div");
+  over.className = "modal-backdrop";
+  over.setAttribute("aria-modal", "true");
+  document.body.appendChild(over);
+  await key("Escape");
+  assert.ok(s.host.querySelector("[role=dialog]"), "the sheet stays while a dialog is over it");
+  over.remove();
   await key("Escape");
   assert.equal(s.host.querySelector("[role=dialog]"), null);
   await s.unmount();

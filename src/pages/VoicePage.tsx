@@ -58,13 +58,13 @@ export function VoicePage(props: { controller?: PageController }) {
     return () => window.removeEventListener(VOICE_LIBRARY_OPEN, lib);
   }, []);
 
-  // Ctrl+F: the command box (or the sheet's search). Esc closes the sheet.
+  // Ctrl+F: the command box (or the sheet's search). Esc closes the sheet (a dialog over it closes first).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f") {
         e.preventDefault();
         (view.sheet ? sheetSearchRef : boxRef).current?.focus();
-      } else if (e.key === "Escape" && view.sheet) dispatch({ t: "esc" });
+      } else if (e.key === "Escape" && view.sheet && !document.querySelector(".modal-backdrop[aria-modal=true]")) dispatch({ t: "esc" });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
