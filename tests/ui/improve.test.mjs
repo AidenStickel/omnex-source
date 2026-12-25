@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { proofText, undoBlocker, areaLine, tallyText } from "../../src/lib/improve.ts";
+import { proofText, undoBlocker, areaLine, tallyText, gainText } from "../../src/lib/improve.ts";
 import { HUBS, hubOf, palettePages } from "../../src/lib/hubs.ts";
 
 const tally = (o = {}) => ({ tests: 0, fixed: 0, broke: 0, same: 0, nowMs: 0, newMs: 0, ...o });
@@ -33,6 +33,16 @@ test("area tiles say what's missing in plain words", () => {
   assert.equal(areaLine({ ...a, waiting: 3, resting: true }), "12 tried · 2 kept · 3 waiting · resting");
   assert.equal(areaLine({ ...a, on: false }), "Off");
   assert.equal(areaLine({ ...a, connected: false, whyNot: "Not connected yet. It comes in a later update." }), "Not connected yet. It comes in a later update.");
+});
+
+test("N191: the settings tile shows the measured gain in plain words", () => {
+  assert.equal(gainText({ kept: 1, speedPercent: 12.4, score: 0 }), "+12% speed, same score");
+  assert.equal(gainText({ kept: 2, speedPercent: -8, score: 3 }), "8% slower, 3 more right");
+  assert.equal(gainText({ kept: 1, speedPercent: 0.2, score: -1 }), "same speed, 1 fewer right");
+  assert.equal(gainText(null), "");
+  assert.equal(gainText({ kept: 0, speedPercent: 0, score: 0 }), "", "nothing in use, nothing to show");
+  const page = fs.readFileSync(new URL("../../src/pages/ImprovePage.tsx", import.meta.url), "utf8");
+  assert.match(page, /gainText\(a\.gain\)/, "each tile shows its gain");
 });
 
 test("Improve has its own place in the menu, the command palette and the app", () => {

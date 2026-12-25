@@ -70,6 +70,7 @@ mod learn;
 mod library;
 #[allow(dead_code)] // 5.15: rules for the Improve page; the page and loop call these
 mod improve;
+mod evals; // N191: graded questions for Improve
 mod speech;
 mod voice;
 mod workflows;

@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{LazyLock, Mutex};
+use std::sync::{LazyLock, Mutex, OnceLock};
 
 use rusqlite::params;
 use serde::{Deserialize, Serialize};
@@ -22,6 +22,9 @@ use tauri::{AppHandle, Manager, State};
 
 use crate::error::{AppError, AppResult};
 use crate::storage::{Db, new_id, now_ms};
+
+/// N191: the settings track (the first real area).
+pub mod settings;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -172,8 +175,10 @@ pub fn protected(path: &str) -> bool {
         "src-tauri/src/improve.rs", "src-tauri/src/approvals.rs", "src-tauri/src/security.rs", "src-tauri/src/firewall.rs",
         "src-tauri/src/actions.rs", "src-tauri/src/versions.rs", "src-tauri/src/channels.rs", "src-tauri/src/accounts.rs",
         "src-tauri/tauri.conf.json", "src-tauri/build.rs", "claude.md", "agents.md", "package-lock.json", "src-tauri/cargo.lock",
+        // N191: the graded questions and their graders.
+        "src-tauri/src/evals.rs",
     ];
-    const UNDER: &[&str] = &["src-tauri/capabilities/", "scripts/", "selfhost/", ".github/", ".git/", ".omnex/", "improve/tests/"];
+    const UNDER: &[&str] = &["src-tauri/capabilities/", "scripts/", "selfhost/", ".github/", ".git/", ".omnex/", "improve/tests/", "src-tauri/src/improve/"];
     EXACT.contains(&p) || UNDER.iter().any(|u| p.starts_with(u)) || p.rsplit('/').next().is_some_and(|f| f.starts_with(".env"))
 }
 
@@ -443,9 +448,12 @@ impl Areas {
         Self { list: list.into_iter().map(|a| (a.track(), Mutex::new(a))).collect(), gens: Mutex::default(), quiet: Mutex::default() }
     }
 
-    /// What the app runs today. Hooks: N191 settings, N192 knowledge, N193 code, N194 model.
-    pub fn connected() -> Self {
-        Self::new(Track::ALL.into_iter().map(|t| Box::new(NotYet(t)) as Box<dyn Area>).collect())
+    /// What the app runs today: N191 settings on the llama.cpp server. Hooks: N192 knowledge, N193 code, N194 model.
+    pub fn connected(app: &AppHandle) -> Self {
+        let engine = Box::new(settings::LlamaServer::new(app.clone()));
+        let mut list: Vec<Box<dyn Area>> = vec![Box::new(settings::SettingsArea::new(settings::AppDb(app.clone()), engine))];
+        list.extend([Track::Knowledge, Track::Code, Track::Model].map(|t| Box::new(NotYet(t)) as Box<dyn Area>));
+        Self::new(list)
     }
 
     fn slot(&self, t: Track) -> AppResult<&Slot> {
@@ -538,6 +546,34 @@ impl Tally {
 pub struct Proof {
     pub practice: Tally,
     pub hidden: Tally,
+}
+
+/// N191: what the changes in use bought together, measured on their practice tests.
+#[derive(Serialize, Clone, Copy, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Gain {
+    /// Changes in use.
+    pub kept: u32,
+    /// Speed against the start: +12.0 means 12% faster (median time per question, compounded).
+    pub speed_percent: f64,
+    /// Tests fixed minus tests broken. 0 means the same score.
+    pub score: i32,
+}
+
+/// None when no change is in use.
+pub fn gain(changes: &[Change]) -> Option<Gain> {
+    let live: Vec<&Change> = changes.iter().filter(|c| c.state == "live").collect();
+    if live.is_empty() {
+        return None;
+    }
+    let factor: f64 = live
+        .iter()
+        .map(|c| &c.proof.practice)
+        .filter(|t| t.now_ms > 0 && t.new_ms > 0)
+        .map(|t| t.now_ms as f64 / t.new_ms as f64)
+        .product();
+    let score = live.iter().map(|c| c.proof.practice.fixed as i32 - c.proof.practice.broke as i32).sum();
+    Some(Gain { kept: live.len() as u32, speed_percent: ((factor - 1.0) * 1000.0).round() / 10.0, score })
 }
 
 /// One round. `say` reports what it's working on.
@@ -791,6 +827,15 @@ impl Db {
         })
     }
 
+    /// N191: the changes in use in one area, newest first.
+    pub fn improve_live(&self, t: Track) -> AppResult<Vec<Change>> {
+        self.with_conn(|c| {
+            let mut q = c.prepare(&format!("{CHANGE_COLUMNS} WHERE track = ?1 AND state = 'live' ORDER BY rowid DESC"))?;
+            let rows = q.query_map([t.id()], change_row)?;
+            Ok(rows.collect::<Result<Vec<_>, _>>()?)
+        })
+    }
+
     pub fn improve_waiting(&self) -> AppResult<Vec<Change>> {
         self.with_conn(|c| {
             let mut q = c.prepare(&format!("{CHANGE_COLUMNS} WHERE state = 'waiting' ORDER BY rowid DESC"))?;
@@ -891,7 +936,12 @@ impl Db {
 
 // ---------- the app side: one loop in the background ----------
 
-static AREAS: LazyLock<Areas> = LazyLock::new(Areas::connected);
+static AREAS: OnceLock<Areas> = OnceLock::new();
+
+/// The areas, built once with the app (the settings area needs its database and the llama.cpp server).
+fn areas(app: &AppHandle) -> &'static Areas {
+    AREAS.get_or_init(|| Areas::connected(app))
+}
 static STOP: AtomicBool = AtomicBool::new(false);
 static RUNNING: AtomicBool = AtomicBool::new(false);
 static LIVE: LazyLock<Mutex<Live>> = LazyLock::new(Mutex::default);
@@ -917,9 +967,10 @@ impl Clock for RealClock {
     }
 }
 
-/// What the loop can tell about the AIs. Hook for the first real area: fill `signed_in`, `used_percent`,
-/// `budget_left` and `home_ready` from plan usage and the engine manager (N175). Until then only the
-/// owner's reserve and Offline mode are read, and no area is connected, so nothing is sent anywhere.
+/// What the loop can tell about the AIs. N191: `home_ready` comes from the last check of the llama.cpp
+/// server. The cloud stays unused (`signed_in` false): the settings track needs no AI to find ideas, so no
+/// plan use or money is spent. Fill `signed_in`, `used_percent` and `budget_left` from plan usage when an
+/// area that needs the cloud is connected (N192, N193).
 fn real_env(db: &Db) -> Env {
     Env {
         cloud: Cloud {
@@ -929,7 +980,7 @@ fn real_env(db: &Db) -> Env {
             reserve_percent: db.improve_reserve().unwrap_or(40.0),
             budget_left: None,
         },
-        home_ready: false,
+        home_ready: settings::home_ready(),
     }
 }
 
@@ -951,7 +1002,10 @@ fn spawn(app: AppHandle) -> AppResult<()> {
     let started = std::thread::Builder::new().name("improve".into()).spawn(move || {
         let _mark = RunningMark;
         let db = app.state::<Db>();
-        let env = || real_env(&db);
+        let env = || {
+            settings::refresh(&app);
+            real_env(&db)
+        };
         let progress = |s: &str, worked: bool| {
             let mut l = lock(&LIVE);
             l.working = s.to_string();
@@ -959,7 +1013,7 @@ fn spawn(app: AppHandle) -> AppResult<()> {
                 l.rounds += 1;
             }
         };
-        if let Err(e) = run(&Loop { db: &db, areas: &AREAS, clock: &RealClock, stop: &STOP, env: &env, progress: &progress }) {
+        if let Err(e) = run(&Loop { db: &db, areas: areas(&app), clock: &RealClock, stop: &STOP, env: &env, progress: &progress }) {
             lock(&LIVE).working = e.to_string();
         }
     });
@@ -982,6 +1036,8 @@ pub struct AreaRow {
     kept: u32,
     waiting: u32,
     resting: bool,
+    /// N191: what the changes in use bought, for the tile.
+    gain: Option<Gain>,
 }
 
 #[derive(Serialize)]
@@ -999,19 +1055,19 @@ pub struct Status {
 }
 
 #[tauri::command]
-pub fn improve_status(db: State<'_, Db>) -> AppResult<Status> {
+pub fn improve_status(app: AppHandle, db: State<'_, Db>) -> AppResult<Status> {
     db.improve_init()?;
     let on = db.improve_on()?;
     let now = now_ms();
-    let mut areas = Vec::new();
-    for (t, slot) in &AREAS.list {
+    let mut rows = Vec::new();
+    for (t, slot) in &areas(&app).list {
         // A busy area is working, so it's connected; never wait for it here.
         let ready = match slot.try_lock() {
             Ok(mut a) => a.ready(),
             Err(_) => Ok(()),
         };
         let s = db.improve_stats(*t, now)?;
-        areas.push(AreaRow {
+        rows.push(AreaRow {
             id: t.id(),
             label: t.label(),
             on: on.contains(t),
@@ -1021,6 +1077,7 @@ pub fn improve_status(db: State<'_, Db>) -> AppResult<Status> {
             kept: s.kept,
             waiting: s.waiting,
             resting: s.dry >= 5 || s.waiting >= 3,
+            gain: gain(&db.improve_live(*t)?),
         });
     }
     let live = lock(&LIVE).clone();
@@ -1032,7 +1089,7 @@ pub fn improve_status(db: State<'_, Db>) -> AppResult<Status> {
         rounds: live.rounds,
         tests: db.improve_tests()?,
         reserve: db.improve_reserve()?,
-        areas,
+        areas: rows,
         waiting: db.improve_waiting()?,
         changes: db.improve_list(100)?,
     })
@@ -1059,6 +1116,8 @@ pub fn improve_stop(db: State<'_, Db>) -> AppResult<()> {
 pub fn improve_resume(app: AppHandle) -> AppResult<bool> {
     let db = app.state::<Db>();
     db.improve_init()?;
+    // Builds the areas now, so chats use the live settings from the start (N191).
+    areas(&app);
     if !db.improve_running()? || RUNNING.load(Ordering::SeqCst) {
         return Ok(false);
     }
@@ -1069,14 +1128,14 @@ pub fn improve_resume(app: AppHandle) -> AppResult<bool> {
 /// Undo and OK may wait for an area that is in the middle of a test, so they run off the main thread.
 #[tauri::command]
 pub async fn improve_change_undo(app: AppHandle, id: String) -> AppResult<()> {
-    tauri::async_runtime::spawn_blocking(move || undo_change(&app.state::<Db>(), &AREAS, &id))
+    tauri::async_runtime::spawn_blocking(move || undo_change(&app.state::<Db>(), areas(&app), &id))
         .await
         .map_err(|e| AppError::Invalid(e.to_string()))?
 }
 
 #[tauri::command]
 pub async fn improve_change_decide(app: AppHandle, id: String, ok: bool) -> AppResult<()> {
-    tauri::async_runtime::spawn_blocking(move || decide_change(&app.state::<Db>(), &AREAS, &id, ok))
+    tauri::async_runtime::spawn_blocking(move || decide_change(&app.state::<Db>(), areas(&app), &id, ok))
         .await
         .map_err(|e| AppError::Invalid(e.to_string()))?
 }

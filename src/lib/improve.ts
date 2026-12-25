@@ -15,6 +15,8 @@ export type Change = {
   createdAt: number;
   proof: Proof;
 };
+/** N191: what the changes in use bought together (speed against the start, tests fixed minus broken). */
+export type Gain = { kept: number; speedPercent: number; score: number };
 export type AreaRow = {
   id: string;
   label: string;
@@ -25,6 +27,7 @@ export type AreaRow = {
   kept: number;
   waiting: number;
   resting: boolean;
+  gain?: Gain | null;
 };
 export type ImproveStatus = {
   running: boolean;
@@ -76,6 +79,15 @@ export function undoBlocker(changes: Change[], c: Change): string {
   const at = changes.findIndex((x) => x.id === c.id);
   const newer = changes.slice(0, at < 0 ? changes.length : at).find((x) => x.track === c.track && x.state === "live");
   return newer ? `Undo “${newer.title}” first.` : "";
+}
+
+/** N191: the measured gain on a tile, like "+12% speed, same score". Empty when nothing is in use. */
+export function gainText(g: Gain | null | undefined): string {
+  if (!g || g.kept === 0) return "";
+  const pct = Math.round(g.speedPercent);
+  const speed = pct > 0 ? `+${pct}% speed` : pct < 0 ? `${-pct}% slower` : "same speed";
+  const score = g.score === 0 ? "same score" : g.score > 0 ? `${g.score} more right` : `${-g.score} fewer right`;
+  return `${speed}, ${score}`;
 }
 
 /** Tile line: "12 tried · 2 kept", or what's missing. */
