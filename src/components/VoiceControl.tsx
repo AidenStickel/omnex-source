@@ -3,13 +3,13 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { api } from "../lib/api";
+import { api, NAVIGATE } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import { ACTIONS } from "../lib/voice/commands";
 import { catalogHelp } from "../lib/voice/catalog";
 import { VoiceController, type VoiceUi } from "../lib/voice/controller";
 import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
-import { VOICE_LISTEN, VOICE_PAGE_SHEET_KEY } from "../lib/voice/events";
+import { VOICE_DRAFT, VOICE_LISTEN, VOICE_PAGE_SHEET_KEY } from "../lib/voice/events";
 import { serverChain } from "../lib/voice/library";
 import { rememberEditable } from "../lib/voice/registry";
 import { startPhoneVoice } from "../lib/voice/phoneBridge";
@@ -141,6 +141,7 @@ export function VoiceControl(props: { page: string }) {
   // Commands' shortcuts, schedules and events, Settings' Test button, uses and what was said; and the news
   // when Omnex made new commands by itself (a quiet note here, said once).
   const [news, setNews] = useState("");
+  const [newsPage, setNewsPage] = useState("");
   // Meaning ladder: a quiet note when it learns something by itself, and the weekly recap (v3/proof.ts).
   useEffect(() => {
     let seen = Date.now();
@@ -157,8 +158,17 @@ export function VoiceControl(props: { page: string }) {
         setNews(r.text);
       }
     };
+    // "You asked for X 3 times; I drafted it": a note with a link to the Improve page (v3/propose.ts).
+    const draft = (e: Event) => {
+      setNews((e as CustomEvent<{ note?: string }>).detail?.note ?? "");
+      setNewsPage("improve");
+    };
     window.addEventListener(BRAIN_CHANGED, on);
-    return () => window.removeEventListener(BRAIN_CHANGED, on);
+    window.addEventListener(VOICE_DRAFT, draft);
+    return () => {
+      window.removeEventListener(BRAIN_CHANGED, on);
+      window.removeEventListener(VOICE_DRAFT, draft);
+    };
   }, [ctl]);
   useEffect(() => {
     const t = startTriggers({ run: (text) => void ctl.handleTyped(text), news: (n) => { setNews(n); void ctl.speak(n); } });
@@ -328,7 +338,13 @@ export function VoiceControl(props: { page: string }) {
           )}
           {news && (
             <p className="small muted vc-news">
-              {news} <button className="link-btn" onClick={() => setNews("")}>OK</button>
+              {news}{" "}
+              {newsPage && (
+                <button className="link-btn" onClick={() => (window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: newsPage })), setNews(""), setNewsPage(""))}>
+                  Open
+                </button>
+              )}{" "}
+              <button className="link-btn" onClick={() => (setNews(""), setNewsPage(""))}>OK</button>
             </p>
           )}
           {ui.suggestions.length > 0 && (

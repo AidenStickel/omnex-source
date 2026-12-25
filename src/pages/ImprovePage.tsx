@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { errorText } from "../lib/api";
+import { VoiceDrafts } from "../components/voice/VoiceDrafts";
 import { areaLine, fixedText, gainText, proofText, sourceLink, STATE_LABEL, undoBlocker, type Change, type ImproveStatus } from "../lib/improve";
 
 /** Same limit as Rust's `code::MAX_WAITING`: the Omnex code area rests while this many changes wait. */
@@ -125,6 +126,8 @@ export function ImprovePage() {
           connects in a later update. Until then the button runs, waits and keeps its log.
         </p>
       )}
+
+      <VoiceDrafts />
 
       {(st?.waiting.length ?? 0) > 0 && (
         <div className="card">

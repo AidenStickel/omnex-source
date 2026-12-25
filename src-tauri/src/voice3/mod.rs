@@ -29,8 +29,8 @@ use crate::error::{AppError, AppResult};
 
 /// What may be kept, and how big each file may get.
 /// "meanings": the meaning-match index (int8 vectors); "brainmodel": the owner's own small model;
-/// "quiz": practice wordings kept by "train yourself".
-pub const KINDS: &[&str] = &["brain", "scorecard", "voicetest", "meanings", "brainmodel", "quiz"];
+/// "quiz": practice wordings kept by "train yourself"; "drafts": new abilities waiting for the owner's OK.
+pub const KINDS: &[&str] = &["brain", "scorecard", "voicetest", "meanings", "brainmodel", "quiz", "drafts"];
 pub const MAX_STORE: usize = 4 * 1024 * 1024;
 
 pub fn data_dir(app: &AppHandle) -> AppResult<PathBuf> {

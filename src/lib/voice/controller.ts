@@ -788,6 +788,7 @@ export class VoiceController {
     const msg = misheard ? "Sorry, say that again?" : `I don't have that command.${sugg[0] ? ` Try “${sugg[0]}”.` : ""}`;
     this.set({ reply: msg, error: why, suggestions: sugg, plan: [] });
     watchFailure(text, () => this.host?.page ?? "", (l) => this.link(l));
+    void import("./v3/propose").then((m) => m.proposeIfUnmet(text)).catch(() => {});
     this.againCount++;
     if (this.againCount > 2 || !switchOn("askAgain")) {
       this.againCount = 0;

@@ -177,3 +177,24 @@ test("a live audio trial that made things worse puts the setting back by itself;
   const day = Object.values(c.store.brain.days).at(-1);
   assert.equal(day.wakeMiss, 1);
 });
+
+test("the third time a request can't be done, a draft is made and the panel gets a note", async () => {
+  const kept = {};
+  const now = Date.now();
+  const { c, say } = make({
+    voice3_store: ({ kind, json }) => (json !== undefined && json !== null ? ((kept[kind] = json), "") : (kept[kind] ?? "")),
+    voice_history_recent: [{ at: now - 60000, heard: "dim my lights", ok: false, plan: [] }, { at: now - 30000, heard: "dim my lights", ok: false, plan: [] }],
+  });
+  c.engines = { ...c.engines, understanding: null };
+  const notes = [];
+  const { VOICE_DRAFT } = await load("src/lib/voice/events.ts");
+  const on = (e) => notes.push(e.detail.note);
+  window.addEventListener(VOICE_DRAFT, on);
+  await c.listen(false);
+  await say("dim my lights", 150);
+  window.removeEventListener(VOICE_DRAFT, on);
+  const drafts = JSON.parse(kept.drafts ?? "[]");
+  assert.equal(drafts.length, 1, JSON.stringify(kept));
+  assert.equal(drafts[0].state, "waiting");
+  assert.match(notes[0] ?? "", /You asked for “dim my lights” 3 times; I drafted it/);
+});

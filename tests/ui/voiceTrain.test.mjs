@@ -222,3 +222,73 @@ test("the voice panel shows a quiet note when it learns something, and the weekl
   const block = vc.slice(vc.indexOf("Meaning ladder: a quiet note"), vc.indexOf("window.removeEventListener(BRAIN_CHANGED, on)"));
   assert.doesNotMatch(block, /speak\(/);
 });
+
+// ---------- Task 9: proposing new abilities ----------
+
+const { approveDraft, dismissDraft, draftNote, proposeAbility, toPropose, unmetRequests, PROPOSE_AT } = await import("../../src/lib/voice/v3/propose.ts");
+
+const NOW = Date.UTC(2026, 11, 25, 12);
+const miss = (heard, ago = 1000) => ({ at: NOW - ago, heard, ok: false, plan: [] });
+function draftsBox() {
+  let list = [];
+  return { load: async () => list, save: async (d) => void (list = d), get list() { return list; } };
+}
+
+test("the third unmet request makes exactly one proposal", async () => {
+  assert.equal(PROPOSE_AT, 3);
+  const two = [miss("dim my lights"), miss("dim my lights", 5000), { at: NOW, heard: "open notes", ok: true, plan: [] }];
+  assert.deepEqual(unmetRequests(two, NOW), []);
+  const three = [...two, miss("Dim my lights.", 9000)];
+  assert.deepEqual(unmetRequests(three, NOW), [{ said: "dim my lights", n: 3 }]);
+  const box = draftsBox();
+  let plans = 0;
+  const deps = { ...box, plan: async () => (plans++, null), now: NOW };
+  assert.deepEqual(toPropose(three, [], NOW).map((x) => x.said), ["dim my lights"]);
+  const id = await proposeAbility("dim my lights", { ...deps, n: 3 });
+  assert.ok(id);
+  assert.equal(box.list.length, 1);
+  // Asked a fourth time: no second draft.
+  assert.deepEqual(toPropose([...three, miss("dim my lights", 100)], box.list, NOW), []);
+  assert.equal(await proposeAbility("dim my lights", { ...deps, n: 4 }), box.list[0].id);
+  assert.equal(box.list.length, 1);
+  assert.equal(plans, 1);
+  assert.match(draftNote(box.list[0]), /You asked for “dim my lights” 3 times; I drafted it — open it on the Improve page\./);
+});
+
+test("nothing changes until approved; approving does it, dismissing never asks again", async () => {
+  const box = draftsBox();
+  const done = [];
+  const act = { saveCommand: async (p, s) => void done.push(["command", p, s]), addIdea: async (t) => void done.push(["idea", t]) };
+  await proposeAbility("make a cup of coffee", { ...box, plan: async () => null, n: 3, now: NOW });
+  assert.deepEqual(done, []);
+  assert.equal(box.list[0].state, "waiting");
+  const approved = await approveDraft(box.list[0], act, box);
+  assert.equal(approved.state, "approved");
+  assert.equal(done.length, 1);
+  assert.equal(done[0][0], "idea");
+  assert.match(done[0][1], /make a cup of coffee/);
+  const box2 = draftsBox();
+  await proposeAbility("do a barrel roll", { ...box2, plan: async () => null, n: 3, now: NOW });
+  await dismissDraft(box2.list[0], box2);
+  assert.equal(box2.list[0].state, "dismissed");
+  assert.deepEqual(toPropose([miss("do a barrel roll"), miss("do a barrel roll", 2), miss("do a barrel roll", 3)], box2.list, NOW), []);
+});
+
+test("a request a custom command can cover becomes a custom-command draft, not code", async () => {
+  const box = draftsBox();
+  const steps = [{ action: "open_app", args: { name: "spotify" } }, { action: "media", args: { op: "play" } }];
+  await proposeAbility("start my music", { ...box, plan: async () => steps, n: 3, now: NOW });
+  assert.equal(box.list[0].kind, "command");
+  assert.deepEqual(box.list[0].steps, steps);
+  const done = [];
+  await approveDraft(box.list[0], { saveCommand: async (p, s) => void done.push([p, s]), addIdea: async () => assert.fail("not code") }, box);
+  assert.deepEqual(done, [["start my music", steps]]);
+});
+
+test("the Improve page shows voice drafts with Approve and Dismiss", () => {
+  const page = readFileSync(new URL("../../src/pages/ImprovePage.tsx", import.meta.url), "utf8");
+  assert.match(page, /<VoiceDrafts \/>/);
+  const card = readFileSync(new URL("../../src/components/voice/VoiceDrafts.tsx", import.meta.url), "utf8");
+  assert.match(card, /Approve/);
+  assert.match(card, /Dismiss/);
+});
