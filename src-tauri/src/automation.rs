@@ -91,6 +91,27 @@ pub struct Task {
     pub requires_approval: bool,
     pub approved: bool,
     pub checkpoint_to_memory: bool,
+    /// N183: for a completed task, "pass" when its checks were set and passed, else "none" (shown as
+    /// "No check"). Empty while it isn't completed.
+    pub proof: String,
+}
+
+/// N183: the note of a task whose checks were set and passed.
+pub const VERIFIED: &str = "Completed and verified.";
+/// N183: the note of a task that completed with no checks set.
+pub const NO_CHECK: &str = "Completed. No check was set.";
+
+/// N183: a task shows Done with a green check only when its checks were set and passed.
+pub fn proof_of(state: &str, has_checks: bool, note: Option<&str>) -> &'static str {
+    match state {
+        "completed" if has_checks && note == Some(VERIFIED) => "pass",
+        "completed" => "none",
+        _ => "",
+    }
+}
+
+fn has_checks(contains: &Option<String>, regex: &Option<String>, files: &Option<String>) -> bool {
+    [contains, regex, files].iter().any(|v| v.as_deref().is_some_and(|s| !s.trim().is_empty()))
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -206,6 +227,12 @@ const TASK_COLS: &str = "id, project_id, conversation_id, title, prompt, provide
     position, depends_on, run_at, recurrence, requires_approval, approved, checkpoint_to_memory";
 
 fn row_task(r: &rusqlite::Row) -> rusqlite::Result<Task> {
+    let mut t = row_task_fields(r)?;
+    t.proof = proof_of(&t.state, has_checks(&t.verify_contains, &t.verify_regex, &t.verify_files), t.status_note.as_deref()).into();
+    Ok(t)
+}
+
+fn row_task_fields(r: &rusqlite::Row) -> rusqlite::Result<Task> {
     Ok(Task {
         id: r.get(0)?,
         project_id: r.get(1)?,
@@ -241,6 +268,7 @@ fn row_task(r: &rusqlite::Row) -> rusqlite::Result<Task> {
         requires_approval: r.get::<_, i64>(30)? != 0,
         approved: r.get::<_, i64>(31)? != 0,
         checkpoint_to_memory: r.get::<_, i64>(32)? != 0,
+        proof: String::new(),
     })
 }
 
@@ -1037,7 +1065,9 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
             if unmet.is_empty() {
                 db.attempt_finish(&a.id, "completed", Some("end"), None, inp, out)?;
                 db.task_set(&task.id, "next_prompt = NULL", &[])?;
-                db.task_transition(&task.id, &["running"], "completed", Some("Completed and verified."), None, None)?;
+                // N183: "verified" only when there was something to check.
+                let note = if has_checks(&task.verify_contains, &task.verify_regex, &task.verify_files) { VERIFIED } else { NO_CHECK };
+                db.task_transition(&task.id, &["running"], "completed", Some(note), None, None)?;
                 on_completed(app, &db, &task, &full)?;
             } else {
                 db.attempt_finish(&a.id, "failed", Some("verification"), Some(&unmet.join("; ")), inp, out)?;
@@ -1295,6 +1325,25 @@ mod tests {
             checkpoint_to_memory: false,
         })
         .unwrap()
+    }
+
+    #[test]
+    fn done_tasks_show_a_green_check_only_when_their_checks_passed() {
+        assert_eq!(proof_of("completed", true, Some(VERIFIED)), "pass");
+        assert_eq!(proof_of("completed", false, Some(NO_CHECK)), "none");
+        assert_eq!(proof_of("completed", true, Some("Marked done by you.")), "none", "marked done is not proof");
+        assert_eq!(proof_of("completed", true, Some("Dry run: would send ~10 tokens")), "none");
+        assert_eq!(proof_of("running", true, None), "");
+        let db = Db::open_in_memory().unwrap();
+        let t = new_task(&db, "proof-1"); // has verify_contains
+        assert_eq!(t.proof, "");
+        db.task_transition(&t.id, &["queued"], "completed", Some(VERIFIED), None, None).unwrap();
+        assert_eq!(db.task(&t.id).unwrap().proof, "pass");
+        let u = new_task(&db, "proof-2");
+        db.task_set(&u.id, "verify_contains = NULL", &[]).unwrap();
+        db.task_transition(&u.id, &["queued"], "completed", Some(VERIFIED), None, None).unwrap();
+        assert_eq!(db.task(&u.id).unwrap().proof, "none", "nothing was checked, so no green check");
+        assert!(db.tasks().unwrap().iter().filter(|x| x.state == "completed").all(|x| x.proof == "pass" || x.proof == "none"));
     }
 
     #[test]

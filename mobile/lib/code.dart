@@ -32,14 +32,38 @@ String agentName(dynamic agent) => agent == 'codex' ? 'Codex' : 'Claude Code';
 
 /// Board column for a session, like the desktop (src/lib/code.ts, stateOf):
 /// need (waiting or out of usage), run, done (idle and not finished), fail, or idle.
+/// N183: a running check counts as running and a failed one as failed (src/lib/proof.ts).
 String boardState(Map s) {
   final st = s['status'];
   if (st == 'waiting' || st == 'limited') return 'need';
   if (st == 'running' || st == 'starting' || st == 'queued') return 'run';
   if (st == 'failed') return 'fail';
-  if (st == 'idle' && s['finished'] == null) return 'done';
+  if (st == 'idle' && s['finished'] == null) {
+    final p = _proofState(s);
+    if (p == 'running') return 'run';
+    if (_checkFailed(p)) return 'fail';
+    return 'done';
+  }
   return 'idle';
 }
+
+String? _proofState(Map s) {
+  final p = s['proof'];
+  return p is Map ? _str(p['state']) : null;
+}
+
+bool _checkFailed(String? p) => p == 'fail' || p == 'timeout' || p == 'weakened';
+
+/// N183: a stopped session says Done only with a passing check, otherwise a clear "No check".
+String _doneLabel(Map s) => switch (_proofState(s)) {
+      'pass' => 'Done ✓',
+      'running' => 'Checking…',
+      'fail' => 'Check failed',
+      'timeout' => 'Check timed out',
+      'weakened' => 'Tests weakened',
+      'needsOk' => 'Done · Check needs your OK',
+      _ => 'Done · No check',
+    };
 
 /// The board's groups in order. Other holds failed (first), stopped and finished sessions.
 const boardGroups = [('need', 'Needs you'), ('run', 'Running'), ('done', 'Done'), ('other', 'Other')];
@@ -87,7 +111,7 @@ String sessionStatus(Map s) {
     'queued' => 'Queued',
     'starting' => 'Starting',
     'running' => 'Working',
-    'idle' => 'Done',
+    'idle' => _doneLabel(s),
     'failed' => 'Failed',
     'stopped' => 'Stopped',
     'finished' => 'Finished',

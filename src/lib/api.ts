@@ -529,6 +529,8 @@ export interface Task {
   requiresApproval: boolean;
   approved: boolean;
   checkpointToMemory: boolean;
+  /** N183: for a completed task, "pass" when its checks were set and passed, else "none". */
+  proof?: "pass" | "none" | "";
 }
 
 export interface Attempt {

@@ -457,6 +457,9 @@ export function Transcript(props: { session: Session; host: Host; snap: Snapshot
             return <div className="cx-note" key={i}><Ico n="pr" s={13} /> {e.text}{e.url && <> · <a onClick={() => openLink(e.url!)} role="link" tabIndex={0}>open</a></>}</div>;
           case "test":
             return <div className="cx-note" key={i}><Ico n="test" s={13} /> Tests: <span className={e.ok ? "cx-ok" : "cx-del"}>{e.summary}</span></div>;
+          case "check":
+            // N183: each check's result, kept in the log.
+            return <div className="cx-note" key={i}><Ico n="test" s={13} /> <span className={e.ok ? "cx-ok" : e.state === "none" ? undefined : "cx-del"}>{e.summary}</span></div>;
           case "note":
             return <div className="cx-note" key={i}>{e.text}</div>;
           default:
