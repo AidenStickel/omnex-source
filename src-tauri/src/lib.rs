@@ -99,6 +99,7 @@ mod phone_voice;
 mod voice_tts;
 mod voice_studio; // Voice Studio (local): projects, takes, new voices, effects, export
 mod voice_library;
+mod voice_pron; // pronunciation list for the voice lab's speech server
 mod pc;
 mod voice_scan; // "update voice commands": scan, local-AI suggestions, learned commands
 mod model_slots; // a model per voice task

@@ -1,12 +1,14 @@
 // Voice control settings (the Voice page's Listening, Voices, Commands and Settings sheets): on/off, how
 // listening starts, and a local or cloud engine for hearing, understanding and speaking. Saved per computer (device.voice.*).
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { api, errorText, NAVIGATE } from "../lib/api";
 import { INSTALLS_OPEN_KEY } from "../lib/voice/events";
 import { parseMacros, type Macro } from "../lib/voice/smart";
 import { BRITISH_ASSISTANT_FALLBACK_ID, BRITISH_ASSISTANT_ID, ORPHEUS_FALLBACK_URL, ORPHEUS_URL } from "../lib/voice/library";
 import { VoiceLibrary } from "./VoiceLibrary";
+
+const PronunciationList = lazy(() => import("./voice/PronunciationList").then((m) => ({ default: m.PronunciationList })));
 
 /** The voice lab's local speech servers (OpenAI-compatible). */
 const SERVER_PRESETS = [
@@ -48,6 +50,7 @@ export function VoiceControlSettings(props: { parts?: VoiceCardPart[] } = {}) {
   const [macros, setMacros] = useState<Macro[]>([]);
   const [srv, setSrv] = useState<{ ready: boolean; voices: string[] } | null>(null);
   const [srvUrl, setSrvUrl] = useState("");
+  const [pronOpen, setPronOpen] = useState(false);
   const checkServer = (url: string) => invoke<{ ready: boolean; voices: string[] }>("voice_server_info", { url }).then(setSrv).catch((e) => { setSrv({ ready: false, voices: [] }); setErr(errorText(e)); });
   const loadNatural = (root: string | null = null) =>
     invoke<NaturalStatus>("natural_voice_status", { root })
@@ -227,6 +230,14 @@ export function VoiceControlSettings(props: { parts?: VoiceCardPart[] } = {}) {
             </label>
             <button className="btn btn-sm" disabled={testing || !srv?.ready} onClick={() => void testServer()}>{testing ? "…" : "▶ Hear it"}</button>
           </div>
+          <details className="small" style={{ marginTop: 6 }} onToggle={(e) => setPronOpen((e.currentTarget as HTMLDetailsElement).open)}>
+            <summary>Pronunciation list <span className="muted">· words the voice should say a different way (Orpheus clone, port 8095)</span></summary>
+            {pronOpen && (
+              <Suspense fallback={<p className="small muted">Loading…</p>}>
+                <PronunciationList serverUrl={p.serverUrl} voice={p.serverVoice} speed={p.naturalSpeed} serverReady={!!srv?.ready} />
+              </Suspense>
+            )}
+          </details>
           <p className="muted small">Any server with the OpenAI speech API (POST /v1/audio/speech) on this PC works. Orpheus clone: port 8095 (the British Assistant and character voices; streams, starts in about half a second). Orpheus: port 8091 (the older British Assistant, used if 8095 is off; tara, leah, jess, leo, dan, mia, zac, zoe). Chatterbox: port 8092 (default and your cloned voices).</p>
         </div>
       )}
