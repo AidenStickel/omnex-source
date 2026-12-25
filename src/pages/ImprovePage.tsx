@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText } from "../lib/api";
-import { areaLine, proofText, STATE_LABEL, undoBlocker, type Change, type ImproveStatus } from "../lib/improve";
+import { areaLine, gainText, proofText, STATE_LABEL, undoBlocker, type Change, type ImproveStatus } from "../lib/improve";
 
 const BADGE: Record<string, string> = { live: "badge ok", waiting: "badge warn", testing: "badge", dropped: "badge", undone: "badge" };
 
@@ -102,13 +102,18 @@ export function ImprovePage() {
             </label>
             <span className="kpi-value">{!a.connected ? "Not yet" : a.on ? "On" : "Off"}</span>
             <span className="kpi-note">{areaLine(a)}</span>
+            {gainText(a.gain) && (
+              <span className="kpi-note" title="Measured on the same graded questions, against the settings before Improve">
+                Measured: {gainText(a.gain)}
+              </span>
+            )}
           </div>
         ))}
       </div>
       {st && !connected && (
         <p className="muted small">
-          No area is connected yet. Speed and settings, What it knows, Omnex code and The model each connect in a later update. Until then the button runs, waits and keeps
-          its log.
+          No area is ready yet. Speed and settings starts when the llama.cpp server runs on this computer. What it knows, Omnex code and The model connect in later
+          updates. Until then the button runs, waits and keeps its log.
         </p>
       )}
 

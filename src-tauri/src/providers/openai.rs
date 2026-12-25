@@ -96,6 +96,8 @@ pub fn body(provider_id: &str, req: &ChatRequest) -> Value {
         if matches!(provider_id, "llamacpp" | "local-openai") {
             b["stream_options"] = json!({"include_usage": true});
             match req.thinking.as_str() {
+                // 5.15 (N191): no level picked in the chat: Improve's live setting (thinking off when it proved better).
+                "" if crate::improve::settings::chat_thinking_off(provider_id) => b["chat_template_kwargs"] = json!({"enable_thinking": false}),
                 "" => {}
                 "off" => b["chat_template_kwargs"] = json!({"enable_thinking": false}),
                 level => b["reasoning_effort"] = json!(level),
