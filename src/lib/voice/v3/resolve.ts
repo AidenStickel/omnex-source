@@ -14,6 +14,7 @@ import { splitParts, understand, type Macro, type VoiceMemory } from "../smart.t
 import { cleanTranscript, normalize, similarity } from "../text.ts";
 import { applyFacts, correctionFor, phrasingFor, type Brain } from "./learning.ts";
 import { correctionOf } from "./choice.ts";
+import { rewriteSynonyms } from "./synonyms.ts";
 import "./actions3.ts";
 
 export type Decision =
@@ -127,7 +128,15 @@ function partSteps(part: string, ctx: ResolveCtx): Step[] | null {
   const text = applyFacts(ctx.brain, fixed ?? part);
   const u = understand(text, ctx.memory, ctx.macros, ctx.now);
   if (u.steps.length) return u.steps;
-  return phrasingFor(ctx.brain, text) ?? learnedHit(text, ctx.learned);
+  return phrasingFor(ctx.brain, text) ?? synonymSteps(text, ctx) ?? learnedHit(text, ctx.learned);
+}
+
+/** Rung 2: an everyday wording rewritten to a built-in ("unpause" → "play"). */
+function synonymSteps(text: string, ctx: ResolveCtx): Step[] | null {
+  const to = rewriteSynonyms(text);
+  if (!to) return null;
+  const u = understand(to, ctx.memory, ctx.macros, ctx.now);
+  return u.steps.length ? u.steps : null;
 }
 
 /** What was said → a decision. `heard` is the transcript as it came from the recognizer. */
@@ -163,6 +172,8 @@ export function resolve(heard: string, ctx: ResolveCtx): Decision {
   // 3. One command: built-ins, follow-ups, your commands; then commands made for this computer.
   const u = understand(text, ctx.memory, ctx.macros, ctx.now);
   if (u.steps.length) return checkApps({ kind: "run", steps: u.steps, via: via(u.source, u.macro), text }, ctx);
+  const syn = synonymSteps(text, ctx);
+  if (syn) return checkApps({ kind: "run", steps: syn, via: "synonym", text }, ctx);
   const l = learnedHit(text, ctx.learned);
   if (l?.length) return checkApps({ kind: "run", steps: l, via: "made for this computer", text }, ctx);
   // 4. Close to one command: ask. Nothing close: not a command.
