@@ -204,11 +204,27 @@ pub fn find_model(roots: &[PathBuf], mark: &str) -> Option<PathBuf> {
     roots.iter().find_map(|r| walk(r, 3, mark))
 }
 
-/// The sherpa-onnx program folder: next to the natural voice's program.
+/// The sherpa-onnx program folder: next to the natural voice's program, or else found in the usual places
+/// (hearing works without the natural voice's models).
 pub fn sherpa_bin(db: &Db) -> Option<PathBuf> {
-    let exe = crate::voice_tts::status(db).exe.map(PathBuf::from)?;
-    let dir = exe.parent()?.to_path_buf();
-    dir.join(server_exe(false)).is_file().then_some(dir)
+    let beside_voice = crate::voice_tts::status(db).exe.map(PathBuf::from).and_then(|exe| exe.parent().map(Path::to_path_buf));
+    beside_voice.filter(|d| d.join(server_exe(false)).is_file()).or_else(|| find_sherpa_bin(&model_roots(db)))
+}
+
+/// A folder holding the sherpa-onnx speech server program (4 levels deep at most).
+pub fn find_sherpa_bin(roots: &[PathBuf]) -> Option<PathBuf> {
+    fn walk(d: &Path, depth: u8) -> Option<PathBuf> {
+        if d.join(server_exe(false)).is_file() {
+            return Some(d.to_path_buf());
+        }
+        if depth == 0 {
+            return None;
+        }
+        let mut subs: Vec<PathBuf> = std::fs::read_dir(d).ok()?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+        subs.sort();
+        subs.iter().find_map(|s| walk(s, depth - 1))
+    }
+    roots.iter().find_map(|r| walk(r, 4))
 }
 
 pub fn server_exe(online: bool) -> &'static str {

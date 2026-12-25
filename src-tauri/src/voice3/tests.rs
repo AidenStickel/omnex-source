@@ -149,6 +149,17 @@ fn models_are_found_and_hotwords_need_the_bpe_vocab() {
 }
 
 #[test]
+fn the_hearing_program_is_found_without_the_natural_voice_models() {
+    // The owner's test copy had sherpa-onnx installed but no Kokoro voice, so fast hearing stayed off.
+    let root = tmp("sherpa-bin");
+    let bin = root.join("sherpa-onnx").join("sherpa-onnx-v2.0.4-win-x64-shared-MT-Release").join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    assert_eq!(find_sherpa_bin(std::slice::from_ref(&root)), None);
+    std::fs::write(bin.join(server_exe(false)), b"x").unwrap();
+    assert_eq!(find_sherpa_bin(std::slice::from_ref(&root)), Some(bin));
+}
+
+#[test]
 fn live_words_join_segments() {
     let mut j = Joiner::default();
     assert_eq!(j.take(r#"{"text":"open","segment":0}"#), ("open".into(), false));
