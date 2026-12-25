@@ -127,7 +127,7 @@ pub fn read_library(path: &Path) -> LibraryRead {
 #[tauri::command]
 pub async fn voice_library_read(app: AppHandle) -> AppResult<LibraryRead> {
     let path = saved_path(&app);
-    Ok(tauri::async_runtime::spawn_blocking(move || read_library(&path)).await.map_err(|e| AppError::Invalid(e.to_string()))?)
+    tauri::async_runtime::spawn_blocking(move || read_library(&path)).await.map_err(|e| AppError::Invalid(e.to_string()))
 }
 
 /// A preview file from the library folder, as a data URL to play.
