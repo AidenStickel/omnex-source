@@ -1,3 +1,10 @@
+## 2026-12-25 — Downloads bar and page; voice mic/speaker pickers and switches (Claude account 1)
+
+- **Fast hearing fix** (d263874): Parakeet stayed off when sherpa-onnx was installed without the Kokoro voice; the program is now also found in the usual model/tool folders. The owner's "not listening" report: "Hey Omnex" listening was paused (Mic off, a sleep phrase, or a start-up mic error); turned back on in the test copy. The Yeti mic works (level 0.0012 quiet, threshold 0.01).
+- **Voice page → Mic & switches** (ed20ef4): microphone and speaker pickers (falls back to default when unplugged), mic boost 1–4×, level bar, Test speaker; replies and beeps play on the chosen speaker. "Everything on/off": a switch for every voice setting (new: sounds, talk over replies, ask again, learn corrections, memory, hotkey, mic button, say when downloads finish). Model pickers on the Voice page home. Logic: src/lib/voice/v3/switches.ts, devices.ts, allSwitches.ts.
+- **Downloads** (fca7c8e; owner's 8 answers in memory omnex-decisions-downloads; look = Concept 1 Steam Strip, docs/Omnex_Downloads_5_Concepts.pdf): always-visible bottom bar and a lazy Downloads page; one queue for Installs, Server installs, setup wizard, voice-task models, Ollama/LM Studio pulls, Library, version switcher, Omnex updates; one at a time; pause/resume/cancel, reorder, retry, open folder, speed limit, pause during Game mode; history in downloads-history.json; alerts: Inbox note, pop-up, chime, voice. Not routed: the phone APK (opens the browser) and voicelab (no downloads).
+- Checks at fca7c8e: npm run build OK (start-up JS 1,460/1,500 KB), 522 UI tests, 1,176 Rust tests, clippy 0 warnings.
+
 ## 2026-12-25 — Chapter 14 done on overhaul; voice system rebuilt (Claude account 1)
 
 **Chapter 14 goal met** (docs/blueprint/AUTO.md rules): every item except N194 and N203 is ticked (23) or listed in docs/blueprint/QUESTIONS.md with a reason (10: N182, N187, N189, N190, N191, N197, N200, N204, N205, N206). Each merge into **overhaul** passed `npm run build`, `node --test tests/ui`, `cargo test` and `cargo clippy --all-targets` (latest 1f70c71: 1,142 Rust, 502 UI). Nothing pushed, published or merged to main.
@@ -118,7 +125,8 @@
 ## 2026-12-04 — Release 5.8.5 published on every platform: pay what you want (Claude account 1)
 
 - Owner set up Ko-fi (https://ko-fi.com/omnex), kept PayPal, approved GitHub Pages. GitHub Sponsors is pending approval: when the link arrives set SPONSORS_URL (desktop.rs), sponsorsUrl (mobile/lib/support.dart) and add github: to the public .github/FUNDING.yml.
-- In the apps: Support card (Settings > About, phone Settings), P5 corner nudge (after a big update or 14 days, at most every 60 days, off via synced support.supported / support.nudgeOff). Installer: P3 welcome page via custom NSIS template src-tauri/windows/installer.nsi + hooks.nsh (Tauri's template engine mangles $$
+- In the apps: Support card (Settings > About, phone Settings), P5 corner nudge (after a big update or 14 days, at most every 60 days, off via synced support.supported / support.nudgeOff). Installer: P3 welcome page via custom NSIS template src-tauri/windows/installer.nsi + hooks.nsh (Tauri's template engine mangles $
+$
 , so the text lives in hooks.nsh) + branded sidebar bmp; passive updates skip it. Verified by building the installer and screenshotting the welcome page.
 - Public repo (AidenStickel/Omnex, commit 6c353e0): GitHub Pages download page in docs/ with the P6 popup (pay what you want, $0 allowed, links from the latest release via the GitHub API), README links to it, FUNDING.yml lists Ko-fi + PayPal. Live at https://aidenstickel.github.io/Omnex/.
 - Design docs: Omnex_Support_Designs.pdf, Omnex_Support_Popups_and_Pages.pdf (10 popups + 10 pages), Omnex_Download_Banners.pdf (10 banners), docs/github-makeover (10 local repo makeover mockups; serve.mjs on port 4173; site/assets is gitignored).
