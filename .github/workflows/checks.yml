@@ -43,7 +43,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Type check and build
+      - name: Type check, build and speed budgets (N202)
         run: npm run build
       - name: Screen and UI tests
         run: node --test tests/ui
