@@ -3,6 +3,7 @@
 // (Arrange menu), so all ten stay in step with the classic sidebar.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { arrangeHubs, NEWS_HUB, visibleHubs } from "../../lib/hubs";
+import { PLACES, placeMenuEntries } from "../../lib/places";
 import { useSettings } from "../../lib/settings";
 import { NAVIGATE } from "../../lib/api";
 import { useCodeCounts } from "../../lib/code";
@@ -27,7 +28,8 @@ const DESC: Record<string, string> = {
   whatsnew: "What changed, and what's next",
 };
 
-export interface MenuPage { id: Page; label: string; glyph: string; group: (typeof GROUPS)[number]; desc: string; subs: { id: Page; label: string }[]; live?: string; state?: "need" | "run"; key?: number }
+/** N199: with seven places on, the groups are the places (Home … Settings) instead of GROUPS. */
+export interface MenuPage { id: Page; label: string; glyph: string; group: string; desc: string; subs: { id: Page; label: string }[]; live?: string; state?: "need" | "run"; key?: number }
 
 export const goPage = (p: string) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: p }));
 
@@ -53,6 +55,18 @@ export function useMenuPages(): MenuPage[] {
   const inbox = useInboxUnread();
   const counts = useCodeCounts();
   return useMemo(() => {
+    // N199: seven places: every page is its own entry, grouped by its place, so the menu reaches each in one click.
+    if (settings.navPlaces) {
+      return placeMenuEntries(settings.advancedMode, settings.devMode).map((e) => {
+        const p: MenuPage = { id: e.id, label: e.label, glyph: e.icon, group: e.group, desc: e.desc, subs: [] };
+        // A place's first page carries its Ctrl+number.
+        const at = PLACES.findIndex((x) => x.id === e.id);
+        if (at >= 0) p.key = at + 1;
+        if (e.id === "inbox" && inbox > 0) { p.live = `${inbox > 99 ? "99+" : inbox} new`; p.state = "need"; }
+        if (e.id === "code" && (counts.need || counts.run)) { p.live = counts.need ? `${counts.need} waiting` : `${counts.run} running`; p.state = counts.need ? "need" : "run"; }
+        return p;
+      });
+    }
     const hubs = [...arrangeHubs(visibleHubs(settings.advancedMode), settings.menuOrder, settings.menuHidden), NEWS_HUB];
     const pages = hubs.map((h, i) => {
       const p: MenuPage = {
@@ -72,7 +86,7 @@ export function useMenuPages(): MenuPage[] {
     // 5.12: Developer tools, as in the classic sidebar (Chat and Code replace that sidebar).
     if (settings.devMode) pages.push({ id: "developer", label: "Developer tools", glyph: "⌘", group: "Setup", desc: "Diagnostics and test tools", subs: [] });
     return pages;
-  }, [settings.advancedMode, settings.devMode, settings.menuOrder, settings.menuHidden, inbox, counts.need, counts.run]);
+  }, [settings.advancedMode, settings.devMode, settings.menuOrder, settings.menuHidden, settings.navPlaces, inbox, counts.need, counts.run]);
 }
 
 const Live = ({ p }: { p: MenuPage }) => (p.live ? <span className={"cx-live" + (p.state ? " cx-" + p.state : "")}>{p.live}</span> : null);
@@ -80,6 +94,7 @@ const G = ({ p, s = 16 }: { p: MenuPage; s?: number }) => <span className="cx-g"
 
 export function MenuBody(props: { design: number; page: string; onGo: (p: Page) => void; onClose: () => void }) {
   const pages = useMenuPages();
+  const { settings } = useSettings();
   const [q, setQ] = useState("");
   const [folded, setFolded] = useState<string[]>(() => readList("omnex.menuFolded", []));
   const [mega, setMega] = useState<string>("Work");
@@ -90,7 +105,7 @@ export function MenuBody(props: { design: number; page: string; onGo: (p: Page) 
     props.onGo(id);
   };
   const inG = (g: string) => pages.filter((p) => p.group === g);
-  const groups = GROUPS.filter((g) => inG(g).length);
+  const groups: string[] = (settings.navPlaces ? PLACES.map((p) => p.label) : [...GROUPS]).filter((g) => inG(g).length);
   const on = (p: MenuPage) => (props.page === p.id ? " cx-on" : "");
   const row = (p: MenuPage, extra?: ReactNode) => (
     <button key={p.id} className={"cx-mi" + on(p)} onClick={() => go(p.id)} title={p.desc}>
@@ -124,7 +139,7 @@ export function MenuBody(props: { design: number; page: string; onGo: (p: Page) 
         <div className="cx-mn cx-mn2">
           <div className="cx-mn-top"><b>All pages</b><span className="cx-m">{pages.length} pages in {groups.length} groups</span></div>
           <div className="cx-cols">
-            {[["Work"], ["Create", "Automate"], ["Track", "Setup", "About"]].map((col, i) => (
+            {(settings.navPlaces ? [groups.slice(0, 2), groups.slice(2, 5), groups.slice(5)] : [["Work"], ["Create", "Automate"], ["Track", "Setup", "About"]]).map((col, i) => (
               <div key={i}>
                 {col.filter((g) => inG(g).length).map((g) => (
                   <div className="cx-cg" key={g}>
@@ -229,7 +244,7 @@ export function MenuBody(props: { design: number; page: string; onGo: (p: Page) 
       );
     }
     case 7: {
-      const g = groups.includes(mega as (typeof GROUPS)[number]) ? mega : groups[0];
+      const g = groups.includes(mega) ? mega : groups[0];
       return (
         <div className="cx-mn cx-mn7">
           <div className="cx-mg-l">
@@ -290,6 +305,7 @@ export function MenuBody(props: { design: number; page: string; onGo: (p: Page) 
     }
     default: {
       const vis = groups.map((g) => inG(g).filter(match)).filter((ps) => ps.length);
+      // N199: with seven places, each row of icons is named after its place.
       return (
         <div className="cx-mn cx-mn10">
           <label className="cx-cmd">
@@ -299,6 +315,7 @@ export function MenuBody(props: { design: number; page: string; onGo: (p: Page) 
           {vis.map((ps, i) => (
             <div key={i}>
               {i > 0 && <hr />}
+              {settings.navPlaces && <div className="cx-cap">{ps[0].group}</div>}
               <div className="cx-grid5">
                 {ps.map((p) => (
                   <button key={p.id} className={"cx-lc" + on(p)} onClick={() => go(p.id)} title={`${p.label}: ${p.desc}`}>
