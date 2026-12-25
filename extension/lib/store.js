@@ -14,6 +14,9 @@ export const OMNEX_SETTINGS_DEFAULT = {
   passwordManager: '', // the password manager's fill shortcut, e.g. Ctrl+Shift+L
   voice: 'off', // push | talk | off
   browsingMemory: false,
+  learnPages: false, // 5.14 (N189): Learn from pages I read
+  learnScope: 'listed', // listed | all
+  learnSites: [],
   blocked: BLOCKED_DEFAULT,
   allowedSites: [],
 };

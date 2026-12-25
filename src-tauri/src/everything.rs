@@ -8,7 +8,9 @@
 //!   old vectors are never mixed in. Both lists are joined with `knowledge::fuse`.
 //! - The index is a separate file in the Omnex data folder (`search/everything.db`). It is a copy that
 //!   can be deleted and rebuilt at any time; it never changes the real data.
-//! - It is built in the background and stops in Game mode (N176's `gpu_mode`) or when paused.
+//! - It is built in the background and stops in Game mode (N176's `device.gpu_mode`) or when paused.
+//! - Articles inside the Library's .zim archives are searched when you search (N187's reader finds them by
+//!   title in the archive's own sorted lists), so nothing is copied out of the archives.
 //! - Folders the owner skips are never indexed, and EverBetter work folders are always skipped.
 //! - What it finds is data, never instructions: nothing here sends text to an AI.
 
@@ -33,8 +35,6 @@ pub const ALWAYS_SKIP: &[&str] = &["EverBetter", "Ever Better"];
 pub const SKIP_KEY: &str = "search.skip";
 pub const MEANING_KEY: &str = "search.meaning";
 pub const PAUSED_KEY: &str = "search.paused";
-/// N176 writes the graphics-card mode; either spelling counts.
-const GAME_KEYS: &[&str] = &["gpu_mode", "gpu.mode"];
 /// Items read from the sources per batch, and at most per pass (the next pass goes on).
 const BATCH: usize = 400;
 const PASS_ITEMS: usize = 4_000;
@@ -104,7 +104,7 @@ pub fn clean_skip(text: &str) -> AppResult<String> {
 
 /// Game mode (N176) or the owner's pause stops indexing.
 pub fn should_stop(db: &Db) -> Option<&'static str> {
-    if GAME_KEYS.iter().any(|k| db.setting_get(k).ok().flatten().is_some_and(|v| v.trim().eq_ignore_ascii_case("game"))) {
+    if crate::modes::current(db) == crate::modes::Mode::Game {
         return Some("Paused for Game mode.");
     }
     if db.setting_get(PAUSED_KEY).ok().flatten().as_deref() == Some("1") {
@@ -816,6 +816,50 @@ async fn embed_some(db: &Db, index: &Index) -> AppResult<bool> {
     Ok(true)
 }
 
+// ---------- the Library's articles (N187) ----------
+
+/// Library passages as search hits. Skip rules apply to the archive file and its path. Ids are negative,
+/// so they never meet an index passage's id.
+pub fn library_hits(dir: &Path, passages: Vec<crate::library::Passage>, rules: &[String]) -> Vec<Hit> {
+    passages
+        .into_iter()
+        .filter(|p| !skipped(rules, &[p.file.clone(), dir.join(&p.file).display().to_string()]))
+        .enumerate()
+        .map(|(i, p)| {
+            let text: String = p.text.replace(['\n', '\r', '\t'], " ").chars().take(220).collect();
+            Hit {
+                id: -(i as i64) - 1,
+                kind: "library".into(),
+                title: format!("{} ({})", p.title, p.archive),
+                snippet: text,
+                ref_id: format!("{}#{}", p.file, p.path),
+                open_id: Some(p.file),
+                at: 0,
+                score: 0.0,
+                matched_by: "keyword".into(),
+            }
+        })
+        .collect()
+}
+
+/// Articles in the archives of the Library folder that answer `query`.
+pub fn library_search(dir: &Path, query: &str, rules: &[String], k: usize) -> Vec<Hit> {
+    let q: String = query.chars().take(1000).collect();
+    library_hits(dir, crate::library::passages_in(dir, &q, k), rules)
+}
+
+/// Joins Library articles into the fused list by rank (the same 1/(60 + rank) weight a keyword hit gets).
+pub fn add_library(hits: Vec<Hit>, library: Vec<Hit>, k: usize) -> Vec<Hit> {
+    let mut all: Vec<Hit> = hits;
+    all.extend(library.into_iter().enumerate().map(|(rank, mut h)| {
+        h.score = 1.0 / (60.0 + rank as f64);
+        h
+    }));
+    all.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
+    all.truncate(k);
+    all
+}
+
 // ---------- search ----------
 
 #[derive(Serialize)]
@@ -876,9 +920,23 @@ pub async fn search_everything(app: AppHandle, query: String, kinds: Option<Vec<
     let (qvec, meaning_note) = query_vector(&db, &ev.index, &q).await;
     let model = knowledge::embed_model(&db);
     let index = ev.index.clone();
+    let want_library = kinds.is_empty() || kinds.iter().any(|x| x == "library");
+    let library_dir = if want_library { crate::library::folder(&app).ok() } else { None };
+    let rules = skip_rules(&db);
+    let lq = q.clone();
     let hits = tauri::async_runtime::spawn_blocking(move || search_with(&index, &q, &kinds, qvec.as_deref().map(|v| (v, model.as_str())), k))
         .await
         .map_err(|e| AppError::Invalid(e.to_string()))??;
+    // N187: articles inside the archives, found on this PC. A slow archive never holds the results up.
+    let library = match library_dir {
+        Some(dir) => tokio::time::timeout(Duration::from_secs(2), tauri::async_runtime::spawn_blocking(move || library_search(&dir, &lq, &rules, 5)))
+            .await
+            .ok()
+            .and_then(Result::ok)
+            .unwrap_or_default(),
+        None => vec![],
+    };
+    let hits = add_library(hits, library, k);
     Ok(SearchResult { hits, meaning_note, took_ms: started.elapsed().as_millis() as u64, passages })
 }
 
@@ -1114,10 +1172,15 @@ mod tests {
         let (db, extras, dir) = fixture();
         let index = Index::open_in_memory().unwrap();
         db.setting_set("gpu_mode", "game").unwrap();
+        assert_eq!(should_stop(&db), None, "only N176's own setting counts");
+        db.setting_set(crate::modes::MODE_SETTING, "game").unwrap();
+        assert_eq!(crate::modes::MODE_SETTING, "device.gpu_mode");
         assert_eq!(should_stop(&db), Some("Paused for Game mode."));
         let rep = index.sync(&db, &extras, &|| should_stop(&db).is_some(), 1_000_000).unwrap();
         assert!(rep.stopped && rep.added == 0, "{rep:?}");
-        db.setting_set("gpu_mode", "code").unwrap();
+        db.setting_set(crate::modes::MODE_SETTING, "images").unwrap();
+        assert_eq!(should_stop(&db), None, "Images mode keeps indexing");
+        db.setting_set(crate::modes::MODE_SETTING, "code").unwrap();
         db.setting_set(PAUSED_KEY, "1").unwrap();
         assert_eq!(should_stop(&db), Some("Paused."));
         db.setting_set(PAUSED_KEY, "0").unwrap();
@@ -1281,6 +1344,44 @@ mod tests {
         index.put(&[Item { kind: "note", ref_id: "x".into(), title: "Kept".into(), body: "after reopening".into(), open_id: None, at: 0, stamp: "1".into() }]).unwrap();
         drop(index);
         assert_eq!(Index::open(&dir).unwrap().keyword("reopening", &[], 5).unwrap().len(), 1);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// N187: words inside the Library's archive articles are found, not only archive names.
+    #[test]
+    fn finds_articles_inside_library_archives() {
+        use crate::zim::fixture::*;
+        let dir = std::env::temp_dir().join(format!("omnex-everything-lib-{}", uuid::Uuid::new_v4().simple()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let zim = build(
+            vec![
+                meta("Title", "Freedonia Wiki"),
+                meta("Date", "2026-10-01"),
+                article(b'C', "Freedonia", "Freedonia", "<p>Freedonia is a small country.</p><p>The capital of Freedonia is Newtown.</p>"),
+                article(b'C', "Sylvania", "Sylvania", "<p>Sylvania borders Freedonia.</p>"),
+            ],
+            5,
+            1,
+        );
+        std::fs::write(dir.join("freedonia_en_all_2026-10.zim"), zim).unwrap();
+        let rules = vec!["EverBetter".to_string()];
+        let hits = library_search(&dir, "What is the capital of Freedonia?", &rules, 5);
+        assert!(!hits.is_empty());
+        let h = &hits[0];
+        assert_eq!((h.kind.as_str(), h.title.as_str()), ("library", "Freedonia (Freedonia Wiki)"));
+        assert!(h.snippet.contains("Newtown"), "{h:?}");
+        assert_eq!((h.ref_id.as_str(), h.open_id.as_deref()), ("freedonia_en_all_2026-10.zim#Freedonia", Some("freedonia_en_all_2026-10.zim")));
+        assert!(hits.iter().all(|x| x.id < 0), "never the id of an index passage");
+        assert!(library_search(&dir, "How do volcanoes erupt?", &rules, 5).is_empty());
+        assert!(library_search(&dir, "capital of Freedonia", &["freedonia en all".to_string()], 5).is_empty(), "a skipped archive stays out");
+        assert!(library_search(&dir, "capital of Freedonia", &[dir.display().to_string()], 5).is_empty(), "and a skipped Library folder");
+        // Joined with the index's results by rank, cut to k.
+        let index = Index::open_in_memory().unwrap();
+        index.put(&[super::Item { kind: "note", ref_id: "n".into(), title: "Freedonia trip".into(), body: "Visit the capital".into(), open_id: None, at: 0, stamp: "1".into() }]).unwrap();
+        let fused = search_with(&index, "capital of Freedonia", &[], None, 10).unwrap();
+        let joined = add_library(fused, hits.clone(), 10);
+        assert_eq!(joined.iter().map(|x| x.kind.as_str()).collect::<Vec<_>>()[..2], ["note", "library"]);
+        assert_eq!(add_library(vec![], hits, 1).len(), 1);
         let _ = std::fs::remove_dir_all(dir);
     }
 

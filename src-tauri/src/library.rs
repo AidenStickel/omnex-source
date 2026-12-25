@@ -6,6 +6,11 @@
 //! - Datasets and Archive tools: two community lists on GitHub, read live and shown as searchable cards.
 //!   Omnex links to those sites; it doesn't run or install anything from them.
 //!
+//! - 5.14 (N187) Your AI reads the library: chats with the Library switch get the top 3 passages from the
+//!   archives on this PC (zim.rs, plain code, offline), each with its article name and archive date, and a
+//!   Read button opens the article. Claude Code and Codex get openzim-mcp (one tool, `zim_query`), installed
+//!   with uv into the library folder and pinned to a checked version.
+//!
 //! No AI is used here.
 
 use std::collections::HashMap;
@@ -644,6 +649,212 @@ pub async fn library_list(db: State<'_, Db>, list: String) -> AppResult<Vec<Link
     if v.is_empty() { Err(err("This list has changed its format, so Omnex can't read it right now.")) } else { Ok(v) }
 }
 
+// ---------- your AI reads the library (N187) ----------
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Passage {
+    /// The archive file in the library folder.
+    pub file: String,
+    /// The archive's own title ("Wikipedia (English, text only)"), else its file name.
+    pub archive: String,
+    /// When the archive was made (YYYY-MM-DD or YYYY-MM), or "" when unknown. Archives can be a year old.
+    pub date: String,
+    /// The article's path inside the archive (for Read).
+    pub path: String,
+    pub title: String,
+    pub text: String,
+    #[serde(skip)]
+    pub score: f64,
+}
+
+static DATE_IN_NAME: LazyLock<regex::Regex> = LazyLock::new(|| regex::Regex::new(r"_(\d{4}-\d{2}(?:-\d{2})?)\.zim$").expect("regex"));
+
+/// The archive's date from its metadata, else from its file name (`…_2026-10.zim`).
+fn archive_date(a: &mut crate::zim::Archive, file: &str) -> String {
+    a.meta("Date").filter(|d| d.len() >= 7 && d.chars().take(4).all(|c| c.is_ascii_digit())).map(|d| d.chars().take(10).collect()).or_else(|| DATE_IN_NAME.captures(file).map(|c| c[1].to_string())).unwrap_or_default()
+}
+
+fn archive_title(a: &mut crate::zim::Archive, file: &str) -> String {
+    a.meta("Title").unwrap_or_else(|| file.trim_end_matches(".zim").replace('_', " "))
+}
+
+/// The best passages for `question` from every archive in `dir`, best first (newer archive first on a tie).
+/// An archive that can't be read (deleted, damaged, still downloading) is skipped.
+pub fn passages_in(dir: &Path, question: &str, k: usize) -> Vec<Passage> {
+    let mut out: Vec<Passage> = Vec::new();
+    for o in owned_in(dir) {
+        let Ok(mut a) = crate::zim::Archive::open(&dir.join(&o.file)) else { continue };
+        let Ok(hits) = crate::zim::search(&mut a, question) else { continue };
+        if hits.is_empty() {
+            continue;
+        }
+        let (archive, date) = (archive_title(&mut a, &o.file), archive_date(&mut a, &o.file));
+        out.extend(hits.into_iter().map(|h| Passage { file: o.file.clone(), archive: archive.clone(), date: date.clone(), path: h.path, title: h.title, text: h.text, score: h.score }));
+    }
+    out.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal).then_with(|| b.date.cmp(&a.date)));
+    out.truncate(k);
+    out
+}
+
+/// Passages for a chat turn. Never fails: no folder or no archives means no passages.
+pub async fn search_for(app: &AppHandle, question: &str) -> Vec<Passage> {
+    let Ok(dir) = folder(app) else { return vec![] };
+    let q: String = question.chars().take(1000).collect();
+    let found = tauri::async_runtime::spawn_blocking(move || passages_in(&dir, &q, 3)).await.unwrap_or_default();
+    let _ = app.state::<Db>().audit("library.read", &format!("{} passages", found.len()));
+    found
+}
+
+/// Passages waiting to be added to the next request of a conversation (like research.rs).
+static PASSAGES: LazyLock<Mutex<HashMap<String, Vec<Passage>>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+pub fn stash(conversation_id: &str, p: Vec<Passage>) {
+    if let Ok(mut m) = PASSAGES.lock() {
+        m.insert(conversation_id.to_string(), p);
+    }
+}
+pub fn peek(conversation_id: &str) -> Option<Vec<Passage>> {
+    PASSAGES.lock().ok()?.get(conversation_id).cloned()
+}
+pub fn clear(conversation_id: &str) {
+    if let Ok(mut m) = PASSAGES.lock() {
+        m.remove(conversation_id);
+    }
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Article {
+    pub file: String,
+    pub path: String,
+    pub title: String,
+    pub archive: String,
+    pub date: String,
+    pub paragraphs: Vec<String>,
+}
+
+/// Longest article text the Read window shows.
+const ARTICLE_CHARS: usize = 300_000;
+
+pub fn article_in(dir: &Path, file: &str, path: &str) -> AppResult<Article> {
+    let f = safe_file(file).ok_or_else(|| err("Unknown archive."))?;
+    let p = dir.join(&f);
+    if !p.is_file() {
+        return Err(err("That archive is no longer on this PC."));
+    }
+    let mut a = crate::zim::Archive::open(&p).map_err(|_| err("Omnex couldn't open that archive. It may be damaged."))?;
+    let (title, paras) = crate::zim::read_article(&mut a, path).map_err(|_| err("Omnex couldn't read that article. The archive may be damaged."))?.ok_or_else(|| err("That article isn't in the archive."))?;
+    let mut used = 0;
+    let paragraphs = paras
+        .into_iter()
+        .take_while(|x| {
+            used += x.len();
+            used <= ARTICLE_CHARS
+        })
+        .collect();
+    Ok(Article { archive: archive_title(&mut a, &f), date: archive_date(&mut a, &f), file: f, path: path.to_string(), title, paragraphs })
+}
+
+/// Read button: the whole article from an archive on this PC (works offline).
+#[tauri::command]
+pub async fn library_article(app: AppHandle, file: String, path: String) -> AppResult<Article> {
+    let dir = folder(&app)?;
+    tauri::async_runtime::spawn_blocking(move || article_in(&dir, &file, &path)).await.map_err(|e| err(e.to_string()))?
+}
+
+/// openzim-mcp version Omnex installs (checked on PyPI 2026-12-24: 3.5.2, needs Python 3.12+; simple mode
+/// gives one tool, `zim_query`).
+pub const READER_VERSION: &str = "3.5.2";
+pub const READER_NAME: &str = "library";
+
+/// Everything uv installs for the reader stays in `<library>/.reader` (Python included), so it lands on the
+/// library's drive and deleting that folder removes it.
+fn reader_dir(lib: &Path) -> PathBuf {
+    lib.join(".reader")
+}
+
+pub fn reader_bin(lib: &Path) -> PathBuf {
+    reader_dir(lib).join("bin").join(if cfg!(windows) { "openzim-mcp.exe" } else { "openzim-mcp" })
+}
+
+pub fn uv_env(lib: &Path) -> Vec<(&'static str, PathBuf)> {
+    let r = reader_dir(lib);
+    vec![("UV_TOOL_DIR", r.join("tools")), ("UV_TOOL_BIN_DIR", r.join("bin")), ("UV_PYTHON_INSTALL_DIR", r.join("python")), ("UV_CACHE_DIR", r.join("cache"))]
+}
+
+pub fn uv_install_args() -> Vec<String> {
+    ["tool", "install", "--force", "--python", "3.12"].iter().map(|s| s.to_string()).chain([format!("openzim-mcp=={READER_VERSION}")]).collect()
+}
+
+/// The connector for Claude Code and Codex: the reader in simple mode on the library folder.
+pub fn reader_connector(lib: &Path) -> crate::mcp::Connector {
+    crate::mcp::Connector {
+        name: READER_NAME.into(),
+        kind: "stdio".into(),
+        command: reader_bin(lib).display().to_string(),
+        args: vec!["--mode".into(), "simple".into(), lib.display().to_string()],
+        url: String::new(),
+        env_keys: vec![],
+    }
+}
+
+fn find_uv() -> Option<PathBuf> {
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+    if let Some(home) = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME")) {
+        let home = Path::new(&home);
+        dirs.extend([home.join(".local").join("bin"), home.join(".cargo").join("bin")]);
+    }
+    if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+        dirs.push(Path::new(&local).join("Microsoft").join("WinGet").join("Links"));
+    }
+    if cfg!(target_os = "macos") {
+        dirs.extend([PathBuf::from("/opt/homebrew/bin"), PathBuf::from("/usr/local/bin")]);
+    }
+    let name = if cfg!(windows) { "uv.exe" } else { "uv" };
+    dirs.into_iter().map(|d| d.join(name)).find(|p| p.is_file())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReaderStatus {
+    installed: bool,
+    /// Added to Claude Code and Codex for the current library folder.
+    added: bool,
+    version: &'static str,
+    uv: bool,
+}
+
+#[tauri::command]
+pub fn library_reader_status(app: AppHandle) -> AppResult<ReaderStatus> {
+    let lib = folder(&app)?;
+    let want = reader_connector(&lib);
+    let added = crate::mcp::saved(&app.state::<Db>()).contains(&want);
+    Ok(ReaderStatus { installed: reader_bin(&lib).is_file(), added, version: READER_VERSION, uv: find_uv().is_some() })
+}
+
+/// Installs openzim-mcp with uv (into the library folder) and adds it to Claude Code and Codex through the
+/// Connectors code (`mcp::add`). Returns notes about anything that failed.
+#[tauri::command]
+pub async fn library_reader_setup(app: AppHandle) -> AppResult<Vec<String>> {
+    let lib = folder(&app)?;
+    let bin = reader_bin(&lib);
+    if !bin.is_file() {
+        online(&app.state::<Db>())?;
+        let uv = find_uv().ok_or_else(|| err("Omnex uses the free tool uv to install the library reader. Install uv first (Windows: winget install astral-sh.uv, Mac: brew install uv), then press Set up again."))?;
+        let mut c = tokio::process::Command::new(uv);
+        c.args(uv_install_args()).envs(uv_env(&lib)).stdin(std::process::Stdio::null()).kill_on_drop(true);
+        #[cfg(windows)]
+        c.creation_flags(0x0800_0000);
+        let out = tokio::time::timeout(Duration::from_secs(600), c.output()).await.map_err(|_| err("Installing the library reader took over 10 minutes, so Omnex stopped it."))?.map_err(|e| err(e.to_string()))?;
+        if !out.status.success() || !bin.is_file() {
+            let why: String = String::from_utf8_lossy(&out.stderr).trim().lines().last().unwrap_or("").chars().take(300).collect();
+            return Err(err(format!("The library reader didn't install. {why}")));
+        }
+    }
+    let db = app.state::<Db>();
+    crate::mcp::add(&db, reader_connector(&lib), vec![]).await
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -821,5 +1032,87 @@ mod tests {
         std::fs::write(job_file(&d, "paused.zim"), serde_json::to_vec(&j).unwrap()).unwrap();
         let back = jobs_in(&d).into_iter().find(|j| j.id == "paused.zim").unwrap();
         assert_eq!(back.status, "paused");
+    }
+
+    // ---------- N187: your AI reads the library ----------
+
+    fn freedonia(answer: &str, date: &str) -> Vec<u8> {
+        use crate::zim::fixture::*;
+        build(
+            vec![
+                meta("Title", &format!("Freedonia Wiki {date}")),
+                meta("Date", date),
+                article(b'C', "Freedonia", "Freedonia", &format!("<p>Freedonia is a small country.</p><p>The capital of Freedonia is {answer}.</p>")),
+                article(b'C', "Sylvania", "Sylvania", "<p>Sylvania borders Freedonia.</p>"),
+            ],
+            5,
+            1,
+        )
+    }
+
+    #[test]
+    fn answers_with_the_article_name_and_archive_date() {
+        let d = tmp();
+        std::fs::write(d.join("freedonia_en_all_2026-10.zim"), freedonia("Newtown", "2026-10-01")).unwrap();
+        std::fs::write(d.join("notes.txt"), "not an archive").unwrap();
+        std::fs::write(d.join("half.zim.part"), "unfinished").unwrap();
+        let p = passages_in(&d, "What is the capital of Freedonia?", 3);
+        assert_eq!(p[0].title, "Freedonia");
+        assert_eq!((p[0].archive.as_str(), p[0].date.as_str(), p[0].path.as_str()), ("Freedonia Wiki 2026-10-01", "2026-10-01", "Freedonia"));
+        assert!(p[0].text.contains("Newtown"), "{p:?}");
+        assert!(p.len() <= 3);
+        let a = article_in(&d, &p[0].file, &p[0].path).unwrap();
+        assert_eq!((a.title.as_str(), a.date.as_str()), ("Freedonia", "2026-10-01"));
+        assert_eq!(a.paragraphs, ["Freedonia is a small country.", "The capital of Freedonia is Newtown."]);
+        assert!(article_in(&d, "../x.zim", "Freedonia").is_err() && article_in(&d, &p[0].file, "Nowhere").is_err());
+    }
+
+    #[test]
+    fn no_match_gives_no_passages() {
+        let d = tmp();
+        std::fs::write(d.join("freedonia_2026-10.zim"), freedonia("Newtown", "2026-10-01")).unwrap();
+        assert!(passages_in(&d, "How do volcanoes erupt?", 3).is_empty());
+        assert!(passages_in(&tmp(), "What is the capital of Freedonia?", 3).is_empty(), "an empty library");
+        assert!(passages_in(&d.join("missing"), "Freedonia", 3).is_empty(), "a missing folder");
+    }
+
+    #[test]
+    fn two_archives_with_different_answers_both_show_with_their_dates() {
+        let d = tmp();
+        std::fs::write(d.join("freedonia_old_2025-01.zim"), freedonia("Oldtown", "2025-01-15")).unwrap();
+        std::fs::write(d.join("freedonia_new_2026-10.zim"), freedonia("Newtown", "2026-10-01")).unwrap();
+        let p = passages_in(&d, "What is the capital of Freedonia?", 3);
+        let caps: Vec<(&str, &str)> = p.iter().filter(|x| x.title == "Freedonia").map(|x| (x.date.as_str(), if x.text.contains("Newtown") { "Newtown" } else { "Oldtown" })).collect();
+        assert_eq!(caps, [("2026-10-01", "Newtown"), ("2025-01-15", "Oldtown")], "newer first on a tie: {p:?}");
+        let block = crate::context::library_block(&p);
+        assert!(block.contains("2025-01-15") && block.contains("2026-10-01") && block.contains("disagree"));
+    }
+
+    #[test]
+    fn an_archive_deleted_during_a_chat_is_skipped() {
+        let d = tmp();
+        let f = d.join("freedonia_2026-10.zim");
+        std::fs::write(&f, freedonia("Newtown", "2026-10-01")).unwrap();
+        let first = passages_in(&d, "capital of Freedonia", 3);
+        assert!(!first.is_empty());
+        std::fs::remove_file(&f).unwrap();
+        assert!(passages_in(&d, "capital of Freedonia", 3).is_empty(), "the next turn just finds nothing");
+        let e = article_in(&d, &first[0].file, &first[0].path).unwrap_err().to_string();
+        assert!(e.contains("no longer on this PC"), "{e}");
+        // A damaged file in its place is skipped too.
+        std::fs::write(&f, b"ZIM but broken").unwrap();
+        assert!(passages_in(&d, "capital of Freedonia", 3).is_empty());
+    }
+
+    #[test]
+    fn the_reader_is_pinned_and_stays_in_the_library_folder() {
+        let lib = Path::new("G:/Library");
+        assert_eq!(uv_install_args().join(" "), format!("tool install --force --python 3.12 openzim-mcp=={READER_VERSION}"));
+        assert!(uv_env(lib).iter().all(|(_, p)| p.starts_with(lib.join(".reader"))));
+        let c = reader_connector(lib);
+        assert_eq!((c.name.as_str(), c.kind.as_str()), ("library", "stdio"));
+        assert_eq!(c.args, ["--mode", "simple", &lib.display().to_string()]);
+        assert!(Path::new(&c.command).starts_with(lib.join(".reader").join("bin")));
+        assert!(safe_file(".reader").is_none(), "the reader folder never shows as a book");
     }
 }

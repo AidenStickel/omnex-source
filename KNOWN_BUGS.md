@@ -7,7 +7,6 @@
 | Chat | Large JPEG, WebP and GIF pictures over Claude's limit are blocked with a message instead of being shrunk; PNGs are shrunk (CHAT-29). | Add the image crate's jpeg feature |
 | Context | Token counts before sending are estimates (about 4 characters per token). Reported usage comes from the provider. | — |
 | Knowledge | Chat context retrieval uses keyword search (FTS). Meaning search (Knowledge tab and History → Everything) needs an embedding model on this PC: the local Ollama (`ollama pull nomic-embed-text`) or any local server with `/v1/embeddings` (N195). | Use embeddings in context (4.x) |
-| Search | History → Everything searches the Library by archive name only; searching inside .zim articles joins when N187's reader is merged (N195). | Wire `library::passages_in` |
 | Pricing | Built-in prices cover Claude, OpenAI, Gemini, Mistral, DeepSeek and live OpenRouter. Other models need a price in Settings before they count toward the budget (answers without reported tokens are estimated). | — |
 | Automation | Tasks run one at a time, by design. | — |
 | Usage limits | When a provider does not state its reset time, Omnex waits an estimated 60 minutes and labels it "estimated". | — |
@@ -30,7 +29,7 @@
 | Phone app | In-app updates need "Install unknown apps" allowed for Omnex the first time; Android shows that prompt. | — |
 | OmniRoute | Switched off for now (owner's request). Bring it back by removing it from DISABLED in src-tauri/src/providers/mod.rs and src/lib/installCatalog.ts, and OMNIROUTE_ENABLED in LocalModelsPage. | Later |
 | Push-to-talk | Local speech needs a whisper.cpp server running on the PC (Settings → General → Push-to-talk). The first use may ask for microphone permission; not yet tested on the owner's PC. | Test |
-| Voice control | The wake phrase needs the local whisper.cpp server (it is never sent to the cloud); without it, use the hotkey (Ctrl+Shift+Space) or the 🎙 button. The hotkey works only while the Omnex window has focus. Not yet tested with a real microphone. | Test |
+| Voice control | The wake phrase needs the local whisper.cpp server (it is never sent to the cloud); without it, use the hotkey (Ctrl+Shift+Space) or the 🎙 button. The hotkey works only while the Omnex window has focus. PC actions (windows, keys, typing, media, power) are Windows only; on a Mac, apps, sites, folders, volume and screenshots work. Timers and reminders don't survive a restart. The natural voice loads its model on the first reply (about 4 s), then replies take well under a second. | Test |
 | Images | Local generation needs Stable Diffusion WebUI or Forge started with --api; cloud needs an OpenAI key. Cloud image cost isn't added to the budget yet. | Later |
 | Documents | PDF export uses the print window ("Save as PDF"). Word export keeps headings, paragraphs and bullets but not bold/italic. | Later |
 | Phone notifications | Android runs background checks about every 15 minutes (every 2 minutes with the app open), so alerts and approvals can arrive up to ~15 min late while the app is closed. Expired approvals are dropped (MOB-05). | Push channel |

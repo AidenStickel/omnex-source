@@ -7,13 +7,53 @@ import { chooseEngines, decodePrefs, DEFAULT_PREFS, hotkeyMatches, parseHotkey, 
 const env = (o = {}) => ({ offline: false, localHearing: true, openaiKey: true, elevenlabsKey: true, ...o });
 const prefs = (o = {}) => ({ ...DEFAULT_PREFS, enabled: true, ...o });
 
-test("voice control is off by default and the defaults are local", () => {
+test("voice control is off by default and every default is free and on this PC", () => {
   const p = decodePrefs({});
   assert.equal(p.enabled, false);
   assert.equal(p.wakePhrase, "Hey Omnex");
   assert.equal(p.hearing, "local");
-  assert.equal(p.speaking, "local");
+  assert.equal(p.understanding, "local");
+  assert.equal(p.speaking, "natural");
+  assert.equal(p.naturalSid, 3, "af_heart");
+  assert.equal(p.naturalSpeed, 1);
   assert.equal(p.saveAudio, false);
+});
+
+test("the natural voice runs on this PC once its files are there, else the system voices", () => {
+  assert.equal(chooseEngines(prefs({ speaking: "natural" }), env({ naturalVoice: true })).speaking, "natural");
+  const missing = chooseEngines(prefs({ speaking: "natural" }), env({ naturalVoice: false }));
+  assert.equal(missing.speaking, "local");
+  assert.ok(missing.notes.some((n) => /Installs|natural voice/i.test(n)));
+  // Offline mode keeps the natural voice: it never leaves the PC.
+  assert.equal(chooseEngines(prefs({ speaking: "natural" }), env({ naturalVoice: true, offline: true })).speaking, "natural");
+});
+
+test("a paid engine is never picked on its own, and a failing local engine never falls back to the cloud", () => {
+  const e = chooseEngines(prefs({ hearing: "local", understanding: "local", speaking: "natural" }), env({ localHearing: false, naturalVoice: false }));
+  assert.equal(e.hearing, null);
+  assert.equal(e.understanding?.engine, "local");
+  assert.notEqual(e.speaking, "cloud");
+});
+
+test("a local speech server (Orpheus, Chatterbox) speaks when it's running; otherwise Kokoro, then system voices", () => {
+  assert.equal(DEFAULT_PREFS.serverUrl, "http://127.0.0.1:8091");
+  assert.equal(chooseEngines(prefs({ speaking: "server" }), env({ serverVoice: true })).speaking, "server");
+  const down = chooseEngines(prefs({ speaking: "server" }), env({ serverVoice: false, naturalVoice: true }));
+  assert.equal(down.speaking, "natural");
+  assert.ok(down.notes.some((n) => /speech server/i.test(n)));
+  assert.equal(chooseEngines(prefs({ speaking: "server" }), env({ serverVoice: false, naturalVoice: false })).speaking, "local");
+  // It's on this PC, so offline mode keeps it.
+  assert.equal(chooseEngines(prefs({ speaking: "server" }), env({ serverVoice: true, offline: true })).speaking, "server");
+  const p = decodePrefs({ [PREF_KEYS.speaking]: "server", [PREF_KEYS.serverUrl]: "http://127.0.0.1:8092", [PREF_KEYS.serverVoice]: "default" });
+  assert.equal(p.speaking, "server");
+  assert.equal(p.serverVoice, "default");
+});
+
+test("speed and voice settings are kept in range", () => {
+  const p = decodePrefs({ [PREF_KEYS.naturalSpeed]: "9", [PREF_KEYS.naturalSid]: "-4" });
+  assert.equal(p.naturalSpeed, 2);
+  assert.equal(p.naturalSid, 3);
+  assert.equal(decodePrefs({ [PREF_KEYS.naturalSpeed]: "0.1" }).naturalSpeed, 0.5);
 });
 
 test("settings are stored per device (never synced) and decode back", () => {
@@ -26,7 +66,7 @@ test("settings are stored per device (never synced) and decode back", () => {
   // Unknown values fall back to safe defaults.
   const q = decodePrefs({ [PREF_KEYS.hearing]: "satellite", [PREF_KEYS.speaking]: "loud", [PREF_KEYS.wakePhrase]: "   " });
   assert.equal(q.hearing, "local");
-  assert.equal(q.speaking, "local");
+  assert.equal(q.speaking, "natural", "unknown values fall back to the free default");
   assert.equal(q.wakePhrase, "Hey Omnex");
 });
 

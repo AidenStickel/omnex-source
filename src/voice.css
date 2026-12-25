@@ -60,3 +60,11 @@
 .vc-reply { font-weight: 500; }
 .vc-type { gap: 6px; }
 .vc-type .input { min-width: 0; }
+
+.vc-sugg { gap: 6px; flex-wrap: wrap; }
+.vc-times { font-variant-numeric: tabular-nums; }
+.vc-log ul { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.vc-log li { display: flex; gap: 8px; align-items: baseline; }
+.vc-help .input { width: 100%; margin: 4px 0 6px; }
+.vc-help-group { display: block; margin-top: 6px; }
+.vc-slot .vc-dot, .vc-confirm.vc-pill .vc-dot { background: var(--warn); }

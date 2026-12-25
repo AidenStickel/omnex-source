@@ -36,6 +36,8 @@ import {
 import { ModelPicker } from "./ModelPicker";
 import { firstLocalModel } from "../lib/providers";
 import { RunPanel } from "./RunPanel";
+import { LibraryPassages } from "./LibraryPassages";
+import { keepPassages, loadPassages, savePassages, type LibraryPassage } from "../lib/library";
 import { openChatGpt } from "../pages/ChatGptPage";
 import { ShareDialog } from "./Share";
 import { exportChat, parseSlash, SLASH, SlashMenu, TextToolsMenu, textTool, TranslateButton } from "./ChatTools";
@@ -57,6 +59,7 @@ import { multi, MULTI_KEYS, type Persona, type Target } from "../lib/multi";
 import { setActiveProject } from "./Rotation";
 import { OriginTag, SyncedChatBar, syncSource } from "./LiveSync";
 import { aiName } from "../lib/aiColors";
+import { SaveAsTest } from "./SaveAsTest";
 
 export const DEFAULT_MODEL = "mock::mock-claude-style";
 
@@ -355,6 +358,9 @@ export function ChatPane(props: {
   const [webOn, setWebOn] = useState(false);
   // 5.8 (N59): deep research (several searches, a cited report).
   const [deepOn, setDeepOn] = useState(false);
+  // 5.14 (N187): search the offline library on this PC first and give the AI the top 3 passages. Stays on.
+  const [libraryOn, setLibraryOn] = useState(() => localStorage.getItem("omnex.chat.library") === "1");
+  const [libPassages, setLibPassages] = useState<Record<string, LibraryPassage[]>>(loadPassages);
   // 5.8 (N61): the next message makes an image instead of a text answer.
   const [imageOn, setImageOn] = useState(false);
   // 5.9: Code & files (the sealed code runner) for this chat; saved per chat.
@@ -910,7 +916,7 @@ export function ChatPane(props: {
       setResearching(research);
       let res: SendResult;
       try {
-        res = await api.chatSend(id, pId, mdl, text, ids, privacy, (e) => { if (live()) onEvent(e); }, research, deepOn, rid);
+        res = await api.chatSend(id, pId, mdl, text, ids, privacy, (e) => { if (live()) onEvent(e); }, research, deepOn, rid, libraryOn);
       } finally {
         if (researchIdRef.current === rid) researchIdRef.current = null;
         if (live()) setResearching(false);
@@ -919,6 +925,14 @@ export function ChatPane(props: {
       if (deepOn) setDeepOn(false);
       if (!live()) return;
       if (research) setNotice(null);
+      const found = res.library ?? [];
+      if (found.length) {
+        setLibPassages((x) => {
+          const next = keepPassages(x, res.assistantMessage.id, found);
+          savePassages(next);
+          return next;
+        });
+      } else if (libraryOn) setNotice("Nothing in your library matched, so the AI answered on its own.");
       if (broadcastText === undefined) {
         setInput("");
         setPending([]);
@@ -962,8 +976,8 @@ export function ChatPane(props: {
     return () => window.removeEventListener("omnex:quick-send", h);
   }, [props.label]);
   // Voice control (lib/voice/registry.ts): send, stop, switch the model and read the last answer, left/only pane.
-  const voiceRef = useRef({ stop, messages, busy: () => busyRef.current });
-  voiceRef.current = { stop, messages, busy: () => busyRef.current };
+  const voiceRef = useRef({ stop, regenerate, messages, busy: () => busyRef.current, conv: { id: conversationId ?? null, title: conv?.title ?? "" } });
+  voiceRef.current = { stop, regenerate, messages, busy: () => busyRef.current, conv: { id: conversationId ?? null, title: conv?.title ?? "" } };
   useEffect(() => {
     if (props.label === "Right") return;
     const last = () => [...voiceRef.current.messages].reverse().find((m) => m.role === "assistant" && m.status === "complete");
@@ -971,6 +985,8 @@ export function ChatPane(props: {
       const d = (e as CustomEvent<VoiceChatOp>).detail;
       if (d.op === "send") void sendRef.current("check", d.text ? { text: d.text } : undefined);
       else if (d.op === "stop") void voiceRef.current.stop();
+      else if (d.op === "regenerate") void voiceRef.current.regenerate();
+      else if (d.op === "conv") d.reply(voiceRef.current.conv);
       else if (d.op === "model") setModelKey(d.key);
       else if (d.op === "last") { const a = last(); d.reply(a ? splitFollowups(a.content).body : ""); }
       else if (d.op === "status") { const a = last(); d.reply({ busy: voiceRef.current.busy(), lastId: a?.id ?? null, lastText: a ? splitFollowups(a.content).body : "" }); }
@@ -1343,6 +1359,7 @@ export function ChatPane(props: {
                     {m.role === "assistant" && m.reasoning && <Reasoning text={m.reasoning} live={m.status === "streaming" && !m.content} />}
                     {m.role === "assistant" ? <ChatMarkdown text={shown} messageId={m.id} onPreview={setArtifactKey} onCanvas={(text, lang) => setCanvas({ text, lang })} /> : renderInline(m.content)}
                     {m.status === "streaming" && <span className="caret" />}
+                    {m.role === "assistant" && libPassages[m.id] && <LibraryPassages passages={libPassages[m.id]} />}
                     {m.role === "assistant" && m.status !== "streaming" && (() => {
                       const code = runBlock(shown);
                       if (!code) return null;
@@ -1379,6 +1396,8 @@ export function ChatPane(props: {
                   {m.role === "user" && !busy && conversationId && (
                     <button className="link-btn" onClick={() => setEditing({ id: m.id, text: m.content })} title="Edit this message and ask again">✎ Edit</button>
                   )}
+                  {/* N178: add this question to the graded benchmark. */}
+                  {m.role === "user" && m.content && <SaveAsTest prompt={m.content} answer={messages[messages.indexOf(m) + 1]?.content} source={conversationId ? `chat:${conversationId}` : "chat"} />}
                   {m.role === "assistant" && m.content && (
                     <button className="link-btn" onClick={() => setCanvas({ text: m.content, lang: "markdown" })} title="Open this answer in Canvas and edit it with the AI">▤ Canvas</button>
                   )}
@@ -1560,6 +1579,16 @@ export function ChatPane(props: {
         >
           🌐{deepOn ? " Deep research" : webOn ? " Web" : ""}
         </button>
+          <button
+            className={"btn btn-ghost" + (libraryOn ? " btn-active" : "")}
+            onClick={() => { const on = !libraryOn; setLibraryOn(on); localStorage.setItem("omnex.chat.library", on ? "1" : "0"); }}
+            disabled={busy}
+            aria-pressed={libraryOn}
+            title={libraryOn ? "Library on: Omnex searches the archives on this PC first and gives the AI the top 3 passages, with the article and date. Works offline. Click to turn off." : "Answer from your offline library (Wikipedia, code docs and more from Installs, Library). Nothing leaves this PC for the search."}
+            aria-label="Library"
+          >
+            📚{libraryOn ? " Library" : ""}
+          </button>
           <button
             className={"btn btn-ghost" + (runnerOn ? " btn-active" : "")}
             onClick={toggleRunner}
