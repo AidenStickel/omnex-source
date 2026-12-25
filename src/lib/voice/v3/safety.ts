@@ -24,7 +24,7 @@ export function testSet(b: Brain): { said: string; meant: string }[] {
   const seen = new Set<string>();
   for (const m of [...b.mistakes].reverse()) {
     const said = m.heard.trim().toLowerCase();
-    if (!said || seen.has(said)) continue;
+    if (!said || seen.has(said) || (m.failed && m.fixed === undefined)) continue;
     let meant = m.ran;
     if (m.fixed !== undefined) {
       if (m.fixed === "(nothing)") continue;
