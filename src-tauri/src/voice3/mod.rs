@@ -4,11 +4,14 @@
 //!   clean commands exactly right against 78.8% for whisper base.en at 494 ms), whisper.cpp as the fallback,
 //!   with the owner's words (app names, facts, learned commands) as hotwords / a vocabulary prompt.
 //! - `stream`: live partial words from the streaming Nemotron model (sherpa-onnx online server).
+//! - `context`: what is happening on the PC (media playing or paused, the app in front, what's open) for the
+//!   meaning ladder.
 //! - `windows`: closing apps gracefully (several windows, unsaved work), what's open, PC status, the latest
 //!   download, finding a file, snapping windows, what's playing, playing music. Never kills a program.
 //! - A small per-device store (voice3/<kind>.json in the Omnex data folder, never synced) for what voice
 //!   control learns: corrections, phrasings, the mistake log, facts, favorites, timers.
 
+pub mod context;
 pub mod hearing;
 pub mod stream;
 pub mod windows;

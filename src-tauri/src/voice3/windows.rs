@@ -110,7 +110,7 @@ pub fn windows_of(name: &str, list: &[WinInfo]) -> Vec<OpenWin> {
 /// Programs that are part of Windows itself, never listed or closed.
 const SYSTEM: &[&str] = &["textinputhost", "shellexperiencehost", "searchhost", "startmenuexperiencehost", "lockapp", "systemsettingsbroker", "nvidia overlay", "gamebar"];
 
-fn friendly(w: &WinInfo) -> String {
+pub(crate) fn friendly(w: &WinInfo) -> String {
     let tail = w.title.rsplit(" - ").next().unwrap_or(&w.title).trim();
     if w.exe == "applicationframehost" || w.exe.is_empty() {
         return tail.chars().take(30).collect();
@@ -274,7 +274,7 @@ pub fn gpu_say(g: &crate::gpu::Gpu) -> String {
 
 // ---------- commands ----------
 
-fn desk() -> real::RealDesk {
+pub(crate) fn desk() -> real::RealDesk {
     real::RealDesk
 }
 
@@ -371,7 +371,7 @@ fn wait_ms(ms: u64) {
     std::thread::sleep(Duration::from_millis(ms));
 }
 
-mod real {
+pub(crate) mod real {
     use super::*;
 
     pub struct RealDesk;

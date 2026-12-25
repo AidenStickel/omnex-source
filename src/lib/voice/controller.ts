@@ -11,10 +11,10 @@ import { api, errorText } from "../api";
 import { notifications } from "../notify";
 import { encodeWav, toBase64 } from "../speech";
 import { downsample, rms, trimSilence, Vad } from "./audio";
-import { actionDef, buildUnderstandSystem, buildUnderstandUser, describeStep, isForbidden, needsCountdown, parseAiActions, type Step } from "./commands";
+import { actionDef, buildUnderstandSystem, buildUnderstandUser, describeStep, isForbidden, needsCountdown, type Step } from "./commands";
 import { chooseEngines, DEFAULT_PREFS, LOCAL_HEARING_HELP, type EngineEnv, type Engines, type VoicePrefs } from "./engines";
 import { fallbackNotice, mainVoiceLabel, replyEngine } from "./library";
-import { chatStatus, previewPress, runStep, visibleLabels, type RunCtx, type RunResult } from "./registry";
+import { chatStatus, previewPress, runStep, type RunCtx, type RunResult } from "./registry";
 import { emptyStore, learnedPhrases, type LearnedStore, parseLearned } from "./learned";
 import { fillSlot, isEcho, macroFrom, parseMacros, remember, type Macro, type VoiceMemory } from "./smart";
 import { cleanTranscript, normalize } from "./text";
@@ -26,12 +26,14 @@ import { CLOSE_MANY, correctionOf, matchChoice, pickFromList, SAVE_CHOICE, YES_N
 import { appLabel, choose, closedSay, listQuestion, planClose, unsavedQuestion } from "./v3/closeFlow";
 import { closeWindows, windowsOf, type OpenWin } from "./v3/backend";
 import { FOLLOW_UP_MS, GIVE_UP_MS, HEAR_LIMIT_MS, SLOW_MS, WATCHDOG_MS, Watchdog, withBudget } from "./v3/flow";
+import { think, type ThinkHost } from "./v3/think";
+import { lastContext, noteCommand, refreshContext } from "./v3/context";
 import { BLOCKED, hooks3 } from "./v3/handlers3";
 import { switchOn } from "./v3/switches";
-import { addCorrection, addFact, addPhrasing, forgetFact, logRun, markOffered, markWrong, noticedRoutine, recordEvent, recordOutcome, recordUse } from "./v3/learning";
+import { addCorrection, addFact, forgetFact, logRun, markOffered, markWrong, noticedRoutine, recordEvent, recordOutcome, recordUse } from "./v3/learning";
 import { LiveWords } from "./v3/live";
 import { Mic, micError } from "./v3/mic";
-import { chatWithoutAsking, grounded, nearMiss, commandPhrases, refersBack, resolve, suggestions, type Decision } from "./v3/resolve";
+import { resolve, type Decision } from "./v3/resolve";
 import { SpeakerCore } from "./v3/speaker";
 import { UserTimers } from "./v3/timers";
 import { quickName, quickSidOf, voiceLibrary, voiceSet } from "./v3/voiceOps";
@@ -496,6 +498,7 @@ export class VoiceController {
   }
 
   private async onSegment(samples: Float32Array, phase: Phase) {
+    void refreshContext();
     this.timings = new Timings();
     this.timings.mark("speechEnd");
     const live = this.live;
@@ -585,7 +588,7 @@ export class VoiceController {
   }
 
   private decide(text: string): Decision {
-    return resolve(text, { brain: this.store.brain, memory: this.memory, macros: this.ui.macros, learned: this.learnedStore, apps: this.apps });
+    return resolve(text, { brain: this.store.brain, memory: this.memory, macros: this.ui.macros, learned: this.learnedStore, apps: this.apps, pc: lastContext() });
   }
 
   private async handle(raw: string, mode: Phase) {
@@ -633,8 +636,11 @@ export class VoiceController {
     if (d.kind === "correction") return void this.corrected(d.meant);
     if (d.kind === "run") {
       this.againCount = 0;
+      noteCommand(text);
+      if (d.picked) this.say(d.picked);
       return void this.plan(d.steps, "");
     }
+    if (d.kind === "none" && d.reply) return void (this.set({ reply: d.reply, plan: [] }), this.say(d.reply), this.idle(true));
     if (d.kind === "ask") return void this.didYouMean(text, d.candidate, d.steps, d.question);
     if (d.kind === "partial") {
       const known = d.steps;
@@ -737,54 +743,9 @@ export class VoiceController {
     void this.idle(true);
   }
 
-  /** The home AI for what the built-ins don't know: 1 s, then "Still thinking…"; at the limit it asks again. */
-  private async think(text: string, sugg: string[], harder = false) {
-    const token = this.token;
-    this.set({ phase: "working", status: harder ? "Thinking harder (cloud)…" : "Understanding…" });
-    const work = (async () => {
-      // "Think harder": this one request goes to the cloud AI picked for voice control (the owner's plan), never offline.
-      const eng = harder ? { engine: "cloud" as const, model: this.prefs.cloudModel } : this.engines.understanding!;
-      if (harder && (!eng.model || this.env.offline)) throw new Error(this.env.offline ? "Offline mode is on, so “think harder” can't use a cloud AI." : "Pick a cloud AI for “think harder” on the Voice page (Listening → Understanding).");
-      const modelKey = eng.model === "auto" || !eng.model ? await homeModel() : eng.model;
-      if (!modelKey) throw new Error("NO_LOCAL_AI");
-      return invoke<string>("voice_understand", {
-        modelKey,
-        engine: eng.engine,
-        system: buildUnderstandSystem(),
-        // The last command is only shown when the request points back at it ("close it", "do that again").
-        text: buildUnderstandUser(text, { page: this.host?.page ?? "", labels: visibleLabels(), recent: refersBack(text) && this.memory.last ? describeStep(this.memory.last.step) : undefined }),
-      });
-    })();
-    const r = await withBudget(work, {
-      slowMs: this.limits.slow,
-      limitMs: harder ? 30000 : this.limits.giveUp,
-      alive: () => token === this.token,
-      onSlow: () => {
-        this.set({ status: "Still thinking… (you can talk again)" });
-        this.sound("thinking");
-        // Said from the voice lab's reply cache, so it plays at once while the AI keeps going.
-        this.say("Still thinking.");
-      },
-    });
-    if (r.status === "superseded" || token !== this.token) return;
-    if (r.status === "done") {
-      const parsed = parseAiActions(r.value);
-      // What it may act on: words said, facts, and the last thing only when the request points back at it.
-      const known = [...this.store.brain.facts.map((f) => f.value), refersBack(text) ? (this.memory.target?.value ?? "") : ""];
-      if (parsed.ok && parsed.steps.length && grounded(text, parsed.steps, known) && !chatWithoutAsking(text, parsed.steps)) {
-        this.timings.via = `${this.engines.understanding!.engine} AI`;
-        this.store.update((b) => addPhrasing(b, text, parsed.steps));
-        return void this.plan(parsed.steps, parsed.say);
-      }
-    }
-    const noAi = r.status === "error" && (r.error as Error)?.message === "NO_LOCAL_AI";
-    const near = nearMiss(text, commandPhrases(learnedPhrases(this.learnedStore)));
-    if (near) {
-      const d = this.decide(near.phrase);
-      if (d.kind === "run") return void this.didYouMean(text, near.phrase, d.steps, `Did you mean “${near.phrase}”?`);
-    }
-    const why = noAi ? "No local AI is running to understand that." : r.status === "timeout" ? "The AI took too long." : r.status === "error" && harder ? errorText(r.error) : "";
-    return void this.notFound(text, sugg.length ? sugg : suggestions(text, { learned: this.learnedStore }), why);
+  /** The home AI for what the built-ins don't know (v3/think.ts). */
+  private think(text: string, sugg: string[], harder = false) {
+    return think(this as unknown as ThinkHost, text, sugg, harder);
   }
 
   /** Never a dead end: say it, show the closest commands, and listen again without the wake phrase. */

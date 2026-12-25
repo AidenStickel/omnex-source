@@ -15,13 +15,14 @@ import { cleanTranscript, normalize, similarity } from "../text.ts";
 import { applyFacts, correctionFor, phrasingFor, type Brain } from "./learning.ts";
 import { correctionOf } from "./choice.ts";
 import { rewriteSynonyms } from "./synonyms.ts";
+import { applyContext, type PcContext } from "./context.ts";
 import "./actions3.ts";
 
 export type Decision =
-  | { kind: "run"; steps: Step[]; via: string; text: string }
+  | { kind: "run"; steps: Step[]; via: string; text: string; picked?: string }
   | { kind: "ask"; candidate: string; steps: Step[]; question: string }
   | { kind: "partial"; steps: Step[]; unknown: string; suggestions: string[] }
-  | { kind: "none"; suggestions: string[] }
+  | { kind: "none"; suggestions: string[]; reply?: string }
   | { kind: "correction"; meant: string };
 
 export interface ResolveCtx {
@@ -32,6 +33,8 @@ export interface ResolveCtx {
   /** Start Menu app names on this computer (empty = unknown: app names aren't checked). */
   apps?: string[];
   now?: number;
+  /** What is happening on the PC (the last reading; never waited for). */
+  pc?: PcContext;
 }
 
 /** A near miss this close (0..1) is offered as "Did you mean …?". Below it: not a command. */
@@ -171,9 +174,9 @@ export function resolve(heard: string, ctx: ResolveCtx): Decision {
   }
   // 3. One command: built-ins, follow-ups, your commands; then commands made for this computer.
   const u = understand(text, ctx.memory, ctx.macros, ctx.now);
-  if (u.steps.length) return checkApps({ kind: "run", steps: u.steps, via: via(u.source, u.macro), text }, ctx);
+  if (u.steps.length) return judged(checkApps({ kind: "run", steps: u.steps, via: via(u.source, u.macro), text }, ctx), text, ctx);
   const syn = synonymSteps(text, ctx);
-  if (syn) return checkApps({ kind: "run", steps: syn, via: "synonym", text }, ctx);
+  if (syn) return judged(checkApps({ kind: "run", steps: syn, via: "synonym", text }, ctx), text, ctx);
   const l = learnedHit(text, ctx.learned);
   if (l?.length) return checkApps({ kind: "run", steps: l, via: "made for this computer", text }, ctx);
   // 4. Close to one command: ask. Nothing close: not a command.
@@ -192,6 +195,9 @@ export function resolve(heard: string, ctx: ResolveCtx): Decision {
 }
 
 const VERBS = ["open", "close", "launch", "play", "pause", "minimize", "maximize", "switch", "show", "search", "start", "stop", "mute", "unmute", "restore", "take", "set", "turn"];
+
+/** Rung 4: a two-meaning word adjusted by what is happening on the PC (context.ts). */
+const judged = (d: Decision, text: string, ctx: ResolveCtx): Decision => (ctx.pc ? (applyContext(d, text, ctx.pc) as Decision) : d);
 
 /** "opn notepad" → "open notepad": a misheard first word that is close to a command word. */
 export function fixVerb(text: string): string | null {

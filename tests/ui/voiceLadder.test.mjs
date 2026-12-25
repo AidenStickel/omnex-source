@@ -96,3 +96,72 @@ test("synonyms work inside a chain of commands", () => {
   const s = steps("unpause and then crank it up");
   assert.deepEqual(s.map((x) => [x.action, x.args.op]), [["media", "play"], ["volume", "up"]]);
 });
+
+// ---------- Task 2: what is happening on the PC ----------
+
+const { applyContext, noteTimerRang, timerRinging, contextFrom } = await import("../../src/lib/voice/v3/context.ts");
+const pc = (extra = {}) => ({ media: "none", openApps: [], timerRinging: false, ...extra });
+
+test("“stop” with music playing pauses it and says so", () => {
+  const d = resolve("stop", ctx({ pc: pc({ media: "playing" }) }));
+  assert.equal(d.kind, "run");
+  assert.ok(d.steps.some((s) => s.action === "media" && s.args.op === "pause"), JSON.stringify(d));
+  assert.equal(d.picked, "Stopped the music.");
+});
+
+test("“stop” with a timer ringing stops the timer, not the music", () => {
+  const d = resolve("stop", ctx({ pc: pc({ media: "playing", timerRinging: true }) }));
+  assert.equal(d.kind, "run");
+  assert.deepEqual(d.steps, [{ action: "stop", args: {} }]);
+  assert.equal(d.picked, "Stopped the timer.");
+});
+
+test("“unpause” with nothing paused resumes the last thing played, or says nothing is paused", () => {
+  const d = resolve("unpause", ctx({ pc: pc({ media: "none", lastMedia: "Daft Punk - One More Time" }) }));
+  assert.equal(d.kind, "run");
+  assert.deepEqual(d.steps, [{ action: "play_media", args: { query: "Daft Punk - One More Time" } }]);
+  assert.match(d.picked, /Nothing was paused, so I played Daft Punk - One More Time/);
+  const none = resolve("unpause", ctx({ pc: pc({ media: "none" }) }));
+  assert.equal(none.kind, "none");
+  assert.equal(none.reply, "Nothing is paused right now.");
+  // Paused: the play key resumes it, as before.
+  assert.deepEqual(steps("unpause", { pc: pc({ media: "paused", lastMedia: "x" }) }), [{ action: "media", args: { op: "play" } }]);
+});
+
+test("play and pause don't flip what's already happening (the media key toggles)", () => {
+  const playing = resolve("keep playing", ctx({ pc: pc({ media: "playing" }) }));
+  assert.equal(playing.kind, "none");
+  assert.equal(playing.reply, "It's already playing.");
+  const paused = resolve("pause the music", ctx({ pc: pc({ media: "paused" }) }));
+  assert.equal(paused.kind, "none");
+  assert.equal(paused.reply, "It's already paused.");
+});
+
+test("“close it” is the window in front; “open it” is the last thing or asks", () => {
+  const d = resolve("close it", ctx({ pc: pc({ frontApp: "Notepad" }) }));
+  assert.equal(d.kind, "run");
+  assert.deepEqual(d.steps[0].args, { op: "close", name: "Notepad" });
+  assert.equal(d.picked, "Closing Notepad.");
+  const open = resolve("open it", ctx({ pc: pc() }));
+  assert.equal(open.kind, "run");
+  assert.equal(open.steps[0].missing, "name");
+});
+
+test("unknown context changes nothing, and every other built-in is unchanged", () => {
+  assert.deepEqual(steps("stop", { pc: pc({ media: "unknown" }) }), [{ action: "stop", args: {} }]);
+  assert.deepEqual(steps("unpause", { pc: pc({ media: "unknown" }) }), [{ action: "media", args: { op: "play" } }]);
+  for (const t of ["open settings", "volume up", "close notepad", "next song", "dark mode", "take a screenshot"]) {
+    assert.deepEqual(steps(t, { pc: pc({ media: "playing", timerRinging: true, frontApp: "Notepad" }) }), steps(t), t);
+  }
+  const d = { kind: "run", steps: [{ action: "volume", args: { op: "up" } }], via: "built-in", text: "volume up" };
+  assert.equal(applyContext(d, "volume up", pc({ media: "playing" })), d);
+});
+
+test("a timer counts as ringing for 30 s after it went off; the context reads Rust's answer", () => {
+  noteTimerRang(1000);
+  assert.equal(timerRinging(1000 + 29_000), true);
+  assert.equal(timerRinging(1000 + 31_000), false);
+  const c = contextFrom({ media: "paused", lastMedia: "Song", frontApp: null, openApps: ["Notepad"] }, { now: 100_000, lastCommand: "open notepad" });
+  assert.deepEqual(c, { media: "paused", lastMedia: "Song", frontApp: undefined, openApps: ["Notepad"], timerRinging: false, lastCommand: "open notepad" });
+  assert.equal(contextFrom(null, { now: 0 }).media, "unknown");
+});
