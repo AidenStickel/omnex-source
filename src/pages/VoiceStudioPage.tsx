@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { api, errorText, NAVIGATE } from "../lib/api";
+import { askYes } from "../lib/ask";
 // The free studio is big: it loads when Voice Studio opens, not at start-up (speed budgets).
 const LocalVoiceStudio = lazy(() => import("./LocalVoiceStudio").then((m) => ({ default: m.LocalVoiceStudio })));
 
@@ -363,7 +364,7 @@ function ElevenLabsStudio() {
                       <div className="row">
                         <button className="btn btn-sm" onClick={() => { setVoice(x.voiceId); setTab("speak"); }}>Use</button>
                         {x.category !== "premade" && !off("voices_write") && <button className="btn btn-sm btn-ghost" onClick={() => setEditing({ id: x.voiceId, name: x.name, description: x.description ?? "" })}>Edit</button>}
-                        {x.category !== "premade" && !off("voices_write") && <button className="btn btn-sm btn-ghost danger-text" onClick={() => { if (window.confirm(`Delete the voice "${x.name}" from your ElevenLabs account? This can't be undone.`)) void run(async () => { await invoke("el_voice_delete", { voiceId: x.voiceId }); reloadVoices(); }); }}>Delete</button>}
+                        {x.category !== "premade" && !off("voices_write") && <button className="btn btn-sm btn-ghost danger-text" onClick={() => void askYes(`Delete the voice "${x.name}" from your ElevenLabs account? This can't be undone.`).then((ok) => { if (ok) void run(async () => { await invoke("el_voice_delete", { voiceId: x.voiceId }); reloadVoices(); }); })}>Delete</button>}
                       </div>
                     )}
                   </div>

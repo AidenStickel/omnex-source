@@ -26,6 +26,7 @@ import {
 } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import { taskProof } from "../lib/proof";
+import { askYes } from "../lib/ask";
 
 const STATE_LABEL: Record<string, string> = {
   queued: "Queued",
@@ -234,7 +235,7 @@ function TaskRow({ t, onChanged, titles }: { t: Task; onChanged: () => void; tit
   }, [open, t.updatedAt, t.id]);
 
   const act = async (a: TaskAction) => {
-    if (a === "retry" && t.state === "unknown_submission" && !window.confirm("Omnex can't tell whether the last attempt reached the model. Check the conversation first. Retry anyway?")) return;
+    if (a === "retry" && t.state === "unknown_submission" && !(await askYes("Omnex can't tell whether the last attempt reached the model. Check the conversation first. Retry anyway?"))) return;
     try {
       await automation.action(t.id, a);
       onChanged();

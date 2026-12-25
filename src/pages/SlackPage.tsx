@@ -12,6 +12,7 @@ import { consentFindings, slack, type SlackConversation, type SlackStatus } from
 import { ModelPicker } from "../components/ModelPicker";
 import { useChatShared } from "../lib/chatShared";
 import { useNativeViewTracking } from "../lib/nativeView";
+import { askYes } from "../lib/ask";
 
 const theme = () => (document.documentElement.dataset.theme === "light" ? "light" : "carbon");
 const hideView = () => void invoke("slackweb_hide").catch(() => {});
@@ -85,7 +86,7 @@ function SlackTools(props: { onOpenSlack: () => void }) {
       setOut(null);
     } catch (e) {
       const f = consentFindings(errorText(e));
-      if (f && window.confirm(`This draft contains ${f.join(", ")}. Send it anyway?`)) return send(true);
+      if (f && (await askYes(`This draft contains ${f.join(", ")}. Send it anyway?`))) return send(true);
       setMsg(errorText(e));
     }
   };

@@ -22,6 +22,7 @@ import { CodeSessionSettings, LookSettings } from "../components/code/CodeSettin
 import { LiveSyncSettings } from "../components/LiveSync";
 import { ServerLookSettings } from "../components/server/ServerLookSettings";
 import { openServer, type ServerTab } from "../lib/server";
+import { askYes } from "../lib/ask";
 // N207: loaded on demand (speed budget, N202).
 const HomeSensesCard = lazy(() => import("../components/HomeSensesCard"));
 
@@ -499,8 +500,8 @@ function BackupsCard() {
           <button
             className="btn"
             disabled={!pick}
-            onClick={() => {
-              if (!window.confirm("Restore this backup? Omnex keeps your current data as a backup, then restarts.")) return;
+            onClick={async () => {
+              if (!(await askYes("Restore this backup? Omnex keeps your current data as a backup, then restarts."))) return;
               void workspaces.backupRestore(pick).catch((e) => setMsg(errorText(e)));
             }}
           >

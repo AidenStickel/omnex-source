@@ -13,6 +13,7 @@ import { REFRESH_DONE } from "../components/RefreshButton";
 import { SYNC_CHANGED } from "../lib/account";
 import { errorText } from "../lib/api";
 import { Autosaver } from "../lib/docAutosave";
+import { askYes } from "../lib/ask";
 
 type Kind = "rich" | "blocks";
 type BlockType = "p" | "h1" | "h2" | "bullet" | "todo" | "quote" | "code";
@@ -426,8 +427,8 @@ export function DocumentsPage() {
               </select>
               <button
                 className="btn btn-sm btn-ghost"
-                onClick={() => {
-                  if (!window.confirm(`Delete "${doc.title}"?`)) return;
+                onClick={async () => {
+                  if (!(await askYes(`Delete "${doc.title}"?`))) return;
                   // 5.12 (UI-08): a pending autosave must not bring the document back.
                   saver.current!.cancel(doc.id);
                   void invoke("doc_delete", { id: doc.id })

@@ -9,6 +9,7 @@ import { NAVIGATE, requestOpenConversation } from "../lib/api";
 import { PREFILL_COMPOSER } from "../components/MissionControl";
 import { NoteEditor } from "../components/NoteEditor";
 import { REFRESH_DONE } from "../components/RefreshButton";
+import { askYes } from "../lib/ask";
 
 export interface CheckItem { id: string; text: string; done: boolean }
 export interface NoteFile { id: string; noteId: string; name: string; mime: string; size: number; present: boolean; createdAt: number }
@@ -144,7 +145,7 @@ export function NotesPage() {
   };
 
   const remove = async (n: Note) => {
-    if (!window.confirm(`Delete "${n.title || "this note"}" on every device?`)) return;
+    if (!(await askYes(`Delete "${n.title || "this note"}" on every device?`))) return;
     try {
       await invoke("note_delete", { id: n.id });
       setOpen(null);

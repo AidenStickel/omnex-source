@@ -13,6 +13,7 @@ import { cancelQueue, finishItem, newQueue, nextItem, pauseQueue, progressBar, r
 import { loadVoices, playFile, playUrl, sayWith, stopAudio, studio, voiceLine, exportProject, withFx, type Info, type Summary } from "../lib/voice/studio/run";
 import { parseScript, plainFromDoc, splitNarration, NARRATOR, type ScriptLine } from "../lib/voice/studio/script";
 import { findVoiceByWords, linesPrompt, parseLinesAnswer, STUDIO_REQUEST_EVENT, STUDIO_REQUEST_KEY, type StudioRequest } from "../lib/voice/studioCommands";
+import { askYes } from "../lib/ask";
 
 const ENGINES: [Engine, string][] = [["orpheus", "Orpheus (best, main)"], ["kokoro", "Kokoro (instant drafts)"], ["chatterbox", "Chatterbox (copies a clip)"], ["elevenlabs", "ElevenLabs (costs money)"]];
 const CHAR_FX: [EffectId, string][] = [["robot", "Robot"], ["radio", "Radio"], ["phone", "Phone"], ["monster", "Monster"], ["small_creature", "Small creature"], ["cave", "Echo / cave"], ["megaphone", "Megaphone"]];
@@ -238,7 +239,7 @@ export function LocalVoiceStudio() {
       {tab === "studio" && (
         <div className="lvs-layout">
           <ProjectList list={list} current={project?.id ?? null} onOpen={(id) => void open(id)} onNew={(name) => void run("Creating…", async () => { await create(name); setStep("script"); })}
-            onDelete={(id) => { if (window.confirm("Move this project to the studio's .trash folder? You can move it back by hand.")) void run("Moving to trash…", async () => { await studio.trash(id); if (project?.id === id) setProject(null); setList(await studio.projects()); }); }}
+            onDelete={(id) => void askYes("Move this project to the studio's .trash folder? You can move it back by hand.").then((ok) => { if (ok) void run("Moving to trash…", async () => { await studio.trash(id); if (project?.id === id) setProject(null); setList(await studio.projects()); }); })}
             root={info?.root ?? ""} />
           {project ? (
             <div className="lvs-main">

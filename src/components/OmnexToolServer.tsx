@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText, workspaces } from "../lib/api";
+import { askYes } from "../lib/ask";
 import { blankProgram, claudeCommand, hiddenProjects, programLine, serverLine, type ProjectLite, type ToolProgram, type ToolServerStatus } from "../lib/mcpServer";
 
 type Draft = ReturnType<typeof blankProgram> & { id?: string };
@@ -42,12 +43,12 @@ export default function OmnexToolServer() {
     load();
   });
   const newKey = (p: ToolProgram) => run(async () => {
-    if (!window.confirm(`Make a new key for ${p.name}? The old key stops working at once.`)) return;
+    if (!(await askYes(`Make a new key for ${p.name}? The old key stops working at once.`))) return;
     const r = await invoke<{ client: ToolProgram; key: string | null }>("mcp_server_client_new_key", { id: p.id });
     if (r.key) setShown({ name: r.client.name, key: r.key });
   });
   const remove = (p: ToolProgram) => run(async () => {
-    if (!window.confirm(`Remove ${p.name}? Its key stops working at once.`)) return;
+    if (!(await askYes(`Remove ${p.name}? Its key stops working at once.`))) return;
     await invoke("mcp_server_client_remove", { id: p.id });
     load();
   });

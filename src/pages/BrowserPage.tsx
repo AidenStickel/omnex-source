@@ -7,6 +7,7 @@ import {
   ago, BROWSER_AIS, chromeCall, learnedSummary, onBrowserChanged, siteHost, STATUS_LABEL,
   type BrowserSettings, type BrowserState, type BrowserTask, type LearnedPage, type Schedule, type Shortcut, type Watch, type When,
 } from "../lib/chrome";
+import { askYes } from "../lib/ask";
 
 type Tab = "tasks" | "shortcuts" | "schedules" | "setup";
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -269,7 +270,7 @@ function LearnCard(props: { s: BrowserSettings; save: (next: BrowserSettings) =>
       <p className="muted small">Never private windows, pages with password or card fields, email, work, bank, health or government sites, or sites you blocked. Chat in the project "Learned from my browsing" with a home model to use them.</p>
       <div className="row"><b className="grow small">{learnedSummary(list)}</b>
         <button className="btn btn-sm btn-ghost" disabled={!list.length} onClick={() => forget({ what: "today" })}>Forget today</button>
-        <button className="btn btn-sm btn-ghost" disabled={!list.length} onClick={() => { if (window.confirm("Forget every page Omnex learned from your browsing? This cannot be undone.")) forget({ what: "all" }); }}>Forget everything</button>
+        <button className="btn btn-sm btn-ghost" disabled={!list.length} onClick={() => void askYes("Forget every page Omnex learned from your browsing? This cannot be undone.").then((ok) => { if (ok) forget({ what: "all" }); })}>Forget everything</button>
       </div>
       {list.slice(0, 100).map((l) => (
         <div key={l.id} className="row">

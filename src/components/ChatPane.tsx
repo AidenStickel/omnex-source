@@ -9,6 +9,7 @@ import { VOICE_CHAT, type VoiceChatOp } from "../lib/voice/events";
 import { isUpdateVoiceCommands, VOICE_UPDATE_COMMANDS } from "../lib/voice/learned";
 import { ArtifactPanel, CanvasPanel, ChatMarkdown, LIGHTBOX, MemorySuggest, StylePicker, ThinkingPicker, VersionNav, findArtifacts, openLightbox, splitFollowups } from "./ChatExtras";
 import type { MessageVersion } from "../lib/api";
+import { askYes } from "../lib/ask";
 import { ReadAloud } from "../pages/VoiceStudioPage";
 import { Recorder, transcribe } from "../lib/speech";
 import { Fragment, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
@@ -180,7 +181,7 @@ function SummaryPanel(props: { conversationId: string; providerId: string; model
       if (r.usage?.costUsd) setMsg(`Cost ${formatUsd(r.usage.costUsd)}.`);
     } catch (e) {
       const t = errorText(e);
-      if (t.startsWith("PRIVACY_CONSENT_REQUIRED") && window.confirm("This conversation contains sensitive data and the selected model is in the cloud. Send it anyway?")) {
+      if (t.startsWith("PRIVACY_CONSENT_REQUIRED") && (await askYes("This conversation contains sensitive data and the selected model is in the cloud. Send it anyway?"))) {
         setBusy(false);
         return run(provider, model, true);
       }
@@ -869,7 +870,7 @@ export function ChatPane(props: {
       // Smart AI Router (51): deterministic rules pick the model.
       if (auto && !opts?.local) {
         const c = await multi.routerPick(text, conversationId);
-        if (c.needsConfirm && !window.confirm(`Local-First: no local model fits. Send to the cloud model ${c.model}?`)) {
+        if (c.needsConfirm && !(await askYes(`Local-First: no local model fits. Send to the cloud model ${c.model}?`))) {
           throw new Error("Not sent: Local-First kept this message on this PC.");
         }
         pId = c.providerId;
@@ -899,7 +900,7 @@ export function ChatPane(props: {
       }
       // Local-First Mode (53): cloud sends need an explicit OK (a router rule counts as one).
       if (s[MULTI_KEYS.localFirst] === "1" && pf.kind === "cloud" && !(auto && notes[0]?.includes("Rule ")) && privacy === "check") {
-        if (!window.confirm(`Local-First mode is on. Send this message to the cloud model ${mdl}?`)) {
+        if (!(await askYes(`Local-First mode is on. Send this message to the cloud model ${mdl}?`))) {
           throw new Error("Not sent: Local-First kept this message on this PC.");
         }
       }

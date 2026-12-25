@@ -8,6 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { ModelPicker } from "../components/ModelPicker";
 import { errorText, NAVIGATE, workspaces, type Project } from "../lib/api";
 import { multi, type Persona } from "../lib/multi";
+import { askYes } from "../lib/ask";
 
 interface WfNode {
   id: string;
@@ -151,7 +152,7 @@ export function WorkflowsPage() {
     }
   };
   const del = async () => {
-    if (!d.id || !window.confirm(`Delete "${g.name}"?`)) return;
+    if (!d.id || !(await askYes(`Delete "${g.name}"?`))) return;
     await invoke("workflow_delete", { id: d.id });
     setD(blank());
     loadDefs();
