@@ -153,6 +153,8 @@ pub struct Attempt {
     pub model: String,
     pub pass: bool,
     pub note: String,
+    /// N185: the check ran (false when the AI didn't answer), so the result teaches the router.
+    pub checked: bool,
 }
 
 /// A step and how it went.
@@ -623,8 +625,12 @@ pub fn run(id: &str, task: &str, planner: &Who, builder: &Who, policy: &Policy, 
             }
             let contents: Vec<(String, Option<String>)> = allowed.iter().map(|p| (p.clone(), ws.read(p))).collect();
             let prompt = build_prompt(task, n, total, step, &contents, failure.as_deref());
+            let mut checked = true;
             let (pass, note) = match ask_counted(ai, who, BUILD_SYSTEM, &prompt, role, Some(n), &mut r.calls) {
-                Err(e) => (false, format!("{} didn't answer: {e}", who.model)),
+                Err(e) => {
+                    checked = false;
+                    (false, format!("{} didn't answer: {e}", who.model))
+                }
                 Ok(text) => {
                     let edits = parse_edits(&text);
                     let mut skipped = Vec::new();
@@ -650,7 +656,7 @@ pub fn run(id: &str, task: &str, planner: &Who, builder: &Who, policy: &Policy, 
                     }
                 }
             };
-            r.steps[i].attempts.push(Attempt { by: by.into(), provider_id: who.provider_id.clone(), model: who.model.clone(), pass, note: note.clone() });
+            r.steps[i].attempts.push(Attempt { by: by.into(), provider_id: who.provider_id.clone(), model: who.model.clone(), pass, note: note.clone(), checked });
             if pass {
                 r.steps[i].state = "done".into();
                 r.steps[i].done_by = by.into();
@@ -834,10 +840,18 @@ pub fn planbuild_start(app: AppHandle, input: StartIn) -> AppResult<Run> {
             let r = run(&id2, &task, &planner, &builder, &policy, &mut ai, &mut ws, &stop, &mut on);
             lock().stops.remove(&id2);
             let db = app2.state::<Db>();
+            record_results(&db, &r);
             let _ = db.audit("planbuild.end", &format!("{}: {}", r.state, r.note));
         })
         .map_err(AppError::Io)?;
     Ok(first)
+}
+
+/// N185: every checked try teaches the router (job type "code").
+pub fn record_results(db: &Db, r: &Run) {
+    for a in r.steps.iter().flat_map(|s| s.attempts.iter()).filter(|a| a.checked) {
+        crate::route_learn::record(db, &a.provider_id, &a.model, "code", "planbuild", a.pass);
+    }
 }
 
 fn run_stub(id: &str, task: &str, planner: &Who, builder: &Who) -> Run {
@@ -1021,6 +1035,13 @@ mod tests {
         assert_eq!(s.done_by, "planner");
         assert_eq!(s.attempts.iter().map(|a| (a.by.as_str(), a.pass)).collect::<Vec<_>>(), [("builder", false), ("builder", false), ("planner", true)]);
         assert_eq!(f.log.iter().filter(|(_, r)| r == "build").count(), 3);
+        // N185: the three checked tries teach the router.
+        let db = Db::open_in_memory().unwrap();
+        record_results(&db, &r);
+        let st = crate::route_learn::stats(&db.route_evidence().unwrap());
+        let home_code = &st[&("lmstudio::qwen3.5-4b".to_string(), "code".to_string())];
+        assert_eq!((home_code.checks, home_code.failing), (2, true));
+        assert_eq!(st[&("anthropic::claude-opus-5-5".to_string(), "code".to_string())].passes, 1.0);
     }
 
     #[test]
