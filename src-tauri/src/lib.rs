@@ -6,6 +6,7 @@ mod refresh;
 mod artifacts;
 mod approvals;
 mod mcp;
+mod mcp_server; // N205: Omnex as a tool for other AIs
 mod shared_memory;
 mod status_line;
 mod habits;
@@ -184,6 +185,7 @@ pub fn run() {
             cloud::start(app.handle().clone());
             mobile::start(app.handle().clone());
             everything::start(app.handle().clone()); // N195
+            mcp_server::start(app.handle().clone()); // N205 (off unless switched on)
             {
                 let handle = app.handle().clone();
                 std::thread::spawn(move || docker_app::autostart(&handle));
@@ -266,6 +268,8 @@ pub fn run() {
             mcp::mcp_add,
             mcp::mcp_remove,
             approvals::agent_permission_decide,
+            mcp_server::mcp_server_status, mcp_server::mcp_server_set, mcp_server::mcp_server_client_save, mcp_server::mcp_server_client_new_key,
+            mcp_server::mcp_server_client_remove, mcp_server::mcp_server_pi_setup, mcp_server::mcp_server_requests, mcp_server::mcp_server_request_decide,
             commands::conversation_rename,
             commands::conversation_set_model,
             commands::conversation_delete,

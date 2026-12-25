@@ -1,7 +1,7 @@
 // 5.7 (N74): the Inbox replaces Messages. Everything that needs you in one list: tasks waiting for
 // approval, agents waiting for permission or a question, finished or failed runs, and limit, pace,
 // context and reset alerts. Agent status comes live from Claude Code hooks and Codex notify.
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { openServer } from "../lib/server";
@@ -9,6 +9,9 @@ import { automation, errorText, NAVIGATE, type Task } from "../lib/api";
 import { awaitingApproval, NOTIFICATION_EVENT, NOTIFICATIONS_CHANGED_EVENT, notifications, timeAgo, type OmnexNotification } from "../lib/notify";
 import { aiColor, aiName } from "../lib/aiColors";
 import { agentName, CODE_EVENT, codeCall, openCodeSession, type CodeEvent, type Session as CodeSession } from "../lib/code";
+
+// N205: programs that use Omnex as a tool ask here before adding notes (loaded on demand).
+const ToolRequestsCard = lazy(() => import("../components/ToolRequestsCard"));
 
 interface Agent { sessionId: string; ai: string; account: string; project: string | null; status: string; detail: string | null; startedAt: number; updatedAt: number; toolCalls: number }
 
@@ -230,6 +233,7 @@ export function InboxPage() {
 
       <CodePrompts />
       <AgentPermissions />
+      <Suspense fallback={null}><ToolRequestsCard /></Suspense>
       <AgentsCard />
 
       {(approvals.length > 0 || waiting.length > 0) && (

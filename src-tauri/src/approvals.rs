@@ -153,9 +153,132 @@ pub fn agent_permission_decide(id: String, allow: bool) -> AppResult<()> {
     tx.send(allow).map_err(|_| AppError::Invalid("Claude Code stopped waiting for this answer.".into()))
 }
 
+// ---------------------------------------------------------------- N205: write requests from other programs
+
+/// N205: an outside program (Claude Code, Pi…) asked to change something in Omnex through the Omnex tool
+/// server (mcp_server.rs). Nothing changes until you press Allow in the Inbox.
+pub const TOOL_REQUESTS_CHANGED: &str = "omnex://tool-requests";
+/// How long a request waits for your answer.
+pub const TOOL_REQUEST_TTL_MS: i64 = 30 * 60_000;
+/// At most this many requests wait at once (the oldest are dropped first).
+const TOOL_REQUEST_MAX: usize = 200;
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ToolRequest {
+    pub id: String,
+    /// The program's id and name (mcp_server::Client).
+    pub client_id: String,
+    pub client: String,
+    /// "add_note" or "append_note".
+    pub action: String,
+    /// One readable line for the card.
+    pub summary: String,
+    /// What to do when allowed (the tool's arguments).
+    pub detail: Value,
+    pub at: i64,
+    /// "pending", "allowed", "denied", "expired" or "failed".
+    pub state: String,
+    /// After Allow: what was made (a note id), or why it failed.
+    pub result: Option<String>,
+}
+
+/// The waiting and answered requests. One store for the app (`TOOL_REQUESTS`); tests make their own.
+#[derive(Default)]
+pub struct ToolRequests(Mutex<Vec<ToolRequest>>);
+
+pub static TOOL_REQUESTS: LazyLock<ToolRequests> = LazyLock::new(ToolRequests::default);
+
+impl ToolRequests {
+    fn expire(list: &mut Vec<ToolRequest>, now: i64) {
+        for r in list.iter_mut() {
+            if r.state == "pending" && now - r.at > TOOL_REQUEST_TTL_MS {
+                r.state = "expired".into();
+            }
+        }
+        // Answered requests are kept for a day so the program can read the answer.
+        list.retain(|r| r.state == "pending" || now - r.at < 24 * 3_600_000);
+        while list.len() > TOOL_REQUEST_MAX {
+            list.remove(0);
+        }
+    }
+
+    pub fn add(&self, client_id: &str, client: &str, action: &str, summary: &str, detail: Value, now: i64) -> ToolRequest {
+        let r = ToolRequest {
+            id: uuid::Uuid::new_v4().to_string(),
+            client_id: client_id.into(),
+            client: client.into(),
+            action: action.into(),
+            summary: summary.chars().take(300).collect(),
+            detail,
+            at: now,
+            state: "pending".into(),
+            result: None,
+        };
+        let mut g = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        g.push(r.clone());
+        Self::expire(&mut g, now);
+        r
+    }
+
+    pub fn get(&self, id: &str, now: i64) -> Option<ToolRequest> {
+        let mut g = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        Self::expire(&mut g, now);
+        g.iter().find(|r| r.id == id).cloned()
+    }
+
+    /// Requests waiting for you, oldest first.
+    pub fn pending(&self, now: i64) -> Vec<ToolRequest> {
+        let mut g = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        Self::expire(&mut g, now);
+        g.iter().filter(|r| r.state == "pending").cloned().collect()
+    }
+
+    /// Takes a pending request for an answer: returns it once, then never again.
+    pub fn take(&self, id: &str, now: i64) -> AppResult<ToolRequest> {
+        let mut g = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        Self::expire(&mut g, now);
+        let r = g.iter_mut().find(|r| r.id == id).ok_or_else(|| AppError::Invalid("That request is gone (over a day old).".into()))?;
+        if r.state != "pending" {
+            return Err(AppError::Invalid(format!("That request was already {}.", r.state)));
+        }
+        r.state = "deciding".into();
+        Ok(r.clone())
+    }
+
+    pub fn finish(&self, id: &str, state: &str, result: Option<String>) {
+        let mut g = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(r) = g.iter_mut().find(|r| r.id == id) {
+            r.state = state.into();
+            r.result = result;
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tool_requests_wait_for_one_answer_and_expire() {
+        let s = ToolRequests::default();
+        let r = s.add("c1", "Pi", "add_note", "Add a note: Paint", json!({"title": "Paint"}), 1_000);
+        assert_eq!(r.state, "pending");
+        assert_eq!(s.pending(2_000).len(), 1);
+        let t = s.take(&r.id, 2_000).unwrap();
+        assert_eq!(t.action, "add_note");
+        assert!(s.take(&r.id, 2_000).is_err(), "answered once");
+        assert!(s.pending(2_000).is_empty());
+        s.finish(&r.id, "allowed", Some("n1".into()));
+        let got = s.get(&r.id, 3_000).unwrap();
+        assert_eq!((got.state.as_str(), got.result.as_deref()), ("allowed", Some("n1")));
+        // Unanswered for 30 minutes: expired, and can't be allowed any more.
+        let late = s.add("c1", "Pi", "add_note", "x", json!({}), 10_000);
+        assert_eq!(s.get(&late.id, 10_000 + TOOL_REQUEST_TTL_MS + 1).unwrap().state, "expired");
+        assert!(s.take(&late.id, 10_000 + TOOL_REQUEST_TTL_MS + 2).is_err());
+        // A day later the answered ones are gone.
+        assert!(s.get(&r.id, 1_000 + 25 * 3_600_000).is_none());
+    }
 
     #[test]
     fn summarizes_and_answers_in_claude_code_format() {

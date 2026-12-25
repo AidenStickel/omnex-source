@@ -72,6 +72,14 @@ export function NotesPage() {
     try {
       const list = await invoke<Note[]>("notes_list");
       setNotes(list);
+      // N205: a note link from another AI asked for this note.
+      const want = sessionStorage.getItem("omnex.openNote");
+      if (want) {
+        sessionStorage.removeItem("omnex.openNote");
+        const n = list.find((x) => x.id === want);
+        if (n && !dirtyRef.current) setOpen(n);
+        if (n) return;
+      }
       // Another device changed the open note and we have no unsaved edits: show theirs.
       const cur = openRef.current;
       if (cur && !dirtyRef.current) {
@@ -90,9 +98,11 @@ export function NotesPage() {
     // 5.12: Refresh no longer remounts this page (unsaved edits survive), so reload here.
     const refreshed = () => void load();
     window.addEventListener(REFRESH_DONE, refreshed);
+    window.addEventListener("omnex:open-note", refreshed);
     return () => {
       void un.then((f) => f());
       window.removeEventListener(REFRESH_DONE, refreshed);
+      window.removeEventListener("omnex:open-note", refreshed);
     };
   }, [load]);
 
