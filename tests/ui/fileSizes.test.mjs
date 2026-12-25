@@ -74,7 +74,7 @@ test("a capped file leaves the list once it fits or is gone", () => {
 });
 
 test("the files N200 names are split: chat pane, git, storage, gateway and the api layer", () => {
-  const named = ["src/components/ChatPane.tsx", "src-tauri/src/code/git.rs", "src/lib/api.ts"];
+  const named = ["src/components/ChatPane.tsx", "src-tauri/src/code/git.rs", "src-tauri/src/storage.rs", "src/lib/api.ts"];
   for (const f of named) {
     assert.ok(!(f in caps), `${f} still has a cap`);
     if (measured.has(f)) assert.ok(measured.get(f) <= TOKEN_LIMIT, `${f} needs ${measured.get(f)} tokens`);

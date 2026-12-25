@@ -45,7 +45,6 @@
     "src-tauri/src/setup_wizard.rs": 10000,
     "src-tauri/src/skills.rs": 14000,
     "src-tauri/src/skills/guard.rs": 9500,
-    "src-tauri/src/storage.rs": 23500,
     "src-tauri/src/sync.rs": 11000,
     "src-tauri/src/telemetry.rs": 14000,
     "src-tauri/src/usage.rs": 9500,
