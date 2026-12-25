@@ -122,6 +122,10 @@ String sessionStatus(Map s) {
 /// The agent is busy (queued, starting or running).
 bool isWorking(Map s) => const ['running', 'starting', 'queued'].contains(s['status']);
 
+/// N204 (CODE-23): the session is still being written in Claude Code or Codex on the PC (same rule as the
+/// desktop's isLiveOutside: written there in the last 2 minutes).
+bool isLiveOutside(Map s, int now) => (s['origin'] ?? '') != '' && s['liveAt'] is int && now - (s['liveAt'] as int) < 120000;
+
 // ---------------------------------------------------------------- modes
 
 typedef CodeMode = ({String id, String label, String desc});
@@ -634,6 +638,12 @@ class _SessionScreenState extends State<SessionScreen> {
   Future<void> _send() async {
     final text = _input.text.trim();
     if (text.isEmpty) return;
+    // N204 (CODE-23): warn before a second program writes the same live session.
+    if (isLiveOutside(_s, DateTime.now().millisecondsSinceEpoch) &&
+        !await _confirm(context, 'Still live in ${agentName(_s['origin'])}',
+            'Continuing it here too means two programs write the same session and edit the same folder.', 'Send anyway')) {
+      return;
+    }
     if (await _act({'type': 'send', 'id': widget.id, 'text': text})) {
       _input.clear();
       _toEnd();

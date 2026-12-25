@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { SupportCard } from "../components/Support";
 import { ReliabilityCard } from "../components/Reliability";
 import { invoke } from "@tauri-apps/api/core";
@@ -22,6 +22,8 @@ import { CodeSessionSettings, LookSettings } from "../components/code/CodeSettin
 import { LiveSyncSettings } from "../components/LiveSync";
 import { ServerLookSettings } from "../components/server/ServerLookSettings";
 import { openServer, type ServerTab } from "../lib/server";
+// N207: loaded on demand (speed budget, N202).
+const HomeSensesCard = lazy(() => import("../components/HomeSensesCard"));
 
 /** 5.9: Carbon Pro (the default) and Light are the only themes. 5.12: the removed theme cards are gone. */
 const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: string[] }[] = [
@@ -772,6 +774,9 @@ export function SettingsPage(props: {
       </div>
       <AutonomyCard />
       <VoiceControlSettings />
+      <Suspense fallback={null}>
+        <HomeSensesCard />
+      </Suspense>
       <PushToTalkCard />
       <DesktopCard />
       <CodeSessionSettings />
