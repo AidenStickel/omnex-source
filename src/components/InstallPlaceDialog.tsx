@@ -17,6 +17,8 @@ export function InstallPlaceDialog(props: {
   /** Re-checks this computer and returns where the app is now (null when unknown). */
   onVerify: (id: string) => Promise<string | null>;
   onOpenServer: () => void;
+  /** Launcher look: Omnex's own installs go to the downloads queue instead of running in the dialog. */
+  onQueue?: (base: string, remember: boolean, stoppable: boolean) => void;
 }) {
   const { item } = props;
   const [info, setInfo] = useState<PlaceInfo | null>(null);
@@ -80,6 +82,7 @@ export function InstallPlaceDialog(props: {
 
   const install = async () => {
     if (!check?.folder) return;
+    if (mode === "omnex" && props.onQueue) return props.onQueue(base, remember, !!info?.downloadFrom);
     setBusy(true);
     setError(null);
     setResult(null);
