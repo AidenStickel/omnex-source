@@ -89,6 +89,7 @@ mod zim;
 mod improve;
 mod selfbuild; // N208 Build itself (Omnex Next)
 mod evals; // N191: graded questions for Improve; N178: the graded benchmark
+mod brain; // portable brain
 mod speech;
 mod voice;
 mod phone_extras;
@@ -236,6 +237,7 @@ pub fn run() {
             skills::skill_check, skills::skill_update_check, skills::skill_test,
             planbuild::planbuild_start, planbuild::planbuild_list, planbuild::planbuild_stop, // N184
             route_learn::router_learned, // N185
+            brain::brain_overview, brain::brain_pack, brain::brain_test, brain::brain_switch, brain::brain_use, brain::brain_file, brain::brain_finetune,
             voice_scan::commands::voice_commands_scan, voice_scan::commands::voice_learned_open, voice_scan::commands::voice_scan_default_roots,
             voice_scan::commands::voice_scan_job_status, voice_scan::commands::voice_scan_job_control, voice_scan::commands::voice_scan_job_results,
             voice_scan::commands::voice_scan_pending_get, voice_scan::commands::voice_scan_pending_put, voice_scan::commands::voice_scan_discard,
