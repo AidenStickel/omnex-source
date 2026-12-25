@@ -8,6 +8,13 @@ fn main() {
         println!("cargo:rerun-if-changed=windows-app.manifest");
         println!("cargo:rustc-link-arg=/MANIFEST:EMBED");
         println!("cargo:rustc-link-arg=/MANIFESTINPUT:{}", manifest.display());
+        // Windows gives the main thread only 1 MB of stack. Omnex's startup and its command
+        // handler (several hundred commands) need more in debug builds, which crashed with
+        // STATUS_STACK_OVERFLOW. 8 MB matches the Linux/macOS default; the cost is reserved
+        // address space, not memory.
+        if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+            println!("cargo:rustc-link-arg=/STACK:8388608");
+        }
         tauri_build::Attributes::new().windows_attributes(tauri_build::WindowsAttributes::new_without_app_manifest())
     } else {
         tauri_build::Attributes::new()
