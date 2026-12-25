@@ -60,18 +60,10 @@ async fn fetch_file(url: &'static str, part: PathBuf, have: u64, total: u64, on:
     Ok(())
 }
 
-fn tar_exe() -> PathBuf {
-    if cfg!(windows) {
-        std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| r"C:\Windows".into()).join(r"System32\tar.exe")
-    } else {
-        PathBuf::from("/usr/bin/tar")
-    }
-}
-
 async fn untar(archive: PathBuf, dest: PathBuf) -> Result<(), String> {
-    let mut c = crate::server::cmd::command(&tar_exe(), &crate::voice_tts::tar_args(&archive, &dest));
-    let r = tokio::time::timeout(Duration::from_secs(30 * 60), c.output()).await.map_err(|_| "unpacking took too long".to_string())?.map_err(|e| e.to_string())?;
-    if r.status.success() { Ok(()) } else { Err(format!("unpacking failed: {}", String::from_utf8_lossy(&r.stderr).lines().last().unwrap_or(""))) }
+    // The bytes are all here; the Downloads bar says "Unpacking" instead of a stuck 100% (owner, 2026-12-25).
+    crate::dltrack::phase("Unpacking");
+    crate::untar::unpack(archive, dest).await
 }
 
 fn quiet(_: Progress) {}

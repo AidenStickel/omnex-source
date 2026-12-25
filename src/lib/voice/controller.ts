@@ -35,7 +35,7 @@ import { chatWithoutAsking, grounded, nearMiss, commandPhrases, refersBack, reso
 import { SpeakerCore } from "./v3/speaker";
 import { UserTimers } from "./v3/timers";
 import { quickName, quickSidOf, voiceLibrary, voiceSet } from "./v3/voiceOps";
-import { DEFAULT_SENSITIVITY, strictWake, wakeAllowed } from "./v3/wake";
+import { DEFAULT_SENSITIVITY, strictWake, wakeAllowed, wakeText } from "./v3/wake";
 import { asksFirst, type AskRules } from "./v3/askFirst";
 import { pickHeard } from "./v3/pickHeard";
 
@@ -487,7 +487,7 @@ export class VoiceController {
   /** Speech to text: Parakeet / whisper.cpp on this computer (or the cloud engine when picked), within the limit. */
   private async transcribe(wavBase64: string, purpose: "command" | "wake"): Promise<string> {
     // Two-model check: Parakeet and whisper.cpp listen at once; when they differ the one that is a command wins.
-    const pick = (h: { text: string; alt?: string | null }) => (h.alt ? pickHeard(h.text, h.alt, (t) => this.decide(t).kind === "run", [...this.apps, ...learnedPhrases(this.learnedStore), ...this.store.brain.facts.map((f) => f.value)]) : h.text);
+    const pick = (h: { text: string; alt?: string | null }) => purpose === "wake" ? wakeText(h, this.prefs.wakePhrase, this.v3.sensitivity) : (h.alt ? pickHeard(h.text, h.alt, (t) => this.decide(t).kind === "run", [...this.apps, ...learnedPhrases(this.learnedStore), ...this.store.brain.facts.map((f) => f.value)]) : h.text);
     const work = this.engines.hearing === "cloud" && purpose === "command" ? invoke<string>("speech_transcribe", { wavBase64, engine: "cloud" }) : hearText(wavBase64, purpose).then(pick);
     const r = await withBudget(work, { limitMs: this.limits.hear, slowMs: this.limits.hear });
     if (r.status === "done") return r.value;

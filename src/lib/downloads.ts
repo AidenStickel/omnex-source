@@ -209,6 +209,9 @@ export interface BarView {
   kind: DlKind | null;
 }
 
+/** "Unpacking" → "Unpacking…" (once). */
+export const dots = (t: string) => (t.endsWith("…") ? t : `${t}…`);
+
 export function barView(s: DlSnapshot): BarView {
   const sec = sections(s);
   const cur = sec.current;
@@ -218,8 +221,9 @@ export function barView(s: DlSnapshot): BarView {
       busy: true,
       name: cur.name,
       pct: percentOf(cur),
-      speed: formatSpeed(cur.speed),
-      left: left ? `${left} left` : cur.phase ?? "",
+      // After the last byte (unpacking, checking): say so, not a stuck 100% at 0 B/s.
+      speed: cur.phase ? "" : formatSpeed(cur.speed),
+      left: cur.phase ? dots(cur.phase) : left ? `${left} left` : "",
       more: s.active.length - 1,
       note: "",
       kind: cur.kind,

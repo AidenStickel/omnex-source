@@ -18,11 +18,28 @@ export function wakeRules(sensitivity = DEFAULT_SENSITIVITY): WakeRules {
 /** The microphone may check for the wake phrase now: not while Omnex speaks, nor in the echo after it. */
 export const wakeAllowed = (speaking: boolean, echoUntil: number, now: number) => !speaking && now >= echoUntil;
 
+// How speech engines write "Omnex" (measured 2026-12-25: Parakeet wrote a lone "Hey Omnex" as "Hey I'm next."
+// for every test voice). "I'm next" counts only right after a greeting ("so I'm next in line" never wakes it);
+// only the first words are changed, and only when the wake phrase has "Omnex" in it.
+const OMNEX_ALIKES = /^((?:hey|hi|hello|ok|okay|yo|hay)[\s,.!]+)(?:i\s*'?\s*m|i\s+am|on|um|ohm|om)\s+next\b|^((?:\S+\s+){0,2}?)(?:omni\s*x|omnix|omnicks|amnex|omnics)\b/i;
+
+/** "Hey I'm next" → "Hey Omnex" when the wake phrase is "Hey Omnex". */
+export function soundAlikes(text: string, phrase: string): string {
+  if (!normalize(phrase).split(" ").includes("omnex")) return text;
+  return text.replace(OMNEX_ALIKES, (_m, a = "", b = "") => `${a || b}Omnex`);
+}
+
+/** Which engine's text to check for the wake phrase: Parakeet's, unless only whisper.cpp's has it. */
+export function wakeText(h: { text: string; alt?: string | null }, phrase: string, sensitivity = DEFAULT_SENSITIVITY): string {
+  if (!h.alt || strictWake(h.text, phrase, sensitivity).matched) return h.text;
+  return strictWake(h.alt, phrase, sensitivity).matched ? h.alt : h.text;
+}
+
 /** The wake phrase check with the sensitivity's rules. `lastSpoken`: what Omnex said last (its echo never wakes it). */
 export function strictWake(transcript: string, phrase: string, sensitivity = DEFAULT_SENSITIVITY, lastSpoken = ""): WakeMatch {
   const none: WakeMatch = { matched: false, rest: "", score: 0 };
   const r = wakeRules(sensitivity);
-  const text = cleanTranscript(transcript);
+  const text = soundAlikes(cleanTranscript(transcript), phrase);
   const words = text.split(/\s+/).filter(Boolean);
   if (!words.length || words.length > r.maxWords) return none;
   if (lastSpoken && isEcho(text, lastSpoken)) return none;

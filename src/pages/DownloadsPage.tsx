@@ -5,7 +5,7 @@ import "../downloadsPage.css";
 import { useState } from "react";
 import { askYes } from "../lib/ask";
 import {
-  clock, estimate, formatBytes, formatDuration, formatSpeed, graphMax, graphPaths, initials, kindLabel, LIMITS,
+  clock, dots, estimate, formatBytes, formatDuration, formatSpeed, graphMax, graphPaths, initials, kindLabel, LIMITS,
   percentOf, sections, sourceLabel, summaryLine, took, totalToday, verified, type DlJob, type DlKind, type Sample,
 } from "../lib/downloads";
 import { toast } from "../lib/shellEvents";
@@ -78,9 +78,9 @@ function Current({ j }: { j: DlJob }) {
         <div className="t">
           <b>{j.name}</b>
           <Tag kind={j.kind} />
-          <span className="dlp-state">Downloading{pct != null ? ` ${Math.round(pct)}%` : ""}</span>
+          <span className="dlp-state">{j.phase ? dots(j.phase) : `Downloading${pct != null ? ` ${Math.round(pct)}%` : ""}`}</span>
         </div>
-        <div className="meta">{sourceLabel(j.source)}{j.dest ? ` → ${j.dest}` : ""}{j.phase ? ` · ${j.phase}` : ""}</div>
+        <div className="meta">{sourceLabel(j.source)}{j.dest ? ` → ${j.dest}` : ""}</div>
         <span className="dlp-line big"><i className={pct == null ? "unknown" : ""} style={{ width: `${pct ?? 100}%` }} /></span>
         <div className="nums">
           <b>{formatBytes(j.done) || "0 B"}</b>{j.total ? <span>of {formatBytes(j.total)}</span> : null}
@@ -90,7 +90,9 @@ function Current({ j }: { j: DlJob }) {
         </div>
       </div>
       <div className="right">
-        {j.pausable ? (
+        {j.phase ? (
+          <span className="dlp-dim" title="The download is finished; Omnex is getting it ready">{dots(j.phase)}</span>
+        ) : j.pausable ? (
           <button className="btn btn-sm" onClick={() => void dlControl(j.id, "pause").catch(fail)}>❚❚ Pause</button>
         ) : (
           <span className="dlp-dim" title="Another program moves these bytes">Can't pause</span>

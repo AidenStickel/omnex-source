@@ -47,6 +47,9 @@ tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
 tauri-plugin-global-shortcut = "2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# Unpacks .tar.bz2 voice downloads in Omnex itself (Windows tar.exe hangs on bzip2).
+tar = "0.4"
+bzip2 = "0.6"
 thiserror = "2"
 sysinfo = { version = "0.40.4", default-features = false, features = ["system", "disk", "component"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }

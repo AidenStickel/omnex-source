@@ -561,18 +561,6 @@ pub fn verify(path: &Path, f: &BundleFile) -> Result<(), String> {
 }
 
 /// The system's own tar (Windows 10+ and macOS read .tar.bz2): arguments to unpack `archive` into `dest`.
-pub fn tar_args(archive: &Path, dest: &Path) -> Vec<String> {
-    vec!["-xjf".into(), archive.display().to_string(), "-C".into(), dest.display().to_string()]
-}
-
-fn tar_exe() -> PathBuf {
-    if cfg!(windows) {
-        std::env::var_os("SystemRoot").map(PathBuf::from).unwrap_or_else(|| r"C:\Windows".into()).join(r"System32\tar.exe")
-    } else {
-        PathBuf::from("/usr/bin/tar")
-    }
-}
-
 /// Download → verify → unpack, with the network and unpacking passed in (tests use fakes).
 pub async fn install_with<D, DF, X, XF>(b: &Bundle, folder: &Path, download: D, unpack: X, progress: &(dyn Fn(Progress) + Sync)) -> Result<PathBuf, String>
 where
@@ -637,10 +625,8 @@ pub async fn install_bundle(app: &AppHandle, b: &'static Bundle, base: &Path, on
         &folder,
         |url, to| async move { download_to(url, to, total, &send).await },
         |archive, dest| async move {
-            let c = crate::server::cmd::command(&tar_exe(), &tar_args(&archive, &dest));
-            let mut c = c;
-            let r = tokio::time::timeout(Duration::from_secs(30 * 60), c.output()).await.map_err(|_| "Unpacking took too long.".to_string())?.map_err(|e| e.to_string())?;
-            if r.status.success() { Ok(()) } else { Err(format!("Unpacking failed: {}", String::from_utf8_lossy(&r.stderr).lines().last().unwrap_or(""))) }
+            crate::dltrack::phase("Unpacking");
+            crate::untar::unpack(archive, dest).await
         },
         &send,
     )
@@ -759,12 +745,6 @@ mod tests {
     fn text_is_cleaned_and_capped() {
         assert_eq!(clean_text("—  line one\nline\ttwo "), "line one line two");
         assert_eq!(clean_text(&"a".repeat(900)).len(), 600);
-    }
-
-    #[test]
-    fn unpacking_uses_the_system_tar_as_an_argument_list() {
-        let a = tar_args(Path::new(r"G:\Tools\x y.tar.bz2"), Path::new(r"G:\Tools\voices"));
-        assert_eq!(a, vec!["-xjf", r"G:\Tools\x y.tar.bz2", "-C", r"G:\Tools\voices"]);
     }
 
     fn fake_bundle(bytes: &[u8]) -> Bundle {

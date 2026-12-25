@@ -1,4 +1,5 @@
 mod handlers; // every Tauri command (kept out of lib.rs for the N200 size limit)
+mod untar;
 mod studio;
 // 5.11: the Omnex browser extension (Chrome, Edge, Brave, Arc, Opera, Vivaldi).
 mod chrome;

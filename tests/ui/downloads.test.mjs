@@ -194,3 +194,14 @@ test("screen: the bar and the page show real downloads and send their controls",
   assert.deepEqual(s.sent("downloads_open_folder").at(-1).args, { id: "d" });
   await s.unmount();
 });
+
+test("after the last byte the bar says Unpacking, not a stuck 100% (owner, 2026-12-25: Kokoro sat at 100%)", () => {
+  const v = barView(snap({ active: [job({ state: "running", name: "Kokoro 82M", total: 349_886_476, done: 349_886_476, speed: 0, phase: "Unpacking" })] }));
+  assert.equal(Math.round(v.pct), 100);
+  assert.equal(v.speed, "");
+  assert.equal(v.left, "Unpacking…");
+  const rs = (p) => fs.readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  assert.match(rs("src-tauri/src/model_slots/fetch.rs"), /dltrack::phase\("Unpacking"\)/);
+  assert.match(rs("src-tauri/src/voice_tts.rs"), /dltrack::phase\("Unpacking"\)/);
+  assert.match(rs("src/pages/DownloadsPage.tsx"), /j\.phase \? \(/);
+});
