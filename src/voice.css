@@ -40,3 +40,23 @@
 .el-steps { margin: 0 0 4px 18px; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .el-off { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; background: rgba(251,191,36,.08); border: 1px solid rgba(251,191,36,.3); margin: 4px 0; }
 .el-done { color: #6ee7b7; }
+
+/* ---------- Voice control (Jarvis): microphone indicator, mic button, panel ---------- */
+.vc-root { position: fixed; right: 18px; bottom: 18px; z-index: 9000; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none; }
+.vc-root > * { pointer-events: auto; }
+.vc-pill { order: 2; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 12px; border-radius: 999px; background: var(--bg-elev); color: var(--text); border: 1px solid var(--danger); box-shadow: var(--shadow); font-size: 13px; max-width: min(520px, 90vw); }
+.vc-pill-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vc-dot { --lvl: 0; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 calc(2px + var(--lvl) * 8px) rgba(239, 79, 106, .25); transition: box-shadow .12s linear; }
+.vc-speaking .vc-dot, .vc-working .vc-dot { background: var(--accent-soft); box-shadow: 0 0 0 4px rgba(139, 61, 240, .25); }
+.vc-confirm .vc-dot { background: var(--warn); }
+.vc-fab-wrap { order: 2; display: flex; align-items: center; gap: 8px; }
+.vc-fab { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg-elev); color: var(--text); font-size: 20px; cursor: pointer; box-shadow: var(--shadow); }
+.vc-fab:hover { border-color: var(--accent); }
+.vc-panel { order: 1; width: min(400px, 92vw); max-height: 60vh; overflow: auto; padding: 12px 14px; border-radius: 14px; background: var(--bg-elev); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.vc-panel p { margin: 0; }
+.vc-head { gap: 8px; align-items: center; }
+.vc-plan ul, .vc-help ul { margin: 4px 0 0 18px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.vc-confirm { gap: 8px; align-items: center; flex-wrap: wrap; }
+.vc-reply { font-weight: 500; }
+.vc-type { gap: 6px; }
+.vc-type .input { min-width: 0; }

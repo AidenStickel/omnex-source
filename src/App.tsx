@@ -61,6 +61,7 @@ import { SyncWatchdog } from "./components/SyncWatchdog";
 import { SupportNudge } from "./components/Support";
 import { RotationWatcher } from "./components/Rotation";
 import { CommandPalette } from "./components/CommandPalette";
+import { VoiceControl } from "./components/VoiceControl";
 import { ImagesPage } from "./pages/ImagesPage";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { hubOf } from "./lib/hubs";
@@ -558,6 +559,8 @@ export default function App() {
           {mini && <button className="btn btn-sm mini-exit" onClick={() => window.dispatchEvent(new CustomEvent("omnex:mini-mode"))} title="Back to the full window">⤢ Full window</button>}
         </main>
       </div>
+      {/* Voice control: outside the page content, so "read this page" never reads its own panel. */}
+      {!SECONDARY && !showIntro && !showLogin && <VoiceControl page={page} />}
     </>
   );
 }

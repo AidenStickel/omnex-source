@@ -19,7 +19,7 @@ pub const ENGINE: &str = "speech.engine";
 const DEFAULT_LOCAL: &str = "http://127.0.0.1:8081/inference";
 const MAX_AUDIO: usize = 20 * 1024 * 1024;
 
-fn local_url(db: &Db) -> AppResult<String> {
+pub(crate) fn local_url(db: &Db) -> AppResult<String> {
     let u = db.setting_get(LOCAL_URL)?.filter(|s| !s.trim().is_empty()).unwrap_or_else(|| DEFAULT_LOCAL.into());
     if !crate::providers::is_loopback(&u) {
         return Err(AppError::Invalid("The local speech server must be on this computer (localhost).".into()));
@@ -81,23 +81,30 @@ pub async fn speech_transcribe(app: AppHandle, wav_base64: String, engine: Optio
         }
         v["text"].as_str().unwrap_or("").to_string()
     } else {
-        let url = local_url(&db)?;
-        let form = reqwest::multipart::Form::new().part("file", part()).text("response_format", "json").text("temperature", "0");
-        let r = crate::providers::http()
-            .post(&url)
-            .multipart(form)
-            .timeout(Duration::from_secs(180))
-            .send()
-            .await
-            .map_err(|_| AppError::Invalid(format!("No local speech server answered at {url}. Start whisper.cpp's server (see Settings → General → Push-to-talk).")))?;
-        if !r.status().is_success() {
-            return Err(AppError::Invalid(format!("The local speech server answered {}.", r.status())));
-        }
-        let v: Value = r.json().await.unwrap_or_default();
-        v["text"].as_str().unwrap_or("").to_string()
+        transcribe_local(&db, wav, 180).await?
     };
     let _ = db.audit("speech.transcribe", &engine);
     Ok(text.trim().to_string())
+}
+
+/// A WAV recording to text with the whisper.cpp server on this computer (never the cloud).
+/// Also used by voice control's wake phrase check (voice.rs).
+pub(crate) async fn transcribe_local(db: &Db, wav: Vec<u8>, timeout_secs: u64) -> AppResult<String> {
+    let url = local_url(db)?;
+    let part = reqwest::multipart::Part::bytes(wav).file_name("speech.wav").mime_str("audio/wav").expect("mime");
+    let form = reqwest::multipart::Form::new().part("file", part).text("response_format", "json").text("temperature", "0");
+    let r = crate::providers::http()
+        .post(&url)
+        .multipart(form)
+        .timeout(Duration::from_secs(timeout_secs))
+        .send()
+        .await
+        .map_err(|_| AppError::Invalid(format!("No local speech server answered at {url}. Start whisper.cpp's server (see Settings → General → Push-to-talk).")))?;
+    if !r.status().is_success() {
+        return Err(AppError::Invalid(format!("The local speech server answered {}.", r.status())));
+    }
+    let v: Value = r.json().await.unwrap_or_default();
+    Ok(v["text"].as_str().unwrap_or("").trim().to_string())
 }
 
 #[cfg(test)]

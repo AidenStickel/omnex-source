@@ -17,6 +17,7 @@ import { UPDATE_REPO } from "../lib/updater";
 import type { UpdaterState } from "../lib/useUpdater";
 import { DriveSettings } from "../components/DrivePanel";
 import { OfficeSettings } from "../components/OfficeSettings";
+import { VoiceControlSettings } from "../components/VoiceControlSettings";
 import { CodeSessionSettings, LookSettings } from "../components/code/CodeSettings";
 import { LiveSyncSettings } from "../components/LiveSync";
 import { ServerLookSettings } from "../components/server/ServerLookSettings";
@@ -515,7 +516,7 @@ type GroupId = "general" | "appearance" | "account" | "sync" | "privacy" | "devi
 interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: string; summary: string; keywords: string }
 /** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
 const SETTINGS_GROUPS: SettingsGroupDef[] = [
-  { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "About you, mode, workflow autonomy, push-to-talk, desktop and folder access", keywords: "about you profile personal instructions custom instructions simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
+  { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "About you, mode, workflow autonomy, voice control, push-to-talk, desktop and folder access", keywords: "voice control jarvis wake word wake phrase hey omnex hotkey speak listen commands text to speech elevenlabs about you profile personal instructions custom instructions simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
   { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, logo animation, display and intro", keywords: "chat code layout look menu button split panel icon launcher sidebar environments server page look tabbed console section rail one page status wall service explorer theme carbon pro dark light colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
   { id: "account", icon: "👤", color: "#5eead4", title: "Account & sync", summary: "Omnex account, cloud sync, API keys and this computer's backups (the server moved to the Server page)", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker tailscale private server backups restore export import moved server page" },
   { id: "sync", icon: "⇅", color: "#a5b4fc", title: "Live sync", summary: "Claude and ChatGPT chats, Claude Code and Codex sessions, synced into Omnex as they happen", keywords: "live sync claude chatgpt claude.ai chatgpt.com conversations chats sessions claude code codex browser extension import carry over continue sync now last sync badge" },
@@ -764,6 +765,7 @@ export function SettingsPage(props: {
         <p className="muted small">Off: a simpler, more compact Omnex with the essentials. Applies to this computer only. Shortcut: Ctrl+Shift+A.</p>
       </div>
       <AutonomyCard />
+      <VoiceControlSettings />
       <PushToTalkCard />
       <DesktopCard />
       <CodeSessionSettings />

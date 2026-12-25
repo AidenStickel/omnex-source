@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Merged into the macOS app's Info.plist by Tauri. Without this text macOS refuses the microphone
+     (push-to-talk, voice mode and voice control). -->
+<plist version="1.0">
+<dict>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Omnex uses the microphone for push-to-talk, voice mode and voice control, only when you turn them on.</string>
+</dict>
+</plist>
