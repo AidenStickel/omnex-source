@@ -1683,7 +1683,7 @@ Tick each box in the `.md` file when Done when is true.
 **Release 5.14: Create, prove and learn**
 
 - [x] 7. **N180** ComfyUI pictures (S, PATCH 0001)
-- [ ] 8. **N181** Code with the home AI (S, WORKS TODAY by hand)
+- [x] 8. **N181** Code with the home AI (S, WORKS TODAY by hand)
 - [ ] 9. **N182** Any coding agent (ACP) (L, SPEC)
 - [x] 10. **N183** Proof before done (M, STARTER in kit)
 - [ ] 11. **N184** Plan in the cloud, build at home (M, SPEC)
