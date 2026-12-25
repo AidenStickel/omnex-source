@@ -31,6 +31,7 @@ import { BANNER_PAGES, PageBanner } from "./components/PageBanner";
 import { FeedbackDialog, OPEN_FEEDBACK } from "./components/FeedbackDialog";
 import { AiModelsPage } from "./pages/AiModelsPage";
 import { LibraryPage } from "./pages/LibraryPage";
+import { ImprovePage } from "./pages/ImprovePage";
 import { SkillsStore } from "./components/SkillsStore";
 import { AutomationPage } from "./pages/AutomationPage";
 import { MultiAIPage } from "./pages/MultiAIPage";
@@ -94,6 +95,8 @@ export default function App() {
   const [page, setPage] = useState<Page>(SECONDARY ? "chat" : "overview");
   // 5.6.11 hid Messages; 5.7 (N74) sends any old link to it to the Inbox.
   useEffect(() => { if (page === "messages") setPage("inbox"); }, [page]);
+  // 5.15 (N190): Improve runs until you press Stop, so it picks up again when Omnex opens.
+  useEffect(() => { if (!SECONDARY) void invoke("improve_resume").catch(() => {}); }, []);
   // 5.9: time tracking. One active minute is counted when you used Omnex in the last minute.
   const timePage = useRef(page);
   timePage.current = page;
@@ -526,6 +529,7 @@ export default function App() {
           {page === "installs" && <InstallsPage />}
           {page === "aimodels" && <AiModelsPage />}
           {page === "library" && <LibraryPage />}
+          {page === "improve" && <ImprovePage />}
           {page === "skills" && <div className="page installs-page"><SkillsStore /></div>}
           {page === "connections" && <ConnectionsPage />}
           {page === "analytics" && <AnalyticsPage />}

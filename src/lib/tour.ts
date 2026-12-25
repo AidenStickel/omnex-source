@@ -216,6 +216,13 @@ export const TOUR: TourStep[] = [
     target: ".autopilot",
   },
   {
+    id: "improve",
+    title: "Improve",
+    body: "One button makes your home AI and Omnex better until you press Stop. It tries one small change at a time, tests it against what you use now, and keeps it only when the tests prove it better. Home AI changes go live alone; Omnex code waits for your OK. Every change shows its proof and an Undo button.",
+    page: "improve",
+    target: nav("Improve"),
+  },
+  {
     id: "workflows",
     title: "Workflows: AI teams",
     body: "Build a team as boxes and arrows: Researcher → Writer → Reviewer, each with its own instructions and model. Start from a template, run it now, schedule it, or start it from your phone. Autonomy sets whether each step asks first.",
