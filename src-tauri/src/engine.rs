@@ -793,6 +793,31 @@ pub fn shutdown() -> usize {
     MANAGER.shutdown()
 }
 
+/// N176: the llama.cpp or Strata engine Omnex started on `port`, if one is running.
+pub fn ours_on(port: u16) -> Option<Kind> {
+    Kind::ALL.into_iter().find(|&k| k.runs_here() && MANAGER.ours(k) && MANAGER.run(k).is_some_and(|r| r.engine.port == port))
+}
+
+/// N176: stops an engine Omnex started (Game mode frees the card). Refuses any other engine.
+pub fn stop_ours(kind: Kind) -> AppResult<()> {
+    MANAGER.stop(kind)?;
+    clear_note(kind);
+    Ok(())
+}
+
+/// N176: starts a saved engine again after a mode switch stopped it.
+pub async fn start_saved(db: &Db, kind: Kind) -> AppResult<()> {
+    enabled(kind)?;
+    let e = saved(db, kind)?;
+    clear_note(kind);
+    MANAGER.start(e).await
+}
+
+/// N176: parses an engine id ("strata", "llamacpp", ...).
+pub fn kind_of(id: &str) -> Option<Kind> {
+    Kind::parse(id).ok()
+}
+
 // ---------- commands ----------
 
 use tauri::{AppHandle, Manager as _, State as TauriState};
@@ -825,6 +850,11 @@ pub fn start_with_omnex(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_secs(5)).await;
         let copy = this_copy();
+        // N176: Game mode keeps the card free, so nothing starts by itself until the owner leaves it.
+        if crate::modes::current(&app.state::<Db>()) == crate::modes::Mode::Game {
+            let _ = app.state::<Db>().audit("engine.autostart", "Skipped: the graphics card is in Game mode.");
+            return;
+        }
         let engines: Vec<Engine> = load(&app.state::<Db>()).into_iter().filter(|e| starts_with_omnex(e, &copy) && enabled(e.kind).is_ok()).collect();
         let mut report = MANAGER.autostart(&engines, &copy).await;
         for e in engines.iter().filter(|e| !e.kind.runs_here()) {
