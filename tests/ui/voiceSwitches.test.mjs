@@ -104,3 +104,7 @@ test("downloads: the voice line, the switch and the Voice page sheet", async () 
   assert.match(page, /SwitchesSheet/);
   assert.match(page, /ModelPickers/);
 });
+
+test("the voice pill sits above the Downloads bar, not over it", () => {
+  assert.match(read("src/downloadsBar.css"), /body:has\(\.dl-bar\) \.vc-root \{ bottom: 60px; \}/);
+});

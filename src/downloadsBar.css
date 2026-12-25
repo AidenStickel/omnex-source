@@ -34,3 +34,5 @@ body:has(.dl-bar) .app { height: calc(100% - 42px); }
 .dl-bar-ib:hover:not(:disabled) { background: var(--bg-elev-2) !important; color: var(--text) !important; }
 .dl-bar-ib:disabled { opacity: .35; cursor: default !important; }
 @media (prefers-reduced-motion: reduce) { .dl-bar-line > i { transition: none; } .dl-bar-line > i.unknown { animation: none; } }
+/* The voice pill and mic button sit above the bar, never over it. */
+body:has(.dl-bar) .vc-root { bottom: 60px; }
