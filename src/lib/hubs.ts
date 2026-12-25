@@ -60,7 +60,16 @@ export const HUBS: Hub[] = [
     ],
   },
   // 5.15 (N190): one button that keeps making your home AI and Omnex better until you press Stop.
-  { id: "improve", label: "Improve", icon: "↗" },
+  // N208: Build itself (Omnex Next) shares the hub: one toggle that improves a separate copy of Omnex nonstop.
+  {
+    id: "improve",
+    label: "Improve",
+    icon: "↗",
+    tabs: [
+      { id: "improve", label: "Improve", icon: "↗" },
+      { id: "selfbuild", label: "Build itself", icon: "⟲" },
+    ],
+  },
   {
     id: "usage",
     label: "Usage & Stats",
