@@ -1495,11 +1495,11 @@ pub fn history(db: &Db, limit: u32) -> AppResult<Vec<Summary>> {
 
 // ------------------------------------------------------------------ commands
 
-static RUNNING: AtomicBool = AtomicBool::new(false);
-static STOP: AtomicBool = AtomicBool::new(false);
+pub(crate) static RUNNING: AtomicBool = AtomicBool::new(false);
+pub(crate) static STOP: AtomicBool = AtomicBool::new(false);
 
 /// Where a target answers. Only home models: Ollama or an OpenAI-compatible server on this computer.
-fn wire_for(db: &Db, provider_id: &str, model: &str) -> AppResult<Wire> {
+pub(crate) fn wire_for(db: &Db, provider_id: &str, model: &str) -> AppResult<Wire> {
     use crate::providers::{Api, Kind};
     let d = crate::providers::def(provider_id).ok_or_else(|| err("Pick a home model."))?;
     if model.trim().is_empty() {

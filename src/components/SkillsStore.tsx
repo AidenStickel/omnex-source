@@ -2,26 +2,34 @@
 // Search is live from skillsmp.com (skills_search, cached 6 h); a skill's files come straight
 // from GitHub (skill_detail) and are copied, never run, into Claude Code's and/or Codex's
 // skills folder (skill_install). Omnex only removes or updates skills it installed.
+// N196: installs are pinned to the exact commit shown, the page lists every file, a warning list and the
+// token cost first, updates show the exact text that changed, and Pi's skills folder is a third place.
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText } from "../lib/api";
 import { codeCall } from "../lib/code";
 import { MiniMarkdown } from "../lib/miniMarkdown";
+import { costText, shortCommit, type SkillCost, type SkillFile, type SkillWarning } from "../lib/skillsSafety";
+import { SkillTestView, SkillUpdateView, SkillWarnings } from "./SkillTools";
 import { ALL_SKILL_CATEGORIES, SKILL_DOMAINS, SKILL_ROWS, browseWord, categoryTitle, compactNum, domainOf } from "../lib/skillsCatalog";
 
 export type SkillHit = { id: string; name: string; author: string; description: string; stars: number; updated: number | null; language: string | null; githubUrl: string; skillUrl: string | null; repo: string; path: string };
 type SearchResult = { skills: SkillHit[]; hasNext: boolean; remaining: number | null; keyed: boolean; cached: boolean };
 type Where = "none" | "omnex" | "other";
+type Target = "claude" | "codex" | "pi";
 type Detail = {
-  name: string; title: string; description: string | null; license: string | null; repo: string; path: string; branch: string; githubUrl: string; readme: string;
-  files: { path: string; bytes: number; script: boolean }[]; totalBytes: number; installed: { claude: Where; codex: Where }; paths: { claude: string | null; codex: string | null };
+  name: string; title: string; description: string | null; license: string | null; repo: string; path: string; branch: string; commit: string; githubUrl: string; readme: string;
+  files: SkillFile[]; totalBytes: number; installed: Record<Target, Where>; paths: Record<Target, string | null>;
+  warnings: SkillWarning[]; warnNote: string; cost: SkillCost;
 };
-type Installed = { name: string; target: "claude" | "codex"; description: string | null; managed: boolean; source: string | null };
+type Installed = { name: string; target: Target; description: string | null; managed: boolean; source: string | null; commit: string | null; cost: SkillCost | null };
 type Filters = { query: string; category: string; sort: "stars" | "recent" };
 type Agents = "both" | "claude" | "codex";
 type View = { kind: "home" } | { kind: "browse"; domain: string | null } | { kind: "results" } | { kind: "installed" };
+type Tool = { kind: "update" | "test"; name: string; target: Target };
 
-const AGENT_NAME = { claude: "Claude Code", codex: "Codex (ChatGPT)" } as const;
+const AGENT_NAME = { claude: "Claude Code", codex: "Codex (ChatGPT)", pi: "Pi" } as const;
+const TARGETS: Target[] = ["claude", "codex", "pi"];
 const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const ago = (s: number | null) => {
   if (!s) return "";
@@ -53,6 +61,7 @@ export function SkillsStore() {
   const [notice, setNotice] = useState<string | null>(null);
   const [keyOpen, setKeyOpen] = useState(false);
   const [keyText, setKeyText] = useState("");
+  const [tool, setTool] = useState<Tool | null>(null);
 
   const targets = (agents === "both" ? ["claude", "codex"] : [agents]) as ("claude" | "codex")[];
   const installedNames = useMemo(() => new Set(installed.map((i) => i.name.toLowerCase())), [installed]);
@@ -114,10 +123,11 @@ export function SkillsStore() {
     void run(async () => setDetail({ hit, d: await invoke<Detail>("skill_detail", { githubUrl: hit.githubUrl }) }));
   };
   const openUrl = (url: string) => void invoke("skill_open", { url }).catch((x) => setError(errorText(x)));
-  const install = (hit: SkillHit, to: ("claude" | "codex")[]) => {
+  const install = (hit: SkillHit, to: Target[]) => {
     setBusy(true);
     setError(null);
-    invoke<Detail["installed"]>("skill_install", { githubUrl: hit.githubUrl, targets: to })
+    const commit = detail?.d && detail.hit.githubUrl === hit.githubUrl ? detail.d.commit : null;
+    invoke<Detail["installed"]>("skill_install", { githubUrl: hit.githubUrl, targets: to, commit })
       .then((st) => {
         setDetail((cur) => (cur?.d && cur.hit.githubUrl === hit.githubUrl ? { ...cur, d: { ...cur.d, installed: st } } : cur));
         setNotice(`Installed ${hit.name} for ${to.map((t) => AGENT_NAME[t]).join(" and ")}. It's ready the next time you start a session.`);
@@ -130,12 +140,13 @@ export function SkillsStore() {
   const installProject = (hit: SkillHit, env: { id: string; name: string }) => {
     setBusy(true);
     setError(null);
-    invoke("skill_install", { githubUrl: hit.githubUrl, targets: [`env:${env.id}`] })
+    const commit = detail?.d && detail.hit.githubUrl === hit.githubUrl ? detail.d.commit : null;
+    invoke("skill_install", { githubUrl: hit.githubUrl, targets: [`env:${env.id}`], commit })
       .then(() => setNotice(`Installed ${hit.name} for ${env.name} only. Claude Code and Codex load it in that project's Code sessions.`))
       .catch((x) => setError(errorText(x)))
       .finally(() => setBusy(false));
   };
-  const remove = (name: string, target: "claude" | "codex") => {
+  const remove = (name: string, target: Target) => {
     setBusy(true);
     setError(null);
     invoke<Detail["installed"]>("skill_remove", { name, target })
@@ -227,11 +238,19 @@ export function SkillsStore() {
     </div>
   );
 
+  // ---- N196: update and test ----
+  if (tool) {
+    const back = () => { setTool(null); void refreshInstalled(); };
+    return tool.kind === "update"
+      ? <SkillUpdateView name={tool.name} target={tool.target} onBack={back} onDone={(m) => { setTool(null); setNotice(m); void refreshInstalled(); }} />
+      : <SkillTestView name={tool.name} target={tool.target} onBack={back} />;
+  }
+
   // ---- Skill page ----
   if (detail) {
     const { hit, d } = detail;
     const scripts = d?.files.filter((f) => f.script) ?? [];
-    const inst = d ? (["claude", "codex"] as const).filter((t) => d.installed[t] !== "none").length : 0;
+    const inst = d ? TARGETS.filter((t) => d.installed[t] !== "none").length : 0;
     const dom = view.kind === "results" ? domainOf(filters.category) : undefined;
     return (
       <div className="hf-store sk-store">
@@ -255,6 +274,8 @@ export function SkillsStore() {
               {d?.license && <span className="chip static">{d.license.length > 30 ? "License in repo" : d.license}</span>}
               {hit.updated && <span className="chip static">Updated {ago(hit.updated)}</span>}
               {d && <span className="chip static">{scripts.length ? `${scripts.length} script${scripts.length > 1 ? "s" : ""} (not run by Omnex)` : "No scripts"}</span>}
+              {d && <span className="chip static" title={`Branch ${d.branch}, commit ${d.commit}. Omnex installs exactly this version.`}>Version {shortCommit(d.commit)}</span>}
+              {d && <span className="chip static" title="About 4 characters a token">{costText(d.cost)}</span>}
             </div>
             <div className="row ins-actions">
               <button className="btn btn-primary" disabled={busy || !d} onClick={() => install(hit, targets)}>{busy ? "Installing…" : `Install to ${targets.map((t) => (t === "claude" ? "Claude Code" : "Codex")).join(" + ")}`}</button>
@@ -263,7 +284,7 @@ export function SkillsStore() {
             </div>
           </div>
           <div className="hf-stats">
-            {[[`★ ${compactNum(hit.stars)}`, "GitHub stars"], [d ? `${d.files.length} · ${kb(d.totalBytes)}` : "…", "files"], [d ? String(scripts.length) : "…", "scripts"], [d ? `${inst} of 2` : "…", "coding AIs have it"]].map(([a, b]) => (
+            {[[`★ ${compactNum(hit.stars)}`, "GitHub stars"], [d ? `${d.files.length} · ${kb(d.totalBytes)}` : "…", "files"], [d ? String(scripts.length) : "…", "scripts"], [d ? `${inst} of 3` : "…", "coding AIs have it"]].map(([a, b]) => (
               <div className="hf-stat" key={b}><strong>{a}</strong><span className="muted small">{b}</span></div>
             ))}
           </div>
@@ -279,7 +300,7 @@ export function SkillsStore() {
             <section>
               <h3 className="ins-label">Where it installs</h3>
               <div className="card sk-where">
-                {(["claude", "codex"] as const).map((t) => {
+                {TARGETS.map((t) => {
                   const st = d.installed[t];
                   return (
                     <div className="row sk-where-row" key={t}>
@@ -291,10 +312,11 @@ export function SkillsStore() {
                   );
                 })}
               </div>
-              <h3 className="ins-label">Files</h3>
+              <h3 className="ins-label">Warnings</h3>
+              <SkillWarnings warnings={d.warnings} note={d.warnNote} />
+              <h3 className="ins-label">All {d.files.length} files</h3>
               <div className="card sk-files">
-                {d.files.slice(0, 40).map((f) => <div className="row small mono" key={f.path}><span className="grow wrap">{f.script ? "⚙ " : ""}{f.path}</span><span className="muted">{kb(f.bytes)}</span></div>)}
-                {d.files.length > 40 && <p className="muted small">…and {d.files.length - 40} more</p>}
+                {d.files.map((f) => <div className="row small mono" key={f.path} title={`SHA-256 ${f.sha256}`}><span className="grow wrap">{f.script ? "⚙ " : ""}{f.path}{f.text ? "" : " (not text)"}</span><span className="muted">{kb(f.bytes)}</span></div>)}
               </div>
               <div className="hf-card ins-tip">
                 <strong>Before you install</strong>{" "}
@@ -384,14 +406,17 @@ export function SkillsStore() {
 
       {view.kind === "installed" && (
         <>
-          <p className="muted small">Skills in Claude Code's (~/.claude/skills) and Codex's (~/.codex/skills) folders. Omnex can update or remove the ones it installed.</p>
+          <p className="muted small">Skills in Claude Code's (~/.claude/skills), Codex's (~/.codex/skills) and Pi's (~/.pi/agent/skills) folders. Omnex can check, update or remove the ones it installed.</p>
           {installed.length ? (
             <div className="hf-grid">
               {installed.map((s) => (
                 <article className="hf-card sk-card" key={`${s.target}:${s.name}`}>
                   <div className="hf-card-main"><Tile name={s.name} /><span className="hf-card-text"><strong>{s.name}</strong><span className="muted small">{AGENT_NAME[s.target]}{s.managed ? " · installed by Omnex" : ""}</span></span></div>
                   <p className="muted small sk-desc">{s.description ?? ""}</p>
+                  {s.cost && <p className="muted small">{costText(s.cost)}{s.commit ? ` · version ${shortCommit(s.commit)}` : ""}</p>}
                   <div className="row"><span className="ins-st tone-ok grow">✓ Installed</span>
+                    {s.managed && s.source && <button className="btn btn-sm" disabled={busy} onClick={() => setTool({ kind: "update", name: s.name, target: s.target })}>Check for update</button>}
+                    <button className="btn btn-sm" disabled={busy} onClick={() => setTool({ kind: "test", name: s.name, target: s.target })}>Test this skill</button>
                     {s.managed && s.source && <button className="btn btn-sm" onClick={() => open({ id: s.source!, name: s.name, author: "", description: s.description ?? "", stars: 0, updated: null, language: null, githubUrl: s.source!, skillUrl: null, repo: s.source!.split("/").slice(3, 5).join("/"), path: "" })}>Details</button>}
                     {s.managed && <button className="btn btn-sm" disabled={busy} onClick={() => remove(s.name, s.target)}>Remove</button>}
                   </div>

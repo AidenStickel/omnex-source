@@ -1067,10 +1067,15 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
                 db.task_set(&task.id, "next_prompt = NULL", &[])?;
                 // N183: "verified" only when there was something to check.
                 let note = if has_checks(&task.verify_contains, &task.verify_regex, &task.verify_files) { VERIFIED } else { NO_CHECK };
+                if note == VERIFIED {
+                    // N185: a passed check teaches the router.
+                    crate::route_learn::record(&db, &task.provider_id, &task.model, crate::router::classify(&task.prompt), "automation", true);
+                }
                 db.task_transition(&task.id, &["running"], "completed", Some(note), None, None)?;
                 on_completed(app, &db, &task, &full)?;
             } else {
                 db.attempt_finish(&a.id, "failed", Some("verification"), Some(&unmet.join("; ")), inp, out)?;
+                crate::route_learn::record(&db, &task.provider_id, &task.model, crate::router::classify(&task.prompt), "automation", false); // N185
                 if task.attempts + 1 >= task.max_attempts {
                     let note = format!("Verification failed.{}", series_note(&db, &task));
                     db.task_transition(&task.id, &["running"], "failed", Some(&note), Some(&unmet.join("; ")), None)?;

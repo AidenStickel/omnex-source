@@ -5,10 +5,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { api, errorText, NAVIGATE } from "../lib/api";
 import { INSTALLS_OPEN_KEY } from "../lib/voice/events";
 import { parseMacros, type Macro } from "../lib/voice/smart";
+import { BRITISH_ASSISTANT_FALLBACK_ID, BRITISH_ASSISTANT_ID, ORPHEUS_FALLBACK_URL, ORPHEUS_URL } from "../lib/voice/library";
+import { VoiceLibrary } from "./VoiceLibrary";
 
 /** The voice lab's local speech servers (OpenAI-compatible). */
 const SERVER_PRESETS = [
-  { name: "Orpheus", url: "http://127.0.0.1:8091", voices: ["tara", "leah", "jess", "leo", "dan", "mia", "zac", "zoe"] },
+  { name: "Orpheus clone (best)", url: ORPHEUS_URL, voices: [BRITISH_ASSISTANT_ID] },
+  { name: "Orpheus", url: ORPHEUS_FALLBACK_URL, voices: [BRITISH_ASSISTANT_FALLBACK_ID, "tara", "leah", "jess", "leo", "dan", "mia", "zac", "zoe"] },
   { name: "Chatterbox", url: "http://127.0.0.1:8092", voices: ["default"] },
 ];
 
@@ -25,6 +28,7 @@ import { useSettings } from "../lib/settings";
 import { chooseEngines, decodePrefs, DEFAULT_HOTKEY, DEFAULT_PREFS, DEFAULT_WAKE, encodePref, parseHotkey, PREF_KEYS, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
 import { VOICE_LISTEN } from "../lib/voice/events";
 import { ModelPicker } from "./ModelPicker";
+import { LearnedCommandsSettings } from "./VoiceCommandsReview";
 import type { VoiceStatus } from "./VoiceControl";
 
 export function VoiceControlSettings() {
@@ -216,7 +220,7 @@ export function VoiceControlSettings() {
             </label>
             <button className="btn btn-sm" disabled={testing || !srv?.ready} onClick={() => void testServer()}>{testing ? "…" : "▶ Hear it"}</button>
           </div>
-          <p className="muted small">Any server with the OpenAI speech API (POST /v1/audio/speech) on this PC works. Orpheus: port 8091 (tara, leah, jess, leo, dan, mia, zac, zoe). Chatterbox: port 8092 (default and your cloned voices).</p>
+          <p className="muted small">Any server with the OpenAI speech API (POST /v1/audio/speech) on this PC works. Orpheus clone: port 8095 (the British Assistant and character voices; streams, starts in about half a second). Orpheus: port 8091 (the older British Assistant, used if 8095 is off; tara, leah, jess, leo, dan, mia, zac, zoe). Chatterbox: port 8092 (default and your cloned voices).</p>
         </div>
       )}
       {radio("speaking", "local", "This computer's voices", "· free, private")}
@@ -228,6 +232,13 @@ export function VoiceControlSettings() {
         </div>
       )}
       {radio("speaking", "off", "Don't speak", "· replies are shown only")}
+      <label className="row toggle">
+        <input type="checkbox" checked={p.fastQuick} onChange={(e) => void save("fastQuick", e.target.checked)} />
+        <span>
+          Use a fast voice for quick replies <span className="muted small">· with Orpheus or Chatterbox (realistic, a few seconds per reply), Kokoro says short replies at once and your chosen voice reads answers aloud. If the speech server isn't running, Kokoro speaks and Omnex says so once.</span>
+        </span>
+      </label>
+      <VoiceLibrary prefs={p} onUsed={(patch) => { setP({ ...p, ...patch }); if (patch.serverUrl) { setSrvUrl(patch.serverUrl); void checkServer(patch.serverUrl); } }} />
 
       <h4>Speed</h4>
       <label className="row toggle">
@@ -257,6 +268,8 @@ export function VoiceControlSettings() {
       ) : (
         <p className="muted small">None yet. Say: “when I say work mode, open VS Code and open Chrome and open Godot”. Each step still asks first if it would on its own.</p>
       )}
+
+      <LearnedCommandsSettings />
 
       <h4>Privacy</h4>
       <label className="row toggle">

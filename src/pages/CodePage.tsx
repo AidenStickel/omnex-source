@@ -3,7 +3,7 @@
 // launcher). Environments are local folders; each session is Claude Code or Codex in its own worktree.
 import { GlassRing } from "../components/GlassRing";
 import { useGreeting } from "../lib/greeting";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { agentName, codeCall, OPEN_CODE_SESSION, stateOf, useCodeState, type Environment, type ExternalSession, type Host, type Mode, type Session, type Snapshot } from "../lib/code";
 import { agentOptions, isAcp } from "../lib/acp";
@@ -16,7 +16,8 @@ import { ProofCard } from "../components/code/ProofCard";
 import { boardLabel } from "../lib/proof";
 import { PrPanel, ReviewPanel } from "../components/code/Review";
 import { FilesPanel, InstructionsPanel, RunPanel, TermPanel, ToolsPanel } from "../components/code/Panels";
-import { VoicePanel } from "../components/code/VoicePanel";
+// Voice lines panel: loaded when opened (keeps start-up small).
+const VoicePanel = lazy(() => import("../components/code/VoicePanel").then((m) => ({ default: m.VoicePanel })));
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { Ico } from "../components/code/Ico";
 import "../code.css";
@@ -364,7 +365,7 @@ export function CodePage() {
           {env && (panel === "run" || panel === "test") && <RunPanel key={panel + (session?.id ?? env.id)} env={env} session={session} host={host} kind={panel} onClose={() => setPanel(null)} />}
           {env && panel === "instructions" && <InstructionsPanel env={env} host={host} onClose={() => setPanel(null)} />}
           {env && panel === "tools" && <ToolsPanel key={env.id} env={env} host={host} onClose={() => setPanel(null)} />}
-          {panel === "voice" && <VoicePanel key={session?.cwd ?? env?.folders[0] ?? ""} folder={session?.cwd ?? env?.folders[0] ?? ""} onClose={() => setPanel(null)} />}
+          {panel === "voice" && <Suspense fallback={null}><VoicePanel key={session?.cwd ?? env?.folders[0] ?? ""} folder={session?.cwd ?? env?.folders[0] ?? ""} onClose={() => setPanel(null)} /></Suspense>}
           {!env && ["files", "run", "test", "instructions", "tools"].includes(panel) && <div className="cx-pane"><p className="cx-m cx-pad">This session's environment was removed from Omnex, so this panel has nothing to show.</p></div>}
         </section>
       )}

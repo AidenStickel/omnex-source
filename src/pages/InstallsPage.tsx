@@ -4,9 +4,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { InstallPlaceDialog } from "../components/InstallPlaceDialog";
+import { VoiceLabPanel } from "../components/VoiceLabPanel";
 import { ProviderIcon } from "../components/ProviderIcon";
 import { errorText, NAVIGATE } from "../lib/api";
-import { CATEGORIES, INSTALLS, LEVELS, type Category, type InstallInfo, type Level } from "../lib/installCatalog";
+import { CATEGORIES, INSTALLS, LEVELS, getAction, modelsFor, type Category, type InstallInfo, type Level } from "../lib/installCatalog";
+import { formatBytes } from "../lib/installPlace";
 import { openServer, type ServerTab } from "../lib/server";
 import { INSTALLS_OPEN_KEY } from "../lib/voice/events";
 import "../connections.css";
@@ -85,7 +87,15 @@ export function InstallsPage() {
   const openSite = (id: string) => void invoke("installs_open", { id }).catch((e) => setError(errorText(e)));
   // Get opens the install dialog (choose the drive or folder). Omnex installs winget apps itself, Docker and
   // Tailscale through the Server installer, and opens the maker's page for the rest.
-  const openPage = (id: string) => (id === "omnex-mobile" ? openSite(id) : setPlacing(id));
+  // How-to items (Chatterbox, Orpheus pretrained) and the voice lab open their own page instead.
+  const openPage = (id: string) => {
+    const item = INSTALLS.find((i) => i.id === id);
+    const how = item ? getAction(item) : "dialog";
+    if (how === "site") openSite(id);
+    else if (how === "dialog") setPlacing(id);
+    else setDetail(id);
+  };
+  const getLabel = (i: InstallInfo) => ({ howto: "How to get it", status: "Servers", site: "Get", dialog: "Get" })[getAction(i)];
   const goPage = (i: InstallInfo) => (i.page?.id === "server" && SERVER_TAB[i.id] ? openServer(SERVER_TAB[i.id]) : go(i.page!.id));
   const copy = async (text: string) => {
     try {
@@ -111,7 +121,7 @@ export function InstallsPage() {
     if (!applies(i)) return null;
     if (installed(i)) return i.page ? <button className="btn btn-sm" onClick={() => goPage(i)}>Open</button> : <button className="btn btn-sm" onClick={() => setDetail(i.id)}>Details</button>;
     if (status[i.id]?.installed === null) return <button className="btn btn-sm" onClick={() => setDetail(i.id)}>Details</button>;
-    return <button className={"btn btn-sm" + (primary ? " btn-primary" : "")} onClick={() => openPage(i.id)}>Get</button>;
+    return <button className={"btn btn-sm" + (primary ? " btn-primary" : "")} onClick={() => openPage(i.id)}>{getLabel(i)}</button>;
   };
 
   const card = (i: InstallInfo, withCat = true) => {
@@ -209,12 +219,18 @@ export function InstallsPage() {
               </div>
             </div>
             <p className="muted ins-about">{shown.tagline} {shown.about}</p>
+            <p className="muted small">
+              License: {shown.license}
+              {shown.sizeBytes ? ` · ${formatBytes(shown.sizeBytes)}` : ""}
+              {shown.forTool ? ` · runs in ${INSTALLS.find((x) => x.id === shown.forTool)?.name ?? shown.forTool}` : ""}
+              {shown.costsMoney ? " · needs a paid plan" : shown.needsAccount ? " · needs an account" : ""}
+            </p>
             <div className="row ins-actions">
               <span className={`ins-st tone-${st.tone}`}>{st.text}</span>
               {s?.version && <span className="muted small mono">v{s.version}</span>}
               <span className="grow" />
               {shown.page && <button className={"btn" + (installed(shown) ? " btn-primary" : "")} onClick={() => goPage(shown)}>{shown.page.label}</button>}
-              {!installed(shown) && applies(shown) && s?.installed !== null && <button className="btn btn-primary" onClick={() => openPage(shown.id)}>Get {shown.name}</button>}
+              {!installed(shown) && applies(shown) && s?.installed !== null && getAction(shown) === "dialog" && <button className="btn btn-primary" onClick={() => openPage(shown.id)}>Get {shown.name}</button>}
             </div>
           </div>
           {stats([
@@ -225,6 +241,13 @@ export function InstallsPage() {
           ])}
         </div>
         {needsMissing.length > 0 && <div className="alert alert-warn">Needs {needsMissing.join(" and ")} first.</div>}
+        {shown.id === "voicelab" && <VoiceLabPanel />}
+        {modelsFor(shown.id).length > 0 && (
+          <div className="hf-card">
+            <strong>Models for this</strong>{" "}
+            {modelsFor(shown.id).map((m) => <button key={m.id} className="link-btn" onClick={() => setDetail(m.id)}>{m.name}</button>)}
+          </div>
+        )}
         {shown.caution && <div className="alert alert-warn">{shown.caution}</div>}
         <div className="ins-cols">
           <section>
@@ -232,7 +255,7 @@ export function InstallsPage() {
             <div className="ins-unlocks">{shown.unlocks.map((u) => <div className="hf-card" key={u}>{u}</div>)}</div>
           </section>
           <section>
-            <h3 className="ins-label">How to install</h3>
+            <h3 className="ins-label">{shown.howTo ? "How to get it" : "How to install"}</h3>
             <div className="hf-card">
               <ol className="ins-steps">{shown.steps.map((x) => <li key={x}>{x}</li>)}</ol>
               {command && (
@@ -319,8 +342,8 @@ export function InstallsPage() {
               </div>
               <div className="hf-grid">
                 {items.map((i) => card(i, false))}
-                {c.id === "local" && shortcut("⬢ Models for these apps", "Popular for Ollama + Hugging Face", "AI models →", "aimodels")}
-                {c.id === "local" && items.length < 3 && shortcut("✦ Skills for your coding AIs", "1M+ skills for Claude and ChatGPT", "AI skills →", "skills")}
+                {c.id === "ai" && shortcut("⬢ Models for these apps", "Popular for Ollama + Hugging Face", "AI models →", "aimodels")}
+                {c.id === "ai" && items.length < 3 && shortcut("✦ Skills for your coding AIs", "1M+ skills for Claude and ChatGPT", "AI skills →", "skills")}
               </div>
             </section>
           );

@@ -33,7 +33,7 @@ use effects::{Format, Fx};
 /// Where projects live on this computer (device.* never syncs).
 pub const ROOT_KEY: &str = "device.voiceStudio.root";
 /// Shared with the Voice Library.
-pub const LIBRARY_KEY: &str = "device.voice.libraryPath";
+pub const LIBRARY_KEY: &str = crate::voice_library::LIBRARY_PATH_KEY;
 pub const AI_MODEL_KEY: &str = "device.voiceStudio.aiModel";
 const MAX_TEXT: usize = 2500;
 const MAX_AUDIO: u64 = 80 * 1024 * 1024;
@@ -61,16 +61,11 @@ fn root(app: &AppHandle) -> AppResult<PathBuf> {
     Ok(r)
 }
 
-/// The Voice Library file: the saved path (a folder means its library.json), else the voice lab's default.
+/// The Voice Library file (voice_library.rs decides: the saved path, else the voice lab's default); on a
+/// computer with no default (macOS), a library in Omnex's data folder.
 pub fn library_file_for(setting: Option<&str>, data: &Path) -> PathBuf {
-    match setting.map(str::trim).filter(|s| !s.is_empty()) {
-        Some(s) => {
-            let p = PathBuf::from(s.trim_matches('"'));
-            if p.extension().is_some_and(|e| e.eq_ignore_ascii_case("json")) { p } else { p.join("library.json") }
-        }
-        None if cfg!(windows) => PathBuf::from(r"G:\OmnexWork\voicelab\voices\characters\library.json"),
-        None => data.join("voice-library").join("library.json"),
-    }
+    let p = crate::voice_library::library_file(setting);
+    if p.as_os_str().is_empty() { data.join("voice-library").join("library.json") } else { p }
 }
 
 fn library_file(app: &AppHandle) -> AppResult<PathBuf> {
@@ -93,7 +88,7 @@ async fn run_ffmpeg(args: Vec<String>) -> Result<(), String> {
     }
 }
 
-fn data_url(path: &Path) -> AppResult<String> {
+fn data_url_of(path: &Path) -> AppResult<String> {
     let meta = std::fs::metadata(path)?;
     if meta.len() > MAX_AUDIO {
         return Err(bad("That audio file is too big to play here."));
@@ -455,7 +450,7 @@ pub async fn vs_audio(app: AppHandle, path: String) -> AppResult<String> {
     crate::error::blocking(move || {
         let p = PathBuf::from(&path);
         let ok = projects::inside(&r, &p).or_else(|e| lib_dir.as_deref().filter(|d| d.exists()).map(|d| projects::inside(d, &p)).unwrap_or(Err(e)));
-        data_url(&ok.map_err(bad)?)
+        data_url_of(&ok.map_err(bad)?)
     })
     .await
 }
@@ -468,7 +463,28 @@ pub async fn vs_preview_fx(app: AppHandle, path: String, fx: Fx) -> AppResult<St
     let out = r.join(".work").join(format!("preview-{}.wav", crate::storage::now_ms()));
     std::fs::create_dir_all(out.parent().unwrap_or(&r))?;
     run_ffmpeg(effects::ffmpeg_args(&src, &out, &fx, Format::Wav).map_err(bad)?).await.map_err(bad)?;
-    let url = data_url(&out);
+    let url = data_url_of(&out);
+    let _ = std::fs::remove_file(&out);
+    url
+}
+
+/// A sound from a speech server (a data URL) through effects: hearing a character with its robot or room.
+#[tauri::command]
+pub async fn vs_fx_data(app: AppHandle, data_url: String, fx: Fx) -> AppResult<String> {
+    let b64 = data_url.split_once(";base64,").map(|(_, b)| b).ok_or_else(|| bad("That isn't a sound."))?;
+    if b64.len() > 40 * 1024 * 1024 {
+        return Err(bad("That sound is too long to preview."));
+    }
+    let bytes = base64::engine::general_purpose::STANDARD.decode(b64.trim()).map_err(|_| bad("That sound is damaged."))?;
+    let work = root(&app)?.join(".work");
+    std::fs::create_dir_all(&work)?;
+    let stamp = crate::storage::now_ms();
+    let (raw, out) = (work.join(format!("say-{stamp}.wav")), work.join(format!("say-{stamp}.fx.wav")));
+    std::fs::write(&raw, bytes)?;
+    let res = run_ffmpeg(effects::ffmpeg_args(&raw, &out, &fx, Format::Wav).map_err(bad)?).await;
+    let _ = std::fs::remove_file(&raw);
+    res.map_err(bad)?;
+    let url = data_url_of(&out);
     let _ = std::fs::remove_file(&out);
     url
 }
@@ -489,7 +505,7 @@ pub async fn vs_preview_design(app: AppHandle, recipe: Recipe, text: String) -> 
     let res = run_ffmpeg(effects::ffmpeg_args(&raw, &out, &fx, Format::Wav).map_err(bad)?).await;
     let _ = std::fs::remove_file(&raw);
     res.map_err(bad)?;
-    let url = data_url(&out);
+    let url = data_url_of(&out);
     let _ = std::fs::remove_file(&out);
     url
 }

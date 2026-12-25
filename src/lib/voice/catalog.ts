@@ -6,6 +6,7 @@
 import type { ArgValue, Step } from "./commands.ts";
 import { calculate, convertUnits, parseDuration } from "./everyday.ts";
 import { STUDIO_CATALOG } from "./studioCommands.ts";
+import { looksLikeVoiceQuery } from "./library.ts";
 
 type Slots = Record<string, string>;
 export interface CatalogEntry {
@@ -25,6 +26,9 @@ const keys = (k: string) => st("press_keys", { keys: k });
 const send = (text: string) => st("send_message", { text });
 const app = (name: string) => st("app_command", { name });
 const voice = (what: string, value?: string) => st("voice_set", value ? { what, value } : { what });
+const lib = (op: string, query?: string) => st("voice_library", query ? { op, query } : { op });
+/** "this voice", "my voice": the current one. */
+const which = (q: string | undefined) => (q && !/^(this|that|my|the current|my current|current)$/.test(q) ? q : undefined);
 
 const E = (group: string, describe: string, example: string, phrases: string[], to: (s: Slots) => Step | null): CatalogEntry => ({ group, describe, example, phrases, to });
 
@@ -129,8 +133,19 @@ export const CATALOG: CatalogEntry[] = [
   E("Voice", "A British male voice", "use a british male voice", ["(use|switch to) a british (male|man) voice"], () => voice("voice_british_male")),
   E("Voice", "Change the wake phrase", "change the wake word to jarvis", ["(change|set) [the|your] wake (word|phrase) to {value}", "call yourself {value}"], (s) => voice("wake_phrase", s.value)),
   E("Voice", "Turn voice control off", "turn off voice control completely", ["(turn off|disable) voice control (completely|entirely|for good)"], () => voice("off")),
+  // ---- voice library ----
+  E("Voice library", "Open the voice library", "open the voice library", ["(open|show) [me] [the|my] voice library", "voice library", "browse [the|all] [the] voices"], () => lib("open")),
+  E("Voice library", "The next voice", "next voice", ["[the] next voice", "(try|use|switch to|pick) (another|a different|the next) voice", "(another|different) voice"], () => lib("next")),
+  E("Voice library", "The previous voice", "previous voice", ["[the] previous voice", "(go back to|use|switch to) the (previous|last) voice", "last voice"], () => lib("previous")),
+  E("Voice library", "Say which voices there are", "list voices", ["(list|name) [me] [the|my|all] [the] [available] voices", "(what|which) voices (do you have|are there|can you use|are available|can i use)"], () => lib("list")),
+  E("Voice library", "Preview a voice", "preview the noir voice", ["(preview|sample|demo) [the|a] {query} voice", "(preview|sample|demo) voice", "(play|hear) [me] [a] (sample|preview) of the {query} voice", "what does (the|my|this) {query} voice sound like", "what does (this|my|the current) voice sound like", "(let me hear|play) the {query} voice"], (s) => lib("preview", which(s.query))),
+  E("Voice library", "Add a voice to favorites", "favorite this voice", ["(favorite|favourite|star) [the] {query} voice", "add [the] {query} voice to [my] (favorites|favourites)"], (s) => lib("favorite", which(s.query))),
+  E("Voice library", "Remove a voice from favorites", "unfavorite this voice", ["(unfavorite|unfavourite|unstar) [the] {query} voice", "remove [the] {query} voice from [my] (favorites|favourites)"], (s) => lib("unfavorite", which(s.query))),
+  E("Voice library", "Switch to a voice by name or style", "switch to the storyteller voice", ["(switch to|change to|use|try|pick|select|choose) [the|a|an] {query} voice", "(switch|change|set) [the|your|my] voice to [the|a] {query}"], (s) => (which(s.query) ? lib("use", s.query) : null)),
+  E("Voice library", "Switch to a character voice", "use the british assistant", ["(switch to|use|change to) the {query}"], (s) => (looksLikeVoiceQuery(s.query) ? lib("use", s.query) : null)),
   E("Voice", "Undo the last action", "undo that", ["undo [that|it|the last (thing|action|command)]"], () => st("undo")),
   E("Voice", "Do it again", "do that again", ["do (it|that) again", "again", "repeat [the] last command", "(one|1) more time"], () => st("repeat")),
+  E("Voice", "Make voice commands from your apps and projects", "find new voice commands", ["(update|refresh|rescan) [my|the] voice commands [now]", "(find|make|scan for) new voice commands"], () => st("voice_update_commands")),
   E("Voice", "Your custom commands", "list my custom commands", ["(list|show) [me] my (custom commands|own commands|shortcuts|macros|voice shortcuts)"], () => st("macro_list")),
   E("Voice", "Rename the custom command you just made", "call it focus instead", ["call (it|that|this) {phrase} instead", "rename (it|that|this) to {phrase}"], (s) => st("macro_rename", { phrase: s.phrase })),
   E("Voice", "Forget a custom command (asks first)", "forget the command work mode", ["(forget|delete) [the] [custom] command {phrase}"], (s) => st("macro_delete", { phrase: s.phrase })),

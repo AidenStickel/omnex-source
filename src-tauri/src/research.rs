@@ -221,14 +221,30 @@ pub fn page_text(html: &str) -> String {
     t.chars().take(PAGE_CHARS).collect()
 }
 
-async fn fetch_page(url: &str) -> Option<String> {
-    let resp = public_get(url, Duration::from_secs(8)).await.ok()?;
-    if !resp.status().is_success() {
-        return None;
+/// What reading one public page gave (5.14, N188).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Fetched {
+    /// The body (capped), and whether it is HTML (else plain text).
+    Page { html: bool, body: String },
+    /// The site says the page is gone (404 or 410).
+    Missing,
+    /// Anything else: not reachable now, an error, not a text page. Worth another try later.
+    Failed,
+}
+
+/// Reads one public page (the same checks as `public_get`), up to MAX_PAGE_BYTES.
+pub async fn fetch(url: &str) -> Fetched {
+    let Ok(resp) = public_get(url, Duration::from_secs(8)).await else { return Fetched::Failed };
+    let status = resp.status();
+    if status == reqwest::StatusCode::NOT_FOUND || status == reqwest::StatusCode::GONE {
+        return Fetched::Missing;
+    }
+    if !status.is_success() {
+        return Fetched::Failed;
     }
     let ct = resp.headers().get(reqwest::header::CONTENT_TYPE).and_then(|v| v.to_str().ok()).unwrap_or("").to_ascii_lowercase();
     if !(ct.contains("html") || ct.contains("text/plain")) {
-        return None;
+        return Fetched::Failed;
     }
     let mut body = Vec::new();
     let mut stream = resp;
@@ -238,13 +254,17 @@ async fn fetch_page(url: &str) -> Option<String> {
             break;
         }
     }
-    let html = String::from_utf8_lossy(&body);
-    let text = if ct.contains("html") { page_text(&html) } else { html.chars().take(PAGE_CHARS).collect() };
+    Fetched::Page { html: ct.contains("html"), body: String::from_utf8_lossy(&body).into_owned() }
+}
+
+async fn fetch_page(url: &str) -> Option<String> {
+    let Fetched::Page { html, body } = fetch(url).await else { return None };
+    let text = if html { page_text(&body) } else { body.chars().take(PAGE_CHARS).collect() };
     (text.len() > 200).then_some(text)
 }
 
-/// Searches the web and reads the top pages. The caller checks offline rules first.
-pub async fn web(query: &str) -> AppResult<Vec<Source>> {
+/// The web search alone: (title, url, snippet) for each result, best first. The caller checks offline rules first.
+pub async fn search(query: &str) -> AppResult<Vec<(String, String, String)>> {
     let q: String = query.chars().take(300).collect();
     if q.trim().is_empty() {
         return Err(AppError::Invalid("Type what to research first.".into()));
@@ -261,6 +281,12 @@ pub async fn web(query: &str) -> AppResult<Vec<Source>> {
     if results.is_empty() {
         return Err(AppError::Invalid("The web search found nothing (or was rate-limited). Try different words.".into()));
     }
+    Ok(results)
+}
+
+/// Searches the web and reads the top pages. The caller checks offline rules first.
+pub async fn web(query: &str) -> AppResult<Vec<Source>> {
+    let results = search(query).await?;
     let top: Vec<_> = results.into_iter().filter(|(_, u, _)| fetchable(u)).take(PAGES + 2).collect();
     let pages = futures_util::future::join_all(top.iter().map(|(_, u, _)| fetch_page(u))).await;
     let mut out = Vec::new();

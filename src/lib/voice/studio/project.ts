@@ -156,7 +156,7 @@ function recipeOf(d: LibEntry["design"]): DesignRecipe | undefined {
 }
 
 /** Every voice the studio can use: library characters and clones (Orpheus), Orpheus's own voices, Kokoro and Chatterbox. */
-export function voiceOptions(info: StudioInfo, library: unknown): VoiceOption[] {
+export function voiceOptions(info: StudioInfo, library: unknown, eleven: { voiceId: string; name: string }[] = []): VoiceOption[] {
   const out: VoiceOption[] = [];
   const seen = new Set<string>();
   const add = (v: VoiceOption) => { if (!seen.has(v.key)) { seen.add(v.key); out.push(v); } };
@@ -175,6 +175,8 @@ export function voiceOptions(info: StudioInfo, library: unknown): VoiceOption[] 
   if (info.orpheusFt) for (const v of FT) add({ key: `orpheus:${v}`, engine: "orpheus", voice: v, name: title(v), group: "Orpheus voices", styles: [] });
   if (info.kokoro) for (const v of info.kokoroVoices) add({ key: `kokoro:${v}`, engine: "kokoro", voice: v, name: title(v.slice(3)), group: "Kokoro (fast)", styles: [v.startsWith("b") ? "british" : "american"], gender: v[1] === "f" ? "female" : "male", recipe: { mix: { [v]: 1 }, lang: v.startsWith("b") ? "gb" : "us", speed: 1, pitchSemitones: 0, roughness: 0, effects: [] } });
   for (const v of info.chatterboxVoices) if (v !== "default") add({ key: `chatterbox:${v}`, engine: "chatterbox", voice: v, name: title(v), group: "Chatterbox (copies a clip)", styles: [] });
+  // Only listed when ElevenLabs is connected; every take with these costs money.
+  for (const v of eleven) add({ key: `elevenlabs:${v.voiceId}`, engine: "elevenlabs", voice: v.voiceId, name: v.name, group: "ElevenLabs (costs money)", styles: [] });
   return out;
 }
 
@@ -233,13 +235,14 @@ export function prepareTake(p: Project, line: Line, takeNo: number, draft = fals
     if (ref.engine === "kokoro") recipe = undefined;
   }
   if (engine === "kokoro" && ref.engine !== "kokoro" && !recipe) return { error: `${ref.label} can't be spoken by Kokoro.` };
+  const ENGINE_NAME: Record<string, string> = { orpheus: "Orpheus", kokoro: "Kokoro", chatterbox: "Chatterbox", elevenlabs: "ElevenLabs" };
+  if (engine !== ref.engine && engine !== "kokoro") return { error: `${ref.label} is a${ref.engine === "orpheus" ? "n" : ""} ${ENGINE_NAME[ref.engine]} voice. Pick a${engine === "orpheus" || engine === "elevenlabs" ? "n" : ""} ${ENGINE_NAME[engine]} voice for ${line.character}, or use the character's engine.` };
   if (engine === "kokoro" && ref.engine === "kokoro") recipe = undefined;
   if (engine !== "kokoro") recipe = undefined;
   const d = line.mode === "auto" ? autoDelivery(line.text) : applyDirection(line.text, line.direction, line.settings);
   const settings = line.mode === "auto" ? { ...d.settings, pitch: line.settings.pitch } : d.settings;
   const text = prepareText(d.text, engine);
   if (!text) return { error: "The line has no words to say." };
-  if (engine === "elevenlabs") voice = ref.voice;
   return {
     req: { project: p.id, lineId: line.id, takeNo, engine, voice, text, recipe, speed: settings.speed, pitch: settings.pitch, energy: settings.energy, pauseBefore: settings.pauseBefore, pauseAfter: settings.pauseAfter, effects: ch?.effects ?? [] },
     expect: d.expect,
@@ -256,6 +259,13 @@ export function makeTake(out: { file: string; metrics: TakeMetrics; gate?: { ok:
 
 export function updateLine(p: Project, lineId: string, f: (l: Line) => Line, now: number): Project {
   return { ...p, updatedAt: now, lines: p.lines.map((l) => (l.id === lineId ? f(l) : l)) };
+}
+
+/** Copies one line's takes and pick from `from` into `cur` (everything else in `cur` stays as it is). */
+export function takeLineFrom(cur: Project, from: Project, lineId: string): Project {
+  const src = from.lines.find((l) => l.id === lineId);
+  if (!src || !cur.lines.some((l) => l.id === lineId)) return cur;
+  return updateLine(cur, lineId, (l) => ({ ...l, takes: src.takes, chosen: src.chosen ?? l.chosen }), Date.now());
 }
 
 /** The take that will be exported: the one you picked, else the best one. */

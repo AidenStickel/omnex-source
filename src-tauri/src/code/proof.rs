@@ -462,6 +462,17 @@ fn finish(job: Job) {
         c.update(&job.id, |x| x.proof = Some(p));
         return;
     }
+    // N185: the result teaches the router (job type "code").
+    if matches!(p.state.as_str(), "pass" | "fail" | "weakened" | "timeout")
+        && let Some(app) = super::app()
+    {
+        let (who, model) = if super::home::is_home(&s.place) {
+            ("home".to_string(), s.home_ai.as_ref().map(|h| h.model.clone()).filter(|m| !m.is_empty()).unwrap_or_else(|| "home".into()))
+        } else {
+            (s.agent.clone(), s.model.clone().filter(|m| !m.is_empty()).unwrap_or_else(|| "default".into()))
+        };
+        crate::route_learn::record_app(app, &who, &model, "code", "code", p.state == "pass");
+    }
     let send_back = job.auto && failed(&p.state) && p.tries < MAX_TRIES;
     if send_back {
         p.tries += 1;

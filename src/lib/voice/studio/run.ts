@@ -46,8 +46,17 @@ export const studio = {
 
 export async function loadVoices(info: Info): Promise<{ voices: VoiceOption[]; library: unknown }> {
   const library = await studio.library().catch(() => ({ voices: [] }));
-  return { voices: voiceOptions(info, library), library };
+  // ElevenLabs voices are offered only when it's connected (they cost money; labeled so in the list).
+  let eleven: { voiceId: string; name: string }[] = [];
+  try {
+    const st = await invoke<{ connected: boolean; error: string | null }>("el_status");
+    if (st.connected && !st.error) eleven = await invoke<{ voiceId: string; name: string }[]>("el_voices");
+  } catch { /* not connected */ }
+  return { voices: voiceOptions(info, library, eleven), library };
 }
+
+/** Runs a sound (a data URL) through effects, for hearing a character with its effects. */
+export const withFx = (dataUrl: string, fx: Record<string, unknown>) => invoke<string>("vs_fx_data", { dataUrl, fx });
 
 let current: HTMLAudioElement | null = null;
 /** Plays a data URL (one sound at a time). Resolves when it ends or is stopped. */

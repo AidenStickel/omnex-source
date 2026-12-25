@@ -2,7 +2,7 @@
 // Run: node --test tests/ui
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addLines, autoMapCharacters, chosenTake, exportList, makeTake, newProject, normalizeProject, prepareTake, voiceOptions, MAIN_VOICE } from "../../src/lib/voice/studio/project.ts";
+import { addLines, autoMapCharacters, chosenTake, exportList, makeTake, newProject, normalizeProject, prepareTake, takeLineFrom, voiceOptions, MAIN_VOICE } from "../../src/lib/voice/studio/project.ts";
 import { parseTxt } from "../../src/lib/voice/studio/script.ts";
 
 const INFO = {
@@ -26,6 +26,9 @@ test("voice options come from the library, clones, Kokoro and Chatterbox; copies
   assert.equal(v.find((x) => x.key === "orpheus:char:me").group, "Your voices");
   assert.deepEqual(v.find((x) => x.key === "orpheus:char:ambrose").recipe.mix, { bm_fable: 0.6, bm_george: 0.4 });
   assert.equal(v.find((x) => x.key === "orpheus:clone:omnex-justin").name, "Justin (main)");
+  assert.ok(!v.some((x) => x.engine === "elevenlabs"), "paid voices only when connected");
+  const paid = voiceOptions(INFO, LIBRARY, [{ voiceId: "abc", name: "Rachel" }]).find((x) => x.engine === "elevenlabs");
+  assert.equal(paid.group, "ElevenLabs (costs money)");
 });
 
 test("imported lines get new ids and characters; mapping uses names and roles", () => {
@@ -97,4 +100,29 @@ test("old or hand-edited project files are filled in, broken ones refused", () =
   assert.equal(p.export.format, "wav");
   assert.equal(p.nextLine, 2);
   assert.equal(normalizeProject({ name: "no id" }), null);
+});
+
+test("a per-line engine must fit the character's voice (Kokoro drafts excepted)", () => {
+  const p0 = addLines(newProject("d", "D", 1), parseTxt("Guard: Halt!").lines, 2);
+  const p = { ...p0, characters: [{ name: "Guard", effects: [], voice: { engine: "orpheus", voice: "char:atlas", label: "Atlas" } }] };
+  const line = { ...p.lines[0], engine: "elevenlabs" };
+  assert.match(prepareTake(p, line, 1).error, /ElevenLabs voice for Guard/);
+  assert.match(prepareTake(p, { ...line, engine: "chatterbox" }, 1).error, /Chatterbox voice for Guard/);
+  const el = { ...p, characters: [{ name: "Guard", effects: [], voice: { engine: "elevenlabs", voice: "abc123", label: "Rachel" } }] };
+  const r = prepareTake(el, p.lines[0], 1);
+  assert.equal(r.req.engine, "elevenlabs");
+  assert.equal(r.req.voice, "abc123");
+  assert.ok(!r.req.text.includes("<"));
+});
+
+test("a finished line's takes are merged into the project as it is now (edits made meanwhile stay)", () => {
+  const start = addLines(newProject("d", "D", 1), parseTxt("A: one\nB: two").lines, 2);
+  const generated = { ...start, lines: [{ ...start.lines[0], takes: [{ id: "t1" }], chosen: "t1" }, start.lines[1]] };
+  const edited = { ...start, name: "Renamed", lines: [start.lines[0], { ...start.lines[1], text: "two, edited" }] };
+  const merged = takeLineFrom(edited, generated, "l1");
+  assert.equal(merged.name, "Renamed");
+  assert.equal(merged.lines[1].text, "two, edited");
+  assert.deepEqual(merged.lines[0].takes, [{ id: "t1" }]);
+  assert.equal(merged.lines[0].chosen, "t1");
+  assert.equal(takeLineFrom(edited, generated, "nope"), edited);
 });

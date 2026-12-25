@@ -139,14 +139,17 @@ pub fn knowledge_for(db: &Db, conversation_id: &str, kind: Kind, query: &str) ->
     if conversation_id.is_empty() || query.trim().is_empty() {
         return Ok(vec![]);
     }
-    let Some(p) = db.project_of_conversation(conversation_id)? else { return Ok(vec![]) };
-    if kind == Kind::Cloud && !p.docs_cloud_allowed {
-        return Ok(vec![]);
+    let project = db.project_of_conversation(conversation_id)?;
+    let mut hits = Vec::new();
+    if let Some(p) = &project
+        && (kind != Kind::Cloud || p.docs_cloud_allowed)
+        && db.project_has_documents(&p.id)?
+    {
+        hits = db.kb_keyword(&p.id, query, 3)?;
     }
-    if !db.project_has_documents(&p.id)? {
-        return Ok(vec![]);
-    }
-    db.kb_keyword(&p.id, query, 3)
+    // 5.14 (N188): pages learned from the web, in every chat, when the owner turned that on.
+    hits.extend(crate::learn::any_chat_hits(db, project.as_ref().map(|p| p.id.as_str()), kind, query)?);
+    Ok(hits)
 }
 
 /// 5.14 (N187): passages from the Kiwix archives on this PC, fenced as data with their article and date.

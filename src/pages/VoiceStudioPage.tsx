@@ -2,11 +2,12 @@
 // from my app"). Speak, your voices, Voice Design, instant cloning, the Voice Library, voice changer, sound
 // effects, audio isolation, speech to text and history. The account card is shared with Accounts and
 // Connections. Backend: src-tauri/src/elevenlabs.rs.
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { api, errorText, NAVIGATE } from "../lib/api";
-import { LocalVoiceStudio } from "./LocalVoiceStudio";
+// The free studio is big: it loads when Voice Studio opens, not at start-up (speed budgets).
+const LocalVoiceStudio = lazy(() => import("./LocalVoiceStudio").then((m) => ({ default: m.LocalVoiceStudio })));
 
 export interface ElStatus { connected: boolean; source: string | null; tier: string | null; used: number; limit: number; resetsAt: number | null; voiceSlotsUsed: number | null; voiceLimit: number | null; canClone: boolean; canProfessional: boolean; name: string | null; error: string | null; missing: string[] }
 interface Voice { voiceId: string; name: string; category: string | null; description: string | null; labels: [string, string][]; previewUrl: string | null }
@@ -511,7 +512,7 @@ export function VoiceStudioPage() {
           <button role="tab" aria-selected={which === "elevenlabs"} className={which === "elevenlabs" ? "on" : ""} onClick={() => pick("elevenlabs")}>ElevenLabs (costs money)</button>
         </div>
       </div>
-      {which === "local" ? <LocalVoiceStudio /> : <ElevenLabsStudio />}
+      {which === "local" ? <Suspense fallback={<p className="muted small">Opening Voice Studio…</p>}><LocalVoiceStudio /></Suspense> : <ElevenLabsStudio />}
     </div>
   );
 }

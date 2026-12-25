@@ -8,9 +8,9 @@ import { lastAnswer } from "../lib/voice/registry";
 import { EMOTION_TAGS, insertTag, DEFAULT_LINE, type Engine } from "../lib/voice/studio/delivery";
 import { buildDesignPrompt, DEFAULT_PARAMS, mergeParams, paramsToRecipe, parseDesignAnswer, parseDescription, referenceText, uniqueVoiceId, type DesignRecipe, type EffectId, type VoiceParams } from "../lib/voice/studio/design";
 import { mixRecipes } from "../lib/voice/studio/blend";
-import { addLines, autoMapCharacters, chosenTake, exportList, mixFx, newProject, normalizeProject, updateLine, type Character, type Line, type Project, type VoiceOption } from "../lib/voice/studio/project";
+import { addLines, autoMapCharacters, chosenTake, exportList, mixFx, newProject, normalizeProject, takeLineFrom, updateLine, type Character, type Line, type Project, type VoiceOption } from "../lib/voice/studio/project";
 import { cancelQueue, finishItem, newQueue, nextItem, pauseQueue, progressBar, restoreQueue, resumeQueue, retryFailed, startQueue } from "../lib/voice/studio/queue";
-import { loadVoices, playFile, playUrl, sayWith, stopAudio, studio, voiceLine, exportProject, type Info, type Summary } from "../lib/voice/studio/run";
+import { loadVoices, playFile, playUrl, sayWith, stopAudio, studio, voiceLine, exportProject, withFx, type Info, type Summary } from "../lib/voice/studio/run";
 import { parseScript, plainFromDoc, splitNarration, NARRATOR, type ScriptLine } from "../lib/voice/studio/script";
 import { findVoiceByWords, linesPrompt, parseLinesAnswer, STUDIO_REQUEST_EVENT, STUDIO_REQUEST_KEY, type StudioRequest } from "../lib/voice/studioCommands";
 
@@ -86,6 +86,7 @@ export function LocalVoiceStudio() {
   // Saves a moment after each change.
   const saveTimer = useRef<number | null>(null);
   const change = useCallback((p: Project) => {
+    projRef.current = p; // read right away by the batch loop, before the next render
     setProject(p);
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => { void studio.save(p).catch((e) => setErr(errorText(e))); }, 500);
@@ -185,15 +186,22 @@ export function LocalVoiceStudio() {
         const t0 = Date.now();
         let ok = true;
         try {
-          const done = await voiceLine({ ...p, queue: q }, lineId, { onTake: (np) => change({ ...np, queue: projRef.current?.queue ?? q }) });
-          const cur = projRef.current ?? done;
-          change({ ...done, queue: cur.queue });
+          // Only this line's takes are copied back, so edits made meanwhile (or Pause) are kept.
+          const merge = (np: Project) => { const cur = projRef.current; if (cur) change(takeLineFrom(cur, np, lineId)); };
+          merge(await voiceLine({ ...p, queue: q }, lineId, { onTake: merge }));
         } catch (e) { ok = false; setErr(`${lineId}: ${errorText(e)}`); }
         const after = projRef.current;
         if (after?.queue) change({ ...after, queue: finishItem(after.queue, lineId, ok, (Date.now() - t0) / 1000) });
         force((n) => n + 1);
       }
     } finally { runningRef.current = false; }
+  };
+  /** One line (Make takes / Draft), merged into whatever the project is by then. */
+  const voiceOne = async (lineId: string, draft: boolean) => {
+    const p = projRef.current;
+    if (!p) return;
+    const merge = (np: Project) => { const cur = projRef.current; if (cur) change(takeLineFrom(cur, np, lineId)); };
+    merge(await voiceLine(p, lineId, { draft, onTake: merge }));
   };
   const queueOp = (f: (q: NonNullable<Project["queue"]>) => NonNullable<Project["queue"]>, thenPump = false) => {
     const p = projRef.current;
@@ -245,7 +253,7 @@ export function LocalVoiceStudio() {
               </div>
               {step === "characters" && <Characters project={project} voices={voices} onChange={change} onError={setErr} />}
               {step === "script" && <Script project={project} voices={voices} onChange={change} run={run} onError={setErr} />}
-              {step === "takes" && <Takes project={project} onChange={change} run={run} onError={setErr} startBatch={(m) => startBatch(project, m)} queueOp={queueOp} />}
+              {step === "takes" && <Takes project={project} onChange={change} run={run} onError={setErr} startBatch={(m) => startBatch(project, m)} queueOp={queueOp} voiceOne={voiceOne} />}
               {step === "export" && <Export project={project} onChange={change} run={run} onError={setErr} />}
             </div>
           ) : (
@@ -292,7 +300,7 @@ function Characters(props: { project: Project; voices: VoiceOption[]; onChange: 
           <div className="row">
             <b className="lvs-cname">{c.name}</b>
             <VoiceSelect voices={props.voices} value={voiceKey(c)} allowNone onChange={(v) => set(c.name, (x) => ({ ...x, voice: v ? { engine: v.engine, voice: v.voice, label: v.name, recipe: v.recipe } : undefined }))} />
-            <button className="btn btn-sm" onClick={() => void sayWith(c.voice ?? { engine: "orpheus", voice: "clone:omnex-justin" }, SAMPLE).then(playUrl).catch((e) => props.onError(errorText(e)))}>Hear</button>
+            <button className="btn btn-sm" onClick={() => void sayWith(c.voice ?? { engine: "orpheus", voice: "clone:omnex-justin" }, SAMPLE).then((u) => (c.effects.length ? withFx(u, { effects: c.effects }) : u)).then(playUrl).catch((e) => props.onError(errorText(e)))}>Hear</button>
           </div>
           <FxChips value={c.effects} onChange={(effects) => set(c.name, (x) => ({ ...x, effects }))} />
         </div>
@@ -335,6 +343,7 @@ function Script(props: { project: Project; voices: VoiceOption[]; onChange: (p: 
           <h3>Type lines</h3>
           <textarea className="input" rows={4} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={"SHOPKEEPER: Welcome, traveler!\nHero (whispering): Is it safe here?\nPlain lines are read by the narrator."} aria-label="Type lines" />
           <div className="row"><button className="btn btn-sm btn-primary" disabled={!typed.trim()} onClick={() => { add(parseScript("typed.txt", typed).lines, "what you typed"); setTyped(""); }}>Add lines</button>
+            <button className="btn btn-sm" disabled={!typed.trim()} title="Long text (a story, a chapter, a video script) split into narration parts" onClick={() => { add(narration(typed), "the text"); setTyped(""); }}>Add as narration</button>
             <button className="btn btn-sm" onClick={() => void props.run("Reading the script…", async () => { const f = await studio.pickFile("script"); if (!f) return; const [name, text] = await studio.readScript(f); const r = parseScript(name, text); add(r.lines, name); if (r.warnings.length) props.onError(r.warnings.join(" ")); })}>Import a script…</button>
           </div>
           <p className="small muted">TXT (NAME: line), CSV (speaker, line, emotion, id columns) or game dialogue JSON.</p>
@@ -399,23 +408,23 @@ function Script(props: { project: Project; voices: VoiceOption[]; onChange: (p: 
   );
 }
 
-function Takes(props: { project: Project; onChange: (p: Project) => void; run: (l: string, f: () => Promise<void>) => Promise<void>; onError: (e: string) => void; startBatch: (onlyMissing: boolean) => void; queueOp: (f: (q: NonNullable<Project["queue"]>) => NonNullable<Project["queue"]>, pump?: boolean) => void }) {
+function Takes(props: { project: Project; onChange: (p: Project) => void; run: (l: string, f: () => Promise<void>) => Promise<void>; onError: (e: string) => void; startBatch: (onlyMissing: boolean) => void; queueOp: (f: (q: NonNullable<Project["queue"]>) => NonNullable<Project["queue"]>, pump?: boolean) => void; voiceOne: (lineId: string, draft: boolean) => Promise<void> }) {
   const p = props.project;
   const q = p.queue;
   const [onlyMissing, setOnlyMissing] = useState(true);
   const [working, setWorking] = useState<string | null>(null);
   const voice1 = async (lineId: string, draft: boolean) => {
     setWorking(lineId);
-    try { props.onChange(await voiceLine(p, lineId, { draft, onTake: props.onChange })); } catch (e) { props.onError(errorText(e)); } finally { setWorking(null); }
+    try { await props.voiceOne(lineId, draft); } catch (e) { props.onError(errorText(e)); } finally { setWorking(null); }
   };
-  const active = q && (q.state === "running" || q.state === "pausing");
+  const active = !!q && (q.state === "running" || q.state === "pausing");
   return (
     <div className="lvs-takes">
       <div className="card">
         <div className="row">
           <h3 className="grow">Voice the whole script</h3>
           <label className="row small toggle"><input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />Only lines without takes</label>
-          {!active && <button className="btn btn-sm btn-primary" disabled={!p.lines.length} onClick={() => props.startBatch(onlyMissing)}>Start</button>}
+          {(!q || q.state === "idle" || q.state === "done" || q.state === "stopped") && <button className="btn btn-sm btn-primary" disabled={!p.lines.length} onClick={() => props.startBatch(onlyMissing)}>Start</button>}
           {q?.state === "running" && <button className="btn btn-sm" onClick={() => props.queueOp(pauseQueue)}>Pause</button>}
           {q?.state === "paused" && <button className="btn btn-sm btn-primary" onClick={() => props.queueOp(resumeQueue, true)}>Resume</button>}
           {q && q.state !== "done" && q.state !== "stopped" && <button className="btn btn-sm btn-ghost" onClick={() => props.queueOp(cancelQueue)}>Stop</button>}
@@ -463,7 +472,7 @@ function Export(props: { project: Project; onChange: (p: Project) => void; run: 
     <div className="lvs-export">
       <div className="card">
         <h3>Where</h3>
-        <label className="row"><input type="radio" checked={e.target === "default"} onChange={() => set({ target: "default" })} />Voice Studio folder (on G:)</label>
+        <label className="row"><input type="radio" checked={e.target === "default"} onChange={() => set({ target: "default" })} />Voice Studio folder (the project's exports folder)</label>
         <label className="row"><input type="radio" checked={e.target === "folder"} onChange={() => set({ target: "folder" })} />Any folder or drive</label>
         {e.target === "folder" && <div className="row"><input className="input grow" value={e.folder} onChange={(x) => set({ folder: x.target.value })} placeholder="Pick a folder" aria-label="Export folder" /><button className="btn btn-sm" onClick={() => void studio.pickFolder("Export voice lines to…").then((f) => f && set({ folder: f }))}>Choose…</button></div>}
         <label className="row"><input type="radio" checked={e.target === "godot"} onChange={() => set({ target: "godot" })} />Straight into a Godot game</label>
@@ -528,11 +537,17 @@ function NewVoice(props: { voices: VoiceOption[]; library: unknown; seed: { desc
   const fromWords = async (text: string) => {
     const kw = parseDescription(text);
     let p = kw.params;
+    const extra: string[] = [];
     if (useAi) {
-      try { const pr = buildDesignPrompt(text); p = mergeParams(kw.params, parseDesignAnswer(await studio.ai(pr.system, pr.user, 300))); }
-      catch { setNotes([...kw.notes, "The local AI didn't answer, so only the word list was used."]); setParams(p); return; }
+      setBusy("The local AI is reading the description…");
+      try {
+        const pr = buildDesignPrompt(text);
+        const ans = parseDesignAnswer(String(await studio.ai(pr.system, pr.user, 300)));
+        if (ans.ok) p = mergeParams(kw.params, ans); else extra.push("The local AI's answer couldn't be used, so only the word list was used.");
+      } catch { extra.push("The local AI didn't answer, so only the word list was used."); }
+      finally { setBusy(null); }
     }
-    setParams(p); setNotes(kw.notes); setMode("sliders");
+    setParams(p); setNotes([...kw.notes, ...extra]); setMode("sliders");
     if (!name) setName(text.split(/[,.]/)[0].replace(/^(a|an|the)\s+/i, "").slice(0, 30));
     setAbout(text);
   };
@@ -555,12 +570,15 @@ function NewVoice(props: { voices: VoiceOption[]; library: unknown; seed: { desc
   };
   // Live preview while sliders move (after they stop for a moment).
   const liveTimer = useRef<number | null>(null);
+  const firstParams = useRef(true);
   useEffect(() => {
+    // Only when a setting changes (not when the page opens).
+    if (firstParams.current) { firstParams.current = false; return; }
     if (mode !== "sliders" || !live) return;
     if (liveTimer.current) window.clearTimeout(liveTimer.current);
     liveTimer.current = window.setTimeout(() => void preview(), 900);
     return () => { if (liveTimer.current) window.clearTimeout(liveTimer.current); };
-  }, [params, live, mode]);
+  }, [params]);
 
   const save = async () => {
     const ids = (Array.isArray((props.library as { voices?: unknown[] })?.voices) ? (props.library as { voices: { id?: string }[] }).voices : []).map((v) => v.id ?? "");
