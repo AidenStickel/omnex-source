@@ -63,20 +63,30 @@ export function saidDone(steps: Step[]): string {
 
 const ask = (ex: Example): LadderResult => ({ kind: "ask", candidate: ex.phrase, steps: ex.steps, question: `Did you mean “${ex.phrase}”?` });
 
+/** The closest meaning for a vector, with how sure it is. The owner's small model decides when it is confident;
+ *  otherwise it only re-ranks: nearest-neighbour stays sure only when the model agrees (so a timid model never
+ *  silences meaning-match). Used by the live ladder and by "train yourself" to score the same thing. */
+export function decideMeaning(vec: number[], ix: MeaningIndex, model: Predictor | null, s: number): { ex: Example; sure: boolean; near: boolean } | null {
+  const m = ix.match(vec);
+  if (!m) return null;
+  const b = bars(s);
+  const nnSure = m.score >= b.score && m.score - m.second >= b.margin;
+  const nnNear = m.score >= b.near;
+  if (model) {
+    const p = model.predict(vec);
+    const ex = ix.exampleFor(p.label);
+    if (ex && p.p >= b.p && p.p - p.second >= b.pMargin) return { ex, sure: true, near: true };
+    if (ex) return { ex: m.best, sure: nnSure && stepsKey(ex.steps) === stepsKey(m.best.steps), near: nnNear };
+  }
+  return { ex: m.best, sure: nnSure, near: nnNear };
+}
+
 /** Rung 5: the closest meaning, with how sure it is. */
 async function meaningMatch(text: string, deps: LadderDeps): Promise<{ ex: Example; sure: boolean; near: boolean } | null> {
   if (!deps.index?.size) return null;
   const vecs = await withBudget(deps.embed([text]), { limitMs: EMBED_MS, slowMs: EMBED_MS * 2, clock: deps.clock });
   if (vecs.status !== "done" || !vecs.value[0]?.length) return null;
-  const m = deps.index.match(vecs.value[0]);
-  if (!m) return null;
-  const b = bars(deps.sureness);
-  if (deps.model) {
-    const p = deps.model.predict(vecs.value[0]);
-    const ex = deps.index.exampleFor(p.label);
-    if (ex) return { ex, sure: p.p >= b.p && p.p - p.second >= b.pMargin, near: p.p >= b.p - 0.2 };
-  }
-  return { ex: m.best, sure: m.score >= b.score && m.score - m.second >= b.margin, near: m.score >= b.near };
+  return decideMeaning(vecs.value[0], deps.index, deps.model, deps.sureness);
 }
 
 /** The async rungs for what the sync rungs didn't settle. `d` is resolve()'s answer. */

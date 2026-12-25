@@ -55,14 +55,14 @@ export function weekStats(b: Brain, now = Date.now(), max = 8): WeekStat[] {
 }
 
 /** "This week: 23 new wordings, 94% understood first try (was 81%)." — null when there's nothing to say. */
-export function weeklyRecap(b: Brain, now = Date.now()): string | null {
+export function weeklyRecap(b: Brain, now = Date.now(), label = "This week"): string | null {
   const w = weekStats(b, now, 2);
   const cur = w[w.length - 1];
   if (!cur || (!cur.total && !cur.learned)) return null;
   const prev = w.length > 1 ? w[w.length - 2] : null;
   const parts = [`${cur.learned} new ${cur.learned === 1 ? "wording" : "wordings"}`];
   if (cur.firstTry !== null) parts.push(`${cur.firstTry}% understood first try${prev?.firstTry != null ? ` (was ${prev.firstTry}%)` : ""}`);
-  return `This week: ${parts.join(", ")}.`;
+  return `${label}: ${parts.join(", ")}.`;
 }
 
 /** The recap is due once a week, counted from the first use; returns it and when the next one is due. */
@@ -71,7 +71,10 @@ export function dueRecap(b: Brain, now = Date.now()): { text: string; next: numb
   if (!keys.length) return null;
   const due = b.teach?.recapAt ?? dayStart(keys[0]) + 7 * DAY;
   if (now < due) return null;
-  const text = weeklyRecap(b, now);
+  // The week that just ended (the newest full week before now), against the one before it.
+  const first = dayStart(keys[0]);
+  const boundary = first + Math.floor((now - first) / (7 * DAY)) * 7 * DAY;
+  const text = boundary > first ? weeklyRecap(b, boundary - 1, "Last week") : null;
   const next = due + Math.ceil((now - due + 1) / (7 * DAY)) * 7 * DAY;
   return text ? { text, next } : null;
 }

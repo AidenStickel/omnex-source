@@ -341,3 +341,24 @@ test("Memory: the smartness trend, Train yourself and Retrain brain, and learned
   assert.equal(ctl.store.brain.corrections.length, 0);
   await s.unmount();
 });
+
+test("review fix: Memory → Edit opens the box, and Save turns it into your correction", async () => {
+  const { voiceController } = await load("src/components/VoiceControl.tsx");
+  const { addCorrection, emptyBrain } = await load("src/lib/voice/v3/learning.ts");
+  const ctl = voiceController();
+  ctl.store.brain = addCorrection(emptyBrain(), "open no bad", "open notepad", "fix");
+  ctl.store.loaded = true;
+  const s = await page({ answers: { voice3_store: "" } });
+  await s.click(tile(s, "Memory"));
+  await settle(30);
+  const edit = [...s.host.querySelectorAll(".vp-meanings button")].find((x) => x.textContent === "Edit");
+  await s.click(edit);
+  await settle(10);
+  const box = s.host.querySelector('input[aria-label="What it means"]');
+  assert.ok(box, "the edit box opens");
+  await type(box, "open notes");
+  await s.click([...s.host.querySelectorAll(".vp-meanings button")].find((x) => x.textContent === "Save"));
+  await settle(30);
+  assert.equal(ctl.store.brain.corrections.at(-1)?.meant, "open notes");
+  await s.unmount();
+});

@@ -39,6 +39,7 @@ export async function runTrain(progress: (s: string) => void = () => {}): Promis
     const index = await ld.meaningIndex(src, true);
     if (!index) return "I can't practise right now: the meaning model in LM Studio isn't running.";
     const raw = await api.settingsAll().catch(() => ({}) as Record<string, string>);
+    const start = Date.now();
     const projects = Object.values(h.learnedStore.targets).filter((t) => t.kind === "project").map((t) => t.name);
     const r = await train.trainYourself({
       brain: h.store.brain, index, examples: ld.examplesNow(src), oldQuiz: ld.currentQuiz(), embed: meaning.embedTexts, write: await writer(),
@@ -48,10 +49,14 @@ export async function runTrain(progress: (s: string) => void = () => {}): Promis
       },
       macros: h.ui.macros, apps: h.apps, projects, sureness: ladderPrefs().sureness,
       audio: { wakeSensitivity: Number(raw[train.WAKE_KEY]) || 4, endPauseMs: speechPause(), micGain: parseGain(raw[GAIN_KEY]) },
-      progress: step,
+      progress: step, now: start, model: ld.currentModel(),
     });
     // Only the self-teaching part changes; commands said meanwhile stay.
-    h.store.update((b) => ({ ...b, teach: { ...r.brain.teach, outcomes: b.teach.outcomes, trial: r.brain.teach.trial ? { ...r.brain.teach.trial, before: b.teach.outcomes.slice(-20), after: [] } : b.teach.trial } }));
+    const audioKeys = Object.keys(r.settings).filter((k) => k !== "device.voice.sureness");
+    const trialFree = !h.store.brain.teach.trial;
+    h.store.update((b) => ({ ...b, teach: train.mergeTeach(b.teach, r.brain.teach, start, audioKeys.length > 0) }));
+    // A live trial started meanwhile: the run's audio change waits for another run.
+    if (!trialFree) for (const k of audioKeys) delete r.settings[k];
     ld.setQuiz(r.quiz);
     ld.setIndex(r.index);
     await storeSet("quiz", JSON.stringify(r.quiz)).catch(() => {});
@@ -78,6 +83,18 @@ export async function runRetrain(): Promise<string> {
   const index = await ld.meaningIndex(sources(h), true);
   if (!index) return "I can't retrain right now: the meaning model in LM Studio isn't running.";
   const r = bm.retrainBrain(index);
+  if (r.used && r.model) {
+    const { vetModel } = await import("./train");
+    const { embedTexts } = await import("./meaning");
+    const decide = (t: string) => {
+      const d = h.decide(t);
+      return d.kind === "run" ? d.steps : null;
+    };
+    if (!(await vetModel({ brain: h.store.brain, index, embed: embedTexts, decide, sureness: ladderPrefs().sureness, current: ld.currentModel(), next: r.model }).catch(() => false))) {
+      await storeSet("brainmodel", JSON.stringify({ ...JSON.parse(r.store), vetoed: true })).catch(() => {});
+      return "Retrained, but my own model made your past commands score lower, so I'm not using it.";
+    }
+  }
   await storeSet("brainmodel", r.store).catch(() => {});
   ld.setModel(r.used ? r.model : null);
   setTraining(isTraining());

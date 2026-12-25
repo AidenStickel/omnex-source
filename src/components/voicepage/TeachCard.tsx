@@ -22,6 +22,7 @@ export function TeachCard() {
   const [busy, setBusy] = useState(false);
   const [brainPick, setBrainPick] = useState("home");
   const [edit, setEdit] = useState<{ row: MeaningRow; text: string } | null>(null);
+  const keyOf = (r: MeaningRow) => `${r.kind}:${r.said}`;
   useEffect(() => {
     const re = () => setTick((t) => t + 1);
     const reQuiz = () => void storeGet("quiz").then((r) => setQuiz(r ? (JSON.parse(r) as Example[]) : [])).catch(() => {});
@@ -110,7 +111,7 @@ export function TeachCard() {
           <ul className="small vp-meanings">
             {rows.slice(0, 200).map((r) => (
               <li key={`${r.kind}:${r.said}`}>
-                {edit?.row === r ? (
+                {edit && keyOf(edit.row) === keyOf(r) ? (
                   <span className="row">
                     “{r.said}” means <input className="input" value={edit.text} onChange={(e) => setEdit({ row: r, text: e.target.value })} aria-label="What it means" placeholder="a command, like play the music" />
                     <button className="btn btn-sm" onClick={() => void saveEdit()}>Save</button>

@@ -12,8 +12,8 @@
 import { describeStep, type Step } from "../commands.ts";
 import type { Macro } from "../smart.ts";
 import { normalize } from "../text.ts";
-import { dayKey, emptyTeach, noteLearned, teachLog, type Brain } from "./learning.ts";
-import { bars } from "./ladder.ts";
+import { dayKey, emptyTeach, noteLearned, teachLog, type Brain, type Teach } from "./learning.ts";
+import { decideMeaning, type Predictor } from "./ladder.ts";
 import { MeaningIndex, type Embed, type Example } from "./meaning.ts";
 import { retrainBrain } from "./brainModel.ts";
 import { keepIfHolds, startTrial, testSet } from "./safety.ts";
@@ -50,6 +50,9 @@ export interface TrainDeps {
   limits?: { targets?: number; apps?: number };
   progress?: (s: string) => void;
   now?: number;
+  /** The small model in use now (null = none), and how to retrain it (tests pass a fake). */
+  model?: Predictor | null;
+  retrain?: (ix: MeaningIndex) => { model: Predictor | null; heldOut: number; nn: number; used: boolean; store: string };
 }
 
 export interface TrainResult {
@@ -138,35 +141,48 @@ export async function writeWordings(deps: Pick<TrainDeps, "write" | "decide" | "
 }
 
 /** "right" acts correctly (or, for a question, doesn't act); "wrong" acts on the wrong meaning; else unsure. */
-function judge(it: Item, vec: number[] | undefined, ix: MeaningIndex, s: number, decide: TrainDeps["decide"]): "right" | "wrong" | "unsure" {
+function judge(it: Item, vec: number[] | undefined, ix: MeaningIndex, s: number, decide: TrainDeps["decide"], model: Predictor | null = null): "right" | "wrong" | "unsure" {
   const sync = decide(it.said);
   if (sync) return it.meant !== null && describe(sync) === it.meant ? "right" : "wrong";
-  const m = vec ? ix.match(vec) : null;
-  const b = bars(s);
-  if (m && m.score >= b.score && m.score - m.second >= b.margin) return it.meant !== null && describe(m.best.steps) === it.meant ? "right" : "wrong";
+  const m = vec ? decideMeaning(vec, ix, model, s) : null;
+  if (m?.sure) return it.meant !== null && describe(m.ex.steps) === it.meant ? "right" : "wrong";
   return it.meant === null ? "right" : "unsure";
 }
 
+/** The safety net's rule: the owner's past commands hold on their own (from the run's starting point), and so
+ *  does the rest of the check set. A gain on practice phrases never pays for a drop on the owner's commands. */
+export const safeToKeep = (before: { owner: number; check: number }, after: { owner: number; check: number }) => keepIfHolds(before.owner, after.owner) && keepIfHolds(before.check, after.check);
+
+/** Only what a practice run added goes into the brain saved meanwhile (notes, log lines, the run record;
+ *  a new trial only when none is running). Learning saved during the run, and "forget that", stay. */
+export function mergeTeach(live: Teach, res: Teach, start: number, newTrial: boolean): Teach {
+  const added = <T extends { at: number }>(xs: T[]) => xs.filter((x) => x.at >= start);
+  const trial = newTrial && res.trial && !live.trial ? { ...res.trial, before: live.outcomes.slice(-20), after: [] } : live.trial;
+  return { ...live, learned: [...live.learned, ...added(res.learned)].slice(-300), log: [...live.log, ...added(res.log)].slice(-60), runs: [...live.runs, ...added(res.runs)].slice(-30), trial };
+}
+
 /** pct: share right (0–100, shown and used by the safety net); tune: right minus twice wrong (for sureness). */
-export function score(items: Item[], vecs: Map<string, number[]>, ix: MeaningIndex, s: number, decide: TrainDeps["decide"]) {
+export function score(items: Item[], vecs: Map<string, number[]>, ix: MeaningIndex, s: number, decide: TrainDeps["decide"], model: Predictor | null = null) {
   if (!items.length) return { pct: 100, tune: 100 };
   let right = 0;
   let wrong = 0;
   for (const it of items) {
-    const j = judge(it, vecs.get(it.said), ix, s, decide);
+    const j = judge(it, vecs.get(it.said), ix, s, decide, model);
     if (j === "right") right++;
     else if (j === "wrong") wrong++;
   }
   return { pct: Math.round((right / items.length) * 1000) / 10, tune: ((right - 2 * wrong) / items.length) * 100 };
 }
 
-/** Sureness: a neighbour level only when it scores better and the share right holds. */
-export function pickSureness(scores: Record<number, { pct: number; tune: number }>, s: number): number {
+/** Sureness: a neighbour level only when it scores better, the share right holds, and (when given) the
+ *  owner's past commands hold against `ownerBase` (their score at the start of the run). */
+export function pickSureness(scores: Record<number, { pct: number; tune: number }>, s: number, owner?: Record<number, number>, ownerBase?: number): number {
   const cur = scores[s];
   let best = s;
   for (const k of [s - 1, s + 1]) {
     const c = scores[k];
-    if (c && cur && c.tune > (scores[best]?.tune ?? -Infinity) && keepIfHolds(cur.pct, c.pct)) best = k;
+    const ownerOk = !owner || owner[k] === undefined || keepIfHolds(ownerBase ?? owner[s] ?? 0, owner[k]);
+    if (c && cur && c.tune > (scores[best]?.tune ?? -Infinity) && keepIfHolds(cur.pct, c.pct) && ownerOk) best = k;
   }
   return best;
 }
@@ -226,13 +242,17 @@ export async function trainYourself(deps: TrainDeps): Promise<TrainResult> {
     for (const w of fold) if (judge({ said: w.phrase, meant: describe(w.steps!) }, vecs.get(w.phrase), ix, s, deps.decide) === "right") kept.push(toEx(w));
   }
   const keptSet = new Set(kept.map((e) => e.phrase));
-  const check = [...owner, ...quizItems.filter((q) => !keptSet.has(q.said))];
-  const before = score([...owner, ...quizItems], vecs, deps.index, s, deps.decide).pct;
+  const check = quizItems.filter((q) => !keptSet.has(q.said));
+  const live = deps.model ?? null;
+  const before = score([...owner, ...quizItems], vecs, deps.index, s, deps.decide, live).pct;
+  // The fixed starting point every change in this run is measured against (no creeping down step by step).
+  const ownerBase = score(owner, vecs, deps.index, s, deps.decide, live).pct;
   let index = deps.index;
   let quiz = deps.oldQuiz;
   if (kept.length) {
     const next = await indexOf([...deps.examples, ...kept], vecs);
-    if (keepIfHolds(score(check, vecs, deps.index, s, deps.decide).pct, score(check, vecs, next, s, deps.decide).pct)) {
+    const was = { owner: ownerBase, check: score(check, vecs, deps.index, s, deps.decide, live).pct };
+    if (safeToKeep(was, { owner: score(owner, vecs, next, s, deps.decide, live).pct, check: score(check, vecs, next, s, deps.decide, live).pct })) {
       index = next;
       quiz = [...deps.oldQuiz.filter((q) => !keptSet.has(q.phrase)), ...kept].slice(-2000);
       brain = noteLearned(brain, "quiz", `run-${now}`, `${kept.length} new wordings from practice`, now, kept.length);
@@ -245,15 +265,28 @@ export async function trainYourself(deps: TrainDeps): Promise<TrainResult> {
   // Sureness, scored on the owner's commands and the practice phrases.
   const all = [...owner, ...quizItems];
   const scores: Record<number, { pct: number; tune: number }> = {};
-  for (const k of [s - 1, s, s + 1]) if (k >= 1 && k <= 10) scores[k] = score(all, vecs, index, k, deps.decide);
-  const sure = pickSureness(scores, s);
+  const ownerAt: Record<number, number> = {};
+  for (const k of [s - 1, s, s + 1]) if (k >= 1 && k <= 10) (scores[k] = score(all, vecs, index, k, deps.decide, live)), (ownerAt[k] = score(owner, vecs, index, k, deps.decide, live).pct);
+  const sure = pickSureness(scores, s, ownerAt, ownerBase);
   if (sure !== s) {
     tuned.push(`sureness ${s} → ${sure}`);
     brain = noteLearned(brain, "setting", `device.voice.sureness=${s}`, `sureness ${s} → ${sure}`, now);
   }
-  const after = score(all, vecs, index, sure, deps.decide).pct;
   deps.progress?.("Retraining my brain…");
-  const r = index.size ? retrainBrain(index) : null;
+  const r = index.size ? (deps.retrain ?? retrainBrain)(index) : null;
+  let model = live;
+  if (r?.used && r.model) {
+    // The retrained model goes through the same net: the owner's commands with it vs the starting point.
+    const withIt = { owner: score(owner, vecs, index, sure, deps.decide, r.model).pct, check: score(all, vecs, index, sure, deps.decide, r.model).pct };
+    if (safeToKeep({ owner: ownerBase, check: score(all, vecs, index, sure, deps.decide, live).pct }, withIt)) model = r.model;
+    else {
+      r.used = false;
+      r.store = JSON.stringify({ ...JSON.parse(r.store), vetoed: true });
+      rolledBack.push("the retrained small model");
+      brain = teachLog(brain, "Didn't use the retrained small model: it made your past commands score lower.", now);
+    }
+  }
+  const after = score(all, vecs, index, sure, deps.decide, model).pct;
   // Audio settings: a live trial (kept only if the next 20 commands do as well).
   const audio = audioProposal(brain, deps.audio, now);
   if (audio) {
@@ -265,6 +298,15 @@ export async function trainYourself(deps: TrainDeps): Promise<TrainResult> {
   const t = brain.teach ?? emptyTeach();
   brain = { ...brain, teach: { ...t, runs: [...t.runs, { at: now, before, after, learned: kept.length, tuned, rolledBack }].slice(-30) } };
   return { before, after, learned: kept.length, tuned, rolledBack, quiz, index, brain, sureness: sure, settings, model: r ? { store: r.store, used: r.used } : null };
+}
+
+/** "Retrain brain" from the button: the new model is used only if the owner's past commands hold with it. */
+export async function vetModel(o: { brain: Brain; index: MeaningIndex; embed: Embed; decide: TrainDeps["decide"]; sureness: number; current: Predictor | null; next: Predictor }): Promise<boolean> {
+  const owner: Item[] = testSet(o.brain).map((t) => ({ said: normalize(t.said), meant: t.meant }));
+  if (!owner.length) return true;
+  const vecs = new Map<string, number[]>();
+  await embedAll(o.embed, owner.map((x) => x.said), vecs);
+  return keepIfHolds(score(owner, vecs, o.index, o.sureness, o.decide, o.current).pct, score(owner, vecs, o.index, o.sureness, o.decide, o.next).pct);
 }
 
 /** Said when it's done: "I practised 120 phrases: 92% right (was 70%). Learned 23 new wordings." */

@@ -198,3 +198,16 @@ test("the third time a request can't be done, a draft is made and the panel gets
   assert.equal(drafts[0].state, "waiting");
   assert.match(notes[0] ?? "", /You asked for “dim my lights” 3 times; I drafted it/);
 });
+
+test("review fix: “never mind” after “wrong” learns nothing and runs nothing", async () => {
+  const { c, say, sent } = make();
+  await c.listen(false);
+  await say("volume up");
+  await say("wrong");
+  assert.equal(c.ui.phase, "ask");
+  const before = c.store.brain.corrections.length;
+  const ran = sent("pc_action").length; // volume up, then its undo
+  await say("never mind");
+  assert.equal(c.store.brain.corrections.length, before);
+  assert.equal(sent("pc_action").length, ran, "nothing more ran");
+});

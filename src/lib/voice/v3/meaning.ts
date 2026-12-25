@@ -148,12 +148,15 @@ export class MeaningIndex {
   }
 }
 
+/** Actions a guess must never reach (starting practice, forgetting): no examples, always asked. */
+export const NEVER_GUESS = new Set(["voice_teach", "forget_fact"]);
+
 /** Every example phrase Omnex knows, one per phrase (earlier sources win). */
 export function examplesFrom(o: { brain: Brain; macros: Macro[]; learned: LearnedStore; apps?: string[]; quiz?: Example[] }): Example[] {
   const out = new Map<string, Example>();
   const add = (phrase: string, steps: Step[] | null, source: Source) => {
     const p = normalize(phrase);
-    if (!p || !steps?.length || steps.some((s) => s.missing) || out.has(p)) return;
+    if (!p || !steps?.length || steps.some((s) => s.missing || NEVER_GUESS.has(s.action)) || out.has(p)) return;
     out.set(p, { phrase: p, steps: steps.map((s) => ({ action: s.action, args: { ...s.args } })), source });
   };
   const one = (t: string) => {

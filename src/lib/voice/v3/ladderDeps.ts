@@ -12,7 +12,7 @@ import type { BrainStore } from "./brainStore.ts";
 import { contextFrom, lastContext } from "./context.ts";
 import { ladderPrefs } from "./ladderPrefs.ts";
 import type { LadderDeps, Predictor } from "./ladder.ts";
-import { embedTexts, examplesFrom, MeaningIndex, type Example } from "./meaning.ts";
+import { embedTexts, examplesFrom, MeaningIndex, NEVER_GUESS, type Example } from "./meaning.ts";
 import { loadModel } from "./brainModel.ts";
 
 let index: MeaningIndex | null = null;
@@ -62,6 +62,7 @@ export function setIndex(ix: MeaningIndex) {
 }
 
 /** "Train yourself" and "retrain": the new small model and quiz wordings. */
+export const currentModel = () => model;
 export function setModel(m: Predictor | null) {
   model = m;
 }
@@ -76,7 +77,7 @@ export async function quizNow(): Promise<Example[]> {
 }
 
 /** Risky steps always ask, whatever the ladder decided. */
-export const riskyWith = (rules: AskRules) => (steps: Step[]) => steps.some((s) => asksFirst(s, rules) || (actionDef(s.action)?.risk ?? "safe") !== "safe");
+export const riskyWith = (rules: AskRules) => (steps: Step[]) => steps.some((s) => NEVER_GUESS.has(s.action) || asksFirst(s, rules) || (actionDef(s.action)?.risk ?? "safe") !== "safe");
 
 export async function ladderDeps(s: ExampleSources & { ask: AskRules }, extra: Pick<LadderDeps, "askAi" | "giveUpMs" | "slowMs" | "onSlow" | "alive">): Promise<LadderDeps> {
   const p = ladderPrefs();

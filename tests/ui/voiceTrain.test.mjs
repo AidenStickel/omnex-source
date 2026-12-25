@@ -292,3 +292,93 @@ test("the Improve page shows voice drafts with Approve and Dismiss", () => {
   assert.match(card, /Approve/);
   assert.match(card, /Dismiss/);
 });
+
+// ---------- Final review fixes ----------
+
+const trainMod = await import("../../src/lib/voice/v3/train.ts");
+const ladderMod = await import("../../src/lib/voice/v3/ladder.ts");
+const meaningMod = await import("../../src/lib/voice/v3/meaning.ts");
+
+test("review fix: the owner's past commands are their own gate, measured from the run's starting point", () => {
+  assert.equal(trainMod.safeToKeep({ owner: 80, check: 50 }, { owner: 78, check: 90 }), false, "better practice can't buy a drop on the owner's commands");
+  assert.equal(trainMod.safeToKeep({ owner: 80, check: 50 }, { owner: 80, check: 49.5 }), true);
+  assert.equal(trainMod.safeToKeep({ owner: 80, check: 50 }, { owner: 79.5, check: 40 }), false, "the rest must hold too");
+  // Sureness: a neighbour that drops the owner's share is refused even when the mixed score is better.
+  assert.equal(trainMod.pickSureness({ 5: { pct: 80, tune: 50 }, 6: { pct: 80, tune: 40 } }, 6, { 5: 70, 6: 80 }), 6);
+  assert.equal(trainMod.pickSureness({ 5: { pct: 80, tune: 50 }, 6: { pct: 80, tune: 40 } }, 6, { 5: 80, 6: 80 }), 5);
+});
+
+test("review fix: the small model re-ranks meaning-match and can't silence it; it's scored like the live ladder", async () => {
+  const ix = new MeaningIndex();
+  await ix.build(BASE, fakeEmbed());
+  const { fakeVec } = await import("./fakeEmbed.mjs");
+  const v = fakeVec("play the music now");
+  const key = (s) => meaningMod.stepsKey(s);
+  // A timid model that agrees with a sure nearest-neighbour: still sure.
+  const agree = ladderMod.decideMeaning(v, ix, { predict: () => ({ label: key(PLAY), p: 0.05, second: 0.04 }) }, 6);
+  assert.equal(agree.sure, true);
+  assert.deepEqual(agree.ex.steps, PLAY);
+  // A timid model that disagrees: not sure, but still near (asks).
+  const dis = ladderMod.decideMeaning(v, ix, { predict: () => ({ label: key(UP), p: 0.3, second: 0.2 }) }, 6);
+  assert.equal(dis.sure, false);
+  assert.equal(dis.near, true);
+  // A confident model decides.
+  const conf = ladderMod.decideMeaning(v, ix, { predict: () => ({ label: key(UP), p: 0.95, second: 0.01 }) }, 6);
+  assert.equal(conf.sure, true);
+  assert.deepEqual(conf.ex.steps, UP);
+  // Train: a retrained model that makes the owner's commands wrong is not used.
+  let brain = logRun(emptyBrain(), "play the music now", "Play").brain;
+  const bad = { predict: () => ({ label: key(UP), p: 0.99, second: 0 }) };
+  const r = await trainYourself(await deps({ brain, retrain: () => ({ model: bad, heldOut: 0.99, nn: 0.5, used: true, store: JSON.stringify({ v: 1, model: "x", heldOut: 0.99, nn: 0.5 }) }) }));
+  assert.equal(r.model.used, false);
+  assert.ok(r.rolledBack.some((x) => /small model/.test(x)), JSON.stringify(r.rolledBack));
+  const { loadModel } = await import("../../src/lib/voice/v3/brainModel.ts");
+  assert.equal(loadModel(r.model.store), null, "the stored model is marked not to use");
+});
+
+test("review fix: a guess can't start practice or forget something", async () => {
+  const ex = meaningMod.examplesFrom({ brain: emptyBrain(), macros: [], learned: (await import("../../src/lib/voice/learned.ts")).emptyStore(), apps: [] });
+  for (const a of ["voice_teach", "forget_fact"]) assert.ok(!ex.some((e) => e.steps.some((s) => s.action === a)), a);
+  const { riskyWith } = await import("../../src/lib/voice/v3/ladderDeps.ts");
+  assert.equal(riskyWith({ always: [], never: [] })([{ action: "voice_teach", args: { op: "forget" } }]), true);
+  assert.equal(riskyWith({ always: [], never: [] })([{ action: "media", args: { op: "play" } }]), false);
+});
+
+test("review fix: a practice run merges only what it added into the brain saved meanwhile", () => {
+  const start = 1000;
+  let live = noteLearned(emptyBrain(), "correction", "a", "“a” means “b”", 500);
+  live = noteLearned(live, "correction", "c", "“c” means “d”", 1500); // learned during the run
+  live = { ...live, teach: { ...live.teach, recapAt: 99, trial: { setting: "device.voice.micGain", from: "1", to: "1.5", at: 400, before: [1], after: [1, 1] } } };
+  // The run started from a snapshot with "a" only, added a quiz note and a run record.
+  let snap = noteLearned(emptyBrain(), "correction", "a", "“a” means “b”", 500);
+  snap = noteLearned(snap, "quiz", "run", "3 new wordings from practice", start, 3);
+  snap = { ...snap, teach: { ...snap.teach, runs: [{ at: start, before: 1, after: 2, learned: 3, tuned: [], rolledBack: [] }] } };
+  const m = trainMod.mergeTeach(live.teach, snap.teach, start, false);
+  assert.deepEqual(m.learned.map((n) => n.key), ["a", "c", "run"]);
+  assert.equal(m.recapAt, 99);
+  assert.equal(m.trial.after.length, 2, "a running trial is left alone");
+  assert.equal(m.runs.length, 1);
+  // When the run started a new trial, that one replaces nothing running and starts from the live results.
+  const withTrial = { ...snap.teach, trial: { setting: "device.voice.endPauseMs", from: "450", to: "550", at: start, before: [], after: [] } };
+  const m2 = trainMod.mergeTeach({ ...live.teach, trial: null, outcomes: [1, 0, 1] }, withTrial, start, true);
+  assert.equal(m2.trial.setting, "device.voice.endPauseMs");
+  assert.deepEqual(m2.trial.before, [1, 0, 1]);
+});
+
+test("review fix: an old PC reading doesn't judge media words", async () => {
+  const ctxMod = await import("../../src/lib/voice/v3/context.ts");
+  ctxMod.noteReading({ media: "paused", openApps: [], timerRinging: false }, 10_000);
+  assert.equal(ctxMod.lastContext(11_000).media, "paused");
+  assert.equal(ctxMod.lastContext(10_000 + ctxMod.FRESH_MS + 1).media, "unknown");
+});
+
+test("review fix: the weekly recap reports the week that just ended", () => {
+  const day = (y, m, d) => new Date(y, m, d, 12).getTime();
+  let b = emptyBrain();
+  for (let i = 0; i < 10; i++) b = recordOutcome(b, i < 8 ? "ok" : "notFound", null, day(2026, 11, 1 + (i % 3)));
+  for (let i = 0; i < 20; i++) b = recordOutcome(b, i < 19 ? "ok" : "unsure", null, day(2026, 11, 9 + (i % 3)));
+  b = noteLearned(b, "quiz", "run", "23 new wordings from practice", day(2026, 11, 10), 23);
+  b = recordOutcome(b, "ok", null, day(2026, 11, 15)); // week 3 has just started
+  const due = dueRecap({ ...b, teach: { ...b.teach, recapAt: day(2026, 11, 15) - 3600_000 } }, day(2026, 11, 15));
+  assert.equal(due.text, "Last week: 23 new wordings, 95% understood first try (was 80%).");
+});

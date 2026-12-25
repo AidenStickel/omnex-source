@@ -386,6 +386,7 @@ export class VoiceController {
     this.token++;
     this.stopSpeaking();
     this.clearAsks();
+    void refreshContext();
     // Spoke, the wake phrase wasn't heard, then the hotkey or a second try: a wake miss (self-tuning, v3/train.ts).
     if (Date.now() - this.wakeMissAt < 10000) this.store.update((b) => recordEvent(b, "wakeMiss")), (this.wakeMissAt = 0);
     if (!(await this.openMic())) return;
@@ -685,7 +686,8 @@ export class VoiceController {
     if (!/undo/.test(text)) this.store.update((b) => markWrong(b, last.id, ""));
     const r = await this.undoLast();
     return this.askFor(`${r === "Undone." ? "Undone. " : ""}What did you mean?`, [], [], () => this.idle(true), (more) => {
-      this.store.update((b) => markWrong(addCorrection(b, said, more, "fix"), last.id, more));
+      if (yesNo(more) === "no") return void (this.set({ reply: "Okay." }), this.idle(true)), true;
+      if (this.decide(more).kind === "run") this.store.update((b) => markWrong(addCorrection(b, said, more, "fix"), last.id, more));
       void this.command(more);
       return true;
     });

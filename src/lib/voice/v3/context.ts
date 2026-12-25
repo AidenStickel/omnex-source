@@ -31,6 +31,9 @@ export const RINGING_MS = 30_000;
 let rangAt = -Infinity;
 let lastCmd = "";
 let last: PcContext | null = null;
+let lastAt = -Infinity;
+/** A reading older than this doesn't judge media words or "close it" (the PC may have changed). */
+export const FRESH_MS = 3000;
 
 export const noteTimerRang = (at = Date.now()) => void (rangAt = at);
 export const timerRinging = (now = Date.now()) => now - rangAt < RINGING_MS;
@@ -46,13 +49,20 @@ export function contextFrom(raw: { media?: string; lastMedia?: string | null; fr
 /** Reads the PC now (fire and forget on the hot path; the result is kept for `lastContext`). */
 export async function refreshContext(): Promise<PcContext> {
   const raw = await invoke<Parameters<typeof contextFrom>[0]>("voice3_context").catch(() => null);
-  last = contextFrom(raw, { lastCommand: lastCmd });
-  return last;
+  noteReading(contextFrom(raw, { lastCommand: lastCmd }));
+  return last!;
+}
+
+export function noteReading(c: PcContext, at = Date.now()) {
+  last = c;
+  lastAt = at;
 }
 
 /** The last reading, with the timer state as of now (undefined before the first reading). */
-export function lastContext(): PcContext | undefined {
-  return last ? { ...last, timerRinging: timerRinging(), lastCommand: lastCmd || undefined } : undefined;
+export function lastContext(now = Date.now()): PcContext | undefined {
+  if (!last) return undefined;
+  const fresh = now - lastAt <= FRESH_MS;
+  return { ...last, media: fresh ? last.media : "unknown", frontApp: fresh ? last.frontApp : undefined, timerRinging: timerRinging(now), lastCommand: lastCmd || undefined };
 }
 
 const only = (steps: Step[] | undefined, action: string, op?: string) => steps?.length === 1 && steps[0].action === action && (op === undefined || steps[0].args.op === op);

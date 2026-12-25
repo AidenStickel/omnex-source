@@ -174,7 +174,7 @@ export function nnHeldOut(trainX: number[][], trainLabels: string[], testX: numb
 export function loadModel(raw: string): BrainModel | null {
   try {
     const j = JSON.parse(raw);
-    return j.v === 1 && typeof j.heldOut === "number" && typeof j.nn === "number" && j.heldOut > j.nn ? BrainModel.fromStore(j.model) : null;
+    return j.v === 1 && !j.vetoed && typeof j.heldOut === "number" && typeof j.nn === "number" && j.heldOut > j.nn ? BrainModel.fromStore(j.model) : null;
   } catch {
     return null;
   }

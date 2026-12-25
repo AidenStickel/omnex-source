@@ -295,7 +295,7 @@ test("the owner's small model, when used, decides the meaning-match rung", async
   const d = await understandMore("play the music now", NONE, deps({ index: ix, model: sure }));
   assert.equal(d.kind, "run");
   assert.equal(d.steps[0].action, "volume", "the model's answer wins over nearest-neighbour");
-  const unsure = { predict: () => ({ label: stepsKey(PLAY), p: 0.55, second: 0.35 }) };
+  const unsure = { predict: () => ({ label: stepsKey([{ action: "volume", args: { op: "up" } }]), p: 0.55, second: 0.35 }) };
   const a = await understandMore("play the music now", NONE, deps({ index: ix, model: unsure, askAi: async () => null }));
   assert.equal(a.kind, "ask");
 });
