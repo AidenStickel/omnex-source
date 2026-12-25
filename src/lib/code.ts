@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
+import { acpName, isAcp, rememberAcp, type AcpList } from "./acp";
 import { boardState, type Proof } from "./proof";
 
 export interface EnvVar { key: string; value: string }
@@ -33,7 +34,7 @@ export interface Pr {
 export type Status = "queued" | "starting" | "running" | "waiting" | "idle" | "failed" | "stopped" | "limited" | "finished";
 export type Mode = "plan" | "ask" | "acceptEdits" | "auto";
 export interface Session {
-  id: string; envId: string; title: string; agent: "claude" | "codex"; account?: string | null; accountLabel?: string | null;
+  id: string; envId: string; title: string; /** claude | codex | acp:<id> (N182) */ agent: string; account?: string | null; accountLabel?: string | null;
   model?: string | null; effort: string; mode: Mode; status: Status; cwd: string; repo?: string | null; worktree?: string | null;
   branch?: string | null; base?: string | null; baseBranch?: string | null; shared: boolean; agentSession?: string | null;
   parent?: string | null; handedTo?: string | null; createdAt: number; updatedAt: number; costUsd: number; tokensOut: number;
@@ -63,6 +64,8 @@ export interface Account { id: string; label: string; agent: "claude" | "codex";
 export interface Snapshot {
   envs: Environment[]; sessions: Session[]; detected: Detected[]; added: { id: string; name: string; source: string }[];
   accounts: Account[]; agents: { claude: boolean; codex: boolean };
+  /** N182: agents from the ACP list (missing on older PCs). */
+  acp?: AcpList;
   settings: { notify: "status" | "needs" | "every" | "off"; maxParallel: number; autoAdd: boolean }; device: string;
 }
 export interface DiffLine { t: " " | "+" | "-" | "\\"; old?: number | null; new?: number | null; s: string }
@@ -92,7 +95,8 @@ export const MODES: { id: Mode; label: string; desc: string }[] = [
   { id: "auto", label: "Auto", desc: "No prompts at all. Only inside a worktree; off until you turn it on." },
 ];
 export const modeLabel = (m: string) => MODES.find((x) => x.id === m)?.label ?? "Ask";
-export const agentName = (a: string) => (a === "codex" ? "Codex" : "Claude Code");
+/** N182: ACP agents (acp:pi) use the names from the PC's agent list (lib/acp.ts). */
+export const agentName = (a: string) => (isAcp(a) ? acpName(a) : a === "codex" ? "Codex" : "Claude Code");
 
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
@@ -120,7 +124,7 @@ export function useCodeState(host: Host = "local") {
     let alive = true;
     const load = () =>
       void codeCall<Snapshot>({ type: "state" }, host)
-        .then((s) => { if (alive) { setState(s); setError(null); } })
+        .then((s) => { if (alive) { rememberAcp(s.acp); setState(s); setError(null); } })
         .catch((e) => { if (alive) setError(String(e)); });
     const soon = () => {
       if (timer.current) window.clearTimeout(timer.current);

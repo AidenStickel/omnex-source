@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { agentName, codeCall, EFFORTS, isLiveOutside, MODES, modeLabel, useSessionLog, type CodeEvent, type Host, type Mode, type Question, type Session, type Snapshot } from "../../lib/code";
+import { isAcp } from "../../lib/acp";
 import { MiniMarkdown } from "../../lib/miniMarkdown";
 import { api, errorText } from "../../lib/api";
 import { Ico } from "./Ico";
@@ -311,7 +312,8 @@ function AskCard(props: { ev: CodeEvent; session: Session; host: Host; live: boo
 /** Keep going on another AI or account, in the same worktree, with a summary (asks first). */
 export function KeepGoingDialog(props: { session: Session; snap: Snapshot; host: Host; onClose: () => void; onStarted: (s: Session) => void }) {
   const other = props.session.agent === "codex" ? "claude" : "codex";
-  const [agent, setAgent] = useState<"claude" | "codex">(props.snap.agents[other] ? other : props.session.agent);
+  // N182: an ACP session (acp:pi) keeps going on Claude Code or Codex.
+  const [agent, setAgent] = useState<string>(props.snap.agents[other] ? other : props.session.agent);
   const [account, setAccount] = useState<string>("");
   const [kind, setKind] = useState<"omnex" | "ai">("omnex");
   const [text, setText] = useState("");
@@ -414,7 +416,8 @@ export function Transcript(props: { session: Session; host: Host; snap: Snapshot
     return m;
   }, [events]);
   const s = props.session;
-  const lastCodexPlan = s.agent === "codex" && s.mode === "plan" && s.status === "idle" ? [...events].reverse().find((e) => e.t === "text") : undefined;
+  // N182: ACP agents, like Codex, answer Plan mode with the plan as text.
+  const lastCodexPlan = (s.agent === "codex" || isAcp(s.agent)) && s.mode === "plan" && s.status === "idle" ? [...events].reverse().find((e) => e.t === "text") : undefined;
   return (
     <div className="cx-tx" ref={box}>
       {(s.origin === "claude" || s.origin === "codex") && (
