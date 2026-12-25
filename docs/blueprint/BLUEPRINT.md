@@ -1674,7 +1674,7 @@ Tick each box in the `.md` file when Done when is true.
 **Release 5.13: Home AI at full strength**
 
 - [x] 1. **N174** Real local requests (S, PATCH 0001)
-- [ ] 2. **N175** Home engine manager (M, SPEC)
+- [x] 2. **N175** Home engine manager (M, SPEC)
 - [ ] 3. **N176** Three modes: Code, Images, Game (M, SPEC)
 - [x] 4. **N177** Graphics card monitor for every brand (S, SPEC)
 - [ ] 5. **N178** Graded benchmark (M, STARTER in kit)
