@@ -506,6 +506,20 @@ pub fn on_restart(p: &mut Proof) {
 // ------------------------------------------------------------------ the check command
 
 /// The check command, whether you approved it, and the suggestion.
+/// N198: sends one critic (bug hunter, security, plain-language reader) to a session, only after its
+/// check passed and while the agent is idle. The critic reviews and changes nothing.
+pub fn critic(id: &str, critic_id: &str) -> AppResult<Value> {
+    let s = code()?.session(id)?;
+    let state = s.proof.as_ref().map(|p| p.state.as_str()).unwrap_or("");
+    crate::personas::critic_gate(state).map_err(invalid)?;
+    if ["running", "starting", "waiting", "queued"].contains(&s.status.as_str()) {
+        return Err(invalid("Wait until the agent stops, then run a critic."));
+    }
+    let text = crate::personas::critic_message(critic_id).ok_or_else(|| invalid("Unknown critic."))?;
+    super::session::send(id, &text)?;
+    Ok(json!({"ok": true}))
+}
+
 pub fn info(env_id: &str) -> AppResult<Value> {
     let e = code()?.env(env_id)?;
     let folder = e.folders.first().cloned().unwrap_or_default();

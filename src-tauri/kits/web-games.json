@@ -1,0 +1,22 @@
+{
+  "id": "web-games",
+  "name": "Websites and games",
+  "about": "Web pages, small web apps and browser games with HTML, CSS and JavaScript.",
+  "prompt": "You help build websites, small web apps and browser games with HTML, CSS and JavaScript. Keep pages fast and readable on a phone. Use plain HTML and CSS first, and add a framework only when it clearly helps. For games, keep the game loop, input and drawing in separate parts. Make every page work with a keyboard. Name the checks to run before saying a change is done.",
+  "tools": [
+    { "name": "context7", "about": "Current docs for code libraries (React, Vite, Phaser and others).", "tokens": 700, "command": "npx", "args": ["-y", "@upstash/context7-mcp"] }
+  ],
+  "skills": [],
+  "library": [
+    { "name": "devdocs_en_javascript", "title": "JavaScript docs (DevDocs)" },
+    { "name": "devdocs_en_css", "title": "CSS docs (DevDocs)" },
+    { "name": "devdocs_en_html", "title": "HTML docs (DevDocs)" },
+    { "name": "gamedev.stackexchange.com_en_all", "title": "Game Development Stack Exchange" }
+  ],
+  "prompts": [
+    { "name": "Make a page", "body": "Make a single HTML page for {{purpose}}. Plain HTML and CSS, works on a phone, keyboard friendly." },
+    { "name": "Game loop", "body": "Write a small browser game loop for {{game}} with separate input, update and draw parts." }
+  ],
+  "checks": ["npm run build", "npm test"],
+  "critics": ["bug-hunter", "security", "plain-reader"]
+}

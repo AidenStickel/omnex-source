@@ -1246,6 +1246,8 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
         "checkSave" => proof::save(&s(&a, "envId"), opt(&a, "command"), a["allow"].as_bool().unwrap_or(false)),
         "checkAllow" => proof::allow(&s(&a, "envId")),
         "checkNow" => proof::check_now(&s(&a, "id")),
+        // N198: critics, only after the check passes.
+        "critic" => proof::critic(&s(&a, "id"), &s(&a, "critic")),
         "files" => extras::files(opt(&a, "envId"), opt(&a, "sessionId"), &s(&a, "q")),
         "fetchPage" => extras::fetch_page(&s(&a, "url")),
         "instructions" => extras::instructions(&s(&a, "envId")),
