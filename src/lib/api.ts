@@ -190,6 +190,8 @@ export interface UsageInfo {
   inputTokens: number | null;
   outputTokens: number | null;
   costUsd: number | null;
+  /** 5.12: the tokens were estimated (the provider reported none for this answer). */
+  estimated?: boolean;
 }
 
 export type ChatEvent =
