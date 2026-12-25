@@ -236,7 +236,14 @@ pub fn run() {
             skills::skill_check, skills::skill_update_check, skills::skill_test,
             planbuild::planbuild_start, planbuild::planbuild_list, planbuild::planbuild_stop, // N184
             route_learn::router_learned, // N185
-            voice_scan::voice_commands_scan, voice_scan::voice_learned_open, voice_scan::voice_scan_default_roots,
+            voice_scan::commands::voice_commands_scan, voice_scan::commands::voice_learned_open, voice_scan::commands::voice_scan_default_roots,
+            voice_scan::commands::voice_scan_job_status, voice_scan::commands::voice_scan_job_control, voice_scan::commands::voice_scan_job_results,
+            voice_scan::commands::voice_scan_pending_get, voice_scan::commands::voice_scan_pending_put, voice_scan::commands::voice_scan_discard,
+            voice_scan::commands::voice_learned_get, voice_scan::commands::voice_learned_save, voice_scan::commands::voice_learned_set_on,
+            voice_scan::commands::voice_learned_remove, voice_scan::commands::voice_learned_export, voice_scan::commands::voice_learned_import_pick,
+            voice_scan::custom::voice_learned_used, voice_scan::custom::voice_history_add, voice_scan::custom::voice_history_recent,
+            voice_scan::custom::voice_chat_prompts, voice_scan::custom::voice_targets_check, voice_scan::custom::voice_hotkeys_apply,
+            voice_scan::custom::voice_hotkey_check, voice_scan::commands::voice_apps_count,
             github::github_connect,
             github::github_disconnect,
             local_center::local_runtime_token,
