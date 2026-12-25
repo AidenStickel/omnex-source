@@ -20,6 +20,7 @@ pub const BASE_SETTING: &str = "device.installs.base";
 const LONG: Duration = Duration::from_secs(45 * 60);
 
 /// An app Omnex can install with winget: catalog id, winget id, its folder name, about how much room it takes.
+#[derive(Debug)]
 pub(crate) struct Package {
     pub id: &'static str,
     pub winget: &'static str,
@@ -49,6 +50,9 @@ pub(crate) const PACKAGES: &[Package] = &[
     Package { id: "copilot-cli", winget: "GitHub.Copilot", folder: "GitHub Copilot CLI", size_mb: 150 },
     Package { id: "audacity", winget: "Audacity.Audacity", folder: "Audacity", size_mb: 150 },
     Package { id: "ffmpeg", winget: "Gyan.FFmpeg", folder: "FFmpeg", size_mb: 500 },
+    // Voice tools' helpers: uv runs the voice lab's Python servers, Chatterbox needs Python 3.11.
+    Package { id: "uv", winget: "astral-sh.uv", folder: "uv", size_mb: 60 },
+    Package { id: "python311", winget: "Python.Python.3.11", folder: "Python311", size_mb: 150 },
 ];
 
 pub(crate) fn package(id: &str) -> Option<&'static Package> {
@@ -168,8 +172,13 @@ pub(crate) fn plan(id: &str, base: &str, env: &Env) -> AppResult<(PathBuf, Optio
     let pkg = package(id);
     // Voice control's natural voice files download straight from GitHub (voice_tts.rs), not with winget.
     let voice = crate::voice_tts::bundle(id);
-    let folder = join_folder(&base, pkg.map(|p| p.folder).or(voice.map(|b| b.folder)).unwrap_or(id));
-    if let Some(msg) = space_problem((env.free)(&folder), pkg.map(|p| p.size_mb).or(voice.map(|b| b.size_mb))) {
+    // Local voice-generation tools: verified downloads from GitHub and Hugging Face (voicegen.rs).
+    let dl = super::downloads::item(id);
+    let folder = match dl {
+        Some(g) => super::downloads::target(&base, g),
+        None => join_folder(&base, pkg.map(|p| p.folder).or(voice.map(|b| b.folder)).unwrap_or(id)),
+    };
+    if let Some(msg) = space_problem((env.free)(&folder), pkg.map(|p| p.size_mb).or(voice.map(|b| b.size_mb)).or(dl.map(|g| g.size_mb))) {
         return Err(AppError::Invalid(msg));
     }
     Ok((folder, pkg))
@@ -224,6 +233,8 @@ pub struct PlaceInfo {
     pub base: String,
     pub remembered: bool,
     pub drives: Vec<Drive>,
+    /// Omnex downloads the files itself from this site and checks their SHA-256 ("GitHub", "Hugging Face").
+    pub download_from: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -276,11 +287,13 @@ pub fn installs_place_info(db: State<'_, Db>, id: String) -> AppResult<PlaceInfo
     let voice = crate::voice_tts::bundle(&id);
     let saved = remembered(&db);
     let windows = cfg!(windows);
+    let dl = super::downloads::item(&id).filter(|g| super::downloads::applies(g, windows));
     Ok(PlaceInfo {
-        omnex_installs: voice.is_some() || (pkg.is_some() && (windows || via_server(&id))),
+        omnex_installs: voice.is_some() || dl.is_some() || (pkg.is_some() && (windows || via_server(&id))),
         winget_id: pkg.map(|p| p.winget.to_string()),
-        folder_name: pkg.map(|p| p.folder.to_string()).or(voice.map(|b| b.folder.to_string())),
-        size_mb: pkg.map(|p| p.size_mb).or(voice.map(|b| b.size_mb)),
+        folder_name: pkg.map(|p| p.folder.to_string()).or(voice.map(|b| b.folder.to_string())).or(dl.map(|g| g.folder.to_string())),
+        size_mb: pkg.map(|p| p.size_mb).or(voice.map(|b| b.size_mb)).or(dl.map(|g| g.size_mb)),
+        download_from: dl.map(|g| super::downloads::source_name(g).to_string()).or(voice.map(|_| "GitHub".to_string())),
         remembered: saved.is_some(),
         base: base_or_default(saved, std::env::var("ProgramFiles").ok(), windows),
         drives: drives(),
@@ -317,6 +330,18 @@ pub async fn installs_pick_folder(app: AppHandle) -> AppResult<Option<String>> {
 /// Installs a catalog app into the chosen folder with winget, streaming progress.
 #[tauri::command]
 pub async fn installs_install(app: AppHandle, id: String, base: String, remember: bool, on_progress: Channel<Progress>) -> AppResult<String> {
+    if let Some(g) = super::downloads::item(&id) {
+        // Local voice tools: official download, size and SHA-256 check, then unpack or place. Same folder checks.
+        let list = drives();
+        let free = |p: &Path| free_for(p, &list);
+        let env = Env { windows: cfg!(windows), system_root: std::env::var("SystemRoot").ok(), exists: &real_exists, free: &free };
+        let _ = plan(&id, &base, &env)?;
+        let ok = check_folder(&base, env.windows, env.system_root.as_deref(), env.exists).map_err(AppError::Invalid)?;
+        if remember {
+            app.state::<Db>().setting_set(BASE_SETTING, &ok.display().to_string())?;
+        }
+        return super::downloads::install(&app, g, &ok, &on_progress).await.map(|p| p.display().to_string());
+    }
     if let Some(b) = crate::voice_tts::bundle(&id) {
         // Natural voice files: official GitHub download, SHA-256 check, unpack. Same folder checks as apps.
         let list = drives();
@@ -352,8 +377,122 @@ pub async fn installs_install(app: AppHandle, id: String, base: String, remember
     };
     let folder = install_with(&id, &base, &env, |args| async move { crate::server::cmd::stream(crate::server::cmd::command(&winget, &args), LONG, send).await }).await?;
     let _ = db.audit("installs.install", &format!("{id} → {}", folder.display()));
+    let _ = super::downloads::remember(&db, &id, super::downloads::Record { how: super::downloads::How::Winget, folder: folder.display().to_string(), files: Vec::new(), at: super::downloads::chrono_now() });
     let _ = on_progress.send(Progress { stage: "done".into(), pct: Some(100.0), line: format!("{name} is installed. Checking where it went…") });
     Ok(folder.display().to_string())
+}
+
+// ---------- uninstall and move (only what Omnex installed) ----------
+
+/// `winget uninstall` for one app Omnex installed, as separate arguments.
+pub(crate) fn winget_uninstall_args(winget_id: &str) -> Vec<String> {
+    ["uninstall", "--id", winget_id, "--exact", "--source", "winget", "--silent", "--accept-source-agreements", "--disable-interactivity"].iter().map(|s| s.to_string()).collect()
+}
+
+/// What an uninstall would do.
+#[derive(Debug, PartialEq)]
+pub(crate) enum Removal {
+    /// Delete these files (relative to the folder) that Omnex downloaded and placed.
+    Files { folder: PathBuf, files: Vec<String> },
+    /// Run winget uninstall for this id.
+    Winget(&'static str),
+}
+
+/// Uninstall is offered only for what Omnex installed (its record), and needs the owner's confirmation.
+pub(crate) fn removal_plan(id: &str, record: Option<&super::downloads::Record>, confirmed: bool) -> Result<Removal, String> {
+    use super::downloads::How;
+    let r = record.ok_or("Omnex didn't install this, so it won't uninstall it. Use Windows Settings → Apps or the app's own uninstaller.")?;
+    if !confirmed {
+        return Err("Confirm the uninstall first.".into());
+    }
+    match r.how {
+        How::Download if super::downloads::item(id).is_some() => Ok(Removal::Files { folder: PathBuf::from(&r.folder), files: r.files.clone() }),
+        How::Winget => package(id).filter(|_| !via_server(id)).map(|p| Removal::Winget(p.winget)).ok_or_else(|| "Omnex only uninstalls apps on its own list.".into()),
+        How::Download => Err("Omnex only uninstalls files on its own list.".into()),
+    }
+}
+
+/// Moving to another drive: only files Omnex downloaded (winget apps are uninstalled and installed again).
+pub(crate) fn move_plan(id: &str, record: Option<&super::downloads::Record>, base: &str, env: &Env) -> Result<(PathBuf, PathBuf, Vec<String>), String> {
+    use super::downloads::How;
+    let r = record.ok_or("Omnex didn't install this, so it won't move it.")?;
+    if r.how != How::Download {
+        return Err("Apps installed with winget can't be moved. Uninstall it, then install it again on the other drive.".into());
+    }
+    super::downloads::item(id).ok_or("Omnex only moves files on its own list.")?;
+    let (to, _) = plan(id, base, env).map_err(|e| e.to_string())?;
+    let from = PathBuf::from(&r.folder);
+    if from == to {
+        return Err("It's already in that folder.".into());
+    }
+    Ok((from, to, r.files.clone()))
+}
+
+/// Uninstalls something Omnex installed; `run` gets winget's arguments (tests pass a fake).
+pub(crate) async fn uninstall_with<F, Fut>(id: &str, record: Option<&super::downloads::Record>, confirmed: bool, run: F) -> AppResult<String>
+where
+    F: FnOnce(Vec<String>) -> Fut,
+    Fut: Future<Output = AppResult<(bool, Vec<String>)>>,
+{
+    match removal_plan(id, record, confirmed).map_err(AppError::Invalid)? {
+        Removal::Files { folder, files } => {
+            let n = super::downloads::remove_files(&folder, &files).map_err(AppError::Invalid)?;
+            Ok(format!("Removed {n} file{} Omnex placed in {}.", if n == 1 { "" } else { "s" }, folder.display()))
+        }
+        Removal::Winget(w) => {
+            let (ok, tail) = run(winget_uninstall_args(w)).await?;
+            if ok || tail.iter().any(|l| l.to_ascii_lowercase().contains("no installed package")) {
+                Ok("Uninstalled.".into())
+            } else {
+                Err(AppError::Invalid(format!("It wasn't uninstalled.{}", tail.last().map(|l| format!(" winget said: {}", l.trim())).unwrap_or_default())))
+            }
+        }
+    }
+}
+
+/// What Omnex installed on this computer (only these can be moved or uninstalled).
+#[tauri::command]
+pub fn installs_mine(db: State<'_, Db>) -> std::collections::HashMap<String, super::downloads::Record> {
+    super::downloads::load_mine(&db)
+}
+
+#[tauri::command]
+pub async fn installs_uninstall(app: AppHandle, id: String, confirmed: bool) -> AppResult<String> {
+    let db = app.state::<Db>();
+    let mine = super::downloads::load_mine(&db);
+    let msg = uninstall_with(&id, mine.get(&id), confirmed, |args| async move {
+        let Some(winget) = crate::server::install::winget() else {
+            return Err(AppError::Invalid("winget (App Installer) isn't on this computer.".into()));
+        };
+        crate::server::cmd::stream(crate::server::cmd::command(&winget, &args), LONG, |_| {}).await
+    })
+    .await?;
+    super::downloads::forget(&db, &id)?;
+    let _ = db.audit("installs.uninstall", &id);
+    Ok(msg)
+}
+
+#[tauri::command]
+pub async fn installs_move(app: AppHandle, id: String, base: String, on_progress: Channel<Progress>) -> AppResult<String> {
+    let db = app.state::<Db>();
+    let mine = super::downloads::load_mine(&db);
+    let (from, to, files) = with_env(|env, _| move_plan(&id, mine.get(&id), &base, env)).map_err(AppError::Invalid)?;
+    let (f2, t2, l2) = (from.clone(), to.clone(), files.clone());
+    let ch = on_progress.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        super::downloads::move_files(&f2, &l2, &t2, &|k, n| {
+            let _ = ch.send(Progress { stage: "install".into(), pct: Some(k as f64 / n as f64 * 100.0), line: format!("Copied and checked {k} of {n} files") });
+        })
+    })
+    .await
+    .map_err(|e| AppError::Invalid(e.to_string()))?
+    .map_err(AppError::Invalid)?;
+    let mut rec = mine.get(&id).cloned().ok_or_else(|| AppError::Invalid("Lost track of the install.".into()))?;
+    rec.folder = to.display().to_string();
+    super::downloads::remember(&db, &id, rec)?;
+    let _ = db.audit("installs.move", &format!("{id}: {} → {}", from.display(), to.display()));
+    let _ = on_progress.send(Progress { stage: "done".into(), pct: Some(100.0), line: format!("Moved to {}.", to.display()) });
+    Ok(to.display().to_string())
 }
 
 #[cfg(test)]
@@ -485,6 +624,65 @@ mod tests {
             assert!(install_with(id, r"N:\Apps", &env(&plenty), fake(seen.clone(), (true, vec![]))).await.is_err(), "{id}");
             assert!(seen.lock().unwrap().is_none(), "{id}");
         }
+    }
+
+    #[test]
+    fn voice_tools_plan_into_their_own_subfolder_and_check_space() {
+        let (folder, pkg) = plan("whisper-base-en", r"N:\Tools", &env(&plenty)).unwrap();
+        assert!(pkg.is_none(), "not a winget app");
+        assert_eq!(folder, PathBuf::from(r"N:\Tools").join("whisper.cpp").join("models"));
+        assert!(plan("orpheus-ft", r"N:\Tools", &env(&tiny)).unwrap_err().to_string().contains("Not enough space"), "a 2 GB model needs room");
+        assert!(plan("orpheus-ft", r"C:\Windows\Tools", &env(&plenty)).is_err(), "system folders are refused");
+    }
+
+    #[tokio::test]
+    async fn voice_tools_never_go_through_winget() {
+        for id in ["whisper-cpp", "orpheus-ft", "chatterbox", "voicelab"] {
+            let seen: Seen = Arc::default();
+            assert!(install_with(id, r"N:\Apps", &env(&plenty), fake(seen.clone(), (true, vec![]))).await.is_err(), "{id}");
+            assert!(seen.lock().unwrap().is_none(), "{id}");
+        }
+    }
+
+    fn rec(how: super::super::downloads::How, folder: &str, files: &[&str]) -> super::super::downloads::Record {
+        super::super::downloads::Record { how, folder: folder.into(), files: files.iter().map(|s| s.to_string()).collect(), at: 0 }
+    }
+
+    #[tokio::test]
+    async fn uninstall_only_touches_what_omnex_installed_and_asks_first() {
+        use super::super::downloads::How;
+        let seen: Seen = Arc::default();
+        // Not installed by Omnex: refused, winget never runs.
+        let err = uninstall_with("gh", None, true, fake(seen.clone(), (true, vec![]))).await.unwrap_err();
+        assert!(err.to_string().contains("didn't install"), "{err}");
+        // Installed by Omnex with winget but not confirmed: refused.
+        let r = rec(How::Winget, r"N:\Apps\GitHub CLI", &[]);
+        assert!(uninstall_with("gh", Some(&r), false, fake(seen.clone(), (true, vec![]))).await.unwrap_err().to_string().contains("Confirm"));
+        assert!(seen.lock().unwrap().is_none());
+        // Confirmed: winget uninstall with the catalog's id.
+        assert!(uninstall_with("gh", Some(&r), true, fake(seen.clone(), (true, vec![]))).await.is_ok());
+        assert_eq!(seen.lock().unwrap().clone().unwrap(), winget_uninstall_args("GitHub.cli"));
+        assert!(winget_uninstall_args("GitHub.cli").contains(&"--exact".to_string()));
+        // Docker and Tailscale stay with the Server page.
+        assert!(removal_plan("docker", Some(&rec(How::Winget, "x", &[])), true).is_err());
+        // A download record lists files; a typed id outside the list is refused.
+        assert!(matches!(removal_plan("orpheus-ft", Some(&rec(How::Download, r"N:\T\orpheus", &["orpheus-3b-0.1-ft-Q4_K_M.gguf"])), true), Ok(Removal::Files { .. })));
+        assert!(removal_plan("../../etc", Some(&rec(How::Download, "x", &["a"])), true).is_err());
+    }
+
+    #[test]
+    fn moving_is_only_for_downloads_omnex_placed() {
+        use super::super::downloads::How;
+        let e = env(&plenty);
+        assert!(move_plan("orpheus-ft", None, r"N:\New", &e).unwrap_err().contains("didn't install"));
+        assert!(move_plan("gh", Some(&rec(How::Winget, r"N:\Apps\GitHub CLI", &[])), r"N:\New", &e).unwrap_err().contains("winget"));
+        let r = rec(How::Download, r"C:\Old\orpheus", &["orpheus-3b-0.1-ft-Q4_K_M.gguf"]);
+        let (from, to, files) = move_plan("orpheus-ft", Some(&r), r"N:\New", &e).unwrap();
+        assert_eq!(from, PathBuf::from(r"C:\Old\orpheus"));
+        assert_eq!(to, PathBuf::from(r"N:\New").join("orpheus"));
+        assert_eq!(files.len(), 1);
+        assert!(move_plan("orpheus-ft", Some(&r), r"C:\Windows\x", &e).is_err(), "system folders refused");
+        assert!(move_plan("orpheus-ft", Some(&r), r"N:\New", &env(&tiny)).unwrap_err().contains("space"));
     }
 
     #[tokio::test]
