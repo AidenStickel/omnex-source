@@ -10,6 +10,8 @@ export type PlaceInfo = {
   base: string;
   remembered: boolean;
   drives: Drive[];
+  /** Omnex downloads the files itself from this site and checks their SHA-256 ("GitHub", "Hugging Face"). */
+  downloadFrom: string | null;
 };
 export type PlaceCheck = { folder: string | null; error: string | null; free: number | null };
 export type Mode = "omnex" | "server" | "page";

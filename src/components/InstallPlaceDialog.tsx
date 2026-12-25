@@ -7,6 +7,7 @@ import { errorText } from "../lib/api";
 import type { InstallInfo } from "../lib/installCatalog";
 import { driveBase, driveOf, formatBytes, formatSize, installMode, spaceWarning, whereItWent, type PlaceCheck, type PlaceInfo } from "../lib/installPlace";
 import { server, type Progress } from "../lib/server";
+import { downloadNote } from "../lib/voiceLab";
 
 export function InstallPlaceDialog(props: {
   item: InstallInfo;
@@ -155,7 +156,9 @@ export function InstallPlaceDialog(props: {
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} disabled={busy} />
               Remember this folder for future installs on this computer{info.remembered ? " (replaces the one you saved)" : ""}
             </label>
-            {mode === "page" ? (
+            {info.downloadFrom ? (
+              <p className="muted small">{downloadNote(info.downloadFrom)}</p>
+            ) : mode === "page" ? (
               <p className="muted small">Omnex opens {item.name}'s official page. Pick this folder when its installer asks where to install.</p>
             ) : (
               <p className="muted small">
