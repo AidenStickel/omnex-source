@@ -21,7 +21,6 @@
     "src-tauri/src/engine.rs": 18000,
     "src-tauri/src/evals.rs": 29000,
     "src-tauri/src/everything.rs": 18500,
-    "src-tauri/src/gateway.rs": 23000,
     "src-tauri/src/improve.rs": 21000,
     "src-tauri/src/improve/knowledge.rs": 15000,
     "src-tauri/src/improve/settings.rs": 12000,
