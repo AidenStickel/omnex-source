@@ -10,6 +10,9 @@ plugins {
 val omnexTest = System.getenv("OMNEX_TEST") == "1" || (project.findProperty("omnexTest") as String?) == "true"
 // The test build is signed with a key made only for it (never the release key).
 val omnexTestKeystore = System.getenv("OMNEX_TEST_KEYSTORE")
+// Phone voice 9.5: a lighter build without the phone AI's engine (build with OMNEX_LITE=1 and
+// --dart-define=OMNEX_LITE=true, so the app hides the phone AI). About 10 MB smaller.
+val omnexLite = System.getenv("OMNEX_LITE") == "1"
 
 android {
     namespace = "com.omnex.omnex_mobile"
@@ -74,7 +77,10 @@ android {
                 "**/libimagegenerator_gpu.so",
                 "**/libtext_chunker_jni.so",
                 "**/libsqlite_vector_store_jni.so",
+                // Phone voice 9.5: sherpa-onnx's C++ wrapper; Omnex loads only its C API.
+                "**/libsherpa-onnx-cxx-api.so",
             )
+            if (omnexLite) excludes += "**/libllm_inference_engine_jni.so"
         }
     }
 }

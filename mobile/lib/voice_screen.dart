@@ -10,6 +10,7 @@ import 'ui.dart';
 import 'voice_api.dart';
 import 'voice_engine.dart';
 import 'voice_flow.dart';
+import 'wake_enroll_screen.dart';
 
 /// One engine per app, so hands-free keeps listening when you leave the screen.
 VoiceEngine? _engine;
@@ -53,7 +54,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
                 child: ListTile(
                   leading: Icon(Icons.link_off, color: p.warn),
                   title: const Text("Your PC isn't connected"),
-                  subtitle: Text(hub.paired == null ? 'Turn on Tailscale or join the same Wi-Fi. No sync server? Pair with a code.' : 'Turn on Tailscale or join the same Wi-Fi as ${hub.paired!.name}.'),
+                  subtitle: Text('${hub.paired == null ? 'Turn on Tailscale or join the same Wi-Fi. No sync server? Pair with a code.' : 'Turn on Tailscale or join the same Wi-Fi as ${hub.paired!.name}.'} Phone commands still work: timers, alarms, reminders, notes, calls, texts, music, directions and apps.'),
                   trailing: hub.paired == null
                       ? TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PairScreen())), child: const Text('Pair'))
                       : TextButton(onPressed: () => hub.refreshLink(), child: const Text('Retry')),
@@ -86,9 +87,10 @@ class _VoiceScreenState extends State<VoiceScreen> {
                     for (final a in r.actions) Padding(padding: const EdgeInsets.only(top: 6), child: Row(children: [Icon(Icons.check, size: 16, color: p.ok), const SizedBox(width: 6), Expanded(child: Text(a))])),
                     const SizedBox(height: 8),
                     Muted([
-                      r.voiceLabel,
+                      if (r.via != 'phone' && e.voiceNote.isEmpty) r.voiceLabel,
                       if (r.via.isNotEmpty) r.via,
                       if (r.timings['totalMs'] != null) '${(r.timings['totalMs']! / 1000).toStringAsFixed(1)} s on the PC',
+                      if (e.voiceNote.isNotEmpty) e.voiceNote,
                     ].join(' · ')),
                   ]),
                 ),
@@ -117,6 +119,13 @@ class _VoiceScreenState extends State<VoiceScreen> {
                 subtitle: Text('About ${(voiceModelBytes / 1e6).round()} MB, once, from the sherpa-onnx project (checked after download). Wi-Fi recommended.'),
                 onTap: e.downloading != null ? null : () => e.getModels(),
               ),
+            if (e.modelsReady)
+              ListTile(
+                leading: Icon(e.wakeProfile == null ? Icons.record_voice_over : Icons.verified),
+                title: Text(e.wakeProfile == null ? 'Train “Hey Omnex” on my voice' : '“Hey Omnex” is trained on your voice'),
+                subtitle: const Text('Say it 10 times, once. Fewer missed wakes and fewer false ones.'),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => WakeEnrollScreen(e))),
+              ),
             const SizedBox(height: 8),
             Row(children: [
               Expanded(child: TextField(controller: _typed, decoration: const InputDecoration(hintText: 'Or type a command, like “open notes”'), onSubmitted: (_) => _send(e))),
@@ -128,7 +137,7 @@ class _VoiceScreenState extends State<VoiceScreen> {
               for (final l in e.log.take(8)) Padding(padding: const EdgeInsets.symmetric(vertical: 3), child: Muted(l)),
             ],
             const SizedBox(height: 16),
-            const Muted('Try: “open notes”, “what time is it”, “volume down”, “set a timer for 5 minutes”, “lock my PC” (asks first).'),
+            const Muted('Try: “open notes”, “volume down”, “lock my PC” (asks first) on the PC; on the phone: “set an alarm for 7”, “remind me in 20 minutes to stretch”, “call Mom” and “text Sam saying I\'m on my way” (both ask first), “play jazz on Spotify”, “navigate home”, “take a note…”.'),
           ]),
         );
       },

@@ -493,6 +493,16 @@ async fn voice(State(link): State<Link>, Json(body): Json<Value>) -> Response {
     }
 }
 
+/// Phone voice 9.5: a voice turn with the spoken reply streamed (phone_voice_stream.rs).
+async fn voice_stream(State(link): State<Link>, Json(body): Json<Value>) -> Response {
+    crate::phone_voice_stream::handle(&link.app, body).await
+}
+
+/// Phone voice 9.5: only what was said, for phone commands (phone_voice_stream.rs).
+async fn voice_hear(State(link): State<Link>, Json(body): Json<Value>) -> Response {
+    crate::phone_voice_stream::handle_hear(&link.app, body).await
+}
+
 /// Phone voice update: home AI engines, graphics card mode and Learn from the phone (phone_extras.rs).
 async fn pcx(State(link): State<Link>, Json(action): Json<Value>) -> Response {
     match crate::phone_extras::dispatch(&link.app, action).await {
@@ -549,6 +559,9 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
             .route("/v1/pair", post(pair))
             .route("/v1/pcx", post(pcx))
             .route("/v1/voice", post(voice).layer(DefaultBodyLimit::max(crate::phone_voice::MAX_BODY)))
+            // Phone voice 9.5: streamed replies, and hearing only (phone_voice_stream.rs).
+            .route("/v1/voice/stream", post(voice_stream).layer(DefaultBodyLimit::max(crate::phone_voice::MAX_BODY)))
+            .route("/v1/voice/hear", post(voice_hear).layer(DefaultBodyLimit::max(crate::phone_voice::MAX_BODY)))
             // 5.12: photos from the phone are larger than axum's 2 MB default.
             .layer(DefaultBodyLimit::max(BODY_LIMIT))
             .layer(middleware::from_fn_with_state(link.clone(), guard))

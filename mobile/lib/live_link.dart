@@ -75,7 +75,9 @@ Stream<SseEvent> parseSse(Stream<String> lines) async* {
 
 class LiveError implements Exception {
   final String message;
-  LiveError(this.message);
+  /// The PC's HTTP status, when it answered with an error (404: an older PC without the route).
+  final int? status;
+  LiveError(this.message, {this.status});
   @override
   String toString() => message;
 }
@@ -225,7 +227,7 @@ class LiveLink {
       try {
         msg = (jsonDecode(body) as Map)['error'] as String? ?? body;
       } catch (_) {}
-      throw LiveError(msg.isEmpty ? 'Your PC answered ${res.statusCode}.' : msg);
+      throw LiveError(msg.isEmpty ? 'Your PC answered ${res.statusCode}.' : msg, status: res.statusCode);
     }
     return body.isEmpty ? null : jsonDecode(body);
   }
@@ -249,6 +251,26 @@ class LiveLink {
     }
 
     return run().timeout(timeout);
+  }
+
+  /// Phone voice 9.5: server-sent events from a POST (the streamed voice reply). [idle] ends it when
+  /// nothing arrives for that long.
+  Stream<SseEvent> stream(String path, Object body, {Duration open = const Duration(seconds: 75), Duration idle = const Duration(seconds: 30)}) async* {
+    if (base == null) throw LiveError('Not connected to your PC.');
+    final req = await _connect('POST', '$base$path');
+    req.headers.contentType = ContentType.json;
+    req.headers.set(HttpHeaders.acceptHeader, 'text/event-stream');
+    req.write(jsonEncode(body));
+    final res = await req.close().timeout(open);
+    if (res.statusCode >= 400) {
+      await _read(res);
+      return;
+    }
+    final lines = res.transform(utf8.decoder).transform(const LineSplitter()).timeout(idle, onTimeout: (sink) {
+      sink.addError(TimeoutException('Your PC stopped answering.'));
+      sink.close();
+    });
+    yield* parseSse(lines);
   }
 
   /// Streams a chat reply. Yields decoded events: first

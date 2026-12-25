@@ -84,6 +84,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/omnex-mark.png
+    # Phone voice 9.5: a 0.7 s spoken "okay" (16 kHz 16-bit PCM, made with the Kokoro voice, Apache-2.0)
+    # that warms up the phone's speech model before each recording (voice_route.dart primedSuffix).
+    - assets/voice/primer.pcm
 
   # To add assets to your application, add an assets section, like this:
   # assets:
