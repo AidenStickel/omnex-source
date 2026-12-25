@@ -752,7 +752,8 @@ impl Db {
         // 5.6: phone snapshots (mobile.stats, mobile.pcStatus, mobile.models) and
         // autopilot plans are bigger than ordinary settings.
         // 5.12 (CORE-11): the OpenRouter price list (pricing.*) and Drive link lists (gdrive.links.*) too.
-        let big = ["mobile.", "autopilot.", "workflow.", "pricing.", "gdrive.links."];
+        // Overhaul: approved voice commands (device.voice.learned) hold every command and its app path.
+        let big = ["mobile.", "autopilot.", "workflow.", "pricing.", "gdrive.links.", "device.voice.learned"];
         let cap = if big.iter().any(|p| key.starts_with(p)) { 512 * 1024 } else { 16 * 1024 };
         if value.len() > cap {
             return Err(AppError::Invalid("Setting value is too large.".into()));
@@ -1692,6 +1693,19 @@ mod tests {
         assert!(db.setting_set("pricing.openrouter", &big).is_ok());
         assert!(db.setting_set("gdrive.links.p1", &big).is_ok());
         assert!(db.setting_set("ui.theme", &big).is_err(), "ordinary settings keep the 16 KB cap");
+    }
+
+    /// "Update voice commands": approving 177 learned commands (about 50 KB with their app
+    /// paths) failed with "Setting value is too large." because the list is one setting.
+    #[test]
+    fn approved_voice_commands_fit_in_one_setting() {
+        let db = Db::open_in_memory().unwrap();
+        let one = r#"{"phrase":"open windows media player","on":true,"kind":"app","steps":[{"action":"open_target","target":"C:\\Program Files\\Windows Media Player\\wmplayer.exe","editor":null}],"source":"ai"},"#;
+        let list = format!("{{\"v\":1,\"commands\":[{}]}}", one.repeat(800).trim_end_matches(','));
+        assert!(list.len() > 100 * 1024, "800 commands is well over the old 16 KB cap");
+        assert!(db.setting_set("device.voice.learned", &list).is_ok(), "hundreds of approved commands save");
+        assert_eq!(db.setting_get("device.voice.learned").unwrap().as_deref(), Some(list.as_str()));
+        assert!(db.setting_set("device.voice.other", &"x".repeat(40 * 1024)).is_err(), "only the learned list gets the bigger cap");
     }
 
     /// CORE-10: leaving a temporary chat, or editing a message, also deletes the attachment files.
