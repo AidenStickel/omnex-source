@@ -46,6 +46,9 @@ mod automation;
 mod backup;
 mod catalog;
 mod commands;
+// N200: Rust structs checked against the TypeScript interfaces in src/lib/api.ts.
+#[cfg(test)]
+mod contracts;
 mod context;
 mod desktop;
 mod diagnostics;
