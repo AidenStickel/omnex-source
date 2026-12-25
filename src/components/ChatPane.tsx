@@ -59,6 +59,7 @@ import { multi, MULTI_KEYS, type Persona, type Target } from "../lib/multi";
 import { setActiveProject } from "./Rotation";
 import { OriginTag, SyncedChatBar, syncSource } from "./LiveSync";
 import { aiName } from "../lib/aiColors";
+import { SaveAsTest } from "./SaveAsTest";
 
 export const DEFAULT_MODEL = "mock::mock-claude-style";
 
@@ -1393,6 +1394,8 @@ export function ChatPane(props: {
                   {m.role === "user" && !busy && conversationId && (
                     <button className="link-btn" onClick={() => setEditing({ id: m.id, text: m.content })} title="Edit this message and ask again">✎ Edit</button>
                   )}
+                  {/* N178: add this question to the graded benchmark. */}
+                  {m.role === "user" && m.content && <SaveAsTest prompt={m.content} answer={messages[messages.indexOf(m) + 1]?.content} source={conversationId ? `chat:${conversationId}` : "chat"} />}
                   {m.role === "assistant" && m.content && (
                     <button className="link-btn" onClick={() => setCanvas({ text: m.content, lang: "markdown" })} title="Open this answer in Canvas and edit it with the AI">▤ Canvas</button>
                   )}

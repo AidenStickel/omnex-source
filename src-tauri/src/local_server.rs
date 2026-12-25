@@ -35,7 +35,8 @@ pub fn shutdown() -> usize {
     }
     stopped
 }
-fn binary(provider: &str) -> Option<PathBuf> {
+/// Also finds Node.js for the graded benchmark's code sandbox (evals.rs).
+pub(crate) fn binary(provider: &str) -> Option<PathBuf> {
     let name = match (provider, cfg!(windows)) {
         ("node", true) => "node.exe",
         ("node", false) => "node",
