@@ -231,6 +231,7 @@ const S = {
   schedForm: false,
   watchForm: false,
   sync: null,
+  learned: [],
   spoken: new Set(),
   asked: new Set(),
 };
@@ -267,7 +268,7 @@ function show(id) {
   if (id === 'tasks') renderTasks();
   if (id === 'shortcuts') { renderShortcuts(); if (connected()) loadShortcuts(); }
   if (id === 'schedule') { renderSchedule(); if (connected()) loadSchedule(); }
-  if (id === 'settings') renderSettings();
+  if (id === 'settings') { renderSettings(); if (connected()) loadLearned(); }
   if (id === 'chat') setTimeout(() => ta.focus(), 0);
 }
 
@@ -1010,6 +1011,57 @@ function toggle(on, title, sub, fn) {
   return h('button', { class: 'tgl', onclick: fn }, h('span', {}, title, sub ? h('small', { text: sub }) : null), h('i', { class: `sw ${on ? 'on' : ''}` }));
 }
 
+// ---- 5.14 (N189): Learn from pages I read ----
+
+async function loadLearned() {
+  try { const r = await call('learn.list'); S.learned = Array.isArray(r) ? r : (r?.list || []); } catch { /* older Omnex */ }
+  renderSettings();
+}
+
+async function forgetLearned(params, done) {
+  try {
+    const r = await call('learn.forget', params);
+    toast(r?.removed ? `Forgot ${r.removed} page${r.removed === 1 ? '' : 's'}.` : (done || 'Nothing to forget.'));
+  } catch (e) { toast(e.message); }
+  loadLearned();
+}
+
+function learnCard() {
+  const on = !!S.settings.learnPages;
+  const scope = S.settings.learnScope === 'all' ? 'all' : 'listed';
+  const sites = S.settings.learnSites || [];
+  const siteIn = h('input', { class: 'in', placeholder: 'example.com', dataset: { keep: 'learnsite' } });
+  const addSite = () => {
+    const v = siteIn.value.trim();
+    const hst = host(v.includes('://') ? v : `https://${v}`).toLowerCase().replace(/^www\./, '');
+    if (!hst) return;
+    siteIn.value = '';
+    setOmnex({ learnSites: [...sites.filter((x) => x !== hst), hst] });
+  };
+  siteIn.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') addSite(); });
+  const tab = S.activeTab;
+  const tabHost = tab?.url ? host(tab.url).replace(/^www\./, '') : '';
+  const list = S.learned || [];
+  return h('div', { class: 'card' },
+    toggle(on, 'Learn from pages I read', 'Pages you read for 30 seconds become notes your home AI can search. They stay on this PC. Off by default.', () => setOmnex({ learnPages: !on })),
+    on ? h('div', { class: 'seg', style: 'margin-top:8px' },
+      h('button', { class: scope === 'listed' ? 'on' : '', onclick: () => setOmnex({ learnScope: 'listed' }) }, 'Only sites I list'),
+      h('button', { class: scope === 'all' ? 'on' : '', onclick: () => setOmnex({ learnScope: 'all' }) }, 'Every site except blocked ones')) : null,
+    on && scope === 'listed' ? [
+      sites.length ? h('div', { class: 'sites' }, sites.map((x) => h('span', { class: 'site' }, x,
+        h('button', { class: 'ib', title: `Stop learning from ${x}`, onclick: () => setOmnex({ learnSites: sites.filter((y) => y !== x) }) }, icon('x'))))) : h('div', { class: 'empty', text: 'No sites yet.' }),
+      h('div', { class: 'row' }, siteIn, h('button', { class: 'btn sm', onclick: addSite }, 'Add'))] : null,
+    h('p', { style: 'margin:8px 0 0', text: 'Never private windows, pages with password or card fields, email, work, bank, health or government sites, or sites you blocked.' }),
+    h('label', { class: 'lab', text: `Learned pages (${list.length})` }),
+    list.length ? list.slice(0, 50).map((l) => h('div', { class: 'blk' }, icon('globe'), h('span', { class: 'sp', title: l.url, text: l.title || l.host }), h('small', { class: 'm', text: l.host }),
+      h('button', { class: 'ib', title: 'Forget this page', onclick: () => forgetLearned({ what: 'page', url: l.url }) }, icon('trash')))) : h('div', { class: 'empty', text: 'None yet.' }),
+    h('div', { class: 'row wrap', style: 'margin-top:8px' },
+      h('button', { class: 'btn ghost sm', disabled: !tab?.url ? true : undefined, onclick: () => forgetLearned({ what: 'page', url: tab.url }, 'Omnex had not learned this page.') }, 'Forget this page'),
+      h('button', { class: 'btn ghost sm', disabled: !tabHost ? true : undefined, onclick: () => forgetLearned({ what: 'site', host: tabHost }) }, tabHost ? `Forget ${tabHost}` : 'Forget this site'),
+      h('button', { class: 'btn ghost sm', onclick: () => forgetLearned({ what: 'today' }) }, 'Forget today'),
+      h('button', { class: 'btn ghost sm', onclick: () => { if (confirm('Forget every page Omnex learned from your browsing? This cannot be undone.')) forgetLearned({ what: 'all' }); } }, 'Forget everything')));
+}
+
 function syncRow(key, label) {
   const st = S.sync?.[key];
   let line = 'Not synced yet';
@@ -1109,6 +1161,9 @@ function renderSettings() {
       S.settings.blockedSites?.length ? [h('label', { class: 'lab', text: 'Sites you blocked' }), h('div', { class: 'sites' }, S.settings.blockedSites.map((s) => h('span', { class: 'site' }, s,
         h('button', { class: 'ib', title: `Unblock ${s}`, onclick: () => call('sites.unblock', { host: s }).catch((e) => toast(e.message)) }, icon('x')))))] : null));
 
+    // 5.14 (N189): learn from pages I read
+    out.push(h('div', { class: 'cap' }, 'Learn from pages I read'), learnCard());
+
     // browsing memory and page helpers
     out.push(h('div', { class: 'cap' }, 'Memory and page helpers'), h('div', { class: 'card' },
       toggle(!!S.settings.browsingMemory, 'Browsing memory', 'Omnex remembers pages you read for 30 seconds or more. Off by default.', () => setOmnex({ browsingMemory: !S.settings.browsingMemory })),
@@ -1172,6 +1227,7 @@ chrome.windows.onFocusChanged.addListener(refreshActiveSoon);
 async function loadOmnex() {
   try { const s = await call('settings.get'); if (s && typeof s === 'object') S.settings = { ...S.settings, ...s }; } catch { /* cached copy stays */ }
   renderSettings();
+  if (S.view === 'settings') loadLearned();
   renderMic();
   try { for (const t of await call('ext.tasks')) S.tasks.set(String(t.id), t); } catch { /* none */ }
   renderTasks();

@@ -92,7 +92,13 @@ pub async fn speech_transcribe(app: AppHandle, wav_base64: String, engine: Optio
 pub(crate) async fn transcribe_local(db: &Db, wav: Vec<u8>, timeout_secs: u64) -> AppResult<String> {
     let url = local_url(db)?;
     let part = reqwest::multipart::Part::bytes(wav).file_name("speech.wav").mime_str("audio/wav").expect("mime");
-    let form = reqwest::multipart::Form::new().part("file", part).text("response_format", "json").text("temperature", "0");
+    // Speed: no timestamps, no temperature retries, and a fixed language (device.voice.language, default English;
+    // "auto" lets whisper detect it). The server ignores options it doesn't know.
+    let lang = db.setting_get("device.voice.language").ok().flatten().filter(|l| !l.trim().is_empty()).unwrap_or_else(|| "en".into());
+    let mut form = reqwest::multipart::Form::new().part("file", part).text("response_format", "json").text("temperature", "0").text("temperature_inc", "0").text("no_timestamps", "true");
+    if lang != "auto" {
+        form = form.text("language", lang);
+    }
     let r = crate::providers::http()
         .post(&url)
         .multipart(form)

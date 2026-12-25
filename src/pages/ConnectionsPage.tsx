@@ -27,6 +27,7 @@ import { ProviderIcon } from "../components/ProviderIcon";
 import "../connections.css";
 import { ConnectionAccounts } from "../components/ConnectionAccounts";
 import { HomeEngineCard } from "../components/HomeEngineCard";
+import { GpuModeCard } from "../components/GpuModeCard";
 
 export type Tone = "ok" | "warn" | "bad" | "muted";
 type Tab = "all" | "subs" | "local" | "cloud" | "other";
@@ -919,6 +920,8 @@ export function ConnectionsPage() {
       )}
       {/* 5.13 (N175): Omnex starts, stops and watches the home AI. */}
       {show("local") && <HomeEngineCard />}
+      {/* N176: Code, Images or Game: who gets the graphics card. */}
+      {show("local") && <GpuModeCard />}
       {show("local") && local.length > 0 && (
         <GroupCard title="Local models" hint="stay on this PC" active={live(local)} total={local.length}>
           {providerRows(local)}

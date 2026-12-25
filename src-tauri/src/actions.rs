@@ -132,6 +132,30 @@ fn start_menu_dirs() -> Vec<PathBuf> {
     v
 }
 
+/// Every Start Menu shortcut (macOS: app bundle) with its name, for voice control's "open <app>".
+pub(crate) fn start_menu_apps() -> Vec<(String, PathBuf)> {
+    let mut all = Vec::new();
+    for d in start_menu_dirs() {
+        walk(&d, 3, &mut all);
+    }
+    all.into_iter().filter_map(|p| Some((p.file_stem()?.to_str()?.to_string(), p))).collect()
+}
+
+fn walk(d: &Path, depth: usize, out: &mut Vec<PathBuf>) {
+    let Ok(rd) = std::fs::read_dir(d) else { return };
+    for e in rd.flatten() {
+        let p = e.path();
+        let ext = p.extension().and_then(|x| x.to_str()).map(|x| x.to_ascii_lowercase());
+        if ext.as_deref() == Some("app") {
+            out.push(p); // macOS app bundle (a folder)
+        } else if p.is_dir() && depth > 0 {
+            walk(&p, depth - 1, out);
+        } else if ext.as_deref() == Some("lnk") {
+            out.push(p);
+        }
+    }
+}
+
 /// Finds a Start Menu shortcut whose name matches (exact first, then contains).
 pub fn find_app(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
     let want = name.trim().to_lowercase();
@@ -139,20 +163,6 @@ pub fn find_app(name: &str, dirs: &[PathBuf]) -> Option<PathBuf> {
         return None;
     }
     let mut all = Vec::new();
-    fn walk(d: &Path, depth: usize, out: &mut Vec<PathBuf>) {
-        let Ok(rd) = std::fs::read_dir(d) else { return };
-        for e in rd.flatten() {
-            let p = e.path();
-            let ext = p.extension().and_then(|x| x.to_str()).map(|x| x.to_ascii_lowercase());
-            if ext.as_deref() == Some("app") {
-                out.push(p); // macOS app bundle (a folder)
-            } else if p.is_dir() && depth > 0 {
-                walk(&p, depth - 1, out);
-            } else if ext.as_deref() == Some("lnk") {
-                out.push(p);
-            }
-        }
-    }
     for d in dirs {
         walk(d, 3, &mut all);
     }

@@ -1675,7 +1675,7 @@ Tick each box in the `.md` file when Done when is true.
 
 - [x] 1. **N174** Real local requests (S, PATCH 0001)
 - [x] 2. **N175** Home engine manager (M, SPEC)
-- [ ] 3. **N176** Three modes: Code, Images, Game (M, SPEC)
+- [x] 3. **N176** Three modes: Code, Images, Game (M, SPEC)
 - [x] 4. **N177** Graphics card monitor for every brand (S, SPEC)
 - [x] 5. **N178** Graded benchmark (M, STARTER in kit)
 - [x] 6. **N179** Ollama memory setting (S, SPEC)

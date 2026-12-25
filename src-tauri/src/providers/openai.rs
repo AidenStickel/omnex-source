@@ -102,6 +102,9 @@ pub fn body(provider_id: &str, req: &ChatRequest) -> Value {
                 "off" => b["chat_template_kwargs"] = json!({"enable_thinking": false}),
                 level => b["reasoning_effort"] = json!(level),
             }
+        } else if provider_id == "lmstudio" && req.thinking == "off" {
+            // LM Studio's control for thinking models: without it they can spend every token thinking.
+            b["reasoning_effort"] = json!("none");
         }
     } else if req.max_tokens > 0 {
         b["max_tokens"] = json!(req.max_tokens);
@@ -227,9 +230,11 @@ mod tests {
     fn local_requests_carry_the_thinking_control() {
         let mut req = ChatRequest { model: "m".into(), system: None, messages: vec![], max_tokens: 0, session: None, thinking: "off".into() };
         assert_eq!(body("llamacpp", &req)["chat_template_kwargs"]["enable_thinking"], false);
+        // LM Studio (Qwen 3.5 and other thinking models) turns thinking off with reasoning_effort "none".
+        assert_eq!(body("lmstudio", &req)["reasoning_effort"], "none");
         req.thinking = "low".into();
         assert_eq!(body("llamacpp", &req)["reasoning_effort"], "low");
-        assert!(body("lmstudio", &req).get("reasoning_effort").is_none(), "other servers keep the plain request");
+        assert!(body("lmstudio", &req).get("reasoning_effort").is_none(), "LM Studio otherwise keeps the plain request");
         req.thinking = String::new();
         assert!(body("llamacpp", &req).get("reasoning_effort").is_none());
     }

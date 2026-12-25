@@ -128,7 +128,7 @@ test("anything on screen: press, scroll, refresh", () => {
 });
 
 test("unknown requests go to the AI (no match)", () => {
-  for (const t of ["what's the weather like on mars", "write me a poem about cats", "how many tokens did I use yesterday compared to last week", "", "the", "open the moon"]) {
+  for (const t of ["what's the weather like on mars", "write me a poem about cats", "how many tokens did I use yesterday compared to last week", "", "the"]) {
     assert.equal(m(t), null, t);
   }
 });

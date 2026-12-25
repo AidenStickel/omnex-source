@@ -387,6 +387,26 @@ pub async fn handle(method: &str, p: Value, from: Option<Route>) -> AppResult<Va
             };
             Ok(json!({"ok": true, "id": m.id}))
         }
+        // 5.14 (N189): a page the owner read for 30 seconds. Every skip rule runs again here (the switch,
+        // private windows, secret fields, blocked and private sites, the list), whatever the extension checked.
+        "learn.page" => {
+            let app = super::app().ok_or_else(|| invalid("Omnex is still starting."))?;
+            let (saved, why) = app.state::<crate::storage::Db>().learn_read(&crate::learn::Read::from_json(&p), &settings())?;
+            if matches!(saved, crate::learn::Saved::New | crate::learn::Saved::Updated) {
+                changed("learned", json!(null));
+            }
+            Ok(json!({"saved": saved, "skipped": why}))
+        }
+        "learn.list" => {
+            let app = super::app().ok_or_else(|| invalid("Omnex is still starting."))?;
+            Ok(json!(app.state::<crate::storage::Db>().learned()?))
+        }
+        "learn.forget" => {
+            let app = super::app().ok_or_else(|| invalid("Omnex is still starting."))?;
+            let n = app.state::<crate::storage::Db>().learn_forget(&crate::learn::forget_from(&p)?)?;
+            changed("learned", json!(null));
+            Ok(json!({"removed": n}))
+        }
         "write.assist" => {
             let op = s(&p, "op");
             let text = s(&p, "text");
@@ -504,6 +524,17 @@ pub async fn handle(method: &str, p: Value, from: Option<Route>) -> AppResult<Va
             if let Some(x) = p.get("browsingMemory").or_else(|| p.get("memory")).and_then(|x| x.as_bool()) {
                 st.memory = x;
             }
+            // 5.14 (N189): Learn from pages I read.
+            if let Some(x) = p.get("learnPages").and_then(|x| x.as_bool()) {
+                st.learn_pages = x;
+            }
+            if let Some(x) = p.get("learnScope").and_then(|x| x.as_str()) {
+                st.learn_scope = x.into();
+            }
+            if let Some(list) = p.get("learnSites").and_then(|x| x.as_array()) {
+                st.learn_sites = list.iter().filter_map(|h| h.as_str().map(str::to_string)).collect();
+            }
+            super::tidy_learn(&mut st);
             // 5.12 (BRW-27): the password manager's fill shortcut.
             if let Some(x) = p.get("passwordManager").and_then(|x| x.as_str()) {
                 st.password_manager = x.trim().chars().take(40).collect();

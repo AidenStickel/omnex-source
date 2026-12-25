@@ -6,6 +6,7 @@ import { listen } from "@tauri-apps/api/event";
 import { api } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import { ACTIONS } from "../lib/voice/commands";
+import { catalogHelp } from "../lib/voice/catalog";
 import { VoiceController, type VoiceUi } from "../lib/voice/controller";
 import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
 import { VOICE_LISTEN } from "../lib/voice/events";
@@ -17,6 +18,43 @@ export interface VoiceStatus {
   localUrl: string;
   openaiKey: boolean;
   elevenlabsKey: boolean;
+  /** Filled in by the window: the natural voice's program and voices were found. */
+  naturalVoice?: boolean;
+  serverVoice?: boolean;
+}
+
+/** Every built-in command, grouped and searchable ("help" / "what can I say"). */
+export function VoiceHelp(props: { wake: string; hotkey: string; macros: string[]; onTry: (text: string) => void }) {
+  const [q, setQ] = useState("");
+  const rows = [
+    ...ACTIONS.map((a) => ({ group: a.group, describe: a.describe, example: a.examples[0], id: a.id })),
+    ...catalogHelp().map((c, i) => ({ ...c, id: `c${i}` })),
+    ...props.macros.map((m) => ({ group: "Your custom commands", describe: "A command you taught", example: m, id: `m:${m}` })),
+  ];
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = rows.filter((r) => words.every((w) => `${r.group} ${r.describe} ${r.example}`.toLowerCase().includes(w)));
+  const groups = [...new Set(shown.map((r) => r.group))];
+  return (
+    <div className="vc-help small">
+      <p className="muted">
+        {rows.length} commands, no AI needed. Say “{props.wake}” (if the wake phrase is on) or press {props.hotkey}. Click one to try it.
+      </p>
+      <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search commands…" aria-label="Search voice commands" />
+      {groups.map((g) => (
+        <div key={g}>
+          <b className="vc-help-group">{g}</b>
+          <ul>
+            {shown.filter((r) => r.group === g).map((r) => (
+              <li key={r.id}>
+                <button className="link-btn" onClick={() => props.onTry(r.example)}>“{r.example}”</button> <span className="muted">· {r.describe}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <p className="muted">Say several at once (“take a note call mom, then open notes”), follow up (“close it”, “do the same for Godot”), or teach your own (“when I say work mode, open VS Code and open Chrome”). Closing, typing, keys, deleting, sending, approving and power changes ask you first.</p>
+    </div>
+  );
 }
 
 /** One controller per window (the main window only mounts this). */
@@ -37,7 +75,11 @@ export function VoiceControl(props: { page: string }) {
 
   // Settings: on start, after the Settings card saves, and after sync.
   useEffect(() => {
-    const load = () => void api.settingsAll().then((raw) => setPrefs(decodePrefs(raw))).catch(() => {});
+    const load = () =>
+      void api.settingsAll().then((raw) => {
+        setPrefs(decodePrefs(raw));
+        ctl.loadMacros(raw["device.voice.macros"]);
+      }).catch(() => {});
     load();
     window.addEventListener(VOICE_PREFS_CHANGED, load);
     const un = listen("omnex://settings-changed", load);
@@ -51,7 +93,14 @@ export function VoiceControl(props: { page: string }) {
   const enabled = !!prefs?.enabled;
   useEffect(() => {
     if (!enabled) return;
-    const load = () => void invoke<VoiceStatus>("voice_status").then(setStatus).catch(() => {});
+    const load = () =>
+      void Promise.all([
+        invoke<VoiceStatus>("voice_status"),
+        invoke<{ ready: boolean }>("natural_voice_status", { root: null }).catch(() => ({ ready: false })),
+        prefsRef.current?.speaking === "server" ? invoke<{ ready: boolean }>("voice_server_info", { url: prefsRef.current.serverUrl }).catch(() => ({ ready: false })) : Promise.resolve({ ready: false }),
+      ])
+        .then(([s, n, srv]) => setStatus({ ...s, naturalVoice: n.ready, serverVoice: srv.ready }))
+        .catch(() => {});
     load();
     ctl.onLocalHearingLost = load;
     const t = window.setInterval(load, 20000);
@@ -59,12 +108,12 @@ export function VoiceControl(props: { page: string }) {
       window.clearInterval(t);
       ctl.onLocalHearingLost = null;
     };
-  }, [enabled, ctl]);
+  }, [enabled, ctl, prefs?.speaking, prefs?.serverUrl]);
 
   useEffect(() => {
     if (!prefs) return;
     if (prefs.enabled && !status) return;
-    ctl.configure(prefs, { offline: settings.offlineEnabled, localHearing: !!status?.localHearing, openaiKey: !!status?.openaiKey, elevenlabsKey: !!status?.elevenlabsKey });
+    ctl.configure(prefs, { offline: settings.offlineEnabled, localHearing: !!status?.localHearing, openaiKey: !!status?.openaiKey, elevenlabsKey: !!status?.elevenlabsKey, naturalVoice: !!status?.naturalVoice, serverVoice: !!status?.serverVoice });
   }, [prefs, status, settings.offlineEnabled, ctl]);
 
   // The hotkey, Esc, "Listen now" from the palette or Settings, and the last text box clicked (for "type ...").
@@ -78,7 +127,7 @@ export function VoiceControl(props: { page: string }) {
         e.preventDefault();
         e.stopPropagation();
         ctl.hotkey();
-      } else if (e.key === "Escape" && (ctl.ui.panel || ["command", "working", "confirm", "speaking"].includes(ctl.ui.phase))) ctl.escape();
+      } else if (e.key === "Escape" && (ctl.ui.panel || ["command", "working", "confirm", "slot", "speaking"].includes(ctl.ui.phase))) ctl.escape();
     };
     const focus = (e: FocusEvent) => rememberEditable(e.target);
     const go = () => (prefsRef.current?.enabled ? void ctl.listen() : window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "settings" })));
@@ -167,25 +216,36 @@ export function VoiceControl(props: { page: string }) {
               <button className="btn btn-sm" onClick={() => void ctl.cancelPending()}>
                 Cancel
               </button>
-              <span className="muted small">or say “confirm” / “cancel”</span>
+              <span className="muted small">{ui.countdown !== null ? `${ui.countdown} s left · say “cancel” to stop` : "or say “confirm” / “cancel”"}</span>
             </div>
           )}
           {ui.reply && <p className="vc-reply">{ui.reply}</p>}
+          {ui.suggestions.length > 0 && (
+            <div className="row vc-sugg" role="group" aria-label="Commands you could say">
+              {ui.suggestions.map((s) => (
+                <button key={s} className="btn btn-sm" onClick={() => void ctl.handleTyped(s)}>
+                  “{s}”
+                </button>
+              ))}
+            </div>
+          )}
           {ui.error && <p className="small tone-warn vc-error">{ui.error}</p>}
           {ui.error && ui.notes.map((n, i) => <p key={i} className="small muted">{n}</p>)}
-          {ui.help && (
-            <div className="vc-help small">
-              <p className="muted">Say “{prefs?.wakePhrase}” (if the wake phrase is on) or press {hot}, then for example:</p>
+          {ui.times && <p className="small muted vc-times">{ui.times}</p>}
+          {ui.log.length > 0 && (
+            <details className="vc-log">
+              <summary className="small muted">What voice control did ({ui.log.length})</summary>
               <ul>
-                {ACTIONS.map((a) => (
-                  <li key={a.id}>
-                    “{a.examples[0]}” <span className="muted">· {a.describe}</span>
+                {ui.log.map((e) => (
+                  <li key={e.id} className="small">
+                    <span className="grow">{e.text}</span>
+                    {e.undo && <button className="link-btn" onClick={() => void ctl.undoEntry(e.id)}>Undo</button>}
                   </li>
                 ))}
               </ul>
-              <p className="muted">Anything else goes to the AI you picked in Settings → General → Voice control. Sending, deleting, publishing, spending, approving, security changes and Code agent instructions always ask you to confirm.</p>
-            </div>
+            </details>
           )}
+          {ui.help && <VoiceHelp wake={prefs?.wakePhrase ?? ""} hotkey={hot} macros={ui.macros.map((m) => m.phrase)} onTry={(t) => void ctl.handleTyped(t)} />}
           <form className="row vc-type" onSubmit={send}>
             <input className="input grow" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type a command…" aria-label="Type a voice command" />
             <button className="btn btn-sm" type="submit" disabled={!typed.trim()}>

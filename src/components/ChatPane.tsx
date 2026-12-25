@@ -976,8 +976,8 @@ export function ChatPane(props: {
     return () => window.removeEventListener("omnex:quick-send", h);
   }, [props.label]);
   // Voice control (lib/voice/registry.ts): send, stop, switch the model and read the last answer, left/only pane.
-  const voiceRef = useRef({ stop, messages, busy: () => busyRef.current });
-  voiceRef.current = { stop, messages, busy: () => busyRef.current };
+  const voiceRef = useRef({ stop, regenerate, messages, busy: () => busyRef.current, conv: { id: conversationId ?? null, title: conv?.title ?? "" } });
+  voiceRef.current = { stop, regenerate, messages, busy: () => busyRef.current, conv: { id: conversationId ?? null, title: conv?.title ?? "" } };
   useEffect(() => {
     if (props.label === "Right") return;
     const last = () => [...voiceRef.current.messages].reverse().find((m) => m.role === "assistant" && m.status === "complete");
@@ -985,6 +985,8 @@ export function ChatPane(props: {
       const d = (e as CustomEvent<VoiceChatOp>).detail;
       if (d.op === "send") void sendRef.current("check", d.text ? { text: d.text } : undefined);
       else if (d.op === "stop") void voiceRef.current.stop();
+      else if (d.op === "regenerate") void voiceRef.current.regenerate();
+      else if (d.op === "conv") d.reply(voiceRef.current.conv);
       else if (d.op === "model") setModelKey(d.key);
       else if (d.op === "last") { const a = last(); d.reply(a ? splitFollowups(a.content).body : ""); }
       else if (d.op === "status") { const a = last(); d.reply({ busy: voiceRef.current.busy(), lastId: a?.id ?? null, lastText: a ? splitFollowups(a.content).body : "" }); }
