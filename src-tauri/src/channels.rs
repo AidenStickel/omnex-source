@@ -30,10 +30,15 @@ const REPO: &str = "AidenStickel/Omnex";
 pub const CHANNEL: &str = "device.updateChannel";
 pub const CRASH_OPT_IN: &str = "device.crashReports";
 const PERF: &str = "device.perf";
+/// N202: the last page changes (page name and milliseconds, newest first).
+const PERF_PAGES: &str = "device.perfPages";
+const PAGE_RUNS: usize = 20;
 pub const PROGRESS: &str = "omnex://update-progress";
-/// Budgets: window ready within 4 s of launch, under 600 MB of memory.
-pub const BUDGET_START_MS: i64 = 4_000;
-pub const BUDGET_MEMORY_MB: f64 = 600.0;
+/// Budgets (N202, metrics.rs): window ready within 1.5 s of launch, page changes within 100 ms, under
+/// 400 MB of memory when idle. 5.8.4 started at 4 s and 600 MB.
+pub const BUDGET_START_MS: i64 = crate::metrics::BUDGET_WINDOW_MS;
+pub const BUDGET_PAGE_MS: i64 = crate::metrics::BUDGET_PAGE_MS;
+pub const BUDGET_MEMORY_MB: f64 = crate::metrics::BUDGET_IDLE_MEMORY_MB;
 
 static STARTED: OnceLock<Instant> = OnceLock::new();
 static APP: OnceLock<AppHandle> = OnceLock::new();
@@ -334,18 +339,54 @@ pub fn perf_ready(db: tauri::State<'_, Db>) -> AppResult<Value> {
     perf_status(db)
 }
 
+/// N202: adds one page change (newest first) and keeps the last twenty. Page names only.
+fn record_page(mut runs: Vec<Value>, page: &str, ms: i64, at: i64) -> Vec<Value> {
+    let page: String = page.chars().take(40).collect();
+    runs.insert(0, json!({ "at": at, "page": page, "ms": ms.max(0) }));
+    runs.truncate(PAGE_RUNS);
+    runs
+}
+
+/// (typical, slowest) page change in ms: the median and the maximum of the kept ones, 0 when none.
+fn page_stats(runs: &[Value]) -> (i64, i64) {
+    let mut ms: Vec<i64> = runs.iter().filter_map(|r| r["ms"].as_i64()).collect();
+    if ms.is_empty() { return (0, 0); }
+    ms.sort_unstable();
+    (ms[ms.len() / 2], ms[ms.len() - 1])
+}
+
+/// Development builds are unoptimized, so only release builds are held to the time budgets.
+fn page_ok(ms: i64) -> bool {
+    ms <= BUDGET_PAGE_MS || cfg!(debug_assertions)
+}
+
+/// N202: the window finished drawing a page change (App.tsx measures from the click to the next frame).
+#[tauri::command]
+pub fn perf_page(db: tauri::State<'_, Db>, page: String, ms: f64) -> AppResult<()> {
+    let runs: Vec<Value> = db.setting_get(PERF_PAGES)?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    let runs = record_page(runs, &page, ms.round() as i64, now_ms());
+    db.setting_set(PERF_PAGES, &Value::Array(runs).to_string())
+}
+
 #[tauri::command]
 pub fn perf_status(db: tauri::State<'_, Db>) -> AppResult<Value> {
     let runs: Vec<Value> = db.setting_get(PERF)?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    let pages: Vec<Value> = db.setting_get(PERF_PAGES)?.and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    let (page_ms, page_slowest_ms) = page_stats(&pages);
     let mem = memory_mb();
     let start = runs.first().and_then(|r| r["startMs"].as_i64()).unwrap_or(0);
     Ok(json!({
         "runs": runs,
         "memoryMb": (mem * 10.0).round() / 10.0,
         "budgetStartMs": BUDGET_START_MS,
+        "budgetPageMs": BUDGET_PAGE_MS,
         "budgetMemoryMb": BUDGET_MEMORY_MB,
         // Development builds are unoptimized, so only release builds are held to the start-up budget.
         "startOk": start == 0 || start <= BUDGET_START_MS || cfg!(debug_assertions),
+        "pages": pages,
+        "pageMs": page_ms,
+        "pageSlowestMs": page_slowest_ms,
+        "pageOk": page_ok(page_ms),
         "devBuild": cfg!(debug_assertions),
         "memoryOk": mem <= BUDGET_MEMORY_MB,
     }))
@@ -398,6 +439,24 @@ mod tests {
         assert_eq!(list.len(), 1);
         assert!(!list[0].message.contains("secret") && list[0].version == "5.12.0");
         assert!(!file.exists(), "imported once");
+    }
+
+    #[test]
+    fn page_changes_keep_the_last_twenty_and_compare_the_typical_one() {
+        let mut runs = vec![];
+        for i in 0..25i64 {
+            runs = record_page(runs, "chat", i * 10, i);
+        }
+        assert_eq!(runs.len(), PAGE_RUNS);
+        assert_eq!(runs[0]["ms"], 240, "newest first");
+        // The last twenty took 50..=240 ms: typical (median) 150 ms, slowest 240 ms.
+        assert_eq!(page_stats(&runs), (150, 240));
+        assert_eq!(page_stats(&[]), (0, 0));
+        assert!(page_ok(0) && page_ok(BUDGET_PAGE_MS));
+        assert_eq!(page_ok(BUDGET_PAGE_MS + 1), cfg!(debug_assertions), "only release builds are held to it");
+        // Page names only, short, never anything typed.
+        let r = record_page(vec![], &"x".repeat(200), 5, 1);
+        assert_eq!(r[0]["page"].as_str().unwrap().len(), 40);
     }
 
     #[test]
