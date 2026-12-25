@@ -446,6 +446,14 @@ pub fn build_plan_skipping(
             None => block,
         });
     }
+    // 5.14 (N187): passages from the offline library, when the Library switch is on for this message.
+    if let Some(lib) = crate::library::peek(conversation_id).filter(|p| !p.is_empty()) {
+        let block = crate::context::library_block(&lib);
+        system = Some(match system {
+            Some(s) => format!("{s}\n\n{block}"),
+            None => block,
+        });
+    }
     // 5.9: what the person shared from their phone for this message (phonectx.rs).
     if let Some(block) = crate::phonectx::peek(conversation_id) {
         system = Some(match system {
@@ -1011,6 +1019,9 @@ pub struct SendResult {
     pub stream_id: String,
     pub before: Vec<Message>,
     pub assistant_message: Message,
+    /// 5.14 (N187): the library passages this answer was given (shown under it with Read buttons).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub library: Vec<crate::library::Passage>,
 }
 
 const MAX_PROMPT_CHARS: usize = 100_000;
@@ -1101,7 +1112,7 @@ async fn start(app: AppHandle, conversation_id: String, plan: Plan, pending: Opt
     tauri::async_runtime::spawn(async move {
         run(&app2, plan, cid, mid, sid, sink).await;
     });
-    Ok(SendResult { stream_id, before: ex.before, assistant_message: ex.assistant })
+    Ok(SendResult { stream_id, before: ex.before, assistant_message: ex.assistant, library: vec![] })
 }
 
 /// 5.4 Omnex Mobile: starts a chat turn for the phone (live link or relay)
@@ -1147,6 +1158,7 @@ pub async fn chat_send(
     web: Option<bool>,
     deep: Option<bool>,
     research_id: Option<String>,
+    library: Option<bool>,
     on_event: Channel<ChatEvent>,
 ) -> AppResult<SendResult> {
     let privacy = privacy.unwrap_or_default();
@@ -1175,8 +1187,12 @@ pub async fn chat_send(
         }
         r?;
     }
+    // 5.14 (N187): the Library switch. Searched on this PC, so it works offline and in offline-only projects.
+    let found = if library.unwrap_or(false) && !content.trim().is_empty() { crate::library::search_for(&app, &content).await } else { vec![] };
+    crate::library::stash(&conversation_id, found.clone());
     let plan = build_plan(&app, &conversation_id, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }));
     crate::research::clear(&conversation_id);
+    crate::library::clear(&conversation_id);
     let plan = plan?;
     if plan.preflight.needs_consent && privacy == Privacy::Check {
         return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: This message contains sensitive data. Review it before sending.".into()));
@@ -1184,7 +1200,9 @@ pub async fn chat_send(
     if plan.preflight.blocked.is_none() {
         plan.remember_consent(&conversation_id, privacy);
     }
-    start(app, conversation_id, plan, Some((content, attachment_ids)), on_event).await
+    let mut sent = start(app, conversation_id, plan, Some((content, attachment_ids)), on_event).await?;
+    sent.library = found;
+    Ok(sent)
 }
 
 /// 5.12 (CHAT-21): what a stopped research step returns (the composer shows it as a notice).

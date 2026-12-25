@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { PageHero, StoreCard, StoreTile } from "../components/Store";
 import { errorText } from "../lib/api";
+import { readerLine, type ReaderStatus } from "../lib/library";
 
 type Book = { id: string; title: string; summary: string; languages: string[]; name: string; flavour: string; category: string; articles: number; media: number; publisher: string; issued: string; bytes: number; meta4: string; file: string; icon: string; searchable: boolean };
 type Catalog = { total: number; start: number; items: Book[] };
@@ -86,6 +87,39 @@ function LearnPanel() {
       </div>
       {(error || st?.note) && <p className="error small" role="alert">{error || st?.note}</p>}
     </div>
+  );
+}
+
+/** 5.14 (N187): one button gives Claude Code and Codex the library reader (openzim-mcp, simple mode: one tool). */
+function ReaderCard() {
+  const [st, setSt] = useState<ReaderStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const load = useCallback(() => invoke<ReaderStatus>("library_reader_status").then(setSt).catch((e) => setMsg(errorText(e))), []);
+  useEffect(() => void load(), [load]);
+  const setup = async () => {
+    setBusy(true);
+    setMsg(st?.installed ? "" : "Installing the library reader. This can take a few minutes the first time…");
+    try {
+      const notes = await invoke<string[]>("library_reader_setup");
+      setMsg(notes.length ? notes.join(" ") : "Done. Claude Code and Codex can now search your library.");
+    } catch (e) {
+      setMsg(errorText(e));
+    }
+    setBusy(false);
+    await load();
+  };
+  return (
+    <StoreCard
+      icon={<StoreTile label="🔎" />}
+      title="Claude Code and Codex read your library"
+      sub={st ? readerLine(st) : "Checking…"}
+      tone={st?.installed && st.added ? "ok" : undefined}
+      action={<button className={`btn btn-sm ${st?.installed && st.added ? "" : "btn-primary"}`} disabled={busy || !st} onClick={() => void setup()}>{busy ? "Setting up…" : st?.installed && st.added ? "Set up again" : "Set up"}</button>}
+    >
+      <p className="muted small">Adds the free openzim-mcp reader with one tool, zim_query. It goes in your library folder, about 100 MB with its own Python. In chats, use the 📚 button instead.</p>
+      {msg && <p className="small" role="status">{msg}</p>}
+    </StoreCard>
   );
 }
 
@@ -258,6 +292,7 @@ export function LibraryPage() {
             <button className="btn btn-sm" onClick={() => void run(() => invoke("library_folder_pick"))}>Change folder</button>
           </div>
           <div className="st-grid">
+            {shelf.owned.length > 0 && <ReaderCard />}
             {shelf.jobs.filter((j) => j.status !== "done").map((j) => {
               const p = progress(j);
               return <StoreCard key={j.id} icon={<StoreTile label="↓" />} title={j.title} meter={p.meter} status={p.status} tone={j.status === "failed" ? "bad" : undefined} action={<span className="row" style={{ gap: 6 }}>{action(j)}{!busyJob(j) && <button className="btn btn-sm btn-ghost" onClick={() => remove(j.file, j.title)}>Delete</button>}</span>} />;

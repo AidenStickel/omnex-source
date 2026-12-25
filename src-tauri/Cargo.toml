@@ -39,6 +39,9 @@ base64 = "0.22"
 regex = "1"
 # 5.14: reads the Kiwix catalog (Atom) and .meta4 files.
 roxmltree = "0.20"
+# 5.14 (N187): read the .zim archives on this PC. Pure Rust (no C build): zstd and xz, the two compressions Kiwix uses.
+ruzstd = "0.9"
+lzma-rs = "0.3"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-notification = "2"
