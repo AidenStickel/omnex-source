@@ -4,7 +4,7 @@ import type { Page } from "../components/Sidebar";
 
 export type Level = "required" | "recommended" | "optional";
 /** 5.6.3 store rows. */
-export type Category = "local" | "sync" | "coding";
+export type Category = "local" | "sync" | "coding" | "games" | "devtools" | "design";
 export type InstallInfo = {
   id: string;
   name: string;
@@ -24,6 +24,8 @@ export type InstallInfo = {
   category: Category;
   /** Background service: show running state. */
   service?: boolean;
+  /** A tool the owner makes games and apps with: `unlocks` lists what it's for. */
+  maker?: boolean;
 };
 
 const CATALOG: InstallInfo[] = [
@@ -142,6 +144,146 @@ const CATALOG: InstallInfo[] = [
     page: { id: "server", label: "Open Server → Phone and PCs" },
     tip: "Automation must be on and global dry run off on the host computer, or phone prompts wait without being sent.",
   },
+  // ---- The tools you make games and apps with (found in your projects, sessions and on this PC). ----
+  {
+    id: "godot", name: "Godot Engine", icon: "godot", level: "optional", category: "games", maker: true,
+    tagline: "Free, open-source game engine for 2D and 3D games.",
+    about: "Your Godot games and the Godot SDK are built in Godot 4. Godot runs without installing: the download is one program file, and each version keeps its own settings. Export templates (Editor → Manage Export Templates) add Windows, macOS, Android and iOS builds.",
+    unlocks: ["Making and running your Godot games", "Exporting builds for Windows, macOS, Android and iOS", "Editing GDScript, scenes and the Godot SDK add-on"],
+    steps: ["Download the Godot version your project uses (the project's Project Settings show it).", "Unzip it into the folder you chose and open the Godot program.", "Import your project folder (the one with project.godot).", "For exports, install the matching export templates from the editor."],
+    winCommand: "winget install GodotEngine.GodotEngine",
+    macCommand: "brew install --cask godot",
+    tip: "Keep one Godot version per project. Opening a project in a newer Godot can upgrade its files.",
+  },
+  {
+    id: "roblox-studio", name: "Roblox Studio", icon: "roblox-studio", level: "optional", category: "games", maker: true,
+    tagline: "Roblox's free editor for building and publishing Roblox experiences.",
+    about: "Roblox Studio builds games for Roblox with Luau scripting, and tests and publishes them to your Roblox account. It updates itself.",
+    unlocks: ["Building and testing Roblox experiences", "Luau scripting", "Publishing to Roblox"],
+    steps: ["Download Roblox Studio from Roblox's creator site.", "Run the installer and sign in with your Roblox account.", "Start a new place or open one of your experiences."],
+    winCommand: "winget install Roblox.RobloxStudio",
+  },
+  {
+    id: "flutter", name: "Flutter SDK", icon: "flutter", level: "optional", category: "games", maker: true,
+    tagline: "Google's toolkit for building phone, desktop and web apps from one Dart codebase.",
+    about: "Your Flutter apps are written in Dart with Flutter. The SDK includes Dart and the flutter command; Android builds also need Android Studio's Android SDK, and iOS builds need Xcode on a Mac.",
+    unlocks: ["Building and running your Flutter apps", "Android, iOS, Windows, macOS and web builds", "flutter doctor to check your setup"],
+    steps: ["Download the Flutter SDK zip from flutter.dev.", "Unzip it into the folder you chose (avoid folders that need admin rights).", "Add its bin folder to your PATH.", "Run flutter doctor and follow what it lists."],
+    macCommand: "brew install --cask flutter",
+    needs: ["android-studio"],
+  },
+  {
+    id: "android-studio", name: "Android Studio", icon: "android-studio", level: "optional", category: "games", maker: true,
+    tagline: "Google's IDE with the Android SDK, emulator and build tools.",
+    about: "Android builds of your Flutter apps and Godot games need the Android SDK, platform tools and Gradle that Android Studio installs and updates. Its emulator runs Android on this computer.",
+    unlocks: ["The Android SDK, build tools and adb", "Android emulators for testing", "Gradle builds for Android plugins and exports"],
+    steps: ["Install Android Studio.", "Open it once and let the setup wizard install the Android SDK.", "In SDK Manager, add the platform and build-tools versions your project asks for.", "Point Flutter or Godot at the SDK folder if they don't find it."],
+    winCommand: "winget install Google.AndroidStudio",
+    macCommand: "brew install --cask android-studio",
+    needs: ["jdk"],
+  },
+  {
+    id: "xcode", name: "Xcode", icon: "xcode", level: "optional", category: "games", maker: true,
+    tagline: "Apple's tools for building iPhone, iPad and Mac apps (Mac only).",
+    about: "iOS and macOS builds of your games and apps are signed and built in Xcode, including the Xcode projects that Godot exports.",
+    unlocks: ["iPhone, iPad and Mac builds", "Signing, TestFlight and App Store uploads", "The iOS Simulator"],
+    steps: ["On your Mac, install Xcode from the Mac App Store.", "Open it once to finish installing its components.", "Sign in with your Apple developer account in Xcode → Settings → Accounts."],
+    tip: "Windows can't run Xcode. Build Apple versions on your Mac or in GitHub Actions.",
+  },
+  {
+    id: "jdk", name: "Java JDK", icon: "jdk", level: "optional", category: "games", maker: true,
+    tagline: "Java Development Kit: Android builds and Gradle need it.",
+    about: "Gradle, which builds Android apps and Godot's Android plugins, runs on a Java JDK. Version 17 or newer works for current Android builds.",
+    unlocks: ["Gradle builds for Android", "Godot Android exports with Gradle", "Java and Kotlin tools"],
+    steps: ["Install a JDK (21 is a good choice).", "Restart Omnex and your terminals so java and javac are found.", "If a build can't find Java, set JAVA_HOME to the JDK folder."],
+    winCommand: "winget install Oracle.JDK.21",
+    macCommand: "brew install openjdk@21",
+  },
+  {
+    id: "vscode", name: "Visual Studio Code", icon: "vscode", level: "optional", category: "devtools", maker: true,
+    tagline: "Microsoft's free code editor with extensions for every language.",
+    about: "A light code editor you use alongside Omnex for your apps, websites and game scripts. Extensions add Dart and Flutter, GDScript, Rust, Python and more.",
+    unlocks: ["Editing code for your games and apps", "Extensions for Flutter, Godot, Rust and Python", "A built-in terminal and Git view"],
+    steps: ["Install VS Code.", "Open your project folder.", "Install the extensions it suggests for that project."],
+    winCommand: "winget install Microsoft.VisualStudioCode",
+    macCommand: "brew install --cask visual-studio-code",
+  },
+  {
+    id: "visualstudio", name: "Visual Studio Community", icon: "visualstudio", level: "optional", category: "devtools", maker: true,
+    tagline: "Microsoft's full IDE and C++ build tools for Windows (free for individuals).",
+    about: "Visual Studio brings the C++ compiler and Windows SDK that native builds need, such as Rust programs, Godot C++ extensions and Windows desktop apps. Pick workloads in the Visual Studio Installer.",
+    unlocks: ["The C++ compiler and Windows SDK for native builds", "Building Rust and Tauri apps on Windows", "Debugging native code"],
+    steps: ["Install Visual Studio Community.", "In the Visual Studio Installer, choose the Desktop development with C++ workload.", "Restart your terminal so the build tools are found."],
+    winCommand: "winget install Microsoft.VisualStudio.Community",
+    tip: "Workloads take 5–40 GB. The Visual Studio Installer can move its download cache and shared files to another drive.",
+  },
+  {
+    id: "rust", name: "Rust", icon: "rust", level: "optional", category: "devtools", maker: true,
+    tagline: "The Rust language, its compiler and Cargo, through rustup.",
+    about: "Omnex and other Tauri apps are written in Rust. rustup installs and updates the compiler (rustc) and Cargo, Rust's build tool. On Windows it also needs Visual Studio's C++ build tools.",
+    unlocks: ["Building Rust and Tauri apps", "cargo test, clippy and other Rust tools", "Switching Rust versions with rustup"],
+    steps: ["Install rustup.", "Accept the default toolchain (stable).", "Restart your terminal, then run cargo --version."],
+    winCommand: "winget install Rustlang.Rustup",
+    macCommand: "brew install rustup",
+    needs: ["visualstudio"],
+    tip: "rustup keeps toolchains in your user folder (.cargo and .rustup) whatever install folder you pick.",
+  },
+  {
+    id: "python", name: "Python", icon: "python", level: "optional", category: "devtools", maker: true,
+    tagline: "Scripting language for your build, art and audio tools.",
+    about: "Your game projects use Python scripts for sound effects, narration, art queues and checks. The Python Install Manager installs and updates Python versions on Windows.",
+    unlocks: ["Running your project's Python tools", "pip packages for build scripts", "Quick automation scripts"],
+    steps: ["Install Python (on Windows, the Python Install Manager).", "Restart your terminal so python and py are found.", "Run python --version to check."],
+    winCommand: "winget install Python.PythonInstallManager",
+    macCommand: "brew install python",
+  },
+  {
+    id: "gh", name: "GitHub CLI", icon: "gh", level: "optional", category: "devtools", maker: true,
+    tagline: "GitHub from the command line: releases, pull requests and Actions.",
+    about: "The gh command publishes releases, checks GitHub Actions builds and manages pull requests for your projects. Claude Code and Codex use it for GitHub work too.",
+    unlocks: ["Publishing releases and uploading builds", "Checking GitHub Actions runs", "Pull requests and issues from the terminal"],
+    steps: ["Install GitHub CLI.", "Run gh auth login and sign in with your GitHub account.", "Run gh repo view in a project folder to check."],
+    winCommand: "winget install GitHub.cli",
+    macCommand: "brew install gh",
+    needs: ["git"],
+  },
+  {
+    id: "copilot-cli", name: "GitHub Copilot CLI", icon: "copilot-cli", level: "optional", category: "devtools", maker: true,
+    tagline: "GitHub Copilot's coding agent in your terminal.",
+    about: "Copilot CLI works on your code from the terminal with your GitHub Copilot plan, like Claude Code and Codex.",
+    unlocks: ["A coding agent that uses your Copilot plan", "Editing and explaining code from the terminal"],
+    steps: ["Install Copilot CLI.", "Run copilot in a project folder and sign in with GitHub.", "It needs a GitHub Copilot plan."],
+    winCommand: "winget install GitHub.Copilot",
+    macCommand: "npm install -g @github/copilot",
+  },
+  {
+    id: "vercel", name: "Vercel CLI", icon: "vercel", level: "optional", category: "devtools", maker: true,
+    tagline: "Deploys your web apps and sites to Vercel.",
+    about: "Your Next.js web apps deploy to Vercel. The vercel command links projects, pulls environment settings and deploys from the terminal.",
+    unlocks: ["Deploying web apps from the terminal", "Preview deployments", "Pulling environment settings with vercel env pull"],
+    steps: ["Install Node.js first.", "Install the Vercel CLI with npm.", "Run vercel login, then vercel link in your project folder."],
+    winCommand: "npm install -g vercel",
+    macCommand: "npm install -g vercel",
+    needs: ["node"],
+  },
+  {
+    id: "audacity", name: "Audacity", icon: "audacity", level: "optional", category: "design", maker: true,
+    tagline: "Free audio editor for recording and cleaning up sound.",
+    about: "Record, trim and clean sound effects, voice lines and music for your games, then export them as WAV, OGG or MP3.",
+    unlocks: ["Editing sound effects and voice lines", "Noise removal, fades and loudness", "Exporting WAV, OGG and MP3"],
+    steps: ["Install Audacity.", "Open a sound file or record one.", "Export with File → Export Audio in the format your game uses."],
+    winCommand: "winget install Audacity.Audacity",
+    macCommand: "brew install --cask audacity",
+  },
+  {
+    id: "ffmpeg", name: "FFmpeg", icon: "ffmpeg", level: "optional", category: "design", maker: true,
+    tagline: "Command-line tool that converts and cuts audio, video and images.",
+    about: "Your game's audio and art scripts use FFmpeg to convert sounds, compress narration and cut generated art sheets into tiles. It's also handy for trailers and store videos.",
+    unlocks: ["Your project's audio and art build scripts", "Converting and compressing audio and video", "Cropping and scaling images in batches"],
+    steps: ["Install FFmpeg.", "Restart your terminal so ffmpeg is found.", "Run ffmpeg -version to check."],
+    winCommand: "winget install Gyan.FFmpeg",
+    macCommand: "brew install ffmpeg",
+  },
 ];
 
 /** 5.5: switched-off items (OmniRoute, see src-tauri/src/providers/mod.rs DISABLED) aren't offered. */
@@ -158,4 +300,7 @@ export const CATEGORIES: { id: Category; title: string; hint: string }[] = [
   { id: "local", title: "Local AI", hint: "run models on this computer" },
   { id: "sync", title: "Sync & devices", hint: "your server, your phone and the Omnex window" },
   { id: "coding", title: "Subscriptions & coding", hint: "Claude Code, Codex and the tools they need" },
+  { id: "games", title: "Games & apps", hint: "tools you use: the engines and SDKs you build with" },
+  { id: "devtools", title: "Code & build", hint: "tools you use: editors, languages and command-line tools" },
+  { id: "design", title: "Design & audio", hint: "tools you use: sound, video and image tools for your games" },
 ];

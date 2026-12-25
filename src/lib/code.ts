@@ -3,6 +3,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { useEffect, useRef, useState } from "react";
+import { boardState, type Proof } from "./proof";
 
 export interface EnvVar { key: string; value: string }
 export interface Environment {
@@ -16,6 +17,9 @@ export interface Environment {
   worktrees: boolean;
   runCmd?: string | null;
   testCmd?: string | null;
+  /** N183: the check that must pass before Done, and the exact command you approved. */
+  checkCmd?: string | null;
+  checkOk?: string | null;
   createdAt: number;
   lastUsed: number;
   /** 5.10.1: skills and connectors turned off in this environment. */
@@ -38,16 +42,20 @@ export interface Session {
   limit?: string | null; origin?: string | null;
   /** 5.11: the Claude Code / Codex session file followed, and the last activity outside Omnex. */
   extFile?: string | null; extOffset?: number; liveAt?: number | null;
+  /** N183: the last check and its output. */
+  proof?: Proof | null;
 }
 /** 5.11: the outside session was written in the last two minutes. */
 export const isLiveOutside = (s: Session) => !!s.origin && !!s.liveAt && Date.now() - s.liveAt < 120_000;
 export interface CodeEvent {
-  t: "user" | "text" | "tool" | "toolResult" | "ask" | "answer" | "result" | "error" | "note" | "limit" | "pr" | "test";
+  t: "user" | "text" | "tool" | "toolResult" | "ask" | "answer" | "result" | "error" | "note" | "limit" | "pr" | "test" | "check";
   at?: number; text?: string; id?: string; name?: string; summary?: string; ok?: boolean; cost?: number | null; ms?: number;
   rid?: string; kind?: "permission" | "plan" | "question"; tool?: string; plan?: string; questions?: Question[]; allow?: boolean;
   todos?: { content: string; status: string; activeForm?: string }[]; url?: string; error?: string | null; reason?: string;
   /** 5.11: happened outside Omnex, in "claude" (Claude Code) or "codex". */
   ext?: string;
+  /** N183 "check" events: the check's state. */
+  state?: string;
 }
 export interface Question { question: string; header?: string; multiSelect?: boolean; options: { label: string; description?: string }[] }
 export interface Detected { path: string; name: string; from: string; claude: number; codex: number; sessions: number; lastUsed: number }
@@ -88,13 +96,10 @@ export const agentName = (a: string) => (a === "codex" ? "Codex" : "Claude Code"
 
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max"] as const;
 
-/** Board state for a session: needs you, running, done, failed or idle. */
+/** Board state for a session: needs you, running, done, failed or idle. N183: a running check counts
+ *  as running and a failed one as failed (lib/proof.ts). */
 export function stateOf(s: Session): "need" | "run" | "done" | "fail" | "idle" {
-  if (s.status === "waiting" || s.status === "limited") return "need";
-  if (s.status === "running" || s.status === "starting" || s.status === "queued") return "run";
-  if (s.status === "failed") return "fail";
-  if (s.status === "idle" && !s.finished) return "done";
-  return "idle";
+  return boardState(s);
 }
 export const STATE_LABEL: Record<string, string> = { need: "Needs you", run: "Running", done: "Done", fail: "Failed", idle: "Idle" };
 

@@ -44,6 +44,13 @@ pub fn winget_args(id: &str) -> AppResult<Vec<String>> {
     Ok(cmd::args(&["install", "--exact", "--id", pkg, "--source", "winget", "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity"]))
 }
 
+/// The same, into the folder the owner chose on the Installs page (some installers ignore it).
+pub fn winget_args_in(id: &str, folder: &Path) -> AppResult<Vec<String>> {
+    let mut a = winget_args(id)?;
+    a.splice(4..4, ["--location".to_string(), folder.display().to_string()]);
+    Ok(a)
+}
+
 pub fn brew_args(id: &str) -> AppResult<Vec<String>> {
     let (_, cask) = package(id)?;
     Ok(cmd::args(&["install", "--cask", cask]))
@@ -113,7 +120,7 @@ pub fn parse_progress(line: &str) -> Option<Progress> {
     step("info", None)
 }
 
-fn winget() -> Option<PathBuf> {
+pub(crate) fn winget() -> Option<PathBuf> {
     if !cfg!(windows) {
         return None;
     }
@@ -166,9 +173,19 @@ async fn download(url: &str, to: &Path, on: &Channel<Progress>) -> AppResult<()>
 }
 
 /// Installs Docker Desktop or Tailscale, streaming progress. Docker needs its license accepted first.
+/// `location` is the base folder picked on the Installs page (winget only; checked first).
 #[tauri::command]
-pub async fn server_install(app: AppHandle, db: State<'_, Db>, id: String, on_progress: Channel<Progress>) -> AppResult<()> {
+pub async fn server_install(app: AppHandle, db: State<'_, Db>, id: String, location: Option<String>, on_progress: Channel<Progress>) -> AppResult<()> {
     package(&id)?;
+    let folder = match location.as_deref().map(str::trim).filter(|l| !l.is_empty()) {
+        Some(base) => {
+            let root = std::env::var("SystemRoot").ok();
+            let ok = crate::installs::place::check_folder(base, cfg!(windows), root.as_deref(), &|p: &Path| p.exists()).map_err(AppError::Invalid)?;
+            let pkg = crate::installs::place::package(&id).map(|p| p.folder).unwrap_or("App");
+            Some(crate::installs::place::join_folder(&ok, pkg))
+        }
+        None => None,
+    };
     if id == "docker" && db.setting_get(super::docker::LICENSE_SETTING).ok().flatten().is_none_or(|v| v.is_empty()) {
         return Err(AppError::Invalid("Accept Docker's license in Omnex first.".into()));
     }
@@ -180,7 +197,11 @@ pub async fn server_install(app: AppHandle, db: State<'_, Db>, id: String, on_pr
         }
     };
     let ok = if let Some(w) = winget() {
-        let (ok, tail) = cmd::stream(cmd::command(&w, &winget_args(&id)?), LONG, send).await?;
+        let args = match &folder {
+            Some(f) => winget_args_in(&id, f)?,
+            None => winget_args(&id)?,
+        };
+        let (ok, tail) = cmd::stream(cmd::command(&w, &args), LONG, send).await?;
         // winget says "already installed" with a non-zero code when nothing needed doing.
         ok || tail.iter().any(|l| l.to_ascii_lowercase().contains("already installed"))
     } else if let Some(b) = brew() {
@@ -219,6 +240,10 @@ mod tests {
         );
         assert_eq!(winget_args("tailscale").unwrap()[3], "Tailscale.Tailscale");
         assert!(winget_args("anything-else").is_err());
+        let f = Path::new(r"N:\My Apps\Tailscale");
+        let a = winget_args_in("tailscale", f).unwrap();
+        assert_eq!(&a[..6], &["install", "--exact", "--id", "Tailscale.Tailscale", "--location", &f.display().to_string()]);
+        assert!(a.contains(&"--accept-source-agreements".to_string()));
         assert_eq!(brew_args("docker").unwrap(), vec!["install", "--cask", "docker"]);
         assert!(installer_url("docker").unwrap().starts_with("https://desktop.docker.com/"));
         assert!(installer_url("tailscale").unwrap().starts_with("https://pkgs.tailscale.com/"));

@@ -334,7 +334,10 @@ fn on_out(id: &str, o: agent::Out) {
                         clear_fixing(id);
                     }
                 } else if s.status == "idle" {
-                    notice("done", &format!("{} is done", s.title), &s.last_text.clone().unwrap_or_else(|| "Ready for your review.".into()));
+                    // N183: with a check, "done" waits for it to pass (proof.rs sends that notice).
+                    if !super::proof::after_turn(id) {
+                        notice("done", &format!("{} is done · No check", s.title), &s.last_text.clone().unwrap_or_else(|| "Ready for your review.".into()));
+                    }
                 } else if s.status == "failed" {
                     notice("failed", &format!("{} failed", s.title), "Open it in Code to see what went wrong.");
                 }
@@ -415,6 +418,12 @@ pub fn pump_queue() {
 
 /// A message from you. Restarts the process (continuing the agent's session) when it isn't running.
 pub fn send(id: &str, text: &str) -> AppResult<()> {
+    send_as(id, text, json!({"t": "user", "text": text.trim()}), true)
+}
+
+/// Sends `text` to the agent and logs `shown` for it. N183: a failed check goes back this way
+/// (`from_you` false); a message from you starts the check's three tries again.
+pub fn send_as(id: &str, text: &str, shown: Value, from_you: bool) -> AppResult<()> {
     let c = code()?;
     let text = text.trim();
     if text.is_empty() {
@@ -424,7 +433,14 @@ pub fn send(id: &str, text: &str) -> AppResult<()> {
     if s.finished.is_some() {
         return Err(invalid("This session is finished. Start a new one, or open a side chat."));
     }
-    c.push(id, json!({"t": "user", "text": text}));
+    c.push(id, shown);
+    if from_you && s.proof.as_ref().is_some_and(|p| p.tries > 0) {
+        c.update(id, |x| {
+            if let Some(p) = x.proof.as_mut() {
+                p.tries = 0;
+            }
+        });
+    }
     stopping_take(id);
     match proc_of(id) {
         Some(p) => {

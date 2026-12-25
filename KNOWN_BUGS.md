@@ -31,11 +31,12 @@
 | Phone app | In-app updates need "Install unknown apps" allowed for Omnex the first time; Android shows that prompt. | — |
 | OmniRoute | Switched off for now (owner's request). Bring it back by removing it from DISABLED in src-tauri/src/providers/mod.rs and src/lib/installCatalog.ts, and OMNIROUTE_ENABLED in LocalModelsPage. | Later |
 | Push-to-talk | Local speech needs a whisper.cpp server running on the PC (Settings → General → Push-to-talk). The first use may ask for microphone permission; not yet tested on the owner's PC. | Test |
+| Voice control | The wake phrase needs the local whisper.cpp server (it is never sent to the cloud); without it, use the hotkey (Ctrl+Shift+Space) or the 🎙 button. The hotkey works only while the Omnex window has focus. Not yet tested with a real microphone. | Test |
 | Images | Local generation needs Stable Diffusion WebUI or Forge started with --api; cloud needs an OpenAI key. Cloud image cost isn't added to the budget yet. | Later |
 | Documents | PDF export uses the print window ("Save as PDF"). Word export keeps headings, paragraphs and bullets but not bold/italic. | Later |
 | Phone notifications | Android runs background checks about every 15 minutes (every 2 minutes with the app open), so alerts and approvals can arrive up to ~15 min late while the app is closed. Expired approvals are dropped (MOB-05). | Push channel |
 | Workflows | Steps in parallel branches still run one at a time (the queue runs one task at a time). | By design |
-| Installs | Omnex installs Docker and Tailscale from the Server page and opens the maker's download page for everything else. Some tools need an Omnex restart before they're detected. | By design |
+| Installs | Get asks which drive or folder to use. Omnex installs apps that have a winget id in its own list with winget into that folder (Docker and Tailscale through the Server installer) and opens the maker's download page for everything else. Some installers ignore the chosen folder; Omnex checks afterwards and says where the app went. Some tools need an Omnex restart before they're detected. | By design |
 | Local AI | The popular Ollama list was checked on 2026-11-29 and doesn't update by itself; Hugging Face search is live. | Refresh with each release |
 | Usage alerts | Omnex reads Claude and ChatGPT plan percentages live (since 5.6.9) and sends step and pace notices before a window runs out. Use on claude.ai and in the ChatGPT app counts toward the same plan windows. | — |
 | Multi-AI | Multi-AI answers appear when each step finishes (not streamed); Stop applies between steps. Presets can't add brand-new providers. | Later |

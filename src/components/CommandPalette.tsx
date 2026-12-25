@@ -5,6 +5,7 @@ import { api, errorText, NAVIGATE, requestOpenConversation, type Conversation } 
 import { palettePages } from "../lib/hubs";
 import { useSettings } from "../lib/settings";
 import { toast } from "../lib/shellEvents";
+import { OPEN_PALETTE, VOICE_LISTEN } from "../lib/voice/events";
 
 interface Item { id: string; label: string; hint: string; run: () => void }
 
@@ -38,12 +39,23 @@ export function CommandPalette() {
         setOpen((o) => !o);
       }
     };
+    // Voice control's "search for ..." opens the palette with the words filled in.
+    const search = (e: Event) => {
+      preset.current = String((e as CustomEvent<{ query?: string }>).detail?.query ?? "");
+      setOpen(true);
+    };
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    window.addEventListener(OPEN_PALETTE, search);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.removeEventListener(OPEN_PALETTE, search);
+    };
   }, []);
+  const preset = useRef("");
   useEffect(() => {
     if (!open) return;
-    setQ("");
+    setQ(preset.current);
+    preset.current = "";
     setSel(0);
     api.conversations().then((c) => setConvs(c.filter((x) => !x.temporary))).catch(() => {});
     window.setTimeout(() => box.current?.focus(), 20);
@@ -54,6 +66,7 @@ export function CommandPalette() {
     const pages: Item[] = palettePages(settings.advancedMode, settings.devMode).map((p) => ({ id: `p:${p.id}`, label: p.label, hint: "Page", run: () => go(p.id) }));
     const commands: Item[] = [
       { id: "c:new", label: "New chat", hint: "Command", run: () => { go("chat"); window.setTimeout(() => requestOpenConversation(null), 120); } },
+      { id: "c:voice", label: "Voice control: listen now", hint: "Command", run: () => window.dispatchEvent(new Event(VOICE_LISTEN)) },
       { id: "c:quick", label: "Quick entry (Ctrl+Alt+Space)", hint: "Command", run: () => void invoke("quick_open") },
       { id: "c:offline", label: "Turn offline mode on or off", hint: "Command", run: () => window.dispatchEvent(new CustomEvent("omnex:toggle-offline")) }, // 5.12 (CORE-03): App.tsx flips it; no round trip
       { id: "c:pause", label: "Pause all automation and agents", hint: "Command", run: () => report(invoke("automation_set", { enabled: false, dryRun: null }), "Automation paused") },

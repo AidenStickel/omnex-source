@@ -24,6 +24,7 @@ import {
   type TaskAction,
 } from "../lib/api";
 import { useSettings } from "../lib/settings";
+import { taskProof } from "../lib/proof";
 
 const STATE_LABEL: Record<string, string> = {
   queued: "Queued",
@@ -249,11 +250,14 @@ function TaskRow({ t, onChanged, titles }: { t: Task; onChanged: () => void; tit
   const movable = !["completed", "cancelled", "running", "submitting"].includes(t.state);
   const deps = (t.dependsOn ?? "").split(",").filter(Boolean);
   const wait = t.state === "waiting_limit" && t.nextRunAt > Date.now() ? Math.ceil((t.nextRunAt - Date.now()) / 1000) : null;
+  // N183: a completed task shows a green check or a clear "No check".
+  const proof = taskProof(t);
 
   return (
     <div className={`task task-${t.state}`}>
       <div className="row">
         <span className={`state-badge s-${t.state}`}>{STATE_LABEL[t.state] ?? t.state}</span>
+        {proof && <span className={"badge" + (proof.tone === "ok" ? " ok" : "")} title={proof.tone === "ok" ? "Its checks were set and passed" : "No checks were set for this task, or it was marked done by you"}>{proof.label}</span>}
         <button className="link-btn task-title" onClick={() => setOpen(!open)} aria-expanded={open}>
           {t.title}
         </button>
