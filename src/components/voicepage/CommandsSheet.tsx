@@ -4,7 +4,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { describeStep, matchCommand } from "../../lib/voice/commands";
 import { filterRows, groupCounts, KIND_LABEL, kindCounts, sortRows, type CommandRow, type KindFilter, type RowFilter, type RowSort } from "../../lib/voicePage";
-import { READY, usageOf } from "./adapters";
 
 const KINDS: KindFilter[] = ["all", "builtin", "mine", "omnex", "suggested"];
 
@@ -14,12 +13,18 @@ export function dryRun(say: string): string {
   return st ? `Would run: ${describeStep(st)}` : "No built-in command matches these words; the AI you picked for understanding would decide.";
 }
 
+/** Test for a row: built-in ones through the matcher, your own and Omnex's from their saved steps. */
+export const testText = (r: CommandRow) => (r.kind === "builtin" ? dryRun(r.say) : `Would run: ${r.does}`);
+
+const when = (ms?: number) => (ms ? new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : "");
+
 export function CommandsBody(props: {
   rows: CommandRow[];
   filter: RowFilter;
   onFilter: (f: RowFilter) => void;
   onToggle: (r: CommandRow, on: boolean) => void;
   onAnswer: (r: CommandRow, ok: boolean) => void;
+  onEdit: (r: CommandRow) => void;
 }) {
   const { rows, filter } = props;
   const [sort, setSort] = useState<RowSort>("kind");
@@ -60,11 +65,10 @@ export function CommandsBody(props: {
         <div className="vp-card vp-table-wrap">
           <table className="vp-table">
             <thead>
-              <tr><th>What you say</th><th>Group</th><th>Made by</th><th className="vp-right">Used</th><th /><th className="vp-right">On</th></tr>
+              <tr><th>What you say</th><th>Group</th><th>Made by</th><th className="vp-right">Used</th><th>Last run</th><th /><th className="vp-right">On</th></tr>
             </thead>
             <tbody>
               {shown.map((r) => {
-                const use = usageOf(r.key);
                 return (
                   <Fragment key={r.key}>
                     <tr className={open === r.key ? "open" : ""}>
@@ -76,8 +80,9 @@ export function CommandsBody(props: {
                       </td>
                       <td className="muted small">{r.group}</td>
                       <td><span className={`vp-badge vp-kind-${r.kind}`}>{KIND_LABEL[r.kind]}</span></td>
-                      <td className="vp-right small">{use ? `${use.used}×` : r.kind === "suggested" ? <span className="muted">{r.why}</span> : <span className="muted">—</span>}</td>
-                      <td>{r.kind !== "suggested" && <button className="btn btn-sm" onClick={() => setTested({ ...tested, [r.key]: dryRun(r.say) })}>▶ Test</button>}</td>
+                      <td className="vp-right small">{r.used ? `${r.used}×` : <span className="muted">—</span>}</td>
+                      <td className="small">{r.kind === "suggested" ? <span className="muted vp-ell">{r.why}</span> : <span className="muted">{when(r.last)}</span>}</td>
+                      <td>{r.kind !== "suggested" && <button className="btn btn-sm" onClick={() => setTested({ ...tested, [r.key]: testText(r) })}>▶ Test</button>}</td>
                       <td className="vp-right">
                         {r.kind === "suggested" ? (
                           <span className="row" style={{ gap: 4, justifyContent: "flex-end" }}>
@@ -92,12 +97,14 @@ export function CommandsBody(props: {
                       </td>
                     </tr>
                     {tested[r.key] && (
-                      <tr className="vp-tested"><td colSpan={6} className="small">{tested[r.key]} <span className="muted">· nothing was run</span></td></tr>
+                      <tr className="vp-tested"><td colSpan={7} className="small">{tested[r.key]} <span className="muted">· nothing was run</span></td></tr>
                     )}
                     {open === r.key && (
-                      <tr className="vp-open"><td colSpan={6}>
+                      <tr className="vp-open"><td colSpan={7}>
                         <div className="small"><b>Does:</b> {r.does}</div>
-                        <div className="muted small">{READY.customCommands ? "" : "Alternate phrasings, a keyboard shortcut, a schedule or a trigger: coming with custom commands."}</div>
+                        {r.extra && <div className="small"><b>Also:</b> {r.extra}</div>}
+                        {r.why && r.kind !== "suggested" && <div className="muted small">{r.why}</div>}
+                        {r.editable && <button className="btn btn-sm" onClick={() => props.onEdit(r)}>✎ Edit</button>}
                       </td></tr>
                     )}
                   </Fragment>

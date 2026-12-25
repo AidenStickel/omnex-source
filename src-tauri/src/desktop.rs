@@ -244,7 +244,10 @@ pub fn on_shortcut(app: &AppHandle, shortcut: &Shortcut, state: ShortcutState) {
             emergency_stop(app);
             let _ = app.emit(crate::automation::CHANGED, ());
         }
-        _ => {}
+        // A voice command's own shortcut (Settings → Voice control).
+        _ => {
+            crate::voice_scan::custom::on_shortcut(app, shortcut);
+        }
     }
 }
 

@@ -1,39 +1,41 @@
-// Voice page sheets for setting voice control up: Create (your commands, the scanner, self-creating),
-// Listening, Voices and Settings. The working parts are the existing voice settings card, shown in parts.
+// Voice page sheets for setting voice control up: Create (the custom-command editor, the scanner, every
+// command and self-creating), Listening, Voices and Settings. The voice settings card is shown in parts.
+import { lazy, Suspense } from "react";
 import { NAVIGATE } from "../../lib/api";
-import { VOICE_UPDATE_COMMANDS } from "../../lib/voice/learned";
+import { VOICE_UPDATE_COMMANDS, type LearnedCommand, type LearnedStore } from "../../lib/voice/learned";
+import type { Macro } from "../../lib/voice/smart";
 import { askFirstActions } from "../../lib/voicePage";
 import { VoiceControlSettings } from "../VoiceControlSettings";
 import { Coming, READY } from "./adapters";
 
-export function CreateSheet() {
+const CustomCommandEditor = lazy(() => import("../voice/CustomCommandEditor").then((m) => ({ default: m.CustomCommandEditor })));
+
+/** The editor (new or editing), how to teach one by voice, the scanner, and every command with Omnex's own settings. */
+export function CreateSheet(props: { store: LearnedStore; macros: Macro[]; editing: LearnedCommand | "new" | null; onEdit: (c: LearnedCommand | "new" | null) => void; onSaved: (s: LearnedStore) => void }) {
   return (
-    <div className="vp-sheet-cols">
-      <div className="vp-stack">
-        {READY.customCommands ? null : (
-          <Coming title="New command" from="customCommands">
-            Fill in what you say (with {"{blanks}"} like “search youtube for {"{thing}"}”), what it does step by step (apps, windows, files, media, websites,
-            Omnex actions, typing and keys), other ways to say it, a keyboard shortcut, a schedule or a trigger, then Test and Save.
-          </Coming>
-        )}
+    <div className="vp-stack vp-create">
+      {props.editing ? (
+        <Suspense fallback={<p className="muted small">Loading…</p>}>
+          <CustomCommandEditor store={props.store} macros={props.macros} editing={props.editing === "new" ? null : props.editing} onSaved={props.onSaved} onClose={() => props.onEdit(null)} />
+        </Suspense>
+      ) : (
+        <div className="card row vp-create-new">
+          <span className="grow small"><b>New command:</b> what you'll say (with {"{blanks}"} like “search youtube for {"{thing}"}”) and what it should do; Omnex turns it into steps you can edit, test and save.</span>
+          <button className="btn btn-primary btn-sm" onClick={() => props.onEdit("new")}>＋ New command</button>
+        </div>
+      )}
+      <div className="vp-sheet-cols">
         <div className="card">
           <h4>Teach one by voice</h4>
           <p className="muted small">Say: “when I say work mode, open VS Code and open Chrome”. Each step still asks first if it would on its own.</p>
         </div>
         <div className="card">
           <h4>Update voice commands</h4>
-          <p className="muted small">Scans this computer for apps, projects and folders and suggests commands for them. Free and private: plain code plus your local AI.</p>
-          <button className="btn btn-primary btn-sm" onClick={() => window.dispatchEvent(new CustomEvent(VOICE_UPDATE_COMMANDS))}>⟳ Update voice commands</button>
+          <p className="muted small">Scans this computer for apps, projects and folders and suggests commands for them. Free and private: plain code plus your home AI.</p>
+          <button className="btn btn-sm" onClick={() => window.dispatchEvent(new CustomEvent(VOICE_UPDATE_COMMANDS))}>⟳ Update voice commands</button>
         </div>
-        {READY.customCommands ? null : (
-          <Coming title="Omnex makes commands by itself" from="customCommands">
-            From what you do often, what you say that fails, new apps and projects and your chats; on at once with a quiet note and a spoken mention; how often and with which AI are options.
-          </Coming>
-        )}
       </div>
-      <div className="vp-stack">
-        <VoiceControlSettings parts={["commands"]} />
-      </div>
+      <VoiceControlSettings parts={["commands"]} />
     </div>
   );
 }
@@ -89,7 +91,10 @@ export function SettingsSheet() {
           <h4>Devices</h4>
           <p className="muted small">Voice settings and your commands stay on this PC. They don't sync to your other computers or your phone.</p>
         </div>
-        {!READY.customCommands && <Coming title="Notifications and limits" from="customCommands">How Omnex tells you about new commands, and how many it may make.</Coming>}
+        <div className="card">
+          <h4>Commands Omnex makes</h4>
+          <p className="muted small">Safe ones turn on with a quiet note in the Inbox and the voice panel, said once; risky ones wait for your OK on this page. How often it looks and which AI it uses: Create → Omnex making commands by itself. There is no limit on how many commands you have.</p>
+        </div>
       </div>
     </div>
   );

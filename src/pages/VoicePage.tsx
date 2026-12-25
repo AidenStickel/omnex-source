@@ -6,13 +6,14 @@
 import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { LauncherSheet, LauncherTile } from "../components/launcher/Launcher";
 import { voiceController } from "../components/VoiceControl";
-import { answerSuggestion, setOmnexOn } from "../components/voicepage/adapters";
+import { answerOmnexMade, answerSuggestion, setOmnexOn } from "../components/voicepage/adapters";
 import { CommandsBody } from "../components/voicepage/CommandsSheet";
 import { BoxResults, CommandBox, LastCommand, ServiceChips, VoiceHeader, WaitingList, type WaitItem } from "../components/voicepage/HomeParts";
 import { ActivitySheet, MemorySheet, TestSheet } from "../components/voicepage/InfoSheets";
 import { CreateSheet, ListeningSheet, SettingsSheet, VoicesSheet } from "../components/voicepage/SetupSheets";
 import { useVoiceData } from "../components/voicepage/useVoiceData";
 import type { VoiceUi } from "../lib/voice/controller";
+import type { LearnedCommand } from "../lib/voice/learned";
 import { VOICE_LISTEN, VOICE_PAGE_SHEET_KEY } from "../lib/voice/events";
 import { VOICE_UPDATE_COMMANDS } from "../lib/voice/learned";
 import { mainVoiceLabel, VOICE_LIBRARY_OPEN, VOICE_LIBRARY_OPEN_KEY } from "../lib/voice/library";
@@ -43,6 +44,7 @@ export function VoicePage(props: { controller?: PageController }) {
   const [view, dispatch] = useReducer(vpView, VP_HOME);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<RowFilter>(NO_ROW_FILTER);
+  const [editing, setEditing] = useState<LearnedCommand | "new" | null>(null);
   const boxRef = useRef<HTMLInputElement>(null);
   const sheetSearchRef = useRef<HTMLInputElement>(null);
   const open = (sheet: SheetId) => dispatch({ t: "open", sheet });
@@ -75,11 +77,24 @@ export function VoicePage(props: { controller?: PageController }) {
     setQ("");
   };
   const toggle = async (r: CommandRow, on: boolean) => {
-    if (r.kind === "omnex") data.setStore(await setOmnexOn(data.store, r.say, on));
+    if (r.key.startsWith("l:")) data.setStore(await setOmnexOn(data.store, r.say, on));
   };
-  const answer = (say: string, ok: boolean) => {
-    const s = data.suggestions.find((x) => x.say === say);
-    if (s) void answerSuggestion(s, ok).then(data.reload);
+  /** OK or No for a suggestion: one Omnex made by itself ("l:") or one the scan found ("s:"). */
+  const answer = async (r: CommandRow, ok: boolean) => {
+    if (r.key.startsWith("l:")) {
+      const next = await answerOmnexMade(data.store, r.say, ok);
+      if (next) data.setStore(next);
+      return;
+    }
+    const s = data.suggestions.find((x) => `s:${x.key}` === r.key);
+    if (s) await answerSuggestion(s, ok).then(data.reload);
+  };
+  const edit = (r: CommandRow) => {
+    const c = data.store.commands.find((x) => `l:${x.phrase}` === r.key);
+    if (c) {
+      setEditing(c);
+      open("create");
+    }
   };
 
   // ---------- what waits for your OK: the controller's question, then Omnex's suggestions ----------
@@ -87,7 +102,7 @@ export function VoicePage(props: { controller?: PageController }) {
   if (ui.phase === "confirm") {
     waiting.push({ key: "confirm", say: ui.plan.join(", then ") || ui.reply || "Confirm?", why: ui.heard ? `You said “${ui.heard}”` : "", onOk: () => void ctl.confirm(), onNo: () => void ctl.cancelPending() });
   }
-  for (const s of data.suggestions) waiting.push({ key: `s:${s.key}`, say: s.say, why: s.why, onOk: () => answer(s.say, true), onNo: () => answer(s.say, false) });
+  for (const r of data.rows) if (r.kind === "suggested") waiting.push({ key: r.key, say: r.say, why: r.why ?? "", onOk: () => void answer(r, true), onNo: () => void answer(r, false) });
 
   // ---------- tiles ----------
   const p = data.prefs;
@@ -116,13 +131,13 @@ export function VoicePage(props: { controller?: PageController }) {
       <>
         <input ref={sheetSearchRef} type="search" className="input ins-sheet-search" aria-label="Search commands" placeholder="Search commands" value={filter.q} onChange={(e) => setFilter({ ...filter, q: e.target.value })} />
         <button className="btn" onClick={() => window.dispatchEvent(new CustomEvent(VOICE_UPDATE_COMMANDS))}>⟳ Update voice commands</button>
-        <button className="btn btn-primary" onClick={() => open("create")}>＋ New command</button>
+        <button className="btn btn-primary" onClick={() => { setEditing("new"); open("create"); }}>＋ New command</button>
       </>
     );
-    body = <CommandsBody rows={data.rows} filter={filter} onFilter={setFilter} onToggle={(r, on) => void toggle(r, on)} onAnswer={(r, ok) => answer(r.say, ok)} />;
+    body = <CommandsBody rows={data.rows} filter={filter} onFilter={setFilter} onToggle={(r, on) => void toggle(r, on)} onAnswer={(r, ok) => void answer(r, ok)} onEdit={edit} />;
   } else if (sheet === "create") {
     sheetSub = "Your own commands, the scanner and commands Omnex makes";
-    body = <CreateSheet />;
+    body = <CreateSheet store={data.store} macros={data.macros} editing={editing} onEdit={setEditing} onSaved={data.setStore} />;
   } else if (sheet === "listening") {
     sheetSub = listeningLine(p, ui.wakePaused);
     body = <ListeningSheet />;

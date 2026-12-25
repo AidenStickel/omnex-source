@@ -2,17 +2,19 @@
 // the parts still being built show a clear placeholder here, so wiring them in later touches only this file.
 //   "Voice control 3": speech model and listening extras, correction memory, mistake log, test with my voice,
 //                      speed and accuracy, memory (facts, favorites, routines), the risky list, smart features.
-//   "Custom commands": the custom-command editor, self-creating settings, usage and Test mode. Its first
-//                      part landed: commands Omnex made live in their own table and the scan's review is
-//                      kept until answered, so both are wired below.
+//   "Custom commands" (landed): commands made for this computer live in their own table (yours, Omnex's
+//                      and the scan's), the scan's review is kept until answered, the editor and the
+//                      self-creating settings are its own components (components/voice/).
 import type { ReactNode } from "react";
 import { VOICE_PREFS_CHANGED } from "../../lib/voice/engines";
+import { askYes } from "../../lib/ask";
+import { isRisky } from "../../lib/voice/custom";
 import { applyReview, describeLearnedStep, setLearnedOn, type LearnedStore } from "../../lib/voice/learned";
 import { discardPending, getPending, loadLearned, putPending, saveLearned, setLearnedOnMany } from "../../lib/voice/learnedDb";
 import type { Suggestion } from "../../lib/voicePage";
 
 /** Which builds have landed in this copy of Omnex. */
-export const READY = { voiceControl3: false, customCommands: false };
+export const READY = { voiceControl3: false, customCommands: true };
 
 const FROM: Record<keyof typeof READY, string> = { voiceControl3: "Voice control 3", customCommands: "custom commands" };
 
@@ -62,7 +64,16 @@ export async function answerSuggestion(s: Suggestion, ok: boolean): Promise<void
   window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
 }
 
-/** How often a command ran and when it last did ("41×", "Today 9:12"); null until usage is counted. */
-export function usageOf(_key: string): { used: number; last: string } | null {
-  return null;
+/**
+ * A command Omnex made by itself that waits for an OK. OK: on (risky ones ask first, as in Settings).
+ * No: kept off, so it isn't made again. Returns the new list, or null when nothing changed.
+ */
+export async function answerOmnexMade(store: LearnedStore, phrase: string, ok: boolean): Promise<LearnedStore | null> {
+  const c = store.commands.find((x) => x.phrase === phrase);
+  if (!c) return null;
+  if (ok && isRisky(c.steps) && !(await askYes(`Turn on “${c.phrase}”? It changes or sends something; voice control still asks before those steps.`))) return null;
+  const next = { ...store, commands: store.commands.map((x) => (x.phrase === phrase ? { ...x, on: ok, status: undefined } : x)) };
+  await saveLearned(next);
+  window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
+  return next;
 }

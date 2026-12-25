@@ -259,6 +259,52 @@ test("commands sheet: a suggestion answered No is kept off so it isn't suggested
   await s.unmount();
 });
 
+const MINE = JSON.stringify({
+  v: 1, scannedAt: 1, targets: {},
+  commands: [
+    { phrase: "game time", kind: "group", steps: [{ action: "open_app", args: { name: "Godot" } }, { action: "open_app", args: { name: "Discord" } }], targets: [], source: "mine", on: true, origin: "mine", uses: 18, lastUsed: Date.now() },
+    { phrase: "start voice lab", kind: "app", steps: [{ action: "open_app", args: { name: "Voice lab" } }], targets: [], source: "auto", on: false, origin: "auto", status: "suggested", note: "You do it often" },
+  ],
+});
+
+test("New command (Commands sheet) opens the custom-command editor in Create", async () => {
+  const s = await page({ answers: { voice_learned_get: MINE } });
+  await s.click(tile(s, "Commands"));
+  await s.click(inSheet(s, "＋ New command"));
+  await settle(300); // the editor's own file loads the first time
+  assert.equal(s.host.querySelector("[role=dialog] h2").textContent, "Create");
+  assert.ok(s.host.querySelector('[role=group][aria-label="Your voice command"]'), "the editor is open");
+  assert.equal(s.host.querySelector('input[aria-label="What you\'ll say"]').value, "");
+  await s.unmount();
+});
+
+test("a command you made shows its use count, and Edit opens it in the editor", async () => {
+  const s = await page({ answers: { voice_learned_get: MINE } });
+  await s.click(tile(s, "Commands"));
+  await s.click(inSheet(s, "Made by me"));
+  const row = [...s.host.querySelectorAll("[role=dialog] tbody tr")].find((r) => r.textContent.includes("game time") && r.textContent.includes("Routines"));
+  assert.match(row.textContent, /18×/);
+  await s.click(row.querySelector(".vp-row-btn"));
+  await s.click(inSheet(s, "✎ Edit"));
+  assert.equal(s.host.querySelector("[role=dialog] h2").textContent, "Create");
+  assert.equal(s.host.querySelector('input[aria-label="What you\'ll say"]').value, "game time");
+  await s.unmount();
+});
+
+test("waiting for your OK: a command Omnex made by itself turns on with OK", async () => {
+  let table = JSON.parse(MINE);
+  const s = await page({ answers: { voice_learned_get: () => JSON.stringify(table), voice_learned_save: ({ store }) => ((table = JSON.parse(store)), table.commands.length) } });
+  assert.match(s.text(), /start voice lab/);
+  assert.match(s.text(), /You do it often/);
+  await s.click("OK");
+  await settle(20);
+  const c = table.commands.find((x) => x.phrase === "start voice lab");
+  assert.equal(c.on, true);
+  assert.equal(c.status, undefined, "no longer waiting");
+  assert.doesNotMatch(s.text(), /You do it often/);
+  await s.unmount();
+});
+
 test("Settings links to the Voice page", async () => {
   const { VoiceMovedCard } = await load("src/components/voicepage/VoiceMovedCard.tsx");
   const went = [];

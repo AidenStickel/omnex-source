@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
-  askFirstActions, builtInRows, filterRows, groupCounts, groupOf, headerLine, kindCounts, listeningLine, mineRows, NO_ROW_FILTER, omnexRows,
+  askFirstActions, builtInRows, filterRows, groupCounts, groupOf, headerLine, kindCounts, learnedRows, listeningLine, mineRows, NO_ROW_FILTER,
   parseTimes, searchSections, serviceChips, sortRows, suggestedRows, VOICE_PAGE, VP_HOME, VP_TILES, vpView,
 } from "../../src/lib/voicePage.ts";
 import { ACTIONS, matchCommand } from "../../src/lib/voice/commands.ts";
@@ -24,7 +24,7 @@ const STORE = {
   ],
 };
 const SUGG = [{ key: "blender", say: "open blender", does: "Opens Blender", why: "New app found", kind: "app" }];
-const all = () => [...builtInRows(), ...mineRows(MACROS), ...omnexRows(STORE, () => "Opens it"), ...suggestedRows(SUGG)];
+const all = () => [...builtInRows(), ...mineRows(MACROS), ...learnedRows(STORE, () => "Opens it"), ...suggestedRows(SUGG)];
 
 test("eight tiles, in the order of Concept 3", () => {
   assert.deepEqual(VP_TILES.map((t) => t.title), ["Commands", "Create", "Listening", "Voices", "Memory", "Activity", "Test my voice", "Settings"]);
@@ -62,7 +62,7 @@ test("groups: apps, websites, media and timers come from the action; Omnex-made 
   assert.equal(groupOf("Voice library"), "Voice");
   assert.equal(groupOf("Chat"), "Omnex");
   assert.equal(groupOf("Everyday"), "Everyday");
-  const o = omnexRows(STORE, () => "");
+  const o = learnedRows(STORE, () => "");
   assert.deepEqual(o.map((r) => r.group), ["Projects", "Folders"]);
   assert.deepEqual(o.map((r) => r.on), [true, false]);
   assert.ok(o.every((r) => r.canToggle));
@@ -71,6 +71,31 @@ test("groups: apps, websites, media and timers come from the action; Omnex-made 
   const g = groupCounts(all());
   assert.deepEqual(g.slice(0, 5).map((x) => x.group), ["Apps", "Projects", "Folders", "Websites", "Routines"]);
   assert.ok(g.every((x) => x.n > 0));
+});
+
+test("commands made for this computer: yours, Omnex's and the ones waiting for an OK, with usage and extras", () => {
+  const store = {
+    v: 1, scannedAt: 1, targets: {},
+    commands: [
+      { phrase: "search youtube for {thing}", kind: "website", steps: [{ action: "open_website", args: { target: "youtube" } }, { action: "open_app", args: { name: "Edge" } }], targets: [], source: "mine", on: true, origin: "mine", alts: ["youtube {thing}"], hotkey: "ctrl+alt+y", uses: 41, lastUsed: 5 },
+      { phrase: "start voice lab", kind: "app", steps: [{ action: "open_app", args: { name: "Voice lab" } }], targets: [], source: "auto", on: false, origin: "auto", status: "suggested", note: "You do it often" },
+      { phrase: "open godot", kind: "app", steps: [{ action: "open_app", args: { name: "Godot" } }], targets: [], source: "scan", on: true, schedule: { days: [1, 2, 3, 4, 5], time: "09:00" } },
+    ],
+  };
+  const [mine, sugg, scan] = learnedRows(store, (c) => c.phrase);
+  assert.equal(mine.kind, "mine");
+  assert.equal(mine.group, "Routines");
+  assert.equal(mine.used, 41);
+  assert.equal(mine.extra, "+1 phrasing · ctrl+alt+y");
+  assert.ok(mine.editable && mine.canToggle);
+  assert.equal(sugg.kind, "suggested");
+  assert.equal(sugg.why, "You do it often");
+  assert.ok(sugg.editable && !sugg.canToggle);
+  assert.equal(scan.kind, "omnex");
+  assert.equal(scan.group, "Apps");
+  assert.equal(scan.extra, "Weekdays at 09:00");
+  assert.ok(!scan.editable);
+  assert.deepEqual(kindCounts([mine, sugg, scan]), { all: 3, builtin: 0, mine: 1, omnex: 1, suggested: 1 });
 });
 
 test("search matches every word; filters by kind and group; sorting puts what waits first", () => {

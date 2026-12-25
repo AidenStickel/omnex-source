@@ -34,7 +34,21 @@ pub struct LearnedCommand {
     pub targets: Vec<String>,
     pub source: String,
     pub on: bool,
+    /// Everything else the window keeps with a command (origin, alternate phrasings, shortcut, schedule,
+    /// event, status, note, uses, last run...). Kept as is.
+    #[serde(flatten)]
+    pub extra: BTreeMap<String, Value>,
 }
+
+impl LearnedCommand {
+    /// Made by the owner or by Omnex itself (routines), not by the scan.
+    pub fn custom(&self) -> bool {
+        matches!(self.extra.get("origin").and_then(Value::as_str), Some("mine" | "auto"))
+    }
+}
+
+/// Steps a routine the owner or Omnex made may have (a scan's command has at most `MAX_STEPS`).
+pub const MAX_CUSTOM_STEPS: usize = 20;
 
 /// The same shape the window uses (`LearnedStore` in src/lib/voice/learned.ts).
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
@@ -54,10 +68,12 @@ pub fn ready(c: &mut Connection) -> AppResult<()> {
     c.execute_batch(
         "CREATE TABLE IF NOT EXISTS voice_learned (
             phrase TEXT PRIMARY KEY, pos INTEGER NOT NULL, kind TEXT NOT NULL, steps TEXT NOT NULL,
-            targets TEXT NOT NULL, source TEXT NOT NULL, enabled INTEGER NOT NULL);
+            targets TEXT NOT NULL, source TEXT NOT NULL, enabled INTEGER NOT NULL, extra TEXT NOT NULL DEFAULT '{}');
          CREATE TABLE IF NOT EXISTS voice_learned_targets (id TEXT PRIMARY KEY, target TEXT NOT NULL);
          CREATE TABLE IF NOT EXISTS voice_scan_state (k TEXT PRIMARY KEY, v TEXT NOT NULL, updated_at INTEGER NOT NULL);
-         CREATE TABLE IF NOT EXISTS voice_scan_ai (batch INTEGER PRIMARY KEY, candidates TEXT NOT NULL);",
+         CREATE TABLE IF NOT EXISTS voice_scan_ai (batch INTEGER PRIMARY KEY, candidates TEXT NOT NULL);
+         CREATE TABLE IF NOT EXISTS voice_history (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER NOT NULL, heard TEXT NOT NULL, ok INTEGER NOT NULL, plan TEXT NOT NULL);
+         CREATE INDEX IF NOT EXISTS voice_history_at ON voice_history(at);",
     )?;
     if state_get(c, MIGRATED)?.is_none() {
         migrate_setting(c)?;
@@ -121,10 +137,14 @@ pub fn js<T: Serialize + ?Sized>(v: &T) -> AppResult<String> {
 }
 
 /// Drops commands that can't be kept: no phrase, a phrase over 60 characters, no steps or too many, a
-/// repeated phrase. (The window checks every step again when it loads them.)
+/// repeated phrase. Routines the owner or Omnex made may be longer (100 characters, 20 steps). (The window
+/// checks every step again when it loads them.)
 pub fn clean(mut s: LearnedStore) -> LearnedStore {
     let mut seen = HashSet::new();
-    s.commands.retain(|c| !c.phrase.trim().is_empty() && c.phrase.len() <= 60 && !c.steps.is_empty() && c.steps.len() <= MAX_STEPS && seen.insert(c.phrase.clone()));
+    s.commands.retain(|c| {
+        let (len, steps) = if c.custom() { (100, MAX_CUSTOM_STEPS) } else { (60, MAX_STEPS) };
+        !c.phrase.trim().is_empty() && c.phrase.len() <= len && !c.steps.is_empty() && c.steps.len() <= steps && seen.insert(c.phrase.clone())
+    });
     s.targets.retain(|id, t| *id == t.id);
     s.v = 1;
     s
@@ -132,7 +152,7 @@ pub fn clean(mut s: LearnedStore) -> LearnedStore {
 
 /// Every learned command, in the order they were added, and every remembered target.
 pub fn load(c: &Connection) -> AppResult<LearnedStore> {
-    let mut st = c.prepare("SELECT phrase, kind, steps, targets, source, enabled FROM voice_learned ORDER BY pos")?;
+    let mut st = c.prepare("SELECT phrase, kind, steps, targets, source, enabled, extra FROM voice_learned ORDER BY pos")?;
     let commands = st
         .query_map([], |r| {
             let steps: String = r.get(2)?;
@@ -144,6 +164,7 @@ pub fn load(c: &Connection) -> AppResult<LearnedStore> {
                 targets: serde_json::from_str(&targets).unwrap_or_default(),
                 source: r.get(4)?,
                 on: r.get::<_, i64>(5)? != 0,
+                extra: serde_json::from_str(&r.get::<_, String>(6)?).unwrap_or_default(),
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
@@ -165,9 +186,9 @@ pub fn save_all(c: &mut Connection, store: &LearnedStore) -> AppResult<usize> {
     tx.execute("DELETE FROM voice_learned", [])?;
     tx.execute("DELETE FROM voice_learned_targets", [])?;
     {
-        let mut ins = tx.prepare("INSERT INTO voice_learned (phrase, pos, kind, steps, targets, source, enabled) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)")?;
+        let mut ins = tx.prepare("INSERT INTO voice_learned (phrase, pos, kind, steps, targets, source, enabled, extra) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)")?;
         for (i, x) in s.commands.iter().enumerate() {
-            ins.execute(params![x.phrase, i as i64, x.kind, js(&x.steps)?, js(&x.targets)?, x.source, x.on as i64])?;
+            ins.execute(params![x.phrase, i as i64, x.kind, js(&x.steps)?, js(&x.targets)?, x.source, x.on as i64, js(&x.extra)?])?;
         }
         let mut ins = tx.prepare("INSERT INTO voice_learned_targets (id, target) VALUES (?1, ?2)")?;
         for (id, t) in &s.targets {
@@ -205,6 +226,50 @@ pub fn remove(c: &mut Connection, phrases: &[String]) -> AppResult<usize> {
     }
     tx.commit()?;
     Ok(n)
+}
+
+/// Counts one use of a command: `uses` + 1 and `lastUsed` now. False when there is no such command.
+pub fn mark_used(c: &Connection, phrase: &str, at: i64) -> AppResult<bool> {
+    let extra: Option<String> = c.query_row("SELECT extra FROM voice_learned WHERE phrase = ?1", [phrase], |r| r.get(0)).optional()?;
+    let Some(extra) = extra else { return Ok(false) };
+    let mut m: serde_json::Map<String, Value> = serde_json::from_str(&extra).unwrap_or_default();
+    let uses = m.get("uses").and_then(Value::as_u64).unwrap_or(0) + 1;
+    m.insert("uses".into(), uses.into());
+    m.insert("lastUsed".into(), at.into());
+    c.execute("UPDATE voice_learned SET extra = ?1 WHERE phrase = ?2", params![js(&m)?, phrase])?;
+    Ok(true)
+}
+
+// ---------- what was said (for commands Omnex makes by itself) ----------
+
+/// One thing said to voice control: what was heard, whether a command ran, and what it did.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[serde(default)]
+pub struct Heard {
+    pub at: i64,
+    pub heard: String,
+    pub ok: bool,
+    pub plan: Vec<String>,
+}
+
+/// How long what was said is kept (on this computer only).
+pub const HISTORY_DAYS: i64 = 90;
+
+pub fn history_add(c: &Connection, h: &Heard) -> AppResult<()> {
+    let heard: String = h.heard.chars().take(300).collect();
+    let plan: Vec<String> = h.plan.iter().take(20).map(|p| p.chars().take(200).collect()).collect();
+    c.execute("INSERT INTO voice_history (at, heard, ok, plan) VALUES (?1, ?2, ?3, ?4)", params![h.at, heard, h.ok as i64, js(&plan)?])?;
+    c.execute("DELETE FROM voice_history WHERE at < ?1", [h.at - HISTORY_DAYS * 86_400_000])?;
+    Ok(())
+}
+
+/// What was said since `since` (ms), oldest first.
+pub fn history_since(c: &Connection, since: i64) -> AppResult<Vec<Heard>> {
+    let mut st = c.prepare("SELECT at, heard, ok, plan FROM voice_history WHERE at >= ?1 ORDER BY at, id")?;
+    let rows = st
+        .query_map([since], |r| Ok(Heard { at: r.get(0)?, heard: r.get(1)?, ok: r.get::<_, i64>(2)? != 0, plan: serde_json::from_str(&r.get::<_, String>(3)?).unwrap_or_default() }))?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
 }
 
 /// (all, switched on)

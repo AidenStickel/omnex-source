@@ -7,7 +7,7 @@ import { api } from "../../lib/api";
 import { decodePrefs, VOICE_PREFS_CHANGED, type VoicePrefs } from "../../lib/voice/engines";
 import { emptyStore, type LearnedStore } from "../../lib/voice/learned";
 import { parseMacros, type Macro } from "../../lib/voice/smart";
-import { builtInRows, kindCounts, mineRows, omnexRows, suggestedRows, type CommandRow, type ServiceInfo, type Suggestion } from "../../lib/voicePage";
+import { builtInRows, kindCounts, learnedRows, mineRows, suggestedRows, type CommandRow, type ServiceInfo, type Suggestion } from "../../lib/voicePage";
 import { describeOmnexMade, loadOmnexMade, loadSuggestions } from "./adapters";
 
 const SERVICE_EVERY_MS = 15000;
@@ -66,7 +66,7 @@ export function useVoiceData(): VoiceData {
   }, []);
 
   const builtIn = useMemo(builtInRows, []);
-  const rows = useMemo(() => [...builtIn, ...mineRows(macros), ...omnexRows(store, describeOmnexMade(store)), ...suggestedRows(suggestions)], [builtIn, macros, store, suggestions]);
+  const rows = useMemo(() => [...builtIn, ...mineRows(macros), ...learnedRows(store, describeOmnexMade(store)), ...suggestedRows(suggestions)], [builtIn, macros, store, suggestions]);
   const counts = useMemo(() => kindCounts(rows), [rows]);
   return { prefs, macros, store, suggestions, rows, counts, services, reload, setStore };
 }

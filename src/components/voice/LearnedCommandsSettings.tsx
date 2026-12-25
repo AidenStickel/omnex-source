@@ -1,20 +1,26 @@
-// Settings → Voice control: the commands Omnex made for this computer (any number: search, switch the shown
-// ones on or off, remove, export and import as a JSON file), the code folders to scan and the never-scan list.
-import { useEffect, useMemo, useState } from "react";
+// Settings → Voice control: every voice command made for this computer (by the scan, by you, by Omnex), any
+// number of them: groups, search, switch, remove, test, export and import as a JSON file; making your own
+// command; Omnex making commands by itself; the code folders to scan and the never-scan list.
+// Self-contained so the Voice page can host it later.
+import { lazy, Suspense, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { api, errorText } from "../../lib/api";
-import { askYes } from "../../lib/ask";
 import { VOICE_PREFS_CHANGED } from "../../lib/voice/engines";
-import { describeLearnedStep, linesOf, parseScanPrefs, SCAN_KEY, VOICE_UPDATE_COMMANDS, type LearnedStore } from "../../lib/voice/learned";
-import { exportLearned, importLearned, loadLearned, removeLearnedMany, setLearnedOnMany } from "../../lib/voice/learnedDb";
-import { VirtualRows } from "./VirtualRows";
+import { linesOf, parseScanPrefs, SCAN_KEY, VOICE_UPDATE_COMMANDS, type LearnedCommand, type LearnedStore } from "../../lib/voice/learned";
+import { exportLearned, importLearned, loadLearned } from "../../lib/voice/learnedDb";
+import { parseMacros, type Macro } from "../../lib/voice/smart";
+import { AutoCommandsSettings } from "./AutoCommandsSettings";
+import { CommandsList } from "./CommandsList";
+
+const CustomCommandEditor = lazy(() => import("./CustomCommandEditor").then((m) => ({ default: m.CustomCommandEditor })));
 
 export function LearnedCommandsSettings() {
   const [store, setStore] = useState<LearnedStore | null>(null);
+  const [macros, setMacros] = useState<Macro[]>([]);
   const [roots, setRoots] = useState("");
   const [exclude, setExclude] = useState("");
   const [found, setFound] = useState<string[]>([]);
-  const [q, setQ] = useState("");
+  const [editing, setEditing] = useState<LearnedCommand | "new" | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const load = () => {
@@ -25,6 +31,7 @@ export function LearnedCommandsSettings() {
         const p = parseScanPrefs(raw[SCAN_KEY]);
         setRoots(p.roots.join("\n"));
         setExclude(p.exclude.join("\n"));
+        setMacros(parseMacros(raw["device.voice.macros"]));
       })
       .catch(() => {});
   };
@@ -34,26 +41,9 @@ export function LearnedCommandsSettings() {
     window.addEventListener(VOICE_PREFS_CHANGED, load);
     return () => window.removeEventListener(VOICE_PREFS_CHANGED, load);
   }, []);
-  const shown = useMemo(() => {
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!store) return [];
-    return words.length ? store.commands.filter((c) => words.every((w) => `${c.phrase} ${c.steps.map((s) => describeLearnedStep(s, store.targets)).join(" ")}`.toLowerCase().includes(w))) : store.commands;
-  }, [store, q]);
   if (!store) return err ? <p className="small tone-warn">{err}</p> : null;
 
   const onCount = store.commands.filter((c) => c.on).length;
-  const changed = () => window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
-  const setOn = async (phrases: string[], on: boolean) => {
-    const set = new Set(phrases);
-    setStore({ ...store, commands: store.commands.map((c) => (set.has(c.phrase) ? { ...c, on } : c)) });
-    await setLearnedOnMany(phrases, on).then(changed).catch((e) => setErr(errorText(e)));
-  };
-  const remove = async (phrases: string[]) => {
-    if (phrases.length > 1 && !(await askYes(`Remove the ${phrases.length} commands shown? This can't be undone (a new scan can suggest them again).`))) return;
-    const set = new Set(phrases);
-    setStore({ ...store, commands: store.commands.filter((c) => !set.has(c.phrase)) });
-    await removeLearnedMany(phrases).then(changed).catch((e) => setErr(errorText(e)));
-  };
   const doExport = async () => {
     setErr(null);
     try {
@@ -70,59 +60,34 @@ export function LearnedCommandsSettings() {
       if (!r) return;
       setStore(r.store);
       setMsg(r.added ? `Added ${r.added} command${r.added === 1 ? "" : "s"}, switched off. Turn on the ones you want.` : "Nothing new in that file.");
-      if (r.added) changed();
+      if (r.added) window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
     } catch (e) {
       setErr(errorText(e));
     }
   };
   const savePrefs = () => void api.settingsSet(SCAN_KEY, JSON.stringify({ roots: linesOf(roots), exclude: linesOf(exclude) })).catch((e) => setErr(errorText(e)));
-  const phrases = shown.map((c) => c.phrase);
 
   return (
     <>
-      <h4>Commands Omnex made for this computer</h4>
+      <h4>Voice commands for this computer</h4>
       <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <button className="btn btn-sm btn-primary" onClick={() => setEditing("new")}>New command</button>
         <button className="btn btn-sm" onClick={() => window.dispatchEvent(new CustomEvent(VOICE_UPDATE_COMMANDS))}>Update voice commands</button>
         <button className="btn btn-sm" disabled={!store.commands.length} onClick={() => void doExport()}>Export</button>
         <button className="btn btn-sm" onClick={() => void doImport()}>Import</button>
-        <span className="muted small">Or say or type “update voice commands”. Free and private: plain code plus your local AI.</span>
+        <span className="muted small">Or say “update voice commands”. Free and private: plain code plus your home AI. This PC only.</span>
       </div>
       <p className="small">
         <strong>{store.commands.length.toLocaleString()}</strong> command{store.commands.length === 1 ? "" : "s"} · {onCount.toLocaleString()} on · no limit
       </p>
-      {store.commands.length ? (
-        <>
-          <div className="row" style={{ gap: 6, alignItems: "center", flexWrap: "wrap" }}>
-            <input className="input" style={{ flex: "1 1 180px" }} placeholder="Search your commands…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search learned commands" />
-            <span className="muted small">{shown.length.toLocaleString()} shown</span>
-            <button className="btn btn-sm" disabled={!shown.length} onClick={() => void setOn(phrases, true)}>Turn shown on</button>
-            <button className="btn btn-sm" disabled={!shown.length} onClick={() => void setOn(phrases, false)}>Turn shown off</button>
-            <button className="btn btn-sm" disabled={!shown.length} onClick={() => void remove(phrases)}>Remove shown</button>
-          </div>
-          <VirtualRows
-            count={shown.length}
-            rowHeight={30}
-            height={300}
-            label="Learned voice commands"
-            render={(i) => {
-              const c = shown[i];
-              const what = c.steps.map((s) => describeLearnedStep(s, store.targets)).join(", then ");
-              return (
-                <div className="row small" role="listitem" style={{ gap: 8, alignItems: "center", height: "100%" }}>
-                  <label style={{ whiteSpace: "nowrap" }}>
-                    <input type="checkbox" checked={c.on} onChange={(e) => void setOn([c.phrase], e.target.checked)} /> “{c.phrase}”
-                  </label>
-                  <span className="muted grow" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={what}>→ {what}</span>
-                  <button className="link-btn" onClick={() => void remove([c.phrase])}>Remove</button>
-                </div>
-              );
-            }}
-          />
-        </>
-      ) : (
-        <p className="muted small">None yet.</p>
+      {editing && (
+        <Suspense fallback={<p className="muted small">Loading…</p>}>
+          <CustomCommandEditor store={store} macros={macros} editing={editing === "new" ? null : editing} onSaved={(s) => { setStore(s); setMsg("Saved."); }} onClose={() => setEditing(null)} />
+        </Suspense>
       )}
+      {store.commands.length ? <CommandsList store={store} setStore={setStore} onEdit={(c) => setEditing(c)} /> : <p className="muted small">None yet. Press “New command”, or “Update voice commands” to find your apps and projects.</p>}
       {msg && <p className="small">{msg}</p>}
+      <AutoCommandsSettings />
       <details>
         <summary className="small">What to scan</summary>
         <label className="small">

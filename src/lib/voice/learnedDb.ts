@@ -53,7 +53,7 @@ export const discardPending = (job: boolean) => invoke<void>("voice_scan_discard
 
 // ---------- the AI job ----------
 
-export const scanNow = (known: string[], more: boolean) => invoke<ScanReport>("voice_commands_scan", { known, useAi: true, more });
+export const scanNow = (known: string[], more: boolean, useAi = true) => invoke<ScanReport>("voice_commands_scan", { known, useAi, more });
 export const jobStatus = () => invoke<ScanJob | null>("voice_scan_job_status");
 export const jobControl = (action: "pause" | "resume" | "stop") => invoke<ScanJob | null>("voice_scan_job_control", { action });
 export const jobResults = () => invoke<Candidate[]>("voice_scan_job_results");

@@ -6,6 +6,7 @@
 // (learnedIndex.ts). Tests: tests/ui/voiceLearned.test.mjs, voiceLearnedIndex.test.mjs.
 import { describeStep, matchCommand, type ArgValue, type Step } from "./commands.ts";
 import type { Macro } from "./smart.ts";
+import { checkCustomStep, cleanTemplate, EVENTS, fillSteps, hasSlots, matchTemplate, MAX_CUSTOM_STEPS, slotsOf, type Origin, type Schedule } from "./custom.ts";
 import { buildIndex, lookup, squash, type LearnedIndex } from "./learnedIndex.ts";
 import { normalize, similarity } from "./text.ts";
 
@@ -78,6 +79,22 @@ export interface LearnedCommand {
   targets: string[];
   source: string;
   on: boolean;
+  /** Who made it: the scan (default), the owner ("mine") or Omnex by itself ("auto"); see custom.ts. */
+  origin?: Origin;
+  /** Other ways to say it. */
+  alts?: string[];
+  /** A keyboard shortcut that runs it ("ctrl+alt+g"). */
+  hotkey?: string;
+  schedule?: Schedule | null;
+  /** An event that runs it (custom.ts EVENTS). */
+  event?: string;
+  /** Made by Omnex and waiting for the owner's OK. */
+  status?: "suggested";
+  /** Why Omnex made it, or why it was switched off. */
+  note?: string;
+  uses?: number;
+  lastUsed?: number;
+  made?: number;
 }
 
 export interface LearnedStore {
@@ -144,7 +161,28 @@ export function checkStep(raw: unknown, targets: Record<string, ScanTarget>): St
   return { action: raw.action, args };
 }
 
-/** The saved list (device.voice.learned), checked: anything malformed or not allowed is left out. */
+/** The owner's and Omnex's own details of a command, checked. */
+function customFields(c: Record<string, unknown>): Partial<LearnedCommand> {
+  const out: Partial<LearnedCommand> = {};
+  if (c.origin === "mine" || c.origin === "auto") out.origin = c.origin;
+  if (Array.isArray(c.alts)) {
+    const alts = [...new Set(c.alts.map((a) => cleanPhrase(str(a))).filter(Boolean))].slice(0, 20);
+    if (alts.length) out.alts = alts;
+  }
+  if (typeof c.hotkey === "string" && c.hotkey.trim() && c.hotkey.length <= 40) out.hotkey = c.hotkey.trim();
+  const sc = c.schedule as Schedule | undefined;
+  if (isObj(sc) && Array.isArray(sc.days) && typeof sc.time === "string" && /^\d{2}:\d{2}$/.test(sc.time)) {
+    const days = [...new Set(sc.days.filter((d): d is number => Number.isInteger(d) && d >= 0 && d <= 6))];
+    if (days.length) out.schedule = { days, time: sc.time };
+  }
+  if (typeof c.event === "string" && EVENTS.some((e) => e.id === c.event)) out.event = c.event;
+  if (c.status === "suggested") out.status = "suggested";
+  if (typeof c.note === "string" && c.note.trim()) out.note = c.note.trim().slice(0, 300);
+  for (const k of ["uses", "lastUsed", "made"] as const) if (typeof c[k] === "number" && Number.isFinite(c[k])) out[k] = c[k] as number;
+  return out;
+}
+
+/** The saved list, checked: anything malformed or not allowed is left out. */
 export function parseLearned(raw: string | undefined | null): LearnedStore {
   let v: unknown;
   try {
@@ -164,9 +202,11 @@ export function parseLearned(raw: string | undefined | null): LearnedStore {
   const seen = new Set<string>();
   for (const c of Array.isArray(v.commands) ? v.commands : []) {
     if (!isObj(c)) continue;
-    const phrase = cleanPhrase(str(c.phrase));
-    if (!phrase || seen.has(phrase) || !Array.isArray(c.steps) || !c.steps.length || c.steps.length > MAX_STEPS) continue;
-    const steps = c.steps.map((s) => checkStep(s, targets));
+    const custom = c.origin === "mine" || c.origin === "auto";
+    const phrase = custom ? cleanTemplate(str(c.phrase)) : cleanPhrase(str(c.phrase));
+    if (!phrase || seen.has(phrase) || !Array.isArray(c.steps) || !c.steps.length || c.steps.length > (custom ? MAX_CUSTOM_STEPS : MAX_STEPS)) continue;
+    const slots = new Set(slotsOf(phrase).map((x) => x.name));
+    const steps = c.steps.map((s) => (custom && !(isObj(s) && s.action === "open_target") ? checkCustomStep(s, slots) : checkStep(s, targets)));
     if (steps.some((s) => !s)) continue;
     seen.add(phrase);
     commands.push({
@@ -176,6 +216,7 @@ export function parseLearned(raw: string | undefined | null): LearnedStore {
       targets: Array.isArray(c.targets) ? c.targets.filter((x): x is string => typeof x === "string") : [],
       source: str(c.source) || "plain",
       on: c.on === true,
+      ...customFields(c),
     });
   }
   return { v: 1, commands, targets, scannedAt: typeof v.scannedAt === "number" ? v.scannedAt : 0 };
@@ -335,16 +376,31 @@ export function mergeImported(store: LearnedStore, imported: LearnedStore): { st
 const SHORT_LEN = 8;
 const LONG_NEED = 0.85;
 
-const indexes = new WeakMap<LearnedStore, { idx: LearnedIndex; on: LearnedCommand[] }>();
+interface Built { idx: LearnedIndex; owner: LearnedCommand[]; templates: LearnedCommand[] }
+const indexes = new WeakMap<LearnedStore, Built>();
 
-function indexOf(store: LearnedStore) {
+/** Every switched-on phrase (commands in order, then their other phrasings), and the phrases with blanks. */
+function indexOf(store: LearnedStore): Built {
   let x = indexes.get(store);
   if (!x) {
     const on = store.commands.filter((c) => c.on);
-    x = { idx: buildIndex(on.map((c) => c.phrase), SHORT_LEN, LONG_NEED), on };
+    const plain = on.filter((c) => !hasSlots(c.phrase));
+    const phrases = plain.map((c) => c.phrase);
+    const owner = [...plain];
+    for (const c of on) for (const a of c.alts ?? []) {
+      phrases.push(a);
+      owner.push(c);
+    }
+    x = { idx: buildIndex(phrases, SHORT_LEN, LONG_NEED), owner, templates: on.filter((c) => hasSlots(c.phrase)) };
     indexes.set(store, x);
   }
   return x;
+}
+
+let usedHook: ((phrase: string) => void) | null = null;
+/** Called with a command's phrase each time it matches what was said (Settings shows times used). */
+export function onLearnedUsed(f: ((phrase: string) => void) | null) {
+  usedHook = f;
 }
 
 const result = (c: LearnedCommand) => ({ phrase: c.phrase, steps: c.steps.map((s) => ({ action: s.action, args: { ...s.args } })) });
@@ -353,9 +409,20 @@ const result = (c: LearnedCommand) => ({ phrase: c.phrase, steps: c.steps.map((s
 export function matchLearned(said: string, store: LearnedStore): { phrase: string; steps: Step[] } | null {
   const n = normalize(said);
   if (!n) return null;
-  const { idx, on } = indexOf(store);
+  const { idx, owner, templates } = indexOf(store);
   const i = lookup(idx, n);
-  return i < 0 ? null : result(on[i]);
+  let hit: { phrase: string; steps: Step[] } | null = i < 0 ? null : result(owner[i]);
+  if (!hit) {
+    for (const c of templates) {
+      const values = matchTemplate(n, c.phrase);
+      if (values) {
+        hit = { phrase: c.phrase, steps: fillSteps(c.steps, values) };
+        break;
+      }
+    }
+  }
+  if (hit) usedHook?.(hit.phrase);
+  return hit;
 }
 
 /** The same answer by checking every phrase (for tests: the index must agree with it). */

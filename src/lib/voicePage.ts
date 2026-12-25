@@ -4,6 +4,7 @@
 // This file is the plain logic (no React, no Tauri): tests in tests/ui/voicePage.test.mjs.
 import { ACTIONS } from "./voice/commands.ts";
 import { catalogHelp } from "./voice/catalog.ts";
+import { EVENTS, groupsOf, scheduleText } from "./voice/custom.ts";
 import type { LearnedStore } from "./voice/learned.ts";
 import type { Macro } from "./voice/smart.ts";
 
@@ -55,6 +56,13 @@ export interface CommandRow {
   canToggle: boolean;
   /** Why Omnex suggested it (suggested only). */
   why?: string;
+  /** Times used and when last (commands made for this computer). */
+  used?: number;
+  last?: number;
+  /** Other phrasings, shortcut, schedule ("+2 phrasings · ctrl+alt+y · Mon 9:00"). */
+  extra?: string;
+  /** Your own and Omnex's commands open in the editor. */
+  editable?: boolean;
 }
 
 /** The groups in the left list, in this order; any other group follows. */
@@ -92,8 +100,16 @@ export function mineRows(macros: Macro[]): CommandRow[] {
   return macros.map((m) => ({ key: `m:${m.phrase}`, say: m.phrase, does: m.commands.join(", then "), group: "Routines", kind: "mine", on: true, canToggle: false }));
 }
 
-export function omnexRows(store: LearnedStore, describe: (c: LearnedStore["commands"][number]) => string): CommandRow[] {
-  return store.commands.map((c) => ({ key: `l:${c.phrase}`, say: c.phrase, does: describe(c), group: LEARNED_GROUP[c.kind] ?? "Omnex", kind: "omnex", on: c.on, canToggle: true }));
+/** Commands made for this computer: by you ("mine"), by Omnex by itself or by the scan. Omnex's waiting ones are suggested. */
+export function learnedRows(store: LearnedStore, describe: (c: LearnedStore["commands"][number]) => string): CommandRow[] {
+  return store.commands.map((c) => {
+    const kind: Kind = c.status === "suggested" ? "suggested" : c.origin === "mine" ? "mine" : "omnex";
+    const extra = [c.alts?.length ? `+${c.alts.length} phrasing${c.alts.length === 1 ? "" : "s"}` : "", c.hotkey ?? "", scheduleText(c.schedule), c.event ? (EVENTS.find((e) => e.id === c.event)?.label ?? c.event) : ""].filter(Boolean).join(" · ");
+    return {
+      key: `l:${c.phrase}`, say: c.phrase, does: describe(c), group: groupsOf(c).find((g) => !g.startsWith("Made by")) ?? "Routines", kind, on: c.on, canToggle: kind !== "suggested",
+      why: c.note ?? (kind === "suggested" ? "Omnex made it" : undefined), used: c.uses, last: c.lastUsed, extra: extra || undefined, editable: c.origin === "mine" || c.origin === "auto",
+    };
+  });
 }
 
 export interface Suggestion { key: string; say: string; does: string; why: string; kind?: string }
