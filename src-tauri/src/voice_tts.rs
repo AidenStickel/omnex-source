@@ -608,6 +608,7 @@ async fn download_to(url: &'static str, to: PathBuf, total: u64, on: &(dyn Fn(Pr
     let mut stream = r.bytes_stream();
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|e| format!("The download stopped: {e}"))?;
+        crate::dltrack::add(chunk.len() as u64).await?;
         got += chunk.len() as u64;
         if got > total + 1024 {
             return Err("The download is bigger than the official file.".into());
@@ -625,7 +626,9 @@ async fn download_to(url: &'static str, to: PathBuf, total: u64, on: &(dyn Fn(Pr
 /// The Installs dialog's install for the natural voice files (called from installs_install).
 pub async fn install_bundle(app: &AppHandle, b: &'static Bundle, base: &Path, on_progress: &Channel<Progress>) -> AppResult<PathBuf> {
     let folder = crate::installs::place::join_folder(base, b.folder);
+    crate::dltrack::dest(&folder);
     let send = |p: Progress| {
+        crate::dltrack::stage(&p.stage, &p.line);
         let _ = on_progress.send(p);
     };
     let total = b.file.size;

@@ -556,10 +556,12 @@ async fn fetch_to(url: &'static str, part: PathBuf, have: u64, total: u64, on: &
     }
     let mut f = tokio::fs::OpenOptions::new().create(true).write(true).append(resumed).truncate(!resumed).open(&part).await.map_err(|e| e.to_string())?;
     let mut got = if resumed { have } else { 0 };
+    crate::dltrack::skip(got);
     let mut last = got;
     let mut stream = r.bytes_stream();
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|e| format!("The download stopped: {e}. Press Install again to resume."))?;
+        crate::dltrack::add(chunk.len() as u64).await?;
         got += chunk.len() as u64;
         if got > total {
             drop(f);
@@ -732,7 +734,9 @@ pub(crate) async fn install(app: &AppHandle, i: &'static Item, base: &Path, on_p
         return Err(AppError::Invalid("This download is the Windows build. On a Mac, install it with Homebrew.".into()));
     }
     let dest = target(base, i);
+    crate::dltrack::dest(&dest);
     let send = |p: Progress| {
+        crate::dltrack::stage(&p.stage, &p.line);
         let _ = on_progress.send(p);
     };
     let files = install_with(

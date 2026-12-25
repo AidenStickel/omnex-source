@@ -558,11 +558,11 @@ pub async fn wizard_download(app: AppHandle, model: String, folder: Option<Strin
         && let Some(i) = engine_item()
     {
         let _ = on_progress.send(Progress { stage: "start".into(), pct: Some(0.0), line: "Getting llama.cpp, the engine that runs the model…".into() });
-        crate::installs::downloads::install(&app, i, &folder, &on_progress).await?;
+        crate::dltrack::track(crate::dltrack::sources::wizard(&model, &folder, i, "llama.cpp engine"), crate::installs::downloads::install(&app, i, &folder, &on_progress)).await?;
     }
     if have == 0 {
         let _ = on_progress.send(Progress { stage: "start".into(), pct: Some(0.0), line: format!("Downloading {} ({})…", m.name, gb(m.bytes())) });
-        crate::installs::downloads::install(&app, &m.item, &folder, &on_progress).await?;
+        crate::dltrack::track(crate::dltrack::sources::wizard(&model, &folder, &m.item, m.name), crate::installs::downloads::install(&app, &m.item, &folder, &on_progress)).await?;
     } else {
         let _ = on_progress.send(Progress { stage: "done".into(), pct: Some(100.0), line: format!("{} is already downloaded.", m.name) });
     }

@@ -235,6 +235,9 @@ fn update(id: &str, status: &str, completed: u64, total: u64, detail: &str) {
         if job.view.status == "cancelled" {
             return;
         }
+        if completed > 0 || total > 0 {
+            crate::dltrack::absolute(completed, total);
+        }
         job.view.status = status.into();
         job.view.completed = completed;
         job.view.total = total;
@@ -366,12 +369,12 @@ pub fn local_download_start(app: tauri::AppHandle, provider: String, model: Stri
         },
     );
     let task_id = id.clone();
+    let spec = crate::dltrack::sources::runtime(&provider, &model);
     let task = tauri::async_runtime::spawn(async move {
-        let result = tokio::time::timeout(Duration::from_secs(12 * 3600), download(&task_id, &provider, &ep, &model)).await;
-        match result {
-            Ok(Ok(())) => {}
-            Ok(Err(e)) => update(&task_id, "failed", 0, 0, &e.to_string()),
-            Err(_) => update(&task_id, "failed", 0, 0, "Download timed out after 12 hours."),
+        let run = async { tokio::time::timeout(Duration::from_secs(12 * 3600), download(&task_id, &provider, &ep, &model)).await.unwrap_or_else(|_| Err(err("Download timed out after 12 hours."))) };
+        if let Err(e) = crate::dltrack::track(spec, run).await {
+            let e = e.to_string();
+            update(&task_id, if e == crate::dltrack::STOPPED_TEXT { "cancelled" } else { "failed" }, 0, 0, &e);
         }
     });
     jobs.get_mut(&id).unwrap().abort = Some(task.inner().abort_handle());
