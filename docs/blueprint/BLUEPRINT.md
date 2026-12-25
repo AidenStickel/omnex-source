@@ -1673,7 +1673,7 @@ Tick each box in the `.md` file when Done when is true.
 
 **Release 5.13: Home AI at full strength**
 
-- [ ] 1. **N174** Real local requests (S, PATCH 0001)
+- [x] 1. **N174** Real local requests (S, PATCH 0001)
 - [ ] 2. **N175** Home engine manager (M, SPEC)
 - [ ] 3. **N176** Three modes: Code, Images, Game (M, SPEC)
 - [ ] 4. **N177** Graphics card monitor for every brand (S, SPEC)
@@ -1682,13 +1682,13 @@ Tick each box in the `.md` file when Done when is true.
 
 **Release 5.14: Create, prove and learn**
 
-- [ ] 7. **N180** ComfyUI pictures (S, PATCH 0001)
+- [x] 7. **N180** ComfyUI pictures (S, PATCH 0001)
 - [ ] 8. **N181** Code with the home AI (S, WORKS TODAY by hand)
 - [ ] 9. **N182** Any coding agent (ACP) (L, SPEC)
 - [ ] 10. **N183** Proof before done (M, STARTER in kit)
 - [ ] 11. **N184** Plan in the cloud, build at home (M, SPEC)
 - [ ] 12. **N185** Router that learns from results (M, SPEC)
-- [ ] 13. **N186** Library page (M, PATCH 0003)
+- [x] 13. **N186** Library page (M, PATCH 0003)
 - [ ] 14. **N187** Your AI reads the library (M, SPEC)
 - [ ] 15. **N188** Learn button (M, PATCH 0004, first version)
 - [ ] 16. **N189** Learn from my browsing (M, SPEC)
