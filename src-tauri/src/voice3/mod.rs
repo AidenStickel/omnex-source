@@ -6,12 +6,14 @@
 //! - `stream`: live partial words from the streaming Nemotron model (sherpa-onnx online server).
 //! - `context`: what is happening on the PC (media playing or paused, the app in front, what's open) for the
 //!   meaning ladder.
+//! - `embed`: phrase vectors from the embedding model in LM Studio, for meaning-match.
 //! - `windows`: closing apps gracefully (several windows, unsaved work), what's open, PC status, the latest
 //!   download, finding a file, snapping windows, what's playing, playing music. Never kills a program.
 //! - A small per-device store (voice3/<kind>.json in the Omnex data folder, never synced) for what voice
 //!   control learns: corrections, phrasings, the mistake log, facts, favorites, timers.
 
 pub mod context;
+pub mod embed;
 pub mod hearing;
 pub mod stream;
 pub mod windows;
@@ -26,7 +28,8 @@ use tauri::{AppHandle, Manager};
 use crate::error::{AppError, AppResult};
 
 /// What may be kept, and how big each file may get.
-pub const KINDS: &[&str] = &["brain", "scorecard", "voicetest"];
+/// "meanings": the meaning-match index (int8 vectors); "brainmodel": the owner's own small model.
+pub const KINDS: &[&str] = &["brain", "scorecard", "voicetest", "meanings", "brainmodel"];
 pub const MAX_STORE: usize = 4 * 1024 * 1024;
 
 pub fn data_dir(app: &AppHandle) -> AppResult<PathBuf> {
