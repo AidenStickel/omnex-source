@@ -1,5 +1,6 @@
 // Voice page sheets for setting voice control up: Create (the custom-command editor, the scanner, every
 // command and self-creating), Listening, Voices and Settings. The voice settings card is shown in parts.
+import { QuietHours } from "./extras/QuietHours";
 import { lazy, Suspense } from "react";
 import { NAVIGATE } from "../../lib/api";
 import { openServer } from "../../lib/server";
@@ -89,6 +90,7 @@ export function SettingsSheet() {
         {READY.voiceControl3 && <VoiceControl3 parts={["ask"]} />}
       </div>
       <div className="vp-stack">
+        <QuietHours />
         <VoiceControlSettings parts={["privacy"]} />
         <div className="card">
           <h4>Devices</h4>

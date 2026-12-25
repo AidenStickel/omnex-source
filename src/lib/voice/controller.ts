@@ -20,6 +20,7 @@ import { fillSlot, isEcho, macroFrom, parseMacros, remember, type Macro, type Vo
 import { cleanTranscript, normalize } from "./text";
 import { formatTimes, Timings, type StageTimes } from "./timing";
 import { logFail, logOk, noteClip, speakStart } from "./v3/turnLog";
+import { quietNow } from "./v3/quiet";
 import { homeModel } from "./homeAi";
 import { appNames, hearText, hearingVocab } from "./v3/backend";
 import { BrainStore } from "./v3/brainStore";
@@ -1175,7 +1176,7 @@ export class VoiceController {
    *  Talking over it stops it (barge-in); its own voice never wakes it. */
   async speak(text: string, long = false, tone?: string): Promise<void> {
     let t = speakableText(text, long ? 4000 : 600);
-    if (!t || this.engines.speaking === "off" || !this.prefs.enabled) return;
+    if (!t || this.engines.speaking === "off" || !this.prefs.enabled || quietNow()) return;
     speakStart();
     // A slow main voice (Orpheus, Chatterbox) reads answers; quick replies stay on Kokoro when that's on.
     const mode = replyEngine({ speaking: this.engines.speaking, long, fastQuick: this.prefs.fastQuick, naturalReady: !!this.env.naturalVoice });

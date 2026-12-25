@@ -21,9 +21,12 @@ import { applyLadderSettings } from "../lib/voice/v3/ladderPrefs";
 import { WrongMark } from "./voice/WrongMark";
 import { dueRecap } from "../lib/voice/v3/proof";
 import { BRAIN_CHANGED } from "../lib/voice/v3/brainStore";
+import { notifications } from "../lib/notify";
 
 /** The quick model switcher (loaded when the panel opens). */
 const ModelQuickSwitch = lazy(() => import("./voice/ModelQuickSwitch"));
+/** Live view, Repeat, Teach this, Mute, warnings and tips (voice extras; loaded when the panel opens). */
+const PanelExtras = lazy(() => import("./voice/PanelExtras"));
 
 export interface VoiceStatus {
   offline: boolean;
@@ -94,6 +97,8 @@ export function VoiceControl(props: { page: string }) {
   const [prefs, setPrefs] = useState<VoicePrefs | null>(null);
   const [status, setStatus] = useState<VoiceStatus | null>(null);
   const [typed, setTyped] = useState("");
+  // Push-to-talk: hold the mic button to talk, let go to send (a short click still listens as before).
+  const held = useRef(0);
   ctl.host = { page: props.page, settings, setSetting: set };
 
   useEffect(() => ctl.subscribe(setUi), [ctl]);
@@ -152,10 +157,11 @@ export function VoiceControl(props: { page: string }) {
         seen = Math.max(...fresh.map((n) => n.at));
         setNews(`Learned: ${fresh.map((n) => n.text).join("; ")}.`);
       }
+      // The weekly recap goes to the Inbox only (voice extras, owner's answer 12).
       const r = dueRecap(b);
       if (r) {
         ctl.store.update((x) => ({ ...x, teach: { ...x.teach, recapAt: r.next } }));
-        setNews(r.text);
+        void notifications.add("info", "Voice control this week", r.text).catch(() => {});
       }
     };
     // "You asked for X 3 times; I drafted it": a note with a link to the Improve page (v3/propose.ts).
@@ -254,6 +260,7 @@ export function VoiceControl(props: { page: string }) {
     void ctl.handleTyped(t);
   };
   const hot = prefs?.hotkey ?? "";
+
   return (
     <div className="vc-root" data-voice-ui>
       {ui.micOn ? (
@@ -276,7 +283,7 @@ export function VoiceControl(props: { page: string }) {
               </button>
             )}
             {switchOn("micButton") && (
-              <button className="vc-fab" onClick={() => void ctl.listen()} title={`Voice control: click and speak a command (or press ${hot})`} aria-label="Speak a command">
+              <button className="vc-fab" onPointerDown={() => ((held.current = Date.now()), void ctl.listen())} onPointerUp={() => Date.now() - held.current > 400 && ctl.release()} onClick={(e) => e.detail === 0 && void ctl.listen()} title={`Voice control: click and speak, or hold to talk (or press ${hot})`} aria-label="Speak a command">
                 🎙
               </button>
             )}
@@ -327,6 +334,9 @@ export function VoiceControl(props: { page: string }) {
             </div>
           )}
           {ui.reply && <p className="vc-reply">{ui.reply}</p>}
+          <Suspense fallback={null}>
+            <PanelExtras ctl={ctl} ui={ui} />
+          </Suspense>
           {ui.ask && ui.ask.options.length > 0 && (
             <div className="row vc-ask" role="group" aria-label="Answers">
               {ui.ask.options.map((o) => (
