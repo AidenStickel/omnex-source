@@ -33,6 +33,10 @@ pub fn system_prompt(db: &Db, conversation_id: &str, kind: Kind) -> AppResult<Op
     if let Some(persona) = db.persona_for(conversation_id)? {
         parts.push(crate::personas::block(&persona));
     }
+    // N198: the project's tool kit (one per project).
+    if let Some(kit) = crate::kits::block_for(db, conversation_id)? {
+        parts.push(kit);
+    }
     if let Some(p) = &project
         && !p.instructions.trim().is_empty()
     {
