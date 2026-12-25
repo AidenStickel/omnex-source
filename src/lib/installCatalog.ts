@@ -314,15 +314,15 @@ const CATALOG: InstallInfo[] = [
     about: "sherpa-onnx (Apache-2.0) turns text into speech with neural voices, entirely on this PC: no account, no key, no cost. Omnex runs it for each reply and plays the result. About 34 MB to download.",
     unlocks: ["Natural-sounding replies in voice control", "Works offline"],
     steps: ["Click Get and choose a folder (for example on G:).", "Omnex downloads it from GitHub, checks its SHA-256 and unpacks it.", "Also get the Kokoro voices, in the same folder."],
-    page: { id: "settings", label: "Voice control settings" },
+    page: { id: "voicecontrol", label: "Voice page" },
   },
   {
     id: "voice-kokoro", name: "Natural voice: Kokoro voices", icon: "voice", level: "optional", category: "voice", kind: "model", forTool: "voice-runtime", recommendedRank: 31, free: true, openSource: true, needsAccount: false, costsMoney: false, platforms: ["windows", "mac"], sizeBytes: 349_886_476, license: "Apache-2.0",
     tagline: "28 natural English voices (US and British) for voice control. Best quality.",
     about: "Kokoro v1.0 (Apache-2.0), packaged for sherpa-onnx. The default voice is Heart (af_heart, US English). About 350 MB to download.",
-    unlocks: ["Voice control speaks with a natural voice", "Pick a voice and speed in Settings → General → Voice control"],
+    unlocks: ["Voice control speaks with a natural voice", "Pick a voice and speed on the Voice page → Voices"],
     steps: ["Get the sherpa-onnx runtime first.", "Click Get and choose the same folder.", "Omnex checks the file's SHA-256 and unpacks it."],
-    page: { id: "settings", label: "Voice control settings" },
+    page: { id: "voicecontrol", label: "Voice page" },
   },
   {
     id: "voice-kokoro-small", name: "Natural voice: Kokoro voices (smaller)", icon: "voice", level: "optional", category: "voice", kind: "model", forTool: "voice-runtime", recommendedRank: 32, free: true, openSource: true, needsAccount: false, costsMoney: false, platforms: ["windows", "mac"], sizeBytes: 132_353_410, license: "Apache-2.0",
@@ -330,7 +330,7 @@ const CATALOG: InstallInfo[] = [
     about: "Kokoro v1.0 int8 (Apache-2.0), packaged for sherpa-onnx. About 132 MB to download; quicker on older PCs.",
     unlocks: ["A lighter natural voice for voice control"],
     steps: ["Get the sherpa-onnx runtime first.", "Click Get and choose the same folder."],
-    page: { id: "settings", label: "Voice control settings" },
+    page: { id: "voicecontrol", label: "Voice page" },
   },
 
   // ---- Local voice generation: what the owner uses (owner, 2026-12-24). Omnex downloads these from the
@@ -342,7 +342,7 @@ const CATALOG: InstallInfo[] = [
     about: "The voice lab folder holds a start script for each voice server. Omnex shows which ones are answering, starts a server with its own script and stops only the servers it started. Ports: 8090 Orpheus model, 8091 Orpheus speech API, 8092 Chatterbox, 8094 voice-copy model, 8095 voice-copy API with a quality check (it uses whisper.cpp's server on 8081).",
     unlocks: ["Natural voices for voice control and Voice Studio (OpenAI-style speech API on this PC)", "Copying a voice from a short sample", "Start and stop the servers from Omnex"],
     steps: ["The voice lab is your own folder of scripts; nothing to download.", "Get llama.cpp, the Orpheus voices, SNAC and whisper.cpp first.", "Open this page and press Start on the server you want."],
-    page: { id: "settings", label: "Voice control settings" },
+    page: { id: "voicecontrol", label: "Voice page" },
     tip: "Omnex never stops a server it didn't start. Close those where you started them.",
   },
   {

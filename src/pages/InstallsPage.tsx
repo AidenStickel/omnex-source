@@ -12,6 +12,7 @@ import {
   SetupDock, Tile, Toasts,
 } from "../components/installs/LauncherParts";
 import { MoveDialog } from "../components/installs/MoveDialog";
+import { LauncherSheet } from "../components/launcher/Launcher";
 import { errorText, NAVIGATE } from "../lib/api";
 import { BUNDLES, getAction, INSTALLS } from "../lib/installCatalog";
 import { SERVER_INSTALLS, type PlaceInfo } from "../lib/installPlace";
@@ -25,6 +26,7 @@ import { openServer, type Progress, type ServerTab } from "../lib/server";
 import { INSTALLS_OPEN_KEY } from "../lib/voice/events";
 import { installActions, voiceLab, type InstallRecord } from "../lib/voiceLab";
 import "../connections.css";
+import "../launcher.css";
 import "../installs.css";
 
 /** Catalog items whose page is a Server tab. */
@@ -498,42 +500,36 @@ export function InstallsPage() {
       {!sheet && <DownloadsPill jobs={jobs} onOpen={() => dispatchView({ t: "overlay", o: "queue" })} />}
 
       {sheet && (
-        <div className="ins-sheet-wrap">
-          <div className="ins-sheet" role="dialog" aria-modal="true" aria-labelledby="ins-sheet-title">
-            <div className="ins-sheet-head">
-              <button className="btn" onClick={() => dispatchView({ t: "back" })}>← Back</button>
-              <kbd>Esc</kbd>
-              <span className="ins-ti big" aria-hidden>{TILES.find((t) => t.id === sheet)?.icon}</span>
-              <div className="ins-sheet-title">
-                <h2 id="ins-sheet-title">{tileTitle(sheet)}</h2>
-                <span className="muted small">{sheetSub}</span>
-              </div>
-              <span className="grow" />
-              {sheet !== "services" && (
-                <>
-                  <input ref={sheetSearchRef} type="search" className="input ins-sheet-search" aria-label={`Search ${tileTitle(sheet)}`} placeholder={`Search ${tileTitle(sheet)}`} value={sheetQ} onChange={(e) => setSheetQ(e.target.value)} />
-                  <button className={`chip ${sheetFree ? "on" : ""}`} aria-pressed={sheetFree} onClick={() => setSheetFree(!sheetFree)}>🛡 Open source only</button>
-                  <select className="input ins-size" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
-                    <option value="recommended">Recommended first</option>
-                    <option value="name">Name</option>
-                    <option value="size">Biggest first</option>
-                  </select>
-                </>
-              )}
-            </div>
-            <RunningBar
-              label={sheet === "voice" ? "voice server" : "service"}
-              services={sheetServices}
-              memory={memory}
-              stoppable={stoppable}
-              onStopAll={() => void stopAll(sheetServices)}
-              onOpenServices={sheet === "services" ? undefined : () => openTile("services")}
-            />
-            {alerts}
-            <div className="ins-sheet-body">{sheetBody}</div>
-            <DownloadsBar jobs={jobs} items={all} onOpen={() => dispatchView({ t: "overlay", o: "queue" })} onPause={pause} onResume={resume} onCancel={cancel} />
-          </div>
-        </div>
+        <LauncherSheet
+          id="ins-sheet-title"
+          icon={TILES.find((t) => t.id === sheet)?.icon}
+          title={tileTitle(sheet)}
+          sub={sheetSub}
+          onBack={() => dispatchView({ t: "back" })}
+          tools={sheet !== "services" && (
+            <>
+              <input ref={sheetSearchRef} type="search" className="input ins-sheet-search" aria-label={`Search ${tileTitle(sheet)}`} placeholder={`Search ${tileTitle(sheet)}`} value={sheetQ} onChange={(e) => setSheetQ(e.target.value)} />
+              <button className={`chip ${sheetFree ? "on" : ""}`} aria-pressed={sheetFree} onClick={() => setSheetFree(!sheetFree)}>🛡 Open source only</button>
+              <select className="input ins-size" aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+                <option value="recommended">Recommended first</option>
+                <option value="name">Name</option>
+                <option value="size">Biggest first</option>
+              </select>
+            </>
+          )}
+        >
+          <RunningBar
+            label={sheet === "voice" ? "voice server" : "service"}
+            services={sheetServices}
+            memory={memory}
+            stoppable={stoppable}
+            onStopAll={() => void stopAll(sheetServices)}
+            onOpenServices={sheet === "services" ? undefined : () => openTile("services")}
+          />
+          {alerts}
+          <div className="ins-sheet-body">{sheetBody}</div>
+          <DownloadsBar jobs={jobs} items={all} onOpen={() => dispatchView({ t: "overlay", o: "queue" })} onPause={pause} onResume={resume} onCancel={cancel} />
+        </LauncherSheet>
       )}
 
       {detailItem && (

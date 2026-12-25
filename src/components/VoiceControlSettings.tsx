@@ -1,5 +1,5 @@
-// Settings → General → Voice control: on/off, how listening starts, and a local or cloud engine for
-// hearing, understanding and speaking. Saved per computer (device.voice.*).
+// Voice control settings (the Voice page's Listening, Voices, Commands and Settings sheets): on/off, how
+// listening starts, and a local or cloud engine for hearing, understanding and speaking. Saved per computer (device.voice.*).
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { api, errorText, NAVIGATE } from "../lib/api";
@@ -31,7 +31,11 @@ import { ModelPicker } from "./ModelPicker";
 import { LearnedCommandsSettings } from "./VoiceCommandsReview";
 import type { VoiceStatus } from "./VoiceControl";
 
-export function VoiceControlSettings() {
+/** The Voice page shows the card in parts: one sheet each (no `parts` = the whole card). */
+export type VoiceCardPart = "listening" | "voices" | "commands" | "privacy";
+
+export function VoiceControlSettings(props: { parts?: VoiceCardPart[] } = {}) {
+  const show = (part: VoiceCardPart) => !props.parts || props.parts.includes(part);
   const { settings } = useSettings();
   const [p, setP] = useState<VoicePrefs | null>(null);
   const [st, setSt] = useState<VoiceStatus | null>(null);
@@ -129,6 +133,7 @@ export function VoiceControlSettings() {
 
   return (
     <div className="card" id="voice-control">
+      {show("listening") && (<>
       <h3>Voice control</h3>
       <p className="muted small">Control Omnex with your voice, like a Jarvis: open pages, start chats and ask questions, hear answers, switch AIs, take notes, run automations, and press any button on screen by its name. Off by default. These settings apply to this computer only.</p>
       <label className="row toggle">
@@ -171,7 +176,9 @@ export function VoiceControlSettings() {
       {p.understanding === "local" && <ModelPicker value={p.localModel} onChange={(v) => void save("localModel", v)} emptyLabel="The running local model (LM Studio first)" />}
       {radio("understanding", "cloud", "Cloud AI", "· costs money (uses your plan or API key) · blocked in offline mode")}
       {p.understanding === "cloud" && <ModelPicker value={p.cloudModel} onChange={(v) => void save("cloudModel", v)} emptyLabel="Pick a cloud AI" />}
+      </>)}
 
+      {show("voices") && (<>
       <h4>Speaking (replies)</h4>
       {radio("speaking", "natural", "Natural voice on this PC", nat ? (nat.ready ? `· free · found in ${nat.root}` : "· free · not set up yet") : "· free")}
       {p.speaking === "natural" && (
@@ -239,7 +246,9 @@ export function VoiceControlSettings() {
         </span>
       </label>
       <VoiceLibrary prefs={p} onUsed={(patch) => { setP({ ...p, ...patch }); if (patch.serverUrl) { setSrvUrl(patch.serverUrl); void checkServer(patch.serverUrl); } }} />
+      </>)}
 
+      {show("listening") && (<>
       <h4>Speed</h4>
       <label className="row toggle">
         <input type="checkbox" checked={p.followUp} onChange={(e) => void save("followUp", e.target.checked)} />
@@ -254,7 +263,9 @@ export function VoiceControlSettings() {
         </span>
       </label>
       <p className="muted small">Omnex acts as soon as it understands and talks while it already listens again. Talking over a short reply stops it. The voice panel shows how long each step took.</p>
+      </>)}
 
+      {show("commands") && (<>
       <h4>Your custom commands</h4>
       {macros.length ? (
         <ul className="small">
@@ -270,7 +281,9 @@ export function VoiceControlSettings() {
       )}
 
       <LearnedCommandsSettings />
+      </>)}
 
+      {show("privacy") && (<>
       <h4>Privacy</h4>
       <label className="row toggle">
         <input type="checkbox" checked={p.saveAudio} onChange={(e) => void save("saveAudio", e.target.checked)} />
@@ -279,10 +292,11 @@ export function VoiceControlSettings() {
         </span>
       </label>
       <p className="muted small">Offline mode makes every stage local. Risky actions (sending, deleting, publishing, spending, approving, security settings, Code agent instructions) always wait for a spoken or clicked “confirm”. Text read aloud is never taken as a command.</p>
+      </>)}
 
-      {p.enabled && eng.notes.map((n, i) => <p key={i} className="small tone-warn">{n}</p>)}
+      {show("listening") && p.enabled && eng.notes.map((n, i) => <p key={i} className="small tone-warn">{n}</p>)}
       {err && <p className="small tone-warn">{err}</p>}
-      <div className="row" style={{ gap: 8 }}>
+      {show("listening") && <div className="row" style={{ gap: 8 }}>
         <button className="btn btn-primary btn-sm" disabled={!p.enabled} onClick={() => window.dispatchEvent(new Event(VOICE_LISTEN))}>
           🎙 Test: listen now
         </button>
@@ -290,7 +304,7 @@ export function VoiceControlSettings() {
           Check again
         </button>
         <span className="muted small">{st ? `Speech server: ${st.localUrl}` : ""}</span>
-      </div>
+      </div>}
     </div>
   );
 }
