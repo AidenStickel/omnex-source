@@ -98,7 +98,8 @@ impl Db {
         // 5.6: phone snapshots (mobile.stats, mobile.pcStatus, mobile.models) and
         // autopilot plans are bigger than ordinary settings.
         // 5.12 (CORE-11): the OpenRouter price list (pricing.*) and Drive link lists (gdrive.links.*) too.
-        let big = ["mobile.", "autopilot.", "workflow.", "pricing.", "gdrive.links."];
+        // Overhaul: approved voice commands (device.voice.learned) hold every command and its app path.
+        let big = ["mobile.", "autopilot.", "workflow.", "pricing.", "gdrive.links.", "device.voice.learned"];
         let cap = if big.iter().any(|p| key.starts_with(p)) { 512 * 1024 } else { 16 * 1024 };
         if value.len() > cap {
             return Err(AppError::Invalid("Setting value is too large.".into()));

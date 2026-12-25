@@ -154,6 +154,18 @@ fn audit_prune_and_big_settings() {
     assert!(db.setting_set("ui.theme", &big).is_err(), "ordinary settings keep the 16 KB cap");
 }
 
+/// "Update voice commands": approving 177 learned commands (about 50 KB with their app
+/// paths) failed with "Setting value is too large." because the list is one setting.
+#[test]
+fn approved_voice_commands_fit_in_one_setting() {
+    let db = Db::open_in_memory().unwrap();
+    let one = r#"{"phrase":"open windows media player","on":true,"kind":"app","steps":[{"action":"open_target","target":"C:\\Program Files\\Windows Media Player\\wmplayer.exe","editor":null}],"source":"ai"},"#;
+    let list = format!("{{\"v\":1,\"commands\":[{}]}}", one.repeat(800).trim_end_matches(','));
+    assert!(list.len() > 100 * 1024, "800 commands is well over the old 16 KB cap");
+    assert!(db.setting_set("device.voice.learned", &list).is_ok(), "hundreds of approved commands save");
+    assert_eq!(db.setting_get("device.voice.learned").unwrap().as_deref(), Some(list.as_str()));
+    assert!(db.setting_set("device.voice.other", &"x".repeat(40 * 1024)).is_err(), "only the learned list gets the bigger cap");
+}
 /// CORE-10: leaving a temporary chat, or editing a message, also deletes the attachment files.
 #[test]
 fn removed_messages_take_their_attachment_files() {
