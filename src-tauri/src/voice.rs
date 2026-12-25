@@ -120,8 +120,8 @@ pub async fn voice_understand(app: AppHandle, model_key: String, engine: String,
         // Which engine and AI, never what was said.
         let _ = db.audit("voice.understand", &format!("{engine} {pid}"));
     }
-    let (answer, _) = crate::gateway::one_shot(&app, "", pid, model, &system, &text, false).await?;
-    Ok(answer)
+    // Thinking off and a short answer: a plan is a few lines of JSON, and local models answer in about a second.
+    crate::gateway::one_shot_fast(&app, pid, model, &system, &text, 300).await
 }
 
 /// Whether a cloud voice may speak: never offline, and only with its key.
@@ -193,6 +193,92 @@ pub async fn voice_speak(app: AppHandle, text: String, service: String) -> AppRe
         r.bytes().await.map_err(crate::elevenlabs::net)?
     };
     Ok(format!("data:audio/mpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)))
+}
+
+// ---------- local speech servers (Orpheus, Chatterbox: OpenAI-compatible /v1/audio/speech) ----------
+
+/// The server's base address, only on this computer: "http://127.0.0.1:8091/v1/audio/speech" -> "http://127.0.0.1:8091".
+pub fn server_base(url: &str) -> Result<String, String> {
+    let u = url.trim().trim_end_matches('/');
+    if !crate::providers::is_loopback(u) {
+        return Err("The speech server must run on this computer (localhost or 127.0.0.1).".into());
+    }
+    let parsed = reqwest::Url::parse(u).map_err(|_| "That isn't a server address.")?;
+    if parsed.scheme() != "http" && parsed.scheme() != "https" {
+        return Err("Use an http address, like http://127.0.0.1:8091.".into());
+    }
+    let base = u.split("/v1/").next().unwrap_or(u).trim_end_matches("/v1").to_string();
+    Ok(base)
+}
+
+/// Voice names from the shapes speech servers use: ["tara", ...], {"voices": [...]}, [{"id"|"name"|"voice_id": ...}].
+pub fn parse_voice_list(v: &Value) -> Vec<String> {
+    let list = v.as_array().or_else(|| v.get("voices").and_then(Value::as_array)).or_else(|| v.get("data").and_then(Value::as_array));
+    let mut out: Vec<String> = list
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_string).or_else(|| ["id", "name", "voice_id", "voice"].iter().find_map(|k| x.get(k).and_then(Value::as_str).map(str::to_string)))).collect())
+        .unwrap_or_default();
+    out.retain(|s| !s.trim().is_empty() && s.len() <= 80);
+    out.dedup();
+    out.truncate(200);
+    out
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerInfo {
+    pub ready: bool,
+    pub voices: Vec<String>,
+}
+
+/// Whether the speech server answers, and its voices (empty when it doesn't list them).
+#[tauri::command]
+pub async fn voice_server_info(url: String) -> AppResult<ServerInfo> {
+    let base = server_base(&url).map_err(AppError::Invalid)?;
+    let port = reqwest::Url::parse(&base).ok().and_then(|u| u.port_or_known_default()).unwrap_or(80);
+    if !crate::installs::port_open(port).await {
+        return Ok(ServerInfo { ready: false, voices: vec![] });
+    }
+    for path in ["/v1/audio/voices", "/v1/voices", "/voices"] {
+        if let Ok(r) = crate::providers::http().get(format!("{base}{path}")).timeout(Duration::from_secs(4)).send().await
+            && r.status().is_success()
+            && let Ok(v) = r.json::<Value>().await
+        {
+            let voices = parse_voice_list(&v);
+            if !voices.is_empty() {
+                return Ok(ServerInfo { ready: true, voices });
+            }
+        }
+    }
+    Ok(ServerInfo { ready: true, voices: vec![] })
+}
+
+/// One reply from the local speech server, as a data URL to play. Nothing is saved; nothing leaves the PC.
+#[tauri::command]
+pub async fn voice_speak_server(url: String, voice: String, text: String, speed: f64) -> AppResult<String> {
+    let base = server_base(&url).map_err(AppError::Invalid)?;
+    let text: String = text.trim().chars().take(MAX_SAY).collect();
+    if text.is_empty() {
+        return Err(AppError::Invalid("Nothing to say.".into()));
+    }
+    let body = json!({ "model": "tts-1", "input": text, "voice": voice.trim(), "response_format": "wav", "speed": speed.clamp(0.5, 2.0) });
+    let r = crate::providers::http()
+        .post(format!("{base}/v1/audio/speech"))
+        .json(&body)
+        .timeout(Duration::from_secs(90))
+        .send()
+        .await
+        .map_err(|_| AppError::Invalid(format!("The speech server at {base} didn't answer. Start it, or pick another voice.")))?;
+    let status = r.status();
+    let mime = r.headers().get("content-type").and_then(|h| h.to_str().ok()).filter(|m| m.starts_with("audio/")).unwrap_or("audio/wav").to_string();
+    if !status.is_success() {
+        let msg = r.text().await.unwrap_or_default();
+        return Err(AppError::Invalid(format!("The speech server answered {status}: {}", msg.chars().take(160).collect::<String>())));
+    }
+    let bytes = r.bytes().await.map_err(|e| AppError::Invalid(format!("The speech server's audio didn't arrive: {e}")))?;
+    if bytes.len() < 44 {
+        return Err(AppError::Invalid("The speech server sent no audio.".into()));
+    }
+    Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)))
 }
 
 /// Recordings are kept only when the owner turned "Keep recordings" on.
@@ -268,6 +354,24 @@ mod tests {
         assert_eq!(split_model_key("ollama::"), None);
         assert_eq!(split_model_key("nothing"), None);
         assert_eq!(split_model_key("::x"), None);
+    }
+
+    #[test]
+    fn speech_servers_must_be_on_this_computer() {
+        assert_eq!(server_base("http://127.0.0.1:8091").unwrap(), "http://127.0.0.1:8091");
+        assert_eq!(server_base("http://localhost:8092/v1/audio/speech").unwrap(), "http://localhost:8092");
+        assert_eq!(server_base("http://127.0.0.1:8091/v1/").unwrap(), "http://127.0.0.1:8091");
+        for bad in ["http://10.0.0.5:8091", "https://api.example.com", "file:///C:/x", ""] {
+            assert!(server_base(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn voice_lists_are_read_from_common_shapes() {
+        assert_eq!(parse_voice_list(&json!(["tara", "leo"])), vec!["tara", "leo"]);
+        assert_eq!(parse_voice_list(&json!({"voices": ["default", "british-female"]})), vec!["default", "british-female"]);
+        assert_eq!(parse_voice_list(&json!({"data": [{"id": "zac"}, {"name": "zoe"}, {"voice_id": "mia"}]})), vec!["zac", "zoe", "mia"]);
+        assert!(parse_voice_list(&json!({"nothing": 1})).is_empty());
     }
 
     #[test]

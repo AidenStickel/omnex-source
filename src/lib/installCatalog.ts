@@ -284,6 +284,32 @@ const CATALOG: InstallInfo[] = [
     winCommand: "winget install Gyan.FFmpeg",
     macCommand: "brew install ffmpeg",
   },
+  // Voice control's free natural voice: Omnex downloads these from the official sherpa-onnx GitHub releases,
+  // checks each file's SHA-256 and unpacks it into the folder you choose (src-tauri/src/voice_tts.rs).
+  {
+    id: "voice-runtime", name: "Natural voice: sherpa-onnx runtime", icon: "voice", level: "optional", category: "local",
+    tagline: "The free program that speaks voice control's replies on this computer.",
+    about: "sherpa-onnx (Apache-2.0) turns text into speech with neural voices, entirely on this PC: no account, no key, no cost. Omnex runs it for each reply and plays the result. About 34 MB to download.",
+    unlocks: ["Natural-sounding replies in voice control", "Works offline"],
+    steps: ["Click Get and choose a folder (for example on G:).", "Omnex downloads it from GitHub, checks its SHA-256 and unpacks it.", "Also get the Kokoro voices, in the same folder."],
+    page: { id: "settings", label: "Voice control settings" },
+  },
+  {
+    id: "voice-kokoro", name: "Natural voice: Kokoro voices", icon: "voice", level: "optional", category: "local",
+    tagline: "28 natural English voices (US and British) for voice control. Best quality.",
+    about: "Kokoro v1.0 (Apache-2.0), packaged for sherpa-onnx. The default voice is Heart (af_heart, US English). About 350 MB to download.",
+    unlocks: ["Voice control speaks with a natural voice", "Pick a voice and speed in Settings → General → Voice control"],
+    steps: ["Get the sherpa-onnx runtime first.", "Click Get and choose the same folder.", "Omnex checks the file's SHA-256 and unpacks it."],
+    page: { id: "settings", label: "Voice control settings" },
+  },
+  {
+    id: "voice-kokoro-small", name: "Natural voice: Kokoro voices (smaller)", icon: "voice", level: "optional", category: "local",
+    tagline: "The same voices in a smaller, faster download (int8). Slightly lower quality.",
+    about: "Kokoro v1.0 int8 (Apache-2.0), packaged for sherpa-onnx. About 132 MB to download; quicker on older PCs.",
+    unlocks: ["A lighter natural voice for voice control"],
+    steps: ["Get the sherpa-onnx runtime first.", "Click Get and choose the same folder."],
+    page: { id: "settings", label: "Voice control settings" },
+  },
 ];
 
 /** 5.5: switched-off items (OmniRoute, see src-tauri/src/providers/mod.rs DISABLED) aren't offered. */

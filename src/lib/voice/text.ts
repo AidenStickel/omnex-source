@@ -81,7 +81,11 @@ export function matchWake(transcript: string, phrase: string): WakeMatch {
   return { matched: true, rest, score: best.score };
 }
 
-/** How well a title fits what was said: whole words, word starts ("tax" ~ "taxes") or near spellings. */
+/** How well a title fits what was said (0..1): whole words, word starts ("tax" ~ "taxes") or near spellings. */
+export function fitScore(label: string, query: string): number {
+  return fit(label, query);
+}
+
 function fit(label: string, query: string): number {
   const l = normalize(label);
   const q = normalize(query);
@@ -115,6 +119,26 @@ export function bestMatch<T>(items: T[], label: (t: T) => string, query: string,
     if (s >= min && (!best || s > best.s || (s === best.s && l.length < best.len))) best = { item, s, len: l.length };
   }
   return best?.item ?? null;
+}
+
+/** Sentences for the natural voice, so the first words play while the rest is made. Long ones are cut
+ *  at a comma or space, never mid-word. "3.5" stays whole (a split needs a space and a capital or digit). */
+export function splitSentences(text: string, max = 220): string[] {
+  const t = text.replace(/\s+/g, " ").trim();
+  if (!t) return [];
+  const out: string[] = [];
+  for (let s of t.split(/(?<=[.!?…])\s+(?=["'“(\p{Lu}\p{N}])/u)) {
+    while (s.length > max) {
+      const head = s.slice(0, max + 1);
+      let cut = head.lastIndexOf(", ");
+      if (cut < max / 3) cut = head.lastIndexOf(" ");
+      if (cut <= 0) cut = max;
+      out.push(s.slice(0, cut + (s[cut] === "," ? 1 : 0)).trim());
+      s = s.slice(cut + 1).trim();
+    }
+    if (s) out.push(s);
+  }
+  return out;
 }
 
 const NO = /\b(no|nope|cancel|stop|never ?mind|dont|do not|abort|negative)\b/;
