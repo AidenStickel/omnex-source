@@ -208,14 +208,18 @@ pub enum SpeechEvent {
 /// One reply from a local speech server, streamed to the window as it arrives, so playback starts at once
 /// (the gated clone API on 8095 starts in about half a second). Nothing is saved; nothing leaves the PC.
 #[tauri::command]
-pub async fn voice_speak_stream(url: String, voice: String, text: String, speed: f64, on_event: Channel<SpeechEvent>) -> AppResult<()> {
+pub async fn voice_speak_stream(url: String, voice: String, text: String, speed: f64, on_event: Channel<SpeechEvent>, tone: Option<String>) -> AppResult<()> {
     let base = crate::voice::server_base(&url).map_err(AppError::Invalid)?;
     if text.trim().is_empty() {
         return Err(AppError::Invalid("Nothing to say.".into()));
     }
     let mut r = crate::providers::http()
         .post(format!("{base}/v1/audio/speech"))
-        .json(&stream_body(&voice, &text, speed))
+        .json(&{
+            let mut b = stream_body(&voice, &text, speed);
+            crate::voice::with_tone(&mut b, tone.as_deref());
+            b
+        })
         .timeout(Duration::from_secs(120))
         .send()
         .await

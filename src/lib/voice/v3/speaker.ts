@@ -7,7 +7,10 @@ import { serverChain } from "../library";
 import { WavStream } from "../wavStream";
 import type { EngineEnv, VoicePrefs } from "../engines";
 
-export const WARM = ["Done.", "Okay.", "Cancelled. Nothing was done.", "Opened Notes.", "Opened Settings.", "Noted.", "Asking.", "Sorry, say that again?", "Still thinking…", "I don't have that command.", "Did you mean"];
+export const WARM = ["Done.", "One moment.", "Are you sure?", "Yes or no?", "Cancelled.", "Cancelled. Nothing was done.", "Opened Notes.", "Opened Settings.", "Noted.", "Asking.", "Sorry, say that again?", "Still thinking…", "I don't have that command.", "Did you mean"];
+
+/** Replies up to this long are spoken whole-file (voice lab advice, 2026-12-25). */
+export const SHORT_REPLY = 200;
 
 export interface SpeakerCfg { prefs: VoicePrefs; env: EngineEnv; quickSid: number }
 
@@ -34,7 +37,9 @@ export class SpeakerCore {
   }
 
   /** The main voice's servers in order: the gated clone API (streamed), then the older clone on 8091. */
-  async server(text: string, my: number) {
+  /** Short replies go whole-file, sentence by sentence (the voice lab's reply cache answers known sentences at once,
+   *  and streams still glitch after the opening); long reads stream. `tone`: calm, excited, apologetic, neutral or auto. */
+  async server(text: string, my: number, tone?: string) {
     const { prefs, env } = this.cfg();
     const chain = serverChain(prefs);
     let last: unknown = new Error("No speech server answered.");
@@ -43,8 +48,8 @@ export class SpeakerCore {
       if (i === 0 && chain.length > 1 && env.mainServerUp === false) continue;
       if (my !== this.token) return;
       try {
-        if (s.stream) await this.stream(text, my, s.url, s.voice);
-        else await this.pipelined(text, my, `server:${s.url}:${s.voice}`, (x) => invoke<string>("voice_speak_server", { url: s.url, voice: s.voice, text: x, speed: prefs.naturalSpeed }));
+        if (s.stream && text.length > SHORT_REPLY) await this.stream(text, my, s.url, s.voice, tone);
+        else await this.pipelined(text, my, `server:${s.url}:${s.voice}:${tone ?? ""}`, (x) => invoke<string>("voice_speak_server", { url: s.url, voice: s.voice, text: x, speed: prefs.naturalSpeed, tone: tone ?? null }));
         return;
       } catch (e) {
         last = e;
@@ -54,7 +59,7 @@ export class SpeakerCore {
   }
 
   /** Plays a streamed reply as it arrives. Fails only if no audio played at all (then the next voice tries). */
-  private stream(text: string, my: number, url: string, voice: string): Promise<void> {
+  private stream(text: string, my: number, url: string, voice: string, tone?: string): Promise<void> {
     const speed = this.cfg().prefs.naturalSpeed;
     return new Promise((resolve, reject) => {
       const ctx = new AudioContext();
@@ -101,7 +106,7 @@ export class SpeakerCore {
         }
         if (ws) play(ws.push(Uint8Array.from(atob(ev.b64), (c) => c.charCodeAt(0))));
       };
-      invoke("voice_speak_stream", { url, voice, text, speed, onEvent: ch })
+      invoke("voice_speak_stream", { url, voice, text, speed, onEvent: ch, tone: tone ?? null })
         .then(async () => {
           finished = true;
           const w = ws as WavStream | null;

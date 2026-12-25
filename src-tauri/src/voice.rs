@@ -255,13 +255,14 @@ pub async fn voice_server_info(url: String) -> AppResult<ServerInfo> {
 
 /// One reply from the local speech server, as a data URL to play. Nothing is saved; nothing leaves the PC.
 #[tauri::command]
-pub async fn voice_speak_server(url: String, voice: String, text: String, speed: f64) -> AppResult<String> {
+pub async fn voice_speak_server(url: String, voice: String, text: String, speed: f64, tone: Option<String>) -> AppResult<String> {
     let base = server_base(&url).map_err(AppError::Invalid)?;
     let text: String = text.trim().chars().take(MAX_SAY).collect();
     if text.is_empty() {
         return Err(AppError::Invalid("Nothing to say.".into()));
     }
-    let body = json!({ "model": "tts-1", "input": text, "voice": voice.trim(), "response_format": "wav", "speed": speed.clamp(0.5, 2.0) });
+    let mut body = json!({ "model": "tts-1", "input": text, "voice": voice.trim(), "response_format": "wav", "speed": speed.clamp(0.5, 2.0) });
+    with_tone(&mut body, tone.as_deref());
     let r = crate::providers::http()
         .post(format!("{base}/v1/audio/speech"))
         .json(&body)
@@ -280,6 +281,13 @@ pub async fn voice_speak_server(url: String, voice: String, text: String, speed:
         return Err(AppError::Invalid("The speech server sent no audio.".into()));
     }
     Ok(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)))
+}
+
+/// Voice control 3: the voice lab's `tone` (calm, excited, apologetic, neutral, auto, or a short phrase like
+/// "calmer"). Anything long or odd is left out, so the server reads the reply itself (auto).
+pub fn with_tone(body: &mut Value, tone: Option<&str>) {
+    let Some(t) = tone.map(str::trim).filter(|t| !t.is_empty() && t.len() <= 40 && t.chars().all(|c| c.is_alphanumeric() || c == ' ' || c == '-')) else { return };
+    body["tone"] = Value::from(t.to_lowercase());
 }
 
 /// Recordings are kept only when the owner turned "Keep recordings" on.
@@ -306,6 +314,21 @@ pub fn voice_save_clip(app: AppHandle, wav_base64: String) -> AppResult<Option<S
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tone_is_passed_only_when_it_looks_like_a_tone() {
+        let mut b = json!({});
+        with_tone(&mut b, Some("Apologetic"));
+        assert_eq!(b["tone"], "apologetic");
+        let mut b = json!({});
+        with_tone(&mut b, Some("say it calmer"));
+        assert_eq!(b["tone"], "say it calmer");
+        for bad in [None, Some(""), Some("<sigh>"), Some("a very long instruction that goes on and on and on forever")] {
+            let mut b = json!({});
+            with_tone(&mut b, bad);
+            assert!(b.get("tone").is_none(), "{bad:?}");
+        }
+    }
 
     fn wav(len: usize) -> String {
         let mut b = vec![0u8; len.max(44)];

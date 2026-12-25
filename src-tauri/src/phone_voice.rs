@@ -266,7 +266,7 @@ impl Backend for Real {
             let get = |k: &str| db.setting_get(k).ok().flatten().filter(|v| !v.trim().is_empty());
             (get("device.voice.serverUrl").unwrap_or_else(|| "http://127.0.0.1:8095".into()), get("device.voice.serverVoice").unwrap_or_else(|| "clone:omnex-justin".into()))
         };
-        from_data_url(&crate::voice::voice_speak_server(url, voice, text.to_string(), 1.0).await?)
+        from_data_url(&crate::voice::voice_speak_server(url, voice, text.to_string(), 1.0, None).await?)
     }
 
     async fn speak_fast(&self, text: &str) -> AppResult<Audio> {
