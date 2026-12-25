@@ -48,7 +48,6 @@
     "src-tauri/src/telemetry.rs": 14000,
     "src-tauri/src/usage.rs": 9500,
     "src-tauri/src/versions.rs": 13500,
-    "src-tauri/src/voice_scan.rs": 19500,
     "src-tauri/src/voice_studio/mod.rs": 14000,
     "src-tauri/src/voice_tts.rs": 10500,
     "src-tauri/src/zim.rs": 10000,

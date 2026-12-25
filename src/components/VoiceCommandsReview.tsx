@@ -1,98 +1,198 @@
 // "Update voice commands": scan this computer, review what Omnex suggests, turn on what you want.
 // Opened by saying or typing "update voice commands" (voice panel or a chat) or from Settings → Voice control.
-// The scan and the local-AI suggestions run in src-tauri/src/voice_scan.rs; the rules are in lib/voice/learned.ts.
-import { useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+// Every new thing gets a plain "open" command at once; the local AI then suggests more in the background
+// (pause, resume, stop). The review is kept if the window closes or saving fails, so a long scan is never lost.
+// Rust: src-tauri/src/voice_scan/; rules: lib/voice/learned.ts; loading and saving: lib/voice/learnedDb.ts.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api, errorText } from "../lib/api";
+import { askYes } from "../lib/ask";
 import { VOICE_PREFS_CHANGED } from "../lib/voice/engines";
 import {
-  applyReview, buildReview, describeLearnedStep, diffScan, LEARNED_KEY, linesOf, parseLearned, parseScanPrefs, removeLearned, SCAN_KEY, SCAN_PROGRESS,
-  setLearnedOn, VOICE_UPDATE_COMMANDS, type LearnedStore, type ReviewItem, type ScanDiff, type ScanReport, type ScanTarget,
+  addCandidates, applyReview, buildReview, cleanPhrase, diffScan, SCAN_FOUND, SCAN_PROGRESS,
+  type Candidate, type LearnedStore, type ReviewItem, type ScanJob, type ScanReport, type ScanTarget,
 } from "../lib/voice/learned";
-import { parseMacros } from "../lib/voice/smart";
+import {
+  bar, discardPending, etaText, getPending, jobActive, jobControl, jobResults, jobStatus, loadLearned, putPending, saveLearned, scanNow, type PendingReview,
+} from "../lib/voice/learnedDb";
+import { parseMacros, type Macro } from "../lib/voice/smart";
+import { ReviewList } from "./voice/ReviewList";
 
-const GROUPS: [string, string][] = [["app", "Apps"], ["project", "Projects"], ["folder", "Folders"], ["omnex", "Omnex"], ["group", "Groups of apps"]];
-
-const bar = (done: number, total: number, width = 20) => {
-  const n = total > 0 ? Math.round((done / total) * width) : 0;
-  return `${"█".repeat(n)}${"░".repeat(width - n)}`;
-};
-
-/** Listens for "update voice commands" and shows the review. Mounted once in App. */
-export function VoiceCommandsReviewHost() {
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    const on = () => setOpen(true);
-    window.addEventListener(VOICE_UPDATE_COMMANDS, on);
-    return () => window.removeEventListener(VOICE_UPDATE_COMMANDS, on);
-  }, []);
-  return open ? <VoiceCommandsReview onClose={() => setOpen(false)} /> : null;
-}
+const STATUS: Record<string, string> = { running: "Your local AI is suggesting more commands", paused: "Paused", stopped: "Stopped (suggestions so far are kept)", done: "Your local AI is done" };
 
 export function VoiceCommandsReview(props: { onClose: () => void }) {
   const [prev, setPrev] = useState<LearnedStore | null>(null);
   const [report, setReport] = useState<ScanReport | null>(null);
   const [items, setItems] = useState<ReviewItem[]>([]);
-  const [diff, setDiff] = useState<ScanDiff | null>(null);
+  const [job, setJob] = useState<ScanJob | null>(null);
+  const [offer, setOffer] = useState<PendingReview | null>(null);
+  const [scanning, setScanning] = useState(false);
   const [removeGone, setRemoveGone] = useState(true);
-  const [progress, setProgress] = useState<{ stage: string; done: number; total: number }>({ stage: "scan", done: 0, total: 1 });
   const [err, setErr] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const started = useRef(Date.now());
+  const [saved, setSaved] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
+  const started = useRef(Date.now());
+  const at = useRef(Date.now());
+  const macros = useRef<Macro[]>([]);
+  const live = useRef({ report, prev, job });
+  live.current = { report, prev, job };
+  /** False once the review is saved and finished or thrown away: nothing more to keep. */
+  const keep = useRef(true);
+
+  const mergeFound = (found: Candidate[]) => {
+    const { report: r, prev: p } = live.current;
+    if (r && p && found.length) setItems((l) => addCandidates(l, found, r, p, macros.current));
+  };
+
+  const startScan = async (p: LearnedStore, more: boolean) => {
+    setOffer(null);
+    setReport(null);
+    setErr(null);
+    setScanning(true);
+    started.current = Date.now();
+    try {
+      const r = await scanNow(Object.keys(p.targets), more);
+      at.current = Date.now();
+      keep.current = true;
+      setReport(r);
+      setJob(r.job ?? null);
+      const first = buildReview(r, p, macros.current);
+      live.current = { report: r, prev: p, job: r.job ?? null };
+      setItems(r.job ? addCandidates(first, await jobResults().catch(() => []), r, p, macros.current) : first);
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  const continueReview = async (pending: PendingReview, p: LearnedStore) => {
+    setOffer(null);
+    at.current = pending.at;
+    setReport(pending.report);
+    live.current = { report: pending.report, prev: p, job: null };
+    const [j, found] = await Promise.all([jobStatus().catch(() => null), jobResults().catch(() => [])]);
+    setJob(j);
+    setItems(addCandidates(pending.items, found, pending.report, p, macros.current));
+  };
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === "Escape" && props.onClose();
     window.addEventListener("keydown", esc);
-    const un = listen<{ stage: string; done: number; total: number }>(SCAN_PROGRESS, (e) => setProgress(e.payload));
-    const tick = window.setInterval(() => setNow(Date.now()), 500);
-    void api
-      .settingsAll()
-      .then(async (raw) => {
-        const p = parseLearned(raw[LEARNED_KEY]);
+    const unProgress = listen<ScanJob>(SCAN_PROGRESS, (e) => e.payload.stage === "ai" && setJob(e.payload));
+    const unFound = listen<{ jobId: string; candidates: Candidate[] }>(SCAN_FOUND, (e) => {
+      if (!live.current.job || live.current.job.id === e.payload.jobId) mergeFound(e.payload.candidates);
+    });
+    const tick = window.setInterval(() => setNow(Date.now()), 1000);
+    void (async () => {
+      try {
+        const raw = await api.settingsAll().catch(() => ({}) as Record<string, string>);
+        macros.current = parseMacros(raw["device.voice.macros"]);
+        const p = await loadLearned();
         setPrev(p);
-        const r = await invoke<ScanReport>("voice_commands_scan", { known: Object.keys(p.targets), useAi: true });
-        setReport(r);
-        setDiff(diffScan(p, r.targets));
-        setItems(buildReview(r, p, parseMacros(raw["device.voice.macros"])));
-      })
-      .catch((e) => setErr(errorText(e)))
-      .finally(() => window.clearInterval(tick));
+        const [pending, j] = await Promise.all([getPending().catch(() => null), jobStatus().catch(() => null)]);
+        if (pending && (pending.items.some((i) => !i.deleted && !i.conflict) || jobActive(j))) setOffer(pending);
+        else await startScan(p, false);
+      } catch (e) {
+        setErr(errorText(e));
+      }
+    })();
     return () => {
       window.removeEventListener("keydown", esc);
       window.clearInterval(tick);
-      void un.then((f) => f());
+      void unProgress.then((f) => f());
+      void unFound.then((f) => f());
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const patch = (key: string, p: Partial<ReviewItem>) => setItems((list) => list.map((i) => (i.key === key ? { ...i, ...p } : i)));
+  // Keep the review (and every change to it) so a closed window or a failed save loses nothing.
+  useEffect(() => {
+    if (!report || !keep.current) return;
+    const t = window.setTimeout(() => void putPending({ v: 1, report, items, at: at.current }).catch(() => {}), 400);
+    return () => window.clearTimeout(t);
+  }, [report, items]);
+
   const usable = items.filter((i) => !i.deleted && !i.conflict);
+  const last = useRef({ usable: 0, job, items });
+  last.current = { usable: usable.length, job, items };
+  // On close: keep the latest edits, or, with nothing left to review and the AI finished, forget the scan.
+  useEffect(
+    () => () => {
+      const r = live.current.report;
+      if (!keep.current || !r) return;
+      if (!last.current.usable && !jobActive(last.current.job)) void discardPending(true).catch(() => {});
+      else void putPending({ v: 1, report: r, items: last.current.items, at: at.current }).catch(() => {});
+    },
+    [],
+  );
   const onCount = usable.filter((i) => i.on).length;
+  const diff = useMemo(() => (prev && report ? diffScan(prev, report.targets) : null), [prev, report]);
   const gone = diff ? diff.removed.filter((t) => prev?.commands.some((c) => c.targets.includes(t.id))) : [];
-  const targets: Record<string, ScanTarget> = Object.fromEntries((report?.targets ?? []).map((t) => [t.id, t]));
+  const targets = useMemo<Record<string, ScanTarget>>(() => Object.fromEntries((report?.targets ?? []).map((t) => [t.id, t])), [report]);
 
   const save = async () => {
     if (!prev || !report) return;
     setErr(null);
     try {
       const next = applyReview(prev, report, items, { removeGone });
-      await api.settingsSet(LEARNED_KEY, JSON.stringify(next));
+      await saveLearned(next);
       window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
-      setSaved(true);
+      const have = new Set(next.commands.map((c) => c.phrase));
+      setPrev(next);
+      live.current = { ...live.current, prev: next };
+      setItems((l) => l.filter((i) => i.deleted || i.conflict || !have.has(cleanPhrase(i.phrase))));
+      setSaved(onCount);
+      if (!jobActive(job)) {
+        keep.current = false;
+        await discardPending(true).catch(() => {});
+      }
+    } catch (e) {
+      setErr(`Couldn't save: ${errorText(e)}. Your review is kept; try again.`);
+    }
+  };
+
+  const discard = async () => {
+    if (!(await askYes("Forget this scan's suggestions? Commands you already saved stay."))) return;
+    keep.current = false;
+    await discardPending(true).catch(() => {});
+    props.onClose();
+  };
+
+  const control = async (action: "pause" | "resume" | "stop") => {
+    try {
+      const j = await jobControl(action);
+      if (j) setJob(j);
     } catch (e) {
       setErr(errorText(e));
     }
   };
 
-  // Rough time left: the scan takes seconds; each AI batch about as long as the ones before it.
+  const rescan = async (more: boolean) => {
+    if (!prev) return;
+    if (usable.some((i) => i.on) && !(await askYes("Scan again? The suggestions you haven't saved are replaced."))) return;
+    await startScan(prev, more);
+  };
+
   const elapsed = Math.round((now - started.current) / 1000);
-  const eta = progress.stage === "ai" && progress.done > 0 ? Math.max(1, Math.round((elapsed / progress.done) * (progress.total - progress.done))) : null;
+  const aiLine = job && (
+    <div className="small" style={{ margin: "6px 0" }}>
+      <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <span style={{ fontFamily: "monospace" }}>{bar(job.done, job.total)}</span>
+        <span className="grow">
+          {STATUS[job.status] ?? job.status}: {job.done}/{job.total} batches ({job.things} things) · {job.found} suggestions{job.status === "running" && etaText(job.etaMs) ? ` · ${etaText(job.etaMs)}` : ""}
+        </span>
+        {job.status === "running" && <button className="btn btn-sm" onClick={() => void control("pause")}>Pause</button>}
+        {job.status === "paused" && <button className="btn btn-sm" onClick={() => void control("resume")}>Resume</button>}
+        {jobActive(job) && <button className="btn btn-sm" onClick={() => void control("stop")}>Stop</button>}
+      </div>
+      {job.note && <p className="small tone-warn">{job.note}</p>}
+    </div>
+  );
 
   return (
     <div className="modal-backdrop ho-backdrop" role="dialog" aria-modal="true" aria-label="Update voice commands" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
-      <div className="ho-dialog" style={{ maxWidth: 760, width: "92vw", maxHeight: "86vh", display: "flex", flexDirection: "column" }}>
+      <div className="ho-dialog" style={{ maxWidth: 820, width: "94vw", maxHeight: "90vh", display: "flex", flexDirection: "column" }}>
         <div className="row ho-head">
           <div className="grow">
             <h2>Update voice commands</h2>
@@ -103,154 +203,65 @@ export function VoiceCommandsReview(props: { onClose: () => void }) {
 
         {err && <p className="small tone-warn">{err}</p>}
 
-        {!report && !err && (
-          <div className="small" style={{ padding: "12px 0" }}>
-            <div style={{ fontFamily: "monospace" }}>
-              {bar(progress.stage === "ai" ? progress.done : 0, progress.stage === "ai" ? progress.total : 1)}{" "}
-              {progress.stage === "ai" ? `${progress.done}/${progress.total} batches` : ""}
-            </div>
-            <p className="muted">
-              {progress.stage === "ai" ? "Your local AI is suggesting commands…" : "Scanning apps, projects and folders…"} {elapsed}s
-              {eta !== null ? ` · about ${eta}s left` : ""}
-            </p>
-          </div>
-        )}
-
-        {report && saved && (
+        {offer && prev && (
           <div style={{ padding: "12px 0" }}>
-            <p>Saved. {onCount ? `${onCount} new command${onCount === 1 ? " is" : "s are"} ready to use.` : "Nothing new was turned on."} Say “help” to see them.</p>
-            <button className="btn btn-primary" onClick={props.onClose}>Done</button>
+            <p>You have a review from {new Date(offer.at).toLocaleString()} with {offer.items.filter((i) => !i.deleted).length} suggestions that aren't saved yet.</p>
+            <div className="row" style={{ gap: 8 }}>
+              <button className="btn btn-primary" onClick={() => void continueReview(offer, prev)}>Continue that review</button>
+              <button className="btn" onClick={() => void startScan(prev, false)}>Scan again</button>
+            </div>
           </div>
         )}
 
-        {report && !saved && (
+        {scanning && (
+          <div className="small" style={{ padding: "12px 0" }}>
+            <div style={{ fontFamily: "monospace" }}>{bar(Math.min(elapsed, 20), 20)}</div>
+            <p className="muted">Scanning apps, projects and folders… {elapsed}s</p>
+          </div>
+        )}
+
+        {report && !scanning && (
           <>
+            {saved !== null && (
+              <div className="row small" style={{ gap: 8, alignItems: "center", padding: "6px 0" }}>
+                <span className="grow">Saved. {saved ? `${saved} new command${saved === 1 ? " is" : "s are"} ready to use.` : "Nothing new was turned on."} Say “help” to see them.{jobActive(job) ? " New suggestions keep showing up here." : ""}</span>
+                {!jobActive(job) && !usable.length && <button className="btn btn-primary" onClick={props.onClose}>Done</button>}
+              </div>
+            )}
             <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-              <strong className="grow">{usable.length ? `Found ${usable.length} new command${usable.length === 1 ? "" : "s"}` : "No new commands. Everything is up to date."}</strong>
-              {usable.length > 0 && (
-                <>
-                  <button className="btn btn-sm" onClick={() => setItems((l) => l.map((i) => (i.conflict || i.deleted ? i : { ...i, on: true })))}>Turn all on</button>
-                  <button className="btn btn-sm" onClick={() => setItems((l) => l.map((i) => ({ ...i, on: false })))}>Turn all off</button>
-                </>
-              )}
+              <strong className="grow">{usable.length ? `${usable.length} suggested command${usable.length === 1 ? "" : "s"} to review` : jobActive(job) ? "Waiting for suggestions…" : "No new commands. Everything is up to date."}</strong>
+              <button className="btn btn-sm" onClick={() => void rescan(false)}>Scan again</button>
+              {report.outOfBudget && <button className="btn btn-sm" onClick={() => void rescan(true)}>Include more</button>}
             </div>
             <p className="muted small">
               {report.ai ? `Suggestions by ${report.ai} (on this computer).` : ""} Scanned {report.targets.length} things in {Math.round(report.tookMs / 100) / 10}s.
               {report.roots.length ? ` Code folders: ${report.roots.join(", ")}.` : " No code folders found; add them in Settings → Voice control."}
             </p>
             {report.note && <p className="small tone-warn">{report.note}</p>}
+            {aiLine}
             {diff && diff.renamed.length > 0 && <p className="small muted">Renamed: {diff.renamed.map((r) => `${r.from.name} → ${r.to.name}`).join(", ")}</p>}
 
-            <div style={{ overflowY: "auto", flex: 1, minHeight: 120 }}>
-              {GROUPS.map(([kind, label]) => {
-                const list = items.filter((i) => !i.deleted && i.kind === kind);
-                if (!list.length) return null;
-                return (
-                  <section key={kind}>
-                    <h4>{label} ({list.length})</h4>
-                    {list.map((i) => (
-                      <div key={i.key} className="row small" style={{ gap: 8, alignItems: "center", padding: "3px 0" }}>
-                        <input type="checkbox" checked={i.on} disabled={!!i.conflict} onChange={(e) => patch(i.key, { on: e.target.checked })} aria-label={`Use “${i.phrase}”`} />
-                        <input className="input" style={{ width: 220 }} value={i.phrase} onChange={(e) => patch(i.key, { phrase: e.target.value })} aria-label="Phrase" disabled={!!i.conflict} />
-                        <span className="grow muted" title={i.steps.map((s) => describeLearnedStep(s, targets)).join(", then ")}>
-                          {i.steps.map((s) => describeLearnedStep(s, targets)).join(", then ")}
-                          {i.source === "ai" ? " · AI" : ""}
-                          {i.renamedFrom ? ` · was ${i.renamedFrom}` : ""}
-                          {i.conflict ? <span className="tone-warn"> · {i.conflict}</span> : null}
-                        </span>
-                        <button className="link-btn" onClick={() => patch(i.key, { deleted: true, on: false })} aria-label={`Delete “${i.phrase}”`}>Delete</button>
-                      </div>
-                    ))}
-                  </section>
-                );
-              })}
-              {gone.length > 0 && (
-                <section>
-                  <h4>Gone from this computer ({gone.length})</h4>
-                  <p className="small muted">{gone.map((t) => t.name).join(", ")}</p>
-                  <label className="row toggle small">
-                    <input type="checkbox" checked={removeGone} onChange={(e) => setRemoveGone(e.target.checked)} />
-                    <span>Remove their commands</span>
-                  </label>
-                </section>
-              )}
-            </div>
+            {items.some((i) => !i.deleted) && <ReviewList items={items} setItems={setItems} targets={targets} />}
+            {gone.length > 0 && (
+              <section>
+                <h4>Gone from this computer ({gone.length})</h4>
+                <p className="small muted">{gone.map((t) => t.name).join(", ")}</p>
+                <label className="row toggle small">
+                  <input type="checkbox" checked={removeGone} onChange={(e) => setRemoveGone(e.target.checked)} />
+                  <span>Remove their commands</span>
+                </label>
+              </section>
+            )}
 
-            <div className="row" style={{ gap: 8, marginTop: 10 }}>
-              <button className="btn btn-primary" onClick={() => void save()}>{onCount ? `Save and turn on ${onCount}` : "Save"}</button>
-              <button className="btn" onClick={props.onClose}>Cancel</button>
+            <div className="row" style={{ gap: 8, marginTop: 10, alignItems: "center" }}>
+              <button className="btn btn-primary" disabled={!usable.length && !gone.length} onClick={() => void save()}>{onCount ? `Save and turn on ${onCount}` : "Save"}</button>
+              <button className="btn" onClick={props.onClose}>Close (keep for later)</button>
+              <button className="btn btn-ghost" onClick={() => void discard()}>Discard</button>
               <span className="muted small grow">Turned-off commands are kept (off) so they aren't suggested again. Deleted ones aren't saved.</span>
             </div>
           </>
         )}
       </div>
     </div>
-  );
-}
-
-/** Settings → Voice control: the commands Omnex made, the code folders to scan and the never-scan list. */
-export function LearnedCommandsSettings() {
-  const [store, setStore] = useState<LearnedStore | null>(null);
-  const [roots, setRoots] = useState("");
-  const [exclude, setExclude] = useState("");
-  const [found, setFound] = useState<string[]>([]);
-  const [err, setErr] = useState<string | null>(null);
-  const load = () =>
-    void api.settingsAll().then((raw) => {
-      setStore(parseLearned(raw[LEARNED_KEY]));
-      const p = parseScanPrefs(raw[SCAN_KEY]);
-      setRoots(p.roots.join("\n"));
-      setExclude(p.exclude.join("\n"));
-    }).catch((e) => setErr(errorText(e)));
-  useEffect(() => {
-    load();
-    void invoke<string[]>("voice_scan_default_roots").then(setFound).catch(() => {});
-    window.addEventListener(VOICE_PREFS_CHANGED, load);
-    return () => window.removeEventListener(VOICE_PREFS_CHANGED, load);
-  }, []);
-  if (!store) return null;
-
-  const put = async (next: LearnedStore) => {
-    setStore(next);
-    await api.settingsSet(LEARNED_KEY, JSON.stringify(next)).catch((e) => setErr(errorText(e)));
-    window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
-  };
-  const savePrefs = () => void api.settingsSet(SCAN_KEY, JSON.stringify({ roots: linesOf(roots), exclude: linesOf(exclude) })).catch((e) => setErr(errorText(e)));
-
-  return (
-    <>
-      <h4>Commands Omnex made for this computer</h4>
-      <div className="row" style={{ gap: 8, alignItems: "center" }}>
-        <button className="btn btn-sm" onClick={() => window.dispatchEvent(new CustomEvent(VOICE_UPDATE_COMMANDS))}>Update voice commands</button>
-        <span className="muted small">Or say or type “update voice commands”. Free and private: plain code plus your local AI.</span>
-      </div>
-      {store.commands.length ? (
-        <ul className="small">
-          {store.commands.map((c) => (
-            <li key={c.phrase}>
-              <label>
-                <input type="checkbox" checked={c.on} onChange={(e) => void put(setLearnedOn(store, c.phrase, e.target.checked))} /> “{c.phrase}”
-              </label>{" "}
-              <span className="muted">→ {c.steps.map((s) => describeLearnedStep(s, store.targets)).join(", then ")}</span>{" "}
-              <button className="link-btn" onClick={() => void put(removeLearned(store, c.phrase))}>Remove</button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted small">None yet.</p>
-      )}
-      <details>
-        <summary className="small">What to scan</summary>
-        <label className="small">
-          Code folders (one per line; empty = found automatically{found.length ? `: ${found.join(", ")}` : ""})
-          <textarea className="input" rows={3} value={roots} onChange={(e) => setRoots(e.target.value)} onBlur={savePrefs} />
-        </label>
-        <label className="small">
-          Never scan (one per line, any part of a name or path; EverBetter is always skipped)
-          <textarea className="input" rows={3} value={exclude} onChange={(e) => setExclude(e.target.value)} onBlur={savePrefs} />
-        </label>
-      </details>
-      {err && <p className="small tone-warn">{err}</p>}
-    </>
   );
 }
