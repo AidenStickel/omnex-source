@@ -157,9 +157,16 @@ pub async fn speak_with<B: Backend>(b: &B, text: &str, want: &str, budget: Durat
     b.speak_fast(text).await.ok().map(|a| (a, "fast"))
 }
 
-/// One phone voice turn: hear, understand and do, speak.
-pub async fn process<B: Backend>(b: &B, req: VoiceIn, budget: Duration) -> Result<VoiceOut, Refused> {
-    let start = Instant::now();
+/// What was heard and what the window did, with the hearing and thinking times (also used by the
+/// streamed route, phone_voice_stream.rs).
+pub struct Understood {
+    pub heard: String,
+    pub turn: Turn,
+    pub timings: Timings,
+}
+
+/// Hear (or take the typed text or the confirm answer), then understand and do.
+pub async fn understand<B: Backend>(b: &B, req: &VoiceIn) -> Result<Understood, Refused> {
     let mut t = Timings::default();
     let confirm = match (&req.confirm_id, req.yes) {
         (Some(id), Some(yes)) if !id.trim().is_empty() && id.len() <= 64 => Some((id.trim().to_string(), yes)),
@@ -192,6 +199,13 @@ pub async fn process<B: Backend>(b: &B, req: VoiceIn, budget: Duration) -> Resul
         }
     };
     t.think_ms = th.elapsed().as_millis() as u64;
+    Ok(Understood { heard, turn, timings: t })
+}
+
+/// One phone voice turn: hear, understand and do, speak.
+pub async fn process<B: Backend>(b: &B, req: VoiceIn, budget: Duration) -> Result<VoiceOut, Refused> {
+    let start = Instant::now();
+    let Understood { heard, turn, timings: mut t } = understand(b, &req).await?;
     let sp = Instant::now();
     let say = speakable(&turn.reply);
     let spoken = speak_with(b, &say, req.voice.as_deref().unwrap_or("main"), budget).await;
@@ -229,6 +243,13 @@ pub fn from_data_url(url: &str) -> AppResult<Audio> {
     Ok((mime.to_string(), bytes))
 }
 
+/// The main voice's speech server and voice (this computer's settings).
+pub fn main_voice(app: &AppHandle) -> (String, String) {
+    let db = app.state::<Db>();
+    let get = |k: &str| db.setting_get(k).ok().flatten().filter(|v| !v.trim().is_empty());
+    (get("device.voice.serverUrl").unwrap_or_else(|| "http://127.0.0.1:8095".into()), get("device.voice.serverVoice").unwrap_or_else(|| "clone:omnex-justin".into()))
+}
+
 pub struct Real {
     pub app: AppHandle,
 }
@@ -261,11 +282,7 @@ impl Backend for Real {
     }
 
     async fn speak_main(&self, text: &str) -> AppResult<Audio> {
-        let (url, voice) = {
-            let db = self.app.state::<Db>();
-            let get = |k: &str| db.setting_get(k).ok().flatten().filter(|v| !v.trim().is_empty());
-            (get("device.voice.serverUrl").unwrap_or_else(|| "http://127.0.0.1:8095".into()), get("device.voice.serverVoice").unwrap_or_else(|| "clone:omnex-justin".into()))
-        };
+        let (url, voice) = main_voice(&self.app);
         from_data_url(&crate::voice::voice_speak_server(url, voice, text.to_string(), 1.0, None).await?)
     }
 

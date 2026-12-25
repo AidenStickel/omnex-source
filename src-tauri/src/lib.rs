@@ -96,6 +96,7 @@ mod voice;
 mod phone_extras;
 mod phone_pair;
 mod phone_voice;
+mod phone_voice_stream;
 mod voice_tts;
 mod voice_studio; // Voice Studio (local): projects, takes, new voices, effects, export
 mod voice_library;
