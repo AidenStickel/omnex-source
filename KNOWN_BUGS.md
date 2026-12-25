@@ -5,10 +5,9 @@
 | Chat | Real providers were verified against the documented wire formats and a local fake server only. No live Claude or OpenAI key has been tested from this machine. | Test with real keys |
 | Chat | Artifact and code-runner pages block WebRTC, but a page can still reach a fresh blank child frame. Closing that fully needs a WebView2 flag that affects every window (CHAT-27). | Owner decision |
 | Chat | Large JPEG, WebP and GIF pictures over Claude's limit are blocked with a message instead of being shrunk; PNGs are shrunk (CHAT-29). | Add the image crate's jpeg feature |
-| Chat | Attached documents are cached after the first read, but the first read still runs on the async worker (CHAT-24). | Later |
 | Context | Token counts before sending are estimates (about 4 characters per token). Reported usage comes from the provider. | — |
-| Knowledge | Chat context retrieval uses keyword search (FTS). Meaning search is in the Knowledge tab and needs a local Ollama embedding model (`ollama pull nomic-embed-text`). | Use embeddings in context (4.x) |
-| Knowledge | The embedding model can only be changed through the `kb.embedModel` setting. | Settings UI |
+| Knowledge | Chat context retrieval uses keyword search (FTS). Meaning search (Knowledge tab and History → Everything) needs an embedding model on this PC: the local Ollama (`ollama pull nomic-embed-text`) or any local server with `/v1/embeddings` (N195). | Use embeddings in context (4.x) |
+| Search | History → Everything searches the Library by archive name only; searching inside .zim articles joins when N187's reader is merged (N195). | Wire `library::passages_in` |
 | Pricing | Built-in prices cover Claude, OpenAI, Gemini, Mistral, DeepSeek and live OpenRouter. Other models need a price in Settings before they count toward the budget (answers without reported tokens are estimated). | — |
 | Automation | Tasks run one at a time, by design. | — |
 | Usage limits | When a provider does not state its reset time, Omnex waits an estimated 60 minutes and labels it "estimated". | — |

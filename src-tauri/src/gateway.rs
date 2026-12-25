@@ -1037,6 +1037,7 @@ pub async fn chat_preflight(
     let content = clean_input(&content, privacy.unwrap_or_default())?;
     // A brand-new chat has no history yet: plan against an empty conversation.
     let conv = conversation_id.unwrap_or_default();
+    attachments::warm_docs(&app.state::<Db>(), &conv, &attachment_ids).await; // N195 (CHAT-24)
     let plan = build_plan(&app, &conv, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }))?;
     Ok(plan.preflight)
 }
@@ -1175,6 +1176,7 @@ pub async fn chat_send(
         }
         r?;
     }
+    attachments::warm_docs(&app.state::<Db>(), &conversation_id, &attachment_ids).await; // N195 (CHAT-24)
     let plan = build_plan(&app, &conversation_id, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }));
     crate::research::clear(&conversation_id);
     let plan = plan?;
@@ -1224,6 +1226,7 @@ pub async fn chat_regenerate(
     // Plan first, without the answer it replaces, so a blocked request or a privacy question
     // (5.12, CHAT-20: Cancel in the privacy dialog) never deletes the old answer.
     let db = app.state::<Db>();
+    attachments::warm_docs(&db, &conversation_id, &[]).await; // N195 (CHAT-24)
     let msgs = db.messages(&conversation_id)?;
     let last_answer = msgs.iter().rev().find(|m| m.role != "system").filter(|m| m.role == "assistant").map(|m| m.id.clone());
     let probe = build_plan_skipping(&app, &conversation_id, &provider_id, &model, None, last_answer.as_deref())?;

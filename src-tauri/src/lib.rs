@@ -104,6 +104,7 @@ mod gptweb;
 mod handoff_devices;
 mod texttools;
 mod filesearch;
+mod everything; // N195: Search everything you own
 mod routine;
 mod creative;
 mod localtools;
@@ -172,6 +173,7 @@ pub fn run() {
             session_sync::start(app.handle().clone());
             cloud::start(app.handle().clone());
             mobile::start(app.handle().clone());
+            everything::start(app.handle().clone()); // N195
             {
                 let handle = app.handle().clone();
                 std::thread::spawn(move || docker_app::autostart(&handle));
@@ -271,7 +273,7 @@ pub fn run() {
             attachments::attachments_pick,
             attachments::attachments_from_paths, attachments::attachment_preview,
             attachments::attachment_from_bytes,
-            attachments::attachment_discard, attachments::attachment_bytes, attachments::attachment_doc_info, outputs::run_store, outputs::run_load, outputs::output_open, outputs::output_save_as, outputs::output_attach, share::conversation_import_shared, share::share_scan, share::share_redact, artifacts::artifact_ask, artifacts::artifact_data_get, artifacts::artifact_data_set, browser_agent::browser_agent_read, browser_agent::browser_agent_act, browser_agent::browser_agent_think, quick::quick_send, quick::quick_hide, quick::quick_open, gdrive::gdrive_status, gdrive::gdrive_config_set, gdrive::gdrive_sign_in, gdrive::gdrive_sign_out, gdrive::gdrive_list, gdrive::gdrive_links, gdrive::gdrive_link, gdrive::gdrive_unlink, gdrive::gdrive_sync, office::office_status, fleet::fleet_forget_device, slackweb::slackweb_show, slackweb::slackweb_hide, slackweb::slackweb_theme, slackweb::slackweb_nav, gptweb::gptweb_show, gptweb::gptweb_hide, gptweb::gptweb_nav, gptweb::gptweb_save_latest, handoff_devices::handoff_to_phone, handoff_devices::send_files_to_phone, messaging::slack_setup_url, messaging::slack_search, messaging::slack_ai, texttools::text_tool, texttools::file_save_as, filesearch::files_search, routine::scheduled_prompts, routine::scheduled_prompts_save, routine::scheduled_prompt_run, routine::scheduled_exports, routine::scheduled_exports_save, routine::export_folder_pick, routine::export_now, routine::time_tick, routine::weekly_report, routine::templates_to_cli, routine::wallboard_open, desktop::popover_hide, desktop::app_show_main, desktop::mini_mode, creative::image_edit, creative::image_upscale, creative::music_make, creative::video_make, creative::creative_open, localtools::hw_now, localtools::model_benchmark, localtools::best_models, localtools::best_model_use, localtools::local_update_now, docread::pdf_pick, docread::pdf_notes_get, docread::pdf_notes_set, office::office_install, office::office_uninstall,
+            attachments::attachment_discard, attachments::attachment_bytes, attachments::attachment_doc_info, outputs::run_store, outputs::run_load, outputs::output_open, outputs::output_save_as, outputs::output_attach, share::conversation_import_shared, share::share_scan, share::share_redact, artifacts::artifact_ask, artifacts::artifact_data_get, artifacts::artifact_data_set, browser_agent::browser_agent_read, browser_agent::browser_agent_act, browser_agent::browser_agent_think, quick::quick_send, quick::quick_hide, quick::quick_open, gdrive::gdrive_status, gdrive::gdrive_config_set, gdrive::gdrive_sign_in, gdrive::gdrive_sign_out, gdrive::gdrive_list, gdrive::gdrive_links, gdrive::gdrive_link, gdrive::gdrive_unlink, gdrive::gdrive_sync, office::office_status, fleet::fleet_forget_device, slackweb::slackweb_show, slackweb::slackweb_hide, slackweb::slackweb_theme, slackweb::slackweb_nav, gptweb::gptweb_show, gptweb::gptweb_hide, gptweb::gptweb_nav, gptweb::gptweb_save_latest, handoff_devices::handoff_to_phone, handoff_devices::send_files_to_phone, messaging::slack_setup_url, messaging::slack_search, messaging::slack_ai, texttools::text_tool, texttools::file_save_as, filesearch::files_search, everything::search_everything, everything::search_status, everything::search_settings_set, everything::search_update_now, everything::search_rebuild, routine::scheduled_prompts, routine::scheduled_prompts_save, routine::scheduled_prompt_run, routine::scheduled_exports, routine::scheduled_exports_save, routine::export_folder_pick, routine::export_now, routine::time_tick, routine::weekly_report, routine::templates_to_cli, routine::wallboard_open, desktop::popover_hide, desktop::app_show_main, desktop::mini_mode, creative::image_edit, creative::image_upscale, creative::music_make, creative::video_make, creative::creative_open, localtools::hw_now, localtools::model_benchmark, localtools::best_models, localtools::best_model_use, localtools::local_update_now, docread::pdf_pick, docread::pdf_notes_get, docread::pdf_notes_set, office::office_install, office::office_uninstall,
             projects::project_list,
             projects::project_create,
             projects::project_update,

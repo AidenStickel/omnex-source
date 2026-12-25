@@ -11,6 +11,8 @@ import { PREFILL_COMPOSER } from "../components/MissionControl";
 import { OpenSharedLink } from "../components/Share";
 import { CodeHistoryRows } from "../components/code/CodeBoard";
 import { SyncBadge, SyncNowButton } from "../components/LiveSync";
+import { EverythingSearch } from "../components/EverythingSearch";
+import { EVERYTHING_QUERY, takePendingEverything } from "../lib/everything";
 
 type External = { source: string; id: string; title: string; folder: string | null; updatedAt: number; messages: number };
 interface Row {
@@ -145,7 +147,21 @@ export function HistoryPage() {
   const [organize, setOrganize] = useState<Conversation | null>(null);
   const [move, setMove] = useState<Row | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [mode, setMode] = useState<"chats" | "files">("chats");
+  // N195: the palette's "Search everything for …" opens this page on Everything with its words.
+  const [pendingQ, setPendingQ] = useState(() => takePendingEverything());
+  const [everyKey, setEveryKey] = useState(0);
+  const [mode, setMode] = useState<"chats" | "files" | "everything">(pendingQ !== null ? "everything" : "chats");
+  useEffect(() => {
+    const on = () => {
+      const q = takePendingEverything();
+      if (q === null) return;
+      setPendingQ(q);
+      setEveryKey((k) => k + 1);
+      setMode("everything");
+    };
+    window.addEventListener(EVERYTHING_QUERY, on);
+    return () => window.removeEventListener(EVERYTHING_QUERY, on);
+  }, []);
 
   const load = () => {
     api.conversations().then(setConvs).catch((e) => setError(errorText(e)));
@@ -221,9 +237,10 @@ export function HistoryPage() {
         <div className="seg" role="tablist">
           <button className={mode === "chats" ? "on" : ""} onClick={() => setMode("chats")}>Chats</button>
           <button className={mode === "files" ? "on" : ""} onClick={() => setMode("files")}>Inside files</button>
+          <button className={mode === "everything" ? "on" : ""} onClick={() => setMode("everything")}>Everything</button>
         </div>
       </div>
-      {mode === "files" ? <FileSearchPanel /> : <>
+      {mode === "everything" ? <EverythingSearch key={everyKey} initialQuery={pendingQ ?? ""} /> : mode === "files" ? <FileSearchPanel /> : <>
       <div className="row wrap">
         <p className="muted grow">Every chat in one place: Omnex chats on every AI, Claude Code and Codex sessions on this PC, and chats from claude.ai and ChatGPT (synced live by the browser extension, or imported).</p>
         <SyncNowButton onDone={load} />
