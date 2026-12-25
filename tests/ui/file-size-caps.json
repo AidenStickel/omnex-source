@@ -56,7 +56,6 @@
     "src-tauri/src/zim.rs": 10000,
     "src/App.tsx": 9500,
     "src/code.css": 11500,
-    "src/components/ChatPane.tsx": 25000,
     "src/components/code/SessionView.tsx": 9500,
     "src/components/server/DockerTab.tsx": 10500,
     "src/components/server/Looks.tsx": 14500,
