@@ -206,7 +206,7 @@ impl Db {
 
     /// Meaning search: cosine similarity between `query_vec` and stored embeddings.
     pub fn kb_semantic(&self, project_id: &str, query_vec: &[f32], model: &str, k: usize) -> AppResult<Vec<ChunkHit>> {
-        let rows: Vec<(i64, String, String, i64, String, Vec<u8>, String)> = self.with_conn(|c| {
+        let rows: Vec<EmbeddedRow> = self.with_conn(|c| {
             let mut st = c.prepare(
                 "SELECT k.id, d.id, d.name, k.idx, k.content, k.embedding, d.source_path FROM doc_chunks k JOIN documents d ON d.id = k.document_id
                  WHERE d.project_id = ?1 AND k.embedding IS NOT NULL AND k.embed_model = ?2",
@@ -256,6 +256,9 @@ impl Db {
         self.with_conn(|c| Ok(c.query_row("SELECT 1 FROM documents WHERE project_id = ?1 LIMIT 1", [project_id], |_| Ok(())).optional()?.is_some()))
     }
 }
+
+/// One stored part with its embedding: chunk id, document id, name, part index, text, vector, source.
+type EmbeddedRow = (i64, String, String, i64, String, Vec<u8>, String);
 
 /// Reciprocal-rank fusion of keyword and meaning results.
 pub fn fuse(keyword: Vec<ChunkHit>, meaning: Vec<ChunkHit>, k: usize) -> Vec<ChunkHit> {
