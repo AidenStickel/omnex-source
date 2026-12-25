@@ -13,6 +13,7 @@ mod replay;
 mod metrics;
 mod telemetry;
 mod insights;
+mod gpu;
 mod elevenlabs;
 mod versions;
 mod hf_hub;
@@ -316,6 +317,8 @@ pub fn run() {
             desktop::app_quit,
             providers::tuning::local_tuning_get,
             providers::tuning::local_tuning_set,
+            providers::tuning::ollama_ctx_info,
+            providers::tuning::ollama_ctx_set,
             notify::notifications_list,
             notify::notifications_unread,
             notify::notifications_mark_read,
