@@ -361,8 +361,11 @@ test("practice controls: tick the new wordings to keep; the schedule is saved", 
   assert.deepEqual((await wait).map((e) => e.phrase), ["resume the tunes"]);
   setTraining(false);
   await settle(10);
+  let reloads = 0;
+  window.addEventListener("omnex:voice-prefs-changed", () => reloads++);
   await s.click(s.host.querySelector('input[aria-label="Schedule a practice"]'));
   await settle(10);
+  assert.ok(reloads > 0, "review 2: voice control reloads its settings, so the schedule starts now");
   const saved = s.sent("settings_set").map((c) => c.args).find((a) => a.key === "device.voice.practiceSchedule");
   assert.deepEqual(JSON.parse(saved.value), { on: true, at: "03:00", kind: "quick" });
   await s.unmount();

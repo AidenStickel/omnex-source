@@ -51,8 +51,9 @@ pub fn bundle(dir: &Path) -> Result<String, String> {
     serde_json::to_string(&json!({ BUNDLE_MARK: 1, "at": crate::storage::now_ms(), "kinds": kinds })).map_err(|e| e.to_string())
 }
 
-/// Writes a bundle's kinds (only known kinds; each within the store's size limit). Returns the kinds written.
-pub fn unbundle(dir: &Path, text: &str) -> Result<Vec<String>, String> {
+/// Checks a whole bundle before anything is written: the mark, and every known kind within the store's limits.
+/// Returns each kind with its JSON, ready to write.
+pub fn check_bundle(text: &str) -> Result<Vec<(&'static str, String)>, String> {
     if text.len() > KINDS.len() * MAX_STORE {
         return Err("That file is too big to be a voice brain.".into());
     }
@@ -61,20 +62,39 @@ pub fn unbundle(dir: &Path, text: &str) -> Result<Vec<String>, String> {
         return Err("That file isn't a voice brain from Omnex.".into());
     }
     let kinds = v["kinds"].as_object().ok_or("That voice brain file has nothing in it.")?;
-    let mut wrote = Vec::new();
+    let mut out = Vec::new();
     for k in KINDS {
         match kinds.get(*k) {
             Some(Value::Null) | None => {}
             Some(x) => {
-                store_write(dir, k, &x.to_string())?;
-                wrote.push((*k).to_string());
+                let json = x.to_string();
+                if json.len() > MAX_STORE {
+                    return Err("Part of that voice brain is too big to use.".into());
+                }
+                out.push((*k, json));
             }
         }
     }
-    if wrote.is_empty() {
+    if out.is_empty() {
         return Err("That voice brain file has nothing in it.".into());
     }
-    Ok(wrote)
+    Ok(out)
+}
+
+/// Writes a checked bundle's kinds. Returns the kinds written.
+pub fn unbundle(dir: &Path, text: &str) -> Result<Vec<String>, String> {
+    let kinds = check_bundle(text)?;
+    for (k, json) in &kinds {
+        store_write(dir, k, json)?;
+    }
+    Ok(kinds.into_iter().map(|(k, _)| k.to_string()).collect())
+}
+
+/// Import: the file is checked first; only then is the current brain kept as before-import.json and replaced.
+pub fn import_into(dir: &Path, text: &str) -> Result<Vec<String>, String> {
+    check_bundle(text)?;
+    std::fs::write(dir.join("before-import.json"), bundle(dir)?).map_err(|e| e.to_string())?;
+    unbundle(dir, text)
 }
 
 /// Saves the voice brain to a file the owner picks. Returns the path ("" when cancelled).
@@ -108,9 +128,7 @@ pub async fn voice3_import(app: AppHandle) -> AppResult<Vec<String>> {
             return Err(AppError::Invalid("That file is too big to be a voice brain.".into()));
         }
         let text = std::fs::read_to_string(&file)?;
-        let before = bundle(&dir).map_err(AppError::Invalid)?;
-        std::fs::write(dir.join("before-import.json"), before)?;
-        unbundle(&dir, &text).map_err(AppError::Invalid)
+        import_into(&dir, &text).map_err(AppError::Invalid)
     })
     .await
     .map_err(|e| AppError::Invalid(e.to_string()))?
@@ -228,6 +246,21 @@ mod tests {
         assert!(unbundle(&d, r#"{"omnexVoiceBrain":1,"kinds":{"../evil":{"x":1}}}"#).is_err(), "unknown kinds are ignored");
         assert!(unbundle(&d, &"x".repeat(KINDS.len() * MAX_STORE + 1)).is_err(), "too big");
         assert!(!d.join("../evil.json").exists());
+    }
+
+    #[test]
+    fn a_failed_import_keeps_the_backup_and_writes_nothing() {
+        let d = tmp("keep");
+        std::fs::write(d.join("before-import.json"), "the original brain").unwrap();
+        store_write(&d, "brain", r#"{"v":1}"#).unwrap();
+        assert!(import_into(&d, "junk").is_err());
+        assert_eq!(std::fs::read_to_string(d.join("before-import.json")).unwrap(), "the original brain");
+        let big = format!(r#"{{"omnexVoiceBrain":1,"kinds":{{"brain":{{"v":2}},"quiz":"{}"}}}}"#, "x".repeat(MAX_STORE));
+        assert!(import_into(&d, &big).is_err(), "one kind too big");
+        assert_eq!(store_read(&d, "brain").unwrap(), r#"{"v":1}"#, "nothing written when any kind is bad");
+        assert_eq!(std::fs::read_to_string(d.join("before-import.json")).unwrap(), "the original brain");
+        assert_eq!(import_into(&d, r#"{"omnexVoiceBrain":1,"kinds":{"brain":{"v":3}}}"#).unwrap(), vec!["brain".to_string()]);
+        assert!(std::fs::read_to_string(d.join("before-import.json")).unwrap().contains(r#""v":1"#), "the brain it replaced is the backup");
     }
 
     #[test]

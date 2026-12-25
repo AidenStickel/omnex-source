@@ -70,7 +70,7 @@ test("old entries without the new fields still parse and chart", () => {
   const b = parseBrain(JSON.stringify({ mistakes: [{ id: 1, at: NOW - H, heard: "open notes", ran: "Open Notes" }], days: { [dayKey(NOW)]: { total: 1, ok: 1, wrong: 0, unsure: 0, notFound: 0, ms: [] } } }));
   const e = entriesIn(b, "today", NOW);
   assert.equal(e.length, 1);
-  assert.deepEqual(sources(e).asked, 1, "no via: counted as asked");
+  assert.deepEqual(sources(e).unknown, 1, "no via: not recorded (review 6)");
   const s = stepSpeed(e);
   assert.equal(s.hear.median, null);
   assert.ok(firstTryChart(b, "7d", NOW).length === 7);
@@ -138,7 +138,8 @@ test("where answers came from", () => {
   assert.equal(sourceOf("meaning match"), "meaning");
   assert.equal(sourceOf("small model"), "smallModel");
   assert.equal(sourceOf("local AI"), "homeAI");
-  assert.equal(sourceOf(""), "asked");
+  assert.equal(sourceOf(""), "unknown");
+  assert.equal(sourceOf("asked"), "asked");
 });
 
 test("goals: defaults, editing and progress", () => {

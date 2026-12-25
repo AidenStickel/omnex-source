@@ -2,6 +2,7 @@
 // (tick the new wordings to keep) and Schedule a practice. Logic: lib/voice/v3/practicePrefs.ts, trainControl.ts.
 import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
+import { VOICE_PREFS_CHANGED } from "../../lib/voice/engines";
 import { parseReview, parseSchedule, REVIEW_KEY, SCHEDULE_KEY, type PracticeKind, type Schedule } from "../../lib/voice/v3/practicePrefs";
 import { answerReview, isTrainPaused, isTraining, pauseTrain, pendingReview, resumeTrain, runTrain, stopTrain } from "../../lib/voice/v3/teach";
 
@@ -17,7 +18,8 @@ export function PracticeControls(props: { busy: boolean; onRun: (what: () => Pro
   }, []);
   const saveSched = (s: Schedule) => {
     setSched(s);
-    void api.settingsSet(SCHEDULE_KEY, JSON.stringify(s)).catch(() => {});
+    // Voice control reloads its settings, so the schedule's timer starts (or stops) now.
+    void api.settingsSet(SCHEDULE_KEY, JSON.stringify(s)).then(() => window.dispatchEvent(new Event(VOICE_PREFS_CHANGED))).catch(() => {});
   };
   const run = (kind: PracticeKind) => props.onRun(() => runTrain(undefined, { kind }));
   const waiting = pendingReview();

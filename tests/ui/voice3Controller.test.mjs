@@ -131,6 +131,31 @@ test("risky actions ask once and take natural answers; an unclear answer asks ag
   assert.ok(LISTENING.has(c.ui.phase));
 });
 
+test("review 8: after “yes” to “Did you mean …?” the run log keeps the words that were said, counted once", async () => {
+  const { c, say } = make({ voice_understand: JSON.stringify({ actions: [] }) });
+  await c.listen(false);
+  await say("volum up");
+  await say("yes");
+  await settle(20);
+  const runs = c.store.brain.mistakes;
+  assert.equal(runs.at(-1).heard, "volum up", "not “yes”");
+  assert.equal(runs.at(-1).via, "did you mean");
+  const { lastTurn } = await load("src/lib/voice/v3/turnLog.ts");
+  assert.equal(lastTurn().heard, "volum up", "Repeat last and Teach this act on the real words");
+});
+
+test("review 8: “no, I said …” to “Did you mean …?” still teaches the words that were said", async () => {
+  const { c, say } = make({ voice_understand: JSON.stringify({ actions: [] }) });
+  await c.listen(false);
+  await say("open notes");
+  await say("volum up");
+  assert.equal(c.ui.phase, "ask");
+  await say("no, I said volume down");
+  await settle(20);
+  const fix = c.store.brain.corrections.find((x) => x.meant === "volume down");
+  assert.equal(fix?.heard, "volum up");
+});
+
 test("“Did you mean …?”: yes runs it and is learned, no asks again; nothing close is not a command", async () => {
   const { c, say, sent } = make({ voice_understand: JSON.stringify({ actions: [] }) });
   await c.listen(false);

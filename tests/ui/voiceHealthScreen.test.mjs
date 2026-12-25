@@ -55,3 +55,15 @@ test("data: export says where it went; import asks first, then reloads the brain
   assert.match(s.text(), /Imported: brain, quiz/);
   await s.unmount();
 });
+
+test("review 11: no import while practice runs (it would write the old brain's results over the new one)", async () => {
+  const { setTraining } = await load("src/lib/voice/v3/trainControl.ts");
+  const { s } = await sheet();
+  setTraining(true, "Testing myself…");
+  await s.click(s.button("Import a brain…"));
+  await settle(10);
+  assert.equal(s.sent("voice3_import").length, 0);
+  assert.match(s.text(), /Practice is running/);
+  setTraining(false);
+  await s.unmount();
+});

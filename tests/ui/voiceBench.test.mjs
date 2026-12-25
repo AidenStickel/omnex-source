@@ -60,7 +60,7 @@ test("runBench: thinking runs every installed local AI on the same phrases and w
     now: (() => { let t = 0; return () => (t += 100); })(),
   });
   assert.deepEqual(rows.map((x) => [x.model, x.passed, x.total, x.current]), [["m1", 0, 1, true], ["m2", 1, 1, false]]);
-  assert.equal(gates.length, 2, "checked before each model");
+  assert.equal(gates.length, 4, "checked before each model and each prompt (review 4)");
   assert.equal(pickWinner(rows)?.row.model, "m2");
 });
 

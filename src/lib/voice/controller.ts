@@ -617,8 +617,8 @@ export class VoiceController {
     }
     // Our own voice coming back through the speakers is not a command.
     if (performance.now() < this.lastSpoken.until && isEcho(text, this.lastSpoken.text)) return void this.idle(true);
-    this.prevHeard = this.lastHeard;
-    this.lastHeard = text;
+    // An answer ("yes", a detail) isn't the command: the run log and Repeat keep the words of the command.
+    if (mode !== "ask" && mode !== "confirm" && mode !== "slot") (this.prevHeard = this.lastHeard), (this.lastHeard = text);
     this.set({ heard: text, panel: true });
     if (mode === "ask" && this.askState) return void this.onAnswer(this.askState, text);
     if (mode === "confirm" && this.pending) {
@@ -740,6 +740,7 @@ export class VoiceController {
     if (fix) {
       this.askState = null;
       this.set({ ask: null });
+      this.prevHeard = this.lastHeard;
       return void this.corrected(fix);
     }
     const id = a.options.length ? matchChoice(text, a.options) : null;
@@ -760,6 +761,7 @@ export class VoiceController {
     if (d.kind === "run" || d.kind === "correction") {
       this.askState = null;
       this.set({ ask: null });
+      this.lastHeard = text;
       return void this.command(text);
     }
     return void this.reask("ask");

@@ -58,6 +58,8 @@ export function scoreThinking(answer: string, expect: string): boolean {
   return p.ok && p.steps.length > 0 && describe(p.steps) === expect;
 }
 
+/** The least share right (%) for a win on speed alone. */
+export const SPEED_FLOOR = 60;
 const pct = (r: BenchRow) => (r.total ? Math.round((r.passed / r.total) * 100) : 0);
 
 /** A model clearly better than the current one, or null. */
@@ -67,7 +69,9 @@ export function pickWinner(rows: BenchRow[], minGain = 10): { row: BenchRow; cur
   const best = rows.filter((r) => r.total > 0 && !r.error && !r.skipped).sort((a, z) => pct(z) - pct(a) || a.ms - z.ms)[0];
   if (!best || best === cur) return null;
   const gain = pct(best) - pct(cur);
-  return gain >= minGain || (gain >= 0 && best.ms <= cur.ms * 0.7) ? { row: best, current: cur } : null;
+  // Faster alone wins only for a model that is right most of the time (a 0% model never wins on speed).
+  if (pct(best) <= 0) return null;
+  return gain >= minGain || (gain >= 0 && pct(best) >= SPEED_FLOOR && best.ms <= cur.ms * 0.7) ? { row: best, current: cur } : null;
 }
 
 const VERB: Record<BenchKind, string> = { hearing: "hears your commands", thinking: "understands your commands", voice: "speaks" };
@@ -119,6 +123,7 @@ export async function runBench(kind: BenchKind, d: BenchDeps): Promise<BenchRow[
     let spent = 0;
     let error: string | null = null;
     for (const it of items) {
+      await d.gate?.();
       const t = now();
       try {
         const a = await within(d.understand!(m.key ?? m.id, buildUnderstandSystem(), buildUnderstandUser(it.said, { page: "", labels: [] })), d.answerMs ?? 15_000);

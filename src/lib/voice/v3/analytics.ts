@@ -59,8 +59,10 @@ export const entriesIn = (b: Brain, range: Range, now = Date.now()): Mistake[] =
   return b.mistakes.filter((m) => m.at >= from && m.at <= now);
 };
 
-/** Right first time: ran, and nobody said it was wrong afterwards. */
-export const firstTryOk = (m: Mistake) => !m.failed && m.fixed === undefined;
+/** Right first time: ran, nobody said it was wrong afterwards, and it didn't need "Did you mean …?". */
+export const firstTryOk = (m: Mistake) => !m.failed && m.fixed === undefined && m.via !== DID_YOU_MEAN;
+/** The run after a "yes" to "Did you mean …?": the same utterance as the failed entry before it. */
+export const DID_YOU_MEAN = "did you mean";
 
 export interface Bar { label: string; total: number; ok: number; pct: number | null }
 const pctOf = (ok: number, total: number) => (total ? Math.round((ok / total) * 100) : null);
@@ -70,7 +72,7 @@ export function firstTryChart(b: Brain, range: Range, now = Date.now()): Bar[] {
   const bs = buckets(range, now, firstDay(b, now));
   if (range === "today") {
     return bs.map((k) => {
-      const es = b.mistakes.filter((m) => m.at >= k.start && m.at < k.end);
+      const es = b.mistakes.filter((m) => m.at >= k.start && m.at < k.end && m.via !== DID_YOU_MEAN);
       const ok = es.filter(firstTryOk).length;
       return { label: k.label, total: es.length, ok, pct: pctOf(ok, es.length) };
     });
@@ -128,15 +130,17 @@ export const topCommands = (entries: Mistake[], n = 5) => count(entries.filter((
 /** What was said that failed or was marked wrong most. */
 export const mostFailed = (entries: Mistake[], n = 5) => count(entries.filter((m) => m.failed || m.fixed !== undefined).map((m) => m.heard.toLowerCase()), n);
 
-export type Source = "builtin" | "synonym" | "learned" | "context" | "meaning" | "smallModel" | "homeAI" | "asked";
+export type Source = "builtin" | "synonym" | "learned" | "context" | "meaning" | "smallModel" | "homeAI" | "asked" | "unknown";
 export const SOURCE_LABEL: Record<Source, string> = {
-  builtin: "Built-in", synonym: "Synonym", learned: "Learned", context: "Context", meaning: "Meaning match", smallModel: "Small model", homeAI: "Home AI", asked: "Asked you",
+  builtin: "Built-in", synonym: "Synonym", learned: "Learned", context: "Context", meaning: "Meaning match", smallModel: "Small model", homeAI: "Home AI", asked: "Asked you", unknown: "Not recorded",
 };
 
 /** The ladder step (the run log's `via`) as one of the eight places an answer comes from. */
 export function sourceOf(via: string | undefined): Source {
   const v = (via ?? "").trim();
-  if (!v) return "asked";
+  // Older entries (before voice extras) have no step recorded.
+  if (!v) return "unknown";
+  if (v === "asked" || v === DID_YOU_MEAN) return "asked";
   if (v === "synonym") return "synonym";
   if (v === "context") return "context";
   if (v === "meaning match") return "meaning";

@@ -10,7 +10,7 @@ export interface Turn { id: number; heard: string; steps: Step[]; via: string; s
 
 let sure: number | null = null;
 let clip: { name: string; at: number } | null = null;
-let turn: (Turn & { t: number; spoke?: boolean }) | null = null;
+let turn: (Turn & { t: number; spoke?: boolean; failed?: "unsure" | "notFound" }) | null = null;
 let speakAt = 0;
 let store: { update: (fn: (b: Brain) => Brain) => void } | null = null;
 const perf = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
@@ -29,18 +29,23 @@ function extra(t: StageTimes, ai: boolean) {
   sure = null;
   const c = clip && Date.now() - clip.at < 30_000 ? clip.name : undefined;
   clip = null;
-  return { s, extra: { via: t.via || undefined, sure: s ?? undefined, ms: [t.heardMs, t.understoodMs, t.doneMs, null], clip: c } };
+  // Typed commands have no hearing step (speech end and heard are marked together): no 0 ms samples.
+  return { s, extra: { via: t.via || undefined, sure: s ?? undefined, ms: [t.heardMs || null, t.understoodMs, t.doneMs, null], clip: c } };
 }
 
-function remember(id: number, heard: string, steps: Step[], via: string, s: number | null, ok: boolean, now: number) {
-  turn = { id, heard, steps, via, sure: s, ok, at: now, t: perf() };
+function remember(id: number, heard: string, steps: Step[], via: string, s: number | null, ok: boolean, now: number, failed?: "unsure" | "notFound") {
+  turn = { id, heard, steps, via, sure: s, ok, at: now, t: perf(), failed };
 }
 
-/** A command that ran: today's counts, favorites and the run log. */
+/** A command that ran: today's counts, favorites and the run log. With no ladder step it ran after a question:
+ *  right after "Did you mean …?" about the same words it is that utterance's answer (counted once, already as not
+ *  understood first try); otherwise a confirm or a missing detail ("asked", understood first try). */
 export function logOk(b: Brain, heard: string, steps: Step[], t: StageTimes, now = Date.now()) {
-  const x = extra(t, / AI$/.test(t.via));
-  const r = logRun(recordUse(recordOutcome(b, "ok", t.totalMs, now), steps, now), heard, steps.map(describeStep).join(", then "), now, x.extra);
-  remember(r.id, heard, steps, t.via, x.s, true, now);
+  const dym = !t.via && !!turn && turn.failed === "unsure" && turn.heard === heard && now - turn.at < 120_000;
+  const x = extra({ ...t, via: t.via || (dym ? "did you mean" : "asked") }, / AI$/.test(t.via) || !t.via);
+  const base = dym ? b : recordOutcome(b, "ok", t.totalMs, now);
+  const r = logRun(recordUse(base, steps, now), heard, steps.map(describeStep).join(", then "), now, x.extra);
+  remember(r.id, heard, steps, x.extra.via ?? "", x.s, true, now);
   return r;
 }
 
@@ -48,7 +53,7 @@ export function logOk(b: Brain, heard: string, steps: Step[], t: StageTimes, now
 export function logFail(b: Brain, heard: string, kind: "unsure" | "notFound", t: StageTimes, now = Date.now()) {
   const x = extra(t, true);
   const r = logRun(recordOutcome(b, kind, null, now), heard, "", now, { ...x.extra, failed: kind });
-  remember(r.id, heard, [], t.via, x.s, false, now);
+  remember(r.id, heard, [], t.via, x.s, false, now, kind);
   return r;
 }
 

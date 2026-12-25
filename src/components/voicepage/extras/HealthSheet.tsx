@@ -5,6 +5,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { errorText } from "../../../lib/api";
 import { askYes } from "../../../lib/ask";
 import { checkHealth, fixAll, lastSelfCheck, realHealth, startOne, type Light } from "../../../lib/voice/v3/health";
+import { isTraining } from "../../../lib/voice/v3/trainControl";
+import { BRAIN_CHANGED } from "../../../lib/voice/v3/brainStore";
 import { voiceController } from "../../VoiceControl";
 import "./extras.css";
 
@@ -40,11 +42,15 @@ export function HealthSheet() {
     if (path) setMsg(`Saved the voice brain to ${path}.`);
   });
   const importBrain = () => work("import", async () => {
+    // A running practice would save the old brain's results over the imported one when it ends.
+    const ap = await import("../../../lib/voice/v3/autopilot");
+    if (isTraining() || ap.autopilotBusy()) return setMsg("Practice is running. Stop it (Memory → Stop practice), then import.");
     if (!(await askYes("Replace this PC's voice brain with one from a file? What it knows now is kept as before-import.json in the voice folder."))) return;
     const kinds = await invoke<string[]>("voice3_import");
     if (!kinds.length) return;
     await ctl.store.load();
     (await import("../../../lib/voice/v3/ladderDeps")).resetLadder();
+    window.dispatchEvent(new Event(BRAIN_CHANGED));
     setMsg(`Imported: ${kinds.join(", ")}.`);
     storage();
   });

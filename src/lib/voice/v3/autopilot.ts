@@ -11,6 +11,7 @@
 import type { Board, SlotKey } from "../modelSlots";
 import { dueSchedule, parseSchedule, SCHEDULE_KEY, type PracticeKind } from "./practicePrefs.ts";
 import type { BenchKind } from "./bench.ts";
+import { stopTrain } from "./trainControl.ts";
 
 export const AUTOPILOT_KEY = "device.voice.autopilot";
 export const MAX_GB_KEY = "device.voice.autopilotMaxGb";
@@ -72,8 +73,10 @@ export function pickDownloads(b: Pick<Board, "slots" | "jobs">, maxGb: number): 
   if ((b.jobs ?? []).some((j) => j.stage === "downloading" || j.stage === "checking" || j.stage === "testing")) return [];
   const cands: { slot: SlotKey; model: string; name: string; sizeMb: number; gain: number }[] = [];
   for (const v of b.slots) {
-    if (!HUNT.includes(v.slot)) continue;
-    const cur = v.recs.find((r) => r.current)?.score ?? 0;
+    const now = v.recs.find((r) => r.current);
+    // A slot with nothing in use is one the owner doesn't use: nothing is downloaded for it.
+    if (!HUNT.includes(v.slot) || !now) continue;
+    const cur = now.score;
     for (const r of v.recs) {
       if (r.model.installed || r.fit.color !== "green" || r.model.sizeMb <= 0 || r.model.sizeMb > maxGb * 1024 || r.score <= cur * 1.05) continue;
       cands.push({ slot: v.slot, model: r.model.id, name: r.model.name, sizeMb: r.model.sizeMb, gain: r.score - cur });
@@ -197,7 +200,8 @@ async function tick() {
 export function stopAutopilot() {
   stopped = true;
   paused = false;
-  void import("./teach").then((t) => t.stopTrain());
+  // Only the autopilot's own run: a practice the owner started keeps going.
+  if (running) stopTrain();
 }
 
 async function gate() {

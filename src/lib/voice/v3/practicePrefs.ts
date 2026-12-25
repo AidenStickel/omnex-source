@@ -41,11 +41,14 @@ export function todayAt(at: string, now = Date.now()): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m).getTime();
 }
 
-/** Due once a day, after its time; `last` is when it last ran. */
+/** How long after its time a scheduled practice may still start (a missed one is skipped, not run hours late). */
+export const SCHEDULE_WINDOW_MS = 30 * 60_000;
+
+/** Due once a day, in the half hour after its time; `last` is when it last ran. */
 export function dueSchedule(s: Schedule, last: number, now = Date.now()): boolean {
   if (!s.on) return false;
   const t = todayAt(s.at, now);
-  return now >= t && last < t;
+  return now >= t && now < t + SCHEDULE_WINDOW_MS && last < t;
 }
 
 /** Practice targets from today's fixes (what the owner said it should have been), so practice works on them. */
