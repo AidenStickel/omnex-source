@@ -22,6 +22,8 @@ import 'tasks.dart';
 import 'theme.dart';
 import 'ui.dart';
 import 'wake.dart';
+import 'voice_api.dart';
+import 'voice_screen.dart';
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,7 +54,7 @@ class OmnexMobile extends StatefulWidget {
 }
 
 class _OmnexMobileState extends State<OmnexMobile> {
-  final _hub = Hub();
+  final _hub = Hub(pairStore: PairStore());
   StreamSubscription<AuthState>? _auth;
 
   @override
@@ -64,6 +66,10 @@ class _OmnexMobileState extends State<OmnexMobile> {
     // 5.12: background checks and notification buttons run here while the app is open.
     PhoneNotify.registerMain();
     if (Supabase.instance.client.auth.currentSession != null) _hub.start();
+    // Phone voice update: a PC paired with a code works without signing in to the sync server.
+    _hub.loadPaired().then((_) {
+      if (_hub.paired != null) _hub.start();
+    });
   }
 
   void _listen() {
@@ -73,7 +79,7 @@ class _OmnexMobileState extends State<OmnexMobile> {
         case 'start':
           _hub.start();
         case 'stop':
-          _hub.stop();
+          if (_hub.paired == null) _hub.stop();
       }
       if (mounted) setState(() {});
     });
@@ -99,7 +105,7 @@ class _OmnexMobileState extends State<OmnexMobile> {
           title: 'Omnex',
           debugShowCheckedModeBanner: false,
           theme: themeFor(p),
-          home: Supabase.instance.client.auth.currentSession == null ? const SignInScreen() : const Shell(),
+          home: Supabase.instance.client.auth.currentSession == null && _hub.paired == null ? const SignInScreen() : const Shell(),
         ),
       ),
     );
@@ -186,6 +192,10 @@ class _SignInScreenState extends State<SignInScreen> {
           FilledButton(onPressed: _busy ? null : _signIn, child: Padding(padding: const EdgeInsets.all(12), child: Text(_busy ? 'Signing in…' : 'Sign in'))),
           const SizedBox(height: 12),
           TextButton(onPressed: () => setState(() => _showServer = !_showServer), child: Text(_showServer ? 'Hide server' : 'Server settings')),
+          // Phone voice update: no sync server? Pair straight with the PC.
+          TextButton(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PairScreen())),
+              child: const Text('Sync server down? Pair with your PC by code')),
           if (_showServer) ...[
             TextField(controller: _server, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Sync server address')),
             const SizedBox(height: 8),
@@ -295,6 +305,12 @@ class _ShellState extends State<Shell> {
             avatar: Icon(hub.live ? Icons.bolt : Icons.cloud_sync, size: 16, color: hub.live ? p.ok : p.muted),
             label: Text(hub.connecting ? 'Connecting…' : (hub.live ? 'Live' : 'Sync'), style: const TextStyle(fontSize: 12)),
             onPressed: () => showModalBottomSheet(context: context, showDragHandle: true, builder: (_) => const ConnectionSheet()),
+          ),
+          // Phone voice update: "Hey Omnex" and push-to-talk.
+          IconButton(
+            tooltip: 'Voice',
+            icon: const Icon(Icons.mic_none),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const VoiceScreen())),
           ),
           IconButton(
             tooltip: 'Notifications',

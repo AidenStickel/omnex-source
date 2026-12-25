@@ -4,6 +4,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Phone voice update: a side-by-side test build ("Omnex Test", id ...omnex_mobile.test) for trying new
+// phone features without replacing the real app. Only when OMNEX_TEST=1 (or -PomnexTest=true); the real
+// app's id, name, version and signing stay as they are.
+val omnexTest = System.getenv("OMNEX_TEST") == "1" || (project.findProperty("omnexTest") as String?) == "true"
+// The test build is signed with a key made only for it (never the release key).
+val omnexTestKeystore = System.getenv("OMNEX_TEST_KEYSTORE")
+
 android {
     namespace = "com.omnex.omnex_mobile"
     // flutter_local_notifications needs SDK 37 (same as NestEgg).
@@ -29,13 +36,26 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["appLabel"] = if (omnexTest) "Omnex Test" else "Omnex"
+        if (omnexTest) applicationIdSuffix = ".test"
+    }
+
+    signingConfigs {
+        if (omnexTest && omnexTestKeystore != null) {
+            create("omnexTest") {
+                storeFile = file(omnexTestKeystore)
+                storePassword = System.getenv("OMNEX_TEST_KEYSTORE_PASSWORD") ?: "omnex-test"
+                keyAlias = System.getenv("OMNEX_TEST_KEY_ALIAS") ?: "omnex-test"
+                keyPassword = System.getenv("OMNEX_TEST_KEYSTORE_PASSWORD") ?: "omnex-test"
+            }
+        }
     }
 
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (omnexTest && omnexTestKeystore != null) signingConfigs.getByName("omnexTest") else signingConfigs.getByName("debug")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro") // 5.9: phone AI
         }
     }

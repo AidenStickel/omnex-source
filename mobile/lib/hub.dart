@@ -9,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'live_link.dart';
 import 'omnex_api.dart';
+import 'voice_api.dart';
 import 'updates.dart';
 import 'wake.dart';
 import 'phone_notify.dart';
@@ -77,11 +78,55 @@ class Hub extends ChangeNotifier {
   bool _started = false;
   Future<void>? _refreshing;
 
-  Hub({OmnexApi? api, LiveLink Function(LiveHost host)? newLink})
+  /// Phone voice update: a PC paired with a code (works while the sync server is down).
+  PairedPc? paired;
+  final PairStore? pairStore;
+
+  Hub({OmnexApi? api, LiveLink Function(LiveHost host)? newLink, this.pairStore})
       : api = api ?? OmnexApi(),
-        _newLink = newLink ??
-            ((h) => LiveLink(h, () async => Supabase.instance.client.auth.currentSession?.accessToken,
-                device: () async => (await SharedPreferences.getInstance()).getString('device.id')));
+        _newLink = newLink ?? _defaultLink;
+
+  static Hub? _current;
+
+  static LiveLink _defaultLink(LiveHost h) => LiveLink(h, () async {
+        // The paired PC's own token when this is that PC; otherwise the Omnex sign-in.
+        final p = _current?.paired;
+        if (p != null && p.fingerprint == h.fingerprint) return p.token;
+        return Supabase.instance.client.auth.currentSession?.accessToken;
+      }, device: () async => (await SharedPreferences.getInstance()).getString('device.id'));
+
+  /// Loads the paired PC (once at start-up). Tests pass a [PairStore] or none.
+  Future<void> loadPaired() async {
+    _current = this;
+    final s = pairStore;
+    if (s == null) return;
+    paired = await s.load();
+    notifyListeners();
+  }
+
+  Future<void> setPaired(PairedPc? p) async {
+    _current = this;
+    final s = pairStore;
+    if (s != null) {
+      if (p == null) {
+        await s.forget();
+      } else {
+        await s.save(p);
+      }
+    }
+    paired = p;
+    host = null; // reconnect with the new host and token
+    _live?.close();
+    _live = null;
+    notifyListeners();
+    if (p != null) {
+      if (_started) {
+        await refreshLink();
+      } else {
+        await start();
+      }
+    }
+  }
 
   String? get effectiveTheme => themeOverride ?? theme;
 
@@ -193,9 +238,18 @@ class Hub extends ChangeNotifier {
     connecting = true;
     notifyListeners();
     try {
-      final s = await api.settings(['ui.theme', 'mobile.liveHost']);
-      theme = s['ui.theme'];
-      final h = LiveHost.parse(s['mobile.liveHost']);
+      Map<String, String?> s = const {};
+      Object? syncError;
+      try {
+        s = await api.settings(['ui.theme', 'mobile.liveHost']);
+      } catch (e) {
+        syncError = e;
+      }
+      final synced = LiveHost.parse(s['mobile.liveHost']);
+      // Phone voice update: a PC paired with a code works without the sync server.
+      final h = paired?.asHost(synced: synced) ?? synced;
+      if (syncError != null && h == null) throw syncError;
+      if (s.containsKey('ui.theme')) theme = s['ui.theme'];
       if (mode == LinkMode.server || h == null) {
         _live?.close();
         _live = null;
@@ -334,6 +388,15 @@ class Hub extends ChangeNotifier {
   /// Runs a PC control (automation, task action, server, emergency stop).
   /// 5.12: falls back to the sync server only when the live request never reached the PC,
   /// so a control can't run twice.
+  /// Phone voice update: one voice turn on the PC (src-tauri/src/phone_voice.rs).
+  Future<VoiceReply> voice(Map<String, dynamic> body) async {
+    final v = await _viaLive((l) => l.post('/v1/voice', body, timeout: const Duration(seconds: 75)));
+    return VoiceReply.parse(v);
+  }
+
+  /// Phone voice update: home AI engines, graphics card mode and Learn (src-tauri/src/phone_extras.rs).
+  Future<dynamic> pcx(Map<String, dynamic> action) => _viaLive((l) => l.post('/v1/pcx', action, timeout: const Duration(minutes: 2)));
+
   Future<dynamic> control(Map<String, dynamic> action) async {
     _requireRoute();
     if (live) {

@@ -165,6 +165,8 @@ struct Link {
     app: AppHandle,
     /// sha256(token) → valid until (ms)
     tokens: Arc<Mutex<HashMap<String, i64>>>,
+    /// Phone voice update: the certificate fingerprint, for the pairing reply.
+    fp: String,
 }
 
 /// 5.12: why a phone's token was refused, so the phone can say what to do.
@@ -212,18 +214,50 @@ async fn verify(link: &Link, token: &str) -> Result<(), (StatusCode, &'static st
     out
 }
 
-async fn guard(State(link): State<Link>, ConnectInfo(peer): ConnectInfo<SocketAddr>, req: Request, next: Next) -> Response {
-    if !allowed_peer(peer.ip()) {
-        let _ = link.app.state::<Db>().audit("mobile.link.refused", &peer.ip().to_string());
-        return (StatusCode::FORBIDDEN, "Only Tailscale and home-network devices may connect.").into_response();
+/// Phone voice update: who may in, before any account check (pure, tested).
+#[derive(Debug, PartialEq)]
+enum Admit {
+    /// Let the request through.
+    Pass,
+    Refuse(StatusCode, &'static str),
+    /// A bearer token that isn't a paired phone's: ask the sync server whose it is.
+    CheckAccount(String),
+}
+
+fn admit(path: &str, peer_ok: bool, token: Option<String>, is_paired: impl FnOnce(&str) -> bool) -> Admit {
+    if !peer_ok {
+        return Admit::Refuse(StatusCode::FORBIDDEN, "Only Tailscale and home-network devices may connect.");
     }
-    let Some(token) = bearer(req.headers()) else {
-        return (StatusCode::UNAUTHORIZED, "Sign in to Omnex on the phone first.").into_response();
+    // Pairing with a code shown on the PC needs no sign-in (phone_pair.rs).
+    if path == "/v1/pair" {
+        return Admit::Pass;
+    }
+    let Some(token) = token else {
+        return Admit::Refuse(StatusCode::UNAUTHORIZED, "Sign in to Omnex on the phone first, or pair it with a code (Server → Phone and PCs).");
     };
-    if let Err((code, why)) = verify(&link, &token).await {
-        return (code, why).into_response();
+    // A phone paired with a code on this PC (works while the sync server is down).
+    if is_paired(&token) {
+        return Admit::Pass;
     }
-    next.run(req).await
+    Admit::CheckAccount(token)
+}
+
+async fn guard(State(link): State<Link>, ConnectInfo(peer): ConnectInfo<SocketAddr>, req: Request, next: Next) -> Response {
+    let ok = allowed_peer(peer.ip());
+    let verdict = admit(req.uri().path(), ok, bearer(req.headers()), |t| crate::phone_pair::check_token(&link.app.state::<Db>(), t));
+    match verdict {
+        Admit::Pass => next.run(req).await,
+        Admit::Refuse(code, why) => {
+            if !ok {
+                let _ = link.app.state::<Db>().audit("mobile.link.refused", &peer.ip().to_string());
+            }
+            (code, why).into_response()
+        }
+        Admit::CheckAccount(token) => match verify(&link, &token).await {
+            Ok(()) => next.run(req).await,
+            Err((code, why)) => (code, why).into_response(),
+        },
+    }
 }
 
 fn err(e: impl std::fmt::Display) -> Response {
@@ -443,6 +477,30 @@ async fn code_action(Json(action): Json<Value>) -> Response {
     }
 }
 
+/// Phone voice update: pair with the 6-digit code the PC shows.
+async fn pair(State(link): State<Link>, Json(body): Json<Value>) -> Response {
+    match crate::phone_pair::pair_request(&link.app, &body, &link.fp) {
+        Ok(v) => Json(v).into_response(),
+        Err((code, msg)) => (StatusCode::from_u16(code).unwrap_or(StatusCode::UNAUTHORIZED), Json(json!({ "error": msg }))).into_response(),
+    }
+}
+
+/// Phone voice update: "Hey Omnex" from the phone (phone_voice.rs).
+async fn voice(State(link): State<Link>, Json(body): Json<Value>) -> Response {
+    match crate::phone_voice::handle(&link.app, body).await {
+        Ok(v) => Json(v).into_response(),
+        Err(crate::phone_voice::Refused(code, msg)) => (StatusCode::from_u16(code).unwrap_or(StatusCode::BAD_REQUEST), Json(json!({ "error": msg }))).into_response(),
+    }
+}
+
+/// Phone voice update: home AI engines, graphics card mode and Learn from the phone (phone_extras.rs).
+async fn pcx(State(link): State<Link>, Json(action): Json<Value>) -> Response {
+    match crate::phone_extras::dispatch(&link.app, action).await {
+        Ok(v) => Json(v).into_response(),
+        Err(e) => err(e),
+    }
+}
+
 async fn chrome_action(Json(action): Json<Value>) -> Response {
     match crate::chrome::dispatch(action, true).await {
         Ok(v) => Json(v).into_response(),
@@ -469,7 +527,7 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
         let config = axum_server::tls_rustls::RustlsConfig::from_pem(cert.into_bytes(), key.into_bytes())
             .await
             .map_err(|e| AppError::Invalid(format!("Link TLS setup failed: {e}")))?;
-        let link = Link { app: app.clone(), tokens: Arc::new(Mutex::new(HashMap::new())) };
+        let link = Link { app: app.clone(), tokens: Arc::new(Mutex::new(HashMap::new())), fp: fp.clone() };
         let router = Router::new()
             .route("/v1/hello", get(hello))
             .route("/v1/status", get(status))
@@ -487,6 +545,10 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
             .route("/v1/code", post(code_action))
             // 5.11: browser tasks from the phone (list, start, approve, stop).
             .route("/v1/chrome", post(chrome_action))
+            // Phone voice update: pairing without the sync server, and voice commands.
+            .route("/v1/pair", post(pair))
+            .route("/v1/pcx", post(pcx))
+            .route("/v1/voice", post(voice).layer(DefaultBodyLimit::max(crate::phone_voice::MAX_BODY)))
             // 5.12: photos from the phone are larger than axum's 2 MB default.
             .layer(DefaultBodyLimit::max(BODY_LIMIT))
             .layer(middleware::from_fn_with_state(link.clone(), guard))
@@ -624,6 +686,36 @@ mod tests {
         assert!(why.contains("expired"));
         assert_eq!(verdict(None, false).unwrap_err().0, StatusCode::SERVICE_UNAVAILABLE, "an unreachable sync server isn't a wrong account");
         assert_eq!(verdict(Some(502), false).unwrap_err().0, StatusCode::SERVICE_UNAVAILABLE);
+    }
+
+    /// Phone voice update: pairing needs no sign-in, paired tokens skip the sync server, and only
+    /// private networks get in at all.
+    #[test]
+    fn paired_phones_and_pairing_are_admitted_only_from_private_networks() {
+        let paired = |t: &str| t == "paired-token";
+        assert_eq!(admit("/v1/pair", true, None, paired), Admit::Pass, "pairing needs no token");
+        assert_eq!(admit("/v1/pair", false, None, paired).unwrap_refuse(), StatusCode::FORBIDDEN, "but only from a private network");
+        assert_eq!(admit("/v1/voice", true, Some("paired-token".into()), paired), Admit::Pass);
+        assert_eq!(admit("/v1/voice", false, Some("paired-token".into()), paired).unwrap_refuse(), StatusCode::FORBIDDEN);
+        assert_eq!(admit("/v1/voice", true, None, paired).unwrap_refuse(), StatusCode::UNAUTHORIZED);
+        assert_eq!(admit("/v1/voice", true, Some("revoked".into()), paired), Admit::CheckAccount("revoked".into()), "an unknown token goes to the account check");
+        // A real paired list: removing the phone stops its token at once.
+        let db = Db::open_in_memory().unwrap();
+        let mut slot = Some(crate::phone_pair::Code { code: "222222".into(), expires: i64::MAX, tries: 0 });
+        let crate::phone_pair::Redeem::Ok { token, phone } = crate::phone_pair::redeem(&mut slot, "222222", "P", 1) else { panic!() };
+        db.setting_set(crate::phone_pair::PAIRS_SETTING, &serde_json::to_string(&vec![phone]).unwrap()).unwrap();
+        assert_eq!(admit("/v1/voice", true, Some(token.clone()), |t| crate::phone_pair::check_token(&db, t)), Admit::Pass);
+        db.setting_set(crate::phone_pair::PAIRS_SETTING, "[]").unwrap();
+        assert!(matches!(admit("/v1/voice", true, Some(token), |t| crate::phone_pair::check_token(&db, t)), Admit::CheckAccount(_)));
+    }
+
+    impl Admit {
+        fn unwrap_refuse(self) -> StatusCode {
+            match self {
+                Admit::Refuse(c, _) => c,
+                other => panic!("expected a refusal, got {other:?}"),
+            }
+        }
     }
 
     #[test]
