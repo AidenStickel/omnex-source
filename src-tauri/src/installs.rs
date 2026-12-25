@@ -19,6 +19,8 @@ pub(crate) mod place;
 pub(crate) mod downloads;
 /// The voice lab's servers and the running-services list.
 pub(crate) mod voicelab;
+/// Pause and cancel for a download in progress, Show folder and running services' memory (Launcher look).
+pub(crate) mod jobs;
 
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
@@ -306,6 +308,7 @@ pub async fn installs_status(app: AppHandle) -> AppResult<Vec<InstallStatus>> {
     all.extend(voice);
     // 5.5: switched-off providers (OmniRoute) aren't offered.
     all.retain(|s| crate::providers::enabled(&s.id));
+    jobs::remember_paths(&all);
     Ok(all)
 }
 
