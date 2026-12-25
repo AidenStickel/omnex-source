@@ -2,10 +2,10 @@
 // happens with a winner: a note in the Inbox, or (autopilot on) a switch through the model-slot test with a
 // note saying how to put it back. Loaded only when a benchmark runs.
 import { invoke } from "@tauri-apps/api/core";
-import { modelSlots, announceChange } from "../../modelSlotsApi";
-import { notifications } from "../../notify";
+import { modelSlots, announceChange } from "../../modelSlotsApi.ts";
+import { notifications } from "../../notify.ts";
 import type { Board, SlotKey } from "../modelSlots";
-import { pickWinner, runBench, winnerNote, type BenchDeps, type BenchKind, type BenchModel, type BenchRow } from "./bench";
+import { pickWinner, runBench, winnerNote, type BenchDeps, type BenchKind, type BenchModel, type BenchRow } from "./bench.ts";
 import type { Brain } from "./learning";
 import type { Example } from "./meaning";
 

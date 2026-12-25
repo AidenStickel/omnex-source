@@ -121,6 +121,8 @@ export function VoiceControl(props: { page: string }) {
         // Every feature's on/off switch, and the microphone and speaker picked on the Voice page.
         const moved = applyVoiceSettings(raw);
         applyLadderSettings(raw);
+        // Voice extras: the self-improve autopilot and the practice schedule (loaded only when one is on).
+        if (raw["device.voice.autopilot"] === "1" || /"on":true/.test(raw["device.voice.practiceSchedule"] ?? "")) void import("../lib/voice/v3/autopilot").then((m) => m.startAutopilot()).catch(() => {});
         if (moved.micChanged) void reopenMics();
         if (moved.speakerChanged) rerouteMics();
         setPrefs(decodePrefs(raw));

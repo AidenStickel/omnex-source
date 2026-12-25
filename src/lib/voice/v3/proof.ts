@@ -62,7 +62,9 @@ export function weeklyRecap(b: Brain, now = Date.now(), label = "This week"): st
   const prev = w.length > 1 ? w[w.length - 2] : null;
   const parts = [`${cur.learned} new ${cur.learned === 1 ? "wording" : "wordings"}`];
   if (cur.firstTry !== null) parts.push(`${cur.firstTry}% understood first try${prev?.firstTry != null ? ` (was ${prev.firstTry}%)` : ""}`);
-  return `${label}: ${parts.join(", ")}.`;
+  // What the self-improve autopilot did that week (its log lines), with how to undo in the lines themselves.
+  const auto = (b.teach?.log ?? []).filter((l) => l.at >= cur.start && l.at < cur.start + 7 * DAY && l.what.startsWith("Autopilot: ")).map((l) => l.what.slice(11).replace(/\.+$/, ""));
+  return `${label}: ${parts.join(", ")}.${auto.length ? ` Autopilot: ${auto.join("; ")}.` : ""}`;
 }
 
 /** The recap is due once a week, counted from the first use; returns it and when the next one is due. */
