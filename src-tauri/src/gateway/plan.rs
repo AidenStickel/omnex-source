@@ -125,6 +125,14 @@ pub fn build_plan_skipping(
             None => block,
         });
     }
+    // Brain: voice commands, fixes and skills the system prompt doesn't carry yet, cut to this model's window.
+    let brain_model = crate::brain::switch::ModelRef { provider_id: provider_id.into(), model: model.into() };
+    if let Some(block) = crate::brain::chat_block(&db, conversation_id, kind, &brain_model, ctx_tokens, &query_text) {
+        system = Some(match system {
+            Some(s) => format!("{s}\n\n{block}"),
+            None => block,
+        });
+    }
     // 5.14 (N187): passages from the offline library, when the Library switch is on for this message.
     if let Some(lib) = crate::library::peek(conversation_id).filter(|p| !p.is_empty()) {
         let block = crate::context::library_block(&lib);
