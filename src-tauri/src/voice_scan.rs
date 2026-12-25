@@ -1,5 +1,4 @@
 //! "Update voice commands" (owner idea, 2026-12-24): Omnex makes voice commands for this computer.
-//! WIP: not registered in lib.rs yet; tests written, not yet run.
 //!
 //! 1. Scan (plain code, free): Start menu and installed programs, project folders under the code folders,
 //!    a few common folders, the Installs page's tools, and Omnex projects and chats. Names and paths only:
@@ -35,7 +34,8 @@ const MAX_HOME_FOLDERS: usize = 25;
 const MAX_CHATS: usize = 25;
 const MAX_STEPS: usize = 5;
 const MAX_WORDS: usize = 6;
-pub const BATCH: usize = 30;
+/// Things per AI request: small enough that a 4B model answers every one within the token limit.
+pub const BATCH: usize = 15;
 
 /// Folder listing only. Deliberately has no "read a file" method.
 pub trait ScanFs {
@@ -158,6 +158,13 @@ pub fn spoken_name(raw: &str) -> String {
         .collect();
     let joined = words.join(" ");
     if joined.is_empty() { lower(raw.trim()) } else { joined }
+}
+
+/// An app's matching key: its spoken name without a leading "microsoft" ("Microsoft Visual Studio Code
+/// (User)" in the uninstall list is the Start menu's "Visual Studio Code").
+fn app_key(name: &str) -> String {
+    let s = spoken_name(name);
+    s.strip_prefix("microsoft ").map(str::to_string).unwrap_or(s)
 }
 
 /// Skipped: anything with EverBetter in its name or path, plus the owner's own list (any part of a path).
@@ -349,7 +356,7 @@ pub fn scan(fs: &dyn ScanFs, input: &ScanInput) -> Vec<Target> {
         if junk_app(label) || is_excluded(label, ex) || is_excluded(&p, ex) {
             continue;
         }
-        let spoken = spoken_name(label);
+        let spoken = app_key(label);
         if spoken.is_empty() || by_name.contains_key(&spoken) {
             continue;
         }
@@ -360,7 +367,7 @@ pub fn scan(fs: &dyn ScanFs, input: &ScanInput) -> Vec<Target> {
         if junk_app(name) || is_excluded(name, ex) || is_excluded(exe, ex) || !openable_exe(fs, exe) {
             return;
         }
-        let spoken = spoken_name(name);
+        let spoken = app_key(name);
         if spoken.is_empty() {
             return;
         }
@@ -373,7 +380,9 @@ pub fn scan(fs: &dyn ScanFs, input: &ScanInput) -> Vec<Target> {
             return;
         }
         by_name.insert(spoken.clone(), apps.len());
-        apps.push(Target { id: format!("app:{spoken}"), kind: "app".into(), name: name.to_string(), path: exe.to_string(), exe: Some(exe.to_string()), shortcut: false, label: String::new(), tags: editor_tags(name, Some(exe)) });
+        // "Audacity 3.7.9 (User)" shows as "Audacity 3.7.9".
+        let shown = name.split(" (").next().unwrap_or(name).trim().to_string();
+        apps.push(Target { id: format!("app:{spoken}"), kind: "app".into(), name: shown, path: exe.to_string(), exe: Some(exe.to_string()), shortcut: false, label: String::new(), tags: editor_tags(name, Some(exe)) });
     };
     for (name, icon) in &input.uninstall {
         if let Some(exe) = icon {
@@ -544,14 +553,15 @@ pub fn plain_commands(new: &[Target], all: &[Target]) -> Vec<Candidate> {
 /// The system prompt: the AI may only name targets from the list. Built here so the check below matches it.
 pub fn suggest_system() -> String {
     "You make voice commands for a computer assistant. You get a numbered list of things on this computer \
-(apps, project folders, folders, Omnex projects and chats) and a list of editor apps. Suggest short natural \
-phrases a person would say, nicknames, and a few groups of apps used together.\n\
+(apps, project folders, folders, Omnex projects and chats) and a list of editor apps.\n\
+Give 1 or 2 short phrases for every thing in the list: what a person would naturally say to open it, or a \
+nickname (a short name, what it is, or what you do with it). Also add up to 3 groups of things often used together.\n\
 Rules:\n\
-- Answer with JSON only: {\"commands\":[{\"phrase\":\"...\",\"steps\":[{\"do\":\"open\",\"target\":\"t1\"}]}]}\n\
-- \"do\" is \"open\" (open a listed thing) or \"open_in\" (open a project or folder in an editor: {\"do\":\"open_in\",\"target\":\"t3\",\"app\":\"e1\"}).\n\
+- Answer with JSON only, like: {\"commands\":[{\"phrase\":\"open the garden site\",\"steps\":[{\"do\":\"open_in\",\"target\":\"t1\",\"app\":\"e1\"}]},{\"phrase\":\"music time\",\"steps\":[{\"do\":\"open\",\"target\":\"t2\"}]}]}\n\
+- \"do\" is \"open\" (open a listed thing) or \"open_in\" (open a project or folder in an editor app; needs \"app\").\n\
 - Use only ids from the lists. Never invent ids, programs, websites or other actions.\n\
-- Phrases: 2 to 6 plain words, lowercase, no punctuation, like \"open my roveplay project\" or \"work mode\".\n\
-- At most 2 phrases per thing and at most 5 steps per command. Skip things you have no good phrase for."
+- Phrases: 2 to 6 plain lowercase words, no punctuation. Spell names as a person says them.\n\
+- At most 5 steps per command."
         .to_string()
 }
 
@@ -564,7 +574,9 @@ pub fn suggest_user(batch: &[&Target], editors: &[&Target]) -> String {
         let kind = if kind_label(&t.kind) == "omnex" { "omnex item" } else { kind_label(&t.kind) };
         s.push_str(&format!("t{} | {} | {}{}\n", i + 1, kind, t.name, tags));
     }
-    if !editors.is_empty() {
+    if editors.is_empty() {
+        s.push_str("Editor apps: none, so use only \"open\".\n");
+    } else {
         s.push_str("Editor apps:\n");
         for (i, e) in editors.iter().enumerate() {
             s.push_str(&format!("e{} | {}\n", i + 1, e.name));
@@ -573,7 +585,10 @@ pub fn suggest_user(batch: &[&Target], editors: &[&Target]) -> String {
     s
 }
 
-fn extract_json(raw: &str) -> Option<String> {
+/// The JSON in an answer that may have thinking, code fences or sentences around it: the complete top-level
+/// objects or arrays in order (small models sometimes answer twice, with a "corrected" version), and every
+/// complete object at any depth (to save the finished commands of an answer cut off at the token limit).
+fn json_chunks(raw: &str) -> (Vec<String>, Vec<String>) {
     let mut text = raw.to_string();
     while let (Some(a), Some(b)) = (text.find("<think>"), text.find("</think>")) {
         if b < a {
@@ -581,17 +596,40 @@ fn extract_json(raw: &str) -> Option<String> {
         }
         text.replace_range(a..b + "</think>".len(), "");
     }
-    let body = match (text.find("```"), text.rfind("```")) {
-        (Some(a), Some(b)) if b > a => {
-            let inner = &text[a + 3..b];
-            inner.strip_prefix("json").unwrap_or(inner).to_string()
+    let (mut top, mut objects) = (Vec::new(), Vec::new());
+    let mut stack: Vec<(usize, char)> = Vec::new();
+    let (mut in_str, mut esc) = (false, false);
+    for (i, c) in text.char_indices() {
+        if in_str {
+            match (esc, c) {
+                (true, _) => esc = false,
+                (false, '\\') => esc = true,
+                (false, '"') => in_str = false,
+                _ => {}
+            }
+            continue;
         }
-        _ => text,
-    };
-    let a = body.find(['{', '['])?;
-    let close = if body.as_bytes()[a] == b'{' { '}' } else { ']' };
-    let b = body.rfind(close)?;
-    (b > a).then(|| body[a..=b].to_string())
+        match c {
+            '"' if !stack.is_empty() => in_str = true,
+            '{' | '[' => stack.push((i, c)),
+            '}' | ']' => {
+                let Some((start, open)) = stack.pop() else { continue };
+                if (open == '{') != (c == '}') {
+                    stack.clear();
+                    continue;
+                }
+                let chunk = text[start..=i].to_string();
+                if c == '}' {
+                    objects.push(chunk.clone());
+                }
+                if stack.is_empty() {
+                    top.push(chunk);
+                }
+            }
+            _ => {}
+        }
+    }
+    (top, objects)
 }
 
 /// A spoken phrase as Omnex keeps it: lowercase letters, digits and spaces; 1–6 words.
@@ -610,16 +648,27 @@ pub fn clean_phrase(p: &str) -> Option<String> {
 /// Checks the AI's answer for one batch. Every suggestion must use "open"/"open_in" on ids from the batch
 /// (and editor ids for open_in); anything else, malformed or unknown, is dropped.
 pub fn parse_suggestions(raw: &str, batch: &[&Target], editors: &[&Target]) -> Vec<Candidate> {
-    let Some(json) = extract_json(raw) else { return Vec::new() };
-    let Ok(v) = serde_json::from_str::<Value>(&json) else { return Vec::new() };
-    let list = match &v {
-        Value::Array(a) => a.clone(),
-        Value::Object(o) => match o.get("commands") {
-            Some(Value::Array(a)) => a.clone(),
-            _ => return Vec::new(),
-        },
-        _ => return Vec::new(),
+    // The last chunk that is a command list wins (a model's "corrected" second answer); an answer cut off
+    // at the token limit keeps its finished commands.
+    let (top, objects) = json_chunks(raw);
+    let salvaged = || -> Option<Vec<Value>> {
+        let found: Vec<Value> = objects.iter().filter_map(|o| serde_json::from_str::<Value>(o).ok()).filter(|v| v.get("phrase").is_some() && v.get("steps").is_some()).collect();
+        (!found.is_empty()).then_some(found)
     };
+    let list = top
+        .iter()
+        .rev()
+        .filter_map(|c| serde_json::from_str::<Value>(c).ok())
+        .find_map(|v| match v {
+            Value::Array(a) if a.iter().any(|x| x.is_object()) => Some(a),
+            Value::Object(mut o) => match o.remove("commands") {
+                Some(Value::Array(a)) => Some(a),
+                _ => None,
+            },
+            _ => None,
+        })
+        .or_else(salvaged);
+    let Some(list) = list else { return Vec::new() };
     let target = |id: &str| -> Option<&Target> { id.strip_prefix('t')?.parse::<usize>().ok().filter(|n| *n >= 1).and_then(|n| batch.get(n - 1).copied()) };
     let editor = |id: &str| -> Option<&Target> { id.strip_prefix('e')?.parse::<usize>().ok().filter(|n| *n >= 1).and_then(|n| editors.get(n - 1).copied()) };
     let mut out = Vec::new();
@@ -878,13 +927,13 @@ pub async fn voice_commands_scan(app: AppHandle, known: Vec<String>, use_ai: boo
                 // Projects, folders and Omnex items first; apps last (the longest list, least gain).
                 let mut order: Vec<&Target> = new.iter().filter(|t| t.kind != "app").collect();
                 order.extend(new.iter().filter(|t| t.kind == "app"));
-                let batches: Vec<&[&Target]> = order.chunks(BATCH).take(12).collect();
+                let batches: Vec<&[&Target]> = order.chunks(BATCH).take(20).collect();
                 let total = batches.len();
                 let system = suggest_system();
                 let mut failed = 0;
                 for (i, b) in batches.iter().enumerate() {
                     emit("ai", i, total);
-                    match crate::gateway::one_shot_fast(&app, &pid, &model, &system, &suggest_user(b, &eds), 1200).await {
+                    match crate::gateway::one_shot_fast(&app, &pid, &model, &system, &suggest_user(b, &eds), 1500).await {
                         Ok(raw) => suggested.extend(parse_suggestions(&raw, b, &eds)),
                         Err(_) => failed += 1,
                     }
@@ -892,8 +941,8 @@ pub async fn voice_commands_scan(app: AppHandle, known: Vec<String>, use_ai: boo
                 if failed > 0 {
                     note = Some(format!("The local AI didn't answer {failed} of {total} batches; those things got plain commands only."));
                 }
-                if order.len() > BATCH * 12 {
-                    note = Some(format!("{} more things got plain commands only (the AI looks at {} per update).", order.len() - BATCH * 12, BATCH * 12));
+                if order.len() > BATCH * 20 {
+                    note = Some(format!("{} more things got plain commands only (the AI looks at {} per update).", order.len() - BATCH * 20, BATCH * 20));
                 }
             }
         }
@@ -1129,6 +1178,7 @@ mod tests {
         assert!(!aud.shortcut && aud.exe.as_deref() == Some("/apps/Audacity/audacity.exe"));
         let godot = ts.iter().find(|t| t.id == "app:godot").unwrap();
         assert!(godot.tags.contains(&"editor:godot".to_string()), "{godot:?}");
+        assert!(!ts.iter().any(|t| t.id == "app:microsoft visual studio code"), "one VS Code, not two");
         for junk in ["app:uninstall godot", "app:microsoft visual c++ 2022 redistributable", "app:gone app", "app:ffmpeg", "app:everbetter portal"] {
             assert!(!ts.iter().any(|t| t.id == junk), "{junk}");
         }
@@ -1239,6 +1289,15 @@ mod tests {
             assert!(parse_suggestions(raw, &batch, &eds).is_empty(), "{raw}");
         }
         assert_eq!(parse_suggestions(r#"[{"phrase":"browser","steps":[{"do":"open","target":"t3"}]}]"#, &batch, &eds).len(), 1, "a bare array works too");
+        // Cut off at the token limit: the finished commands are kept.
+        let cut = r#"{"commands":[{"phrase":"browse the web","steps":[{"do":"open","target":"t3"}]},{"phrase":"track my money","steps":[{"do":"open_in","target":"t2","app":"e"#;
+        assert_eq!(parse_suggestions(cut, &batch, &eds).iter().map(|c| c.phrase.as_str()).collect::<Vec<_>>(), vec!["browse the web"]);
+        // Two answers with a note between them: the second ("corrected") one is used.
+        let twice = r#"{"commands":[{"phrase":"browse the web","steps":[{"do":"open","target":"t1","app":"e7"}]}]}
+Note: e7 was invented {oops}, corrected below:
+{"commands":[{"phrase":"browse the web","steps":[{"do":"open","target":"t3"}]},{"phrase":"say \"hi\" {x}","steps":[{"do":"open","target":"t3"}]}]}"#;
+        let got = parse_suggestions(twice, &batch, &eds);
+        assert_eq!(got.iter().map(|c| c.phrase.as_str()).collect::<Vec<_>>(), vec!["browse the web", "say hi x"]);
     }
 
     #[test]
@@ -1250,7 +1309,7 @@ mod tests {
         assert!(u.contains("t4 | omnex item | Trip plans"));
         assert!(u.contains("e1 | "));
         assert!(!u.contains("/drive/") && !u.contains("/apps/"), "no paths go to the AI");
-        assert!(suggest_system().contains("Never invent"));
+        assert!(suggest_system().contains("Never invent") && suggest_system().contains("every thing"));
     }
 
     #[test]
@@ -1320,20 +1379,24 @@ mod tests {
     #[test]
     #[ignore]
     fn live_lmstudio_suggestions() {
-        let ts = scan(&RealFs, &ScanInput { code_roots: vec![PathBuf::from(r"N:\CodingStuff")], home: home(), start_menu: crate::actions::start_menu_apps(), omnex_projects: vec!["Omnex".into()], ..Default::default() });
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let uninstall = rt.block_on(crate::installs::maker::uninstall_list()).into_iter().map(|a| (a.name, a.icon)).collect();
+        let ts = scan(&RealFs, &ScanInput { code_roots: vec![PathBuf::from(r"N:\CodingStuff")], home: home(), start_menu: crate::actions::start_menu_apps(), uninstall, omnex_projects: vec!["Omnex".into()], ..Default::default() });
         let eds = editors(&ts);
         let mut order: Vec<&Target> = ts.iter().filter(|t| t.kind != "app").collect();
         order.extend(ts.iter().filter(|t| t.kind == "app"));
         let batch: Vec<&Target> = order.into_iter().take(BATCH).collect();
         let body = serde_json::json!({
-            "model": "qwen3.5-4b", "reasoning_effort": "none", "temperature": 0.2, "max_tokens": 1200,
+            "model": "qwen3.5-4b", "reasoning_effort": "none", "temperature": 0.2, "max_tokens": 1500,
             "messages": [{"role": "system", "content": suggest_system()}, {"role": "user", "content": suggest_user(&batch, &eds)}]
         });
         let started = std::time::Instant::now();
-        let resp: Value = reqwest::blocking::Client::new().post("http://127.0.0.1:1234/v1/chat/completions").json(&body).send().unwrap().json().unwrap();
+        let resp: Value = rt.block_on(async { reqwest::Client::new().post("http://127.0.0.1:1234/v1/chat/completions").json(&body).send().await.unwrap().json().await.unwrap() });
         let raw = resp["choices"][0]["message"]["content"].as_str().unwrap_or("").to_string();
+        println!("raw answer ({} chars): {raw}", raw.len());
         let got = parse_suggestions(&raw, &batch, &eds);
-        println!("{} targets scanned, batch of {}, {} ms", ts.len(), batch.len(), started.elapsed().as_millis());
+        println!("{} targets scanned, batch of {}, editors {:?}, {} ms", ts.len(), batch.len(), eds.iter().map(|e| &e.name).collect::<Vec<_>>(), started.elapsed().as_millis());
+        println!("projects: {:?}", ts.iter().filter(|t| t.kind == "project").map(|t| &t.name).collect::<Vec<_>>());
         for c in plain_commands(&ts, &ts).iter().take(15) {
             println!("plain: {} -> {:?}", c.phrase, c.steps);
         }

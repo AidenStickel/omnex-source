@@ -92,6 +92,7 @@ export const ACTIONS: ActionDef[] = [
     { id: "macro_rename", describe: "Rename the custom command you just made.", params: [text("phrase", "new phrase")], risk: "safe", examples: ["call it focus instead"] },
     { id: "macro_list", describe: "List your custom commands.", params: [], risk: "safe", examples: ["list my custom commands"] },
     { id: "macro_delete", describe: "Forget a custom command (asks first).", params: [text("phrase", "its phrase")], risk: "confirm", examples: ["forget the command work mode"] },
+    { id: "voice_update_commands", describe: "Scan this computer's apps, projects and folders and suggest new voice commands to approve (free, local).", params: [], risk: "safe", examples: ["update voice commands"] },
   ]),
   ...group("Settings", [
     { id: "set_theme", describe: "Switch the look: dark (Carbon Pro) or light.", params: [{ name: "theme", type: "theme", required: true, describe: "dark or light" }], risk: "safe", examples: ["dark mode", "switch to light mode"] },
@@ -537,6 +538,8 @@ const MONEY = /\b(buy|purchase|pay|payment|checkout|check out|place order|order 
 const SECRET = /\b(password|passwd|pwd|passcode|pin code)\b|\b(?:\d[ -]?){12,18}\d\b/i;
 
 export function needsConfirm(st: Step): boolean {
+  // A command Omnex made for this computer (learned.ts): opens an approved app or folder, checked in Rust.
+  if (st.action === "open_target") return false;
   const def = BY_ID.get(st.action);
   if (!def) return true;
   if (def.risk === "confirm") return true;
@@ -597,6 +600,8 @@ export function describeStep(st: Step): string {
     case "macro_rename": return `Rename the new custom command to ${qt(a.phrase)}`;
     case "macro_list": return "List your custom commands";
     case "macro_delete": return `Forget the custom command ${qt(a.phrase)}`;
+    case "voice_update_commands": return "Look for new voice commands on this computer";
+    case "open_target": return `Open ${qt(a.label ?? a.target)}`;
     case "switch_model": return `Switch the chat to ${qt(a.query)}`;
     case "open_chat": return `Open the chat ${qt(a.query)}`;
     case "open_project": return `Open the project ${qt(a.query)}`;

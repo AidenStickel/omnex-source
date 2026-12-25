@@ -25,6 +25,7 @@ import { useSettings } from "../lib/settings";
 import { chooseEngines, decodePrefs, DEFAULT_HOTKEY, DEFAULT_PREFS, DEFAULT_WAKE, encodePref, parseHotkey, PREF_KEYS, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
 import { VOICE_LISTEN } from "../lib/voice/events";
 import { ModelPicker } from "./ModelPicker";
+import { LearnedCommandsSettings } from "./VoiceCommandsReview";
 import type { VoiceStatus } from "./VoiceControl";
 
 export function VoiceControlSettings() {
@@ -257,6 +258,8 @@ export function VoiceControlSettings() {
       ) : (
         <p className="muted small">None yet. Say: “when I say work mode, open VS Code and open Chrome and open Godot”. Each step still asks first if it would on its own.</p>
       )}
+
+      <LearnedCommandsSettings />
 
       <h4>Privacy</h4>
       <label className="row toggle">

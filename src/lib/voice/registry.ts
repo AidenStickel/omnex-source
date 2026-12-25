@@ -12,6 +12,7 @@ import type { Settings } from "../settings";
 import { pageLabel, siteUrl, tabUrl, webSearchUrl, type Step } from "./commands";
 import { calculate, convertUnits, formatDuration, parseDuration } from "./everyday";
 import { INSTALLS_OPEN_KEY, OPEN_PALETTE, VOICE_CHAT, type VoiceChatOp } from "./events";
+import { VOICE_UPDATE_COMMANDS } from "./learned";
 import type { Macro } from "./smart";
 import { bestMatch } from "./text";
 
@@ -291,6 +292,15 @@ const HANDLERS: Record<string, Handler> = {
   async macro_list(_a, ctx) {
     const list = ctx.macros.list();
     return { say: list.length ? `Your custom commands: ${list.map((m) => m.phrase).join(", ")}.` : "You haven't taught me any custom commands yet. Say: when I say work mode, open VS Code and open Chrome." };
+  },
+  async voice_update_commands() {
+    window.dispatchEvent(new CustomEvent(VOICE_UPDATE_COMMANDS));
+    return { say: "Looking for new commands on this computer. The list opens in a moment." };
+  },
+  /** A command Omnex made for this computer: Rust checks it's an approved app or folder before opening. */
+  async open_target(a) {
+    const say = await invoke<string>("voice_learned_open", { target: str(a.target), editor: str(a.app) || null });
+    return { say };
   },
   async macro_delete(a, ctx) {
     return { say: ctx.macros.remove(str(a.phrase)) };
