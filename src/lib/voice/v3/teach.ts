@@ -52,10 +52,11 @@ export function bindTeach(h: TeachHost) {
 /** The lent controller state (teachRun.ts reads it). */
 export const teachHost = () => host;
 import { isTraining } from "./trainControl";
-export { isTraining, setTraining, isTrainPaused, pauseTrain, resumeTrain, stopTrain, trainCheckpoint, TrainStopped, trainStatus } from "./trainControl";
+export { isTraining, setTraining, isTrainPaused, pauseTrain, resumeTrain, stopTrain, trainCheckpoint, TrainStopped, trainStatus, pendingReview, answerReview } from "./trainControl";
+import type { PracticeOpts } from "./teachRun";
 
 /** "Train yourself" (lazy: the runner loads only when used). */
-export const runTrain = async (progress?: (s: string) => void) => (await import("./teachRun")).runTrain(progress);
+export const runTrain = async (progress?: (s: string) => void, opts?: PracticeOpts) => (await import("./teachRun")).runTrain(progress, opts);
 export const runRetrain = async () => (await import("./teachRun")).runRetrain();
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");

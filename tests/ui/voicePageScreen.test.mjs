@@ -332,13 +332,39 @@ test("Memory: the smartness trend, Train yourself and Retrain brain, and learned
   assert.match(t, /Getting smarter/);
   assert.match(t, /75%/, "this week's first-try share");
   assert.match(t, /Last practice: 92% right \(was 70%\) · 23 new wordings/);
-  inSheet(s, "Train yourself");
+  inSheet(s, "Quick practice");
+  inSheet(s, "Full practice");
   inSheet(s, "Retrain brain");
   assert.match(t, /“open no bad” → “open notepad” · your correction/);
   const del = [...s.host.querySelectorAll(".vp-meanings button")].find((x) => x.textContent === "Delete");
   await s.click(del);
   await settle(20);
   assert.equal(ctl.store.brain.corrections.length, 0);
+  await s.unmount();
+});
+
+test("practice controls: tick the new wordings to keep; the schedule is saved", async () => {
+  const { setTraining, askReview } = await load("src/lib/voice/v3/trainControl.ts");
+  const { voiceController } = await load("src/components/VoiceControl.tsx");
+  voiceController().store.loaded = true;
+  const s = await page({ answers: { voice3_store: "" } });
+  setTraining(true, "Testing myself…");
+  const play = [{ action: "media", args: { op: "play" } }];
+  const wait = askReview([{ phrase: "resume the tunes", steps: play, source: "quiz" }, { phrase: "open the fridge", steps: play, source: "quiz" }]);
+  await s.click(tile(s, "Memory"));
+  await settle(30);
+  assert.match(s.text(), /Review before keeping:/);
+  const boxes = [...s.host.querySelectorAll(".vp-review input[type=checkbox]")];
+  assert.equal(boxes.length, 2);
+  await s.click(boxes[1]);
+  await s.click(inSheet(s, "Keep 1 ticked"));
+  assert.deepEqual((await wait).map((e) => e.phrase), ["resume the tunes"]);
+  setTraining(false);
+  await settle(10);
+  await s.click(s.host.querySelector('input[aria-label="Schedule a practice"]'));
+  await settle(10);
+  const saved = s.sent("settings_set").map((c) => c.args).find((a) => a.key === "device.voice.practiceSchedule");
+  assert.deepEqual(JSON.parse(saved.value), { on: true, at: "03:00", kind: "quick" });
   await s.unmount();
 });
 

@@ -8,7 +8,8 @@ import { BRAIN_CHANGED } from "../../lib/voice/v3/brainStore";
 import { blockPhrasing, removeCorrection } from "../../lib/voice/v3/learning";
 import { learnedMeanings, weekStats, type MeaningRow } from "../../lib/voice/v3/proof";
 import type { Example } from "../../lib/voice/v3/meaning";
-import { forgetNow, isTrainPaused, isTraining, pauseTrain, resumeTrain, runRetrain, runTrain, stopTrain, TEACH_CHANGED, trainStatus } from "../../lib/voice/v3/teach";
+import { forgetNow, runRetrain, TEACH_CHANGED, trainStatus } from "../../lib/voice/v3/teach";
+import { PracticeControls } from "./PracticeControls";
 import { storeGet, storeSet } from "../../lib/voice/v3/backend";
 import { voiceController } from "../VoiceControl";
 
@@ -89,19 +90,8 @@ export function TeachCard() {
           <p className="muted small">No commands yet. The trend starts with your first week.</p>
         )}
         {last && <p className="small">Last practice: {last.after}% right (was {last.before}%) · {last.learned} new wordings{last.tuned.length ? ` · changed ${last.tuned.join("; ")}` : ""}{last.rolledBack.length ? ` · put back ${last.rolledBack.join("; ")}` : ""}</p>}
+        <PracticeControls busy={busy} onRun={(what) => void go(what)} />
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          {isTraining() ? (
-            <>
-              {isTrainPaused() ? (
-                <button className="btn btn-primary btn-sm" onClick={resumeTrain}>▶ Resume practice</button>
-              ) : (
-                <button className="btn btn-sm" onClick={pauseTrain}>❚❚ Pause practice</button>
-              )}
-              <button className="btn btn-sm" onClick={stopTrain} title="Stops now; nothing from this practice is kept">■ Stop practice</button>
-            </>
-          ) : (
-            <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => void go(() => runTrain())}>Train yourself</button>
-          )}
           <button className="btn btn-sm" disabled={busy} onClick={() => void go(runRetrain)}>Retrain brain</button>
           <button className="btn btn-sm" disabled={busy} onClick={() => setMsg(forgetNow())}>Forget the last thing learned</button>
         </div>
@@ -114,7 +104,7 @@ export function TeachCard() {
           </select>
         </label>
         {(trainStatus || msg) && <p className="small">{trainStatus || msg}</p>}
-        <p className="muted small">Practice runs only when you say “train yourself” or click the button. Anything it changes is kept only if its test score holds.</p>
+        <p className="muted small">Practice runs only when you say “train yourself”, click a button, or at the time you scheduled. Anything it changes is kept only if its test score holds.</p>
       </div>
       <div className="card">
         <h4>Meanings it learned ({rows.length})</h4>

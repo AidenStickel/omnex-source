@@ -418,7 +418,7 @@ test("practice can be paused, resumed and stopped any time (owner, 2026-12-25)",
   let n = 0;
   await assert.rejects(writeWordings({ write: async () => (writes++, "{}"), decide: () => null, apps: [], checkpoint: async () => { if (++n > 2) throw new t.TrainStopped(); } }, targets));
   assert.equal(writes, 2);
-  const card = fs.readFileSync(new URL("../../src/components/voicepage/TeachCard.tsx", import.meta.url), "utf8");
+  const card = fs.readFileSync(new URL("../../src/components/voicepage/PracticeControls.tsx", import.meta.url), "utf8");
   assert.match(card, /Pause practice/);
   assert.match(card, /Resume practice/);
   assert.match(card, /Stop practice/);
