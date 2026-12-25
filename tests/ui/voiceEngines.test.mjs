@@ -15,7 +15,7 @@ test("voice control is off by default and every default is free and on this PC",
   assert.equal(p.understanding, "local");
   // Owner's pick: the British Assistant on the local Orpheus server (free, on this PC); Kokoro stays the fast voice.
   assert.equal(p.speaking, "server");
-  assert.equal(p.serverVoice, "clone:british-male-justin-brett");
+  assert.equal(p.serverVoice, "clone:omnex-justin");
   assert.equal(p.fastQuick, true);
   assert.equal(p.naturalSid, 3, "af_heart");
   assert.equal(p.naturalSpeed, 1);
@@ -39,7 +39,7 @@ test("a paid engine is never picked on its own, and a failing local engine never
 });
 
 test("a local speech server (Orpheus, Chatterbox) speaks when it's running; otherwise Kokoro, then system voices", () => {
-  assert.equal(DEFAULT_PREFS.serverUrl, "http://127.0.0.1:8091");
+  assert.equal(DEFAULT_PREFS.serverUrl, "http://127.0.0.1:8095", "the gated clone API");
   assert.equal(chooseEngines(prefs({ speaking: "server" }), env({ serverVoice: true })).speaking, "server");
   const down = chooseEngines(prefs({ speaking: "server" }), env({ serverVoice: false, naturalVoice: true }));
   assert.equal(down.speaking, "natural");

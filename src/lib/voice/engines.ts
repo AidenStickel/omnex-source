@@ -26,7 +26,7 @@ export interface VoicePrefs {
   naturalSid: number;
   /** 0.5 to 2, 1 = normal. */
   naturalSpeed: number;
-  /** "server": a local OpenAI-compatible speech server (Orpheus on 8091, Chatterbox on 8092). */
+  /** "server": a local OpenAI-compatible speech server (gated Orpheus clone API on 8095, Orpheus on 8091, Chatterbox on 8092). */
   serverUrl: string;
   serverVoice: string;
   /** Keep each command's recording in the Omnex data folder (voice/commands). Off by default. */
@@ -57,8 +57,8 @@ export const DEFAULT_PREFS: VoicePrefs = {
   naturalDir: "",
   naturalSid: 3,
   naturalSpeed: 1,
-  serverUrl: "http://127.0.0.1:8091",
-  serverVoice: "clone:british-male-justin-brett",
+  serverUrl: "http://127.0.0.1:8095",
+  serverVoice: "clone:omnex-justin",
   saveAudio: false,
   followUp: true,
   replies: "short",
@@ -145,6 +145,8 @@ export interface EngineEnv {
   kokoroVoices?: string[];
   /** The local speech server answered. */
   serverVoice?: boolean;
+  /** The main speech server itself answered (false: only its fallback did). */
+  mainServerUp?: boolean;
 }
 
 export interface Engines {

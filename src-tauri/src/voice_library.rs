@@ -10,7 +10,8 @@ use std::time::Duration;
 
 use base64::Engine;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{json, Value};
+use tauri::ipc::Channel;
 use tauri::{AppHandle, Manager};
 
 use crate::error::{AppError, AppResult};
@@ -25,6 +26,8 @@ pub const DEFAULT_LIBRARY: &str = "";
 const MAX_LIBRARY: u64 = 4 * 1024 * 1024;
 const MAX_PREVIEW: u64 = 20 * 1024 * 1024;
 const MAX_VOICE_LIST: usize = 2 * 1024 * 1024;
+const MAX_STREAM: usize = 60 * 1024 * 1024;
+const MAX_SAY: usize = 2_500;
 
 /// The library file: the saved setting, or the default. A folder means its library.json.
 pub fn library_file(setting: Option<&str>) -> PathBuf {
@@ -188,6 +191,61 @@ pub async fn voice_server_preview(url: String, path: String) -> AppResult<String
     Ok(data_url(&mime, &bytes))
 }
 
+/// The request for a streamed reply (OpenAI speech API plus "stream": true).
+pub fn stream_body(voice: &str, text: &str, speed: f64) -> Value {
+    let text: String = text.trim().chars().take(MAX_SAY).collect();
+    json!({ "model": "tts-1", "input": text, "voice": voice.trim(), "response_format": "wav", "speed": speed.clamp(0.5, 2.0), "stream": true })
+}
+
+#[derive(Serialize, Clone)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum SpeechEvent {
+    /// The answer's format, and the gated API's quality check (x-gate, x-attempts) when it sends them.
+    Start { mime: String, gate: Option<String>, attempts: Option<String> },
+    Chunk { b64: String },
+}
+
+/// One reply from a local speech server, streamed to the window as it arrives, so playback starts at once
+/// (the gated clone API on 8095 starts in about half a second). Nothing is saved; nothing leaves the PC.
+#[tauri::command]
+pub async fn voice_speak_stream(url: String, voice: String, text: String, speed: f64, on_event: Channel<SpeechEvent>) -> AppResult<()> {
+    let base = crate::voice::server_base(&url).map_err(AppError::Invalid)?;
+    if text.trim().is_empty() {
+        return Err(AppError::Invalid("Nothing to say.".into()));
+    }
+    let mut r = crate::providers::http()
+        .post(format!("{base}/v1/audio/speech"))
+        .json(&stream_body(&voice, &text, speed))
+        .timeout(Duration::from_secs(120))
+        .send()
+        .await
+        .map_err(|_| AppError::Invalid(format!("The speech server at {base} didn't answer.")))?;
+    let status = r.status();
+    if !status.is_success() {
+        let msg = r.text().await.unwrap_or_default();
+        return Err(AppError::Invalid(format!("The speech server answered {status}: {}", msg.chars().take(160).collect::<String>())));
+    }
+    let header = |k: &str| r.headers().get(k).and_then(|h| h.to_str().ok()).map(|s| s.chars().take(80).collect::<String>());
+    let mime = header("content-type").filter(|m| m.starts_with("audio/")).unwrap_or_else(|| "audio/wav".into());
+    let (gate, attempts) = (header("x-gate"), header("x-attempts"));
+    on_event.send(SpeechEvent::Start { mime, gate, attempts }).map_err(|e| AppError::Invalid(e.to_string()))?;
+    let mut total = 0usize;
+    while let Some(chunk) = r.chunk().await.map_err(|e| AppError::Invalid(format!("The speech server's audio stopped: {e}")))? {
+        total += chunk.len();
+        if total > MAX_STREAM {
+            return Err(AppError::Invalid("The speech server sent too much audio.".into()));
+        }
+        // The window stopped listening (speech was cut off): stop reading.
+        if on_event.send(SpeechEvent::Chunk { b64: base64::engine::general_purpose::STANDARD.encode(&chunk) }).is_err() {
+            break;
+        }
+    }
+    if total == 0 {
+        return Err(AppError::Invalid("The speech server sent no audio.".into()));
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -248,6 +306,20 @@ mod tests {
         assert!(!read_library(&root).found, "a folder isn't a file");
         assert!(!read_library(Path::new("")).found);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn streamed_replies_ask_for_a_stream_and_clamp_speed_and_length() {
+        let b = stream_body(" clone:omnex-justin ", &"a".repeat(MAX_SAY + 50), 9.0);
+        assert_eq!(b["stream"], true);
+        assert_eq!(b["voice"], "clone:omnex-justin");
+        assert_eq!(b["speed"], 2.0);
+        assert_eq!(b["response_format"], "wav");
+        assert_eq!(b["input"].as_str().unwrap().chars().count(), MAX_SAY);
+        let e = serde_json::to_value(SpeechEvent::Start { mime: "audio/wav".into(), gate: Some("pass".into()), attempts: Some("1".into()) }).unwrap();
+        assert_eq!(e["kind"], "start");
+        assert_eq!(e["gate"], "pass");
+        assert_eq!(serde_json::to_value(SpeechEvent::Chunk { b64: "AA==".into() }).unwrap()["kind"], "chunk");
     }
 
     #[test]

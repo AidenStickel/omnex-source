@@ -5,12 +5,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { api, errorText, NAVIGATE } from "../lib/api";
 import { INSTALLS_OPEN_KEY } from "../lib/voice/events";
 import { parseMacros, type Macro } from "../lib/voice/smart";
-import { BRITISH_ASSISTANT_ID } from "../lib/voice/library";
+import { BRITISH_ASSISTANT_FALLBACK_ID, BRITISH_ASSISTANT_ID, ORPHEUS_FALLBACK_URL, ORPHEUS_URL } from "../lib/voice/library";
 import { VoiceLibrary } from "./VoiceLibrary";
 
 /** The voice lab's local speech servers (OpenAI-compatible). */
 const SERVER_PRESETS = [
-  { name: "Orpheus", url: "http://127.0.0.1:8091", voices: [BRITISH_ASSISTANT_ID, "tara", "leah", "jess", "leo", "dan", "mia", "zac", "zoe"] },
+  { name: "Orpheus clone (best)", url: ORPHEUS_URL, voices: [BRITISH_ASSISTANT_ID] },
+  { name: "Orpheus", url: ORPHEUS_FALLBACK_URL, voices: [BRITISH_ASSISTANT_FALLBACK_ID, "tara", "leah", "jess", "leo", "dan", "mia", "zac", "zoe"] },
   { name: "Chatterbox", url: "http://127.0.0.1:8092", voices: ["default"] },
 ];
 
@@ -218,7 +219,7 @@ export function VoiceControlSettings() {
             </label>
             <button className="btn btn-sm" disabled={testing || !srv?.ready} onClick={() => void testServer()}>{testing ? "…" : "▶ Hear it"}</button>
           </div>
-          <p className="muted small">Any server with the OpenAI speech API (POST /v1/audio/speech) on this PC works. Orpheus: port 8091 (British Assistant needs its clone server; also tara, leah, jess, leo, dan, mia, zac, zoe). Chatterbox: port 8092 (default and your cloned voices).</p>
+          <p className="muted small">Any server with the OpenAI speech API (POST /v1/audio/speech) on this PC works. Orpheus clone: port 8095 (the British Assistant and character voices; streams, starts in about half a second). Orpheus: port 8091 (the older British Assistant, used if 8095 is off; tara, leah, jess, leo, dan, mia, zac, zoe). Chatterbox: port 8092 (default and your cloned voices).</p>
         </div>
       )}
       {radio("speaking", "local", "This computer's voices", "· free, private")}

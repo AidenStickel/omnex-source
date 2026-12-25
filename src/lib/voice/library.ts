@@ -1,6 +1,7 @@
 // Voice library: every voice Omnex can speak with, in one list (tests: tests/ui/voiceLibrary.test.mjs).
 // Three sources are merged: the Kokoro voices (natural voice, instant), the local speech servers' voices
-// (Orpheus on 8091, Chatterbox on 8092; GET /v1/voices, rich metadata or a plain list of names) and the
+// (the gated Orpheus clone API on 8095, the older Orpheus on 8091, Chatterbox on 8092; GET /v1/voices, rich
+// metadata or a plain list of names) and the
 // voice lab's library file (library.json). No browser APIs here; libraryRuntime.ts loads and plays.
 //
 // Rules: designed voices are marked "Original"; public-domain reader voices keep their credits and a
@@ -45,10 +46,14 @@ export interface LibraryVoice {
   fastTwin?: string;
 }
 
-export const ORPHEUS_URL = "http://127.0.0.1:8091";
+/** The voice lab's quality-gated clone API (Orpheus on the GPU; streams, starts speaking in about 0.5 s). */
+export const ORPHEUS_URL = "http://127.0.0.1:8095";
+/** The older Orpheus server: only a fallback for the main voice. */
+export const ORPHEUS_FALLBACK_URL = "http://127.0.0.1:8091";
 export const CHATTERBOX_URL = "http://127.0.0.1:8092";
 export const SPEECH_SERVERS: { engine: VoiceEngine; name: string; url: string }[] = [
   { engine: "orpheus", name: "Orpheus", url: ORPHEUS_URL },
+  { engine: "orpheus", name: "Orpheus (older)", url: ORPHEUS_FALLBACK_URL },
   { engine: "chatterbox", name: "Chatterbox", url: CHATTERBOX_URL },
 ];
 export const DEFAULT_LIBRARY_PATH = "G:\\OmnexWork\\voicelab\\voices\\characters\\library.json";
@@ -72,7 +77,7 @@ export function speedHint(e: VoiceEngine | string): "instant" | "realistic, slow
 /** Which engine a speech server address is (by its port). */
 export function engineForUrl(url: string): VoiceEngine {
   const m = url.trim().match(/^https?:\/\/(?:127\.0\.0\.1|localhost|\[::1\])(?::(\d+))?/i);
-  if (m?.[1] === "8091") return "orpheus";
+  if (m?.[1] === "8091" || m?.[1] === "8095") return "orpheus";
   if (m?.[1] === "8092") return "chatterbox";
   return "server";
 }
@@ -139,11 +144,11 @@ const ORPHEUS_GENDER: Record<string, Gender> = { tara: "female", leah: "female",
 
 // ---------- the default main voice ----------
 
-/** The owner's main voice: a British Orpheus voice cloned from a public-domain LibriVox reading. The Orpheus
- *  server answers to this id in clone mode (a second llama-server started by the voice lab's
- *  start-orpheus-clone-llama.cmd); the API stays on 8091. */
-export const BRITISH_ASSISTANT_ID = "clone:british-male-justin-brett";
+/** The owner's main voice: a British Orpheus voice cloned from a public-domain LibriVox reading, on the
+ *  voice lab's quality-gated clone API (8095). The older clone on 8091 is its first fallback, then Kokoro. */
+export const BRITISH_ASSISTANT_ID = "clone:omnex-justin";
 export const BRITISH_ASSISTANT_KEY = `orpheus:${BRITISH_ASSISTANT_ID}`;
+export const BRITISH_ASSISTANT_FALLBACK_ID = "clone:british-male-justin-brett";
 /** Its fast twin: the closest Kokoro British male voice. */
 export const BRITISH_ASSISTANT_TWIN = "bm_george";
 const BRITISH_ASSISTANT_CREDITS = "Justin Brett, LibriVox, “The Gospel of Mark” (public domain)";
@@ -158,7 +163,7 @@ export function builtinVoices(orpheusReady: boolean): LibraryVoice[] {
       gender: "male",
       accent: "British",
       styles: ["calm", "precise", "assistant"],
-      description: "A calm, precise British RP assistant. Needs the Orpheus clone server (start-orpheus-clone-llama.cmd in the voice lab).",
+      description: "A calm, precise British RP assistant. Speaks from the voice lab's clone API on port 8095 (starts in about half a second); falls back to the older clone on 8091, then to Kokoro's George.",
       engine: "orpheus",
       source: "public-domain",
       original: false,
@@ -174,9 +179,26 @@ export function builtinVoices(orpheusReady: boolean): LibraryVoice[] {
 }
 
 /** The Kokoro speaker id for quick replies: the main voice's fast twin when it has one, else the chosen Kokoro voice. */
+/** The library key for a server voice; the older 8091 clone counts as the British Assistant. */
+function serverKey(url: string, voice: string): string {
+  if (voice === BRITISH_ASSISTANT_FALLBACK_ID && engineForUrl(url) === "orpheus") return BRITISH_ASSISTANT_KEY;
+  return `${engineForUrl(url)}:${bare(voice)}`;
+}
+
+/** Where a server voice is spoken, in order: the gated API (streamed), then the older clone on 8091. */
+export function serverChain(p: { serverUrl: string; serverVoice: string }): { url: string; voice: string; stream: boolean }[] {
+  const url = p.serverUrl.trim().replace(/\/+$/, "");
+  const streams = (u: string) => /:8095$/.test(u);
+  if (serverKey(url, p.serverVoice) === BRITISH_ASSISTANT_KEY) {
+    const chain = [{ url: ORPHEUS_URL, voice: BRITISH_ASSISTANT_ID, stream: true }, { url: ORPHEUS_FALLBACK_URL, voice: BRITISH_ASSISTANT_FALLBACK_ID, stream: false }];
+    return chain;
+  }
+  return [{ url, voice: p.serverVoice, stream: streams(url) }];
+}
+
 export function quickSid(p: { speaking: string; serverUrl: string; serverVoice: string; naturalSid: number }, kokoroIds: string[]): number {
   if (p.speaking !== "server") return p.naturalSid;
-  const key = `${engineForUrl(p.serverUrl)}:${bare(p.serverVoice)}`;
+  const key = serverKey(p.serverUrl, p.serverVoice);
   const twin = builtinVoices(true).find((v) => v.key === key)?.fastTwin;
   const i = twin ? kokoroIds.indexOf(twin) : -1;
   return i >= 0 ? i : p.naturalSid;
@@ -360,6 +382,7 @@ export function mergeVoices(s: VoiceSources): { voices: LibraryVoice[]; notes: s
   for (const srv of s.servers) {
     if (!srv.ready) continue;
     for (const v of parseServerVoices(srv.raw, srv, true)) {
+      if (v.id === BRITISH_ASSISTANT_FALLBACK_ID) continue; // the British Assistant's fallback, not a card of its own
       const cur = out.get(v.key);
       if (!cur) out.set(v.key, v);
       else if (cur.origin.includes("builtin")) out.set(v.key, { ...fill(cur, v), preview: cur.preview ?? v.preview });
@@ -471,7 +494,7 @@ export function mainVoicePrefs(v: LibraryVoice): MainVoicePrefs {
 
 /** The library key of the voice the settings point at. */
 export function currentVoiceKey(p: { speaking: string; naturalSid: number; serverUrl: string; serverVoice: string }, kokoroIds: string[]): string {
-  if (p.speaking === "server") return `${engineForUrl(p.serverUrl)}:${bare(p.serverVoice)}`;
+  if (p.speaking === "server") return serverKey(p.serverUrl, p.serverVoice);
   return `kokoro:${kokoroIds[p.naturalSid] ?? `sid${p.naturalSid}`}`;
 }
 
@@ -538,7 +561,7 @@ export function fallbackNotice(state: { told: boolean }, o: { wantServer: boolea
 
 /** "the British Assistant voice" or "Orpheus": what a server fallback note calls the main voice. */
 export function mainVoiceLabel(p: { serverUrl: string; serverVoice: string }): string {
-  const key = `${engineForUrl(p.serverUrl)}:${bare(p.serverVoice)}`;
+  const key = serverKey(p.serverUrl, p.serverVoice);
   const b = builtinVoices(true).find((v) => v.key === key);
   return b ? `The ${b.name} voice` : ENGINE_LABEL[engineForUrl(p.serverUrl)];
 }

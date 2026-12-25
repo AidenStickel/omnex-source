@@ -29,6 +29,10 @@ import {
   mainVoiceLabel,
   quickSid,
   quickVoiceName,
+  ORPHEUS_FALLBACK_URL,
+  BRITISH_ASSISTANT_FALLBACK_ID,
+  engineForUrl,
+  serverChain,
 } from "../../src/lib/voice/library.ts";
 import { matchCommand, ACTIONS } from "../../src/lib/voice/commands.ts";
 import { decodePrefs, DEFAULT_PREFS, PREF_KEYS } from "../../src/lib/voice/engines.ts";
@@ -401,4 +405,38 @@ test("its fast twin is Kokoro's George: quick replies and the fallback use it", 
   assert.equal(mainVoiceLabel({ serverUrl: CHATTERBOX_URL, serverVoice: "default" }), "Chatterbox");
   const r = fallbackNotice({ told: false }, { wantServer: true, serverUp: false, serverName: mainVoiceLabel(DEFAULT_PREFS), naturalReady: true, fallbackName: quickVoiceName(sid, KOKORO_V1) });
   assert.equal(r.say, "The British Assistant voice isn't running, so George (Kokoro) speaks for now.");
+});
+
+// ---------- the gated clone API (8095), its fallback (8091), then Kokoro ----------
+
+test("the British Assistant speaks from the gated clone API, streamed, then 8091, then Kokoro", () => {
+  assert.equal(ORPHEUS_URL, "http://127.0.0.1:8095");
+  assert.equal(ORPHEUS_FALLBACK_URL, "http://127.0.0.1:8091");
+  assert.equal(BRITISH_ASSISTANT_ID, "clone:omnex-justin");
+  assert.equal(BRITISH_ASSISTANT_FALLBACK_ID, "clone:british-male-justin-brett");
+  assert.equal(DEFAULT_PREFS.serverUrl, ORPHEUS_URL);
+  assert.equal(DEFAULT_PREFS.serverVoice, BRITISH_ASSISTANT_ID);
+  assert.equal(engineForUrl("http://127.0.0.1:8095"), "orpheus");
+  assert.equal(engineForUrl("http://localhost:8091/"), "orpheus");
+  assert.deepEqual(serverChain(DEFAULT_PREFS), [
+    { url: ORPHEUS_URL, voice: BRITISH_ASSISTANT_ID, stream: true },
+    { url: ORPHEUS_FALLBACK_URL, voice: BRITISH_ASSISTANT_FALLBACK_ID, stream: false },
+  ]);
+  // Other voices: just their own server; only the gated API streams.
+  assert.deepEqual(serverChain({ serverUrl: ORPHEUS_URL, serverVoice: "char:noir" }), [{ url: ORPHEUS_URL, voice: "char:noir", stream: true }]);
+  assert.deepEqual(serverChain({ serverUrl: CHATTERBOX_URL, serverVoice: "default" }), [{ url: CHATTERBOX_URL, voice: "default", stream: false }]);
+  // The old 8091 clone still counts as the British Assistant (same card, same fast twin).
+  assert.equal(currentVoiceKey({ speaking: "server", naturalSid: 3, serverUrl: ORPHEUS_FALLBACK_URL, serverVoice: BRITISH_ASSISTANT_FALLBACK_ID }, KOKORO_V1), BRITISH_ASSISTANT_KEY);
+  assert.equal(KOKORO_V1[quickSid({ ...DEFAULT_PREFS, serverUrl: ORPHEUS_FALLBACK_URL, serverVoice: BRITISH_ASSISTANT_FALLBACK_ID }, KOKORO_V1)], "bm_george");
+  // Character voices from the library speak on the gated API.
+  const noir = mergeVoices(sources()).voices.find((v) => v.key === "orpheus:noir");
+  assert.equal(noir.serverUrl, ORPHEUS_URL);
+});
+
+test("the old 8091 clone listed by a server doesn't make a second British Assistant card", () => {
+  const s = sources();
+  s.servers.push({ engine: "orpheus", url: ORPHEUS_FALLBACK_URL, ready: true, raw: [BRITISH_ASSISTANT_FALLBACK_ID, "tara"] });
+  const { voices } = mergeVoices(s);
+  assert.equal(voices.filter((v) => /justin/i.test(v.id)).length, 1);
+  assert.equal(voices.find((v) => v.key === BRITISH_ASSISTANT_KEY).id, BRITISH_ASSISTANT_ID);
 });

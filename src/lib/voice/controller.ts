@@ -3,7 +3,7 @@
 // several at once, your custom commands; the chosen AI only for the rest), asks for a missing detail or a
 // confirm, runs the steps at once and answers while it already listens again.
 // VoiceControl.tsx shows its state; nothing here is React, so the audio callbacks never see stale state.
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
 import { api, errorText, NAVIGATE } from "../api";
 import { notifications } from "../notify";
 import { isEmbeddingModel, loadModels, refreshProviders } from "../providers";
@@ -13,7 +13,8 @@ import { actionDef, buildUnderstandSystem, buildUnderstandUser, describeStep, is
 import { catalogHelp } from "./catalog";
 import { chooseEngines, DEFAULT_PREFS, encodePref, LOCAL_HEARING_HELP, PREF_KEYS, VOICE_PREFS_CHANGED, type EngineEnv, type Engines, type VoicePrefs } from "./engines";
 import { formatDuration } from "./everyday";
-import { currentVoiceKey, ENGINE_LABEL, fallbackNotice, findVoice, isSlowEngine, mainVoiceLabel, quickSid, quickVoiceName, replyEngine, sortVoices, stepVoice, VOICE_LIBRARY_OPEN, VOICE_LIBRARY_OPEN_KEY, type LibraryVoice } from "./library";
+import { currentVoiceKey, ENGINE_LABEL, fallbackNotice, findVoice, isSlowEngine, mainVoiceLabel, quickSid, quickVoiceName, replyEngine, serverChain, sortVoices, stepVoice, VOICE_LIBRARY_OPEN, VOICE_LIBRARY_OPEN_KEY, type LibraryVoice } from "./library";
+import { WavStream } from "./wavStream";
 import { loadLists, loadVoiceLibrary, playPreview, setFavorite, makeMainVoice } from "./libraryRuntime";
 import { chatStatus, previewPress, runStep, visibleLabels, type RunCtx, type RunResult } from "./registry";
 import { fillSlot, isEcho, macroFrom, parseMacros, remember, understand, type Macro, type VoiceMemory } from "./smart";
@@ -961,7 +962,7 @@ export class VoiceController {
       }
       if (mode === "server") {
         try {
-          await this.speakPipelined(t, my, `server:${this.prefs.serverUrl}:${this.prefs.serverVoice}`, (s) => invoke<string>("voice_speak_server", { url: this.prefs.serverUrl, voice: this.prefs.serverVoice, text: s, speed: this.prefs.naturalSpeed }));
+          await this.speakServer(t, my);
           this.fallback = { told: false };
           return;
         } catch (e) {
@@ -990,6 +991,97 @@ export class VoiceController {
       if (long && this.ui.phase === "speaking") this.set({ phase: prevPhase === "speaking" ? "working" : prevPhase, status: "" });
       if (long && this.ui.phase === "working" && this.pending === null && this.slot === null) void this.idle(true);
     }
+  }
+
+  /** The main voice's servers in order: the gated clone API (streamed), then the older clone on 8091. */
+  private async speakServer(text: string, my: number) {
+    const chain = serverChain(this.prefs);
+    let last: unknown = new Error("No speech server answered.");
+    for (const [i, s] of chain.entries()) {
+      // The main server is known to be down: go straight to its fallback.
+      if (i === 0 && chain.length > 1 && this.env.mainServerUp === false) continue;
+      if (my !== this.speakToken) return;
+      try {
+        if (s.stream) await this.speakStream(text, my, s.url, s.voice);
+        else await this.speakPipelined(text, my, `server:${s.url}:${s.voice}`, (x) => invoke<string>("voice_speak_server", { url: s.url, voice: s.voice, text: x, speed: this.prefs.naturalSpeed }));
+        return;
+      } catch (e) {
+        last = e;
+      }
+    }
+    throw last;
+  }
+
+  /** Plays a streamed reply as it arrives. Fails only if no audio played at all (then the next voice tries). */
+  private speakStream(text: string, my: number, url: string, voice: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const ctx = new AudioContext();
+      let ws: WavStream | null = null;
+      let at = 0;
+      let started = false;
+      let pending = 0;
+      let finished = false;
+      let settled = false;
+      const end = (err?: unknown) => {
+        if (settled) return;
+        settled = true;
+        if (this.speakEnd === stop) this.speakEnd = null;
+        void ctx.close().catch(() => {});
+        if (err) reject(err);
+        else resolve();
+      };
+      const stop = () => end();
+      this.speakEnd = stop;
+      const play = (samples: Float32Array) => {
+        if (!ws || !samples.length || settled) return;
+        const buf = ctx.createBuffer(1, samples.length, ws.sampleRate);
+        buf.getChannelData(0).set(samples);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        const startAt = Math.max(ctx.currentTime + 0.03, at);
+        src.start(startAt);
+        at = startAt + buf.duration;
+        pending++;
+        started = true;
+        src.onended = () => {
+          pending--;
+          if (finished && pending === 0) end();
+        };
+      };
+      const ch = new Channel<{ kind: "start"; mime: string; gate?: string | null; attempts?: string | null } | { kind: "chunk"; b64: string }>();
+      ch.onmessage = (ev) => {
+        if (my !== this.speakToken || settled) return;
+        if (ev.kind === "start") {
+          ws = new WavStream({ rawPcm: /pcm|l16/i.test(ev.mime), sampleRate: 24000 });
+          if (ev.gate) console.debug(`[voice] gate ${ev.gate}, attempts ${ev.attempts ?? "?"}`);
+          return;
+        }
+        if (ws) play(ws.push(Uint8Array.from(atob(ev.b64), (c) => c.charCodeAt(0))));
+      };
+      invoke("voice_speak_stream", { url, voice, text, speed: this.prefs.naturalSpeed, onEvent: ch })
+        .then(async () => {
+          finished = true;
+          const w = ws as WavStream | null;
+          if (w?.state === "whole") {
+            // Not WAV or PCM (MP3…): play it whole.
+            const bytes = w.whole();
+            let bin = "";
+            for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+            void ctx.close().catch(() => {});
+            settled = true;
+            await this.play(`data:audio/mpeg;base64,${btoa(bin)}`, my);
+            return resolve();
+          }
+          if (!started) end(new Error("The speech server sent no audio."));
+          else if (pending === 0) end();
+        })
+        .catch((e) => {
+          finished = true;
+          if (!started) end(e);
+          else if (pending === 0) end();
+        });
+    });
   }
 
   /** Sentence by sentence: the first plays while the next is being made. Short common replies are cached. */
