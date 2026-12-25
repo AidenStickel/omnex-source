@@ -4,7 +4,7 @@
 // confirm, runs the steps at once and answers while it already listens again.
 // VoiceControl.tsx shows its state; nothing here is React, so the audio callbacks never see stale state.
 import { invoke } from "@tauri-apps/api/core";
-import { api, errorText } from "../api";
+import { api, errorText, NAVIGATE } from "../api";
 import { notifications } from "../notify";
 import { isEmbeddingModel, loadModels, refreshProviders } from "../providers";
 import { encodeWav, toBase64 } from "../speech";
@@ -13,6 +13,8 @@ import { actionDef, buildUnderstandSystem, buildUnderstandUser, describeStep, is
 import { catalogHelp } from "./catalog";
 import { chooseEngines, DEFAULT_PREFS, encodePref, LOCAL_HEARING_HELP, PREF_KEYS, VOICE_PREFS_CHANGED, type EngineEnv, type Engines, type VoicePrefs } from "./engines";
 import { formatDuration } from "./everyday";
+import { currentVoiceKey, ENGINE_LABEL, fallbackNotice, findVoice, isSlowEngine, mainVoiceLabel, quickSid, quickVoiceName, replyEngine, sortVoices, stepVoice, VOICE_LIBRARY_OPEN, VOICE_LIBRARY_OPEN_KEY, type LibraryVoice } from "./library";
+import { loadLists, loadVoiceLibrary, playPreview, setFavorite, makeMainVoice } from "./libraryRuntime";
 import { chatStatus, previewPress, runStep, visibleLabels, type RunCtx, type RunResult } from "./registry";
 import { fillSlot, isEcho, macroFrom, parseMacros, remember, understand, type Macro, type VoiceMemory } from "./smart";
 import { cleanTranscript, confirmReply, matchWake, normalize, splitSentences } from "./text";
@@ -178,6 +180,10 @@ export class VoiceController {
   private lastSpoken = { text: "", until: 0 };
   private voiceCache = new Map<string, string>();
   private warmed = false;
+  private env: EngineEnv = { offline: false, localHearing: false, openaiKey: false, elevenlabsKey: false };
+  /** "The speech server isn't running" is said once (again after it was back). */
+  private fallback = { told: false };
+  private pendingNotice: string | null = null;
   private userTimers: Timer[] = [];
   onLocalHearingLost: (() => void) | null = null;
 
@@ -210,10 +216,15 @@ export class VoiceController {
   configure(prefs: VoicePrefs, env: EngineEnv) {
     const phrase = this.prefs.wakePhrase;
     this.prefs = prefs;
+    this.env = env;
     this.engines = chooseEngines(prefs, env);
     this.set({ notes: this.engines.notes });
     if (!prefs.enabled) return this.shutdown();
-    if (this.engines.speaking === "natural" && !this.warmed) void this.warmVoice();
+    const fb = fallbackNotice(this.fallback, { wantServer: prefs.speaking === "server", serverUp: this.engines.speaking === "server", serverName: mainVoiceLabel(prefs), naturalReady: !!env.naturalVoice, fallbackName: this.quickName() });
+    this.fallback = fb.state;
+    if (fb.say) this.pendingNotice = fb.say;
+    const quickOnKokoro = this.engines.speaking === "server" && prefs.fastQuick && env.naturalVoice;
+    if ((this.engines.speaking === "natural" || quickOnKokoro) && !this.warmed) void this.warmVoice();
     // Only when the waiting state should change, so a status refresh never cuts off someone talking.
     const wantWake = this.engines.wake && !this.ui.wakePaused;
     const p = this.ui.phase;
@@ -673,6 +684,7 @@ export class VoiceController {
       sleep: () => { this.sleepAfter = true; },
       showHelp: () => this.set({ help: true, panel: true }),
       voice: (what, value) => this.voiceSet(what, value),
+      library: (op, query) => this.voiceLibrary(op, query),
       undo: () => this.undoLast(),
       macros: {
         list: () => this.ui.macros,
@@ -734,7 +746,12 @@ export class VoiceController {
       await api.settingsSet(PREF_KEYS[k], encodePref(v));
       window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
     };
-    const sid = (n: number, name: string) => save("naturalSid", n).then(() => (this.engines.speaking === "natural" ? `Okay, this is ${name}.` : `Okay. ${name} plays once the natural voice is set up.`));
+    // "Use a female voice" picks a Kokoro voice as the main voice (also when a speech-server voice was on).
+    const sid = async (n: number, name: string) => {
+      await save("naturalSid", n);
+      if (this.prefs.speaking === "server") await save("speaking", "natural");
+      return this.env.naturalVoice ? `Okay, this is ${name}.` : `Okay. ${name} plays once the natural voice is set up.`;
+    };
     switch (what) {
       case "faster": await save("naturalSpeed", Math.min(2, Math.round((this.prefs.naturalSpeed + 0.15) * 100) / 100)); return "Okay, faster.";
       case "slower": await save("naturalSpeed", Math.max(0.5, Math.round((this.prefs.naturalSpeed - 0.15) * 100) / 100)); return "Okay, slower.";
@@ -751,6 +768,79 @@ export class VoiceController {
       case "off": await save("enabled", false); return "Voice control is off. Turn it on again in Settings.";
       default: return "I can't change that.";
     }
+  }
+
+  // ---------- the voice library ----------
+
+  /** Kokoro speaker id for quick replies and fallbacks (the main voice's fast twin when it has one). */
+  private quickSid(): number {
+    return quickSid(this.prefs, this.env.kokoroVoices ?? []);
+  }
+
+  private quickName(): string {
+    return quickVoiceName(this.quickSid(), this.env.kokoroVoices ?? []);
+  }
+
+  private async voiceLibrary(op: string, query?: string): Promise<RunResult> {
+    if (op === "open") {
+      sessionStorage.setItem(VOICE_LIBRARY_OPEN_KEY, "1");
+      window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "settings" }));
+      window.setTimeout(() => window.dispatchEvent(new Event(VOICE_LIBRARY_OPEN)), 400);
+      return { say: "Here's the voice library." };
+    }
+    const lib = await loadVoiceLibrary(this.prefs.serverUrl);
+    const list = sortVoices(lib.voices, "name", []);
+    const curKey = currentVoiceKey(this.prefs, lib.kokoroIds);
+    const pick = (q?: string) => (q ? findVoice(list, q) : (list.find((v) => v.key === curKey) ?? null));
+    const missing = (q?: string) => ({ say: q ? `I couldn't find a voice called “${q}”. Say “list voices” to hear them.` : "I don't know which voice is on right now." });
+    switch (op) {
+      case "list": {
+        const { favorites } = await loadLists();
+        const ready = list.filter((v) => v.available);
+        const shown = [...ready.filter((v) => favorites.includes(v.key)), ...ready.filter((v) => !favorites.includes(v.key))].slice(0, 8);
+        if (!ready.length) return { say: `${list.length} voices, but none can speak right now. Open the voice library to see why.` };
+        return { say: `${list.length} voices, ${ready.length} ready now: ${shown.map((v) => v.name).join(", ")}${ready.length > shown.length ? ", and more" : ""}. Say “switch to the” and a name.` };
+      }
+      case "use": {
+        const v = pick(query);
+        return v ? { say: await this.switchVoice(v) } : missing(query);
+      }
+      case "next":
+      case "previous": {
+        const v = stepVoice(list, curKey, op === "next" ? 1 : -1);
+        return v ? { say: await this.switchVoice(v) } : { say: "No other voice can speak right now." };
+      }
+      case "preview": {
+        const v = pick(query);
+        if (!v) return missing(query);
+        try {
+          await playPreview(v, this.prefs.naturalSpeed);
+        } catch (e) {
+          return { say: `I couldn't play ${v.name}: ${errorText(e)}` };
+        }
+        return { say: `Preview: ${v.name}.`, quiet: true };
+      }
+      case "favorite":
+      case "unfavorite": {
+        const v = pick(query);
+        if (!v) return missing(query);
+        await setFavorite(v.key, op === "favorite");
+        return { say: op === "favorite" ? `${v.name} is a favorite now.` : `${v.name} isn't a favorite any more.` };
+      }
+      default:
+        return { say: "I can't do that with the voice library." };
+    }
+  }
+
+  private async switchVoice(v: LibraryVoice): Promise<string> {
+    const patch = await makeMainVoice(v);
+    this.prefs = { ...this.prefs, ...patch };
+    let say = `Okay, this is ${v.name}.`;
+    if (isSlowEngine(v.engine)) {
+      if (!v.available) say += ` ${ENGINE_LABEL[v.engine]} isn't running, so ${this.quickName()} speaks until it starts.`;
+      else if (this.prefs.fastQuick) say += ` Quick replies stay on the fast voice; answers are read with ${v.name}.`;
+    }
+    return say;
   }
 
   private async undoLast(): Promise<string> {
@@ -845,8 +935,14 @@ export class VoiceController {
   /** Says text with the chosen voice. Markdown and code are left out; resolves when done or stopped.
    *  `long` (answers, pages) blocks listening (so a page read aloud is never taken as a command). */
   async speak(text: string, long = false): Promise<void> {
-    const t = speakableText(text, long ? 4000 : 600);
+    let t = speakableText(text, long ? 4000 : 600);
     if (!t || this.engines.speaking === "off" || !this.prefs.enabled) return;
+    // A slow main voice (Orpheus, Chatterbox) reads answers; quick replies stay on Kokoro when that's on.
+    const mode = replyEngine({ speaking: this.engines.speaking, long, fastQuick: this.prefs.fastQuick, naturalReady: !!this.env.naturalVoice });
+    if (this.pendingNotice) {
+      t = `${this.pendingNotice} ${t}`;
+      this.pendingNotice = null;
+    }
     this.stopSpeaking();
     const my = this.speakToken;
     this.speakingShort = !long;
@@ -854,7 +950,7 @@ export class VoiceController {
     if (long) this.set({ phase: "speaking", status: "Speaking (Esc or the hotkey stops)" });
     this.lastSpoken = { text: t, until: Number.POSITIVE_INFINITY };
     try {
-      if (this.engines.speaking === "cloud") {
+      if (mode === "cloud") {
         try {
           const url = await invoke<string>("voice_speak", { text: t, service: this.engines.cloudVoice });
           if (my === this.speakToken) await this.play(url, my);
@@ -863,20 +959,26 @@ export class VoiceController {
           this.set({ error: `Cloud voice failed, using this computer's voice: ${errorText(e)}` });
         }
       }
-      if (this.engines.speaking === "server") {
+      if (mode === "server") {
         try {
           await this.speakPipelined(t, my, `server:${this.prefs.serverUrl}:${this.prefs.serverVoice}`, (s) => invoke<string>("voice_speak_server", { url: this.prefs.serverUrl, voice: this.prefs.serverVoice, text: s, speed: this.prefs.naturalSpeed }));
+          this.fallback = { told: false };
           return;
         } catch (e) {
           this.set({ error: `The speech server failed, using another voice: ${errorText(e)}` });
+          // Said once: e.g. the clone server behind the British Assistant isn't running.
+          if (!this.fallback.told) {
+            this.fallback = { told: true };
+            t = `${mainVoiceLabel(this.prefs)} isn't answering, so ${this.env.naturalVoice ? this.quickName() : "this computer's voice"} speaks for now. ${t}`;
+          }
         }
       }
-      if (this.engines.speaking === "natural" || this.engines.speaking === "server") {
+      if (mode === "natural" || mode === "server") {
         try {
           await this.speakNatural(t, my);
           return;
         } catch (e) {
-          if (this.engines.speaking === "natural") this.set({ error: `The natural voice failed, using this computer's voice: ${errorText(e)}` });
+          if (mode === "natural") this.set({ error: `The natural voice failed, using this computer's voice: ${errorText(e)}` });
         }
       }
       if (my === this.speakToken) await this.sayLocal(t, my);
@@ -892,7 +994,8 @@ export class VoiceController {
 
   /** Sentence by sentence: the first plays while the next is being made. Short common replies are cached. */
   private speakNatural(text: string, my: number) {
-    return this.speakPipelined(text, my, `kokoro:${this.prefs.naturalSid}:${this.prefs.naturalSpeed}`, (s) => invoke<string>("voice_tts_local", { text: s, sid: this.prefs.naturalSid, speed: this.prefs.naturalSpeed }));
+    const sid = this.quickSid();
+    return this.speakPipelined(text, my, `kokoro:${sid}:${this.prefs.naturalSpeed}`, (s) => invoke<string>("voice_tts_local", { text: s, sid, speed: this.prefs.naturalSpeed }));
   }
 
   private async speakPipelined(text: string, my: number, voiceKey: string, synth: (s: string) => Promise<string>) {
@@ -922,10 +1025,11 @@ export class VoiceController {
   private async warmVoice() {
     this.warmed = true;
     for (const s of WARM) {
-      const key = `kokoro:${this.prefs.naturalSid}:${this.prefs.naturalSpeed}|${s}`;
+      const sid = this.quickSid();
+      const key = `kokoro:${sid}:${this.prefs.naturalSpeed}|${s}`;
       if (this.voiceCache.has(key)) continue;
       try {
-        this.voiceCache.set(key, await invoke<string>("voice_tts_local", { text: s, sid: this.prefs.naturalSid, speed: this.prefs.naturalSpeed }));
+        this.voiceCache.set(key, await invoke<string>("voice_tts_local", { text: s, sid, speed: this.prefs.naturalSpeed }));
       } catch {
         return;
       }

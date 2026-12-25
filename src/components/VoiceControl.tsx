@@ -21,6 +21,8 @@ export interface VoiceStatus {
   /** Filled in by the window: the natural voice's program and voices were found. */
   naturalVoice?: boolean;
   serverVoice?: boolean;
+  /** Kokoro voice names in speaker-id order. */
+  kokoroVoices?: string[];
 }
 
 /** Every built-in command, grouped and searchable ("help" / "what can I say"). */
@@ -96,10 +98,10 @@ export function VoiceControl(props: { page: string }) {
     const load = () =>
       void Promise.all([
         invoke<VoiceStatus>("voice_status"),
-        invoke<{ ready: boolean }>("natural_voice_status", { root: null }).catch(() => ({ ready: false })),
+        invoke<{ ready: boolean; models?: { voices: string[] }[] }>("natural_voice_status", { root: null }).catch(() => ({ ready: false, models: [] })),
         prefsRef.current?.speaking === "server" ? invoke<{ ready: boolean }>("voice_server_info", { url: prefsRef.current.serverUrl }).catch(() => ({ ready: false })) : Promise.resolve({ ready: false }),
       ])
-        .then(([s, n, srv]) => setStatus({ ...s, naturalVoice: n.ready, serverVoice: srv.ready }))
+        .then(([s, n, srv]) => setStatus({ ...s, naturalVoice: n.ready, serverVoice: srv.ready, kokoroVoices: n.models?.[0]?.voices ?? [] }))
         .catch(() => {});
     load();
     ctl.onLocalHearingLost = load;
@@ -113,7 +115,7 @@ export function VoiceControl(props: { page: string }) {
   useEffect(() => {
     if (!prefs) return;
     if (prefs.enabled && !status) return;
-    ctl.configure(prefs, { offline: settings.offlineEnabled, localHearing: !!status?.localHearing, openaiKey: !!status?.openaiKey, elevenlabsKey: !!status?.elevenlabsKey, naturalVoice: !!status?.naturalVoice, serverVoice: !!status?.serverVoice });
+    ctl.configure(prefs, { offline: settings.offlineEnabled, localHearing: !!status?.localHearing, openaiKey: !!status?.openaiKey, elevenlabsKey: !!status?.elevenlabsKey, naturalVoice: !!status?.naturalVoice, serverVoice: !!status?.serverVoice, kokoroVoices: status?.kokoroVoices ?? [] });
   }, [prefs, status, settings.offlineEnabled, ctl]);
 
   // The hotkey, Esc, "Listen now" from the palette or Settings, and the last text box clicked (for "type ...").

@@ -13,7 +13,10 @@ test("voice control is off by default and every default is free and on this PC",
   assert.equal(p.wakePhrase, "Hey Omnex");
   assert.equal(p.hearing, "local");
   assert.equal(p.understanding, "local");
-  assert.equal(p.speaking, "natural");
+  // Owner's pick: the British Assistant on the local Orpheus server (free, on this PC); Kokoro stays the fast voice.
+  assert.equal(p.speaking, "server");
+  assert.equal(p.serverVoice, "clone:british-male-justin-brett");
+  assert.equal(p.fastQuick, true);
   assert.equal(p.naturalSid, 3, "af_heart");
   assert.equal(p.naturalSpeed, 1);
   assert.equal(p.saveAudio, false);
@@ -66,7 +69,7 @@ test("settings are stored per device (never synced) and decode back", () => {
   // Unknown values fall back to safe defaults.
   const q = decodePrefs({ [PREF_KEYS.hearing]: "satellite", [PREF_KEYS.speaking]: "loud", [PREF_KEYS.wakePhrase]: "   " });
   assert.equal(q.hearing, "local");
-  assert.equal(q.speaking, "natural", "unknown values fall back to the free default");
+  assert.equal(q.speaking, "server", "unknown values fall back to the free default (the local speech server)");
   assert.equal(q.wakePhrase, "Hey Omnex");
 });
 

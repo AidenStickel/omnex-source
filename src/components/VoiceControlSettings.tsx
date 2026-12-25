@@ -5,10 +5,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { api, errorText, NAVIGATE } from "../lib/api";
 import { INSTALLS_OPEN_KEY } from "../lib/voice/events";
 import { parseMacros, type Macro } from "../lib/voice/smart";
+import { BRITISH_ASSISTANT_ID } from "../lib/voice/library";
+import { VoiceLibrary } from "./VoiceLibrary";
 
 /** The voice lab's local speech servers (OpenAI-compatible). */
 const SERVER_PRESETS = [
-  { name: "Orpheus", url: "http://127.0.0.1:8091", voices: ["tara", "leah", "jess", "leo", "dan", "mia", "zac", "zoe"] },
+  { name: "Orpheus", url: "http://127.0.0.1:8091", voices: [BRITISH_ASSISTANT_ID, "tara", "leah", "jess", "leo", "dan", "mia", "zac", "zoe"] },
   { name: "Chatterbox", url: "http://127.0.0.1:8092", voices: ["default"] },
 ];
 
@@ -216,7 +218,7 @@ export function VoiceControlSettings() {
             </label>
             <button className="btn btn-sm" disabled={testing || !srv?.ready} onClick={() => void testServer()}>{testing ? "…" : "▶ Hear it"}</button>
           </div>
-          <p className="muted small">Any server with the OpenAI speech API (POST /v1/audio/speech) on this PC works. Orpheus: port 8091 (tara, leah, jess, leo, dan, mia, zac, zoe). Chatterbox: port 8092 (default and your cloned voices).</p>
+          <p className="muted small">Any server with the OpenAI speech API (POST /v1/audio/speech) on this PC works. Orpheus: port 8091 (British Assistant needs its clone server; also tara, leah, jess, leo, dan, mia, zac, zoe). Chatterbox: port 8092 (default and your cloned voices).</p>
         </div>
       )}
       {radio("speaking", "local", "This computer's voices", "· free, private")}
@@ -228,6 +230,13 @@ export function VoiceControlSettings() {
         </div>
       )}
       {radio("speaking", "off", "Don't speak", "· replies are shown only")}
+      <label className="row toggle">
+        <input type="checkbox" checked={p.fastQuick} onChange={(e) => void save("fastQuick", e.target.checked)} />
+        <span>
+          Use a fast voice for quick replies <span className="muted small">· with Orpheus or Chatterbox (realistic, a few seconds per reply), Kokoro says short replies at once and your chosen voice reads answers aloud. If the speech server isn't running, Kokoro speaks and Omnex says so once.</span>
+        </span>
+      </label>
+      <VoiceLibrary prefs={p} onUsed={(patch) => { setP({ ...p, ...patch }); if (patch.serverUrl) { setSrvUrl(patch.serverUrl); void checkServer(patch.serverUrl); } }} />
 
       <h4>Speed</h4>
       <label className="row toggle">

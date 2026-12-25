@@ -28,6 +28,8 @@ export interface RunCtx {
   sleep: () => void;
   showHelp: () => void;
   voice: (what: string, value?: string) => Promise<string>;
+  /** The voice library: open, use, next, previous, list, preview, favorite, unfavorite. */
+  library: (op: string, query?: string) => Promise<RunResult>;
   undo: () => Promise<string>;
   macros: { list: () => Macro[]; add: (st: Step) => string; rename: (phrase: string) => string; remove: (phrase: string) => string };
   timers: { start: (seconds: number, label: string, text?: string) => string; cancel: () => number; status: () => string };
@@ -275,6 +277,9 @@ const HANDLERS: Record<string, Handler> = {
   },
   async voice_set(a, ctx) {
     return { say: await ctx.voice(str(a.what), str(a.value) || undefined) };
+  },
+  async voice_library(a, ctx) {
+    return ctx.library(str(a.op), str(a.query) || undefined);
   },
   async undo(_a, ctx) {
     return { say: await ctx.undo() };
