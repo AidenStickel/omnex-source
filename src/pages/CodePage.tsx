@@ -11,6 +11,8 @@ import { errorText } from "../lib/api";
 import { SidePanel } from "../components/code/SidePanel";
 import { EnvDialog, EnvList, EnvPicker, ImportDialog, SyncBanner } from "../components/code/Envs";
 import { Composer, KeepGoingDialog, ModeChip, PickChip, SessionComposer, Transcript } from "../components/code/SessionView";
+import { ProofCard } from "../components/code/ProofCard";
+import { boardLabel } from "../lib/proof";
 import { PrPanel, ReviewPanel } from "../components/code/Review";
 import { FilesPanel, InstructionsPanel, RunPanel, TermPanel, ToolsPanel } from "../components/code/Panels";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -192,7 +194,7 @@ export function CodePage() {
         )}
         {s?.branch && <span className="cx-chip cx-ghost"><Ico n="branch" s={12} />{s.branch}</span>}
         {s?.worktree && <span className="cx-chip cx-ghost" title={s.worktree}><Ico n="worktree" s={12} />worktree</span>}
-        {s && <span className={"cx-chip cx-ghost cx-st-" + stateOf(s)}>{s.status === "waiting" ? "Needs you" : s.status === "limited" ? "Out of usage" : s.finished ? s.finished === "handedOff" ? "Moved" : s.finished : s.status}</span>}
+        {s && <span className={"cx-chip cx-ghost cx-st-" + stateOf(s)}>{s.status === "waiting" ? "Needs you" : s.status === "limited" ? "Out of usage" : s.finished ? s.finished === "handedOff" ? "Moved" : s.finished : s.status === "idle" ? boardLabel(s) : s.status}</span>}
       </div>
     );
     return (
@@ -312,6 +314,10 @@ export function CodePage() {
             <Transcript key={session.id} session={session} host={host} snap={snap} onKeepGoing={() => setKeepGoing(true)} />
             {limited && <div className="cx-finbar cx-limitbar"><span><b>{agentName(session.agent)} ran out of usage.</b> Keep going on another AI or account?</span><span className="cx-sp" /><button className="cx-btn cx-sm cx-pri" onClick={() => setKeepGoing(true)}>Keep going…</button></div>}
             {session.handedTo && <div className="cx-finbar"><span>This task continues in another session.</span><span className="cx-sp" /><button className="cx-btn cx-sm" onClick={() => setSessionId(session.handedTo!)}>Open it</button></div>}
+            {(() => {
+              const e = snap.envs.find((x) => x.id === session.envId);
+              return e ? <ProofCard session={session} env={e} host={host} /> : null;
+            })()}
             {finishBar()}
             {!session.finished && <SessionComposer session={session} host={host} onOpenSession={(id) => { setSessionId(id); reload(); }} />}
           </>

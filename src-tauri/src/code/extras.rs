@@ -268,6 +268,8 @@ pub fn run_stop(key: &str) -> AppResult<()> {
 /// 5.12: stops a session's dev server and test run and waits (up to about 5 s) until they have ended,
 /// so its worktree can be removed (Finish, Delete).
 pub fn stop_session_runs(session_id: &str) {
+    // N183: a running check holds the worktree too.
+    super::proof::cancel(session_id);
     let Ok(c) = code() else { return };
     let prefix = format!("{session_id}:");
     let keys: Vec<String> = {
