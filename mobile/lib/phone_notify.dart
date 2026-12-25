@@ -20,6 +20,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:workmanager/workmanager.dart';
 
 import 'omnex_api.dart';
+import 'phone_push.dart';
+import 'secure_session.dart';
 import 'widget_service.dart';
 
 const _task = 'omnex.notifications';
@@ -135,11 +137,17 @@ Future<bool> _handOffToMain(Map<String, dynamic> msg) async {
   }
 }
 
+/// N204: hands a push wake-up to the running app. True when the app took it.
+Future<bool> handWakeToMain(int? at) => _handOffToMain({'type': 'wake', 'at': at});
+
+/// N204: signs in from the saved session where the app isn't running (a wake-up in the background).
+Future<bool> backgroundClient() => _backgroundClient();
+
 /// Signs in from the saved session in a background isolate (only when the app isn't running).
 Future<bool> _backgroundClient() async {
   final cfg = await ServerConfig.load();
   try {
-    await Supabase.initialize(url: cfg.url, publishableKey: cfg.anonKey);
+    await initSupabase(cfg.url, cfg.anonKey);
   } catch (_) {} // already initialized in this isolate
   return Supabase.instance.client.auth.currentSession != null;
 }
@@ -186,6 +194,8 @@ class PhoneNotify {
         if (s != null && s.isExpired) await Supabase.instance.client.auth.refreshSession();
         if (msg['type'] == 'check') {
           await check(OmnexApi());
+        } else if (msg['type'] == 'wake') {
+          await PhonePush.checkAfterWake(OmnexApi(), msg['at'] as int?);
         } else if (msg['type'] == 'action') {
           await handleAction(
               NotificationResponse(
@@ -369,6 +379,10 @@ class PhoneNotify {
   /// Shows every notice the PC recorded since the last check.
   static Future<int> check(OmnexApi api) async {
     if (!await enabled()) return 0;
+    // N204: keep this phone's push address fresh for the PC.
+    try {
+      await PhonePush.publish(api);
+    } catch (_) {}
     final p = await SharedPreferences.getInstance();
     final since = p.getInt(_seenKey) ?? DateTime.now().millisecondsSinceEpoch;
     final status = await api.settingJson('mobile.pcStatus');

@@ -11,6 +11,7 @@ import 'omnex_api.dart';
 import 'pc.dart';
 import 'phone_notify.dart';
 import 'selfbuild.dart';
+import 'improve_card.dart';
 import 'settings.dart';
 import 'support.dart';
 import 'tasks.dart';
@@ -139,6 +140,8 @@ class _HomeTabState extends State<HomeTab> {
         if (s != null) AgentsSection(status: s, onChanged: _load),
         // N208: Build itself (Omnex Next) with Stop, Keep and Undo.
         if (s != null) SelfBuildCard(status: s, onChanged: _load),
+        // N204: Improve with Start, Stop, Approve and Reject.
+        if (s != null) ImproveCard(status: s, onChanged: _load),
         const SectionTitle('Quick actions'),
         Row(children: [
           Expanded(child: FilledButton.icon(onPressed: widget.onNewChat ?? () => widget.onGo(1), icon: const Icon(Icons.chat_bubble_outline), label: const Text('New chat'))),

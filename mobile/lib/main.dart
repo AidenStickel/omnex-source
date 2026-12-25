@@ -9,6 +9,8 @@ import 'home.dart';
 import 'hub.dart';
 import 'notes.dart';
 import 'phone_notify.dart';
+import 'phone_push.dart';
+import 'secure_session.dart';
 import 'share_intake.dart';
 import 'omnex_api.dart';
 import 'pc.dart';
@@ -20,10 +22,13 @@ import 'tasks.dart';
 import 'theme.dart';
 import 'ui.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final cfg = await ServerConfig.load();
-  await Supabase.initialize(url: cfg.url, publishableKey: cfg.anonKey);
+  await initSupabase(cfg.url, cfg.anonKey);
+  // N204: instant alerts. A wake-up can start the app in the background; then only the receiver runs.
+  await PhonePush.init();
+  if (PhonePush.isBackgroundStart(args)) return;
   runApp(const OmnexMobile());
 }
 
@@ -140,7 +145,7 @@ class _SignInScreenState extends State<SignInScreen> {
         if (bad != null) throw bad;
         await ServerConfig(url, anon).save();
         await Supabase.instance.dispose();
-        await Supabase.initialize(url: url, publishableKey: anon);
+        await initSupabase(url, anon);
         clientReset.value++; // listen to the new client's sign-in events
       }
       await Supabase.instance.client.auth.signInWithPassword(email: _email.text.trim(), password: _password.text);

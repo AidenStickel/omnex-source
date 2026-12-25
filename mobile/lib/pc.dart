@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'home.dart';
 import 'phone_notify.dart';
+import 'phone_push.dart';
 import 'theme.dart';
 import 'ui.dart';
 
@@ -228,6 +229,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
               },
             ),
           ),
+          const InstantAlertsCard(), // N204
           const SectionTitle('Latest from your PC'),
           if (_error != null) ErrorText(_error!),
           if (_loading) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),

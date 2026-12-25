@@ -268,6 +268,9 @@ pub fn relay_options(payload: Option<&str>) -> RelayOptions {
     }
 }
 
+/// N204 (MOB-29): tasks in the synced snapshot (was 40; the live link already showed 100).
+pub const PHONE_TASKS: usize = 100;
+
 const TASK_ACTIONS: &[&str] = &["approve", "cancel", "retry", "pause", "resume"];
 const SERVERS: &[&str] = &["ollama", "lmstudio"];
 
@@ -323,6 +326,12 @@ pub async fn execute_control(app: &AppHandle, a: &Value) -> AppResult<Value> {
             publish_status_soon(app);
             Ok(v)
         }
+        // N204: Improve's Start, Stop, Approve and Reject from the phone.
+        "improve" => {
+            let v = crate::improve_phone::phone_control(app, a).await?;
+            publish_status_soon(app);
+            Ok(v)
+        }
         "emergencyStop" => {
             crate::automation::automation_emergency_stop(app.clone())?;
             Ok(json!({ "ok": true }))
@@ -371,7 +380,7 @@ pub async fn pc_status(app: &AppHandle) -> AppResult<Value> {
     let db = app.state::<Db>();
     let automation = crate::automation::automation_status(app.clone())?;
     let mut tasks = db.tasks()?;
-    tasks.truncate(40);
+    tasks.truncate(PHONE_TASKS);
     let mut servers = Vec::new();
     for (id, label, default) in [("ollama", "Ollama", 11434u16), ("lmstudio", "LM Studio", 1234), ("omniroute", "OmniRoute", 20128)] {
         if !crate::providers::enabled(id) {
@@ -404,6 +413,8 @@ pub async fn pc_status(app: &AppHandle) -> AppResult<Value> {
         "plans": crate::insights::last_plans(),
         // N208: the Build itself card.
         "selfBuild": crate::selfbuild::app::phone_card(&db),
+        // N204: Improve's status and the changes waiting for you.
+        "improve": crate::improve_phone::phone_card(&db),
     }))
 }
 
@@ -442,6 +453,8 @@ pub fn publish_status_soon(app: &AppHandle) {
         if let Ok(v) = pc_status(&app).await {
             let _ = app.state::<Db>().setting_set("mobile.pcStatus", &v.to_string());
             crate::cloud::sync_now(app.clone());
+            // N204: wake the phone so the approval or notice arrives at once.
+            crate::push::wake_soon(&app);
         }
     });
 }
@@ -796,6 +809,12 @@ mod tests {
     #[test]
     fn the_host_switch_never_syncs() {
         assert!(crate::sync::is_local_setting(HOST_SETTING));
+    }
+
+    #[test]
+    fn the_phone_snapshot_holds_as_many_tasks_as_the_live_link() {
+        // N204 (MOB-29): was 40; the live link shows up to 100.
+        assert_eq!(PHONE_TASKS, 100);
     }
 
     #[test]
