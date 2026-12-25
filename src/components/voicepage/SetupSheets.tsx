@@ -2,6 +2,7 @@
 // command and self-creating), Listening, Voices and Settings. The voice settings card is shown in parts.
 import { lazy, Suspense } from "react";
 import { NAVIGATE } from "../../lib/api";
+import { openServer } from "../../lib/server";
 import { VOICE_UPDATE_COMMANDS, type LearnedCommand, type LearnedStore } from "../../lib/voice/learned";
 import type { Macro } from "../../lib/voice/smart";
 import { askFirstActions } from "../../lib/voicePage";
@@ -89,7 +90,9 @@ export function SettingsSheet() {
         <VoiceControlSettings parts={["privacy"]} />
         <div className="card">
           <h4>Devices</h4>
-          <p className="muted small">Voice settings and your commands stay on this PC. They don't sync to your other computers or your phone.</p>
+          <p className="muted small">Voice settings and your commands stay on this PC. They don't sync to your other computers.</p>
+          <p className="muted small">Your phone can say “Hey Omnex” and send commands to this PC: pair it with a 6-digit code under Server → Devices.</p>
+          <button className="btn btn-sm" onClick={() => openServer("devices")}>📱 Pair a phone →</button>
         </div>
         <div className="card">
           <h4>Commands Omnex makes</h4>

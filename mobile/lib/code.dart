@@ -25,8 +25,26 @@ List<Map<String, dynamic>> _maps(dynamic v) => [
     ];
 Map<String, dynamic> _map(dynamic v) => v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
 
-/// Claude Code or Codex.
-String agentName(dynamic agent) => agent == 'codex' ? 'Codex' : 'Claude Code';
+/// N182 ACP agents ("acp:pi") by the names in the PC's agent list (the snapshot's `acp`).
+final Map<String, String> _acpNames = {};
+
+/// Remembers the ACP agents' names from a Code snapshot.
+void rememberAcp(dynamic acp) {
+  for (final a in (acp is Map && acp['agents'] is List ? acp['agents'] as List : const [])) {
+    if (a is Map && a['id'] is String && a['name'] is String) _acpNames[a['id'] as String] = a['name'] as String;
+  }
+}
+
+/// Claude Code, Codex, or an ACP agent's name (Pi, OpenCode, Gemini CLI…), like the desktop's agentName.
+String agentName(dynamic agent) {
+  if (agent is String && agent.startsWith('acp:')) {
+    final known = _acpNames[agent];
+    if (known != null) return known;
+    final id = agent.substring(4);
+    return id.isEmpty ? 'Agent' : id[0].toUpperCase() + id.substring(1);
+  }
+  return agent == 'codex' ? 'Codex' : 'Claude Code';
+}
 
 // ---------------------------------------------------------------- board
 
@@ -417,6 +435,7 @@ class _CodeTabState extends State<CodeTab> {
       if (!mounted) return;
       setState(() {
         _state = _map(s);
+        rememberAcp(_state?['acp']);
         _error = null;
         _loading = false;
       });

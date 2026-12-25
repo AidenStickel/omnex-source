@@ -12,6 +12,7 @@ import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type Voic
 import { VOICE_LISTEN, VOICE_PAGE_SHEET_KEY } from "../lib/voice/events";
 import { serverChain } from "../lib/voice/library";
 import { rememberEditable } from "../lib/voice/registry";
+import { startPhoneVoice } from "../lib/voice/phoneBridge";
 import { startTriggers } from "../lib/voice/triggers";
 
 export interface VoiceStatus {
@@ -86,6 +87,8 @@ export function VoiceControl(props: { page: string }) {
   ctl.host = { page: props.page, settings, setSetting: set };
 
   useEffect(() => ctl.subscribe(setUi), [ctl]);
+  // Phone voice update: "Hey Omnex" from the phone runs here too (phone_voice.rs → phoneBridge.ts).
+  useEffect(() => startPhoneVoice(() => ctl.host, () => ctl.ui.macros), [ctl]);
   useEffect(() => () => ctl.shutdown(), [ctl]);
 
   // Settings: on start, after the Settings card saves, and after sync.
