@@ -906,6 +906,10 @@
 .sk-where { padding: 0; overflow: hidden; }
 .sk-where-row { padding: 10px 12px; gap: 8px; border-top: 1px solid var(--border); }
 .sk-where-row:first-child { border-top: none; }
+/* N196 Skills manager 2: the warning list and its matched lines. */
+.sk-warn { display: grid; gap: 6px; }
+.sk-warn-row { border-top: 1px solid var(--border); padding-top: 6px; display: grid; gap: 4px; }
+.sk-warn-ex { display: block; padding: 4px 8px; border-radius: 6px; background: color-mix(in srgb, var(--warn) 7%, transparent); white-space: pre-wrap; word-break: break-word; }
 .sk-where-row .grow { display: flex; flex-direction: column; min-width: 0; }
 .sk-path { font-size: 11px; }
 .sk-files { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; max-height: 220px; overflow: auto; }
