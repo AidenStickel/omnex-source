@@ -6,6 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { errorText, NAVIGATE } from "../lib/api";
 import { CreativeStudio } from "../components/CreativeStudio";
 import { openChatGpt } from "./ChatGptPage";
+import { askYes } from "../lib/ask";
 
 interface Generated {
   path: string;
@@ -54,7 +55,7 @@ export function ImagesPage() {
       setMsg(`Saved ${g.path}`);
     } catch (e) {
       const t = errorText(e);
-      if (t.includes("PRIVACY_CONSENT_REQUIRED") && window.confirm("The prompt looks like it contains sensitive data (for example a key, password or personal details). Send it to the cloud anyway?")) {
+      if (t.includes("PRIVACY_CONSENT_REQUIRED") && (await askYes("The prompt looks like it contains sensitive data (for example a key, password or personal details). Send it to the cloud anyway?"))) {
         setBusy(false);
         return generate(true);
       }

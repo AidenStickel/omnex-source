@@ -1,6 +1,7 @@
 // Voice Studio: the calls to the backend (src-tauri/src/voice_studio/mod.rs), shared by the Voice Studio page,
 // the Code page's Voice panel and voice commands. The rules they follow are tested in the other studio files.
 import { invoke } from "@tauri-apps/api/core";
+import { askYes } from "../../ask.ts";
 import type { DesignRecipe } from "./design.ts";
 import { exportList, makeTake, mixFx, prepareTake, updateLine, voiceOptions, type Line, type Project, type StudioInfo, type Take, type VoiceOption } from "./project.ts";
 import { nextTakeStep, parseGate, pickBest, type TakeMetrics } from "./takes.ts";
@@ -93,9 +94,9 @@ export async function sayWith(v: { engine: string; voice: string; recipe?: Desig
 
 /** ElevenLabs is paid: asked once per session before the first paid take. */
 let paidOk = false;
-export function confirmPaid(): boolean {
+export async function confirmPaid(): Promise<boolean> {
   if (paidOk) return true;
-  paidOk = window.confirm("ElevenLabs costs money: each take uses your ElevenLabs characters. Use it for this session?");
+  paidOk = await askYes("ElevenLabs costs money: each take uses your ElevenLabs characters. Use it for this session?");
   return paidOk;
 }
 
@@ -104,7 +105,7 @@ async function oneTake(p: Project, line: Line, takeNo: number, draft: boolean): 
   if ("error" in prep) throw new Error(prep.error);
   let out: TakeOut;
   if (prep.req.engine === "elevenlabs") {
-    if (!confirmPaid()) throw new Error("Skipped: ElevenLabs wasn't confirmed.");
+    if (!(await confirmPaid())) throw new Error("Skipped: ElevenLabs wasn't confirmed.");
     const clip = await invoke<{ path: string }>("el_tts", { voiceId: prep.req.voice, modelId: "eleven_multilingual_v2", text: prep.req.text, settings: null });
     out = await invoke<TakeOut>("vs_take_import", { project: p.id, lineId: line.id, takeNo, source: clip.path, effects: prep.req.effects });
   } else {

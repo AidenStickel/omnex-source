@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { api, automation } from "../lib/api";
+import { askYes } from "../lib/ask";
 import { PlanBars, usePlanUsage } from "./PlanUsage";
 import { DashboardWidgets } from "./Dashboard";
 import { GpuModeButtons, useGpuMode } from "./GpuModeCard";
@@ -27,7 +28,7 @@ function PauseButtons() {
     <div className="row pop-actions">
       {err && <span className="muted small" title={err}>Could not read the automation state.</span>}
       <button className="btn btn-sm" onClick={toggle} disabled={on === null}>{on ? "⏸ Pause agents" : "▶ Resume agents"}</button>
-      <button className="btn btn-sm danger-text" onClick={() => { if (window.confirm("Stop every running AI task and pause automation?")) void invoke("automation_emergency_stop"); }}>■ Emergency stop</button>
+      <button className="btn btn-sm danger-text" onClick={() => void askYes("Stop every running AI task and pause automation?").then((ok) => { if (ok) void invoke("automation_emergency_stop"); })}>■ Emergency stop</button>
     </div>
   );
 }

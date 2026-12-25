@@ -20,6 +20,7 @@ import {
 } from "../lib/multi";
 import { ModelPicker } from "../components/ModelPicker";
 import { MultiAISettingsCard } from "../components/MultiAISettingsCard";
+import { askYes } from "../lib/ask";
 import "../multi.css";
 
 type Tab = MultiMode | "models" | "settings";
@@ -191,13 +192,13 @@ export function MultiAIPage() {
     }
     let allowSensitive = false;
     if (est.needsConsent) {
-      if (!window.confirm("The prompt contains data the privacy firewall flags as sensitive, and some models are in the cloud. Send it anyway?")) return;
+      if (!(await askYes("The prompt contains data the privacy firewall flags as sensitive, and some models are in the cloud. Send it anyway?"))) return;
       allowSensitive = true;
     }
     let confirmedCloud = false;
     if (est.localFirst && est.rows.some((r) => r.kind === "cloud")) {
       const names = est.rows.filter((r) => r.kind === "cloud").map((r) => r.model).join(", ");
-      if (!window.confirm(`Local-First mode is on. Send to these cloud models: ${names}?`)) return;
+      if (!(await askYes(`Local-First mode is on. Send to these cloud models: ${names}?`))) return;
       confirmedCloud = true;
     }
     const id = crypto.randomUUID();
@@ -220,7 +221,7 @@ export function MultiAIPage() {
     setError(null);
     try {
       const r = await multi.improve(prompt);
-      if (window.confirm(`Improved by ${r.model} (local)${r.note ? ` · ${r.note}` : ""}:\n\n${r.text}\n\nUse this prompt?`)) setPrompt(r.text);
+      if (await askYes(`Improved by ${r.model} (local)${r.note ? ` · ${r.note}` : ""}:\n\n${r.text}\n\nUse this prompt?`)) setPrompt(r.text);
     } catch (e) {
       setError(errorText(e));
     }

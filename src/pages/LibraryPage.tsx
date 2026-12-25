@@ -9,6 +9,7 @@ import { errorText } from "../lib/api";
 import { readerLine, type ReaderStatus } from "../lib/library";
 import { learnLine, refreshLine, type Learning } from "../lib/learn";
 import { Switch } from "../components/server/common";
+import { askYes } from "../lib/ask";
 
 type Book = { id: string; title: string; summary: string; languages: string[]; name: string; flavour: string; category: string; articles: number; media: number; publisher: string; issued: string; bytes: number; meta4: string; file: string; icon: string; searchable: boolean };
 type Catalog = { total: number; start: number; items: Book[] };
@@ -193,7 +194,7 @@ export function LibraryPage() {
   };
   const download = (b: Pick<Book, "title" | "file" | "meta4">) =>
     run(() => invoke("library_download", { book: { id: "", summary: "", languages: [], name: "", flavour: "", category: "", articles: 0, media: 0, publisher: "", issued: "", bytes: 0, icon: "", searchable: false, ...b } }));
-  const remove = (file: string, title: string) => window.confirm(`Delete ${title} from this PC? You can download it again later.`) && void run(() => invoke("library_delete", { file }));
+  const remove = (file: string, title: string) => void askYes(`Delete ${title} from this PC? You can download it again later.`).then((ok) => { if (ok) void run(() => invoke("library_delete", { file })); });
 
   const jobOf = (file: string) => shelf?.jobs.find((j) => j.file === file && j.status !== "done");
   const has = (file: string) => shelf?.owned.some((o) => o.file === file) ?? false;
