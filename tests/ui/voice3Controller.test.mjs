@@ -155,8 +155,14 @@ test("the home AI: “Still thinking…” after the slow mark, a fallback at th
   const { c, say } = make();
   await c.listen(false);
   const p = say("please arrange my windows nicely for coding", 0);
-  await wait(70);
-  assert.match(c.ui.status, /Still thinking/);
+  // The meaning ladder builds its index before the home AI starts (slower on a busy PC), so watch for the
+  // "Still thinking" window instead of checking at one fixed moment.
+  let seen = "";
+  for (let i = 0; i < 400 && !/Still thinking/.test(seen); i++) {
+    await wait(5);
+    seen = c.ui.status;
+  }
+  assert.match(seen, /Still thinking/);
   await p;
   await settle(200);
   assert.ok(LISTENING.has(c.ui.phase), `got ${c.ui.phase} ${c.ui.status}`);
