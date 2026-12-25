@@ -5,6 +5,7 @@ import { TaskCard } from "../pages/BrowserPage";
 import { chromeCall, onBrowserChanged, type BrowserTask } from "../lib/chrome";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { VoiceMode } from "./VoiceMode";
+import { VOICE_CHAT, type VoiceChatOp } from "../lib/voice/events";
 import { ArtifactPanel, CanvasPanel, ChatMarkdown, LIGHTBOX, MemorySuggest, StylePicker, ThinkingPicker, VersionNav, findArtifacts, openLightbox, splitFollowups } from "./ChatExtras";
 import type { MessageVersion } from "../lib/api";
 import { ReadAloud } from "../pages/VoiceStudioPage";
@@ -960,6 +961,23 @@ export function ChatPane(props: {
     window.addEventListener("omnex:quick-send", h);
     return () => window.removeEventListener("omnex:quick-send", h);
   }, [props.label]);
+  // Voice control (lib/voice/registry.ts): send, stop, switch the model and read the last answer, left/only pane.
+  const voiceRef = useRef({ stop, messages, busy: () => busyRef.current });
+  voiceRef.current = { stop, messages, busy: () => busyRef.current };
+  useEffect(() => {
+    if (props.label === "Right") return;
+    const last = () => [...voiceRef.current.messages].reverse().find((m) => m.role === "assistant" && m.status === "complete");
+    const h = (e: Event) => {
+      const d = (e as CustomEvent<VoiceChatOp>).detail;
+      if (d.op === "send") void sendRef.current("check", d.text ? { text: d.text } : undefined);
+      else if (d.op === "stop") void voiceRef.current.stop();
+      else if (d.op === "model") setModelKey(d.key);
+      else if (d.op === "last") { const a = last(); d.reply(a ? splitFollowups(a.content).body : ""); }
+      else if (d.op === "status") { const a = last(); d.reply({ busy: voiceRef.current.busy(), lastId: a?.id ?? null, lastText: a ? splitFollowups(a.content).body : "" }); }
+    };
+    window.addEventListener(VOICE_CHAT, h);
+    return () => window.removeEventListener(VOICE_CHAT, h);
+  }, [props.label, setModelKey]);
   const sendBoth = props.sendBoth;
   useEffect(() => {
     const h = (e: Event) => {
