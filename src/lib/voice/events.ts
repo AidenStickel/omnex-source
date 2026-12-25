@@ -19,3 +19,5 @@ export const VOICE_LISTEN = "omnex:voice-listen";
 export const INSTALLS_OPEN_KEY = "omnex.installs.open";
 /** The Voice page opens this sheet once it is shown (sessionStorage key, e.g. "listening"). */
 export const VOICE_PAGE_SHEET_KEY = "omnex.voicePage.sheet";
+/** Voice control drafted a new ability (v3/propose.ts): detail `{ note }` for the voice panel. */
+export const VOICE_DRAFT = "omnex:voice-draft";

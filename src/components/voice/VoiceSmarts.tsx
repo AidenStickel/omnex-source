@@ -239,7 +239,7 @@ export default function VoiceSmarts(props: { parts?: SmartsPart[] } = {}) {
               “{c.heard}” means “{c.meant}” <button className="link-btn" onClick={() => ctl.store.update((x) => removeCorrection(x, c.heard))}>Remove</button>
             </li>
           ))}
-          {b.phrasings.map((p) => (
+          {b.phrasings.filter((p) => !p.blocked).map((p) => (
             <li key={`p${p.said}`}>
               “{p.said}” ({p.n}×){p.n >= 2 ? " · runs without the AI" : ""} <button className="link-btn" onClick={() => ctl.store.update((x) => removePhrasing(x, p.said))}>Remove</button>
             </li>

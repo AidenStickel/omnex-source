@@ -94,3 +94,6 @@ export function correctionOf(text: string): string | null {
   const out = m?.[1]?.replace(/[.!?]+$/, "").trim();
   return out && normalize(out) ? out : null;
 }
+
+/** "wrong", "that's wrong", "undo": the last command did the wrong thing (undo it and ask what was meant). */
+export const isWrong = (text: string): boolean => /^(?:no )?(?:wrong|thats wrong|that was wrong|thats not it|not that|undo|undo that|undo it)$/.test(normalize(text));

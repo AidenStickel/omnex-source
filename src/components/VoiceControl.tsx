@@ -3,13 +3,13 @@
 import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { api } from "../lib/api";
+import { api, NAVIGATE } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import { ACTIONS } from "../lib/voice/commands";
 import { catalogHelp } from "../lib/voice/catalog";
 import { VoiceController, type VoiceUi } from "../lib/voice/controller";
 import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
-import { VOICE_LISTEN, VOICE_PAGE_SHEET_KEY } from "../lib/voice/events";
+import { VOICE_DRAFT, VOICE_LISTEN, VOICE_PAGE_SHEET_KEY } from "../lib/voice/events";
 import { serverChain } from "../lib/voice/library";
 import { rememberEditable } from "../lib/voice/registry";
 import { startPhoneVoice } from "../lib/voice/phoneBridge";
@@ -17,6 +17,10 @@ import { startTriggers } from "../lib/voice/triggers";
 import { ASK_FIRST_KEY, parseAskRules } from "../lib/voice/v3/askFirst";
 import { reopenMics, rerouteMics } from "../lib/voice/v3/mic";
 import { applyVoiceSettings, DOWNLOAD_DONE, downloadLine, switchOn } from "../lib/voice/v3/switches";
+import { applyLadderSettings } from "../lib/voice/v3/ladderPrefs";
+import { WrongMark } from "./voice/WrongMark";
+import { dueRecap } from "../lib/voice/v3/proof";
+import { BRAIN_CHANGED } from "../lib/voice/v3/brainStore";
 
 /** The quick model switcher (loaded when the panel opens). */
 const ModelQuickSwitch = lazy(() => import("./voice/ModelQuickSwitch"));
@@ -111,6 +115,7 @@ export function VoiceControl(props: { page: string }) {
       void api.settingsAll().then((raw) => {
         // Every feature's on/off switch, and the microphone and speaker picked on the Voice page.
         const moved = applyVoiceSettings(raw);
+        applyLadderSettings(raw);
         if (moved.micChanged) void reopenMics();
         if (moved.speakerChanged) rerouteMics();
         setPrefs(decodePrefs(raw));
@@ -136,6 +141,35 @@ export function VoiceControl(props: { page: string }) {
   // Commands' shortcuts, schedules and events, Settings' Test button, uses and what was said; and the news
   // when Omnex made new commands by itself (a quiet note here, said once).
   const [news, setNews] = useState("");
+  const [newsPage, setNewsPage] = useState("");
+  // Meaning ladder: a quiet note when it learns something by itself, and the weekly recap (v3/proof.ts).
+  useEffect(() => {
+    let seen = Date.now();
+    const on = () => {
+      const b = ctl.store.brain;
+      const fresh = b.teach.learned.filter((n) => n.at > seen);
+      if (fresh.length) {
+        seen = Math.max(...fresh.map((n) => n.at));
+        setNews(`Learned: ${fresh.map((n) => n.text).join("; ")}.`);
+      }
+      const r = dueRecap(b);
+      if (r) {
+        ctl.store.update((x) => ({ ...x, teach: { ...x.teach, recapAt: r.next } }));
+        setNews(r.text);
+      }
+    };
+    // "You asked for X 3 times; I drafted it": a note with a link to the Improve page (v3/propose.ts).
+    const draft = (e: Event) => {
+      setNews((e as CustomEvent<{ note?: string }>).detail?.note ?? "");
+      setNewsPage("improve");
+    };
+    window.addEventListener(BRAIN_CHANGED, on);
+    window.addEventListener(VOICE_DRAFT, draft);
+    return () => {
+      window.removeEventListener(BRAIN_CHANGED, on);
+      window.removeEventListener(VOICE_DRAFT, draft);
+    };
+  }, [ctl]);
   useEffect(() => {
     const t = startTriggers({ run: (text) => void ctl.handleTyped(text), news: (n) => { setNews(n); void ctl.speak(n); } });
     const un = ctl.subscribe(t.watch);
@@ -304,7 +338,13 @@ export function VoiceControl(props: { page: string }) {
           )}
           {news && (
             <p className="small muted vc-news">
-              {news} <button className="link-btn" onClick={() => setNews("")}>OK</button>
+              {news}{" "}
+              {newsPage && (
+                <button className="link-btn" onClick={() => (window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: newsPage })), setNews(""), setNewsPage(""))}>
+                  Open
+                </button>
+              )}{" "}
+              <button className="link-btn" onClick={() => (setNews(""), setNewsPage(""))}>OK</button>
             </p>
           )}
           {ui.suggestions.length > 0 && (
@@ -318,7 +358,11 @@ export function VoiceControl(props: { page: string }) {
           )}
           {ui.error && <p className="small tone-warn vc-error">{ui.error}</p>}
           {ui.error && ui.notes.map((n, i) => <p key={i} className="small muted">{n}</p>)}
-          {ui.times && <p className="small muted vc-times">{ui.times}</p>}
+          {ui.times && (
+            <p className="small muted vc-times">
+              {ui.times} <WrongMark key={ui.times} onFix={(m) => ctl.fixLast(m)} />
+            </p>
+          )}
           {ui.log.length > 0 && (
             <details className="vc-log">
               <summary className="small muted">What voice control did ({ui.log.length})</summary>

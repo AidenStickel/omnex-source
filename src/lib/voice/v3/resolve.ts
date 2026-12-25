@@ -1,5 +1,5 @@
 // Voice control 3: deciding what was meant, with a confidence rule (owner's answers 1, 4, 12, 13):
-// - Run at once: the owner's corrections and phrasings, built-in commands, custom and learned commands,
+// - Run at once: the owner's corrections, built-in commands, phrasings (learned meanings only fill misses), custom and learned commands,
 //   follow-ups, several commands in a row.
 // - Ask "Did you mean …?" when one command is close (a near miss is never run without a yes).
 // - "I don't have that command" with the closest 1–3 commands when nothing is close.
@@ -14,13 +14,16 @@ import { splitParts, understand, type Macro, type VoiceMemory } from "../smart.t
 import { cleanTranscript, normalize, similarity } from "../text.ts";
 import { applyFacts, correctionFor, phrasingFor, type Brain } from "./learning.ts";
 import { correctionOf } from "./choice.ts";
+import { rewriteSynonyms } from "./synonyms.ts";
+import { applyContext, type PcContext } from "./context.ts";
 import "./actions3.ts";
+import "./teachActions.ts";
 
 export type Decision =
-  | { kind: "run"; steps: Step[]; via: string; text: string }
+  | { kind: "run"; steps: Step[]; via: string; text: string; picked?: string }
   | { kind: "ask"; candidate: string; steps: Step[]; question: string }
   | { kind: "partial"; steps: Step[]; unknown: string; suggestions: string[] }
-  | { kind: "none"; suggestions: string[] }
+  | { kind: "none"; suggestions: string[]; reply?: string }
   | { kind: "correction"; meant: string };
 
 export interface ResolveCtx {
@@ -31,6 +34,8 @@ export interface ResolveCtx {
   /** Start Menu app names on this computer (empty = unknown: app names aren't checked). */
   apps?: string[];
   now?: number;
+  /** What is happening on the PC (the last reading; never waited for). */
+  pc?: PcContext;
 }
 
 /** A near miss this close (0..1) is offered as "Did you mean …?". Below it: not a command. */
@@ -127,7 +132,15 @@ function partSteps(part: string, ctx: ResolveCtx): Step[] | null {
   const text = applyFacts(ctx.brain, fixed ?? part);
   const u = understand(text, ctx.memory, ctx.macros, ctx.now);
   if (u.steps.length) return u.steps;
-  return phrasingFor(ctx.brain, text) ?? learnedHit(text, ctx.learned);
+  return phrasingFor(ctx.brain, text) ?? synonymSteps(text, ctx) ?? learnedHit(text, ctx.learned);
+}
+
+/** Rung 2: an everyday wording rewritten to a built-in ("unpause" → "play"). */
+function synonymSteps(text: string, ctx: ResolveCtx): Step[] | null {
+  const to = rewriteSynonyms(text);
+  if (!to) return null;
+  const u = understand(to, ctx.memory, ctx.macros, ctx.now);
+  return u.steps.length ? u.steps : null;
 }
 
 /** What was said → a decision. `heard` is the transcript as it came from the recognizer. */
@@ -142,9 +155,10 @@ export function resolve(heard: string, ctx: ResolveCtx): Decision {
     const steps = partSteps(corrected, ctx);
     if (steps?.length) return checkApps({ kind: "run", steps, via: "your correction", text: corrected }, ctx);
   }
-  const phr = phrasingFor(ctx.brain, raw);
-  if (phr) return checkApps({ kind: "run", steps: phr, via: "your phrasing", text: raw }, ctx);
   const text = applyFacts(ctx.brain, raw);
+  // Learned meanings (the AI's answers and watched links) only fill misses: built-ins always win.
+  const phr = phrasingFor(ctx.brain, raw) ?? phrasingFor(ctx.brain, text);
+  if (phr && !understand(text, ctx.memory, ctx.macros, ctx.now).steps.length) return checkApps({ kind: "run", steps: phr, via: "your phrasing", text: raw }, ctx);
   // 2. Several commands in a row: every part must be known, otherwise ask about the part that isn't.
   const parts = splitParts(text);
   if (parts.length > 1) {
@@ -162,7 +176,9 @@ export function resolve(heard: string, ctx: ResolveCtx): Decision {
   }
   // 3. One command: built-ins, follow-ups, your commands; then commands made for this computer.
   const u = understand(text, ctx.memory, ctx.macros, ctx.now);
-  if (u.steps.length) return checkApps({ kind: "run", steps: u.steps, via: via(u.source, u.macro), text }, ctx);
+  if (u.steps.length) return judged(checkApps({ kind: "run", steps: u.steps, via: via(u.source, u.macro), text }, ctx), text, ctx);
+  const syn = synonymSteps(text, ctx);
+  if (syn) return judged(checkApps({ kind: "run", steps: syn, via: "synonym", text }, ctx), text, ctx);
   const l = learnedHit(text, ctx.learned);
   if (l?.length) return checkApps({ kind: "run", steps: l, via: "made for this computer", text }, ctx);
   // 4. Close to one command: ask. Nothing close: not a command.
@@ -181,6 +197,9 @@ export function resolve(heard: string, ctx: ResolveCtx): Decision {
 }
 
 const VERBS = ["open", "close", "launch", "play", "pause", "minimize", "maximize", "switch", "show", "search", "start", "stop", "mute", "unmute", "restore", "take", "set", "turn"];
+
+/** Rung 4: a two-meaning word adjusted by what is happening on the PC (context.ts). */
+const judged = (d: Decision, text: string, ctx: ResolveCtx): Decision => (ctx.pc ? (applyContext(d, text, ctx.pc) as Decision) : d);
 
 /** "opn notepad" → "open notepad": a misheard first word that is close to a command word. */
 export function fixVerb(text: string): string | null {

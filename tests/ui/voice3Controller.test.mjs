@@ -229,3 +229,26 @@ test("built-in path budget: end of speech → done well under 0.5 s with a 90 ms
   const ms = Number(c.ui.times.match(/total (\d+) ms/)[1]);
   assert.ok(ms < 500, c.ui.times);
 });
+
+test("meaning ladder: a new wording runs by meaning-match and says what it did; a risky guess asks", async () => {
+  const { MeaningIndex } = await load("src/lib/voice/v3/meaning.ts");
+  const { setIndex } = await load("src/lib/voice/v3/ladderDeps.ts");
+  const { fakeVec } = await import("./fakeEmbed.mjs");
+  const ix = new MeaningIndex();
+  await ix.build([
+    { phrase: "play the music", steps: [{ action: "media", args: { op: "play" } }], source: "builtin" },
+    { phrase: "nuke notepad", steps: [{ action: "window", args: { op: "close", name: "notepad" } }], source: "learned" },
+    { phrase: "turn the volume up", steps: [{ action: "volume", args: { op: "up" } }], source: "builtin" },
+  ], async (t) => t.map((x) => fakeVec(x)));
+  setIndex(ix);
+  const { c, say, sent } = make({ voice3_embed: ({ texts }) => texts.map((t) => fakeVec(t.replace(/^classification: /, ""))) });
+  c.engines = { ...c.engines, understanding: null };
+  await c.listen(false);
+  await say("play the music now", 60);
+  assert.deepEqual(sent("pc_action").map((x) => [x.args.kind, x.args.args.op]), [["media", "play"]]);
+  assert.ok(LISTENING.has(c.ui.phase), c.ui.phase);
+  await say("nuke notepad please", 60);
+  assert.equal(c.ui.phase, "ask", c.ui.reply);
+  assert.match(c.ui.reply, /Did you mean “nuke notepad”/);
+  assert.equal(sent("voice3_close").length, 0);
+});

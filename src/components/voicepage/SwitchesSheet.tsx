@@ -7,6 +7,7 @@ import { VOICE_PREFS_CHANGED } from "../../lib/voice/engines";
 import { switchChange, switchRows } from "../../lib/voice/v3/allSwitches";
 import { listAudioDevices, testSpeaker, type AudioDevices } from "../../lib/voice/v3/devices";
 import { GAIN_KEY, GAIN_MAX, GAIN_MIN, MIC_KEY, parseGain, SPEAKER_KEY } from "../../lib/voice/v3/switches";
+import { GUESS_KEY, parseGuessMode, parseSureness, SURENESS_KEY, surenessLabel } from "../../lib/voice/v3/ladderPrefs";
 import { voiceController } from "../VoiceControl";
 
 export function SwitchesSheet() {
@@ -78,6 +79,21 @@ export function SwitchesSheet() {
         </div>
       </div>
       <div className="vp-stack">
+        <div className="card">
+          <h4>When I'm not sure</h4>
+          <label className="small vp-field">
+            When a wording is new{" "}
+            <select className="input" value={parseGuessMode(raw[GUESS_KEY])} onChange={(e) => void save({ [GUESS_KEY]: e.target.value })} aria-label="When I'm not sure">
+              <option value="guess">Do the closest safe guess and say what I did</option>
+              <option value="ask">Always ask “Did you mean…?”</option>
+            </select>
+          </label>
+          <label className="small vp-field">
+            How sure first: {surenessLabel(parseSureness(raw[SURENESS_KEY]))}{" "}
+            <input type="range" min={1} max={10} step={1} value={parseSureness(raw[SURENESS_KEY])} aria-label="Sureness" onChange={(e) => void save({ [SURENESS_KEY]: e.target.value })} />
+          </label>
+          <p className="muted small">Risky things (closing unsaved work, sending, deleting, shutting down) always ask, whatever you pick here.</p>
+        </div>
         <div className="card">
           <h4>Everything on/off</h4>
           <p className="muted small">Every voice feature has a switch here. Turning one back on restores what you had before.</p>

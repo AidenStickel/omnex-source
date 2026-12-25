@@ -3,6 +3,7 @@
 import { formatDuration } from "../everyday";
 import { addTimer, clearTimers, removeTimer, timersOnStart } from "./learning";
 import type { BrainStore } from "./brainStore";
+import { noteTimerRang } from "./context";
 
 interface Live { id: number; label: string; text?: string; endsAt: number; handle: ReturnType<typeof setTimeout> }
 
@@ -19,6 +20,7 @@ export class UserTimers {
     const handle = setTimeout(() => {
       this.live = this.live.filter((t) => t.id !== id);
       this.store.update((b) => removeTimer(b, id));
+      noteTimerRang();
       this.fire(text ? `Reminder: ${text}` : `${label} is done.`, text ? "Reminder" : "Timer done");
     }, Math.max(0, endsAt - Date.now()));
     this.live.push({ id, label, text, endsAt, handle });

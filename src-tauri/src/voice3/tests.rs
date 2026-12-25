@@ -22,6 +22,12 @@ fn the_store_keeps_only_known_kinds_and_valid_json() {
     assert!(store_write(&d, "brain", "not json").is_err());
     assert!(store_write(&d, "brain", &format!("\"{}\"", "x".repeat(MAX_STORE))).is_err());
     assert_eq!(store_read(&d, "scorecard").unwrap(), "");
+    // The meaning ladder's index and the owner's small model have their own files.
+    assert!(store_write(&d, "meanings", r#"{"v":1,"items":[]}"#).is_ok());
+    assert!(store_write(&d, "brainmodel", r#"{"v":1}"#).is_ok());
+    assert!(store_write(&d, "quiz", "[]").is_ok());
+    assert!(store_write(&d, "drafts", "[]").is_ok());
+    assert_eq!(store_read(&d, "meanings").unwrap(), r#"{"v":1,"items":[]}"#);
 }
 
 #[test]
