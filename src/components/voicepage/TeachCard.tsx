@@ -8,7 +8,7 @@ import { BRAIN_CHANGED } from "../../lib/voice/v3/brainStore";
 import { blockPhrasing, removeCorrection } from "../../lib/voice/v3/learning";
 import { learnedMeanings, weekStats, type MeaningRow } from "../../lib/voice/v3/proof";
 import type { Example } from "../../lib/voice/v3/meaning";
-import { forgetNow, runRetrain, runTrain, TEACH_CHANGED, trainStatus } from "../../lib/voice/v3/teach";
+import { forgetNow, isTrainPaused, isTraining, pauseTrain, resumeTrain, runRetrain, runTrain, stopTrain, TEACH_CHANGED, trainStatus } from "../../lib/voice/v3/teach";
 import { storeGet, storeSet } from "../../lib/voice/v3/backend";
 import { voiceController } from "../VoiceControl";
 
@@ -90,7 +90,18 @@ export function TeachCard() {
         )}
         {last && <p className="small">Last practice: {last.after}% right (was {last.before}%) · {last.learned} new wordings{last.tuned.length ? ` · changed ${last.tuned.join("; ")}` : ""}{last.rolledBack.length ? ` · put back ${last.rolledBack.join("; ")}` : ""}</p>}
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <button className="btn btn-primary btn-sm" disabled={busy || !!trainStatus} onClick={() => void go(() => runTrain())}>Train yourself</button>
+          {isTraining() ? (
+            <>
+              {isTrainPaused() ? (
+                <button className="btn btn-primary btn-sm" onClick={resumeTrain}>▶ Resume practice</button>
+              ) : (
+                <button className="btn btn-sm" onClick={pauseTrain}>❚❚ Pause practice</button>
+              )}
+              <button className="btn btn-sm" onClick={stopTrain} title="Stops now; nothing from this practice is kept">■ Stop practice</button>
+            </>
+          ) : (
+            <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => void go(() => runTrain())}>Train yourself</button>
+          )}
           <button className="btn btn-sm" disabled={busy} onClick={() => void go(runRetrain)}>Retrain brain</button>
           <button className="btn btn-sm" disabled={busy} onClick={() => setMsg(forgetNow())}>Forget the last thing learned</button>
         </div>

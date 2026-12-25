@@ -49,6 +49,8 @@ export interface TrainDeps {
   audio: { wakeSensitivity: number; endPauseMs: number; micGain: number };
   limits?: { targets?: number; apps?: number };
   progress?: (s: string) => void;
+  /** Waits while paused and throws after Stop (between steps). */
+  checkpoint?: () => Promise<void>;
   now?: number;
   /** The small model in use now (null = none), and how to retrain it (tests pass a fake). */
   model?: Predictor | null;
@@ -109,7 +111,7 @@ const clean = (s: unknown) => (typeof s === "string" ? normalize(s) : "");
 const okWords = (s: string) => s && s.split(" ").length <= 12;
 
 /** Step 1: the quiz brain writes wordings (4 targets per request, so each answer stays short). */
-export async function writeWordings(deps: Pick<TrainDeps, "write" | "decide" | "apps" | "progress">, targets: QuizTarget[]): Promise<Wording[]> {
+export async function writeWordings(deps: Pick<TrainDeps, "write" | "decide" | "apps" | "progress" | "checkpoint">, targets: QuizTarget[]): Promise<Wording[]> {
   const out: Wording[] = [];
   const seen = new Set(targets.map((t) => t.phrase));
   const add = (phrase: string, steps: Step[] | null, kind: Wording["kind"]) => {
@@ -118,6 +120,7 @@ export async function writeWordings(deps: Pick<TrainDeps, "write" | "decide" | "
     out.push({ phrase, steps, kind });
   };
   for (let i = 0; i < targets.length; i += 4) {
+    await deps.checkpoint?.();
     deps.progress?.(`Writing practice phrases ${Math.min(i + 4, targets.length)}/${targets.length}…`);
     const batch = targets.slice(i, i + 4);
     const j = json(await deps.write(WORDINGS_SYSTEM, batch.map((t, k) => `${k + 1}. ${t.phrase}`).join("\n")).catch(() => null));
@@ -127,6 +130,7 @@ export async function writeWordings(deps: Pick<TrainDeps, "write" | "decide" | "
     }
   }
   const apps = targets.filter((t) => t.kind === "app").map((t) => t.phrase.replace(/^open /, ""));
+  await deps.checkpoint?.();
   if (apps.length) {
     const j = json(await deps.write(APPS_SYSTEM, apps.map((a, k) => `${k + 1}. ${a}`).join("\n")).catch(() => null));
     for (const it of Array.isArray(j?.items) ? (j!.items as { say?: unknown; command?: unknown }[]) : []) {
@@ -135,6 +139,7 @@ export async function writeWordings(deps: Pick<TrainDeps, "write" | "decide" | "
       if (steps) add(clean(it.say), steps, "app");
     }
   }
+  await deps.checkpoint?.();
   const q = json(await deps.write(QUESTIONS_SYSTEM, "Write them now.").catch(() => null));
   for (const s of Array.isArray(q?.say) ? (q!.say as unknown[]).slice(0, 12) : []) add(clean(s), null, "question");
   return out;
@@ -224,6 +229,7 @@ export async function trainYourself(deps: TrainDeps): Promise<TrainResult> {
   let brain = deps.brain;
   const targets = quizTargets({ ...deps, run: brain.teach?.runs.length ?? 0 });
   const wordings = await writeWordings(deps, targets);
+  await deps.checkpoint?.();
   deps.progress?.("Testing myself…");
   // Vectors: what the index already has, then every new phrase and the owner's past commands.
   const vecs = new Map<string, number[]>();
@@ -272,6 +278,7 @@ export async function trainYourself(deps: TrainDeps): Promise<TrainResult> {
     tuned.push(`sureness ${s} → ${sure}`);
     brain = noteLearned(brain, "setting", `device.voice.sureness=${s}`, `sureness ${s} → ${sure}`, now);
   }
+  await deps.checkpoint?.();
   deps.progress?.("Retraining my brain…");
   const r = index.size ? (deps.retrain ?? retrainBrain)(index) : null;
   let model = live;

@@ -9,18 +9,31 @@ import { askHome } from "../homeAi";
 import { storeSet } from "./backend";
 import { ladderPrefs, speechPause } from "./ladderPrefs";
 import { GAIN_KEY, parseGain } from "./switches";
-import { isTraining, setTraining, teachHost, type TeachHost } from "./teach";
+import { isTraining, setTraining, teachHost, trainCheckpoint, TrainStopped, type TeachHost } from "./teach";
 
 const sources = (h: TeachHost) => ({ brain: h.store, macros: h.ui.macros, learned: h.learnedStore, apps: h.apps });
 
-/** The quiz brain picked on the Voice page: the home AI (default), a bigger local model, or the cloud. */
-async function writer(): Promise<(system: string, text: string) => Promise<string | null>> {
-  const raw = await api.settingsAll().catch(() => ({}) as Record<string, string>);
+/** The quiz brain picked on the Voice page: the home AI (default), a bigger local model, or the cloud. A string
+ *  answer means practice can't start (never a silent switch: "the cloud AI" with no cloud model picked used to
+ *  fall back to the home AI without saying so, 2026-12-25). `label` names the model in the progress line. */
+export async function writer(raw?: Record<string, string>): Promise<{ write: (system: string, text: string) => Promise<string | null>; label: string } | string> {
+  raw ??= await api.settingsAll().catch(() => ({}) as Record<string, string>);
   const { parseQuizBrain, QUIZ_BRAIN_KEY, QUIZ_MODEL_KEY } = await import("./train");
   const kind = parseQuizBrain(raw[QUIZ_BRAIN_KEY]);
-  const model = kind === "cloud" ? (raw["device.voice.cloudModel"] ?? "").trim() : kind === "local-big" ? (raw[QUIZ_MODEL_KEY] ?? "").trim() : "";
-  if (model) return (system, text) => invoke<string>("voice_understand", { modelKey: model, engine: kind === "cloud" ? "cloud" : "local", system, text });
-  return (system, text) => askHome(system, text, false);
+  const name = (key: string) => key.split("::").pop() || key;
+  if (kind === "cloud" || kind === "local-big") {
+    const model = (kind === "cloud" ? raw["device.voice.cloudModel"] : raw[QUIZ_MODEL_KEY])?.trim() ?? "";
+    if (!model) {
+      return kind === "cloud"
+        ? "Practice didn't start: no cloud AI is picked yet. Pick one on the Voice page (Listening → Understanding → Cloud AI), or switch practice to the home AI."
+        : "Practice didn't start: no bigger local model is picked yet. Pick one under “Practice questions are written by”, or switch practice to the home AI.";
+    }
+    const engine = kind === "cloud" ? "cloud" : "local";
+    return { write: (system, text) => invoke<string>("voice_understand", { modelKey: model, engine, system, text }), label: `${name(model)} (${kind === "cloud" ? "cloud" : "bigger local model"})` };
+  }
+  const { homeModel } = await import("../homeAi");
+  const home = await homeModel().catch(() => null);
+  return { write: (system, text) => askHome(system, text, false), label: `${home ? name(home) : "the home AI"} (home AI)` };
 }
 
 /** "Train yourself": practise, keep what helps, tune, retrain. Resolves with what to say. */
@@ -37,20 +50,25 @@ export async function runTrain(progress: (s: string) => void = () => {}): Promis
     const [train, ld, bm, meaning] = await Promise.all([import("./train"), import("./ladderDeps"), import("./brainModel"), import("./meaning")]);
     const src = sources(h);
     const index = await ld.meaningIndex(src, true);
-    if (!index) return "I can't practise right now: the meaning model in LM Studio isn't running.";
+    if (!index) return "I can't practise right now: the meaning model in LM Studio isn't running or is too busy. Check that LM Studio is open, then try again.";
     const raw = await api.settingsAll().catch(() => ({}) as Record<string, string>);
+    const w = await writer(raw);
+    if (typeof w === "string") return w;
+    const named = (t: string) => (t.startsWith("Writing practice phrases") ? t.replace(/…$/, ` with ${w.label}…`) : t);
     const start = Date.now();
     const projects = Object.values(h.learnedStore.targets).filter((t) => t.kind === "project").map((t) => t.name);
     const r = await train.trainYourself({
-      brain: h.store.brain, index, examples: ld.examplesNow(src), oldQuiz: ld.currentQuiz(), embed: meaning.embedTexts, write: await writer(),
+      brain: h.store.brain, index, examples: ld.examplesNow(src), oldQuiz: ld.currentQuiz(), embed: meaning.embedTexts, write: w.write,
       decide: (t) => {
         const d = h.decide(t);
         return d.kind === "run" ? d.steps : null;
       },
       macros: h.ui.macros, apps: h.apps, projects, sureness: ladderPrefs().sureness,
       audio: { wakeSensitivity: Number(raw[train.WAKE_KEY]) || 4, endPauseMs: speechPause(), micGain: parseGain(raw[GAIN_KEY]) },
-      progress: step, now: start, model: ld.currentModel(),
+      progress: (t: string) => step(named(t)), checkpoint: trainCheckpoint, now: start, model: ld.currentModel(),
     });
+    // Stop pressed during the last step: nothing is kept.
+    await trainCheckpoint();
     // Only the self-teaching part changes; commands said meanwhile stay.
     const audioKeys = Object.keys(r.settings).filter((k) => k !== "device.voice.sureness");
     const trialFree = !h.store.brain.teach.trial;
@@ -69,6 +87,7 @@ export async function runTrain(progress: (s: string) => void = () => {}): Promis
     if (Object.keys(r.settings).length) window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
     return train.trainSay(r);
   } catch (e) {
+    if (e instanceof TrainStopped) return e.message;
     return `I couldn't finish practising: ${errorText(e)}`;
   } finally {
     setTraining(false);
@@ -81,7 +100,7 @@ export async function runRetrain(): Promise<string> {
   if (!h) return "Voice control isn't ready yet.";
   const [ld, bm] = await Promise.all([import("./ladderDeps"), import("./brainModel")]);
   const index = await ld.meaningIndex(sources(h), true);
-  if (!index) return "I can't retrain right now: the meaning model in LM Studio isn't running.";
+  if (!index) return "I can't retrain right now: the meaning model in LM Studio isn't running or is too busy. Check that LM Studio is open, then try again.";
   const r = bm.retrainBrain(index);
   if (r.used && r.model) {
     const { vetModel } = await import("./train");

@@ -29,9 +29,6 @@ export interface TeachHost {
 }
 
 let host: TeachHost | null = null;
-let training = false;
-/** Progress of a running "train yourself", for the Voice page. */
-export let trainStatus = "";
 export const TEACH_CHANGED = "omnex:voice-teach";
 
 const changed = () => typeof window !== "undefined" && window.dispatchEvent(new Event(TEACH_CHANGED));
@@ -52,12 +49,8 @@ export function bindTeach(h: TeachHost) {
 
 /** The lent controller state (teachRun.ts reads it). */
 export const teachHost = () => host;
-export const isTraining = () => training;
-export function setTraining(on: boolean, status = "") {
-  training = on;
-  trainStatus = status;
-  changed();
-}
+import { isTraining } from "./trainControl";
+export { isTraining, setTraining, isTrainPaused, pauseTrain, resumeTrain, stopTrain, trainCheckpoint, TrainStopped, trainStatus } from "./trainControl";
 
 /** "Train yourself" (lazy: the runner loads only when used). */
 export const runTrain = async (progress?: (s: string) => void) => (await import("./teachRun")).runTrain(progress);
@@ -70,7 +63,7 @@ Object.assign(EXTRA, {
     const op = str(a.op);
     if (op === "retrain") return { say: await runRetrain() };
     if (op === "forget") return { say: forgetNow() };
-    if (training) return { say: "I'm already practising." };
+    if (isTraining()) return { say: "I'm already practising." };
     void runTrain().then((say) => {
       void notifications.add("info", "Voice control practised", say).catch(() => {});
       void ctx.speak(say);

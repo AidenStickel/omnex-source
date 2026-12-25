@@ -1,6 +1,7 @@
 // Voice meaning ladder: "train yourself", self-tuning and the safety net (spec sections C, E; call 1).
 // Fake quiz brain and fake embeddings only. Run: node --test tests/ui
 import { test } from "node:test";
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { audioProposal, parseQuizBrain, pickSureness, quizTargets, trainSay, trainYourself, writeWordings, APP_ACTIONS } from "../../src/lib/voice/v3/train.ts";
@@ -381,4 +382,44 @@ test("review fix: the weekly recap reports the week that just ended", () => {
   b = recordOutcome(b, "ok", null, day(2026, 11, 15)); // week 3 has just started
   const due = dueRecap({ ...b, teach: { ...b.teach, recapAt: day(2026, 11, 15) - 3600_000 } }, day(2026, 11, 15));
   assert.equal(due.text, "Last week: 23 new wordings, 95% understood first try (was 80%).");
+});
+
+test("practice never switches AIs silently and names the model (2026-12-25: “cloud” with no cloud model ran on the home AI)", async () => {
+  const src = fs.readFileSync(new URL("../../src/lib/voice/v3/teachRun.ts", import.meta.url), "utf8");
+  assert.match(src, /no cloud AI is picked yet/);
+  assert.match(src, /no bigger local model is picked yet/);
+  assert.match(src, /if \(typeof w === "string"\) return w;/);
+  assert.match(src, /with \$\{w\.label\}…/);
+  assert.doesNotMatch(src, /if \(model\) return \(system, text\) =>/, "the old silent fallback is gone");
+});
+
+test("practice can be paused, resumed and stopped any time (owner, 2026-12-25)", async () => {
+  const t = await import("../../src/lib/voice/v3/trainControl.ts");
+  t.setTraining(true, "Writing practice phrases 4/56…");
+  t.pauseTrain();
+  assert.equal(t.isTrainPaused(), true);
+  assert.match(t.trainStatus, /^Paused · Writing practice phrases/);
+  let passed = false;
+  const wait = t.trainCheckpoint().then(() => (passed = true));
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(passed, false, "paused: the run waits at its next step");
+  t.resumeTrain();
+  await wait;
+  assert.equal(passed, true, "resumed: it carries on");
+  t.stopTrain();
+  await assert.rejects(t.trainCheckpoint(), (e) => e instanceof t.TrainStopped && /Nothing was changed/.test(e.message));
+  t.setTraining(false);
+  assert.equal(t.isTrainPaused(), false);
+  await t.trainCheckpoint();
+  // The practice loop stops before writing anything more once Stop is pressed.
+  const { writeWordings } = await import("../../src/lib/voice/v3/train.ts");
+  let writes = 0;
+  const targets = Array.from({ length: 12 }, (_, i) => ({ phrase: `open app ${i}`, steps: [], kind: "builtin" }));
+  let n = 0;
+  await assert.rejects(writeWordings({ write: async () => (writes++, "{}"), decide: () => null, apps: [], checkpoint: async () => { if (++n > 2) throw new t.TrainStopped(); } }, targets));
+  assert.equal(writes, 2);
+  const card = fs.readFileSync(new URL("../../src/components/voicepage/TeachCard.tsx", import.meta.url), "utf8");
+  assert.match(card, /Pause practice/);
+  assert.match(card, /Resume practice/);
+  assert.match(card, /Stop practice/);
 });
