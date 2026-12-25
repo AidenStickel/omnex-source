@@ -320,7 +320,7 @@ struct PhoneImage {
     data: String,
 }
 
-async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
+async fn chat(State(link): State<Link>, headers: HeaderMap, Json(body): Json<ChatIn>) -> Response {
     let app = link.app.clone();
     let privacy = match body.privacy.as_deref() {
         Some("allow") => Privacy::Allow,
@@ -350,6 +350,11 @@ async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
             Err(e) => return err(e),
         }
     }
+    // N206: the home AI answers one or two questions at a time; devices wait their turn and see it.
+    if crate::home_queue::is_home(&app.state::<Db>(), &body.provider_id, &body.model) {
+        drop(sink);
+        return home_chat(app, &headers, conv, body.provider_id, body.model, body.text, privacy, atts);
+    }
     let (stream_id, message_id) = match crate::gateway::begin_chat(&app, &conv, &body.provider_id, &body.model, &body.text, privacy, &atts, sink) {
         Ok(v) => v,
         Err(e) => return err(e),
@@ -363,6 +368,58 @@ async fn chat(State(link): State<Link>, Json(body): Json<ChatIn>) -> Response {
     });
     use futures_util::StreamExt;
     Sse::new(head.chain(body)).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))).into_response()
+}
+
+/// N206: a home-AI chat through the queue. The stream starts at once with `queue` events (place and
+/// expected wait), then the usual `conversation` event and the answer. The device id comes from the
+/// `X-Omnex-Device` header (per-device limits).
+#[allow(clippy::too_many_arguments)]
+fn home_chat(app: AppHandle, headers: &HeaderMap, conv: String, provider: String, model: String, text: String, privacy: Privacy, atts: Vec<String>) -> Response {
+    let device = crate::home_queue::device_key(headers.get("x-omnex-device").and_then(|v| v.to_str().ok()));
+    let ticket = match crate::home_queue::HOME.join(&device, now_ms()) {
+        Ok(t) => t,
+        Err(why) => return (StatusCode::TOO_MANY_REQUESTS, Json(json!({ "error": why }))).into_response(),
+    };
+    let (qrx, crx) = crate::home_queue::queued(ticket, move |sink| {
+        crate::gateway::begin_chat(&app, &conv, &provider, &model, &text, privacy, &atts, sink)
+            .map(|(stream_id, message_id)| json!({ "conversationId": conv, "streamId": stream_id, "messageId": message_id }))
+            .map_err(|e| e.to_string())
+    });
+    let head = futures_util::stream::unfold(qrx, |mut rx| async move {
+        let v = rx.recv().await?;
+        let ev = if v["event"] == "conversation" { Event::default().event("conversation").json_data(&v["data"]) } else { Event::default().json_data(&v) };
+        Some((Ok::<_, Infallible>(ev.unwrap_or_else(|_| Event::default().data("{}"))), rx))
+    });
+    let body = futures_util::stream::unfold(crx, |mut rx| async move {
+        let e = rx.recv().await?;
+        let ev = Event::default().json_data(&e).unwrap_or_else(|_| Event::default().data("{}"));
+        Some((Ok::<_, Infallible>(ev), rx))
+    });
+    use futures_util::StreamExt;
+    Sse::new(head.chain(body)).keep_alive(KeepAlive::new().interval(Duration::from_secs(15))).into_response()
+}
+
+/// N206: the home AI's queue and limits, for devices.
+async fn home(State(link): State<Link>) -> Json<Value> {
+    let db = link.app.state::<Db>();
+    Json(json!({ "queue": crate::home_queue::HOME.view(), "wake": wake_for(&addresses()), "pc": db.device_id() }))
+}
+
+/// N206: the wake-on-LAN details for this PC's home-network address (checked at most every 10 minutes).
+fn wake_for(addrs: &[Value]) -> Option<crate::home_queue::Wake> {
+    static CACHE: Mutex<Option<(i64, String, Option<crate::home_queue::Wake>)>> = Mutex::new(None);
+    let ip = addrs.iter().find(|a| a["kind"] == "wifi").and_then(|a| a["ip"].as_str())?.to_string();
+    let now = now_ms();
+    let mut c = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((at, cip, w)) = c.as_ref()
+        && cip == &ip
+        && now - at < 10 * 60_000
+    {
+        return w.clone();
+    }
+    let w = crate::home_queue::wake_info(&ip);
+    *c = Some((now, ip, w.clone()));
+    w
 }
 
 #[derive(Deserialize)]
@@ -424,6 +481,8 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
             .route("/v1/control", post(control))
             .route("/v1/chat", post(chat))
             .route("/v1/chat/cancel", post(cancel))
+            // N206: the home AI's queue for devices.
+            .route("/v1/home", get(home))
             // 5.10 (N150, N151): Code sessions from the phone and from other PCs.
             .route("/v1/code", post(code_action))
             // 5.11: browser tasks from the phone (list, start, approve, stop).
@@ -443,12 +502,15 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
         *RUNNING.lock().unwrap_or_else(|e| e.into_inner()) = Some((handle, p));
         let _ = db.audit("mobile.link.start", &p.to_string());
     }
+    let addrs = addresses();
     let info = json!({
         "device": db.device_id(),
         "name": crate::mobile::device_name(),
         "port": p,
         "fingerprint": fp,
-        "addresses": addresses(),
+        // N206: lets the phone wake this PC from the same Wi-Fi.
+        "wake": wake_for(&addrs),
+        "addresses": addrs,
         "updatedAt": now_ms(),
     });
     // Synced, so the phone learns where to connect and which certificate to trust.

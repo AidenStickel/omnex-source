@@ -7,6 +7,7 @@ mod artifacts;
 mod approvals;
 mod mcp;
 mod mcp_server; // N205: Omnex as a tool for other AIs
+mod home_queue; // N206: Home AI on every device
 mod shared_memory;
 mod status_line;
 mod habits;
@@ -187,6 +188,7 @@ pub fn run() {
             mobile::start(app.handle().clone());
             everything::start(app.handle().clone()); // N195
             mcp_server::start(app.handle().clone()); // N205 (off unless switched on)
+            home_queue::start(&app.state::<storage::Db>()); // N206: saved per-device limits
             {
                 let handle = app.handle().clone();
                 std::thread::spawn(move || docker_app::autostart(&handle));
@@ -271,6 +273,7 @@ pub fn run() {
             approvals::agent_permission_decide,
             mcp_server::mcp_server_status, mcp_server::mcp_server_set, mcp_server::mcp_server_client_save, mcp_server::mcp_server_client_new_key,
             mcp_server::mcp_server_client_remove, mcp_server::mcp_server_pi_setup, mcp_server::mcp_server_requests, mcp_server::mcp_server_request_decide,
+            home_queue::home_ai_queue, home_queue::home_ai_limits_set,
             commands::conversation_rename,
             commands::conversation_set_model,
             commands::conversation_delete,

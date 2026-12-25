@@ -19,6 +19,7 @@ import 'stats.dart';
 import 'tasks.dart';
 import 'theme.dart';
 import 'ui.dart';
+import 'wake.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -347,6 +348,23 @@ class ConnectionSheet extends StatelessWidget {
             Muted('PC: ${h.name} · port ${h.port}'),
             for (final a in h.addresses) Muted('${a.kind == 'tailscale' ? 'Tailscale' : 'Wi-Fi'} ${a.ip}'),
             Muted('Certificate ${h.fingerprint.substring(0, 23)}…'),
+            // N206: wake the PC from the same Wi-Fi (wake-on-LAN must be on in the PC's network card settings).
+            if (h.wake != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.power_settings_new),
+                  label: const Text('Wake PC (same Wi-Fi)'),
+                  onPressed: () async {
+                    try {
+                      await wakePc(h.wake!);
+                      if (context.mounted) toast(context, 'Wake signal sent. Your PC takes up to a minute to come up; then press Reconnect.');
+                    } catch (e) {
+                      if (context.mounted) toast(context, "Couldn't send the wake signal: $e");
+                    }
+                  },
+                ),
+              ),
             if (hub.pcVersion.isNotEmpty) Muted('Omnex ${hub.pcVersion} on the PC'),
             // 5.12: why the live link isn't up, per address.
             if (!hub.live && hub.mode != LinkMode.server)
