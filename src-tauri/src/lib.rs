@@ -13,6 +13,7 @@ mod replay;
 mod metrics;
 mod telemetry;
 mod insights;
+mod gpu;
 mod elevenlabs;
 mod versions;
 mod hf_hub;

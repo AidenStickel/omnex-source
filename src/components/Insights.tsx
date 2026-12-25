@@ -163,7 +163,7 @@ export function ValueCard() {
 
 // ---------- local AI and GPU (N81) ----------
 
-interface LocalLive { gpu: { name: string; util: number; memUsedMb: number; memTotalMb: number; tempC: number; powerW: number | null } | null; ollamaRunning: boolean; models: { name: string; sizeVramMb: number; expiresAt: string | null }[]; tokPerS: number | null; asOf: number }
+interface LocalLive { gpu: { name: string; brand: string; load: number | null; usedMb: number | null; totalMb: number | null; heatC: number | null; powerW: number | null } | null; ollamaRunning: boolean; models: { name: string; sizeVramMb: number; expiresAt: string | null }[]; tokPerS: number | null; asOf: number }
 
 export function LocalAiCard() {
   const [l] = usePoll<LocalLive | null>("local_live", {}, 2_000, null);
@@ -173,13 +173,13 @@ export function LocalAiCard() {
     <div className="card" style={{ ["--ai" as string]: aiColor("local") }}>
       <h3>Local AI and GPU</h3>
       <div className="live-stats">
-        {g && <span><b>{Math.round(g.util)}%</b><small>GPU load</small></span>}
-        {g && <span><b>{(g.memUsedMb / 1024).toFixed(1)} / {(g.memTotalMb / 1024).toFixed(0)} GB</b><small>VRAM</small></span>}
-        {g && <span><b>{Math.round(g.tempC)}°C</b><small>temperature{g.powerW ? ` · ${Math.round(g.powerW)} W` : ""}</small></span>}
+        {g && g.load !== null && <span><b>{Math.round(g.load)}%</b><small>GPU load</small></span>}
+        {g && g.usedMb !== null && <span><b>{(g.usedMb / 1024).toFixed(1)}{g.totalMb !== null ? ` / ${(g.totalMb / 1024).toFixed(0)}` : ""} GB</b><small>VRAM</small></span>}
+        {g && g.heatC !== null && <span><b>{Math.round(g.heatC)}°C</b><small>temperature{g.powerW ? ` · ${Math.round(g.powerW)} W` : ""}</small></span>}
         {l.tokPerS !== null && <span><b>{l.tokPerS.toFixed(0)} tok/s</b><small>last local answer</small></span>}
       </div>
-      {g && <div className="plan-meter" aria-label="VRAM in use"><i className={g.memUsedMb / g.memTotalMb > 0.9 ? "warn" : "ok"} style={{ width: `${(g.memUsedMb / g.memTotalMb) * 100}%` }} /></div>}
-      <p className="muted small">{g ? g.name : "No NVIDIA GPU found"} · Ollama {l.ollamaRunning ? `running, ${l.models.length} model${l.models.length === 1 ? "" : "s"} loaded` : "not running"}</p>
+      {g && g.usedMb !== null && g.totalMb ? <div className="plan-meter" aria-label="VRAM in use"><i className={g.usedMb / g.totalMb > 0.9 ? "warn" : "ok"} style={{ width: `${Math.min(100, (g.usedMb / g.totalMb) * 100)}%` }} /></div> : null}
+      <p className="muted small">{g ? g.name : "No graphics card found"} · Ollama {l.ollamaRunning ? `running, ${l.models.length} model${l.models.length === 1 ? "" : "s"} loaded` : "not running"}</p>
       {l.models.length > 0 && <div className="live-models small">{l.models.map((m) => <span key={m.name} className="chip">{m.name} · {(m.sizeVramMb / 1024).toFixed(1)} GB</span>)}</div>}
     </div>
   );
