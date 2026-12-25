@@ -16,6 +16,10 @@ export interface BrowserSettings {
   closeTabs: boolean;
   voice: "ptt" | "talk" | "off";
   memory: boolean;
+  /** 5.14 (N189): Learn from pages I read (off by default), only listed sites or every site except blocked ones. */
+  learnPages: boolean;
+  learnScope: "listed" | "all";
+  learnSites: string[];
   allowed: string[];
   blocked: string[];
   maxTasks: number;
@@ -58,6 +62,28 @@ export interface BrowserState {
   kinds: { id: string; label: string }[];
   install: InstallStatus;
   port: number;
+}
+
+/** 5.14 (N189): a page Omnex learned from the owner's browsing. */
+export interface LearnedPage { id: string; title: string; url: string; host: string; at: number }
+
+/** A site typed by the owner as a plain host ("https://www.Docs.rs/x" → "docs.rs"), or "" (pure, for tests). */
+export function siteHost(text: string): string {
+  const t = text.trim();
+  if (!t) return "";
+  try {
+    const h = new URL(t.includes("://") ? t : `https://${t}`).hostname.toLowerCase().replace(/\.$/, "");
+    return h.startsWith("www.") ? h.slice(4) : h;
+  } catch {
+    return "";
+  }
+}
+
+/** "3 pages from 2 sites" (pure, for tests). */
+export function learnedSummary(list: LearnedPage[]): string {
+  if (!list.length) return "No pages learned yet.";
+  const sites = new Set(list.map((l) => l.host)).size;
+  return `${list.length} page${list.length === 1 ? "" : "s"} from ${sites} site${sites === 1 ? "" : "s"}`;
 }
 
 export function chromeCall<T = unknown>(action: Record<string, unknown>): Promise<T> {

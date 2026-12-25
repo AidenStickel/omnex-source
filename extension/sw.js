@@ -202,6 +202,39 @@ function updateBadge() {
   chrome.action.setBadgeBackgroundColor({ color: '#d6a957' }).catch(() => {});
 }
 
+// ---- 5.14 (N189): a small dot on the icon while the tab shows a page Omnex learned ----
+
+async function learnedTabs() {
+  const { learnedTabs: m } = await chrome.storage.session.get('learnedTabs');
+  return m && typeof m === 'object' ? m : {};
+}
+
+async function markLearned(tabId, url) {
+  const m = await learnedTabs();
+  m[tabId] = pageKey(url);
+  await chrome.storage.session.set({ learnedTabs: m });
+  chrome.action.setBadgeText({ tabId, text: ' ' }).catch(() => {});
+  chrome.action.setBadgeBackgroundColor({ tabId, color: '#8b5cf6' }).catch(() => {});
+  chrome.action.setTitle({ tabId, title: 'Omnex learned this page. Right-click the icon to forget it.' }).catch(() => {});
+}
+
+async function clearLearned(tabId) {
+  const m = await learnedTabs();
+  if (!(tabId in m)) return;
+  delete m[tabId];
+  await chrome.storage.session.set({ learnedTabs: m });
+  const n = state.waitingCount();
+  chrome.action.setBadgeText({ tabId, text: n ? String(n) : '' }).catch(() => {});
+  chrome.action.setBadgeBackgroundColor({ tabId, color: '#d6a957' }).catch(() => {});
+  chrome.action.setTitle({ tabId, title: 'Open Omnex' }).catch(() => {});
+}
+
+async function forgetPage(tab) {
+  const r = await conn.call('learn.forget', { what: 'page', url: tab.url || '' });
+  await clearLearned(tab.id);
+  await notify({ title: 'Omnex', message: r?.removed ? 'Forgot this page.' : 'Omnex had not learned this page.' });
+}
+
 function onTaskUpdate(task) {
   const before = state.tasks.get(String(task?.id ?? task?.taskId ?? ''));
   const t = state.upsertTask(task);
@@ -258,12 +291,13 @@ const PANEL_FORWARD = new Set([
   'shortcut.list', 'shortcut.save', 'shortcut.delete', 'shortcut.run', 'recording.save',
   'schedule.list', 'schedule.save', 'schedule.delete', 'watch.list', 'watch.save', 'watch.delete',
   'stt.transcribe', 'settings.get', 'settings.set', 'sites.allow', 'sites.block', 'sites.unallow', 'sites.unblock',
+  'learn.list', 'learn.forget',
 ]);
 
 // 5.12 (BRW-43): no form.profile here; the worker fetches it itself for Fill form.
 const CONTENT_FORWARD = new Set([
   'write.assist', 'highlight.save', 'highlight.list', 'highlight.delete',
-  'shortcut.list', 'shortcut.run', 'memory.add', 'save.page',
+  'shortcut.list', 'shortcut.run', 'memory.add', 'save.page', 'learn.page',
 ]);
 
 const LONG = new Set(['chat.ask', 'write.assist', 'stt.transcribe', 'save.page']);
@@ -286,6 +320,17 @@ async function forward(method, params) {
       await cacheOmnexSettings({ allowedSites: [...allowed] });
     }
     broadcast({ kind: 'settings', settings: await omnexSettings() });
+  }
+  // 5.14 (N189): forgotten pages lose their dot.
+  if (method === 'learn.forget') {
+    const m = await learnedTabs();
+    const hostOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+    const site = String(params.host || '').toLowerCase().replace(/^www\./, '');
+    for (const [tabId, key] of Object.entries(m)) {
+      const h = hostOf(key);
+      const hit = params.what === 'page' ? key === pageKey(params.url) : params.what === 'site' ? (h === site || h.endsWith(`.${site}`)) : true;
+      if (hit) await clearLearned(Number(tabId));
+    }
   }
   if (method === 'task.start' || method === 'shortcut.run') {
     if (res?.task) onTaskUpdate(res.task);
@@ -493,11 +538,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         const params = { ...(msg.params || {}) };
         if (method === 'shortcut.run' && sender.tab) params.tabId = sender.tab.id;
         if (method === 'memory.add' && !(await omnexSettings()).browsingMemory) return { ok: false, skipped: 'Browsing memory is off.' };
+        // 5.14 (N189): the switch is checked again here, and private windows never send a page.
+        if (method === 'learn.page') {
+          if (!(await omnexSettings()).learnPages) return { saved: 'skipped', skipped: 'Learn from pages I read is off.' };
+          if (!sender.tab || sender.tab.incognito) return { saved: 'skipped', skipped: 'a private window' };
+          params.incognito = !!sender.tab.incognito;
+        }
         if (method === 'highlight.list') {
           const idx = await getOne('hlIndex');
           if (!idx[pageKey(params.url)]) return [];
         }
         const res = await forward(method, params);
+        if (method === 'learn.page' && ['new', 'updated', 'same'].includes(res?.saved)) await markLearned(sender.tab.id, params.url);
         if (method === 'highlight.save') await bumpHighlightIndex(params.url, 1);
         if (method === 'highlight.delete' && params.url) await bumpHighlightIndex(params.url, -1);
         if (method === 'highlight.list' && Array.isArray(res) && !res.length) await bumpHighlightIndex(params.url, -1000);
@@ -520,6 +572,8 @@ const MENU = {
   'omnex-save-selection': { title: 'Save selection to Omnex', contexts: ['selection'] },
   'omnex-summarize': { title: 'Summarize this page', contexts: ['page', 'frame', 'selection'] },
   'omnex-translate': { title: 'Translate this page', contexts: ['page', 'frame'] },
+  // 5.14 (N189): right-click the Omnex icon.
+  'omnex-forget-page': { title: 'Forget this page', contexts: ['action'] },
 };
 
 function setupMenus() {
@@ -550,6 +604,9 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
         case 'omnex-translate':
           await page.cs(tab.id, { omnex: 'translatePage', lang: await getOne('translateTo') });
           break;
+        case 'omnex-forget-page':
+          await forgetPage(tab);
+          break;
         default:
       }
     } catch (e) {
@@ -570,7 +627,16 @@ chrome.notifications.onClicked.addListener((nid) => {
 
 tabs.watchHandOver((info) => conn.event('tabs.grouped', info));
 
+// 5.14 (N189): the dot belongs to the page, so it goes when the tab moves to another page.
+chrome.webNavigation.onCommitted.addListener((d) => { if (d.frameId === 0) clearLearned(d.tabId).catch(() => {}); });
+chrome.webNavigation.onHistoryStateUpdated.addListener(async (d) => {
+  if (d.frameId !== 0) return;
+  const m = await learnedTabs().catch(() => ({}));
+  if (d.tabId in m && m[d.tabId] !== pageKey(d.url)) clearLearned(d.tabId).catch(() => {});
+});
+
 chrome.tabs.onRemoved.addListener((tabId) => {
+  clearLearned(tabId).catch(() => {});
   if (tabs.tracked.has(tabId)) {
     tabs.tracked.delete(tabId);
     conn.event('tabs.closed', { tabId });
