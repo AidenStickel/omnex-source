@@ -1,6 +1,6 @@
 // Settings → General → Voice control: on/off, how listening starts, and a local or cloud engine for
 // hearing, understanding and speaking. Saved per computer (device.voice.*).
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { api, errorText, NAVIGATE } from "../lib/api";
 import { INSTALLS_OPEN_KEY } from "../lib/voice/events";
@@ -30,6 +30,9 @@ import { VOICE_LISTEN } from "../lib/voice/events";
 import { ModelPicker } from "./ModelPicker";
 import { LearnedCommandsSettings } from "./voice/LearnedCommandsSettings";
 import type { VoiceStatus } from "./VoiceControl";
+
+// Voice control 3: hearing, the readout, the voice test, the mistake log and what it learned (loaded when shown).
+const VoiceSmarts = lazy(() => import("./voice/VoiceSmarts"));
 
 export function VoiceControlSettings() {
   const { settings } = useSettings();
@@ -161,7 +164,7 @@ export function VoiceControlSettings() {
       <p className="muted small">While waiting for the wake phrase, short clips go only to the speech server on this computer, never to the cloud. Press the hotkey once to speak; press it again to finish early. Esc cancels.</p>
 
       <h4>Hearing (speech to text)</h4>
-      {radio("hearing", "local", "Local: whisper.cpp on this computer", st ? (st.localHearing ? "· running" : "· not running (see Push-to-talk below for how to start it)") : "")}
+      {radio("hearing", "local", "Local: Parakeet on this computer (whisper.cpp as backup)", st ? (st.localHearing ? "· running" : "· not running (see Push-to-talk below for how to start it)") : "")}
       {radio("hearing", "cloud", "Cloud: OpenAI", `· costs money (uses your API key)${st ? (st.openaiKey ? " · used only after the wake phrase or hotkey" : " · needs an OpenAI API key in AI & Setup → Connections") : ""}`)}
 
       <h4>Understanding</h4>
@@ -270,6 +273,12 @@ export function VoiceControlSettings() {
       )}
 
       <LearnedCommandsSettings />
+
+      {p.enabled && (
+        <Suspense fallback={null}>
+          <VoiceSmarts />
+        </Suspense>
+      )}
 
       <h4>Privacy</h4>
       <label className="row toggle">

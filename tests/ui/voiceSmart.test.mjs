@@ -166,9 +166,11 @@ test("teach a custom command, use it, and rename it", () => {
   const used = understand("work mode", {}, [macro]);
   assert.equal(used.source, "macro");
   assert.deepEqual(used.steps.map((s) => s.args.name), ["vs code", "chrome", "godot"]);
-  // A custom command never skips a step's own confirm: closing still asks.
-  const closer = macroFrom(m("when I say done for today, close chrome and close notepad"));
-  assert.ok(understand("done for today", {}, [closer]).steps.every((s) => needsConfirm(s)));
+  // A custom command never skips a step's own confirm (Voice control 3: closing goes through the close flow,
+  // which asks for several windows or unsaved work; power changes still ask).
+  const closer = macroFrom(m("when I say done for today, close chrome and restart the computer"));
+  const steps = understand("done for today", {}, [closer]).steps;
+  assert.deepEqual(steps.map((s) => needsConfirm(s)), [false, true]);
   const mem = remember({}, [teach]);
   assert.equal(mem.lastMacro, "work mode");
   assert.equal(m("call it focus instead").args.phrase, "focus");

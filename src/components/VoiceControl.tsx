@@ -14,6 +14,7 @@ import { serverChain } from "../lib/voice/library";
 import { rememberEditable } from "../lib/voice/registry";
 import { startPhoneVoice } from "../lib/voice/phoneBridge";
 import { startTriggers } from "../lib/voice/triggers";
+import { ASK_FIRST_KEY, parseAskRules } from "../lib/voice/v3/askFirst";
 
 export interface VoiceStatus {
   offline: boolean;
@@ -97,6 +98,8 @@ export function VoiceControl(props: { page: string }) {
       void api.settingsAll().then((raw) => {
         setPrefs(decodePrefs(raw));
         ctl.loadMacros(raw["device.voice.macros"]);
+        // Voice control 3: wake sensitivity (1 strict … 10 easy) and live words while you speak.
+        ctl.v3 = { sensitivity: Number(raw["device.voice.wakeSensitivity"]) || 4, liveWords: raw["device.voice.liveWords"] !== "false", ask: parseAskRules(raw[ASK_FIRST_KEY]) };
       }).catch(() => {});
     // Commands Omnex made for this computer: their own table, any number of them.
     const loadLearned = () => void invoke<string>("voice_learned_get").then((j) => ctl.loadLearned(j)).catch(() => {});
@@ -126,6 +129,10 @@ export function VoiceControl(props: { page: string }) {
   }, [ctl]);
 
   const enabled = !!prefs?.enabled;
+  // Voice control 3: pre-warm fast hearing (Parakeet and live words) as soon as voice control is on.
+  useEffect(() => {
+    if (enabled) void invoke("hearing_control", { op: "start" }).catch(() => {});
+  }, [enabled]);
   useEffect(() => {
     if (!enabled) return;
     const load = () =>
@@ -199,7 +206,7 @@ export function VoiceControl(props: { page: string }) {
         <div className={"vc-pill vc-" + ui.phase} role="status" aria-live="polite">
           <span className="vc-dot" style={{ ["--lvl" as string]: String(ui.level) }} aria-hidden />
           <span className="vc-pill-text">
-            <b>Mic on</b> · {ui.status || "Listening"}
+            <b>Mic on</b> · {ui.partial ? <i className="vc-live">“{ui.partial}”</i> : ui.status || "Listening"}
           </span>
           <button className="btn btn-sm btn-ghost" onClick={() => ctl.pauseWake()} title="Turn the microphone off (the hotkey or the mic button turns it on again)">
             Mic off
@@ -228,7 +235,12 @@ export function VoiceControl(props: { page: string }) {
               ✕
             </button>
           </div>
-          {ui.heard && (
+          {ui.partial && (
+            <p className="vc-heard vc-live" aria-live="polite">
+              <span className="muted small">Hearing</span> “{ui.partial}”
+            </p>
+          )}
+          {ui.heard && !ui.partial && (
             <p className="vc-heard">
               <span className="muted small">You said</span> “{ui.heard}”
             </p>
@@ -255,6 +267,15 @@ export function VoiceControl(props: { page: string }) {
             </div>
           )}
           {ui.reply && <p className="vc-reply">{ui.reply}</p>}
+          {ui.ask && ui.ask.options.length > 0 && (
+            <div className="row vc-ask" role="group" aria-label="Answers">
+              {ui.ask.options.map((o) => (
+                <button key={o.id} className="btn btn-sm" onClick={() => void ctl.answer(o.id)}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          )}
           {news && (
             <p className="small muted vc-news">
               {news} <button className="link-btn" onClick={() => setNews("")}>OK</button>

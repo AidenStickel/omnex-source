@@ -180,8 +180,9 @@ pub fn parse_keys(combo: &str) -> Result<Vec<String>, String> {
 /// Volume with media keys (2% a step): set N% = all the way down, then up N/2 steps.
 pub fn volume_plan(op: &str, level: Option<u32>) -> Result<Vec<(&'static str, u32)>, String> {
     Ok(match op {
-        "up" => vec![("up", 5)],
-        "down" => vec![("down", 5)],
+        // Voice control 3: "volume up 20 percent" = 10 steps of 2%.
+        "up" => vec![("up", level.map_or(5, |l| l.clamp(2, 100).div_ceil(2)))],
+        "down" => vec![("down", level.map_or(5, |l| l.clamp(2, 100).div_ceil(2)))],
         "mute" => vec![("mute", 1)],
         "set" => {
             let l = level.ok_or("Say a percent, like set the volume to 40.")?.min(100);
@@ -1060,6 +1061,9 @@ mod tests {
         assert_eq!(volume_plan("set", Some(150)).unwrap(), vec![("down", 50), ("up", 50)]);
         assert!(volume_plan("set", None).is_err());
         assert!(volume_plan("louder", None).is_err());
+        assert_eq!(volume_plan("up", None).unwrap(), vec![("up", 5)]);
+        assert_eq!(volume_plan("up", Some(20)).unwrap(), vec![("up", 10)]);
+        assert_eq!(volume_plan("down", Some(5)).unwrap(), vec![("down", 3)]);
         let os = fake();
         let r = run(&os, &ctx(), "volume", &json!({"op": "up"}), false).unwrap();
         assert_eq!(r.undo, Some(json!({"kind": "volume", "args": {"op": "down"}})));

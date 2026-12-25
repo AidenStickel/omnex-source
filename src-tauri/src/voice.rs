@@ -55,10 +55,11 @@ pub async fn voice_status(app: AppHandle) -> AppResult<VoiceStatus> {
     let db = app.state::<Db>();
     let url = crate::speech::local_url(&db).unwrap_or_default();
     let port = reqwest::Url::parse(&url).ok().and_then(|u| u.port_or_known_default());
+    // Voice control 3: Parakeet (port 8083) hears too.
     let local_hearing = match port {
         Some(p) => crate::installs::port_open(p).await,
         None => false,
-    };
+    } || crate::installs::port_open(crate::voice3::hearing::PARAKEET_PORT).await;
     Ok(VoiceStatus { offline: crate::gateway::offline(&db), local_hearing, local_url: url, openai_key: openai_key(&db).is_some(), elevenlabs_key: elevenlabs_connected() })
 }
 

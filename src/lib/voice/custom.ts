@@ -125,7 +125,9 @@ export function checkCustomStep(raw: unknown, slots: Set<string> = new Set()): S
 
 /** Whether a command would change or send something (or type into another program). */
 export function isRisky(steps: Step[]): boolean {
-  return steps.some((s) => s.action !== "open_target" && (RISKY.has(s.action) || needsConfirm(s)));
+  // Voice control 3: closing apps no longer asks when spoken, but a command Omnex made by itself that closes apps
+  // still waits for the owner's OK.
+  return steps.some((s) => s.action !== "open_target" && (RISKY.has(s.action) || needsConfirm(s) || (s.action === "window" && s.args.op === "close")));
 }
 
 /** The list's groups, in order. */

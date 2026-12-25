@@ -99,6 +99,7 @@ mod voice_studio; // Voice Studio (local): projects, takes, new voices, effects,
 mod voice_library;
 mod pc;
 mod voice_scan; // "update voice commands": scan, local-AI suggestions, learned commands
+mod voice3; // Voice control 3
 mod workflows;
 mod research;
 mod security;
@@ -236,6 +237,7 @@ pub fn run() {
             skills::skill_check, skills::skill_update_check, skills::skill_test,
             planbuild::planbuild_start, planbuild::planbuild_list, planbuild::planbuild_stop, // N184
             route_learn::router_learned, // N185
+            voice3::voice3_store, voice3::voice3_app_names, voice3::voice3_data, voice3::hearing::hearing_transcribe, voice3::hearing::hearing_control, voice3::hearing::hearing_vocab_set, voice3::stream::hearing_stream_start, voice3::stream::hearing_stream_push, voice3::stream::hearing_stream_end, voice3::windows::voice3_windows, voice3::windows::voice3_close, voice3::windows::voice3_pc,
             voice_scan::commands::voice_commands_scan, voice_scan::commands::voice_learned_open, voice_scan::commands::voice_scan_default_roots,
             voice_scan::commands::voice_scan_job_status, voice_scan::commands::voice_scan_job_control, voice_scan::commands::voice_scan_job_results,
             voice_scan::commands::voice_scan_pending_get, voice_scan::commands::voice_scan_pending_put, voice_scan::commands::voice_scan_discard,
@@ -504,6 +506,7 @@ pub fn run() {
                 code::shutdown();
                 local_server::shutdown(); // 5.12 (CORE-27)
                 engine::shutdown(); // 5.13 (N175): only the engines Omnex started
+                voice3::hearing::stop_ours(); // Voice control 3: only the speech servers Omnex started
                 resume::on_exit(app);
             }
         });
