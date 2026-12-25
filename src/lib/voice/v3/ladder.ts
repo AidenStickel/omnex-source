@@ -14,6 +14,7 @@ import { GIVE_UP_MS, SLOW_MS, withBudget, type Clock } from "./flow.ts";
 import { stepsKey, type Embed, type Example, type MeaningIndex } from "./meaning.ts";
 import type { Decision } from "./resolve.ts";
 import type { GuessMode } from "./ladderPrefs.ts";
+import { noteSure } from "./turnLog.ts";
 
 export { DEFAULT_SURENESS, parseGuessMode, parseSureness, type GuessMode } from "./ladderPrefs.ts";
 /** The embedding call gets this long (it is local and fast; a hung server must not hold the AI rung). */
@@ -66,7 +67,7 @@ const ask = (ex: Example): LadderResult => ({ kind: "ask", candidate: ex.phrase,
 /** The closest meaning for a vector, with how sure it is. The owner's small model decides when it is confident;
  *  otherwise it only re-ranks: nearest-neighbour stays sure only when the model agrees (so a timid model never
  *  silences meaning-match). Used by the live ladder and by "train yourself" to score the same thing. */
-export function decideMeaning(vec: number[], ix: MeaningIndex, model: Predictor | null, s: number): { ex: Example; sure: boolean; near: boolean } | null {
+export function decideMeaning(vec: number[], ix: MeaningIndex, model: Predictor | null, s: number): { ex: Example; sure: boolean; near: boolean; score: number; byModel?: boolean } | null {
   const m = ix.match(vec);
   if (!m) return null;
   const b = bars(s);
@@ -75,14 +76,14 @@ export function decideMeaning(vec: number[], ix: MeaningIndex, model: Predictor 
   if (model) {
     const p = model.predict(vec);
     const ex = ix.exampleFor(p.label);
-    if (ex && p.p >= b.p && p.p - p.second >= b.pMargin) return { ex, sure: true, near: true };
-    if (ex) return { ex: m.best, sure: nnSure && stepsKey(ex.steps) === stepsKey(m.best.steps), near: nnNear };
+    if (ex && p.p >= b.p && p.p - p.second >= b.pMargin) return { ex, sure: true, near: true, score: p.p, byModel: true };
+    if (ex) return { ex: m.best, sure: nnSure && stepsKey(ex.steps) === stepsKey(m.best.steps), near: nnNear, score: m.score };
   }
-  return { ex: m.best, sure: nnSure, near: nnNear };
+  return { ex: m.best, sure: nnSure, near: nnNear, score: m.score };
 }
 
 /** Rung 5: the closest meaning, with how sure it is. */
-async function meaningMatch(text: string, deps: LadderDeps): Promise<{ ex: Example; sure: boolean; near: boolean } | null> {
+async function meaningMatch(text: string, deps: LadderDeps): Promise<ReturnType<typeof decideMeaning>> {
   if (!deps.index?.size) return null;
   const vecs = await withBudget(deps.embed([text]), { limitMs: EMBED_MS, slowMs: EMBED_MS * 2, clock: deps.clock });
   if (vecs.status !== "done" || !vecs.value[0]?.length) return null;
@@ -97,16 +98,17 @@ export async function understandMore(text: string, d: Decision, deps: LadderDeps
   // 5. Meaning-match.
   const mm = await meaningMatch(text, deps).catch(() => null);
   if (deps.alive && !deps.alive()) return { kind: "none", suggestions, superseded: true };
+  if (mm) noteSure(Math.max(0, Math.min(100, Math.round(mm.score * 100))));
   if (mm?.sure) {
     if (deps.mode === "ask" || deps.risky(mm.ex.steps)) return ask(mm.ex);
-    return { kind: "run", steps: mm.ex.steps, via: "meaning match", text, say: saidDone(mm.ex.steps) };
+    return { kind: "run", steps: mm.ex.steps, via: mm.byModel ? "small model" : "meaning match", text, say: saidDone(mm.ex.steps) };
   }
   // 6. The home AI, up to 5 s.
   let why = "";
   if (deps.askAi) {
     const r = await withBudget(deps.askAi(text), { clock: deps.clock, slowMs: deps.slowMs ?? SLOW_MS, limitMs: deps.giveUpMs ?? GIVE_UP_MS, onSlow: deps.onSlow, alive: deps.alive });
     if (r.status === "superseded") return { kind: "none", suggestions, superseded: true };
-    if (r.status === "done" && r.value?.length) return { kind: "run", steps: r.value, via: "home AI", text };
+    if (r.status === "done" && r.value?.length) return noteSure(null), { kind: "run", steps: r.value, via: "home AI", text };
     why = r.status === "timeout" ? "The AI took too long." : r.status === "error" && (r.error as Error)?.message === "NO_LOCAL_AI" ? "No local AI is running to understand that." : "";
   }
   // 7. Ask about the closest meaning, or it isn't a command.

@@ -156,3 +156,39 @@ test("goals: defaults, editing and progress", () => {
   assert.equal(by.homeAiMs.met, false);
   assert.equal(by.homeAiMs.pct, 50);
 });
+
+// ---------- Task 2: the ladder notes its step and sureness ----------
+
+const { understandMore, DEFAULT_SURENESS } = await import("../../src/lib/voice/v3/ladder.ts");
+const { MeaningIndex } = await import("../../src/lib/voice/v3/meaning.ts");
+const { applyContext, contextFrom } = await import("../../src/lib/voice/v3/context.ts");
+const { fakeEmbed } = await import("./fakeEmbed.mjs");
+const { firstAudio, speakStart, bindTurnStore } = await import("../../src/lib/voice/v3/turnLog.ts");
+
+test("a meaning-match answer carries its sureness into the log", async () => {
+  const ix = new MeaningIndex();
+  await ix.build([{ phrase: "play the music", steps: PLAY, source: "builtin" }, { phrase: "turn the volume up", steps: [{ action: "volume", args: { op: "up" } }], source: "builtin" }], fakeEmbed());
+  const pc = contextFrom(null);
+  const d = await understandMore("play the music now", { kind: "none", suggestions: [] }, { index: ix, embed: fakeEmbed(), model: null, askAi: null, pc, mode: "guess", sureness: DEFAULT_SURENESS, risky: () => false });
+  assert.equal(d.via, "meaning match");
+  const e = logOk(emptyBrain(), "play the music now", d.steps, t(d.via), NOW).brain.mistakes[0];
+  assert.ok(typeof e.sure === "number" && e.sure > 50 && e.sure < 100, String(e.sure));
+});
+
+test("a meaning the context changed says so: the step is “context”", () => {
+  const d = { kind: "run", steps: PLAY, via: "built-in", text: "play" };
+  const r = applyContext(d, "play", { ...contextFrom(null), media: "none" });
+  assert.equal(r.via, "context");
+});
+
+test("the reply's first sound is saved as the speaking time of the command it belongs to", () => {
+  let b = logOk(emptyBrain(), "what time is it", [{ action: "tell_time", args: {} }], t("built-in"), NOW).brain;
+  const store = { update: (fn) => void (b = fn(b)) };
+  bindTurnStore(store);
+  speakStart();
+  firstAudio(performance.now() + 180);
+  assert.ok(b.mistakes[0].ms[3] >= 170, JSON.stringify(b.mistakes[0].ms));
+  firstAudio(performance.now() + 900);
+  assert.ok(b.mistakes[0].ms[3] < 900, "counted once");
+  bindTurnStore(null);
+});

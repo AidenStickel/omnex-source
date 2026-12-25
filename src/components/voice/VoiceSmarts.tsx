@@ -215,7 +215,7 @@ export default function VoiceSmarts(props: { parts?: SmartsPart[] } = {}) {
       <ul className="small">
         {recentRuns(b, 12).map((m) => (
           <li key={m.id}>
-            “{m.heard}” → {m.ran} {m.fixed ? <span className="tone-warn">· fixed: {m.fixed}</span> : fix?.id === m.id ? (
+            “{m.heard}” → {m.ran || "not understood"} {m.fixed ? <span className="tone-warn">· fixed: {m.fixed}</span> : fix?.id === m.id ? (
               <span className="row" style={{ display: "inline-flex", gap: 4 }}>
                 <input className="input" value={fix.text} placeholder="It should have been…" onChange={(e) => setFix({ id: m.id, text: e.target.value })} aria-label="What it should have been" />
                 <button className="btn btn-sm" onClick={() => { ctl.fixRun(m.id, fix.text); setFix(null); }}>Fix</button>

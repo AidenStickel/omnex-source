@@ -6,6 +6,7 @@ import { splitSentences } from "../text";
 import { serverChain } from "../library";
 import { WavStream } from "../wavStream";
 import { routeOutput } from "./devices";
+import { firstAudio } from "./turnLog";
 import type { EngineEnv, VoicePrefs } from "../engines";
 
 export const WARM = ["Done.", "One moment.", "Are you sure?", "Yes or no?", "Cancelled.", "Cancelled. Nothing was done.", "Opened Notes.", "Opened Settings.", "Noted.", "Asking.", "Sorry, say that again?", "Still thinking…", "I don't have that command.", "Did you mean"];
@@ -92,6 +93,7 @@ export class SpeakerCore {
         src.start(startAt);
         at = startAt + buf.duration;
         pending++;
+        if (!started) firstAudio();
         started = true;
         src.onended = () => {
           pending--;
@@ -187,7 +189,7 @@ export class SpeakerCore {
         if (this.end === res) this.end = null;
         res();
       };
-      void routeOutput(a).then(() => a.play()).catch(() => res());
+      void routeOutput(a).then(() => a.play()).then(() => firstAudio()).catch(() => res());
     });
   }
 

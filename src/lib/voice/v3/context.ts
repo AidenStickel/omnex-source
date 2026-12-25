@@ -66,7 +66,7 @@ export function lastContext(now = Date.now()): PcContext | undefined {
 }
 
 const only = (steps: Step[] | undefined, action: string, op?: string) => steps?.length === 1 && steps[0].action === action && (op === undefined || steps[0].args.op === op);
-const run = (d: AnyDecision, steps: Step[], picked: string) => ({ ...(d as Run), steps, picked });
+const run = (d: AnyDecision, steps: Step[], picked: string) => ({ ...(d as Run), steps, picked, via: "context" });
 const none = (reply: string) => ({ kind: "none" as const, suggestions: [] as string[], reply });
 
 /** Adjusts a built-in meaning by what is happening (only for the two-meaning words above). */

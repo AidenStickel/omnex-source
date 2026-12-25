@@ -16,6 +16,7 @@ import type { Decision } from "./resolve";
 import { checkTrial } from "./safety";
 import { forgetLast } from "./learning";
 import { storeSet } from "./backend";
+import { bindTurnStore } from "./turnLog";
 import "./teachActions";
 
 /** What the controller lends (its fields; passed as `this`). */
@@ -45,6 +46,7 @@ function onBrain() {
 export function bindTeach(h: TeachHost) {
   if (!host && typeof window !== "undefined") window.addEventListener(BRAIN_CHANGED, onBrain);
   host = h;
+  bindTurnStore(h.store);
 }
 
 /** The lent controller state (teachRun.ts reads it). */
