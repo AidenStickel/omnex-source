@@ -205,7 +205,12 @@ export default function App() {
   // 5.9: the tray popover and wallboard can open a page here.
   useEffect(() => {
     const un = listen<string>("omnex://navigate", (e) => setPage(e.payload as Page));
-    return () => void un.then((f) => f());
+    // N205: a note link from another AI (mcp_server.rs) opens that note on the Notes page.
+    const note = listen<string>("omnex://open-note", (e) => {
+      sessionStorage.setItem("omnex.openNote", e.payload);
+      window.dispatchEvent(new CustomEvent("omnex:open-note"));
+    });
+    return () => { void un.then((f) => f()); void note.then((f) => f()); };
   }, []);
   // 5.9: the command palette can turn offline mode on or off.
   const offlineRef = useRef(settings.offlineEnabled);
