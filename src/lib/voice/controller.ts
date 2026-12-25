@@ -743,7 +743,7 @@ export class VoiceController {
     const work = (async () => {
       // "Think harder": this one request goes to the cloud AI picked for voice control (the owner's plan), never offline.
       const eng = harder ? { engine: "cloud" as const, model: this.prefs.cloudModel } : this.engines.understanding!;
-      if (harder && (!eng.model || this.env.offline)) throw new Error(this.env.offline ? "Offline mode is on, so “think harder” can't use a cloud AI." : "Pick a cloud AI for “think harder” in Settings → Voice control → Understanding.");
+      if (harder && (!eng.model || this.env.offline)) throw new Error(this.env.offline ? "Offline mode is on, so “think harder” can't use a cloud AI." : "Pick a cloud AI for “think harder” on the Voice page (Listening → Understanding).");
       const modelKey = eng.model === "auto" || !eng.model ? await homeModel() : eng.model;
       if (!modelKey) throw new Error("NO_LOCAL_AI");
       return invoke<string>("voice_understand", {

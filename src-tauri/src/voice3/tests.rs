@@ -115,6 +115,13 @@ fn a_second_listen_only_when_parakeet_was_unsure() {
 }
 
 #[test]
+fn the_model_slot_pick_is_honored() {
+    assert!(slot_says_whisper(Some("whisper.cpp")));
+    assert!(!slot_says_whisper(Some("sherpa-onnx")));
+    assert!(!slot_says_whisper(None), "unset: the default (Parakeet)");
+}
+
+#[test]
 fn the_whisper_loop_guard() {
     assert!(!looks_looped("open the omnex settings", 2.0));
     assert!(looks_looped("thank you thank you thank you thank you", 2.0));

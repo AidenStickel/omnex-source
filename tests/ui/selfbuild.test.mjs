@@ -67,7 +67,7 @@ test("Build itself is a tab of Improve in the menu, the palette and the app", ()
   assert.match(app, /page === "selfbuild" && <SelfBuildPage/);
   assert.match(app, /invoke\("selfbuild_resume"\)/, "it picks up again when Omnex opens");
   assert.match(app, /invoke\("selfcheck_ready"\)/);
-  const lib = fs.readFileSync(new URL("../../src-tauri/src/lib.rs", import.meta.url), "utf8");
+  const lib = fs.readFileSync(new URL("../../src-tauri/src/lib.rs", import.meta.url), "utf8") + fs.readFileSync(new URL("../../src-tauri/src/handlers.rs", import.meta.url), "utf8"); // commands are listed in handlers.rs
   for (const c of ["selfbuild_status", "selfbuild_toggle", "selfbuild_resume", "selfbuild_setup", "selfbuild_keep", "selfbuild_undo", "selfbuild_open_next", "selfcheck_page"]) {
     assert.ok(lib.includes(`selfbuild::app::${c}`), c);
   }

@@ -1,6 +1,6 @@
 // Voice control ("like a Jarvis"): the always-visible microphone indicator, the mic button and the panel
 // with what was heard and what Omnex will do. The work happens in lib/voice/controller.ts.
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "../lib/api";
@@ -9,12 +9,15 @@ import { ACTIONS } from "../lib/voice/commands";
 import { catalogHelp } from "../lib/voice/catalog";
 import { VoiceController, type VoiceUi } from "../lib/voice/controller";
 import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
-import { VOICE_LISTEN } from "../lib/voice/events";
+import { VOICE_LISTEN, VOICE_PAGE_SHEET_KEY } from "../lib/voice/events";
 import { serverChain } from "../lib/voice/library";
 import { rememberEditable } from "../lib/voice/registry";
 import { startPhoneVoice } from "../lib/voice/phoneBridge";
 import { startTriggers } from "../lib/voice/triggers";
 import { ASK_FIRST_KEY, parseAskRules } from "../lib/voice/v3/askFirst";
+
+/** The quick model switcher (loaded when the panel opens). */
+const ModelQuickSwitch = lazy(() => import("./voice/ModelQuickSwitch"));
 
 export interface VoiceStatus {
   offline: boolean;
@@ -172,7 +175,11 @@ export function VoiceControl(props: { page: string }) {
       } else if (e.key === "Escape" && (ctl.ui.panel || ["command", "working", "confirm", "slot", "speaking"].includes(ctl.ui.phase))) ctl.escape();
     };
     const focus = (e: FocusEvent) => rememberEditable(e.target);
-    const go = () => (prefsRef.current?.enabled ? void ctl.listen() : window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "settings" })));
+    const go = () => {
+      if (prefsRef.current?.enabled) return void ctl.listen();
+      sessionStorage.setItem(VOICE_PAGE_SHEET_KEY, "listening");
+      window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "voicecontrol" }));
+    };
     window.addEventListener("keydown", key, true);
     window.addEventListener("focusin", focus);
     window.addEventListener(VOICE_LISTEN, go);
@@ -231,6 +238,9 @@ export function VoiceControl(props: { page: string }) {
           <div className="row vc-head">
             <b className="grow">Voice control</b>
             <span className="muted small">{ui.status}</span>
+            <Suspense fallback={null}>
+              <ModelQuickSwitch />
+            </Suspense>
             <button className="icon-btn" onClick={() => ctl.hidePanel()} aria-label="Hide the voice panel">
               ✕
             </button>

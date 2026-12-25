@@ -51,7 +51,7 @@ export function quickName(h: VoiceHost): string {
 export async function voiceLibrary(h: VoiceHost, op: string, query?: string): Promise<RunResult> {
   if (op === "open") {
     sessionStorage.setItem(VOICE_LIBRARY_OPEN_KEY, "1");
-    window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "settings" }));
+    window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "voicecontrol" }));
     window.setTimeout(() => window.dispatchEvent(new Event(VOICE_LIBRARY_OPEN)), 400);
     return { say: "Here's the voice library." };
   }

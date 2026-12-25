@@ -252,6 +252,21 @@ pub fn live_args(model: &Path, port: u16, threads: u32) -> Vec<String> {
     ]
 }
 
+/// What the owner picked in the model slots (model_slots/adapter.rs): whisper.cpp turns Parakeet off; a sherpa-onnx
+/// model this recognizer can't run yet (Moonshine, the keyword spotter) falls back to the default.
+pub fn slot_says_whisper(runtime: Option<&str>) -> bool {
+    // (Read through `current`, which already gives the backup while the main is failing.)
+    runtime == Some("whisper.cpp")
+}
+
+fn whisper_only(db: &Db) -> bool {
+    db.setting_get(ENGINE_SETTING).ok().flatten().is_some_and(|e| e == "whisper") || slot_says_whisper(crate::model_slots::adapter::current(db, crate::model_slots::Slot::Hearing).map(|u| u.runtime).as_deref())
+}
+
+pub(crate) fn live_off(db: &Db) -> bool {
+    slot_says_whisper(crate::model_slots::adapter::current(db, crate::model_slots::Slot::LiveWords).map(|u| u.runtime).as_deref())
+}
+
 /// Game mode leaves the processor to the game: fewer threads.
 fn threads(db: &Db) -> u32 {
     if crate::modes::current(db) == crate::modes::Mode::Game { 2 } else { 4 }
@@ -307,10 +322,10 @@ async fn wait_port(port: u16, secs: u64) -> bool {
 pub async fn ensure(app: &AppHandle) -> HearingStatus {
     let (bin, roots, threads, words, off) = {
         let db = app.state::<Db>();
-        let off = db.setting_get(ENGINE_SETTING).ok().flatten().is_some_and(|e| e == "whisper");
-        (sherpa_bin(&db), model_roots(&db), threads(&db), with(|s| s.hotwords.clone()), off)
+        (sherpa_bin(&db), model_roots(&db), threads(&db), with(|s| s.hotwords.clone()), (whisper_only(&db), live_off(&db)))
     };
-    if off || with(|s| s.starting) {
+    let (off, no_live) = off;
+    if (off && no_live) || with(|s| s.starting) {
         return status(app).await;
     }
     let Some(bin) = bin else {
@@ -327,6 +342,9 @@ pub async fn ensure(app: &AppHandle) -> HearingStatus {
     let mut problem = None;
     let jobs: [(u16, bool, &str); 2] = [(PARAKEET_PORT, false, PARAKEET_MARK), (LIVE_PORT, true, LIVE_MARK)];
     for (port, online, mark) in jobs {
+        if (online && no_live) || (!online && off) {
+            continue;
+        }
         let running = with(|s| alive(if online { &mut s.live } else { &mut s.parakeet }));
         if running || crate::installs::port_open(port).await {
             continue;
@@ -437,7 +455,7 @@ pub async fn transcribe(app: &AppHandle, wav: Vec<u8>) -> AppResult<Heard> {
     let started = Instant::now();
     let (url, words, off) = {
         let db = app.state::<Db>();
-        (crate::speech::local_url(&db)?, with(|s| s.hotwords.clone()), db.setting_get(ENGINE_SETTING).ok().flatten().is_some_and(|e| e == "whisper"))
+        (crate::speech::local_url(&db)?, with(|s| s.hotwords.clone()), whisper_only(&db))
     };
     if !off && crate::installs::port_open(PARAKEET_PORT).await {
         let (rate, samples) = wav_to_f32(&wav).map_err(AppError::Invalid)?;

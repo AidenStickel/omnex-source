@@ -66,8 +66,10 @@ impl Joiner {
 }
 
 #[tauri::command]
-pub async fn hearing_stream_start(on_event: Channel<Partial>) -> AppResult<u64> {
-    if !crate::installs::port_open(super::hearing::LIVE_PORT).await {
+pub async fn hearing_stream_start(app: tauri::AppHandle, on_event: Channel<Partial>) -> AppResult<u64> {
+    // The owner picked whisper.cpp for live words in the model slots: no live stream.
+    let off = { super::hearing::live_off(&tauri::Manager::state::<crate::storage::Db>(&app)) };
+    if off || !crate::installs::port_open(super::hearing::LIVE_PORT).await {
         return Err(AppError::Invalid("Live words aren't running.".into()));
     }
     let (ws, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{}", super::hearing::LIVE_PORT)).await.map_err(|e| AppError::Invalid(e.to_string()))?;

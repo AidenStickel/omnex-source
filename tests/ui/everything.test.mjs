@@ -60,6 +60,6 @@ test("the search box is reachable from History and the command palette", () => {
   const palette = read("src/components/CommandPalette.tsx");
   assert.match(palette, /"search_everything"/);
   assert.match(palette, /Search everything for/);
-  const lib = read("src-tauri/src/lib.rs");
+  const lib = read("src-tauri/src/lib.rs") + read("src-tauri/src/handlers.rs"); // commands are listed in handlers.rs
   for (const c of ["search_everything", "search_status", "search_settings_set", "search_update_now", "search_rebuild"]) assert.ok(lib.includes(`everything::${c}`), c);
 });

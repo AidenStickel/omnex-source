@@ -17,7 +17,11 @@ import { ASK_FIRST_KEY, askRows, parseAskRules, toggleAsk } from "../../lib/voic
 const pct = (n: number | null) => (n === null ? "–" : `${n}%`);
 const bar = (r: number) => "█".repeat(Math.round(r * 20)).padEnd(20, "·");
 
-export default function VoiceSmarts() {
+export type SmartsPart = "hearing" | "speed" | "test" | "record" | "ask" | "history" | "learned";
+
+/** Voice control 3's sections; the Voice page shows them in its sheets (`parts`), Settings shows them all. */
+export default function VoiceSmarts(props: { parts?: SmartsPart[] } = {}) {
+  const show = (p: SmartsPart) => !props.parts || props.parts.includes(p);
   const ctl = voiceController();
   const [, setTick] = useState(0);
   const [st, setSt] = useState<HearingStatus | null>(null);
@@ -85,6 +89,7 @@ export default function VoiceSmarts() {
   };
   return (
     <div className="vc-smarts">
+      {show("hearing") && (<>
       <h4>Hearing you right</h4>
       <p className="muted small">
         {st ? (st.parakeet ? "Fast hearing (Parakeet) is running." : st.whisper ? "whisper.cpp is hearing (slower)." : "No speech server is running.") : "Checking…"}
@@ -110,6 +115,8 @@ export default function VoiceSmarts() {
         <input type="range" min={1} max={10} value={sens} onChange={(e) => void save("device.voice.wakeSensitivity", e.target.value)} aria-label="Wake phrase sensitivity" />
       </label>
 
+      </>)}
+      {show("speed") && (<>
       <h4>Scorecard (target {TARGET})</h4>
       <table className="small">
         <tbody>
@@ -127,6 +134,8 @@ export default function VoiceSmarts() {
       </table>
       <button className="btn btn-sm" onClick={keep}>Save today's scores</button>
 
+      </>)}
+      {show("hearing") && (<>
       <h4>Microphone setup</h4>
       <p className="small">
         Level now: <span className="mono">{"█".repeat(Math.round(level * 20)).padEnd(20, "·")}</span>{" "}
@@ -135,11 +144,15 @@ export default function VoiceSmarts() {
       </p>
       <p className="muted small">Speak at arm's length or closer, about as loud as talking to someone across a desk; the bar should reach the middle. In Windows Sound settings → your microphone, turn on “Voice focus”/noise suppression if your PC has it, keep input volume near 70–80%, and turn off the microphone's “Boost” if the room is loud.</p>
 
+      </>)}
+      {show("speed") && (<>
       <h4>Speed and accuracy today</h4>
       <p className="small">
         {today.total} commands · right {pct(today.accuracy)} · asked again {today.askedAgain} · not a command {today.notFound} · end of speech → done: median {today.medianMs ?? "–"} ms, p90 {today.p90Ms ?? "–"} ms
       </p>
 
+      </>)}
+      {show("test") && (<>
       <h4>Test with my voice</h4>
       <p className="muted small">Read {TEST_PHRASES.length} commands (about 2 minutes). Nothing runs; Omnex says what it heard and whether it understood. Do it weekly to see the trend.</p>
       {testing ? (
@@ -166,6 +179,8 @@ export default function VoiceSmarts() {
         </details>
       )}
 
+      </>)}
+      {show("record") && (<>
       <details className="small">
         <summary>
           <b>Record my voice</b> (about 20 minutes, once): helps Omnex measure and learn how you say things
@@ -173,6 +188,8 @@ export default function VoiceSmarts() {
         <VoiceRecord names={b.facts.map((f) => f.value)} />
       </details>
 
+      </>)}
+      {show("ask") && (<>
       <details className="small">
         <summary>
           <b>Ask first</b>: which actions say “Sure?” before running (normal commands never ask)
@@ -191,6 +208,8 @@ export default function VoiceSmarts() {
         </ul>
       </details>
 
+      </>)}
+      {show("history") && (<>
       <h4>Mistake log</h4>
       <p className="muted small">What it heard and what ran. If something was wrong, say what it should have been: Omnex remembers it.</p>
       <ul className="small">
@@ -209,6 +228,8 @@ export default function VoiceSmarts() {
       </ul>
       {mistakes(b).length > 0 && <p className="muted small">{mistakes(b).length} mistakes fixed so far.</p>}
 
+      </>)}
+      {show("learned") && (<>
       <h4>What voice control learned on this computer</h4>
       <details className="small">
         <summary>{b.corrections.length} corrections · {b.phrasings.length} phrasings · {b.facts.length} facts</summary>
@@ -233,6 +254,7 @@ export default function VoiceSmarts() {
           Usual music: {favorite(b, "music")?.value ?? "–"} · usual project: {favorite(b, "project")?.value ?? "–"} · timers waiting: {b.timers.length}
         </p>
       </details>
+      </>)}
       {err && <p className="small tone-warn">{err}</p>}
     </div>
   );

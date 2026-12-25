@@ -52,7 +52,7 @@ test("Improve has its own place in the menu, the command palette and the app", (
   const app = fs.readFileSync(new URL("../../src/App.tsx", import.meta.url), "utf8");
   assert.match(app, /page === "improve" && <ImprovePage/);
   assert.match(app, /invoke\("improve_resume"\)/, "the loop picks up again when Omnex opens");
-  const lib = fs.readFileSync(new URL("../../src-tauri/src/lib.rs", import.meta.url), "utf8");
+  const lib = fs.readFileSync(new URL("../../src-tauri/src/lib.rs", import.meta.url), "utf8") + fs.readFileSync(new URL("../../src-tauri/src/handlers.rs", import.meta.url), "utf8"); // commands are listed in handlers.rs
   for (const c of ["improve_status", "improve_start", "improve_stop", "improve_resume", "improve_change_undo", "improve_change_decide", "improve_area_set", "improve_reserve_set"]) {
     assert.ok(lib.includes(`improve::${c}`), c);
   }
