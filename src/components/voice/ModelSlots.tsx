@@ -1,4 +1,4 @@
-// The Models section the Voice page hosts (load it lazily: `lazy(() => import("./voice/ModelSlots"))`).
+// The Models sheet on the Voice page (VoicePage.tsx loads it lazily; `bare` drops its own heading).
 // One tile per slot (Thinking, Hearing, Speaking, Wake word, Live words, Fast voice, Eyes) with its main
 // and backup, where it runs, expected speed and the last test; presets; the graphics card plan with
 // one-click priority; quiet notes from the weekly check; downloads with progress and time left.
@@ -51,7 +51,7 @@ function Tile({ v, onOpen, onLine }: { v: SlotView; onOpen: () => void; onLine: 
   );
 }
 
-export default function ModelSlots() {
+export default function ModelSlots({ bare = false }: { bare?: boolean }) {
   const { board, error, reload } = useModelBoard();
   const [open, setOpen] = useState<SlotKey | null>(null);
   const [line, setLine] = useState("");
@@ -75,7 +75,7 @@ export default function ModelSlots() {
   return (
     <section className="ms-section" aria-label="Models for each voice task">
       <div className="row">
-        <h3 className="grow">Models</h3>
+        {bare ? <span className="grow" /> : <h3 className="grow">Models</h3>}
         <button className="btn btn-sm" onClick={() => reload(true)} title="Read this PC again">Refresh</button>
       </div>
       <SystemLine b={board} />

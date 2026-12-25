@@ -1,7 +1,7 @@
 // The quick switcher in the voice panel: a small "Models" menu with a picker per slot and the presets.
 // Loaded only when the panel opens (VoiceControl.tsx imports it lazily).
 import { useState } from "react";
-import { MODEL_SLOTS_OPEN } from "../../lib/modelSlotsApi";
+import { openModels } from "../../lib/modelSlotsApi";
 import { ms, type Board } from "../../lib/voice/modelSlots";
 import { pickModel, usePreset } from "./modelSlotActions";
 import { useModelBoard } from "./useModelBoard";
@@ -44,7 +44,7 @@ function Menu({ board, onLine }: { board: Board; onLine: (s: string) => void }) 
           </button>
         ))}
       </div>
-      <button className="link-btn small" onClick={() => { window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "voice" })); window.setTimeout(() => window.dispatchEvent(new CustomEvent(MODEL_SLOTS_OPEN, { detail: {} })), 400); }}>
+      <button className="link-btn small" onClick={() => openModels()}>
         All models and recommendations…
       </button>
     </div>

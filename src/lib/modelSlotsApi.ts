@@ -32,6 +32,14 @@ export const modelSlots = {
   startServer: (provider: "lmstudio" | "ollama") => call<boolean>("startServer", { provider }),
 };
 
+/** Opens the Voice page's Models sheet (and scrolls to a slot). */
+export function openModels(slot?: SlotKey) {
+  sessionStorage.setItem("omnex.voicePage.sheet", "models");
+  sessionStorage.setItem("omnex.modelSlotsFocus", slot ?? "");
+  window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "voicecontrol" }));
+  window.setTimeout(() => window.dispatchEvent(new CustomEvent(MODEL_SLOTS_OPEN, { detail: { slot } })), 400);
+}
+
 export function announceChange() {
   window.dispatchEvent(new CustomEvent(MODEL_SLOTS_CHANGED));
   // Thinking, Speaking and Fast voice write the voice settings: the running voice control reloads them.

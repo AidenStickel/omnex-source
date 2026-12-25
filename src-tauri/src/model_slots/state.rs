@@ -148,6 +148,24 @@ impl State {
     }
 }
 
+impl State {
+    /// Voice control's local model was changed elsewhere (the portable brain's "Switch with tests", or
+    /// Settings): the Thinking slot follows it, keeping its old main one click away. True when it changed.
+    pub fn adopt_thinking(&mut self, voice_key: &str) -> bool {
+        let Some((provider, model)) = voice_key.trim().split_once("::") else { return false };
+        if !matches!(provider, "lmstudio" | "ollama") || model.is_empty() {
+            return false;
+        }
+        let id = format!("{provider}:{model}");
+        let p = self.pick(Slot::Thinking);
+        if p.on_backup || p.main == id {
+            return false;
+        }
+        self.set_main(Slot::Thinking, &id);
+        true
+    }
+}
+
 pub fn load(db: &Db, c: &Catalog) -> State {
     db.setting_get(SETTING)
         .ok()

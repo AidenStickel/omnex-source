@@ -1,16 +1,10 @@
 // Runs the model_slots voice action (registry.ts hands it here). Switching always tests first; a model that
 // isn't on this PC opens the Models section, where downloading asks first (size and destination).
-import { announceChange, MODEL_SLOTS_OPEN, modelSlots } from "../modelSlotsApi";
+import { announceChange, modelSlots, openModels as open } from "../modelSlotsApi";
 import type { ArgValue } from "./commands";
 import { betterModel, beforeAfter, fasterModel, ms, resolveModel, slotLabel, type Rec, type SlotKey } from "./modelSlots";
 
 const str = (v: ArgValue | undefined) => (typeof v === "string" ? v.trim() : "");
-
-function open(slot?: SlotKey) {
-  sessionStorage.setItem("omnex.modelSlotsFocus", slot ?? "");
-  window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "voice" }));
-  window.setTimeout(() => window.dispatchEvent(new CustomEvent(MODEL_SLOTS_OPEN, { detail: { slot } })), 400);
-}
 
 async function switchTo(slot: SlotKey, r: Rec | null, what: string): Promise<{ say: string }> {
   if (!r) return { say: `I don't have a ${what} ${slotLabel(slot)} model for this PC.` };

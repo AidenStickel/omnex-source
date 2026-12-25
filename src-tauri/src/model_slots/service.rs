@@ -188,6 +188,12 @@ pub async fn model_slots_call(app: AppHandle, op: String, args: Option<Value>) -
     match op.as_str() {
         "board" => {
             let (c, mut b, mut st) = board_now(&app, a["fresh"].as_bool().unwrap_or(false)).await;
+            // The portable brain (or Settings) moved voice control's model: the Thinking slot follows.
+            let voice_key = db.setting_get("device.voice.localModel").ok().flatten().unwrap_or_default();
+            if st.adopt_thinking(&voice_key) {
+                state::save(&db, &st)?;
+                b = board::build(&c, &b.system, &st, jobs());
+            }
             let gaming = b.presets.iter().find(|p| p.builtin && p.name == "Gaming").map(|p| p.picks.clone()).unwrap_or_default();
             let installed = |id: &str| b.slots.iter().flat_map(|v| v.recs.iter()).any(|r| r.model.id == id && r.model.installed);
             let swapped = st.game_swap(b.system.game_mode, &gaming, &installed);

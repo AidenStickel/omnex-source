@@ -1,6 +1,7 @@
 // The recommendation popup for one slot: every model ranked "balanced for this PC" with a one-line reason,
 // whether it fits (green / yellow / red), ratings 1–10, expected speed here, size and license.
 import { useState } from "react";
+import { openBrain } from "../../lib/brain";
 import { modelSlots } from "../../lib/modelSlotsApi";
 import { ms, size, type Rec, type SlotView } from "../../lib/voice/modelSlots";
 import { pickModel } from "./modelSlotActions";
@@ -37,7 +38,10 @@ export default function ModelSlotPopup({ view, onClose, onDone }: { view: SlotVi
           <b className="grow">{view.label}: recommended for this PC</b>
           <button className="icon-btn" onClick={onClose} aria-label="Close" disabled={!!busy}>✕</button>
         </div>
-        <p className="muted small">Ranked for this PC. Every switch runs a quick test first; the old model stays one click away.</p>
+        <p className="muted small">
+          Ranked for this PC. Every switch runs a quick test first; the old model stays one click away.
+          {view.slot === "thinking" && <> For a deeper test that also tunes the new model, use the portable brain's <button className="link-btn" onClick={() => { onClose(); openBrain(); }}>Switch with tests</button>; this slot follows it.</>}
+        </p>
         {line && <p className="small ms-line">{line}</p>}
         <ul className="ms-recs">
           {view.recs.map((r) => (

@@ -378,3 +378,17 @@ fn game_mode_swaps_in_the_gaming_preset_only_when_allowed_and_puts_it_back() {
     assert_eq!(st.pick(Slot::Hearing).main, "parakeet-tdt-0.6b");
     assert!(st.pick(Slot::Speaking).previous.is_none(), "Game mode doesn't touch the one-click-back model");
 }
+
+#[test]
+fn the_thinking_slot_follows_a_switch_made_by_the_portable_brain() {
+    let c = Catalog::builtin();
+    let mut st = State::fresh(&c);
+    assert!(!st.adopt_thinking("lmstudio::qwen3.5-4b"), "already the main");
+    assert!(!st.adopt_thinking(""));
+    assert!(!st.adopt_thinking("openai::gpt-5"), "cloud models aren't slot models");
+    assert!(st.adopt_thinking("ollama::qwen3:8b"));
+    assert_eq!(st.pick(Slot::Thinking).main, "ollama:qwen3:8b");
+    assert_eq!(st.pick(Slot::Thinking).previous.as_deref(), Some("lmstudio:qwen3.5-4b"), "one click back");
+    st.picks.get_mut(&Slot::Thinking).unwrap().on_backup = true;
+    assert!(!st.adopt_thinking("lmstudio::qwen/qwen3-8b"), "while on the backup the setting is ours");
+}

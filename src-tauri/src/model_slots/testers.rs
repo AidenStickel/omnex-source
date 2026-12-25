@@ -1,5 +1,6 @@
 //! The real quick task tests, each capped at 30 s:
-//! - Thinking: 20 voice-command parses (pick the right action) through LM Studio / Ollama.
+//! - Thinking: the portable brain's voice-command test (brain/tester.rs: tool calls graded by code, the
+//!   brain in front of each question), then voice-command parses (pick the right action) until 30 s.
 //! - Hearing, Live words: 20 command clips spoken by the natural voice, written back by the model.
 //! - Wake word: 3 "Hey Omnex" clips and 2 that must not wake it.
 //! - Speaking, Fast voice: 10 lines through the local gate (real WAV, sensible length, not silent).
@@ -155,6 +156,35 @@ impl RealTester {
         Ok(text.unwrap_or("").to_string())
     }
 
+    /// The portable brain's voice-command questions (reused from brain/tester.rs) with the brain pack in front.
+    async fn brain_voice(&self, m: &Model, r: &mut TestResult) -> Result<(), String> {
+        let provider = if m.source == Source::Ollama { "ollama" } else { "lmstudio" };
+        let (wire, questions) = {
+            let db = self.app.state::<Db>();
+            let wire = crate::evals::wire_for(&db, provider, &m.reference).map_err(|e| e.to_string())?;
+            let window = crate::providers::def(provider).map(|d| crate::gateway::cached_context(&self.app, d, &m.reference)).unwrap_or(0);
+            let tune = crate::brain::switch::Tune::default();
+            let pack = crate::brain::pack_for(&db, window, false, None, "", &tune).map_err(|e| e.to_string())?;
+            let qs = crate::brain::tester::voice_questions(&crate::brain::learned_phrases(&db));
+            (wire, crate::brain::tester::with_pack(qs, &tune.wrap(&pack.text)))
+        };
+        let sandbox = crate::evals::Sandbox::none();
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let client = crate::providers::http().clone();
+        let ctx = crate::evals::RunCtx { client: &client, sandbox: &sandbox, timeout: Duration::from_secs(15), repeats: 1, cancel: &cancel };
+        let target = crate::evals::Target { provider_id: provider.into(), model: m.reference.clone(), settings: Default::default() };
+        let rows = crate::evals::run_target(&ctx, &wire, &crate::storage::new_id(), &target, &questions, &mut |_| {}).await;
+        let ran: Vec<_> = rows.iter().filter(|x| !x.skipped).collect();
+        if !ran.is_empty() && ran.iter().all(|x| x.note.starts_with("No answer")) {
+            return Err(ran[0].note.clone());
+        }
+        r.total += ran.len() as u32;
+        r.passed += ran.iter().filter(|x| x.pass).count() as u32;
+        r.ms = (ran.iter().map(|x| x.ms).sum::<u64>() / ran.len().max(1) as u64) as u32;
+        r.notes.push(format!("Brain voice test: {}/{} right.", ran.iter().filter(|x| x.pass).count(), ran.len()));
+        Ok(())
+    }
+
     async fn speak(&self, m: &Model, text: &str) -> Result<Vec<u8>, String> {
         let url = if m.runtime == "kokoro" {
             let sid = m.voice.as_deref().and_then(|v| crate::voice_tts::KOKORO_V1_VOICES.iter().position(|x| *x == v)).unwrap_or(3) as u32;
@@ -208,6 +238,9 @@ impl Tester for RealTester {
         };
         match slot {
             Slot::Thinking => {
+                if let Err(e) = self.brain_voice(m, &mut r).await {
+                    r.notes.push(format!("The brain's voice test didn't run: {e}"));
+                }
                 let ids: Vec<&str> = COMMANDS.iter().map(|c| c.1).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
                 for (said, want) in COMMANDS {
                     let q = format!("/no_think Pick the one action for this voice command. Reply with only the action id.\nActions: {}\nCommand: \"{said}\"", ids.join(", "));
