@@ -264,6 +264,8 @@ macro_rules! omnex_handlers {
                 voice_studio::vs_preview_fx, voice_studio::vs_preview_design, voice_studio::vs_check_recording, voice_studio::vs_make_voice,
                 voice_studio::vs_library_voices, voice_studio::vs_lines_library, voice_studio::vs_transcribe, voice_studio::vs_ai, voice_studio::vs_pick_folder,
                 voice_studio::vs_pick_file, voice_studio::vs_read_script, voice_studio::vs_open_folder, voice_studio::vs_export, voice_studio::vs_godot_check, voice_studio::vs_fx_data,
+            // Voice quality: the pronunciation list.
+            voice_pron::voice_pronunciations_get, voice_pron::voice_pronunciations_save,
         ]
     };
 }
