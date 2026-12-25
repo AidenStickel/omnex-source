@@ -103,6 +103,7 @@ mod voice_pron; // pronunciation list for the voice lab's speech server
 mod pc;
 mod voice_scan; // "update voice commands": scan, local-AI suggestions, learned commands
 mod model_slots; // a model per voice task
+mod voice3; // Voice control 3
 mod workflows;
 mod research;
 mod security;
@@ -250,6 +251,7 @@ pub fn run() {
                 code::shutdown();
                 local_server::shutdown(); // 5.12 (CORE-27)
                 engine::shutdown(); // 5.13 (N175): only the engines Omnex started
+                voice3::hearing::stop_ours(); // Voice control 3: only the speech servers Omnex started
                 resume::on_exit(app);
             }
         });

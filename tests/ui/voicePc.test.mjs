@@ -125,9 +125,9 @@ test("keyCombo reads spoken shortcuts and refuses non-keys and command runners",
   assert.equal(keyCombo("windows x"), null);
 });
 
-test("what needs a confirm: closing, typing into other apps, keys and power", () => {
+test("what needs a confirm: typing into other apps, keys and power (closing asks only for several windows or unsaved work)", () => {
   const c = (action, args = {}, meta) => needsConfirm({ action, args, meta });
-  assert.equal(c("window", { op: "close", name: "notepad" }), true);
+  assert.equal(c("window", { op: "close", name: "notepad" }), false, "Voice control 3: the close flow asks when it must");
   assert.equal(c("window", { op: "minimize", name: "chrome" }), false);
   assert.equal(c("press_keys", { keys: "enter" }), true);
   for (const op of ["lock", "sleep", "restart", "shutdown"]) assert.equal(c("power", { op }), true, op);

@@ -207,7 +207,8 @@ test("commands sheet: kind chips count, search filters, Test shows what would ha
   assert.deepEqual(rows(), ["work mode"]);
   await s.click(inSheet(s, "All"));
   await type(s.host.querySelector('input[aria-label="Search commands"]'), "roveplay");
-  assert.deepEqual(rows(), ["open roveplay"]);
+  // Voice control 3 added the built-in "remember my game project is roveplay".
+  assert.deepEqual(rows(), ["open roveplay", "remember my game project is roveplay"]);
   await type(s.host.querySelector('input[aria-label="Search commands"]'), "");
   await s.click(inSheet(s, "Made by Omnex"));
   await s.click([...s.host.querySelectorAll("[role=dialog] tr")].find((r) => r.textContent.includes("open downloads")).querySelector("button.btn"));

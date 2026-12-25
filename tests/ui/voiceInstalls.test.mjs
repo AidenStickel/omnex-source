@@ -11,9 +11,9 @@ const downloadsRs = rs("installs/downloads.rs");
 const voiceTtsRs = rs("voice_tts.rs");
 const installsRs = rs("installs.rs");
 
-const VOICE = ["whisper-cpp", "whisper-base-en", "llama-cpp", "voice-runtime", "voice-kokoro", "voice-kokoro-small", "orpheus-ft", "orpheus-pretrained", "snac-24khz", "chatterbox", "voicelab"];
+const VOICE = ["whisper-cpp", "whisper-base-en", "llama-cpp", "voice-runtime", "voice-kokoro", "voice-kokoro-small", "voice-asr-parakeet", "voice-asr-live", "orpheus-ft", "orpheus-pretrained", "snac-24khz", "chatterbox", "voicelab"];
 const OTHERS = ["ffmpeg", "lmstudio", "uv", "rustdesk", "node", "python311"];
-const LICENSES = ["MIT", "Apache-2.0", "AGPL-3.0", "MIT or Apache-2.0", "BSD-2-Clause", "Proprietary", "Free (proprietary)", "Your own scripts", "Python Software Foundation License", "GPL-2.0", "LGPL-2.1 or GPL"];
+const LICENSES = ["MIT", "Apache-2.0", "CC-BY-4.0", "NVIDIA Open Model License", "AGPL-3.0", "MIT or Apache-2.0", "BSD-2-Clause", "Proprietary", "Free (proprietary)", "Your own scripts", "Python Software Foundation License", "GPL-2.0", "LGPL-2.1 or GPL"];
 
 /** Verified downloads in Rust: `Item { id: "…", … files: &[ VFile { name, url, sha256, size } ] }`. */
 function rustItems() {
@@ -57,7 +57,7 @@ test("categories are the four purpose blocks and every item has one", () => {
 
 test("model files link to their tool and also show under AI & models", () => {
   const models = INSTALLS.filter((i) => i.kind === "model");
-  assert.deepEqual(models.map((m) => m.id).sort(), ["orpheus-ft", "orpheus-pretrained", "snac-24khz", "voice-kokoro", "voice-kokoro-small", "whisper-base-en"]);
+  assert.deepEqual(models.map((m) => m.id).sort(), ["orpheus-ft", "orpheus-pretrained", "snac-24khz", "voice-asr-live", "voice-asr-parakeet", "voice-kokoro", "voice-kokoro-small", "whisper-base-en"]);
   for (const m of models) {
     const tool = INSTALLS.find((i) => i.id === m.forTool);
     assert.ok(tool && tool.kind !== "model", `${m.id} → ${m.forTool}`);
@@ -109,7 +109,7 @@ test("downloads match the verified Rust list: official https URLs, SHA-256 and s
     }
   }
   // The natural voice bundles keep their own GitHub downloads.
-  for (const id of ["voice-runtime", "voice-kokoro", "voice-kokoro-small"]) assert.ok(voiceTtsRs.includes(`id: "${id}"`), id);
+  for (const id of ["voice-runtime", "voice-kokoro", "voice-kokoro-small", "voice-asr-parakeet", "voice-asr-live"]) assert.ok(voiceTtsRs.includes(`id: "${id}"`), id);
 });
 
 test("guides and the voice lab never offer a one-click download", () => {

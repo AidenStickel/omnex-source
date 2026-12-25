@@ -66,7 +66,7 @@ const PURPOSES: Purpose[] = ["ai", "voice", "dev", "media"];
 /** Items that sign in to an account, for catalogs that don't say. */
 const ACCOUNT_IDS = ["tailscale", "claude-cli", "codex-cli", "gh", "copilot-cli", "vercel", "roblox-studio", "omnex-mobile"];
 const PAID_IDS = ["copilot-cli"];
-const OPEN_IDS = ["ollama", "git", "node", "godot", "flutter", "rust", "python", "vscode", "audacity", "ffmpeg", "voice-runtime", "voice-kokoro", "voice-kokoro-small", "codex-cli", "gh"];
+const OPEN_IDS = ["ollama", "git", "node", "godot", "flutter", "rust", "python", "vscode", "audacity", "ffmpeg", "voice-runtime", "voice-kokoro", "voice-kokoro-small", "voice-asr-parakeet", "voice-asr-live", "codex-cli", "gh"];
 
 /** Purpose category: the catalog's own when it's one of the four, else worked out from the older categories. */
 export function purposeOf(i: { id: string; category: string; kind?: string }): Purpose {

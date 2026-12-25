@@ -1,28 +1,44 @@
 // Voice control: the running part. Owns the microphone, decides when someone is talking, checks for the
-// wake phrase (on this computer only), hears commands, understands them (built-in commands, follow-ups,
-// several at once, your custom commands; the chosen AI only for the rest), asks for a missing detail or a
-// confirm, runs the steps at once and answers while it already listens again.
+// wake phrase (on this computer only), hears commands, understands them and acts at once.
+// Voice control 3 (owner's 15 answers): the microphone is never locked (it keeps listening while Omnex
+// understands, works or speaks; newer speech supersedes older), a near miss asks "Did you mean …?", nothing
+// close says "I don't have that command" with ideas and listens again, the home AI gets 1 s before "Still
+// thinking…" and a hard limit after which it asks again, risky steps ask once, closing asks only for several
+// windows or unsaved work, and it learns corrections and phrasings by itself (v3/*).
 // VoiceControl.tsx shows its state; nothing here is React, so the audio callbacks never see stale state.
-import { Channel, invoke } from "@tauri-apps/api/core";
-import { api, errorText, NAVIGATE } from "../api";
+import { invoke } from "@tauri-apps/api/core";
+import { api, errorText } from "../api";
 import { notifications } from "../notify";
-import { isEmbeddingModel, loadModels, refreshProviders } from "../providers";
 import { encodeWav, toBase64 } from "../speech";
 import { downsample, rms, trimSilence, Vad } from "./audio";
-import { actionDef, buildUnderstandSystem, buildUnderstandUser, describeStep, isForbidden, needsConfirm, needsCountdown, parseAiActions, suggestCommands, type Step } from "./commands";
-import { catalogHelp } from "./catalog";
-import { chooseEngines, DEFAULT_PREFS, encodePref, LOCAL_HEARING_HELP, PREF_KEYS, VOICE_PREFS_CHANGED, type EngineEnv, type Engines, type VoicePrefs } from "./engines";
-import { formatDuration } from "./everyday";
-import { currentVoiceKey, ENGINE_LABEL, fallbackNotice, findVoice, isSlowEngine, mainVoiceLabel, quickSid, quickVoiceName, replyEngine, serverChain, sortVoices, stepVoice, VOICE_LIBRARY_OPEN, VOICE_LIBRARY_OPEN_KEY, type LibraryVoice } from "./library";
-import { WavStream } from "./wavStream";
-import { loadLists, loadVoiceLibrary, playPreview, setFavorite, makeMainVoice } from "./libraryRuntime";
+import { actionDef, buildUnderstandSystem, buildUnderstandUser, describeStep, isForbidden, needsCountdown, parseAiActions, type Step } from "./commands";
+import { chooseEngines, DEFAULT_PREFS, LOCAL_HEARING_HELP, type EngineEnv, type Engines, type VoicePrefs } from "./engines";
+import { fallbackNotice, mainVoiceLabel, replyEngine } from "./library";
 import { chatStatus, previewPress, runStep, visibleLabels, type RunCtx, type RunResult } from "./registry";
-import { emptyStore, learnedPhrases, matchLearned, parseLearned, type LearnedStore } from "./learned";
-import { fillSlot, isEcho, macroFrom, parseMacros, remember, understand, type Macro, type VoiceMemory } from "./smart";
-import { cleanTranscript, confirmReply, matchWake, normalize, splitSentences } from "./text";
+import { emptyStore, learnedPhrases, type LearnedStore, parseLearned } from "./learned";
+import { fillSlot, isEcho, macroFrom, parseMacros, remember, type Macro, type VoiceMemory } from "./smart";
+import { cleanTranscript, normalize } from "./text";
 import { formatTimes, Timings } from "./timing";
+import { homeModel } from "./homeAi";
+import { appNames, hearText, hearingVocab } from "./v3/backend";
+import { BrainStore } from "./v3/brainStore";
+import { CLOSE_MANY, correctionOf, matchChoice, pickFromList, SAVE_CHOICE, YES_NO, yesNo, type ChoiceOption } from "./v3/choice";
+import { appLabel, choose, closedSay, listQuestion, planClose, unsavedQuestion } from "./v3/closeFlow";
+import { closeWindows, windowsOf, type OpenWin } from "./v3/backend";
+import { FOLLOW_UP_MS, GIVE_UP_MS, HEAR_LIMIT_MS, SLOW_MS, WATCHDOG_MS, Watchdog, withBudget } from "./v3/flow";
+import { BLOCKED, hooks3 } from "./v3/handlers3";
+import { addCorrection, addFact, addPhrasing, forgetFact, logRun, markOffered, markWrong, noticedRoutine, recordEvent, recordOutcome, recordUse } from "./v3/learning";
+import { LiveWords } from "./v3/live";
+import { Mic, micError } from "./v3/mic";
+import { chatWithoutAsking, grounded, nearMiss, commandPhrases, refersBack, resolve, suggestions, type Decision } from "./v3/resolve";
+import { SpeakerCore } from "./v3/speaker";
+import { UserTimers } from "./v3/timers";
+import { quickName, quickSidOf, voiceLibrary, voiceSet } from "./v3/voiceOps";
+import { DEFAULT_SENSITIVITY, strictWake, wakeAllowed } from "./v3/wake";
+import { asksFirst, type AskRules } from "./v3/askFirst";
+import { pickHeard } from "./v3/pickHeard";
 
-export type Phase = "off" | "asleep" | "wake" | "command" | "working" | "confirm" | "slot" | "speaking";
+export type Phase = "off" | "asleep" | "wake" | "command" | "working" | "confirm" | "slot" | "ask" | "speaking";
 
 export interface LogEntry {
   id: number;
@@ -37,6 +53,8 @@ export interface VoiceUi {
   /** Words under the indicator: what Omnex is doing. */
   status: string;
   heard: string;
+  /** Live words while the owner is still talking. */
+  partial: string;
   plan: string[];
   reply: string;
   error: string;
@@ -57,27 +75,41 @@ export interface VoiceUi {
   macros: Macro[];
   /** Approved commands Omnex made for this computer (device.voice.learned), for help. */
   learned: string[];
+  /** The question being asked, with buttons for its answers. */
+  ask: { question: string; options: { id: string; label: string }[] } | null;
 }
 
 /** What the page gives the controller each render. */
 export type HostCtx = Pick<RunCtx, "page" | "settings" | "setSetting">;
 
-// Speed: short pauses end a phrase; noisy rooms are handled by the VAD's own noise floor.
-const WAKE_TIMING = { endSilenceMs: 500, minSpeechMs: 250, maxSpeechMs: 5000 };
-const COMMAND_TIMING = { endSilenceMs: 550, minSpeechMs: 200, maxSpeechMs: 6000 };
-const REPLY_TIMING = { endSilenceMs: 500, minSpeechMs: 150, maxSpeechMs: 4000 };
+/** A question waiting for a spoken (or clicked) answer. `answer` gets the option id, or "text" with free words. */
+interface Ask {
+  question: string;
+  options: ChoiceOption[];
+  labels: { id: string; label: string }[];
+  answer: (id: string, text: string) => Promise<void> | void;
+  /** Free words (a list pick, the missing part of a chain) before "Sorry?". */
+  free?: (text: string) => boolean | Promise<boolean>;
+  tries: number;
+}
+
+// Speed: short pauses end a phrase; a phrase that is already a built-in command ends after an even shorter one.
+const WAKE_TIMING = { endSilenceMs: 450, minSpeechMs: 250, maxSpeechMs: 5000 };
+const COMMAND_TIMING = { endSilenceMs: 450, minSpeechMs: 200, maxSpeechMs: 8000 };
+const FAST_END_MS = 250;
+const REPLY_TIMING = { endSilenceMs: 450, minSpeechMs: 150, maxSpeechMs: 4000 };
 const PREROLL_MS = 300;
 const NO_SPEECH_MS = 7000;
-const FOLLOW_UP_MS = 8000;
 const CONFIRM_MS = 25000;
 const COUNTDOWN_S = 10;
 const ANSWER_WAIT_MS = 180000;
 /** Answers to questions are spoken even when replies are silent. */
-const ALWAYS_SPOKEN = new Set(["tell_time", "tell_date", "calc", "convert", "random", "usage_today", "limit_reset", "timers_status", "automation_status", "describe_screen", "greet", "macro_list", "installs_check"]);
-const LOCAL_ORDER = ["lmstudio", "llamacpp", "ollama", "jan", "gpt4all", "local-openai"];
-const WARM = ["Done.", "Okay.", "Cancelled. Nothing was done.", "Opened Notes.", "Opened Settings.", "Noted.", "Asking.", "Say confirm or cancel."];
+const ALWAYS_SPOKEN = new Set(["tell_time", "tell_date", "calc", "convert", "random", "usage_today", "limit_reset", "timers_status", "automation_status", "describe_screen", "greet", "macro_list", "installs_check", "whats_open", "pc_status", "omnex_status", "whats_playing", "find_file", "remember_fact", "forget_fact", "help"]);
+/** Simple commands make only a sound (owner's answer 10). */
+const FAILED = /^(That didn't work|I couldn't|No open window|No .* window is open|There's no|That needs)/;
 
 const later = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
+const opt = (ids: [string, string][]) => ids.map(([id, label]) => ({ id, label }));
 
 function concat(parts: Float32Array[]): Float32Array {
   const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
@@ -89,74 +121,17 @@ function concat(parts: Float32Array[]): Float32Array {
   return out;
 }
 
-function micError(e: unknown): string {
-  const name = (e as { name?: string })?.name ?? "";
-  if (name === "NotAllowedError" || name === "SecurityError")
-    return "Omnex isn't allowed to use the microphone. When Omnex asks, choose Allow. On Windows also check Settings → Privacy & security → Microphone → “Let desktop apps access your microphone”. On a Mac: System Settings → Privacy & Security → Microphone → Omnex.";
-  if (name === "NotFoundError" || name === "OverconstrainedError") return "No microphone was found. Plug one in or pick a default microphone in your system's sound settings.";
-  if (name === "NotReadableError") return "Another app is using the microphone. Close it and try again.";
-  return `The microphone didn't start: ${errorText(e)}`;
-}
-
-/** The microphone as float blocks. */
-class Mic {
-  stream: MediaStream | null = null;
-  ctx: AudioContext | null = null;
-  private node: ScriptProcessorNode | null = null;
-  rate = 48000;
-  frameMs = 43;
-
-  async open(onFrame: (s: Float32Array) => void) {
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
-    const ctx = new AudioContext();
-    this.ctx = ctx;
-    if (ctx.state === "suspended") await ctx.resume().catch(() => {});
-    this.rate = ctx.sampleRate;
-    const src = ctx.createMediaStreamSource(this.stream);
-    // 2048-sample blocks (~43 ms): the end of speech is noticed sooner than with bigger blocks.
-    const node = ctx.createScriptProcessor(2048, 1, 1);
-    this.frameMs = (2048 / this.rate) * 1000;
-    node.onaudioprocess = (e) => onFrame(new Float32Array(e.inputBuffer.getChannelData(0)));
-    const mute = ctx.createGain();
-    mute.gain.value = 0;
-    src.connect(node);
-    node.connect(mute);
-    mute.connect(ctx.destination);
-    this.node = node;
-  }
-
-  close() {
-    if (this.node) this.node.onaudioprocess = null;
-    this.node?.disconnect();
-    this.stream?.getTracks().forEach((t) => t.stop());
-    void this.ctx?.close().catch(() => {});
-    this.node = null;
-    this.stream = null;
-    this.ctx = null;
-  }
-
-  /** A short tone: "I'm listening". */
-  beep(freq = 880) {
-    const ctx = this.ctx;
-    if (!ctx || ctx.state === "closed") return;
-    const o = ctx.createOscillator();
-    const g = ctx.createGain();
-    g.gain.value = 0.05;
-    o.frequency.value = freq;
-    o.connect(g);
-    g.connect(ctx.destination);
-    o.start();
-    o.stop(ctx.currentTime + 0.07);
-  }
-}
-
-interface Timer { id: number; label: string; text?: string; endsAt: number; handle: number }
-
 export class VoiceController {
-  ui: VoiceUi = { phase: "off", micOn: false, status: "", heard: "", plan: [], reply: "", error: "", notes: [], level: 0, help: false, panel: false, wakePaused: false, suggestions: [], times: "", log: [], countdown: null, macros: [], learned: [] };
+  ui: VoiceUi = { phase: "off", micOn: false, status: "", heard: "", partial: "", plan: [], reply: "", error: "", notes: [], level: 0, help: false, panel: false, wakePaused: false, suggestions: [], times: "", log: [], countdown: null, macros: [], learned: [], ask: null };
   prefs: VoicePrefs = DEFAULT_PREFS;
   engines: Engines = chooseEngines(DEFAULT_PREFS, { offline: false, localHearing: false, openaiKey: false, elevenlabsKey: false });
   host: HostCtx | null = null;
+  env: EngineEnv = { offline: false, localHearing: false, openaiKey: false, elevenlabsKey: false };
+  /** Wake sensitivity 1–10 and live words (device.voice.wakeSensitivity, device.voice.liveWords). */
+  v3 = { sensitivity: DEFAULT_SENSITIVITY, liveWords: true, ask: { always: [], never: [] } as AskRules };
+  /** Time limits (tests shorten them). */
+  limits = { slow: SLOW_MS, giveUp: GIVE_UP_MS, hear: HEAR_LIMIT_MS, watchdog: WATCHDOG_MS, followUp: FOLLOW_UP_MS };
+  readonly store = new BrainStore();
 
   private listeners = new Set<(u: VoiceUi) => void>();
   private mic: Mic | null = null;
@@ -167,29 +142,59 @@ export class VoiceController {
   private wakeBusy = false;
   private pending: { steps: Step[]; say: string; countdown: boolean } | null = null;
   private slot: { step: Step; rest: Step[]; say: string; asked: number } | null = null;
+  private askState: Ask | null = null;
   private timers: Record<string, number> = {};
-  private speakEnd: (() => void) | null = null;
-  private audio: HTMLAudioElement | null = null;
   private token = 0;
-  private speakToken = 0;
   private guardUntil = 0;
+  private echoUntil = 0;
   private sleepAfter = false;
   private lastLevelAt = 0;
   private lastWakeError = 0;
   private logId = 0;
   private memory: VoiceMemory = {};
   private timings = new Timings();
-  /** A short reply is playing: speaking a new command interrupts it. Long reads can't be interrupted by voice. */
-  private speakingShort = false;
+  private watchdog = new Watchdog();
+  private sp = new SpeakerCore(() => ({ prefs: this.prefs, env: this.env, quickSid: quickSidOf(this) }));
+  private speaking = false;
   private lastSpoken = { text: "", until: 0 };
-  private voiceCache = new Map<string, string>();
-  private warmed = false;
-  private env: EngineEnv = { offline: false, localHearing: false, openaiKey: false, elevenlabsKey: false };
   /** "The speech server isn't running" is said once (again after it was back). */
   private fallback = { told: false };
   private pendingNotice: string | null = null;
-  private userTimers: Timer[] = [];
+  private userTimers = new UserTimers(this.store, (msg, title) => {
+    void notifications.add("info", title, msg).catch(() => {});
+    this.set({ reply: msg, panel: true });
+    if (this.prefs.enabled) void this.speak(msg);
+  });
+  private learnedStore: LearnedStore = emptyStore();
+  private apps: string[] = [];
+  private live: LiveWords | null = null;
+  private fastEnd = false;
+  private againCount = 0;
+  private reasked = false;
+  private aiWarm = false;
+  /** The last heard text and the last run (for "no, I said …" and "this was wrong"). */
+  private prevHeard = "";
+  private lastHeard = "";
+  private lastRun: { id: number; at: number } | null = null;
+  /** "Test with my voice": the next utterance is heard and understood but not run. */
+  private capture: ((r: { heard: string; ms: number; decision: Decision }) => void) | null = null;
   onLocalHearingLost: (() => void) | null = null;
+
+  constructor() {
+    hooks3.remember = (key, value) => {
+      this.store.update((b) => addFact(b, key, value));
+      return `Okay, I'll remember ${key} is ${value}.`;
+    };
+    hooks3.forget = (key) => {
+      let gone = "";
+      this.store.update((b) => {
+        const r = forgetFact(b, key);
+        gone = r.removed?.key ?? "";
+        return r.brain;
+      });
+      return gone ? `Forgot ${gone}.` : `I didn't know anything about ${key}.`;
+    };
+  }
 
   subscribe(l: (u: VoiceUi) => void): () => void {
     this.listeners.add(l);
@@ -206,21 +211,32 @@ export class VoiceController {
     if (ms !== null && fn) this.timers[name] = window.setTimeout(fn, ms);
   }
 
+  private sound(kind: "listen" | "ok" | "error" | "thinking" | "ask") {
+    this.mic?.sound(kind);
+  }
+
   /** Custom commands from settings (device.voice.macros). */
   loadMacros(raw: string | undefined) {
     this.set({ macros: parseMacros(raw) });
   }
 
-  private learnedStore: LearnedStore = emptyStore();
-  /** Commands Omnex made for this computer and the owner approved (device.voice.learned). */
+  /** Commands Omnex made for this computer and the owner approved. */
   loadLearned(raw: string | undefined) {
     this.learnedStore = parseLearned(raw);
     this.set({ learned: learnedPhrases(this.learnedStore) });
+    this.vocab();
   }
 
   private saveMacros(list: Macro[]) {
     this.set({ macros: list });
     void api.settingsSet("device.voice.macros", JSON.stringify(list)).catch(() => {});
+  }
+
+  /** "Know my words": command words, app names, learned phrases and facts bias the recognizer. */
+  private vocab() {
+    const facts = this.store.brain.facts.map((f) => f.value);
+    const words = [...learnedPhrases(this.learnedStore), ...this.ui.macros.map((m) => m.phrase), ...facts, ...this.apps];
+    if (words.length) void hearingVocab(words.slice(0, 3000)).catch(() => {});
   }
 
   /** New settings or a change on this computer (offline mode, speech server started or stopped). */
@@ -231,11 +247,18 @@ export class VoiceController {
     this.engines = chooseEngines(prefs, env);
     this.set({ notes: this.engines.notes });
     if (!prefs.enabled) return this.shutdown();
-    const fb = fallbackNotice(this.fallback, { wantServer: prefs.speaking === "server", serverUp: this.engines.speaking === "server", serverName: mainVoiceLabel(prefs), naturalReady: !!env.naturalVoice, fallbackName: this.quickName() });
+    if (!this.store.loaded) void this.store.load().then(() => (this.userTimers.restore(), this.vocab()));
+    if (!this.apps.length) void appNames().then((a) => ((this.apps = a), this.vocab()));
+    // Pre-warm the home AI once, so its prompt is cached before the first hard request.
+    if (!this.aiWarm && this.engines.understanding?.engine === "local") {
+      this.aiWarm = true;
+      window.setTimeout(() => void homeModel().then((m) => m && invoke("voice_understand", { modelKey: m, engine: "local", system: buildUnderstandSystem(), text: buildUnderstandUser("hello", { page: "", labels: [] }) })).catch(() => {}), 8000);
+    }
+    const fb = fallbackNotice(this.fallback, { wantServer: prefs.speaking === "server", serverUp: this.engines.speaking === "server", serverName: mainVoiceLabel(prefs), naturalReady: !!env.naturalVoice, fallbackName: quickName(this) });
     this.fallback = fb.state;
     if (fb.say) this.pendingNotice = fb.say;
     const quickOnKokoro = this.engines.speaking === "server" && prefs.fastQuick && env.naturalVoice;
-    if ((this.engines.speaking === "natural" || quickOnKokoro) && !this.warmed) void this.warmVoice();
+    if ((this.engines.speaking === "natural" || quickOnKokoro) && !this.sp.warmed) void this.sp.warm();
     // Only when the waiting state should change, so a status refresh never cuts off someone talking.
     const wantWake = this.engines.wake && !this.ui.wakePaused;
     const p = this.ui.phase;
@@ -246,24 +269,31 @@ export class VoiceController {
     this.token++;
     this.stopSpeaking();
     this.closeMic();
-    this.pending = null;
-    this.slot = null;
+    this.clearAsks();
+    this.watchdog.disarm();
     Object.keys(this.timers).forEach((k) => this.timer(k, null));
-    this.set({ phase: "off", status: "", panel: false, help: false, plan: [], level: 0, wakePaused: false, countdown: null });
+    this.set({ phase: "off", status: "", panel: false, help: false, plan: [], level: 0, wakePaused: false, countdown: null, partial: "" });
   }
 
   hidePanel() {
     this.set({ panel: false, help: false });
   }
 
-  /** Back to waiting. Right after an action, first a short follow-up window without the wake phrase. */
-  async idle(followUp = false) {
-    if (!this.prefs.enabled) return this.shutdown();
+  private clearAsks() {
     this.pending = null;
     this.slot = null;
+    this.askState = null;
+    if (this.ui.ask) this.set({ ask: null });
+  }
+
+  /** Back to waiting. Right after an action or a question, first a follow-up window without the wake phrase. */
+  async idle(followUp = false, status = "Listening for a follow-up…") {
+    if (!this.prefs.enabled) return this.shutdown();
+    this.clearAsks();
+    this.watchdog.disarm();
     this.timer("command", null);
     this.timer("confirm", null);
-    this.set({ countdown: null });
+    this.set({ countdown: null, partial: "" });
     if (this.sleepAfter) {
       this.sleepAfter = false;
       this.set({ wakePaused: this.engines.wake });
@@ -271,10 +301,9 @@ export class VoiceController {
     }
     if (followUp && this.prefs.followUp && this.engines.hearing && (await this.openMic())) {
       this.vad?.retime(COMMAND_TIMING);
-      this.seg = null;
       const token = this.token;
-      this.set({ phase: "command", status: "Listening for a follow-up…" });
-      this.timer("command", FOLLOW_UP_MS, () => {
+      this.set({ phase: "command", status });
+      this.timer("command", this.limits.followUp, () => {
         if (this.ui.phase === "command" && !this.seg && token === this.token) void this.idle();
       });
       return;
@@ -282,7 +311,6 @@ export class VoiceController {
     if (this.engines.wake && !this.ui.wakePaused) {
       if (!(await this.openMic())) return;
       this.vad?.retime(WAKE_TIMING);
-      this.seg = null;
       this.set({ phase: "wake", status: `Listening for “${this.prefs.wakePhrase}”` });
     } else {
       this.closeMic();
@@ -335,6 +363,8 @@ export class VoiceController {
     this.vad = null;
     this.seg = null;
     this.preroll = [];
+    this.live?.cancel();
+    this.live = null;
     if (this.ui.micOn) this.set({ micOn: false, level: 0 });
   }
 
@@ -347,14 +377,13 @@ export class VoiceController {
     }
     this.token++;
     this.stopSpeaking();
-    this.pending = null;
-    this.slot = null;
+    this.clearAsks();
     if (!(await this.openMic())) return;
     this.vad?.retime(COMMAND_TIMING);
     this.seg = null;
-    if (beep) this.mic?.beep();
-    this.guardUntil = performance.now() + 120;
-    this.set({ phase: "command", status: "Listening… speak now", heard: "", plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], countdown: null });
+    if (beep) this.sound("listen");
+    this.guardUntil = performance.now() + 150;
+    this.set({ phase: "command", status: "Listening… speak now", heard: "", partial: "", plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], countdown: null, times: "" });
     this.timer("command", NO_SPEECH_MS, () => {
       if (this.ui.phase === "command" && !this.seg) {
         this.set({ reply: "I didn't hear anything." });
@@ -365,8 +394,8 @@ export class VoiceController {
 
   /** The hotkey: start listening, or finish what is being said now. */
   hotkey() {
-    if (this.ui.phase === "command" && this.seg) return void this.finishNow();
-    if (this.ui.phase === "confirm" || this.ui.phase === "slot") return;
+    if (this.seg) return void this.finishNow();
+    if (this.ui.phase === "confirm" || this.ui.phase === "slot" || this.ui.phase === "ask") return;
     void this.listen();
   }
 
@@ -384,9 +413,10 @@ export class VoiceController {
     const s = this.seg;
     this.seg = null;
     this.vad?.reset();
-    if (s?.length) void this.onSegment(concat(s), this.ui.phase, performance.now());
+    if (s?.length) void this.onSegment(concat(s), this.ui.phase === "wake" ? "wake" : "command");
   }
 
+  /** Always listening: every phase but off and asleep hears speech (owner's answer 5). */
   private onFrame(samples: Float32Array) {
     const now = performance.now();
     const level = rms(samples);
@@ -395,25 +425,54 @@ export class VoiceController {
       this.set({ level: Math.min(1, level * 12) });
     }
     const phase = this.ui.phase;
-    const hearing = phase === "wake" || phase === "command" || phase === "confirm" || phase === "slot";
-    if (!hearing || now < this.guardUntil || !this.vad || !this.mic) {
+    const wakeBlocked = phase === "wake" && !wakeAllowed(this.speaking, this.echoUntil, now);
+    if (phase === "off" || phase === "asleep" || wakeBlocked || now < this.guardUntil || !this.vad || !this.mic) {
       this.preroll = [];
       return;
     }
     this.preroll.push(samples);
     while (this.preroll.length * this.mic.frameMs > PREROLL_MS) this.preroll.shift();
-    const ev = this.vad.push(level, now);
+    // While Omnex speaks, only clearly louder speech counts (its own voice is quieter after echo cancellation).
+    const ev = this.vad.push(this.speaking ? level * 0.4 : level, now);
     if (ev === "start") {
       this.seg = [...this.preroll];
-      if (phase === "command") this.timer("command", null);
-      // Barge-in: talking over a short reply stops it.
-      if (this.speakingShort) this.stopSpeaking();
-    } else if (this.seg) this.seg.push(samples);
+      this.timer("command", null);
+      // Barge-in: talking over Omnex stops it at once.
+      if (this.speaking) this.stopSpeaking();
+      this.startLive(phase);
+    } else if (this.seg) {
+      this.seg.push(samples);
+      if (this.live) this.live.push(downsample(samples, this.mic.rate, 16000));
+    }
     if (ev === "end" && this.seg) {
       const s = concat(this.seg);
       this.seg = null;
-      void this.onSegment(s, phase, now);
-    } else if (ev === "cancel") this.seg = null;
+      void this.onSegment(s, phase === "wake" ? "wake" : phase === "working" || phase === "speaking" ? "command" : phase);
+    } else if (ev === "cancel") {
+      this.seg = null;
+      this.live?.cancel();
+      this.live = null;
+    }
+  }
+
+  /** Live words while talking; a phrase that is already a built-in command ends after a shorter pause. */
+  private startLive(phase: Phase) {
+    this.live?.cancel();
+    this.live = null;
+    this.fastEnd = false;
+    this.vad?.retime(phase === "wake" ? WAKE_TIMING : phase === "command" || phase === "working" ? COMMAND_TIMING : REPLY_TIMING);
+    if (!this.v3.liveWords || phase === "wake" || this.engines.hearing !== "local" || !this.mic) return;
+    const live = new LiveWords((text) => {
+      if (this.live !== live) return;
+      this.set({ partial: text });
+      if (!this.fastEnd && phase !== "ask" && phase !== "confirm" && phase !== "slot" && this.decide(text).kind === "run") {
+        this.fastEnd = true;
+        this.vad?.retime({ endSilenceMs: FAST_END_MS });
+      }
+    });
+    this.live = live;
+    for (const p of this.seg ?? []) live.push(downsample(p, this.mic.rate, 16000));
+    void live.start();
   }
 
   private wav(samples: Float32Array, maxSec: number): string {
@@ -424,25 +483,37 @@ export class VoiceController {
     return toBase64(encodeWav(s16, 16000));
   }
 
-  private async onSegment(samples: Float32Array, phase: Phase, endedAt: number) {
+  /** Speech to text: Parakeet / whisper.cpp on this computer (or the cloud engine when picked), within the limit. */
+  private async transcribe(wavBase64: string, purpose: "command" | "wake"): Promise<string> {
+    // Two-model check: Parakeet and whisper.cpp listen at once; when they differ the one that is a command wins.
+    const pick = (h: { text: string; alt?: string | null }) => (h.alt ? pickHeard(h.text, h.alt, (t) => this.decide(t).kind === "run", [...this.apps, ...learnedPhrases(this.learnedStore), ...this.store.brain.facts.map((f) => f.value)]) : h.text);
+    const work = this.engines.hearing === "cloud" && purpose === "command" ? invoke<string>("speech_transcribe", { wavBase64, engine: "cloud" }) : hearText(wavBase64, purpose).then(pick);
+    const r = await withBudget(work, { limitMs: this.limits.hear, slowMs: this.limits.hear });
+    if (r.status === "done") return r.value;
+    if (r.status === "error") throw r.error;
+    throw new Error("Hearing took too long.");
+  }
+
+  private async onSegment(samples: Float32Array, phase: Phase) {
     this.timings = new Timings();
     this.timings.mark("speechEnd");
-    void endedAt;
+    const live = this.live;
+    this.live = null;
     if (phase === "wake") {
+      live?.cancel();
       if (this.wakeBusy) return;
       this.wakeBusy = true;
       const token = this.token;
       try {
         // Local only, by design: audio never leaves this computer while waiting for the wake phrase.
-        // One transcription: if the command came in the same breath, it's used straight away.
-        const text = await invoke<string>("voice_wake_check", { wavBase64: this.wav(samples, 5) });
+        const text = await this.transcribe(this.wav(samples, 5), "wake");
         this.timings.mark("heard");
         if (token !== this.token || this.ui.phase !== "wake") return;
-        const m = matchWake(text, this.prefs.wakePhrase);
+        const m = strictWake(text, this.prefs.wakePhrase, this.v3.sensitivity, this.lastSpoken.text);
         if (!m.matched) return;
         if (normalize(m.rest).length > 1) {
-          this.mic?.beep();
-          this.set({ heard: m.rest, plan: [], reply: "", error: "", help: false, panel: true, suggestions: [] });
+          this.sound("listen");
+          this.set({ heard: m.rest, plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], times: "" });
           await this.handle(m.rest, "command");
         } else await this.listen();
       } catch (e) {
@@ -456,22 +527,39 @@ export class VoiceController {
       }
       return;
     }
-    if (phase !== "command" && phase !== "confirm" && phase !== "slot") return;
+    // Newer speech supersedes whatever was pending (an older understanding, a step still running).
     const token = ++this.token;
     this.timer("confirm", null);
-    if (phase === "command") this.set({ phase: "working", status: "Hearing…" });
+    this.armWatchdog(token);
+    if (phase === "command") this.set({ phase: "working", status: "Hearing…", times: "", suggestions: [] });
     try {
-      const wavBase64 = this.wav(samples, phase === "command" ? 6 : 4);
+      const wavBase64 = this.wav(samples, phase === "command" ? 8 : 4);
       if (this.prefs.saveAudio) void invoke("voice_save_clip", { wavBase64 }).catch(() => {});
-      const text = await invoke<string>("speech_transcribe", { wavBase64, engine: this.engines.hearing });
+      const quick = live?.finish().catch(() => "");
+      const text = await this.transcribe(wavBase64, "command").catch(async (e) => (await quick) || Promise.reject(e));
       this.timings.mark("heard");
       if (token !== this.token) return;
+      if (this.capture) return this.captured(text);
       await this.handle(text, phase);
     } catch (e) {
       if (token !== this.token) return;
       this.set({ error: errorText(e), panel: true });
-      void this.idle();
+      void this.idle(true);
     }
+  }
+
+  /** The watchdog: if this request still holds a busy state at the limit, go back to listening. */
+  private armWatchdog(token: number) {
+    this.watchdog.arm(
+      () => token === this.token && this.ui.phase === "working" && !this.seg,
+      () => {
+        this.token++;
+        this.store.update((b) => recordEvent(b, "rescued"));
+        this.set({ reply: "That took too long, so I stopped waiting. Say it again?", status: "" });
+        void this.idle(true, "Say it again…");
+      },
+      this.limits.watchdog,
+    );
   }
 
   /** Typed in the panel instead of spoken (also handy without a microphone), or a clicked suggestion. */
@@ -481,35 +569,49 @@ export class VoiceController {
     this.timings = new Timings();
     this.timings.mark("speechEnd");
     this.timings.mark("heard");
-    const mode = this.ui.phase === "confirm" ? "confirm" : this.ui.phase === "slot" ? "slot" : "command";
-    this.set({ heard: text, plan: [], reply: "", error: "", help: false, panel: true, suggestions: [] });
+    const mode = this.ui.phase === "confirm" || this.ui.phase === "slot" || this.ui.phase === "ask" ? this.ui.phase : "command";
+    this.set({ heard: text, plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], times: "" });
     await this.handle(text, mode);
   }
 
+  /** A clicked answer button. */
+  async answer(id: string) {
+    const a = this.askState;
+    if (!a) return;
+    this.askState = null;
+    this.set({ ask: null });
+    await a.answer(id, "");
+  }
+
+  private decide(text: string): Decision {
+    return resolve(text, { brain: this.store.brain, memory: this.memory, macros: this.ui.macros, learned: this.learnedStore, apps: this.apps });
+  }
+
   private async handle(raw: string, mode: Phase) {
-    const token = this.token;
     const text = cleanTranscript(raw);
+    this.set({ partial: "" });
     if (!text) {
-      if (mode === "confirm" || mode === "slot") return void this.listenForReply(mode, "Sorry?");
-      this.set({ reply: "I didn't catch that." });
+      if (mode === "confirm" || mode === "slot" || mode === "ask") return void this.reask(mode);
+      // Noise with no words: quietly keep listening.
       return void this.idle(true);
     }
     // Our own voice coming back through the speakers is not a command.
     if (performance.now() < this.lastSpoken.until && isEcho(text, this.lastSpoken.text)) return void this.idle(true);
+    this.prevHeard = this.lastHeard;
+    this.lastHeard = text;
     this.set({ heard: text, panel: true });
+    if (mode === "ask" && this.askState) return void this.onAnswer(this.askState, text);
     if (mode === "confirm" && this.pending) {
-      const r = confirmReply(text);
+      const r = correctionOf(text) ? "no" : yesNo(text);
       if (r === "yes") return void this.confirm();
       if (r === "no") return void this.cancelPending();
-      if (this.pending.countdown) return void this.listenForReply("confirm");
-      this.say("Say confirm or cancel.");
-      return void this.listenForReply("confirm");
+      return void this.reask("confirm");
     }
     if (mode === "slot" && this.slot) {
       const s = this.slot;
       const filled = fillSlot(s.step, text);
       if (!filled) {
-        if (confirmReply(text) === "no" || s.asked >= 2) {
+        if (yesNo(text) === "no" || s.asked >= 1) {
           this.set({ reply: "Okay, never mind." });
           return void this.idle(true);
         }
@@ -520,79 +622,197 @@ export class VoiceController {
       this.slot = null;
       return void this.plan([filled, ...s.rest], s.say);
     }
-    let u = understand(text, this.memory, this.ui.macros);
-    // Your own commands first, then the ones Omnex made for this computer, then built-ins.
-    if (u.source !== "macro") {
-      const l = matchLearned(text, this.learnedStore);
-      if (l) u = { steps: l.steps, source: "macro", macro: l.phrase };
-    }
-    this.timings.via = u.source === "none" ? "" : u.source === "macro" ? `your command “${u.macro}”` : "built-in";
-    if (u.steps.length) return void this.plan(u.steps, "");
-    if (this.engines.understanding) {
-      this.set({ phase: "working", status: "Understanding…" });
-      try {
-        const eng = this.engines.understanding;
-        const modelKey = eng.model === "auto" ? await this.localModel() : eng.model;
-        if (!modelKey) throw new Error("NO_LOCAL_AI");
-        const answer = await invoke<string>("voice_understand", {
-          modelKey,
-          engine: eng.engine,
-          system: buildUnderstandSystem(),
-          text: buildUnderstandUser(text, { page: this.host?.page ?? "", labels: visibleLabels(), recent: this.memory.last ? describeStep(this.memory.last.step) : undefined }),
-        });
-        if (token !== this.token) return;
-        const parsed = parseAiActions(answer);
-        if (!parsed.ok) throw new Error(parsed.error);
-        this.timings.via = `${eng.engine} AI`;
-        if (!parsed.steps.length) {
-          this.timings.mark("understood");
-          this.set({ reply: parsed.say || "I can't do that yet.", suggestions: suggestCommands(text, 3, catalogHelp().map((c) => c.example)) });
-          this.say(parsed.say || "I can't do that yet.");
-          return void this.idle(true);
-        }
-        return void this.plan(parsed.steps, parsed.say);
-      } catch (e) {
-        if (token !== this.token) return;
-        const noAi = (e as Error)?.message === "NO_LOCAL_AI";
-        return void this.noMatch(text, noAi ? "No local AI is running to understand that." : errorText(e));
-      }
-    }
-    return void this.noMatch(text, "");
+    return void this.command(text);
   }
 
-  /** Never a dead end: what was close, and how to turn on AI understanding. */
-  private noMatch(text: string, why: string) {
-    const sugg = suggestCommands(text, 3, catalogHelp().map((c) => c.example));
-    const how = this.engines.understanding
-      ? "For anything else, start a local model in LM Studio or Ollama (it's free)."
-      : "To understand anything else, turn on Local AI on the Voice page (Listening) and start a model in LM Studio or Ollama (free).";
-    this.set({ reply: `I didn't understand that. Try one of these, or say “help”.`, error: why ? `${why} ${how}` : how, suggestions: sugg });
-    this.say("I didn't get that. Here are some ideas.");
+  /** A command: decide, then run, ask, or say it isn't one. */
+  private async command(text: string) {
+    const d = this.decide(text);
+    this.timings.via = d.kind === "run" ? d.via : "";
+    if (d.kind === "correction") return void this.corrected(d.meant);
+    if (d.kind === "run") {
+      this.againCount = 0;
+      return void this.plan(d.steps, "");
+    }
+    if (d.kind === "ask") return void this.didYouMean(text, d.candidate, d.steps, d.question);
+    if (d.kind === "partial") {
+      const known = d.steps;
+      return void this.askFor(`I didn't get “${d.unknown}”. Say that part again?`, [], [], () => this.idle(true), (more) => {
+        const m = this.decide(more);
+        if (m.kind !== "run") return false;
+        void this.plan([...known, ...m.steps], "");
+        return true;
+      });
+    }
+    const hard = text.match(/^(?:think harder|think hard|use the cloud)[,:]?\s+(.+)$/i);
+    if (hard) return void this.think(hard[1], [], true);
+    if (this.engines.understanding) return void this.think(text, d.suggestions);
+    return void this.notFound(text, d.suggestions, "");
+  }
+
+  /** "no, I said open Godot": learn it for what was heard before, mark the last run wrong, then do it. */
+  private async corrected(meant: string) {
+    const before = this.prevHeard;
+    if (before && normalize(before) !== normalize(meant)) this.store.update((b) => addCorrection(b, before, meant, "fix"));
+    const last = this.lastRun;
+    if (last && Date.now() - last.at < 60000) this.store.update((b) => markWrong(b, last.id, meant));
+    this.lastRun = null;
+    this.lastHeard = meant;
+    this.set({ heard: meant });
+    await this.command(meant);
+  }
+
+  private didYouMean(heard: string, candidate: string, steps: Step[], question: string) {
+    this.store.update((b) => recordOutcome(b, "unsure", null));
+    return this.askFor(question, YES_NO, opt([["yes", "Yes"], ["no", "No"]]), async (id) => {
+      this.store.update((b) => recordEvent(b, id === "yes" ? "yes" : "no"));
+      if (id !== "yes") {
+        this.set({ reply: "Okay. Say it again?" });
+        this.say("Okay. Say it again?");
+        return void this.idle(true, "Say it again…");
+      }
+      // Learned: next time these words run it at once (owner's answer 13).
+      this.store.update((b) => addCorrection(b, heard, candidate, "yes"));
+      if (steps.length) return void this.plan(steps, "");
+      await this.command(candidate);
+    });
+  }
+
+  /** Asks a short question and listens for the answer without the wake phrase. */
+  private async askFor(question: string, options: ChoiceOption[], labels: { id: string; label: string }[], answer: Ask["answer"], free?: Ask["free"]) {
+    this.askState = { question, options, labels, answer, free, tries: 0 };
+    this.sound("ask");
+    this.set({ reply: question, ask: { question, options: labels }, plan: [] });
+    this.say(question);
+    await this.listenForReply("ask");
+  }
+
+  private async onAnswer(a: Ask, text: string) {
+    const fix = correctionOf(text);
+    if (fix) {
+      this.askState = null;
+      this.set({ ask: null });
+      return void this.corrected(fix);
+    }
+    const id = a.options.length ? matchChoice(text, a.options) : null;
+    if (id) {
+      this.askState = null;
+      this.set({ ask: null });
+      return void a.answer(id, text);
+    }
+    if (a.free && (await a.free(text))) {
+      if (this.askState === a) {
+        this.askState = null;
+        this.set({ ask: null });
+      }
+      return;
+    }
+    // Not an answer: a new command supersedes the question; otherwise ask once more, then let it go.
+    const d = this.decide(text);
+    if (d.kind === "run" || d.kind === "correction") {
+      this.askState = null;
+      this.set({ ask: null });
+      return void this.command(text);
+    }
+    return void this.reask("ask");
+  }
+
+  /** "Sorry?" once, then back to listening (a question never hangs). */
+  private reask(mode: Phase) {
+    const a = this.askState;
+    if (mode === "ask" && a && a.tries < 1) {
+      a.tries++;
+      this.say(`Sorry? ${a.question}`);
+      return void this.listenForReply("ask");
+    }
+    if (mode === "confirm" && this.pending && !this.pending.countdown) {
+      if (this.reasked) return void this.cancelPending("No clear answer, so nothing was done.");
+      this.reasked = true;
+      this.say("Sorry? Say yes or no.");
+      return void this.listenForReply("confirm");
+    }
+    if (mode === "confirm" && this.pending?.countdown) return void this.listenForReply("confirm");
+    this.set({ reply: "Okay, never mind." });
     void this.idle(true);
   }
 
-  /** The running local model, LM Studio first (the owner's), then llama.cpp, Ollama and the others. */
-  private async localModel(): Promise<string | null> {
-    const list = await refreshProviders().catch(() => []);
-    const local = list.filter((s) => s.kind === "local" && s.available).sort((a, b) => (LOCAL_ORDER.indexOf(a.id) + 1 || 99) - (LOCAL_ORDER.indexOf(b.id) + 1 || 99));
-    for (const p of local) {
-      const models = await loadModels(p.id).catch(() => []);
-      const m = models.find((x) => !x.cloud && !isEmbeddingModel(x.id));
-      if (m) return `${p.id}::${m.id}`;
+  /** The home AI for what the built-ins don't know: 1 s, then "Still thinking…"; at the limit it asks again. */
+  private async think(text: string, sugg: string[], harder = false) {
+    const token = this.token;
+    this.set({ phase: "working", status: harder ? "Thinking harder (cloud)…" : "Understanding…" });
+    const work = (async () => {
+      // "Think harder": this one request goes to the cloud AI picked for voice control (the owner's plan), never offline.
+      const eng = harder ? { engine: "cloud" as const, model: this.prefs.cloudModel } : this.engines.understanding!;
+      if (harder && (!eng.model || this.env.offline)) throw new Error(this.env.offline ? "Offline mode is on, so “think harder” can't use a cloud AI." : "Pick a cloud AI for “think harder” on the Voice page (Listening → Understanding).");
+      const modelKey = eng.model === "auto" || !eng.model ? await homeModel() : eng.model;
+      if (!modelKey) throw new Error("NO_LOCAL_AI");
+      return invoke<string>("voice_understand", {
+        modelKey,
+        engine: eng.engine,
+        system: buildUnderstandSystem(),
+        // The last command is only shown when the request points back at it ("close it", "do that again").
+        text: buildUnderstandUser(text, { page: this.host?.page ?? "", labels: visibleLabels(), recent: refersBack(text) && this.memory.last ? describeStep(this.memory.last.step) : undefined }),
+      });
+    })();
+    const r = await withBudget(work, {
+      slowMs: this.limits.slow,
+      limitMs: harder ? 30000 : this.limits.giveUp,
+      alive: () => token === this.token,
+      onSlow: () => {
+        this.set({ status: "Still thinking… (you can talk again)" });
+        this.sound("thinking");
+      },
+    });
+    if (r.status === "superseded" || token !== this.token) return;
+    if (r.status === "done") {
+      const parsed = parseAiActions(r.value);
+      // What it may act on: words said, facts, and the last thing only when the request points back at it.
+      const known = [...this.store.brain.facts.map((f) => f.value), refersBack(text) ? (this.memory.target?.value ?? "") : ""];
+      if (parsed.ok && parsed.steps.length && grounded(text, parsed.steps, known) && !chatWithoutAsking(text, parsed.steps)) {
+        this.timings.via = `${this.engines.understanding!.engine} AI`;
+        this.store.update((b) => addPhrasing(b, text, parsed.steps));
+        return void this.plan(parsed.steps, parsed.say);
+      }
     }
-    return null;
+    const noAi = r.status === "error" && (r.error as Error)?.message === "NO_LOCAL_AI";
+    const near = nearMiss(text, commandPhrases(learnedPhrases(this.learnedStore)));
+    if (near) {
+      const d = this.decide(near.phrase);
+      if (d.kind === "run") return void this.didYouMean(text, near.phrase, d.steps, `Did you mean “${near.phrase}”?`);
+    }
+    const why = noAi ? "No local AI is running to understand that." : r.status === "timeout" ? "The AI took too long." : r.status === "error" && harder ? errorText(r.error) : "";
+    return void this.notFound(text, sugg.length ? sugg : suggestions(text, { learned: this.learnedStore }), why);
+  }
+
+  /** Never a dead end: say it, show the closest commands, and listen again without the wake phrase. */
+  private notFound(text: string, sugg: string[], why: string) {
+    this.sound("error");
+    this.store.update((b) => recordOutcome(b, "notFound", null));
+    const misheard = text.split(" ").length <= 3 && !why;
+    const msg = misheard ? "Sorry, say that again?" : `I don't have that command.${sugg[0] ? ` Try “${sugg[0]}”.` : ""}`;
+    this.set({ reply: msg, error: why, suggestions: sugg });
+    this.againCount++;
+    if (this.againCount > 2) {
+      this.againCount = 0;
+      return void this.idle(false);
+    }
+    this.say(msg);
+    void this.idle(true, "Say it again…");
   }
 
   /** Checks steps: refusals, a missing detail, what's on screen, confirms and countdowns; then runs them. */
   private async plan(steps: Step[], say: string) {
     this.timings.mark("understood");
     const bad = steps.find(isForbidden);
-    if (bad) {
-      const msg = bad.action.includes("press") ? "I don't press buy, pay or send-money buttons. Please do that yourself." : "I don't type passwords or card numbers. Please type that yourself.";
+    const blocked = steps.some((s) => BLOCKED.test(JSON.stringify(s.args)));
+    if (bad || blocked) {
+      const msg = blocked ? "I don't open, find or act on anything called EverBetter by voice." : bad!.action.includes("press") ? "I don't press buy, pay or send-money buttons. Please do that yourself." : "I don't type passwords or card numbers. Please type that yourself.";
       this.set({ reply: msg, plan: [] });
       this.say(msg);
       return void this.idle(true);
     }
+    // "close" with nothing named: the app just used, when there is one (guess smart, else ask).
+    for (const st of steps) if (st.action === "window" && st.missing === "name" && this.memory.target && ["open_app", "switch_app", "window"].includes(this.memory.target.action)) Object.assign(st, { args: { ...st.args, name: this.memory.target.value }, missing: undefined, ask: undefined });
     const ask = steps.findIndex((s) => s.missing);
     if (ask >= 0) {
       const first = steps.slice(0, ask);
@@ -618,31 +838,34 @@ export class VoiceController {
     }
     if (steps.some(isForbidden)) return void this.plan(steps, say);
     this.set({ plan: steps.map(describeStep), suggestions: [] });
-    if (steps.some(needsConfirm)) {
+    if (steps.some((s) => asksFirst(s, this.v3.ask))) {
       this.pending = { steps, say, countdown: false };
       return void this.askConfirm();
     }
     await this.execute(steps, say, false);
   }
 
-  /** Listens for a short answer (a confirm or a missing detail), without the wake phrase. */
-  private async listenForReply(mode: "confirm" | "slot", prompt?: string) {
+  /** Listens for a short answer (a confirm, a missing detail or a question), without the wake phrase. */
+  private async listenForReply(mode: "confirm" | "slot" | "ask", prompt?: string) {
     if (prompt) this.say(prompt);
     const listening = !!this.engines.hearing && (await this.openMic());
     this.vad?.retime(REPLY_TIMING);
-    this.seg = null;
     this.guardUntil = performance.now() + 200;
-    this.set({ phase: mode, status: mode === "confirm" ? (listening ? "Say “confirm” or “cancel”, or click" : "Click Confirm or Cancel") : listening ? "Listening for your answer…" : "Type your answer below", panel: true });
+    this.watchdog.disarm();
+    const status = mode === "confirm" ? (listening ? "Say “yes” or “no”, or click" : "Click Confirm or Cancel") : listening ? "Listening for your answer…" : "Type your answer below";
+    this.set({ phase: mode, status, panel: true });
     this.timer("confirm", CONFIRM_MS, () => {
       if (this.ui.phase === "confirm") void this.cancelPending("No answer, so nothing was done.");
-      else if (this.ui.phase === "slot") void this.idle();
+      else if (this.ui.phase === "slot" || this.ui.phase === "ask") void this.idle();
     });
   }
 
-  /** Risky steps wait for a spoken or clicked "confirm". */
+  /** Risky steps ask once: "Sure? …" (owner's answers 7 and 9). */
   private async askConfirm() {
     if (!this.pending) return void this.idle();
-    this.say(`This will ${this.ui.plan.join(", then ").replace(/^./, (c) => c.toLowerCase())}. Say confirm or cancel.`);
+    this.reasked = false;
+    this.sound("ask");
+    this.say(`Sure? This will ${this.ui.plan.join(", then ").replace(/^./, (c) => c.toLowerCase())}. Say yes or no.`);
     await this.listenForReply("confirm");
   }
 
@@ -680,8 +903,7 @@ export class VoiceController {
   }
 
   async cancelPending(msg = "Cancelled. Nothing was done.") {
-    this.pending = null;
-    this.slot = null;
+    this.clearAsks();
     this.timer("confirm", null);
     this.timer("tick", null);
     this.token++;
@@ -696,11 +918,16 @@ export class VoiceController {
       ...h,
       confirmed,
       speak: (t) => this.speak(t, true),
-      stopSpeaking: () => this.stopSpeaking(),
-      sleep: () => { this.sleepAfter = true; },
+      stopSpeaking: () => {
+        this.stopSpeaking();
+        this.clearAsks();
+      },
+      sleep: () => {
+        this.sleepAfter = true;
+      },
       showHelp: () => this.set({ help: true, panel: true }),
-      voice: (what, value) => this.voiceSet(what, value),
-      library: (op, query) => this.voiceLibrary(op, query),
+      voice: (what, value) => voiceSet(this, what, value),
+      library: (op, query) => voiceLibrary(this, op, query),
       undo: () => this.undoLast(),
       macros: {
         list: () => this.ui.macros,
@@ -727,136 +954,8 @@ export class VoiceController {
           return `Forgot “${to}”.`;
         },
       },
-      timers: {
-        start: (seconds, label, text) => this.startTimer(seconds, label, text),
-        cancel: () => {
-          const n = this.userTimers.length;
-          this.userTimers.forEach((t) => window.clearTimeout(t.handle));
-          this.userTimers = [];
-          return n;
-        },
-        status: () =>
-          this.userTimers.length
-            ? this.userTimers.map((t) => `${t.text ? `“${t.text}”` : t.label}: ${formatDuration(Math.max(0, Math.round((t.endsAt - Date.now()) / 1000)))} left`).join(". ") + "."
-            : "There are no timers running.",
-      },
+      timers: { start: (s, label, text) => this.userTimers.start(s, label, text), cancel: () => this.userTimers.cancel(), status: () => this.userTimers.status() },
     };
-  }
-
-  private startTimer(seconds: number, label: string, text?: string): string {
-    const id = ++this.logId;
-    const fire = () => {
-      this.userTimers = this.userTimers.filter((t) => t.id !== id);
-      const msg = text ? `Reminder: ${text}` : `${label} is done.`;
-      void notifications.add("info", text ? "Reminder" : "Timer done", msg).catch(() => {});
-      this.set({ reply: msg, panel: true });
-      if (this.prefs.enabled) void this.speak(msg);
-    };
-    this.userTimers.push({ id, label, text, endsAt: Date.now() + seconds * 1000, handle: window.setTimeout(fire, seconds * 1000) });
-    return text ? `Okay, I'll remind you in ${formatDuration(seconds)}.` : `Timer set for ${formatDuration(seconds)}.`;
-  }
-
-  private async voiceSet(what: string, value?: string): Promise<string> {
-    const save = async <K extends keyof VoicePrefs>(k: K, v: VoicePrefs[K]) => {
-      this.prefs = { ...this.prefs, [k]: v };
-      await api.settingsSet(PREF_KEYS[k], encodePref(v));
-      window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
-    };
-    // "Use a female voice" picks a Kokoro voice as the main voice (also when a speech-server voice was on).
-    const sid = async (n: number, name: string) => {
-      await save("naturalSid", n);
-      if (this.prefs.speaking === "server") await save("speaking", "natural");
-      return this.env.naturalVoice ? `Okay, this is ${name}.` : `Okay. ${name} plays once the natural voice is set up.`;
-    };
-    switch (what) {
-      case "faster": await save("naturalSpeed", Math.min(2, Math.round((this.prefs.naturalSpeed + 0.15) * 100) / 100)); return "Okay, faster.";
-      case "slower": await save("naturalSpeed", Math.max(0.5, Math.round((this.prefs.naturalSpeed - 0.15) * 100) / 100)); return "Okay, slower.";
-      case "voice_female": return sid(3, "Heart");
-      case "voice_male": return sid(16, "Michael");
-      case "voice_british_female": return sid(21, "Emma");
-      case "voice_british_male": return sid(26, "George");
-      case "wake_phrase": {
-        const p = (value ?? "").trim().slice(0, 40);
-        if (!p) return "What should the wake phrase be?";
-        await save("wakePhrase", p);
-        return `Okay. Say “${p}” to wake me.`;
-      }
-      case "off": await save("enabled", false); return "Voice control is off. Turn it on again in Settings.";
-      default: return "I can't change that.";
-    }
-  }
-
-  // ---------- the voice library ----------
-
-  /** Kokoro speaker id for quick replies and fallbacks (the main voice's fast twin when it has one). */
-  private quickSid(): number {
-    return quickSid(this.prefs, this.env.kokoroVoices ?? []);
-  }
-
-  private quickName(): string {
-    return quickVoiceName(this.quickSid(), this.env.kokoroVoices ?? []);
-  }
-
-  private async voiceLibrary(op: string, query?: string): Promise<RunResult> {
-    if (op === "open") {
-      sessionStorage.setItem(VOICE_LIBRARY_OPEN_KEY, "1");
-      window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "voicecontrol" }));
-      window.setTimeout(() => window.dispatchEvent(new Event(VOICE_LIBRARY_OPEN)), 400);
-      return { say: "Here's the voice library." };
-    }
-    const lib = await loadVoiceLibrary(this.prefs.serverUrl);
-    const list = sortVoices(lib.voices, "name", []);
-    const curKey = currentVoiceKey(this.prefs, lib.kokoroIds);
-    const pick = (q?: string) => (q ? findVoice(list, q) : (list.find((v) => v.key === curKey) ?? null));
-    const missing = (q?: string) => ({ say: q ? `I couldn't find a voice called “${q}”. Say “list voices” to hear them.` : "I don't know which voice is on right now." });
-    switch (op) {
-      case "list": {
-        const { favorites } = await loadLists();
-        const ready = list.filter((v) => v.available);
-        const shown = [...ready.filter((v) => favorites.includes(v.key)), ...ready.filter((v) => !favorites.includes(v.key))].slice(0, 8);
-        if (!ready.length) return { say: `${list.length} voices, but none can speak right now. Open the voice library to see why.` };
-        return { say: `${list.length} voices, ${ready.length} ready now: ${shown.map((v) => v.name).join(", ")}${ready.length > shown.length ? ", and more" : ""}. Say “switch to the” and a name.` };
-      }
-      case "use": {
-        const v = pick(query);
-        return v ? { say: await this.switchVoice(v) } : missing(query);
-      }
-      case "next":
-      case "previous": {
-        const v = stepVoice(list, curKey, op === "next" ? 1 : -1);
-        return v ? { say: await this.switchVoice(v) } : { say: "No other voice can speak right now." };
-      }
-      case "preview": {
-        const v = pick(query);
-        if (!v) return missing(query);
-        try {
-          await playPreview(v, this.prefs.naturalSpeed);
-        } catch (e) {
-          return { say: `I couldn't play ${v.name}: ${errorText(e)}` };
-        }
-        return { say: `Preview: ${v.name}.`, quiet: true };
-      }
-      case "favorite":
-      case "unfavorite": {
-        const v = pick(query);
-        if (!v) return missing(query);
-        await setFavorite(v.key, op === "favorite");
-        return { say: op === "favorite" ? `${v.name} is a favorite now.` : `${v.name} isn't a favorite any more.` };
-      }
-      default:
-        return { say: "I can't do that with the voice library." };
-    }
-  }
-
-  private async switchVoice(v: LibraryVoice): Promise<string> {
-    const patch = await makeMainVoice(v);
-    this.prefs = { ...this.prefs, ...patch };
-    let say = `Okay, this is ${v.name}.`;
-    if (isSlowEngine(v.engine)) {
-      if (!v.available) say += ` ${ENGINE_LABEL[v.engine]} isn't running, so ${this.quickName()} speaks until it starts.`;
-      else if (this.prefs.fastQuick) say += ` Quick replies stay on the fast voice; answers are read with ${v.name}.`;
-    }
-    return say;
   }
 
   private async undoLast(): Promise<string> {
@@ -877,9 +976,63 @@ export class VoiceController {
     this.set({ reply: r.say.startsWith("That didn't work") ? r.say : "Undone." });
   }
 
+  /** Closing an app: one saved window closes; several or unsaved work asks first (owner's answers C and D). */
+  private async closeStep(st: Step): Promise<RunResult | "asked"> {
+    const name = String(st.args.name ?? "");
+    let wins: OpenWin[];
+    try {
+      wins = name ? await windowsOf(name) : [];
+    } catch (e) {
+      return { say: `That didn't work: ${errorText(e)}` };
+    }
+    if (!name) return runStep(st, this.ctx(true));
+    const label = appLabel(name, wins);
+    const plan = planClose(name, wins);
+    const run = async (close: OpenWin[], mode: "close" | "save" | "discard") => {
+      const r = await closeWindows(close.map((w) => w.id), mode).catch((e) => ({ closed: 0, asking: [errorText(e)], left: close.length }));
+      return { say: closedSay(label, r.closed, r.asking) };
+    };
+    if (plan.kind === "none") return { say: plan.say };
+    if (plan.kind === "one") return run([plan.win], "close");
+    const unsavedAsk = (close: OpenWin[], unsaved: OpenWin[]) =>
+      this.askFor(unsavedQuestion(unsaved), SAVE_CHOICE, opt([["save", "Save"], ["discard", "Don't save"], ["cancel", "Cancel"]]), async (id) => {
+        if (id === "cancel") return this.cancelPending("Okay, nothing was closed.");
+        await this.finish(await run(close, id as "save" | "discard"));
+      });
+    if (plan.kind === "unsaved") {
+      await unsavedAsk(plan.wins, plan.wins);
+      return "asked";
+    }
+    const pick = async (p: "all" | "front" | number) => {
+      const c = choose(plan.wins, p);
+      if (c.unsaved.length) return unsavedAsk(c.close, c.unsaved);
+      await this.finish(await run(c.close, "close"));
+    };
+    const listAsk = () =>
+      this.askFor(listQuestion(plan.wins), CLOSE_MANY.filter((o) => o.id === "all" || o.id === "cancel"), opt([["all", "All"], ["cancel", "Cancel"]]), (id) => (id === "all" ? pick("all") : this.cancelPending("Okay, nothing was closed.")), (text) => {
+        const i = pickFromList(text, plan.wins.map((w) => w.title));
+        if (i === null) return false;
+        void pick(i);
+        return true;
+      });
+    await this.askFor(plan.question, CLOSE_MANY, opt([["all", "All of them"], ["front", "Just the front one"], ["list", "List them"], ["cancel", "Cancel"]]), (id) =>
+      id === "cancel" ? this.cancelPending("Okay, nothing was closed.") : id === "list" ? listAsk() : pick(id as "all" | "front"),
+    );
+    return "asked";
+  }
+
+  /** Shows and (for errors) says a close result, then listens again. */
+  private async finish(r: RunResult) {
+    this.set({ reply: r.say, plan: [] });
+    if (FAILED.test(r.say) || r.say.includes("asking")) this.say(r.say);
+    else this.sound("ok");
+    void this.idle(true);
+  }
+
   private async execute(steps: Step[], aiSay: string, confirmed: boolean, finish = true) {
     if (!this.host) return;
     const token = this.token;
+    this.armWatchdog(token);
     this.set({ phase: "working", status: "Working…" });
     const sends = steps.some((s) => s.action === "send_message" || s.action === "regenerate" || (s.action === "new_chat" && s.args.text));
     const before = sends ? await chatStatus() : null;
@@ -888,25 +1041,92 @@ export class VoiceController {
     let follow = false;
     let speakAnyway = false;
     const log: LogEntry[] = [];
-    for (const st of steps) {
-      const r: RunResult = await runStep(st, this.ctx(confirmed));
+    for (const [i, st] of steps.entries()) {
+      const r = st.action === "window" && st.args.op === "close" ? await this.closeStep(st) : await runStep(st, this.ctx(confirmed));
+      if (r === "asked") {
+        // The close question is up; the rest runs after the answer.
+        const rest = steps.slice(i + 1);
+        const a = this.askState;
+        if (a && rest.length) {
+          const orig = a.answer;
+          a.answer = async (id, t) => {
+            await orig(id, t);
+            if (id !== "cancel") await this.execute(rest, "", confirmed);
+          };
+        }
+        this.memory = remember(this.memory, steps.slice(0, i + 1));
+        return;
+      }
       if (token !== this.token) return;
       if (r.say) shown.push(r.say);
       if (r.say && !r.quiet) said.push(r.say);
       follow ||= !!r.follow;
-      speakAnyway ||= ALWAYS_SPOKEN.has(st.action);
+      speakAnyway ||= ALWAYS_SPOKEN.has(st.action) || FAILED.test(r.say);
       if (actionDef(st.action)?.pc || r.undo) log.push({ id: ++this.logId, text: `${describeStep(st)} — ${r.say || "done"}`, undo: r.undo });
     }
     this.timings.mark("done");
     this.memory = remember(this.memory, steps);
-    const times = formatTimes(this.timings.summary());
+    const t = this.timings.summary();
+    const times = formatTimes(t);
     if (times) console.debug(`[voice] ${times}`);
+    this.learnRun(steps, t.totalMs);
     this.set({ reply: shown.join(" ") || aiSay, times, log: [...log.reverse(), ...this.ui.log].slice(0, 8) });
-    // Act first, talk second: the reply plays while Omnex already listens for the next command.
+    // Act first, talk second; simple commands only make a sound (owner's answer 10).
     const reply = said.length ? said.join(" ") : aiSay;
-    if (reply && (this.prefs.replies !== "silent" || speakAnyway)) this.say(reply);
+    if (reply && (speakAnyway || (this.prefs.replies !== "silent" && !steps.every((s) => actionDef(s.action)?.pc || s.action === "open_page")))) this.say(reply);
+    else this.sound("ok");
     if (follow && this.engines.speaking !== "off" && token === this.token) void this.followAnswer(before?.lastId ?? null, token);
-    if (finish) void this.idle(true);
+    if (finish && !(await this.offerRoutine())) void this.idle(true);
+  }
+
+  /** The readout, the mistake log, favorites and routines. */
+  private learnRun(steps: Step[], totalMs: number | null) {
+    const heard = this.lastHeard;
+    let id = 0;
+    this.store.update((b) => {
+      const r = logRun(recordUse(recordOutcome(b, "ok", totalMs), steps), heard, steps.map(describeStep).join(", then "));
+      id = r.id;
+      return r.brain;
+    });
+    this.lastRun = { id, at: Date.now() };
+  }
+
+  /** A morning routine noticed on 3 days: offered once ("start my morning"). */
+  private async offerRoutine(): Promise<boolean> {
+    const apps = noticedRoutine(this.store.brain);
+    if (!apps) return false;
+    this.store.update((b) => markOffered(b, apps));
+    await this.askFor(`You often open ${apps.join(" and ")} in the morning. Want a “start my morning” command for that?`, YES_NO, opt([["yes", "Yes"], ["no", "No"]]), (id) => {
+      if (id === "yes") this.saveMacros([...this.ui.macros.filter((m) => m.phrase !== "start my morning"), { phrase: "start my morning", commands: apps.map((a) => `open ${a}`) }]);
+      const msg = id === "yes" ? "Done. Say “start my morning” any time." : "Okay, I won't ask again.";
+      this.set({ reply: msg });
+      this.say(msg);
+      void this.idle(true);
+    });
+    return true;
+  }
+
+  /** "Test with my voice": hears the next utterance, decides, and reports it without running anything. */
+  captureNext(): Promise<{ heard: string; ms: number; decision: Decision }> {
+    return new Promise((res) => {
+      this.capture = res;
+      void this.listen();
+    });
+  }
+
+  private captured(text: string) {
+    const done = this.capture;
+    this.capture = null;
+    const d = this.decide(text);
+    this.timings.mark("understood");
+    const t = this.timings.summary();
+    done?.({ heard: text, ms: (t.heardMs ?? 0) + (t.understoodMs ?? 0), decision: d });
+    void this.idle(false);
+  }
+
+  /** "This was wrong → it should have been …" from the mistake log. */
+  fixRun(id: number, shouldBe: string) {
+    this.store.update((b) => markWrong(b, id, shouldBe));
   }
 
   /** After a question went to the AI: wait for the answer (still listening) and read it. */
@@ -933,14 +1153,8 @@ export class VoiceController {
   // ---------- speaking ----------
 
   stopSpeaking() {
-    this.speakToken++;
-    window.speechSynthesis?.cancel();
-    this.audio?.pause();
-    this.audio = null;
-    this.speakingShort = false;
-    const end = this.speakEnd;
-    this.speakEnd = null;
-    end?.();
+    this.sp.stop();
+    this.speaking = false;
   }
 
   /** A short reply, not waited for: barge-in allowed. */
@@ -949,7 +1163,7 @@ export class VoiceController {
   }
 
   /** Says text with the chosen voice. Markdown and code are left out; resolves when done or stopped.
-   *  `long` (answers, pages) blocks listening (so a page read aloud is never taken as a command). */
+   *  Talking over it stops it (barge-in); its own voice never wakes it. */
   async speak(text: string, long = false): Promise<void> {
     let t = speakableText(text, long ? 4000 : 600);
     if (!t || this.engines.speaking === "off" || !this.prefs.enabled) return;
@@ -960,16 +1174,16 @@ export class VoiceController {
       this.pendingNotice = null;
     }
     this.stopSpeaking();
-    const my = this.speakToken;
-    this.speakingShort = !long;
+    const my = this.sp.token;
+    this.speaking = true;
     const prevPhase = this.ui.phase;
-    if (long) this.set({ phase: "speaking", status: "Speaking (Esc or the hotkey stops)" });
+    if (long) this.set({ phase: "speaking", status: "Speaking (talk, Esc or the hotkey stops)" });
     this.lastSpoken = { text: t, until: Number.POSITIVE_INFINITY };
     try {
       if (mode === "cloud") {
         try {
           const url = await invoke<string>("voice_speak", { text: t, service: this.engines.cloudVoice });
-          if (my === this.speakToken) await this.play(url, my);
+          if (my === this.sp.token) await this.sp.play(url, my);
           return;
         } catch (e) {
           this.set({ error: `Cloud voice failed, using this computer's voice: ${errorText(e)}` });
@@ -977,191 +1191,33 @@ export class VoiceController {
       }
       if (mode === "server") {
         try {
-          await this.speakServer(t, my);
+          await this.sp.server(t, my);
           this.fallback = { told: false };
           return;
         } catch (e) {
           this.set({ error: `The speech server failed, using another voice: ${errorText(e)}` });
-          // Said once: e.g. the clone server behind the British Assistant isn't running.
           if (!this.fallback.told) {
             this.fallback = { told: true };
-            t = `${mainVoiceLabel(this.prefs)} isn't answering, so ${this.env.naturalVoice ? this.quickName() : "this computer's voice"} speaks for now. ${t}`;
+            t = `${mainVoiceLabel(this.prefs)} isn't answering, so ${this.env.naturalVoice ? quickName(this) : "this computer's voice"} speaks for now. ${t}`;
           }
         }
       }
       if (mode === "natural" || mode === "server") {
         try {
-          await this.speakNatural(t, my);
+          await this.sp.natural(t, my);
           return;
         } catch (e) {
           if (mode === "natural") this.set({ error: `The natural voice failed, using this computer's voice: ${errorText(e)}` });
         }
       }
-      if (my === this.speakToken) await this.sayLocal(t, my);
+      if (my === this.sp.token) await this.sp.local(t, my);
     } finally {
-      if (my === this.speakToken) this.speakingShort = false;
+      if (my === this.sp.token) this.speaking = false;
       this.lastSpoken = { text: t, until: performance.now() + 2500 };
-      // Keep the microphone from hearing the end of our own voice.
-      if (long) this.guardUntil = performance.now() + 300;
+      this.echoUntil = performance.now() + 600;
       if (long && this.ui.phase === "speaking") this.set({ phase: prevPhase === "speaking" ? "working" : prevPhase, status: "" });
-      if (long && this.ui.phase === "working" && this.pending === null && this.slot === null) void this.idle(true);
+      if (long && this.ui.phase === "working" && this.pending === null && this.slot === null && this.askState === null) void this.idle(true);
     }
-  }
-
-  /** The main voice's servers in order: the gated clone API (streamed), then the older clone on 8091. */
-  private async speakServer(text: string, my: number) {
-    const chain = serverChain(this.prefs);
-    let last: unknown = new Error("No speech server answered.");
-    for (const [i, s] of chain.entries()) {
-      // The main server is known to be down: go straight to its fallback.
-      if (i === 0 && chain.length > 1 && this.env.mainServerUp === false) continue;
-      if (my !== this.speakToken) return;
-      try {
-        if (s.stream) await this.speakStream(text, my, s.url, s.voice);
-        else await this.speakPipelined(text, my, `server:${s.url}:${s.voice}`, (x) => invoke<string>("voice_speak_server", { url: s.url, voice: s.voice, text: x, speed: this.prefs.naturalSpeed }));
-        return;
-      } catch (e) {
-        last = e;
-      }
-    }
-    throw last;
-  }
-
-  /** Plays a streamed reply as it arrives. Fails only if no audio played at all (then the next voice tries). */
-  private speakStream(text: string, my: number, url: string, voice: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const ctx = new AudioContext();
-      let ws: WavStream | null = null;
-      let at = 0;
-      let started = false;
-      let pending = 0;
-      let finished = false;
-      let settled = false;
-      const end = (err?: unknown) => {
-        if (settled) return;
-        settled = true;
-        if (this.speakEnd === stop) this.speakEnd = null;
-        void ctx.close().catch(() => {});
-        if (err) reject(err);
-        else resolve();
-      };
-      const stop = () => end();
-      this.speakEnd = stop;
-      const play = (samples: Float32Array) => {
-        if (!ws || !samples.length || settled) return;
-        const buf = ctx.createBuffer(1, samples.length, ws.sampleRate);
-        buf.getChannelData(0).set(samples);
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        src.connect(ctx.destination);
-        const startAt = Math.max(ctx.currentTime + 0.03, at);
-        src.start(startAt);
-        at = startAt + buf.duration;
-        pending++;
-        started = true;
-        src.onended = () => {
-          pending--;
-          if (finished && pending === 0) end();
-        };
-      };
-      const ch = new Channel<{ kind: "start"; mime: string; gate?: string | null; attempts?: string | null } | { kind: "chunk"; b64: string }>();
-      ch.onmessage = (ev) => {
-        if (my !== this.speakToken || settled) return;
-        if (ev.kind === "start") {
-          ws = new WavStream({ rawPcm: /pcm|l16/i.test(ev.mime), sampleRate: 24000 });
-          if (ev.gate) console.debug(`[voice] gate ${ev.gate}, attempts ${ev.attempts ?? "?"}`);
-          return;
-        }
-        if (ws) play(ws.push(Uint8Array.from(atob(ev.b64), (c) => c.charCodeAt(0))));
-      };
-      invoke("voice_speak_stream", { url, voice, text, speed: this.prefs.naturalSpeed, onEvent: ch })
-        .then(async () => {
-          finished = true;
-          const w = ws as WavStream | null;
-          if (w?.state === "whole") {
-            // Not WAV or PCM (MP3…): play it whole.
-            const bytes = w.whole();
-            let bin = "";
-            for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-            void ctx.close().catch(() => {});
-            settled = true;
-            await this.play(`data:audio/mpeg;base64,${btoa(bin)}`, my);
-            return resolve();
-          }
-          if (!started) end(new Error("The speech server sent no audio."));
-          else if (pending === 0) end();
-        })
-        .catch((e) => {
-          finished = true;
-          if (!started) end(e);
-          else if (pending === 0) end();
-        });
-    });
-  }
-
-  /** Sentence by sentence: the first plays while the next is being made. Short common replies are cached. */
-  private speakNatural(text: string, my: number) {
-    const sid = this.quickSid();
-    return this.speakPipelined(text, my, `kokoro:${sid}:${this.prefs.naturalSpeed}`, (s) => invoke<string>("voice_tts_local", { text: s, sid, speed: this.prefs.naturalSpeed }));
-  }
-
-  private async speakPipelined(text: string, my: number, voiceKey: string, synth: (s: string) => Promise<string>) {
-    const parts = splitSentences(text);
-    const make = (s: string): Promise<string> => {
-      const key = `${voiceKey}|${s}`;
-      const hit = this.voiceCache.get(key);
-      if (hit) return Promise.resolve(hit);
-      return synth(s).then((url) => {
-        if (s.length <= 40) {
-          if (this.voiceCache.size > 60) this.voiceCache.delete(this.voiceCache.keys().next().value as string);
-          this.voiceCache.set(key, url);
-        }
-        return url;
-      });
-    };
-    let next = parts.length ? make(parts[0]) : null;
-    for (let i = 0; i < parts.length && next; i++) {
-      const url = await next;
-      next = i + 1 < parts.length ? make(parts[i + 1]) : null;
-      if (my !== this.speakToken) return;
-      await this.play(url, my);
-    }
-  }
-
-  /** Makes the common short replies once in the background, so they play at once later. */
-  private async warmVoice() {
-    this.warmed = true;
-    for (const s of WARM) {
-      const sid = this.quickSid();
-      const key = `kokoro:${sid}:${this.prefs.naturalSpeed}|${s}`;
-      if (this.voiceCache.has(key)) continue;
-      try {
-        this.voiceCache.set(key, await invoke<string>("voice_tts_local", { text: s, sid, speed: this.prefs.naturalSpeed }));
-      } catch {
-        return;
-      }
-    }
-  }
-
-  private play(url: string, my: number): Promise<void> {
-    return new Promise((res) => {
-      if (my !== this.speakToken) return res();
-      const a = new Audio(url);
-      this.audio = a;
-      this.speakEnd = res;
-      a.onended = a.onerror = () => { if (this.speakEnd === res) this.speakEnd = null; res(); };
-      void a.play().catch(() => res());
-    });
-  }
-
-  private sayLocal(t: string, my: number): Promise<void> {
-    return new Promise((res) => {
-      if (!window.speechSynthesis || my !== this.speakToken) return res();
-      const u = new SpeechSynthesisUtterance(t);
-      this.speakEnd = res;
-      u.onend = u.onerror = () => { if (this.speakEnd === res) this.speakEnd = null; res(); };
-      window.speechSynthesis.speak(u);
-    });
   }
 }
 

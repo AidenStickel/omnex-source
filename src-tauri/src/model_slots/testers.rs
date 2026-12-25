@@ -202,6 +202,14 @@ impl RealTester {
     }
 
     async fn hear(&self, m: &Model, wav: Vec<u8>) -> Result<String, String> {
+        if m.runtime == "sherpa-onnx" && m.reference.contains("parakeet") {
+            // Voice control 3's recognizer: the Parakeet server it runs on this PC (started on demand).
+            if !crate::installs::port_open(crate::voice3::hearing::PARAKEET_PORT).await {
+                crate::voice3::hearing::ensure(&self.app).await;
+            }
+            let (rate, samples) = crate::voice3::hearing::wav_to_f32(&wav)?;
+            return crate::voice3::hearing::parakeet(crate::voice3::hearing::PARAKEET_PORT, rate, &samples).await.map(|r| r.0);
+        }
         if m.runtime != "whisper.cpp" {
             return Err("untested".into());
         }
@@ -269,7 +277,8 @@ impl Tester for RealTester {
                 }
             }
             Slot::Hearing | Slot::LiveWords | Slot::Wake => {
-                if m.runtime != "whisper.cpp" {
+                let parakeet = m.runtime == "sherpa-onnx" && m.reference.contains("parakeet") && slot != Slot::Wake;
+                if m.runtime != "whisper.cpp" && !parakeet {
                     return TestResult::untested("This model runs in voice control's new recognizer; it is tested there once that is installed.", &m.id);
                 }
                 let cases: Vec<(String, bool)> = if slot == Slot::Wake {
@@ -294,7 +303,7 @@ impl Tester for RealTester {
                         break;
                     }
                 }
-                r.notes.push("Tested through the running whisper speech server.".into());
+                r.notes.push(if parakeet { "Tested through voice control's Parakeet recognizer.".into() } else { "Tested through the running whisper speech server.".into() });
             }
         }
         r

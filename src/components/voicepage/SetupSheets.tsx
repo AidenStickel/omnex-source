@@ -7,7 +7,7 @@ import { VOICE_UPDATE_COMMANDS, type LearnedCommand, type LearnedStore } from ".
 import type { Macro } from "../../lib/voice/smart";
 import { askFirstActions } from "../../lib/voicePage";
 import { VoiceControlSettings } from "../VoiceControlSettings";
-import { Coming, READY } from "./adapters";
+import { Coming, READY, VoiceControl3 } from "./adapters";
 
 const CustomCommandEditor = lazy(() => import("../voice/CustomCommandEditor").then((m) => ({ default: m.CustomCommandEditor })));
 
@@ -52,6 +52,7 @@ export function ListeningSheet() {
         {!READY.voiceControl3 && <Coming title="Wake word sensitivity and noise cleanup" from="voiceControl3" />}
         {!READY.voiceControl3 && <Coming title="Learn my voice" from="voiceControl3">Read a few lines so Omnex hears you better.</Coming>}
         {!READY.voiceControl3 && <Coming title="Talk over replies and feedback sounds" from="voiceControl3">Barge-in, follow-up window length and the listening sounds.</Coming>}
+        {READY.voiceControl3 && <VoiceControl3 parts={["hearing", "record"]} />}
       </div>
     </div>
   );
@@ -85,6 +86,7 @@ export function SettingsSheet() {
           </ul>
         </div>
         {!READY.voiceControl3 && <Coming title="Your own ask-first list" from="voiceControl3">Add or remove actions that ask first.</Coming>}
+        {READY.voiceControl3 && <VoiceControl3 parts={["ask"]} />}
       </div>
       <div className="vp-stack">
         <VoiceControlSettings parts={["privacy"]} />

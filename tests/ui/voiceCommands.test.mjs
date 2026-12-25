@@ -27,7 +27,8 @@ test("every example in the catalog is understood without AI", () => {
 });
 
 test("every action in the catalog has a handler in the registry", () => {
-  const src = fs.readFileSync(new URL("../../src/lib/voice/registry.ts", import.meta.url), "utf8");
+  // Voice control 3's actions run in v3/handlers3.ts (registered into the registry's EXTRA table).
+  const src = ["registry.ts", "v3/handlers3.ts"].map((f) => fs.readFileSync(new URL(`../../src/lib/voice/${f}`, import.meta.url), "utf8")).join("\n");
   for (const a of ACTIONS) assert.match(src, new RegExp(`\\basync ${a.id}\\(`), a.id);
 });
 

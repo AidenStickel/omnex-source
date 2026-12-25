@@ -1,0 +1,199 @@
+// Voice control: the low-level voices, moved out of controller.ts (Voice control 3) so the controller keeps to
+// deciding and listening. The gated clone API (streamed), the older clone servers, Kokoro sentence by sentence
+// with a cache of short replies, and the system voice. Each call checks `token`: stop() cuts everything off.
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { splitSentences } from "../text";
+import { serverChain } from "../library";
+import { WavStream } from "../wavStream";
+import type { EngineEnv, VoicePrefs } from "../engines";
+
+export const WARM = ["Done.", "Okay.", "Cancelled. Nothing was done.", "Opened Notes.", "Opened Settings.", "Noted.", "Asking.", "Sorry, say that again?", "Still thinking…", "I don't have that command.", "Did you mean"];
+
+export interface SpeakerCfg { prefs: VoicePrefs; env: EngineEnv; quickSid: number }
+
+export class SpeakerCore {
+  token = 0;
+  private end: (() => void) | null = null;
+  private audio: HTMLAudioElement | null = null;
+  private cache = new Map<string, string>();
+  warmed = false;
+  private cfg: () => SpeakerCfg;
+  constructor(cfg: () => SpeakerCfg) {
+    this.cfg = cfg;
+  }
+
+  /** Cuts off whatever is playing; the promise of the cut-off speech resolves. */
+  stop() {
+    this.token++;
+    if (typeof window !== "undefined") window.speechSynthesis?.cancel();
+    this.audio?.pause();
+    this.audio = null;
+    const end = this.end;
+    this.end = null;
+    end?.();
+  }
+
+  /** The main voice's servers in order: the gated clone API (streamed), then the older clone on 8091. */
+  async server(text: string, my: number) {
+    const { prefs, env } = this.cfg();
+    const chain = serverChain(prefs);
+    let last: unknown = new Error("No speech server answered.");
+    for (const [i, s] of chain.entries()) {
+      // The main server is known to be down: go straight to its fallback.
+      if (i === 0 && chain.length > 1 && env.mainServerUp === false) continue;
+      if (my !== this.token) return;
+      try {
+        if (s.stream) await this.stream(text, my, s.url, s.voice);
+        else await this.pipelined(text, my, `server:${s.url}:${s.voice}`, (x) => invoke<string>("voice_speak_server", { url: s.url, voice: s.voice, text: x, speed: prefs.naturalSpeed }));
+        return;
+      } catch (e) {
+        last = e;
+      }
+    }
+    throw last;
+  }
+
+  /** Plays a streamed reply as it arrives. Fails only if no audio played at all (then the next voice tries). */
+  private stream(text: string, my: number, url: string, voice: string): Promise<void> {
+    const speed = this.cfg().prefs.naturalSpeed;
+    return new Promise((resolve, reject) => {
+      const ctx = new AudioContext();
+      let ws: WavStream | null = null;
+      let at = 0;
+      let started = false;
+      let pending = 0;
+      let finished = false;
+      let settled = false;
+      const end = (err?: unknown) => {
+        if (settled) return;
+        settled = true;
+        if (this.end === stop) this.end = null;
+        void ctx.close().catch(() => {});
+        if (err) reject(err);
+        else resolve();
+      };
+      const stop = () => end();
+      this.end = stop;
+      const play = (samples: Float32Array) => {
+        if (!ws || !samples.length || settled) return;
+        const buf = ctx.createBuffer(1, samples.length, ws.sampleRate);
+        buf.getChannelData(0).set(samples);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        const startAt = Math.max(ctx.currentTime + 0.03, at);
+        src.start(startAt);
+        at = startAt + buf.duration;
+        pending++;
+        started = true;
+        src.onended = () => {
+          pending--;
+          if (finished && pending === 0) end();
+        };
+      };
+      const ch = new Channel<{ kind: "start"; mime: string; gate?: string | null; attempts?: string | null } | { kind: "chunk"; b64: string }>();
+      ch.onmessage = (ev) => {
+        if (my !== this.token || settled) return;
+        if (ev.kind === "start") {
+          ws = new WavStream({ rawPcm: /pcm|l16/i.test(ev.mime), sampleRate: 24000 });
+          if (ev.gate) console.debug(`[voice] gate ${ev.gate}, attempts ${ev.attempts ?? "?"}`);
+          return;
+        }
+        if (ws) play(ws.push(Uint8Array.from(atob(ev.b64), (c) => c.charCodeAt(0))));
+      };
+      invoke("voice_speak_stream", { url, voice, text, speed, onEvent: ch })
+        .then(async () => {
+          finished = true;
+          const w = ws as WavStream | null;
+          if (w?.state === "whole") {
+            // Not WAV or PCM (MP3…): play it whole.
+            const bytes = w.whole();
+            let bin = "";
+            for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+            void ctx.close().catch(() => {});
+            settled = true;
+            await this.play(`data:audio/mpeg;base64,${btoa(bin)}`, my);
+            return resolve();
+          }
+          if (!started) end(new Error("The speech server sent no audio."));
+          else if (pending === 0) end();
+        })
+        .catch((e) => {
+          finished = true;
+          if (!started) end(e);
+          else if (pending === 0) end();
+        });
+    });
+  }
+
+  /** Sentence by sentence with Kokoro: the first plays while the next is being made. */
+  natural(text: string, my: number) {
+    const { prefs, quickSid } = this.cfg();
+    return this.pipelined(text, my, `kokoro:${quickSid}:${prefs.naturalSpeed}`, (s) => invoke<string>("voice_tts_local", { text: s, sid: quickSid, speed: prefs.naturalSpeed }));
+  }
+
+  private async pipelined(text: string, my: number, voiceKey: string, synth: (s: string) => Promise<string>) {
+    const parts = splitSentences(text);
+    const make = (s: string): Promise<string> => {
+      const key = `${voiceKey}|${s}`;
+      const hit = this.cache.get(key);
+      if (hit) return Promise.resolve(hit);
+      return synth(s).then((url) => {
+        if (s.length <= 40) {
+          if (this.cache.size > 60) this.cache.delete(this.cache.keys().next().value as string);
+          this.cache.set(key, url);
+        }
+        return url;
+      });
+    };
+    let next = parts.length ? make(parts[0]) : null;
+    for (let i = 0; i < parts.length && next; i++) {
+      const url = await next;
+      next = i + 1 < parts.length ? make(parts[i + 1]) : null;
+      if (my !== this.token) return;
+      await this.play(url, my);
+    }
+  }
+
+  /** Makes the common short replies once in the background, so they play at once later (instant replies). */
+  async warm() {
+    this.warmed = true;
+    for (const s of WARM) {
+      const { prefs, quickSid } = this.cfg();
+      const key = `kokoro:${quickSid}:${prefs.naturalSpeed}|${s}`;
+      if (this.cache.has(key)) continue;
+      try {
+        this.cache.set(key, await invoke<string>("voice_tts_local", { text: s, sid: quickSid, speed: prefs.naturalSpeed }));
+      } catch {
+        return;
+      }
+    }
+  }
+
+  play(url: string, my: number): Promise<void> {
+    return new Promise((res) => {
+      if (my !== this.token) return res();
+      const a = new Audio(url);
+      this.audio = a;
+      this.end = res;
+      a.onended = a.onerror = () => {
+        if (this.end === res) this.end = null;
+        res();
+      };
+      void a.play().catch(() => res());
+    });
+  }
+
+  local(t: string, my: number): Promise<void> {
+    return new Promise((res) => {
+      if (typeof window === "undefined" || !window.speechSynthesis || my !== this.token) return res();
+      const u = new SpeechSynthesisUtterance(t);
+      this.end = res;
+      u.onend = u.onerror = () => {
+        if (this.end === res) this.end = null;
+        res();
+      };
+      window.speechSynthesis.speak(u);
+    });
+  }
+}

@@ -329,6 +329,8 @@ pub(crate) fn download_url(id: &str) -> Option<&'static str> {
         "voice-runtime" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4",
         "voice-kokoro" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
         "voice-kokoro-small" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
+        "voice-asr-parakeet" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models",
+        "voice-asr-live" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/asr-models",
         "whisper-cpp" => "https://github.com/ggml-org/whisper.cpp/releases/tag/b5907",
         "whisper-base-en" => "https://huggingface.co/ggerganov/whisper.cpp",
         "llama-cpp" => "https://github.com/ggml-org/llama.cpp/releases/tag/b13707",

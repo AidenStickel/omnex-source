@@ -148,6 +148,7 @@ export const ACTIONS: ActionDef[] = [
   ...group("Computer: sound, files and system", [
     { id: "volume", describe: "Turn the sound up or down, mute or unmute, or set it to a percent.", params: [choice("op", VOLUME_OPS, "what to do"), text("level", "0 to 100 for set", false)], risk: "safe", pc: true, examples: ["volume up", "mute", "set the volume to 40 percent"] },
     { id: "media", describe: "Play, pause, next or previous track (media keys).", params: [choice("op", MEDIA_OPS, "what to do")], risk: "safe", pc: true, examples: ["pause the music", "next song"] },
+    { id: "play_media", describe: "Play music or a video by name: Spotify search when Spotify is installed, else YouTube.", params: [text("query", "what to play"), choice("app", ["spotify", "youtube"], "where", false)], risk: "safe", pc: true, examples: ["play lo-fi on spotify"] },
     { id: "open_folder", describe: "Open a folder: desktop, documents, downloads, pictures, music, videos, or a folder by name inside those or your granted folders.", params: [text("place", "known place or folder name")], risk: "safe", pc: true, examples: ["open my downloads"] },
     { id: "open_file", describe: "Open a document by name from your usual folders (programs and scripts are never opened).", params: [text("name", "file name")], risk: "safe", pc: true, examples: ["open the file notes.txt"] },
     { id: "create_folder", describe: "Create a folder on the desktop or in documents, downloads, pictures, music or videos.", params: [text("name", "new folder name"), choice("place", ["desktop", "documents", "downloads", "pictures", "music", "videos"], "where", false)], risk: "safe", pc: true, examples: ["create a folder called ideas on the desktop"] },
@@ -159,6 +160,14 @@ export const ACTIONS: ActionDef[] = [
 
 const BY_ID = new Map(ACTIONS.map((a) => [a.id, a]));
 export const actionDef = (id: string) => BY_ID.get(id);
+/** Voice control 3's extra actions (v3/actions3.ts): their rules run first, their words describe them. */
+const EXTRA_RULES: ((n: string, s: string) => Step | null)[] = [];
+const EXTRA_DESCRIBE: ((st: Step) => string | null)[] = [];
+export function addActions(defs: ActionDef[], rules: ((n: string, s: string) => Step | null)[], describe: (st: Step) => string | null) {
+  for (const d of defs) if (!BY_ID.has(d.id)) (ACTIONS.push(d), BY_ID.set(d.id, d));
+  EXTRA_RULES.push(...rules);
+  EXTRA_DESCRIBE.push(describe);
+}
 
 // ---------- pages ----------
 
@@ -416,6 +425,7 @@ const RULES: Rule[] = [
   on(/^((set|change)( the)? (volume|sound)|volume)$/, () => ask("volume", "level", "To what percent?", { op: "set" })),
   on(/^(play|resume)( (the )?(music|song|video|media|it|track))?$/, () => step("media", { op: "play" })),
   on(/^(pause|stop)( (the )?(music|song|video|media|it|track|playback))$|^pause$/, () => step("media", { op: "pause" })),
+  on(/^play (?:some |me some |me )?(?!(?:the )?(?:music|song|video|media|it|track)$)(.+?)(?: (?:on|in|with|using) (spotify|youtube))?$/, (m) => step("play_media", m[2] ? { query: m[1], app: m[2] } : { query: m[1] })),
   on(/^((next|skip)( (the )?(song|track|video))?|(play )?(the )?next (song|track|video)|skip (this|the) (song|track|video))$/, () => step("media", { op: "next" })),
   on(/^((previous|prev|last)( (song|track|video))|(play )?(the )?previous (song|track|video)|go back a (song|track))$|^previous$/, () => step("media", { op: "previous" })),
   // ---- browser ----
@@ -508,6 +518,10 @@ const RULES: Rule[] = [
 export function matchCommand(said: string): Step | null {
   const { n, s } = forms(said);
   if (!n) return null;
+  for (const r of EXTRA_RULES) {
+    const out = r(n, s);
+    if (out) return out;
+  }
   const cat = matchCatalog(n, s);
   if (cat) return cat;
   for (const r of RULES) {
@@ -553,7 +567,9 @@ export function needsConfirm(st: Step): boolean {
   if (def.risk === "confirm") return true;
   if (def.risk === "safe") return false;
   if (st.action === "set_offline") return st.args.on !== true;
-  if (st.action === "window") return st.args.op === "close";
+  // Voice control 3 (owner): closing saved windows is a normal command; the close flow asks only when several
+  // windows are open or one has unsaved work (v3/closeFlow.ts).
+  if (st.action === "window") return false;
   if (st.action === "type_text") return st.meta?.external === true;
   if (st.action === "app_command") return st.args.name === "send_files_to_phone";
   if (st.action === "press" || st.action === "ui_press") {
@@ -673,6 +689,7 @@ export function describeStep(st: Step): string {
     case "window": return `${cap(String(a.op))} ${a.name ? qt(a.name) : "the active window"}`;
     case "show_desktop": return "Show the desktop (minimize all windows)";
     case "volume": return a.op === "set" ? `Set the volume to ${a.level}%` : a.op === "mute" ? "Mute or unmute the sound" : `Turn the volume ${a.op}`;
+    case "play_media": return `Play ${qt(a.query)}${a.app ? ` on ${cap(String(a.app))}` : ""}`;
     case "media": return ({ play: "Play", pause: "Pause", next: "Next track", previous: "Previous track" } as Record<string, string>)[String(a.op)] ?? "Media key";
     case "open_folder": return `Open the folder ${qt(a.place)}`;
     case "open_file": return `Open the file ${qt(a.name)}`;
@@ -683,7 +700,7 @@ export function describeStep(st: Step): string {
     case "power": return ({ lock: "Lock the computer", sleep: "Put the computer to sleep", restart: "Restart the computer", shutdown: "Shut down the computer" } as Record<string, string>)[String(a.op)] ?? "Power";
     case "voice_studio": return describeStudio(a);
     case "model_slots": return describeModelStep(a);
-    default: return `Unknown action ${st.action}`;
+    default: return EXTRA_DESCRIBE.map((f) => f(st)).find(Boolean) ?? `Unknown action ${st.action}`;
   }
 }
 

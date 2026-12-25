@@ -332,6 +332,24 @@ const CATALOG: InstallInfo[] = [
     steps: ["Get the sherpa-onnx runtime first.", "Click Get and choose the same folder."],
     page: { id: "voicecontrol", label: "Voice page" },
   },
+  // Voice control 3's hearing, measured on the owner's PC (2026-12-24): Parakeet 154 ms and 88.5% of clean
+  // commands right, against whisper base.en's 494 ms and 78.8%. Official sherpa-onnx releases, SHA-256 checked.
+  {
+    id: "voice-asr-parakeet", name: "Fast hearing: Parakeet speech model", icon: "voice", level: "optional", category: "voice", kind: "model", forTool: "voice-runtime", recommendedRank: 33, free: true, openSource: true, needsAccount: false, costsMoney: false, platforms: ["windows", "mac"], sizeBytes: 482_424_266, license: "CC-BY-4.0",
+    tagline: "Hears voice commands 3× faster and more accurately than whisper base.en, on this PC.",
+    about: "NVIDIA Parakeet TDT 0.6B v2 (int8), packaged for sherpa-onnx. Voice control starts it by itself and teaches it your app and project names. About 480 MB to download.",
+    unlocks: ["Built-in commands run in under half a second", "Your names (Omnex, RovePlay…) heard right"],
+    steps: ["Get the sherpa-onnx runtime first.", "Click Get and choose the same folder.", "Voice control starts it on its own (port 8083, this PC only)."],
+    page: { id: "settings", label: "Voice control settings" },
+  },
+  {
+    id: "voice-asr-live", name: "Live words: Nemotron streaming speech model", icon: "voice", level: "optional", category: "voice", kind: "model", forTool: "voice-runtime", recommendedRank: 34, free: true, openSource: true, needsAccount: false, costsMoney: false, platforms: ["windows", "mac"], sizeBytes: 463_945_198, license: "NVIDIA Open Model License",
+    tagline: "Shows your words while you speak and lets commands run the moment you stop.",
+    about: "NVIDIA Nemotron speech streaming 0.6B (160 ms, int8), packaged for sherpa-onnx. About 460 MB to download.",
+    unlocks: ["Live words under the microphone", "Commands end sooner when they're already complete"],
+    steps: ["Get the sherpa-onnx runtime first.", "Click Get and choose the same folder."],
+    page: { id: "settings", label: "Voice control settings" },
+  },
 
   // ---- Local voice generation: what the owner uses (owner, 2026-12-24). Omnex downloads these from the
   // fixed official URLs in src-tauri/src/installs/downloads.rs, checks size and SHA-256, then unpacks or

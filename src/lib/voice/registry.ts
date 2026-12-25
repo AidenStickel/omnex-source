@@ -196,7 +196,9 @@ interface NoteRow { id: string; title: string; body: string; updatedAt: number; 
 interface PlanWindow { label: string; percent: number; resetsAt: number | null }
 interface PlanUsage { providerId: string; label: string; windows: PlanWindow[] }
 
-type Handler = (args: Step["args"], ctx: RunCtx, st: Step) => Promise<RunResult>;
+export type Handler = (args: Step["args"], ctx: RunCtx, st: Step) => Promise<RunResult>;
+/** Voice control 3 adds its actions here (v3/handlers.ts). */
+export const EXTRA: Record<string, Handler> = {};
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const time = (ms: number) => new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
@@ -595,12 +597,12 @@ const HANDLERS: Record<string, Handler> = {
 };
 
 export function hasHandler(action: string): boolean {
-  return action in HANDLERS;
+  return action in HANDLERS || action in EXTRA;
 }
 
 /** Runs one checked step. Errors come back as a reply, so one failed step never breaks voice control. */
 export async function runStep(st: Step, ctx: RunCtx): Promise<RunResult> {
-  const h = HANDLERS[st.action];
+  const h = EXTRA[st.action] ?? HANDLERS[st.action];
   if (!h) return { say: `Omnex doesn't know how to ${st.action}.` };
   try {
     return await h(st.args, ctx, st);

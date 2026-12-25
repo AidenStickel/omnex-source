@@ -5,7 +5,7 @@ import type { VoiceUi } from "../../lib/voice/controller";
 import { VOICE_LISTEN } from "../../lib/voice/events";
 import type { Macro } from "../../lib/voice/smart";
 import { parseTimes } from "../../lib/voicePage";
-import { Coming, READY } from "./adapters";
+import { Coming, READY, VoiceControl3 } from "./adapters";
 
 export function MemorySheet(props: { macros: Macro[] }) {
   return (
@@ -25,6 +25,7 @@ export function MemorySheet(props: { macros: Macro[] }) {
       <div className="vp-stack">
         {!READY.voiceControl3 && <Coming title="Facts and favorites" from="voiceControl3">Things you tell Omnex to remember (“my main project is RovePlay”) and your usual app for each kind of thing.</Coming>}
         {!READY.voiceControl3 && <Coming title="Corrections" from="voiceControl3">When Omnex hears a word wrong and you fix it, it remembers the fix.</Coming>}
+        {READY.voiceControl3 && <VoiceControl3 parts={["learned"]} />}
       </div>
     </div>
   );
@@ -63,6 +64,7 @@ export function ActivitySheet(props: { ui: VoiceUi; onUndo?: (id: number) => voi
         {!READY.voiceControl3 && <Coming title="History" from="voiceControl3">Every command with what was heard, what Omnex did and how long it took.</Coming>}
         {!READY.voiceControl3 && <Coming title="Mistake log" from="voiceControl3">Commands that failed or were misheard, with a Teach button.</Coming>}
         {!READY.voiceControl3 && <Coming title="Speed and accuracy" from="voiceControl3">The last 7 days: fastest, slowest and how often Omnex got it right.</Coming>}
+        {READY.voiceControl3 && <VoiceControl3 parts={["history", "speed"]} />}
       </div>
     </div>
   );
@@ -76,6 +78,7 @@ export function TestSheet(props: { enabled: boolean }) {
           Read a short list of commands in your own voice; Omnex scores how well it heard and understood each one and suggests fixes.
         </Coming>
       )}
+      {READY.voiceControl3 && <VoiceControl3 parts={["test"]} />}
       <div className="card">
         <h4>Try one command now</h4>
         <p className="muted small">Speak one command and watch the voice panel show what was heard and how long each step took.</p>

@@ -79,6 +79,29 @@ pub const BUNDLES: &[Bundle] = &[
             size: 132_353_410,
         },
     },
+    // Voice control 3's hearing (src/voice3/hearing.rs): measured and picked on the owner's PC on 2026-12-24.
+    Bundle {
+        id: "voice-asr-parakeet",
+        folder: "models",
+        size_mb: 1300,
+        file: BundleFile {
+            name: "sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
+            url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2",
+            sha256: "624433efdbb37737d72289eb1fe3e192c0adbb7b4a66dab2df99025bd96f887a",
+            size: 482_424_266,
+        },
+    },
+    Bundle {
+        id: "voice-asr-live",
+        folder: "models",
+        size_mb: 1200,
+        file: BundleFile {
+            name: "sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25.tar.bz2",
+            url: "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemotron-speech-streaming-en-0.6b-160ms-int8-2026-04-25.tar.bz2",
+            sha256: "0ae73a41cd51599dc7cac9ac083d9d35de53d762ca45923505fde47a3751814b",
+            size: 463_945_198,
+        },
+    },
 ];
 
 pub fn bundle(id: &str) -> Option<&'static Bundle> {
@@ -632,7 +655,8 @@ pub fn installed(db: &Db) -> Vec<(&'static str, Option<String>)> {
     let st = find(db, None);
     let kokoro = st.models.iter().find(|m| m.kind == "kokoro" && !m.name.contains("int8")).map(|m| m.dir.clone());
     let small = st.models.iter().find(|m| m.kind == "kokoro" && m.name.contains("int8")).map(|m| m.dir.clone());
-    vec![("voice-runtime", st.exe.clone()), ("voice-kokoro", kokoro), ("voice-kokoro-small", small)]
+    let asr = |mark: &str| crate::voice3::hearing::find_model(&roots(db, None), mark).map(|p| p.display().to_string());
+    vec![("voice-runtime", st.exe.clone()), ("voice-kokoro", kokoro), ("voice-kokoro-small", small), ("voice-asr-parakeet", asr("parakeet-tdt-0.6b")), ("voice-asr-live", asr("nemotron-speech-streaming"))]
 }
 
 #[cfg(test)]

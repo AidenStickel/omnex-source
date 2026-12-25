@@ -402,7 +402,8 @@ pub(crate) fn natural_in(roots: &[PathBuf]) -> Vec<(&'static str, Option<String>
         kokoro = kokoro.or_else(|| st.models.iter().find(|m| m.kind == "kokoro" && !m.name.contains("int8")).map(|m| m.dir.clone()));
         small = small.or_else(|| st.models.iter().find(|m| m.kind == "kokoro" && m.name.contains("int8")).map(|m| m.dir.clone()));
     }
-    vec![("voice-runtime", exe), ("voice-kokoro", kokoro), ("voice-kokoro-small", small)]
+    let asr = |mark: &str| crate::voice3::hearing::find_model(roots, mark).map(|p| p.display().to_string());
+    vec![("voice-runtime", exe), ("voice-kokoro", kokoro), ("voice-kokoro-small", small), ("voice-asr-parakeet", asr("parakeet-tdt-0.6b")), ("voice-asr-live", asr("nemotron-speech-streaming"))]
 }
 
 fn setting(db: &Db, key: &str) -> Option<String> {

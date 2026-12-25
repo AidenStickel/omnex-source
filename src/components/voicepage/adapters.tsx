@@ -5,7 +5,7 @@
 //   "Custom commands" (landed): commands made for this computer live in their own table (yours, Omnex's
 //                      and the scan's), the scan's review is kept until answered, the editor and the
 //                      self-creating settings are its own components (components/voice/).
-import type { ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { VOICE_PREFS_CHANGED } from "../../lib/voice/engines";
 import { askYes } from "../../lib/ask";
 import { isRisky } from "../../lib/voice/custom";
@@ -14,7 +14,23 @@ import { discardPending, getPending, loadLearned, putPending, saveLearned, setLe
 import type { Suggestion } from "../../lib/voicePage";
 
 /** Which builds have landed in this copy of Omnex. */
-export const READY = { voiceControl3: false, customCommands: true };
+export const READY = { voiceControl3: true, customCommands: true };
+
+// ---------- Voice control 3 (landed): its sections, loaded only when a sheet shows them ----------
+
+const Smarts = lazy(() => import("../voice/VoiceSmarts"));
+export type { SmartsPart } from "../voice/VoiceSmarts";
+
+/** Speech model, wake sensitivity, mic setup ("hearing"), the scorecard ("speed"), the 2-minute test ("test"),
+ *  Record my voice ("record"), the ask-first list ("ask"), the mistake log ("history"), facts, favorites and
+ *  corrections ("learned"). */
+export function VoiceControl3(props: { parts: import("../voice/VoiceSmarts").SmartsPart[] }) {
+  return (
+    <Suspense fallback={null}>
+      <Smarts parts={props.parts} />
+    </Suspense>
+  );
+}
 
 const FROM: Record<keyof typeof READY, string> = { voiceControl3: "Voice control 3", customCommands: "custom commands" };
 
