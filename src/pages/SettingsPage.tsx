@@ -763,6 +763,12 @@ export function SettingsPage(props: {
           Advanced mode: show every page (like Developer), more detail and diagnostics
         </label>
         <p className="muted small">Off: a simpler, more compact Omnex with the essentials. Applies to this computer only. Shortcut: Ctrl+Shift+A.</p>
+        {/* N199: the new menu runs next to the classic one for one release. */}
+        <label className="row toggle">
+          <input type="checkbox" checked={settings.navPlaces} onChange={(e) => void set("navPlaces", e.target.checked)} />
+          Seven places: group every page into Home, Chat, Build, Know, Browse, My AI and Settings
+        </label>
+        <p className="muted small">Click a place, then a page. Every page keeps working, and Ctrl+K finds any page, chat or command. Off: the classic menu. Arrange menu applies to the classic menu only.</p>
       </div>
       <AutonomyCard />
       <VoiceControlSettings />

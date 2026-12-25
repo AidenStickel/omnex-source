@@ -327,6 +327,13 @@ export const TOUR: TourStep[] = [
     target: '[aria-label="Advanced mode"]',
   },
   {
+    // N199: the new menu (behind a setting for one release) and the search box that reaches everything.
+    id: "places",
+    title: "Seven places, one search",
+    body: "Settings → General → Seven places groups every page into Home, Chat, Build, Know, Browse, My AI and Settings: click a place, then a page. Press Ctrl+K anytime to search every page, chat and command.",
+    page: "settings",
+  },
+  {
     id: "offline",
     title: "Emergency offline switch",
     body: "One click blocks every cloud request: only local models and this computer work until you switch it back.",

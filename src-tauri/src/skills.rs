@@ -830,6 +830,31 @@ pub fn skills_installed() -> AppResult<Vec<Value>> {
     Ok(out)
 }
 
+/// N192: skills you installed through Omnex whose files haven't changed since (so their text is the text you
+/// saw): (name, SKILL.md). One per name, sorted.
+pub(crate) fn owner_skills() -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for t in TARGETS {
+        let Ok(root) = target_dir(t) else { continue };
+        let Ok(rd) = std::fs::read_dir(&root) else { continue };
+        for e in rd.flatten() {
+            let d = e.path();
+            let name = e.file_name().to_string_lossy().to_string();
+            if name.starts_with('.') || out.iter().any(|(n, _)| *n == name) {
+                continue;
+            }
+            let Some(marker) = marker_of(&d) else { continue };
+            if !guard::check_folder(&d, &marker).clean() {
+                continue;
+            }
+            let Ok(raw) = std::fs::read(d.join("SKILL.md")) else { continue };
+            out.push((name, String::from_utf8_lossy(&raw[..raw.len().min(256 * 1024)]).to_string()));
+        }
+    }
+    out.sort();
+    out
+}
+
 /// Opens a skillsmp.com or GitHub page in the system browser.
 #[tauri::command]
 pub fn skill_open(app: tauri::AppHandle, url: String) -> AppResult<()> {

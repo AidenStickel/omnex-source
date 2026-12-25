@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { codeCall, type Environment, type Host, type Session } from "../../lib/code";
 import { MAX_TRIES, proofLabel } from "../../lib/proof";
+import { CRITICS, criticsAllowed } from "../../lib/kits";
 import { errorText } from "../../lib/api";
 import { Ico } from "./Ico";
 
@@ -54,6 +55,8 @@ export function ProofCard(props: { session: Session; env: Environment; host: Hos
         {approved && !agentBusy && p?.state !== "running" && s.worktree && <button className="cx-btn cx-sm" disabled={busyCall} onClick={() => void call({ type: "checkNow", id: s.id }).catch(() => {})}>Check again</button>}
         {cmd && !approved && local && <button className="cx-btn cx-sm cx-pri" disabled={busyCall} onClick={() => void call({ type: "checkAllow", envId: props.env.id }).catch(() => {})} title="Runs this command in the session's worktree after the agent stops">Allow this check</button>}
         {local && <button className="cx-btn cx-sm" onClick={() => setEdit(cmd ?? info?.suggested ?? "")}>{cmd ? "Change" : "Set a check"}</button>}
+        {/* N198: critics run only after the check passes; each reviews and changes nothing. */}
+        {criticsAllowed(p?.state) && !agentBusy && CRITICS.map((c) => <button key={c.id} className="cx-btn cx-sm" disabled={busyCall} title={`Ask the agent to review this session as the ${c.name} critic. It changes nothing.`} onClick={() => void call({ type: "critic", id: s.id, critic: c.id }).catch(() => {})}>{c.name}</button>)}
       </div>
       {edit !== null && (
         <div className="cx-pad cx-cmds">

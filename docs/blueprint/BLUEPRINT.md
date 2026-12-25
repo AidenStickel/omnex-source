@@ -1697,8 +1697,8 @@ Tick each box in the `.md` file when Done when is true.
 
 - [ ] 17. **N190** Improve page (L, RULES in patch 0002)
 - [ ] 18. **N191** Improve: settings track (M, SPEC)
-- [ ] 19. **N192** Improve: knowledge track (M, SPEC)
-- [ ] 20. **N193** Improve: Omnex code track (L, SPEC)
+- [x] 19. **N192** Improve: knowledge track (M, SPEC)
+- [x] 20. **N193** Improve: Omnex code track (L, SPEC)
 - [x] 21. **N208** Build itself (Omnex Next) (L, IDEA FINDER in kit)
 - [ ] 22. **N194** Improve: model training track (L, SPEC, LAST)
 
@@ -1707,11 +1707,11 @@ Tick each box in the `.md` file when Done when is true.
 - [x] 23. **N195** Search everything you own (M, SPEC)
 - [x] 24. **N196** Skills manager 2 (M, SPEC)
 - [ ] 25. **N197** Setup wizard (M, SPEC)
-- [ ] 26. **N198** Tool kits and critics (M, SPEC)
+- [x] 26. **N198** Tool kits and critics (M, SPEC)
 
 **Release 6.1: Solid and simple**
 
-- [ ] 27. **N199** Seven places (L, SPEC)
+- [x] 27. **N199** Seven places (L, SPEC)
 - [ ] 28. **N200** Smaller files, safer contracts (L, SPEC)
 - [x] 29. **N201** Checks on every change (S, SPEC)
 - [x] 30. **N202** Speed budgets (S, SPEC)

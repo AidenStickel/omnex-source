@@ -8,6 +8,8 @@ import { toast } from "../lib/shellEvents";
 import { OPEN_PALETTE, VOICE_LISTEN } from "../lib/voice/events";
 import { kindLabel, type EverythingHit, type EverythingResult } from "../lib/everything";
 import { openEverythingHit, searchEverythingFor } from "./EverythingSearch";
+import { OPEN_TOUR } from "./Tour";
+import { OPEN_FEEDBACK } from "./FeedbackDialog";
 
 interface Item { id: string; label: string; hint: string; run: () => void }
 
@@ -28,7 +30,7 @@ export function score(text: string, q: string): number {
 }
 
 export function CommandPalette() {
-  const { settings } = useSettings();
+  const { settings, set } = useSettings();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [convs, setConvs] = useState<Conversation[]>([]);
@@ -77,7 +79,8 @@ export function CommandPalette() {
 
   const items: Item[] = useMemo(() => {
     // 5.12: every page in this mode (one row each), including What's New, Roadmap, Multi-AI, Images and Developer tools.
-    const pages: Item[] = palettePages(settings.advancedMode, settings.devMode).map((p) => ({ id: `p:${p.id}`, label: p.label, hint: "Page", run: () => go(p.id) }));
+    // N199: with seven places on, every page in either mode, named "Place: Page".
+    const pages: Item[] = palettePages(settings.advancedMode, settings.devMode, settings.navPlaces).map((p) => ({ id: `p:${p.id}`, label: p.label, hint: "Page", run: () => go(p.id) }));
     const commands: Item[] = [
       { id: "c:new", label: "New chat", hint: "Command", run: () => { go("chat"); window.setTimeout(() => requestOpenConversation(null), 120); } },
       { id: "c:voice", label: "Voice control: listen now", hint: "Command", run: () => window.dispatchEvent(new Event(VOICE_LISTEN)) },
@@ -90,6 +93,11 @@ export function CommandPalette() {
       { id: "c:report", label: "This week's report", hint: "Command", run: () => go("report") },
       { id: "c:sendfiles", label: "Send files to my phone", hint: "Command", run: () => void invoke("send_files_to_phone") },
       { id: "c:chatgpt", label: "ChatGPT (your plan, pictures)", hint: "Page", run: () => go("chatgpt") },
+      // N199: every action from Ctrl+K: the menu layout, the mode, the tour and feedback.
+      { id: "c:places", label: settings.navPlaces ? "Menu: back to the classic menu" : "Menu: seven places (new)", hint: "Command", run: () => void set("navPlaces", !settings.navPlaces) },
+      { id: "c:advanced", label: settings.advancedMode ? "Simple mode (Ctrl+Shift+A)" : "Advanced mode (Ctrl+Shift+A)", hint: "Command", run: () => window.dispatchEvent(new Event("omnex:toggle-advanced")) },
+      { id: "c:tour", label: "Take the tour (F1)", hint: "Command", run: () => window.dispatchEvent(new Event(OPEN_TOUR)) },
+      { id: "c:feedback", label: "Report a bug or send feedback", hint: "Command", run: () => window.dispatchEvent(new Event(OPEN_FEEDBACK)) },
     ];
     const chats: Item[] = convs.slice(0, 400).map((c) => ({ id: `chat:${c.id}`, label: c.title, hint: c.archived ? "Archived chat" : "Chat", run: () => { go("chat"); window.setTimeout(() => requestOpenConversation(c.id), 120); } }));
     const all = [...commands, ...pages, ...chats];
@@ -99,7 +107,7 @@ export function CommandPalette() {
     if (t.length < 2) return matched;
     const hits: Item[] = found.map((h) => ({ id: `f:${h.id}`, label: h.title || "(untitled)", hint: `${kindLabel(h.kind)} · found inside`, run: () => openEverythingHit(h) }));
     return [...matched, ...hits, { id: "c:everything", label: `Search everything for "${t}"`, hint: "Command", run: () => searchEverythingFor(t) }];
-  }, [q, convs, found, settings.advancedMode, settings.devMode]);
+  }, [q, convs, found, settings.advancedMode, settings.devMode, settings.navPlaces, set]);
 
   if (!open) return null;
   const pick = (i: Item | undefined) => { if (!i) return; setOpen(false); i.run(); };

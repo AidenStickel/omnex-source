@@ -165,14 +165,14 @@ const tally = (tests, fixed, broke, same) => ({ tests, fixed, broke, same, nowMs
 const change = (over) => ({ id: "c", track: "speed", title: "Change", before: "old", after: "new", state: "live", why: "", createdAt: 1, proof: { practice: tally(20, 7, 0, 13), hidden: tally(0, 0, 0, 0) }, ...over });
 const improve = (over = {}) => ({ running: false, working: "", since: 0, rounds: 0, tests: 0, reserve: 30, areas: [], waiting: [], changes: [], ...over });
 
-test("Improve: a change waiting for you shows its proof and takes OK or No", async () => {
+test("Improve: a change waiting for you shows its proof and takes Approve or Reject", async () => {
   const { ImprovePage } = await load("src/pages/ImprovePage.tsx");
   const w = change({ id: "w1", track: "code", title: "Shorter system prompt", state: "waiting" });
   const s = await render(h(ImprovePage), { improve_status: improve({ waiting: [w] }), improve_change_decide: null });
   assert.match(s.text(), /Waiting for you/);
   assert.match(s.text(), /Practice \(20 tests\): 7 better, 0 worse, 13 same/);
-  await s.click("OK");
-  await s.click("No");
+  await s.click("Approve");
+  await s.click("Reject");
   assert.deepEqual(s.sent("improve_change_decide").map((c) => c.args), [{ id: "w1", ok: true }, { id: "w1", ok: false }]);
   await s.unmount();
 });

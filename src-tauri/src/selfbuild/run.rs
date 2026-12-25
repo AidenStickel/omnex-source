@@ -516,7 +516,8 @@ impl Ctx<'_> {
         self.job(job, ai, now)
     }
 
-    fn job(&mut self, job: Job, ai: Ai, now: i64) -> AppResult<Round> {
+    /// One job, start to end. N193: Improve's Omnex code track runs its jobs through this same step.
+    pub fn job(&mut self, job: Job, ai: Ai, now: i64) -> AppResult<Round> {
         let mut r = self.db.sb_job_add(&job, now)?;
         self.db.sb_move(&r.id, &["found"], "working", now)?;
         r.state = "working".into();

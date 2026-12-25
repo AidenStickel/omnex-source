@@ -1,0 +1,13 @@
+/* N199 Seven places: the main menu's place rows and their pages (components/PlacesNav.tsx). Uses the
+   sidebar's own .nav-item look (Carbon Pro and Light), so only the nesting is styled here. */
+.places-nav { display: flex; flex-direction: column; gap: 2px; }
+.places-nav .place { display: flex; flex-direction: column; }
+.places-nav .place-row { width: 100%; }
+.places-nav .place-chev { margin-left: auto; opacity: 0.55; font-size: 15px; line-height: 1; transition: transform 0.15s; }
+.places-nav .place.open > .place-row .place-chev { transform: rotate(90deg); }
+.places-nav .place-row .nav-count + .place-chev { margin-left: 6px; }
+/* An open place marks its page, not itself, so only one row is highlighted. */
+html:root .sidebar .places-nav .place.open > .place-row.active { background: transparent !important; box-shadow: none !important; }
+.places-nav .place-pages { display: flex; flex-direction: column; gap: 1px; margin: 1px 0 6px 18px; padding-left: 9px; border-left: 1px solid var(--border); }
+.places-nav .nav-sub { width: 100%; padding: 6px 10px; font-size: 12.5px; min-height: 30px; }
+[data-motion="reduce"] .places-nav .place-chev { transition: none; }

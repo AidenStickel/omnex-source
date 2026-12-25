@@ -586,6 +586,17 @@ pub fn topics(raw: &str) -> Vec<String> {
     out
 }
 
+/// N192: adds topics to Learn's list (Improve turns questions the AI got wrong into topics), so the weekly
+/// refresh keeps their pages fresh. Repeats and the topic limit are handled by `topics`.
+pub fn add_topics(db: &Db, new: &[String]) -> AppResult<()> {
+    let old = db.setting_get(TOPICS_KEY)?.unwrap_or_default();
+    let list = topics(&format!("{old}\n{}", new.join("\n")));
+    if list.join("\n") != old {
+        db.setting_set(TOPICS_KEY, &list.join("\n"))?;
+    }
+    Ok(())
+}
+
 #[derive(Serialize, Clone, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {

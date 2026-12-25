@@ -335,6 +335,9 @@ export default function App() {
   advancedRef.current = settings.advancedMode;
   const menuRef = useRef({ order: settings.menuOrder, hidden: settings.menuHidden });
   menuRef.current = { order: settings.menuOrder, hidden: settings.menuHidden };
+  // N199: with seven places on, Ctrl+1..7 open the places.
+  const placesRef = useRef(settings.navPlaces);
+  placesRef.current = settings.navPlaces;
   // Ctrl+1..9 jumps to the first nine sections in sidebar order; Ctrl+Shift+A toggles Advanced mode.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -356,7 +359,7 @@ export default function App() {
       }
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;
       const n = Number(e.key);
-      const items = allNav(false, advancedRef.current, menuRef.current);
+      const items = allNav(false, advancedRef.current, menuRef.current, placesRef.current);
       if (n >= 1 && n <= items.length) {
         e.preventDefault();
         setPage(items[n - 1].id);
@@ -461,9 +464,11 @@ export default function App() {
   const railNow = menuCollapsed;
   // 5.10 (N156): Chat and Code carry their own side panel with one big Menu button, so the main menu steps aside.
   const ownPanel = !SECONDARY && (page === "chat" || page === "code") && (layout === "sidebar" || layout === "rail");
+  // N199: Settings → General → "Seven places" (both menus run for one release; classic is the default).
+  const placesOn = settings.navPlaces;
   const navProps: NavProps = {
-    // 5.5: the nav highlights the hub a page belongs to (Multi-AI is inside AI Chat).
-    page: hubOf(page)?.id ?? page,
+    // 5.5: the nav highlights the hub a page belongs to (Multi-AI is inside AI Chat). N199: the seven places get the page itself.
+    page: placesOn ? page : hubOf(page)?.id ?? page,
     onNavigate: setPage,
     devMode: settings.devMode,
     hasUnreadNews: unreadNews,
@@ -474,7 +479,9 @@ export default function App() {
     advanced: settings.advancedMode,
     onToggleAdvanced: () => void set("advancedMode", !settings.advancedMode),
   };
-  const hub = hubOf(page);
+  const hub = hubOf(page, placesOn);
+  // N199: a place's Advanced-only page (Developer) shows as a tab in Advanced mode, or while it is open.
+  const hubTabs = hub?.tabs?.filter((t) => !t.advanced || settings.advancedMode || t.id === page);
   const showTour = !SECONDARY && !showIntro && !showLogin && (tour || !settings.tutorialDone);
 
   const replayIntro = () => {
@@ -551,9 +558,10 @@ export default function App() {
           <UpdateDialog u={updater} currentVersion={version} />
           {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
           {!SECONDARY && testCopy === false && <FleetPrompt updater={updater} version={version} />}
-          {hub?.tabs && (
+          {/* N199: Chat and Code keep their own panel (its Menu button lists every page), so no tabs above them. */}
+          {hub && hubTabs && !ownPanel && !SECONDARY && (
             <div className="seg hub-tabs" role="tablist" aria-label={hub.label}>
-              {hub.tabs.map((t) => (
+              {hubTabs.map((t) => (
                 <button key={t.id} role="tab" aria-selected={page === t.id} className={page === t.id ? "on" : ""} onClick={() => setPage(t.id)}>
                   {t.icon && <span aria-hidden>{t.icon} </span>}
                   {t.label}
@@ -568,7 +576,8 @@ export default function App() {
           </Fragment>
           {/* Chat stays mounted so streams and split panes survive navigation. */}
           <div hidden={page !== "chat" && page !== "multi" && page !== "images"} className="chat-host chat-hub">
-            {!SECONDARY && !(["chat"] as Page[]).includes(page) && (
+            {/* N199: with seven places, the Chat place's tabs above already switch Chat, Multi-AI and Images. */}
+            {!SECONDARY && !placesOn && !(["chat"] as Page[]).includes(page) && (
               <div className="seg hub-bar" role="tablist" aria-label="Chat mode">
                 <button role="tab" aria-selected={page === "chat"} className={page === "chat" ? "on" : ""} onClick={() => setPage("chat")}>✦ Chat</button>
                 <button role="tab" aria-selected={page === "multi"} className={page === "multi" ? "on" : ""} onClick={() => setPage("multi")}>⁂ Multi-AI</button>

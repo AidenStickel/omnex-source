@@ -30,6 +30,10 @@ mod local_center;
 mod local_server;
 // 5.13 (N175): starts, stops and watches the home AI engine.
 mod engine;
+// N197: the setup wizard (home AI in one evening).
+mod setup_wizard;
+// N198: tool kits per project (critics live in personas.rs).
+mod kits;
 // N176: Code, Images or Game: who gets the graphics card.
 mod modes;
 mod actions;
@@ -243,6 +247,8 @@ pub fn run() {
             local_server::local_profile_save,
             local_server::local_profile_remove,
             modes::gpu_mode_get, modes::gpu_mode_set, modes::gpu_mode_auto_set,
+            kits::kit_list, kits::kit_status, kits::kit_set,
+            setup_wizard::wizard_scan, setup_wizard::wizard_download, setup_wizard::wizard_start, setup_wizard::wizard_test_running,
             engine::engine_list, engine::engine_save, engine::engine_find, engine::engine_pick, engine::engine_start, engine::engine_stop, engine::engine_restart, engine::engine_status, engine::engine_logs,
             commands::app_info,
             commands::settings_get_all,
