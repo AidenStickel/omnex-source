@@ -831,6 +831,10 @@ pub fn toggle(app: &AppHandle, on: bool) -> AppResult<()> {
     if !paths(&cfg).src.join(".git").exists() {
         return Err(AppError::Invalid("Make the Next copy first.".into()));
     }
+    // N193: one job at a time in Next's folders.
+    if crate::improve::code::busy() {
+        return Err(AppError::Invalid("Improve is working on an Omnex code change in Next. Turn this on when it finishes.".into()));
+    }
     db.sb_set_on(true)?;
     let _ = db.audit("selfbuild.toggle", "on");
     spawn(app.clone())

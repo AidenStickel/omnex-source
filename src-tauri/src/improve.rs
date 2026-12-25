@@ -27,6 +27,8 @@ use crate::storage::{Db, new_id, now_ms};
 pub mod settings;
 /// N192: the knowledge track.
 pub mod knowledge;
+/// N193: the Omnex code track (runs its jobs through Build itself, N208).
+pub mod code;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -471,7 +473,7 @@ impl Areas {
     }
 
     /// What the app runs today: N191 settings on the llama.cpp server, N192 knowledge on the home model the
-    /// benchmark found gaps in. Hooks: N193 code, N194 model.
+    /// benchmark found gaps in, N193 Omnex code in Build itself's Next folder. Hook: N194 model.
     pub fn connected(app: &AppHandle) -> Self {
         let engine = Box::new(settings::LlamaServer::new(app.clone()));
         let knowledge = knowledge::KnowledgeArea::new(
@@ -480,9 +482,13 @@ impl Areas {
             Box::new(knowledge::AppOutside::new(app.clone())),
             None,
         );
-        let mut list: Vec<Box<dyn Area>> = vec![Box::new(settings::SettingsArea::new(settings::AppDb(app.clone()), engine)), Box::new(knowledge)];
-        list.extend([Track::Code, Track::Model].map(|t| Box::new(NotYet(t)) as Box<dyn Area>));
-        Self::new(list)
+        let code = code::CodeArea::new(settings::AppDb(app.clone()), code::app_hands(app.clone()), Box::new(code::AppExtra::new(app.clone())), &STOP);
+        Self::new(vec![
+            Box::new(settings::SettingsArea::new(settings::AppDb(app.clone()), engine)),
+            Box::new(knowledge),
+            Box::new(code),
+            Box::new(NotYet(Track::Model)),
+        ])
     }
 
     fn slot(&self, t: Track) -> AppResult<&Slot> {
@@ -1010,15 +1016,17 @@ impl Clock for RealClock {
 }
 
 /// What the loop can tell about the AIs. N191: `home_ready` comes from the last check of the llama.cpp
-/// server. The cloud stays unused (`signed_in` false): the settings track needs no AI to find ideas, so no
-/// plan use or money is spent. Fill `signed_in`, `used_percent` and `budget_left` from plan usage when an
-/// area that needs the cloud is connected (N192, N193).
+/// server. N193: the cloud is Claude Code on your plan, the same way Build itself uses it: signed in when
+/// Claude Code is installed, and stopped at the share of the plan you keep for yourself. Only the Omnex
+/// code area asks the cloud; settings and knowledge always test the home AI.
 fn real_env(db: &Db) -> Env {
+    let plans = crate::insights::last_plans();
+    let claude = plans.iter().find(|p| p.provider_id == "claude-cli" && p.source != "unavailable");
     Env {
         cloud: Cloud {
             online: !crate::gateway::offline(db),
-            signed_in: false,
-            used_percent: 0.0,
+            signed_in: crate::providers::cli::find_binary(crate::providers::cli::Tool::Claude, "").is_some(),
+            used_percent: claude.map(|p| p.windows.iter().map(|w| w.percent).fold(0.0, f64::max)).unwrap_or(0.0),
             reserve_percent: db.improve_reserve().unwrap_or(40.0),
             budget_left: None,
         },

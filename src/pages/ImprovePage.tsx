@@ -8,6 +8,9 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { errorText } from "../lib/api";
 import { areaLine, fixedText, gainText, proofText, sourceLink, STATE_LABEL, undoBlocker, type Change, type ImproveStatus } from "../lib/improve";
 
+/** Same limit as Rust's `code::MAX_WAITING`: the Omnex code area rests while this many changes wait. */
+const MAX_WAITING = 3;
+
 const BADGE: Record<string, string> = { live: "badge ok", waiting: "badge warn", testing: "badge", dropped: "badge", undone: "badge" };
 
 function when(ms: number) {
@@ -118,22 +121,32 @@ export function ImprovePage() {
       {st && !connected && (
         <p className="muted small">
           No area is ready yet. Speed and settings starts when the llama.cpp server runs on this computer. What it knows starts when the graded benchmark (AI &
-          Setup) finds a question your home model gets wrong. Omnex code and The model connect in later updates. Until then the button runs, waits and keeps its log.
+          Setup) finds a question your home model gets wrong. Omnex code starts once Omnex Next is set up on the Build itself page (and Build itself is off). The model
+          connects in a later update. Until then the button runs, waits and keeps its log.
         </p>
       )}
 
       {(st?.waiting.length ?? 0) > 0 && (
         <div className="card">
           <h3>Waiting for you</h3>
+          <p className="muted small">
+            Each change was written in Omnex Next with a failing test first, passed the build, the tests, clippy and a second AI&apos;s review, and fits on your own
+            work. Nothing is pushed or published. At most {MAX_WAITING} wait at once.
+          </p>
           {st!.waiting.map((c) => (
             <div key={c.id} style={{ padding: "8px 0", borderTop: "1px solid var(--border)" }}>
               <div className="row">
                 <b className="grow">{c.title}</b>
-                <button className="btn btn-sm btn-primary" disabled={busy === c.id} onClick={() => void act(c.id, "improve_change_decide", { id: c.id, ok: true })}>
-                  OK
+                <button
+                  className="btn btn-sm btn-primary"
+                  disabled={busy === c.id}
+                  title="Copies the change to the omnex-kept branch for your Omnex. You merge that branch when you like."
+                  onClick={() => void act(c.id, "improve_change_decide", { id: c.id, ok: true })}
+                >
+                  Approve
                 </button>
-                <button className="btn btn-sm" disabled={busy === c.id} onClick={() => void act(c.id, "improve_change_decide", { id: c.id, ok: false })}>
-                  No
+                <button className="btn btn-sm" disabled={busy === c.id} title="Takes the change back out of Omnex Next" onClick={() => void act(c.id, "improve_change_decide", { id: c.id, ok: false })}>
+                  Reject
                 </button>
               </div>
               <p className="small" style={{ margin: "4px 0" }}>{proofText(c.proof)}</p>
