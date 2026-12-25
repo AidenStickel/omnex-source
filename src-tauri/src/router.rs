@@ -136,8 +136,25 @@ fn est_cost(c: &Candidate, est: u64) -> Option<f64> {
     c.price.map(|p| pricing::cost(p, est, 500))
 }
 
-/// Picks a model for `prompt`. Pure function of its inputs.
+/// Picks a model for `prompt`. Pure function of its inputs (without learned results).
+#[cfg(test)]
 pub fn route(prompt: &str, cands: &[Candidate], rules: &[Rule], opts: RouteOpts) -> Result<RouteChoice, String> {
+    route_with(prompt, cands, rules, opts, None)
+}
+
+fn by_cost(a: &Candidate, b: &Candidate, est: u64, summarize: bool) -> std::cmp::Ordering {
+    let ca = est_cost(a, est).unwrap_or(f64::INFINITY);
+    let cb = est_cost(b, est).unwrap_or(f64::INFINITY);
+    let by_cost = ca.partial_cmp(&cb).unwrap_or(std::cmp::Ordering::Equal);
+    let by_ctx = b.context_tokens.cmp(&a.context_tokens);
+    if summarize { by_ctx.then(by_cost) } else { by_cost.then(by_ctx) }
+}
+
+/// N185: `route` with what the router learned from results (`learned` = the results and the target
+/// pass rate). Your rules still win first. Among the models that fit, cheapest first, the first one
+/// that hasn't failed its last two checks for this job type and isn't trusted-but-below-target wins.
+/// With Local-First on, a cloud model is reached only after every local one failed, and needs your OK.
+pub fn route_with(prompt: &str, cands: &[Candidate], rules: &[Rule], opts: RouteOpts, learned: Option<(&crate::route_learn::Stats, f64)>) -> Result<RouteChoice, String> {
     let est = pricing::estimate_tokens(prompt);
     let lower = prompt.to_lowercase();
     let task = classify(prompt);
@@ -187,14 +204,24 @@ pub fn route(prompt: &str, cands: &[Candidate], rules: &[Rule], opts: RouteOpts)
         });
     }
     let summarize = task == "summarize";
-    list.sort_by(|a, b| {
-        let ca = est_cost(a, est).unwrap_or(f64::INFINITY);
-        let cb = est_cost(b, est).unwrap_or(f64::INFINITY);
-        let by_cost = ca.partial_cmp(&cb).unwrap_or(std::cmp::Ordering::Equal);
-        let by_ctx = b.context_tokens.cmp(&a.context_tokens);
-        if summarize { by_ctx.then(by_cost) } else { by_cost.then(by_ctx) }
-    });
-    let c = list[0];
+    list.sort_by(|a, b| by_cost(a, b, est, summarize));
+    let mut c = list[0];
+    if let Some((stats, target)) = learned
+        && c.kind != Kind::Mock
+    {
+        let mut order: Vec<&Candidate> = list.clone();
+        if opts.local_first && !needs_confirm {
+            let mut cloud: Vec<&Candidate> = real.iter().copied().filter(|c| c.kind == Kind::Cloud).collect();
+            cloud.sort_by(|a, b| by_cost(a, b, est, summarize));
+            order.extend(cloud);
+        }
+        let keys: Vec<(String, String)> = order.iter().map(|c| (c.key(), c.model.clone())).collect();
+        if let Some((i, line)) = crate::route_learn::pick(&keys, task, stats, target) {
+            c = order[i];
+            why = line;
+            needs_confirm = opts.local_first && c.kind == Kind::Cloud;
+        }
+    }
     if c.kind != Kind::Cloud {
         needs_confirm = false;
     }
@@ -371,7 +398,9 @@ pub fn router_pick(app: AppHandle, prompt: String, conversation_id: Option<Strin
     let db = app.state::<Db>();
     let conv = conversation_id.unwrap_or_default();
     let opts = RouteOpts { local_first: on(&db, "localFirst.enabled"), cloud_allowed: cloud_allowed(&db, &conv) };
-    let choice = route(&prompt, &candidates(&app), &rules(&db), opts).map_err(AppError::Invalid)?;
+    // N185: learn from results unless you turned it off.
+    let learned = crate::route_learn::enabled(&db).then(|| (crate::route_learn::load(&db), crate::route_learn::target(&db)));
+    let choice = route_with(&prompt, &candidates(&app), &rules(&db), opts, learned.as_ref().map(|(s, t)| (s, *t))).map_err(AppError::Invalid)?;
     let _ = db.audit("router.pick", &format!("{}::{} ({})", choice.provider_id, choice.model, choice.reason));
     Ok(choice)
 }
@@ -506,6 +535,41 @@ mod tests {
         let rules = vec![Rule { name: "Opus".into(), keywords: vec!["deep".into()], target: "anthropic::claude-opus-5-5".into(), enabled: true }];
         let c = route("deep question", &pool(), &rules, lf).unwrap();
         assert!(!c.needs_confirm && c.kind == Kind::Cloud);
+    }
+
+    fn fails(key: &str, job: &str, n: i64) -> Vec<crate::route_learn::Evidence> {
+        (0..n).map(|i| crate::route_learn::Evidence { key: key.into(), job: job.into(), pass: false, weight: 1.0, strong: true, at: i }).collect()
+    }
+
+    #[test]
+    fn learned_results_no_data_changes_nothing() {
+        let s = crate::route_learn::Stats::new();
+        for p in ["hi", "fix this rust function", &"word ".repeat(9_000)] {
+            assert_eq!(route_with(p, &pool(), &[], OPEN, Some((&s, 0.8))).unwrap().model, route(p, &pool(), &[], OPEN).unwrap().model);
+        }
+        let c = route_with("fix this rust function", &pool(), &[], OPEN, Some((&s, 0.8))).unwrap();
+        assert_eq!(c.reason, "Auto (code): Learned: no code results for llama3.2 yet");
+    }
+
+    #[test]
+    fn hard_jobs_stop_going_to_a_model_that_fails_them() {
+        // The home model failed its code checks: code moves up one level; other jobs stay home.
+        let s = crate::route_learn::stats(&fails("ollama::llama3.2", "code", 30));
+        let c = route_with("fix this rust function", &pool(), &[], OPEN, Some((&s, 0.8))).unwrap();
+        assert_eq!(c.model, "claude-haiku-5-5", "the next level up by price");
+        assert!(c.reason.contains("llama3.2 failed its last 2 code checks"), "{}", c.reason);
+        assert!(!c.reason.contains('\n'), "one line");
+        assert_eq!(route_with("hello there", &pool(), &[], OPEN, Some((&s, 0.8))).unwrap().model, "llama3.2");
+        // Local-First: the cloud model is reached only with your OK.
+        let lf = RouteOpts { local_first: true, cloud_allowed: true };
+        let c = route_with("fix this rust function", &pool(), &[], lf, Some((&s, 0.8))).unwrap();
+        assert_eq!((c.kind, c.needs_confirm), (Kind::Cloud, true));
+        // Cloud blocked: nothing else fits, so the failing home model is still the only real choice.
+        let shut = RouteOpts { local_first: false, cloud_allowed: false };
+        assert_eq!(route_with("fix this rust function", &pool(), &[], shut, Some((&s, 0.8))).unwrap().model, "llama3.2");
+        // Your rules still win.
+        let rules = vec![Rule { name: "Home".into(), keywords: vec!["rust".into()], target: "ollama::llama3.2".into(), enabled: true }];
+        assert_eq!(route_with("fix this rust function", &pool(), &rules, OPEN, Some((&s, 0.8))).unwrap().model, "llama3.2");
     }
 
     #[test]
