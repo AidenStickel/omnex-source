@@ -612,7 +612,7 @@ export class VoiceController {
       const filled = fillSlot(s.step, text);
       if (!filled) {
         if (yesNo(text) === "no" || s.asked >= 1) {
-          this.set({ reply: "Okay, never mind." });
+          this.set({ reply: "Cancelled." });
           return void this.idle(true);
         }
         s.asked++;
@@ -667,8 +667,8 @@ export class VoiceController {
     return this.askFor(question, YES_NO, opt([["yes", "Yes"], ["no", "No"]]), async (id) => {
       this.store.update((b) => recordEvent(b, id === "yes" ? "yes" : "no"));
       if (id !== "yes") {
-        this.set({ reply: "Okay. Say it again?" });
-        this.say("Okay. Say it again?");
+        this.set({ reply: "Sorry, say that again?" });
+        this.say("Sorry, say that again?", "apologetic");
         return void this.idle(true, "Say it again…");
       }
       // Learned: next time these words run it at once (owner's answer 13).
@@ -728,11 +728,11 @@ export class VoiceController {
     if (mode === "confirm" && this.pending && !this.pending.countdown) {
       if (this.reasked) return void this.cancelPending("No clear answer, so nothing was done.");
       this.reasked = true;
-      this.say("Sorry? Say yes or no.");
+      this.say("Yes or no?");
       return void this.listenForReply("confirm");
     }
     if (mode === "confirm" && this.pending?.countdown) return void this.listenForReply("confirm");
-    this.set({ reply: "Okay, never mind." });
+    this.set({ reply: "Cancelled." });
     void this.idle(true);
   }
 
@@ -761,6 +761,8 @@ export class VoiceController {
       onSlow: () => {
         this.set({ status: "Still thinking… (you can talk again)" });
         this.sound("thinking");
+        // Said from the voice lab's reply cache, so it plays at once while the AI keeps going.
+        this.say("Still thinking.");
       },
     });
     if (r.status === "superseded" || token !== this.token) return;
@@ -796,7 +798,7 @@ export class VoiceController {
       this.againCount = 0;
       return void this.idle(false);
     }
-    this.say(msg);
+    this.say(msg, "apologetic");
     void this.idle(true, "Say it again…");
   }
 
@@ -865,7 +867,8 @@ export class VoiceController {
     if (!this.pending) return void this.idle();
     this.reasked = false;
     this.sound("ask");
-    this.say(`Sure? This will ${this.ui.plan.join(", then ").replace(/^./, (c) => c.toLowerCase())}. Say yes or no.`);
+    // First and last sentences come from the voice lab's reply cache (instant); the middle is generated meanwhile.
+    this.say(`Are you sure? This will ${this.ui.plan.join(", then ").replace(/^./, (c) => c.toLowerCase())}. Yes or no?`, "neutral");
     await this.listenForReply("confirm");
   }
 
@@ -1041,8 +1044,11 @@ export class VoiceController {
     let follow = false;
     let speakAnyway = false;
     const log: LogEntry[] = [];
+    // A spoken answer that takes a moment gets an instant cached "One moment." (generated speech needs ~0.55 s).
+    const ack = steps.some((s) => ALWAYS_SPOKEN.has(s.action)) ? window.setTimeout(() => token === this.token && this.say("One moment."), 350) : 0;
     for (const [i, st] of steps.entries()) {
       const r = st.action === "window" && st.args.op === "close" ? await this.closeStep(st) : await runStep(st, this.ctx(confirmed));
+      window.clearTimeout(ack);
       if (r === "asked") {
         // The close question is up; the rest runs after the answer.
         const rest = steps.slice(i + 1);
@@ -1158,13 +1164,13 @@ export class VoiceController {
   }
 
   /** A short reply, not waited for: barge-in allowed. */
-  private say(text: string) {
-    void this.speak(text, false);
+  private say(text: string, tone?: string) {
+    void this.speak(text, false, tone);
   }
 
   /** Says text with the chosen voice. Markdown and code are left out; resolves when done or stopped.
    *  Talking over it stops it (barge-in); its own voice never wakes it. */
-  async speak(text: string, long = false): Promise<void> {
+  async speak(text: string, long = false, tone?: string): Promise<void> {
     let t = speakableText(text, long ? 4000 : 600);
     if (!t || this.engines.speaking === "off" || !this.prefs.enabled) return;
     // A slow main voice (Orpheus, Chatterbox) reads answers; quick replies stay on Kokoro when that's on.
@@ -1191,7 +1197,7 @@ export class VoiceController {
       }
       if (mode === "server") {
         try {
-          await this.sp.server(t, my);
+          await this.sp.server(t, my, tone);
           this.fallback = { told: false };
           return;
         } catch (e) {

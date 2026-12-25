@@ -190,7 +190,7 @@ impl RealTester {
             let sid = m.voice.as_deref().and_then(|v| crate::voice_tts::KOKORO_V1_VOICES.iter().position(|x| *x == v)).unwrap_or(3) as u32;
             crate::voice_tts::voice_tts_local(self.app.clone(), text.into(), sid, 1.0).await
         } else {
-            crate::voice::voice_speak_server(m.endpoint.clone().unwrap_or_default(), m.voice.clone().unwrap_or_default(), text.into(), 1.0).await
+            crate::voice::voice_speak_server(m.endpoint.clone().unwrap_or_default(), m.voice.clone().unwrap_or_default(), text.into(), 1.0, None).await
         };
         url.map_err(|e| e.to_string()).and_then(|u| data_url_bytes(&u).ok_or("no audio".into()))
     }

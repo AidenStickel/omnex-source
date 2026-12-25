@@ -310,12 +310,12 @@ pub fn run(os: &dyn Os, ctx: &Ctx, kind: &str, args: &Value, confirmed: bool) ->
             }
             if let Some(exe) = builtin_app(name).filter(|_| cfg!(windows)) {
                 os.open_path(Path::new(exe))?;
-                return ok(format!("Opened {name}."));
+                return ok(format!("{name} is open."));
             }
             let apps = os.apps();
             let (label, path) = pick_app(name, &apps).ok_or_else(|| format!("I couldn't find an app called “{name}”."))?;
             os.open_path(path)?;
-            ok(format!("Opened {label}."))
+            ok(format!("{label} is open."))
         }
         "window" => {
             let op = s(args, "op");
