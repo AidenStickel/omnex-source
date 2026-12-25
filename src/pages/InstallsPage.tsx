@@ -3,6 +3,7 @@
 // what's on this computer; Get opens the maker's official download page.
 import { useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { InstallPlaceDialog } from "../components/InstallPlaceDialog";
 import { ProviderIcon } from "../components/ProviderIcon";
 import { errorText, NAVIGATE } from "../lib/api";
 import { CATEGORIES, INSTALLS, LEVELS, type Category, type InstallInfo, type Level } from "../lib/installCatalog";
@@ -38,15 +39,20 @@ export function InstallsPage() {
   const [hideInstalled, setHideInstalled] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
+  /** The install dialog (choose where it goes) is open for this item. */
+  const [placing, setPlacing] = useState<string | null>(null);
 
-  async function detect() {
+  async function detect(): Promise<Record<string, Status> | null> {
     setBusy(true);
     setError(null);
     try {
       const list = await invoke<Status[]>("installs_status");
-      setStatus(Object.fromEntries(list.map((s) => [s.id, s])));
+      const map = Object.fromEntries(list.map((s) => [s.id, s]));
+      setStatus(map);
+      return map;
     } catch (e) {
       setError(errorText(e));
+      return null;
     } finally {
       setBusy(false);
     }
@@ -62,15 +68,17 @@ export function InstallsPage() {
   const done = counted.filter(installed).length;
   const missingImportant = counted.filter((i) => isMissing(i) && i.level !== "optional").length;
   const next = useMemo(
-    () => [...INSTALLS].filter(isMissing).sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level))[0],
+    // Omnex's own needs come first; the owner's game and app tools never take the hero.
+    () => [...INSTALLS].filter((i) => isMissing(i) && !i.maker).sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level))[0],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [status],
   );
 
   const go = (page: string) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: page }));
   const openSite = (id: string) => void invoke("installs_open", { id }).catch((e) => setError(errorText(e)));
-  // 5.12: Docker and Tailscale install in one click on the Server page; Get goes there. Others open the maker's page.
-  const openPage = (id: string) => (id in SERVER_TAB && id !== "omnex-mobile" ? openServer(SERVER_TAB[id]) : openSite(id));
+  // Get opens the install dialog (choose the drive or folder). Omnex installs winget apps itself, Docker and
+  // Tailscale through the Server installer, and opens the maker's page for the rest.
+  const openPage = (id: string) => (id === "omnex-mobile" ? openSite(id) : setPlacing(id));
   const goPage = (i: InstallInfo) => (i.page?.id === "server" && SERVER_TAB[i.id] ? openServer(SERVER_TAB[i.id]) : go(i.page!.id));
   const copy = async (text: string) => {
     try {
@@ -151,6 +159,23 @@ export function InstallsPage() {
     </div>
   );
 
+  const placingItem = placing ? INSTALLS.find((i) => i.id === placing) : undefined;
+  const dialog = placingItem ? (
+    <InstallPlaceDialog
+      item={placingItem}
+      onClose={() => setPlacing(null)}
+      onOpenPage={(id) => {
+        setPlacing(null);
+        openSite(id);
+      }}
+      onVerify={async (id) => (await detect())?.[id]?.path ?? null}
+      onOpenServer={() => {
+        setPlacing(null);
+        openServer("docker");
+      }}
+    />
+  ) : null;
+
   // ---- Detail page ----
   const shown = detail ? INSTALLS.find((i) => i.id === detail) : undefined;
   if (shown) {
@@ -160,6 +185,7 @@ export function InstallsPage() {
     const needsMissing = (shown.needs ?? []).filter((n) => status[n]?.installed === false).map((n) => INSTALLS.find((x) => x.id === n)?.name ?? n);
     return (
       <div className="page installs-page hf-store ins-store">
+        {dialog}
         <div className="row">
           <button className="link-btn" onClick={() => setDetail(null)}>← Back to Installs</button>
           <span className="grow" />
@@ -185,8 +211,8 @@ export function InstallsPage() {
             </div>
           </div>
           {stats([
-            [String(shown.unlocks.length), shown.unlocks.length === 1 ? "feature unlocked" : "features unlocked"],
-            [levelTitle(shown.level), "level"],
+            [String(shown.unlocks.length), shown.maker ? (shown.unlocks.length === 1 ? "use" : "uses") : shown.unlocks.length === 1 ? "feature unlocked" : "features unlocked"],
+            [shown.maker ? "Yours" : levelTitle(shown.level), shown.maker ? "a tool you use" : "level"],
             [s?.version ? `v${s.version}` : installed(shown) ? "Yes" : "—", "installed version"],
             [shown.service ? (s?.running ? "Running" : s?.installed ? "Stopped" : "—") : "No", "background service"],
           ])}
@@ -195,7 +221,7 @@ export function InstallsPage() {
         {shown.caution && <div className="alert alert-warn">{shown.caution}</div>}
         <div className="ins-cols">
           <section>
-            <h3 className="ins-label">What it unlocks in Omnex</h3>
+            <h3 className="ins-label">{shown.maker ? "What you use it for" : "What it unlocks in Omnex"}</h3>
             <div className="ins-unlocks">{shown.unlocks.map((u) => <div className="hf-card" key={u}>{u}</div>)}</div>
           </section>
           <section>
@@ -223,6 +249,7 @@ export function InstallsPage() {
   const nextCommand = next ? commandOf(next) : undefined;
   return (
     <div className="page installs-page hf-store ins-store">
+      {dialog}
       {bar}
       {error && <div className="alert alert-error" role="alert">{error}</div>}
 
@@ -258,7 +285,7 @@ export function InstallsPage() {
             <div className="grow">
               <span className="chip static">✓ All set</span>
               <h2 className="hf-title big">Everything that applies here is installed</h2>
-              <p className="muted ins-about">Omnex checks what's on this computer. Docker and Tailscale install from the Server page; everything else installs from its maker's page. After you install something new, press Check again.</p>
+              <p className="muted ins-about">Omnex checks what's on this computer. Get asks where to install: Omnex installs apps it knows with winget into that folder and opens the maker's page for the rest. After you install something new, press Check again.</p>
             </div>
             {stats([[String(done), "installed"], [String(counted.filter((i) => i.service && status[i.id]?.running).length), "running"]])}
           </div>
@@ -292,7 +319,7 @@ export function InstallsPage() {
           );
         })
       )}
-      <p className="muted small">Omnex checks what's on this computer. Get installs Docker and Tailscale from the Server page (you approve it there) and opens each other maker's official page.</p>
+      <p className="muted small">Omnex checks what's on this computer. Get asks which drive or folder to use, then installs the app with winget (you approve it) or opens the maker's official page for apps winget can't install.</p>
     </div>
   );
 }

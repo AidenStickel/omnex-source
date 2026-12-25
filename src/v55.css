@@ -916,3 +916,13 @@
 .aim-downloads.card { padding: 10px 14px; }
 .sk-store .hf-bar > button.btn { flex: none; width: auto; }
 .aim-store label.aim-runtime { flex-direction: row; align-items: center; display: flex; width: auto; }
+
+/* Install dialog: choose the drive or folder an app goes to. */
+.ins-place { width: min(620px, 94vw); display: flex; flex-direction: column; gap: 10px; }
+.ins-place .ins-label { margin-top: 4px; }
+.ins-drives { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.ins-drive { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg-elev-1, transparent); color: inherit; cursor: pointer; text-align: left; }
+.ins-drive.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.ins-drive:disabled { cursor: default; opacity: 0.7; }
+.ins-place-progress { display: flex; flex-direction: column; gap: 6px; }
+.ins-place-progress .install-bar { margin-top: 0; }
