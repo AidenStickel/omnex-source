@@ -1,5 +1,6 @@
 // Typed wrappers around backend commands. The only place React calls invoke().
 
+import type { LibraryPassage } from "./library";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 
@@ -201,6 +202,8 @@ export interface SendResult {
   streamId: string;
   before: Message[];
   assistantMessage: Message;
+  /** 5.14 (N187): library passages this answer was given. */
+  library?: LibraryPassage[];
 }
 
 export type Privacy = "check" | "allow" | "redact";
@@ -248,12 +251,14 @@ export const api = {
     web = false,
     deep = false,
     researchId: string | null = null,
+    library = false,
   ) => {
     const ch = new Channel<ChatEvent>();
     ch.onmessage = onEvent;
     return invoke<SendResult>("chat_send", {
       deep,
       researchId,
+      library,
       conversationId,
       providerId,
       model,

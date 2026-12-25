@@ -24,6 +24,22 @@ export function downsample(input: Float32Array, from: number, to = 16000): Float
   return out;
 }
 
+/** Cuts quiet lead-in and tail (keeping `padMs` around the speech), so whisper gets less audio to read. */
+export function trimSilence(samples: Float32Array, rate: number, level = 0.01, padMs = 150): Float32Array {
+  const win = Math.max(1, Math.round(rate * 0.02));
+  let first = -1;
+  let last = -1;
+  for (let i = 0; i + win <= samples.length; i += win) {
+    if (rms(samples.subarray(i, i + win)) > level) {
+      if (first < 0) first = i;
+      last = i + win;
+    }
+  }
+  if (first < 0) return samples.subarray(0, 0);
+  const pad = Math.round((rate * padMs) / 1000);
+  return samples.subarray(Math.max(0, first - pad), Math.min(samples.length, last + pad));
+}
+
 export interface VadOptions {
   /** Length of one pushed block, ms. */
   frameMs: number;

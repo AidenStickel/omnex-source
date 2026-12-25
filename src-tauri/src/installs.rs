@@ -266,6 +266,16 @@ pub async fn installs_status(app: AppHandle) -> AppResult<Vec<InstallStatus>> {
     );
     let mut all = vec![w, t, o, l, g, cc, cx, n, orr, d, m];
     all.extend(tools);
+    // Voice control's free natural voice (sherpa-onnx + Kokoro), found in the folder it was installed to.
+    {
+        use tauri::Manager;
+        for (id, path) in crate::voice_tts::installed(&app.state::<crate::storage::Db>()) {
+            let mut s = status(id);
+            s.installed = Some(path.is_some());
+            s.path = path;
+            all.push(s);
+        }
+    }
     // 5.5: switched-off providers (OmniRoute) aren't offered.
     all.retain(|s| crate::providers::enabled(&s.id));
     Ok(all)
@@ -285,6 +295,9 @@ pub(crate) fn download_url(id: &str) -> Option<&'static str> {
         "omniroute" => "https://github.com/diegosouzapw/OmniRoute",
         "docker" => "https://www.docker.com/products/docker-desktop/",
         "omnex-mobile" => "https://github.com/AidenStickel/Omnex/releases/latest",
+        "voice-runtime" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4",
+        "voice-kokoro" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
+        "voice-kokoro-small" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
         other => return maker::rule(other).map(|r| r.url),
     })
 }

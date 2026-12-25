@@ -2,7 +2,8 @@
 //! - Live CPU/GPU monitor: CPU and memory (sysinfo), temperatures where the system reports them, and
 //!   every graphics card (load, memory, heat where it reports it) through gpu.rs (N177).
 //! - Heat warning: a notice (at most every 30 minutes) when the GPU or CPU passes the limit you set.
-//! - Benchmark local models: the same short tasks on each model, timed on this PC.
+//! - Benchmark local models: the same short tasks on each model, timed on this PC (speed only).
+//!   N178: the graded benchmark in evals.rs scores the answers themselves, with plain code.
 //! - Best model per task: from your own answers (thumbs, failures, speed), with fixed rules; one click
 //!   turns a pick into a Smart Router rule.
 //! - Auto-update local models: once a week Omnex asks Ollama to pull newer versions of your models.

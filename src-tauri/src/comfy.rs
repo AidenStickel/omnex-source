@@ -144,16 +144,60 @@ pub async fn with_free_card<T>(engine: Option<&str>, key: Option<&str>, comfy: &
     out
 }
 
+/// The home AI that shares the card with ComfyUI: the llama.cpp / Strata connection, when it is on
+/// this computer. Returns its address without `/v1`, and its key.
+pub fn text_engine(db: &Db) -> Option<(String, Option<String>)> {
+    let d = crate::providers::def("llamacpp")?;
+    let e = crate::gateway::endpoint(db, d);
+    if !crate::providers::is_loopback(&e) {
+        return None;
+    }
+    let key = crate::gateway::key_for(db, d).ok().flatten();
+    Some((e.trim_end_matches('/').trim_end_matches("/v1").to_string(), key))
+}
+
+/// N176: what ComfyUI is doing right now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Activity {
+    /// Nothing answers (ComfyUI is closed).
+    Off,
+    Idle,
+    /// A picture is being made or waits in the queue.
+    Busy,
+}
+
+/// N176: reads ComfyUI's queue. A job running or waiting counts as busy.
+pub async fn activity(client: &reqwest::Client, base: &str, limit: Duration) -> Activity {
+    let Ok(r) = client.get(format!("{base}/queue")).timeout(limit).send().await else { return Activity::Off };
+    if !r.status().is_success() {
+        return Activity::Off;
+    }
+    let v: Value = r.json().await.unwrap_or(Value::Null);
+    let busy = ["queue_running", "queue_pending"].iter().any(|k| v.get(*k).and_then(Value::as_array).is_some_and(|a| !a.is_empty()));
+    if busy { Activity::Busy } else { Activity::Idle }
+}
+
+/// N176: asks ComfyUI to unload its models and give the memory back.
+pub async fn free(client: &reqwest::Client, base: &str, limit: Duration) -> AppResult<()> {
+    let r = client
+        .post(format!("{base}/free"))
+        .json(&json!({ "unload_models": true, "free_memory": true }))
+        .timeout(limit)
+        .send()
+        .await
+        .map_err(|_| err("ComfyUI didn't answer."))?;
+    if r.status().is_success() { Ok(()) } else { Err(err(format!("ComfyUI refused to free its memory ({}).", r.status().as_u16()))) }
+}
+
 /// Makes one picture with the saved workflow; returns it as base64.
 pub async fn picture(db: &Db, prompt: &str, w: u32, h: u32) -> AppResult<String> {
     let base = url(db)?;
     let text = db.setting_get(WORKFLOW_SETTING)?.filter(|s| !s.trim().is_empty()).ok_or_else(|| err("Add a ComfyUI workflow first (Images > ComfyUI > Workflow)."))?;
     let seed = (uuid::Uuid::new_v4().as_u128() & 0xFFFF_FFFF_FFFF) as u64;
     let wf = fill(&parse_workflow(&text)?, prompt, w, h, seed);
-    let engine = crate::providers::def("llamacpp").map(|d| (crate::gateway::endpoint(db, d), crate::gateway::key_for(db, d).ok().flatten()));
     let swap = db.setting_get(SWAP_SETTING)?.as_deref() != Some("0");
-    let root = engine.as_ref().filter(|(e, _)| swap && crate::providers::is_loopback(e)).map(|(e, _)| e.trim_end_matches('/').trim_end_matches("/v1").to_string());
-    let key = engine.as_ref().and_then(|(_, k)| k.clone());
+    let engine = text_engine(db).filter(|_| swap);
+    let (root, key) = engine.map_or((None, None), |(r, k)| (Some(r), k));
     let bytes = with_free_card(root.as_deref(), key.as_deref(), &base, generate(&base, &wf, Duration::from_secs(900))).await?;
     Ok(base64::engine::general_purpose::STANDARD.encode(bytes))
 }

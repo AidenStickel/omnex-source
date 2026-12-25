@@ -152,6 +152,17 @@ pub fn mark_schema(conn: &Connection, schema: i64) -> AppResult<()> {
     Ok(())
 }
 
+/// 5.14 (N189): pages learned from browsing (their project, documents and pieces) stay on this computer.
+fn learned_browsing(c: &Connection, tbl: &str, key: &str) -> AppResult<bool> {
+    let sql = match tbl {
+        "projects" => "SELECT 1 FROM settings s WHERE s.key = ?1 AND s.value = ?2",
+        "documents" => "SELECT 1 FROM documents d JOIN settings s ON s.key = ?1 AND s.value = d.project_id WHERE d.id = ?2",
+        "doc_chunks" => "SELECT 1 FROM doc_chunks k JOIN documents d ON d.id = k.document_id JOIN settings s ON s.key = ?1 AND s.value = d.project_id WHERE k.gid = ?2",
+        _ => return Ok(false),
+    };
+    Ok(c.query_row(sql, params![crate::learn::BROWSING_KEY, key], |_| Ok(())).optional()?.is_some())
+}
+
 /// Extra trigger condition that keeps temporary chats out of sync (empty for other tables).
 fn not_temporary(tbl: &str, row: &str) -> String {
     match tbl {
@@ -411,7 +422,7 @@ impl Db {
                 if out.len() >= max_rows || (bytes >= max_bytes && !out.is_empty()) {
                     break;
                 }
-                if tbl == "settings" && is_local_setting(&key) {
+                if (tbl == "settings" && is_local_setting(&key)) || (op != "d" && learned_browsing(c, &tbl, &key)?) {
                     c.execute("DELETE FROM sync_outbox WHERE tbl = ?1 AND key = ?2", params![tbl, key])?;
                     continue;
                 }

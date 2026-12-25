@@ -446,6 +446,14 @@ pub fn build_plan_skipping(
             None => block,
         });
     }
+    // 5.14 (N187): passages from the offline library, when the Library switch is on for this message.
+    if let Some(lib) = crate::library::peek(conversation_id).filter(|p| !p.is_empty()) {
+        let block = crate::context::library_block(&lib);
+        system = Some(match system {
+            Some(s) => format!("{s}\n\n{block}"),
+            None => block,
+        });
+    }
     // 5.9: what the person shared from their phone for this message (phonectx.rs).
     if let Some(block) = crate::phonectx::peek(conversation_id) {
         system = Some(match system {
@@ -1011,6 +1019,9 @@ pub struct SendResult {
     pub stream_id: String,
     pub before: Vec<Message>,
     pub assistant_message: Message,
+    /// 5.14 (N187): the library passages this answer was given (shown under it with Read buttons).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub library: Vec<crate::library::Passage>,
 }
 
 const MAX_PROMPT_CHARS: usize = 100_000;
@@ -1101,7 +1112,7 @@ async fn start(app: AppHandle, conversation_id: String, plan: Plan, pending: Opt
     tauri::async_runtime::spawn(async move {
         run(&app2, plan, cid, mid, sid, sink).await;
     });
-    Ok(SendResult { stream_id, before: ex.before, assistant_message: ex.assistant })
+    Ok(SendResult { stream_id, before: ex.before, assistant_message: ex.assistant, library: vec![] })
 }
 
 /// 5.4 Omnex Mobile: starts a chat turn for the phone (live link or relay)
@@ -1147,6 +1158,7 @@ pub async fn chat_send(
     web: Option<bool>,
     deep: Option<bool>,
     research_id: Option<String>,
+    library: Option<bool>,
     on_event: Channel<ChatEvent>,
 ) -> AppResult<SendResult> {
     let privacy = privacy.unwrap_or_default();
@@ -1175,8 +1187,12 @@ pub async fn chat_send(
         }
         r?;
     }
+    // 5.14 (N187): the Library switch. Searched on this PC, so it works offline and in offline-only projects.
+    let found = if library.unwrap_or(false) && !content.trim().is_empty() { crate::library::search_for(&app, &content).await } else { vec![] };
+    crate::library::stash(&conversation_id, found.clone());
     let plan = build_plan(&app, &conversation_id, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }));
     crate::research::clear(&conversation_id);
+    crate::library::clear(&conversation_id);
     let plan = plan?;
     if plan.preflight.needs_consent && privacy == Privacy::Check {
         return Err(AppError::Invalid("PRIVACY_CONSENT_REQUIRED: This message contains sensitive data. Review it before sending.".into()));
@@ -1184,7 +1200,9 @@ pub async fn chat_send(
     if plan.preflight.blocked.is_none() {
         plan.remember_consent(&conversation_id, privacy);
     }
-    start(app, conversation_id, plan, Some((content, attachment_ids)), on_event).await
+    let mut sent = start(app, conversation_id, plan, Some((content, attachment_ids)), on_event).await?;
+    sent.library = found;
+    Ok(sent)
 }
 
 /// 5.12 (CHAT-21): what a stopped research step returns (the composer shows it as a notice).
@@ -1360,14 +1378,21 @@ pub async fn one_shot_detailed(
     user_text: &str,
     allow_sensitive: bool,
 ) -> Result<OneShot, CallError> {
-    one_shot_inner(app, conversation_id, provider_id, model, system, user_text, allow_sensitive, vec![]).await
+    one_shot_inner(app, conversation_id, provider_id, model, system, user_text, allow_sensitive, vec![], "", None).await
+}
+
+/// Voice control: one quick request with thinking off and a short answer (local models answer in about a
+/// second this way). Same policy checks as `one_shot`.
+pub async fn one_shot_fast(app: &AppHandle, provider_id: &str, model: &str, system: &str, user_text: &str, max_tokens: u32) -> AppResult<String> {
+    let r = one_shot_inner(app, "", provider_id, model, Some(system), user_text, false, vec![], "off", Some(max_tokens)).await.map_err(|e| AppError::Invalid(e.message()))?;
+    Ok(r.text)
 }
 
 /// 5.11: a one-shot request with pictures (browser tasks send a screenshot when the AI asks to look).
 /// Same policy checks as `one_shot`. 5.12 (BRW-01): `allow_sensitive` is the browser's own consent
 /// (Browser → Setup → Private details); otherwise the browser redacts findings before calling.
 pub async fn one_shot_images(app: &AppHandle, provider_id: &str, model: &str, system: &str, user_text: &str, images: Vec<ImagePart>, allow_sensitive: bool) -> AppResult<String> {
-    let r = one_shot_inner(app, "", provider_id, model, Some(system), user_text, allow_sensitive, images).await.map_err(|e| AppError::Invalid(e.message()))?;
+    let r = one_shot_inner(app, "", provider_id, model, Some(system), user_text, allow_sensitive, images, "", None).await.map_err(|e| AppError::Invalid(e.message()))?;
     Ok(r.text)
 }
 
@@ -1381,6 +1406,8 @@ async fn one_shot_inner(
     user_text: &str,
     allow_sensitive: bool,
     images: Vec<ImagePart>,
+    thinking: &str,
+    max_tokens: Option<u32>,
 ) -> Result<OneShot, CallError> {
     let _account_guard=crate::accounts::request_guard();
     let db = app.state::<Db>();
@@ -1428,9 +1455,9 @@ async fn one_shot_inner(
         model: model.into(),
         system: system.filter(|s| !s.trim().is_empty()).map(str::to_string),
         messages: vec![ChatMessage { role: Role::User, text: user_text.into(), images }],
-        max_tokens: max_output(d, model).min(4_096).max(if d.api == providers::Api::Anthropic { 4_096 } else { 0 }),
+        max_tokens: max_tokens.unwrap_or_else(|| max_output(d, model).min(4_096).max(if d.api == providers::Api::Anthropic { 4_096 } else { 0 })),
         session: None,
-        thinking: String::new(),
+        thinking: thinking.to_string(),
     };
     let cancel = AtomicBool::new(false);
     let mut text = String::new();

@@ -6,6 +6,7 @@ import { useGreeting } from "../lib/greeting";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { agentName, codeCall, OPEN_CODE_SESSION, stateOf, useCodeState, type Environment, type ExternalSession, type Host, type Mode, type Session, type Snapshot } from "../lib/code";
+import { agentOptions, isAcp } from "../lib/acp";
 import { useLook } from "../lib/looks";
 import { errorText } from "../lib/api";
 import { SidePanel } from "../components/code/SidePanel";
@@ -31,7 +32,8 @@ const OPTS_KEY = "omnex.codeStart";
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* storage unavailable */ } };
 
-interface StartOpts { agent: "claude" | "codex"; account: string; model: string; effort: string; mode: Mode; worktree: boolean; place: Place }
+/** agent: claude | codex | acp:<id> (N182). */
+interface StartOpts { agent: string; account: string; model: string; effort: string; mode: Mode; worktree: boolean; place: Place }
 const DEFAULT_OPTS: StartOpts = { agent: "claude", account: "", model: "smart", effort: "high", mode: "ask", worktree: true, place: "cloud" };
 
 function useHosts() {
@@ -275,10 +277,11 @@ export function CodePage() {
         <Composer autoFocus host={host} envId={env?.id} placeholder={home ? "Ask your home AI to build or change something…  Type @ for files, folders, notes, chats or web pages" : `Ask ${agentName(opts.agent)} to build or change something…  Type @ for files, folders, notes, chats or web pages`} onSend={start} extra={chips} />
         {more && (
           <div className="cx-more">
-            <PickChip icon="code" label={agentName(opts.agent)} value={opts.agent} options={[{ id: "claude", label: "Claude Code", desc: snap?.agents.claude ? "Anthropic" : "Not installed" }, { id: "codex", label: "Codex", desc: snap?.agents.codex ? "OpenAI" : "Not installed" }]} onPick={(a) => setOpts({ ...opts, agent: a as "claude" | "codex", account: "", model: "smart", place: a === "codex" ? "cloud" : opts.place })} up={false} />
-            {!home && <PickChip icon="key" label={accounts.find((a) => a.id === opts.account)?.label ?? "This computer's sign-in"} value={opts.account} options={[{ id: "", label: "This computer's sign-in" }, ...accounts.map((a) => ({ id: a.id, label: a.label }))]} onPick={(v) => setOpts({ ...opts, account: v })} title="Account" up={false} />}
-            {!home && <PickChip icon="spark" label={modelOpts.find((m) => m.id === opts.model)?.label ?? opts.model} value={opts.model} options={modelOpts} onPick={(v) => setOpts({ ...opts, model: v })} title="Model" up={false} />}
-            {!home && <PickChip label={`Effort: ${opts.effort}`} value={opts.effort} options={["low", "medium", "high", "xhigh", "max"].map((e) => ({ id: e, label: e[0].toUpperCase() + e.slice(1) }))} onPick={(v) => setOpts({ ...opts, effort: v })} title="Thinking effort" up={false} />}
+            {/* N181: Home is Claude Code only. N182: ACP agents run on Cloud with their own sign-in, model and effort. */}
+            <PickChip icon="code" label={agentName(opts.agent)} value={opts.agent} options={agentOptions(snap?.agents, snap?.acp)} onPick={(a) => setOpts({ ...opts, agent: a, account: "", model: "smart", place: a === "claude" ? opts.place : "cloud" })} title="Agent" up={false} />
+            {!home && !isAcp(opts.agent) && <PickChip icon="key" label={accounts.find((a) => a.id === opts.account)?.label ?? "This computer's sign-in"} value={opts.account} options={[{ id: "", label: "This computer's sign-in" }, ...accounts.map((a) => ({ id: a.id, label: a.label }))]} onPick={(v) => setOpts({ ...opts, account: v })} title="Account" up={false} />}
+            {!home && !isAcp(opts.agent) && <PickChip icon="spark" label={modelOpts.find((m) => m.id === opts.model)?.label ?? opts.model} value={opts.model} options={modelOpts} onPick={(v) => setOpts({ ...opts, model: v })} title="Model" up={false} />}
+            {!home && !isAcp(opts.agent) && <PickChip label={`Effort: ${opts.effort}`} value={opts.effort} options={["low", "medium", "high", "xhigh", "max"].map((e) => ({ id: e, label: e[0].toUpperCase() + e.slice(1) }))} onPick={(v) => setOpts({ ...opts, effort: v })} title="Thinking effort" up={false} />}
             <label className="cx-chip cx-tglchip"><input type="checkbox" checked={opts.worktree} onChange={(e) => setOpts({ ...opts, worktree: e.target.checked, mode: !e.target.checked && opts.mode === "auto" ? "ask" : opts.mode })} />Own worktree</label>
             {hosts.server && (
               <PickChip icon={local ? "laptop" : "server"} label={local ? "Runs on this PC" : `Runs on ${hosts.server.name}`} value={host} options={[{ id: "local", label: "This PC" }, { id: "server", label: hosts.server.name, desc: "Keeps working when this computer sleeps; steer it from anywhere" }]} onPick={(h) => { setHost(h as Host); setEnvId(null); }} up={false} />

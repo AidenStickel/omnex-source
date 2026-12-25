@@ -8,6 +8,7 @@ import { ProviderIcon } from "../components/ProviderIcon";
 import { errorText, NAVIGATE } from "../lib/api";
 import { CATEGORIES, INSTALLS, LEVELS, type Category, type InstallInfo, type Level } from "../lib/installCatalog";
 import { openServer, type ServerTab } from "../lib/server";
+import { INSTALLS_OPEN_KEY } from "../lib/voice/events";
 import "../connections.css";
 
 /** 5.12: catalog items whose page is a Server tab. */
@@ -41,6 +42,12 @@ export function InstallsPage() {
   const [copied, setCopied] = useState<string | null>(null);
   /** The install dialog (choose where it goes) is open for this item. */
   const [placing, setPlacing] = useState<string | null>(null);
+  // Voice control's "get the natural voice" (and its Settings button) opens that item's install dialog.
+  useEffect(() => {
+    const id = sessionStorage.getItem(INSTALLS_OPEN_KEY);
+    if (id && INSTALLS.some((i) => i.id === id)) setPlacing(id);
+    sessionStorage.removeItem(INSTALLS_OPEN_KEY);
+  }, []);
 
   async function detect(): Promise<Record<string, Status> | null> {
     setBusy(true);

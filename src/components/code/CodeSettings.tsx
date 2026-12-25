@@ -73,7 +73,8 @@ export function LookSettings() {
 export function CodeSessionSettings() {
   const [s, setS] = useState<Snapshot["settings"] | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { void codeCall<Snapshot>({ type: "state" }).then((x) => setS(x.settings)).catch((e) => setErr(errorText(e))); }, []);
+  const [acp, setAcp] = useState<Snapshot["acp"]>(undefined);
+  useEffect(() => { void codeCall<Snapshot>({ type: "state" }).then((x) => { setS(x.settings); setAcp(x.acp); }).catch((e) => setErr(errorText(e))); }, []);
   const save = (patch: Partial<Snapshot["settings"]>) => void codeCall<Snapshot["settings"]>({ type: "settings", ...patch }).then(setS).catch((e) => setErr(errorText(e)));
   return (
     <div className="card">
@@ -98,6 +99,13 @@ export function CodeSessionSettings() {
             </select>
           </label>
           <label className="row toggle"><input type="checkbox" checked={s.autoAdd} onChange={(e) => save({ autoAdd: e.target.checked })} /> Add folders Claude Code and Codex used in the last two weeks as environments, and keep them in sync</label>
+          {/* N182: other coding agents (Agent Client Protocol). */}
+          {acp && acp.agents.length > 0 && (
+            <p className="muted small">
+              Other agents: {acp.agents.map((a) => `${a.name}${a.installed ? "" : " (not installed)"}`).join(", ")}.
+              {acp.file ? <> Add or change agents (name, command and arguments) in <code>{acp.file}</code>.</> : null}
+            </p>
+          )}
         </>
       )}
     </div>

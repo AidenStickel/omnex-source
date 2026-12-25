@@ -1,0 +1,33 @@
+{"note":"Pi through pi-acp: the message is queued until the session exists, Pi asks to write a file, you allow it, it finishes."}
+{"omnex":{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":1,"clientCapabilities":{"fs":{"readTextFile":false,"writeTextFile":false},"terminal":false},"clientInfo":{"name":"omnex"}}}}
+{"do":"send","text":"Add hello.txt that says hi"}
+{"agent":{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1,"agentCapabilities":{"loadSession":true,"promptCapabilities":{"image":true,"audio":false,"embeddedContext":false},"mcpCapabilities":{"http":false,"sse":false}},"authMethods":[],"agentInfo":{"name":"pi-acp","title":"pi","version":"0.4.2"}}}}
+{"omnex":{"jsonrpc":"2.0","id":2,"method":"session/new","params":{"cwd":"/work/demo","mcpServers":[]}}}
+{"agent":{"jsonrpc":"2.0","id":2,"result":{"sessionId":"sess_pi_1"}}}
+{"event":{"session":"sess_pi_1"}}
+{"omnex":{"jsonrpc":"2.0","id":3,"method":"session/prompt","params":{"sessionId":"sess_pi_1","prompt":[{"type":"text","text":"Add hello.txt that says hi"}]}}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_pi_1","update":{"sessionUpdate":"usage_update","used":2210,"size":128000}}}}
+{"event":{"ctx":2210}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_pi_1","update":{"sessionUpdate":"agent_thought_chunk","content":{"type":"text","text":"The user wants one new file."}}}}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_pi_1","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"I'll create "}}}}}
+{"event":{"delta":"I'll create "}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_pi_1","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"hello.txt."}}}}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_pi_1","update":{"sessionUpdate":"plan","entries":[{"content":"Create hello.txt","priority":"high","status":"in_progress"},{"content":"Show the result","priority":"medium","status":"pending"}]}}}}
+{"event":{"t":"text","text":"I'll create hello.txt."}}
+{"event":{"t":"tool","name":"TodoWrite","summary":"Plan: 2 steps","todos":[{"content":"Create hello.txt","status":"in_progress"},{"content":"Show the result","status":"pending"}]}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_pi_1","update":{"sessionUpdate":"tool_call","toolCallId":"call_1","title":"write hello.txt","kind":"edit","status":"pending","locations":[{"path":"/work/demo/hello.txt"}],"rawInput":{"path":"hello.txt","content":"hi\n"}}}}}
+{"event":{"t":"tool","id":"call_1","name":"Edit","summary":"Edit: hello.txt"}}
+{"agent":{"jsonrpc":"2.0","id":0,"method":"session/request_permission","params":{"sessionId":"sess_pi_1","toolCall":{"toolCallId":"call_1","title":"Edit hello.txt?","kind":"edit","rawInput":{"path":"hello.txt","content":"hi\n"}},"options":[{"optionId":"allow","name":"Allow","kind":"allow_once"},{"optionId":"always","name":"Always allow","kind":"allow_always"},{"optionId":"reject","name":"Reject","kind":"reject_once"}]}}}
+{"event":{"t":"ask","kind":"permission","tool":"Edit","summary":"Edit: hello.txt"}}
+{"do":"answer","allow":true}
+{"omnex":{"jsonrpc":"2.0","id":0,"result":{"outcome":{"outcome":"selected","optionId":"allow"}}}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_pi_1","update":{"sessionUpdate":"tool_call_update","toolCallId":"call_1","status":"in_progress"}}}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_pi_1","update":{"sessionUpdate":"tool_call_update","toolCallId":"call_1","status":"completed","content":[{"type":"diff","path":"/work/demo/hello.txt","oldText":null,"newText":"hi\n"}]}}}}
+{"event":{"t":"toolResult","id":"call_1","ok":true,"text":"Changed /work/demo/hello.txt"}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_pi_1","update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"Done: hello.txt says hi."}}}}}
+{"agent":{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"sess_pi_1","update":{"sessionUpdate":"usage_update","used":5321,"size":128000,"cost":{"amount":0.0123,"currency":"USD"}}}}}
+{"event":{"ctx":5321}}
+{"agent":{"jsonrpc":"2.0","id":3,"result":{"stopReason":"end_turn"}}}
+{"event":{"t":"text","text":"Done: hello.txt says hi."}}
+{"event":{"t":"result","ok":true,"cost":0.0123,"status":"end_turn"}}
+{"event":{"turn":true}}
