@@ -11,6 +11,7 @@ import { VoiceController, type VoiceUi } from "../lib/voice/controller";
 import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
 import { VOICE_LISTEN } from "../lib/voice/events";
 import { serverChain } from "../lib/voice/library";
+import { LEARNED_KEY } from "../lib/voice/learned";
 import { rememberEditable } from "../lib/voice/registry";
 
 export interface VoiceStatus {
@@ -28,12 +29,13 @@ export interface VoiceStatus {
 }
 
 /** Every built-in command, grouped and searchable ("help" / "what can I say"). */
-export function VoiceHelp(props: { wake: string; hotkey: string; macros: string[]; onTry: (text: string) => void }) {
+export function VoiceHelp(props: { wake: string; hotkey: string; macros: string[]; learned?: string[]; onTry: (text: string) => void }) {
   const [q, setQ] = useState("");
   const rows = [
     ...ACTIONS.map((a) => ({ group: a.group, describe: a.describe, example: a.examples[0], id: a.id })),
     ...catalogHelp().map((c, i) => ({ ...c, id: `c${i}` })),
     ...props.macros.map((m) => ({ group: "Your custom commands", describe: "A command you taught", example: m, id: `m:${m}` })),
+    ...(props.learned ?? []).map((m) => ({ group: "Made for this computer", describe: "From “update voice commands”", example: m, id: `l:${m}` })),
   ];
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = rows.filter((r) => words.every((w) => `${r.group} ${r.describe} ${r.example}`.toLowerCase().includes(w)));
@@ -92,6 +94,7 @@ export function VoiceControl(props: { page: string }) {
       void api.settingsAll().then((raw) => {
         setPrefs(decodePrefs(raw));
         ctl.loadMacros(raw["device.voice.macros"]);
+        ctl.loadLearned(raw[LEARNED_KEY]);
       }).catch(() => {});
     load();
     window.addEventListener(VOICE_PREFS_CHANGED, load);
@@ -258,7 +261,7 @@ export function VoiceControl(props: { page: string }) {
               </ul>
             </details>
           )}
-          {ui.help && <VoiceHelp wake={prefs?.wakePhrase ?? ""} hotkey={hot} macros={ui.macros.map((m) => m.phrase)} onTry={(t) => void ctl.handleTyped(t)} />}
+          {ui.help && <VoiceHelp wake={prefs?.wakePhrase ?? ""} hotkey={hot} macros={ui.macros.map((m) => m.phrase)} learned={ui.learned} onTry={(t) => void ctl.handleTyped(t)} />}
           <form className="row vc-type" onSubmit={send}>
             <input className="input grow" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type a command…" aria-label="Type a voice command" />
             <button className="btn btn-sm" type="submit" disabled={!typed.trim()}>

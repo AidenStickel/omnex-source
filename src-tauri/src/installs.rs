@@ -12,7 +12,7 @@ use tauri::AppHandle;
 use crate::error::{AppError, AppResult};
 
 /// The owner's game and app tools (engines, SDKs, editors, design and audio).
-mod maker;
+pub(crate) mod maker;
 /// Where an app gets installed (the install dialog) and winget installs into that folder.
 pub(crate) mod place;
 

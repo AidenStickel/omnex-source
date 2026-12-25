@@ -6,6 +6,7 @@ import { chromeCall, onBrowserChanged, type BrowserTask } from "../lib/chrome";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { VoiceMode } from "./VoiceMode";
 import { VOICE_CHAT, type VoiceChatOp } from "../lib/voice/events";
+import { isUpdateVoiceCommands, VOICE_UPDATE_COMMANDS } from "../lib/voice/learned";
 import { ArtifactPanel, CanvasPanel, ChatMarkdown, LIGHTBOX, MemorySuggest, StylePicker, ThinkingPicker, VersionNav, findArtifacts, openLightbox, splitFollowups } from "./ChatExtras";
 import type { MessageVersion } from "../lib/api";
 import { ReadAloud } from "../pages/VoiceStudioPage";
@@ -817,6 +818,12 @@ export function ChatPane(props: {
     const broadcastText = opts?.text;
     const text = (broadcastText ?? input).trim();
     if (broadcastText === undefined && !opts?.attachments && text.startsWith("/") && (await runSlash(text))) return;
+    // "update voice commands" typed in a chat opens the voice command review instead of asking the AI.
+    if (broadcastText === undefined && !opts?.attachments && isUpdateVoiceCommands(text)) {
+      setInput("");
+      window.dispatchEvent(new CustomEvent(VOICE_UPDATE_COMMANDS));
+      return;
+    }
     const atts = opts?.attachments ?? (broadcastText !== undefined ? [] : pending);
     if ((!text && atts.length === 0) || busy || busyRef.current) return;
     setError(null);

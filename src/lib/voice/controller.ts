@@ -17,6 +17,7 @@ import { currentVoiceKey, ENGINE_LABEL, fallbackNotice, findVoice, isSlowEngine,
 import { WavStream } from "./wavStream";
 import { loadLists, loadVoiceLibrary, playPreview, setFavorite, makeMainVoice } from "./libraryRuntime";
 import { chatStatus, previewPress, runStep, visibleLabels, type RunCtx, type RunResult } from "./registry";
+import { emptyStore, learnedPhrases, matchLearned, parseLearned, type LearnedStore } from "./learned";
 import { fillSlot, isEcho, macroFrom, parseMacros, remember, understand, type Macro, type VoiceMemory } from "./smart";
 import { cleanTranscript, confirmReply, matchWake, normalize, splitSentences } from "./text";
 import { formatTimes, Timings } from "./timing";
@@ -54,6 +55,8 @@ export interface VoiceUi {
   /** Seconds left before a power change runs ("say cancel"). */
   countdown: number | null;
   macros: Macro[];
+  /** Approved commands Omnex made for this computer (device.voice.learned), for help. */
+  learned: string[];
 }
 
 /** What the page gives the controller each render. */
@@ -150,7 +153,7 @@ class Mic {
 interface Timer { id: number; label: string; text?: string; endsAt: number; handle: number }
 
 export class VoiceController {
-  ui: VoiceUi = { phase: "off", micOn: false, status: "", heard: "", plan: [], reply: "", error: "", notes: [], level: 0, help: false, panel: false, wakePaused: false, suggestions: [], times: "", log: [], countdown: null, macros: [] };
+  ui: VoiceUi = { phase: "off", micOn: false, status: "", heard: "", plan: [], reply: "", error: "", notes: [], level: 0, help: false, panel: false, wakePaused: false, suggestions: [], times: "", log: [], countdown: null, macros: [], learned: [] };
   prefs: VoicePrefs = DEFAULT_PREFS;
   engines: Engines = chooseEngines(DEFAULT_PREFS, { offline: false, localHearing: false, openaiKey: false, elevenlabsKey: false });
   host: HostCtx | null = null;
@@ -206,6 +209,13 @@ export class VoiceController {
   /** Custom commands from settings (device.voice.macros). */
   loadMacros(raw: string | undefined) {
     this.set({ macros: parseMacros(raw) });
+  }
+
+  private learnedStore: LearnedStore = emptyStore();
+  /** Commands Omnex made for this computer and the owner approved (device.voice.learned). */
+  loadLearned(raw: string | undefined) {
+    this.learnedStore = parseLearned(raw);
+    this.set({ learned: learnedPhrases(this.learnedStore) });
   }
 
   private saveMacros(list: Macro[]) {
@@ -510,7 +520,12 @@ export class VoiceController {
       this.slot = null;
       return void this.plan([filled, ...s.rest], s.say);
     }
-    const u = understand(text, this.memory, this.ui.macros);
+    let u = understand(text, this.memory, this.ui.macros);
+    // Your own commands first, then the ones Omnex made for this computer, then built-ins.
+    if (u.source !== "macro") {
+      const l = matchLearned(text, this.learnedStore);
+      if (l) u = { steps: l.steps, source: "macro", macro: l.phrase };
+    }
     this.timings.via = u.source === "none" ? "" : u.source === "macro" ? `your command “${u.macro}”` : "built-in";
     if (u.steps.length) return void this.plan(u.steps, "");
     if (this.engines.understanding) {

@@ -82,6 +82,7 @@ mod voice;
 mod voice_tts;
 mod voice_library;
 mod pc;
+mod voice_scan; // "update voice commands": scan, local-AI suggestions, learned commands
 mod workflows;
 mod research;
 mod security;
@@ -217,6 +218,7 @@ pub fn run() {
             skills::skill_check, skills::skill_update_check, skills::skill_test,
             planbuild::planbuild_start, planbuild::planbuild_list, planbuild::planbuild_stop, // N184
             route_learn::router_learned, // N185
+            voice_scan::voice_commands_scan, voice_scan::voice_learned_open, voice_scan::voice_scan_default_roots,
             github::github_connect,
             github::github_disconnect,
             local_center::local_runtime_token,

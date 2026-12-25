@@ -144,6 +144,7 @@ export const CATALOG: CatalogEntry[] = [
   E("Voice library", "Switch to a character voice", "use the british assistant", ["(switch to|use|change to) the {query}"], (s) => (looksLikeVoiceQuery(s.query) ? lib("use", s.query) : null)),
   E("Voice", "Undo the last action", "undo that", ["undo [that|it|the last (thing|action|command)]"], () => st("undo")),
   E("Voice", "Do it again", "do that again", ["do (it|that) again", "again", "repeat [the] last command", "(one|1) more time"], () => st("repeat")),
+  E("Voice", "Make voice commands from your apps and projects", "find new voice commands", ["(update|refresh|rescan) [my|the] voice commands [now]", "(find|make|scan for) new voice commands"], () => st("voice_update_commands")),
   E("Voice", "Your custom commands", "list my custom commands", ["(list|show) [me] my (custom commands|own commands|shortcuts|macros|voice shortcuts)"], () => st("macro_list")),
   E("Voice", "Rename the custom command you just made", "call it focus instead", ["call (it|that|this) {phrase} instead", "rename (it|that|this) to {phrase}"], (s) => st("macro_rename", { phrase: s.phrase })),
   E("Voice", "Forget a custom command (asks first)", "forget the command work mode", ["(forget|delete) [the] [custom] command {phrase}"], (s) => st("macro_delete", { phrase: s.phrase })),

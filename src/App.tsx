@@ -65,6 +65,7 @@ import { SupportNudge } from "./components/Support";
 import { RotationWatcher } from "./components/Rotation";
 import { CommandPalette } from "./components/CommandPalette";
 import { VoiceControl } from "./components/VoiceControl";
+import { VoiceCommandsReviewHost } from "./components/VoiceCommandsReview";
 import { ImagesPage } from "./pages/ImagesPage";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { HUBS, hubOf } from "./lib/hubs";
@@ -593,6 +594,7 @@ export default function App() {
       </div>
       {/* Voice control: outside the page content, so "read this page" never reads its own panel. */}
       {!SECONDARY && !showIntro && !showLogin && <VoiceControl page={page} />}
+      {!SECONDARY && <VoiceCommandsReviewHost />}
     </>
   );
 }
