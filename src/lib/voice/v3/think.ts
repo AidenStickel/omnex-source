@@ -14,7 +14,7 @@ import type { AskRules } from "./askFirst";
 import type { Timings } from "../timing";
 import type { BrainStore } from "./brainStore";
 import { withBudget } from "./flow";
-import { addPhrasing } from "./learning";
+import { learnFromAi } from "./learning";
 import { chatWithoutAsking, commandPhrases, grounded, nearMiss, refersBack, suggestions, type Decision } from "./resolve";
 
 /** The parts of the controller that understanding needs (private there; passed as `this`). */
@@ -107,7 +107,7 @@ export async function think(h: ThinkHost, text: string, sugg: string[], harder =
   if (r.kind === "run") {
     if (r.via === "home AI") {
       h.timings.via = `${h.engines.understanding!.engine} AI`;
-      h.store.update((b) => addPhrasing(b, text, r.steps));
+      h.store.update((b) => learnFromAi(b, text, r.steps));
     } else h.timings.via = r.via;
     if (r.say) h.say(r.say);
     return void h.plan(r.steps, r.via === "home AI" ? aiSay : "");

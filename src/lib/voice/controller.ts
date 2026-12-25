@@ -22,15 +22,16 @@ import { formatTimes, Timings } from "./timing";
 import { homeModel } from "./homeAi";
 import { appNames, hearText, hearingVocab } from "./v3/backend";
 import { BrainStore } from "./v3/brainStore";
-import { CLOSE_MANY, correctionOf, matchChoice, pickFromList, SAVE_CHOICE, YES_NO, yesNo, type ChoiceOption } from "./v3/choice";
+import { CLOSE_MANY, correctionOf, isWrong, matchChoice, pickFromList, SAVE_CHOICE, YES_NO, yesNo, type ChoiceOption } from "./v3/choice";
 import { appLabel, choose, closedSay, listQuestion, planClose, unsavedQuestion } from "./v3/closeFlow";
 import { closeWindows, windowsOf, type OpenWin } from "./v3/backend";
 import { FOLLOW_UP_MS, GIVE_UP_MS, HEAR_LIMIT_MS, SLOW_MS, WATCHDOG_MS, Watchdog, withBudget } from "./v3/flow";
 import { think, type ThinkHost } from "./v3/think";
 import { lastContext, noteCommand, refreshContext } from "./v3/context";
+import { endWatchTyped, watchFailure, type Link } from "./v3/watch";
 import { BLOCKED, hooks3 } from "./v3/handlers3";
 import { switchOn } from "./v3/switches";
-import { addCorrection, addFact, forgetFact, logRun, markOffered, markWrong, noticedRoutine, recordEvent, recordOutcome, recordUse } from "./v3/learning";
+import { addCorrection, addFact, forgetFact, learnLink, logRun, markOffered, markWrong, noticedRoutine, recordEvent, recordOutcome, recordUse } from "./v3/learning";
 import { LiveWords } from "./v3/live";
 import { Mic, micError } from "./v3/mic";
 import { resolve, type Decision } from "./v3/resolve";
@@ -575,6 +576,7 @@ export class VoiceController {
     this.timings.mark("heard");
     const mode = this.ui.phase === "confirm" || this.ui.phase === "slot" || this.ui.phase === "ask" ? this.ui.phase : "command";
     this.set({ heard: text, plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], times: "" });
+    this.link(endWatchTyped(this.decide(text)));
     await this.handle(text, mode);
   }
 
@@ -631,6 +633,7 @@ export class VoiceController {
 
   /** A command: decide, then run, ask, or say it isn't one. */
   private async command(text: string) {
+    if (isWrong(text) && this.lastRun && Date.now() - this.lastRun.at < 60000) return void this.wrong(text);
     const d = this.decide(text);
     this.timings.via = d.kind === "run" ? d.via : "";
     if (d.kind === "correction") return void this.corrected(d.meant);
@@ -666,6 +669,30 @@ export class VoiceController {
     this.lastHeard = meant;
     this.set({ heard: meant });
     await this.command(meant);
+  }
+
+  /** "wrong" / "undo" right after a command: undo it, ask what was meant, learn the answer (v3/watch.ts). */
+  private async wrong(text: string) {
+    const said = this.prevHeard;
+    const last = this.lastRun!;
+    this.lastRun = null;
+    if (!/undo/.test(text)) this.store.update((b) => markWrong(b, last.id, ""));
+    const r = await this.undoLast();
+    return this.askFor(`${r === "Undone." ? "Undone. " : ""}What did you mean?`, [], [], () => this.idle(true), (more) => {
+      this.store.update((b) => markWrong(addCorrection(b, said, more, "fix"), last.id, more));
+      void this.command(more);
+      return true;
+    });
+  }
+
+  /** The ✗ next to the last action, with what was meant (empty = just wrong). */
+  fixLast(meant: string) {
+    const r = this.lastRun;
+    if (r) this.store.update((b) => markWrong(b, r.id, meant));
+  }
+
+  private link(l: Link | null) {
+    if (l) this.store.update((b) => learnLink(b, l.said, l.steps));
   }
 
   private didYouMean(heard: string, candidate: string, steps: Step[], question: string) {
@@ -754,6 +781,7 @@ export class VoiceController {
     const misheard = text.split(" ").length <= 3 && !why;
     const msg = misheard ? "Sorry, say that again?" : `I don't have that command.${sugg[0] ? ` Try “${sugg[0]}”.` : ""}`;
     this.set({ reply: msg, error: why, suggestions: sugg, plan: [] });
+    watchFailure(text, () => this.host?.page ?? "", (l) => this.link(l));
     this.againCount++;
     if (this.againCount > 2 || !switchOn("askAgain")) {
       this.againCount = 0;

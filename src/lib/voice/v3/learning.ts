@@ -13,7 +13,9 @@ import { normalize } from "../text.ts";
 import { switchOn } from "./switches.ts";
 
 export interface Correction { heard: string; meant: string; n: number; at: number; how: "fix" | "yes" }
-export interface Phrasing { said: string; steps: Step[]; n: number; at: number }
+/** `source`: "ai" (the home AI worked it out), "watch" (what the owner did right after a failure).
+ *  `blocked`: corrected or marked wrong, so it is never learned again from the same source. */
+export interface Phrasing { said: string; steps: Step[]; n: number; at: number; source?: "ai" | "watch"; blocked?: boolean }
 export interface Mistake { id: number; at: number; heard: string; ran: string; fixed?: string }
 export interface DayStats { total: number; ok: number; wrong: number; unsure: number; notFound: number; ms: number[]; rescued?: number; yes?: number; no?: number }
 export interface Fact { key: string; value: string; at: number }
@@ -80,7 +82,7 @@ export function addCorrection(b: Brain, heard: string, meant: string, how: Corre
   const old = b.corrections.find((c) => c.heard === h);
   const rest = b.corrections.filter((c) => c.heard !== h);
   const next: Correction = { heard: h, meant: m, n: old && normalize(old.meant) === normalize(m) ? old.n + 1 : 1, at: now, how };
-  return { ...b, corrections: [...rest, next].slice(-LIMITS.corrections) };
+  return blockPhrasing({ ...b, corrections: [...rest, next].slice(-LIMITS.corrections) }, h);
 }
 
 /** The command the owner meant by these words, from a correction, or null. */
@@ -92,21 +94,37 @@ export function correctionFor(b: Brain, heard: string): string | null {
 export const removeCorrection = (b: Brain, heard: string): Brain => ({ ...b, corrections: b.corrections.filter((c) => c.heard !== normalize(heard)) });
 
 /** The owner's words for steps the AI worked out. Counted; ready once used PHRASING_AFTER times. */
-export function addPhrasing(b: Brain, said: string, steps: Step[], now = Date.now()): Brain {
+export function addPhrasing(b: Brain, said: string, steps: Step[], now = Date.now(), source: Phrasing["source"] = "ai"): Brain {
   if (!switchOn("learnFixes")) return b;
   const s = normalize(said);
   if (!s || !steps.length || s.split(" ").length > 14) return b;
   const key = JSON.stringify(steps.map((x) => [x.action, x.args]));
   const old = b.phrasings.find((p) => p.said === s);
+  if (old?.blocked) return b;
   const same = old && JSON.stringify(old.steps.map((x) => [x.action, x.args])) === key;
   const rest = b.phrasings.filter((p) => p.said !== s);
   const clean = steps.map((x) => ({ action: x.action, args: { ...x.args } }));
-  return { ...b, phrasings: [...rest, { said: s, steps: clean, n: same ? old.n + 1 : 1, at: now }].slice(-LIMITS.phrasings) };
+  return { ...b, phrasings: [...rest, { said: s, steps: clean, n: same ? old.n + 1 : 1, at: now, source }].slice(-LIMITS.phrasings) };
+}
+
+/** Rung 6 → rung 3: the home AI's answer for these words; the same answer twice with no correction is a rule. */
+export const learnFromAi = (b: Brain, said: string, steps: Step[], now = Date.now()): Brain => addPhrasing(b, said, steps, now, "ai");
+
+/** "Watch what I do": what the owner did right after a failure; the same link twice is a rule. */
+export const learnLink = (b: Brain, said: string, steps: Step[], now = Date.now()): Brain => addPhrasing(b, said, steps, now, "watch");
+
+/** Corrected or marked wrong: these words are never learned again from the AI or from watching. */
+export function blockPhrasing(b: Brain, said: string): Brain {
+  const s = normalize(said);
+  if (!s) return b;
+  const old = b.phrasings.find((p) => p.said === s);
+  const rest = b.phrasings.filter((p) => p.said !== s);
+  return { ...b, phrasings: [...rest, { said: s, steps: old?.steps ?? [], n: 0, at: old?.at ?? 0, source: old?.source, blocked: true }].slice(-LIMITS.phrasings) };
 }
 
 /** Steps for a phrasing the owner has used often enough, or null. */
 export function phrasingFor(b: Brain, said: string): Step[] | null {
-  const p = b.phrasings.find((x) => x.said === normalize(said) && x.n >= PHRASING_AFTER);
+  const p = b.phrasings.find((x) => x.said === normalize(said) && x.n >= PHRASING_AFTER && !x.blocked);
   return p ? p.steps.map((s) => ({ action: s.action, args: { ...s.args } })) : null;
 }
 
@@ -157,7 +175,7 @@ export function markWrong(b: Brain, id: number, shouldBe: string, now = Date.now
   const e = b.mistakes.find((m) => m.id === id);
   if (!e) return b;
   const mistakes = b.mistakes.map((m) => (m.id === id ? { ...m, fixed: shouldBe.trim() || "(nothing)" } : m));
-  let next: Brain = { ...b, mistakes };
+  let next: Brain = blockPhrasing({ ...b, mistakes }, e.heard);
   if (!e.fixed) {
     const d = { ...stats(next, e.at) };
     if (d.ok > 0) d.ok--;

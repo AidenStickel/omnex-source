@@ -1,5 +1,5 @@
 // Voice control 3: deciding what was meant, with a confidence rule (owner's answers 1, 4, 12, 13):
-// - Run at once: the owner's corrections and phrasings, built-in commands, custom and learned commands,
+// - Run at once: the owner's corrections, built-in commands, phrasings (learned meanings only fill misses), custom and learned commands,
 //   follow-ups, several commands in a row.
 // - Ask "Did you mean …?" when one command is close (a near miss is never run without a yes).
 // - "I don't have that command" with the closest 1–3 commands when nothing is close.
@@ -154,9 +154,10 @@ export function resolve(heard: string, ctx: ResolveCtx): Decision {
     const steps = partSteps(corrected, ctx);
     if (steps?.length) return checkApps({ kind: "run", steps, via: "your correction", text: corrected }, ctx);
   }
-  const phr = phrasingFor(ctx.brain, raw);
-  if (phr) return checkApps({ kind: "run", steps: phr, via: "your phrasing", text: raw }, ctx);
   const text = applyFacts(ctx.brain, raw);
+  // Learned meanings (the AI's answers and watched links) only fill misses: built-ins always win.
+  const phr = phrasingFor(ctx.brain, raw) ?? phrasingFor(ctx.brain, text);
+  if (phr && !understand(text, ctx.memory, ctx.macros, ctx.now).steps.length) return checkApps({ kind: "run", steps: phr, via: "your phrasing", text: raw }, ctx);
   // 2. Several commands in a row: every part must be known, otherwise ask about the part that isn't.
   const parts = splitParts(text);
   if (parts.length > 1) {

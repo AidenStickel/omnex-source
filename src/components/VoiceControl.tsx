@@ -18,6 +18,7 @@ import { ASK_FIRST_KEY, parseAskRules } from "../lib/voice/v3/askFirst";
 import { reopenMics, rerouteMics } from "../lib/voice/v3/mic";
 import { applyVoiceSettings, DOWNLOAD_DONE, downloadLine, switchOn } from "../lib/voice/v3/switches";
 import { applyLadderSettings } from "../lib/voice/v3/ladderPrefs";
+import { WrongMark } from "./voice/WrongMark";
 
 /** The quick model switcher (loaded when the panel opens). */
 const ModelQuickSwitch = lazy(() => import("./voice/ModelQuickSwitch"));
@@ -320,7 +321,11 @@ export function VoiceControl(props: { page: string }) {
           )}
           {ui.error && <p className="small tone-warn vc-error">{ui.error}</p>}
           {ui.error && ui.notes.map((n, i) => <p key={i} className="small muted">{n}</p>)}
-          {ui.times && <p className="small muted vc-times">{ui.times}</p>}
+          {ui.times && (
+            <p className="small muted vc-times">
+              {ui.times} <WrongMark key={ui.times} onFix={(m) => ctl.fixLast(m)} />
+            </p>
+          )}
           {ui.log.length > 0 && (
             <details className="vc-log">
               <summary className="small muted">What voice control did ({ui.log.length})</summary>
