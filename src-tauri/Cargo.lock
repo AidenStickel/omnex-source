@@ -3810,6 +3810,7 @@ dependencies = [
  "tokio",
  "tokio-tungstenite",
  "uuid",
+ "windows 0.61.3",
  "windows-sys 0.61.2",
  "xcap",
  "zip 2.6.1",

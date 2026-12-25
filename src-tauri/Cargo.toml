@@ -70,6 +70,8 @@ strip = true
 keyring = { version = "3", features = ["windows-native"] }
 # Voice control's PC actions: windows, keys, media and volume keys, lock and sleep (already in the tree).
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Threading", "Win32_System_Shutdown", "Win32_System_Power"] }
+# N177: graphics card counters (PdhAddEnglishCounterW) and total memory (DXGI). Same version Tauri already uses.
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_System_Performance"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }

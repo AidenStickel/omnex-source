@@ -59,6 +59,8 @@ export const HUBS: Hub[] = [
       { id: "schedules", label: "Schedules", icon: "⏰" },
     ],
   },
+  // 5.15 (N190): one button that keeps making your home AI and Omnex better until you press Stop.
+  { id: "improve", label: "Improve", icon: "↗" },
   {
     id: "usage",
     label: "Usage & Stats",

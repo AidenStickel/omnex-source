@@ -1,5 +1,6 @@
 // 5.10 (N144): the session board on Overview, and Code sessions in History (tagged Code).
-import { agentName, ago, openCodeSession, STATE_LABEL, stateOf, useCodeState } from "../../lib/code";
+import { agentName, ago, openCodeSession, stateOf, useCodeState } from "../../lib/code";
+import { boardLabel } from "../../lib/proof";
 
 const go = (p: string) => window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: p }));
 
@@ -28,7 +29,7 @@ export function CodeBoardCard() {
               <button className="code-board-row" onClick={() => openCodeSession(s.id)} title={s.waiting ?? s.lastText ?? s.title}>
                 <i className={"code-dot code-dot-" + st} aria-hidden />
                 <span className="grow ell"><b>{s.title}</b><small className="muted"> · {envName(s.envId)} · {agentName(s.agent)}{s.branch ? ` · ${s.branch}` : ""}</small></span>
-                <span className={"code-st code-st-" + st}>{s.status === "waiting" && s.waiting ? "Needs you" : STATE_LABEL[st]}</span>
+                <span className={"code-st code-st-" + st} title={s.proof?.command ? `Check: ${s.proof.command}` : undefined}>{boardLabel(s)}</span>
                 {(s.filesChanged > 0) && <span className="muted small">+{s.adds} −{s.dels}</span>}
                 {s.contextPct != null && <span className="muted small">ctx {Math.round(s.contextPct)}%</span>}
                 {s.costUsd > 0 && <span className="muted small">${s.costUsd.toFixed(2)}</span>}

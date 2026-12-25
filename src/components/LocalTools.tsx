@@ -5,7 +5,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { api, errorText } from "../lib/api";
 import { ModelPicker } from "./ModelPicker";
 
-interface Gpu { name: string; load: number | null; memUsedMb: number | null; memTotalMb: number | null; tempC: number | null }
+// N177: one reader for every brand (gpu.rs).
+interface Gpu { name: string; brand: string; load: number | null; usedMb: number | null; totalMb: number | null; heatC: number | null; powerW: number | null }
 interface Hw { cpu: number; memUsed: number; memTotal: number; cpuTempC: number | null; gpus: Gpu[]; gpuNote: string | null }
 interface Bench { task: string; ms: number; tokensPerSec: number | null; ok: boolean; preview: string }
 interface Pick { task: string; label: string; providerId: string; model: string; why: string }
@@ -66,9 +67,10 @@ export function LocalTools() {
                 <div key={g.name}>
                   <div className="small"><b>{g.name}</b></div>
                   {g.load !== null && <Meter label="GPU load" value={g.load} text={`${Math.round(g.load)}%`} />}
-                  {g.memUsedMb !== null && g.memTotalMb !== null && <Meter label="GPU memory" value={(g.memUsedMb / Math.max(1, g.memTotalMb)) * 100} text={`${(g.memUsedMb / 1024).toFixed(1)} of ${(g.memTotalMb / 1024).toFixed(1)} GB`} />}
-                  {g.memUsedMb !== null && g.memTotalMb === null && <div className="row small dw-line"><span className="grow">GPU memory in use</span><b>{(g.memUsedMb / 1024).toFixed(1)} GB</b></div>}
-                  {g.tempC !== null && <Meter label="GPU temperature" value={g.tempC} text={`${Math.round(g.tempC)} °C`} warn={gpuLimit - 10} bad={gpuLimit} />}
+                  {g.usedMb !== null && g.totalMb !== null && <Meter label="GPU memory" value={(g.usedMb / Math.max(1, g.totalMb)) * 100} text={`${(g.usedMb / 1024).toFixed(1)} of ${(g.totalMb / 1024).toFixed(1)} GB`} />}
+                  {g.usedMb !== null && g.totalMb === null && <div className="row small dw-line"><span className="grow">GPU memory in use</span><b>{(g.usedMb / 1024).toFixed(1)} GB</b></div>}
+                  {g.heatC !== null && <Meter label="GPU temperature" value={g.heatC} text={`${Math.round(g.heatC)} °C`} warn={gpuLimit - 10} bad={gpuLimit} />}
+                  {g.powerW !== null && <div className="row small dw-line"><span className="grow">GPU power</span><b>{Math.round(g.powerW)} W</b></div>}
                 </div>
               ))}
               {hw.gpuNote && <p className="muted small">{hw.gpuNote}</p>}

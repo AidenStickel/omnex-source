@@ -2,7 +2,9 @@
 // Choose environment picker, New environment (local folders only: pick or create one, name it,
 // choose where on the PC) and bringing environments in from Claude Code / Codex and out again.
 import { useEffect, useState } from "react";
-import { ago, codeCall, isLiveOutside, stateOf, type Environment, type ExternalSession, type Host, type Session, type Snapshot } from "../../lib/code";
+import { PlaceTag } from "./HomeAi";
+import { placeOf } from "../../lib/homeAi";
+import { agentName, ago, codeCall, isLiveOutside, stateOf, type Environment, type ExternalSession, type Host, type Session, type Snapshot } from "../../lib/code";
 import "../../livesync.css";
 import type { DialogStyle, EnvStyle, PickerPlace } from "../../lib/looks";
 import { errorText } from "../../lib/api";
@@ -63,11 +65,12 @@ function EnvMenuButton(props: { e: Environment; act: EnvActions; host: Host }) {
 function SessRow(props: { s: Session; on: boolean; cls?: string; open: (id: string) => void }) {
   const s = props.s;
   return (
-    <button className={"cx-sess" + (props.cls ? " " + props.cls : "") + (props.on ? " cx-on" : "")} onClick={() => props.open(s.id)} title={`${s.title} · ${s.agent === "codex" ? "Codex" : "Claude Code"}${s.waiting ? " · " + s.waiting : ""}`}>
+    <button className={"cx-sess" + (props.cls ? " " + props.cls : "") + (props.on ? " cx-on" : "")} onClick={() => props.open(s.id)} title={`${s.title} · ${agentName(s.agent)}${s.waiting ? " · " + s.waiting : ""}`}>
       <Dot s={s} />
       <span className="cx-st">{s.title}</span>
       {isLiveOutside(s) && <span className="cx-live" title={`Being written in ${s.origin === "codex" ? "Codex" : "Claude Code"} right now; it updates here live`}>Live</span>}
       {s.pr && <Ico n="pr" s={13} />}
+      <PlaceTag place={placeOf(s)} model={s.homeAi?.model} />
       <span className="cx-ago">{s.finished ? s.finished === "handedOff" ? "moved" : s.finished : ago(s.updatedAt)}</span>
     </button>
   );
