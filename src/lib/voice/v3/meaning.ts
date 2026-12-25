@@ -125,6 +125,23 @@ export class MeaningIndex {
     return { best: this.items[bi], score: scores[bi], second: si < 0 ? 0 : scores[si], secondEx: si < 0 ? null : this.items[si] };
   }
 
+  /** The k closest meanings for a vector (one row per meaning, best first), for the brain view. */
+  top(vec: number[], k = 5): { ex: Example; score: number }[] {
+    if (!this.items.length || vec.length !== this.dims) return [];
+    const v = unit(vec);
+    const d = this.dims;
+    const best = new Map<string, { ex: Example; score: number }>();
+    this.items.forEach((e, i) => {
+      let s = 0;
+      for (let j = 0, o = i * d; j < d; j++) s += this.q[o + j] * v[j];
+      s *= this.scale[i];
+      const key = stepsKey(e.steps);
+      const old = best.get(key);
+      if (!old || s > old.score) best.set(key, { ex: e, score: s });
+    });
+    return [...best.values()].sort((a, z) => z.score - a.score).slice(0, k);
+  }
+
   toStore(): string {
     return JSON.stringify({ v: 1, hash: this.hash, dims: this.dims, items: this.items.map((e) => [e.phrase, e.steps, e.source]), scale: this.scale, q: toB64(this.q) });
   }

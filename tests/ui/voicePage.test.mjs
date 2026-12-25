@@ -26,8 +26,8 @@ const STORE = {
 const SUGG = [{ key: "blender", say: "open blender", does: "Opens Blender", why: "New app found", kind: "app" }];
 const all = () => [...builtInRows(), ...mineRows(MACROS), ...learnedRows(STORE, () => "Opens it"), ...suggestedRows(SUGG)];
 
-test("ten tiles: Concept 3 plus Mic & switches", () => {
-  assert.deepEqual(VP_TILES.map((t) => t.title), ["Commands", "Create", "Listening", "Mic & switches", "Voices", "Models", "Memory", "Activity", "Test my voice", "Settings"]);
+test("twelve tiles: Concept 3 plus Mic & switches, Analytics and Health", () => {
+  assert.deepEqual(VP_TILES.map((t) => t.title), ["Commands", "Create", "Listening", "Mic & switches", "Voices", "Models", "Memory", "Activity", "Analytics", "Health", "Test my voice", "Settings"]);
   for (const t of VP_TILES) assert.ok(t.icon, t.id);
 });
 
@@ -142,6 +142,11 @@ test("the command box also finds sections: wake word, a voice name, risky action
   assert.deepEqual(searchSections("kokoro"), ["voices"]);
   assert.deepEqual(searchSections("risky"), ["settings"]);
   assert.ok(searchSections("test").includes("test"));
+  assert.ok(searchSections("analytics").includes("analytics"));
+  assert.ok(searchSections("goals").includes("analytics"));
+  assert.ok(searchSections("benchmark").includes("analytics"));
+  assert.ok(searchSections("health").includes("health"));
+  assert.ok(searchSections("export").includes("health"));
   assert.deepEqual(searchSections(""), []);
   assert.deepEqual(searchSections("zzzz"), []);
 });

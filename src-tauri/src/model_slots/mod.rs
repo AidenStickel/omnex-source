@@ -12,6 +12,7 @@
 //! - service: the board the UI shows and the one command (`model_slots_call`) everything goes through.
 
 pub mod adapter;
+pub mod bench;
 pub mod board;
 pub mod catalog;
 pub mod detect;

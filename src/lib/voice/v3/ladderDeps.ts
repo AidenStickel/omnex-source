@@ -83,3 +83,18 @@ export async function ladderDeps(s: ExampleSources & { ask: AskRules }, extra: P
   const p = ladderPrefs();
   return { index: await meaningIndex(s), embed: embedTexts, model, pc: lastContext() ?? contextFrom(null), mode: p.mode, sureness: p.sureness, risky: riskyWith(s.ask), ...extra };
 }
+
+/** The index as stored, without starting a rebuild (the brain view only looks). */
+export async function indexNow(): Promise<MeaningIndex | null> {
+  await load();
+  return index;
+}
+
+/** After a brain was imported: the index, the small model and practice wordings are read from the store again. */
+export function resetLadder() {
+  index = null;
+  model = null;
+  loaded = null;
+  quiz = [];
+  triedAt = -Infinity;
+}

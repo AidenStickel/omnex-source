@@ -9,6 +9,7 @@ import { lastTurn } from "../../lib/voice/v3/turnLog";
 import { muteFor, mutedUntil, unmute } from "../../lib/voice/v3/quiet";
 import { markTip, tipFor, type Shown, type Wording } from "../../lib/voice/v3/tips";
 import { SOURCE_LABEL, sourceOf } from "../../lib/voice/v3/analytics";
+import { HEALTH_CHANGED, lastHealth, warnings as healthWarnings } from "../../lib/voice/v3/health";
 import "./panelExtras.css";
 
 export interface PanelCtl {
@@ -37,6 +38,12 @@ export default function PanelExtras(props: { ctl: PanelCtl; ui: VoiceUi; warning
   const [teach, setTeach] = useState<string | null>(null);
   const [muted, setMuted] = useState(mutedUntil() > Date.now());
   const [tip, setTip] = useState<string | null>(null);
+  const [warn, setWarn] = useState<string[]>(() => healthWarnings(lastHealth()));
+  useEffect(() => {
+    const re = () => setWarn(healthWarnings(lastHealth()));
+    window.addEventListener(HEALTH_CHANGED, re);
+    return () => window.removeEventListener(HEALTH_CHANGED, re);
+  }, []);
   const listening = ui.micOn && (ui.phase === "command" || ui.phase === "working");
   const mine = turn && turn.heard === ui.heard ? turn : null;
 
@@ -64,7 +71,7 @@ export default function PanelExtras(props: { ctl: PanelCtl; ui: VoiceUi; warning
           {mine && <span>Sure: {mine.sure === null ? "–" : `${mine.sure}%`}</span>}
         </div>
       )}
-      {(props.warnings ?? []).map((w) => <p key={w} className="small vx-warn">{w}</p>)}
+      {[...(props.warnings ?? []), ...warn].map((w) => <p key={w} className="small vx-warn">{w}</p>)}
       {tip && <p className="small muted">{tip}</p>}
       {teach !== null ? (
         <form className="vx-teach" onSubmit={(e) => (e.preventDefault(), send())}>

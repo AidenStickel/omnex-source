@@ -186,6 +186,12 @@ export function VoiceControl(props: { page: string }) {
   }, [ctl]);
 
   const enabled = !!prefs?.enabled;
+  // Voice extras: the start-up self-check (mic, hearing, speaking), once, 15 s in; a note only when something is wrong.
+  useEffect(() => {
+    if (!enabled) return;
+    const t = window.setTimeout(() => void import("../lib/voice/v3/health").then((m) => m.startupCheck(ctl)).then((r) => r && !r.ok && setNews(r.text)).catch(() => {}), 15000);
+    return () => window.clearTimeout(t);
+  }, [enabled, ctl]);
   // Voice control 3: pre-warm fast hearing (Parakeet and live words) as soon as voice control is on.
   useEffect(() => {
     if (enabled) void invoke("hearing_control", { op: "start" }).catch(() => {});
