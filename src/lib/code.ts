@@ -45,6 +45,8 @@ export interface Session {
   extFile?: string | null; extOffset?: number; liveAt?: number | null;
   /** N183: the last check and its output. */
   proof?: Proof | null;
+  /** 5.14 (N181): "home" runs on the home AI server; anything else is the Cloud. */
+  place?: string | null; homeAi?: { baseUrl: string; model: string; effort: string } | null;
 }
 /** 5.11: the outside session was written in the last two minutes. */
 export const isLiveOutside = (s: Session) => !!s.origin && !!s.liveAt && Date.now() - s.liveAt < 120_000;

@@ -171,7 +171,8 @@ pub async fn local_model_action(db: State<'_, Db>, provider: String, model: Stri
     valid_model(&model)?;
     let (ctx, _, _) = crate::providers::tuning::speed_params(&crate::providers::tuning::current().speed);
     match (provider.as_str(),action.as_str()) {
-        ("ollama", "load" | "unload") => send(&provider,&ep,"/api/generate",Some(json!({"model":model,"stream":false,"keep_alive":if action == "load" {json!("10m")} else {json!(0)}, "options":{"num_ctx":ctx}}))).await,
+        // N179: load at the context chats will use, so the first message doesn't reload the model.
+        ("ollama", "load" | "unload") => send(&provider,&ep,"/api/generate",Some(json!({"model":model,"stream":false,"keep_alive":if action == "load" {json!("10m")} else {json!(0)}, "options":{"num_ctx":crate::providers::tuning::ollama_ctx_for(&model)}}))).await,
         ("lmstudio","load") => send(&provider,&ep,"/api/v1/models/load",Some(json!({"model":model,"context_length":ctx}))).await,
         ("lmstudio","unload") => send(&provider,&ep,"/api/v1/models/unload",Some(json!({"instance_id":model}))).await,
         (_,"benchmark") => {

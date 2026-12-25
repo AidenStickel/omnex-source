@@ -2,7 +2,7 @@
 //! - N71 pace and forecasts: how fast each plan window fills and when it would run out; reset reminders.
 //! - N72 smart alerts: pace, context nearly full, unusual usage, the Monday summary; quiet hours.
 //! - N73 subscription value: subscription tokens priced at API list prices.
-//! - N81 local AI and GPU: NVIDIA GPU load, memory, temperature and power; models loaded in Ollama.
+//! - N81 local AI and GPU: graphics card load, memory, temperature and power (gpu.rs, any brand); models loaded in Ollama.
 //! - N82 voice credits: ElevenLabs characters used, limit and reset.
 //! - N83 export: the whole history as CSV or JSON.
 use crate::{
@@ -241,48 +241,25 @@ fn fire_reminders(app: &AppHandle) {
 
 // ---------- local AI and GPU ----------
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct Gpu { pub name: String, pub util: f64, pub mem_used_mb: f64, pub mem_total_mb: f64, pub temp_c: f64, pub power_w: Option<f64> }
-
-/// One line of `nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw --format=csv,noheader,nounits`.
-pub fn parse_nvidia(line: &str) -> Option<Gpu> {
-    let f: Vec<&str> = line.split(',').map(str::trim).collect();
-    if f.len() < 5 { return None; }
-    let n = |i: usize| f.get(i).and_then(|v| v.parse::<f64>().ok());
-    Some(Gpu { name: f[0].to_string(), util: n(1)?, mem_used_mb: n(2)?, mem_total_mb: n(3)?, temp_c: n(4)?, power_w: n(5) })
-}
-
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct LocalModel { pub name: String, pub size_vram_mb: f64, pub expires_at: Option<String> }
 
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
-pub struct LocalLive { pub gpu: Option<Gpu>, pub ollama_running: bool, pub models: Vec<LocalModel>, pub tok_per_s: Option<f64>, pub as_of: i64 }
+pub struct LocalLive { pub gpu: Option<crate::gpu::Gpu>, pub ollama_running: bool, pub models: Vec<LocalModel>, pub tok_per_s: Option<f64>, pub as_of: i64 }
 
 static LOCAL: LazyLock<Mutex<LocalLive>> = LazyLock::new(|| Mutex::new(LocalLive::default()));
 
-fn run_quiet(cmd: &str, args: &[&str]) -> Option<String> {
-    let mut c = std::process::Command::new(cmd);
-    c.args(args);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        c.creation_flags(0x0800_0000); // no console window
-    }
-    let out = c.output().ok()?;
-    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
-}
-
+/// N177: the card a home model runs on (any brand), from gpu.rs.
 fn sample_gpu() {
-    let line = run_quiet("nvidia-smi", &["--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu,power.draw", "--format=csv,noheader,nounits"]);
-    let gpu = line.as_deref().and_then(|t| t.lines().next()).and_then(parse_nvidia);
+    let gpu = crate::gpu::read().main().cloned();
     if let Some(g) = &gpu {
         let now = now_ms();
         crate::metrics::ok("gpu", Some(g.name.clone()));
-        for (m, v) in [("gpu.util", g.util), ("gpu.mem_used_mb", g.mem_used_mb), ("gpu.temp_c", g.temp_c)] { crate::metrics::gauge(now, "local", "default", m, v, "gpu"); }
-        if let Some(p) = g.power_w { crate::metrics::gauge(now, "local", "default", "gpu.power_w", p, "gpu"); }
+        for (m, v) in [("gpu.util", g.load), ("gpu.mem_used_mb", g.used_mb), ("gpu.temp_c", g.heat_c), ("gpu.power_w", g.power_w)] {
+            if let Some(v) = v { crate::metrics::gauge(now, "local", "default", m, v, "gpu"); }
+        }
     }
     if let Ok(mut l) = LOCAL.lock() { l.gpu = gpu; l.as_of = now_ms(); }
 }
@@ -478,7 +455,7 @@ pub fn tick(app: &AppHandle, plans: &[PlanUsage], live: &[LiveUsage]) {
 }
 
 pub fn register_sources() {
-    crate::metrics::source("gpu", "GPU (NVIDIA)", "local", 10_000);
+    crate::metrics::source("gpu", "Graphics card", "local", 10_000);
     crate::metrics::source("ollama", "Ollama (local models)", "ollama", 20_000);
     crate::metrics::source("elevenlabs", "ElevenLabs voice credits", "elevenlabs", 600_000);
 }
@@ -527,13 +504,7 @@ mod tests {
         assert!(!in_quiet_hours(Some("x"), 3));
     }
 
-    #[test]
-    fn reads_nvidia_smi() {
-        let g = parse_nvidia("NVIDIA GeForce RTX 4070, 37, 5120, 12282, 61, 88.40").unwrap();
-        assert_eq!((g.util, g.mem_used_mb, g.temp_c, g.power_w), (37.0, 5120.0, 61.0, Some(88.4)));
-        assert_eq!(parse_nvidia("NVIDIA X, 5, 100, 200, 40, [N/A]").unwrap().power_w, None);
-        assert!(parse_nvidia("garbage").is_none());
-    }
+    // The nvidia-smi parser test moved to gpu.rs with the reader (N177).
 
     #[test]
     fn subscription_value_at_list_prices() {

@@ -21,6 +21,8 @@ import { Ico } from "../components/code/Ico";
 import "../code.css";
 import "../code2.css";
 import { TOGGLE_SIDE_PANEL } from "../lib/shellEvents";
+import { HomeAiBar, PlaceChip, useHomeCheck } from "../components/code/HomeAi";
+import { loadHomeAi, otherPlace, placeName, placeOf, placeTitle, saveHomeAi, startDecision, type HomeAi, type HomeCheck, type Place } from "../lib/homeAi";
 
 type Panel = "changes" | "terminal" | "files" | "run" | "test" | "pr" | "instructions" | "tools";
 const ENV_KEY = "omnex.codeEnv";
@@ -31,8 +33,8 @@ const read = (k: string) => { try { return localStorage.getItem(k); } catch { re
 const write = (k: string, v: string | null) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* storage unavailable */ } };
 
 /** agent: claude | codex | acp:<id> (N182). */
-interface StartOpts { agent: string; account: string; model: string; effort: string; mode: Mode; worktree: boolean }
-const DEFAULT_OPTS: StartOpts = { agent: "claude", account: "", model: "smart", effort: "high", mode: "ask", worktree: true };
+interface StartOpts { agent: string; account: string; model: string; effort: string; mode: Mode; worktree: boolean; place: Place }
+const DEFAULT_OPTS: StartOpts = { agent: "claude", account: "", model: "smart", effort: "high", mode: "ask", worktree: true, place: "cloud" };
 
 function useHosts() {
   const [h, setH] = useState<{ server: { name: string } | null; isServer: boolean }>({ server: null, isServer: false });
@@ -70,12 +72,18 @@ export function CodePage() {
     return () => window.removeEventListener(TOGGLE_SIDE_PANEL, t);
   }, []);
   const [toast, setToast] = useState<string | null>(null);
-  const [keepGoing, setKeepGoing] = useState(false);
+  const [keepGoing, setKeepGoing] = useState<false | true | Place>(false);
+  // 5.14 (N181): the Home AI preset and the server check (only while Home is picked).
+  const [homeAi, setHomeAiRaw] = useState<HomeAi>(loadHomeAi);
+  const setHomeAi = (h: HomeAi) => { setHomeAiRaw(h); saveHomeAi(h); };
+  const [homeWarned, setHomeWarned] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ title: string; body: string; label: string; danger?: boolean; run: () => void } | null>(null);
   const [opts, setOpts] = useState<StartOpts>(() => { try { return { ...DEFAULT_OPTS, ...JSON.parse(read(OPTS_KEY) ?? "{}") }; } catch { return DEFAULT_OPTS; } });
   const [more, setMore] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const home = opts.place === "home";
+  const { check: homeCheck, recheck } = useHomeCheck(home && !sessionId, homeAi, host);
 
   useEffect(() => { write(ENV_KEY, envId); }, [envId]);
   useEffect(() => { write(SES_KEY, sessionId); }, [sessionId]);
@@ -141,8 +149,19 @@ export function CodePage() {
   const start = async (prompt: string) => {
     if (!env) { setDialog("new"); return; }
     setErr(null);
+    // 5.14 (N181): Home asks the server first; a missing one stops, a loading one asks once.
+    let force = false;
+    if (home) {
+      const c = await codeCall<HomeCheck>({ type: "homeCheck", url: homeAi.baseUrl, model: homeAi.model }, host).catch(() => null);
+      const msg = c?.warning || c?.message || "Omnex couldn't reach the home AI server.";
+      const d = c ? startDecision(c, homeWarned === msg) : "stop";
+      if (d === "stop") { setErr(msg); throw new Error(msg); }
+      if (d === "ask") { setHomeWarned(msg); setErr(`${msg} Send again to start anyway.`); throw new Error(msg); }
+      force = d === "force";
+    }
     try {
-      const s = await codeCall<Session>({ type: "start", envId: env.id, prompt, agent: opts.agent, account: opts.account || null, model: opts.model, effort: opts.effort, mode: opts.mode, worktree: opts.worktree }, host);
+      const s = await codeCall<Session>({ type: "start", envId: env.id, prompt, agent: home ? "claude" : opts.agent, account: home ? null : opts.account || null, model: opts.model, effort: opts.effort, mode: opts.mode, worktree: opts.worktree, place: opts.place, homeAi: home ? homeAi : null, force }, host);
+      setHomeWarned(null);
       setSessionId(s.id);
       reload();
     } catch (e) {
@@ -205,6 +224,8 @@ export function CodePage() {
         <span className="cx-sp" />
         {look.picker === "topbar" && picker("topbar")}
         {s && <span className="cx-chip cx-ghost" title={s.accountLabel ?? "This computer's sign-in"}><Ico n="code" s={12} />{agentName(s.agent)}</span>}
+        {s && <span className="cx-chip cx-ghost" title={placeTitle(placeOf(s), s.homeAi?.model)}><Ico n={placeOf(s) === "home" ? "laptop" : "globe"} s={12} />{placeName(placeOf(s))}</span>}
+        {s && !s.finished && <button className="cx-chip cx-ghost" onClick={() => setKeepGoing(otherPlace(placeOf(s)))} title="Carry this task over with a short written handoff">Move to {placeName(otherPlace(placeOf(s)))}</button>}
         {s && (s.costUsd > 0 || s.planPct != null || s.contextPct != null) && (
           <span className="cx-chip cx-ghost" title="Cost, plan used and context in use">
             {s.costUsd > 0 ? `$${s.costUsd.toFixed(2)}` : ""}{s.planPct != null ? `${s.costUsd > 0 ? " · " : ""}plan ${Math.round(s.planPct)}%` : ""}{s.tokensOut ? ` · ${s.tokensOut < 1000 ? s.tokensOut : (s.tokensOut / 1000).toFixed(1) + "k"} out` : ""}{s.contextPct != null ? ` · ctx ${Math.round(s.contextPct)}%` : ""}
@@ -219,7 +240,7 @@ export function CodePage() {
           {session?.branch && pbtn("pr", "pr", "Pull request", session.pr ? `#${session.pr.number}` : undefined)}
           {pbtn("instructions", "docs", "Instructions (CLAUDE.md and AGENTS.md)")}
           {pbtn("tools", "plug", "Skills and connectors for this project")}
-          {session && local && <button className="cx-ib" onClick={() => void call({ type: "openTerminal", id: session.id })} title="Open in terminal (the CLI, resumed)"><Ico n="open" /></button>}
+          {session && local && placeOf(session) === "cloud" && <button className="cx-ib" onClick={() => void call({ type: "openTerminal", id: session.id })} title="Open in terminal (the CLI, resumed)"><Ico n="open" /></button>}
           {session?.agentSession && <button className="cx-ib" onClick={() => void call<Session>({ type: "fork", id: session.id }, "Side chat opened").then((s) => setSessionId(s.id))} title="Side chat: a fork of this session"><Ico n="side" /></button>}
           {session && <button className="cx-ib" onClick={() => {
             const s = session;
@@ -238,6 +259,7 @@ export function CodePage() {
     const chips = (
       <>
         {look.picker === "composer" && picker("composer")}
+        <PlaceChip place={opts.place} onPick={(p) => { setOpts({ ...opts, place: p, ...(p === "home" ? { agent: "claude" as const, account: "", model: "smart" } : {}) }); setErr(null); setHomeWarned(null); }} />
         <ModeChip mode={opts.mode} worktree={opts.worktree} onPick={(m) => setOpts({ ...opts, mode: m })} />
         <button className="cx-chip cx-ghost" onClick={() => setMore((m) => !m)} aria-expanded={more}>{more ? "Fewer options" : "More options"}<Ico n={more ? "chevU" : "chevD"} s={12} /></button>
       </>
@@ -251,16 +273,15 @@ export function CodePage() {
         <p className="cx-m">{env ? <>Working in <b>{env.name}</b>{env.folders[0] ? <> · <code>{env.folders[0]}</code></> : null}</> : "Pick an environment, then describe the task."}</p>
         {look.picker === "home" && <div className="cx-home-pk">{picker("home", true)}</div>}
         {err && <p className="cx-err">{err}</p>}
-        <Composer autoFocus host={host} envId={env?.id} placeholder={`Ask ${agentName(opts.agent)} to build or change something…  Type @ for files, folders, notes, chats or web pages`} onSend={start} extra={chips} />
+        {home && <HomeAiBar value={homeAi} onChange={(h) => { setHomeAi(h); setHomeWarned(null); }} check={homeCheck} onRecheck={recheck} />}
+        <Composer autoFocus host={host} envId={env?.id} placeholder={home ? "Ask your home AI to build or change something…  Type @ for files, folders, notes, chats or web pages" : `Ask ${agentName(opts.agent)} to build or change something…  Type @ for files, folders, notes, chats or web pages`} onSend={start} extra={chips} />
         {more && (
           <div className="cx-more">
-            <PickChip icon="code" label={agentName(opts.agent)} value={opts.agent} options={agentOptions(snap?.agents, snap?.acp)} onPick={(a) => setOpts({ ...opts, agent: a, account: "", model: "smart" })} title="Agent" up={false} />
-            {/* N182: ACP agents use their own sign-in, model and effort. */}
-            {!isAcp(opts.agent) && <>
-            <PickChip icon="key" label={accounts.find((a) => a.id === opts.account)?.label ?? "This computer's sign-in"} value={opts.account} options={[{ id: "", label: "This computer's sign-in" }, ...accounts.map((a) => ({ id: a.id, label: a.label }))]} onPick={(v) => setOpts({ ...opts, account: v })} title="Account" up={false} />
-            <PickChip icon="spark" label={modelOpts.find((m) => m.id === opts.model)?.label ?? opts.model} value={opts.model} options={modelOpts} onPick={(v) => setOpts({ ...opts, model: v })} title="Model" up={false} />
-            <PickChip label={`Effort: ${opts.effort}`} value={opts.effort} options={["low", "medium", "high", "xhigh", "max"].map((e) => ({ id: e, label: e[0].toUpperCase() + e.slice(1) }))} onPick={(v) => setOpts({ ...opts, effort: v })} title="Thinking effort" up={false} />
-            </>}
+            {/* N181: Home is Claude Code only. N182: ACP agents run on Cloud with their own sign-in, model and effort. */}
+            <PickChip icon="code" label={agentName(opts.agent)} value={opts.agent} options={agentOptions(snap?.agents, snap?.acp)} onPick={(a) => setOpts({ ...opts, agent: a, account: "", model: "smart", place: a === "claude" ? opts.place : "cloud" })} title="Agent" up={false} />
+            {!home && !isAcp(opts.agent) && <PickChip icon="key" label={accounts.find((a) => a.id === opts.account)?.label ?? "This computer's sign-in"} value={opts.account} options={[{ id: "", label: "This computer's sign-in" }, ...accounts.map((a) => ({ id: a.id, label: a.label }))]} onPick={(v) => setOpts({ ...opts, account: v })} title="Account" up={false} />}
+            {!home && !isAcp(opts.agent) && <PickChip icon="spark" label={modelOpts.find((m) => m.id === opts.model)?.label ?? opts.model} value={opts.model} options={modelOpts} onPick={(v) => setOpts({ ...opts, model: v })} title="Model" up={false} />}
+            {!home && !isAcp(opts.agent) && <PickChip label={`Effort: ${opts.effort}`} value={opts.effort} options={["low", "medium", "high", "xhigh", "max"].map((e) => ({ id: e, label: e[0].toUpperCase() + e.slice(1) }))} onPick={(v) => setOpts({ ...opts, effort: v })} title="Thinking effort" up={false} />}
             <label className="cx-chip cx-tglchip"><input type="checkbox" checked={opts.worktree} onChange={(e) => setOpts({ ...opts, worktree: e.target.checked, mode: !e.target.checked && opts.mode === "auto" ? "ask" : opts.mode })} />Own worktree</label>
             {hosts.server && (
               <PickChip icon={local ? "laptop" : "server"} label={local ? "Runs on this PC" : `Runs on ${hosts.server.name}`} value={host} options={[{ id: "local", label: "This PC" }, { id: "server", label: hosts.server.name, desc: "Keeps working when this computer sleeps; steer it from anywhere" }]} onPick={(h) => { setHost(h as Host); setEnvId(null); }} up={false} />
@@ -347,7 +368,7 @@ export function CodePage() {
       {dialog === "new" && <EnvDialog style={look.dialog} dense={look.dense} host={host} onClose={() => setDialog(null)} onSaved={(e) => { setDialog(null); setEnvId(e.id); setSessionId(null); reload(); setToast(`Environment "${e.name}" created`); }} />}
       {dialog && typeof dialog === "object" && <EnvDialog style={look.dialog} dense={look.dense} host={host} edit={dialog.edit} onClose={() => setDialog(null)} onSaved={() => { setDialog(null); reload(); setToast("Saved"); }} />}
       {dialog === "import" && snap && <ImportDialog style={look.dialog} host={host} snap={snap} onClose={() => setDialog(null)} onDone={(m) => { setDialog(null); reload(); setToast(m); }} />}
-      {keepGoing && session && snap && <KeepGoingDialog session={session} snap={snap} host={host} onClose={() => setKeepGoing(false)} onStarted={(s) => { setKeepGoing(false); setSessionId(s.id); reload(); }} />}
+      {keepGoing && session && snap && <KeepGoingDialog session={session} snap={snap} host={host} place={typeof keepGoing === "string" ? keepGoing : undefined} onClose={() => setKeepGoing(false)} onStarted={(s) => { setKeepGoing(false); setSessionId(s.id); reload(); }} />}
       {confirm && <ConfirmDialog title={confirm.title} body={confirm.body} confirmLabel={confirm.label} danger={confirm.danger} onCancel={() => setConfirm(null)} onConfirm={() => { confirm.run(); setConfirm(null); }} />}
       {toast && <div className="cx-toast" role="status" onClick={() => setToast(null)}>{toast}</div>}
     </div>

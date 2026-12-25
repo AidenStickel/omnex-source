@@ -1,6 +1,6 @@
 //! 5.9 step 9: local AI tools.
 //! - Live CPU/GPU monitor: CPU and memory (sysinfo), temperatures where the system reports them, and
-//!   NVIDIA GPUs (load, memory, temperature) through nvidia-smi when it's installed.
+//!   every graphics card (load, memory, heat where it reports it) through gpu.rs (N177).
 //! - Heat warning: a notice (at most every 30 minutes) when the GPU or CPU passes the limit you set.
 //! - Benchmark local models: the same short tasks on each model, timed on this PC.
 //! - Best model per task: from your own answers (thumbs, failures, speed), with fixed rules; one click
@@ -23,16 +23,6 @@ fn err(m: impl Into<String>) -> AppError {
 
 // ---------- live monitor ----------
 
-#[derive(Serialize, Clone, Debug, Default, PartialEq)]
-#[serde(rename_all = "camelCase")]
-pub struct Gpu {
-    pub name: String,
-    pub load: Option<f64>,
-    pub mem_used_mb: Option<f64>,
-    pub mem_total_mb: Option<f64>,
-    pub temp_c: Option<f64>,
-}
-
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct HwNow {
@@ -40,61 +30,11 @@ pub struct HwNow {
     pub mem_used: u64,
     pub mem_total: u64,
     pub cpu_temp_c: Option<f32>,
-    pub gpus: Vec<Gpu>,
-    /// Why GPU numbers are missing (no NVIDIA GPU or nvidia-smi).
+    /// N177: every graphics card, any brand (see gpu.rs).
+    pub gpus: Vec<crate::gpu::Gpu>,
+    /// Why some GPU numbers are missing.
     pub gpu_note: Option<String>,
 }
-
-/// Parses `nvidia-smi --query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu --format=csv,noheader,nounits`.
-pub fn parse_nvidia(out: &str) -> Vec<Gpu> {
-    out.lines()
-        .filter(|l| !l.trim().is_empty())
-        .map(|l| {
-            let f: Vec<&str> = l.split(',').map(str::trim).collect();
-            let n = |i: usize| f.get(i).and_then(|s| s.parse::<f64>().ok());
-            Gpu { name: f.first().unwrap_or(&"GPU").to_string(), load: n(1), mem_used_mb: n(2), mem_total_mb: n(3), temp_c: n(4) }
-        })
-        .collect()
-}
-
-fn nvidia() -> Result<Vec<Gpu>, String> {
-    let mut cmd = std::process::Command::new("nvidia-smi");
-    cmd.args(["--query-gpu=name,utilization.gpu,memory.used,memory.total,temperature.gpu", "--format=csv,noheader,nounits"]);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000);
-    }
-    match cmd.output() {
-        Ok(o) if o.status.success() => Ok(parse_nvidia(&String::from_utf8_lossy(&o.stdout))),
-        Ok(_) => Err("nvidia-smi didn't answer.".into()),
-        Err(_) => Err(if cfg!(target_os = "macos") { "Apple GPUs don't report load to apps; CPU and memory are shown.".into() } else { "No NVIDIA GPU found (AMD and Intel GPUs don't report here yet).".into() }),
-    }
-}
-
-/// Any GPU on Windows (AMD, Intel, NVIDIA): load and memory from Windows' own performance counters.
-/// Slow (about 1.5 s), so callers cache it. Temperature isn't available this way.
-#[cfg(windows)]
-fn windows_gpus() -> Vec<Gpu> {
-    use base64::Engine;
-    use std::os::windows::process::CommandExt;
-    const PS: &str = r#"
-$ErrorActionPreference = 'SilentlyContinue'
-$name = (Get-CimInstance Win32_VideoController | Select-Object -First 1 -ExpandProperty Name)
-$load = ((Get-Counter '\GPU Engine(*engtype_3D)\Utilization Percentage').CounterSamples | Measure-Object -Property CookedValue -Sum).Sum
-$mem = ((Get-Counter '\GPU Adapter Memory(*)\Dedicated Usage').CounterSamples | Measure-Object -Property CookedValue -Maximum).Maximum
-[Console]::Out.WriteLine((@{ name = [string]$name; load = [double]$load; mem = [double]$mem } | ConvertTo-Json -Compress))
-"#;
-    let enc = base64::engine::general_purpose::STANDARD.encode(PS.encode_utf16().flat_map(|u| u.to_le_bytes()).collect::<Vec<u8>>());
-    let Ok(o) = std::process::Command::new("powershell.exe").args(["-NoProfile", "-NonInteractive", "-EncodedCommand", &enc]).creation_flags(0x0800_0000).output() else { return vec![] };
-    let v: Value = serde_json::from_str(String::from_utf8_lossy(&o.stdout).trim()).unwrap_or_default();
-    match v["name"].as_str().filter(|n| !n.is_empty()) {
-        Some(n) => vec![Gpu { name: n.to_string(), load: v["load"].as_f64().map(|l| l.min(100.0)), mem_used_mb: v["mem"].as_f64().map(|m| m / 1_048_576.0), mem_total_mb: None, temp_c: None }],
-        None => vec![],
-    }
-}
-
-static GPU_CACHE: Mutex<Option<(Instant, Vec<Gpu>)>> = Mutex::new(None);
 
 static SYS: Mutex<Option<sysinfo::System>> = Mutex::new(None);
 
@@ -122,21 +62,9 @@ pub fn sample() -> HwNow {
             .filter_map(|x| x.temperature())
             .reduce(f32::max);
     }
-    match nvidia() {
-        Ok(g) => out.gpus = g,
-        Err(n) => {
-            // 5.9: AMD and Intel GPUs on Windows: load and memory from Windows (cached 10 s).
-            #[cfg(windows)]
-            {
-                let mut c = GPU_CACHE.lock().unwrap_or_else(|e| e.into_inner());
-                if c.as_ref().is_none_or(|(at, _)| at.elapsed() > Duration::from_secs(10)) {
-                    *c = Some((Instant::now(), windows_gpus()));
-                }
-                out.gpus = c.as_ref().map(|x| x.1.clone()).unwrap_or_default();
-            }
-            out.gpu_note = Some(if out.gpus.is_empty() { n } else { "Load and memory from Windows; this GPU doesn't report its temperature to apps.".into() });
-        }
-    }
+    let gpu = crate::gpu::read();
+    out.gpus = gpu.gpus;
+    out.gpu_note = gpu.note;
     out
 }
 
@@ -147,7 +75,7 @@ pub async fn hw_now() -> AppResult<HwNow> {
 
 /// The hottest reading over the limit, if any: (what, °C).
 pub fn too_hot(h: &HwNow, gpu_limit: f64, cpu_limit: f64) -> Option<(String, f64)> {
-    let g = h.gpus.iter().filter_map(|g| g.temp_c.map(|t| (g.name.clone(), t))).filter(|(_, t)| *t >= gpu_limit).max_by(|a, b| a.1.total_cmp(&b.1));
+    let g = h.gpus.iter().filter_map(|g| g.heat_c.map(|t| (g.name.clone(), t))).filter(|(_, t)| *t >= gpu_limit).max_by(|a, b| a.1.total_cmp(&b.1));
     let c = h.cpu_temp_c.map(|t| t as f64).filter(|t| *t >= cpu_limit).map(|t| ("CPU".to_string(), t));
     match (g, c) {
         (Some(g), Some(c)) => Some(if g.1 >= c.1 { g } else { c }),
@@ -170,11 +98,11 @@ pub fn tick(app: &AppHandle) {
         let h = sample();
         let ts = now_ms();
         for g in &h.gpus {
-            if let Some(t) = g.temp_c {
-                crate::metrics::gauge(ts, "gpu", &g.name, "hw.gpu_temp", t, "nvidia-smi");
+            if let Some(t) = g.heat_c {
+                crate::metrics::gauge(ts, "gpu", &g.name, "hw.gpu_temp", t, "gpu");
             }
             if let Some(l) = g.load {
-                crate::metrics::gauge(ts, "gpu", &g.name, "hw.gpu_load", l, "nvidia-smi");
+                crate::metrics::gauge(ts, "gpu", &g.name, "hw.gpu_load", l, "gpu");
             }
         }
         if let Some((what, t)) = too_hot(&h, gpu_limit, cpu_limit) {
@@ -421,17 +349,11 @@ async fn pull_in_turn(app: &AppHandle, names: Vec<String>) -> usize {
 mod tests {
     use super::*;
 
-    #[test]
-    fn reads_nvidia_smi() {
-        let g = parse_nvidia("NVIDIA GeForce RTX 4070, 37, 5120, 12282, 64\n\n");
-        assert_eq!(g.len(), 1);
-        assert_eq!(g[0], Gpu { name: "NVIDIA GeForce RTX 4070".into(), load: Some(37.0), mem_used_mb: Some(5120.0), mem_total_mb: Some(12282.0), temp_c: Some(64.0) });
-        assert_eq!(parse_nvidia("X, [N/A], 1, 2, 50")[0].load, None);
-    }
+    // The nvidia-smi parser test moved to gpu.rs with the reader (N177).
 
     #[test]
     fn heat_limits() {
-        let h = HwNow { cpu_temp_c: Some(70.0), gpus: vec![Gpu { name: "G".into(), temp_c: Some(88.0), ..Default::default() }], ..Default::default() };
+        let h = HwNow { cpu_temp_c: Some(70.0), gpus: vec![crate::gpu::Gpu { name: "G".into(), heat_c: Some(88.0), ..Default::default() }], ..Default::default() };
         assert_eq!(too_hot(&h, 85.0, 95.0), Some(("G".into(), 88.0)));
         assert_eq!(too_hot(&h, 90.0, 95.0), None);
         assert_eq!(too_hot(&h, 90.0, 60.0), Some(("CPU".into(), 70.0)));
