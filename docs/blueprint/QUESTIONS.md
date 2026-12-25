@@ -46,3 +46,20 @@ Rules: docs/blueprint/AUTO.md. Each choice below is the safest one that can be u
 | Public share-page patch (`Downloads\Omnex-Starter-Kit\public-page`) | Needs a clone of the public repo and a push, and pushing is the owner's. |
 | Restart the PC to restore sync | Docker can't start its VM (non-paged pool at 1.81 GB after 8.9 days). Only a restart frees it. |
 | Downloading a real home model to test N174, N175, N188 and voice with a real engine | Downloads of several GB; the owner picks the model. |
+
+## 2026-12-24: second batch merged and ticked
+
+Each merge passed `npm run build`, `node --test tests/ui`, `cargo test` and `cargo clippy --all-targets` before its commit.
+
+| Item | Merge | Checks | Choices made without the owner (all undoable) |
+|---|---|---|---|
+| N195 Search everything you own | 7ea5d25 | 784 Rust, 145 UI | Keyword index in its own rebuildable file; meaning search only with a local `/v1/embeddings` server; EverBetter folders always skipped. |
+| N208 Build itself (Omnex Next) | 81acfcf | 817 Rust, 151 UI | Ticked on the compressed-time 48-hour fake test; the real 48-hour run is the owner's step and needs N208 on the start branch (default `main`). Keep copies to a local `omnex-kept` branch, never `main`. Next's data starts empty. Folder `G:\OmnexWork\next`. A plan-limit hit is not a failure. Claude Code runs with no push/checkout/commit/publish/web. "Move safe fixes by themselves" off by default. Page-open counts stay on this PC. |
+| Voice Library | b441182 | 822 Rust, 176 UI | British Assistant (`clone:omnex-justin` on :8095, streamed) is the default; fallbacks :8091 clone then Kokoro George. Gender voice commands switch to Kokoro. Celebrity/actor/clone sources in library.json are skipped. |
+| N196 Skills manager 2 | e5c4566 | 837 Rust, 181 UI | 3-skill limit counts project and every-project skills (each name once); turning off is always allowed. Pi folder inferred (`$PI_CODING_AGENT_DIR/skills`, else `~/.pi/agent/skills`). Test this skill: home models only, 1 run per question by default. |
+| N184 Plan in the cloud, build at home | b9d2c32 | 856 Rust, 189 UI | Step checks limited to exists/contains/approved project check. Real runs need a git folder and use a new worktree. Run history in memory (last 20). |
+| N185 Router that learns | b9d2c32 | 856 Rust, 189 UI | Learning on by default (changes nothing until results exist); trusted after 20 results, Wilson z=1.645, target 80%; `route_results` not synced. |
+| N188 Learn button | 00cdc0a | 862 Rust, 192 UI | Live: home AI answered the newest Rust version and date with a link. Pages capped at 100,000 characters. "Every chat uses learned pages" off by default; weekly refresh on; only 404/410 deletes a page. |
+| Update voice commands | 0a686ab | 877 Rust, 202 UI | Scan lists folders only, skips EverBetter and project copies; all suggestions start off; learned commands never synced; projects/chats get nicknames only. |
+
+Owner decided 2026-12-24: Installs page redesign uses Concept 2 "Launcher" (docs/Omnex_Installs_5_Concepts.pdf).
