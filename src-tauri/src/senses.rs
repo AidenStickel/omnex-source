@@ -379,6 +379,7 @@ fn screenshot_png() -> AppResult<Vec<u8>> {
 pub async fn senses_look(app: AppHandle, question: String, image_base64: Option<String>, media_type: Option<String>, model_key: Option<String>) -> AppResult<LookAnswer> {
     let question = question.trim().chars().take(2_000).collect::<String>();
     let question = if question.is_empty() { "What is on this picture?".to_string() } else { question };
+    let model_key = model_key.filter(|k| !k.trim().is_empty()).or_else(|| crate::model_slots::adapter::eyes_key(&app.state::<Db>()));
     let (pid, model) = pick_model(&app.state::<Db>(), model_key.as_deref())?;
     check_pictures(&app.state::<Db>(), &pid, &model, 1).await?;
     let (mime, b64) = match image_base64.filter(|b| !b.trim().is_empty()) {

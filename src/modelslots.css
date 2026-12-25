@@ -1,0 +1,42 @@
+/* Model slots: the Models section, its recommendation popup and the quick switcher (src/components/voice). */
+.ms-section { display: flex; flex-direction: column; gap: 8px; }
+.ms-section h3 { margin: 0; }
+.ms-system { margin: 0; }
+.ms-note, .ms-line, .ms-job { margin: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-elev); }
+.ms-job.failed { border-color: var(--danger); }
+.ms-job code { white-space: pre; }
+.ms-presets { flex-wrap: wrap; gap: 6px; }
+.ms-presets .on, .ms-quick-menu .on { border-color: var(--accent); background: var(--accent-soft); }
+.ms-preset-name { max-width: 160px; }
+.ms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.ms-tile { border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: var(--bg-elev); display: flex; flex-direction: column; gap: 3px; }
+.ms-tile.backup { border-color: var(--warn); }
+.ms-main { font-weight: 600; color: var(--text); }
+.ms-actions { gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.ms-place { font-size: 11px; padding: 1px 6px; border-radius: 10px; border: 1px solid var(--border); color: var(--text-muted); }
+.ms-place.gpu { color: var(--ok); border-color: var(--ok); }
+.ms-place.partial, .ms-place.cpu { color: var(--text-muted); }
+.ms-place.none { color: var(--danger); border-color: var(--danger); }
+.ms-plan ol { margin: 4px 0; padding-left: 20px; }
+.ms-auto { border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; }
+.ms-auto label { gap: 6px; }
+.ms-adv { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.ms-adv label { display: flex; flex-direction: column; gap: 2px; }
+.ms-popup { width: min(720px, 94vw); max-height: 86vh; overflow: auto; }
+.ms-recs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ms-recs li { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+.ms-recs li.current { border-color: var(--accent); }
+.ms-fit { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; flex: none; }
+.ms-fit.green { background: var(--ok); }
+.ms-fit.yellow { background: var(--warn); }
+.ms-fit.red { background: var(--danger); }
+.ms-fit-label.green { color: var(--ok); }
+.ms-fit-label.yellow { color: var(--warn); }
+.ms-fit-label.red { color: var(--danger); }
+.ms-facts, .ms-ratings { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ms-ratings { font-size: 12px; color: var(--text-muted); }
+.ms-ratings b { color: var(--text); }
+.ms-quick { position: relative; }
+.ms-quick-pop { position: absolute; right: 0; top: 110%; z-index: 30; width: 330px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-elev); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px; }
+.ms-quick-menu { display: flex; flex-direction: column; gap: 5px; }
+.ms-quick-menu select { max-width: 200px; }

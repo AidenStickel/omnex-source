@@ -1,6 +1,6 @@
 // Voice control ("like a Jarvis"): the always-visible microphone indicator, the mic button and the panel
 // with what was heard and what Omnex will do. The work happens in lib/voice/controller.ts.
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { api } from "../lib/api";
@@ -14,6 +14,9 @@ import { serverChain } from "../lib/voice/library";
 import { rememberEditable } from "../lib/voice/registry";
 import { startPhoneVoice } from "../lib/voice/phoneBridge";
 import { startTriggers } from "../lib/voice/triggers";
+
+/** The quick model switcher (loaded when the panel opens). */
+const ModelQuickSwitch = lazy(() => import("./voice/ModelQuickSwitch"));
 
 export interface VoiceStatus {
   offline: boolean;
@@ -224,6 +227,9 @@ export function VoiceControl(props: { page: string }) {
           <div className="row vc-head">
             <b className="grow">Voice control</b>
             <span className="muted small">{ui.status}</span>
+            <Suspense fallback={null}>
+              <ModelQuickSwitch />
+            </Suspense>
             <button className="icon-btn" onClick={() => ctl.hidePanel()} aria-label="Hide the voice panel">
               ✕
             </button>

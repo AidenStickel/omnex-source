@@ -10,6 +10,7 @@ import { matchCatalog } from "./catalog.ts";
 import { calculate, numberWordsToDigits } from "./everyday.ts";
 import { cleanTranscript, fitScore, normalize, similarity } from "./text.ts";
 import { describeStudio } from "./studioCommands.ts";
+import { describeModelStep, MODEL_OPS } from "./modelSlotCommands.ts";
 
 export type ParamType = "text" | "page" | "theme" | "bool" | "direction" | "enum";
 export interface ParamDef {
@@ -97,6 +98,7 @@ export const ACTIONS: ActionDef[] = [
     { id: "macro_delete", describe: "Forget a custom command (asks first).", params: [text("phrase", "its phrase")], risk: "confirm", examples: ["forget the command work mode"] },
     // Voice Studio (studioCommands.ts has the phrasings and the request the page reads).
     { id: "voice_studio", describe: "Voice Studio: read the last answer in a voice, write lines for a character with the local AI, design a voice, voice the whole script, or export lines.", params: [choice("op", ["read", "lines", "design", "batch", "export"], "what to do"), text("voice", "voice name or style", false), text("count", "how many lines", false), text("character", "character name", false), text("about", "what the lines are about", false), text("description", "the new voice in words", false), text("target", "godot or folder", false)], risk: "safe", examples: ["read this in the storyteller voice", "make 5 lines for my shopkeeper"] },
+    { id: "model_slots", describe: "Voice models: switch the model for a task (thinking, hearing, speaking, wake, liveWords, fastVoice, eyes) after a quick test, use a preset, go back, or say which are in use.", params: [choice("op", MODEL_OPS, "what to do"), text("slot", "the task", false), text("model", "model name", false), text("name", "preset name", false)], risk: "safe", examples: ["switch thinking to qwen 30b", "use the fast preset"] },
     { id: "voice_update_commands", describe: "Scan this computer's apps, projects and folders and suggest new voice commands to approve (free, local).", params: [], risk: "safe", examples: ["update voice commands"] },
   ]),
   ...group("Settings", [
@@ -679,6 +681,7 @@ export function describeStep(st: Step): string {
     case "screenshot": return "Take a screenshot (saved in the Omnex data folder)";
     case "power": return ({ lock: "Lock the computer", sleep: "Put the computer to sleep", restart: "Restart the computer", shutdown: "Shut down the computer" } as Record<string, string>)[String(a.op)] ?? "Power";
     case "voice_studio": return describeStudio(a);
+    case "model_slots": return describeModelStep(a);
     default: return `Unknown action ${st.action}`;
   }
 }

@@ -579,6 +579,8 @@ const HANDLERS: Record<string, Handler> = {
     const args = JSON.parse(str(a.args) || "{}") as Record<string, unknown>;
     return pc(str(a.kind), args, true);
   },
+  // Voice models: loaded when first used (modelSlotsRun.ts).
+  async model_slots(a) { return (await import("./modelSlotsRun")).runModelSlots(a); },
   // Voice Studio: the page picks the request up (now, or when it opens). "read" brings the last answer along.
   async voice_studio(a, ctx) {
     const req = studioRequest(a);
