@@ -565,7 +565,7 @@ export class VoiceController {
     const sugg = suggestCommands(text, 3, catalogHelp().map((c) => c.example));
     const how = this.engines.understanding
       ? "For anything else, start a local model in LM Studio or Ollama (it's free)."
-      : "To understand anything else, turn on Local AI in Settings → General → Voice control and start a model in LM Studio or Ollama (free).";
+      : "To understand anything else, turn on Local AI on the Voice page (Listening) and start a model in LM Studio or Ollama (free).";
     this.set({ reply: `I didn't understand that. Try one of these, or say “help”.`, error: why ? `${why} ${how}` : how, suggestions: sugg });
     this.say("I didn't get that. Here are some ideas.");
     void this.idle(true);
@@ -800,7 +800,7 @@ export class VoiceController {
   private async voiceLibrary(op: string, query?: string): Promise<RunResult> {
     if (op === "open") {
       sessionStorage.setItem(VOICE_LIBRARY_OPEN_KEY, "1");
-      window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "settings" }));
+      window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "voicecontrol" }));
       window.setTimeout(() => window.dispatchEvent(new Event(VOICE_LIBRARY_OPEN)), 400);
       return { say: "Here's the voice library." };
     }

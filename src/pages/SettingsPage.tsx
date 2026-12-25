@@ -17,7 +17,7 @@ import { UPDATE_REPO } from "../lib/updater";
 import type { UpdaterState } from "../lib/useUpdater";
 import { DriveSettings } from "../components/DrivePanel";
 import { OfficeSettings } from "../components/OfficeSettings";
-import { VoiceControlSettings } from "../components/VoiceControlSettings";
+import { VoiceMovedCard } from "../components/voicepage/VoiceMovedCard";
 import { CodeSessionSettings, LookSettings } from "../components/code/CodeSettings";
 import { LiveSyncSettings } from "../components/LiveSync";
 import { ServerLookSettings } from "../components/server/ServerLookSettings";
@@ -774,7 +774,7 @@ export function SettingsPage(props: {
         <p className="muted small">Click a place, then a page. Every page keeps working, and Ctrl+K finds any page, chat or command. Off: the classic menu. Arrange menu applies to the classic menu only.</p>
       </div>
       <AutonomyCard />
-      <VoiceControlSettings />
+      <VoiceMovedCard onNavigate={props.onNavigate} />
       <Suspense fallback={null}>
         <HomeSensesCard />
       </Suspense>

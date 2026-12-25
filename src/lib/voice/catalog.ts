@@ -59,7 +59,7 @@ export const CATALOG: CatalogEntry[] = [
   E("Omnex pages", "Browser tasks", "open the browser agent", ["(open|start|show) [the] browser (agent|tasks)", "do (it|this|that) in the browser"], () => go("browser")),
   E("Omnex pages", "PDF reader", "read a pdf", ["(read|open) a pdf"], () => go("pdf")),
   E("Omnex pages", "Documents", "write a document", ["(write|create|start) (a|new) (document|doc)"], () => go("documents")),
-  E("Omnex pages", "Voice settings", "open voice settings", ["(open|show|change) [the] voice (settings|control settings|control)"], () => go("settings")),
+  E("Omnex pages", "Voice settings", "open voice settings", ["(open|show|change) [the] voice (settings|control settings|control)"], () => go("voicecontrol")),
   E("Omnex pages", "Sync server", "check the sync server", ["(check|open|show) [the] sync [server]"], () => go("server")),
   E("Omnex pages", "Automation queue", "show the queue", ["(show|open) [me] the (queue|task queue)"], () => go("automation")),
   // ---- chat ----

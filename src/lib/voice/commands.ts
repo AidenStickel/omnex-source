@@ -176,6 +176,7 @@ const PAGE_WORDS: Record<string, string[]> = {
   pdf: ["pdf reader", "pdf", "pdfs"],
   notes: ["notes"],
   voice: ["voice studio", "elevenlabs"],
+  voicecontrol: ["voice", "voice page", "voice control", "voice commands", "voice settings", "voice control settings"],
   automation: ["automation", "automations", "queue", "autopilot", "tasks"],
   workflows: ["workflows"],
   schedules: ["schedules", "scheduled prompts"],

@@ -17,3 +17,5 @@ export const OPEN_PALETTE = "omnex:open-palette";
 export const VOICE_LISTEN = "omnex:voice-listen";
 /** Installs opens this item's install dialog once the page is shown (sessionStorage key). */
 export const INSTALLS_OPEN_KEY = "omnex.installs.open";
+/** The Voice page opens this sheet once it is shown (sessionStorage key, e.g. "listening"). */
+export const VOICE_PAGE_SHEET_KEY = "omnex.voicePage.sheet";
