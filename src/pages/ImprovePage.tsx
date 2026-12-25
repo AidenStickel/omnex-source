@@ -4,13 +4,18 @@
 // Omnex code waits for your OK. Every change shows its proof, and Undo puts the old value back.
 import { useCallback, useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { errorText } from "../lib/api";
-import { areaLine, gainText, proofText, STATE_LABEL, undoBlocker, type Change, type ImproveStatus } from "../lib/improve";
+import { areaLine, fixedText, gainText, proofText, sourceLink, STATE_LABEL, undoBlocker, type Change, type ImproveStatus } from "../lib/improve";
 
 const BADGE: Record<string, string> = { live: "badge ok", waiting: "badge warn", testing: "badge", dropped: "badge", undone: "badge" };
 
 function when(ms: number) {
   return ms ? new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+}
+
+function day(ms: number) {
+  return new Date(ms).toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
 function BeforeAfter(props: { c: Change }) {
@@ -112,8 +117,8 @@ export function ImprovePage() {
       </div>
       {st && !connected && (
         <p className="muted small">
-          No area is ready yet. Speed and settings starts when the llama.cpp server runs on this computer. What it knows, Omnex code and The model connect in later
-          updates. Until then the button runs, waits and keeps its log.
+          No area is ready yet. Speed and settings starts when the llama.cpp server runs on this computer. What it knows starts when the graded benchmark (AI &
+          Setup) finds a question your home model gets wrong. Omnex code and The model connect in later updates. Until then the button runs, waits and keeps its log.
         </p>
       )}
 
@@ -136,6 +141,40 @@ export function ImprovePage() {
               <BeforeAfter c={c} />
             </div>
           ))}
+        </div>
+      )}
+
+      {(st?.fixed?.length ?? 0) > 0 && (
+        <div className="card">
+          <h3>Fixed by what it learned</h3>
+          {st!.fixed!.map((f) => {
+            const link = sourceLink(f.source);
+            return (
+              <div key={f.changeId + f.question} style={{ padding: "8px 0", borderTop: "1px solid var(--border)" }}>
+                <b>{f.question}</b>
+                <p className="small" style={{ margin: "4px 0" }}>
+                  {fixedText(f, day)} on {f.model}.{" "}
+                  {link ? (
+                    <>
+                      Source:{" "}
+                      <a
+                        href={link}
+                        rel="noreferrer"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          void openUrl(link).catch(() => {});
+                        }}
+                      >
+                        {link}
+                      </a>
+                    </>
+                  ) : (
+                    <>Source: {f.source}</>
+                  )}
+                </p>
+              </div>
+            );
+          })}
         </div>
       )}
 
