@@ -43,6 +43,7 @@ import { HUBS, hubOf } from "./lib/hubs";
 import { OPEN_TOUR, OPEN_WHATS_NEW_TOUR, Tour } from "./components/Tour";
 import { WHATS_NEW_TOUR } from "./lib/tour";
 import { NotificationCenter } from "./components/NotificationCenter";
+import { DownloadsBar } from "./components/DownloadsBar";
 import { notifications } from "./lib/notify";
 import { PROFILE_CHANGED, type Profile } from "./lib/account";
 import { listen } from "@tauri-apps/api/event";
@@ -68,6 +69,7 @@ const InstallsPage = onOpen(() => import("./pages/InstallsPage"), "InstallsPage"
 const VoicePage = onOpen(() => import("./pages/VoicePage"), "VoicePage");
 const AiModelsPage = onOpen(() => import("./pages/AiModelsPage"), "AiModelsPage");
 const LibraryPage = onOpen(() => import("./pages/LibraryPage"), "LibraryPage");
+const DownloadsPage = onOpen(() => import("./pages/DownloadsPage"), "DownloadsPage");
 const ImprovePage = onOpen(() => import("./pages/ImprovePage"), "ImprovePage");
 const SelfBuildPage = onOpen(() => import("./pages/SelfBuildPage"), "SelfBuildPage");
 const SkillsStore = onOpen(() => import("./components/SkillsStore"), "SkillsStore");
@@ -644,6 +646,7 @@ export default function App() {
           {page === "inbox" && <InboxPage />}
           {page === "voice" && <VoiceStudioPage />}
           {page === "voicecontrol" && <VoicePage />}
+          {page === "downloads" && <DownloadsPage />}
           {page === "roadmap" && <RoadmapPage version={version} />}
           {page === "profile" && <ProfilePage />}
           {page === "server" && <ServerPage version={version} />}
@@ -669,6 +672,8 @@ export default function App() {
       {/* Voice control: outside the page content, so "read this page" never reads its own panel. */}
       {!SECONDARY && !showIntro && !showLogin && <VoiceControl page={page} />}
       {!SECONDARY && <VoiceCommandsReviewHost />}
+      {/* Downloads (Steam Strip): always along the bottom of the window. */}
+      {!SECONDARY && !showIntro && !showLogin && <DownloadsBar />}
     </>
   );
 }

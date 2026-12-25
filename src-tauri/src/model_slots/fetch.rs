@@ -37,10 +37,12 @@ async fn fetch_file(url: &'static str, part: PathBuf, have: u64, total: u64, on:
     let resumed = r.status() == reqwest::StatusCode::PARTIAL_CONTENT;
     let mut f = tokio::fs::OpenOptions::new().create(true).write(true).append(resumed).truncate(!resumed).open(&part).await.map_err(|e| e.to_string())?;
     let mut got = if resumed { have } else { 0 };
+    crate::dltrack::skip(got);
     let mut last = got;
     let mut stream = r.bytes_stream();
     while let Some(chunk) = stream.next().await {
         let chunk = chunk.map_err(|e| format!("the download stopped: {e}"))?;
+        crate::dltrack::add(chunk.len() as u64).await?;
         got += chunk.len() as u64;
         if got > total {
             drop(f);
@@ -129,10 +131,11 @@ impl Fetcher for RealFetcher {
             Source::Huggingface => Err("open it on the Hugging Face page to download it".into()),
             Source::Omnex => {
                 let id = m.download.clone().or_else(|| m.install.clone()).unwrap_or_default();
+                let spec = |total: u64| crate::dltrack::sources::model_slot(&m.id, &m.name, total, &destination(&self.base, m));
                 if let Some(b) = bundle(&id).or_else(|| crate::voice_tts::bundle(&id)) {
-                    self.tarball(b, on).await
+                    crate::dltrack::track(spec(b.file.size), self.tarball(b, on)).await
                 } else if let Some(i) = file_item(&id).or_else(|| dl::item(&id)) {
-                    self.files(i, on).await
+                    crate::dltrack::track(spec(i.files.iter().map(|f| f.size).sum()), self.files(i, on)).await
                 } else {
                     Err("Omnex can't download this one by itself yet".into())
                 }

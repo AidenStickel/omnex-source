@@ -154,6 +154,7 @@ async fn download(url: &str, to: &Path, on: &Channel<Progress>) -> AppResult<()>
         return Err(AppError::Invalid(format!("Download failed: {}", resp.status())));
     }
     let total = resp.content_length().unwrap_or(0) as f64;
+    crate::dltrack::set_total(total as u64);
     let mut got = 0f64;
     let mut last = -1i64;
     let mut file = tokio::fs::File::create(to).await?;
@@ -161,6 +162,7 @@ async fn download(url: &str, to: &Path, on: &Channel<Progress>) -> AppResult<()>
     while let Some(chunk) = body.next().await {
         let chunk = chunk.map_err(|e| AppError::Invalid(format!("Download failed: {e}")))?;
         tokio::io::AsyncWriteExt::write_all(&mut file, &chunk).await?;
+        crate::dltrack::add(chunk.len() as u64).await?;
         got += chunk.len() as f64;
         let pct = if total > 0.0 { (got / total * 100.0).floor() as i64 } else { -1 };
         if pct != last {
@@ -177,6 +179,11 @@ async fn download(url: &str, to: &Path, on: &Channel<Progress>) -> AppResult<()>
 #[tauri::command]
 pub async fn server_install(app: AppHandle, db: State<'_, Db>, id: String, location: Option<String>, on_progress: Channel<Progress>) -> AppResult<()> {
     package(&id)?;
+    let spec = crate::dltrack::sources::server(&id, location.as_deref());
+    crate::dltrack::track(spec, install_now(app, db, id, location, on_progress)).await
+}
+
+async fn install_now(app: AppHandle, db: State<'_, Db>, id: String, location: Option<String>, on_progress: Channel<Progress>) -> AppResult<()> {
     let folder = match location.as_deref().map(str::trim).filter(|l| !l.is_empty()) {
         Some(base) => {
             let root = std::env::var("SystemRoot").ok();
@@ -193,6 +200,7 @@ pub async fn server_install(app: AppHandle, db: State<'_, Db>, id: String, locat
     let _ = on_progress.send(Progress { stage: "start".into(), pct: Some(0.0), line: format!("Installing {name}. Windows asks for permission once.") });
     let send = |l: &str| {
         if let Some(p) = parse_progress(l) {
+            crate::dltrack::percent(p.pct);
             let _ = on_progress.send(p);
         }
     };

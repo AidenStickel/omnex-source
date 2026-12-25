@@ -240,9 +240,11 @@ pub async fn update_install_channel(app: AppHandle) -> AppResult<()> {
     let u = PENDING.lock().unwrap_or_else(|e| e.into_inner()).take().ok_or_else(|| AppError::Invalid("Check for updates first.".into()))?;
     let (a1, a2) = (app.clone(), app.clone());
     let mut started = false;
-    let bytes = u
+    let spec = crate::dltrack::sources::update(&u.version);
+    let download = u
         .download(
             move |chunk, total| {
+                crate::dltrack::chunk(chunk, total);
                 if !started {
                     started = true;
                     let _ = a1.emit(PROGRESS, json!({ "event": "Started", "total": total }));
@@ -252,9 +254,8 @@ pub async fn update_install_channel(app: AppHandle) -> AppResult<()> {
             move || {
                 let _ = a2.emit(PROGRESS, json!({ "event": "Finished" }));
             },
-        )
-        .await
-        .map_err(|e| AppError::Invalid(e.to_string()))?;
+        );
+    let bytes = crate::dltrack::track(spec, async { download.await.map_err(|e| AppError::Invalid(e.to_string())) }).await?;
     u.install(bytes).map_err(|e| AppError::Invalid(e.to_string()))?;
     app.restart();
 }

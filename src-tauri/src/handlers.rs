@@ -266,6 +266,10 @@ macro_rules! omnex_handlers {
                 voice_studio::vs_pick_file, voice_studio::vs_read_script, voice_studio::vs_open_folder, voice_studio::vs_export, voice_studio::vs_godot_check, voice_studio::vs_fx_data,
             // Voice quality: the pronunciation list.
             voice_pron::voice_pronunciations_get, voice_pron::voice_pronunciations_save,
+            // Downloads: one queue for everything Omnex downloads.
+            dltrack::commands::downloads_list, dltrack::commands::downloads_control, dltrack::commands::downloads_pause_all,
+            dltrack::commands::downloads_settings_set, dltrack::commands::downloads_clear, dltrack::commands::downloads_open_folder,
+            dltrack::commands::downloads_begin, dltrack::commands::downloads_report, dltrack::commands::downloads_end,
         ]
     };
 }

@@ -330,6 +330,10 @@ pub async fn installs_pick_folder(app: AppHandle) -> AppResult<Option<String>> {
 /// Installs a catalog app into the chosen folder with winget, streaming progress.
 #[tauri::command]
 pub async fn installs_install(app: AppHandle, id: String, base: String, remember: bool, on_progress: Channel<Progress>) -> AppResult<String> {
+    crate::dltrack::track(crate::dltrack::sources::installs(&id, &base), install_now(app, id, base, remember, on_progress)).await
+}
+
+async fn install_now(app: AppHandle, id: String, base: String, remember: bool, on_progress: Channel<Progress>) -> AppResult<String> {
     if let Some(g) = super::downloads::item(&id) {
         // Local voice tools: official download, size and SHA-256 check, then unpack or place. Same folder checks.
         let list = drives();
@@ -372,10 +376,12 @@ pub async fn installs_install(app: AppHandle, id: String, base: String, remember
     let _ = on_progress.send(Progress { stage: "start".into(), pct: Some(0.0), line: format!("Installing {name} with winget. Windows may ask for permission.") });
     let send = |l: &str| {
         if let Some(p) = parse_progress(l) {
+            crate::dltrack::percent(p.pct);
             let _ = on_progress.send(p);
         }
     };
     let folder = install_with(&id, &base, &env, |args| async move { crate::server::cmd::stream(crate::server::cmd::command(&winget, &args), LONG, send).await }).await?;
+    crate::dltrack::dest(&folder);
     let _ = db.audit("installs.install", &format!("{id} → {}", folder.display()));
     let _ = super::downloads::remember(&db, &id, super::downloads::Record { how: super::downloads::How::Winget, folder: folder.display().to_string(), files: Vec::new(), at: super::downloads::chrono_now() });
     let _ = on_progress.send(Progress { stage: "done".into(), pct: Some(100.0), line: format!("{name} is installed. Checking where it went…") });

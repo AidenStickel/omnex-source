@@ -112,6 +112,8 @@ export const HUBS: Hub[] = [
       { id: "aimodels", label: "AI models", icon: "⬢" },
       { id: "skills", label: "AI skills", icon: "✦" },
       { id: "library", label: "Library", icon: "📚" },
+      // Downloads (Concept 1 "Steam Strip"): everything Omnex downloads, one at a time.
+      { id: "downloads", label: "Downloads", icon: "⇩" },
     ],
   },
   // 5.6.10: GitHub & skills left Developer (skills live in Installs → AI skills; GitHub sign-in in Accounts).

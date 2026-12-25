@@ -409,6 +409,7 @@ pub async fn fetch(dir: &Path, file: &str, m: &Meta4, stop: Arc<AtomicBool>, mut
         have = 0;
     }
     let (mut misses, mut mirror) = (0, 0usize);
+    crate::dltrack::skip(have);
     while have < m.bytes {
         let url = m.urls.get(mirror % m.urls.len().max(1)).ok_or_else(|| err("The library has no mirror for this file right now."))?;
         let before = have;
@@ -418,6 +419,7 @@ pub async fn fetch(dir: &Path, file: &str, m: &Meta4, stop: Arc<AtomicBool>, mut
             if !append {
                 have = 0;
             }
+            crate::dltrack::absolute(have, m.bytes);
             let mut out = tokio::fs::OpenOptions::new().create(true).write(true).append(append).truncate(!append).open(&part).await?;
             let mut s = r.bytes_stream();
             while let Some(Ok(c)) = s.next().await {
@@ -429,6 +431,7 @@ pub async fn fetch(dir: &Path, file: &str, m: &Meta4, stop: Arc<AtomicBool>, mut
                     break; // longer than Kiwix said: not our file
                 }
                 out.write_all(&c).await?;
+                crate::dltrack::add(c.len() as u64).await?;
                 have += c.len() as u64;
                 progress("downloading", have);
             }
@@ -489,14 +492,15 @@ pub async fn library_download(app: AppHandle, book: Book) -> AppResult<String> {
         j.insert(file.clone(), Live { job, stop: stop.clone() });
     }
     let id = file.clone();
+    let spec = crate::dltrack::sources::library(&file, &book.title, m.bytes, &dir.display().to_string(), serde_json::to_value(&book).unwrap_or_default());
     tauri::async_runtime::spawn(async move {
         let Ok(_turn) = ONE.acquire().await else { return };
-        let out = fetch(&dir, &file, &m, stop, |st, n| note(&file, |j| { j.status = st.into(); j.done = n; j.detail = String::new(); })).await;
+        let run = fetch(&dir, &file, &m, stop, |st, n| note(&file, |j| { j.status = st.into(); j.done = n; j.detail = String::new(); }));
+        let out = crate::dltrack::track(spec, async { run.await.inspect(|e| if *e == End::Stopped { crate::dltrack::paused_by_source() }) }).await;
         match out {
             Ok(End::Done) => {
                 let _ = std::fs::remove_file(job_file(&dir, &file));
-                note(&file, |j| j.status = "done".into());
-                crate::notify::push("files", "Library download finished", &format!("{} is ready to use offline.", book.title), None, None);
+                note(&file, |j| j.status = "done".into()); // the Downloads tracker sends the note
             }
             Ok(End::Stopped) => note(&file, |j| j.status = "paused".into()),
             Err(e) => note(&file, |j| { j.status = "failed".into(); j.detail = e.to_string(); }),
