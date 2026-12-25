@@ -1713,8 +1713,8 @@ Tick each box in the `.md` file when Done when is true.
 
 - [ ] 27. **N199** Seven places (L, SPEC)
 - [ ] 28. **N200** Smaller files, safer contracts (L, SPEC)
-- [ ] 29. **N201** Checks on every change (S, SPEC)
-- [ ] 30. **N202** Speed budgets (S, SPEC)
+- [x] 29. **N201** Checks on every change (S, SPEC)
+- [x] 30. **N202** Speed budgets (S, SPEC)
 - [ ] 31. **N203** Trust pack (M, NEEDS OWNER)
 - [ ] 32. **N204** Phone you can trust (M, SPEC)
 

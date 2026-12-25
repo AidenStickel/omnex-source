@@ -63,3 +63,9 @@ Each merge passed `npm run build`, `node --test tests/ui`, `cargo test` and `car
 | Update voice commands | 0a686ab | 877 Rust, 202 UI | Scan lists folders only, skips EverBetter and project copies; all suggestions start off; learned commands never synced; projects/chats get nicknames only. |
 
 Owner decided 2026-12-24: Installs page redesign uses Concept 2 "Launcher" (docs/Omnex_Installs_5_Concepts.pdf).
+
+| Item | Merge | Checks | Choices made without the owner (all undoable) |
+|---|---|---|---|
+| N201 Checks on every change | 9125e72 | 909 Rust, 237 UI | happy-dom added as a dev dependency; Flutter pinned to 3.50.1; clippy `-D warnings` on Linux too. Owner-only: require "All checks passed" on `main` in GitHub settings; the first GitHub run (Linux never compiled yet) proves the 20-minute target. |
+| N202 Speed budgets | 9125e72 | 909 Rust, 237 UI | Budgets from the spec (window 1.5 s, page change 100 ms, idle 400 MB); bundle budget 1,500 KB JS / 300 KB CSS; a broken export keeps chats imported before the break. Owner-only: check real start-up time and memory in Settings → About. |
+| Voice Studio (side work) | see git log | 949 Rust, 288 UI | New voices cloned inside Omnex (Kokoro blend → reference clip → `char:<id>`); library.json backed up before each save; deleted projects go to `.trash`; ElevenLabs asks once per session before a paid take. |
