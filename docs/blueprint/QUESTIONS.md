@@ -73,3 +73,8 @@ Owner decided 2026-12-24: Installs page redesign uses Concept 2 "Launcher" (docs
 | N193 Improve: Omnex code track | see git log | 975 Rust, 312 UI | Met in a simulated night only; no real overnight Claude Code run. Changes go to `next`; Approve copies to `omnex-kept`, never `main`. Works only when Next is set up and Build itself is off. Tests beside the code they test can't be red-checked separately; those are accepted if they add tests. |
 
 2026-12-24 20:13: the PC crashed (bug check 0x1A MEMORY_MANAGEMENT) with five builders compiling. Builds now use at most 3 jobs, and each builder has its own cargo target folder.
+
+| Item | Merge | Checks | Status and choices made without the owner (all undoable) |
+|---|---|---|---|
+| N197 Setup wizard | see git log | 995 Rust, 329 UI | **Not ticked, listed:** "Done when" is "a friend finishes without help", which only a real person can show. Built and live-checked (the wizard's test message answered in 4.6 s). Folder defaults to `%LOCALAPPDATA%\Omnex Home AI`; engine llama.cpp b13707 Vulkan; overwrites the one saved llama.cpp engine record but keeps "Start with Omnex" off; speeds are labeled estimates; Mac/Linux show a brew/package hint. Owner step: a friend runs it, and one real run downloads a model. |
+| N198 Tool kits and critics | see git log | 995 Rust, 329 UI | Ticked: the one-click test turns a blank project into the electronics helper; live answer on qwen3.5-4b. Not yet clicked in the running app. Context7 added only when the owner clicks Add; Library archive names follow Kiwix naming, not checked one by one; token warning also applies with no usable card. |

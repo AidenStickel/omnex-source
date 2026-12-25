@@ -1707,7 +1707,7 @@ Tick each box in the `.md` file when Done when is true.
 - [x] 23. **N195** Search everything you own (M, SPEC)
 - [x] 24. **N196** Skills manager 2 (M, SPEC)
 - [ ] 25. **N197** Setup wizard (M, SPEC)
-- [ ] 26. **N198** Tool kits and critics (M, SPEC)
+- [x] 26. **N198** Tool kits and critics (M, SPEC)
 
 **Release 6.1: Solid and simple**
 
