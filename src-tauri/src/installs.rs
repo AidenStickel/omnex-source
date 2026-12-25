@@ -11,6 +11,11 @@ use tauri::AppHandle;
 
 use crate::error::{AppError, AppResult};
 
+/// The owner's game and app tools (engines, SDKs, editors, design and audio).
+mod maker;
+/// Where an app gets installed (the install dialog) and winget installs into that folder.
+pub(crate) mod place;
+
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct InstallStatus {
@@ -245,7 +250,7 @@ pub async fn installs_status(app: AppHandle) -> AppResult<Vec<InstallStatus>> {
     let node_x = [env_dir("ProgramFiles", "nodejs")];
     let lms_app = local("Programs/LM Studio/LM Studio.exe").filter(|p| p.exists()).or_else(|| Some(PathBuf::from("/Applications/LM Studio.app")));
     let (ollama_port, lms_port) = (runtime_port(&app, "ollama", 11434), runtime_port(&app, "lmstudio", 1234));
-    let (w, t, o, l, g, cc, cx, n, orr, d, m) = tokio::join!(
+    let (w, t, o, l, g, cc, cx, n, orr, d, m, tools) = tokio::join!(
         webview2(),
         tailscale(),
         local_runtime("ollama", &ollama_n, &ollama_x, Some(PathBuf::from("/Applications/Ollama.app")), ollama_port),
@@ -257,8 +262,10 @@ pub async fn installs_status(app: AppHandle) -> AppResult<Vec<InstallStatus>> {
         omniroute(),
         docker(),
         omnex_mobile(&app),
+        maker::statuses(),
     );
     let mut all = vec![w, t, o, l, g, cc, cx, n, orr, d, m];
+    all.extend(tools);
     // 5.5: switched-off providers (OmniRoute) aren't offered.
     all.retain(|s| crate::providers::enabled(&s.id));
     Ok(all)
@@ -278,7 +285,7 @@ pub(crate) fn download_url(id: &str) -> Option<&'static str> {
         "omniroute" => "https://github.com/diegosouzapw/OmniRoute",
         "docker" => "https://www.docker.com/products/docker-desktop/",
         "omnex-mobile" => "https://github.com/AidenStickel/Omnex/releases/latest",
-        _ => return None,
+        other => return maker::rule(other).map(|r| r.url),
     })
 }
 
@@ -341,7 +348,10 @@ mod machine_probe {
             program("node", &exe("node"), &[env_dir("ProgramFiles", "nodejs")], &["--version"]).await,
             omniroute().await,
             docker().await,
-        ] {
+        ]
+        .into_iter()
+        .chain(maker::statuses().await)
+        {
             println!("{:<11} installed={:?} running={:?} version={:?} detail={:?}", s.id, s.installed, s.running, s.version, s.detail);
         }
     }
