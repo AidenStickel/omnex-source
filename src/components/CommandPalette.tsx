@@ -6,6 +6,8 @@ import { palettePages } from "../lib/hubs";
 import { useSettings } from "../lib/settings";
 import { toast } from "../lib/shellEvents";
 import { OPEN_PALETTE, VOICE_LISTEN } from "../lib/voice/events";
+import { kindLabel, type EverythingHit, type EverythingResult } from "../lib/everything";
+import { openEverythingHit, searchEverythingFor } from "./EverythingSearch";
 
 interface Item { id: string; label: string; hint: string; run: () => void }
 
@@ -31,6 +33,7 @@ export function CommandPalette() {
   const [q, setQ] = useState("");
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [sel, setSel] = useState(0);
+  const [found, setFound] = useState<EverythingHit[]>([]);
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -61,6 +64,17 @@ export function CommandPalette() {
     window.setTimeout(() => box.current?.focus(), 20);
   }, [open]);
 
+  // N195: a few results from "Search everything" (chats, notes, files, documents, learned pages, Library).
+  useEffect(() => {
+    const t = q.trim();
+    if (!open || t.length < 3) { setFound([]); return; }
+    let live = true;
+    const h = window.setTimeout(() => {
+      invoke<EverythingResult>("search_everything", { query: t, kinds: null, limit: 6 }).then((r) => { if (live) setFound(r.hits); }).catch(() => { if (live) setFound([]); });
+    }, 200);
+    return () => { live = false; window.clearTimeout(h); };
+  }, [q, open]);
+
   const items: Item[] = useMemo(() => {
     // 5.12: every page in this mode (one row each), including What's New, Roadmap, Multi-AI, Images and Developer tools.
     const pages: Item[] = palettePages(settings.advancedMode, settings.devMode).map((p) => ({ id: `p:${p.id}`, label: p.label, hint: "Page", run: () => go(p.id) }));
@@ -80,8 +94,12 @@ export function CommandPalette() {
     const chats: Item[] = convs.slice(0, 400).map((c) => ({ id: `chat:${c.id}`, label: c.title, hint: c.archived ? "Archived chat" : "Chat", run: () => { go("chat"); window.setTimeout(() => requestOpenConversation(c.id), 120); } }));
     const all = [...commands, ...pages, ...chats];
     if (!q.trim()) return [...commands.slice(0, 4), ...pages.slice(0, 6), ...chats.slice(0, 6)];
-    return all.map((i) => ({ i, s: score(`${i.label} ${i.hint}`, q) })).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s).slice(0, 30).map((x) => x.i);
-  }, [q, convs, settings.advancedMode, settings.devMode]);
+    const matched = all.map((i) => ({ i, s: score(`${i.label} ${i.hint}`, q) })).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s).slice(0, 30).map((x) => x.i);
+    const t = q.trim();
+    if (t.length < 2) return matched;
+    const hits: Item[] = found.map((h) => ({ id: `f:${h.id}`, label: h.title || "(untitled)", hint: `${kindLabel(h.kind)} · found inside`, run: () => openEverythingHit(h) }));
+    return [...matched, ...hits, { id: "c:everything", label: `Search everything for "${t}"`, hint: "Command", run: () => searchEverythingFor(t) }];
+  }, [q, convs, found, settings.advancedMode, settings.devMode]);
 
   if (!open) return null;
   const pick = (i: Item | undefined) => { if (!i) return; setOpen(false); i.run(); };

@@ -178,8 +178,17 @@ pub fn protected(path: &str) -> bool {
         // N191: the graded questions and their graders.
         "src-tauri/src/evals.rs",
     ];
-    const UNDER: &[&str] = &["src-tauri/capabilities/", "scripts/", "selfhost/", ".github/", ".git/", ".omnex/", "improve/tests/", "src-tauri/src/improve/"];
-    EXACT.contains(&p) || UNDER.iter().any(|u| p.starts_with(u)) || p.rsplit('/').next().is_some_and(|f| f.starts_with(".env"))
+    const UNDER: &[&str] = &["src-tauri/capabilities/", "scripts/", "selfhost/", ".github/", ".git/", ".omnex/", "improve/tests/", "src-tauri/src/improve/", "src-tauri/src/selfbuild/"];
+    // N208: Build itself's page, checks and rules, the tests that guard them, and signing keys anywhere.
+    const OWN: &[&str] = &[
+        "src/pages/selfbuildpage.tsx", "src/lib/selfbuild.ts", "tests/ui/selfbuild.test.mjs", "tests/ui/improve.test.mjs", "src-tauri/src/code/proof.rs",
+        "docs/blueprint/self-build.md", "docs/blueprint/auto.md", "docs/blueprint/blueprint.md", "docs/blueprint/questions.md",
+    ];
+    let key = |f: &str| [".key", ".pem", ".p12", ".pfx", ".jks", ".keystore"].iter().any(|e| f.ends_with(e)) || p.split('/').any(|s| s == ".tauri");
+    EXACT.contains(&p)
+        || OWN.contains(&p)
+        || UNDER.iter().any(|u| p.starts_with(u))
+        || p.rsplit('/').next().is_some_and(|f| f.starts_with(".env") || key(f))
 }
 
 // ---------- what next? ----------
@@ -1220,6 +1229,21 @@ mod tests {
             assert!(protected(f), "{f}");
         }
         for f in ["src/pages/NotesPage.tsx", "src-tauri/src/notes.rs", "./docs/x.md"] {
+            assert!(!protected(f), "{f}");
+        }
+    }
+
+    #[test]
+    fn build_itself_cannot_edit_its_own_rules_or_keys() {
+        // N208: its loop, page, checks and rules, and signing keys anywhere.
+        for f in [
+            "src-tauri/src/selfbuild/run.rs", "src-tauri/src/selfbuild/mod.rs", "src/pages/SelfBuildPage.tsx", "src/lib/selfbuild.ts",
+            "tests/ui/selfbuild.test.mjs", "tests/ui/improve.test.mjs", "src-tauri/src/code/proof.rs", "docs/blueprint/SELF-BUILD.md",
+            "docs/blueprint/AUTO.md", "docs/blueprint/BLUEPRINT.md", "keys/omnex.key", "src-tauri/.tauri/x", "android/upload.jks", "cert.pfx",
+        ] {
+            assert!(protected(f), "{f}");
+        }
+        for f in ["src/pages/ChatPage.tsx", "src-tauri/src/keyboard.rs", "docs/blueprint/IDEAS.md"] {
             assert!(!protected(f), "{f}");
         }
     }

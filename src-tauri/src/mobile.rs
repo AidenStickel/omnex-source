@@ -317,6 +317,12 @@ pub async fn execute_control(app: &AppHandle, a: &Value) -> AppResult<Value> {
             crate::handoff_devices::open_chat_here(app, id)?;
             Ok(json!({ "ok": true }))
         }
+        // N208: Stop, Keep and Undo for Build itself from the phone.
+        "selfBuild" => {
+            let v = crate::selfbuild::app::phone_control(app, a).await?;
+            publish_status_soon(app);
+            Ok(v)
+        }
         "emergencyStop" => {
             crate::automation::automation_emergency_stop(app.clone())?;
             Ok(json!({ "ok": true }))
@@ -396,6 +402,8 @@ pub async fn pc_status(app: &AppHandle) -> AppResult<Value> {
         "approvals": crate::approvals::agent_permissions(),
         "approvalsOn": db.setting_get(crate::approvals::SETTING)?.as_deref() == Some("1"),
         "plans": crate::insights::last_plans(),
+        // N208: the Build itself card.
+        "selfBuild": crate::selfbuild::app::phone_card(&db),
     }))
 }
 

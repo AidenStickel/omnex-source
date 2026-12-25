@@ -63,6 +63,11 @@ pub fn import_file(app: &AppHandle, db: &Db, src: &Path) -> AppResult<Attachment
     let dest = dir(app)?.join(format!("{id}-{safe}"));
     std::fs::copy(src, &dest)?;
     db.attachment_insert(&id, &name, kind, &mime, size as i64, &dest.display().to_string())?;
+    // N195 (CHAT-24): read a document's text now, off to the side, so the send finds it ready.
+    if crate::docread::is_doc_mime(&mime) {
+        let item = (dest.display().to_string(), name.clone(), mime.clone());
+        std::thread::spawn(move || warm_docs_now(&[item]));
+    }
     Ok(AttachmentInfo { id, name, kind: kind.into(), mime, size_bytes: size as i64 })
 }
 
@@ -254,6 +259,51 @@ fn cached_doc_text(path: &str, name: &str) -> AppResult<String> {
     Ok(text)
 }
 
+/// N195 (CHAT-24): whether a document's text is already in the cache (same path, size and time).
+pub fn is_cached(path: &str) -> bool {
+    let Some(k) = cache_key(path) else { return false };
+    text_cache().lock().unwrap_or_else(|e| e.into_inner()).iter().any(|(c, _)| *c == k)
+}
+
+/// N195 (CHAT-24): reads documents (path, name, type) into the text cache. Returns how many were read now.
+pub fn warm_docs_now(items: &[(String, String, String)]) -> usize {
+    let mut read = 0;
+    for (path, name, mime) in items {
+        if crate::docread::is_doc_mime(mime) && !is_cached(path) && cached_doc_text(path, name).is_ok() {
+            read += 1;
+        }
+    }
+    read
+}
+
+/// N195 (CHAT-24): the documents a request for this chat would read: its sent attachments and the pending ones.
+pub fn docs_for(db: &Db, conversation_id: &str, pending: &[String]) -> Vec<(String, String, String)> {
+    let mut out: Vec<(String, String, String)> = db
+        .with_conn(|c| {
+            let mut st = c.prepare("SELECT a.path, a.name, a.mime FROM attachments a JOIN messages m ON m.id = a.message_id WHERE m.conversation_id = ?1")?;
+            let v = st.query_map([conversation_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect::<Result<Vec<_>, _>>()?;
+            Ok(v)
+        })
+        .unwrap_or_default();
+    for id in pending {
+        if let Ok(Some(a)) = db.attachment_get(id) {
+            out.push((a.path, a.info.name, a.info.mime));
+        }
+    }
+    out.retain(|(_, _, m)| crate::docread::is_doc_mime(m));
+    out
+}
+
+/// N195 (CHAT-24): reads a chat's documents on a blocking thread before the request is built, so the first
+/// read of a big PDF never holds up an async worker.
+pub async fn warm_docs(db: &Db, conversation_id: &str, pending: &[String]) {
+    let items = docs_for(db, conversation_id, pending);
+    if items.iter().all(|(p, _, _)| is_cached(p)) {
+        return;
+    }
+    let _ = tauri::async_runtime::spawn_blocking(move || warm_docs_now(&items)).await;
+}
+
 /// 5.12 (CHAT-29): the Claude API rejects images over 5 MB (and over 8,000 px). A bigger PNG is shrunk to
 /// 1,568 px on its long side (Anthropic's recommended size); other big formats are refused with a clear
 /// message before anything is uploaded. Ok(None) = send it as it is.
@@ -362,6 +412,32 @@ mod tests {
     }
 
     use super::*;
+
+    /// N195 (CHAT-24): a chat's documents are read into the cache before the request is built, once.
+    #[test]
+    fn documents_are_read_ahead_once() {
+        use std::io::Write;
+        let dir = std::env::temp_dir().join(format!("omnex-warm-{}", uuid::Uuid::new_v4().simple()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let docx = dir.join("plan.docx");
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&docx).unwrap());
+        z.start_file("word/document.xml", zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(b"<w:document><w:body><w:p><w:r><w:t>Quarterly plan</w:t></w:r></w:p></w:body></w:document>").unwrap();
+        z.finish().unwrap();
+        let db = Db::open_in_memory().unwrap();
+        let c = db.conversation_create("mock", "mock-echo").unwrap();
+        let mime = crate::docread::mime_for("docx").unwrap();
+        let path = docx.display().to_string();
+        db.attachment_insert("att-1", "plan.docx", "text", mime, 10, &path).unwrap();
+        db.attachment_insert("att-2", "notes.txt", "text", "text/plain", 10, &dir.join("notes.txt").display().to_string()).unwrap();
+        let items = docs_for(&db, &c.id, &["att-1".into(), "att-2".into()]);
+        assert_eq!(items.len(), 1, "only documents need reading ahead: {items:?}");
+        assert!(!is_cached(&path));
+        tauri::async_runtime::block_on(warm_docs(&db, &c.id, &["att-1".into()]));
+        assert!(is_cached(&path), "read on a blocking thread before the request");
+        assert_eq!(warm_docs_now(&items), 0, "never read twice");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn classifies_types() {
