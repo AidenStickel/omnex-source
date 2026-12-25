@@ -82,6 +82,8 @@ class VoiceFlow {
   /// Hands-free: go back to waiting for the wake phrase after each turn (else stop).
   bool handsFree = false;
   String wakePhrase = 'Hey Omnex';
+  /// Phone voice 9.5: the owner's trained wake check (wake_profile.dart); the general one when null.
+  WakeMatch Function(String heard)? matcher;
 
   VoicePhase phase = VoicePhase.off;
   String status = '';
@@ -143,7 +145,7 @@ class VoiceFlow {
   /// The phone's speech model heard [text] while waiting (a burst of speech in [segment]).
   List<Effect> onWakeText(String text, Float32List segment) {
     if (phase != VoicePhase.waiting) return const [];
-    final m = matchWake(text, phrase: wakePhrase);
+    final m = matcher?.call(text) ?? matchWake(text, phrase: wakePhrase);
     if (!m.matched) return const [];
     heard = text;
     // "Hey Omnex, open notes" in one breath: the command is already in this recording.

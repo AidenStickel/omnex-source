@@ -94,6 +94,9 @@ Future<String> _addEvent(String title, DateTime start, DateTime end, {String? lo
   return 'Added to ${target.name.isEmpty ? 'your calendar' : target.name}.';
 }
 
+/// Phone voice 9.5: a spoken reminder more than a day away, as a calendar event with an alert.
+Future<String> addPhoneReminder(String title, DateTime at) => _addEvent(title, at, at.add(const Duration(minutes: 15)), alert: true);
+
 /// One suggested action with an Add button.
 class PhoneActionCard extends StatefulWidget {
   final Map<String, dynamic> action;

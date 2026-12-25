@@ -2,6 +2,8 @@
 // (fast, streaming), otherwise the sync server (relay through phone_requests
 // and the snapshots the PC publishes every minute). Mode: auto / live / server.
 import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -392,6 +394,24 @@ class Hub extends ChangeNotifier {
   Future<VoiceReply> voice(Map<String, dynamic> body) async {
     final v = await _viaLive((l) => l.post('/v1/voice', body, timeout: const Duration(seconds: 75)));
     return VoiceReply.parse(v);
+  }
+
+  /// Phone voice 9.5: a voice turn with the reply's voice streamed (src-tauri/src/phone_voice_stream.rs).
+  Stream<SseEvent> voiceStream(Map<String, dynamic> body) async* {
+    final l = _live;
+    if (l == null || l.base == null) throw LiveError('Not connected to your PC.');
+    try {
+      yield* l.stream('/v1/voice/stream', body);
+    } catch (e) {
+      _dropLive(e);
+      rethrow;
+    }
+  }
+
+  /// Phone voice 9.5: only what was said (whisper on the PC), for commands the phone does itself.
+  Future<String> voiceHear(Uint8List wav) async {
+    final v = await _viaLive((l) => l.post('/v1/voice/hear', {'audio': base64Encode(wav)}, timeout: const Duration(seconds: 12)));
+    return v is Map ? '${v['heard'] ?? ''}' : '';
   }
 
   /// Phone voice update: home AI engines, graphics card mode and Learn (src-tauri/src/phone_extras.rs).

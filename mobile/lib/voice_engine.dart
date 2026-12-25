@@ -9,6 +9,7 @@
 // - Replies play in the voice the PC sends (the owner's main voice or the fast Kokoro twin). The phone's
 //   own Android voice speaks only the short "your PC isn't reachable" message.
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -16,16 +17,28 @@ import 'package:android_intent_plus/android_intent.dart';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
+import 'package:speech_to_text/speech_to_text.dart';
+import 'package:uuid/uuid.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'hub.dart';
+import 'live_link.dart' show LiveError, isTransportError;
+import 'local_voice.dart';
+import 'notes_api.dart';
+import 'offline_ai.dart' show PhoneAi;
+import 'phone_bridge.dart';
 import 'voice_api.dart';
 import 'voice_flow.dart';
+import 'voice_route.dart';
+import 'voice_stream.dart';
+import 'wake_profile.dart';
 
 // ---------------------------------------------------------------- models
 
@@ -137,8 +150,24 @@ class VoiceEngine extends ChangeNotifier {
   double? downloading;
   String error = '';
   final List<String> log = [];
+  // Phone voice 9.5
+  final phone = AndroidPhone();
+  late final LocalVoice local = LocalVoice(device: phone, saveNote: _saveNote, ai: _phoneAi);
+  /// The owner's trained wake check (null until trained on the Voice screen).
+  WakeProfile? wakeProfile;
+  Float32List? _primer;
+  StreamPlayer? _stream;
+  /// The PC has no streamed route (older Omnex): use /v1/voice.
+  bool _noStream = false;
+  /// "Main voice, started in 0.4 s" for the last streamed reply.
+  String voiceNote = '';
+  Completer<String>? _enroll;
 
-  VoiceEngine(this.hub);
+  static const wakeKey = 'voice.wakeProfile';
+
+  VoiceEngine(this.hub) {
+    flow.matcher = (t) => wakeCheck(t, wakeProfile, phrase: flow.wakePhrase);
+  }
 
   static const _window = 512; // 32 ms at 16 kHz (Silero's window)
 
@@ -146,6 +175,9 @@ class VoiceEngine extends ChangeNotifier {
 
   Future<void> init() async {
     modelsReady = await voiceModelsReady();
+    try {
+      wakeProfile = WakeProfile.fromJson((await SharedPreferences.getInstance()).getString(wakeKey));
+    } catch (_) {}
     notifyListeners();
   }
 
@@ -199,6 +231,17 @@ class VoiceEngine extends ChangeNotifier {
     final s = asr.createStream();
     // Half a second of silence first: a fresh stream mishears its first syllables otherwise.
     s.acceptWaveform(samples: Float32List(8000), sampleRate: 16000);
+    // 9.5: and a short spoken primer, so the start of the real words isn't dropped (voice_route.dart).
+    var prefix = '';
+    final p = _primer;
+    if (p != null) {
+      s.acceptWaveform(samples: p, sampleRate: 16000);
+      s.acceptWaveform(samples: Float32List(12800), sampleRate: 16000);
+      while (asr.isReady(s)) {
+        asr.decode(s);
+      }
+      prefix = asr.getResult(s).text;
+    }
     s.acceptWaveform(samples: samples, sampleRate: 16000);
     s.acceptWaveform(samples: Float32List(8000), sampleRate: 16000); // tail padding
     s.inputFinished();
@@ -207,7 +250,15 @@ class VoiceEngine extends ChangeNotifier {
     }
     final text = asr.getResult(s).text;
     s.free();
-    return text;
+    return primedSuffix(text, prefix);
+  }
+
+  Future<void> _loadPrimer() async {
+    if (_primer != null) return;
+    try {
+      final b = await rootBundle.load('assets/voice/primer.pcm');
+      _primer = pcm16ToFloat(b.buffer.asUint8List(b.offsetInBytes, b.lengthInBytes));
+    } catch (_) {}
   }
 
   Future<bool> _openMic() async {
@@ -218,6 +269,7 @@ class VoiceEngine extends ChangeNotifier {
       return false;
     }
     voiceModelDirSync ??= (await voiceModelDir()).path;
+    await _loadPrimer();
     try {
       _loadModels();
     } catch (e) {
@@ -255,6 +307,17 @@ class VoiceEngine extends ChangeNotifier {
         speech = _energy.isSpeech(frame);
       }
       _run(flow.onFrame(frame, speech));
+      final enroll = _enroll;
+      if (vad != null && enroll != null) {
+        while (!vad.isEmpty()) {
+          final seg = vad.front();
+          vad.pop();
+          final want = math.min(_recent.length, seg.samples.length + 32000);
+          final text = _transcribe(Float32List.fromList(_recent.sublist(_recent.length - want)));
+          if (!enroll.isCompleted && text.trim().isNotEmpty) enroll.complete(text);
+        }
+        continue;
+      }
       if (vad != null) {
         if (flow.phase == VoicePhase.waiting) {
           while (!vad.isEmpty()) {
@@ -277,6 +340,7 @@ class VoiceEngine extends ChangeNotifier {
 
   Future<void> talk() async {
     error = '';
+    if (!hub.live && !modelsReady) return _talkAndroid();
     if (!await _openMic()) return;
     _run(flow.pushToTalk());
     notifyListeners();
@@ -319,6 +383,67 @@ class VoiceEngine extends ChangeNotifier {
     );
   }
 
+  final _stt = SpeechToText();
+
+  /// No PC and no phone speech model: Android's own recognizer hears one command.
+  Future<void> _talkAndroid() async {
+    if (!await _stt.initialize()) {
+      error = "Speech recognition isn't available. Allow the microphone for Omnex in Android settings.";
+      notifyListeners();
+      return;
+    }
+    flow.phase = VoicePhase.command;
+    flow.status = 'Listening… speak now';
+    notifyListeners();
+    var handled = false;
+    await _stt.listen(
+      listenOptions: SpeechListenOptions(onDevice: true, partialResults: false, cancelOnError: true, listenFor: const Duration(seconds: 8), pauseFor: const Duration(seconds: 2)),
+      onResult: (r) {
+        if (!r.finalResult || handled) return;
+        handled = true;
+        if (r.recognizedWords.trim().isEmpty) {
+          flow.stop();
+          notifyListeners();
+          return;
+        }
+        flow.phase = VoicePhase.sending;
+        flow.heard = r.recognizedWords;
+        unawaited(_guard(() => _command(text: r.recognizedWords)));
+      },
+    );
+  }
+
+  // ---------- training "Hey Omnex" on the owner ----------
+
+  /// The next thing said, as the phone's speech model hears it ('' after [wait] of nothing).
+  Future<String> hearOnce({Duration wait = const Duration(seconds: 8)}) async {
+    if (!modelsReady) throw StateError('Get the wake word model first.');
+    final c = _enroll = Completer<String>();
+    if (!await _openMic()) {
+      _enroll = null;
+      return '';
+    }
+    final t = Timer(wait, () {
+      if (!c.isCompleted) c.complete('');
+    });
+    final text = await c.future;
+    t.cancel();
+    _enroll = null;
+    if (!handsFree) await _closeMic();
+    return text;
+  }
+
+  Future<void> saveWakeProfile(WakeProfile? p) async {
+    wakeProfile = p;
+    final prefs = await SharedPreferences.getInstance();
+    if (p == null) {
+      await prefs.remove(wakeKey);
+    } else {
+      await prefs.setString(wakeKey, jsonEncode(p.toJson()));
+    }
+    notifyListeners();
+  }
+
   /// A tapped Confirm or Cancel.
   void answer(bool yes) => _run(flow.answer(yes));
 
@@ -327,7 +452,7 @@ class VoiceEngine extends ChangeNotifier {
     flow.phase = VoicePhase.sending;
     flow.heard = text;
     notifyListeners();
-    await _turn(voiceRequest(text: text));
+    await _guard(() => _command(text: text));
   }
 
   // ---------- effects ----------
@@ -343,9 +468,9 @@ class VoiceEngine extends ChangeNotifier {
       case Beep():
         await _beep();
       case SendAudio(:final wav):
-        await _turn(voiceRequest(wav: wav));
+        await _guard(() => _command(wav: wav));
       case SendConfirm(:final id, :final yes):
-        await _turn(voiceRequest(confirmId: id, yes: yes));
+        await _guard(() async => LocalVoice.isLocal(id) ? _local(await local.confirm(id, yes), '') : _pc(voiceRequest(confirmId: id, yes: yes)));
       case PlayReply(:final reply):
         await _play(reply);
       case SayLocal(:final text):
@@ -356,29 +481,160 @@ class VoiceEngine extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _turn(Map<String, dynamic> body) async {
+  /// One command at a time.
+  Future<void> _guard(Future<void> Function() f) async {
     if (_busy) return;
     _busy = true;
     notifyListeners();
     try {
-      final r = await hub.voice(body);
-      if (r.heard.isNotEmpty) log.insert(0, '“${r.heard}” → ${r.reply}');
-      if (log.length > 20) log.removeLast();
-      _run(flow.onReply(r));
-    } catch (e) {
-      _run(flow.onFailed(unreachableMessage(e)));
+      await f();
     } finally {
       _busy = false;
       notifyListeners();
     }
   }
 
+  /// 16 kHz mono WAV → samples (for the phone's own speech model).
+  static Float32List _samplesOf(Uint8List wav) => pcm16ToFloat(Uint8List.sublistView(wav, wav.length >= 44 ? 44 : 0));
+
+  /// 9.5: a spoken ([wav]) or typed ([text]) command: on the phone, on the PC, or both (voice_route.dart).
+  Future<void> _command({Uint8List? wav, String? text}) async {
+    final pcUp = hub.live;
+    if (text != null) {
+      final lr = await local.handle(text, pcReachable: pcUp);
+      if (lr != null) return _local(lr, text);
+      return _pc(voiceRequest(text: text), heard: text);
+    }
+    final phoneText = wav != null && _asr != null ? _transcribe(_samplesOf(wav)) : null;
+    switch (routeCommand(phoneText: phoneText, pcUp: pcUp)) {
+      case VoiceRoute.offline:
+        if (phoneText == null || phoneText.trim().isEmpty) {
+          _run(flow.onFailed(modelsReady
+              ? "Your PC isn't reachable and I didn't catch that. Try again."
+              : "Your PC isn't reachable. Get the wake word model on the Voice screen so the phone can understand commands by itself."));
+          return;
+        }
+        return _local((await local.handle(phoneText, pcReachable: false))!, phoneText);
+      case VoiceRoute.checkThenPhone:
+        // The PC's whisper hears names and words better; the phone then does it.
+        var heard = phoneText!;
+        try {
+          final h = await hub.voiceHear(wav!);
+          if (h.trim().isNotEmpty) heard = h;
+        } catch (_) {}
+        final lr = await local.handle(heard, pcReachable: hub.live);
+        if (lr != null) return _local(lr, heard);
+        return _pc(voiceRequest(text: heard), heard: heard);
+      case VoiceRoute.pc:
+        return _pc(voiceRequest(wav: wav), heard: phoneText);
+    }
+  }
+
+  /// Shows and speaks the phone's own answer.
+  void _local(LocalReply lr, String heard) {
+    final r = VoiceReply(heard: heard, status: lr.status, reply: lr.reply, via: 'phone', actions: lr.actions, confirmId: lr.confirmId);
+    if (heard.isNotEmpty) log.insert(0, '“$heard” → ${lr.reply} (phone)');
+    if (log.length > 20) log.removeLast();
+    voiceNote = 'Done on this phone';
+    _run(flow.onReply(r));
+  }
+
+  /// A turn on the PC: streamed when the PC can, else one reply. [heard]: what the phone heard itself,
+  /// used when the PC drops out.
+  Future<void> _pc(Map<String, dynamic> body, {String? heard}) async {
+    try {
+      if (_noStream) {
+        final r = await hub.voice(body);
+        _logReply(r);
+        voiceNote = r.voiceLabel;
+        _run(flow.onReply(r));
+      } else {
+        await _streamed(body);
+      }
+    } catch (e) {
+      if (e is LiveError && e.status == 404 && !_noStream) {
+        _noStream = true;
+        return _pc(body, heard: heard);
+      }
+      final t = heard;
+      if (t != null && t.trim().isNotEmpty && (isTransportError(e) || (e is LiveError && e.message.contains('Not connected')))) {
+        return _local((await local.handle(t, pcReachable: false))!, t);
+      }
+      _run(flow.onFailed(unreachableMessage(e)));
+    }
+  }
+
+  void _logReply(VoiceReply r) {
+    if (r.heard.isNotEmpty) log.insert(0, '“${r.heard}” → ${r.reply}');
+    if (log.length > 20) log.removeLast();
+  }
+
+  /// /v1/voice/stream: the reply shows and its phone steps run at once; the voice plays as it arrives.
+  Future<void> _streamed(Map<String, dynamic> body) async {
+    StreamPlayer? player;
+    var gotTurn = false;
+    try {
+      await for (final ev in hub.voiceStream(body)) {
+        final e = parseVoiceEvent(ev.event, ev.data);
+        if (e.kind == 'turn') {
+          gotTurn = true;
+          final r = VoiceReply.parse(e.data);
+          _logReply(r);
+          if (phoneShouldRetry(r.status, r.heard)) {
+            final lr = await local.handle(r.heard, pcReachable: true);
+            if (lr != null) return _local(lr, r.heard);
+          }
+          player = _stream = StreamPlayer(phone);
+          voiceNote = '';
+          _run(flow.onReply(r));
+        } else if (e.kind == 'audio' && e.audio != null) {
+          player?.add(e.mime, e.audio!);
+        } else if (e.kind == 'end') {
+          final v = e.data['voice'], ms = e.data['firstAudioMs'];
+          voiceNote = v == null ? 'No voice' : '${v == 'main' ? 'Main' : 'Fast'} voice, started in ${((ms as num? ?? 0) / 1000).toStringAsFixed(1)} s';
+          notifyListeners();
+        }
+      }
+    } catch (e) {
+      // After the reply arrived, a dropped stream only cuts the voice short.
+      if (!gotTurn) rethrow;
+    } finally {
+      unawaited(player?.finish());
+    }
+  }
+
+  Future<void> _saveNote(String text) async {
+    final n = Note(id: const Uuid().v4(), body: text);
+    final api = NotesApi();
+    try {
+      await api.save(n).timeout(const Duration(seconds: 6));
+    } catch (_) {
+      // No sync server now: kept on the phone and sent when Notes next opens.
+      await api.saveDraft(n, 0);
+    }
+  }
+
+  static Future<String?> _phoneAi(String question) async {
+    if (!await PhoneAi.installed()) return null;
+    var out = '';
+    await for (final s in PhoneAi.reply(const [], question)) {
+      out = s;
+    }
+    return out;
+  }
+
   Future<void> _play(VoiceReply r) async {
     for (final a in r.phoneActions) {
       await runPhoneAction(a);
     }
+    final streamed = _stream;
+    _stream = null;
     final audio = r.audio;
-    if (audio != null && audio.isNotEmpty) {
+    if (r.via == 'phone') {
+      await _sayLocal(r.reply);
+    } else if (streamed != null) {
+      await streamed.done.timeout(const Duration(seconds: 90), onTimeout: () => streamed.stop());
+    } else if (audio != null && audio.isNotEmpty) {
       try {
         final done = _player.onPlayerComplete.first;
         await _player.play(BytesSource(audio, mimeType: r.audioMime ?? 'audio/wav'));
