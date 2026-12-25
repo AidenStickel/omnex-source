@@ -24,6 +24,7 @@ pub mod service;
 pub mod settings;
 pub mod state;
 pub mod switch;
+mod sysvoice;
 mod testers;
 pub mod weekly;
 

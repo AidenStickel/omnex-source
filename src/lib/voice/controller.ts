@@ -461,14 +461,14 @@ export class VoiceController {
     this.live?.cancel();
     this.live = null;
     this.fastEnd = false;
-    this.vad?.retime(phase === "wake" ? WAKE_TIMING : phase === "command" || phase === "working" ? COMMAND_TIMING : REPLY_TIMING);
+    this.vad?.setTiming(phase === "wake" ? WAKE_TIMING : phase === "command" || phase === "working" ? COMMAND_TIMING : REPLY_TIMING);
     if (!this.v3.liveWords || phase === "wake" || this.engines.hearing !== "local" || !this.mic) return;
     const live = new LiveWords((text) => {
       if (this.live !== live) return;
       this.set({ partial: text });
       if (!this.fastEnd && phase !== "ask" && phase !== "confirm" && phase !== "slot" && this.decide(text).kind === "run") {
         this.fastEnd = true;
-        this.vad?.retime({ endSilenceMs: FAST_END_MS });
+        this.vad?.setTiming({ endSilenceMs: FAST_END_MS });
       }
     });
     this.live = live;

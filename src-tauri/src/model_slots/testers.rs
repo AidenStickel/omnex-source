@@ -195,10 +195,14 @@ impl RealTester {
         url.map_err(|e| e.to_string()).and_then(|u| data_url_bytes(&u).ok_or("no audio".into()))
     }
 
-    /// A clip of `text` in the natural voice (fast, on this PC) for the hearing tests.
+    /// A clip of `text` in the natural voice (fast, on this PC) for the hearing tests; the computer's own voice without it.
     async fn clip(&self, text: &str) -> Result<Vec<u8>, String> {
         let kokoro = Model { runtime: "kokoro".into(), voice: Some("af_heart".into()), ..Default::default() };
-        self.speak(&kokoro, text).await
+        match self.speak(&kokoro, text).await {
+            Ok(b) => Ok(b),
+            // No Kokoro yet: this computer's own voice makes the clips instead (owner, 2026-12-25).
+            Err(e) => super::sysvoice::clip(text).await.map_err(|e2| format!("{e} The built-in voice didn't work either: {e2}.")),
+        }
     }
 
     async fn hear(&self, m: &Model, wav: Vec<u8>) -> Result<String, String> {

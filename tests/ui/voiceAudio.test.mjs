@@ -1,6 +1,7 @@
 // Voice control: voice-activity detection and resampling to 16 kHz for whisper.cpp.
 // Run: node --test tests/ui
 import { test } from "node:test";
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import { downsample, rms, Vad } from "../../src/lib/voice/audio.ts";
 
@@ -76,4 +77,23 @@ test("VAD adapts to a noisy room instead of hearing speech forever", () => {
   let starts = 0;
   for (let i = 0; i < 200; i++) if (v.push(0.03, (t += 100)) === "start") starts++;
   assert.ok(starts <= 1, `steady fan noise started ${starts} utterances`);
+});
+
+test("a timing change during a sentence keeps listening to it, so the sentence can end (2026-12-25)", () => {
+  // The bug: speech started, the controller changed the timing with retime(), which reset the detector, so
+  // every sentence started again and again and never reached speech recognition (314 starts, 0 ends in 20 s).
+  const vad = new Vad({ frameMs: 40, endSilenceMs: 400, minSpeechMs: 200, maxSpeechMs: 5000, initialFloor: 0.002 });
+  let t = 0;
+  const push = (lvl) => vad.push(lvl, (t += 40));
+  assert.equal(push(0.1), "start");
+  vad.setTiming({ endSilenceMs: 250 });
+  assert.equal(vad.active, true, "still listening to the same sentence");
+  const evs = [];
+  for (let i = 0; i < 10; i++) evs.push(push(0.1));
+  for (let i = 0; i < 10; i++) evs.push(push(0.001));
+  assert.ok(evs.includes("end"), "the sentence ends");
+  assert.ok(!evs.includes("start"), "and never starts over");
+  const ctl = fs.readFileSync(new URL("../../src/lib/voice/controller.ts", import.meta.url), "utf8");
+  const live = ctl.slice(ctl.indexOf("private startLive("), ctl.indexOf("private startLive(") + 1200);
+  assert.doesNotMatch(live, /vad\?\.retime\(/, "startLive never resets the sentence it is listening to");
 });

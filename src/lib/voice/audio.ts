@@ -82,6 +82,12 @@ export class Vad {
     this.reset();
   }
 
+  /** New timing for the utterance going on now (e.g. a shorter end pause once a command is recognized):
+   *  unlike `retime`, it keeps listening to it. (A reset here restarted every sentence forever, 2026-12-25.) */
+  setTiming(o: Partial<Pick<VadOptions, "endSilenceMs" | "minSpeechMs" | "maxSpeechMs">>) {
+    this.o = { ...this.o, ...o };
+  }
+
   reset() {
     this.speaking = false;
     this.voicedMs = 0;
