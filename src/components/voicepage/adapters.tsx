@@ -2,12 +2,13 @@
 // the parts still being built show a clear placeholder here, so wiring them in later touches only this file.
 //   "Voice control 3": speech model and listening extras, correction memory, mistake log, test with my voice,
 //                      speed and accuracy, memory (facts, favorites, routines), the risky list, smart features.
-//   "Custom commands": the learned-command table, unlimited review list, the custom-command editor,
-//                      self-creating settings, groups, usage and Test mode.
+//   "Custom commands": the custom-command editor, self-creating settings, usage and Test mode. Its first
+//                      part landed: commands Omnex made live in their own table and the scan's review is
+//                      kept until answered, so both are wired below.
 import type { ReactNode } from "react";
-import { api } from "../../lib/api";
 import { VOICE_PREFS_CHANGED } from "../../lib/voice/engines";
-import { describeLearnedStep, LEARNED_KEY, parseLearned, setLearnedOn, type LearnedStore } from "../../lib/voice/learned";
+import { applyReview, describeLearnedStep, setLearnedOn, type LearnedStore } from "../../lib/voice/learned";
+import { discardPending, getPending, loadLearned, putPending, saveLearned, setLearnedOnMany } from "../../lib/voice/learnedDb";
 import type { Suggestion } from "../../lib/voicePage";
 
 /** Which builds have landed in this copy of Omnex. */
@@ -25,30 +26,41 @@ export function Coming(props: { title: string; from: keyof typeof READY; childre
   );
 }
 
-// ---------- commands Omnex made (device.voice.learned today) ----------
+// ---------- commands Omnex made (their own table: any number of them) ----------
 
-export async function loadOmnexMade(raw?: Record<string, string>): Promise<LearnedStore> {
-  const all = raw ?? (await api.settingsAll());
-  return parseLearned(all[LEARNED_KEY]);
-}
+export const loadOmnexMade = (): Promise<LearnedStore> => loadLearned();
 
 export async function setOmnexOn(store: LearnedStore, phrase: string, on: boolean): Promise<LearnedStore> {
-  const next = setLearnedOn(store, phrase, on);
-  await api.settingsSet(LEARNED_KEY, JSON.stringify(next));
+  await setLearnedOnMany([phrase], on);
   window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
-  return next;
+  return setLearnedOn(store, phrase, on);
 }
 
 export const describeOmnexMade = (store: LearnedStore) => (c: LearnedStore["commands"][number]) => c.steps.map((s) => describeLearnedStep(s, store.targets)).join(", then ");
 
-// ---------- suggestions waiting for your OK (self-creating, custom commands build) ----------
+// ---------- suggestions waiting for your OK: the scan's review that isn't saved yet ----------
 
+/** Commands "Update voice commands" found that nobody has said yes or no to (usable ones only). */
 export async function loadSuggestions(): Promise<Suggestion[]> {
-  return [];
+  const p = await getPending();
+  if (!p) return [];
+  const targets = Object.fromEntries(p.report.targets.map((t) => [t.id, t]));
+  return p.items
+    .filter((i) => !i.deleted && !i.conflict)
+    .map((i) => ({ key: i.key, say: i.phrase, does: i.steps.map((st) => describeLearnedStep(st, targets)).join(", then "), why: "Found by Update voice commands", kind: i.kind }));
 }
 
-/** OK: turn the suggestion on. No: never suggest it again. Both arrive with custom commands. */
-export async function answerSuggestion(_s: Suggestion, _ok: boolean): Promise<void> {}
+/** OK: saved and on. No: saved off, so it isn't suggested again (as in the review window). Either way it leaves the review. */
+export async function answerSuggestion(s: Suggestion, ok: boolean): Promise<void> {
+  const p = await getPending();
+  const item = p?.items.find((i) => i.key === s.key);
+  if (!p || !item) return;
+  await saveLearned(applyReview(await loadLearned(), p.report, [{ ...item, on: ok }], { removeGone: false }));
+  const rest = p.items.filter((i) => i.key !== s.key);
+  if (rest.some((i) => !i.deleted && !i.conflict)) await putPending({ ...p, items: rest });
+  else await discardPending(false);
+  window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
+}
 
 /** How often a command ran and when it last did ("41×", "Today 9:12"); null until usage is counted. */
 export function usageOf(_key: string): { used: number; last: string } | null {

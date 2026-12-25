@@ -25,8 +25,13 @@ const SETTINGS = {
   "device.voice.start": "wake",
   "device.voice.wakePhrase": "Hey Omnex",
   "device.voice.macros": JSON.stringify([{ phrase: "work mode", commands: ["open vs code", "open chrome"] }]),
-  "device.voice.learned": LEARNED,
 };
+/** The scan's review, kept until answered: one new command waits for an OK. */
+const PENDING = JSON.stringify({
+  v: 1, at: 1,
+  report: { targets: [{ id: "app:blender", kind: "app", name: "Blender", path: "C:/Blender/blender.exe", shortcut: true, label: "Blender", tags: [] }], candidates: [], ai: "", note: null, roots: [], tookMs: 1 },
+  items: [{ key: "k1", phrase: "open blender", kind: "app", steps: [{ action: "open_app", args: { name: "Blender" } }], targets: ["app:blender"], source: "plain", on: true, deleted: false, conflict: null }],
+});
 const SERVICES = [
   { key: "whisper-server", name: "whisper", item: "whisper-cpp", port: 8081, running: true, canStart: false, canStop: false },
   { key: "clone-api", name: "Voice-copy API", item: "voicelab", port: 8095, running: false, canStart: true, canStop: false },
@@ -59,6 +64,9 @@ async function page(opts = {}) {
     settings_get_all: opts.settings ?? SETTINGS,
     settings_set: null,
     running_services: opts.services ?? SERVICES,
+    voice_learned_get: LEARNED,
+    voice_learned_set_on: 1,
+    voice_scan_pending_get: null,
     ...opts.answers,
   });
   return { ...s, ctl, calls };
@@ -118,7 +126,7 @@ test("the command box goes through the real controller: “open notes” opens N
   window.addEventListener("omnex:navigate", on);
   const { voiceController } = await load("src/components/VoiceControl.tsx");
   voiceController().host = { page: "voicecontrol", settings: {}, setSetting: async () => {} };
-  const s = await render(h(SettingsProvider, null, h(VoicePage)), { settings_get_all: SETTINGS, settings_set: null, running_services: SERVICES });
+  const s = await render(h(SettingsProvider, null, h(VoicePage)), { settings_get_all: SETTINGS, settings_set: null, running_services: SERVICES, voice_learned_get: LEARNED, voice_scan_pending_get: null });
   await type(s.host.querySelector('input[aria-label="Say or type a command"]'), "open notes");
   await s.click("Run");
   await settle(50);
@@ -201,16 +209,45 @@ test("commands sheet: kind chips count, search filters, Test shows what would ha
 });
 
 test("commands sheet: switching off a command Omnex made saves it off", async () => {
-  const s = await page();
+  let table = JSON.parse(LEARNED);
+  const setOn = ({ phrases, on }) => {
+    table = { ...table, commands: table.commands.map((c) => (phrases.includes(c.phrase) ? { ...c, on } : c)) };
+    return phrases.length;
+  };
+  const s = await page({ answers: { voice_learned_get: () => JSON.stringify(table), voice_learned_set_on: setOn } });
   await s.click(tile(s, "Commands"));
   await s.click(inSheet(s, "Made by Omnex"));
   const sw = s.host.querySelector('input[type=checkbox][aria-label="On: open downloads"]');
   assert.ok(sw && sw.checked);
   await React.act(async () => sw.click());
   await settle();
-  const saved = s.sent("settings_set").find((c) => c.args.key === "device.voice.learned");
-  assert.ok(saved, "saved");
-  assert.equal(JSON.parse(saved.args.value).commands.find((c) => c.phrase === "open downloads").on, false);
+  assert.deepEqual(s.sent("voice_learned_set_on").map((c) => c.args), [{ phrases: ["open downloads"], on: false }]);
+  assert.equal(s.host.querySelector('input[type=checkbox][aria-label="On: open downloads"]').checked, false);
+  await s.unmount();
+});
+
+test("waiting for your OK: a command the scan found is saved on with OK and leaves the review", async () => {
+  const s = await page({ answers: { voice_scan_pending_get: PENDING, voice_learned_save: 3, voice_scan_discard: null } });
+  assert.match(s.text(), /open blender/);
+  assert.match(s.text(), /Found by Update voice commands/);
+  assert.match(s.text(), /1 waiting/);
+  await s.click("OK");
+  await settle(20);
+  const saved = JSON.parse(s.sent("voice_learned_save")[0].args.store);
+  assert.deepEqual(saved.commands.map((c) => [c.phrase, c.on]), [["open roveplay", true], ["open downloads", true], ["open blender", true]]);
+  assert.deepEqual(s.sent("voice_scan_discard").map((c) => c.args), [{ job: false }], "the last suggestion closes the kept review, not the AI job");
+  await s.unmount();
+});
+
+test("commands sheet: a suggestion answered No is kept off so it isn't suggested again", async () => {
+  const s = await page({ answers: { voice_scan_pending_get: PENDING, voice_learned_save: 3, voice_scan_discard: null } });
+  await s.click(tile(s, "Commands"));
+  await s.click(inSheet(s, "Suggested"));
+  assert.deepEqual([...s.host.querySelectorAll(".vp-row-say")].map((r) => r.textContent), ["open blender"]);
+  await s.click(s.host.querySelector('[role=dialog] button[aria-label="No: open blender"]'));
+  await settle(20);
+  const saved = JSON.parse(s.sent("voice_learned_save")[0].args.store);
+  assert.deepEqual(saved.commands.find((c) => c.phrase === "open blender").on, false);
   await s.unmount();
 });
 

@@ -35,12 +35,12 @@ export function useVoiceData(): VoiceData {
   const reload = useCallback(() => {
     void api
       .settingsAll()
-      .then(async (raw) => {
+      .then((raw) => {
         setPrefs(decodePrefs(raw));
         setMacros(parseMacros(raw["device.voice.macros"]));
-        setStore(await loadOmnexMade(raw));
       })
       .catch(() => {});
+    void loadOmnexMade().then(setStore).catch(() => {});
     void loadSuggestions().then(setSuggestions).catch(() => {});
   }, []);
 

@@ -11,7 +11,6 @@ import { VoiceController, type VoiceUi } from "../lib/voice/controller";
 import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
 import { VOICE_LISTEN, VOICE_PAGE_SHEET_KEY } from "../lib/voice/events";
 import { serverChain } from "../lib/voice/library";
-import { LEARNED_KEY } from "../lib/voice/learned";
 import { rememberEditable } from "../lib/voice/registry";
 
 export interface VoiceStatus {
@@ -94,13 +93,17 @@ export function VoiceControl(props: { page: string }) {
       void api.settingsAll().then((raw) => {
         setPrefs(decodePrefs(raw));
         ctl.loadMacros(raw["device.voice.macros"]);
-        ctl.loadLearned(raw[LEARNED_KEY]);
       }).catch(() => {});
+    // Commands Omnex made for this computer: their own table, any number of them.
+    const loadLearned = () => void invoke<string>("voice_learned_get").then((j) => ctl.loadLearned(j)).catch(() => {});
     load();
+    loadLearned();
+    window.addEventListener(VOICE_PREFS_CHANGED, loadLearned);
     window.addEventListener(VOICE_PREFS_CHANGED, load);
     const un = listen("omnex://settings-changed", load);
     return () => {
       window.removeEventListener(VOICE_PREFS_CHANGED, load);
+      window.removeEventListener(VOICE_PREFS_CHANGED, loadLearned);
       void un.then((f) => f());
     };
   }, []);

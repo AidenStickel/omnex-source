@@ -37,7 +37,7 @@ import { SupportNudge } from "./components/Support";
 import { RotationWatcher } from "./components/Rotation";
 import { CommandPalette } from "./components/CommandPalette";
 import { VoiceControl } from "./components/VoiceControl";
-import { VoiceCommandsReviewHost } from "./components/VoiceCommandsReview";
+import { VoiceCommandsReviewHost } from "./components/VoiceCommandsReviewHost";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { HUBS, hubOf } from "./lib/hubs";
 import { OPEN_TOUR, OPEN_WHATS_NEW_TOUR, Tour } from "./components/Tour";
