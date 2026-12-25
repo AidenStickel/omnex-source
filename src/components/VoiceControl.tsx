@@ -12,6 +12,7 @@ import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type Voic
 import { VOICE_LISTEN } from "../lib/voice/events";
 import { serverChain } from "../lib/voice/library";
 import { rememberEditable } from "../lib/voice/registry";
+import { startTriggers } from "../lib/voice/triggers";
 
 export interface VoiceStatus {
   offline: boolean;
@@ -109,6 +110,18 @@ export function VoiceControl(props: { page: string }) {
   }, []);
 
   // What this computer has (speech server running, keys saved), checked again every 20 s while on.
+  // Commands' shortcuts, schedules and events, Settings' Test button, uses and what was said; and the news
+  // when Omnex made new commands by itself (a quiet note here, said once).
+  const [news, setNews] = useState("");
+  useEffect(() => {
+    const t = startTriggers({ run: (text) => void ctl.handleTyped(text), news: (n) => { setNews(n); void ctl.speak(n); } });
+    const un = ctl.subscribe(t.watch);
+    return () => {
+      un();
+      t.stop();
+    };
+  }, [ctl]);
+
   const enabled = !!prefs?.enabled;
   useEffect(() => {
     if (!enabled) return;
@@ -239,6 +252,11 @@ export function VoiceControl(props: { page: string }) {
             </div>
           )}
           {ui.reply && <p className="vc-reply">{ui.reply}</p>}
+          {news && (
+            <p className="small muted vc-news">
+              {news} <button className="link-btn" onClick={() => setNews("")}>OK</button>
+            </p>
+          )}
           {ui.suggestions.length > 0 && (
             <div className="row vc-sugg" role="group" aria-label="Commands you could say">
               {ui.suggestions.map((s) => (

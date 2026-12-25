@@ -23,6 +23,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 pub mod commands;
+pub mod custom;
 pub mod job;
 pub mod names;
 pub mod open;
@@ -35,6 +36,8 @@ mod tests;
 mod tests_store;
 #[cfg(test)]
 mod tests_suggest;
+#[cfg(test)]
+mod tests_custom;
 
 #[cfg(test)]
 pub use names::{is_excluded, spoken_name};

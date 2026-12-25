@@ -13,7 +13,7 @@ fn cmd(i: usize, on: bool) -> LearnedCommand {
     let mut args = BTreeMap::new();
     args.insert("target".to_string(), serde_json::json!(format!("project:n:/code/p{i}")));
     args.insert("label".to_string(), serde_json::json!(format!("Project {i}")));
-    LearnedCommand { phrase: format!("open project number {i}"), kind: "project".into(), steps: vec![StoredStep { action: "open_target".into(), args }], targets: vec![format!("project:n:/code/p{i}")], source: "plain".into(), on }
+    LearnedCommand { phrase: format!("open project number {i}"), kind: "project".into(), steps: vec![StoredStep { action: "open_target".into(), args }], targets: vec![format!("project:n:/code/p{i}")], source: "plain".into(), on, extra: BTreeMap::new() }
 }
 
 fn big_store(n: usize) -> LearnedStore {

@@ -110,8 +110,11 @@ fn spawn_runner(app: &AppHandle, id: String, flag: Arc<AtomicU8>) {
 #[tauri::command]
 pub async fn voice_commands_scan(app: AppHandle, known: Vec<String>, use_ai: bool, more: Option<bool>) -> AppResult<ScanReport> {
     let started = std::time::Instant::now();
-    let _ = app.emit(PROGRESS_EVENT, serde_json::json!({ "stage": "scan", "done": 0, "total": 1 }));
-    job::stop_any();
+    // A scan without the AI (Omnex looking for new apps by itself) leaves a running review and its AI job alone.
+    if use_ai {
+        let _ = app.emit(PROGRESS_EVENT, serde_json::json!({ "stage": "scan", "done": 0, "total": 1 }));
+        job::stop_any();
+    }
     let (prefs, omnex_projects, omnex_chats) = {
         let db = app.state::<Db>();
         let prefs = scan_prefs(&db);
@@ -140,7 +143,7 @@ pub async fn voice_commands_scan(app: AppHandle, known: Vec<String>, use_ai: boo
     let mut ai_label = String::new();
     let mut note = found.out_of_budget.then(|| format!("Stopped looking for projects after {} folders to keep this quick. Press “Include more” to look longer and deeper.", found.listed));
     let mut status = None;
-    {
+    if use_ai {
         let db = app.state::<Db>();
         job::clear(&db)?;
     }
@@ -331,6 +334,12 @@ pub async fn voice_learned_import_pick(app: AppHandle) -> AppResult<Option<Strin
         Ok(Some(std::fs::read_to_string(&p)?))
     })
     .await
+}
+
+/// How many Start menu apps there are (a cheap check, every few minutes, for "something new was installed").
+#[tauri::command]
+pub async fn voice_apps_count() -> AppResult<usize> {
+    tokio::task::spawn_blocking(|| crate::actions::start_menu_apps().len()).await.map_err(|e| AppError::Invalid(e.to_string()))
 }
 
 /// The code folders Omnex would scan when none are set (for the Settings card's hint).
