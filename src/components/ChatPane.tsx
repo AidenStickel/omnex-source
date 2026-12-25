@@ -36,6 +36,8 @@ import {
 import { ModelPicker } from "./ModelPicker";
 import { firstLocalModel } from "../lib/providers";
 import { RunPanel } from "./RunPanel";
+import { LibraryPassages } from "./LibraryPassages";
+import { keepPassages, loadPassages, savePassages, type LibraryPassage } from "../lib/library";
 import { openChatGpt } from "../pages/ChatGptPage";
 import { ShareDialog } from "./Share";
 import { exportChat, parseSlash, SLASH, SlashMenu, TextToolsMenu, textTool, TranslateButton } from "./ChatTools";
@@ -355,6 +357,9 @@ export function ChatPane(props: {
   const [webOn, setWebOn] = useState(false);
   // 5.8 (N59): deep research (several searches, a cited report).
   const [deepOn, setDeepOn] = useState(false);
+  // 5.14 (N187): search the offline library on this PC first and give the AI the top 3 passages. Stays on.
+  const [libraryOn, setLibraryOn] = useState(() => localStorage.getItem("omnex.chat.library") === "1");
+  const [libPassages, setLibPassages] = useState<Record<string, LibraryPassage[]>>(loadPassages);
   // 5.8 (N61): the next message makes an image instead of a text answer.
   const [imageOn, setImageOn] = useState(false);
   // 5.9: Code & files (the sealed code runner) for this chat; saved per chat.
@@ -910,7 +915,7 @@ export function ChatPane(props: {
       setResearching(research);
       let res: SendResult;
       try {
-        res = await api.chatSend(id, pId, mdl, text, ids, privacy, (e) => { if (live()) onEvent(e); }, research, deepOn, rid);
+        res = await api.chatSend(id, pId, mdl, text, ids, privacy, (e) => { if (live()) onEvent(e); }, research, deepOn, rid, libraryOn);
       } finally {
         if (researchIdRef.current === rid) researchIdRef.current = null;
         if (live()) setResearching(false);
@@ -919,6 +924,14 @@ export function ChatPane(props: {
       if (deepOn) setDeepOn(false);
       if (!live()) return;
       if (research) setNotice(null);
+      const found = res.library ?? [];
+      if (found.length) {
+        setLibPassages((x) => {
+          const next = keepPassages(x, res.assistantMessage.id, found);
+          savePassages(next);
+          return next;
+        });
+      } else if (libraryOn) setNotice("Nothing in your library matched, so the AI answered on its own.");
       if (broadcastText === undefined) {
         setInput("");
         setPending([]);
@@ -1343,6 +1356,7 @@ export function ChatPane(props: {
                     {m.role === "assistant" && m.reasoning && <Reasoning text={m.reasoning} live={m.status === "streaming" && !m.content} />}
                     {m.role === "assistant" ? <ChatMarkdown text={shown} messageId={m.id} onPreview={setArtifactKey} onCanvas={(text, lang) => setCanvas({ text, lang })} /> : renderInline(m.content)}
                     {m.status === "streaming" && <span className="caret" />}
+                    {m.role === "assistant" && libPassages[m.id] && <LibraryPassages passages={libPassages[m.id]} />}
                     {m.role === "assistant" && m.status !== "streaming" && (() => {
                       const code = runBlock(shown);
                       if (!code) return null;
@@ -1560,6 +1574,16 @@ export function ChatPane(props: {
         >
           🌐{deepOn ? " Deep research" : webOn ? " Web" : ""}
         </button>
+          <button
+            className={"btn btn-ghost" + (libraryOn ? " btn-active" : "")}
+            onClick={() => { const on = !libraryOn; setLibraryOn(on); localStorage.setItem("omnex.chat.library", on ? "1" : "0"); }}
+            disabled={busy}
+            aria-pressed={libraryOn}
+            title={libraryOn ? "Library on: Omnex searches the archives on this PC first and gives the AI the top 3 passages, with the article and date. Works offline. Click to turn off." : "Answer from your offline library (Wikipedia, code docs and more from Installs, Library). Nothing leaves this PC for the search."}
+            aria-label="Library"
+          >
+            📚{libraryOn ? " Library" : ""}
+          </button>
           <button
             className={"btn btn-ghost" + (runnerOn ? " btn-active" : "")}
             onClick={toggleRunner}
