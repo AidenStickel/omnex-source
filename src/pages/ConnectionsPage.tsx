@@ -26,6 +26,7 @@ import { clearModelCache, KIND_LABEL, loadModels, refreshProviders, useProviders
 import { ProviderIcon } from "../components/ProviderIcon";
 import "../connections.css";
 import { ConnectionAccounts } from "../components/ConnectionAccounts";
+import { HomeEngineCard } from "../components/HomeEngineCard";
 
 export type Tone = "ok" | "warn" | "bad" | "muted";
 type Tab = "all" | "subs" | "local" | "cloud" | "other";
@@ -916,6 +917,8 @@ export function ConnectionsPage() {
           {providerRows(subs)}
         </GroupCard>
       )}
+      {/* 5.13 (N175): Omnex starts, stops and watches the home AI. */}
+      {show("local") && <HomeEngineCard />}
       {show("local") && local.length > 0 && (
         <GroupCard title="Local models" hint="stay on this PC" active={live(local)} total={local.length}>
           {providerRows(local)}
