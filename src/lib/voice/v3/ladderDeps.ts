@@ -13,6 +13,7 @@ import { contextFrom, lastContext } from "./context.ts";
 import { ladderPrefs } from "./ladderPrefs.ts";
 import type { LadderDeps, Predictor } from "./ladder.ts";
 import { embedTexts, examplesFrom, MeaningIndex, type Example } from "./meaning.ts";
+import { loadModel } from "./brainModel.ts";
 
 let index: MeaningIndex | null = null;
 let model: Predictor | null = null;
@@ -27,6 +28,7 @@ export const RETRY_MS = 60_000;
 function load(): Promise<void> {
   loaded ??= (async () => {
     index = MeaningIndex.fromStore(await storeGet("meanings"));
+    model = loadModel(await storeGet("brainmodel"));
   })().catch(() => {
     index ??= new MeaningIndex();
   });

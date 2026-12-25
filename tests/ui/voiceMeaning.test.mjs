@@ -77,3 +77,71 @@ test("examples come from built-ins, custom commands, learned commands, phrasings
   // No phrase twice.
   assert.equal(new Set(ex.map((e) => e.phrase)).size, ex.length);
 });
+
+// ---------- Task 6: the owner's own small model ----------
+
+const { BrainModel, heldOutScore, loadModel, nnHeldOut, retrainBrain, splitHeldOut } = await import("../../src/lib/voice/v3/brainModel.ts");
+
+/** Points around `k` cluster centres in `dims` dimensions (deterministic). */
+function clusters(n, k, dims, spread = 0.35) {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 2 ** 32) - 0.5;
+  const centres = Array.from({ length: k }, () => Array.from({ length: dims }, rnd));
+  const x = [];
+  const labels = [];
+  for (let i = 0; i < n; i++) {
+    const c = i % k;
+    x.push(centres[c].map((v) => v + rnd() * spread));
+    labels.push(`meaning-${c}`);
+  }
+  return { x, labels };
+}
+
+test("trains on three separable groups and scores at least 0.95 on held-out examples", () => {
+  const { x, labels } = clusters(300, 3, 32);
+  const s = splitHeldOut(x, labels);
+  assert.ok(s.test.x.length >= 50 && s.train.x.length >= 200);
+  const m = BrainModel.train(s.train.x, s.train.labels);
+  const score = heldOutScore(m, s.test.x, s.test.labels);
+  assert.ok(score >= 0.95, String(score));
+  const p = m.predict(s.test.x[0]);
+  assert.equal(p.label, s.test.labels[0]);
+  assert.ok(p.p > p.second && p.p <= 1 && p.second >= 0);
+});
+
+test("2,000 examples of 768 numbers train in under 5 s", () => {
+  const { x, labels } = clusters(2000, 40, 768, 0.6);
+  const t0 = Date.now();
+  const m = BrainModel.train(x, labels);
+  const ms = Date.now() - t0;
+  assert.ok(ms < 5000, `${ms} ms`);
+  assert.ok(heldOutScore(m, x.slice(0, 200), labels.slice(0, 200)) > 0.9);
+});
+
+test("round-trips through the voice store", () => {
+  const { x, labels } = clusters(120, 3, 16);
+  const m = BrainModel.train(x, labels);
+  const back = BrainModel.fromStore(m.toStore());
+  assert.deepEqual(back.predict(x[5]), m.predict(x[5]));
+  assert.equal(BrainModel.fromStore("nope"), null);
+});
+
+test("it's used only when it beats plain nearest-neighbour on the held-out check", async () => {
+  const { x, labels } = clusters(200, 4, 16);
+  const s = splitHeldOut(x, labels);
+  assert.ok(nnHeldOut(s.train.x, s.train.labels, s.test.x, s.test.labels) > 0.9);
+  const m = BrainModel.train(x, labels);
+  assert.ok(loadModel(JSON.stringify({ v: 1, model: m.toStore(), heldOut: 0.97, nn: 0.9 })));
+  assert.equal(loadModel(JSON.stringify({ v: 1, model: m.toStore(), heldOut: 0.9, nn: 0.9 })), null);
+  assert.equal(loadModel(""), null);
+  // Retraining from the meaning index: trains, scores both ways, and says whether the model is used.
+  const ix = new MeaningIndex();
+  const ex = [];
+  for (const [i, w] of ["play the music", "resume the music", "keep the music going", "start the music", "unpause the song", "music back on"].entries()) ex.push({ phrase: w, steps: play, source: "builtin" }), ex.push({ phrase: `${w} quieter`.replace("music", "volume"), steps: up, source: "quiz" }), i;
+  await ix.build(ex, fakeEmbed());
+  const r = retrainBrain(ix);
+  assert.equal(typeof r.heldOut, "number");
+  assert.equal(typeof r.nn, "number");
+  assert.equal(r.used, r.heldOut > r.nn);
+  assert.ok(JSON.parse(r.store).model);
+});

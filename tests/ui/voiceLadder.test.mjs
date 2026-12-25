@@ -287,3 +287,15 @@ test("the controller: a stale plan is cleared when the answer is “none”, and
   assert.equal(GIVE_UP_MS, 5000);
   assert.equal(SLOW_MS, 1000);
 });
+
+test("the owner's small model, when used, decides the meaning-match rung", async () => {
+  const { stepsKey } = await import("../../src/lib/voice/v3/meaning.ts");
+  const ix = await index([{ phrase: "play the music", steps: PLAY, source: "builtin" }, { phrase: "turn the volume up", steps: [{ action: "volume", args: { op: "up" } }], source: "builtin" }]);
+  const sure = { predict: () => ({ label: stepsKey([{ action: "volume", args: { op: "up" } }]), p: 0.95, second: 0.03 }) };
+  const d = await understandMore("play the music now", NONE, deps({ index: ix, model: sure }));
+  assert.equal(d.kind, "run");
+  assert.equal(d.steps[0].action, "volume", "the model's answer wins over nearest-neighbour");
+  const unsure = { predict: () => ({ label: stepsKey(PLAY), p: 0.55, second: 0.35 }) };
+  const a = await understandMore("play the music now", NONE, deps({ index: ix, model: unsure, askAi: async () => null }));
+  assert.equal(a.kind, "ask");
+});
