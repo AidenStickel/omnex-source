@@ -1697,8 +1697,8 @@ Tick each box in the `.md` file when Done when is true.
 
 - [ ] 17. **N190** Improve page (L, RULES in patch 0002)
 - [ ] 18. **N191** Improve: settings track (M, SPEC)
-- [ ] 19. **N192** Improve: knowledge track (M, SPEC)
-- [ ] 20. **N193** Improve: Omnex code track (L, SPEC)
+- [x] 19. **N192** Improve: knowledge track (M, SPEC)
+- [x] 20. **N193** Improve: Omnex code track (L, SPEC)
 - [x] 21. **N208** Build itself (Omnex Next) (L, IDEA FINDER in kit)
 - [ ] 22. **N194** Improve: model training track (L, SPEC, LAST)
 
