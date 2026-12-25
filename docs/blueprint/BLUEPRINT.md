@@ -1722,7 +1722,7 @@ Tick each box in the `.md` file when Done when is true.
 
 - [ ] 33. **N205** Omnex as a tool for other AIs (M, SPEC)
 - [ ] 34. **N206** Home AI on every device (M, SPEC)
-- [ ] 35. **N207** Local eyes and voice (L, SPEC)
+- [x] 35. **N207** Local eyes and voice (L, SPEC)
 
 If time is short, build these nine: N174, N175, N176, N183, N186, N188, N190, N203 and N208.
 
