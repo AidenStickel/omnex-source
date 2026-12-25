@@ -9,7 +9,42 @@ type Hardware = { cpu: string; cores: number; totalRam: number; availableRam: nu
 type Download = { id: string; provider: string; model: string; status: string; completed: number; total: number; detail: string };
 type Bench = { seconds: number; tokens: number | null; tokensPerSecond: number | null; rateBasis: string };
 
+type CtxChoice = { ctx: number; mb: number; fits: boolean | null };
+type CtxInfo = { limit: number | null; chosen: number; using: number; choices: CtxChoice[]; freeMb: number | null; gpu: string | null; note: string | null };
+
 const gib = (n: number) => `${(n / 1024 ** 3).toFixed(1)} GiB`;
+const k = (n: number) => `${Math.round(n / 1024)}K`;
+
+/** N179: how much context Ollama models get, with a memory estimate against free graphics memory. */
+function OllamaMemory({ models }: { models: Model[] }) {
+  const [pick, setPick] = useState(models.find(m => m.instances.length)?.id ?? models[0]?.id ?? "");
+  const [info, setInfo] = useState<CtxInfo | null>(null);
+  const [err, setErr] = useState("");
+  const model = models.find(m => m.id === pick) ?? models[0];
+  const load = () => {
+    if (!model) return;
+    void invoke<CtxInfo>("ollama_ctx_info", { model: model.id, weightsBytes: model.bytes, loadedBytes: model.gpuBytes })
+      .then(i => { setInfo(i); setErr(""); }).catch(e => setErr(errorText(e)));
+  };
+  useEffect(load, [model?.id, model?.bytes, model?.gpuBytes]);
+  const save = (ctx: number) => void invoke<number>("ollama_ctx_set", { ctx }).then(load).catch(e => setErr(errorText(e)));
+  const using = info?.choices.find(c => c.ctx === info.using);
+  return <section className="card"><h2>Ollama memory</h2>
+    <p className="muted small">How much of the chat an Ollama model can read at once. More context uses more graphics memory. Applies to every Ollama model, up to each model's own limit.</p>
+    <div className="row wrap">
+      <label>Model<select value={model?.id ?? ""} onChange={e => setPick(e.target.value)}>{models.map(m => <option key={m.id} value={m.id}>{m.label}</option>)}</select></label>
+      {info && <label>Context<select aria-label="Ollama context" value={info.chosen} onChange={e => save(Number(e.target.value))}>
+        <option value={0}>Auto (from Speed)</option>
+        {info.choices.filter(c => [8192, 16384, 32768, 65536].includes(c.ctx)).map(c => <option key={c.ctx} value={c.ctx}>{k(c.ctx)} · about {(c.mb / 1024).toFixed(1)} GB{c.fits === false ? " · too big" : ""}</option>)}
+      </select></label>}
+    </div>
+    {info && <p className="small">{info.limit ? `This model's limit: ${k(info.limit)}.` : "This model doesn't state a limit."} It gets {k(info.using)}{using ? `, about ${(using.mb / 1024).toFixed(1)} GB` : ""}. {info.freeMb !== null ? `Free graphics memory: ${(info.freeMb / 1024).toFixed(1)} GB${info.gpu ? ` on ${info.gpu}` : ""}.` : "Free graphics memory is unknown."}</p>}
+    {using?.fits === false && <div className="alert alert-warn" role="alert">This may not fit in free graphics memory. Part of the model would move to the CPU and answers get slow. Pick a smaller context or close other apps.</div>}
+    {info?.note && <p className="muted small">{info.note}</p>}
+    {err && <div className="alert alert-error" role="alert">{err}</div>}
+    <p className="muted small">Estimates are rough: model weights, plus memory for the context and some working space.</p>
+  </section>;
+}
 /** 5.5: OmniRoute is switched off for now (src-tauri/src/providers/mod.rs DISABLED). */
 const OMNIROUTE_ENABLED = false;
 
@@ -81,6 +116,7 @@ export function LocalModelsPage() {
       {provider === "lmstudio" && <details><summary>LM Studio API authentication</summary><form className="row" onSubmit={e => { e.preventDefault(); void run(async () => { await invoke("local_runtime_token", { secret: token }); setToken(""); setNotice("Runtime token saved in the OS credential store."); await refresh(); }); }}><input aria-label="LM Studio API token" type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value)} /><button className="btn" disabled={busy || !token}>Save token</button><button type="button" className="btn" disabled={busy} onClick={() => void run(async () => { await invoke("local_runtime_token", { secret: "" }); setNotice("Runtime token removed."); })}>Clear token</button></form></details>}
     </div>
     {error && <div className="alert alert-error" role="alert">{error}</div>}{notice && <p role="status">{notice}</p>}{busy && <p role="status">Working… Model loading or benchmarking can take up to three minutes.</p>}
+    {provider === "ollama" && models.length > 0 && <OllamaMemory models={models} />}
     <section className="card"><div className="row"><h2 className="grow">Downloaded models</h2>{models.length > 0 && <span className="muted small">{shown.length} of {models.length}</span>}</div>
       {models.length > 0 && <input aria-label="Search downloaded models" placeholder="Search downloaded models by name, size or quantization" value={filter} onChange={e => setFilter(e.target.value)} />}
       {!models.length && <p className="muted">No models listed. Start the runtime, then refresh; errors above explain connection or version requirements.</p>}

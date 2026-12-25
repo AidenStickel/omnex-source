@@ -2,6 +2,8 @@
 // Choose environment picker, New environment (local folders only: pick or create one, name it,
 // choose where on the PC) and bringing environments in from Claude Code / Codex and out again.
 import { useEffect, useState } from "react";
+import { PlaceTag } from "./HomeAi";
+import { placeOf } from "../../lib/homeAi";
 import { ago, codeCall, isLiveOutside, stateOf, type Environment, type ExternalSession, type Host, type Session, type Snapshot } from "../../lib/code";
 import "../../livesync.css";
 import type { DialogStyle, EnvStyle, PickerPlace } from "../../lib/looks";
@@ -68,6 +70,7 @@ function SessRow(props: { s: Session; on: boolean; cls?: string; open: (id: stri
       <span className="cx-st">{s.title}</span>
       {isLiveOutside(s) && <span className="cx-live" title={`Being written in ${s.origin === "codex" ? "Codex" : "Claude Code"} right now; it updates here live`}>Live</span>}
       {s.pr && <Ico n="pr" s={13} />}
+      <PlaceTag place={placeOf(s)} model={s.homeAi?.model} />
       <span className="cx-ago">{s.finished ? s.finished === "handedOff" ? "moved" : s.finished : ago(s.updatedAt)}</span>
     </button>
   );

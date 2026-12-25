@@ -207,11 +207,12 @@ fn local_answer_cap(model_ctx: u64, speed: &str) -> u32 {
 }
 
 /// 5.12 (CHAT-07): the context window the request will really get, and the part kept for the answer.
-/// Ollama uses the num_ctx Omnex sends (Speed preset), not the server default.
-fn plan_window(api: providers::Api, model_ctx: u64, max_tokens: u32, speed: &str) -> (u64, u64) {
+/// Ollama uses the num_ctx Omnex sends, not the server default. N179: `ollama_ctx` is that number
+/// (the chosen context, at most the model's limit; tuning::ollama_ctx_for).
+fn plan_window(api: providers::Api, model_ctx: u64, max_tokens: u32, speed: &str, ollama_ctx: u64) -> (u64, u64) {
     if api == providers::Api::Ollama {
-        let (num_ctx, predict, _) = providers::tuning::speed_params(speed);
-        return (num_ctx.min(model_ctx.max(1)), predict);
+        let (_, predict, _) = providers::tuning::speed_params(speed);
+        return (ollama_ctx.max(1), predict);
     }
     (model_ctx, (max_tokens as u64).min(model_ctx / 4).max(model_ctx / 8))
 }
@@ -419,7 +420,8 @@ pub fn build_plan_skipping(
     let model_ctx = cached_context(app, d, model);
     let speed = providers::tuning::current().speed;
     let max_tokens = if providers::is_local_compat(d.id) { local_answer_cap(model_ctx, &speed) } else { max_output(d, model) };
-    let (ctx_tokens, reserve) = plan_window(d.api, model_ctx, max_tokens, &speed);
+    let ollama_ctx = if d.api == providers::Api::Ollama { providers::tuning::ollama_ctx_for(model) } else { 0 };
+    let (ctx_tokens, reserve) = plan_window(d.api, model_ctx, max_tokens, &speed, ollama_ctx);
     let mut system: Option<String> = crate::context::system_prompt(&db, conversation_id, kind)?;
     // 5.12 (CHAT-40): temporary chats send no memories (context::system_prompt), so none are counted.
     let temporary = !conversation_id.is_empty() && db.conversation_flags(conversation_id)?.0;
@@ -1640,10 +1642,13 @@ mod tests {
     #[test]
     fn ollama_plans_against_the_window_it_is_sent() {
         // 5.12 (CHAT-07): the Speed preset's num_ctx, minus its answer length.
-        assert_eq!(plan_window(providers::Api::Ollama, 8_192, 0, "fast"), (2_048, 512));
-        assert_eq!(plan_window(providers::Api::Ollama, 8_192, 0, "balanced"), (4_096, 1_024));
-        assert_eq!(plan_window(providers::Api::Ollama, 2_000, 0, "quality"), (2_000, 2_048), "never above the model's own window");
-        assert_eq!(plan_window(providers::Api::Anthropic, 200_000, 64_000, "fast"), (200_000, 50_000));
+        let ollama = |speed: &str, chosen: u64, limit: u64| providers::tuning::ollama_num_ctx(speed, chosen, Some(limit));
+        assert_eq!(plan_window(providers::Api::Ollama, 8_192, 0, "fast", ollama("fast", 0, 8_192)), (2_048, 512));
+        assert_eq!(plan_window(providers::Api::Ollama, 8_192, 0, "balanced", ollama("balanced", 0, 8_192)), (4_096, 1_024));
+        assert_eq!(plan_window(providers::Api::Ollama, 2_000, 0, "quality", ollama("quality", 0, 2_000)), (2_000, 2_048), "never above the model's own window");
+        // N179: the chosen context, capped by the model's limit.
+        assert_eq!(plan_window(providers::Api::Ollama, 8_192, 0, "balanced", ollama("balanced", 32_768, 131_072)), (32_768, 1_024));
+        assert_eq!(plan_window(providers::Api::Anthropic, 200_000, 64_000, "fast", 0), (200_000, 50_000));
     }
 
     #[test]
@@ -1652,7 +1657,7 @@ mod tests {
         assert_eq!(local_answer_cap(131_072, "balanced"), 8_192);
         assert_eq!(local_answer_cap(8_192, "balanced"), 2_048);
         assert_eq!(local_answer_cap(131_072, "quality"), 16_384);
-        assert_eq!(plan_window(providers::Api::OpenAiCompat, 131_072, 8_192, "balanced"), (131_072, 16_384));
+        assert_eq!(plan_window(providers::Api::OpenAiCompat, 131_072, 8_192, "balanced", 0), (131_072, 16_384));
     }
 
     #[test]

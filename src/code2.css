@@ -269,3 +269,7 @@
 .cx-home .cx-cbar .cx-chip { border: 1px solid var(--x-line2); border-radius: 8px; min-height: 32px; }
 .cx-home .cx-send { width: 44px; height: 44px; border-radius: 6px; background: #5b3aa0; color: #fff; }
 .cx-home .cx-send:disabled { opacity: 0.55; }
+
+/* 5.14 (N181): the Home AI preset row under the Cloud / Home switch. */
+.cx-homebar .cx-in { height: 22px; width: 190px; }
+.cx-homebar [role="status"] { width: 100%; margin: 0; font-size: 12px; }
