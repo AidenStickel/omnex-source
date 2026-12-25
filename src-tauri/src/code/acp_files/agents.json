@@ -1,0 +1,40 @@
+{
+  "agents": [
+    {
+      "id": "pi",
+      "name": "Pi",
+      "command": "pi-acp",
+      "args": [],
+      "env": { "PI_SKIP_VERSION_CHECK": "1" },
+      "askEnv": { "OMNEX_ASK_EDITS": "1" },
+      "files": [
+        { "from": "pi/ask-first.ts", "to": ".pi/extensions/omnex-ask-first.ts" },
+        { "from": "pi/omnex-ask-edits.ts", "to": ".pi/extensions/omnex-ask-edits.ts" }
+      ],
+      "install": "npm install -g @earendil-works/pi-coding-agent pi-acp",
+      "note": "Pi has no approval step of its own. Omnex adds ask-first.ts (asks before risky commands) and, in Ask mode, asks before edits."
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "command": "opencode",
+      "args": ["acp"],
+      "env": {},
+      "askEnv": { "OPENCODE_CONFIG_CONTENT": "{\"permission\":{\"edit\":\"ask\",\"bash\":\"ask\",\"webfetch\":\"ask\"}}" },
+      "files": [],
+      "install": "npm install -g opencode-ai",
+      "note": ""
+    },
+    {
+      "id": "gemini",
+      "name": "Gemini CLI",
+      "command": "gemini",
+      "args": ["--experimental-acp"],
+      "env": {},
+      "askEnv": {},
+      "files": [],
+      "install": "npm install -g @google/gemini-cli",
+      "note": ""
+    }
+  ]
+}

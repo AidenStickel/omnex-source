@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { agentName, codeCall, EFFORTS, isLiveOutside, MODES, modeLabel, useSessionLog, type CodeEvent, type Host, type Mode, type Question, type Session, type Snapshot } from "../../lib/code";
+import { isAcp } from "../../lib/acp";
 import { MiniMarkdown } from "../../lib/miniMarkdown";
 import { api, errorText } from "../../lib/api";
 import { Ico } from "./Ico";
@@ -316,7 +317,8 @@ export function KeepGoingDialog(props: { session: Session; snap: Snapshot; host:
   const [place, setPlace] = useState<Place>(props.place ?? from);
   const moved = place !== from;
   const other = props.session.agent === "codex" ? "claude" : "codex";
-  const [agentPick, setAgent] = useState<"claude" | "codex">(props.place && props.place !== from ? "claude" : props.snap.agents[other] ? other : props.session.agent);
+  // N182: an ACP session (acp:pi) can keep going on Claude Code or Codex; Home is Claude Code only.
+  const [agentPick, setAgent] = useState<string>(props.place && props.place !== from ? "claude" : props.snap.agents[other] ? other : props.session.agent);
   const agent = place === "home" ? "claude" : agentPick;
   const [account, setAccount] = useState<string>("");
   const [kind, setKind] = useState<"omnex" | "ai">("omnex");
@@ -445,7 +447,8 @@ export function Transcript(props: { session: Session; host: Host; snap: Snapshot
     return m;
   }, [events]);
   const s = props.session;
-  const lastCodexPlan = s.agent === "codex" && s.mode === "plan" && s.status === "idle" ? [...events].reverse().find((e) => e.t === "text") : undefined;
+  // N182: ACP agents, like Codex, answer Plan mode with the plan as text.
+  const lastCodexPlan = (s.agent === "codex" || isAcp(s.agent)) && s.mode === "plan" && s.status === "idle" ? [...events].reverse().find((e) => e.t === "text") : undefined;
   return (
     <div className="cx-tx" ref={box}>
       {(s.origin === "claude" || s.origin === "codex") && (

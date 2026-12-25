@@ -9,6 +9,7 @@
 //!
 //! Environments and sessions are per computer (folders are local), so they live in `<data>/code/` and
 //! never sync. Each session's log is `<data>/code/logs/<id>.jsonl`.
+pub mod acp;
 pub mod agent;
 pub mod extras;
 pub mod git;
@@ -108,7 +109,7 @@ pub struct Session {
     pub id: String,
     pub env_id: String,
     pub title: String,
-    /// claude | codex
+    /// claude | codex | acp:<id> (N182: an agent from the ACP list, e.g. acp:pi)
     pub agent: String,
     /// Saved account id (None = this computer's sign-in).
     pub account: Option<String>,
@@ -273,7 +274,8 @@ pub struct Code {
     /// 5.12: saves are debounced and written by one writer at a time.
     dirty: std::sync::atomic::AtomicBool,
     save_lock: Mutex<i64>,
-    pub procs: Mutex<HashMap<String, Arc<agent::Proc>>>,
+    /// N182: Claude Code / Codex (agent.rs) or an ACP agent (acp.rs), one per running session.
+    pub procs: Mutex<HashMap<String, Arc<dyn session::Runner>>>,
     pub runs: Mutex<HashMap<String, RunState>>,
     deltas: Mutex<HashMap<String, String>>,
     detect_cache: Mutex<Option<(i64, Vec<Value>)>>,
@@ -556,6 +558,26 @@ pub fn init(app: &AppHandle) {
     });
     // 5.11: Claude Code / Codex sessions written outside Omnex, followed live.
     live::start();
+}
+
+/// Tests: a Code store in a temp folder (no app), so sessions, the dispatcher and agents can be driven.
+#[cfg(test)]
+pub fn test_init() -> &'static Code {
+    CODE.get_or_init(|| {
+        let dir = std::env::temp_dir().join(format!("omnex-code-test-{}-{}", std::process::id(), new_id()));
+        let _ = std::fs::create_dir_all(dir.join("logs"));
+        Code {
+            dir,
+            state: Mutex::new(State::default()),
+            logs: Mutex::new(HashMap::new()),
+            dirty: std::sync::atomic::AtomicBool::new(false),
+            save_lock: Mutex::new(0),
+            procs: Mutex::new(HashMap::new()),
+            runs: Mutex::new(HashMap::new()),
+            deltas: Mutex::new(HashMap::new()),
+            detect_cache: Mutex::new(None),
+        }
+    })
 }
 
 /// Stops every agent process (app exit).
@@ -1026,6 +1048,8 @@ pub fn snapshot(remote: bool) -> AppResult<Value> {
         "added": added,
         "accounts": accounts,
         "agents": {"claude": installed(agent::Agent::Claude), "codex": installed(agent::Agent::Codex)},
+        // N182: agents from the ACP list (Pi, OpenCode, Gemini CLI and your own).
+        "acp": acp::snapshot(),
         "settings": {"notify": notify_level(), "maxParallel": max_parallel(), "autoAdd": auto_add_on()},
         "device": crate::mobile::device_name(),
     }))

@@ -471,7 +471,7 @@ fn finish(job: Job) {
     let line = summary(&p);
     c.update(&job.id, |x| x.proof = Some(p.clone()));
     c.push(&job.id, json!({"t": "check", "ok": p.state == "pass", "state": p.state, "summary": line}));
-    let agent = super::agent::Agent::parse(&s.agent).name();
+    let agent = super::acp::agent_name(&s.agent);
     if send_back {
         let note = format!("Check failed. Omnex sent the output back to {agent} (try {} of {MAX_TRIES}).", p.tries);
         if let Err(e) = super::session::send_as(&job.id, &feedback(&p), json!({"t": "note", "text": note}), false) {
