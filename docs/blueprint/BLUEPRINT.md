@@ -1685,7 +1685,7 @@ Tick each box in the `.md` file when Done when is true.
 - [x] 7. **N180** ComfyUI pictures (S, PATCH 0001)
 - [ ] 8. **N181** Code with the home AI (S, WORKS TODAY by hand)
 - [ ] 9. **N182** Any coding agent (ACP) (L, SPEC)
-- [ ] 10. **N183** Proof before done (M, STARTER in kit)
+- [x] 10. **N183** Proof before done (M, STARTER in kit)
 - [ ] 11. **N184** Plan in the cloud, build at home (M, SPEC)
 - [ ] 12. **N185** Router that learns from results (M, SPEC)
 - [x] 13. **N186** Library page (M, PATCH 0003)
