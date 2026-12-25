@@ -218,7 +218,7 @@ export async function trainYourself(deps: TrainDeps): Promise<TrainResult> {
   // Wordings a built-in already reads one way: right ones need nothing, different ones are dropped.
   const cands = wordings.filter((w) => w.steps && !deps.decide(w.phrase) && vecs.has(w.phrase));
   const folds = [cands.filter((_, i) => i % 2 === 0), cands.filter((_, i) => i % 2 === 1)];
-  const toEx = (w: Wording): Example => ({ phrase: w.phrase, steps: w.steps!, source: "quiz" });
+  const toEx = (w: Wording): Example => ({ phrase: w.phrase, steps: w.steps!, source: "quiz", at: now });
   const kept: Example[] = [];
   for (const [k, fold] of folds.entries()) {
     const other = folds[1 - k];
@@ -235,7 +235,7 @@ export async function trainYourself(deps: TrainDeps): Promise<TrainResult> {
     if (keepIfHolds(score(check, vecs, deps.index, s, deps.decide).pct, score(check, vecs, next, s, deps.decide).pct)) {
       index = next;
       quiz = [...deps.oldQuiz.filter((q) => !keptSet.has(q.phrase)), ...kept].slice(-2000);
-      brain = noteLearned(brain, "quiz", `run-${now}`, `${kept.length} new wordings from practice`, now);
+      brain = noteLearned(brain, "quiz", `run-${now}`, `${kept.length} new wordings from practice`, now, kept.length);
     } else {
       rolledBack.push(`${kept.length} new wordings`);
       brain = teachLog(brain, `Rolled back ${kept.length} practice wordings: they made the test score drop.`, now);
@@ -249,7 +249,7 @@ export async function trainYourself(deps: TrainDeps): Promise<TrainResult> {
   const sure = pickSureness(scores, s);
   if (sure !== s) {
     tuned.push(`sureness ${s} → ${sure}`);
-    brain = noteLearned(brain, "setting", "device.voice.sureness", `sureness ${s} → ${sure}`, now);
+    brain = noteLearned(brain, "setting", `device.voice.sureness=${s}`, `sureness ${s} → ${sure}`, now);
   }
   const after = score(all, vecs, index, sure, deps.decide).pct;
   deps.progress?.("Retraining my brain…");

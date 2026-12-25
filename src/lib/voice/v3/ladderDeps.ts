@@ -69,6 +69,11 @@ export function setQuiz(q: Example[]) {
   quiz = q;
 }
 export const currentQuiz = () => quiz;
+/** The kept practice wordings, after they were read from the store. */
+export async function quizNow(): Promise<Example[]> {
+  await load();
+  return quiz;
+}
 
 /** Risky steps always ask, whatever the ladder decided. */
 export const riskyWith = (rules: AskRules) => (steps: Step[]) => steps.some((s) => asksFirst(s, rules) || (actionDef(s.action)?.risk ?? "safe") !== "safe");

@@ -19,6 +19,8 @@ import { reopenMics, rerouteMics } from "../lib/voice/v3/mic";
 import { applyVoiceSettings, DOWNLOAD_DONE, downloadLine, switchOn } from "../lib/voice/v3/switches";
 import { applyLadderSettings } from "../lib/voice/v3/ladderPrefs";
 import { WrongMark } from "./voice/WrongMark";
+import { dueRecap } from "../lib/voice/v3/proof";
+import { BRAIN_CHANGED } from "../lib/voice/v3/brainStore";
 
 /** The quick model switcher (loaded when the panel opens). */
 const ModelQuickSwitch = lazy(() => import("./voice/ModelQuickSwitch"));
@@ -139,6 +141,25 @@ export function VoiceControl(props: { page: string }) {
   // Commands' shortcuts, schedules and events, Settings' Test button, uses and what was said; and the news
   // when Omnex made new commands by itself (a quiet note here, said once).
   const [news, setNews] = useState("");
+  // Meaning ladder: a quiet note when it learns something by itself, and the weekly recap (v3/proof.ts).
+  useEffect(() => {
+    let seen = Date.now();
+    const on = () => {
+      const b = ctl.store.brain;
+      const fresh = b.teach.learned.filter((n) => n.at > seen);
+      if (fresh.length) {
+        seen = Math.max(...fresh.map((n) => n.at));
+        setNews(`Learned: ${fresh.map((n) => n.text).join("; ")}.`);
+      }
+      const r = dueRecap(b);
+      if (r) {
+        ctl.store.update((x) => ({ ...x, teach: { ...x.teach, recapAt: r.next } }));
+        setNews(r.text);
+      }
+    };
+    window.addEventListener(BRAIN_CHANGED, on);
+    return () => window.removeEventListener(BRAIN_CHANGED, on);
+  }, [ctl]);
   useEffect(() => {
     const t = startTriggers({ run: (text) => void ctl.handleTyped(text), news: (n) => { setNews(n); void ctl.speak(n); } });
     const un = ctl.subscribe(t.watch);

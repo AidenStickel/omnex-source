@@ -151,3 +151,74 @@ test("nothing trains unless the owner starts it", async () => {
   assert.deepEqual(resolve("train yourself", ctx).steps, [{ action: "voice_teach", args: { op: "train" } }]);
   assert.deepEqual(resolve("retrain your brain", ctx).steps, [{ action: "voice_teach", args: { op: "retrain" } }]);
 });
+
+// ---------- Task 8: proof, telling and undo ----------
+
+const { addCorrection, learnFromAi, learnLink, forgetLast, noteLearned, phrasingFor } = await import("../../src/lib/voice/v3/learning.ts");
+const { learnedMeanings, weekStats, weeklyRecap, dueRecap } = await import("../../src/lib/voice/v3/proof.ts");
+
+test("“forget that” right after a correction removes exactly that one and nothing else", () => {
+  let b = addCorrection(emptyBrain(), "open no bad", "open notepad", "fix", 1);
+  b = learnFromAi(learnFromAi(b, "spin the platter", PLAY, 2), "spin the platter", PLAY, 3);
+  b = addCorrection(b, "fire fox", "open firefox", "fix", 4);
+  assert.equal(b.teach.learned.length, 3);
+  const r = forgetLast(b);
+  assert.match(r.forgot, /fire fox/);
+  assert.deepEqual(r.brain.corrections.map((c) => c.heard), ["open no bad"]);
+  assert.deepEqual(phrasingFor(r.brain, "spin the platter"), PLAY);
+  assert.equal(r.brain.teach.learned.length, 2);
+  // Again: the phrasing goes (and isn't learned back from the same source).
+  const r2 = forgetLast(r.brain);
+  assert.equal(phrasingFor(r2.brain, "spin the platter"), null);
+  assert.deepEqual(r2.brain.corrections.map((c) => c.heard), ["open no bad"]);
+  assert.equal(phrasingFor(learnFromAi(learnFromAi(r2.brain, "spin the platter", PLAY), "spin the platter", PLAY), "spin the platter"), null);
+  // A practice run and a tuned setting tell the caller what to take back.
+  const q = forgetLast(noteLearned(emptyBrain(), "quiz", "run-9", "5 new wordings from practice", 9, 5));
+  assert.equal(q.quizAt, 9);
+  const s = forgetLast(noteLearned(emptyBrain(), "setting", "device.voice.sureness=6", "sureness 6 → 7", 9));
+  assert.deepEqual(s.setting, { key: "device.voice.sureness", value: "6" });
+  assert.equal(forgetLast(emptyBrain()).forgot, null);
+});
+
+test("learned meanings list where each came from", () => {
+  let b = addCorrection(emptyBrain(), "open no bad", "open notepad", "fix");
+  b = learnFromAi(learnFromAi(b, "spin the platter", PLAY), "spin the platter", PLAY);
+  b = learnLink(learnLink(b, "make it groovy", PLAY), "make it groovy", PLAY);
+  b = learnFromAi(b, "only once", PLAY);
+  const rows = learnedMeanings(b, [{ phrase: "resume the tunes", steps: PLAY, source: "quiz", at: 1 }]);
+  const by = Object.fromEntries(rows.map((r) => [r.said, r.source]));
+  assert.equal(by["open no bad"], "your correction");
+  assert.equal(by["spin the platter"], "AI answer");
+  assert.equal(by["make it groovy"], "watching you");
+  assert.equal(by["resume the tunes"], "practice");
+  assert.equal(by["only once"], undefined, "not ready yet");
+  assert.ok(!rows.some((r) => r.said === "open no bad" && r.kind === "phrasing"), "a blocked phrasing isn't listed");
+});
+
+test("the weekly recap and the trend, week by week from the first use", () => {
+  const day = (y, m, d) => new Date(y, m, d, 12).getTime();
+  let b = emptyBrain();
+  // Week 1 (from Dec 1): 10 commands, 8 right first try.
+  for (let i = 0; i < 10; i++) b = recordOutcome(b, i < 8 ? "ok" : "notFound", null, day(2026, 11, 1 + (i % 3)));
+  // Week 2: 20 commands, 19 right; 23 wordings learned.
+  for (let i = 0; i < 20; i++) b = recordOutcome(b, i < 19 ? "ok" : "unsure", null, day(2026, 11, 9 + (i % 3)));
+  b = noteLearned(b, "quiz", "run", "23 new wordings from practice", day(2026, 11, 10), 23);
+  const now = day(2026, 11, 12);
+  const w = weekStats(b, now);
+  assert.equal(w.length, 2);
+  assert.deepEqual(w.map((x) => [x.total, x.firstTry, x.mistakes, x.learned]), [[10, 80, 2, 0], [20, 95, 1, 23]]);
+  assert.equal(weeklyRecap(b, now), "This week: 23 new wordings, 95% understood first try (was 80%).");
+  assert.equal(weeklyRecap(emptyBrain(), now), null);
+  const due = dueRecap(b, now);
+  assert.ok(due && due.next > now);
+  assert.equal(dueRecap({ ...b, teach: { ...b.teach, recapAt: due.next } }, now), null, "once a week");
+});
+
+test("the voice panel shows a quiet note when it learns something, and the weekly recap", () => {
+  const vc = readFileSync(new URL("../../src/components/VoiceControl.tsx", import.meta.url), "utf8");
+  assert.match(vc, /setNews\(`Learned: \$\{fresh\.map\(\(n\) => n\.text\)\.join\("; "\)\}\.`\)/);
+  assert.match(vc, /const r = dueRecap\(b\);/);
+  // Quiet: the note isn't spoken.
+  const block = vc.slice(vc.indexOf("Meaning ladder: a quiet note"), vc.indexOf("window.removeEventListener(BRAIN_CHANGED, on)"));
+  assert.doesNotMatch(block, /speak\(/);
+});

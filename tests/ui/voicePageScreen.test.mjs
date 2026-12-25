@@ -315,3 +315,29 @@ test("Settings links to the Voice page", async () => {
   assert.deepEqual(went, ["voicecontrol"]);
   await s.unmount();
 });
+
+test("Memory: the smartness trend, Train yourself and Retrain brain, and learned meanings with their source (Delete works)", async () => {
+  const { voiceController } = await load("src/components/VoiceControl.tsx");
+  const { addCorrection, recordOutcome, emptyBrain } = await load("src/lib/voice/v3/learning.ts");
+  const ctl = voiceController();
+  let b = addCorrection(emptyBrain(), "open no bad", "open notepad", "fix");
+  for (let i = 0; i < 4; i++) b = recordOutcome(b, i < 3 ? "ok" : "notFound", null);
+  b = { ...b, teach: { ...b.teach, runs: [{ at: 1, before: 70, after: 92, learned: 23, tuned: [], rolledBack: [] }] } };
+  ctl.store.brain = b;
+  ctl.store.loaded = true;
+  const s = await page({ answers: { voice3_store: "" } });
+  await s.click(tile(s, "Memory"));
+  await settle(30);
+  const t = s.text();
+  assert.match(t, /Getting smarter/);
+  assert.match(t, /75%/, "this week's first-try share");
+  assert.match(t, /Last practice: 92% right \(was 70%\) · 23 new wordings/);
+  inSheet(s, "Train yourself");
+  inSheet(s, "Retrain brain");
+  assert.match(t, /“open no bad” → “open notepad” · your correction/);
+  const del = [...s.host.querySelectorAll(".vp-meanings button")].find((x) => x.textContent === "Delete");
+  await s.click(del);
+  await settle(20);
+  assert.equal(ctl.store.brain.corrections.length, 0);
+  await s.unmount();
+});

@@ -14,6 +14,8 @@ import type { AskRules } from "./askFirst";
 import { BRAIN_CHANGED, type BrainStore } from "./brainStore";
 import type { Decision } from "./resolve";
 import { checkTrial } from "./safety";
+import { forgetLast } from "./learning";
+import { storeSet } from "./backend";
 import "./teachActions";
 
 /** What the controller lends (its fields; passed as `this`). */
@@ -67,7 +69,7 @@ Object.assign(EXTRA, {
   async voice_teach(a, ctx): Promise<RunResult> {
     const op = str(a.op);
     if (op === "retrain") return { say: await runRetrain() };
-    if (op === "forget") return { say: forgetHook() };
+    if (op === "forget") return { say: forgetNow() };
     if (training) return { say: "I'm already practising." };
     void runTrain().then((say) => {
       void notifications.add("info", "Voice control practised", say).catch(() => {});
@@ -77,8 +79,21 @@ Object.assign(EXTRA, {
   },
 } satisfies typeof EXTRA);
 
-/** "forget that" (Task 8 fills it in with the brain's last learned thing). */
-let forgetHook: () => string = () => "There's nothing I learned by myself to forget.";
-export function setForget(f: () => string) {
-  forgetHook = f;
+/** "forget that": the last thing it learned by itself, and only that (also from the Memory sheet). */
+export function forgetNow(): string {
+  const h = host;
+  if (!h) return "Voice control isn't ready yet.";
+  let r: ReturnType<typeof forgetLast> = { brain: h.store.brain, forgot: null };
+  h.store.update((b) => (r = forgetLast(b)).brain);
+  if (r.quizAt !== undefined) {
+    const at = r.quizAt;
+    void import("./ladderDeps").then(async (ld) => {
+      const q = (await ld.quizNow()).filter((e) => e.at !== at);
+      ld.setQuiz(q);
+      await storeSet("quiz", JSON.stringify(q));
+    }).catch(() => {});
+  }
+  if (r.setting) void api.settingsSet(r.setting.key, r.setting.value).then(() => window.dispatchEvent(new Event(VOICE_PREFS_CHANGED))).catch(() => {});
+  changed();
+  return r.forgot ? `Okay, I forgot that: ${r.forgot}.` : "There's nothing I learned by myself to forget.";
 }

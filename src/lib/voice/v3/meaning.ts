@@ -15,7 +15,8 @@ import { normalize } from "../text.ts";
 import { PHRASING_AFTER, type Brain } from "./learning.ts";
 
 export type Source = "builtin" | "custom" | "learned" | "app" | "quiz";
-export interface Example { phrase: string; steps: Step[]; source: Source }
+/** `at`: when "train yourself" kept a practice wording (so "forget that" can take that run back). */
+export interface Example { phrase: string; steps: Step[]; source: Source; at?: number }
 export type Embed = (texts: string[]) => Promise<number[][]>;
 export interface Match { best: Example; score: number; second: number; secondEx: Example | null }
 

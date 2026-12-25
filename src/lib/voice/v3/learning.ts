@@ -27,9 +27,9 @@ export interface Trial { setting: string; from: string; to: string; at: number; 
 /** One "train yourself" run, for the before/after proof. */
 export interface TrainRun { at: number; before: number; after: number; learned: number; tuned: string[]; rolledBack: string[] }
 /** Something it learned by itself, newest last ("forget that" removes the last one). */
-export interface LearnedNote { at: number; kind: "phrasing" | "quiz" | "setting"; key: string; text: string }
+export interface LearnedNote { at: number; kind: "correction" | "phrasing" | "quiz" | "setting"; key: string; text: string; n?: number }
 /** Self-teaching: first-try results, the live trial, train runs, its change log and what it learned. */
-export interface Teach { outcomes: number[]; trial: Trial | null; runs: TrainRun[]; log: { at: number; what: string }[]; learned: LearnedNote[] }
+export interface Teach { outcomes: number[]; trial: Trial | null; runs: TrainRun[]; log: { at: number; what: string }[]; learned: LearnedNote[]; recapAt?: number }
 
 export const emptyTeach = (): Teach => ({ outcomes: [], trial: null, runs: [], log: [], learned: [] });
 
@@ -60,7 +60,7 @@ function parseTeach(t: unknown): Teach {
   const v = (t && typeof t === "object" ? t : {}) as Partial<Teach>;
   const list = <T>(x: unknown, max: number): T[] => (Array.isArray(x) ? (x as T[]).slice(-max) : []);
   const trial = v.trial && typeof v.trial === "object" && typeof v.trial.setting === "string" && Array.isArray(v.trial.before) && Array.isArray(v.trial.after) ? v.trial : null;
-  return { outcomes: list<number>(v.outcomes, 40).filter((x) => x === 0 || x === 1), trial, runs: list(v.runs, 30), log: list(v.log, 60), learned: list(v.learned, 300) };
+  return { outcomes: list<number>(v.outcomes, 40).filter((x) => x === 0 || x === 1), trial, runs: list(v.runs, 30), log: list(v.log, 60), learned: list(v.learned, 300), recapAt: typeof v.recapAt === "number" ? v.recapAt : undefined };
 }
 
 const arr = <T>(x: unknown, ok: (v: T) => boolean, max: number): T[] => (Array.isArray(x) ? (x as T[]).filter((v) => v && typeof v === "object" && ok(v)).slice(-max) : []);
@@ -102,7 +102,8 @@ export function addCorrection(b: Brain, heard: string, meant: string, how: Corre
   const old = b.corrections.find((c) => c.heard === h);
   const rest = b.corrections.filter((c) => c.heard !== h);
   const next: Correction = { heard: h, meant: m, n: old && normalize(old.meant) === normalize(m) ? old.n + 1 : 1, at: now, how };
-  return blockPhrasing({ ...b, corrections: [...rest, next].slice(-LIMITS.corrections) }, h);
+  const learned = old && normalize(old.meant) === normalize(m) ? b : noteLearned(b, "correction", h, `“${h}” means “${m}”`, now);
+  return blockPhrasing({ ...learned, corrections: [...rest, next].slice(-LIMITS.corrections) }, h);
 }
 
 /** The command the owner meant by these words, from a correction, or null. */
@@ -128,10 +129,36 @@ export function addPhrasing(b: Brain, said: string, steps: Step[], now = Date.no
 }
 
 /** Rung 6 → rung 3: the home AI's answer for these words; the same answer twice with no correction is a rule. */
-export const learnFromAi = (b: Brain, said: string, steps: Step[], now = Date.now()): Brain => addPhrasing(b, said, steps, now, "ai");
+export const learnFromAi = (b: Brain, said: string, steps: Step[], now = Date.now()): Brain => noteReady(b, addPhrasing(b, said, steps, now, "ai"), said, now);
 
 /** "Watch what I do": what the owner did right after a failure; the same link twice is a rule. */
-export const learnLink = (b: Brain, said: string, steps: Step[], now = Date.now()): Brain => addPhrasing(b, said, steps, now, "watch");
+export const learnLink = (b: Brain, said: string, steps: Step[], now = Date.now()): Brain => noteReady(b, addPhrasing(b, said, steps, now, "watch"), said, now);
+
+/** A phrasing that just became a rule gets a note (the quiet panel note, the recap, "forget that"). */
+function noteReady(before: Brain, after: Brain, said: string, now: number): Brain {
+  const s = normalize(said);
+  const was = before.phrasings.find((p) => p.said === s)?.n ?? 0;
+  const p = after.phrasings.find((x) => x.said === s);
+  if (!p || p.n !== PHRASING_AFTER || was >= PHRASING_AFTER) return after;
+  return noteLearned(after, "phrasing", s, `“${s}” means ${p.steps.map((x) => x.action.replace(/_/g, " ")).join(", then ")}${p.source === "watch" ? " (from watching you)" : ""}`, now);
+}
+
+/** "forget that": the last thing it learned by itself, and only that. `quizAt` / `setting`: what the caller
+ *  must also undo outside the brain (practice wordings from that run, a tuned setting's old value). */
+export function forgetLast(b: Brain): { brain: Brain; forgot: string | null; quizAt?: number; setting?: { key: string; value: string } } {
+  const notes = b.teach?.learned ?? [];
+  const last = notes[notes.length - 1];
+  if (!last) return { brain: b, forgot: null };
+  let brain: Brain = { ...b, teach: { ...b.teach, learned: notes.slice(0, -1) } };
+  if (last.kind === "correction") brain = removeCorrection(brain, last.key);
+  if (last.kind === "phrasing") brain = blockPhrasing(brain, last.key);
+  if (last.kind === "quiz") return { brain, forgot: last.text, quizAt: last.at };
+  if (last.kind === "setting") {
+    const [key, value] = last.key.split("=");
+    return { brain, forgot: last.text, setting: value !== undefined ? { key, value } : undefined };
+  }
+  return { brain, forgot: last.text };
+}
 
 /** Corrected or marked wrong: these words are never learned again from the AI or from watching. */
 export function blockPhrasing(b: Brain, said: string): Brain {
@@ -183,9 +210,9 @@ export function firstTry(b: Brain, ok: boolean): Brain {
 }
 
 /** Notes what it learned by itself (newest last), for the quiet note, the recap and "forget that". */
-export function noteLearned(b: Brain, kind: LearnedNote["kind"], key: string, text: string, now = Date.now()): Brain {
+export function noteLearned(b: Brain, kind: LearnedNote["kind"], key: string, text: string, now = Date.now(), n?: number): Brain {
   const t = b.teach ?? emptyTeach();
-  return { ...b, teach: { ...t, learned: [...t.learned, { at: now, kind, key, text }].slice(-300) } };
+  return { ...b, teach: { ...t, learned: [...t.learned, { at: now, kind, key, text, ...(n ? { n } : {}) }].slice(-300) } };
 }
 
 /** A line in the self-change log (rollbacks and why). */
