@@ -1,5 +1,6 @@
 // "Train yourself": whether it runs, its progress line, and Pause / Resume / Stop (owner, 2026-12-25).
 // Plain module (no app imports) so the tests can load it; teach.ts re-exports it.
+import type { Example } from "./meaning.ts";
 let training = false;
 /** Progress of a running "train yourself", for the Voice page. */
 export let trainStatus = "";
@@ -45,6 +46,7 @@ export function resumeTrain() {
 export function stopTrain() {
   if (!training) return;
   stopped = true;
+  answerReview([]);
   paused = false;
   trainStatus = "Stopping…";
   waiters.splice(0).forEach((w) => w());
@@ -56,3 +58,22 @@ export async function trainCheckpoint(): Promise<void> {
   if (stopped) throw new TrainStopped();
 }
 
+
+// ---------- Review before keeping (voice extras): new wordings wait for ticks ----------
+let review: { items: Example[]; done: (kept: Example[]) => void } | null = null;
+/** The wordings waiting for the owner's ticks, or null. */
+export const pendingReview = () => review;
+/** Shows the list and waits; resolves with the ticked ones (none after Stop). */
+export function askReview(items: Example[]): Promise<Example[]> {
+  return new Promise((done) => {
+    review = { items, done };
+    trainStatus = `Waiting for you: tick the ${items.length} new wordings to keep`;
+    changed();
+  });
+}
+export function answerReview(kept: Example[]) {
+  const r = review;
+  review = null;
+  r?.done(kept);
+  if (r) changed();
+}

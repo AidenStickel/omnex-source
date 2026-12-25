@@ -18,7 +18,9 @@ import { chatStatus, previewPress, runStep, type RunCtx, type RunResult } from "
 import { emptyStore, learnedPhrases, type LearnedStore, parseLearned } from "./learned";
 import { fillSlot, isEcho, macroFrom, parseMacros, remember, type Macro, type VoiceMemory } from "./smart";
 import { cleanTranscript, normalize } from "./text";
-import { formatTimes, Timings } from "./timing";
+import { formatTimes, Timings, type StageTimes } from "./timing";
+import { logFail, logOk, noteClip, speakStart } from "./v3/turnLog";
+import { quietNow } from "./v3/quiet";
 import { homeModel } from "./homeAi";
 import { appNames, hearText, hearingVocab } from "./v3/backend";
 import { BrainStore } from "./v3/brainStore";
@@ -33,7 +35,7 @@ import { bindTeach, type TeachHost } from "./v3/teach";
 import { speechPause } from "./v3/ladderPrefs";
 import { BLOCKED, hooks3 } from "./v3/handlers3";
 import { switchOn } from "./v3/switches";
-import { addCorrection, addFact, forgetFact, learnLink, logRun, markOffered, markWrong, noticedRoutine, recordEvent, recordOutcome, recordUse } from "./v3/learning";
+import { addCorrection, addFact, forgetFact, learnLink, markOffered, markWrong, noticedRoutine, recordEvent } from "./v3/learning";
 import { LiveWords } from "./v3/live";
 import { Mic, micError } from "./v3/mic";
 import { resolve, type Decision } from "./v3/resolve";
@@ -410,6 +412,11 @@ export class VoiceController {
     void this.listen();
   }
 
+  /** Push-to-talk: the mic button was let go, so what was said is sent now. */
+  release() {
+    if (this.seg) this.finishNow();
+  }
+
   /** Esc: cancel whatever is happening. */
   escape() {
     if (this.ui.phase === "off" || this.ui.phase === "asleep") return this.set({ panel: false, help: false });
@@ -546,7 +553,7 @@ export class VoiceController {
     if (phase === "command") this.set({ phase: "working", status: "Hearing…", times: "", suggestions: [] });
     try {
       const wavBase64 = this.wav(samples, phase === "command" ? 8 : 4);
-      if (this.prefs.saveAudio) void invoke("voice_save_clip", { wavBase64 }).catch(() => {});
+      if (this.prefs.saveAudio) void invoke<string | null>("voice_save_clip", { wavBase64 }).then(noteClip).catch(() => {});
       const quick = live?.finish().catch(() => "");
       const text = await this.transcribe(wavBase64, "command").catch(async (e) => (await quick) || Promise.reject(e));
       this.timings.mark("heard");
@@ -610,8 +617,8 @@ export class VoiceController {
     }
     // Our own voice coming back through the speakers is not a command.
     if (performance.now() < this.lastSpoken.until && isEcho(text, this.lastSpoken.text)) return void this.idle(true);
-    this.prevHeard = this.lastHeard;
-    this.lastHeard = text;
+    // An answer ("yes", a detail) isn't the command: the run log and Repeat keep the words of the command.
+    if (mode !== "ask" && mode !== "confirm" && mode !== "slot") (this.prevHeard = this.lastHeard), (this.lastHeard = text);
     this.set({ heard: text, panel: true });
     if (mode === "ask" && this.askState) return void this.onAnswer(this.askState, text);
     if (mode === "confirm" && this.pending) {
@@ -704,7 +711,7 @@ export class VoiceController {
   }
 
   private didYouMean(heard: string, candidate: string, steps: Step[], question: string) {
-    this.store.update((b) => recordOutcome(b, "unsure", null));
+    this.store.update((b) => logFail(b, heard, "unsure", this.timings.summary()).brain);
     return this.askFor(question, YES_NO, opt([["yes", "Yes"], ["no", "No"]]), async (id) => {
       this.store.update((b) => recordEvent(b, id === "yes" ? "yes" : "no"));
       if (id !== "yes") {
@@ -733,6 +740,7 @@ export class VoiceController {
     if (fix) {
       this.askState = null;
       this.set({ ask: null });
+      this.prevHeard = this.lastHeard;
       return void this.corrected(fix);
     }
     const id = a.options.length ? matchChoice(text, a.options) : null;
@@ -753,6 +761,7 @@ export class VoiceController {
     if (d.kind === "run" || d.kind === "correction") {
       this.askState = null;
       this.set({ ask: null });
+      this.lastHeard = text;
       return void this.command(text);
     }
     return void this.reask("ask");
@@ -785,7 +794,7 @@ export class VoiceController {
   /** Never a dead end: say it, show the closest commands, and listen again without the wake phrase. */
   notFound(text: string, sugg: string[], why: string) {
     this.sound("error");
-    this.store.update((b) => recordOutcome(b, "notFound", null));
+    this.store.update((b) => logFail(b, text, "notFound", this.timings.summary()).brain);
     const misheard = text.split(" ").length <= 3 && !why;
     const msg = misheard ? "Sorry, say that again?" : `I don't have that command.${sugg[0] ? ` Try “${sugg[0]}”.` : ""}`;
     this.set({ reply: msg, error: why, suggestions: sugg, plan: [] });
@@ -1073,7 +1082,7 @@ export class VoiceController {
     const t = this.timings.summary();
     const times = formatTimes(t);
     if (times) console.debug(`[voice] ${times}`);
-    this.learnRun(steps, t.totalMs);
+    this.learnRun(steps, t);
     this.set({ reply: shown.join(" ") || aiSay, times, log: [...log.reverse(), ...this.ui.log].slice(0, 8) });
     // Act first, talk second; simple commands only make a sound (owner's answer 10).
     const reply = said.length ? said.join(" ") : aiSay;
@@ -1084,11 +1093,10 @@ export class VoiceController {
   }
 
   /** The readout, the mistake log, favorites and routines. */
-  private learnRun(steps: Step[], totalMs: number | null) {
-    const heard = this.lastHeard;
+  private learnRun(steps: Step[], t: StageTimes) {
     let id = 0;
     this.store.update((b) => {
-      const r = logRun(recordUse(recordOutcome(b, "ok", totalMs), steps), heard, steps.map(describeStep).join(", then "));
+      const r = logOk(b, this.lastHeard, steps, t);
       id = r.id;
       return r.brain;
     });
@@ -1170,7 +1178,8 @@ export class VoiceController {
    *  Talking over it stops it (barge-in); its own voice never wakes it. */
   async speak(text: string, long = false, tone?: string): Promise<void> {
     let t = speakableText(text, long ? 4000 : 600);
-    if (!t || this.engines.speaking === "off" || !this.prefs.enabled) return;
+    if (!t || this.engines.speaking === "off" || !this.prefs.enabled || quietNow()) return;
+    speakStart();
     // A slow main voice (Orpheus, Chatterbox) reads answers; quick replies stay on Kokoro when that's on.
     const mode = replyEngine({ speaking: this.engines.speaking, long, fastQuick: this.prefs.fastQuick, naturalReady: !!this.env.naturalVoice });
     if (this.pendingNotice) {

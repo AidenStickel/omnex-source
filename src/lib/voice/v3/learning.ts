@@ -16,7 +16,9 @@ export interface Correction { heard: string; meant: string; n: number; at: numbe
 /** `source`: "ai" (the home AI worked it out), "watch" (what the owner did right after a failure).
  *  `blocked`: corrected or marked wrong, so it is never learned again from the same source. */
 export interface Phrasing { said: string; steps: Step[]; n: number; at: number; source?: "ai" | "watch"; blocked?: boolean }
-export interface Mistake { id: number; at: number; heard: string; ran: string; fixed?: string }
+/** One command in the run log. `via`: the ladder step that answered; `sure`: 0–100; `ms`: hearing, understanding,
+ *  acting, speaking; `failed`: not understood; `clip`: its recording's file name ("Keep recordings"). */
+export interface Mistake { id: number; at: number; heard: string; ran: string; fixed?: string; via?: string; sure?: number; ms?: (number | null)[]; failed?: "unsure" | "notFound"; clip?: string }
 export interface DayStats { total: number; ok: number; wrong: number; unsure: number; notFound: number; ms: number[]; rescued?: number; yes?: number; no?: number; wakeMiss?: number }
 export interface Fact { key: string; value: string; at: number }
 export interface Use { n: number; at: number; action: string; value: string }
@@ -50,7 +52,7 @@ export interface Brain {
   teach: Teach;
 }
 
-export const LIMITS = { corrections: 500, phrasings: 500, mistakes: 200, days: 60, uses: 300, mornings: 30, facts: 200, timers: 50 };
+export const LIMITS = { corrections: 500, phrasings: 500, mistakes: 1000, days: 400, uses: 300, mornings: 30, facts: 200, timers: 50 };
 /** Phrasings run without the AI from this many uses on. */
 export const PHRASING_AFTER = 2;
 
@@ -185,6 +187,8 @@ function putDay(b: Brain, at: number, d: DayStats): Brain {
   const days = { ...b.days, [dayKey(at)]: d };
   const keys = Object.keys(days).sort();
   for (const k of keys.slice(0, Math.max(0, keys.length - LIMITS.days))) delete days[k];
+  // Speed samples are kept for the last 60 days (the run log has the times per step).
+  for (const k of keys.slice(0, Math.max(0, keys.length - 60))) if (days[k]?.ms?.length) days[k] = { ...days[k], ms: [] };
   return { ...b, days };
 }
 
@@ -231,9 +235,10 @@ export function recordEvent(b: Brain, ev: "rescued" | "yes" | "no" | "wakeMiss",
 export const dayStats = (b: Brain, at = Date.now()): DayStats => stats(b, at);
 
 /** What ran for what was heard (so "this was wrong" can fix it later). Returns the new entry's id too. */
-export function logRun(b: Brain, heard: string, ran: string, now = Date.now()): { brain: Brain; id: number } {
+export function logRun(b: Brain, heard: string, ran: string, now = Date.now(), extra: Partial<Mistake> = {}): { brain: Brain; id: number } {
   const id = b.nextId;
-  const entry: Mistake = { id, at: now, heard: heard.slice(0, 200), ran: ran.slice(0, 200) };
+  const more = Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== undefined && v !== null && v !== ""));
+  const entry: Mistake = { ...more, id, at: now, heard: heard.slice(0, 200), ran: ran.slice(0, 200) };
   return { brain: { ...b, nextId: id + 1, mistakes: [...b.mistakes, entry].slice(-LIMITS.mistakes) }, id };
 }
 
@@ -243,7 +248,8 @@ export function markWrong(b: Brain, id: number, shouldBe: string, now = Date.now
   if (!e) return b;
   const mistakes = b.mistakes.map((m) => (m.id === id ? { ...m, fixed: shouldBe.trim() || "(nothing)" } : m));
   let next: Brain = blockPhrasing({ ...b, mistakes }, e.heard);
-  if (!e.fixed) {
+  // A failure was already counted as not understood; only a run that "worked" moves from ok to wrong.
+  if (!e.fixed && !e.failed) {
     const d = { ...stats(next, e.at) };
     if (d.ok > 0) d.ok--;
     d.wrong++;

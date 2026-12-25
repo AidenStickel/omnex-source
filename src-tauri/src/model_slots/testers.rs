@@ -221,6 +221,36 @@ impl RealTester {
     }
 }
 
+impl RealTester {
+    /// Voice extras: the hearing benchmark. Each case is a past command with the owner's own recording, or
+    /// this PC's built-in voice saying it when there is none; right when the model writes it back closely.
+    pub async fn bench_hearing(&self, m: &Model, cases: &[(String, Option<Vec<u8>>)]) -> TestResult {
+        let parakeet = m.runtime == "sherpa-onnx" && m.reference.contains("parakeet");
+        if m.runtime != "whisper.cpp" && !parakeet {
+            return TestResult::untested("This model runs in voice control's new recognizer; it can't be benchmarked here yet.", &m.id);
+        }
+        let mut r = TestResult { model: m.id.clone(), ..Default::default() };
+        let start = Instant::now();
+        for (text, wav) in cases {
+            let clip = match wav {
+                Some(w) => w.clone(),
+                None => match super::sysvoice::clip(text).await {
+                    Ok(c) => c,
+                    Err(e) => {
+                        r.error = Some(format!("couldn't make test clips: {e}"));
+                        break;
+                    }
+                },
+            };
+            timed(&mut r, async { self.hear(m, clip).await.map(|got| wer(text, &got) <= 0.2) }).await;
+            if r.error.is_some() || start.elapsed() > 2 * LIMIT {
+                break;
+            }
+        }
+        r
+    }
+}
+
 async fn timed<F: std::future::Future<Output = Result<bool, String>>>(r: &mut TestResult, f: F) {
     let t = Instant::now();
     match f.await {

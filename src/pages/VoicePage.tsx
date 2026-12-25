@@ -41,6 +41,9 @@ const ModelSlots = lazy(() => import("../components/voice/ModelSlots"));
 /** The model pickers on the home (Thinking, Hearing, Speaking) and the Mic & switches sheet. */
 const ModelPickers = lazy(() => import("../components/voice/ModelQuickSwitch").then((m) => ({ default: m.ModelPickers })));
 const SwitchesSheet = lazy(() => import("../components/voicepage/SwitchesSheet").then((m) => ({ default: m.SwitchesSheet })));
+/** Voice extras: Analytics and Health (loaded when opened). */
+const AnalyticsSheet = lazy(() => import("../components/voicepage/extras/AnalyticsSheet").then((m) => ({ default: m.AnalyticsSheet })));
+const HealthSheet = lazy(() => import("../components/voicepage/extras/HealthSheet").then((m) => ({ default: m.HealthSheet })));
 
 export function VoicePage(props: { controller?: PageController }) {
   const ctl = useMemo<PageController>(() => props.controller ?? voiceController(), [props.controller]);
@@ -129,6 +132,8 @@ export function VoicePage(props: { controller?: PageController }) {
     models: "thinking · hearing · speaking",
     memory: plural(data.macros.length, "routine"),
     activity: `${ui.log.length} this session`,
+    analytics: "first try · speed · history",
+    health: "services · data",
     test: "2-minute test",
     settings: `${askFirstActions().length} ask first`,
   };
@@ -169,6 +174,12 @@ export function VoicePage(props: { controller?: PageController }) {
   } else if (sheet === "activity") {
     sheetSub = "What voice control did";
     body = <ActivitySheet ui={ui} onUndo={ctl.undoEntry ? (id) => void ctl.undoEntry?.(id) : undefined} />;
+  } else if (sheet === "analytics") {
+    sheetSub = "How voice control is doing, from what it logs on this PC";
+    body = <Suspense fallback={<p className="muted small">Loading…</p>}><AnalyticsSheet /></Suspense>;
+  } else if (sheet === "health") {
+    sheetSub = "Services, the start-up check and voice data";
+    body = <Suspense fallback={<p className="muted small">Loading…</p>}><HealthSheet /></Suspense>;
   } else if (sheet === "test") {
     sheetSub = "How well Omnex hears you";
     body = <TestSheet enabled={!!p?.enabled} />;

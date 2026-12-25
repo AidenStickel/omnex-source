@@ -11,7 +11,7 @@ import type { Macro } from "./voice/smart.ts";
 /** The page id (App.tsx, menus, Ctrl+K, "open the voice page"). Voice Studio keeps "voice". */
 export const VOICE_PAGE = "voicecontrol";
 
-export type SheetId = "commands" | "create" | "listening" | "switches" | "voices" | "models" | "memory" | "activity" | "test" | "settings";
+export type SheetId = "commands" | "create" | "listening" | "switches" | "voices" | "models" | "memory" | "activity" | "analytics" | "health" | "test" | "settings";
 
 export const VP_TILES: { id: SheetId; title: string; icon: string }[] = [
   { id: "commands", title: "Commands", icon: "🎙" },
@@ -22,6 +22,8 @@ export const VP_TILES: { id: SheetId; title: string; icon: string }[] = [
   { id: "models", title: "Models", icon: "◫" },
   { id: "memory", title: "Memory", icon: "🧠" },
   { id: "activity", title: "Activity", icon: "📈" },
+  { id: "analytics", title: "Analytics", icon: "📊" },
+  { id: "health", title: "Health", icon: "🩺" },
   { id: "test", title: "Test my voice", icon: "🎯" },
   { id: "settings", title: "Settings", icon: "⚙" },
 ];
@@ -225,6 +227,8 @@ const SECTION_WORDS: Record<SheetId, string[]> = {
   models: ["models", "thinking", "brain", "lm studio", "ollama", "preset", "presets", "graphics card", "gpu", "parakeet", "qwen", "download a model", "recommended"],
   memory: ["memory", "remember", "facts", "favorites", "corrections", "routines"],
   activity: ["activity", "history", "log", "mistakes", "undo", "accuracy", "speed"],
+  analytics: ["analytics", "stats", "statistics", "chart", "charts", "first try", "goals", "speed", "history", "replay", "benchmark", "benchmarks", "compare models", "top commands", "failed"],
+  health: ["health", "status", "services", "fix", "fix it", "self-check", "check", "export", "import", "backup", "storage", "disk", "data"],
   test: ["test", "test my voice", "score", "accuracy test"],
   settings: ["settings", "risky", "ask first", "confirm", "privacy", "recording", "notifications", "limits", "devices"],
 };

@@ -1,7 +1,10 @@
 // Voice meaning ladder: the two settings for acting on a guess (saved per computer, device.voice.*).
 // - "When I'm not sure": do the closest safe guess and say what I did (default) / always ask "Did you mean…?".
 // - Sureness 1–10 (default 6, "fairly sure"): how sure a guess must be before it acts.
+// Quiet hours (quiet.ts) are read here too.
 // Plain data, read on start and after every settings change (VoiceControl.tsx). Tests: tests/ui/voiceLadder.test.mjs.
+
+import { parseQuiet, QUIET_KEY, setQuiet } from "./quiet.ts";
 
 export type GuessMode = "guess" | "ask";
 export const GUESS_KEY = "device.voice.guessMode";
@@ -34,4 +37,5 @@ export function applyLadderSettings(raw: Record<string, string>) {
   prefs.mode = parseGuessMode(raw[GUESS_KEY]);
   prefs.sureness = parseSureness(raw[SURENESS_KEY]);
   prefs.pause = parsePause(raw[PAUSE_KEY]);
+  setQuiet(parseQuiet(raw[QUIET_KEY]));
 }

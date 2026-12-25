@@ -15,6 +15,7 @@ import type { Timings } from "../timing";
 import type { BrainStore } from "./brainStore";
 import { withBudget } from "./flow";
 import { learnFromAi } from "./learning";
+import { noteSure } from "./turnLog";
 import { chatWithoutAsking, commandPhrases, grounded, nearMiss, refersBack, suggestions, type Decision } from "./resolve";
 
 /** The parts of the controller that understanding needs (private there; passed as `this`). */
@@ -92,6 +93,7 @@ async function thinkHarder(h: ThinkHost, text: string, sugg: string[]): Promise<
 export async function think(h: ThinkHost, text: string, sugg: string[], harder = false): Promise<void> {
   if (harder) return thinkHarder(h, text, sugg);
   const token = h.token;
+  noteSure(null);
   h.set({ phase: "working", status: "Understanding…" });
   const [{ understandMore }, { ladderDeps }] = await Promise.all([import("./ladder"), import("./ladderDeps")]);
   let aiSay = "";

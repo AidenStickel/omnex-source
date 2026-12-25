@@ -14,6 +14,7 @@
 
 pub mod context;
 pub mod embed;
+pub mod extras;
 pub mod hearing;
 pub mod stream;
 pub mod windows;

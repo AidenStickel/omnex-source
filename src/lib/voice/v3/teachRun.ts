@@ -10,6 +10,11 @@ import { storeSet } from "./backend";
 import { ladderPrefs, speechPause } from "./ladderPrefs";
 import { GAIN_KEY, parseGain } from "./switches";
 import { isTraining, setTraining, teachHost, trainCheckpoint, TrainStopped, type TeachHost } from "./teach";
+import { askReview } from "./trainControl";
+import { fixTargets, PRACTICE_LIMITS, REVIEW_KEY, reviewFor, type PracticeKind } from "./practicePrefs";
+
+/** Quick (about 10 commands) or Full (every built-in); `auto`: started by the schedule or the autopilot. */
+export interface PracticeOpts { kind?: PracticeKind; auto?: boolean }
 
 const sources = (h: TeachHost) => ({ brain: h.store, macros: h.ui.macros, learned: h.learnedStore, apps: h.apps });
 
@@ -37,7 +42,7 @@ export async function writer(raw?: Record<string, string>): Promise<{ write: (sy
 }
 
 /** "Train yourself": practise, keep what helps, tune, retrain. Resolves with what to say. */
-export async function runTrain(progress: (s: string) => void = () => {}): Promise<string> {
+export async function runTrain(progress: (s: string) => void = () => {}, opts: PracticeOpts = {}): Promise<string> {
   const h = teachHost();
   if (!h) return "Voice control isn't ready yet.";
   if (isTraining()) return "I'm already practising.";
@@ -57,12 +62,15 @@ export async function runTrain(progress: (s: string) => void = () => {}): Promis
     const named = (t: string) => (t.startsWith("Writing practice phrases") ? t.replace(/…$/, ` with ${w.label}…`) : t);
     const start = Date.now();
     const projects = Object.values(h.learnedStore.targets).filter((t) => t.kind === "project").map((t) => t.name);
+    // No kind (the spoken "train yourself"): the rotating 40-command run it always was.
+    const kind = opts.kind;
+    const decide = (t: string) => {
+      const d = h.decide(t);
+      return d.kind === "run" ? d.steps : null;
+    };
     const r = await train.trainYourself({
-      brain: h.store.brain, index, examples: ld.examplesNow(src), oldQuiz: ld.currentQuiz(), embed: meaning.embedTexts, write: w.write,
-      decide: (t) => {
-        const d = h.decide(t);
-        return d.kind === "run" ? d.steps : null;
-      },
+      limits: kind ? PRACTICE_LIMITS[kind] : undefined, extra: fixTargets(h.store.brain, decide), review: reviewFor(kind ?? "quick", raw[REVIEW_KEY], !!opts.auto) ? askReview : undefined,
+      brain: h.store.brain, index, examples: ld.examplesNow(src), oldQuiz: ld.currentQuiz(), embed: meaning.embedTexts, write: w.write, decide,
       macros: h.ui.macros, apps: h.apps, projects, sureness: ladderPrefs().sureness,
       audio: { wakeSensitivity: Number(raw[train.WAKE_KEY]) || 4, endPauseMs: speechPause(), micGain: parseGain(raw[GAIN_KEY]) },
       progress: (t: string) => step(named(t)), checkpoint: trainCheckpoint, now: start, model: ld.currentModel(),

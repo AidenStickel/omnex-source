@@ -26,7 +26,7 @@ use crate::storage::{Db, now_ms};
 
 static JOBS: LazyLock<Mutex<HashMap<String, Job>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 /// One switch or download at a time, so two tests never fight over the card.
-static BUSY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+pub(super) static BUSY: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 fn err(s: impl Into<String>) -> AppError {
     AppError::Invalid(s.into())
@@ -46,7 +46,7 @@ fn jobs() -> Vec<Job> {
     v
 }
 
-async fn board_now(app: &AppHandle, fresh: bool) -> (Catalog, Board, State) {
+pub(super) async fn board_now(app: &AppHandle, fresh: bool) -> (Catalog, Board, State) {
     let c = Catalog::builtin();
     let sys = probe::read(app, fresh).await;
     let st = state::load(&app.state::<Db>(), &c);
@@ -97,7 +97,7 @@ async fn do_switch(app: &AppHandle, slot: Slot, id: &str, force: bool) -> AppRes
 }
 
 /// The real tester with the slot's settings.
-fn tester(app: &AppHandle, b: &Board, slot: Slot) -> RealTester {
+pub(super) fn tester(app: &AppHandle, b: &Board, slot: Slot) -> RealTester {
     let settings = b.slots.iter().find(|v| v.slot == Some(slot)).map(|v| v.settings.clone()).unwrap_or_default();
     RealTester { app: app.clone(), settings }
 }

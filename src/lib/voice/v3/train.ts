@@ -55,6 +55,10 @@ export interface TrainDeps {
   /** The small model in use now (null = none), and how to retrain it (tests pass a fake). */
   model?: Predictor | null;
   retrain?: (ix: MeaningIndex) => { model: Predictor | null; heldOut: number; nn: number; used: boolean; store: string };
+  /** Extra targets (today's fixes). */
+  extra?: QuizTarget[];
+  /** Review before keeping: gets the new wordings, returns the ticked ones (before the safety net). */
+  review?: (kept: Example[]) => Promise<Example[]>;
 }
 
 export interface TrainResult {
@@ -74,7 +78,7 @@ export interface TrainResult {
 const describe = (steps: Step[]) => steps.map(describeStep).join(", then ");
 
 /** What the quiz covers this run: a rotating slice of built-ins and apps, every custom command and project. */
-export function quizTargets(o: { examples: Example[]; macros: Macro[]; apps: string[]; projects: string[]; run?: number; limits?: TrainDeps["limits"] }): QuizTarget[] {
+export function quizTargets(o: { examples: Example[]; macros: Macro[]; apps: string[]; projects: string[]; run?: number; limits?: TrainDeps["limits"]; extra?: QuizTarget[] }): QuizTarget[] {
   const n = o.limits?.targets ?? 40;
   const perAction = new Map<string, Example>();
   for (const e of o.examples) if (e.source === "builtin" && e.steps.length === 1 && !perAction.has(e.steps[0].action)) perAction.set(e.steps[0].action, e);
@@ -87,6 +91,7 @@ export function quizTargets(o: { examples: Example[]; macros: Macro[]; apps: str
   const apps = o.apps.length ? [...o.apps.slice(((o.run ?? 0) * na) % o.apps.length), ...o.apps].slice(0, na) : [];
   for (const a of apps) out.push({ kind: "app", phrase: `open ${normalize(a)}`, steps: [{ action: "open_app", args: { name: normalize(a) } }] });
   for (const p of o.projects.slice(0, 10)) out.push({ kind: "project", phrase: `open project ${normalize(p)}`, steps: [{ action: "open_project", args: { query: p } }] });
+  for (const t of o.extra ?? []) if (!out.some((x) => x.phrase === t.phrase)) out.push(t);
   return out;
 }
 
@@ -246,6 +251,11 @@ export async function trainYourself(deps: TrainDeps): Promise<TrainResult> {
     const other = folds[1 - k];
     const ix = await indexOf([...deps.examples, ...other.map(toEx)], vecs);
     for (const w of fold) if (judge({ said: w.phrase, meant: describe(w.steps!) }, vecs.get(w.phrase), ix, s, deps.decide) === "right") kept.push(toEx(w));
+  }
+  if (kept.length && deps.review) {
+    const ticked = new Set((await deps.review(kept.slice())).map((e) => e.phrase));
+    kept.splice(0, kept.length, ...kept.filter((e) => ticked.has(e.phrase)));
+    await deps.checkpoint?.();
   }
   const keptSet = new Set(kept.map((e) => e.phrase));
   const check = quizItems.filter((q) => !keptSet.has(q.said));

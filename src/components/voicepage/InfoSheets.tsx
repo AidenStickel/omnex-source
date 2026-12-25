@@ -7,6 +7,11 @@ import type { Macro } from "../../lib/voice/smart";
 import { parseTimes } from "../../lib/voicePage";
 import { Coming, READY, VoiceControl3 } from "./adapters";
 import { TeachCard } from "./TeachCard";
+import { lazy, Suspense } from "react";
+
+/** Voice extras: the brain view and the self-improve autopilot switch (loaded when Memory opens). */
+const BrainView = lazy(() => import("./extras/BrainView"));
+const AutopilotCard = lazy(() => import("./extras/AutopilotCard"));
 
 export function MemorySheet(props: { macros: Macro[] }) {
   return (
@@ -26,7 +31,9 @@ export function MemorySheet(props: { macros: Macro[] }) {
       <div className="vp-stack">
         {!READY.voiceControl3 && <Coming title="Facts and favorites" from="voiceControl3">Things you tell Omnex to remember (“my main project is RovePlay”) and your usual app for each kind of thing.</Coming>}
         {!READY.voiceControl3 && <Coming title="Corrections" from="voiceControl3">When Omnex hears a word wrong and you fix it, it remembers the fix.</Coming>}
+        {READY.voiceControl3 && <Suspense fallback={null}><AutopilotCard /></Suspense>}
         {READY.voiceControl3 && <TeachCard />}
+        {READY.voiceControl3 && <Suspense fallback={null}><BrainView /></Suspense>}
         {READY.voiceControl3 && <VoiceControl3 parts={["learned"]} />}
       </div>
     </div>
