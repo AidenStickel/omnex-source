@@ -29,6 +29,8 @@ export type AreaRow = {
   resting: boolean;
   gain?: Gain | null;
 };
+/** N192: a question that failed before and passes now, with what it learned from. */
+export type Fixed = { question: string; model: string; failedAt: number; passedAt: number; source: string; changeId: string };
 export type ImproveStatus = {
   running: boolean;
   working: string;
@@ -39,6 +41,7 @@ export type ImproveStatus = {
   areas: AreaRow[];
   waiting: Change[];
   changes: Change[];
+  fixed?: Fixed[];
 };
 
 export const STATE_LABEL: Record<ChangeState, string> = {
@@ -97,4 +100,15 @@ export function areaLine(a: AreaRow): string {
   const bits = [`${a.tried} tried`, `${a.kept} kept`];
   if (a.waiting) bits.push(`${a.waiting} waiting`);
   return bits.join(" · ") + (a.resting ? " · resting" : "");
+}
+
+/** N192: a learned page's address can be opened; anything else (a skill) is plain text. */
+export function sourceLink(source: string): string {
+  return /^https?:\/\//i.test(source) ? source : "";
+}
+
+/** N192: "Failed Dec 17, passes since Dec 24" (dates as the page shows them). */
+export function fixedText(f: Fixed, day: (ms: number) => string): string {
+  const failed = f.failedAt ? `Failed ${day(f.failedAt)}` : "Failed before";
+  return `${failed}, passes since ${day(f.passedAt)}`;
 }
