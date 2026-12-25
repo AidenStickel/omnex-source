@@ -190,6 +190,8 @@ pub fn run() {
             code::init(app.handle());
             // 5.11: the browser extension bridge, browser tasks, schedules and page watching.
             chrome::init(app.handle());
+            // 5.13 (N175): engines switched to "Start with Omnex" start a few seconds after launch.
+            engine::start_with_omnex(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

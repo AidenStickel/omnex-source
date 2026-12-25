@@ -170,7 +170,7 @@ export function HomeEngineCard() {
               <dt>Port</dt><dd>{status?.port ?? engine.port}</dd>
               <dt>Restarts</dt><dd>{status?.restarts ?? 0} in the last 10 minutes</dd>
             </dl>
-            {status && status.stage !== "stopped" && <p className="small" role="status">{status.detail}</p>}
+            {status && status.detail !== "Stopped" && <p className="small" role="status">{status.detail}</p>}
             <div className="row">
               <button className="btn btn-sm" disabled={busy || external} onClick={() => act(kind, "restart")}>Restart</button>
               <button className="btn btn-sm" disabled={busy} onClick={() => showLogs(kind)}>{logs?.kind === kind ? "Hide logs" : "Logs"}</button>

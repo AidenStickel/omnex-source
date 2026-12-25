@@ -663,8 +663,14 @@ impl Manager {
     /// "Start with Omnex": starts each llama.cpp or Strata engine switched on in this copy, through
     /// the normal start (so a busy port is refused). Returns what happened to each one tried.
     pub async fn autostart(&self, engines: &[Engine], copy: &str) -> Vec<(Kind, Result<(), String>)> {
-        let _ = (engines, copy);
-        todo!()
+        let mut out = Vec::new();
+        for e in engines.iter().filter(|e| e.kind.runs_here() && starts_with_omnex(e, copy)) {
+            if self.ours(e.kind) {
+                continue; // already started: once per launch
+            }
+            out.push((e.kind, self.start(e.clone()).await.map_err(|x| x.to_string())));
+        }
+        out
     }
 
     /// Stops every engine Omnex started. Returns how many.
@@ -812,9 +818,50 @@ fn local_managed(kind: Kind) -> bool {
     crate::local_server::local_server_status(kind.provider().into()).ok().and_then(|v| v["managed"].as_bool()).unwrap_or(false)
 }
 
+/// At launch: starts the engines switched to "Start with Omnex" in this copy, a few seconds after
+/// Omnex opens. Every start goes through the normal path, so a busy port is left alone. Each result
+/// goes to the audit log and shows on the card.
+pub fn start_with_omnex(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        let copy = this_copy();
+        let engines: Vec<Engine> = load(&app.state::<Db>()).into_iter().filter(|e| starts_with_omnex(e, &copy) && enabled(e.kind).is_ok()).collect();
+        let mut report = MANAGER.autostart(&engines, &copy).await;
+        for e in engines.iter().filter(|e| !e.kind.runs_here()) {
+            let r = if probe(&MANAGER.client, connection_port(&app.state::<Db>(), e.kind)).await != Probe::None {
+                Err("Already running. Omnex didn't start it, so it leaves it alone.".to_string())
+            } else {
+                crate::local_server::local_server_control(app.clone(), e.kind.provider().into(), "start".into()).await.map_err(|x| x.to_string())
+            };
+            report.push((e.kind, r));
+        }
+        for (kind, r) in report {
+            let note = match &r {
+                Ok(()) => "Started with Omnex.".to_string(),
+                Err(x) => format!("Didn't start with Omnex: {x}"),
+            };
+            let _ = app.state::<Db>().audit("engine.autostart", &format!("{}: {note}", kind.id()));
+            if let Ok(mut n) = NOTES.lock() {
+                n.insert(kind, note);
+            }
+        }
+    });
+}
+
+/// What "Start with Omnex" did at launch, per engine (shown on the card until the next start or stop).
+static NOTES: LazyLock<Mutex<HashMap<Kind, String>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
+
+fn clear_note(kind: Kind) {
+    if let Ok(mut n) = NOTES.lock() {
+        n.remove(&kind);
+    }
+}
+
+/// Saved engines. The switch shows on only in the copy of Omnex it was turned on in.
 #[tauri::command]
 pub fn engine_list(db: TauriState<'_, Db>) -> Vec<Engine> {
-    load(&db)
+    let copy = this_copy();
+    load(&db).into_iter().map(|e| Engine { autostart: starts_with_omnex(&e, &copy), ..e }).collect()
 }
 
 #[tauri::command]
@@ -872,6 +919,7 @@ pub async fn engine_start(app: AppHandle, kind: String) -> AppResult<()> {
     if !kind.runs_here() {
         return crate::local_server::local_server_control(app, kind.provider().into(), "start".into()).await;
     }
+    clear_note(kind);
     let e = saved(&app.state::<Db>(), kind)?;
     MANAGER.start(e).await?;
     let _ = app.state::<Db>().audit("engine.start", kind.id());
@@ -886,6 +934,7 @@ pub async fn engine_stop(app: AppHandle, kind: String) -> AppResult<()> {
         return crate::local_server::local_server_control(app, kind.provider().into(), "stop".into()).await;
     }
     MANAGER.stop(kind)?;
+    clear_note(kind);
     let _ = app.state::<Db>().audit("engine.stop", kind.id());
     Ok(())
 }
@@ -925,6 +974,11 @@ pub async fn engine_status(app: AppHandle) -> AppResult<Vec<Status>> {
             },
             p if ours => (if p == Probe::Ready { Stage::Ready } else { Stage::Loading }, "Started by Omnex".to_string()),
             _ => (Stage::External, "Running. Omnex didn't start it, so it won't stop it.".to_string()),
+        };
+        let note = NOTES.lock().ok().and_then(|n| n.get(&e.kind).cloned());
+        let detail = match note {
+            Some(n) => format!("{n} {detail}"),
+            None => detail,
         };
         out.push(Status {
             kind: e.kind,
@@ -997,11 +1051,14 @@ mod tests {
         NeverReady,
     }
 
+    /// Each start the fake saw: program path and argument list.
+    type Seen = Arc<Mutex<Vec<(PathBuf, Vec<String>)>>>;
+
     struct Fake {
         behave: Behave,
         spawns: Arc<AtomicUsize>,
         killed: Arc<AtomicBool>,
-        seen: Arc<Mutex<Vec<(PathBuf, Vec<String>)>>>,
+        seen: Seen,
     }
 
     impl Fake {
@@ -1367,7 +1424,7 @@ mod tests {
         let script = temp("real").join("fake engine.js");
         std::fs::write(
             &script,
-            r#"const a = process.argv.slice(2); console.log("ARGS " + JSON.stringify(a));
+            r#"const a = process.argv.slice(1); console.log("ARGS " + JSON.stringify(a));
 const port = Number(a[a.indexOf("--port") + 1]); const host = a[a.indexOf("--host") + 1]; const born = Date.now();
 require("http").createServer((q, r) => { if (q.url === "/metrics") { r.end("llamacpp:predicted_tokens_seconds 12\n"); return; }
   r.statusCode = Date.now() - born < 400 ? 503 : 200; r.end("{}"); }).listen(port, host, () => console.error("listening on " + host + ":" + port));"#,
