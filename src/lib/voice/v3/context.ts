@@ -81,12 +81,14 @@ export function applyContext<D extends AnyDecision>(d: D, text: string, c: PcCon
   }
   if (only(d.steps, "media", "play")) {
     if (media === "playing") return none("It's already playing.");
-    if (media === "none") return c.lastMedia ? run(d, [{ action: "play_media", args: { query: c.lastMedia } }], `Nothing was paused, so I played ${c.lastMedia}.`) : none("Nothing is paused right now.");
+    // No media session seen: resume the last thing if known; otherwise press play anyway, because many players
+    // (games, some apps) never show a session to Windows (live 2026-12-25: Media Player open, session "none").
+    if (media === "none") return c.lastMedia ? run(d, [{ action: "play_media", args: { query: c.lastMedia } }], `Nothing was paused, so I played ${c.lastMedia}.`) : run(d, d.steps, "Pressed play.");
     return d;
   }
   if (only(d.steps, "media", "pause")) {
     if (media === "paused") return none("It's already paused.");
-    if (media === "none") return none("Nothing is playing right now.");
+    if (media === "none") return run(d, d.steps, "Pressed pause.");
     return d;
   }
   const st = d.steps[0];

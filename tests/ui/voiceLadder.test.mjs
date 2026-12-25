@@ -116,14 +116,17 @@ test("“stop” with a timer ringing stops the timer, not the music", () => {
   assert.equal(d.picked, "Stopped the timer.");
 });
 
-test("“unpause” with nothing paused resumes the last thing played, or says nothing is paused", () => {
+test("“unpause” with nothing paused resumes the last thing played, or presses play", () => {
   const d = resolve("unpause", ctx({ pc: pc({ media: "none", lastMedia: "Daft Punk - One More Time" }) }));
   assert.equal(d.kind, "run");
   assert.deepEqual(d.steps, [{ action: "play_media", args: { query: "Daft Punk - One More Time" } }]);
   assert.match(d.picked, /Nothing was paused, so I played Daft Punk - One More Time/);
+  // No session and nothing remembered: press play anyway (players without a Windows media session), and say so.
   const none = resolve("unpause", ctx({ pc: pc({ media: "none" }) }));
-  assert.equal(none.kind, "none");
-  assert.equal(none.reply, "Nothing is paused right now.");
+  assert.equal(none.kind, "run");
+  assert.deepEqual(none.steps, [{ action: "media", args: { op: "play" } }]);
+  assert.equal(none.picked, "Pressed play.");
+  assert.deepEqual(steps("kill the music", { pc: pc({ media: "none" }) }), [{ action: "media", args: { op: "pause" } }]);
   // Paused: the play key resumes it, as before.
   assert.deepEqual(steps("unpause", { pc: pc({ media: "paused", lastMedia: "x" }) }), [{ action: "media", args: { op: "play" } }]);
 });
