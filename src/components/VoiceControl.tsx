@@ -17,6 +17,7 @@ import { startTriggers } from "../lib/voice/triggers";
 import { ASK_FIRST_KEY, parseAskRules } from "../lib/voice/v3/askFirst";
 import { reopenMics, rerouteMics } from "../lib/voice/v3/mic";
 import { applyVoiceSettings, DOWNLOAD_DONE, downloadLine, switchOn } from "../lib/voice/v3/switches";
+import { applyLadderSettings } from "../lib/voice/v3/ladderPrefs";
 
 /** The quick model switcher (loaded when the panel opens). */
 const ModelQuickSwitch = lazy(() => import("./voice/ModelQuickSwitch"));
@@ -111,6 +112,7 @@ export function VoiceControl(props: { page: string }) {
       void api.settingsAll().then((raw) => {
         // Every feature's on/off switch, and the microphone and speaker picked on the Voice page.
         const moved = applyVoiceSettings(raw);
+        applyLadderSettings(raw);
         if (moved.micChanged) void reopenMics();
         if (moved.speakerChanged) rerouteMics();
         setPrefs(decodePrefs(raw));

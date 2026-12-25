@@ -2,8 +2,8 @@
 // wake phrase (on this computer only), hears commands, understands them and acts at once.
 // Voice control 3 (owner's 15 answers): the microphone is never locked (it keeps listening while Omnex
 // understands, works or speaks; newer speech supersedes older), a near miss asks "Did you mean …?", nothing
-// close says "I don't have that command" with ideas and listens again, the home AI gets 1 s before "Still
-// thinking…" and a hard limit after which it asks again, risky steps ask once, closing asks only for several
+// close says "I don't have that command" with ideas and listens again, the meaning ladder (v3/think.ts) tries
+// meaning-match and the home AI (1 s before "Still thinking…", 5 s limit) before asking again, risky steps ask once, closing asks only for several
 // windows or unsaved work, and it learns corrections and phrasings by itself (v3/*).
 // VoiceControl.tsx shows its state; nothing here is React, so the audio callbacks never see stale state.
 import { invoke } from "@tauri-apps/api/core";
@@ -653,8 +653,7 @@ export class VoiceController {
     }
     const hard = text.match(/^(?:think harder|think hard|use the cloud)[,:]?\s+(.+)$/i);
     if (hard) return void this.think(hard[1], [], true);
-    if (this.engines.understanding) return void this.think(text, d.suggestions);
-    return void this.notFound(text, d.suggestions, "");
+    return void this.think(text, d.suggestions);
   }
 
   /** "no, I said open Godot": learn it for what was heard before, mark the last run wrong, then do it. */
@@ -749,12 +748,12 @@ export class VoiceController {
   }
 
   /** Never a dead end: say it, show the closest commands, and listen again without the wake phrase. */
-  private notFound(text: string, sugg: string[], why: string) {
+  notFound(text: string, sugg: string[], why: string) {
     this.sound("error");
     this.store.update((b) => recordOutcome(b, "notFound", null));
     const misheard = text.split(" ").length <= 3 && !why;
     const msg = misheard ? "Sorry, say that again?" : `I don't have that command.${sugg[0] ? ` Try “${sugg[0]}”.` : ""}`;
-    this.set({ reply: msg, error: why, suggestions: sugg });
+    this.set({ reply: msg, error: why, suggestions: sugg, plan: [] });
     this.againCount++;
     if (this.againCount > 2 || !switchOn("askAgain")) {
       this.againCount = 0;

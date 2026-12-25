@@ -85,7 +85,7 @@ export class MeaningIndex {
     const have = new Map<string, { q: Int8Array; scale: number }>();
     this.items.forEach((e, i) => have.set(e.phrase, { q: this.q.subarray(i * this.dims, (i + 1) * this.dims), scale: this.scale[i] }));
     const todo = [...new Set(ex.map((e) => e.phrase).filter((p) => !have.has(p)))];
-    const fresh = todo.length ? await embed(todo) : [];
+    const fresh = (todo.length ? await embed(todo) : []) ?? [];
     let dims = this.dims;
     todo.forEach((p, i) => {
       const v = unit(fresh[i] ?? []);

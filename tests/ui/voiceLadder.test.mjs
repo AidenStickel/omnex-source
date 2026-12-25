@@ -165,3 +165,125 @@ test("a timer counts as ringing for 30 s after it went off; the context reads Ru
   assert.deepEqual(c, { media: "paused", lastMedia: "Song", frontApp: undefined, openApps: ["Notepad"], timerRinging: false, lastCommand: "open notepad" });
   assert.equal(contextFrom(null, { now: 0 }).media, "unknown");
 });
+
+// ---------- Task 4: the async ladder, sureness and the guess setting ----------
+
+const { understandMore, bars, saidDone, DEFAULT_SURENESS, parseGuessMode, parseSureness } = await import("../../src/lib/voice/v3/ladder.ts");
+const { MeaningIndex } = await import("../../src/lib/voice/v3/meaning.ts");
+const { FakeClock } = await import("../../src/lib/voice/v3/flow.ts");
+const { fakeVec, fakeEmbed } = await import("./fakeEmbed.mjs");
+
+const PLAY = [{ action: "media", args: { op: "play" } }];
+const CLOSE_NOTEPAD = [{ action: "window", args: { op: "close", name: "notepad" } }];
+async function index(list) {
+  const ix = new MeaningIndex();
+  await ix.build(list, fakeEmbed());
+  return ix;
+}
+const NONE = { kind: "none", suggestions: [] };
+const deps = (extra = {}) => ({ index: null, embed: fakeEmbed(), model: null, askAi: null, pc: pc(), mode: "guess", sureness: DEFAULT_SURENESS, risky: (s) => s.some((x) => x.action === "window"), ...extra });
+
+test("a sure meaning-match acts in “guess” mode and says what it did; “ask” mode asks", async () => {
+  const ix = await index([{ phrase: "play the music", steps: PLAY, source: "builtin" }, { phrase: "turn the volume up", steps: [{ action: "volume", args: { op: "up" } }], source: "builtin" }]);
+  const d = await understandMore("play the music now", NONE, deps({ index: ix }));
+  assert.equal(d.kind, "run", JSON.stringify(d));
+  assert.deepEqual(d.steps, PLAY);
+  assert.equal(d.via, "meaning match");
+  assert.equal(d.say, "Played the music.");
+  const a = await understandMore("play the music now", NONE, deps({ index: ix, mode: "ask" }));
+  assert.equal(a.kind, "ask");
+  assert.match(a.question, /Did you mean “play the music”/);
+});
+
+test("two close meanings ask; a risky best match asks even in “guess” mode", async () => {
+  const ix = await index([{ phrase: "close the music app", steps: CLOSE_NOTEPAD, source: "builtin" }, { phrase: "pause the music app", steps: [{ action: "media", args: { op: "pause" } }], source: "builtin" }]);
+  const tie = await understandMore("the music app", NONE, deps({ index: ix, risky: () => false }));
+  assert.equal(tie.kind, "ask", JSON.stringify(tie));
+  const ix2 = await index([{ phrase: "nuke notepad", steps: CLOSE_NOTEPAD, source: "learned" }, { phrase: "turn the volume up", steps: [{ action: "volume", args: { op: "up" } }], source: "builtin" }]);
+  const risky = await understandMore("nuke notepad", NONE, deps({ index: ix2 }));
+  assert.equal(risky.kind, "ask", JSON.stringify(risky));
+  assert.deepEqual(risky.steps, CLOSE_NOTEPAD);
+});
+
+test("the sureness slider: a higher bar asks where a lower one acts", async () => {
+  assert.ok(bars(9).score > bars(6).score && bars(6).score > bars(2).score);
+  assert.ok(bars(9).margin > bars(2).margin);
+  const ix = await index([{ phrase: "play the music", steps: PLAY, source: "builtin" }, { phrase: "turn the volume up", steps: [{ action: "volume", args: { op: "up" } }], source: "builtin" }]);
+  const loose = await understandMore("play music loudly in the kitchen", NONE, deps({ index: ix, sureness: 1 }));
+  const strict = await understandMore("play music loudly in the kitchen", NONE, deps({ index: ix, sureness: 10 }));
+  assert.equal(loose.kind, "run", JSON.stringify(loose));
+  assert.notEqual(strict.kind, "run", JSON.stringify(strict));
+  assert.equal(parseSureness(undefined), DEFAULT_SURENESS);
+  assert.equal(parseSureness("12"), 10);
+  assert.equal(parseGuessMode(undefined), "guess");
+  assert.equal(parseGuessMode("ask"), "ask");
+});
+
+test("embedding fails → the home AI answers; a slow AI gives up at 5 s; nothing running returns at once", async () => {
+  const ix = await index([{ phrase: "play the music", steps: PLAY, source: "builtin" }]);
+  const broken = async () => Promise.reject(new Error("The meaning model isn't running"));
+  const ai = await understandMore("put some tunes on", NONE, deps({ index: ix, embed: broken, askAi: async () => PLAY }));
+  assert.equal(ai.kind, "run");
+  assert.equal(ai.via, "home AI");
+  // The AI never answers: at 5 s (fake clock) it stops waiting; "Still thinking" fired at 1 s.
+  const clock = new FakeClock();
+  let slow = 0;
+  const p = understandMore("put some tunes on", NONE, deps({ index: ix, embed: broken, askAi: () => new Promise(() => {}), clock, onSlow: () => slow++ }));
+  await new Promise((r) => setImmediate(r));
+  await clock.tick(1000);
+  assert.equal(slow, 1);
+  await clock.tick(4000);
+  const late = await p;
+  assert.ok(late.kind === "none" || late.kind === "ask", JSON.stringify(late));
+  assert.equal(late.why, "The AI took too long.");
+  // Neither the meaning model nor the home AI is there: back within 200 ms.
+  const t0 = Date.now();
+  const nothing = await understandMore("put some tunes on", NONE, deps({ index: ix, embed: broken, askAi: null }));
+  assert.ok(Date.now() - t0 < 200, `${Date.now() - t0} ms`);
+  assert.equal(nothing.kind, "none");
+  const noAi = await understandMore("put some tunes on", NONE, deps({ embed: broken, askAi: async () => Promise.reject(new Error("NO_LOCAL_AI")) }));
+  assert.equal(noAi.why, "No local AI is running to understand that.");
+});
+
+test("a meaning-match below the bar but close is offered as “Did you mean …?”", async () => {
+  const ix = await index([{ phrase: "play the music", steps: PLAY, source: "builtin" }, { phrase: "turn the volume up", steps: [{ action: "volume", args: { op: "up" } }], source: "builtin" }]);
+  const d = await understandMore("play music please", NONE, deps({ index: ix, sureness: 10, askAi: async () => null }));
+  assert.equal(d.kind, "ask", JSON.stringify(d));
+  assert.equal(d.candidate, "play the music");
+});
+
+test("an answer from the context check (“Nothing is paused”) is passed straight through", async () => {
+  const d = await understandMore("unpause", { kind: "none", suggestions: [], reply: "Nothing is paused right now." }, deps({ askAi: async () => PLAY }));
+  assert.equal(d.reply, "Nothing is paused right now.");
+});
+
+test("past-tense lines for what a guess did", () => {
+  assert.equal(saidDone(PLAY), "Played the music.");
+  assert.equal(saidDone([{ action: "media", args: { op: "pause" } }]), "Paused the music.");
+  assert.equal(saidDone([{ action: "volume", args: { op: "up" } }]), "Turned the volume up.");
+  assert.equal(saidDone([{ action: "open_page", args: { page: "notes" } }]), "Opened Notes.");
+});
+
+test("the Mic & switches sheet has “When I'm not sure” and the sureness slider; settings are read on start", async () => {
+  const { readFileSync } = await import("node:fs");
+  const sheet = readFileSync(new URL("../../src/components/voicepage/SwitchesSheet.tsx", import.meta.url), "utf8");
+  assert.match(sheet, /Do the closest safe guess and say what I did/);
+  assert.match(sheet, /Always ask “Did you mean…\?”/);
+  assert.match(sheet, /aria-label="Sureness"/);
+  const vc = readFileSync(new URL("../../src/components/VoiceControl.tsx", import.meta.url), "utf8");
+  assert.match(vc, /applyLadderSettings\(raw\)/);
+  const { applyLadderSettings, ladderPrefs } = await import("../../src/lib/voice/v3/ladderPrefs.ts");
+  applyLadderSettings({ "device.voice.guessMode": "ask", "device.voice.sureness": "9" });
+  assert.deepEqual(ladderPrefs(), { mode: "ask", sureness: 9 });
+  applyLadderSettings({});
+  assert.deepEqual(ladderPrefs(), { mode: "guess", sureness: 6 });
+});
+
+test("the controller: a stale plan is cleared when the answer is “none”, and the AI limit is 5 s", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../../src/lib/voice/controller.ts", import.meta.url), "utf8");
+  assert.match(src, /suggestions: sugg, plan: \[\] \}/);
+  const { GIVE_UP_MS, SLOW_MS } = await import("../../src/lib/voice/v3/flow.ts");
+  assert.equal(GIVE_UP_MS, 5000);
+  assert.equal(SLOW_MS, 1000);
+});
