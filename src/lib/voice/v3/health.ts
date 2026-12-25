@@ -87,7 +87,9 @@ export async function selfCheck(d: { mic: () => Promise<boolean>; hearing: () =>
 export const realHealth: HealthDeps = {
   services: () => invoke<{ key: string; running: boolean }[]>("running_services"),
   hearing: () => invoke<{ parakeet: boolean; whisper: boolean }>("hearing_control", { op: "status" }),
-  embedOk: () => invoke<number[][]>("voice3_embed", { texts: ["classification: hello"] }).then((v) => !!v[0]?.length),
+  // LM Studio unloads the meaning model after an hour unused and reloading takes longer than one try allows
+  // (live 2026-12-25: "not running" while it was only asleep), so a failed first try wakes it and asks again.
+  embedOk: () => pingMeaning().then((ok) => ok || new Promise<boolean>((r) => setTimeout(() => void pingMeaning().then(r), 4000))),
   start: async (key) => {
     if (key === "lmstudio") await invoke("local_server_control", { provider: "lmstudio", action: "start" });
     else if (key === "hearing") await invoke("hearing_control", { op: "start" });
@@ -101,11 +103,27 @@ export async function startOne(key: LightKey, d: HealthDeps = realHealth): Promi
   return checkHealth(d);
 }
 
+/** One short phrase through the meaning model; true when it answered. */
+export const pingMeaning = () => invoke<number[][]>("voice3_embed", { texts: ["classification: hello"] }).then((v) => !!v[0]?.length).catch(() => false);
+
+/** While voice control is on, a tiny phrase every 20 minutes keeps LM Studio from unloading the meaning model
+ *  (its auto-unload is 60 minutes), so the first command after a quiet hour still gets meaning-match. */
+export const KEEP_WARM_MS = 20 * 60 * 1000;
+let warm: ReturnType<typeof setInterval> | null = null;
+export function keepMeaningWarm(on: boolean) {
+  if (on && !warm) warm = setInterval(() => void pingMeaning(), KEEP_WARM_MS);
+  if (!on && warm) {
+    clearInterval(warm);
+    warm = null;
+  }
+}
+
 let started = false;
 /** Once per run, a little after start-up: mic, hearing and speaking (the one automatic check). */
 export async function startupCheck(ctl: { engines: { hearing: string | null; speaking: string } }): Promise<SelfCheck | null> {
   if (started) return null;
   started = true;
+  keepMeaningWarm(true);
   const lights = checkHealth(realHealth).catch(() => []);
   return selfCheck({
     mic: async () => (await navigator.mediaDevices?.enumerateDevices?.() ?? []).some((x) => x.kind === "audioinput"),

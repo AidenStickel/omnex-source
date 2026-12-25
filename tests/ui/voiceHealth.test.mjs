@@ -1,6 +1,7 @@
 // Voice extras: service lights with Start buttons, one Fix-it button, warnings in the panel, and the start-up
 // self-check (mic, hearing, speaking). Fake services only. Run: node --test tests/ui
 import { test } from "node:test";
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import { checkHealth, fixAll, lastHealth, selfCheck, warnings } from "../../src/lib/voice/v3/health.ts";
 
@@ -69,4 +70,11 @@ test("start-up self-check: mic, hearing and speaking, with a quiet result", asyn
   const bad = await selfCheck({ mic: async () => false, hearing: async () => true, speaking: async () => { throw new Error("x"); } }, 5);
   assert.equal(bad.ok, false);
   assert.equal(bad.text, "Start-up check: no microphone found; speaking didn't work.");
+});
+
+test("the meaning model is kept warm and a sleeping one isn't called 'not running' (live 2026-12-25)", () => {
+  const src = fs.readFileSync(new URL("../../src/lib/voice/v3/health.ts", import.meta.url), "utf8");
+  assert.match(src, /KEEP_WARM_MS = 20 \* 60 \* 1000/, "under LM Studio's 60-minute auto-unload");
+  assert.match(src, /keepMeaningWarm\(true\);/, "starts with the start-up check");
+  assert.match(src, /pingMeaning\(\)\.then\(\(ok\) => ok \|\| new Promise/, "a failed first try wakes it and asks again");
 });
