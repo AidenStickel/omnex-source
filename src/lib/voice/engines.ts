@@ -17,10 +17,24 @@ export interface VoicePrefs {
   localModel: string;
   /** "providerId::model". */
   cloudModel: string;
-  speaking: Stage | "off";
+  /** "natural": a free neural voice on this PC (sherpa-onnx + Kokoro); "local": the system voices. */
+  speaking: Stage | "natural" | "server" | "off";
   cloudVoice: "elevenlabs" | "openai";
+  /** Where the natural voice files are (empty = the remembered Installs folder). */
+  naturalDir: string;
+  /** Kokoro speaker id (3 = af_heart, a natural US English voice). */
+  naturalSid: number;
+  /** 0.5 to 2, 1 = normal. */
+  naturalSpeed: number;
+  /** "server": a local OpenAI-compatible speech server (Orpheus on 8091, Chatterbox on 8092). */
+  serverUrl: string;
+  serverVoice: string;
   /** Keep each command's recording in the Omnex data folder (voice/commands). Off by default. */
   saveAudio: boolean;
+  /** After an action, keep listening about 8 seconds for a follow-up without the wake phrase. */
+  followUp: boolean;
+  /** "short": built-in commands answer in a few words; "silent": they only show the answer. */
+  replies: "short" | "silent";
 }
 
 export const DEFAULT_WAKE = "Hey Omnex";
@@ -35,9 +49,16 @@ export const DEFAULT_PREFS: VoicePrefs = {
   understanding: "local",
   localModel: "",
   cloudModel: "",
-  speaking: "local",
+  speaking: "natural",
   cloudVoice: "elevenlabs",
+  naturalDir: "",
+  naturalSid: 3,
+  naturalSpeed: 1,
+  serverUrl: "http://127.0.0.1:8091",
+  serverVoice: "tara",
   saveAudio: false,
+  followUp: true,
+  replies: "short",
 };
 
 /** "device." settings stay on this computer (sync skips them): each computer has its own microphone. */
@@ -52,13 +73,28 @@ export const PREF_KEYS: Record<keyof VoicePrefs, string> = {
   cloudModel: "device.voice.cloudModel",
   speaking: "device.voice.speaking",
   cloudVoice: "device.voice.cloudVoice",
+  naturalDir: "device.voice.naturalDir",
+  naturalSid: "device.voice.naturalSid",
+  naturalSpeed: "device.voice.naturalSpeed",
+  serverUrl: "device.voice.serverUrl",
+  serverVoice: "device.voice.serverVoice",
   saveAudio: "device.voice.saveAudio",
+  followUp: "device.voice.followUp",
+  replies: "device.voice.replies",
 };
 
 /** Sent after the settings change, so the running voice control reloads them. */
 export const VOICE_PREFS_CHANGED = "omnex:voice-prefs-changed";
 
 const pick = <T extends string>(v: string | undefined, allowed: readonly T[], def: T): T => (allowed.includes(v as T) ? (v as T) : def);
+
+/** A number from settings: out-of-range values are clamped, or replaced by the default when `strict`. */
+function num(v: string | undefined, min: number, max: number, def: number, strict: boolean): number {
+  const n = Number(v);
+  if (v === undefined || v.trim() === "" || !Number.isFinite(n)) return def;
+  if (n < min || n > max) return strict ? def : Math.min(max, Math.max(min, n));
+  return strict ? Math.round(n) : n;
+}
 
 export function decodePrefs(raw: Record<string, string>): VoicePrefs {
   const get = (k: keyof VoicePrefs) => raw[PREF_KEYS[k]];
@@ -73,9 +109,16 @@ export function decodePrefs(raw: Record<string, string>): VoicePrefs {
     understanding: pick(get("understanding"), ["local", "cloud", "off"] as const, "local"),
     localModel: (get("localModel") ?? "").trim(),
     cloudModel: (get("cloudModel") ?? "").trim(),
-    speaking: pick(get("speaking"), ["local", "cloud", "off"] as const, "local"),
+    speaking: pick(get("speaking"), ["natural", "server", "local", "cloud", "off"] as const, "natural"),
+    serverUrl: (get("serverUrl") ?? "").trim() || DEFAULT_PREFS.serverUrl,
+    serverVoice: (get("serverVoice") ?? "").trim() || DEFAULT_PREFS.serverVoice,
     cloudVoice: pick(get("cloudVoice"), ["elevenlabs", "openai"] as const, "elevenlabs"),
+    naturalDir: (get("naturalDir") ?? "").trim(),
+    naturalSid: num(get("naturalSid"), 0, 102, DEFAULT_PREFS.naturalSid, true),
+    naturalSpeed: num(get("naturalSpeed"), 0.5, 2, 1, false),
     saveAudio: get("saveAudio") === "1",
+    followUp: get("followUp") !== "0",
+    replies: pick(get("replies"), ["short", "silent"] as const, "short"),
   };
 }
 
@@ -90,6 +133,10 @@ export interface EngineEnv {
   localHearing: boolean;
   openaiKey: boolean;
   elevenlabsKey: boolean;
+  /** The natural voice program and a voice model were found. */
+  naturalVoice?: boolean;
+  /** The local speech server answered. */
+  serverVoice?: boolean;
 }
 
 export interface Engines {
@@ -97,7 +144,7 @@ export interface Engines {
   hotkey: boolean;
   hearing: Stage | null;
   understanding: { engine: Stage; model: string } | null;
-  speaking: Stage | "off";
+  speaking: VoicePrefs["speaking"];
   cloudVoice: VoicePrefs["cloudVoice"];
   /** Plain-words reasons when something differs from the settings. */
   notes: string[];
@@ -133,6 +180,14 @@ export function chooseEngines(p: VoicePrefs, env: EngineEnv): Engines {
   }
 
   let speaking: Engines["speaking"] = p.speaking;
+  if (p.speaking === "server" && !env.serverVoice) {
+    speaking = env.naturalVoice ? "natural" : "local";
+    notes.push(`The local speech server at ${p.serverUrl} isn't answering, so ${env.naturalVoice ? "the natural voice" : "this computer's voices"} speak${env.naturalVoice ? "s" : ""} instead. Start it (Orpheus or Chatterbox) and it's used again.`);
+  }
+  if (p.speaking === "natural" && !env.naturalVoice) {
+    speaking = "local";
+    notes.push("The natural voice isn't set up yet, so this computer's voices speak. Get it in Installs → “Natural voice” (free), or pick its folder in Settings → General → Voice control.");
+  }
   if (p.speaking === "cloud") {
     const hasKey = p.cloudVoice === "openai" ? env.openaiKey : env.elevenlabsKey;
     if (env.offline) {

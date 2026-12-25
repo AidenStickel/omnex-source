@@ -1358,14 +1358,21 @@ pub async fn one_shot_detailed(
     user_text: &str,
     allow_sensitive: bool,
 ) -> Result<OneShot, CallError> {
-    one_shot_inner(app, conversation_id, provider_id, model, system, user_text, allow_sensitive, vec![]).await
+    one_shot_inner(app, conversation_id, provider_id, model, system, user_text, allow_sensitive, vec![], "", None).await
+}
+
+/// Voice control: one quick request with thinking off and a short answer (local models answer in about a
+/// second this way). Same policy checks as `one_shot`.
+pub async fn one_shot_fast(app: &AppHandle, provider_id: &str, model: &str, system: &str, user_text: &str, max_tokens: u32) -> AppResult<String> {
+    let r = one_shot_inner(app, "", provider_id, model, Some(system), user_text, false, vec![], "off", Some(max_tokens)).await.map_err(|e| AppError::Invalid(e.message()))?;
+    Ok(r.text)
 }
 
 /// 5.11: a one-shot request with pictures (browser tasks send a screenshot when the AI asks to look).
 /// Same policy checks as `one_shot`. 5.12 (BRW-01): `allow_sensitive` is the browser's own consent
 /// (Browser → Setup → Private details); otherwise the browser redacts findings before calling.
 pub async fn one_shot_images(app: &AppHandle, provider_id: &str, model: &str, system: &str, user_text: &str, images: Vec<ImagePart>, allow_sensitive: bool) -> AppResult<String> {
-    let r = one_shot_inner(app, "", provider_id, model, Some(system), user_text, allow_sensitive, images).await.map_err(|e| AppError::Invalid(e.message()))?;
+    let r = one_shot_inner(app, "", provider_id, model, Some(system), user_text, allow_sensitive, images, "", None).await.map_err(|e| AppError::Invalid(e.message()))?;
     Ok(r.text)
 }
 
@@ -1379,6 +1386,8 @@ async fn one_shot_inner(
     user_text: &str,
     allow_sensitive: bool,
     images: Vec<ImagePart>,
+    thinking: &str,
+    max_tokens: Option<u32>,
 ) -> Result<OneShot, CallError> {
     let _account_guard=crate::accounts::request_guard();
     let db = app.state::<Db>();
@@ -1426,9 +1435,9 @@ async fn one_shot_inner(
         model: model.into(),
         system: system.filter(|s| !s.trim().is_empty()).map(str::to_string),
         messages: vec![ChatMessage { role: Role::User, text: user_text.into(), images }],
-        max_tokens: max_output(d, model).min(4_096).max(if d.api == providers::Api::Anthropic { 4_096 } else { 0 }),
+        max_tokens: max_tokens.unwrap_or_else(|| max_output(d, model).min(4_096).max(if d.api == providers::Api::Anthropic { 4_096 } else { 0 })),
         session: None,
-        thinking: String::new(),
+        thinking: thinking.to_string(),
     };
     let cancel = AtomicBool::new(false);
     let mut text = String::new();

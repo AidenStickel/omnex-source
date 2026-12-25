@@ -55,6 +55,8 @@ calamine = "0.31"
 xcap = "0.7"
 # 5.12 (CHAT-29): shrink big PNG attachments for Claude (already in the tree through xcap; PNG only).
 image = { version = "0.25", default-features = false, features = ["png"] }
+# Voice control's natural voice keeps the sherpa-onnx model loaded through its C API (already in the tree).
+libloading = "0.8"
 
 [profile.release]
 codegen-units = 1
@@ -66,6 +68,8 @@ strip = true
 
 [target.'cfg(windows)'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }
+# Voice control's PC actions: windows, keys, media and volume keys, lock and sleep (already in the tree).
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_UI_Input_KeyboardAndMouse", "Win32_System_Threading", "Win32_System_Shutdown", "Win32_System_Power"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring = { version = "3", features = ["apple-native"] }

@@ -166,8 +166,10 @@ pub(crate) struct Env<'a> {
 pub(crate) fn plan(id: &str, base: &str, env: &Env) -> AppResult<(PathBuf, Option<&'static Package>)> {
     let base = check_folder(base, env.windows, env.system_root.as_deref(), env.exists).map_err(AppError::Invalid)?;
     let pkg = package(id);
-    let folder = join_folder(&base, pkg.map(|p| p.folder).unwrap_or(id));
-    if let Some(msg) = space_problem((env.free)(&folder), pkg.map(|p| p.size_mb)) {
+    // Voice control's natural voice files download straight from GitHub (voice_tts.rs), not with winget.
+    let voice = crate::voice_tts::bundle(id);
+    let folder = join_folder(&base, pkg.map(|p| p.folder).or(voice.map(|b| b.folder)).unwrap_or(id));
+    if let Some(msg) = space_problem((env.free)(&folder), pkg.map(|p| p.size_mb).or(voice.map(|b| b.size_mb))) {
         return Err(AppError::Invalid(msg));
     }
     Ok((folder, pkg))
@@ -271,13 +273,14 @@ fn remembered(db: &Db) -> Option<String> {
 pub fn installs_place_info(db: State<'_, Db>, id: String) -> AppResult<PlaceInfo> {
     super::download_url(&id).ok_or_else(|| AppError::Invalid("Unknown install.".into()))?;
     let pkg = package(&id);
+    let voice = crate::voice_tts::bundle(&id);
     let saved = remembered(&db);
     let windows = cfg!(windows);
     Ok(PlaceInfo {
-        omnex_installs: pkg.is_some() && (windows || via_server(&id)),
+        omnex_installs: voice.is_some() || (pkg.is_some() && (windows || via_server(&id))),
         winget_id: pkg.map(|p| p.winget.to_string()),
-        folder_name: pkg.map(|p| p.folder.to_string()),
-        size_mb: pkg.map(|p| p.size_mb),
+        folder_name: pkg.map(|p| p.folder.to_string()).or(voice.map(|b| b.folder.to_string())),
+        size_mb: pkg.map(|p| p.size_mb).or(voice.map(|b| b.size_mb)),
         remembered: saved.is_some(),
         base: base_or_default(saved, std::env::var("ProgramFiles").ok(), windows),
         drives: drives(),
@@ -314,6 +317,18 @@ pub async fn installs_pick_folder(app: AppHandle) -> AppResult<Option<String>> {
 /// Installs a catalog app into the chosen folder with winget, streaming progress.
 #[tauri::command]
 pub async fn installs_install(app: AppHandle, id: String, base: String, remember: bool, on_progress: Channel<Progress>) -> AppResult<String> {
+    if let Some(b) = crate::voice_tts::bundle(&id) {
+        // Natural voice files: official GitHub download, SHA-256 check, unpack. Same folder checks as apps.
+        let list = drives();
+        let free = |p: &Path| free_for(p, &list);
+        let env = Env { windows: cfg!(windows), system_root: std::env::var("SystemRoot").ok(), exists: &real_exists, free: &free };
+        let (_, _) = plan(&id, &base, &env)?;
+        let ok = check_folder(&base, env.windows, env.system_root.as_deref(), env.exists).map_err(AppError::Invalid)?;
+        if remember {
+            app.state::<Db>().setting_set(BASE_SETTING, &ok.display().to_string())?;
+        }
+        return crate::voice_tts::install_bundle(&app, b, &ok, &on_progress).await.map(|p| p.display().to_string());
+    }
     if !cfg!(windows) {
         return Err(AppError::Invalid("On a Mac, install it from the maker's page.".into()));
     }

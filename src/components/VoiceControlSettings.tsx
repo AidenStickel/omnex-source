@@ -2,9 +2,27 @@
 // hearing, understanding and speaking. Saved per computer (device.voice.*).
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { api, errorText } from "../lib/api";
+import { api, errorText, NAVIGATE } from "../lib/api";
+import { INSTALLS_OPEN_KEY } from "../lib/voice/events";
+import { parseMacros, type Macro } from "../lib/voice/smart";
+
+/** The voice lab's local speech servers (OpenAI-compatible). */
+const SERVER_PRESETS = [
+  { name: "Orpheus", url: "http://127.0.0.1:8091", voices: ["tara", "leah", "jess", "leo", "dan", "mia", "zac", "zoe"] },
+  { name: "Chatterbox", url: "http://127.0.0.1:8092", voices: ["default"] },
+];
+
+interface NaturalStatus { root: string | null; exe: string | null; models: { kind: string; dir: string; name: string; voices: string[] }[]; ready: boolean }
+
+/** "af_heart" -> "Heart (US, female)". */
+function voiceName(id: string): string {
+  const m = id.match(/^([ab])([fm])_?(.*)$/);
+  if (!m) return id;
+  const name = m[3] ? m[3].charAt(0).toUpperCase() + m[3].slice(1) : "Default";
+  return `${name} (${m[1] === "b" ? "British" : "US"}, ${m[2] === "f" ? "female" : "male"})`;
+}
 import { useSettings } from "../lib/settings";
-import { chooseEngines, decodePrefs, DEFAULT_HOTKEY, DEFAULT_WAKE, encodePref, parseHotkey, PREF_KEYS, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
+import { chooseEngines, decodePrefs, DEFAULT_HOTKEY, DEFAULT_PREFS, DEFAULT_WAKE, encodePref, parseHotkey, PREF_KEYS, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
 import { VOICE_LISTEN } from "../lib/voice/events";
 import { ModelPicker } from "./ModelPicker";
 import type { VoiceStatus } from "./VoiceControl";
@@ -16,12 +34,72 @@ export function VoiceControlSettings() {
   const [wake, setWake] = useState("");
   const [hot, setHot] = useState("");
   const [err, setErr] = useState<string | null>(null);
+  const [nat, setNat] = useState<NaturalStatus | null>(null);
+  const [natErr, setNatErr] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [macros, setMacros] = useState<Macro[]>([]);
+  const [srv, setSrv] = useState<{ ready: boolean; voices: string[] } | null>(null);
+  const [srvUrl, setSrvUrl] = useState("");
+  const checkServer = (url: string) => invoke<{ ready: boolean; voices: string[] }>("voice_server_info", { url }).then(setSrv).catch((e) => { setSrv({ ready: false, voices: [] }); setErr(errorText(e)); });
+  const loadNatural = (root: string | null = null) =>
+    invoke<NaturalStatus>("natural_voice_status", { root })
+      .then((s) => {
+        setNat(s);
+        setNatErr(root && !s.ready ? `No natural voice found in ${root}. It needs the sherpa-onnx program and a Kokoro voices folder inside.` : null);
+        if (root && s.ready) window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
+      })
+      .catch((e) => setNatErr(errorText(e)));
   const load = () => {
-    api.settingsAll().then((raw) => { const d = decodePrefs(raw); setP(d); setWake(d.wakePhrase); setHot(d.hotkey); }).catch(() => {});
+    api.settingsAll().then((raw) => { const d = decodePrefs(raw); setP(d); setWake(d.wakePhrase); setHot(d.hotkey); setSrvUrl(d.serverUrl); setMacros(parseMacros(raw["device.voice.macros"])); void checkServer(d.serverUrl); }).catch(() => {});
     invoke<VoiceStatus>("voice_status").then(setSt).catch(() => {});
+    void loadNatural();
   };
   useEffect(load, []);
   if (!p) return null;
+
+  const pickFolder = async () => {
+    const dir = await invoke<string | null>("installs_pick_folder").catch(() => null);
+    if (dir) await loadNatural(dir);
+  };
+  const getVoice = () => {
+    sessionStorage.setItem(INSTALLS_OPEN_KEY, "voice-runtime");
+    window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "installs" }));
+  };
+  const test = async () => {
+    setTesting(true);
+    try {
+      const url = await invoke<string>("voice_tts_local", { text: "Hi, I'm your Omnex voice. How does this sound?", sid: p.naturalSid, speed: p.naturalSpeed });
+      await new Audio(url).play();
+    } catch (e) {
+      setNatErr(errorText(e));
+    } finally {
+      setTesting(false);
+    }
+  };
+  const serverVoices = srv?.voices.length ? srv.voices : (SERVER_PRESETS.find((s) => s.url === p.serverUrl)?.voices ?? []);
+  const applyPreset = async (s: (typeof SERVER_PRESETS)[number]) => {
+    setSrvUrl(s.url);
+    await save("serverUrl", s.url);
+    await save("serverVoice", s.voices[0]);
+    await checkServer(s.url);
+  };
+  const testServer = async () => {
+    setTesting(true);
+    try {
+      const url = await invoke<string>("voice_speak_server", { url: p.serverUrl, voice: p.serverVoice, text: "Hi, I'm your Omnex voice. How does this sound?", speed: p.naturalSpeed });
+      await new Audio(url).play();
+    } catch (e) {
+      setErr(errorText(e));
+    } finally {
+      setTesting(false);
+    }
+  };
+  const removeMacro = async (phrase: string) => {
+    const next = macros.filter((m) => m.phrase !== phrase);
+    setMacros(next);
+    await api.settingsSet("device.voice.macros", JSON.stringify(next)).catch((e) => setErr(errorText(e)));
+    window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
+  };
 
   const save = async <K extends keyof VoicePrefs>(k: K, v: VoicePrefs[K]) => {
     setP({ ...p, [k]: v });
@@ -80,19 +158,69 @@ export function VoiceControlSettings() {
 
       <h4>Hearing (speech to text)</h4>
       {radio("hearing", "local", "Local: whisper.cpp on this computer", st ? (st.localHearing ? "· running" : "· not running (see Push-to-talk below for how to start it)") : "")}
-      {radio("hearing", "cloud", "Cloud: OpenAI", st ? (st.openaiKey ? "· key found · used only after the wake phrase or hotkey" : "· needs an OpenAI API key in AI & Setup → Connections") : "")}
+      {radio("hearing", "cloud", "Cloud: OpenAI", `· costs money (uses your API key)${st ? (st.openaiKey ? " · used only after the wake phrase or hotkey" : " · needs an OpenAI API key in AI & Setup → Connections") : ""}`)}
 
       <h4>Understanding</h4>
       <p className="muted small">Known commands (“open settings”, “new chat”, “dark mode”…) are understood on the spot without any AI. Anything else goes to the AI you choose here, which turns it into Omnex actions.</p>
       {radio("understanding", "off", "Built-in commands only", "· free, nothing leaves this computer")}
-      {radio("understanding", "local", "Local AI", "· Ollama, LM Studio, llama.cpp…")}
-      {p.understanding === "local" && <ModelPicker value={p.localModel} onChange={(v) => void save("localModel", v)} emptyLabel="The first local model that is running" />}
-      {radio("understanding", "cloud", "Cloud AI", "· uses your plan or API key; blocked in offline mode")}
+      {radio("understanding", "local", "Local AI", "· free · LM Studio, Ollama, llama.cpp… (thinking off, so it answers in about a second)")}
+      {p.understanding === "local" && <ModelPicker value={p.localModel} onChange={(v) => void save("localModel", v)} emptyLabel="The running local model (LM Studio first)" />}
+      {radio("understanding", "cloud", "Cloud AI", "· costs money (uses your plan or API key) · blocked in offline mode")}
       {p.understanding === "cloud" && <ModelPicker value={p.cloudModel} onChange={(v) => void save("cloudModel", v)} emptyLabel="Pick a cloud AI" />}
 
       <h4>Speaking (replies)</h4>
+      {radio("speaking", "natural", "Natural voice on this PC", nat ? (nat.ready ? `· free · found in ${nat.root}` : "· free · not set up yet") : "· free")}
+      {p.speaking === "natural" && (
+        <div className="vc-natural" style={{ paddingLeft: 24 }}>
+          {nat?.ready ? (
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              <label className="small">
+                Voice{" "}
+                <select className="input" value={p.naturalSid} onChange={(e) => void save("naturalSid", Number(e.target.value))}>
+                  {(nat.models[0]?.voices ?? []).map((v, i) => (
+                    <option key={v} value={i}>{voiceName(v)}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="small">
+                Speed {p.naturalSpeed.toFixed(2)}×{" "}
+                <input type="range" min={0.5} max={2} step={0.05} value={p.naturalSpeed} onChange={(e) => setP({ ...p, naturalSpeed: Number(e.target.value) })} onMouseUp={() => void save("naturalSpeed", p.naturalSpeed)} onKeyUp={() => void save("naturalSpeed", p.naturalSpeed)} />
+              </label>
+              <button className="btn btn-sm" disabled={testing} onClick={() => void test()}>{testing ? "…" : "▶ Hear it"}</button>
+            </div>
+          ) : (
+            <p className="small muted">The natural voice needs two free downloads (about 380 MB): the sherpa-onnx runtime and the Kokoro voices. Until then, this computer's voices speak.</p>
+          )}
+          <div className="row" style={{ gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+            {!nat?.ready && <button className="btn btn-primary btn-sm" onClick={getVoice}>Get the natural voice</button>}
+            <button className="btn btn-sm" onClick={() => void pickFolder()}>{nat?.ready ? "Use another folder…" : "I already have it: pick its folder…"}</button>
+          </div>
+          {natErr && <p className="small tone-warn">{natErr}</p>}
+        </div>
+      )}
+      {radio("speaking", "server", "Local speech server (Orpheus, Chatterbox)", srv ? (srv.ready ? "· free · running" : "· free · not running (Kokoro or system voices speak meanwhile)") : "· free · on this PC")}
+      {p.speaking === "server" && (
+        <div style={{ paddingLeft: 24 }}>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            {SERVER_PRESETS.map((s) => (
+              <button key={s.name} className={"btn btn-sm" + (p.serverUrl === s.url ? " btn-active" : "")} onClick={() => void applyPreset(s)}>{s.name}</button>
+            ))}
+            <input className="input" style={{ width: 210 }} value={srvUrl} onChange={(e) => setSrvUrl(e.target.value)} onBlur={() => void save("serverUrl", srvUrl.trim() || DEFAULT_PREFS.serverUrl).then(() => checkServer(srvUrl))} aria-label="Speech server address" />
+            <label className="small">
+              Voice{" "}
+              <select className="input" value={p.serverVoice} onChange={(e) => void save("serverVoice", e.target.value)}>
+                {[...new Set([p.serverVoice, ...serverVoices])].map((v) => (
+                  <option key={v} value={v}>{v}</option>
+                ))}
+              </select>
+            </label>
+            <button className="btn btn-sm" disabled={testing || !srv?.ready} onClick={() => void testServer()}>{testing ? "…" : "▶ Hear it"}</button>
+          </div>
+          <p className="muted small">Any server with the OpenAI speech API (POST /v1/audio/speech) on this PC works. Orpheus: port 8091 (tara, leah, jess, leo, dan, mia, zac, zoe). Chatterbox: port 8092 (default and your cloned voices).</p>
+        </div>
+      )}
       {radio("speaking", "local", "This computer's voices", "· free, private")}
-      {radio("speaking", "cloud", "Cloud voice", "· ElevenLabs or OpenAI")}
+      {radio("speaking", "cloud", "Cloud voice", "· costs money (uses your API key)")}
       {p.speaking === "cloud" && (
         <div className="row" style={{ gap: 12, paddingLeft: 24 }}>
           {radio("cloudVoice", "elevenlabs", "ElevenLabs", st ? (st.elevenlabsKey ? "· connected (your default Voice Studio voice)" : "· connect in Accounts → ElevenLabs") : "")}
@@ -100,6 +228,35 @@ export function VoiceControlSettings() {
         </div>
       )}
       {radio("speaking", "off", "Don't speak", "· replies are shown only")}
+
+      <h4>Speed</h4>
+      <label className="row toggle">
+        <input type="checkbox" checked={p.followUp} onChange={(e) => void save("followUp", e.target.checked)} />
+        <span>
+          Listen for a follow-up <span className="muted small">· after each command, keep listening about 8 seconds without the wake phrase</span>
+        </span>
+      </label>
+      <label className="row toggle">
+        <input type="checkbox" checked={p.replies === "silent"} onChange={(e) => void save("replies", e.target.checked ? "silent" : "short")} />
+        <span>
+          Silent replies <span className="muted small">· built-in commands just do it and show the result; questions are still answered aloud</span>
+        </span>
+      </label>
+      <p className="muted small">Omnex acts as soon as it understands and talks while it already listens again. Talking over a short reply stops it. The voice panel shows how long each step took.</p>
+
+      <h4>Your custom commands</h4>
+      {macros.length ? (
+        <ul className="small">
+          {macros.map((m) => (
+            <li key={m.phrase}>
+              “{m.phrase}” → {m.commands.join(", then ")}{" "}
+              <button className="link-btn" onClick={() => void removeMacro(m.phrase)}>Remove</button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="muted small">None yet. Say: “when I say work mode, open VS Code and open Chrome and open Godot”. Each step still asks first if it would on its own.</p>
+      )}
 
       <h4>Privacy</h4>
       <label className="row toggle">

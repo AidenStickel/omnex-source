@@ -3782,6 +3782,7 @@ dependencies = [
  "futures-util",
  "image",
  "keyring",
+ "libloading 0.8.9",
  "minisign-verify",
  "pdf-extract",
  "portable-pty",
@@ -3809,6 +3810,7 @@ dependencies = [
  "tokio",
  "tokio-tungstenite",
  "uuid",
+ "windows-sys 0.61.2",
  "xcap",
  "zip 2.6.1",
 ]
