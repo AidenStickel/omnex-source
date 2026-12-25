@@ -1711,7 +1711,7 @@ Tick each box in the `.md` file when Done when is true.
 
 **Release 6.1: Solid and simple**
 
-- [ ] 27. **N199** Seven places (L, SPEC)
+- [x] 27. **N199** Seven places (L, SPEC)
 - [ ] 28. **N200** Smaller files, safer contracts (L, SPEC)
 - [x] 29. **N201** Checks on every change (S, SPEC)
 - [x] 30. **N202** Speed budgets (S, SPEC)
