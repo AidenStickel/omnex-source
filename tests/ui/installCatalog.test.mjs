@@ -42,16 +42,16 @@ test("ids are unique and every category and level is known", () => {
   assert.equal(new Set(CATEGORIES.map((c) => c.id)).size, CATEGORIES.length);
 });
 
-test("the owner's game and app tools are all in the catalog and grouped as tools you use", () => {
+test("the owner's game and app tools are all in the catalog, in Coding & Game dev or Media", () => {
   for (const id of MAKER) {
     const i = INSTALLS.find((x) => x.id === id);
     assert.ok(i, id);
     assert.ok(i.maker, `${id} is a maker tool`);
-    assert.ok(["games", "devtools", "design"].includes(i.category), `${id}: ${i.category}`);
+    assert.ok(["dev", "media"].includes(i.category), `${id}: ${i.category}`);
     assert.equal(i.level, "optional", `${id} stays optional`);
     assert.ok(i.unlocks.length && i.steps.length && i.tagline && i.about, id);
   }
-  for (const c of ["games", "devtools", "design"]) assert.match(CATEGORIES.find((x) => x.id === c).hint, /tools you use/);
+  for (const c of ["dev", "media"]) assert.ok(CATEGORIES.some((x) => x.id === c), c);
   // The existing entries stay.
   for (const id of ["webview2", "tailscale", "ollama", "lmstudio", "git", "claude-cli", "codex-cli", "node", "docker", "omnex-mobile"]) assert.ok(INSTALLS.some((i) => i.id === id), id);
 });

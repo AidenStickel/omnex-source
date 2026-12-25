@@ -15,6 +15,10 @@ use crate::error::{AppError, AppResult};
 pub(crate) mod maker;
 /// Where an app gets installed (the install dialog) and winget installs into that folder.
 pub(crate) mod place;
+/// Verified downloads Omnex places itself (local voice tools, RustDesk), their detection, move and uninstall.
+pub(crate) mod downloads;
+/// The voice lab's servers and the running-services list.
+pub(crate) mod voicelab;
 
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
@@ -250,7 +254,9 @@ pub async fn installs_status(app: AppHandle) -> AppResult<Vec<InstallStatus>> {
     let node_x = [env_dir("ProgramFiles", "nodejs")];
     let lms_app = local("Programs/LM Studio/LM Studio.exe").filter(|p| p.exists()).or_else(|| Some(PathBuf::from("/Applications/LM Studio.app")));
     let (ollama_port, lms_port) = (runtime_port(&app, "ollama", 11434), runtime_port(&app, "lmstudio", 1234));
-    let (w, t, o, l, g, cc, cx, n, orr, d, m, tools) = tokio::join!(
+    let uv_x = [h(".local/bin"), h(".cargo/bin"), local("Microsoft/WinGet/Links")];
+    let uv_n = exe("uv");
+    let (w, t, o, l, g, cc, cx, n, orr, d, m, tools, uv) = tokio::join!(
         webview2(),
         tailscale(),
         local_runtime("ollama", &ollama_n, &ollama_x, Some(PathBuf::from("/Applications/Ollama.app")), ollama_port),
@@ -263,19 +269,41 @@ pub async fn installs_status(app: AppHandle) -> AppResult<Vec<InstallStatus>> {
         docker(),
         omnex_mobile(&app),
         maker::statuses(),
+        program("uv", &uv_n, &uv_x, &["--version"]),
     );
-    let mut all = vec![w, t, o, l, g, cc, cx, n, orr, d, m];
+    let mut all = vec![w, t, o, l, g, cc, cx, n, orr, d, m, uv];
     all.extend(tools);
-    // Voice control's free natural voice (sherpa-onnx + Kokoro), found in the folder it was installed to.
+    // Local voice generation: whisper.cpp, llama.cpp, Orpheus, SNAC, Chatterbox and the voice lab.
+    let (voice, roots) = {
+        use tauri::Manager;
+        downloads::statuses(&app.state::<crate::storage::Db>()).await
+    };
+    // Voice control's free natural voice (sherpa-onnx + Kokoro): the folder it was installed to, else the
+    // folders the voice tools live in (the owner's tools folder next to the voice lab).
     {
         use tauri::Manager;
-        for (id, path) in crate::voice_tts::installed(&app.state::<crate::storage::Db>()) {
+        let own = crate::voice_tts::installed(&app.state::<crate::storage::Db>());
+        let more = if own.iter().any(|(_, p)| p.is_none()) { downloads::natural_in(&roots) } else { Vec::new() };
+        for (id, path) in own {
+            let path = path.or_else(|| more.iter().find(|(m, _)| *m == id).and_then(|(_, p)| p.clone()));
             let mut s = status(id);
             s.installed = Some(path.is_some());
             s.path = path;
             all.push(s);
         }
     }
+    // Python 3.11 that uv manages (the Chatterbox environment runs on it) counts as Python 3.11.
+    let mut voice = voice;
+    if let Some(k) = voice.iter().position(|s| s.id == "python311-venv") {
+        let v = voice.remove(k);
+        if let Some(p) = all.iter_mut().find(|s| s.id == "python311" && s.installed != Some(true) && v.installed == Some(true)) {
+            p.installed = Some(true);
+            p.version = v.version;
+            p.path = v.path;
+            p.detail = Some("Found through a Python environment (uv manages this Python).".into());
+        }
+    }
+    all.extend(voice);
     // 5.5: switched-off providers (OmniRoute) aren't offered.
     all.retain(|s| crate::providers::enabled(&s.id));
     Ok(all)
@@ -298,6 +326,16 @@ pub(crate) fn download_url(id: &str) -> Option<&'static str> {
         "voice-runtime" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/v2.0.4",
         "voice-kokoro" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
         "voice-kokoro-small" => "https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models",
+        "whisper-cpp" => "https://github.com/ggml-org/whisper.cpp/releases/tag/b5907",
+        "whisper-base-en" => "https://huggingface.co/ggerganov/whisper.cpp",
+        "llama-cpp" => "https://github.com/ggml-org/llama.cpp/releases/tag/b13707",
+        "orpheus-ft" => "https://huggingface.co/unsloth/orpheus-3b-0.1-ft-GGUF",
+        "snac-24khz" => "https://huggingface.co/onnx-community/snac_24khz-ONNX",
+        "orpheus-pretrained" => "https://huggingface.co/unsloth/orpheus-3b-0.1-pretrained",
+        "chatterbox" => "https://github.com/resemble-ai/chatterbox",
+        "voicelab" => "https://github.com/canopyai/Orpheus-TTS",
+        "rustdesk" => "https://github.com/rustdesk/rustdesk/releases/tag/1.5.5",
+        "uv" => "https://docs.astral.sh/uv/getting-started/installation/",
         other => return maker::rule(other).map(|r| r.url),
     })
 }
