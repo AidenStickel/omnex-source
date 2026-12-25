@@ -4,7 +4,7 @@
 
 use std::sync::Mutex;
 
-use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
@@ -12,12 +12,17 @@ use tauri_plugin_notification::NotificationExt;
 
 use crate::storage::Db;
 
+/// N176: the "Graphics card" submenu and its Code, Images and Game items.
+type GpuMenu = (Submenu<Wry>, Vec<(crate::modes::Mode, CheckMenuItem<Wry>)>);
+
 #[derive(Default)]
 pub struct TrayState {
     automation: Mutex<Option<CheckMenuItem<Wry>>>,
     offline: Mutex<Option<CheckMenuItem<Wry>>>,
     /// 5.8.4 (N131): usage and reset countdown line at the top of the tray menu.
     usage: Mutex<Option<MenuItem<Wry>>>,
+    /// N176: the graphics card mode submenu and its three choices.
+    gpu: Mutex<Option<GpuMenu>>,
     /// Registered global shortcuts → action name.
     shortcuts: Mutex<Vec<(Shortcut, &'static str)>>,
 }
@@ -67,6 +72,32 @@ pub fn sync_tray(app: &AppHandle) {
     if let Some(i) = st.offline.lock().unwrap_or_else(|p| p.into_inner()).as_ref() {
         let _ = i.set_checked(crate::gateway::offline(&db));
     }
+    let mode = crate::modes::current(&db);
+    if let Some((menu, items)) = st.gpu.lock().unwrap_or_else(|p| p.into_inner()).as_ref() {
+        let _ = menu.set_text(gpu_menu_text(mode));
+        for (m, i) in items {
+            let _ = i.set_checked(*m == mode);
+        }
+    }
+    if let Some(t) = app.tray_by_id("omnex") {
+        let _ = t.set_tooltip(Some(crate::modes::title(mode)));
+    }
+}
+
+/// N176: the tray line that shows who has the graphics card.
+fn gpu_menu_text(mode: crate::modes::Mode) -> String {
+    format!("Graphics card: {}", mode.label())
+}
+
+/// N176: a mode picked in the tray menu. Runs off the menu thread; a failure shows as a notification.
+fn pick_gpu_mode(app: &AppHandle, mode: crate::modes::Mode) {
+    sync_tray(app); // the clicked item ticks itself; show the real mode until the switch is done
+    let a = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = crate::modes::run_switch(&a, mode, false).await {
+            notify(&a, "Graphics card", &format!("Didn't switch to {}: {e}", mode.label()));
+        }
+    });
 }
 
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
@@ -80,15 +111,24 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let quit = MenuItem::with_id(app, "quit", "Quit Omnex", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let sep2 = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&usage, &open, &quick, &sep, &auto, &stop, &offline, &sep2, &quit])?;
+    // N176: Code, Images or Game: who gets the graphics card.
+    let mode = crate::modes::current(&db);
+    let mut gpu_items = Vec::new();
+    for m in crate::modes::Mode::ALL {
+        gpu_items.push((m, CheckMenuItem::with_id(app, format!("gpu_{}", m.id()), m.label(), true, m == mode, None::<&str>)?));
+    }
+    let gpu_refs: Vec<&dyn tauri::menu::IsMenuItem<Wry>> = gpu_items.iter().map(|(_, i)| i as &dyn tauri::menu::IsMenuItem<Wry>).collect();
+    let gpu = Submenu::with_id_and_items(app, "gpu", gpu_menu_text(mode), true, &gpu_refs)?;
+    let menu = Menu::with_items(app, &[&usage, &open, &quick, &sep, &gpu, &auto, &stop, &offline, &sep2, &quit])?;
     {
         let st = app.state::<TrayState>();
         *st.automation.lock().unwrap_or_else(|p| p.into_inner()) = Some(auto.clone());
         *st.offline.lock().unwrap_or_else(|p| p.into_inner()) = Some(offline.clone());
         *st.usage.lock().unwrap_or_else(|p| p.into_inner()) = Some(usage.clone());
+        *st.gpu.lock().unwrap_or_else(|p| p.into_inner()) = Some((gpu.clone(), gpu_items.clone()));
     }
     let mut builder = TrayIconBuilder::with_id("omnex")
-        .tooltip("Omnex")
+        .tooltip(crate::modes::title(mode))
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -107,7 +147,11 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
                 sync_tray(app);
             }
             "quit" => app.exit(0),
-            _ => {}
+            id => {
+                if let Some(m) = id.strip_prefix("gpu_").and_then(crate::modes::Mode::parse) {
+                    pick_gpu_mode(app, m);
+                }
+            }
         })
         .on_tray_icon_event(|tray, event| {
             // 5.9 (N96): left-click opens the tray popover (Open Omnex is inside it).
