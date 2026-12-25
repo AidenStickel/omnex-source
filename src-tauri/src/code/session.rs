@@ -1,5 +1,5 @@
 //! 5.10: Code sessions — start, steer, review, pull requests, finish, and keep going on another AI.
-use super::{agent, code, emit, git, invalid, new_id, notice, s as field, Pr, Session};
+use super::{agent, code, emit, git, home, invalid, new_id, notice, s as field, Pr, Session};
 use crate::{error::AppResult, storage::{now_ms, Db}};
 use serde_json::{json, Value};
 use std::{path::{Path, PathBuf}, sync::Arc};
@@ -141,6 +141,9 @@ pub fn start(a: &Value) -> AppResult<Session> {
         m @ ("plan" | "ask" | "acceptEdits" | "auto") => m.to_string(),
         _ => "ask".to_string(),
     };
+    // 5.14 (N181): Home sessions check the home AI server first (before any worktree is made).
+    let place = if home::is_home(&field(a, "place")) { home::HOME.to_string() } else { String::new() };
+    let home_ai = if place.is_empty() { None } else { Some(home_ready(ag.id(), &a["homeAi"], a["force"].as_bool().unwrap_or(false))?) };
     let title = a["title"].as_str().filter(|t| !t.trim().is_empty()).map(str::to_string).unwrap_or_else(|| title_from(&prompt));
     let want_tree = a["worktree"].as_bool().unwrap_or(env.worktrees);
     let repo = git::repo_root(Path::new(&folder));
@@ -151,7 +154,7 @@ pub fn start(a: &Value) -> AppResult<Session> {
     if mode == "auto" && tree.is_none() {
         return Err(invalid("Auto runs only inside a worktree. Pick Ask or Accept edits, or turn worktrees on for this session (the folder must be a git repository)."));
     }
-    let account = super::opt(a, "account");
+    let account = super::opt(a, "account").filter(|_| home_ai.is_none());
     let now = now_ms();
     let s = Session {
         id: new_id(),
@@ -160,7 +163,9 @@ pub fn start(a: &Value) -> AppResult<Session> {
         agent: ag.id().into(),
         account_label: account_label(app, account.as_deref()),
         account,
-        model: super::opt(a, "model").filter(|m| m != "smart"),
+        model: super::opt(a, "model").filter(|m| m != "smart" && home_ai.is_none()),
+        place,
+        home_ai: home_ai.clone(),
         effort: super::opt(a, "effort").unwrap_or_else(|| "high".into()),
         mode,
         status: "queued".into(),
@@ -186,6 +191,9 @@ pub fn start(a: &Value) -> AppResult<Session> {
     };
     c.save();
     c.push(&s.id, json!({"t": "user", "text": prompt}));
+    if let Some(h) = &home_ai {
+        c.push(&s.id, json!({"t": "note", "text": format!("Runs at Home on {} ({}).", h.model, h.base_url)}));
+    }
     if let Some(t) = &tree {
         c.push(&s.id, json!({"t": "note", "text": format!("Working in its own worktree on branch {} (from {}).", t.branch, t.base_branch.clone().unwrap_or_else(|| t.base.chars().take(8).collect()))}));
     }
@@ -196,6 +204,26 @@ pub fn start(a: &Value) -> AppResult<Session> {
     }
     emit(json!({"kind": "envs"}));
     c.session(&s.id)
+}
+
+/// 5.14 (N181): Claude Code's config folder for Home sessions (`<data>/code/home-ai`), so no cloud
+/// account's sign-in or settings reach the home server.
+fn home_config_dir() -> AppResult<PathBuf> {
+    let d = code()?.dir.join(home::CONFIG_DIR);
+    std::fs::create_dir_all(&d)?;
+    Ok(d)
+}
+
+/// 5.14 (N181): the Home AI settings for a start, after asking the server: the model name comes from
+/// the server's list when none was typed; a missing server stops the start, a loading one warns.
+fn home_ready(agent: &str, v: &Value, force: bool) -> AppResult<home::HomeAi> {
+    let mut h = home::HomeAi::from_value(v);
+    let c = home::check(&h.base_url);
+    if h.model.is_empty() {
+        h.model = c.models.first().cloned().unwrap_or_default();
+    }
+    home::gate(agent, &c, &h.model, force).map_err(invalid)?;
+    Ok(h)
 }
 
 /// Starts (or restarts) the process for a session and optionally sends a first message.
@@ -214,7 +242,12 @@ fn launch(id: &str, first: Option<&str>) -> AppResult<()> {
         (None, Some(f)) => (Some(f.clone()), true),
         _ => (None, false),
     };
-    let home = account_home(app, s.account.as_deref());
+    // 5.14 (N181): Home sessions use Omnex's own Claude config folder and the Home AI preset.
+    let placed = home::placed(&s.place, s.home_ai.as_ref(), account_home(app, s.account.as_deref()), s.model.clone(), Some(s.effort.clone()), &if home::is_home(&s.place) { home_config_dir()? } else { PathBuf::new() });
+    if placed.home_ai.is_some() && ag != agent::Agent::Claude {
+        return Err(invalid("Home AI works with Claude Code."));
+    }
+    let home = placed.home;
     // Skills and connectors for this environment (5.10.1).
     let codex_home = home.as_ref().filter(|(k, _)| k == "CODEX_HOME").map(|(_, v)| v.as_str());
     let extra = env.as_ref().map(|e| super::tools::launch(e, codex_home)).unwrap_or_default();
@@ -227,8 +260,8 @@ fn launch(id: &str, first: Option<&str>) -> AppResult<()> {
         vars: env.as_ref().map(|e| e.vars.iter().map(|v| (v.key.clone(), v.value.clone())).collect()).unwrap_or_default(),
         home,
         mode: s.mode.clone(),
-        model: s.model.clone(),
-        effort: Some(s.effort.clone()),
+        model: placed.model,
+        effort: placed.effort,
         resume,
         fork,
         add_dirs,
@@ -236,6 +269,7 @@ fn launch(id: &str, first: Option<&str>) -> AppResult<()> {
         codex_config: extra.codex_config,
         skill_roots: extra.skill_roots,
         mcp_config: extra.mcp_config,
+        home_ai: placed.home_ai,
     };
     let sid = id.to_string();
     let on: agent::OnOut = Arc::new(move |o| on_out(&sid, o));
@@ -1183,8 +1217,35 @@ pub fn summary_text(id: &str) -> AppResult<String> {
     Ok(out)
 }
 
-/// Keep going: the same task in the other agent or on another account, in the same worktree.
-pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &str, edited: Option<String>) -> AppResult<Session> {
+/// 5.14 (N181): the short written handoff for a move between Cloud and Home (goal, files touched,
+/// current state, next step), built by Omnex from the log and the diff (no AI).
+pub fn handoff_text(id: &str) -> AppResult<String> {
+    let c = code()?;
+    let s = c.session(id)?;
+    let files: Vec<String> = base_of(&s).ok().and_then(|b| git::diff(Path::new(&s.cwd), &b).ok()).unwrap_or_default().iter().map(|f| format!("{} ({})", f.path, f.status)).collect();
+    Ok(home::handoff_from_log(&c.log(id), &files, &s.status, s.waiting.as_deref()))
+}
+
+/// 5.14 (N181): where a kept-going session runs (None = where the old one ran).
+pub struct Carry {
+    pub place: Option<String>,
+    pub home_ai: Option<home::HomeAi>,
+    pub force: bool,
+}
+
+impl Carry {
+    pub fn from_action(a: &Value) -> Carry {
+        Carry {
+            place: a["place"].as_str().map(|p| if home::is_home(p) { home::HOME.to_string() } else { String::new() }),
+            home_ai: a.get("homeAi").filter(|v| v.is_object()).map(home::HomeAi::from_value),
+            force: a["force"].as_bool().unwrap_or(false),
+        }
+    }
+}
+
+/// Keep going: the same task in the other agent or on another account, in the same worktree. 5.14:
+/// or on the other place (Cloud or Home), with a short written handoff.
+pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &str, edited: Option<String>, carry: Carry) -> AppResult<Session> {
     let c = code()?;
     let app = super::app().ok_or_else(|| invalid("Not ready."))?;
     let s = c.session(id)?;
@@ -1195,7 +1256,16 @@ pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &s
     if binary(app, ag).is_none() {
         return Err(invalid(format!("{} isn't installed on this PC.", ag.name())));
     }
-    let built = summary_text(id)?;
+    let place = carry.place.clone().unwrap_or_else(|| s.place.clone());
+    let moved = place != s.place;
+    let home_ai = if home::is_home(&place) {
+        let v = carry.home_ai.clone().or_else(|| s.home_ai.clone()).map(|h| serde_json::to_value(h).unwrap_or_default()).unwrap_or_default();
+        Some(home_ready(ag.id(), &v, carry.force)?)
+    } else {
+        None
+    };
+    let account = account.filter(|_| home_ai.is_none());
+    let built = if moved { handoff_text(id)? } else { summary_text(id)? };
     let text = match (edited, summary) {
         (Some(t), _) if !t.trim().is_empty() => t,
         (_, "ai") => ai_text("Summarize this coding task's progress for another AI that will continue it: what was asked, what is done, what is left, and anything to watch out for. Use short bullet points.", &built).unwrap_or(built),
@@ -1212,6 +1282,8 @@ pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &s
         account_label: account_label(app, account.as_deref()),
         account,
         model: None,
+        place: place.clone(),
+        home_ai: home_ai.clone(),
         status: "queued".into(),
         agent_session: None,
         // 5.12: the new session isn't the outside Claude Code / Codex session the old one followed.
@@ -1236,7 +1308,11 @@ pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &s
         queued_prompt: None,
         ..s.clone()
     };
-    let first = format!("You are continuing a coding task another AI started in this folder; it ran out of usage. Here is where it stands:\n\n{}\n\nCheck the current state of the files, then continue the task.", text.trim());
+    let first = if moved {
+        home::carry_prompt(&place, &text)
+    } else {
+        format!("You are continuing a coding task another AI started in this folder; it ran out of usage. Here is where it stands:\n\n{}\n\nCheck the current state of the files, then continue the task.", text.trim())
+    };
     let cap = super::max_parallel();
     let claimed = {
         let mut st = c.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -1255,7 +1331,8 @@ pub fn keep_going(id: &str, agent_id: &str, account: Option<String>, summary: &s
         claim(&mut st, &n.id, cap)
     };
     c.save();
-    c.push(&s.id, json!({"t": "note", "text": format!("Continued in {} (new session).", ag.name())}));
+    let to = if moved { format!("{} at {}", ag.name(), if home::is_home(&place) { "Home" } else { "the Cloud" }) } else { ag.name().to_string() };
+    c.push(&s.id, json!({"t": "note", "text": format!("Continued in {to} (new session).")}));
     c.push(&n.id, json!({"t": "user", "text": first}));
     if claimed {
         launch_or_fail(&n.id, Some(&first))?;
@@ -1269,6 +1346,10 @@ pub fn open_terminal(id: &str) -> AppResult<()> {
     let c = code()?;
     let app = super::app().ok_or_else(|| invalid("Not ready."))?;
     let s = c.session(id)?;
+    if home::is_home(&s.place) {
+        // 5.14 (N181): the terminal uses this PC's cloud sign-in, so a Home session stays in Omnex.
+        return Err(invalid("A Home session runs only inside Omnex. Keep working here, or move it to the Cloud."));
+    }
     let ag = agent::Agent::parse(&s.agent);
     let bin = binary(app, ag).ok_or_else(|| invalid(format!("{} isn't installed.", ag.name())))?;
     let args: Vec<&str> = match (&s.agent_session, ag) {

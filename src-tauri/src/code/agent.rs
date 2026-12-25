@@ -81,6 +81,65 @@ pub struct Spec {
     pub skill_roots: Vec<String>,
     /// 5.11: Claude Code `--mcp-config` (the Omnex browser tools).
     pub mcp_config: Option<String>,
+    /// 5.14 (N181): Home sessions: the Home AI preset (Claude Code only). None = Cloud.
+    pub home_ai: Option<super::home::HomeAi>,
+}
+
+/// One change to the child process's environment, applied in order.
+#[derive(Debug, Clone, PartialEq)]
+pub enum EnvOp {
+    Remove(String),
+    Set(String, String),
+}
+
+/// The environment a session's process starts with, in order: Omnex removes the cloud settings it
+/// always removes; a Home session also loses every other cloud sign-in or key; then the account
+/// folder, the environment's variables (a Home session skips cloud ones), and last the Home AI preset.
+pub fn env_ops(spec: &Spec) -> Vec<EnvOp> {
+    let home = spec.home_ai.as_ref().filter(|_| spec.agent == Agent::Claude);
+    let mut ops: Vec<EnvOp> = spec.agent.tool().strip_env().iter().map(|k| EnvOp::Remove(k.to_string())).collect();
+    if home.is_some() {
+        for (k, _) in std::env::vars_os().filter_map(|(k, v)| Some((k.into_string().ok()?, v))) {
+            if super::home::is_cloud_key(&k) {
+                ops.push(EnvOp::Remove(k));
+            }
+        }
+        for k in ["ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "ANTHROPIC_SMALL_FAST_MODEL", "ANTHROPIC_CUSTOM_HEADERS", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_SECURESTORAGE_CONFIG_DIR", "CLAUDE_CONFIG_DIR", "AWS_BEARER_TOKEN_BEDROCK", "OPENAI_API_KEY", "OPENAI_BASE_URL", "CODEX_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"] {
+            ops.push(EnvOp::Remove(k.into()));
+        }
+    }
+    if let Some((k, v)) = &spec.home {
+        ops.push(EnvOp::Set(k.clone(), v.clone()));
+        if spec.agent == Agent::Claude {
+            ops.push(EnvOp::Remove("CLAUDE_SECURESTORAGE_CONFIG_DIR".into()));
+            ops.push(EnvOp::Remove("CLAUDE_CODE_OAUTH_TOKEN".into()));
+        }
+    }
+    for (k, v) in &spec.vars {
+        let k = k.trim();
+        if k.is_empty() || (home.is_some() && super::home::is_cloud_key(k)) {
+            continue;
+        }
+        ops.push(EnvOp::Set(k.to_string(), v.clone()));
+    }
+    if let Some(h) = home {
+        ops.extend(h.vars().into_iter().map(|(k, v)| EnvOp::Set(k, v)));
+    }
+    ops
+}
+
+/// Applies `env_ops` to a command.
+pub fn apply_env(c: &mut Command, spec: &Spec) {
+    for op in env_ops(spec) {
+        match op {
+            EnvOp::Remove(k) => {
+                c.env_remove(k);
+            }
+            EnvOp::Set(k, v) => {
+                c.env(k, v);
+            }
+        }
+    }
 }
 
 /// What the process reports. `Event` values are stored in the session's log.
@@ -224,10 +283,11 @@ pub fn claude_args(s: &Spec) -> Vec<String> {
     if s.mode == "auto" {
         a.push("--allow-dangerously-skip-permissions".into());
     }
-    if let Some(m) = s.model.as_deref().filter(|m| !m.is_empty() && *m != "smart") {
+    // 5.14 (N181): a Home session gets its model and effort from the Home AI preset, never as flags.
+    if let Some(m) = s.model.as_deref().filter(|m| !m.is_empty() && *m != "smart" && s.home_ai.is_none()) {
         a.extend(["--model".into(), m.to_string()]);
     }
-    if let Some(e) = s.effort.as_deref().filter(|e| ["low", "medium", "high", "xhigh", "max"].contains(e)) {
+    if let Some(e) = s.effort.as_deref().filter(|e| ["low", "medium", "high", "xhigh", "max"].contains(e) && s.home_ai.is_none()) {
         a.extend(["--effort".into(), e.to_string()]);
     }
     if let Some(r) = s.resume.as_deref().filter(|r| !r.is_empty()) {
@@ -288,22 +348,11 @@ pub fn looks_like_limit(s: &str) -> bool {
 
 impl Proc {
     pub fn spawn(spec: Spec, on: OnOut) -> AppResult<Arc<Proc>> {
+        if spec.home_ai.is_some() && spec.agent != Agent::Claude {
+            return Err(AppError::Invalid("Home AI works with Claude Code.".into()));
+        }
         let mut c = Command::new(&spec.bin);
-        for k in spec.agent.tool().strip_env() {
-            c.env_remove(k);
-        }
-        if let Some((k, v)) = &spec.home {
-            c.env(k, v);
-            if spec.agent == Agent::Claude {
-                c.env_remove("CLAUDE_SECURESTORAGE_CONFIG_DIR");
-                c.env_remove("CLAUDE_CODE_OAUTH_TOKEN");
-            }
-        }
-        for (k, v) in &spec.vars {
-            if !k.trim().is_empty() {
-                c.env(k.trim(), v);
-            }
-        }
+        apply_env(&mut c, &spec);
         c.current_dir(&spec.cwd).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
         match spec.agent {
             Agent::Claude => {
@@ -965,7 +1014,109 @@ mod tests {
             codex_config: vec![],
             skill_roots: vec![],
             mcp_config: None,
+            home_ai: None,
         }
+    }
+
+    /// What the child process ends up with: `inherited` (this PC's settings) after `ops`.
+    fn effective(inherited: &[(&str, &str)], ops: &[EnvOp]) -> HashMap<String, String> {
+        let mut m: HashMap<String, String> = inherited.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
+        for op in ops {
+            match op {
+                EnvOp::Remove(k) => {
+                    m.remove(k);
+                }
+                EnvOp::Set(k, v) => {
+                    m.insert(k.clone(), v.clone());
+                }
+            }
+        }
+        m
+    }
+
+    const PC: &[(&str, &str)] = &[
+        ("ANTHROPIC_API_KEY", "sk-cloud-key"),
+        ("ANTHROPIC_BASE_URL", "https://proxy.example"),
+        ("CLAUDE_CODE_OAUTH_TOKEN", "oauth-cloud"),
+        ("CLAUDE_SECURESTORAGE_CONFIG_DIR", "C:/cloud"),
+        ("ANTHROPIC_MODEL", "claude-opus"),
+        ("OPENAI_API_KEY", "sk-openai"),
+        ("PATH", "C:/bin"),
+    ];
+
+    /// The Code page's Home choice: the preset plus Omnex's own config folder for home sessions.
+    fn home_spec() -> Spec {
+        let mut s = spec("ask");
+        let p = crate::code::home::placed("home", Some(&crate::code::home::HomeAi::preset("qwen3-coder-30b")), Some(("CLAUDE_CONFIG_DIR".into(), "C:/accounts/work".into())), Some("opus".into()), Some("high".into()), std::path::Path::new("D:/omnex/code/home-ai"));
+        s.home = p.home;
+        s.home_ai = p.home_ai;
+        s.model = p.model;
+        s.effort = p.effort;
+        s.vars = vec![("ANTHROPIC_API_KEY".into(), "sk-env-key".into()), ("ANTHROPIC_AUTH_TOKEN".into(), "env-token".into()), ("DATABASE_URL".into(), "postgres://local".into())];
+        s
+    }
+
+    #[test]
+    fn preset_on_adds_the_four_values_after_removing_cloud_settings() {
+        let s = home_spec();
+        let ops = env_ops(&s);
+        let env = effective(PC, &ops);
+        assert_eq!(env.get("ANTHROPIC_BASE_URL").map(String::as_str), Some("http://127.0.0.1:8080"));
+        assert_eq!(env.get("ANTHROPIC_AUTH_TOKEN").map(String::as_str), Some("local"));
+        assert_eq!(env.get("ANTHROPIC_MODEL").map(String::as_str), Some("qwen3-coder-30b"));
+        assert_eq!(env.get("CLAUDE_CODE_EFFORT_LEVEL").map(String::as_str), Some("medium"));
+        assert_eq!(env.get("CLAUDE_CONFIG_DIR").map(String::as_str), Some("D:/omnex/code/home-ai"), "never a cloud account's folder");
+        assert_eq!(env.get("DATABASE_URL").map(String::as_str), Some("postgres://local"), "project settings still pass");
+        for k in ["ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_SECURESTORAGE_CONFIG_DIR", "OPENAI_API_KEY"] {
+            assert!(!env.contains_key(k), "cloud setting {k} leaked into a Home session");
+        }
+        assert!(!env.values().any(|v| v.contains("cloud") || v.starts_with("sk-") || v == "env-token"), "no cloud value survives: {env:?}");
+        // The preset's values are the last thing set, so nothing can override them.
+        let last: Vec<&EnvOp> = ops.iter().rev().take(4).collect();
+        assert!(last.iter().all(|o| matches!(o, EnvOp::Set(k, _) if crate::code::home::PRESET_KEYS.contains(&k.as_str()))));
+        let a = claude_args(&s).join(" ");
+        assert!(!a.contains("--model") && !a.contains("--effort"), "the home server gets its model from the preset: {a}");
+    }
+
+    #[test]
+    fn preset_off_keeps_cloud_sessions_as_before() {
+        let mut s = spec("ask");
+        s.vars = vec![("DATABASE_URL".into(), "postgres://local".into())];
+        let env = effective(PC, &env_ops(&s));
+        for k in ["ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL"] {
+            assert!(!env.contains_key(k), "Omnex still removes {k} before a start");
+        }
+        for k in ["ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_CONFIG_DIR"] {
+            assert!(!env.contains_key(k), "home setting {k} leaked into a Cloud session");
+        }
+        assert!(!env.values().any(|v| v == "local" || v.contains("127.0.0.1") || v.contains("home-ai")));
+        assert_eq!(env.get("DATABASE_URL").map(String::as_str), Some("postgres://local"));
+        assert_eq!(env.get("CLAUDE_CODE_OAUTH_TOKEN").map(String::as_str), Some("oauth-cloud"), "the cloud sign-in stays for Cloud");
+        assert!(claude_args(&spec("ask")).join(" ").contains("--effort high"));
+    }
+
+    #[test]
+    fn a_real_process_sees_only_the_home_settings() {
+        // Runs a shell that prints its environment, with the same settings a Home start uses.
+        let s = home_spec();
+        let mut c = if cfg!(windows) {
+            let mut c = Command::new("cmd");
+            c.args(["/C", "set"]);
+            c
+        } else {
+            Command::new("env")
+        };
+        for (k, v) in PC.iter().filter(|(k, _)| *k != "PATH") {
+            c.env(k, v);
+        }
+        apply_env(&mut c, &s);
+        let out = String::from_utf8_lossy(&c.output().expect("shell runs").stdout).to_string();
+        let lines: Vec<&str> = out.lines().collect();
+        assert!(lines.contains(&"ANTHROPIC_BASE_URL=http://127.0.0.1:8080"), "{out}");
+        assert!(lines.contains(&"ANTHROPIC_AUTH_TOKEN=local"));
+        assert!(lines.contains(&"ANTHROPIC_MODEL=qwen3-coder-30b"));
+        assert!(lines.contains(&"CLAUDE_CODE_EFFORT_LEVEL=medium"));
+        assert!(!out.contains("sk-cloud-key") && !out.contains("oauth-cloud") && !out.contains("sk-env-key") && !out.contains("env-token"), "{out}");
     }
 
     #[test]
