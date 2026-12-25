@@ -12,6 +12,7 @@
 pub mod agent;
 pub mod extras;
 pub mod git;
+pub mod home;
 pub mod live;
 pub mod proof;
 pub mod remote;
@@ -159,6 +160,10 @@ pub struct Session {
     pub live_at: Option<i64>,
     /// N183: the last check and its output (None = no check has been tried yet).
     pub proof: Option<proof::Proof>,
+    /// 5.14 (N181): where the AI runs: "home" (the home AI server) or "" / "cloud".
+    pub place: String,
+    /// 5.14 (N181): the Home AI settings of a Home session.
+    pub home_ai: Option<home::HomeAi>,
 }
 
 #[derive(Serialize, Deserialize, Default)]
@@ -1188,8 +1193,20 @@ pub fn dispatch(a: Value, remote: bool) -> AppResult<Value> {
         "prComments" => session::pr_comments(&s(&a, "id")),
         "prCommentsSend" => session::pr_comments_send(&s(&a, "id"), a["ids"].as_array().map(|x| x.iter().filter_map(Value::as_u64).collect()).unwrap_or_default()).map(|_| json!({"ok": true})),
         "finish" => session::finish(&s(&a, "id"), &s(&a, "how"), opt(&a, "message"), a["closePr"].as_bool().unwrap_or(false)).map(|r| json!({"summary": r})),
+        "summary" if a["handoff"].as_bool() == Some(true) => session::handoff_text(&s(&a, "id")).map(|t| json!({"summary": t})),
         "summary" => session::summary_text(&s(&a, "id")).map(|t| json!({"summary": t})),
-        "keepGoing" => session::keep_going(&s(&a, "id"), &s(&a, "agent"), opt(&a, "account"), &s(&a, "summary"), opt(&a, "text")).map(|s| json!(s)),
+        "keepGoing" => session::keep_going(&s(&a, "id"), &s(&a, "agent"), opt(&a, "account"), &s(&a, "summary"), opt(&a, "text"), session::Carry::from_action(&a)).map(|s| json!(s)),
+        // 5.14 (N181): is the home AI server ready, and which models does it list?
+        "homeCheck" => {
+            let h = home::HomeAi { base_url: s(&a, "url"), model: s(&a, "model"), effort: String::new() }.normalized();
+            let c = home::check(&h.base_url);
+            let v = match home::verdict(&c, &h.model) {
+                home::Verdict::Go => json!({"go": "go"}),
+                home::Verdict::Warn(m) => json!({"go": "warn", "warning": m}),
+                home::Verdict::Stop(m) => json!({"go": "stop", "warning": m}),
+            };
+            Ok(json!({"state": c.state, "message": c.message, "models": c.models, "url": c.url, "go": v["go"], "warning": v["warning"]}))
+        }
         "external" => extras::external(&s(&a, "envId")),
         "adopt" => extras::adopt(&s(&a, "envId"), &s(&a, "tool"), &s(&a, "sessionId"), &s(&a, "title")).map(|s| json!(s)),
         // Run, test and project setup
