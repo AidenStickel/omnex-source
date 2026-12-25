@@ -69,6 +69,12 @@ pub struct Settings {
     pub voice: String,
     /// Browsing memory: off until the owner turns it on.
     pub memory: bool,
+    /// 5.14 (N189): Learn from pages I read. Off until the owner turns it on.
+    pub learn_pages: bool,
+    /// "listed" (only sites I list, the default) or "all" (every site except blocked ones).
+    pub learn_scope: String,
+    /// The sites to learn from when the scope is "listed".
+    pub learn_sites: Vec<String>,
     /// Sites allowed one by one out of the blocked kinds.
     pub allowed: Vec<String>,
     /// Extra sites the owner blocked.
@@ -92,6 +98,9 @@ impl Default for Settings {
             close_tabs: true,
             voice: "ptt".into(),
             memory: false,
+            learn_pages: false,
+            learn_scope: "listed".into(),
+            learn_sites: vec![],
             allowed: vec![],
             blocked: vec![],
             max_tasks: 4,
@@ -158,6 +167,21 @@ pub fn ext_task(t: &Task) -> Value {
     })
 }
 
+/// 5.14 (N189): "listed" unless "all", and the listed sites as plain hosts without repeats.
+pub fn tidy_learn(s: &mut Settings) {
+    if s.learn_scope != "all" {
+        s.learn_scope = "listed".into();
+    }
+    let mut sites: Vec<String> = Vec::new();
+    for h in s.learn_sites.iter().map(|h| safety::host_of(h)) {
+        if !h.is_empty() && !sites.contains(&h) {
+            sites.push(h);
+        }
+    }
+    sites.truncate(200);
+    s.learn_sites = sites;
+}
+
 /// Settings in the shape the extension reads (its own key names).
 pub fn ext_settings() -> Value {
     let s = settings();
@@ -168,6 +192,10 @@ pub fn ext_settings() -> Value {
         "privacy": s.privacy,
         "voice": if s.voice == "ptt" { "push" } else { s.voice.as_str() },
         "browsingMemory": s.memory,
+        "learnPages": s.learn_pages,
+        "learnScope": s.learn_scope,
+        "learnSites": s.learn_sites,
+        "learnNever": crate::learn::never_lists(),
         "blocked": safety::KINDS.iter().map(|(id, l)| json!({"id": id, "label": l})).collect::<Vec<_>>(),
         "allowedSites": s.allowed,
         "blockedSites": s.blocked,
@@ -469,6 +497,7 @@ pub async fn dispatch(action: Value, remote: bool) -> AppResult<Value> {
                 next.privacy = "redact".into();
             }
             next.password_manager = next.password_manager.trim().chars().take(40).collect();
+            tidy_learn(&mut next);
             with(|s| s.settings = next.clone());
             // 5.12 (BRW-26): only the extension-shaped settings.changed event reaches the extension.
             changed("settings", json!(next));
@@ -539,6 +568,23 @@ pub async fn dispatch(action: Value, remote: bool) -> AppResult<Value> {
             });
             changed("settings", json!(settings()));
             Ok(json!({"ok": true}))
+        }
+        // 5.14 (N189): pages learned from browsing, and Forget. Browsing stays on the computer.
+        "learned" => {
+            if remote {
+                return Err(invalid("See learned pages on the computer."));
+            }
+            let app = app().ok_or_else(|| invalid("Omnex is still starting."))?;
+            Ok(json!(app.state::<crate::storage::Db>().learned()?))
+        }
+        "learnForget" => {
+            if remote {
+                return Err(invalid("Forget learned pages on the computer."));
+            }
+            let app = app().ok_or_else(|| invalid("Omnex is still starting."))?;
+            let n = app.state::<crate::storage::Db>().learn_forget(&crate::learn::forget_from(&action)?)?;
+            changed("learned", json!(null));
+            Ok(json!({ "removed": n }))
         }
         "pairCode" => {
             if remote {
@@ -629,5 +675,18 @@ mod tests {
         assert_eq!(s.shortcuts[0].trigger, "invoice");
         assert_eq!(s.settings.privacy, "redact");
         assert!(s.settings.close_tabs);
+        assert!(!s.settings.learn_pages, "N189: Learn from pages I read starts off");
+        assert_eq!(s.settings.learn_scope, "listed", "and only on sites the owner lists");
+    }
+
+    #[test]
+    fn learn_settings_are_tidied() {
+        let mut s = Settings { learn_scope: "everything!".into(), learn_sites: vec!["https://www.Docs.rs/serde".into(), "docs.rs".into(), " ".into(), "tauri.app".into()], ..Default::default() };
+        tidy_learn(&mut s);
+        assert_eq!(s.learn_scope, "listed");
+        assert_eq!(s.learn_sites, vec!["docs.rs", "tauri.app"]);
+        s.learn_scope = "all".into();
+        tidy_learn(&mut s);
+        assert_eq!(s.learn_scope, "all");
     }
 }

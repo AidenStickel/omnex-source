@@ -1352,6 +1352,33 @@
     document.addEventListener('visibilitychange', tick);
   })();
 
+  // ------------------------------------------------------------ 5.14 (N189) learn from pages I read (opt-in, off by default)
+  // After 30 seconds of reading, the page's main text goes to Omnex on this PC, which files it for the home AI.
+  // Never in private windows or on pages with password or card fields; lib/learn.js has the other skip rules.
+
+  (function learnFromPages() {
+    const L = globalThis.OmnexLearn;
+    const incognito = !!chrome.extension?.inIncognitoContext;
+    if (!L || incognito || !/^https?:$/.test(location.protocol)) return;
+    const reader = L.createReader();
+    const secretFields = () => [...document.querySelectorAll('input, textarea, select, [contenteditable=""], [contenteditable=true]')].some(isSensitive);
+    let busy = false;
+    const tick = () => {
+      const o = settings.omnexSettings || {};
+      const url = location.href;
+      const act = reader.step({ now: Date.now(), visible: document.visibilityState === 'visible', url, on: !!o.learnPages });
+      if (act !== 'send' || busy) return;
+      const why = L.skipReason({ on: !!o.learnPages, incognito, url, scope: o.learnScope, sites: o.learnSites, blockedSites: o.blockedSites, never: o.learnNever, secretFields: secretFields() });
+      if (why) return;
+      busy = true;
+      call('learn.page', { url, title: clip(document.title, 200), text: L.mainText(document, 100_000), secretFields: false })
+        .catch(() => {})
+        .finally(() => { busy = false; });
+    };
+    setInterval(tick, 5000);
+    document.addEventListener('visibilitychange', tick);
+  })();
+
   // ------------------------------------------------------------ messages from the service worker
 
   const HANDLERS = {
