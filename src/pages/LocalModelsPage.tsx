@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText, NAVIGATE } from "../lib/api";
 import { clearModelCache, refreshProviders } from "../lib/providers";
 import { LocalTuningButton } from "../components/LocalTuningButton";
 import { LocalTools } from "../components/LocalTools";
 import { GradedBenchmark } from "../components/GradedBenchmark";
+// N197: the setup wizard loads only when opened.
+const SetupWizard = lazy(() => import("../components/SetupWizard"));
 type Model = { id: string; label: string; bytes: number; quantization: string; parameters: string; instances: string[]; gpuBytes: number | null; context: number | null; modelType: string };
 type Hardware = { cpu: string; cores: number; totalRam: number; availableRam: number; architecture: string };
 type Download = { id: string; provider: string; model: string; status: string; completed: number; total: number; detail: string };
@@ -68,6 +70,7 @@ export function LocalModelsPage() {
   const [params, setParams] = useState("7");
   const [bits, setBits] = useState("4");
   const generation = useRef(0);
+  const [wizard, setWizard] = useState(false);
   const refresh = async () => {
     const g = generation.current;
     const result = await invoke<Model[]>("local_models", { provider });
@@ -104,6 +107,9 @@ export function LocalModelsPage() {
   const estimate = Math.max(0, Number(params) || 0) * 1e9 * Number(bits) / 8 * 1.2;
   return <div className="page integration-page"><div className="row"><h1 className="grow">Local AI Center</h1><LocalTuningButton /></div>
     <p className="muted">Manage downloaded models, monitor memory and compare performance on this computer.</p>
+    {/* N197: a new user gets a working home AI in one evening. */}
+    <section className="card row"><div className="grow"><h2>New to home AI?</h2><p className="muted small">The setup wizard reads this computer, picks one model, downloads and checks it, starts it and sends a test message.</p></div><button className="btn btn-primary" onClick={() => setWizard(true)}>Set up home AI</button></section>
+    {wizard && <Suspense fallback={null}><SetupWizard onClose={() => setWizard(false)} /></Suspense>}
     {/* 5.9: live monitor, heat warning, benchmarks, best model per task, weekly updates. */}
     <LocalTools />
     {/* N178: graded benchmark, two models compared from one click. */}

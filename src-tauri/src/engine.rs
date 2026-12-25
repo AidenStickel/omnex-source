@@ -813,6 +813,22 @@ pub async fn start_saved(db: &Db, kind: Kind) -> AppResult<()> {
     MANAGER.start(e).await
 }
 
+/// N197: engine programs on disk, in the folders the finder searches.
+pub fn programs_on_disk() -> Vec<(Kind, PathBuf)> {
+    find_programs(&search_dirs())
+}
+
+/// N197: an engine's stage, whether Omnex started it and runs it now, and its detail line.
+pub fn stage_of(kind: Kind) -> Option<(Stage, bool, String)> {
+    MANAGER.status(kind).map(|s| (s.stage, s.ours, s.detail))
+}
+
+/// N197: the last `n` lines of an engine's log.
+pub fn recent_log(kind: Kind, n: usize) -> Vec<String> {
+    let lines = MANAGER.logs(kind);
+    lines[lines.len().saturating_sub(n)..].to_vec()
+}
+
 /// N176: parses an engine id ("strata", "llamacpp", ...).
 pub fn kind_of(id: &str) -> Option<Kind> {
     Kind::parse(id).ok()
