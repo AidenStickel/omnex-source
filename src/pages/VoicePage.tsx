@@ -3,7 +3,7 @@
 // the voice panel's typed box), live service chips, eight tiles that each slide a sheet up (Back or Esc),
 // the last command and what is waiting for your OK. Logic: src/lib/voicePage.ts; data: useVoiceData.ts;
 // parts still being built elsewhere: components/voicepage/adapters.tsx. Voice Studio stays its own page.
-import { useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { LauncherSheet, LauncherTile } from "../components/launcher/Launcher";
 import { voiceController } from "../components/VoiceControl";
 import { answerOmnexMade, answerSuggestion, setOmnexOn } from "../components/voicepage/adapters";
@@ -21,6 +21,7 @@ import {
   askFirstActions, filterRows, headerLine, listeningLine, NO_ROW_FILTER, plural, searchSections, serviceChips, sheetTitle, VP_HOME, VP_TILES, vpView,
   type CommandRow, type RowFilter, type SheetId,
 } from "../lib/voicePage";
+import { MODEL_SLOTS_OPEN } from "../lib/modelSlotsApi";
 import "../launcher.css";
 import "../voicePage.css";
 
@@ -35,6 +36,8 @@ export interface PageController {
 }
 
 const SHEETS = new Set<string>(VP_TILES.map((t) => t.id));
+/** The Models sheet (model slots): loaded when opened. */
+const ModelSlots = lazy(() => import("../components/voice/ModelSlots"));
 
 export function VoicePage(props: { controller?: PageController }) {
   const ctl = useMemo<PageController>(() => props.controller ?? voiceController(), [props.controller]);
@@ -56,8 +59,13 @@ export function VoicePage(props: { controller?: PageController }) {
     if (want && SHEETS.has(want)) open(want as SheetId);
     else if (sessionStorage.getItem(VOICE_LIBRARY_OPEN_KEY)) open("voices");
     const lib = () => open("voices");
+    const models = () => open("models");
     window.addEventListener(VOICE_LIBRARY_OPEN, lib);
-    return () => window.removeEventListener(VOICE_LIBRARY_OPEN, lib);
+    window.addEventListener(MODEL_SLOTS_OPEN, models);
+    return () => {
+      window.removeEventListener(VOICE_LIBRARY_OPEN, lib);
+      window.removeEventListener(MODEL_SLOTS_OPEN, models);
+    };
   }, []);
 
   // Ctrl+F: the command box (or the sheet's search). Esc closes the sheet (a dialog over it closes first).
@@ -114,6 +122,7 @@ export function VoicePage(props: { controller?: PageController }) {
     create: "new command · scan",
     listening: !p ? "…" : !p.enabled ? "off" : `${p.hearing === "local" ? "on this PC" : "cloud"} · ${p.start === "wake" ? "wake word" : "hotkey"}`,
     voices: !p ? "…" : p.speaking === "server" ? mainVoiceLabel(p) : speaking[p.speaking] ?? p.speaking,
+    models: "thinking · hearing · speaking",
     memory: plural(data.macros.length, "routine"),
     activity: `${ui.log.length} this session`,
     test: "2-minute test",
@@ -144,6 +153,9 @@ export function VoicePage(props: { controller?: PageController }) {
   } else if (sheet === "voices") {
     sheetSub = `Main voice: ${sub.voices}`;
     body = <VoicesSheet />;
+  } else if (sheet === "models") {
+    sheetSub = "A model for each voice task, recommended for this PC";
+    body = <Suspense fallback={<p className="muted small">Loading…</p>}><ModelSlots bare /></Suspense>;
   } else if (sheet === "memory") {
     sheetSub = "What voice control remembers";
     body = <MemorySheet macros={data.macros} />;

@@ -18,7 +18,7 @@ macro_rules! omnex_handlers {
                 voice_scan::commands::voice_learned_remove, voice_scan::commands::voice_learned_export, voice_scan::commands::voice_learned_import_pick,
                 voice_scan::custom::voice_learned_used, voice_scan::custom::voice_history_add, voice_scan::custom::voice_history_recent,
                 voice_scan::custom::voice_chat_prompts, voice_scan::custom::voice_targets_check, voice_scan::custom::voice_hotkeys_apply,
-                voice_scan::custom::voice_hotkey_check, voice_scan::commands::voice_apps_count,
+                voice_scan::custom::voice_hotkey_check, voice_scan::commands::voice_apps_count, model_slots::service::model_slots_call,
                 github::github_connect,
                 github::github_disconnect,
                 local_center::local_runtime_token,

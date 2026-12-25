@@ -26,8 +26,8 @@ const STORE = {
 const SUGG = [{ key: "blender", say: "open blender", does: "Opens Blender", why: "New app found", kind: "app" }];
 const all = () => [...builtInRows(), ...mineRows(MACROS), ...learnedRows(STORE, () => "Opens it"), ...suggestedRows(SUGG)];
 
-test("eight tiles, in the order of Concept 3", () => {
-  assert.deepEqual(VP_TILES.map((t) => t.title), ["Commands", "Create", "Listening", "Voices", "Memory", "Activity", "Test my voice", "Settings"]);
+test("nine tiles, in the order of Concept 3", () => {
+  assert.deepEqual(VP_TILES.map((t) => t.title), ["Commands", "Create", "Listening", "Voices", "Models", "Memory", "Activity", "Test my voice", "Settings"]);
   for (const t of VP_TILES) assert.ok(t.icon, t.id);
 });
 

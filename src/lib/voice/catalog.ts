@@ -6,6 +6,7 @@
 import type { ArgValue, Step } from "./commands.ts";
 import { calculate, convertUnits, parseDuration } from "./everyday.ts";
 import { STUDIO_CATALOG } from "./studioCommands.ts";
+import { MODEL_CATALOG } from "./modelSlotCommands.ts";
 import { looksLikeVoiceQuery } from "./library.ts";
 
 type Slots = Record<string, string>;
@@ -33,6 +34,8 @@ const which = (q: string | undefined) => (q && !/^(this|that|my|the current|my c
 const E = (group: string, describe: string, example: string, phrases: string[], to: (s: Slots) => Step | null): CatalogEntry => ({ group, describe, example, phrases, to });
 
 export const CATALOG: CatalogEntry[] = [
+  // ---- Voice models first: their phrasings are strict (modelSlotCommands.ts) ----
+  ...MODEL_CATALOG,
   // ---- Omnex pages ----
   E("Omnex pages", "Your plan limits and resets", "show my limits", ["(show|check|open) [me] [my] (limits|plan limits|usage limits|resets)"], () => go("usage")),
   E("Omnex pages", "Spending and charts", "show my spending", ["(show|check|open) [me] [my] (spending|costs|spend|charts)"], () => go("analytics")),

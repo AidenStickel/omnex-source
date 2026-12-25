@@ -101,6 +101,7 @@ mod voice_studio; // Voice Studio (local): projects, takes, new voices, effects,
 mod voice_library;
 mod pc;
 mod voice_scan; // "update voice commands": scan, local-AI suggestions, learned commands
+mod model_slots; // a model per voice task
 mod workflows;
 mod research;
 mod security;
