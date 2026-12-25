@@ -10,6 +10,7 @@
 // Pure functions, no browser APIs. Tests: tests/ui/voice3Learning.test.mjs.
 import type { Step } from "../commands.ts";
 import { normalize } from "../text.ts";
+import { switchOn } from "./switches.ts";
 
 export interface Correction { heard: string; meant: string; n: number; at: number; how: "fix" | "yes" }
 export interface Phrasing { said: string; steps: Step[]; n: number; at: number }
@@ -72,6 +73,7 @@ export const dayKey = (at: number) => {
 
 /** Remembers that `heard` meant `meant` (a command the matcher knows). Same words again: count up. */
 export function addCorrection(b: Brain, heard: string, meant: string, how: Correction["how"], now = Date.now()): Brain {
+  if (!switchOn("learnFixes")) return b;
   const h = normalize(heard);
   const m = meant.trim();
   if (!h || !normalize(m) || h === normalize(m)) return b;
@@ -91,6 +93,7 @@ export const removeCorrection = (b: Brain, heard: string): Brain => ({ ...b, cor
 
 /** The owner's words for steps the AI worked out. Counted; ready once used PHRASING_AFTER times. */
 export function addPhrasing(b: Brain, said: string, steps: Step[], now = Date.now()): Brain {
+  if (!switchOn("learnFixes")) return b;
   const s = normalize(said);
   if (!s || !steps.length || s.split(" ").length > 14) return b;
   const key = JSON.stringify(steps.map((x) => [x.action, x.args]));
@@ -236,6 +239,7 @@ const ABOUT: Record<string, string> = { open_app: "name", switch_app: "name", op
 
 /** Counts what each step acted on, for favorites and routines. */
 export function recordUse(b: Brain, steps: Step[], now = Date.now()): Brain {
+  if (!switchOn("memory")) return b;
   const uses = { ...b.uses };
   let mornings = b.mornings;
   for (const s of steps) {

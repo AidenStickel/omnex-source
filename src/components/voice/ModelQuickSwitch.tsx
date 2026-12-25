@@ -51,6 +51,20 @@ function Menu({ board, onLine }: { board: Board; onLine: (s: string) => void }) 
   );
 }
 
+/** The Voice page home: the same pickers, always open (Thinking, Hearing, Speaking…). */
+export function ModelPickers() {
+  const { board } = useModelBoard();
+  const [line, setLine] = useState("");
+  if (!board) return <p className="muted small">Loading models…</p>;
+  return (
+    <div className="card vp-models">
+      <h4>Models</h4>
+      <Menu board={board} onLine={setLine} />
+      {line && <p className="small ms-line">{line}</p>}
+    </div>
+  );
+}
+
 export default function ModelQuickSwitch() {
   const { board } = useModelBoard();
   const [open, setOpen] = useState(false);

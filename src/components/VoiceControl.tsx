@@ -15,6 +15,8 @@ import { rememberEditable } from "../lib/voice/registry";
 import { startPhoneVoice } from "../lib/voice/phoneBridge";
 import { startTriggers } from "../lib/voice/triggers";
 import { ASK_FIRST_KEY, parseAskRules } from "../lib/voice/v3/askFirst";
+import { reopenMics, rerouteMics } from "../lib/voice/v3/mic";
+import { applyVoiceSettings, DOWNLOAD_DONE, downloadLine, switchOn } from "../lib/voice/v3/switches";
 
 /** The quick model switcher (loaded when the panel opens). */
 const ModelQuickSwitch = lazy(() => import("./voice/ModelQuickSwitch"));
@@ -94,11 +96,23 @@ export function VoiceControl(props: { page: string }) {
   // Phone voice update: "Hey Omnex" from the phone runs here too (phone_voice.rs → phoneBridge.ts).
   useEffect(() => startPhoneVoice(() => ctl.host, () => ctl.ui.macros), [ctl]);
   useEffect(() => () => ctl.shutdown(), [ctl]);
+  // The Downloads tracker: "LM Studio finished downloading" in your voice (a switch on the Voice page).
+  useEffect(() => {
+    const done = (e: Event) => {
+      if (ctl.prefs.enabled && switchOn("downloadVoice")) void ctl.speak(downloadLine((e as CustomEvent).detail ?? {}));
+    };
+    window.addEventListener(DOWNLOAD_DONE, done);
+    return () => window.removeEventListener(DOWNLOAD_DONE, done);
+  }, [ctl]);
 
   // Settings: on start, after the Settings card saves, and after sync.
   useEffect(() => {
     const load = () =>
       void api.settingsAll().then((raw) => {
+        // Every feature's on/off switch, and the microphone and speaker picked on the Voice page.
+        const moved = applyVoiceSettings(raw);
+        if (moved.micChanged) void reopenMics();
+        if (moved.speakerChanged) rerouteMics();
         setPrefs(decodePrefs(raw));
         ctl.loadMacros(raw["device.voice.macros"]);
         // Voice control 3: wake sensitivity (1 strict … 10 easy) and live words while you speak.
@@ -168,7 +182,7 @@ export function VoiceControl(props: { page: string }) {
     const key = (e: KeyboardEvent) => {
       const p = prefsRef.current;
       if (!p?.enabled) return;
-      if (hotkeyMatches(parseHotkey(p.hotkey), e)) {
+      if (switchOn("hotkey") && hotkeyMatches(parseHotkey(p.hotkey), e)) {
         e.preventDefault();
         e.stopPropagation();
         ctl.hotkey();
@@ -227,9 +241,11 @@ export function VoiceControl(props: { page: string }) {
                 Listen for “{prefs.wakePhrase}”
               </button>
             )}
-            <button className="vc-fab" onClick={() => void ctl.listen()} title={`Voice control: click and speak a command (or press ${hot})`} aria-label="Speak a command">
-              🎙
-            </button>
+            {switchOn("micButton") && (
+              <button className="vc-fab" onClick={() => void ctl.listen()} title={`Voice control: click and speak a command (or press ${hot})`} aria-label="Speak a command">
+                🎙
+              </button>
+            )}
           </div>
         )
       )}

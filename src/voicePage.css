@@ -111,3 +111,9 @@
   .vp-groups { width: 100%; flex-direction: row; flex-wrap: wrap; }
   .vp-last { flex-wrap: wrap; }
 }
+
+/* Mic & switches sheet, and the model pickers on the home */
+.vp-field { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px 0; }
+.vp-field select { min-width: 260px; max-width: 100%; }
+.vp-switch-group h5 { margin: 12px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted, #8a8f98); }
+.vp-models .ms-quick-menu { position: static; box-shadow: none; border: 0; padding: 0; background: transparent; }

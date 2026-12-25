@@ -11,12 +11,13 @@ import type { Macro } from "./voice/smart.ts";
 /** The page id (App.tsx, menus, Ctrl+K, "open the voice page"). Voice Studio keeps "voice". */
 export const VOICE_PAGE = "voicecontrol";
 
-export type SheetId = "commands" | "create" | "listening" | "voices" | "models" | "memory" | "activity" | "test" | "settings";
+export type SheetId = "commands" | "create" | "listening" | "switches" | "voices" | "models" | "memory" | "activity" | "test" | "settings";
 
 export const VP_TILES: { id: SheetId; title: string; icon: string }[] = [
   { id: "commands", title: "Commands", icon: "🎙" },
   { id: "create", title: "Create", icon: "＋" },
   { id: "listening", title: "Listening", icon: "〰" },
+  { id: "switches", title: "Mic & switches", icon: "⏻" },
   { id: "voices", title: "Voices", icon: "🔊" },
   { id: "models", title: "Models", icon: "◫" },
   { id: "memory", title: "Memory", icon: "🧠" },
@@ -218,6 +219,7 @@ export function askFirstActions(): { id: string; describe: string; always: boole
 const SECTION_WORDS: Record<SheetId, string[]> = {
   commands: ["command", "commands", "built-in", "made by", "groups", "usage", "on off", "turn off a command"],
   create: ["new command", "create", "custom", "teach", "scan", "update voice commands", "routine", "macro", "self"],
+  switches: ["mic", "microphone", "speaker", "speakers", "headphones", "input", "output", "audio", "device", "boost", "quiet", "loud", "switch", "switches", "toggle", "on off", "turn off", "sounds", "beeps"],
   listening: ["listen", "listening", "wake", "wake word", "wake phrase", "hotkey", "hearing", "whisper", "speech", "model", "sensitivity", "noise", "follow-up", "follow up", "barge", "understanding", "local ai", "silent"],
   voices: ["voice", "voices", "speak", "speaking", "kokoro", "orpheus", "chatterbox", "british", "library", "fast voice", "main voice", "elevenlabs", "studio", "speed"],
   models: ["models", "thinking", "brain", "lm studio", "ollama", "preset", "presets", "graphics card", "gpu", "parakeet", "qwen", "download a model", "recommended"],

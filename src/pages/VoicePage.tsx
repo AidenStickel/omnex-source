@@ -1,6 +1,6 @@
 // Voice, Launcher look (owner's pick: Concept 3 "Launcher", docs/Omnex_Voice_Page_5_Concepts.pdf).
 // Everything voice in one search-first column: the command box (runs through the voice controller, like
-// the voice panel's typed box), live service chips, eight tiles that each slide a sheet up (Back or Esc),
+// the voice panel's typed box), live service chips, ten tiles that each slide a sheet up (Back or Esc),
 // the last command and what is waiting for your OK. Logic: src/lib/voicePage.ts; data: useVoiceData.ts;
 // parts still being built elsewhere: components/voicepage/adapters.tsx. Voice Studio stays its own page.
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
@@ -38,6 +38,9 @@ export interface PageController {
 const SHEETS = new Set<string>(VP_TILES.map((t) => t.id));
 /** The Models sheet (model slots): loaded when opened. */
 const ModelSlots = lazy(() => import("../components/voice/ModelSlots"));
+/** The model pickers on the home (Thinking, Hearing, Speaking) and the Mic & switches sheet. */
+const ModelPickers = lazy(() => import("../components/voice/ModelQuickSwitch").then((m) => ({ default: m.ModelPickers })));
+const SwitchesSheet = lazy(() => import("../components/voicepage/SwitchesSheet").then((m) => ({ default: m.SwitchesSheet })));
 
 export function VoicePage(props: { controller?: PageController }) {
   const ctl = useMemo<PageController>(() => props.controller ?? voiceController(), [props.controller]);
@@ -122,6 +125,7 @@ export function VoicePage(props: { controller?: PageController }) {
     create: "new command · scan",
     listening: !p ? "…" : !p.enabled ? "off" : `${p.hearing === "local" ? "on this PC" : "cloud"} · ${p.start === "wake" ? "wake word" : "hotkey"}`,
     voices: !p ? "…" : p.speaking === "server" ? mainVoiceLabel(p) : speaking[p.speaking] ?? p.speaking,
+    switches: "microphone · speaker · on/off",
     models: "thinking · hearing · speaking",
     memory: plural(data.macros.length, "routine"),
     activity: `${ui.log.length} this session`,
@@ -150,6 +154,9 @@ export function VoicePage(props: { controller?: PageController }) {
   } else if (sheet === "listening") {
     sheetSub = listeningLine(p, ui.wakePaused);
     body = <ListeningSheet />;
+  } else if (sheet === "switches") {
+    sheetSub = "Which microphone and speaker, mic boost, and a switch for every voice feature";
+    body = <Suspense fallback={<p className="muted small">Loading…</p>}><SwitchesSheet /></Suspense>;
   } else if (sheet === "voices") {
     sheetSub = `Main voice: ${sub.voices}`;
     body = <VoicesSheet />;
@@ -187,6 +194,7 @@ export function VoicePage(props: { controller?: PageController }) {
               <LauncherTile key={t.id} icon={t.icon} title={t.title} sub={sub[t.id]} badge={t.id === "commands" && waiting.length ? String(waiting.length) : undefined} onOpen={() => open(t.id)} />
             ))}
           </div>
+          <Suspense fallback={null}><ModelPickers /></Suspense>
           <LastCommand heard={ui.heard} reply={ui.reply} times={ui.times} onAgain={() => run(ui.heard)} />
           <WaitingList items={waiting} />
         </div>

@@ -27,6 +27,7 @@ import { appLabel, choose, closedSay, listQuestion, planClose, unsavedQuestion }
 import { closeWindows, windowsOf, type OpenWin } from "./v3/backend";
 import { FOLLOW_UP_MS, GIVE_UP_MS, HEAR_LIMIT_MS, SLOW_MS, WATCHDOG_MS, Watchdog, withBudget } from "./v3/flow";
 import { BLOCKED, hooks3 } from "./v3/handlers3";
+import { switchOn } from "./v3/switches";
 import { addCorrection, addFact, addPhrasing, forgetFact, logRun, markOffered, markWrong, noticedRoutine, recordEvent, recordOutcome, recordUse } from "./v3/learning";
 import { LiveWords } from "./v3/live";
 import { Mic, micError } from "./v3/mic";
@@ -426,7 +427,7 @@ export class VoiceController {
     }
     const phase = this.ui.phase;
     const wakeBlocked = phase === "wake" && !wakeAllowed(this.speaking, this.echoUntil, now);
-    if (phase === "off" || phase === "asleep" || wakeBlocked || now < this.guardUntil || !this.vad || !this.mic) {
+    if (phase === "off" || phase === "asleep" || wakeBlocked || now < this.guardUntil || !this.vad || !this.mic || (this.speaking && !switchOn("bargeIn"))) {
       this.preroll = [];
       return;
     }
@@ -794,7 +795,7 @@ export class VoiceController {
     const msg = misheard ? "Sorry, say that again?" : `I don't have that command.${sugg[0] ? ` Try “${sugg[0]}”.` : ""}`;
     this.set({ reply: msg, error: why, suggestions: sugg });
     this.againCount++;
-    if (this.againCount > 2) {
+    if (this.againCount > 2 || !switchOn("askAgain")) {
       this.againCount = 0;
       return void this.idle(false);
     }

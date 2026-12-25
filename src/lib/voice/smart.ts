@@ -6,6 +6,7 @@
 import { matchCommand, type ArgValue, type Step } from "./commands.ts";
 import { parseDuration } from "./everyday.ts";
 import { cleanTranscript, confirmReply, normalize, similarity } from "./text.ts";
+import { switchOn } from "./v3/switches.ts";
 
 /** What the last command acted on stays usable for this long. */
 export const FOLLOW_MS = 5 * 60_000;
@@ -140,6 +141,7 @@ export function understand(said: string, mem: VoiceMemory, macros: Macro[], now 
 
 /** Remembers what was done, for follow-ups. "undo" and "repeat" don't replace the memory. */
 export function remember(mem: VoiceMemory, steps: Step[], now = Date.now()): VoiceMemory {
+  if (!switchOn("memory")) return mem;
   const real = steps.filter((s) => !["undo", "repeat", "help", "stop", "greet"].includes(s.action));
   if (!real.length) return mem;
   const last = real[real.length - 1];

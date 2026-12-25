@@ -92,14 +92,14 @@ const inSheet = (s, label) => {
 };
 const tile = (s, title) => [...s.host.querySelectorAll(".vp-tiles button")].find((b) => b.querySelector("strong")?.textContent === title);
 
-test("home: title, counts, the listening line and nine tiles with their counts", async () => {
+test("home: title, counts, the listening line and ten tiles with their counts", async () => {
   const s = await page();
   const t = s.text();
   assert.match(t, /Voice/);
   assert.match(t, /commands · 1 made by you · 2 made by Omnex/);
   assert.match(t, /Listening for “Hey Omnex”/);
   const tiles = [...s.host.querySelectorAll(".vp-tiles button strong")].map((x) => x.textContent);
-  assert.deepEqual(tiles, ["Commands", "Create", "Listening", "Voices", "Models", "Memory", "Activity", "Test my voice", "Settings"]);
+  assert.deepEqual(tiles, ["Commands", "Create", "Listening", "Mic & switches", "Voices", "Models", "Memory", "Activity", "Test my voice", "Settings"]);
   assert.match(tile(s, "Commands").textContent, /\d+ commands/);
   assert.match(tile(s, "Settings").textContent, /\d+ ask first/);
   await s.unmount();

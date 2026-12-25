@@ -5,6 +5,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { splitSentences } from "../text";
 import { serverChain } from "../library";
 import { WavStream } from "../wavStream";
+import { routeOutput } from "./devices";
 import type { EngineEnv, VoicePrefs } from "../engines";
 
 export const WARM = ["Done.", "One moment.", "Are you sure?", "Yes or no?", "Cancelled.", "Cancelled. Nothing was done.", "Opened Notes.", "Opened Settings.", "Noted.", "Asking.", "Sorry, say that again?", "Still thinking…", "I don't have that command.", "Did you mean"];
@@ -63,6 +64,7 @@ export class SpeakerCore {
     const speed = this.cfg().prefs.naturalSpeed;
     return new Promise((resolve, reject) => {
       const ctx = new AudioContext();
+      void routeOutput(ctx);
       let ws: WavStream | null = null;
       let at = 0;
       let started = false;
@@ -185,7 +187,7 @@ export class SpeakerCore {
         if (this.end === res) this.end = null;
         res();
       };
-      void a.play().catch(() => res());
+      void routeOutput(a).then(() => a.play()).catch(() => res());
     });
   }
 
