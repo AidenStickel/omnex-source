@@ -32,6 +32,8 @@ import { FeedbackDialog, OPEN_FEEDBACK } from "./components/FeedbackDialog";
 import { AiModelsPage } from "./pages/AiModelsPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { ImprovePage } from "./pages/ImprovePage";
+import { SelfBuildPage } from "./pages/SelfBuildPage";
+import { selfCheckTour, tourPages } from "./lib/selfbuild";
 import { SkillsStore } from "./components/SkillsStore";
 import { AutomationPage } from "./pages/AutomationPage";
 import { MultiAIPage } from "./pages/MultiAIPage";
@@ -65,7 +67,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { VoiceControl } from "./components/VoiceControl";
 import { ImagesPage } from "./pages/ImagesPage";
 import { FleetPrompt } from "./components/FleetPrompt";
-import { hubOf } from "./lib/hubs";
+import { HUBS, hubOf } from "./lib/hubs";
 import { OPEN_TOUR, OPEN_WHATS_NEW_TOUR, Tour } from "./components/Tour";
 import { WHATS_NEW_TOUR } from "./lib/tour";
 import { NotificationCenter } from "./components/NotificationCenter";
@@ -98,6 +100,31 @@ export default function App() {
   useEffect(() => { if (page === "messages") setPage("inbox"); }, [page]);
   // 5.15 (N190): Improve runs until you press Stop, so it picks up again when Omnex opens.
   useEffect(() => { if (!SECONDARY) void invoke("improve_resume").catch(() => {}); }, []);
+  // N208: Build itself stays on until you turn it off, so it picks up again when Omnex opens.
+  useEffect(() => { if (!SECONDARY) void invoke("selfbuild_resume").catch(() => {}); }, []);
+  // N208: page names only (never what you typed), for Build itself's idea rounds.
+  useEffect(() => { if (!SECONDARY) void invoke("selfbuild_page_open", { page }).catch(() => {}); }, [page]);
+  // N208: a Next copy started for a page check opens every page once and reports errors (only with its own data).
+  useEffect(() => {
+    if (SECONDARY) return;
+    void invoke<string | null>("selfcheck_info").then(async (dir) => {
+      if (!dir) return;
+      const seen: string[] = [];
+      const onErr = (e: ErrorEvent) => seen.push(String(e.message || e.error));
+      const onRej = (e: PromiseRejectionEvent) => seen.push(String(e.reason));
+      window.addEventListener("error", onErr);
+      window.addEventListener("unhandledrejection", onRej);
+      await invoke("selfcheck_ready");
+      await selfCheckTour({
+        pages: tourPages(HUBS),
+        go: (p) => setPage(p as Page),
+        wait: (ms) => new Promise((r) => setTimeout(r, ms)),
+        takeErrors: () => seen.splice(0, seen.length),
+        report: (p, errors) => invoke("selfcheck_page", { page: p, errors }),
+      });
+      await invoke("selfcheck_done");
+    }).catch(() => {});
+  }, []);
   // 5.9: time tracking. One active minute is counted when you used Omnex in the last minute.
   const timePage = useRef(page);
   timePage.current = page;
@@ -531,6 +558,7 @@ export default function App() {
           {page === "aimodels" && <AiModelsPage />}
           {page === "library" && <LibraryPage />}
           {page === "improve" && <ImprovePage />}
+          {page === "selfbuild" && <SelfBuildPage />}
           {page === "skills" && <div className="page installs-page"><SkillsStore /></div>}
           {page === "connections" && <ConnectionsPage />}
           {page === "analytics" && <AnalyticsPage />}

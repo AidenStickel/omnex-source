@@ -48,6 +48,7 @@ export type Page =
   | "chatgpt"
   | "images"
   | "improve"
+  | "selfbuild"
   | "profile";
 
 /** 5.5: the sidebar lists hubs (see lib/hubs.ts); every hub, as in Advanced mode. */
