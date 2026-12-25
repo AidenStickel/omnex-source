@@ -242,6 +242,11 @@ fn find(db: &Db, picked: Option<String>) -> NaturalStatus {
     first.unwrap_or_default()
 }
 
+/// Voice Studio: the program and voices found in the saved folders (nothing is remembered).
+pub(crate) fn status(db: &Db) -> NaturalStatus {
+    find(db, None)
+}
+
 /// What's there: the program and the voices, in the picked folder (or the saved one).
 #[tauri::command]
 pub async fn natural_voice_status(app: AppHandle, root: Option<String>) -> AppResult<NaturalStatus> {
@@ -466,6 +471,11 @@ mod warm {
 }
 
 static ENGINE: std::sync::Mutex<Option<warm::Engine>> = std::sync::Mutex::new(None);
+
+/// N207: lets go of the warm natural voice (frees its memory; the next reply loads it again).
+pub fn release_warm() -> bool {
+    ENGINE.lock().unwrap_or_else(|e| e.into_inner()).take().is_some()
+}
 /// Set after a failed warm load, so later replies go straight to the program instead.
 static WARM_OFF: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 

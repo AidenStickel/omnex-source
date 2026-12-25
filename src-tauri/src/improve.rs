@@ -25,6 +25,10 @@ use crate::storage::{Db, new_id, now_ms};
 
 /// N191: the settings track (the first real area).
 pub mod settings;
+/// N192: the knowledge track.
+pub mod knowledge;
+/// N193: the Omnex code track (runs its jobs through Build itself, N208).
+pub mod code;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -178,8 +182,17 @@ pub fn protected(path: &str) -> bool {
         // N191: the graded questions and their graders.
         "src-tauri/src/evals.rs",
     ];
-    const UNDER: &[&str] = &["src-tauri/capabilities/", "scripts/", "selfhost/", ".github/", ".git/", ".omnex/", "improve/tests/", "src-tauri/src/improve/"];
-    EXACT.contains(&p) || UNDER.iter().any(|u| p.starts_with(u)) || p.rsplit('/').next().is_some_and(|f| f.starts_with(".env"))
+    const UNDER: &[&str] = &["src-tauri/capabilities/", "scripts/", "selfhost/", ".github/", ".git/", ".omnex/", "improve/tests/", "src-tauri/src/improve/", "src-tauri/src/selfbuild/"];
+    // N208: Build itself's page, checks and rules, the tests that guard them, and signing keys anywhere.
+    const OWN: &[&str] = &[
+        "src/pages/selfbuildpage.tsx", "src/lib/selfbuild.ts", "tests/ui/selfbuild.test.mjs", "tests/ui/improve.test.mjs", "src-tauri/src/code/proof.rs",
+        "docs/blueprint/self-build.md", "docs/blueprint/auto.md", "docs/blueprint/blueprint.md", "docs/blueprint/questions.md",
+    ];
+    let key = |f: &str| [".key", ".pem", ".p12", ".pfx", ".jks", ".keystore"].iter().any(|e| f.ends_with(e)) || p.split('/').any(|s| s == ".tauri");
+    EXACT.contains(&p)
+        || OWN.contains(&p)
+        || UNDER.iter().any(|u| p.starts_with(u))
+        || p.rsplit('/').next().is_some_and(|f| f.starts_with(".env") || key(f))
 }
 
 // ---------- what next? ----------
@@ -405,6 +418,17 @@ pub trait Area: Send {
     fn test(&mut self, idea: &Idea, worker: &Worker, hidden: bool, n: usize) -> AppResult<Vec<Trial>>;
     /// Puts `value` in use: the `after` of a kept change, or the `before` on Undo.
     fn set_live(&mut self, value: &str) -> AppResult<()>;
+    /// The verdict on the results so far: `judge` on practice questions, `confirm` on hidden ones. N192:
+    /// knowledge also refuses a change that helps one group of questions and hurts another; N193: Omnex
+    /// code is judged on exact checks.
+    fn verdict(&mut self, trials: &[Trial], max_pairs: usize, hidden: bool) -> Verdict {
+        let pairs: Vec<Pair> = trials.iter().map(|t| t.pair).collect();
+        if hidden { confirm(&pairs) } else { judge(&pairs, max_pairs) }
+    }
+    /// N193: the owner said No to a waiting change (`after` is its value). Nothing to do for most areas.
+    fn reject(&mut self, _after: &str) -> AppResult<()> {
+        Ok(())
+    }
 }
 
 /// An area whose track isn't built yet.
@@ -448,12 +472,23 @@ impl Areas {
         Self { list: list.into_iter().map(|a| (a.track(), Mutex::new(a))).collect(), gens: Mutex::default(), quiet: Mutex::default() }
     }
 
-    /// What the app runs today: N191 settings on the llama.cpp server. Hooks: N192 knowledge, N193 code, N194 model.
+    /// What the app runs today: N191 settings on the llama.cpp server, N192 knowledge on the home model the
+    /// benchmark found gaps in, N193 Omnex code in Build itself's Next folder. Hook: N194 model.
     pub fn connected(app: &AppHandle) -> Self {
         let engine = Box::new(settings::LlamaServer::new(app.clone()));
-        let mut list: Vec<Box<dyn Area>> = vec![Box::new(settings::SettingsArea::new(settings::AppDb(app.clone()), engine))];
-        list.extend([Track::Knowledge, Track::Code, Track::Model].map(|t| Box::new(NotYet(t)) as Box<dyn Area>));
-        Self::new(list)
+        let knowledge = knowledge::KnowledgeArea::new(
+            settings::AppDb(app.clone()),
+            Box::new(knowledge::HomeModel::new(app.clone())),
+            Box::new(knowledge::AppOutside::new(app.clone())),
+            None,
+        );
+        let code = code::CodeArea::new(settings::AppDb(app.clone()), code::app_hands(app.clone()), Box::new(code::AppExtra::new(app.clone())), &STOP);
+        Self::new(vec![
+            Box::new(settings::SettingsArea::new(settings::AppDb(app.clone()), engine)),
+            Box::new(knowledge),
+            Box::new(code),
+            Box::new(NotYet(Track::Model)),
+        ])
     }
 
     fn slot(&self, t: Track) -> AppResult<&Slot> {
@@ -630,7 +665,7 @@ pub fn round(db: &Db, areas: &Areas, env: &Env, now: i64, stop: &AtomicBool, say
     }
     say(&format!("{}: {}", t.label(), idea.title));
 
-    let mut practice = Vec::new();
+    let mut practice: Vec<Trial> = Vec::new();
     let verdict = loop {
         if stop.load(Ordering::SeqCst) {
             break Verdict::Drop(STOPPED.into());
@@ -641,30 +676,40 @@ pub fn round(db: &Db, areas: &Areas, env: &Env, now: i64, stop: &AtomicBool, say
         };
         db.improve_record(&id, t, false, &got, now)?;
         let last = got.is_empty();
-        practice.extend(got.into_iter().map(|x| x.pair));
-        match judge(&practice, if last { practice.len() } else { MAX_PAIRS }) {
-            Verdict::TestMore(_) => continue,
+        practice.extend(got);
+        let max = if last { practice.len() } else { MAX_PAIRS };
+        let v = lock(slot).verdict(&practice, max, false);
+        match v {
+            Verdict::TestMore(_) if !last => continue,
+            Verdict::TestMore(_) => break Verdict::Drop("No clear gain, so the current version stays.".into()),
             v => break v,
         }
     };
-    let mut hidden = Vec::new();
+    let mut hidden: Vec<Trial> = Vec::new();
     let verdict = match verdict {
         // Only a practice win earns a look at the hidden questions.
-        Verdict::Keep(why) if !stop.load(Ordering::SeqCst) => match lock(slot).test(&idea, &worker, true, HIDDEN) {
-            Err(e) => Verdict::Drop(format!("The hidden check couldn't run: {e}")),
-            Ok(got) => {
-                db.improve_record(&id, t, true, &got, now)?;
-                hidden.extend(got.into_iter().map(|x| x.pair));
-                match confirm(&hidden) {
-                    Verdict::Keep(h) => Verdict::Keep(format!("{why} {h}")),
-                    v => v,
+        Verdict::Keep(why) if !stop.load(Ordering::SeqCst) => {
+            // The test's lock is let go before the verdict takes it again.
+            let tested = lock(slot).test(&idea, &worker, true, HIDDEN);
+            match tested {
+                Err(e) => Verdict::Drop(format!("The hidden check couldn't run: {e}")),
+                Ok(got) => {
+                    db.improve_record(&id, t, true, &got, now)?;
+                    hidden.extend(got);
+                    let v = lock(slot).verdict(&hidden, hidden.len(), true);
+                    match v {
+                        Verdict::Keep(h) => Verdict::Keep(format!("{why} {h}")),
+                        Verdict::TestMore(_) => Verdict::Drop("There were no hidden questions to confirm it.".into()),
+                        v => v,
+                    }
                 }
             }
-        },
+        }
         Verdict::Keep(_) => Verdict::Drop(STOPPED.into()),
         v => v,
     };
-    db.improve_set_proof(&id, &Proof { practice: Tally::of(&practice), hidden: Tally::of(&hidden) })?;
+    let pairs = |v: &[Trial]| v.iter().map(|x| x.pair).collect::<Vec<Pair>>();
+    db.improve_set_proof(&id, &Proof { practice: Tally::of(&pairs(&practice)), hidden: Tally::of(&pairs(&hidden)) })?;
 
     // Held from the verdict until the change is in use, so Undo can't slip in between.
     let mut area = lock(slot);
@@ -764,6 +809,9 @@ pub fn decide_change(db: &Db, areas: &Areas, id: &str, ok: bool) -> AppResult<()
             return Err(AppError::Invalid(format!("Couldn't put it in use: {e}")));
         }
         areas.bump(t);
+    } else if let Err(e) = area.reject(&c.after) {
+        // The No stands; the area says what it couldn't clear away.
+        db.improve_move(id, "dropped", "dropped", Some(&format!("You said no. {e}")))?;
     }
     Ok(())
 }
@@ -968,19 +1016,22 @@ impl Clock for RealClock {
 }
 
 /// What the loop can tell about the AIs. N191: `home_ready` comes from the last check of the llama.cpp
-/// server. The cloud stays unused (`signed_in` false): the settings track needs no AI to find ideas, so no
-/// plan use or money is spent. Fill `signed_in`, `used_percent` and `budget_left` from plan usage when an
-/// area that needs the cloud is connected (N192, N193).
+/// server. N193: the cloud is Claude Code on your plan, the same way Build itself uses it: signed in when
+/// Claude Code is installed, and stopped at the share of the plan you keep for yourself. Only the Omnex
+/// code area asks the cloud; settings and knowledge always test the home AI.
 fn real_env(db: &Db) -> Env {
+    let plans = crate::insights::last_plans();
+    let claude = plans.iter().find(|p| p.provider_id == "claude-cli" && p.source != "unavailable");
     Env {
         cloud: Cloud {
             online: !crate::gateway::offline(db),
-            signed_in: false,
-            used_percent: 0.0,
+            signed_in: crate::providers::cli::find_binary(crate::providers::cli::Tool::Claude, "").is_some(),
+            used_percent: claude.map(|p| p.windows.iter().map(|w| w.percent).fold(0.0, f64::max)).unwrap_or(0.0),
             reserve_percent: db.improve_reserve().unwrap_or(40.0),
             budget_left: None,
         },
-        home_ready: settings::home_ready(),
+        // N192: the knowledge track tests whichever home model the benchmark ran on.
+        home_ready: settings::home_ready() || knowledge::home_seen(),
     }
 }
 
@@ -1052,6 +1103,8 @@ pub struct Status {
     areas: Vec<AreaRow>,
     waiting: Vec<Change>,
     changes: Vec<Change>,
+    /// N192: questions that failed before and pass now, with what they learned from.
+    fixed: Vec<knowledge::Fixed>,
 }
 
 #[tauri::command]
@@ -1092,6 +1145,7 @@ pub fn improve_status(app: AppHandle, db: State<'_, Db>) -> AppResult<Status> {
         areas: rows,
         waiting: db.improve_waiting()?,
         changes: db.improve_list(100)?,
+        fixed: knowledge::fixed(&db).unwrap_or_default(),
     })
 }
 
@@ -1220,6 +1274,21 @@ mod tests {
             assert!(protected(f), "{f}");
         }
         for f in ["src/pages/NotesPage.tsx", "src-tauri/src/notes.rs", "./docs/x.md"] {
+            assert!(!protected(f), "{f}");
+        }
+    }
+
+    #[test]
+    fn build_itself_cannot_edit_its_own_rules_or_keys() {
+        // N208: its loop, page, checks and rules, and signing keys anywhere.
+        for f in [
+            "src-tauri/src/selfbuild/run.rs", "src-tauri/src/selfbuild/mod.rs", "src/pages/SelfBuildPage.tsx", "src/lib/selfbuild.ts",
+            "tests/ui/selfbuild.test.mjs", "tests/ui/improve.test.mjs", "src-tauri/src/code/proof.rs", "docs/blueprint/SELF-BUILD.md",
+            "docs/blueprint/AUTO.md", "docs/blueprint/BLUEPRINT.md", "keys/omnex.key", "src-tauri/.tauri/x", "android/upload.jks", "cert.pfx",
+        ] {
+            assert!(protected(f), "{f}");
+        }
+        for f in ["src/pages/ChatPage.tsx", "src-tauri/src/keyboard.rs", "docs/blueprint/IDEAS.md"] {
             assert!(!protected(f), "{f}");
         }
     }

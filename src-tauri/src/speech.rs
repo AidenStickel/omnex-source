@@ -110,12 +110,42 @@ pub(crate) async fn transcribe_local(db: &Db, wav: Vec<u8>, timeout_secs: u64) -
         return Err(AppError::Invalid(format!("The local speech server answered {}.", r.status())));
     }
     let v: Value = r.json().await.unwrap_or_default();
-    Ok(v["text"].as_str().unwrap_or("").trim().to_string())
+    Ok(clean_transcript(v["text"].as_str().unwrap_or("")))
+}
+
+/// N207: whisper writes noise and silence as tags ("[BLANK_AUDIO]", "(wind blowing)", "*coughs*", "[Music]").
+/// They are dropped, so a noisy recording with no words counts as nothing heard.
+pub fn clean_transcript(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut close: Option<char> = None;
+    for c in text.chars() {
+        match close {
+            Some(end) if c == end => close = None,
+            Some(_) => {}
+            None => match c {
+                '[' => close = Some(']'),
+                '(' => close = Some(')'),
+                '*' => close = Some('*'),
+                '♪' => {}
+                _ => out.push(c),
+            },
+        }
+    }
+    let joined = out.split_whitespace().collect::<Vec<_>>().join(" ");
+    if joined.chars().any(char::is_alphanumeric) { joined } else { String::new() }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn noise_tags_are_dropped_and_noise_alone_is_nothing() {
+        assert_eq!(clean_transcript(" [BLANK_AUDIO] "), "");
+        assert_eq!(clean_transcript("(wind blowing) [Music] ♪ *coughs* ..."), "");
+        assert_eq!(clean_transcript("[noise] What's the weather (static) today?"), "What's the weather today?");
+        assert_eq!(clean_transcript(" Hello there. "), "Hello there.");
+    }
 
     #[test]
     fn local_speech_server_must_be_on_this_computer() {

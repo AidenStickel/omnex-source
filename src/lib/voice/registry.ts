@@ -12,8 +12,10 @@ import type { Settings } from "../settings";
 import { pageLabel, siteUrl, tabUrl, webSearchUrl, type Step } from "./commands";
 import { calculate, convertUnits, formatDuration, parseDuration } from "./everyday";
 import { INSTALLS_OPEN_KEY, OPEN_PALETTE, VOICE_CHAT, type VoiceChatOp } from "./events";
+import { VOICE_UPDATE_COMMANDS } from "./learned";
 import type { Macro } from "./smart";
 import { bestMatch } from "./text";
+import { STUDIO_REQUEST_EVENT, STUDIO_REQUEST_KEY, studioRequest } from "./studioCommands";
 
 export interface RunCtx {
   page: string;
@@ -28,6 +30,8 @@ export interface RunCtx {
   sleep: () => void;
   showHelp: () => void;
   voice: (what: string, value?: string) => Promise<string>;
+  /** The voice library: open, use, next, previous, list, preview, favorite, unfavorite. */
+  library: (op: string, query?: string) => Promise<RunResult>;
   undo: () => Promise<string>;
   macros: { list: () => Macro[]; add: (st: Step) => string; rename: (phrase: string) => string; remove: (phrase: string) => string };
   timers: { start: (seconds: number, label: string, text?: string) => string; cancel: () => number; status: () => string };
@@ -276,6 +280,9 @@ const HANDLERS: Record<string, Handler> = {
   async voice_set(a, ctx) {
     return { say: await ctx.voice(str(a.what), str(a.value) || undefined) };
   },
+  async voice_library(a, ctx) {
+    return ctx.library(str(a.op), str(a.query) || undefined);
+  },
   async undo(_a, ctx) {
     return { say: await ctx.undo() };
   },
@@ -291,6 +298,15 @@ const HANDLERS: Record<string, Handler> = {
   async macro_list(_a, ctx) {
     const list = ctx.macros.list();
     return { say: list.length ? `Your custom commands: ${list.map((m) => m.phrase).join(", ")}.` : "You haven't taught me any custom commands yet. Say: when I say work mode, open VS Code and open Chrome." };
+  },
+  async voice_update_commands() {
+    window.dispatchEvent(new CustomEvent(VOICE_UPDATE_COMMANDS));
+    return { say: "Looking for new commands on this computer. The list opens in a moment." };
+  },
+  /** A command Omnex made for this computer: Rust checks it's an approved app or folder before opening. */
+  async open_target(a) {
+    const say = await invoke<string>("voice_learned_open", { target: str(a.target), editor: str(a.app) || null });
+    return { say };
   },
   async macro_delete(a, ctx) {
     return { say: ctx.macros.remove(str(a.phrase)) };
@@ -562,6 +578,17 @@ const HANDLERS: Record<string, Handler> = {
   async pc_raw(a) {
     const args = JSON.parse(str(a.args) || "{}") as Record<string, unknown>;
     return pc(str(a.kind), args, true);
+  },
+  // Voice Studio: the page picks the request up (now, or when it opens). "read" brings the last answer along.
+  async voice_studio(a, ctx) {
+    const req = studioRequest(a);
+    if (!req) return { say: "Opened Voice Studio." };
+    const text = req.op === "read" ? await lastAnswer() : "";
+    if (req.op === "read" && !text.trim()) return { say: "There's no answer to read yet." };
+    sessionStorage.setItem(STUDIO_REQUEST_KEY, JSON.stringify({ ...req, text, at: Date.now() }));
+    await toPage(ctx.page, "voice");
+    window.dispatchEvent(new CustomEvent(STUDIO_REQUEST_EVENT));
+    return { say: req.op === "read" ? "Reading it in Voice Studio." : req.op === "lines" ? `Writing ${req.count} lines for ${req.character || "your character"} in Voice Studio.` : "Done in Voice Studio." };
   },
 };
 

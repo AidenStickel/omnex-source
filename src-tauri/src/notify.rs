@@ -124,8 +124,10 @@ pub fn push_with(kind: &str, title: &str, body: &str, provider: Option<&str>, re
     };
     let n = db.notification_insert(kind, title, body, provider, reset_at).ok()?;
     // 5.6: phones get notices through the synced status snapshot (built-in
-    // Android notifications in Omnex Mobile); ntfy is no longer used.
+    // Android notifications in Omnex Mobile).
+    // N204: the snapshot is republished now and the phone gets a content-free wake-up (push.rs).
     let _ = app.emit(EVENT, &n);
+    crate::mobile::publish_status_soon(app);
     if desktop { crate::desktop::notify(app, title, body); }
     if kind == "usage_out" && setting_on(&db, "usage.popup") {
         // Bring Omnex forward so the "You're out of usage" popup is seen.

@@ -2,6 +2,9 @@
 // pages shows tabs at the top. Page ids stay the same, so every existing link
 // (NAVIGATE events, Ctrl+number, notifications) keeps working.
 import type { Page } from "../components/Sidebar";
+// N199: the seven places, a second menu layout behind the `navPlaces` setting. The functions below take
+// `places` (default false = the classic hubs), so callers that pass nothing behave as before.
+import { PLACES } from "./places.ts";
 
 export interface Hub {
   /** First page: what the sidebar opens and highlights. */
@@ -10,7 +13,8 @@ export interface Hub {
   icon: string;
   /** Shown only in Advanced mode. */
   advanced?: boolean;
-  tabs?: { id: Page; label: string; icon?: string }[];
+  /** N199: a tab with `advanced` shows in the menu only in Advanced mode (used by the seven places). */
+  tabs?: { id: Page; label: string; icon?: string; advanced?: boolean }[];
 }
 
 export const HUBS: Hub[] = [
@@ -60,7 +64,16 @@ export const HUBS: Hub[] = [
     ],
   },
   // 5.15 (N190): one button that keeps making your home AI and Omnex better until you press Stop.
-  { id: "improve", label: "Improve", icon: "↗" },
+  // N208: Build itself (Omnex Next) shares the hub: one toggle that improves a separate copy of Omnex nonstop.
+  {
+    id: "improve",
+    label: "Improve",
+    icon: "↗",
+    tabs: [
+      { id: "improve", label: "Improve", icon: "↗" },
+      { id: "selfbuild", label: "Build itself", icon: "⟲" },
+    ],
+  },
   {
     id: "usage",
     label: "Usage & Stats",
@@ -119,15 +132,17 @@ export const NEWS_HUB: Hub = {
 
 const ALL = [...HUBS, NEWS_HUB];
 
-/** The hub a page belongs to (Multi-AI lives inside AI Chat). */
-export function hubOf(page: Page): Hub | undefined {
+/** The hub a page belongs to (Multi-AI lives inside AI Chat). N199: with `places`, the place it lives in. */
+export function hubOf(page: Page, places = false): Hub | undefined {
+  if (places) return PLACES.find((p) => p.tabs.some((t) => t.id === page));
   if (page === "multi" || page === "images") return HUBS.find((h) => h.id === "chat");
   if (page === "github") return HUBS.find((h) => h.id === "accounts");
   return ALL.find((h) => h.id === page || h.tabs?.some((t) => t.id === page));
 }
 
-/** Sidebar entries for the current mode. */
-export function visibleHubs(advanced: boolean): Hub[] {
+/** Sidebar entries for the current mode. N199: with `places`, the seven places (always all seven). */
+export function visibleHubs(advanced: boolean, places = false): Hub[] {
+  if (places) return PLACES;
   return HUBS.filter((h) => advanced || !h.advanced);
 }
 
@@ -166,9 +181,12 @@ export function hiddenSet(hiddenRaw: string): Set<string> {
 }
 
 /** 5.12: every page the command palette can open, in this mode: hub pages and tabs, the AI Chat modes, What's New and Roadmap, and Developer tools. */
-export function palettePages(advanced: boolean, devMode: boolean): { id: Page; label: string }[] {
+export function palettePages(advanced: boolean, devMode: boolean, places = false): { id: Page; label: string }[] {
   const out: { id: Page; label: string }[] = [];
-  for (const h of [...visibleHubs(advanced), NEWS_HUB]) {
+  // N199: with seven places, Ctrl+K finds every page in either mode (Simple mode only folds the menu), named "Place: Page".
+  const classic = places ? [] : [...visibleHubs(advanced), NEWS_HUB];
+  if (places) for (const p of PLACES) for (const t of p.tabs) out.push({ id: t.id, label: t.label === p.label ? p.label : `${p.label}: ${t.label}` });
+  for (const h of classic) {
     for (const t of h.tabs ?? [{ id: h.id, label: h.label }]) out.push({ id: t.id, label: t.label === h.label ? h.label : `${h.label}: ${t.label}` });
     if (h.id === "chat") out.push({ id: "multi", label: "AI Chat: Multi-AI" }, { id: "images", label: "AI Chat: Images" });
   }

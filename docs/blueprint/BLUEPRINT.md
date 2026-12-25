@@ -1686,35 +1686,35 @@ Tick each box in the `.md` file when Done when is true.
 - [x] 8. **N181** Code with the home AI (S, WORKS TODAY by hand)
 - [ ] 9. **N182** Any coding agent (ACP) (L, SPEC)
 - [x] 10. **N183** Proof before done (M, STARTER in kit)
-- [ ] 11. **N184** Plan in the cloud, build at home (M, SPEC)
-- [ ] 12. **N185** Router that learns from results (M, SPEC)
+- [x] 11. **N184** Plan in the cloud, build at home (M, SPEC)
+- [x] 12. **N185** Router that learns from results (M, SPEC)
 - [x] 13. **N186** Library page (M, PATCH 0003)
 - [ ] 14. **N187** Your AI reads the library (M, SPEC)
-- [ ] 15. **N188** Learn button (M, PATCH 0004, first version)
+- [x] 15. **N188** Learn button (M, PATCH 0004, first version)
 - [ ] 16. **N189** Learn from my browsing (M, SPEC)
 
 **Release 5.15: Improve**
 
 - [ ] 17. **N190** Improve page (L, RULES in patch 0002)
 - [ ] 18. **N191** Improve: settings track (M, SPEC)
-- [ ] 19. **N192** Improve: knowledge track (M, SPEC)
-- [ ] 20. **N193** Improve: Omnex code track (L, SPEC)
-- [ ] 21. **N208** Build itself (Omnex Next) (L, IDEA FINDER in kit)
+- [x] 19. **N192** Improve: knowledge track (M, SPEC)
+- [x] 20. **N193** Improve: Omnex code track (L, SPEC)
+- [x] 21. **N208** Build itself (Omnex Next) (L, IDEA FINDER in kit)
 - [ ] 22. **N194** Improve: model training track (L, SPEC, LAST)
 
 **Release 6.0: Platform and intelligence (added items)**
 
-- [ ] 23. **N195** Search everything you own (M, SPEC)
-- [ ] 24. **N196** Skills manager 2 (M, SPEC)
+- [x] 23. **N195** Search everything you own (M, SPEC)
+- [x] 24. **N196** Skills manager 2 (M, SPEC)
 - [ ] 25. **N197** Setup wizard (M, SPEC)
-- [ ] 26. **N198** Tool kits and critics (M, SPEC)
+- [x] 26. **N198** Tool kits and critics (M, SPEC)
 
 **Release 6.1: Solid and simple**
 
-- [ ] 27. **N199** Seven places (L, SPEC)
+- [x] 27. **N199** Seven places (L, SPEC)
 - [ ] 28. **N200** Smaller files, safer contracts (L, SPEC)
-- [ ] 29. **N201** Checks on every change (S, SPEC)
-- [ ] 30. **N202** Speed budgets (S, SPEC)
+- [x] 29. **N201** Checks on every change (S, SPEC)
+- [x] 30. **N202** Speed budgets (S, SPEC)
 - [ ] 31. **N203** Trust pack (M, NEEDS OWNER)
 - [ ] 32. **N204** Phone you can trust (M, SPEC)
 
@@ -1722,7 +1722,7 @@ Tick each box in the `.md` file when Done when is true.
 
 - [ ] 33. **N205** Omnex as a tool for other AIs (M, SPEC)
 - [ ] 34. **N206** Home AI on every device (M, SPEC)
-- [ ] 35. **N207** Local eyes and voice (L, SPEC)
+- [x] 35. **N207** Local eyes and voice (L, SPEC)
 
 If time is short, build these nine: N174, N175, N176, N183, N186, N188, N190, N203 and N208.
 

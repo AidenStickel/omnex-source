@@ -4,7 +4,7 @@
 
 import { ElevenLabsAccount } from "./VoiceStudioPage";
 import { ConnectorsCard } from "../components/Connectors";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
   api,
@@ -28,6 +28,10 @@ import "../connections.css";
 import { ConnectionAccounts } from "../components/ConnectionAccounts";
 import { HomeEngineCard } from "../components/HomeEngineCard";
 import { GpuModeCard } from "../components/GpuModeCard";
+// N205: loaded on demand (start-up size budget).
+const OmnexToolServer = lazy(() => import("../components/OmnexToolServer"));
+// N206: the home AI's queue and per-device limits (loaded on demand).
+const HomeAiDevicesCard = lazy(() => import("../components/HomeAiDevicesCard"));
 
 export type Tone = "ok" | "warn" | "bad" | "muted";
 type Tab = "all" | "subs" | "local" | "cloud" | "other";
@@ -893,6 +897,8 @@ export function ConnectionsPage() {
       <div className="conn-eleven"><ElevenLabsAccount compact /></div>
       {/* 5.8 (N104): connectors (MCP servers) for Claude Code and Codex on every account. */}
       <ConnectorsCard />
+      {/* N205: Omnex as a tool for other AIs (MCP server on this PC). */}
+      <Suspense fallback={null}><OmnexToolServer /></Suspense>
       <p className="muted conn-intro">
         The provider key controls below edit the Default connection; named accounts are managed above. API keys are stored in the OS credential store; Omnex keeps only a reference and never shows a stored key again. A
         ChatGPT Plus or Claude Pro subscription does not include API access: keys come from platform.openai.com and
@@ -922,6 +928,8 @@ export function ConnectionsPage() {
       {show("local") && <HomeEngineCard />}
       {/* N176: Code, Images or Game: who gets the graphics card. */}
       {show("local") && <GpuModeCard />}
+      {/* N206: phones and laptops use the home AI through Omnex. */}
+      {show("local") && <Suspense fallback={null}><HomeAiDevicesCard /></Suspense>}
       {show("local") && local.length > 0 && (
         <GroupCard title="Local models" hint="stay on this PC" active={live(local)} total={local.length}>
           {providerRows(local)}

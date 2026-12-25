@@ -1,7 +1,7 @@
 // Workspaces (4.2): project profiles, memory, snapshots, export/restore and
 // conversation import.
 
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ModelPicker } from "../components/ModelPicker";
 import {
@@ -21,7 +21,9 @@ import { useSettings } from "../lib/settings";
 import { MemoryPanel } from "../components/MemoryPanel";
 import { KnowledgePanel } from "../components/KnowledgePanel";
 
-type Tab = "profile" | "memory" | "knowledge" | "snapshots" | "import";
+type Tab = "profile" | "memory" | "knowledge" | "kit" | "snapshots" | "import";
+// N198: the tool kit tab loads only when opened.
+const KitPanel = lazy(() => import("../components/KitPanel"));
 const GLOBAL = "__global__";
 
 export const KIND_LABELS: Record<MemoryKind, string> = {
@@ -385,6 +387,7 @@ export function ProjectsPage({ onOpenChat }: { onOpenChat: () => void }) {
                   ["profile", "Profile"],
                   ["memory", "Memory"],
                   ["knowledge", "Knowledge"],
+                  ["kit", "Tool kit"],
                   ["snapshots", "Snapshots & export"],
                   ["import", "Import"],
                 ] as [Tab, string][]
@@ -397,6 +400,7 @@ export function ProjectsPage({ onOpenChat }: { onOpenChat: () => void }) {
             {tab === "profile" && <ProfileTab p={p} onSaved={() => load()} />}
             {tab === "memory" && <MemoryPanel projectId={p.id} onChanged={load} />}
             {tab === "knowledge" && <KnowledgePanel project={p} />}
+            {tab === "kit" && <Suspense fallback={<p className="muted">Loading…</p>}><KitPanel projectId={p.id} /></Suspense>}
             {tab === "snapshots" && <SnapshotsTab p={p} />}
             {tab === "import" && <ImportTab p={p} />}
           </section>

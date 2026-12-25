@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'live_link.dart';
 import 'omnex_api.dart';
 import 'updates.dart';
+import 'wake.dart';
 import 'phone_notify.dart';
 
 enum LinkMode { auto, live, server }
@@ -25,7 +26,9 @@ class ChatUpdate {
   final String text;
   final bool done;
   final String? error;
-  ChatUpdate(this.conversationId, this.text, {this.done = false, this.error});
+  /// N206: waiting for the home AI ("2 ahead of you, about 1 min"); null once the answer starts.
+  final String? wait;
+  ChatUpdate(this.conversationId, this.text, {this.done = false, this.error, this.wait});
 }
 
 class ModelGroup {
@@ -76,7 +79,9 @@ class Hub extends ChangeNotifier {
 
   Hub({OmnexApi? api, LiveLink Function(LiveHost host)? newLink})
       : api = api ?? OmnexApi(),
-        _newLink = newLink ?? ((h) => LiveLink(h, () async => Supabase.instance.client.auth.currentSession?.accessToken));
+        _newLink = newLink ??
+            ((h) => LiveLink(h, () async => Supabase.instance.client.auth.currentSession?.accessToken,
+                device: () async => (await SharedPreferences.getInstance()).getString('device.id')));
 
   String? get effectiveTheme => themeOverride ?? theme;
 
@@ -383,8 +388,10 @@ class Hub extends ChangeNotifier {
     final l = _live;
     if (live && l != null) {
       String? conv = conversationId;
+      String? answerId;
       final buf = StringBuffer();
       var viaRelay = false;
+      Object? lost;
       try {
         await for (final e in l.chat({
           'conversationId': conversationId,
@@ -400,8 +407,12 @@ class Hub extends ChangeNotifier {
         })) {
           final d = e['data'];
           switch (e['event']) {
+            case 'queue':
+              // N206: the home AI is answering someone else first.
+              yield ChatUpdate(conv, '', wait: queueLine(d is Map<String, dynamic> ? d : null));
             case 'conversation':
               conv = d['conversationId'] as String?;
+              answerId = d['messageId'] as String?;
               _stream = d['streamId'] as String?;
               yield ChatUpdate(conv, '');
             case 'delta':
@@ -421,7 +432,27 @@ class Hub extends ChangeNotifier {
       } catch (e) {
         _stream = null;
         _dropLive(e);
-        rethrow;
+        // N206: lost mid-answer (mobile data dropped): the PC keeps answering and saves it in the chat.
+        if (!canRecover(conv, answerId, e)) rethrow;
+        lost = e;
+      }
+      if (lost != null) {
+        yield ChatUpdate(conv, buf.toString(), wait: 'Connection lost. Your PC keeps answering; fetching it from the chat…');
+        final end = DateTime.now().add(const Duration(minutes: 10));
+        while (DateTime.now().isBefore(end)) {
+          await Future.delayed(relayPoll);
+          try {
+            final m = (await messages(conv!)).where((x) => x['id'] == answerId).firstOrNull;
+            final status = m?['status'] as String?;
+            if (m == null || status == 'streaming' || status == 'pending') continue;
+            yield ChatUpdate(conv, (m['content'] ?? '') as String, done: true, error: status == 'error' ? (m['error'] as String? ?? 'The AI returned an error.') : null);
+            return;
+          } catch (_) {
+            // Still offline: try again.
+          }
+        }
+        yield ChatUpdate(conv, buf.toString(), done: true, error: 'No connection yet. The answer will be in this chat once your phone reconnects.');
+        return;
       }
       if (!viaRelay) {
         yield ChatUpdate(conv, buf.toString(), done: true);
@@ -434,6 +465,8 @@ class Hub extends ChangeNotifier {
           'privacy': privacy,
           'web': web,
           'phone': ?phone,
+          // N206: per-device limits for the home AI.
+          'device': ?await _deviceId(),
           // Through the sync server one photo travels in the request (keep it small).
           if (images.isNotEmpty) 'image': {'name': images.first.name, 'data': images.first.data},
         });
@@ -463,6 +496,15 @@ class Hub extends ChangeNotifier {
       if (done) return;
     }
     yield ChatUpdate(conv, '', done: true, error: 'No reply yet. It will appear in this chat once your PC syncs.');
+  }
+
+  /// N206: this phone's id for the home AI's per-device limits; never blocks a send.
+  Future<String?> _deviceId() async {
+    try {
+      return await api.deviceId();
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> cancelChat() async {

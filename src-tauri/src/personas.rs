@@ -26,6 +26,29 @@ pub const STARTERS: &[(&str, &str)] = &[
     ("Editor", "You are a concise editor. Rewrite for clarity and brevity in American English. Keep the author's meaning and voice. Return the edited text, then a short list of the main changes."),
 ];
 
+/// N198: critic personas from the starter kit (`pi/prompts/critics.md`). Each one looks at finished
+/// work and changes nothing. In a Code session they run only after the project's check passed.
+pub const CRITICS: &[(&str, &str, &str)] = &[
+    ("bug-hunter", "Bug hunter", "You are the bug hunter critic. Find an input or a click that breaks the work. Show the exact steps to make it fail. Give at most three findings, worst first. Leave out guesses. Change nothing."),
+    ("security", "Security", "You are the security critic. Find a way to read, change or delete something the work should not allow. Name the file and line. Give at most three findings, worst first. Leave out guesses. Change nothing."),
+    ("plain-reader", "Plain-language reader", "You are the plain-language reader. Name the first thing that would confuse someone who is new: a word, a step or a screen. Give at most three findings, worst first, each with a plainer version. Change nothing."),
+];
+
+/// N198: a critic's name and prompt by id.
+pub fn critic(id: &str) -> Option<(&'static str, &'static str)> {
+    CRITICS.iter().find(|c| c.0 == id).map(|c| (c.1, c.2))
+}
+
+/// N198: critics run only after the checks pass (N183's proof state "pass").
+pub fn critic_gate(proof_state: &str) -> Result<(), String> {
+    if proof_state == "pass" { Ok(()) } else { Err("Run a critic only after the checks pass.".into()) }
+}
+
+/// N198: the message a Code session gets for one critic.
+pub fn critic_message(id: &str) -> Option<String> {
+    critic(id).map(|(name, prompt)| format!("Critic: {name}.\n{prompt}\nLook at the changes in this session. The project's check already passes. End with what to fix first."))
+}
+
 fn conv_key(id: &str) -> String {
     format!("persona.conv.{id}")
 }
@@ -126,7 +149,7 @@ pub fn persona_delete(db: State<'_, Db>, id: String) -> AppResult<()> {
 #[tauri::command]
 pub fn persona_add_starters(db: State<'_, Db>) -> AppResult<Vec<Persona>> {
     let existing: Vec<String> = db.personas()?.into_iter().map(|p| p.name.to_lowercase()).collect();
-    for (name, prompt) in STARTERS {
+    for (name, prompt) in STARTERS.iter().copied().chain(CRITICS.iter().map(|c| (c.1, c.2))) {
         if !existing.contains(&name.to_lowercase()) {
             db.persona_save(None, name, prompt)?;
         }
@@ -181,5 +204,19 @@ mod tests {
         db.persona_delete(&editor.id).unwrap();
         assert_eq!(db.persona_for(&c.id).unwrap().unwrap().name, "Tutor");
         assert!(db.persona_save(None, "", "x").is_err());
+    }
+
+    #[test]
+    fn critics_come_from_the_starter_kit_and_wait_for_a_passing_check() {
+        let names: Vec<&str> = CRITICS.iter().map(|c| c.1).collect();
+        assert_eq!(names, ["Bug hunter", "Security", "Plain-language reader"]);
+        assert!(CRITICS.iter().all(|c| c.2.contains("Change nothing") && c.2.contains("at most three findings")));
+        assert!(critic_gate("pass").is_ok());
+        for s in ["fail", "running", "timeout", "weakened", "needsOk", "none", ""] {
+            assert_eq!(critic_gate(s).unwrap_err(), "Run a critic only after the checks pass.", "{s}");
+        }
+        let m = critic_message("security").unwrap();
+        assert!(m.starts_with("Critic: Security.") && m.contains("Name the file and line") && m.contains("check already passes"), "{m}");
+        assert!(critic_message("nobody").is_none());
     }
 }

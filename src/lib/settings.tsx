@@ -46,6 +46,8 @@ export interface Settings {
   codeParts: string;
   /** 5.11: the Server page look (1–5; default 1 Tabbed Console). Syncs. */
   serverLook: number;
+  /** N199: the menu groups every page into seven places. Off by default for one release (both menus run). Syncs. */
+  navPlaces: boolean;
 }
 
 const DEFAULTS: Settings = {
@@ -75,6 +77,7 @@ const DEFAULTS: Settings = {
   menuStyle: 10,
   codeParts: "",
   serverLook: 1,
+  navPlaces: false,
 };
 
 // Settings field -> database key.
@@ -104,6 +107,7 @@ const KEYS: Record<keyof Settings, string> = {
   menuStyle: "ui.menuStyle",
   codeParts: "ui.codeParts",
   serverLook: "ui.serverLook",
+  navPlaces: "ui.navPlaces",
 };
 
 function decode(raw: Record<string, string>): Settings {

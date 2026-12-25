@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { Intro } from "./components/Intro";
 import { UpdateDialog } from "./components/UpdateDialog";
@@ -8,16 +8,9 @@ import { useSettings } from "./lib/settings";
 import { center, NAVIGATE, requestOpenConversation } from "./lib/api";
 import { useUpdater } from "./lib/useUpdater";
 import { ChatPage } from "./pages/ChatPage";
-import { CodePage } from "./pages/CodePage";
-import { BrowserPage } from "./pages/BrowserPage";
 import { refreshEverything, REFRESH_DONE } from "./components/RefreshButton";
 import "./browser.css";
-import { ConnectionsPage } from "./pages/ConnectionsPage";
-import { DeveloperPage } from "./pages/DeveloperPage";
 import { OverviewPage } from "./pages/OverviewPage";
-import { AnalyticsPage } from "./pages/AnalyticsPage";
-import { LocalModelsPage } from "./pages/LocalModelsPage";
-import { AccountsPage } from "./pages/AccountsPage";
 import "./integrations.css";
 import "./studio.css";
 import "./v55.css";
@@ -25,47 +18,28 @@ import "./redesign.css";
 import "./carbon.css";
 import "./chat58.css";
 import "./voice.css";
-import { StudioPage } from "./pages/StudioPage";
-import { InstallsPage } from "./pages/InstallsPage";
 import { BANNER_PAGES, PageBanner } from "./components/PageBanner";
 import { FeedbackDialog, OPEN_FEEDBACK } from "./components/FeedbackDialog";
-import { AiModelsPage } from "./pages/AiModelsPage";
-import { LibraryPage } from "./pages/LibraryPage";
-import { ImprovePage } from "./pages/ImprovePage";
-import { SkillsStore } from "./components/SkillsStore";
-import { AutomationPage } from "./pages/AutomationPage";
-import { MultiAIPage } from "./pages/MultiAIPage";
-import { ProjectsPage } from "./pages/ProjectsPage";
-import { SettingsPage } from "./pages/SettingsPage";
-import { StoragePage } from "./pages/StoragePage";
-import { WhatsNewPage } from "./pages/WhatsNewPage";
+import { selfCheckTour, tourPages } from "./lib/selfbuild";
 import { LoginPage } from "./pages/LoginPage";
-import { UsagePage } from "./pages/UsagePage";
-import { AiStatusPage } from "./pages/AiStatusPage";
+// Loaded at start anyway: Chat and the menu use parts of these pages, so they stay plain imports.
+import { BrowserPage } from "./pages/BrowserPage";
+import { ConnectionsPage } from "./pages/ConnectionsPage";
+import { AccountsPage } from "./pages/AccountsPage";
 import { HistoryPage } from "./pages/HistoryPage";
-import { ReportPage } from "./pages/ReportPage";
-import { SchedulesPage } from "./pages/SchedulesPage";
-import { PdfReaderPage } from "./pages/PdfReaderPage";
 import { ChatGptPage } from "./pages/ChatGptPage";
-import { SlackPage } from "./pages/SlackPage";
-import { InboxPage } from "./pages/InboxPage";
 import { VoiceStudioPage } from "./pages/VoiceStudioPage";
-import { TestCopyBanner } from "./components/VersionSwitcher";
-import { RoadmapPage } from "./pages/RoadmapPage";
 import { ProfilePage } from "./pages/ProfilePage";
-import { ServerPage } from "./pages/ServerPage";
-import { WorkflowsPage } from "./pages/WorkflowsPage";
-import { DocumentsPage } from "./pages/DocumentsPage";
-import { NotesPage } from "./pages/NotesPage";
+import { TestCopyBanner } from "./components/VersionSwitcher";
 import { ResumeCard, SessionKeeper } from "./components/PickUp";
 import { SyncWatchdog } from "./components/SyncWatchdog";
 import { SupportNudge } from "./components/Support";
 import { RotationWatcher } from "./components/Rotation";
 import { CommandPalette } from "./components/CommandPalette";
 import { VoiceControl } from "./components/VoiceControl";
-import { ImagesPage } from "./pages/ImagesPage";
+import { VoiceCommandsReviewHost } from "./components/VoiceCommandsReview";
 import { FleetPrompt } from "./components/FleetPrompt";
-import { hubOf } from "./lib/hubs";
+import { HUBS, hubOf } from "./lib/hubs";
 import { OPEN_TOUR, OPEN_WHATS_NEW_TOUR, Tour } from "./components/Tour";
 import { WHATS_NEW_TOUR } from "./lib/tour";
 import { NotificationCenter } from "./components/NotificationCenter";
@@ -75,6 +49,60 @@ import { listen } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { account, SYNC_CHANGED, type AuthStatus } from "./lib/account";
 import { OPEN_SWITCHER, TOGGLE_SIDE_PANEL } from "./lib/shellEvents";
+import { pageTimer } from "./lib/speed";
+
+// N202: pages load only when opened (one small file each) and then stay loaded. Chat, Overview and sign-in
+// draw at start. A few seconds after start the rest load one at a time while the window is idle, so a page
+// change rarely waits for its file. scripts/speed-budgets.mjs fails the build when the start-up files grow.
+const PRELOAD: (() => Promise<unknown>)[] = [];
+function onOpen<M extends Record<K, ComponentType<any>>, K extends keyof M>(load: () => Promise<M>, name: K) {
+  PRELOAD.push(load);
+  return lazy(() => load().then((m) => ({ default: m[name] })));
+}
+const CodePage = onOpen(() => import("./pages/CodePage"), "CodePage");
+const DeveloperPage = onOpen(() => import("./pages/DeveloperPage"), "DeveloperPage");
+const AnalyticsPage = onOpen(() => import("./pages/AnalyticsPage"), "AnalyticsPage");
+const LocalModelsPage = onOpen(() => import("./pages/LocalModelsPage"), "LocalModelsPage");
+const StudioPage = onOpen(() => import("./pages/StudioPage"), "StudioPage");
+const InstallsPage = onOpen(() => import("./pages/InstallsPage"), "InstallsPage");
+const AiModelsPage = onOpen(() => import("./pages/AiModelsPage"), "AiModelsPage");
+const LibraryPage = onOpen(() => import("./pages/LibraryPage"), "LibraryPage");
+const ImprovePage = onOpen(() => import("./pages/ImprovePage"), "ImprovePage");
+const SelfBuildPage = onOpen(() => import("./pages/SelfBuildPage"), "SelfBuildPage");
+const SkillsStore = onOpen(() => import("./components/SkillsStore"), "SkillsStore");
+const AutomationPage = onOpen(() => import("./pages/AutomationPage"), "AutomationPage");
+const MultiAIPage = onOpen(() => import("./pages/MultiAIPage"), "MultiAIPage");
+const ProjectsPage = onOpen(() => import("./pages/ProjectsPage"), "ProjectsPage");
+const SettingsPage = onOpen(() => import("./pages/SettingsPage"), "SettingsPage");
+const StoragePage = onOpen(() => import("./pages/StoragePage"), "StoragePage");
+const WhatsNewPage = onOpen(() => import("./pages/WhatsNewPage"), "WhatsNewPage");
+const UsagePage = onOpen(() => import("./pages/UsagePage"), "UsagePage");
+const AiStatusPage = onOpen(() => import("./pages/AiStatusPage"), "AiStatusPage");
+const ReportPage = onOpen(() => import("./pages/ReportPage"), "ReportPage");
+const SchedulesPage = onOpen(() => import("./pages/SchedulesPage"), "SchedulesPage");
+const PdfReaderPage = onOpen(() => import("./pages/PdfReaderPage"), "PdfReaderPage");
+const SlackPage = onOpen(() => import("./pages/SlackPage"), "SlackPage");
+const InboxPage = onOpen(() => import("./pages/InboxPage"), "InboxPage");
+const RoadmapPage = onOpen(() => import("./pages/RoadmapPage"), "RoadmapPage");
+const ServerPage = onOpen(() => import("./pages/ServerPage"), "ServerPage");
+const WorkflowsPage = onOpen(() => import("./pages/WorkflowsPage"), "WorkflowsPage");
+const DocumentsPage = onOpen(() => import("./pages/DocumentsPage"), "DocumentsPage");
+const NotesPage = onOpen(() => import("./pages/NotesPage"), "NotesPage");
+const ImagesPage = onOpen(() => import("./pages/ImagesPage"), "ImagesPage");
+
+/** Shown for the moment a page's file loads (usually never: the files load in the background after start). */
+function PageLoading() {
+  return <div className="page" aria-busy="true" />;
+}
+
+function preloadPages() {
+  let i = 0;
+  const idle = (f: () => void) => (typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(f, { timeout: 2000 }) : window.setTimeout(f, 50));
+  const next = () => {
+    if (i < PRELOAD.length) void PRELOAD[i++]().catch(() => {}).finally(() => idle(next));
+  };
+  idle(next);
+}
 
 const SECONDARY = new URLSearchParams(window.location.search).get("window") === "secondary";
 
@@ -93,11 +121,57 @@ export default function App() {
     return () => { window.removeEventListener(REFRESH_DONE, done); window.removeEventListener("keydown", key); };
   }, []);
   const { settings, loaded, set } = useSettings();
-  const [page, setPage] = useState<Page>(SECONDARY ? "chat" : "overview");
+  const [page, setPageNow] = useState<Page>(SECONDARY ? "chat" : "overview");
+  // N202: every page change is timed from the click to the next drawn frame (Settings → About, budget 100 ms).
+  const timer = useRef(pageTimer());
+  const setPage = useCallback((p: Page) => {
+    timer.current.start(p);
+    setPageNow(p);
+  }, []);
+  useEffect(() => {
+    if (SECONDARY) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        const ms = timer.current.done(page);
+        if (ms !== null) void invoke("perf_page", { page, ms }).catch(() => {});
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [page]);
+  // N202: the other pages load in the background a few seconds after start.
+  useEffect(() => {
+    const t = window.setTimeout(preloadPages, 4000);
+    return () => window.clearTimeout(t);
+  }, []);
   // 5.6.11 hid Messages; 5.7 (N74) sends any old link to it to the Inbox.
   useEffect(() => { if (page === "messages") setPage("inbox"); }, [page]);
   // 5.15 (N190): Improve runs until you press Stop, so it picks up again when Omnex opens.
   useEffect(() => { if (!SECONDARY) void invoke("improve_resume").catch(() => {}); }, []);
+  // N208: Build itself stays on until you turn it off, so it picks up again when Omnex opens.
+  useEffect(() => { if (!SECONDARY) void invoke("selfbuild_resume").catch(() => {}); }, []);
+  // N208: page names only (never what you typed), for Build itself's idea rounds.
+  useEffect(() => { if (!SECONDARY) void invoke("selfbuild_page_open", { page }).catch(() => {}); }, [page]);
+  // N208: a Next copy started for a page check opens every page once and reports errors (only with its own data).
+  useEffect(() => {
+    if (SECONDARY) return;
+    void invoke<string | null>("selfcheck_info").then(async (dir) => {
+      if (!dir) return;
+      const seen: string[] = [];
+      const onErr = (e: ErrorEvent) => seen.push(String(e.message || e.error));
+      const onRej = (e: PromiseRejectionEvent) => seen.push(String(e.reason));
+      window.addEventListener("error", onErr);
+      window.addEventListener("unhandledrejection", onRej);
+      await invoke("selfcheck_ready");
+      await selfCheckTour({
+        pages: tourPages(HUBS),
+        go: (p) => setPage(p as Page),
+        wait: (ms) => new Promise((r) => setTimeout(r, ms)),
+        takeErrors: () => seen.splice(0, seen.length),
+        report: (p, errors) => invoke("selfcheck_page", { page: p, errors }),
+      });
+      await invoke("selfcheck_done");
+    }).catch(() => {});
+  }, []);
   // 5.9: time tracking. One active minute is counted when you used Omnex in the last minute.
   const timePage = useRef(page);
   timePage.current = page;
@@ -131,7 +205,12 @@ export default function App() {
   // 5.9: the tray popover and wallboard can open a page here.
   useEffect(() => {
     const un = listen<string>("omnex://navigate", (e) => setPage(e.payload as Page));
-    return () => void un.then((f) => f());
+    // N205: a note link from another AI (mcp_server.rs) opens that note on the Notes page.
+    const note = listen<string>("omnex://open-note", (e) => {
+      sessionStorage.setItem("omnex.openNote", e.payload);
+      window.dispatchEvent(new CustomEvent("omnex:open-note"));
+    });
+    return () => { void un.then((f) => f()); void note.then((f) => f()); };
   }, []);
   // 5.9: the command palette can turn offline mode on or off.
   const offlineRef = useRef(settings.offlineEnabled);
@@ -256,6 +335,9 @@ export default function App() {
   advancedRef.current = settings.advancedMode;
   const menuRef = useRef({ order: settings.menuOrder, hidden: settings.menuHidden });
   menuRef.current = { order: settings.menuOrder, hidden: settings.menuHidden };
+  // N199: with seven places on, Ctrl+1..7 open the places.
+  const placesRef = useRef(settings.navPlaces);
+  placesRef.current = settings.navPlaces;
   // Ctrl+1..9 jumps to the first nine sections in sidebar order; Ctrl+Shift+A toggles Advanced mode.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -277,7 +359,7 @@ export default function App() {
       }
       if (!e.ctrlKey || e.altKey || e.shiftKey) return;
       const n = Number(e.key);
-      const items = allNav(false, advancedRef.current, menuRef.current);
+      const items = allNav(false, advancedRef.current, menuRef.current, placesRef.current);
       if (n >= 1 && n <= items.length) {
         e.preventDefault();
         setPage(items[n - 1].id);
@@ -382,9 +464,11 @@ export default function App() {
   const railNow = menuCollapsed;
   // 5.10 (N156): Chat and Code carry their own side panel with one big Menu button, so the main menu steps aside.
   const ownPanel = !SECONDARY && (page === "chat" || page === "code") && (layout === "sidebar" || layout === "rail");
+  // N199: Settings → General → "Seven places" (both menus run for one release; classic is the default).
+  const placesOn = settings.navPlaces;
   const navProps: NavProps = {
-    // 5.5: the nav highlights the hub a page belongs to (Multi-AI is inside AI Chat).
-    page: hubOf(page)?.id ?? page,
+    // 5.5: the nav highlights the hub a page belongs to (Multi-AI is inside AI Chat). N199: the seven places get the page itself.
+    page: placesOn ? page : hubOf(page)?.id ?? page,
     onNavigate: setPage,
     devMode: settings.devMode,
     hasUnreadNews: unreadNews,
@@ -395,7 +479,9 @@ export default function App() {
     advanced: settings.advancedMode,
     onToggleAdvanced: () => void set("advancedMode", !settings.advancedMode),
   };
-  const hub = hubOf(page);
+  const hub = hubOf(page, placesOn);
+  // N199: a place's Advanced-only page (Developer) shows as a tab in Advanced mode, or while it is open.
+  const hubTabs = hub?.tabs?.filter((t) => !t.advanced || settings.advancedMode || t.id === page);
   const showTour = !SECONDARY && !showIntro && !showLogin && (tour || !settings.tutorialDone);
 
   const replayIntro = () => {
@@ -472,9 +558,10 @@ export default function App() {
           <UpdateDialog u={updater} currentVersion={version} />
           {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
           {!SECONDARY && testCopy === false && <FleetPrompt updater={updater} version={version} />}
-          {hub?.tabs && (
+          {/* N199: Chat and Code keep their own panel (its Menu button lists every page), so no tabs above them. */}
+          {hub && hubTabs && !ownPanel && !SECONDARY && (
             <div className="seg hub-tabs" role="tablist" aria-label={hub.label}>
-              {hub.tabs.map((t) => (
+              {hubTabs.map((t) => (
                 <button key={t.id} role="tab" aria-selected={page === t.id} className={page === t.id ? "on" : ""} onClick={() => setPage(t.id)}>
                   {t.icon && <span aria-hidden>{t.icon} </span>}
                   {t.label}
@@ -489,7 +576,8 @@ export default function App() {
           </Fragment>
           {/* Chat stays mounted so streams and split panes survive navigation. */}
           <div hidden={page !== "chat" && page !== "multi" && page !== "images"} className="chat-host chat-hub">
-            {!SECONDARY && !(["chat"] as Page[]).includes(page) && (
+            {/* N199: with seven places, the Chat place's tabs above already switch Chat, Multi-AI and Images. */}
+            {!SECONDARY && !placesOn && !(["chat"] as Page[]).includes(page) && (
               <div className="seg hub-bar" role="tablist" aria-label="Chat mode">
                 <button role="tab" aria-selected={page === "chat"} className={page === "chat" ? "on" : ""} onClick={() => setPage("chat")}>✦ Chat</button>
                 <button role="tab" aria-selected={page === "multi"} className={page === "multi" ? "on" : ""} onClick={() => setPage("multi")}>⁂ Multi-AI</button>
@@ -500,6 +588,7 @@ export default function App() {
             <div className="hub-body chat-body" hidden={page !== "chat"}>
               <ChatPage secondaryWindow={SECONDARY} layout={layout} />
             </div>
+            <Suspense fallback={<PageLoading />}>
             {page === "multi" && (
               <div className="hub-body hub-scroll">
                 <MultiAIPage />
@@ -510,12 +599,16 @@ export default function App() {
                 <ImagesPage />
               </div>
             )}
+            </Suspense>
           </div>
+          <Suspense fallback={<PageLoading />}>
           {codeSeen && (
             <div hidden={page !== "code"} className="code-host">
               <CodePage />
             </div>
           )}
+          </Suspense>
+          <Suspense fallback={<PageLoading />}>
           <Fragment key={"pages" + refreshKey}>
           {page === "browser" && (
             <div className="hub-body hub-scroll">
@@ -531,6 +624,7 @@ export default function App() {
           {page === "aimodels" && <AiModelsPage />}
           {page === "library" && <LibraryPage />}
           {page === "improve" && <ImprovePage />}
+          {page === "selfbuild" && <SelfBuildPage />}
           {page === "skills" && <div className="page installs-page"><SkillsStore /></div>}
           {page === "connections" && <ConnectionsPage />}
           {page === "analytics" && <AnalyticsPage />}
@@ -556,15 +650,23 @@ export default function App() {
             <DeveloperPage updater={updater} onReplayIntro={replayIntro} />
           )}
           </Fragment>
+          </Suspense>
+          <Suspense fallback={<PageLoading />}>
           {studioSeen && <div hidden={page !== "studio"} className="keep-host"><StudioPage /></div>}
+          </Suspense>
+          <Suspense fallback={<PageLoading />}>
           {pdfSeen && <div hidden={page !== "pdf"} className="keep-host"><PdfReaderPage /></div>}
+          </Suspense>
+          <Suspense fallback={<PageLoading />}>
           {page === "documents" && <DocumentsPage />}
           {page === "notes" && <NotesPage />}
+          </Suspense>
           {mini && <button className="btn btn-sm mini-exit" onClick={() => window.dispatchEvent(new CustomEvent("omnex:mini-mode"))} title="Back to the full window">⤢ Full window</button>}
         </main>
       </div>
       {/* Voice control: outside the page content, so "read this page" never reads its own panel. */}
       {!SECONDARY && !showIntro && !showLogin && <VoiceControl page={page} />}
+      {!SECONDARY && <VoiceCommandsReviewHost />}
     </>
   );
 }

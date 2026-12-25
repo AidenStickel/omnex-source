@@ -7,6 +7,9 @@
 //! Claude Code gets `--disallowedTools Skill(<name>)` and `mcp__<name>`; Codex gets
 //! `-c skills.config=[{name='<name>',enabled=false}]` and `-c mcp_servers.<name>.enabled=false`.
 //! All of it is files and launch flags, so it spends no AI tokens.
+//!
+//! N196: a project has at most 3 skills on (its own skills and the skills for every project, each name
+//! once). Its own skills can be turned off like the others. Turning skills off is always allowed.
 
 use std::path::{Path, PathBuf};
 
@@ -185,10 +188,39 @@ fn copy_tree(src: &Path, dest: &Path) -> AppResult<()> {
     walk(src, dest, 0, &mut files, &mut bytes)
 }
 
+/// N196: how many skills load in a project's sessions: its own and the ones for every project, each
+/// name once, without the ones turned off.
+pub fn active_count(user: &[String], project: &[String], off: &[String]) -> usize {
+    let mut on: Vec<&String> = user.iter().chain(project).filter(|n| !off.contains(n)).collect();
+    on.sort();
+    on.dedup();
+    on.len()
+}
+
+/// Names of the skills for every project and of the environment's own skills.
+fn skill_names(env_id: &str) -> AppResult<(Vec<String>, Vec<String>)> {
+    let user = user_skills().into_iter().filter_map(|v| v["name"].as_str().map(str::to_string)).collect();
+    let project = list_skills(&skills_dir(env_id)?).into_iter().map(|s| s.0).collect();
+    Ok((user, project))
+}
+
+/// N196: refuses adding a skill to a project that already has 3 skills on.
+pub fn check_add(env_id: &str, name: &str) -> AppResult<()> {
+    let e = code()?.env(env_id)?;
+    let (user, mut project) = skill_names(env_id)?;
+    let before = active_count(&user, &project, &e.skills_off);
+    project.push(name.to_string());
+    match crate::skills::over_limit(before, active_count(&user, &project, &e.skills_off)) {
+        Some(m) => Err(invalid(m)),
+        None => Ok(()),
+    }
+}
+
 /// Copies a skill folder into an environment and returns the skill's name.
 fn add_from(env_id: &str, src: &Path) -> AppResult<String> {
     let (name, _) = read_skill(src).ok_or_else(|| invalid("That folder has no SKILL.md, so it isn't a skill."))?;
     let name = if valid_name(&name) { name } else { return Err(invalid("This skill's name can't be used. Use letters, numbers, - and _.")) };
+    check_add(env_id, &name)?;
     let dir = skills_dir(env_id)?;
     let tmp = dir.join(format!(".omnex-tmp-{name}"));
     let _ = std::fs::remove_dir_all(&tmp);
@@ -239,8 +271,10 @@ pub fn state(env_id: &str) -> AppResult<Value> {
             v
         })
         .collect();
-    let project: Vec<Value> = list_skills(&skills_dir(env_id)?).into_iter().map(|(n, d, _)| json!({"name": n, "description": d})).collect();
-    Ok(json!({"connectors": connectors, "skills": skills, "project": project, "folder": skills_dir(env_id)?.display().to_string()}))
+    let project: Vec<Value> = list_skills(&skills_dir(env_id)?).into_iter().map(|(n, d, _)| json!({"on": !e.skills_off.contains(&n), "name": n, "description": d})).collect();
+    let (user, own) = skill_names(env_id)?;
+    let active = active_count(&user, &own, &e.skills_off);
+    Ok(json!({"connectors": connectors, "skills": skills, "project": project, "folder": skills_dir(env_id)?.display().to_string(), "active": active, "limit": crate::skills::MAX_ACTIVE}))
 }
 
 /// Saves which skills and connectors are off for an environment.
@@ -252,10 +286,17 @@ pub fn set(env_id: &str, skills_off: Vec<String>, connectors_off: Vec<String>) -
         v.dedup();
         v
     };
+    let skills_off = clean(skills_off);
+    // N196: at most 3 skills on (turning skills off is always allowed).
+    let (user, own) = skill_names(env_id)?;
+    let before = active_count(&user, &own, &c.env(env_id)?.skills_off);
+    if let Some(m) = crate::skills::over_limit(before, active_count(&user, &own, &skills_off)) {
+        return Err(invalid(m));
+    }
     {
         let mut st = c.state.lock().unwrap_or_else(|e| e.into_inner());
         let e = st.envs.iter_mut().find(|e| e.id == env_id).ok_or_else(|| invalid("Unknown environment."))?;
-        e.skills_off = clean(skills_off);
+        e.skills_off = skills_off;
         e.connectors_off = clean(connectors_off);
     }
     c.save();
@@ -324,6 +365,20 @@ mod tests {
         assert!(!valid_name("a b"));
         assert!(!valid_name("x'y"));
         assert!(!valid_name("a]b"));
+    }
+
+    #[test]
+    fn active_skills_count_each_name_once() {
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        assert_eq!(active_count(&s(&["pdf", "docx"]), &s(&["mine"]), &[]), 3);
+        assert_eq!(active_count(&s(&["pdf", "docx"]), &s(&["pdf"]), &[]), 2, "a copy in the project counts once");
+        assert_eq!(active_count(&s(&["pdf", "docx", "xlsx"]), &s(&["mine"]), &s(&["docx", "mine"])), 2, "turned off skills don't count");
+        // A project with 3 on can't turn on a fourth or add one; it can always turn one off.
+        let (user, project) = (s(&["a", "b", "c", "d"]), s(&[]));
+        let before = active_count(&user, &project, &s(&["d"]));
+        assert!(crate::skills::over_limit(before, active_count(&user, &project, &[])).is_some());
+        assert!(crate::skills::over_limit(before, active_count(&user, &s(&["e"]), &s(&["d"]))).is_some());
+        assert!(crate::skills::over_limit(before, active_count(&user, &project, &s(&["c", "d"]))).is_none());
     }
 
     #[test]

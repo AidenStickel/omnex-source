@@ -9,6 +9,7 @@ import { palettePages } from "../hubs.ts";
 import { matchCatalog } from "./catalog.ts";
 import { calculate, numberWordsToDigits } from "./everyday.ts";
 import { cleanTranscript, fitScore, normalize, similarity } from "./text.ts";
+import { describeStudio } from "./studioCommands.ts";
 
 export type ParamType = "text" | "page" | "theme" | "bool" | "direction" | "enum";
 export interface ParamDef {
@@ -53,6 +54,7 @@ export const POWER_OPS = ["lock", "sleep", "restart", "shutdown"];
 export const SETTINGS_PAGES = ["home", "display", "sound", "network", "bluetooth", "windowsupdate", "appsfeatures", "privacy", "notifications", "powersleep", "storagesense", "defaultapps"];
 export const APP_COMMANDS = ["fullscreen", "new_window", "quick_entry", "wallboard", "tutorial", "feedback", "toggle_menu", "check_updates", "send_files_to_phone", "natural_voice"];
 export const VOICE_SETTINGS = ["faster", "slower", "voice_female", "voice_male", "voice_british_female", "voice_british_male", "wake_phrase", "off"];
+export const VOICE_LIBRARY_OPS = ["open", "use", "next", "previous", "list", "preview", "favorite", "unfavorite"];
 
 type A = Omit<ActionDef, "group">;
 const group = (g: string, list: A[]): ActionDef[] => list.map((a) => ({ ...a, group: g }));
@@ -86,12 +88,16 @@ export const ACTIONS: ActionDef[] = [
     { id: "voice_sleep", describe: "Stop listening until the hotkey or mic button is used.", params: [], risk: "safe", examples: ["stop listening", "go to sleep"] },
     { id: "help", describe: "Show and say what voice control can do.", params: [], risk: "safe", examples: ["help", "what can I say"] },
     { id: "voice_set", describe: "Change the voice: faster, slower, female, male, British, wake phrase, or turn voice control off.", params: [choice("what", VOICE_SETTINGS, "which"), text("value", "new wake phrase", false)], risk: "safe", examples: ["speak faster", "use a british voice"] },
+    { id: "voice_library", describe: "The voice library: open it, switch to a voice by name or style, next or previous voice, list, preview or favorite a voice.", params: [choice("op", VOICE_LIBRARY_OPS, "what to do"), text("query", "voice name or style (empty = the current voice)", false)], risk: "safe", examples: ["open the voice library", "switch to the storyteller voice", "next voice", "list voices"] },
     { id: "undo", describe: "Undo the last thing voice control did, where possible.", params: [], risk: "safe", examples: ["undo that"] },
     { id: "repeat", describe: "Do the last command again.", params: [], risk: "safe", examples: ["do that again"] },
     { id: "macro_create", describe: "Teach a custom command: when you say a phrase, run several commands.", params: [text("phrase", "the phrase"), text("commands", "commands, separated by ;")], risk: "safe", examples: ["when I say work mode open vs code and open chrome"] },
     { id: "macro_rename", describe: "Rename the custom command you just made.", params: [text("phrase", "new phrase")], risk: "safe", examples: ["call it focus instead"] },
     { id: "macro_list", describe: "List your custom commands.", params: [], risk: "safe", examples: ["list my custom commands"] },
     { id: "macro_delete", describe: "Forget a custom command (asks first).", params: [text("phrase", "its phrase")], risk: "confirm", examples: ["forget the command work mode"] },
+    // Voice Studio (studioCommands.ts has the phrasings and the request the page reads).
+    { id: "voice_studio", describe: "Voice Studio: read the last answer in a voice, write lines for a character with the local AI, design a voice, voice the whole script, or export lines.", params: [choice("op", ["read", "lines", "design", "batch", "export"], "what to do"), text("voice", "voice name or style", false), text("count", "how many lines", false), text("character", "character name", false), text("about", "what the lines are about", false), text("description", "the new voice in words", false), text("target", "godot or folder", false)], risk: "safe", examples: ["read this in the storyteller voice", "make 5 lines for my shopkeeper"] },
+    { id: "voice_update_commands", describe: "Scan this computer's apps, projects and folders and suggest new voice commands to approve (free, local).", params: [], risk: "safe", examples: ["update voice commands"] },
   ]),
   ...group("Settings", [
     { id: "set_theme", describe: "Switch the look: dark (Carbon Pro) or light.", params: [{ name: "theme", type: "theme", required: true, describe: "dark or light" }], risk: "safe", examples: ["dark mode", "switch to light mode"] },
@@ -537,6 +543,8 @@ const MONEY = /\b(buy|purchase|pay|payment|checkout|check out|place order|order 
 const SECRET = /\b(password|passwd|pwd|passcode|pin code)\b|\b(?:\d[ -]?){12,18}\d\b/i;
 
 export function needsConfirm(st: Step): boolean {
+  // A command Omnex made for this computer (learned.ts): opens an approved app or folder, checked in Rust.
+  if (st.action === "open_target") return false;
   const def = BY_ID.get(st.action);
   if (!def) return true;
   if (def.risk === "confirm") return true;
@@ -573,6 +581,21 @@ const SETTINGS_LABEL: Record<string, string> = { home: "Home", windowsupdate: "W
 const APP_LABEL: Record<string, string> = { fullscreen: "Switch full screen", new_window: "Open a new Omnex window", quick_entry: "Open quick entry", wallboard: "Open the wallboard", tutorial: "Start the tutorial", feedback: "Open the feedback form", toggle_menu: "Hide or show the menu", check_updates: "Check for Omnex updates", send_files_to_phone: "Send files to your phone" };
 
 /** What Omnex will do, in plain words (shown in the voice panel and read out before a confirm). */
+function libraryLabel(op: string, q: string): string {
+  const which = q ? `the ${q} voice` : "this voice";
+  switch (op) {
+    case "open": return "Open the voice library";
+    case "use": return `Switch to ${which}`;
+    case "next": return "Switch to the next voice";
+    case "previous": return "Switch to the previous voice";
+    case "list": return "List the voices";
+    case "preview": return `Preview ${which}`;
+    case "favorite": return `Add ${which} to favorites`;
+    case "unfavorite": return `Remove ${which} from favorites`;
+    default: return "Voice library";
+  }
+}
+
 export function describeStep(st: Step): string {
   const a = st.args;
   const inBrowser = a.browser ? ` in ${cap(String(a.browser))}` : "";
@@ -591,12 +614,15 @@ export function describeStep(st: Step): string {
     case "voice_sleep": return "Stop listening";
     case "help": return "Show what you can say";
     case "voice_set": return a.what === "wake_phrase" ? `Change the wake phrase to ${qt(a.value)}` : `Voice: ${String(a.what).replace(/_/g, " ")}`;
+    case "voice_library": return libraryLabel(String(a.op), a.query ? String(a.query) : "");
     case "undo": return "Undo the last action";
     case "repeat": return "Do the last command again";
     case "macro_create": return `Teach ${qt(a.phrase)}: ${String(a.commands).split(";").map((x) => x.trim()).join(", then ")}`;
     case "macro_rename": return `Rename the new custom command to ${qt(a.phrase)}`;
     case "macro_list": return "List your custom commands";
     case "macro_delete": return `Forget the custom command ${qt(a.phrase)}`;
+    case "voice_update_commands": return "Look for new voice commands on this computer";
+    case "open_target": return `Open ${qt(a.label ?? a.target)}`;
     case "switch_model": return `Switch the chat to ${qt(a.query)}`;
     case "open_chat": return `Open the chat ${qt(a.query)}`;
     case "open_project": return `Open the project ${qt(a.query)}`;
@@ -652,6 +678,7 @@ export function describeStep(st: Step): string {
     case "windows_settings": return `Open Windows Settings → ${SETTINGS_LABEL[String(a.page)] ?? cap(String(a.page))}`;
     case "screenshot": return "Take a screenshot (saved in the Omnex data folder)";
     case "power": return ({ lock: "Lock the computer", sleep: "Put the computer to sleep", restart: "Restart the computer", shutdown: "Shut down the computer" } as Record<string, string>)[String(a.op)] ?? "Power";
+    case "voice_studio": return describeStudio(a);
     default: return `Unknown action ${st.action}`;
   }
 }

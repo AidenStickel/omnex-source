@@ -36,9 +36,46 @@ pub struct FileSearch {
 }
 
 fn cache_dir(app: &AppHandle) -> AppResult<PathBuf> {
-    let d = crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?.join("file-text");
+    let d = cache_dir_in(&crate::versions::data_dir(app.path()).map_err(|e| AppError::Invalid(e.to_string()))?);
     std::fs::create_dir_all(&d)?;
     Ok(d)
+}
+
+/// Where text pulled out of attached files is kept, inside the Omnex data folder.
+pub fn cache_dir_in(data: &Path) -> PathBuf {
+    data.join("file-text")
+}
+
+/// N195: the words of one attached file for "Search everything": the remembered text when there is one,
+/// else read now and remembered (text, code and documents). Pictures count only after text recognition.
+pub fn file_text(cache: &Path, id: &str, name: &str, kind: &str, mime: &str, path: &str) -> Option<String> {
+    let cached = cache.join(format!("{id}.txt"));
+    if let Ok(t) = std::fs::read_to_string(&cached) {
+        return Some(t);
+    }
+    if kind == "image" {
+        return None;
+    }
+    let t = read_text(name, kind, mime, path)?;
+    if std::fs::create_dir_all(cache).is_ok() {
+        let _ = std::fs::write(&cached, &t);
+    }
+    Some(t)
+}
+
+fn read_text(name: &str, kind: &str, mime: &str, path: &str) -> Option<String> {
+    let p = Path::new(path);
+    if !p.is_file() {
+        return None;
+    }
+    if crate::docread::is_doc_mime(mime) {
+        return crate::docread::read(p, name).ok().map(|d| d.text);
+    }
+    if kind == "text" {
+        let b = std::fs::read(p).ok()?;
+        return Some(String::from_utf8_lossy(&b[..b.len().min(2_000_000)]).into_owned());
+    }
+    None
 }
 
 /// A short piece of `text` around the first match of `q` (case-insensitive), or None.
@@ -129,18 +166,7 @@ struct Row {
 }
 
 fn text_of(row: &Row) -> Option<String> {
-    let p = Path::new(&row.path);
-    if !p.is_file() {
-        return None;
-    }
-    if crate::docread::is_doc_mime(&row.mime) {
-        return crate::docread::read(p, &row.name).ok().map(|d| d.text);
-    }
-    if row.kind == "text" {
-        let b = std::fs::read(p).ok()?;
-        return Some(String::from_utf8_lossy(&b[..b.len().min(2_000_000)]).into_owned());
-    }
-    None
+    read_text(&row.name, &row.kind, &row.mime, &row.path)
 }
 
 #[tauri::command]
@@ -220,6 +246,22 @@ mod tests {
         assert!(s.starts_with('…') && s.ends_with('…') && s.contains("Invoice number 4471"));
         assert!(snippet("abc", "zz").is_none());
         assert_eq!(snippet("ÄÖÜ hello", "hello").unwrap(), "ÄÖÜ hello");
+    }
+
+    /// N195: a file's words are read once, remembered in the cache, and pictures wait for text recognition.
+    #[test]
+    fn file_text_is_read_once_and_remembered() {
+        let dir = std::env::temp_dir().join(format!("omnex-ftext-{}", uuid::Uuid::new_v4().simple()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = dir.join("notes.txt");
+        std::fs::write(&src, "Invoice 4471 from the plumber").unwrap();
+        let cache = cache_dir_in(&dir);
+        let t = file_text(&cache, "a1", "notes.txt", "text", "text/plain", &src.display().to_string()).unwrap();
+        assert!(t.contains("4471"));
+        std::fs::remove_file(&src).unwrap();
+        assert_eq!(file_text(&cache, "a1", "notes.txt", "text", "text/plain", &src.display().to_string()).as_deref(), Some(t.as_str()), "served from the cache");
+        assert!(file_text(&cache, "p1", "shot.png", "image", "image/png", &src.display().to_string()).is_none(), "pictures need text recognition first");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[cfg(windows)]

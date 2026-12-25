@@ -33,6 +33,10 @@ pub fn system_prompt(db: &Db, conversation_id: &str, kind: Kind) -> AppResult<Op
     if let Some(persona) = db.persona_for(conversation_id)? {
         parts.push(crate::personas::block(&persona));
     }
+    // N198: the project's tool kit (one per project).
+    if let Some(kit) = crate::kits::block_for(db, conversation_id)? {
+        parts.push(kit);
+    }
     if let Some(p) = &project
         && !p.instructions.trim().is_empty()
     {
@@ -57,6 +61,10 @@ pub fn system_prompt(db: &Db, conversation_id: &str, kind: Kind) -> AppResult<Op
     let chat = !conversation_id.is_empty();
     if let Some(style) = style_prompt(db)?.filter(|_| chat) {
         parts.push(format!("Response style the user chose: {style}"));
+    }
+    // 5.15 (N192): skills Improve proved on the home AI (home-AI chats only).
+    if let Some(skills) = crate::improve::knowledge::chat_skills(db, kind).filter(|_| chat) {
+        parts.push(skills);
     }
     if chat && db.setting_get("chat.followups")?.as_deref() != Some("0") {
         parts.push(FOLLOWUPS.to_string());
@@ -139,14 +147,23 @@ pub fn knowledge_for(db: &Db, conversation_id: &str, kind: Kind, query: &str) ->
     if conversation_id.is_empty() || query.trim().is_empty() {
         return Ok(vec![]);
     }
-    let Some(p) = db.project_of_conversation(conversation_id)? else { return Ok(vec![]) };
-    if kind == Kind::Cloud && !p.docs_cloud_allowed {
-        return Ok(vec![]);
+    let project = db.project_of_conversation(conversation_id)?;
+    let mut hits = Vec::new();
+    if let Some(p) = &project
+        && (kind != Kind::Cloud || p.docs_cloud_allowed)
+        && db.project_has_documents(&p.id)?
+    {
+        hits = db.kb_keyword(&p.id, query, 3)?;
     }
-    if !db.project_has_documents(&p.id)? {
-        return Ok(vec![]);
+    // 5.14 (N188): pages learned from the web, in every chat, when the owner turned that on.
+    hits.extend(crate::learn::any_chat_hits(db, project.as_ref().map(|p| p.id.as_str()), kind, query)?);
+    // 5.15 (N192): learned pages Improve proved help the home AI (home-AI chats only).
+    for h in crate::improve::knowledge::chat_pages(db, kind, query) {
+        if !hits.iter().any(|x| x.chunk_id == h.chunk_id) {
+            hits.push(h);
+        }
     }
-    db.kb_keyword(&p.id, query, 3)
+    Ok(hits)
 }
 
 /// 5.14 (N187): passages from the Kiwix archives on this PC, fenced as data with their article and date.

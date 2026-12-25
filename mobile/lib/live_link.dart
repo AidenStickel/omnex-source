@@ -11,11 +11,19 @@ import 'package:crypto/crypto.dart';
 /// Same format as link::fingerprint: lowercase hex pairs joined with ':'.
 String fingerprintOf(List<int> der) => sha256.convert(der).bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join(':');
 
+/// N206: how to wake the PC from the same Wi-Fi (its network card address and broadcast address).
+class WakeInfo {
+  final String mac, broadcast;
+  const WakeInfo(this.mac, this.broadcast);
+}
+
 class LiveHost {
   final String name, fingerprint;
   final int port, updatedAt;
   final List<({String kind, String ip})> addresses;
-  LiveHost(this.name, this.fingerprint, this.port, this.updatedAt, this.addresses);
+  /// N206: null when the PC didn't publish it (older Omnex, or no network card found).
+  final WakeInfo? wake;
+  LiveHost(this.name, this.fingerprint, this.port, this.updatedAt, this.addresses, {this.wake});
 
   static LiveHost? parse(String? raw) {
     if (raw == null || raw.isEmpty) return null;
@@ -29,7 +37,9 @@ class LiveHost {
       ];
       // Tailscale first: it works away from home too.
       list.sort((a, b) => a.kind == b.kind ? 0 : (a.kind == 'tailscale' ? -1 : 1));
-      return LiveHost((v['name'] ?? 'PC') as String, fp, port, (v['updatedAt'] ?? 0) as int, list);
+      final w = v['wake'];
+      final wake = w is Map && w['mac'] is String ? WakeInfo(w['mac'] as String, w['broadcast'] is String ? w['broadcast'] as String : '') : null;
+      return LiveHost((v['name'] ?? 'PC') as String, fp, port, (v['updatedAt'] ?? 0) as int, list, wake: wake);
     } catch (_) {
       return null;
     }
@@ -124,7 +134,10 @@ class LiveLink {
   /// 5.12: the kind ('tailscale' or 'wifi') of the address in use.
   String? kind;
 
-  LiveLink(this.host, this.token) {
+  /// N206: this phone's device id, sent so the home AI's per-device limits apply to it.
+  final Future<String?> Function()? device;
+
+  LiveLink(this.host, this.token, {this.device}) {
     HttpClient pinned() => HttpClient(context: SecurityContext(withTrustedRoots: false))
       ..connectionTimeout = const Duration(seconds: 4)
       ..badCertificateCallback = (cert, h, p) => fingerprintOf(cert.der) == host.fingerprint;
@@ -193,6 +206,8 @@ class LiveLink {
     req.persistentConnection = false; // a fresh connection every time (see _once)
     final t = await token();
     if (t != null) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $t');
+    final d = await device?.call();
+    if (d != null && d.isNotEmpty) req.headers.set('x-omnex-device', d);
     return req;
   }
 

@@ -9,6 +9,8 @@ import 'home.dart';
 import 'hub.dart';
 import 'notes.dart';
 import 'phone_notify.dart';
+import 'phone_push.dart';
+import 'secure_session.dart';
 import 'share_intake.dart';
 import 'omnex_api.dart';
 import 'pc.dart';
@@ -19,11 +21,15 @@ import 'stats.dart';
 import 'tasks.dart';
 import 'theme.dart';
 import 'ui.dart';
+import 'wake.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   final cfg = await ServerConfig.load();
-  await Supabase.initialize(url: cfg.url, publishableKey: cfg.anonKey);
+  await initSupabase(cfg.url, cfg.anonKey);
+  // N204: instant alerts. A wake-up can start the app in the background; then only the receiver runs.
+  await PhonePush.init();
+  if (PhonePush.isBackgroundStart(args)) return;
   runApp(const OmnexMobile());
 }
 
@@ -140,7 +146,7 @@ class _SignInScreenState extends State<SignInScreen> {
         if (bad != null) throw bad;
         await ServerConfig(url, anon).save();
         await Supabase.instance.dispose();
-        await Supabase.initialize(url: url, publishableKey: anon);
+        await initSupabase(url, anon);
         clientReset.value++; // listen to the new client's sign-in events
       }
       await Supabase.instance.client.auth.signInWithPassword(email: _email.text.trim(), password: _password.text);
@@ -347,6 +353,23 @@ class ConnectionSheet extends StatelessWidget {
             Muted('PC: ${h.name} · port ${h.port}'),
             for (final a in h.addresses) Muted('${a.kind == 'tailscale' ? 'Tailscale' : 'Wi-Fi'} ${a.ip}'),
             Muted('Certificate ${h.fingerprint.substring(0, 23)}…'),
+            // N206: wake the PC from the same Wi-Fi (wake-on-LAN must be on in the PC's network card settings).
+            if (h.wake != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: OutlinedButton.icon(
+                  icon: const Icon(Icons.power_settings_new),
+                  label: const Text('Wake PC (same Wi-Fi)'),
+                  onPressed: () async {
+                    try {
+                      await wakePc(h.wake!);
+                      if (context.mounted) toast(context, 'Wake signal sent. Your PC takes up to a minute to come up; then press Reconnect.');
+                    } catch (e) {
+                      if (context.mounted) toast(context, "Couldn't send the wake signal: $e");
+                    }
+                  },
+                ),
+              ),
             if (hub.pcVersion.isNotEmpty) Muted('Omnex ${hub.pcVersion} on the PC'),
             // 5.12: why the live link isn't up, per address.
             if (!hub.live && hub.mode != LinkMode.server)

@@ -46,3 +46,40 @@ Rules: docs/blueprint/AUTO.md. Each choice below is the safest one that can be u
 | Public share-page patch (`Downloads\Omnex-Starter-Kit\public-page`) | Needs a clone of the public repo and a push, and pushing is the owner's. |
 | Restart the PC to restore sync | Docker can't start its VM (non-paged pool at 1.81 GB after 8.9 days). Only a restart frees it. |
 | Downloading a real home model to test N174, N175, N188 and voice with a real engine | Downloads of several GB; the owner picks the model. |
+
+## 2026-12-24: second batch merged and ticked
+
+Each merge passed `npm run build`, `node --test tests/ui`, `cargo test` and `cargo clippy --all-targets` before its commit.
+
+| Item | Merge | Checks | Choices made without the owner (all undoable) |
+|---|---|---|---|
+| N195 Search everything you own | 7ea5d25 | 784 Rust, 145 UI | Keyword index in its own rebuildable file; meaning search only with a local `/v1/embeddings` server; EverBetter folders always skipped. |
+| N208 Build itself (Omnex Next) | 81acfcf | 817 Rust, 151 UI | Ticked on the compressed-time 48-hour fake test; the real 48-hour run is the owner's step and needs N208 on the start branch (default `main`). Keep copies to a local `omnex-kept` branch, never `main`. Next's data starts empty. Folder `G:\OmnexWork\next`. A plan-limit hit is not a failure. Claude Code runs with no push/checkout/commit/publish/web. "Move safe fixes by themselves" off by default. Page-open counts stay on this PC. |
+| Voice Library | b441182 | 822 Rust, 176 UI | British Assistant (`clone:omnex-justin` on :8095, streamed) is the default; fallbacks :8091 clone then Kokoro George. Gender voice commands switch to Kokoro. Celebrity/actor/clone sources in library.json are skipped. |
+| N196 Skills manager 2 | e5c4566 | 837 Rust, 181 UI | 3-skill limit counts project and every-project skills (each name once); turning off is always allowed. Pi folder inferred (`$PI_CODING_AGENT_DIR/skills`, else `~/.pi/agent/skills`). Test this skill: home models only, 1 run per question by default. |
+| N184 Plan in the cloud, build at home | b9d2c32 | 856 Rust, 189 UI | Step checks limited to exists/contains/approved project check. Real runs need a git folder and use a new worktree. Run history in memory (last 20). |
+| N185 Router that learns | b9d2c32 | 856 Rust, 189 UI | Learning on by default (changes nothing until results exist); trusted after 20 results, Wilson z=1.645, target 80%; `route_results` not synced. |
+| N188 Learn button | 00cdc0a | 862 Rust, 192 UI | Live: home AI answered the newest Rust version and date with a link. Pages capped at 100,000 characters. "Every chat uses learned pages" off by default; weekly refresh on; only 404/410 deletes a page. |
+| Update voice commands | 0a686ab | 877 Rust, 202 UI | Scan lists folders only, skips EverBetter and project copies; all suggestions start off; learned commands never synced; projects/chats get nicknames only. |
+
+Owner decided 2026-12-24: Installs page redesign uses Concept 2 "Launcher" (docs/Omnex_Installs_5_Concepts.pdf).
+
+| Item | Merge | Checks | Choices made without the owner (all undoable) |
+|---|---|---|---|
+| N201 Checks on every change | 9125e72 | 909 Rust, 237 UI | happy-dom added as a dev dependency; Flutter pinned to 3.50.1; clippy `-D warnings` on Linux too. Owner-only: require "All checks passed" on `main` in GitHub settings; the first GitHub run (Linux never compiled yet) proves the 20-minute target. |
+| N202 Speed budgets | 9125e72 | 909 Rust, 237 UI | Budgets from the spec (window 1.5 s, page change 100 ms, idle 400 MB); bundle budget 1,500 KB JS / 300 KB CSS; a broken export keeps chats imported before the break. Owner-only: check real start-up time and memory in Settings → About. |
+| Voice Studio (side work) | see git log | 949 Rust, 288 UI | New voices cloned inside Omnex (Kokoro blend → reference clip → `char:<id>`); library.json backed up before each save; deleted projects go to `.trash`; ElevenLabs asks once per session before a paid take. |
+| N192 Improve: knowledge track | see git log | 975 Rust, 312 UI | Live: home AI failed a question, then answered it with the learned page and its link. Thumbs-down votes hold no question text, so gaps come from failed benchmark questions (owner's saved ones first). Only owner-installed, unchanged skills are tried; learned web text never becomes a skill. Kept changes reach home-AI chats only. |
+| N193 Improve: Omnex code track | see git log | 975 Rust, 312 UI | Met in a simulated night only; no real overnight Claude Code run. Changes go to `next`; Approve copies to `omnex-kept`, never `main`. Works only when Next is set up and Build itself is off. Tests beside the code they test can't be red-checked separately; those are accepted if they add tests. |
+
+2026-12-24 20:13: the PC crashed (bug check 0x1A MEMORY_MANAGEMENT) with five builders compiling. Builds now use at most 3 jobs, and each builder has its own cargo target folder.
+
+| Item | Merge | Checks | Status and choices made without the owner (all undoable) |
+|---|---|---|---|
+| N197 Setup wizard | see git log | 995 Rust, 329 UI | **Not ticked, listed:** "Done when" is "a friend finishes without help", which only a real person can show. Built and live-checked (the wizard's test message answered in 4.6 s). Folder defaults to `%LOCALAPPDATA%\Omnex Home AI`; engine llama.cpp b13707 Vulkan; overwrites the one saved llama.cpp engine record but keeps "Start with Omnex" off; speeds are labeled estimates; Mac/Linux show a brew/package hint. Owner step: a friend runs it, and one real run downloads a model. |
+| N198 Tool kits and critics | see git log | 995 Rust, 329 UI | Ticked: the one-click test turns a blank project into the electronics helper; live answer on qwen3.5-4b. Not yet clicked in the running app. Context7 added only when the owner clicks Add; Library archive names follow Kiwix naming, not checked one by one; token warning also applies with no usable card. |
+| N199 Seven places | see git log | 995 Rust, 344 UI | Ticked: every page in 2 clicks or one Ctrl+K search with the setting on. Off by default for one release (spec step 4); switching the default is the owner's later one-line change (`navPlaces: true` in settings.tsx DEFAULTS). Clicking a place only opens it in the sidebar; Arrange menu applies to the classic menu only; ChatGPT stays a Ctrl+K command. Not viewed in the real window yet. |
+| N205 Omnex as a tool for other AIs | 8ba9a47 | 1017 Rust, 352 UI | **Not ticked, listed:** "Done when" needs Pi, which is not installed; met with the home AI standing in for Pi (quoted a note with its link, 3 of 3 after a fix). New programs default to cloud, library-only, no writes; programs may only ask to add notes; localhost only. Owner steps: install Pi and click "Set up Pi"; run the `claude mcp add` line with a real key. |
+| N206 Home AI on every device | 8ba9a47 | 1017 Rust, 352 UI | **Not ticked, listed:** "Done when" needs a real phone on mobile data; met on localhost with two fake devices. Desktop questions skip the queue; waiting requests live in memory. Owner steps: enable wake-on-LAN in the network card and BIOS; try a phone on mobile data over Tailscale. |
+| N204 Phone you can trust | see git log | 1035 Rust, 358 UI, 85 Flutter | **Not ticked, listed:** "Done when" (an approval reaches a sleeping phone within 30 s) needs a real phone and the owner's ntfy server; the PC sends the wake-up in about 1.5 s to a fake server. UnifiedPush 5.0.2 pinned (6.x adds native crypto build code); the keystore move keeps the old session if the keystore fails. Owner steps: run `selfhost/ntfy-setup.ps1`, install ntfy on the phone, turn on Instant alerts. APK not built yet. |
+| N207 Local eyes and voice | see git log | 1035 Rust, 358 UI | Ticked: live, a spoken question was heard by whisper.cpp, answered by qwen3.5-4b and spoken by the Orpheus clone, all on 127.0.0.1; qwen3.5-4b also read a picture. Wi-Fi was not physically switched off. |

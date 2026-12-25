@@ -10,6 +10,8 @@ import { catalogHelp } from "../lib/voice/catalog";
 import { VoiceController, type VoiceUi } from "../lib/voice/controller";
 import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
 import { VOICE_LISTEN } from "../lib/voice/events";
+import { serverChain } from "../lib/voice/library";
+import { LEARNED_KEY } from "../lib/voice/learned";
 import { rememberEditable } from "../lib/voice/registry";
 
 export interface VoiceStatus {
@@ -21,15 +23,19 @@ export interface VoiceStatus {
   /** Filled in by the window: the natural voice's program and voices were found. */
   naturalVoice?: boolean;
   serverVoice?: boolean;
+  mainServerUp?: boolean;
+  /** Kokoro voice names in speaker-id order. */
+  kokoroVoices?: string[];
 }
 
 /** Every built-in command, grouped and searchable ("help" / "what can I say"). */
-export function VoiceHelp(props: { wake: string; hotkey: string; macros: string[]; onTry: (text: string) => void }) {
+export function VoiceHelp(props: { wake: string; hotkey: string; macros: string[]; learned?: string[]; onTry: (text: string) => void }) {
   const [q, setQ] = useState("");
   const rows = [
     ...ACTIONS.map((a) => ({ group: a.group, describe: a.describe, example: a.examples[0], id: a.id })),
     ...catalogHelp().map((c, i) => ({ ...c, id: `c${i}` })),
     ...props.macros.map((m) => ({ group: "Your custom commands", describe: "A command you taught", example: m, id: `m:${m}` })),
+    ...(props.learned ?? []).map((m) => ({ group: "Made for this computer", describe: "From “update voice commands”", example: m, id: `l:${m}` })),
   ];
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = rows.filter((r) => words.every((w) => `${r.group} ${r.describe} ${r.example}`.toLowerCase().includes(w)));
@@ -57,6 +63,15 @@ export function VoiceHelp(props: { wake: string; hotkey: string; macros: string[
   );
 }
 
+/** Whether the main speech server answers, or else its fallback (the British Assistant's older clone on 8091). */
+async function serverReady(p: VoicePrefs): Promise<{ main: boolean; any: boolean }> {
+  const info = (url: string) => invoke<{ ready: boolean }>("voice_server_info", { url }).then((r) => r.ready).catch(() => false);
+  const chain = serverChain(p);
+  const main = await info(chain[0].url);
+  if (main || chain.length < 2) return { main, any: main };
+  return { main, any: await info(chain[1].url) };
+}
+
 /** One controller per window (the main window only mounts this). */
 let shared: VoiceController | null = null;
 export const voiceController = () => (shared ??= new VoiceController());
@@ -79,6 +94,7 @@ export function VoiceControl(props: { page: string }) {
       void api.settingsAll().then((raw) => {
         setPrefs(decodePrefs(raw));
         ctl.loadMacros(raw["device.voice.macros"]);
+        ctl.loadLearned(raw[LEARNED_KEY]);
       }).catch(() => {});
     load();
     window.addEventListener(VOICE_PREFS_CHANGED, load);
@@ -96,10 +112,10 @@ export function VoiceControl(props: { page: string }) {
     const load = () =>
       void Promise.all([
         invoke<VoiceStatus>("voice_status"),
-        invoke<{ ready: boolean }>("natural_voice_status", { root: null }).catch(() => ({ ready: false })),
-        prefsRef.current?.speaking === "server" ? invoke<{ ready: boolean }>("voice_server_info", { url: prefsRef.current.serverUrl }).catch(() => ({ ready: false })) : Promise.resolve({ ready: false }),
+        invoke<{ ready: boolean; models?: { voices: string[] }[] }>("natural_voice_status", { root: null }).catch(() => ({ ready: false, models: [] })),
+        prefsRef.current?.speaking === "server" ? serverReady(prefsRef.current) : Promise.resolve({ main: false, any: false }),
       ])
-        .then(([s, n, srv]) => setStatus({ ...s, naturalVoice: n.ready, serverVoice: srv.ready }))
+        .then(([s, n, srv]) => setStatus({ ...s, naturalVoice: n.ready, serverVoice: srv.any, mainServerUp: srv.main, kokoroVoices: n.models?.[0]?.voices ?? [] }))
         .catch(() => {});
     load();
     ctl.onLocalHearingLost = load;
@@ -113,7 +129,7 @@ export function VoiceControl(props: { page: string }) {
   useEffect(() => {
     if (!prefs) return;
     if (prefs.enabled && !status) return;
-    ctl.configure(prefs, { offline: settings.offlineEnabled, localHearing: !!status?.localHearing, openaiKey: !!status?.openaiKey, elevenlabsKey: !!status?.elevenlabsKey, naturalVoice: !!status?.naturalVoice, serverVoice: !!status?.serverVoice });
+    ctl.configure(prefs, { offline: settings.offlineEnabled, localHearing: !!status?.localHearing, openaiKey: !!status?.openaiKey, elevenlabsKey: !!status?.elevenlabsKey, naturalVoice: !!status?.naturalVoice, serverVoice: !!status?.serverVoice, mainServerUp: status?.mainServerUp, kokoroVoices: status?.kokoroVoices ?? [] });
   }, [prefs, status, settings.offlineEnabled, ctl]);
 
   // The hotkey, Esc, "Listen now" from the palette or Settings, and the last text box clicked (for "type ...").
@@ -245,7 +261,7 @@ export function VoiceControl(props: { page: string }) {
               </ul>
             </details>
           )}
-          {ui.help && <VoiceHelp wake={prefs?.wakePhrase ?? ""} hotkey={hot} macros={ui.macros.map((m) => m.phrase)} onTry={(t) => void ctl.handleTyped(t)} />}
+          {ui.help && <VoiceHelp wake={prefs?.wakePhrase ?? ""} hotkey={hot} macros={ui.macros.map((m) => m.phrase)} learned={ui.learned} onTry={(t) => void ctl.handleTyped(t)} />}
           <form className="row vc-type" onSubmit={send}>
             <input className="input grow" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Or type a command…" aria-label="Type a voice command" />
             <button className="btn btn-sm" type="submit" disabled={!typed.trim()}>

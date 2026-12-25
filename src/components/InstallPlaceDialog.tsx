@@ -7,6 +7,7 @@ import { errorText } from "../lib/api";
 import type { InstallInfo } from "../lib/installCatalog";
 import { driveBase, driveOf, formatBytes, formatSize, installMode, spaceWarning, whereItWent, type PlaceCheck, type PlaceInfo } from "../lib/installPlace";
 import { server, type Progress } from "../lib/server";
+import { downloadNote } from "../lib/voiceLab";
 
 export function InstallPlaceDialog(props: {
   item: InstallInfo;
@@ -16,6 +17,8 @@ export function InstallPlaceDialog(props: {
   /** Re-checks this computer and returns where the app is now (null when unknown). */
   onVerify: (id: string) => Promise<string | null>;
   onOpenServer: () => void;
+  /** Launcher look: Omnex's own installs go to the downloads queue instead of running in the dialog. */
+  onQueue?: (base: string, remember: boolean, stoppable: boolean) => void;
 }) {
   const { item } = props;
   const [info, setInfo] = useState<PlaceInfo | null>(null);
@@ -79,6 +82,7 @@ export function InstallPlaceDialog(props: {
 
   const install = async () => {
     if (!check?.folder) return;
+    if (mode === "omnex" && props.onQueue) return props.onQueue(base, remember, !!info?.downloadFrom);
     setBusy(true);
     setError(null);
     setResult(null);
@@ -155,7 +159,9 @@ export function InstallPlaceDialog(props: {
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} disabled={busy} />
               Remember this folder for future installs on this computer{info.remembered ? " (replaces the one you saved)" : ""}
             </label>
-            {mode === "page" ? (
+            {info.downloadFrom ? (
+              <p className="muted small">{downloadNote(info.downloadFrom)}</p>
+            ) : mode === "page" ? (
               <p className="muted small">Omnex opens {item.name}'s official page. Pick this folder when its installer asks where to install.</p>
             ) : (
               <p className="muted small">
