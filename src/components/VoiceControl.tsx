@@ -10,6 +10,7 @@ import { catalogHelp } from "../lib/voice/catalog";
 import { VoiceController, type VoiceUi } from "../lib/voice/controller";
 import { decodePrefs, hotkeyMatches, parseHotkey, VOICE_PREFS_CHANGED, type VoicePrefs } from "../lib/voice/engines";
 import { VOICE_LISTEN } from "../lib/voice/events";
+import { serverChain } from "../lib/voice/library";
 import { rememberEditable } from "../lib/voice/registry";
 
 export interface VoiceStatus {
@@ -21,6 +22,9 @@ export interface VoiceStatus {
   /** Filled in by the window: the natural voice's program and voices were found. */
   naturalVoice?: boolean;
   serverVoice?: boolean;
+  mainServerUp?: boolean;
+  /** Kokoro voice names in speaker-id order. */
+  kokoroVoices?: string[];
 }
 
 /** Every built-in command, grouped and searchable ("help" / "what can I say"). */
@@ -55,6 +59,15 @@ export function VoiceHelp(props: { wake: string; hotkey: string; macros: string[
       <p className="muted">Say several at once (“take a note call mom, then open notes”), follow up (“close it”, “do the same for Godot”), or teach your own (“when I say work mode, open VS Code and open Chrome”). Closing, typing, keys, deleting, sending, approving and power changes ask you first.</p>
     </div>
   );
+}
+
+/** Whether the main speech server answers, or else its fallback (the British Assistant's older clone on 8091). */
+async function serverReady(p: VoicePrefs): Promise<{ main: boolean; any: boolean }> {
+  const info = (url: string) => invoke<{ ready: boolean }>("voice_server_info", { url }).then((r) => r.ready).catch(() => false);
+  const chain = serverChain(p);
+  const main = await info(chain[0].url);
+  if (main || chain.length < 2) return { main, any: main };
+  return { main, any: await info(chain[1].url) };
 }
 
 /** One controller per window (the main window only mounts this). */
@@ -96,10 +109,10 @@ export function VoiceControl(props: { page: string }) {
     const load = () =>
       void Promise.all([
         invoke<VoiceStatus>("voice_status"),
-        invoke<{ ready: boolean }>("natural_voice_status", { root: null }).catch(() => ({ ready: false })),
-        prefsRef.current?.speaking === "server" ? invoke<{ ready: boolean }>("voice_server_info", { url: prefsRef.current.serverUrl }).catch(() => ({ ready: false })) : Promise.resolve({ ready: false }),
+        invoke<{ ready: boolean; models?: { voices: string[] }[] }>("natural_voice_status", { root: null }).catch(() => ({ ready: false, models: [] })),
+        prefsRef.current?.speaking === "server" ? serverReady(prefsRef.current) : Promise.resolve({ main: false, any: false }),
       ])
-        .then(([s, n, srv]) => setStatus({ ...s, naturalVoice: n.ready, serverVoice: srv.ready }))
+        .then(([s, n, srv]) => setStatus({ ...s, naturalVoice: n.ready, serverVoice: srv.any, mainServerUp: srv.main, kokoroVoices: n.models?.[0]?.voices ?? [] }))
         .catch(() => {});
     load();
     ctl.onLocalHearingLost = load;
@@ -113,7 +126,7 @@ export function VoiceControl(props: { page: string }) {
   useEffect(() => {
     if (!prefs) return;
     if (prefs.enabled && !status) return;
-    ctl.configure(prefs, { offline: settings.offlineEnabled, localHearing: !!status?.localHearing, openaiKey: !!status?.openaiKey, elevenlabsKey: !!status?.elevenlabsKey, naturalVoice: !!status?.naturalVoice, serverVoice: !!status?.serverVoice });
+    ctl.configure(prefs, { offline: settings.offlineEnabled, localHearing: !!status?.localHearing, openaiKey: !!status?.openaiKey, elevenlabsKey: !!status?.elevenlabsKey, naturalVoice: !!status?.naturalVoice, serverVoice: !!status?.serverVoice, mainServerUp: status?.mainServerUp, kokoroVoices: status?.kokoroVoices ?? [] });
   }, [prefs, status, settings.offlineEnabled, ctl]);
 
   // The hotkey, Esc, "Listen now" from the palette or Settings, and the last text box clicked (for "type ...").

@@ -26,7 +26,7 @@ export interface VoicePrefs {
   naturalSid: number;
   /** 0.5 to 2, 1 = normal. */
   naturalSpeed: number;
-  /** "server": a local OpenAI-compatible speech server (Orpheus on 8091, Chatterbox on 8092). */
+  /** "server": a local OpenAI-compatible speech server (gated Orpheus clone API on 8095, Orpheus on 8091, Chatterbox on 8092). */
   serverUrl: string;
   serverVoice: string;
   /** Keep each command's recording in the Omnex data folder (voice/commands). Off by default. */
@@ -35,6 +35,8 @@ export interface VoicePrefs {
   followUp: boolean;
   /** "short": built-in commands answer in a few words; "silent": they only show the answer. */
   replies: "short" | "silent";
+  /** With a slow main voice (Orpheus, Chatterbox): Kokoro says short replies, the main voice reads answers. */
+  fastQuick: boolean;
 }
 
 export const DEFAULT_WAKE = "Hey Omnex";
@@ -49,16 +51,18 @@ export const DEFAULT_PREFS: VoicePrefs = {
   understanding: "local",
   localModel: "",
   cloudModel: "",
-  speaking: "natural",
+  // The owner's main voice: the British Assistant on Orpheus (Kokoro says quick replies and stands in when it's off).
+  speaking: "server",
   cloudVoice: "elevenlabs",
   naturalDir: "",
   naturalSid: 3,
   naturalSpeed: 1,
-  serverUrl: "http://127.0.0.1:8091",
-  serverVoice: "tara",
+  serverUrl: "http://127.0.0.1:8095",
+  serverVoice: "clone:omnex-justin",
   saveAudio: false,
   followUp: true,
   replies: "short",
+  fastQuick: true,
 };
 
 /** "device." settings stay on this computer (sync skips them): each computer has its own microphone. */
@@ -81,6 +85,7 @@ export const PREF_KEYS: Record<keyof VoicePrefs, string> = {
   saveAudio: "device.voice.saveAudio",
   followUp: "device.voice.followUp",
   replies: "device.voice.replies",
+  fastQuick: "device.voice.fastQuick",
 };
 
 /** Sent after the settings change, so the running voice control reloads them. */
@@ -109,7 +114,7 @@ export function decodePrefs(raw: Record<string, string>): VoicePrefs {
     understanding: pick(get("understanding"), ["local", "cloud", "off"] as const, "local"),
     localModel: (get("localModel") ?? "").trim(),
     cloudModel: (get("cloudModel") ?? "").trim(),
-    speaking: pick(get("speaking"), ["natural", "server", "local", "cloud", "off"] as const, "natural"),
+    speaking: pick(get("speaking"), ["natural", "server", "local", "cloud", "off"] as const, DEFAULT_PREFS.speaking),
     serverUrl: (get("serverUrl") ?? "").trim() || DEFAULT_PREFS.serverUrl,
     serverVoice: (get("serverVoice") ?? "").trim() || DEFAULT_PREFS.serverVoice,
     cloudVoice: pick(get("cloudVoice"), ["elevenlabs", "openai"] as const, "elevenlabs"),
@@ -119,6 +124,7 @@ export function decodePrefs(raw: Record<string, string>): VoicePrefs {
     saveAudio: get("saveAudio") === "1",
     followUp: get("followUp") !== "0",
     replies: pick(get("replies"), ["short", "silent"] as const, "short"),
+    fastQuick: get("fastQuick") !== "0",
   };
 }
 
@@ -135,8 +141,12 @@ export interface EngineEnv {
   elevenlabsKey: boolean;
   /** The natural voice program and a voice model were found. */
   naturalVoice?: boolean;
+  /** The Kokoro voice names in speaker-id order (for a slow main voice's fast twin). */
+  kokoroVoices?: string[];
   /** The local speech server answered. */
   serverVoice?: boolean;
+  /** The main speech server itself answered (false: only its fallback did). */
+  mainServerUp?: boolean;
 }
 
 export interface Engines {
