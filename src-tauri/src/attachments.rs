@@ -310,12 +310,18 @@ pub async fn warm_docs(db: &Db, conversation_id: &str, pending: &[String]) {
 pub const CLAUDE_IMAGE_BYTES: usize = 4_500_000;
 
 pub fn fit_image_for_claude(media_type: &str, b64: &str) -> Result<Option<(String, String)>, String> {
+    fit_image(media_type, b64, CLAUDE_IMAGE_BYTES, "Claude")
+}
+
+/// N207: the same rule for any limit (home models use it too, senses.rs). `who` names the receiver in messages.
+pub fn fit_image(media_type: &str, b64: &str, max_bytes: usize, who: &str) -> Result<Option<(String, String)>, String> {
     let raw_len = b64.len() / 4 * 3;
-    if raw_len <= CLAUDE_IMAGE_BYTES {
+    if raw_len <= max_bytes {
         return Ok(None);
     }
+    let limit_mb = (max_bytes as f64 / 1e6).ceil();
     if media_type != "image/png" {
-        return Err(format!("this picture is {:.1} MB, and Claude accepts pictures up to 5 MB. Save it smaller (or as PNG) and attach it again.", raw_len as f64 / 1e6));
+        return Err(format!("this picture is {:.1} MB, and {who} accepts pictures up to {limit_mb} MB. Save it smaller (or as PNG) and attach it again.", raw_len as f64 / 1e6));
     }
     let bytes = base64::engine::general_purpose::STANDARD.decode(b64.as_bytes()).map_err(|_| "the picture couldn't be read.".to_string())?;
     let img = image::load_from_memory_with_format(&bytes, image::ImageFormat::Png).map_err(|_| "the picture couldn't be read.".to_string())?;
@@ -325,11 +331,11 @@ pub fn fit_image_for_claude(media_type: &str, b64: &str) -> Result<Option<(Strin
         let mut out = std::io::Cursor::new(Vec::new());
         small.write_to(&mut out, image::ImageFormat::Png).map_err(|e| e.to_string())?;
         let out = out.into_inner();
-        if out.len() <= CLAUDE_IMAGE_BYTES {
+        if out.len() <= max_bytes {
             return Ok(Some(("image/png".into(), base64::engine::general_purpose::STANDARD.encode(out))));
         }
     }
-    Err("this picture is still over 5 MB after shrinking it. Attach a smaller one.".into())
+    Err(format!("this picture is still over {limit_mb} MB after shrinking it. Attach a smaller one."))
 }
 
 pub fn load(path: &str, name: &str, kind: &str, mime: &str) -> AppResult<Loaded> {

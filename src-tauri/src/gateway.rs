@@ -497,11 +497,14 @@ pub fn build_plan_skipping(
     // 5.12 (CHAT-23, CHAT-29): set when the message can't be sent as it is (blocks the request).
     let mut too_big: Option<String> = None;
     let claude_images = matches!(d.api, providers::Api::Anthropic | providers::Api::CliClaude);
+    // N207: home models get large pictures shrunk too (senses.rs).
+    let local_images = kind == Kind::Local;
     let fit = |media_type: String, base64: String, name: &str, too_big: &mut Option<String>| -> Option<ImagePart> {
-        if !claude_images {
+        if !claude_images && !local_images {
             return Some(ImagePart { media_type, base64 });
         }
-        match attachments::fit_image_for_claude(&media_type, &base64) {
+        let fitted = if claude_images { attachments::fit_image_for_claude(&media_type, &base64) } else { attachments::fit_image(&media_type, &base64, crate::senses::LOCAL_IMAGE_BYTES, "a home model") };
+        match fitted {
             Ok(Some((m, b))) => Some(ImagePart { media_type: m, base64: b }),
             Ok(None) => Some(ImagePart { media_type, base64 }),
             Err(e) => {
@@ -1192,6 +1195,8 @@ pub async fn chat_send(
     let found = if library.unwrap_or(false) && !content.trim().is_empty() { crate::library::search_for(&app, &content).await } else { vec![] };
     crate::library::stash(&conversation_id, found.clone());
     attachments::warm_docs(&app.state::<Db>(), &conversation_id, &attachment_ids).await; // N195 (CHAT-24)
+    // N207: a home model that can't see gets a clear message instead of the picture.
+    check_local_pictures(&app, &provider_id, &model, &attachment_ids).await?;
     let plan = build_plan(&app, &conversation_id, &provider_id, &model, Some(Pending { text: &content, attachment_ids: &attachment_ids }));
     crate::research::clear(&conversation_id);
     crate::library::clear(&conversation_id);
@@ -1388,6 +1393,22 @@ pub async fn one_shot_detailed(
 /// second this way). Same policy checks as `one_shot`.
 pub async fn one_shot_fast(app: &AppHandle, provider_id: &str, model: &str, system: &str, user_text: &str, max_tokens: u32) -> AppResult<String> {
     let r = one_shot_inner(app, "", provider_id, model, Some(system), user_text, false, vec![], "off", Some(max_tokens)).await.map_err(|e| AppError::Invalid(e.message()))?;
+    Ok(r.text)
+}
+
+/// N207: counts the pending pictures and refuses them for a home model that can't see.
+async fn check_local_pictures(app: &AppHandle, provider_id: &str, model: &str, attachment_ids: &[String]) -> AppResult<()> {
+    if attachment_ids.is_empty() {
+        return Ok(());
+    }
+    let db = app.state::<Db>();
+    let pictures = attachment_ids.iter().filter(|id| db.attachment_pending(id).ok().flatten().is_some_and(|a| a.info.kind == "image")).count();
+    crate::senses::check_pictures(&db, provider_id, model, pictures).await
+}
+
+/// N207: a picture question to a home model with thinking off and a short answer (local eyes).
+pub async fn one_shot_images_fast(app: &AppHandle, provider_id: &str, model: &str, system: &str, user_text: &str, images: Vec<ImagePart>, max_tokens: u32) -> AppResult<String> {
+    let r = one_shot_inner(app, "", provider_id, model, Some(system), user_text, false, images, "off", Some(max_tokens)).await.map_err(|e| AppError::Invalid(e.message()))?;
     Ok(r.text)
 }
 
