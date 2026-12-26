@@ -145,6 +145,7 @@ mod code;
 mod server; // 5.11 Server page
 mod startup; // 5.12: setup-failure message and single-instance guard
 mod dltrack; // Downloads: one queue for everything Omnex downloads
+mod companion; // Companion: the desktop companion's window
 
 use tauri::Manager;
 
@@ -238,6 +239,7 @@ pub fn run() {
             learn::start(app.handle().clone());
             // Downloads: history, settings and the omnex://downloads event loop.
             dltrack::start(app.handle().clone(), &dir);
+            companion::start(app.handle());
             Ok(())
         })
         .invoke_handler(crate::handlers::omnex_handlers!())

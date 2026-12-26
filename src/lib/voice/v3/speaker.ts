@@ -7,6 +7,7 @@ import { serverChain } from "../library";
 import { WavStream } from "../wavStream";
 import { routeOutput } from "./devices";
 import { firstAudio } from "./turnLog";
+import { meterPulse, meterStart, meterStop } from "./speechMeter";
 import type { EngineEnv, VoicePrefs } from "../engines";
 
 export const WARM = ["Done.", "One moment.", "Are you sure?", "Yes or no?", "Cancelled.", "Cancelled. Nothing was done.", "Opened Notes.", "Opened Settings.", "Noted.", "Asking.", "Sorry, say that again?", "Still thinking…", "I don't have that command.", "Did you mean"];
@@ -33,6 +34,7 @@ export class SpeakerCore {
     if (typeof window !== "undefined") window.speechSynthesis?.cancel();
     this.audio?.pause();
     this.audio = null;
+    meterStop();
     const end = this.end;
     this.end = null;
     end?.();
@@ -75,6 +77,7 @@ export class SpeakerCore {
       const end = (err?: unknown) => {
         if (settled) return;
         settled = true;
+        meterStop();
         if (this.end === stop) this.end = null;
         void ctx.close().catch(() => {});
         if (err) reject(err);
@@ -93,7 +96,7 @@ export class SpeakerCore {
         src.start(startAt);
         at = startAt + buf.duration;
         pending++;
-        if (!started) firstAudio();
+        if (!started) (firstAudio(), meterStart());
         started = true;
         src.onended = () => {
           pending--;
@@ -186,10 +189,11 @@ export class SpeakerCore {
       this.audio = a;
       this.end = res;
       a.onended = a.onerror = () => {
+        meterStop();
         if (this.end === res) this.end = null;
         res();
       };
-      void routeOutput(a).then(() => a.play()).then(() => firstAudio()).catch(() => res());
+      void routeOutput(a).then(() => a.play()).then(() => (firstAudio(), meterStart(url))).catch(() => res());
     });
   }
 
@@ -198,7 +202,10 @@ export class SpeakerCore {
       if (typeof window === "undefined" || !window.speechSynthesis || my !== this.token) return res();
       const u = new SpeechSynthesisUtterance(t);
       this.end = res;
+      u.onstart = () => meterStart();
+      u.onboundary = meterPulse;
       u.onend = u.onerror = () => {
+        meterStop();
         if (this.end === res) this.end = null;
         res();
       };

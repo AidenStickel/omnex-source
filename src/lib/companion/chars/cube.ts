@@ -35,7 +35,7 @@ for (let y = 0; y < 22; y += 4)
 
 const spin = (t: number, ms: number) => SPIN_ORDER[cycle(t, ms, 4)];
 
-function beamFrom(i: RigIn, t: number, dx: number, dy: number, len = 14): Layer[] {
+function beamFrom(t: number, dx: number, dy: number, len = 14): Layer[] {
   const m = Math.hypot(dx, dy) || 1;
   return fx.beam(t, Math.round((dx / m) * 11), CENTER.y + Math.round((dy / m) * 10), dx, dy, len);
 }
@@ -74,17 +74,17 @@ function rig(i: RigIn) {
       break;
     case "waving": {
       const a = -Math.PI / 2 + 0.55 + Math.sin(i.t / 140) * 0.55;
-      fxs.push(...beamFrom(i, i.t, Math.cos(a), Math.sin(a), 11));
+      fxs.push(...beamFrom(i.t, Math.cos(a), Math.sin(a), 11));
       break;
     }
     case "pointing":
-      fxs.push(...beamFrom(i, i.t, i.aim.x, i.aim.y, 16));
+      fxs.push(...beamFrom(i.t, i.aim.x, i.aim.y, 16));
       break;
     case "talking":
-      if (i.gesture === "point" && i.gestureT >= 0 && i.gestureT < 900) fxs.push(...beamFrom(i, i.gestureT, i.aim.x, i.aim.y, 13));
+      if (i.gesture === "point" && i.gestureT >= 0 && i.gestureT < 900) fxs.push(...beamFrom(i.gestureT, i.aim.x, i.aim.y, 13));
       if (i.gesture === "wave" && i.gestureT >= 0 && i.gestureT < 1000) {
         const a = -Math.PI / 2 + 0.55 + Math.sin(i.gestureT / 140) * 0.55;
-        fxs.push(...beamFrom(i, i.gestureT, Math.cos(a), Math.sin(a), 10));
+        fxs.push(...beamFrom(i.gestureT, Math.cos(a), Math.sin(a), 10));
       }
       break;
     case "sleeping":

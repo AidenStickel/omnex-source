@@ -178,7 +178,7 @@ pub struct Idle {
 }
 
 #[cfg(windows)]
-fn idle_secs() -> u64 {
+pub(crate) fn idle_secs() -> u64 {
     use windows_sys::Win32::System::SystemInformation::GetTickCount;
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
     let mut info = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
@@ -193,7 +193,7 @@ fn idle_secs() -> u64 {
 
 /// Elsewhere Omnex can't tell, so the PC never counts as idle and the autopilot waits.
 #[cfg(not(windows))]
-fn idle_secs() -> u64 {
+pub(crate) fn idle_secs() -> u64 {
     0
 }
 

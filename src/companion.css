@@ -1,0 +1,65 @@
+/* Companion page, Look 1 "Live Stage" (docs/companion-concepts/p1a.png), on the app's theme variables. */
+.cp-page { padding: 22px 28px 40px; width: 100%; box-sizing: border-box; }
+.cp-head { display: flex; align-items: center; gap: 12px; }
+.cp-head h1 { margin: 0; font-size: 26px; }
+.cp-head .grow { flex: 1; min-width: 0; }
+.cp-sub { margin: 4px 0 0; color: var(--text-muted); font-size: 13px; }
+.cp-onbtn { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; background: var(--bg-elev); font-weight: 600; cursor: pointer; }
+.cp-tabs { display: flex; gap: 22px; margin: 16px 0 14px; border-bottom: 1px solid var(--border); }
+.cp-tabs button { background: none; border: 0; color: var(--text-muted); padding: 8px 0; font: inherit; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.cp-tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+.cp-grid { display: grid; grid-template-columns: minmax(380px, 440px) 1fr 1fr; gap: 12px; align-items: start; }
+@media (max-width: 1250px) { .cp-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 860px) { .cp-grid { grid-template-columns: 1fr; } }
+.cp-colw { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.cp-panel { background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.cp-ph { display: flex; align-items: center; gap: 8px; padding: 10px 14px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); font-weight: 700; }
+.cp-ph .r { margin-left: auto; text-transform: none; letter-spacing: 0; font-weight: 500; }
+.cp-pb { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+.cp-col { display: flex; flex-direction: column; gap: 6px; }
+/* live stage: a dim desktop with the character */
+.cp-stage { position: relative; height: 250px; border-radius: 10px; overflow: hidden; background: radial-gradient(ellipse at 28% 18%, #222c42 0%, #131824 55%, #0e1118 100%); border: 1px solid var(--border); }
+.cp-stage .w { position: absolute; border-radius: 8px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.06); }
+.cp-stage .tb { position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: rgba(8, 10, 14, 0.75); border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.cp-stage .lbl { position: absolute; left: 10px; top: 9px; padding: 2px 8px; border-radius: 6px; background: rgba(10, 12, 16, 0.6); border: 1px solid rgba(255, 255, 255, 0.08); font-size: 11px; color: #cfcfcf; font-weight: 600; }
+.cp-char { position: absolute; image-rendering: pixelated; cursor: grab; touch-action: none; }
+.cp-why { position: absolute; left: 8px; right: 8px; bottom: 28px; font: 10.5px/1.3 ui-monospace, monospace; color: #cfe8ff; background: rgba(10, 12, 16, 0.75); border-radius: 6px; padding: 3px 6px; }
+.cp-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cp-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+.cp-chip { border: 1px solid var(--border); background: var(--bg-elev-2); color: var(--text-muted); border-radius: 7px; padding: 3px 9px; font: inherit; font-size: 12px; cursor: pointer; }
+.cp-chip.on { color: var(--text); border-color: var(--accent); background: var(--accent-deep); }
+.cp-slider { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-muted); }
+.cp-picks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.cp-pick { border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev-2); color: var(--text-muted); display: flex; flex-direction: column; align-items: center; padding: 6px 4px; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.cp-pick canvas { image-rendering: pixelated; }
+.cp-pick.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); color: var(--text); background: var(--accent-deep); }
+.cp-opts { display: flex; flex-direction: column; gap: 6px; }
+.cp-opt { display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elev-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.cp-opt.on { border-color: var(--accent); background: var(--accent-deep); }
+.cp-opt .dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--text-muted); flex: none; box-sizing: border-box; }
+.cp-opt.on .dot { border-color: var(--accent); background: radial-gradient(var(--accent) 45%, transparent 50%); }
+.cp-opt .t { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; text-align: left; }
+.cp-opt b { font-weight: 600; font-size: 12.5px; }
+.cp-opt small { color: var(--text-muted); font-size: 11px; }
+.cp-check { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-elev-2); font-size: 12.5px; cursor: pointer; }
+.cp-check.on { border-color: var(--accent); }
+.cp-check.sm { padding: 2px 8px; font-size: 12px; }
+.cp-check input { accent-color: var(--accent); }
+.cp-seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
+.cp-seg button { background: none; border: 0; color: var(--text-muted); padding: 4px 9px; font: inherit; font-size: 12px; cursor: pointer; }
+.cp-seg button.on { background: var(--bg-elev-2); color: var(--text); font-weight: 600; }
+.cp-r { display: flex; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid var(--border); }
+.cp-r:first-child { border-top: 0; }
+.cp-r .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.cp-r b { font-weight: 600; font-size: 13px; }
+.cp-r small { color: var(--text-muted); font-size: 11.5px; }
+.cp-r .c { flex: none; display: flex; align-items: center; gap: 8px; }
+.cp-in { max-width: 190px; }
+.cp-txt { width: 100%; min-height: 54px; box-sizing: border-box; }
+.cp-tog { width: 36px; height: 20px; border-radius: 10px; border: 0; background: var(--bg-elev-2); position: relative; cursor: pointer; flex: none; outline: 1px solid var(--border); }
+.cp-tog i { position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: var(--text-muted); transition: left 0.15s; }
+.cp-tog.on { background: var(--accent); outline-color: var(--accent); }
+.cp-tog.on i { left: 19px; background: #fff; }
+.cp-soon { max-width: 680px; }
+.cp-soon h3 { margin: 4px 0 6px; }
+.cp-soon ul { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 4px; }

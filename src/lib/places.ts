@@ -49,6 +49,7 @@ export const PLACES: Place[] = [
       { id: "multi", label: "Multi-AI", icon: "⁂" },
       { id: "images", label: "Images", icon: "🖼" },
       { id: "voicecontrol", label: "Voice", icon: "🎤" },
+      { id: "companion", label: "Companion", icon: "✧" },
       { id: "voice", label: "Voice Studio", icon: "🎙" },
       { id: "history", label: "History", icon: "🕘" },
     ],

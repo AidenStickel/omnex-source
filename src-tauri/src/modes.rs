@@ -535,7 +535,7 @@ impl Watcher {
 }
 
 #[cfg(windows)]
-fn screen_now() -> Screen {
+pub(crate) fn screen_now() -> Screen {
     #[link(name = "shell32")]
     unsafe extern "system" {
         fn SHQueryUserNotificationState(state: *mut i32) -> i32;
@@ -566,7 +566,7 @@ fn screen_now() -> Screen {
 }
 
 #[cfg(not(windows))]
-fn screen_now() -> Screen {
+pub(crate) fn screen_now() -> Screen {
     Screen::Normal
 }
 

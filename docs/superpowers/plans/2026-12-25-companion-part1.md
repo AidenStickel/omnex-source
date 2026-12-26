@@ -54,3 +54,11 @@
 ## Checks
 
 `npm run build` (start-up JS ≤ 1,500 KB), `node --test tests/ui`, in `src-tauri` `cargo test` and `cargo clippy --all-targets` (0 warnings). Visual check: Vite dev server on port 1477, `?window=companion-lab`, screenshots of each character in several states.
+
+## Added during the build (owner, 2026-12-25/26)
+
+- **One character at a time with GIFs**: `scripts/companion-gifs.mjs <character> [outDir] [--sheet] [--only=a,b]` renders every animation with the real engine through ffmpeg (12 fps, plus 24 fps for idle/talking/moving). Output: `G:\OmnexWork\scratch\companion-gifs\<character>\*.gif` (+ `DONE`).
+- **Behaviour brain** (`src/lib/companion/brain.ts`, `appKinds.ts`): signals (voice, downloads/voice errors, time of day, typing + idle, full screen, music/video via `voice3_context`, the program in front via `companion_sense`, how the owner treats it) → moods (energy, boredom, happiness) → utility chooser (weighted pick among the top 3, cooldowns, no repeats, minimum hold). Likes/dislikes stored in `companion.likes`, bounded weights, "Reset what it learned". Behavior panel (reaction groups, liveliness). "Show why" line in the live preview and the window.
+- **Gesture cues** (`src/lib/voice/v3/cues.ts`): `[point] [wave] [nod] [happy] [excited] [sorry] [think]` stripped in the controller (`set` and `speak`), acted out at sentence timing; one line added to the voice system prompt.
+- **Voice commands for the companion**: one phrase table `src/lib/voice/companionCommands.ts` (name optional), the `companion` action (commands.ts, registry.ts), the pure plan `src/lib/companion/voicePlan.ts` (what it says, settings it changes, what the window does) and `voiceOps.ts` (runs it). Settings `companion.confirm` (default short word + animation) and `companion.followUpSecs` (0–30, stored for Part 1b).
+- Tests: `tests/ui/companionSprites|companionEngine|companionBrain|companionVoice.test.mjs`; Rust `companion::edges`, `companion::settings`.

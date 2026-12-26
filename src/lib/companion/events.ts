@@ -1,0 +1,28 @@
+// Companion: event names between the main window and the companion window (Tauri events) and in the main window.
+import type { VoiceUi } from "../voice/controller";
+
+/** Main → companion: voice state. */
+export const VOICE_EVENT = "omnex://companion-voice";
+/** Main → companion: gesture cues of a reply. */
+export const CUES_EVENT = "omnex://companion-cues";
+/** Companion → main: listen, typed text, stop. */
+export const CMD_EVENT = "omnex://companion-cmd";
+/** Main → companion: a voice command for it ({ op, arg }: come, corner, perch, hide, dance…). */
+export const TELL_EVENT = "omnex://companion-tell";
+/** Companion → main: it is showing (true) or hidden (false). */
+export const VISIBLE_EVENT = "omnex://companion-visible";
+/** Window event in the main window: the companion is showing (detail: boolean). The voice pill hides then. */
+export const COMPANION_SHOWING = "omnex:companion-showing";
+
+export interface VoicePayload {
+  phase: VoiceUi["phase"];
+  level: number;
+  heard: string;
+  partial: string;
+  reply: string;
+  error: string;
+  speaking: boolean;
+  speakLevel: number;
+  quiet: boolean;
+  at: number;
+}

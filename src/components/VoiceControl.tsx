@@ -22,6 +22,7 @@ import { WrongMark } from "./voice/WrongMark";
 import { dueRecap } from "../lib/voice/v3/proof";
 import { BRAIN_CHANGED } from "../lib/voice/v3/brainStore";
 import { notifications } from "../lib/notify";
+import { COMPANION_SHOWING } from "../lib/companion/events";
 
 /** The quick model switcher (loaded when the panel opens). */
 const ModelQuickSwitch = lazy(() => import("./voice/ModelQuickSwitch"));
@@ -129,6 +130,8 @@ export function VoiceControl(props: { page: string }) {
         ctl.loadMacros(raw["device.voice.macros"]);
         // Voice control 3: wake sensitivity (1 strict … 10 easy) and live words while you speak.
         ctl.v3 = { sensitivity: Number(raw["device.voice.wakeSensitivity"]) || 4, liveWords: raw["device.voice.liveWords"] !== "false", ask: parseAskRules(raw[ASK_FIRST_KEY]) };
+        // Companion: forward voice state to the desktop companion while it is on (loaded only then).
+        if (raw["companion.on"] === "1") void import("../lib/companion/mainBridge").then((m) => m.startBridge(ctl)).catch(() => {});
       }).catch(() => {});
     // Commands Omnex made for this computer: their own table, any number of them.
     const loadLearned = () => void invoke<string>("voice_learned_get").then((j) => ctl.loadLearned(j)).catch(() => {});
@@ -188,6 +191,13 @@ export function VoiceControl(props: { page: string }) {
   }, [ctl]);
 
   const enabled = !!prefs?.enabled;
+  // Companion: the voice pill shows only while the desktop companion is hidden.
+  const [buddy, setBuddy] = useState(false);
+  useEffect(() => {
+    const on = (e: Event) => setBuddy(!!(e as CustomEvent).detail);
+    window.addEventListener(COMPANION_SHOWING, on);
+    return () => window.removeEventListener(COMPANION_SHOWING, on);
+  }, []);
   // Voice extras: the start-up self-check (mic, hearing, speaking), once, 15 s in; a note only when something is wrong.
   useEffect(() => {
     if (!enabled) return;
@@ -271,7 +281,7 @@ export function VoiceControl(props: { page: string }) {
 
   return (
     <div className="vc-root" data-voice-ui>
-      {ui.micOn ? (
+      {buddy ? null : ui.micOn ? (
         // Shown whenever the microphone is on; it has no close button on purpose.
         <div className={"vc-pill vc-" + ui.phase} role="status" aria-live="polite">
           <span className="vc-dot" style={{ ["--lvl" as string]: String(ui.level) }} aria-hidden />

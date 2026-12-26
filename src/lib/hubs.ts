@@ -54,6 +54,8 @@ export const HUBS: Hub[] = [
   { id: "voicecontrol", label: "Voice", icon: "🎤" },
   // 5.7: ElevenLabs Voice Studio.
   { id: "voice", label: "Voice Studio", icon: "🎙" },
+  // Companion: the desktop companion and all its settings.
+  { id: "companion", label: "Companion", icon: "✧" },
   {
     id: "automation",
     label: "Automation",

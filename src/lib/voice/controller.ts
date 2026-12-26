@@ -42,7 +42,8 @@ import { resolve, type Decision } from "./v3/resolve";
 import { SpeakerCore } from "./v3/speaker";
 import { UserTimers } from "./v3/timers";
 import { quickName, quickSidOf, voiceLibrary, voiceSet } from "./v3/voiceOps";
-import { DEFAULT_SENSITIVITY, strictWake, wakeAllowed, wakeText } from "./v3/wake";
+import { anyWake, DEFAULT_SENSITIVITY, wakeAllowed, wakeText } from "./v3/wake";
+import { takeCues } from "./v3/cues";
 import { asksFirst, type AskRules } from "./v3/askFirst";
 import { pickHeard } from "./v3/pickHeard";
 
@@ -212,6 +213,7 @@ export class VoiceController {
   }
 
   private set(patch: Partial<VoiceUi>) {
+    if (patch.reply) patch.reply = takeCues(patch.reply);
     this.ui = { ...this.ui, ...patch };
     this.listeners.forEach((l) => l(this.ui));
   }
@@ -528,7 +530,7 @@ export class VoiceController {
         const text = await this.transcribe(this.wav(samples, 5), "wake");
         this.timings.mark("heard");
         if (token !== this.token || this.ui.phase !== "wake") return;
-        const m = strictWake(text, this.prefs.wakePhrase, this.v3.sensitivity, this.lastSpoken.text);
+        const m = anyWake(text, this.prefs.wakePhrase, this.v3.sensitivity, this.lastSpoken.text);
         if (!m.matched) return void (this.wakeMissAt = Date.now());
         if (normalize(m.rest).length > 1) {
           this.sound("listen");
@@ -1177,7 +1179,7 @@ export class VoiceController {
   /** Says text with the chosen voice. Markdown and code are left out; resolves when done or stopped.
    *  Talking over it stops it (barge-in); its own voice never wakes it. */
   async speak(text: string, long = false, tone?: string): Promise<void> {
-    let t = speakableText(text, long ? 4000 : 600);
+    let t = speakableText(takeCues(text), long ? 4000 : 600);
     if (!t || this.engines.speaking === "off" || !this.prefs.enabled || quietNow()) return;
     speakStart();
     // A slow main voice (Orpheus, Chatterbox) reads answers; quick replies stay on Kokoro when that's on.

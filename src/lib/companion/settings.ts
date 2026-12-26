@@ -1,0 +1,163 @@
+// Companion settings: raw `companion.*` keys in Omnex's settings store (so the start-up Settings type doesn't
+// grow). Every "option for all / setting" answer from the owner is here with its recommended default.
+import type { Fps } from "./clock.ts";
+import type { CharacterId } from "./types.ts";
+
+export type Roam = "wander" | "edges" | "follow" | "stay";
+export type ShowWhen = "hideGames" | "voiceOn" | "afterWake" | "always";
+export type Vision = "off" | "ask" | "look" | "always";
+export type Personality = "buddy" | "calm" | "playful" | "custom";
+export type BrainPick = "auto" | "faster" | "smarter";
+/** How it confirms a command: a short word and an animation (default), a full sentence, only an animation, only a sound. */
+export type ConfirmStyle = "short" | "sentence" | "animation" | "sound";
+
+export interface CompanionSettings {
+  on: boolean;
+  character: CharacterId;
+  /** Sprite height on screen, px (48–256). */
+  size: number;
+  fps: Fps;
+  roam: Roam;
+  show: ShowWhen;
+  callWake: boolean;
+  callPtt: boolean;
+  callClick: boolean;
+  callType: boolean;
+  bubbleSaid: boolean;
+  bubbleAnswer: boolean;
+  bubbleThinking: boolean;
+  bubbleCaptions: boolean;
+  /** Hide the bubble after this many seconds (0 = stay). */
+  bubbleSecs: number;
+  vision: Vision;
+  personality: Personality;
+  customText: string;
+  voice: string;
+  speakAsWrites: boolean;
+  speed: number;
+  brain: BrainPick;
+  confirm: ConfirmStyle;
+  /** Keep listening this many seconds after an answer, without the wake word (0 = off). */
+  followUpSecs: number;
+  /** Fall asleep after this many idle minutes (0 = never). */
+  sleepAfter: number;
+  reactions: boolean;
+  reactEvents: boolean;
+  reactContext: boolean;
+  reactTime: boolean;
+  reactPlay: boolean;
+  /** 0 calm … 1 lively. */
+  liveliness: number;
+  soundsOn: boolean;
+  volume: number;
+  showWhy: boolean;
+  /** JSON: per-animation like/dislike counts (learned). */
+  likes: string;
+  /** JSON {x, y}: where it was last (screen px). */
+  pos: string;
+}
+
+export const COMPANION_DEFAULTS: CompanionSettings = {
+  on: false,
+  character: "vio",
+  size: 96,
+  fps: 24,
+  roam: "wander",
+  show: "hideGames",
+  callWake: true,
+  callPtt: true,
+  callClick: true,
+  callType: true,
+  bubbleSaid: true,
+  bubbleAnswer: true,
+  bubbleThinking: true,
+  bubbleCaptions: true,
+  bubbleSecs: 10,
+  vision: "look",
+  personality: "buddy",
+  customText: "",
+  voice: "",
+  speakAsWrites: true,
+  speed: 1,
+  brain: "auto",
+  confirm: "short",
+  followUpSecs: 0,
+  sleepAfter: 10,
+  reactions: true,
+  reactEvents: true,
+  reactContext: true,
+  reactTime: true,
+  reactPlay: true,
+  liveliness: 0.5,
+  soundsOn: true,
+  volume: 0.4,
+  showWhy: false,
+  likes: "",
+  pos: "",
+};
+
+export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;
+
+const CHOICES: Partial<Record<keyof CompanionSettings, readonly (string | number)[]>> = {
+  character: ["vio", "axolotl", "cube", "crt"],
+  fps: [12, 24],
+  roam: ["wander", "edges", "follow", "stay"],
+  show: ["hideGames", "voiceOn", "afterWake", "always"],
+  vision: ["off", "ask", "look", "always"],
+  personality: ["buddy", "calm", "playful", "custom"],
+  brain: ["auto", "faster", "smarter"],
+  confirm: ["short", "sentence", "animation", "sound"],
+  bubbleSecs: [5, 10, 0],
+};
+const RANGES: Partial<Record<keyof CompanionSettings, [number, number]>> = {
+  size: [48, 256],
+  speed: [0.5, 2],
+  sleepAfter: [0, 120],
+  followUpSecs: [0, 30],
+  liveliness: [0, 1],
+  volume: [0, 1],
+};
+
+/** Reads the settings store's raw values; anything missing or invalid falls back to the default. */
+export function decodeCompanion(raw: Record<string, string | undefined>): CompanionSettings {
+  const s: CompanionSettings = { ...COMPANION_DEFAULTS };
+  const out = s as unknown as Record<string, unknown>;
+  for (const k of Object.keys(COMPANION_DEFAULTS) as (keyof CompanionSettings)[]) {
+    const v = raw[companionKey(k)];
+    if (v === undefined) continue;
+    const def = COMPANION_DEFAULTS[k];
+    let val: unknown = v;
+    if (typeof def === "boolean") val = v === "1" || v === "true";
+    else if (typeof def === "number") {
+      const n = Number(v);
+      if (!Number.isFinite(n)) continue;
+      const r = RANGES[k];
+      val = r ? Math.min(r[1], Math.max(r[0], n)) : n;
+    }
+    const allowed = CHOICES[k];
+    if (allowed && !allowed.includes(val as string | number)) continue;
+    out[k] = val;
+  }
+  return s;
+}
+
+export function encodeCompanion(v: CompanionSettings[keyof CompanionSettings]): string {
+  return typeof v === "boolean" ? (v ? "1" : "0") : String(v);
+}
+
+/** Integer scale for a sprite height (base sprites are ~24 cells tall): 48 → 2 … 256 → 10. */
+export function scaleFor(size: number): number {
+  return Math.max(2, Math.min(10, Math.round(size / 24)));
+}
+
+export function parsePos(raw: string): { x: number; y: number } | null {
+  try {
+    const p = JSON.parse(raw);
+    return Number.isFinite(p?.x) && Number.isFinite(p?.y) ? { x: Math.round(p.x), y: Math.round(p.y) } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sent (Tauri event) when the page saves a companion setting, so the companion window reloads. */
+export const COMPANION_SETTINGS_EVENT = "omnex://companion-settings";
