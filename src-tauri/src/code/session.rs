@@ -691,16 +691,35 @@ pub fn decide(id: &str, rid: &str, allow: bool, input: Option<Value>, message: O
         return Err(invalid("That request already ended."));
     }
     let p = proc_of(id).ok_or_else(|| invalid("The session stopped before you answered. Send a message to continue."))?;
-    p.answer(rid, allow, input, message.as_deref())?;
+    // Mark the card answered BEFORE the agent hears it: a fast agent can finish its turn (status "idle" and
+    // the proof check) before answer() returns, and setting "running" after that left the session stuck
+    // (PR #1 CI, ubuntu: the result landed 1 ms before the answer). On failure the card comes back.
+    let undo = clear_pending(c, id, rid);
+    if let Err(e) = p.answer(rid, allow, input, message.as_deref()) {
+        if let Some((pending, status, waiting)) = undo {
+            c.update(id, |x| {
+                x.pending = pending;
+                x.status = status;
+                x.waiting = waiting;
+            });
+        }
+        return Err(e);
+    }
+    c.push(id, json!({"t": "answer", "rid": rid, "allow": allow}));
+    Ok(())
+}
+
+/// Removes an answered card; with none left the session is running again. Returns what to restore.
+fn clear_pending(c: &super::Code, id: &str, rid: &str) -> Option<(Vec<Value>, String, Option<String>)> {
     c.update(id, |x| {
+        let undo = (x.pending.clone(), x.status.clone(), x.waiting.clone());
         x.pending.retain(|e| e["rid"].as_str() != Some(rid));
         if x.pending.is_empty() {
             x.status = "running".into();
             x.waiting = None;
         }
-    });
-    c.push(id, json!({"t": "answer", "rid": rid, "allow": allow}));
-    Ok(())
+        undo
+    })
 }
 
 /// Approve a plan (edited by you) and continue in the mode you pick (Ask or Accept edits).
@@ -716,15 +735,19 @@ pub fn plan_approve(id: &str, rid: Option<String>, plan: &str, mode: &str) -> Ap
     match (rid, claude) {
         (Some(rid), true) => {
             let p = proc_of(id).ok_or_else(|| invalid("The session stopped. Send a message to continue."))?;
-            p.answer(&rid, true, Some(json!({"plan": plan})), None)?;
-            p.set_mode(mode);
-            c.update(id, |x| {
-                x.pending.retain(|e| e["rid"].as_str() != Some(rid.as_str()));
-                if x.pending.is_empty() {
-                    x.status = "running".into();
-                    x.waiting = None;
+            // Same order as decide(): the card is cleared before the agent can finish its turn.
+            let undo = clear_pending(c, id, &rid);
+            if let Err(e) = p.answer(&rid, true, Some(json!({"plan": plan})), None) {
+                if let Some((pending, status, waiting)) = undo {
+                    c.update(id, |x| {
+                        x.pending = pending;
+                        x.status = status;
+                        x.waiting = waiting;
+                    });
                 }
-            });
+                return Err(e);
+            }
+            p.set_mode(mode);
             c.push(id, json!({"t": "answer", "rid": rid, "allow": true, "plan": plan}));
         }
         _ => {
