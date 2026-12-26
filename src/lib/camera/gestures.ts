@@ -94,6 +94,10 @@ export class GestureTracker {
   sensitivity: number;
   /** How a hand's shape is read (Part 4: the vision loop swaps in the learned reader; the rules by default). */
   poseFn: (h: P3[]) => HandPose = handPose;
+  /** Part 6 (the gesture manager): which gestures may fire (an off gesture never blocks another) and each one's
+   *  sensitivity (swipe distance, wave turns, hold time). Every gesture at `sensitivity` by default. */
+  allow: (g: Gesture) => boolean = () => true;
+  sensOf: (g: Gesture) => number = () => this.sensitivity;
 
   constructor(sensitivity = 0.3) {
     this.sensitivity = sensitivity;
@@ -132,20 +136,20 @@ export class GestureTracker {
 
   private detect(now: number): Gesture | null {
     const h = this.hist;
-    const s = this.sensitivity;
     const last = h[h.length - 1];
     // Swipe: a big sideways move within half a second, the hand open or pointing.
     const recent = h.filter((x) => now - x.t <= 450 && (x.pose === "palm" || x.pose === "point"));
     if (recent.length >= 2) {
       const dx = recent[recent.length - 1].x - recent[0].x;
-      const need = 0.25 - 0.1 * s;
+      const g: Gesture = dx < 0 ? "swipeRight" : "swipeLeft";
+      const need = 0.25 - 0.1 * this.sensOf(g);
       // One way only (a wave goes back and forth).
       const oneWay = recent.every((x, i) => i === 0 || (x.x - recent[i - 1].x) * dx >= -0.01);
-      if (oneWay && Math.abs(dx) >= need &&Math.abs(recent[recent.length - 1].y - recent[0].y) < Math.abs(dx) * 0.6) return dx < 0 ? "swipeRight" : "swipeLeft";
+      if (this.allow(g) && oneWay && Math.abs(dx) >= need && Math.abs(recent[recent.length - 1].y - recent[0].y) < Math.abs(dx) * 0.6) return g;
     }
     // Wave: the open palm goes side to side (direction changes) without travelling far.
     const palms = h.filter((x) => x.pose === "palm");
-    if (palms.length >= 5) {
+    if (palms.length >= 5 && this.allow("wave")) {
       let turns = 0;
       let dir = 0;
       let from = palms[0].x;
@@ -158,19 +162,20 @@ export class GestureTracker {
         from = p.x;
       }
       const span = Math.max(...palms.map((p) => p.x)) - Math.min(...palms.map((p) => p.x));
-      if (turns >= (s > 0.6 ? 2 : 3) && span < 0.35) return "wave";
+      if (turns >= (this.sensOf("wave") > 0.6 ? 2 : 3) && span < 0.35) return "wave";
     }
     // Held shapes: the same shape for the hold time, the hand still.
-    const hold = holdMs(s);
+    const cand: Gesture | null =
+      last.pose === "palm" ? "stop" : last.pose === "thumbsUp" || last.pose === "thumbsDown" ? last.pose : last.pose === "point" && last.side !== 0 ? (last.side > 0 ? "pointRight" : "pointLeft") : null;
+    if (!cand || !this.allow(cand)) return null;
+    const hold = holdMs(this.sensOf(cand));
     const held = h.filter((x) => now - x.t <= hold);
     if (!held.length || now - held[0].t < hold * 0.9 || h[0].t > now - hold) return null;
     if (!held.every((x) => x.pose === last.pose)) return null;
     const moved = Math.max(...held.map((x) => Math.hypot(x.x - held[0].x, x.y - held[0].y)));
     if (moved > 0.05) return null;
-    if (last.pose === "palm") return "stop";
-    if (last.pose === "thumbsUp" || last.pose === "thumbsDown") return last.pose;
-    if (last.pose === "point" && held.every((x) => x.side === last.side) && last.side !== 0) return last.side > 0 ? "pointRight" : "pointLeft";
-    return null;
+    if (last.pose === "point" && !held.every((x) => x.side === last.side)) return null;
+    return cand;
   }
 }
 

@@ -17,6 +17,9 @@ import { GestureTracker, handPose, HeldTracker, type Gesture, type HandPose, typ
 import { lookAt, mainFace, PresenceTracker, type Face } from "./presence";
 import { allowed, decodeCamera, visionRate, type CameraSettings, type Feature } from "./settings";
 import { decodePlus, type CameraPlus } from "./plus";
+import { customHoldMs, customKey, decodeGestures, gestureSens, itemOf, type GestureCfg } from "./gestureCfg";
+import { SIGN_IDS } from "./gestureList";
+import { tryOn } from "./gestureRun";
 import { HandTracker, type Hand } from "./track/handTrack";
 import { setAspect } from "./track/handFeat";
 import { decodeTrack, handRate } from "./track/trackSettings";
@@ -42,6 +45,8 @@ export interface Live {
   signs: Sign[];
   /** Fingers held up on all hands, once steady. */
   count: number | null;
+  /** How sure the main hand's finger count is (Part 6: a finger gesture's sensitivity checks it). */
+  countConf: number;
   present: boolean;
   gesture: { g: Gesture; at: number } | null;
   smile: number | null;
@@ -87,12 +92,14 @@ export interface Needs {
 const wants = new Map<string, Needs>();
 let s: CameraSettings | null = null;
 let plus: CameraPlus | null = null;
+/** Part 6: the gesture manager's settings (on / off, action, sensitivity per gesture). */
+let gcfg: GestureCfg = { items: {} };
 let video: HTMLVideoElement | null = null;
 let worker: Worker | null = null;
 let interval: number | null = null;
 let busy = false;
 let rate = 0;
-const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0, sign: null, signConf: 0, signSince: -1, trail: [], fps: 0, handModel: "", scene: null };
+const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, countConf: 0, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0, sign: null, signConf: 0, signSince: -1, trail: [], fps: 0, handModel: "", scene: null };
 const tracker = new HandTracker();
 /** How long a check takes (ms, smoothed): auto speed follows it. */
 let tickMs = 0;
@@ -149,7 +156,8 @@ function features(st: CameraSettings, px: CameraPlus) {
   const game = (allowed(st, "games", false) ? wants.get("game") : undefined) ?? wants.get("calibrate");
   const use = (f: Feature) => allowed(st, f, true) || ((page || call) && allowed(st, f, false));
   const presenceOn = allowed(st, "presence", true) || (page && allowed(st, "presence", false)) || call || !!game?.presence;
-  const gesturesOn = allowed(st, "gestures", true) || (page && allowed(st, "gestures", false)) || call;
+  // The gesture manager's Try-it test watches hands even with Gestures off (it runs nothing).
+  const gesturesOn = allowed(st, "gestures", true) || (page && allowed(st, "gestures", false)) || call || wants.has("try");
   const expressions = use("expressions");
   // Gap 4: noticing a held-up object can watch whenever Omnex runs on its own, or while Sees you runs.
   const heldOn = st.noticeHeld && (allowed(st, "showAsk", true) || (presenceOn && allowed(st, "showAsk", false)));
@@ -265,6 +273,7 @@ async function tick() {
       const main = live.hand as Hand | null;
       const rd = main ? readHand(main) : null;
       live.signConf = rd ? rd.conf : 0;
+      live.countConf = rd ? rd.countConf : 0;
       if (main) {
         live.trail.push({ x: main[8].x, y: main[8].y });
         if (live.trail.length > 30) live.trail.shift();
@@ -284,18 +293,25 @@ async function tick() {
         if (cur.sign === firedSign.sign && rd.conf >= 0.9 && rd.margin >= 0.6) learnHand(firedSign.sign, null, rd.f, "sign");
       }
       gestures.sensitivity = st.sensitivity;
+      // Part 6: off gestures don't fire and each has its own sensitivity, except in games (they ignore the gesture
+      // manager) and during Try-it (it shows every gesture it sees).
+      const gc = gcfg;
+      const trying = tryOn();
+      gestures.allow = f.game || trying ? () => true : (x) => itemOf(gc, x).on && !itemOf(gc, x).hidden;
+      gestures.sensOf = f.game ? () => st.sensitivity : (x) => gestureSens(gc, x, st.sensitivity);
+      seeing.setCustomHolds(f.game ? null : (id) => customHoldMs(gc, customKey(id)));
       const g = f.gestures ? gestures.update(live.hand, t) : null;
       if (g) {
         live.gesture = { g, at: t };
         emitCam({ kind: "gesture", id: g, at: t });
-        if (!f.game) void actions().then((a) => a.gesture(g, st, px));
+        if (!f.game) void actions().then((a) => a.gesture(g, st, px, gc));
       }
       // A hand held still in no clear shape for 1.5 s: a cloud model may say which gesture it is.
       const vague = f.gestures && !f.game && live.pose === "other";
       unsureHand = vague ? (unsureHand < 0 ? t : unsureHand) : -1;
-      if (vague && t - unsureHand > 1500) {
+      if (vague && !trying && t - unsureHand > 1500) {
         unsureHand = t + 30000;
-        void cloud().then((c) => c.checkGesture(video, where("gestures"), featOf("gestures"))).then((cg) => cg && void actions().then((a) => a.gesture(cg, st, px)));
+        void cloud().then((c) => c.checkGesture(video, where("gestures"), featOf("gestures"))).then((cg) => cg && void actions().then((a) => a.gesture(cg, st, px, gcfg)));
       }
       if (f.held && !f.game && held.update(live.hand, t)) {
         live.held = t;
@@ -399,6 +415,7 @@ export async function applyLoop(): Promise<void> {
   const raw = await api.settingsAll().catch(() => ({}));
   s = decodeCamera(raw);
   plus = decodePlus(raw);
+  gcfg = decodeGestures(raw, SIGN_IDS);
   setTrackSettings(decodeTrack(raw));
   tracker.setParams(trackParams());
   steps.setHolds(trackSettings().voteMs, tune("track.count.holdMs"));
@@ -422,7 +439,7 @@ export async function applyLoop(): Promise<void> {
 }
 
 /** The settings the loop runs with now (reactions and moves read them without another load). */
-export const loopSettings = () => (s && plus ? { s, plus, f: features(s, plus) } : null);
+export const loopSettings = () => (s && plus ? { s, plus, g: gcfg, f: features(s, plus) } : null);
 
 // Force off: tracking stops at once and nobody wants the loop until the settings are applied again.
 if (typeof window !== "undefined")

@@ -1,10 +1,11 @@
 // Camera page → Moves: what CRT Bot does with your face, hands and body (Parts 2 and 3). Every behavior the owner
 // made a setting: speaking, how often, sensitivity (default careful), long moods, the private mood log, what a
-// thumbs up rates, face shortcuts, sign and move commands with custom mapping, the pose uses and when the pose
-// model runs. Also the live readings, to see what the camera notices.
+// thumbs up rates, face shortcuts, the pose uses and when the pose model runs. Also the live readings, to see what the
+// camera notices. Sign and move commands moved to the Gestures tab (Part 6's gesture manager).
 import { useEffect, useState } from "react";
 import { EXPR_LABEL, type Expr } from "../../lib/camera/face";
-import { FACE_MAPPABLE, MAPPABLE } from "../../lib/camera/moveCmds";
+import { FACE_MAPPABLE } from "../../lib/camera/moveCmds";
+import { CAMERA_TAB } from "../../lib/camera/events";
 import { LONG_LABEL, mapOf, OFTEN_LABEL, SHORTCUT_LABEL, SPEAK_LABEL, THUMBS_LABEL, type CameraPlus } from "../../lib/camera/plus";
 import type { CameraSettings } from "../../lib/camera/settings";
 import type { Live } from "../../lib/camera/loop";
@@ -110,10 +111,10 @@ export function ReactPanel(props: { s: CameraSettings; p: CameraPlus; set: SetPl
         {p.moodLog && <MoodLogView />}
       </Panel>
       <Panel title="Hand signs and moves" right="needs Gestures on">
-        <Row label="Sign and move commands" sub="A few: a finger count picks option 1–5, OK = confirm (screenshots by sign are off; map one under custom if you want it)">
-          <Seg label="Sign and move commands" value={p.signCmds} onChange={(v) => set("signCmds", v)} options={opts(SHORTCUT_LABEL)} />
-        </Row>
-        {p.signCmds === "many" && <MapEditor label="Sign command" ids={MAPPABLE} raw={p.signMap} onChange={(v) => set("signMap", v)} />}
+        <div className="cam-row">
+          <span className="cam-muted grow">Hand signs, finger counts, head and body moves now each have their own switch, action and sensitivity in the Gestures tab.</span>
+          <button className="btn btn-sm" onClick={() => window.dispatchEvent(new CustomEvent(CAMERA_TAB, { detail: "gestures" }))}>Open Gestures</button>
+        </div>
         <LiveReadings />
       </Panel>
       <Panel title="Body and pose" right="each one off until you turn it on">

@@ -47,5 +47,5 @@ export const gestureLine = (g: CustomGesture, commandsOn: boolean): Improvement 
   after: g.ex.length,
   unit: "",
   kept: true,
-  note: g.cmd ? (commandsOn ? `runs “${g.cmd}”` : `will run “${g.cmd}” once sign commands are on (Camera → Face & moves)`) : "no command yet (pick one in Camera → Face & moves)",
+  note: g.cmd ? (commandsOn ? `runs “${g.cmd}”` : `will run “${g.cmd}” once you turn it on (Camera → Gestures)`) : "no command yet (pick one in Camera → Gestures)",
 });

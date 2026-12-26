@@ -1,7 +1,8 @@
 // Camera page (spec docs/superpowers/specs/2026-12-26-camera.md): the live preview and webcam picker on the left;
-// Show & ask, Scan, Record, Call and Settings on the right. Loaded only when opened. The camera turns on while
-// this page is open and off when you leave it (unless a feature may watch "whenever Omnex runs").
-import { useEffect, useRef, useState } from "react";
+// on the right, Part 6's tabs: Live (Show & ask), Gestures (the gesture manager), Face & body, Games, Scan & record
+// (Scan, Record, Call) and Settings (its own sub-tabs). Loaded only when opened. The camera turns on while this page
+// is open and off when you leave it (unless a feature may watch "whenever Omnex runs").
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { CAMERA_TAB } from "../lib/camera/events";
 import { AskPanel } from "../components/camera/AskPanel";
 import { CallView } from "../components/camera/CallView";
@@ -9,23 +10,17 @@ import { CameraPreview } from "../components/camera/CameraPreview";
 import { errText, Panel } from "../components/camera/CamParts";
 import { RecordPanel } from "../components/camera/RecordPanel";
 import { ScanPanel } from "../components/camera/ScanPanel";
-import { SettingsPanel } from "../components/camera/SettingsPanel";
+import { SETTINGS_TAB_KEY, SettingsPanel } from "../components/camera/SettingsPanel";
+import { GesturesPanel } from "../components/camera/GesturesPanel";
 import { ReactPanel } from "../components/camera/ReactPanel";
 import { useCameraPlus } from "../components/camera/usePlus";
 import { useCameraSettings, useCameraState } from "../components/camera/useCamera";
 import "../camera.css";
 import { CAMERA_SETTINGS_EVENT } from "../lib/camera/settings";
 import { CalibrateButton } from "../components/calibrate/CalibrateButton";
+import { CAMERA_TABS, cameraTabFor, MEDIA_TABS, type CameraTab, type MediaTab } from "../lib/camera/pageTabs";
 
-const TABS = [
-  ["ask", "Show & ask"],
-  ["scan", "Scan"],
-  ["record", "Record"],
-  ["call", "Call"],
-  ["moves", "Face & moves"],
-  ["settings", "Settings"],
-] as const;
-type Tab = (typeof TABS)[number][0];
+const CameraGames = lazy(() => import("../components/camera/CameraGames").then((m) => ({ default: m.CameraGames })));
 
 export function CameraPage() {
   const { s, set } = useCameraSettings();
@@ -34,7 +29,9 @@ export function CameraPage() {
   const video = useRef<HTMLVideoElement | null>(null);
   const [want, setWant] = useState(true);
   const [err, setErr] = useState("");
-  const [tab, setTab] = useState<Tab>("ask");
+  const [tab, setTab] = useState<CameraTab>("live");
+  const [media, setMedia] = useState<MediaTab>("scan");
+  const [settingsKey, setSettingsKey] = useState(0);
   const [calling, setCalling] = useState(false);
   const [caption, setCaption] = useState("");
   const [saved, setSaved] = useState(0);
@@ -78,8 +75,20 @@ export function CameraPage() {
     const go = (e: Event) => {
       const t = (e as CustomEvent<string>).detail;
       if (t === "call") setCalling(true);
-      else if (t === "preview") setWant(true);
-      else if (TABS.some(([id]) => id === t)) setTab(t as Tab);
+      if (t === "preview") return setWant(true);
+      // Old tab names ("ask", "scan", "record", "moves"…) open their new place.
+      const to = cameraTabFor(t);
+      if (!to) return;
+      setTab(to.tab);
+      if (to.media) setMedia(to.media);
+      if (to.settings) {
+        try {
+          localStorage.setItem(SETTINGS_TAB_KEY, to.settings);
+        } catch {
+          // private mode
+        }
+        setSettingsKey((k) => k + 1);
+      }
     };
     window.addEventListener(CAMERA_TAB, go);
     return () => window.removeEventListener(CAMERA_TAB, go);
@@ -124,26 +133,43 @@ export function CameraPage() {
         </div>
         <div>
           <nav className="cam-tabs" role="tablist">
-            {TABS.map(([id, label]) => (
+            {CAMERA_TABS.map(([id, label]) => (
               <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
                 {label}
               </button>
             ))}
           </nav>
-          {tab === "ask" && <AskPanel videoRef={video} on={on} s={s} />}
-          {tab === "scan" && <ScanPanel videoRef={video} on={on} s={s} onSaved={() => setSaved(saved + 1)} />}
-          {tab === "record" && <RecordPanel videoRef={video} on={on} s={s} set={set} onCaption={setCaption} />}
-          {tab === "call" && (
-            <Panel title="Calls" right="face to face with CRT Bot">
-              <p className="cam-muted">A full-window call: CRT Bot sees you, looks at you and mirrors you, and you talk with your voice. Studio view shows you with CRT Bot in the corner for OBS.</p>
-              <div className="cam-row">
-                <button className="btn btn-primary" disabled={s.when.calls === "off"} onClick={() => setCalling(true)}>Call CRT Bot</button>
-              </div>
-              <p className="cam-muted"><b>Calls with your phone or Mac</b> over your private link, and <b>calls with other people</b> through a browser link, are coming later: they need video streaming over the link and a call server.</p>
-            </Panel>
+          {tab === "live" && <AskPanel videoRef={video} on={on} s={s} />}
+          {tab === "gestures" && <GesturesPanel s={s} set={set} on={on} onCameraOn={() => void toggle(true)} />}
+          {tab === "face" && <ReactPanel s={s} p={p} set={setPlus} setCam={set} />}
+          {tab === "games" && (
+            <Suspense fallback={<p className="cam-muted">Loading the games…</p>}>
+              <CameraGames />
+            </Suspense>
           )}
-          {tab === "moves" && <ReactPanel s={s} p={p} set={setPlus} setCam={set} />}
-          {tab === "settings" && <SettingsPanel s={s} set={set} p={p} setPlus={setPlus} />}
+          {tab === "media" && (
+            <>
+              <nav className="cam-tabs cam-subtabs" role="tablist" aria-label="Scan and record">
+                {MEDIA_TABS.map(([id, label]) => (
+                  <button key={id} role="tab" aria-selected={media === id} className={media === id ? "on" : ""} onClick={() => setMedia(id)}>
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              {media === "scan" && <ScanPanel videoRef={video} on={on} s={s} onSaved={() => setSaved(saved + 1)} />}
+              {media === "record" && <RecordPanel videoRef={video} on={on} s={s} set={set} onCaption={setCaption} />}
+              {media === "call" && (
+                <Panel title="Calls" right="face to face with CRT Bot">
+                  <p className="cam-muted">A full-window call: CRT Bot sees you, looks at you and mirrors you, and you talk with your voice. Studio view shows you with CRT Bot in the corner for OBS.</p>
+                  <div className="cam-row">
+                    <button className="btn btn-primary" disabled={s.when.calls === "off"} onClick={() => setCalling(true)}>Call CRT Bot</button>
+                  </div>
+                  <p className="cam-muted"><b>Calls with your phone or Mac</b> over your private link, and <b>calls with other people</b> through a browser link, are coming later: they need video streaming over the link and a call server.</p>
+                </Panel>
+              )}
+            </>
+          )}
+          {tab === "settings" && <SettingsPanel key={settingsKey} s={s} set={set} p={p} setPlus={setPlus} />}
         </div>
       </div>
       {calling && <CallView s={s} onEnd={() => setCalling(false)} />}

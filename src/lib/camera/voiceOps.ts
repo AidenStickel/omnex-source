@@ -92,6 +92,17 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       const ok = kind === "face" ? l.learnFace(label, yes === "1") : l.learnPose(label, yes === "1");
       return { say: ok ? (yes === "1" ? "Got it, thanks!" : "Got it, my mistake. I'll read that better.") : "Okay!" };
     }
+    case "gestures": {
+      // Part 6: what your hands do now (the gesture manager's summary), and the Gestures tab to change it.
+      const [{ api }, cfgMod, list, smart] = await Promise.all([import("../api"), import("./gestureCfg"), import("./gestureList"), import("./track/smart")]);
+      const cfg = cfgMod.decodeGestures(await api.settingsAll().catch(() => ({})), list.SIGN_IDS);
+      const customs = smart.customGestures();
+      const lines = list.summary(cfg, list.catalog(customs), (id) => customs.find((c) => cfgMod.customKey(c.id) === id)?.cmd ?? "");
+      openTab("gestures");
+      const off = s.when.gestures === "off" ? " Gestures are off right now: turn them on in Camera, Gestures." : "";
+      if (!lines.length) return { say: `No gesture does anything right now.${off}` };
+      return { say: `Here's what your hands do. ${lines.slice(0, 6).join(". ")}.${lines.length > 6 ? " The rest are in Camera, Gestures." : ""}${off}` };
+    }
     case "power":
       if (arg === "off") {
         stopAll();

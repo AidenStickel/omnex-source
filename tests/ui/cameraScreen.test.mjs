@@ -35,16 +35,16 @@ test("Camera page: no webcam here, tabs, settings save, models, folder and recor
   assert.match(t, /Camera/);
   assert.match(t, /Camera off/, "the light says the camera is off");
   assert.match(t, /This window can't use a camera/, "a plain reason when the camera can't open");
-  for (const tab of ["Show & ask", "Scan", "Record", "Call", "Settings"]) assert.ok(s.button(tab), tab);
-  assert.match(t, /What is this\?/);
+  // Part 6: fewer, clearer tabs with Gestures as its own.
+  for (const tab of ["Live", "Gestures", "Face & body", "Games", "Scan & record", "Settings"]) assert.ok(s.button(tab), tab);
+  assert.match(t, /What is this\?/, "Live shows Show & ask");
 
+  // Settings: one category at a time on its own sub-tabs, starting at General.
+  localStorage.removeItem("omnex.camera.settingsTab");
   await s.click("Settings");
-  await settleUntil(() => /Hand landmarker/.test(s.text()));
+  for (const sub of ["General", "Tracking", "Privacy & cloud", "Storage & models", "Companion reactions", "Coming later"]) assert.ok(s.button(sub), sub);
   assert.match(s.text(), /When the camera may be on/);
-  assert.match(s.text(), /Local only/);
-  assert.match(s.text(), /7\.8 MB to download/);
-  assert.match(s.text(), /Videos\\Omnex/);
-  assert.match(s.text(), /Phone as a camera/);
+  assert.doesNotMatch(s.text(), /Phone as a camera/, "other categories wait for their sub-tab");
   const sel = s.host.querySelector('select[aria-label="Sees you (presence, mirroring): camera may be on"]');
   assert.equal(sel.value, "off", "presence is off by default");
   await React.act(async () => {
@@ -53,9 +53,29 @@ test("Camera page: no webcam here, tabs, settings save, models, folder and recor
   });
   await settleUntil(() => store["camera.when.presence"] === "always");
   assert.equal(store["camera.when.presence"], "always");
+  await s.click("Privacy & cloud");
+  assert.match(s.text(), /Local only/);
   const where = s.host.querySelector('select[aria-label="Show-and-ask: where"]');
   assert.equal(where.value, "local");
+  await s.click("Storage & models");
+  await settleUntil(() => /Hand landmarker/.test(s.text()));
+  assert.match(s.text(), /7\.8 MB to download/);
+  assert.match(s.text(), /Videos\\Omnex/);
+  await s.click("Coming later");
+  assert.match(s.text(), /Phone as a camera/);
+  assert.equal(localStorage.getItem("omnex.camera.settingsTab"), "later", "the last sub-tab is remembered");
+  await s.click("Companion reactions");
+  assert.match(s.text(), /Greet me when I sit down/);
 
+  // Old tab names (voice, links) still open the right place.
+  await React.act(async () => void window.dispatchEvent(new window.CustomEvent("omnex:camera-tab", { detail: "scan" })));
+  await settle();
+  assert.ok(s.host.querySelector('[role=tab][aria-selected="true"]')?.textContent === "Scan & record");
+  await React.act(async () => void window.dispatchEvent(new window.CustomEvent("omnex:camera-tab", { detail: "settings:privacy" })));
+  await settle();
+  assert.match(s.text(), /Pictures processed/);
+
+  await s.click("Scan & record");
   await s.click("Record");
   await settleUntil(() => /Omnex photo/.test(s.text()));
   const r = s.text();
