@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex redesign: 5 menus and 5 Companion pages</title>
+<style>
+@page { size: 11in 8.5in; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #1d1f24; font-size: 10.5pt; line-height: 1.4; }
+.pg { width: 11in; height: 8.5in; padding: 0.32in 0.45in; page-break-after: always; position: relative; overflow: hidden; }
+.pg:last-child { page-break-after: auto; }
+h1 { font-size: 25pt; margin: 0 0 4px; letter-spacing: -.02em; }
+h2 { font-size: 15.5pt; margin: 0; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 10px; }
+h2 .n { color: #6d5cff; }
+h2 small { font-size: 10.5pt; color: #5b6070; font-weight: 400; }
+h2 .th { margin-left: auto; font-size: 9pt; font-weight: 700; border-radius: 4px; padding: 2px 8px; }
+h2 .th.lin { background: #ecebff; color: #4a3fd6; }
+h2 .th.not { background: #f1ede6; color: #6b4d22; }
+h3 { font-size: 9.2pt; margin: 0 0 3px; color: #6d5cff; text-transform: uppercase; letter-spacing: .06em; }
+.sub { color: #5b6070; }
+.box { background: #f3f2ff; border-left: 4px solid #6d5cff; padding: 8px 12px; margin: 10px 0; }
+.shot { display: block; width: 8.85in; margin: 7px auto 0; border-radius: 6px; border: 1px solid #c9c9d6; }
+.cap { font-size: 9.4pt; color: #3e4250; margin-top: 5px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 6px; }
+.cols3 { display: grid; grid-template-columns: 1.9fr 1fr 1fr; gap: 16px; margin-top: 5px; }
+ul { margin: 0; padding-left: 15px; }
+li { margin: 1px 0; font-size: 9.2pt; }
+.foot { position: absolute; bottom: 0.18in; left: 0.45in; right: 0.45in; font-size: 8pt; color: #8a8f9c; display: flex; justify-content: space-between; }
+.thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 6px; }
+.thumbs div { font-size: 8.8pt; font-weight: 600; }
+.thumbs img { width: 100%; border-radius: 4px; border: 1px solid #c9c9d6; display: block; margin-bottom: 2px; }
+table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+th { text-align: left; background: #ececf3; padding: 5px 7px; font-size: 8.6pt; }
+td { border-top: 1px solid #e2e2ea; padding: 4px 7px; vertical-align: top; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+table.tight td, table.tight th { padding: 3px 7px; font-size: 8.6pt; }
+.dots { letter-spacing: 1px; color: #6d5cff; white-space: nowrap; }
+.dots i { color: #d5d3e6; font-style: normal; }
+.pick { border: 2px solid #6d5cff; border-radius: 8px; padding: 10px 14px; background: #faf9ff; }
+.big { font-size: 13pt; }
+.refs { font-size: 8.3pt; color: #4b4f5c; }
+.refs p { margin: 2px 0; }
+.places { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 14px; margin-top: 6px; }
+.places div { border: 1px solid #d9d9e3; border-radius: 6px; padding: 6px 9px; font-size: 9pt; }
+.places b { display: block; color: #4a3fd6; font-size: 9.4pt; }
+.places small { display: block; color: #5b6070; font-size: 8.2pt; margin-bottom: 2px; }
+.kept { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 6px; }
+.kept div { border: 1px solid #d9d9e3; border-radius: 6px; padding: 7px 10px; font-size: 9.1pt; }
+.sec { display: flex; flex-direction: column; justify-content: center; height: 100%; }
+.sec h1 { font-size: 34pt; }
+.sec .n { color: #6d5cff; }
+</style>
+</head>
+<body>
+<div id="doc"></div>
+<script>
+// One entry per concept. "w" = Where things are, "b" = Best for, "t" = trade-offs; "nw" = what changes in Notion Workspace.
+const M = [
+  { n: 1, name: "Rail + flyout", tag: "a slim icon rail; point at a place and its pages fly out", page: "AI Chat",
+    cap: "A 68 px rail holds the 7 places with short labels. Pointing at Chat opens a flyout with its 8 pages, recent chats and quick actions over the page.",
+    w: ["Rail, top to bottom: logo, Search (Ctrl K), Home, Chat, Build, Know, Browse, My AI, Settings.", "Flyout: the place's pages with shortcuts, Recent chats (All 812), New chat and Compare in Multi-AI.", "Rail bottom: Pin (keeps the flyout open as a sidebar) and your profile.", "Badges: the Inbox count sits on Home; a dot on Build means a session needs you."],
+    b: ["The most room for the page.", "Laptops and small windows.", "Mouse users who like to peek."],
+    t: ["One point or click before you see a place's pages.", "Short labels under icons."],
+    nw: ["No borders: the rail and flyout share the soft sidebar gray.", "Taller 29 px rows and 13.5 px text.", "The page behind is Notion's document chat."] },
+  { n: 2, name: "Sectioned sidebar", tag: "every place on one list, with status at a glance", page: "Overview",
+    cap: "A 244 px sidebar: Search, Pinned pages, the 7 places as two-line rows, Recent items and your profile. The place you are in opens to list its pages.",
+    w: ["Top: Search or jump to (Ctrl K), then Pinned: AI Chat, Code, Voice, Companion.", "Places: each row shows its first pages and a live hint (Inbox 3, Build 1 needs you, Gemini 64%).", "The open place lists all its pages; the others stay one row each.", "Recent: the last chat, code session and note. Ctrl B folds the sidebar to the M1 rail."],
+    b: ["Seeing every place and its status at once.", "The smallest change from today's sidebar.", "New users: nothing is hidden."],
+    t: ["Uses 244 px of width on every page.", "Only one place open at a time."],
+    nw: ["The search box is a soft gray field, no outline.", "Rows read like Notion's sidebar.", "Same sections and hints."] },
+  { n: 3, name: "Top bar + mega-menu", tag: "no sidebar; a big Menu button shows all 42 pages", page: "AI Chat",
+    cap: "Shown with the menu open. The top bar has the Menu button and 6 place tabs; the row under it holds the current place's pages as tabs. The menu lists all 42 pages in 7 columns.",
+    w: ["Top bar: logo, Menu, Home, Chat, Build, Know, Browse, My AI, search, Inbox, Settings, profile.", "Second row: the pages of the place you are in (Chat: AI Chat to History).", "Menu: Pinned and Recent on the left; 7 columns with every page; Customize menu.", "Pointing at a place tab opens only that column."],
+    b: ["Full-width pages: chats, documents, tables.", "A big Menu button like your 5.10 pick.", "Learning the app: the whole map is one click away."],
+    t: ["Two header rows (86 px) above every page.", "The menu covers the page while open."],
+    nw: ["Page tabs underline like Notion's view tabs.", "The page icon is dropped to give the chat room.", "Same menu columns."] },
+  { n: 4, name: "Ctrl K first", tag: "a 54 px rail of your pins; the command menu finds everything else", page: "Overview",
+    cap: "Shown with Ctrl K open. The rail holds only Search and your 5 pinned pages. The command menu lists Recent, the 7 places (Ctrl 1 to Ctrl 7) and commands.",
+    w: ["Rail: logo, the Search button, Overview, AI Chat, Code, Voice, Companion, + to pin more.", "Rail bottom: All pages, Settings, profile.", "Command menu: filters (Pages, Chats, Code sessions, Settings, Commands), Recent, places, commands.", "G then a letter jumps to a page (G C = AI Chat)."],
+    b: ["Keyboard users.", "The cleanest screen of the five.", "People who use 5 pages most days."],
+    t: ["New users must learn Ctrl K.", "Pages you have not pinned are out of sight."],
+    nw: ["Softer modal, gray place tiles without outlines.", "The rail has no border line.", "Same keys and filters."] },
+  { n: 5, name: "Workspace tree", tag: "places as folders; your chats, projects and notes nest inside", page: "AI Chat",
+    cap: "A 280 px tree: Search, Home, Inbox, Favorites, then Places as folders. AI Chat is open to show its recent chats; the current chat is highlighted.",
+    w: ["Top: Search (Ctrl K), Home, Inbox.", "Favorites: star any page, chat, code place or note (Code · omnex-source, Omnex 6.0 plan).", "Places: Home to Settings fold open; pages open to show your items.", "Bottom: New chat, note or project."],
+    b: ["Going straight to a chat, project or note.", "Organizing work the Notion way.", "People with a few long-running projects."],
+    t: ["Long when many folders are open.", "Pages and items mix in one list."],
+    nw: ["This is Notion Workspace's own style.", "Item rows show page icons like documents.", "Same tree in both themes."] },
+];
+const P = [
+  { n: 1, name: "Live Stage, tidied", tag: "today's 3 columns with fewer panels and a status strip",
+    cap: "Header and 6 tabs as today. A status strip shows what CRT Bot is doing. Fewer panels: rarely changed groups fold into More settings, each with its current value.",
+    w: ["Strip: On, where it lives, wake word, brain, camera, jobs, and Show status.", "Left: Live preview (stage, states, Every animation, Size, Ask line), then Character and personality.", "Middle: Where it lives, When it shows, How to call it.", "Right: Speech bubble, Seeing (screen vision and camera), More settings (6 folded groups)."],
+    b: ["The smallest change from today.", "Every common setting without scrolling."],
+    t: ["Still the densest of the five.", "Folded groups open in place."],
+    nw: ["Panels are soft gray blocks without borders.", "Page icon and big title at the top.", "Tabs underline like Notion's view tabs."] },
+  { n: 2, name: "Stage hero + cards", tag: "a wide Live Stage on top, one card per settings group below",
+    cap: "The Live Stage spans the page with all 8 animation states and the Ask line. A Right now card shows listening, the brain, AI usage and jobs. Eight cards hold the most used controls.",
+    w: ["Top left: the wide stage, states, Every animation, Size, Ask CRT Bot anything.", "Top right: Right now: mic, home AI and speed, AI usage, Jobs (Clear finished).", "Cards: Character, Where and when, Calling it, Speech bubble, Seeing, Voice and brain, Play, Status and check-ins.", "Each card's All settings opens the full group."],
+    b: ["Seeing what CRT Bot is doing at a glance.", "Quick changes to the usual settings."],
+    t: ["Rare settings sit one click deeper.", "Cards show 2 to 4 controls each."],
+    nw: ["Cards are soft gray blocks.", "More space under the big title.", "Same cards and order."] },
+  { n: 3, name: "Settings list + live preview", tag: "a list of groups, one form, the stage pinned beside it",
+    cap: "An in-page list holds the tabs and 11 settings groups. The middle shows one group as a form (here Vision and camera). The Live preview and Status stay on the right while you change things.",
+    w: ["Left list, Companion: Home, Chat, Lessons, Knowledge, Skills, Memory.", "Left list, Settings: Character and personality to Commands (11 groups).", "Middle: Screen vision choices and the full Camera section, plus a link to the Camera page.", "Right: Live preview with Ask line, and Status with Show status."],
+    b: ["Finding any setting fast.", "Long groups (Camera, Play, Status card) get full room."],
+    t: ["Only one group shows at a time.", "Uses the most width for lists."],
+    nw: ["The list sits on the page, not in a gray column.", "Large group title like a document heading.", "Groups are soft gray blocks."] },
+  { n: 4, name: "Chat first", tag: "the Chat tab as AI Chat, with CRT Bot's live card beside it",
+    cap: "The companion's Chat tab: AI Chat's thread and composer, the plan card with Go now and Change, and suggestion chips. On the right: CRT Bot's live card, Jobs, Offline knowledge and Saved prompts.",
+    w: ["Thread: everything you type or say to CRT Bot, with the AI and time under each answer.", "Plan card: what it is doing and Going in 6 s (Go now, Change).", "Chips: What's running?, Summarize my screen, How's my usage?, Continue the last task.", "Right: stage and mood, Stop, Talk, Use my screen, Private, Compare with Claude; Jobs; Offline knowledge; Saved prompts."],
+    b: ["Talking to CRT Bot and handing it tasks.", "Pairs with any other P as the Home tab."],
+    t: ["No settings on this view.", "The stage is small here."],
+    nw: ["Your messages sit in soft gray blocks.", "Answers read as document text.", "The composer floats with a shadow."] },
+  { n: 5, name: "Stage studio + inspector", tag: "a big stage you arrange; settings in a folding inspector",
+    cap: "The Live Stage becomes a mini desktop. Pick where it lives above it and preview animations under it. The inspector keeps Character and Speech bubble open; 10 more groups fold with their current value.",
+    w: ["Above the stage: Follow the mouse, Wander the screen, Sit on window edges, Stay put; Show why; Size.", "Stage: CRT Bot with its Neon bubble at desktop scale.", "Under the stage: Auto to Sleeping, Every animation, the Ask line.", "Inspector: Find, then each group with its value (When it shows, Camera, Play...)."],
+    b: ["Trying spots, sizes and animations by eye.", "A calm page with one clear focus."],
+    t: ["The inspector is narrow for long groups.", "The stage takes most of the page."],
+    nw: ["The inspector sits on the page, not in a gray column.", "Wider inspector (404 px).", "Same stage and folds."] },
+];
+
+let page = 0;
+const foot = (l) => `<div class="foot"><span>Omnex · Menus and Companion concepts · ${l}</span><span>${++page}</span></div>`;
+const out = [];
+const li = (a) => `<ul>${a.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+
+// ---------- cover ----------
+out.push(`<div class="pg">
+  <h1>Omnex redesign: 5 menus and 5 Companion pages</h1>
+  <div class="sub">Add-on to the 5 complete concepts, for the two you picked: Linear Pro and Notion Workspace. Real Omnex screens with mock data. December 26, 2026. Concepts only: nothing is built yet.</div>
+  <div class="box"><b>Purpose:</b> Let you pick one app menu (M1 to M5) and one Companion page (P1 to P5) before the Linear Pro and Notion Workspace themes are built.<br>
+  <b>EX:</b> Each menu and each Companion page is drawn in both themes, so every pick works in either one. The menus are a rail with a flyout, a sectioned sidebar, a top bar with a mega-menu, a Ctrl K-first rail and a workspace tree. The Companion pages keep the Live Stage and CRT Bot's Neon bubble and rearrange the rest five ways. Reply with one of each, for example <b>“M3 + P2”</b>.</div>
+  <h3 style="margin-top:8px">Menus · drawn in Linear Pro</h3>
+  <div class="thumbs">${M.map((m) => `<div><img src="shots/m${m.n}-linear.png">M${m.n} · ${m.name}</div>`).join("")}</div>
+  <h3 style="margin-top:8px">Companion pages · drawn in Linear Pro</h3>
+  <div class="thumbs">${P.map((p) => `<div><img src="shots/p${p.n}-linear.png">P${p.n} · ${p.name}</div>`).join("")}</div>
+  <div class="cols" style="margin-top:8px">
+    <table class="tight"><tr><th>Menu</th><th>In one line</th></tr>${M.map((m) => `<tr><td>M${m.n} · ${m.name}</td><td>${m.tag}</td></tr>`).join("")}</table>
+    <table class="tight"><tr><th>Companion page</th><th>In one line</th></tr>${P.map((p) => `<tr><td>P${p.n} · ${p.name}</td><td>${p.tag}</td></tr>`).join("")}</table>
+  </div>
+  ${foot("Cover")}
+</div>`);
+
+// ---------- ground rules ----------
+const PL = [["Home", "Your day, the Inbox and the weekly report", "Overview, Inbox, Weekly report"], ["Chat", "Talk to any AI, with pictures and voices", "AI Chat, Multi-AI, Images, Voice, Companion, Camera, Voice Studio, History"], ["Build", "Coding agents, GitHub, queue, workflows", "Code, Developer (Advanced mode), GitHub, Queue & autopilot, Workflows, Schedules"], ["Know", "Projects, notes, documents, Library", "Projects, Notes, Documents, PDF reader, Library"], ["Browse", "AI tasks in your browser, and Slack", "Browser tasks, Slack"], ["My AI", "Connections, models, Improve, usage", "Connections, Local models, AI models, AI skills, Improve, Build itself, Limits & resets, Spending & charts, AI status, Accounts"], ["Settings", "Server, storage, apps, profile, news", "Settings, Server, Storage, Apps, Downloads, Profile, What's New, Roadmap"]];
+out.push(`<div class="pg">
+  <h2>How to read this <small>the same pages, places and Companion content in all ten</small></h2>
+  <h3 style="margin-top:10px">The 42 pages, in the Seven places every menu uses [1], [2]</h3>
+  <div class="places">${PL.map(([n, d, p]) => `<div><b>${n}</b><small>${d}</small>${p}</div>`).join("")}<div style="border-style:dashed"><b>Not counted</b><small>Reachable as today</small>Developer tools (developer mode only), the hidden Messages page and the old ChatGPT page.</div></div>
+  <div class="cols" style="margin-top:10px">
+    <div><h3>Menus M1 to M5</h3><ul>
+      <li>All five use the same Seven places, so only the <b>shape</b> of the menu changes. Camera is in Chat.</li>
+      <li>Each menu is drawn on Overview or AI Chat, with the theme's own page from the 5 concepts PDF [8].</li>
+      <li>Each menu is shown twice: <b>Linear Pro</b> (Graphite) and <b>Notion Workspace</b> (Soft dark).</li>
+      <li>Ctrl K, Ctrl + number and page ids keep working in every menu [2].</li>
+    </ul></div>
+    <div><h3>Companion pages P1 to P5</h3><ul>
+      <li>Kept in all five: the Live Stage, CRT Bot with its orange Neon bubble (#ffa53c), and the tabs Home, Lessons, Knowledge, Skills, Memory, Chat [3], [4].</li>
+      <li>Every setting from today's page is placed: Character, Personality, Where it lives, When it shows, How to call it, Commands, Behavior, Status card, Play, Speech bubble, Screen vision, Camera, Voice and brain, Animation [5].</li>
+      <li>CRT Bot is the only character, as in the app [6]. The art is cut from its GIFs [7].</li>
+      <li>The P screens use the M1 rail so the page gets the most room; any M fits.</li>
+    </ul></div>
+  </div>
+  <div class="box" style="margin-top:10px"><h3>Assumptions and inferences</h3><ul>
+    <li>All chats, sessions, numbers, “Alex”, “Main account” and the saved prompt names are mock values.</li>
+    <li>New behaviors drawn here are proposals: flyout Pin, Pinned and Recent lists, Ctrl 1 to Ctrl 7 for places, the menu's Customize link, the P1 status strip, the P2 Right now card and the P5 inspector. They reuse data Omnex already has (the status card, Jobs, settings values).</li>
+    <li>“A big Menu button like your 5.10 pick” refers to your earlier choice of Menu 10 with a big Menu button.</li>
+    <li>Ratings in the comparison are my judgment, not measurements.</li>
+  </ul></div>
+  ${foot("How to read this")}
+</div>`);
+
+// ---------- concept pages ----------
+const conceptPages = (kind, list, label) => {
+  for (const c of list) {
+    const id = `${kind}${c.n}`, K = kind.toUpperCase();
+    out.push(`<div class="pg">
+      <h2><span class="n">${K}${c.n}</span> ${c.name} <small>${c.tag}</small><span class="th lin">Linear Pro</span></h2>
+      <img class="shot" src="shots/${id}-linear.png">
+      <div class="cap">${c.cap}</div>
+      <div class="cols3"><div><h3>Where things are</h3>${li(c.w)}</div><div><h3>Best for</h3>${li(c.b)}</div><div><h3>Trade-offs</h3>${li(c.t)}</div></div>
+      ${foot(`${label} ${K}${c.n} · ${c.name} · Linear Pro`)}
+    </div>`);
+    out.push(`<div class="pg">
+      <h2><span class="n">${K}${c.n}</span> ${c.name} <small>${c.tag}</small><span class="th not">Notion Workspace</span></h2>
+      <img class="shot" src="shots/${id}-notion.png">
+      <div class="cap">The same ${kind === "m" ? "menu" : "page"} in Notion Workspace (Soft dark). Places, pages and controls are identical; only the styling changes.</div>
+      <div class="cols3"><div><h3>What changes in Notion Workspace</h3>${li(c.nw)}</div><div><h3>Best for</h3>${li(c.b)}</div><div><h3>Where things are</h3>${li([c.w[0], c.w[1]])}</div></div>
+      ${foot(`${label} ${K}${c.n} · ${c.name} · Notion Workspace`)}
+    </div>`);
+  }
+};
+conceptPages("m", M, "Menu");
+conceptPages("p", P, "Companion page");
+
+// ---------- comparison ----------
+const dots = (n) => `<span class="dots">${"●".repeat(n)}<i>${"●".repeat(5 - n)}</i></span>`;
+const MR = [[5, 3, 3, 4, 4, 4, "Low"], [3, 5, 3, 5, 5, 4, "Low"], [4, 5, 3, 4, 4, 4, "Medium"], [5, 3, 5, 2, 5, 3, "Medium"], [3, 4, 3, 4, 3, 5, "Medium"]];
+const PR = [[3, 4, 3, 2, "Low"], [5, 3, 4, 2, "Medium"], [3, 5, 5, 2, "Medium"], [2, 1, 4, 5, "Low"], [5, 4, 4, 1, "Medium"]];
+out.push(`<div class="pg">
+  <h2>Comparison <small>more dots = better; ratings are my judgment</small></h2>
+  <table style="margin-top:10px"><tr><th>Menu</th><th>Room for the page</th><th>Find any page</th><th>Keyboard speed</th><th>Easy to learn</th><th>Fits Linear Pro</th><th>Fits Notion</th><th>Build effort</th></tr>
+    ${M.map((m, i) => `<tr><td>M${m.n} · ${m.name}</td>${MR[i].slice(0, 6).map((v) => `<td>${dots(v)}</td>`).join("")}<td>${MR[i][6]}</td></tr>`).join("")}</table>
+  <table style="margin-top:12px"><tr><th>Companion page</th><th>Live Stage size</th><th>Settings in reach</th><th>Calm</th><th>Chat with CRT Bot</th><th>Build effort</th></tr>
+    ${P.map((p, i) => `<tr><td>P${p.n} · ${p.name}</td>${PR[i].slice(0, 4).map((v) => `<td>${dots(v)}</td>`).join("")}<td>${PR[i][4]}</td></tr>`).join("")}</table>
+  <div class="cols" style="margin-top:12px">
+    <div><h3>Quick reads</h3><ul>
+      <li><b>Most room:</b> M1 and M4. <b>Easiest to find things:</b> M2 and M3.</li>
+      <li><b>Most Linear-like:</b> M2 and M4. <b>Most Notion-like:</b> M5.</li>
+      <li><b>Closest to today:</b> M2 for the menu, P1 for the Companion page.</li>
+      <li><b>Biggest Live Stage:</b> P2 and P5. <b>Fastest to any setting:</b> P3.</li>
+    </ul></div>
+    <div><h3>Build effort</h3><ul>
+      <li><b>Low:</b> mostly reuses today's parts (sidebar, panels, Chat tab).</li>
+      <li><b>Medium:</b> a new frame (top bar, command menu, tree, settings list, inspector).</li>
+      <li>Both themes share one layout, so a pick costs the same in Linear Pro and Notion Workspace.</li>
+    </ul></div>
+  </div>
+  <h3 style="margin-top:10px">The same five menus in Notion Workspace</h3>
+  <div class="thumbs">${M.map((m) => `<div><img src="shots/m${m.n}-notion.png">M${m.n} · ${m.name}</div>`).join("")}</div>
+  ${foot("Comparison")}
+</div>`);
+
+// ---------- how to pick ----------
+out.push(`<div class="pg">
+  <h2>How to pick <small>one menu and one Companion page</small></h2>
+  <div class="pick" style="margin-top:10px"><span class="big"><b>Reply with one M and one P</b>, for example <b>“M3 + P2”</b>.</span><br>
+  You can also split the Companion page: <b>“M1 + P3, with P4 as the Chat tab”</b>. Or pick a menu per theme: <b>“Linear M4, Notion M5”</b>.</div>
+  <div class="cols" style="margin-top:12px">
+    <div><h3>Pairs that work well</h3><ul>
+      <li><b>M1 + P3:</b> a slim rail, one clear settings form, the stage always in view. Calm and easy.</li>
+      <li><b>M4 + P5:</b> the cleanest screens: a tiny rail, Ctrl K, and a big stage. Keyboard first.</li>
+      <li><b>M5 + P1:</b> Notion's tree with today's Companion layout, tidied. The smallest change for the Companion.</li>
+      <li><b>M3 + P2:</b> full-width pages and a big Menu button, with a wide stage and quick cards.</li>
+      <li><b>Any P + P4 as Chat:</b> P4 is the Chat tab, so it joins any Home layout.</li>
+    </ul></div>
+    <div><h3>Pairs to avoid</h3><ul>
+      <li><b>M2 or M5 + P3:</b> the sidebar and P3's settings list make two lists side by side. It works if the sidebar folds to the rail (Ctrl B) on this page.</li>
+      <li><b>M3 + P1:</b> two header rows plus the status strip leave the least room for P1's 3 columns.</li>
+    </ul>
+    <h3 style="margin-top:10px">What happens after you pick</h3><ul>
+      <li>I add the pick to docs/roadmap.json and build the menu and frame first.</li>
+      <li>Then Linear Pro and Notion Workspace are built as two full themes on that frame.</li>
+      <li>The Companion page is rebuilt in the picked layout with no setting lost.</li>
+    </ul></div>
+  </div>
+  <div class="refs" style="margin-top:12px"><h3>References</h3>
+    <p>[1] Omnex, “src/lib/places.ts” (Seven places), Omnex source code, 2026.</p>
+    <p>[2] Omnex, “src/lib/hubs.ts” (hubs, page ids, Camera hub), Omnex source code, 2026.</p>
+    <p>[3] Omnex, “src/pages/CompanionPage.tsx” (Live Stage, tabs, panels), Omnex source code, 2026.</p>
+    <p>[4] Omnex, “src/pages/CompanionChatPage.tsx” and “src/components/companion/chat/Side.tsx,” “ChatOptions.tsx” (Chat tab), 2026.</p>
+    <p>[5] Omnex, “src/components/companion/HomeParts.tsx,” “StatusPanel.tsx,” “PlayPanel.tsx,” “CameraSection.tsx,” “StagePreview.tsx,” 2026.</p>
+    <p>[6] Omnex, “src/lib/companion/characters.ts” (CRT Bot only), Omnex source code, 2026.</p>
+    <p>[7] Omnex, “docs/companion-gifs/crt/*.gif” (CRT Bot animation frames), 2026.</p>
+    <p>[8] Omnex, “docs/Omnex_Redesign_5_Concepts.pdf” (Linear Pro and Notion Workspace), Dec. 2026; format after “docs/Omnex_50_Layout_Designs.pdf.”</p>
+  </div>
+  ${foot("How to pick")}
+</div>`);
+
+document.getElementById("doc").innerHTML = out.join("");
+</script>
+</body>
+</html>
