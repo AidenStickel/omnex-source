@@ -135,3 +135,22 @@ Owner: "add option for your companion to detect what's being said in audio such 
 3. When is a setting: off / when I ask ("show the lyrics", "caption this") / automatically for music / automatically for music and videos. Default "when I ask" (my call).
 4. Extras: he mouths and sings along (mouth moves with the words, music moves stay in sync), and "What song is this?" answers from the title or the lyrics.
 5. Sharing the computer is a setting: voice first (captions pause while you talk to him; default, my call) / captions first.
+
+## Tune everything (owner, 2026-12-26)
+
+Owner: "I want every single part of the companion and its systems to be fully tunable to however i want."
+
+Design (my calls; the owner can change any of them):
+- One registry of tunables (`src/lib/companion/tune.ts`). Each entry has a key, label, plain-words help, group, type (number slider / switch / choice / text / list of lines), default, min, max, step and unit. Values are stored as `companion.tune.<key>` and apply live through the companion settings event.
+- Every hard-coded number and line in the companion and its systems moves into the registry, grouped:
+  - Movement (walk speed, wander frequency, sleep timing)
+  - Animation (overall animation speed, idle trick rate, frame rate)
+  - Music (gap between moves, which moves are in the music pool, stay-and-dance)
+  - Lyrics and captions (a timing offset slider for sync, sing lead, box size, caption chunk length, fade time)
+  - Rough handling (patience stages, fed-up thresholds, cooldowns, poke counts, toss physics)
+  - Talking (line cooldowns, the drag line, comment frequency, and every line he says, editable)
+  - Camera reactions (expression thresholds, sensitivity per expression, cooldowns, long-mood timing)
+  - Games (round timings, difficulty numbers, countdown speed)
+  - Voice and bubble (sizes, hide timing, typing box)
+  - Brain (liveliness, boredom and happiness rates, reaction odds)
+- UI: a "Tune everything" card on the Companion page opens a full panel with search, a reset per item, per group and for everything, named presets (save / load / delete), and export / import as a file.

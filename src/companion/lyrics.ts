@@ -147,7 +147,13 @@ export class Lyrics {
     if (this.stoppedKey && this.stoppedKey !== "-") this.stoppedKey = "";
     if (!t || !c?.title) return;
     this.lookup = "pending";
-    const hit = await invoke<Hit | null>("lyrics_lookup", { title: c.title, artist: c.artist, album: t.album, durationSecs: Math.round(t.durationMs / 1000), cacheOnly: false }).catch(() => null);
+    const ask = (title: string, artist: string) => invoke<Hit | null>("lyrics_lookup", { title, artist, album: t.album, durationSecs: Math.round(t.durationMs / 1000), cacheOnly: false }).catch(() => null);
+    // The player's own title first: Spotify's is exact ("(feat. …)" included) and finds this very cut of the song;
+    // the cleaned-up title (for video-style titles) only when that finds nothing. Live 2026-12-26: looking up the
+    // cleaned title matched another cut of the song and the lyrics ran out of sync.
+    let hit = t.title !== c.title || t.artist !== c.artist ? await ask(t.title, t.artist) : null;
+    if (key !== this.key) return;
+    if (!hit?.synced && !hit?.instrumental) hit = await ask(c.title, c.artist);
     if (key !== this.key) return; // the song changed while looking it up
     this.lrc = hit?.synced ? parseLrc(hit.synced) : [];
     this.instrumental = !!hit?.instrumental && !this.lrc.length;

@@ -14,6 +14,7 @@ import { ReactPanel } from "../components/camera/ReactPanel";
 import { useCameraPlus } from "../components/camera/usePlus";
 import { useCameraSettings, useCameraState } from "../components/camera/useCamera";
 import "../camera.css";
+import { CAMERA_SETTINGS_EVENT } from "../lib/camera/settings";
 
 const TABS = [
   ["ask", "Show & ask"],
@@ -82,10 +83,16 @@ export function CameraPage() {
     window.addEventListener(CAMERA_TAB, go);
     return () => window.removeEventListener(CAMERA_TAB, go);
   }, []);
-  const toggle = (on: boolean) => {
+  const toggle = async (on: boolean) => {
+    const m = await import("../lib/camera/stream");
+    if (on) {
+      // Lift a force-off BEFORE the preview asks for the camera (live 2026-12-26: "turn camera button not working"),
+      // then let presence, gestures and the rest start again as their settings say.
+      m.allowAgain();
+      setErr("");
+      void import("@tauri-apps/api/event").then((ev) => ev.emit(CAMERA_SETTINGS_EVENT, {})).catch(() => {});
+    } else m.release("page");
     setWant(on);
-    if (on) void import("../lib/camera/stream").then((m) => m.allowAgain());
-    if (!on) void import("../lib/camera/stream").then((m) => m.release("page"));
   };
   // "Force off" (owner, 2026-12-26): the camera, presence and gesture tracking, a recording and a call all stop now,
   // and stay off (even after a restart) until "Turn camera on".

@@ -46,7 +46,11 @@ fn hit(r: Record) -> LyricsHit {
     }
 }
 
-/// The best search result: synced lyrics first, then the closest length (within 6 s when the length is known).
+/// The best search result: synced lyrics first, then the closest length (within 2 s when the length is known; another
+/// cut of the song a few seconds longer or shorter has different timings).
+/// How far a search result's length may be from the playing song's.
+pub const MATCH_SECS: f64 = 2.0;
+
 pub fn best(records: Vec<Record>, secs: Option<u32>) -> Option<LyricsHit> {
     let off = |r: &Record| match (secs, r.duration) {
         (Some(s), Some(d)) => (d - s as f64).abs(),
@@ -55,7 +59,7 @@ pub fn best(records: Vec<Record>, secs: Option<u32>) -> Option<LyricsHit> {
     records
         .into_iter()
         .filter(|r| r.synced_lyrics.as_deref().is_some_and(|s| !s.trim().is_empty()) || r.instrumental == Some(true))
-        .filter(|r| off(r) <= 6.0)
+        .filter(|r| off(r) <= MATCH_SECS)
         .min_by(|a, b| off(a).total_cmp(&off(b)).then((a.synced_lyrics.is_none()).cmp(&b.synced_lyrics.is_none())))
         .map(hit)
 }
@@ -141,6 +145,13 @@ mod tests {
         assert!(best(vec![rec("far", 260.0, true)], Some(213)).is_none());
         assert!(best(vec![rec("plain only", 213.0, false)], Some(213)).is_none());
         assert_eq!(best(vec![rec("any", 260.0, true)], None).unwrap().track, "any", "unknown length: any synced match");
+    }
+
+    #[test]
+    fn a_different_cut_of_the_song_is_not_a_match() {
+        // Live 2026-12-26: a 200 s upload's lyrics were used for Spotify's 203 s album cut and ran out of sync.
+        assert!(best(vec![rec("other cut", 200.0, true)], Some(203)).is_none());
+        assert_eq!(best(vec![rec("same cut", 204.5, true)], Some(203)).unwrap().track, "same cut");
     }
 
     #[test]

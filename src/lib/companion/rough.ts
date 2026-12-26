@@ -16,6 +16,8 @@ export type RoughFx = "stars" | "bandage" | "steam";
 export const STAGE_LINES = ["Ouch!", "Hey, careful!", "Seriously?!", "I'm getting dizzy…", "That's it, I'm out!"] as const;
 /** CRT Bot's own animations for each stage (surprised, worried, facepalm, dizzy, glitch). */
 export const STAGE_ANIMS: StateId[] = ["surprised", "worried", "facepalm", "dizzy", "glitch"];
+/** "Where are we going?" at most this often. */
+export const DRAG_LINE_MS = 180000;
 export const KIND_LINES: Record<Exclude<RoughKind, "throw">, string> = { land: "Oof!", drag: "Where are we going?", dragLong: "Put me down!", edge: "Boing!", poke: "Stop poking me!" };
 export const FED_LINES: Record<FedUpPick, string> = { sulk: "Hmph. I'm not talking to you.", storm: "I'm out of here!", pixel: "Take that!" };
 /** What it does while fed up. */
@@ -123,7 +125,8 @@ export class Patience {
         this.edgeSaid = now;
         return { line: KIND_LINES.edge, anim: null, stage, fedUp: null, joke: "" };
       case "drag":
-        if (now - this.lastDragLine < 20000) return null;
+        // Once every 3 minutes at most (was 20 s; owner: it "constantly pops up").
+        if (now - this.lastDragLine < DRAG_LINE_MS) return null;
         this.lastDragLine = now;
         return { line: KIND_LINES.drag, anim: "surprised", stage, fedUp: null, joke: "" };
       case "dragLong":
