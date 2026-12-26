@@ -92,9 +92,9 @@ export type Gesture = "none" | "point" | "wave" | "nod" | "bounce";
 export interface CharacterDef {
   id: CharacterId;
   name: string;
-  /** Spoken names that wake it ("Hey Vio"). */
+  /** Spoken names that wake it ("Hey Bot"). */
   wakeNames: string[];
-  /** Floats (Vio, Holo Cube, Axolotl swims) or walks (CRT Bot). */
+  /** Floats or walks (CRT Bot walks). */
   floats: boolean;
   /** Travel speed in px/s at size 96. */
   speed: number;
@@ -112,4 +112,5 @@ export interface CharacterDef {
   pools?: Partial<Record<AnimPool, readonly AnimId[]>>;
 }
 
-export type CharacterId = "vio" | "axolotl" | "cube" | "crt";
+/** Only CRT Bot now (owner, 2026-12-26); old saved ids load as CRT Bot. */
+export type CharacterId = "crt";

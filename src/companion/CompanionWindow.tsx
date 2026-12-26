@@ -7,8 +7,8 @@ import type { ExtrasView } from "./extras";
 import { StatusCard } from "./StatusCard";
 import "./companionWindow.css";
 
-/** Each character's neon color for its speech bubble. */
-const NEON: Record<string, string> = { vio: "#9b7bff", axolotl: "#ff7fb0", cube: "#5fe3ff", crt: "#ffa53c" };
+/** The character's neon color for its speech bubble (CRT Bot amber; room for future characters). */
+const NEON: Record<string, string> = { crt: "#ffa53c" };
 
 export function CompanionWindow() {
   const rt = useRef<CompanionRuntime | null>(null);

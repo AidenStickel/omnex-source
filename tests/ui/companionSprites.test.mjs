@@ -3,18 +3,25 @@
 // Run: node --test tests/ui
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CHARACTERS, CHARACTER_IDS } from "../../src/lib/companion/characters.ts";
+import { CHARACTERS, CHARACTER_IDS, character } from "../../src/lib/companion/characters.ts";
+import { CompanionEngine } from "../../src/lib/companion/engine.ts";
 import { compose, PixelBuffer, rotate, STAGE, makeInk } from "../../src/lib/companion/pixels.ts";
 import { ALL_STATES } from "../../src/lib/companion/state.ts";
 import { EYES, MOUTHS } from "../../src/lib/companion/faceKit.ts";
 import { FX_PALETTE, GLYPHS } from "../../src/lib/companion/fx.ts";
-import { scaleFor } from "../../src/lib/companion/settings.ts";
+import { COMPANION_DEFAULTS, decodeCompanion, scaleFor } from "../../src/lib/companion/settings.ts";
 
 const rigIn = (state, t = 300) => ({ state, t, clock: t + 1000, level: 0.5, look: { x: 0, y: 0 }, aim: { x: 1, y: -0.3 }, vx: 200, vy: 0, facing: 1, mood: "neutral", gestureT: -1, gesture: "none", grounded: true });
 
-test("the four owner's picks are there", () => {
-  assert.deepEqual(CHARACTER_IDS.sort(), ["axolotl", "crt", "cube", "vio"]);
+test("only CRT Bot is there (owner, 2026-12-26), and old saved characters load as CRT Bot", () => {
+  assert.deepEqual(CHARACTER_IDS, ["crt"]);
   for (const id of CHARACTER_IDS) assert.ok(CHARACTERS[id].wakeNames.length >= 1, id);
+  for (const old of ["vio", "axolotl", "cube", undefined, "nobody"]) assert.equal(character(old).id, "crt", String(old));
+  for (const old of ["vio", "axolotl", "cube"]) assert.equal(decodeCompanion({ "companion.character": old }).character, "crt", old);
+  assert.equal(COMPANION_DEFAULTS.character, "crt");
+  const e = new CompanionEngine("vio", 12);
+  assert.equal(e.char.id, "crt", "an engine started with an old id draws CRT Bot");
+  assert.ok(e.frame(0, true));
 });
 
 test("every grid is rectangular and uses only its palette's letters", () => {

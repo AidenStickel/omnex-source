@@ -112,7 +112,7 @@ export function hearing(t: number, level: number, xl: number, xr: number, y: num
   return [F(GLYPHS.arcL, xl - push, y), F(GLYPHS.arcR, xr + push, y)];
 }
 
-/** The pixel light beam (Vio and Holo Cube point and wave with it). Grows over 200 ms, flickers, sparkles at the tip. */
+/** The pixel light beam (CRT Bot's amber pointer). Grows over 200 ms, flickers, sparkles at the tip. */
 export function beam(t: number, x: number, y: number, dx: number, dy: number, len = 14, amber = false): Layer[] {
   const n = Math.max(2, Math.round(len * Math.min(1, t / 200)));
   const core = amber ? "y" : "c";
@@ -149,7 +149,7 @@ export function beam(t: number, x: number, y: number, dx: number, dy: number, le
   return out;
 }
 
-/** Little voxel bits drifting around (Holo Cube). */
+/** Little voxel bits drifting around (kept for future characters). */
 export function voxels(t: number, cx: number, cy: number, r = 15, n = 5): Layer[] {
   const out: Layer[] = [];
   for (let k = 0; k < n; k++) {

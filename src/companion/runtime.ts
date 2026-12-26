@@ -37,7 +37,7 @@ export const CARD_H = 236;
 
 export class CompanionRuntime {
   s: CompanionSettings = decodeCompanion({});
-  engine = new CompanionEngine("vio");
+  engine = new CompanionEngine("crt");
   brain = new Brain({ liveliness: 0.5, reactions: true, groups: { events: true, context: true, time: true, play: true } });
   roam = newRoam(800, 600);
   area: Area = { left: 0, top: 0, right: 1920, bottom: 1040 };
@@ -268,7 +268,7 @@ export class CompanionRuntime {
   onTell(op: string, arg: string) {
     const now = performance.now();
     const c = this.cursor;
-    const r = tellState(op, this.engine.char.id);
+    const r = tellState(op);
     switch (op) {
       case "come":
         if (c) this.roam.target = { x: c.cx + 40, y: this.engine.char.floats ? c.cy + 50 : this.area.bottom };

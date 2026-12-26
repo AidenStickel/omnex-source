@@ -21,12 +21,9 @@ export interface OpPlan {
 export const SIZE_STEPS = [48, 72, 96, 128, 160, 200, 256];
 const CORNERS: Record<string, string> = { "top left": "tl", "top right": "tr", "bottom left": "bl", "bottom right": "br", left: "bl", right: "br", top: "tr", bottom: "br", "": "br" };
 
-/** Character from what was said ("holo", "the crt bot", "axo"…). */
+/** Character from what was said ("the crt bot", "robot"…). Only CRT Bot now; old names are nobody. */
 export function whoFrom(text: string): CharacterId | null {
   const t = text.toLowerCase();
-  if (/\bvio\b/.test(t)) return "vio";
-  if (/axo|axolotl|axel/.test(t)) return "axolotl";
-  if (/holo|cube/.test(t)) return "cube";
   if (/crt|robot|\bbot\b|tv/.test(t)) return "crt";
   return null;
 }
@@ -55,10 +52,10 @@ export function planVoiceOp(op: CompanionOp, arg: string, s: CompanionSettings):
       return plan(op === "bigger" ? "Growing!" : "Shrinking!", { size: next }, { op: "poof" });
     }
     case "switch": {
+      // Only CRT Bot now (owner, 2026-12-26): a friendly line instead of a switch.
       const who = whoFrom(arg);
-      if (!who) return plan("Who should I be? Vio, Axolotl, Holo Cube or CRT Bot.", {}, null);
       if (who === s.character) return plan(`I'm already ${name}.`, {}, { op: "wave" });
-      return plan(`Hi, I'm ${character(who).name}!`, { character: who }, { op: "poof" });
+      return plan(`I'm the only one here! It's just me, ${name}.`, {}, { op: "wave" });
     }
     case "dance": return plan("Watch this!");
     case "wave": return plan("");

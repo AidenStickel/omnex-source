@@ -92,7 +92,7 @@ export interface CompanionSettings {
 
 export const COMPANION_DEFAULTS: CompanionSettings = {
   on: false,
-  character: "vio",
+  character: "crt",
   size: 96,
   fps: 24,
   roam: "wander",
@@ -146,7 +146,8 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
 export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;
 
 const CHOICES: Partial<Record<keyof CompanionSettings, readonly (string | number)[]>> = {
-  character: ["vio", "axolotl", "cube", "crt"],
+  // Only CRT Bot: an old saved "vio", "axolotl" or "cube" isn't a choice any more, so it loads as the default.
+  character: ["crt"],
   fps: [12, 24],
   roam: ["wander", "edges", "follow", "stay"],
   show: ["hideGames", "voiceOn", "afterWake", "always"],

@@ -43,8 +43,8 @@ test("every Part 1b example matches its own entry", () => {
 test("each group, with or without the name", () => {
   const cases = {
     // fun
-    "tell me a joke": ["joke", ""], "vio tell me a joke": ["joke", ""], "make me laugh": ["joke", ""], "tell me a fun fact": ["fact", ""],
-    "how are you feeling": ["feel", ""], "axo how are you doing": ["feel", ""], "do a trick": ["trick", ""], "high five": ["highfive", ""],
+    "tell me a joke": ["joke", ""], "bot tell me a joke": ["joke", ""], "make me laugh": ["joke", ""], "tell me a fun fact": ["fact", ""],
+    "how are you feeling": ["feel", ""], "robot how are you doing": ["feel", ""], "do a trick": ["trick", ""], "high five": ["highfive", ""],
     "play rock paper scissors": ["game", "rps"], "guess my number": ["game", "guess"], "play catch": ["game", "catch"], "play fetch": ["game", "fetch"],
     // attention
     "look at me": ["look", ""], "watch this": ["watch", ""], "be quiet for an hour": ["mute", "60"], "mute yourself for 15 minutes": ["mute", "15"],
@@ -75,7 +75,7 @@ test("each group, with or without the name", () => {
     // capture
     "note this": ["notethis", ""], "summarize this page": ["summarize", ""], "copy that": ["copy_last_answer", ""],
     // what's new
-    "whats new": ["whatsnew", ""], "holo whats new": ["whatsnew", ""], "what was new in 5.11": ["whatsnew", "5.11.0"],
+    "whats new": ["whatsnew", ""], "bot whats new": ["whatsnew", ""], "what was new in 5.11": ["whatsnew", "5.11.0"],
   };
   for (const [said, want] of Object.entries(cases)) assert.deepEqual(op(said), want, said);
 });
@@ -102,8 +102,8 @@ test("its own name works as a prefix, and the built-in names are taken off", () 
   live.name = "pip";
   assert.deepEqual(op("pip tell me a joke"), ["joke", ""]);
   assert.deepEqual(op("hey pip come here"), ["come", ""]);
-  assert.equal(withoutName("vio remind me at 5 to x"), "remind me at 5 to x");
-  assert.equal(withoutName("holo cube whats new"), "whats new");
+  assert.equal(withoutName("bot remind me at 5 to x"), "remind me at 5 to x");
+  assert.equal(withoutName("crt bot whats new"), "whats new");
   installCompanion({ "companion.on": "1", "companion.name": "Pip" });
   assert.equal(live.name, "pip");
 });
@@ -112,7 +112,7 @@ test("a game waits for its answers; stop ends it", () => {
   live.game = { kind: "rps" };
   assert.deepEqual(op("rock"), ["rps", "rock"]);
   assert.deepEqual(op("i pick scissors"), ["rps", "scissors"]);
-  assert.deepEqual(op("vio paper"), ["rps", "paper"]);
+  assert.deepEqual(op("robot paper"), ["rps", "paper"]);
   assert.deepEqual(op("i quit"), ["gameend", ""]);
   live.game = { kind: "guess", secret: 40, tries: 0 };
   assert.deepEqual(op("is it fifty"), ["guess", "50"]);

@@ -1,5 +1,5 @@
-// Companion: soft per-character sounds made with WebAudio (no files). Vio boops, Axolotl squeaks, Holo Cube
-// chimes, CRT Bot beeps. Volume and off are settings; the brain mutes them during video, coding and quiet hours.
+// Companion: soft character sounds made with WebAudio (no files). CRT Bot beeps (the table keeps room for
+// future characters). Volume and off are settings; the brain mutes them during video, coding and quiet hours.
 import type { CharacterId } from "./types.ts";
 
 export type SoundKind = "poke" | "wake" | "sleep" | "cheer" | "pet" | "drop" | "worried" | "hello" | "chime1" | "chime2" | "chime3";
@@ -21,9 +21,6 @@ export const TUNES: Record<SoundKind, [number, number][]> = {
 };
 
 const VOICE: Record<CharacterId, { wave: OscillatorType; pitch: number; glide: number }> = {
-  vio: { wave: "sine", pitch: 1, glide: 1.08 },
-  axolotl: { wave: "triangle", pitch: 1.35, glide: 1.15 },
-  cube: { wave: "sine", pitch: 1.5, glide: 1 },
   crt: { wave: "square", pitch: 0.75, glide: 1 },
 };
 
@@ -33,7 +30,7 @@ export function playSound(kind: SoundKind, who: CharacterId, volume: number) {
   if (volume <= 0 || typeof AudioContext === "undefined") return;
   try {
     ctx ??= new AudioContext();
-    const v = VOICE[who];
+    const v = VOICE[who] ?? VOICE.crt;
     let t = ctx.currentTime + 0.01;
     const peak = Math.min(1, volume) * (v.wave === "square" ? 0.05 : 0.12);
     for (const [hz, ms] of TUNES[kind]) {
@@ -48,15 +45,6 @@ export function playSound(kind: SoundKind, who: CharacterId, volume: number) {
       o.connect(g).connect(ctx.destination);
       o.start(t);
       o.stop(t + ms / 1000 + 0.02);
-      // Holo Cube rings: a quiet fifth on top.
-      if (who === "cube") {
-        const o2 = ctx.createOscillator();
-        o2.type = "sine";
-        o2.frequency.setValueAtTime(hz * v.pitch * 1.5, t);
-        o2.connect(g);
-        o2.start(t);
-        o2.stop(t + ms / 1000 + 0.02);
-      }
       t += ms / 1000;
     }
   } catch {

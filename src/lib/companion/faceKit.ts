@@ -1,5 +1,5 @@
 // Companion: the face kit. Eyes and mouths drawn by hand once and shared by the characters; each character maps
-// the letters to its own colours (Vio and Holo Cube cyan, Axolotl dark with a white glint, CRT Bot amber).
+// the letters to its own colours (CRT Bot amber).
 // Letters: e eye, E eye shade, g glint, b brow · m mouth line, M mouth inside, t tongue.
 import { gw, L } from "./pixels.ts";
 import type { Grid, Ink, Layer } from "./types.ts";

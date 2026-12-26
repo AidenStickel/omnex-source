@@ -1,5 +1,5 @@
-// Companion voice commands ("Vio, come here", "follow me", "go to the top left corner", "bigger", "switch the
-// companion to Axolotl", "do a dance"…). planVoiceOp is pure: what to say, which settings change (so the
+// Companion voice commands ("Bot, come here", "follow me", "go to the top left corner", "bigger", "do a
+// dance"…). planVoiceOp is pure: what to say, which settings change (so the
 // Companion page stays in step) and what the companion window should do. Part 1b commands (jokes, games,
 // timers, modes, routines, the What's New tour…) run in ops1b.ts; Part 1c (AI status) in ops1c.ts. Loaded when
 // such a command runs.
