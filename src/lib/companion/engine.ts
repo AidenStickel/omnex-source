@@ -6,6 +6,7 @@ import { compose, PixelBuffer, STAGE } from "./pixels.ts";
 import { durScale, StateMachine } from "./state.ts";
 import { tune } from "./tune.ts";
 import type { CharacterDef, Gesture, Layer, Mood, Pose, RigIn, StateId } from "./types.ts";
+import type { EmotionId } from "./emotions.ts";
 
 export interface EngineInputs {
   level: number;
@@ -20,6 +21,9 @@ export interface EngineInputs {
   grounded: boolean;
   /** Music beat to bob to (bpm, 0 = none). */
   beat: number;
+  /** The mood he is in and how strong (mood.ts; idle, walk and talk take its look). */
+  emo?: EmotionId | null;
+  emoK?: number;
 }
 
 export class CompanionEngine {
@@ -70,6 +74,7 @@ export class CompanionEngine {
     return {
       state: this.sm.cur, t: since, clock: tq, level: i.level, sing: i.sing ?? 0, look: i.look, aim: i.aim, vx: i.vx, vy: i.vy, facing: i.facing, mood: i.mood,
       gestureT: this.gestureAt < 0 ? -1 : this.clock.snap(now - this.gestureAt), gesture: this.gestureKind, grounded: i.grounded,
+      emo: i.emo ?? null, emoK: i.emoK ?? 0,
     };
   }
 

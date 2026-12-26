@@ -16,6 +16,7 @@ export const TUNE_GROUPS = [
   "Camera tracking",
   "Games",
   "Brain",
+  "Moods",
   "Toys and play",
   "Desk and windows",
   "Sounds and hearing",

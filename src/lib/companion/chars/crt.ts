@@ -1,6 +1,7 @@
 // CRT Bot: walks, its screen shows faces, a loading ring while thinking and a waveform while talking; antennas
 // wiggle; arms wave and point. Rare idles: channel surfing, a little dance, a reboot. Plus 63 extra animations
 // (typing, coffee, juggling, rocket hover…) drawn in crtAnims.ts; see the table there for which context uses which.
+// In a mood (moods build and fade, mood.ts) idle, walking and talking take the mood's look (crtEmo.ts).
 import { bodyFor, faceFor, facePose, fxFor } from "../common.ts";
 import { eyes, mouth, singMouth, type FaceSpot, type MouthId } from "../faceKit.ts";
 import * as fx from "../fx.ts";
@@ -12,6 +13,7 @@ import type { CharacterDef, Layer, RigIn, StateId } from "../types.ts";
 import * as A from "./crtArt.ts";
 import { CRT_ANIM_DURATIONS, CRT_ANIM_GRIDS, CRT_POOLS, crtAnim } from "./crtAnims.ts";
 import { arm, DIM, INK, type ArmPose } from "./crtBody.ts";
+import { crtEmo, moodShows } from "./crtEmo.ts";
 
 const DURATIONS: Partial<Record<StateId, number>> = { rare1: 3000, rare2: 3200, rare3: 3000, ...CRT_ANIM_DURATIONS };
 const dur = (s: StateId) => DURATIONS[s] ?? SPECS[s].dur ?? 1000;
@@ -27,6 +29,7 @@ function aimArm(ay: number): ArmPose {
 
 function rig(i: RigIn) {
   if (isAnim(i.state)) return crtAnim(i);
+  if (moodShows(i)) return crtEmo(i);
   const f = faceFor(i, 3, dur);
   const body = bodyFor(i, false, dur, -25);
   const p = prog(i.t, dur(i.state));

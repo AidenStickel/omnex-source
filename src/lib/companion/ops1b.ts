@@ -13,6 +13,8 @@ import { companionState } from "./mainBridge";
 import { aiStyle, plan1b } from "./plan1b";
 import type { CompanionSettings } from "./settings";
 import { chatterAloud } from "./talk";
+import { isEmotion } from "./emotions";
+import { tuneLine, type TuneKey } from "./tune";
 
 const seen = new Set<string>();
 /** An answer: spoken whatever the confirm style (it isn't a confirmation). */
@@ -53,6 +55,9 @@ export async function run1b(op: string, arg: string, ctx?: RunCtx): Promise<RunR
     case "joke": return answer(await aiOrList(s, "Tell one short, clean, original joke.", JOKES), ["play", "happy"]);
     case "fact": return answer(await aiOrList(s, "Tell one short, true, surprising fun fact.", FACTS), ["play", "surprised"]);
     case "feel": {
+      // Emotions: in a mood he says which one and plays its reaction.
+      const md = (await import("./moodLive")).moodNow();
+      if (md.emo && isEmotion(md.emo)) return answer(tuneLine(`mood.say.${md.emo}` as TuneKey), ["moodshow"]);
       const st = companionState();
       const f = feelingLine(st.moods, st.why, st.asleep);
       return answer(f.say, ["play", f.mood === "excited" ? "excited" : f.mood === "sorry" ? "sorry" : f.mood === "curious" ? "surprised" : "happy"]);
