@@ -160,6 +160,9 @@ export function Commands(props: { s: CompanionSettings; set: SetFn }) {
           <option value="sound">Only a sound</option>
         </select>
       </Row>
+      <Row label="Always listen for my wake word" sub={s.alwaysListen ? "Mic stays on; only Mic off or \u201cstop listening\u201d pauses it" : "Pauses (a mic error, \u201cI'm leaving\u201d) wait for you"}>
+        <input type="checkbox" checked={s.alwaysListen} onChange={(e) => set("alwaysListen", e.target.checked)} aria-label="Always listen for my wake word" />
+      </Row>
       <Row label="Keep listening after it answers" sub={s.followUpSecs ? `${s.followUpSecs} s without the wake word` : "Off: the Voice page's follow-up applies"}>
         <input type="range" min={0} max={30} step={5} value={s.followUpSecs} onChange={(e) => set("followUpSecs", Number(e.target.value))} aria-label="Follow-up listening seconds" />
       </Row>

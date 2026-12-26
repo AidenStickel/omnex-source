@@ -335,13 +335,18 @@ export class VoiceController {
 
   /** "Mic off" / "stop listening": no wake phrase until the hotkey, the mic button or Resume. */
   pauseWake() {
+    this.pausedByUser = true;
     this.token++;
     this.stopSpeaking();
     this.set({ wakePaused: true });
     void this.idle();
   }
 
+  /** The last pause came from "Mic off" / "stop listening" (not a mic error): "always listen" leaves it alone. */
+  pausedByUser = false;
+
   resumeWake() {
+    this.pausedByUser = false;
     this.set({ wakePaused: false });
     void this.idle();
   }

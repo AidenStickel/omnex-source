@@ -16,6 +16,7 @@ import { CMD_EVENT, COMPANION_SHOWING, CUES_EVENT, STATE_EVENT, TELL_EVENT, VISI
 import { followMs, live } from "./live";
 import { COMPANION_SETTINGS_EVENT, decodeCompanion } from "./settings";
 import { heardOp } from "./voicePlan";
+import { shouldResume } from "./listen";
 
 export function payload(ui: VoiceUi, now = Date.now()): VoicePayload {
   return { phase: ui.phase, level: ui.level, heard: ui.heard, partial: ui.partial, reply: ui.reply, error: ui.error, speaking: isSpeaking(), speakLevel: speechLevel(), quiet: quietNow(), at: now };
@@ -28,7 +29,8 @@ let state: { moods: Moods; why: string; asleep: boolean } = { moods: { energy: 0
 /** The companion window's latest moods (for "how are you feeling?"). */
 export const companionState = () => state;
 
-type Ctl = Pick<VoiceController, "subscribe" | "ui" | "listen" | "handleTyped" | "escape"> & { followOverride?: number | null; resumeWake?: () => void };
+type Ctl = Pick<VoiceController, "subscribe" | "ui" | "listen" | "handleTyped" | "escape"> & { followOverride?: number | null; resumeWake?: () => void; pausedByUser?: boolean };
+let alwaysListen = false;
 let ctlRef: Ctl | null = null;
 
 /** Applies the companion settings to the main window: its names as wake phrases, follow-up listening. */
@@ -37,6 +39,7 @@ async function applySettings() {
   const names = [...character(s.character).wakeNames, ...(s.name ? [s.name] : [])];
   setExtraWakes(s.on && s.callWake ? names.map((n) => `Hey ${n}`) : []);
   Object.assign(live, { on: s.on, name: s.name.toLowerCase(), mode: s.mode });
+  alwaysListen = s.on && s.alwaysListen;
   if (ctlRef && "followOverride" in ctlRef) ctlRef.followOverride = followMs(s);
   return s;
 }
@@ -70,6 +73,10 @@ export function startBridge(ctl: Ctl): () => void {
   const tick = window.setInterval(() => {
     if (isSpeaking() || ctl.ui.phase === "command") send(ctl.ui);
   }, 66);
+  // Always listen: every 10 s, a pause that wasn't the owner's (a mic error, "I'm leaving") is undone.
+  const keepOn = window.setInterval(() => {
+    if (shouldResume(ctl.ui, !!ctl.pausedByUser, alwaysListen)) ctl.resumeWake?.();
+  }, 10000);
   const unCues = onCues((c) => void emit(CUES_EVENT, c).catch(() => {}));
   const uns = [
     listen<{ op: string; text?: string }>(CMD_EVENT, (e) => {
@@ -106,6 +113,7 @@ export function startBridge(ctl: Ctl): () => void {
     unsub();
     unCues();
     window.clearInterval(tick);
+    window.clearInterval(keepOn);
     uns.forEach((u) => void u.then((f) => f()));
     setExtraWakes([]);
     if (ctlRef && "followOverride" in ctlRef) ctlRef.followOverride = null;

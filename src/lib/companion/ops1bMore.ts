@@ -137,7 +137,7 @@ export async function runMore(op: string, arg: string, ctx: RunCtx | undefined, 
     }
     case "leaving":
       live.leftAt = Date.now();
-      window.setTimeout(() => void voiceCtl().then((c) => c.pauseWake()), 3500);
+      if (!s.alwaysListen) window.setTimeout(() => void voiceCtl().then((c) => c.pauseWake()), 3500);
       return answer(`See you${hi(s)}! I'll keep watch. Click me or press the voice key when you're back.`, ["wave"], ["guard"]);
     // ---- capture ----
     case "notethis": {

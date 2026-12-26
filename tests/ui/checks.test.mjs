@@ -34,7 +34,8 @@ test("every push and pull request is checked", () => {
 test("Windows and Linux both build, run cargo test and clippy", () => {
   const rust = J.rust;
   assert.ok(rust, "a rust job");
-  assert.match(rust, /os: \[windows-latest, ubuntu-latest\]/);
+  // Linux is pinned to 24.04: ubuntu-latest moved to 26.04, whose PipeWire headers break the libspa crate.
+  assert.match(rust, /os: \[windows-latest, ubuntu-24\.04\]/);
   assert.match(rust, /npm run build/, "Tauri needs the built web files to compile");
   assert.match(rust, /cargo test/);
   assert.match(rust, /cargo clippy --all-targets -- -D warnings/, "a new clippy warning turns it red");
@@ -44,7 +45,8 @@ test("Windows and Linux both build, run cargo test and clippy", () => {
 test("the web side builds and runs the screen tests", () => {
   assert.match(J.web, /npm ci/);
   assert.match(J.web, /npm run build/);
-  assert.match(J.web, /node --test tests\/ui/);
+  // By glob: Node 24 on the runners doesn't take a folder.
+  assert.match(J.web, /node --test "tests\/ui\/\*\.test\.mjs"/);
 });
 
 test("the phone app is analyzed and tested", () => {

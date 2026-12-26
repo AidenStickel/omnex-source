@@ -53,6 +53,9 @@ export interface CompanionSettings {
   confirm: ConfirmStyle;
   /** Keep listening this many seconds after an answer, without the wake word (0 = off). */
   followUpSecs: number;
+  /** Mic always on for the wake word: any pause that wasn't "Mic off" / "stop listening" (a mic error, "I'm
+   *  leaving") turns listening back on by itself (owner, 2026-12-26). */
+  alwaysListen: boolean;
   /** Fall asleep after this many idle minutes (0 = never). */
   sleepAfter: number;
   reactions: boolean;
@@ -115,6 +118,7 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
   brain: "auto",
   confirm: "short",
   followUpSecs: 0,
+  alwaysListen: true,
   sleepAfter: 10,
   reactions: true,
   reactEvents: true,

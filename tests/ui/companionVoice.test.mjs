@@ -72,3 +72,11 @@ test("switching character, showing and hiding", () => {
   assert.deepEqual(show.set, { on: true });
   assert.equal(planVoiceOp("hide", "", S).open, false);
 });
+
+test("always listen: undoes a pause that wasn't the owner's own Mic off, only while the setting is on", async () => {
+  const { shouldResume } = await import("../../src/lib/companion/listen.ts");
+  assert.equal(shouldResume({ wakePaused: true }, false, true), true, "a mic error or 'I'm leaving' pause is undone");
+  assert.equal(shouldResume({ wakePaused: true }, true, true), false, "Mic off / stop listening is respected");
+  assert.equal(shouldResume({ wakePaused: true }, false, false), false, "setting off");
+  assert.equal(shouldResume({ wakePaused: false }, false, true), false, "already listening");
+});
