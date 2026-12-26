@@ -5,6 +5,8 @@ import type { CamEvent } from "../camEvents";
 import { playerOf, signOf } from "../signs";
 import { goDelay, mathQuestion, reactionResult, reactionWord } from "./mini";
 import type { Game, GameCtx } from "./host";
+import { tune } from "../../companion/tune.ts";
+import { gl, glAt, gt, numWord } from "./lines.ts";
 
 export function quickGame(ctx: GameCtx): Game {
   return ctx.id === "math" ? math(ctx) : reaction(ctx);
@@ -22,26 +24,27 @@ function reaction(ctx: GameCtx): Game {
   const palms = () => (ctx.live().hands ?? []).filter((h) => signOf(h) === "palm");
 
   const ready = (now: number) => {
-    if (round >= 5) {
+    const total = tune("game.reaction.rounds");
+    if (round >= total) {
       phase = "done";
-      if (two) return ctx.end({ game: "reaction", result: "done" }, `Final score: player 1 ${wins[0]}, player 2 ${wins[1]}. ${wins[0] === wins[1] ? "A tie!" : `Player ${wins[0] > wins[1] ? 1 : 2} wins!`}`);
+      if (two) return ctx.end({ game: "reaction", result: "done" }, gl("game.reaction.final2", { p1: wins[0], p2: wins[1], verdict: wins[0] === wins[1] ? gl("game.reaction.tie2") : gl("game.reaction.winner2", { p: wins[0] > wins[1] ? 1 : 2 }) }));
       const best = times.length ? Math.min(...times) : 0;
-      if (!best) return ctx.end(null, "No clean rounds this time. Try again!");
-      return ctx.end({ game: "reaction", result: "done", score: best, lowerBetter: true }, `Your best was ${best} milliseconds. ${reactionWord(best)}`);
+      if (!best) return ctx.end(null, gl("game.reaction.none"));
+      return ctx.end({ game: "reaction", result: "done", score: best, lowerBetter: true }, gl("game.reaction.final", { ms: best, word: reactionWord(best) }));
     }
     round++;
     phase = "ready";
     readyAt = now;
     ctx.anim("flashready", "listening");
-    ctx.card({ big: "Hand down…", line: `Round ${round} of 5. Show your open hand on GO!`, score: two ? `P1 ${wins[0]} : ${wins[1]} P2` : times.length ? `Best ${Math.min(...times)} ms` : "" });
+    ctx.card({ big: gt("game.reaction.handDown"), line: gl("game.reaction.ready", { n: round, total }), score: two ? `P1 ${wins[0]} : ${wins[1]} P2` : times.length ? `Best ${Math.min(...times)} ms` : "" });
   };
 
   return {
     needs: { hands: true },
     start() {
-      ctx.card({ big: "Reaction speed", line: two ? "First open hand after GO wins the round." : "Show your open hand the moment I say GO." });
-      ctx.say(two ? "Reaction speed, two players! First open hand after go wins." : "Reaction speed! Show your open hand the moment I say go.", true);
-      waitUntil = performance.now() + 2500;
+      ctx.card({ big: "Reaction speed", line: gl(two ? "game.reaction.introCard2" : "game.reaction.introCard") });
+      ctx.say(gl(two ? "game.reaction.intro2" : "game.reaction.intro"), true);
+      waitUntil = performance.now() + tune("game.reaction.startMs");
     },
     tick(now) {
       if (phase === "done") return;
@@ -52,10 +55,10 @@ function reaction(ctx: GameCtx): Game {
       const up = palms();
       if (phase === "ready") {
         // Wait until every hand is down, then the random wait starts.
-        if (!up.length && now - readyAt > 600) {
+        if (!up.length && now - readyAt > tune("game.reaction.downMs")) {
           phase = "wait";
           goAt = now + goDelay(ctx.rnd);
-          ctx.card({ big: "Wait for it…" });
+          ctx.card({ big: gt("game.reaction.waitWord") });
         }
         return;
       }
@@ -64,17 +67,18 @@ function reaction(ctx: GameCtx): Game {
           const r = reactionResult(goAt, now);
           if (r.falseStart) {
             ctx.anim("soreloser", "sorry");
-            ctx.card({ big: "False start!", line: "Wait for GO." });
-            ctx.say("False start!");
+            const fs = gl("game.reaction.falseStart");
+            ctx.card({ big: fs, line: gl("game.reaction.falseCard") });
+            ctx.say(fs);
             phase = "pause";
-            waitUntil = now + 1800;
+            waitUntil = now + tune("game.reaction.falseMs");
             round--;
             return;
           }
         }
         if (now >= goAt) {
           phase = "go";
-          ctx.card({ big: "GO!" });
+          ctx.card({ big: gt("game.reaction.goWord") });
           ctx.anim("excited", "excited");
         }
         return;
@@ -83,21 +87,23 @@ function reaction(ctx: GameCtx): Game {
         if (up.length) {
           const ms = reactionResult(goAt, now).ms;
           phase = "pause";
-          waitUntil = now + 2200;
+          waitUntil = now + tune("game.reaction.resultMs");
           if (two) {
             const p = playerOf(up[0]);
             wins[p - 1]++;
             ctx.card({ big: `Player ${p}!`, line: `${ms} ms`, score: `P1 ${wins[0]} : ${wins[1]} P2` });
-            ctx.say(`Player ${p}, ${ms} milliseconds!`);
+            ctx.say(gl("game.reaction.result2", { p, ms }));
           } else {
             times.push(ms);
-            ctx.card({ big: `${ms} ms`, line: reactionWord(ms), score: `Best ${Math.min(...times)} ms` });
-            ctx.say(`${ms} milliseconds. ${reactionWord(ms)}`);
+            const word = reactionWord(ms);
+            ctx.card({ big: `${ms} ms`, line: word, score: `Best ${Math.min(...times)} ms` });
+            ctx.say(gl("game.reaction.result", { ms, word }));
           }
-        } else if (now - goAt > 3000) {
+        } else if (now - goAt > tune("game.reaction.slowMs")) {
           phase = "pause";
-          waitUntil = now + 1500;
-          ctx.card({ big: "Too slow!", line: "Three seconds passed." });
+          waitUntil = now + tune("game.reaction.slowPauseMs");
+          const secs = Math.round(tune("game.reaction.slowMs") / 100) / 10;
+          ctx.card({ big: gt("game.reaction.slowWord"), line: gl("game.reaction.slowCard", { secs, secsWord: Number.isInteger(secs) ? numWord(secs) : String(secs) }) });
         }
       }
     },
@@ -118,35 +124,37 @@ function math(ctx: GameCtx): Game {
   let over = false;
 
   const next = (now: number) => {
-    if (n >= 10) {
+    const total = tune("game.math.questions");
+    if (n >= total) {
       over = true;
-      return ctx.end({ game: "math", result: right >= 7 ? "win" : "done", score: right }, `You got ${right} out of 10!${right === 10 ? " Perfect!" : ""}`);
+      return ctx.end({ game: "math", result: right >= tune("game.math.winAt") ? "win" : "done", score: right }, gl("game.math.final", { right, total }) + (right === total ? " " + gl("game.math.perfect") : ""));
     }
     q = mathQuestion(n, ctx.rnd);
     n++;
     t0 = now;
     wrongSince = -1;
     ctx.anim("thinking", "thinking");
-    ctx.card({ big: `${q.text.replace(" plus ", " + ").replace(" minus ", " − ")} = ?`, line: `Question ${n} of 10. Show the answer on your fingers.`, score: `${right} right`, timer: 1 });
-    ctx.say(`What's ${q.text}?`, true);
+    ctx.card({ big: `${q.text.replace(" plus ", " + ").replace(" minus ", " − ")} = ?`, line: gl("game.math.askCard", { n, total }), score: `${right} right`, timer: 1 });
+    ctx.say(gl("game.math.ask", { sum: q.text }), true);
   };
 
   const result = (ok: boolean, now: number) => {
     if (!q) return;
     if (ok) right++;
     ctx.anim(ok ? "happy" : "sorry", ok ? "happy" : "sorry");
-    ctx.card({ line: ok ? `Yes, ${q.answer}!` : `It's ${q.answer}.`, score: `${right} right`, timer: undefined });
-    ctx.say(ok ? ["Yes!", "Correct!", "You got it!"][right % 3] : `Not quite, it's ${q.answer}.`);
+    const v = { answer: q.answer };
+    ctx.card({ line: gl(ok ? "game.math.rightCard" : "game.math.wrongCard", v), score: `${right} right`, timer: undefined });
+    ctx.say(ok ? glAt("game.math.right", right) : gl("game.math.wrong", v));
     q = null;
-    waitUntil = now + 1800;
+    waitUntil = now + tune("game.math.pauseMs");
   };
 
   return {
     needs: { hands: true },
     start() {
-      ctx.card({ big: "Finger math", line: "Answer with your fingers. Two hands go up to 10." });
-      ctx.say("Finger math! Show me the answer with your fingers.", true);
-      waitUntil = performance.now() + 2500;
+      ctx.card({ big: "Finger math", line: gl("game.math.introCard") });
+      ctx.say(gl("game.math.intro"), true);
+      waitUntil = performance.now() + tune("game.math.startMs");
     },
     tick(now) {
       if (over) return;
@@ -158,14 +166,15 @@ function math(ctx: GameCtx): Game {
         return;
       }
       const c = ctx.live().count;
-      ctx.card({ timer: Math.max(0, 1 - (now - t0) / 12000) });
-      if (c === q.answer && now - t0 > 600) return result(true, now);
-      // A steady wrong answer held 1.5 s (after the first 3 s) counts as the answer.
-      if (c !== null && c > 0 && c !== q.answer && now - t0 > 3000) {
+      const timeMs = tune("game.math.timeMs");
+      ctx.card({ timer: Math.max(0, 1 - (now - t0) / timeMs) });
+      if (c === q.answer && now - t0 > tune("game.math.acceptMs")) return result(true, now);
+      // A steady wrong answer held 1.5 s (after the first 3 s; both tunable) counts as the answer.
+      if (c !== null && c > 0 && c !== q.answer && now - t0 > tune("game.math.wrongAfterMs")) {
         wrongSince = wrongSince < 0 ? now : wrongSince;
-        if (now - wrongSince > 1500) return result(false, now);
+        if (now - wrongSince > tune("game.math.holdWrongMs")) return result(false, now);
       } else wrongSince = -1;
-      if (now - t0 > 12000) result(false, now);
+      if (now - t0 > timeMs) result(false, now);
     },
     onCam(_e: CamEvent) {},
     stop() {

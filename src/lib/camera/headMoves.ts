@@ -2,6 +2,7 @@
 // looking away, and a head bob to music. Only your head is read; CRT Bot himself never leans sideways (owner).
 // Pure: tests/ui/cameraFace.test.mjs. Points are 0..1 of the picture (x to the picture's right, y down).
 import type { P3 } from "./gestures.ts";
+import { tune } from "../companion/tune.ts";
 
 export type HeadMove = "nod" | "shake" | "lookLeft" | "lookRight" | "lookUp" | "lookDown" | "bob";
 /** Where the head points, about -0.5..0.5 each: yaw > 0 = you turned to your right, pitch > 0 = you look up. */
@@ -35,6 +36,10 @@ export function headFrom(pts: P3[] | null | undefined): Head | null {
   const pitch = -(n.y - (t.y + c.y) / 2) / h;
   return { yaw, pitch };
 }
+
+/** How sensitivity scales every face and head threshold: 1.15 at careful (0) down to 0.75 at sensitive (1) by
+ *  default (tunable: cam.sensTop, cam.sensDrop). */
+export const sensK = (sensitivity: number) => tune("cam.sensTop") - tune("cam.sensDrop") * Math.max(0, Math.min(1, sensitivity));
 
 /** Direction changes in a series (a step must be at least `step` to count) and its range. */
 export function swings(v: number[], step: number): { turns: number; range: number } {
@@ -98,43 +103,46 @@ export class HeadTracker {
     this.hist.push({ t: now, ...r });
     this.hist = this.hist.filter((x) => now - x.t <= 4500);
     const out: HeadMove[] = [];
-    const k = 1.15 - 0.4 * this.sensitivity;
+    const k = sensK(this.sensitivity);
     // Nod / shake: quick swings back and forth.
-    const quick = this.hist.filter((x) => now - x.t <= 1400);
+    const quick = this.hist.filter((x) => now - x.t <= tune("cam.nod.windowMs"));
     if (now >= this.quietUntil && quick.length >= 4) {
-      const p = swings(quick.map((x) => x.pitch), 0.025 * k);
-      const y = swings(quick.map((x) => x.yaw), 0.03 * k);
-      if (p.turns >= 2 && p.range >= 0.07 * k && y.range < p.range * 0.8) out.push("nod");
-      else if (y.turns >= 2 && y.range >= 0.1 * k && p.range < y.range * 0.8) out.push("shake");
+      const p = swings(quick.map((x) => x.pitch), tune("cam.nod.step") * k);
+      const y = swings(quick.map((x) => x.yaw), tune("cam.shake.step") * k);
+      const turns = tune("cam.nod.turns");
+      if (p.turns >= turns && p.range >= tune("cam.nod.range") * k && y.range < p.range * 0.8) out.push("nod");
+      else if (y.turns >= turns && y.range >= tune("cam.shake.range") * k && p.range < y.range * 0.8) out.push("shake");
       if (out.length) {
-        this.quietUntil = now + 1200;
+        this.quietUntil = now + tune("cam.nod.quietMs");
         this.hist = this.hist.slice(-1);
       }
     }
     // Looks: held away from rest.
-    const side: HeadMove | null = r.yaw > 0.17 * k ? "lookRight" : r.yaw < -0.17 * k ? "lookLeft" : r.pitch > 0.12 * k ? "lookUp" : r.pitch < -0.12 * k ? "lookDown" : null;
+    const ly = tune("cam.look.yaw") * k;
+    const lp = tune("cam.look.pitch") * k;
+    const side: HeadMove | null = r.yaw > ly ? "lookRight" : r.yaw < -ly ? "lookLeft" : r.pitch > lp ? "lookUp" : r.pitch < -lp ? "lookDown" : null;
     if (side !== this.lookSide) {
       this.lookSide = side;
       this.lookSince = now;
       if (!side) this.lookLatched = null;
     }
-    if (side && side !== this.lookLatched && now - this.lookSince >= 600 && !out.length) {
+    if (side && side !== this.lookLatched && now - this.lookSince >= tune("cam.look.holdMs") && !out.length) {
       this.lookLatched = side;
       out.push(side);
     }
     // Looking away: turned far for 1.5 s.
-    const far = Math.abs(r.yaw) > 0.28 * k || Math.abs(r.pitch) > 0.24 * k;
+    const far = Math.abs(r.yaw) > tune("cam.away.yaw") * k || Math.abs(r.pitch) > tune("cam.away.pitch") * k;
     if (far) {
       if (this.awaySince < 0) this.awaySince = now;
-      this.away = now - this.awaySince >= 1500;
+      this.away = now - this.awaySince >= tune("cam.away.ms");
     } else {
       this.awaySince = -1;
       this.away = false;
     }
     // Bob: small steady nodding for 4 s.
-    if (now - this.lastBob >= 8000 && this.hist.length >= 20 && now - this.hist[0].t >= 3800) {
+    if (now - this.lastBob >= tune("cam.bob.gapMs") && this.hist.length >= 20 && now - this.hist[0].t >= tune("cam.bob.ms")) {
       const p = swings(this.hist.map((x) => x.pitch), 0.012);
-      if (p.turns >= 6 && p.range >= 0.02 && p.range <= 0.12) {
+      if (p.turns >= tune("cam.bob.turns") && p.range >= 0.02 && p.range <= 0.12) {
         this.lastBob = now;
         out.push("bob");
       }

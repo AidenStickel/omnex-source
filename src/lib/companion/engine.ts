@@ -3,7 +3,8 @@
 import { character } from "./characters.ts";
 import { FrameClock, type Fps } from "./clock.ts";
 import { compose, PixelBuffer, STAGE } from "./pixels.ts";
-import { StateMachine } from "./state.ts";
+import { durScale, StateMachine } from "./state.ts";
+import { tune } from "./tune.ts";
 import type { CharacterDef, Gesture, Layer, Mood, Pose, RigIn, StateId } from "./types.ts";
 
 export interface EngineInputs {
@@ -63,7 +64,8 @@ export class CompanionEngine {
   rigIn(now: number): RigIn {
     if (this.origin < 0) this.origin = now;
     const tq = this.clock.snap(now - this.origin);
-    const since = this.clock.snap(now - Math.max(this.origin, this.sm.since));
+    // Tune everything: a stretched or sped-up state runs its drawing on the same stretched clock.
+    const since = this.clock.snap(now - Math.max(this.origin, this.sm.since)) / durScale(this.sm.cur);
     const i = this.inputs;
     return {
       state: this.sm.cur, t: since, clock: tq, level: i.level, sing: i.sing ?? 0, look: i.look, aim: i.aim, vx: i.vx, vy: i.vy, facing: i.facing, mood: i.mood,
@@ -80,8 +82,8 @@ export class CompanionEngine {
     const b = this.inputs.beat;
     if (b > 0 && (this.sm.cur === "idle" || this.sm.cur === "watch")) {
       const phase = (((now - this.origin) * b) / 60000) % 1;
-      if (phase < 0.3) pose.body.dy -= 1;
-      if (phase < 0.12) pose.body.sy = Math.max(pose.body.sy, 1.06);
+      if (phase < tune("music.bobShare")) pose.body.dy -= 1;
+      if (phase < 0.12) pose.body.sy = Math.max(pose.body.sy, tune("music.bobSquash"));
     }
     if (this.overlay) pose.fx.push(...this.overlay(this.clock.snap(now - this.origin)));
     compose(this.buf, pose, this.scratch);

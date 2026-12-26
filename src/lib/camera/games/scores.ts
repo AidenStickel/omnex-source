@@ -1,6 +1,7 @@
 // Camera games' scores (owner: a local scoreboard, never synced): wins and losses per game, streaks, pixel trophies,
 // a daily challenge and "he remembers" ("Rematch? You won 5 to 3 yesterday."). Kept in this window's local storage
 // only. Pure (the storage is passed in): tests/ui/cameraGames.test.mjs.
+import { gl, gt } from "./lines.ts";
 
 /** Where the scores live: this window's local storage only, never synced. */
 export const SCORES_KEY = "omnex.camera.scores";
@@ -184,8 +185,8 @@ export function remember(s: Scores, game: GameId, today: string, yesterday: stri
   const prev = Object.keys(g.days).filter((d) => d < today).sort().pop();
   if (!prev) return "";
   const t = g.days[prev];
-  const when = prev === yesterday ? "yesterday" : "last time";
-  if (t.me > t.him) return `Rematch? You won ${t.me} to ${t.him} ${when}.`;
-  if (t.him > t.me) return `I won ${t.him} to ${t.me} ${when}. Ready for revenge?`;
-  return t.me ? `We tied ${t.me} all ${when}. Let's settle it!` : "";
+  const v = { me: t.me, him: t.him, when: prev === yesterday ? gt("game.line.yesterday") : gt("game.line.lastTime") };
+  if (t.me > t.him) return gl("game.line.rememberWin", v);
+  if (t.him > t.me) return gl("game.line.rememberLose", v);
+  return t.me ? gl("game.line.rememberTie", v) : "";
 }

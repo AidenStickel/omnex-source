@@ -2,14 +2,16 @@
 // right after "shoot", shows his throw on his screen, and dances or sulks. The brain is a setting (fair / smart /
 // cheeky). With two players in view he referees and keeps score.
 import { playerOf, rpsOf, SignTracker, type Rps } from "../signs";
-import { COUNTDOWN, judge, matchOver, pickMove, READ_MS, referee, SHOOT_AT } from "./rps";
+import { countdown, judge, matchOver, pickMove, readMs, referee, shootAt } from "./rps";
 import type { Game, GameCtx } from "./host";
+import { tune } from "../../companion/tune.ts";
+import { gl, numWord } from "./lines.ts";
 
 const WORD: Record<Rps, string> = { rock: "Rock", paper: "Paper", scissors: "Scissors" };
 
 export function rpsGame(ctx: GameCtx): Game {
   const two = ctx.players === 2;
-  const trackers: [SignTracker, SignTracker] = [new SignTracker(300), new SignTracker(300)];
+  const trackers: [SignTracker, SignTracker] = [new SignTracker(tune("game.rps.holdMs")), new SignTracker(tune("game.rps.holdMs"))];
   const history: Rps[] = [];
   let me = 0;
   let him = 0;
@@ -32,15 +34,16 @@ export function rpsGame(ctx: GameCtx): Game {
     word = -1;
     thrown[0] = thrown[1] = null;
     ctx.anim("countdown", "thinking");
-    ctx.say("Rock, paper, scissors, shoot!");
+    ctx.say(gl("game.rps.shoot"));
   };
 
   const read = (now: number) => {
     const hands = ctx.live().hands ?? [];
     for (let slot = 0; slot < 2; slot++) {
       const h = two ? hands.find((x) => playerOf(x) === slot + 1) ?? null : slot === 0 ? hands[0] ?? null : null;
+      trackers[slot].holdMs = tune("game.rps.holdMs");
       trackers[slot].update(h, now);
-      const s = trackers[slot].majority(now, 300);
+      const s = trackers[slot].majority(now, tune("game.rps.holdMs"));
       const r = s ? rpsOf(s) : null;
       if (r && !thrown[slot]) thrown[slot] = r;
     }
@@ -48,7 +51,7 @@ export function rpsGame(ctx: GameCtx): Game {
 
   const settle = (now: number) => {
     t0 = -1;
-    waitUntil = now + 2600;
+    waitUntil = now + tune("game.rps.nextMs");
     if (two) {
       const [a, b] = thrown;
       if (!a || !b) return miss(now);
@@ -56,10 +59,10 @@ export function rpsGame(ctx: GameCtx): Game {
       if (w === 1) p1++;
       if (w === 2) p2++;
       ctx.anim(w ? "windance" : "tiegame", w ? "excited" : "surprised");
-      ctx.card({ big: `${WORD[a]} vs ${WORD[b]}`, line: w ? `Player ${w} scores!` : "A tie!", score: score() });
-      ctx.say(w ? `${WORD[a]} versus ${WORD[b]}. Player ${w} scores!` : `Both ${WORD[a].toLowerCase()}. Tie!`);
+      ctx.card({ big: `${WORD[a]} vs ${WORD[b]}`, line: w ? gl("game.rps.p2ScoreCard", { p: w }) : gl("game.rps.p2TieCard"), score: score() });
+      ctx.say(w ? gl("game.rps.p2Score", { a: WORD[a], b: WORD[b], p: w }) : gl("game.rps.p2Tie", { throw: a }));
       const over = matchOver(p1, p2);
-      if (over) end({ game: "rps", result: "done" }, `Player ${over === "me" ? 1 : 2} wins the match, ${Math.max(p1, p2)} to ${Math.min(p1, p2)}!`);
+      if (over) end({ game: "rps", result: "done" }, gl("game.rps.p2Match", { p: over === "me" ? 1 : 2, hi: Math.max(p1, p2), lo: Math.min(p1, p2) }));
       return;
     }
     const you = thrown[0];
@@ -71,28 +74,31 @@ export function rpsGame(ctx: GameCtx): Game {
     if (r === "win") me++;
     if (r === "lose") him++;
     ctx.anim(`rps_${pick.move}`, "happy");
-    window.setTimeout(() => ctx.anim(r === "lose" ? "windance" : r === "win" ? "soreloser" : "tiegame", r === "lose" ? "excited" : r === "win" ? "sorry" : "surprised"), 900);
-    const peek = pick.peeked ? " Okay, I peeked. Sorry!" : "";
-    const line = r === "win" ? `${WORD[you]} beats ${pick.move}. You got me!` : r === "lose" ? `${WORD[pick.move]} beats ${you}. Point for me!` : `We both picked ${you}!`;
+    window.setTimeout(() => ctx.anim(r === "lose" ? "windance" : r === "win" ? "soreloser" : "tiegame", r === "lose" ? "excited" : r === "win" ? "sorry" : "surprised"), tune("game.rps.reactMs"));
+    const peek = pick.peeked ? " " + gl("game.rps.peeked") : "";
+    const v = { yours: you, his: pick.move };
+    const line = gl(r === "win" ? "game.rps.youWin" : r === "lose" ? "game.rps.youLose" : "game.rps.tie", v);
     ctx.card({ big: `${WORD[you]} vs ${WORD[pick.move]}`, line: line + peek, score: score() });
     ctx.say(line + peek, true);
     const over = matchOver(me, him);
-    if (over) end({ game: "rps", result: over === "me" ? "win" : "lose", me, him }, over === "me" ? `You win the match, ${me} to ${him}! Rematch?` : `I win the match, ${him} to ${me}!`);
+    if (over) end({ game: "rps", result: over === "me" ? "win" : "lose", me, him }, gl(over === "me" ? "game.rps.matchWin" : "game.rps.matchLose", { me, him }));
   };
 
   const miss = (now: number) => {
     misses++;
-    waitUntil = now + 1800;
-    ctx.card({ big: "?", line: two ? "I need both hands on shoot." : "I didn't see your hand. Again!" });
-    if (misses >= 3) end(null, "I can't see your hands well. Try more light, or hold your hand up higher.");
+    waitUntil = now + tune("game.rps.missMs");
+    ctx.card({ big: "?", line: gl(two ? "game.rps.miss2" : "game.rps.miss") });
+    if (misses >= tune("game.rps.maxMisses")) end(null, gl("game.rps.giveUp"));
   };
 
   return {
     needs: { hands: true },
     start() {
-      ctx.card({ big: "Ready?", line: two ? "Player 1 on the right, player 2 on the left. First to 3." : "Best of five. Show your hand on “shoot”.", score: score(), hint: "Fist = rock · open hand = paper · V = scissors" });
-      ctx.say(two ? "Two players! I'll referee. First to three wins." : "Rock paper scissors! First to three wins.");
-      waitUntil = performance.now() + 2500;
+      const n = tune("game.rps.winTo");
+      const v = { n, nWord: numWord(n), best: numWord(2 * n - 1) };
+      ctx.card({ big: "Ready?", line: gl(two ? "game.rps.introCard2" : "game.rps.introCard", v), score: score(), hint: gl("game.rps.hint") });
+      ctx.say(gl(two ? "game.rps.intro2" : "game.rps.intro", v));
+      waitUntil = performance.now() + tune("game.rps.startMs");
     },
     tick(now) {
       if (done) return;
@@ -104,14 +110,16 @@ export function rpsGame(ctx: GameCtx): Game {
         return;
       }
       const el = now - t0;
+      const cd = countdown();
+      const shoot = shootAt();
       let w = 0;
-      COUNTDOWN.forEach((c, i) => el >= c.at && (w = i));
+      cd.forEach((c, i) => el >= c.at && (w = i));
       if (w !== word) {
         word = w;
-        ctx.card({ big: COUNTDOWN[w].word, line: "", timer: undefined });
+        ctx.card({ big: cd[w].word, line: "", timer: undefined });
       }
-      if (el >= SHOOT_AT - 200) read(now);
-      if (el >= SHOOT_AT + READ_MS || (el >= SHOOT_AT + 300 && thrown[0] && (!two || thrown[1]))) settle(now);
+      if (el >= shoot - tune("game.rps.earlyReadMs")) read(now);
+      if (el >= shoot + readMs() || (el >= shoot + tune("game.rps.settleMs") && thrown[0] && (!two || thrown[1]))) settle(now);
     },
     onCam() {},
     stop() {},

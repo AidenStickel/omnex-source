@@ -14,8 +14,9 @@ export class Steps {
   face: FaceTracker;
   /** One blink counter per player for a two-person staring contest. */
   pair: [FaceTracker, FaceTracker];
-  sign = new SignTracker(450);
-  count = new CountTracker(800);
+  /** Hold times read live from Tune everything (450 ms and 800 ms by default). */
+  sign = new SignTracker();
+  count = new CountTracker();
   body = new PoseTracker();
   private lastBox: Box | null = null;
   private heart = false;

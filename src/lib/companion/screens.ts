@@ -4,10 +4,12 @@
 // work areas (without the taskbar) in the same pixels as the cursor. Tests: tests/ui/companionInteract.test.mjs.
 import type { ScreenMode } from "./settings.ts";
 import type { Area } from "./roam.ts";
+import { tune, tuneDefault } from "./tune.ts";
 
-/** The mouse has to stay on another screen this long before it follows (follow) or pops over (jump). */
-export const FOLLOW_MS = 3000;
-export const JUMP_MS = 800;
+/** The mouse has to stay on another screen this long before it follows (follow) or pops over (jump). The defaults:
+ *  the live values are tunable (desk.followMs, desk.jumpMs). */
+export const FOLLOW_MS = tuneDefault("desk.followMs");
+export const JUMP_MS = tuneDefault("desk.jumpMs");
 
 /** The screen a point is on (-1 = none; then the nearest one's index from nearestScreen). */
 export function screenAt(screens: Area[], x: number, y: number): number {
@@ -40,8 +42,8 @@ export function screenMove(mode: ScreenMode, screens: Area[], me: number, mouse:
   if (screens.length < 2 || me < 0) return null;
   if (mode === "stay") return pick >= 0 && pick < screens.length && pick !== me ? { to: pick, how: "jump" } : null;
   if (mouse < 0 || mouse === me) return null;
-  if (mode === "jump") return mouseFor >= JUMP_MS ? { to: mouse, how: "jump" } : null;
-  return mouseFor >= FOLLOW_MS ? { to: mouse, how: "walk" } : null;
+  if (mode === "jump") return mouseFor >= tune("desk.jumpMs") ? { to: mouse, how: "jump" } : null;
+  return mouseFor >= tune("desk.followMs") ? { to: mouse, how: "walk" } : null;
 }
 
 /** Walking from one screen to another: which side it leaves by and where it comes in (its foot, on the floor). */
@@ -51,7 +53,7 @@ export function crossing(from: Area, to: Area, halfW: number): { exitX: number; 
     exitX: right ? from.right + halfW + 4 : from.left - halfW - 4,
     enterX: right ? to.left - halfW : to.right + halfW,
     enterY: to.bottom,
-    walkTo: right ? to.left + halfW + 160 : to.right - halfW - 160,
+    walkTo: right ? to.left + halfW + tune("desk.crossInPx") : to.right - halfW - tune("desk.crossInPx"),
   };
 }
 

@@ -12,6 +12,8 @@ import { step, throwVelocity, type Body } from "../lib/companion/physics";
 import { pickFresh } from "../lib/companion/fun";
 import type { StateId } from "../lib/companion/types";
 import type { CompanionRuntime } from "./runtime";
+import { tune } from "../lib/companion/tune";
+import { say } from "./tuned";
 
 /** A toy on screen (screen px; y = its bottom). */
 export interface Toy { kind: "ball" | "yarn"; x: number; y: number; vx: number; vy: number }
@@ -23,16 +25,13 @@ export interface ToysView {
   dropHover: boolean;
 }
 
-const TOY_GRAVITY = 1400;
-const PLAY_MS = 25000;
-const TICKLE_LINES = ["Hehe, that tickles!", "Stop, hehe!", "Ahaha! Ticklish!"];
-
 export class Toys {
   view: ToysView = { toy: null, radial: null, drop: null, dropHover: false };
   private rt: CompanionRuntime;
   private toy: Toy | null = null;
   private playUntil = 0;
-  private nextToy = performance.now() + 4 * 60000;
+  /** When it may get out a toy on its own (0 = not set yet: the first think sets it, once the tunables load). */
+  private nextToy = 0;
   private lastKick = 0;
   private drag: { samples: [number, number, number][] } | null = null;
   private fetching: { kind: Toy["kind"]; x: number } | null = null;
@@ -88,7 +87,7 @@ export class Toys {
     const r = this.rt.roam;
     const side = r.facing;
     this.toy = { kind, x: r.x + side * 50, y: this.rt.area.bottom, vx: side * 120, vy: -200 };
-    this.playUntil = performance.now() + PLAY_MS;
+    this.playUntil = performance.now() + tune("toys.playMs");
     this.play("excited");
   }
 
@@ -108,13 +107,13 @@ export class Toys {
     const rt = this.rt;
     if (!t || this.drag) return;
     const floor = rt.area.bottom;
-    t.vy += TOY_GRAVITY * dt;
+    t.vy += tune("toys.gravity") * dt;
     t.x += t.vx * dt;
     t.y += t.vy * dt;
     if (t.y >= floor) {
       t.y = floor;
-      t.vy = Math.abs(t.vy) > 120 ? -Math.abs(t.vy) * 0.45 : 0;
-      t.vx *= t.kind === "yarn" ? 0.86 : 0.94;
+      t.vy = Math.abs(t.vy) > 120 ? -Math.abs(t.vy) * tune("toys.bounce") : 0;
+      t.vx *= tune(t.kind === "yarn" ? "toys.yarnRoll" : "toys.ballRoll");
     }
     // It stays within reach of the character (the window is only so wide).
     const max = rt.dims().w / 2 - 14;
@@ -125,11 +124,11 @@ export class Toys {
     if (now > this.playUntil || rt.engine.sm.asleep) return this.endToy();
     const dx = t.x - rt.roam.x;
     if (Math.abs(dx) > 34 && !rt.desk.busy()) rt.roam.target = { x: t.x - Math.sign(dx) * 26, y: floor };
-    else if (Math.abs(dx) <= 40 && now - this.lastKick > 1400 && t.y >= floor - 2) {
+    else if (Math.abs(dx) <= 40 && now - this.lastKick > tune("toys.kickGapMs") && t.y >= floor - 2) {
       this.lastKick = now;
-      const dir = Math.random() < 0.75 ? Math.sign(dx) || 1 : -(Math.sign(dx) || 1);
-      t.vx = dir * (t.kind === "ball" ? 260 : 140);
-      t.vy = t.kind === "ball" ? -420 : -180;
+      const dir = Math.random() < tune("toys.kickForwardOdds") ? Math.sign(dx) || 1 : -(Math.sign(dx) || 1);
+      t.vx = dir * tune(t.kind === "ball" ? "toys.ballKick" : "toys.yarnKick");
+      t.vy = -tune(t.kind === "ball" ? "toys.ballHop" : "toys.yarnHop");
       this.play(t.kind === "ball" ? "jump" : "poke");
     }
   }
@@ -162,7 +161,7 @@ export class Toys {
     this.drag = null;
     if (!d || !this.toy) return;
     const v = throwVelocity(d.samples);
-    if (Math.hypot(v.vx, v.vy) < 250) return;
+    if (Math.hypot(v.vx, v.vy) < tune("toys.throwMinSpeed")) return;
     const a = this.rt.area;
     const last = d.samples[d.samples.length - 1];
     const b: Body = { x: last[1], y: last[2], vx: v.vx, vy: v.vy };
@@ -179,7 +178,7 @@ export class Toys {
     this.view = { ...this.view, radial: ring };
     this.changed();
     window.clearTimeout(this.radialTimer);
-    this.radialTimer = window.setTimeout(() => this.alive() && this.closeRadial(), 9000);
+    this.radialTimer = window.setTimeout(() => this.alive() && this.closeRadial(), tune("toys.menuCloseMs"));
   }
 
   closeRadial() {
@@ -215,7 +214,7 @@ export class Toys {
       const path = p.paths[0];
       this.view = { ...this.view, dropHover: false, drop: { path, name: fileName(path) } };
       this.play("excited");
-      this.say(p.paths.length > 1 ? "Got them! I'll start with the first one. What should I do with it?" : "Caught it! What should I do with it?");
+      this.say(say(p.paths.length > 1 ? "toys.dropManyLines" : "toys.dropOneLines"));
       this.changed();
     }
   }
@@ -239,12 +238,12 @@ export class Toys {
   /** It poses, says cheese, and saves a transparent PNG of itself to Pictures\Omnex, then says where. */
   async photo() {
     const pose = PHOTO_POSES[Math.floor(Math.random() * PHOTO_POSES.length)];
-    this.say("Photo time! Say cheese!");
-    this.later(700, () => this.play(pose));
-    await new Promise((r) => window.setTimeout(r, 1500));
+    this.say(say("toys.photoLines"));
+    this.later(tune("toys.photoPoseMs"), () => this.play(pose));
+    await new Promise((r) => window.setTimeout(r, tune("toys.photoSnapMs")));
     if (!this.alive()) return;
     const buf = this.rt.engine.buf;
-    const scale = 8;
+    const scale = tune("toys.photoScale");
     const c = document.createElement("canvas");
     c.width = buf.w * scale;
     c.height = buf.h * scale;
@@ -264,11 +263,11 @@ export class Toys {
     try {
       const path = await invoke<string>("companion_save_photo", { name, data });
       this.play("thumbsup");
-      this.say(`Saved! It's in Pictures\\Omnex: ${name}`);
+      this.say(say("toys.photoSavedLines", { name }));
       void path;
     } catch {
       this.play("sorry");
-      this.say("I couldn't save the photo.");
+      this.say(say("toys.photoFailLines"));
     }
   }
 
@@ -280,11 +279,11 @@ export class Toys {
     const ev = this.hover.feed(onChar, x, y, now);
     if (ev === "tickle") {
       this.play("excited");
-      this.say(pickFresh(TICKLE_LINES, this.seen));
+      this.say(pickFresh([...tune("toys.tickleLines")], this.seen));
     } else if (ev === "pose") this.play(PHOTO_POSES[Math.floor(Math.random() * PHOTO_POSES.length)]);
     else if (ev === "shy") {
       this.play("sorry");
-      this.say("Um… hi there. You're staring!");
+      this.say(say("toys.shyLines"));
     }
   }
 
@@ -300,15 +299,15 @@ export class Toys {
     };
     if (kind === "clap") {
       this.play("jump");
-      this.say("You called?");
-      this.later(900, come);
+      this.say(say("toys.clapLines"));
+      this.later(tune("toys.clapComeMs"), come);
     } else if (kind === "laugh") {
       this.play("excited");
-      this.say("Hahaha!");
+      this.say(say("toys.laughLines"));
     } else if (kind === "whistle") {
       this.play("surprised");
-      this.say("Coming!");
-      this.later(700, come);
+      this.say(say("toys.whistleLines"));
+      this.later(tune("toys.whistleComeMs"), come);
     }
   }
 
@@ -316,11 +315,12 @@ export class Toys {
 
   think(now: number, sig: Signals) {
     const rt = this.rt;
+    if (!this.nextToy) this.nextToy = now + tune("toys.firstSecs") * 1000;
     // Never while music plays: CRT Bot's chained music moves keep going.
     if (!rt.s.toys || this.toy || this.fetching || sig.voice !== "idle" || sig.media === "playing" || rt.engine.sm.asleep || rt.desk.busy() || rt.s.mode === "focus") return;
-    if (now > this.nextToy && sig.idleSecs < 300) {
-      this.nextToy = now + (3 + Math.random() * 5) * 60000;
-      this.startToy(Math.random() < 0.6 ? "ball" : "yarn");
+    if (now > this.nextToy && sig.idleSecs < tune("toys.idleMaxSecs")) {
+      this.nextToy = now + (tune("toys.everySecs") + Math.random() * tune("toys.everyRangeSecs")) * 1000;
+      this.startToy(Math.random() < tune("toys.ballOdds") ? "ball" : "yarn");
     }
   }
 
@@ -330,7 +330,7 @@ export class Toys {
     if (f && Math.abs(this.rt.roam.x - f.x) < 26 && !this.rt.roam.target) {
       this.fetching = null;
       this.startToy(f.kind);
-      this.say("Got it! Again?");
+      this.say(say("toys.fetchBackLines"));
     }
     const tv = this.toyView();
     const v = this.view.toy;

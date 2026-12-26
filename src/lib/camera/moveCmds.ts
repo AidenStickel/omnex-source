@@ -2,6 +2,7 @@
 // custom mapping of any sign or move to any command). Built in: a finger count picks option 1–5 while a list or
 // question waits, OK = confirm, peace = screenshot. Pure: tests/ui/cameraReact.test.mjs.
 import type { Shortcuts } from "./plus.ts";
+import { tuneDefault } from "../companion/tune.ts";
 
 /** Every sign or move that can carry a custom command (ids as the trackers name them). */
 export const MAPPABLE: { id: string; label: string }[] = [
@@ -44,5 +45,6 @@ export function moveCommand(mode: Shortcuts, map: Record<string, string>, id: st
   return null;
 }
 
-/** Signs and moves wait this long between two commands (no repeats from one long hold). */
-export const MOVE_COOLDOWN_MS = 3000;
+/** Signs and moves wait this long between two commands (no repeats from one long hold). The built-in value; the
+ *  live one is tune("cam.moveCooldownMs") (moves.ts reads it). */
+export const MOVE_COOLDOWN_MS = tuneDefault("cam.moveCooldownMs");

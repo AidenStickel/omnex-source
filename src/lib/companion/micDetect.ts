@@ -4,10 +4,15 @@
 // "ha" bursts in a steady rhythm). Each event has a cool-down. Tests feed synthetic signals:
 // tests/ui/companionInteract.test.mjs.
 
+import { tune, tuneDefault } from "./tune.ts";
+
 export type SoundEvent = "clap" | "laugh" | "whistle";
 /** One analysis hop, ms. */
 export const HOP_MS = 10;
-export const COOLDOWN_MS: Record<SoundEvent, number> = { clap: 2500, laugh: 20000, whistle: 6000 };
+// The cool-downs and detection thresholds are Tune everything tunables (tune/talk3.ts, "mic.*"), read when used.
+const COOL_KEYS = { clap: "mic.clapCooldownMs", laugh: "mic.laughCooldownMs", whistle: "mic.whistleCooldownMs" } as const;
+/** The built-in cool-downs. */
+export const COOLDOWN_MS: Record<SoundEvent, number> = { clap: tuneDefault(COOL_KEYS.clap), laugh: tuneDefault(COOL_KEYS.laugh), whistle: tuneDefault(COOL_KEYS.whistle) };
 
 interface Hop { t: number; rms: number; zcr: number }
 
@@ -84,7 +89,7 @@ export class SoundSense {
   }
 
   private fire(e: SoundEvent): SoundEvent | null {
-    if (this.t - this.fired[e] < COOLDOWN_MS[e]) return null;
+    if (this.t - this.fired[e] < tune(COOL_KEYS[e])) return null;
     this.fired[e] = this.t;
     return e;
   }
@@ -106,7 +111,8 @@ export class SoundSense {
     }
   }
 
-  /** A clap: a loud broadband hop out of quiet that dies away within ~20 ms. Two in 0.15–0.8 s = a double clap. */
+  /** A clap: a loud broadband hop out of quiet that dies away within ~20 ms. Two in 0.15–0.8 s = a double clap
+   *  ("mic.clapMinGapMs" … "mic.clapMaxGapMs"). */
   private clap(): SoundEvent | null {
     const H = this.hops;
     const p = H.length - 3;
@@ -114,40 +120,43 @@ export class SoundSense {
     this.checked = H[p].t;
     const peak = H[p];
     const before = (H[p - 1].rms + H[p - 2].rms + H[p - 3].rms + H[p - 4].rms) / 4;
-    const isClap = peak.rms > Math.max(0.06, this.floor * 8) && before < peak.rms / 5 && H[p + 2].rms < peak.rms * 0.35 && peak.zcr > 0.12 && H[p + 1].rms <= peak.rms;
+    const isClap = peak.rms > Math.max(tune("mic.clapLoudness"), this.floor * 8) && before < peak.rms / 5 && H[p + 2].rms < peak.rms * 0.35 && peak.zcr > 0.12 && H[p + 1].rms <= peak.rms;
     if (!isClap) return null;
-    this.claps = this.claps.filter((t) => peak.t - t <= 800);
-    const prev = this.claps.find((t) => peak.t - t >= 150);
+    this.claps = this.claps.filter((t) => peak.t - t <= tune("mic.clapMaxGapMs"));
+    const prev = this.claps.find((t) => peak.t - t >= tune("mic.clapMinGapMs"));
     this.claps.push(peak.t);
     if (prev === undefined) return null;
     this.claps = [];
     return this.fire("clap");
   }
 
-  /** Laughing: 4+ voiced bursts, 40–250 ms long, starting 120–400 ms apart in a steady rhythm. */
+  /** Laughing: 4+ voiced bursts ("mic.laughBursts"), 40–250 ms long, starting 120–400 ms apart in a steady rhythm. */
   private laugh(): SoundEvent | null {
     const b = this.bursts.filter((x) => this.t - x.on < 2200 && x.off - x.on >= 40 && x.off - x.on <= 250 && x.zcr < 0.2);
-    if (b.length < 4) return null;
-    const last = b.slice(-5);
+    const need = Math.max(2, Math.round(tune("mic.laughBursts")));
+    if (b.length < need) return null;
+    const last = b.slice(-(need + 1));
     const gaps = last.slice(1).map((x, i) => x.on - last[i].on);
-    if (gaps.some((g) => g < 120 || g > 400)) return null;
+    const lo = tune("mic.laughMinGapMs");
+    const hi = tune("mic.laughMaxGapMs");
+    if (gaps.some((g) => g < lo || g > hi)) return null;
     if (Math.max(...gaps) / Math.min(...gaps) > 1.6) return null;
     this.bursts = [];
     return this.fire("laugh");
   }
 
-  /** A whistle: a clear pitch 500–4000 Hz, steady (within 20%), held 300 ms or more. */
+  /** A whistle: a clear pitch 500–4000 Hz, steady (within 20%), held 300 ms or more ("mic.whistleHoldMs"). */
   private whistleCheck(w: Float32Array, rate: number): SoundEvent | null {
     const { rms } = hopStats(w, 0, w.length);
-    const p = rms > Math.max(0.02, this.floor * 4) ? clearPitch(w, rate) : null;
+    const p = rms > Math.max(tune("mic.whistleLoudness"), this.floor * 4) ? clearPitch(w, rate) : null;
     const now = this.t;
-    if (!p || p.clarity < 0.85) {
+    if (!p || p.clarity < tune("mic.whistleClarity")) {
       if (this.whistle && now - this.whistle.last > 120) this.whistle = null;
       return null;
     }
     if (!this.whistle || Math.abs(p.hz - this.whistle.hz) / this.whistle.hz > 0.2) this.whistle = { since: now, hz: p.hz, last: now };
     else this.whistle = { ...this.whistle, hz: p.hz, last: now };
-    if (now - this.whistle.since >= 300) {
+    if (now - this.whistle.since >= tune("mic.whistleHoldMs")) {
       this.whistle = null;
       return this.fire("whistle");
     }

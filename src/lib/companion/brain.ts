@@ -8,6 +8,7 @@ import type { AppKind } from "./appKinds.ts";
 import type { Roam } from "./settings.ts";
 import type { Gesture, Mood, StateId } from "./types.ts";
 import type { Cue } from "../voice/v3/cues.ts";
+import { tune, tuneDefault } from "./tune.ts";
 
 export type VoiceMode = "off" | "idle" | "listening" | "thinking" | "talking";
 export interface Signals {
@@ -51,17 +52,29 @@ export interface Candidate { state: StateId; score: number; why: string }
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const IDLE_LIFE: StateId[] = ["rare1", "rare2", "rare3", "happy", "waving", "moving"];
-/** Cooldown per move after it played (ms). */
-export const COOLDOWNS: Partial<Record<StateId, number>> = { rare1: 40000, rare2: 40000, rare3: 40000, happy: 60000, waving: 90000, moving: 15000 };
-/** How long a base mode is held at least (ms) before the context may change it. */
-export const MIN_HOLD_MS = 3000;
-export const LIKE_MAX = 20;
+type CooldownKey = "brain.cooldown.rareMs" | "brain.cooldown.happyMs" | "brain.cooldown.waveMs" | "brain.cooldown.walkMs";
+const COOLDOWN_KEY: Partial<Record<StateId, CooldownKey>> = { rare1: "brain.cooldown.rareMs", rare2: "brain.cooldown.rareMs", rare3: "brain.cooldown.rareMs", happy: "brain.cooldown.happyMs", waving: "brain.cooldown.waveMs", moving: "brain.cooldown.walkMs" };
+/** Cooldown per move after it played (ms): the defaults; the live values are the "brain.cooldown.*" tunables. */
+export const COOLDOWNS: Partial<Record<StateId, number>> = Object.fromEntries(Object.entries(COOLDOWN_KEY).map(([s, k]) => [s, tuneDefault(k)]));
+/** A move's cooldown now (ms). */
+export const cooldownOf = (s: StateId): number => {
+  const k = COOLDOWN_KEY[s];
+  return k ? tune(k) : tune("brain.cooldown.otherMs");
+};
+/** How long a base mode is held at least (ms) before the context may change it (default; live: "brain.minHoldMs"). */
+export const MIN_HOLD_MS = tuneDefault("brain.minHoldMs");
+export const LIKE_MAX = tuneDefault("brain.likeMemory");
+/** A chance tunable: always when 1 (and then no dice are rolled, so the rng sequence is unchanged), never at 0. */
+const chance = (k: "brain.react.done" | "brain.react.fail" | "brain.react.pet" | "brain.react.stop" | "brain.react.limit", rng: () => number) => {
+  const p = tune(k);
+  return p >= 1 || (p > 0 && rng() < p);
+};
 
 /** Bounded weight from what the owner liked (pets) and disliked (poke spam, "stop that", hiding it). */
 export function likeWeight(likes: Likes, s: StateId): number {
   const v = likes[s];
   if (!v) return 1;
-  return Math.max(0.5, Math.min(1.6, 1 + 0.12 * (v.l - v.d)));
+  return Math.max(tune("brain.likeMin"), Math.min(tune("brain.likeMax"), 1 + tune("brain.likeStep") * (v.l - v.d)));
 }
 
 export function parseLikes(raw: string): Likes {
@@ -77,21 +90,22 @@ export function parseLikes(raw: string): Likes {
 export function scoreCandidates(sig: Signals, m: Moods, o: BrainOpts, likes: Likes, cooldownUntil: Partial<Record<StateId, number>>, last: StateId | null): Candidate[] {
   const lively = 0.5 + o.liveliness;
   const calm = 1.5 - o.liveliness;
-  const out: Candidate[] = [{ state: "idle", score: 1.1 * calm, why: "nothing going on" }];
+  const out: Candidate[] = [{ state: "idle", score: tune("brain.idleWeight") * calm, why: "nothing going on" }];
   const add = (state: StateId, score: number, why: string) => {
     if (score <= 0) return;
     if ((cooldownUntil[state] ?? 0) > sig.now || state === last) return;
     out.push({ state, score: score * likeWeight(likes, state), why });
   };
-  add("rare1", m.boredom * 1.3 * lively, `bored ${m.boredom.toFixed(1)}`);
-  add("rare2", m.boredom * 1.2 * lively, `bored ${m.boredom.toFixed(1)}`);
-  add("rare3", m.boredom * 1.1 * lively, `bored ${m.boredom.toFixed(1)}`);
-  if (m.happiness > 0.75) add("happy", (m.happiness - 0.6) * 1.5 * lively, `happy ${m.happiness.toFixed(1)}`);
-  if (sig.roam !== "stay" && sig.roam !== "follow") add("moving", (m.energy * 0.7 + m.boredom * 0.5) * lively, `energy ${m.energy.toFixed(1)}`);
-  if (o.groups.time && sig.hour >= 6 && sig.hour < 11 && m.energy > 0.6) add("waving", 0.15 * lively, "morning");
+  const trick = tune("brain.trickWeight");
+  add("rare1", m.boredom * 1.3 * trick * lively, `bored ${m.boredom.toFixed(1)}`);
+  add("rare2", m.boredom * 1.2 * trick * lively, `bored ${m.boredom.toFixed(1)}`);
+  add("rare3", m.boredom * 1.1 * trick * lively, `bored ${m.boredom.toFixed(1)}`);
+  if (m.happiness > tune("brain.happyAt")) add("happy", (m.happiness - 0.6) * tune("brain.happyWeight") * lively, `happy ${m.happiness.toFixed(1)}`);
+  if (sig.roam !== "stay" && sig.roam !== "follow") add("moving", (m.energy * tune("brain.walkEnergyWeight") + m.boredom * tune("brain.walkBoredWeight")) * lively, `energy ${m.energy.toFixed(1)}`);
+  if (o.groups.time && sig.hour >= tune("brain.nightEnd") && sig.hour < tune("brain.helloEnd") && m.energy > 0.6) add("waving", tune("brain.morningWave") * lively, "morning");
   // Busy owner: quieter.
-  if (o.groups.context && (sig.app === "coding" || sig.typing)) for (const c of out) if (c.state !== "idle") c.score *= 0.35;
-  if (o.groups.context && sig.app === "video") for (const c of out) if (c.state !== "idle") c.score *= 0.2;
+  if (o.groups.context && (sig.app === "coding" || sig.typing)) for (const c of out) if (c.state !== "idle") c.score *= tune("brain.workDamp");
+  if (o.groups.context && sig.app === "video") for (const c of out) if (c.state !== "idle") c.score *= tune("brain.videoDamp");
   return out.sort((a, b) => b.score - a.score);
 }
 
@@ -121,7 +135,7 @@ export function cueAction(c: Cue): { gesture: Gesture; mood: Mood | null; oneSho
 }
 
 export class Brain {
-  moods: Moods = { energy: 0.75, boredom: 0.2, happiness: 0.6 };
+  moods: Moods = { energy: tune("brain.startEnergy"), boredom: tune("brain.startBoredom"), happiness: tune("brain.startHappiness") };
   likes: Likes = {};
   opts: BrainOpts;
   private cooldown: Partial<Record<StateId, number>> = {};
@@ -146,14 +160,16 @@ export class Brain {
   /** Moods drift with time and what is going on. */
   drift(sig: Signals, dt: number, asleep: boolean) {
     const m = this.moods;
-    const night = sig.hour >= 23 || sig.hour < 6;
-    const morning = sig.hour >= 6 && sig.hour < 10;
-    const target = this.opts.groups.time ? (night ? 0.2 : morning ? 0.9 : 0.7) : 0.7;
-    m.energy = clamp01(m.energy + (asleep ? 0.01 : (target - m.energy) * 0.004) * dt);
+    const dawn = tune("brain.nightEnd");
+    const night = sig.hour >= tune("brain.nightStart") || sig.hour < dawn;
+    const morning = sig.hour >= dawn && sig.hour < tune("brain.morningEnd");
+    const day = tune("brain.energyDay");
+    const target = this.opts.groups.time ? (night ? tune("brain.energyNight") : morning ? tune("brain.energyMorning") : day) : day;
+    m.energy = clamp01(m.energy + (asleep ? 0.01 * tune("brain.rechargeRate") : (target - m.energy) * 0.004 * tune("brain.energyRate")) * dt);
     const busy = sig.voice !== "off" && sig.voice !== "idle";
-    m.boredom = clamp01(m.boredom + (busy ? -0.05 : asleep ? -0.01 : 0.0045) * dt);
-    const calm = this.usage === "sweating" ? 0.35 : this.usage === "worried" ? 0.5 : 0.6;
-    m.happiness = clamp01(m.happiness + (calm - m.happiness) * 0.002 * dt);
+    m.boredom = clamp01(m.boredom + (busy ? -0.05 * tune("brain.busyUnbore") : asleep ? -0.01 * tune("brain.busyUnbore") : 0.0045 * tune("brain.boredomRate")) * dt);
+    const calm = this.usage === "sweating" ? tune("brain.happySweating") : this.usage === "worried" ? tune("brain.happyWorried") : tune("brain.happyCalm");
+    m.happiness = clamp01(m.happiness + (calm - m.happiness) * 0.002 * tune("brain.happyRate") * dt);
   }
 
   /** The decision for this moment. `dt` in seconds since the last tick. */
@@ -168,7 +184,7 @@ export class Brain {
     // 2. Sleep: quiet hours, idle long enough, or out of energy.
     if (sig.quietHours) return this.hold({ ...d, base: "sleeping", quiet: true, why: "quiet hours → sleep" }, sig.now, true);
     if (sig.sleepAfter > 0 && sig.idleSecs >= sig.sleepAfter * 60) return this.hold({ ...d, base: "sleeping", why: `idle ${Math.round(sig.idleSecs / 60)} min → sleep` }, sig.now, true);
-    if (m.energy < 0.08) return this.hold({ ...d, base: "sleeping", why: `energy ${m.energy.toFixed(2)} → sleep` }, sig.now, true);
+    if (m.energy < tune("brain.sleepEnergy")) return this.hold({ ...d, base: "sleeping", why: `energy ${m.energy.toFixed(2)} → sleep` }, sig.now, true);
     // 3. Context.
     let base: StateId = "idle";
     let why = "idle";
@@ -176,28 +192,30 @@ export class Brain {
       if (sig.app === "video") ([base, why, d.quiet] = ["watch", "video → watching", true]);
       else if (sig.typing) ([base, why] = ["watch", "typing → watches"]);
       else if (sig.app === "coding") ([base, why, d.quiet] = ["watch", "coding → quiet", true]);
-      if (sig.media === "playing" && sig.app !== "video") ([d.beat, why] = [112, "music → bobbing"]);
+      if (sig.media === "playing" && sig.app !== "video" && tune("music.on")) ([d.beat, why] = [tune("music.bpm"), "music → bobbing"]);
     }
     d.base = base;
     d.why = why;
     // Morning hello once a day.
     const day = Math.floor(sig.now / 86400000);
-    if (this.opts.groups.time && this.greetedDay !== day && sig.hour >= 6 && sig.hour < 11 && sig.idleSecs < 5) {
+    if (this.opts.groups.time && tune("brain.morningHello") && this.greetedDay !== day && sig.hour >= tune("brain.nightEnd") && sig.hour < tune("brain.helloEnd") && sig.idleSecs < 5) {
       this.greetedDay = day;
       d.play = "waving";
       d.why = "good morning → wave";
     }
     // 4. Idle life, every 5–14 s (sooner when lively).
     if (!d.play && sig.now >= this.nextAt) {
-      const gap = (14000 - this.opts.liveliness * 9000) * (0.7 + this.rng() * 0.6);
+      const calmGap = tune("brain.idleGapCalmMs");
+      const jitter = tune("brain.idleJitter");
+      const gap = (calmGap - this.opts.liveliness * (calmGap - tune("brain.idleGapLivelyMs"))) * (1 - jitter + this.rng() * jitter * 2);
       this.nextAt = sig.now + gap;
-      const c = pick(scoreCandidates(sig, m, this.opts, this.likes, this.cooldown, this.lastPick), this.rng);
+      const c = pick(scoreCandidates(sig, m, this.opts, this.likes, this.cooldown, this.lastPick), this.rng, tune("brain.pickTop"));
       if (c.state !== "idle") {
         this.lastPick = c.state;
-        this.cooldown[c.state] = sig.now + (COOLDOWNS[c.state] ?? 20000);
-        if (c.state === "moving") this.moveUntil = sig.now + 4000 + this.rng() * 5000;
+        this.cooldown[c.state] = sig.now + cooldownOf(c.state);
+        if (c.state === "moving") this.moveUntil = sig.now + tune("brain.walkMinMs") + this.rng() * tune("brain.walkExtraMs");
         else d.play = c.state;
-        if (c.state.startsWith("rare")) m.boredom = clamp01(m.boredom - 0.35);
+        if (c.state.startsWith("rare")) m.boredom = clamp01(m.boredom - tune("brain.trickUnbore"));
         d.why = `${c.why} → ${c.state === "moving" ? "a walk" : c.state.startsWith("rare") ? "surprise idle" : c.state}`;
       }
     }
@@ -208,7 +226,7 @@ export class Brain {
   /** Keeps a base at least MIN_HOLD_MS, unless `force` (voice, sleep). */
   private hold(d: Decision, now: number, force: boolean): Decision {
     if (d.base !== this.base) {
-      if (!force && now - this.baseSince < MIN_HOLD_MS && this.base !== "sleeping" && !["listening", "thinking", "talking"].includes(this.base)) d.base = this.base;
+      if (!force && now - this.baseSince < tune("brain.minHoldMs") && this.base !== "sleeping" && !["listening", "thinking", "talking"].includes(this.base)) d.base = this.base;
       else {
         this.base = d.base;
         this.baseSince = now;
@@ -226,46 +244,46 @@ export class Brain {
     switch (e) {
       case "downloadDone":
       case "jobDone":
-        m.happiness = clamp01(m.happiness + 0.15);
+        m.happiness = clamp01(m.happiness + tune("brain.doneJoy"));
         m.boredom = clamp01(m.boredom - 0.2);
-        return on && g.events ? this.say("happy", `${e} → cheer`) : null;
+        return on && g.events && chance("brain.react.done", this.rng) ? this.say("happy", `${e} → cheer`) : null;
       case "downloadFailed":
       case "jobFailed":
       case "voiceError":
-        m.happiness = clamp01(m.happiness - 0.05);
-        return on && g.events ? this.say("worried", `${e} → worried`) : null;
+        m.happiness = clamp01(m.happiness - tune("brain.failSad"));
+        return on && g.events && chance("brain.react.fail", this.rng) ? this.say("worried", `${e} → worried`) : null;
       case "pet":
-        m.happiness = clamp01(m.happiness + 0.08);
+        m.happiness = clamp01(m.happiness + tune("brain.petJoy"));
         m.boredom = clamp01(m.boredom - 0.1);
-        if (now - this.shown.at < 4000 && this.shown.state !== "pet") this.like(this.shown.state, 1);
-        return on && g.play ? this.say("pet", "petted → hearts") : null;
+        if (now - this.shown.at < tune("brain.likeWindowMs") && this.shown.state !== "pet") this.like(this.shown.state, 1);
+        return on && g.play && chance("brain.react.pet", this.rng) ? this.say("pet", "petted → hearts") : null;
       case "poke":
-        m.happiness = clamp01(m.happiness - 0.03);
+        m.happiness = clamp01(m.happiness - tune("brain.pokeSad"));
         m.boredom = clamp01(m.boredom - 0.05);
         return null;
       case "drag":
       case "thrown":
         m.boredom = clamp01(m.boredom - 0.2);
-        m.energy = clamp01(m.energy + 0.05);
+        m.energy = clamp01(m.energy + tune("brain.dragEnergy"));
         return null;
       case "stopThat":
         this.like(this.shown.state, -1);
-        m.happiness = clamp01(m.happiness - 0.05);
-        return this.say("sorry", `"stop that" → sorry`);
+        m.happiness = clamp01(m.happiness - tune("brain.stopSad"));
+        return chance("brain.react.stop", this.rng) ? this.say("sorry", `"stop that" → sorry`) : null;
       case "hidden":
-        if (now - this.shown.at < 10000) this.like(this.shown.state, -1);
+        if (now - this.shown.at < tune("brain.dislikeWindowMs")) this.like(this.shown.state, -1);
         return null;
       case "wakeWord":
         m.boredom = 0;
-        m.energy = clamp01(m.energy + 0.2);
+        m.energy = clamp01(m.energy + tune("brain.wakeEnergy"));
         return null;
       case "nearLimit":
-        m.happiness = clamp01(m.happiness - (this.usage === "sweating" ? 0.15 : 0.08));
-        return on && g.events ? this.say("worried", `usage ${this.usage} → ${this.usage === "sweating" ? "sweating" : "worried"}`) : null;
+        m.happiness = clamp01(m.happiness - (this.usage === "sweating" ? tune("brain.limitSweatSad") : tune("brain.limitSad")));
+        return on && g.events && chance("brain.react.limit", this.rng) ? this.say("worried", `usage ${this.usage} → ${this.usage === "sweating" ? "sweating" : "worried"}`) : null;
       case "limitReset":
         this.usage = "relaxed";
-        m.happiness = clamp01(m.happiness + 0.2);
-        return on && g.events ? this.say("excited", "limit reset → cheer") : null;
+        m.happiness = clamp01(m.happiness + tune("brain.resetJoy"));
+        return on && g.events && chance("brain.react.limit", this.rng) ? this.say("excited", "limit reset → cheer") : null;
       default:
         return null;
     }
@@ -273,8 +291,8 @@ export class Brain {
 
   /** Many pokes in a row count against the last animation (the owner wanted it to stop). */
   pokeSpam(now: number) {
-    if (now - this.shown.at < 10000) this.like(this.shown.state, -1);
-    this.moods.happiness = clamp01(this.moods.happiness - 0.1);
+    if (now - this.shown.at < tune("brain.dislikeWindowMs")) this.like(this.shown.state, -1);
+    this.moods.happiness = clamp01(this.moods.happiness - tune("brain.spamSad"));
   }
 
   private say(s: StateId, why: string): StateId {
@@ -285,8 +303,9 @@ export class Brain {
   like(s: StateId, delta: 1 | -1) {
     if (["idle", "sleeping", "listening", "thinking", "talking", "drag", "thrown", "drop"].includes(s)) return;
     const v = this.likes[s] ?? { l: 0, d: 0 };
-    if (delta > 0) v.l = Math.min(LIKE_MAX, v.l + 1);
-    else v.d = Math.min(LIKE_MAX, v.d + 1);
+    const cap = tune("brain.likeMemory");
+    if (delta > 0) v.l = Math.min(cap, v.l + 1);
+    else v.d = Math.min(cap, v.d + 1);
     this.likes[s] = v;
   }
 

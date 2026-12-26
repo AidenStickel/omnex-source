@@ -11,6 +11,7 @@ import { TELL_EVENT } from "./events";
 import { chatterAloud } from "./talk";
 import { dropPlan, type DropChoice } from "./interact";
 import { SoundSense } from "./micDetect";
+import { tuneLine } from "./tune.ts";
 
 interface Ctl {
   ui: { phase: string };
@@ -43,7 +44,7 @@ async function fileChoice(text: string) {
     try {
       await invoke<string>("companion_library_file", { path: v.path });
     } catch (e) {
-      void emit(TELL_EVENT, { op: "say", arg: `I couldn't file it: ${String(e)}` }).catch(() => {});
+      void emit(TELL_EVENT, { op: "say", arg: tuneLine("talk.line.fileFailed").replace(/\{error\}/g, () => String(e)) }).catch(() => {});
     }
     return;
   }

@@ -1,9 +1,121 @@
-// Tune everything: movement, animation, music moves and the brain (roam.ts, physics.ts, state.ts, pools.ts, brain.ts…).
+// Tune everything: movement, music moves and toys (roam.ts, physics.ts, pools.ts, brain.ts, fun.ts, interact.ts).
 // Defaults are the values the code used before, so nothing changes until the owner tunes it.
 import { tuneDefs } from "../tuneKit.ts";
 
 const music = tuneDefs("Music");
+const move = tuneDefs("Movement");
+const toys = tuneDefs("Toys and play");
+const talk = tuneDefs("Talking");
 
 export const DEFS = [
   music.ms("music.gapMs", "Gap between music moves", "How long he pauses between dance moves while music plays. Lower = he dances nonstop.", 100, 0, 5000, 50),
+  music.on("music.on", "Dance to music", "When music plays he bobs and dances. Off = he ignores music.", true),
+  music.num("music.bpm", "Bob tempo", "How many bobs a minute while music plays. Higher = faster bobbing.", 112, 40, 240, 1, ""),
+  music.on("music.noRepeat", "Never the same move twice", "While dancing he never repeats the move he just did (when he knows more than one). Off = any move can come next.", true),
+
+  // roam.ts: walking around.
+  move.num("move.speedScale", "Walk speed", "Multiplies his walking speed. Higher = he walks faster; 1 is normal.", 1, 0.1, 5, 0.05, "×"),
+  move.num("move.easePx", "Slow-down distance", "How close to where he is going he starts slowing down. Higher = a longer, softer stop.", 40, 0, 300, 1, "px"),
+  move.num("move.followGapPx", "Follow distance", "How far to the side of the mouse he stops when following it. Higher = he keeps more room.", 46, 0, 400, 1, "px"),
+  move.num("move.followNearPx", "Follow dead zone", "He stays put while the mouse is this close. Higher = he chases the mouse less often.", 50, 0, 600, 5, "px"),
+  move.num("move.followCatchUp", "Follow catch-up speed", "How much faster than normal he may go to catch up with a far mouse. Higher = quicker catch-up.", 3, 1, 10, 0.1, "×"),
+  move.num("move.followRampPx", "Follow catch-up ramp", "How far away the mouse must be before he speeds up. Lower = he speeds up sooner.", 300, 20, 2000, 10, "px"),
+  move.odds("move.edgeFloorOdds", "Picks the floor over a window edge", "With \"Sit on window edges\", the chance a walk goes to the floor instead of a window edge.", 0.25),
+  move.num("move.edgeReachPx", "Edge search reach", "How far to the sides he looks for a window edge to hop to. Higher = longer trips.", 600, 50, 4000, 10, "px"),
+  move.num("move.hopSpeed", "Hop speed", "How fast he moves sideways when hopping to an edge, compared to walking. Higher = quicker hops.", 1.6, 0.2, 6, 0.1, "×"),
+  move.num("move.hopMaxPx", "Hop height limit", "The highest arc a hop can have. Higher = bigger jumps.", 80, 0, 400, 1, "px"),
+  move.num("move.hopBasePx", "Hop base height", "The arc of even a short hop. Higher = bouncier hops.", 30, 0, 200, 1, "px"),
+  // physics.ts: throws and falls (also the ball and yarn toys).
+  move.num("move.gravity", "Gravity", "How hard he falls after a throw or when an edge goes away (also the thrown toys). Higher = faster falls.", 2600, 200, 10000, 50, "px/s"),
+  move.num("move.bounce", "Bounciness", "How much speed he keeps when he hits a wall or the floor. 0 = no bounce; near 1 = super bouncy.", 0.55, 0, 0.95, 0.01, ""),
+  move.num("move.floorFriction", "Floor grip", "How much sliding speed he keeps each bounce on the floor. Lower = he stops sooner.", 0.82, 0, 1, 0.01, ""),
+  move.num("move.maxSpeed", "Top throw speed", "The fastest he can fly after a throw. Higher = wilder throws.", 4200, 500, 15000, 100, "px/s"),
+  move.num("move.settleSpeed", "Settle speed", "Below this speed on the floor he stops bouncing and stands. Higher = he settles sooner.", 60, 5, 600, 5, "px/s"),
+  move.num("move.throwSpeed", "Throw threshold", "How fast you must fling him for a let-go to count as a throw. Lower = easier throws.", 700, 50, 5000, 25, "px/s"),
+  move.ms("move.throwWindowMs", "Throw measure window", "How much of your last mouse movement sets the throw speed. Shorter = only the final flick counts.", 90, 20, 500, 5),
+
+  // fun.ts: offline jokes and facts.
+  toys.lines("fun.jokes", "Jokes", "The jokes he tells when asked (and when the home AI is off). One per line.", [
+    "Why don't skeletons fight each other? They don't have the guts.",
+    "I told my computer I needed a break. It said: no problem, I'll go to sleep.",
+    "Why did the scarecrow win an award? He was outstanding in his field.",
+    "What do you call a fake noodle? An impasta.",
+    "Why can't a bicycle stand up by itself? It's two tired.",
+    "What do you call a bear with no teeth? A gummy bear.",
+    "Why did the math book look sad? It had too many problems.",
+    "I'm reading a book about anti-gravity. It's impossible to put down.",
+    "Why do programmers prefer dark mode? Because light attracts bugs.",
+    "What did the ocean say to the beach? Nothing, it just waved.",
+    "Why don't eggs tell jokes? They'd crack each other up.",
+    "How does a penguin build its house? Igloos it together.",
+    "What do you call a sleeping dinosaur? A dino-snore.",
+    "Why did the cookie go to the doctor? It felt crummy.",
+    "What do you call cheese that isn't yours? Nacho cheese.",
+    "Why was the computer cold? It left its Windows open.",
+    "What's an axolotl's favorite game? Gill-ty pleasures.",
+    "Why did the robot go on vacation? To recharge its batteries.",
+    "What has keys but can't open locks? A piano.",
+    "Why did the golfer bring two pairs of pants? In case he got a hole in one.",
+    "How do you organize a space party? You planet.",
+    "Why did the tomato blush? It saw the salad dressing.",
+    "What do you call a pile of cats? A meow-ntain.",
+    "Why don't oysters share? Because they're shellfish.",
+    "What did one wall say to the other? I'll meet you at the corner.",
+    "Why did the pixel break up with the vector? It wanted a little more resolution.",
+    "What do you call a cube that tells jokes? A pun-dimensional object.",
+    "Why are ghosts bad liars? You can see right through them.",
+    "What kind of music do planets like? Neptunes.",
+    "Why did the coffee file a police report? It got mugged.",
+  ]),
+  toys.lines("fun.facts", "Fun facts", "The fun facts he shares when asked (and when the home AI is off). One per line.", [
+    "Axolotls can regrow their legs, their tail and even parts of their heart.",
+    "Honey never spoils: jars thousands of years old were still good to eat.",
+    "Octopuses have three hearts and blue blood.",
+    "A day on Venus is longer than a year on Venus.",
+    "Bananas are berries, but strawberries aren't.",
+    "The Eiffel Tower grows about 15 centimeters taller in summer heat.",
+    "Sharks existed before trees did.",
+    "Wombats make cube-shaped droppings.",
+    "There are more possible chess games than atoms in the observable universe.",
+    "The first computer bug was a real moth stuck in a relay in 1947.",
+    "Sea otters hold hands while they sleep so they don't drift apart.",
+    "Your brain uses about 20 percent of your body's energy.",
+    "Lightning is about five times hotter than the surface of the sun.",
+    "A group of flamingos is called a flamboyance.",
+    "Cows have best friends and get stressed when they're apart.",
+    "The dot over a lowercase i is called a tittle.",
+    "Hot water can freeze faster than cold water; it's called the Mpemba effect.",
+    "Pixel art got its look from early screens that could only show a few colors.",
+    "Some turtles can breathe through their rear ends.",
+    "The shortest war in history lasted about 38 minutes.",
+    "A single cloud can weigh more than a million pounds.",
+    "Butterflies taste with their feet.",
+    "The inventor of the Pringles can is buried in one.",
+    "Koalas sleep up to 22 hours a day.",
+    "Earth's rotation is slowly getting slower: days get about 2 milliseconds longer every century.",
+  ]),
+  // fun.ts: catch.
+  toys.num("fun.ballGravity", "Catch ball gravity", "How fast the ball falls in Catch. Lower = a floatier, easier ball.", 900, 100, 4000, 10, "px/s"),
+  toys.num("fun.ballUp", "Catch throw height", "How hard he throws the ball up in Catch. Higher = higher throws.", 520, 100, 2000, 10, "px/s"),
+  toys.num("fun.ballUpExtra", "Catch throw variety", "How much the throw height varies. Higher = less predictable throws.", 160, 0, 1000, 10, "px/s"),
+  toys.num("fun.ballSpread", "Catch sideways spread", "How much the ball drifts sideways in Catch. Higher = trickier catches.", 260, 0, 1500, 10, "px/s"),
+  // interact.ts: hover games.
+  toys.ms("fun.shyMs", "Hover until shy", "Hover over him this long and he gets shy and looks away. Lower = he gets shy sooner.", 8000, 500, 60000, 250),
+  toys.ms("fun.poseMs", "Hold still for a pose", "Keep the mouse still on him this long and he strikes a pose. Lower = sooner poses.", 4500, 500, 60000, 250),
+  toys.num("fun.tickleTurns", "Wiggles to tickle", "How many fast back-and-forth mouse wiggles tickle him. Lower = more ticklish.", 4, 1, 20, 1, ""),
+  toys.ms("fun.tickleWindowMs", "Tickle wiggle window", "The wiggles must all happen within this time. Longer = slower wiggles count.", 800, 100, 5000, 50),
+  toys.ms("fun.tickleGapMs", "Tickle cooldown", "The least time between two tickles. Lower = he can be tickled again sooner.", 3000, 0, 60000, 250),
+  toys.num("fun.wigglePx", "Wiggle size", "How far the mouse must move for a wiggle to count. Lower = tiny wiggles tickle too.", 6, 1, 100, 1, "px"),
+  // interact.ts: what a dropped file asks the AI.
+  toys.text("fun.dropAsk.summarize", "Drop: Summarize asks", "What AI Chat is asked when you drop a file on him and pick Summarize.", "Summarize this file.", 400),
+  toys.text("fun.dropAsk.explain", "Drop: Explain asks", "What AI Chat is asked when you pick Explain.", "Explain this file in plain words.", 400),
+  toys.text("fun.dropAsk.convert", "Drop: Convert asks", "What AI Chat is asked when you pick Convert.", "Convert this file. Ask me which format I want first.", 400),
+  toys.text("fun.dropAsk.teach", "Drop: Teach me asks", "What AI Chat is asked when you pick Teach me this.", "Teach me what this file is about, step by step, with a short quiz at the end.", 400),
+  toys.text("fun.dropAsk.keep", "Drop: File it asks", "What AI Chat is asked when you pick File in Library for a file the Library can't keep.", "I want to keep this file. Tell me what it is and where I should file it.", 400),
+  // fun.ts: how-are-you-feeling cutoffs.
+  talk.num("fun.feelTiredBelow", "Says tired below energy", "\"How are you feeling?\" says tired when his energy is under this.", 0.25, 0, 1, 0.01, ""),
+  talk.num("fun.feelBoredAbove", "Says bored above boredom", "He says he is bored when his boredom is over this.", 0.65, 0, 1, 0.01, ""),
+  talk.num("fun.feelGreatAbove", "Says great above happiness", "He says he feels great when his happiness is over this (and he has energy).", 0.75, 0, 1, 0.01, ""),
+  talk.num("fun.feelGoodAbove", "Says pretty good above happiness", "He says pretty good when his happiness is over this.", 0.6, 0, 1, 0.01, ""),
+  talk.num("fun.feelDownBelow", "Says down below happiness", "He says he feels down when his happiness is under this.", 0.4, 0, 1, 0.01, ""),
 ];

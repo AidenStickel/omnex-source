@@ -3,6 +3,8 @@
 // point, poke, pet, surprise idles, yawn, wake); physical states (drag, thrown) last until released or landed.
 // A higher priority interrupts a lower one. Sleep goes yawn → sleeping → wake stretch.
 import type { AnimId, StateId } from "./types.ts";
+import { tune, tuneDef, tuneDefault } from "./tune.ts";
+import type { AnimMsKey } from "./tune/motion2.ts";
 
 export type Kind = "base" | "oneshot" | "physical";
 export interface StateSpec { kind: Kind; prio: number; dur?: number }
@@ -145,12 +147,25 @@ export const REACTIONS: StateId[] = ["happy", "worried", "surprised", "sorry", "
 /** Base modes the voice drives. */
 export const VOICE_MODES: StateId[] = ["listening", "thinking", "talking"];
 
-/** Pokes within this window count together. */
-export const POKE_WINDOW_MS = 3000;
-/** This many pokes in the window → dizzy. */
-export const POKES_DIZZY = 4;
-/** And this many → annoyed. */
-export const POKES_ANNOYED = 7;
+/** Pokes within this window count together (the default; live: "anim.pokeWindowMs"). */
+export const POKE_WINDOW_MS = tuneDefault("anim.pokeWindowMs");
+/** This many pokes in the window → dizzy (the default; live: "anim.pokesDizzy"). */
+export const POKES_DIZZY = tuneDefault("anim.pokesDizzy");
+/** And this many → annoyed (the default; live: "anim.pokesAnnoyed"). */
+export const POKES_ANNOYED = tuneDefault("anim.pokesAnnoyed");
+
+/** Tune everything: how much a state's time is stretched (above 1) or squeezed, from the owner's length for that
+ *  one-shot ("anim.ms.<id>", relative to its SPECS length) and the overall "anim.speed". Exactly 1 at the defaults. */
+export function durScale(s: StateId): number {
+  const speed = tune("anim.speed") || 1;
+  const base = SPECS[s]?.dur;
+  if (!base) return 1 / speed;
+  const k = `anim.ms.${s}` as AnimMsKey;
+  return (tuneDef(k) ? tune(k) / base : 1) / speed;
+}
+
+/** A state's length as it plays now: the character's own length (else SPECS) times durScale. Read every length here. */
+export const durOf = (s: StateId, durations: Partial<Record<StateId, number>> = {}): number => (durations[s] ?? SPECS[s].dur ?? 0) * durScale(s);
 
 export class StateMachine {
   base: StateId = "idle";
@@ -169,7 +184,7 @@ export class StateMachine {
   }
 
   dur(s: StateId): number {
-    return this.durations[s] ?? SPECS[s].dur ?? 0;
+    return durOf(s, this.durations);
   }
 
   get asleep(): boolean {
@@ -230,10 +245,11 @@ export class StateMachine {
 
   /** A poke: giggle; many in a row → dizzy, then annoyed. Returns what it played. */
   poke(now: number): StateId {
-    this.pokes = this.pokes.filter((t) => now - t < POKE_WINDOW_MS);
+    const win = tune("anim.pokeWindowMs");
+    this.pokes = this.pokes.filter((t) => now - t < win);
     this.pokes.push(now);
     const n = this.pokes.length;
-    const s: StateId = n >= POKES_ANNOYED ? "annoyed" : n >= POKES_DIZZY ? "dizzy" : "poke";
+    const s: StateId = n >= tune("anim.pokesAnnoyed") ? "annoyed" : n >= tune("anim.pokesDizzy") ? "dizzy" : "poke";
     if (this.asleep) {
       this.wake(now);
       return "wake";

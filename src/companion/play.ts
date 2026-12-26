@@ -14,6 +14,8 @@ import { playSound, type SoundKind } from "../lib/companion/sounds";
 import { POKES_DIZZY } from "../lib/companion/state";
 import type { Layer, StateId } from "../lib/companion/types";
 import type { CompanionRuntime } from "./runtime";
+import { tune } from "../lib/companion/tune";
+import { say } from "./tuned";
 
 export interface PlayView {
   /** A pixel snack you can drag onto it (window coordinates). */
@@ -72,7 +74,7 @@ export class Play {
     const now = this.now();
     const quiet = this.quietOnce;
     this.quietOnce = false;
-    if (s.reactStyle === "voice" && !quiet && now - this.lastSpoke > 1200) {
+    if (s.reactStyle === "voice" && !quiet && now - this.lastSpoke > tune("play.voiceGapMs")) {
       this.lastSpoke = now;
       void emit(CMD_EVENT, { op: "speak", text: line }).catch(() => {});
     }
@@ -86,10 +88,10 @@ export class Play {
     if (r.line && this.joke) {
       const j = this.joke;
       this.joke = "";
-      this.later(2200, () => this.say(j, 1));
+      this.later(tune("play.jokeDelayMs"), () => this.say(j, 1));
     }
     if (r.record) void api.settingsSet(companionKey("tossBest"), String(this.pat.toss.best)).catch(() => {});
-    if (r.fedUp) this.later(1600, () => this.fedUp(r.fedUp!));
+    if (r.fedUp) this.later(tune("play.fedUpDelayMs"), () => this.fedUp(r.fedUp!));
   }
 
   private hit(kind: RoughKind, power = 0) {
@@ -114,7 +116,7 @@ export class Play {
 
   /** Every frame while it is carried: a long carry is rough too ("Put me down!"). */
   dragging(now: number) {
-    if (!this.dragLong && this.dragAt && now - this.dragAt > 3500 && !this.pat.toss.on) {
+    if (!this.dragLong && this.dragAt && now - this.dragAt > tune("play.dragLongMs") && !this.pat.toss.on) {
       this.dragLong = true;
       this.hit("dragLong");
     }
@@ -130,7 +132,7 @@ export class Play {
 
   /** It hit a wall (side or top) this hard while flying. */
   bounced(hit: number) {
-    if (hit > 900) this.hit("edge");
+    if (hit > tune("play.wallHit")) this.hit("edge");
   }
 
   /** It came to rest after a throw or a drop: `hit` = its last impact speed, `x` = where it stopped. */
@@ -159,7 +161,7 @@ export class Play {
 
   snub() {
     this.play("shrug");
-    this.say("Hmph.", 2);
+    this.say(say("play.snubLines"), 2);
   }
 
   /** Storming off: hidden until it comes back. */
@@ -172,22 +174,22 @@ export class Play {
   private fedUp(mode: "sulk" | "storm" | "pixel") {
     const rt = this.rt;
     if (mode === "sulk") {
-      this.say("Hmph. I'm not talking to you.", 5);
+      this.say(say("play.sulkLines"), 5);
       this.sulkFace();
     } else if (mode === "storm") {
-      this.say("I'm out of here!", 5);
+      this.say(say("play.stormLines"), 5);
       const a = rt.area;
       const left = rt.roam.x - a.left < a.right - rt.roam.x;
       rt.roam.target = { x: left ? a.left - 160 : a.right + 160, y: a.bottom };
-      this.later(4500, () => {
+      this.later(tune("play.stormAwayMs"), () => {
         if (!this.pat.fed) return;
         this.stormHidden = true;
         rt.roam.target = null;
       });
     } else {
-      this.say("Take that!", 5);
+      this.say(say("play.pixelLines"), 5);
       this.play("laser");
-      this.later(500, () => void this.throwPixel());
+      this.later(tune("play.pixelDelayMs"), () => void this.throwPixel());
       this.later(2400, () => this.play("shrug"));
     }
   }
@@ -210,9 +212,9 @@ export class Play {
     for (let i = 0; i <= steps && this.alive(); i++) {
       const p = i / steps;
       const x = x0 + (c.cx - x0) * p - 6;
-      const y = y0 + (c.cy - y0) * p - Math.sin(p * Math.PI) * 60 - 6;
+      const y = y0 + (c.cy - y0) * p - Math.sin(p * Math.PI) * tune("play.pixelArcPx") - 6;
       await invoke("companion_overlay", { name: "dot", show: true, x, y, w: 12, h: 12, state: { look: "pixel" } }).catch(() => {});
-      await new Promise((r) => window.setTimeout(r, 28));
+      await new Promise((r) => window.setTimeout(r, tune("play.pixelStepMs")));
     }
     window.setTimeout(() => void invoke("companion_overlay", { name: "dot", show: false, x: 0, y: 0, w: 12, h: 12, state: null }).catch(() => {}), 160);
   }
@@ -246,13 +248,14 @@ export class Play {
     const left = rt.roam.x < (a.left + a.right) / 2;
     rt.roam.x = left ? a.left + 10 : a.right - 10;
     rt.roam.y = a.bottom;
-    rt.roam.target = { x: left ? a.left + 220 : a.right - 220, y: a.bottom };
+    const back = tune("play.comeBackPx");
+    rt.roam.target = { x: left ? a.left + back : a.right - back, y: a.bottom };
   }
 
   /** "sorry" / "my bad", a treat. */
   makeUp(how: MakeUp) {
     const line = this.pat.makeUp(how, this.now());
-    this.forgiven(line || (how === "pet" ? "" : "Thanks!"), how === "treat" ? "hearteyes" : "thumbsup");
+    this.forgiven(line || (how === "pet" ? "" : say("play.thanksLines")), how === "treat" ? "hearteyes" : "thumbsup");
   }
 
   // ---------- orders ----------
@@ -278,18 +281,18 @@ export class Play {
       case "toss":
         if (arg === "off") {
           this.pat.setToss(false);
-          this.say(this.pat.toss.throws ? `Good game! Best throw: ${this.pat.toss.best.toLocaleString("en-US")} px.` : "Okay, no more tossing.", 1);
-        } else if (arg === "best") this.say(this.pat.toss.best ? `Your best toss is ${this.pat.toss.best.toLocaleString("en-US")} px!` : "No tosses yet. Say “let's play toss”!", 1);
+          this.say(this.pat.toss.throws ? say("play.tossDoneLines", { best: this.pat.toss.best.toLocaleString("en-US") }) : say("play.tossOffLines"), 1);
+        } else if (arg === "best") this.say(this.pat.toss.best ? say("play.tossBestLines", { best: this.pat.toss.best.toLocaleString("en-US") }) : say("play.tossNoneLines"), 1);
         else {
           this.pat.setToss(true);
           this.stormHidden = false;
           this.play("excited");
-          this.say("Toss me! As far as you can!", 1);
+          this.say(say("play.tossOnLines"), 1);
         }
         return true;
       case "roughcount": {
         const n = this.pat.day.thrown;
-        this.say(n ? `You've thrown me ${n} time${n === 1 ? "" : "s"} today!` : "You haven't thrown me at all today. Thanks!", 1);
+        this.say(n ? say("play.thrownLines", { n, s: n === 1 ? "" : "s" }) : say("play.notThrownLines"), 1);
         return true;
       }
       default:
@@ -303,7 +306,7 @@ export class Play {
     const d = this.rt.dims();
     const f = this.rt.footInWindow();
     this.view = { snack: { x: Math.min(d.w - 16, f.x + d.stage / 2 + 18), y: f.y - 14 } };
-    this.say("Ooh, is that for me? Drag it over!", 1);
+    this.say(say("play.snackLines"), 1);
     this.changed();
   }
 
@@ -341,7 +344,7 @@ export class Play {
     this.lastTick = now;
     const line = this.pat.tick(now);
     if (line) this.forgiven(line, "shrug");
-    if (this.sulking() && now - this.lastSulk > 4200) {
+    if (this.sulking() && now - this.lastSulk > tune("play.sulkTurnMs")) {
       this.lastSulk = now;
       this.sulkFace();
     }

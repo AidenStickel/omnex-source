@@ -3,7 +3,7 @@
 // fed-up modes, making up, the light memory ("You've thrown me 12 times today!") and the toss game. The window
 // (src/companion/play.ts) plays the lines, animations, sounds and pixel effects. Tests: tests/ui/companionPlay.test.mjs.
 import type { StateId } from "./types.ts";
-import { tune, tuneDefault } from "./tune.ts";
+import { tune, tuneDefault, tuneLine, type TuneKey } from "./tune.ts";
 
 /** What happened: a throw, a landing, being dragged (and dragged a long time), bouncing off an edge, poke spam. */
 export type RoughKind = "throw" | "land" | "drag" | "dragLong" | "edge" | "poke";
@@ -14,32 +14,54 @@ export type FedUpPick = "sulk" | "storm" | "pixel";
 export type MakeUp = "pet" | "sorry" | "treat" | "wait";
 export type RoughFx = "stars" | "bandage" | "steam";
 
-export const STAGE_LINES = ["Ouch!", "Hey, careful!", "Seriously?!", "I'm getting dizzy…", "That's it, I'm out!"] as const;
+// Every number and line below is a Tune everything tunable (tune/talk.ts, keys "rough.*"), read when it is used so
+// a change applies at once. The exported constants are the built-in defaults (the tests pin them).
+const STAGE_KEYS = ["rough.line.stage1", "rough.line.stage2", "rough.line.stage3", "rough.line.stage4", "rough.line.stage5"] as const;
+const KIND_KEYS = { land: "rough.line.land", drag: "rough.line.drag", dragLong: "rough.line.dragLong", edge: "rough.line.edge", poke: "rough.line.poke" } as const;
+const FED_KEYS = { sulk: "rough.line.sulk", storm: "rough.line.storm", pixel: "rough.line.pixel" } as const;
+const MAKEUP_KEYS = { pet: "rough.line.makeUpPet", sorry: "rough.line.makeUpSorry", treat: "rough.line.makeUpTreat", wait: "rough.line.makeUpWait" } as const;
+const FED_SECS = { sulk: "rough.sulkSecs", storm: "rough.stormSecs", pixel: "rough.pixelSecs" } as const;
+const first = (k: TuneKey) => (tuneDefault(k) as readonly string[])[0];
+const pick = <T extends string>(keys: Record<T, TuneKey>) => Object.fromEntries(Object.entries(keys).map(([k, v]) => [k, first(v as TuneKey)])) as Record<T, string>;
+/** A line with {n} filled in. */
+const fill = (line: string, n: string) => line.replace(/\{n\}/g, n);
+
+export const STAGE_LINES: readonly string[] = STAGE_KEYS.map(first);
 /** CRT Bot's own animations for each stage (surprised, worried, facepalm, dizzy, glitch). */
 export const STAGE_ANIMS: StateId[] = ["surprised", "worried", "facepalm", "dizzy", "glitch"];
 /** "Where are we going?" at most this often. */
 export const DRAG_LINE_MS = tuneDefault("rough.dragLineMs");
-export const KIND_LINES: Record<Exclude<RoughKind, "throw">, string> = { land: "Oof!", drag: "Where are we going?", dragLong: "Put me down!", edge: "Boing!", poke: "Stop poking me!" };
-export const FED_LINES: Record<FedUpPick, string> = { sulk: "Hmph. I'm not talking to you.", storm: "I'm out of here!", pixel: "Take that!" };
+export const KIND_LINES: Record<Exclude<RoughKind, "throw">, string> = pick(KIND_KEYS);
+export const FED_LINES: Record<FedUpPick, string> = pick(FED_KEYS);
 /** What it does while fed up. */
 export const FED_ANIMS: Record<FedUpPick, StateId> = { sulk: "raincloud", storm: "annoyed", pixel: "laser" };
-export const MAKEUP_LINES: Record<MakeUp, string> = { pet: "Aww… okay. Friends again.", sorry: "Apology accepted!", treat: "Ooh, a treat! All is forgiven.", wait: "Okay… I'm over it." };
+export const MAKEUP_LINES: Record<MakeUp, string> = pick(MAKEUP_KEYS);
+/** The line he says when he gets fed up this way (the owner's, else the built-in one). */
+export const fedLine = (mode: FedUpPick) => tuneLine(FED_KEYS[mode]);
 
 /** Patience refills this long after the last rough handling. */
-export const CALM_MS = 15000;
+export const CALM_MS = tuneDefault("rough.calmMs");
 /** How long each fed-up mode lasts unless you make up. */
-export const FED_MS: Record<FedUpPick, number> = { sulk: 30000, storm: 60000, pixel: 10000 };
-export const STARS_MS = 2600;
+export const FED_MS: Record<FedUpPick, number> = { sulk: tuneDefault("rough.sulkSecs") * 1000, storm: tuneDefault("rough.stormSecs") * 1000, pixel: tuneDefault("rough.pixelSecs") * 1000 };
+export const STARS_MS = tuneDefault("rough.starsMs");
 /** The tiny bandage stays this long (it heals; making up doesn't take it off). */
-export const BANDAGE_MS = 90000;
+export const BANDAGE_MS = tuneDefault("rough.bandageSecs") * 1000;
 /** A landing or bounce this soon after a throw belongs to that throw (no second strike). */
-export const THROW_GROUP_MS = 6000;
+export const THROW_GROUP_MS = tuneDefault("rough.throwGroupMs");
+/** "5, 12, 20" → [5, 12, 20] (whole counts above 0); null when nothing reads. */
+const parseCounts = (raw: string) => {
+  const v = raw.split(/[,;\s]+/).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+  return v.length ? v : null;
+};
 /** Light memory: it jokes when today's throws reach one of these. */
-export const JOKE_AT = [5, 12, 20, 30, 50, 100];
+export const JOKE_AT = parseCounts(tuneDefault("rough.jokeAt")) ?? [];
+const jokeAt = () => parseCounts(tune("rough.jokeAt")) ?? JOKE_AT;
 /** A landing this hard (px/s into the floor) shows dizzy stars even at the first stage. */
-export const HARD_HIT = 1800;
+export const HARD_HIT = tuneDefault("rough.hardHit");
 /** A drop (not thrown) this hard counts as a hard landing ("Oof!"): about a 280 px fall. */
-export const DROP_HIT = 1200;
+export const DROP_HIT = tuneDefault("rough.dropHit");
+/** How many strikes make him fed up (1–5). */
+const fedAt = () => Math.max(1, Math.min(5, Math.round(tune("rough.fedUpAt"))));
 
 export interface Reaction {
   line: string;
@@ -70,10 +92,10 @@ export const encodeDay = (d: Day) => `${d.d}|${d.thrown}`;
 /** The toss game's line for a throw's distance (px), and whether it beat the best. */
 export function tossLine(dist: number, best: number): { line: string; anim: StateId; record: boolean } {
   const d = Math.round(dist);
-  if (d > best && d >= 150) return { line: `New record! ${d.toLocaleString("en-US")} px!`, anim: "victory", record: true };
-  if (d >= 900) return { line: "Wheee! What a throw!", anim: "excited", record: false };
-  if (d >= 400) return { line: "Nice one! Again!", anim: "happy", record: false };
-  return { line: "Throw me farther!", anim: "jump", record: false };
+  if (d > best && d >= tune("rough.toss.recordMin")) return { line: fill(tuneLine("rough.line.tossRecord"), d.toLocaleString("en-US")), anim: "victory", record: true };
+  if (d >= tune("rough.toss.bigPx")) return { line: tuneLine("rough.line.tossBig"), anim: "excited", record: false };
+  if (d >= tune("rough.toss.goodPx")) return { line: tuneLine("rough.line.tossGood"), anim: "happy", record: false };
+  return { line: tuneLine("rough.line.tossSmall"), anim: "jump", record: false };
 }
 
 export class Patience {
@@ -91,8 +113,8 @@ export class Patience {
 
   /** The stage now (strikes after the cool-down), 0–5. */
   stage(now: number): number {
-    if (!this.fed && now - this.last > CALM_MS) this.strikes = 0;
-    return Math.min(5, this.strikes);
+    if (!this.fed && now - this.last > tune("rough.calmMs")) this.strikes = 0;
+    return Math.min(fedAt(), this.strikes);
   }
 
   /**
@@ -103,7 +125,7 @@ export class Patience {
     const stage = this.stage(now);
     if (this.toss.on) return this.tossHit(kind, now, power);
     if (this.fed) return null;
-    const inThrow = now - this.lastThrow < THROW_GROUP_MS;
+    const inThrow = now - this.lastThrow < tune("rough.throwGroupMs");
     switch (kind) {
       case "throw": {
         this.lastThrow = now;
@@ -114,36 +136,36 @@ export class Patience {
       case "land":
         if (inThrow) {
           this.lastThrow = -Infinity;
-          if (power >= HARD_HIT || stage >= 2) this.starsUntil = now + STARS_MS;
+          if (power >= tune("rough.hardHit") || stage >= tune("rough.starsAt")) this.starsUntil = now + tune("rough.starsMs");
           return this.react(now, stage, fedUp);
         }
         // A drop from high up (not thrown): "Oof!", and it counts.
-        if (power < DROP_HIT) return null;
-        this.starsUntil = power >= HARD_HIT ? now + STARS_MS : this.starsUntil;
-        return this.strike(now, stage, fedUp, true, "", KIND_LINES.land);
+        if (power < tune("rough.dropHit")) return null;
+        this.starsUntil = power >= tune("rough.hardHit") ? now + tune("rough.starsMs") : this.starsUntil;
+        return this.strike(now, stage, fedUp, true, "", tuneLine(KIND_KEYS.land));
       case "edge":
-        if (now - this.edgeSaid < 1500) return null;
+        if (now - this.edgeSaid < tune("rough.edgeGapMs")) return null;
         this.edgeSaid = now;
-        return { line: KIND_LINES.edge, anim: null, stage, fedUp: null, joke: "" };
+        return { line: tuneLine(KIND_KEYS.edge), anim: null, stage, fedUp: null, joke: "" };
       case "drag":
         // Once every 3 minutes at most (was 20 s; owner: it "constantly pops up").
         if (now - this.lastDragLine < tune("rough.dragLineMs")) return null;
         this.lastDragLine = now;
-        return { line: KIND_LINES.drag, anim: "surprised", stage, fedUp: null, joke: "" };
+        return { line: tuneLine(KIND_KEYS.drag), anim: "surprised", stage, fedUp: null, joke: "" };
       case "dragLong":
-        return this.strike(now, stage, fedUp, true, "", stage < 2 ? KIND_LINES.dragLong : undefined);
+        return this.strike(now, stage, fedUp, true, "", stage < tune("rough.ownLineBelow") ? tuneLine(KIND_KEYS.dragLong) : undefined);
       case "poke":
-        if (now - this.lastPokeLine < 3000) return null;
+        if (now - this.lastPokeLine < tune("rough.pokeGapMs")) return null;
         this.lastPokeLine = now;
-        return this.strike(now, stage, fedUp, true, "", stage < 2 ? KIND_LINES.poke : undefined);
+        return this.strike(now, stage, fedUp, true, "", stage < tune("rough.ownLineBelow") ? tuneLine(KIND_KEYS.poke) : undefined);
     }
   }
 
   /** A strike: one stage more. `speak` = say the line now (else the landing says it). */
   private strike(now: number, stage: number, fedUp: FedUpPick, speak: boolean, joke: string, line?: string): Reaction | null {
-    this.strikes = Math.min(5, stage + 1);
+    this.strikes = Math.min(fedAt(), stage + 1);
     this.last = now;
-    if (this.strikes >= 3) this.bandageUntil = now + BANDAGE_MS;
+    if (this.strikes >= tune("rough.bandageAt")) this.bandageUntil = now + tune("rough.bandageSecs") * 1000;
     if (!speak) return { line: "", anim: null, stage: this.strikes, fedUp: null, joke };
     const r = this.react(now, this.strikes - 1, fedUp);
     if (line && r && !r.fedUp) r.line = line;
@@ -153,12 +175,13 @@ export class Patience {
 
   /** The stage's line and animation (fed up at stage 5). `before` = the stage before this hit's strike. */
   private react(now: number, before: number, fedUp: FedUpPick): Reaction {
-    const s = Math.max(1, Math.min(5, this.strikes || before + 1));
-    if (s >= 5) {
-      this.fed = { mode: fedUp, until: now + FED_MS[fedUp] };
-      return { line: STAGE_LINES[4], anim: STAGE_ANIMS[4], stage: 5, fedUp, joke: "" };
+    const top = fedAt();
+    const s = Math.max(1, Math.min(top, this.strikes || before + 1));
+    if (s >= top) {
+      this.fed = { mode: fedUp, until: now + tune(FED_SECS[fedUp]) * 1000 };
+      return { line: tuneLine(STAGE_KEYS[4]), anim: STAGE_ANIMS[4], stage: 5, fedUp, joke: "" };
     }
-    return { line: STAGE_LINES[s - 1], anim: STAGE_ANIMS[s - 1], stage: s, fedUp: null, joke: "" };
+    return { line: tuneLine(STAGE_KEYS[s - 1]), anim: STAGE_ANIMS[s - 1], stage: s, fedUp: null, joke: "" };
   }
 
   private tossHit(kind: RoughKind, now: number, power: number): Reaction | null {
@@ -167,7 +190,7 @@ export class Patience {
         this.lastThrow = now;
         return null;
       case "land": {
-        if (now - this.lastThrow > THROW_GROUP_MS) return null;
+        if (now - this.lastThrow > tune("rough.throwGroupMs")) return null;
         this.lastThrow = -Infinity;
         this.toss.throws++;
         const t = tossLine(power, this.toss.best);
@@ -175,9 +198,9 @@ export class Patience {
         return { line: t.line, anim: t.anim, stage: 0, fedUp: null, joke: "", record: t.record };
       }
       case "edge":
-        if (now - this.edgeSaid < 1500) return null;
+        if (now - this.edgeSaid < tune("rough.edgeGapMs")) return null;
         this.edgeSaid = now;
-        return { line: KIND_LINES.edge, anim: null, stage: 0, fedUp: null, joke: "" };
+        return { line: tuneLine(KIND_KEYS.edge), anim: null, stage: 0, fedUp: null, joke: "" };
       default:
         return null;
     }
@@ -187,7 +210,7 @@ export class Patience {
     const today = dayKey(date);
     if (this.day.d !== today) this.day = { d: today, thrown: 0 };
     this.day.thrown++;
-    return JOKE_AT.includes(this.day.thrown) ? `You've thrown me ${this.day.thrown} times today!` : "";
+    return jokeAt().includes(this.day.thrown) ? fill(tuneLine("rough.line.joke"), String(this.day.thrown)) : "";
   }
 
   /** Every so often: a fed-up mode that ran out forgives by itself ("just wait"). Returns the line, or "". */
@@ -195,7 +218,7 @@ export class Patience {
     if (this.fed && now >= this.fed.until) {
       this.fed = null;
       this.strikes = 0;
-      return MAKEUP_LINES.wait;
+      return tuneLine(MAKEUP_KEYS.wait);
     }
     this.stage(now);
     return "";
@@ -206,9 +229,9 @@ export class Patience {
     const upset = !!this.fed || this.stage(now) > 0;
     this.fed = null;
     this.strikes = 0;
-    if (upset) return MAKEUP_LINES[how];
-    if (how === "sorry") return "No worries, I'm fine!";
-    if (how === "treat") return "Yum! Thank you!";
+    if (upset) return tuneLine(MAKEUP_KEYS[how]);
+    if (how === "sorry") return tuneLine("rough.line.sorryFine");
+    if (how === "treat") return tuneLine("rough.line.treatFine");
     return "";
   }
 

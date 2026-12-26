@@ -2,6 +2,8 @@
 // count, the others are traps. Difficulty is a setting (owner): easy / normal / hard. Pure:
 // tests/ui/cameraGames.test.mjs.
 import type { SimonLevel } from "../plus.ts";
+import { tune, tuneDefault, type TuneKey } from "../../companion/tune.ts";
+import { gl, gt, gtKey } from "./lines.ts";
 
 export interface Act {
   /** "sign:thumbsUp", "head:nod", "expr:smile", "pose:armsUp"… the same ids the camera events use. */
@@ -30,11 +32,20 @@ export const ACTS: Act[] = [
   { id: "pose:clap", say: "clap twice" },
 ];
 
-export const LEVELS: Record<SimonLevel, { trap: number; ms: number; maxSteps: number; growEvery: number }> = {
-  easy: { trap: 0.2, ms: 6000, maxSteps: 1, growEvery: 0 },
-  normal: { trap: 0.3, ms: 4500, maxSteps: 2, growEvery: 5 },
-  hard: { trap: 0.35, ms: 3200, maxSteps: 3, growEvery: 3 },
-};
+type Level = { trap: number; ms: number; maxSteps: number; growEvery: number };
+const levelFrom = (lvl: SimonLevel, get: (k: TuneKey) => unknown): Level => ({
+  trap: get(`game.simon.${lvl}Trap` as TuneKey) as number,
+  ms: get(`game.simon.${lvl}Ms` as TuneKey) as number,
+  maxSteps: get(`game.simon.${lvl}Steps` as TuneKey) as number,
+  growEvery: get(`game.simon.${lvl}Grow` as TuneKey) as number,
+});
+/** A difficulty's numbers now (the owner tunes them: game.simon.easyTrap, …). */
+export const level = (lvl: SimonLevel): Level => levelFrom(lvl, tune);
+/** The built-in difficulties. */
+export const LEVELS: Record<SimonLevel, Level> = { easy: levelFrom("easy", tuneDefault), normal: levelFrom("normal", tuneDefault), hard: levelFrom("hard", tuneDefault) };
+
+/** An order's words (the owner can reword each: game.simon.act.<name>). */
+const sayOf = (a: Act) => gtKey(`game.simon.act.${a.id.split(":")[1]}`, a.say);
 
 export interface Round {
   simon: boolean;
@@ -44,19 +55,19 @@ export interface Round {
 }
 
 /** The next order. Rounds get faster and (normal, hard) longer as you go. `pose` = body moves are available. */
-export function nextRound(level: SimonLevel, round: number, rnd: () => number, pose: boolean): Round {
-  const L = LEVELS[level];
+export function nextRound(lvl: SimonLevel, round: number, rnd: () => number, pose: boolean): Round {
+  const L = level(lvl);
   const pool = ACTS.filter((a) => pose || !a.id.startsWith("pose:"));
-  const steps = L.growEvery ? Math.min(L.maxSteps, 1 + Math.floor(round / L.growEvery)) : 1;
+  const steps = Math.min(L.growEvery ? Math.min(L.maxSteps, 1 + Math.floor(round / L.growEvery)) : 1, pool.length);
   const acts: Act[] = [];
   while (acts.length < steps) {
     const a = pool[Math.floor(rnd() * pool.length) % pool.length];
     if (!acts.some((x) => x.id === a.id)) acts.push(a);
   }
   const simon = round === 0 || rnd() >= L.trap;
-  const ms = Math.max(1800, Math.round(L.ms * Math.pow(0.97, round))) * steps;
-  const body = acts.map((a) => a.say).join(", then ");
-  return { simon, acts, ms, text: simon ? `Simon says ${body}!` : `${body[0].toUpperCase()}${body.slice(1)}!` };
+  const ms = Math.max(tune("game.simon.minMs"), Math.round(L.ms * Math.pow(tune("game.simon.speedUp"), round))) * steps;
+  const body = acts.map(sayOf).join(gt("game.simon.then"));
+  return { simon, acts, ms, text: gl(simon ? "game.simon.order" : "game.simon.trap", { acts: body }) };
 }
 
 /** How a round went, from the moves you made in order before the time ran out. A trap is passed by doing nothing. */

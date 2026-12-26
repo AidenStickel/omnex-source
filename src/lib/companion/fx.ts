@@ -4,6 +4,13 @@
 import { makeInk } from "./pixels.ts";
 import { cycle, hash, prog, TAU } from "./rigkit.ts";
 import type { Grid, Ink, Layer } from "./types.ts";
+import { tune } from "./tune.ts";
+
+/** Tune everything: effect time at the owner's "fx.speed" (1 = as drawn). */
+const sp = (t: number) => {
+  const k = tune("fx.speed");
+  return k === 1 ? t : t * k;
+};
 
 export const FX_PALETTE = {
   w: "#ffffff", W: "#d8dcff",
@@ -61,10 +68,12 @@ export const GLYPHS = {
 const F = (g: Grid, x: number, y: number, flip = false): Layer => ({ g, x, y, ink: FX_INK, flip });
 
 /** Zzz rising and drifting from (x, y). */
-export function zzz(t: number, x: number, y: number): Layer[] {
+export function zzz(t0: number, x: number, y: number): Layer[] {
   const out: Layer[] = [];
+  const t = sp(t0);
+  const cyc = tune("fx.zzzMs");
   for (let k = 0; k < 3; k++) {
-    const p = ((t + k * 700) % 2100) / 2100;
+    const p = ((t + (k * cyc) / 3) % cyc) / cyc;
     const big = k === 1;
     out.push(F(big ? GLYPHS.zBig : GLYPHS.zSmall, x + Math.round(p * 6 + Math.sin(p * TAU) * 1.5), y - Math.round(p * 12)));
   }
@@ -72,10 +81,12 @@ export function zzz(t: number, x: number, y: number): Layer[] {
 }
 
 /** Hearts floating up (petting). */
-export function hearts(t: number, x: number, y: number, n = 3): Layer[] {
+export function hearts(t0: number, x: number, y: number, n = 3): Layer[] {
   const out: Layer[] = [];
+  const t = sp(t0);
+  const cyc = tune("fx.heartsMs");
   for (let k = 0; k < n; k++) {
-    const p = ((t + k * 420) % 1260) / 1260;
+    const p = ((t + (k * cyc) / 3) % cyc) / cyc;
     const dx = Math.round((k - 1) * 7 + Math.sin(p * TAU + k) * 2);
     out.push(F(k === 1 ? GLYPHS.heart : GLYPHS.heartSmall, x + dx - 3, y - Math.round(p * 12)));
   }
@@ -83,11 +94,13 @@ export function hearts(t: number, x: number, y: number, n = 3): Layer[] {
 }
 
 /** Sparkles that pop around a point (happy, excited, cheer). */
-export function sparkles(t: number, x: number, y: number, spread = 14, n = 4): Layer[] {
+export function sparkles(t0: number, x: number, y: number, spread = 14, n = 4): Layer[] {
   const out: Layer[] = [];
+  const t = sp(t0);
+  const life0 = tune("fx.sparkleMs");
   for (let k = 0; k < n; k++) {
-    const slot = Math.floor((t + k * 230) / 460);
-    const life = ((t + k * 230) % 460) / 460;
+    const slot = Math.floor((t + (k * life0) / 2) / life0);
+    const life = ((t + (k * life0) / 2) % life0) / life0;
     const ang = hash(slot * 17 + k) * TAU;
     const r = spread * (0.6 + hash(slot * 5 + k) * 0.5);
     const g = life < 0.5 ? GLYPHS.sparkle : GLYPHS.sparkleSmall;
@@ -99,20 +112,22 @@ export function sparkles(t: number, x: number, y: number, spread = 14, n = 4): L
 
 /** Three thinking dots, the bright one moving along. */
 export function thinkDots(t: number, x: number, y: number): Layer[] {
-  const on = cycle(t, 220, 4);
+  const on = cycle(sp(t), tune("fx.dotsMs"), 4);
   return [0, 1, 2].map((k) => F(k === on ? GLYPHS.dot : GLYPHS.dotDim, x + k * 3, y - (k === on ? 1 : 0)));
 }
 
-export const question = (t: number, x: number, y: number) => [F(GLYPHS.question, x, y - (cycle(t, 300, 2) ? 1 : 0))];
+export const question = (t: number, x: number, y: number) => [F(GLYPHS.question, x, y - (cycle(sp(t), 300, 2) ? 1 : 0))];
 export const exclaim = (t: number, x: number, y: number) => [F(GLYPHS.exclaim, x, y - Math.round((1 - prog(t, 200)) * 3))];
-export const sweat = (t: number, x: number, y: number) => [F(GLYPHS.sweat, x, y + Math.round(prog(t % 1000, 1000) * 3))];
-export const anger = (t: number, x: number, y: number) => (cycle(t, 160, 2) ? [F(GLYPHS.anger, x, y)] : [F(GLYPHS.anger, x - 1, y - 1)]);
+export const sweat = (t: number, x: number, y: number) => [F(GLYPHS.sweat, x, y + Math.round(prog(sp(t) % 1000, 1000) * 3))];
+export const anger = (t: number, x: number, y: number) => (cycle(sp(t), 160, 2) ? [F(GLYPHS.anger, x, y)] : [F(GLYPHS.anger, x - 1, y - 1)]);
 
 /** Dizzy stars circling over the head. */
-export function stars(t: number, x: number, y: number, r = 9): Layer[] {
+export function stars(t0: number, x: number, y: number, r = 9): Layer[] {
   const out: Layer[] = [];
+  const t = sp(t0);
+  const spin = tune("fx.starsMs");
   for (let k = 0; k < 3; k++) {
-    const a = t / 260 + (k * TAU) / 3;
+    const a = t / spin + (k * TAU) / 3;
     out.push(F(GLYPHS.star, x + Math.round(Math.cos(a) * r) - 1, y + Math.round(Math.sin(a) * r * 0.35) - 1));
   }
   return out;
@@ -177,10 +192,12 @@ export function voxels(t: number, cx: number, cy: number, r = 15, n = 5): Layer[
 export const bandage = (x: number, y: number) => [F(GLYPHS.bandage, x, y)];
 
 /** Part 1d: steam puffs rising from both sides of the head (fed up). */
-export function steam(t: number, xl: number, xr: number, y: number): Layer[] {
+export function steam(t0: number, xl: number, xr: number, y: number): Layer[] {
   const out: Layer[] = [];
+  const t = sp(t0);
+  const cyc = tune("fx.steamMs");
   for (let k = 0; k < 4; k++) {
-    const p = ((t + k * 260) % 1040) / 1040;
+    const p = ((t + (k * cyc) / 4) % cyc) / cyc;
     const x = k % 2 ? xr : xl;
     out.push(F(p < 0.6 ? GLYPHS.puff : GLYPHS.puffSmall, x + (k % 2 ? 1 : -1) * Math.round(p * 3), y - Math.round(p * 9)));
   }

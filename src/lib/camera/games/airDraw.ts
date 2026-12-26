@@ -2,6 +2,7 @@
 // words, one letter at a time), and the air commands (check = yes, X = cancel, circle = repeat, arrow = next); free
 // doodles are kept as strokes and saved as a picture. A small template matcher in the spirit of the $1 recognizer,
 // without rotation freedom (so 6 and 9, N and Z stay apart). Pure: tests/ui/cameraDraw.test.mjs.
+import { tune } from "../../companion/tune.ts";
 
 export interface Pt {
   x: number;
@@ -169,7 +170,8 @@ export class Pen {
   /** One picture: the fingertip (picture coordinates) and whether the pen is down. True when a drawing is done. */
   update(tip: Pt | null, down: boolean, now: number): boolean {
     if (tip && down) {
-      const p = this.last ? { x: this.last.x * 0.5 + tip.x * 0.5, y: this.last.y * 0.5 + tip.y * 0.5 } : tip;
+      const k = tune("game.draw.smoothing");
+      const p = this.last ? { x: this.last.x * k + tip.x * (1 - k), y: this.last.y * k + tip.y * (1 - k) } : tip;
       this.last = p;
       if (!this.cur) {
         this.cur = [];

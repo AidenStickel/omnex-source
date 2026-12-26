@@ -4,6 +4,7 @@
 // need you. At 98% with a job running it asks: switch account, pause the job, or keep going? Quiet hours keep
 // everything silent except 98% and "needs you", which still show (no sound). Tests: tests/ui/companionStatusAlerts.test.mjs.
 import { brand, failLine, isWeekly, running, scrub, winLabel, type Job, type Snap } from "./statusFmt.ts";
+import { tune } from "./tune.ts";
 
 export type UsageMood = "relaxed" | "worried" | "sweating";
 export type AlertKind = "near" | "weekly95" | "handoff" | "reset" | "done" | "failed" | "needs" | "limit98";
@@ -110,8 +111,8 @@ export function watchStep(prev: WatchState, s: Snap, th: number[]): { state: Wat
     if (!prev.primed || was === j.state) continue;
     const open = { label: "Open it", op: "open", arg: ref };
     if (j.state === "done" && was && was !== "done") out.push(A("done", ref, `${title(j)} finished!`, 1, "cheer", false, [open]));
-    else if (j.state === "fail" && (was || s.at - j.at < 120000)) out.push(A("failed", ref, failLine(j), 2, "sorry", false, [...(j.kind === "task" ? [{ label: "Retry", op: "retry", arg: ref }] : []), open]));
-    else if (j.state === "need" && (was || s.at - j.at < 120000)) out.push(A("needs", ref, `${title(j)} needs you.`, 2, "worried", true, [open]));
+    else if (j.state === "fail" && (was || s.at - j.at < tune("talk.jobRecentSecs") * 1000)) out.push(A("failed", ref, failLine(j), 2, "sorry", false, [...(j.kind === "task" ? [{ label: "Retry", op: "retry", arg: ref }] : []), open]));
+    else if (j.state === "need" && (was || s.at - j.at < tune("talk.jobRecentSecs") * 1000)) out.push(A("needs", ref, `${title(j)} needs you.`, 2, "worried", true, [open]));
   }
   return { state: st, alerts: out };
 }
@@ -126,10 +127,11 @@ export function deliver(a: Alert, quiet: boolean, sound: "chime" | "voice"): { s
   return { show: true, speak: true, chime: sound === "chime" ? a.level : 0 };
 }
 
-/** Check-ins: only alerts (never), every hour, or when you come back after 10+ idle minutes. */
+/** Check-ins: only alerts (never), every hour, or when you come back after 10+ idle minutes (the times are Tune
+ *  everything tunables "talk.checkIn*"). */
 export function checkInDue(pick: "alerts" | "hourly" | "back", last: number, idleWas: number, idleNow: number, now: number): boolean {
-  if (pick === "hourly") return now - last >= 3600000;
-  if (pick === "back") return idleWas >= 600 && idleNow < 60 && now - last >= 300000;
+  if (pick === "hourly") return now - last >= tune("talk.checkInEverySecs") * 1000;
+  if (pick === "back") return idleWas >= tune("talk.checkInAwaySecs") && idleNow < 60 && now - last >= tune("talk.checkInGapSecs") * 1000;
   return false;
 }
 
