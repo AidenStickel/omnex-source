@@ -83,10 +83,17 @@ export class CompanionRuntime {
     return { x: d.w / 2 + (ANCHOR.x - STAGE / 2) * d.sc, y: d.h - (STAGE - ANCHOR.y) * d.sc };
   }
 
+  /** Set by stop(). start() awaits before it sets anything up, so a stop() during those awaits (React's
+   *  double mount in development does exactly that) must keep this copy from starting a second loop, which
+   *  made two copies fight over the window position (seen live: ±45 px jumps every 10–20 ms). */
+  private stopped = false;
+
   async start() {
     await this.loadSettings();
+    if (this.stopped) return;
     const p = parsePos(this.s.pos);
     const c = await invoke<Cursor>("companion_cursor").catch(() => null);
+    if (this.stopped) return;
     if (c) this.applyCursor(c);
     this.roam = newRoam(p?.x ?? this.area.right - 220, p?.y ?? this.area.bottom);
     if (!this.engine.char.floats || this.s.roam === "edges") this.roam.y = Math.min(this.area.bottom, this.roam.y);
@@ -113,6 +120,7 @@ export class CompanionRuntime {
   }
 
   stop() {
+    this.stopped = true;
     cancelAnimationFrame(this.raf);
     this.timers.forEach((t) => window.clearInterval(t));
     this.un.forEach((u) => void u.then((f) => f()));
@@ -425,6 +433,7 @@ export class CompanionRuntime {
   // ---------- the loop ----------
 
   private loop = () => {
+    if (this.stopped) return;
     this.raf = requestAnimationFrame(this.loop);
     const now = performance.now();
     const dt = Math.min(0.05, (now - (this.lastFrame || now)) / 1000);
@@ -518,7 +527,9 @@ export class CompanionRuntime {
   }
 
   private place(now: number) {
-    if (now - this.lastPlace < 33) return;
+    // Move with every screen frame (moving the window takes ~1 ms): at ~30 moves a second it hopped 7 px at a
+    // time, which looked like stutter on a 144 Hz screen.
+    if (now - this.lastPlace < 6) return;
     const d = this.dims();
     const f = this.footInWindow();
     const x = Math.round(this.roam.x - f.x);
