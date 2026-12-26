@@ -130,7 +130,7 @@ export function ReactPanel(props: { s: CameraSettings; p: CameraPlus; set: SetPl
         <Row label="When the pose model runs" sub="About 5.8 MB, downloaded once">
           <Seg label="When the pose model runs" value={p.poseRun} onChange={(v) => set("poseRun", v)} options={[["needed", "Only when needed"], ["always", "With the camera"], ["off", "Never"]]} />
         </Row>
-        <p className="cam-muted">The pose uses watch in the background, so they need “Sees you” set to “Whenever Omnex runs”. No face recognition: Omnex only reads moves, never who you are.</p>
+        <p className="cam-muted">The pose uses watch in the background, so they need “Sees you” set to “Whenever Omnex runs”. No face recognition unless you set it up (Settings, Privacy & cloud): otherwise Omnex only reads moves, never who you are.</p>
       </Panel>
     </>
   );

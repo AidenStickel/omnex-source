@@ -23,6 +23,8 @@ export function cameraTabFor(name: string): { tab: CameraTab; media?: MediaTab; 
   const [top, sub] = name.split(":");
   if (top === "ask" || top === "show") return { tab: "live" };
   if (top === "moves" || top === "face") return { tab: "face" };
+  if (top === "mouse") return { tab: "gestures" };
+  if (top === "people") return { tab: "settings", settings: "privacy" };
   if (top === "scan" || top === "record" || top === "call") return { tab: "media", media: top };
   if (top === "settings") return sub ? { tab: "settings", settings: sub } : { tab: "settings" };
   if (CAMERA_TABS.some(([id]) => id === top)) return { tab: top as CameraTab };

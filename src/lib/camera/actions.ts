@@ -14,18 +14,22 @@ import type { CameraSettings } from "./settings";
 import { DEFAULT_PLUS, type CameraPlus } from "./plus";
 import { thumbTarget } from "./reactPlan";
 import { botAnim, botLine, nowPlaying } from "./botKit";
+import { guestTalk } from "../companion/talk";
 
 async function speak(text: string) {
   bubble(text);
   await (await voiceCtl()).speak(text).catch(() => {});
 }
 
-/** You sat down: it wakes up, waves and says hi (only while the companion is on). */
-export async function greet() {
+/** You sat down: it wakes up, waves and says hi (only while the companion is on). With face recognition it may say
+ *  your name; with a guest here (guest mode) it only waves. */
+export async function greet(name = "") {
   if (!companion.on) return;
   tell("wake");
   tell("play", "waving", 300);
-  await speak(hello());
+  if (guestTalk()) return;
+  const hi = hello();
+  await speak(name ? `${hi.replace(/[.!?]+$/, "")}, ${name}!` : hi);
 }
 
 /** You left: nothing happens on purpose (owner: arrive only, no pause or lock). */
@@ -131,6 +135,9 @@ export async function runAction(m: string, s: CameraSettings, px: CameraPlus = D
       break;
     case "previousSong":
       void media("previous");
+      break;
+    case "mouseMode":
+      void import("./mouse/control").then((c) => c.toggleMouse("action"));
       break;
   }
 }

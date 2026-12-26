@@ -87,3 +87,15 @@
 .cam-g .k { color: var(--text-muted); font-size: 11px; border: 1px solid var(--border); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
 .cam-gedit { padding: 2px 0 4px 24px; display: flex; flex-direction: column; gap: 6px; }
 .cam-hands { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+/* Hands-free mouse and more than one person. */
+.cam-corners { position: relative; height: 150px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev-2); margin: 6px 0; }
+.cam-corners i { position: absolute; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); box-sizing: border-box; }
+.cam-corners i.done { background: var(--accent); border-color: var(--accent); }
+.cam-corners i.now { border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 30%, transparent); }
+.cam-corners .tl { left: 8px; top: 8px; } .cam-corners .tr { right: 8px; top: 8px; } .cam-corners .br { right: 8px; bottom: 8px; } .cam-corners .bl { left: 8px; bottom: 8px; }
+.cam-corners b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 13px; text-align: center; }
+.cam-bar { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.cam-bar > span { display: block; height: 100%; background: var(--accent); transition: width 0.15s; }
+.cam-people { display: flex; flex-direction: column; gap: 6px; }
+.cam-radio { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+.cam-radio small { display: block; color: var(--text-muted); font-size: 12px; }

@@ -129,8 +129,9 @@ export function decodeCamera(raw: Record<string, string | undefined>): CameraSet
   };
 }
 
-/** This computer's camera and folder never sync to the Mac or the phone ("device." keys stay on one computer). */
-const DEVICE_KEYS = ["deviceId", "folder"];
+/** This computer's camera and folder never sync to the Mac or the phone ("device." keys stay on one computer), nor do
+ *  the hands-free mouse's corner calibrations (they belong to where this camera sits). */
+const DEVICE_KEYS = ["deviceId", "folder", "mouse.calFinger", "mouse.calHead"];
 export const cameraKey = (k: string) => (DEVICE_KEYS.includes(k) ? `device.camera.${k}` : `camera.${k}`);
 
 /** Raw key/value pairs for a change ("when.presence" → "camera.when.presence", "folder" → "device.camera.folder"). */

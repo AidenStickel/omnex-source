@@ -1,7 +1,7 @@
 // Camera Part 2 + 3: your expressions from the face landmarker's blend shapes (0..1 each) and head moves: smile and
 // laugh (two levels), surprise, sad, angry, tired and yawn, looking away, wink, kiss, tongue out, nod, head shake,
-// eyebrow raise, mouth open, talking, covering your face, eyes closed, and blink / wink counts. No face recognition:
-// nothing here knows who you are. Pure: tests/ui/cameraFace.test.mjs.
+// eyebrow raise, mouth open, talking, covering your face, eyes closed, and blink / wink counts. No face recognition
+// here: nothing here knows who you are (the opt-in recognition is people/faceId.ts). Pure: tests/ui/cameraFace.test.mjs.
 import { HeadTracker, sensK, type Head, type HeadMove } from "./headMoves.ts";
 import { tune, type TuneKey } from "../companion/tune.ts";
 import { palmCenter, type P3 } from "./gestures.ts";

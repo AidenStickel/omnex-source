@@ -286,6 +286,8 @@ macro_rules! omnex_handlers {
             // Camera: recordings folder, files and the local vision models.
             camera::camera_folder, camera::camera_folder_pick, camera::camera_files, camera::camera_write, camera::camera_open, camera::camera_read,
             camera::models::camera_models, camera::models::camera_model, camera::cloud::camera_cloud_look,
+            // Camera: the hands-free mouse (Windows; armed only while mouse mode is on).
+            camera::mouse::mouse_info, camera::mouse::mouse_arm, camera::mouse::mouse_move, camera::mouse::mouse_button, camera::mouse::mouse_scroll, camera::mouse::mouse_ring,
         ]
     };
 }

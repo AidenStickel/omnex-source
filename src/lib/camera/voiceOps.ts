@@ -103,6 +103,26 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       if (!lines.length) return { say: `No gesture does anything right now.${off}` };
       return { say: `Here's what your hands do. ${lines.slice(0, 6).join(". ")}.${lines.length > 6 ? " The rest are in Camera, Gestures." : ""}${off}` };
     }
+    case "mouse": {
+      // The hands-free mouse: on (the mode in Settings), finger, head, or off.
+      const c = await import("./mouse/control");
+      if (arg === "off") return { say: await c.stopMouse("voice") };
+      const r = await c.startMouse(arg === "finger" || arg === "head" ? arg : undefined, "voice");
+      return { say: r.split(". ")[0].replace(/\.?$/, ".") };
+    }
+    case "people": {
+      // More than one person: guest mode, only me (main user lock), anyone, or face recognition (once set up).
+      const mode = ["guest", "lock", "anyone", "recognize"].includes(arg) ? arg : "lock";
+      if (mode === "recognize" && !(await import("./people/faceId")).loadPeople().length) {
+        openTab("settings:privacy");
+        return { say: "Face recognition isn't set up yet. It's in Camera, Settings, Privacy and cloud." };
+      }
+      const [{ api }, { emit }, { CAMERA_SETTINGS_EVENT }] = await Promise.all([import("../api"), import("@tauri-apps/api/event"), import("./settings")]);
+      await api.settingsSet("camera.people.mode", mode).catch(() => {});
+      await emit(CAMERA_SETTINGS_EVENT, {}).catch(() => {});
+      const said: Record<string, string> = { guest: "Guest mode on. When someone else shows up, I'll pause gestures and keep it down.", lock: "Okay, only you: the person closest to the camera.", anyone: "Okay, anyone in view can use gestures.", recognize: "Okay, gestures only work for people you set up." };
+      return { say: said[mode] };
+    }
     case "power":
       if (arg === "off") {
         stopAll();

@@ -11,8 +11,9 @@ export type Sens = "" | "careful" | "normal" | "easy";
 export const SENS: Sens[] = ["careful", "normal", "easy"];
 export const SENS_LABEL: Record<Sens, string> = { "": "Default", careful: "Careful", normal: "Normal", easy: "Easy" };
 
-/** Built-in actions a gesture can run instead of its default; "say:<text>" runs any voice command. */
-export const ACTIONS = ["nextSong", "previousSong", "pauseMedia", "stopTalking", "wake", "yes", "no", "like", "dislike", "none"] as const;
+/** Built-in actions a gesture can run instead of its default; "say:<text>" runs any voice command. "mouseMode" turns
+ *  the hands-free mouse on or off (mouse/control.ts); it is the one action that still runs while mouse mode is on. */
+export const ACTIONS = ["nextSong", "previousSong", "pauseMedia", "stopTalking", "wake", "yes", "no", "like", "dislike", "mouseMode", "none"] as const;
 export type BuiltInAction = (typeof ACTIONS)[number];
 export const ACTION_LABEL: Record<BuiltInAction, string> = {
   nextSong: "Next song",
@@ -24,6 +25,7 @@ export const ACTION_LABEL: Record<BuiltInAction, string> = {
   no: "No",
   like: "Like",
   dislike: "Dislike",
+  mouseMode: "Mouse mode on / off",
   none: "Nothing",
 };
 

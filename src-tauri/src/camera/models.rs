@@ -25,11 +25,11 @@ pub struct CamModel {
 }
 
 /// Official files (sizes and SHA-256 measured 2026-12-26 from storage.googleapis.com/mediapipe-models).
-pub const MODELS: [CamModel; 5] = [
+pub const MODELS: [CamModel; 6] = [
     CamModel {
         id: "face",
         name: "Face detector (BlazeFace short range)",
-        purpose: "Sees that a person is there, where to look, head tilt. No face recognition.",
+        purpose: "Sees that a person is there, where to look, head tilt. No face recognition unless you set it up.",
         file: "blaze_face_short_range.tflite",
         url: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
         sha256: "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
@@ -74,6 +74,18 @@ pub const MODELS: [CamModel; 5] = [
         url: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
         sha256: "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482",
         size: 8_373_440,
+    },
+    // Opt-in face recognition (measured 2026-12-26 from the same bucket): MediaPipe's image embedder (MobileNet V3
+    // large) turns a crop of your face into numbers to compare with the pictures you set up. Downloaded only when
+    // the owner sets face recognition up; the numbers stay on this PC.
+    CamModel {
+        id: "embedder",
+        name: "Face matcher (image embedder)",
+        purpose: "Only if you set up face recognition: compares a face with the pictures you set up, on this PC.",
+        file: "mobilenet_v3_large.tflite",
+        url: "https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_large/float32/1/mobilenet_v3_large.tflite",
+        sha256: "11af3c560dfeed7737cb4c03c23bf52a8403020784192d4dea0b74862a12828d",
+        size: 10_889_458,
     },
 ];
 
@@ -206,7 +218,7 @@ mod tests {
 
     #[test]
     fn models_are_official_and_checkable() {
-        assert_eq!(MODELS.len(), 5);
+        assert_eq!(MODELS.len(), 6);
         for m in &MODELS {
             assert!(allowed_url(m.url), "{}", m.url);
             assert!(m.url.ends_with(m.file));
@@ -214,7 +226,7 @@ mod tests {
             assert!(m.sha256.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
             assert!(m.size > 100_000 && m.size < 20_000_000, "small models only");
         }
-        assert!(model("hands").is_some() && model("pose").is_some() && model("gestures").is_some() && model("nope").is_none());
+        assert!(model("hands").is_some() && model("pose").is_some() && model("gestures").is_some() && model("embedder").is_some() && model("nope").is_none());
         assert!(!allowed_url("https://storage.googleapis.com/other-bucket/x"));
         assert!(!allowed_url("http://storage.googleapis.com/mediapipe-models/x"));
     }

@@ -1,5 +1,6 @@
 // Camera page → Settings, one category per sub-tab (Part 6): General (when the camera may be on, gesture sensitivity,
-// GPU priority, Force off), Privacy & cloud (where pictures are processed), Companion reactions, Storage & models,
+// GPU priority, Force off), Privacy & cloud (more than one person and opt-in face recognition, where pictures are
+// processed), Companion reactions, Storage & models,
 // Coming later. Tracking is TrackingPanel (with setups and the self-improver).
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
@@ -8,6 +9,7 @@ import type { CameraPlus } from "../../lib/camera/plus";
 import type { SetPlus } from "./usePlus";
 import { sizeText } from "../../lib/camera/files";
 import { Check, errText, Panel, Row, Seg } from "./CamParts";
+import { PeopleSettings } from "./PeopleSettings";
 
 export interface SettingsProps {
   s: CameraSettings;
@@ -63,6 +65,8 @@ export function GeneralSettings({ s, set }: SettingsProps) {
 export function PrivacySettings({ s, set, p, setPlus }: SettingsProps) {
   const anyCloud = WHERE_FEATURES.some((f) => s.where[f] !== "local");
   return (
+    <>
+    <PeopleSettings />
     <Panel title="Where pictures are processed" right="local first">
       <table className="cam-table">
         <thead>
@@ -90,13 +94,14 @@ export function PrivacySettings({ s, set, p, setPlus }: SettingsProps) {
           ))}
         </tbody>
       </table>
-      <p className="cam-muted">Local is always first. For Sees you, Gestures and Expressions, “Cloud allowed” lets a cloud AI double-check an unsure reading, at most every 30 seconds. Show-and-ask, Scanning and Recording ask the local model first: “Local + cloud when I ask” offers a cloud button, and “Cloud allowed” uses the cloud by itself when the local model can't answer. Camera games always run on this PC. No face recognition: only “a person is there”.</p>
+      <p className="cam-muted">Local is always first. For Sees you, Gestures and Expressions, “Cloud allowed” lets a cloud AI double-check an unsure reading, at most every 30 seconds. Show-and-ask, Scanning and Recording ask the local model first: “Local + cloud when I ask” offers a cloud button, and “Cloud allowed” uses the cloud by itself when the local model can't answer. Camera games always run on this PC. No face recognition unless you set it up under More than one person: otherwise only “a person is there”.</p>
       {anyCloud && (
         <Row label="Cloud model for the camera" sub="Empty = your default chat model (it must be a cloud model)">
           <input className="input" value={p.cloudModel} onChange={(e) => setPlus("cloudModel", e.target.value)} placeholder="provider::model" aria-label="Cloud model for the camera" />
         </Row>
       )}
     </Panel>
+    </>
   );
 }
 

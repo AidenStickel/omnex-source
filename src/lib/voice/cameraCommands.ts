@@ -1,5 +1,6 @@
 // Camera by voice (zero tokens): "what is this?", "read this", "show me how this works", "tell me more",
-// "take a photo", "scan this page", "start / stop recording", "call CRT Bot", and Part 3's camera games ("let's play
+// "take a photo", "scan this page", "start / stop recording", "call CRT Bot", "mouse mode on / off", "finger mouse",
+// "head mouse", "guest mode on", "only me", and Part 3's camera games ("let's play
 // rock paper scissors", "Simon says", "staring contest"…, "stop the game"). The character's name may come
 // first ("CRT Bot, what is this?"). Installed after start-up by lib/camera/boot.ts; the work runs in
 // lib/camera/voiceOps.ts (loaded on first use). Tests: tests/ui/cameraCommands.test.mjs.
@@ -74,6 +75,15 @@ export const CAMERA_CATALOG: CatalogEntry[] = [
   E("camera off", "turn off the camera", ["(turn|switch) off the (camera|webcam)", "(turn|switch) the (camera|webcam) off", "(camera|webcam) off"], () => st("power", "off")),
   // Part 6: "what do my gestures do?" says the gesture manager's summary and opens Camera → Gestures.
   E("what my hand gestures do", "what do my gestures do", [N + "what do my (gestures|hand gestures|hand signs) do", N + "(show|list) [me] my (gestures|hand gestures|hand signs)", N + "what (gestures|hand gestures) can i (use|do)"], () => st("gestures")),
+  // The hands-free mouse (turned on only on purpose) and who may use gestures with more than one person in view.
+  E("mouse mode on", "mouse mode on", [N + "[turn|switch] [on] [the] (mouse mode|hands free mouse|camera mouse) [on]", N + "(start|use|enable) [the] (mouse mode|hands free mouse|camera mouse)"], () => st("mouse", "on")),
+  E("mouse mode off", "mouse mode off", [N + "[turn|switch] [off] [the] (mouse mode|hands free mouse|camera mouse) off", N + "(turn|switch) off [the] (mouse mode|hands free mouse|camera mouse)", N + "(stop|end|disable|exit) [the] (mouse mode|hands free mouse|camera mouse)"], () => st("mouse", "off")),
+  E("finger mouse", "finger mouse", [N + "[turn on|start|use] [the] finger mouse [on|mode]"], () => st("mouse", "finger")),
+  E("head mouse", "head mouse", [N + "[turn on|start|use] [the] head mouse [on|mode]"], () => st("mouse", "head")),
+  E("guest mode on", "guest mode on", [N + "[turn|switch] [on] guest mode [on]", N + "(start|use|enable) guest mode", N + "(we have|i have) (a guest|guests|company)"], () => st("people", "guest")),
+  E("only me (guest mode off)", "only me", [N + "[turn|switch] [off] guest mode off", N + "(turn|switch) off guest mode", N + "(stop|end|disable) guest mode", N + "only (me|my hands|i can use gestures)", N + "(lock|only) gestures to me"], () => st("people", "lock")),
+  E("anyone can use gestures", "anyone can use gestures", [N + "(anyone|everyone|anybody) can use (gestures|the camera|hand gestures)"], () => st("people", "anyone")),
+  E("face recognition for gestures", "only people i know", [N + "only people (i know|i set up|you know)", N + "use face recognition [for gestures]"], () => st("people", "recognize")),
   E("camera on", "turn on the camera", ["(turn|switch) on the (camera|webcam)", "(turn|switch) the (camera|webcam) on", "(camera|webcam) on"], () => st("power", "on")),
 ];
 
@@ -83,7 +93,7 @@ export function installCameraVoice() {
   if (installed) return;
   installed = true;
   addActions(
-    [{ id: "camera", describe: "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.", params: [{ name: "op", type: "text", required: true, describe: "ask|lesson|details|photo|scan|code|record|call|power|game|gestures" }, { name: "arg", type: "text", required: false, describe: "details" }], risk: "safe", examples: ["what is this"], group: "Camera" }],
+    [{ id: "camera", describe: "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.", params: [{ name: "op", type: "text", required: true, describe: "ask|lesson|details|photo|scan|code|record|call|power|game|gestures|mouse|people" }, { name: "arg", type: "text", required: false, describe: "details" }], risk: "safe", examples: ["what is this"], group: "Camera" }],
     [],
     (s) => (s.action === "camera" ? `Camera: ${s.args.op}` : null),
   );

@@ -65,13 +65,30 @@ export function onTry(f: (s: Seen) => void): () => void {
   return () => void subs.delete(f);
 }
 
+// ---------- gates (hands-free mouse, more than one person) ----------
+
+/** A gate may stop a gesture's action: mouse mode lets only "Mouse mode" through, guest mode and face recognition
+ *  stop everything while a guest is here or the person isn't known. Each gate has a name; null removes it. */
+type Gate = (id: string, action: string) => boolean;
+const gates = new Map<string, Gate>();
+export function setGate(name: string, g: Gate | null) {
+  if (g) gates.set(name, g);
+  else gates.delete(name);
+}
+export const gated = (id: string, action: string) => [...gates.values()].some((g) => !g(id, action));
+
+/** The last action a gesture ran (the hold that turns mouse mode on undoes the palm's pause). */
+let last: { id: string; action: string; at: number } | null = null;
+export const lastRan = () => last;
+
 /** Runs a gesture's action, or during Try-it only reports what it would run. Returns true when it ran. */
 export function route(id: string, action: string | null, run: (a: string) => void, now = Date.now()): boolean {
   if (trying) {
     subs.forEach((f) => f({ id, action, at: now }));
     return false;
   }
-  if (!action) return false;
+  if (!action || gated(id, action)) return false;
+  last = { id, action, at: now };
   run(action);
   return true;
 }

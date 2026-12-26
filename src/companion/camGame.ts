@@ -7,6 +7,7 @@ import { playOr, unpackAnim } from "../lib/companion/playOr";
 import type { GameCardData } from "../lib/camera/games/card";
 import type { CompanionRuntime } from "./runtime";
 import { tune } from "../lib/companion/tune";
+import { setGuestTalk } from "../lib/companion/talk";
 
 export class CamGame {
   card: GameCardData | null = null;
@@ -24,6 +25,10 @@ export class CamGame {
   /** Runs an order; false when it isn't one of these. */
   tell(op: string, arg: string): boolean {
     switch (op) {
+      // Camera guest mode: fewer comments ("polite") or none ("quiet") while a second person is in view.
+      case "guest":
+        setGuestTalk(arg);
+        return true;
       case "anim": {
         const [id, fb] = unpackAnim(arg);
         if (id) playOr(this.rt.engine, id, fb);
