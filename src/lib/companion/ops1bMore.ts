@@ -117,18 +117,23 @@ export async function runMore(op: string, arg: string, ctx: RunCtx | undefined, 
       const parts = [`Good morning${hi(s)}! It's ${clock()}, ${today()}.`, timers && !/no timers/.test(timers) ? timers : "", live.newsPending ? "Omnex has something new: say “what's new”." : "", online() ? "Say “weather” for the forecast." : ""];
       return answer(parts.filter(Boolean).join(" "), ["wave"], ["play", "yawn"]);
     }
-    case "night":
+    case "night": {
       await saveCompanion({ mode: "night" });
-      // Quiet until 7 in the morning, after it has said good night.
-      window.setTimeout(() => muteFor((secondsUntil("7 am") ?? 36000) * 1000), 4000);
-      tell("sleep", "", 3500);
-      return answer(`Good night${hi(s)}! Sleep well. I'll be quiet until morning.`, ["wave"]);
+      // Part 1c: the daily recap comes with good night (the Recap setting's default).
+      const recap = s.recap === "night" ? `${await (await import("./ops1c")).recapNow().catch(() => "")} ` : "";
+      // Quiet until 7 in the morning, after it has said good night (and the recap: ~14 characters a second).
+      const wait = 4000 + Math.round((recap.length / 14) * 1000);
+      window.setTimeout(() => muteFor((secondsUntil("7 am") ?? 36000) * 1000), wait);
+      tell("sleep", "", wait - 500);
+      return answer(`${recap}Good night${hi(s)}! Sleep well. I'll be quiet until morning.`, ["wave"]);
+    }
     case "back": {
       unmute();
       (await voiceCtl()).resumeWake();
       const since = live.leftAt || Date.now() - 2 * 3600000;
       live.leftAt = 0;
-      return answer(`Welcome back${hi(s)}! ${await whileAway(since)}`, ["wave"], ["play", "excited"]);
+      const status = s.checkIns === "back" ? ` ${await (await import("./ops1c")).recapNow("back").catch(() => "")}` : "";
+      return answer(`Welcome back${hi(s)}! ${await whileAway(since)}${status}`, ["wave"], ["play", "excited"]);
     }
     case "leaving":
       live.leftAt = Date.now();

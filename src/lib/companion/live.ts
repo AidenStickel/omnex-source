@@ -27,16 +27,27 @@ export interface Live {
   newsPending: boolean;
   /** Its last reply (for "note this" when no chat answer is open). */
   lastSaid: string;
+  /** Part 1c: a status question waits for an answer until `until` (ms): "want details?" (yes / no), a switch or
+   *  stop that asks first (yes / no), or the 98% question (switch / pause / keep going). */
+  ask: StatusAsk | null;
 }
 
-export const live: Live = { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "" };
+export interface StatusAsk {
+  kind: "details" | "confirm" | "limit98";
+  /** What runs on "yes" (an ops1c op and its argument). */
+  op: string;
+  arg: string;
+  until: number;
+}
+
+export const live: Live = { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "", ask: null };
 
 /** Waiting for an answer: a game, the tour, an offer or a chat keep listening without the wake word. */
-export const busy = (now = Date.now()) => !!live.game || live.tour || live.offerUntil > now || live.chat;
+export const busy = (now = Date.now()) => !!live.game || live.tour || live.offerUntil > now || live.chat || (!!live.ask && live.ask.until > now);
 
 /** Resets everything (tests). */
 export function resetLive() {
-  Object.assign(live, { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "" });
+  Object.assign(live, { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "", ask: null });
 }
 
 /** Follow-up listening: the Companion page's seconds after each answer; longer while a game, the tour, an

@@ -1,3 +1,56 @@
+## 2026-12-26 — Companion Part 1c built: AI status and usage commands, and throw to wake (branch companion-part1c, not merged; Claude builder agent)
+
+Spec: the "Part 1c", "Part 1c, 20 more answers" and "Also requested" sections of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1c.md. The branch was cut from overhaul 0bd48b2. No Rust changes. No CRT Bot files were touched.
+
+- **Commands** (`companionCommands1c.ts`, 24 entries; the character's name may come first):
+  - how's my usage, what's Claude / ChatGPT doing, when does my limit reset, how are my code sessions, how's the home AI
+  - what's running, how much have I spent today, what did Claude finish, which AI was best today
+  - how much did local save me, when should I start a big job, what did my AIs do today, show my status
+  - job control: pause / resume, stop / cancel (asks first), retry failed, start next
+  - "switch to my other Claude / ChatGPT account" (asks first, names the account by nickname)
+  - "What's running", "how much have I spent today" and "when do my limits reset" keep their old spoken answers while the companion is off. "Switch accounts" still opens the Accounts page.
+  - Answers come short first, then "Want details?". The detail setting can give the full breakdown at once.
+  - A pending question listens without the wake word (`live.ask`): yes / no, or switch / pause / keep going at 98%. An unanswered question lapses after 20–30 s.
+- **Data**: only existing commands are used (`statusData.ts`, one snapshot, each part fails on its own).
+  - plans: `ai_accounts` and `plan_pace`
+  - jobs: `code_call` state, `agents_live`, `task_list`, `automation_status`, `improve_status` and `selfbuild_status`
+  - money: `usage_report` (today, 7 days, month), `plan_value` and `live_usage`
+  - home AI: `local_live` (graphics-card memory), `local_hardware` (RAM), `home_ai_queue`, `gpu_mode_get` and LM Studio's `local_models`
+  - router: `router_learned`
+  - Emails are dropped when the data is read. `scrub()` runs last on every spoken line and on the card. The tests check that no "@" ever appears.
+- **Status card** (`StatusCard.tsx`, the Neon mini dashboard in the character's color):
+  - Contents: bars per plan with resets in plain time, all accounts summed with the best one named, the forecast, jobs with %, and dollars plus plan value.
+  - Buttons: Usage, a "Switch to …" link with inline Yes / No, Pause / Resume, and opening a job (Code session, Inbox, Automation, Improve or Build itself).
+  - The window grows 236 px while the card shows. The card auto-hides after 20 s unless pinned (Card time setting) and refreshes every 10 s while open.
+- **Alerts** (`statusWatch.ts` in the main window, polling every ~45 s, started by `mainBridge`; logic in `statusAlerts.ts`):
+  - near a limit at the thresholds (worried, then sweating)
+  - weekly 95%, and at 98% the handoff offer: "yes" opens Usage & Stats and says how to write HANDOFF_NOW, because Omnex has no handoff action
+  - a reset (cheer), and jobs that finish, fail (plain words, a fix, and Retry / Open it) or need you
+  - an account switch made elsewhere
+  - at 98% with a job running: "switch account, pause the job, or keep going?"
+  - Quiet hours hold alerts until quiet ends. 98% and "needs you" still show, with no sound.
+  - Alert sounds: a chime per level or voice only. Check-ins: only alerts, every hour, or when you come back.
+  - Daily recap: on "good night", at a set time, or only when asked.
+- **Visuals**:
+  - The progress sign (the Part 1b countdown sign) shows a % bar while a job runs.
+  - Moods follow usage through the brain (`nearLimit` / `limitReset` events and a usage level that lowers its resting happiness).
+  - The working animation runs while a code session or agent runs. `WORK_STATE` in `statusLook.ts` is the one table: every character uses `thinking` now, so CRT Bot's future "typing" goes there.
+- **Throw to wake** (`runtime.ts`): grabbing a sleeping companion wakes it while it is carried. After it lands it is surprised, does the wake stretch, then asks the main window to resume wake-word listening if it was paused, and listens if click-to-call is on. It respects the `stopped` flag.
+- **Companion page**: a Status panel (card time, first answer, thresholds, alert sounds, check-ins, daily recap and time, finished summaries) and a "Show status" button.
+- **Start-up budget:** the base was at 1,499.99 KB. Two things made the bundler emit a separate `rolldown-runtime` chunk (+0.8 KB at start-up): `import * as` across lazy chunks, and a cycle between lazy chunks. Both are avoided now. Start-up is 1,499/1,500 KB.
+- **Checks:**
+  - npm run build OK (start-up JS 1,499/1,500 KB, styles 283/300 KB).
+  - node --test tests/ui: 782/782 with `--test-concurrency=4`. 27 of them are new, in `companionStatus` and `companionStatusAlerts`.
+  - At full default parallelism, 1–3 known timing tests fail (voice3Controller "Did you mean" / "Still thinking", voiceLearnMore "typed text learns"). They fail only while cargo runs alongside, and each file passes alone.
+  - cargo test: 1,204 passed (26 ignored). clippy --all-targets: 0 warnings.
+- **Deferred:**
+  - "Fastest" in "which AI was best today": Omnex keeps no per-model answer times for the cloud.
+  - Phone alerts: the owner skipped them.
+  - The "Switch" button on the 98% alert asks by voice. The card's own "Switch to …" link asks inline.
+  - Job % exists only for Code sessions (`planPct`). Automation tasks, outside sessions, Improve and Build itself show their state and how long they have run.
+  - "Pause" pauses the automation queue and Improve. Running Code sessions can only be stopped.
+- **Not verified live:** the card and the window growing on screen, chimes, throw to wake on the desktop, and alerts against real plan readings.
+
 ## 2026-12-26 — Companion Part 1b built: voice commands and the What's New tour (branch companion-part1b, not merged; Claude builder agent)
 
 Spec: the "Part 1b" section and the "What's new tour" bullet of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1b.md. The branch was cut from overhaul 797ff35, and overhaul 2366a6d (the stutter fix) is merged in.

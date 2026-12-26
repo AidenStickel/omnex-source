@@ -1,5 +1,5 @@
 // The companion window's small decisions, kept pure for the tests: is it visible now, what face matches a
-// reply, which animation a voice command plays.
+// reply, which animation a voice command plays, whether a grab wakes it.
 import type { ShowWhen } from "../lib/companion/settings";
 import type { CharacterId, Mood, StateId } from "../lib/companion/types";
 
@@ -31,3 +31,6 @@ export function tellState(op: string, who: CharacterId): StateId | null {
     default: return null;
   }
 }
+
+/** Part 1c, throw to wake: grabbing (or throwing) a sleeping companion wakes it, unless that copy has stopped. */
+export const grabWakes = (asleep: boolean, stopped: boolean) => asleep && !stopped;

@@ -25,7 +25,9 @@ export interface Signals {
   sleepAfter: number;
 }
 export interface Moods { energy: number; boredom: number; happiness: number }
-export type BrainEvent = "downloadDone" | "downloadFailed" | "jobDone" | "jobFailed" | "voiceError" | "pet" | "poke" | "drag" | "thrown" | "stopThat" | "hidden" | "wakeWord";
+export type BrainEvent = "downloadDone" | "downloadFailed" | "jobDone" | "jobFailed" | "voiceError" | "pet" | "poke" | "drag" | "thrown" | "stopThat" | "hidden" | "wakeWord" | "nearLimit" | "limitReset";
+/** Part 1c: how close the AI plans are to their limits (its mood follows: relaxed, worried, sweating). */
+export type UsageLevel = "relaxed" | "worried" | "sweating";
 export interface Groups { events: boolean; context: boolean; time: boolean; play: boolean }
 export interface BrainOpts { liveliness: number; reactions: boolean; groups: Groups; rng?: () => number }
 export type Likes = Record<string, { l: number; d: number }>;
@@ -132,6 +134,8 @@ export class Brain {
   /** The last animation shown and when (for likes and dislikes). */
   shown: { state: StateId; at: number } = { state: "idle", at: 0 };
   why = "";
+  /** Part 1c: usage near a limit keeps it a little less happy until the limit resets. */
+  usage: UsageLevel = "relaxed";
   private rng: () => number;
 
   constructor(opts: BrainOpts) {
@@ -148,7 +152,8 @@ export class Brain {
     m.energy = clamp01(m.energy + (asleep ? 0.01 : (target - m.energy) * 0.004) * dt);
     const busy = sig.voice !== "off" && sig.voice !== "idle";
     m.boredom = clamp01(m.boredom + (busy ? -0.05 : asleep ? -0.01 : 0.0045) * dt);
-    m.happiness = clamp01(m.happiness + (0.6 - m.happiness) * 0.002 * dt);
+    const calm = this.usage === "sweating" ? 0.35 : this.usage === "worried" ? 0.5 : 0.6;
+    m.happiness = clamp01(m.happiness + (calm - m.happiness) * 0.002 * dt);
   }
 
   /** The decision for this moment. `dt` in seconds since the last tick. */
@@ -254,6 +259,13 @@ export class Brain {
         m.boredom = 0;
         m.energy = clamp01(m.energy + 0.2);
         return null;
+      case "nearLimit":
+        m.happiness = clamp01(m.happiness - (this.usage === "sweating" ? 0.15 : 0.08));
+        return on && g.events ? this.say("worried", `usage ${this.usage} → ${this.usage === "sweating" ? "sweating" : "worried"}`) : null;
+      case "limitReset":
+        this.usage = "relaxed";
+        m.happiness = clamp01(m.happiness + 0.2);
+        return on && g.events ? this.say("excited", "limit reset → cheer") : null;
       default:
         return null;
     }

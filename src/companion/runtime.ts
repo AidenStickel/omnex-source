@@ -1,6 +1,7 @@
 // The desktop companion's brain stem: one loop that moves the window (roaming, dragging, throws), lets clicks
 // through except on the character's pixels, feeds the behaviour brain with real signals, follows the voice
 // (listening / thinking / talking with the real speaking level) and plays the right animation and sound.
+// Part 1c: the window grows while the status card shows; grabbing or throwing a sleeping companion wakes it.
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { api } from "../lib/api";
@@ -17,7 +18,7 @@ import { playSound, soundFor } from "../lib/companion/sounds";
 import type { CueAt } from "../lib/voice/v3/cues";
 import { inHours, parseQuiet, QUIET_KEY } from "../lib/voice/v3/quiet";
 import type { StateId } from "../lib/companion/types";
-import { replyMood, tellState, visibleNow } from "./decide";
+import { grabWakes, replyMood, tellState, visibleNow } from "./decide";
 import { Extras } from "./extras";
 import { applyMode } from "../lib/companion/modes";
 
@@ -30,6 +31,8 @@ export interface View {
 
 interface Cursor { cx: number; cy: number; wx: number; wy: number; scale: number; area: [number, number, number, number] }
 const BUBBLE_H = 170;
+/** Part 1c: room for the status card above the bubble while it shows. */
+export const CARD_H = 236;
 
 export class CompanionRuntime {
   s: CompanionSettings = decodeCompanion({});
@@ -57,6 +60,8 @@ export class CompanionRuntime {
   private wakeUntil = 0;
   private lastActive = 0;
   private drag: { offX: number; offY: number; samples: [number, number, number][]; moved: boolean; downAt: number } | null = null;
+  /** Grabbed while asleep: after it lands it is surprised, stretches and listens. */
+  private thrownAwake = false;
   private body: Body | null = null;
   private lastFrame = 0;
   private lastPlace = 0;
@@ -78,7 +83,7 @@ export class CompanionRuntime {
   dims() {
     const sc = scaleFor(this.s.size);
     const stage = STAGE * sc;
-    return { sc, stage, w: Math.max(stage, 300), h: stage + BUBBLE_H };
+    return { sc, stage, w: Math.max(stage, 300), h: stage + BUBBLE_H + (this.extras?.view.card ? CARD_H : 0) };
   }
 
   /** The foot's position inside the window. */
@@ -382,6 +387,13 @@ export class CompanionRuntime {
     if (!d.moved && Math.hypot(e.screenX - d.samples[0][1], e.screenY - d.samples[0][2]) > 5) {
       d.moved = true;
       this.body = null;
+      if (grabWakes(this.engine.sm.asleep, this.stopped)) {
+        this.thrownAwake = true;
+        this.forceSleep = false;
+        this.wakeUntil = Date.now() + 120000;
+        this.brain.event("wakeWord", Date.now());
+        this.engine.sm.wake(now);
+      }
       this.engine.play("drag", now);
       this.brain.event("drag", Date.now());
     }
@@ -414,7 +426,18 @@ export class CompanionRuntime {
     } else {
       sm.release(now, "drop");
       this.savePos(true);
+      this.landedAwake();
     }
+  }
+
+  /** Thrown or carried awake: surprised on landing, then the wake stretch, then it listens (as a click does). */
+  private landedAwake() {
+    if (!this.thrownAwake) return;
+    this.thrownAwake = false;
+    const later = (ms: number, f: () => void) => window.setTimeout(() => !this.stopped && f(), ms);
+    later(750, () => this.engine.play("surprised", performance.now()));
+    later(1950, () => this.engine.play("wake", performance.now()));
+    later(2300, () => void emit(CMD_EVENT, { op: "wakeup", text: this.s.callClick ? "listen" : "" }));
   }
 
   private click(now: number) {
@@ -465,6 +488,7 @@ export class CompanionRuntime {
         if (hard && Math.random() < 0.35) window.setTimeout(() => this.engine.play("dizzy", performance.now()), 800);
         this.roam.edge = this.edges.find((e) => Math.abs(e.y - this.roam.y) < 2 && e.x0 <= this.roam.x && e.x1 >= this.roam.x) ?? null;
         this.savePos(true);
+        this.landedAwake();
       }
     } else if (!this.drag) {
       const vm = this.voiceMode(now);
@@ -514,6 +538,9 @@ export class CompanionRuntime {
     this.wantMove = dec.wantMove;
     this.engine.inputs.beat = dec.beat;
     const sm = this.engine.sm;
+    // Part 1c: the working animation while a code session or agent runs (voice and sleep still come first).
+    const work = this.extras.workBase();
+    if (work && (dec.base === "idle" || dec.base === "watch")) dec.base = work;
     if (dec.base === "sleeping") sm.sleep(now);
     else {
       if (sm.asleep) sm.wake(now);
