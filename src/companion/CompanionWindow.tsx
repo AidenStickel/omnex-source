@@ -145,6 +145,7 @@ export function CompanionWindow() {
             cardEl.current = el;
           }}
           onStop={() => rt.current?.cam.stop()}
+          onOp={(o) => rt.current?.cam.op(o)}
         />
       )}
       {xv.ball && (

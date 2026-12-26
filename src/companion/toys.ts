@@ -20,7 +20,7 @@ export interface Toy { kind: "ball" | "yarn"; x: number; y: number; vx: number; 
 
 export interface ToysView {
   toy: { kind: "ball" | "yarn"; x: number; y: number } | null;
-  radial: "main" | "play" | "games" | null;
+  radial: "main" | "play" | "games" | "words" | "puzzles" | null;
   drop: { path: string; name: string } | null;
   dropHover: boolean;
 }
@@ -174,7 +174,7 @@ export class Toys {
 
   // ---------- radial menu ----------
 
-  openRadial(ring: "main" | "play" | "games" = "main") {
+  openRadial(ring: "main" | "play" | "games" | "words" | "puzzles" = "main") {
     this.view = { ...this.view, radial: ring };
     this.changed();
     window.clearTimeout(this.radialTimer);

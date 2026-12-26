@@ -1,4 +1,4 @@
-// Companion page → Games (camera Part 3): the eight camera games, their settings (players, rock paper scissors
+// Companion page → Games (camera Part 3): the eight camera games, Part 5's thirteen more (GamesMore.tsx), their settings (players, rock paper scissors
 // brain, Simon difficulty, game view, game talk, camera speed) and the local scoreboard: wins, streaks, pixel
 // trophies and today's challenge. Scores stay on this PC and never sync. Also in his right-click menu and by voice.
 import { useEffect, useState } from "react";
@@ -11,6 +11,7 @@ import { useTrack } from "../camera/useTrack";
 import { RETUNE_LABEL, type Retune } from "../../lib/camera/track/trackSettings";
 import { PixelTrophy } from "../camera/PixelTrophy";
 import { Panel, Row, Seg } from "./HomeParts";
+import { GamesMore } from "./GamesMore";
 
 const today = () => {
   const d = new Date();
@@ -50,13 +51,14 @@ export function GamesPanel() {
   const off = s.when.games === "off";
   const d = dailyFor(today());
   const done = scores.daily.day === today() && scores.daily.done;
-  const tiles = GAMES.filter((g) => g.id !== "draw");
+  const tiles = GAMES.filter((g) => g.kind === "camera" && g.id !== "draw");
   return (
     <div id="cp-games" className={glow ? "cp-glow" : ""}>
-      <Panel title="Games" right="camera games with CRT Bot">
+      <Panel title="Games" right="games with CRT Bot">
         <p className="muted small">
           Today's challenge: <b>{d.text}</b> {done ? "· done!" : ""}
         </p>
+        <small className="muted">Camera games</small>
         <div className="cp-btns cp-games">
           {tiles.map((g) => {
             const st = scores.games[g.id];
@@ -80,7 +82,8 @@ export function GamesPanel() {
           </p>
         )}
         {msg && <p className="muted small" role="status">{msg}</p>}
-        <p className="muted small">Or say “let's play rock paper scissors”, or right-click CRT Bot → Games. Say “stop the game” to end one.</p>
+        <GamesMore scores={scores} camOff={off} play={(id) => void play(id)} />
+        <p className="muted small">Or say “let's play rock paper scissors”, “quiz me on history”, “tic tac toe” or “hangman by voice”, or right-click CRT Bot → Games. Say “stop the game” to end one.</p>
         <Row label="Players" sub="Two people in view: he referees rock paper scissors, the staring contest and reaction speed">
           <Seg label="Players" value={p.players} onChange={(v) => set("players", v)} options={[[1, "Just me"], [2, "Two players"]]} />
         </Row>

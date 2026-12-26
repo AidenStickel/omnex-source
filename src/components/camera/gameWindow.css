@@ -19,3 +19,10 @@
 .gw-bar i { display: block; height: 100%; background: #ffa53c; transition: width 0.2s linear; }
 .gw-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .gw-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+/* Part 5: games you click (boards, choices): the board takes the middle; your picture shrinks to a corner, or goes
+   away for games that don't use the camera. */
+.gw-play { display: flex; align-items: center; justify-content: center; }
+.gw-play .gb-root { flex: 2; }
+.gw-play .gw-bot { flex: 1; max-width: 32%; }
+.gw-nocam { display: none; }
+.gw-you.gw-pip { position: absolute; left: 20px; top: 64px; width: 220px; height: 165px; z-index: 1; }
