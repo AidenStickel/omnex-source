@@ -30,6 +30,8 @@ export const GLYPHS = {
   heartSmall: [".h.h.", "hHhhh", ".hhh.", "..h.."],
   sparkle: ["..s..", "..s..", "ssSss", "..s..", "..s.."],
   sparkleSmall: [".s.", "sSs", ".s."],
+  sparkleCyan: ["..C..", "..C..", "CCcCC", "..C..", "..C.."],
+  sparkleCyanSmall: [".C.", "CcC", ".C."],
   dot: ["dd", "dD"],
   dotDim: ["DD", "DD"],
   question: [".qqq.", "qQ.Qq", "...qQ", "..qQ.", ".....", "..q.."],
@@ -141,7 +143,9 @@ export function beam(t: number, x: number, y: number, dx: number, dy: number, le
   const out: Layer[] = [F(rows.map((r) => r.join("")), x + x0, y + y0)];
   const tx = x + Math.round(ux * n);
   const ty = y + Math.round(uy * n);
-  out.push(F(cycle(t, 120, 2) ? GLYPHS.sparkle : GLYPHS.sparkleSmall, tx - (cycle(t, 120, 2) ? 2 : 1), ty - (cycle(t, 120, 2) ? 2 : 1)));
+  const big = cycle(t, 120, 2) === 1;
+  const tip = amber ? (big ? GLYPHS.sparkle : GLYPHS.sparkleSmall) : big ? GLYPHS.sparkleCyan : GLYPHS.sparkleCyanSmall;
+  out.push(F(tip, tx - (big ? 2 : 1), ty - (big ? 2 : 1)));
   return out;
 }
 
