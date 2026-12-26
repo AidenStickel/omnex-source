@@ -17,8 +17,9 @@ async function makeJudge(): Promise<Judge> {
   return (f, extra) => {
     const last = extra.length ? extra[extra.length - 1].f : null;
     if (!cache || cache.n !== extra.length || cache.last !== last) {
-      const signs = [...p.signs.filter((e) => e.l !== "other"), ...extra.filter((e) => !e.l.startsWith("#") && e.l !== "custom").map((e) => ({ l: e.l, f: e.f }))];
-      const counts = [...p.counts, ...extra.filter((e) => e.count !== null && e.count >= 0 && e.count <= 5).map((e) => ({ l: String(e.count), f: e.f }))];
+      // Examples shared from another setup count like the built-ins (calibration limits fix 5).
+      const signs = [...p.signs.filter((e) => e.l !== "other").map((e) => ({ l: e.l, f: e.f, u: !e.x })), ...extra.filter((e) => !e.l.startsWith("#") && e.l !== "custom").map((e) => ({ l: e.l, f: e.f }))];
+      const counts = [...p.counts.map((e) => ({ l: e.l, f: e.f, u: !e.x })), ...extra.filter((e) => e.count !== null && e.count >= 0 && e.count <= 5).map((e) => ({ l: String(e.count), f: e.f }))];
       cache = { n: extra.length, last, b: new brain.Brain({ signs, counts }, learn.brainParams()) };
     }
     const r = cache.b.readFeatures(f);
@@ -27,7 +28,7 @@ async function makeJudge(): Promise<Judge> {
 }
 
 export async function makeRunner(step: CalStep, seed: number): Promise<Runner | null> {
-  const [r, r2, { tune }, learn, steps, signs, face, loop, botKit, talk, airPen, pen] = await Promise.all([
+  const [r, r2, { tune }, learn, steps, signs, face, loop, botKit, talk, airPen, pen, feat] = await Promise.all([
     import("../../../lib/camera/calib/runners"),
     import("../../../lib/camera/calib/runners2"),
     import("../../../lib/companion/tune"),
@@ -40,14 +41,17 @@ export async function makeRunner(step: CalStep, seed: number): Promise<Runner | 
     import("../../../lib/companion/talk"),
     import("../../../lib/camera/games/airPen"),
     import("../../../lib/camera/track/penGate"),
+    import("../../../lib/camera/track/handFeat"),
   ]);
+  // Calibration limits fix 14: the picture's shape (the vision loop sets it from the video).
+  const aspect = feat.aspectNow();
   const data = (step.data ?? {}) as Record<string, unknown>;
   const o = { holdMs: tune("calib.signMs"), waitMs: tune("calib.waitS") * 1000, samples: tune("calib.samples"), read: (h: Parameters<typeof signs.readHand>[0]) => signs.readHand(h) };
   const sens = loop.loopSettings()?.plus.faceSens ?? 0.25;
   const need = (e: string) => face.need(e as Parameters<typeof face.need>[0], sens);
   const off = learn.faceOffsets();
   const say = (text: string) => void botKit.botLine(text, talk.chatterAloud() ? "voice" : "bubble");
-  const adapt = async () => ({ ...o, target: 0.95, maxHolds: 5, judge: await makeJudge(), prior: sessionExamples() });
+  const adapt = async () => ({ ...o, target: 0.95, maxHolds: 5, judge: await makeJudge(), prior: sessionExamples(), aspect });
   switch (step.kind) {
     case "scene": return new r.SceneRunner(6000);
     case "sign": return new r2.AdaptiveRunner({ sign: (data.sign as string | null) ?? null, count: (data.count as number | null) ?? null }, (data.target as Target | undefined) ?? null, await adapt());
@@ -59,7 +63,7 @@ export async function makeRunner(step: CalStep, seed: number): Promise<Runner | 
         const cr = new CustomReader(mine.length ? [{ id: "new", name: "", cmd: "", ex: mine.map((e) => e.f), t: 0 }] : [], seeds.signSeeds());
         return { sign: cr.read(f) ? "custom" : "other", count: 0 };
       };
-      return new r2.AdaptiveRunner({ sign: "custom", count: null }, (data.target as Target | undefined) ?? null, { ...o, target: 0.9, maxHolds: 4, judge, prior: sessionExamples().filter((e) => e.l === "custom") });
+      return new r2.AdaptiveRunner({ sign: "custom", count: null }, (data.target as Target | undefined) ?? null, { ...o, target: 0.9, maxHolds: 4, judge, prior: sessionExamples().filter((e) => e.l === "custom"), aspect });
     }
     case "count2": return new r.Count2Runner(Number(data.n), o);
     case "drill": {
@@ -75,17 +79,21 @@ export async function makeRunner(step: CalStep, seed: number): Promise<Runner | 
     case "trace": {
       const mode = learn.trackSettings().pen;
       const gate = new pen.PenGate(mode, learn.penParams());
-      return new r2.TraceRunner(r2.TRACE_PATH, (f, now) => gate.update(f, now), (h) => airPen.tipOf(h, mode), mode);
+      return new r2.TraceRunner(r2.TRACE_PATH, (f, now) => gate.update(f, now), (h) => airPen.tipOf(h, mode), mode, 20000, aspect);
     }
     case "draw": return new DrawItem(String(data.l));
     case "drawDrill": return new DrawDrill(String(data.a), String(data.b));
-    case "gesture": return new r.GestureRunner(String(data.gesture), 8000);
+    // Fix 2: the palm's path is recorded with the shape the everyday gestures read (an open palm must point up).
+    case "gesture": return new r.GestureRunner(String(data.gesture), 8000, (h) => {
+      const sg = signs.handSign(h);
+      return sg === "palm" ? (h[12].y < h[0].y ? "palm" : "other") : sg;
+    });
     case "face": {
       const make = () => new r.FaceRunner(String(data.expr), need, (e, v) => Math.min(1, v + (off[e] ?? 0)), o);
       return data.strength === "slight" || data.expr === "neutral" ? make() : new r2.Retry(make, 3);
     }
     case "head": return new r.HeadRunner(String(data.move), 8000);
-    case "pose": return new r.PoseRunner((data.move as string | null) ?? null, data.move === "away" ? 20000 : data.move ? 12000 : 6000);
+    case "pose": return new r.PoseRunner((data.move as string | null) ?? null, data.move === "away" ? 20000 : data.move ? 12000 : 6000, data.game === true);
     case "game": return new r.GameRunner(steps.gameTargets(String(data.game), Number(data.rounds) || 3, seed), { ...o, holdMs: 1500, settleMs: 1300 }, say);
     case "verify": return new r2.VerifyRunner(r2.verifyItems(Number(data.n) || 6, seed, data.faces === true), o.read, need, say);
     case "verifyDraw": return new DrawVerify(steps.verifyLetters(Number(data.n) || 3, seed), say);

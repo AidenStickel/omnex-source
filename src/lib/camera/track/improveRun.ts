@@ -16,7 +16,7 @@ import type { HandEx, TrackProfile, Tuned } from "./profile.ts";
 /** Held-out accuracy of the nearest match plus a network (through its picker). */
 export function partScore(seedsOf: () => { l: string; f: number[] }[], train: HandEx[], test: HandEx[], p: KnnParams, m: PartModel): number {
   if (!test.length) return -1;
-  const knn = new Knn([...seedsOf(), ...train.map((e) => ({ l: e.l, f: e.f, u: true }))], p);
+  const knn = new Knn([...seedsOf(), ...train.map((e) => ({ l: e.l, f: e.f, u: !e.x }))], p);
   let ok = 0;
   for (const t of test) {
     const k = knn.classify(t.f);

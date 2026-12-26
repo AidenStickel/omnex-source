@@ -53,11 +53,12 @@ export class Brain {
 
   constructor(user: { signs: Ex[]; counts: Ex[] } = { signs: [], counts: [] }, p: BrainParams = DEFAULT_BRAIN) {
     this.p = p;
-    const us = user.signs.map((e) => ({ ...e, u: true }));
-    const uc = user.counts.map((e) => ({ ...e, u: true }));
+    // Your own examples count extra, except ones shared from another setup (u: false, calibration limits fix 5).
+    const us = user.signs.map((e) => ({ ...e, u: e.u ?? true }));
+    const uc = user.counts.map((e) => ({ ...e, u: e.u ?? true }));
     this.sign = new Knn([...signSeeds(), ...us], p.signs);
     this.count = new Knn([...countSeeds(), ...uc], p.counts);
-    this.mine = { signs: us.length, counts: uc.length };
+    this.mine = { signs: us.filter((e) => e.u).length, counts: uc.filter((e) => e.u).length };
   }
 
   /** One hand's sign and count from its shape numbers (and the model's answer, if any). */

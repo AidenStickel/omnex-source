@@ -30,8 +30,10 @@ export class Steps {
     this.pair = [new FaceTracker(sensitivity), new FaceTracker(sensitivity)];
   }
 
-  setSensitivity(s: number) {
+  /** Expression sensitivity and (calibration limits fix 6) the head moves' own. */
+  setSensitivity(s: number, head: number | null = null) {
     this.face.sensitivity = s;
+    this.face.headSensitivity = head;
   }
 
   /** Part 4: how long signs and finger counts are voted over (settings and Tune everything). */

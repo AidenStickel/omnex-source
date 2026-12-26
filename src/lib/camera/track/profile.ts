@@ -7,6 +7,7 @@ import { NF } from "./handFeat.ts";
 import { DEFAULT_BRAIN, type BrainParams } from "./brain.ts";
 import { DEFAULT_PEN, type PenParams } from "./penGate.ts";
 import type { KnnParams } from "./knn.ts";
+import { capDiverse, isProtected } from "./diverse.ts";
 
 export const PROFILE_KEY = "omnex.camera.tracking.v1";
 
@@ -20,6 +21,10 @@ export interface HandEx {
   f: number[];
   s: Src;
   t: number;
+  /** Calibration limits fix 1: the condition it was taken in ("far", "side,other", "dim"…), when known. */
+  g?: string;
+  /** Fix 5: shared from another setup (counts less here: no user boost, half weight in training). */
+  x?: 1;
 }
 export interface StrokeEx {
   l: string;
@@ -86,7 +91,14 @@ export interface TrackProfile {
   newSince: number;
 }
 
-export const LIMITS = { perLabel: 40, signs: 600, counts: 400, strokesPerLabel: 6, strokes: 500, raw: 60, rawPts: 400, face: 200, pose: 100, history: 60, bytes: 1_500_000 };
+/** Fix 1: per label a protected pool (calibration and corrections) and an everyday pool, each kept varied (diverse.ts);
+ *  raised from 40 newest per sign and 6 drawings per letter, still within the 1.5 MB budget. */
+export const LIMITS = { protPerLabel: 80, everyPerLabel: 40, perLabel: 120, signs: 1600, counts: 800, strokesProt: 8, strokesEvery: 6, strokesPerLabel: 14, strokes: 900, minTag: 4, halfDays: 90, raw: 60, rawPts: 400, face: 200, pose: 100, history: 60, bytes: 1_500_000 };
+
+/** Fix 1: hand examples capped by variety, calibration takes protected. */
+export const capHands = (list: HandEx[], total: number): HandEx[] => capDiverse(list, (e) => e.f, { prot: LIMITS.protPerLabel, every: LIMITS.everyPerLabel, total, minTag: LIMITS.minTag, halfDays: LIMITS.halfDays });
+/** Fix 1: drawings capped the same way (a few more per letter, calibration ones protected). */
+export const capStrokes = (list: StrokeEx[]): StrokeEx[] => capDiverse(list, (e) => e.p, { prot: LIMITS.strokesProt, every: LIMITS.strokesEvery, total: LIMITS.strokes, minTag: 2, halfDays: LIMITS.halfDays });
 
 export const DEFAULT_TUNED: Tuned = { brain: DEFAULT_BRAIN, pen: DEFAULT_PEN, euro: null, faceOff: {}, poseStrict: {} };
 
@@ -157,15 +169,19 @@ export function decodeProfile(text: string | null | undefined): TrackProfile {
     if (!isObj(x)) return null;
     const l = label(x.l);
     const f = nums(x.f, NF, -1, 1);
-    return l && f ? { l, f, s: src(x.s), t: fin(x.t, 0, 0) } : null;
+    if (!l || !f) return null;
+    const e: HandEx = { l, f, s: src(x.s), t: fin(x.t, 0, 0) };
+    if (typeof x.g === "string" && /^[a-z,]{1,24}$/.test(x.g)) e.g = x.g;
+    if (x.x === 1) e.x = 1;
+    return e;
   };
   const arr = (x: unknown) => (Array.isArray(x) ? x : []);
   p.calibrated = fin(o.calibrated, 0, 0);
   p.calibSkipped = o.calibSkipped === true;
   p.tuned = tunedOf(o.tuned);
-  p.signs = capList(arr(o.signs).map(hand).filter((x): x is HandEx => !!x), LIMITS.perLabel, LIMITS.signs);
-  p.counts = capList(arr(o.counts).map(hand).filter((x): x is HandEx => !!x && /^(10|[0-9])$/.test(x.l)), LIMITS.perLabel, LIMITS.counts);
-  p.strokes = capList(
+  p.signs = capHands(arr(o.signs).map(hand).filter((x): x is HandEx => !!x), LIMITS.signs);
+  p.counts = capHands(arr(o.counts).map(hand).filter((x): x is HandEx => !!x && /^(10|[0-9])$/.test(x.l)), LIMITS.counts);
+  p.strokes = capStrokes(
     arr(o.strokes)
       .map((x): StrokeEx | null => {
         if (!isObj(x)) return null;
@@ -174,8 +190,6 @@ export function decodeProfile(text: string | null | undefined): TrackProfile {
         return l && pts ? { l, p: pts, c: Math.round(fin(x.c, 0, 0, 40)), s: src(x.s), t: fin(x.t, 0, 0) } : null;
       })
       .filter((x): x is StrokeEx => !!x),
-    LIMITS.strokesPerLabel,
-    LIMITS.strokes,
   );
   p.raw = capList(
     arr(o.raw)
@@ -214,15 +228,28 @@ export function decodeProfile(text: string | null | undefined): TrackProfile {
   return p;
 }
 
-/** The profile as text, trimmed (oldest examples first) until it fits the size limit. */
+/** Drops the oldest everyday example of a list (else the oldest one); false when it is empty. */
+function dropOldest<T extends { l: string; t: number; s: Src; x?: 1 }>(list: T[]): boolean {
+  if (!list.length) return false;
+  let at = list.findIndex((e) => !isProtected(e));
+  if (at < 0) at = 0;
+  list.splice(at, 1);
+  return true;
+}
+
+/** The profile as text, trimmed (raw paths first, then the oldest everyday examples, calibration takes last) until it
+ *  fits the size limit. */
 export function encodeProfile(p: TrackProfile): string {
   const q = { ...p, signs: [...p.signs], counts: [...p.counts], strokes: [...p.strokes], raw: [...p.raw] };
   let s = JSON.stringify(q);
   while (s.length > LIMITS.bytes && (q.raw.length || q.signs.length || q.counts.length || q.strokes.length)) {
-    if (q.raw.length) q.raw.shift();
-    else if (q.signs.length >= q.counts.length && q.signs.length) q.signs.shift();
-    else if (q.counts.length) q.counts.shift();
-    else q.strokes.shift();
+    // Several at a time when far over (a big profile would otherwise re-encode thousands of times).
+    const n = Math.max(1, Math.floor((s.length - LIMITS.bytes) / 2000));
+    for (let i = 0; i < n; i++) {
+      if (q.raw.length) q.raw.shift();
+      else if (q.signs.length >= q.counts.length && q.signs.length) dropOldest(q.signs);
+      else if (!dropOldest(q.counts)) dropOldest(q.strokes);
+    }
     s = JSON.stringify(q);
   }
   return s;
@@ -236,14 +263,17 @@ export const PARTS: Part[] = ["signs", "counts", "strokes", "face", "pose"];
 export const PART_LABEL: Record<Part, string> = { signs: "Hand signs", counts: "Finger counts", strokes: "Drawings (shapes, letters)", face: "Expressions", pose: "Body poses" };
 
 /** Adds an example (a new profile; the old one is not changed). */
-export function addHand(p: TrackProfile, part: "signs" | "counts", l: string, f: number[], s: Src, t: number): TrackProfile {
+export function addHand(p: TrackProfile, part: "signs" | "counts", l: string, f: number[], s: Src, t: number, extra: { g?: string; x?: 1 } = {}): TrackProfile {
   if (f.length !== NF || !label(l)) return p;
-  const list = capList([...p[part], { l, f: r3(f), s, t }], LIMITS.perLabel, part === "signs" ? LIMITS.signs : LIMITS.counts);
+  const e: HandEx = { l, f: r3(f), s, t };
+  if (extra.g && /^[a-z,]{1,24}$/.test(extra.g)) e.g = extra.g;
+  if (extra.x) e.x = 1;
+  const list = capHands([...p[part], e], part === "signs" ? LIMITS.signs : LIMITS.counts);
   return { ...p, [part]: list, newSince: p.newSince + 1 };
 }
 export function addStroke(p: TrackProfile, l: string, flat: number[], corners: number, s: Src, t: number, raw?: number[][]): TrackProfile {
   if (flat.length !== 64 || !label(l)) return p;
-  const strokes = capList([...p.strokes, { l, p: r3(flat), c: corners, s, t }], LIMITS.strokesPerLabel, LIMITS.strokes);
+  const strokes = capStrokes([...p.strokes, { l, p: r3(flat), c: corners, s, t }]);
   const rawOk = raw && raw.length && raw.reduce((n, x) => n + x.length / 3, 0) <= LIMITS.rawPts;
   const rawList = rawOk ? capList([...p.raw, { l, r: raw.map((x) => x.map((v) => Math.round(v * 1e4) / 1e4)), t }], LIMITS.raw, LIMITS.raw) : p.raw;
   return { ...p, strokes, raw: rawList, newSince: p.newSince + 1 };
@@ -253,6 +283,28 @@ export function addFace(p: TrackProfile, l: string, yes: boolean, v: number, nee
 }
 export function addPose(p: TrackProfile, l: string, yes: boolean, t: number): TrackProfile {
   return { ...p, pose: capList([...p.pose, { l, yes, t }], 30, LIMITS.pose), newSince: p.newSince + 1 };
+}
+
+/** Fix 4: a rollback restores the example set. What the rolled-back version learned from (added after `since`, up
+ *  to `until`) goes, except your own corrections; after `until`, only what the bad reader labeled by itself. */
+export function rollbackExamples(p: TrackProfile, since: number, until: number): TrackProfile {
+  const keep = (e: { t: number; s: Src }) => e.t <= since || e.s === "fix" || e.s === "ask" || (e.t > until && e.s !== "sign" && e.s !== "auto" && e.s !== "ai");
+  return { ...p, signs: p.signs.filter(keep), counts: p.counts.filter(keep), strokes: p.strokes.filter(keep), newSince: p.newSince + 1 };
+}
+
+/** The light a condition tag names ("dim", "bright"), if any. */
+const tagLight = (g: string | undefined) => (g?.split(",").includes("dim") ? "dim" : g?.split(",").includes("bright") ? "bright" : null);
+
+/** Fix 5: confirmed hand examples from the setup in use, added to another setup. They count less there (shared),
+ *  except an example taken in this setup's light with the same camera, which counts fully. */
+export function shareInto(p: TrackProfile, items: { part: "signs" | "counts"; e: HandEx }[], to: { light: string; sameCamera: boolean }): TrackProfile {
+  let q = p;
+  for (const { part, e } of items) {
+    if (e.x || q[part].some((x) => x.t === e.t && x.l === e.l)) continue;
+    const full = to.sameCamera && tagLight(e.g) === to.light;
+    q = addHand(q, part, e.l, e.f, e.s, e.t, { g: e.g, x: full ? undefined : 1 });
+  }
+  return q;
 }
 
 /** Forgets one part (and what the retuner learned from it), or everything. */

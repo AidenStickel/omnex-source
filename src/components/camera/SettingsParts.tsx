@@ -126,6 +126,7 @@ interface ModelRow {
   bytes: number;
   have: boolean;
   folder: string;
+  optional?: boolean;
 }
 
 export function StorageSettings({ s, p }: SettingsProps) {
@@ -150,7 +151,8 @@ export function StorageSettings({ s, p }: SettingsProps) {
     setBusy(true);
     setMsg("Downloading the vision models (about 26 MB, once)…");
     try {
-      await (await import("../../lib/camera/vision")).warmUp(s.gpu === "camera" ? "GPU" : "CPU", true, p.poseRun !== "off", true);
+      const { poseModelFor } = await import("../../lib/camera/plus");
+      await (await import("../../lib/camera/vision")).warmUp(s.gpu === "camera" ? "GPU" : "CPU", true, p.poseRun !== "off", true, poseModelFor(p.poseModel, navigator.hardwareConcurrency || 4, false));
       setMsg("The vision models are ready. They run on this PC.");
     } catch (e) {
       setMsg(errText(e));
@@ -168,11 +170,11 @@ export function StorageSettings({ s, p }: SettingsProps) {
       <p className="cam-muted">Never synced. Listed in the Library.</p>
       {models.map((m) => (
         <Row key={m.id} label={m.name} sub={m.purpose}>
-          <span className="cam-muted">{m.have ? "Ready" : `${sizeText(m.bytes)} to download`}</span>
+          <span className="cam-muted">{m.have ? "Ready" : m.optional ? `Optional, ${sizeText(m.bytes)} when picked` : `${sizeText(m.bytes)} to download`}</span>
         </Row>
       ))}
       <div className="cam-row">
-        <button className="btn" disabled={busy} onClick={() => void getModels()}>{models.length && models.every((m) => m.have) ? "Check the vision models" : "Get the vision models"}</button>
+        <button className="btn" disabled={busy} onClick={() => void getModels()}>{models.length && models.every((m) => m.have || m.optional) ? "Check the vision models" : "Get the vision models"}</button>
         {models[0] && <span className="cam-muted" title={models[0].folder}>Saved in {models[0].folder}</span>}
       </div>
       {msg && <p className="cam-muted" role="status">{msg}</p>}

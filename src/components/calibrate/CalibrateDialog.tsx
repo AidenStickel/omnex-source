@@ -4,14 +4,14 @@
 // collected right away and keeps the place: next time it offers "Continue (step 18 of 42)". CRT Bot guides
 // each step (lib/calibrate/guide.ts). Progress is saved after every step, per person.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { applyRun } from "../../lib/calibrate/apply";
+import { applyRun, hasUnapplied } from "../../lib/calibrate/apply";
 import { crtGuide, type Guide } from "../../lib/calibrate/guide";
 import { addProfile, setActive } from "../../lib/calibrate/profiles";
 import { back, current, isFinished, next, record, redo, resumeInfo, skip, startRun, stepNumber } from "../../lib/calibrate/progress";
 import { refreshReasons, suggestSection, type RemindPick } from "../../lib/calibrate/remind";
 import { loadProgress, loadSettings, saveLength, saveProfiles, saveProgress, saveRemind, type CalSettings } from "../../lib/calibrate/store";
 import { TOOL_LOADERS, TOOL_TITLES } from "../../lib/calibrate/tools";
-import type { Json, Length, Progress, Summary } from "../../lib/calibrate/types";
+import type { CalStep, Improvement, Json, Length, Progress, Summary } from "../../lib/calibrate/types";
 import { voiceController } from "../VoiceControl";
 import { StartScreen, SummaryScreen } from "./CalibrateParts";
 import type { CalToolUi, ToolSignals } from "./types";
@@ -31,6 +31,8 @@ export default function CalibrateDialog(props: { tool: string; only?: string[]; 
   const [signals, setSignals] = useState<ToolSignals | null>(null);
   const [redos, setRedos] = useState(0);
   const guide = useRef<Guide | null>(null);
+  // What a section that applies first (the blind test) already applied in this run, for the final summary.
+  const earlier = useRef<Improvement[]>([]);
   // The latest progress for callbacks that fire later (a step body's auto-next after "Nice!").
   const pRef = useRef<Progress | null>(null);
   pRef.current = p;
@@ -70,13 +72,33 @@ export default function CalibrateDialog(props: { tool: string; only?: string[]; 
   }, []);
 
   const step = ui && p ? current(p, ui.tool) : null;
+  /** Calibration limits fix 13: a section marked applyBefore (the camera's blind test) first applies what the earlier
+   *  sections of this run collected, so it grades the reader as it is now. */
+  const applyFirst = async (st: CalStep) => {
+    const cur = pRef.current;
+    const sec = ui?.tool.sections.find((s) => s.id === st.section);
+    if (!ui || !cur?.run || !sec?.applyBefore || !hasUnapplied(cur.run, ui.tool, st.section)) return;
+    setBusy(true);
+    try {
+      const r = await applyRun(cur, ui.tool, { now: Date.now(), finished: false, version: signals?.version });
+      earlier.current.push(...r.summary.improvements);
+      persist({ ...r.progress, history: cur.history });
+    } finally {
+      setBusy(false);
+    }
+  };
   // CRT Bot demonstrates and says each step; the body listens only after he has finished.
   useEffect(() => {
     if (screen !== "run" || !step) return;
     let alive = true;
     setReady(false);
     setFlash(null);
-    void (guide.current?.step(step) ?? Promise.resolve()).then(() => alive && setReady(true));
+    void (async () => {
+      await applyFirst(step).catch(() => {});
+      if (!alive) return;
+      await (guide.current?.step(step) ?? Promise.resolve());
+      if (alive) setReady(true);
+    })();
     return () => void (alive = false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen, step?.id, p?.run?.startedAt]);
@@ -86,8 +108,11 @@ export default function CalibrateDialog(props: { tool: string; only?: string[]; 
     setBusy(true);
     guide.current?.stop();
     const r = await applyRun(np, ui.tool, { now: Date.now(), finished, version: signals?.version });
-    persist(r.progress);
-    setSummary(r.summary);
+    // What the blind test applied first belongs to this run's summary too.
+    const sum = earlier.current.length ? { ...r.summary, improvements: [...earlier.current, ...r.summary.improvements] } : r.summary;
+    earlier.current = [];
+    persist(sum === r.summary ? r.progress : { ...r.progress, history: [...r.progress.history.slice(0, -1), sum] });
+    setSummary(sum);
     setScreen("summary");
     setBusy(false);
     guide.current = makeGuide(cs?.raw);
@@ -167,6 +192,11 @@ export default function CalibrateDialog(props: { tool: string; only?: string[]; 
             onStart={begin}
             onResume={() => setScreen("run")}
           />
+        )}
+        {screen === "run" && ui && p && run && !run.plan.length && (
+          <p role="status">
+            Nothing to do at this length. <button className="btn btn-sm" onClick={() => setScreen("start")}>Pick another length</button>
+          </p>
         )}
         {screen === "run" && ui && p && run && step && Body && (
           <div className="cal-run">

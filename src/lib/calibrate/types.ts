@@ -16,6 +16,8 @@
 // with a score per section and the before/after reveal, "last calibrated" and "needs a refresh" per section.
 
 export type Length = "quick" | "normal" | "thorough";
+/** The lengths. `hint` is only a fallback: the window shows each tool's own time from its steps (progress.ts
+ *  lengthHint, calibration limits fix 15). */
 export const LENGTHS: { id: Length; label: string; hint: string }[] = [
   { id: "quick", label: "Quick", hint: "about 5 minutes" },
   { id: "normal", label: "Normal", hint: "about 10–15 minutes" },
@@ -98,6 +100,9 @@ export interface CalSection {
   title: string;
   blurb: string;
   icon?: string;
+  /** Apply what earlier sections of this run collected before this section starts (the camera's blind test grades
+   *  the reader as it is now, calibration limits fix 13). */
+  applyBefore?: boolean;
   /** Updates the real settings, models and learning stores; keep-only-if-better where it can be measured. */
   apply?: (input: ApplyInput) => Promise<ApplyResult> | ApplyResult;
 }

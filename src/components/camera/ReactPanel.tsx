@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { EXPR_LABEL, type Expr } from "../../lib/camera/face";
 import { FACE_MAPPABLE } from "../../lib/camera/moveCmds";
 import { CAMERA_TAB } from "../../lib/camera/events";
-import { LONG_LABEL, mapOf, OFTEN_LABEL, SHORTCUT_LABEL, SPEAK_LABEL, THUMBS_LABEL, type CameraPlus } from "../../lib/camera/plus";
+import { LONG_LABEL, mapOf, OFTEN_LABEL, POSE_MODEL_LABEL, SHORTCUT_LABEL, SPEAK_LABEL, THUMBS_LABEL, type CameraPlus, type PoseModel } from "../../lib/camera/plus";
 import type { CameraSettings } from "../../lib/camera/settings";
 import type { Live } from "../../lib/camera/loop";
 import { Check, Panel, Row, Seg } from "./CamParts";
@@ -95,6 +95,9 @@ export function ReactPanel(props: { s: CameraSettings; p: CameraPlus; set: SetPl
         <Row label="Sensitivity" sub={p.faceSens < 0.4 ? "Careful: only clear faces" : p.faceSens > 0.7 ? "Catches small ones" : "Balanced"}>
           <input type="range" min={0} max={1} step={0.05} value={p.faceSens} onChange={(e) => set("faceSens", Number(e.target.value))} aria-label="Expression sensitivity" />
         </Row>
+        <Row label="Head-move sensitivity" sub={`Nod, shake and looks${p.headSens < 0.4 ? ": only clear moves" : p.headSens > 0.7 ? ": catches small moves" : ""}. Calibration Chapter 11 sets this one.`}>
+          <input type="range" min={0} max={1} step={0.05} value={p.headSens} onChange={(e) => set("headSens", Number(e.target.value))} aria-label="Head-move sensitivity" />
+        </Row>
         <Row label="Long moods" sub="Sad, tired or annoyed for minutes">
           <Seg label="Long moods" value={p.longMood} onChange={(v) => set("longMood", v)} options={opts(LONG_LABEL)} />
         </Row>
@@ -129,6 +132,9 @@ export function ReactPanel(props: { s: CameraSettings; p: CameraPlus; set: SetPl
         <Check on={p.danceAlong} label="Dance along when music plays" onChange={(v) => set("danceAlong", v)} />
         <Row label="When the pose model runs" sub="About 5.8 MB, downloaded once">
           <Seg label="When the pose model runs" value={p.poseRun} onChange={(v) => set("poseRun", v)} options={[["needed", "Only when needed"], ["always", "With the camera"], ["off", "Never"]]} />
+        </Row>
+        <Row label="Body model" sub="Full (9.4 MB) and Heavy (30.7 MB) read lean, clap, boxing and dance more accurately. Each downloads once and is checked. On a slower PC it steps down to Lite.">
+          <Seg<PoseModel> label="Body model" value={p.poseModel} onChange={(v) => set("poseModel", v)} options={(Object.keys(POSE_MODEL_LABEL) as PoseModel[]).map((k): [PoseModel, string] => [k, POSE_MODEL_LABEL[k]])} />
         </Row>
         <p className="cam-muted">The pose uses watch in the background, so they need “Sees you” set to “Whenever Omnex runs”. No face recognition unless you set it up (Settings, Privacy & cloud): otherwise Omnex only reads moves, never who you are.</p>
       </Panel>

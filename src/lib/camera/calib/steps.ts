@@ -24,7 +24,7 @@ export const SECTIONS: Omit<CalSection, "apply">[] = [
   { id: "lower", title: "9. Small letters", blurb: "a–z in your own style.", icon: "🔡" },
   { id: "face", title: "10. Expressions", blurb: "Each face at slight, medium and strong, and with your head turned.", icon: "🙂" },
   { id: "body", title: "11. Body and head", blurb: "Posture, game moves, standing up, leaving and coming back, head moves at different speeds.", icon: "🧍" },
-  { id: "verify", title: "12. Blind test", blurb: "Random signs, counts, faces and letters it didn't train on: your true accuracy and what needs work.", icon: "✅" },
+  { id: "verify", title: "12. Blind test", blurb: "Random signs, counts, faces and letters it didn't train on: your true accuracy and what needs work.", icon: "✅", applyBefore: true },
 ];
 
 type D = Record<string, Json>;
@@ -264,4 +264,38 @@ export function verifyLetters(n: number, seed: number): string[] {
   let a = seed >>> 0 || 3;
   const pool = [...DIGITS, ...UPPER];
   return Array.from({ length: n }, () => pool[(a = (Math.imul(a, 1103515245) + 12345) >>> 0) % pool.length]);
+}
+
+/** Calibration limits fix 7: what "needs a refresh" watches per chapter. Every chapter but the blind test notices a
+ *  camera or light change (its fingerprint); live accuracy over the last week (at least 10 confirmed answers) from
+ *  the trend keys: signs for the hand chapters, counts, drawings by kind, expression answers, game checks. Body has no
+ *  unbiased live measure (only false alarms get reported), so it relies on the setup and big updates. */
+export function driftSignals(days: Record<string, { n: number; ok: number }>, fingerprint: string | null): Record<string, { fingerprint?: string; metric?: number | null }> {
+  const acc = (keep: (k: string) => boolean) => {
+    let n = 0;
+    let ok = 0;
+    for (const [k, d] of Object.entries(days)) if (keep(k)) (n += d.n), (ok += d.ok);
+    return n >= 10 ? Math.round((ok / n) * 100) : null;
+  };
+  const glyph = (k: string, re: RegExp) => k.startsWith("draw:") && re.test(k.slice(5));
+  const metric: Record<string, number | null> = {
+    hands: acc((k) => k.startsWith("sign:")),
+    reach: acc((k) => k.startsWith("sign:")),
+    angles: acc((k) => k.startsWith("sign:")),
+    counts: acc((k) => k.startsWith("count:")),
+    drills: acc((k) => k.startsWith("sign:") || k.startsWith("count:")),
+    draw: acc((k) => k.startsWith("draw:") && k.length > 6),
+    letters: acc((k) => glyph(k, /^[0-9A-Z]$/)),
+    lower: acc((k) => glyph(k, /^[a-z]$/)),
+    face: acc((k) => k.startsWith("face:")),
+    verify: acc((k) => k.startsWith("game:")),
+  };
+  const out: Record<string, { fingerprint?: string; metric?: number | null }> = {};
+  for (const s of SECTIONS) {
+    const o: { fingerprint?: string; metric?: number | null } = {};
+    if (fingerprint && s.id !== "verify") o.fingerprint = fingerprint;
+    if (s.id in metric) o.metric = metric[s.id];
+    out[s.id] = o;
+  }
+  return out;
 }

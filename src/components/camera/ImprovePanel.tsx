@@ -92,10 +92,9 @@ export function ImprovePanel() {
     }
   };
   const useVersion = async (id: number) => {
-    if (!(await askYes(`Go back to version ${id}? The one running now is kept in the history.`))) return;
+    if (!(await askYes(`Go back to version ${id}? The one running now is kept in the history. Examples learned after version ${id} go too (your corrections stay).`))) return;
     const m = await smartMod();
-    if (m.rollbackTo(id)) {
-      (await learnMod()).applyProfile();
+    if ((await learnMod()).rollbackVersion(id)) {
       setHist(m.smartHistory());
       setMsg(`Version ${id} is back in use.`);
     }

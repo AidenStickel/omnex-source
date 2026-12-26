@@ -2,7 +2,8 @@
 // shows a move, you copy it on the beat (perfect, good or miss); faster when he's stronger. Freeze dance ("dance:
 // freeze"): dance while the music plays, freeze when it stops; he pauses and resumes the music you're playing when
 // "Freeze: pause my music" is on, else he plays his own beat. Three wobbles and you're out.
-import { DANCE_MOVES, judgeDance, judgeFreeze, motion, MOVE_ANIM, MOVE_LABEL, type DanceMove, type Frame } from "./body";
+import { DANCE_MOVES, judgeDance, judgeFreeze, motion, MOVE_ANIM, MOVE_LABEL, ownThresholds, type DanceMove, type Frame } from "./body";
+import { bodyTune } from "../track/bodyTune";
 import { beep } from "./kit";
 import { nowPlaying } from "../botKit";
 import { invoke } from "@tauri-apps/api/core";
@@ -94,7 +95,9 @@ export function danceGame(ctx: GameCtx): Game {
     ctx.say("Freeze!", true);
   };
   const judgeFreezeNow = (now: number) => {
-    const r = judgeFreeze(frames, freezeAt + 400, now, tune("game.dance.freezeMax"));
+    // Calibration limits fix 12: your own stillness from Chapter 11's freeze, when that's on.
+    const max = ownThresholds({ freezeMax: tune("game.dance.freezeMax") }, { freezeMax: bodyTune().freezeMax }, tune("game.body.useLearned")).freezeMax;
+    const r = judgeFreeze(frames, freezeAt + 400, now, max);
     if (!r.seen) ctx.card({ line: "I can't see you!" });
     else if (r.frozen) {
       survived++;

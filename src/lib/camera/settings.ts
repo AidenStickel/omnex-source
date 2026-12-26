@@ -173,8 +173,9 @@ export const FEATURE_LABEL: Record<Feature, string> = {
 export const holdMs = (sensitivity: number) => Math.round(700 - 450 * Math.max(0, Math.min(1, sensitivity)));
 
 /** Detection rate (per second) for the background loop: slower when voice is busy and voice comes first. */
-export function visionRate(s: CameraSettings, opts: { gestures: boolean; voiceBusy: boolean; pageOpen: boolean }): number {
-  if (s.gpu === "voice" && opts.voiceBusy) return 1;
+export function visionRate(s: CameraSettings, opts: { gestures: boolean; voiceBusy: boolean; pageOpen: boolean; busyGestures?: number }): number {
+  // Calibration limits fix 3: while gestures are on, a swipe or wave still gets a few pictures in half a second.
+  if (s.gpu === "voice" && opts.voiceBusy) return opts.gestures && opts.busyGestures ? Math.max(1, Math.min(10, Math.round(opts.busyGestures))) : 1;
   if (opts.gestures || opts.pageOpen) return 10;
   return 2;
 }

@@ -5,7 +5,7 @@
 // going to the teacher (aiHelp.ts). Force camera off: the loop stops calling this.
 import { tune } from "../../companion/tune";
 import { chatterAloud } from "../../companion/talk";
-import { blendRecheck, cropBox, fromCrop, lumaOf, needsRecheck, sceneCheck, type SceneOut } from "./scene";
+import { blendRecheck, cropBox, fromCrop, lumaOf, needsRecheck, regionLuma, sceneCheck, type SceneOut } from "./scene";
 import { agreement, answerOf, askFlag, asked, gate, newAskState, type AskSettings, type AskState } from "./active";
 import { MODEL_SIGN, type HandRead } from "./brain";
 import { COUNT_OF } from "./hard";
@@ -34,16 +34,19 @@ let small: Canvas | null = null;
 let appliedMin = -1;
 export const sceneNow = () => scene;
 
-/** Light from a tiny copy of the picture, distance from the hand or face; adjusts the hand model when that changes. */
-export async function checkScene(video: HTMLVideoElement, face: { x: number; y: number; w: number; h: number } | null, palm: number | null, now: number) {
+/** Light from a tiny copy of the picture, distance from the hand or face; adjusts the hand model when that changes.
+ *  Calibration limits fix 8: the face (else the hand) is compared with the rest of the picture to catch backlight. */
+export async function checkScene(video: HTMLVideoElement, face: { x: number; y: number; w: number; h: number } | null, palm: number | null, now: number, hand: { x: number; y: number; w: number; h: number } | null = null) {
   if (!tune("track.scene.on") || now - sceneAt < tune("track.scene.everyS") * 1000) return;
   sceneAt = now;
-  small ??= canvas(32, 18);
+  small ??= canvas(64, 36);
   const c = ctx2d(small);
   if (!c) return;
-  c.drawImage(video, 0, 0, 32, 18);
-  const l = lumaOf(c.getImageData(0, 0, 32, 18).data);
-  scene = sceneCheck({ ...l, palm, face }, tune("track.model.minHand"));
+  c.drawImage(video, 0, 0, 64, 36);
+  const px = c.getImageData(0, 0, 64, 36).data;
+  const l = lumaOf(px);
+  const box = face ?? hand;
+  scene = sceneCheck({ ...l, palm, face, subject: box ? regionLuma(px, 64, 36, box) : null }, tune("track.model.minHand"));
   // Advanced calibration: the setup (camera + light) follows the scene, once the light has settled.
   void (async () => {
     const [stream, loop, sync] = await Promise.all([import("../stream"), import("../loop"), import("./setupSync")]);
@@ -61,7 +64,7 @@ let crop: Canvas | null = null;
 let frameNo = 0;
 
 /** Re-checks each hand in a zoomed crop (hand games and calibration) and blends the sharper points in. */
-export async function recheck(raw: RawHand[], video: HTMLVideoElement, aspect: number, d: "CPU" | "GPU", conf: number): Promise<RawHand[]> {
+export async function recheck(raw: RawHand[], video: HTMLVideoElement, aspect: number, d: "CPU" | "GPU", conf: number, everyday = false): Promise<RawHand[]> {
   frameNo++;
   if (!tune("track.crop.on") || !raw.length) return raw;
   const px = tune("track.crop.px");
@@ -70,12 +73,12 @@ export async function recheck(raw: RawHand[], video: HTMLVideoElement, aspect: n
   for (let i = 0; i < Math.min(2, raw.length); i++) {
     const pts = raw[i].pts;
     const palm = Math.hypot((pts[9].x - pts[0].x) * aspect, pts[9].y - pts[0].y);
-    if (!needsRecheck({ crop: scene?.crop ?? "auto", palm, conf, frame: frameNo, every: tune("track.crop.every") })) continue;
+    if (!needsRecheck({ crop: scene?.crop ?? "auto", palm, conf, frame: frameNo, every: tune("track.crop.every"), everyday })) continue;
     const b = cropBox(pts, aspect);
     if (!crop || crop.width !== px) crop = canvas(px, px);
     const c = ctx2d(crop);
     if (!c) return raw;
-    c.filter = scene?.light === "dark" ? "brightness(1.7) contrast(1.15)" : scene?.light === "dim" ? "brightness(1.35)" : "none";
+    c.filter = scene?.light === "dark" ? "brightness(1.7) contrast(1.15)" : scene?.light === "dim" || scene?.light === "backlit" ? "brightness(1.35)" : "none";
     c.drawImage(video, b.x * video.videoWidth, b.y * video.videoHeight, b.w * video.videoWidth, b.h * video.videoHeight, 0, 0, px, px);
     try {
       const lm = await vision.handImageLandmarker(d);
@@ -193,7 +196,7 @@ export function answerAsk(text: string): string {
   askSt = { ...askSt, pending: null };
   askFlag.pending = null;
   if (p.kind === "face") {
-    void import("./learn").then((m) => m.learnFace(p.label, !!a.label));
+    void import("./learn").then((m) => m.learnFace(p.label, !!a.label, true));
     return a.label ? "Thanks, got it!" : "Got it, my mistake.";
   }
   if (!a.label) return "Okay, I'll forget that one.";

@@ -44,7 +44,7 @@ const acc = (n: number, d: number) => (d ? n / d : -1);
 /** Held-out accuracy of the nearest match with these settings (built-ins plus your training examples). */
 export function knnScore(seeds: Ex[], train: HandEx[], test: HandEx[], p: KnnParams): number {
   if (!test.length) return -1;
-  const knn = new Knn([...seeds, ...train.map((e) => ({ l: e.l, f: e.f, u: true }))], p);
+  const knn = new Knn([...seeds, ...train.map((e) => ({ l: e.l, f: e.f, u: !e.x }))], p);
   return acc(test.filter((t) => knn.classify(t.f).label === t.l).length, test.length);
 }
 
@@ -56,11 +56,11 @@ export interface PartModel {
 /** Trains the network for signs or counts on the training part (plus the built-ins at a low weight, plus variations)
  *  and picks owners per class on the held-out part. */
 export function trainPart(seeds: Ex[], train: HandEx[], test: HandEx[], p: KnnParams, seed = 7): PartModel & { score: number; knn: number } {
-  const knn = new Knn([...seeds, ...train.map((e) => ({ l: e.l, f: e.f, u: true }))], p);
+  const knn = new Knn([...seeds, ...train.map((e) => ({ l: e.l, f: e.f, u: !e.x }))], p);
   const kAns = (f: number[]) => knn.classify(f);
   if (train.length < 6 || test.length < 2) return { mlp: null, pick: null, score: knnScore(seeds, train, test, p), knn: knnScore(seeds, train, test, p) };
   const set: Weighted[] = augmentSet(
-    train.map((e) => ({ f: e.f, l: e.l, w: SRC_W[e.s] ?? 1 })),
+    train.map((e) => ({ f: e.f, l: e.l, w: (SRC_W[e.s] ?? 1) * (e.x ? 0.5 : 1) })),
     2,
     rng(seed),
   ).concat(seeds.map((e) => ({ f: e.f, l: e.l, w: 0.4 })));
@@ -91,7 +91,7 @@ export function trainPen(train: HandEx[], test: HandEx[], mode: PenMode, p: PenP
   const rule = acc(tests.filter((e) => ruleDown(e.f, mode, p) === penDown(e.l, mode)).length, tests.length);
   const rows = train.filter((e) => e.l !== "other");
   if (rows.filter((e) => penDown(e.l, mode)).length < 3 || rows.length < 8 || tests.length < 2) return { mlp: null, rule, net: -1 };
-  const set = augmentSet(rows.map((e) => ({ f: e.f, l: penDown(e.l, mode) ? "down" : "up", w: SRC_W[e.s] ?? 1 })), 2, rng(seed)).concat(signSeeds().filter((e) => e.l !== "other").map((e) => ({ f: e.f, l: penDown(e.l, mode) ? "down" : "up", w: 0.4 })));
+  const set = augmentSet(rows.map((e) => ({ f: e.f, l: penDown(e.l, mode) ? "down" : "up", w: (SRC_W[e.s] ?? 1) * (e.x ? 0.5 : 1) })), 2, rng(seed)).concat(signSeeds().filter((e) => e.l !== "other").map((e) => ({ f: e.f, l: penDown(e.l, mode) ? "down" : "up", w: 0.4 })));
   const mlp = trainMlp(set.map((e) => e.f), set.map((e) => e.l), { weights: set.map((e) => e.w), seed, hidden: 8, epochs: 100 });
   if (!mlp) return { mlp: null, rule, net: -1 };
   const net = acc(tests.filter((e) => (predictMlp(mlp, e.f).label === "down") === penDown(e.l, mode)).length, tests.length);
@@ -143,6 +143,8 @@ export interface Version {
   tuned: Tuned | null;
   /** Rolled back for low live accuracy (not used again). */
   bad?: boolean;
+  /** When the examples it was trained on were taken (a rollback copy keeps the original's; fix 4). */
+  at?: number;
 }
 
 export interface Decision {
@@ -222,8 +224,18 @@ export function rollback(h: History, now: number, to?: number): History | null {
   if (!target || target.id === cur.id) return null;
   const id = Math.max(...h.versions.map((v) => v.id)) + 1;
   const versions = h.versions.map((v) => (v.id === cur.id ? { ...v, bad: true } : v));
-  const back: Version = { ...target, id, t: now, why: "rollback", bad: false };
+  const back: Version = { ...target, id, t: now, why: "rollback", bad: false, at: target.at ?? target.t };
   return { versions: [...versions, back].slice(-MAX_VERSIONS), live: id, monitor: { version: id, n: 0, ok: 0, base: -1 } };
+}
+
+/** Fix 4: the examples a rollback takes back: taken after the target version was trained, up to the live one's
+ *  training. Null when there is nothing to go back to. */
+export function rollbackSpan(h: History, to?: number): { since: number; until: number } | null {
+  const cur = liveVersion(h);
+  const older = h.versions.filter((v) => v.id < cur.id && !v.bad);
+  const target = to !== undefined ? h.versions.find((v) => v.id === to) : older[older.length - 1];
+  if (!target || target.id === cur.id) return null;
+  return { since: target.at ?? target.t, until: cur.at ?? cur.t };
 }
 
 /** A saved history, checked piece by piece (broken networks are dropped, not trusted). */
@@ -251,6 +263,7 @@ export function decodeHistory(o: unknown): History {
       strokeAug: (Array.isArray(v.strokeAug) ? v.strokeAug : []).filter((s) => s && typeof s.l === "string" && Array.isArray(s.p) && s.p.length === 64).slice(0, 300),
       tuned: v.tuned && typeof v.tuned === "object" ? v.tuned : null,
       bad: v.bad === true,
+      ...(typeof v.at === "number" && Number.isFinite(v.at) ? { at: v.at } : {}),
     }))
     .slice(-MAX_VERSIONS);
   if (!versions.length) return h;

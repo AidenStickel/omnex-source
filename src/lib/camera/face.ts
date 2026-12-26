@@ -114,6 +114,8 @@ const SCORED: Expr[] = ["laugh", "smile", "surprise", "browRaise", "sad", "angry
 export class FaceTracker {
   head: HeadTracker;
   sensitivity: number;
+  /** Calibration limits fix 6: head moves have their own sensitivity (null = the expression one, as before). */
+  headSensitivity: number | null = null;
   blinks = 0;
   winks = 0;
   private since = new Map<Expr, number>();
@@ -144,7 +146,7 @@ export class FaceTracker {
 
   update(inp: FaceInput, now: number): FaceOutput {
     const s = this.sensitivity;
-    this.head.sensitivity = s;
+    this.head.sensitivity = this.headSensitivity ?? s;
     const out: FaceOutput = { fired: [], head: [], blink: false, wink: false, top: null, unsure: null };
     // Covering your face: the face is hidden behind your hands for a moment.
     if (inp.covered && !inp.scores) {

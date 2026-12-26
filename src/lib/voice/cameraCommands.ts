@@ -40,9 +40,11 @@ export const CAMERA_GAMES: CatalogEntry[] = [
   // Part 4: calibration, the doodle's tools by voice, and corrections the auto-improver learns from.
   E("teach the camera my hand", "teach me your hand", [N + "(teach|learn) (me|my) (your|my) (hand|hands)", N + "learn my (hand|hands)"], () => G("calibrate")),
   // The camera calibration window (step by step, stop any time): everything, or one section.
-  E("calibrate the camera", "open camera calibration", [N + "calibrate [my|the] (webcam|tracking)", N + "(start|open) [the] camera calibration"], () => st("calibrate")),
+  E("calibrate the camera", "calibrate my camera", [N + "calibrate [my|the] (camera|webcam|tracking)", N + "(start|open) [the] camera calibration"], () => st("calibrate")),
   E("calibrate my hands", "calibrate my hands", [N + "calibrate [my] (hand|hands|gestures|signs)"], () => st("calibrate", "hands")),
   E("calibrate my face", "calibrate my expressions", [N + "calibrate [my] (face|expressions|emotions)"], () => st("calibrate", "face")),
+  // Calibration limits fix 2: Chapter 4 learns your swipe distance and speed and your wave.
+  E("calibrate my swipes", "calibrate my swipes", [N + "calibrate [my] (swipe|swipes|wave|waves|swipes and waves)", N + "learn my (swipes|swipe|waves)"], () => st("calibrate", "angles")),
   E("undo in the air doodle", "undo the drawing", ["undo [the|that|my] (drawing|stroke|line|doodle)"], () => st("game", "undo")),
   E("clear the air doodle", "clear the drawing", ["(clear|erase|wipe) [the|my] (drawing|doodle|canvas)"], () => st("game", "clear")),
   E("doodle color", "change the color", ["(change|next|switch) [the] (color|colour)", "(another|different) (color|colour)"], () => st("game", "color")),

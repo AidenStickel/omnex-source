@@ -50,3 +50,23 @@ export function framesToDrop(list: FrameMeta[], now: number, keep: Keep): string
   const week = 7 * 86400_000;
   return list.filter((f) => now - f.t > week || (f.labeled && keep === "points")).map((f) => f.id);
 }
+
+/** Calibration limits fix 10: a kept calibration picture's label as a sign and / or a count ("peace", "3"; "custom"
+ *  and faces are not hand examples). */
+export function cropLabel(label: string): { sign: string | null; count: number | null } | null {
+  if (/^(10|[0-9])$/.test(label)) {
+    const n = Number(label);
+    return n <= 5 ? { sign: null, count: n } : null;
+  }
+  return label in SIGN_COUNT ? { sign: label, count: SIGN_COUNT[label] } : null;
+}
+const SIGN_COUNT: Record<string, number | null> = { palm: 5, fist: 0, point: 1, peace: 2, three: 3, thumbsUp: null, thumbsDown: null, ok: null, rockOn: null, pinch: null };
+
+/** Calibration limits fix 9: a game answer the reader read as the confirmed one, and surely: what to learn from it
+ *  (null when it isn't a clear, verified example). Counts only with one hand in view, 0–5. */
+export function confirmedHand(rd: { sign: string; conf: number; count: number; countConf: number }, want: { sign?: string | null; count?: number | null }, hands: number, minConf = 0.8): { sign: string | null; count: number | null } | null {
+  if (want.sign) return rd.sign === want.sign && rd.conf >= minConf ? { sign: want.sign, count: COUNT_OF[want.sign] ?? null } : null;
+  const c = want.count;
+  if (typeof c === "number" && c >= 0 && c <= 5 && hands === 1 && rd.count === c && rd.countConf >= minConf) return { sign: null, count: c };
+  return null;
+}

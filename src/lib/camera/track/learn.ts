@@ -13,14 +13,16 @@ import { type PenParams } from "./penGate";
 import { DEFAULT_EURO } from "./euro";
 import { DEFAULT_TRACK, type TrackParams } from "./handTrack";
 import { cloudFromFlat, makeCloud, flatOf, type Pt } from "./dollarQ";
-import { modesOf, setRecognizer, setUserClouds } from "../games/airDraw";
-import { addFace, addHand, addPose, addStroke, capList, decodeProfile, encodeProfile, LIMITS, PROFILE_KEY, resetPart, type Part, type Src, type TrackProfile } from "./profile";
+import { modesOf, recognize, setRecognizer, setUserClouds } from "../games/airDraw";
+import { sameGlyph } from "./glyphs";
+import { addFace, addHand, addPose, addStroke, capHands, capList, capStrokes, decodeProfile, encodeProfile, LIMITS, PROFILE_KEY, resetPart, rollbackExamples, shareInto, type HandEx, type Part, type Src, type TrackProfile } from "./profile";
 import { DEFAULT_TRACK_SETTINGS, nightlyDue, retuneAllowed, type TrackSettings } from "./trackSettings";
 import type { RetuneReport } from "./retune";
 import type { Decision, Version } from "./improve";
 import type { RunResult } from "./improveRun";
-import { addVersion, exportSmart, importSmart, liveSmart, noteLearnedNow, noteLiveCheck, personKey, resetSmart, setSmartPerson, setSmartSetup, smartInto } from "./smart";
-import { mergeLists } from "./setups";
+import { addVersion, exportSmart, importSmart, liveSmart, noteLearnedNow, noteLiveCheck, noteTrendOnly, personKey, personNow, resetSmart, rollbackTo, setSmartPerson, setSmartSetup, setupNow, smartInto, takeRollbackSpan } from "./smart";
+import { decodeSetups, mergeLists, setupSuffix, SETUPS_KEY } from "./setups";
+import { personKey as keyFor } from "./person";
 
 let ts: TrackSettings = DEFAULT_TRACK_SETTINGS;
 let prof: TrackProfile | null = null;
@@ -97,9 +99,9 @@ export function mergeFrom(text: string | null) {
   const p = profile();
   save({
     ...p,
-    signs: capList(mergeLists(p.signs, o.signs), LIMITS.perLabel, LIMITS.signs),
-    counts: capList(mergeLists(p.counts, o.counts), LIMITS.perLabel, LIMITS.counts),
-    strokes: capList(mergeLists(p.strokes, o.strokes), LIMITS.strokesPerLabel, LIMITS.strokes),
+    signs: capHands(mergeLists(p.signs, o.signs), LIMITS.signs),
+    counts: capHands(mergeLists(p.counts, o.counts), LIMITS.counts),
+    strokes: capStrokes(mergeLists(p.strokes, o.strokes)),
     face: capList(mergeLists(p.face, o.face), 50, LIMITS.face),
     pose: capList(mergeLists(p.pose, o.pose), 30, LIMITS.pose),
     newSince: p.newSince + 1,
@@ -136,7 +138,9 @@ export const poseStrictness = (): Record<string, number> => (useTuned() && prof 
 export function applyProfile() {
   const p = prof;
   if (!p) return;
-  const b = new Brain({ signs: p.signs.filter((e) => e.l !== "other"), counts: p.counts }, brainParams());
+  // Fix 5: examples shared from another setup count like the built-ins here (no user boost).
+  const ex = (e: HandEx) => ({ l: e.l, f: e.f, u: !e.x });
+  const b = new Brain({ signs: p.signs.filter((e) => e.l !== "other").map(ex), counts: p.counts.map(ex) }, brainParams());
   smartInto(b);
   setBrain(b);
   setUserClouds([...p.strokes, ...liveSmart().strokeAug].map((s) => ({ cloud: cloudFromFlat(s.l, s.p, true, s.c), modes: modesOf(s.l) })));
@@ -158,6 +162,7 @@ function liveCheck(sign: string | null, count: number | null, f: number[], s: Sr
   const right = sign ? r.sign === sign : r.count === count;
   const keys = [`game:${context}`, sign ? `sign:${sign}` : `count:${count}`];
   if (noteLiveCheck(right, keys)) {
+    restoreExamples();
     applyProfile();
     window.dispatchEvent(new CustomEvent(ROLLBACK_EVENT));
     void import("../botKit").then((b) => b.botLine("Tracking got worse after my last change, so I went back to the earlier version.", "bubble"));
@@ -165,15 +170,66 @@ function liveCheck(sign: string | null, count: number | null, f: number[], s: Sr
 }
 export const ROLLBACK_EVENT = "omnex:tracking-rollback";
 
-/** A hand shape with its sign (and its count, when it shows one clearly). */
-export function learnHand(sign: string | null, count: number | null, f: number[], s: Src) {
+/** Fix 4: a rollback also takes back the examples the rolled-back version learned from (your corrections stay). */
+function restoreExamples() {
+  const sp = takeRollbackSpan();
+  if (sp && sp.since > 0) save(rollbackExamples(profile(), sp.since, sp.until));
+}
+/** Goes back to a version (the dashboard's "Use this one") with its example set. */
+export function rollbackVersion(id: number): boolean {
+  if (!rollbackTo(id)) return false;
+  restoreExamples();
+  applyProfile();
+  return true;
+}
+
+// ---------- fix 5: setups share what you confirm ----------
+const SHARED: Src[] = ["cal", "fix", "ask", "game"];
+let shareQ: { part: "signs" | "counts"; e: HandEx }[] = [];
+let shareTimer = 0;
+/** Confirmed hand examples also go to your other setups (at a lower weight there; an example taken in dim or bright
+ *  light counts fully in that light's setup). Batched: one write per setup. */
+export function flushShare() {
+  shareTimer = 0;
+  const q = shareQ;
+  shareQ = [];
+  if (!q.length) return;
+  try {
+    const sl = decodeSetups(localStorage.getItem(keyFor(SETUPS_KEY, personNow())));
+    const cur = sl.list.find((x) => x.id === setupNow());
+    for (const st of sl.list) {
+      if (st.id === setupNow()) continue;
+      const key = keyFor(PROFILE_KEY, personNow()) + setupSuffix(st.id);
+      const text = localStorage.getItem(key);
+      // A setup never used yet still starts as a copy of the one in use.
+      if (!text) continue;
+      localStorage.setItem(key, encodeProfile(shareInto(decodeProfile(text), q, { light: st.light, sameCamera: !!cur && cur.camera === st.camera })));
+    }
+  } catch {
+    // private mode or full: the other setups learn next time
+  }
+}
+function queueShare(part: "signs" | "counts", e: HandEx) {
+  if (!SHARED.includes(e.s) || typeof window === "undefined") return;
+  shareQ.push({ part, e });
+  if (!shareTimer) shareTimer = window.setTimeout(flushShare, 1500);
+}
+
+/** A hand shape with its sign (and its count, when it shows one clearly). `tag`: the calibration step's condition
+ *  (far, side, dim…), kept so the example cap keeps variety. `check` false: the answer was kept only because the
+ *  reader agreed, so it isn't a fair live check (the newer games, fix 9). */
+export function learnHand(sign: string | null, count: number | null, f: number[], s: Src, tag?: string, check = true) {
   if (!allowedFrom(s)) return;
-  liveCheck(sign, count, f, s);
+  if (check) liveCheck(sign, count, f, s);
   let p = profile();
   const t = Date.now();
-  if (sign) p = addHand(p, "signs", sign, f, s, t);
-  if (count !== null && count >= 0 && count <= 5) p = addHand(p, "counts", String(count), f, s, t);
+  if (sign) p = addHand(p, "signs", sign, f, s, t, { g: tag });
+  if (count !== null && count >= 0 && count <= 5) p = addHand(p, "counts", String(count), f, s, t, { g: tag });
   save(p);
+  for (const part of ["signs", "counts"] as const) {
+    const e = p[part].find((x) => x.t === t && x.s === s);
+    if (e) queueShare(part, e);
+  }
   noteLearnedNow();
 }
 
@@ -181,6 +237,11 @@ export function learnHand(sign: string | null, count: number | null, f: number[]
 export function learnStroke(label: string, strokes: Pt[][], raw: { x: number; y: number; t: number }[][] | null, s: Src) {
   if (!allowedFrom(s)) return;
   if (!modesOf(label).length) return;
+  // Fix 7: confirmed drawings are a live check of the recognizer (drift for the drawing chapters).
+  if (s === "game" || s === "fix") {
+    const top = recognize(strokes, modesOf(label)[0])[0]?.name;
+    noteTrendOnly(!!top && sameGlyph(top, label), [`draw:${label}`]);
+  }
   const c = makeCloud(label, strokes, true);
   const flatRaw = raw?.map((st) => st.flatMap((q) => [q.x, q.y, q.t])) ?? undefined;
   save(addStroke(profile(), label, flatOf(c), c.corners, s, Date.now(), flatRaw));
@@ -193,8 +254,10 @@ let lastFace: { scores: Record<string, number>; need: (e: string) => number; at:
 export function noteFace(scores: Record<string, number> | null, need: (e: string) => number) {
   if (scores) lastFace = { scores, need, at: Date.now() };
 }
-/** "No, I'm not sad" (yes = false) or "yes, I'm happy". Returns whether it was saved. */
-export function learnFace(expr: string, yes: boolean): boolean {
+/** "No, I'm not sad" (yes = false) or "yes, I'm happy". Returns whether it was saved. `asked`: the answer to "Were you
+ *  smiling just now?" (an unbiased live check, fix 7's drift measure for expressions). */
+export function learnFace(expr: string, yes: boolean, asked = false): boolean {
+  if (asked) noteTrendOnly(yes, [`face:${expr}`]);
   if (!ts.learn || !ts.fromFace || !lastFace || Date.now() - lastFace.at > 30000) return false;
   const v = lastFace.scores[expr];
   if (typeof v !== "number") return false;
@@ -259,6 +322,8 @@ export async function improveNow(why: Version["why"] = "improve"): Promise<Impro
   if (tuning) return null;
   tuning = true;
   try {
+    // Calibration limits fix 10: kept calibration pictures are read again first and become examples when they fit.
+    await import("./crops").then((m) => m.learnFromCrops()).catch(() => null);
     const now = Date.now();
     const p = profile();
     const r = await runPass([p, liveSmart(), { now, mode: ts.pen, tunedNow: p.tuned, euroNow: { minCutoff: ts.minCutoff, beta: ts.beta }, why }]);

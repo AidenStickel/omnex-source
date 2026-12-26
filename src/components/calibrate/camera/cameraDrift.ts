@@ -19,7 +19,7 @@ export async function cameraDrift(): Promise<Drift[]> {
   const p = loadProgress(s.raw, ui.tool, s.profile);
   const sig = ui.signals ? await ui.signals() : { sections: {} };
   return ui.tool.sections
-    .map((sec) => ({ section: sec.id, title: sec.title, reasons: refreshReasons(p.sections[sec.id] ?? null, sig.sections[sec.id] ?? {}) }))
+    .map((sec) => ({ section: sec.id, title: sec.title, reasons: refreshReasons(p.sections[sec.id] ?? null, { ...(sig.sections[sec.id] ?? {}), version: sig.version }) }))
     .filter((d) => d.reasons.length);
 }
 

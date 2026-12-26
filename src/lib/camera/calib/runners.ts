@@ -230,7 +230,8 @@ export class HeadRunner implements Runner {
   }
 }
 
-/** A body move within a window (or, with no move, sitting straight): every body move that fired. */
+/** A body move within a window (or, with no move, sitting straight): every body move that fired. Game moves
+ *  (punch, dodge, freeze) keep a picture every 100 ms so calibration can measure them (limits fix 12). */
 export class PoseRunner implements Runner {
   private t0 = -1;
   private fired: string[] = [];
@@ -238,9 +239,13 @@ export class PoseRunner implements Runner {
   private lastPt = -Infinity;
   private move: string | null;
   private windowMs: number;
-  constructor(move: string | null, windowMs: number) {
+  private everyMs: number;
+  private maxPts: number;
+  constructor(move: string | null, windowMs: number, game = false) {
     this.move = move;
     this.windowMs = windowMs;
+    this.everyMs = game ? 100 : 300;
+    this.maxPts = game ? 120 : 8;
   }
   event(kind: string, id: string) {
     if (kind === "pose") this.fired.push(id);
@@ -248,14 +253,16 @@ export class PoseRunner implements Runner {
   frame(l: LiveLike, now: number): Tick {
     if (this.t0 < 0) this.t0 = now;
     const p = Math.min(1, (now - this.t0) / this.windowMs);
-    // Body key points (nose, shoulders, elbows, wrists, hips) relative to the shoulders, a few times a second.
-    if (l.body && l.body.length >= 25 && now - this.lastPt > 300 && this.pts.length < 8) {
+    // Body key points (nose, shoulders, elbows, wrists, hips) relative to the shoulders, a few times a second, after
+    // the time (ms), the shoulders' middle and their width (so speed and head moves can be measured).
+    if (l.body && l.body.length >= 25 && now - this.lastPt >= this.everyMs && this.pts.length < this.maxPts) {
       this.lastPt = now;
       const b = l.body;
       const cx = (b[11].x + b[12].x) / 2;
       const cy = (b[11].y + b[12].y) / 2;
       const sw = Math.hypot(b[11].x - b[12].x, b[11].y - b[12].y) || 1;
-      this.pts.push([0, 11, 12, 13, 14, 15, 16, 23, 24].flatMap((i) => [Math.round(((b[i].x - cx) / sw) * 1000) / 1000, Math.round(((b[i].y - cy) / sw) * 1000) / 1000]));
+      const r = (v: number) => Math.round(v * 1000) / 1000;
+      this.pts.push([Math.round(now - this.t0), r(cx), r(cy), r(sw), ...[0, 11, 12, 13, 14, 15, 16, 23, 24].flatMap((i) => [r((b[i].x - cx) / sw), r((b[i].y - cy) / sw)])]);
     }
     const hit = this.move ? this.fired.includes(this.move) : false;
     if (p < 1 && !hit) return { status: l.body ? "watch" : "wait", progress: p, line: l.body ? "Go ahead…" : "Step back so I can see your shoulders…" };
@@ -264,15 +271,19 @@ export class PoseRunner implements Runner {
   }
 }
 
-/** A wave or a swipe within a window. */
+/** A wave or a swipe within a window. Also records the palm's path (x, y, ms, shape code, hand size) so calibration
+ *  can learn your swipe distance and speed and your wave (limits fix 2). */
 export class GestureRunner implements Runner {
   private t0 = -1;
   private fired = false;
   private id: string;
   private windowMs: number;
-  constructor(id: string, windowMs: number) {
+  private path: number[] = [];
+  private poseOf: ((h: HandLike) => string) | null;
+  constructor(id: string, windowMs: number, poseOf: ((h: HandLike) => string) | null = null) {
     this.id = id;
     this.windowMs = windowMs;
+    this.poseOf = poseOf;
   }
   private match = (g: string) => (this.id === "swipe" ? g === "swipeLeft" || g === "swipeRight" : g === this.id);
   event(kind: string, id: string) {
@@ -281,9 +292,16 @@ export class GestureRunner implements Runner {
   frame(l: LiveLike, now: number): Tick {
     if (this.t0 < 0) this.t0 = now;
     if (l.gesture && l.gesture.at >= this.t0 && this.match(l.gesture.g)) this.fired = true;
+    const h = l.hands[0];
+    if (h && !h.predicted && h.length >= 21 && this.path.length < 1000) {
+      const ids = [0, 5, 9, 13, 17];
+      const r = (v: number) => Math.round(v * 1000) / 1000;
+      const pose = this.poseOf ? this.poseOf(h) : "";
+      this.path.push(r(ids.reduce((a, i) => a + h[i].x, 0) / 5), r(ids.reduce((a, i) => a + h[i].y, 0) / 5), Math.round(now - this.t0), pose === "palm" ? 1 : pose === "point" ? 2 : 0, r(Math.hypot(h[0].x - h[9].x, h[0].y - h[9].y)));
+    }
     const p = Math.min(1, (now - this.t0) / this.windowMs);
     if (p < 1 && !this.fired) return { status: "watch", progress: p, line: "Go ahead…" };
-    return { status: "done", progress: 1, line: this.fired ? "Nice!" : "I missed that one.", ok: this.fired, sample: { k: "gesture", id: this.id, fired: this.fired } };
+    return { status: "done", progress: 1, line: this.fired ? "Nice!" : "I missed that one.", ok: this.fired, sample: { k: "gesture", id: this.id, fired: this.fired, path: this.path } };
   }
 }
 

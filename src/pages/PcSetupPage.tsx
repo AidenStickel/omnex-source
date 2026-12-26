@@ -19,7 +19,7 @@ const PLATFORM: Facts["platform"] = navigator.userAgent.includes("Mac") ? "mac" 
 const TONE: Record<RowState, string> = { ready: "tone-ok", missing: "tone-bad", optional: "tone-muted", off: "tone-warn", checking: "tone-muted" };
 
 type Scan = { hardware: Hardware & { cores: number }; running: { label: string; port: number; models: string[] }[] };
-type CamModel = { id: string; have: boolean };
+type CamModel = { id: string; have: boolean; optional?: boolean };
 type Svc = { key: string; running: boolean };
 type Progress = { stage: string; pct: number | null; line: string };
 
@@ -48,7 +48,8 @@ export function PcSetupPage() {
       invoke<CamModel[]>("camera_models"),
       invoke<Svc[]>("running_services"),
     ]);
-    const cam = cm.status === "fulfilled" ? cm.value : [];
+    // Optional models (face recognition, the bigger body models) download only when picked.
+    const cam = cm.status === "fulfilled" ? cm.value.filter((c) => !c.optional) : [];
     setCams(cam);
     setFacts({
       platform: PLATFORM,

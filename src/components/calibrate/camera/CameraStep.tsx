@@ -4,7 +4,8 @@
 // runs with what the chapter needs while the window is open; each kind of step is a runner (lib/camera/calib/
 // runners.ts, runners2.ts, drawRunner.ts) fed every frame and the camera events; its sample goes to the window
 // (onSample, onNext). With the frames setting on, a small crop of the hand or face is kept too. Force camera off
-// ends it at once: the loop stops and the preview goes dark.
+// ends it at once: the loop stops and the preview goes dark. Calibration limits fix 14: the stage takes the video's
+// own shape, so nothing is cropped and the outline and skeleton sit on the hand on 4:3 and 16:9 cameras alike.
 import { useEffect, useRef, useState } from "react";
 import type { StepBodyProps } from "../types";
 import type { Runner, Tick } from "../../../lib/camera/calib/runners";
@@ -47,6 +48,7 @@ function LiveStep(props: StepBodyProps) {
   const [view, setView] = useState<View | null>(null);
   const [path, setPath] = useState<{ x: number; y: number }[] | null>(null);
   const [err, setErr] = useState("");
+  const [ar, setAr] = useState(16 / 9);
   const { step } = props;
   const tgt = (step.data?.target ?? null) as Target | null;
 
@@ -130,11 +132,12 @@ function LiveStep(props: StepBodyProps) {
   }, [props.ready]);
 
   const pct = Math.round(tick.progress * 100);
-  const box = tgt ? outlineRect(tgt) : null;
+  const box = tgt ? outlineRect(tgt, ar) : null;
+  const shape = (v: HTMLVideoElement) => v.videoWidth && v.videoHeight && setAr(v.videoWidth / v.videoHeight);
   return (
     <div className="calcam">
-      <div className="calcam-stage">
-        <video ref={video} muted playsInline className="calcam-video" aria-label="Your camera" />
+      <div className="calcam-stage" style={{ aspectRatio: `${Math.round(ar * 1000) / 1000}` }}>
+        <video ref={video} muted playsInline className="calcam-video" aria-label="Your camera" onLoadedMetadata={(e) => shape(e.currentTarget)} onResize={(e) => shape(e.currentTarget)} />
         <svg className="calcam-over" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden>
           {box && <rect className={`calcam-guide ${tick.guide ?? "idle"}`} x={box.x} y={box.y} width={box.w} height={box.h} rx={0.02} />}
           {path && <polyline className="calcam-path" points={path.map((p) => `${p.x},${p.y}`).join(" ")} />}

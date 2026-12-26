@@ -4,13 +4,24 @@
 // "before" is how the reader did on your calibration samples before learning them, "after" the held-out score of
 // what runs now (or, for expressions and head moves, the same samples re-checked with the new values). The browser
 // parts come in as `deps` (cameraApply.ts), so this is pure: tests/ui/cameraCalib.test.mjs.
+// Calibration limits fixes (tests/ui/calibLimits*.test.mjs): hand examples keep their step's condition tag (1),
+// swipes and waves are learned from their recorded paths (2), unclear pictures are held back and only game rounds
+// read right are learned (4), head moves tune their own sensitivity (6), every chapter but the blind test stores the
+// setup fingerprint (7), punch, dodge and freeze are scored and learned (12), and the blind test learns nothing (13).
 import { HeadTracker, type HeadMove } from "../headMoves.ts";
 import type { ApplyInput, ApplyResult, Improvement, Json, Sample } from "../../calibrate/types.ts";
 import type { Decision } from "../track/improve.ts";
 import type { Pt } from "../track/dollarQ.ts";
+import type { Gesture, GestureLearned } from "../gestures.ts";
+import { condTag } from "../track/labelCheck.ts";
+import { STEPS } from "./steps.ts";
+import { describeLearned, learnGestures } from "./gestureLearn.ts";
+import { learnBody as measureBody, type BodyNow, type BodyTune } from "./bodyLearn.ts";
+import { spread } from "./runners.ts";
 
 export interface CamDeps {
-  learnHand(sign: string | null, count: number | null, f: number[]): void;
+  /** `tag`: the step's condition (far, side, other hand, dim…), so the example cap keeps variety. */
+  learnHand(sign: string | null, count: number | null, f: number[], tag?: string): void;
   learnStroke(label: string, strokes: Pt[][]): void;
   learnFace(expr: string, yes: boolean, v: number, need: number): void;
   learnPose(move: string, yes: boolean): void;
@@ -29,6 +40,15 @@ export interface CamDeps {
   headSens(): number;
   setHeadSens(v: number): Promise<void>;
   fingerprint(): string;
+  /** Fix 4: does a hold's picture fit its label among your own examples (null: too few to tell)? Absent = learn all. */
+  fits?(f: number[], sign: string | null, count: number | null): boolean | null;
+  /** Fix 2: the swipe and wave values in use, saving new ones, and each gesture's own (Part 6) sensitivity. */
+  gestureLearned?(): GestureLearned;
+  setGestureLearned?(g: GestureLearned): Promise<void>;
+  gestureSens?(g: Gesture): number;
+  /** Fix 12: the boxing and freeze thresholds in use and the game defaults; saving your own. */
+  bodyNow?(): { now: BodyNow; def: BodyNow };
+  setBodyTune?(t: BodyTune): void;
 }
 
 type V = Record<string, Json>;
@@ -37,6 +57,12 @@ const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : null);
 const num = (v: Json | undefined, d = 0) => (typeof v === "number" && Number.isFinite(v) ? v : d);
 const arrs = (v: Json | undefined): number[][] => (Array.isArray(v) ? (v as Json[]).filter((x): x is number[] => Array.isArray(x) && x.every((n) => typeof n === "number")) : []);
 const dec = (r: { decisions: Decision[] } | null, part: string) => r?.decisions.find((d) => d.part === part) ?? null;
+const nums = (v: Json | undefined): number[] => (Array.isArray(v) ? (v as Json[]).filter((x): x is number => typeof x === "number" && Number.isFinite(x)) : []);
+/** Fix 1: each step's condition tag, by step id. */
+const TAGS = new Map(STEPS.map((s) => [s.id, condTag(s.data)]));
+/** Samples with their step's condition tag. */
+const tagged = (s: Record<string, Sample[]>): { v: V; tag?: string }[] =>
+  Object.entries(s).flatMap(([id, l]) => l.map((x) => ({ v: x.value as V, tag: TAGS.get(id) }))).filter((x) => x.v && typeof x.v === "object");
 
 /** "Hand signs: 70% → 92%" from a before count and the held-out decision (kept: the new piece won). */
 function line(section: string, label: string, before: number | null, d: Decision | null, fallbackAfter: number | null): Improvement {
@@ -45,24 +71,36 @@ function line(section: string, label: string, before: number | null, d: Decision
 }
 
 export async function applyHands(input: ApplyInput, deps: CamDeps): Promise<ApplyResult> {
-  let sRight = 0, cRight = 0, cN = 0, gHit = 0, gN = 0;
+  let sRight = 0, cRight = 0, cN = 0, gHit = 0, gN = 0, held = 0;
   const learned: number[][] = [];
   const signed: { f: number[]; sign: string }[] = [];
   const flagged: string[] = [];
-  const list = vals(input.fresh).flatMap((v) => (v.k === "drill" && Array.isArray(v.items) ? (v.items as V[]) : [v]));
-  for (const v of list) {
+  const paths: { id: string; path: number[] }[] = [];
+  const list = tagged(input.fresh).flatMap(({ v, tag }) => (v.k === "drill" && Array.isArray(v.items) ? (v.items as V[]).map((it) => ({ v: it, tag })) : [{ v, tag }]));
+  for (const { v, tag } of list) {
     if (v.k === "hand" && v.flagged === true) flagged.push(typeof v.sign === "string" ? v.sign : `${v.count} fingers`);
     if (v.k === "hand") {
       const sign = typeof v.sign === "string" ? v.sign : null;
       const count = typeof v.count === "number" ? v.count : null;
+      const weak = v.flagged === true;
       for (const f of arrs(v.f)) {
         const r = deps.read(f);
+        const right = (sign === null || r.sign === sign) && (count === null || r.count === count);
         if (sign) {
           signed.push({ f, sign });
           if (r.sign === sign) sRight++;
         }
         if (count !== null) (cN++, r.count === count && cRight++);
-        deps.learnHand(sign, count, f);
+        // Fix 4: a picture nearer to another sign's examples isn't learned; a hold that never passed its self-test
+        // learns only pictures that fit (or, with too few of your examples to tell, ones it reads right).
+        if (deps.fits) {
+          const fit = deps.fits(f, sign, count);
+          if (fit === false || (weak && fit !== true && !right)) {
+            held++;
+            continue;
+          }
+        }
+        deps.learnHand(sign, count, f, tag);
         learned.push(f);
       }
     } else if (v.k === "count2") {
@@ -74,12 +112,14 @@ export async function applyHands(input: ApplyInput, deps: CamDeps): Promise<Appl
         const [five, rest] = a >= b ? [fs[0], fs[1]] : [fs[1], fs[0]];
         cN++;
         if (a + b === n) cRight++;
-        deps.learnHand("palm", 5, five);
-        deps.learnHand(null, n - 5, rest);
+        deps.learnHand("palm", 5, five, tag);
+        deps.learnHand(null, n - 5, rest, tag);
       }
     } else if (v.k === "gesture") {
       gN++;
       if (v.fired === true) gHit++;
+      const path = nums(v.path);
+      if (path.length >= 10) paths.push({ id: String(v.id), path });
     }
   }
   const r = learned.length ? await deps.improve() : null;
@@ -87,7 +127,12 @@ export async function applyHands(input: ApplyInput, deps: CamDeps): Promise<Appl
   const sN = signed.length;
   if (sN) out.push(line("hands", "Hand signs", pct(sRight, sN), dec(r, "signs"), pct(signed.filter((x) => deps.read(x.f).sign === x.sign).length, sN)));
   if (cN) out.push(line("hands", "Finger counts", pct(cRight, cN), dec(r, "counts"), null));
-  if (gN) out.push({ section: "hands", label: "Waves and swipes seen", before: null, after: pct(gHit, gN), unit: "%", kept: true, note: gHit < gN ? "missed ones: try Gestures sensitivity higher on the Camera page" : undefined });
+  // Fix 2: your swipes and waves replayed at other distances, times and turns; the best is kept only if better.
+  const gl = paths.length && deps.gestureLearned && deps.setGestureLearned ? learnGestures(paths, deps.gestureLearned(), deps.gestureSens ?? (() => 0.3)) : null;
+  if (gl && deps.setGestureLearned && gl.changed) await deps.setGestureLearned(gl.learned);
+  if (gl && gl.n) out.push({ section: "hands", label: "Swipes and waves caught", before: pct(gl.before, gl.n), after: pct(gl.after, gl.n), unit: "%", kept: true, note: gl.changed ? `learned: ${describeLearned(gl.learned)}` : "the swipe and wave settings in use already read you best" });
+  else if (gN) out.push({ section: "hands", label: "Waves and swipes seen", before: null, after: pct(gHit, gN), unit: "%", kept: true, note: gHit < gN ? "missed ones: try Gestures sensitivity higher on the Camera page" : undefined });
+  if (held) out.push({ section: "hands", label: "Held back", before: null, after: held, unit: "", kept: true, note: "unclear pictures not learned (nearer to another sign, or from a hold that never passed)" });
   if (flagged.length) out.push({ section: input.section, label: "Needs more work", before: null, after: null, unit: "", kept: true, note: [...new Set(flagged)].join(", ") });
   for (const i of out) i.section = input.section;
   const metric = out.length ? (out.find((i) => i.label === "Hand signs")?.after ?? out[0].after) : null;
@@ -211,7 +256,8 @@ export async function applyHead(input: ApplyInput, deps: CamDeps): Promise<Apply
   const kept = best.sens !== cur;
   if (kept) await deps.setHeadSens(best.sens);
   const hitsAfter = samples.filter((x) => replayHead(x.seq, x.move, best.sens).hit).length;
-  return { improvements: [{ section: input.section, label: "Head moves caught", before: pct(hitsBefore, samples.length), after: pct(hitsAfter, samples.length), unit: "%", kept: true, note: kept ? `face and head sensitivity set to ${Math.round(best.sens * 100)}%` : undefined }], metric: pct(hitsAfter, samples.length) };
+  // Fix 6: this is the head-move sensitivity only; expressions keep their own.
+  return { improvements: [{ section: input.section, label: "Head moves caught", before: pct(hitsBefore, samples.length), after: pct(hitsAfter, samples.length), unit: "%", kept: true, note: kept ? `head-move sensitivity set to ${Math.round(best.sens * 100)}%` : undefined }], metric: pct(hitsAfter, samples.length) };
 }
 
 const LEAN = new Set(["leanIn", "leanBack", "slouch", "standUp"]);
@@ -219,16 +265,18 @@ const GAME_ONLY = new Set(["punch", "dodge", "freeze"]);
 
 export async function applyBody(input: ApplyInput, deps: CamDeps): Promise<ApplyResult> {
   let hit = 0, n = 0, fixes = 0;
+  const game: { move: string; pts: number[][] }[] = [];
   for (const v of vals(input.fresh)) {
     if (v.k !== "pose") continue;
     const move = typeof v.move === "string" ? v.move : null;
     const fired = (Array.isArray(v.fired) ? v.fired : []).filter((x): x is string => typeof x === "string" && x !== "back" && x !== "away");
     n++;
     const pts = arrs(v.pts);
-    if (move && pts.length) deps.learnBody(move, pts);
-    // Moves no detector reads yet (punch, dodge, freeze) are kept as examples for the games, not scored.
+    if (move && pts.length) deps.learnBody(move, pts.length > 12 ? spread(pts, 12) : pts);
+    // Fix 12: punch, dodge and freeze have no live detector; they are measured the way the games judge them below.
     if (move && GAME_ONLY.has(move)) {
       n--;
+      if (pts.length) game.push({ move, pts });
       continue;
     }
     if (move ? fired.includes(move) : !fired.some((m) => LEAN.has(m))) hit++;
@@ -239,9 +287,17 @@ export async function applyBody(input: ApplyInput, deps: CamDeps): Promise<Apply
       fixes++;
     }
   }
-  if (!n) return { improvements: [] };
+  const out: Improvement[] = [];
+  const bn = game.length && deps.bodyNow ? deps.bodyNow() : null;
+  const gb = bn ? measureBody(game, bn.now, bn.def) : null;
+  if (gb && gb.n) {
+    deps.setBodyTune?.(gb.tune);
+    out.push({ section: input.section, label: "Punch, dodge and freeze read", before: pct(gb.before, gb.n), after: pct(gb.after, gb.n), unit: "%", kept: true, note: gb.notes.length ? `your own ${gb.notes.join(", ")}` : undefined });
+  }
+  if (!n) return { improvements: out, metric: out[0]?.after ?? null };
   if (fixes) await deps.improve();
-  return { improvements: [{ section: input.section, label: "Body moves seen", before: null, after: pct(hit, n), unit: "%", kept: true, note: fixes ? `${fixes} false alarm${fixes > 1 ? "s" : ""} corrected` : undefined }], metric: pct(hit, n) };
+  out.unshift({ section: input.section, label: "Body moves seen", before: null, after: pct(hit, n), unit: "%", kept: true, note: fixes ? `${fixes} false alarm${fixes > 1 ? "s" : ""} corrected` : undefined });
+  return { improvements: out, metric: pct(hit, n) };
 }
 
 export async function applySetup(input: ApplyInput, deps: CamDeps): Promise<ApplyResult> {
@@ -254,6 +310,8 @@ export async function applySetup(input: ApplyInput, deps: CamDeps): Promise<Appl
 
 export async function applyGame(input: ApplyInput, deps: CamDeps): Promise<ApplyResult> {
   let right = 0, n = 0;
+  // Fix 13: the blind test's game rounds are never learned.
+  const learn = input.section !== "verify";
   for (const v of vals(input.fresh)) {
     if (v.k !== "game" || !Array.isArray(v.rounds)) continue;
     for (const r of v.rounds as V[]) {
@@ -262,11 +320,12 @@ export async function applyGame(input: ApplyInput, deps: CamDeps): Promise<Apply
       const ok = typeof r.want === "string" && r.want ? r.said === r.want : num(r.saidCount, -1) === num(r.count, -2);
       if (ok) right++;
       const f = arrs(r.f)[0];
-      if (f && typeof r.want === "string" && r.want) deps.learnHand(r.want, null, f);
+      // Fix 4: only a round read as the asked shape is learned (a misread one may show something else).
+      if (learn && ok && f && typeof r.want === "string" && r.want) deps.learnHand(r.want, null, f);
     }
   }
   if (!n) return { improvements: [] };
-  return { improvements: [{ section: input.section, label: "Game check read right", before: null, after: pct(right, n), unit: "%", kept: true }], metric: pct(right, n) };
+  return { improvements: [{ section: input.section, label: "Game check read right", before: null, after: pct(right, n), unit: "%", kept: true, note: learn ? undefined : "nothing here is learned" }], metric: pct(right, n) };
 }
 
 /** The blind test: true accuracy on things it never trained on, and what needs work. Nothing here is learned. */
@@ -297,14 +356,18 @@ export async function applyMixed(input: ApplyInput, deps: CamDeps): Promise<Appl
   const improvements: Improvement[] = [];
   let metric: number | null | undefined;
   let fingerprint: string | undefined;
+  let ran = false;
   for (const [part, f] of parts) {
     const fresh = pick(part, input.fresh);
     if (!Object.keys(fresh).length) continue;
+    ran = true;
     const r = await f({ ...input, fresh, all: pick(part, input.all) }, deps);
     improvements.push(...r.improvements.map((i) => ({ ...i, section: input.section })));
     if (metric === undefined || metric === null) metric = r.metric;
     fingerprint ??= r.fingerprint;
   }
+  // Fix 7: every chapter but the blind test remembers the camera and light it was calibrated with.
+  if (ran && fingerprint === undefined && input.section !== "verify") fingerprint = deps.fingerprint();
   return { improvements, metric: metric ?? null, fingerprint };
 }
 

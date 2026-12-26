@@ -14,9 +14,12 @@ export interface SceneIn {
   palm?: number | null;
   /** The face box (0..1 of the picture), when one is seen. */
   face?: { x: number; y: number; w: number; h: number } | null;
+  /** Calibration limits fix 8: the face (else hand) region's brightness, the rest of the picture's, and the share of
+   *  the rest that is very bright (a window or a lamp behind you). */
+  subject?: { luma: number; around: number; bright: number } | null;
 }
 
-export type Light = "dark" | "dim" | "ok" | "bright" | "flat";
+export type Light = "dark" | "dim" | "ok" | "bright" | "flat" | "backlit";
 export type Dist = "far" | "ok" | "close" | "unknown";
 export type Angle = "ok" | "low" | "high" | "side" | "unknown";
 
@@ -37,6 +40,7 @@ export const TIPS: Record<string, string> = {
   dark: "It's too dark: turn on a light in front of you.",
   dim: "A bit more light would help (a lamp in front of you, not behind).",
   bright: "Too bright behind you: close a blind or face the window.",
+  backlit: "Bright light behind you makes your face and hands dark: close the blind behind you or put a lamp in front of you.",
   flat: "The picture is washed out: try a light from the front or side.",
   far: "Move a bit closer to the camera.",
   close: "Move back a little so your whole hand fits.",
@@ -45,8 +49,11 @@ export const TIPS: Record<string, string> = {
   side: "Sit in the middle of the picture.",
 };
 
+/** Fix 8: a bright area behind you and your face or hand much darker than the rest of the picture. */
+export const isBacklit = (s: SceneIn["subject"]) => !!s && s.bright >= 0.12 && s.luma < s.around * 0.6 && s.luma < 110;
+
 export function sceneCheck(i: SceneIn, baseMinHand = 0.5): SceneOut {
-  const light: Light = i.luma < 45 ? "dark" : i.luma < 80 ? "dim" : i.luma > 215 ? "bright" : i.contrast < 22 ? "flat" : "ok";
+  const light: Light = i.luma < 45 ? "dark" : isBacklit(i.subject) ? "backlit" : i.luma < 80 ? "dim" : i.luma > 215 ? "bright" : i.contrast < 22 ? "flat" : "ok";
   let distance: Dist = "unknown";
   if (typeof i.palm === "number" && i.palm > 0) distance = i.palm < 0.07 ? "far" : i.palm > 0.38 ? "close" : "ok";
   else if (i.face) distance = i.face.h < 0.13 ? "far" : i.face.h > 0.6 ? "close" : "ok";
@@ -57,10 +64,29 @@ export function sceneCheck(i: SceneIn, baseMinHand = 0.5): SceneOut {
     angle = cy > 0.72 ? "high" : cy < 0.22 ? "low" : Math.abs(cx - 0.5) > 0.3 ? "side" : "ok";
   }
   const tips = [light, distance, angle].filter((k) => k in TIPS).map((k) => TIPS[k]);
-  const poor = light === "dark" || light === "dim" || distance === "far";
+  const poor = light === "dark" || light === "dim" || light === "backlit" || distance === "far";
   const minHand = Math.max(0.3, Math.round((baseMinHand - (light === "dark" ? 0.15 : poor ? 0.1 : 0)) * 100) / 100);
   const score = Math.max(0, 100 - (light === "ok" ? 0 : light === "dark" ? 45 : 25) - (distance === "ok" || distance === "unknown" ? 0 : 25) - (angle === "ok" || angle === "unknown" ? 0 : 15));
   return { light, distance, angle, tips, minHand, crop: poor ? "always" : "auto", score };
+}
+
+/** Fix 8: brightness inside a box (0..1 of the picture), around it, and the share of "around" that is very bright,
+ *  from RGBA pixels of a `w` × `h` picture. Null when the box covers no pixel. */
+export function regionLuma(px: ArrayLike<number>, w: number, h: number, box: Box): { luma: number; around: number; bright: number } | null {
+  const x0 = Math.max(0, Math.floor(box.x * w));
+  const x1 = Math.min(w, Math.ceil((box.x + box.w) * w));
+  const y0 = Math.max(0, Math.floor(box.y * h));
+  const y1 = Math.min(h, Math.ceil((box.y + box.h) * h));
+  let si = 0, ni = 0, so = 0, no = 0, hot = 0;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const v = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+      if (x >= x0 && x < x1 && y >= y0 && y < y1) (si += v), ni++;
+      else (so += v), no++, v >= 200 && hot++;
+    }
+  if (!ni || !no) return null;
+  return { luma: si / ni, around: so / no, bright: hot / no };
 }
 
 /** Mean and spread of brightness from RGBA pixels. */
@@ -112,8 +138,10 @@ export function cropBox(h: P3[], aspect: number, pad = 1.2): Box {
 export const fromCrop = (pts: P3[], b: Box): P3[] => pts.map((p) => ({ x: b.x + p.x * b.w, y: b.y + p.y * b.h, z: (p.z ?? 0) * b.w }));
 
 /** Should the zoomed re-check run this frame? Always in poor scenes; else when the hand is small or the reading
- *  unsure, and every `every`-th frame. */
-export function needsRecheck(o: { crop: "always" | "auto"; palm: number; conf: number; frame: number; every: number }): boolean {
+ *  unsure, and every `every`-th frame. Everyday gestures (calibration limits fix 3): only a small hand (under 12% of
+ *  the picture), on every 3rd frame. */
+export function needsRecheck(o: { crop: "always" | "auto"; palm: number; conf: number; frame: number; every: number; everyday?: boolean }): boolean {
+  if (o.everyday) return o.palm < 0.12 && o.frame % 3 === 0;
   if (o.crop === "always") return true;
   if (o.palm < 0.12 || o.conf < 0.6) return true;
   return o.every > 0 && o.frame % o.every === 0;
@@ -127,6 +155,13 @@ export function blendRecheck(orig: P3[], re: P3[] | null, aspect: number, w = 0.
   const d = Math.hypot((re[0].x - orig[0].x) * aspect, re[0].y - orig[0].y);
   if (d > palm * 0.6) return orig;
   return orig.map((p, i) => ({ x: p.x * (1 - w) + re[i].x * w, y: p.y * (1 - w) + re[i].y * w, z: (p.z ?? 0) * (1 - w) + (re[i].z ?? 0) * w }));
+}
+
+/** Fix 3: everyday gestures (outside games) get the zoomed re-check and the hand-sign model when the processor has
+ *  time: gestures on, voice not busy, the setting on, and a check taking less than the budget. */
+export function everydayExtras(o: { game: boolean; gestures: boolean; voiceBusy: boolean; on: boolean; tickMs: number; budgetMs: number; signModel: boolean }): { recheck: boolean; signModel: boolean } {
+  const ok = !o.game && o.gestures && o.on && !o.voiceBusy && o.tickMs < o.budgetMs;
+  return { recheck: ok, signModel: ok && o.signModel };
 }
 
 /** The processor for the hand model: the graphics card in hand games and calibration when it works here (unless
