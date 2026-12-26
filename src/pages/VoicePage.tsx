@@ -5,6 +5,7 @@
 // parts still being built elsewhere: components/voicepage/adapters.tsx. Voice Studio stays its own page.
 import { lazy, Suspense, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { LauncherSheet, LauncherTile } from "../components/launcher/Launcher";
+import { CalibrateButton } from "../components/calibrate/CalibrateButton";
 import { voiceController } from "../components/VoiceControl";
 import { answerOmnexMade, answerSuggestion, setOmnexOn } from "../components/voicepage/adapters";
 import { CommandsBody } from "../components/voicepage/CommandsSheet";
@@ -194,7 +195,7 @@ export function VoicePage(props: { controller?: PageController }) {
     <div className={`page vp-page ins-launch ${sheet ? "sheet-open" : ""}`}>
       <div className="ins-scroll" aria-hidden={!!sheet}>
         <div className="ins-col vp-col">
-          <VoiceHeader line={data.prefs ? headerLine(c) : "Loading voice control…"} listening={listeningLine(p, ui.wakePaused)} live={ui.phase === "wake" || ui.micOn} onMic={() => window.dispatchEvent(new Event(VOICE_LISTEN))} />
+          <VoiceHeader line={data.prefs ? headerLine(c) : "Loading voice control…"} listening={listeningLine(p, ui.wakePaused)} live={ui.phase === "wake" || ui.micOn} onMic={() => window.dispatchEvent(new Event(VOICE_LISTEN))} action={<CalibrateButton tool="voice" small />} />
           <div className="vp-box-wrap">
             <CommandBox value={q} onChange={setQ} onRun={run} inputRef={boxRef} />
             <BoxResults sections={sections} rows={matches} onSection={(s) => { setQ(""); open(s); }} onPick={(say) => { setQ(say); boxRef.current?.focus(); }} />

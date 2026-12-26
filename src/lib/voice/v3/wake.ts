@@ -35,6 +35,18 @@ export function wakeText(h: { text: string; alt?: string | null }, phrase: strin
   return anyWake(h.alt, phrase, sensitivity).matched ? h.alt : h.text;
 }
 
+// Calibration (src/lib/voice/calib): misheard forms of the wake phrase heard at least twice while calibrating
+// ("hey on necks"), per wake phrase. Only a whole match at the very start counts.
+let learned: Record<string, string[]> = {};
+export const setLearnedAlikes = (m: Record<string, string[]>) => void (learned = m && typeof m === "object" ? m : {});
+function learnedAlike(text: string, phrase: string): string {
+  const list = learned[normalize(phrase)];
+  if (!Array.isArray(list) || !list.length) return text;
+  const words = text.split(/\s+/).filter(Boolean);
+  for (let k = 1; k <= Math.min(6, words.length); k++) if (list.includes(normalize(words.slice(0, k).join(" ")))) return [phrase, ...words.slice(k)].join(" ");
+  return text;
+}
+
 let extra: string[] = [];
 /** Companion: its name is another wake phrase ("Hey Bot"), set while the companion is on. */
 export const setExtraWakes = (p: string[]) => void (extra = p);
@@ -50,7 +62,7 @@ export function anyWake(transcript: string, phrase: string, sensitivity = DEFAUL
 export function strictWake(transcript: string, phrase: string, sensitivity = DEFAULT_SENSITIVITY, lastSpoken = ""): WakeMatch {
   const none: WakeMatch = { matched: false, rest: "", score: 0 };
   const r = wakeRules(sensitivity);
-  const text = soundAlikes(cleanTranscript(transcript), phrase);
+  const text = learnedAlike(soundAlikes(cleanTranscript(transcript), phrase), phrase);
   const words = text.split(/\s+/).filter(Boolean);
   if (!words.length || words.length > r.maxWords) return none;
   if (lastSpoken && isEcho(text, lastSpoken)) return none;

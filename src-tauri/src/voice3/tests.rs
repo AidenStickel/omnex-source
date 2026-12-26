@@ -31,6 +31,24 @@ fn the_store_keeps_only_known_kinds_and_valid_json() {
 }
 
 #[test]
+fn each_profile_has_its_own_brain_test_history_and_scorecard() {
+    let d = tmp("profiles");
+    assert!(store_write(&d, "brain@sam", r#"{"v":1,"who":"sam"}"#).is_ok());
+    assert!(store_write(&d, "brain", r#"{"v":1}"#).is_ok());
+    assert_eq!(store_read(&d, "brain@sam").unwrap(), r#"{"v":1,"who":"sam"}"#);
+    assert_eq!(store_read(&d, "brain").unwrap(), r#"{"v":1}"#);
+    assert!(store_write(&d, "voicetest@sam", "{}").is_ok());
+    assert!(store_write(&d, "scorecard@jo-2", "[]").is_ok());
+    // Only the per-person kinds, and only plain profile ids (no paths, no capitals, not too long).
+    assert!(store_write(&d, "meanings@sam", "{}").is_err());
+    assert!(store_write(&d, "brain@../x", "{}").is_err());
+    assert!(store_write(&d, "brain@Sam", "{}").is_err());
+    assert!(store_write(&d, "brain@", "{}").is_err());
+    assert!(store_write(&d, &format!("brain@{}", "a".repeat(25)), "{}").is_err());
+    assert!(store_write(&d, "brain@sam@x", "{}").is_err());
+}
+
+#[test]
 fn record_my_voice_keeps_clips_and_a_test_manifest() {
     let d = tmp("data");
     std::fs::create_dir_all(d.join("clips")).unwrap();
