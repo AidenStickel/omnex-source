@@ -15,6 +15,7 @@ import { useCameraPlus } from "../components/camera/usePlus";
 import { useCameraSettings, useCameraState } from "../components/camera/useCamera";
 import "../camera.css";
 import { CAMERA_SETTINGS_EVENT } from "../lib/camera/settings";
+import { CalibrateButton } from "../components/calibrate/CalibrateButton";
 
 const TABS = [
   ["ask", "Show & ask"],
@@ -109,6 +110,7 @@ export function CameraPage() {
           <h1>Camera</h1>
           <p className="cam-sub">Your webcam for the companion: it sees you, answers what you show it, scans, records and calls. Everything runs on this PC.</p>
         </div>
+        <CalibrateButton tool="camera" />
         <button className="btn btn-danger" onClick={forceOff} title="Stops the camera and all tracking (presence, gestures, recording, calls) right now. It stays off, even after a restart, until you press “Turn camera on”.">
           ⏻ Force camera off
         </button>
