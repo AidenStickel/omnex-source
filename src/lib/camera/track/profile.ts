@@ -10,10 +10,10 @@ import type { KnnParams } from "./knn.ts";
 
 export const PROFILE_KEY = "omnex.camera.tracking.v1";
 
-/** Where an example came from: calibration, a confirmed game answer, a sign that clearly worked, the AI helper, or
- *  your correction. */
-export type Src = "cal" | "game" | "sign" | "ai" | "fix";
-const SRCS: Src[] = ["cal", "game", "sign", "ai", "fix"];
+/** Where an example came from: calibration, a confirmed game answer, a sign that clearly worked, the AI helper, your
+ *  correction, agreement between the readers (4b "auto"), or your answer to "Was that a 3?" (4b "ask"). */
+export type Src = "cal" | "game" | "sign" | "ai" | "fix" | "auto" | "ask";
+const SRCS: Src[] = ["cal", "game", "sign", "ai", "fix", "auto", "ask"];
 
 export interface HandEx {
   l: string;

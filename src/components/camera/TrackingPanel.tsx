@@ -9,6 +9,8 @@ import { KEEP_LABEL, RETUNE_LABEL, type Keep, type Retune } from "../../lib/came
 import { PART_LABEL, PARTS, type Part, type TrackProfile } from "../../lib/camera/track/profile";
 import { Check, errText, Panel, Row, Seg } from "./CamParts";
 import { useTrack } from "./useTrack";
+import { ImprovePanel } from "./ImprovePanel";
+import { SetupsPanel } from "./SetupsPanel";
 
 const learnMod = () => import("../../lib/camera/track/learn");
 const pct = (v: number) => (v < 0 ? "–" : `${Math.round(v * 100)}%`);
@@ -82,10 +84,11 @@ export function TrackingPanel() {
   const importIt = async (f: File | undefined) => {
     if (!f) return;
     const { importProfile } = await import("../../lib/camera/track/profile");
-    const r = importProfile(await f.text());
+    const text = await f.text();
+    const r = importProfile(text);
     if (!r.ok) return setMsg(r.error);
     if (!(await askYes("Replace what the tracker learned with this file?"))) return;
-    (await learnMod()).useImported(r.profile);
+    (await learnMod()).useImported(r.profile, (JSON.parse(text) as { smart?: unknown }).smart);
     setMsg(`Imported: ${r.profile.signs.length} sign, ${r.profile.counts.length} count and ${r.profile.strokes.length} drawing examples.`);
   };
 
@@ -118,7 +121,7 @@ export function TrackingPanel() {
         <Check on={t.signModel} label="Use the hand-sign model in hand games (8.4 MB download, once)" onChange={(v) => set("signModel", v)} />
         <Check on={t.debug} label="Live debug overlay on the preview (skeleton, fingertip trail, sign and score)" onChange={(v) => set("debug", v)} />
         <div className="cam-row">
-          <button className="btn btn-primary" onClick={() => void calibrate()}>Teach me your hand (calibrate)</button>
+          <button className="btn btn-primary" onClick={() => void calibrate()}>Hands quick start (calibrate)</button>
           <span className="cam-muted">{p?.calibrated ? `Calibrated ${day(p.calibrated)}` : p?.calibSkipped ? "Skipped" : "Not yet: it runs the first time you play a hand game"}</span>
         </div>
       </Panel>
@@ -157,6 +160,8 @@ export function TrackingPanel() {
         </div>
         {msg && <p className="cam-muted" role="status">{msg}</p>}
       </Panel>
+      <SetupsPanel />
+      <ImprovePanel />
       <Panel title="Tracking health" right={h.checks ? `${h.checks} checks a second` : "idle"}>
         <Row label="Reading confidence" sub="How sure the hand reader is, on average">
           <span className="trk-meter" aria-label={`Confidence ${pct(h.conf)}`}><i style={{ width: `${Math.round(h.conf * 100)}%` }} /></span>

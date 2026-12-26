@@ -130,6 +130,7 @@ export default function SetupWizard({ onClose }: { onClose: () => void }) {
         <p>Your home AI is ready. Three extras, if you want them:</p>
         <div className="grid">{EXTRAS.map(x => <div className="card" key={x.id}><h3>{x.title}</h3><p className="small">{x.about}</p><button className="btn btn-sm" onClick={() => open(x.page)}>Open {x.title}</button></div>)}</div>
         <p className="small row" style={{ gap: 8 }}>Using voice control? Teach Omnex your voice, step by step: <CalibrateButton tool="voice" small /></p>
+        <p className="small row" style={{ gap: 8 }}>Have a webcam? Teach CRT Bot your hands, face and moves: <CalibrateButton tool="camera" small /></p>
       </section>}
 
       {error && <div className="alert alert-error" role="alert">{error}{advice && <><br />{advice}</>}</div>}

@@ -71,3 +71,7 @@
 .cam-codes { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; }
 .trk-meter { display: inline-block; width: 120px; height: 8px; border-radius: 4px; background: var(--border, rgba(127, 127, 127, 0.25)); overflow: hidden; vertical-align: middle; margin-right: 8px; }
 .trk-meter i { display: block; height: 100%; background: var(--accent, #4fc3f7); }
+/* Part 4b: the self-improve dashboard's day bars. */
+.trk-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 22px; width: 120px; margin-right: 8px; vertical-align: middle; }
+.trk-bars i { flex: 1; min-width: 3px; background: var(--accent, #4fc3f7); border-radius: 2px 2px 0 0; opacity: 0.85; }
+.trk-h { margin: 12px 0 2px; font-size: 12.5px; color: var(--text-muted); font-weight: 700; }

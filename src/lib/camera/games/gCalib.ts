@@ -120,7 +120,7 @@ export function calibGame(ctx: GameCtx): Game {
   return {
     needs: { hands: true },
     start() {
-      ctx.card({ big: "Teach me your hand", line: "About 30 seconds: a few signs, then a few shapes. Press × to skip." });
+      ctx.card({ big: "Hands quick start", line: "About 30 seconds: a few signs, then a few shapes. Press × to skip." });
       ctx.say("Let me learn your hand! Show me a few signs, then draw a few shapes. It takes about 30 seconds.", true);
       waitUntil = performance.now() + 3000;
     },

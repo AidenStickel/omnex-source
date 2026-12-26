@@ -91,6 +91,7 @@ function Seeing(props: { s: CompanionSettings; set: SetFn }) {
       <Row label="Screen vision"><Sel label="Screen vision" value={props.s.vision} onChange={(v) => props.set("vision", v)} options={VISION} /></Row>
       <Row label="Camera"><Sel label="Camera sees you" value={cam.s.when.presence as string} onChange={(v) => void cam.set("when.presence", v as never)} options={when} /></Row>
       <Row label="Gestures"><Sel label="Gestures" value={cam.s.when.gestures as string} onChange={(v) => void cam.set("when.gestures", v as never)} options={when} /></Row>
+      <Row label="Calibrate" sub="Hands, face, moves; stop any time"><CalibrateButton tool="camera" small /></Row>
     </>
   );
 }

@@ -167,7 +167,7 @@ export async function startGame(full: string, noCalib = false): Promise<string> 
   const voice = flags.includes("voice");
   const arg = flags.filter((f) => f !== "voice").join(":") || undefined;
   const calib = id === "calibrate";
-  const g = calib ? { id: "calibrate" as const, name: "Teach me your hand", two: false } : GAMES.find((x) => x.id === id);
+  const g = calib ? { id: "calibrate" as const, name: "Hands quick start", two: false } : GAMES.find((x) => x.id === id);
   if (!g) return gl("game.line.unknown");
   const learn = await import("../track/learn");
   // The first hand game: "Teach me your hand" first, then the game.
@@ -265,6 +265,7 @@ export async function startGame(full: string, noCalib = false): Promise<string> 
   if (voice) ctx.say(gl("game.p5.voiceHello", { game: gameName(g.id).toLowerCase() }), true);
   else if (memo) ctx.say(memo);
   if (view === "him") show("him", null);
+  if (camOn) learn.setGameContext(calib ? "calibration" : g.id);
   game.start();
   return "";
 }

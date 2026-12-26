@@ -7,6 +7,7 @@ import { addActions, type Step } from "./commands.ts";
 import { addCatalog, CATALOG, type CatalogEntry } from "./catalog.ts";
 import { gameVoice } from "../camera/gameFlags.ts";
 import { correctionOf } from "../camera/track/corrections.ts";
+import { answerOf, askFlag } from "../camera/track/active.ts";
 import { GAME_ANSWER, GAME_PHRASES } from "./gameCommands.ts";
 
 type Slots = Record<string, string>;
@@ -35,7 +36,11 @@ export const CAMERA_GAMES: CatalogEntry[] = [
   E("save the air drawing", "save the drawing", ["save [the|my] (drawing|doodle|picture)"], () => st("game", "save")),
   E("guess the air drawing", "what did i draw", ["what did i draw", "show [the] (ai|computer) my (drawing|doodle)", "guess my (drawing|doodle)"], () => st("game", "guess")),
   // Part 4: calibration, the doodle's tools by voice, and corrections the auto-improver learns from.
-  E("teach the camera my hand", "teach me your hand", [N + "(teach|learn) (me|my) (your|my) (hand|hands)", N + "calibrate [my] (hand|hands|camera|tracking)", N + "learn my (hand|hands)"], () => G("calibrate")),
+  E("teach the camera my hand", "teach me your hand", [N + "(teach|learn) (me|my) (your|my) (hand|hands)", N + "learn my (hand|hands)"], () => G("calibrate")),
+  // The camera calibration window (step by step, stop any time): everything, or one section.
+  E("calibrate the camera", "open camera calibration", [N + "calibrate [my|the] (webcam|tracking)", N + "(start|open) [the] camera calibration"], () => st("calibrate")),
+  E("calibrate my hands", "calibrate my hands", [N + "calibrate [my] (hand|hands|gestures|signs)"], () => st("calibrate", "hands")),
+  E("calibrate my face", "calibrate my expressions", [N + "calibrate [my] (face|expressions|emotions)"], () => st("calibrate", "face")),
   E("undo in the air doodle", "undo the drawing", ["undo [the|that|my] (drawing|stroke|line|doodle)"], () => st("game", "undo")),
   E("clear the air doodle", "clear the drawing", ["(clear|erase|wipe) [the|my] (drawing|doodle|canvas)"], () => st("game", "clear")),
   E("doodle color", "change the color", ["(change|next|switch) [the] (color|colour)", "(another|different) (color|colour)"], () => st("game", "color")),
@@ -47,6 +52,9 @@ export const CAMERA_GAMES: CatalogEntry[] = [
     const c = sl.said ? correctionOf(sl.said) : null;
     return c ? st("learn", `${c.kind}:${c.label}:${c.yes ? 1 : 0}`) : null;
   }),
+  // Part 4b: the answer to "Was that a 3?" (only while that question waits), and the self-improve pass by voice.
+  E("answer the camera's question", "no it was four", ["{said}"], (sl) => (askFlag.pending && sl.said && answerOf(sl.said, askFlag.pending) ? st("learn", `ask:${sl.said}`) : null)),
+  E("improve tracking now", "improve the tracking", [N + "improve [the|my] [camera|hand] tracking [now]", N + "make [the|my] tracking (smarter|better)"], () => st("learn", "improve")),
   E("game scores", "show my game scores", ["(show|open) [my] [camera] (game scores|scoreboard|trophies)", "my (game scores|trophies)", "camera games"], () => st("game", "scores")),
   // While a game waits for a spoken answer (charades: "is it happy?", "yes"), anything said goes to the game.
   E("answer a camera game", "is it happy", [N + "(is it|are you|you look|youre|you are|its|thats|you were) {guess}", "{guess}"], (sl) => (gameVoice.guessing && !gameVoice.full && sl.guess ? st("game", `say:${sl.guess}`) : null)),
