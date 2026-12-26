@@ -3,8 +3,11 @@
 // examples from the sources the settings allow (confirmed game answers and corrections, calibration, everyday signs
 // that clearly worked, expression and pose corrections), retunes after each game and / or nightly when the PC is idle
 // (the setting), and keeps the numbers the Tracking health panel shows. All local and deterministic: no AI tokens.
+// Part 4b: retuning is now the safe self-improve pass (improveRun.ts, in a worker): a candidate is scored on held-out
+// examples and kept only if better; every confirmed answer is first a live check of the reader (with automatic
+// rollback, smart.ts); the learned data is kept per person ("it's Sam").
 import { tune } from "../../companion/tune";
-import { Brain, DEFAULT_BRAIN, setBrain, type BrainParams } from "./brain";
+import { Brain, currentBrain, DEFAULT_BRAIN, setBrain, type BrainParams } from "./brain";
 import { DEFAULT_KNN } from "./knn";
 import { type PenParams } from "./penGate";
 import { DEFAULT_EURO } from "./euro";
@@ -14,6 +17,9 @@ import { modesOf, setRecognizer, setUserClouds } from "../games/airDraw";
 import { addFace, addHand, addPose, addStroke, decodeProfile, encodeProfile, PROFILE_KEY, resetPart, type Part, type Src, type TrackProfile } from "./profile";
 import { DEFAULT_TRACK_SETTINGS, nightlyDue, retuneAllowed, type TrackSettings } from "./trackSettings";
 import type { RetuneReport } from "./retune";
+import type { Decision, Version } from "./improve";
+import type { RunResult } from "./improveRun";
+import { addVersion, exportSmart, importSmart, liveSmart, noteLearnedNow, noteLiveCheck, personKey, resetSmart, setSmartPerson, smartInto } from "./smart";
 
 let ts: TrackSettings = DEFAULT_TRACK_SETTINGS;
 let prof: TrackProfile | null = null;
@@ -37,7 +43,7 @@ export function setTrackSettings(t: TrackSettings) {
 export function profile(): TrackProfile {
   if (!prof) {
     try {
-      prof = decodeProfile(localStorage.getItem(PROFILE_KEY));
+      prof = decodeProfile(localStorage.getItem(personKey(PROFILE_KEY)));
     } catch {
       prof = decodeProfile(null);
     }
@@ -49,10 +55,18 @@ export function profile(): TrackProfile {
 function save(p: TrackProfile) {
   prof = p;
   try {
-    localStorage.setItem(PROFILE_KEY, encodeProfile(p));
+    localStorage.setItem(personKey(PROFILE_KEY), encodeProfile(p));
   } catch {
     // private mode or full: it lives for this session
   }
+  changed();
+}
+
+/** Switches whose hand the tracker reads ("it's Sam"): their own learned profile and networks (Part 4b profiles). */
+export function setPerson(id: string) {
+  setSmartPerson(id);
+  prof = null;
+  profile();
   changed();
 }
 
@@ -85,22 +99,45 @@ export const poseStrictness = (): Record<string, number> => (useTuned() && prof 
 export function applyProfile() {
   const p = prof;
   if (!p) return;
-  setBrain(new Brain({ signs: p.signs.filter((e) => e.l !== "other"), counts: p.counts }, brainParams()));
-  setUserClouds(p.strokes.map((s) => ({ cloud: cloudFromFlat(s.l, s.p, true, s.c), modes: modesOf(s.l) })));
+  const b = new Brain({ signs: p.signs.filter((e) => e.l !== "other"), counts: p.counts }, brainParams());
+  smartInto(b);
+  setBrain(b);
+  setUserClouds([...p.strokes, ...liveSmart().strokeAug].map((s) => ({ cloud: cloudFromFlat(s.l, s.p, true, s.c), modes: modesOf(s.l) })));
   setRecognizer({ scale: tune("track.draw.scale"), cornerK: tune("track.draw.cornerW") });
 }
 
 /** May the auto-improver learn from this source (the "learns from" settings)? */
-const allowedFrom = (s: Src) => ts.learn && (s === "cal" ? ts.fromCalib : s === "game" || s === "fix" ? ts.fromGames : ts.fromSigns);
+const allowedFrom = (s: Src) => ts.learn && (s === "cal" ? ts.fromCalib : s === "game" || s === "fix" || s === "ask" ? ts.fromGames : ts.fromSigns);
+
+/** Which game (or "calibration", "everyday") live checks count for on the dashboard. */
+let context = "everyday";
+export const setGameContext = (id: string | null) => void (context = id || "everyday");
+
+/** Part 4b: a confirmed answer is first a live check of what the reader said; a change that made things worse is
+ *  rolled back on its own. */
+function liveCheck(sign: string | null, count: number | null, f: number[], s: Src) {
+  if (s !== "game" && s !== "fix" && s !== "cal" && s !== "ask") return;
+  const r = currentBrain().readFeatures(f);
+  const right = sign ? r.sign === sign : r.count === count;
+  const keys = [`game:${context}`, sign ? `sign:${sign}` : `count:${count}`];
+  if (noteLiveCheck(right, keys)) {
+    applyProfile();
+    window.dispatchEvent(new CustomEvent(ROLLBACK_EVENT));
+    void import("../botKit").then((b) => b.botLine("Tracking got worse after my last change, so I went back to the earlier version.", "bubble"));
+  }
+}
+export const ROLLBACK_EVENT = "omnex:tracking-rollback";
 
 /** A hand shape with its sign (and its count, when it shows one clearly). */
 export function learnHand(sign: string | null, count: number | null, f: number[], s: Src) {
   if (!allowedFrom(s)) return;
+  liveCheck(sign, count, f, s);
   let p = profile();
   const t = Date.now();
   if (sign) p = addHand(p, "signs", sign, f, s, t);
   if (count !== null && count >= 0 && count <= 5) p = addHand(p, "counts", String(count), f, s, t);
   save(p);
+  noteLearnedNow();
 }
 
 /** A drawing that was confirmed (or corrected) as `label`. */
@@ -110,6 +147,7 @@ export function learnStroke(label: string, strokes: Pt[][], raw: { x: number; y:
   const c = makeCloud(label, strokes, true);
   const flatRaw = raw?.map((st) => st.flatMap((q) => [q.x, q.y, q.t])) ?? undefined;
   save(addStroke(profile(), label, flatOf(c), c.corners, s, Date.now(), flatRaw));
+  noteLearnedNow();
   applyProfile();
 }
 
@@ -125,6 +163,12 @@ export function learnFace(expr: string, yes: boolean): boolean {
   if (typeof v !== "number") return false;
   save(addFace(profile(), expr, yes, v, lastFace.need(expr), Date.now()));
   return true;
+}
+/** Calibration: an expression shown on purpose (yes) or one that came on while you showed another (no), with the
+ *  score it had and the bar it needed. */
+export function learnFaceValue(expr: string, yes: boolean, v: number, need: number) {
+  if (!ts.learn || !ts.fromCalib) return;
+  save(addFace(profile(), expr, yes, v, need, Date.now()));
 }
 export function learnPose(move: string, yes: boolean): boolean {
   if (!ts.learn || !ts.fromFace) return false;
@@ -144,20 +188,69 @@ let lastReport: RetuneReport | null = null;
 export const lastRetuneReport = () => lastReport;
 let tuning = false;
 
-/** Retunes now from everything saved (deterministic; a moment of work, off the game loop). */
-export async function retuneNow(): Promise<RetuneReport | null> {
+export interface ImproveReport {
+  at: number;
+  why: Version["why"];
+  decisions: Decision[];
+  sizes: RunResult["sizes"];
+  version: number;
+}
+let lastImprove: ImproveReport | null = null;
+export const lastImproveReport = () => lastImprove;
+
+/** One pass in a worker (so games stay smooth); in the window when workers aren't there. */
+async function runPass(input: Parameters<typeof import("./improveRun").improvePass>): Promise<RunResult> {
+  if (typeof Worker !== "undefined") {
+    try {
+      return await new Promise<RunResult>((ok, fail) => {
+        const w = new Worker(new URL("./improveWorker.ts", import.meta.url), { type: "module" });
+        const done = () => w.terminate();
+        w.onmessage = (e: MessageEvent<{ ok: boolean; r?: RunResult; error?: string }>) => (done(), e.data.ok && e.data.r ? ok(e.data.r) : fail(new Error(e.data.error || "improve failed")));
+        w.onerror = (e) => (done(), fail(new Error(e.message || "worker failed")));
+        w.postMessage(input);
+      });
+    } catch {
+      // fall through to the window
+    }
+  }
+  const { improvePass } = await import("./improveRun");
+  return improvePass(...input);
+}
+
+/** Part 4b: the safe self-improve pass now ("Improve tracking now", after a game, nightly, a calibration). */
+export async function improveNow(why: Version["why"] = "improve"): Promise<ImproveReport | null> {
   if (tuning) return null;
   tuning = true;
   try {
-    const { retune } = await import("./retune");
-    const r = retune(profile(), Date.now(), { minCutoff: ts.minCutoff, beta: ts.beta });
-    save(r.profile);
-    lastReport = r.report;
+    const now = Date.now();
+    const p = profile();
+    const r = await runPass([p, liveSmart(), { now, mode: ts.pen, tunedNow: p.tuned, euroNow: { minCutoff: ts.minCutoff, beta: ts.beta }, why }]);
+    addVersion(r.version);
+    const d = (part: string): [number, number] => {
+      const x = r.decisions.find((q) => q.part === part);
+      return x ? [x.before, x.kept ? x.after : x.before] : [-1, -1];
+    };
+    const cur = profile();
+    save({ ...cur, tuned: r.version.tuned ?? cur.tuned, lastRetune: now, newSince: 0, history: [...cur.history, { t: now, signs: d("signs"), counts: d("counts"), strokes: d("strokes") }].slice(-60) });
     applyProfile();
-    return r.report;
+    lastImprove = { at: now, why, decisions: r.decisions, sizes: r.sizes, version: r.version.id };
+    return lastImprove;
   } finally {
     tuning = false;
   }
+}
+
+/** Retunes now (the safe self-improve pass), reported the Part 4 way. */
+export async function retuneNow(): Promise<RetuneReport | null> {
+  const r = await improveNow();
+  if (!r) return null;
+  const pair = (part: string) => {
+    const x = r.decisions.find((q) => q.part === part);
+    return { before: x?.before ?? -1, after: x ? (x.kept ? x.after : x.before) : -1 };
+  };
+  const p = profile();
+  lastReport = { signs: { ...pair("signs"), n: p.signs.length }, counts: { ...pair("counts"), n: p.counts.length }, strokes: { ...pair("strokes"), n: p.strokes.length, dropped: 0 }, euro: p.tuned.euro, pen: { onHi: p.tuned.pen.onHi }, face: p.tuned.faceOff };
+  return lastReport;
 }
 
 const idle = (f: () => void) => {
@@ -168,7 +261,8 @@ const idle = (f: () => void) => {
 
 /** A game just ended: retune if the setting says "after each game" and there is something new. */
 export function afterGame() {
-  if (retuneAllowed(ts, "game") && profile().newSince > 0) idle(() => void retuneNow().catch(() => {}));
+  setGameContext(null);
+  if (retuneAllowed(ts, "game") && profile().newSince > 0) idle(() => void improveNow().catch(() => {}));
   void import("./aiHelp").then((m) => m.labelPending()).catch(() => {});
 }
 
@@ -184,7 +278,7 @@ export function startNightly() {
     const p = profile();
     if (!retuneAllowed(ts, "nightly")) return;
     if (!nightlyDue(Date.now(), p.lastRetune, lastInput, p.newSince, new Date().getHours(), tune("track.nightly.idleMin"))) return;
-    void retuneNow().then(() => import("./aiHelp")).then((m) => m.labelPending()).catch(() => {});
+    void improveNow().then(() => import("./aiHelp")).then((m) => m.labelPending()).catch(() => {});
   }, 15 * 60_000);
 }
 
@@ -208,11 +302,15 @@ export const healthNow = () => ({ ...health });
 // ---------- reset, export, import ----------
 export function resetLearned(part: Part | "all") {
   save(resetPart(profile(), part));
+  if (part === "all") resetSmart("all");
   applyProfile();
 }
-export const exportText = () => encodeProfile(profile());
-/** Replaces what it learned with an imported profile (already checked by importProfile). */
-export function useImported(p: TrackProfile) {
+/** The learned profile plus (Part 4b) the version history and dashboard numbers. */
+export const exportText = () => JSON.stringify({ ...(JSON.parse(encodeProfile(profile())) as object), smart: exportSmart() });
+/** Replaces what it learned with an imported profile (already checked by importProfile), and its networks if the
+ *  file has them. */
+export function useImported(p: TrackProfile, smart?: unknown) {
   save(p);
+  if (smart) importSmart(smart);
   applyProfile();
 }

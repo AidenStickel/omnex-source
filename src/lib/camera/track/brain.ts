@@ -1,11 +1,20 @@
 // Camera Part 4: reads one hand: its sign and its finger count, from the hand-shape numbers (handFeat.ts) by
 // nearest match (knn.ts) over the built-in examples (seeds.ts) plus your own, and, when the hand-sign model runs,
-// its answer mixed in. The auto-improver swaps in a new brain after it learns (setBrain). Pure:
-// tests/ui/cameraKnn.test.mjs.
+// its answer mixed in. The auto-improver swaps in a new brain after it learns (setBrain). Part 4b: your own small
+// network (mlp.ts) runs next to the nearest match where the picker (picker.ts) found it reads better. Pure:
+// tests/ui/cameraKnn.test.mjs, tests/ui/cameraSmart.test.mjs.
 import { features } from "./handFeat.ts";
 import { DEFAULT_KNN, Knn, type Ex, type KnnParams } from "./knn.ts";
 import { countSeeds, signSeeds } from "./seeds.ts";
+import { predictMlp, type Mlp } from "./mlp.ts";
+import { combine, type Pick } from "./picker.ts";
 import type { P3 } from "./euro.ts";
+
+/** Part 4b: your network for a part and who owns which class. */
+export interface SmartPart {
+  mlp: Mlp;
+  pick: Pick;
+}
 
 export interface HandRead {
   sign: string;
@@ -15,6 +24,8 @@ export interface HandRead {
   count: number;
   countConf: number;
   f: number[];
+  /** Part 4b: what each reader said alone (agreement auto-labels need them). */
+  alt?: { knn: string; net: string | null };
 }
 
 export interface BrainParams {
@@ -37,6 +48,8 @@ export class Brain {
   count: Knn;
   /** Your own examples in it (signs, counts). */
   mine: { signs: number; counts: number };
+  /** Part 4b: your networks (none until the self-improve loop keeps one). */
+  smart: { signs: SmartPart | null; counts: SmartPart | null } = { signs: null, counts: null };
 
   constructor(user: { signs: Ex[]; counts: Ex[] } = { signs: [], counts: [] }, p: BrainParams = DEFAULT_BRAIN) {
     this.p = p;
@@ -49,8 +62,11 @@ export class Brain {
 
   /** One hand's sign and count from its shape numbers (and the model's answer, if any). */
   readFeatures(f: number[], gesture?: { name: string; score: number } | null): HandRead {
-    const s = this.sign.classify(f);
-    const c = this.count.classify(f);
+    const k = this.sign.classify(f);
+    const ns = this.smart.signs ? predictMlp(this.smart.signs.mlp, f) : null;
+    const s = this.smart.signs && ns ? combine(k, ns, this.smart.signs.pick) : k;
+    const kc = this.count.classify(f);
+    const c = this.smart.counts ? combine(kc, predictMlp(this.smart.counts.mlp, f), this.smart.counts.pick) : kc;
     let sign = s.label;
     let conf = s.conf;
     let margin = s.margin;
@@ -72,7 +88,7 @@ export class Brain {
         countConf = g.score * gw;
       }
     }
-    return { sign, conf, margin, count, countConf, f };
+    return { sign, conf, margin, count, countConf, f, alt: { knn: k.label, net: ns?.label ?? null } };
   }
 
   read(h: P3[], world?: P3[] | null, gesture?: { name: string; score: number } | null, aspect?: number): HandRead {

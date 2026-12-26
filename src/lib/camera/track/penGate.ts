@@ -26,6 +26,12 @@ export function penScore(f: number[], mode: PenMode): number {
   return u[0] - Math.max(u[1], u[2]);
 }
 
+/** Part 4b: your pen network (probability of pen down from the shape numbers), when the self-improve loop found it
+ *  better than the threshold rule on your held-out examples. Down above 0.6, up below 0.4. */
+let penNet: { mode: PenMode; prob: (f: number[]) => number } | null = null;
+export const setPenNet = (n: typeof penNet) => void (penNet = n);
+export const penNetOn = (mode: PenMode) => !!penNet && penNet.mode === mode;
+
 export class PenGate {
   p: PenParams;
   mode: PenMode;
@@ -46,7 +52,10 @@ export class PenGate {
   update(f: number[] | null, now: number): boolean {
     let want: boolean;
     if (!f) want = false;
-    else {
+    else if (penNet && penNet.mode === this.mode) {
+      const pr = penNet.prob(f);
+      want = this.down ? pr > 0.4 : pr >= 0.6;
+    } else {
       const s = penScore(f, this.mode);
       if (this.mode === "pinch") want = this.down ? s < this.p.pinchOff : s <= this.p.pinchOn;
       else want = this.down ? s > this.p.offLo : s >= this.p.onHi;

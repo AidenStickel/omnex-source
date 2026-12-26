@@ -71,9 +71,21 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       const why = await h.startGame(arg);
       return why ? { say: why } : { say: "", quiet: true };
     }
+    case "calibrate": {
+      // The camera calibration window (Calibrate camera), optionally one section.
+      const { openCalibration } = await import("../calibrate/events");
+      openCalibration("camera", arg ? [arg] : undefined);
+      return { say: arg ? "Let's calibrate that. CRT Bot will show you each step." : "Let's calibrate your camera. CRT Bot will show you each step; stop any time." };
+    }
     case "learn": {
       // Part 4: "no, I'm not sad" (kind:label:yes) teaches the auto-improver.
       const [kind, label, yes] = arg.split(":");
+      // Part 4b: "yes" / "no, it was 4" to "Was that a 3?", and "improve the tracking".
+      if (kind === "ask") return { say: (await import("./track/seeing")).answerAsk(arg.slice(4)) || "Okay!" };
+      if (kind === "improve") {
+        const r = await (await import("./track/learn")).improveNow();
+        return { say: r ? `Done. ${r.decisions.filter((d) => d.kept).length ? "I kept what got better." : "Nothing beat what I have now, so I kept it."}` : "I'm already working on it." };
+      }
       const l = await import("./track/learn");
       const ok = kind === "face" ? l.learnFace(label, yes === "1") : l.learnPose(label, yes === "1");
       return { say: ok ? (yes === "1" ? "Got it, thanks!" : "Got it, my mistake. I'll read that better.") : "Okay!" };

@@ -7,7 +7,9 @@
 // Part 4: hands go through the hand tracker (track/handTrack.ts: One-Euro smoothing, stable identity, short gaps
 // filled in); hand games and drawing run at the tracking speed setting (auto up to 30 checks a second, at most 10
 // while you talk and voice comes first) and may use MediaPipe's hand-sign model; the auto-improver (track/learn.ts)
-// gets the readings, the hard cases and the health numbers.
+// gets the readings, the hard cases and the health numbers. Part 4b (track/seeing.ts): the hand model on the graphics
+// card in hand games, a zoomed re-check of each hand, the scene check (light, distance, angle) with tips, agreement
+// auto-labels and "Was that a 3?" questions.
 import { emit } from "@tauri-apps/api/event";
 import { api } from "../api";
 import { CAMERA_SEE_EVENT } from "./events";
@@ -29,6 +31,7 @@ import type { Scores, Expr } from "./face";
 import type { Head } from "./headMoves";
 import type { Sign } from "./signs";
 import type { PoseP } from "./pose";
+import type { SceneOut } from "./track/scene";
 
 export interface Live {
   faces: Face[];
@@ -67,6 +70,8 @@ export interface Live {
   /** Checks actually done in the last second, and which hand model ran. */
   fps: number;
   handModel: "" | "hands" | "gestures";
+  /** Part 4b: light, distance and angle with tips (checked every few seconds while hands are tracked). */
+  scene: SceneOut | null;
 }
 
 /** What a camera game needs from the loop. */
@@ -87,7 +92,7 @@ let worker: Worker | null = null;
 let interval: number | null = null;
 let busy = false;
 let rate = 0;
-const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0, sign: null, signConf: 0, signSince: -1, trail: [], fps: 0, handModel: "" };
+const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0, sign: null, signConf: 0, signSince: -1, trail: [], fps: 0, handModel: "", scene: null };
 const tracker = new HandTracker();
 /** How long a check takes (ms, smoothed): auto speed follows it. */
 let tickMs = 0;
@@ -140,7 +145,8 @@ function features(st: CameraSettings, px: CameraPlus) {
   const page = wants.has("page");
   // A call with CRT Bot sees you and mirrors you while calls are allowed.
   const call = wants.has("call") && allowed(st, "calls", false);
-  const game = allowed(st, "games", false) ? wants.get("game") : undefined;
+  // The camera calibration window counts as a game (full speed, every model it needs) even with games off.
+  const game = (allowed(st, "games", false) ? wants.get("game") : undefined) ?? wants.get("calibrate");
   const use = (f: Feature) => allowed(st, f, true) || ((page || call) && allowed(st, f, false));
   const presenceOn = allowed(st, "presence", true) || (page && allowed(st, "presence", false)) || call || !!game?.presence;
   const gesturesOn = allowed(st, "gestures", true) || (page && allowed(st, "gestures", false)) || call;
@@ -224,11 +230,14 @@ async function tick() {
       }
     } else live.faces = [];
     if (f.hands) {
+      const seeing = await import("./track/seeing");
+      const { handDelegate } = await import("./track/scene");
+      const dh = handDelegate({ handGame: f.game && f.gameHands, gpuOk: true, voiceFirst: st.gpu === "voice", voiceBusy: vb, base: d, tuneGpu: tune("track.gpuHands") });
       const useGestures = f.game && f.gameHands && trackSettings().signModel && !gestureFailed;
       let raw: ReturnType<typeof vision.rawHands> | null = null;
       if (useGestures) {
         try {
-          const gr = await vision.gestureRecognizer(d);
+          const gr = await vision.gestureRecognizer(dh);
           raw = vision.rawHands(gr.recognizeForVideo(video, performance.now()) as Parameters<typeof vision.rawHands>[0]);
           live.handModel = "gestures";
         } catch {
@@ -236,13 +245,14 @@ async function tick() {
         }
       }
       if (!raw) {
-        const hl = await vision.handLandmarker(d);
+        const hl = await vision.handLandmarker(dh);
         raw = vision.rawHands(hl.detectForVideo(video, performance.now()) as Parameters<typeof vision.rawHands>[0]);
         live.handModel = "hands";
       }
       const aspect = video.videoWidth / Math.max(1, video.videoHeight);
       tracker.aspect = aspect;
       setAspect(aspect);
+      if (f.game && f.gameHands) raw = await seeing.recheck(raw, video, aspect, dh, live.signConf || 1);
       live.hands = tracker.update(raw, t);
       live.hand = live.hands[0] ?? null;
       live.pose = live.hand ? handPose(live.hand) : null;
@@ -260,6 +270,9 @@ async function tick() {
         if (live.trail.length > 30) live.trail.shift();
       } else if (live.trail.length) live.trail = [];
       noteCheck(rd ? rd.conf : null, live.fps);
+      void seeing.checkScene(video, live.faceBox, main ? Math.hypot((main[9].x - main[0].x) * aspect, main[9].y - main[0].y) : null, t);
+      live.scene = seeing.sceneNow();
+      if (rd && main) seeing.afterRead({ rd, hand: main, sign: live.sign, signSince: live.signSince, body: live.body, now: t, game: f.game, talking: vb, video, feature: "gestures" });
       if (rd && main && isHard(rd, tune("track.hard.margin"), !!main.predicted) && (f.game || f.gestures)) {
         const v = video;
         void import("./track/aiHelp").then((m) => m.noteHard(v, rd.f, f.game ? "games" : "gestures")).catch(() => {});

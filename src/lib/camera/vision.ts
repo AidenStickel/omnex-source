@@ -63,6 +63,22 @@ export const handLandmarker = (d: Delegate) =>
     return withFallback((delegate) => HandLandmarker.createFromOptions(FILESET, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: "VIDEO", numHands: 2, ...handConf() }), d);
   });
 
+/** Part 4b: the same hand model in picture mode for the zoomed re-check of each hand (track/seeing.ts). */
+export const handImageLandmarker = (d: Delegate) =>
+  cached(`handsImg:${d}`, async () => {
+    const buf = await modelBytes("hands");
+    return withFallback((delegate) => HandLandmarker.createFromOptions(FILESET, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: "IMAGE", numHands: 1, minHandDetectionConfidence: 0.3, minHandPresenceConfidence: 0.3 }), d);
+  });
+
+/** Part 4b: the scene check lowers (or restores) how sure the hand models must be to find a hand. */
+export async function setHandDetect(minHand: number) {
+  for (const [k, p] of cache) {
+    if (!k.startsWith("hands:") && !k.startsWith("gestures:")) continue;
+    const m = (await p.catch(() => null)) as { setOptions?: (o: object) => Promise<void> } | null;
+    await m?.setOptions?.({ minHandDetectionConfidence: minHand }).catch(() => {});
+  }
+}
+
 /** Part 4: MediaPipe's gesture recognizer (the same full hand model plus a small hand-sign classifier, an 8.4 MB
  *  download, once). Used in hand games and calibration instead of the hand landmarker, when the setting allows. */
 export const gestureRecognizer = (d: Delegate) =>

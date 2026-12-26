@@ -111,7 +111,7 @@ function show(view: CameraPlus["gameView"], card: GameCardData | null) {
 export async function startGame(full: string, noCalib = false): Promise<string> {
   const [id, arg] = full.split(":");
   const calib = id === "calibrate";
-  const g = calib ? { id: "calibrate" as const, name: "Teach me your hand", two: false } : GAMES.find((x) => x.id === id);
+  const g = calib ? { id: "calibrate" as const, name: "Hands quick start", two: false } : GAMES.find((x) => x.id === id);
   if (!g) return gl("game.line.unknown");
   const learn = await import("../track/learn");
   // The first hand game: "Teach me your hand" first, then the game.
@@ -178,6 +178,7 @@ export async function startGame(full: string, noCalib = false): Promise<string> 
   const memo = calib ? "" : remember(readScores(), g.id as GameId, dayOf(new Date()), yesterday());
   if (memo) ctx.say(memo);
   if (plus.gameView === "him") show("him", null);
+  learn.setGameContext(calib ? "calibration" : g.id);
   game.start();
   return "";
 }
