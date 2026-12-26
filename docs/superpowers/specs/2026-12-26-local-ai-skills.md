@@ -39,3 +39,15 @@ Date: 2026-12-26. Owner: "Okay you recommend I build the local ai GitHub skill s
 18. **Run stats:** time and tokens, success history per skill and model, a readable step log of every step, tool call and script run, and compare models side by side.
 19. **Starter pack:** ready-made skills tuned for small local models: summarize a file, write a report, make a PDF, daily standup, code review checklist, email draft, meeting notes.
 20. **Phone:** later. The phone triggering skills on the PC comes in a later update.
+
+## 10 more answers, round 3 (owner, 2026-12-26)
+21. **Skill memory:** a setting. Each skill has its own small private notes file (default; viewable and clearable), or uses Omnex's main memory.
+22. **Scheduling:** through Automation. Pick a skill and a time (e.g. "daily standup at 9:00"); results land in a chat and he can speak them.
+23. **Progress view:** a setting with all three choices. A live steps card in the chat plus CRT Bot's working animation and % in his status card (default), chat only, or the Jobs queue only.
+24. **Mid-run questions:** yes, with a question card (choices plus type your own), and by voice if the run was started by voice.
+25. **Background and idle runs:** a setting per skill. Queue heavy skills for when the PC is idle, or run only while watched.
+26. **Risk check before use:** a script scan (network calls, deleting files, registry edits, hidden downloads), a prompt-injection check (instructions to ignore the user, leak data or run things silently), a local AI plain-words summary of what it really does, and risky skills blocked until explicitly allowed.
+27. **Organize:** categories and tags, favorites pinned to the top of every picker, search (Ctrl K and the pickers), and per-project skill sets.
+28. **Smart offers:** the companion suggests a liked skill in the moment, gently (a few times a day at most; a setting to turn it off).
+29. **Make skills:** both. "Make a skill that …" drafts a SKILL.md to edit, and "save what we just did as a skill" works from a chat.
+30. **Language:** keep each skill as written (no auto-translation).
