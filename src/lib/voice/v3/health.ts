@@ -118,6 +118,13 @@ export function keepMeaningWarm(on: boolean) {
   }
 }
 
+/** How often the lights are checked again while something is down (live 2026-12-26: "LM Studio is off" stayed
+ *  on the voice panel long after LM Studio was running, because nothing checked again after start-up). */
+export const RECHECK_MS = 60 * 1000;
+/** Check again only while a light is down; once everything is up the warning is already gone. */
+export const needsRecheck = (lights: Light[]) => lights.some((l) => !l.up);
+let recheck: ReturnType<typeof setInterval> | null = null;
+
 let started = false;
 /** Once per run, a little after start-up: mic, hearing and speaking (the one automatic check). */
 export async function startupCheck(ctl: { engines: { hearing: string | null; speaking: string } }): Promise<SelfCheck | null> {
@@ -125,6 +132,9 @@ export async function startupCheck(ctl: { engines: { hearing: string | null; spe
   started = true;
   keepMeaningWarm(true);
   const lights = checkHealth(realHealth).catch(() => []);
+  // LM Studio is the home AI: if it isn't running at start-up, start it once (as the Health sheet's Fix it would).
+  void lights.then((l) => (l.some((x) => x.key === "lmstudio" && !x.up) ? realHealth.start("lmstudio").then(() => checkHealth(realHealth)) : null)).catch(() => {});
+  if (!recheck) recheck = setInterval(() => void (needsRecheck(lastHealth()) ? checkHealth(realHealth).catch(() => {}) : null), RECHECK_MS);
   return selfCheck({
     mic: async () => (await navigator.mediaDevices?.enumerateDevices?.() ?? []).some((x) => x.kind === "audioinput"),
     hearing: async () => ctl.engines.hearing === "cloud" || (await lights).some((l) => (l.key === "parakeet" || l.key === "whisper") && l.up),

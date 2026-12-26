@@ -5,6 +5,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { CompanionRuntime, type View } from "./runtime";
 import "./companionWindow.css";
 
+/** Each character's neon color for its speech bubble. */
+const NEON: Record<string, string> = { vio: "#9b7bff", axolotl: "#ff7fb0", cube: "#5fe3ff", crt: "#ffa53c" };
+
 export function CompanionWindow() {
   const rt = useRef<CompanionRuntime | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -46,9 +49,12 @@ export function CompanionWindow() {
   };
   const b = view.bubble;
   const long = (b?.reply.length ?? 0) > 260;
+  // Owner's pick (2026-12-26): the Neon bubble, glowing in each character's own color.
+  const ch = rt.current?.engine.char;
+  const neon = NEON[ch?.id ?? ""] ?? "#b9a7ff";
   const spriteTop = dims.stage * (1 - 30 / 48);
   return (
-    <div className="cw-root" style={{ width: dims.w, height: dims.h }}>
+    <div className="cw-root" style={{ width: dims.w, height: dims.h, ["--neon" as string]: neon }}>
       {view.typing && (
         <form ref={box} className="cw-type" onSubmit={send}>
           <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask me anything…" aria-label="Type to the companion" onBlur={() => !text && rt.current?.openTyping(false)} />
@@ -57,6 +63,7 @@ export function CompanionWindow() {
       {b && (
         <div ref={bubble} className="cw-bubble" style={{ bottom: dims.stage - spriteTop + 6 }} role="status" aria-live="polite">
           {b.said && <div className="cw-said">“{b.said}”</div>}
+          {(b.reply || b.thinking) && <b className="cw-who">{ch?.name ?? "Companion"}</b>}
           {b.thinking && !b.reply && (
             <div className="cw-think" aria-label="Thinking">
               <i />

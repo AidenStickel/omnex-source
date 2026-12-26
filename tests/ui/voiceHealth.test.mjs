@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import fs from "node:fs";
 import assert from "node:assert/strict";
-import { checkHealth, fixAll, lastHealth, selfCheck, warnings } from "../../src/lib/voice/v3/health.ts";
+import { checkHealth, fixAll, lastHealth, needsRecheck, RECHECK_MS, selfCheck, warnings } from "../../src/lib/voice/v3/health.ts";
 
 function fakes(state = {}) {
   const s = { lmstudio: true, embed: true, parakeet: true, whisper: true, orpheus: false, ...state };
@@ -77,4 +77,11 @@ test("the meaning model is kept warm and a sleeping one isn't called 'not runnin
   assert.match(src, /KEEP_WARM_MS = 20 \* 60 \* 1000/, "under LM Studio's 60-minute auto-unload");
   assert.match(src, /keepMeaningWarm\(true\);/, "starts with the start-up check");
   assert.match(src, /pingMeaning\(\)\.then\(\(ok\) => ok \|\| new Promise/, "a failed first try wakes it and asks again");
+});
+
+test("the lights are checked again every minute while one is down, so a stale 'LM Studio is off' clears", () => {
+  assert.equal(RECHECK_MS, 60000);
+  assert.equal(needsRecheck([{ key: "lmstudio", name: "LM Studio", up: false }]), true);
+  assert.equal(needsRecheck([{ key: "lmstudio", name: "LM Studio", up: true }, { key: "whisper", name: "w", up: true }]), false);
+  assert.equal(needsRecheck([]), false);
 });

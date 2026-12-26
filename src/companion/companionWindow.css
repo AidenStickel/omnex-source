@@ -15,22 +15,29 @@ html.companion-doc #root,
 .cw-canvas { position: absolute; bottom: 0; image-rendering: pixelated; cursor: grab; touch-action: none; transition: transform 0.2s ease, filter 0.2s ease; }
 .cw-canvas:active { cursor: grabbing; }
 .cw-poof { transform: scale(0.2) rotate(25deg); filter: brightness(2.2); }
+/* Owner's pick: the Neon bubble (#6). --neon is the character's color, set on .cw-root. */
 .cw-bubble {
-  position: absolute; left: 8px; right: 8px; max-height: 150px; overflow: hidden;
-  background: #f4f2fb; color: #1d1a2b; border-radius: 14px; padding: 8px 11px;
-  font-size: 12.5px; line-height: 1.4; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-  display: flex; flex-direction: column; gap: 5px; animation: cw-in 0.18s ease-out;
+  position: absolute; left: 10px; right: 10px; max-height: 150px; overflow: hidden;
+  background: rgba(14, 12, 18, 0.94); color: #f3ecff; border: 2px solid var(--neon, #b9a7ff); border-radius: 14px; padding: 8px 12px 9px;
+  font-size: 12.5px; line-height: 1.4;
+  box-shadow: 0 0 5px var(--neon, #b9a7ff), 0 0 16px color-mix(in srgb, var(--neon, #b9a7ff) 55%, transparent), inset 0 0 10px color-mix(in srgb, var(--neon, #b9a7ff) 22%, transparent);
+  text-shadow: 0 0 4px color-mix(in srgb, var(--neon, #b9a7ff) 45%, transparent);
+  display: flex; flex-direction: column; gap: 4px; animation: cw-in 0.18s ease-out;
 }
-.cw-bubble::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 12px; height: 12px; margin-left: -6px; background: #f4f2fb; transform: rotate(45deg); border-radius: 2px; }
-.cw-said { color: #6b6680; font-size: 11.5px; border-bottom: 1px solid #e0dcef; padding-bottom: 4px; }
+.cw-bubble::after {
+  content: ""; position: absolute; left: 50%; bottom: -7px; width: 11px; height: 11px; margin-left: -6px;
+  background: rgba(14, 12, 18, 0.94); border-right: 2px solid var(--neon, #b9a7ff); border-bottom: 2px solid var(--neon, #b9a7ff); transform: rotate(45deg);
+}
+.cw-who { color: var(--neon, #b9a7ff); font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+.cw-said { color: #a9a3bd; font-size: 11.5px; border-bottom: 1px solid color-mix(in srgb, var(--neon, #b9a7ff) 30%, transparent); padding-bottom: 4px; text-shadow: none; }
 .cw-reply { white-space: pre-wrap; }
-.cw-open { align-self: flex-start; border: 0; background: #7c4ef0; color: #fff; border-radius: 6px; padding: 3px 9px; font-size: 11.5px; cursor: pointer; }
+.cw-open { align-self: flex-start; border: 0; background: var(--neon, #7c4ef0); color: #120f16; font-weight: 600; text-shadow: none; border-radius: 6px; padding: 3px 9px; font-size: 11.5px; cursor: pointer; }
 .cw-think { display: flex; gap: 5px; padding: 3px 0; }
-.cw-think i { width: 7px; height: 7px; border-radius: 50%; background: #8b7fc7; animation: cw-dot 1s infinite; }
+.cw-think i { width: 7px; height: 7px; border-radius: 50%; background: var(--neon, #8b7fc7); box-shadow: 0 0 6px var(--neon, #8b7fc7); animation: cw-dot 1s infinite; }
 .cw-think i:nth-child(2) { animation-delay: 0.15s; }
 .cw-think i:nth-child(3) { animation-delay: 0.3s; }
 .cw-type { position: absolute; left: 8px; right: 8px; top: 6px; }
-.cw-type input { width: 100%; box-sizing: border-box; border-radius: 10px; border: 1px solid #8b7fc7; background: #18151f; color: #ededed; padding: 7px 10px; font-size: 13px; outline: none; }
+.cw-type input { width: 100%; box-sizing: border-box; border-radius: 10px; border: 2px solid var(--neon, #8b7fc7); background: rgba(14, 12, 18, 0.94); box-shadow: 0 0 5px var(--neon, #8b7fc7), 0 0 14px color-mix(in srgb, var(--neon, #8b7fc7) 45%, transparent); color: #ededed; padding: 7px 10px; font-size: 13px; outline: none; }
 .cw-why { position: absolute; left: 6px; right: 6px; top: 44px; font: 10.5px/1.3 ui-monospace, monospace; color: #cfe8ff; background: rgba(10, 12, 16, 0.75); border-radius: 6px; padding: 3px 6px; }
 @keyframes cw-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes cw-dot { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
