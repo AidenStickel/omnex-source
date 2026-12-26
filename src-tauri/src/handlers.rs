@@ -278,7 +278,7 @@ macro_rules! omnex_handlers {
             companion::play::companion_overlay, companion::play::companion_save_photo, companion::play::companion_library_file,
             // Camera: recordings folder, files and the local vision models.
             camera::camera_folder, camera::camera_folder_pick, camera::camera_files, camera::camera_write, camera::camera_open, camera::camera_read,
-            camera::models::camera_models, camera::models::camera_model,
+            camera::models::camera_models, camera::models::camera_model, camera::cloud::camera_cloud_look,
         ]
     };
 }

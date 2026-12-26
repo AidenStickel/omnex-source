@@ -1,9 +1,11 @@
 // Camera by voice (zero tokens): "what is this?", "read this", "show me how this works", "tell me more",
-// "take a photo", "scan this page", "start / stop recording", "call CRT Bot". The character's name may come
+// "take a photo", "scan this page", "start / stop recording", "call CRT Bot", and Part 3's camera games ("let's play
+// rock paper scissors", "Simon says", "staring contest"…, "stop the game"). The character's name may come
 // first ("CRT Bot, what is this?"). Installed after start-up by lib/camera/boot.ts; the work runs in
 // lib/camera/voiceOps.ts (loaded on first use). Tests: tests/ui/cameraCommands.test.mjs.
 import { addActions, type Step } from "./commands.ts";
-import { addCatalog, type CatalogEntry } from "./catalog.ts";
+import { addCatalog, CATALOG, type CatalogEntry } from "./catalog.ts";
+import { gameVoice } from "../camera/gameFlags.ts";
 
 type Slots = Record<string, string>;
 const N = "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] ";
@@ -11,7 +13,29 @@ const st = (op: string, arg = ""): Step => ({ action: "camera", args: { op, arg 
 const E = (describe: string, example: string, phrases: string[], to: (s: Slots) => Step | null): CatalogEntry => ({ group: "Camera", describe, example, phrases, to });
 
 /** Live flags from the camera settings (boot.ts keeps them in step): "read this" only takes over while show-and-ask is on. */
-export const cameraVoice = { showAsk: true };
+export const cameraVoice = { showAsk: true, games: true };
+const G = (id: string): Step | null => (cameraVoice.games ? st("game", id) : null);
+const WITH = "(with|on|using) [the|my] (camera|webcam|hands)";
+
+/** Part 3: the camera games. "Let's play rock paper scissors" starts the camera game while camera games are on
+ *  (else the companion's spoken game answers, as before); the others name their game. */
+export const CAMERA_GAMES: CatalogEntry[] = [
+  E("rock paper scissors (camera)", "lets play rock paper scissors", [N + "[lets] play rock paper (scissors|scissor)", N + "[lets] play rock paper (scissors|scissor) " + WITH, N + "rock paper (scissors|scissor) " + WITH, N + "(camera|hand) rock paper (scissors|scissor)"], () => G("rps")),
+  E("Simon says", "lets play simon says", [N + "[lets] play simon says", N + "simon says game"], () => G("simon")),
+  E("staring contest", "staring contest", [N + "[lets] (have|do|play) a staring contest", N + "staring contest"], () => G("stare")),
+  E("peekaboo / hide and seek (camera)", "camera peekaboo", [N + "[play] (peekaboo|peek a boo) " + WITH, N + "camera (peekaboo|peek a boo)", N + "[play] hide and seek " + WITH, N + "camera hide and seek"], () => G("peek")),
+  E("copy me / mirror dance", "lets play copy me", [N + "[lets] play copy me", N + "copy me", N + "[lets] (do|play) [a|the] mirror dance", N + "mirror dance"], () => G("copy")),
+  E("guess my face", "guess my face", [N + "[lets] play (charades|guess my face|guess the face)", N + "guess my face", N + "face charades"], () => G("charades")),
+  E("reaction speed", "test my reaction speed", [N + "[lets] play [a] reaction (game|speed|test)", N + "test my (reaction|reactions|reflexes) [speed]", N + "reaction (speed|test) [game]"], () => G("reaction")),
+  E("finger math", "lets play finger math", [N + "[lets] play finger (math|maths)", N + "finger (math|maths)", N + "math with my fingers"], () => G("math")),
+  E("air drawing", "lets draw in the air", [N + "[lets] (draw|doodle|write) in the air", N + "air (drawing|draw|doodle|writing)", N + "[lets] play air drawing"], () => G("draw")),
+  E("stop the camera game", "stop the game", ["(stop|end|quit|exit) [the] [camera] game", "game over", "i (quit|give up)"], () => (cameraVoice.games ? st("game", "stop") : null)),
+  E("save the air drawing", "save the drawing", ["save [the|my] (drawing|doodle|picture)"], () => st("game", "save")),
+  E("guess the air drawing", "what did i draw", ["what did i draw", "show [the] (ai|computer) my (drawing|doodle)", "guess my (drawing|doodle)"], () => st("game", "guess")),
+  E("game scores", "show my game scores", ["(show|open) [my] [camera] (game scores|scoreboard|trophies)", "my (game scores|trophies)", "camera games"], () => st("game", "scores")),
+  // While a game waits for a spoken answer (charades: "is it happy?", "yes"), anything said goes to the game.
+  E("answer a camera game", "is it happy", [N + "(is it|are you|you look|youre|you are|its|thats|you were) {guess}", "{guess}"], (sl) => (gameVoice.guessing && sl.guess ? st("game", `say:${sl.guess}`) : null)),
+];
 
 export const CAMERA_CATALOG: CatalogEntry[] = [
   E("what is this?", "what is this", [N + "(whats|what is) (this|that) [thing|object|here]", N + "what am i holding [up]", N + "what (do you see|is in my hand)", N + "can you see (this|what this is)"], () => st("ask", "what")),
@@ -34,11 +58,16 @@ export function installCameraVoice() {
   if (installed) return;
   installed = true;
   addActions(
-    [{ id: "camera", describe: "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.", params: [{ name: "op", type: "text", required: true, describe: "ask|lesson|details|photo|scan|code|record|call|power" }, { name: "arg", type: "text", required: false, describe: "details" }], risk: "safe", examples: ["what is this"], group: "Camera" }],
+    [{ id: "camera", describe: "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.", params: [{ name: "op", type: "text", required: true, describe: "ask|lesson|details|photo|scan|code|record|call|power|game" }, { name: "arg", type: "text", required: false, describe: "details" }], risk: "safe", examples: ["what is this"], group: "Camera" }],
     [],
     (s) => (s.action === "camera" ? `Camera: ${s.args.op}` : null),
   );
-  addCatalog(CAMERA_CATALOG);
+  addCatalog([...CAMERA_CATALOG, ...CAMERA_GAMES]);
+  // The rock paper scissors phrase goes first so it wins over the companion's spoken game while camera games are on
+  // (its handler returns nothing when they're off, and the companion's phrase answers as before).
+  const first = CAMERA_GAMES[0];
+  const at = CATALOG.indexOf(first);
+  if (at > 0) CATALOG.unshift(...CATALOG.splice(at, 1));
   // The handler: registry.ts is part of the window (not loaded in the phrase tests).
   if (typeof window !== "undefined")
     void import("./registry.ts").then(({ EXTRA }) => {

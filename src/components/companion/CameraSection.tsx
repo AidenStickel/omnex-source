@@ -33,13 +33,18 @@ export function CameraSection() {
       </Row>
       <div className="cp-col">
         <Check on={s.greet} label="Say hi when I sit down" onChange={(v) => void set("greet", v)} />
-        <Check on={s.mirror} label="Mirror me (wave back, tilt, smile back)" onChange={(v) => void set("mirror", v)} />
-        <Check on={s.expressions} label="Read my expression (smiles)" onChange={(v) => void set("expressions", v)} />
+        <Check on={s.mirror} label="Mirror me (wave back, smile back, wink back)" onChange={(v) => void set("mirror", v)} />
       </div>
+      <Row label="Expressions" sub="He reacts to your face: smile, laugh, surprise, sad, tired, nod…">
+        <Seg label="Expressions" value={s.when.expressions} onChange={(v) => void set("when.expressions", v)} options={WHEN} />
+      </Row>
       <Row label="Gestures" sub="Wave, thumbs up/down, open palm, point and swipe">
         <Seg label="Gestures" value={s.when.gestures} onChange={(v) => void set("when.gestures", v)} options={WHEN} />
       </Row>
-      <Row label="Show-and-ask" sub="“What is this?”, “read this”">
+      <Row label="Show-and-ask" sub="“What is this?”, “read this”; Whenever Omnex runs = notices things you hold up">
+        <select className="input cp-in" value={s.when.showAsk} onChange={(e) => void set("when.showAsk", e.target.value)} aria-label="Show-and-ask">
+          {WHEN.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+        </select>
         <button className="btn" disabled={s.when.showAsk === "off"} onClick={() => void look()}>
           Look at this
         </button>

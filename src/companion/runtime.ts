@@ -25,6 +25,7 @@ import { Extras } from "./extras";
 import { Play } from "./play";
 import { Desk } from "./desk";
 import { Toys } from "./toys";
+import { CamGame } from "./camGame";
 import { applyMode } from "../lib/companion/modes";
 import { camLook } from "./CameraDot";
 
@@ -61,6 +62,8 @@ export class CompanionRuntime {
   play = new Play(this);
   desk = new Desk(this);
   toys = new Toys(this);
+  /** Camera Parts 2–3: expression and game animations, the game card. */
+  cam = new CamGame(this);
   /** The mouse is on the character's pixels. */
   hover = false;
   private flightHit = 0;
@@ -95,7 +98,7 @@ export class CompanionRuntime {
   dims() {
     const sc = scaleFor(this.s.size);
     const stage = STAGE * sc;
-    return { sc, stage, w: Math.max(stage, 300), h: stage + BUBBLE_H + (this.extras?.view.card ? CARD_H : 0) };
+    return { sc, stage, w: Math.max(stage, 300), h: stage + BUBBLE_H + (this.extras?.view.card || this.cam?.card ? CARD_H : 0) };
   }
 
   /** The foot's position inside the window. */
@@ -341,7 +344,7 @@ export class CompanionRuntime {
         if (this.s.soundsOn) playSound("hello", this.engine.char.id, this.s.volume);
         break;
       default:
-        if (![this.extras, this.play, this.toys, this.desk].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
+        if (![this.extras, this.play, this.toys, this.desk, this.cam].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
     }
   }
 

@@ -2,7 +2,7 @@
 // recordings and calls open the Camera page on the right tab.
 import { NAVIGATE } from "../api";
 import type { RunCtx, RunResult } from "../voice/registry";
-import { CAMERA_RECORD, CAMERA_TAB } from "./events";
+import { CAMERA_RECORD, CAMERA_TAB, GAMES_PANEL } from "./events";
 import { allowed, type Feature } from "./settings";
 import { loadCameraSettings, stopAll } from "./stream";
 
@@ -53,6 +53,24 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       if (!need("calls")) return { say: OFF("Calls") };
       openTab("call");
       return { say: "Calling! I can see you now." };
+    case "game": {
+      const h = await import("./games/host");
+      if (arg.startsWith("say:")) return h.gameHeard(arg.slice(4)) ? { say: "", quiet: true } : { say: "" };
+      if (arg === "stop") {
+        if (!h.currentGame()) return { say: "No camera game is running." };
+        h.stopGame();
+        return { say: "", quiet: true };
+      }
+      if (arg === "save" || arg === "guess") return { say: await h.gameCommand(arg) };
+      if (arg === "scores") {
+        window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "companion" }));
+        window.setTimeout(() => window.dispatchEvent(new CustomEvent(GAMES_PANEL)), 400);
+        return { say: "Here are your game scores and trophies." };
+      }
+      if (!need("games")) return { say: OFF("Camera games") };
+      const why = await h.startGame(arg);
+      return why ? { say: why } : { say: "", quiet: true };
+    }
     case "power":
       if (arg === "off") {
         stopAll();

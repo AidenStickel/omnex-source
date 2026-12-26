@@ -80,3 +80,31 @@ test("gestures mean yes/no while it asks, like/dislike otherwise; palm stops tal
   const b = hello(() => 0);
   assert.notEqual(a, b, "a different hello each time");
 });
+
+test("Part 3: camera games by voice; rock paper scissors falls back to the spoken game when camera games are off", () => {
+  const cases = {
+    "lets play rock paper scissors": ["game", "rps"],
+    "play rock paper scissors with the camera": ["game", "rps"],
+    "lets play simon says": ["game", "simon"],
+    "staring contest": ["game", "stare"],
+    "lets have a staring contest": ["game", "stare"],
+    "camera peekaboo": ["game", "peek"],
+    "play hide and seek with the camera": ["game", "peek"],
+    "copy me": ["game", "copy"],
+    "mirror dance": ["game", "copy"],
+    "guess my face": ["game", "charades"],
+    "lets play charades": ["game", "charades"],
+    "test my reaction speed": ["game", "reaction"],
+    "finger math": ["game", "math"],
+    "lets draw in the air": ["game", "draw"],
+    "stop the game": ["game", "stop"],
+    "save the drawing": ["game", "save"],
+    "what did i draw": ["game", "guess"],
+    "show my game scores": ["game", "scores"],
+  };
+  for (const [said, want] of Object.entries(cases)) assert.deepEqual(op(said), want, said);
+  cameraVoice.games = false;
+  assert.equal(op("lets play rock paper scissors"), null, "the companion's spoken game answers instead");
+  assert.equal(op("hide and seek"), null, "plain hide and seek stays the companion's cursor game");
+  cameraVoice.games = true;
+});

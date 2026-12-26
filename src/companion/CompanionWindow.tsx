@@ -9,6 +9,7 @@ import type { ExtrasView } from "./extras";
 import { StatusCard } from "./StatusCard";
 import { PlayLayer } from "./PlayLayer";
 import { CameraDot } from "./CameraDot";
+import { GameCard } from "./GameCard";
 import "./companionWindow.css";
 
 /** Part 1d: the companion chat in Omnex (the Companion page's Chat tab). */
@@ -125,6 +126,15 @@ export function CompanionWindow() {
           onAction={(a) => rt.current?.extras.cardAction(a)}
           onPin={() => rt.current?.extras.pinCard()}
           onClose={() => rt.current?.extras.hideCard()}
+        />
+      )}
+      {!xv.card && rt.current?.cam.card && (
+        <GameCard
+          card={rt.current.cam.card}
+          innerRef={(el) => {
+            cardEl.current = el;
+          }}
+          onStop={() => rt.current?.cam.stop()}
         />
       )}
       {xv.ball && (

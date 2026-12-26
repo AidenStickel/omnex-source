@@ -1,11 +1,14 @@
 // Show-and-ask: hold something up and ask "what is this?" or "read this". The picture goes to the local vision
-// model in the Eyes slot (senses_look, src-tauri/src/senses.rs). Answers are short with "Want details?" by
+// model in the Eyes slot (senses_look, src-tauri/src/senses.rs). Gap 1: a cloud vision model (camera_cloud_look)
+// only as the feature's setting allows: "Local + cloud when I ask" offers a cloud button, "Cloud allowed" uses it by
+// itself when the local model can't answer. Scanning and recording use the same path with their own setting. Answers are short with "Want details?" by
 // default (a setting); "show me how this works" names the object and hands it to the companion to explain
 // (narrated lessons arrive with Companion Part 2).
 import { invoke } from "@tauri-apps/api/core";
 import { bubble, voiceCtl } from "../companion/cmdKit";
 import { jpegBase64, snapPicture } from "./frame";
-import { allowed, cloudOk, type Detail } from "./settings";
+import { allowed, cloudOk, FEATURE_LABEL, type Detail, type Feature } from "./settings";
+import { lookRoute } from "./cloudGate";
 import { objectName, promptFor, withDetailsOffer, type AskMode } from "./askText";
 import { loadCameraSettings } from "./stream";
 
@@ -20,6 +23,9 @@ export interface AskResult {
   picture: string;
   /** A cloud AI may look at this picture (the setting allows it): the page offers "Copy for AI Chat". */
   cloud: boolean;
+  /** "Local + cloud when I ask": the local model couldn't answer; a cloud AI may try if you press the button. */
+  cloudOffer?: boolean;
+  via?: "local" | "cloud";
   error?: string;
 }
 
@@ -45,26 +51,55 @@ export function offerLook() {
 }
 
 /** Takes a picture (or uses `picture`) and asks the local vision model. Never throws: errors come back in the result. */
-export async function askCamera(mode: AskMode, opts: { custom?: string; picture?: string; detail?: Detail } = {}): Promise<AskResult> {
+const errOf = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));
+type Look = { answer: string; model: string; ms: number };
+
+/** Takes a picture (or uses `picture`) and asks the local vision model, and a cloud one only as the feature's
+ *  setting allows. `feature` = "showAsk" (default), "scan" or "record"; `askCloud` = the owner asked for the cloud. */
+export async function askCamera(mode: AskMode, opts: { custom?: string; picture?: string; detail?: Detail; feature?: Feature; askCloud?: boolean } = {}): Promise<AskResult> {
   const s = await loadCameraSettings();
+  const feature = opts.feature ?? "showAsk";
   const detail = opts.detail ?? s.detail;
   const question = promptFor(mode, detail, opts.custom);
-  const cloud = cloudOk(s, "showAsk", true);
-  if (!allowed(s, "showAsk", false)) return { question, answer: "", model: "", ms: 0, picture: "", cloud, error: "Show-and-ask is off. Turn it on in Camera → Settings." };
+  const cloud = cloudOk(s, feature, true);
+  const where = s.where[feature];
+  if (!allowed(s, feature, false)) return { question, answer: "", model: "", ms: 0, picture: "", cloud, error: `${FEATURE_LABEL[feature]} is off. Turn it on in Camera → Settings.` };
   let picture = opts.picture ?? "";
+  const asked = !!opts.askCloud;
+  const viaCloud = () => invoke<Look>("camera_cloud_look", { feature, question, imageBase64: picture, asked });
+  let r: Look | null = null;
+  let via: "local" | "cloud" = "local";
+  let error = "";
   try {
     if (!picture) picture = jpegBase64(await snapPicture("show-and-ask"));
-    const r = await invoke<{ answer: string; model: string; ms: number }>("senses_look", { question, imageBase64: picture, mediaType: "image/jpeg", modelKey: null });
-    const answer = withDetailsOffer(r.answer, mode, detail);
-    pending = mode === "what" && detail === "short" ? { kind: "details", picture, until: Date.now() + 90000 } : null;
-    const out = { question, answer, model: r.model, ms: r.ms, picture, cloud };
-    push(out);
-    return out;
+    if (lookRoute(where, asked, false) === "cloud") {
+      via = "cloud";
+      r = await viaCloud();
+    } else {
+      try {
+        r = await invoke<Look>("senses_look", { question, imageBase64: picture, mediaType: "image/jpeg", modelKey: null });
+      } catch (e) {
+        error = errOf(e);
+        if (lookRoute(where, asked, true) === "cloud") {
+          via = "cloud";
+          r = await viaCloud();
+          error = "";
+        }
+      }
+    }
   } catch (e) {
-    const out = { question, answer: "", model: "", ms: 0, picture, cloud, error: typeof e === "string" ? e : e instanceof Error ? e.message : String(e) };
+    error = errOf(e);
+  }
+  if (!r) {
+    const out: AskResult = { question, answer: "", model: "", ms: 0, picture, cloud, cloudOffer: where === "ask" && !asked && !!picture, error: error || "The camera couldn't answer." };
     push(out);
     return out;
   }
+  const answer = withDetailsOffer(r.answer, mode, detail);
+  pending = feature === "showAsk" && mode === "what" && detail === "short" ? { kind: "details", picture, until: Date.now() + 90000 } : null;
+  const out: AskResult = { question, answer, model: via === "cloud" ? `${r.model} (cloud)` : r.model, ms: r.ms, picture, cloud, via };
+  push(out);
+  return out;
 }
 
 async function sayIt(text: string) {

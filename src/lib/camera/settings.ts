@@ -7,8 +7,23 @@
 export type When = "off" | "use" | "always";
 /** Where a feature's pictures are processed. Local is the default (the all-local goal). */
 export type Where = "local" | "ask" | "cloud";
-export type Feature = "presence" | "gestures" | "showAsk" | "scan" | "record" | "calls";
-export const FEATURES: Feature[] = ["presence", "gestures", "showAsk", "scan", "record", "calls"];
+export type Feature = "presence" | "gestures" | "expressions" | "showAsk" | "scan" | "record" | "calls" | "games";
+export const FEATURES: Feature[] = ["presence", "gestures", "expressions", "showAsk", "scan", "record", "calls", "games"];
+/** The original six features plus Part 2's expressions: each has a local / cloud choice that really works (gap 1).
+ *  Camera games always run on this PC. */
+export const WHERE_FEATURES: Feature[] = ["presence", "gestures", "expressions", "showAsk", "scan", "record", "calls"];
+/** Which "camera may be on" choices each feature offers. Gap 4: "Whenever Omnex runs" also for Show & ask (noticing a
+ *  held-up object) and Expressions; Scan, Record, Calls and Games stay Off / While I use it. */
+export const WHEN_CHOICES: Record<Feature, When[]> = {
+  presence: ["off", "use", "always"],
+  gestures: ["off", "use", "always"],
+  expressions: ["off", "use", "always"],
+  showAsk: ["off", "use", "always"],
+  scan: ["off", "use"],
+  record: ["off", "use"],
+  calls: ["off", "use"],
+  games: ["off", "use"],
+};
 export type Detail = "short" | "full";
 export type GpuFirst = "voice" | "camera";
 export type Captions = "srt" | "burn" | "off";
@@ -25,8 +40,6 @@ export interface CameraSettings {
   greet: boolean;
   /** Playful mirroring: waves back, tilts its screen when I tilt my head, smiles back (with expressions). */
   mirror: boolean;
-  /** Reading expressions (smile) to tune reactions. Off by default. */
-  expressions: boolean;
   /** Notice me holding something up and offer to look at it. */
   noticeHeld: boolean;
   /** Show-and-ask answers: short + "Want details?" (default) or the full explanation. */
@@ -53,11 +66,11 @@ export const DEFAULT_CAMERA: CameraSettings = {
   height: 720,
   fps: 30,
   // Off by default for anything that watches in the background; the button features run only while used.
-  when: { presence: "off", gestures: "off", showAsk: "use", scan: "use", record: "use", calls: "use" },
-  where: { presence: "local", gestures: "local", showAsk: "local", scan: "local", record: "local", calls: "local" },
+  // Reading expressions is off by default (owner); games run only while you play.
+  when: { presence: "off", gestures: "off", expressions: "off", showAsk: "use", scan: "use", record: "use", calls: "use", games: "use" },
+  where: { presence: "local", gestures: "local", expressions: "local", showAsk: "local", scan: "local", record: "local", calls: "local", games: "local" },
   greet: true,
   mirror: true,
-  expressions: false,
   noticeHeld: false,
   detail: "short",
   sensitivity: 0.3,
@@ -73,7 +86,6 @@ export const DEFAULT_CAMERA: CameraSettings = {
 /** Main window: camera settings changed (the background loop and the page re-read them). */
 export const CAMERA_SETTINGS_EVENT = "omnex://camera-settings";
 
-const WHENS: When[] = ["off", "use", "always"];
 const WHERES: Where[] = ["local", "ask", "cloud"];
 
 const num = (v: string | undefined, d: number, lo: number, hi: number) => {
@@ -90,9 +102,11 @@ export function decodeCamera(raw: Record<string, string | undefined>): CameraSet
   const when = {} as Record<Feature, When>;
   const where = {} as Record<Feature, Where>;
   for (const f of FEATURES) {
-    when[f] = pick(r(`when.${f}`), WHENS, d.when[f]);
-    where[f] = pick(r(`where.${f}`), WHERES, d.where[f]);
+    when[f] = pick(r(`when.${f}`), WHEN_CHOICES[f], d.when[f]);
+    where[f] = f === "games" ? "local" : pick(r(`where.${f}`), WHERES, d.where[f]);
   }
+  // Before Part 2, expressions were a switch that read faces while "Sees you" ran.
+  if (r("when.expressions") === undefined && r("expressions") === "1") when.expressions = when.presence === "always" ? "always" : "use";
   return {
     deviceId: r("deviceId") ?? d.deviceId,
     width: num(r("width"), d.width, 160, 3840),
@@ -102,7 +116,6 @@ export function decodeCamera(raw: Record<string, string | undefined>): CameraSet
     where,
     greet: bool(r("greet"), d.greet),
     mirror: bool(r("mirror"), d.mirror),
-    expressions: bool(r("expressions"), d.expressions),
     noticeHeld: bool(r("noticeHeld"), d.noticeHeld),
     detail: pick(r("detail"), ["short", "full"] as const, d.detail),
     sensitivity: num(r("sensitivity"), d.sensitivity, 0, 1),
@@ -147,10 +160,12 @@ export const WHERE_LABEL: Record<Where, string> = { local: "Local only", ask: "L
 export const FEATURE_LABEL: Record<Feature, string> = {
   presence: "Sees you (presence, mirroring)",
   gestures: "Gestures",
+  expressions: "Expressions and face moves",
   showAsk: "Show-and-ask",
   scan: "Scanning",
   record: "Recording and photos",
   calls: "Calls",
+  games: "Camera games",
 };
 
 /** Gesture hold time from the sensitivity: 0 → 700 ms (few false triggers), 1 → 250 ms. */

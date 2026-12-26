@@ -25,7 +25,7 @@ pub struct CamModel {
 }
 
 /// Official files (sizes and SHA-256 measured 2026-12-26 from storage.googleapis.com/mediapipe-models).
-pub const MODELS: [CamModel; 3] = [
+pub const MODELS: [CamModel; 4] = [
     CamModel {
         id: "face",
         name: "Face detector (BlazeFace short range)",
@@ -47,11 +47,21 @@ pub const MODELS: [CamModel; 3] = [
     CamModel {
         id: "faceMesh",
         name: "Face landmarker (expressions)",
-        purpose: "Smiles, only when expression reading is on.",
+        purpose: "Expressions, head moves and blinks, only when expression reading or a camera game is on.",
         file: "face_landmarker.task",
         url: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
         sha256: "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
         size: 3_758_596,
+    },
+    // Camera Part 3 (measured 2026-12-26 from the same bucket): body and pose for games and the pose uses.
+    CamModel {
+        id: "pose",
+        name: "Pose landmarker lite (body)",
+        purpose: "Lean, stand up, stretch, arms up, clap and dance, only when a game or a pose use needs it.",
+        file: "pose_landmarker_lite.task",
+        url: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
+        sha256: "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
+        size: 5_777_746,
     },
 ];
 
@@ -184,7 +194,7 @@ mod tests {
 
     #[test]
     fn models_are_official_and_checkable() {
-        assert_eq!(MODELS.len(), 3);
+        assert_eq!(MODELS.len(), 4);
         for m in &MODELS {
             assert!(allowed_url(m.url), "{}", m.url);
             assert!(m.url.ends_with(m.file));
@@ -192,7 +202,7 @@ mod tests {
             assert!(m.sha256.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
             assert!(m.size > 100_000 && m.size < 20_000_000, "small models only");
         }
-        assert!(model("hands").is_some() && model("nope").is_none());
+        assert!(model("hands").is_some() && model("pose").is_some() && model("nope").is_none());
         assert!(!allowed_url("https://storage.googleapis.com/other-bucket/x"));
         assert!(!allowed_url("http://storage.googleapis.com/mediapipe-models/x"));
     }

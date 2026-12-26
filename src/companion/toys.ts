@@ -18,7 +18,7 @@ export interface Toy { kind: "ball" | "yarn"; x: number; y: number; vx: number; 
 
 export interface ToysView {
   toy: { kind: "ball" | "yarn"; x: number; y: number } | null;
-  radial: "main" | "play" | null;
+  radial: "main" | "play" | "games" | null;
   drop: { path: string; name: string } | null;
   dropHover: boolean;
 }
@@ -175,7 +175,7 @@ export class Toys {
 
   // ---------- radial menu ----------
 
-  openRadial(ring: "main" | "play" = "main") {
+  openRadial(ring: "main" | "play" | "games" = "main") {
     this.view = { ...this.view, radial: ring };
     this.changed();
     window.clearTimeout(this.radialTimer);
@@ -193,7 +193,7 @@ export class Toys {
     const p = radialPlan(id);
     if (p.ring) return this.openRadial(p.ring);
     this.closeRadial();
-    if (p.cmd) void emit(CMD_EVENT, { op: p.cmd }).catch(() => {});
+    if (p.cmd) void emit(CMD_EVENT, p.text ? { op: p.cmd, text: p.text } : { op: p.cmd }).catch(() => {});
     if (p.page) void invoke("app_show_main", { page: p.page }).catch(() => {});
     if (p.tell) this.rt.onTell(p.tell.op, p.tell.arg ?? "");
   }

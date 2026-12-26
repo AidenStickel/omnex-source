@@ -10,6 +10,8 @@ import { errText, Panel } from "../components/camera/CamParts";
 import { RecordPanel } from "../components/camera/RecordPanel";
 import { ScanPanel } from "../components/camera/ScanPanel";
 import { SettingsPanel } from "../components/camera/SettingsPanel";
+import { ReactPanel } from "../components/camera/ReactPanel";
+import { useCameraPlus } from "../components/camera/usePlus";
 import { useCameraSettings, useCameraState } from "../components/camera/useCamera";
 import "../camera.css";
 
@@ -18,12 +20,14 @@ const TABS = [
   ["scan", "Scan"],
   ["record", "Record"],
   ["call", "Call"],
+  ["moves", "Face & moves"],
   ["settings", "Settings"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
 export function CameraPage() {
   const { s, set } = useCameraSettings();
+  const { p, set: setPlus } = useCameraPlus();
   const state = useCameraState();
   const video = useRef<HTMLVideoElement | null>(null);
   const [want, setWant] = useState(true);
@@ -126,7 +130,8 @@ export function CameraPage() {
               <p className="cam-muted"><b>Calls with your phone or Mac</b> over your private link, and <b>calls with other people</b> through a browser link, are coming later: they need video streaming over the link and a call server.</p>
             </Panel>
           )}
-          {tab === "settings" && <SettingsPanel s={s} set={set} />}
+          {tab === "moves" && <ReactPanel s={s} p={p} set={setPlus} setCam={set} />}
+          {tab === "settings" && <SettingsPanel s={s} set={set} p={p} setPlus={setPlus} />}
         </div>
       </div>
       {calling && <CallView s={s} onEnd={() => setCalling(false)} />}

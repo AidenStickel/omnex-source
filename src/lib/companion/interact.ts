@@ -9,6 +9,7 @@ export const RADIAL: RadialItem[] = [
   { id: "talk", label: "Talk" },
   { id: "pet", label: "Pet" },
   { id: "play", label: "Play" },
+  { id: "games", label: "Games" },
   { id: "feed", label: "Feed" },
   { id: "hide", label: "Hide" },
   { id: "sleep", label: "Sleep" },
@@ -26,15 +27,30 @@ export const PLAY_RING: RadialItem[] = [
   { id: "back", label: "Back" },
 ];
 
+/** Camera Part 3: the Games ring (camera games; they start in the main window, where the camera runs). */
+export const GAMES_RING: RadialItem[] = [
+  { id: "cg:rps", label: "Rock paper scissors" },
+  { id: "cg:simon", label: "Simon says" },
+  { id: "cg:stare", label: "Staring contest" },
+  { id: "cg:peek", label: "Peekaboo" },
+  { id: "cg:copy", label: "Copy me" },
+  { id: "cg:charades", label: "Guess my face" },
+  { id: "cg:reaction", label: "Reaction speed" },
+  { id: "cg:math", label: "Finger math" },
+  { id: "cg:draw", label: "Air drawing" },
+  { id: "back", label: "Back" },
+];
+
 export interface RadialPlan {
   /** An order for the companion window itself ({ op, arg }). */
   tell?: { op: string; arg?: string };
-  /** A message for the main window (CMD_EVENT): listen. */
+  /** A message for the main window (CMD_EVENT): listen, or "camgame" with `text` = the game. */
   cmd?: string;
+  text?: string;
   /** Open this Omnex page. */
   page?: string;
   /** Show another ring. */
-  ring?: "play" | "main";
+  ring?: "play" | "main" | "games";
 }
 
 /** What a radial button does. Unknown ids do nothing. */
@@ -43,6 +59,7 @@ export function radialPlan(id: string): RadialPlan {
     case "talk": return { cmd: "listen" };
     case "pet": return { tell: { op: "pet" } };
     case "play": return { ring: "play" };
+    case "games": return { ring: "games" };
     case "feed": return { tell: { op: "snack" } };
     case "hide": return { tell: { op: "hide" } };
     case "sleep": return { tell: { op: "sleep" } };
@@ -55,7 +72,7 @@ export function radialPlan(id: string): RadialPlan {
     case "catch": return { tell: { op: "catch" } };
     case "photo": return { tell: { op: "photo" } };
     case "back": return { ring: "main" };
-    default: return {};
+    default: return id.startsWith("cg:") ? { cmd: "camgame", text: id.slice(3) } : {};
   }
 }
 

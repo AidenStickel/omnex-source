@@ -5,6 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { encodeWav, toBase64 } from "../speech";
 import { BotSprite } from "./bot";
+import { recentReact } from "./camEvents";
 import { captionAt, hasSpeech, to16k, toSrt, type Cue } from "./captions";
 import { canvasBytes, saveBytes } from "./frame";
 import { captionsFor, fileName } from "./files";
@@ -68,6 +69,8 @@ export class Recorder {
   private chunkStart = 0;
   private hearing = false;
   private path = "";
+  /** Stops CRT Bot in the corner from following camera reactions. */
+  private unfollow: (() => void) | null = null;
 
   private set(p: Partial<RecState>) {
     this.state = { ...this.state, ...p };
@@ -87,6 +90,8 @@ export class Recorder {
     const camV = video(cam);
     const scrV = screen ? video(screen) : null;
     const bot = s.botInCorner ? new BotSprite(6) : null;
+    // Part 2: he reacts to your face in the recording too.
+    this.unfollow = bot ? bot.follow() : null;
     const canvas = document.createElement("canvas");
     const vt = cam.getVideoTracks()[0]?.getSettings();
     canvas.width = screen ? 1920 : (vt?.width ?? 1280);
@@ -170,6 +175,8 @@ export class Recorder {
     rec.stop();
     await ended;
     window.clearInterval(this.timer);
+    this.unfollow?.();
+    this.unfollow = null;
     this.tracks.forEach((t) => t.stop());
     void this.audio?.close().catch(() => {});
     this.audio = null;
@@ -192,7 +199,10 @@ export async function takePhoto(cam: HTMLVideoElement, photobomb: boolean): Prom
   let bot: BotSprite | null = null;
   if (photobomb) {
     bot = new BotSprite(8);
-    bot.play("victory");
+    // Part 2: a reaction from the last few seconds shows in the photo; else his victory pose.
+    const r = recentReact(3000);
+    if (r) bot.playOr(r.anim, r.fallback);
+    else bot.play("victory");
     // Let the pose start before the picture.
     for (let i = 0; i < 12; i++) {
       bot.frame();

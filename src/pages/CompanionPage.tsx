@@ -8,6 +8,7 @@ import { CharTile, StagePreview } from "../components/companion/StagePreview";
 import { StatusPanel } from "../components/companion/StatusPanel";
 import { PlayPanel } from "../components/companion/PlayPanel";
 import { CameraSection } from "../components/companion/CameraSection";
+import { GamesPanel } from "../components/companion/GamesPanel";
 import { useCompanion } from "../components/companion/useCompanion";
 import { AskLine, useChatTab } from "../components/companion/chat/AskLine";
 
@@ -106,6 +107,7 @@ export function CompanionPage() {
             <Panel title="Behavior"><Behavior s={s} set={set} /></Panel>
             <Panel title="Status" right="AI usage and jobs"><StatusPanel s={s} set={set} onShow={() => void showStatus()} /></Panel>
             <Panel title="Play" right="right-click it for its menu"><PlayPanel s={s} set={set} /></Panel>
+            <GamesPanel />
           </div>
           <div className="cp-colw">
             <Panel title="Speech bubble" right={<Seg label="Hide the bubble after" value={s.bubbleSecs} onChange={(v) => void set("bubbleSecs", v)} options={[[5, "5 s"], [10, "10 s"], [0, "Stay"]]} />}>
