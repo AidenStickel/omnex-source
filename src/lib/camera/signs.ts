@@ -1,7 +1,13 @@
 // Camera Part 3: hand signs from the hand landmarker's 21 points (up to two hands): rock / paper / scissors, finger
 // counts 1–10 with two hands, OK, peace, rock-on, point, pinch, heart hands, plus the Part 1 shapes (thumbs, open
-// palm, fist). Pure: tests/ui/cameraSigns.test.mjs builds synthetic hands. Points are 0..1 of the picture (y down).
+// palm, fist). Part 4: the signs and counts the loop and the games use come from readHand (nearest match on finger
+// angles, track/brain.ts, which learns your hand), decided over several pictures with hysteresis (track/vote.ts);
+// signOf and fingerCount are the simple one-picture rules, kept as a fallback. Pure: tests/ui/cameraSigns.test.mjs
+// and tests/ui/cameraKnn.test.mjs. Points are 0..1 of the picture (y down).
 import { fingerIn, fingerOut, handPose, handSize, palmCenter, thumbOut, type P3 } from "./gestures.ts";
+import { brainVersion, currentBrain, type HandRead } from "./track/brain.ts";
+import { Voter } from "./track/vote.ts";
+import type { Hand } from "./track/handTrack.ts";
 
 export type Sign = "fist" | "palm" | "peace" | "ok" | "rockOn" | "point" | "pinch" | "thumbsUp" | "thumbsDown" | "three" | "other";
 /** Two-hand signs. */
@@ -74,83 +80,107 @@ export function rpsOf(s: Sign): Rps | null {
  *  of the room as the camera sees it, so "player 1" is the one on the picture's right (your left in the mirror). */
 export const playerOf = (h: P3[]): 1 | 2 => (palmCenter(h).x >= 0.5 ? 1 : 2);
 
-/** Turns hand pictures over time into steady signs: a sign counts once it is the same for `holdMs`, then fires once
- *  until the hand changes. `steady()` is what a game reads at "shoot". */
+const SIGNS = new Set<string>(["fist", "palm", "peace", "ok", "rockOn", "point", "pinch", "thumbsUp", "thumbsDown", "three"]);
+const cache = new WeakMap<object, { v: number; r: HandRead }>();
+
+/** One hand's sign, finger count and how sure (nearest match on finger angles; world points and the hand-sign
+ *  model's answer when the tracker attached them). Cached per picture. */
+export function readHand(h: P3[]): HandRead {
+  const v = brainVersion();
+  const c = cache.get(h);
+  if (c && c.v === v) return c.r;
+  const hd = h as Hand;
+  const r = currentBrain().read(h, hd.world ?? null, hd.gesture ?? null);
+  if (!SIGNS.has(r.sign)) r.sign = "other";
+  cache.set(h, { v, r });
+  return r;
+}
+export const handSign = (h: P3[]): Sign => (h && h.length >= 21 ? (readHand(h).sign as Sign) : "other");
+export const handCount = (h: P3[]): number => (h && h.length >= 21 ? readHand(h).count : 0);
+/** Fingers up on every hand in view, by the learned reader. */
+export const handsCount = (hands: P3[][]) => hands.reduce((n, h) => n + handCount(h), 0);
+
+/** Turns hand pictures over time into steady signs: a sign counts once it has most of the vote over `holdMs`
+ *  (one unsure picture doesn't break it), then fires once until the hand changes. `steady()` is what a game reads
+ *  at "shoot". */
 export class SignTracker {
-  private hist: { t: number; sign: Sign; count: number }[] = [];
-  private latched: string | null = null;
   holdMs: number;
+  private v: Voter<Sign>;
+  private cv: Voter<number>;
 
   constructor(holdMs = 450) {
     this.holdMs = holdMs;
+    this.v = new Voter<Sign>({ windowMs: holdMs, enter: 0.6, stay: 0.4, minMs: holdMs * 0.9 });
+    this.cv = new Voter<number>({ windowMs: holdMs, enter: 0.7, stay: 0.45, minMs: holdMs * 0.9 });
   }
 
-  update(hand: P3[] | null, now: number, count = hand ? fingerCount(hand) : 0): Sign | null {
-    if (!hand) {
-      this.hist = [];
-      this.latched = null;
-      return null;
-    }
-    const sign = signOf(hand);
-    this.hist.push({ t: now, sign, count });
-    this.hist = this.hist.filter((x) => now - x.t <= Math.max(1500, this.holdMs * 2));
-    const st = this.steady(now);
-    if (!st) {
-      if (this.latched && sign !== this.latched) this.latched = null;
-      return null;
-    }
-    if (st === this.latched || st === "other") return null;
-    this.latched = st;
-    return st;
+  setHold(ms: number) {
+    this.holdMs = ms;
+    this.v.p = { ...this.v.p, windowMs: ms, minMs: ms * 0.9 };
+    this.cv.p = { ...this.cv.p, windowMs: ms, minMs: ms * 0.9 };
   }
 
-  /** The sign held for the whole hold time, or null while it changes. */
+  update(hand: P3[] | null, now: number, count?: number): Sign | null {
+    if (!hand || hand.length < 21) {
+      this.v.reset();
+      this.cv.reset();
+      return null;
+    }
+    const r = readHand(hand);
+    const sign = r.sign as Sign;
+    this.cv.push(count ?? r.count, now, 0.3 + r.countConf);
+    return this.v.push(sign === "other" ? null : sign, now, 0.3 + r.conf);
+  }
+
+  /** The sign held now (null while it changes or before enough pictures). */
   steady(now: number, ms = this.holdMs): Sign | null {
-    const held = this.hist.filter((x) => now - x.t <= ms);
-    if (!held.length || this.hist[0].t > now - ms * 0.9) return null;
-    const s = held[held.length - 1].sign;
-    return held.every((x) => x.sign === s) ? s : null;
+    return this.v.covered(now) >= ms * 0.9 ? this.v.current ?? this.v.best(now, ms, 0.75) : null;
   }
 
   /** The most common sign in the last `ms` (games read a throw this way: a quick flicker doesn't count). */
   majority(now: number, ms = 350): Sign | null {
-    const held = this.hist.filter((x) => now - x.t <= ms);
-    if (!held.length) return null;
-    const n = new Map<Sign, number>();
-    for (const x of held) n.set(x.sign, (n.get(x.sign) ?? 0) + 1);
-    const [best, k] = [...n.entries()].sort((a, b) => b[1] - a[1])[0];
-    return k / held.length >= 0.6 ? best : null;
+    return this.v.best(now, ms, 0.6);
   }
 
   /** The finger count held for `ms` (finger math), or null. */
   steadyCount(now: number, ms = this.holdMs): number | null {
-    const held = this.hist.filter((x) => now - x.t <= ms);
-    if (!held.length || this.hist[0].t > now - ms * 0.9) return null;
-    const c = held[held.length - 1].count;
-    return held.every((x) => x.count === c) ? c : null;
+    return this.cv.covered(now) >= ms * 0.9 ? this.cv.current : null;
+  }
+
+  /** The sign decided now and since when (games check a sign you were already holding). */
+  current(): { sign: Sign | null; since: number } {
+    return { sign: this.v.current, since: this.v.since };
   }
 }
 
-/** The finger count across two hands held steady (finger math, "pick option 3"). */
+/** The finger count across two hands held steady (finger math, "pick option 3"), voted over `holdMs`. */
 export class CountTracker {
-  private hist: { t: number; n: number }[] = [];
   holdMs: number;
+  private v: Voter<number>;
   constructor(holdMs = 800) {
     this.holdMs = holdMs;
+    this.v = new Voter<number>({ windowMs: holdMs, enter: 0.7, stay: 0.45, minMs: holdMs * 0.9 });
+  }
+  setHold(ms: number) {
+    this.holdMs = ms;
+    this.v.p = { ...this.v.p, windowMs: ms, minMs: ms * 0.9 };
   }
   update(hands: P3[][], now: number): number | null {
     if (!hands.length) {
-      this.hist = [];
+      this.v.reset();
       return null;
     }
-    this.hist.push({ t: now, n: totalFingers(hands) });
-    this.hist = this.hist.filter((x) => now - x.t <= this.holdMs * 2);
-    const held = this.hist.filter((x) => now - x.t <= this.holdMs);
-    if (this.hist[0].t > now - this.holdMs * 0.9) return null;
-    const n = held[held.length - 1].n;
-    return held.every((x) => x.n === n) ? n : null;
+    let n = 0;
+    let w = 1;
+    for (const h of hands) {
+      const r = readHand(h);
+      n += r.count;
+      w = Math.min(w, 0.3 + r.countConf);
+    }
+    this.v.push(n, now, w);
+    return this.v.covered(now) >= this.holdMs * 0.9 ? this.v.current : null;
   }
   reset() {
-    this.hist = [];
+    this.v.reset();
   }
 }
