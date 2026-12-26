@@ -84,3 +84,15 @@ come here · corners · sit on this window · follow me / stay there / wander ·
 - Areas: speed (tune context, GPU layers, quantization, KV cache, draft/speculative models, Voice mode split), intelligence (benchmark and switch to better models that fit the PC, better prompts, learned rules, retrieval from offline knowledge), memory (consolidate and clean Omnex memory, longer context when RAM allows), efficiency (route easy work to small models), voice/companion (practice, wake/hearing tuning, reactions it learns), and fine-tuning when an NVIDIA GPU is present.
 - Runs while the PC is idle, pauses when the owner is back or a game runs, every change tested before it is kept, one log + weekly recap.
 - **Who does the improving (owner, 2026-12-26):** the Improve button offers Local / Cloud / Auto (Auto = cloud when there is spare usage, local otherwise). Cloud improver default = Claude Code; a setting lets the owner pick another cloud AI (Claude, ChatGPT/Codex…). Cloud uses only spare usage (keeps a reserve, stops near limits, uses leftover before resets). The cloud improver may change Omnex's own code only in a safe copy (like Build itself) and waits for the owner's OK before it is used. Results (rules, prompts, settings, tests, training data, model picks) land in the local system so the local AI runs on its own.
+
+## Rough-handling reactions (owner's 10 answers, 2026-12-26)
+- **How it reacts:** a setting (short spoken line + bubble with the instant cached voice / bubble only / sound only).
+- **5 patience stages** as throws repeat: "Ouch!" → "Hey, careful!" → "Seriously?!" → "I'm getting dizzy…" → "That's it, I'm out!".
+- **Fully fed up:** a setting with all three — sulk then forgive (turns its back, won't talk ~30 s) / storm off and hide (walks off screen ~1 min) / throws a pixel back at the cursor.
+- **Calms down quickly:** patience refills in about 15 s without rough handling.
+- **Other triggers (all build the same patience):** hard landings ("Oof!"), being dragged ("Where are we going?", "Put me down!"), bouncing off edges ("Boing!"), poke spam ("Stop poking me!").
+- **Shared lines** for all four characters (not per character).
+- **Making up:** pet it, say "sorry" / "my bad", give a treat ("here's a treat" or drag a pixel snack to it), or just wait.
+- **Memory:** light — jokes later ("You've thrown me 12 times today!"), no lasting grudge.
+- **Effects:** dizzy stars after hard throws, a tiny bandage for a while, steam / anger mark when fed up.
+- **Toss game:** "let's play toss" — in this mode it likes being thrown, cheers on long throws, counts your best distance, never gets fed up.
