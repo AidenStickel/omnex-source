@@ -1,0 +1,30 @@
+# Calibration tools: Camera calibration and Voice & command calibration
+
+Date: 2026-12-26. Owner: "I also want to add a system to omnex that asks you to basically calibrate movements and gestures and emotions etc for the camera to improve, be smart, and build upon as well as a separate voice and command calibration. Make these two tools separate buttons where to press, it takes you step by step through each calibration, allowing you to stop at any time and continue where you left off. Once stopped, update the given calibrations to automatically improve everything and if you wish you continue you can."
+
+## Shared behavior (both tools)
+- Two separate buttons: **Calibrate camera** and **Calibrate voice & commands**. Where (my call): the Camera page header and the Voice page header respectively, plus both in the New PC setup checklist and on the Companion page ("Seeing" and "Calling it" cards). Voice: "calibrate my camera" / "calibrate my voice".
+- Step by step: a guided flow of short steps (each 5–30 s) with a clear instruction, a live preview or meter, the step's progress (step 7 of 42), and Skip / Redo / Back.
+- **Stop at any time.** Progress is saved per step. Next time it says "Continue where you left off (step 18 of 42)" or "Start over".
+- **On stop (or finish), apply right away:** everything collected so far updates the models, thresholds and templates immediately (through the same keep-only-if-better check as the self-improve loop), and a short summary shows what improved ("finger counts: 78% → 91%").
+- **Build upon:** running again adds to what was learned (never wipes it unless the owner resets). Sections show "last calibrated" and a "needs a refresh" hint when accuracy drops or the setup changes (new mic or camera, lighting).
+- Sections can be run alone (e.g. just "Expressions").
+- All local; the data follows the camera storage setting (points only by default) and voice privacy settings; never synced.
+
+## Camera calibration sections (builds on Part 4 / 4b tracking)
+1. Setup check: lighting, distance, camera angle, framing (tips).
+2. Hands: open/closed, each finger count 1–10 on both hands, every sign (thumbs, OK, peace, rock-on, point, pinch, heart, RPS shapes, wave, open palm, swipes).
+3. Air drawing: pen down (index up / pinch), a few shapes, digits and letters in your own style.
+4. Expressions and emotions: neutral, smile, laugh, surprise, sad, angry, tired/yawn, wink, kiss, tongue, eyebrow raise, looking away, eyes closed (each held a moment; "make your best sad face").
+5. Head moves: nod, shake, look directions.
+6. Body and pose: lean in/back, stand up, arms up, clap, stretch, slouch vs sit straight, a few dance moves.
+7. Game check: a quick round of RPS, finger math and Simon to verify.
+
+## Voice & command calibration sections
+1. Mic check: level, noise floor, the best mic pick, mic boost.
+2. Wake word: say "Hey Omnex" / "Hey CRT Bot" (and the companion's custom name) several times at different distances and volumes; tune the wake threshold and model.
+3. Speech accuracy: read short sentences (with the owner's common words, app names, project names) to tune hearing (whisper / Parakeet prompt words, the pronunciation list).
+4. Commands: say a set of common commands in your own words ("open AI Chat", "come here", "show the lyrics"…); the meaning ladder learns your phrasings, and "Did you mean" mistakes are corrected on the spot.
+5. Companion commands and names: CRT Bot commands, game starts, camera commands.
+6. Voice reply: pick the voice and speed by listening, and the talk level.
+7. Quick test: a 1-minute scorecard (wake hits, command accuracy, speed) compared with before.
