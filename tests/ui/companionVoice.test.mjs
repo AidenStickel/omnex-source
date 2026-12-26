@@ -1,4 +1,4 @@
-// Companion voice commands: "Vio, come here", corners, "sit on this window", follow/stay/wander, hide/show,
+// Companion voice commands: "Bot, come here", corners, "sit on this window", follow/stay/wander, hide/show,
 // nap/wake, bigger/smaller, switch character, dance/wave/spin — matched by the built-in phrasings (zero tokens),
 // and each command's spoken reply and setting change (so the Companion page stays in step).
 // Run: node --test tests/ui
@@ -20,14 +20,14 @@ const op = (t) => {
 
 test("phrasings, with or without the character's name", () => {
   const cases = {
-    "come here": ["come", ""], "vio come here": ["come", ""], "companion come over here": ["come", ""],
+    "come here": ["come", ""], "bot come here": ["come", ""], "companion come over here": ["come", ""],
     "go to the top left corner": ["corner", "top left"], "bot go to the bottom right corner": ["corner", "bottom right"],
-    "sit on this window": ["perch", ""], "axo perch on the window": ["perch", ""],
-    "follow me": ["follow", ""], "stay there": ["stay", ""], "holo stay put": ["stay", ""], "wander around": ["wander", ""],
+    "sit on this window": ["perch", ""], "crt perch on the window": ["perch", ""],
+    "follow me": ["follow", ""], "stay there": ["stay", ""], "robot stay put": ["stay", ""], "wander around": ["wander", ""],
     "go away": ["hide", ""], "come back": ["show", ""], "show yourself": ["show", ""],
     "take a nap": ["sleep", ""], "wake up": ["wake", ""], "get bigger": ["bigger", ""], "make yourself smaller": ["smaller", ""],
-    "switch the companion to axolotl": ["switch", "axolotl"], "turn into holo cube": ["switch", "holo cube"],
-    "do a dance": ["dance", ""], "vio wave at me": ["wave", ""], "do a spin": ["spin", ""], "cut it out": ["stop", ""],
+    "switch the companion to axolotl": ["switch", "axolotl"], "turn into a cat": ["switch", "a cat"],
+    "do a dance": ["dance", ""], "crt bot wave at me": ["wave", ""], "do a spin": ["spin", ""], "cut it out": ["stop", ""],
   };
   for (const [said, want] of Object.entries(cases)) assert.deepEqual(op(said), want, said);
 });
@@ -62,10 +62,12 @@ test("bigger / smaller step through the size slider and stop at the ends", () =>
 
 test("switching character, showing and hiding", () => {
   assert.equal(whoFrom("the crt bot"), "crt");
-  assert.equal(whoFrom("holo"), "cube");
+  assert.equal(whoFrom("holo"), null, "only CRT Bot now");
   const sw = planVoiceOp("switch", "axolotl", S);
-  assert.deepEqual(sw.set, { character: "axolotl" });
-  assert.deepEqual(sw.tell, { op: "poof" });
+  assert.deepEqual(sw.set, {}, "nothing to switch to");
+  assert.match(sw.say, /only one here/);
+  assert.deepEqual(sw.tell, { op: "wave" });
+  assert.match(planVoiceOp("switch", "crt bot", S).say, /already CRT Bot/);
   assert.deepEqual(planVoiceOp("switch", "nobody", S).set, {});
   const show = planVoiceOp("show", "", { ...S, on: false });
   assert.equal(show.open, true);

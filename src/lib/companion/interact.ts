@@ -1,0 +1,180 @@
+// Companion Part 1d, more interactivity (spec "More interactivity", owner's 10 answers), the pure parts: the
+// right-click radial menu (Talk, Pet, Play, Feed, Hide, Sleep, Settings, and Play's games), what each file-drop
+// choice does, the photo file's name, and the hover games (shy, ticklish, hold still for a pose).
+// Tests: tests/ui/companionInteract.test.mjs.
+import type { StateId } from "./types.ts";
+
+export interface RadialItem { id: string; label: string }
+export const RADIAL: RadialItem[] = [
+  { id: "talk", label: "Talk" },
+  { id: "pet", label: "Pet" },
+  { id: "play", label: "Play" },
+  { id: "feed", label: "Feed" },
+  { id: "hide", label: "Hide" },
+  { id: "sleep", label: "Sleep" },
+  { id: "settings", label: "Settings" },
+];
+/** Play's ring: the games and toys, and the photo. */
+export const PLAY_RING: RadialItem[] = [
+  { id: "tag", label: "Tag" },
+  { id: "seek", label: "Hide & seek" },
+  { id: "toss", label: "Toss" },
+  { id: "ball", label: "Ball" },
+  { id: "yarn", label: "Yarn" },
+  { id: "catch", label: "Catch" },
+  { id: "photo", label: "Photo" },
+  { id: "back", label: "Back" },
+];
+
+export interface RadialPlan {
+  /** An order for the companion window itself ({ op, arg }). */
+  tell?: { op: string; arg?: string };
+  /** A message for the main window (CMD_EVENT): listen. */
+  cmd?: string;
+  /** Open this Omnex page. */
+  page?: string;
+  /** Show another ring. */
+  ring?: "play" | "main";
+}
+
+/** What a radial button does. Unknown ids do nothing. */
+export function radialPlan(id: string): RadialPlan {
+  switch (id) {
+    case "talk": return { cmd: "listen" };
+    case "pet": return { tell: { op: "pet" } };
+    case "play": return { ring: "play" };
+    case "feed": return { tell: { op: "snack" } };
+    case "hide": return { tell: { op: "hide" } };
+    case "sleep": return { tell: { op: "sleep" } };
+    case "settings": return { page: "companion" };
+    case "tag": return { tell: { op: "cursorgame", arg: "tag" } };
+    case "seek": return { tell: { op: "cursorgame", arg: "seek" } };
+    case "toss": return { tell: { op: "toss", arg: "on" } };
+    case "ball": return { tell: { op: "toy", arg: "ball" } };
+    case "yarn": return { tell: { op: "toy", arg: "yarn" } };
+    case "catch": return { tell: { op: "catch" } };
+    case "photo": return { tell: { op: "photo" } };
+    case "back": return { ring: "main" };
+    default: return {};
+  }
+}
+
+/** Button centres around (0, 0), `r` px out, the first at the top, clockwise. */
+export function radialLayout(n: number, r: number): { x: number; y: number }[] {
+  return Array.from({ length: n }, (_, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(1, n);
+    return { x: Math.round(Math.cos(a) * r), y: Math.round(Math.sin(a) * r) };
+  });
+}
+
+// ---------- a file dropped on it ----------
+
+export type DropChoice = "summarize" | "explain" | "convert" | "teach" | "library";
+export const DROP_CHOICES: { id: DropChoice; label: string }[] = [
+  { id: "summarize", label: "Summarize" },
+  { id: "explain", label: "Explain" },
+  { id: "convert", label: "Convert" },
+  { id: "teach", label: "Teach me this" },
+  { id: "library", label: "File in Library" },
+];
+
+export interface DropPlan {
+  /** "chat": AI Chat opens with the file attached and `prompt` in the box; "library": copied into the Library. */
+  kind: "chat" | "library";
+  prompt: string;
+  /** What it says. */
+  say: string;
+  /** Set when the full feature comes later (it does the closest thing now). */
+  deferred?: string;
+}
+
+export const fileName = (path: string) => path.replace(/^.*[\\/]/, "");
+
+/** What a drop choice does with the file. The Library keeps offline wikis (.zim); other files go to AI Chat. */
+export function dropPlan(choice: DropChoice, path: string): DropPlan {
+  const name = fileName(path);
+  switch (choice) {
+    case "summarize": return { kind: "chat", prompt: "Summarize this file.", say: `Summarizing ${name} in AI Chat.` };
+    case "explain": return { kind: "chat", prompt: "Explain this file in plain words.", say: `Opening ${name} in AI Chat.` };
+    case "convert": return { kind: "chat", prompt: "Convert this file. Ask me which format I want first.", say: `Let's convert ${name} in AI Chat.` };
+    case "teach": return { kind: "chat", prompt: "Teach me what this file is about, step by step, with a short quiz at the end.", say: `Let's learn ${name} together.`, deferred: "Narrated lessons come with Part 2 (Lessons); AI Chat teaches it for now." };
+    case "library":
+      if (/\.zim$/i.test(name)) return { kind: "library", prompt: "", say: `Filed ${name} in your Library.` };
+      return { kind: "chat", prompt: "I want to keep this file. Tell me what it is and where I should file it.", say: "The Library keeps offline wikis (.zim files) for now, so I opened it in AI Chat.", deferred: "Filing any file in the Library needs a Library for documents (later)." };
+  }
+}
+
+// ---------- photo mode ----------
+
+/** "CRT-Bot-2026-12-26-15-30-12.png": the character and the local time, safe on every system. */
+export function photoName(who: string, d: Date, ext: "png" | "gif"): string {
+  const p = (n: number) => String(n).padStart(2, "0");
+  const base = who.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "Companion";
+  return `${base}-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}-${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}.${ext}`;
+}
+
+/** The poses it strikes for a photo (one at random). */
+export const PHOTO_POSES: StateId[] = ["victory", "thumbsup", "salute", "hearteyes"];
+
+// ---------- hover ----------
+
+export type HoverEvent = "shy" | "tickle" | "pose";
+/** Hovered this long → shy (it blushes and looks away). */
+export const SHY_MS = 8000;
+/** The mouse held still on it this long → a cute pose (after the pets). */
+export const POSE_MS = 4500;
+/** Direction changes within TICKLE_WINDOW_MS that count as a fast wiggle. */
+export const TICKLE_TURNS = 4;
+export const TICKLE_WINDOW_MS = 800;
+
+/** Watches the mouse over the character: shy after a long hover, ticklish on a fast wiggle, a pose when held still. */
+export class HoverTrack {
+  private since: number | null = null;
+  private stillSince = 0;
+  private last: { x: number; y: number } | null = null;
+  private dir = 0;
+  private turns: number[] = [];
+  private done = new Set<HoverEvent>();
+  private tickleAt = -Infinity;
+
+  /** One mouse sample (screen px). Returns at most one event per sample. */
+  feed(onChar: boolean, x: number, y: number, now: number): HoverEvent | null {
+    if (!onChar) {
+      this.since = null;
+      this.last = null;
+      this.turns = [];
+      this.done.clear();
+      return null;
+    }
+    if (this.since === null) {
+      this.since = now;
+      this.stillSince = now;
+      this.last = { x, y };
+      return null;
+    }
+    const l = this.last ?? { x, y };
+    const dx = x - l.x;
+    if (Math.hypot(dx, y - l.y) > 3) this.stillSince = now;
+    if (Math.abs(dx) >= 6) {
+      const d = Math.sign(dx);
+      if (this.dir && d !== this.dir) this.turns.push(now);
+      this.dir = d;
+    }
+    this.last = { x, y };
+    this.turns = this.turns.filter((t) => now - t < TICKLE_WINDOW_MS);
+    if (this.turns.length >= TICKLE_TURNS && now - this.tickleAt > 3000) {
+      this.tickleAt = now;
+      this.turns = [];
+      return "tickle";
+    }
+    if (!this.done.has("pose") && now - this.stillSince >= POSE_MS) {
+      this.done.add("pose");
+      return "pose";
+    }
+    if (!this.done.has("shy") && now - this.since >= SHY_MS) {
+      this.done.add("shy");
+      return "shy";
+    }
+    return null;
+  }
+}

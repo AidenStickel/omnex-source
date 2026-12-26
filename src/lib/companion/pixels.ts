@@ -202,7 +202,7 @@ export const L = (g: Grid, x: number, y: number, ink: Ink, flip = false): Layer 
 /** A grid's width (its first row). */
 export const gw = (g: Grid) => (g.length ? g[0].length : 0);
 
-/** Cuts a rectangle out of a grid (used to split Holo Cube into voxels). */
+/** Cuts a rectangle out of a grid. */
 export function sliceGrid(g: Grid, x: number, y: number, w: number, h: number): Grid {
   const out: string[] = [];
   for (let j = y; j < y + h; j++) out.push((g[j] ?? "").slice(x, x + w).padEnd(w, "."));

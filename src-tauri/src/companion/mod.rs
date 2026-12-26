@@ -5,6 +5,7 @@
 //! except the character (the window toggles `companion_passthrough` from its hit test).
 
 pub mod edges;
+pub mod play;
 pub mod settings;
 
 use serde::Serialize;

@@ -1,7 +1,7 @@
 // The companion window's small decisions, kept pure for the tests: is it visible now, what face matches a
 // reply, which animation a voice command plays, whether a grab wakes it.
 import type { ShowWhen } from "../lib/companion/settings";
-import type { CharacterId, Mood, StateId } from "../lib/companion/types";
+import type { Mood, StateId } from "../lib/companion/types";
 
 /** Owner's 4 options: always but hide in full screen (default), only while voice is on, only after the wake word, always. */
 export function visibleNow(show: ShowWhen, s: { fullscreen: boolean; voiceOn: boolean; active: boolean; manualHidden: boolean }): boolean {
@@ -22,12 +22,12 @@ export function replyMood(text: string): Mood {
   return "neutral";
 }
 
-/** "do a dance", "wave", "spin": the animation each character plays. */
-export function tellState(op: string, who: CharacterId): StateId | null {
+/** "do a dance", "wave", "spin": the animation CRT Bot plays. */
+export function tellState(op: string): StateId | null {
   switch (op) {
-    case "dance": return who === "crt" || who === "axolotl" ? "rare2" : "excited";
+    case "dance": return "rare2";
     case "wave": return "waving";
-    case "spin": return who === "cube" ? "rare3" : who === "vio" ? "rare1" : "happy";
+    case "spin": return "happy";
     default: return null;
   }
 }

@@ -68,7 +68,7 @@ test("12 fps draws 12 frames a second, 24 fps draws 24; time snaps to the frame"
 });
 
 test("the engine redraws only on new frames and follows the fps setting", () => {
-  const e = new CompanionEngine("vio", 12);
+  const e = new CompanionEngine("crt", 12);
   let n = 0;
   for (let t = 0; t < 1000; t += 5) if (e.frame(t)) n++;
   assert.equal(n, 12);
@@ -163,12 +163,12 @@ test("speech meter: a WAV's loudness envelope (quiet → loud)", () => {
 });
 
 test("the character's name is another wake phrase while the companion is on", () => {
-  setExtraWakes(["Hey Vio"]);
-  assert.deepEqual(wakePhrases("Hey Omnex"), ["Hey Omnex", "Hey Vio"]);
-  assert.ok(anyWake("hey vio what time is it", "Hey Omnex").matched);
+  setExtraWakes(["Hey Bot"]);
+  assert.deepEqual(wakePhrases("Hey Omnex"), ["Hey Omnex", "Hey Bot"]);
+  assert.ok(anyWake("hey bot what time is it", "Hey Omnex").matched);
   assert.ok(anyWake("hey omnex", "Hey Omnex").matched);
   setExtraWakes([]);
-  assert.equal(anyWake("hey vio what time is it", "Hey Omnex").matched, false);
+  assert.equal(anyWake("hey bot what time is it", "Hey Omnex").matched, false);
 });
 
 test("the program in front: one table of kinds", () => {

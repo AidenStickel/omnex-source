@@ -4,7 +4,7 @@ import { character } from "./characters.ts";
 import { FrameClock, type Fps } from "./clock.ts";
 import { compose, PixelBuffer, STAGE } from "./pixels.ts";
 import { StateMachine } from "./state.ts";
-import type { CharacterDef, Gesture, Mood, Pose, RigIn, StateId } from "./types.ts";
+import type { CharacterDef, Gesture, Layer, Mood, Pose, RigIn, StateId } from "./types.ts";
 
 export interface EngineInputs {
   level: number;
@@ -29,6 +29,8 @@ export class CompanionEngine {
   private gestureKind: Gesture = "none";
   private gestureAt = -1;
   inputs: EngineInputs = { level: 0, look: { x: 0, y: 0 }, aim: { x: 1, y: -0.3 }, vx: 0, vy: 0, facing: 1, mood: "neutral", grounded: true, beat: 0 };
+  /** Part 1d: extra pixel effects on top of any state (dizzy stars, a bandage, steam), given ms since start. */
+  overlay: ((t: number) => Layer[]) | null = null;
   /** The last pose drawn (for tests and the "why" line). */
   pose: Pose | null = null;
   frames = 0;
@@ -79,6 +81,7 @@ export class CompanionEngine {
       if (phase < 0.3) pose.body.dy -= 1;
       if (phase < 0.12) pose.body.sy = Math.max(pose.body.sy, 1.06);
     }
+    if (this.overlay) pose.fx.push(...this.overlay(this.clock.snap(now - this.origin)));
     compose(this.buf, pose, this.scratch);
     this.pose = pose;
     this.frames++;

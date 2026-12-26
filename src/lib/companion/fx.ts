@@ -19,6 +19,11 @@ export const FX_PALETTE = {
   c: "#f2ffff", C: "#6ff6ff", g: "#6ff6ff55",
   y: "#ffe2a0", Y: "#ffb02e", u: "#ffb02e55",
   o: "#00000033",
+  // Part 1d: the bandage, steam puffs, the pixel it throws back, the laser dot, toys and blocks.
+  e: "#f6dcb4", E: "#c99a66",
+  m: "#ffffffb0", M: "#e4e8ffb0",
+  r: "#ff3b3b", R: "#ffb0b0",
+  n: "#4fa3ff", N: "#2a64c8", l: "#ff8fd0", L: "#c2448e",
 } as const;
 
 export const FX_INK: Ink = makeInk(FX_PALETTE);
@@ -44,6 +49,13 @@ export const GLYPHS = {
   voxel: ["vV", "VV"],
   bit: ["v"],
   shadow: [".oooooo.", "oooooooo", ".oooooo."],
+  // Part 1d
+  bandage: ["e...e", ".eEe.", "..E..", ".eEe.", "e...e"],
+  puff: [".m.", "mMm", ".m."],
+  puffSmall: ["m"],
+  pixel: ["rR", "rr"],
+  ball: [".nn.", "nNnn", "nnNn", ".nn."],
+  yarn: [".ll.", "lLlL", "LlLl", ".ll."],
 } satisfies Record<string, Grid>;
 
 const F = (g: Grid, x: number, y: number, flip = false): Layer => ({ g, x, y, ink: FX_INK, flip });
@@ -112,7 +124,7 @@ export function hearing(t: number, level: number, xl: number, xr: number, y: num
   return [F(GLYPHS.arcL, xl - push, y), F(GLYPHS.arcR, xr + push, y)];
 }
 
-/** The pixel light beam (Vio and Holo Cube point and wave with it). Grows over 200 ms, flickers, sparkles at the tip. */
+/** The pixel light beam (CRT Bot's amber pointer). Grows over 200 ms, flickers, sparkles at the tip. */
 export function beam(t: number, x: number, y: number, dx: number, dy: number, len = 14, amber = false): Layer[] {
   const n = Math.max(2, Math.round(len * Math.min(1, t / 200)));
   const core = amber ? "y" : "c";
@@ -149,7 +161,7 @@ export function beam(t: number, x: number, y: number, dx: number, dy: number, le
   return out;
 }
 
-/** Little voxel bits drifting around (Holo Cube). */
+/** Little voxel bits drifting around (kept for future characters). */
 export function voxels(t: number, cx: number, cy: number, r = 15, n = 5): Layer[] {
   const out: Layer[] = [];
   for (let k = 0; k < n; k++) {
@@ -157,6 +169,20 @@ export function voxels(t: number, cx: number, cy: number, r = 15, n = 5): Layer[
     const rr = r + Math.sin(t / 700 + k) * 2;
     const g = k % 2 ? GLYPHS.bit : GLYPHS.voxel;
     out.push(F(g, cx + Math.round(Math.cos(a) * rr), cy + Math.round(Math.sin(a) * rr * 0.75)));
+  }
+  return out;
+}
+
+/** Part 1d: a tiny bandage (rough handling, stays a while). */
+export const bandage = (x: number, y: number) => [F(GLYPHS.bandage, x, y)];
+
+/** Part 1d: steam puffs rising from both sides of the head (fed up). */
+export function steam(t: number, xl: number, xr: number, y: number): Layer[] {
+  const out: Layer[] = [];
+  for (let k = 0; k < 4; k++) {
+    const p = ((t + k * 260) % 1040) / 1040;
+    const x = k % 2 ? xr : xl;
+    out.push(F(p < 0.6 ? GLYPHS.puff : GLYPHS.puffSmall, x + (k % 2 ? 1 : -1) * Math.round(p * 3), y - Math.round(p * 9)));
   }
   return out;
 }

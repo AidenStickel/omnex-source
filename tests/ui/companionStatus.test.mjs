@@ -39,8 +39,8 @@ test("every Part 1c example matches its own entry", () => {
 
 test("status questions, with or without the name", () => {
   const cases = {
-    "how's my usage": ["status", "usage"], "vio how's my usage": ["status", "usage"], "am i close to my limit": ["status", "usage"],
-    "what's claude doing": ["status", "doing|claude"], "axo what is codex working on": ["status", "doing|codex"], "what are my ais doing": ["status", "doing|claude"],
+    "how's my usage": ["status", "usage"], "bot how's my usage": ["status", "usage"], "am i close to my limit": ["status", "usage"],
+    "what's claude doing": ["status", "doing|claude"], "crt what is codex working on": ["status", "doing|codex"], "what are my ais doing": ["status", "doing|claude"],
     "when does my limit reset": ["status", "resets"], "when is my next reset": ["status", "resets"], "when does the weekly limit reset": ["status", "resets"],
     "how are my code sessions": ["status", "code"], "how's the home ai": ["status", "home"], "how is lm studio doing": ["status", "home"],
     "what's running": ["status", "running"], "how much have i spent today": ["status", "spent"], "how much did ai cost me today": ["status", "spent"],
@@ -80,7 +80,7 @@ test("a waiting question takes yes / no, and switch / pause / keep going at 98%"
   live.ask = { kind: "confirm", op: "dostop", arg: "task:1", until: Date.now() + 20000 };
   assert.ok(busy(), "it keeps listening without the wake word");
   assert.deepEqual(op("yes"), ["statusask", "yes"]);
-  assert.deepEqual(op("vio no thanks"), ["statusask", "no"]);
+  assert.deepEqual(op("bot no thanks"), ["statusask", "no"]);
   live.ask = { kind: "details", op: "status", arg: "usage||full", until: Date.now() + 20000 };
   assert.deepEqual(op("tell me more"), ["statusask", "yes"]);
   live.ask = { kind: "limit98", op: "limitpick", arg: "claude-cli", until: Date.now() + 20000 };
@@ -240,7 +240,7 @@ test("the progress sign and the working animation", () => {
   assert.deepEqual(progressSign(snap({ jobs: [imp] })), { label: "Improve", pct: null, text: "20 min" });
   assert.equal(workingNow(snap({ jobs: JOBS })), true);
   assert.equal(workingNow(snap({ jobs: [imp] })), false, "Improve runs on its own; the sign shows it");
-  for (const id of ["vio", "axolotl", "cube", "crt"]) assert.ok(WORK_STATE[id], `${id} has a working animation`);
+  for (const id of ["crt"]) assert.ok(WORK_STATE[id], `${id} has a working animation`);
 });
 
 test("throw to wake: grabbing a sleeping companion wakes it; it lands, then stretches", () => {

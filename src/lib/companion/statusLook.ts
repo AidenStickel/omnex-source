@@ -6,7 +6,7 @@ import type { CharacterId, StateId } from "./types.ts";
 import { running, took, type Snap } from "./statusFmt.ts";
 
 /** The animation it plays while a code session or agent works (an existing state for now). */
-export const WORK_STATE: Record<CharacterId, StateId> = { vio: "thinking", axolotl: "thinking", cube: "thinking", crt: "thinking" };
+export const WORK_STATE: Record<CharacterId, StateId> = { crt: "thinking" };
 
 /** Reactions to usage: sweating near a limit, worried at the first threshold, a cheer at a reset. */
 export const USAGE_REACT: Record<string, StateId | null> = { relaxed: null, worried: "worried", sweating: "worried", cheer: "excited" };

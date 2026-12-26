@@ -1,6 +1,6 @@
 // Companion voice commands, Part 1b (spec docs/superpowers/specs/2026-12-26-companion-voice-commands.md):
 // fun, attention, timers, modes, personality, pet care, chat, Omnex, media, info, routines, capture and the
-// What's New tour. Every phrase works with or without the character's name ("Vio, tell me a joke"); the
+// What's New tour. Every phrase works with or without the character's name ("Bot, tell me a joke"); the
 // natural wordings sit in the patterns and in COMPANION_SYNONYMS (the meaning ladder's rung 2). Commands
 // that would change an existing meaning ("copy that", "good morning") only count while the companion is on.
 // Tests: tests/ui/companionCommands1b.test.mjs. Loaded after start-up (companionCommands.ts installs it).
@@ -10,7 +10,7 @@ import { live } from "../companion/live.ts";
 import { parseDuration } from "./everyday.ts";
 
 type Slots = Record<string, string>;
-const N = "[hey] [vio|axo|axolotl|holo|holo cube|crt bot|bot|companion|buddy] ";
+const N = "[hey] [crt bot|crt|robot|bot|companion|buddy] ";
 const st = (action: string, args: Record<string, ArgValue> = {}): Step => ({ action, args });
 const op = (o: string, arg = "") => st("companion", arg ? { op: o, arg } : { op: o });
 const E = (describe: string, example: string, phrases: string[], to: (s: Slots) => Step | null): CatalogEntry => ({ group: "Companion", describe, example, phrases: phrases.map((p) => (p.startsWith("!") ? p.slice(1) : N + p)), to });
@@ -109,9 +109,9 @@ export const COMPANION_SYNONYMS: [RegExp, string][] = [
   [/^(?:lets talk|talk with me|i want to talk)$/, "lets chat"],
 ];
 
-/** "Vio, remind me…" → "remind me…" for the rules that see the bare words. */
+/** "Bot, remind me…" → "remind me…" for the rules that see the bare words. */
 export function withoutName(n: string, extra = ""): string {
-  const names = ["vio", "axo", "axolotl", "holo cube", "holo", "crt bot", "bot", "companion", "buddy", ...(extra ? [extra] : [])].sort((a, b) => b.length - a.length);
+  const names = ["crt bot", "crt", "robot", "bot", "companion", "buddy", ...(extra ? [extra] : [])].sort((a, b) => b.length - a.length);
   let t = n.replace(/^hey /, "");
   for (const w of names) if (t.startsWith(`${w} `)) return t.slice(w.length + 1);
   return t;

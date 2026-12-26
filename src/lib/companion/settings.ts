@@ -2,6 +2,7 @@
 // grow). Every "option for all / setting" answer from the owner is here with its recommended default.
 import type { Fps } from "./clock.ts";
 import type { CharacterId } from "./types.ts";
+import type { FedUpPick, ReactStyle } from "./rough.ts";
 
 export type Roam = "wander" | "edges" | "follow" | "stay";
 export type ShowWhen = "hideGames" | "voiceOn" | "afterWake" | "always";
@@ -24,6 +25,11 @@ export type AlertSound = "chime" | "voice";
 export type CheckIns = "alerts" | "hourly" | "back";
 export type RecapWhen = "night" | "time" | "ask";
 export type SummaryPick = "short" | "detailed" | "off";
+/** Part 1d: with several screens, wander all and follow you to the screen you use / stay on one picked screen /
+ *  jump to the screen the mouse is on. */
+export type ScreenMode = "follow" | "stay" | "jump";
+/** Part 1d: the key you hold for "follow the laser" ("" = off). */
+export type LaserKey = "" | "f8" | "f9" | "scroll" | "rctrl" | "ralt";
 
 export interface CompanionSettings {
   on: boolean;
@@ -91,11 +97,38 @@ export interface CompanionSettings {
   /** The daily recap's time when `recap` is "time" ("21:00"). */
   recapAt: string;
   summaries: SummaryPick;
+  // ---- Part 1d (play): rough-handling reactions and more interactivity ----
+  /** How it reacts to rough handling: spoken line + bubble, bubble only, sound only. */
+  reactStyle: ReactStyle;
+  /** Fully fed up: sulk then forgive, storm off and hide, throw a pixel back. */
+  fedUp: FedUpPick;
+  /** Light memory: today's throw count ("2026-12-26|12"). */
+  roughDay: string;
+  /** The toss game's best distance, px. */
+  tossBest: number;
+  /** Peeks from behind windows, climbs and sits on title bars, naps in a corner of your window. */
+  winPlay: boolean;
+  /** Playfully pushes small windows a few pixels (never the one you're typing in). */
+  pushWindows: boolean;
+  laserKey: LaserKey;
+  /** Plays with its ball and yarn on its own; stacks pixel blocks on the taskbar over time. */
+  toys: boolean;
+  /** Pixel blocks stacked so far (kept). */
+  blocks: number;
+  screens: ScreenMode;
+  /** The screen "stay on one screen" keeps to (-1 = the one it's on). */
+  screenPick: number;
+  /** Comments on what you're doing (local rules): 0 off, 1 rarely, 2 sometimes, 3 often. */
+  comments: number;
+  /** Reacts to a double clap, laughing and whistling (local, in the voice microphone). */
+  micReact: boolean;
+  /** Hover games: shy when hovered long, ticklish, a pose when you hold still. */
+  hoverPlay: boolean;
 }
 
 export const COMPANION_DEFAULTS: CompanionSettings = {
   on: false,
-  character: "vio",
+  character: "crt",
   size: 96,
   fps: 24,
   roam: "wander",
@@ -145,12 +178,27 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
   recap: "night",
   recapAt: "21:00",
   summaries: "short",
+  reactStyle: "voice",
+  fedUp: "sulk",
+  roughDay: "",
+  tossBest: 0,
+  winPlay: true,
+  pushWindows: false,
+  laserKey: "f8",
+  toys: true,
+  blocks: 0,
+  screens: "follow",
+  screenPick: -1,
+  comments: 1,
+  micReact: true,
+  hoverPlay: true,
 };
 
 export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;
 
 const CHOICES: Partial<Record<keyof CompanionSettings, readonly (string | number)[]>> = {
-  character: ["vio", "axolotl", "cube", "crt"],
+  // Only CRT Bot: an old saved "vio", "axolotl" or "cube" isn't a choice any more, so it loads as the default.
+  character: ["crt"],
   fps: [12, 24],
   roam: ["wander", "edges", "follow", "stay"],
   show: ["hideGames", "voiceOn", "afterWake", "always"],
@@ -170,6 +218,10 @@ const CHOICES: Partial<Record<keyof CompanionSettings, readonly (string | number
   recap: ["night", "time", "ask"],
   recapAt: ["18:00", "19:00", "20:00", "21:00", "22:00", "23:00"],
   summaries: ["short", "detailed", "off"],
+  reactStyle: ["voice", "bubble", "sound"],
+  fedUp: ["sulk", "storm", "pixel"],
+  laserKey: ["", "f8", "f9", "scroll", "rctrl", "ralt"],
+  screens: ["follow", "stay", "jump"],
 };
 const RANGES: Partial<Record<keyof CompanionSettings, [number, number]>> = {
   size: [48, 256],
@@ -178,6 +230,10 @@ const RANGES: Partial<Record<keyof CompanionSettings, [number, number]>> = {
   followUpSecs: [0, 30],
   liveliness: [0, 1],
   volume: [0, 1],
+  tossBest: [0, 1000000],
+  blocks: [0, 60],
+  screenPick: [-1, 15],
+  comments: [0, 3],
 };
 
 /** Reads the settings store's raw values; anything missing or invalid falls back to the default. */

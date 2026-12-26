@@ -36,7 +36,7 @@ export function wakeText(h: { text: string; alt?: string | null }, phrase: strin
 }
 
 let extra: string[] = [];
-/** Companion: its name is another wake phrase ("Hey Vio"), set while the companion is on. */
+/** Companion: its name is another wake phrase ("Hey Bot"), set while the companion is on. */
 export const setExtraWakes = (p: string[]) => void (extra = p);
 export const wakePhrases = (main: string) => [main, ...extra.filter((p) => p && normalize(p) !== normalize(main))];
 /** strictWake for the wake phrase or any extra one. */

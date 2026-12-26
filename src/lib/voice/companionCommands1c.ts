@@ -9,7 +9,7 @@ import type { CatalogEntry } from "./catalog.ts";
 import { live } from "../companion/live.ts";
 
 type Slots = Record<string, string>;
-const N = "[hey] [vio|axo|axolotl|holo|holo cube|crt bot|bot|companion|buddy] ";
+const N = "[hey] [crt bot|crt|robot|bot|companion|buddy] ";
 const st = (action: string, args: Record<string, ArgValue> = {}): Step => ({ action, args });
 const op = (o: string, arg = "") => st("companion", arg ? { op: o, arg } : { op: o });
 const E = (describe: string, example: string, phrases: string[], to: (s: Slots) => Step | null): CatalogEntry => ({ group: "Companion", describe, example, phrases: phrases.map((p) => N + p), to });

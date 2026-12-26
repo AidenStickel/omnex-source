@@ -1,5 +1,5 @@
 // Companion: where it goes by itself (owner's 4 options): wander the screen, sit on window edges and the taskbar
-// (falls when the window moves away), follow the mouse, or stay put. Floaters (Vio, Axolotl, Holo Cube) fly
+// (falls when the window moves away), follow the mouse, or stay put. Floaters (none now) fly
 // anywhere; CRT Bot walks along the floor or an edge and hops between them. Screen px; x, y = the foot.
 import { GRAVITY } from "./physics.ts";
 import type { Roam } from "./settings.ts";

@@ -1,5 +1,5 @@
 // The desktop companion by voice (tests: tests/ui/companionVoice.test.mjs). Built-in phrasings (zero tokens) for
-// the companion action; the character's name or "companion" may come first ("Vio, come here"). registry.ts runs the
+// the companion action; the character's name or "companion" may come first ("Bot, come here"). registry.ts runs the
 // action through src/lib/companion/voiceOps.ts (loaded when used). Loaded right after start-up (VoiceControl.tsx
 // calls installCompanion), so the start-up script stays inside its budget; Part 1b is companionCommands1b.ts,
 // Part 1c (AI status) companionCommands1c.ts.
@@ -9,10 +9,11 @@ import { SYNONYMS } from "./v3/synonyms.ts";
 import { live } from "../companion/live.ts";
 import { COMPANION_1B, COMPANION_SYNONYMS, firstRules, teachRule, withoutName } from "./companionCommands1b.ts";
 import { COMPANION_1C, COMPANION_1C_SYNONYMS, askRule } from "./companionCommands1c.ts";
+import { COMPANION_1D } from "./companionCommands1d.ts";
 
 type Slots = Record<string, string>;
 /** The character's name or "companion" may come first. */
-const N = "[vio|axo|axolotl|holo|holo cube|crt bot|bot|companion|buddy] ";
+const N = "[crt bot|crt|robot|bot|companion|buddy] ";
 const st = (action: string, args: Record<string, ArgValue>): Step => ({ action, args });
 const E = (describe: string, example: string, phrases: string[], to: (s: Slots) => Step | null): CatalogEntry => ({ group: "Companion", describe, example, phrases, to });
 
@@ -29,7 +30,7 @@ export const COMPANION_CATALOG: CatalogEntry[] = [
   E("wake up", "wake up", [N + "(wake up|rise and shine)"], () => st("companion", { op: "wake" })),
   E("bigger", "get bigger", [N + "(get|grow|be) bigger", "make (yourself|the companion) bigger"], () => st("companion", { op: "bigger" })),
   E("smaller", "get smaller", [N + "(get|shrink|be) smaller", "make (yourself|the companion) smaller"], () => st("companion", { op: "smaller" })),
-  E("switch character", "switch the companion to axolotl", ["(switch|change) [the] companion to {who}", "turn into {who}", "become {who}"], (s) => st("companion", { op: "switch", arg: s.who ?? "" })),
+  E("switch character (only CRT Bot)", "switch the companion to someone else", ["(switch|change) [the] companion to {who}", "turn into {who}", "become {who}"], (s) => st("companion", { op: "switch", arg: s.who ?? "" })),
   E("dance", "do a dance", [N + "[do a] dance [for me]"], () => st("companion", { op: "dance" })),
   E("wave", "wave at me", [N + "wave [at me|hello|hi]"], () => st("companion", { op: "wave" })),
   E("spin", "do a spin", [N + "(do a spin|spin [around])"], () => st("companion", { op: "spin" })),
@@ -44,7 +45,7 @@ export function installCompanion(raw: Record<string, string | undefined> = {}) {
   live.mode = (raw["companion.mode"] ?? "") as typeof live.mode;
   if (installed) return;
   installed = true;
-  addCatalog([...COMPANION_CATALOG, ...COMPANION_1B, ...COMPANION_1C]);
+  addCatalog([...COMPANION_CATALOG, ...COMPANION_1B, ...COMPANION_1C, ...COMPANION_1D]);
   addActions([], firstRules(matchCommand), () => null, true);
   // Part 1c: a status question's answer (yes / no, switch / pause / keep going) comes before everything else.
   addActions([], [askRule((n) => withoutName(n, live.name))], () => null, true);

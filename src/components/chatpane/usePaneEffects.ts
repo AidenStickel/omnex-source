@@ -64,12 +64,14 @@ export function usePaneEffects(c: PaneState & PaneActs & { props: ChatPaneProps 
   // 5.6: Overview's Daily digest puts its prompt in the (left/only) chat box.
   useEffect(() => {
     if (props.label === "Right") return;
-    // 5.9 (N93): the detail may also carry the AI to continue on ({ text, modelKey }).
+    // 5.9 (N93): the detail may also carry the AI to continue on ({ text, modelKey }). Companion Part 1d: and files
+    // to attach (a file dropped on the companion, src/lib/companion/bridge1d.ts).
     const h = (e: Event) => {
-      const d = (e as CustomEvent<string | { text: string; modelKey?: string }>).detail;
+      const d = (e as CustomEvent<string | { text: string; modelKey?: string; paths?: string[] }>).detail;
       if (typeof d === "string") return setInput(d);
       setInput(d.text);
       if (d.modelKey) setModelKey(d.modelKey);
+      if (d.paths?.length) invoke<AttachmentInfo[]>("attachments_from_paths", { paths: d.paths }).then((a) => setPending((x) => [...x, ...a])).catch((err) => setError(errorText(err)));
     };
     window.addEventListener("omnex:prefill-composer", h);
     return () => window.removeEventListener("omnex:prefill-composer", h);

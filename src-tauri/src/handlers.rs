@@ -273,6 +273,9 @@ macro_rules! omnex_handlers {
             // Companion: the desktop companion window.
             companion::companion_show, companion::companion_visible, companion::companion_place, companion::companion_passthrough,
             companion::companion_focus, companion::companion_cursor, companion::companion_sense, companion::companion_edges,
+            // Companion Part 1d: windows, a small push, screens, the laser, overlays, photos, a wiki into the Library.
+            companion::play::companion_windows, companion::play::companion_nudge, companion::play::companion_monitors, companion::play::companion_laser,
+            companion::play::companion_overlay, companion::play::companion_save_photo, companion::play::companion_library_file,
         ]
     };
 }

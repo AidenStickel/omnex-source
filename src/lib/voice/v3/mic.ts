@@ -30,6 +30,10 @@ export async function openMicStream(): Promise<MediaStream> {
 
 const openMics = new Set<Mic>();
 
+/** Listeners that also see every microphone block (the companion's local clap / laugh / whistle reactions).
+ *  Nothing is recorded or sent: the blocks are only measured, on this PC. */
+export const micTaps = new Set<(s: Float32Array, rate: number) => void>();
+
 /** After the microphone or the boost changes: every open mic switches over (a failure keeps the old one closed and says so). */
 export async function reopenMics(): Promise<void> {
   await Promise.all([...openMics].map((m) => m.reopen().catch(() => {})));
@@ -63,7 +67,11 @@ export class Mic {
     // 2048-sample blocks (~43 ms): the end of speech is noticed sooner than with bigger blocks.
     const node = ctx.createScriptProcessor(2048, 1, 1);
     this.frameMs = (2048 / this.rate) * 1000;
-    node.onaudioprocess = (e) => onFrame(new Float32Array(e.inputBuffer.getChannelData(0)));
+    node.onaudioprocess = (e) => {
+      const b = new Float32Array(e.inputBuffer.getChannelData(0));
+      onFrame(b);
+      micTaps.forEach((t) => t(b, this.rate));
+    };
     const mute = ctx.createGain();
     mute.gain.value = 0;
     src.connect(boost);

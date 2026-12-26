@@ -6,6 +6,7 @@ import { CHARACTERS, CHARACTER_IDS } from "../lib/companion/characters";
 import { Behavior, Check, Commands, HowToCall, Options, Panel, Row, Seg, Toggle, WhenShows, WhereLives } from "../components/companion/HomeParts";
 import { CharTile, StagePreview } from "../components/companion/StagePreview";
 import { StatusPanel } from "../components/companion/StatusPanel";
+import { PlayPanel } from "../components/companion/PlayPanel";
 import { useCompanion } from "../components/companion/useCompanion";
 import "../companion.css";
 
@@ -67,6 +68,7 @@ export function CompanionPage() {
                 {CHARACTER_IDS.map((id) => (
                   <CharTile key={id} id={id} name={CHARACTERS[id].name} on={s.character === id} onPick={() => void set("character", id)} />
                 ))}
+                <p className="muted small cp-onechar">CRT Bot walks, waves, dances, and has 30 extra moves. More characters may come later.</p>
               </div>
             </Panel>
             <Panel title="Personality">
@@ -81,6 +83,7 @@ export function CompanionPage() {
             <Panel title="Commands"><Commands s={s} set={set} /></Panel>
             <Panel title="Behavior"><Behavior s={s} set={set} /></Panel>
             <Panel title="Status" right="AI usage and jobs"><StatusPanel s={s} set={set} onShow={() => void showStatus()} /></Panel>
+            <Panel title="Play" right="right-click it for its menu"><PlayPanel s={s} set={set} /></Panel>
           </div>
           <div className="cp-colw">
             <Panel title="Speech bubble" right={<Seg label="Hide the bubble after" value={s.bubbleSecs} onChange={(v) => void set("bubbleSecs", v)} options={[[5, "5 s"], [10, "10 s"], [0, "Stay"]]} />}>

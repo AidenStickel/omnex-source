@@ -319,7 +319,7 @@ export class Extras {
   think(now: number, sig: Signals) {
     if (this.rt.s.mode === "party" && now - this.lastDance > (sig.media === "playing" ? 7000 : 15000) && sig.voice === "idle") {
       this.lastDance = now;
-      this.play(this.rt.engine.char.id === "crt" || this.rt.engine.char.id === "axolotl" ? "rare2" : "excited");
+      this.play("rare2");
     }
     // Near a limit it sweats now and then while idle.
     if (this.usage === "sweating" && sig.voice === "idle" && now - this.lastSweat > 60000) {
