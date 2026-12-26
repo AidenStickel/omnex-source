@@ -110,7 +110,7 @@ export function ReactPanel(props: { s: CameraSettings; p: CameraPlus; set: SetPl
         {p.moodLog && <MoodLogView />}
       </Panel>
       <Panel title="Hand signs and moves" right="needs Gestures on">
-        <Row label="Sign and move commands" sub="A few: a finger count picks option 1–5, OK = confirm, peace = screenshot">
+        <Row label="Sign and move commands" sub="A few: a finger count picks option 1–5, OK = confirm (screenshots by sign are off; map one under custom if you want it)">
           <Seg label="Sign and move commands" value={p.signCmds} onChange={(v) => set("signCmds", v)} options={opts(SHORTCUT_LABEL)} />
         </Row>
         {p.signCmds === "many" && <MapEditor label="Sign command" ids={MAPPABLE} raw={p.signMap} onChange={(v) => set("signMap", v)} />}
