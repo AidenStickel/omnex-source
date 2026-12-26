@@ -9,47 +9,49 @@
 <tr><td>Camera &rarr; Settings &rarr; Tracking</td><td>The <b>Self-improve</b> panel (Improve tracking now, version history, Seeing tips) and the <b>Calibration and setups</b> panel (setups, Calibration pictures, Your gestures, Recalibrate this). The Tracking panel's button is now <b>Hands quick start (calibrate)</b>, the old 30-second Teach me your hand.</td></tr>
 <tr><td>Companion page</td><td>The <b>Seeing</b> card has Calibrate camera.</td></tr>
 <tr><td>Setup wizard</td><td>Calibrate camera, next to Calibrate voice &amp; commands.</td></tr>
-<tr><td>Voice</td><td><i>"calibrate my hands"</i>, <i>"calibrate my face"</i> (one chapter), <i>"open camera calibration"</i> or <i>"calibrate my webcam"</i> (everything), <i>"improve tracking now"</i>, and <i>"teach me your hand"</i> (the hands quick start).</td></tr>
+<tr><td>Camera &rarr; Gestures</td><td><b>Your swipes and waves</b>: <b>Calibrate swipes</b> (Chapter 4 alone) and <b>Forget</b>; <b>&#10024; Teach a new gesture</b>.</td></tr>
+<tr><td>Voice</td><td><i>"calibrate my camera"</i>, <i>"open camera calibration"</i> or <i>"calibrate my webcam"</i> (everything); <i>"calibrate my hands"</i>, <i>"calibrate my face"</i>, <i>"calibrate my swipes"</i> (one chapter); <i>"improve tracking now"</i>; and <i>"teach me your hand"</i> (the hands quick start).</td></tr>
 </table>
 
 <h3>Tutorial: Calibrate camera</h3>
 <ol class="steps">
-<li>Press <b>&#127919; Calibrate camera</b> on the Camera page. Pick who is calibrating (profiles per person) and the <b>Length</b>: Quick (20 steps, about 6 min), Normal (74 steps, about 23 min) or Thorough (204 steps, about 61 min).</li>
+<li>Press <b>&#127919; Calibrate camera</b> on the Camera page. Pick who is calibrating (profiles per person) and the <b>Length</b>: Quick (20 steps, "about 6 minutes"), Normal (74 steps, "about 23 minutes") or Thorough (204 steps, "about an hour"). The window's hints now come from the camera tool's own steps.</li>
 <li>CRT Bot demonstrates each step and says what to do. A green outline on the preview shows where to put your hand or body; when you are inside it, the step <b>captures by itself</b>.</li>
 <li>Each item must reach about <b>95 %</b> on a quick self-check before moving on. An item that still fails after 5 tries (3 for faces and drawings) is flagged and skipped for now.</li>
+<li>A bad take: <b>Redo</b> clears this step's takes, and <b>Back</b> now drops the takes of the step it returns to. Unclear pictures are also held back by themselves; the summary shows <b>Held back</b>.</li>
 <li>Stop any time with <b>Stop</b>. What you did applies at once (keep-only-if-better), with a before / after summary. Next time it offers to continue where you left off.</li>
-<li>Run one chapter alone with <b>Run alone</b>, or by voice ("calibrate my hands"). A chapter shows <b>Needs a refresh</b> when it drifted.</li>
+<li>Run one chapter alone with <b>Run alone</b>, or by voice ("calibrate my hands"). A chapter with no steps at your length runs at the next length that has some. A chapter shows <b>Needs a refresh</b> when it drifted.</li>
 </ol>
 <table class="sm">
 <thead><tr><th style="width:26%">Chapter</th><th>What it collects</th></tr></thead>
 <tr><td>1. Setup and baseline</td><td>Light, distance and angle with tips; your relaxed face and good posture as the baseline; other light and accessories.</td></tr>
 <tr><td>2. Hand signs</td><td>Every sign held until it reads right, with each hand.</td></tr>
 <tr><td>3. Distances and places</td><td>Close, far and standing; left, right, high and low in the picture, with the green outline.</td></tr>
-<tr><td>4. Angles and speed</td><td>Tilted, turned, side-on and back of the hand; slow and fast waves and swipes.</td></tr>
+<tr><td>4. Angles and speed</td><td>Tilted, turned, side-on and back of the hand; slow and fast waves and swipes. It now learns your swipe distance, swipe time and wave turns.</td></tr>
 <tr><td>5. Finger counts</td><td>0 to 5 on each hand, and 6 to 10 with both.</td></tr>
 <tr><td>6. Mix-up drills</td><td>Pairs that get confused, side by side; skipped when you already do them clearly.</td></tr>
 <tr><td>7. Air pen and shapes</td><td>Pen practice, shapes and air commands at different sizes and speeds.</td></tr>
 <tr><td>8. Digits and capitals</td><td>0&ndash;9 and A&ndash;Z in your own style, in short rounds.</td></tr>
 <tr><td>9. Small letters</td><td>a&ndash;z in your own style.</td></tr>
 <tr><td>10. Expressions</td><td>Each face at slight, medium and strong, and with your head turned.</td></tr>
-<tr><td>11. Body and head</td><td>Posture, game moves, standing up, leaving and coming back, head moves at different speeds.</td></tr>
-<tr><td>12. Blind test</td><td>Random signs, counts, faces and letters it didn't train on: your true accuracy and what needs work. It learns nothing from this chapter.</td></tr>
+<tr><td>11. Body and head</td><td>Posture, game moves, standing up, leaving and coming back, head moves at different speeds. It now sets <b>Head-move sensitivity</b> only, and your punch, dodge and freeze tune boxing and freeze dance.</td></tr>
+<tr><td>12. Blind test</td><td>Random signs, counts, faces and letters it didn't train on: your true accuracy and what needs work. It learns nothing, its game rounds included. After other chapters in the same run, their takes apply first, so it grades the reader you have now.</td></tr>
 </table>
 <ul class="tight">
-<li><b>Setups:</b> each camera plus light level (bright, normal, dim) keeps its own learned data. The setup in use is picked automatically once the light has held steady for a minute; a new setup starts as a copy of the closest one. <b>Merge into the one in use</b> or <b>Delete</b> in the Calibration and setups panel.</li>
-<li><b>Calibration pictures:</b> <b>Points only</b> (default) or <b>Points + hand and face pictures</b>, kept on this PC (<b>Delete the kept pictures</b>).</li>
-<li><b>Afterwards:</b> now and then it asks about a natural moment ("were you smiling just now?"); drift detection marks a chapter whose accuracy fell (new light, new camera) with <b>Recalibrate this</b>; a once-a-day "next chapter" nudge comes only if reminders are on (default never).</li>
+<li><b>Setups:</b> each camera plus light level (bright, normal, dim) keeps its own learned data. The setup in use is picked automatically once the light has held steady for a minute; a new setup starts as a copy of the closest one. Confirmed hand examples now also go to your other setups, at a lower weight. <b>Merge into the one in use</b> or <b>Delete</b> in the Calibration and setups panel.</li>
+<li><b>Calibration pictures:</b> <b>Points only</b> (default) or <b>Points + hand and face pictures</b>, kept on this PC (<b>Delete the kept pictures</b>). Kept hand pictures are now read again before each self-improve pass and become examples when they clearly fit.</li>
+<li><b>Afterwards:</b> now and then it asks about a natural moment ("were you smiling just now?"); drift detection now watches every chapter but the blind test and marks one whose accuracy fell (new light, new camera, a big Omnex update) with <b>Recalibrate this</b>; a once-a-day "next chapter" nudge comes only if reminders are on (default never).</li>
 <li>Everything is per person and per setup, on this PC, never synced.</li>
 </ul>
 
 <h3>Tutorial: Teach a new gesture</h3>
 <ol class="steps">
-<li>Press <b>&#10024; Teach a new gesture</b> on the Camera page header.</li>
+<li>Press <b>&#10024; Teach a new gesture</b> on the Camera page header or the Gestures tab, or say "teach a new gesture".</li>
 <li>Name it and pick the command it should run.</li>
 <li>Show it about five times from a few distances and places. Each one is held until it reads as itself and not as a built-in sign.</li>
-<li>It is saved for the person calibrating and mapped to your command through the sign commands. It shows under <b>Your gestures</b> (Calibration and setups), where you can <b>Forget</b> it.</li>
+<li>It is saved for the person calibrating and joins the <b>Active</b> list on the Gestures tab (kind "Taught"), running your command. Change its action or sensitivity there (Careful 0.9 s, Normal 0.6 s, Easy 0.35 s hold), or <b>Delete for good</b>. It also shows under <b>Your gestures</b> (Calibration and setups), where you can <b>Forget</b> it.</li>
 </ol>
-<p class="small">Sign and move commands must not be Off for a custom gesture to run its command.</p>
+<div class="how"><b>The 15 calibration limits, fixed.</b> The Omnex Tracking Accuracy Guide listed 15 limits. 13 are now fixed and 2 partly: protected example pools (80 calibration takes and corrections plus 40 everyday examples per sign), learned swipes and waves, 5 gesture checks a second while voice is busy, unclear pictures held back, Run alone never empty, a separate head-move sensitivity, drift for every chapter, a backlight check, the newer games learning, kept pictures re-read, the Full and Heavy body models, punch, dodge and freeze scored, a truly blind test, an outline that fits the picture, and true length hints. That guide's Section 9 has the details. Not tested with a real webcam {NV}.</div>
 </section>
 
 <section class="flow">

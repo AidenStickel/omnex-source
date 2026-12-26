@@ -153,21 +153,29 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 tbody.keep { break-inside: avoid; }
 .cheat.ck div .p { flex: 0 0 38%; font-family: "Segoe UI", Arial, sans-serif; font-weight: 600; font-size: 8pt; }
 .cheat.ck div { border-bottom-color: #3a3f4b; }
+
+/* Section 9 status after the calibration limits fixes (fa21ca8). */
+.fx, .pf { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; margin-left: 4px; }
+.fx { color: #1d5e2a; background: #e6f6e9; border: 1px solid #a6d8b0; }
+.pf { color: #7a4a00; background: #fff4dc; border: 1px solid #efc983; }
+.lim.done { border-left-color: #2e7d32; } .lim.done h4 .rank { background: #2e7d32; }
+.lim.part { border-left-color: #c98a00; } .lim.part h4 .rank { background: #c98a00; }
+.lim .g b.now { color: #1d5e2a; }
 </style></head><body>
 <section class="first">
-<div class="hero"><h1>Omnex Tracking Accuracy Guide</h1><div class="meta">How to make hand, face and body tracking as accurate as it can be, step by step &middot; read from the code on branch <i>overhaul</i> (8adc1bd) &middot; December 26, 2026</div></div>
+<div class="hero"><h1>Omnex Tracking Accuracy Guide</h1><div class="meta">How to make hand, face and body tracking as accurate as it can be, step by step &middot; read from the code on branch <i>overhaul</i> (374f832) &middot; December 26, 2026, afternoon</div></div>
 
-<div class="px"><b>Purpose:</b> Give the Omnex owner one step-by-step guide to the most accurate camera tracking, and a ranked list of what to fix in the calibration system.<br>
-<b>EX:</b> The biggest gains come from three things: light from the front, the calibration run at your real distances, and a blind test after the run. The 10-minute routine in Section 1 does all three in order. The code shows 15 limits, and Section 9 ranks them by accuracy gain. The top three are a 40-example cap per sign, swipes and waves that calibration measures but never learns, and everyday gestures that slow to 1 check a second while voice is busy. Two traps matter right away. The blind test at the end of a run grades the old reader. "Run alone" does nothing on 5 chapters while Length is Quick.</div>
+<div class="px"><b>Purpose:</b> Give the Omnex owner one step-by-step guide to the most accurate camera tracking, and the status of each known calibration limit.<br>
+<b>EX:</b> The biggest gains come from three things: light from the front, the calibration run at your real distances, and a blind test after the run. The 10-minute routine in Section 1 does all three in order. Of the 15 limits this guide found, 13 are now fixed and 2 are partly fixed (Section 9). Calibration takes are now protected: each sign keeps up to 80 of them plus 40 everyday examples. Calibration now learns your swipes and waves. Gestures keep 5 checks a second while voice is busy. The blind test now grades the reader you have now. New settings: Head-move sensitivity, the Body model (Lite, Full or Heavy) and "Gestures while voice is busy". New phrases: "calibrate my camera" and "calibrate my swipes".</div>
 
 <div class="kpis">
 <div class="kpi"><b>12</b><span>calibration chapters: 20 steps (Quick), 74 (Normal) or 204 (Thorough)</span></div>
 <div class="kpi"><b>95&nbsp;%</b><span>self-test target per sign or count, with up to 5 holds before an item is flagged</span></div>
-<div class="kpi"><b>40</b><span>newest examples kept per sign or count; older ones drop out</span></div>
-<div class="kpi"><b>15</b><span>known limits found in the code, ranked by accuracy gain (Section 9)</span></div>
+<div class="kpi"><b>80 + 40</b><span>examples per sign: 80 protected calibration takes and corrections, 40 everyday ones</span></div>
+<div class="kpi"><b>13 + 2</b><span>of the 15 known limits fixed, and partly fixed (Section 9)</span></div>
 </div>
 
-<p class="small">Labels: <span class="inf">inference</span> = general best practice or a conclusion drawn from the code; Omnex does not measure or state it. <span class="nw2">new finding</span> = a limit found while writing this guide (not in the as-built notes). <span class="p6">Part 6</span> = Camera Part 6, the regrouped Camera page and the gesture manager, merged into branch <i>overhaul</i> today (ac29282). <span class="def">default: x</span> = the value before you change it. Places are written as <b>with Part 6</b> (<b>before Part 6</b>), for example: Camera &rarr; Settings &rarr; Tracking (before Part 6: Camera &rarr; Settings, Tracking panel). Use the first place if your build has the Gestures tab. Numbers in brackets [n] point to the references in Section 11. Nothing here was tested with a real webcam. Every number comes from the code.</p>
+<p class="small">Labels: <span class="inf">inference</span> = general best practice or a conclusion drawn from the code; Omnex does not measure or state it. <span class="fx">fixed</span> and <span class="pf">partly fixed</span> = the status of a Section 9 limit after the fixes merged today (fa21ca8). <span class="p6">Part 6</span> = Camera Part 6, the regrouped Camera page and the gesture manager, merged into branch <i>overhaul</i> today (ac29282). <span class="def">default: x</span> = the value before you change it. Places are written as <b>with Part 6</b> (<b>before Part 6</b>), for example: Camera &rarr; Settings &rarr; Tracking (before Part 6: Camera &rarr; Settings, Tracking panel). Use the first place if your build has the Gestures tab. Numbers in brackets [n] point to the references in Section 11. Nothing here was tested with a real webcam <span class="nv">not verified live</span>. Every number comes from the code.</p>
 
 <h3>Contents</h3>
 <div class="toc">
@@ -175,23 +183,23 @@ tbody.keep { break-inside: avoid; }
 <div><span class="t">2. How tracking works, in plain words</span><span class="dots"></span><span class="pg" data-pg="how">4</span></div>
 <div><span class="t">3. Set up your space</span><span class="dots"></span><span class="pg" data-pg="space">6</span></div>
 <div><span class="t">4. Calibration, chapter by chapter</span><span class="dots"></span><span class="pg" data-pg="chapters">8</span></div>
-<div><span class="t">5. Read the results</span><span class="dots"></span><span class="pg" data-pg="results">11</span></div>
-<div><span class="t">6. Fix specific problems</span><span class="dots"></span><span class="pg" data-pg="fix">13</span></div>
-<div><span class="t">7. Make it self-improve faster</span><span class="dots"></span><span class="pg" data-pg="faster">15</span></div>
-<div><span class="t">8. Advanced tuning</span><span class="dots"></span><span class="pg" data-pg="adv">17</span></div>
-<div><span class="t">9. What to fix in the calibration system: known limits</span><span class="dots"></span><span class="pg" data-pg="limits">19</span></div>
-<div><span class="t">10. A weekly routine and a one-page cheat sheet</span><span class="dots"></span><span class="pg" data-pg="routine">22</span></div>
-<div><span class="t">11. References</span><span class="dots"></span><span class="pg" data-pg="refs">23</span></div>
+<div><span class="t">5. Read the results</span><span class="dots"></span><span class="pg" data-pg="results">12</span></div>
+<div><span class="t">6. Fix specific problems</span><span class="dots"></span><span class="pg" data-pg="fix">14</span></div>
+<div><span class="t">7. Make it self-improve faster</span><span class="dots"></span><span class="pg" data-pg="faster">16</span></div>
+<div><span class="t">8. Advanced tuning</span><span class="dots"></span><span class="pg" data-pg="adv">18</span></div>
+<div><span class="t">9. Known limits: what was fixed</span><span class="dots"></span><span class="pg" data-pg="limits">21</span></div>
+<div><span class="t">10. A weekly routine and a one-page cheat sheet</span><span class="dots"></span><span class="pg" data-pg="routine">24</span></div>
+<div><span class="t">11. References</span><span class="dots"></span><span class="pg" data-pg="refs">25</span></div>
 </div>
 
 <h3>The six rules that matter most</h3>
 <div class="three glance">
-<div class="card"><h4>1. Light from the front</h4>The scene check flags a mean brightness under 80 of 255 as dim. It cannot see a window behind you, so face away from bright light [10].</div>
-<div class="card"><h4>2. Calibrate where you sit</h4>Quick skips distances, angles and mix-up drills. Add Chapter 3 at Normal if you lean back [3].</div>
-<div class="card"><h4>3. Test after, not during</h4>The blind test grades the reader that runs now. Learning applies only on Stop or finish, so run it alone afterward [5], [6].</div>
+<div class="card"><h4>1. Light from the front</h4>The scene check flags a mean brightness under 80 of 255 as dim. It now also spots a bright window behind you and gives a backlight tip [10], [24].</div>
+<div class="card"><h4>2. Calibrate where you sit</h4>Quick skips distances, angles and mix-up drills. Run alone on Chapter 3 if you lean back [3].</div>
+<div class="card"><h4>3. End with the blind test</h4>It never learns. In the same run, it applies what the other chapters collected first, so it grades the reader as it is now [5], [24].</div>
 <div class="card"><h4>4. Correct it out loud</h4>"No, it was four" and "no, I'm not sad" teach at a weight of 1.2, higher than calibration's 1.0 [11].</div>
 <div class="card"><h4>5. One setup per light</h4>Bright, normal and dim each keep their own learned data. Calibrate in each light you really use [10].</div>
-<div class="card"><h4>6. Redo, don't Back</h4>Redo throws a bad take away. Back keeps it, and Omnex learns both takes [6].</div>
+<div class="card"><h4>6. Throw bad takes away</h4>Redo or Back drops a bad take. Unclear pictures are also held back on their own [6], [24].</div>
 </div>
 </section>
 
@@ -209,10 +217,10 @@ tbody.keep { break-inside: avoid; }
 
 <ol class="steps">
 <li><b>Fix the space (1 min).</b> Turn on a light in front of you. Close the blind behind you. Put the camera at eye level, centered on you. Sit about an arm's length away, the distance the setup step itself asks for [3]. Pull your sleeves above the wrist. See the checklist in Section 3.</li>
-<li><b>Check four settings (1 min).</b> On the Camera page, Live preview panel: <b>Size</b> 1280 &times; 720 <span class="def">default: 1280 &times; 720</span> and <b>Frame rate</b> 30 fps <span class="def">default: 30</span> [13]. Use a 16:9 size, because the calibration outline is drawn for a 16:9 picture (Section 9, item 14). In Camera &rarr; Settings &rarr; General, <b>Gestures and speed</b> panel (before Part 6: Camera &rarr; Settings, "How the companion reacts"): leave <b>Gesture sensitivity</b> at 0.3 <span class="def">default: 0.3</span> for now. If you use swipes while you talk, set <b>When the graphics card is busy</b> to <b>Camera first</b>. With <b>Voice first</b> <span class="def">default: Voice first</span>, the background loop drops to 1 check a second while voice is busy [7].</li>
-<li><b>Run Calibrate camera at Quick (about 6 min).</b> Press <b>&#127919; Calibrate camera</b> in the Camera page header. Pick yourself under <b>Who's calibrating</b>. Pick <b>Length: Quick</b> <span class="def">default: Quick</span> and press start. Quick covers 20 steps: setup, 7 hand signs, finger counts 2 and 4, pen, trace and circle, smile and surprise, nod and shake, and a 6-item blind test at the end [3]. Ignore that last score (step 5 explains why). Hold each sign still until the bar fills. Overdo faces a little. When a box appears, put your hand in it until it turns green.</li>
-<li><b>Add Chapter 3 at Normal (about 2 min).</b> On the start screen, switch <b>Length</b> to <b>Normal</b>. Press <b>Run alone</b> next to <b>3. Distances and places</b>. It runs 6 steps: open hand and peace sign close up, open hand far, standing, and left and right in the picture [3]. Length must be Normal or Thorough first. At Quick, this chapter has no steps, and Run alone opens an empty run (Section 9, item 5).</li>
-<li><b>Grade the new reader (about 1 min).</b> After the summary, press <b>Done</b>. Open Calibrate camera again and press <b>Run alone</b> next to <b>12. Blind test</b>. At Normal, that is 6 signs and counts, 8 items with faces, and 3 rock paper scissors rounds [3]. Do this as its own run. The blind test reads with the reader that runs now, and a run's learning applies only on Stop or finish [5], [6]. A blind test inside the same run grades the reader from before you calibrated.</li>
+<li><b>Check four settings (1 min).</b> On the Camera page, Live preview panel: <b>Size</b> 1280 &times; 720 <span class="def">default: 1280 &times; 720</span> and <b>Frame rate</b> 30 fps <span class="def">default: 30</span> [13]. Any picture shape works now: the calibration preview takes the video's own shape (Section 9, item 14). In Camera &rarr; Settings &rarr; General, <b>Gestures and speed</b> panel (before Part 6: Camera &rarr; Settings, "How the companion reacts"): leave <b>Gesture sensitivity</b> at 0.3 <span class="def">default: 0.3</span> for now. Leave <b>When the graphics card is busy</b> at <b>Voice first</b> <span class="def">default: Voice first</span>. While voice is busy, gestures now keep 5 checks a second (Tune everything &rarr; Camera tracking &rarr; <b>Gestures while voice is busy</b>, 1&ndash;10) [7], [25]. Presence alone still drops to 1.</li>
+<li><b>Run Calibrate camera at Quick (about 6 min).</b> Press <b>&#127919; Calibrate camera</b> in the Camera page header, or say "calibrate my camera". Pick yourself under <b>Who's calibrating</b>. Pick <b>Length: Quick</b> <span class="def">default: Quick</span> and press start. Quick covers 20 steps: setup, 7 hand signs, finger counts 2 and 4, pen, trace and circle, smile and surprise, nod and shake, and a 6-item blind test at the end [3]. The window says "about 6 minutes". The blind test now applies the run's learning first, so its score is real [24]. Hold each sign still until the bar fills. Overdo faces a little. When a box appears, put your hand in it until it turns green.</li>
+<li><b>Add Chapter 3 (about 2 min).</b> Press <b>Run alone</b> next to <b>3. Distances and places</b>. It runs 6 steps: open hand and peace sign close up, open hand far, standing, and left and right in the picture [3]. Chapter 3 has no Quick steps, so at Quick it now runs at Normal by itself (Section 9, item 5).</li>
+<li><b>Grade the new reader (about 1 min).</b> After the summary, press <b>Done</b>. Open Calibrate camera again and press <b>Run alone</b> next to <b>12. Blind test</b>. At Normal, that is 6 signs and counts, 8 items with faces, and 3 rock paper scissors rounds [3]. Nothing in it is learned, and its game rounds are never learned either. Inside a longer run it would apply the earlier chapters first, so either way it grades the reader as it is now [24].</li>
 </ol>
 
 <div class="card best"><h4>What "good" looks like after the routine</h4>
@@ -228,9 +236,9 @@ tbody.keep { break-inside: avoid; }
 <thead><tr><th style="width:34%">Do this</th><th style="width:14%">Time</th><th>Why</th></tr></thead>
 <tr><td>Run alone <b>6. Mix-up drills</b> at Normal</td><td>1 min</td><td>Four vs open hand, OK vs pinch, peace vs three. Each pair is skipped when you already do it clearly [4].</td></tr>
 <tr><td>Run alone <b>5. Finger counts</b> at Normal</td><td>2 min</td><td>Counts 0 to 5, plus 6, 8 and 10 with both hands [3].</td></tr>
-<tr><td>Run alone <b>4. Angles and speed</b> at Normal</td><td>1 min</td><td>A tilted palm, a turned peace sign, a wave and a swipe. The wave and swipe are only measured (Section 9, item 2).</td></tr>
-<tr><td>Run alone <b>10. Expressions</b> at Normal</td><td>1&ndash;2 min</td><td>Only if you use face reactions. Run it after Chapter 11 (Section 9, item 6).</td></tr>
-<tr><td>Play rock paper scissors, finger math, Simon says or air drawing</td><td>5 min</td><td>These four games add confirmed examples. Most newer games add none [15].</td></tr>
+<tr><td>Run alone <b>4. Angles and speed</b>, or say "calibrate my swipes"</td><td>1 min</td><td>A tilted palm, a turned peace sign, waves and swipes. It now learns how far and how fast you swipe and how you wave (Section 9, item 2).</td></tr>
+<tr><td>Run alone <b>10. Expressions</b> and <b>11. Body and head</b> at Normal</td><td>1&ndash;3 min</td><td>Only if you use face reactions or body games. Any order: head moves have their own sensitivity now (Section 9, item 6).</td></tr>
+<tr><td>Play a camera game</td><td>5 min</td><td>Rock paper scissors, finger math, Simon says, air drawing, math sprint, tic-tac-toe, Connect 4, memory and copy me add confirmed examples [15], [24].</td></tr>
 </table>
 
 <h3>Where things are</h3>
@@ -243,13 +251,19 @@ tbody.keep { break-inside: avoid; }
 <tr><td>Local / cloud per feature</td><td>Camera &rarr; Settings &rarr; <b>Privacy &amp; cloud</b></td><td>Camera &rarr; Settings, "When the camera may be on"</td></tr>
 <tr><td>Per-gesture on/off, action, sensitivity, Try it</td><td>Camera &rarr; <b>Gestures</b> (Active and Disabled lists)</td><td>Not available; only <b>Sign and move commands</b> (Off / A few / Many) on Face &amp; moves</td></tr>
 <tr><td>Expression sensitivity</td><td>Camera &rarr; <b>Face &amp; body</b> &rarr; Sensitivity</td><td>Camera &rarr; Face &amp; moves &rarr; Sensitivity</td></tr>
+<tr><td>Head-move sensitivity (new)</td><td>Camera &rarr; <b>Face &amp; body</b> &rarr; Your expressions &rarr; <b>Head-move sensitivity</b></td><td>Not available; Chapter 11 moved the expression sensitivity</td></tr>
+<tr><td>Body model (new)</td><td>Camera &rarr; <b>Face &amp; body</b> &rarr; Body and pose &rarr; <b>Body model</b></td><td>Not available (Lite only)</td></tr>
+<tr><td>Your swipes and waves (new)</td><td>Camera &rarr; <b>Gestures</b> &rarr; Your swipes and waves</td><td>Not available</td></tr>
+<tr><td>Who may use gestures (new)</td><td>Camera &rarr; Settings &rarr; <b>Privacy &amp; cloud</b> &rarr; More than one person</td><td>Not available (anyone in view)</td></tr>
+<tr><td>Camera source: PC or phone (new)</td><td colspan="2">Under the preview, left of the tabs: <b>Camera source</b> [23]</td></tr>
 <tr><td>Fine knobs</td><td colspan="2">Companion page &rarr; <b>Tune everything</b> &rarr; <b>Camera tracking</b> [14]</td></tr>
 </table>
 
 <h3>Voice phrases for tracking</h3>
 <table class="sm">
 <thead><tr><th style="width:38%">Say</th><th>What happens</th></tr></thead>
-<tr><td>"open camera calibration", "calibrate my webcam", "calibrate the tracking"</td><td>Opens Calibrate camera with every chapter [14].</td></tr>
+<tr><td>"calibrate my camera", "open camera calibration", "calibrate my webcam", "calibrate the tracking"</td><td>Opens Calibrate camera with every chapter [14].</td></tr>
+<tr><td>"calibrate my swipes" (or waves, "learn my swipes")</td><td>Chapter 4 alone: learns your swipes and waves [14], [24].</td></tr>
 <tr><td>"calibrate my hands" (or gestures, signs)</td><td>Chapter 2 alone, at the saved length [14].</td></tr>
 <tr><td>"calibrate my face" (or expressions, emotions)</td><td>Chapter 10 alone [14].</td></tr>
 <tr><td>"teach me your hand"</td><td>The 30-second Hands quick start [14].</td></tr>
@@ -260,18 +274,15 @@ tbody.keep { break-inside: avoid; }
 <tr><td>"it's Sam", "this is Sam", "it's me"</td><td>Switches whose learned data is used and taught. It works for names already added [6].</td></tr>
 </table>
 
-<h3>Ten common mistakes</h3>
+<h3>Seven common mistakes</h3>
 <ol class="tight">
-<li>Grading with the blind test inside the learning run. It grades the old reader [5].</li>
-<li>Pressing Run alone on Chapters 3, 4, 6, 8 or 9 while Length is Quick. The run is empty [6].</li>
-<li>Using Back after a bad take. Use Redo [6].</li>
 <li>Calibrating close up, then using gestures leaning back. Use Chapter 3 [3].</li>
-<li>Sitting with a bright window behind you. The check does not warn <span class="inf">inference</span> [10].</li>
-<li>Swiping while Omnex talks with Voice first. That gives 1 check a second [7].</li>
-<li>Letting a guest play while your profile is active. Their hands teach yours [12].</li>
-<li>Running Chapter 10 before Chapter 11. Chapter 11 moves the face sensitivity [5].</li>
+<li>Ignoring the backlight tip. A bright window behind you darkens your face and hands [10], [24].</li>
+<li>Letting a guest play a camera game while your profile is active. Games read any hand, so their hands teach yours. The main user lock works only outside games [12], [23].</li>
 <li>Holding a pointing finger sideways after a swipe. It fires Point and skips twice [7].</li>
 <li>Pausing longer than 1 s between strokes of a letter. The letter splits in two [9].</li>
+<li>Picking the Heavy body model on a PC with fewer than 8 cores. It loads Full instead, and a slow check steps it down to Lite [26].</li>
+<li>Calibrating your swipes in one seat and swiping from another. Run "calibrate my swipes" again where you use them <span class="inf">inference</span>.</li>
 </ol>
 </section>
 
@@ -279,19 +290,19 @@ tbody.keep { break-inside: avoid; }
 <h2 id="how">2. How tracking works, in plain words</h2>
 
 <h3>What the camera sees</h3>
-<p>Omnex never stores or compares faces. It runs three local Google MediaPipe models on each checked frame. Each model returns points, not pictures [7], [15].</p>
+<p>Omnex compares faces only if you set up face recognition (Camera &rarr; Settings &rarr; Privacy &amp; cloud &rarr; More than one person); then it keeps numbers that describe your face, never pictures [23]. It runs three local Google MediaPipe models on each checked frame. Each model returns points, not pictures [7], [15].</p>
 <table class="sm">
 <thead><tr><th style="width:18%">Model</th><th style="width:30%">What it returns</th><th>What Omnex builds from it</th></tr></thead>
 <tr><td><b>Hand landmarker</b> (full model, up to 2 hands)</td><td>21 points per hand: the wrist, then 4 points on each finger. Also 3D "world" points in meters [18], [19].</td><td>Signs, finger counts, swipes, waves, the air pen and drawings.</td></tr>
 <tr><td><b>Face landmarker</b></td><td>Face points and expression scores.</td><td>Expressions (smile, sad, wink and more) and head moves (nod, shake, looks) [8].</td></tr>
-<tr><td><b>Pose landmarker</b> (the <i>lite</i> model)</td><td>Body points: nose, shoulders, elbows, wrists and hips [20].</td><td>Lean in and back, stand up, arms up, clap, stretch, dance, and boxing moves.</td></tr>
+<tr><td><b>Pose landmarker</b> (Lite by default; Full or Heavy as an option)</td><td>Body points: nose, shoulders, elbows, wrists and hips [20].</td><td>Lean in and back, stand up, arms up, clap, stretch, dance, and boxing moves.</td></tr>
 </table>
 <p class="small">In video mode, MediaPipe looks for a palm only when it loses a hand. Otherwise it follows the hand from the last frame, which is faster [19]. Hands that stay in view and move smoothly get the cheaper and steadier path. <span class="inf">inference</span> This conclusion is drawn from the MediaPipe documentation.</p>
 
 <h3>How it decides: one frame, step by step</h3>
 <div class="pipe">
 <div class="b k"><b>1. Frame</b>The webcam picture, checked up to 30 times a second in hand games and 10 a second for everyday gestures [7].</div>
-<div class="b"><b>2. Points</b>The hand model finds 21 points. In hand games and calibration, a zoomed re-check looks at each hand again [10].</div>
+<div class="b"><b>2. Points</b>The hand model finds 21 points. In hand games and calibration, a zoomed re-check looks at each hand again. Everyday gestures get it too for small hands [10], [24].</div>
 <div class="b"><b>3. Smooth</b>A One-Euro filter steadies each point. A lost hand is filled in for 150 ms [9], [17].</div>
 <div class="b"><b>4. Shape numbers</b>12 numbers describe the hand: finger bends, reach, thumb place, touch and thumb up. They do not change with size or place [9].</div>
 <div class="b l"><b>5. Read</b>A nearest match against built-in and your own examples. Your small network joins where it measured better [9], [11].</div>
@@ -301,8 +312,8 @@ tbody.keep { break-inside: avoid; }
 <li><b>The One-Euro filter</b> smooths hard when the hand is still and follows quickly when it moves. Omnex measures speed in palm sizes per second, so the same settings work near and far [9], [17].</li>
 <li><b>The shape numbers</b> use MediaPipe's 3D world points when the model gives them. Otherwise the picture points are corrected for the picture's 16:9 shape [9].</li>
 <li><b>The nearest match</b> compares those 12 numbers with every example and lets the 5 closest vote. Your own examples count twice. A shape too far from every example reads as "other" [9].</li>
-<li><b>Everyday gestures</b> (wave, thumbs, open palm, point, swipe) use the learned reader for the hand shape. Their movement rules are fixed code (Section 8) [7].</li>
-<li><b>Drawings</b> use the $Q recognizer, which compares a drawing with templates as a cloud of points, so stroke order does not matter [9], [21]. Your own drawings become templates, at most 6 per letter or shape [11].</li>
+<li><b>Everyday gestures</b> (wave, thumbs, open palm, point, swipe) use the learned reader for the hand shape. Their movement rules are code (Section 8), but calibration Chapter 4 can now tune the swipe distance, swipe time and wave turns to your takes [7], [24].</li>
+<li><b>Drawings</b> use the $Q recognizer, which compares a drawing with templates as a cloud of points, so stroke order does not matter [9], [21]. Your own drawings become templates: up to 8 from calibration and 6 everyday ones per letter or shape [11], [24].</li>
 </ul>
 
 <h3>How it learns from you</h3>
@@ -313,20 +324,20 @@ tbody.keep { break-inside: avoid; }
 <div class="b l"><b>Keep only if better</b>Each piece must score strictly higher on the held-out part, or the old one stays [11].</div>
 <div class="b l"><b>Watch live</b>After 20 live checks, a drop of 10 points rolls the change back on its own [11].</div>
 </div>
-<p>This happens on Stop or finish of a calibration run, after each hand game, at night when the PC is idle, or when you press <b>Improve tracking now</b> [11]. A rollback restores the earlier networks and thresholds. It keeps the examples themselves (Section 9, item 4).</p>
+<p>This happens on Stop or finish of a calibration run, after each hand game, at night when the PC is idle, or when you press <b>Improve tracking now</b> [11]. A rollback restores the earlier networks and thresholds, and now the example set too. Your corrections stay (Section 9, item 4).</p>
 
 <h3>What makes it wrong</h3>
 <table class="sm">
 <thead><tr><th style="width:17%">Cause</th><th style="width:43%">What happens in the code</th><th>What to do</th></tr></thead>
 <tr><td><b>Dim or flat light</b></td><td>Under 80 of 255 mean brightness is "dim"; under 45 is "dark". The hand model's detection bar drops from 0.5 to 0.4 (0.35 when dark), and the re-check brightens the crop. More false hands get through [10].</td><td>Add a light in front of you.</td></tr>
-<tr><td><b>Backlight</b></td><td>The check uses the mean of the whole picture. It flags "bright" only above 215, so a bright window behind you usually goes unnoticed <span class="inf">inference</span> [10].</td><td>Face the window or close the blind.</td></tr>
-<tr><td><b>Distance</b></td><td>A palm under 7 % of the picture height counts as "far"; above 38 % as "close". Swipes need the same share of the picture at any distance [7], [10].</td><td>Calibrate Chapter 3; swipe wider when far.</td></tr>
+<tr><td><b>Backlight</b></td><td>The check compares your face (else your hand) with the rest of a 64 &times; 36 copy. When 12 % or more of the picture is very bright and you are much darker, it says "backlit", lowers the setup score and turns on the poor-light help [10], [24].</td><td>Face the window or close the blind.</td></tr>
+<tr><td><b>Distance</b></td><td>A palm under 7 % of the picture height counts as "far"; above 38 % as "close". After "calibrate my swipes", the swipe distance shrinks when your hand looks smaller than it did in calibration [7], [10], [24].</td><td>Calibrate Chapters 3 and 4.</td></tr>
 <tr><td><b>Angle</b></td><td>A side-on or back-facing hand hides fingers, and their bend numbers become guesses <span class="inf">inference</span>.</td><td>Chapter 4 teaches tilted, turned, side and back views.</td></tr>
 <tr><td><b>Speed</b></td><td>Motion blur makes a frame read as "other". A swipe needs an open palm or a point in each counted frame, all within 0.45 s [7].</td><td>Keep the hand shape firm while you move.</td></tr>
 <tr><td><b>Background</b></td><td>Hand-colored or busy backgrounds can create false hands, and the model follows up to 2 hands <span class="inf">inference</span> [7].</td><td>Use a plain wall behind you.</td></tr>
-<tr><td><b>Two hands</b></td><td>Each hand keeps its id unless it jumps more than 3 palm sizes. Crossed hands can swap. Gestures read only the first hand [7], [9].</td><td>Keep the second hand down for gestures.</td></tr>
+<tr><td><b>Two hands</b></td><td>Each hand keeps its id unless it jumps more than 3 palm sizes. Crossed hands can swap. Gestures read only the main user's hands [7], [9], [23].</td><td>Keep the second hand down for gestures.</td></tr>
 <tr><td><b>Sleeves, rings, gloves</b></td><td>A sleeve over the wrist moves the wrist point, and every distance is measured from it. Rings and watches change how the hand looks <span class="inf">inference</span>.</td><td>Sleeves up. Calibrate with what you wear (Chapter 1, Thorough).</td></tr>
-<tr><td><b>Another person</b></td><td>No face recognition: whoever is in view teaches the active profile [12].</td><td>Say "it's Sam" or pick the person first.</td></tr>
+<tr><td><b>Another person</b></td><td>Outside games, only the main user's hands reach gestures (the main user lock, on by default: the biggest, most centered face). In games, any hand counts and teaches the active profile [12], [23].</td><td>Say "it's Sam" or pick the person first. Guest mode pauses gestures.</td></tr>
 </table>
 
 <h3>The 12 shape numbers the reader compares</h3>
@@ -350,7 +361,7 @@ tbody.keep { break-inside: avoid; }
 <h3>Checklist</h3>
 <ul class="check">
 <li><b>Light in front of you,</b> on your face and hands. A desk lamp behind the screen works. <span class="inf">inference</span></li>
-<li><b>No bright window or lamp behind you.</b> The scene check cannot see backlight (Section 9, item 8). <span class="inf">inference</span></li>
+<li><b>No bright window or lamp behind you.</b> The scene check now warns about backlight (Section 9, item 8) [24].</li>
 <li><b>No flicker.</b> Some fluorescent and cheap LED lights flicker with the mains power, which shows as stripes or pulsing. Use daylight or a steady lamp. <span class="inf">inference</span></li>
 <li><b>Camera at eye level,</b> pointing straight at you. The check warns when your face's center sits in the lowest 28 % or the highest 22 % of the picture [10].</li>
 <li><b>You in the middle.</b> It warns when your face is more than 30 % of the width off center [10].</li>
@@ -358,18 +369,19 @@ tbody.keep { break-inside: avoid; }
 <li><b>Whole hand in the picture,</b> wrist included, with room to swipe. A swipe needs about 22 % of the picture's width at the default sensitivity [7].</li>
 <li><b>Plain background</b> behind your hands: no posters of hands, no skin-colored clutter. <span class="inf">inference</span></li>
 <li><b>Sleeves above the wrist,</b> no gloves. Every distance is measured from the wrist point [9]. <span class="inf">inference</span></li>
-<li><b>Only you in view.</b> The model follows up to 2 hands. A second person's hand can become "the hand" [7].</li>
+<li><b>Only you in view.</b> The model follows up to 2 hands. Outside games, the main user lock ignores other people's hands <span class="def">default: Only me</span>. In games, a second person's hand can become "the hand" [7], [23].</li>
 <li><b>Same chair, same spot,</b> as when you use gestures. Calibration learns how your hand looks from there.</li>
 <li><b>Camera software:</b> turn off its own mirror, beauty filter and background blur, if it has them. Omnex mirrors the preview itself. <span class="inf">inference</span></li>
 </ul>
 </div>
 <div>
 <h3>The scene check's numbers</h3>
-<p class="small">Every 2 seconds, Omnex shrinks the picture to 32 &times; 18 pixels and measures it [10], [14]. It runs while hands are tracked.</p>
+<p class="small">Every 2 seconds, Omnex shrinks the picture to 64 &times; 36 pixels (was 32 &times; 18) and measures it [10], [24]. It runs while hands are tracked.</p>
 <table class="sm">
 <thead><tr><th>Reading</th><th>Rule</th><th>Tip it shows</th></tr></thead>
 <tr class="grp"><td colspan="3">Light (mean brightness 0&ndash;255, spread)</td></tr>
 <tr><td>dark</td><td class="nw">mean &lt; 45</td><td>"It's too dark: turn on a light in front of you."</td></tr>
+<tr><td>backlit</td><td class="nw">12 %+ very bright; you &lt; 60 % of the rest and under 110</td><td>"Bright light behind you makes your face and hands dark&hellip;"</td></tr>
 <tr><td>dim</td><td class="nw">mean &lt; 80</td><td>"A bit more light would help&hellip;"</td></tr>
 <tr><td>bright</td><td class="nw">mean &gt; 215</td><td>"Too bright behind you&hellip;"</td></tr>
 <tr><td>flat</td><td class="nw">spread &lt; 22</td><td>"The picture is washed out&hellip;"</td></tr>
@@ -401,13 +413,14 @@ tbody.keep { break-inside: avoid; }
 <tr><td>Gestures on, or the Camera page open</td><td>10</td><td>The background rate for everyday gestures [7].</td></tr>
 <tr><td>Expressions on</td><td>at least 5</td><td>[7]</td></tr>
 <tr><td>Presence only</td><td>2</td><td>[7]</td></tr>
-<tr class="pick"><td>Voice busy, <b>Voice first</b></td><td>1</td><td>Outside games, everything drops to 1 a second while voice is busy. Swipes cannot be seen at this rate (Section 9, item 3) [7].</td></tr>
+<tr class="pick"><td>Voice busy, <b>Voice first</b>, Gestures on</td><td>5</td><td>Tune everything &rarr; Camera tracking &rarr; <b>Gestures while voice is busy</b> <span class="def">default: 5</span>, 1&ndash;10. A swipe still gets a few pictures in half a second (Section 9, item 3) [7], [25].</td></tr>
+<tr><td>Voice busy, <b>Voice first</b>, presence only</td><td>1</td><td>Outside games, everything else drops to 1 a second while voice is busy [7].</td></tr>
 </table>
 <table class="sm">
 <thead><tr><th style="width:24%">Setting</th><th style="width:22%">Choices</th><th>Advice</th></tr></thead>
-<tr><td><b>Size</b></td><td>640 &times; 480, 1280 &times; 720, 1920 &times; 1080</td><td>Keep 1280 &times; 720 <span class="def">default: 1280 &times; 720</span>. MediaPipe shrinks each frame to its small input size anyway [18]. 1920 &times; 1080 mainly costs more work per frame <span class="inf">inference</span>. 640 &times; 480 is 4:3, and the calibration outline is drawn for 16:9 (Section 9, item 14) [13].</td></tr>
+<tr><td><b>Size</b></td><td>640 &times; 480, 1280 &times; 720, 1920 &times; 1080</td><td>Keep 1280 &times; 720 <span class="def">default: 1280 &times; 720</span>. MediaPipe shrinks each frame to its small input size anyway [18]. 1920 &times; 1080 mainly costs more work per frame <span class="inf">inference</span>. 640 &times; 480 is 4:3. The calibration preview now keeps the video's own shape, so 4:3 works too (Section 9, item 14) [13], [24].</td></tr>
 <tr><td><b>Frame rate</b></td><td>15, 24, 30, 60 fps</td><td>Keep 30 <span class="def">default: 30</span>. The loop checks at most 30 times a second, so 60 fps adds nothing to tracking <span class="inf">inference</span> [7].</td></tr>
-<tr><td><b>When the graphics card is busy</b></td><td>Voice first, Camera first</td><td>Camera first runs the models on the graphics card and never drops to 1 check a second. Voice first protects voice speed [7].</td></tr>
+<tr><td><b>When the graphics card is busy</b></td><td>Voice first, Camera first</td><td>Camera first runs the models on the graphics card and never slows down for voice. Voice first protects voice speed and still keeps gestures at 5 checks a second [7], [25].</td></tr>
 <tr><td><b>Hand model on the graphics card in hand games</b></td><td>On / off</td><td>Tune everything &rarr; Camera tracking <span class="def">default: On</span>. Turn it off only if the graphics card misbehaves [10], [14].</td></tr>
 </table>
 <div class="how"><b>PC load.</b> If Tracking health shows few checks a second during a hand game, close heavy apps or set Tracking speed to a fixed 15. A steady 15 beats a jumpy 30 <span class="inf">inference</span>. The smoothing and the vote both measure time in milliseconds, so they keep working at lower rates [9].</div>
@@ -422,9 +435,9 @@ tbody.keep { break-inside: avoid; }
 <li>Hands raised to chest or shoulder height for gestures, wrist in view.</li>
 <li>The same light every evening (one steady lamp), so one setup learns it.</li>
 </ul></div>
-<div class="card warn"><h4>Poor: misses with no warning</h4>
+<div class="card warn"><h4>Poor: costs accuracy</h4>
 <ul class="tight">
-<li>A window behind you in daytime: hands and face go dark.</li>
+<li>A window behind you in daytime: hands and face go dark (the backlight tip now warns).</li>
 <li>A laptop camera looking up from the desk: hands at the bottom edge get cut off.</li>
 <li>Only a ceiling light: shadows hide the fingers.</li>
 <li>Gestures low over the keyboard, half out of the picture.</li>
@@ -433,7 +446,7 @@ tbody.keep { break-inside: avoid; }
 </div>
 </section>
 
-<section>
+<section class="flow">
 <h2 id="chapters">4. Calibration, chapter by chapter</h2>
 
 <h3>Quick, Normal and Thorough</h3>
@@ -454,21 +467,21 @@ tbody.keep { break-inside: avoid; }
 <tr><td>12. Blind test</td><td class="num">1</td><td class="num">3</td><td class="num">5</td><td class="num">1.9 min</td><td></td></tr>
 <tr class="grp"><td>Total steps (step time)</td><td class="num">20 (4 min)</td><td class="num">74 (16 min)</td><td class="num">204 (40 min)</td><td class="num"></td><td>"open camera calibration"</td></tr>
 </table>
-<p class="small">Counted from <code>steps.ts</code> [3]. Step time is the sum of each step's own seconds. The as-built notes give about 6, 23 and 61 minutes, which include CRT Bot's talking [2]. The highlighted chapters have no Quick steps. Run them at Normal or Thorough, or "Run alone" opens an empty run <span class="nw2">new finding</span> (Section 9, item 5). The window's length hints ("about 5 / 10&ndash;15 / 25 minutes") are shared with voice calibration and do not fit the camera tool [6].</p>
+<p class="small">Counted from <code>steps.ts</code> [3]. Step time is the sum of each step's own seconds. With 6 s per step for CRT Bot's words and "Nice!", the window now shows <b>about 6 minutes</b>, <b>about 23 minutes</b> and <b>about an hour</b>. Each tool computes its own hints [6], [24]. The highlighted chapters have no Quick steps. "Run alone" on one of them at Quick now runs it at Normal by itself (Section 9, item 5).</p>
 
 <div class="two">
 <div class="card best"><h4>Which length to use</h4>
 <ul class="tight">
-<li><b>First time:</b> Quick, then Chapter 3 at Normal (Section 1).</li>
-<li><b>Gestures are what you use most:</b> Normal for Chapters 2, 3, 4 and 6.</li>
+<li><b>First time:</b> Quick, then Run alone on Chapter 3 (Section 1).</li>
+<li><b>Gestures are what you use most:</b> Normal for Chapters 2, 3, 4 and 6. Chapter 4 now learns your swipes and waves.</li>
 <li><b>Finger math, counting:</b> Chapter 5 at Thorough (both hands, 6&ndash;10).</li>
 <li><b>Air drawing and letters:</b> Chapters 7&ndash;9 at Thorough, in short sittings.</li>
 <li><b>Everything, once:</b> Thorough over a few days. Stop any time. It resumes where you left off.</li>
 </ul></div>
-<div class="card warn"><h4>Two traps</h4>
+<div class="card best"><h4>Two old traps, now fixed</h4>
 <ul class="tight">
-<li><b>Blind test in the same run</b> grades the old reader. Learning applies only on Stop or finish [5], [6]. Run Chapter 12 alone afterward. <span class="nw2">new finding</span></li>
-<li><b>A Thorough run can push out its own early examples.</b> Each sign keeps only its 40 newest examples, so later chapters replace earlier ones [11]. See Section 9, item 1 for the workaround. <span class="nw2">new finding</span></li>
+<li><b>Blind test in the same run</b> used to grade the old reader. Now the earlier chapters apply first, and its game rounds never learn [24].</li>
+<li><b>A Thorough run used to push out its own early examples.</b> Calibration takes now sit in a protected pool of up to 80 per sign, and the least varied one goes first [24].</li>
 </ul></div>
 </div>
 
@@ -479,22 +492,22 @@ tbody.keep { break-inside: avoid; }
 <li><b>Hand signs and counts: the per-item target.</b> You hold for 1.5 s, and Omnex keeps 6 pictures spread over the hold. It tests each picture against everything learned so far plus this session's earlier holds, never against the hold itself. The item passes at 95 %. One hold is enough when every picture already reads right. Otherwise it asks again with a variation ("Again, turned a little."), up to 5 holds, then flags the item [4], [5].</li>
 <li><b>The outline.</b> Steps with a place draw a box on the mirrored preview. It turns amber with a tip ("Come a bit closer.", "Move your hand to the left.") until your hand fits. Then it turns green and captures by itself. Your hand's height must be within 40 % of the box's size, and its center within 12 % of the picture [3].</li>
 <li><b>Faces and drawings</b> retry up to 3 times. A drawing gives up after 15 s [4], [5].</li>
-<li><b>Controls.</b> <b>Back</b> goes one step back and keeps what it recorded. <b>Redo</b> clears this step's takes. <b>Skip</b> marks it skipped. <b>Next</b> moves on [6].</li>
+<li><b>Controls.</b> <b>Back</b> goes one step back and drops that step's takes, so you record it again. <b>Redo</b> clears this step's takes. <b>Skip</b> marks it skipped. <b>Next</b> moves on [6].</li>
 <li><b>Stop (or Esc, or closing).</b> Everything collected so far applies at once: hand shapes become examples, and one safe self-improve pass runs. A summary shows before &rarr; after. Next time the start screen offers "Continue (step 18 of 42)" [5], [6].</li>
 </ol>
-<div class="how"><b>Back vs Redo.</b> Use <b>Redo</b> when a take went wrong, for example the wrong sign or your hand half out of view. Back keeps the bad take, and the redone step adds a second one, so Omnex learns both [6]. Calibration trusts the label it asked for. It learns a wrong shape as the sign it asked for (Section 9, item 4).</div>
+<div class="how"><b>Back vs Redo.</b> Both now throw a bad take away: Redo for the step you are on, Back for the step before. Takes applied on an earlier Stop stay learned [6], [24]. Calibration also checks each picture against your earlier examples. A picture nearer to another sign's examples than its own is held back, and the summary shows <b>Held back</b> with a count (Section 9, item 4).</div>
 <div class="how"><b>Apply on stop, in detail.</b> On each Stop, every chapter with new takes is applied, and only the new takes count. Chapters applied within 5 s share one self-improve pass. A chapter that fails reports "Couldn't apply" and stays uncalibrated, and the others still apply. Running again adds to what was learned. It never wipes [5], [6].</div>
 </section>
 
 <section class="flow">
-<h3>The 12 chapters</h3>
+<h3 style="break-before:page">The 12 chapters</h3>
 <p class="small">Steps are listed as Quick / Normal / Thorough. "Takes" is how many holds or tries one step allows. Hand items stop at 95 % or 5 holds [3], [4], [5].</p>
 <div class="two">
 <div class="card"><h4>1. Setup and baseline &middot; 3 / 4 / 8</h4>
 <b>Teaches:</b> the scene check (6 s), your good posture (6 s), your relaxed face, the size of your open hand next to your face. At Thorough: dim light, bright light, and your glasses, watch, rings or headphones.<br>
 <b>Do it well:</b> sit as you really sit. Keep a truly relaxed face: any expression that comes on now is learned as a "no". Skip the light steps if you cannot change the light.<br>
 <b>Good:</b> "Light, distance and angle look good!", score 70 or more. <b>Bad:</b> a tip line; fix it and press Redo.<br>
-<span class="small">The dim and bright steps last 20 s. The setup switches only after the light holds for a minute, so their examples go to the setup in use (Section 9, item 5).</span></div>
+<span class="small">The dim and bright steps last 20 s. Their takes are tagged with the light, so they count fully in that light's setup with the same camera. They also stay in the setup that was in use (Section 9, item 5, partly fixed).</span></div>
 
 <div class="card"><h4>2. Hand signs &middot; 7 / 15 / 19</h4>
 <b>Teaches:</b> open hand, fist, one finger, peace, three, thumbs up and four (thumb tucked). Normal adds thumbs down, OK, rock on, pinch, and four signs with your other hand. Thorough adds four more with the other hand.<br>
@@ -504,12 +517,12 @@ tbody.keep { break-inside: avoid; }
 <div class="card"><h4>3. Distances and places &middot; 0 / 6 / 13</h4>
 <b>Teaches:</b> close (hand about 34 % of the picture height), far (about 10 %) and standing; left, right, high and low (normal size, about 20 %).<br>
 <b>Do it well:</b> follow the tip text. Lean back for "far" the way you do in your chair. For standing, stand where you would stand to use gestures.<br>
-<b>Good:</b> the box turns green within a few seconds. <b>Bad:</b> it stays amber; trust the tip text over the box's shape (Section 9, item 14).</div>
+<b>Good:</b> the box turns green within a few seconds. <b>Bad:</b> it stays amber; follow the tip text. The box now sits on your hand on 4:3 and 16:9 cameras (Section 9, item 14).</div>
 
 <div class="card"><h4>4. Angles and speed &middot; 0 / 4 / 11</h4>
 <b>Teaches:</b> open hand tilted, peace turned away, fist side-on, the back of the open hand, one finger tilted, thumbs up side-on. Also waves (normal, slow, fast) and swipes (normal, fast), 8 s each.<br>
 <b>Do it well:</b> turn the hand only as far as you would in real use.<br>
-<b>Good:</b> "Waves and swipes seen: 100 %". <b>Bad:</b> "I missed that one."; the wave and swipe rules are fixed, and this chapter only measures them (Section 8, Section 9, item 2).</div>
+<b>Good:</b> "Swipes and waves caught" goes up, or its note says the settings in use already read you best. <b>Bad:</b> "I missed that one." The palm's path is recorded either way. On apply, Omnex picks the swipe distance, swipe time and wave turns that catch your takes best with no false gestures. Camera &rarr; Gestures &rarr; <b>Your swipes and waves</b> shows what it learned. Voice: "calibrate my swipes" (Section 9, item 2).</div>
 
 <div class="card"><h4>5. Finger counts &middot; 2 / 9 / 16</h4>
 <b>Teaches:</b> Quick: 2 and 4. Normal: 0&ndash;5, plus 6, 8 and 10 with both hands. Thorough: 1&ndash;5 with the other hand, plus 7 and 9.<br>
@@ -533,7 +546,7 @@ tbody.keep { break-inside: avoid; }
 <div class="card"><h4>8. Digits and capitals &middot; 0 / 5 / 36 &nbsp;&middot;&nbsp; 9. Small letters &middot; 0 / 1 / 26</h4>
 <b>Teaches:</b> your own style of 0&ndash;9, A&ndash;Z and a&ndash;z (Normal: 3, 7, A, B, E and a).<br>
 <b>Do it well:</b> draw each the way you normally do. A drawing ends once the pen stays up for <b>A drawing ends after</b> <span class="def">default: 1000 ms</span>. For letters with several strokes (E, F, H, 4, t, x), keep the gaps short, or raise it to about 1500 ms while you calibrate [9].<br>
-<b>Takes:</b> 3 tries, 15 s each. Every try is learned. Omnex keeps your 6 newest drawings of each letter [11].</div>
+<b>Takes:</b> 3 tries, 15 s each. Every try is learned. Omnex keeps up to 8 calibration drawings and 6 everyday ones of each letter, dropping the least varied first [11], [24].</div>
 
 <div class="card"><h4>10. Expressions &middot; 2 / 7 / 21</h4>
 <b>Teaches:</b> smile and surprise (Quick); sad, angry, laugh, raised brows and a slight smile (Normal); strong and slight versions, head turned left, right and down, tired, wink, kiss, tongue, eyes closed and looking away (Thorough).<br>
@@ -543,12 +556,12 @@ tbody.keep { break-inside: avoid; }
 <div class="card"><h4>11. Body and head &middot; 2 / 10 / 24</h4>
 <b>Teaches:</b> nod and shake (Quick); looks left and right, slouch, lean in and back, arms up, stand up and sit down (Normal); speeds, looks up and down, clap near and far, stretch, dance, punch, dodge, freeze, leave and come back (Thorough).<br>
 <b>Do it well:</b> step back so your shoulders are in view. Do head moves a few times within 8 s.<br>
-<b>Note:</b> head moves tune the one sensitivity shared with expressions (Section 9, item 6). Punch, dodge and freeze are stored and never scored (item 12).</div>
+<b>Note:</b> head moves tune only <b>Head-move sensitivity</b> now (Section 9, item 6). Punch, dodge and freeze are now measured: boxing and freeze dance use 75 % of your punch speed and dodge distance and 130 % of your freeze stillness (item 12). For body moves, try <b>Body model</b> Full (item 11).</div>
 
 <div class="card"><h4>12. Blind test &middot; 1 / 3 / 5</h4>
 <b>Teaches:</b> nothing. It reads random items with what runs now: 6 signs and counts (Quick); plus 8 items with faces and 3 rock paper scissors rounds (Normal); plus 3 drawn letters and 3 Simon rounds (Thorough). Items are seeded by the day.<br>
-<b>Do it well:</b> run it alone, after the learning run. Wait for the prompt, then hold: each item is read over 1.5 s after 1.5 s to settle.<br>
-<b>Good:</b> 90 % or more. <b>Note:</b> its two game steps do teach (Section 9, item 13).</div>
+<b>Do it well:</b> end any run with it, or run it alone. In a run, the earlier chapters apply first. Wait for the prompt, then hold: each item is read over 1.5 s after 1.5 s to settle.<br>
+<b>Good:</b> 90 % or more. <b>Note:</b> its game rounds never teach now (Section 9, item 13).</div>
 </div>
 
 <h3>How many takes, and from where</h3>
@@ -558,11 +571,11 @@ tbody.keep { break-inside: avoid; }
 <tr><td>Finger counts</td><td>Your seat</td><td>Chapter 5 at Thorough; repeat counts that show under Needs more work.</td></tr>
 <tr><td>Confusable pairs</td><td>Your seat</td><td>Chapter 6 until every pair says "Skipping". It skips only when they already read 95 % apart.</td></tr>
 <tr><td>Letters</td><td>Your seat</td><td>Thorough once; then let the drawing game and "no, it's a B" add the rest.</td></tr>
-<tr><td>Faces</td><td>Your seat, head straight and turned</td><td>Chapter 1 (neutral) plus Chapter 10 at Normal, after Chapter 11.</td></tr>
+<tr><td>Faces</td><td>Your seat, head straight and turned</td><td>Chapter 1 (neutral) plus Chapter 10 at Normal, in any order with Chapter 11.</td></tr>
 </table>
 </section>
 
-<section>
+<section class="flow">
 <h2 id="results">5. Read the results</h2>
 
 <h3>The summary after Stop or finish</h3>
@@ -571,21 +584,23 @@ tbody.keep { break-inside: avoid; }
 <thead><tr><th style="width:21%">Line</th><th style="width:40%">What the numbers mean</th><th>What to do</th></tr></thead>
 <tr><td><b>Hand signs</b> <i>a</i> % &rarr; <i>b</i> %</td><td><i>a</i>: how the reader did on your new takes before learning them. <i>b</i>: the held-out score of what runs now. "kept after a held-out test" = the new networks won; "the new version didn't beat it, so the old one stays" = they lost [5].</td><td>If <i>a</i> is already 95 %+, signs are fine. If "the old one stays" repeats, the hold-out part is small: add takes in Chapters 2 and 3.</td></tr>
 <tr><td><b>Finger counts</b></td><td>The same for counts 0&ndash;5. Two-hand takes count as right when both hands add up to the number [5].</td><td>Low: Chapter 5, then the four / open hand drill.</td></tr>
-<tr><td><b>Waves and swipes seen</b></td><td>The share of wave and swipe steps where the live detector fired. Nothing is learned from them [5].</td><td>Under 100 %: Section 6, "Swipes missed".</td></tr>
+<tr><td><b>Swipes and waves caught</b> <i>a</i> % &rarr; <i>b</i> %</td><td>Your recorded swipes and waves replayed with the settings in use (<i>a</i>) and with the best learned ones (<i>b</i>). The note says what it learned ("swipe distance 80% of normal, swipes up to 0.6 s") or that the settings in use already read you best. Older runs without paths show <b>Waves and swipes seen</b> instead [5], [24].</td><td>Low <i>b</i>: Section 6, "Swipes missed". Camera &rarr; Gestures &rarr; Your swipes and waves shows the result.</td></tr>
+<tr><td><b>Held back</b> <i>n</i></td><td>Unclear calibration pictures not learned: nearer to another sign's examples, or from a hold that never passed [5], [24].</td><td>Many: check light and framing, then redo that chapter.</td></tr>
 <tr><td><b>Needs more work</b></td><td>Items flagged after 5 holds (signs, counts) or 3 tries (faces, drawings), and the blind test's misses with "read as" [5].</td><td>Run that chapter alone again, then the matching drill.</td></tr>
 <tr><td><b>Drawings</b></td><td>First tries recognized right before learning &rarr; held-out drawing score [5].</td><td>Low: Chapters 8&ndash;9 at Thorough in short rounds.</td></tr>
 <tr><td><b>Pen up / down</b></td><td>The share of pen takes the gate reads right, before and after the pen network [5].</td><td>Under 90 %: try <b>Air pen down: Pinch</b>, then redo Chapter 7 <span class="inf">inference</span>.</td></tr>
 <tr><td><b>Expressions read right</b></td><td>Your faces as yes / no checks (the asked face = yes; any other face that came on = no), before and after the new offsets [5].</td><td>Low: redo Chapter 1's relaxed face, then Chapter 10.</td></tr>
-<tr><td><b>Head moves caught</b></td><td>Your recorded head path replayed at 5 sensitivities (0, 25, 50, 75, 100 %); the best one is kept. A note says "face and head sensitivity set to <i>x</i> %" [5].</td><td>Check the expression Sensitivity afterward (Section 9, item 6).</td></tr>
+<tr><td><b>Head moves caught</b></td><td>Your recorded head path replayed at 5 sensitivities (0, 25, 50, 75, 100 %); the best one is kept. A note says "head-move sensitivity set to <i>x</i>%". Expressions keep their own sensitivity [5], [24].</td><td>Low: do each move a few times, clearly, within 8 s.</td></tr>
+<tr><td><b>Punch, dodge and freeze read</b> <i>a</i> % &rarr; <i>b</i> %</td><td>Your Chapter 11 game moves judged with the game's rules (<i>a</i>) and with your own thresholds (<i>b</i>). Boxing and freeze dance then use yours [5], [24].</td><td>Low: step back so your whole upper body shows; try Body model Full.</td></tr>
 <tr><td><b>Body moves seen</b></td><td>Asked moves that fired, plus "<i>n</i> false alarms corrected" for moves that fired while you did something else [5].</td><td>Low: step back so your shoulders show; more light.</td></tr>
 <tr><td><b>Setup score</b></td><td>The scene check's 0&ndash;100 score with its tip [5].</td><td>Under 70: Section 3.</td></tr>
-<tr><td><b>Game check read right</b></td><td>Rock paper scissors and Simon rounds read right in the blind test chapter [5].</td><td>Low with a high blind test: hold the throw longer.</td></tr>
+<tr><td><b>Game check read right</b></td><td>Rock paper scissors and Simon rounds read right in the blind test chapter. These rounds are never learned now [5], [24].</td><td>Low with a high blind test: hold the throw longer.</td></tr>
 <tr><td><b>Blind test</b> <i>x</i> %, "<i>n</i> of <i>m</i> right"</td><td>True accuracy on random items it never learned in that step [5].</td><td>Under 90 %: fix the "read as" pairs it lists.</td></tr>
 </table>
 
 <h3>The blind test score, read correctly</h3>
 <ul class="tight">
-<li><b>Run it alone, after a learning run.</b> Inside the same run it grades the reader from before the run [5], [6]. <span class="nw2">new finding</span></li>
+<li><b>It grades the reader you have now.</b> In a run with other chapters, their takes apply first and one summary covers the run. Its own rounds are never learned [5], [24].</li>
 <li><b>It is small.</b> Quick asks 6 items; Normal adds 8 with faces. One miss in 6 is 83 %. Judge it over several days. Its items change daily, seeded by the date [4]. <span class="inf">inference</span></li>
 <li><b>Faces count</b> only when the face passes your live bar, so the score also reflects the expression Sensitivity [4].</li>
 <li><b>Misses tell you what to drill.</b> "palm (read as three)" means the open hand is close to three for you: run the peace / three and four / open hand drills.</li>
@@ -599,7 +614,7 @@ tbody.keep { break-inside: avoid; }
 <thead><tr><th style="width:22%">Field</th><th style="width:40%">Meaning</th><th>Healthy value and action <span class="inf">inference</span></th></tr></thead>
 <tr><td><b>Checks a second</b></td><td>Frames checked a second now, or "idle" [13].</td><td>About 10 with gestures on; 15&ndash;30 in hand games. Below 8 in a game: close heavy apps.</td></tr>
 <tr><td><b>Reading confidence</b></td><td>"How sure the hand reader is, on average." [13]</td><td>Rising over a week means learning works. Falling after a room change: calibrate there.</td></tr>
-<tr><td><b>Examples learned</b></td><td>Per part: signs, counts, drawings, expressions, poses [13].</td><td>Signs and counts top out at 40 per label (Section 9, item 1).</td></tr>
+<tr><td><b>Examples learned</b></td><td>Per part: signs, counts, drawings, expressions, poses [13].</td><td>Signs and counts keep up to 80 calibration takes plus 40 everyday examples per label (Section 9, item 1).</td></tr>
 <tr><td><b>AI helper frames</b></td><td>Hard-case pictures waiting for the teacher, and kept ones [13].</td><td>Many waiting: no local vision model is running.</td></tr>
 <tr><td><b>Last retune</b></td><td>When the last pass ran, and new examples since [13].</td><td>Many new examples: press <b>Retune now</b>.</td></tr>
 <tr><td><b>Accuracy trend</b></td><td>Signs, counts and drawings at each retune. "Accuracy is each of your own examples checked against all the others." [13]</td><td>This is a self-consistency score. It is not a webcam test. Use the blind test for that.</td></tr>
@@ -619,11 +634,11 @@ tbody.keep { break-inside: avoid; }
 <h3>Drift: "Needs a refresh"</h3>
 <table class="sm">
 <thead><tr><th style="width:36%">Reason shown</th><th style="width:34%">Rule</th><th>Chapters it covers</th></tr></thead>
-<tr><td>"The setup changed since the last calibration."</td><td>The camera or the light class differs from the one stored at calibration [6].</td><td>Only <b>1. Setup and baseline</b> stores it. Chapter 3 asks but never gets one <span class="nw2">new finding</span> [5].</td></tr>
-<tr><td>"Accuracy dropped: <i>x</i> % &rarr; <i>y</i> %."</td><td>Live accuracy over the last 7 days (10+ answers) is 10+ points under the calibrated value [6], [5].</td><td><b>2. Hand signs</b>, <b>5. Finger counts</b>, <b>12. Blind test</b> (from game answers).</td></tr>
-<tr><td>"Omnex had a big update since&hellip;"</td><td>Minor version changed [6].</td><td>Not sent by the camera tool, so never shown for it <span class="nw2">new finding</span> [5].</td></tr>
+<tr><td>"The setup changed since the last calibration."</td><td>The camera or the light class differs from the one stored at calibration [6].</td><td>Every chapter but the blind test now stores and watches it [5], [24].</td></tr>
+<tr><td>"Accuracy dropped: <i>x</i> % &rarr; <i>y</i> %."</td><td>Live accuracy over the last 7 days (10+ answers) is 10+ points under the calibrated value [6], [5].</td><td>Hands, distances, angles and drills (signs); counts; drills; drawings (from confirmed game drawings and corrections); digits and capitals; small letters; expressions (answers to "Were you smiling just now?"); the blind test (game checks). Not body [24].</td></tr>
+<tr><td>"Omnex had a big update since&hellip;"</td><td>Minor version changed [6].</td><td>Every chapter. The camera tool now sends the app version [5], [24].</td></tr>
 </table>
-<p class="small">Drift lists the chapter under <b>Recalibrate this</b> in the Calibration and setups panel. A notification comes only with "When it would help", at most once a week [5], [6]. Drawing, face, body and angle chapters never show drift (Section 9, item 7).</p>
+<p class="small">Drift lists the chapter under <b>Recalibrate this</b> in the Calibration and setups panel. A notification comes only with "When it would help", at most once a week [5], [6]. Body has no fair live measure, so Chapter 11 shows drift only for a setup change or a big update (Section 9, item 7).</p>
 </section>
 
 <section>
@@ -634,9 +649,10 @@ tbody.keep { break-inside: avoid; }
 <thead><tr><th>Symptom</th><th>Likely cause (from the code)</th><th>Fix</th></tr></thead>
 
 <tbody class="keep"><tr class="grp"><td colspan="3">Gestures</td></tr>
-<tr><td rowspan="5"><b>Swipes missed</b></td><td>Voice was busy with <b>Voice first</b>: the loop ran at 1 check a second. A swipe needs 2+ frames within 0.45 s [7].</td><td>Settings: <b>When the graphics card is busy &rarr; Camera first</b>. Or swipe after Omnex stops talking.</td></tr>
+<tr><td rowspan="6"><b>Swipes missed</b></td><td>Not calibrated: the default swipe rule doesn't fit your arm or distance [7], [24].</td><td>Say "calibrate my swipes" (Ch. 4 alone). Camera &rarr; Gestures &rarr; <b>Your swipes and waves</b> shows what it learned.</td></tr>
+<tr><td>Voice was busy with <b>Voice first</b>: gestures ran at 5 checks a second <span class="def">default: 5</span>. A swipe needs 2+ frames within its time [7], [25].</td><td>Tune everything &rarr; Camera tracking &rarr; <b>Gestures while voice is busy</b>: raise it. Or set <b>When the graphics card is busy</b> to <b>Camera first</b>.</td></tr>
 <tr><td>The hand was not an open palm or a pointing finger in the frames counted. Motion blur reads as "other". A palm counts only with the fingertips above the wrist [7].</td><td>Keep the shape firm: an upright open palm, or a stiff pointing finger. Calibrate palm and point in Ch. 2 and 4.</td></tr>
-<tr><td>Too short: the palm center must travel 22 % of the picture's width at sensitivity 0.3 (Section 8) [7].</td><td>Swipe across at least a quarter of the screen. Or raise Gesture sensitivity to 0.5 (20 %).</td></tr>
+<tr><td>Too short: the palm center must travel 22 % of the picture's width at sensitivity 0.3, times what calibration learned (60&ndash;130 %) (Section 8) [7], [24].</td><td>Swipe across at least a quarter of the screen. Or set Swipe left / right to Easy on Camera &rarr; Gestures.</td></tr>
 <tr><td>Diagonal: the up-down drift must be under 60 % of the sideways move. It must also go one way only [7].</td><td>Swipe flat, at shoulder height, in one sweep.</td></tr>
 <tr><td>Too soon: every gesture is followed by 1.2 s of quiet [7].</td><td>Wait about a second between gestures.</td></tr>
 <tr><td><b>Swipes doubled</b> (two skips)</td><td>After a swipe, a finger still pointing sideways for the hold time fires <b>Point left / right</b>. Point and swipe both mean next / back. A fast return stroke after the 1.2 s quiet reads as a swipe the other way [7].</td><td>End each swipe by dropping or closing the hand. Bring it back slowly or out of view. Or move <b>Point left</b> and <b>Point right</b> to Disabled on Camera &rarr; Gestures <span class="p6">Part 6</span>.</td></tr>
@@ -660,23 +676,24 @@ tbody.keep { break-inside: avoid; }
 </tbody>
 <tbody class="keep"><tr class="grp"><td colspan="3">Face</td></tr>
 <tr><td rowspan="3"><b>Expressions wrong</b></td><td>No neutral baseline: your resting face reads as sad or angry [5].</td><td>Ch. 1 (relaxed face), then Ch. 10. Say "no, I'm not sad" when it happens.</td></tr>
-<tr><td>A head-move calibration changed the shared face sensitivity [5], [8]. <span class="nw2">new finding</span></td><td>Camera &rarr; Face &amp; body (before Part 6: Face &amp; moves) &rarr; <b>Sensitivity</b>: set it back (default 0.25), then redo Ch. 10.</td></tr>
+<tr><td>Expression <b>Sensitivity</b> moved. (Head-move calibration no longer moves it: Ch. 11 now sets <b>Head-move sensitivity</b> only.) [5], [8], [24]</td><td>Camera &rarr; Face &amp; body &rarr; <b>Sensitivity</b>: set it back (default 0.25), then redo Ch. 10.</td></tr>
 <tr><td>Glasses or side light on the face <span class="inf">inference</span>.</td><td>Ch. 1 at Thorough with glasses on; light from the front.</td></tr>
 
 </tbody>
 <tbody class="keep"><tr class="grp"><td colspan="3">Place and conditions</td></tr>
 <tr><td rowspan="3"><b>Works at the desk, not leaning back</b></td><td>Quick skips Ch. 3. Your "far" hand (about 10 % of the picture) has no examples [3].</td><td>Ch. 3 at Normal (palm far, standing), then Thorough (fist and point far).</td></tr>
-<tr><td>Swipes need the same share of the picture at any distance [7].</td><td>Swipe with your whole arm when far, or raise Gesture sensitivity.</td></tr>
-<tr><td>Everyday gestures get no zoomed re-check. That runs only in hand games and calibration [7].</td><td>More light; move closer. (Section 9, item 3.)</td></tr>
-<tr><td rowspan="3"><b>Worse after a light or room change</b></td><td>A new setup started as a copy and has none of your newer examples [10].</td><td>Wait a minute in the new light until the setup shows "In use now", then run Ch. 2 and 3 alone (Section 7).</td></tr>
+<tr><td>Swipes not calibrated. After calibration, the swipe distance shrinks when your hand looks smaller [7], [24].</td><td>"Calibrate my swipes", then lean back as you would.</td></tr>
+<tr><td>Small hands get the zoomed re-check every 3rd check, but only when voice isn't busy and a check takes under 60 ms [10], [24].</td><td>More light; move closer; close heavy apps (Section 9, item 3).</td></tr>
+<tr><td rowspan="4"><b>Worse after a light or room change</b></td><td>A new setup started as a copy. Confirmed hand examples now also flow to your other setups, at a lower weight [10], [24].</td><td>Wait a minute in the new light until the setup shows "In use now", then run Ch. 2 and 3 alone (Section 7).</td></tr>
+<tr><td>Backlight: a bright window behind you [10], [24].</td><td>Follow the backlight tip: close the blind or add a lamp in front.</td></tr>
 <tr><td>The light flips between classes. A setup switches only after a minute of steady light [10].</td><td>Use a steady lamp, so the light stays in one class.</td></tr>
 <tr><td>A bad self-improve pass [11].</td><td>Self-improve &rarr; Version history &rarr; <b>Use this one</b> on the version from before.</td></tr>
 
 </tbody>
 <tbody class="keep"><tr class="grp"><td colspan="3">Games</td></tr>
-<tr><td rowspan="3"><b>A game not reading moves</b></td><td>Boxing and dance use the pose model (lite) with fixed rules. Punch, dodge and freeze from calibration are never used [5], [15].</td><td>Step back so your shoulders and hips show; more light. Tune the game's knobs under Tune everything.</td></tr>
+<tr><td rowspan="3"><b>A game not reading moves</b></td><td>Boxing and dance use the Lite body model by default. Without Ch. 11's game moves they use the game's own rules [5], [15], [24].</td><td>Camera &rarr; Face &amp; body &rarr; <b>Body model</b>: Full. Run Ch. 11 at Thorough (punch, dodge, freeze). Step back so your shoulders and hips show.</td></tr>
 <tr><td>The pose model runs "only when needed" <span class="def">default: only when needed</span>, and a non-hand game runs at its camera speed [7].</td><td>Keep Camera speed in games at Full <span class="def">default: Full</span>.</td></tr>
-<tr><td>Math sprint, board and memory games read hands but never learn [15].</td><td>Play rock paper scissors, finger math, Simon or air drawing to teach it; those four learn.</td></tr>
+<tr><td>A game ignores a hand it doesn't read at 80 %+. Free doodle never learns [15], [24].</td><td>Calibrate first. Math sprint, tic-tac-toe, Connect 4, memory and copy me now learn from right answers too.</td></tr>
 </tbody>
 </table>
 </section>
@@ -691,22 +708,23 @@ tbody.keep { break-inside: avoid; }
 <tr><td><b>Make the tracker smarter from what it sees</b></td><td>On</td><td>Keep on. Off stops every source below [11].</td></tr>
 <tr><td>Learns from: <b>Confirmed game answers and corrections</b></td><td>On</td><td>Keep on. It also covers "Was that a 3?" answers [11].</td></tr>
 <tr><td>Learns from: <b>Calibration</b></td><td>On</td><td>Keep on. Off makes Calibrate camera learn nothing [11].</td></tr>
-<tr><td>Learns from: <b>Everyday signs that clearly worked</b></td><td>On</td><td>Covers signs still held a second after they fired, at 90 %+ confidence, and auto-labels. Turn it off for a while after a careful calibration. These examples can push calibration examples out of the 40-per-sign cap (Section 9, item 1). <span class="inf">inference</span></td></tr>
+<tr><td>Learns from: <b>Everyday signs that clearly worked</b></td><td>On</td><td>Covers signs still held a second after they fired, at 90 %+ confidence, and auto-labels. They now fill only the everyday pool (40 per sign) and never push out calibration takes (Section 9, item 1) [24].</td></tr>
 <tr><td>Learns from: <b>Expression and pose corrections</b></td><td>On</td><td>Keep on.</td></tr>
 <tr><td><b>When it retunes</b></td><td>Both</td><td>Both = after each game and nightly. Nightly runs when 20 h have passed, something new was learned, and it is midnight to 6 or the PC has been idle 20 min [11].</td></tr>
 <tr><td><b>AI helper labels hard cases</b></td><td>On</td><td>Useful only with a local vision model running. Its answers count at weight 0.6 [11], [12].</td></tr>
-<tr><td><b>Storage</b></td><td>Hand points only</td><td>"Points + frames for 7 days" only helps the AI helper relabel [12].</td></tr>
+<tr><td><b>Storage</b></td><td>Hand points only</td><td>"Points + frames for 7 days" only helps the AI helper relabel [12]. Calibration's own "Points + hand and face pictures" setting now also feeds examples: kept hand pictures are re-read before each self-improve pass (Section 9, item 10) [24].</td></tr>
 </table>
 
 <h3>Where examples come from, and how much each counts</h3>
 <table class="sm">
 <thead><tr><th style="width:30%">Source</th><th class="num" style="width:12%">Network weight</th><th>How you trigger it</th></tr></thead>
 <tr><td>Correction (fix) or "Was that a 3?" answer (ask)</td><td class="num">1.2</td><td>Say it within 30 s of the question (below) [11].</td></tr>
-<tr><td>Calibration (cal)</td><td class="num">1.0</td><td>Calibrate camera, Hands quick start [5].</td></tr>
-<tr><td>Confirmed game answer (game)</td><td class="num">1.0</td><td>Rock paper scissors, finger math (counts 1&ndash;5, one hand), Simon says, air drawing [15].</td></tr>
+<tr><td>Calibration (cal)</td><td class="num">1.0</td><td>Calibrate camera, Hands quick start, and kept calibration pictures that clearly fit when re-read [5], [24].</td></tr>
+<tr><td>Confirmed game answer (game)</td><td class="num">1.0</td><td>Rock paper scissors, finger math (counts 1&ndash;5, one hand), Simon says, air drawing. New: math sprint, tic-tac-toe, Connect 4, memory and copy me, when the reader agreed at 80 %+ [15], [24].</td></tr>
 <tr><td>Everyday sign that worked (sign)</td><td class="num">0.7</td><td>Hold a sign a second after it fires [7].</td></tr>
 <tr><td>Auto-label (auto)</td><td class="num">0.7</td><td>3 of 4 readers agree, held 1 s, hand still; at most 40 a session, the same sign at most every 4 s [10], [14].</td></tr>
 <tr><td>AI teacher (ai)</td><td class="num">0.6</td><td>Hard cases labeled later by the local vision model [12].</td></tr>
+<tr><td>Shared from another setup</td><td class="num">half</td><td>Confirmed hand examples from your other setups. No user boost in the nearest match. A dim- or bright-tagged take with the same camera counts fully in that light's setup [24].</td></tr>
 </table>
 <p class="small">The weights train your small networks. In the nearest match, every one of your examples counts twice against the built-ins [9], [11].</p>
 
@@ -730,7 +748,7 @@ tbody.keep { break-inside: avoid; }
 <li><b>Calibrate it.</b> Run Chapter 2 and Chapter 3 alone at Normal. The examples go to the setup in use.</li>
 <li><b>Tidy up.</b> If two setups behave the same, use <b>Merge into the one in use</b>. Use <b>Delete</b> for one you no longer need. It never deletes the one in use or the first one [10], [13].</li>
 </ol>
-<p class="small">Setups never share learning after the copy. A week of games in daylight does not improve the dim setup (Section 9, item 5). Up to 20 setups are kept [10].</p>
+<p class="small">Setups now share confirmed hand examples (calibration, corrections, answers, games), in batches and at a lower weight. A week of games in daylight now helps the dim setup a little (Section 9, item 5). Up to 20 setups are kept [10], [24].</p>
 
 <h3>People</h3>
 <p>Each person has their own learned data. Switch with "it's Sam" or <b>Who's calibrating</b>. Whoever is in view teaches the active person, because Omnex uses no face recognition [12].</p>
@@ -751,7 +769,7 @@ tbody.keep { break-inside: avoid; }
 <h2 id="adv">8. Advanced tuning</h2>
 
 <h3>What the global Gesture sensitivity really changes</h3>
-<p>One slider, 0 to 1 <span class="def">default: 0.3</span>, sets three of the gesture rules. The others are fixed in code [7].</p>
+<p>One slider, 0 to 1 <span class="def">default: 0.3</span>, sets three of the gesture rules. Calibration Chapter 4 can now scale two of them and the swipe time to your takes (the next table). The rest are fixed in code [7], [24].</p>
 <table class="sm">
 <thead><tr><th style="width:30%">Rule</th><th class="num">0</th><th class="num">0.3 (default)</th><th class="num">0.5</th><th class="num">0.7</th><th class="num">1</th></tr></thead>
 <tr><td>Hold time for palm, thumbs, point (ms) = 700 &minus; 450 &times; s</td><td class="num">700</td><td class="num">565</td><td class="num">475</td><td class="num">385</td><td class="num">250</td></tr>
@@ -760,8 +778,15 @@ tbody.keep { break-inside: avoid; }
 <tr><td>Label under the slider</td><td colspan="2">"Few false triggers" (&lt; 0.4)</td><td colspan="2">"Balanced"</td><td>"Quick" (&gt; 0.7)</td></tr>
 </table>
 <table class="sm">
+<thead><tr><th style="width:30%">Learned from your swipes and waves (new)</th><th>Value [24]</th></tr></thead>
+<tr><td>Swipe distance</td><td>The travel above times 60, 70, 80, 90, 100, 115 or 130 %. It also scales with your hand's size now against the calibrated size (0.6&ndash;1.4), so a farther hand needs a shorter swipe.</td></tr>
+<tr><td>Swipe time</td><td>450 ms <span class="def">default: 450 ms</span>, 600 ms or 750 ms.</td></tr>
+<tr><td>Wave turns</td><td>As the sensitivity says <span class="def">default: as the sensitivity says</span>, 2 or 3 (one fewer at sensitivity above 0.6, never under 2).</td></tr>
+<tr><td>How it picks</td><td>Every combination is replayed on your takes. The best catch with no false gestures wins; a false swipe costs most; ties keep what's nearest the defaults. Nothing changes unless it reads your takes better. Shown in Camera &rarr; Gestures &rarr; <b>Your swipes and waves</b>; <b>Forget</b> returns to the defaults.</td></tr>
+</table>
+<table class="sm">
 <thead><tr><th style="width:30%">Fixed rule</th><th>Value [7]</th></tr></thead>
-<tr><td>Swipe time window</td><td>Within 450 ms, one direction, up-down drift under 60 % of the sideways move, hand open or pointing in each counted frame.</td></tr>
+<tr><td>Swipe shape</td><td>One direction, up-down drift under 60 % of the sideways move, hand open or pointing in each counted frame, within the swipe time.</td></tr>
 <tr><td>Wave</td><td>5+ open-palm frames in 1.6 s, steps of at least 2.5 % of the width, staying within 35 % of the width.</td></tr>
 <tr><td>Held shapes</td><td>Same shape through the hold, moving less than 5 % of the picture.</td></tr>
 <tr><td>Quiet after a gesture</td><td>1.2 s; the same gesture fires again only after the hand changes shape.</td></tr>
@@ -780,8 +805,8 @@ tbody.keep { break-inside: avoid; }
 <tr><td>Taught gestures</td><td>"How long you hold it"</td><td class="num">900 ms</td><td class="num">600 ms</td><td class="num">350 ms</td><td>600 ms</td></tr>
 <tr><td>Head, body and air-drawn moves</td><td colspan="5">"Sensitivity: fixed for head, body and air-drawn moves." [16]</td></tr>
 </table>
-<p class="small">Hold time, swipe travel and wave turns follow from the formulas above, computed for this guide. A gesture that is off never blocks another one [7], [16].</p>
-<div class="how"><b>Good first settings</b> <span class="inf">inference</span>. <b>Swipe left / right: Easy</b>: swipes are the hardest gestures to trigger (Section 6). <b>Open palm: Normal</b>: it pauses music, so a false pause costs little. <b>Point left / right: Disabled</b> if you use swipes, because they double-fire after a swipe. <b>Thumbs up / down: Careful</b> if you rest your chin on a fist. <b>Finger counts: Normal</b>, so a count must read at 0.65 confidence before it picks an option.</div>
+<p class="small">Hold time, swipe travel and wave turns follow from the formulas above, computed for this guide, before any learned swipe distance is applied. A gesture that is off never blocks another one [7], [16].</p>
+<div class="how"><b>Good first settings</b> <span class="inf">inference</span>. <b>Calibrate your swipes first</b> ("calibrate my swipes"), then <b>Swipe left / right: Easy</b> only if they still miss (Section 6). <b>Open palm: Normal</b>: it pauses music, so a false pause costs little. <b>Point left / right: Disabled</b> if you use swipes, because they double-fire after a swipe. <b>Thumbs up / down: Careful</b> if you rest your chin on a fist. <b>Finger counts: Normal</b>, so a count must read at 0.65 confidence before it picks an option.</div>
 
 <h3>Teach a new gesture, for hard shapes</h3>
 <ol class="steps">
@@ -796,12 +821,12 @@ tbody.keep { break-inside: avoid; }
 
 <section class="flow">
 <h3>Tune everything: the knobs that affect accuracy</h3>
-<p>Companion page &rarr; <b>Tune everything</b> &rarr; <b>Camera tracking</b> (50 knobs) [14]. Change one at a time.</p>
+<p>Companion page &rarr; <b>Tune everything</b> &rarr; <b>Camera tracking</b> (57 knobs: 7 are new with the limits fixes) [14], [25]. Change one at a time.</p>
 <table class="sm">
 <thead><tr><th style="width:32%">Knob</th><th class="num" style="width:11%">Default</th><th>When to change it</th></tr></thead>
 <tr><td>Hand detection confidence</td><td class="num">0.5</td><td>Lower (0.4) finds hands in poor light but sees more false hands. The scene check already lowers it in dim light [10], [14].</td></tr>
 <tr><td>Hand tracking confidence</td><td class="num">0.5</td><td>Higher holds a hand more strictly; lower drops it less in fast moves [14], [19].</td></tr>
-<tr><td>Zoomed re-check of each hand</td><td class="num">On</td><td>Keep on. Hand games and calibration only [10].</td></tr>
+<tr><td>Zoomed re-check of each hand</td><td class="num">On</td><td>Keep on. Hand games and calibration; everyday gestures use the next new knob [10].</td></tr>
 <tr><td>Re-check every Nth check</td><td class="num">3</td><td>1 = every check (sharper points, more work) [14].</td></tr>
 <tr><td>Re-check picture size</td><td class="num">256 px</td><td>320&ndash;384 for small hands far away, if the PC keeps up <span class="inf">inference</span>.</td></tr>
 <tr><td>Scene check every</td><td class="num">2 s</td><td>Leave it [14].</td></tr>
@@ -809,9 +834,23 @@ tbody.keep { break-inside: avoid; }
 <tr><td>Ask below this confidence / margin</td><td class="num">0.6 / 0.2</td><td>Raise to ask about more borderline readings [14].</td></tr>
 <tr><td>Readers that must agree</td><td class="num">3</td><td>4 = fewer but cleaner auto-labels [14].</td></tr>
 <tr><td>Calibration: hold per sign</td><td class="num">1500 ms</td><td>2000 ms if your holds are shaky <span class="inf">inference</span>.</td></tr>
-<tr><td>Calibration: pictures kept per step</td><td class="num">6</td><td>3 keeps more variety under the 40-per-sign cap (Section 9, item 1).</td></tr>
+<tr><td>Calibration: pictures kept per step</td><td class="num">6</td><td>Leave it. Calibration takes now have a protected pool of 80 per sign (Section 9, item 1).</td></tr>
 <tr><td>Calibration: wait for you</td><td class="num">10 s</td><td>Longer if you stand up for steps [14].</td></tr>
 <tr><td>Hard case margin</td><td class="num">0.15</td><td>A reading this close to a tie goes to the AI helper [14].</td></tr>
+<tr class="grp"><td colspan="3">New with the limits fixes [25]</td></tr>
+<tr><td>Gestures while voice is busy</td><td class="num">5 /s</td><td>1&ndash;10. Raise it if swipes miss while Omnex talks (item 3).</td></tr>
+<tr><td>Everyday gestures: re-check and hand-sign model</td><td class="num">On</td><td>Small or far hands get the zoomed re-check every 3rd check, and the hand-sign model votes (item 3).</td></tr>
+<tr><td>Everyday extras: only when a check takes under</td><td class="num">60 ms</td><td>20&ndash;300 ms. Lower it on a slow PC.</td></tr>
+<tr><td>Use the swipes and waves calibration learned</td><td class="num">On</td><td>Off goes back to the plain sensitivity rules (item 2).</td></tr>
+<tr><td>Boxing and freeze dance: use your calibrated moves</td><td class="num">On</td><td>Off uses the game settings only (item 12).</td></tr>
+<tr><td>Calibration: hold back unclear pictures</td><td class="num">On</td><td>Keep on (item 4).</td></tr>
+<tr><td>Learn from kept calibration pictures</td><td class="num">On</td><td>Works only with "Points + hand and face pictures" (item 10).</td></tr>
+</table>
+<h3>Two new settings on the Face &amp; body tab</h3>
+<table class="sm">
+<thead><tr><th style="width:26%">Setting</th><th style="width:22%">Choices</th><th>What it does [26]</th></tr></thead>
+<tr><td><b>Head-move sensitivity</b> (Your expressions)</td><td>0&ndash;1 slider</td><td>Nod, shake and looks. Below 0.4 = only clear moves; above 0.7 = catches small moves. Chapter 11 sets it. Until set, it equals the expression sensitivity.</td></tr>
+<tr><td><b>Body model</b> (Body and pose)</td><td>Lite (fastest) <span class="def">default: Lite</span>, Full, Heavy (most accurate)</td><td>Full (9.4 MB) and Heavy (30.7 MB) read lean, clap, boxing and dance more accurately. Each downloads once and is SHA-256 checked. Heavy needs 8+ cores (else Full); Full needs 4+. A check over 250 ms steps down to Lite until the settings change.</td></tr>
 </table>
 
 <h3>The cloud double-check (off by default, local first)</h3>
@@ -824,116 +863,112 @@ tbody.keep { break-inside: avoid; }
 </section>
 
 <section>
-<h2 id="limits">9. What to fix in the calibration system: known limits</h2>
-<p>Each limit below was checked in the code at commit 8adc1bd. They are ranked by how much accuracy a fix would add <span class="inf">inference</span>. The ranking weighs how often the limit bites in daily use (gestures, signs, counts) against how narrow it is (one game, one chapter). Red = high, amber = medium, gray = low (item 10 is gray now, with the highest ceiling). The four limits already known are items 9, 10, 12 and 14. The other eleven are new.</p>
+<h2 id="limits">9. Known limits: what was fixed</h2>
+<p>This guide first listed 15 limits, checked in the code at commit 8adc1bd and ranked by how much accuracy a fix would add <span class="inf">inference</span>. All 15 were worked on in one change (4cbd5a6, merged as fa21ca8). 13 are fixed and 2 are partly fixed. The calibration builder's own report names the two: <b>item 5</b> (Run alone and setups) and <b>item 10</b> (kept pictures) [27]. In both, a piece of the proposed fix was not done. Each item below keeps its old rank and shows what the problem was, what changed, and what to do now. The tests are <code>tests/ui/calibLimits.test.mjs</code> (items 1&ndash;8) and <code>calibLimits2.test.mjs</code> (items 9&ndash;15) [2], [24]. The new knobs are in Tune everything &rarr; Camera tracking, all on by default [25]. None of this was tested with a real webcam <span class="nv">not verified live</span>.</p>
 
-<div class="lim hi"><h4><span class="rank">1</span>Each sign keeps only its 40 newest examples <span class="nw2">new finding</span></h4>
-<div class="where">profile.ts:89 (LIMITS.perLabel 40, strokesPerLabel 6) &middot; profile.ts:131&ndash;143 (capList keeps the newest) &middot; profile.ts:239 &middot; runners2.ts:91 (up to 24 per step) &middot; seeing.ts:167 (up to 40 auto-labels a session)</div>
-<div class="g"><b>For accuracy</b><span>One Thorough run creates far more than 40 open-hand examples, from Chapters 1&ndash;6. The chapters apply in order, so the far, standing and side examples of Chapter 3 can be pushed out by Chapters 4&ndash;6. Afterward, everyday signs and auto-labels (weight 0.7) keep replacing calibration examples (weight 1.0). The careful variety fades within days. <span class="inf">inference</span></span>
-<b>Workaround now</b><span>Set <b>Calibration: pictures kept per step</b> to 3 (Tune everything). Run the chapter whose conditions matter most to you last, for example Chapter 3. For a week after calibrating, turn off <b>Everyday signs that clearly worked</b>.</span>
-<b>Proposed fix</b><span>Evict by diversity, not age: drop the example nearest to another of the same label. Reserve slots per source (calibration, corrections) and per condition tag (distance, angle, setup). Raise the cap to about 120 within the 1.5 MB budget.</span></div></div>
+<div class="lim done"><h4><span class="rank">1</span>Each sign kept only its 40 newest examples <span class="fx">fixed</span></h4>
+<div class="where">track/diverse.ts (new) &middot; profile.ts LIMITS &middot; labelCheck.ts condTag</div>
+<div class="g"><b>Was</b><span>Newer examples pushed out older ones by age. Later chapters and everyday signs replaced the far, standing and side examples within days.</span>
+<b class="now">What changed</b><span>Each sign now has two pools. The <b>protected pool</b> holds up to 80 calibration takes and corrections. The <b>everyday pool</b> holds up to 40 game answers, signs that worked, auto-labels, AI-teacher answers and examples shared from another setup. Everyday examples never push out calibration ones. When a pool is full, the example nearest another of the same sign goes, so variety stays. Each condition tag (far, standing, left, side, dim and so on) keeps at least 4 slots. Drawings keep 8 + 6 per letter (was 6). Totals: 1,600 signs, 800 counts and 900 drawings, inside the 1.5 MB budget.</span>
+<b>Do now</b><span>Nothing special. The old workaround (run your most important chapter last) is no longer needed.</span></div></div>
 
-<div class="lim hi"><h4><span class="rank">2</span>Swipes and waves are measured, never learned <span class="nw2">new finding</span></h4>
-<div class="where">apply.ts:80&ndash;81, 90 (gesture steps only counted; note "try Gestures sensitivity higher") &middot; gestures.ts:141&ndash;148 (fixed swipe rule) &middot; steps.ts:85&ndash;89</div>
-<div class="g"><b>For accuracy</b><span>These are the owner's media gestures, yet calibration cannot improve them. The swipe needs 22 % of the picture's width in 0.45 s, whatever your distance or arm length. Only the hand-shape part improves (palm and point).</span>
-<b>Workaround now</b><span>Set Swipe left / right to <b>Easy</b> on Camera &rarr; Gestures (16.5 %). Swipe flat and wide with a firm open palm or pointing finger.</span>
-<b>Proposed fix</b><span>Record the palm path during the wave and swipe steps, the way head moves already do. Replay it at several sensitivities, and keep the one that catches yours with no false swipes (the <code>bestHeadSens</code> pattern, apply.ts:187&ndash;203). Scale the swipe distance by palm size.</span></div></div>
+<div class="lim done"><h4><span class="rank">2</span>Swipes and waves were measured, never learned <span class="fx">fixed</span></h4>
+<div class="where">calib/gestureLearn.ts (new) &middot; gestures.ts GestureLearned &middot; components/camera/LearnedSwipes.tsx (new)</div>
+<div class="g"><b>Was</b><span>A swipe always needed 22 % of the picture's width in 0.45 s, whatever your distance.</span>
+<b class="now">What changed</b><span>The wave and swipe steps in Chapter 4 record your palm's path. On apply, each path is replayed through the real gesture reader at 7 swipe distances (60 % to 130 % of normal), 3 swipe times (0.45, 0.6 and 0.75 s) and 3 wave rules. The values that catch your takes best with no false gestures win. A false swipe costs most. Nothing changes unless it reads your takes better. The swipe distance also shrinks when your hand looks smaller than it did in calibration, so it works from farther away. Your per-gesture sensitivity on the Gestures tab stays the base.</span>
+<b>Do now</b><span>Camera &rarr; Gestures &rarr; <b>Your swipes and waves</b> &rarr; <b>Calibrate swipes</b>, or say "calibrate my swipes". It runs Chapter 4 alone. <b>Forget</b> goes back to the defaults. Tune: "Use the swipes and waves calibration learned".</span></div></div>
 
-<div class="lim hi"><h4><span class="rank">3</span>Everyday gestures drop to 1 check a second, with no re-check <span class="nw2">new finding</span></h4>
-<div class="where">settings.ts:175&ndash;176 (Voice first + voice busy = 1) &middot; loop.ts:184&ndash;189 &middot; loop.ts:244, 263 (hand-sign model and zoomed re-check only in games and calibration)</div>
-<div class="g"><b>For accuracy</b><span>While Omnex talks or works, a swipe or wave cannot be seen at all: both need several frames in under half a second. Outside games, small or far hands also miss the zoomed re-check and the hand-sign model's vote.</span>
-<b>Workaround now</b><span><b>When the graphics card is busy: Camera first</b>. Keep the Camera page open for 10 checks a second.</span>
-<b>Proposed fix</b><span>Keep gestures at 8 or more checks a second on the CPU even with Voice first. Run the re-check on every 3rd frame for everyday gestures when the palm is under 12 % of the picture.</span></div></div>
+<div class="lim done"><h4><span class="rank">3</span>Everyday gestures dropped to 1 check a second <span class="fx">fixed</span></h4>
+<div class="where">settings.ts visionRate &middot; loop.ts &middot; track/scene.ts everydayExtras, needsRecheck</div>
+<div class="g"><b>Was</b><span>With Voice first and voice busy, the loop ran once a second, so no swipe or wave could be seen. Outside games, small hands got no zoomed re-check.</span>
+<b class="now">What changed</b><span>While Gestures are on, the loop keeps <b>5 checks a second</b> when voice is busy (Tune "Gestures while voice is busy", 1&ndash;10). Presence alone still drops to 1. Outside games, small hands (under 12 % of the picture) get the zoomed re-check on every 3rd check, and the hand-sign model votes. Both run only when voice isn't busy and a check takes under 60 ms (Tune). The proposal asked for 8 checks; the build uses 5 by default.</span>
+<b>Do now</b><span>Leave <b>Voice first</b> on. Raise "Gestures while voice is busy" if swipes still miss while Omnex talks.</span></div></div>
 
-<div class="lim hi"><h4><span class="rank">4</span>Calibration trusts the asked label; a rollback keeps bad examples <span class="nw2">new finding</span></h4>
-<div class="where">apply.ts:54&ndash;65 (every hold learned, flagged ones too) &middot; apply.ts:265 (game rounds learn the asked shape even when misread) &middot; progress.ts:52 (Back keeps takes) &middot; improve.ts:218 (rollback swaps the version, not the examples)</div>
-<div class="g"><b>For accuracy</b><span>A wrong sign or a half-seen hand during a step becomes an example of the asked sign. The nearest match reads examples directly, so one bad batch hurts until 40 newer ones push it out.</span>
-<b>Workaround now</b><span>Use <b>Redo</b> for any bad take. If a sign went bad, use <b>Reset what it learned</b> &rarr; Hand signs, then Chapter 2.</span>
-<b>Proposed fix</b><span>Before learning a hold, check it: nearer to another label's examples than its own means hold it back. Show flagged holds in the summary with "learn anyway" and "drop" buttons.</span></div></div>
+<div class="lim done"><h4><span class="rank">4</span>Calibration trusted the asked label; a rollback kept bad examples <span class="fx">fixed</span></h4>
+<div class="where">track/labelCheck.ts fitsHold (new) &middot; profile.ts rollbackExamples &middot; improve.ts rollbackSpan &middot; calibrate/progress.ts back</div>
+<div class="g"><b>Was</b><span>A wrong sign during a step became an example of the asked sign. A rollback changed the version but kept the examples.</span>
+<b class="now">What changed</b><span>Each calibration picture is checked against your examples from before this apply. If it is nearer to another sign's examples than its own, it is held back. A flagged hold learns only pictures that fit. The summary shows <b>Held back</b> with a count. Game-check rounds learn only when read right. A rollback now also restores the example set; your corrections stay. <b>Back</b> now drops the takes of the step it returns to. Takes applied on an earlier Stop stay learned.</span>
+<b>Do now</b><span>Redo or Back both throw a bad take away now. Tune: "Calibration: hold back unclear pictures".</span></div></div>
 
-<div class="lim"><h4><span class="rank">5</span>"Run alone" is empty for 5 chapters at Quick; setups miss the light steps <span class="nw2">new finding</span></h4>
-<div class="where">progress.ts:11&ndash;14 (planFor by level) &middot; CalibrateDialog.tsx:127, 171 (an empty plan renders no step) &middot; store.ts:20 (Quick by default) &middot; setups.ts:76&ndash;80 (60 s light hold), 58&ndash;62 (copy once) &middot; steps.ts:200&ndash;201 (20 s light steps)</div>
-<div class="g"><b>For accuracy</b><span>At Quick, Run alone on Chapters 3, 4, 6, 8 and 9 opens a window with no step, so distances and drills seem to run and teach nothing. Chapter 1's dim and bright steps last 20 s, and the setup switches only after a minute. Their examples land in the setup in use. <span class="inf">inference</span> A setup copied once never gets later learning.</span>
-<b>Workaround now</b><span>Switch Length to Normal before Run alone. Calibrate each light by waiting for <b>In use now</b> first (Section 7).</span>
-<b>Proposed fix</b><span>Run alone uses at least Normal, or disables chapters with no steps. Tag examples with the light at capture and route them to that setup. Share hand-shape examples across setups at a lower weight.</span></div></div>
+<div class="lim part"><h4><span class="rank">5</span>"Run alone" was empty for 5 chapters at Quick; setups missed the light steps <span class="pf">partly fixed</span></h4>
+<div class="where">calibrate/progress.ts planFor &middot; CalibrateDialog.tsx &middot; track/learn.ts flushShare &middot; profile.ts shareInto</div>
+<div class="g"><b>Was</b><span>At Quick, Run alone on Chapters 3, 4, 6, 8 and 9 opened an empty run. A setup copied once never got later learning.</span>
+<b class="now">What changed</b><span>A chapter with no steps at the chosen length now runs at the shortest length that has steps (Normal for Chapters 3, 4, 6, 8 and 9 at Quick). If a plan is still empty, the window says "Nothing to do at this length". Confirmed hand examples now also go to your other setups, in batches, where they count less (no user boost, half weight in training). A dim- or bright-tagged take with the same camera counts fully in that light's setup. <b>Not done:</b> the dim and bright takes are not moved out of the setup that was in use when they were taken; they stay there too. That is why item 5 is partly fixed [27].</span>
+<b>Do now</b><span>Run alone works at any length. To keep a light's examples in its own setup, wait for that setup to show <b>In use now</b> before you calibrate (Section 7).</span></div></div>
 
-<div class="lim"><h4><span class="rank">6</span>Head-move calibration moves the expression sensitivity <span class="nw2">new finding</span></h4>
-<div class="where">apply.ts:205&ndash;214 &middot; cameraApply.ts:56&ndash;57 (setCamera("faceSens")) &middot; face.ts:85 and headMoves.ts:42 (one sensitivity for both)</div>
-<div class="g"><b>For accuracy</b><span>Chapter 11 picks the sensitivity that catches your nods, from 0, 25, 50, 75 or 100 %. The same number sets every expression's bar, so faces may start firing more or less.</span>
-<b>Workaround now</b><span>Run Chapter 11 before Chapter 10. After Chapter 11, check Face &amp; body &rarr; Sensitivity.</span>
-<b>Proposed fix</b><span>A separate head-move sensitivity setting; Chapter 11 tunes only that.</span></div></div>
+<div class="lim done"><h4><span class="rank">6</span>Head-move calibration moved the expression sensitivity <span class="fx">fixed</span></h4>
+<div class="where">plus.ts headSens &middot; face.ts &middot; loopSteps.ts &middot; ReactPanel.tsx</div>
+<div class="g"><b>Was</b><span>Chapter 11 set the one number that also sets every expression's bar.</span>
+<b class="now">What changed</b><span>A separate setting: Camera &rarr; <b>Face &amp; body</b> &rarr; Your expressions &rarr; <b>Head-move sensitivity</b>. Chapter 11 tunes only that. Until it is stored, it equals the expression sensitivity, so old settings act the same.</span>
+<b>Do now</b><span>Run Chapters 10 and 11 in any order.</span></div></div>
 
-<div class="lim"><h4><span class="rank">7</span>Drift watches only 4 of 12 chapters <span class="nw2">new finding</span></h4>
-<div class="where">cameraToolUi.ts:24&ndash;30 (signals for setup, hands, reach, counts, verify) &middot; apply.ts:252, 306 (only the setup chapter stores a fingerprint) &middot; remind.ts:20, 22 (no version from the camera tool)</div>
-<div class="g"><b>For accuracy</b><span>Drawings, faces, body, angles and drills never show "Needs a refresh". Chapter 3 asks for a setup change but never stores one, and "big update" never fires.</span>
-<b>Workaround now</b><span>A weekly blind test; rerun a chapter when it feels off.</span>
-<b>Proposed fix</b><span>Live metrics per chapter (drawing corrections, face "no"s, pose false alarms). Store the fingerprint for every chapter and pass the app version.</span></div></div>
+<div class="lim done"><h4><span class="rank">7</span>Drift watched only 4 of 12 chapters <span class="fx">fixed</span></h4>
+<div class="where">calib/steps.ts driftSignals &middot; cameraToolUi.ts &middot; cameraDrift.ts</div>
+<div class="g"><b>Was</b><span>Drawings, faces, body, angles and drills never showed "Needs a refresh". "Big update" never fired.</span>
+<b class="now">What changed</b><span>Every chapter but the blind test now stores and watches the camera and light fingerprint. Live accuracy over the last week (10+ confirmed answers) covers signs, counts, drills, drawings (new live checks from confirmed game drawings and corrections), letters, expressions (answers to "Were you smiling just now?") and the blind test (game checks). The camera tool now passes the app version, so "Omnex had a big update" works. Body uses only the setup and big updates, by design: only its false alarms get reported, so it has no fair live measure [27].</span>
+<b>Do now</b><span>Rerun Chapter 11 when body games feel off.</span></div></div>
 
-<div class="lim"><h4><span class="rank">8</span>The scene check cannot see backlight <span class="nw2">new finding</span></h4>
-<div class="where">scene.ts:49 (mean brightness of the whole picture; "bright" only above 215)</div>
-<div class="g"><b>For accuracy</b><span>A bright window behind you makes the camera darken your face and hands, while the mean stays normal. No tip appears, and the setup score stays high. <span class="inf">inference</span></span>
-<b>Workaround now</b><span>The Section 3 checklist.</span>
-<b>Proposed fix</b><span>Compare the brightness of the face box and the hand crop with the whole picture; warn when they are much darker.</span></div></div>
+<div class="lim done"><h4><span class="rank">8</span>The scene check could not see backlight <span class="fx">fixed</span></h4>
+<div class="where">track/scene.ts regionLuma, isBacklit &middot; seeing.ts</div>
+<div class="g"><b>Was</b><span>Only the mean brightness of the whole picture was measured.</span>
+<b class="now">What changed</b><span>The scene check now uses a 64 &times; 36 copy (was 32 &times; 18). It compares the face box (else the hand) with the rest of the picture. When 12 % or more of the picture is very bright and your face or hand is much darker, it reads as <b>backlit</b>. You get its own tip, a lower setup score, and the poor-light help (a re-check on every frame, brighter crops).</span>
+<b>Do now</b><span>Watch for the backlight tip in Tracking &rarr; Self-improve and in Chapter 1.</span></div></div>
 </section>
 
 <section class="flow">
-<div class="lim"><h4><span class="rank">9</span>The 13 newer games add no tracking examples</h4>
-<div class="where">Only gCalib.ts:90, 108 &middot; gDraw.ts:99, 115, 169 &middot; gQuick.ts:166 &middot; gRps.ts:91 &middot; gSimon.ts:40 call learnHand / learnStroke. gSprint, gBoard and gMemory read hands and never learn; gCopy and gDoodle do not either.</div>
-<div class="g"><b>For accuracy</b><span>Math sprint (fingers), tic-tac-toe and Connect 4 (pointing) and memory (signs) have confirmed answers that are thrown away.</span>
-<b>Workaround now</b><span>Play rock paper scissors, finger math, Simon and air drawing to teach it.</span>
-<b>Proposed fix</b><span>Call learnHand(…, "game") on each confirmed answer in those games, as gQuick.ts:166 does.</span></div></div>
+<div class="lim done"><h4><span class="rank">9</span>The newer games added no tracking examples <span class="fx">fixed</span></h4>
+<div class="where">games/gameLearn.ts (new) &middot; track/hard.ts confirmedHand</div>
+<div class="g"><b>Was</b><span>Math sprint, tic-tac-toe, Connect 4 and memory threw their confirmed answers away.</span>
+<b class="now">What changed</b><span>Math sprint (fingers held as the right answer, one hand, 0&ndash;5), tic-tac-toe and Connect 4 (a held point that picked a square), memory (a right sign in the sequence) and copy me (a copied sign) now add a "game" example. It happens when the reader read it as that answer at 80 %+, at most every 2 s per answer. These aren't live checks. Free doodle has no confirmed answer, so it doesn't learn.</span>
+<b>Do now</b><span>Any of these games now teaches it.</span></div></div>
 
-<div class="lim lo"><h4><span class="rank">10</span>Kept calibration pictures train nothing</h4>
-<div class="where">crops.ts:44&ndash;62 (only keepCrop, cropCount and dropCrops exist; nothing reads the pictures, and the AI teacher does not use them)</div>
-<div class="g"><b>For accuracy</b><span>Zero today. This has the highest ceiling: an image model would see what 21 points miss, such as a tucked thumb or a ring. <span class="inf">inference</span></span>
-<b>Workaround now</b><span>Keep "Points only" unless you want to save pictures for later.</span>
-<b>Proposed fix</b><span>Train a small local image classifier on the crops for the confusable pairs, or feed them to the AI teacher. Use it only as a tie-breaker, kept only if better on held-out crops.</span></div></div>
+<div class="lim part"><h4><span class="rank">10</span>Kept calibration pictures trained nothing <span class="pf">partly fixed</span></h4>
+<div class="where">track/crops.ts learnFromCrops</div>
+<div class="g"><b>Was</b><span>Nothing read the kept pictures.</span>
+<b class="now">What changed</b><span>Before each self-improve pass, every kept hand picture not read yet goes through the hand model again, bigger. It becomes a calibration example of its label only when it clearly fits that label among your examples. Each picture is read once, and the extra examples face the same held-out test as everything else. <b>Not built:</b> the small image classifier the proposal named. It needs a training stack and enough pictures. That is why item 10 is partly fixed [27].</span>
+<b>Do now</b><span>Use "Points + hand and face pictures" if you want this. Tune: "Learn from kept calibration pictures".</span></div></div>
 
-<div class="lim"><h4><span class="rank">11</span>The body model is the lite version <span class="nw2">new finding</span></h4>
-<div class="where">src-tauri/src/camera/models.rs:61&ndash;62 (pose_landmarker_lite.task)</div>
-<div class="g"><b>For accuracy</b><span>MediaPipe offers Lite, Full and Heavy pose models; the bigger ones trade speed for accuracy [20]. Lean, stand, clap and the boxing and dance games all ride on the lite model.</span>
-<b>Workaround now</b><span>Good light, shoulders and hips in view.</span>
-<b>Proposed fix</b><span>Offer the Full model as an optional verified download, used in body games and Chapter 11.</span></div></div>
+<div class="lim done"><h4><span class="rank">11</span>The body model was the lite version <span class="fx">fixed</span></h4>
+<div class="where">src-tauri/src/camera/models.rs &middot; vision.ts &middot; plus.ts poseModel, poseModelFor &middot; loop.ts</div>
+<div class="g"><b>Was</b><span>Only pose_landmarker_lite.</span>
+<b class="now">What changed</b><span>Camera &rarr; <b>Face &amp; body</b> &rarr; Body and pose &rarr; <b>Body model</b>: Lite (fastest) <span class="def">default: Lite</span>, Full (9.4 MB) or Heavy (most accurate, 30.7 MB). Each downloads once from MediaPipe and is SHA-256 checked. Heavy needs 8+ processor cores (else Full), and Full needs 4+. If a check then takes over 250 ms, it steps down to Lite until the settings change.</span>
+<b>Do now</b><span>Try Full for boxing, dance, lean and clap.</span></div></div>
 
-<div class="lim lo"><h4><span class="rank">12</span>Punch, dodge and freeze are stored, never scored or used</h4>
-<div class="where">apply.ts:218, 230 (GAME_ONLY skipped) &middot; smart.ts:97&ndash;98 (bodyExamples never read anywhere) &middot; games/gBox.ts and gDance.ts use the fixed rules in body.ts</div>
-<div class="g"><b>For accuracy</b><span>The boxing and freeze-dance games gain nothing from Chapter 11's game moves.</span>
-<b>Workaround now</b><span>Tune the boxing knobs under Tune everything.</span>
-<b>Proposed fix</b><span>A nearest match on the stored body points in gBox and gDance, next to the rules.</span></div></div>
+<div class="lim done"><h4><span class="rank">12</span>Punch, dodge and freeze were stored, never scored or used <span class="fx">fixed</span></h4>
+<div class="where">calib/bodyLearn.ts (new) &middot; track/bodyTune.ts (new) &middot; games/body.ts ownThresholds &middot; gBox.ts &middot; gDance.ts</div>
+<div class="g"><b>Was</b><span>Boxing and freeze dance gained nothing from Chapter 11.</span>
+<b class="now">What changed</b><span>Those steps keep a body picture every 100 ms. Your fastest wrist, biggest head move and stillest two seconds are measured the way the games judge them. The game then needs 75 % of your punch speed and dodge distance, and allows 130 % of your freeze stillness. It is never stricter than the game settings. The summary shows "Punch, dodge and freeze read: before &rarr; after". The proposal asked for a nearest match; the build uses your own thresholds instead.</span>
+<b>Do now</b><span>Run Chapter 11 at Normal. Tune: "Boxing and freeze dance: use your calibrated moves".</span></div></div>
 
-<div class="lim lo"><h4><span class="rank">13</span>The blind test chapter is not fully blind <span class="nw2">new finding</span></h4>
-<div class="where">steps.ts:210&ndash;211 (rock paper scissors and Simon are "game" steps) &middot; apply.ts:255&ndash;265 (game rounds are learned) &middot; makeRunner.ts:45, 90 (reads with the current reader, before this run's learning)</div>
-<div class="g"><b>For accuracy</b><span>Its game rounds add examples, and inside a learning run it grades the old reader. Neither changes accuracy directly; both blur the score you steer by.</span>
-<b>Workaround now</b><span>Run Chapter 12 alone, after the learning run.</span>
-<b>Proposed fix</b><span>Mark verify-chapter rounds as no-learn. When Chapter 12 runs after other chapters, apply first, then test.</span></div></div>
+<div class="lim done"><h4><span class="rank">13</span>The blind test chapter was not fully blind <span class="fx">fixed</span></h4>
+<div class="where">calib/apply.ts applyGame &middot; CalibrateDialog.tsx &middot; calibrate/apply.ts hasUnapplied &middot; CalSection.applyBefore</div>
+<div class="g"><b>Was</b><span>Its game rounds added examples, and inside a run it graded the old reader.</span>
+<b class="now">What changed</b><span>Its rock paper scissors and Simon rounds are never learned. When it runs after other chapters in the same run, what they collected is applied first, with one summary for the run. So it grades the reader as it is now.</span>
+<b>Do now</b><span>The blind test can end a normal run. A separate run is no longer needed.</span></div></div>
 
-<div class="lim lo"><h4><span class="rank">14</span>The calibrator outline stretches on wide pictures</h4>
-<div class="where">outline.ts:44 (box in 0..1 picture units) &middot; calcam.css:3&ndash;4 (16:9 stage, object-fit: cover) &middot; CameraStep.tsx:138 (preserveAspectRatio="none") &middot; outline.ts:32 and runners2.ts:178 (tolerances not corrected for the picture's shape)</div>
-<div class="g"><b>For accuracy</b><span>The box is drawn 0.9 &times; 1.2 in picture units, which looks wide on 16:9. On a 4:3 camera, <i>cover</i> crops the video while the overlay does not, so the box and skeleton can sit off the hand <span class="inf">inference</span>. Sideways tolerances are 1.8 times looser than up-down. It hurts aiming more than accuracy.</span>
-<b>Workaround now</b><span>Use a 16:9 size (1280 &times; 720). Follow the tip text.</span>
-<b>Proposed fix</b><span>Draw in pixel space from the video's real aspect, use <i>contain</i> or map points through the crop, and correct the tolerances for aspect, as handFeat.ts does.</span></div></div>
+<div class="lim done"><h4><span class="rank">14</span>The calibrator outline stretched on wide pictures <span class="fx">fixed</span></h4>
+<div class="where">calib/outline.ts &middot; runners2.ts &middot; CameraStep.tsx</div>
+<div class="g"><b>Was</b><span>A 4:3 camera was cropped, so the box and skeleton could sit off the hand. Sideways tolerances were looser.</span>
+<b class="now">What changed</b><span>The preview takes the video's own shape, with nothing cropped, on 4:3 and 16:9 cameras. The box is 0.9 &times; 1.2 of the hand's height on screen. The outline and the pen trace use the same tolerance sideways as up and down.</span>
+<b>Do now</b><span>Any camera size works.</span></div></div>
 
-<div class="lim lo"><h4><span class="rank">15</span>Small wording gaps <span class="nw2">new finding</span></h4>
-<div class="where">types.ts:20&ndash;22 (length hints "about 5 / 10&ndash;15 / 25 minutes", shared with voice) &middot; cameraCommands.ts:41 ("calibrate my camera" is not a phrase)</div>
-<div class="g"><b>For accuracy</b><span>None directly. The real camera times are about 6, 23 and 61 minutes, so people may stop Thorough early.</span>
-<b>Workaround now</b><span>Say "calibrate my webcam" or "open camera calibration".</span>
-<b>Proposed fix</b><span>Per-tool length hints from the step seconds; add "calibrate my camera".</span></div></div>
+<div class="lim done"><h4><span class="rank">15</span>Small wording gaps <span class="fx">fixed</span></h4>
+<div class="where">calibrate/progress.ts lengthHint &middot; voice/cameraCommands.ts</div>
+<div class="g"><b>Was</b><span>Length hints said about 5 / 10&ndash;15 / 25 minutes for the camera. "Calibrate my camera" was not a phrase.</span>
+<b class="now">What changed</b><span>Each tool's hints come from its own steps. The camera now says <b>about 6 minutes</b> (Quick), <b>about 23 minutes</b> (Normal) and <b>about an hour</b> (Thorough). "Calibrate my camera" is a camera phrase.</span>
+<b>Do now</b><span>Say "calibrate my camera".</span></div></div>
 
-<h3>Fix order in one table</h3>
+<h3>Status in one table</h3>
 <table class="sm">
-<thead><tr><th class="c" style="width:6%">#</th><th style="width:44%">Fix</th><th style="width:14%">Gain <span class="inf">inference</span></th><th>Size of the change <span class="inf">inference</span></th></tr></thead>
-<tr><td class="c">1</td><td>Diversity-based example cap, slots per source and condition</td><td>High</td><td>Small: profile.ts</td></tr>
-<tr><td class="c">2</td><td>Learn swipe and wave thresholds from calibration</td><td>High</td><td>Medium: runners, apply, gestures</td></tr>
-<tr><td class="c">3</td><td>Gestures at 8+ checks a second; re-check for small hands</td><td>High</td><td>Small: settings.ts, loop.ts</td></tr>
-<tr><td class="c">4</td><td>Outlier check before learning a hold</td><td>High</td><td>Small: apply.ts</td></tr>
-<tr><td class="c">5</td><td>Run alone at Normal or more; route examples by light</td><td>Medium</td><td>Small: dialog, setups</td></tr>
-<tr><td class="c">6</td><td>Separate head-move sensitivity</td><td>Medium</td><td>Small</td></tr>
-<tr><td class="c">7</td><td>Drift for every chapter</td><td>Medium</td><td>Medium</td></tr>
-<tr><td class="c">8</td><td>Backlight check</td><td>Medium</td><td>Small: scene.ts</td></tr>
-<tr><td class="c">9</td><td>Newer games learn</td><td>Medium</td><td>Small, per game</td></tr>
-<tr><td class="c">11</td><td>Full pose model as an optional download</td><td>Medium (body only)</td><td>Small: models.rs, vision.ts</td></tr>
-<tr><td class="c">10</td><td>Image model on the kept crops</td><td>Low now, high ceiling</td><td>Large</td></tr>
-<tr><td class="c">12&ndash;15</td><td>Body moves in games; no-learn blind test; outline in pixels; wording</td><td>Low</td><td>Small</td></tr>
+<thead><tr><th class="c" style="width:5%">#</th><th style="width:30%">Limit</th><th style="width:14%">Status</th><th class="c" style="width:5%">#</th><th style="width:30%">Limit</th><th>Status</th></tr></thead>
+<tr><td class="c">1</td><td>Example cap per sign</td><td><span class="fx">fixed</span></td><td class="c">9</td><td>Newer games learn</td><td><span class="fx">fixed</span></td></tr>
+<tr><td class="c">2</td><td>Swipes and waves learned</td><td><span class="fx">fixed</span></td><td class="c">10</td><td>Kept pictures train</td><td><span class="pf">partly fixed</span></td></tr>
+<tr><td class="c">3</td><td>Gestures while voice is busy</td><td><span class="fx">fixed</span></td><td class="c">11</td><td>Bigger body model</td><td><span class="fx">fixed</span></td></tr>
+<tr><td class="c">4</td><td>Wrong labels kept out</td><td><span class="fx">fixed</span></td><td class="c">12</td><td>Punch, dodge, freeze scored</td><td><span class="fx">fixed</span></td></tr>
+<tr><td class="c">5</td><td>Run alone; setups share</td><td><span class="pf">partly fixed</span></td><td class="c">13</td><td>Blind test fully blind</td><td><span class="fx">fixed</span></td></tr>
+<tr><td class="c">6</td><td>Head-move sensitivity</td><td><span class="fx">fixed</span></td><td class="c">14</td><td>Outline fits the picture</td><td><span class="fx">fixed</span></td></tr>
+<tr><td class="c">7</td><td>Drift for every chapter</td><td><span class="fx">fixed</span></td><td class="c">15</td><td>Wording</td><td><span class="fx">fixed</span></td></tr>
+<tr><td class="c">8</td><td>Backlight</td><td><span class="fx">fixed</span></td><td class="c"></td><td></td><td></td></tr>
 </table>
 </section>
 
@@ -944,12 +979,12 @@ tbody.keep { break-inside: avoid; }
 <table class="sm">
 <thead><tr><th class="c" style="width:5%">#</th><th style="width:34%">Do</th><th style="width:10%">Time</th><th>Look for</th></tr></thead>
 <tr><td class="c">1</td><td>Open the Camera page and check the <b>Seeing</b> line (Settings &rarr; Tracking)</td><td>15 s</td><td>"Light, distance and angle look good."</td></tr>
-<tr><td class="c">2</td><td>Calibrate camera &rarr; Length Normal &rarr; <b>Run alone: 12. Blind test</b></td><td>1&ndash;2 min</td><td>90 % or more. Note each "read as" miss.</td></tr>
+<tr><td class="c">2</td><td>Calibrate camera &rarr; <b>Run alone: 12. Blind test</b></td><td>1&ndash;2 min</td><td>90 % or more. Note each "read as" miss.</td></tr>
 <tr><td class="c">3</td><td>For each miss, Run alone on its chapter, or the matching drill (Chapter 6)</td><td>1&ndash;2 min</td><td>"Nice!" in 1&ndash;2 holds; drills say "Skipping".</td></tr>
 <tr><td class="c">4</td><td>Check the start screen for <b>Needs a refresh</b> badges, and use <b>Recalibrate this</b></td><td>30 s</td><td>No badges.</td></tr>
 <tr><td class="c">5</td><td>Self-improve panel: <b>Version history</b> and accuracy per sign</td><td>30 s</td><td>No "Rolled back" rows; no sign trending down.</td></tr>
 <tr><td class="c">6</td><td>Camera &rarr; Gestures &rarr; <b>Try it</b> with your daily gestures</td><td>30 s</td><td>Each one highlights the right row.</td></tr>
-<tr><td class="c">7</td><td>One round of rock paper scissors or finger math</td><td>1 min</td><td>Adds confirmed examples at weight 1.0.</td></tr>
+<tr><td class="c">7</td><td>One round of a camera game (rock paper scissors, finger math, math sprint, memory&hellip;)</td><td>1 min</td><td>Adds confirmed examples at weight 1.0.</td></tr>
 </table>
 <p class="small">Monthly: Chapters 2 and 3 at Normal in each light you use. After moving the camera or the lamps: Chapter 1, then 2 and 3.</p>
 
@@ -957,23 +992,23 @@ tbody.keep { break-inside: avoid; }
 <div class="card dark" style="padding:8px 12px">
 <div class="cheat ck" style="color:#d8dbe2">
 <h4 style="color:#9cc0ff">Space</h4>
-<div><span class="p" style="color:#fff">Light</span><span class="w" style="color:#c8ccd6">In front of you; none behind. Mean &ge; 80 of 255.</span></div>
+<div><span class="p" style="color:#fff">Light</span><span class="w" style="color:#c8ccd6">In front of you; none behind (watch for the backlight tip). Mean &ge; 80 of 255.</span></div>
 <div><span class="p" style="color:#fff">Camera</span><span class="w" style="color:#c8ccd6">Eye level, centered; 1280 &times; 720, 30 fps.</span></div>
 <div><span class="p" style="color:#fff">Distance</span><span class="w" style="color:#c8ccd6">Arm's length; palm 7&ndash;38 % of the picture height.</span></div>
 <div><span class="p" style="color:#fff">Hands</span><span class="w" style="color:#c8ccd6">Wrist in view, sleeves up, plain background.</span></div>
 <h4 style="color:#9cc0ff">Calibrate</h4>
-<div><span class="p" style="color:#fff">First time</span><span class="w" style="color:#c8ccd6">Quick, then Ch. 3 at Normal, then the blind test alone.</span></div>
-<div><span class="p" style="color:#fff">Run alone</span><span class="w" style="color:#c8ccd6">Set Length to Normal first.</span></div>
-<div><span class="p" style="color:#fff">Bad take</span><span class="w" style="color:#c8ccd6">Redo (Back keeps it).</span></div>
-<div><span class="p" style="color:#fff">Order</span><span class="w" style="color:#c8ccd6">Ch. 11 before Ch. 10; Ch. 3 last.</span></div>
+<div><span class="p" style="color:#fff">First time</span><span class="w" style="color:#c8ccd6">Quick ("calibrate my camera"), then Run alone on Ch. 3.</span></div>
+<div><span class="p" style="color:#fff">Run alone</span><span class="w" style="color:#c8ccd6">Any length; chapters with no Quick steps run at Normal.</span></div>
+<div><span class="p" style="color:#fff">Bad take</span><span class="w" style="color:#c8ccd6">Redo, or Back to the step before; both drop it.</span></div>
+<div><span class="p" style="color:#fff">Order</span><span class="w" style="color:#c8ccd6">Any order; end with the blind test.</span></div>
 <div><span class="p" style="color:#fff">Target</span><span class="w" style="color:#c8ccd6">95 % per item; 5 holds, then flagged.</span></div>
 <div><span class="p" style="color:#fff">Good results</span><span class="w" style="color:#c8ccd6">Setup &ge; 70; blind test &ge; 90 %.</span></div>
 <h4 style="color:#9cc0ff">Gestures</h4>
-<div><span class="p" style="color:#fff">Swipe</span><span class="w" style="color:#c8ccd6">Flat, 22 % of the width in 0.45 s; palm or point.</span></div>
+<div><span class="p" style="color:#fff">Swipe</span><span class="w" style="color:#c8ccd6">Flat, 22 % of the width in 0.45 s, until "calibrate my swipes" learns yours.</span></div>
 <div><span class="p" style="color:#fff">Palm / thumbs</span><span class="w" style="color:#c8ccd6">Hold still 565 ms; move under 5 %.</span></div>
 <div><span class="p" style="color:#fff">Wave</span><span class="w" style="color:#c8ccd6">3 side-to-side turns in 1.6 s.</span></div>
 <div><span class="p" style="color:#fff">Between gestures</span><span class="w" style="color:#c8ccd6">Wait 1.2 s.</span></div>
-<div><span class="p" style="color:#fff">While Omnex talks</span><span class="w" style="color:#c8ccd6">GPU priority: Camera first.</span></div>
+<div><span class="p" style="color:#fff">While Omnex talks</span><span class="w" style="color:#c8ccd6">5 checks a second; raise in Tune.</span></div>
 <div><span class="p" style="color:#fff">Per gesture</span><span class="w" style="color:#c8ccd6">Camera &rarr; Gestures: Easy / Normal / Careful.</span></div>
 <h4 style="color:#9cc0ff">Teach it</h4>
 <div><span class="p" style="color:#fff">"no, it was four"</span><span class="w" style="color:#c8ccd6">Answer "Was that a 3?" within 30 s.</span></div>
@@ -982,6 +1017,7 @@ tbody.keep { break-inside: avoid; }
 <div><span class="p" style="color:#fff">"improve the tracking"</span><span class="w" style="color:#c8ccd6">One safe pass now.</span></div>
 <div><span class="p" style="color:#fff">"it's Sam"</span><span class="w" style="color:#c8ccd6">Switch the person first.</span></div>
 <div><span class="p" style="color:#fff">"calibrate my hands"</span><span class="w" style="color:#c8ccd6">Chapter 2 alone.</span></div>
+<div><span class="p" style="color:#fff">"calibrate my swipes"</span><span class="w" style="color:#c8ccd6">Chapter 4 alone.</span></div>
 <h4 style="color:#9cc0ff">When it goes wrong</h4>
 <div><span class="p" style="color:#fff">Worse after a change</span><span class="w" style="color:#c8ccd6">Version history &rarr; Use this one.</span></div>
 <div><span class="p" style="color:#fff">New room or lamp</span><span class="w" style="color:#c8ccd6">Wait 1 min for "In use now", then Ch. 2 and 3.</span></div>
@@ -995,20 +1031,20 @@ tbody.keep { break-inside: avoid; }
 <tr><td>1. Setup and baseline</td><td class="num">3 / 4 / 8</td><td>A new room, camera or lamp; faces read wrong at rest.</td></tr>
 <tr><td>2. Hand signs</td><td class="num">7 / 15 / 19</td><td>Any sign misread; every month.</td></tr>
 <tr><td>3. Distances and places</td><td class="num">0 / 6 / 13</td><td>It works close but not leaning back or standing.</td></tr>
-<tr><td>4. Angles and speed</td><td class="num">0 / 4 / 11</td><td>Tilted or side-on hands fail; to measure swipes.</td></tr>
+<tr><td>4. Angles and speed</td><td class="num">0 / 4 / 11</td><td>Tilted or side-on hands fail; swipes or waves miss ("calibrate my swipes").</td></tr>
 <tr><td>5. Finger counts</td><td class="num">2 / 9 / 16</td><td>Counts off by one; before finger math.</td></tr>
 <tr><td>6. Mix-up drills</td><td class="num">0 / 3 / 10</td><td>The blind test lists "read as" pairs.</td></tr>
 <tr><td>7. Air pen and shapes</td><td class="num">3 / 7 / 15</td><td>Strokes break or jitter.</td></tr>
 <tr><td>8&ndash;9. Letters</td><td class="num">0 / 6 / 62</td><td>Letters misread in the drawing game.</td></tr>
-<tr><td>10. Expressions</td><td class="num">2 / 7 / 21</td><td>Face reactions wrong (after Ch. 11).</td></tr>
-<tr><td>11. Body and head</td><td class="num">2 / 10 / 24</td><td>Nods missed; lean or stand false alarms.</td></tr>
-<tr><td>12. Blind test</td><td class="num">1 / 3 / 5</td><td>Weekly, alone, after any learning run.</td></tr>
+<tr><td>10. Expressions</td><td class="num">2 / 7 / 21</td><td>Face reactions wrong.</td></tr>
+<tr><td>11. Body and head</td><td class="num">2 / 10 / 24</td><td>Nods missed; lean or stand false alarms; boxing or freeze dance misread.</td></tr>
+<tr><td>12. Blind test</td><td class="num">1 / 3 / 5</td><td>Weekly; at the end of any run. It never learns.</td></tr>
 </table>
 </section>
 
 <section class="flow">
 <h2 id="refs">11. References</h2>
-<p class="small">References [1]&ndash;[16] are files in the Omnex repository, branch <i>overhaul</i>, commit 8adc1bd (December 26, 2026). Each number, threshold and label in this guide was read from them. References [17]&ndash;[21] support the general claims about the models and algorithms. The format follows the IEEE style [22]. Items marked <span class="inf">inference</span> in the text are not backed by a source.</p>
+<p class="small">References [1]&ndash;[16] and [23]&ndash;[26] are files in the Omnex repository, branch <i>overhaul</i>, first read at commit 8adc1bd and re-checked at commit 374f832 (December 26, 2026). Each number, threshold and label in this guide was read from them. References [17]&ndash;[21] support the general claims about the models and algorithms. The format follows the IEEE style [22]. Items marked <span class="inf">inference</span> in the text are not backed by a source.</p>
 <div class="refs">
 <p>[1] Omnex project, &ldquo;Omnex camera / webcam features, Parts 1&ndash;6,&rdquo; <code>docs/superpowers/specs/2026-12-26-camera.md</code>, Omnex source code, branch overhaul, Dec. 2026.</p>
 <p>[2] Omnex project, &ldquo;Calibration tools: shared behavior, the owner&rsquo;s 5 and 15 answers, and the as-built notes,&rdquo; <code>docs/superpowers/specs/2026-12-26-calibration.md</code>, Omnex source code, branch overhaul, Dec. 2026.</p>
@@ -1032,6 +1068,11 @@ tbody.keep { break-inside: avoid; }
 <p>[20] Google, &ldquo;Pose landmark detection guide,&rdquo; MediaPipe Solutions, Google AI Edge. [Online]. Available: <span class="url">https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker</span></p>
 <p>[21] R.-D. Vatavu, L. Anthony, and J. O. Wobbrock, &ldquo;$Q: A super-quick, articulation-invariant stroke-gesture recognizer for low-resource devices,&rdquo; in <i>Proc. 20th Int. Conf. Human-Comput. Interact. Mobile Devices Services (MobileHCI &rsquo;18)</i>, Barcelona, Spain, 2018.</p>
 <p>[22] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>. Piscataway, NJ, USA: IEEE, 2021.</p>
+<p>[23] Omnex project, &ldquo;Camera and companion: what&rsquo;s missing (owner&rsquo;s 10 answers) and the as-built notes,&rdquo; docs/superpowers/specs/2026-12-26-camera-companion-next.md; src/lib/camera/people/mainUser.ts, peopleCfg.ts; src/lib/camera/phoneCam.ts, Omnex source code, branch <i>overhaul</i>, Dec. 2026.</p>
+<p>[24] Omnex project, &ldquo;Calibration limits fixes: code and tests,&rdquo; src/lib/camera/track/diverse.ts, labelCheck.ts, bodyTune.ts, crops.ts; src/lib/camera/calib/gestureLearn.ts, bodyLearn.ts; src/lib/camera/games/gameLearn.ts; tests/ui/calibLimits.test.mjs, calibLimits2.test.mjs, Omnex source code, branch <i>overhaul</i>, merge fa21ca8, Dec. 2026.</p>
+<p>[25] Omnex project, &ldquo;Tune everything: Camera tracking knobs for the limits fixes,&rdquo; src/lib/companion/tune/tracking3.ts, Omnex source code, branch <i>overhaul</i>, Dec. 2026.</p>
+<p>[26] Omnex project, &ldquo;Your swipes and waves, head-move sensitivity and the body model,&rdquo; src/components/camera/LearnedSwipes.tsx, ReactPanel.tsx; src/lib/camera/plus.ts, Omnex source code, branch <i>overhaul</i>, Dec. 2026.</p>
+<p>[27] Omnex project, &ldquo;Calibration limits fixes: build report (13 fixed; items 5 and 10 partly fixed),&rdquo; unpublished report by the calibration builder for merge fa21ca8, Dec. 26, 2026.</p>
 </div>
 </section>
 

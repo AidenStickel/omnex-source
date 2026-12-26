@@ -8,22 +8,23 @@
 <tr><td><b>Make the tracker smarter from what it sees</b></td><td>On</td><td>Keep on. Off stops every source below [11].</td></tr>
 <tr><td>Learns from: <b>Confirmed game answers and corrections</b></td><td>On</td><td>Keep on. It also covers "Was that a 3?" answers [11].</td></tr>
 <tr><td>Learns from: <b>Calibration</b></td><td>On</td><td>Keep on. Off makes Calibrate camera learn nothing [11].</td></tr>
-<tr><td>Learns from: <b>Everyday signs that clearly worked</b></td><td>On</td><td>Covers signs still held a second after they fired, at 90 %+ confidence, and auto-labels. Turn it off for a while after a careful calibration. These examples can push calibration examples out of the 40-per-sign cap (Section 9, item 1). {INF}</td></tr>
+<tr><td>Learns from: <b>Everyday signs that clearly worked</b></td><td>On</td><td>Covers signs still held a second after they fired, at 90 %+ confidence, and auto-labels. They now fill only the everyday pool (40 per sign) and never push out calibration takes (Section 9, item 1) [24].</td></tr>
 <tr><td>Learns from: <b>Expression and pose corrections</b></td><td>On</td><td>Keep on.</td></tr>
 <tr><td><b>When it retunes</b></td><td>Both</td><td>Both = after each game and nightly. Nightly runs when 20 h have passed, something new was learned, and it is midnight to 6 or the PC has been idle 20 min [11].</td></tr>
 <tr><td><b>AI helper labels hard cases</b></td><td>On</td><td>Useful only with a local vision model running. Its answers count at weight 0.6 [11], [12].</td></tr>
-<tr><td><b>Storage</b></td><td>Hand points only</td><td>"Points + frames for 7 days" only helps the AI helper relabel [12].</td></tr>
+<tr><td><b>Storage</b></td><td>Hand points only</td><td>"Points + frames for 7 days" only helps the AI helper relabel [12]. Calibration's own "Points + hand and face pictures" setting now also feeds examples: kept hand pictures are re-read before each self-improve pass (Section 9, item 10) [24].</td></tr>
 </table>
 
 <h3>Where examples come from, and how much each counts</h3>
 <table class="sm">
 <thead><tr><th style="width:30%">Source</th><th class="num" style="width:12%">Network weight</th><th>How you trigger it</th></tr></thead>
 <tr><td>Correction (fix) or "Was that a 3?" answer (ask)</td><td class="num">1.2</td><td>Say it within 30 s of the question (below) [11].</td></tr>
-<tr><td>Calibration (cal)</td><td class="num">1.0</td><td>Calibrate camera, Hands quick start [5].</td></tr>
-<tr><td>Confirmed game answer (game)</td><td class="num">1.0</td><td>Rock paper scissors, finger math (counts 1&ndash;5, one hand), Simon says, air drawing [15].</td></tr>
+<tr><td>Calibration (cal)</td><td class="num">1.0</td><td>Calibrate camera, Hands quick start, and kept calibration pictures that clearly fit when re-read [5], [24].</td></tr>
+<tr><td>Confirmed game answer (game)</td><td class="num">1.0</td><td>Rock paper scissors, finger math (counts 1&ndash;5, one hand), Simon says, air drawing. New: math sprint, tic-tac-toe, Connect 4, memory and copy me, when the reader agreed at 80 %+ [15], [24].</td></tr>
 <tr><td>Everyday sign that worked (sign)</td><td class="num">0.7</td><td>Hold a sign a second after it fires [7].</td></tr>
 <tr><td>Auto-label (auto)</td><td class="num">0.7</td><td>3 of 4 readers agree, held 1 s, hand still; at most 40 a session, the same sign at most every 4 s [10], [14].</td></tr>
 <tr><td>AI teacher (ai)</td><td class="num">0.6</td><td>Hard cases labeled later by the local vision model [12].</td></tr>
+<tr><td>Shared from another setup</td><td class="num">half</td><td>Confirmed hand examples from your other setups. No user boost in the nearest match. A dim- or bright-tagged take with the same camera counts fully in that light's setup [24].</td></tr>
 </table>
 <p class="small">The weights train your small networks. In the nearest match, every one of your examples counts twice against the built-ins [9], [11].</p>
 
@@ -47,7 +48,7 @@
 <li><b>Calibrate it.</b> Run Chapter 2 and Chapter 3 alone at Normal. The examples go to the setup in use.</li>
 <li><b>Tidy up.</b> If two setups behave the same, use <b>Merge into the one in use</b>. Use <b>Delete</b> for one you no longer need. It never deletes the one in use or the first one [10], [13].</li>
 </ol>
-<p class="small">Setups never share learning after the copy. A week of games in daylight does not improve the dim setup (Section 9, item 5). Up to 20 setups are kept [10].</p>
+<p class="small">Setups now share confirmed hand examples (calibration, corrections, answers, games), in batches and at a lower weight. A week of games in daylight now helps the dim setup a little (Section 9, item 5). Up to 20 setups are kept [10], [24].</p>
 
 <h3>People</h3>
 <p>Each person has their own learned data. Switch with "it's Sam" or <b>Who's calibrating</b>. Whoever is in view teaches the active person, because Omnex uses no face recognition [12].</p>

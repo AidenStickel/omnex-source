@@ -83,7 +83,7 @@ table.cmd td:first-child b { display: block; color: #16181d; font-size: 8.2pt; m
 table.cmd td .say { color: #3a404c; font-style: italic; }
 table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.c3 { width: 18%; } table.cmd col.c4 { width: 12%; } table.cmd col.c5 { width: 17%; }
 .ph { font-family: Consolas, monospace; font-size: 7.6pt; color: #24324d; }
-.grp-intro { font-size: 8.6pt; color: #3a404c; margin: 2px 0 5px; }
+.grp-intro { font-size: 8.6pt; color: #3a404c; margin: 2px 0 5px; break-after: avoid; break-inside: avoid; }
 .gal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }
 .gal .t { border: 1px solid #d9dce3; border-radius: 4px; padding: 3px 3px 2px; text-align: center; break-inside: avoid; background: #fff; }
 .gal img { width: 104px; height: 100px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; margin: 0 auto; border-radius: 3px; }

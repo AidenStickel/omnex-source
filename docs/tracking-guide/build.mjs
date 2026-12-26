@@ -31,7 +31,9 @@ body = body
   .replaceAll("{NET}", '<span class="net">internet once</span>')
   .replaceAll("{INF}", '<span class="inf">inference</span>')
   .replaceAll("{P6}", '<span class="p6">Part 6</span>')
-  .replaceAll("{NEW}", '<span class="nw2">new finding</span>');
+  .replaceAll("{NEW}", '<span class="nw2">new finding</span>')
+  .replaceAll("{FIXED}", '<span class="fx">fixed</span>')
+  .replaceAll("{PART}", '<span class="pf">partly fixed</span>');
 
 const page = (toc) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${TITLE}</title><style>${css}</style></head><body>
 ${body.replace(/<span class="pg" data-pg="([\w-]+)">[^<]*<\/span>/g, (_, id) => `<span class="pg" data-pg="${id}">${toc[id] ?? "&nbsp;&nbsp;"}</span>`)}

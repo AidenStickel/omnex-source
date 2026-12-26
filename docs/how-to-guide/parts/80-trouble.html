@@ -30,6 +30,11 @@
 <tr><td>The status card never shows</td><td>Press <b>Show status</b> on Right now, or say <span class="say">"show my status"</span>. Check the Status card setting.</td></tr>
 <tr><td>"I hate this song" saved 5 stars</td><td>Known gap: like and hate carry no number. Say <span class="say">"rate this song 2 stars"</span> (the phrase needs the word "stars").</td></tr>
 <tr><td>Chat tab: <i>"Start the home AI, or pick an AI above the message box."</i></td><td>Start LM Studio, or pick an AI in the picker under the box.</td></tr>
+<tr><td>Screen help says no / won't read my screen</td><td>Desktop and screen card &rarr; <b>Screen awareness</b> &rarr; <b>Reactions + help on ask</b>. Set a vision model in Settings, Local AI. There is no cloud fallback (T23).</td></tr>
+<tr><td>He won't climb or ride windows</td><td>Set <b>Climb on windows</b> to The window I'm using or Any window. He never climbs over a full-screen app. Say <span class="say">"climb that window"</span>.</td></tr>
+<tr><td>He brings up old moments I don't want</td><td>Say <span class="say">"forget that"</span> right after, press &#10005; on the Memory tab, or set <b>Brings up memories</b> to Never.</td></tr>
+<tr><td>"Teach me about &hellip;" finds nothing, or a lesson seems stuck</td><td>The topic must be in your offline wikis (.zim). In a lesson, <span class="say">"next"</span> always moves on and <span class="say">"stop the lesson"</span> ends it.</td></tr>
+<tr><td>The phone says "Update Omnex on your PC&hellip;", or pokes are refused</td><td>Update the PC. Turn the companion on and keep <b>Pokes from the phone</b> on (Phone card); more than 6 pokes in 30 s are refused.</td></tr>
 <tr class="grp"><td colspan="2">Camera</td></tr>
 <tr><td>Camera won't turn on</td><td>Press <b>Turn camera on</b> on the Camera page (needed after Force camera off). Then check Windows Settings &rarr; Privacy &amp; security &rarr; Camera.</td></tr>
 <tr><td><i>"The camera was force-stopped."</i></td><td>Press <b>Turn camera on</b> on the Camera page. Saying "turn on the camera" only opens the page.</td></tr>
@@ -38,16 +43,22 @@
 <tr><td>The camera turned off when I left the page</td><td>On purpose. Set Sees you or Gestures to <b>Whenever Omnex runs</b>.</td></tr>
 <tr><td><b>Watch me</b> is greyed out</td><td>Set Sees you or Gestures to anything but Off, and turn the camera on.</td></tr>
 <tr><td>He doesn't greet me</td><td>Companion on, <b>Greet me when I sit down</b> on, Sees you running, away at least a minute (at most once every 10 min).</td></tr>
-<tr><td>Gestures don't fire / fire by accident</td><td>Good light, whole hand in view, hold longer; or move <b>Gesture sensitivity</b> right / left.</td></tr>
+<tr><td>Gestures don't fire / fire by accident</td><td>Good light, whole hand in view, hold longer; or move <b>Gesture sensitivity</b> right / left. Check the gesture is in the <b>Active</b> list and use <b>Try it</b> (T19).</td></tr>
+<tr><td>A gesture I deleted is gone</td><td>Camera &rarr; Gestures &rarr; <b>Restore defaults</b> brings back every built-in. Taught gestures deleted for good must be taught again.</td></tr>
+<tr><td>Gestures pause when someone else is in view</td><td>That is Only me or Guest mode (T21). Pick <b>Anyone</b>, or say <span class="say">"anyone can use gestures"</span>.</td></tr>
+<tr><td>Gestures stopped after setting up face recognition</td><td>Your face must have matched in the last 4 s. Face the camera, set <b>How strict</b> to Easy, or press <b>Test now</b>.</td></tr>
+<tr><td>Mouse mode won't turn on</td><td>Windows only. Gestures not Off, no camera game running, camera not force-off. Use the button or <span class="say">"mouse mode on"</span> (T20).</td></tr>
+<tr><td>Mouse mode turns off by itself, or can't reach an edge</td><td>Raise <b>Auto-off</b> {DEF:10 s}, <b>Calibrate</b> the corners, or raise <b>Speed</b> (Settings &rarr; Hands-free mouse).</td></tr>
+<tr><td>"Waiting for your phone" (phone as camera)</td><td>On the phone: CRT Bot &rarr; <b>Use this phone as your PC's camera</b>. Both need the live link (T22).</td></tr>
 <tr><td>He doesn't smile back</td><td>Set Expressions to anything but Off; keep <b>Copy light expressions</b> on.</td></tr>
-<tr><td>A camera game won't start</td><td>Camera &rarr; Settings &rarr; <b>Camera games</b> not Off. Peekaboo needs "with the camera".</td></tr>
+<tr><td>A camera game won't start</td><td>Camera &rarr; Settings &rarr; General &rarr; <b>Camera games</b> not Off. Peekaboo needs "with the camera".</td></tr>
 <tr><td>Hand signs or drawings are misread</td><td>Run <b>Calibrate camera</b> (T14) or the <b>Hands quick start</b>, then <b>Improve tracking now</b> (6.14). Correct it by voice.</td></tr>
 <tr><td><i>"&hellip; can't see pictures."</i> / <i>"Pick a local model."</i></td><td>Put a local vision model (Qwen VL, Gemma 3, LLaVA) in the Eyes slot: Voice &rarr; Models.</td></tr>
 <tr><td>"Read this" does something else</td><td>Show-and-ask is Off, so the phrase isn't sent to the camera. Turn it on.</td></tr>
 <tr><td><i>"No page edges found&hellip;"</i></td><td>Hold the whole page flat against something darker.</td></tr>
 <tr><td>Posture or stretch breaks do nothing</td><td>Sees you on <b>Whenever Omnex runs</b>; When the pose model runs not Never.</td></tr>
 <tr><td>A model error on the status line</td><td>Check the internet and the Downloads bar; press <b>Get the vision models</b> again.</td></tr>
-<tr><td>The camera feels slow while I talk</td><td>Settings &rarr; <b>When the graphics card is busy</b> &rarr; Camera first.</td></tr>
+<tr><td>The camera feels slow while I talk</td><td>Settings &rarr; General &rarr; <b>When the graphics card is busy</b> &rarr; Camera first.</td></tr>
 <tr><td>No captions on a recording</td><td>Microphone on, Live captions not Off, local hearing working.</td></tr>
 <tr class="grp"><td colspan="2">Lyrics and captions</td></tr>
 <tr><td>Lyrics out of sync</td><td>Move the <b>Lyrics timing</b> offset slider on the Tune everything card (plus = sooner).</td></tr>

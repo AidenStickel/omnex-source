@@ -6,9 +6,10 @@
 <thead><tr><th>Symptom</th><th>Likely cause (from the code)</th><th>Fix</th></tr></thead>
 
 <tbody class="keep"><tr class="grp"><td colspan="3">Gestures</td></tr>
-<tr><td rowspan="5"><b>Swipes missed</b></td><td>Voice was busy with <b>Voice first</b>: the loop ran at 1 check a second. A swipe needs 2+ frames within 0.45 s [7].</td><td>Settings: <b>When the graphics card is busy &rarr; Camera first</b>. Or swipe after Omnex stops talking.</td></tr>
+<tr><td rowspan="6"><b>Swipes missed</b></td><td>Not calibrated: the default swipe rule doesn't fit your arm or distance [7], [24].</td><td>Say "calibrate my swipes" (Ch. 4 alone). Camera &rarr; Gestures &rarr; <b>Your swipes and waves</b> shows what it learned.</td></tr>
+<tr><td>Voice was busy with <b>Voice first</b>: gestures ran at 5 checks a second {DEF:5}. A swipe needs 2+ frames within its time [7], [25].</td><td>Tune everything &rarr; Camera tracking &rarr; <b>Gestures while voice is busy</b>: raise it. Or set <b>When the graphics card is busy</b> to <b>Camera first</b>.</td></tr>
 <tr><td>The hand was not an open palm or a pointing finger in the frames counted. Motion blur reads as "other". A palm counts only with the fingertips above the wrist [7].</td><td>Keep the shape firm: an upright open palm, or a stiff pointing finger. Calibrate palm and point in Ch. 2 and 4.</td></tr>
-<tr><td>Too short: the palm center must travel 22 % of the picture's width at sensitivity 0.3 (Section 8) [7].</td><td>Swipe across at least a quarter of the screen. Or raise Gesture sensitivity to 0.5 (20 %).</td></tr>
+<tr><td>Too short: the palm center must travel 22 % of the picture's width at sensitivity 0.3, times what calibration learned (60&ndash;130 %) (Section 8) [7], [24].</td><td>Swipe across at least a quarter of the screen. Or set Swipe left / right to Easy on Camera &rarr; Gestures.</td></tr>
 <tr><td>Diagonal: the up-down drift must be under 60 % of the sideways move. It must also go one way only [7].</td><td>Swipe flat, at shoulder height, in one sweep.</td></tr>
 <tr><td>Too soon: every gesture is followed by 1.2 s of quiet [7].</td><td>Wait about a second between gestures.</td></tr>
 <tr><td><b>Swipes doubled</b> (two skips)</td><td>After a swipe, a finger still pointing sideways for the hold time fires <b>Point left / right</b>. Point and swipe both mean next / back. A fast return stroke after the 1.2 s quiet reads as a swipe the other way [7].</td><td>End each swipe by dropping or closing the hand. Bring it back slowly or out of view. Or move <b>Point left</b> and <b>Point right</b> to Disabled on Camera &rarr; Gestures {P6}.</td></tr>
@@ -32,23 +33,24 @@
 </tbody>
 <tbody class="keep"><tr class="grp"><td colspan="3">Face</td></tr>
 <tr><td rowspan="3"><b>Expressions wrong</b></td><td>No neutral baseline: your resting face reads as sad or angry [5].</td><td>Ch. 1 (relaxed face), then Ch. 10. Say "no, I'm not sad" when it happens.</td></tr>
-<tr><td>A head-move calibration changed the shared face sensitivity [5], [8]. {NEW}</td><td>Camera &rarr; Face &amp; body (before Part 6: Face &amp; moves) &rarr; <b>Sensitivity</b>: set it back (default 0.25), then redo Ch. 10.</td></tr>
+<tr><td>Expression <b>Sensitivity</b> moved. (Head-move calibration no longer moves it: Ch. 11 now sets <b>Head-move sensitivity</b> only.) [5], [8], [24]</td><td>Camera &rarr; Face &amp; body &rarr; <b>Sensitivity</b>: set it back (default 0.25), then redo Ch. 10.</td></tr>
 <tr><td>Glasses or side light on the face {INF}.</td><td>Ch. 1 at Thorough with glasses on; light from the front.</td></tr>
 
 </tbody>
 <tbody class="keep"><tr class="grp"><td colspan="3">Place and conditions</td></tr>
 <tr><td rowspan="3"><b>Works at the desk, not leaning back</b></td><td>Quick skips Ch. 3. Your "far" hand (about 10 % of the picture) has no examples [3].</td><td>Ch. 3 at Normal (palm far, standing), then Thorough (fist and point far).</td></tr>
-<tr><td>Swipes need the same share of the picture at any distance [7].</td><td>Swipe with your whole arm when far, or raise Gesture sensitivity.</td></tr>
-<tr><td>Everyday gestures get no zoomed re-check. That runs only in hand games and calibration [7].</td><td>More light; move closer. (Section 9, item 3.)</td></tr>
-<tr><td rowspan="3"><b>Worse after a light or room change</b></td><td>A new setup started as a copy and has none of your newer examples [10].</td><td>Wait a minute in the new light until the setup shows "In use now", then run Ch. 2 and 3 alone (Section 7).</td></tr>
+<tr><td>Swipes not calibrated. After calibration, the swipe distance shrinks when your hand looks smaller [7], [24].</td><td>"Calibrate my swipes", then lean back as you would.</td></tr>
+<tr><td>Small hands get the zoomed re-check every 3rd check, but only when voice isn't busy and a check takes under 60 ms [10], [24].</td><td>More light; move closer; close heavy apps (Section 9, item 3).</td></tr>
+<tr><td rowspan="4"><b>Worse after a light or room change</b></td><td>A new setup started as a copy. Confirmed hand examples now also flow to your other setups, at a lower weight [10], [24].</td><td>Wait a minute in the new light until the setup shows "In use now", then run Ch. 2 and 3 alone (Section 7).</td></tr>
+<tr><td>Backlight: a bright window behind you [10], [24].</td><td>Follow the backlight tip: close the blind or add a lamp in front.</td></tr>
 <tr><td>The light flips between classes. A setup switches only after a minute of steady light [10].</td><td>Use a steady lamp, so the light stays in one class.</td></tr>
 <tr><td>A bad self-improve pass [11].</td><td>Self-improve &rarr; Version history &rarr; <b>Use this one</b> on the version from before.</td></tr>
 
 </tbody>
 <tbody class="keep"><tr class="grp"><td colspan="3">Games</td></tr>
-<tr><td rowspan="3"><b>A game not reading moves</b></td><td>Boxing and dance use the pose model (lite) with fixed rules. Punch, dodge and freeze from calibration are never used [5], [15].</td><td>Step back so your shoulders and hips show; more light. Tune the game's knobs under Tune everything.</td></tr>
+<tr><td rowspan="3"><b>A game not reading moves</b></td><td>Boxing and dance use the Lite body model by default. Without Ch. 11's game moves they use the game's own rules [5], [15], [24].</td><td>Camera &rarr; Face &amp; body &rarr; <b>Body model</b>: Full. Run Ch. 11 at Thorough (punch, dodge, freeze). Step back so your shoulders and hips show.</td></tr>
 <tr><td>The pose model runs "only when needed" {DEF:only when needed}, and a non-hand game runs at its camera speed [7].</td><td>Keep Camera speed in games at Full {DEF:Full}.</td></tr>
-<tr><td>Math sprint, board and memory games read hands but never learn [15].</td><td>Play rock paper scissors, finger math, Simon or air drawing to teach it; those four learn.</td></tr>
+<tr><td>A game ignores a hand it doesn't read at 80 %+. Free doodle never learns [15], [24].</td><td>Calibrate first. Math sprint, tic-tac-toe, Connect 4, memory and copy me now learn from right answers too.</td></tr>
 </tbody>
 </table>
 </section>

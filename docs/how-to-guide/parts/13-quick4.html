@@ -21,17 +21,17 @@
 <div class="learn"><b>You'll learn:</b> how to make the camera read your hands, face and moves as accurately as possible, in 12 chapters you can stop and resume [24], [29].</div>
 <ol class="steps">
 <li>Turn the camera on and get the vision models (T5). Press <b>&#127919; Calibrate camera</b> on the Camera page header (also the Companion page's <b>Seeing</b> card, the setup wizard, or say <span class="say">"open camera calibration"</span>).</li>
-<li>Pick the person and the <b>Length</b>: Quick (20 steps, about 6 min), Normal (74 steps, about 23 min) or Thorough (204 steps, about 61 min).</li>
-<li>Follow CRT Bot. Put your hand or body inside the <b>green outline</b> on the preview; the step captures by itself.</li>
+<li>Pick the person and the <b>Length</b>: Quick (20 steps, "about 6 minutes"), Normal (74 steps, "about 23 minutes") or Thorough (204 steps, "about an hour"). A chapter run alone that has no steps at Quick uses the shortest length that has some.</li>
+<li>Follow CRT Bot. Put your hand or body inside the <b>green outline</b> on the preview; the step captures by itself. The preview keeps the camera's own shape, so the outline sits on your hand on 4:3 and 16:9 cameras.</li>
 <li>Each item aims for about 95 % before moving on; one that still fails after 5 tries (3 for faces and drawings) is flagged for later.</li>
-<li>The chapters: setup and baseline, hand signs, distances and places, angles and speed, finger counts, mix-up drills (skipped when you already do them clearly), air pen and shapes, digits and capitals, small letters, expressions, body and head, and a <b>blind test</b> that shows your true accuracy and learns nothing.</li>
-<li>Stop any time; what you did applies at once (only changes that score better are kept). Run one chapter by voice: <span class="say">"calibrate my hands"</span>, <span class="say">"calibrate my face"</span>.</li>
+<li>The chapters: setup and baseline, hand signs, distances and places, angles and speed, finger counts, mix-up drills (skipped when you already do them clearly), air pen and shapes, digits and capitals, small letters, expressions, body and head, and a <b>blind test</b> that shows your true accuracy and learns nothing. When it follows other chapters in the same run, what they collected is applied first.</li>
+<li>Stop any time; what you did applies at once (only changes that score better are kept). Pictures that look more like another sign are held back ("Held back N" in the summary). Run one chapter by voice: <span class="say">"calibrate my camera"</span>, <span class="say">"calibrate my hands"</span>, <span class="say">"calibrate my face"</span>, <span class="say">"calibrate my swipes"</span>.</li>
 <li>Later, check Camera &rarr; Settings &rarr; Tracking: <b>Improve tracking now</b>, the version history (<b>Use this one</b> to roll back), and <b>Recalibrate this</b> when a chapter drifted.</li>
 </ol>
 <div class="saybox"><b>Setups:</b> each camera and light level keeps its own learned data, picked automatically once the light has held steady for a minute; merge or delete them in <b>Calibration and setups</b>. <b>Calibration pictures</b>: <b>Points only</b> {DEF:points only} or points plus hand and face pictures, on this PC.</div>
 <div class="fix"><b>If it doesn't work:</b><ul>
-<li>The outline never turns green: follow the Seeing tips (more light, move closer), and keep the whole hand in view. On wide pictures the outline can look stretched.</li>
-<li>"Calibrate my camera" does nothing: say "open camera calibration" or "calibrate my webcam".</li>
+<li>The outline never turns green: follow the Seeing tips (more light, move closer), and keep the whole hand in view. A bright window behind you now gets its own "backlit" tip.</li>
+<li>Every chapter shows "needs a refresh" when its accuracy drops or the camera or light changes. Run just that chapter again.</li>
 <li>Results are synthetic so far: real-webcam accuracy is not measured yet.</li>
 </ul></div>
 </div>
@@ -43,10 +43,10 @@
 <li>Press <b>&#10024; Teach a new gesture</b> on the Camera page header.</li>
 <li>Name it and pick the command it runs (anything you could say to Omnex).</li>
 <li>Show it about five times from a few distances and places. Each one is held until it reads as itself, not as a built-in sign.</li>
-<li>Done: it is saved for the person calibrating and listed under <b>Your gestures</b> (Camera &rarr; Settings &rarr; Tracking &rarr; Calibration and setups), with <b>Forget</b>.</li>
+<li>Done: it is saved for the person calibrating and shows in Camera &rarr; <b>Gestures</b> &rarr; <b>Active</b> as a "Taught" row. There you can change its action and sensitivity (Careful holds 900 ms, Easy 350 ms), or press <b>Delete for good</b> (T19).</li>
 </ol>
 <div class="fix"><b>If it doesn't work:</b><ul>
-<li>It never fires: Sign and move commands (Face &amp; moves tab) must not be Off, and Gestures must be on.</li>
+<li>It never fires: Gestures (Camera &rarr; Gestures) must not be Off, and the gesture must be in the Active list.</li>
 <li>It fires as another sign: pick a shape that differs more from the built-in ones, and teach it again.</li>
 </ul></div>
 </div>

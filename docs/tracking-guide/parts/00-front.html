@@ -1,17 +1,17 @@
 <section class="first">
-<div class="hero"><h1>Omnex Tracking Accuracy Guide</h1><div class="meta">How to make hand, face and body tracking as accurate as it can be, step by step &middot; read from the code on branch <i>overhaul</i> (8adc1bd) &middot; December 26, 2026</div></div>
+<div class="hero"><h1>Omnex Tracking Accuracy Guide</h1><div class="meta">How to make hand, face and body tracking as accurate as it can be, step by step &middot; read from the code on branch <i>overhaul</i> (374f832) &middot; December 26, 2026, afternoon</div></div>
 
-<div class="px"><b>Purpose:</b> Give the Omnex owner one step-by-step guide to the most accurate camera tracking, and a ranked list of what to fix in the calibration system.<br>
-<b>EX:</b> The biggest gains come from three things: light from the front, the calibration run at your real distances, and a blind test after the run. The 10-minute routine in Section 1 does all three in order. The code shows 15 limits, and Section 9 ranks them by accuracy gain. The top three are a 40-example cap per sign, swipes and waves that calibration measures but never learns, and everyday gestures that slow to 1 check a second while voice is busy. Two traps matter right away. The blind test at the end of a run grades the old reader. "Run alone" does nothing on 5 chapters while Length is Quick.</div>
+<div class="px"><b>Purpose:</b> Give the Omnex owner one step-by-step guide to the most accurate camera tracking, and the status of each known calibration limit.<br>
+<b>EX:</b> The biggest gains come from three things: light from the front, the calibration run at your real distances, and a blind test after the run. The 10-minute routine in Section 1 does all three in order. Of the 15 limits this guide found, 13 are now fixed and 2 are partly fixed (Section 9). Calibration takes are now protected: each sign keeps up to 80 of them plus 40 everyday examples. Calibration now learns your swipes and waves. Gestures keep 5 checks a second while voice is busy. The blind test now grades the reader you have now. New settings: Head-move sensitivity, the Body model (Lite, Full or Heavy) and "Gestures while voice is busy". New phrases: "calibrate my camera" and "calibrate my swipes".</div>
 
 <div class="kpis">
 <div class="kpi"><b>12</b><span>calibration chapters: 20 steps (Quick), 74 (Normal) or 204 (Thorough)</span></div>
 <div class="kpi"><b>95&nbsp;%</b><span>self-test target per sign or count, with up to 5 holds before an item is flagged</span></div>
-<div class="kpi"><b>40</b><span>newest examples kept per sign or count; older ones drop out</span></div>
-<div class="kpi"><b>15</b><span>known limits found in the code, ranked by accuracy gain (Section 9)</span></div>
+<div class="kpi"><b>80 + 40</b><span>examples per sign: 80 protected calibration takes and corrections, 40 everyday ones</span></div>
+<div class="kpi"><b>13 + 2</b><span>of the 15 known limits fixed, and partly fixed (Section 9)</span></div>
 </div>
 
-<p class="small">Labels: {INF} = general best practice or a conclusion drawn from the code; Omnex does not measure or state it. {NEW} = a limit found while writing this guide (not in the as-built notes). {P6} = Camera Part 6, the regrouped Camera page and the gesture manager, merged into branch <i>overhaul</i> today (ac29282). {DEF:x} = the value before you change it. Places are written as <b>with Part 6</b> (<b>before Part 6</b>), for example: Camera &rarr; Settings &rarr; Tracking (before Part 6: Camera &rarr; Settings, Tracking panel). Use the first place if your build has the Gestures tab. Numbers in brackets [n] point to the references in Section 11. Nothing here was tested with a real webcam. Every number comes from the code.</p>
+<p class="small">Labels: {INF} = general best practice or a conclusion drawn from the code; Omnex does not measure or state it. {FIXED} and {PART} = the status of a Section 9 limit after the fixes merged today (fa21ca8). {P6} = Camera Part 6, the regrouped Camera page and the gesture manager, merged into branch <i>overhaul</i> today (ac29282). {DEF:x} = the value before you change it. Places are written as <b>with Part 6</b> (<b>before Part 6</b>), for example: Camera &rarr; Settings &rarr; Tracking (before Part 6: Camera &rarr; Settings, Tracking panel). Use the first place if your build has the Gestures tab. Numbers in brackets [n] point to the references in Section 11. Nothing here was tested with a real webcam {NV}. Every number comes from the code.</p>
 
 <h3>Contents</h3>
 <div class="toc">
@@ -23,18 +23,18 @@
 <div><span class="t">6. Fix specific problems</span><span class="dots"></span><span class="pg" data-pg="fix"></span></div>
 <div><span class="t">7. Make it self-improve faster</span><span class="dots"></span><span class="pg" data-pg="faster"></span></div>
 <div><span class="t">8. Advanced tuning</span><span class="dots"></span><span class="pg" data-pg="adv"></span></div>
-<div><span class="t">9. What to fix in the calibration system: known limits</span><span class="dots"></span><span class="pg" data-pg="limits"></span></div>
+<div><span class="t">9. Known limits: what was fixed</span><span class="dots"></span><span class="pg" data-pg="limits"></span></div>
 <div><span class="t">10. A weekly routine and a one-page cheat sheet</span><span class="dots"></span><span class="pg" data-pg="routine"></span></div>
 <div><span class="t">11. References</span><span class="dots"></span><span class="pg" data-pg="refs"></span></div>
 </div>
 
 <h3>The six rules that matter most</h3>
 <div class="three glance">
-<div class="card"><h4>1. Light from the front</h4>The scene check flags a mean brightness under 80 of 255 as dim. It cannot see a window behind you, so face away from bright light [10].</div>
-<div class="card"><h4>2. Calibrate where you sit</h4>Quick skips distances, angles and mix-up drills. Add Chapter 3 at Normal if you lean back [3].</div>
-<div class="card"><h4>3. Test after, not during</h4>The blind test grades the reader that runs now. Learning applies only on Stop or finish, so run it alone afterward [5], [6].</div>
+<div class="card"><h4>1. Light from the front</h4>The scene check flags a mean brightness under 80 of 255 as dim. It now also spots a bright window behind you and gives a backlight tip [10], [24].</div>
+<div class="card"><h4>2. Calibrate where you sit</h4>Quick skips distances, angles and mix-up drills. Run alone on Chapter 3 if you lean back [3].</div>
+<div class="card"><h4>3. End with the blind test</h4>It never learns. In the same run, it applies what the other chapters collected first, so it grades the reader as it is now [5], [24].</div>
 <div class="card"><h4>4. Correct it out loud</h4>"No, it was four" and "no, I'm not sad" teach at a weight of 1.2, higher than calibration's 1.0 [11].</div>
 <div class="card"><h4>5. One setup per light</h4>Bright, normal and dim each keep their own learned data. Calibrate in each light you really use [10].</div>
-<div class="card"><h4>6. Redo, don't Back</h4>Redo throws a bad take away. Back keeps it, and Omnex learns both takes [6].</div>
+<div class="card"><h4>6. Throw bad takes away</h4>Redo or Back drops a bad take. Unclear pictures are also held back on their own [6], [24].</div>
 </div>
 </section>

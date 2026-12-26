@@ -25,12 +25,16 @@
 <h3>The vision models</h3>
 <table class="sm">
 <thead><tr><th style="width:30%">Model</th><th class="num" style="width:11%">Size</th><th>Used for</th></tr></thead>
-<tr><td>Face detector (BlazeFace short range)</td><td class="num">0.23 MB</td><td>Sees that a person is there, where to look, head tilt. It finds a face box and six points (eyes, nose, mouth, ears). No face recognition.</td></tr>
+<tr><td>Face detector (BlazeFace short range)</td><td class="num">0.23 MB</td><td>Sees that a person is there, where to look, head tilt. It finds a face box and six points (eyes, nose, mouth, ears). It also picks the main user when more than one person is in view. "No face recognition unless you set it up."</td></tr>
 <tr><td>Hand landmarker</td><td class="num">7.8 MB</td><td>Gestures and noticing something held up.</td></tr>
 <tr><td>Face landmarker (expressions)</td><td class="num">3.8 MB</td><td>Every expression, blinks and winks, face shortcuts, up to two faces. It downloads only when Expressions are on.</td></tr>
 <tr><td>Hand-sign model (gesture recognizer, new)</td><td class="num">8.4 MB</td><td>Joins the vote for signs in hand games (Section 11). 8,373,440 bytes. A Tracking setting, on by default.</td></tr>
-<tr><td>Pose landmarker lite (new)</td><td class="num">5.8 MB</td><td>Body moves, slouching, the pose uses and pose games. 5,777,746 bytes. It runs only when needed by default.</td></tr>
+<tr><td>Pose landmarker lite</td><td class="num">5.8 MB</td><td>Body moves, slouching, the pose uses and pose games. 5,777,746 bytes. It runs only when needed by default.</td></tr>
+<tr><td>Pose landmarker full (new, optional)</td><td class="num">9.4 MB</td><td>Only if you pick the Full body model: more accurate body moves than Lite, a little slower. Needs 4+ processor cores.</td></tr>
+<tr><td>Pose landmarker heavy (new, optional)</td><td class="num">30.7 MB</td><td>Only if you pick the Heavy body model: the most accurate body moves, for a fast PC (8+ cores, else Full).</td></tr>
+<tr><td>Face matcher (image embedder, new, optional)</td><td class="num">10.9 MB</td><td>Only if you set up face recognition: compares a face with the pictures you set up, on this PC (Section 14).</td></tr>
 </table>
+<p class="small">The three optional models don't count toward "Get the vision models" or PC setup. Each downloads the first time you pick it, checked the same way.</p>
 <ul class="tight">
 <li>They download once, the first time they are needed or when you press <b>Get the vision models</b>. The <b>Downloads bar</b> shows each one.</li>
 <li>Omnex downloads them only from Google MediaPipe's official model site, also after redirects. It checks each file's exact size and SHA-256 fingerprint. A file that doesn't match is deleted.</li>
@@ -71,7 +75,7 @@
 <ul class="tight">
 <li><b>A red light every time.</b> The Camera page tag, the Companion page panel and the desktop companion's pill all show when the camera is on, for any feature.</li>
 <li><b>One button stops it all.</b> Force camera off stops the camera, tracking, recording and calls, and keeps them off across restarts.</li>
-<li><b>No face recognition.</b> Only "a person is there", a face box and six points.</li>
+<li><b>No face recognition unless you set it up.</b> Otherwise only "a person is there", a face box and six points. If you set it up, only numbers that describe your face pictures are kept, on this PC, never synced or sent, and <b>Delete all face data</b> removes them (Section 14).</li>
 <li><b>Watching starts off.</b> Sees you and Gestures are Off until you change them. Expressions and noticing held objects are off too.</li>
 <li><b>Local by default.</b> Every feature's "Pictures processed" setting starts as Local only.</li>
 </ul></div>

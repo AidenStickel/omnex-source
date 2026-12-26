@@ -1,4 +1,4 @@
-<section>
+<section class="flow">
 <h2 id="results">5. Read the results</h2>
 
 <h3>The summary after Stop or finish</h3>
@@ -7,21 +7,23 @@
 <thead><tr><th style="width:21%">Line</th><th style="width:40%">What the numbers mean</th><th>What to do</th></tr></thead>
 <tr><td><b>Hand signs</b> <i>a</i> % &rarr; <i>b</i> %</td><td><i>a</i>: how the reader did on your new takes before learning them. <i>b</i>: the held-out score of what runs now. "kept after a held-out test" = the new networks won; "the new version didn't beat it, so the old one stays" = they lost [5].</td><td>If <i>a</i> is already 95 %+, signs are fine. If "the old one stays" repeats, the hold-out part is small: add takes in Chapters 2 and 3.</td></tr>
 <tr><td><b>Finger counts</b></td><td>The same for counts 0&ndash;5. Two-hand takes count as right when both hands add up to the number [5].</td><td>Low: Chapter 5, then the four / open hand drill.</td></tr>
-<tr><td><b>Waves and swipes seen</b></td><td>The share of wave and swipe steps where the live detector fired. Nothing is learned from them [5].</td><td>Under 100 %: Section 6, "Swipes missed".</td></tr>
+<tr><td><b>Swipes and waves caught</b> <i>a</i> % &rarr; <i>b</i> %</td><td>Your recorded swipes and waves replayed with the settings in use (<i>a</i>) and with the best learned ones (<i>b</i>). The note says what it learned ("swipe distance 80% of normal, swipes up to 0.6 s") or that the settings in use already read you best. Older runs without paths show <b>Waves and swipes seen</b> instead [5], [24].</td><td>Low <i>b</i>: Section 6, "Swipes missed". Camera &rarr; Gestures &rarr; Your swipes and waves shows the result.</td></tr>
+<tr><td><b>Held back</b> <i>n</i></td><td>Unclear calibration pictures not learned: nearer to another sign's examples, or from a hold that never passed [5], [24].</td><td>Many: check light and framing, then redo that chapter.</td></tr>
 <tr><td><b>Needs more work</b></td><td>Items flagged after 5 holds (signs, counts) or 3 tries (faces, drawings), and the blind test's misses with "read as" [5].</td><td>Run that chapter alone again, then the matching drill.</td></tr>
 <tr><td><b>Drawings</b></td><td>First tries recognized right before learning &rarr; held-out drawing score [5].</td><td>Low: Chapters 8&ndash;9 at Thorough in short rounds.</td></tr>
 <tr><td><b>Pen up / down</b></td><td>The share of pen takes the gate reads right, before and after the pen network [5].</td><td>Under 90 %: try <b>Air pen down: Pinch</b>, then redo Chapter 7 {INF}.</td></tr>
 <tr><td><b>Expressions read right</b></td><td>Your faces as yes / no checks (the asked face = yes; any other face that came on = no), before and after the new offsets [5].</td><td>Low: redo Chapter 1's relaxed face, then Chapter 10.</td></tr>
-<tr><td><b>Head moves caught</b></td><td>Your recorded head path replayed at 5 sensitivities (0, 25, 50, 75, 100 %); the best one is kept. A note says "face and head sensitivity set to <i>x</i> %" [5].</td><td>Check the expression Sensitivity afterward (Section 9, item 6).</td></tr>
+<tr><td><b>Head moves caught</b></td><td>Your recorded head path replayed at 5 sensitivities (0, 25, 50, 75, 100 %); the best one is kept. A note says "head-move sensitivity set to <i>x</i>%". Expressions keep their own sensitivity [5], [24].</td><td>Low: do each move a few times, clearly, within 8 s.</td></tr>
+<tr><td><b>Punch, dodge and freeze read</b> <i>a</i> % &rarr; <i>b</i> %</td><td>Your Chapter 11 game moves judged with the game's rules (<i>a</i>) and with your own thresholds (<i>b</i>). Boxing and freeze dance then use yours [5], [24].</td><td>Low: step back so your whole upper body shows; try Body model Full.</td></tr>
 <tr><td><b>Body moves seen</b></td><td>Asked moves that fired, plus "<i>n</i> false alarms corrected" for moves that fired while you did something else [5].</td><td>Low: step back so your shoulders show; more light.</td></tr>
 <tr><td><b>Setup score</b></td><td>The scene check's 0&ndash;100 score with its tip [5].</td><td>Under 70: Section 3.</td></tr>
-<tr><td><b>Game check read right</b></td><td>Rock paper scissors and Simon rounds read right in the blind test chapter [5].</td><td>Low with a high blind test: hold the throw longer.</td></tr>
+<tr><td><b>Game check read right</b></td><td>Rock paper scissors and Simon rounds read right in the blind test chapter. These rounds are never learned now [5], [24].</td><td>Low with a high blind test: hold the throw longer.</td></tr>
 <tr><td><b>Blind test</b> <i>x</i> %, "<i>n</i> of <i>m</i> right"</td><td>True accuracy on random items it never learned in that step [5].</td><td>Under 90 %: fix the "read as" pairs it lists.</td></tr>
 </table>
 
 <h3>The blind test score, read correctly</h3>
 <ul class="tight">
-<li><b>Run it alone, after a learning run.</b> Inside the same run it grades the reader from before the run [5], [6]. {NEW}</li>
+<li><b>It grades the reader you have now.</b> In a run with other chapters, their takes apply first and one summary covers the run. Its own rounds are never learned [5], [24].</li>
 <li><b>It is small.</b> Quick asks 6 items; Normal adds 8 with faces. One miss in 6 is 83 %. Judge it over several days. Its items change daily, seeded by the date [4]. {INF}</li>
 <li><b>Faces count</b> only when the face passes your live bar, so the score also reflects the expression Sensitivity [4].</li>
 <li><b>Misses tell you what to drill.</b> "palm (read as three)" means the open hand is close to three for you: run the peace / three and four / open hand drills.</li>
@@ -35,7 +37,7 @@
 <thead><tr><th style="width:22%">Field</th><th style="width:40%">Meaning</th><th>Healthy value and action {INF}</th></tr></thead>
 <tr><td><b>Checks a second</b></td><td>Frames checked a second now, or "idle" [13].</td><td>About 10 with gestures on; 15&ndash;30 in hand games. Below 8 in a game: close heavy apps.</td></tr>
 <tr><td><b>Reading confidence</b></td><td>"How sure the hand reader is, on average." [13]</td><td>Rising over a week means learning works. Falling after a room change: calibrate there.</td></tr>
-<tr><td><b>Examples learned</b></td><td>Per part: signs, counts, drawings, expressions, poses [13].</td><td>Signs and counts top out at 40 per label (Section 9, item 1).</td></tr>
+<tr><td><b>Examples learned</b></td><td>Per part: signs, counts, drawings, expressions, poses [13].</td><td>Signs and counts keep up to 80 calibration takes plus 40 everyday examples per label (Section 9, item 1).</td></tr>
 <tr><td><b>AI helper frames</b></td><td>Hard-case pictures waiting for the teacher, and kept ones [13].</td><td>Many waiting: no local vision model is running.</td></tr>
 <tr><td><b>Last retune</b></td><td>When the last pass ran, and new examples since [13].</td><td>Many new examples: press <b>Retune now</b>.</td></tr>
 <tr><td><b>Accuracy trend</b></td><td>Signs, counts and drawings at each retune. "Accuracy is each of your own examples checked against all the others." [13]</td><td>This is a self-consistency score. It is not a webcam test. Use the blind test for that.</td></tr>
@@ -55,9 +57,9 @@
 <h3>Drift: "Needs a refresh"</h3>
 <table class="sm">
 <thead><tr><th style="width:36%">Reason shown</th><th style="width:34%">Rule</th><th>Chapters it covers</th></tr></thead>
-<tr><td>"The setup changed since the last calibration."</td><td>The camera or the light class differs from the one stored at calibration [6].</td><td>Only <b>1. Setup and baseline</b> stores it. Chapter 3 asks but never gets one {NEW} [5].</td></tr>
-<tr><td>"Accuracy dropped: <i>x</i> % &rarr; <i>y</i> %."</td><td>Live accuracy over the last 7 days (10+ answers) is 10+ points under the calibrated value [6], [5].</td><td><b>2. Hand signs</b>, <b>5. Finger counts</b>, <b>12. Blind test</b> (from game answers).</td></tr>
-<tr><td>"Omnex had a big update since&hellip;"</td><td>Minor version changed [6].</td><td>Not sent by the camera tool, so never shown for it {NEW} [5].</td></tr>
+<tr><td>"The setup changed since the last calibration."</td><td>The camera or the light class differs from the one stored at calibration [6].</td><td>Every chapter but the blind test now stores and watches it [5], [24].</td></tr>
+<tr><td>"Accuracy dropped: <i>x</i> % &rarr; <i>y</i> %."</td><td>Live accuracy over the last 7 days (10+ answers) is 10+ points under the calibrated value [6], [5].</td><td>Hands, distances, angles and drills (signs); counts; drills; drawings (from confirmed game drawings and corrections); digits and capitals; small letters; expressions (answers to "Were you smiling just now?"); the blind test (game checks). Not body [24].</td></tr>
+<tr><td>"Omnex had a big update since&hellip;"</td><td>Minor version changed [6].</td><td>Every chapter. The camera tool now sends the app version [5], [24].</td></tr>
 </table>
-<p class="small">Drift lists the chapter under <b>Recalibrate this</b> in the Calibration and setups panel. A notification comes only with "When it would help", at most once a week [5], [6]. Drawing, face, body and angle chapters never show drift (Section 9, item 7).</p>
+<p class="small">Drift lists the chapter under <b>Recalibrate this</b> in the Calibration and setups panel. A notification comes only with "When it would help", at most once a week [5], [6]. Body has no fair live measure, so Chapter 11 shows drift only for a setup change or a big update (Section 9, item 7).</p>
 </section>

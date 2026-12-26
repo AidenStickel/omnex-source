@@ -1,37 +1,40 @@
 <section class="first">
-<div class="hero"><h1>Omnex Camera Guide</h1><div class="meta">Everything you can do with the webcam, and how it works &middot; read from the code on branch <i>overhaul</i> (4d7a64a) &middot; December 26, 2026</div></div>
+<div class="hero"><h1>Omnex Camera Guide</h1><div class="meta">Everything you can do with the webcam, and how it works &middot; read from the code on branch <i>overhaul</i> (374f832) &middot; December 26, 2026, afternoon</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one guide to every camera feature, voice command, gesture and setting.<br>
-<b>EX:</b> The camera system is built and can be tested now. It lives on a new <b>Camera</b> page with six tabs: Show &amp; ask, Scan, Record, Call, Face &amp; moves and Settings. CRT Bot can see that you are there, greet you, mirror you and react to eight hand gestures. He also reads every expression, hand signs on two hands, body poses and head moves, and plays eight camera games. Everything runs on this PC by default, and the watching features start switched off. New: <b>Force camera off</b> stops everything and keeps the camera off, even after a restart. Section 10 covers the expressions, signs, poses, games (with the camera in the newer dance, boxing, board and sprint games), his moods reacting to your face, and the five gap fixes; Section 11 covers the smarter tracking and the auto-improver; Section 12 covers self-improving tracking, Calibrate camera and Teach a new gesture; Section 13 lists the known limits.</div>
+<b>EX:</b> The Camera page now has six clearer tabs: Live, Gestures, Face &amp; body, Games, Scan &amp; record and Settings, and Settings has seven sub-tabs. The new <b>Gestures</b> tab lists all 31 built-in gestures plus your taught ones. You can turn each on or off, change what it does, set its sensitivity, delete it, search the list and test it with Try it. New today: a <b>hands-free mouse</b> (finger or head, Section 13), <b>more than one person</b> handling with opt-in local face recognition (Section 14), the <b>phone as the PC's camera</b> (Section 15), and the calibration fixes (13 of 15 limits fixed, 2 partly; Section 12). Face recognition stays off unless you set it up. Everything runs on this PC by default, and the watching features start switched off. None of the new parts was tested on real hardware.</div>
 
 <div class="kpis">
-<div class="kpi"><b>6</b><span>Camera page tabs: Show &amp; ask, Scan, Record, Call, Face &amp; moves, Settings</span></div>
-<div class="kpi"><b>26</b><span>Voice command groups (12 camera, 14 games), with no AI tokens to understand them</span></div>
-<div class="kpi"><b>8</b><span>Gestures: wave, thumbs up and down, open palm, point and swipe both ways</span></div>
-<div class="kpi"><b>8</b><span>Camera games, and 33 new CRT Bot animations the camera plays</span></div>
+<div class="kpi"><b>6</b><span>Camera page tabs: Live, Gestures, Face &amp; body, Games, Scan &amp; record, Settings</span></div>
+<div class="kpi"><b>53</b><span>Voice phrase groups (24 camera, 29 games), with no AI tokens to understand them</span></div>
+<div class="kpi"><b>31</b><span>Built-in gestures on the Gestures tab: 8 hand gestures, 18 signs and moves, 5 finger counts</span></div>
+<div class="kpi"><b>2</b><span>Hands-free mouse modes: finger mouse and head mouse</span></div>
 </div>
 
-<p class="small">Labels used in this guide: {ON} = CRT Bot only reacts while the desktop companion is on. {DEF:Off} = the value a setting has before you change it. {INF} = a conclusion drawn from the code, not stated in it. Phrases in brackets are optional words; a slash separates choices. This guide was written from the code. Nothing in it was tested on the desktop with a real webcam.</p>
+<p class="small">Labels used in this guide: {ON} = CRT Bot only reacts while the desktop companion is on. {DEF:Off} = the value a setting has before you change it. {INF} = a conclusion drawn from the code, not stated in it. {NV} = built and tested in code only, not on real hardware. Phrases in brackets are optional words; a slash separates choices. This guide was written from the code. Nothing in it was tested on the desktop with a real webcam.</p>
 
 <h3>Contents</h3>
 <div class="toc toc2">
 <div><span class="t">1. Quick start</span><span class="dots"></span><span class="pg" data-pg="quick"></span></div>
 <div><span class="t">2. The Camera page, tab by tab</span><span class="dots"></span><span class="pg" data-pg="page"></span></div>
 <div><span class="t">3. Every voice command</span><span class="dots"></span><span class="pg" data-pg="voice"></span></div>
-<div><span class="t">4. Every gesture</span><span class="dots"></span><span class="pg" data-pg="gestures"></span></div>
+<div><span class="t">4. Every gesture and the gesture manager</span><span class="dots"></span><span class="pg" data-pg="gestures"></span></div>
 <div><span class="t">5. CRT Bot reactions</span><span class="dots"></span><span class="pg" data-pg="reacts"></span></div>
 <div><span class="t">6. How it works under the hood</span><span class="dots"></span><span class="pg" data-pg="how"></span></div>
 <div><span class="t">7. Settings reference</span><span class="dots"></span><span class="pg" data-pg="settings"></span></div>
 <div><span class="t">8. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble"></span></div>
 <div><span class="t">9. Not yet available</span><span class="dots"></span><span class="pg" data-pg="next"></span></div>
 <div><span class="t">10. Face, signs, poses and the camera games</span><span class="dots"></span><span class="pg" data-pg="coming"></span></div>
-<div class="sub"><span class="t">Expressions &middot; signs, poses &middot; 8 games &middot; camera in the 13 newer games &middot; moods &middot; gap fixes</span></div>
+<div class="sub"><span class="t">Expressions &middot; signs &middot; poses &middot; 8 games &middot; 13 newer games &middot; moods</span></div>
 <div><span class="t">11. Smarter tracking and the auto-improver</span><span class="dots"></span><span class="pg" data-pg="track"></span></div>
 <div class="sub"><span class="t">Try this first &middot; calibration &middot; doodle tools &middot; health &middot; accuracy</span></div>
 <div><span class="t">12. Self-improving tracking and Calibrate camera</span><span class="dots"></span><span class="pg" data-pg="calib"></span></div>
-<div class="sub"><span class="t">12 chapters &middot; Teach a new gesture &middot; your own network &middot; versions</span></div>
-<div><span class="t">13. Known limits and coming next</span><span class="dots"></span><span class="pg" data-pg="found"></span></div>
-<div><span class="t">14. Sources</span><span class="dots"></span><span class="pg" data-pg="sources"></span></div>
+<div class="sub"><span class="t">12 chapters &middot; Teach a new gesture &middot; the 15 limits fixed &middot; versions</span></div>
+<div><span class="t">13. The hands-free mouse</span><span class="dots"></span><span class="pg" data-pg="mouse"></span></div>
+<div><span class="t">14. More than one person in view</span><span class="dots"></span><span class="pg" data-pg="people"></span></div>
+<div><span class="t">15. The phone as the PC's camera</span><span class="dots"></span><span class="pg" data-pg="phone"></span></div>
+<div><span class="t">16. Known limits and coming next</span><span class="dots"></span><span class="pg" data-pg="found"></span></div>
+<div><span class="t">17. Sources</span><span class="dots"></span><span class="pg" data-pg="sources"></span></div>
 </div>
 
 <h3>What you can do, at a glance</h3>
@@ -40,10 +43,13 @@
 <div class="card"><h4>Scan</h4>Turn a held-up page into a straight A4 PDF. Send its text to Notes. Read QR codes and barcodes.</div>
 <div class="card"><h4>Record</h4>Record clips of the webcam, the screen or both, with captions. Take photos that CRT Bot can photo-bomb.</div>
 <div class="card"><h4>Be seen</h4>CRT Bot notices you sit down, says hi, looks at you, waves back and smiles back.</div>
-<div class="card"><h4>Use your hands</h4>Wave to wake it. Thumbs up for yes. Open palm to stop. Point or swipe to skip.</div>
+<div class="card"><h4>Use your hands</h4>Wave to wake it. Thumbs up for yes. Open palm to stop. Point or swipe to skip. Change any of it on the Gestures tab.</div>
 <div class="card"><h4>Call CRT Bot</h4>Have a full-screen call with CRT Bot. Studio view lets you use it in OBS.</div>
 <div class="card"><h4>Make faces</h4>Smile, laugh, wink or frown: he copies light expressions and answers strong ones like a friend.</div>
 <div class="card"><h4>Signs and poses</h4>Finger counts pick options, OK confirms (the peace-sign screenshot is off for now). Posture and stretch help when you want it.</div>
 <div class="card"><h4>Play</h4>Eight camera games, from rock paper scissors to air drawing, with scores and pixel trophies.</div>
+<div class="card"><h4>Move the mouse</h4>Point to move the cursor and pinch to click, or steer with your head and click with a long blink.</div>
+<div class="card"><h4>Share the room</h4>Only your hands count by default. Guest mode pauses gestures. Face recognition is opt-in and local.</div>
+<div class="card"><h4>Use your phone</h4>Make the phone the PC's camera over your private link, or play camera games on the phone.</div>
 </div>
 </section>

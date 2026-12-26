@@ -1,6 +1,6 @@
 <section class="flow">
-<h2 id="found">31. Found while reading the code</h2>
-<p>These came up while checking each command against the code (re-checked at 4d7a64a). None was tested on the desktop.</p>
+<h2 id="found">36. Found while reading the code</h2>
+<p>These came up while checking each command against the code (re-checked at 374f832). None was tested on the desktop.</p>
 <table class="sm">
 <thead><tr><th style="width:26%">Item</th><th style="width:44%">What the code does</th><th>Where</th></tr></thead>
 <tr><td>"I hate this song" saves 5 stars</td><td>The like and hate phrases carry no star count, so the rating falls back to 5 and it says "Saved: you like &hellip;".</td><td><code>companionCommands1b.ts</code> (rate) &rarr; <code>ops1bMore.ts</code> rate()</td></tr>
@@ -9,15 +9,17 @@
 <tr><td>"Sit on this window" target</td><td>It uses the first edge in the system's window list, not the window under the pointer.</td><td><code>runtime.ts</code> onTell("perch")</td></tr>
 <tr><td>Reaction pools</td><td>Event reactions (pet, done, failed, "stop that") still play the main move directly; only the brain's own idle picks pass through the pool swap. Part 1d plays several extras directly instead.</td><td><code>runtime.ts</code> react(); <code>pools.ts</code></td></tr>
 <tr><td>"Remind me at &hellip;" with a name first</td><td>These two phrases skip the name slot that every other phrase has.</td><td><code>companionCommands1b.ts</code> ("!" phrases)</td></tr>
-<tr><td>Animation count</td><td>The "Every animation&hellip;" list holds 225 entries: 26 main, 112 extras (ANIM_STATES) and 87 mood styles (29 emotions &times; idle, walk, talk).</td><td><code>state.ts</code> ALL_STATES, ANIM_STATES; <code>StagePreview.tsx</code></td></tr>
+<tr><td>Animation count</td><td>The "Every animation&hellip;" list holds 226 entries: 26 main, 113 extras (ANIM_STATES, now with climb) and 87 mood styles (29 emotions &times; idle, walk, talk).</td><td><code>state.ts</code> ALL_STATES, ANIM_STATES; <code>StagePreview.tsx</code></td></tr>
 <tr><td>14 everyday animations not reached</td><td>Of the 20 new everyday animations, six (water, bubblegum, meditate, paint, pizza, notes) are rare idles. The other fourteen are only in a "daily" pool that no code reads yet, so they show only in the preview list.</td><td><code>chars/crtAnims.ts</code> CRT_POOLS</td></tr>
-<tr><td>No voice phrase for the voice calibrator</td><td>"Calibrate voice &amp; commands" opens from its buttons only; "calibrate my camera / hand" starts Teach me your hand.</td><td><code>components/calibrate/CalibrateButton.tsx</code>; <code>cameraCommands.ts</code></td></tr>
+<tr><td>Voice calibrator phrase (fixed)</td><td>"Calibrate my voice" now opens the voice tool and "calibrate my camera" the camera tool; "teach me your hand" still starts Teach me your hand.</td><td><code>src/lib/voice/v3/calibrateActions.ts</code>; <code>cameraCommands.ts</code></td></tr>
+<tr><td>No "get down" phrase</td><td>The window code can make him climb down, but no phrase asks for it alone. "Stop" halts him and also brings him down from a window.</td><td><code>src/companion/desk.ts</code> ("getdown", "halt"); <code>perch.ts</code></td></tr>
+<tr><td>Camera page "Coming later" is out of date</td><td>Camera &rarr; Settings &rarr; Coming later still says the phone can't stream video, but the phone as the PC's camera is built (Camera source on the Live preview).</td><td><code>src/components/camera/SettingsParts.tsx</code> ComingLater</td></tr>
 </table>
 </section>
 
 <section class="flow">
-<h2 id="sources">32. Sources in the code</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 4d7a64a (December 26, 2026). No outside sources were used.</p>
+<h2 id="sources">37. Sources in the code</h2>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 374f832 (December 26, 2026). No outside sources were used.</p>
 <table class="sm">
 <thead><tr><th style="width:38%">File</th><th>What it holds</th></tr></thead>
 <tr><td><code>src/lib/voice/companionCommands.ts</code></td><td>Part 1 move phrases; installCompanion</td></tr>
@@ -35,10 +37,10 @@
 <tr><td><code>src/lib/companion/state.ts</code>, <code>pools.ts</code>, <code>brain.ts</code>, <code>chars/crt.ts</code>, <code>chars/crtAnims.ts</code></td><td>Animation states, priorities, CRT Bot's pools and the brain</td></tr>
 <tr><td><code>src/companion/runtime.ts</code>, <code>extras.ts</code>, <code>decide.ts</code>, <code>StatusCard.tsx</code>, <code>CompanionWindow.tsx</code></td><td>The desktop window: orders, mouse, physics, card, signs, ball games</td></tr>
 <tr><td><code>src/pages/CompanionPage.tsx</code>, <code>src/components/companion/*</code></td><td>The Companion page, live preview, settings panels, the Reset button</td></tr>
-<tr><td><code>src/components/companion/p2/HomeP2.tsx</code>, <code>P2Parts.tsx</code></td><td>The P2 layout: Live Stage, Right now, the 12 cards and the All settings drawer</td></tr>
+<tr><td><code>src/components/companion/p2/HomeP2.tsx</code>, <code>P2Parts.tsx</code></td><td>The P2 layout: Live Stage, Right now, the 20 cards and the All settings drawer</td></tr>
 <tr><td><code>src/lib/companion/lrc.ts</code>, <code>lyricsPlan.ts</code>, <code>opsLyrics.ts</code>, <code>src/companion/lyrics.ts</code>, <code>LyricsBox.tsx</code>, <code>src/components/companion/LyricsPanel.tsx</code>, <code>src-tauri/src/lyrics/*</code></td><td>Lyrics and captions: LRCLIB lookup, loopback captions through whisper, the bubble, settings and phrases</td></tr>
 <tr><td><code>src/lib/camera/reactPlan.ts</code>, <code>games/*</code>, <code>src/components/companion/GamesPanel.tsx</code>, <code>p2/P2Games.tsx</code>, <code>src/lib/voice/cameraCommands.ts</code>, <code>src/companion/lyricsSize.ts</code></td><td>Which camera moment plays each camera animation; the camera games, the Games card and their phrases; the lyrics box size</td></tr>
-<tr><td><code>src/lib/companion/tune.ts</code>, <code>tune/*.ts</code>, <code>tuneKit.ts</code>, <code>tuneLive.ts</code>, <code>tunePresets.ts</code>, <code>src/components/companion/tune/*</code></td><td>Tune everything: the 773 settings, presets, export and import, the panel</td></tr>
+<tr><td><code>src/lib/companion/tune.ts</code>, <code>tune/*.ts</code>, <code>tuneKit.ts</code>, <code>tuneLive.ts</code>, <code>tunePresets.ts</code>, <code>src/components/companion/tune/*</code></td><td>Tune everything: the 1036 settings (incl. <code>tune/desktop.ts</code>), presets, export and import, the panel</td></tr>
 <tr><td><code>docs/superpowers/specs/2026-12-26-camera.md</code> (Parts 4b and 5), <code>2026-12-26-calibration.md</code>, <code>2026-12-26-local-ai-skills.md</code></td><td>Self-improving tracking, the calibrators, new games and local AI skills (coming next)</td></tr>
 <tr><td><code>src/lib/companion/emotions.ts</code>, <code>mood.ts</code>, <code>moodTriggers.ts</code>, <code>moreAnims.ts</code>, <code>chars/emo*.ts</code>, <code>p2/P2Moods.tsx</code>, <code>src/lib/voice/companionCommandsMood.ts</code>, <code>docs/companion-gifs/crt-emotions/</code></td><td>Emotions, moods, triggers, the 20 everyday animations, the Moods card and phrases</td></tr>
 <tr><td><code>src/lib/camera/games/*</code> (gTrivia, gSong, gWord, gChain, gTwenty, gMemory, gBoard, gSprint, gSlide, gDance, gBox, adaptive, leaders), <code>src/lib/voice/gameCommands.ts</code>, <code>GamesMore.tsx</code></td><td>The 13 newer games, their phrases, settings and leaderboards</td></tr>
@@ -46,6 +48,10 @@
 <tr><td><code>src/lib/companion/talk.ts</code></td><td>How much it talks: the four levels</td></tr>
 <tr><td><code>src/companion/play.ts</code> (returnNow, reset), <code>src/lib/companion/roam.ts</code>, <code>common.ts</code>, <code>pools.ts</code></td><td>Ending a storm-off, Reset's forgiving, walking flat, no tilt, the 100 ms music moves</td></tr>
 <tr><td><code>src/components/ThemePicker.tsx</code>, <code>src/components/shell/*</code>, <code>src/lib/themes.ts</code></td><td>Linear Pro, Notion Workspace and the M2 / M3 menu</td></tr>
+<tr><td><code>src/lib/voice/companionCommandsScreen.ts</code>, <code>src/companion/perch.ts</code>, <code>aware.ts</code>, <code>desktopOps.ts</code>, <code>ScreenEye.tsx</code>, <code>src/lib/companion/perchMath.ts</code>, <code>screens.ts</code>, <code>appKinds.ts</code>, <code>appReact.ts</code>, <code>screenHelp.ts</code>, <code>p2/P2Desktop.tsx</code>, <code>src-tauri/src/companion/screen_look.rs</code></td><td>Desktop life, several screens, screen awareness and help on ask (Sections 28, 29)</td></tr>
+<tr><td><code>src/lib/voice/companionCommandsMem.ts</code>, <code>src/lib/companion/memory/*</code>, <code>lessons/*</code> (<code>guided.json</code>, <code>run.ts</code>, <code>wiki.ts</code>, <code>quiz.ts</code>), <code>p2/P2Memory.tsx</code>, <code>p2/P2Lessons.tsx</code></td><td>Memory of you and lessons (Sections 30, 31)</td></tr>
+<tr><td><code>src/lib/voice/companionCommandsPhone.ts</code>, <code>src/companion/phoneLink.ts</code>, <code>src/lib/companion/phoneKit.ts</code>, <code>p2/P2Phone.tsx</code>, <code>src-tauri/src/companion/phone.rs</code>, <code>src-tauri/src/link/phone_routes.rs</code>, <code>mobile/lib/companion/*</code></td><td>CRT Bot on the phone, pokes, alerts, hand-off, phone games (Section 32)</td></tr>
+<tr><td><code>docs/superpowers/specs/2026-12-26-camera-companion-next.md</code></td><td>The owner's 10 answers and the as-built notes for this afternoon's work</td></tr>
 <tr><td><code>src/lib/companion/settings.ts</code></td><td>Every companion setting and its default</td></tr>
 <tr><td><code>docs/superpowers/specs/2026-12-25-companion-design.md</code>, <code>2026-12-26-companion-voice-commands.md</code>, <code>2026-12-26-camera.md</code>; <code>docs/superpowers/plans/2026-12-26-companion-part1d-play.md</code></td><td>Intent and the parts not built yet</td></tr>
 <tr><td><code>docs/companion-gifs/crt/</code>, <code>crt-new/</code>, <code>crt-cam/</code></td><td>The GIFs the still frames come from</td></tr>

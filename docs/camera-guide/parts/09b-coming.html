@@ -1,10 +1,10 @@
 <section>
 <h2 id="coming">10. Face, signs, poses and the camera games</h2>
-<p>Camera Parts 2 and 3 are built and can be tested. CRT Bot now reads every expression on your list, hand signs on two hands, body poses and head moves, and plays eight camera games. Most settings are on the Camera page's new <b>Face &amp; moves</b> tab; the games and their settings are on the Companion page's <b>Games</b> card. The 33 new CRT Bot animations are now played by the camera.</p>
-<p class="small">Fine-tune any reaction, cooldown or line in the Companion page's <b>Tune everything</b> panel (Camera reactions group, 115 settings; Games group, 93). Two hands and two faces are tracked at once. Detection stays "a person is there"; there is still no face recognition. Nothing here was tested on the desktop with a real webcam (Section 13).</p>
+<p>Camera Parts 2 and 3 are built and can be tested. CRT Bot now reads every expression on your list, hand signs on two hands, body poses and head moves, and plays eight camera games. Most settings are on the Camera page's <b>Face &amp; body</b> tab (it was called Face &amp; moves); the games and their settings are on the Camera page's <b>Games</b> tab and the Companion page's <b>Games</b> card. The 33 new CRT Bot animations are now played by the camera.</p>
+<p class="small">Fine-tune any reaction, cooldown or line in the Companion page's <b>Tune everything</b> panel (Camera reactions group, 115 settings; Games group, 93). Two hands and two faces are tracked at once. Detection stays "a person is there" unless you set up face recognition (Section 14). Nothing here was tested on the desktop with a real webcam (Section 16).</p>
 
 <h3>Your face: every expression and his reaction</h3>
-<p>Turn it on with <b>Read my expressions (Face &amp; moves tab)</b>: Off / While I use it / Whenever Omnex runs. {DEF:Off} Light expressions are copied back (a mirror); strong ones get a friend-style answer. Reactions show on the desktop companion, the Companion page stage, the call and Studio view, recordings and photo-bombs.</p>
+<p>Turn it on with <b>Read my expressions (Face &amp; body tab)</b>: Off / While I use it / Whenever Omnex runs. {DEF:Off} Light expressions are copied back (a mirror); strong ones get a friend-style answer. Reactions show on the desktop companion, the Companion page stage, the call and Studio view, recordings and photo-bombs.</p>
 <div class="react">
 <div class="r"><img src="../companion-commands-guide/img/crt-cam-smileback.png" alt="smileback"><div><b>Smile (copied)</b>He beams back: "Nice smile!" {A:smileback}</div></div>
 <div class="r"><img src="../companion-commands-guide/img/crt-cam-laughback.png" alt="laughback"><div><b>Laugh (smile level 2, answered)</b>"Ha! What's so funny?" {A:laughback}</div></div>
@@ -23,7 +23,7 @@
 </div>
 <p class="small">Blink and wink counts are read too; the staring contest uses them. Each line shown is one of three he picks from.</p>
 
-<h3>Expression settings (Face &amp; moves tab)</h3>
+<h3>Expression settings (Face &amp; body tab)</h3>
 <table class="sm">
 <thead><tr><th style="width:24%">Setting</th><th style="width:20%">Default</th><th>Choices and what it does</th></tr></thead>
 <tr><td><b>Copy light expressions</b></td><td>On</td><td>Smile back, wink back, nod back. The same switch as Mirror me.</td></tr>
@@ -42,22 +42,15 @@
 <table class="sm">
 <thead><tr><th style="width:18%">Group</th><th style="width:50%">What it detects</th><th>Notes</th></tr></thead>
 <tr><td><b>Hand signs</b></td><td>Fist (rock), palm (paper), peace (scissors), OK, rock-on, point, pinch, three fingers, heart hands (two hands), thumbs up and down; finger counts 1&ndash;10 across two hands. Plus wave, open palm and swipes (Section 4).</td><td>Panel "Hand signs and moves": needs Gestures on.</td></tr>
-<tr><td><b>Body and pose</b></td><td>Lean in, lean back, stand up, walk away, come back, stretch, arms up, clap, dance or bob, slouching.</td><td>Pose landmarker lite, 5.8 MB.</td></tr>
+<tr><td><b>Body and pose</b></td><td>Lean in, lean back, stand up, walk away, come back, stretch, arms up, clap, dance or bob, slouching.</td><td>Pose landmarker: Lite (5.8 MB) by default; Full (9.4 MB) or Heavy (30.7 MB) with the new <b>Body model</b> setting.</td></tr>
 <tr><td><b>Head moves</b></td><td>Nod, shake, look left / right / up / down, head bob to music.</td><td>CRT Bot himself never leans sideways.</td></tr>
 </table>
 
-<h3>Sign and move commands</h3>
-<p><b>Sign and move commands</b> {DEF:A few}: Off / A few / Many + custom. Signs and moves wait 3 s between two commands.</p>
-<table class="sm">
-<thead><tr><th style="width:30%">Built-in (A few)</th><th>What it does</th></tr></thead>
-<tr><td>Finger count 1&ndash;5</td><td>Picks option 1&ndash;5 while a list or question waits.</td></tr>
-<tr><td>OK sign</td><td>Confirms (yes) while Omnex asks something.</td></tr>
-<tr><td>Peace</td><td>Nothing by default: the screenshot it used to take is turned off for now (you can map it under Many + custom).</td></tr>
-<tr><td>Custom (Many + custom)</td><td>Map any of 18 signs and moves to any command: OK, peace, rock-on, pinch, three fingers, heart hands, look left / right / up, arms up, clap, lean in / back, stand up, and the four air-drawn shapes.</td></tr>
-</table>
+<h3>Sign and move commands: now on the Gestures tab</h3>
+<p>The old <b>Sign and move commands</b> setting (Off / A few / Many + custom) is gone. Each sign, move and finger count is now its own row on Camera &rarr; <b>Gestures</b>, with on / off, an action (a built-in action or any voice command) and a sensitivity (Section 4). Your old choice and custom map carried over with no change in behavior. The defaults match the old "A few": finger counts 1&ndash;5 pick an option while a list or question waits, OK confirms (yes), and the peace sign does nothing (its screenshot is off for now). The 18 signs and moves you can give an action: OK, peace, rock-on, pinch, three fingers, heart hands, look left / right / up, arms up, clap, lean in / back, stand up, and the air-drawn check, X, circle and arrow. Signs and moves wait 3 s between two commands.</p>
 
 <h3>Pose uses</h3>
-<p>Panel "Body and pose" on the Face &amp; moves tab. Each one is off until you turn it on, and each needs <b>Sees you</b> set to <b>Whenever Omnex runs</b>.</p>
+<p>Panel "Body and pose" on the Face &amp; body tab. Each one is off until you turn it on, and each needs <b>Sees you</b> set to <b>Whenever Omnex runs</b>.</p>
 <div class="react">
 <div class="r"><img src="../companion-commands-guide/img/crt-cam-posturetip.png" alt="posturetip"><div><b>Posture reminders</b>When you slouch, he sits up straight and points at you. {A:posturetip}</div></div>
 <div class="r"><img src="../companion-commands-guide/img/crt-cam-stretchlead.png" alt="stretchlead"><div><b>Stretch breaks</b>A 1-minute guided stretch he checks. Every 30 min, 1 h (default), 1.5 h or 2 h. {A:stretchlead}</div></div>

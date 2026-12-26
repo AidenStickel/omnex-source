@@ -1,17 +1,20 @@
 <section>
-<h2 id="found">13. Known limits and coming next</h2>
+<h2 id="found">16. Known limits and coming next</h2>
 <table class="sm">
 <thead><tr><th style="width:26%">Limit</th><th>What it means</th></tr></thead>
 <tr><td><b>Tongue out is a guess</b></td><td>The face model has no tongue reading. It is guessed from an open jaw plus a rolled lower lip, so it can miss or fire on other faces.</td></tr>
-<tr><td><b>Thresholds not tuned on a real camera</b></td><td>Every expression, sign, pose and game threshold was set from the code and tests, not on a real webcam. Expect some misses and false triggers; the sensitivity sliders, Teach me your hand and the auto-improver help, and the Companion page's <b>Tune everything</b> panel has 115 <b>Camera reactions</b> and 50 <b>Camera tracking</b> settings. The accuracy numbers in Section 11 are from computer-generated tests.</td></tr>
+<tr><td><b>Thresholds not tuned on a real camera</b></td><td>Every expression, sign, pose and game threshold was set from the code and tests, not on a real webcam. Expect some misses and false triggers; the sensitivity sliders, Teach me your hand and the auto-improver help, and the Companion page's <b>Tune everything</b> panel has 115 <b>Camera reactions</b> and 57 <b>Camera tracking</b> settings. The accuracy numbers in Section 11 are from computer-generated tests.</td></tr>
+<tr><td><b>Not tried on real hardware</b> {NV}</td><td>The real cursor and the ring window of the hands-free mouse; pinch and blink thresholds with real hands; the face matcher's real accuracy (expected to be modest); multi-monitor reach with mixed-DPI screens; the phone camera on a real phone (rotation, encoder, frame rate over Tailscale and Wi-Fi); the calibration limits fixes with a real webcam.</td></tr>
+<tr><td><b>Face recognition is a convenience</b></td><td>It uses a general picture model, not a trained face-ID network. Someone who looks a lot like you may pass.</td></tr>
+<tr><td><b>Hands-free mouse on Windows only</b></td><td>macOS and Linux build but answer "isn't supported on this OS yet".</td></tr>
 <tr><td><b>Hands quick start covers 9 signs and 3 shapes</b></td><td>For counts 6&ndash;10, letters, expressions and poses, use Calibrate camera (Section 12).</td></tr>
-<tr><td><b>Air commands only in the game</b></td><td>Check, X, circle and arrow work only inside the air-drawing game's "Air commands" mode.</td></tr>
+<tr><td><b>Air commands only in the game</b></td><td>Check, X, circle and arrow work only inside the air-drawing game's "Air commands" mode, with its own fixed commands. Their rows on the Gestures tab change nothing today {INF}.</td></tr>
 <tr><td><b>Pose uses need background watching</b></td><td>Posture, stretch breaks, away/back and dance along need Sees you on Whenever Omnex runs.</td></tr>
 <tr><td><b>Camera games run locally</b></td><td>Camera games have no cloud choice.</td></tr>
 </table>
 
 <h3>Coming next</h3>
-<p>Nothing camera-related is waiting from the specs: Part 4b and the advanced calibrator are built (Section 12). The remaining gaps are listed there. Planned elsewhere: calls with your devices and people, Omnex as a camera in other apps, and the phone as a camera (Section 9).</p>
+<p>Everything in the camera specs is built: Part 6 (the new page and the gesture manager), the hands-free mouse, more than one person with opt-in face recognition, the phone as a camera, and the calibration limits fixes (13 fixed, 2 partly). Still planned: calls with your devices and with people, and Omnex as a camera in other apps (Section 9). Focus and wellbeing was skipped and is not decided.</p>
 
 <h3>Other notes from the code</h3>
 <p class="small">None was tested on the desktop.</p>
@@ -19,9 +22,11 @@
 <thead><tr><th style="width:24%">Item</th><th>What the code does</th></tr></thead>
 <tr><td>Gestures in a call</td><td>During a call, gestures and presence run even when both are set to Off, as long as Calls is not Off.</td></tr>
 <tr><td>Noticing a held object</td><td>It only works while Sees you is running (in the background or with Watch me), and Show-and-ask must not be Off.</td></tr>
-<tr><td>"Show me how this works"</td><td>It names the object, then sends a text request to voice control for a short explanation. That answer may come from a cloud AI, depending on voice control's own settings. {INF} Narrated lessons come with Companion Part 2.</td></tr>
+<tr><td>"Show me how this works"</td><td>It names the object, then makes a wiki lesson on this PC. Only when the wikis lack it does it send a text request to voice control, whose answer may come from a cloud AI, depending on voice control's own settings. {INF}</td></tr>
 <tr><td>Greeting timing</td><td>A "glance away" is anything under a minute: you count as gone after 20 s, and you must be gone 60 s for a new hello.</td></tr>
-<tr><td>Head tilt</td><td>The head-tilt mirror was removed. Mirror me now reads "wave back, smile back, wink back" on the Companion page and "Copy light expressions" on the Face &amp; moves tab; they are one switch.</td></tr>
+<tr><td>Head tilt</td><td>The head-tilt mirror was removed. Mirror me now reads "wave back, smile back, wink back" on the Companion page and "Copy light expressions" on the Face &amp; body tab; they are one switch.</td></tr>
+<tr><td>Settings &rarr; Coming later</td><td>Still says the phone can't stream video. The phone camera now works through Camera source (Section 15).</td></tr>
+<tr><td>Mouse auto-off range</td><td>The slider goes from 3 to 60 s; the stored setting accepts up to 120 s.</td></tr>
 <tr><td>Voice phrase names</td><td>The camera phrases still accept the removed names Vio, Axo, Axolotl and Holo in front. This is harmless.</td></tr>
 <tr><td>Force camera off and voice</td><td>"Turn on the camera" opens the Camera page but does not lift a force-off; only the page's <b>Turn camera on</b> does.</td></tr>
 <tr><td>Windows permission</td><td>The code adds no permission handling of its own. It relies on the web view's normal camera prompt, and shows the Windows Settings path if access is blocked.</td></tr>
@@ -29,12 +34,12 @@
 </section>
 
 <section class="flow">
-<h2 id="sources">14. Sources</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 4d7a64a (December 26, 2026). No outside sources were used.</p>
+<h2 id="sources">17. Sources</h2>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i>, first at commit 4d7a64a and re-checked at commit 374f832 (December 26, 2026). No outside sources were used.</p>
 <div class="refs">
 <p>[1] <code>docs/superpowers/specs/2026-12-26-camera.md</code>: the owner's 25 answers, Part 2 (expression reactions, the 5 gap fixes) and Part 3 (every expression and movement, camera games).</p>
 <p>[2] <code>docs/superpowers/plans/2026-12-26-camera.md</code> and <code>DEVELOPMENT_LOG.md</code>: the build plan, the deferred list and the build notes.</p>
-<p>[3] <code>src/pages/CameraPage.tsx</code> and <code>src/components/camera/*</code> (ReactPanel, SettingsPanel, AskPanel, ScanPanel, RecordPanel, CallView, GameWindow, PixelTrophy): the page, its six tabs and every control.</p>
+<p>[3] <code>src/pages/CameraPage.tsx</code> and <code>src/components/camera/*</code> (ReactPanel, SettingsPanel, AskPanel, ScanPanel, RecordPanel, CallView, GameWindow, PixelTrophy): the page, its tabs and every control.</p>
 <p>[4] <code>src/lib/camera/settings.ts</code> and <code>plus.ts</code>: every setting and its default.</p>
 <p>[5] <code>src/lib/camera/face.ts</code>, <code>headMoves.ts</code>, <code>signs.ts</code>, <code>pose.ts</code>, <code>reactPlan.ts</code>, <code>reactions.ts</code>, <code>moveCmds.ts</code>, <code>stretch.ts</code>: expressions, head moves, signs, poses, reactions and commands.</p>
 <p>[6] <code>src/lib/camera/games/*</code>, <code>src/components/companion/GamesPanel.tsx</code>, <code>p2/P2Games.tsx</code>, <code>src/lib/companion/interact.ts</code>: the eight games, scores, trophies, the Games card and ring.</p>
@@ -47,6 +52,9 @@
 <p>[13] <code>src/lib/camera/track/*</code> (euro, handTrack, handFeat, knn, vote, penGate, dollarQ, glyphs, learn, retune, profile, aiHelp, corrections, trackSettings), <code>games/gCalib.ts</code>, <code>gDoodle.ts</code>, <code>gDraw.ts</code>, <code>rps.ts</code> (ThrowReader), <code>src/components/camera/TrackingPanel.tsx</code>, <code>CameraPreview.tsx</code>, <code>src/lib/companion/tune/tracking.ts</code>; specs Part 4, Part 4b, Part 5 and <code>docs/superpowers/specs/2026-12-26-calibration.md</code>.</p>
 <p>[14] <code>src/lib/camera/games/gDance.ts</code>, <code>gBox.ts</code>, <code>gBoard.ts</code>, <code>gSprint.ts</code>, <code>gMemory.ts</code>, <code>scores.ts</code>; <code>src/lib/companion/moodTriggers.ts</code> (CAM_MOOD); <code>docs/superpowers/specs/2026-12-26-calibration.md</code> ("Advanced camera calibration").</p>
 <p>[15] <code>src/lib/camera/track/mlp.ts</code>, <code>picker.ts</code>, <code>improve.ts</code>, <code>active.ts</code>, <code>scene.ts</code>, <code>setups.ts</code>; <code>src/lib/camera/calib/*</code>; <code>src/components/calibrate/camera/*</code>; <code>src/components/camera/ImprovePanel.tsx</code>, <code>SetupsPanel.tsx</code>; <code>src/lib/companion/tune/tracking2.ts</code>.</p>
-<p>[16] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+<p>[16] <code>docs/superpowers/specs/2026-12-26-camera.md</code> Part 6; <code>src/lib/camera/pageTabs.ts</code>, <code>gestureCfg.ts</code>, <code>gestureList.ts</code>, <code>gestureRun.ts</code>, <code>moves.ts</code>; <code>src/components/camera/GesturesPanel.tsx</code>, <code>GestureRow.tsx</code>, <code>LearnedSwipes.tsx</code>, <code>SettingsPanel.tsx</code>, <code>SettingsParts.tsx</code>: the new page, the Settings sub-tabs and the gesture manager.</p>
+<p>[17] <code>docs/superpowers/specs/2026-12-26-camera-companion-next.md</code>; <code>src/lib/camera/mouse/*</code>, <code>src/lib/camera/people/*</code>, <code>src/lib/camera/phoneCam.ts</code>; <code>src/components/camera/MousePanel.tsx</code>, <code>MouseSettings.tsx</code>, <code>PeopleSettings.tsx</code>, <code>FaceSetup.tsx</code>, <code>PhoneSource.tsx</code>; <code>src-tauri/src/camera/mouse.rs</code>, <code>phone_cam.rs</code>, <code>models.rs</code>; <code>mobile/lib/companion/webcam_screen.dart</code>, <code>games_screen.dart</code>: the hands-free mouse, more than one person and the phone camera.</p>
+<p>[18] <code>docs/superpowers/specs/2026-12-26-calibration.md</code> ("Calibration limits fixes as built"); <code>src/lib/camera/track/diverse.ts</code>, <code>labelCheck.ts</code>, <code>bodyTune.ts</code>; <code>src/lib/camera/calib/gestureLearn.ts</code>, <code>bodyLearn.ts</code>; <code>src/lib/camera/games/gameLearn.ts</code>; <code>src/lib/companion/tune/tracking3.ts</code>: the calibration fixes.</p>
+<p>[19] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
 </div>
 </section>

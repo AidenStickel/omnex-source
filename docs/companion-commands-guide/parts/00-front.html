@@ -1,14 +1,14 @@
 <section class="first">
-<div class="hero"><h1>Omnex Companion Voice Commands</h1><div class="meta">Every command, what it does, what it plays and how to see each animation &middot; read from the code on branch <i>overhaul</i> (4d7a64a) &middot; December 26, 2026 &middot; built today and coming next</div></div>
+<div class="hero"><h1>Omnex Companion Voice Commands</h1><div class="meta">Every command, what it does, what it plays and how to see each animation &middot; read from the code on branch <i>overhaul</i> (374f832) &middot; December 26, 2026 &middot; built today and coming next</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one reference for every desktop-companion voice command and every companion animation.<br>
-<b>EX:</b> The companion is CRT Bot only. It understands 117 voice phrase groups in 20 command groups, and it now has its own chat page: type or say anything and it goes to the right AI (@claude, @chatgpt, @home, @code, @agent), runs saved /commands and remembers things. Part 1d also added rough-handling reactions, the toss game, cursor games, photo mode, toys, a right-click menu, file drop, screen travel, comments, and sound and hover reactions. New on December 26: a <b>&#8634; Reset</b> button, a <b>How much it talks</b> slider, a new Companion page layout, flat walking with no sideways lean, nonstop music dancing, lyrics and captions in his bubble, camera games and 13 more games, 29 emotions with a mood system, 225 animations in all, local AI skills by voice, the voice calibrator, Tune everything with 1004 live settings, and the full redesign (Sections 1, 20, 21, 23, 25&ndash;27). The Omnex Camera Guide covers self-improving tracking, Calibrate camera and Teach a new gesture. Section 30 lists what is still planned.</div>
+<b>EX:</b> The companion is CRT Bot only. It understands 148 voice phrase groups, and it has its own chat page that routes what you type to the right AI, runs saved /commands and remembers things. New on the afternoon of December 26: he climbs and rides your windows and roams all your screens (Section 28), reacts to the app in front and reads your screen with the local AI when you ask (Section 29), learns your routine and remembers moments (Section 30), teaches guided and wiki lessons with spoken quizzes (Section 31), and lives on your phone with a widget, pokes, alerts, hand-off and phone camera games (Section 32). Tune everything now has 1036 live settings. Earlier December 26 work is in Sections 1, 20, 21, 23 and 25&ndash;27. Section 35 lists what is still planned.</div>
 
 <div class="kpis">
-<div class="kpi"><b>117</b><span>Phrase groups (17 move, 56 everyday, 24 AI status, 20 play)</span></div>
-<div class="kpi"><b>20</b><span>Command groups, from Move &amp; place to Play</span></div>
+<div class="kpi"><b>148</b><span>Phrase groups: 17 move, 56 everyday, 24 AI status, 23 play, 3 mood, 13 screen, 10 memory and lessons, 2 phone</span></div>
+<div class="kpi"><b>5</b><span>New sections this afternoon: windows and screens, screen help, memory, lessons, phone</span></div>
 <div class="kpi"><b>1</b><span>Character: CRT Bot. Vio, Axolotl and Holo Cube are gone</span></div>
-<div class="kpi"><b>225</b><span>CRT Bot animations: 26 main, 112 extras, 87 mood styles; 29 emotions</span></div>
+<div class="kpi"><b>226</b><span>CRT Bot animations: 26 main, 113 extras (new: climb), 87 mood styles; 29 emotions</span></div>
 </div>
 
 <p class="small">Labels used in the tables: {A:happy} = the animation's state id (the name in the code and in the preview list); {ON} = the phrase only counts while the companion is on, and keeps its older Omnex meaning when it is off; {ASK} = it waits for your yes before acting; {NET} = it needs the internet; {NV} = read from the code but not tested on the desktop. Quoted lines in <i>italics</i> are what it says with the default confirm style. Phrases in brackets are optional words; a slash separates alternatives.</p>
@@ -40,16 +40,21 @@
 <div><span class="t">21. The companion chat page (prompt hub)</span><span class="dots"></span><span class="pg" data-pg="chatpage"></span></div>
 <div><span class="t">22. Other Omnex commands it reacts to</span><span class="dots"></span><span class="pg" data-pg="reacts"></span></div>
 <div><span class="t">23. Animations, emotions and the brain</span><span class="dots"></span><span class="pg" data-pg="anims"></span></div>
-<div class="sub"><span class="t">Main moves &middot; extras &middot; camera &middot; brain &middot; 29 emotions and moods &middot; 20 everyday</span></div>
+<div class="sub"><span class="t">Main moves &middot; extras &middot; camera &middot; brain &middot; emotions &middot; 20 everyday</span></div>
 <div><span class="t">24. How to see any animation</span><span class="dots"></span><span class="pg" data-pg="see"></span></div>
 <div><span class="t">25. The Companion page, Reset, talk slider</span><span class="dots"></span><span class="pg" data-pg="page"></span></div>
 <div><span class="t">26. Lyrics and captions in his bubble</span><span class="dots"></span><span class="pg" data-pg="lyrics"></span></div>
-<div><span class="t">27. Tune everything: 1004 live settings</span><span class="dots"></span><span class="pg" data-pg="tune"></span></div>
-<div><span class="t">28. Settings that change commands</span><span class="dots"></span><span class="pg" data-pg="settings"></span></div>
-<div><span class="t">29. Quick reference: 41 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat"></span></div>
-<div><span class="t">30. Coming next (planned)</span><span class="dots"></span><span class="pg" data-pg="next"></span></div>
-<div class="sub"><span class="t">Lessons &middot; screen help &middot; Improve &middot; camera calls</span></div>
-<div><span class="t">31. Found while reading the code</span><span class="dots"></span><span class="pg" data-pg="found"></span></div>
-<div><span class="t">32. Sources in the code</span><span class="dots"></span><span class="pg" data-pg="sources"></span></div>
+<div><span class="t">27. Tune everything: 1036 live settings</span><span class="dots"></span><span class="pg" data-pg="tune"></span></div>
+<div><span class="t">28. Desktop life: windows and screens</span><span class="dots"></span><span class="pg" data-pg="desktop"></span></div>
+<div><span class="t">29. Screen awareness and help on ask</span><span class="dots"></span><span class="pg" data-pg="screen"></span></div>
+<div><span class="t">30. Memory of you: routines and moments</span><span class="dots"></span><span class="pg" data-pg="memory"></span></div>
+<div><span class="t">31. Lessons: guided help and wiki lessons</span><span class="dots"></span><span class="pg" data-pg="lessons"></span></div>
+<div><span class="t">32. CRT Bot on your phone</span><span class="dots"></span><span class="pg" data-pg="phone"></span></div>
+<div><span class="t">33. Settings that change commands</span><span class="dots"></span><span class="pg" data-pg="settings"></span></div>
+<div><span class="t">34. Quick reference: 57 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat"></span></div>
+<div><span class="t">35. Coming next (planned)</span><span class="dots"></span><span class="pg" data-pg="next"></span></div>
+<div class="sub"><span class="t">The owner's 10 answers &middot; lessons &middot; coding &middot; Improve</span></div>
+<div><span class="t">36. Found while reading the code</span><span class="dots"></span><span class="pg" data-pg="found"></span></div>
+<div><span class="t">37. Sources in the code</span><span class="dots"></span><span class="pg" data-pg="sources"></span></div>
 </div>
 </section>

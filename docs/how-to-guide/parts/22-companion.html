@@ -114,11 +114,12 @@
 
 <section class="flow">
 <h3 id="c11">4.11 The Companion page (P2) and its cards</h3>
-<p>The Home tab uses the P2 layout: the Live Stage and the <b>Right now</b> card side by side, then 16 even settings cards. <b>All settings &rsaquo;</b> on a card opens its full panel in a drawer [1], [17].</p>
+<p>The Home tab uses the P2 layout: the Live Stage and the <b>Right now</b> card side by side, then 20 even settings cards. <b>All settings &rsaquo;</b> on a card opens its full panel in a drawer [1], [17].</p>
 <table class="sm"><colgroup><col style="width:22%"><col style="width:78%"></colgroup>
 <thead><tr><th>Card</th><th>On the card</th></tr></thead><tbody>
 <tr><td>Character</td><td>CRT Bot and Personality (Friendly buddy, Calm assistant, Playful, Custom).</td></tr>
-<tr><td>Where and when</td><td>Where it lives; when it shows; several screens.</td></tr>
+<tr><td>Where and when</td><td>Where it lives; when it shows.</td></tr>
+<tr><td>Desktop and screen</td><td>Climb on windows, Screens, Screen awareness; your apps and never-react list (T23).</td></tr>
 <tr><td>Calling it</td><td>Wake word, push-to-talk key, click on it; Always listen; Calibrate voice &amp; commands (T13).</td></tr>
 <tr><td>Speech bubble</td><td>Show what I said, its answer, thinking dots; Hide after.</td></tr>
 <tr><td>Voice and brain</td><td>How much it talks, Voice, Speak as it writes, Brain (Auto, Faster, Smarter).</td></tr>
@@ -131,21 +132,24 @@
 <tr><td>Answers and names</td><td>Answers (Short, Normal, Long), Its name, It calls you.</td></tr>
 <tr><td>Modes and updates</td><td>Confirms with, After an update, Mode (with End).</td></tr>
 <tr><td>Games</td><td>Today's challenge; Rock paper scissors, Simon says, Staring contest; More games&hellip; for all 22 games (T17).</td></tr>
+<tr><td>Lessons</td><td>The first three guided lessons, a <b>Teach me about&hellip;</b> box, what's done and due (T25).</td></tr>
+<tr><td>Memory of you</td><td>A 24-hour routine chart, moment count, Learn my routine, Brings up memories (T24).</td></tr>
+<tr><td>Phone</td><td>Goes to my phone, Pokes from the phone, Alerts on the phone; where he is and the last poke (T26).</td></tr>
 <tr><td>Lyrics and captions</td><td>When, Display, Sing along, Text size (Section 5).</td></tr>
 <tr><td>Tune everything</td><td>Changed count, Lyrics timing, Chill / Hyper / Quiet work, Tune everything (Section 7).</td></tr>
 </tbody></table>
 <ol class="steps">
 <li>Open Companion &rarr; Home. Press <b>All settings &rsaquo;</b> on the Play card. The full Play panel opens in a drawer.</li>
-<li>Close it with &#10005;. Tabs at the top: Home, Lessons, Knowledge, Skills, Memory (placeholders for later parts) and Chat.</li>
+<li>Close it with &#10005;. Tabs at the top: Home, Lessons, Knowledge, Skills, Memory and Chat. Lessons and Memory now hold the full lesson list and your memory (T24, T25); Knowledge and Skills are still placeholders.</li>
 <li>Press <b>Show status</b> on Right now to pop the status card next to CRT Bot.</li>
 </ol>
-<figure class="half"><img class="shotimg" src="../redesign-concepts/shots/p2-linear.png" alt="P2 Companion page concept"><figcaption>P2 "Stage hero + cards" in Linear Pro. Design mockup with sample data from docs/Omnex_Redesign_Menus_and_Companion.pdf; the built page follows it, with 15 cards and the M2 menu [14].</figcaption></figure>
+<figure class="half"><img class="shotimg" src="../redesign-concepts/shots/p2-linear.png" alt="P2 Companion page concept"><figcaption>P2 "Stage hero + cards" in Linear Pro. Design mockup with sample data from docs/Omnex_Redesign_Menus_and_Companion.pdf; the built page follows it, with the cards and the M2 menu [14].</figcaption></figure>
 
 <h3 id="c12">4.12 The Companion chat</h3>
 <p>The Chat tab is a prompt hub: type or say anything and it goes to the right AI or app. Tutorial T4 covers it step by step; Section 10 lists the routing words.</p>
 
 <h3 id="c13">4.13 Animations and how to see them</h3>
-<p>CRT Bot has 225 animations: 26 main moves, 112 extras (30 everyday, 33 camera, 29 emotion reactions, 20 more everyday) and 87 mood styles (an idle, walk and talk for each of 29 emotions; T16). The body never rotates or leans in any frame; a test checks it [1].</p>
+<p>CRT Bot has 226 animations: 26 main moves, 113 extras (30 everyday, 33 camera, 29 emotion reactions, 20 more everyday, and the new climb for windows) and 87 mood styles (an idle, walk and talk for each of 29 emotions; T16). The body never rotates or leans in any frame; a test checks it [1].</p>
 <div class="strip">
 <div class="t">{CRT:idle}<b>idle</b></div><div class="t">{CRT:listening}<b>listening</b></div><div class="t">{CRT:thinking}<b>thinking</b></div><div class="t">{CRT:talking}<b>talking</b></div><div class="t">{CRT:happy}<b>happy</b></div><div class="t">{CRT:sleeping}<b>sleeping</b></div><div class="t">{CRT:new-typing}<b>typing</b></div><div class="t">{CRT:new-coffee}<b>coffee</b></div><div class="t">{CRT:new-rocket}<b>rocket</b></div><div class="t">{CRT:cam-trophy}<b>trophy</b></div>
 </div>
@@ -155,4 +159,16 @@
 <li>Tick <b>Show why</b> and pick Auto: a line shows his moods and the reason for the current move.</li>
 <li>The GIFs are in <code>docs/companion-gifs/crt/</code>, <code>crt-new/</code> and <code>crt-cam/</code>.</li>
 </ol>
+
+<h3 id="c14">4.14 Desktop life and screen awareness</h3>
+<p>CRT Bot stands on the window you use and rides it when you drag it. He roams your screens and follows you to the one you use. He reacts to the app in front (a game, a code editor, a video) and reads your screen with the local vision model only when you ask. Tutorial T23 has the steps and every phrase {NV} [37].</p>
+
+<h3 id="c15">4.15 Memory of you</h3>
+<p>He learns your routine (start time, breaks, music by time of day, game days, focus hours) and remembers moments (records, streaks, songs you liked, what you told him). Everything is viewable and deletable, stays on this PC unless you sync it, and uses no AI. Tutorial T24 [38].</p>
+
+<h3 id="c16">4.16 Lessons</h3>
+<p>Seven guided lessons walk you through Omnex on screen: he points at the button and the camera can check you did the step. Wiki lessons teach any topic from your offline wikis, with a spoken quiz you answer by voice, thumbs or fingers, and spaced reviews (1, 3, 7, 14, 30, 60 days). Tutorial T25 {NV} [38].</p>
+
+<h3 id="c17">4.17 CRT Bot on the phone</h3>
+<p>The phone app shows CRT Bot live from your PC, with the same art and moods, a 3 &times; 1 home-screen widget, pokes, alerts and three camera games. He walks over to the phone when you pick it up after 2+ minutes away and comes back when you use the PC. The phone can also be the PC's camera. Tutorials T22 and T26. The phone app needs Android 9 or newer {NV} [36].</p>
 </section>

@@ -1,54 +1,86 @@
 <section>
 <h2 id="settings">7. Settings reference</h2>
-<p>All camera settings are on <b>Camera &rarr; Settings</b>, the <b>Face &amp; moves</b> tab (Section 10), the preview column and the Record tab; the game settings are on the Companion page's Games card. The Companion page's Camera panel repeats the most common ones. Changes take effect at once.</p>
+<p>Camera &rarr; <b>Settings</b> now has seven sub-tabs, one category at a time: <b>General</b>, <b>Tracking</b>, <b>Hands-free mouse</b>, <b>Privacy &amp; cloud</b>, <b>Storage &amp; models</b>, <b>Companion reactions</b> and <b>Coming later</b>. The last one you opened is remembered on this PC. Other settings live on the <b>Gestures</b> tab (Section 4), the <b>Face &amp; body</b> tab (Section 10), the preview column and Scan &amp; record &rarr; Record. The game settings are on the Games tab. The Companion page's Camera panel repeats the most common ones. Changes take effect at once.</p>
 
-<h3>When the camera may be on, and where pictures are processed</h3>
+<div class="shot"><div class="bar"><span class="p">General</span><span>Tracking</span><span>Hands-free mouse</span><span>Privacy &amp; cloud</span><span>Storage &amp; models</span><span>Companion reactions</span><span>Coming later</span></div></div>
+
+<h3>General &rarr; When the camera may be on</h3>
 <table class="sm">
-<thead><tr><th style="width:27%">Feature</th><th style="width:33%">Camera may be on: choices</th><th style="width:20%">Default</th><th>Pictures processed: default</th></tr></thead>
-<tr><td><b>Sees you (presence, mirroring)</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td><td>Local only</td></tr>
-<tr><td><b>Gestures</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td><td>Local only</td></tr>
-<tr><td><b>Expressions and face moves</b> (new row)</td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td><td>Local only</td></tr>
-<tr><td><b>Show-and-ask</b></td><td>Off / Only while I use it / Whenever Omnex runs (notices things you hold up)</td><td>Only while I use it</td><td>Local only</td></tr>
-<tr><td><b>Scanning</b></td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Local only</td></tr>
-<tr><td><b>Recording and photos</b></td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Local only</td></tr>
-<tr><td><b>Calls</b></td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Local only</td></tr>
-<tr><td><b>Camera games</b> (new row)</td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Always local</td></tr>
+<thead><tr><th style="width:30%">Feature</th><th style="width:40%">Camera may be on: choices</th><th>Default</th></tr></thead>
+<tr><td><b>Sees you (presence, mirroring)</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td></tr>
+<tr><td><b>Gestures</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td></tr>
+<tr><td><b>Expressions and face moves</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td></tr>
+<tr><td><b>Show-and-ask</b></td><td>Off / Only while I use it / Whenever Omnex runs (notices things you hold up)</td><td>Only while I use it</td></tr>
+<tr><td><b>Scanning</b></td><td>Off / Only while I use it</td><td>Only while I use it</td></tr>
+<tr><td><b>Recording and photos</b></td><td>Off / Only while I use it</td><td>Only while I use it</td></tr>
+<tr><td><b>Calls</b></td><td>Off / Only while I use it</td><td>Only while I use it</td></tr>
+<tr><td><b>Camera games</b></td><td>Off / Only while I use it</td><td>Only while I use it</td></tr>
 </table>
-<ul class="tight">
-<li><b>Only while I use it</b> means a button, the Camera page (Watch me for Sees you and Gestures) or a voice command. <b>Whenever Omnex runs</b> keeps watching while Omnex is minimized to the tray.</li>
-<li><b>Pictures processed</b> offers Local only, Local + cloud when I ask, and Cloud allowed, and every feature reads it (gap fix 1, Section 10). Sees you, Gestures and Expressions run on this PC and, with Cloud allowed only, send an unsure reading to the cloud at most every 30 s. Show-and-ask, Scan and Record ask the local model first; "when I ask" offers a cloud button and "Cloud allowed" falls back on its own. Any choice but Local only also adds <b>Copy for AI Chat</b> under Show-and-ask answers.</li>
-</ul>
+<p class="small"><b>Only while I use it</b> means a button, the Camera page (Watch me for Sees you and Gestures) or a voice command. <b>Whenever Omnex runs</b> keeps watching while Omnex is minimized to the tray; closing Omnex turns the camera off.</p>
 
-<h3>How the companion reacts</h3>
+<h3>General &rarr; Gestures and speed, Force camera off</h3>
 <table class="sm">
-<thead><tr><th style="width:32%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
-<tr><td><b>Greet me when I sit down</b></td><td>On</td><td>Wake, wave and hello when you arrive (Section 5).</td></tr>
-<tr><td><b>Mirror me</b> (wave back, smile back)</td><td>On</td><td>The playful copying on the desktop and in calls. It no longer tilts with your head.</td></tr>
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>Gesture sensitivity</b></td><td>0.3 ("Few false triggers")</td><td>A slider from 0 to 1. Below 0.4: "Few false triggers: clear, briefly held gestures". 0.4 to 0.7: "Balanced". Above 0.7: "Quick: reacts to short gestures". It sets the hold time (700 to 250 ms), the swipe length and the wave count. Each gesture can have its own sensitivity on the Gestures tab.</td></tr>
+<tr><td><b>When the graphics card is busy</b></td><td>Voice first, camera adapts</td><td>Or <b>Camera first</b> (Section 6). With Voice first, gestures now keep 5 checks a second while voice is busy (Section 12).</td></tr>
+<tr><td><b>Force camera off</b></td><td>&mdash;</td><td>A note that the header button stops the camera and all tracking and keeps it off, even after a restart, until <b>Turn camera on</b>.</td></tr>
+</table>
+
+<h3>Tracking</h3>
+<p>Five panels: <b>Tracking</b> (Tracking speed, Air pen down, Smoothing, Fast-move response, Fill short gaps, A drawing ends after, Sign decisions over, the hand-sign model, Live debug overlay), <b>Auto-improver</b>, <b>Tracking health</b>, <b>Self-improve</b> and <b>Calibration and setups</b>. Sections 11 and 12 cover them. The Omnex Tracking Accuracy Guide explains each one.</p>
+
+<h3>Hands-free mouse</h3>
+<p>Mode, Turn on and off with, Auto-off, Speed, Smoothing, Acceleration, Dead zone, Scroll speed, Head mouse clicks with, and Calibrate the corners. Section 13 lists each one with its default.</p>
+
+<h3>Privacy &amp; cloud</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>More than one person</b></td><td>Only me (main user lock)</td><td>Who can use gestures and mouse mode: Only me (main user lock), People I set up (face recognition), Guest mode, or Anyone. Also guest manners, and face recognition setup (Section 14).</td></tr>
+<tr><td><b>Where pictures are processed</b></td><td>Local only</td><td>Per feature: Local only, Local + cloud when I ask, or Cloud allowed. Camera games always run on this PC. Sees you, Gestures and Expressions run here and, with Cloud allowed only, send an unsure reading to the cloud at most every 30 s. Show-and-ask, Scanning and Recording ask the local model first: "when I ask" offers a cloud button, and "Cloud allowed" falls back on its own. Any choice but Local only also adds <b>Copy for AI Chat</b> under Show-and-ask answers.</td></tr>
 <tr><td><b>Cloud model for the camera</b></td><td>Empty</td><td>Shows when any feature allows the cloud. "provider::model"; empty = your default chat model (it must be a cloud model).</td></tr>
+</table>
+<p class="small">The panel ends with: "No face recognition unless you set it up under More than one person: otherwise only &lsquo;a person is there&rsquo;."</p>
+
+<h3>Storage &amp; models</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>Recordings and photos</b></td><td>Videos\Omnex</td><td><b>Change&hellip;</b> picks another folder. The <b>Videos\Omnex</b> link goes back to the default. Never synced; listed in the Library.</td></tr>
+<tr><td><b>Vision models</b></td><td>Not downloaded</td><td>Each model shows "Ready", its download size, or "Optional, <i>size</i> when picked". <b>Get the vision models</b> downloads the required ones (about 26 MB, once). Once they are ready, the button reads <b>Check the vision models</b>. The optional ones are the Full (9.4 MB) and Heavy (30.7 MB) body models and the face matcher (10.9 MB); each downloads only when you pick it.</td></tr>
+</table>
+
+<h3>Companion reactions</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>Greet me when I sit down</b></td><td>On</td><td>Wake, wave and hello when you arrive (Section 5). With face recognition on, only people it knows are greeted.</td></tr>
+<tr><td><b>Mirror me</b> (wave back, smile back)</td><td>On</td><td>The playful copying on the desktop and in calls.</td></tr>
 <tr><td><b>Notice when I hold something up</b></td><td>Off</td><td>Offers to look at what you hold (Section 4).</td></tr>
-<tr><td><b>Show-and-ask answers</b></td><td>Short + "Want details?"</td><td>Or <b>Full explanation</b>: what it is, what it is for, how it works and anything notable.</td></tr>
-<tr><td><b>Gesture sensitivity</b></td><td>0.3 ("Few false triggers")</td><td>A slider from 0 to 1. Below 0.4 reads "Few false triggers: clear, briefly held gestures". 0.4 to 0.7 is "Balanced". Above 0.7 is "Quick: reacts to short gestures". It sets the hold time (700 to 250 ms), the swipe length and the wave count.</td></tr>
-<tr><td><b>When the graphics card is busy</b></td><td>Voice first, camera adapts</td><td>Or <b>Camera first</b> (Section 6).</td></tr>
+<tr><td><b>Show-and-ask answers</b></td><td>Short + "Want details?"</td><td>Or <b>Full explanation</b>. Face reactions (speaking, how often, long moods) are on the Face &amp; body tab.</td></tr>
 </table>
 
-<h3>Folder and models</h3>
-<table class="sm">
-<thead><tr><th style="width:32%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
-<tr><td><b>Recordings and photos</b></td><td>Videos\Omnex</td><td><b>Change&hellip;</b> picks another folder. The <b>Videos\Omnex</b> link goes back to the default. This setting stays on this PC.</td></tr>
-<tr><td><b>Vision models</b></td><td>Not downloaded</td><td>Each model shows "Ready" or its download size. <b>Get the vision models</b> downloads them. Once all are ready, the button reads <b>Check the vision models</b>.</td></tr>
-</table>
+<h3>Coming later</h3>
+<p>Two notes: the phone as a camera, and Omnex as a camera in Discord or Zoom (Section 9). <b>Note:</b> the phone note is out of date. The phone camera now works through <b>Camera source</b> (Section 15).</p>
 
-<h3>Preview column and Record tab</h3>
+<h3>Preview column and Record</h3>
 <table class="sm">
-<thead><tr><th style="width:32%">Setting</th><th style="width:22%">Default</th><th>Where</th></tr></thead>
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>Where</th></tr></thead>
+<tr><td><b>Camera source</b></td><td>This PC's camera</td><td>Preview column. Stays on this PC (Section 15).</td></tr>
 <tr><td><b>Camera</b></td><td>The first webcam</td><td>Preview column. Stays on this PC.</td></tr>
 <tr><td><b>Size</b></td><td>1280 &times; 720</td><td>Preview column</td></tr>
 <tr><td><b>Frame rate</b></td><td>30 fps</td><td>Preview column</td></tr>
-<tr><td><b>Record the screen too</b></td><td>Off</td><td>Record tab</td></tr>
-<tr><td><b>Microphone</b></td><td>On</td><td>Record tab</td></tr>
-<tr><td><b>Live captions</b></td><td>.srt beside the clip</td><td>Record tab</td></tr>
-<tr><td><b>CRT Bot in the corner of clips</b></td><td>Off</td><td>Record tab</td></tr>
-<tr><td><b>CRT Bot photo-bombs photos</b></td><td>Off</td><td>Record tab</td></tr>
+<tr><td><b>Record the screen too</b></td><td>Off</td><td>Scan &amp; record &rarr; Record</td></tr>
+<tr><td><b>Microphone</b></td><td>On</td><td>Scan &amp; record &rarr; Record</td></tr>
+<tr><td><b>Live captions</b></td><td>.srt beside the clip</td><td>Scan &amp; record &rarr; Record</td></tr>
+<tr><td><b>CRT Bot in the corner of clips</b></td><td>Off</td><td>Scan &amp; record &rarr; Record</td></tr>
+<tr><td><b>CRT Bot photo-bombs photos</b></td><td>Off</td><td>Scan &amp; record &rarr; Record</td></tr>
+</table>
+
+<h3>New settings on other tabs</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:22%">Default</th><th>Where and what</th></tr></thead>
+<tr><td><b>Head-move sensitivity</b></td><td>Same as the expression sensitivity until set</td><td>Face &amp; body &rarr; Your expressions. Nod, shake and looks. Calibration Chapter 11 sets it.</td></tr>
+<tr><td><b>Body model</b></td><td>Lite (fastest)</td><td>Face &amp; body &rarr; Body and pose. Lite, Full or Heavy (most accurate). Full (9.4 MB) and Heavy (30.7 MB) download once and are checked. A slow PC steps down to Lite.</td></tr>
+<tr><td><b>Per-gesture on/off, action, sensitivity</b></td><td>On, Default, Default</td><td>Gestures tab (Section 4).</td></tr>
+<tr><td><b>Gestures while voice is busy</b></td><td>5 a second</td><td>Companion page &rarr; Tune everything &rarr; Camera tracking (1&ndash;10). Six more new tracking knobs sit there (Section 12).</td></tr>
 </table>
 
 <h3>Companion page &rarr; Home &rarr; Camera</h3>

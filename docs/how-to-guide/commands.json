@@ -356,6 +356,31 @@
   },
   {
    "group": "Companion",
+   "describe": "go over to my phone",
+   "example": "go to my phone",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (go|walk|move|hop) (over|across) to my phone",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] go to my phone",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] come with me (to my phone|on my phone)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (jump|switch) to my phone"
+   ],
+   "action": "companion",
+   "op": "phone"
+  },
+  {
+   "group": "Companion",
+   "describe": "come back from my phone",
+   "example": "come back from my phone",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] come back from (my|the) phone",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (leave|get off) my phone",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] come back to (my|the) (pc|computer|desktop)"
+   ],
+   "action": "companion",
+   "op": "phone"
+  },
+  {
+   "group": "Companion",
    "describe": "come here",
    "example": "come here",
    "phrases": [
@@ -1788,14 +1813,294 @@
    "op": "moodoff"
   },
   {
+   "group": "Companion",
+   "describe": "explain this error",
+   "example": "explain this error",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] explain (this|that|the) error [message]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what does (this|that|the) error mean",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (help me with|fix) (this|that) error",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] why (did|does) (this|that|it) (fail|crash|break)"
+   ],
+   "action": "companion",
+   "op": "screenhelp"
+  },
+  {
+   "group": "Companion",
+   "describe": "help me here",
+   "example": "help me here",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] help me (here|with this|with what im doing|on this screen)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] can you help me (here|with this)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what should i do (here|next)"
+   ],
+   "action": "companion",
+   "op": "screenhelp"
+  },
+  {
+   "group": "Companion",
+   "describe": "what am I looking at?",
+   "example": "what am i looking at",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what am i looking at",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] whats on my screen",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what is on my screen",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (look at|read) my screen",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is) (this|that) on my screen",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] explain (my|this) screen"
+   ],
+   "action": "companion",
+   "op": "screenhelp",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "what's this? (the screen, while the camera is off)",
+   "example": "whats this",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is) (this|that) [thing|here|window|app]"
+   ],
+   "action": "companion",
+   "op": "screenhelp"
+  },
+  {
+   "group": "Companion",
+   "describe": "follow me between screens",
+   "example": "follow me between screens",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] follow me (between|across|to) [my|the|other] (screens|monitors|screen|monitor)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] follow me from screen to screen"
+   ],
+   "action": "companion",
+   "op": "screens"
+  },
+  {
+   "group": "Companion",
+   "describe": "roam all screens",
+   "example": "roam all my screens",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (roam|wander|walk|use) [on|across] all [of] [my|the] (screens|monitors)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] go anywhere on my (screens|monitors)"
+   ],
+   "action": "companion",
+   "op": "screens"
+  },
+  {
+   "group": "Companion",
+   "describe": "stay on this screen",
+   "example": "stay on this screen",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] stay on (this|my|one) (screen|monitor)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (dont|do not) leave this (screen|monitor)"
+   ],
+   "action": "companion",
+   "op": "screens"
+  },
+  {
+   "group": "Companion",
+   "describe": "climb on any window",
+   "example": "climb on any window",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] climb on (any|every|all [my]) (window|windows)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] you can climb on any window"
+   ],
+   "action": "companion",
+   "op": "climbon"
+  },
+  {
+   "group": "Companion",
+   "describe": "climb only on my window",
+   "example": "only climb on my window",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] only climb on (my|the) (active|current) window",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] only climb on my window",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] climb on my (active|current) window [only]"
+   ],
+   "action": "companion",
+   "op": "climbon"
+  },
+  {
+   "group": "Companion",
+   "describe": "stop climbing on windows",
+   "example": "stop climbing on windows",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|no more) climbing [on] [my] windows",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (dont|do not) climb on [my] windows",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] stay off [my] windows"
+   ],
+   "action": "companion",
+   "op": "climbon"
+  },
+  {
+   "group": "Companion",
+   "describe": "stop watching my screen",
+   "example": "stop watching my screen",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|dont|do not) (watch|watching|look at|looking at) my screen",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|dont|do not) (react|reacting) to my (apps|programs|screen)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] screen awareness off"
+   ],
+   "action": "companion",
+   "op": "aware"
+  },
+  {
+   "group": "Companion",
+   "describe": "only react to my apps",
+   "example": "only react to my apps",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] only react to my (apps|programs)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (dont|do not) read my screen"
+   ],
+   "action": "companion",
+   "op": "aware"
+  },
+  {
+   "group": "Companion",
+   "describe": "watch my screen",
+   "example": "you can watch my screen",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [you can] (watch|look at) my screen",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] react to my (apps|programs)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] screen awareness on"
+   ],
+   "action": "companion",
+   "op": "aware"
+  },
+  {
+   "group": "Companion",
+   "describe": "what's my usual …",
+   "example": "whats my usual start time",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is) my usual {what}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] when do i usually {what}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what do i usually {what}"
+   ],
+   "action": "companion",
+   "op": "memusual"
+  },
+  {
+   "group": "Companion",
+   "describe": "stop learning my routine",
+   "example": "stop learning my routine",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|pause|quit) (learning|tracking|watching) my (routine|habits|schedule|day)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (dont|do not) learn my (routine|habits|schedule)"
+   ],
+   "action": "companion",
+   "op": "memlearn"
+  },
+  {
+   "group": "Companion",
+   "describe": "learn my routine again",
+   "example": "start learning my routine again",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (start|resume|keep) (learning|tracking) my (routine|habits|schedule) [again]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] learn my (routine|habits|schedule) [again]"
+   ],
+   "action": "companion",
+   "op": "memlearn"
+  },
+  {
+   "group": "Companion",
+   "describe": "forget everything",
+   "example": "forget everything about me",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] forget everything [you know] [about me]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] forget all about me",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (delete|erase|wipe|clear) (your|all your|all of your) memory [of me|about me]"
+   ],
+   "action": "companion",
+   "op": "memwipe"
+  },
+  {
+   "group": "Companion",
+   "describe": "show me how to …",
+   "example": "show me how to calibrate the camera",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] show me how to {task}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (walk|take) me through {task}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] teach me how to {task}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] give me a tour of {task}"
+   ],
+   "action": "companion",
+   "op": "lessonshow"
+  },
+  {
+   "group": "Companion",
+   "describe": "teach me about …",
+   "example": "teach me about volcanoes",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] teach me about {topic}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (give me|do) a lesson (on|about) {topic}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (a|start a) lesson (on|about) {topic}"
+   ],
+   "action": "companion",
+   "op": "lessonteach"
+  },
+  {
+   "group": "Companion",
+   "describe": "quiz me again later",
+   "example": "quiz me again on volcanoes in 3 days",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] quiz me [again] (on|about) {topic} in {n} days"
+   ],
+   "action": "companion",
+   "op": "lessonagain"
+  },
+  {
+   "group": "Companion",
+   "describe": "quiz me again",
+   "example": "quiz me again on volcanoes",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] quiz me again",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] quiz me again (on|about) {topic}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (review|revise) {topic} with me",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (test|quiz) me on what (i|we) learned"
+   ],
+   "action": "companion",
+   "op": "lessonquiz"
+  },
+  {
+   "group": "Companion",
+   "describe": "what lessons there are",
+   "example": "what lessons are there",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what lessons (are there|do you have|can you do)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (list|show me) [the|your|my] lessons",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what can you teach me"
+   ],
+   "action": "companion",
+   "op": "lessonlist"
+  },
+  {
+   "group": "Companion",
+   "describe": "stop the lesson",
+   "example": "stop the lesson",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|end|quit|cancel) [the|this] lesson"
+   ],
+   "action": "companion",
+   "op": "lessonstop"
+  },
+  {
    "group": "Camera",
    "describe": "what is this?",
    "example": "what is this",
    "phrases": [
-    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (whats|what is) (this|that) [thing|object|here]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (whats|what is) (this|that) [thing|object|here]"
+   ],
+   "action": "companion",
+   "op": "screenhelp"
+  },
+  {
+   "group": "Camera",
+   "describe": "what am I holding?",
+   "example": "what am i holding",
+   "phrases": [
     "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] what am i holding [up]",
     "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] what (do you see|is in my hand)",
-    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] can you see (this|what this is)"
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] can you see (this|what this is)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (whats|what is) (this|that) (im holding|in my hand)"
    ],
    "action": "camera",
    "op": "ask"
@@ -1913,6 +2218,131 @@
    ],
    "action": "camera",
    "op": "power"
+  },
+  {
+   "group": "Camera",
+   "describe": "what my hand gestures do",
+   "example": "what do my gestures do",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] what do my (gestures|hand gestures|hand signs) do",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (show|list) [me] my (gestures|hand gestures|hand signs)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] what (gestures|hand gestures) can i (use|do)"
+   ],
+   "action": "camera",
+   "op": "gestures"
+  },
+  {
+   "group": "Camera",
+   "describe": "mouse mode on",
+   "example": "mouse mode on",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [turn|switch] [on] [the] (mouse mode|hands free mouse|camera mouse) [on]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (start|use|enable) [the] (mouse mode|hands free mouse|camera mouse)"
+   ],
+   "action": "camera",
+   "op": "mouse"
+  },
+  {
+   "group": "Camera",
+   "describe": "mouse mode off",
+   "example": "mouse mode off",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [turn|switch] [off] [the] (mouse mode|hands free mouse|camera mouse) off",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (turn|switch) off [the] (mouse mode|hands free mouse|camera mouse)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (stop|end|disable|exit) [the] (mouse mode|hands free mouse|camera mouse)"
+   ],
+   "action": "camera",
+   "op": "mouse"
+  },
+  {
+   "group": "Camera",
+   "describe": "finger mouse",
+   "example": "finger mouse",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [turn on|start|use] [the] finger mouse [on|mode]"
+   ],
+   "action": "camera",
+   "op": "mouse"
+  },
+  {
+   "group": "Camera",
+   "describe": "head mouse",
+   "example": "head mouse",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [turn on|start|use] [the] head mouse [on|mode]"
+   ],
+   "action": "camera",
+   "op": "mouse"
+  },
+  {
+   "group": "Camera",
+   "describe": "guest mode on",
+   "example": "guest mode on",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [turn|switch] [on] guest mode [on]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (start|use|enable) guest mode",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (we have|i have) (a guest|guests|company)"
+   ],
+   "action": "camera",
+   "op": "people"
+  },
+  {
+   "group": "Camera",
+   "describe": "only me (guest mode off)",
+   "example": "only me",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [turn|switch] [off] guest mode off",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (turn|switch) off guest mode",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (stop|end|disable) guest mode",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] only (me|my hands|i can use gestures)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (lock|only) gestures to me"
+   ],
+   "action": "camera",
+   "op": "people"
+  },
+  {
+   "group": "Camera",
+   "describe": "anyone can use gestures",
+   "example": "anyone can use gestures",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (anyone|everyone|anybody) can use (gestures|the camera|hand gestures)"
+   ],
+   "action": "camera",
+   "op": "people"
+  },
+  {
+   "group": "Camera",
+   "describe": "face recognition for gestures",
+   "example": "only people i know",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] only people (i know|i set up|you know)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] use face recognition [for gestures]"
+   ],
+   "action": "camera",
+   "op": "people"
+  },
+  {
+   "group": "Camera",
+   "describe": "use my phone as the camera",
+   "example": "use my phone camera",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (use|switch to) (my|the) phone (camera|as [the|a|my] (camera|webcam))",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (make|let) my phone (the|be the|my) (camera|webcam)"
+   ],
+   "action": "camera",
+   "op": "source"
+  },
+  {
+   "group": "Camera",
+   "describe": "use this PC's camera",
+   "example": "use the pc camera",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (use|switch to) (the|my|this) (pc|computer|desktop) (camera|webcam)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (use|switch to) my webcam [again]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (stop using|switch off) (my|the) phone camera"
+   ],
+   "action": "camera",
+   "op": "source"
   },
   {
    "group": "Camera",
@@ -2070,9 +2500,9 @@
   {
    "group": "Camera",
    "describe": "calibrate the camera",
-   "example": "open camera calibration",
+   "example": "calibrate my camera",
    "phrases": [
-    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] calibrate [my|the] (webcam|tracking)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] calibrate [my|the] (camera|webcam|tracking)",
     "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (start|open) [the] camera calibration"
    ],
    "action": "camera",
@@ -2094,6 +2524,17 @@
    "example": "calibrate my expressions",
    "phrases": [
     "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] calibrate [my] (face|expressions|emotions)"
+   ],
+   "action": "camera",
+   "op": "calibrate"
+  },
+  {
+   "group": "Camera",
+   "describe": "calibrate my swipes",
+   "example": "calibrate my swipes",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] calibrate [my] (swipe|swipes|wave|waves|swipes and waves)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] learn my (swipes|swipe|waves)"
    ],
    "action": "camera",
    "op": "calibrate"
@@ -3599,8 +4040,9 @@
     "describe (my|the) screen",
     "what am i looking at"
    ],
-   "action": "describe_screen",
-   "op": null
+   "action": "companion",
+   "op": "screenhelp",
+   "onOnly": true
   },
   {
    "group": "Everyday",

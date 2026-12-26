@@ -1,0 +1,62 @@
+<section>
+<h2 id="memory">30. Memory of you: routines and moments</h2>
+<p class="grp-intro">Built on December 26, 2026 (owner's answer 7). CRT Bot learns your routine and remembers moments, then uses them in greetings and small offers. Everything is plain code with no AI and no tokens. It lives in this PC's local storage. Everything is viewable and deletable. Settings: Companion page &rarr; <b>Memory of you</b> card, or the page's <b>Memory</b> tab.</p>
+
+<h3>What it learns about your routine</h3>
+<p>Once a minute it checks whether you are at the PC: keyboard and mouse idle time, plus the camera's arrive and leave signals. It also notes songs playing, full-screen PC games of 5+ minutes, camera games and focus-mode minutes. Day logs are kept 8 weeks. The numbers use the last 28 earlier days; today never sets its own "usual".</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Routine fact</th><th>How it is worked out</th></tr></thead>
+<tr><td>Usual start</td><td>The middle (median) start time, per weekday once 3+ of that weekday are known, plus how much it varies.</td></tr>
+<tr><td>Break hours</td><td>Hours with a break on 40%+ of days. A break is 5 minutes to 3 hours away.</td></tr>
+<tr><td>Music by time of day</td><td>A style named in the song title (lo-fi, jazz&hellip;), else the artist. It needs 3+ plays on 2+ days.</td></tr>
+<tr><td>Game days</td><td>Weekdays you played on half or more of them.</td></tr>
+<tr><td>Focus hours</td><td>Hours with 20+ focus minutes on half or more of the days.</td></tr>
+</table>
+
+<h3>What it changes</h3>
+<ul class="tight">
+<li><b>Greetings</b> (camera greeting and a new keyboard-and-mouse greeting), on the day's first sit-down only: <span class="say">"You're early today!"</span> (45+ minutes early) or <span class="say">"Later start than usual today."</span> (60+ minutes late, or twice the usual spread).</li>
+<li><b>Music offer</b> when nothing is playing: <span class="say">"Want your usual lo-fi?"</span> Once a day per time of day. "Yes" runs "play lo-fi".</li>
+<li><b>Stretch offer</b> at a usual break hour after 45+ minutes at the PC. "Yes" starts the stretch lesson (Section 31).</li>
+<li><b>Quiet at focus times:</b> at your usual focus hours he stays quiet (a setting).</li>
+<li>Otherwise the greeting may bring up a moment.</li>
+</ul>
+
+<h3>Moments</h3>
+<p>Moments come from games (a first game, a first win, a new record, 3, 5 and 10-win streaks, trophies), day streaks (3, 7, 14, 30, 60 and 100 days), songs you liked (camera thumbs up, or "rate this song" with 4+ stars), yesterday's mood (only with the camera mood log on), finished lessons, and "remember that I &hellip;". He sounds like <span class="say">"Yesterday, you set a new rock paper scissors record (5). Rematch sometime?"</span> or <span class="say">"You told me you like green tea. I remember."</span></p>
+<table class="sm">
+<thead><tr><th style="width:28%">Rule</th><th>Value</th></tr></thead>
+<tr><td>Brings up memories</td><td>Never / <b>Rarely</b> (1 a day, default) / Sometimes (3 a day); talk level More adds one.</td></tr>
+<tr><td>Gap between mentions</td><td>3 hours on Rarely, 1 hour on Sometimes.</td></tr>
+<tr><td>Which one</td><td>Weight &times; recency (10-day fade) &divide; (1 + 2 &times; times mentioned).</td></tr>
+<tr><td>Age window</td><td>Only after it is 2+ hours old and before 45 days; never again within 3 days.</td></tr>
+<tr><td>Out loud</td><td>Only when the talk slider speaks his own remarks; else bubble only.</td></tr>
+<tr><td>Stays quiet</td><td>Quiet hours or mute, focus / game / night modes, full screen, games, tours, lessons, while voice is busy, and at learned focus times.</td></tr>
+</table>
+<p class="small"><b>Shared memory:</b> "Remember that &hellip;" still saves to Omnex's shared memory, so every AI knows it, and it also becomes a "You told me" moment. Deleting that moment also deletes the shared memory. Routines and other moments stay separate and local on purpose: they are behavior data, and the shared memory can go to cloud AI. "What do you remember about me?" now reads both.</p>
+
+<h3>Voice phrases</h3>
+<table class="cmd"><colgroup><col style="width:30%"><col style="width:46%"><col style="width:24%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th><th>Notes</th></tr></thead>
+<tr><td><b>What's my usual &hellip;</b><span class="ph">what's / what is my usual &lsaquo;what&rsaquo; &middot; when do I usually &lsaquo;what&rsaquo; &middot; what do I usually &lsaquo;what&rsaquo;</span></td><td>Answers from the routine: start time, break, music, game day or focus time. Words like "start", "break", "music", "game" or "focus" pick which; anything else gets the whole routine.</td><td>Says so when it doesn't know enough yet.</td></tr>
+<tr><td><b>Forget that</b><span class="ph">forget that / forget it / never mind forget that / please forget that / don't remember that</span></td><td>Forgets the moment he just said (within 2 minutes), else the last thing you told him.</td><td>A context rule; no wake-word change.</td></tr>
+<tr><td><b>Forget everything</b><span class="ph">forget everything [you know] [about me] &middot; forget all about me &middot; delete / erase / wipe / clear your / all your / all of your memory [of me / about me]</span></td><td>{ASK} <span class="say">"Forget your routine and every moment I remember? This can't be undone. Things you told any AI stay in Omnex's memory. Yes or no?"</span></td><td>Yes: <span class="say">"Done. I forgot your routine and our moments. I'll start fresh."</span></td></tr>
+<tr><td><b>Stop learning my routine</b><span class="ph">stop / pause / quit learning / tracking / watching my routine / habits / schedule / day &middot; don't learn my routine / habits / schedule</span></td><td>Pauses learning. <span class="say">"What I already know stays until you delete it."</span></td><td>Same as Learn my routine off.</td></tr>
+<tr><td><b>Learn my routine again</b><span class="ph">start / resume / keep learning / tracking my routine / habits / schedule [again] &middot; learn my routine / habits / schedule [again]</span></td><td><span class="say">"Okay, I'll learn your routine again."</span></td><td></td></tr>
+<tr><td><b>What do you remember about me?</b> (Section 9)</td><td>Now adds his best few moments to the facts in Omnex memory.</td><td></td></tr>
+</table>
+
+<h3>The Memory of you card and Memory tab</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Control</th><th>What it does</th></tr></thead>
+<tr><td>24-hour chart</td><td>Active minutes per hour, with your usual start marked.</td></tr>
+<tr><td>Learn my routine</td><td><b>on</b>. Off pauses learning; what he knows stays.</td></tr>
+<tr><td>Greetings that know my routine</td><td><b>on</b> ("you're early today").</td></tr>
+<tr><td>Offer my usual music for the time of day</td><td><b>on</b>.</td></tr>
+<tr><td>Stay quiet at my usual focus times</td><td><b>on</b>.</td></tr>
+<tr><td>Remember moments</td><td><b>on</b>. Below it: every moment with &#10005; to forget it.</td></tr>
+<tr><td>Brings them up</td><td>Never / <b>Rarely</b> / Sometimes.</td></tr>
+<tr><td>Sync my memory to my other computers</td><td><b>off</b> (this PC only). On: a copy goes to the synced settings every 10 minutes; other PCs merge it at start. "Forget everything" records a wipe time, so an older copy can't bring deleted moments back.</td></tr>
+<tr><td>Export / Delete all</td><td>Export saves <code>omnex-companion-memory.json</code>. Delete all asks first.</td></tr>
+</table>
+</section>

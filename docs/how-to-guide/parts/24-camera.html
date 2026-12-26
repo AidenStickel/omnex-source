@@ -1,29 +1,29 @@
 <section>
 <h2 id="camera">6. The camera</h2>
-<div class="sechead">{CRT:cam-peekfound}<p>A Camera page (Chat place) and webcam features for CRT Bot. Local vision runs MediaPipe models in WebAssembly on this PC. Detection means "a person is there"; there is no face recognition. Nothing here was tested on the desktop with a real webcam {NV} [2], [11]. Start with T5.</p></div>
+<div class="sechead">{CRT:cam-peekfound}<p>A Camera page (Chat place) and webcam features for CRT Bot. Local vision runs MediaPipe models in WebAssembly on this PC. Detection means "a person is there". There is no face recognition unless you set it up (T21). Nothing here was tested on the desktop with a real webcam {NV} [2], [11]. Start with T5.</p></div>
 
 <h3 id="k1">6.1 The Camera page and its tabs</h3>
-<div class="shot"><span class="ttl">Camera</span> &nbsp;<span class="live">Camera on</span>&nbsp; <span style="float:right;color:#ff8a80">Force camera off</span><div class="bar"><span class="p">Show &amp; ask</span><span>Scan</span><span>Record</span><span>Call</span><span>Face &amp; moves</span><span>Settings</span></div></div>
-<p>The live preview and the webcam picker are on the left; six tabs are on the right [18]. The preview's <b>Watch me</b> box shows what the models see. <b>Camera off</b> / <b>Turn camera on</b> sit under the preview. Pick the webcam, <b>Size</b> {DEF:1280 &times; 720} and <b>Frame rate</b> {DEF:30 fps}.</p>
+<div class="shot"><span class="ttl">Camera</span> &nbsp;<span class="live">Camera on</span>&nbsp; <span style="float:right;color:#ff8a80">Force camera off</span><div class="bar"><span class="p">Live</span><span>Gestures</span><span>Face &amp; body</span><span>Games</span><span>Scan &amp; record</span><span>Settings</span></div></div>
+<p>The live preview and the webcam picker are on the left. Six tabs are on the right (Part 6): <b>Live</b> (Show &amp; ask), <b>Gestures</b>, <b>Face &amp; body</b>, <b>Games</b>, <b>Scan &amp; record</b> (Scan, Record, Call) and <b>Settings</b> (General, Tracking, Hands-free mouse, Privacy &amp; cloud, Storage &amp; models, Companion reactions, Coming later) [18], [34]. The header holds <b>&#127919; Calibrate camera</b>, <b>&#10024; Teach a new gesture</b> and <b>Force camera off</b>. The preview's <b>Watch me</b> box shows what the models see. <b>Camera off</b> / <b>Turn camera on</b> sit under the preview. Pick the <b>Camera source</b> (This PC's camera {DEF:PC} or Phone camera, T22), the webcam, <b>Size</b> {DEF:1280 &times; 720} and <b>Frame rate</b> {DEF:30 fps}.</p>
 <ol class="steps">
 <li>Open Camera. Hover the red <b>Camera on</b> tag to see which feature uses the camera.</li>
-<li>Click through the tabs. The page opens on <b>Show &amp; ask</b>.</li>
+<li>Click through the tabs. The page opens on <b>Live</b>. T19 walks through the Gestures tab.</li>
 <li>Leave the page: the camera turns off, unless a feature may watch "whenever Omnex runs".</li>
 </ol>
 <p class="small">The camera also shows on the Companion page (Seeing card), in the Library ("Camera recordings, photos and scans" shelf) and as a blinking red <b>Camera on</b> pill on the desktop companion.</p>
 
-<h3 id="k2">6.2 Show &amp; ask</h3>
+<h3 id="k2">6.2 Live: Show &amp; ask</h3>
 <ol class="steps">
 <li>Put a vision model in the Eyes slot (Voice &rarr; Models).</li>
 <li>Hold a stapler up. Press <b>What is this?</b>. The answer is one or two sentences and ends with "Want details?".</li>
 <li>Press <b>Tell me more</b> (or say it, or thumbs up) for the full answer.</li>
 <li>Hold a label up and press <b>Read this</b>: all visible text, exactly as written.</li>
-<li>Press <b>Show me how this works</b>: he names the object, then voice control explains it in a few short steps.</li>
+<li>Press <b>Show me how this works</b>: he names the object, then gives a short wiki lesson with a quiz (T25). If your wikis don't have it, voice control explains it in a few short steps.</li>
 <li>Type your own question in <i>"Or ask your own question about it&hellip;"</i> and press <b>Ask</b>.</li>
 </ol>
 <p class="small">Show-and-ask answers {DEF:Short + "Want details?"} or Full explanation. With Pictures processed set to "Local + cloud when I ask", an <b>Ask a cloud AI</b> button shows under answers.</p>
 
-<h3 id="k3">6.3 Scan</h3>
+<h3 id="k3">6.3 Scan &amp; record &rarr; Scan</h3>
 <ol class="steps">
 <li>Hold a page flat against something darker. Press <b>Scan page</b>. It finds the four corners and straightens the page.</li>
 <li>Press <b>Save as PDF</b> (one A4 page), <b>Text to Notes</b> (a note named "Scan" plus the date) or <b>Save picture</b>.</li>
@@ -31,7 +31,7 @@
 <li>Press <b>Live scan</b> to keep adding new codes to a list; <b>Clear the list</b> empties it.</li>
 </ol>
 
-<h3 id="k4">6.4 Record</h3>
+<h3 id="k4">6.4 Scan &amp; record &rarr; Record</h3>
 <ol class="steps">
 <li>Open <b>Record</b>. Tick <b>Microphone</b> {DEF:on} and pick <b>Live captions</b> {DEF:.srt beside the clip}.</li>
 <li>Press <b>Start recording</b>. A red timer shows the length. Press <b>Stop recording</b>; the clip goes to Videos\Omnex.</li>
@@ -42,7 +42,7 @@
 
 <h3 id="k5">6.5 Call and Studio view</h3>
 <ol class="steps">
-<li>Open <b>Call</b> and press <b>Call CRT Bot</b> (or say <span class="say">"call CRT Bot"</span>). He fills the window; you are in a small window.</li>
+<li>Open <b>Scan &amp; record</b> &rarr; <b>Call</b> and press <b>Call CRT Bot</b> (or say <span class="say">"call CRT Bot"</span>). He fills the window; you are in a small window.</li>
 <li>Press <b>Talk</b> to speak. What voice control hears shows under him. Wave and smile; he reacts even with Gestures Off.</li>
 <li>Press <b>Studio view</b>: only you, full size, with CRT Bot in the corner, for OBS (capture the Omnex window). <b>Back to the call</b> returns.</li>
 <li>Press <b>End call</b> or Esc.</li>
@@ -56,7 +56,7 @@
 </ol>
 
 <h3 id="k7">6.7 Gestures</h3>
-<p>Eight gestures from the hand model; "left" and "right" mean yours, as in a mirror. After any gesture nothing fires for 1.2 s [2].</p>
+<p>Eight hand gestures from the hand model, managed on the <b>Gestures</b> tab with the signs, moves and finger counts (T19); "left" and "right" mean yours, as in a mirror. After any gesture nothing fires for 1.2 s [2].</p>
 <table class="sm"><colgroup><col style="width:22%"><col style="width:40%"><col style="width:38%"></colgroup>
 <thead><tr><th>Gesture</th><th>How</th><th>What it does</th></tr></thead><tbody>
 <tr><td>Wave</td><td>Open hand side to side, about three turns in 1.6 s</td><td>Wakes voice control and CRT Bot</td></tr>
@@ -66,9 +66,9 @@
 <tr><td>Swipe right / left</td><td>Quick move across about a fifth of the picture</td><td>Same as point</td></tr>
 </tbody></table>
 <ol class="steps">
-<li>Set <b>Gestures</b> {DEF:Off} to Only while I use it, and tick <b>Watch me</b>.</li>
+<li>On the <b>Gestures</b> tab, set <b>Gestures</b> {DEF:Off} to While I use it, and tick <b>Watch me</b>.</li>
 <li>Play music and show an open palm: it pauses. Point right: next song.</li>
-<li>Gestures fire by accident? Move <b>Gesture sensitivity</b> left {DEF:0.3, "Few false triggers"}; a held gesture then needs up to 700 ms.</li>
+<li>Gestures fire by accident? Move <b>Gesture sensitivity</b> (Settings &rarr; General) left {DEF:0.3, "Few false triggers"}; a held gesture then needs up to 700 ms. Or set just that gesture to Careful in its <b>Edit</b>.</li>
 </ol>
 
 <h3 id="k8">6.8 Expressions</h3>
@@ -77,18 +77,18 @@
 </div>
 <p>He copies light expressions and answers strong ones like a friend: smile, laugh, surprise, sad, angry, tired, yawn, looking away, wink, kiss, tongue out (a best guess), nod, head shake, eyebrows, mouth open, talking and covering your face [2].</p>
 <ol class="steps">
-<li>On <b>Face &amp; moves</b>, set <b>Read my expressions</b> {DEF:Off} to While I use it.</li>
+<li>On <b>Face &amp; body</b>, set <b>Read my expressions</b> {DEF:Off} to While I use it.</li>
 <li>Smile at the camera: "Nice smile!" Look surprised: "Whoa! What happened?"</li>
-<li>Tune: Speaking {DEF:Sometimes}, How often {DEF:Smart cooldown}, Sensitivity {DEF:Careful 0.25}, Long moods {DEF:Gentle check-in}, Face shortcuts {DEF:A few}, Private mood log {DEF:Off}.</li>
+<li>Tune: Speaking {DEF:Sometimes}, How often {DEF:Smart cooldown}, Sensitivity {DEF:Careful 0.25}, Long moods {DEF:Gentle check-in}, Face shortcuts {DEF:A few}, Private mood log {DEF:Off}. <b>Head-move sensitivity</b> has its own slider now (T27).</li>
 <li>Correct a wrong read by voice: <span class="say">"no, I'm not sad"</span>. The tracker learns from it (6.14).</li>
 </ol>
 
-<h3 id="k9">6.9 Hand signs and sign commands</h3>
+<h3 id="k9">6.9 Hand signs and what they run</h3>
 <p>Signs: fist (rock), palm (paper), peace (scissors), OK, rock-on, point, pinch, three fingers, heart hands (two hands), thumbs, and finger counts 1&ndash;10 across two hands. Head moves: nod, shake, look left / right / up / down, bob [2].</p>
 <ol class="steps">
-<li>Turn Gestures on. On Face &amp; moves &rarr; <b>Hand signs and moves</b>, set <b>Sign and move commands</b> {DEF:A few}.</li>
-<li>While a list waits, show 1&ndash;5 fingers to pick. OK confirms. (The peace-sign screenshot is turned off for now; you can map it under custom shortcuts.)</li>
-<li>Pick <b>Many + custom</b> to map any of 18 signs and moves to any command. Signs wait 3 s between two commands.</li>
+<li>Turn Gestures on (Gestures tab). The old <b>Sign and move commands</b> setting (Off / A few / Many) is gone: its choices moved into the gesture manager with no change in behavior.</li>
+<li>While a list waits, show 1&ndash;5 fingers to pick. OK confirms. (The peace sign runs nothing by default; give it an action in its <b>Edit</b>.)</li>
+<li>To map any of the 18 signs and moves to a command, press <b>Edit</b> on its row, pick <b>Voice command&hellip;</b>, type the command and press <b>Save</b>. Signs wait 3 s between two commands.</li>
 </ol>
 
 <h3 id="k10">6.10 Pose and the helpers</h3>
@@ -99,7 +99,7 @@
 <tr><td><b>Away / back</b></td><td>He pauses music and voice when you leave, and gives a recap when you're back.</td></tr>
 <tr><td><b>Dance along</b></td><td>When music plays and you dance, he dances along {A:dancealong}.</td></tr>
 </tbody></table>
-<p>Open Face &amp; moves &rarr; <b>Body and pose</b>, turn on a helper, and set <b>When the pose model runs</b> {DEF:Only when needed}. "Notice when I hold something up" {DEF:off} is the other helper: he offers to look at what you hold (6.2).</p>
+<p>Open Face &amp; body &rarr; <b>Body and pose</b>, turn on a helper, and set <b>When the pose model runs</b> {DEF:Only when needed} and <b>Body model</b> {DEF:Lite} (T27). "Notice when I hold something up" {DEF:off} is the other helper: he offers to look at what you hold (6.2).</p>
 </section>
 
 <section class="flow">
@@ -120,7 +120,7 @@
 <h3 id="k12">6.12 Privacy: local or cloud</h3>
 <p>Each feature has two settings: when the camera may be on (Off / Only while I use it / Whenever Omnex runs) and <b>Pictures processed</b> {DEF:Local only}. The other choices are <b>Local + cloud when I ask</b> (a cloud button) and <b>Cloud allowed</b> (falls back by itself) [2].</p>
 <ol class="steps">
-<li>Open Camera &rarr; <b>Settings</b>. Read the table of features.</li>
+<li>Open Camera &rarr; <b>Settings</b>. <b>General</b> has when each feature may use the camera; <b>Privacy &amp; cloud</b> has where pictures are processed and who may use gestures (T21).</li>
 <li>Leave everything on Local only for nothing to leave the PC. Camera games are always local.</li>
 <li>With Cloud allowed, Sees you, Gestures and Expressions send an unsure reading to the cloud at most every 30 s. Set <b>Cloud model for the camera</b> as "provider::model" (empty = your default chat model).</li>
 <li>Recordings and photos stay in Videos\Omnex and are never synced. The mood log keeps daily counts only, never pictures.</li>
@@ -152,5 +152,18 @@
 <li>Optional: tick <b>Use the hand-sign model in hand games</b> (an 8.4 MB download, once) and the <b>Live debug overlay</b>.</li>
 <li>In <b>Self-improve</b>, press <b>Improve tracking now</b> (or say <span class="say">"improve tracking now"</span>). Read the version in use, accuracy per game and per sign, and the <b>Seeing</b> tips; <b>Use this one</b> in the version history rolls back.</li>
 </ol>
-<p class="small">Tune everything &rarr; Camera tracking has 50 knobs. Synthetic tests only: your network 100 % vs 91.2 % for the nearest match; signs 79 % &rarr; 93 % after a pass. Real-webcam accuracy is not measured yet.</p>
+<p class="small">Tune everything &rarr; Camera tracking has 57 knobs (T27). Synthetic tests only: your network 100 % vs 91.2 % for the nearest match; signs 79 % &rarr; 93 % after a pass. Real-webcam accuracy is not measured yet.</p>
+
+<h3 id="k15">6.15 New on December 26 afternoon</h3>
+<p>Built and merged at 374f832. None of it was tried with a real webcam, cursor or phone yet {NV} [34]&ndash;[36], [39].</p>
+<table class="sm"><colgroup><col style="width:24%"><col style="width:56%"><col style="width:20%"></colgroup>
+<thead><tr><th>Feature</th><th>Where</th><th>Tutorial</th></tr></thead><tbody>
+<tr><td>Gesture manager</td><td>Camera &rarr; Gestures: What your hands do, Active and Disabled, Edit, search, Try it, Restore defaults</td><td>T19</td></tr>
+<tr><td>Your swipes and waves</td><td>Camera &rarr; Gestures, learned from calibration Chapter 4</td><td>T19, T27</td></tr>
+<tr><td>Hands-free mouse</td><td>Camera &rarr; Gestures (on / off) and Settings &rarr; Hands-free mouse</td><td>T20</td></tr>
+<tr><td>More than one person, face recognition</td><td>Camera &rarr; Settings &rarr; Privacy &amp; cloud &rarr; More than one person</td><td>T21</td></tr>
+<tr><td>Phone as the camera</td><td>Under the preview: Camera source &rarr; Phone camera</td><td>T22</td></tr>
+<tr><td>Head-move sensitivity, Body model</td><td>Camera &rarr; Face &amp; body</td><td>T27</td></tr>
+<tr><td>Calibration fixes</td><td>13 of 15 known limits fixed, 2 partly; new knobs in Tune everything &rarr; Camera tracking</td><td>T14, T27</td></tr>
+</tbody></table>
 </section>

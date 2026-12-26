@@ -1,0 +1,61 @@
+<section class="flow">
+<h2 id="phone">32. CRT Bot on your phone</h2>
+<p class="grp-intro">Built on December 26, 2026 (owner's answer 9). CRT Bot now lives on the Omnex phone app too, with the same moves and moods, a home-screen widget and a hand-off between PC and phone. You can poke him from the phone, get his alerts there, play camera games on the phone, and use the phone as the PC's camera. The phone app now needs <b>Android 9 or newer</b>. Nothing here was tried on a real phone yet {NV}.</p>
+
+<h3>On the phone</h3>
+<table class="sm">
+<thead><tr><th style="width:26%">Where</th><th>What is there</th></tr></thead>
+<tr><td><b>Home &rarr; CRT Bot</b></td><td>His screen. He mirrors what he does on the PC (his animation, else his mood's idle), with his mood, what he's doing and the last time you were at the desk. Tap him to poke him. "Live from your PC" shows when the live link works (Tailscale or the same Wi-Fi); otherwise he comes from the sync server, and pokes and the live view need the live link.</td></tr>
+<tr><td>Say hello</td><td><b>Poke</b>, <b>Wave</b>, <b>Say hi</b>, and <b>Bring him here</b> or <b>Send him home</b>.</td></tr>
+<tr><td>His alerts</td><td>His last alerts from the PC, with how long ago.</td></tr>
+<tr><td>Camera games</td><td>Rock paper scissors, Simon says and Show me fingers (below).</td></tr>
+<tr><td>Use this phone as your PC's camera</td><td>Opens the <b>PC's camera</b> screen (below).</td></tr>
+<tr><td><b>Widget</b> (3 &times; 1)</td><td>His picture for his mood, a line and the desk time. Tap it to open his screen. It updates from his screen and from the background check {NV}.</td></tr>
+</table>
+
+<h3>Hand-off between PC and phone</h3>
+<ul class="tight">
+<li>Open him on the phone after 2+ minutes away from the PC (camera or keyboard, whichever is later). On the PC he says <span class="say">"Going over to your phone!"</span>, walks to the nearer screen edge and is gone. On the phone he walks in from the side and waves, then lives there: his mood idle, a little trick about every 11 s, and taps poke him.</li>
+<li>He comes back to the PC when you use it again (idle 2 s or less, after a 20 s grace), with <b>Send him home</b>, or by voice. On the PC he says <span class="say">"Welcome back! I came back from your phone."</span> (or <span class="say">"I'm back from your phone!"</span> when sent home).</li>
+<li>He hands off only when you open his screen, not in the background.</li>
+</ul>
+
+<h3>Pokes and alerts</h3>
+<ul class="tight">
+<li><b>Poke:</b> {A:poke} <span class="say">"Hey! A poke from your phone."</span> <b>Wave:</b> {A:waving} <span class="say">"*waves back at your phone*"</span> <b>Say hi:</b> {A:waving} <span class="say">"Hi, Sam! I see you on your phone."</span> (with the name he calls you).</li>
+<li>Refused when the companion is off on the PC, when "Pokes from the phone" is off, or after 6 pokes in 30 s (<span class="say">"That's a lot of pokes! Give him a few seconds."</span>).</li>
+<li><b>Alerts:</b> his new alerts become phone notifications ("CRT Bot: &hellip;"). The first check only notes where things are. A PC restart counts its alerts as new.</li>
+<li>Only your own phone can ask: private networks only, and a paired or same-account phone, like every other phone route.</li>
+</ul>
+
+<h3>Phone camera games</h3>
+<p>The games read your hand on the phone with Google's hand model. It downloads once on first use (about 8 MB); after that the games work offline. The sign rules are a port of the PC's and were checked against the PC on 54 test hands.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Game</th><th>How to play</th></tr></thead>
+<tr><td>Rock paper scissors</td><td>Fist = rock, open hand = paper, V = scissors. Throw on "Shoot!". First to 3 wins (best of five). His smart brain picks his throw.</td></tr>
+<tr><td>Simon says</td><td>Hand-sign orders with traps and three lives.</td></tr>
+<tr><td>Show me fingers</td><td>Hold up as many fingers as he asks, on one hand. Ten rounds.</td></tr>
+</table>
+<p class="small"><b>Also on my PC:</b> each move is sent to the PC, and CRT Bot there plays the same move.</p>
+
+<h3>The phone as the PC's camera</h3>
+<p>On the PC: Camera page &rarr; <b>Camera source</b> &rarr; <b>Phone camera</b>. On the phone: CRT Bot &rarr; <b>Use this phone as your PC's camera</b>. The phone sends pictures (480p JPEG, up to 12 a second) only to your own PC over your private link, only while that screen is open and the PC asks. Tracking, gestures, games, calibration, photos and recordings on the PC use it like a webcam. The PC page shows "Phone camera connected &middot; N pictures a second". Details are in the Omnex Camera Guide.</p>
+
+<h3>Voice phrases (on the PC)</h3>
+<table class="cmd"><colgroup><col style="width:32%"><col style="width:44%"><col style="width:24%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th><th>Notes</th></tr></thead>
+<tr><td><b>Go to my phone</b><span class="ph">go / walk / move / hop over / across to my phone &middot; go to my phone &middot; come with me to my phone / on my phone &middot; jump / switch to my phone</span></td><td>The hand-off: he walks off this screen and over to the phone.</td><td>With "Goes to my phone" off: <span class="say">"Going to the phone is off. Turn it on in Companion, Phone."</span></td></tr>
+<tr><td><b>Come back from my phone</b><span class="ph">come back from my / the phone &middot; leave / get off my phone &middot; come back to my / the PC / computer / desktop</span></td><td>Brings him back to the PC.</td><td></td></tr>
+<tr><td>Use my phone camera / use the PC camera</td><td>Camera phrases that switch the camera source.</td><td>Camera Guide.</td></tr>
+</table>
+
+<h3>The Phone card (Companion page)</h3>
+<table class="sm">
+<thead><tr><th style="width:34%">Setting</th><th>Default and what it does</th></tr></thead>
+<tr><td>Status line</td><td>Where he is, what he's doing and the last poke ("On your PC &middot; &hellip; &middot; poked from the phone 3 min ago").</td></tr>
+<tr><td>Goes to my phone</td><td><b>on</b>. The hand-off.</td></tr>
+<tr><td>Pokes from the phone</td><td><b>on</b>.</td></tr>
+<tr><td>Alerts on the phone</td><td><b>on</b>.</td></tr>
+</table>
+<p class="small">These settings sync. The synced PC status carries only his on state, mood, where he is and his last 5 alerts; the live animation needs the live link.</p>
+</section>

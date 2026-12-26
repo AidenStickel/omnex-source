@@ -1,0 +1,56 @@
+<section class="flow">
+<h2 id="mouse">3. The hands-free mouse {MRG} {NV}</h2>
+<div class="sechead">{CRT:pointing}<p>Control the real mouse with your hand or your head. The owner wanted both, switchable, and he wanted it never to grab the mouse by surprise [3]. It works on Windows. On macOS and Linux the buttons are greyed out with "It isn't supported on this OS yet."</p></div>
+
+<div class="two">
+<div class="card"><h4>Finger mouse</h4>
+<ul class="tight">
+<li>Point with your index finger to move the cursor.</li>
+<li>Pinch (thumb + index) and let go to click.</li>
+<li>Pinch and hold to drag; let go to drop.</li>
+<li>Pinch your thumb and middle finger to right-click.</li>
+<li>Index and middle fingers up together, then move up or down, to scroll.</li>
+</ul></div>
+<div class="card"><h4>Head mouse</h4>
+<ul class="tight">
+<li>Move your head (your nose leads) to move the cursor.</li>
+<li>Click with a <b>long blink</b> {DEF:Long blink}, a blink, opening your mouth, or holding still (dwell).</li>
+<li>Hold the blink or mouth a little longer to right-click.</li>
+<li>Keep your face in view.</li>
+</ul></div>
+</div>
+
+<h3>Turning it on and off</h3>
+<ul class="tight">
+<li><b>On:</b> hold an open palm up for 2 seconds {DEF:Open palm held 2 s}, say <span class="say">mouse mode on</span>, <span class="say">finger mouse</span> or <span class="say">head mouse</span>, or press <b>Finger mouse on</b> or <b>Head mouse on</b> in Camera &rarr; Gestures. Any gesture can also get the "Mouse mode on / off" action.</li>
+<li><b>Off:</b> the same ways, <span class="say">mouse mode off</span>, <b>Turn mouse mode off</b>, or Force camera off. It also turns off by itself after 10 seconds without seeing your hand or face {DEF:10 s}.</li>
+<li>It never starts while the camera is forced off, while Gestures are Off, or during a camera game.</li>
+<li>While it is on, a ring follows the cursor, and every other gesture pauses.</li>
+</ul>
+<div class="how"><b>Settings (Camera &rarr; Settings &rarr; Hands-free mouse):</b> mode {DEF:Finger mouse}, the gesture that turns it on (open palm, fist, or none), auto-off (3&ndash;60 s), speed {DEF:1.2&times;}, smoothing {DEF:50%}, acceleration, dead zone, scroll speed, what the head mouse clicks with, and <b>Calibrate the corners</b> for each mode: point at or look at the 4 outer corners of all your screens and hold still a second at each.</div>
+<div class="how"><b>Try this first:</b> say <span class="say">finger mouse</span>. Point at a folder, pinch and let go to click it. Then say <span class="say">mouse mode off</span>. If the cursor can't reach the edges, run <b>Calibrate</b> for the finger mouse.</div>
+</section>
+
+<section class="flow">
+<h2 id="people">4. More than one person {MRG} {NV}</h2>
+<p>Before today, anyone in view could trigger gestures. Now you choose, in <b>Camera &rarr; Settings &rarr; Privacy &amp; cloud &rarr; More than one person</b> [3]:</p>
+<table class="sm">
+<colgroup><col style="width:30%"><col style="width:70%"></colgroup>
+<thead><tr><th>Choice</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><b>Only me (main user lock)</b> {DEF:on}</td><td>Only the person closest to the camera and most centered can use gestures and mouse mode. Others are ignored. It uses no face recognition. The lock follows the same face and switches only when another face is clearly bigger and more centered for a second.</td></tr>
+<tr><td><b>People I set up (face recognition)</b></td><td>Gestures, mouse mode and greetings work only for people you set up. CRT Bot can greet them by name.</td></tr>
+<tr><td><b>Guest mode</b></td><td>When a second person shows up for 2 seconds, gestures pause and CRT Bot keeps it down: <b>Polite</b> (short lines, bubble only) {DEF:Polite} or <b>Quiet</b> (no lines). It ends 8 seconds after they leave.</td></tr>
+<tr><td><b>Anyone</b></td><td>Anyone in view can use gestures, like before.</td></tr>
+</tbody></table>
+
+<h3>Face recognition is opt-in</h3>
+<ul class="tight">
+<li>It is off unless you set it up. <b>Set up face recognition</b> opens a step-by-step dialog: what is kept, a name, then 15 quick pictures at five angles, then an honest result.</li>
+<li>Only numbers that describe each picture are kept, on this PC. No pictures are saved. Nothing is synced or sent.</li>
+<li>It uses a general picture model (MediaPipe Image Embedder, 10.9 MB, downloaded once and checked), not a dedicated face-ID model. The dialog says so: it is a convenience, not a lock.</li>
+<li>The result shows a same-person score, the match bar and how many of your pictures pass it. <b>How strict</b> is Easy, Normal or Strict. <b>Test now</b> checks the live face. <b>Delete all face data</b> removes everything at once.</li>
+<li>The privacy text now reads "No face recognition unless you set it up."</li>
+</ul>
+<div class="how"><b>Try this first:</b> keep <b>Only me</b>. When someone sits next to you, say <span class="say">we have company</span> (guest mode). Say <span class="say">only me</span> when they leave. Try face recognition only if you want greetings by name.</div>
+</section>

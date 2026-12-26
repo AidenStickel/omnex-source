@@ -8,7 +8,7 @@
 <li><b>What happens:</b> the description written next to the pattern in the code.</li>
 <li><b>Example:</b> a sentence that the tests prove matches (each example is checked by <code>tests/ui/voiceSmart.test.mjs</code>) [5].</li>
 <li><b>Notes:</b> {ON} the phrase acts on the companion only while it is on; <span class="take">companion answers while on</span> an Omnex command that CRT Bot takes over while he is on (it keeps its Omnex meaning when he is off); {CAM} a camera phrase; {ASK} waits for your yes; {TOK} sends a request to an AI.</li>
-<li><b>Companion-only commands</b> are the nine "Companion:" tables. Most turn the companion on first when it is off (about 2.5 s later); "hide", "hold a timer" and job or account commands do not [1].</li>
+<li><b>Companion-only commands</b> are the twelve "Companion:" tables. Most turn the companion on first when it is off (about 2.5 s later); "hide", "hold a timer" and job or account commands do not [1].</li>
 <li><b>Camera-only commands</b> are the "Camera and camera games" table. A name may come first (<span class="ph">[hey] [crt bot/bot/companion/buddy/omnex]</span>).</li>
 <li>Commands Omnex makes by itself (from your apps, projects and habits) and your own custom commands are not listed. They show on Voice &rarr; <b>Commands</b>.</li>
 </ul>
@@ -27,6 +27,10 @@
 <tr><td>Guess the number</td><td>a number; "is it 40" / "my guess is 40" / "maybe 40" &middot; I give up / tell me / what is it</td><td>"Higher!", "Lower!" or the answer.</td></tr>
 <tr><td>Chat mode ("let's chat")</td><td>bye / goodbye / that's all / see you / talk later / stop chatting / end chat</td><td>Ends chat mode.</td></tr>
 <tr><td>2 minutes after "remember that &hellip;"</td><td>forget that / forget it / never mind forget that</td><td>Deletes the fact it just saved.</td></tr>
+<tr><td>2 minutes after he brings up a moment</td><td>forget that / forget it / please forget that / don't remember that</td><td>Forgets that moment (T24) [40].</td></tr>
+<tr><td>A lesson runs</td><td>next / next step / go on / continue / done / I did it / skip / got it &middot; back / go back / previous &middot; repeat / again / say that again / pardon &middot; stop / stop the lesson / enough / cancel / no more</td><td>Moves through the lesson or ends it (T25).</td></tr>
+<tr><td>A lesson quiz question</td><td>true / false &middot; 1&ndash;4, "B", "the second one" or a choice's words &middot; thumbs up / down and 1&ndash;4 fingers {CAM}</td><td>Answers the question (Quiz answers: Voice, thumbs and fingers).</td></tr>
+<tr><td>"Quiz me" while a lesson topic is due</td><td>quiz me &middot; quiz me on &lsaquo;a lesson topic&rsaquo;</td><td>The review quiz; otherwise trivia.</td></tr>
 <tr><td>A yes/no question (stop a job, switch account, "Want details?")</td><td>yes / yeah / yep / sure / ok / go ahead / please / do it / details / more / tell me more / full &middot; no / nope / not now / later / no thanks / never mind / nah / skip it</td><td>Answers the question; it lapses after 20 s.</td></tr>
 <tr><td>A plan at 98 % while a job runs</td><td>switch / switch accounts / other account &middot; pause / pause the job / hold on / wait &middot; keep going / continue / carry on / leave it</td><td>Switch, pause or keep going (4.8).</td></tr>
 <tr><td>A camera game asks a question {CAM}</td><td>your guess: "is it happy?", "you look surprised", "yes"</td><td>Goes to the game (charades).</td></tr>
@@ -49,19 +53,23 @@
 </tbody></table>
 
 <h3 id="ref-gestures">{{R3}} Gestures and hand signs {CAM}</h3>
+<p>The 31 built-in gestures of the gesture manager (Camera &rarr; Gestures), with what each does by default. Any of them can be turned off, given another action or a voice command, set Careful / Normal / Easy, or deleted (T19). Taught gestures join the list and run the command picked while teaching them [34].</p>
 <table class="sm">
-<colgroup><col style="width:22%"><col style="width:78%"></colgroup>
-<thead><tr><th>Gesture or sign</th><th>What it does [2]</th></tr></thead><tbody>
-<tr><td>Wave</td><td>Wakes the companion and starts voice control listening.</td></tr>
-<tr><td>Thumbs up</td><td>Yes to a question; the full answer when "Want details?" waits; otherwise a like (per <b>Thumbs up / down rates</b>).</td></tr>
-<tr><td>Thumbs down</td><td>No to a question; otherwise a dislike (a playing song is skipped).</td></tr>
-<tr><td>Open palm</td><td>Stops voice control talking; otherwise play / pause media.</td></tr>
-<tr><td>Point or swipe right / left</td><td>Next / previous song; next / back in the What's New tour.</td></tr>
-<tr><td>Finger count 1&ndash;5</td><td>Picks option 1&ndash;5 while a list or question waits (sign commands "A few").</td></tr>
-<tr><td>OK sign</td><td>Yes while Omnex asks something.</td></tr>
-<tr><td>Peace</td><td>Nothing by default: the screenshot it used to take is turned off for now (you can map it under Many + custom).</td></tr>
+<colgroup><col style="width:30%"><col style="width:70%"></colgroup>
+<thead><tr><th>Gesture or sign</th><th>What it does by default</th></tr></thead><tbody>
+<tr class="grp"><td colspan="2">Hand gestures (8)</td></tr>
+<tr><td>Wave</td><td>Wakes Omnex so it listens.</td></tr>
+<tr><td>Thumbs up / thumbs down</td><td>Yes / no when Omnex asks; otherwise like (the answer or the song) / dislike.</td></tr>
+<tr><td>Open palm</td><td>Pauses or plays music; stops Omnex talking. Held 2 s, it also turns on the hands-free mouse (T20).</td></tr>
+<tr><td>Point or swipe right / left</td><td>Next / previous song (next / back in a tour).</td></tr>
+<tr class="grp"><td colspan="2">Signs and moves (18)</td></tr>
+<tr><td>OK sign, air-drawn check</td><td>Yes when Omnex asks.</td></tr>
+<tr><td>Air-drawn X / circle / arrow</td><td>No when Omnex asks, otherwise cancel / say that again / next.</td></tr>
+<tr><td>Peace / V, Rock on, Pinch, Three fingers, Heart hands</td><td>Nothing until you give them an action (the peace-sign screenshot is off for now).</td></tr>
+<tr><td>Look left / right / up; Arms up, Clap, Lean in, Lean back, Stand up</td><td>Nothing until you give them an action. Fixed sensitivity; the body moves need the pose model.</td></tr>
+<tr class="grp"><td colspan="2">Finger counts (5) and others</td></tr>
+<tr><td>1&ndash;5 fingers</td><td>Pick option 1&ndash;5 when Omnex asks (and answer lesson quizzes 1&ndash;4).</td></tr>
 <tr><td>Hold something up</td><td>With "Notice when I hold something up" on: he offers to look; thumbs up or "tell me more" makes him answer.</td></tr>
-<tr><td>Nod / smile, shake / frown, raised eyebrows</td><td>Face shortcuts "A few": yes, no, tell me more.</td></tr>
-<tr><td>Custom (Many + custom)</td><td>Map any of 18 signs and moves, or 14 expressions, to any command.</td></tr>
+<tr><td>Nod / smile, shake / frown, raised eyebrows</td><td>Face shortcuts "A few" (Face &amp; body tab): yes, no, tell me more.</td></tr>
 </tbody></table>
 </section>

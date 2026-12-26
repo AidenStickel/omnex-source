@@ -48,6 +48,9 @@ const AREAS = [
   ["status", "Companion: AI status, jobs and accounts", "status jobs switchacct"],
   ["play", "Companion: rough handling and desktop play", "makeup toss roughcount cursorgame photo toy blocks radial toscreen comments peek climb"],
   ["lyrics", "Companion: lyrics and captions", "lyrics"],
+  ["desk", "Companion: desktop life and screen help", "screenhelp screens climbon aware"],
+  ["memory", "Companion: memory of you and lessons", "memusual memlearn memwipe lessonshow lessonteach lessonagain lessonquiz lessonlist lessonstop"],
+  ["phone", "Companion: CRT Bot and the phone", "phone"],
 ];
 const areaOf = (e) => AREAS.find((a) => a[2].split(" ").includes(e.op ?? e.action))?.[0] ?? "omnex";
 

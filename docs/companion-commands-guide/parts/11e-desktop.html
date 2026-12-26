@@ -1,0 +1,84 @@
+<section>
+<h2 id="desktop">28. Desktop life: windows and screens</h2>
+<p class="grp-intro">Built on December 26, 2026 (owner's answer 6). CRT Bot now climbs onto your windows, rides them when you drag them, and falls when they close. With more than one screen he walks across all of them or follows you. Settings: Companion page &rarr; <b>Desktop and screen</b> card (All settings opens the full panel). Fine timing: Tune everything &rarr; <b>Desk and windows</b>. Nothing here was tried on real hardware yet {NV}.</p>
+
+<h3>Climbing and riding windows</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">What happens</th><th>How it works</th></tr></thead>
+<tr><td><b>He climbs up</b></td><td>He walks to the side of a window and climbs it with the new <b>climb</b> animation {A:climb} (a 1.6 s loop, no sideways wobble). Then he steps onto the title bar. On his own, he climbs at most every 5 minutes, plus a random wait of up to 5 more (Tune "Climbs a window at least every", "Climb wait varies by").</td></tr>
+<tr><td><b>He rides it</b></td><td>While he stands on a window, Omnex reads its position every frame. Drag the window and he moves with it, with no lag and no jitter {NV}.</td></tr>
+<tr><td><b>He steps off</b></td><td>After 45 s on a title bar he climbs down the nearer side by himself (Tune "Stands on a window for").</td></tr>
+<tr><td><b>He falls</b></td><td>When the window closes, minimizes, gets too narrow, is maximized off the top, or something covers his feet. He drops in his thrown pose, at a capped speed, onto the highest allowed window top below him, else the taskbar. The landing animation plays only after a real drop (90 px or more).</td></tr>
+<tr><td><b>Windows that don't reach the floor</b></td><td>He walks under the title bar and pops up with a poof.</td></tr>
+<tr><td><b>Never over full screen</b></td><td>He never starts a climb while a full-screen app is in front. If a full-screen app arrives, he gets off.</td></tr>
+<tr><td><b>Skipped windows</b></td><td>Omnex's own windows, minimized, hidden (cloaked), tool and untitled windows, and full-screen windows.</td></tr>
+<tr><td><b>Push small windows</b></td><td>Now happens while he rides a window. It stays off unless you turn it on, and never touches the window you type in.</td></tr>
+</table>
+
+<h3>Several screens</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Screens setting</th><th>What he does</th></tr></thead>
+<tr><td><b>Follow me</b> (default)</td><td>He goes to the screen with your mouse. When the mouse rests for 8 s, he goes to the screen of the window you use instead (Tune "Follows your window after"). An older "jump" setting loads as Follow me.</td></tr>
+<tr><td><b>All screens</b></td><td>He wanders across every screen. He visits another one (mostly a touching one) every 4 minutes, plus a random wait of up to 4 more.</td></tr>
+<tr><td><b>This screen only</b></td><td>He stays on one screen. "Which screen" picks it: the one he's on, or Screen 1 to 4.</td></tr>
+</table>
+<p class="small">How he gets there: screens side by side with level floors, he walks across. A step of up to 220 px, he makes one smooth hop (36 px high). A gap, a screen above or below, or a bigger step, he pops over with a poof. Screens with mixed scaling (DPI) were not tried {NV}.</p>
+
+<h3>Voice phrases</h3>
+<table class="cmd"><colgroup><col style="width:27%"><col style="width:35%"><col style="width:20%"><col style="width:18%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th><th>Setting it changes</th><th>Notes</th></tr></thead>
+<tr><td><b>Follow me between screens</b><span class="ph">follow me between / across / to [my / the / other] screens / monitors &middot; follow me from screen to screen</span></td><td>He follows you from screen to screen.</td><td>Screens = Follow me</td><td>Plain "follow me" still follows the mouse (Section 2).</td></tr>
+<tr><td><b>Roam all my screens</b><span class="ph">roam / wander / walk / use [on / across] all [of] [my / the] screens / monitors &middot; go anywhere on my screens / monitors</span></td><td>He wanders across all screens.</td><td>Screens = All screens</td><td></td></tr>
+<tr><td><b>Stay on this screen</b><span class="ph">stay on this / my / one screen / monitor &middot; don't leave this screen / monitor</span></td><td>He stays on one screen.</td><td>Screens = This screen only</td><td></td></tr>
+<tr><td><b>Climb on any window</b><span class="ph">climb on any / every / all [my] window(s) &middot; you can climb on any window</span></td><td>He may climb any window.</td><td>Climb on windows = Any window</td><td></td></tr>
+<tr><td><b>Only climb on my window</b><span class="ph">only climb on my / the active / current window &middot; only climb on my window &middot; climb on my active / current window [only]</span></td><td>He climbs only the window you are using.</td><td>Climb on windows = The window I'm using</td><td>This is the default.</td></tr>
+<tr><td><b>Stop climbing on windows</b><span class="ph">stop / no more climbing [on] [my] windows &middot; don't climb on [my] windows &middot; stay off [my] windows</span></td><td>No more climbing.</td><td>Climb on windows = Off</td><td>"Climb that window" (Section 20) still works once, even with this off.</td></tr>
+</table>
+<p class="small">The character's name may come first ("Hey CRT Bot, stay on this screen"). To get him off a window right now, say "stop": it halts him and he climbs down. There is no separate "get down" phrase.</p>
+</section>
+
+<section class="flow">
+<h2 id="screen">29. Screen awareness and help on ask</h2>
+<p class="grp-intro">Built on December 26, 2026 (owner's answer 4). CRT Bot knows which kind of app is in front and reacts in character. He reads the screen only when you ask, with the local vision model. The picture stays in memory, is never saved and is never uploaded. There is no cloud fallback by design.</p>
+
+<h3>The setting</h3>
+<table class="sm">
+<thead><tr><th style="width:28%">Screen awareness</th><th>What it means</th></tr></thead>
+<tr><td>Off</td><td>No reactions and no screen reading.</td></tr>
+<tr><td>App reactions only</td><td>He reacts to the app in front. He never reads the screen.</td></tr>
+<tr><td><b>Reactions + help on ask</b> (default)</td><td>He also reads your screen with the local AI when you ask. "&ldquo;What's this?&rdquo; reads" picks <b>The window in front</b> (default) or <b>The whole screen</b>.</td></tr>
+</table>
+
+<h3>App reactions</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Kind</th><th style="width:20%">Animation</th><th>What he says (Tune lines, one picked)</th></tr></thead>
+<tr><td>Game</td><td>{A:thumbsup}</td><td><span class="say">"Game time! Good luck, I'll keep quiet."</span> Then the brain keeps him quiet while you play.</td></tr>
+<tr><td>Code editor</td><td>{A:tinker}</td><td><span class="say">"Coding time! I'll keep it down."</span></td></tr>
+<tr><td>Video player</td><td>{A:sit}</td><td><span class="say">"Movie time! I'll watch with you."</span> He sits to watch. After 20 minutes with no mouse or keys for 2 minutes, he dozes off (<span class="say">"So cozy&hellip; zzz."</span>). He wakes when the video goes or you're back.</td></tr>
+<tr><td>Browser</td><td>{A:binoculars}</td><td><span class="say">"Exploring the web? Let me look too."</span></td></tr>
+<tr><td>Music</td><td>{A:headphones}</td><td><span class="say">"Music! Pick a good one."</span></td></tr>
+<tr><td>Chat app (new)</td><td>{A:waving}</td><td><span class="say">"Say hi from me!"</span></td></tr>
+<tr><td>Omnex</td><td>{A:happy}</td><td><span class="say">"Hey, that's my home!"</span></td></tr>
+<tr><td>Office, Other</td><td colspan="2">No reaction.</td></tr>
+</table>
+<p class="small">Rules: one reaction per arrival, after the app stays in front 6 s. At most one reaction every 2 minutes at Normal talk (More halves it, Silent doubles it). The same kind again only after 15 minutes. Nothing in focus or game mode, while asleep, in quiet hours, while voice is busy, or for apps on the "Never react to" list. Lines go to the bubble; they are spoken only at Normal or More talk.</p>
+<p class="small"><b>Your apps:</b> the full panel has a "program = kind" list (for example obs64 = Video player) that comes before the built-in list, a <b>Check a program</b> box that tells you which kind a program counts as, and a <b>Never react to</b> list.</p>
+
+<h3>Help on ask</h3>
+<p>Ask one of the phrases below. Omnex takes a picture of the screen the front window is on, crops it to that window (or keeps the whole screen), shrinks it to 1600 px wide and gives it to the local vision model (the one in Settings, Local AI). The companion shows a blue <b>Reading screen</b> eye and looks through binoculars while it reads. The answer is spoken and shown in his bubble, following the talk slider. Answer quality was not tested on real screens {NV}.</p>
+<table class="cmd"><colgroup><col style="width:30%"><col style="width:44%"><col style="width:26%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th><th>Needs</th></tr></thead>
+<tr><td><b>Explain this error</b><span class="ph">explain this / that / the error [message] &middot; what does this / that / the error mean &middot; help me with / fix this / that error &middot; why did / does this / that / it fail / crash / break</span></td><td>Reads the window and explains the error.</td><td>Reactions + help on ask</td></tr>
+<tr><td><b>Help me here</b><span class="ph">help me here / with this / with what I'm doing / on this screen &middot; can you help me here / with this &middot; what should I do here / next</span></td><td>Reads the window and suggests the next step.</td><td>Reactions + help on ask</td></tr>
+<tr><td><b>What am I looking at?</b><span class="ph">what am I looking at &middot; what's / what is on my screen &middot; look at / read my screen &middot; what's / what is this / that on my screen &middot; explain my / this screen</span></td><td>Describes what is on the screen.</td><td>{ON} and help on ask; otherwise Omnex's own "what's on this page"</td></tr>
+<tr><td><b>What's this?</b><span class="ph">what's / what is this / that [thing / here / window / app]</span></td><td>Reads the screen while the camera is off. While the camera is on, "what's this?" asks the camera instead.</td><td>Help on ask</td></tr>
+</table>
+
+<h3>Turning it on and off by voice</h3>
+<table class="cmd"><colgroup><col style="width:30%"><col style="width:44%"><col style="width:26%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th><th>Screen awareness becomes</th></tr></thead>
+<tr><td><b>Stop watching my screen</b><span class="ph">stop / don't watch / watching / look at / looking at my screen &middot; stop / don't react / reacting to my apps / programs / screen &middot; screen awareness off</span></td><td>No reactions, no reading.</td><td>Off</td></tr>
+<tr><td><b>Only react to my apps</b><span class="ph">only react to my apps / programs &middot; don't read my screen</span></td><td>Reactions stay; no reading.</td><td>App reactions only</td></tr>
+<tr><td><b>You can watch my screen</b><span class="ph">[you can] watch / look at my screen &middot; react to my apps / programs &middot; screen awareness on</span></td><td>Reactions and help on ask.</td><td>Reactions + help on ask</td></tr>
+</table>
+</section>

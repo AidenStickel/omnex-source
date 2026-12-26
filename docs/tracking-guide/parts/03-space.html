@@ -7,7 +7,7 @@
 <h3>Checklist</h3>
 <ul class="check">
 <li><b>Light in front of you,</b> on your face and hands. A desk lamp behind the screen works. {INF}</li>
-<li><b>No bright window or lamp behind you.</b> The scene check cannot see backlight (Section 9, item 8). {INF}</li>
+<li><b>No bright window or lamp behind you.</b> The scene check now warns about backlight (Section 9, item 8) [24].</li>
 <li><b>No flicker.</b> Some fluorescent and cheap LED lights flicker with the mains power, which shows as stripes or pulsing. Use daylight or a steady lamp. {INF}</li>
 <li><b>Camera at eye level,</b> pointing straight at you. The check warns when your face's center sits in the lowest 28 % or the highest 22 % of the picture [10].</li>
 <li><b>You in the middle.</b> It warns when your face is more than 30 % of the width off center [10].</li>
@@ -15,18 +15,19 @@
 <li><b>Whole hand in the picture,</b> wrist included, with room to swipe. A swipe needs about 22 % of the picture's width at the default sensitivity [7].</li>
 <li><b>Plain background</b> behind your hands: no posters of hands, no skin-colored clutter. {INF}</li>
 <li><b>Sleeves above the wrist,</b> no gloves. Every distance is measured from the wrist point [9]. {INF}</li>
-<li><b>Only you in view.</b> The model follows up to 2 hands. A second person's hand can become "the hand" [7].</li>
+<li><b>Only you in view.</b> The model follows up to 2 hands. Outside games, the main user lock ignores other people's hands {DEF:Only me}. In games, a second person's hand can become "the hand" [7], [23].</li>
 <li><b>Same chair, same spot,</b> as when you use gestures. Calibration learns how your hand looks from there.</li>
 <li><b>Camera software:</b> turn off its own mirror, beauty filter and background blur, if it has them. Omnex mirrors the preview itself. {INF}</li>
 </ul>
 </div>
 <div>
 <h3>The scene check's numbers</h3>
-<p class="small">Every 2 seconds, Omnex shrinks the picture to 32 &times; 18 pixels and measures it [10], [14]. It runs while hands are tracked.</p>
+<p class="small">Every 2 seconds, Omnex shrinks the picture to 64 &times; 36 pixels (was 32 &times; 18) and measures it [10], [24]. It runs while hands are tracked.</p>
 <table class="sm">
 <thead><tr><th>Reading</th><th>Rule</th><th>Tip it shows</th></tr></thead>
 <tr class="grp"><td colspan="3">Light (mean brightness 0&ndash;255, spread)</td></tr>
 <tr><td>dark</td><td class="nw">mean &lt; 45</td><td>"It's too dark: turn on a light in front of you."</td></tr>
+<tr><td>backlit</td><td class="nw">12 %+ very bright; you &lt; 60 % of the rest and under 110</td><td>"Bright light behind you makes your face and hands dark&hellip;"</td></tr>
 <tr><td>dim</td><td class="nw">mean &lt; 80</td><td>"A bit more light would help&hellip;"</td></tr>
 <tr><td>bright</td><td class="nw">mean &gt; 215</td><td>"Too bright behind you&hellip;"</td></tr>
 <tr><td>flat</td><td class="nw">spread &lt; 22</td><td>"The picture is washed out&hellip;"</td></tr>
@@ -58,13 +59,14 @@
 <tr><td>Gestures on, or the Camera page open</td><td>10</td><td>The background rate for everyday gestures [7].</td></tr>
 <tr><td>Expressions on</td><td>at least 5</td><td>[7]</td></tr>
 <tr><td>Presence only</td><td>2</td><td>[7]</td></tr>
-<tr class="pick"><td>Voice busy, <b>Voice first</b></td><td>1</td><td>Outside games, everything drops to 1 a second while voice is busy. Swipes cannot be seen at this rate (Section 9, item 3) [7].</td></tr>
+<tr class="pick"><td>Voice busy, <b>Voice first</b>, Gestures on</td><td>5</td><td>Tune everything &rarr; Camera tracking &rarr; <b>Gestures while voice is busy</b> {DEF:5}, 1&ndash;10. A swipe still gets a few pictures in half a second (Section 9, item 3) [7], [25].</td></tr>
+<tr><td>Voice busy, <b>Voice first</b>, presence only</td><td>1</td><td>Outside games, everything else drops to 1 a second while voice is busy [7].</td></tr>
 </table>
 <table class="sm">
 <thead><tr><th style="width:24%">Setting</th><th style="width:22%">Choices</th><th>Advice</th></tr></thead>
-<tr><td><b>Size</b></td><td>640 &times; 480, 1280 &times; 720, 1920 &times; 1080</td><td>Keep 1280 &times; 720 {DEF:1280 &times; 720}. MediaPipe shrinks each frame to its small input size anyway [18]. 1920 &times; 1080 mainly costs more work per frame {INF}. 640 &times; 480 is 4:3, and the calibration outline is drawn for 16:9 (Section 9, item 14) [13].</td></tr>
+<tr><td><b>Size</b></td><td>640 &times; 480, 1280 &times; 720, 1920 &times; 1080</td><td>Keep 1280 &times; 720 {DEF:1280 &times; 720}. MediaPipe shrinks each frame to its small input size anyway [18]. 1920 &times; 1080 mainly costs more work per frame {INF}. 640 &times; 480 is 4:3. The calibration preview now keeps the video's own shape, so 4:3 works too (Section 9, item 14) [13], [24].</td></tr>
 <tr><td><b>Frame rate</b></td><td>15, 24, 30, 60 fps</td><td>Keep 30 {DEF:30}. The loop checks at most 30 times a second, so 60 fps adds nothing to tracking {INF} [7].</td></tr>
-<tr><td><b>When the graphics card is busy</b></td><td>Voice first, Camera first</td><td>Camera first runs the models on the graphics card and never drops to 1 check a second. Voice first protects voice speed [7].</td></tr>
+<tr><td><b>When the graphics card is busy</b></td><td>Voice first, Camera first</td><td>Camera first runs the models on the graphics card and never slows down for voice. Voice first protects voice speed and still keeps gestures at 5 checks a second [7], [25].</td></tr>
 <tr><td><b>Hand model on the graphics card in hand games</b></td><td>On / off</td><td>Tune everything &rarr; Camera tracking {DEF:On}. Turn it off only if the graphics card misbehaves [10], [14].</td></tr>
 </table>
 <div class="how"><b>PC load.</b> If Tracking health shows few checks a second during a hand game, close heavy apps or set Tracking speed to a fixed 15. A steady 15 beats a jumpy 30 {INF}. The smoothing and the vote both measure time in milliseconds, so they keep working at lower rates [9].</div>
@@ -79,9 +81,9 @@
 <li>Hands raised to chest or shoulder height for gestures, wrist in view.</li>
 <li>The same light every evening (one steady lamp), so one setup learns it.</li>
 </ul></div>
-<div class="card warn"><h4>Poor: misses with no warning</h4>
+<div class="card warn"><h4>Poor: costs accuracy</h4>
 <ul class="tight">
-<li>A window behind you in daytime: hands and face go dark.</li>
+<li>A window behind you in daytime: hands and face go dark (the backlight tip now warns).</li>
 <li>A laptop camera looking up from the desk: hands at the bottom edge get cut off.</li>
 <li>Only a ceiling light: shadows hide the fingers.</li>
 <li>Gestures low over the keyboard, half out of the picture.</li>

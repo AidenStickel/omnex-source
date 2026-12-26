@@ -1,0 +1,26 @@
+<section class="flow">
+<h2 id="calib">9. Calibration and tracking fixes {MRG}</h2>
+<div class="sechead">{CRT:new-tinker}<p>The morning's Tracking guide listed 15 known limits of camera calibration. All 15 were worked on this afternoon: 13 are fixed and 2 are partly fixed [5]. New knobs live in <b>Tune everything &rarr; Camera tracking</b>, all on by default.</p></div>
+<table class="sm">
+<colgroup><col style="width:4%"><col style="width:27%"><col style="width:11%"><col style="width:58%"></colgroup>
+<thead><tr><th>#</th><th>Limit</th><th>Status</th><th>What changed, in plain words</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Examples pushed out, too alike</td><td>Fixed</td><td>Each sign keeps a protected pool of 80 calibration and correction examples and an everyday pool of 40. Everyday examples never push out calibration ones. When a pool is full, the most alike example goes. Drawings keep 8 + 6 per letter. Totals: 1,600 signs, 800 counts, 900 drawings.</td></tr>
+<tr><td>2</td><td>Swipes and waves not learned</td><td>Fixed</td><td>Calibration records your palm's path and finds the swipe distance, swipe time and wave turns that catch your swipes best with no false ones. See "Your swipes and waves" in Camera &rarr; Gestures.</td></tr>
+<tr><td>3</td><td>Gestures slow while voice is busy</td><td>Fixed</td><td>Gestures keep 5 checks a second while Omnex talks ("Gestures while voice is busy", 1&ndash;10). Small or far hands get the zoomed re-check outside games too.</td></tr>
+<tr><td>4</td><td>Wrong labels learned</td><td>Fixed</td><td>An unclear calibration picture is held back ("Held back N" in the summary). A rollback also removes the examples the bad version learned. Back drops that step's takes.</td></tr>
+<tr><td>5</td><td>Run alone could be empty; setups apart</td><td>Partly</td><td>A chapter with no step at your length uses the shortest length that has steps. Confirmed examples are shared with your other setups, in batches, at a lower weight (dim and bright takes with the same camera count fully in that light's setup). Not done: dim and bright takes are not moved out of the setup that was in use when they were taken.</td></tr>
+<tr><td>6</td><td>Head moves tied to expressions</td><td>Fixed</td><td>New <b>Head-move sensitivity</b> slider in Camera &rarr; Face &amp; body. Chapter 11 tunes it.</td></tr>
+<tr><td>7</td><td>Drift only for some chapters</td><td>Fixed</td><td>Every chapter but the blind test now watches the camera and light. Live accuracy covers signs, counts, drills, drawings, digits and capitals, small letters, expressions and the blind test. The camera tool sends the app version, so big updates count. Body uses only the setup and big updates, by design: only its false alarms get reported.</td></tr>
+<tr><td>8</td><td>No backlight check</td><td>Fixed</td><td>A bright window behind you now counts as "backlit", with its own tip and the poor-light help.</td></tr>
+<tr><td>9</td><td>Newer games didn't learn</td><td>Fixed</td><td>Math sprint, tic-tac-toe, Connect 4, memory and copy me add examples from answers the reader was sure of.</td></tr>
+<tr><td>10</td><td>Kept pictures unused</td><td>Partly</td><td>Kept hand pictures are read again, bigger, and become examples when they clearly fit. The small image classifier the limit asked for was not built.</td></tr>
+<tr><td>11</td><td>Small body model only</td><td>Fixed</td><td>New <b>Body model</b> choice in Camera &rarr; Face &amp; body &rarr; Body and pose: <b>Lite (fastest)</b> {DEF:Lite}, <b>Full</b> (9.4 MB) or <b>Heavy (most accurate)</b> (30.7 MB). A slow PC steps down to Lite.</td></tr>
+<tr><td>12</td><td>Punch, dodge, freeze not scored</td><td>Fixed</td><td>Chapter 11 measures your punch speed, dodge distance and freeze stillness. Boxing and freeze dance use them, never stricter than the game settings.</td></tr>
+<tr><td>13</td><td>Blind test not fully blind</td><td>Fixed</td><td>The blind test never learns. It grades the reader after the earlier chapters of the same run are applied.</td></tr>
+<tr><td>14</td><td>Outline off on wide cameras</td><td>Fixed</td><td>The preview keeps the video's own shape, so the outline sits on your hand on 4:3 and 16:9 cameras.</td></tr>
+<tr><td>15</td><td>Wording</td><td>Fixed</td><td>The length hints now read about 6 minutes (Quick), about 23 minutes (Normal) and about an hour (Thorough). "Calibrate my camera" is a camera phrase too.</td></tr>
+</tbody></table>
+<p class="small">The merge note says "13 of the 15 fixed, 2 partly" [1]. The calibration builder's report names the two partly fixed limits: items 5 and 10 [11].</p>
+<div class="how"><b>New phrases:</b> <span class="say">calibrate my swipes</span> (also "calibrate my waves", "learn my swipes") runs Chapter 4 alone; <span class="say">calibrate my camera</span> opens the camera calibration. <b>Try this first:</b> say <span class="say">calibrate my swipes</span>, swipe the way you normally do, then check "Your swipes and waves" in Camera &rarr; Gestures.</div>
+</section>

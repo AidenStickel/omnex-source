@@ -1,0 +1,57 @@
+<section class="flow">
+<div style="break-inside:avoid">
+<h2 id="limits">12. Not verified live yet {NV}</h2>
+<p>Every piece below passed its automated tests. None of it has been tried on the real desktop, webcam or phone yet. Expect some thresholds to need tuning.</p>
+<table class="sm">
+<colgroup><col style="width:26%"><col style="width:74%"></colgroup>
+<thead><tr><th>Area</th><th>Not tried for real yet</th></tr></thead>
+<tbody>
+<tr><td>Hands-free mouse</td><td>The real cursor and the ring window following it; pinch and blink thresholds with a real webcam and hands; reach across screens with mixed scaling.</td></tr>
+<tr><td>Face recognition</td><td>Its real accuracy on real faces. It is expected to be modest, because it uses a general picture model.</td></tr>
+<tr><td>Desktop life</td><td>Dragging a window with him on it; hops between monitors; monitors with mixed scaling; the quality of screen-help answers.</td></tr>
+<tr><td>Lessons</td><td>Pointing on a real multi-monitor setup; real camera checks during steps; real home-AI lesson quality; real offline wiki archives.</td></tr>
+<tr><td>Phone</td><td>The camera plugin and hand model on a real phone (rotation, download, speed); the picture encoder; the frame rate over Tailscale and home Wi-Fi; the widget on a home screen; the hand-off walk with a real phone; alert notifications.</td></tr>
+<tr><td>Tracking fixes</td><td>The new learned swipes, backlight check and bigger body models with a real webcam in a real room. {INF}</td></tr>
+</tbody></table>
+</div>
+
+<h3>Small mismatches found while writing this</h3>
+<ul class="tight">
+<li>Camera &rarr; Settings &rarr; <b>Coming later</b> still says the phone "can't stream video yet". The phone camera now works through Camera source.</li>
+<li>The Part 6 spec suggested Settings tabs named General, Gestures, Face, Body, Tracking, Privacy and Storage. The app's tabs are General, Tracking, Hands-free mouse, Privacy &amp; cloud, Storage &amp; models, Companion reactions and Coming later. Face and body settings live in the Face &amp; body top tab.</li>
+<li>The calibration spec places Head-move sensitivity and Body model under "Camera &rarr; Reactions". In the app they are in <b>Camera &rarr; Face &amp; body</b>.</li>
+<li>The hands-free mouse's auto-off slider goes from 3 to 60 seconds; the stored setting allows up to 120.</li>
+</ul>
+<p class="small">Start-up script size stayed at 1,482 of 1,500 KB after the last merge [1]. Every new screen loads only when opened.</p>
+</section>
+
+<section class="flow">
+<h2 id="docs">13. Docs updated today</h2>
+<table class="sm">
+<colgroup><col style="width:36%"><col style="width:64%"></colgroup>
+<thead><tr><th>Document</th><th>What was added this afternoon</th></tr></thead>
+<tbody>
+<tr><td>Omnex Camera Guide</td><td>The new page layout and tabs, the Gestures tab, the hands-free mouse, more than one person and face recognition, the phone as the camera, the new settings.</td></tr>
+<tr><td>Omnex Companion Voice Commands</td><td>Desktop life, screen awareness, memory, lessons, the phone, and every new phrase; the phrase-group count is now 148.</td></tr>
+<tr><td>Omnex Tracking Accuracy Guide</td><td>Section 9 marks each limit fixed or partly fixed; updated pool sizes, the voice-busy rate, backlight, body model, learned swipes, blind test and length hints.</td></tr>
+<tr><td>Omnex Complete How-To Guide</td><td>Step-by-step tutorials for each new system and the new commands; the command list now holds 476.</td></tr>
+<tr><td>This PDF</td><td>Omnex: What's New, December 26 Afternoon (docs/Omnex_Whats_New_Dec_26_Afternoon.pdf).</td></tr>
+</tbody></table>
+<p class="small">The four guides are rebuilt from their own folders under docs/. The morning record is docs/Omnex_Whats_New_Dec_25-26.pdf.</p>
+</section>
+
+<section class="flow refs">
+<h2 id="sources">14. Sources</h2>
+<p class="intro">Every statement was read from these files and commits on branch <i>overhaul</i> (through 374f832) on December 26, 2026, and checked in the code named. No outside sources were used.</p>
+<p>[1] Omnex project, git log of branch <i>overhaul</i>, December 26, 2026 (commits 26efa6c through 374f832, merges ac29282, 95210d7, 7fd4e65, 8b47256, fa21ca8 and 374f832).</p>
+<p>[2] Omnex project, "Omnex camera / webcam features," Part 6, docs/superpowers/specs/2026-12-26-camera.md, Dec. 2026.</p>
+<p>[3] Omnex project, "Camera and companion: what's missing (owner's 10 answers)," with its as-built sections, docs/superpowers/specs/2026-12-26-camera-companion-next.md, Dec. 2026.</p>
+<p>[4] Code: src/pages/CameraPage.tsx; src/lib/camera/pageTabs.ts, gestureCfg.ts, gestureList.ts, gestureRun.ts; src/components/camera/GesturesPanel.tsx, GestureRow.tsx, SettingsPanel.tsx, SettingsParts.tsx, MousePanel.tsx, MouseSettings.tsx, PeopleSettings.tsx, FaceSetup.tsx, PhoneSource.tsx, LearnedSwipes.tsx, ReactPanel.tsx; src/lib/camera/mouse/mouseCfg.ts, people/peopleCfg.ts.</p>
+<p>[5] Omnex project, "Calibration tools," section "Calibration limits fixes as built," docs/superpowers/specs/2026-12-26-calibration.md, Dec. 2026; src/lib/companion/tune/tracking3.ts; src/lib/camera/track/profile.ts; src/lib/calibrate/progress.ts.</p>
+<p>[6] Voice tables: src/lib/voice/cameraCommands.ts, companionCommandsScreen.ts, companionCommandsMem.ts, companionCommandsPhone.ts; counts from docs/how-to-guide/extract-commands.mjs (now) and the committed docs/how-to-guide/commands.json (morning).</p>
+<p>[7] Companion code: src/components/companion/p2/HomeP2.tsx, P2Desktop.tsx, P2Memory.tsx, P2Lessons.tsx, P2Phone.tsx; src/lib/companion/settings.ts, appKinds.ts, memory/routine.ts, lessons/guided.json; src/companion/phoneLink.ts.</p>
+<p>[8] Phone code: mobile/lib/companion/companion_screen.dart, games_screen.dart, webcam_screen.dart; mobile/lib/home.dart; mobile/android/app/build.gradle.kts (minSdk 28).</p>
+<p>[9] Pictures: CRT Bot stills from docs/companion-commands-guide/img/.</p>
+<p>[10] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+<p>[11] Omnex project, "Calibration limits fixes: build report (13 fixed; items 5 and 10 partly fixed)," unpublished report by the calibration builder for merge fa21ca8, Dec. 26, 2026.</p>
+</section>

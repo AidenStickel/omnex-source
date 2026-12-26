@@ -153,3 +153,11 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 tbody.keep { break-inside: avoid; }
 .cheat.ck div .p { flex: 0 0 38%; font-family: "Segoe UI", Arial, sans-serif; font-weight: 600; font-size: 8pt; }
 .cheat.ck div { border-bottom-color: #3a3f4b; }
+
+/* Section 9 status after the calibration limits fixes (fa21ca8). */
+.fx, .pf { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; margin-left: 4px; }
+.fx { color: #1d5e2a; background: #e6f6e9; border: 1px solid #a6d8b0; }
+.pf { color: #7a4a00; background: #fff4dc; border: 1px solid #efc983; }
+.lim.done { border-left-color: #2e7d32; } .lim.done h4 .rank { background: #2e7d32; }
+.lim.part { border-left-color: #c98a00; } .lim.part h4 .rank { background: #c98a00; }
+.lim .g b.now { color: #1d5e2a; }
