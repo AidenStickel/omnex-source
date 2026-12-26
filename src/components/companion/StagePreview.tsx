@@ -5,7 +5,7 @@ import { Brain } from "../../lib/companion/brain";
 import { character } from "../../lib/companion/characters";
 import { CompanionEngine } from "../../lib/companion/engine";
 import { draw } from "../../lib/companion/render";
-import { REACTIONS } from "../../lib/companion/state";
+import { ALL_STATES, ANIM_STATES, REACTIONS } from "../../lib/companion/state";
 import { scaleFor, type CompanionSettings } from "../../lib/companion/settings";
 import type { CharacterId, StateId } from "../../lib/companion/types";
 
@@ -23,9 +23,11 @@ export const CHIPS: { id: string; label: string; state: StateId | null }[] = [
 
 /** Keeps one state looping on an engine (one-shots restart; "reactions" walks through all six). */
 function holdState(e: CompanionEngine, chip: string, now: number) {
+  // "anim:<id>": any single animation picked in the "Every animation" list (to test them one by one).
+  const one = chip.startsWith("anim:") ? (chip.slice(5) as StateId) : null;
   const c = CHIPS.find((x) => x.id === chip);
-  if (!c?.state) return;
-  let want = c.state;
+  if (!one && !c?.state) return;
+  let want = one ?? (c?.state as StateId);
   if (chip === "reactions") want = REACTIONS[Math.floor(now / 2400) % REACTIONS.length];
   const len = e.sm.dur(want) || 3000;
   if (e.sm.cur !== want || (len && now - e.sm.since > len + 400)) {
@@ -89,7 +91,7 @@ export function StagePreview(props: { s: CompanionSettings; chip: string; onChip
     window.addEventListener("pointerup", up);
   };
   const px = 48 * scaleFor(s.size);
-  const label = `${character(s.character).name} · ${CHIPS.find((c) => c.id === props.chip)?.label.toLowerCase() ?? ""}`;
+  const label = `${character(s.character).name} · ${props.chip.startsWith("anim:") ? props.chip.slice(5) : (CHIPS.find((c) => c.id === props.chip)?.label.toLowerCase() ?? "")}`;
   return (
     <>
       <div className="cp-stage" ref={stage}>
@@ -107,6 +109,19 @@ export function StagePreview(props: { s: CompanionSettings; chip: string; onChip
               {c.label}
             </button>
           ))}
+          <select className="cp-chip" value={props.chip.startsWith("anim:") ? props.chip : ""} onChange={(e) => e.target.value && props.onChip(e.target.value)} aria-label="Every animation">
+            <option value="">Every animation…</option>
+            <optgroup label="Main">
+              {ALL_STATES.map((id) => (
+                <option key={id} value={`anim:${id}`}>{id}</option>
+              ))}
+            </optgroup>
+            <optgroup label={`Extra (${character(s.character).name === "CRT Bot" ? "CRT Bot's own" : "shown as the closest move"})`}>
+              {ANIM_STATES.map((id) => (
+                <option key={id} value={`anim:${id}`}>{id}</option>
+              ))}
+            </optgroup>
+          </select>
         </div>
       </div>
       <div className="cp-row">

@@ -163,6 +163,7 @@ test("“Did you mean …?”: yes runs it and is learned, no asks again; nothin
   assert.equal(c.ui.phase, "ask");
   assert.match(c.ui.reply, /Did you mean “volume up”\?/);
   await say("yes");
+  for (let i = 0; i < 300 && sent("pc_action").at(-1)?.args.kind !== "volume"; i++) await settle(10);
   assert.equal(sent("pc_action").at(-1).args.kind, "volume");
   // Learning is saved a moment later (slower on a busy PC), so wait for it instead of one fixed pause.
   for (let i = 0; i < 300 && !c.store.brain.corrections[0]; i++) await settle(10);
