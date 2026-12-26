@@ -96,3 +96,20 @@ come here · corners · sit on this window · follow me / stay there / wander ·
 - **Memory:** light — jokes later ("You've thrown me 12 times today!"), no lasting grudge.
 - **Effects:** dizzy stars after hard throws, a tiny bandage for a while, steam / anger mark when fed up.
 - **Toss game:** "let's play toss" — in this mode it likes being thrown, cheers on long throws, counts your best distance, never gets fed up.
+
+### Part 1d, 15 more answers (2026-12-26)
+- Default AI when none is active: the last one used (starts with the home AI).
+- Personality: light — short friendly lines from the companion; real work (code, answers) stays clean.
+- Rich answers: formatting and code blocks, artifacts/previews (like AI Chat), images, tables.
+- Smart suggestion chips under the box that change with context ("What's running?", "Summarize my screen", "Continue the last task").
+- @ mentions route one message: @claude, @chatgpt, @home, @code, @agent.
+- Multi-step jobs: show the plan, then go unless changed within a few seconds; risky steps still ask.
+- Long jobs run in the background with a small job list; keep chatting; it tells you when each finishes.
+- A small per-message line: AI · time · tokens · cost.
+- Uses and adds to Omnex's shared memory ("remember this").
+- One-click private / local-only switch: only the home AI, no cloud, not synced.
+- A global shortcut opens a small box near the companion on any app (like Quick entry); full chat one click away.
+- "Compare with Claude": two AIs side by side on demand; keep the better answer.
+- Saved prompts run as /commands (e.g. /standup, /fixbuild).
+- The desktop companion's double-click type box uses the same thread and the same agent powers.
+- Build next, together with the rough-handling reactions (Part 1d).
