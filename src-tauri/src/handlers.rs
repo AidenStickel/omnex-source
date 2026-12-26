@@ -270,6 +270,9 @@ macro_rules! omnex_handlers {
             dltrack::commands::downloads_list, dltrack::commands::downloads_control, dltrack::commands::downloads_pause_all,
             dltrack::commands::downloads_settings_set, dltrack::commands::downloads_clear, dltrack::commands::downloads_open_folder,
             dltrack::commands::downloads_begin, dltrack::commands::downloads_report, dltrack::commands::downloads_end,
+            // Companion: the desktop companion window.
+            companion::companion_show, companion::companion_visible, companion::companion_place, companion::companion_passthrough,
+            companion::companion_focus, companion::companion_cursor, companion::companion_sense, companion::companion_edges,
         ]
     };
 }

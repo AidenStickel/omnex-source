@@ -19,6 +19,7 @@ export type Page =
   | "inbox"
   | "voice"
   | "voicecontrol"
+  | "companion"
   | "projects"
   | "automation"
   | "models"

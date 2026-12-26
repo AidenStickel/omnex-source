@@ -31,8 +31,19 @@ export function soundAlikes(text: string, phrase: string): string {
 
 /** Which engine's text to check for the wake phrase: Parakeet's, unless only whisper.cpp's has it. */
 export function wakeText(h: { text: string; alt?: string | null }, phrase: string, sensitivity = DEFAULT_SENSITIVITY): string {
-  if (!h.alt || strictWake(h.text, phrase, sensitivity).matched) return h.text;
-  return strictWake(h.alt, phrase, sensitivity).matched ? h.alt : h.text;
+  if (!h.alt || anyWake(h.text, phrase, sensitivity).matched) return h.text;
+  return anyWake(h.alt, phrase, sensitivity).matched ? h.alt : h.text;
+}
+
+let extra: string[] = [];
+/** Companion: its name is another wake phrase ("Hey Vio"), set while the companion is on. */
+export const setExtraWakes = (p: string[]) => void (extra = p);
+export const wakePhrases = (main: string) => [main, ...extra.filter((p) => p && normalize(p) !== normalize(main))];
+/** strictWake for the wake phrase or any extra one. */
+export function anyWake(transcript: string, phrase: string, sensitivity = DEFAULT_SENSITIVITY, lastSpoken = ""): WakeMatch {
+  let m: WakeMatch = { matched: false, rest: "", score: 0 };
+  for (const p of wakePhrases(phrase)) if ((m = strictWake(transcript, p, sensitivity, lastSpoken)).matched) return m;
+  return m;
 }
 
 /** The wake phrase check with the sensitivity's rules. `lastSpoken`: what Omnex said last (its echo never wakes it). */

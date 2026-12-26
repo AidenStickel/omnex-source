@@ -67,6 +67,7 @@ const LocalModelsPage = onOpen(() => import("./pages/LocalModelsPage"), "LocalMo
 const StudioPage = onOpen(() => import("./pages/StudioPage"), "StudioPage");
 const InstallsPage = onOpen(() => import("./pages/InstallsPage"), "InstallsPage");
 const VoicePage = onOpen(() => import("./pages/VoicePage"), "VoicePage");
+const CompanionPage = onOpen(() => import("./pages/CompanionPage"), "CompanionPage");
 const AiModelsPage = onOpen(() => import("./pages/AiModelsPage"), "AiModelsPage");
 const LibraryPage = onOpen(() => import("./pages/LibraryPage"), "LibraryPage");
 const DownloadsPage = onOpen(() => import("./pages/DownloadsPage"), "DownloadsPage");
@@ -646,6 +647,7 @@ export default function App() {
           {page === "inbox" && <InboxPage />}
           {page === "voice" && <VoiceStudioPage />}
           {page === "voicecontrol" && <VoicePage />}
+          {page === "companion" && <CompanionPage />}
           {page === "downloads" && <DownloadsPage />}
           {page === "roadmap" && <RoadmapPage version={version} />}
           {page === "profile" && <ProfilePage />}

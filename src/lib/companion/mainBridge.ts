@@ -1,0 +1,86 @@
+// Companion: the main window's side. One voice controller lives in the main window; this forwards its state to
+// the companion window over Tauri events (phase, mic level, what was heard, the reply, speaking and its level,
+// gesture cues) and runs what the companion window asks for (listen, typed text). It also sets the character's
+// name as an extra wake phrase and tells the voice pill whether the companion is showing. Loaded lazily.
+import { emit, listen } from "@tauri-apps/api/event";
+import { api } from "../api";
+import type { VoiceController, VoiceUi } from "../voice/controller";
+import { onCues } from "../voice/v3/cues";
+import { quietNow } from "../voice/v3/quiet";
+import { isSpeaking, speechLevel } from "../voice/v3/speechMeter";
+import { setExtraWakes } from "../voice/v3/wake";
+import { character } from "./characters";
+import { CMD_EVENT, COMPANION_SHOWING, CUES_EVENT, TELL_EVENT, VISIBLE_EVENT, VOICE_EVENT, type VoicePayload } from "./events";
+import { COMPANION_SETTINGS_EVENT, decodeCompanion } from "./settings";
+import { heardOp } from "./voicePlan";
+
+export function payload(ui: VoiceUi, now = Date.now()): VoicePayload {
+  return { phase: ui.phase, level: ui.level, heard: ui.heard, partial: ui.partial, reply: ui.reply, error: ui.error, speaking: isSpeaking(), speakLevel: speechLevel(), quiet: quietNow(), at: now };
+}
+
+let running: (() => void) | null = null;
+
+/** Applies the companion settings to the main window (its name as a wake phrase). */
+async function applySettings() {
+  const s = decodeCompanion(await api.settingsAll().catch(() => ({})));
+  setExtraWakes(s.on && s.callWake ? character(s.character).wakeNames.map((n) => `Hey ${n}`) : []);
+  return s;
+}
+
+type Ctl = Pick<VoiceController, "subscribe" | "ui" | "listen" | "handleTyped" | "escape">;
+
+/** Starts forwarding (idempotent). Returns a stop function. */
+export function startBridge(ctl: Ctl): () => void {
+  if (running) return running;
+  let last = "";
+  let lastHeard = "";
+  const send = (ui: VoiceUi) => {
+    const p = payload(ui);
+    const key = JSON.stringify({ ...p, at: 0, level: Math.round(p.level * 20), speakLevel: Math.round(p.speakLevel * 20) });
+    if (key === last) return;
+    last = key;
+    void emit(VOICE_EVENT, p).catch(() => {});
+    if (ui.heard && ui.heard !== lastHeard) {
+      lastHeard = ui.heard;
+      const op = heardOp(ui.heard);
+      if (op) void emit(TELL_EVENT, { op }).catch(() => {});
+    }
+  };
+  const unsub = ctl.subscribe(send);
+  // Levels change between controller updates: send them ~15 times a second while it listens or speaks.
+  const tick = window.setInterval(() => {
+    if (isSpeaking() || ctl.ui.phase === "command") send(ctl.ui);
+  }, 66);
+  const unCues = onCues((c) => void emit(CUES_EVENT, c).catch(() => {}));
+  const uns = [
+    listen<{ op: string; text?: string }>(CMD_EVENT, (e) => {
+      const { op, text } = e.payload ?? { op: "" };
+      if (op === "listen") void ctl.listen();
+      else if (op === "typed" && text?.trim()) void ctl.handleTyped(text.trim());
+      else if (op === "stop") ctl.escape();
+      else if (op === "hello") {
+        last = "";
+        send(ctl.ui);
+      }
+    }),
+    listen<boolean>(VISIBLE_EVENT, (e) => window.dispatchEvent(new CustomEvent(COMPANION_SHOWING, { detail: !!e.payload }))),
+    listen(COMPANION_SETTINGS_EVENT, () => void applySettings()),
+  ];
+  void applySettings();
+  send(ctl.ui);
+  running = () => {
+    unsub();
+    unCues();
+    window.clearInterval(tick);
+    uns.forEach((u) => void u.then((f) => f()));
+    setExtraWakes([]);
+    window.dispatchEvent(new CustomEvent(COMPANION_SHOWING, { detail: false }));
+    running = null;
+  };
+  return running;
+}
+
+export const bridgeRunning = () => running !== null;
+
+/** Stops forwarding (the companion was switched off). */
+export const stopBridge = () => running?.();

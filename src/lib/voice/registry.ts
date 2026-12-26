@@ -241,6 +241,10 @@ const HANDLERS: Record<string, Handler> = {
     await ctx.speak(t);
     return { say: "", quiet: true };
   },
+  async companion(a) {
+    const r = await (await import("../companion/voiceOps")).companionVoice(String(a.op) as never, String(a.arg ?? ""));
+    return { say: r.say, quiet: !r.say };
+  },
   async copy_last_answer() {
     const t = await lastAnswer();
     if (!t.trim()) return { say: "There's no answer to copy yet." };

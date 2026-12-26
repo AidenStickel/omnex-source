@@ -1,0 +1,88 @@
+// The desktop companion window (index.html?window=companion, its own lazy chunk): the character on a
+// transparent canvas, its speech bubble and the little type box. The work happens in runtime.ts.
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { CompanionRuntime, type View } from "./runtime";
+import "./companionWindow.css";
+
+export function CompanionWindow() {
+  const rt = useRef<CompanionRuntime | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const bubble = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLFormElement>(null);
+  const [view, setView] = useState<View>({ bubble: null, typing: false, why: "", poof: false });
+  const [text, setText] = useState("");
+  const [dims, setDims] = useState({ stage: 192, w: 300, h: 362 });
+
+  useEffect(() => {
+    document.documentElement.classList.add("companion-doc");
+    const r = new CompanionRuntime();
+    rt.current = r;
+    r.canvas = canvas.current;
+    r.onView = (v) => {
+      setView(v);
+      setDims(r.dims());
+    };
+    r.solidRects = () => [bubble.current, box.current].filter((e): e is HTMLDivElement | HTMLFormElement => !!e).map((e) => e.getBoundingClientRect());
+    void r.start().then(() => setDims(r.dims()));
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") r.openTyping(false);
+      else if ((e.key === "/" || e.key === "Enter") && !r.view.typing) r.openTyping(true);
+    };
+    window.addEventListener("keydown", key);
+    const resize = window.setInterval(() => setDims(r.dims()), 1000);
+    return () => {
+      window.removeEventListener("keydown", key);
+      window.clearInterval(resize);
+      r.stop();
+    };
+  }, []);
+
+  const send = (e: FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    rt.current?.sendTyped(text.trim());
+    setText("");
+  };
+  const b = view.bubble;
+  const long = (b?.reply.length ?? 0) > 260;
+  const spriteTop = dims.stage * (1 - 30 / 48);
+  return (
+    <div className="cw-root" style={{ width: dims.w, height: dims.h }}>
+      {view.typing && (
+        <form ref={box} className="cw-type" onSubmit={send}>
+          <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask me anything…" aria-label="Type to the companion" onBlur={() => !text && rt.current?.openTyping(false)} />
+        </form>
+      )}
+      {b && (
+        <div ref={bubble} className="cw-bubble" style={{ bottom: dims.stage - spriteTop + 6 }} role="status" aria-live="polite">
+          {b.said && <div className="cw-said">“{b.said}”</div>}
+          {b.thinking && !b.reply && (
+            <div className="cw-think" aria-label="Thinking">
+              <i />
+              <i />
+              <i />
+            </div>
+          )}
+          {b.reply && <div className="cw-reply">{long ? `${b.reply.slice(0, 250).trimEnd()}…` : b.reply}</div>}
+          {long && (
+            <button className="cw-open" onClick={() => void invoke("app_show_main", { page: "voicecontrol" }).catch(() => {})}>
+              Open in Omnex
+            </button>
+          )}
+        </div>
+      )}
+      {view.why && <div className="cw-why">{view.why}</div>}
+      <canvas
+        ref={canvas}
+        className={"cw-canvas" + (view.poof ? " cw-poof" : "")}
+        style={{ width: dims.stage, height: dims.stage, left: (dims.w - dims.stage) / 2 }}
+        onPointerDown={(e) => rt.current?.pointerDown(e.nativeEvent)}
+        onPointerMove={(e) => rt.current?.pointerMove(e.nativeEvent)}
+        onPointerUp={() => rt.current?.pointerUp()}
+        onDoubleClick={() => rt.current?.openTyping(true)}
+        aria-label="Companion"
+      />
+    </div>
+  );
+}
