@@ -2,14 +2,13 @@
 // for), opens its page, spotlights the feature with the guided tour's look (tour.ts targets) and has the
 // companion fly over and point at it; waits for next / back / skip / later / tell me more (by voice or the
 // small card's buttons). Also the start-up offer after an update (newsOffer.ts) and "what's new?" any time.
-import { invoke } from "@tauri-apps/api/core";
-import { NAVIGATE } from "../api";
 import { CHANGELOG } from "../changelog";
 import { WHATS_NEW_TOUR } from "../tour";
 import { COMPANION_TOUR } from "./tourSteps";
 import type { RunResult } from "../voice/registry";
 import { bubble, loadCompanion, refreshFollow, tell, voiceCtl } from "./cmdKit";
 import { live } from "./live";
+import { frame, openPage, pointAt, waitEl } from "./spot";
 import { moveTour, releaseFor, tourItems, type TourItem, type TourMove } from "./whatsNew";
 import "../../companion/tour.css";
 
@@ -88,37 +87,19 @@ async function end() {
   await refreshFollow();
 }
 
-/** Opens the item's page, spotlights its element and points the companion at it. */
+/** Opens the item's page, spotlights its element and points the companion at it (spot.ts, shared with lessons). */
 async function show(i: number) {
   const it = items[i];
   card(i);
   const spot = box?.querySelector<HTMLDivElement>(".tour-spot");
   if (spot) spot.style.display = "none";
   if (!it?.page && !it?.target) return void tell("pointoff");
-  if (it.page) {
-    await invoke("app_show_main", { page: it.page }).catch(() => {});
-    window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: it.page }));
-  }
-  let el: HTMLElement | null = null;
-  for (let n = 0; n < 12 && !el; n++) {
-    await new Promise((r) => window.setTimeout(r, 90));
-    const e = it.target ? (document.querySelector(it.target) as HTMLElement | null) : null;
-    if (e && e.offsetParent !== null) el = e;
-  }
+  await openPage(it.page);
+  const el = it.target ? await waitEl(it.target, undefined, () => i === at && live.tour) : null;
   if (i !== at || !live.tour) return;
   if (!el) return void tell("pointoff");
-  el.scrollIntoView({ block: "nearest", inline: "nearest" });
-  const r = el.getBoundingClientRect();
-  if (spot) Object.assign(spot.style, { display: "block", top: `${r.top - 6}px`, left: `${r.left - 6}px`, width: `${r.width + 12}px`, height: `${r.height + 12}px` });
-  try {
-    const { getCurrentWindow } = await import("@tauri-apps/api/window");
-    const w = getCurrentWindow();
-    const pos = await w.innerPosition();
-    const sf = await w.scaleFactor();
-    tell("point", `${Math.round(pos.x + (r.left + r.width / 2) * sf)},${Math.round(pos.y + (r.top + r.height / 2) * sf)}`);
-  } catch {
-    tell("play", "pointing");
-  }
+  if (spot) frame(spot, el);
+  await pointAt(el);
 }
 
 /** The small card with the item and Back / Next / More / Later buttons (for the mouse). */

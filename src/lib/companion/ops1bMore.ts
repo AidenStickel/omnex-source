@@ -13,6 +13,7 @@ import { muteFor, unmute } from "../voice/v3/quiet";
 import { confirmSay, saveCompanion, tell, voiceCtl } from "./cmdKit";
 import { pomoLine, secondsUntil, startPomo, tickPomo, type Pomo } from "./ctimers";
 import { live } from "./live";
+import { memNote } from "./memBus";
 import { announce, run } from "./ops1b";
 import { aiStyle } from "./plan1b";
 import type { CompanionSettings } from "./settings";
@@ -204,6 +205,7 @@ async function rate(arg: string, s: CompanionSettings): Promise<RunResult> {
   const r = Math.max(1, Math.min(5, Number(arg) || 5));
   const list = [...songs(s).filter((x) => x.t !== t), { t, r, at: Date.now() }].slice(-200);
   await saveCompanion({ songs: JSON.stringify(list) });
+  if (r >= 4) memNote({ kind: "song", title: t, liked: true, at: Date.now() });
   return answer(r >= 4 ? `Saved: you like ${t}.` : `Noted: ${t}, ${r} ${r === 1 ? "star" : "stars"}.`, ["play", r >= 4 ? "happy" : "sorry"]);
 }
 

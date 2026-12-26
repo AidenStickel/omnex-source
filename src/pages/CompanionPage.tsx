@@ -1,6 +1,7 @@
 // Companion page (redesign 2026-12: P2 "Stage hero + cards", components/companion/p2/HomeP2.tsx), from Look 1 "Live Stage" (owner's pick, docs/companion-concepts/p1a.png): header with the name line,
 // "Companion on" and "Test it"; tabs Home · Lessons · Knowledge · Skills · Memory. Home holds the live preview and
-// every companion setting. Lessons, Knowledge, Skills and Memory arrive in Parts 2 and 3 of this update.
+// every companion setting. Lessons and Memory show the same full views as their Home cards (P2Lessons, P2Memory);
+// Knowledge and Skills arrive later.
 import { lazy, Suspense, useState } from "react";
 import { CHARACTERS } from "../lib/companion/characters";
 import { Panel, Toggle } from "../components/companion/HomeParts";
@@ -10,17 +11,18 @@ import { useChatTab } from "../components/companion/chat/AskLine";
 
 // Part 1d: the Chat tab is the companion's own chat page, loaded when it opens.
 const ChatTab = lazy(() => import("./CompanionChatPage").then((m) => ({ default: m.CompanionChatPage })));
+// Memory of you and Lessons (owner's 7th and 10th answers): the same full views as their Home cards.
+const MemoryTab = lazy(() => import("../components/companion/p2/P2Memory").then((m) => ({ default: m.MemoryFull })));
+const LessonsTab = lazy(() => import("../components/companion/p2/P2Lessons").then((m) => ({ default: m.LessonsFull })));
 import "../companion.css";
 
 const TABS = ["Home", "Lessons", "Knowledge", "Skills", "Memory"] as const;
 type Tab = (typeof TABS)[number];
 const ROAM_LINE = { wander: "wanders the screen", edges: "sits on window edges", follow: "follows your mouse", stay: "stays put" };
 
-const SOON: Record<Exclude<Tab, "Home">, { title: string; items: string[] }> = {
-  Lessons: { title: "Narrated “show me” lessons", items: ["Ask “show me how a heart pumps” and get a narrated, animated lesson in a floating window", "Animated diagrams, 3D models, slides and live simulations", "Play, pause, back, next, speed: by button or by voice", "A lesson library with instant replay, export as video or a web page"] },
+const SOON: Record<"Knowledge" | "Skills", { title: string; items: string[] }> = {
   Knowledge: { title: "Offline knowledge first", items: ["Answers check your downloaded wikis, your files and learned pages before the AI", "A small source line under every lesson", "Optional downloads: Wikipedia, top articles, science and how-to wikis", "A full-text and meaning index of your wikis (a setting)"] },
   Skills: { title: "Companion skills", items: ["Control the PC, browse and research, write and code, run Omnex", "Asks first only for risky things", "Point at or click on the screen (a setting)", "Joins the Self-improve autopilot"] },
-  Memory: { title: "Shared memory", items: ["Uses Omnex's shared memory, so it remembers what you told any AI", "See and edit what it learned about you", "A bigger local brain slot (Qwen4-35B-A3B) for lessons and hard questions"] },
 };
 
 export function CompanionPage() {
@@ -78,6 +80,12 @@ export function CompanionPage() {
       ) : tab === "Home" ? (
         // Redesign 2026-12, P2 "Stage hero + cards": the stage and Right now on top, the settings as even cards.
         <HomeP2 s={s} set={set} chip={chip} setChip={setChip} showStatus={() => void showStatus()} />
+      ) : tab === "Memory" || tab === "Lessons" ? (
+        <div className="cp-soon">
+          <Panel title={tab === "Memory" ? "Memory of you" : "Lessons"}>
+            <Suspense fallback={null}>{tab === "Memory" ? <MemoryTab s={s} set={set} /> : <LessonsTab s={s} set={set} />}</Suspense>
+          </Panel>
+        </div>
       ) : (
         <div className="cp-soon">
           <Panel title={`${tab} · coming in this update`}>

@@ -13,6 +13,7 @@ import { onCam, type CamEvent } from "../camEvents";
 import { botAnim, botLine } from "../botKit";
 import { tell, voiceCtl } from "../../companion/cmdKit";
 import { live } from "../../companion/live";
+import { memNote } from "../../companion/memBus";
 import { allowed, decodeCamera } from "../settings";
 import { decodePlus, type CameraPlus } from "../plus";
 import { FORCE_OFF_EVENT, FORCED_TEXT, forcedOff } from "../stream";
@@ -267,6 +268,7 @@ export async function startGame(full: string, noCalib = false): Promise<string> 
   if (view === "him") show("him", null);
   if (camOn) learn.setGameContext(calib ? "calibration" : g.id);
   game.start();
+  if (!calib) memNote({ kind: "game:start", game: g.id, at: Date.now() });
   return "";
 }
 
@@ -281,6 +283,7 @@ export function stopGame(quiet = false, why = "") {
   if (!cur) return;
   const c = cur;
   cur = null;
+  memNote({ kind: "game:stop", game: c.id, at: Date.now() });
   window.clearInterval(c.timer);
   c.un();
   gameVoice.full = false;
@@ -321,6 +324,9 @@ async function finish(id: GameId | "calibrate", o: Outcome | null, line?: string
       }
       if (cur?.players !== 2) rate(id, o);
       saveScores(s2);
+      // Memory of you: a first game, a first win, a new record, a streak or a trophy becomes a moment (memory/learn.ts).
+      const st = s2.games[o.game];
+      if (st && cur?.players !== 2) memNote({ kind: "game:end", game: o.game, name: gameName(o.game), result: o.result, best: r.best, score: o.score, streak: st.streak, played: st.played, won: st.won, trophies: trophies.map((t) => TROPHIES.find((x) => x.id === t)?.name ?? t), at: Date.now() });
       if (d.done) line = `${line ? line + " " : ""}${gl("game.line.daily")}`;
       if (r.best) line = `${line ? line + " " : ""}${gl("game.line.best")}`;
       else if (week) line = `${line ? line + " " : ""}${gl("game.p5.weekBest")}`;

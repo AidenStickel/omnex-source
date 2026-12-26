@@ -1,0 +1,17 @@
+/* Companion page: the Memory of you and Lessons cards and views (components/companion/p2/P2Memory.tsx, P2Lessons.tsx). */
+.mem-chart { margin: 0 0 4px; }
+.mem-chart svg { width: 100%; height: 58px; display: block; }
+.mem-chart.big svg { height: 110px; }
+.mem-chart figcaption { margin-top: 2px; }
+.mem-bar { fill: var(--accent-soft); opacity: 0.85; }
+.mem-start { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 2 2; }
+.mem-tick { fill: var(--text-muted); font-size: 7px; }
+.mem-list, .lsn-list { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 340px; overflow: auto; }
+.mem-m, .lsn-list li { display: flex; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.mem-k { font-size: 11px; color: var(--text-muted); width: 92px; flex: none; }
+.mem-m .grow, .lsn-list .grow { flex: 1; min-width: 0; }
+.mem-btns { margin: 8px 0; gap: 8px; }
+.lsn-quick { display: flex; flex-wrap: wrap; gap: 4px; }
+.lsn-teach { gap: 6px; margin: 4px 0; }
+.mem-full h4, .lsn-full h4 { margin: 14px 0 6px; }
+.cp-soon .mem-full, .cp-soon .lsn-full { max-width: 760px; }

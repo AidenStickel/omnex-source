@@ -43,6 +43,8 @@ export async function runCommand(text: string) {
 
 /** Is voice control waiting for an answer (yes / no, a choice)? */
 export async function asking(): Promise<boolean> {
+  // A lesson's quiz question: finger counts pick a choice, thumbs say true / false (lessons/wiki.ts).
+  if (companion.quiz && companion.quizGest) return true;
   const p = (await voiceCtl()).ui.phase;
   return p === "confirm" || p === "ask" || p === "slot";
 }

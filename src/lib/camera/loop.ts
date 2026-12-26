@@ -33,6 +33,7 @@ import { tune } from "../companion/tune";
 import { acquire, FORCE_OFF_EVENT, forcedOff, release } from "./stream";
 import { Steps } from "./loopSteps";
 import { emitCam } from "./camEvents";
+import { memNote } from "../companion/memBus";
 import { need as faceNeed, type Scores, type Expr } from "./face";
 import type { Head } from "./headMoves";
 import type { Sign } from "./signs";
@@ -171,7 +172,8 @@ const voiceBusy = async () => {
 
 /** What the loop should do with these settings and who wants it. */
 function features(st: CameraSettings, px: CameraPlus) {
-  const page = wants.has("page");
+  // A guided lesson's camera step counts as using the camera (Companion lessons, lessons/run.ts).
+  const page = wants.has("page") || wants.has("lesson");
   // A call with CRT Bot sees you and mirrors you while calls are allowed.
   const call = wants.has("call") && allowed(st, "calls", false);
   // The camera calibration window counts as a game (full speed, every model it needs) even with games off.
@@ -184,7 +186,7 @@ function features(st: CameraSettings, px: CameraPlus) {
   // Gap 4: noticing a held-up object can watch whenever Omnex runs on its own, or while Sees you runs.
   const heldOn = st.noticeHeld && (allowed(st, "showAsk", true) || (presenceOn && allowed(st, "showAsk", false)));
   const poseUses = (px.posture || px.stretch || px.awayBack || px.danceAlong) && allowed(st, "presence", true);
-  const pose = px.poseRun !== "off" && (!!game?.pose || poseUses || (px.poseRun === "always" && (presenceOn || gesturesOn)));
+  const pose = px.poseRun !== "off" && (!!game?.pose || !!wants.get("lesson")?.pose || poseUses || (px.poseRun === "always" && (presenceOn || gesturesOn)));
   // Mouse mode and its corner calibration ask for hands and / or the face mesh; the people setting needs faces.
   const mz = [wants.get("mouse"), wants.get("mouseCal")].filter((n): n is Needs => !!n);
   const mouse = mz.length > 0;
@@ -251,6 +253,8 @@ async function tick() {
       const ev = presence.update(live.faces, t);
       live.present = presence.present;
       const m = mainFace(live.faces);
+      // Memory of you: sitting down and leaving shape the routine (memory/learn.ts), before the greeting reads it.
+      for (const e of ev) memNote({ kind: "presence", ev: e, at: t });
       if (presence.greetNow && st.greet && !f.game) {
         // Face recognition greets only people you set up (by name when that's on).
         const v = video;

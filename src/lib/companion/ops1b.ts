@@ -9,6 +9,7 @@ import { muteFor } from "../voice/v3/quiet";
 import { bubble, confirmSay, loadCompanion, openCompanion, refreshFollow, saveCompanion, tell, voiceCtl } from "./cmdKit";
 import { FACTS, JOKES, feelingLine, guessStep, pickFresh, rpsRound, type Rps } from "./fun";
 import { live } from "./live";
+import { memNote } from "./memBus";
 import { companionState } from "./mainBridge";
 import { aiStyle, plan1b } from "./plan1b";
 import type { CompanionSettings } from "./settings";
@@ -109,6 +110,8 @@ export async function run1b(op: string, arg: string, ctx?: RunCtx): Promise<RunR
       const m = await workspaces.memorySave({ projectId: null, kind: "fact", content: text.endsWith(".") ? text : `${text}.`, access: "all", source: "companion" }).catch(() => null);
       if (!m) return answer("I couldn't save that to memory.");
       live.lastMemory = { id: m.id, text, at: Date.now() };
+      // Memory of you: also one of his moments ("you told me…"), deleted with it.
+      memNote({ kind: "told", text, memId: m.id, at: Date.now() });
       return answer("Got it, I'll remember that. Say “forget that” to undo.", ["play", "happy"]);
     }
     case "forgetmem": {
@@ -116,6 +119,7 @@ export async function run1b(op: string, arg: string, ctx?: RunCtx): Promise<RunR
       live.lastMemory = null;
       if (!m) return answer("There's nothing new to forget.");
       await workspaces.memoryDelete(m.id).catch(() => {});
+      memNote({ kind: "forgot", memId: m.id, at: Date.now() });
       return answer("Forgotten.", ["play", "sorry"]);
     }
     case "recall": return answer(await recall(s), ["play", "happy"]);
@@ -158,6 +162,8 @@ async function recall(s: CompanionSettings): Promise<string> {
   const list = await workspaces.memories(null, true).catch(() => []);
   const facts = list.filter((m) => m.access !== "off" && (m.kind === "fact" || m.source === "companion" || m.source === "voice")).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5);
   const name = s.userName ? `You're ${s.userName}. ` : "";
-  if (!facts.length) return `${name}I don't remember anything else yet. Say “remember that …” to tell me something.`;
-  return `${name}Here's what I remember: ${facts.map((m) => m.content.replace(/\.$/, "")).join(". ")}.`;
+  // Memory of you: his own routine notes and moments (this PC only), after what you told any AI.
+  const mine = await import("./memory/memOps").then((m) => m.recallMine()).catch(() => "");
+  if (!facts.length && !mine) return `${name}I don't remember anything else yet. Say “remember that …” to tell me something.`;
+  return `${name}${facts.length ? `Here's what I remember: ${facts.map((m) => m.content.replace(/\.$/, "")).join(". ")}. ` : ""}${mine}`.trim();
 }
