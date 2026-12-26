@@ -28,3 +28,10 @@ Date: 2026-12-26. Owner: "I also want to add a system to omnex that asks you to 
 5. Companion commands and names: CRT Bot commands, game starts, camera commands.
 6. Voice reply: pick the voice and speed by listening, and the talk level.
 7. Quick test: a 1-minute scorecard (wake hits, command accuracy, speed) compared with before.
+
+## Owner's 5 answers (2026-12-26)
+1. **Length is a setting:** Quick (about 5 min) / Normal / Thorough. Each section is short; it can suggest one section a day.
+2. **Reminders:** a setting with "when it would help" (accuracy drops, mic/camera/lighting changes or a big update; at most once a week) or "never". Default: never (only when the button is pressed).
+3. **Guide:** CRT Bot guides it. He demonstrates each move, face and sign with his animations and says the instructions; the window shows the steps too.
+4. **Feel:** a light game feel: a progress bar, "Nice!" feedback, a score per section, and a before/after accuracy reveal at the end.
+5. **People:** profiles per person. Each person calibrates once; Omnex switches profile when you say "it's Sam" or pick it in games (no face recognition). The camera and voice learned data are kept per profile.
