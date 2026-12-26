@@ -57,6 +57,56 @@ Spec: the "Rough-handling reactions" and "More interactivity" sections of docs/s
   - `node --test tests/ui`: 816 / 816.
   - `cargo clippy --all-targets`: 0 warnings.
   - `cargo test`: 1,213 passed, 0 failed (26 ignored).
+## 2026-12-26 — Camera / webcam features built (branch camera, not merged; Claude builder agent)
+
+Spec: docs/superpowers/specs/2026-12-26-camera.md (25 answers). Plan: docs/superpowers/plans/2026-12-26-camera.md. The branch was cut from overhaul daf404a. Companion files changed only additively: a Camera section, the camera light, gaze and a CSS tilt in the companion window (two lines in `runtime.ts`).
+
+- **Camera page** (new menu page "Camera", lazy through `CameraHost`):
+  - live mirrored preview with a red camera-on light, and a webcam picker with size and frame rate
+  - tabs: Show & ask, Scan, Record, Call, Settings
+  - The camera turns on while the page is open and off when you leave it.
+- **Settings**:
+  - Per feature (sees you, gestures, show-and-ask, scanning, recording, calls): when the camera may be on (off / while I use it / whenever Omnex runs), and where pictures are processed (local / local + cloud when asked / cloud allowed). Local is the default; background watching is off by default.
+  - Also: greet, mirror, expressions (off by default), notice-held, answer detail (short + "Want details?"), gesture sensitivity (few false triggers by default), GPU priority (voice first by default), captions (.srt by default), CRT Bot photo-bomb and corner, and the folder.
+  - The camera and folder keys start with `device.` and never sync.
+- **One shared stream** (`lib/camera/stream.ts`): each feature takes it by name and gives it back. When nobody uses it, the camera turns off. The companion window shows "Camera on" whenever it is on. Closing Omnex stops it.
+- **Local vision**:
+  - MediaPipe Tasks Vision runs as WebAssembly. The 13.8 MB wasm is shipped in dist; the JS is a lazy chunk.
+  - Three models download once through the Downloads tracker into `<install folder>\Omnex camera models` (else app data), checked against size and SHA-256 (`src-tauri/src/camera/models.rs`):
+    - face detector: 0.23 MB
+    - hand landmarker: 7.8 MB
+    - face landmarker: 3.8 MB, only when expressions are on
+  - The CSP gains `'wasm-unsafe-eval'`, `connect-src 'self'` and `media-src blob:`. A browser check under that CSP ran all three models (CPU and GPU) and the scan warp with no violations.
+- **Presence and the companion seeing you** (`presence.ts`, `loop.ts`, `actions.ts`):
+  - Detection is "a person is there" only; there is no face recognition.
+  - It greets on arrival: wake, wave and a spoken hi. There's no second hello within 10 minutes or after a glance away.
+  - CRT Bot looks at you.
+  - Playful mirroring: waves back, tilts with your head and smiles back when expressions are on.
+  - The loop ticks from a worker, so it keeps going minimized. With "voice first" it slows to once a second while voice is busy.
+- **Gestures** (`gestures.ts`): wave = wake + listen; thumbs up / down = yes / no to a question, else like / dislike; open palm = stop talking, else play / pause media; swipe / point = next / back in the tour, else next / previous song.
+- **Show-and-ask** (`showAsk.ts`): the local vision model in the Eyes slot (`senses_look`) answers.
+  - Ways in: voice ("what is this?", "read this", "show me how this works", "tell me more"), buttons on the Camera page and the Companion page, and noticing something held up.
+  - "Show me how this works" names the object and the companion explains it; lessons come in Part 2.
+  - "Copy for AI Chat" appears only when the setting allows the cloud.
+- **Scanning**: page detection, perspective warp, an A4 PDF, page text to Notes (through the vision model; Omnex has no OCR engine) and QR codes / barcodes (ZXing; Windows WebView2 has no BarcodeDetector).
+- **Recording and photos**:
+  - Clips: a canvas composite (webcam, optional screen with you in a corner, CRT Bot corner) recorded to WebM and written every 3 s.
+  - Live captions come from the local hearing model in 5 s pieces: a .srt beside the clip, or burned in.
+  - Photos can have CRT Bot photo-bomb them.
+  - Files are listed on the Record tab and in the Library (My library).
+- **Calls**: a full-window face-to-face call with a big CRT Bot that looks at you and mirrors you; you talk with voice control.
+  - "Studio view" shows you with CRT Bot in the corner, for OBS Window Capture → Virtual Camera.
+- **Deferred, with notes in the app**:
+  - device-to-device and people calls: they need video streaming over the link and a signalling / TURN server
+  - a real virtual camera: it needs a Windows driver
+  - phone as camera: the link sends photos, not frames
+  - a camera button inside the companion window's own chat box: that's the other builder's area
+- **Start-up budget:** still 1,500 / 1,500 KB.
+  - A static `showAsk` import from `scanRun` made the bundler split out `rolldown-runtime` (+2 KB). It's a dynamic import now.
+  - The Camera page loads through a tiny host chunk.
+- Tests:
+  - `tests/ui/camera*.test.mjs`: 5 files, 28 tests (settings, picker, files, captions, presence and gestures on synthetic landmarks, scan math, voice phrases, Camera page and Companion section screens)
+  - Rust: `camera::files` and `camera::models`, 7 tests
 
 ## 2026-12-26 — Companion Part 1c built: AI status and usage commands, and throw to wake (branch companion-part1c, not merged; Claude builder agent)
 

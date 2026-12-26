@@ -8,6 +8,7 @@ import { CompanionRuntime, type View } from "./runtime";
 import type { ExtrasView } from "./extras";
 import { StatusCard } from "./StatusCard";
 import { PlayLayer } from "./PlayLayer";
+import { CameraDot } from "./CameraDot";
 import "./companionWindow.css";
 
 /** Part 1d: the companion chat in Omnex (the Companion page's Chat tab). */
@@ -138,6 +139,7 @@ export function CompanionWindow() {
         />
       )}
       {xv.flash && <div className="cw-flash" aria-hidden />}
+      <CameraDot />
       <canvas
         ref={canvas}
         className={"cw-canvas" + (view.poof ? " cw-poof" : "")}

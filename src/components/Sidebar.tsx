@@ -20,6 +20,7 @@ export type Page =
   | "voice"
   | "voicecontrol"
   | "companion"
+  | "camera"
   | "projects"
   | "automation"
   | "models"

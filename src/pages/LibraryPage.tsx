@@ -10,6 +10,7 @@ import { readerLine, type ReaderStatus } from "../lib/library";
 import { learnLine, refreshLine, type Learning } from "../lib/learn";
 import { Switch } from "../components/server/common";
 import { askYes } from "../lib/ask";
+import { CameraShelf } from "../components/camera/CameraFiles";
 
 type Book = { id: string; title: string; summary: string; languages: string[]; name: string; flavour: string; category: string; articles: number; media: number; publisher: string; issued: string; bytes: number; meta4: string; file: string; icon: string; searchable: boolean };
 type Catalog = { total: number; start: number; items: Book[] };
@@ -309,6 +310,7 @@ export function LibraryPage() {
             {shelf.owned.map((o) => <StoreCard key={o.file} icon={<StoreTile label="📖" />} title={o.file.replace(/\.zim$/, "").replace(/_/g, " ")} sub={size(o.bytes)} action={<button className="btn btn-sm btn-ghost" onClick={() => remove(o.file, o.file)}>Delete</button>} />)}
           </div>
           {!shelf.owned.length && !shelf.jobs.length && <p className="muted">Nothing here yet. Start with ArchWiki or Simple English Wikipedia. They are small and useful.</p>}
+          <CameraShelf />
         </>
       )}
     </div>

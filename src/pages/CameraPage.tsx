@@ -1,0 +1,124 @@
+// Camera page (spec docs/superpowers/specs/2026-12-26-camera.md): the live preview and webcam picker on the left;
+// Show & ask, Scan, Record, Call and Settings on the right. Loaded only when opened. The camera turns on while
+// this page is open and off when you leave it (unless a feature may watch "whenever Omnex runs").
+import { useEffect, useRef, useState } from "react";
+import { CAMERA_TAB } from "../lib/camera/events";
+import { AskPanel } from "../components/camera/AskPanel";
+import { CallView } from "../components/camera/CallView";
+import { CameraPreview } from "../components/camera/CameraPreview";
+import { errText, Panel } from "../components/camera/CamParts";
+import { RecordPanel } from "../components/camera/RecordPanel";
+import { ScanPanel } from "../components/camera/ScanPanel";
+import { SettingsPanel } from "../components/camera/SettingsPanel";
+import { useCameraSettings, useCameraState } from "../components/camera/useCamera";
+import "../camera.css";
+
+const TABS = [
+  ["ask", "Show & ask"],
+  ["scan", "Scan"],
+  ["record", "Record"],
+  ["call", "Call"],
+  ["settings", "Settings"],
+] as const;
+type Tab = (typeof TABS)[number][0];
+
+export function CameraPage() {
+  const { s, set } = useCameraSettings();
+  const state = useCameraState();
+  const video = useRef<HTMLVideoElement | null>(null);
+  const [want, setWant] = useState(true);
+  const [err, setErr] = useState("");
+  const [tab, setTab] = useState<Tab>("ask");
+  const [calling, setCalling] = useState(false);
+  const [caption, setCaption] = useState("");
+  const [saved, setSaved] = useState(0);
+
+  // The preview: the camera is on while the page is open and "Turn camera on" was pressed (on by default).
+  useEffect(() => {
+    if (!want || calling) return;
+    let alive = true;
+    void (async () => {
+      try {
+        const m = await import("../lib/camera/stream");
+        const st = await m.acquire("page");
+        if (!alive) return m.release("page");
+        setErr("");
+        if (video.current && video.current.srcObject !== st) {
+          video.current.srcObject = st;
+          await video.current.play().catch(() => {});
+        }
+      } catch (e) {
+        if (alive) setErr(errText(e));
+      }
+    })();
+    return () => {
+      alive = false;
+      if (video.current) video.current.srcObject = null;
+      void import("../lib/camera/stream").then((m) => m.release("page"));
+    };
+  }, [want, calling]);
+  // Another camera or size: the stream was reopened, so show the new one.
+  useEffect(() => {
+    if (!state.on || !want || !video.current) return;
+    void import("../lib/camera/stream").then((m) => {
+      const st = m.currentStream();
+      if (st && video.current && video.current.srcObject !== st) {
+        video.current.srcObject = st;
+        void video.current.play().catch(() => {});
+      }
+    });
+  }, [state.on, state.users.length, want]);
+  useEffect(() => {
+    const go = (e: Event) => {
+      const t = (e as CustomEvent<string>).detail;
+      if (t === "call") setCalling(true);
+      else if (t === "preview") setWant(true);
+      else if (TABS.some(([id]) => id === t)) setTab(t as Tab);
+    };
+    window.addEventListener(CAMERA_TAB, go);
+    return () => window.removeEventListener(CAMERA_TAB, go);
+  }, []);
+  const toggle = (on: boolean) => {
+    setWant(on);
+    if (!on) void import("../lib/camera/stream").then((m) => m.release("page"));
+  };
+  const on = state.on && want;
+  return (
+    <div className="cam-page">
+      <header className="cam-head">
+        <div className="grow">
+          <h1>Camera</h1>
+          <p className="cam-sub">Your webcam for the companion: it sees you, answers what you show it, scans, records and calls. Everything runs on this PC.</p>
+        </div>
+      </header>
+      <div className="cam-grid">
+        <div>
+          <CameraPreview videoRef={video} s={s} set={set} on={on} users={state.users} error={err} onToggle={toggle} caption={caption} />
+        </div>
+        <div>
+          <nav className="cam-tabs" role="tablist">
+            {TABS.map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} className={tab === id ? "on" : ""} onClick={() => setTab(id)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+          {tab === "ask" && <AskPanel videoRef={video} on={on} s={s} />}
+          {tab === "scan" && <ScanPanel videoRef={video} on={on} s={s} onSaved={() => setSaved(saved + 1)} />}
+          {tab === "record" && <RecordPanel videoRef={video} on={on} s={s} set={set} onCaption={setCaption} />}
+          {tab === "call" && (
+            <Panel title="Calls" right="face to face with CRT Bot">
+              <p className="cam-muted">A full-window call: CRT Bot sees you, looks at you and mirrors you, and you talk with your voice. Studio view shows you with CRT Bot in the corner for OBS.</p>
+              <div className="cam-row">
+                <button className="btn btn-primary" disabled={s.when.calls === "off"} onClick={() => setCalling(true)}>Call CRT Bot</button>
+              </div>
+              <p className="cam-muted"><b>Calls with your phone or Mac</b> over your private link, and <b>calls with other people</b> through a browser link, are coming later: they need video streaming over the link and a call server.</p>
+            </Panel>
+          )}
+          {tab === "settings" && <SettingsPanel s={s} set={set} />}
+        </div>
+      </div>
+      {calling && <CallView s={s} onEnd={() => setCalling(false)} />}
+    </div>
+  );
+}

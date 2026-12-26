@@ -1,0 +1,218 @@
+//! The camera's small local vision models (Google MediaPipe, Apache 2.0), downloaded once on first use through
+//! the Downloads tracker into the install folder (else the app data folder), checked against the size and
+//! SHA-256 below, and handed to the window as bytes. Nothing leaves the PC: the models run in the window.
+
+use std::path::{Path, PathBuf};
+
+use futures_util::StreamExt;
+use serde::Serialize;
+use sha2::{Digest, Sha256};
+use tauri::{AppHandle, Manager};
+
+use crate::error::AppResult;
+use crate::storage::Db;
+
+use super::err;
+
+pub struct CamModel {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub purpose: &'static str,
+    pub file: &'static str,
+    pub url: &'static str,
+    pub sha256: &'static str,
+    pub size: u64,
+}
+
+/// Official files (sizes and SHA-256 measured 2026-12-26 from storage.googleapis.com/mediapipe-models).
+pub const MODELS: [CamModel; 3] = [
+    CamModel {
+        id: "face",
+        name: "Face detector (BlazeFace short range)",
+        purpose: "Sees that a person is there, where to look, head tilt. No face recognition.",
+        file: "blaze_face_short_range.tflite",
+        url: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+        sha256: "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
+        size: 229_746,
+    },
+    CamModel {
+        id: "hands",
+        name: "Hand landmarker",
+        purpose: "Gestures and noticing something held up.",
+        file: "hand_landmarker.task",
+        url: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+        sha256: "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
+        size: 7_819_105,
+    },
+    CamModel {
+        id: "faceMesh",
+        name: "Face landmarker (expressions)",
+        purpose: "Smiles, only when expression reading is on.",
+        file: "face_landmarker.task",
+        url: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        sha256: "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+        size: 3_758_596,
+    },
+];
+
+pub fn model(id: &str) -> Option<&'static CamModel> {
+    MODELS.iter().find(|m| m.id == id)
+}
+
+/// Downloads only come from MediaPipe's official model bucket (also checked after redirects).
+pub fn allowed_url(url: &str) -> bool {
+    url.starts_with("https://storage.googleapis.com/mediapipe-models/")
+}
+
+/// Where the models live: `<install folder>\Omnex camera models` when the owner picked one (Installs), else
+/// `<app data>\camera-models`.
+pub fn models_dir(base: Option<&str>, data: Option<&Path>) -> Option<PathBuf> {
+    if let Some(b) = base.map(str::trim).filter(|b| !b.is_empty()) {
+        return Some(PathBuf::from(b).join("Omnex camera models"));
+    }
+    data.map(|d| d.join("camera-models"))
+}
+
+fn dir(app: &AppHandle) -> AppResult<PathBuf> {
+    let base = app.state::<Db>().setting_get(crate::installs::place::BASE_SETTING)?;
+    let data = crate::versions::data_dir(app.path()).ok();
+    models_dir(base.as_deref(), data.as_deref()).ok_or_else(|| err("There's no folder for the camera models."))
+}
+
+fn have(p: &Path, m: &CamModel) -> bool {
+    std::fs::metadata(p).is_ok_and(|md| md.len() == m.size)
+}
+
+fn sha_of(p: &Path) -> Result<String, String> {
+    let mut h = Sha256::new();
+    let mut f = std::fs::File::open(p).map_err(|e| e.to_string())?;
+    std::io::copy(&mut f, &mut h).map_err(|e| e.to_string())?;
+    Ok(format!("{:x}", h.finalize()))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelStatus {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub purpose: &'static str,
+    pub bytes: u64,
+    pub have: bool,
+    pub folder: String,
+}
+
+#[tauri::command]
+pub fn camera_models(app: AppHandle) -> AppResult<Vec<ModelStatus>> {
+    let d = dir(&app)?;
+    Ok(MODELS.iter().map(|m| ModelStatus { id: m.id, name: m.name, purpose: m.purpose, bytes: m.size, have: have(&d.join(m.file), m), folder: d.display().to_string() }).collect())
+}
+
+/// One download at a time (the face and hand models can be asked for together).
+static LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+async fn fetch(m: &'static CamModel, part: PathBuf) -> Result<(), String> {
+    let r = crate::providers::http().get(m.url).timeout(std::time::Duration::from_secs(15 * 60)).send().await.map_err(|e| format!("Couldn't reach the download: {e}"))?;
+    if !allowed_url(r.url().as_str()) {
+        return Err("The download was sent somewhere other than MediaPipe's official site, so Omnex stopped.".into());
+    }
+    if !r.status().is_success() {
+        return Err(format!("The site answered {}.", r.status()));
+    }
+    let mut f = tokio::fs::File::create(&part).await.map_err(|e| e.to_string())?;
+    let mut got = 0u64;
+    let mut stream = r.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.map_err(|e| format!("The download stopped: {e}"))?;
+        crate::dltrack::add(chunk.len() as u64).await.map_err(String::from)?;
+        got += chunk.len() as u64;
+        if got > m.size {
+            return Err("The download is bigger than the official file, so it was deleted.".into());
+        }
+        tokio::io::AsyncWriteExt::write_all(&mut f, &chunk).await.map_err(|e| e.to_string())?;
+    }
+    tokio::io::AsyncWriteExt::flush(&mut f).await.map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+/// Downloads (first time) and checks a model; returns its path.
+pub async fn ensure(app: &AppHandle, m: &'static CamModel) -> AppResult<PathBuf> {
+    let d = dir(app)?;
+    let p = d.join(m.file);
+    if have(&p, m) {
+        return Ok(p);
+    }
+    let _one = LOCK.lock().await;
+    if have(&p, m) {
+        return Ok(p);
+    }
+    std::fs::create_dir_all(&d).map_err(|e| err(format!("Couldn't make {}: {e}", d.display())))?;
+    let part = d.join(format!("{}.part", m.file));
+    let spec = crate::dltrack::Spec::new("model", "camera", m.id, format!("Camera: {}", m.name)).total(m.size).dest(d.display().to_string());
+    let done = crate::dltrack::track(spec, fetch(m, part.clone())).await;
+    if let Err(e) = done {
+        let _ = std::fs::remove_file(&part);
+        return Err(err(e));
+    }
+    let ok = tauri::async_runtime::spawn_blocking({
+        let part = part.clone();
+        move || sha_of(&part).map(|s| s == m.sha256 && std::fs::metadata(&part).is_ok_and(|md| md.len() == m.size))
+    })
+    .await
+    .map_err(|e| err(e.to_string()))?
+    .map_err(err)?;
+    if !ok {
+        let _ = std::fs::remove_file(&part);
+        return Err(err(format!("{} didn't match the official file, so it was deleted.", m.name)));
+    }
+    std::fs::rename(&part, &p).map_err(|e| err(e.to_string()))?;
+    let _ = app.state::<Db>().audit("camera.model", m.id);
+    Ok(p)
+}
+
+/// A model's bytes for the window (downloaded and checked the first time).
+#[tauri::command]
+pub async fn camera_model(app: AppHandle, id: String) -> AppResult<tauri::ipc::Response> {
+    let m = model(&id).ok_or_else(|| err("Unknown camera model."))?;
+    let p = ensure(&app, m).await?;
+    let bytes = tokio::fs::read(&p).await.map_err(|e| err(e.to_string()))?;
+    Ok(tauri::ipc::Response::new(bytes))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn models_are_official_and_checkable() {
+        assert_eq!(MODELS.len(), 3);
+        for m in &MODELS {
+            assert!(allowed_url(m.url), "{}", m.url);
+            assert!(m.url.ends_with(m.file));
+            assert_eq!(m.sha256.len(), 64);
+            assert!(m.sha256.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
+            assert!(m.size > 100_000 && m.size < 20_000_000, "small models only");
+        }
+        assert!(model("hands").is_some() && model("nope").is_none());
+        assert!(!allowed_url("https://storage.googleapis.com/other-bucket/x"));
+        assert!(!allowed_url("http://storage.googleapis.com/mediapipe-models/x"));
+    }
+
+    #[test]
+    fn models_go_in_the_install_folder() {
+        assert_eq!(models_dir(Some("G:\\AI"), Some(Path::new("C:/d"))), Some(PathBuf::from("G:\\AI").join("Omnex camera models")));
+        assert_eq!(models_dir(Some(" "), Some(Path::new("C:/d"))), Some(Path::new("C:/d").join("camera-models")));
+        assert_eq!(models_dir(None, None), None);
+    }
+
+    #[test]
+    fn a_file_counts_only_at_the_official_size() {
+        let dir = std::env::temp_dir().join(format!("omnex-cam-model-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let m = &MODELS[0];
+        let p = dir.join(m.file);
+        std::fs::write(&p, b"short").unwrap();
+        assert!(!have(&p, m));
+        assert_eq!(sha_of(&p).unwrap(), "f9b0078b5df596d2ea19010c001bbd009e651de2c57e8fb7e355f31eb9d3f739");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

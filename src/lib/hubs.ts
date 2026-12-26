@@ -56,6 +56,8 @@ export const HUBS: Hub[] = [
   { id: "voice", label: "Voice Studio", icon: "🎙" },
   // Companion: the desktop companion and all its settings.
   { id: "companion", label: "Companion", icon: "✧" },
+  // Camera: the webcam for the companion (sees you, show-and-ask, scan, record, calls).
+  { id: "camera", label: "Camera", icon: "◉" },
   {
     id: "automation",
     label: "Automation",

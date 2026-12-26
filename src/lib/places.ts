@@ -50,6 +50,7 @@ export const PLACES: Place[] = [
       { id: "images", label: "Images", icon: "🖼" },
       { id: "voicecontrol", label: "Voice", icon: "🎤" },
       { id: "companion", label: "Companion", icon: "✧" },
+      { id: "camera", label: "Camera", icon: "◉" },
       { id: "voice", label: "Voice Studio", icon: "🎙" },
       { id: "history", label: "History", icon: "🕘" },
     ],

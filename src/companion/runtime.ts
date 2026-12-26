@@ -26,6 +26,7 @@ import { Play } from "./play";
 import { Desk } from "./desk";
 import { Toys } from "./toys";
 import { applyMode } from "../lib/companion/modes";
+import { camLook } from "./CameraDot";
 
 export interface View {
   bubble: { said: string; reply: string; thinking: boolean } | null;
@@ -551,6 +552,9 @@ export class CompanionRuntime {
       const m = Math.hypot(c.cx - this.roam.x, c.cy - this.roam.y) || 1;
       this.engine.inputs.aim = { x: (c.cx - this.roam.x) / m, y: (c.cy - (this.roam.y - d.stage / 3)) / m };
     }
+    // Camera: it looks at you when the webcam sees you (unless the tour points somewhere).
+    const cam = p ? null : camLook();
+    if (cam) this.engine.inputs.look = cam;
     this.engine.inputs.level = this.voice?.speaking ? this.voice.speakLevel : this.voice?.phase === "command" ? this.voice.level : 0;
     this.place(now);
     if (this.engine.frame(now) && this.canvas) {

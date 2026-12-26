@@ -6,7 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { api, automation, center, formatUsd, workspaces } from "../lib/api";
 import { useProviders } from "../lib/providers";
 import { useSettings } from "../lib/settings";
-import { CHANGELOG } from "../lib/changelog";
+import { useChangelog } from "../lib/useChangelog";
 import type { Page } from "./Sidebar";
 import { PageHero, StoreTile } from "./Store";
 
@@ -120,6 +120,7 @@ const DEFS: Partial<Record<Page, Def>> = {
 export const BANNER_PAGES: Page[] = (Object.keys(DEFS) as Page[]).filter((p): boolean => p !== "server");
 
 export function PageBanner(props: { page: Page; onNavigate: (p: Page) => void }) {
+  const CHANGELOG = useChangelog();
   const def = DEFS[props.page];
   const [stats, setStats] = useState<Stat[] | null>(null);
   const { statuses } = useProviders();

@@ -1,0 +1,28 @@
+// Camera: started a few seconds after Omnex opens (App.tsx, one dynamic import). Puts in the camera voice
+// commands and starts the background vision loop when a feature may watch "whenever Omnex runs". Re-applies when
+// the camera settings change. Fully closing Omnex stops the camera (the window and its stream go away).
+import { listen } from "@tauri-apps/api/event";
+import { installCameraVoice, cameraVoice } from "../voice/cameraCommands";
+import { backgroundFeatures, allowed, CAMERA_SETTINGS_EVENT } from "./settings";
+import { loadCameraSettings } from "./stream";
+
+let booted = false;
+let loopUsed = false;
+
+async function apply() {
+  const s = await loadCameraSettings();
+  cameraVoice.showAsk = allowed(s, "showAsk", false);
+  const bg = backgroundFeatures(s).filter((f) => f === "presence" || f === "gestures");
+  if (!bg.length && !loopUsed) return;
+  loopUsed = true;
+  const loop = await import("./loop");
+  await loop.want("background", bg.length > 0);
+}
+
+export async function bootCamera() {
+  if (booted) return;
+  booted = true;
+  installCameraVoice();
+  await apply().catch(() => {});
+  void listen(CAMERA_SETTINGS_EVENT, () => void apply().catch(() => {}));
+}

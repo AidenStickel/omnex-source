@@ -38,7 +38,7 @@ test("every page is in exactly one place (Developer tools and ChatGPT keep their
   // Developer tools: the menu's bottom row in developer mode, as before. ChatGPT: a Ctrl+K command, as before.
   const own = ["developer", "chatgpt"];
   for (const id of appPages()) if (!own.includes(id)) assert.ok(seen.has(id), `${id} is in no place`);
-  assert.equal(seen.size, 41, "41 pages become 7 places");
+  assert.equal(seen.size, 42, "42 pages become 7 places (41 + Camera, 2026-12-26)");
 });
 
 test("every page of the classic menu is in the new menu", () => {

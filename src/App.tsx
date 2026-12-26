@@ -68,6 +68,7 @@ const StudioPage = onOpen(() => import("./pages/StudioPage"), "StudioPage");
 const InstallsPage = onOpen(() => import("./pages/InstallsPage"), "InstallsPage");
 const VoicePage = onOpen(() => import("./pages/VoicePage"), "VoicePage");
 const CompanionPage = onOpen(() => import("./pages/CompanionPage"), "CompanionPage");
+const CameraPage = onOpen(() => import("./pages/CameraHost"), "CameraHost");
 const AiModelsPage = onOpen(() => import("./pages/AiModelsPage"), "AiModelsPage");
 const LibraryPage = onOpen(() => import("./pages/LibraryPage"), "LibraryPage");
 const DownloadsPage = onOpen(() => import("./pages/DownloadsPage"), "DownloadsPage");
@@ -144,7 +145,8 @@ export default function App() {
   }, [page]);
   // N202: the other pages load in the background a few seconds after start.
   useEffect(() => {
-    const t = window.setTimeout(preloadPages, 4000);
+    // Camera: its voice commands, and presence/gestures when they may watch whenever Omnex runs.
+    const t = window.setTimeout(() => (preloadPages(), SECONDARY || void import("./lib/camera/boot").then((m) => m.bootCamera())), 4000);
     return () => window.clearTimeout(t);
   }, []);
   // 5.6.11 hid Messages; 5.7 (N74) sends any old link to it to the Inbox.
@@ -649,6 +651,7 @@ export default function App() {
           {page === "voice" && <VoiceStudioPage />}
           {page === "voicecontrol" && <VoicePage />}
           {page === "companion" && <CompanionPage />}
+          {page === "camera" && <CameraPage />}
           {page === "downloads" && <DownloadsPage />}
           {page === "roadmap" && <RoadmapPage version={version} />}
           {page === "profile" && <ProfilePage />}
