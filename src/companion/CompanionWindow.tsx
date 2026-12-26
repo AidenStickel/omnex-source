@@ -2,9 +2,11 @@
 // transparent canvas, its speech bubble and the little type box. The work happens in runtime.ts.
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { CompanionRuntime, type View } from "./runtime";
 import type { ExtrasView } from "./extras";
 import { StatusCard } from "./StatusCard";
+import { PlayLayer } from "./PlayLayer";
 import "./companionWindow.css";
 
 /** The character's neon color for its speech bubble (CRT Bot amber; room for future characters). */
@@ -21,6 +23,7 @@ export function CompanionWindow() {
   const [view, setView] = useState<View>({ bubble: null, typing: false, why: "", poof: false });
   const [text, setText] = useState("");
   const [dims, setDims] = useState({ stage: 192, w: 300, h: 362 });
+  const [, setTick] = useState(0);
 
   useEffect(() => {
     document.documentElement.classList.add("companion-doc");
@@ -31,17 +34,26 @@ export function CompanionWindow() {
       setView(v);
       setXv(r.extras.view);
       setDims(r.dims());
+      setTick((t) => t + 1);
     };
-    r.solidRects = () => [bubble.current, box.current, ballEl.current, cardEl.current].filter((e): e is HTMLDivElement | HTMLFormElement => !!e).map((e) => e.getBoundingClientRect());
+    r.solidRects = () => [bubble.current, box.current, ballEl.current, cardEl.current].filter((e): e is HTMLDivElement | HTMLFormElement => !!e).map((e) => e.getBoundingClientRect())
+        .concat(Array.from(document.querySelectorAll(".cw-solid")).map((e) => e.getBoundingClientRect()));
     void r.start().then(() => setDims(r.dims()));
+    // Part 1d: a file dropped on it (it asks what to do), the right-click radial menu.
+    let unDrop: (() => void) | null = null;
+    void getCurrentWebview().onDragDropEvent((e) => r.toys.dragDrop(e.payload as { type: string; paths?: string[] })).then((f) => (unDrop = f)).catch(() => {});
+    const menu = (e: MouseEvent) => e.preventDefault();
+    window.addEventListener("contextmenu", menu);
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") r.openTyping(false);
+      if (e.key === "Escape") (r.openTyping(false), r.toys.closeRadial());
       else if ((e.key === "/" || e.key === "Enter") && !r.view.typing) r.openTyping(true);
     };
     window.addEventListener("keydown", key);
     const resize = window.setInterval(() => setDims(r.dims()), 1000);
     return () => {
       window.removeEventListener("keydown", key);
+      window.removeEventListener("contextmenu", menu);
+      unDrop?.();
       window.clearInterval(resize);
       r.stop();
     };
@@ -60,7 +72,7 @@ export function CompanionWindow() {
   const neon = NEON[ch?.id ?? ""] ?? "#b9a7ff";
   const spriteTop = dims.stage * (1 - 30 / 48);
   return (
-    <div className={`cw-root cw-mode-${xv.mode || "none"}`} style={{ width: dims.w, height: dims.h, ["--neon" as string]: neon }}>
+    <div className={`cw-root cw-mode-${xv.mode || "none"}${rt.current?.toys.view.dropHover ? " cw-drophover" : ""}`} style={{ width: dims.w, height: dims.h, ["--neon" as string]: neon }}>
       {view.typing && (
         <form ref={box} className="cw-type" onSubmit={send}>
           <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask me anything…" aria-label="Type to the companion" onBlur={() => !text && rt.current?.openTyping(false)} />
@@ -129,8 +141,10 @@ export function CompanionWindow() {
         onPointerMove={(e) => rt.current?.pointerMove(e.nativeEvent)}
         onPointerUp={() => rt.current?.pointerUp()}
         onDoubleClick={() => rt.current?.openTyping(true)}
+        onContextMenu={(e) => (e.preventDefault(), rt.current?.toys.openRadial())}
         aria-label="Companion"
       />
+      {rt.current && <PlayLayer rt={rt.current} w={dims.w} h={dims.h} stage={dims.stage} />}
     </div>
   );
 }

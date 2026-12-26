@@ -1,0 +1,22 @@
+<!doctype html>
+<!-- Companion Part 1d: a tiny click-through overlay window (the laser dot, the pixel it throws back, the block
+     tower on the taskbar). Rust (src-tauri/src/companion/play.rs) makes it, moves it and passes its state. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Omnex overlay</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+      #dot { position: absolute; inset: 0; display: none; }
+      #dot.laser { display: block; border-radius: 50%; background: radial-gradient(circle, #fff 0 18%, #ff2a2a 22% 52%, rgba(255, 42, 42, 0.35) 56%, transparent 72%); }
+      #dot.pixel { display: block; background: #ff3b3b; box-shadow: inset -3px -3px 0 #a81c1c, inset 3px 3px 0 #ffb0b0; image-rendering: pixelated; }
+      #tower { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column-reverse; align-items: center; }
+      #tower i { display: block; width: 30px; height: 9px; margin-top: 1px; box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.3), inset 2px 2px 0 rgba(255, 255, 255, 0.35); }
+    </style>
+  </head>
+  <body>
+    <div id="dot"></div>
+    <div id="tower"></div>
+    <script src="companion-overlay.js"></script>
+  </body>
+</html>

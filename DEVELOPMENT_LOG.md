@@ -1,3 +1,41 @@
+## 2026-12-26 — Companion Part 1d-B: CRT Bot only, rough-handling reactions, more interactivity (branch companion-part1d-play, not merged; Claude builder agent)
+
+Spec: the "Rough-handling reactions" and "More interactivity" sections of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1d-play.md. Cut from overhaul dc45f5d.
+
+- **CRT Bot only:** the Vio, Axolotl and Holo Cube files are gone, and the default is `crt`.
+  - A saved old choice loads as CRT Bot (the settings fall back, and so does `character()`).
+  - "Switch to …" says "I'm the only one here!". The picker is a CRT Bot card.
+  - The wake prefixes are crt bot, crt, robot, bot, companion and buddy.
+- **Rough handling** (`rough.ts` and `src/companion/play.ts`):
+  - Reaction style setting: voice + bubble, bubble only, or sound only.
+  - 5 stages from "Ouch!" to "That's it, I'm out!". Patience refills 15 s after the last rough handling.
+  - Fed up, as a setting: sulk (30 s, back turned, rain cloud), storm off and hide (60 s), or throw a pixel at the cursor (an overlay window).
+  - Triggers: throws (a throw and its landing count as one), hard drops ("Oof!"), drags and long drags, wall bounces and poke spam.
+  - Making up: pet, sorry / my bad, a treat (voice, or drag the pixel snack from Feed onto it), or waiting.
+  - Day memory jokes at 5, 12, 20 … throws.
+  - Effects: dizzy stars, a 90 s bandage, and steam with an anger mark (fx glyphs drawn through `engine.overlay`).
+  - Toss game: cheers, a best distance that is saved, and it never gets fed up.
+- **More interactivity** (`desk.ts`, `toys.ts`, `PlayLayer.tsx`; pure rules in `interact.ts`, `screens.ts`, `comments.ts`, `micDetect.ts` and `deskPlay.ts`):
+  - Windows: it peeks from behind window sides (the sprite is masked), climbs a side and sits on the title bar, and naps in the top corner of your window before sleeping. It can push small windows by 2–5 px (a setting, off by default, never the window you are typing in).
+  - Cursor games: tag, hide and seek (click to find it) and follow the laser. While the laser key is held (default F8), a Rust thread moves a red dot window with the mouse.
+  - Toys: ball and yarn on its own, and you can toss them back. It also builds a block tower on the taskbar: one block about every 20 min, shown in an overlay window, saved, and it topples at 24.
+  - Right-click radial menu: Talk, Pet, Play (with a games ring and Photo), Feed, Hide, Sleep and Settings.
+  - File drop: it asks Summarize, Explain, Convert, Teach me this or File in Library. The first four open AI Chat with the file attached and a prompt. "File in Library" copies .zim wikis into the Library; other files go to AI Chat (deferred).
+  - Screens, as a setting: follow (walks off one side and in on the next), stay on one screen, or jump to the mouse's screen.
+  - Comments on what you are doing: local rules with a frequency slider.
+  - Mic reactions in the existing voice mic tap (`micTaps`): double clap, laugh, whistle. Never while voice is busy.
+  - Photo mode: it poses and saves a transparent PNG to Pictures\Omnex. The GIF is deferred.
+  - Hover: shy, ticklish, and a pose when you hold still.
+  - Idle toys and desk play never start while music plays, so CRT Bot's music chains keep going.
+- **Rust** (`companion/play.rs`): windows, nudge, monitors, laser, overlay, save photo and library file, with tests.
+- **Voice:** `companionCommands1d.ts`, `plan1d.ts` and `ops1d.ts`.
+- **Page:** a "Play" panel with every new setting.
+- **Checks:**
+  - `npm run build`: start-up 1,500 / 1,500 KB (1,499.6 KB; the base was 1,499.3).
+  - `node --test tests/ui`: 816 / 816.
+  - `cargo clippy --all-targets`: 0 warnings.
+  - `cargo test`: 1,213 passed, 0 failed (26 ignored).
+
 ## 2026-12-26 — Companion Part 1c built: AI status and usage commands, and throw to wake (branch companion-part1c, not merged; Claude builder agent)
 
 Spec: the "Part 1c", "Part 1c, 20 more answers" and "Also requested" sections of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1c.md. The branch was cut from overhaul 0bd48b2. No Rust changes. No CRT Bot files were touched.

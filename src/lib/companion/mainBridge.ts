@@ -28,7 +28,7 @@ let state: { moods: Moods; why: string; asleep: boolean } = { moods: { energy: 0
 /** The companion window's latest moods (for "how are you feeling?"). */
 export const companionState = () => state;
 
-type Ctl = Pick<VoiceController, "subscribe" | "ui" | "listen" | "handleTyped" | "escape"> & { followOverride?: number | null; resumeWake?: () => void };
+type Ctl = Pick<VoiceController, "subscribe" | "ui" | "listen" | "handleTyped" | "escape"> & { followOverride?: number | null; resumeWake?: () => void; speak?: (text: string) => Promise<void> };
 let ctlRef: Ctl | null = null;
 
 /** Applies the companion settings to the main window: its names as wake phrases, follow-up listening. */
@@ -38,6 +38,9 @@ async function applySettings() {
   setExtraWakes(s.on && s.callWake ? names.map((n) => `Hey ${n}`) : []);
   Object.assign(live, { on: s.on, name: s.name.toLowerCase(), mode: s.mode });
   if (ctlRef && "followOverride" in ctlRef) ctlRef.followOverride = followMs(s);
+  // Part 1d: the local clap / laugh / whistle reactions listen in the voice microphone while the setting is on.
+  const c = ctlRef;
+  if (c) void import("./bridge1d").then((m) => m.sounds(s.on && s.micReact, c)).catch(() => {});
   return s;
 }
 
@@ -81,6 +84,8 @@ export function startBridge(ctl: Ctl): () => void {
         last = "";
         send(ctl.ui);
       }
+      // Part 1d: a rough-handling line in the instant cached voice, a file dropped on the companion.
+      else if (op === "speak" || op === "file") void import("./bridge1d").then((m) => m.onCmd(op, text ?? "", ctl)).catch(() => {});
       // Part 1c: the status card's buttons.
       else if (op === "status" && text) void import("./ops1c").then((m) => m.cardAction(text)).catch(() => {});
       // Thrown awake: wake-word listening comes back if sleep had paused it, then it listens (as a click does).
@@ -108,6 +113,7 @@ export function startBridge(ctl: Ctl): () => void {
     window.clearInterval(tick);
     uns.forEach((u) => void u.then((f) => f()));
     setExtraWakes([]);
+    void import("./bridge1d").then((m) => m.sounds(false, ctl)).catch(() => {});
     if (ctlRef && "followOverride" in ctlRef) ctlRef.followOverride = null;
     ctlRef = null;
     live.on = false;

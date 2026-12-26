@@ -2,6 +2,7 @@
 // through except on the character's pixels, feeds the behaviour brain with real signals, follows the voice
 // (listening / thinking / talking with the real speaking level) and plays the right animation and sound.
 // Part 1c: the window grows while the status card shows; grabbing or throwing a sleeping companion wakes it.
+// Part 1d: rough-handling reactions (play.ts), desk play (desk.ts) and toys and touch (toys.ts) hook in here.
 import { musicMove, poolSwap } from "../lib/companion/pools";
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
@@ -21,6 +22,9 @@ import { inHours, parseQuiet, QUIET_KEY } from "../lib/voice/v3/quiet";
 import type { StateId } from "../lib/companion/types";
 import { grabWakes, replyMood, tellState, visibleNow } from "./decide";
 import { Extras } from "./extras";
+import { Play } from "./play";
+import { Desk } from "./desk";
+import { Toys } from "./toys";
 import { applyMode } from "../lib/companion/modes";
 
 export interface View {
@@ -49,10 +53,16 @@ export class CompanionRuntime {
   solidRects: () => DOMRect[] = () => [];
   private voice: VoicePayload | null = null;
   private quietRaw = "";
-  private sense = { fullscreen: false, game: false, idleSecs: 0, front: "", title: "", media: "none" as Signals["media"] };
+  sense = { fullscreen: false, game: false, idleSecs: 0, front: "", title: "", media: "none" as Signals["media"] };
   cursor: Cursor | null = null;
   /** Part 1b skills: sign, ball games, high five, pointing, modes (extras.ts). */
   extras: Extras = new Extras(this);
+  play = new Play(this);
+  desk = new Desk(this);
+  toys = new Toys(this);
+  /** The mouse is on the character's pixels. */
+  hover = false;
+  private flightHit = 0;
   private lastCursorMove = 0;
   private passthrough = true;
   private visible = true;
@@ -124,6 +134,7 @@ export class CompanionRuntime {
     );
     void this.pollSense();
     void this.pollEdges();
+    this.desk.start();
     void emit(CMD_EVENT, { op: "hello" });
     this.setVisible(true);
     this.engine.play("waving", performance.now());
@@ -134,6 +145,7 @@ export class CompanionRuntime {
     this.stopped = true;
     cancelAnimationFrame(this.raf);
     this.timers.forEach((t) => window.clearInterval(t));
+    this.desk.stop();
     this.un.forEach((u) => void u.then((f) => f()));
     void emit(VISIBLE_EVENT, false);
   }
@@ -148,6 +160,8 @@ export class CompanionRuntime {
     if (prev.character !== this.s.character) this.engine.setCharacter(this.s.character);
     this.engine.setFps(this.s.fps);
     this.placed.w = 0; // size may have changed
+    this.play.loaded();
+    this.desk.showBlocks();
   }
 
   private applyCursor(c: Cursor) {
@@ -162,7 +176,7 @@ export class CompanionRuntime {
     if (!c) return;
     if (this.cursor && Math.hypot(c.cx - this.cursor.cx, c.cy - this.cursor.cy) > 1) this.lastCursorMove = performance.now();
     this.applyCursor(c);
-    if (this.drag || this.extras.dragging()) return;
+    if (this.drag || this.extras.dragging() || this.toys.dragging()) return;
     // Click-through except on the character's pixels and the bubble / type box.
     const lx = c.cx - c.wx;
     const ly = c.cy - c.wy;
@@ -172,15 +186,18 @@ export class CompanionRuntime {
     const cellY = (ly - (f.y - ANCHOR.y * d.sc)) / d.sc;
     const onChar = this.visible && this.engine.hit(cellX, cellY, 1);
     if (onChar) this.extras.touched();
+    this.hover = onChar;
     const onUi = this.solidRects().some((r) => lx >= r.left && lx <= r.right && ly >= r.top && ly <= r.bottom);
     this.setPassthrough(!(onChar || onUi));
     // Petting: the mouse rests on it.
     const now = performance.now();
+    this.toys.hoverTick(onChar, c.cx, c.cy, now);
     if (onChar) {
       if (!this.hoverSince) this.hoverSince = now;
       if (now - this.hoverSince > 700 && this.pets < 3 && this.engine.sm.cur !== "pet" && this.engine.sm.cur !== "drag") {
         this.pets++;
         this.react("pet");
+        this.play.petted();
         this.hoverSince = now + 900;
       }
     } else {
@@ -318,14 +335,14 @@ export class CompanionRuntime {
         if (this.s.soundsOn) playSound("hello", this.engine.char.id, this.s.volume);
         break;
       default:
-        if (!this.extras.tell(op, arg) && r) this.engine.play(r, now);
+        if (![this.extras, this.play, this.toys, this.desk].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
     }
   }
 
   // ---------- visibility, bubble ----------
 
   private updateVisible() {
-    const v = visibleNow(this.s.show, { fullscreen: this.sense.fullscreen, voiceOn: !!this.voice && this.voice.phase !== "off", active: Date.now() - this.lastActive < 30000 || this.voiceMode(performance.now()) !== "idle", manualHidden: this.manualHidden || this.extras.hidden() });
+    const v = visibleNow(this.s.show, { fullscreen: this.sense.fullscreen, voiceOn: !!this.voice && this.voice.phase !== "off", active: Date.now() - this.lastActive < 30000 || this.voiceMode(performance.now()) !== "idle", manualHidden: this.manualHidden || this.extras.hidden() || this.play.hidden() });
     this.setVisible(v);
   }
 
@@ -375,6 +392,7 @@ export class CompanionRuntime {
   // ---------- pointer (only reaches us on the character) ----------
 
   pointerDown(e: PointerEvent) {
+    if (e.button !== 0) return; // right click: the radial menu
     this.drag = { offX: e.screenX - this.roam.x, offY: e.screenY - this.roam.y, samples: [[performance.now(), e.screenX, e.screenY]], moved: false, downAt: performance.now() };
     (e.target as Element).setPointerCapture?.(e.pointerId);
   }
@@ -397,6 +415,8 @@ export class CompanionRuntime {
       }
       this.engine.play("drag", now);
       this.brain.event("drag", Date.now());
+      this.desk.cancel();
+      this.play.dragStart();
     }
     if (d.moved) {
       const nx = e.screenX - d.offX;
@@ -417,9 +437,11 @@ export class CompanionRuntime {
     const v = throwVelocity(d.samples);
     const sm = this.engine.sm;
     const settles = !this.engine.char.floats || this.s.roam === "edges";
+    this.flightHit = 0;
     if (Math.hypot(v.vx, v.vy) > THROW_SPEED) {
       sm.release(now, "thrown");
       this.brain.event("thrown", Date.now());
+      this.play.thrown(this.roam.x);
       this.body = { x: this.roam.x, y: this.roam.y, vx: v.vx, vy: v.vy };
     } else if (settles) {
       sm.release(now, "thrown");
@@ -442,7 +464,10 @@ export class CompanionRuntime {
   }
 
   private click(now: number) {
+    if (this.desk.clicked()) return;
+    if (this.play.sulking()) return this.play.snub();
     const got = this.engine.sm.poke(now);
+    this.play.poked(this.engine.sm.pokeCount);
     this.brain.event("poke", Date.now());
     // A single click (not a poke spree) also starts listening.
     if (this.s.callClick && got === "poke" && now - this.lastClick > 1500 && this.voiceMode(now) !== "listening") void emit(CMD_EVENT, { op: "listen" });
@@ -482,6 +507,10 @@ export class CompanionRuntime {
       this.roam.y = this.body.y;
       this.engine.inputs.vx = this.body.vx;
       if (r.hit > 900) playSound("drop", this.engine.char.id, this.s.soundsOn && !this.quiet ? this.s.volume * 0.6 : 0);
+      // Part 1d: a side or top wall says "Boing!"; the hardest floor hit counts for the landing.
+      const wall = this.body.x <= this.area.left + halfW + 0.5 || this.body.x >= this.area.right - halfW - 0.5 || this.body.y - height <= this.area.top + 0.5;
+      if (r.hit && wall) this.play.bounced(r.hit);
+      else this.flightHit = Math.max(this.flightHit, r.hit);
       if (r.settled) {
         const hard = Math.abs(this.body.vx) + Math.abs(this.body.vy) > 0 || sm.cur === "thrown";
         this.body = null;
@@ -490,8 +519,9 @@ export class CompanionRuntime {
         this.roam.edge = this.edges.find((e) => Math.abs(e.y - this.roam.y) < 2 && e.x0 <= this.roam.x && e.x1 >= this.roam.x) ?? null;
         this.savePos(true);
         this.landedAwake();
+        this.play.landed(this.flightHit, this.roam.x);
       }
-    } else if (!this.drag) {
+    } else if (!this.drag && !this.desk.drive(now, dt)) {
       const vm = this.voiceMode(now);
       const busy = vm === "listening" || vm === "talking" || vm === "thinking";
       const moving = roamStep(this.roam, {
@@ -505,7 +535,10 @@ export class CompanionRuntime {
       this.engine.inputs.vx = this.roam.vx;
       this.savePos(false);
     }
+    if (this.drag?.moved) this.play.dragging(now);
     this.extras.frame(now, dt);
+    this.play.frame(now);
+    this.toys.frame(now, dt);
     // Where to look: the tour's spot, else the mouse.
     const p = this.extras.aim();
     const c = p ? { ...(this.cursor ?? { wx: 0, wy: 0, scale: 1, area: [0, 0, 0, 0] as Cursor["area"] }), cx: p.x, cy: p.y } : this.cursor;
@@ -518,7 +551,10 @@ export class CompanionRuntime {
     }
     this.engine.inputs.level = this.voice?.speaking ? this.voice.speakLevel : this.voice?.phase === "command" ? this.voice.level : 0;
     this.place(now);
-    if (this.engine.frame(now) && this.canvas) draw(this.canvas, this.engine.buf, d.sc);
+    if (this.engine.frame(now) && this.canvas) {
+      draw(this.canvas, this.engine.buf, d.sc);
+      this.maskBehind();
+    }
   };
 
   private wantMove = false;
@@ -564,11 +600,25 @@ export class CompanionRuntime {
       this.engine.play(mv, now);
     }
     this.extras.think(now, sig);
+    this.desk.think(now, sig);
+    this.toys.think(now, sig);
     const why = this.s.showWhy ? this.brain.line() : "";
     if (why !== this.view.why) {
       this.view = { ...this.view, why };
       this.onView(this.view);
     }
+  }
+
+  /** Part 1d: peeking or hiding behind a window, the part of the sprite behind it is cleared. */
+  private maskBehind() {
+    const m = this.desk.maskRect();
+    const ctx = m && this.canvas?.getContext("2d");
+    if (!m || !ctx) return;
+    const f = this.footInWindow();
+    const d = this.dims();
+    const ox = this.roam.x - f.x + (d.w - d.stage) / 2;
+    const oy = this.roam.y - f.y + d.h - d.stage;
+    ctx.clearRect(m.x - ox, m.y - oy, m.w, m.h);
   }
 
   /** The surface under the character (an edge or the floor). */
