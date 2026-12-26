@@ -6,8 +6,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { camId, onCam, type CamEvent } from "./camEvents";
 import { asking, botAnim, botLine, nowPlaying, runCommand } from "./botKit";
 import { mapOf } from "./plus";
-import { moveCommand } from "./moveCmds";
-import { tune, tuneLine } from "../companion/tune.ts";
+import { MOVE_COOLDOWN_MS, moveCommand } from "./moveCmds";
 import { live as companion } from "../companion/live";
 import { voiceCtl } from "../companion/cmdKit";
 import type { LoopLink } from "./loopLink";
@@ -32,7 +31,7 @@ async function onMove(ev: CamEvent) {
   const now = Date.now();
   // Sign and move commands.
   const signsOk = cur.f.gestures || ev.kind === "pose" || ev.kind === "head";
-  if (signsOk && now - lastCmd >= tune("cam.moveCooldownMs") && ["sign", "count", "head", "pose"].includes(ev.kind)) {
+  if (signsOk && now - lastCmd >= MOVE_COOLDOWN_MS && ["sign", "count", "head", "pose"].includes(ev.kind)) {
     const id = ev.kind === "count" ? "count" : camId(ev);
     const cmd = moveCommand(plus.signCmds, mapOf(plus.signMap), id, { asking: await asking(), count: ev.level });
     if (cmd) {
@@ -43,11 +42,11 @@ async function onMove(ev: CamEvent) {
     }
   }
   if (ev.kind !== "pose" && !(ev.kind === "head" && ev.id === "bob")) return;
-  // Posture reminders (at most every 20 minutes by default).
-  if (ev.id === "slouch" && plus.posture && now - lastPosture > tune("cam.postureGapMs")) {
+  // Posture reminders (at most every 20 minutes).
+  if (ev.id === "slouch" && plus.posture && now - lastPosture > 20 * 60000) {
     lastPosture = now;
     botAnim("posturetip", "pointing");
-    await botLine(tuneLine("cam.say.posture"), talk(plus));
+    await botLine("Sit up tall for a second. Your back will thank you!", talk(plus));
   }
   // Away / back.
   if (ev.id === "away" && plus.awayBack) {
@@ -63,16 +62,14 @@ async function onMove(ev: CamEvent) {
     if (pausedMusic) void media("play");
     pausedMusic = false;
     botAnim("waving", "waving");
-    const items = rang.slice(0, tune("cam.recapCount"));
-    const recap = items.length ? " " + tuneLine("cam.say.recap").split("{list}").join(items.join("; ")) : "";
-    const time = `${mins} minute${mins === 1 ? "" : "s"}`;
-    await botLine(tuneLine("cam.say.welcomeBack").split("{time}").join(time).split("{recap}").join(recap), talk(plus));
+    const recap = rang.length ? ` While you were gone: ${rang.slice(0, 3).join("; ")}.` : "";
+    await botLine(`Welcome back! You were away about ${mins} minute${mins === 1 ? "" : "s"}.${recap}`, talk(plus));
   }
   // Dance along when music plays.
-  if ((ev.id === "dance" || ev.id === "bob") && plus.danceAlong && now - lastDance > tune("cam.danceGapMs") && (await nowPlaying())) {
+  if ((ev.id === "dance" || ev.id === "bob") && plus.danceAlong && now - lastDance > 60000 && (await nowPlaying())) {
     lastDance = now;
     botAnim("dancealong", "excited");
-    await botLine(tuneLine("cam.say.dance"), talk(plus) === "voice" ? "bubble" : talk(plus));
+    await botLine("Nice moves! I'm in.", talk(plus) === "voice" ? "bubble" : talk(plus));
   }
 }
 

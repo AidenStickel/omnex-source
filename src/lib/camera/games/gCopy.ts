@@ -2,12 +2,10 @@
 // seconds) and guess my face (charades, both ways: you act and he guesses, then he acts and you guess by saying it
 // or making the same face; three turns each).
 import { camId, type CamEvent } from "../camEvents";
-import { COPY_MOVES, FACES, faceWord, guessFrom, guessMatches, MIRROR, moveSay } from "./mini";
+import { COPY_MOVES, FACES, guessFrom, guessMatches, MIRROR } from "./mini";
 import type { Expr } from "../face";
 import type { Game, GameCtx } from "./host";
 import { gameVoice } from "../gameFlags";
-import { tune } from "../../companion/tune.ts";
-import { gl, glAt } from "./lines.ts";
 
 export function copyGame(ctx: GameCtx): Game {
   return ctx.id === "charades" ? charades(ctx) : copy(ctx);
@@ -26,39 +24,37 @@ function copy(ctx: GameCtx): Game {
 
   const next = (now: number) => {
     i++;
-    const total = tune("game.copy.moves");
-    if (i >= total) {
+    if (i >= 6) {
       phase = "mirror";
       mirrorAt = now;
       want = null;
-      ctx.card({ big: "Mirror dance", line: gl("game.copy.mirrorCard", { secs: tune("game.copy.mirrorS") }), timer: 1 });
-      ctx.say(gl("game.copy.mirror"), true);
+      ctx.card({ big: "Mirror dance", line: "Now you lead! I'll copy you for 20 seconds.", timer: 1 });
+      ctx.say("Now you lead! Dance, clap, nod, and I'll copy you.", true);
       return;
     }
     want = pool[Math.floor(ctx.rnd() * pool.length) % pool.length];
     t0 = now;
     ctx.anim("copyme", "waving");
-    window.setTimeout(() => want && ctx.anim(want.anim, want.fallback), tune("game.copy.showMs"));
-    const say = moveSay(want);
-    ctx.card({ big: say, line: gl("game.copy.step", { n: i + 1, total }), score: `${got} copied`, timer: 1 });
-    ctx.say(gl("game.copy.prompt", { move: say }));
+    window.setTimeout(() => want && ctx.anim(want.anim, want.fallback), 700);
+    ctx.card({ big: want.say, line: `Copy me! (${i + 1} of 6)`, score: `${got} copied`, timer: 1 });
+    ctx.say(`Copy me: ${want.say}`);
   };
 
   return {
     needs: { hands: true, mesh: true, pose },
     start() {
-      ctx.card({ big: "Copy me", line: gl("game.copy.introCard") });
-      ctx.say(gl("game.copy.intro"), true);
-      waitUntil = performance.now() + tune("game.copy.startMs");
+      ctx.card({ big: "Copy me", line: "Do what I do!" });
+      ctx.say("Copy me! Do what I do.", true);
+      waitUntil = performance.now() + 2200;
     },
     tick(now) {
       if (phase === "done") return;
       if (phase === "mirror") {
-        const left = 1 - (now - mirrorAt) / (tune("game.copy.mirrorS") * 1000);
+        const left = 1 - (now - mirrorAt) / 20000;
         ctx.card({ timer: Math.max(0, left) });
         if (left <= 0) {
           phase = "done";
-          ctx.end({ game: "copy", result: "done", score: got }, gl("game.copy.final", { got, total: tune("game.copy.moves") }));
+          ctx.end({ game: "copy", result: "done", score: got }, `Great dancing! You copied ${got} of my 6 moves.`);
         }
         return;
       }
@@ -69,12 +65,11 @@ function copy(ctx: GameCtx): Game {
         }
         return;
       }
-      const moveMs = tune("game.copy.moveMs");
-      if (want && now - t0 > moveMs) {
-        ctx.card({ line: gl("game.copy.slow") });
+      if (want && now - t0 > 6000) {
+        ctx.card({ line: "Too slow! Next one." });
         want = null;
-        waitUntil = now + tune("game.copy.pauseMs");
-      } else if (want) ctx.card({ timer: Math.max(0, 1 - (now - t0) / moveMs) });
+        waitUntil = now + 1200;
+      } else if (want) ctx.card({ timer: Math.max(0, 1 - (now - t0) / 6000) });
     },
     onCam(e: CamEvent) {
       const id = camId(e);
@@ -83,13 +78,13 @@ function copy(ctx: GameCtx): Game {
         if (m) ctx.anim(m.anim, m.fallback);
         return;
       }
-      if (want && id === want.id && performance.now() - t0 > tune("game.copy.graceMs")) {
+      if (want && id === want.id && performance.now() - t0 > 400) {
         got++;
         want = null;
         ctx.anim("happy", "happy");
-        ctx.card({ line: gl("game.copy.gotCard"), score: `${got} copied` });
-        ctx.say(glAt("game.copy.got", got));
-        waitUntil = performance.now() + tune("game.copy.pauseMs");
+        ctx.card({ line: "You got it!", score: `${got} copied` });
+        ctx.say(["Yes!", "Nailed it!", "Perfect copy!"][got % 3]);
+        waitUntil = performance.now() + 1200;
       }
     },
     stop() {
@@ -112,10 +107,10 @@ function charades(ctx: GameCtx): Game {
   const setGuessing = (on: boolean) => (gameVoice.guessing = on);
 
   const begin = (now: number) => {
-    if (turn >= 2 * tune("game.charades.turns")) {
+    if (turn >= 6) {
       phase = "done";
       setGuessing(false);
-      ctx.end({ game: "charades", result: mine > his ? "win" : mine < his ? "lose" : "tie", me: mine, him: his, score: mine }, gl(mine > his ? "game.charades.win" : mine < his ? "game.charades.lose" : "game.charades.tie", { me: mine, him: his }));
+      ctx.end({ game: "charades", result: mine > his ? "win" : mine < his ? "lose" : "tie", me: mine, him: his, score: mine }, mine > his ? `You win, ${mine} to ${his}! Great face reading.` : mine < his ? `I win, ${his} to ${mine}!` : `A tie, ${mine} all!`);
       return;
     }
     t0 = now;
@@ -123,15 +118,15 @@ function charades(ctx: GameCtx): Game {
       phase = "act";
       tops = [];
       ctx.anim("guessing", "thinking");
-      ctx.card({ big: "Your turn", line: gl("game.charades.yourTurnCard"), score: score(), timer: 1 });
-      ctx.say(gl("game.charades.yourTurn"), true);
+      ctx.card({ big: "Your turn", line: "Make a face. I'll guess!", score: score(), timer: 1 });
+      ctx.say("Your turn! Make a face and hold it.", true);
     } else {
       phase = "guess";
       acting = FACES[Math.floor(ctx.rnd() * FACES.length) % FACES.length];
       ctx.anim(acting.anim, acting.fallback);
-      window.setTimeout(() => phase === "guess" && acting && ctx.anim(acting.anim, acting.fallback), tune("game.charades.replayMs"));
-      ctx.card({ big: "My turn", line: gl("game.charades.myTurnCard"), score: score(), timer: 1 });
-      ctx.say(gl("game.charades.myTurn"), true);
+      window.setTimeout(() => phase === "guess" && acting && ctx.anim(acting.anim, acting.fallback), 2200);
+      ctx.card({ big: "My turn", line: "Guess my face! Say it, or make the same face.", score: score(), timer: 1 });
+      ctx.say("My turn! What face am I making?", true);
       setGuessing(true);
     }
   };
@@ -140,32 +135,31 @@ function charades(ctx: GameCtx): Game {
     if (phase !== "confirm") return;
     if (yes) his++;
     ctx.anim(yes ? "windance" : "soreloser", yes ? "excited" : "sorry");
-    ctx.card({ line: gl(yes ? "game.charades.rightCard" : "game.charades.wrongCard"), score: score() });
-    ctx.say(gl(yes ? "game.charades.right" : "game.charades.wrong"));
+    ctx.card({ line: yes ? "I got it!" : "Aw, I'll get the next one.", score: score() });
+    ctx.say(yes ? "Yes! I'm good at this." : "Hmm, I'll get the next one.");
     phase = "pause";
     turn++;
     setGuessing(false);
-    waitUntil = performance.now() + tune("game.charades.pauseMs");
+    waitUntil = performance.now() + 2000;
   };
 
   const youGuessed = (right: boolean) => {
     if (phase !== "guess" || !acting) return;
     if (right) mine++;
-    const v = { face: faceWord(acting) };
-    ctx.card({ line: gl(right ? "game.charades.youRightCard" : "game.charades.youWrongCard", v), score: score() });
-    ctx.say(gl(right ? "game.charades.youRight" : "game.charades.youWrong", v));
+    ctx.card({ line: right ? `Yes, ${acting.word}!` : `It was ${acting.word}!`, score: score() });
+    ctx.say(right ? `Yes! I was ${acting.word}.` : `I was ${acting.word}!`);
     phase = "pause";
     turn++;
     setGuessing(false);
-    waitUntil = performance.now() + tune("game.charades.pauseMs");
+    waitUntil = performance.now() + 2000;
   };
 
   return {
     needs: { mesh: true, hands: true },
     start() {
-      ctx.card({ big: "Guess my face", line: gl("game.charades.introCard") });
-      ctx.say(gl("game.charades.intro"), true);
-      waitUntil = performance.now() + tune("game.charades.startMs");
+      ctx.card({ big: "Guess my face", line: "We take turns: you act, I guess, then I act." });
+      ctx.say("Guess my face! We take turns.", true);
+      waitUntil = performance.now() + 2500;
     },
     tick(now) {
       if (phase === "done") return;
@@ -178,25 +172,23 @@ function charades(ctx: GameCtx): Game {
       }
       if (phase === "act") {
         tops.push(ctx.live().top ?? null);
-        const actMs = tune("game.charades.actMs");
-        ctx.card({ timer: Math.max(0, 1 - (now - t0) / actMs) });
-        if (now - t0 >= actMs) {
+        ctx.card({ timer: Math.max(0, 1 - (now - t0) / 5000) });
+        if (now - t0 >= 5000) {
           guess = guessFrom(tops);
           const f = FACES.find((x) => x.e === guess);
           phase = "confirm";
           t0 = now;
           setGuessing(true);
           ctx.anim("drawguess", "thinking");
-          const q = f ? gl("game.charades.ask", { face: faceWord(f) }) : gl("game.charades.unsure");
+          const q = f ? `Are you ${f.word}?` : "Hmm, I couldn't tell. Was it a surprised face?";
           if (!f) guess = "surprise";
-          ctx.card({ big: q, line: gl("game.charades.askCard"), timer: undefined });
+          ctx.card({ big: q, line: "Nod or thumbs up for yes, shake for no.", timer: undefined });
           ctx.say(q, true);
         }
-      } else if (phase === "confirm" && now - t0 > tune("game.charades.confirmMs")) answer(false);
+      } else if (phase === "confirm" && now - t0 > 8000) answer(false);
       else if (phase === "guess") {
-        const guessMs = tune("game.charades.guessMs");
-        ctx.card({ timer: Math.max(0, 1 - (now - t0) / guessMs) });
-        if (now - t0 > guessMs) youGuessed(false);
+        ctx.card({ timer: Math.max(0, 1 - (now - t0) / 12000) });
+        if (now - t0 > 12000) youGuessed(false);
       }
     },
     onCam(e: CamEvent) {
@@ -204,7 +196,7 @@ function charades(ctx: GameCtx): Game {
       if (phase === "confirm") {
         if (id === "head:nod" || id === "sign:thumbsUp" || id === "gesture:thumbsUp") answer(true);
         else if (id === "head:shake" || id === "sign:thumbsDown" || id === "gesture:thumbsDown") answer(false);
-      } else if (phase === "guess" && acting && e.kind === "expr" && e.id === acting.e && performance.now() - t0 > tune("game.charades.graceMs")) youGuessed(true);
+      } else if (phase === "guess" && acting && e.kind === "expr" && e.id === acting.e && performance.now() - t0 > 800) youGuessed(true);
     },
     onSaid(text) {
       const t = text.toLowerCase();

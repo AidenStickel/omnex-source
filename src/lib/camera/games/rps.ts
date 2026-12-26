@@ -3,8 +3,6 @@
 // Pure: tests/ui/cameraGames.test.mjs.
 import type { Rps } from "../signs.ts";
 import type { RpsBrain } from "../plus.ts";
-import { tune, tuneDefault } from "../../companion/tune.ts";
-import { nth } from "./lines.ts";
 
 export const MOVES: Rps[] = ["rock", "paper", "scissors"];
 const BEATS: Record<Rps, Rps> = { rock: "scissors", paper: "rock", scissors: "paper" };
@@ -40,27 +38,27 @@ export function predict(history: Rps[]): Rps | null {
 /** His throw. `yours` is your throw, known only to the cheeky brain when it peeks. */
 export function pickMove(brain: RpsBrain, history: Rps[], rnd: () => number, yours?: Rps): { move: Rps; peeked: boolean } {
   const random = MOVES[Math.floor(rnd() * 3) % 3];
-  if (brain === "cheeky" && yours && rnd() < tune("game.rps.peekOdds")) return { move: counter(yours), peeked: true };
+  if (brain === "cheeky" && yours && rnd() < 0.25) return { move: counter(yours), peeked: true };
   if (brain === "smart") {
     const p = predict(history);
     // A little randomness so he stays beatable.
-    if (p && rnd() < tune("game.rps.smartOdds")) return { move: counter(p), peeked: false };
+    if (p && rnd() < 0.75) return { move: counter(p), peeked: false };
   }
   return { move: random, peeked: false };
 }
 
-/** The countdown words and when each one shows (ms from the start); "shoot" is when your hand counts. Live from the
- *  tunables (game.rps.countWords, game.rps.beatMs). */
-export const countdown = (): { word: string; at: number }[] => [0, 1, 2, 3].map((i) => ({ word: nth("game.rps.countWords", i), at: i * tune("game.rps.beatMs") }));
-export const shootAt = () => 3 * tune("game.rps.beatMs");
+/** The countdown words and when each one shows (ms from the start); "shoot" is when your hand counts. */
+export const COUNTDOWN: { word: string; at: number }[] = [
+  { word: "Rock…", at: 0 },
+  { word: "Paper…", at: 700 },
+  { word: "Scissors…", at: 1400 },
+  { word: "Shoot!", at: 2100 },
+];
+export const SHOOT_AT = 2100;
 /** After "shoot" your hand has this long to show a throw. */
-export const readMs = () => tune("game.rps.readMs");
-/** The built-in countdown (kept for older readers; the game uses countdown()). */
-export const COUNTDOWN: { word: string; at: number }[] = [0, 1, 2, 3].map((i) => ({ word: tuneDefault("game.rps.countWords")[i], at: i * tuneDefault("game.rps.beatMs") }));
-export const SHOOT_AT = 3 * tuneDefault("game.rps.beatMs");
-export const READ_MS = tuneDefault("game.rps.readMs");
+export const READ_MS = 1200;
 
-/** First to `to` wins the match (best of five by default; the owner tunes game.rps.winTo). */
-export function matchOver(me: number, him: number, to = tune("game.rps.winTo")): "me" | "him" | null {
+/** First to `to` wins the match (best of five by default). */
+export function matchOver(me: number, him: number, to = 3): "me" | "him" | null {
   return me >= to ? "me" : him >= to ? "him" : null;
 }

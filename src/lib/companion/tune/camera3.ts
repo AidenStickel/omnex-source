@@ -21,20 +21,7 @@ export const DEFS = [
   c.num("cam.pose.slouchDrop", "Slouch: head sinks to", "Your head must sink to this share of its normal height above the shoulders to count as slouching. Higher catches smaller slouches.", 0.75, 0.3, 0.98, 0.01, "×"),
   c.ms("cam.pose.slouchMs", "Slouch: for", "How long you must slouch before a posture reminder.", 20000, 1000, 600000, 1000),
   // Hand signs.
-  c.ms("cam.sign.holdMs", "Hand sign: held for", "How long a hand sign (OK, peace, rock on…) must stay the same before it counts. Lower reacts faster.", 450, 50, 5000, 50),
-  c.ms("cam.count.holdMs", "Finger count: held for", "How long a finger count must stay the same before it counts (picking option 1 to 5).", 800, 100, 5000, 50),
-  c.num("cam.sign.pinch", "Pinch / OK: fingertips this close", "How close the thumb and index tips must be (share of hand size) for OK and pinch. Higher is easier.", 0.35, 0.1, 1, 0.01),
-  c.num("cam.sign.heartGap", "Heart hands: fingertips this close", "How close the two hands' fingertips must be (share of hand size) for heart hands. Higher is easier.", 0.45, 0.1, 1.5, 0.01),
   // Gestures.
-  c.ms("cam.gest.quietMs", "Gesture: pause after", "After a gesture, nothing new fires for this long.", 1200, 0, 10000, 100),
-  c.ms("cam.swipe.ms", "Swipe: within", "A swipe must cross the picture within this time. Longer catches slower swipes.", 450, 100, 2000, 25),
-  c.num("cam.swipe.dist", "Swipe: how far (careful)", "How far a swipe must travel (share of the picture) at the lowest gesture sensitivity.", 0.25, 0.05, 0.8, 0.01),
-  c.num("cam.swipe.distFast", "Swipe: how far (sensitive)", "How far a swipe must travel at the highest gesture sensitivity.", 0.15, 0.02, 0.8, 0.01),
-  c.num("cam.wave.turns", "Wave: side-to-side swings", "How many direction changes make a wave (one fewer at high sensitivity). Lower catches shorter waves.", 3, 1, 10, 1),
-  c.num("cam.wave.span", "Wave: stays within", "A wave must stay within this share of the picture (wider is a swipe).", 0.35, 0.1, 1, 0.01),
-  c.num("cam.gest.still", "Held gesture: hand still within", "How much the hand may move while holding a thumbs up, stop or point (share of the picture). Higher allows shakier hands.", 0.05, 0.01, 0.3, 0.005),
-  c.ms("cam.heldUp.ms", "Holding something up: for", "How long you must hold something up still before he asks about it.", 1500, 200, 10000, 100),
-  c.ms("cam.heldUp.cooldownMs", "Holding something up: at most every", "The least time between two “holding something up” moments.", 120000, 0, 1800000, 5000),
   // Presence.
   c.num("cam.presence.minScore", "Presence: face sureness", "How sure the face detector must be that a face is there (0 to 1). Higher ignores faint faces.", 0.6, 0.1, 1, 0.01),
   c.ms("cam.presence.arriveMs", "Presence: seen for", "How long a face must be seen before you count as arrived.", 1200, 0, 20000, 100),
@@ -43,14 +30,6 @@ export const DEFS = [
   c.ms("cam.presence.greetCooldownMs", "Greet at most every", "No second greeting within this time.", 600000, 0, 7200000, 30000),
   c.lines("cam.say.hello", "Lines: hello when you arrive", "What he says when he sees you come back. He never repeats the last one.", ["Hi! Welcome back.", "Hey, there you are!", "Hello again!", "Oh hi! Good to see you."]),
   // Moves outside games.
-  c.ms("cam.moveCooldownMs", "Sign / move commands: at most every", "Signs and moves wait this long between two commands (so a long hold doesn't repeat).", 3000, 0, 30000, 250),
-  c.ms("cam.postureGapMs", "Posture reminder at most every", "The least time between two posture reminders.", 1200000, 60000, 7200000, 60000),
-  c.lines("cam.say.posture", "Lines: posture reminder", "What he says when you've been slouching.", ["Sit up tall for a second. Your back will thank you!"]),
-  c.lines("cam.say.welcomeBack", "Lines: welcome back", "What he says when you come back to your desk. {time} becomes how long you were away (like “5 minutes”); {recap} becomes what happened while you were gone (or nothing).", ["Welcome back! You were away about {time}.{recap}"]),
-  c.lines("cam.say.recap", "Lines: while you were gone", "The recap added to welcome back when something happened. {list} becomes the first few things.", ["While you were gone: {list}."]),
-  c.num("cam.recapCount", "Welcome back: recap items", "How many things that happened while you were away he lists.", 3, 0, 10, 1),
-  c.ms("cam.danceGapMs", "Dance along at most every", "The least time between two times he joins your dancing to music.", 60000, 0, 1800000, 5000),
-  c.lines("cam.say.dance", "Lines: dance along", "What he says when he joins your dancing to music.", ["Nice moves! I'm in."]),
   // Stretch break.
   c.lines("cam.stretch.say1", "Stretch step 1", "What he says for the first stretch step (he checks for arms up).", ["Stretch break! Reach both arms up high."]),
   c.ms("cam.stretch.ms1", "Stretch step 1: time", "How long he waits for the first step.", 15000, 2000, 120000, 1000),

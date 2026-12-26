@@ -3,7 +3,6 @@
 // camera picture (y down). The picture mirrors you, so "right" below is your right (the picture's left).
 // Indices: 0 wrist · thumb 1–4 · index 5–8 · middle 9–12 · ring 13–16 · pinky 17–20 (knuckle, joint, joint, tip).
 import { holdMs } from "./settings.ts";
-import { tune } from "../companion/tune.ts";
 
 export interface P3 {
   x: number;
@@ -117,7 +116,7 @@ export class GestureTracker {
     }
     if (now < this.quietUntil || g === this.latched) return null;
     this.latched = g;
-    this.quietUntil = now + tune("cam.gest.quietMs");
+    this.quietUntil = now + 1200;
     if (g === "wave" || g.startsWith("swipe")) this.hist = [];
     return g;
   }
@@ -134,11 +133,10 @@ export class GestureTracker {
     const s = this.sensitivity;
     const last = h[h.length - 1];
     // Swipe: a big sideways move within half a second, the hand open or pointing.
-    const recent = h.filter((x) => now - x.t <= tune("cam.swipe.ms") && (x.pose === "palm" || x.pose === "point"));
+    const recent = h.filter((x) => now - x.t <= 450 && (x.pose === "palm" || x.pose === "point"));
     if (recent.length >= 2) {
       const dx = recent[recent.length - 1].x - recent[0].x;
-      const far = tune("cam.swipe.dist");
-      const need = far - (far - tune("cam.swipe.distFast")) * s;
+      const need = 0.25 - 0.1 * s;
       // One way only (a wave goes back and forth).
       const oneWay = recent.every((x, i) => i === 0 || (x.x - recent[i - 1].x) * dx >= -0.01);
       if (oneWay && Math.abs(dx) >= need &&Math.abs(recent[recent.length - 1].y - recent[0].y) < Math.abs(dx) * 0.6) return dx < 0 ? "swipeRight" : "swipeLeft";
@@ -158,8 +156,7 @@ export class GestureTracker {
         from = p.x;
       }
       const span = Math.max(...palms.map((p) => p.x)) - Math.min(...palms.map((p) => p.x));
-      const wt = tune("cam.wave.turns");
-      if (turns >= (s > 0.6 ? Math.max(1, wt - 1) : wt) && span < tune("cam.wave.span")) return "wave";
+      if (turns >= (s > 0.6 ? 2 : 3) && span < 0.35) return "wave";
     }
     // Held shapes: the same shape for the hold time, the hand still.
     const hold = holdMs(s);
@@ -167,7 +164,7 @@ export class GestureTracker {
     if (!held.length || now - held[0].t < hold * 0.9 || h[0].t > now - hold) return null;
     if (!held.every((x) => x.pose === last.pose)) return null;
     const moved = Math.max(...held.map((x) => Math.hypot(x.x - held[0].x, x.y - held[0].y)));
-    if (moved > tune("cam.gest.still")) return null;
+    if (moved > 0.05) return null;
     if (last.pose === "palm") return "stop";
     if (last.pose === "thumbsUp" || last.pose === "thumbsDown") return last.pose;
     if (last.pose === "point" && held.every((x) => x.side === last.side) && last.side !== 0) return last.side > 0 ? "pointRight" : "pointLeft";
@@ -176,15 +173,15 @@ export class GestureTracker {
 }
 
 /** "Holding something up": a hand in the upper part of the picture, in a grip (not a gesture), still for a while.
- *  Fires once, then waits `cooldownMs`. Unset times use Tune everything's (1.5 s and 2 minutes by default). */
+ *  Fires once, then waits `cooldownMs`. */
 export class HeldTracker {
   private since = -1;
   private at: P3 | null = null;
   private lastFired = -Infinity;
-  holdMs: number | undefined;
-  cooldownMs: number | undefined;
+  holdMs: number;
+  cooldownMs: number;
 
-  constructor(holdMs?: number, cooldownMs?: number) {
+  constructor(holdMs = 1500, cooldownMs = 120000) {
     this.holdMs = holdMs;
     this.cooldownMs = cooldownMs;
   }
@@ -201,7 +198,7 @@ export class HeldTracker {
       this.at = c;
       return false;
     }
-    if (now - this.since >= (this.holdMs ?? tune("cam.heldUp.ms")) && now - this.lastFired >= (this.cooldownMs ?? tune("cam.heldUp.cooldownMs"))) {
+    if (now - this.since >= this.holdMs && now - this.lastFired >= this.cooldownMs) {
       this.lastFired = now;
       this.since = -1;
       return true;

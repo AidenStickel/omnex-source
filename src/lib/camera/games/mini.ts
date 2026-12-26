@@ -2,7 +2,7 @@
 // face (charades, both ways), reaction speed and finger math. Pure: tests/ui/cameraGames.test.mjs.
 import type { Expr } from "../face.ts";
 import { tune } from "../../companion/tune.ts";
-import { gl, gtKey } from "./lines.ts";
+import { gl } from "./lines.ts";
 
 // ---------- staring contest ----------
 
@@ -93,17 +93,12 @@ export const FACES: { e: Expr; word: string; anim: string; fallback: string; wor
   { e: "tired", word: "sleepy", anim: "yawnback", fallback: "yawn", words: ["sleepy", "tired", "bored", "yawning"] },
 ];
 
-/** His word for a face (the owner can change each: game.charades.face.<expr>). */
-export const faceWord = (f: (typeof FACES)[number]) => gtKey(`game.charades.face.${f.e}`, f.word);
-/** What he calls a copy-me move (game.copy.move.<name>). */
-export const moveSay = (m: (typeof COPY_MOVES)[number]) => gtKey(`game.copy.move.${m.id.split(":")[1]}`, m.say);
-
 /** Did the spoken guess name this face? */
 export function guessMatches(said: string, e: Expr): boolean {
   const f = FACES.find((x) => x.e === e);
   if (!f) return false;
   const w = said.toLowerCase().replace(/[^a-z ]/g, " ").split(/\s+/);
-  return [...f.words, ...faceWord(f).toLowerCase().split(/\s+/)].some((x) => x && w.includes(x));
+  return f.words.some((x) => w.includes(x));
 }
 
 /** His guess from what your face did the most while you acted (the top expression in each picture). */
@@ -111,7 +106,7 @@ export function guessFrom(tops: (Expr | null)[]): Expr | null {
   const n = new Map<Expr, number>();
   for (const t of tops) if (t && FACES.some((f) => f.e === t)) n.set(t, (n.get(t) ?? 0) + 1);
   const best = [...n.entries()].sort((a, b) => b[1] - a[1])[0];
-  return best && best[1] >= tune("game.charades.minFrames") ? best[0] : null;
+  return best && best[1] >= 3 ? best[0] : null;
 }
 
 // ---------- reaction speed ----------
@@ -140,12 +135,11 @@ export function reactionWord(ms: number): string {
 
 /** A sum whose answer you can show on your fingers (1–10 with two hands). It grows harder every few rounds. */
 export function mathQuestion(round: number, rnd: () => number): { text: string; answer: number } {
-  const hard = round >= tune("game.math.hardFrom");
-  const top = hard ? tune("game.math.hardMax") : tune("game.math.easyMax");
+  const hard = round >= 6;
   for (;;) {
-    const op = round < tune("game.math.plusOnly") ? "+" : rnd() < 0.5 ? "+" : "-";
-    const a = 1 + Math.floor(rnd() * top);
-    const b = 1 + Math.floor(rnd() * top);
+    const op = round < 3 ? "+" : rnd() < 0.5 ? "+" : "-";
+    const a = 1 + Math.floor(rnd() * (hard ? 9 : 5));
+    const b = 1 + Math.floor(rnd() * (hard ? 9 : 5));
     const answer = op === "+" ? a + b : a - b;
     if (answer >= 1 && answer <= 10) return { text: `${a} ${op === "+" ? "plus" : "minus"} ${b}`, answer };
   }
