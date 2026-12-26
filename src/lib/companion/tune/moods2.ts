@@ -44,7 +44,6 @@ const SAY: Record<EmotionId, string[]> = {
 
 export const DEFS = [
   ...EMOTIONS.map((e) => t.on(`mood.on.${e}` as `mood.on.${EmotionId}`, `${cap(emoLabel(e))} on`, `He can feel ${emoLabel(e)}. Off = this mood never builds and its reaction never plays by itself (asking for it still works).`, true)),
-  t.lines("mood.say.none", "How he feels: no mood", "His answer to \"how are you feeling?\" when he isn't in any mood.", ["I'm good, thanks!", "Doing fine. You?"]),
   ...EMOTIONS.map((e) => t.lines(`mood.say.${e}` as `mood.say.${EmotionId}`, `How he feels: ${emoLabel(e)}`, `His answer to "how are you feeling?" while ${emoLabel(e)}.`, SAY[e])),
   ...EMOTIONS.map((e) => t.ms(`anim.ms.emo_${e}` as `anim.ms.emo_${EmotionId}`, `${cap(emoLabel(e))} reaction length`, `How long the ${emoLabel(e)} reaction plays. Higher = it plays slower and lasts longer.`, EMO_REACT_MS[e], 100, 20000, 50)),
   ...GEN_ANIMS.map((g) => anim.ms(`anim.ms.${g}` as `anim.ms.${GenAnimId}`, `${GEN_INFO[g].name} length`, `How long the "${GEN_INFO[g].name.toLowerCase()}" animation plays. Higher = it plays slower and lasts longer.`, GEN_INFO[g].ms, 100, 20000, 50)),

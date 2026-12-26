@@ -27,6 +27,7 @@ import { Desk } from "./desk";
 import { Toys } from "./toys";
 import { Lyrics } from "./lyrics";
 import { CamGame } from "./camGame";
+import { MoodRt } from "./moodRt";
 import { applyMode } from "../lib/companion/modes";
 import { camLook } from "./CameraDot";
 import { applyTuneRaw, tune } from "../lib/companion/tune";
@@ -66,6 +67,8 @@ export class CompanionRuntime {
   lyrics = new Lyrics(this);
   /** Camera Parts 2–3: expression and game animations, the game card. */
   cam = new CamGame(this);
+  /** Emotions: moods build and fade from how you treat him and what happens (moodRt.ts). */
+  moods = new MoodRt(this);
   /** The mouse is on the character's pixels. */
   hover = false;
   private flightHit = 0;
@@ -347,7 +350,7 @@ export class CompanionRuntime {
         if (this.s.soundsOn) playSound("hello", this.engine.char.id, this.s.volume);
         break;
       default:
-        if (![this.extras, this.play, this.toys, this.desk, this.lyrics, this.cam].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
+        if (![this.moods, this.extras, this.play, this.toys, this.desk, this.lyrics, this.cam].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
     }
   }
 
@@ -356,6 +359,7 @@ export class CompanionRuntime {
   private resetAll(now: number) {
     document.documentElement.style.setProperty("--cam-tilt", "0deg");
     this.play.reset();
+    this.moods.core.clear();
     this.manualHidden = false;
     this.forceSleep = false;
     this.wakeUntil = Date.now() + tw("wakeCmdMs");
@@ -555,7 +559,7 @@ export class CompanionRuntime {
       const vm = this.voiceMode(now);
       const busy = vm === "listening" || vm === "talking" || vm === "thinking";
       const moving = roamStep(this.roam, {
-        mode: this.s.roam, floats: this.engine.char.floats, speed: this.engine.char.speed * (d.sc / 4) * (0.7 + this.s.liveliness * 0.6), area: this.area, edges: this.edges,
+        mode: this.s.roam, floats: this.engine.char.floats, speed: this.engine.char.speed * (d.sc / 4) * (0.7 + this.s.liveliness * 0.6) * this.moods.speed(), area: this.area, edges: this.edges,
         cursor: this.cursor ? { x: this.cursor.cx, y: this.cursor.cy } : null, wantMove: this.wantMove, dt, rng: Math.random, halfW, height,
         hold: (busy && !this.extras.moving()) || sm.asleep || ["drop", "poke", "dizzy", "annoyed", "pet"].includes(sm.cur),
       });
@@ -639,6 +643,7 @@ export class CompanionRuntime {
     this.extras.think(now, sig);
     this.desk.think(now, sig);
     this.toys.think(now, sig);
+    this.moods.think(now, sig);
     const why = this.s.showWhy ? this.brain.line() : "";
     if (why !== this.view.why) {
       this.view = { ...this.view, why };

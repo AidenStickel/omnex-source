@@ -96,3 +96,10 @@ export function emotionFrom(text: string): EmotionId | null {
   for (const [w, e] of WORD_LIST) if (t.includes(` ${w} `)) return e;
   return null;
 }
+
+/** Only when the words are exactly one of the emotion words ("grumpy", "in love"), for commands: "show me something
+ *  cool" must not count as "confident". */
+export function emotionWord(text: string): EmotionId | null {
+  const t = text.toLowerCase().replace(/[^a-z\- ]/g, " ").replace(/\s+/g, " ").trim();
+  return WORD_LIST.find(([w]) => w === t)?.[1] ?? null;
+}

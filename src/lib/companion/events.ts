@@ -11,6 +11,9 @@ export const CMD_EVENT = "omnex://companion-cmd";
 export const TELL_EVENT = "omnex://companion-tell";
 /** Companion → main: its moods, the brain's last reason and whether it sleeps (every few seconds). */
 export const STATE_EVENT = "omnex://companion-state";
+/** Companion → main: his mood (moods build and fade, mood.ts), on every change and every few seconds. */
+export const MOOD_EVENT = "omnex://companion-mood";
+export interface MoodPayload { emo: string | null; k: number; why: string; mode: string; at: number }
 /** Companion → main: it is showing (true) or hidden (false). */
 export const VISIBLE_EVENT = "omnex://companion-visible";
 /** Window event in the main window: the companion is showing (detail: boolean). The voice pill hides then. */

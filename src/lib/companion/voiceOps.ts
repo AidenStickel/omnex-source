@@ -18,6 +18,7 @@ const PART1 = new Set(["come", "corner", "perch", "follow", "stay", "wander", "h
 export async function companionVoice(op: string, arg = "", ctx?: RunCtx): Promise<RunResult> {
   if (PART1C.has(op)) return run1c(op, arg, ctx);
   if (op === "lyrics") return (await import("./opsLyrics")).runLyrics(arg);
+  if (op === "mood" || op === "moodoff") return runMood(op, arg);
   if (PART1D.has(op)) return (await import("./ops1d")).run1d(op, arg);
   if (!PART1.has(op)) return (await import("./ops1b")).run1b(op, arg, ctx);
   const s = await loadCompanion();
@@ -40,4 +41,12 @@ async function run1c(op: string, arg: string, ctx?: RunCtx): Promise<RunResult> 
     await new Promise((r) => window.setTimeout(r, 2000));
   }
   return (await m).run1c(op, arg, ctx);
+}
+
+/** Emotions: "be sad" (the mood, held a while, and its reaction) or "snap out of it". Opens the companion if off. */
+async function runMood(op: string, arg: string): Promise<RunResult> {
+  const s = await loadCompanion();
+  if (!s.on) await openCompanion(s);
+  tell(op, arg, s.on ? 0 : 2500);
+  return { say: "", quiet: true };
 }

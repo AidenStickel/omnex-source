@@ -46,6 +46,8 @@ async function onExpr(e: Expr, fromCloud = false) {
       // private mode: no log
     }
   }
+  // Emotions: your face moves his mood (mirror or respond, Tune everything "mood.cam.style"; companion/moodRt.ts).
+  if (companion.on) tell("feel", `cam:${e}`);
   // A mood that lasts minutes.
   const long = moods.update(e, Date.now());
   if (long) {
