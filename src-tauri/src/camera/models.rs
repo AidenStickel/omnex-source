@@ -25,7 +25,7 @@ pub struct CamModel {
 }
 
 /// Official files (sizes and SHA-256 measured 2026-12-26 from storage.googleapis.com/mediapipe-models).
-pub const MODELS: [CamModel; 4] = [
+pub const MODELS: [CamModel; 5] = [
     CamModel {
         id: "face",
         name: "Face detector (BlazeFace short range)",
@@ -62,6 +62,18 @@ pub const MODELS: [CamModel; 4] = [
         url: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
         sha256: "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
         size: 5_777_746,
+    },
+    // Camera Part 4 (measured 2026-12-26 from the same bucket): the gesture recognizer bundles the same full hand
+    // landmarker plus a small hand-sign classifier (fist, open palm, pointing up, thumbs up / down, victory, I love
+    // you). Used in hand games and calibration when the "hand-sign model" setting is on.
+    CamModel {
+        id: "gestures",
+        name: "Hand-sign model (gesture recognizer)",
+        purpose: "Reads rock, paper, scissors and the other hand signs more reliably in hand games and calibration.",
+        file: "gesture_recognizer.task",
+        url: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
+        sha256: "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482",
+        size: 8_373_440,
     },
 ];
 
@@ -194,7 +206,7 @@ mod tests {
 
     #[test]
     fn models_are_official_and_checkable() {
-        assert_eq!(MODELS.len(), 4);
+        assert_eq!(MODELS.len(), 5);
         for m in &MODELS {
             assert!(allowed_url(m.url), "{}", m.url);
             assert!(m.url.ends_with(m.file));
@@ -202,7 +214,7 @@ mod tests {
             assert!(m.sha256.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
             assert!(m.size > 100_000 && m.size < 20_000_000, "small models only");
         }
-        assert!(model("hands").is_some() && model("pose").is_some() && model("nope").is_none());
+        assert!(model("hands").is_some() && model("pose").is_some() && model("gestures").is_some() && model("nope").is_none());
         assert!(!allowed_url("https://storage.googleapis.com/other-bucket/x"));
         assert!(!allowed_url("http://storage.googleapis.com/mediapipe-models/x"));
     }

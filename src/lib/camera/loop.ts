@@ -4,13 +4,24 @@
 // gestures (actions.ts), expressions (reactions.ts), sign and move commands and the pose uses (moves.ts).
 // GPU priority: with "voice first" it slows to once a second while voice is busy (a game's speed setting wins
 // while you play). Force camera off stops it at once, and nothing re-acquires the camera while it is set.
+// Part 4: hands go through the hand tracker (track/handTrack.ts: One-Euro smoothing, stable identity, short gaps
+// filled in); hand games and drawing run at the tracking speed setting (auto up to 30 checks a second, at most 10
+// while you talk and voice comes first) and may use MediaPipe's hand-sign model; the auto-improver (track/learn.ts)
+// gets the readings, the hard cases and the health numbers.
 import { emit } from "@tauri-apps/api/event";
 import { api } from "../api";
 import { CAMERA_SEE_EVENT } from "./events";
 import { GestureTracker, handPose, HeldTracker, type Gesture, type HandPose, type P3 } from "./gestures";
 import { lookAt, mainFace, PresenceTracker, type Face } from "./presence";
 import { allowed, decodeCamera, visionRate, type CameraSettings, type Feature } from "./settings";
-import { decodePlus, gameRate, type CameraPlus } from "./plus";
+import { decodePlus, type CameraPlus } from "./plus";
+import { HandTracker, type Hand } from "./track/handTrack";
+import { setAspect } from "./track/handFeat";
+import { decodeTrack, handRate } from "./track/trackSettings";
+import { learnHand, noteCheck, setTrackSettings, trackParams, trackSettings } from "./track/learn";
+import { isHard } from "./track/hard";
+import { handSign, readHand } from "./signs";
+import { tune } from "../companion/tune";
 import { acquire, FORCE_OFF_EVENT, forcedOff, release } from "./stream";
 import { Steps } from "./loopSteps";
 import { emitCam } from "./camEvents";
@@ -47,6 +58,15 @@ export interface Live {
   error: string;
   /** Show-and-ask may look at something held up (setting "notice me holding something"). */
   held: number;
+  /** Part 4: the main hand's sign decided over several pictures (with hysteresis), how sure, and since when. */
+  sign: Sign | null;
+  signConf: number;
+  signSince: number;
+  /** The main hand's index fingertip over the last second (picture coordinates), for the debug overlay. */
+  trail: { x: number; y: number }[];
+  /** Checks actually done in the last second, and which hand model ran. */
+  fps: number;
+  handModel: "" | "hands" | "gestures";
 }
 
 /** What a camera game needs from the loop. */
@@ -67,7 +87,23 @@ let worker: Worker | null = null;
 let interval: number | null = null;
 let busy = false;
 let rate = 0;
-const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0 };
+const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0, sign: null, signConf: 0, signSince: -1, trail: [], fps: 0, handModel: "" };
+const tracker = new HandTracker();
+/** How long a check takes (ms, smoothed): auto speed follows it. */
+let tickMs = 0;
+let doneTicks: number[] = [];
+/** The hand-sign model couldn't load (offline, no download): the hand landmarker until the settings change. */
+let gestureFailed = false;
+/** A sign that fired, kept to see whether it "clearly worked" (still held a second later, very sure). */
+let firedSign: { sign: Sign; at: number; done: boolean } | null = null;
+let talkCache = { at: 0, v: false };
+
+/** Part 4: the background gestures read the hand with the learned reader (an open palm still has to point up). */
+function learnedPose(h: P3[]): HandPose {
+  const sg = handSign(h);
+  if (sg === "palm") return h[12].y < h[0].y ? "palm" : "other";
+  return sg === "thumbsUp" || sg === "thumbsDown" || sg === "point" || sg === "fist" ? sg : "other";
+}
 const listeners = new Set<(l: Live) => void>();
 const presence = new PresenceTracker();
 const held = new HeldTracker();
@@ -113,7 +149,7 @@ function features(st: CameraSettings, px: CameraPlus) {
   const heldOn = st.noticeHeld && (allowed(st, "showAsk", true) || (presenceOn && allowed(st, "showAsk", false)));
   const poseUses = (px.posture || px.stretch || px.awayBack || px.danceAlong) && allowed(st, "presence", true);
   const pose = px.poseRun !== "off" && (!!game?.pose || poseUses || (px.poseRun === "always" && (presenceOn || gesturesOn)));
-  return { presence: presenceOn, gestures: gesturesOn, expressions, held: heldOn, mesh: expressions || !!game?.mesh, hands: gesturesOn || heldOn || !!game?.hands, pose, game: !!game, call, page };
+  return { presence: presenceOn, gestures: gesturesOn, expressions, held: heldOn, mesh: expressions || !!game?.mesh, hands: gesturesOn || heldOn || !!game?.hands, pose, game: !!game, gameHands: !!game?.hands, call, page };
 }
 
 function setRate(r: number) {
@@ -132,7 +168,9 @@ function setRate(r: number) {
 }
 
 function rateFor(st: CameraSettings, px: CameraPlus, f: ReturnType<typeof features>, vb: boolean): number {
-  if (f.game) return gameRate(px);
+  // Hand games and drawing: the tracking speed setting; other games keep their camera speed setting.
+  if (f.game && f.gameHands) return handRate(trackSettings(), tickMs, vb);
+  if (f.game) return px.gameSpeed === "full" ? 15 : px.gameSpeed === "balanced" ? 8 : 4;
   const r = visionRate(st, { gestures: f.gestures, voiceBusy: vb, pageOpen: f.page || f.call });
   return f.expressions && r < 5 && !(st.gpu === "voice" && vb) ? 5 : r;
 }
@@ -145,7 +183,14 @@ async function tick() {
     const st = s;
     const px = plus;
     const f = features(st, px);
-    const vb = st.gpu === "voice" && !f.game ? await voiceBusy().catch(() => false) : false;
+    // Voice still wins while you talk: in a game the check is cached for a moment (it runs every check).
+    let vb = false;
+    if (st.gpu === "voice") {
+      if (!f.game) vb = await voiceBusy().catch(() => false);
+      else if (Date.now() - talkCache.at > 300) talkCache = { at: Date.now(), v: await voiceBusy().catch(() => false) };
+      if (f.game) vb = talkCache.v;
+    }
+    const t0 = performance.now();
     setRate(rateFor(st, px, f, vb));
     const d = st.gpu === "camera" || (f.game && px.gameSpeed === "full") ? "GPU" : "CPU";
     const vision = await import("./vision");
@@ -179,13 +224,52 @@ async function tick() {
       }
     } else live.faces = [];
     if (f.hands) {
-      const hl = await vision.handLandmarker(d);
-      live.hands = vision.handsFrom(hl.detectForVideo(video, performance.now()));
+      const useGestures = f.game && f.gameHands && trackSettings().signModel && !gestureFailed;
+      let raw: ReturnType<typeof vision.rawHands> | null = null;
+      if (useGestures) {
+        try {
+          const gr = await vision.gestureRecognizer(d);
+          raw = vision.rawHands(gr.recognizeForVideo(video, performance.now()) as Parameters<typeof vision.rawHands>[0]);
+          live.handModel = "gestures";
+        } catch {
+          gestureFailed = true;
+        }
+      }
+      if (!raw) {
+        const hl = await vision.handLandmarker(d);
+        raw = vision.rawHands(hl.detectForVideo(video, performance.now()) as Parameters<typeof vision.rawHands>[0]);
+        live.handModel = "hands";
+      }
+      const aspect = video.videoWidth / Math.max(1, video.videoHeight);
+      tracker.aspect = aspect;
+      setAspect(aspect);
+      live.hands = tracker.update(raw, t);
       live.hand = live.hands[0] ?? null;
       live.pose = live.hand ? handPose(live.hand) : null;
       const hs = steps.hands(live.hands, t);
       live.signs = hs.signs;
       live.count = hs.count;
+      const cur = steps.sign.current();
+      live.sign = cur.sign;
+      live.signSince = cur.since;
+      const main = live.hand as Hand | null;
+      const rd = main ? readHand(main) : null;
+      live.signConf = rd ? rd.conf : 0;
+      if (main) {
+        live.trail.push({ x: main[8].x, y: main[8].y });
+        if (live.trail.length > 30) live.trail.shift();
+      } else if (live.trail.length) live.trail = [];
+      noteCheck(rd ? rd.conf : null, live.fps);
+      if (rd && main && isHard(rd, tune("track.hard.margin"), !!main.predicted) && (f.game || f.gestures)) {
+        const v = video;
+        void import("./track/aiHelp").then((m) => m.noteHard(v, rd.f, f.game ? "games" : "gestures")).catch(() => {});
+      }
+      // Everyday signs that clearly worked: still held a second after they fired, and very sure.
+      if (hs.fired && !f.game) firedSign = { sign: hs.fired, at: t, done: false };
+      if (firedSign && !firedSign.done && rd && t - firedSign.at >= 1000) {
+        firedSign.done = true;
+        if (cur.sign === firedSign.sign && rd.conf >= 0.9 && rd.margin >= 0.6) learnHand(firedSign.sign, null, rd.f, "sign");
+      }
       gestures.sensitivity = st.sensitivity;
       const g = f.gestures ? gestures.update(live.hand, t) : null;
       if (g) {
@@ -210,6 +294,9 @@ async function tick() {
       live.pose = null;
       live.signs = [];
       live.count = null;
+      live.sign = null;
+      live.trail = [];
+      live.handModel = "";
     }
     if (f.mesh) {
       const fl = await vision.faceLandmarker(d);
@@ -234,9 +321,15 @@ async function tick() {
       const pl = await vision.poseLandmarker(d);
       const r = pl.detectForVideo(video, performance.now());
       live.body = (r.landmarks?.[0] as PoseP[] | undefined) ?? null;
-      steps.pose(live.body, t);
+      steps.pose(live.body, t, f.game);
     } else live.body = null;
     live.error = "";
+    const took = performance.now() - t0;
+    tickMs = tickMs ? tickMs * 0.9 + took * 0.1 : took;
+    const nowMs = performance.now();
+    doneTicks.push(nowMs);
+    doneTicks = doneTicks.filter((x) => nowMs - x <= 1000);
+    live.fps = doneTicks.length;
   } catch (e) {
     live.error = e instanceof Error ? e.message : String(e);
     pauseUntil = Date.now() + 30000;
@@ -269,6 +362,9 @@ function stopVideo() {
   live.present = false;
   live.scores = null;
   live.body = null;
+  live.sign = null;
+  live.trail = [];
+  tracker.reset();
   if (lookSent) void emit(CAMERA_SEE_EVENT, { look: null, tilt: 0 }).catch(() => {});
   lookSent = false;
   changed();
@@ -288,9 +384,14 @@ export async function applyLoop(): Promise<void> {
   const raw = await api.settingsAll().catch(() => ({}));
   s = decodeCamera(raw);
   plus = decodePlus(raw);
+  setTrackSettings(decodeTrack(raw));
+  tracker.setParams(trackParams());
+  steps.setHolds(trackSettings().voteMs, tune("track.count.holdMs"));
+  gestureFailed = false;
   pauseUntil = 0;
   const f = features(s, plus);
   gestures = new GestureTracker(s.sensitivity);
+  gestures.poseFn = learnedPose;
   steps.setSensitivity(plus.faceSens);
   if ((f.presence || f.gestures || f.mesh || f.hands || f.pose) && wants.size && !forcedOff()) {
     try {

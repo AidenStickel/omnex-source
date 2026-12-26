@@ -69,3 +69,5 @@
 .cam-map { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 8px; }
 .cam-map .grow, .cam-codes .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .cam-codes { display: flex; flex-direction: column; gap: 4px; max-height: 220px; overflow-y: auto; }
+.trk-meter { display: inline-block; width: 120px; height: 8px; border-radius: 4px; background: var(--border, rgba(127, 127, 127, 0.25)); overflow: hidden; vertical-align: middle; margin-right: 8px; }
+.trk-meter i { display: block; height: 100%; background: var(--accent, #4fc3f7); }

@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { BotSprite } from "../../lib/camera/bot";
-import { GAME_STOP, lastCard, type GameCardData } from "../../lib/camera/games/card";
+import { GAME_OP, GAME_STOP, lastCard, type GameCardData } from "../../lib/camera/games/card";
+import { DrawSvg } from "./DrawSvg";
 import { PixelTrophy } from "./PixelTrophy";
 import "./gameWindow.css";
 
@@ -56,7 +57,7 @@ function GameWindow() {
   }, []);
 
   if (!card) return null;
-  const strokes = card.strokes ?? [];
+  const op = (o: string) => window.dispatchEvent(new CustomEvent(GAME_OP, { detail: o }));
   return (
     <div className="gw-root" role="dialog" aria-label={`Camera game: ${card.title}`}>
       <div className="gw-top">
@@ -70,13 +71,7 @@ function GameWindow() {
       <div className="gw-stage">
         <div className="gw-you">
           <video ref={video} muted playsInline autoPlay aria-label="You" />
-          {strokes.length > 0 && (
-            <svg className="gw-draw" viewBox="0 0 1 1" preserveAspectRatio="none" aria-label="Your air drawing">
-              {strokes.map((s, i) => (
-                <polyline key={i} points={s.reduce<string[]>((a, v, j) => (j % 2 ? a : [...a, `${v},${s[j + 1]}`]), []).join(" ")} />
-              ))}
-            </svg>
-          )}
+          {(card.strokes?.length || card.cursor) && <DrawSvg card={card} className="gw-draw" fit="none" />}
         </div>
         <canvas ref={botCanvas} className="gw-bot" aria-label="CRT Bot" />
       </div>
@@ -94,6 +89,20 @@ function GameWindow() {
           </div>
         )}
         {card.hint && <div className="gw-hint">{card.hint}</div>}
+        {card.tool && (
+          <div className="gw-tools" role="toolbar" aria-label="Doodle tools">
+            <button className="btn btn-sm" onClick={() => op("color")} title="Next color (peace sign)">
+              <span className="gw-swatch" style={{ background: card.tool.color }} /> Color
+            </button>
+            <button className="btn btn-sm" onClick={() => op("size")} title="Next thickness (rock on)">Thickness</button>
+            <button className="btn btn-sm" onClick={() => op("undo")} title="Undo (thumbs down)">Undo</button>
+            <button className="btn btn-sm" onClick={() => op("clear")}>Clear</button>
+            <button className="btn btn-sm" onClick={() => op("guess")} title="He guesses it (thumbs up)">Guess it</button>
+            <button className="btn btn-sm" onClick={() => op("save")}>Save picture</button>
+            <button className="btn btn-sm" onClick={() => op("chat")}>To AI Chat</button>
+            <button className="btn btn-sm" onClick={() => op("notes")}>To Notes</button>
+          </div>
+        )}
       </div>
     </div>
   );

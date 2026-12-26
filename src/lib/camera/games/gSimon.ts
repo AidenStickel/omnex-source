@@ -4,6 +4,8 @@
 import { camId, type CamEvent } from "../camEvents";
 import { checkRound, decidedEarly, nextRound, type Round } from "./simon";
 import type { Game, GameCtx } from "./host";
+import { readHand, type Sign } from "../signs";
+import { learnHand } from "../track/learn";
 
 export function simonGame(ctx: GameCtx): Game {
   const pose = ctx.plus.poseRun !== "off";
@@ -27,10 +29,15 @@ export function simonGame(ctx: GameCtx): Game {
   const judge = (now: number) => {
     if (!r) return;
     const res = checkRound(r, done);
+    const r0 = r;
     const trap = !r.simon;
     r = null;
     if (res === "pass") {
       n++;
+      // The signs you made for Simon were confirmed: they teach the reader your hand.
+      const h = ctx.live().hand;
+      const sign = r0.acts.map((a) => a.id).find((id) => id.startsWith("sign:"))?.slice(5) as Sign | undefined;
+      if (r0.simon && h && sign && ctx.live().sign === sign) learnHand(sign, null, readHand(h).f, "game");
       ctx.anim("happy", "happy");
       ctx.card({ line: trap ? "Ha, you didn't fall for it!" : "Nice!", timer: undefined, score: `Score ${n}` });
       ctx.say(trap ? "Good, Simon didn't say!" : ["Nice!", "Yes!", "Perfect!", "Got it!"][n % 4]);
@@ -60,6 +67,13 @@ export function simonGame(ctx: GameCtx): Game {
           next(now);
         }
         return;
+      }
+      // Part 4: a sign you're already holding counts too (a held sign fires its event only once), but only for a
+      // real "Simon says": a trap is failed only by doing it after the order.
+      const lv = ctx.live();
+      if (r.simon && lv.sign && now - t0 > 600) {
+        const id = `sign:${lv.sign}`;
+        if (r.acts.some((a) => a.id === id) && done[done.length - 1] !== id) done.push(id);
       }
       const left = 1 - (now - t0) / r.ms;
       if (now - lastTimer > 250) {

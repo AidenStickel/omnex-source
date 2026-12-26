@@ -62,3 +62,45 @@ export const READ_MS = 1200;
 export function matchOver(me: number, him: number, to = 3): "me" | "him" | null {
   return me >= to ? "me" : him >= to ? "him" : null;
 }
+
+/** Part 4: reads your throw right after "shoot". People pump a fist on "rock, paper, scissors", so the first fist
+ *  isn't the throw: the throw is what the hand settles on. A throw counts early once the hand has been still for
+ *  `stillMs` and most of those still pictures agree (`need`); otherwise, at the end of the window, the vote favors
+ *  later and stiller pictures. */
+export class ThrowReader {
+  p: { stillMs: number; need: number };
+  private f: { t: number; r: Rps | null; w: number; still: boolean }[] = [];
+  constructor(p = { stillMs: 150, need: 0.7 }) {
+    this.p = p;
+  }
+  reset() {
+    this.f = [];
+  }
+  /** One picture: the throw it shows (null = none), how sure, and how fast the hand moves (palm sizes / s). */
+  push(t: number, r: Rps | null, conf: number, speed: number) {
+    this.f.push({ t, r, w: 0.3 + conf, still: speed < 2.5 });
+  }
+  early(now: number): Rps | null {
+    const recent = this.f.filter((x) => now - x.t <= this.p.stillMs);
+    if (recent.length < 3 || !recent.every((x) => x.still) || now - (this.f[0]?.t ?? now) < this.p.stillMs) return null;
+    return this.vote(recent, this.p.need);
+  }
+  final(): Rps | null {
+    if (!this.f.length) return null;
+    const t0 = this.f[0].t;
+    const span = Math.max(1, this.f[this.f.length - 1].t - t0);
+    return this.vote(this.f.map((x) => ({ ...x, w: x.w * (0.4 + (x.t - t0) / span) * (x.still ? 1.5 : 0.6) })), 0.45);
+  }
+  private vote(list: { r: Rps | null; w: number }[], need: number): Rps | null {
+    const m = new Map<Rps | null, number>();
+    let total = 0;
+    for (const x of list) {
+      m.set(x.r, (m.get(x.r) ?? 0) + x.w);
+      total += x.w;
+    }
+    let best: Rps | null = null;
+    let bw = 0;
+    for (const [k, v] of m) if (k && v > bw) [best, bw] = [k, v];
+    return best && bw / total >= need ? best : null;
+  }
+}

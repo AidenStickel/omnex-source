@@ -2,7 +2,8 @@
 // a hand before "Go!" is a false start; with two players the first open hand wins the round) and finger math (sums
 // you answer with your fingers, 1–10 on two hands, ten questions).
 import type { CamEvent } from "../camEvents";
-import { playerOf, signOf } from "../signs";
+import { handSign, playerOf, readHand } from "../signs";
+import { learnHand } from "../track/learn";
 import { goDelay, mathQuestion, reactionResult, reactionWord } from "./mini";
 import type { Game, GameCtx } from "./host";
 
@@ -19,7 +20,7 @@ function reaction(ctx: GameCtx): Game {
   let waitUntil = 0;
   const times: number[] = [];
   const wins: [number, number] = [0, 0];
-  const palms = () => (ctx.live().hands ?? []).filter((h) => signOf(h) === "palm");
+  const palms = () => (ctx.live().hands ?? []).filter((h) => handSign(h) === "palm");
 
   const ready = (now: number) => {
     if (round >= 5) {
@@ -159,7 +160,12 @@ function math(ctx: GameCtx): Game {
       }
       const c = ctx.live().count;
       ctx.card({ timer: Math.max(0, 1 - (now - t0) / 12000) });
-      if (c === q.answer && now - t0 > 600) return result(true, now);
+      if (c === q.answer && now - t0 > 600) {
+        // A right answer on one hand teaches the reader that hand's count (Part 4).
+        const hs = ctx.live().hands ?? [];
+        if (hs.length === 1 && q.answer <= 5) learnHand(null, q.answer, readHand(hs[0]).f, "game");
+        return result(true, now);
+      }
       // A steady wrong answer held 1.5 s (after the first 3 s) counts as the answer.
       if (c !== null && c > 0 && c !== q.answer && now - t0 > 3000) {
         wrongSince = wrongSince < 0 ? now : wrongSince;

@@ -15,7 +15,19 @@ export interface GameCardData {
   trophy?: string;
   /** Air drawing: the strokes so far, as you see them (flat x, y lists in 0..1). */
   strokes?: number[][];
+  /** Part 4: each stroke's color and thickness (doodle), in the same order. */
+  colors?: string[];
+  widths?: number[];
+  /** The fingertip cursor (as you see it): where the pen is, and whether it is down or erasing. */
+  cursor?: { x: number; y: number; mode: "up" | "down" | "erase" } | null;
+  /** Doodle: the current color and thickness (the full window's toolbar shows them). */
+  tool?: { color: string; width: number };
+  /** Calibration: the sign to show (its label) and progress 0..1. */
+  teach?: { what: string; done: number };
 }
+
+/** Window event: a toolbar button in the full game window (detail = the op: "undo", "color", "save"…). */
+export const GAME_OP = "omnex:camera-game-op";
 
 /** Main → companion window: a stop button on the card goes back to the main window with this op. */
 export const CARD_STOP = "camgame";

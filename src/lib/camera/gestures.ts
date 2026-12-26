@@ -92,6 +92,8 @@ export class GestureTracker {
   private latched: Gesture | null = null;
   private quietUntil = -Infinity;
   sensitivity: number;
+  /** How a hand's shape is read (Part 4: the vision loop swaps in the learned reader; the rules by default). */
+  poseFn: (h: P3[]) => HandPose = handPose;
 
   constructor(sensitivity = 0.3) {
     this.sensitivity = sensitivity;
@@ -105,7 +107,7 @@ export class GestureTracker {
       return null;
     }
     const c = palmCenter(hand);
-    const pose = handPose(hand);
+    const pose = this.poseFn(hand);
     this.hist.push({ t: now, pose, x: c.x, y: c.y, side: pose === "point" ? pointSide(hand) : 0 });
     this.hist = this.hist.filter((s) => now - s.t <= 1600);
     const g = this.detect(now);

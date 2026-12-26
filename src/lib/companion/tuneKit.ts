@@ -13,6 +13,7 @@ export const TUNE_GROUPS = [
   "Talking",
   "Voice and bubble",
   "Camera reactions",
+  "Camera tracking",
   "Games",
   "Brain",
   "Toys and play",
