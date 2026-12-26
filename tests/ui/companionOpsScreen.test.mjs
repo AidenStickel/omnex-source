@@ -30,8 +30,12 @@ test("Companion page: Commands panel, mode status and the What's new button", as
   const { CompanionPage } = await load("src/pages/CompanionPage.tsx");
   const s = await render(h(CompanionPage), f.answers);
   await settle(20);
+  // Redesign P2: the full Commands panel opens from a card's "All settings" drawer.
+  await s.click(s.host.querySelector('button[aria-label="All Modes and updates settings"]'));
+  await settle();
   const t = s.text();
-  assert.match(t, /Commands/);
+  assert.match(t, /Modes and updates/);
+  assert.match(t, /Keep listening after it answers/);
   assert.match(t, /Party mode is on/);
   assert.match(t, /After an Omnex update/);
   assert.ok(s.button("What's new"));

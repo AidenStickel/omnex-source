@@ -6,12 +6,13 @@ import { invoke } from "@tauri-apps/api/core";
 import { api, automation, center, formatUsd, workspaces } from "../lib/api";
 import { useProviders } from "../lib/providers";
 import { useSettings } from "../lib/settings";
+import { themeLabel } from "../lib/themes";
 import { useChangelog } from "../lib/useChangelog";
 import type { Page } from "./Sidebar";
 import { PageHero, StoreTile } from "./Store";
 
 /** 5.7.1: theme names for the Settings banner (the setting stores the id). */
-const THEME_NAMES: Record<string, string> = { carbon: "Carbon Pro", light: "Light" };
+
 
 type Stat = [ReactNode, ReactNode];
 type Def = {
@@ -138,7 +139,7 @@ export function PageBanner(props: { page: Page; onNavigate: (p: Page) => void })
     const ok = statuses.filter((p) => p.available && !p.blockedByOffline);
     extra = [[`${ok.length} / ${statuses.length}`, "ready"], [String(statuses.filter((p) => p.kind === "local").length), "local"], [String(statuses.filter((p) => p.kind === "cloud").length), "cloud"], [settings.offlineEnabled ? "On" : "Off", "offline switch"]];
   } else if (props.page === "settings") {
-    extra = [[THEME_NAMES[settings.theme] ?? settings.theme, "look"], [settings.advancedMode ? "Advanced" : "Simple", "mode"], [settings.offlineEnabled ? "On" : "Off", "offline switch"], [CHANGELOG[0]?.version ?? "", "version"]];
+    extra = [[themeLabel(settings.theme, settings.themeVariant), "look"], [settings.advancedMode ? "Advanced" : "Simple", "mode"], [settings.offlineEnabled ? "On" : "Off", "offline switch"], [CHANGELOG[0]?.version ?? "", "version"]];
   } else if (props.page === "whatsnew" && CHANGELOG[0]) {
     extra = [[CHANGELOG[0].version, "latest"], [CHANGELOG[0].date, "released"], [String(CHANGELOG[0].highlights.length), "highlights"], [String(CHANGELOG.length), "releases"]];
   }

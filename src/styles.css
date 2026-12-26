@@ -32,13 +32,6 @@
   --shadow: 0 10px 30px rgba(40, 20, 80, 0.12);
   color-scheme: light;
 }
-:root[data-theme="oled"] {
-  --bg: #000000;
-  --bg-elev: #07060b;
-  --bg-elev-2: #0f0c18;
-  --border: #1f1a30;
-  --user-bubble: #1a1230;
-}
 
 * {
   box-sizing: border-box;

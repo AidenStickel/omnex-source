@@ -1,0 +1,130 @@
+// Companion page P2 "Stage hero + cards" (owner's pick; redesign 2026-12). One strict grid: the Live Stage and
+// "Right now" side by side (2fr / 1fr, same height), then the settings as even cards, four per row on wide screens,
+// each three or four rows tall; "All settings" opens the card's full panel (the earlier panels, unchanged).
+// Adding a card: one entry in CARDS (related cards sit next to each other); the CSS keeps the last row filled.
+import { useCallback, useState, type ReactNode } from "react";
+import { CHARACTERS, CHARACTER_IDS } from "../../../lib/companion/characters";
+import type { CompanionSettings } from "../../../lib/companion/settings";
+import { NAVIGATE } from "../../../lib/api";
+import { useCameraSettings } from "../../camera/useCamera";
+import { AskLine } from "../chat/AskLine";
+import { CameraSection } from "../CameraSection";
+import { Behavior, Check, Commands, HowToCall, Options, Row, Seg, Toggle, WhenShows, WhereLives, learnedLine, type SetFn } from "../HomeParts";
+import { PlayPanel } from "../PlayPanel";
+import { CharTile, StagePreview } from "../StagePreview";
+import { StatusPanel } from "../StatusPanel";
+import { TALK_STEPS } from "../../../lib/companion/talk";
+import { Drawer, P2Card, RightNow, Sel } from "./P2Parts";
+import "../../../companionP2.css";
+
+type Card = { key: string; title: string; icon: string; short: ReactNode; full: ReactNode };
+const PERSONALITY: [CompanionSettings["personality"], string][] = [["buddy", "Friendly buddy"], ["calm", "Calm assistant"], ["playful", "Playful"], ["custom", "Custom"]];
+const VISION: [CompanionSettings["vision"], string][] = [["off", "Off"], ["ask", "Ask each time"], ["look", "When I say “look”"], ["always", "Always allowed"]];
+
+function Personality(props: { s: CompanionSettings; set: SetFn }) {
+  return (
+    <>
+      <Seg label="Personality" value={props.s.personality} onChange={(v) => props.set("personality", v)} options={PERSONALITY} />
+      {props.s.personality === "custom" && <textarea className="input cp-txt" value={props.s.customText} onChange={(e) => props.set("customText", e.target.value)} placeholder="Describe how it should talk…" aria-label="Custom personality" />}
+    </>
+  );
+}
+
+function Bubble(props: { s: CompanionSettings; set: SetFn; all?: boolean }) {
+  const { s, set } = props;
+  return (
+    <>
+      <Check on={s.bubbleSaid} label="Show what I said" onChange={(v) => set("bubbleSaid", v)} />
+      <Check on={s.bubbleAnswer} label="Show its answer" onChange={(v) => set("bubbleAnswer", v)} />
+      <Check on={s.bubbleThinking} label="Show “thinking…” dots" onChange={(v) => set("bubbleThinking", v)} />
+      {props.all && <Check on={s.bubbleCaptions} label="Show lesson captions" onChange={(v) => set("bubbleCaptions", v)} />}
+      <Row label="Hide after"><Seg label="Hide the bubble after" value={s.bubbleSecs} onChange={(v) => set("bubbleSecs", v)} options={[[5, "5 s"], [10, "10 s"], [0, "Stay"]]} /></Row>
+    </>
+  );
+}
+
+function VoiceBrain(props: { s: CompanionSettings; set: SetFn; all?: boolean }) {
+  const { s, set } = props;
+  return (
+    <>
+      <Row label="How much it talks" sub={props.all ? TALK_STEPS[s.talk]?.hint : undefined}>
+        <span className="cp-talk">
+          <input type="range" min={0} max={3} step={1} value={s.talk} onChange={(e) => set("talk", Number(e.target.value))} aria-label="How much it talks" aria-valuetext={TALK_STEPS[s.talk]?.label} />
+          <span className="cp-talk-labels" aria-hidden>{TALK_STEPS.map((t, i) => <b key={t.label} className={i === s.talk ? "on" : ""}>{t.label}</b>)}</span>
+        </span>
+      </Row>
+      <Row label="Voice" sub={props.all ? "Empty = the Voice page's voice" : undefined}><input className="input cp-in p2-sel" value={s.voice} onChange={(e) => set("voice", e.target.value)} aria-label="Voice" placeholder="Omnex voice" /></Row>
+      <Row label="Speak as it writes"><Toggle on={s.speakAsWrites} onChange={(v) => set("speakAsWrites", v)} label="Speak as it writes" /></Row>
+      {props.all && <Row label="Speed" sub={`${s.speed.toFixed(1)}×`}><input type="range" min={0.5} max={2} step={0.1} value={s.speed} onChange={(e) => set("speed", Number(e.target.value))} aria-label="Speed" /></Row>}
+      <Row label="Brain"><Sel label="Brain" value={s.brain} onChange={(v) => set("brain", v)} options={[["auto", "Auto by task"], ["faster", "Faster"], ["smarter", "Smarter"]]} /></Row>
+    </>
+  );
+}
+
+function Animation(props: { s: CompanionSettings; set: SetFn; all?: boolean }) {
+  const { s, set } = props;
+  return (
+    <>
+      <Row label="Smoothness"><Sel label="Frame rate" value={s.fps} onChange={(v) => set("fps", v)} options={[[12, "Classic 12 fps"], [24, "Smooth 24 fps"]]} /></Row>
+      <Row label="Sleep after" sub={props.all ? "Idle minutes" : undefined}><Sel label="Sleep after" value={s.sleepAfter} onChange={(v) => set("sleepAfter", v)} options={[0, 2, 5, 10, 20, 30, 60].map((m) => [m, m ? `${m} min` : "Never"] as [number, string])} /></Row>
+      <Row label="Sounds"><Toggle on={s.soundsOn} onChange={(v) => set("soundsOn", v)} label="Sounds" /></Row>
+      {props.all && <Row label="Volume" sub={`${Math.round(s.volume * 100)}%`}><input type="range" min={0} max={1} step={0.05} value={s.volume} onChange={(e) => set("volume", Number(e.target.value))} aria-label="Volume" disabled={!s.soundsOn} /></Row>}
+    </>
+  );
+}
+
+function Seeing(props: { s: CompanionSettings; set: SetFn }) {
+  const cam = useCameraSettings();
+  const when: [string, string][] = [["off", "Off"], ["use", "While I use it"], ["always", "Whenever Omnex runs"]];
+  return (
+    <>
+      <Row label="Screen vision"><Sel label="Screen vision" value={props.s.vision} onChange={(v) => props.set("vision", v)} options={VISION} /></Row>
+      <Row label="Camera"><Sel label="Camera sees you" value={cam.s.when.presence as string} onChange={(v) => void cam.set("when.presence", v as never)} options={when} /></Row>
+      <Row label="Gestures"><Sel label="Gestures" value={cam.s.when.gestures as string} onChange={(v) => void cam.set("when.gestures", v as never)} options={when} /></Row>
+    </>
+  );
+}
+
+export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void): Card[] {
+  const ch = CHARACTERS[s.character];
+  const picks = CHARACTER_IDS.map((id) => <CharTile key={id} id={id} name={CHARACTERS[id].name} on={s.character === id} onPick={() => set("character", id)} />);
+  return [
+    { key: "character", title: "Character", icon: "◉", short: <><div className="p2-char">{picks}<small className="muted">{ch.name} walks, waves, dances and has 63 extra moves, 33 of them for the camera.</small></div><Personality s={s} set={set} /></>, full: <><div className="cp-picks">{picks}<p className="muted small cp-onechar">CRT Bot walks, waves, dances, and has 30 extra moves. More characters may come later.</p></div><h4>Personality</h4><Personality s={s} set={set} /></> },
+    { key: "where", title: "Where and when", icon: "⌖", short: <><Row label="Where it lives"><Sel label="Where it lives" value={s.roam} onChange={(v) => set("roam", v)} options={[["wander", "Wander the screen"], ["edges", "Window edges"], ["follow", "Follow the mouse"], ["stay", "Stay put"]]} /></Row><Row label="Shows"><Sel label="When it shows" value={s.show} onChange={(v) => set("show", v)} options={[["hideGames", "Always, hide in games"], ["voiceOn", "While voice is on"], ["afterWake", "After the wake word"], ["always", "Always"]]} /></Row></>, full: <><h4>Where it lives</h4><WhereLives s={s} set={set} /><h4>When it shows</h4><WhenShows s={s} set={set} /></> },
+    { key: "calling", title: "Calling it", icon: "🎤", short: <><Check on={s.callWake} label="Wake word" onChange={(v) => set("callWake", v)} /><Check on={s.callPtt} label="Push-to-talk key" onChange={(v) => set("callPtt", v)} /><Check on={s.callClick} label="Click on it" onChange={(v) => set("callClick", v)} /><Row label="Always listen"><Toggle on={s.alwaysListen} onChange={(v) => set("alwaysListen", v)} label="Always listen for my wake word" /></Row></>, full: <><HowToCall s={s} set={set} /><h4>Commands</h4><Commands s={s} set={set} /></> },
+    { key: "bubble", title: "Speech bubble", icon: "💬", short: <Bubble s={s} set={set} />, full: <Bubble s={s} set={set} all /> },
+    { key: "voice", title: "Voice and brain", icon: "🔊", short: <VoiceBrain s={s} set={set} />, full: <VoiceBrain s={s} set={set} all /> },
+    { key: "seeing", title: "Seeing", icon: "◎", short: <Seeing s={s} set={set} />, full: <><h4>Screen vision</h4><Options label="Screen vision" value={s.vision} onChange={(v) => set("vision", v)} options={VISION} /><CameraSection /></> },
+    { key: "play", title: "Play", icon: "★", short: <><Row label="Comments"><Sel label="Comments" value={s.comments} onChange={(v) => set("comments", v)} options={[[0, "Off"], [1, "Rarely"], [2, "Sometimes"], [3, "Often"]]} /></Row><Row label="When fed up"><Sel label="When fed up" value={s.fedUp} onChange={(v) => set("fedUp", v)} options={[["sulk", "Sulks"], ["storm", "Storms off"], ["pixel", "Throws a pixel"]]} /></Row><Row label="Play with windows"><Toggle on={s.winPlay} onChange={(v) => set("winPlay", v)} label="Play with windows" /></Row></>, full: <PlayPanel s={s} set={set} /> },
+    { key: "status", title: "Status and check-ins", icon: "📊", short: <><Row label="Status card"><Sel label="Status card" value={s.cardTime} onChange={(v) => set("cardTime", v)} options={[["auto", "Hide after 20 s"], ["closed", "Until closed"]]} /></Row><Row label="Check-ins"><Sel label="Check-ins" value={s.checkIns} onChange={(v) => set("checkIns", v)} options={[["alerts", "Only alerts"], ["hourly", "Every hour"], ["back", "When I come back"]]} /></Row><Row label="Daily recap"><Sel label="Daily recap" value={s.recap} onChange={(v) => set("recap", v)} options={[["night", "On “good night”"], ["time", "At a set time"], ["ask", "Only when asked"]]} /></Row></>, full: <StatusPanel s={s} set={set} onShow={showStatus} /> },
+    { key: "behavior", title: "Behavior", icon: "✦", short: <><Row label="Reacts by itself"><Toggle on={s.reactions} onChange={(v) => set("reactions", v)} label="Reacts by itself" /></Row><Row label="Liveliness" sub="Calm ↔ lively"><input type="range" min={0} max={1} step={0.05} value={s.liveliness} onChange={(e) => set("liveliness", Number(e.target.value))} aria-label="Liveliness" /></Row><Row label="What it learned" sub={learnedLine(s.likes)}><span /></Row></>, full: <Behavior s={s} set={set} /> },
+    { key: "animation", title: "Animation", icon: "▶", short: <Animation s={s} set={set} />, full: <Animation s={s} set={set} all /> },
+    { key: "answers", title: "Answers and names", icon: "✎", short: <><Row label="Answers"><Sel label="Answer length" value={s.replyLen} onChange={(v) => set("replyLen", v)} options={[["short", "Short"], ["normal", "Normal"], ["long", "Long"]]} /></Row><Row label="Its name"><input className="input cp-in p2-sel" value={s.name} onChange={(e) => set("name", e.target.value.slice(0, 24))} aria-label="Its name" placeholder={ch.name} /></Row><Row label="It calls you"><input className="input cp-in p2-sel" value={s.userName} onChange={(e) => set("userName", e.target.value.slice(0, 30))} aria-label="It calls you" placeholder="Your name" /></Row></>, full: <Commands s={s} set={set} /> },
+    { key: "updates", title: "Modes and updates", icon: "⟳", short: <><Row label="Confirms with"><Sel label="Confirms commands with" value={s.confirm} onChange={(v) => set("confirm", v)} options={[["short", "Word + animation"], ["sentence", "Full sentence"], ["animation", "Animation only"], ["sound", "Sound only"]]} /></Row><Row label="After an update"><Sel label="After an Omnex update" value={s.whatsNew} onChange={(v) => set("whatsNew", v)} options={[["ask", "Ask first"], ["auto", "Start the tour"], ["never", "Never"]]} /></Row><Row label="Mode" sub={s.mode ? `${s.mode} mode` : "Say “focus mode”…"}>{s.mode ? <button className="btn btn-sm" onClick={() => set("mode", "")}>End</button> : <span />}</Row></>, full: <Commands s={s} set={set} /> },
+  ];
+}
+
+export function HomeP2(props: { s: CompanionSettings; set: SetFn; chip: string; setChip: (c: string) => void; showStatus: () => void }) {
+  const { s, set } = props;
+  const [open, setOpen] = useState<string | null>(null);
+  const close = useCallback(() => setOpen(null), []);
+  const list = cards(s, set, props.showStatus);
+  const card = list.find((c) => c.key === open);
+  const name = s.name || CHARACTERS[s.character].name;
+  return (
+    <div className="p2">
+      <div className="p2-top">
+        <section className="p2-card p2-stage" aria-label="Live stage">
+          <StagePreview s={s} chip={props.chip} onChip={props.setChip} onSize={(n) => set("size", n)} onWhy={(v) => set("showWhy", v)} />
+          <AskLine character={s.character} name={s.name} />
+        </section>
+        <RightNow s={s} name={name} onStatus={props.showStatus} />
+      </div>
+      <div className="p2-cards">
+        {list.map((c) => <P2Card key={c.key} title={c.title} icon={c.icon} onAll={() => setOpen(c.key)}>{c.short}</P2Card>)}
+      </div>
+      <p className="p2-foot muted small">Drag {name} on the stage to try a spot. The Camera page has every camera setting; <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "camera" }))}>open it</button>.</p>
+      {card && <Drawer title={card.title} onClose={close}>{card.full}</Drawer>}
+    </div>
+  );
+}

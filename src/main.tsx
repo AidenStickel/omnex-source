@@ -22,13 +22,16 @@ const CompanionLab = React.lazy(() => import("./companion/CompanionLab").then((m
 const WIN = new URLSearchParams(window.location.search).get("window");
 const QUICK = WIN === "quick";
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
+const start = () => ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <SettingsProvider>
       {QUICK ? <QuickEntry /> : WIN === "popover" ? <TrayPopover /> : WIN === "wallboard" ? <Wallboard /> : WIN === "companion" || WIN === "companion-lab" ? <React.Suspense fallback={null}>{WIN === "companion" ? <CompanionWindow /> : <CompanionLab />}</React.Suspense> : <App />}
     </SettingsProvider>
   </React.StrictMode>,
 );
+// Development only: a plain browser (npx vite) gets a stand-in for the Tauri backend first (devPreview.ts).
+if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) void import("./devPreview").then(start);
+else start();
 
 // 5.8.4 (N108): opt-in crash reports for window errors, and the start-up time budget
 // (measured when the first screen has drawn).

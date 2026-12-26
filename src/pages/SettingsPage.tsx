@@ -7,7 +7,8 @@ import { MultiAISettingsCard } from "../components/MultiAISettingsCard";
 import { VersionSwitcherCard } from "../components/VersionSwitcher";
 import type { Page } from "../components/Sidebar";
 import { api, center, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
-import { LIGHT_THEMES, useSettings, type Theme } from "../lib/settings";
+import { useSettings } from "../lib/settings";
+import { ThemePicker } from "../components/ThemePicker";
 import type { AuditEvent, Check } from "../lib/api";
 import { listen } from "@tauri-apps/api/event";
 import { AccountTools } from "../components/AccountTools";
@@ -26,11 +27,6 @@ import { askYes } from "../lib/ask";
 // N207: loaded on demand (speed budget, N202).
 const HomeSensesCard = lazy(() => import("../components/HomeSensesCard"));
 
-/** 5.9: Carbon Pro (the default) and Light are the only themes. 5.12: the removed theme cards are gone. */
-const THEME_CARDS: { id: Theme; name: string; note: string; bg: string; dots: string[] }[] = [
-  { id: "carbon", name: "Carbon Pro", note: "Default · flat charcoal, line icons, quiet color", bg: "linear-gradient(90deg, #141414 0 30%, #111111 30%)", dots: ["#8b5cf6", "#262626", "#ededed"] },
-  { id: "light", name: "Light", note: "Bright", bg: "#f6f4fb", dots: ["#7a2be0", "#9a5cf0", "#1c1530"] },
-];
 
 /** 5.8 (N53): one About you profile sent to every AI (Claude, ChatGPT, local), off per chat or in temporary chats. */
 function AboutYouCard() {
@@ -520,7 +516,7 @@ interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: st
 /** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
 const SETTINGS_GROUPS: SettingsGroupDef[] = [
   { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "About you, mode, workflow autonomy, voice control, push-to-talk, desktop and folder access", keywords: "voice control jarvis wake word wake phrase hey omnex hotkey speak listen commands text to speech elevenlabs about you profile personal instructions custom instructions simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
-  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Theme, logo animation, display and intro", keywords: "chat code layout look menu button split panel icon launcher sidebar environments server page look tabbed console section rail one page status wall service explorer theme carbon pro dark light colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
+  { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Look, variant, menu, display and intro", keywords: "linear pro notion workspace graphite snow ink soft dark paper sepia variant menu sectioned sidebar top bar mega-menu m2 m3 resize width pinned recent chat code layout look menu button split panel icon launcher sidebar environments server page look tabbed console section rail one page status wall service explorer theme carbon pro dark light colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
   { id: "account", icon: "👤", color: "#5eead4", title: "Account & sync", summary: "Omnex account, cloud sync, API keys and this computer's backups (the server moved to the Server page)", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker tailscale private server backups restore export import moved server page" },
   { id: "sync", icon: "⇅", color: "#a5b4fc", title: "Live sync", summary: "Claude and ChatGPT chats, Claude Code and Codex sessions, synced into Omnex as they happen", keywords: "live sync claude chatgpt claude.ai chatgpt.com conversations chats sessions claude code codex browser extension import carry over continue sync now last sync badge" },
   { id: "privacy", icon: "🛡", color: "#34d399", title: "Privacy & spending", summary: "Privacy firewall, offline switch, monthly budget and prices", keywords: "privacy firewall sensitive data offline local only switch budget spending cost money monthly limit price overrides dollars" },
@@ -787,36 +783,12 @@ export function SettingsPage(props: {
             )}
             {g.id === "appearance" && (
               <>
+      {/* Redesign 2026-12: look, variant and menu (M2 / M3). */}
+      <ThemePicker />
       <LookSettings />
       <ServerLookSettings />
       <div className="card">
-        <h3>Appearance</h3>
-        {(["dark", "light"] as const).map((group) => (
-          <div key={group}>
-            <div className="theme-group-title">{group === "dark" ? "Dark" : "Light"}</div>
-            <div className="theme-grid" role="radiogroup" aria-label={group === "dark" ? "Dark themes" : "Light themes"}>
-              {THEME_CARDS.filter((t) => LIGHT_THEMES.includes(t.id) === (group === "light")).map((t) => (
-                <button
-                  key={t.id}
-                  role="radio"
-                  aria-checked={settings.theme === t.id}
-                  className={"theme-card" + (settings.theme === t.id ? " active" : "")}
-                  onClick={() => void set("theme", t.id)}
-                >
-                  <div className="theme-swatch" style={{ background: t.bg }}>
-                    {t.dots.map((d) => (
-                      <i key={d} style={{ background: d }} />
-                    ))}
-                  </div>
-                  <div className="theme-name">
-                    {t.name}
-                    <small>{t.note}</small>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
+        <h3>Motion and pictures</h3>
         <label className="row toggle">
           <input
             type="checkbox"

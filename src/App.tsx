@@ -16,6 +16,8 @@ import "./studio.css";
 import "./v55.css";
 import "./redesign.css";
 import "./carbon.css";
+import "./tokens.css";
+import "./looks.css";
 import "./chat58.css";
 import "./voice.css";
 import { BANNER_PAGES, PageBanner } from "./components/PageBanner";
@@ -51,6 +53,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { account, SYNC_CHANGED, type AuthStatus } from "./lib/account";
 import { OPEN_SWITCHER, TOGGLE_SIDE_PANEL } from "./lib/shellEvents";
 import { pageTimer } from "./lib/speed";
+import { isLookTheme } from "./lib/themes";
+import { ShellCrumb, ShellNav } from "./components/shell/Shell";
 
 // N202: pages load only when opened (one small file each) and then stay loaded. Chat, Overview and sign-in
 // draw at start. A few seconds after start the rest load one at a time while the window is idle, so a page
@@ -126,7 +130,8 @@ export default function App() {
     return () => { window.removeEventListener(REFRESH_DONE, done); window.removeEventListener("keydown", key); };
   }, []);
   const { settings, loaded, set } = useSettings();
-  const [page, setPageNow] = useState<Page>(SECONDARY ? "chat" : "overview");
+  // Development preview only: ?page=companion opens that page first (screenshots of every page).
+  const [page, setPageNow] = useState<Page>(SECONDARY ? "chat" : ((import.meta.env.DEV && new URLSearchParams(location.search).get("page")) as Page) || "overview");
   // N202: every page change is timed from the click to the next drawn frame (Settings → About, budget 100 ms).
   const timer = useRef(pageTimer());
   const setPage = useCallback((p: Page) => {
@@ -398,6 +403,7 @@ export default function App() {
   const [studioSeen, setStudioSeen] = useState(false);
   useEffect(() => { if (page === "pdf") setPdfSeen(true); if (page === "studio") setStudioSeen(true); }, [page]);
   const pageRef = useRef<string>("");
+  const shellRef = useRef(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   useEffect(() => {
     const open = () => setFeedbackOpen(true);
@@ -421,7 +427,8 @@ export default function App() {
         if (t && (t.tagName === "TEXTAREA" || t.isContentEditable)) return;
         e.preventDefault();
         // 5.12: Chat and Code replace the main menu with their own side panel, so Ctrl+B hides or shows that panel.
-        if (!SECONDARY && (pageRef.current === "chat" || pageRef.current === "code")) window.dispatchEvent(new Event(TOGGLE_SIDE_PANEL));
+        // Redesign: with the one app shell, Ctrl+B folds the menu on every page.
+        if (!SECONDARY && !shellRef.current && (pageRef.current === "chat" || pageRef.current === "code")) window.dispatchEvent(new Event(TOGGLE_SIDE_PANEL));
         else toggleMenu();
       }
       // 5.12: Ctrl+Alt+A opens the account switcher from any page (it lives in the full main menu; elsewhere Accounts opens).
@@ -470,12 +477,16 @@ export default function App() {
   pageRef.current = page;
   const railNow = menuCollapsed;
   // 5.10 (N156): Chat and Code carry their own side panel with one big Menu button, so the main menu steps aside.
-  const ownPanel = !SECONDARY && (page === "chat" || page === "code") && (layout === "sidebar" || layout === "rail");
+  // Redesign 2026-12: Linear Pro and Notion Workspace draw one app shell (M2 or M3) on every page, Chat and Code included.
+  const shell = !SECONDARY && isLookTheme(settings.theme);
+  shellRef.current = shell;
+  const m3 = settings.shellMenu === "m3";
+  const ownPanel = !shell && !SECONDARY && (page === "chat" || page === "code") && (layout === "sidebar" || layout === "rail");
   // N199: Settings → General → "Seven places" (both menus run for one release; classic is the default).
   const placesOn = settings.navPlaces;
   const navProps: NavProps = {
     // 5.5: the nav highlights the hub a page belongs to (Multi-AI is inside AI Chat). N199: the seven places get the page itself.
-    page: placesOn ? page : hubOf(page)?.id ?? page,
+    page: placesOn || shell ? page : hubOf(page)?.id ?? page,
     onNavigate: setPage,
     devMode: settings.devMode,
     hasUnreadNews: unreadNews,
@@ -528,9 +539,9 @@ export default function App() {
           }}
         />
       )}
-      <div className={`app layout-${layout}` + (ownPanel ? " own-panel" : "") + (railNow && (layout === "sidebar" || layout === "rail") ? " menu-collapsed" : "") + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
+      <div className={`app layout-${layout}` + (ownPanel ? " own-panel" : "") + (railNow && (layout === "sidebar" || layout === "rail") ? " menu-collapsed" : "") + (shell ? (m3 ? " shell shell-m3" : " shell shell-m2") : "") + (showIntro || showLogin ? " app-hidden" : " app-enter")}>
         {/* 5.12: Carbon Pro and Light both use the sidebar/rail shell (the top bar and IDE shells were removed). */}
-        {ownPanel ? null : <Sidebar {...navProps} variant={railNow ? "rail" : "full"} onToggleCollapse={toggleMenu} />}
+        {ownPanel ? null : shell ? <ShellNav {...navProps} rail={railNow} setRail={(on) => on !== railNow && toggleMenu()} /> : <Sidebar {...navProps} variant={railNow ? "rail" : "full"} onToggleCollapse={toggleMenu} />}
         <main className={"content" + (BANNER_PAGES.includes(page) ? " banner-on" : "")}>
           {/* 5.7 (N123): shown while a switched version runs on its test data. */}
           <TestCopyBanner />
@@ -566,7 +577,8 @@ export default function App() {
           {feedbackOpen && <FeedbackDialog onClose={() => setFeedbackOpen(false)} />}
           {!SECONDARY && testCopy === false && <FleetPrompt updater={updater} version={version} />}
           {/* N199: Chat and Code keep their own panel (its Menu button lists every page), so no tabs above them. */}
-          {hub && hubTabs && !ownPanel && !SECONDARY && (
+          {shell && !m3 && <ShellCrumb page={page} onNavigate={setPage} />}
+          {hub && hubTabs && !ownPanel && !shell && !SECONDARY && (
             <div className="seg hub-tabs" role="tablist" aria-label={hub.label}>
               {hubTabs.map((t) => (
                 <button key={t.id} role="tab" aria-selected={page === t.id} className={page === t.id ? "on" : ""} onClick={() => setPage(t.id)}>
@@ -584,7 +596,7 @@ export default function App() {
           {/* Chat stays mounted so streams and split panes survive navigation. */}
           <div hidden={page !== "chat" && page !== "multi" && page !== "images"} className="chat-host chat-hub">
             {/* N199: with seven places, the Chat place's tabs above already switch Chat, Multi-AI and Images. */}
-            {!SECONDARY && !placesOn && !(["chat"] as Page[]).includes(page) && (
+            {!SECONDARY && !placesOn && !shell && !(["chat"] as Page[]).includes(page) && (
               <div className="seg hub-bar" role="tablist" aria-label="Chat mode">
                 <button role="tab" aria-selected={page === "chat"} className={page === "chat" ? "on" : ""} onClick={() => setPage("chat")}>✦ Chat</button>
                 <button role="tab" aria-selected={page === "multi"} className={page === "multi" ? "on" : ""} onClick={() => setPage("multi")}>⁂ Multi-AI</button>
