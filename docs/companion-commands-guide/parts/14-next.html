@@ -1,56 +1,29 @@
 <section class="flow">
-<h2 id="next">24. Coming next (not built)</h2>
-<p>Nothing in this section works yet. Each item comes from the companion specs. Part 1d is being built now.</p>
-<table class="sm">
-<thead><tr><th style="width:22%">Part</th><th>What is planned</th></tr></thead>
-<tr class="grp"><td colspan="2">Part 1d (being built now)</td></tr>
-<tr><td>Companion chat page (prompt hub)</td><td>Its own chat page that looks like AI Chat, with CRT Bot and its state beside the thread; a "Chat" tab and an "Ask CRT Bot anything&hellip;" box under the live preview. Sends each request to the AI you use (last one used by default; a picker changes it) and acts as a full agent with Omnex tools, asking first only for risky steps. Answers show in the chat, the bubble and voice, the app, or the live preview (settings). Rich answers (formatting, code, previews, images, tables), smart suggestion chips, @claude / @chatgpt / @home / @code / @agent mentions, plan-then-go for multi-step jobs, background jobs with a job list, a per-message line (AI, time, tokens, cost), shared memory, a one-click private / local-only switch, a global shortcut, "compare with Claude" side by side, saved prompts as /commands, attachments (files, images, screenshot, voice, Library). Spoken, typed and double-click requests share one thread, saved in Omnex history.</td></tr>
-<tr><td>Rough-handling reactions</td><td>Lines when thrown (a setting: spoken line + bubble, bubble only, or sound only), 5 patience stages ("Ouch!" &rarr; "That's it, I'm out!"), and a fed-up setting: sulk then forgive, storm off and hide, or throw a pixel back at the cursor. Patience refills in about 15 s. Hard landings ("Oof!"), dragging, bouncing off edges ("Boing!") and poke spam build the same patience. Make up by petting, "sorry" / "my bad", a treat, or waiting. Light memory ("You've thrown me 12 times today!"). Effects: dizzy stars, a bandage, steam or an anger mark.</td></tr>
-<tr><td>Toss game</td><td>"Let's play toss": it likes being thrown, cheers on long throws, counts your best distance and never gets fed up.</td></tr>
-<tr class="grp"><td colspan="2">More interactivity (spec, 2026-12-26)</td></tr>
-<tr><td>Windows</td><td>Peeks from behind window edges; pushes small windows a few pixels (a setting; never while you type in them); climbs window sides and sits on title bars; curls up asleep in a corner of your current window.</td></tr>
-<tr><td>Cursor games</td><td>Chase the cursor (tag), hide and seek, follow the laser (hold a key; the cursor becomes a laser dot).</td></tr>
-<tr><td>Toys</td><td>A ball and yarn it plays with on its own (you can toss them); pixel blocks it stacks on the taskbar over time.</td></tr>
-<tr><td>Radial menu</td><td>Right-click: Talk, Pet, Play, Feed (treat), Hide, Sleep, Settings.</td></tr>
-<tr><td>File drop</td><td>Drop a file on it: it catches it and asks what to do (summarize, explain, convert, teach me this, file it in the Library).</td></tr>
-<tr><td>Monitors</td><td>A setting: wander all screens and follow you, stay on one picked screen, or jump to the screen the mouse is on.</td></tr>
-<tr><td>Comments</td><td>Local-only comments on what you are doing, with a frequency slider (off possible).</td></tr>
-<tr><td>Mic sound reactions</td><td>Local only: clap twice &rarr; it jumps or comes to you; laugh &rarr; it laughs along; whistle &rarr; it looks up and runs to you.</td></tr>
-<tr><td>Photo mode</td><td>"Take a picture of you" or a menu button: it poses and saves a transparent PNG or GIF.</td></tr>
-<tr><td>Hover reactions</td><td>Eyes follow the cursor (already true today); shy when hovered long; ticklish (fast wiggle &rarr; giggles); hover and hold still &rarr; a cute pose.</td></tr>
-<tr class="grp"><td colspan="2">Part 2 and Part 3</td></tr>
-<tr><td>Lessons (Part 2)</td><td>"Show me how &hellip; works": narrated, animated lessons in a floating window; shorter / longer / simpler / deeper; pause / next / back / repeat; save, export, quiz me. The page's Lessons tab is a placeholder.</td></tr>
-<tr><td>Screen help (Part 2)</td><td>"What's this?", "help me with this", "point at the &hellip; button", "read this to me", "explain this error", using the Screen vision setting (the setting exists; no command uses it yet).</td></tr>
-<tr><td>Coding (Part 2)</td><td>"Explain this code", "run the tests", "what's failing?", "hand it to Code".</td></tr>
-<tr><td>Knowledge and Improve (Part 3)</td><td>Offline knowledge first (wikis, your files, learned pages) with a source line; a bigger local brain slot; the Knowledge, Skills and Memory tabs. A one-button Improve for the companion and home AI (Local / Cloud / Auto), tested changes only.</td></tr>
-<tr class="grp"><td colspan="2">Smaller gaps</td></tr>
-<tr><td>Spec items with no companion phrase</td><td>"talk faster / slower", "what song is this", "check for updates". Omnex's own commands cover them ("speak faster", "what's playing", "check for updates").</td></tr>
-<tr><td>CRT Bot pools not reached</td><td>sorry, unsure, ack, love, startup, shutdown, error, progress, time and charging (Section 20). Their 11 animations show only in the preview list today.</td></tr>
-</table>
-</section>
-
-<section class="flow">
-<h2 id="found">25. Found while reading the code</h2>
-<p>These came up while checking each command against the code. None was tested on the desktop.</p>
+<h2 id="found">28. Found while reading the code</h2>
+<p>These came up while checking each command against the code (re-checked at 8606e07; the code for each is unchanged). None was tested on the desktop.</p>
 <table class="sm">
 <thead><tr><th style="width:26%">Item</th><th style="width:44%">What the code does</th><th>Where</th></tr></thead>
 <tr><td>"I hate this song" saves 5 stars</td><td>The like and hate phrases carry no star count, so the rating falls back to 5 and it says "Saved: you like &hellip;".</td><td><code>companionCommands1b.ts</code> (rate) &rarr; <code>ops1bMore.ts</code> rate()</td></tr>
 <tr><td>Good morning's yawn rarely shows</td><td>It sends a wave and a yawn at once; the wave has the higher priority, so the yawn is refused.</td><td><code>ops1bMore.ts</code> morning; <code>state.ts</code> priorities</td></tr>
 <tr><td>"Watch this" and "I'm leaving" watch pose</td><td>They set the base pose to watch, but the brain sets the base again every 250 ms, so watch likely lasts a moment.</td><td><code>extras.ts</code> watch, guard; <code>runtime.ts</code> think()</td></tr>
 <tr><td>"Sit on this window" target</td><td>It uses the first edge in the system's window list, not the window under the pointer.</td><td><code>runtime.ts</code> onTell("perch")</td></tr>
-<tr><td>Reaction pools</td><td>Event reactions (pet, done, failed, "stop that") play the main move directly; only the brain's own idle picks pass through the pool swap.</td><td><code>runtime.ts</code> react(); <code>pools.ts</code></td></tr>
+<tr><td>Reaction pools</td><td>Event reactions (pet, done, failed, "stop that") still play the main move directly; only the brain's own idle picks pass through the pool swap. Part 1d plays several extras directly instead.</td><td><code>runtime.ts</code> react(); <code>pools.ts</code></td></tr>
 <tr><td>"Remind me at &hellip;" with a name first</td><td>These two phrases skip the name slot that every other phrase has.</td><td><code>companionCommands1b.ts</code> ("!" phrases)</td></tr>
 <tr><td>Animation count</td><td>The "Every animation&hellip;" list holds 56 entries (26 main + 30 extras), not 58. The <code>crt/</code> folder has 28 GIF files because 3 are 24 fps copies.</td><td><code>state.ts</code> ALL_STATES, ANIM_STATES</td></tr>
 </table>
 </section>
 
 <section class="flow">
-<h2 id="sources">26. Sources in the code</h2>
+<h2 id="sources">29. Sources in the code</h2>
 <p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> (December 26, 2026). No outside sources were used.</p>
 <table class="sm">
 <thead><tr><th style="width:38%">File</th><th>What it holds</th></tr></thead>
 <tr><td><code>src/lib/voice/companionCommands.ts</code></td><td>Part 1 move phrases; installCompanion</td></tr>
 <tr><td><code>src/lib/voice/companionCommands1b.ts</code></td><td>Part 1b phrases, synonyms, first rules (games, tour, chat, name), teach rule</td></tr>
+<tr><td><code>src/lib/voice/companionCommands1d.ts</code>, <code>src/lib/companion/plan1d.ts</code>, <code>ops1d.ts</code>, <code>bridge1d.ts</code></td><td>Part 1d phrases and what they do</td></tr>
+<tr><td><code>src/lib/companion/rough.ts</code>, <code>interact.ts</code>, <code>deskPlay.ts</code>, <code>screens.ts</code>, <code>comments.ts</code>, <code>micDetect.ts</code>, <code>listen.ts</code></td><td>Rough handling, toss game, menu, file drop, photo, hover, window play, tag, screens, comments, sound reactions, always listen</td></tr>
+<tr><td><code>src/companion/play.ts</code>, <code>desk.ts</code>, <code>toys.ts</code>, <code>PlayLayer.tsx</code>, <code>src/components/companion/PlayPanel.tsx</code>, <code>src-tauri/src/companion/play.rs</code></td><td>The window side of Part 1d and the Play panel</td></tr>
+<tr><td><code>src/pages/CompanionChatPage.tsx</code>, <code>src/components/companion/chat/*</code>, <code>src/lib/companion/chat/*</code>; <code>docs/superpowers/plans/2026-12-26-companion-part1d-chat.md</code></td><td>The companion chat page: routing, /commands, plans, jobs, compare, settings</td></tr>
 <tr><td><code>src/lib/voice/companionCommands1c.ts</code></td><td>Part 1c status, job and account phrases; yes/no and 98% answers</td></tr>
 <tr><td><code>src/lib/companion/voiceOps.ts</code>, <code>voicePlan.ts</code>, <code>cmdKit.ts</code></td><td>Running Part 1 commands; confirm style; stop and sleep words</td></tr>
 <tr><td><code>src/lib/companion/plan1b.ts</code>, <code>ops1b.ts</code>, <code>ops1bMore.ts</code>, <code>fun.ts</code>, <code>modes.ts</code>, <code>ctimers.ts</code></td><td>Part 1b commands, games, modes and timers</td></tr>
@@ -61,7 +34,7 @@
 <tr><td><code>src/companion/runtime.ts</code>, <code>extras.ts</code>, <code>decide.ts</code>, <code>StatusCard.tsx</code>, <code>CompanionWindow.tsx</code></td><td>The desktop window: orders, mouse, physics, card, signs, ball games</td></tr>
 <tr><td><code>src/pages/CompanionPage.tsx</code>, <code>src/components/companion/*</code></td><td>The Companion page, live preview, settings panels</td></tr>
 <tr><td><code>src/lib/companion/settings.ts</code></td><td>Every companion setting and its default</td></tr>
-<tr><td><code>docs/superpowers/specs/2026-12-25-companion-design.md</code>, <code>2026-12-26-companion-voice-commands.md</code></td><td>Intent and the parts not built yet</td></tr>
+<tr><td><code>docs/superpowers/specs/2026-12-25-companion-design.md</code>, <code>2026-12-26-companion-voice-commands.md</code>, <code>2026-12-26-camera.md</code>; <code>docs/superpowers/plans/2026-12-26-companion-part1d-play.md</code></td><td>Intent and the parts not built yet</td></tr>
 <tr><td><code>docs/companion-gifs/crt/</code>, <code>crt-new/</code></td><td>The GIFs the still frames come from</td></tr>
 </table>
 </section>

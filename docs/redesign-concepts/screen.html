@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex redesign concept screen</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="c1.css">
+<link rel="stylesheet" href="c2.css">
+<link rel="stylesheet" href="c3.css">
+<link rel="stylesheet" href="c4.css">
+<link rel="stylesheet" href="c5.css">
+</head>
+<body>
+<div id="app"></div>
+<script src="icons.js"></script>
+<script src="rc.js"></script>
+<script src="c1.js"></script>
+<script src="c2.js"></script>
+<script src="c3.js"></script>
+<script src="c4.js"></script>
+<script src="c5.js"></script>
+<script>
+  // screen.html?c=1&s=home&t=carbon renders one screen of one concept (1440 x 900): its menu and page, plus the
+  // Downloads bar along the bottom. t picks the theme (default: the concept's first, dark theme).
+  const q = new URLSearchParams(location.search);
+  const C = (window.CONCEPTS || {})[q.get("c") || "1"];
+  const s = q.get("s") || "home";
+  const t = q.get("t") || (C && C.themes[0]);
+  const body = C && C.screens[s] ? C.screens[s]() : `<p style="padding:40px">Unknown screen ${s}</p>`;
+  document.getElementById("app").innerHTML = `<div class="win ${C ? C.cls : ""} t-${t}"><div class="app">${body}</div>${window.RC.dlBar({ get: C && C.get })}</div>`;
+</script>
+</body>
+</html>

@@ -104,15 +104,15 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 .toc2 div.sub { font-size: 7.9pt; }
 </style></head><body>
 <section class="first">
-<div class="hero"><h1>Omnex Companion Voice Commands</h1><div class="meta">Every command, what it does, what it plays and how to see each animation &middot; read from the code on branch <i>overhaul</i> &middot; December 26, 2026</div></div>
+<div class="hero"><h1>Omnex Companion Voice Commands</h1><div class="meta">Every command, what it does, what it plays and how to see each animation &middot; read from the code on branch <i>overhaul</i> (8606e07) &middot; December 26, 2026 &middot; built today and coming next</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one reference for every desktop-companion voice command and every companion animation.<br>
-<b>EX:</b> The companion is now CRT Bot only. It understands 96 phrase groups in 18 command groups, plus answers it listens for during games, the What's New tour and its own questions. Each command below lists its main phrases, what it does step by step, what you see and hear, and the animation it plays. Section 21 shows how to watch any of the 56 animations on demand, and the last pages hold a one-page cheat sheet and the features that are not built yet.</div>
+<b>EX:</b> The companion is CRT Bot only. It understands 117 voice phrase groups in 20 command groups, and it now has its own chat page: type or say anything and it goes to the right AI (@claude, @chatgpt, @home, @code, @agent), runs saved /commands and remembers things. Part 1d also added rough-handling reactions, the toss game, cursor games, photo mode, toys, a right-click menu, file drop, screen travel, comments, and sound and hover reactions. Section 27 lists what is coming next: the camera features, Parts 2 and 3, and the Omnex redesign.</div>
 
 <div class="kpis">
-<div class="kpi"><b>96</b><span>Phrase groups documented (16 move, 56 everyday, 24 AI status)</span></div>
-<div class="kpi"><b>18</b><span>Command groups, from Move &amp; place to Account switch</span></div>
-<div class="kpi"><b>1</b><span>Character: CRT Bot. Vio, Axolotl and Holo Cube are being removed</span></div>
+<div class="kpi"><b>117</b><span>Phrase groups (17 move, 56 everyday, 24 AI status, 20 play)</span></div>
+<div class="kpi"><b>20</b><span>Command groups, from Move &amp; place to Play</span></div>
+<div class="kpi"><b>1</b><span>Character: CRT Bot. Vio, Axolotl and Holo Cube are gone</span></div>
 <div class="kpi"><b>56</b><span>CRT Bot animations: 26 main moves plus 30 extras</span></div>
 </div>
 
@@ -125,29 +125,33 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <div><span class="t">3. Fun</span><span class="dots"></span><span class="pg" data-pg="fun">4</span></div>
 <div><span class="t">4. Attention</span><span class="dots"></span><span class="pg" data-pg="attention">5</span></div>
 <div><span class="t">5. Timers</span><span class="dots"></span><span class="pg" data-pg="timers">6</span></div>
-<div><span class="t">6. Modes</span><span class="dots"></span><span class="pg" data-pg="modes">6</span></div>
+<div><span class="t">6. Modes</span><span class="dots"></span><span class="pg" data-pg="modes">7</span></div>
 <div><span class="t">7. Personality</span><span class="dots"></span><span class="pg" data-pg="personality">7</span></div>
 <div><span class="t">8. Pet care</span><span class="dots"></span><span class="pg" data-pg="pet">8</span></div>
 <div><span class="t">9. Chat &amp; memory</span><span class="dots"></span><span class="pg" data-pg="chat">8</span></div>
-<div><span class="t">10. Omnex control</span><span class="dots"></span><span class="pg" data-pg="omnex">8</span></div>
+<div><span class="t">10. Omnex control</span><span class="dots"></span><span class="pg" data-pg="omnex">9</span></div>
 <div><span class="t">11. Media</span><span class="dots"></span><span class="pg" data-pg="media">9</span></div>
-<div><span class="t">12. Info</span><span class="dots"></span><span class="pg" data-pg="info">9</span></div>
+<div><span class="t">12. Info</span><span class="dots"></span><span class="pg" data-pg="info">10</span></div>
 <div><span class="t">13. Routines</span><span class="dots"></span><span class="pg" data-pg="routines">10</span></div>
-<div><span class="t">14. Teach</span><span class="dots"></span><span class="pg" data-pg="teach">10</span></div>
-<div><span class="t">15. Capture</span><span class="dots"></span><span class="pg" data-pg="capture">10</span></div>
+<div><span class="t">14. Teach</span><span class="dots"></span><span class="pg" data-pg="teach">11</span></div>
+<div><span class="t">15. Capture</span><span class="dots"></span><span class="pg" data-pg="capture">11</span></div>
 <div><span class="t">16. What's New tour</span><span class="dots"></span><span class="pg" data-pg="tour">11</span></div>
 <div><span class="t">17. AI status &amp; usage</span><span class="dots"></span><span class="pg" data-pg="status">12</span></div>
-<div><span class="t">18. Job control and account switch</span><span class="dots"></span><span class="pg" data-pg="jobs">13</span></div>
+<div><span class="t">18. Job control and account switch</span><span class="dots"></span><span class="pg" data-pg="jobs">14</span></div>
 <div class="sub"><span class="t">Job control &middot; Account switch &middot; alerts it raises by itself &middot; the status card</span></div>
-<div><span class="t">19. Other Omnex commands it reacts to</span><span class="dots"></span><span class="pg" data-pg="reacts">15</span></div>
-<div><span class="t">20. Animations: CRT Bot, its extras and the brain</span><span class="dots"></span><span class="pg" data-pg="anims">16</span></div>
+<div><span class="t">19. Rough handling and the toss game</span><span class="dots"></span><span class="pg" data-pg="rough">15</span></div>
+<div><span class="t">20. Play: windows, games, toys and more</span><span class="dots"></span><span class="pg" data-pg="play">17</span></div>
+<div class="sub"><span class="t">Games &middot; photo &middot; toys &middot; menu &middot; file drop &middot; screens &middot; sounds</span></div>
+<div><span class="t">21. The companion chat page (prompt hub)</span><span class="dots"></span><span class="pg" data-pg="chatpage">19</span></div>
+<div><span class="t">22. Other Omnex commands it reacts to</span><span class="dots"></span><span class="pg" data-pg="reacts">20</span></div>
+<div><span class="t">23. Animations: CRT Bot, its extras and the brain</span><span class="dots"></span><span class="pg" data-pg="anims">22</span></div>
 <div class="sub"><span class="t">26 main moves &middot; 30 extras and pools &middot; the brain</span></div>
-<div><span class="t">21. How to see any animation</span><span class="dots"></span><span class="pg" data-pg="see">20</span></div>
-<div><span class="t">22. Settings that change commands</span><span class="dots"></span><span class="pg" data-pg="settings">21</span></div>
-<div><span class="t">23. Quick reference: 40 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat">23</span></div>
-<div><span class="t">24. Coming next (not built)</span><span class="dots"></span><span class="pg" data-pg="next">23</span></div>
-<div><span class="t">25. Found while reading the code</span><span class="dots"></span><span class="pg" data-pg="found">24</span></div>
-<div><span class="t">26. Sources in the code</span><span class="dots"></span><span class="pg" data-pg="sources">25</span></div>
+<div><span class="t">24. How to see any animation</span><span class="dots"></span><span class="pg" data-pg="see">26</span></div>
+<div><span class="t">25. Settings that change commands</span><span class="dots"></span><span class="pg" data-pg="settings">27</span></div>
+<div><span class="t">26. Quick reference: 40 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat">29</span></div>
+<div><span class="t">27. Coming next (not built)</span><span class="dots"></span><span class="pg" data-pg="next">29</span></div>
+<div><span class="t">28. Found while reading the code</span><span class="dots"></span><span class="pg" data-pg="found">30</span></div>
+<div><span class="t">29. Sources in the code</span><span class="dots"></span><span class="pg" data-pg="sources">30</span></div>
 </div>
 </section>
 
@@ -158,14 +162,18 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <h3>Four ways to call it</h3>
 <table>
 <thead><tr><th style="width:20%">Way</th><th style="width:45%">How</th><th>Setting (Companion page &rarr; Home &rarr; How to call it)</th></tr></thead>
-<tr><td><b>Wake word</b></td><td>Say <b>"Hey Omnex"</b>, <b>"Hey CRT Bot"</b> or <b>"Hey Bot"</b>. A name you gave it ("your name is Pip") also works: "Hey Pip".</td><td>Wake word (on by default). "CRT Bot" and "Bot" count only while the companion is on.</td></tr>
+<tr><td><b>Wake word</b></td><td>Say <b>"Hey Omnex"</b>, <b>"Hey CRT Bot"</b> or <b>"Hey Bot"</b>. A name you gave it ("your name is Pip") also works: "Hey Pip".</td><td>Wake word (on by default). "CRT Bot" and "Bot" count only while the companion is on. See "Always listen" below.</td></tr>
 <tr><td><b>Push-to-talk</b></td><td>Press the voice hotkey set on the Voice page.</td><td>Push-to-talk key (on)</td></tr>
 <tr><td><b>Click</b></td><td>Click the character once. It giggles <span class="an">poke</span> and starts listening. A click on a sleeping companion wakes it instead. Fast clicks are pokes: 4 in 3 s make it <span class="an">dizzy</span>, 7 make it <span class="an">annoyed</span>.</td><td>Click on it (on)</td></tr>
 <tr><td><b>Type</b></td><td>Double-click the character. A box "Ask me anything&hellip;" opens. Type and press Enter; Esc closes it. Typed text runs exactly like speech.</td><td>Type to it (double-click it) (on)</td></tr>
+<tr><td><b>Right-click</b></td><td>Opens its radial menu: Talk, Pet, Play, Feed, Hide, Sleep, Settings (Section 20). Talk starts listening.</td><td>Always on</td></tr>
 </table>
 
+<h3>Always listen for my wake word</h3>
+<p>Setting: Companion page &rarr; <b>Commands</b> panel &rarr; <b>Always listen for my wake word</b> (on by default). With it on, the microphone stays on for the wake word. Only <b>Mic off</b> or "stop listening" pause it. Any other pause (a microphone error, "I'm leaving") is undone within 10 s. With it off, those pauses wait for you to click or press the voice key.</p>
+
 <h3>Saying its name first</h3>
-<p>Every companion phrase also works with a name in front: "CRT Bot, come here", "Hey Bot, tell me a joke". The phrase tables accept <span class="ph">crt bot, bot, companion, buddy</span>, with or without "hey". (Today they also still accept the removed characters' names.) A first rule strips a name you gave it, so "Pip, wave" works too.</p>
+<p>Every companion phrase also works with a name in front: "CRT Bot, come here", "Hey Bot, tell me a joke". The phrase tables accept <span class="ph">crt bot, crt, robot, bot, companion, buddy</span>, with or without "hey". A first rule strips a name you gave it, so "Pip, wave" works too.</p>
 
 <h3>Follow-up listening (no wake word)</h3>
 <ul class="tight">
@@ -196,7 +204,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <p>Two commands wait for a yes: <b>stopping a job</b> and <b>switching an AI account</b>. It asks a yes-or-no question and listens for 20 s without the wake word. Yes words: yes, yeah, yep, sure, ok, okay, go ahead, please, do it. No words: no, nope, not now, later, no thanks, never mind, nah, skip it. No answer means nothing changes.</p>
 
 <h3>Commands that only count while the companion is on</h3>
-<p>Some phrases already meant something in Omnex. They act as companion commands only while the companion is on. When it is off, the older Omnex meaning stays: good job, that was bad, pause all downloads, news headlines, good morning, good night, I'm back, I'm leaving, copy that, what's new, what was new in 5.x, the bare words "chat" and "party", when do my limits reset, what's running, how much have I spent today.</p>
+<p>Some phrases already meant something in Omnex. They act as companion commands only while the companion is on. When it is off, the older Omnex meaning stays: good job, that was bad, pause all downloads, news headlines, good morning, good night, I'm back, I'm leaving, copy that, what's new, what was new in 5.x, the bare words "chat" and "party", sorry, here's a treat, when do my limits reset, what's running, how much have I spent today.</p>
 
 <h3>When the companion is off</h3>
 <p>Most commands turn it on first: the companion window opens and the order runs about 2.5 s later. Three kinds do not open it: "hide", "hold a timer" (Omnex's own timer runs; the sign shows only if the companion is already on), and job or account commands (they answer by voice). Status questions open it and wait 2 s, then show the card.</p>
@@ -206,7 +214,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 
 <section class="flow">
 <h2 id="move">2. Move &amp; place</h2>
-<p class="grp-intro">16 commands (Part 1). The companion is now CRT Bot only, so the "switch the companion to &hellip;" command is left out. Each one saves the matching Companion-page setting, so the page stays in step. If the companion is off, every one except "hide" turns it on first. Confirmations follow the confirm style (Section 1).</p>
+<p class="grp-intro">17 commands (Part 1). The companion is CRT Bot only, so "switch the companion to &hellip;" now just answers. Each one saves the matching Companion-page setting, so the page stays in step. If the companion is off, every one except "hide" turns it on first. Confirmations follow the confirm style (Section 1).</p>
 <table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
 <thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
 <tr><td><b>Come here</b><span class="ph">come here / come over here / come to me</span></td><td>Sets its target next to your mouse pointer (40 px to the right). CRT Bot walks along the floor (or a window edge) below it.</td><td><span class="say">"On my way!"</span> It travels to the pointer.</td><td><span class="an">moving</span> then <span class="an">idle</span></td><td>Keeps the current roaming setting, so it may wander off again later.</td></tr>
@@ -221,6 +229,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <tr><td><b>Wake up</b><span class="ph">wake up / rise and shine</span></td><td>Ends forced sleep. For 5 minutes it ignores idle time, so it does not doze off again at once.</td><td><span class="say">"I'm up!"</span></td><td><span class="an">wake</span> (stretch)</td><td>Also heard when another command takes the words.</td></tr>
 <tr><td><b>Bigger</b><span class="ph">get bigger / grow bigger / be bigger / make yourself bigger</span></td><td>Steps the size up: 48, 72, 96, 128, 160, 200, 256 px.</td><td><span class="say">"Growing!"</span> A poof, then the new size.</td><td>poof, then <span class="an">surprised</span></td><td>At 256 px: <span class="say">"That's as big as I get."</span></td></tr>
 <tr><td><b>Smaller</b><span class="ph">get smaller / shrink smaller / make the companion smaller</span></td><td>Steps the size down the same list.</td><td><span class="say">"Shrinking!"</span> A poof.</td><td>poof, then <span class="an">surprised</span></td><td>At 48 px: <span class="say">"That's as small as I get."</span></td></tr>
+<tr><td><b>Switch character</b><span class="ph">switch the companion to &hellip; / change companion to &hellip; / turn into &hellip; / become &hellip;</span></td><td>Nothing changes: CRT Bot is the only character.</td><td><span class="say">"I'm the only one here! It's just me, CRT Bot."</span></td><td><span class="an">waving</span></td><td>Vio, Axolotl and Holo Cube were removed. An old saved choice loads as CRT Bot.</td></tr>
 <tr><td><b>Dance</b><span class="ph">dance / do a dance / dance for me</span></td><td>Plays its dance move once.</td><td><span class="say">"Watch this!"</span></td><td><span class="an">rare2</span> (a little dance)</td><td>For a dance that keeps going, play music (Section 11).</td></tr>
 <tr><td><b>Wave</b><span class="ph">wave / wave at me / wave hello</span></td><td>Waves once.</td><td>Silent.</td><td><span class="an">waving</span></td><td></td></tr>
 <tr><td><b>Spin</b><span class="ph">do a spin / spin / spin around</span></td><td>Plays its spin move once.</td><td><span class="say">"Wheee!"</span></td><td><span class="an">happy</span></td><td></td></tr>
@@ -235,8 +244,8 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
 <tr><td><b>Tell a joke</b><span class="ph">tell me a joke / make me laugh / got any jokes / joke please</span>; also "I need a laugh", "say something funny"</td><td>About one time in three it asks the home AI for a new, clean joke (4 s limit). Otherwise it picks from its built-in list, without repeats until the list runs out.</td><td>Speaks the joke and shows it in the bubble.</td><td><span class="an">happy</span></td><td>Works offline with the built-in list. The AI's joke follows the Personality and Answers settings.</td></tr>
 <tr><td><b>A fun fact</b><span class="ph">tell me a fun fact / give me a cool fact / teach me something new / did you know something</span>; also "tell me something interesting"</td><td>Same as jokes: the home AI about one time in three, else the built-in fact list.</td><td>Speaks the fact.</td><td><span class="an">surprised</span></td><td>AI facts are not checked <span class="nv">not verified live</span>.</td></tr>
-<tr><td><b>How it feels</b><span class="ph">how are you feeling / how's it going / are you ok / are you bored / what's your mood</span>; also "you ok", "how are ya"</td><td>Reads its real moods (energy, boredom, happiness) from the companion window and the brain's last reason.</td><td>e.g. <span class="say">"Kind of bored, nothing much is going on. Want to play a game?"</span> Asleep: <span class="say">"Sleepy. I was napping, but I'm happy you called."</span></td><td><span class="an">excited</span>, <span class="an">happy</span>, <span class="an">surprised</span> or <span class="an">sorry</span>, by mood</td><td>The same numbers appear on the Show why line (Section 21).</td></tr>
-<tr><td><b>Do a trick</b><span class="ph">do a trick / show me a trick / show off / do something cool</span></td><td>Plays one of its three surprise idles at random.</td><td><span class="say">"Ta-da!"</span></td><td><span class="an">rare1</span>, <span class="an">rare2</span> or <span class="an">rare3</span></td><td>See Section 20 for each character's three.</td></tr>
+<tr><td><b>How it feels</b><span class="ph">how are you feeling / how's it going / are you ok / are you bored / what's your mood</span>; also "you ok", "how are ya"</td><td>Reads its real moods (energy, boredom, happiness) from the companion window and the brain's last reason.</td><td>e.g. <span class="say">"Kind of bored, nothing much is going on. Want to play a game?"</span> Asleep: <span class="say">"Sleepy. I was napping, but I'm happy you called."</span></td><td><span class="an">excited</span>, <span class="an">happy</span>, <span class="an">surprised</span> or <span class="an">sorry</span>, by mood</td><td>The same numbers appear on the Show why line (Section 24).</td></tr>
+<tr><td><b>Do a trick</b><span class="ph">do a trick / show me a trick / show off / do something cool</span></td><td>Plays one of its three surprise idles at random.</td><td><span class="say">"Ta-da!"</span></td><td><span class="an">rare1</span>, <span class="an">rare2</span> or <span class="an">rare3</span></td><td>Section 23 shows all three.</td></tr>
 <tr><td><b>High five</b><span class="ph">high five / give me a high five / gimme five / up top</span></td><td>Waves and waits 5 s for your mouse to touch it.</td><td><span class="say">"High five!"</span> Touch it: bubble <span class="say">"Yeah! High five!"</span></td><td><span class="an">waving</span>; on touch <span class="an">excited</span></td><td>Full sentence style says "Touch my hand with your mouse."</td></tr>
 <tr><td><b>Rock paper scissors</b><span class="ph">play rock paper scissors / rock paper scissors</span></td><td>Starts the game and waits for your pick without the wake word.</td><td><span class="say">"Rock, paper, scissors&hellip; shoot! Say rock, paper or scissors."</span></td><td><span class="an">excited</span></td><td>Rounds go on until you say "stop".</td></tr>
 <tr><td><b>Guess the number</b><span class="ph">play guess the number / guess my number / pick a secret number</span></td><td>Picks a secret number from 1 to 100.</td><td><span class="say">"I'm thinking of a number from 1 to 100. Guess!"</span></td><td><span class="an">surprised</span></td><td>See the answers table below.</td></tr>
@@ -331,7 +340,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <p class="grp-intro">3 commands plus "bye" and "forget that". Memory is Omnex's shared memory, so other Omnex AIs see the same facts.</p>
 <table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
 <thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
-<tr><td><b>Let's chat</b><span class="ph">let's chat / chat with me / let's hang out / talk for a bit / keep me company</span>; also "let's talk", "I want to talk"; while on, just "chat"</td><td>Starts chat mode: after each reply it keeps listening for 120 s without the wake word. What you say goes to Omnex voice control as usual, so questions reach the AI.</td><td><span class="say">"Sure, Sam! What's on your mind? Say bye when you're done."</span></td><td><span class="an">happy</span></td><td>The full chat hub on the Companion page is Part 1d (Section 24).</td></tr>
+<tr><td><b>Let's chat</b><span class="ph">let's chat / chat with me / let's hang out / talk for a bit / keep me company</span>; also "let's talk", "I want to talk"; while on, just "chat"</td><td>Starts chat mode: after each reply it keeps listening for 120 s without the wake word. What you say goes to Omnex voice control as usual, so questions reach the AI.</td><td><span class="say">"Sure, Sam! What's on your mind? Say bye when you're done."</span></td><td><span class="an">happy</span></td><td>For typed chat with any AI, use the companion chat page (Section 21).</td></tr>
 <tr><td><b>Bye</b> (in chat mode)<span class="ph">bye / goodbye / that's all / see you / talk later / stop chatting / end chat</span></td><td>Ends chat mode; normal listening returns.</td><td><span class="say">"Bye! That was nice."</span></td><td><span class="an">waving</span></td><td>Only while chat mode is on. Otherwise "bye" is Omnex's "stop listening".</td></tr>
 <tr><td><b>Remember that</b><span class="ph">remember that I like green tea / remember my car is blue / don't forget that &hellip;</span></td><td>Saves the sentence as a fact in Omnex memory (all AIs may use it, source "companion").</td><td><span class="say">"Got it, I'll remember that. Say &ldquo;forget that&rdquo; to undo."</span></td><td><span class="an">happy</span></td><td>Needs at least 2 words after "remember". On failure: "I couldn't save that to memory."</td></tr>
 <tr><td><b>Forget that</b><span class="ph">forget that / forget it / never mind forget that</span></td><td>Deletes the fact it just saved. Works for 2 minutes after "remember that".</td><td><span class="say">"Forgotten."</span></td><td><span class="an">sorry</span></td><td>After 2 minutes, edit memories in Omnex's memory pages.</td></tr>
@@ -345,7 +354,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
 <thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
 <tr><td><b>Switch your brain</b><span class="ph">use your faster brain / use your bigger brain / think faster / think smarter / switch your brain to the fast one</span></td><td>Sets Brain to Faster or Smarter, then runs the voice "model slots" command so the Thinking slot moves to a faster or better model.</td><td><span class="say">"Faster brain!"</span> or <span class="say">"Bigger brain!"</span> plus the model-slot answer.</td><td><span class="an">surprised</span></td><td>Words: fast, quick &rarr; faster; big, smart, better, clever &rarr; smarter.</td></tr>
-<tr><td><b>Improve yourself</b><span class="ph">improve yourself / upgrade yourself / get better at listening / practice your commands</span></td><td>Starts voice control's self-practice (train yourself) in the background.</td><td><span class="say">"Practising now. I'll tell you when I'm done&hellip;"</span> A notification when done.</td><td>none</td><td>The one-button Improve for the companion is not built yet (Section 24).</td></tr>
+<tr><td><b>Improve yourself</b><span class="ph">improve yourself / upgrade yourself / get better at listening / practice your commands</span></td><td>Starts voice control's self-practice (train yourself) in the background.</td><td><span class="say">"Practising now. I'll tell you when I'm done&hellip;"</span> A notification when done.</td><td>none</td><td>The one-button Improve for the companion is not built yet (Section 27).</td></tr>
 <tr><td><b>How's my PC</b><span class="ph">how's my PC / is my computer hot / is the PC busy / computer check</span></td><td>Runs Omnex's PC status (processor, memory, graphics, temperatures).</td><td>Omnex's PC status answer. When hot (processor 90% or more, or 80 degrees or more): bubble <span class="say">"Phew, it's hot in here!"</span></td><td><span class="an">happy</span>; <span class="an">worried</span> when hot</td><td>The hot reaction comes from the reaction hook <span class="nv">not verified live</span>.</td></tr>
 <tr><td><b>What's downloading</b><span class="ph">what's downloading / how are my downloads going / check my downloads</span></td><td>Reads Omnex's downloads list.</td><td><span class="say">"Downloading Blender, 42 percent. &hellip;"</span> plus the summary line.</td><td><span class="an">happy</span>; <span class="an">surprised</span> if nothing runs</td><td>Omnex downloads only.</td></tr>
 <tr><td><b>Pause all downloads</b><span class="ph">pause all downloads / pause my downloads</span> <span class="on">companion on only</span></td><td>Pauses every Omnex download.</td><td><span class="say">"Paused."</span></td><td><span class="an">happy</span></td><td>Resume on the Downloads page or bar.</td></tr>
@@ -354,11 +363,11 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 
 <section class="flow">
 <h2 id="media">11. Media</h2>
-<p class="grp-intro">3 commands. Omnex's own media commands (play, pause, next, "what's playing") also work and get a reaction (Section 19).</p>
+<p class="grp-intro">3 commands. Omnex's own media commands (play, pause, next, "what's playing") also work and get a reaction (Section 22).</p>
 <table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
 <thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
-<tr><td><b>Play music and dance</b><span class="ph">play music and dance / let's dance / time to dance / music time</span></td><td>Sends the play media key, then dances once. While music keeps playing, the brain bobs it to the beat, and it chains its music moves back to back (Section 20).</td><td><span class="say">"Music!"</span></td><td><span class="an">rare2</span>; then it loops <span class="an">headphones</span> and <span class="an">robodance</span></td><td>The music loop needs "To what I'm doing" on (Behavior panel). It pauses while it listens, talks or walks.</td></tr>
-<tr><td><b>Rate this song</b><span class="ph">rate this song 4 stars / rate the track / I love this song / I hate this song</span></td><td>Asks the PC what is playing and saves the title with 1 to 5 stars (keeps the last 200).</td><td><span class="say">"Saved: you like &hellip;"</span> or <span class="say">"Noted: &hellip;, 2 stars."</span></td><td><span class="an">happy</span> for 4&ndash;5 stars; <span class="an">sorry</span> below</td><td>Spotify and YouTube in the browser report the title. With no number it saves 5 stars, also for "I hate this song" (Section 25).</td></tr>
+<tr><td><b>Play music and dance</b><span class="ph">play music and dance / let's dance / time to dance / music time</span></td><td>Sends the play media key, then dances once. While music keeps playing, the brain bobs it to the beat, and it chains its music moves back to back (Section 23).</td><td><span class="say">"Music!"</span></td><td><span class="an">rare2</span>; then it loops <span class="an">headphones</span> and <span class="an">robodance</span></td><td>The music loop needs "To what I'm doing" on (Behavior panel). It pauses while it listens, talks or walks.</td></tr>
+<tr><td><b>Rate this song</b><span class="ph">rate this song 4 stars / rate the track / I love this song / I hate this song</span></td><td>Asks the PC what is playing and saves the title with 1 to 5 stars (keeps the last 200).</td><td><span class="say">"Saved: you like &hellip;"</span> or <span class="say">"Noted: &hellip;, 2 stars."</span></td><td><span class="an">happy</span> for 4&ndash;5 stars; <span class="an">sorry</span> below</td><td>Spotify and YouTube in the browser report the title. With no number it saves 5 stars, also for "I hate this song" (Section 28).</td></tr>
 <tr><td><b>Songs you rated</b><span class="ph">what songs do I like / my favorite songs / list my liked songs</span></td><td>Reads the last 5 songs rated 4 or 5 stars.</td><td><span class="say">"Songs you like: &hellip;"</span></td><td>none</td><td></td></tr>
 </table>
 </section>
@@ -383,7 +392,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <tr><td><b>Good morning</b><span class="ph">good morning / morning / rise and shine everyone</span></td><td>Unmutes, ends Night mode, then says the time, date, running timers, a pending What's New and the weather hint.</td><td><span class="say">"Good morning, Sam! It's 7:05 AM, Friday, December 26. &hellip; Say &ldquo;weather&rdquo; for the forecast."</span></td><td><span class="an">waving</span> (a yawn is asked for too, but the wave outranks it <span class="nv">not verified live</span>)</td><td>The weather hint shows only when online.</td></tr>
 <tr><td><b>Good night</b><span class="ph">good night / goodnight / night night / time for bed</span>; also "I'm going to bed", "I'm off to bed"</td><td>Turns on Night mode. Says the daily recap first when the Daily recap setting is "On good night" (default). Then mutes spoken replies until 7 AM and goes to sleep.</td><td><span class="say">"&hellip;recap&hellip; Good night, Sam! Sleep well. I'll be quiet until morning."</span></td><td><span class="an">waving</span>, then <span class="an">yawn</span> and <span class="an">sleeping</span></td><td>"Good morning" unmutes early.</td></tr>
 <tr><td><b>I'm back</b><span class="ph">I'm back / I'm home / back again</span>; also "hello again", "guess who is back"</td><td>Unmutes, turns wake-word listening back on and sums up what happened since "I'm leaving" (or the last 2 hours): finished downloads and timers that rang. Adds a status line when Check-ins is "When I come back".</td><td><span class="say">"Welcome back, Sam! While you were away: 2 downloads finished."</span></td><td><span class="an">waving</span> then <span class="an">excited</span></td><td></td></tr>
-<tr><td><b>I'm leaving</b><span class="ph">I'm leaving / I'm heading out / see you later / be right back / brb</span></td><td>Notes the time, pauses wake-word listening after 3.5 s and switches to a watching pose.</td><td><span class="say">"See you, Sam! I'll keep watch. Click me or press the voice key when you're back."</span></td><td><span class="an">waving</span> then <span class="an">watch</span></td><td>While away, only a click or the hotkey calls it. The watch pose may give way to idle quickly <span class="nv">not verified live</span>.</td></tr>
+<tr><td><b>I'm leaving</b><span class="ph">I'm leaving / I'm heading out / see you later / be right back / brb</span></td><td>Notes the time and switches to a watching pose. With "Always listen for my wake word" off, it also pauses wake-word listening after 3.5 s.</td><td><span class="say">"See you, Sam! I'll keep watch. Click me or press the voice key when you're back."</span></td><td><span class="an">waving</span> then <span class="an">watch</span></td><td>With Always listen on (default) the wake word keeps working. The watch pose may give way to idle quickly <span class="nv">not verified live</span>.</td></tr>
 </table>
 </section>
 
@@ -398,7 +407,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 
 <section class="flow">
 <h2 id="capture">15. Capture</h2>
-<p class="grp-intro">3 commands. Omnex's own "take a screenshot" also flashes the companion (Section 19).</p>
+<p class="grp-intro">3 commands. Omnex's own "take a screenshot" also flashes the companion (Section 22).</p>
 <table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
 <thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
 <tr><td><b>Note this</b><span class="ph">note this / save that as a note / take a note of this / make that a note</span></td><td>Saves the last AI answer (or, if none, the companion's last line) as a new note in Omnex Notes, up to 4,000 characters.</td><td><span class="say">"Noted!"</span> A camera-style flash.</td><td>flash</td><td>Nothing said yet: "There's nothing to note yet."</td></tr>
@@ -499,8 +508,156 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 </ul>
 </section>
 
+
 <section class="flow">
-<h2 id="reacts">19. Other Omnex commands it reacts to</h2>
+<h2 id="rough">19. Rough handling and the toss game</h2>
+<p class="grp-intro">Built in Part 1d. CRT Bot reacts when you throw it, drop it from high up, carry it around, bounce it off the screen edges or poke it a lot. Its patience has 5 stages and refills about 15 s after the last rough move. 6 voice commands, plus the mouse. Settings: Companion page &rarr; <b>Play</b> panel.</p>
+
+<h3>What counts as rough</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">You do</th><th style="width:36%">It says</th><th>Counts as a stage?</th></tr></thead>
+<tr><td>Throw it (fling and let go)</td><td>The stage line when it lands</td><td>Yes</td></tr>
+<tr><td>Drop it from high up (about a 280 px fall or more)</td><td>"Oof!"</td><td>Yes</td></tr>
+<tr><td>Grab it</td><td>"Where are we going?" with <span class="an">surprised</span> (at most once every 20 s)</td><td>No</td></tr>
+<tr><td>Carry it for more than 3.5 s</td><td>"Put me down!" (at stages 0&ndash;1)</td><td>Yes</td></tr>
+<tr><td>Bounce it off a side or the top of the screen</td><td>"Boing!"</td><td>No</td></tr>
+<tr><td>Poke spam: 4 or more clicks in 3 s</td><td>"Stop poking me!" (at stages 0&ndash;1)</td><td>Yes</td></tr>
+</table>
+
+<h3>The 5 patience stages</h3>
+<table class="sm">
+<thead><tr><th style="width:9%">Stage</th><th style="width:28%">Line</th><th style="width:20%">Animation</th><th>Effects</th></tr></thead>
+<tr><td>1</td><td>"Ouch!"</td><td><span class="an">surprised</span></td><td>Dizzy stars for 2.6 s after a very hard landing</td></tr>
+<tr><td>2</td><td>"Hey, careful!"</td><td><span class="an">worried</span></td><td>Dizzy stars on every landing from here on</td></tr>
+<tr><td>3</td><td>"Seriously?!"</td><td><span class="an">facepalm</span></td><td>A tiny bandage for 90 s (it heals on its own)</td></tr>
+<tr><td>4</td><td>"I'm getting dizzy&hellip;"</td><td><span class="an">dizzy</span></td><td>Stars and bandage</td></tr>
+<tr><td>5</td><td>"That's it, I'm out!"</td><td><span class="an">glitch</span></td><td>Fed up: steam and an anger mark, then the fed-up mode below</td></tr>
+</table>
+<p class="small">Its light memory counts today's throws. At 5, 12, 20, 30, 50 and 100 it adds "You've thrown me 12 times today!". The count starts over each day: no lasting grudge. <b>Reacts with</b> (Play panel) picks how lines come out: <b>Voice + bubble</b> (default, the instant cached voice), Bubble only, or Sound only (a chirp per stage).</p>
+
+<h3>When it is fed up (setting "When fed up")</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Mode</th><th style="width:12%">Lasts</th><th>What it does</th></tr></thead>
+<tr class="pick"><td><b>Sulks</b> (default)</td><td>30 s</td><td>"Hmph. I'm not talking to you." It turns its back to your pointer under a <span class="an">raincloud</span>. A click gets "Hmph." and a <span class="an">shrug</span> instead of listening.</td></tr>
+<tr><td><b>Storms off</b></td><td>60 s</td><td>"I'm out of here!" It walks off the nearest side of the screen and hides. When you make up, it walks back in from that side.</td></tr>
+<tr><td><b>Throws a pixel</b></td><td>10 s</td><td>"Take that!" It plays <span class="an">laser</span> and a red pixel flies in an arc to your pointer, then it shrugs.</td></tr>
+</table>
+
+<h3>Making up</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">How</th><th style="width:40%">It says</th><th>Animation</th></tr></thead>
+<tr><td>Pet it (rest the mouse on it)</td><td>"Aww&hellip; okay. Friends again."</td><td><span class="an">hearteyes</span></td></tr>
+<tr><td>Say "sorry" or "my bad" <span class="on">companion on only</span></td><td>"Apology accepted!" (not upset: "No worries, I'm fine!")</td><td><span class="an">thumbsup</span></td></tr>
+<tr><td>Say "here's a treat" <span class="on">companion on only</span>, or right-click &rarr; <b>Feed</b> and drag the pixel snack onto it</td><td>"Ooh, a treat! All is forgiven." (not upset: "Yum! Thank you!")</td><td><span class="an">hearteyes</span></td></tr>
+<tr><td>Just wait (until the fed-up time runs out)</td><td>"Okay&hellip; I'm over it."</td><td><span class="an">shrug</span></td></tr>
+</table>
+
+<h3>The toss game</h3>
+<p>In the toss game it likes being thrown. It never gets fed up and skips the carry lines. Each landing is scored by how far it landed from where you let go:</p>
+<table class="sm">
+<thead><tr><th style="width:36%">Throw</th><th style="width:36%">It says</th><th>Animation</th></tr></thead>
+<tr><td>Beats your best (and at least 150 px)</td><td>"New record! 1,240 px!" The best is saved.</td><td><span class="an">victory</span></td></tr>
+<tr><td>900 px or more</td><td>"Wheee! What a throw!"</td><td><span class="an">excited</span></td></tr>
+<tr><td>400 px or more</td><td>"Nice one! Again!"</td><td><span class="an">happy</span></td></tr>
+<tr><td>Shorter</td><td>"Throw me farther!"</td><td><span class="an">jump</span></td></tr>
+</table>
+
+<h3>Voice commands</h3>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Say sorry</b><span class="ph">sorry / I'm sorry / my bad / sorry about that / oops sorry / sorry buddy / I didn't mean it</span> <span class="on">companion on only</span></td><td>Makes up: patience back to 0, a fed-up mode ends, a stormed-off CRT Bot walks back in.</td><td><span class="say">"Apology accepted!"</span></td><td><span class="an">thumbsup</span></td><td>Off: "sorry" keeps its usual Omnex meaning.</td></tr>
+<tr><td><b>Give it a treat</b><span class="ph">here's a treat / have a treat / treat time / want a treat</span> <span class="on">companion on only</span></td><td>Makes up with a treat.</td><td><span class="say">"Yum! Thank you!"</span></td><td><span class="an">hearteyes</span></td><td>The radial menu's Feed gives a snack you drag onto it.</td></tr>
+<tr><td><b>Play toss</b><span class="ph">let's play toss / toss game / can I throw you / can I toss you</span></td><td>Turns the toss game on; clears any fed-up mode.</td><td><span class="say">"Let's play toss! Throw me as far as you can."</span></td><td><span class="an">excited</span></td><td>Also Play panel &rarr; Play toss, and right-click &rarr; Play &rarr; Toss.</td></tr>
+<tr><td><b>Stop the toss game</b><span class="ph">stop playing toss / end the toss game / quit toss / no more tossing</span></td><td>Turns it off.</td><td><span class="say">"Okay, no more tossing."</span> Bubble: "Good game! Best throw: 1,240 px."</td><td>none</td><td></td></tr>
+<tr><td><b>Best toss</b><span class="ph">what's my best toss / what is my longest throw</span></td><td>Reads the saved best distance.</td><td><span class="say">"Your best toss is 1,240 px!"</span></td><td>none</td><td>The Play panel shows it too.</td></tr>
+<tr><td><b>How many throws today</b><span class="ph">how many times did I throw you today / how often did I throw you</span></td><td>Reads today's throw count.</td><td><span class="say">"You've thrown me 12 times today!"</span> or <span class="say">"You haven't thrown me at all today. Thanks!"</span></td><td>none</td><td></td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="play">20. Play: windows, games, toys and more</h2>
+<p class="grp-intro">Built in Part 1d. 14 voice commands, plus the right-click menu, file drop, sound and hover reactions. Settings: Companion page &rarr; <b>Play</b> panel. All of it is local; nothing is sent anywhere.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Play tag</b><span class="ph">let's play tag / chase me / tag you're it</span></td><td>It chases your pointer along the floor. Within reach (46 px) or touched, it tags you and runs away. Touch it to tag it back. The game ends after 90 s.</td><td><span class="say">"Tag! I'm it. Run!"</span> &rarr; "Tag! You're it!" &rarr; "You got me! Now I'm it!" Not caught in 12 s: "Too slow! I'm coming for you!"</td><td><span class="an">moving</span>; <span class="an">excited</span> when it tags you; <span class="an">happy</span> when tagged</td><td>Grabbing it: "Hey, no fair!" "stop" ends it: "Good game!" Also Play panel and the menu.</td></tr>
+<tr><td><b>Hide and seek</b><span class="ph">let's play hide and seek / hide and seek</span></td><td>After 2.6 s it poofs and hides three-quarters behind the side of a window that reaches the floor (or the screen edge). Click it to find it.</td><td><span class="say">"Okay! Close your eyes and count to three."</span> Found: "You found me! 14 s." After 60 s: "Here I am! You didn't find me."</td><td>poof; <span class="an">excited</span> when found; <span class="an">waving</span> if not</td><td>The hidden part is cut off its picture, so it really looks behind the window.</td></tr>
+<tr><td><b>The laser game</b><span class="ph">chase the laser / follow the laser / laser pointer / play with the laser</span></td><td>Tells you the laser key. Hold it any time: your pointer becomes a red dot; it runs under the dot and jumps at it.</td><td><span class="say">"Hold F8 and I'll chase the laser!"</span> When you hold it: "A laser! I'll get it!"</td><td><span class="an">moving</span>, <span class="an">jump</span></td><td>Laser key setting: <b>F8</b> (default), F9, Scroll Lock, Right Ctrl, Right Alt or Off.</td></tr>
+<tr><td><b>Take a photo of it</b><span class="ph">take a picture of you / take a selfie of yourself / photo mode / pose for a picture</span></td><td>It poses, then saves a transparent PNG of itself (8&times; size) to <code>Pictures\Omnex</code>, named like <code>CRT-Bot-2026-12-26-15-30-12.png</code>.</td><td><span class="say">"Say cheese!"</span> Bubble: "Saved! It's in Pictures\Omnex: &hellip;"</td><td>a pose: <span class="an">victory</span>, <span class="an">thumbsup</span>, <span class="an">salute</span> or <span class="an">hearteyes</span>; then <span class="an">thumbsup</span></td><td>PNG only; GIF photos are not built. Failure: "I couldn't save the photo." with <span class="an">sorry</span>.</td></tr>
+<tr><td><b>Play with a toy</b><span class="ph">play with your ball / play with your yarn / grab your toys</span></td><td>It kicks out its ball or yarn and plays with it for about 25 s. Drag and throw the toy: it runs after it and brings it back.</td><td><span class="say">"Ooh, my ball!"</span> or <span class="say">"Yarn time!"</span> Back with it: "Got it! Again?"</td><td><span class="an">excited</span>, <span class="an">moving</span></td><td>With <b>Toys</b> on (default) it also plays by itself every 3&ndash;8 minutes, never during music or Focus mode.</td></tr>
+<tr><td><b>Build the block tower</b><span class="ph">build your tower / stack your blocks / add a block to your tower</span></td><td>Adds a pixel block to its tower on the taskbar (left side of the first screen). It also adds one by itself every 20 minutes while you are active.</td><td><span class="say">"Adding a block to my tower!"</span> Bubble: "Block 6! My tower is growing." At 25: "Timber! My tower fell. Starting a new one."</td><td><span class="an">tinker</span>; <span class="an">surprised</span> when it falls</td><td>The tower is kept between sessions (up to 24 blocks). Needs Toys on.</td></tr>
+<tr><td><b>Open its menu</b><span class="ph">show me your menu / open your menu / companion menu</span></td><td>Opens the radial menu (see below).</td><td><span class="say">"Here's my menu."</span></td><td>none</td><td>Right-click it for the same menu.</td></tr>
+<tr><td><b>Come to this screen</b><span class="ph">come to this screen / come to my monitor / come over to this screen</span></td><td>Pops over to the screen your pointer is on, near the pointer.</td><td><span class="say">"Coming to this screen!"</span></td><td>poof</td><td>For several screens; see "Several screens" below.</td></tr>
+<tr><td><b>Stop the comments</b><span class="ph">stop commenting / no more comments / don't comment on what I'm doing</span></td><td>Sets Comments to Off.</td><td><span class="say">"Okay, no more comments."</span></td><td>none</td><td></td></tr>
+<tr><td><b>Fewer comments</b><span class="ph">comment less / fewer comments</span></td><td>Comments one step down (Often &rarr; Sometimes &rarr; Rarely &rarr; Off).</td><td><span class="say">"I'll comment less."</span></td><td>none</td><td></td></tr>
+<tr><td><b>More comments</b><span class="ph">comment more / more comments</span></td><td>Comments one step up.</td><td><span class="say">"I'll comment a bit more."</span></td><td>none</td><td></td></tr>
+<tr><td><b>Peekaboo</b><span class="ph">peekaboo / play peekaboo / peek at me</span></td><td>Walks to a window side (or the screen edge) and peeks out from half behind it for about 9 s.</td><td><span class="say">"Peekaboo!"</span></td><td><span class="an">moving</span>, then <span class="an">binoculars</span></td><td></td></tr>
+<tr><td><b>Climb a window</b><span class="ph">climb that window / sit on top of this window</span></td><td>Walks to a window's side, climbs straight up it and sits on the title bar (up to 30 s). No window fits: it peeks instead.</td><td><span class="say">"Up I go!"</span></td><td><span class="an">moving</span>, then <span class="an">sit</span></td><td>While it sits, "Push small windows" may nudge that window.</td></tr>
+</table>
+
+<h3>Without a voice command</h3>
+<table class="sm">
+<thead><tr><th style="width:20%">Feature</th><th style="width:52%">What happens</th><th>Setting (Play panel) and animation</th></tr></thead>
+<tr><td><b>Radial menu</b></td><td>Right-click CRT Bot: <b>Talk</b> (starts listening), <b>Pet</b>, <b>Play</b> (a second ring: Tag, Hide &amp; seek, Toss, Ball, Yarn, Catch, Photo, Back), <b>Feed</b> (a pixel snack to drag onto it), <b>Hide</b>, <b>Sleep</b>, <b>Settings</b> (opens the Companion page). It closes after 9 s.</td><td>Always on. Each item plays that item's animation.</td></tr>
+<tr><td><b>File drop</b></td><td>Drag a file over it: it opens its arms. Drop it: "Caught it! What should I do with it?" and buttons <b>Summarize</b>, <b>Explain</b>, <b>Convert</b>, <b>Teach me this</b>, <b>File in Library</b>. The first four open AI Chat with the file attached and a matching prompt. File in Library files offline wikis (.zim); any other file opens AI Chat to ask where it belongs. With several files it starts with the first.</td><td>Always on. <span class="an">surprised</span> while it hovers, <span class="an">excited</span> on the catch, <span class="an">thumbsup</span> after a choice. "Teach me this" uses AI Chat until Part 2 lessons exist.</td></tr>
+<tr><td><b>Play with windows</b></td><td>Every 3&ndash;7 minutes while you are active and no music plays, it peeks from behind a window (<span class="an">binoculars</span>) or climbs one and sits on its title bar (<span class="an">sit</span>). About 25 s before it would fall asleep, it walks to a top corner of the window you are using and naps there.</td><td><b>Play with windows</b>: on by default. Never in Focus mode.</td></tr>
+<tr><td><b>Push small windows</b></td><td>While it sits on a small window (up to 900 &times; 700), it nudges it 2&ndash;5 px now and then. Never the window you are typing in.</td><td><b>Push small windows</b>: off by default.</td></tr>
+<tr><td><b>Several screens</b></td><td><b>Wander and follow me</b> (default): when your pointer stays on another screen for 3 s, it walks off its side and in on the next. <b>Stay on one screen</b>: Screen 1&ndash;4 or the one it is on. <b>Jump to the mouse's screen</b>: after 0.8 s it poofs over.</td><td>Several screens. "come to this screen" works in every mode.</td></tr>
+<tr><td><b>Comments</b></td><td>Local rules only, each at most once every 2 hours, never in games or video: "Build failed? You've got this." / "Build passed! Nice work!" (from the window title), "Welcome back!" (after 10+ idle minutes), "Long coding session! Time to stretch?" (50 min), "It's getting late. Don't forget to sleep!" (11 PM&ndash;4 AM), "Nice tune!", "That's a lot of browsing. Need a break?" (45 min).</td><td>Comments slider: Off / <b>Rarely</b> (at most every 30 min) / Sometimes (12 min) / Often (5 min).</td></tr>
+<tr><td><b>Sound reactions</b></td><td>Double clap: "You called?" and it comes to your pointer. Laugh: "Hahaha!". Whistle: "Coming!" and it runs over. A clap or whistle wakes it. It listens only while wake-word listening has the microphone, never while voice control hears a command or talks. Nothing is recorded.</td><td><b>Sound reactions</b>: on. <span class="an">jump</span> / <span class="an">excited</span> / <span class="an">surprised</span>.</td></tr>
+<tr><td><b>Hover games</b></td><td>Its eyes follow the pointer. Rest the mouse 0.7 s: petted. Wiggle fast over it: "Hehe, that tickles!". Hold still on it 4.5 s: a cute pose. Hover 8 s: shy, "Um&hellip; hi there. You're staring!".</td><td><b>Hover games</b>: on. <span class="an">pet</span> / <span class="an">excited</span> / a photo pose / <span class="an">sorry</span>.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="chatpage">21. The companion chat page (prompt hub)</h2>
+<p class="grp-intro">Built in Part 1d (merged at 8606e07). Type or say anything to CRT Bot; it sends the request to the right AI or app and does it there. It uses AI Chat's own thread, so answers are fully formatted: code blocks, artifacts and previews, images, tables and attachments.</p>
+
+<h3>Where to find it</h3>
+<ul class="tight">
+<li><b>Companion page &rarr; Chat tab</b>: the thread with CRT Bot's side panel.</li>
+<li><b>"Ask CRT Bot anything&hellip;"</b>: a one-line box under the live preview on Home. Sending opens the Chat tab with the answer.</li>
+<li><b>One thread for everything</b>: the Chat tab, the Home line, spoken requests while the companion is on, the desktop double-click box, and the global shortcut. With the setting on, Quick entry's key (Ctrl+Alt+Space) opens the companion's own small box next to CRT Bot, with a &nearr; button to open the full chat.</li>
+<li><b>History</b>: new threads are tagged "Companion" in Omnex history.</li>
+</ul>
+
+<h3>What you can type</h3>
+<table class="cmd"><colgroup><col style="width:23%"><col style="width:37%"><col style="width:22%"><col style="width:18%"></colgroup>
+<thead><tr><th>Type</th><th>What it does</th><th>What you see</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Any question</b><span class="ph">how do black holes form?</span></td><td>Goes to the AI in use (the picker under the box), else the last one used here, else the home AI.</td><td>The answer in the thread; CRT Bot shows "Thinking&hellip;", then "Answering".</td><td>No AI ready: "Start the home AI, or pick an AI above the message box."</td></tr>
+<tr><td><b>@mentions</b><span class="ph">@claude fix this paragraph / @chatgpt &hellip; / @home &hellip; / @local &hellip; / @gpt &hellip;</span></td><td>Sends this one message to Claude, ChatGPT or the home AI; the picker goes back afterwards. Claude and ChatGPT use the plan sign-in first, then an API key.</td><td>"Asked Claude for this one message."</td><td>Not set up: "Claude isn't set up in Omnex yet (AI &amp; Setup)." An e-mail address never counts as a mention.</td></tr>
+<tr><td><b>@agent</b><span class="ph">@agent open Chrome and search for lo-fi</span></td><td>Hands the request to voice control's agent, which can use Omnex tools.</td><td>Step lines above the thread; a job in the job list.</td><td>Agent actions are <span class="nv">not verified live</span>.</td></tr>
+<tr><td><b>@code or a coding request</b><span class="ph">@code run the tests / fix the build in omnex / refactor the login page in the repo</span></td><td>Starts or continues a Code session in the project named in the message. With the setting "Ask which project and tool first", it asks before starting.</td><td>"On it!"-style line, then the session's progress every 5 s in the job list.</td><td>Questions about code ("what does this regex do?") stay in the chat. Starting a Code session is <span class="nv">not verified live</span>.</td></tr>
+<tr><td><b>/commands</b><span class="ph">/standup / /fixbuild / /explain closures in JavaScript</span></td><td>Runs a saved prompt. Starters: <b>/standup</b> (yesterday, today, blockers), <b>/fixbuild</b> (sends "@code The build is failing&hellip;" to a Code session), <b>/explain</b> (explains what follows, with one example). Add your own in the side panel; <code>{input}</code> in a prompt is replaced by the words after the command.</td><td>"Running /standup" above the thread; chips suggest commands as you type "/".</td><td>Built-in chat commands (/web, /image, /code, /summary&hellip;) keep their meaning and cannot be reused as names.</td></tr>
+<tr><td><b>Remember</b><span class="ph">remember that I like green tea / remember this</span></td><td>Saves the text (or, after "remember this", the last answer) to Omnex's shared memory. The AI is not asked.</td><td>"Saved to memory: &hellip;"</td><td>Every Omnex AI can use the fact.</td></tr>
+<tr><td><b>Omnex commands</b><span class="ph">open Spotify and set a timer for 10 minutes</span></td><td>Runs through voice control with no AI tokens. Two or more steps show the plan first, with <b>Go now</b> and <b>Change</b>. It runs after 4 s unless you change it (setting 0&ndash;10 s). Risky steps still ask when they run.</td><td>The plan card with a countdown, then step lines.</td><td></td></tr>
+</table>
+
+<h3>The side panel beside the thread</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Part</th><th>What it shows or does</th></tr></thead>
+<tr><td>CRT Bot</td><td>A live mini sprite, its name, its mood (Idle, Thinking&hellip;, Answering, Working, Waiting for you, Listening) and a short hello in its personality.</td></tr>
+<tr><td>AI and speed</td><td>The AI that answers and its speed in tokens per second; a "Private &middot; this PC only" badge when private is on.</td></tr>
+<tr><td>Buttons</td><td><b>Stop</b> (the answer, the plan and voice control), <b>Talk</b> (say a request; it lands here), <b>Use my screen</b> (attaches what local vision sees to the next message), <b>Private</b>, <b>Compare with Claude</b>.</td></tr>
+<tr><td>Private mode</td><td>Only the home AI answers; nothing goes to the cloud; the chat is temporary and not synced. @claude, @chatgpt and Code sessions are blocked with a short explanation.</td></tr>
+<tr><td>Compare with Claude</td><td>Asks Claude the same question in a branch and shows both answers side by side. <b>Keep Claude's</b> makes Claude's branch the thread; <b>Keep this one</b> drops it.</td></tr>
+<tr><td>Jobs</td><td>Agent runs, Code sessions and comparisons, with their status. Click a Code job to open it; "Clear finished". Jobs that take longer than 8 s or need you are announced through the bubble, voice and a reaction.</td></tr>
+<tr><td>Offline knowledge</td><td>Pick none, all, or one archive to answer from first. When new archives appear it asks which to learn from.</td></tr>
+<tr><td>Saved prompts</td><td>The /commands list: run, remove or add.</td></tr>
+<tr><td>Settings</td><td>Where answers to spoken and desktop requests show (this chat, the bubble and voice, AI Chat, the companion acting it out; all but AI Chat on by default); coding requests (session / ask first); the global shortcut (companion box / Quick entry); plan wait; and whether spoken requests and the desktop box use this chat (on).</td></tr>
+</table>
+<p class="small">Under each answer: a small line with the AI, time, tokens and cost.</p>
+
+<h3>Limits today</h3>
+<ul class="tight">
+<li>The offline-knowledge picker records your choice, but the search still covers all archives.</li>
+<li>With the companion box set as the global shortcut, the Quick entry box flashes for a moment before the companion's box opens.</li>
+<li>A spoken "ask &hellip;" briefly opens AI Chat before the Chat tab takes over.</li>
+<li>Not verified live: the global shortcut events, the voice hand-over, agent actions and starting Code sessions.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="reacts">22. Other Omnex commands it reacts to</h2>
 <p>While the companion is on, it reacts to Omnex voice commands that are not its own. These keep their usual Omnex behavior.</p>
 <table class="sm">
 <thead><tr><th style="width:36%">Omnex command (examples)</th><th>Companion reaction</th></tr></thead>
@@ -524,8 +681,8 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 </section>
 
 <section>
-<h2 id="anims">20. Animations: CRT Bot, its extras and the brain</h2>
-<p class="small">The companion is now CRT Bot only; Vio, Axolotl and Holo Cube are being removed.</p>
+<h2 id="anims">23. Animations: CRT Bot, its extras and the brain</h2>
+<p class="small">The companion is now CRT Bot only; Vio, Axolotl and Holo Cube were removed.</p>
 <p>CRT Bot has 26 main moves and 30 extras. Each tile below is one still frame cut from the GIF in <code>docs/companion-gifs/</code>; the name under it is the state id used in the code and in the page's "Every animation&hellip;" list. The yawn has no GIF file; it plays for 1.7 s before sleeping.</p>
 <h3>CRT Bot's 26 main moves</h3>
 <p class="small"><b>Wake names:</b> CRT Bot, Bot. Walks on the floor and window edges (it does not float). Its screen shows faces, a loading ring while it thinks and a waveform while it talks; antennas wiggle. Its 30 extras follow the main moves.</p>
@@ -560,35 +717,35 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 </section>
 <section>
 <h3>CRT Bot's 30 extra animations</h3>
-<p class="small">Orange text = the context pools that may use it. A tile marked <b>preview only</b> sits in pools the brain does not reach yet, so today it shows only in the page's "Every animation&hellip;" list (Section 21).</p>
+<p class="small">Orange text = when it plays (its pools and the Part 1d moments that use it). A tile marked <b>preview only</b> sits in pools the brain does not reach yet, so today it shows only in the page's "Every animation&hellip;" list (Section 24).</p>
 <div class="gal">
 <div class="t"><img src="img/crt-new-typing.png" alt="typing"><b>typing</b><span>Typing<span class="ctx">working: loops while a job runs</span></span></div>
 <div class="t"><img src="img/crt-new-reading.png" alt="reading"><b>reading</b><span>Reading a book<span class="ctx">rare idle</span></span></div>
 <div class="t"><img src="img/crt-new-coffee.png" alt="coffee"><b>coffee</b><span>Coffee break<span class="ctx">rare idle</span></span></div>
 <div class="t"><img src="img/crt-new-juggle.png" alt="juggle"><b>juggle</b><span>Juggling<span class="ctx">rare idle</span></span></div>
-<div class="t"><img src="img/crt-new-sit.png" alt="sit"><b>sit</b><span>Sits down<span class="ctx">rare idle</span></span></div>
+<div class="t"><img src="img/crt-new-sit.png" alt="sit"><b>sit</b><span>Sits down<span class="ctx">rare idle; sitting on a window</span></span></div>
 <div class="t"><img src="img/crt-new-headphones.png" alt="headphones"><b>headphones</b><span>Headphones<span class="ctx">rare idle, music</span></span></div>
-<div class="t"><img src="img/crt-new-tinker.png" alt="tinker"><b>tinker</b><span>Tinkering<span class="ctx">rare idle</span></span></div>
+<div class="t"><img src="img/crt-new-tinker.png" alt="tinker"><b>tinker</b><span>Tinkering<span class="ctx">rare idle; adding a block</span></span></div>
 <div class="t"><img src="img/crt-new-radar.png" alt="radar"><b>radar</b><span>Radar sweep<span class="ctx">rare idle, scan</span></span></div>
-<div class="t"><img src="img/crt-new-binoculars.png" alt="binoculars"><b>binoculars</b><span>Binoculars<span class="ctx">rare idle, scan</span></span></div>
+<div class="t"><img src="img/crt-new-binoculars.png" alt="binoculars"><b>binoculars</b><span>Binoculars<span class="ctx">rare idle; peekaboo</span></span></div>
 <div class="t"><img src="img/crt-new-pong.png" alt="pong"><b>pong</b><span>Pong on its screen<span class="ctx">rare idle</span></span></div>
 <div class="t"><img src="img/crt-new-weather.png" alt="weather"><b>weather</b><span>Weather icons<span class="ctx">rare idle, weather</span></span></div>
-<div class="t"><img src="img/crt-new-laser.png" alt="laser"><b>laser</b><span>Laser beam<span class="ctx">rare idle, scan</span></span></div>
+<div class="t"><img src="img/crt-new-laser.png" alt="laser"><b>laser</b><span>Laser beam<span class="ctx">rare idle; throws a pixel</span></span></div>
 <div class="t"><img src="img/crt-new-rocket.png" alt="rocket"><b>rocket</b><span>Rocket hover<span class="ctx">rare idle</span></span></div>
 <div class="t"><img src="img/crt-new-sneeze.png" alt="sneeze"><b>sneeze</b><span>Sneeze<span class="ctx">rare idle</span></span></div>
 <div class="t"><img src="img/crt-new-robodance.png" alt="robodance"><b>robodance</b><span>Robot dance<span class="ctx">rare idle, cheer, music</span></span></div>
-<div class="t"><img src="img/crt-new-victory.png" alt="victory"><b>victory</b><span>Victory<span class="ctx">cheer</span></span></div>
-<div class="t"><img src="img/crt-new-jump.png" alt="jump"><b>jump</b><span>Jump<span class="ctx">cheer</span></span></div>
+<div class="t"><img src="img/crt-new-victory.png" alt="victory"><b>victory</b><span>Victory<span class="ctx">cheer; toss record; pose</span></span></div>
+<div class="t"><img src="img/crt-new-jump.png" alt="jump"><b>jump</b><span>Jump<span class="ctx">cheer; tag, laser, clap</span></span></div>
 <div class="t"><img src="img/crt-new-clap.png" alt="clap"><b>clap</b><span>Clap<span class="ctx">cheer</span></span></div>
-<div class="t"><img src="img/crt-new-thumbsup.png" alt="thumbsup"><b>thumbsup</b><span>Thumbs up<span class="ctx">cheer, ack</span></span></div>
-<div class="t"><img src="img/crt-new-raincloud.png" alt="raincloud"><b>raincloud</b><span>Rain cloud<span class="ctx">sorry &middot; preview only</span></span></div>
-<div class="t"><img src="img/crt-new-facepalm.png" alt="facepalm"><b>facepalm</b><span>Facepalm<span class="ctx">sorry &middot; preview only</span></span></div>
-<div class="t"><img src="img/crt-new-shrug.png" alt="shrug"><b>shrug</b><span>Shrug<span class="ctx">unsure &middot; preview only</span></span></div>
-<div class="t"><img src="img/crt-new-salute.png" alt="salute"><b>salute</b><span>Salute<span class="ctx">ack &middot; preview only</span></span></div>
-<div class="t"><img src="img/crt-new-hearteyes.png" alt="hearteyes"><b>hearteyes</b><span>Heart eyes<span class="ctx">love &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-thumbsup.png" alt="thumbsup"><b>thumbsup</b><span>Thumbs up<span class="ctx">cheer; sorry; photo saved</span></span></div>
+<div class="t"><img src="img/crt-new-raincloud.png" alt="raincloud"><b>raincloud</b><span>Rain cloud<span class="ctx">sulking</span></span></div>
+<div class="t"><img src="img/crt-new-facepalm.png" alt="facepalm"><b>facepalm</b><span>Facepalm<span class="ctx">rough stage 3</span></span></div>
+<div class="t"><img src="img/crt-new-shrug.png" alt="shrug"><b>shrug</b><span>Shrug<span class="ctx">snub; over it</span></span></div>
+<div class="t"><img src="img/crt-new-salute.png" alt="salute"><b>salute</b><span>Salute<span class="ctx">photo or hover pose</span></span></div>
+<div class="t"><img src="img/crt-new-hearteyes.png" alt="hearteyes"><b>hearteyes</b><span>Heart eyes<span class="ctx">made up; treat; pose</span></span></div>
 <div class="t"><img src="img/crt-new-boot.png" alt="boot"><b>boot</b><span>Boot-up<span class="ctx">startup &middot; preview only</span></span></div>
 <div class="t"><img src="img/crt-new-shutdown.png" alt="shutdown"><b>shutdown</b><span>Shut down<span class="ctx">shutdown &middot; preview only</span></span></div>
-<div class="t"><img src="img/crt-new-glitch.png" alt="glitch"><b>glitch</b><span>Screen glitch<span class="ctx">error &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-glitch.png" alt="glitch"><b>glitch</b><span>Screen glitch<span class="ctx">rough stage 5</span></span></div>
 <div class="t"><img src="img/crt-new-loadbar.png" alt="loadbar"><b>loadbar</b><span>Loading bar<span class="ctx">progress &middot; preview only</span></span></div>
 <div class="t"><img src="img/crt-new-clockface.png" alt="clockface"><b>clockface</b><span>Clock face<span class="ctx">progress, time &middot; preview only</span></span></div>
 <div class="t"><img src="img/crt-new-charging.png" alt="charging"><b>charging</b><span>Charging<span class="ctx">charging &middot; preview only</span></span></div>
@@ -597,46 +754,50 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 
 <section>
 <h3>CRT Bot's context pools</h3>
-<p class="small">When the brain picks a general move, CRT Bot may play one of its own animations from the matching pool instead, so the same moment looks different each time.</p>
+<p class="small">When the brain picks a general move, CRT Bot may play one of its own animations from the matching pool instead, so the same moment looks different each time. Part 1d also plays several extras directly (last column).</p>
 <table class="sm">
-<thead><tr><th style="width:17%">Pool</th><th style="width:37%">Animations</th><th style="width:30%">When it plays</th><th>Reached today?</th></tr></thead>
+<thead><tr><th style="width:15%">Pool</th><th style="width:30%">Animations</th><th style="width:28%">When the pool plays</th><th>Reached today?</th></tr></thead>
 <tr><td>working</td><td>typing</td><td>Base pose while a code session, outside session or Build itself runs</td><td>Yes</td></tr>
 <tr><td>music</td><td>headphones, robodance</td><td>Back to back while music plays (0.3 s gap, never the same twice in a row)</td><td>Yes</td></tr>
-<tr><td>rareIdle</td><td>reading, coffee, juggle, sit, headphones, tinker, radar, binoculars, pong, weather, laser, rocket, sneeze, robodance</td><td>Instead of a surprise idle (<span class="an">rare1</span>&ndash;<span class="an">rare3</span>) 7 times in 10</td><td>Yes</td></tr>
-<tr><td>cheer</td><td>victory, jump, clap, thumbsup, robodance</td><td>Instead of the brain's own <span class="an">happy</span> or <span class="an">excited</span> pick, half the time</td><td>Yes, through the brain's happy idle move</td></tr>
-<tr><td>sorry</td><td>raincloud, facepalm</td><td>Instead of the brain's own <span class="an">sorry</span> (6 in 10) or <span class="an">worried</span> (3 in 10) pick</td><td>Not yet: reactions play the main move directly</td></tr>
-<tr><td>scan</td><td>radar, laser, binoculars</td><td>Instead of the brain's own <span class="an">surprised</span> pick (15%)</td><td>Only through rareIdle</td></tr>
-<tr><td>progress, time</td><td>loadbar, clockface</td><td>Planned: progress and timer moments</td><td>Not yet</td></tr>
-<tr><td>unsure, ack, love</td><td>shrug; salute, thumbsup; hearteyes</td><td>Planned: "no idea", a command done, petting</td><td>Not yet</td></tr>
-<tr><td>startup, shutdown, error</td><td>boot; shutdown; glitch</td><td>Planned: start, quit, a hiccup</td><td>Not yet</td></tr>
-<tr><td>weather, charging</td><td>weather; charging</td><td>Planned: weather asked, low battery</td><td>Weather only through rareIdle</td></tr>
+<tr><td>rareIdle</td><td>reading, coffee, juggle, sit, headphones, tinker, radar, binoculars, pong, weather, laser, rocket, sneeze, robodance</td><td>Instead of a surprise idle (<span class="an">rare1</span>&ndash;<span class="an">rare3</span>) 7 times in 10</td><td>Yes. Also: sit (window), binoculars (peek), tinker (blocks), laser (fed up)</td></tr>
+<tr><td>cheer</td><td>victory, jump, clap, thumbsup, robodance</td><td>Instead of the brain's own <span class="an">happy</span> or <span class="an">excited</span> pick, half the time</td><td>Yes. Also: victory (toss record, pose), jump (tag, laser, clap), thumbsup (sorry, photo, file drop)</td></tr>
+<tr><td>sorry</td><td>raincloud, facepalm</td><td>Instead of the brain's own <span class="an">sorry</span> or <span class="an">worried</span> pick</td><td>Pool not yet; both play in rough handling (stage 3, sulking)</td></tr>
+<tr><td>scan</td><td>radar, laser, binoculars</td><td>Instead of the brain's own <span class="an">surprised</span> pick (15%)</td><td>Through rareIdle and Part 1d</td></tr>
+<tr><td>unsure, ack, love</td><td>shrug; salute, thumbsup; hearteyes</td><td>Planned: "no idea", a command done, petting</td><td>Pools not yet; all four play in Part 1d (snub, poses, making up)</td></tr>
+<tr><td>error</td><td>glitch</td><td>Planned: a hiccup</td><td>Pool not yet; plays at rough stage 5</td></tr>
+<tr><td>progress, time</td><td>loadbar, clockface</td><td>Planned: progress and timer moments</td><td>Not yet (preview only)</td></tr>
+<tr><td>startup, shutdown, charging</td><td>boot; shutdown; charging</td><td>Planned: start, quit, low battery</td><td>Not yet (preview only)</td></tr>
+<tr><td>weather</td><td>weather</td><td>Planned: weather asked</td><td>Only through rareIdle</td></tr>
 </table>
 
 <h3>What the brain plays on its own</h3>
 <p>The behavior brain is plain code with no AI. It reads real signals four times a second: voice, Omnex events, the time of day, typing and idle time, full screen, music or video, the program in front and how you treat it. Three moods drift with them: energy, boredom and happiness. Its order of priority is voice, then events, then context, then idle life; it never plays around while it answers.</p>
 <table class="sm">
 <thead><tr><th style="width:30%">Situation</th><th>What it plays</th></tr></thead>
-<tr><td>You talk to it</td><td><span class="an">listening</span> while you speak, <span class="an">thinking</span> while Omnex works, <span class="an">talking</span> while it speaks (mouth or CRT waveform follows the real speech level). Key words in its reply add a gesture: point, wave, nod, bounce, a happy or sorry face.</td></tr>
+<tr><td>You talk to it</td><td><span class="an">listening</span> while you speak, <span class="an">thinking</span> while Omnex works, <span class="an">talking</span> while it speaks (the CRT waveform follows the real speech level). Key words in its reply add a gesture: point, wave, nod, bounce, a happy or sorry face.</td></tr>
 <tr><td>Nothing going on</td><td><span class="an">idle</span>. Every 5&ndash;14 s (sooner when lively) it may pick a surprise idle, <span class="an">happy</span> when very happy, a walk, or a morning <span class="an">waving</span>. Cooldowns: 40 s per surprise idle, 60 s for happy, 90 s for wave; never the same move twice in a row.</td></tr>
+<tr><td>Idle play (Part 1d)</td><td>Every 3&ndash;7 min: peek (<span class="an">binoculars</span>) or climb and sit on a window (<span class="an">sit</span>); every 3&ndash;8 min: ball or yarn; every 20 min: a block (<span class="an">tinker</span>); before sleeping: a nap on your window's corner. Never during music or Focus mode.</td></tr>
 <tr><td>You type, code or watch a video</td><td><span class="an">watch</span>; quieter idle life (a third as often while you type or code, a fifth during video); no sounds during video and coding.</td></tr>
-<tr><td>Music plays</td><td>It bobs to a 112 bpm beat. CRT Bot chains <span class="an">headphones</span> and <span class="an">robodance</span> for as long as the music plays. In Party mode it also dances (<span class="an">rare2</span>) every 7 s.</td></tr>
+<tr><td>Music plays</td><td>It bobs to a 112 bpm beat and chains <span class="an">headphones</span> and <span class="an">robodance</span> for as long as the music plays. In Party mode it also dances (<span class="an">rare2</span>) every 7 s.</td></tr>
 <tr><td>A job runs</td><td><span class="an">typing</span>, plus the progress sign.</td></tr>
 <tr><td>A download or job finishes / fails</td><td><span class="an">happy</span> / <span class="an">worried</span> (Behavior &rarr; To Omnex events).</td></tr>
 <tr><td>A voice error</td><td><span class="an">worried</span></td></tr>
 <tr><td>Usage near a limit</td><td><span class="an">worried</span>, then sweating; a cheer (<span class="an">excited</span>) when the limit resets.</td></tr>
 <tr><td>Idle for the "Sleep after" minutes (default 10), quiet hours, or out of energy</td><td><span class="an">yawn</span>, then <span class="an">sleeping</span>. The mouse near it wakes it with <span class="an">wake</span>, and it stays up for 2 minutes.</td></tr>
 <tr><td>Morning (6&ndash;11), first time you are active</td><td>One <span class="an">waving</span> a day.</td></tr>
-<tr><td>Mouse rests on it 0.7 s (petting)</td><td><span class="an">pet</span> hearts, up to 3 times per visit. The move it played just before counts as a like.</td></tr>
-<tr><td>Click (poke)</td><td><span class="an">poke</span>; 4 clicks in 3 s <span class="an">dizzy</span>; 7 clicks <span class="an">annoyed</span>, which counts as a dislike of the last move.</td></tr>
-<tr><td>Drag</td><td><span class="an">drag</span> while held; let go: <span class="an">drop</span>.</td></tr>
-<tr><td>Throw (fling and let go)</td><td><span class="an">thrown</span>, bouncing off the screen edges; <span class="an">drop</span> on landing; after a hard landing <span class="an">dizzy</span> about one time in three.</td></tr>
+<tr><td>Mouse rests on it 0.7 s (petting)</td><td><span class="an">pet</span> hearts, up to 3 times per visit. The move it played just before counts as a like. If it was upset, petting makes up (<span class="an">hearteyes</span>).</td></tr>
+<tr><td>Hover games</td><td>Fast wiggle: <span class="an">excited</span> "Hehe, that tickles!"; hold still 4.5 s: a pose; hover 8 s: <span class="an">sorry</span> "You're staring!".</td></tr>
+<tr><td>Click (poke)</td><td><span class="an">poke</span>; 4 clicks in 3 s <span class="an">dizzy</span> and "Stop poking me!"; 7 clicks <span class="an">annoyed</span>, which counts as a dislike of the last move.</td></tr>
+<tr><td>Drag</td><td><span class="an">drag</span> while held ("Where are we going?"; after 3.5 s "Put me down!"); let go: <span class="an">drop</span>.</td></tr>
+<tr><td>Throw (fling and let go)</td><td><span class="an">thrown</span>, bouncing off the screen edges ("Boing!"); <span class="an">drop</span> on landing, then the patience stage's line and animation (Section 19); dizzy stars after a hard landing.</td></tr>
 <tr><td>Throw to wake</td><td>Grabbing or throwing a sleeping companion wakes it. After it lands: <span class="an">surprised</span>, then <span class="an">wake</span>, then it starts listening (with "Click on it" on) and wake-word listening comes back if sleep had paused it.</td></tr>
+<tr><td>Clap twice, laugh, whistle</td><td><span class="an">jump</span> and comes / <span class="an">excited</span> "Hahaha!" / <span class="an">surprised</span> and runs over (Section 20).</td></tr>
 <tr><td>"stop that", hiding it soon after a move, poke sprees</td><td>Count as dislikes. Pets and "good job" count as likes. Likes and dislikes change how often a move is picked (0.5&times; to 1.6&times;). The Behavior panel shows "What it learned".</td></tr>
 </table>
 </section>
 
 <section>
-<h2 id="see">21. How to see any animation</h2>
+<h2 id="see">24. How to see any animation</h2>
 <h3>A. The live preview on the Companion page</h3>
 <ol class="steps">
 <li>Open <b>Companion</b> in Omnex and stay on the <b>Home</b> tab.</li>
@@ -669,17 +830,24 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <tr><td><span class="an">drag</span> <span class="an">drop</span> <span class="an">thrown</span></td><td>drag it; let go; fling it</td></tr>
 <tr><td><span class="an">typing</span></td><td>start a Code session or Build itself</td></tr>
 <tr><td><span class="an">headphones</span> <span class="an">robodance</span></td><td>play music ("play music and dance")</td></tr>
-<tr><td>other CRT Bot extras</td><td>rare-idle and cheer extras show up on their own over time; the rest only in the preview list</td></tr>
+<tr><td><span class="an">facepalm</span> <span class="an">glitch</span> <span class="an">raincloud</span></td><td>throw it 3 times in a row (stage 3); 5 times (stage 5); then it sulks under the rain cloud</td></tr>
+<tr><td><span class="an">shrug</span> <span class="an">laser</span></td><td>click it while it sulks; set "When fed up" to Throws a pixel</td></tr>
+<tr><td><span class="an">hearteyes</span> <span class="an">thumbsup</span></td><td>"here's a treat" / pet it after rough handling; "sorry"</td></tr>
+<tr><td><span class="an">victory</span> <span class="an">salute</span></td><td>"take a picture of you" (a random pose), or hold the mouse still on it for 4.5 s; a toss record gives victory</td></tr>
+<tr><td><span class="an">jump</span></td><td>"let's play tag", hold the laser key (F8), clap twice</td></tr>
+<tr><td><span class="an">binoculars</span> <span class="an">sit</span> <span class="an">tinker</span></td><td>"peekaboo"; "climb that window"; "build your tower"</td></tr>
+<tr><td>other CRT Bot extras</td><td>rare-idle extras show up on their own over time; boot, shutdown, loadbar, clockface and charging only in the preview list</td></tr>
 </table>
 
 </section>
 
 <section class="flow">
-<h2 id="settings">22. Settings that change commands</h2>
+<h2 id="settings">25. Settings that change commands</h2>
 <p>All on <b>Companion &rarr; Home</b>. Each control saves at once and the desktop companion follows live. Defaults are in bold.</p>
 <table class="sm">
 <thead><tr><th style="width:15%">Panel</th><th style="width:22%">Setting</th><th style="width:27%">Choices</th><th>What it changes for commands</th></tr></thead>
 <tr><td>Commands</td><td>Confirms commands with</td><td><b>A short word + animation</b> / A full sentence / Only an animation / Only a sound</td><td>How confirmations sound (Section 1). Answers are always spoken.</td></tr>
+<tr><td>Commands</td><td>Always listen for my wake word</td><td><b>on</b> / off</td><td>On: only Mic off or "stop listening" pause the wake word; other pauses resume within 10 s. Off: "I'm leaving" and mic errors pause it until you click or press the voice key.</td></tr>
 <tr><td>Commands</td><td>Keep listening after it answers</td><td>0&ndash;30 s, <b>0 = off</b></td><td>Follow-up listening without the wake word. Off: the Voice page's follow-up applies.</td></tr>
 <tr><td>Commands</td><td>After an Omnex update</td><td><b>Ask</b> / Start the tour by itself / Never</td><td>The What's New offer (Section 16).</td></tr>
 <tr><td>Commands</td><td>Mode</td><td>shows the mode; "End &hellip; mode" button</td><td>Same as "stop focus mode" (Section 6).</td></tr>
@@ -694,6 +862,24 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <tr><td>Behavior</td><td>Reacts by itself; to Omnex events; to what I'm doing; to the time of day; to petting and play</td><td><b>all on</b></td><td>Events: download and job reactions. What I'm doing: watch pose and the music loop. Time of day: morning wave, night energy. Petting and play: hearts.</td></tr>
 <tr><td>Behavior</td><td>Liveliness</td><td>calm 0 &harr; 1 lively, <b>0.5</b></td><td>How often it plays idle moves and how fast it moves; "be calmer / more playful" move it by 0.25.</td></tr>
 <tr><td>Behavior</td><td>What it learned</td><td>"Reset what it learned"</td><td>Clears likes and dislikes from "good job", "bad", pets and "stop that".</td></tr>
+<tr><td>Play</td><td>Rough handling: Reacts with</td><td><b>Voice + bubble</b> / Bubble / Sound</td><td>How rough-handling lines come out (Section 19).</td></tr>
+<tr><td>Play</td><td>When fed up</td><td><b>Sulks</b> / Storms off / Throws a pixel</td><td>What it does at stage 5.</td></tr>
+<tr><td>Play</td><td>Toss game</td><td>"Play toss" button; shows best toss and today's throws</td><td>Same as "let's play toss".</td></tr>
+<tr><td>Play</td><td>Play with windows</td><td><b>on</b></td><td>Peeking, climbing, sitting on title bars, napping in a window corner.</td></tr>
+<tr><td>Play</td><td>Push small windows</td><td><b>off</b></td><td>Nudges small windows it sits on; never the one you type in.</td></tr>
+<tr><td>Play</td><td>Several screens (and Which screen)</td><td><b>Wander and follow me</b> / Stay on one screen / Jump to the mouse's screen</td><td>Screen travel; "come to this screen" works in all three.</td></tr>
+<tr><td>Play</td><td>Laser key</td><td>Off / <b>F8</b> / F9 / Scroll Lock / Right Ctrl / Right Alt</td><td>The key you hold for the laser game.</td></tr>
+<tr><td>Play</td><td>Games</td><td>Tag, Hide &amp; seek, Take a photo buttons</td><td>Same as the voice commands.</td></tr>
+<tr><td>Play</td><td>Toys</td><td><b>on</b></td><td>Ball and yarn on its own; the block tower (count shown).</td></tr>
+<tr><td>Play</td><td>Comments</td><td>Off / <b>Rarely</b> / Sometimes / Often</td><td>Set by "stop commenting", "comment less / more".</td></tr>
+<tr><td>Play</td><td>Sound reactions</td><td><b>on</b></td><td>Double clap, laugh, whistle, while wake-word listening has the mic.</td></tr>
+<tr><td>Play</td><td>Hover games</td><td><b>on</b></td><td>Shy, ticklish, hold-still pose.</td></tr>
+<tr><td>Chat tab</td><td>Answers to spoken and desktop requests show in</td><td><b>This chat</b>, <b>bubble and voice</b>, AI Chat, <b>the companion acts it out</b></td><td>Where chat answers appear (Section 21).</td></tr>
+<tr><td>Chat tab</td><td>Coding requests</td><td><b>Start or continue a Code session</b> / Ask which project and tool first</td><td>What @code and coding requests do.</td></tr>
+<tr><td>Chat tab</td><td>Global shortcut (Quick entry's key)</td><td><b>Opens the companion's box</b> / Opens Quick entry</td><td>Ctrl+Alt+Space while the companion is on.</td></tr>
+<tr><td>Chat tab</td><td>Plans wait</td><td>0&ndash;10 s, <b>4 s</b></td><td>How long a multi-step plan waits for Change.</td></tr>
+<tr><td>Chat tab</td><td>Spoken requests and the desktop box use this chat</td><td><b>on</b></td><td>One thread for voice, typing and the desktop box.</td></tr>
+<tr><td>Chat tab</td><td>Private</td><td><b>off</b></td><td>Home AI only; temporary chat; no cloud or Code sessions.</td></tr>
 <tr><td>Status</td><td>Status card</td><td><b>Hide after 20 s (pin to keep)</b> / Until closed</td><td>How long the card stays.</td></tr>
 <tr><td>Status</td><td>First answer</td><td><b>Short, then "Want details?"</b> / Full breakdown</td><td>Status answers (Section 17).</td></tr>
 <tr><td>Status</td><td>Near a limit at</td><td><b>80 / 90 / 98 %</b>, 70 / 85 / 95, 90 / 95 / 99</td><td>Alert thresholds: worried, sweating, the 98% question.</td></tr>
@@ -711,113 +897,112 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 </section>
 
 <section>
-<h2 id="cheat">23. Quick reference: 40 phrases</h2>
-<p class="small">Start with "Hey Omnex" or "Hey CRT Bot", or click it. "CRT Bot," in front is optional ("Hey CRT Bot, come here"). <span class="on">companion on only</span> phrases need the companion on.</p>
+<h2 id="cheat">26. Quick reference: 40 phrases</h2>
+<p class="small">Start with "Hey Omnex" or "Hey CRT Bot", or click it. "CRT Bot," in front is optional ("Hey CRT Bot, come here"). Right-click it for its menu; double-click it, or press Ctrl+Alt+Space, to type. <span class="on">companion on only</span> phrases need the companion on.</p>
 <div class="cheat">
 <h4>Move &amp; place</h4>
 <div><span class="p">come here</span><span class="w">comes to your pointer</span></div>
 <div><span class="p">go to the bottom left corner</span><span class="w">goes there and stays</span></div>
-<div><span class="p">sit on this window</span><span class="w">perches on window edges</span></div>
 <div><span class="p">follow me / stay there / wander</span><span class="w">roaming mode</span></div>
-<div><span class="p">go away / come back</span><span class="w">hide and show</span></div>
 <div><span class="p">take a nap / wake up</span><span class="w">sleep and wake</span></div>
-<div><span class="p">get bigger / get smaller</span><span class="w">size 48&ndash;256 px</span></div>
 <div><span class="p">dance / wave / spin</span><span class="w">one-off moves</span></div>
 <div><span class="p">stop / cut it out</span><span class="w">halt / sorry + dislike</span></div>
+<h4>Play (new)</h4>
+<div><span class="p">let's play tag</span><span class="w">it chases your pointer</span></div>
+<div><span class="p">let's play hide and seek</span><span class="w">hides behind a window</span></div>
+<div><span class="p">let's play toss</span><span class="w">throw it far; records</span></div>
+<div><span class="p">chase the laser</span><span class="w">hold F8</span></div>
+<div><span class="p">take a picture of you</span><span class="w">PNG to Pictures\Omnex</span></div>
+<div><span class="p">play with your ball</span><span class="w">toy; throw it back</span></div>
+<div><span class="p">peekaboo / climb that window</span><span class="w">window play</span></div>
+<div><span class="p">sorry / here's a treat</span><span class="w">make up <span class="on">companion on only</span></span></div>
+<div><span class="p">come to this screen</span><span class="w">pops to your screen</span></div>
+<h4>Chat page (type it; Chat tab or the Home box)</h4>
+<div><span class="p">@claude rewrite this email</span><span class="w">one message to Claude</span></div>
+<div><span class="p">@code run the tests</span><span class="w">a Code session</span></div>
+<div><span class="p">/standup</span><span class="w">a saved prompt</span></div>
+<div><span class="p">remember this</span><span class="w">last answer to memory</span></div>
 <h4>Fun and pet care</h4>
 <div><span class="p">tell me a joke</span><span class="w">a joke</span></div>
-<div><span class="p">tell me a fun fact</span><span class="w">a fact</span></div>
 <div><span class="p">how are you feeling</span><span class="w">its real mood</span></div>
-<div><span class="p">do a trick / high five</span><span class="w">a surprise move / touch it</span></div>
-<div><span class="p">play rock paper scissors</span><span class="w">mini game</span></div>
-<div><span class="p">play guess the number</span><span class="w">1 to 100</span></div>
 <div><span class="p">play catch / play fetch</span><span class="w">ball games</span></div>
 <div><span class="p">good job / bad bot</span><span class="w">like / dislike <span class="on">companion on only</span></span></div>
-<h4>Timers and modes</h4>
+<h4>Timers, modes, memory</h4>
 <div><span class="p">remind me at 5 pm to stretch</span><span class="w">reminder</span></div>
-<div><span class="p">hold a timer for 5 minutes</span><span class="w">countdown sign</span></div>
 <div><span class="p">start a focus timer</span><span class="w">25 / 5 pomodoro</span></div>
-<div><span class="p">tell me when the download finishes</span><span class="w">announces it</span></div>
-<div><span class="p">focus / party / night mode</span><span class="w">a mode</span></div>
-<div><span class="p">stop focus mode</span><span class="w">back to normal</span></div>
+<div><span class="p">focus / party / night mode</span><span class="w">a mode; "stop &hellip; mode"</span></div>
 <div><span class="p">be quiet for an hour</span><span class="w">text-only replies</span></div>
-<h4>Personality and memory</h4>
 <div><span class="p">call me Sam / your name is Pip</span><span class="w">names</span></div>
-<div><span class="p">be calmer / talk less</span><span class="w">personality, answers</span></div>
 <div><span class="p">let's chat &hellip; bye</span><span class="w">no wake word until bye</span></div>
-<div><span class="p">remember that I like green tea</span><span class="w">Omnex memory; "forget that" undoes</span></div>
-<div><span class="p">what do you remember about me</span><span class="w">recall</span></div>
+<div><span class="p">remember that I like green tea</span><span class="w">Omnex memory</span></div>
 <h4>Omnex, info, capture</h4>
 <div><span class="p">how's my PC / what's downloading</span><span class="w">status</span></div>
 <div><span class="p">play music and dance</span><span class="w">music + dance loop</span></div>
-<div><span class="p">what's the weather</span><span class="w">browser search</span></div>
 <div><span class="p">good morning / good night</span><span class="w">routines <span class="on">companion on only</span></span></div>
-<div><span class="p">I'm leaving / I'm back</span><span class="w">guard, then catch-up <span class="on">companion on only</span></span></div>
 <div><span class="p">note this / summarize this page</span><span class="w">Notes / Omnex pages</span></div>
 <div><span class="p">what's new</span><span class="w">guided tour <span class="on">companion on only</span></span></div>
 <h4>AI status and jobs</h4>
 <div><span class="p">how's my usage</span><span class="w">plans + card</span></div>
 <div><span class="p">what's Claude doing</span><span class="w">running work</span></div>
 <div><span class="p">when does my limit reset</span><span class="w">reset times</span></div>
-<div><span class="p">what's running</span><span class="w">jobs list <span class="on">companion on only</span></span></div>
 <div><span class="p">pause my jobs / resume my jobs</span><span class="w">queue control</span></div>
 <div><span class="p">switch to my other Claude account</span><span class="w">asks first</span></div>
 </div>
 </section>
 
 <section class="flow">
-<h2 id="next">24. Coming next (not built)</h2>
-<p>Nothing in this section works yet. Each item comes from the companion specs. Part 1d is being built now.</p>
+<h2 id="next">27. Coming next (not built)</h2>
+<p><b>Nothing in this section works yet.</b> Each item comes from the owner's answers in the specs. The camera features are being built now. The companion chat page is built (Section 21).</p>
 <table class="sm">
 <thead><tr><th style="width:22%">Part</th><th>What is planned</th></tr></thead>
-<tr class="grp"><td colspan="2">Part 1d (being built now)</td></tr>
-<tr><td>Companion chat page (prompt hub)</td><td>Its own chat page that looks like AI Chat, with CRT Bot and its state beside the thread; a "Chat" tab and an "Ask CRT Bot anything&hellip;" box under the live preview. Sends each request to the AI you use (last one used by default; a picker changes it) and acts as a full agent with Omnex tools, asking first only for risky steps. Answers show in the chat, the bubble and voice, the app, or the live preview (settings). Rich answers (formatting, code, previews, images, tables), smart suggestion chips, @claude / @chatgpt / @home / @code / @agent mentions, plan-then-go for multi-step jobs, background jobs with a job list, a per-message line (AI, time, tokens, cost), shared memory, a one-click private / local-only switch, a global shortcut, "compare with Claude" side by side, saved prompts as /commands, attachments (files, images, screenshot, voice, Library). Spoken, typed and double-click requests share one thread, saved in Omnex history.</td></tr>
-<tr><td>Rough-handling reactions</td><td>Lines when thrown (a setting: spoken line + bubble, bubble only, or sound only), 5 patience stages ("Ouch!" &rarr; "That's it, I'm out!"), and a fed-up setting: sulk then forgive, storm off and hide, or throw a pixel back at the cursor. Patience refills in about 15 s. Hard landings ("Oof!"), dragging, bouncing off edges ("Boing!") and poke spam build the same patience. Make up by petting, "sorry" / "my bad", a treat, or waiting. Light memory ("You've thrown me 12 times today!"). Effects: dizzy stars, a bandage, steam or an anger mark.</td></tr>
-<tr><td>Toss game</td><td>"Let's play toss": it likes being thrown, cheers on long throws, counts your best distance and never gets fed up.</td></tr>
-<tr class="grp"><td colspan="2">More interactivity (spec, 2026-12-26)</td></tr>
-<tr><td>Windows</td><td>Peeks from behind window edges; pushes small windows a few pixels (a setting; never while you type in them); climbs window sides and sits on title bars; curls up asleep in a corner of your current window.</td></tr>
-<tr><td>Cursor games</td><td>Chase the cursor (tag), hide and seek, follow the laser (hold a key; the cursor becomes a laser dot).</td></tr>
-<tr><td>Toys</td><td>A ball and yarn it plays with on its own (you can toss them); pixel blocks it stacks on the taskbar over time.</td></tr>
-<tr><td>Radial menu</td><td>Right-click: Talk, Pet, Play, Feed (treat), Hide, Sleep, Settings.</td></tr>
-<tr><td>File drop</td><td>Drop a file on it: it catches it and asks what to do (summarize, explain, convert, teach me this, file it in the Library).</td></tr>
-<tr><td>Monitors</td><td>A setting: wander all screens and follow you, stay on one picked screen, or jump to the screen the mouse is on.</td></tr>
-<tr><td>Comments</td><td>Local-only comments on what you are doing, with a frequency slider (off possible).</td></tr>
-<tr><td>Mic sound reactions</td><td>Local only: clap twice &rarr; it jumps or comes to you; laugh &rarr; it laughs along; whistle &rarr; it looks up and runs to you.</td></tr>
-<tr><td>Photo mode</td><td>"Take a picture of you" or a menu button: it poses and saves a transparent PNG or GIF.</td></tr>
-<tr><td>Hover reactions</td><td>Eyes follow the cursor (already true today); shy when hovered long; ticklish (fast wiggle &rarr; giggles); hover and hold still &rarr; a cute pose.</td></tr>
+<tr class="grp"><td colspan="2">Being built now: camera and webcam (25 answers, <code>docs/superpowers/specs/2026-12-26-camera.md</code>)</td></tr>
+<tr><td>CRT Bot sees you</td><td>It notices you, looks at you and greets you when you sit down (arrive only; no pause or lock when you leave). Playful mirroring: it waves back, tilts its screen when you tilt your head, and smiles back when expression reading is on. No face recognition: only "a person is there".</td></tr>
+<tr><td>Gestures</td><td>Wave (wake, say hi), thumbs up / down (yes / no, like / dislike), open palm = stop (talking or media), point and swipe (skip a song, move through a lesson). A sensitivity slider; the default favors few false triggers.</td></tr>
+<tr><td>Show-and-ask</td><td>"Hey CRT Bot, what is this?", a camera button, holding something up, or "read this". Detail is a setting (short + "Want details?" / full). "Show me how this works" while holding an object offers a narrated lesson (needs Part 2).</td></tr>
+<tr><td>Scanning</td><td>A held-up page to a straightened PDF, page text into Notes, QR codes and barcodes.</td></tr>
+<tr><td>Recording and calls</td><td>Webcam clips (optional screen and mic), snapshots (CRT Bot can photo-bomb), live captions from the local hearing model. Video calls inside Omnex: your other devices over the private Tailscale link, other people (Omnex or a browser link), and a face-to-face "call" with CRT Bot.</td></tr>
+<tr><td>Virtual camera</td><td>Optional: you plus CRT Bot in a corner, usable in Discord, Zoom or OBS.</td></tr>
+<tr><td>Devices, privacy, places</td><td>A webcam picker (resolution, FPS); your phone as a camera through the Omnex phone app. When the camera may be on and where processing happens (local / local + cloud when asked / cloud) are settings per feature: off and local by default, with a clear indicator whenever the camera is on. Expression reading is off by default. GPU priority is a setting (voice first by default). The camera runs only while Omnex runs. A new <b>Camera page</b> plus a Camera section on the Companion page. Recordings go to a folder you pick (default Videos/Omnex) and show in the Library. No wellbeing nudges and no camera effects.</td></tr>
 <tr class="grp"><td colspan="2">Part 2 and Part 3</td></tr>
-<tr><td>Lessons (Part 2)</td><td>"Show me how &hellip; works": narrated, animated lessons in a floating window; shorter / longer / simpler / deeper; pause / next / back / repeat; save, export, quiz me. The page's Lessons tab is a placeholder.</td></tr>
-<tr><td>Screen help (Part 2)</td><td>"What's this?", "help me with this", "point at the &hellip; button", "read this to me", "explain this error", using the Screen vision setting (the setting exists; no command uses it yet).</td></tr>
+<tr><td>Lessons (Part 2)</td><td>"Show me how &hellip; works": narrated, animated lessons in a floating window (diagrams, 3D models, slides, simulations); shorter / longer / simpler / deeper; pause / next / back / repeat; save, export, quiz me. The page's Lessons tab is a placeholder.</td></tr>
+<tr><td>Screen help (Part 2)</td><td>"What's this?", "help me with this", "point at the &hellip; button", "read this to me", "explain this error", using the Screen vision setting (it exists; no command uses it yet).</td></tr>
 <tr><td>Coding (Part 2)</td><td>"Explain this code", "run the tests", "what's failing?", "hand it to Code".</td></tr>
-<tr><td>Knowledge and Improve (Part 3)</td><td>Offline knowledge first (wikis, your files, learned pages) with a source line; a bigger local brain slot; the Knowledge, Skills and Memory tabs. A one-button Improve for the companion and home AI (Local / Cloud / Auto), tested changes only.</td></tr>
+<tr><td>Knowledge and Improve (Part 3)</td><td>Offline knowledge first (wikis, your files, learned pages) with a source line; a bigger local brain for lessons and hard questions; the Knowledge, Skills and Memory tabs. A one-button <b>Improve</b> for the companion and home AI with Local / Cloud / Auto (Auto uses spare cloud usage, else local); every change is tested before it is kept.</td></tr>
+<tr class="grp"><td colspan="2">The Omnex redesign</td></tr>
+<tr><td>Full redesign</td><td>Five concepts are being drawn (<code>docs/Omnex_Redesign_5_Concepts.pdf</code>): every page redone, one menu, several themes. The owner picks one before it is built.</td></tr>
 <tr class="grp"><td colspan="2">Smaller gaps</td></tr>
 <tr><td>Spec items with no companion phrase</td><td>"talk faster / slower", "what song is this", "check for updates". Omnex's own commands cover them ("speak faster", "what's playing", "check for updates").</td></tr>
-<tr><td>CRT Bot pools not reached</td><td>sorry, unsure, ack, love, startup, shutdown, error, progress, time and charging (Section 20). Their 11 animations show only in the preview list today.</td></tr>
+<tr><td>Photo GIFs; a document Library</td><td>Photo mode saves PNG only. "File in Library" files offline wikis only; other files go to AI Chat.</td></tr>
+<tr><td>CRT Bot pools not reached</td><td>progress, time, startup, shutdown and charging: loadbar, clockface, boot, shutdown and charging show only in the preview list.</td></tr>
 </table>
 </section>
 
 <section class="flow">
-<h2 id="found">25. Found while reading the code</h2>
-<p>These came up while checking each command against the code. None was tested on the desktop.</p>
+<h2 id="found">28. Found while reading the code</h2>
+<p>These came up while checking each command against the code (re-checked at 8606e07; the code for each is unchanged). None was tested on the desktop.</p>
 <table class="sm">
 <thead><tr><th style="width:26%">Item</th><th style="width:44%">What the code does</th><th>Where</th></tr></thead>
 <tr><td>"I hate this song" saves 5 stars</td><td>The like and hate phrases carry no star count, so the rating falls back to 5 and it says "Saved: you like &hellip;".</td><td><code>companionCommands1b.ts</code> (rate) &rarr; <code>ops1bMore.ts</code> rate()</td></tr>
 <tr><td>Good morning's yawn rarely shows</td><td>It sends a wave and a yawn at once; the wave has the higher priority, so the yawn is refused.</td><td><code>ops1bMore.ts</code> morning; <code>state.ts</code> priorities</td></tr>
 <tr><td>"Watch this" and "I'm leaving" watch pose</td><td>They set the base pose to watch, but the brain sets the base again every 250 ms, so watch likely lasts a moment.</td><td><code>extras.ts</code> watch, guard; <code>runtime.ts</code> think()</td></tr>
 <tr><td>"Sit on this window" target</td><td>It uses the first edge in the system's window list, not the window under the pointer.</td><td><code>runtime.ts</code> onTell("perch")</td></tr>
-<tr><td>Reaction pools</td><td>Event reactions (pet, done, failed, "stop that") play the main move directly; only the brain's own idle picks pass through the pool swap.</td><td><code>runtime.ts</code> react(); <code>pools.ts</code></td></tr>
+<tr><td>Reaction pools</td><td>Event reactions (pet, done, failed, "stop that") still play the main move directly; only the brain's own idle picks pass through the pool swap. Part 1d plays several extras directly instead.</td><td><code>runtime.ts</code> react(); <code>pools.ts</code></td></tr>
 <tr><td>"Remind me at &hellip;" with a name first</td><td>These two phrases skip the name slot that every other phrase has.</td><td><code>companionCommands1b.ts</code> ("!" phrases)</td></tr>
 <tr><td>Animation count</td><td>The "Every animation&hellip;" list holds 56 entries (26 main + 30 extras), not 58. The <code>crt/</code> folder has 28 GIF files because 3 are 24 fps copies.</td><td><code>state.ts</code> ALL_STATES, ANIM_STATES</td></tr>
 </table>
 </section>
 
 <section class="flow">
-<h2 id="sources">26. Sources in the code</h2>
+<h2 id="sources">29. Sources in the code</h2>
 <p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> (December 26, 2026). No outside sources were used.</p>
 <table class="sm">
 <thead><tr><th style="width:38%">File</th><th>What it holds</th></tr></thead>
 <tr><td><code>src/lib/voice/companionCommands.ts</code></td><td>Part 1 move phrases; installCompanion</td></tr>
 <tr><td><code>src/lib/voice/companionCommands1b.ts</code></td><td>Part 1b phrases, synonyms, first rules (games, tour, chat, name), teach rule</td></tr>
+<tr><td><code>src/lib/voice/companionCommands1d.ts</code>, <code>src/lib/companion/plan1d.ts</code>, <code>ops1d.ts</code>, <code>bridge1d.ts</code></td><td>Part 1d phrases and what they do</td></tr>
+<tr><td><code>src/lib/companion/rough.ts</code>, <code>interact.ts</code>, <code>deskPlay.ts</code>, <code>screens.ts</code>, <code>comments.ts</code>, <code>micDetect.ts</code>, <code>listen.ts</code></td><td>Rough handling, toss game, menu, file drop, photo, hover, window play, tag, screens, comments, sound reactions, always listen</td></tr>
+<tr><td><code>src/companion/play.ts</code>, <code>desk.ts</code>, <code>toys.ts</code>, <code>PlayLayer.tsx</code>, <code>src/components/companion/PlayPanel.tsx</code>, <code>src-tauri/src/companion/play.rs</code></td><td>The window side of Part 1d and the Play panel</td></tr>
+<tr><td><code>src/pages/CompanionChatPage.tsx</code>, <code>src/components/companion/chat/*</code>, <code>src/lib/companion/chat/*</code>; <code>docs/superpowers/plans/2026-12-26-companion-part1d-chat.md</code></td><td>The companion chat page: routing, /commands, plans, jobs, compare, settings</td></tr>
 <tr><td><code>src/lib/voice/companionCommands1c.ts</code></td><td>Part 1c status, job and account phrases; yes/no and 98% answers</td></tr>
 <tr><td><code>src/lib/companion/voiceOps.ts</code>, <code>voicePlan.ts</code>, <code>cmdKit.ts</code></td><td>Running Part 1 commands; confirm style; stop and sleep words</td></tr>
 <tr><td><code>src/lib/companion/plan1b.ts</code>, <code>ops1b.ts</code>, <code>ops1bMore.ts</code>, <code>fun.ts</code>, <code>modes.ts</code>, <code>ctimers.ts</code></td><td>Part 1b commands, games, modes and timers</td></tr>
@@ -828,7 +1013,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <tr><td><code>src/companion/runtime.ts</code>, <code>extras.ts</code>, <code>decide.ts</code>, <code>StatusCard.tsx</code>, <code>CompanionWindow.tsx</code></td><td>The desktop window: orders, mouse, physics, card, signs, ball games</td></tr>
 <tr><td><code>src/pages/CompanionPage.tsx</code>, <code>src/components/companion/*</code></td><td>The Companion page, live preview, settings panels</td></tr>
 <tr><td><code>src/lib/companion/settings.ts</code></td><td>Every companion setting and its default</td></tr>
-<tr><td><code>docs/superpowers/specs/2026-12-25-companion-design.md</code>, <code>2026-12-26-companion-voice-commands.md</code></td><td>Intent and the parts not built yet</td></tr>
+<tr><td><code>docs/superpowers/specs/2026-12-25-companion-design.md</code>, <code>2026-12-26-companion-voice-commands.md</code>, <code>2026-12-26-camera.md</code>; <code>docs/superpowers/plans/2026-12-26-companion-part1d-play.md</code></td><td>Intent and the parts not built yet</td></tr>
 <tr><td><code>docs/companion-gifs/crt/</code>, <code>crt-new/</code></td><td>The GIFs the still frames come from</td></tr>
 </table>
 </section>
