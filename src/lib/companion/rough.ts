@@ -18,7 +18,6 @@ export type RoughFx = "stars" | "bandage" | "steam";
 // a change applies at once. The exported constants are the built-in defaults (the tests pin them).
 const STAGE_KEYS = ["rough.line.stage1", "rough.line.stage2", "rough.line.stage3", "rough.line.stage4", "rough.line.stage5"] as const;
 const KIND_KEYS = { land: "rough.line.land", drag: "rough.line.drag", dragLong: "rough.line.dragLong", edge: "rough.line.edge", poke: "rough.line.poke" } as const;
-const FED_KEYS = { sulk: "rough.line.sulk", storm: "rough.line.storm", pixel: "rough.line.pixel" } as const;
 const MAKEUP_KEYS = { pet: "rough.line.makeUpPet", sorry: "rough.line.makeUpSorry", treat: "rough.line.makeUpTreat", wait: "rough.line.makeUpWait" } as const;
 const FED_SECS = { sulk: "rough.sulkSecs", storm: "rough.stormSecs", pixel: "rough.pixelSecs" } as const;
 const first = (k: TuneKey) => (tuneDefault(k) as readonly string[])[0];
@@ -32,12 +31,9 @@ export const STAGE_ANIMS: StateId[] = ["surprised", "worried", "facepalm", "dizz
 /** "Where are we going?" at most this often. */
 export const DRAG_LINE_MS = tuneDefault("rough.dragLineMs");
 export const KIND_LINES: Record<Exclude<RoughKind, "throw">, string> = pick(KIND_KEYS);
-export const FED_LINES: Record<FedUpPick, string> = pick(FED_KEYS);
 /** What it does while fed up. */
 export const FED_ANIMS: Record<FedUpPick, StateId> = { sulk: "raincloud", storm: "annoyed", pixel: "laser" };
 export const MAKEUP_LINES: Record<MakeUp, string> = pick(MAKEUP_KEYS);
-/** The line he says when he gets fed up this way (the owner's, else the built-in one). */
-export const fedLine = (mode: FedUpPick) => tuneLine(FED_KEYS[mode]);
 
 /** Patience refills this long after the last rough handling. */
 export const CALM_MS = tuneDefault("rough.calmMs");

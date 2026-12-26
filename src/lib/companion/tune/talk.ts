@@ -44,9 +44,6 @@ export const DEFS = [
   rough.lines("rough.line.poke", "Poke spam line", "What he says when you keep poking him.", ["Stop poking me!"]),
 
   // Fed-up modes
-  rough.lines("rough.line.sulk", "Sulk line", "What he says when he starts to sulk.", ["Hmph. I'm not talking to you."]),
-  rough.lines("rough.line.storm", "Storm off line", "What he says when he storms off.", ["I'm out of here!"]),
-  rough.lines("rough.line.pixel", "Pixel throw-back line", "What he says when he throws a pixel back at the cursor.", ["Take that!"]),
 
   // Making up
   rough.lines("rough.line.makeUpPet", "Made up by petting", "What he says when you pet him after being rough.", ["Aww… okay. Friends again."]),

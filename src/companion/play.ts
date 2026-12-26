@@ -11,7 +11,6 @@ import { anger, bandage, stars, steam } from "../lib/companion/fx";
 import { dayKey, decodeDay, encodeDay, Patience, type MakeUp, type Reaction, type RoughKind } from "../lib/companion/rough";
 import { companionKey } from "../lib/companion/settings";
 import { playSound, type SoundKind } from "../lib/companion/sounds";
-import { POKES_DIZZY } from "../lib/companion/state";
 import type { Layer, StateId } from "../lib/companion/types";
 import type { CompanionRuntime } from "./runtime";
 import { tune } from "../lib/companion/tune";
@@ -142,7 +141,7 @@ export class Play {
   }
 
   poked(count: number) {
-    if (count >= POKES_DIZZY) this.hit("poke");
+    if (count >= tune("anim.pokesDizzy")) this.hit("poke");
   }
 
   /** Petted (the mouse rests on it): making up if it was upset. */

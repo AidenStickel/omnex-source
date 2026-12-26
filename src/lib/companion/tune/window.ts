@@ -13,7 +13,6 @@ const cam = tuneDefs("Camera reactions");
 
 export const DEFS = [
   // ---- Movement ----
-  mv.num("win.roamSpeed", "Walking speed", "Multiplies how fast he walks around on his own. Raise it for a speedier companion.", 1, 0.1, 4, 0.05, "×"),
   mv.num("win.dragStartPx", "Drag starts after", "How far you must move the mouse while holding him before it counts as a drag. Raise it if clicks turn into drags.", 5, 1, 40, 1, "px"),
   mv.odds("win.dizzyOdds", "Dizzy after a hard landing", "The chance he gets dizzy after a hard throw or drop lands. Raise it for more dizzy spells.", 0.35),
   mv.ms("win.dizzyDelayMs", "Dizzy starts after", "How long after landing the dizzy spell starts.", 800, 0, 5000, 50),

@@ -11,7 +11,7 @@ import { appKind } from "../lib/companion/appKinds";
 import { Brain, cueAction, parseLikes, type Signals, type VoiceMode } from "../lib/companion/brain";
 import { CompanionEngine } from "../lib/companion/engine";
 import { CMD_EVENT, CUES_EVENT, TELL_EVENT, VISIBLE_EVENT, VOICE_EVENT, type VoicePayload } from "../lib/companion/events";
-import { step, throwVelocity, THROW_SPEED, type Body } from "../lib/companion/physics";
+import { step, throwSpeed, throwVelocity, type Body } from "../lib/companion/physics";
 import { ANCHOR, STAGE } from "../lib/companion/pixels";
 import { newRoam, roamStep, type Area, type Edge } from "../lib/companion/roam";
 import { COMPANION_SETTINGS_EVENT, companionKey, decodeCompanion, parsePos, scaleFor, type CompanionSettings } from "../lib/companion/settings";
@@ -468,7 +468,7 @@ export class CompanionRuntime {
     const sm = this.engine.sm;
     const settles = !this.engine.char.floats || this.s.roam === "edges";
     this.flightHit = 0;
-    if (Math.hypot(v.vx, v.vy) > THROW_SPEED) {
+    if (Math.hypot(v.vx, v.vy) > throwSpeed()) {
       sm.release(now, "thrown");
       this.brain.event("thrown", Date.now());
       this.play.thrown(this.roam.x);
@@ -555,7 +555,7 @@ export class CompanionRuntime {
       const vm = this.voiceMode(now);
       const busy = vm === "listening" || vm === "talking" || vm === "thinking";
       const moving = roamStep(this.roam, {
-        mode: this.s.roam, floats: this.engine.char.floats, speed: this.engine.char.speed * (d.sc / 4) * (0.7 + this.s.liveliness * 0.6) * tw("roamSpeed"), area: this.area, edges: this.edges,
+        mode: this.s.roam, floats: this.engine.char.floats, speed: this.engine.char.speed * (d.sc / 4) * (0.7 + this.s.liveliness * 0.6), area: this.area, edges: this.edges,
         cursor: this.cursor ? { x: this.cursor.cx, y: this.cursor.cy } : null, wantMove: this.wantMove, dt, rng: Math.random, halfW, height,
         hold: (busy && !this.extras.moving()) || sm.asleep || ["drop", "poke", "dizzy", "annoyed", "pet"].includes(sm.cur),
       });

@@ -56,6 +56,7 @@ async function applySettings() {
 export function startBridge(ctl: Ctl): () => void {
   if (running) return running;
   ctlRef = ctl;
+  void import("./tuneLive").then((m) => m.startTuneLive()).catch(() => {}); // Tune everything, live in this window
   let last = "";
   let lastHeard = "";
   let helpShown = false;
