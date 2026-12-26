@@ -55,6 +55,6 @@ export function LiveTag(props: { on: boolean; users?: string[] }) {
   );
 }
 
-export const USER_LABEL: Record<string, string> = { page: "Camera page", vision: "presence and gestures", "show-and-ask": "show-and-ask", scan: "scanning", record: "recording", call: "call" };
+export const USER_LABEL: Record<string, string> = { page: "Camera page", vision: "tracking (presence, gestures, expressions, games)", "show-and-ask": "show-and-ask", scan: "scanning", record: "recording", call: "call" };
 
 export const errText = (e: unknown) => (typeof e === "string" ? e : e instanceof Error ? e.message : String(e));

@@ -1,0 +1,61 @@
+// Companion window, camera Parts 2 and 3: plays the expression and game animations the main window sends (by
+// name, with a fallback until the new animations land), shows the small Neon game card, and turns calmer when a
+// long mood says "just adapt". He never rotates or leans sideways for any of it (owner).
+import { emit } from "@tauri-apps/api/event";
+import { CMD_EVENT } from "../lib/companion/events";
+import { playOr, unpackAnim } from "../lib/companion/playOr";
+import type { GameCardData } from "../lib/camera/games/card";
+import type { CompanionRuntime } from "./runtime";
+
+export class CamGame {
+  card: GameCardData | null = null;
+  private rt: CompanionRuntime;
+  private hideTimer = 0;
+
+  constructor(rt: CompanionRuntime) {
+    this.rt = rt;
+  }
+
+  private changed() {
+    this.rt.onView(this.rt.view);
+  }
+
+  /** Runs an order; false when it isn't one of these. */
+  tell(op: string, arg: string): boolean {
+    switch (op) {
+      case "anim": {
+        const [id, fb] = unpackAnim(arg);
+        if (id) playOr(this.rt.engine, id, fb);
+        return true;
+      }
+      case "gamecard": {
+        window.clearTimeout(this.hideTimer);
+        try {
+          this.card = arg ? (JSON.parse(arg) as GameCardData) : null;
+        } catch {
+          this.card = null;
+        }
+        // A card nobody updates for a minute goes away (the game ended without saying so).
+        if (this.card) this.hideTimer = window.setTimeout(() => ((this.card = null), this.changed()), 60000);
+        this.changed();
+        return true;
+      }
+      case "cammood":
+        if (arg === "calm") {
+          const m = this.rt.brain.moods;
+          m.energy = Math.min(m.energy, 0.35);
+          m.boredom = Math.min(m.boredom, 0.2);
+        }
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /** The card's Stop button. */
+  stop() {
+    this.card = null;
+    this.changed();
+    void emit(CMD_EVENT, { op: "camgame", text: "stop" }).catch(() => {});
+  }
+}

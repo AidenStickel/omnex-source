@@ -10,6 +10,7 @@ import { StatusCard } from "./StatusCard";
 import { PlayLayer } from "./PlayLayer";
 import { CameraDot } from "./CameraDot";
 import { LyricsBox, lyricsH, lyricsShown } from "./LyricsBox";
+import { GameCard } from "./GameCard";
 import "./companionWindow.css";
 
 /** Part 1d: the companion chat in Omnex (the Companion page's Chat tab). */
@@ -77,10 +78,13 @@ export function CompanionWindow() {
   const ch = rt.current?.engine.char;
   const neon = NEON[ch?.id ?? ""] ?? "#b9a7ff";
   const spriteTop = dims.stage * (1 - 30 / 48);
+  // The lyrics box sits above his antennas and the music notes that float over his head (owner, 2026-12-26:
+  // "companion still covers a lot of the text").
+  const LYRICS_CLEAR = 43;
   // Lyrics and captions: voice first hides them while the bubble shows; captions first stacks the bubble on top.
   const ly = rt.current?.lyrics.view;
   const lyOn = lyricsShown(ly) && (!b || rt.current?.s.lyricsShare === "captions");
-  const above = lyOn && b ? lyricsH(rt.current?.s.lyricsSize) : 0;
+  const above = lyOn && b ? lyricsH(rt.current?.s.lyricsSize) + dims.stage * ((LYRICS_CLEAR - 30) / 48) : 0;
   return (
     <div className={`cw-root cw-mode-${xv.mode || "none"}${rt.current?.toys.view.dropHover ? " cw-drophover" : ""}`} style={{ width: dims.w, height: dims.h, ["--neon" as string]: neon }}>
       {view.typing && (
@@ -108,7 +112,7 @@ export function CompanionWindow() {
           )}
         </div>
       )}
-      {lyOn && ly && <LyricsBox v={ly} bottom={dims.stage - spriteTop + 6} size={rt.current?.s.lyricsSize} />}
+      {lyOn && ly && <LyricsBox v={ly} bottom={dims.stage * (LYRICS_CLEAR / 48) + 6} size={rt.current?.s.lyricsSize} />}
       {view.why && <div className="cw-why">{view.why}</div>}
       {xv.sign && (
         <div className="cw-sign" style={{ bottom: dims.stage * 0.72 }} role="timer" aria-label={`${xv.sign.label} ${xv.sign.text}`}>
@@ -131,6 +135,15 @@ export function CompanionWindow() {
           onAction={(a) => rt.current?.extras.cardAction(a)}
           onPin={() => rt.current?.extras.pinCard()}
           onClose={() => rt.current?.extras.hideCard()}
+        />
+      )}
+      {!xv.card && rt.current?.cam.card && (
+        <GameCard
+          card={rt.current.cam.card}
+          innerRef={(el) => {
+            cardEl.current = el;
+          }}
+          onStop={() => rt.current?.cam.stop()}
         />
       )}
       {xv.ball && (

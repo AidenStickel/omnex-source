@@ -1,5 +1,5 @@
-// A face-to-face "call" with CRT Bot: the whole window. It sees you (looks at you, mirrors a wave, a head tilt,
-// a smile, a thumbs up) and you talk to it with voice control. "Studio view" shows you with CRT Bot in the
+// A face-to-face "call" with CRT Bot: the whole window. It sees you (looks at you, mirrors a wave, a smile and every
+// expression reaction, a thumbs up; it never leans sideways) and you talk to it with voice control. "Studio view" shows you with CRT Bot in the
 // corner and nothing else, for OBS: add a Window Capture of Omnex and start OBS's Virtual Camera to use it in
 // Discord, Zoom or Meet (Omnex installs no camera driver of its own).
 import { useEffect, useRef, useState } from "react";
@@ -30,11 +30,12 @@ export function CallView(props: { s: CameraSettings; onEnd: () => void }) {
   useEffect(() => {
     const bot = new BotSprite(8);
     bot.play("waving");
+    // Part 2: the same expression reactions as on the desktop (smile back, gasp, comfort…).
+    const unReact = bot.follow();
     let alive = true;
     let raf = 0;
     let lastG = 0;
     let unLive: (() => void) | null = null;
-    let smileSeen = 0;
     const ctl = voiceController();
     const unVoice = ctl.subscribe((ui) => setLine(ui.reply || ui.partial || ui.heard || ""));
     const draw = () => {
@@ -76,14 +77,9 @@ export function CallView(props: { s: CameraSettings; onEnd: () => void }) {
             const p = lookAt(m);
             bot.look(p.x, p.y);
           }
-          bot.tilt = 0; // never leans sideways (owner, 2026-12-26)
           const r = props.s.mirror ? botReaction(l, lastG) : null;
           if (l.gesture) lastG = l.gesture.at;
-          if (r) bot.play(r as Parameters<BotSprite["play"]>[0]);
-          if (props.s.mirror && props.s.expressions && (l.smile ?? 0) > 0.55 && Date.now() - smileSeen > 4000) {
-            smileSeen = Date.now();
-            bot.play("happy");
-          }
+          if (r) bot.playOr(r, "happy");
         });
         await loop.want("call", true);
       } catch (e) {
@@ -97,6 +93,7 @@ export function CallView(props: { s: CameraSettings; onEnd: () => void }) {
       alive = false;
       cancelAnimationFrame(raf);
       unVoice();
+      unReact();
       unLive?.();
       window.removeEventListener("keydown", key);
       void import("../../lib/camera/loop").then((m) => m.want("call", false));

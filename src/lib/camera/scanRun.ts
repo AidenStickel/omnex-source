@@ -63,9 +63,9 @@ export async function savePdf(page: HTMLCanvasElement): Promise<string> {
 export const savePicture = async (page: HTMLCanvasElement) => saveBytes(fileName("photo", new Date()), await canvasBytes(page));
 
 /** Reads the page's text with the local vision model and saves it as a new note. Returns the text. */
-export async function toNotes(page: HTMLCanvasElement): Promise<{ text: string; error?: string }> {
-  const r = await (await import("./showAsk")).askCamera("read", { picture: jpegBase64(page, 0.92) });
-  if (r.error) return { text: "", error: r.error };
+export async function toNotes(page: HTMLCanvasElement, askCloud = false): Promise<{ text: string; error?: string; cloudOffer?: boolean }> {
+  const r = await (await import("./showAsk")).askCamera("read", { picture: jpegBase64(page, 0.92), feature: "scan", askCloud });
+  if (r.error) return { text: "", error: r.error, cloudOffer: r.cloudOffer };
   const d = new Date();
   const title = `Scan ${d.toLocaleDateString()} ${d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
   await invoke("note_save", { note: { id: null, title, body: r.answer, items: [], pinned: false } });
@@ -77,7 +77,7 @@ export interface Code {
   text: string;
 }
 
-/** QR codes and barcodes in the picture. */
+/** Every QR code and barcode in the picture (gap 5: not just the first one). */
 export async function readCodes(c: HTMLCanvasElement): Promise<Code[]> {
   const BD = (globalThis as unknown as { BarcodeDetector?: new () => { detect: (s: CanvasImageSource) => Promise<{ format: string; rawValue: string }[]> } }).BarcodeDetector;
   if (BD) {
@@ -98,12 +98,21 @@ export async function readCodes(c: HTMLCanvasElement): Promise<Code[]> {
   hints.set(z.DecodeHintType.TRY_HARDER, true);
   const reader = new z.MultiFormatReader();
   reader.setHints(hints);
-  try {
-    const r = reader.decode(new z.BinaryBitmap(new z.HybridBinarizer(new z.RGBLuminanceSource(lum, width, height))));
-    return [{ format: z.BarcodeFormat[r.getBarcodeFormat()] ?? "code", text: r.getText() }];
-  } catch {
-    return [];
-  }
+  const { decodeAll } = await import("./multiCode");
+  // Each region is cut out of the picture and decoded on its own; the reader then looks again around each code.
+  const found = decodeAll(width, height, (r) => {
+    const sub = new Uint8ClampedArray(r.w * r.h);
+    for (let y = 0; y < r.h; y++) sub.set(lum.subarray((r.y + y) * width + r.x, (r.y + y) * width + r.x + r.w), y * r.w);
+    try {
+      const res = reader.decode(new z.BinaryBitmap(new z.HybridBinarizer(new z.RGBLuminanceSource(sub, r.w, r.h))), hints);
+      return { format: z.BarcodeFormat[res.getBarcodeFormat()] ?? "code", text: res.getText(), points: (res.getResultPoints() ?? []).map((p) => ({ x: p.getX(), y: p.getY() })) };
+    } catch {
+      return null;
+    } finally {
+      reader.reset();
+    }
+  });
+  return found.map((f) => ({ format: f.format, text: f.text }));
 }
 
 /** A link from a QR code may open in the browser; anything else is just text. */

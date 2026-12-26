@@ -8,6 +8,8 @@ import { draw } from "../../lib/companion/render";
 import { ALL_STATES, ANIM_STATES, REACTIONS } from "../../lib/companion/state";
 import { scaleFor, type CompanionSettings } from "../../lib/companion/settings";
 import type { CharacterId, StateId } from "../../lib/companion/types";
+import { playOr } from "../../lib/companion/playOr";
+import { onReact } from "../../lib/camera/camEvents";
 
 export const CHIPS: { id: string; label: string; state: StateId | null }[] = [
   { id: "auto", label: "Auto", state: null },
@@ -81,7 +83,9 @@ export function StagePreview(props: { s: CompanionSettings; chip: string; onChip
       if (e.frame(now) && canvas.current) draw(canvas.current, e.buf, scaleFor(s.size));
     };
     loop();
-    return () => cancelAnimationFrame(raf);
+    // Camera Part 2: the stage shows the same expression reactions as the desktop companion (in Auto).
+    const unReact = onReact((r) => chipRef.current === "auto" && playOr(e, r.anim, r.fallback));
+    return () => (cancelAnimationFrame(raf), unReact());
   }, [s.character, s.fps, s.size]);
 
   useEffect(() => {

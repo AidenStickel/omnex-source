@@ -2,7 +2,7 @@
 // "Right now" side by side (2fr / 1fr, same height), then the settings as even cards, four per row on wide screens,
 // each three or four rows tall; "All settings" opens the card's full panel (the earlier panels, unchanged).
 // Adding a card: one entry in CARDS (related cards sit next to each other); the CSS keeps the last row filled.
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CHARACTERS, CHARACTER_IDS } from "../../../lib/companion/characters";
 import type { CompanionSettings } from "../../../lib/companion/settings";
 import { NAVIGATE } from "../../../lib/api";
@@ -14,6 +14,9 @@ import { PlayPanel } from "../PlayPanel";
 import { CharTile, StagePreview } from "../StagePreview";
 import { StatusPanel } from "../StatusPanel";
 import { LyricsPanel } from "../LyricsPanel";
+import { GamesPanel } from "../GamesPanel";
+import { GamesShort } from "./P2Games";
+import { GAMES_PANEL } from "../../../lib/camera/events";
 import { TALK_STEPS } from "../../../lib/companion/talk";
 import { Drawer, P2Card, RightNow, Sel } from "./P2Parts";
 import "../../../companionP2.css";
@@ -86,7 +89,7 @@ function Seeing(props: { s: CompanionSettings; set: SetFn }) {
   );
 }
 
-export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void): Card[] {
+export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, openCard: (k: string) => void = () => {}): Card[] {
   const ch = CHARACTERS[s.character];
   const picks = CHARACTER_IDS.map((id) => <CharTile key={id} id={id} name={CHARACTERS[id].name} on={s.character === id} onPick={() => set("character", id)} />);
   return [
@@ -102,6 +105,7 @@ export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void):
     { key: "animation", title: "Animation", icon: "▶", short: <Animation s={s} set={set} />, full: <Animation s={s} set={set} all /> },
     { key: "answers", title: "Answers and names", icon: "✎", short: <><Row label="Answers"><Sel label="Answer length" value={s.replyLen} onChange={(v) => set("replyLen", v)} options={[["short", "Short"], ["normal", "Normal"], ["long", "Long"]]} /></Row><Row label="Its name"><input className="input cp-in p2-sel" value={s.name} onChange={(e) => set("name", e.target.value.slice(0, 24))} aria-label="Its name" placeholder={ch.name} /></Row><Row label="It calls you"><input className="input cp-in p2-sel" value={s.userName} onChange={(e) => set("userName", e.target.value.slice(0, 30))} aria-label="It calls you" placeholder="Your name" /></Row></>, full: <Commands s={s} set={set} /> },
     { key: "updates", title: "Modes and updates", icon: "⟳", short: <><Row label="Confirms with"><Sel label="Confirms commands with" value={s.confirm} onChange={(v) => set("confirm", v)} options={[["short", "Word + animation"], ["sentence", "Full sentence"], ["animation", "Animation only"], ["sound", "Sound only"]]} /></Row><Row label="After an update"><Sel label="After an Omnex update" value={s.whatsNew} onChange={(v) => set("whatsNew", v)} options={[["ask", "Ask first"], ["auto", "Start the tour"], ["never", "Never"]]} /></Row><Row label="Mode" sub={s.mode ? `${s.mode} mode` : "Say “focus mode”…"}>{s.mode ? <button className="btn btn-sm" onClick={() => set("mode", "")}>End</button> : <span />}</Row></>, full: <Commands s={s} set={set} /> },
+    { key: "games", title: "Games", icon: "🎮", short: <GamesShort onMore={() => openCard("games")} />, full: <GamesPanel /> },
     { key: "lyrics", title: "Lyrics and captions", icon: "♪", short: <><Row label="When"><Sel label="Lyrics and captions" value={s.lyricsWhen} onChange={(v) => set("lyricsWhen", v)} options={[["off", "Off"], ["ask", "When I ask"], ["music", "Auto for music"], ["all", "Auto, music + videos"]]} /></Row><Row label="Display"><Sel label="Display" value={s.lyricsStyle} onChange={(v) => set("lyricsStyle", v)} options={[["karaoke", "Karaoke line"], ["scroll", "Scrolling captions"]]} /></Row><Row label="Text size" sub={`${s.lyricsSize}%`}><input type="range" className="p2-range" min={100} max={250} step={10} value={s.lyricsSize} onChange={(e) => set("lyricsSize", Number(e.target.value))} aria-label="Lyrics box size" /></Row><Row label="Sing along"><Toggle on={s.lyricsSing} onChange={(v) => set("lyricsSing", v)} label="Sing along" /></Row></>, full: <LyricsPanel s={s} set={set} /> },
   ];
 }
@@ -110,7 +114,13 @@ export function HomeP2(props: { s: CompanionSettings; set: SetFn; chip: string; 
   const { s, set } = props;
   const [open, setOpen] = useState<string | null>(null);
   const close = useCallback(() => setOpen(null), []);
-  const list = cards(s, set, props.showStatus);
+  const list = cards(s, set, props.showStatus, setOpen);
+  // "Show my game scores" and the right-click Games ring open the Games card.
+  useEffect(() => {
+    const show = () => setOpen("games");
+    window.addEventListener(GAMES_PANEL, show);
+    return () => window.removeEventListener(GAMES_PANEL, show);
+  }, []);
   const card = list.find((c) => c.key === open);
   const name = s.name || CHARACTERS[s.character].name;
   return (

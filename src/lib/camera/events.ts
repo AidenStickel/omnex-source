@@ -8,6 +8,8 @@ export const CAMERA_SEE_EVENT = "omnex://camera-see";
 export const CAMERA_TAB = "omnex:camera-tab";
 /** Window event: start or stop a recording from a voice command (detail: "start" | "stop"). */
 export const CAMERA_RECORD = "omnex:camera-record";
+/** Window event: show the Companion page's Games panel (scores, trophies, the daily challenge). */
+export const GAMES_PANEL = "omnex:games-panel";
 
 export interface CameraState {
   on: boolean;

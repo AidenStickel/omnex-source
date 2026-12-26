@@ -14,7 +14,7 @@ test("defaults: nothing watches in the background, everything is local, the owne
   assert.equal(s.when.gestures, "off");
   for (const f of FEATURES) assert.equal(s.where[f], "local", `${f} is local by default`);
   assert.deepEqual(backgroundFeatures(s), []);
-  assert.equal(s.expressions, false, "expression reading is off by default");
+  assert.equal(s.when.expressions, "off", "expression reading is off by default");
   assert.equal(s.detail, "short");
   assert.equal(s.gpu, "voice", "voice first when the graphics card is busy");
   assert.equal(s.captions, "srt");

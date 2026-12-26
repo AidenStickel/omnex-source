@@ -5,8 +5,10 @@
 //! through the Downloads tracker, checked against their SHA-256).
 //!
 //! - files.rs: names, kinds and the folder listing (plain rules, tested).
-//! - models.rs: the vision models (face detector, hand landmarker, face landmarker for expressions).
+//! - models.rs: the vision models (face detector, hand landmarker, face landmarker for expressions, pose).
+//! - cloud.rs: a cloud vision model looks at a camera picture only when that feature's setting allows it.
 
+pub mod cloud;
 pub mod files;
 pub mod models;
 

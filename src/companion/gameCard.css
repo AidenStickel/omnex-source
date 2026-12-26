@@ -1,0 +1,21 @@
+/* Camera games: the small Neon game card (GameCard.tsx), dark glass with a glowing border in the character's color
+   (--neon, #ffa53c for CRT Bot), like the status card. */
+.gc-card {
+  position: absolute; left: 6px; right: 6px; top: 4px; max-height: 226px; overflow: hidden; box-sizing: border-box;
+  background: rgba(14, 12, 18, 0.94); color: #f3ecff; border: 2px solid var(--neon, #ffa53c); border-radius: 14px; padding: 7px 10px 8px;
+  font-size: 11.5px; line-height: 1.35; display: flex; flex-direction: column; gap: 4px; animation: cw-in 0.18s ease-out;
+  box-shadow: 0 0 5px var(--neon, #ffa53c), 0 0 16px color-mix(in srgb, var(--neon, #ffa53c) 55%, transparent), inset 0 0 10px color-mix(in srgb, var(--neon, #ffa53c) 22%, transparent);
+}
+.gc-head { display: flex; align-items: center; gap: 6px; }
+.gc-head b { color: var(--neon, #ffa53c); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 0 4px color-mix(in srgb, var(--neon, #ffa53c) 45%, transparent); }
+.gc-score { font: 700 11px/1 ui-monospace, Consolas, monospace; color: #fff; }
+.gc-grow { flex: 1; }
+.gc-x { border: 1px solid color-mix(in srgb, var(--neon, #ffa53c) 40%, transparent); background: transparent; color: #cfc8e8; border-radius: 6px; padding: 0 6px; font-size: 11px; line-height: 17px; cursor: pointer; }
+.gc-big { font: 800 26px/1.1 "Audiowide", ui-monospace, monospace; text-align: center; color: #fff; text-shadow: 0 0 8px var(--neon, #ffa53c); }
+.gc-line { text-align: center; color: #e6def7; }
+.gc-hint { color: #a9a3bd; font-size: 10.5px; text-align: center; }
+.gc-trophy { display: flex; align-items: center; justify-content: center; gap: 5px; color: #ffd36b; font-weight: 700; }
+.gc-bar { display: block; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.gc-bar i { display: block; height: 100%; background: var(--neon, #ffa53c); transition: width 0.2s linear; }
+.gc-draw { width: 100%; height: 96px; background: rgba(255, 255, 255, 0.04); border-radius: 8px; }
+.gc-draw polyline { fill: none; stroke: var(--neon, #ffa53c); stroke-width: 0.018; stroke-linecap: round; stroke-linejoin: round; }
