@@ -1,15 +1,12 @@
-// Companion page, Look 1 "Live Stage" (owner's pick, docs/companion-concepts/p1a.png): header with the name line,
+// Companion page (redesign 2026-12: P2 "Stage hero + cards", components/companion/p2/HomeP2.tsx), from Look 1 "Live Stage" (owner's pick, docs/companion-concepts/p1a.png): header with the name line,
 // "Companion on" and "Test it"; tabs Home · Lessons · Knowledge · Skills · Memory. Home holds the live preview and
 // every companion setting. Lessons, Knowledge, Skills and Memory arrive in Parts 2 and 3 of this update.
 import { lazy, Suspense, useState } from "react";
-import { CHARACTERS, CHARACTER_IDS } from "../lib/companion/characters";
-import { Behavior, Check, Commands, HowToCall, Options, Panel, Row, Seg, Toggle, WhenShows, WhereLives } from "../components/companion/HomeParts";
-import { CharTile, StagePreview } from "../components/companion/StagePreview";
-import { StatusPanel } from "../components/companion/StatusPanel";
-import { PlayPanel } from "../components/companion/PlayPanel";
-import { CameraSection } from "../components/companion/CameraSection";
+import { CHARACTERS } from "../lib/companion/characters";
+import { Panel, Toggle } from "../components/companion/HomeParts";
+import { HomeP2 } from "../components/companion/p2/HomeP2";
 import { useCompanion } from "../components/companion/useCompanion";
-import { AskLine, useChatTab } from "../components/companion/chat/AskLine";
+import { useChatTab } from "../components/companion/chat/AskLine";
 
 // Part 1d: the Chat tab is the companion's own chat page, loaded when it opens.
 const ChatTab = lazy(() => import("./CompanionChatPage").then((m) => ({ default: m.CompanionChatPage })));
@@ -50,7 +47,7 @@ export function CompanionPage() {
     window.setTimeout(() => void Promise.all([import("@tauri-apps/api/event"), import("../lib/companion/events")]).then(([ev, m]) => ev.emit(m.TELL_EVENT, { op: "reset" })), s.on ? 0 : 2500);
   };
   return (
-    <div className="cp-page">
+    <div className="cp-page p2-page">
       <header className="cp-head">
         <div className="grow">
           <h1>Companion</h1>
@@ -79,65 +76,8 @@ export function CompanionPage() {
           <ChatTab />
         </Suspense>
       ) : tab === "Home" ? (
-        <div className="cp-grid">
-          <div className="cp-colw">
-            <Panel title="Live preview" right="drag it anywhere">
-              <StagePreview s={s} chip={chip} onChip={setChip} onSize={(n) => void set("size", n)} onWhy={(v) => void set("showWhy", v)} />
-              <AskLine character={s.character} name={s.name} />
-            </Panel>
-            <Panel title="Character">
-              <div className="cp-picks">
-                {CHARACTER_IDS.map((id) => (
-                  <CharTile key={id} id={id} name={CHARACTERS[id].name} on={s.character === id} onPick={() => void set("character", id)} />
-                ))}
-                <p className="muted small cp-onechar">CRT Bot walks, waves, dances, and has 30 extra moves. More characters may come later.</p>
-              </div>
-            </Panel>
-            <Panel title="Personality">
-              <Seg label="Personality" value={s.personality} onChange={(v) => void set("personality", v)} options={[["buddy", "Friendly buddy"], ["calm", "Calm assistant"], ["playful", "Playful"], ["custom", "Custom"]]} />
-              {s.personality === "custom" && <textarea className="input cp-txt" value={s.customText} onChange={(e) => void set("customText", e.target.value)} placeholder="Describe how it should talk…" aria-label="Custom personality" />}
-            </Panel>
-          </div>
-          <div className="cp-colw">
-            <Panel title="Where it lives"><WhereLives s={s} set={set} /></Panel>
-            <Panel title="When it shows"><WhenShows s={s} set={set} /></Panel>
-            <Panel title="How to call it"><HowToCall s={s} set={set} /></Panel>
-            <Panel title="Commands"><Commands s={s} set={set} /></Panel>
-            <Panel title="Behavior"><Behavior s={s} set={set} /></Panel>
-            <Panel title="Status" right="AI usage and jobs"><StatusPanel s={s} set={set} onShow={() => void showStatus()} /></Panel>
-            <Panel title="Play" right="right-click it for its menu"><PlayPanel s={s} set={set} /></Panel>
-          </div>
-          <div className="cp-colw">
-            <Panel title="Speech bubble" right={<Seg label="Hide the bubble after" value={s.bubbleSecs} onChange={(v) => void set("bubbleSecs", v)} options={[[5, "5 s"], [10, "10 s"], [0, "Stay"]]} />}>
-              <div className="cp-col">
-                <Check on={s.bubbleSaid} label="Show what I said" onChange={(v) => void set("bubbleSaid", v)} />
-                <Check on={s.bubbleAnswer} label="Show its answer" onChange={(v) => void set("bubbleAnswer", v)} />
-                <Check on={s.bubbleThinking} label="Show “thinking…” dots" onChange={(v) => void set("bubbleThinking", v)} />
-                <Check on={s.bubbleCaptions} label="Show lesson captions" onChange={(v) => void set("bubbleCaptions", v)} />
-              </div>
-            </Panel>
-            <Panel title="Screen vision">
-              <Options label="Screen vision" value={s.vision} onChange={(v) => void set("vision", v)} options={[["off", "Off"], ["ask", "Ask each time"], ["look", "When I say “look”"], ["always", "Always allowed"]]} />
-            </Panel>
-            <CameraSection />
-            <Panel title="Voice and brain">
-              <Row label="Voice" sub="Empty = the Voice page's voice"><input className="input cp-in" value={s.voice} onChange={(e) => void set("voice", e.target.value)} aria-label="Voice" placeholder="Omnex voice" /></Row>
-              <Row label="Speak as it writes"><Toggle on={s.speakAsWrites} onChange={(v) => void set("speakAsWrites", v)} label="Speak as it writes" /></Row>
-              <Row label="Speed" sub={`${s.speed.toFixed(1)}×`}><input type="range" min={0.5} max={2} step={0.1} value={s.speed} onChange={(e) => void set("speed", Number(e.target.value))} aria-label="Speed" /></Row>
-              <Row label="Brain"><Seg label="Brain" value={s.brain} onChange={(v) => void set("brain", v)} options={[["auto", "Auto by task"], ["faster", "Faster"], ["smarter", "Smarter"]]} /></Row>
-            </Panel>
-            <Panel title="Animation">
-              <Row label="Smoothness"><Seg label="Frame rate" value={s.fps} onChange={(v) => void set("fps", v)} options={[[12, "Classic 12 fps"], [24, "Smooth 24 fps"]]} /></Row>
-              <Row label="Sleep after" sub="Idle minutes">
-                <select className="input cp-in" value={s.sleepAfter} onChange={(e) => void set("sleepAfter", Number(e.target.value))} aria-label="Sleep after">
-                  {[0, 2, 5, 10, 20, 30, 60].map((m) => <option key={m} value={m}>{m ? `${m} min` : "Never"}</option>)}
-                </select>
-              </Row>
-              <Row label="Sounds"><Toggle on={s.soundsOn} onChange={(v) => void set("soundsOn", v)} label="Sounds" /></Row>
-              <Row label="Volume" sub={`${Math.round(s.volume * 100)}%`}><input type="range" min={0} max={1} step={0.05} value={s.volume} onChange={(e) => void set("volume", Number(e.target.value))} aria-label="Volume" disabled={!s.soundsOn} /></Row>
-            </Panel>
-          </div>
-        </div>
+        // Redesign 2026-12, P2 "Stage hero + cards": the stage and Right now on top, the settings as even cards.
+        <HomeP2 s={s} set={set} chip={chip} setChip={setChip} showStatus={() => void showStatus()} />
       ) : (
         <div className="cp-soon">
           <Panel title={`${tab} · coming in this update`}>
