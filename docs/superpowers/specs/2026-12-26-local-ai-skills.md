@@ -27,3 +27,15 @@ Date: 2026-12-26. Owner: "Okay you recommend I build the local ai GitHub skill s
 - Local first, with no tokens. Cloud only through the existing per-feature cloud permission and "hand to Claude Code".
 - Safety: show files before install; pin commits; scripts ask first by default and run in a work folder; never run downloaded code unreviewed.
 - Start-up budget is 1500 KB (now 1470), so everything new loads lazily. File-size cap about 8,000 tokens.
+
+## 10 more answers (owner, 2026-12-26)
+11. **Updates:** check GitHub weekly and show exactly what changed (text and scripts); the owner approves each update.
+12. **Suggestions:** both. When a request matches a known store skill, say "There's a skill for this: X. Install?", and show a few weekly picks on the AI skills page.
+13. **Chaining:** skills can call other skills, shown as a plan (e.g. research → write report → make PDF) that the owner approves once.
+14. **Omnex tools for skills:** files and projects (the work folder freely; asks before the owner's files), browser and web search, notes, documents and PDFs, voice and companion (speak results, show progress on CRT Bot).
+15. **More tools:** camera (photo, scan, QR, look; asks first), downloads through the Downloads bar (asks first), and installing programs a skill needs through the Installs page (asks first).
+16. **Missing programs:** before running, detect what the skill needs (e.g. ffmpeg, a browser, Node for brag) and offer one-click installs through the Installs page.
+17. **Sharing:** a setting with all three choices: export only (folder or zip), publish to the owner's GitHub (asks first every time), or keep private.
+18. **Run stats:** time and tokens, success history per skill and model, a readable step log of every step, tool call and script run, and compare models side by side.
+19. **Starter pack:** ready-made skills tuned for small local models: summarize a file, write a report, make a PDF, daily standup, code review checklist, email draft, meeting notes.
+20. **Phone:** later. The phone triggering skills on the PC comes in a later update.
