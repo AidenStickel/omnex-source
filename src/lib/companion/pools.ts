@@ -2,19 +2,22 @@
 // has extra animations in its context pools (CRT Bot's 63, see chars/crtAnims.ts) plays one of those instead some
 // of the time, so the same moment looks different each time. Pure (tests: tests/ui/companionPools.test.mjs).
 import type { AnimId, AnimPool, StateId } from "./types";
+import { tune, tuneDefault } from "./tune.ts";
 
 type Pools = Partial<Record<AnimPool, readonly AnimId[]>> | undefined;
 
-/** Which pool a brain pick may come from, and how often (0–1) a pool animation is used instead. */
-const SWAP: Partial<Record<StateId, [AnimPool, number]>> = {
-  rare1: ["rareIdle", 0.7],
-  rare2: ["rareIdle", 0.7],
-  rare3: ["rareIdle", 0.7],
-  happy: ["cheer", 0.5],
-  excited: ["cheer", 0.5],
-  sorry: ["sorry", 0.6],
-  worried: ["sorry", 0.3],
-  surprised: ["scan", 0.15],
+type SwapKey = "anim.swap.rare" | "anim.swap.happy" | "anim.swap.excited" | "anim.swap.sorry" | "anim.swap.worried" | "anim.swap.surprised";
+/** Which pool a brain pick may come from, and the tunable for how often (0–1) a pool animation is used instead
+ *  (defaults: surprise idles 0.7, happy and excited 0.5, sorry 0.6, worried 0.3, surprised 0.15). */
+const SWAP: Partial<Record<StateId, [AnimPool, SwapKey]>> = {
+  rare1: ["rareIdle", "anim.swap.rare"],
+  rare2: ["rareIdle", "anim.swap.rare"],
+  rare3: ["rareIdle", "anim.swap.rare"],
+  happy: ["cheer", "anim.swap.happy"],
+  excited: ["cheer", "anim.swap.excited"],
+  sorry: ["sorry", "anim.swap.sorry"],
+  worried: ["sorry", "anim.swap.worried"],
+  surprised: ["scan", "anim.swap.surprised"],
 };
 
 const pick = <T>(list: readonly T[], rng: () => number): T => list[Math.min(list.length - 1, Math.floor(rng() * list.length))];
@@ -23,7 +26,7 @@ const pick = <T>(list: readonly T[], rng: () => number): T => list[Math.min(list
 export function poolSwap(play: StateId, pools: Pools, rng: () => number = Math.random): StateId {
   const rule = SWAP[play];
   const list = rule && pools?.[rule[0]];
-  if (!rule || !list?.length || rng() >= rule[1]) return play;
+  if (!rule || !list?.length || rng() >= tune(rule[1])) return play;
   return pick(list, rng);
 }
 
@@ -31,11 +34,12 @@ export function poolSwap(play: StateId, pools: Pools, rng: () => number = Math.r
  *  respective animations being played"), with a short breath between them and never the same one twice in a row
  *  when there is a choice. The caller asks only once the previous move has finished. */
 // 100 ms (was 300): "make it so that the music animations repeat constantly/more often" (owner, 2026-12-26).
-export const MUSIC_GAP_MS = 100;
+/** The default; the live value is the "music.gapMs" tunable (Tune everything). */
+export const MUSIC_GAP_MS = tuneDefault("music.gapMs");
 export function musicMove(beat: number, pools: Pools, now: number, last: number, rng: () => number = Math.random, prev: StateId | null = null): StateId | null {
   const list = pools?.music;
-  if (!beat || !list?.length || now - last < MUSIC_GAP_MS) return null;
-  const choices = list.length > 1 && prev ? list.filter((m) => m !== prev) : list;
+  if (!beat || !list?.length || now - last < tune("music.gapMs")) return null;
+  const choices = list.length > 1 && prev && tune("music.noRepeat") ? list.filter((m) => m !== prev) : list;
   return pick(choices, rng);
 }
 

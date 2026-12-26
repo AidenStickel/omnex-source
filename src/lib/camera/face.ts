@@ -2,7 +2,8 @@
 // laugh (two levels), surprise, sad, angry, tired and yawn, looking away, wink, kiss, tongue out, nod, head shake,
 // eyebrow raise, mouth open, talking, covering your face, eyes closed, and blink / wink counts. No face recognition:
 // nothing here knows who you are. Pure: tests/ui/cameraFace.test.mjs.
-import { HeadTracker, type Head, type HeadMove } from "./headMoves.ts";
+import { HeadTracker, sensK, type Head, type HeadMove } from "./headMoves.ts";
+import { tune, type TuneKey } from "../companion/tune.ts";
 import { palmCenter, type P3 } from "./gestures.ts";
 
 export type Expr = "smile" | "laugh" | "surprise" | "sad" | "angry" | "tired" | "yawn" | "lookAway" | "wink" | "kiss" | "tongue" | "nod" | "shake" | "browRaise" | "mouthOpen" | "talking" | "cover" | "eyesClosed";
@@ -52,8 +53,9 @@ export function readFace(shapes: Shape[] | undefined | null): Scores | null {
 /** Hands over the face (the face box grown by a fifth): covering your face, peekaboo. */
 export function covering(face: { x: number; y: number; w: number; h: number } | null, hands: P3[][]): boolean {
   if (!face || !hands.length) return false;
-  const gx = face.w * 0.2;
-  const gy = face.h * 0.2;
+  const pad = tune("cam.coverPad");
+  const gx = face.w * pad;
+  const gy = face.h * pad;
   return hands.some((h) => {
     const c = palmCenter(h);
     return c.x >= face.x - gx && c.x <= face.x + face.w + gx && c.y >= face.y - gy && c.y <= face.y + face.h + gy;
@@ -73,10 +75,19 @@ export function boxOf(pts: P3[] | null | undefined): { x: number; y: number; w: 
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
 
-/** Score an expression needs at sensitivity 0..1 (0 = only clear faces, 1 = catch small ones; default careful). */
-const BASE: Partial<Record<Expr, number>> = { smile: 0.55, laugh: 0.5, surprise: 0.45, browRaise: 0.5, sad: 0.4, angry: 0.45, kiss: 0.55, tongue: 0.5, mouthOpen: 0.5 };
-export const need = (e: Expr, sensitivity: number) => (BASE[e] ?? 0.5) * (1.15 - 0.4 * Math.max(0, Math.min(1, sensitivity)));
-export const holdFor = (sensitivity: number) => Math.round(700 - 400 * Math.max(0, Math.min(1, sensitivity)));
+/** Score an expression needs at sensitivity 0..1 (0 = only clear faces, 1 = catch small ones; default careful). The
+ *  base scores live in Tune everything (tune/camera2.ts; smile 0.55, laugh 0.5, surprise 0.45…). */
+const BASE: Partial<Record<Expr, TuneKey>> = { smile: "cam.need.smile", laugh: "cam.need.laugh", surprise: "cam.need.surprise", browRaise: "cam.need.browRaise", sad: "cam.need.sad", angry: "cam.need.angry", kiss: "cam.need.kiss", tongue: "cam.need.tongue", mouthOpen: "cam.need.mouthOpen" };
+const base = (e: Expr): number => {
+  const k = BASE[e];
+  return k ? (tune(k) as number) : 0.5;
+};
+export const need = (e: Expr, sensitivity: number) => base(e) * sensK(sensitivity);
+/** How long an expression is held before it fires (700 ms careful → 300 ms sensitive by default). */
+export const holdFor = (sensitivity: number) => {
+  const slow = tune("cam.holdSlowMs");
+  return Math.round(slow - (slow - tune("cam.holdFastMs")) * Math.max(0, Math.min(1, sensitivity)));
+};
 
 export interface FaceInput {
   scores: Scores | null;
@@ -138,7 +149,7 @@ export class FaceTracker {
     // Covering your face: the face is hidden behind your hands for a moment.
     if (inp.covered && !inp.scores) {
       if (this.coverSince < 0) this.coverSince = now;
-      this.hold("cover", now - this.coverSince >= 500, now, 0, out);
+      this.hold("cover", now - this.coverSince >= tune("cam.coverMs"), now, 0, out);
     } else {
       this.coverSince = -1;
       this.since.delete("cover");
@@ -156,21 +167,23 @@ export class FaceTracker {
     }
     const hold = holdFor(s);
     let best = 0;
+    const relax = tune("cam.relaxRatio");
+    const unsure = tune("cam.unsureRatio");
     for (const e of SCORED) {
       const v = sc[e] ?? 0;
       const thr = need(e, s);
-      if (v < thr * 0.6) this.latched.delete(e);
+      if (v < thr * relax) this.latched.delete(e);
       // A laugh is a bigger smile: it counts as level 2 and the smile stays quiet.
       const on = v >= thr && !(e === "smile" && this.latched.has("laugh")) && !(e === "mouthOpen" && (sc.laugh >= need("laugh", s) || sc.surprise >= need("surprise", s)));
-      this.hold(e, on, now, e === "mouthOpen" ? hold + 600 : hold, out, e === "laugh" ? 2 : 1);
+      this.hold(e, on, now, e === "mouthOpen" ? hold + tune("cam.mouthOpenExtraMs") : hold, out, e === "laugh" ? 2 : 1);
       if (e === "laugh" && on) this.latched.add("smile");
       if (on && v / thr > best && e !== "mouthOpen") {
         best = v / thr;
         out.top = e;
       }
-      if (v >= thr * 0.8 && v < thr) {
+      if (v >= thr * unsure && v < thr) {
         if (!this.near.has(e)) this.near.set(e, now);
-        if (now - (this.near.get(e) ?? now) >= 1500) out.unsure = e;
+        if (now - (this.near.get(e) ?? now) >= tune("cam.unsureMs")) out.unsure = e;
       } else this.near.delete(e);
     }
     // Blinks and winks (a blink is short; closed for 1.5 s is "eyes closed").
@@ -179,29 +192,29 @@ export class FaceTracker {
     if (both) {
       if (this.closed < 0) this.closed = now;
     } else if (this.closed >= 0) {
-      if (now - this.closed <= 450) {
+      if (now - this.closed <= tune("cam.blinkMaxMs")) {
         this.blinks++;
         out.blink = true;
       }
       this.closed = -1;
     }
-    this.hold("eyesClosed", both && now - this.closed >= 1500, now, 0, out);
+    this.hold("eyesClosed", both && now - this.closed >= tune("cam.eyesClosedMs"), now, 0, out);
     if (!both) this.latched.delete("eyesClosed");
     if (one) {
       if (this.oneEye < 0) this.oneEye = now;
     } else if (this.oneEye >= 0) {
       const held = now - this.oneEye;
       this.oneEye = -1;
-      if (held >= 80 && held <= 900 && !both) {
+      if (held >= tune("cam.winkMinMs") && held <= tune("cam.winkMaxMs") && !both) {
         this.winks++;
         out.wink = true;
         out.fired.push({ e: "wink", level: 1 });
       }
     }
     // Yawn: a wide open jaw held over a second. Tired: heavy eyes for four seconds.
-    this.hold("yawn", sc.mouthOpen > 0.65 * (1.15 - 0.4 * s), now, 1100, out);
+    this.hold("yawn", sc.mouthOpen > tune("cam.yawnOpen") * sensK(s), now, tune("cam.yawnMs"), out);
     if (sc.mouthOpen < 0.35) this.latched.delete("yawn");
-    this.hold("tired", sc.eyes > 0.35 && sc.eyes < 0.75, now, 4000, out);
+    this.hold("tired", sc.eyes > tune("cam.tiredEyesMin") && sc.eyes < tune("cam.tiredEyesMax"), now, tune("cam.tiredMs"), out);
     if (sc.eyes < 0.25) this.latched.delete("tired");
     // Talking: the jaw opens and closes a few times in 1.5 s without opening wide.
     this.jaws.push({ t: now, v: sc.mouthOpen });
@@ -215,7 +228,7 @@ export class FaceTracker {
       } else if (open && j.v < 0.08) open = false;
     }
     const maxJaw = Math.max(...this.jaws.map((j) => j.v));
-    if (cycles >= 3 && maxJaw < 0.6 && now - this.lastTalk >= 10000) {
+    if (cycles >= tune("cam.talkCycles") && maxJaw < 0.6 && now - this.lastTalk >= tune("cam.talkGapMs")) {
       this.lastTalk = now;
       out.fired.push({ e: "talking", level: 1 });
     }

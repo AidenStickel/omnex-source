@@ -6,6 +6,7 @@ import { CMD_EVENT } from "../lib/companion/events";
 import { playOr, unpackAnim } from "../lib/companion/playOr";
 import type { GameCardData } from "../lib/camera/games/card";
 import type { CompanionRuntime } from "./runtime";
+import { tune } from "../lib/companion/tune";
 
 export class CamGame {
   card: GameCardData | null = null;
@@ -36,7 +37,7 @@ export class CamGame {
           this.card = null;
         }
         // A card nobody updates for a minute goes away (the game ended without saying so).
-        if (this.card) this.hideTimer = window.setTimeout(() => ((this.card = null), this.changed()), 60000);
+        if (this.card) this.hideTimer = window.setTimeout(() => ((this.card = null), this.changed()), tune("game.cardIdleMs"));
         this.changed();
         return true;
       }

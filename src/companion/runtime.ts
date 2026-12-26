@@ -11,7 +11,7 @@ import { appKind } from "../lib/companion/appKinds";
 import { Brain, cueAction, parseLikes, type Signals, type VoiceMode } from "../lib/companion/brain";
 import { CompanionEngine } from "../lib/companion/engine";
 import { CMD_EVENT, CUES_EVENT, TELL_EVENT, VISIBLE_EVENT, VOICE_EVENT, type VoicePayload } from "../lib/companion/events";
-import { step, throwVelocity, THROW_SPEED, type Body } from "../lib/companion/physics";
+import { step, throwSpeed, throwVelocity, type Body } from "../lib/companion/physics";
 import { ANCHOR, STAGE } from "../lib/companion/pixels";
 import { newRoam, roamStep, type Area, type Edge } from "../lib/companion/roam";
 import { COMPANION_SETTINGS_EVENT, companionKey, decodeCompanion, parsePos, scaleFor, type CompanionSettings } from "../lib/companion/settings";
@@ -29,6 +29,8 @@ import { Lyrics } from "./lyrics";
 import { CamGame } from "./camGame";
 import { applyMode } from "../lib/companion/modes";
 import { camLook } from "./CameraDot";
+import { applyTuneRaw, tune } from "../lib/companion/tune";
+import { bubbleMs, every, tw } from "./tuned";
 
 export interface View {
   bubble: { said: string; reply: string; thinking: boolean } | null;
@@ -38,9 +40,6 @@ export interface View {
 }
 
 interface Cursor { cx: number; cy: number; wx: number; wy: number; scale: number; area: [number, number, number, number] }
-const BUBBLE_H = 170;
-/** Part 1c: room for the status card above the bubble while it shows. */
-export const CARD_H = 236;
 
 export class CompanionRuntime {
   s: CompanionSettings = decodeCompanion({});
@@ -101,7 +100,7 @@ export class CompanionRuntime {
   dims() {
     const sc = scaleFor(this.s.size);
     const stage = STAGE * sc;
-    return { sc, stage, w: Math.max(stage, 300), h: stage + BUBBLE_H + (this.extras?.view.card || this.cam?.card ? CARD_H : 0) };
+    return { sc, stage, w: Math.max(stage, tw("minWidthPx")), h: stage + tune("bubble.roomPx") + (this.extras?.view.card || this.cam?.card ? tw("cardRoomPx") : 0) };
   }
 
   /** The foot's position inside the window. */
@@ -133,12 +132,10 @@ export class CompanionRuntime {
       listen<{ ok: boolean }>("omnex://download-done", (e) => this.react(e.payload?.ok ? "downloadDone" : "downloadFailed")),
       listen(COMPANION_SETTINGS_EVENT, () => void this.loadSettings()),
     );
-    this.timers.push(
-      window.setInterval(() => void this.pollCursor(), 50),
-      window.setInterval(() => void this.pollSense(), 1500),
-      window.setInterval(() => void this.pollEdges(), 1500),
-      window.setInterval(() => void this.pollMedia(), 4000),
-    );
+    every(() => void this.pollCursor(), () => tw("cursorPollMs"), this.isStopped);
+    every(() => void this.pollSense(), () => tw("sensePollMs"), this.isStopped);
+    every(() => void this.pollEdges(), () => tw("edgesPollMs"), this.isStopped);
+    every(() => void this.pollMedia(), () => tw("mediaPollMs"), this.isStopped);
     void this.pollSense();
     void this.pollEdges();
     this.desk.start();
@@ -162,6 +159,7 @@ export class CompanionRuntime {
     const raw = await api.settingsAll().catch(() => ({} as Record<string, string>));
     const prev = this.s;
     this.s = applyMode(decodeCompanion(raw));
+    applyTuneRaw(raw); // Tune everything: the owner's values, live in this window
     this.quietRaw = raw[QUIET_KEY] ?? "";
     this.brain.opts = { ...this.brain.opts, liveliness: this.s.liveliness, reactions: this.s.reactions, groups: { events: this.s.reactEvents, context: this.s.reactContext, time: this.s.reactTime, play: this.s.reactPlay } };
     this.brain.likes = parseLikes(this.s.likes);
@@ -203,20 +201,20 @@ export class CompanionRuntime {
     this.toys.hoverTick(onChar, c.cx, c.cy, now);
     if (onChar) {
       if (!this.hoverSince) this.hoverSince = now;
-      if (now - this.hoverSince > 700 && this.pets < 3 && this.engine.sm.cur !== "pet" && this.engine.sm.cur !== "drag") {
+      if (now - this.hoverSince > tw("petHoverMs") && this.pets < tw("petsMax") && this.engine.sm.cur !== "pet" && this.engine.sm.cur !== "drag") {
         this.pets++;
         this.react("pet");
         this.play.petted();
-        this.hoverSince = now + 900;
+        this.hoverSince = now + tw("petGapMs");
       }
     } else {
       this.hoverSince = 0;
       this.pets = 0;
     }
     // Mouse near a sleeping companion wakes it.
-    const near = Math.hypot(c.cx - this.roam.x, c.cy - (this.roam.y - d.stage / 3)) < d.stage * 0.9;
+    const near = Math.hypot(c.cx - this.roam.x, c.cy - (this.roam.y - d.stage / 3)) < d.stage * tw("wakeNear");
     if (near && this.engine.sm.asleep && !this.forceSleep) {
-      this.wakeUntil = Date.now() + 120000;
+      this.wakeUntil = Date.now() + tw("mouseWakeMs");
       this.engine.sm.wake(now);
     }
   }
@@ -243,7 +241,7 @@ export class CompanionRuntime {
   private voiceMode(now: number): VoiceMode {
     const v = this.voice;
     if (!v || v.phase === "off") return "off";
-    if (v.speaking || v.phase === "speaking") this.talkUntil = now + 500;
+    if (v.speaking || v.phase === "speaking") this.talkUntil = now + tw("talkHoldMs");
     if (now < this.talkUntil) return "talking";
     if (v.phase === "command" || v.phase === "confirm" || v.phase === "ask" || v.phase === "slot") return "listening";
     if (v.phase === "working") return "thinking";
@@ -279,7 +277,7 @@ export class CompanionRuntime {
         } else this.engine.play(a.oneShot, performance.now());
       };
       // Sentence timing: about 14 characters a second of speech.
-      this.timers.push(window.setTimeout(fire, Math.max(0, (c.at / 14) * 1000)) as unknown as number);
+      this.timers.push(window.setTimeout(fire, Math.max(0, (c.at / tw("cueCharsPerSec")) * 1000)) as unknown as number);
     }
     void now;
   }
@@ -330,7 +328,7 @@ export class CompanionRuntime {
         break;
       case "wake":
         this.forceSleep = false;
-        this.wakeUntil = Date.now() + 300000;
+        this.wakeUntil = Date.now() + tw("wakeCmdMs");
         this.engine.sm.wake(now);
         break;
       case "stop":
@@ -360,7 +358,7 @@ export class CompanionRuntime {
     this.play.reset();
     this.manualHidden = false;
     this.forceSleep = false;
-    this.wakeUntil = Date.now() + 300000;
+    this.wakeUntil = Date.now() + tw("wakeCmdMs");
     this.engine.sm.wake(now);
     const a = this.area;
     this.roam = newRoam((a.left + a.right) / 2, a.bottom);
@@ -374,7 +372,7 @@ export class CompanionRuntime {
   // ---------- visibility, bubble ----------
 
   private updateVisible() {
-    const v = visibleNow(this.s.show, { fullscreen: this.sense.fullscreen, voiceOn: !!this.voice && this.voice.phase !== "off", active: Date.now() - this.lastActive < 30000 || this.voiceMode(performance.now()) !== "idle", manualHidden: this.manualHidden || this.extras.hidden() || this.play.hidden() });
+    const v = visibleNow(this.s.show, { fullscreen: this.sense.fullscreen, voiceOn: !!this.voice && this.voice.phase !== "off", active: Date.now() - this.lastActive < tw("activeMs") || this.voiceMode(performance.now()) !== "idle", manualHidden: this.manualHidden || this.extras.hidden() || this.play.hidden() });
     this.setVisible(v);
   }
 
@@ -411,7 +409,7 @@ export class CompanionRuntime {
     this.view = { ...this.view, bubble: said || reply || thinking ? { said, reply, thinking } : null };
     this.onView(this.view);
     window.clearTimeout(this.bubbleTimer);
-    if (this.s.bubbleSecs > 0 && (reply || said) && !thinking) this.bubbleTimer = window.setTimeout(() => ((this.view = { ...this.view, bubble: null }), this.onView(this.view)), this.s.bubbleSecs * 1000 + Math.min(20000, reply.length * 45));
+    if (this.s.bubbleSecs > 0 && (reply || said) && !thinking) this.bubbleTimer = window.setTimeout(() => ((this.view = { ...this.view, bubble: null }), this.onView(this.view)), bubbleMs(this.s.bubbleSecs, reply.length, tune("bubble.replyMaxMs")));
   }
 
   private changed(st: StateId, prev: StateId) {
@@ -435,13 +433,13 @@ export class CompanionRuntime {
     const now = performance.now();
     d.samples.push([now, e.screenX, e.screenY]);
     if (d.samples.length > 8) d.samples.shift();
-    if (!d.moved && Math.hypot(e.screenX - d.samples[0][1], e.screenY - d.samples[0][2]) > 5) {
+    if (!d.moved && Math.hypot(e.screenX - d.samples[0][1], e.screenY - d.samples[0][2]) > tw("dragStartPx")) {
       d.moved = true;
       this.body = null;
       if (grabWakes(this.engine.sm.asleep, this.stopped)) {
         this.thrownAwake = true;
         this.forceSleep = false;
-        this.wakeUntil = Date.now() + 120000;
+        this.wakeUntil = Date.now() + tw("grabWakeMs");
         this.brain.event("wakeWord", Date.now());
         this.engine.sm.wake(now);
       }
@@ -470,7 +468,7 @@ export class CompanionRuntime {
     const sm = this.engine.sm;
     const settles = !this.engine.char.floats || this.s.roam === "edges";
     this.flightHit = 0;
-    if (Math.hypot(v.vx, v.vy) > THROW_SPEED) {
+    if (Math.hypot(v.vx, v.vy) > throwSpeed()) {
       sm.release(now, "thrown");
       this.brain.event("thrown", Date.now());
       this.play.thrown(this.roam.x);
@@ -490,9 +488,9 @@ export class CompanionRuntime {
     if (!this.thrownAwake) return;
     this.thrownAwake = false;
     const later = (ms: number, f: () => void) => window.setTimeout(() => !this.stopped && f(), ms);
-    later(750, () => this.engine.play("surprised", performance.now()));
-    later(1950, () => this.engine.play("wake", performance.now()));
-    later(2300, () => void emit(CMD_EVENT, { op: "wakeup", text: this.s.callClick ? "listen" : "" }));
+    later(tw("landSurpriseMs"), () => this.engine.play("surprised", performance.now()));
+    later(tw("landWakeMs"), () => this.engine.play("wake", performance.now()));
+    later(tw("landListenMs"), () => void emit(CMD_EVENT, { op: "wakeup", text: this.s.callClick ? "listen" : "" }));
   }
 
   private click(now: number) {
@@ -502,7 +500,7 @@ export class CompanionRuntime {
     this.play.poked(this.engine.sm.pokeCount);
     this.brain.event("poke", Date.now());
     // A single click (not a poke spree) also starts listening.
-    if (this.s.callClick && got === "poke" && now - this.lastClick > 1500 && this.voiceMode(now) !== "listening") void emit(CMD_EVENT, { op: "listen" });
+    if (this.s.callClick && got === "poke" && now - this.lastClick > tw("clickListenGapMs") && this.voiceMode(now) !== "listening") void emit(CMD_EVENT, { op: "listen" });
     this.lastClick = now;
   }
 
@@ -528,7 +526,7 @@ export class CompanionRuntime {
     this.lastFrame = now;
     if (!this.visible) return;
     const sm = this.engine.sm;
-    if (now - this.lastBrain > 250) this.think(now, (now - (this.lastBrain || now)) / 1000);
+    if (now - this.lastBrain > tw("brainTickMs")) this.think(now, (now - (this.lastBrain || now)) / 1000);
     const d = this.dims();
     const halfW = (this.engine.char.box.w / 2) * d.sc;
     const height = this.engine.char.box.h * d.sc;
@@ -538,7 +536,7 @@ export class CompanionRuntime {
       this.roam.x = this.body.x;
       this.roam.y = this.body.y;
       this.engine.inputs.vx = this.body.vx;
-      if (r.hit > 900) playSound("drop", this.engine.char.id, this.s.soundsOn && !this.quiet ? this.s.volume * 0.6 : 0);
+      if (r.hit > tw("dropSoundHit")) playSound("drop", this.engine.char.id, this.s.soundsOn && !this.quiet ? this.s.volume * tw("dropVolume") : 0);
       // Part 1d: a side or top wall says "Boing!"; the hardest floor hit counts for the landing.
       const wall = this.body.x <= this.area.left + halfW + 0.5 || this.body.x >= this.area.right - halfW - 0.5 || this.body.y - height <= this.area.top + 0.5;
       if (r.hit && wall) this.play.bounced(r.hit);
@@ -547,7 +545,7 @@ export class CompanionRuntime {
         const hard = Math.abs(this.body.vx) + Math.abs(this.body.vy) > 0 || sm.cur === "thrown";
         this.body = null;
         sm.release(now, "drop");
-        if (hard && Math.random() < 0.35) window.setTimeout(() => this.engine.play("dizzy", performance.now()), 800);
+        if (hard && Math.random() < tw("dizzyOdds")) window.setTimeout(() => this.engine.play("dizzy", performance.now()), tw("dizzyDelayMs"));
         this.roam.edge = this.edges.find((e) => Math.abs(e.y - this.roam.y) < 2 && e.x0 <= this.roam.x && e.x1 >= this.roam.x) ?? null;
         this.savePos(true);
         this.landedAwake();
@@ -575,8 +573,9 @@ export class CompanionRuntime {
     const p = this.extras.aim();
     const c = p ? { ...(this.cursor ?? { wx: 0, wy: 0, scale: 1, area: [0, 0, 0, 0] as Cursor["area"] }), cx: p.x, cy: p.y } : this.cursor;
     if (c) {
-      const dx = (c.cx - this.roam.x) / 300;
-      const dy = (c.cy - (this.roam.y - d.stage / 3)) / 300;
+      const r = tw("lookRangePx");
+      const dx = (c.cx - this.roam.x) / r;
+      const dy = (c.cy - (this.roam.y - d.stage / 3)) / r;
       this.engine.inputs.look = { x: Math.max(-1, Math.min(1, dx)), y: Math.max(-1, Math.min(1, dy)) };
       const m = Math.hypot(c.cx - this.roam.x, c.cy - this.roam.y) || 1;
       this.engine.inputs.aim = { x: (c.cx - this.roam.x) / m, y: (c.cy - (this.roam.y - d.stage / 3)) / m };

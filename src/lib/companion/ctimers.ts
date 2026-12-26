@@ -2,6 +2,7 @@
 // seconds, and the focus timer (pomodoro 25 minutes of work, 5 of break, round and round; it guards quietly
 // during work and cheers at breaks). Timers themselves are Omnex's own (v3/timers.ts); this only adds the
 // companion's part. Tests: tests/ui/companionTimers.test.mjs.
+import { tune, tuneDefault, tuneLine } from "./tune.ts";
 
 /** "4:59", "1:02:03", "0:00". */
 export function signText(msLeft: number): string {
@@ -45,22 +46,25 @@ const at = (now: Date, h: number, m: number) => new Date(now.getFullYear(), now.
 
 // ---------- focus timer ----------
 
-export const WORK_MS = 25 * 60000;
-export const BREAK_MS = 5 * 60000;
+/** The defaults; the live lengths are tunable (desk.pomoWorkSecs, desk.pomoBreakSecs). */
+export const WORK_MS = tuneDefault("desk.pomoWorkSecs") * 1000;
+export const BREAK_MS = tuneDefault("desk.pomoBreakSecs") * 1000;
+const workMs = () => tune("desk.pomoWorkSecs") * 1000;
+const breakMs = () => tune("desk.pomoBreakSecs") * 1000;
 export type PomoPhase = "work" | "break";
 export interface Pomo { phase: PomoPhase; endsAt: number; round: number }
 
-export const startPomo = (now: number): Pomo => ({ phase: "work", endsAt: now + WORK_MS, round: 1 });
+export const startPomo = (now: number): Pomo => ({ phase: "work", endsAt: now + workMs(), round: 1 });
 
 /** Moves the clock on; `changed` when a phase just ended (the companion cheers at a break, guards at work). */
 export function tickPomo(p: Pomo, now: number): { pomo: Pomo; changed: PomoPhase | null } {
   if (now < p.endsAt) return { pomo: p, changed: null };
-  const next: Pomo = p.phase === "work" ? { phase: "break", endsAt: p.endsAt + BREAK_MS, round: p.round } : { phase: "work", endsAt: p.endsAt + WORK_MS, round: p.round + 1 };
+  const next: Pomo = p.phase === "work" ? { phase: "break", endsAt: p.endsAt + breakMs(), round: p.round } : { phase: "work", endsAt: p.endsAt + workMs(), round: p.round + 1 };
   // Asleep for a long time (laptop lid): skip ahead without a burst of cheers.
   if (next.endsAt <= now) return tickPomo({ ...next }, now);
   return { pomo: next, changed: next.phase };
 }
 
 export function pomoLine(phase: PomoPhase, round: number): string {
-  return phase === "break" ? `Break time! Round ${round} done. Stretch and drink some water. Five minutes.` : `Back to work: round ${round}. Twenty-five minutes. I'll guard quietly.`;
+  return tuneLine(phase === "break" ? "desk.pomoBreakLines" : "desk.pomoWorkLines").split("{round}").join(String(round));
 }

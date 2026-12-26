@@ -1,8 +1,8 @@
 // Companion: where it goes by itself (owner's 4 options): wander the screen, sit on window edges and the taskbar
 // (falls when the window moves away), follow the mouse, or stay put. Floaters (none now) fly
 // anywhere; CRT Bot walks along the floor or an edge and hops between them. Screen px; x, y = the foot.
-import { GRAVITY } from "./physics.ts";
 import type { Roam } from "./settings.ts";
+import { tune } from "./tune.ts";
 
 export interface Area { left: number; top: number; right: number; bottom: number }
 /** A free strip along a window's top edge (screen px), from Rust (covered parts already cut away). */
@@ -85,7 +85,8 @@ function moveToward(st: RoamState, tx: number, ty: number, speed: number, dt: nu
     st.vy = 0;
     return true;
   }
-  const v = Math.min(d / Math.max(dt, 0.001), speed * (d < 40 ? 0.5 + d / 80 : 1));
+  const ease = tune("move.easePx");
+  const v = Math.min(d / Math.max(dt, 0.001), speed * (d < ease ? 0.5 + d / (ease * 2) : 1));
   st.vx = (dx / d) * v;
   st.vy = (dy / d) * v;
   st.x += st.vx * dt;
@@ -98,11 +99,14 @@ function moveToward(st: RoamState, tx: number, ty: number, speed: number, dt: nu
 export function roamStep(st: RoamState, c0: RoamCtx): boolean {
   // Walkers stay on the floor unless "Sit on window edges" is picked (owner, 2026-12-26: "i don't want it to bounce
   // around like this, i want it to walk around flat"). A perch it was sent to keeps working while it holds still.
-  const c = !c0.floats && c0.mode !== "edges" && !c0.hold ? { ...c0, edges: [] } : c0;
+  const c1 = !c0.floats && c0.mode !== "edges" && !c0.hold ? { ...c0, edges: [] } : c0;
+  // Tune everything: the owner's walk speed scale ("move.speedScale", 1 = as set on the Companion page).
+  const scale = tune("move.speedScale");
+  const c = scale === 1 ? c1 : { ...c1, speed: c1.speed * scale };
   const floor = c.area.bottom;
   // Walkers (and anyone on an edge) fall when nothing holds them up.
   if (st.falling) {
-    st.vy += GRAVITY * c.dt;
+    st.vy += tune("move.gravity") * c.dt;
     st.y += st.vy * c.dt;
     const land = landingY(c.edges, st.x, st.y - st.vy * c.dt, floor);
     if (st.y >= land.y) {
@@ -127,18 +131,18 @@ export function roamStep(st: RoamState, c0: RoamCtx): boolean {
     return false;
   }
   if (c.mode === "follow" && c.cursor) {
-    const tx = c.cursor.x + 46;
+    const tx = c.cursor.x + tune("move.followGapPx");
     const ty = c.floats ? c.cursor.y + 60 : floor;
     const p = clampTo(c.area, tx, ty, c.halfW, c.height);
-    if (Math.hypot(p.x - st.x, p.y - st.y) < 50 && !st.target) return false;
+    if (Math.hypot(p.x - st.x, p.y - st.y) < tune("move.followNearPx") && !st.target) return false;
     const far = Math.hypot(p.x - st.x, p.y - st.y);
-    const done = moveToward(st, p.x, c.floats ? p.y : floor, c.speed * Math.min(3, 1 + far / 300), c.dt);
+    const done = moveToward(st, p.x, c.floats ? p.y : floor, c.speed * Math.min(tune("move.followCatchUp"), 1 + far / tune("move.followRampPx")), c.dt);
     st.edge = null;
     return !done;
   }
   if (!st.target && c.wantMove) {
     if (c.mode === "edges") {
-      const e = c.rng() < 0.25 ? null : pickEdge(c.edges, st.x + (c.rng() - 0.5) * 600, st.y, c.halfW, c.height, c.area, st.edge);
+      const e = c.rng() < tune("move.edgeFloorOdds") ? null : pickEdge(c.edges, st.x + (c.rng() - 0.5) * tune("move.edgeReachPx"), st.y, c.halfW, c.height, c.area, st.edge);
       const tx = e ? Math.max(e.x0 + c.halfW, Math.min(e.x1 - c.halfW, e.x0 + (e.x1 - e.x0) * c.rng())) : c.area.left + c.halfW + c.rng() * (c.area.right - c.area.left - c.halfW * 2);
       st.target = { x: tx, y: e ? e.y : floor };
       st.edge = null;
@@ -165,12 +169,12 @@ export function roamStep(st: RoamState, c0: RoamCtx): boolean {
   if (st.hop && !c.floats) {
     // Walkers hop to an edge: across in x, an arc in y.
     const dx = t.x - st.x;
-    const stepX = Math.sign(dx) * Math.min(Math.abs(dx), c.speed * 1.6 * c.dt);
+    const stepX = Math.sign(dx) * Math.min(Math.abs(dx), c.speed * tune("move.hopSpeed") * c.dt);
     st.x += stepX;
     st.vx = stepX / Math.max(c.dt, 0.001);
     if (Math.abs(dx) > 1) st.facing = dx > 0 ? 1 : -1;
     const p = Math.min(1, Math.abs(st.x - st.hop.startX) / st.hop.dist);
-    st.y = st.hop.fromY + (t.y - st.hop.fromY) * p - Math.sin(p * Math.PI) * Math.min(80, 30 + st.hop.dist / 6);
+    st.y = st.hop.fromY + (t.y - st.hop.fromY) * p - Math.sin(p * Math.PI) * Math.min(tune("move.hopMaxPx"), tune("move.hopBasePx") + st.hop.dist / 6);
     done = Math.abs(t.x - st.x) < 1;
     if (done) st.y = t.y;
   } else done = moveToward(st, t.x, t.y, c.speed, c.dt);

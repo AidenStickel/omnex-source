@@ -1,12 +1,13 @@
 // What a gesture means right now, and the greeting (pure, tested in tests/ui/cameraCommands.test.mjs).
 import type { Gesture } from "./gestures.ts";
+import { tune } from "../companion/tune.ts";
 
-const HELLOS = ["Hi! Welcome back.", "Hey, there you are!", "Hello again!", "Oh hi! Good to see you."];
 let lastHello = "";
 
-/** A friendly hello that isn't the same as last time. */
+/** A friendly hello that isn't the same as last time (the lines live in Tune everything, "cam.say.hello"). */
 export function hello(rnd = Math.random): string {
-  const pool = HELLOS.filter((h) => h !== lastHello);
+  const all = tune("cam.say.hello");
+  const pool = all.length > 1 ? all.filter((h) => h !== lastHello) : all;
   lastHello = pool[Math.floor(rnd() * pool.length) % pool.length];
   return lastHello;
 }

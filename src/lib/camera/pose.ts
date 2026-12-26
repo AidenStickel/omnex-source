@@ -3,6 +3,7 @@
 // only when turned on). Pure: tests/ui/cameraPose.test.mjs. Points are 0..1 of the picture (y down).
 import { swings } from "./headMoves.ts";
 import type { P3 } from "./gestures.ts";
+import { tune } from "../companion/tune.ts";
 
 export type PoseMove = "leanIn" | "leanBack" | "standUp" | "away" | "back" | "stretch" | "armsUp" | "clap" | "dance" | "slouch";
 export const POSE_LABEL: Record<PoseMove, string> = {
@@ -58,10 +59,10 @@ export class PoseTracker {
   private lastClap = -Infinity;
   private lastDance = -Infinity;
   private slouchSince = -1;
-  /** How long slouching must last before "slouch" (ms). */
-  slouchMs: number;
+  /** How long slouching must last before "slouch" (ms); unset = Tune everything's (20 s by default). */
+  slouchMs: number | undefined;
 
-  constructor(slouchMs = 20000) {
+  constructor(slouchMs?: number) {
     this.slouchMs = slouchMs;
   }
 
@@ -82,7 +83,7 @@ export class PoseTracker {
     const out: PoseMove[] = [];
     const b = bodyOf(pose);
     if (!b) {
-      if (this.present && now - this.lastSeen >= 3000) {
+      if (this.present && now - this.lastSeen >= tune("cam.pose.awayMs")) {
         this.present = false;
         out.push("away");
       }
@@ -105,22 +106,25 @@ export class PoseTracker {
     }
     const k = 0.995;
     const B = this.base;
-    const leaning = b.sw > B.sw * 1.18 || b.sw < B.sw * 0.85;
-    const standing = b.sy < B.sy - 0.12;
+    const leanIn = b.sw > B.sw * tune("cam.pose.leanIn");
+    const leanBack = b.sw < B.sw * tune("cam.pose.leanBack");
+    const leaning = leanIn || leanBack;
+    const standing = b.sy < B.sy - tune("cam.pose.standUp");
     if (!leaning && !standing) {
       B.sw = B.sw * k + b.sw * (1 - k);
       B.sy = B.sy * k + b.sy * (1 - k);
     }
-    this.hold("leanIn", b.sw > B.sw * 1.18, now, 800, out);
-    this.hold("leanBack", b.sw < B.sw * 0.85, now, 800, out);
-    this.hold("standUp", standing, now, 800, out);
+    const holdMs = tune("cam.pose.holdMs");
+    this.hold("leanIn", leanIn, now, holdMs, out);
+    this.hold("leanBack", leanBack, now, holdMs, out);
+    this.hold("standUp", standing, now, holdMs, out);
     // Arms up: both wrists above the nose. Stretch: up and wide, held longer.
     const up = b.wrists.length === 2 && b.noseY !== null && b.wrists.every((w) => w.y < (b.noseY as number));
-    this.hold("armsUp", up, now, 500, out);
-    this.hold("stretch", up && gap !== null && gap > 1.4, now, 1500, out);
+    this.hold("armsUp", up, now, tune("cam.pose.armsUpMs"), out);
+    this.hold("stretch", up && gap !== null && gap > tune("cam.pose.stretchWide"), now, tune("cam.pose.stretchMs"), out);
     // Clap: the wrists meet twice within 1.5 s.
     const recent = this.hist.filter((x) => now - x.t <= 1500 && x.wristGap !== null).map((x) => x.wristGap as number);
-    if (recent.length >= 4 && now - this.lastClap >= 2000) {
+    if (recent.length >= 4 && now - this.lastClap >= tune("cam.pose.clapGapMs")) {
       let meets = 0;
       let apart = recent[0] > 0.6;
       for (const g of recent) {
@@ -135,7 +139,7 @@ export class PoseTracker {
       }
     }
     // Dance or bob: the shoulders sway or bounce steadily for 3 s.
-    if (steadyFor >= 3000 && now - this.lastDance >= 8000) {
+    if (steadyFor >= tune("cam.pose.danceMs") && now - this.lastDance >= tune("cam.pose.danceGapMs")) {
       const xs = swings(this.hist.map((x) => x.sx), 0.012);
       const ys = swings(this.hist.map((x) => x.sy), 0.01);
       if ((xs.turns >= 4 && xs.range >= 0.03) || (ys.turns >= 4 && ys.range >= 0.025 && ys.range < 0.15)) {
@@ -145,9 +149,9 @@ export class PoseTracker {
     }
     // Slouching: the head sinks toward the shoulders for a long time.
     if (B.neck !== null && b.neck !== null) {
-      if (b.neck < B.neck * 0.75 && !standing) {
+      if (b.neck < B.neck * tune("cam.pose.slouchDrop") && !standing) {
         if (this.slouchSince < 0) this.slouchSince = now;
-        if (now - this.slouchSince >= this.slouchMs && !this.latched.has("slouch")) {
+        if (now - this.slouchSince >= (this.slouchMs ?? tune("cam.pose.slouchMs")) && !this.latched.has("slouch")) {
           this.latched.add("slouch");
           out.push("slouch");
         }

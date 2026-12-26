@@ -1,6 +1,7 @@
 // Companion: soft character sounds made with WebAudio (no files). CRT Bot beeps (the table keeps room for
 // future characters). Volume and off are settings; the brain mutes them during video, coding and quiet hours.
 import type { CharacterId } from "./types.ts";
+import { tune, type TuneKey } from "./tune.ts";
 
 export type SoundKind = "poke" | "wake" | "sleep" | "cheer" | "pet" | "drop" | "worried" | "hello" | "chime1" | "chime2" | "chime3";
 
@@ -20,8 +21,14 @@ export const TUNES: Record<SoundKind, [number, number][]> = {
   chime3: [[784, 140], [988, 140], [1319, 280]],
 };
 
-const VOICE: Record<CharacterId, { wave: OscillatorType; pitch: number; glide: number }> = {
-  crt: { wave: "square", pitch: 0.75, glide: 1 },
+/** Each character's sound colour. CRT Bot's is the Tune everything tunables "sound.*" (tune/talk3.ts). */
+const VOICE: Record<CharacterId, () => { wave: OscillatorType; pitch: number; glide: number; speed: number }> = {
+  crt: () => ({ wave: tune("sound.wave") as OscillatorType, pitch: tune("sound.pitch"), glide: tune("sound.glide"), speed: tune("sound.speed") }),
+};
+/** Each sound's own volume next to the main one (the three alert chimes share one). */
+const VOL: Record<SoundKind, TuneKey> = {
+  poke: "sound.vol.poke", wake: "sound.vol.wake", sleep: "sound.vol.sleep", cheer: "sound.vol.cheer", pet: "sound.vol.pet", drop: "sound.vol.drop",
+  worried: "sound.vol.worried", hello: "sound.vol.hello", chime1: "sound.vol.chime", chime2: "sound.vol.chime", chime3: "sound.vol.chime",
 };
 
 let ctx: AudioContext | null = null;
@@ -30,10 +37,12 @@ export function playSound(kind: SoundKind, who: CharacterId, volume: number) {
   if (volume <= 0 || typeof AudioContext === "undefined") return;
   try {
     ctx ??= new AudioContext();
-    const v = VOICE[who] ?? VOICE.crt;
+    const v = (VOICE[who] ?? VOICE.crt)();
+    const peak = Math.min(1, volume) * (v.wave === "square" ? 0.05 : 0.12) * Number(tune(VOL[kind]));
+    if (!(peak > 0)) return;
     let t = ctx.currentTime + 0.01;
-    const peak = Math.min(1, volume) * (v.wave === "square" ? 0.05 : 0.12);
-    for (const [hz, ms] of TUNES[kind]) {
+    for (const [hz, len] of TUNES[kind]) {
+      const ms = len / Math.max(0.1, v.speed);
       const o = ctx.createOscillator();
       const g = ctx.createGain();
       o.type = v.wave;

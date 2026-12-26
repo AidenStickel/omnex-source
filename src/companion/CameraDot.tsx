@@ -4,14 +4,15 @@
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { CAMERA_SEE_EVENT, CAMERA_STATE_EVENT, type CameraSee, type CameraState } from "../lib/camera/events";
+import { tune } from "../lib/companion/tune";
 import "./cameraDot.css";
 
 let look: { x: number; y: number } | null = null;
 let lookAt = 0;
 
-/** Where to look because the camera sees you (fresh for 1.5 s), or null to follow the mouse as usual. */
+/** Where to look because the camera sees you (fresh for 1.5 s, win.camLookMs), or null to follow the mouse as usual. */
 export function camLook(now = Date.now()): { x: number; y: number } | null {
-  return look && now - lookAt < 1500 ? look : null;
+  return look && now - lookAt < tune("win.camLookMs") ? look : null;
 }
 
 export function CameraDot() {

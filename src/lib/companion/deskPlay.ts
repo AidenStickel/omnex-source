@@ -4,13 +4,14 @@
 // push a few pixels (never the one you're typing in). Cursor games: tag (it chases, tags you, then runs away until
 // you touch it) and hide and seek. Screen px; x, y = the foot. Tests: tests/ui/companionInteract.test.mjs.
 import type { Area, Edge } from "./roam.ts";
+import { tune, tuneDefault, tuneLine } from "./tune.ts";
 
 /** A window on screen (from Rust, front first), logical px. `focused` = the window you're using. */
 export interface Win { id: number; x: number; y: number; w: number; h: number; focused: boolean }
 export interface Rect { x: number; y: number; w: number; h: number }
 
-/** Small enough to push (and big enough to bother): up to 900 × 700. */
-export const smallWin = (w: Win) => w.w >= 120 && w.h >= 60 && w.w * w.h <= 900 * 700;
+/** Small enough to push (and big enough to bother): up to 900 × 700 (desk.pushMaxW × desk.pushMaxH). */
+export const smallWin = (w: Win) => w.w >= 120 && w.h >= 60 && w.w * w.h <= tune("desk.pushMaxW") * tune("desk.pushMaxH");
 
 export interface Peek { x: number; y: number; mask: Rect; facing: 1 | -1 }
 
@@ -69,22 +70,24 @@ export function napSpot(wins: Win[], edges: Edge[], halfW: number): { x: number;
 export function pushPick(wins: Win[], footX: number, footY: number, facing: 1 | -1, typing: boolean, rng: () => number): { id: number; dx: number } | null {
   const w = wins.find((w) => Math.abs(w.y - footY) <= 3 && footX >= w.x && footX <= w.x + w.w);
   if (!w || !smallWin(w) || (w.focused && typing)) return null;
-  return { id: w.id, dx: facing * (2 + Math.floor(rng() * 4)) };
+  const lo = tune("desk.pushMinPx");
+  return { id: w.id, dx: facing * (lo + Math.floor(rng() * (Math.max(lo, tune("desk.pushMaxPx")) - lo + 1))) };
 }
 
 // ---------- tag ----------
 
 export type TagState = "chase" | "flee";
-/** It tags you when its foot is this close to the mouse (and the mouse is low enough to reach). */
-export const TAG_REACH = 46;
-export const FLEE_MS = 12000;
-export const TAG_GAME_MS = 90000;
+/** It tags you when its foot is this close to the mouse (and the mouse is low enough to reach). The defaults: the
+ *  live values are tunable (desk.tagReachPx, desk.fleeMs, desk.tagGameMs). */
+export const TAG_REACH = tuneDefault("desk.tagReachPx");
+export const FLEE_MS = tuneDefault("desk.fleeMs");
+export const TAG_GAME_MS = tuneDefault("desk.tagGameMs");
 
 /** Where it runs: at the mouse (chase) or away from it (flee), on the floor. */
 export function tagTarget(st: TagState, meX: number, mouseX: number, area: Area, halfW: number): number {
   if (st === "chase") return Math.max(area.left + halfW, Math.min(area.right - halfW, mouseX));
   const away = meX >= mouseX ? 1 : -1;
-  let x = meX + away * 260;
+  let x = meX + away * tune("desk.fleePx");
   // Cornered: dash past the mouse to the other side.
   if (x > area.right - halfW || x < area.left + halfW) x = mouseX - away * 300;
   return Math.max(area.left + halfW, Math.min(area.right - halfW, x));
@@ -92,8 +95,8 @@ export function tagTarget(st: TagState, meX: number, mouseX: number, area: Area,
 
 /** One step of tag: what changes and what it says. `touched` = the mouse is on the character. */
 export function tagStep(st: TagState, dist: number, touched: boolean, fleeFor: number): { st: TagState; line: string } {
-  if (st === "chase" && (dist <= TAG_REACH || touched)) return { st: "flee", line: "Tag! You're it!" };
-  if (st === "flee" && touched) return { st: "chase", line: "You got me! Now I'm it!" };
-  if (st === "flee" && fleeFor > FLEE_MS) return { st: "chase", line: "Too slow! I'm coming for you!" };
+  if (st === "chase" && (dist <= tune("desk.tagReachPx") || touched)) return { st: "flee", line: tuneLine("desk.taggedLines") };
+  if (st === "flee" && touched) return { st: "chase", line: tuneLine("desk.gotMeLines") };
+  if (st === "flee" && fleeFor > tune("desk.fleeMs")) return { st: "chase", line: tuneLine("desk.tooSlowLines") };
   return { st, line: "" };
 }

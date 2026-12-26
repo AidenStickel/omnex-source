@@ -15,6 +15,8 @@ import { companionKey } from "../lib/companion/settings";
 import type { StateId } from "../lib/companion/types";
 import type { CompanionRuntime } from "./runtime";
 import { commentsAt } from "../lib/companion/talk";
+import { tune } from "../lib/companion/tune";
+import { every, say } from "./tuned";
 
 type Act =
   | { kind: "peek"; p: Peek; until: number; arrived: boolean }
@@ -25,16 +27,13 @@ type Act =
   | { kind: "tag"; st: TagState; since: number; stSince: number }
   | { kind: "cross"; phase: "out" | "in"; exitX: number; exitY: number; enterX: number; enterY: number; walkTo: number; to: Area };
 
-const BLOCK_EVERY_MS = 20 * 60000;
-const MAX_BLOCKS = 24;
-
 export class Desk {
   wins: Win[] = [];
   screens: Area[] = [];
   private rt: CompanionRuntime;
   private act: Act | null = null;
-  private timers: number[] = [];
-  private nextIdle = performance.now() + 90000;
+  /** When it may start desk play on its own (0 = not set yet: the first think sets it, once the tunables load). */
+  private nextIdle = 0;
   private mouseScreen = -1;
   private mouseSince = 0;
   private laserOn = false;
@@ -55,18 +54,16 @@ export class Desk {
   private say = (t: string) => this.rt.extras.say(t);
 
   start() {
-    this.timers.push(
-      window.setInterval(() => void this.pollWins(), 2000),
-      window.setInterval(() => void this.pollScreens(), 5000),
-      window.setInterval(() => void this.pollLaser(), 50),
-    );
+    const stopped = () => !this.alive();
+    every(() => void this.pollWins(), () => tune("desk.winPollMs"), stopped);
+    every(() => void this.pollScreens(), () => tune("desk.screenPollMs"), stopped);
+    every(() => void this.pollLaser(), () => tune("desk.laserPollMs"), stopped);
     void this.pollScreens();
     void this.pollWins();
     window.setTimeout(() => this.alive() && this.showBlocks(), 3000);
   }
 
   stop() {
-    this.timers.forEach((t) => window.clearInterval(t));
     void invoke("companion_laser", { key: "" }).catch(() => {});
     void invoke("companion_overlay", { name: "blocks", show: false, x: 0, y: 0, w: 1, h: 1, state: null }).catch(() => {});
   }
@@ -87,7 +84,7 @@ export class Desk {
     const key = this.rt.s.laserKey;
     if (!key && !this.laserOn) return;
     const held = await invoke<boolean>("companion_laser", { key }).catch(() => false);
-    if (held && !this.laserOn) this.say("A laser! I'll get it!");
+    if (held && !this.laserOn) this.say(say("desk.laserLines"));
     this.laserOn = held;
   }
 
@@ -96,7 +93,7 @@ export class Desk {
 
   /** Grabbed: whatever it was doing stops. */
   cancel() {
-    if (this.act?.kind === "tag") this.say("Hey, no fair!");
+    if (this.act?.kind === "tag") this.say(say("desk.noFairLines"));
     this.act = null;
   }
 
@@ -106,7 +103,7 @@ export class Desk {
     const secs = Math.max(1, Math.round((performance.now() - this.act.since) / 1000));
     this.act = null;
     this.play("excited");
-    this.say(`You found me! ${secs} s.`);
+    this.say(say("desk.foundLines", { secs }));
     return true;
   }
 
@@ -124,9 +121,9 @@ export class Desk {
       case "cursorgame":
         if (arg === "tag") {
           this.act = { kind: "tag", st: "chase", since: performance.now(), stSince: performance.now() };
-          this.say("Tag! I'm it. Run!");
+          this.say(say("desk.tagStartLines"));
         } else if (arg === "seek") this.hideAndSeek();
-        else if (arg === "laser") this.say(this.rt.s.laserKey ? `Hold ${this.rt.s.laserKey.toUpperCase()} and I'll chase the laser!` : "Pick a laser key on the Companion page first.");
+        else if (arg === "laser") this.say(this.rt.s.laserKey ? say("desk.laserHowLines", { key: this.rt.s.laserKey.toUpperCase() }) : say("desk.noLaserKeyLines"));
         return true;
       case "peek":
         this.startPeek();
@@ -142,7 +139,7 @@ export class Desk {
         return true;
       case "gameend":
       case "halt":
-        if (this.act?.kind === "tag" || this.act?.kind === "seek") this.say("Good game!");
+        if (this.act?.kind === "tag" || this.act?.kind === "seek") this.say(say("desk.gameOverLines"));
         this.act = null;
         return false; // extras ends its games too
       default:
@@ -152,8 +149,8 @@ export class Desk {
 
   private hideAndSeek() {
     const d = this.rt.dims();
-    const p = peekSpot(this.wins, this.rt.area, (this.rt.engine.char.box.w / 2) * d.sc, Math.random, 0.78);
-    this.say("Close your eyes… 3, 2, 1… find me!");
+    const p = peekSpot(this.wins, this.rt.area, (this.rt.engine.char.box.w / 2) * d.sc, Math.random, tune("desk.seekHidden"));
+    this.say(say("desk.seekStartLines"));
     window.setTimeout(() => {
       if (!this.alive()) return;
       this.rt.onTell("poof", "");
@@ -162,20 +159,20 @@ export class Desk {
       this.rt.roam.target = null;
       this.rt.roam.facing = p.facing;
       this.act = { kind: "seek", p, since: performance.now() };
-    }, 2600);
+    }, tune("desk.seekHideMs"));
   }
 
   private startPeek() {
     const d = this.rt.dims();
-    const p = peekSpot(this.wins, this.rt.area, (this.rt.engine.char.box.w / 2) * d.sc, Math.random, 0.5);
-    this.act = { kind: "peek", p, until: performance.now() + 9000, arrived: false };
+    const p = peekSpot(this.wins, this.rt.area, (this.rt.engine.char.box.w / 2) * d.sc, Math.random, tune("desk.peekHidden"));
+    this.act = { kind: "peek", p, until: performance.now() + tune("desk.peekMs"), arrived: false };
   }
 
   private startClimb() {
     const d = this.rt.dims();
     const c = climbPlan(this.wins, this.rt.edges, this.rt.area, (this.rt.engine.char.box.w / 2) * d.sc, this.rt.engine.char.box.h * d.sc, Math.random);
     if (!c) return this.startPeek();
-    this.act = { kind: "climb", phase: "walk", x: c.x, y: c.fromY, toY: c.toY, sitX: c.sitX, until: performance.now() + 30000 };
+    this.act = { kind: "climb", phase: "walk", x: c.x, y: c.fromY, toY: c.toY, sitX: c.sitX, until: performance.now() + tune("desk.climbMaxMs") };
   }
 
   // ---------- every frame ----------
@@ -190,7 +187,7 @@ export class Desk {
     switch (a.kind) {
       case "peek": {
         if (!a.arrived) {
-          a.arrived = this.walk(a.p.x, a.p.y, speed * 1.4, dt);
+          a.arrived = this.walk(a.p.x, a.p.y, speed * tune("desk.peekSpeed"), dt);
           if (a.arrived) (rt.roam.facing = a.p.facing), this.play("binoculars");
           return true;
         }
@@ -198,10 +195,10 @@ export class Desk {
         return true;
       }
       case "seek":
-        if (now - a.since > 60000) {
+        if (now - a.since > tune("desk.seekGiveUpMs")) {
           this.act = null;
           this.play("waving");
-          this.say("Here I am! You didn't find me.");
+          this.say(say("desk.seekGiveUpLines"));
         }
         return true;
       case "climb":
@@ -215,7 +212,7 @@ export class Desk {
         if (rt.roam.target) return false;
         if (!rt.roam.edge) rt.roam.edge = a.edge;
         if (rt.engine.sm.asleep) a.slept = true;
-        else if (a.slept || now - a.since > 60000) this.act = null;
+        else if (a.slept || now - a.since > tune("desk.napMaxMs")) this.act = null;
         return !!this.act;
       case "tag":
         return this.tag(a, now, speed, dt);
@@ -251,12 +248,12 @@ export class Desk {
     const rt = this.rt;
     if (now > a.until) return ((this.act = null), false);
     if (a.phase === "walk") {
-      if (this.walk(a.x, a.y, speed * 1.2, dt)) a.phase = "up";
+      if (this.walk(a.x, a.y, speed * tune("desk.climbWalkSpeed"), dt)) a.phase = "up";
       return true;
     }
     if (a.phase === "up") {
       // Straight up the window's side, a little wobble each step.
-      rt.roam.y = Math.max(a.toY, rt.roam.y - speed * 0.8 * dt);
+      rt.roam.y = Math.max(a.toY, rt.roam.y - speed * tune("desk.climbSpeed") * dt);
       rt.roam.x = a.x + Math.sin(now / 90) * 1.2;
       if (rt.engine.sm.base !== "moving") rt.engine.sm.setBase("moving", now);
       if (rt.roam.y <= a.toY) (a.phase = "step"), (rt.roam.y = a.toY);
@@ -264,7 +261,7 @@ export class Desk {
     }
     if (this.walk(a.sitX, a.toY, speed, dt)) {
       rt.roam.edge = rt.edges.find((e) => Math.abs(e.y - a.toY) <= 3 && e.x0 <= a.sitX && e.x1 >= a.sitX) ?? null;
-      this.act = { kind: "sit", until: now + 40000, nextPush: now + 8000 + Math.random() * 15000 };
+      this.act = { kind: "sit", until: now + tune("desk.sitMs"), nextPush: now + tune("desk.pushFirstMs") + Math.random() * tune("desk.pushFirstRangeMs") };
       this.play("sit");
     }
     return true;
@@ -272,7 +269,7 @@ export class Desk {
 
   /** Playfully pushes the small window it sits on (a setting; never the one you're typing in). */
   private push(a: Extract<Act, { kind: "sit" }>) {
-    a.nextPush = performance.now() + 20000 + Math.random() * 25000;
+    a.nextPush = performance.now() + tune("desk.pushEveryMs") + Math.random() * tune("desk.pushRangeMs");
     const rt = this.rt;
     const typing = rt.sense.idleSecs <= 3;
     const p = pushPick(this.wins, rt.roam.x, rt.roam.y, rt.roam.facing, typing, Math.random);
@@ -287,7 +284,7 @@ export class Desk {
     const c = rt.cursor;
     if (!c || now - a.since > TAG_GAME_MS) {
       this.act = null;
-      this.say("Good game! That was fun.");
+      this.say(say("desk.tagEndLines"));
       return false;
     }
     const halfW = (rt.engine.char.box.w / 2) * rt.dims().sc;
@@ -299,7 +296,7 @@ export class Desk {
       this.say(s.line);
       this.play(s.st === "flee" ? "excited" : "happy");
     }
-    this.walk(tagTarget(a.st, rt.roam.x, c.cx, rt.area, halfW), rt.area.bottom, speed * (a.st === "chase" ? 2.2 : 2.6), dt);
+    this.walk(tagTarget(a.st, rt.roam.x, c.cx, rt.area, halfW), rt.area.bottom, speed * tune(a.st === "chase" ? "desk.tagChaseSpeed" : "desk.tagFleeSpeed"), dt);
     return true;
   }
 
@@ -310,10 +307,10 @@ export class Desk {
     if (!c) return false;
     const halfW = (rt.engine.char.box.w / 2) * rt.dims().sc;
     const x = Math.max(rt.area.left + halfW, Math.min(rt.area.right - halfW, c.cx));
-    const speed = rt.engine.char.speed * (rt.dims().sc / 4) * 3;
+    const speed = rt.engine.char.speed * (rt.dims().sc / 4) * tune("desk.laserSpeed");
     const there = this.walk(x, rt.area.bottom, speed, dt);
     const now = performance.now();
-    if (there && now - this.lastJump > 1300 && c.cy < rt.roam.y - 20) {
+    if (there && now - this.lastJump > tune("desk.laserJumpMs") && c.cy < rt.roam.y - 20) {
       this.lastJump = now;
       this.play("jump");
     }
@@ -324,7 +321,7 @@ export class Desk {
     const rt = this.rt;
     if (a.phase === "out") {
       // Walks off its screen's side, then comes in from the next screen's side.
-      if (this.walk(a.exitX, a.exitY, speed * 1.6, dt)) {
+      if (this.walk(a.exitX, a.exitY, speed * tune("desk.crossSpeed"), dt)) {
         rt.roam.x = a.enterX;
         rt.roam.y = a.enterY;
         rt.roam.edge = null;
@@ -333,7 +330,7 @@ export class Desk {
       }
       return true;
     }
-    if (this.walk(a.walkTo, a.enterY, speed * 1.6, dt)) this.act = null;
+    if (this.walk(a.walkTo, a.enterY, speed * tune("desk.crossSpeed"), dt)) this.act = null;
     return true;
   }
 
@@ -357,6 +354,7 @@ export class Desk {
 
   think(now: number, sig: Signals) {
     const rt = this.rt;
+    if (!this.nextIdle) this.nextIdle = now + tune("desk.firstPlaySecs") * 1000;
     const c = rt.cursor;
     // Screens: follow you / stay / jump.
     if (c && this.screens.length > 1) {
@@ -378,7 +376,7 @@ export class Desk {
     if (sig.voice !== "idle" || rt.engine.sm.asleep || this.act || rt.s.mode === "focus" || sig.media === "playing") return;
     // Nap: shortly before it falls asleep, it walks to a top corner of your window.
     const sleepIn = rt.s.sleepAfter * 60 - sig.idleSecs;
-    if (rt.s.winPlay && rt.s.sleepAfter > 0 && sleepIn > 0 && sleepIn < 25) {
+    if (rt.s.winPlay && rt.s.sleepAfter > 0 && sleepIn > 0 && sleepIn < tune("desk.napLeadSecs")) {
       const d = rt.dims();
       const n = napSpot(this.wins, rt.edges, (rt.engine.char.box.w / 2) * d.sc);
       if (n) {
@@ -390,10 +388,10 @@ export class Desk {
       return;
     }
     if (now > this.nextIdle && sig.idleSecs < 120) {
-      this.nextIdle = now + (3 + Math.random() * 4) * 60000 * (1.3 - rt.s.liveliness * 0.6);
-      if (rt.s.winPlay) Math.random() < 0.5 ? this.startPeek() : this.startClimb();
+      this.nextIdle = now + (tune("desk.playEverySecs") + Math.random() * tune("desk.playRangeSecs")) * 1000 * (1.3 - rt.s.liveliness * 0.6);
+      if (rt.s.winPlay) Math.random() < tune("desk.peekOdds") ? this.startPeek() : this.startClimb();
     }
-    if (rt.s.toys && now - this.lastBlock > BLOCK_EVERY_MS && sig.idleSecs < 300) this.addBlock(false);
+    if (rt.s.toys && now - this.lastBlock > tune("desk.blockEverySecs") * 1000 && sig.idleSecs < 300) this.addBlock(false);
   }
 
   private commentTick(sig: Signals) {
@@ -406,7 +404,7 @@ export class Desk {
     let back = 0;
     if (sig.idleSecs >= 5) this.wasIdle = Math.max(this.wasIdle, sig.idleSecs);
     else {
-      if (this.wasIdle >= 600) back = this.wasIdle;
+      if (this.wasIdle >= tune("desk.backAfterSecs")) back = this.wasIdle;
       this.wasIdle = 0;
     }
     const line = commentFor(level, { now: Date.now(), hour: sig.hour, app: sig.app, appFor: Date.now() - this.appSince, idleSecs: sig.idleSecs, backAfterSecs: back, media: sig.media, title: this.rt.sense.title }, this.comments);
@@ -419,13 +417,13 @@ export class Desk {
     const rt = this.rt;
     this.lastBlock = performance.now();
     let n = rt.s.blocks + 1;
-    if (n > MAX_BLOCKS) {
+    if (n > tune("desk.maxBlocks")) {
       n = 0;
       this.play("surprised");
-      this.say("Timber! My tower fell. Starting a new one.");
+      this.say(say("desk.towerFellLines"));
     } else {
       this.play("tinker");
-      if (asked || n % 5 === 0) this.say(`Block ${n}! My tower is growing.`);
+      if (asked || n % tune("desk.blockSayEvery") === 0) this.say(say("desk.blockLines", { n }));
     }
     rt.s = { ...rt.s, blocks: n };
     void api.settingsSet(companionKey("blocks"), String(n)).catch(() => {});

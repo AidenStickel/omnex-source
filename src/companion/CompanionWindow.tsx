@@ -11,6 +11,7 @@ import { PlayLayer } from "./PlayLayer";
 import { CameraDot } from "./CameraDot";
 import { LyricsBox, lyricsH, lyricsShown } from "./LyricsBox";
 import { GameCard } from "./GameCard";
+import { tune } from "../lib/companion/tune";
 import "./companionWindow.css";
 
 /** Part 1d: the companion chat in Omnex (the Companion page's Chat tab). */
@@ -73,14 +74,14 @@ export function CompanionWindow() {
     setText("");
   };
   const b = view.bubble;
-  const long = (b?.reply.length ?? 0) > 260;
+  const long = (b?.reply.length ?? 0) > tune("bubble.longChars");
   // Owner's pick (2026-12-26): the Neon bubble, glowing in each character's own color.
   const ch = rt.current?.engine.char;
   const neon = NEON[ch?.id ?? ""] ?? "#b9a7ff";
   const spriteTop = dims.stage * (1 - 30 / 48);
   // The lyrics box sits above his antennas and the music notes that float over his head (owner, 2026-12-26:
   // "companion still covers a lot of the text").
-  const LYRICS_CLEAR = 43;
+  const LYRICS_CLEAR = tune("bubble.lyricsClear");
   // Lyrics and captions: voice first hides them while the bubble shows; captions first stacks the bubble on top.
   const ly = rt.current?.lyrics.view;
   const lyOn = lyricsShown(ly) && (!b || rt.current?.s.lyricsShare === "captions");
@@ -89,12 +90,12 @@ export function CompanionWindow() {
     <div className={`cw-root cw-mode-${xv.mode || "none"}${rt.current?.toys.view.dropHover ? " cw-drophover" : ""}`} style={{ width: dims.w, height: dims.h, ["--neon" as string]: neon }}>
       {view.typing && (
         <form ref={box} className="cw-type" onSubmit={send}>
-          <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask me anything…" aria-label="Type to the companion" onBlur={() => !text && rt.current?.openTyping(false)} />
+          <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder={tune("bubble.placeholder")} aria-label="Type to the companion" onBlur={() => !text && rt.current?.openTyping(false)} />
           <button type="button" className="cw-full" onMouseDown={(e) => e.preventDefault()} onClick={openChat} title="Open the full chat in Omnex" aria-label="Open the full chat">↗</button>
         </form>
       )}
       {b && (
-        <div ref={bubble} className="cw-bubble" style={{ bottom: dims.stage - spriteTop + 6 + above, maxHeight: above ? 150 - above : undefined }} role="status" aria-live="polite">
+        <div ref={bubble} className="cw-bubble" style={{ bottom: dims.stage - spriteTop + tune("bubble.gapPx") + above, maxHeight: above ? tune("bubble.stackMaxPx") - above : undefined }} role="status" aria-live="polite">
           {b.said && <div className="cw-said">“{b.said}”</div>}
           {(b.reply || b.thinking) && <b className="cw-who">{ch?.name ?? "Companion"}</b>}
           {b.thinking && !b.reply && (
@@ -104,7 +105,7 @@ export function CompanionWindow() {
               <i />
             </div>
           )}
-          {b.reply && <div className="cw-reply">{long ? `${b.reply.slice(0, 250).trimEnd()}…` : b.reply}</div>}
+          {b.reply && <div className="cw-reply">{long ? `${b.reply.slice(0, tune("bubble.cutChars")).trimEnd()}…` : b.reply}</div>}
           {long && (
             <button className="cw-open" onClick={openChat}>
               Open in Omnex
@@ -112,10 +113,10 @@ export function CompanionWindow() {
           )}
         </div>
       )}
-      {lyOn && ly && <LyricsBox v={ly} bottom={dims.stage * (LYRICS_CLEAR / 48) + 6} size={rt.current?.s.lyricsSize} />}
+      {lyOn && ly && <LyricsBox v={ly} bottom={dims.stage * (LYRICS_CLEAR / 48) + tune("bubble.lyricsGapPx")} size={rt.current?.s.lyricsSize} />}
       {view.why && <div className="cw-why">{view.why}</div>}
       {xv.sign && (
-        <div className="cw-sign" style={{ bottom: dims.stage * 0.72 }} role="timer" aria-label={`${xv.sign.label} ${xv.sign.text}`}>
+        <div className="cw-sign" style={{ bottom: dims.stage * tune("win.signLift") }} role="timer" aria-label={`${xv.sign.label} ${xv.sign.text}`}>
           <small>{xv.sign.label}</small>
           <b>{xv.sign.text}</b>
           {typeof xv.sign.pct === "number" && (

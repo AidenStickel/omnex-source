@@ -3,6 +3,10 @@
 // choice does, the photo file's name, and the hover games (shy, ticklish, hold still for a pose).
 // Tests: tests/ui/companionInteract.test.mjs.
 import type { StateId } from "./types.ts";
+import { tune, tuneDefault, tuneLine, type TuneKey } from "./tune.ts";
+
+/** A spoken line from a "lines" tunable with {name} filled in. */
+const said = (k: TuneKey, name: string) => tuneLine(k).replace(/\{name\}/g, () => name);
 
 export interface RadialItem { id: string; label: string }
 export const RADIAL: RadialItem[] = [
@@ -111,13 +115,13 @@ export const fileName = (path: string) => path.replace(/^.*[\\/]/, "");
 export function dropPlan(choice: DropChoice, path: string): DropPlan {
   const name = fileName(path);
   switch (choice) {
-    case "summarize": return { kind: "chat", prompt: "Summarize this file.", say: `Summarizing ${name} in AI Chat.` };
-    case "explain": return { kind: "chat", prompt: "Explain this file in plain words.", say: `Opening ${name} in AI Chat.` };
-    case "convert": return { kind: "chat", prompt: "Convert this file. Ask me which format I want first.", say: `Let's convert ${name} in AI Chat.` };
-    case "teach": return { kind: "chat", prompt: "Teach me what this file is about, step by step, with a short quiz at the end.", say: `Let's learn ${name} together.`, deferred: "Narrated lessons come with Part 2 (Lessons); AI Chat teaches it for now." };
+    case "summarize": return { kind: "chat", prompt: tune("fun.dropAsk.summarize"), say: said("fun.drop.summarize", name) };
+    case "explain": return { kind: "chat", prompt: tune("fun.dropAsk.explain"), say: said("fun.drop.explain", name) };
+    case "convert": return { kind: "chat", prompt: tune("fun.dropAsk.convert"), say: said("fun.drop.convert", name) };
+    case "teach": return { kind: "chat", prompt: tune("fun.dropAsk.teach"), say: said("fun.drop.teach", name), deferred: "Narrated lessons come with Part 2 (Lessons); AI Chat teaches it for now." };
     case "library":
-      if (/\.zim$/i.test(name)) return { kind: "library", prompt: "", say: `Filed ${name} in your Library.` };
-      return { kind: "chat", prompt: "I want to keep this file. Tell me what it is and where I should file it.", say: "The Library keeps offline wikis (.zim files) for now, so I opened it in AI Chat.", deferred: "Filing any file in the Library needs a Library for documents (later)." };
+      if (/\.zim$/i.test(name)) return { kind: "library", prompt: "", say: said("fun.drop.filed", name) };
+      return { kind: "chat", prompt: tune("fun.dropAsk.keep"), say: said("fun.drop.notWiki", name), deferred: "Filing any file in the Library needs a Library for documents (later)." };
   }
 }
 
@@ -136,13 +140,14 @@ export const PHOTO_POSES: StateId[] = ["victory", "thumbsup", "salute", "heartey
 // ---------- hover ----------
 
 export type HoverEvent = "shy" | "tickle" | "pose";
+// The constants are the defaults; the live values are the "fun.*" hover tunables (Tune everything).
 /** Hovered this long → shy (it blushes and looks away). */
-export const SHY_MS = 8000;
+export const SHY_MS = tuneDefault("fun.shyMs");
 /** The mouse held still on it this long → a cute pose (after the pets). */
-export const POSE_MS = 4500;
+export const POSE_MS = tuneDefault("fun.poseMs");
 /** Direction changes within TICKLE_WINDOW_MS that count as a fast wiggle. */
-export const TICKLE_TURNS = 4;
-export const TICKLE_WINDOW_MS = 800;
+export const TICKLE_TURNS = tuneDefault("fun.tickleTurns");
+export const TICKLE_WINDOW_MS = tuneDefault("fun.tickleWindowMs");
 
 /** Watches the mouse over the character: shy after a long hover, ticklish on a fast wiggle, a pose when held still. */
 export class HoverTrack {
@@ -172,23 +177,24 @@ export class HoverTrack {
     const l = this.last ?? { x, y };
     const dx = x - l.x;
     if (Math.hypot(dx, y - l.y) > 3) this.stillSince = now;
-    if (Math.abs(dx) >= 6) {
+    if (Math.abs(dx) >= tune("fun.wigglePx")) {
       const d = Math.sign(dx);
       if (this.dir && d !== this.dir) this.turns.push(now);
       this.dir = d;
     }
     this.last = { x, y };
-    this.turns = this.turns.filter((t) => now - t < TICKLE_WINDOW_MS);
-    if (this.turns.length >= TICKLE_TURNS && now - this.tickleAt > 3000) {
+    const win = tune("fun.tickleWindowMs");
+    this.turns = this.turns.filter((t) => now - t < win);
+    if (this.turns.length >= tune("fun.tickleTurns") && now - this.tickleAt > tune("fun.tickleGapMs")) {
       this.tickleAt = now;
       this.turns = [];
       return "tickle";
     }
-    if (!this.done.has("pose") && now - this.stillSince >= POSE_MS) {
+    if (!this.done.has("pose") && now - this.stillSince >= tune("fun.poseMs")) {
       this.done.add("pose");
       return "pose";
     }
-    if (!this.done.has("shy") && now - this.since >= SHY_MS) {
+    if (!this.done.has("shy") && now - this.since >= tune("fun.shyMs")) {
       this.done.add("shy");
       return "shy";
     }

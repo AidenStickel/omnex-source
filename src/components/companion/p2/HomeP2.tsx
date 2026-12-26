@@ -2,7 +2,7 @@
 // "Right now" side by side (2fr / 1fr, same height), then the settings as even cards, four per row on wide screens,
 // each three or four rows tall; "All settings" opens the card's full panel (the earlier panels, unchanged).
 // Adding a card: one entry in CARDS (related cards sit next to each other); the CSS keeps the last row filled.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { CHARACTERS, CHARACTER_IDS } from "../../../lib/companion/characters";
 import type { CompanionSettings } from "../../../lib/companion/settings";
 import { NAVIGATE } from "../../../lib/api";
@@ -20,6 +20,10 @@ import { GAMES_PANEL } from "../../../lib/camera/events";
 import { TALK_STEPS } from "../../../lib/companion/talk";
 import { Drawer, P2Card, RightNow, Sel } from "./P2Parts";
 import "../../../companionP2.css";
+
+/** Tune everything: its card face and full panel load only when the page shows (the registry is big). */
+const TuneShort = lazy(() => import("../tune/TunePanel").then((m) => ({ default: m.TuneShort })));
+const TunePanel = lazy(() => import("../tune/TunePanel").then((m) => ({ default: m.TunePanel })));
 
 type Card = { key: string; title: string; icon: string; short: ReactNode; full: ReactNode };
 const PERSONALITY: [CompanionSettings["personality"], string][] = [["buddy", "Friendly buddy"], ["calm", "Calm assistant"], ["playful", "Playful"], ["custom", "Custom"]];
@@ -107,6 +111,7 @@ export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, 
     { key: "updates", title: "Modes and updates", icon: "⟳", short: <><Row label="Confirms with"><Sel label="Confirms commands with" value={s.confirm} onChange={(v) => set("confirm", v)} options={[["short", "Word + animation"], ["sentence", "Full sentence"], ["animation", "Animation only"], ["sound", "Sound only"]]} /></Row><Row label="After an update"><Sel label="After an Omnex update" value={s.whatsNew} onChange={(v) => set("whatsNew", v)} options={[["ask", "Ask first"], ["auto", "Start the tour"], ["never", "Never"]]} /></Row><Row label="Mode" sub={s.mode ? `${s.mode} mode` : "Say “focus mode”…"}>{s.mode ? <button className="btn btn-sm" onClick={() => set("mode", "")}>End</button> : <span />}</Row></>, full: <Commands s={s} set={set} /> },
     { key: "games", title: "Games", icon: "🎮", short: <GamesShort onMore={() => openCard("games")} />, full: <GamesPanel /> },
     { key: "lyrics", title: "Lyrics and captions", icon: "♪", short: <><Row label="When"><Sel label="Lyrics and captions" value={s.lyricsWhen} onChange={(v) => set("lyricsWhen", v)} options={[["off", "Off"], ["ask", "When I ask"], ["music", "Auto for music"], ["all", "Auto, music + videos"]]} /></Row><Row label="Display"><Sel label="Display" value={s.lyricsStyle} onChange={(v) => set("lyricsStyle", v)} options={[["karaoke", "Karaoke line"], ["scroll", "Scrolling captions"]]} /></Row><Row label="Text size" sub={`${s.lyricsSize}%`}><input type="range" className="p2-range" min={100} max={250} step={10} value={s.lyricsSize} onChange={(e) => set("lyricsSize", Number(e.target.value))} aria-label="Lyrics box size" /></Row><Row label="Sing along"><Toggle on={s.lyricsSing} onChange={(v) => set("lyricsSing", v)} label="Sing along" /></Row></>, full: <LyricsPanel s={s} set={set} /> },
+    { key: "tune", title: "Tune everything", icon: "⚙", short: <Suspense fallback={null}><TuneShort onOpen={() => openCard("tune")} /></Suspense>, full: null },
   ];
 }
 
@@ -136,7 +141,7 @@ export function HomeP2(props: { s: CompanionSettings; set: SetFn; chip: string; 
         {list.map((c) => <P2Card key={c.key} title={c.title} icon={c.icon} onAll={() => setOpen(c.key)}>{c.short}</P2Card>)}
       </div>
       <p className="p2-foot muted small">Drag {name} on the stage to try a spot. The Camera page has every camera setting; <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "camera" }))}>open it</button>.</p>
-      {card && <Drawer title={card.title} onClose={close}>{card.full}</Drawer>}
+      {card && (card.key === "tune" ? <Suspense fallback={null}><TunePanel onClose={close} /></Suspense> : <Drawer title={card.title} onClose={close}>{card.full}</Drawer>)}
     </div>
   );
 }

@@ -7,8 +7,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { VOICE_EVENT, type VoicePayload } from "../lib/companion/events";
-import { captionLines, cleanTrack, karaoke, mouthAt, parseLrc, scrollAt, type LrcLine } from "../lib/companion/lrc";
+import { captionLines, cleanTrack, karaoke, lyricClock, mouthAt, parseLrc, scrollAt, type LrcLine } from "../lib/companion/lrc";
 import { captionsPaused, pickMode, type Lookup, type LyricsAsk, type LyricsMode } from "../lib/companion/lyricsPlan";
+import { tune } from "../lib/companion/tune";
 import type { CompanionRuntime } from "./runtime";
 
 interface Track { title: string; artist: string; album: string; durationMs: number; positionMs: number; playing: boolean; app: string }
@@ -28,12 +29,9 @@ export interface LyricsView {
 }
 
 export const NO_LYRICS: LyricsView = { mode: "off", style: "karaoke", words: [], lit: -1, next: "", lines: [], note: "" };
-/** Asked-for lyrics or captions end after this long with nothing playing or heard. */
-const IDLE_MS = 3 * 60_000;
-/** Captions fade after this long with no new words. */
-const CAPTION_FADE_MS = 8_000;
-/** He sings a moment ahead of the stamp, the way people do. */
-const SING_LEAD_MS = 120;
+// The timings, sizes and notes are Tune everything tunables (tune/talk2.ts, "lyrics.*"), read when used: asked-for
+// lyrics end after "lyrics.idleSecs" with nothing playing or heard, captions fade after "lyrics.captionFadeMs" with no
+// new words, and he sings "lyrics.singLeadMs" ahead of the stamp, the way people do.
 
 export class Lyrics {
   view: LyricsView = NO_LYRICS;
@@ -103,7 +101,7 @@ export class Lyrics {
   /** How open his mouth is while he sings along (0 = not singing). */
   mouth(): number {
     if (this.view.mode !== "lyrics" || !this.s.lyricsSing || !this.track?.playing) return 0;
-    return mouthAt(this.lrc, this.pos() + SING_LEAD_MS);
+    return mouthAt(this.lrc, lyricClock(this.pos()) + tune("lyrics.singLeadMs"));
   }
 
   private pos() {
@@ -126,7 +124,7 @@ export class Lyrics {
         if (this.track?.playing) this.active = Date.now();
         await this.songChanged();
       } else this.track = null;
-      if (this.asked && Date.now() - Math.max(this.active, this.capAt) > IDLE_MS) this.asked = "";
+      if (this.asked && Date.now() - Math.max(this.active, this.capAt) > tune("lyrics.idleSecs") * 1000) this.asked = "";
       const mode = pickMode({ when: this.s.lyricsWhen, asked: this.asked, playing: !!this.track?.playing, lookup: this.lookup, stopped: !!this.stoppedKey && this.stoppedKey === (this.key || "-") });
       this.setCaptions(mode === "captions");
       this.paint(mode);
@@ -165,7 +163,7 @@ export class Lyrics {
     this.captions = on;
     this.capText = "";
     this.capAt = on ? Date.now() : this.capAt;
-    if (on) this.flash("Listening…", 4000);
+    if (on) this.flash(tune("lyrics.note.listening"), tune("lyrics.listeningMs"));
     void invoke("lyrics_captions", { op: on ? "start" : "stop" }).catch(() => {});
     if (on) this.paused = false;
   }
@@ -173,7 +171,7 @@ export class Lyrics {
   private onCaption(p: { text?: string; error?: string }) {
     if (!this.captions) return;
     if (p.error) {
-      this.flash(/speech server|whisper|answered/i.test(p.error) ? "Captions need the local speech server (Voice page)." : p.error, 8000);
+      this.flash(/speech server|whisper|answered/i.test(p.error) ? tune("lyrics.note.needServer") : p.error, tune("lyrics.errorMs"));
       return;
     }
     if (!p.text) return;
@@ -192,7 +190,7 @@ export class Lyrics {
       if (this.captions) void invoke("lyrics_captions", { op: want ? "pause" : "resume" }).catch(() => {});
     };
     if (want) apply();
-    else this.resume = window.setTimeout(apply, 1200);
+    else this.resume = window.setTimeout(apply, tune("lyrics.resumeMs"));
   }
 
   private flash(note: string, ms: number) {
@@ -206,18 +204,18 @@ export class Lyrics {
     let v: LyricsView = { ...NO_LYRICS, mode, style };
     const note = Date.now() < this.noteUntil ? this.note : "";
     if (mode === "lyrics") {
-      const pos = this.pos();
-      if (this.instrumental) v.note = "♪ Instrumental ♪";
-      else if (style === "scroll") v.lines = scrollAt(this.lrc, pos, 3);
+      const pos = lyricClock(this.pos());
+      if (this.instrumental) v.note = tune("lyrics.note.instrumental");
+      else if (style === "scroll") v.lines = scrollAt(this.lrc, pos, tune("lyrics.scrollLines"));
       else {
         const k = karaoke(this.lrc, pos);
         if (k?.line) v = { ...v, words: k.words, lit: k.lit, next: k.next };
-        else v = { ...v, note: "♪ ♪ ♪", next: k ? k.next : (this.lrc.find((l) => l.text)?.text ?? "") };
+        else v = { ...v, note: tune("lyrics.note.break"), next: k ? k.next : (this.lrc.find((l) => l.text)?.text ?? "") };
       }
     } else if (mode === "captions") {
-      const fresh = Date.now() - this.capAt < CAPTION_FADE_MS;
-      v.lines = fresh ? captionLines(this.capText, 34, style === "scroll" ? 3 : 2) : [];
-      if (!v.lines.length) v.note = note || (this.paused ? "Captions paused while we talk" : "");
+      const fresh = Date.now() - this.capAt < tune("lyrics.captionFadeMs");
+      v.lines = fresh ? captionLines(this.capText, tune("lyrics.captionChars"), tune(style === "scroll" ? "lyrics.captionLinesScroll" : "lyrics.captionLinesKaraoke")) : [];
+      if (!v.lines.length) v.note = note || (this.paused ? tune("lyrics.note.paused") : "");
       if (style === "karaoke" && v.lines.length) {
         const last = v.lines[v.lines.length - 1].split(" ");
         v = { ...v, words: last, lit: last.length - 1, lines: v.lines.slice(0, -1) };

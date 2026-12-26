@@ -25,6 +25,8 @@ async function apply() {
 export async function bootCamera() {
   if (booted) return;
   booted = true;
+  // Tune everything: the camera's reactions and games read the owner's values (tune.ts), kept live here.
+  void import("../companion/tuneLive").then((m) => m.startTuneLive()).catch(() => {});
   installCameraVoice();
   await apply().catch(() => {});
   void listen(CAMERA_SETTINGS_EVENT, () => void apply().catch(() => {}));
