@@ -6,7 +6,9 @@
 
 pub mod edges;
 pub mod play;
+pub mod screen_look;
 pub mod settings;
+pub mod surfaces;
 
 use serde::Serialize;
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
@@ -152,7 +154,7 @@ pub struct Sense {
     pub fullscreen: bool,
     pub game: bool,
     pub idle_secs: u64,
-    /// The program in front and its title (Omnex itself: empty).
+    /// The program in front and its title (Omnex itself: "omnex", so screen awareness can say "that's my home!").
     pub front_exe: String,
     pub front_title: String,
 }
@@ -163,7 +165,8 @@ pub async fn companion_sense() -> AppResult<Sense> {
     tauri::async_runtime::spawn_blocking(|| {
         use crate::voice3::windows::Desk;
         let screen = crate::modes::screen_now();
-        let front = crate::voice3::windows::desk().foreground().filter(|w| !w.own);
+        let front = crate::voice3::windows::desk().foreground();
+        let (front_exe, front_title) = front_names(front.as_ref().map(|w| (w.own, w.exe.as_str(), w.title.as_str())));
         // Windows says "busy" for more than real full screen (seen live with a Docker Desktop window in front),
         // so a non-game "busy" counts only when the window in front really covers its whole monitor.
         let full = match screen {
@@ -175,12 +178,21 @@ pub async fn companion_sense() -> AppResult<Sense> {
             fullscreen: full,
             game: screen == crate::modes::Screen::Game,
             idle_secs: crate::voice3::extras::idle_secs(),
-            front_exe: front.as_ref().map(|w| w.exe.clone()).unwrap_or_default(),
-            front_title: front.map(|w| w.title).unwrap_or_default(),
+            front_exe,
+            front_title,
         }
     })
     .await
     .map_err(err)
+}
+
+/// The program in front as screen awareness sees it: (own window?, exe, title). Omnex's own window reads as "omnex".
+pub fn front_names(front: Option<(bool, &str, &str)>) -> (String, String) {
+    match front {
+        Some((true, _, _)) => ("omnex".into(), "Omnex".into()),
+        Some((false, exe, title)) => (exe.to_string(), title.to_string()),
+        None => (String::new(), String::new()),
+    }
 }
 
 /// True when a window rectangle covers the whole monitor rectangle (left, top, right, bottom).
@@ -245,6 +257,14 @@ mod cover_tests {
     #[test]
     fn a_maximized_window_above_the_taskbar_is_not_full_screen() {
         assert!(!covers([-8, -8, 1928, 1048], [0, 0, 1920, 1080]));
+    }
+
+    #[test]
+    fn omnex_in_front_reads_as_omnex_and_others_as_themselves() {
+        use super::front_names;
+        assert_eq!(front_names(Some((true, "omnex", "Omnex — Chat"))), ("omnex".to_string(), "Omnex".to_string()));
+        assert_eq!(front_names(Some((false, "code", "main.rs"))), ("code".to_string(), "main.rs".to_string()));
+        assert_eq!(front_names(None), (String::new(), String::new()));
     }
 
     #[test]

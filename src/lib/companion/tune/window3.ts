@@ -16,7 +16,7 @@ export const DEFS = [
   dw.secs("desk.firstPlaySecs", "First desk play after", "After he starts, how long before he may peek or climb on his own.", 90, 0, 3600, 5),
   dw.secs("desk.playEverySecs", "Desk play at least every", "The shortest wait between peeks and climbs he starts on his own (livelier shortens it).", 180, 10, 7200, 10),
   dw.secs("desk.playRangeSecs", "Desk play wait varies by", "A random extra wait between peeks and climbs, up to this long.", 240, 0, 7200, 10),
-  dw.odds("desk.peekOdds", "Peek or climb", "The chance he peeks from behind a window instead of climbing one.", 0.5),
+  dw.odds("desk.peekOdds", "Peek odds", "The chance he peeks from behind a window on each desk-play turn (climbs have their own timer).", 0.5),
   dw.num("desk.peekHidden", "How hidden when peeking", "How much of him is behind the window when he peeks.", 0.5, 0.1, 0.95, 0.01, "×"),
   dw.ms("desk.peekMs", "Peeks for", "How long he stays peeking out from behind a window.", 9000, 1000, 120000, 500),
   dw.num("desk.peekSpeed", "Walks to peek at", "How fast he walks to a peeking spot, times his normal speed.", 1.4, 0.2, 6, 0.1, "×"),
@@ -37,8 +37,7 @@ export const DEFS = [
   dw.secs("desk.backAfterSecs", "Welcome back after a break of", "He comments that you're back only after you were away at least this long.", 600, 30, 7200, 30),
 
   // ---- screens ----
-  dw.ms("desk.followMs", "Follows you to a screen after", "In follow mode, how long the mouse must stay on another screen before he walks over.", 3000, 0, 60000, 100),
-  dw.ms("desk.jumpMs", "Pops to a screen after", "In jump mode, how long the mouse must stay on another screen before he pops over.", 800, 0, 60000, 100),
+  dw.ms("desk.followMs", "Follows you to a screen after", "In follow me, how long you must stay on another screen before he walks (or pops) over.", 3000, 0, 60000, 100),
   dw.num("desk.crossSpeed", "Walks between screens at", "How fast he walks off one screen and onto the next, times his normal speed.", 1.6, 0.2, 6, 0.1, "×"),
   dw.num("desk.crossInPx", "Walks onto a new screen", "How far onto the new screen he walks after crossing.", 160, 0, 1000, 10, "px"),
 

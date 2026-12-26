@@ -11,6 +11,8 @@ import { COMPANION_1B, COMPANION_SYNONYMS, firstRules, teachRule, withoutName } 
 import { COMPANION_1C, COMPANION_1C_SYNONYMS, askRule } from "./companionCommands1c.ts";
 import { COMPANION_1D } from "./companionCommands1d.ts";
 import { COMPANION_MOOD } from "./companionCommandsMood.ts";
+import { COMPANION_SCREEN } from "./companionCommandsScreen.ts";
+import { screenFlags } from "../companion/screenHelp.ts";
 
 type Slots = Record<string, string>;
 /** The character's name or "companion" may come first. */
@@ -44,9 +46,10 @@ export function installCompanion(raw: Record<string, string | undefined> = {}) {
   live.on = raw["companion.on"] === "1";
   live.name = (raw["companion.name"] ?? "").trim().toLowerCase();
   live.mode = (raw["companion.mode"] ?? "") as typeof live.mode;
+  screenFlags.help = (raw["companion.screenAware"] ?? "help") === "help";
   if (installed) return;
   installed = true;
-  addCatalog([...COMPANION_CATALOG, ...COMPANION_1B, ...COMPANION_1C, ...COMPANION_1D, ...COMPANION_MOOD]);
+  addCatalog([...COMPANION_CATALOG, ...COMPANION_1B, ...COMPANION_1C, ...COMPANION_1D, ...COMPANION_MOOD, ...COMPANION_SCREEN]);
   // His mood, for "how are you feeling?" and the Companion page (sent by the companion window).
   if (typeof window !== "undefined") void import("../companion/moodLive.ts").then((m) => m.startMoodLive()).catch(() => {});
   addActions([], firstRules(matchCommand), () => null, true);

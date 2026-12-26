@@ -25,9 +25,14 @@ export type AlertSound = "chime" | "voice";
 export type CheckIns = "alerts" | "hourly" | "back";
 export type RecapWhen = "night" | "time" | "ask";
 export type SummaryPick = "short" | "detailed" | "off";
-/** Part 1d: with several screens, wander all and follow you to the screen you use / stay on one picked screen /
- *  jump to the screen the mouse is on. */
-export type ScreenMode = "follow" | "stay" | "jump";
+/** Desktop life (owner's answer 6): with several screens, follow me (walks or pops over to the screen with your
+ *  mouse or the window you use; default) / all screens (wanders across every screen) / this screen only. */
+export type ScreenMode = "follow" | "all" | "stay";
+/** Desktop life: climbs and stands on windows: off / the window you use only (default) / any window. */
+export type ClimbOn = "off" | "active" | "any";
+/** Screen awareness (owner's answer 4): off / reacts to the app in front / reactions + reads the screen with the
+ *  local vision model when you ask (default). */
+export type ScreenAware = "off" | "react" | "help";
 /** Part 1d: the key you hold for "follow the laser" ("" = off). */
 export type LaserKey = "" | "f8" | "f9" | "scroll" | "rctrl" | "ralt";
 
@@ -137,6 +142,16 @@ export interface CompanionSettings {
   lyricsSing: boolean;
   /** Lyrics box and text size, percent (100–250; lyricsSize.ts). */
   lyricsSize: number;
+  // ---- Desktop life and screen awareness (owner's answers 4 and 6, 2026-12-26) ----
+  /** Climbs and stands on windows (rides them when dragged, falls when they close). */
+  climbOn: ClimbOn;
+  screenAware: ScreenAware;
+  /** What "what's this?" reads: the window in front or its whole screen. */
+  screenScope: "window" | "screen";
+  /** Your own app list, one per line: "program = kind" (appKinds.ts). Comes before the built-in list. */
+  appMap: string;
+  /** Programs it never reacts to, one per line (or comma-separated). */
+  appNever: string;
 }
 
 export const COMPANION_DEFAULTS: CompanionSettings = {
@@ -211,6 +226,11 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
   lyricsShare: "voice",
   lyricsSing: true,
   lyricsSize: 160,
+  climbOn: "active",
+  screenAware: "help",
+  screenScope: "window",
+  appMap: "",
+  appNever: "",
 };
 
 export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;
@@ -240,7 +260,10 @@ const CHOICES: Partial<Record<keyof CompanionSettings, readonly (string | number
   reactStyle: ["voice", "bubble", "sound"],
   fedUp: ["sulk", "storm", "pixel"],
   laserKey: ["", "f8", "f9", "scroll", "rctrl", "ralt"],
-  screens: ["follow", "stay", "jump"],
+  screens: ["follow", "all", "stay"],
+  climbOn: ["off", "active", "any"],
+  screenAware: ["off", "react", "help"],
+  screenScope: ["window", "screen"],
   lyricsWhen: ["off", "ask", "music", "all"],
   lyricsStyle: ["karaoke", "scroll"],
   lyricsShare: ["voice", "captions"],

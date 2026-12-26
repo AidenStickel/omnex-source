@@ -19,6 +19,7 @@ export const TUNE_GROUPS = [
   "Moods",
   "Toys and play",
   "Desk and windows",
+  "Screen awareness",
   "Sounds and hearing",
 ] as const;
 export type TuneGroup = (typeof TUNE_GROUPS)[number];

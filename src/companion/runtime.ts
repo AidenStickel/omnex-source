@@ -24,6 +24,7 @@ import { grabWakes, replyMood, tellState, visibleNow } from "./decide";
 import { Extras } from "./extras";
 import { Play } from "./play";
 import { Desk } from "./desk";
+import { Aware } from "./aware";
 import { Toys } from "./toys";
 import { Lyrics } from "./lyrics";
 import { CamGame } from "./camGame";
@@ -69,6 +70,8 @@ export class CompanionRuntime {
   cam = new CamGame(this);
   /** Emotions: moods build and fade from how you treat him and what happens (moodRt.ts). */
   moods = new MoodRt(this);
+  /** Screen awareness: reacts to the app in front (aware.ts). */
+  aware = new Aware(this);
   /** The mouse is on the character's pixels. */
   hover = false;
   private flightHit = 0;
@@ -172,6 +175,7 @@ export class CompanionRuntime {
     this.play.loaded();
     this.desk.showBlocks();
     this.lyrics.loaded();
+    this.aware.loaded();
   }
 
   private applyCursor(c: Cursor) {
@@ -350,7 +354,7 @@ export class CompanionRuntime {
         if (this.s.soundsOn) playSound("hello", this.engine.char.id, this.s.volume);
         break;
       default:
-        if (![this.moods, this.extras, this.play, this.toys, this.desk, this.lyrics, this.cam].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
+        if (![this.moods, this.extras, this.play, this.toys, this.desk, this.lyrics, this.cam, this.aware].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
     }
   }
 
@@ -644,6 +648,7 @@ export class CompanionRuntime {
     this.desk.think(now, sig);
     this.toys.think(now, sig);
     this.moods.think(now, sig);
+    this.aware.think(now, sig);
     const why = this.s.showWhy ? this.brain.line() : "";
     if (why !== this.view.why) {
       this.view = { ...this.view, why };

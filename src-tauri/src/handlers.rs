@@ -283,6 +283,9 @@ macro_rules! omnex_handlers {
             // Companion Part 1d: windows, a small push, screens, the laser, overlays, photos, a wiki into the Library.
             companion::play::companion_windows, companion::play::companion_nudge, companion::play::companion_monitors, companion::play::companion_laser,
             companion::play::companion_overlay, companion::play::companion_save_photo, companion::play::companion_library_file,
+            // Companion desktop life and screen awareness: windows to climb and ride, screens, help on ask (local).
+            companion::surfaces::companion_desk_wins, companion::surfaces::companion_win_rect, companion::surfaces::companion_screens,
+            companion::screen_look::companion_screen_look,
             // Camera: recordings folder, files and the local vision models.
             camera::camera_folder, camera::camera_folder_pick, camera::camera_files, camera::camera_write, camera::camera_open, camera::camera_read,
             camera::models::camera_models, camera::models::camera_model, camera::cloud::camera_cloud_look,

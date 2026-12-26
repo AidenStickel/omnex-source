@@ -19,6 +19,7 @@ import { setTalkLevel } from "./talk";
 import { setSilentCompanion } from "../voice/v3/quiet";
 import { heardOp } from "./voicePlan";
 import { shouldResume } from "./listen";
+import { screenFlags } from "./screenHelp";
 
 export function payload(ui: VoiceUi, now = Date.now()): VoicePayload {
   return { phase: ui.phase, level: ui.level, heard: ui.heard, partial: ui.partial, reply: ui.reply, error: ui.error, speaking: isSpeaking(), speakLevel: speechLevel(), quiet: quietNow(), at: now };
@@ -41,6 +42,7 @@ async function applySettings() {
   const names = [...character(s.character).wakeNames, ...(s.name ? [s.name] : [])];
   setExtraWakes(s.on && s.callWake ? names.map((n) => `Hey ${n}`) : []);
   Object.assign(live, { on: s.on, name: s.name.toLowerCase(), mode: s.mode });
+  screenFlags.help = s.screenAware === "help";
   alwaysListen = s.on && s.alwaysListen;
   // "How much it talks": Silent keeps every answer in the bubble; Some keeps its own remarks there (talk.ts).
   setTalkLevel(s.on ? s.talk : 2);

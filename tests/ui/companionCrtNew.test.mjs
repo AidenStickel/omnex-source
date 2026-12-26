@@ -19,12 +19,12 @@ const crt = CHARACTERS.crt;
 const dur = (c, s) => c.durations?.[s] ?? SPECS[s].dur ?? 3000;
 const times = (s) => Array.from({ length: 13 }, (_, k) => Math.round((k / 12) * dur(crt, s)));
 
-test("112 unique extra animations, each with a spec and a fallback every character has", () => {
-  assert.equal(ANIM_STATES.length, 112);
-  assert.equal(new Set(ANIM_STATES).size, 112);
+test("113 unique extra animations, each with a spec and a fallback every character has", () => {
+  assert.equal(ANIM_STATES.length, 113);
+  assert.equal(new Set(ANIM_STATES).size, 113);
   assert.equal(EMO_ANIMS.length, 29);
   assert.equal(GEN_ANIM_STATES.length, 20);
-  assert.deepEqual(ANIM_STATES.slice(63), [...EMO_ANIMS, ...GEN_ANIM_STATES]);
+  assert.deepEqual(ANIM_STATES.slice(63), [...EMO_ANIMS, ...GEN_ANIM_STATES, "climb"], "the desk-life climb comes last");
   for (const a of ANIM_STATES) {
     assert.ok(SPECS[a], `${a} has a spec`);
     assert.ok(isAnim(a));

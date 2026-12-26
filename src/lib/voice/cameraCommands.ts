@@ -9,6 +9,7 @@ import { gameVoice } from "../camera/gameFlags.ts";
 import { correctionOf } from "../camera/track/corrections.ts";
 import { answerOf, askFlag } from "../camera/track/active.ts";
 import { GAME_ANSWER, GAME_PHRASES } from "./gameCommands.ts";
+import { screenWins } from "../companion/screenHelp.ts";
 
 type Slots = Record<string, string>;
 const N = "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] ";
@@ -61,7 +62,10 @@ export const CAMERA_GAMES: CatalogEntry[] = [
 ];
 
 export const CAMERA_CATALOG: CatalogEntry[] = [
-  E("what is this?", "what is this", [N + "(whats|what is) (this|that) [thing|object|here]", N + "what am i holding [up]", N + "what (do you see|is in my hand)", N + "can you see (this|what this is)"], () => st("ask", "what")),
+  // A bare "what is this?" asks about the screen while the camera is off and screen help is on (companion screen
+  // awareness, screenHelp.ts); "what am I holding?" always means the camera.
+  E("what is this?", "what is this", [N + "(whats|what is) (this|that) [thing|object|here]"], () => (screenWins() ? null : st("ask", "what"))),
+  E("what am I holding?", "what am i holding", [N + "what am i holding [up]", N + "what (do you see|is in my hand)", N + "can you see (this|what this is)", N + "(whats|what is) (this|that) (im holding|in my hand)"], () => st("ask", "what")),
   E("read this", "read this", [N + "read (this|that) [for me|out loud|label|paper|note|sign|screen|text]", N + "what does (this|that) say"], () => (cameraVoice.showAsk ? st("ask", "read") : null)),
   E("show me how this works", "show me how this works", [N + "show me how (this|that) works", N + "how does (this|that) [thing] work", N + "teach me (about this|how this works)"], () => st("lesson")),
   E("tell me more", "tell me more", ["tell me more [about (it|that|this)]", "more details", "(yes|yeah) [give me] [the] details", "give me the details", "explain more"], () => st("details")),
