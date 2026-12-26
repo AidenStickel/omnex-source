@@ -4,7 +4,7 @@
 // skills folder (skill_install). Omnex only removes or updates skills it installed.
 // N196: installs are pinned to the exact commit shown, the page lists every file, a warning list and the
 // token cost first, updates show the exact text that changed, and Pi's skills folder is a third place.
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText } from "../lib/api";
 import { codeCall } from "../lib/code";
@@ -16,7 +16,8 @@ import { ALL_SKILL_CATEGORIES, SKILL_DOMAINS, SKILL_ROWS, browseWord, categoryTi
 export type SkillHit = { id: string; name: string; author: string; description: string; stars: number; updated: number | null; language: string | null; githubUrl: string; skillUrl: string | null; repo: string; path: string };
 type SearchResult = { skills: SkillHit[]; hasNext: boolean; remaining: number | null; keyed: boolean; cached: boolean };
 type Where = "none" | "omnex" | "other";
-type Target = "claude" | "codex" | "pi";
+type Target = "claude" | "codex" | "pi" | "omnex";
+const LocalSkillsPanel = lazy(() => import("./localskills/LocalSkillsPanel")); // Local AI skills
 type Detail = {
   name: string; title: string; description: string | null; license: string | null; repo: string; path: string; branch: string; commit: string; githubUrl: string; readme: string;
   files: SkillFile[]; totalBytes: number; installed: Record<Target, Where>; paths: Record<Target, string | null>;
@@ -25,11 +26,11 @@ type Detail = {
 type Installed = { name: string; target: Target; description: string | null; managed: boolean; source: string | null; commit: string | null; cost: SkillCost | null };
 type Filters = { query: string; category: string; sort: "stars" | "recent" };
 type Agents = "both" | "claude" | "codex";
-type View = { kind: "home" } | { kind: "browse"; domain: string | null } | { kind: "results" } | { kind: "installed" };
+type View = { kind: "home" } | { kind: "local" } | { kind: "browse"; domain: string | null } | { kind: "results" } | { kind: "installed" };
 type Tool = { kind: "update" | "test"; name: string; target: Target };
 
-const AGENT_NAME = { claude: "Claude Code", codex: "Codex (ChatGPT)", pi: "Pi" } as const;
-const TARGETS: Target[] = ["claude", "codex", "pi"];
+const AGENT_NAME = { claude: "Claude Code", codex: "Codex (ChatGPT)", pi: "Pi", omnex: "Omnex local AI" } as const;
+const TARGETS: Target[] = ["claude", "codex", "pi", "omnex"];
 const kb = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 const ago = (s: number | null) => {
   if (!s) return "";
@@ -89,6 +90,10 @@ export function SkillsStore() {
   useEffect(() => {
     void refreshInstalled();
     void invoke<boolean>("skills_key_status").then(setKeyed).catch(() => {});
+    // Local AI skills: "See it" / weekly picks open a skill's page here (files first, as always).
+    const deep = () => { const u = sessionStorage.getItem("omnex.skills.open"); sessionStorage.removeItem("omnex.skills.open"); if (u) open({ id: u, name: u.split("/").pop() ?? u, author: "", description: "", stars: 0, updated: null, language: null, githubUrl: u, skillUrl: null, repo: "", path: "" }); };
+    deep();
+    window.addEventListener("omnex:skills-open", deep);
     void run(async () => {
       const rows = await Promise.all(SKILL_ROWS.map((r) => search(r.query, r.category, "stars").then((x) => x.skills).catch(() => [] as SkillHit[])));
       // Variety: at most two skills from the same repository per row.
@@ -97,6 +102,7 @@ export function SkillsStore() {
         return list.filter((s) => (per[s.repo] = (per[s.repo] ?? 0) + 1) <= 2);
       }));
     });
+    return () => window.removeEventListener("omnex:skills-open", deep);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -233,6 +239,7 @@ export function SkillsStore() {
       <button className={`chip ${view.kind === "browse" ? "on" : ""}`} onClick={() => { setDetail(null); setView({ kind: "browse", domain: null }); }}>▦ Browse categories</button>
       <button className={`chip ${view.kind === "installed" ? "on" : ""}`} onClick={() => { setDetail(null); void refreshInstalled(); setView({ kind: "installed" }); }}>✓ Installed · {new Set(installed.map((i) => i.name)).size}</button>
       {view.kind === "results" && <span className="chip on">⌕ Results</span>}
+      <button className={`chip ${view.kind === "local" ? "on" : ""}`} onClick={() => { setDetail(null); setView({ kind: "local" }); }}>🧩 Local AI</button>
       <span className="grow" />
       <button className="btn btn-sm" onClick={() => openUrl("https://skillsmp.com/categories")}>Open skillsmp.com ↗</button>
     </div>
@@ -281,6 +288,7 @@ export function SkillsStore() {
               <button className="btn btn-primary" disabled={busy || !d} onClick={() => install(hit, targets)}>{busy ? "Installing…" : `Install to ${targets.map((t) => (t === "claude" ? "Claude Code" : "Codex")).join(" + ")}`}</button>
               {agents === "both" && <><button className="btn" disabled={busy || !d} onClick={() => install(hit, ["claude"])}>Claude Code only</button><button className="btn" disabled={busy || !d} onClick={() => install(hit, ["codex"])}>Codex only</button></>}
               <ProjectPick disabled={busy || !d} onPick={(env) => installProject(hit, env)} />
+              <button className="btn" disabled={busy || !d} onClick={() => install(hit, ["omnex"])} title="Omnex's own local models (Local AI tab)">Omnex local AI</button>
             </div>
           </div>
           <div className="hf-stats">
@@ -404,6 +412,7 @@ export function SkillsStore() {
         </>
       )}
 
+      {view.kind === "local" && <Suspense fallback={<p className="muted">Loading…</p>}><LocalSkillsPanel /></Suspense>}
       {view.kind === "installed" && (
         <>
           <p className="muted small">Skills in Claude Code's (~/.claude/skills), Codex's (~/.codex/skills) and Pi's (~/.pi/agent/skills) folders. Omnex can check, update or remove the ones it installed.</p>

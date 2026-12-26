@@ -12,6 +12,12 @@ import { LocalTuningButton } from "../LocalTuningButton";
 import { CostPreview } from "../CostWidgets";
 import { kb, AttachThumb, wantsImage, autoRoutesImage } from "./parts";
 import type { PaneCtx } from "./types";
+import { lazy, Suspense } from "react";
+
+// Local AI skills (lazy): the composer's picker and this chat's run cards, for local models only.
+const SkillPicker = lazy(() => import("../localskills/ChatSkills").then((m) => ({ default: m.SkillPicker })));
+const SkillCards = lazy(() => import("../localskills/ChatSkills"));
+const LOCAL = ["ollama", "lmstudio", "llamacpp", "jan", "gpt4all", "local-openai"];
 
 export function PaneComposer({ c }: { c: PaneCtx }) {
   const { props, conversationId, messages, input, setInput, pending, error, setError, notice, setNotice, browserTask, setBrowserTask, streamId, sending, webOn, setWebOn, deepOn, setDeepOn, libraryOn, setLibraryOn, imageOn, setImageOn, runnerOn, thinking, voiceOn, setVoiceOn, dropping, talking, transcribing, modelKey, markActive, auto, setAuto, improved, setImproved, improving, researching, providerId, model, busy, offlineQ, setOfflineQ, queued, setQueued, toggleRunner, runInBrowser, onPaste, talkStart, talkStop, send, improvePrompt, setThinkingLevel, stop, attach, unattach, changeModel, onKey, queueMessage } = c;
@@ -98,6 +104,7 @@ export function PaneComposer({ c }: { c: PaneCtx }) {
           {!["running", "waiting", "queued"].includes(browserTask.status) && <button className="link-btn small" onClick={() => setBrowserTask(null)}>Hide</button>}
         </div>
       )}
+      {LOCAL.includes(providerId) && <Suspense fallback={null}><SkillCards conversationId={conversationId} /></Suspense>}
       <div className="composer cp-box">
         <SlashMenu input={input} onPick={(cmd) => setInput(`${cmd} `)} />
         <textarea
@@ -157,7 +164,8 @@ export function PaneComposer({ c }: { c: PaneCtx }) {
         >
           {improving ? "…" : "✎"}
         </button>
-          {["ollama", "lmstudio", "llamacpp", "jan", "gpt4all", "local-openai"].includes(providerId) && <LocalTuningButton />}
+          {LOCAL.includes(providerId) && <LocalTuningButton />}
+          {LOCAL.includes(providerId) && <Suspense fallback={null}><SkillPicker conversationId={conversationId} disabled={busy} onUse={(n) => setInput(`/${n} ${input.replace(/^\/\S+\s*/, "")}`)} /></Suspense>}
           <button className={"btn btn-ghost" + (imageOn ? " btn-active" : "")} onClick={() => setImageOn((v) => !v)} disabled={busy} aria-pressed={imageOn} title={imageOn ? "Image on: your next message makes a picture (local engine first). Click to turn off." : "Make an image from your next message"} aria-label="Image">
             🖼{imageOn ? " Image" : ""}
           </button>

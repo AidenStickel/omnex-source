@@ -81,6 +81,14 @@ export function paneActions(c: PaneState & { props: ChatPaneProps }) {
     }
   }
   // Merge the command result with whatever the stream already added.
+  // Local AI skills (lazy): /skill-name, clear matches, chains and the model's `USE SKILL:` pick.
+  const skillCtx = (text: string) => ({ text, providerId, model, conversationId, setNotice, setInput, reload: async (cid: string) => setMessages(await api.messages(cid)), ensureConversation: async () => {
+    const c = props.newConversation ? await props.newConversation(providerId, model) : await api.conversationCreate(providerId, model);
+    selectOwn(c.id);
+    return c.id;
+  } });
+  const skills = () => import("../../lib/localSkillsChat");
+  const onHome = (p: string) => ["ollama", "lmstudio", "llamacpp", "jan", "gpt4all", "local-openai"].includes(p);
   const applyResult = (res: SendResult) => {
     setMessages((ms) => {
       const known = new Set(ms.map((m) => m.id));
@@ -148,6 +156,7 @@ export function paneActions(c: PaneState & { props: ChatPaneProps }) {
     }
     const atts = opts?.attachments ?? (broadcastText !== undefined ? [] : pending);
     if ((!text && atts.length === 0) || busy || busyRef.current) return;
+    if (broadcastText === undefined && !atts.length && !opts?.local && !opts?.image && onHome(providerId) && (await skills().then((m) => m.intercept(skillCtx(text))).catch(() => false))) return;
     setError(null);
     setNotice(null);
     busyRef.current = true;
@@ -268,6 +277,7 @@ export function paneActions(c: PaneState & { props: ChatPaneProps }) {
       }
       applyResult(res);
       void notifyConversationsChanged();
+      if (onHome(pId)) void skills().then((m) => m.afterAnswer({ ...skillCtx(text), conversationId: id, providerId: pId, model: mdl }, res.assistantMessage.id)).catch(() => {});
       if (props.sendBoth && !opts?.fromBroadcast) {
         window.dispatchEvent(new CustomEvent(PANE_BROADCAST, { detail: { from: paneId.current, text } }));
       }

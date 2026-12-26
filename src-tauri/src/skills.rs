@@ -15,7 +15,7 @@
 //! without it; and Pi's skills folder is a third place to install. Skill files are data: Omnex never
 //! runs them and never follows their text.
 
-mod guard;
+pub(crate) mod guard;
 
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
@@ -31,15 +31,15 @@ use crate::storage::Db;
 pub(crate) use guard::{over_limit, MAX_ACTIVE};
 
 const API: &str = "https://skillsmp.com/api/v1/skills/search";
-const MARKER: &str = ".omnex-skill.json";
+pub(crate) const MARKER: &str = ".omnex-skill.json";
 const KEY_ENTRY: &str = "integration:skillsmp";
 const CACHE_TTL: Duration = Duration::from_secs(6 * 3600);
 const MAX_FILES: usize = 150;
 const MAX_FILE_BYTES: u64 = 2 * 1024 * 1024;
 const MAX_TOTAL_BYTES: u64 = 6 * 1024 * 1024;
 const MAX_DEPTH: usize = 4;
-/// Where Omnex installs skills for every project.
-const TARGETS: &[&str] = &["claude", "codex", "pi"];
+/// Where Omnex installs skills for every project ("omnex": Omnex's own folder, for the local AI).
+pub(crate) const TARGETS: &[&str] = &["claude", "codex", "pi", "omnex"];
 /// How long a downloaded skill stays ready to install exactly as it was shown.
 const BUNDLE_TTL: Duration = Duration::from_secs(3600);
 const SCRIPT_EXT: &[&str] = &["sh", "bash", "zsh", "ps1", "psm1", "bat", "cmd", "py", "js", "mjs", "cjs", "ts", "rb", "pl", "php", "exe", "dll", "so", "dylib", "jar"];
@@ -93,7 +93,10 @@ fn home() -> AppResult<PathBuf> {
 }
 
 /// Where each coding AI reads skills from. `env:<id>` is one Code environment only (5.10.1).
-fn target_dir(target: &str) -> AppResult<PathBuf> {
+pub(crate) fn target_dir(target: &str) -> AppResult<PathBuf> {
+    if target == "omnex" {
+        return crate::local_skills::omnex_dir().ok_or_else(|| err("Omnex's skills folder isn't ready yet."));
+    }
     if let Some(id) = target.strip_prefix("env:") {
         return crate::code::tools::skills_dir_checked(id);
     }
@@ -240,7 +243,7 @@ pub(crate) fn front_matter(md: &str) -> (HashMap<String, String>, String) {
     (map, body)
 }
 
-fn is_script(path: &str) -> bool {
+pub(crate) fn is_script(path: &str) -> bool {
     let ext = path.rsplit('.').next().unwrap_or_default().to_ascii_lowercase();
     path.contains('.') && SCRIPT_EXT.contains(&ext.as_str())
 }
@@ -535,7 +538,7 @@ async fn fetch_bundle(c: &reqwest::Client, src: Source, pinned: Option<&str>) ->
     Err(first_err.unwrap_or_else(|| err("That GitHub link isn't a skill folder.")))
 }
 
-fn marker_of(dir: &Path) -> Option<Value> {
+pub(crate) fn marker_of(dir: &Path) -> Option<Value> {
     let b = std::fs::read(dir.join(MARKER)).ok()?;
     if b.len() > 1024 * 1024 {
         return None;
@@ -612,7 +615,7 @@ pub async fn skill_detail(db: State<'_, Db>, github_url: String) -> AppResult<Va
 pub async fn skill_install(db: State<'_, Db>, github_url: String, targets: Vec<String>, commit: Option<String>) -> AppResult<Value> {
     online(&db)?;
     if targets.is_empty() || targets.iter().any(|t| !TARGETS.contains(&t.as_str()) && !t.starts_with("env:")) {
-        return Err(err("Choose where to install it: Claude Code, Codex or Pi."));
+        return Err(err("Choose where to install it: Claude Code, Codex, Pi or Omnex's local AI."));
     }
     let src = parse_github(&github_url).ok_or_else(|| err("That isn't a GitHub skill link."))?;
     let commit = commit.map(|c| c.trim().to_lowercase()).filter(|c| !c.is_empty());

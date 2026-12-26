@@ -18,6 +18,7 @@ const PART1 = new Set(["come", "corner", "perch", "follow", "stay", "wander", "h
 export async function companionVoice(op: string, arg = "", ctx?: RunCtx): Promise<RunResult> {
   if (PART1C.has(op)) return run1c(op, arg, ctx);
   if (op === "lyrics") return (await import("./opsLyrics")).runLyrics(arg);
+  if (op === "skill") return (await import("../localSkillsVoice")).runVoiceSkill(arg);
   if (PART1D.has(op)) return (await import("./ops1d")).run1d(op, arg);
   if (!PART1.has(op)) return (await import("./ops1b")).run1b(op, arg, ctx);
   const s = await loadCompanion();

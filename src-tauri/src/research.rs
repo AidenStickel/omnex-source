@@ -257,7 +257,7 @@ pub async fn fetch(url: &str) -> Fetched {
     Fetched::Page { html: ct.contains("html"), body: String::from_utf8_lossy(&body).into_owned() }
 }
 
-async fn fetch_page(url: &str) -> Option<String> {
+pub(crate) async fn fetch_page(url: &str) -> Option<String> {
     let Fetched::Page { html, body } = fetch(url).await else { return None };
     let text = if html { page_text(&body) } else { body.chars().take(PAGE_CHARS).collect() };
     (text.len() > 200).then_some(text)
