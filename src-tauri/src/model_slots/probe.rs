@@ -9,6 +9,7 @@ use serde_json::Value;
 use tauri::{AppHandle, Manager};
 
 use super::catalog::Source;
+#[cfg_attr(not(windows), allow(unused_imports))]
 use super::detect::{Installed, Loaded, System, accel_from, gpu_into, parse_lms_json, parse_lmstudio_api, parse_ollama, parse_wmi_video};
 use super::download::{BUNDLES, FILES, unpacked_dir};
 use crate::storage::Db;

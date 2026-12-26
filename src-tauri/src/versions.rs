@@ -176,6 +176,7 @@ fn describe(exe: &Path, downloads: &Path, current_exe: &Path) -> Option<VersionE
 /// Folders searched for builds: the ones you added, plus `<drive>:\CodingStuff\omnex-build` and
 /// `<drive>:\CodingStuff\Omnex` when they exist.
 fn folders(db: &Db) -> Vec<PathBuf> {
+    #[cfg_attr(not(windows), allow(unused_mut))]
     let mut v: Vec<PathBuf> = db.setting_get("versions.folders").ok().flatten().and_then(|t| serde_json::from_str::<Vec<String>>(&t).ok()).unwrap_or_default().into_iter().map(PathBuf::from).collect();
     #[cfg(windows)]
     for d in b'C'..=b'Z' {
@@ -355,6 +356,7 @@ fn fill(db: &Db, folder: &Path, backups: &Path, schema: Option<i64>, mode: &str)
 
 /// The helper script: waits for this Omnex to close, starts the chosen version (with its test data),
 /// waits for it to close, puts everything back and reopens your normal Omnex.
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub fn helper_script(swap: bool) -> String {
     let swap_in = if swap {
         r#"

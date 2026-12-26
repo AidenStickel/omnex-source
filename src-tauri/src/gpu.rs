@@ -103,6 +103,7 @@ fn nvidia_smi() -> Option<Vec<Gpu>> {
 // ---------- Windows performance counters ----------
 
 /// The adapter part of a counter instance name, lower case: "0x00000000_0x14c8d0de".
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub fn luid_of(instance: &str) -> Option<String> {
     let i = instance.to_lowercase();
     let rest = &i[i.find("luid_")? + 5..];
@@ -112,12 +113,14 @@ pub fn luid_of(instance: &str) -> Option<String> {
 }
 
 /// The LUID key DXGI gives for an adapter, in the same form as `luid_of`.
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub fn luid_key(high: i32, low: u32) -> String {
     format!("0x{:08x}_0x{:08x}", high as u32, low)
 }
 
 /// Card load per adapter from "\GPU Engine(*)\Utilization Percentage" samples: the programs on each
 /// engine are added up, and the busiest engine of any type wins (capped at 100).
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub fn engine_loads(samples: &[(String, f64)]) -> HashMap<String, f64> {
     let mut per_engine: HashMap<String, f64> = HashMap::new();
     for (inst, v) in samples {
@@ -141,6 +144,7 @@ pub fn engine_loads(samples: &[(String, f64)]) -> HashMap<String, f64> {
 }
 
 /// Memory in use per adapter (bytes) from "\GPU Adapter Memory(*)\Dedicated Usage" samples.
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub fn memory_used(samples: &[(String, f64)]) -> HashMap<String, f64> {
     let mut out: HashMap<String, f64> = HashMap::new();
     for (inst, v) in samples {
@@ -152,6 +156,7 @@ pub fn memory_used(samples: &[(String, f64)]) -> HashMap<String, f64> {
 }
 
 /// One graphics adapter as DXGI lists it.
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 #[derive(Clone, Debug, PartialEq)]
 pub struct Adapter {
     pub name: String,
@@ -160,10 +165,12 @@ pub struct Adapter {
     pub total_mb: f64,
 }
 
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 const MB: f64 = 1_048_576.0;
 
 /// Joins the adapters with their counters, then fills heat and power (and any missing number)
 /// from nvidia-smi rows for NVIDIA cards.
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub fn combine(adapters: &[Adapter], loads: &HashMap<String, f64>, used: &HashMap<String, f64>, nvidia: &[Gpu]) -> Vec<Gpu> {
     let mut smi: Vec<Option<&Gpu>> = nvidia.iter().map(Some).collect();
     let mut out = Vec::new();

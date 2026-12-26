@@ -268,6 +268,7 @@ pub(crate) struct RegApp {
 }
 
 /// Reads `reg query <Uninstall key> /s` output into programs (entries without a name are skipped).
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub(crate) fn parse_uninstall(text: &str) -> Vec<RegApp> {
     let mut out = Vec::new();
     let mut cur = RegApp::default();

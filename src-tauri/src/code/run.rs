@@ -335,6 +335,7 @@ impl RunHandle {
     }
 
     /// True while the shell process has not exited.
+    #[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
     pub fn is_running(&self) -> bool {
         matches!(lock(&self.child).try_wait(), Ok(None))
     }

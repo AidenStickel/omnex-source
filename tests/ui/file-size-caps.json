@@ -67,7 +67,6 @@
     "src/pages/LocalVoiceStudio.tsx": 15500,
     "src/pages/SettingsPage.tsx": 14500,
     "src/pages/VoiceStudioPage.tsx": 12000,
-    "src/redesign.css": 18500,
-    "src/server.css": 9000
+    "src/redesign.css": 18500
   }
 }

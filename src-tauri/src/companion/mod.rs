@@ -183,6 +183,7 @@ pub async fn companion_sense() -> AppResult<Sense> {
 }
 
 /// True when a window rectangle covers the whole monitor rectangle (left, top, right, bottom).
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub fn covers(win: [i32; 4], mon: [i32; 4]) -> bool {
     win[0] <= mon[0] && win[1] <= mon[1] && win[2] >= mon[2] && win[3] >= mon[3]
 }

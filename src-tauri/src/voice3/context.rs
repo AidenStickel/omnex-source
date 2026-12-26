@@ -46,6 +46,7 @@ pub fn build(media: Result<Option<MediaNow>, String>, last: Option<String>, fron
 }
 
 /// The media title to remember: "Artist - Song", or just the song.
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub fn media_title(title: &str, artist: &str) -> String {
     match (title.trim(), artist.trim()) {
         ("", _) => String::new(),

@@ -87,11 +87,13 @@ pub struct System {
     pub notes: Vec<String>,
 }
 
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 const MB: u64 = 1_048_576;
 
 /// `Get-CimInstance Win32_VideoController | Select Name,AdapterRAM,AdapterCompatibility | ConvertTo-Json`:
 /// one object or a list. AdapterRAM is a 32-bit number, so cards with 4 GB or more read as about 4 GB;
 /// those come back as None (use DXGI's number instead).
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub fn parse_wmi_video(text: &str) -> Vec<(String, Option<u32>)> {
     let v: Value = serde_json::from_str(text.trim()).unwrap_or(Value::Null);
     let rows = match v {

@@ -473,6 +473,7 @@ pub enum Screen {
 }
 
 /// Windows' "user notification state": 3 = a full-screen Direct3D program, 2 = another full-screen program.
+#[cfg_attr(not(windows), allow(dead_code))] // used on Windows only (Linux CI)
 pub fn screen_of(state: i32) -> Screen {
     match state {
         3 => Screen::Game,

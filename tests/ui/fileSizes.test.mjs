@@ -14,7 +14,8 @@ const root = resolve(here, "..", "..");
 /** Most tokens a source file may need. */
 export const TOKEN_LIMIT = 8_000;
 /** Rough tokens for source code: one per 4 characters. */
-export const tokens = (text) => Math.ceil([...text].length / 4);
+// Line endings don't count: a Windows checkout (CRLF) and CI (LF) must measure the same file the same way.
+export const tokens = (text) => Math.ceil([...text.replace(/\r\n/g, "\n")].length / 4);
 
 const FOLDERS = ["src", "src-tauri/src", "mobile/lib", "extension"];
 const SOURCE = /\.(rs|ts|tsx|css|dart|js|mjs)$/;
