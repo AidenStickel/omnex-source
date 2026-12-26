@@ -154,3 +154,17 @@ Design (my calls; the owner can change any of them):
   - Voice and bubble (sizes, hide timing, typing box)
   - Brain (liveliness, boredom and happiness rates, reaction odds)
 - UI: a "Tune everything" card on the Companion page opens a full panel with search, a reset per item, per group and for everything, named presets (save / load / delete), and export / import as a file.
+
+## Emotions and more animations (owner, 2026-12-26)
+
+Owner: "I want more animations for the companion as well as unique emotion looks and animations such as sad, angry, annoyed, bored, etc."
+
+1. Emotions (all four groups):
+   - Negative: sad, angry, annoyed, bored, tired, scared, embarrassed, jealous, lonely.
+   - Positive: joyful, proud, excited, loving, relieved, silly, confident, grateful.
+   - Thinking: curious, confused, focused, suspicious, determined, nervous.
+   - Mixed: sarcastic, smug, shy, nostalgic, sleepy-grumpy, hyper.
+2. How each shows (all four): a unique screen face (pixel eyes and mouth: tears, angry brows, droopy eyes…), screen color and effects (blue tint and rain for sad, red flicker and steam for angry, grey static for bored…), body posture (slumped, puffed up, fidgeting, arms crossed, tapping foot; NEVER leaning or tilting sideways), and antennas and side lights (droop, spark, blink patterns).
+3. The mood system is a setting: moods build and fade (default, my call: he stays in a mood for a while and his idle, walk and talk change to match until it fades; tunable in Tune everything) or reactions only.
+4. Triggers (all): how the owner treats him (petting, ignoring, throwing, praising, playing), what's happening (builds failing, downloads done, late nights, long idle, music), the owner's face on camera (mirror or respond), and commands ("be sad", "act angry", "show me bored").
+5. Amount: a full set per emotion (an idle loop, a reaction, a walk style and a talk style, about 4 each), plus 20 extra general animations, with GIFs sent to the owner.
