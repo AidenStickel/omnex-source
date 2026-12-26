@@ -1,0 +1,91 @@
+<section>
+<h2 id="space">3. Set up your space</h2>
+<p>Do this once, then again whenever you move the camera or the lights. A setup that passes the scene check gets the hand model's normal detection bar of 0.5. It also runs the zoomed re-check only every 3rd check, which saves the PC [10], [14].</p>
+
+<div class="room">
+<div>
+<h3>Checklist</h3>
+<ul class="check">
+<li><b>Light in front of you,</b> on your face and hands. A desk lamp behind the screen works. {INF}</li>
+<li><b>No bright window or lamp behind you.</b> The scene check cannot see backlight (Section 9, item 8). {INF}</li>
+<li><b>No flicker.</b> Some fluorescent and cheap LED lights flicker with the mains power, which shows as stripes or pulsing. Use daylight or a steady lamp. {INF}</li>
+<li><b>Camera at eye level,</b> pointing straight at you. The check warns when your face's center sits in the lowest 28 % or the highest 22 % of the picture [10].</li>
+<li><b>You in the middle.</b> It warns when your face is more than 30 % of the width off center [10].</li>
+<li><b>About an arm's length away.</b> That is what the setup step asks for. The check calls it "ok" while your palm (wrist to middle knuckle) is 7&ndash;38 % of the picture height, or your face is 13&ndash;60 % [3], [10].</li>
+<li><b>Whole hand in the picture,</b> wrist included, with room to swipe. A swipe needs about 22 % of the picture's width at the default sensitivity [7].</li>
+<li><b>Plain background</b> behind your hands: no posters of hands, no skin-colored clutter. {INF}</li>
+<li><b>Sleeves above the wrist,</b> no gloves. Every distance is measured from the wrist point [9]. {INF}</li>
+<li><b>Only you in view.</b> The model follows up to 2 hands. A second person's hand can become "the hand" [7].</li>
+<li><b>Same chair, same spot,</b> as when you use gestures. Calibration learns how your hand looks from there.</li>
+<li><b>Camera software:</b> turn off its own mirror, beauty filter and background blur, if it has them. Omnex mirrors the preview itself. {INF}</li>
+</ul>
+</div>
+<div>
+<h3>The scene check's numbers</h3>
+<p class="small">Every 2 seconds, Omnex shrinks the picture to 32 &times; 18 pixels and measures it [10], [14]. It runs while hands are tracked.</p>
+<table class="sm">
+<thead><tr><th>Reading</th><th>Rule</th><th>Tip it shows</th></tr></thead>
+<tr class="grp"><td colspan="3">Light (mean brightness 0&ndash;255, spread)</td></tr>
+<tr><td>dark</td><td class="nw">mean &lt; 45</td><td>"It's too dark: turn on a light in front of you."</td></tr>
+<tr><td>dim</td><td class="nw">mean &lt; 80</td><td>"A bit more light would help&hellip;"</td></tr>
+<tr><td>bright</td><td class="nw">mean &gt; 215</td><td>"Too bright behind you&hellip;"</td></tr>
+<tr><td>flat</td><td class="nw">spread &lt; 22</td><td>"The picture is washed out&hellip;"</td></tr>
+<tr class="grp"><td colspan="3">Distance (palm, else face height)</td></tr>
+<tr><td>far</td><td class="nw">palm &lt; 0.07 or face &lt; 0.13</td><td>"Move a bit closer to the camera."</td></tr>
+<tr><td>close</td><td class="nw">palm &gt; 0.38 or face &gt; 0.6</td><td>"Move back a little&hellip;"</td></tr>
+<tr class="grp"><td colspan="3">Angle (face center)</td></tr>
+<tr><td>high</td><td class="nw">center &gt; 0.72</td><td>"&hellip;lower it to eye level."</td></tr>
+<tr><td>low</td><td class="nw">center &lt; 0.22</td><td>"&hellip;raise it to eye level."</td></tr>
+<tr><td>side</td><td class="nw">|x &minus; 0.5| &gt; 0.3</td><td>"Sit in the middle of the picture."</td></tr>
+</table>
+<p class="small"><b>Score:</b> 100, minus 25 for light (45 when dark), 25 for distance and 15 for angle. 70 or more counts as good [4], [10].</p>
+</div>
+</div>
+
+<h3>See the check for yourself</h3>
+<ol class="steps">
+<li>Open Camera &rarr; Settings &rarr; Tracking (before Part 6: Camera &rarr; Settings, the <b>Self-improve</b> panel). The <b>Seeing</b> line shows the tips, or "Light, distance and angle look good." [13]</li>
+<li>Tick <b>Live debug overlay on the preview</b> in the Tracking panel, then tick <b>Watch me</b> under the preview. You see the hand skeleton, the fingertip trail, the sign it reads and its score [13].</li>
+<li>Move your hand slowly to each corner and toward and away from the camera. Watch for the skeleton jumping or dropping out. Those places and distances need light or calibration.</li>
+</ol>
+
+<h3>Size, frame rate and checks per second</h3>
+<p>The camera's frame rate and Omnex's checks per second are two different things. The camera may send 30 frames a second, and the loop looks at some of them [7].</p>
+<table class="sm">
+<thead><tr><th style="width:32%">Situation</th><th style="width:20%">Checks a second</th><th>Source and note</th></tr></thead>
+<tr><td>Hand games, drawing and calibration</td><td>Auto: 8&ndash;30</td><td>The <b>Tracking speed</b> setting {DEF:Auto}. Auto = 1000 / (check time &times; 1.25), from 8 to 30. At most 10 while you talk with Voice first [7].</td></tr>
+<tr><td>Other camera games</td><td>15 / 8 / 4</td><td>Camera speed in games: Full {DEF:Full} / Balanced / Low [7].</td></tr>
+<tr><td>Gestures on, or the Camera page open</td><td>10</td><td>The background rate for everyday gestures [7].</td></tr>
+<tr><td>Expressions on</td><td>at least 5</td><td>[7]</td></tr>
+<tr><td>Presence only</td><td>2</td><td>[7]</td></tr>
+<tr class="pick"><td>Voice busy, <b>Voice first</b></td><td>1</td><td>Outside games, everything drops to 1 a second while voice is busy. Swipes cannot be seen at this rate (Section 9, item 3) [7].</td></tr>
+</table>
+<table class="sm">
+<thead><tr><th style="width:24%">Setting</th><th style="width:22%">Choices</th><th>Advice</th></tr></thead>
+<tr><td><b>Size</b></td><td>640 &times; 480, 1280 &times; 720, 1920 &times; 1080</td><td>Keep 1280 &times; 720 {DEF:1280 &times; 720}. MediaPipe shrinks each frame to its small input size anyway [18]. 1920 &times; 1080 mainly costs more work per frame {INF}. 640 &times; 480 is 4:3, and the calibration outline is drawn for 16:9 (Section 9, item 14) [13].</td></tr>
+<tr><td><b>Frame rate</b></td><td>15, 24, 30, 60 fps</td><td>Keep 30 {DEF:30}. The loop checks at most 30 times a second, so 60 fps adds nothing to tracking {INF} [7].</td></tr>
+<tr><td><b>When the graphics card is busy</b></td><td>Voice first, Camera first</td><td>Camera first runs the models on the graphics card and never drops to 1 check a second. Voice first protects voice speed [7].</td></tr>
+<tr><td><b>Hand model on the graphics card in hand games</b></td><td>On / off</td><td>Tune everything &rarr; Camera tracking {DEF:On}. Turn it off only if the graphics card misbehaves [10], [14].</td></tr>
+</table>
+<div class="how"><b>PC load.</b> If Tracking health shows few checks a second during a hand game, close heavy apps or set Tracking speed to a fixed 15. A steady 15 beats a jumpy 30 {INF}. The smoothing and the vote both measure time in milliseconds, so they keep working at lower rates [9].</div>
+
+<h3>A good and a poor setup, side by side {INF}</h3>
+<div class="two">
+<div class="card best"><h4>Good: the scene check stays quiet</h4>
+<ul class="tight">
+<li>Lamp or window in front of you, slightly above eye level.</li>
+<li>Webcam on top of the screen, level with your eyes, about an arm's length away.</li>
+<li>Plain wall behind you; nobody walking past.</li>
+<li>Hands raised to chest or shoulder height for gestures, wrist in view.</li>
+<li>The same light every evening (one steady lamp), so one setup learns it.</li>
+</ul></div>
+<div class="card warn"><h4>Poor: misses with no warning</h4>
+<ul class="tight">
+<li>A window behind you in daytime: hands and face go dark.</li>
+<li>A laptop camera looking up from the desk: hands at the bottom edge get cut off.</li>
+<li>Only a ceiling light: shadows hide the fingers.</li>
+<li>Gestures low over the keyboard, half out of the picture.</li>
+<li>Lamps switched on and off through the evening: the setup keeps changing.</li>
+</ul></div>
+</div>
+</section>

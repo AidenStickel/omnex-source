@@ -1,0 +1,65 @@
+<section>
+<h2 id="faster">7. Make it self-improve faster</h2>
+
+<h3>The auto-improver settings</h3>
+<p>Camera &rarr; Settings &rarr; Tracking (before Part 6: Camera &rarr; Settings, <b>Auto-improver</b> panel) [13].</p>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:16%">Default</th><th>For the fastest, safest learning</th></tr></thead>
+<tr><td><b>Make the tracker smarter from what it sees</b></td><td>On</td><td>Keep on. Off stops every source below [11].</td></tr>
+<tr><td>Learns from: <b>Confirmed game answers and corrections</b></td><td>On</td><td>Keep on. It also covers "Was that a 3?" answers [11].</td></tr>
+<tr><td>Learns from: <b>Calibration</b></td><td>On</td><td>Keep on. Off makes Calibrate camera learn nothing [11].</td></tr>
+<tr><td>Learns from: <b>Everyday signs that clearly worked</b></td><td>On</td><td>Covers signs still held a second after they fired, at 90 %+ confidence, and auto-labels. Turn it off for a while after a careful calibration. These examples can push calibration examples out of the 40-per-sign cap (Section 9, item 1). {INF}</td></tr>
+<tr><td>Learns from: <b>Expression and pose corrections</b></td><td>On</td><td>Keep on.</td></tr>
+<tr><td><b>When it retunes</b></td><td>Both</td><td>Both = after each game and nightly. Nightly runs when 20 h have passed, something new was learned, and it is midnight to 6 or the PC has been idle 20 min [11].</td></tr>
+<tr><td><b>AI helper labels hard cases</b></td><td>On</td><td>Useful only with a local vision model running. Its answers count at weight 0.6 [11], [12].</td></tr>
+<tr><td><b>Storage</b></td><td>Hand points only</td><td>"Points + frames for 7 days" only helps the AI helper relabel [12].</td></tr>
+</table>
+
+<h3>Where examples come from, and how much each counts</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Source</th><th class="num" style="width:12%">Network weight</th><th>How you trigger it</th></tr></thead>
+<tr><td>Correction (fix) or "Was that a 3?" answer (ask)</td><td class="num">1.2</td><td>Say it within 30 s of the question (below) [11].</td></tr>
+<tr><td>Calibration (cal)</td><td class="num">1.0</td><td>Calibrate camera, Hands quick start [5].</td></tr>
+<tr><td>Confirmed game answer (game)</td><td class="num">1.0</td><td>Rock paper scissors, finger math (counts 1&ndash;5, one hand), Simon says, air drawing [15].</td></tr>
+<tr><td>Everyday sign that worked (sign)</td><td class="num">0.7</td><td>Hold a sign a second after it fires [7].</td></tr>
+<tr><td>Auto-label (auto)</td><td class="num">0.7</td><td>3 of 4 readers agree, held 1 s, hand still; at most 40 a session, the same sign at most every 4 s [10], [14].</td></tr>
+<tr><td>AI teacher (ai)</td><td class="num">0.6</td><td>Hard cases labeled later by the local vision model [12].</td></tr>
+</table>
+<p class="small">The weights train your small networks. In the nearest match, every one of your examples counts twice against the built-ins [9], [11].</p>
+
+<h3>Correct a wrong reading</h3>
+<table class="sm">
+<thead><tr><th style="width:34%">When</th><th style="width:30%">Say</th><th>What it learns</th></tr></thead>
+<tr><td>CRT Bot asks "Was that a 3?"</td><td>"yes" / "no, it was four"</td><td>That hand shape with the right label. Ignored after 30 s [10].</td></tr>
+<tr><td>A face reaction was wrong</td><td>"no, I'm not sad", "I'm not angry", "yes, I am tired"</td><td>A yes / no for that expression. It moves your offset [12].</td></tr>
+<tr><td>A body reaction was wrong</td><td>"I'm not slouching", "I'm not leaning", "I'm not dancing"</td><td>Makes that pose stricter [12].</td></tr>
+<tr><td>The drawing game misread a letter</td><td>"no, it's a B"</td><td>Your drawing as a B template [15].</td></tr>
+<tr><td>"Were you smiling just now?"</td><td>"yes" / "no"</td><td>A natural-moment face example [10].</td></tr>
+</table>
+<div class="how"><b>Get more questions.</b> Questions are capped at 3 a session, 90 s apart, never while you talk, while your hand moves fast, or in a timed round [10]. To learn faster for a week, raise <b>Questions per session</b> to 6&ndash;8 and lower <b>Least time between questions</b> to 45 s under Tune everything &rarr; Camera tracking [14]. {INF}</div>
+
+<h3>Setups for rooms and times of day</h3>
+<p>A setup is a camera plus a light class: bright, normal or dim ("dark" counts as dim) [10]. Each setup keeps its own examples and networks. The setup in use switches by itself once a new light class has held for a minute. A new setup starts as a copy of one on the same camera, or the one in use [10].</p>
+<ol class="steps">
+<li><b>Daytime first.</b> Calibrate in your usual daylight (Section 1).</li>
+<li><b>Evening.</b> With the lamps you use at night, open the Camera page with <b>Watch me</b> on. Wait at least a minute.</li>
+<li><b>Check the setup.</b> In <b>Calibration and setups</b>, the new "&hellip; dim light" setup shows <b>In use now</b> [13].</li>
+<li><b>Calibrate it.</b> Run Chapter 2 and Chapter 3 alone at Normal. The examples go to the setup in use.</li>
+<li><b>Tidy up.</b> If two setups behave the same, use <b>Merge into the one in use</b>. Use <b>Delete</b> for one you no longer need. It never deletes the one in use or the first one [10], [13].</li>
+</ol>
+<p class="small">Setups never share learning after the copy. A week of games in daylight does not improve the dim setup (Section 9, item 5). Up to 20 setups are kept [10].</p>
+
+<h3>People</h3>
+<p>Each person has their own learned data. Switch with "it's Sam" or <b>Who's calibrating</b>. Whoever is in view teaches the active person, because Omnex uses no face recognition [12].</p>
+
+<h3>How often to recalibrate {INF}</h3>
+<table class="sm">
+<thead><tr><th style="width:36%">When</th><th>What to run</th></tr></thead>
+<tr><td>A chapter shows <b>Needs a refresh</b></td><td>That chapter alone (<b>Recalibrate this</b>).</td></tr>
+<tr><td>You moved the camera or changed lamps</td><td>Chapter 1, then 2 and 3.</td></tr>
+<tr><td>Blind test under 90 % two days running</td><td>The chapters behind its "read as" misses, then the drills.</td></tr>
+<tr><td>Every week</td><td>Blind test alone (1&ndash;2 min); see Section 10.</td></tr>
+<tr><td>Every month, or after a big Omnex update</td><td>Chapter 2 and 3 at Normal.</td></tr>
+</table>
+<div class="how"><b>The daily next chapter.</b> With <b>Remind me: When it would help</b>, a notification once a day suggests a chapter you have never done. It stops once all 12 are done, and drift reminders take over (at most weekly) [5], [6]. It is the easiest way to finish Thorough in 5&ndash;10 minute pieces.</div>
+</section>
