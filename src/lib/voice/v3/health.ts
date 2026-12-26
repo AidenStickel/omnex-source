@@ -93,7 +93,11 @@ export const realHealth: HealthDeps = {
   start: async (key) => {
     if (key === "lmstudio") await invoke("local_server_control", { provider: "lmstudio", action: "start" });
     else if (key === "hearing") await invoke("hearing_control", { op: "start" });
-    else await invoke("voicelab_start", { key: "clone-api" });
+    else {
+      // The voice-copy API speaks through the Orpheus model server (8094), so start the model first.
+      await invoke("voicelab_start", { key: "clone-model" }).catch(() => {});
+      await invoke("voicelab_start", { key: "clone-api" });
+    }
   },
 };
 
@@ -134,6 +138,9 @@ export async function startupCheck(ctl: { engines: { hearing: string | null; spe
   const lights = checkHealth(realHealth).catch(() => []);
   // LM Studio is the home AI: if it isn't running at start-up, start it once (as the Health sheet's Fix it would).
   void lights.then((l) => (l.some((x) => x.key === "lmstudio" && !x.up) ? realHealth.start("lmstudio").then(() => checkHealth(realHealth)) : null)).catch(() => {});
+  // The realistic voice (Orpheus voice copy) stops with the PC; without it replies fall back to the robotic
+  // Windows voice (live 2026-12-26), so start it once too.
+  void lights.then((l) => (l.some((x) => x.key === "orpheus" && !x.up) ? realHealth.start("orpheus").then(() => checkHealth(realHealth)) : null)).catch(() => {});
   if (!recheck) recheck = setInterval(() => void (needsRecheck(lastHealth()) ? checkHealth(realHealth).catch(() => {}) : null), RECHECK_MS);
   return selfCheck({
     mic: async () => (await navigator.mediaDevices?.enumerateDevices?.() ?? []).some((x) => x.kind === "audioinput"),
