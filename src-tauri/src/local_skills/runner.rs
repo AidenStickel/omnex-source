@@ -362,8 +362,10 @@ pub async fn local_skill_run(app: AppHandle, req: RunReq) -> AppResult<Value> {
             break;
         };
         let stamp = super::plan::stamp(chrono::Local::now());
-        let (out, work) = super::plan::folders(&super::docs_dir(), &sk.name, &stamp);
-        let ctx = Ctx { app: app.clone(), id: id.clone(), skill: sk.clone(), source: req.source.clone(), dry: req.dry, stop: stop.clone(), start: Instant::now(), steps: Mutex::new(vec![]), work: work.clone(), stamp, chain_ok: AtomicBool::new(req.chain.len() > 1 || i > 0), extra_skills: Mutex::new(vec![]) };
+        // Test runs write to a temporary folder, not Documents.
+        let docs = if req.dry { std::env::temp_dir().join("omnex-skill-tests") } else { super::docs_dir() };
+        let (out, work) = super::plan::folders(&docs, &sk.name, &stamp);
+        let ctx = Ctx { app: app.clone(), id: id.clone(), skill: sk.clone(), source: req.source.clone(), dry: req.dry, stop: stop.clone(), start: Instant::now(), steps: Mutex::new(vec![]), work: work.clone(), stamp, chain_ok: AtomicBool::new(!req.chain.is_empty() || i > 0), extra_skills: Mutex::new(vec![]) };
         let _ = std::fs::create_dir_all(&work);
         let variant = req.variant.clone().filter(|v| ["full", "short", "steps"].contains(&v.as_str())).unwrap_or_else(|| store::choose(&super::runs(), &sk.name, &key, sk.weight.heavy, Some(cap.tools)));
         let short = variant != "full";
