@@ -118,7 +118,7 @@ export function GesturesPanel(props: { s: CameraSettings; set: (k: string, v: st
     <>
       <Panel title="What your hands do" right={gestOff ? "Gestures are off" : WHEN_LABEL[s.when.gestures]}>
         <Row label="Gestures" sub="When the camera may watch your hands">
-          <Seg<When> label="Gestures: camera may be on" value={s.when.gestures} onChange={(v) => void props.set("when.gestures", v)} options={[["off", "Off"], ["use", "While I use it"], ["always", "Whenever Omnex runs"]]} />
+          <Seg<When> label="Gestures: camera may be on" value={s.when.gestures} onChange={(v) => void props.set("when.gestures", v)} options={[["off", "Off"], ["use", "Only while I use it"], ["always", "Whenever Omnex runs"]]} />
         </Row>
         {lines.length ? (
           <ul className="cam-hands">

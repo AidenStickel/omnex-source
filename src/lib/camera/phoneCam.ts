@@ -36,8 +36,8 @@ export function nextPoll(got: boolean, connected: boolean): number {
 
 /** The status line under Camera source (pure). */
 export function phoneLine(i: PhoneCamInfo | null, on: boolean): string {
-  if (!on) return "Turn the camera on, then open Omnex on your phone: CRT Bot → Be the PC's camera.";
-  if (!i || !i.connected) return "Waiting for your phone. On the phone: Omnex → CRT Bot → Be the PC's camera.";
+  if (!on) return "Turn the camera on, then open Omnex on your phone: CRT Bot → Use this phone as your PC's camera.";
+  if (!i || !i.connected) return "Waiting for your phone. On the phone: Omnex → CRT Bot → Use this phone as your PC's camera.";
   return `Phone camera connected${i.device ? ` (${i.device})` : ""} · ${Math.round(i.fps)} pictures a second.`;
 }
 

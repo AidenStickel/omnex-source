@@ -83,7 +83,7 @@ export function ReactPanel(props: { s: CameraSettings; p: CameraPlus; set: SetPl
     <>
       <Panel title="Your expressions" right={exprOff ? "off: turn on below" : "CRT Bot reacts"}>
         <Row label="Read my expressions" sub="Smile, laugh, surprise, sad, angry, tired, wink, kiss, tongue, nod, shake…">
-          <Seg label="Read my expressions" value={s.when.expressions} onChange={(v) => void props.setCam("when.expressions", v)} options={[["off", "Off"], ["use", "While I use it"], ["always", "Whenever Omnex runs"]]} />
+          <Seg label="Read my expressions" value={s.when.expressions} onChange={(v) => void props.setCam("when.expressions", v)} options={[["off", "Off"], ["use", "Only while I use it"], ["always", "Whenever Omnex runs"]]} />
         </Row>
         <Check on={s.mirror} label="Copy light expressions (smile back, wink back, nod back)" onChange={(v) => void props.setCam("mirror", v)} />
         <Row label="He says something">

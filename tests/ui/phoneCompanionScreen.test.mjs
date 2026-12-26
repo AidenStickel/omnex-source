@@ -35,7 +35,7 @@ test("Camera page: the phone can be the camera source", async () => {
   assert.ok(s.host.querySelector('select[aria-label="Camera"]'), "the webcam picker shows for this PC");
   await choose(src, "phone");
   await settleUntil(() => store["device.camera.source"] === "phone");
-  await settleUntil(() => /open Omnex on your phone: CRT Bot → Be the PC's camera/.test(s.text()));
+  await settleUntil(() => /open Omnex on your phone: CRT Bot → Use this phone as your PC's camera/.test(s.text()));
   assert.equal(s.host.querySelector('select[aria-label="Camera"]'), null, "no webcam picker while the phone is the source");
 });
 

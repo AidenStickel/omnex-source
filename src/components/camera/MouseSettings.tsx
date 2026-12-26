@@ -95,7 +95,7 @@ export function MouseSettings() {
           </select>
         </Row>
         <Row label="Auto-off" sub={`Turns off after ${m.autoOffSecs} s without your hand (finger) or face (head)`}>
-          <input type="range" min={3} max={60} step={1} value={m.autoOffSecs} onChange={(e) => set("autoOffSecs", Number(e.target.value))} aria-label="Auto-off seconds" />
+          <input type="range" min={3} max={120} step={1} value={m.autoOffSecs} onChange={(e) => set("autoOffSecs", Number(e.target.value))} aria-label="Auto-off seconds" />
         </Row>
       </Panel>
       <Panel title="Movement">

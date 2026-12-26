@@ -185,7 +185,7 @@ export function StorageSettings({ s, p }: SettingsProps) {
 export function ComingLater() {
   return (
     <Panel title="Coming later">
-      <p className="cam-muted"><b>Phone as a camera:</b> the Omnex phone app's link sends photos to chat but can't stream video yet; live phone camera support needs that stream first.</p>
+      <p className="cam-muted"><b>Phone as a camera</b> is here now: pick “Phone” under Camera source, then on the phone open CRT Bot and tap “Use this phone as your PC's camera”.</p>
       <p className="cam-muted"><b>Omnex as a camera in Discord or Zoom:</b> Windows needs a camera driver for that, and Omnex doesn't install one. Use Scan & record → Call → Studio view with OBS: add a Window Capture of Omnex and press Start Virtual Camera.</p>
     </Panel>
   );

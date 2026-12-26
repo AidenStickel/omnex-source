@@ -131,7 +131,7 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       await emit(CAMERA_SETTINGS_EVENT, {}).catch(() => {});
       await reopen();
       openTab("preview");
-      return { say: phone ? "Okay, I'll use your phone's camera. On the phone, open CRT Bot and tap Be the PC's camera." : "Okay, back to this PC's camera." };
+      return { say: phone ? "Okay, I'll use your phone's camera. On the phone, open CRT Bot and tap “Use this phone as your PC's camera”." : "Okay, back to this PC's camera." };
     }
     case "power":
       if (arg === "off") {
