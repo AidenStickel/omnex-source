@@ -16,6 +16,8 @@ import type { CardData } from "../lib/companion/statusFmt";
 import { USAGE_REACT, WORK_STATE } from "../lib/companion/statusLook";
 import { playSound } from "../lib/companion/sounds";
 import type { CompanionRuntime } from "./runtime";
+import { tune, tuneDefault } from "../lib/companion/tune";
+import { bubbleMs, say } from "./tuned";
 
 export interface ExtrasView {
   sign: { label: string; text: string; pct?: number | null } | null;
@@ -27,9 +29,9 @@ export interface ExtrasView {
   pinned: boolean;
 }
 
-/** The card auto-hides after this long (Card time "auto"), unless pinned; it refreshes every CARD_REFRESH_MS. */
-export const CARD_AUTO_MS = 20000;
-const CARD_REFRESH_MS = 10000;
+/** The card auto-hides after this long (Card time "auto"), unless pinned; it refreshes every win.cardRefreshMs.
+ *  Both are tunable (win.cardAutoMs); this is the default. */
+export const CARD_AUTO_MS = tuneDefault("win.cardAutoMs");
 
 const STATES: StateId[] = ["happy", "excited", "surprised", "sorry", "worried", "waving", "pointing", "yawn", "dizzy", "watch", "rare1", "rare2", "rare3"];
 
@@ -73,12 +75,12 @@ export class Extras {
     this.rt.view = { ...this.rt.view, bubble: { said: "", reply: text, thinking: false } };
     this.changed();
     window.clearTimeout(this.sayTimer);
-    const secs = this.rt.s.bubbleSecs || 10;
+    const secs = this.rt.s.bubbleSecs || tune("bubble.lineSecs");
     this.sayTimer = window.setTimeout(() => {
       if (!this.alive() || this.rt.view.bubble?.reply !== text) return;
       this.rt.view = { ...this.rt.view, bubble: null };
       this.changed();
-    }, secs * 1000 + Math.min(15000, text.length * 45));
+    }, bubbleMs(secs, text.length, tune("bubble.lineMaxMs")));
   }
 
   /** Runs an order; false when it isn't one of these. */
@@ -95,20 +97,20 @@ export class Extras {
         this.play((["rare1", "rare2", "rare3"] as StateId[])[Math.floor(Math.random() * 3)]);
         return true;
       case "highfive":
-        this.highFiveUntil = now + 5000;
+        this.highFiveUntil = now + tune("play.highFiveMs");
         this.play("waving");
         return true;
       case "look":
-        this.lookUntil = now + 6000;
+        this.lookUntil = now + tune("play.lookMs");
         this.play("happy");
         return true;
       case "watch":
-        this.lookUntil = now + 12000;
+        this.lookUntil = now + tune("play.watchMs");
         this.rt.engine.sm.setBase("watch", now);
         return true;
       case "goodjob":
         this.rt.brain.like(this.rt.brain.shown.state, 1);
-        this.rt.brain.moods.happiness = Math.min(1, this.rt.brain.moods.happiness + 0.1);
+        this.rt.brain.moods.happiness = Math.min(1, this.rt.brain.moods.happiness + tune("play.goodJobJoy"));
         this.play("pet");
         return true;
       case "bad":
@@ -118,7 +120,7 @@ export class Extras {
       case "sign": {
         try {
           const v = JSON.parse(arg) as { endsAt: number; label: string };
-          if (Number.isFinite(v.endsAt)) this.sign = { endsAt: v.endsAt, label: String(v.label || "Timer"), doneAt: 0 };
+          if (Number.isFinite(v.endsAt)) this.sign = { endsAt: v.endsAt, label: String(v.label || tune("play.signLabel")), doneAt: 0 };
         } catch {
           // not a sign
         }
@@ -145,7 +147,7 @@ export class Extras {
         this.pointAt = { x, y };
         const a = this.rt.area;
         const side = x + 220 < a.right ? 1 : -1;
-        this.rt.roam.target = { x: x + side * 140, y: this.rt.engine.char.floats ? Math.min(a.bottom, y + 90) : a.bottom };
+        this.rt.roam.target = { x: x + side * tune("play.pointGapPx"), y: this.rt.engine.char.floats ? Math.min(a.bottom, y + 90) : a.bottom };
         return true;
       }
       case "pointoff":
@@ -154,15 +156,15 @@ export class Extras {
       case "flash":
         this.view = { ...this.view, flash: true };
         this.changed();
-        this.later(350, () => ((this.view = { ...this.view, flash: false }), this.changed()));
+        this.later(tune("play.flashMs"), () => ((this.view = { ...this.view, flash: false }), this.changed()));
         return true;
       case "sweat":
         this.play("worried");
-        this.say("Phew, it's hot in here!");
+        this.say(say("play.sweatLines"));
         return true;
       case "cheer":
         this.play("excited");
-        this.later(1600, () => this.play("happy"));
+        this.later(tune("play.cheerMs"), () => this.play("happy"));
         return true;
       case "guard":
         this.rt.engine.sm.setBase("watch", now);
@@ -214,7 +216,7 @@ export class Extras {
           this.usage = "relaxed";
           const st = b.event("limitReset", Date.now());
           if (st) this.play(st);
-          this.later(1800, () => this.play("happy"));
+          this.later(tune("play.limitCheerMs"), () => this.play("happy"));
           return true;
         }
         const was = this.usage;
@@ -247,14 +249,14 @@ export class Extras {
       this.cardTick = window.setInterval(() => {
         if (!this.alive() || !this.view.card) return window.clearInterval(this.cardTick);
         void emit(CMD_EVENT, { op: "status", text: "refresh" }).catch(() => {});
-      }, CARD_REFRESH_MS);
+      }, tune("win.cardRefreshMs"));
     }
   }
 
   private armHide() {
     window.clearTimeout(this.cardHide);
     if (this.view.pinned || this.rt.s.cardTime === "closed") return;
-    this.cardHide = window.setTimeout(() => this.alive() && this.hideCard(), CARD_AUTO_MS);
+    this.cardHide = window.setTimeout(() => this.alive() && this.hideCard(), tune("win.cardAutoMs"));
   }
 
   hideCard() {
@@ -288,7 +290,7 @@ export class Extras {
     if (performance.now() > this.highFiveUntil) return;
     this.highFiveUntil = 0;
     this.play("excited");
-    this.say("Yeah! High five!");
+    this.say(say("play.highFiveLines"));
   }
 
   /** Where to look and point: the tour's spot, else the mouse (null = the runtime's default). */
@@ -322,12 +324,12 @@ export class Extras {
 
   /** Party mode: dances when music plays (or now and then). */
   think(now: number, sig: Signals) {
-    if (this.rt.s.mode === "party" && now - this.lastDance > (sig.media === "playing" ? 7000 : 15000) && sig.voice === "idle") {
+    if (this.rt.s.mode === "party" && now - this.lastDance > tune(sig.media === "playing" ? "play.partyMusicMs" : "play.partyQuietMs") && sig.voice === "idle") {
       this.lastDance = now;
       this.play("rare2");
     }
     // Near a limit it sweats now and then while idle.
-    if (this.usage === "sweating" && sig.voice === "idle" && now - this.lastSweat > 60000) {
+    if (this.usage === "sweating" && sig.voice === "idle" && now - this.lastSweat > tune("play.sweatEveryMs")) {
       this.lastSweat = now;
       this.play("worried");
     }
@@ -349,8 +351,8 @@ export class Extras {
         this.play("waving");
         this.later(1200, () => this.play("excited"));
       }
-      const text = left > 0 ? signText(left) : "Time's up!";
-      if (this.sign.doneAt && now - this.sign.doneAt > 6000) this.sign = null;
+      const text = left > 0 ? signText(left) : tune("play.timesUp");
+      if (this.sign.doneAt && now - this.sign.doneAt > tune("play.signDoneMs")) this.sign = null;
       const next = this.sign ? { label: this.sign.label, text } : null;
       if (next?.text !== v.sign?.text || next?.label !== v.sign?.label) ((this.view = { ...this.view, sign: next }), (dirty = true));
     } else {
@@ -365,14 +367,14 @@ export class Extras {
       if (r.missed) {
         this.ball = null;
         this.play("sorry");
-        this.say(`Missed! Score: ${this.score}.`);
-        this.later(1500, () => this.throwIt());
+        this.say(say("play.missLines", { n: this.score }));
+        this.later(tune("play.catchAgainMs"), () => this.throwIt());
       }
       this.view = { ...this.view, ball: this.ball ? { x: this.ball.x, y: this.ball.y } : null };
       dirty = true;
     }
     if (this.game === "fetch") dirty = this.fetchFrame() || dirty;
-    if (this.pointAt && !this.rt.roam.target && this.rt.engine.sm.cur !== "pointing" && now - this.lookUntil > 2500) {
+    if (this.pointAt && !this.rt.roam.target && this.rt.engine.sm.cur !== "pointing" && now - this.lookUntil > tune("play.pointEveryMs")) {
       this.lookUntil = now;
       this.play("pointing");
     }
@@ -382,12 +384,12 @@ export class Extras {
   private startGame(kind: "catch" | "fetch") {
     this.game = kind;
     this.score = 0;
-    if (kind === "catch") this.later(600, () => this.throwIt());
+    if (kind === "catch") this.later(tune("play.catchStartMs"), () => this.throwIt());
     else this.readyBall();
   }
 
   private endGame() {
-    if (this.game) this.say(this.game === "catch" ? `Good game! You caught ${this.score}.` : `Good game! ${this.score} fetches.`);
+    if (this.game) this.say(say(this.game === "catch" ? "play.catchEndLines" : "play.fetchEndLines", { n: this.score }));
     this.game = null;
     this.ball = null;
     this.fetch = { phase: "ready", samples: [] };
@@ -410,8 +412,8 @@ export class Extras {
       this.view = { ...this.view, ball: null };
       this.changed();
       this.play("happy");
-      this.say(`Caught it! ${this.score}`);
-      this.later(1100, () => this.throwIt());
+      this.say(say("play.caughtLines", { n: this.score }));
+      this.later(tune("play.catchNextMs"), () => this.throwIt());
     } else if (this.game === "fetch" && this.fetch.phase === "ready") {
       this.fetch = { phase: "drag", samples: [[performance.now(), e.screenX, e.screenY]] };
       (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -431,7 +433,7 @@ export class Extras {
     if (this.fetch.phase !== "drag") return;
     const v = throwVelocity(this.fetch.samples);
     const last = this.fetch.samples[this.fetch.samples.length - 1];
-    if (Math.hypot(v.vx, v.vy) < 250) return this.readyBall();
+    if (Math.hypot(v.vx, v.vy) < tune("play.throwMinSpeed")) return this.readyBall();
     // Where it lands on screen (the same physics as a thrown companion).
     const a = this.rt.area;
     const b: Body = { x: last[1], y: last[2], vx: v.vx, vy: v.vy };
@@ -458,7 +460,7 @@ export class Extras {
 
   private fetchFrame(): boolean {
     const f = this.fetch;
-    if (f.phase === "chase" && f.land !== undefined && Math.abs(this.rt.roam.x - f.land) < 24) {
+    if (f.phase === "chase" && f.land !== undefined && Math.abs(this.rt.roam.x - f.land) < tune("play.fetchReachPx")) {
       this.play("happy");
       const c = this.rt.cursor;
       this.fetch = { phase: "return", samples: [] };
@@ -468,7 +470,7 @@ export class Extras {
     if (f.phase === "return" && !this.rt.roam.target) {
       this.score++;
       this.play("excited");
-      this.say(`Got it! Throw again? (${this.score})`);
+      this.say(say("play.fetchGotLines", { n: this.score }));
       this.readyBall();
       return true;
     }

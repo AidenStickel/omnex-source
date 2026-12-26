@@ -5,6 +5,7 @@ import type { Step } from "../voice/commands";
 import type { RunResult } from "../voice/registry";
 import { parseDuration } from "../voice/everyday.ts";
 import { live } from "./live.ts";
+import { tune } from "./tune.ts";
 
 export type Tell = { op: string; arg?: string };
 
@@ -12,7 +13,7 @@ export type Tell = { op: string; arg?: string };
 export function isHot(say: string): boolean {
   const cpu = Number(say.match(/processor is at (\d+)/)?.[1] ?? 0);
   const temp = Number(say.match(/(\d+) degrees/)?.[1] ?? 0);
-  return cpu >= 90 || temp >= 80;
+  return cpu >= tune("brain.hotCpuPct") || temp >= tune("brain.hotTempC");
 }
 
 /** What the companion does after a step ran, and a timer to remember (seconds, text), if any. */
@@ -54,7 +55,8 @@ export async function reactTo(st: Step, r: RunResult) {
   const x = reactionFor(st, r);
   if (!x.tells.length && !x.rang && !x.userName) return;
   const { tell, saveCompanion } = await import("./cmdKit");
-  x.tells.forEach((t, i) => tell(t.op, t.arg ?? "", i * 700));
+  const gap = tune("brain.reactGapMs");
+  x.tells.forEach((t, i) => tell(t.op, t.arg ?? "", i * gap));
   if (x.rang) (await import("./ops1bMore")).scheduleRang(x.rang.secs, x.rang.text);
   if (x.userName) await saveCompanion({ userName: x.userName.replace(/\b\w/g, (c) => c.toUpperCase()) });
 }

@@ -2,6 +2,7 @@
 // lines, the current line and word for a playback position, the karaoke line and scrolling lines, how open his
 // mouth is while he sings along, song names cleaned from video titles, and caption text wrapped into short lines.
 // Tests: tests/ui/companionLyrics.test.mjs.
+import { tune, tuneDefault } from "./tune.ts";
 
 export interface LrcWord { t: number; w: string }
 export interface LrcLine {
@@ -13,8 +14,9 @@ export interface LrcLine {
 }
 export interface TimedWord { w: string; start: number; end: number }
 
-/** The longest a sung word takes when the file has no word times (a slow line still finishes in time). */
-export const WORD_MS = 420;
+/** The longest a sung word takes when the file has no word times (a slow line still finishes in time). The built-in
+ *  value; the code reads "lyrics.wordMs" (Tune everything). */
+export const WORD_MS = tuneDefault("lyrics.wordMs");
 const WORD_STAMP = /<(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?>/g;
 
 const ms = (m: string, s: string, frac = "") => (Number(m) * 60 + Number(s)) * 1000 + (frac ? Math.round(Number(`0.${frac}`) * 1000) : 0);
@@ -55,6 +57,10 @@ export function parseLrc(src: string): LrcLine[] {
   return out.sort((a, b) => a.t - b.t);
 }
 
+/** The lyrics clock: the playback position moved by the owner's timing offset ("lyrics.offsetMs", Tune everything;
+ *  plus shows each line sooner, minus later). Every lyric lookup (line, word, mouth) runs on this clock. */
+export const lyricClock = (pos: number, offset: number = tune("lyrics.offsetMs")) => pos + offset;
+
 /** Index of the line playing at `pos` ms (-1 before the first). */
 export function lineAt(lines: LrcLine[], pos: number): number {
   let lo = 0;
@@ -75,16 +81,17 @@ export function lineWords(lines: LrcLine[], i: number): TimedWord[] {
   const l = lines[i];
   if (!l || !l.text) return [];
   const nextT = lines[i + 1]?.t;
+  const wordMs = tune("lyrics.wordMs");
   if (l.words?.length) {
     return l.words.map((w, k) => {
-      const end = l.words?.[k + 1]?.t ?? Math.min(nextT ?? w.t + WORD_MS * 2, w.t + WORD_MS * 2);
+      const end = l.words?.[k + 1]?.t ?? Math.min(nextT ?? w.t + wordMs * 2, w.t + wordMs * 2);
       return { w: w.w, start: w.t, end: Math.max(w.t + 60, end) };
     });
   }
   const words = l.text.split(/\s+/);
   const weight = words.map((w) => Math.max(2, w.replace(/[^\p{L}\p{N}]/gu, "").length));
   const total = weight.reduce((a, b) => a + b, 0);
-  const span = Math.min(nextT === undefined ? Infinity : nextT - l.t, words.length * WORD_MS);
+  const span = Math.min(nextT === undefined ? Infinity : nextT - l.t, words.length * wordMs);
   const out: TimedWord[] = [];
   let at = l.t;
   for (let k = 0; k < words.length; k++) {
@@ -112,14 +119,15 @@ export function scrollAt(lines: LrcLine[], pos: number, n = 3): string[] {
   return lines.slice(0, i + 1).filter((l) => l.text).slice(-n).map((l) => l.text);
 }
 
-/** How open his mouth is (0 closed … 1 wide) while he sings along: open on each word, shut between lines. */
+/** How open his mouth is (0 closed … 1 wide) while he sings along: open on each word, shut between lines. Scaled by
+ *  "lyrics.mouthScale" (Tune everything). */
 export function mouthAt(lines: LrcLine[], pos: number): number {
   const w = lineWords(lines, lineAt(lines, pos)).find((x) => x.start <= pos && pos < x.end);
   if (!w) return 0;
   const q = (pos - w.start) / Math.max(1, w.end - w.start);
   const letters = w.w.replace(/[^\p{L}]/gu, "");
   const vowels = (letters.match(/[aeiouy]/gi) ?? []).length / Math.max(1, letters.length);
-  return Math.max(0, Math.min(1, (0.25 + 0.7 * Math.sin(Math.PI * q)) * (0.75 + 0.5 * vowels)));
+  return Math.max(0, Math.min(1, (0.25 + 0.7 * Math.sin(Math.PI * q)) * (0.75 + 0.5 * vowels) * tune("lyrics.mouthScale")));
 }
 
 const JUNK = /official|video|audio|lyric|visuali[sz]er|\bhd\b|\bhq\b|\b4k\b|remaster|feat\.?|\bft\.?\s|\blive\b|explicit|\bclean\b|\bm\/?v\b|color coded|karaoke/i;

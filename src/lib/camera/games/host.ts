@@ -14,6 +14,8 @@ import { dayOf } from "../reactPlan";
 import { checkDaily, gameName, GAMES, parseScores, record, remember, SCORES_KEY, TROPHIES, type GameId, type Outcome, type Scores } from "./scores";
 import { GAME_STOP, setLastCard, type GameCardData } from "./card";
 import type { Live, Needs } from "../loop";
+import { tune } from "../../companion/tune.ts";
+import { gl } from "./lines.ts";
 
 export const GAME_EVENT = "omnex:camera-game";
 
@@ -98,11 +100,11 @@ function show(view: CameraPlus["gameView"], card: GameCardData | null) {
 export async function startGame(full: string): Promise<string> {
   const [id, arg] = full.split(":");
   const g = GAMES.find((x) => x.id === id);
-  if (!g) return "I don't know that game.";
+  if (!g) return gl("game.line.unknown");
   if (forcedOff()) return FORCED_TEXT;
   const raw = await api.settingsAll().catch(() => ({}));
   const s = decodeCamera(raw);
-  if (!allowed(s, "games", false)) return "Camera games are off. Turn them on in Camera, Settings.";
+  if (!allowed(s, "games", false)) return gl("game.line.off");
   stopGame(true);
   const plus = decodePlus(raw);
   const players: 1 | 2 = g.two && plus.players === 2 ? 2 : 1;
@@ -130,14 +132,14 @@ export async function startGame(full: string): Promise<string> {
   };
   const game = await factory(g.id, ctx);
   const un = onCam((e) => cur?.game === game && game.onCam(e));
-  const off = () => stopGame(false, "The camera was turned off, so the game stopped.");
+  const off = () => stopGame(false, gl("game.line.cameraOff"));
   const stopBtn = () => stopGame();
   window.addEventListener(FORCE_OFF_EVENT, off);
   window.addEventListener(GAME_STOP, stopBtn);
   const timer = window.setInterval(() => {
     if (forcedOff()) return off();
     if (cur?.game === game) game.tick(performance.now());
-  }, 100);
+  }, tune("game.tickMs"));
   cur = { id: g.id, game, un: () => (un(), window.removeEventListener(FORCE_OFF_EVENT, off), window.removeEventListener(GAME_STOP, stopBtn)), timer, plus, card: { game: g.id, title: gameName(g.id) + (players === 2 ? " · 2 players" : "") } };
   liveMod = await import("../loop");
   await liveMod.want("game", true, game.needs);
@@ -172,7 +174,7 @@ export function stopGame(quiet = false, why = "") {
   }
   void liveMod?.want("game", false);
   show("card", null);
-  if (!quiet) void botLine(why || "Okay, game over. That was fun!", "bubble");
+  if (!quiet) void botLine(why || gl("game.line.stopped"), "bubble");
 }
 
 async function finish(id: GameId, o: Outcome | null, line?: string) {
@@ -187,17 +189,17 @@ async function finish(id: GameId, o: Outcome | null, line?: string) {
       const d = checkDaily(r.s, day, id, o.score ?? o.me ?? (o.result === "win" ? 1 : 0));
       trophies.push(...d.trophies);
       saveScores(d.s);
-      if (d.done) line = `${line ? line + " " : ""}Daily challenge done!`;
-      if (r.best) line = `${line ? line + " " : ""}New best!`;
+      if (d.done) line = `${line ? line + " " : ""}${gl("game.line.daily")}`;
+      if (r.best) line = `${line ? line + " " : ""}${gl("game.line.best")}`;
     }
     if (line) void botLine(line, cur?.plus.gameTalk === "silent" ? "bubble" : "voice");
     const names = trophies.map((t) => TROPHIES.find((x) => x.id === t)?.name ?? t);
     if (names.length) {
       botAnim("trophy", "excited");
       if (cur) show(cur.plus.gameView === "him" ? "him" : cur.plus.gameView, cur.plus.gameView === "him" ? null : { ...cur.card, trophy: names.join(", ") });
-      void botLine(`New trophy: ${names.join(", ")}!`, "bubble");
+      void botLine(gl("game.line.trophy", { names: names.join(", ") }), "bubble");
     }
-    window.setTimeout(() => cur?.id === id && stopGame(true), names.length ? 3500 : 2500);
+    window.setTimeout(() => cur?.id === id && stopGame(true), names.length ? tune("game.endTrophyDelayMs") : tune("game.endDelayMs"));
   } finally {
     ending = false;
   }
@@ -213,6 +215,6 @@ export function gameHeard(text: string): boolean {
 
 /** "Save the drawing", "what did I draw?" (air drawing). */
 export async function gameCommand(op: string): Promise<string> {
-  if (!cur?.game.command) return op === "save" || op === "guess" ? "Start air drawing first: say “let's draw in the air”." : "";
+  if (!cur?.game.command) return op === "save" || op === "guess" ? gl("game.line.drawFirst") : "";
   return cur.game.command(op);
 }

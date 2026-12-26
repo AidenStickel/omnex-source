@@ -4,6 +4,10 @@
 // Tests: tests/ui/companionLyrics.test.mjs.
 import { cleanTrack } from "./lrc.ts";
 import type { CompanionSettings } from "./settings.ts";
+import { tuneLine } from "./tune.ts";
+
+/** A line with {name} tokens filled in (Tune everything lines keep their placeholders). */
+const fill = (line: string, vals: Record<string, string>) => line.replace(/\{(\w+)\}/g, (all, k: string) => vals[k] ?? all);
 
 export type LyricsWhen = "off" | "ask" | "music" | "all";
 export type LyricsMode = "off" | "lyrics" | "captions";
@@ -48,18 +52,18 @@ export interface LyricsPlan {
 
 /** "Show the lyrics" / "caption this" / "stop captions". */
 export function planLyrics(arg: string, s: CompanionSettings): LyricsPlan {
-  if (arg === "stop") return { say: "Okay, captions off.", tell: { op: "lyrics", arg: "stop" }, open: false };
-  if (s.lyricsWhen === "off") return { say: "Lyrics and captions are turned off. Turn them on on the Companion page.", tell: null, open: false };
+  if (arg === "stop") return { say: tuneLine("lyrics.line.stop"), tell: { op: "lyrics", arg: "stop" }, open: false };
+  if (s.lyricsWhen === "off") return { say: tuneLine("lyrics.line.off"), tell: null, open: false };
   const captions = arg === "captions";
-  return { say: captions ? "Captions on." : "Here come the lyrics.", tell: { op: "lyrics", arg: captions ? "captions" : "show" }, open: !s.on };
+  return { say: tuneLine(captions ? "lyrics.line.captions" : "lyrics.line.show"), tell: { op: "lyrics", arg: captions ? "captions" : "show" }, open: !s.on };
 }
 
 /** "What song is this?": the LRCLIB match, else the cleaned title, else the words he hears. null = nothing known. */
 export function songSay(np: { title: string; artist: string } | null, hit: { track: string; artist: string } | null, heard: string): string | null {
-  const by = (t: string, a: string) => (a ? `This is ${t} by ${a}.` : `This is ${t}.`);
+  const by = (t: string, a: string) => (a ? fill(tuneLine("lyrics.line.songBy"), { song: t, artist: a }) : fill(tuneLine("lyrics.line.song"), { song: t }));
   if (hit?.track) return by(hit.track, hit.artist);
   const c = np ? cleanTrack(np.title, np.artist) : null;
   if (c?.title) return by(c.title, c.artist);
   const h = heard.trim().split(/\s+/).slice(-12).join(" ");
-  return h ? `I can't see a title, but I hear: “${h}”.` : null;
+  return h ? fill(tuneLine("lyrics.line.heard"), { heard: h }) : null;
 }

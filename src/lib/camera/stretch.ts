@@ -5,13 +5,15 @@ import { camId, onCam } from "./camEvents";
 import { botAnim, botLine } from "./botKit";
 import { FORCE_OFF_EVENT } from "./stream";
 import type { CameraPlus } from "./plus";
+import { tune, tuneLine, type TuneKey } from "../companion/tune.ts";
 
-const STEPS: { say: string; want?: string[]; ms: number }[] = [
-  { say: "Stretch break! Reach both arms up high.", want: ["pose:armsUp", "pose:stretch"], ms: 15000 },
-  { say: "Look over your left shoulder.", want: ["head:lookLeft"], ms: 10000 },
-  { say: "And now your right.", want: ["head:lookRight"], ms: 10000 },
-  { say: "Roll your shoulders back a few times.", ms: 9000 },
-  { say: "Last one: a big stretch, arms wide.", want: ["pose:stretch", "pose:armsUp"], ms: 15000 },
+// Each step's line and time live in Tune everything (tune/camera3.ts).
+const STEPS: { say: TuneKey; want?: string[]; ms: TuneKey }[] = [
+  { say: "cam.stretch.say1", want: ["pose:armsUp", "pose:stretch"], ms: "cam.stretch.ms1" },
+  { say: "cam.stretch.say2", want: ["head:lookLeft"], ms: "cam.stretch.ms2" },
+  { say: "cam.stretch.say3", want: ["head:lookRight"], ms: "cam.stretch.ms3" },
+  { say: "cam.stretch.say4", ms: "cam.stretch.ms4" },
+  { say: "cam.stretch.say5", want: ["pose:stretch", "pose:armsUp"], ms: "cam.stretch.ms5" },
 ];
 
 let running = false;
@@ -27,9 +29,10 @@ export async function runStretch(plus: CameraPlus) {
     for (const st of STEPS) {
       if (stop) return;
       botAnim("stretchlead", "waving");
-      await botLine(st.say, mode);
+      await botLine(tuneLine(st.say), mode);
+      const ms = tune(st.ms) as number;
       const seen = await new Promise<boolean>((done) => {
-        if (!st.want) return void window.setTimeout(() => done(false), st.ms);
+        if (!st.want) return void window.setTimeout(() => done(false), ms);
         const un = onCam((e) => {
           if (st.want?.includes(camId(e))) {
             un();
@@ -37,13 +40,13 @@ export async function runStretch(plus: CameraPlus) {
             done(true);
           }
         });
-        const t = window.setTimeout(() => (un(), done(false)), st.ms);
+        const t = window.setTimeout(() => (un(), done(false)), ms);
       });
-      if (seen) await botLine("Nice!", "bubble");
+      if (seen) await botLine(tuneLine("cam.stretch.nice"), "bubble");
     }
     if (!stop) {
       botAnim("happy", "happy");
-      await botLine("All done. Feel better?", mode);
+      await botLine(tuneLine("cam.stretch.done"), mode);
     }
   } finally {
     window.removeEventListener(FORCE_OFF_EVENT, off);

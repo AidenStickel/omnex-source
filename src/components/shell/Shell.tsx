@@ -25,10 +25,10 @@ export function ShellNav(props: NavProps & { rail: boolean; setRail: (on: boolea
   return m3 ? <ShellTop {...props} /> : <ShellSide {...props} />;
 }
 
-/** M2's slim bar above a page: where you are (place › page). Chat, Code and Multi-AI have their own toolbars. */
+/** M2's slim bar above a page: where you are (place › page). Chat and Code have their own toolbars. */
 export function ShellCrumb(props: { page: Page; onNavigate: (p: Page) => void }) {
   const place = shellPlaceOf(props.page);
-  if (!place || ["chat", "code", "multi", "images"].includes(props.page)) return null;
+  if (!place || ["chat", "code"].includes(props.page)) return null;
   return (
     <div className="sh-crumb" aria-label="You are here">
       <button onClick={() => props.onNavigate(place.id)}>{place.label}</button>

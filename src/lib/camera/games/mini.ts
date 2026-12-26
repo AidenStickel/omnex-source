@@ -1,11 +1,16 @@
 // Camera games' rules (the pure parts): staring contest, peekaboo / hide and seek, copy me / mirror dance, guess my
 // face (charades, both ways), reaction speed and finger math. Pure: tests/ui/cameraGames.test.mjs.
 import type { Expr } from "../face.ts";
+import { tune } from "../../companion/tune.ts";
+import { gl } from "./lines.ts";
 
 // ---------- staring contest ----------
 
-/** When CRT Bot's eyes give in (ms from the start) if you don't blink first: between 12 and 40 seconds. */
-export const botBlinkAt = (rnd: () => number) => 12000 + Math.floor(rnd() * 28000);
+/** When CRT Bot's eyes give in (ms from the start) if you don't blink first: between 12 and 40 seconds (tunable). */
+export function botBlinkAt(rnd: () => number): number {
+  const lo = tune("game.stare.botMinS") * 1000;
+  return lo + Math.floor(rnd() * Math.max(0, tune("game.stare.botMaxS") * 1000 - lo));
+}
 
 /** Who lost a staring contest: the first to blink or look away. Two players: the first of them to blink loses. */
 export function stareResult(e: { youBlinkAt: number | null; botAt: number; awayAt: number | null }): { loser: "you" | "him"; at: number } {
@@ -27,7 +32,7 @@ export class Peekaboo {
       }
       return null;
     }
-    if (this.hiddenSince >= 0 && faceSeen && now - this.hiddenSince >= 400) {
+    if (this.hiddenSince >= 0 && faceSeen && now - this.hiddenSince >= tune("game.peek.hideMinMs")) {
       this.hiddenSince = -1;
       this.peeks++;
       return "peek";
@@ -38,10 +43,10 @@ export class Peekaboo {
 }
 
 /** Hide and seek: he counts while you hide (leave the picture); you score the seconds you stay hidden after he
- *  starts looking, up to a minute. Found = you're back in view. */
+ *  starts looking, up to a minute (his give-up time). Found = you're back in view. */
 export function seekScore(hiddenAt: number | null, foundAt: number, searchFrom: number): number {
   if (hiddenAt === null) return 0;
-  return Math.max(0, Math.min(60, Math.round((foundAt - Math.max(hiddenAt, searchFrom)) / 1000)));
+  return Math.max(0, Math.min(tune("game.peek.giveUpS"), Math.round((foundAt - Math.max(hiddenAt, searchFrom)) / 1000)));
 }
 
 // ---------- copy me / mirror dance ----------
@@ -106,8 +111,11 @@ export function guessFrom(tops: (Expr | null)[]): Expr | null {
 
 // ---------- reaction speed ----------
 
-/** The wait before "Go!" (1.5–5 s) so nobody can time it. */
-export const goDelay = (rnd: () => number) => 1500 + Math.floor(rnd() * 3500);
+/** The wait before "Go!" (1.5–5 s, tunable) so nobody can time it. */
+export function goDelay(rnd: () => number): number {
+  const lo = tune("game.reaction.goMinMs");
+  return lo + Math.floor(rnd() * Math.max(0, tune("game.reaction.goMaxMs") - lo));
+}
 
 /** A reaction: a hand (open palm) before "Go!" is a false start. */
 export function reactionResult(goAt: number, handAt: number): { falseStart: boolean; ms: number } {
@@ -116,11 +124,11 @@ export function reactionResult(goAt: number, handAt: number): { falseStart: bool
 
 /** A quip for a reaction time. */
 export function reactionWord(ms: number): string {
-  if (ms < 250) return "Superhuman!";
-  if (ms < 350) return "Lightning fast!";
-  if (ms < 500) return "Quick!";
-  if (ms < 800) return "Not bad.";
-  return "A bit sleepy?";
+  if (ms < tune("game.reaction.superMs")) return gl("game.reaction.wordSuper");
+  if (ms < tune("game.reaction.lightningMs")) return gl("game.reaction.wordLightning");
+  if (ms < tune("game.reaction.quickMs")) return gl("game.reaction.wordQuick");
+  if (ms < tune("game.reaction.okMs")) return gl("game.reaction.wordOk");
+  return gl("game.reaction.wordSlow");
 }
 
 // ---------- finger math ----------

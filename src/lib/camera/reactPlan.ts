@@ -4,6 +4,7 @@
 // thumbs up rates. Pure: tests/ui/cameraReact.test.mjs.
 import type { Expr } from "./face.ts";
 import type { CameraPlus, LongMood, Often, Speak, Thumbs } from "./plus.ts";
+import { tune, tuneLine, type TuneKey } from "../companion/tune.ts";
 
 export interface Reaction {
   /** The new CRT Bot animation (drawn by the animation builder) and what plays until it exists. */
@@ -11,38 +12,53 @@ export interface Reaction {
   fallback: string;
   /** "mirror" copies you; "friend" answers you. */
   kind: "mirror" | "friend";
-  lines: string[];
+  /** The lines he picks from (live from Tune everything, "cam.say.<expression>"). */
+  readonly lines: readonly string[];
 }
 
-/** Every expression's reaction (names and fallbacks from the build brief). */
+/** A reaction whose lines are read live from Tune everything. */
+const said = (anim: string, fallback: string, kind: Reaction["kind"], key: TuneKey): Reaction => ({
+  anim,
+  fallback,
+  kind,
+  get lines() {
+    return tune(key) as unknown as readonly string[];
+  },
+});
+
+/** Every expression's reaction (names and fallbacks from the build brief; lines in tune/camera.ts). */
 export const REACTIONS: Partial<Record<Expr, Reaction>> = {
-  smile: { anim: "smileback", fallback: "happy", kind: "mirror", lines: ["Nice smile!", "That smile is contagious.", "You look happy!"] },
-  laugh: { anim: "laughback", fallback: "excited", kind: "friend", lines: ["Ha! What's so funny?", "Your laugh made my screen flicker!", "Haha, I love that."] },
-  surprise: { anim: "gasp", fallback: "surprised", kind: "friend", lines: ["Whoa! What happened?", "Oh! Surprised?", "Did something just pop up?"] },
-  sad: { anim: "comfort", fallback: "pet", kind: "friend", lines: ["Hey, I'm here for you.", "Rough moment? I'm right here.", "Want to talk about it?"] },
-  angry: { anim: "calmdown", fallback: "sorry", kind: "friend", lines: ["Deep breath. You've got this.", "Something bugging you? Let's slow down.", "Easy there. Want a quick break?"] },
-  tired: { anim: "yawnback", fallback: "yawn", kind: "mirror", lines: ["You look sleepy.", "Running low on battery?", "Maybe a little break?"] },
-  yawn: { anim: "yawnback", fallback: "yawn", kind: "mirror", lines: ["*yawn* Now you've got me doing it.", "Sleepy? Me too.", "That was a big yawn!"] },
-  lookAway: { anim: "peekaround", fallback: "pointing", kind: "friend", lines: ["Whatcha looking at?", "Over there? What's up?", "I'll wait right here."] },
-  wink: { anim: "winkback", fallback: "happy", kind: "mirror", lines: ["*wink*", "Winking right back!", "Our secret."] },
-  kiss: { anim: "kissback", fallback: "pet", kind: "mirror", lines: ["Aww, mwah!", "Right back at you!", "You're sweet."] },
-  tongue: { anim: "tongueback", fallback: "excited", kind: "mirror", lines: ["Bleh! Two can play that game.", "Hey! Bleeeh!", "Ha, cheeky!"] },
-  nod: { anim: "nodyes", fallback: "happy", kind: "mirror", lines: ["Yes!", "Agreed.", "Mm-hm."] },
-  shake: { anim: "shakeno", fallback: "sorry", kind: "mirror", lines: ["Nope?", "Okay, not that.", "Got it, no."] },
-  browRaise: { anim: "browraise", fallback: "surprised", kind: "mirror", lines: ["Hmm?", "Curious?", "Oh really?"] },
-  mouthOpen: { anim: "gasp", fallback: "surprised", kind: "mirror", lines: ["Ooh!", "Whoa.", "Oh!"] },
+  smile: said("smileback", "happy", "mirror", "cam.say.smile"),
+  laugh: said("laughback", "excited", "friend", "cam.say.laugh"),
+  surprise: said("gasp", "surprised", "friend", "cam.say.surprise"),
+  sad: said("comfort", "pet", "friend", "cam.say.sad"),
+  angry: said("calmdown", "sorry", "friend", "cam.say.angry"),
+  tired: said("yawnback", "yawn", "mirror", "cam.say.tired"),
+  yawn: said("yawnback", "yawn", "mirror", "cam.say.yawn"),
+  lookAway: said("peekaround", "pointing", "friend", "cam.say.lookAway"),
+  wink: said("winkback", "happy", "mirror", "cam.say.wink"),
+  kiss: said("kissback", "pet", "mirror", "cam.say.kiss"),
+  tongue: said("tongueback", "excited", "mirror", "cam.say.tongue"),
+  nod: said("nodyes", "happy", "mirror", "cam.say.nod"),
+  shake: said("shakeno", "sorry", "mirror", "cam.say.shake"),
+  browRaise: said("browraise", "surprised", "mirror", "cam.say.browRaise"),
+  mouthOpen: said("gasp", "surprised", "mirror", "cam.say.mouthOpen"),
   // While you talk he nods along quietly (no line: he never talks over you).
   talking: { anim: "nodyes", fallback: "happy", kind: "friend", lines: [] },
-  cover: { anim: "peeksearch", fallback: "pointing", kind: "friend", lines: ["Hey, where did you go?", "I can't see you!", "Peekaboo?"] },
-  eyesClosed: { anim: "yawnback", fallback: "yawn", kind: "friend", lines: ["Resting your eyes?", "Little break?", "I'll be quiet for a bit."] },
+  cover: said("peeksearch", "pointing", "friend", "cam.say.cover"),
+  eyesClosed: said("yawnback", "yawn", "friend", "cam.say.eyesClosed"),
 };
 
-/** Cooldowns for "how often" (ms): per expression, between any two reactions, and the cap for repeats. */
-const OFTEN: Record<Often, { each: number; any: number; max: number }> = {
-  smart: { each: 20000, any: 6000, max: 120000 },
-  every: { each: 1500, any: 1500, max: 1500 },
-  rarely: { each: 300000, any: 60000, max: 300000 },
-};
+/** Cooldowns for "how often" (ms): per expression, between any two reactions, and the cap for repeats (live from
+ *  Tune everything; defaults 20 s / 6 s / 2 min smart, 1.5 s every time, 5 min / 1 min rarely). */
+function oftenMs(o: Often): { each: number; any: number; max: number } {
+  if (o === "every") {
+    const v = tune("cam.often.everyMs");
+    return { each: v, any: v, max: v };
+  }
+  if (o === "rarely") return { each: tune("cam.often.rarelyEachMs"), any: tune("cam.often.rarelyAnyMs"), max: tune("cam.often.rarelyEachMs") };
+  return { each: tune("cam.often.smartEachMs"), any: tune("cam.often.smartAnyMs"), max: tune("cam.often.smartMaxMs") };
+}
 
 /** Decides whether to react to an expression now. Smart cooldown: each expression waits 20 s, any two reactions are
  *  6 s apart, and the same expression over and over waits twice as long each time (up to 2 minutes). */
@@ -55,7 +71,7 @@ export class Cooldown {
     this.often = often;
   }
   ok(e: string, now: number): boolean {
-    const o = OFTEN[this.often];
+    const o = oftenMs(this.often);
     const w = this.wait.get(e) ?? o.each;
     const prev = this.last.get(e) ?? -Infinity;
     if (now - this.lastAny < o.any || now - prev < w) return false;
@@ -73,11 +89,11 @@ export function lineMode(speak: Speak, rnd: number, sinceSpoke: number): "voice"
   if (speak === "never") return "none";
   if (speak === "bubble") return "bubble";
   if (speak === "always") return "voice";
-  return rnd < 0.34 && sinceSpoke >= 30000 ? "voice" : "none";
+  return rnd < tune("cam.sometimesOdds") && sinceSpoke >= tune("cam.sometimesGapMs") ? "voice" : "none";
 }
 
 /** A line that isn't the same as last time. */
-export function pickLine(lines: string[], last: string, rnd: number): string {
+export function pickLine(lines: readonly string[], last: string, rnd: number): string {
   const pool = lines.length > 1 ? lines.filter((l) => l !== last) : lines;
   return pool[Math.floor(rnd * pool.length) % pool.length] ?? "";
 }
@@ -96,11 +112,11 @@ export class LongMoodTracker {
     const m = MOOD_OF[e];
     if (!m) return null;
     this.seen.push({ t: now, m });
-    this.seen = this.seen.filter((x) => now - x.t <= 240000);
+    this.seen = this.seen.filter((x) => now - x.t <= tune("cam.mood.windowMs"));
     if (now < this.quietUntil) return null;
     const same = this.seen.filter((x) => x.m === m);
-    if (same.length >= 5 && now - same[0].t >= 120000) {
-      this.quietUntil = now + 20 * 60000;
+    if (same.length >= tune("cam.mood.readings") && now - same[0].t >= tune("cam.mood.spanMs")) {
+      this.quietUntil = now + tune("cam.mood.quietMs");
       this.seen = [];
       return m;
     }
@@ -109,12 +125,13 @@ export class LongMoodTracker {
 }
 
 /** What he does about a long mood (a line, and for "adapt" a calmer, quieter companion). */
-export function longMoodPlan(choice: LongMood, m: MoodKind): { line: string; calm: boolean } | null {
+export function longMoodPlan(choice: LongMood, m: MoodKind, rnd: () => number = Math.random): { line: string; calm: boolean } | null {
   if (choice === "off") return null;
-  const CHECK: Record<MoodKind, string> = { sad: "You've seemed a bit down for a while. Want to talk, or should I just keep you company?", tired: "You look pretty tired. How are you doing?", annoyed: "Something's been bugging you for a while. Anything I can help with?" };
-  const SUGGEST: Record<MoodKind, string> = { sad: "How about a favorite song, or a short walk? I can put on music if you like.", tired: "Maybe a 5-minute break, some water, or a quick stretch? Say “stretch break” and I'll lead it.", annoyed: "Want to take a breather? I can set a 5-minute timer and keep quiet." };
-  if (choice === "checkin") return { line: CHECK[m], calm: false };
-  if (choice === "suggest") return { line: SUGGEST[m], calm: false };
+  // The lines live in Tune everything (tune/camera.ts).
+  const CHECK: Record<MoodKind, TuneKey> = { sad: "cam.mood.checkSad", tired: "cam.mood.checkTired", annoyed: "cam.mood.checkAnnoyed" };
+  const SUGGEST: Record<MoodKind, TuneKey> = { sad: "cam.mood.suggestSad", tired: "cam.mood.suggestTired", annoyed: "cam.mood.suggestAnnoyed" };
+  if (choice === "checkin") return { line: tuneLine(CHECK[m], rnd), calm: false };
+  if (choice === "suggest") return { line: tuneLine(SUGGEST[m], rnd), calm: false };
   return { line: "", calm: true };
 }
 
@@ -122,11 +139,11 @@ export function longMoodPlan(choice: LongMood, m: MoodKind): { line: string; cal
 
 export type MoodLog = Record<string, Partial<Record<Expr, number>>>;
 
-/** Adds one expression to today's counts; keeps 90 days. Never pictures, only numbers. */
+/** Adds one expression to today's counts; keeps 90 days (tunable). Never pictures, only numbers. */
 export function logMood(log: MoodLog, day: string, e: Expr): MoodLog {
   const out: MoodLog = { ...log, [day]: { ...(log[day] ?? {}), [e]: ((log[day] ?? {})[e] ?? 0) + 1 } };
   const days = Object.keys(out).sort();
-  for (const d of days.slice(0, Math.max(0, days.length - 90))) delete out[d];
+  for (const d of days.slice(0, Math.max(0, days.length - tune("cam.moodLogDays")))) delete out[d];
   return out;
 }
 
@@ -159,6 +176,6 @@ export function thumbTarget(t: Thumbs, ctx: { asking: boolean; details: boolean;
   if (t === "move") return ctx.details ? "details" : "move";
   if (ctx.details) return "details";
   if (ctx.music) return "song";
-  if (ctx.answerAgoMs < 120000) return "answer";
+  if (ctx.answerAgoMs < tune("cam.thumbAnswerMs")) return "answer";
   return "move";
 }

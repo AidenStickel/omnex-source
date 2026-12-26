@@ -4,6 +4,8 @@
 import type { CamEvent } from "../camEvents";
 import { botBlinkAt, Peekaboo, seekScore, stareResult } from "./mini";
 import type { Game, GameCtx } from "./host";
+import { tune } from "../../companion/tune.ts";
+import { gl, glAt, gt, numWord } from "./lines.ts";
 
 export function stareGame(ctx: GameCtx): Game {
   return ctx.id === "peek" ? peekGame(ctx) : stare(ctx);
@@ -23,29 +25,30 @@ function stare(ctx: GameCtx): Game {
     const secs = Math.max(0, Math.round((now - t0) / 1000));
     if (two) {
       ctx.anim("windance", "excited");
-      ctx.card({ big: `Player ${loser === 1 ? 2 : 1} wins!`, line: `Player ${loser} blinked after ${secs} s.` });
-      ctx.end({ game: "stare", result: "done", score: secs }, `Player ${loser} blinked! Player ${loser === 1 ? 2 : 1} wins after ${secs} seconds.`);
+      const v = { loser, winner: loser === 1 ? 2 : 1, secs };
+      ctx.card({ big: `Player ${v.winner} wins!`, line: gl("game.stare.p2Card", v) });
+      ctx.end({ game: "stare", result: "done", score: secs }, gl("game.stare.p2", v));
       return;
     }
     if (loser === "him") {
       ctx.anim("wateryeyes", "dizzy");
-      ctx.card({ big: "You win!", line: `My eyes! ${secs} seconds.` });
-      ctx.end({ game: "stare", result: "win", score: secs }, `My eyes are watering! You win after ${secs} seconds.`);
+      ctx.card({ big: "You win!", line: gl("game.stare.botLostCard", { secs }) });
+      ctx.end({ game: "stare", result: "win", score: secs }, gl("game.stare.botLost", { secs }));
     } else {
       ctx.anim("windance", "excited");
-      ctx.card({ big: "I win!", line: `You blinked after ${secs} s.` });
-      ctx.end({ game: "stare", result: "lose", score: secs }, `You blinked! I win after ${secs} seconds.`);
+      ctx.card({ big: "I win!", line: gl("game.stare.youLostCard", { secs }) });
+      ctx.end({ game: "stare", result: "lose", score: secs }, gl("game.stare.youLost", { secs }));
     }
   };
 
   return {
     needs: { mesh: true },
     start() {
-      startAt = performance.now() + 3000;
+      startAt = performance.now() + tune("game.stare.countMs");
       botAt = botBlinkAt(ctx.rnd);
       ctx.anim("staredown", "watch");
-      ctx.card({ big: "3", line: two ? "Both of you look at my screen. First to blink loses!" : "Look into my screen. Don't blink, don't look away!" });
-      ctx.say(two ? "Staring contest, two players! First to blink loses. Three, two, one, go!" : "Staring contest! Don't blink. Three, two, one, go!", true);
+      ctx.card({ big: String(Math.ceil(tune("game.stare.countMs") / 1000)), line: gl(two ? "game.stare.introCard2" : "game.stare.introCard") });
+      ctx.say(gl(two ? "game.stare.intro2" : "game.stare.intro"), true);
     },
     tick(now) {
       if (over) return;
@@ -62,18 +65,18 @@ function stare(ctx: GameCtx): Game {
       const live = ctx.live();
       if (now - lastCard > 1000) {
         lastCard = now;
-        ctx.card({ big: `${Math.floor((now - t0) / 1000)} s`, line: "Staring…" });
+        ctx.card({ big: `${Math.floor((now - t0) / 1000)} s`, line: gt("game.stare.staring") });
       }
-      // No face for 2 s: you looked away (one player).
+      // No face for 2 s (tunable): you looked away (one player).
       noFace = live.meshFaces ? -1 : noFace < 0 ? now : noFace;
-      if (!two && ((noFace >= 0 && now - noFace > 2000) || live.away)) return finish("you", now);
+      if (!two && ((noFace >= 0 && now - noFace > tune("game.stare.awayMs")) || live.away)) return finish("you", now);
       if (!two) {
         const r = stareResult({ youBlinkAt: null, botAt: t0 + botAt, awayAt: null });
         if (now >= r.at) finish("him", now);
       }
     },
     onCam(e: CamEvent) {
-      if (over || t0 < 0 || performance.now() - t0 < 400 || e.kind !== "blink") return;
+      if (over || t0 < 0 || performance.now() - t0 < tune("game.stare.graceMs") || e.kind !== "blink") return;
       if (two) {
         if (e.player) finish(e.player, performance.now());
       } else if (!e.player) finish("you", performance.now());
@@ -95,8 +98,8 @@ function peekGame(ctx: GameCtx): Game {
     needs: { mesh: true, hands: true, presence: true },
     start() {
       ctx.anim("peeksearch", "pointing");
-      ctx.card({ big: "Peekaboo!", line: "Hide your face behind your hands, then show me.", score: "0 / 5" });
-      ctx.say("Peekaboo! Hide your face behind your hands, then show me.", true);
+      ctx.card({ big: "Peekaboo!", line: gl("game.peek.introCard"), score: `0 / ${tune("game.peek.peeks")}` });
+      ctx.say(gl("game.peek.intro"), true);
     },
     tick(now) {
       const live = ctx.live();
@@ -106,44 +109,47 @@ function peekGame(ctx: GameCtx): Game {
         if (ev === "hide") ctx.anim("peeksearch", "pointing");
         if (ev === "peek") {
           ctx.anim("peekfound", "surprised");
-          ctx.card({ big: "Peekaboo!", score: `${pk.peeks} / 5` });
-          ctx.say(["Peekaboo!", "There you are!", "Boo!", "Found you!", "Peekaboo!"][pk.peeks % 5]);
-          if (pk.peeks >= 5) {
+          const need = tune("game.peek.peeks");
+          ctx.card({ big: "Peekaboo!", score: `${pk.peeks} / ${need}` });
+          ctx.say(glAt("game.peek.peek", pk.peeks));
+          if (pk.peeks >= need) {
             phase = "count";
             phaseAt = now;
-            ctx.card({ big: "Hide and seek", line: "Now hide! Leave the picture. I'll count to ten.", score: "" });
-            ctx.say("Now hide and seek! Leave the picture, I'll count to ten.", true);
+            const v = { n: tune("game.peek.count"), nWord: numWord(tune("game.peek.count")) };
+            ctx.card({ big: "Hide and seek", line: gl("game.peek.seekCard", v), score: "" });
+            ctx.say(gl("game.peek.seek", v), true);
           }
         }
         return;
       }
       if (phase === "count") {
         const n = Math.floor((now - phaseAt) / 1000);
-        ctx.card({ big: String(Math.min(10, n)), line: "Counting… hide!" });
+        const to = tune("game.peek.count");
+        ctx.card({ big: String(Math.min(to, n)), line: gt("game.peek.counting") });
         if (!face && hiddenAt === null) hiddenAt = now;
         if (face) hiddenAt = null;
-        if (n >= 11) {
+        if (n >= to + 1) {
           phase = "search";
           phaseAt = now;
           ctx.anim("peeksearch", "pointing");
-          ctx.say("Ready or not, here I come!", true);
+          ctx.say(gl("game.peek.coming"), true);
         }
         return;
       }
       if (phase === "search") {
-        ctx.card({ big: `${Math.round((now - phaseAt) / 1000)} s`, line: "Where are you?" });
+        ctx.card({ big: `${Math.round((now - phaseAt) / 1000)} s`, line: gt("game.peek.where") });
         if (face) {
           seen = seen < 0 ? now : seen;
-          if (now - seen > 600) {
+          if (now - seen > tune("game.peek.foundMs")) {
             phase = "done";
             const secs = seekScore(hiddenAt ?? phaseAt, now, phaseAt);
             ctx.anim("peekfound", "surprised");
-            ctx.end({ game: "peek", result: secs >= 10 ? "win" : "done", score: secs }, hiddenAt === null && secs < 2 ? "Found you! You didn't really hide." : `Found you! You stayed hidden ${secs} seconds.`);
+            ctx.end({ game: "peek", result: secs >= tune("game.peek.winS") ? "win" : "done", score: secs }, hiddenAt === null && secs < tune("game.peek.notHiddenS") ? gl("game.peek.noHide") : gl("game.peek.found", { secs }));
           }
         } else seen = -1;
-        if (now - phaseAt > 60000) {
+        if (now - phaseAt > tune("game.peek.giveUpS") * 1000) {
           phase = "done";
-          ctx.end({ game: "peek", result: "win", score: 60 }, "I give up! You win hide and seek.");
+          ctx.end({ game: "peek", result: "win", score: tune("game.peek.giveUpS") }, gl("game.peek.giveUp"));
         }
       }
     },

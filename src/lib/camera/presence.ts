@@ -1,6 +1,7 @@
 // Camera: "a person is there" (no face recognition, only a face box and six points from a small local face
 // detector), where to look, head tilt and a smile. Pure: tests/ui/cameraVision.test.mjs feeds synthetic faces.
 // Coordinates are 0..1 of the camera picture (x to the right of the picture, y down).
+import { tune } from "../companion/tune.ts";
 
 export interface Pt {
   x: number;
@@ -35,6 +36,15 @@ export interface PresenceOptions {
 
 export const PRESENCE_DEFAULTS: PresenceOptions = { minScore: 0.6, arriveMs: 1200, leaveMs: 20000, awayBeforeGreetMs: 60000, greetCooldownMs: 10 * 60000 };
 
+/** The presence timings as tuned now (Tune everything; the defaults above until the owner changes them). */
+export const presenceTuned = (): PresenceOptions => ({
+  minScore: tune("cam.presence.minScore"),
+  arriveMs: tune("cam.presence.arriveMs"),
+  leaveMs: tune("cam.presence.leaveMs"),
+  awayBeforeGreetMs: tune("cam.presence.awayBeforeGreetMs"),
+  greetCooldownMs: tune("cam.presence.greetCooldownMs"),
+});
+
 /** Tracks whether someone sits in front of the camera. `update` returns what changed: "arrive" (greet) or "leave". */
 export class PresenceTracker {
   present = false;
@@ -42,16 +52,17 @@ export class PresenceTracker {
   private lastSeen = -Infinity;
   private leftAt = -Infinity;
   private lastGreet = -Infinity;
-  private opts: PresenceOptions;
+  /** Options set by the caller; the rest are read live from Tune everything. */
+  private opts: Partial<PresenceOptions>;
   /** True once "arrive" fired for this visit and it should be greeted. */
   greetNow = false;
 
   constructor(opts: Partial<PresenceOptions> = {}) {
-    this.opts = { ...PRESENCE_DEFAULTS, ...opts };
+    this.opts = opts;
   }
 
   update(faces: Face[], now: number): PresenceEvent[] {
-    const o = this.opts;
+    const o = { ...presenceTuned(), ...this.opts };
     const seen = faces.some((f) => f.score >= o.minScore);
     const out: PresenceEvent[] = [];
     this.greetNow = false;

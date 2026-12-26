@@ -3,6 +3,7 @@
 // window lets clicks through everywhere else (CompanionWindow's solidRects).
 import { GAMES_RING, PLAY_RING, RADIAL, radialLayout } from "../lib/companion/interact";
 import type { CompanionRuntime } from "./runtime";
+import { tune } from "../lib/companion/tune";
 import "./play.css";
 
 export function PlayLayer(props: { rt: CompanionRuntime; w: number; h: number; stage: number }) {
@@ -12,7 +13,7 @@ export function PlayLayer(props: { rt: CompanionRuntime; w: number; h: number; s
   const cx = w / 2;
   const cy = h - stage * 0.42;
   const items = tv.radial === "play" ? PLAY_RING : tv.radial === "games" ? GAMES_RING : RADIAL;
-  const spots = radialLayout(items.length, Math.max(tv.radial === "games" ? 84 : 62, stage * 0.5));
+  const spots = radialLayout(items.length, Math.max(tune(tv.radial === "games" ? "toys.gamesRadiusPx" : "toys.menuRadiusPx"), stage * 0.5));
   return (
     <>
       {tv.toy && (
