@@ -3,6 +3,7 @@
 // fed-up modes, making up, the light memory ("You've thrown me 12 times today!") and the toss game. The window
 // (src/companion/play.ts) plays the lines, animations, sounds and pixel effects. Tests: tests/ui/companionPlay.test.mjs.
 import type { StateId } from "./types.ts";
+import { tune, tuneDefault } from "./tune.ts";
 
 /** What happened: a throw, a landing, being dragged (and dragged a long time), bouncing off an edge, poke spam. */
 export type RoughKind = "throw" | "land" | "drag" | "dragLong" | "edge" | "poke";
@@ -17,7 +18,7 @@ export const STAGE_LINES = ["Ouch!", "Hey, careful!", "Seriously?!", "I'm gettin
 /** CRT Bot's own animations for each stage (surprised, worried, facepalm, dizzy, glitch). */
 export const STAGE_ANIMS: StateId[] = ["surprised", "worried", "facepalm", "dizzy", "glitch"];
 /** "Where are we going?" at most this often. */
-export const DRAG_LINE_MS = 180000;
+export const DRAG_LINE_MS = tuneDefault("rough.dragLineMs");
 export const KIND_LINES: Record<Exclude<RoughKind, "throw">, string> = { land: "Oof!", drag: "Where are we going?", dragLong: "Put me down!", edge: "Boing!", poke: "Stop poking me!" };
 export const FED_LINES: Record<FedUpPick, string> = { sulk: "Hmph. I'm not talking to you.", storm: "I'm out of here!", pixel: "Take that!" };
 /** What it does while fed up. */
@@ -126,7 +127,7 @@ export class Patience {
         return { line: KIND_LINES.edge, anim: null, stage, fedUp: null, joke: "" };
       case "drag":
         // Once every 3 minutes at most (was 20 s; owner: it "constantly pops up").
-        if (now - this.lastDragLine < DRAG_LINE_MS) return null;
+        if (now - this.lastDragLine < tune("rough.dragLineMs")) return null;
         this.lastDragLine = now;
         return { line: KIND_LINES.drag, anim: "surprised", stage, fedUp: null, joke: "" };
       case "dragLong":

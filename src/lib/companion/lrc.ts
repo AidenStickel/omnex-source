@@ -2,6 +2,7 @@
 // lines, the current line and word for a playback position, the karaoke line and scrolling lines, how open his
 // mouth is while he sings along, song names cleaned from video titles, and caption text wrapped into short lines.
 // Tests: tests/ui/companionLyrics.test.mjs.
+import { tune } from "./tune.ts";
 
 export interface LrcWord { t: number; w: string }
 export interface LrcLine {
@@ -54,6 +55,10 @@ export function parseLrc(src: string): LrcLine[] {
   }
   return out.sort((a, b) => a.t - b.t);
 }
+
+/** The lyrics clock: the playback position moved by the owner's timing offset ("lyrics.offsetMs", Tune everything;
+ *  plus shows each line sooner, minus later). Every lyric lookup (line, word, mouth) runs on this clock. */
+export const lyricClock = (pos: number, offset: number = tune("lyrics.offsetMs")) => pos + offset;
 
 /** Index of the line playing at `pos` ms (-1 before the first). */
 export function lineAt(lines: LrcLine[], pos: number): number {

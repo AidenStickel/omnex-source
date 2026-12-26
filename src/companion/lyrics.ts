@@ -7,7 +7,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { VOICE_EVENT, type VoicePayload } from "../lib/companion/events";
-import { captionLines, cleanTrack, karaoke, mouthAt, parseLrc, scrollAt, type LrcLine } from "../lib/companion/lrc";
+import { captionLines, cleanTrack, karaoke, lyricClock, mouthAt, parseLrc, scrollAt, type LrcLine } from "../lib/companion/lrc";
 import { captionsPaused, pickMode, type Lookup, type LyricsAsk, type LyricsMode } from "../lib/companion/lyricsPlan";
 import type { CompanionRuntime } from "./runtime";
 
@@ -103,7 +103,7 @@ export class Lyrics {
   /** How open his mouth is while he sings along (0 = not singing). */
   mouth(): number {
     if (this.view.mode !== "lyrics" || !this.s.lyricsSing || !this.track?.playing) return 0;
-    return mouthAt(this.lrc, this.pos() + SING_LEAD_MS);
+    return mouthAt(this.lrc, lyricClock(this.pos()) + SING_LEAD_MS);
   }
 
   private pos() {
@@ -206,7 +206,7 @@ export class Lyrics {
     let v: LyricsView = { ...NO_LYRICS, mode, style };
     const note = Date.now() < this.noteUntil ? this.note : "";
     if (mode === "lyrics") {
-      const pos = this.pos();
+      const pos = lyricClock(this.pos());
       if (this.instrumental) v.note = "♪ Instrumental ♪";
       else if (style === "scroll") v.lines = scrollAt(this.lrc, pos, 3);
       else {

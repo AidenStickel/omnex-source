@@ -29,6 +29,7 @@ import { Lyrics } from "./lyrics";
 import { CamGame } from "./camGame";
 import { applyMode } from "../lib/companion/modes";
 import { camLook } from "./CameraDot";
+import { applyTuneRaw } from "../lib/companion/tune";
 
 export interface View {
   bubble: { said: string; reply: string; thinking: boolean } | null;
@@ -162,6 +163,7 @@ export class CompanionRuntime {
     const raw = await api.settingsAll().catch(() => ({} as Record<string, string>));
     const prev = this.s;
     this.s = applyMode(decodeCompanion(raw));
+    applyTuneRaw(raw); // Tune everything: the owner's values, live in this window
     this.quietRaw = raw[QUIET_KEY] ?? "";
     this.brain.opts = { ...this.brain.opts, liveliness: this.s.liveliness, reactions: this.s.reactions, groups: { events: this.s.reactEvents, context: this.s.reactContext, time: this.s.reactTime, play: this.s.reactPlay } };
     this.brain.likes = parseLikes(this.s.likes);

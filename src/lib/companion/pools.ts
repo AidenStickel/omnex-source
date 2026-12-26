@@ -2,6 +2,7 @@
 // has extra animations in its context pools (CRT Bot's 63, see chars/crtAnims.ts) plays one of those instead some
 // of the time, so the same moment looks different each time. Pure (tests: tests/ui/companionPools.test.mjs).
 import type { AnimId, AnimPool, StateId } from "./types";
+import { tune, tuneDefault } from "./tune.ts";
 
 type Pools = Partial<Record<AnimPool, readonly AnimId[]>> | undefined;
 
@@ -31,10 +32,11 @@ export function poolSwap(play: StateId, pools: Pools, rng: () => number = Math.r
  *  respective animations being played"), with a short breath between them and never the same one twice in a row
  *  when there is a choice. The caller asks only once the previous move has finished. */
 // 100 ms (was 300): "make it so that the music animations repeat constantly/more often" (owner, 2026-12-26).
-export const MUSIC_GAP_MS = 100;
+/** The default; the live value is the "music.gapMs" tunable (Tune everything). */
+export const MUSIC_GAP_MS = tuneDefault("music.gapMs");
 export function musicMove(beat: number, pools: Pools, now: number, last: number, rng: () => number = Math.random, prev: StateId | null = null): StateId | null {
   const list = pools?.music;
-  if (!beat || !list?.length || now - last < MUSIC_GAP_MS) return null;
+  if (!beat || !list?.length || now - last < tune("music.gapMs")) return null;
   const choices = list.length > 1 && prev ? list.filter((m) => m !== prev) : list;
   return pick(choices, rng);
 }
