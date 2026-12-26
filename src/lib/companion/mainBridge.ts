@@ -2,6 +2,7 @@
 // the companion window over Tauri events (phase, mic level, what was heard, the reply, speaking and its level,
 // gesture cues) and runs what the companion window asks for (listen, typed text). It also sets the character's
 // name as an extra wake phrase and tells the voice pill whether the companion is showing. Loaded lazily.
+import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { api } from "../api";
 import type { VoiceController, VoiceUi } from "../voice/controller";
@@ -19,6 +20,8 @@ export function payload(ui: VoiceUi, now = Date.now()): VoicePayload {
 }
 
 let running: (() => void) | null = null;
+/** The companion window says when it shows (Omnex is then usually behind other windows). */
+let companionShowing = false;
 
 /** Applies the companion settings to the main window (its name as a wake phrase). */
 async function applySettings() {
@@ -34,7 +37,12 @@ export function startBridge(ctl: Ctl): () => void {
   if (running) return running;
   let last = "";
   let lastHeard = "";
+  let helpShown = false;
   const send = (ui: VoiceUi) => {
+    // "Help" opens the command list in Omnex's voice panel; with the companion out, Omnex is usually behind other
+    // windows (live 2026-12-26: "Here's what you can say." and nothing to see), so bring Omnex to the front.
+    if (ui.help && !helpShown && companionShowing) void invoke("app_show_main", { page: null }).catch(() => {});
+    helpShown = ui.help;
     const p = payload(ui);
     const key = JSON.stringify({ ...p, at: 0, level: Math.round(p.level * 20), speakLevel: Math.round(p.speakLevel * 20) });
     if (key === last) return;
@@ -63,7 +71,10 @@ export function startBridge(ctl: Ctl): () => void {
         send(ctl.ui);
       }
     }),
-    listen<boolean>(VISIBLE_EVENT, (e) => window.dispatchEvent(new CustomEvent(COMPANION_SHOWING, { detail: !!e.payload }))),
+    listen<boolean>(VISIBLE_EVENT, (e) => {
+      companionShowing = !!e.payload;
+      window.dispatchEvent(new CustomEvent(COMPANION_SHOWING, { detail: companionShowing }));
+    }),
     listen(COMPANION_SETTINGS_EVENT, () => void applySettings()),
   ];
   void applySettings();
