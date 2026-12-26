@@ -5,6 +5,9 @@
 //   --new renders the extra animations (state.ts ANIM_STATES) instead, into <outDir>/<character>-new, each one-shot
 //   followed by 0.4 s of idle so the hand-back shows (24 fps too for typing and robodance).
 //   --cam renders only the 33 camera animations (state.ts CAM_ANIMS) the same way, into <outDir>/<character>-cam.
+//   --emotions renders the 29 moods (emotions.ts), four clips each: <emo>-idle, <emo>-react (the emo_<emo> one-shot,
+//   then the mood's idle), <emo>-walk and <emo>-talk, plus the 20 more everyday animations (moreAnims.ts), into
+//   <outDir>/<character>-emotions. With --sheet it also writes one contact sheet per mood (four rows) to _sheets.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -13,13 +16,16 @@ const [id = "crt", outRoot = "G:/OmnexWork/scratch/companion-gifs", ...flags] = 
 const { CHARACTERS } = await import("../src/lib/companion/characters.ts");
 const { PixelBuffer, compose, STAGE, ANCHOR } = await import("../src/lib/companion/pixels.ts");
 const { step } = await import("../src/lib/companion/physics.ts");
-const { SPECS, ANIM_STATES, CAM_ANIMS } = await import("../src/lib/companion/state.ts");
+const { SPECS, ANIM_STATES, CAM_ANIMS, GEN_ANIM_STATES } = await import("../src/lib/companion/state.ts");
+const { EMOTIONS } = await import("../src/lib/companion/emotions.ts");
 const CAM = flags.includes("--cam");
-const NEW = CAM || flags.includes("--new");
+const EMO = flags.includes("--emotions");
+const NEW = CAM || EMO || flags.includes("--new");
 
 const char = CHARACTERS[id];
 if (!char) throw new Error(`No character ${id}`);
-const out = join(outRoot, CAM ? `${id}-cam` : NEW ? `${id}-new` : id);
+const SUFFIX = EMO ? "-emotions" : CAM ? "-cam" : NEW ? "-new" : "";
+const out = join(outRoot, `${id}${SUFFIX}`);
 mkdirSync(out, { recursive: true });
 mkdirSync(join(outRoot, "_sheets"), { recursive: true });
 
@@ -37,6 +43,28 @@ function newClips() {
     const d = dur(s);
     const tail = SPECS[s].kind === "oneshot" ? 400 : 0;
     list[s] = { W, H, ms: d + tail, frame: (t) => (t < d ? { state: s, t, x: W / 2, y: floor } : { state: "idle", t: t - d, x: W / 2, y: floor }) };
+  }
+  return list;
+}
+
+/** The moods: idle, reaction, walk and talk for each emotion (at full strength), then the 20 more everyday ones. */
+function emoClips() {
+  const W = 52;
+  const H = 50;
+  const floor = H - 6;
+  const list = {};
+  for (const emo of EMOTIONS) {
+    const m = { emo, emoK: 1 };
+    const r = `emo_${emo}`;
+    const d = dur(r);
+    list[`${emo}-idle`] = { W, H, ms: 4000, frame: (t) => ({ state: "idle", t, x: W / 2, y: floor, ...m }) };
+    list[`${emo}-react`] = { W, H, ms: d + 600, frame: (t) => (t < d ? { state: r, t, x: W / 2, y: floor } : { state: "idle", t: t - d, x: W / 2, y: floor, ...m }) };
+    list[`${emo}-walk`] = { W: 112, H, ms: 3200, frame: (t) => ({ state: "moving", t, x: 18 + (t / 3200) * 76, y: floor, vx: 60, facing: 1, ...m }) };
+    list[`${emo}-talk`] = { W, H, ms: 3200, frame: (t) => ({ state: "talking", t, x: W / 2, y: floor, level: Math.max(0, Math.sin(t / 95) * 0.6 + Math.sin(t / 37) * 0.3 + 0.2), ...m }) };
+  }
+  for (const s of GEN_ANIM_STATES) {
+    const d = dur(s);
+    list[s] = { W, H, ms: d + 400, frame: (t) => (t < d ? { state: s, t, x: W / 2, y: floor } : { state: "idle", t: t - d, x: W / 2, y: floor }) };
   }
   return list;
 }
@@ -111,6 +139,7 @@ function render(clip, fps) {
     const pose = char.rig({
       state: f.state, t: f.t, clock: f.clock ?? tMs + 900, level: f.level ?? 0, look: f.look ?? { x: 0, y: 0 }, aim: f.aim ?? { x: 1, y: -0.3 },
       vx: f.vx ?? 0, vy: 0, facing: f.facing ?? 1, mood: f.mood ?? "neutral", gestureT: f.gestureT ?? -1, gesture: f.gesture ?? "none", grounded: true,
+      emo: f.emo ?? null, emoK: f.emoK ?? 0,
     });
     compose(buf, pose);
     const base = k * frameBytes;
@@ -168,15 +197,41 @@ function sheet(file, r, cols = 8) {
   if (res.status !== 0) throw new Error(`ffmpeg sheet failed: ${res.stderr}`);
 }
 
+/** Several clips' sheets stacked into one picture (a mood's four clips), each row 8 frames, padded to the widest. */
+function stackSheets(file, rows, cols = 8) {
+  const strips = rows.map((r) => {
+    const pick = Math.max(1, Math.floor(r.n / cols));
+    const take = [];
+    for (let k = 0; k < r.n && take.length < cols; k += pick) take.push(k);
+    return { r, take, w: r.W * take.length };
+  });
+  const W = Math.max(...strips.map((s) => s.w));
+  const H = strips.reduce((n, s) => n + s.r.H, 0);
+  const img = Buffer.alloc(W * H * 4);
+  let y0 = 0;
+  for (const { r, take } of strips) {
+    take.forEach((k, j) => {
+      for (let y = 0; y < r.H; y++) r.all.copy(img, ((y0 + y) * W + j * r.W) * 4, k * r.W * r.H * 4 + y * r.W * 4, k * r.W * r.H * 4 + (y + 1) * r.W * 4);
+    });
+    y0 += r.H;
+  }
+  const res = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", `${W}x${H}`, "-i", "-", "-frames:v", "1", file], { input: img, maxBuffer: 1 << 30 });
+  if (res.status !== 0) throw new Error(`ffmpeg sheet failed: ${res.stderr}`);
+}
+
 const only = flags.find((f) => f.startsWith("--only="))?.slice(7).split(",");
 const made = [];
-for (const [name, clip] of Object.entries(NEW ? newClips() : clips())) {
-  if (only && !only.includes(name)) continue;
+const moodRows = {};
+for (const [name, clip] of Object.entries(EMO ? emoClips() : NEW ? newClips() : clips())) {
+  if (only && !only.some((o) => name === o || name.startsWith(`${o}-`))) continue;
   const r12 = render(clip, 12);
   toGif(join(out, `${name}.gif`), r12, 12);
-  if (flags.includes("--sheet")) sheet(join(outRoot, "_sheets", `${id}${CAM ? "-cam" : NEW ? "-new" : ""}-${name}.png`), r12);
+  const mood = EMO && name.includes("-") ? name.split("-")[0] : null;
+  if (mood) (moodRows[mood] ??= []).push(r12);
+  else if (flags.includes("--sheet")) sheet(join(outRoot, "_sheets", `${id}${SUFFIX}-${name}.png`), r12);
   if ((NEW ? ["typing", "robodance"] : ["idle", "talking", "moving"]).includes(name)) toGif(join(out, `${name}-24fps.gif`), render(clip, 24), 24);
   made.push(name);
 }
+if (flags.includes("--sheet")) for (const [mood, rows] of Object.entries(moodRows)) stackSheets(join(outRoot, "_sheets", `${id}${SUFFIX}-${mood}.png`), rows);
 writeFileSync(join(out, "_list.txt"), made.join("\n") + "\n");
 console.log(`${id}: ${made.length} animations → ${out}`);

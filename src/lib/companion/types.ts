@@ -1,6 +1,8 @@
 // Companion sprite engine: shared types. Characters are palette-indexed pixel grids (one character per pixel,
 // "." = clear) drawn by hand in src/lib/companion/chars/. A rig turns a state and the time into a pose:
 // layers in sprite space (origin at the character's foot, y up is negative) plus pixel effects.
+import type { EmoReactId, EmotionId } from "./emotions.ts";
+import type { GenAnimId } from "./moreAnims.ts";
 
 /** Rows of pixels; every row has the same length. One character = one palette entry, "." = clear. */
 export type Grid = readonly string[];
@@ -22,8 +24,8 @@ export type StateId =
   | AnimId;
 
 /**
- * Extra animations (CRT Bot draws all 63: 30 everyday ones, then 33 camera ones for expression reactions and camera
- * games; a character that lacks one shows a close existing state instead, see
+ * Extra animations (CRT Bot draws all 112: 30 everyday ones, 33 camera ones for expression reactions and camera
+ * games, 29 emotion reactions and 20 more everyday ones; a character that lacks one shows a close existing state instead, see
  * ANIM_FALLBACK in state.ts). Play them like any state: engine.play("coffee", now).
  */
 export type AnimId =
@@ -33,10 +35,12 @@ export type AnimId =
   | "smileback" | "laughback" | "gasp" | "comfort" | "calmdown" | "yawnback" | "peekaround" | "winkback" | "kissback"
   | "tongueback" | "nodyes" | "shakeno" | "browraise" | "countdown" | "rps_rock" | "rps_paper" | "rps_scissors" | "windance"
   | "soreloser" | "tiegame" | "simonpoint" | "staredown" | "wateryeyes" | "peeksearch" | "peekfound" | "trophy" | "copyme"
-  | "flashready" | "guessing" | "drawguess" | "stretchlead" | "posturetip" | "dancealong";
+  | "flashready" | "guessing" | "drawguess" | "stretchlead" | "posturetip" | "dancealong"
+  // Emotions (2026-12-26): one reaction per emotion ("emo_sad"), then 20 more everyday ones (moreAnims.ts).
+  | EmoReactId | GenAnimId;
 
 /** Contexts the behaviour brain can map to a character's extra animations. */
-export type AnimPool = "working" | "rareIdle" | "cheer" | "sorry" | "unsure" | "ack" | "love" | "startup" | "shutdown" | "error" | "scan" | "music" | "time" | "weather" | "progress" | "charging" | "expression" | "game" | "coach";
+export type AnimPool = "working" | "rareIdle" | "cheer" | "sorry" | "unsure" | "ack" | "love" | "startup" | "shutdown" | "error" | "scan" | "music" | "time" | "weather" | "progress" | "charging" | "expression" | "game" | "coach" | "emotion" | "daily";
 
 /** One part placed in sprite space (x, y = its top-left; the foot is 0,0). */
 export interface Layer {
@@ -91,6 +95,10 @@ export interface RigIn {
   gesture: Gesture;
   /** On a surface (floor, window edge) rather than in the air. */
   grounded: boolean;
+  /** The mood he is in (moods build and fade, mood.ts): idle, walk and talk take its look. Null or missing = none. */
+  emo?: EmotionId | null;
+  /** How strong that mood is now, 0..1 (weak: only the face; medium: + tint, posture, lights; strong: + effects). */
+  emoK?: number;
 }
 
 export type Mood = "neutral" | "happy" | "sorry" | "curious" | "excited";

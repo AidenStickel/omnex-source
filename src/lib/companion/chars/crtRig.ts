@@ -2,6 +2,8 @@
 // from, and small drawing helpers). The animations themselves are in crtAnimsA.ts and crtAnimsB.ts (everyday) and
 // crtAnimsC.ts, crtAnimsD.ts and crtAnimsE.ts (camera reactions and games).
 import { facePose } from "../common.ts";
+import { EMOTIONS, EMO_REACT_MS } from "../emotions.ts";
+import { GEN_ANIMS, GEN_INFO } from "../moreAnims.ts";
 import { EYES, MOUTHS, type EyeId, type MouthId } from "../faceKit.ts";
 import { FX_INK, GLYPHS } from "../fx.ts";
 import { L } from "../pixels.ts";
@@ -22,7 +24,10 @@ export const CRT_ANIM_DURATIONS: Record<AnimId, number> = {
   rps_rock: 2400, rps_paper: 2400, rps_scissors: 2400, windance: 2800, soreloser: 2600, tiegame: 2000,
   simonpoint: 2400, staredown: 6000, wateryeyes: 2600, peeksearch: 3200, peekfound: 1800, trophy: 3200, copyme: 3000,
   flashready: 3600, guessing: 3000, drawguess: 3600, stretchlead: 4000, posturetip: 2600, dancealong: 4000,
-};
+  // Emotion reactions (crtEmo.ts) and the 20 more everyday ones (crtAnimsF/G.ts).
+  ...Object.fromEntries(EMOTIONS.map((e) => [`emo_${e}`, EMO_REACT_MS[e]])),
+  ...Object.fromEntries(GEN_ANIMS.map((g) => [g, GEN_INFO[g].ms])),
+} as Record<AnimId, number>;
 
 
 /** 0..1 through the slice a..b of the progress. */

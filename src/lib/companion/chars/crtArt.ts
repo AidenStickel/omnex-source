@@ -27,6 +27,17 @@ export const CRT_PALETTE = {
   x: "#fff5c8", // white-hot: flash, flame core
   h: "#ffd23f", // yellow: sun, bolt
   v: "#b483ff", l: "#6ff0ff", // confetti
+  // emotion screen tints, screen row + scanline row (chars/emoKit.ts TINT)
+  d: "#173b6e", D: "#112e58", // blue: sad
+  f: "#6e1616", F: "#561010", // red: angry, determined
+  q: "#3d4048", Q: "#30333a", // grey: bored
+  i: "#6e2249", I: "#561a39", // pink: loving, embarrassed, shy
+  j: "#22561f", J: "#194117", // green: jealous
+  K: "#151d3a", L: "#0f162d", // night blue: lonely, scared
+  H: "#7d5507", X: "#664504", // gold: joyful, proud, smug
+  T: "#105355", V: "#0c4143", // teal: curious, relieved, focused
+  B: "#3f2466", "0": "#311b51", // purple: confused, sleepy-grumpy
+  "1": "#5e432a", "2": "#4c3622", // sepia: nostalgic
 } as const;
 
 /** 16 × 14 TV head; the screen (10 × 8) sits at 3,3. */
