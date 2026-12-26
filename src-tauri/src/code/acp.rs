@@ -1231,7 +1231,8 @@ mod tests {
 
     fn wait_for(what: &str, f: impl Fn(&super::super::Session) -> bool, id: &str) -> super::super::Session {
         let c = super::super::test_init();
-        for _ in 0..400 {
+        // 60 s (was 20 s): the proof check after a turn ran past 20 s on a busy CI runner (PR #1, ubuntu).
+        for _ in 0..1200 {
             let s = c.session(id).unwrap();
             if f(&s) {
                 return s;
