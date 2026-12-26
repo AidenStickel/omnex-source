@@ -8,6 +8,7 @@ import { micTaps } from "../voice/v3/mic";
 import { quietNow } from "../voice/v3/quiet";
 import { isSpeaking } from "../voice/v3/speechMeter";
 import { TELL_EVENT } from "./events";
+import { chatterAloud } from "./talk";
 import { dropPlan, type DropChoice } from "./interact";
 import { SoundSense } from "./micDetect";
 
@@ -24,7 +25,8 @@ const PREFILL = "omnex:prefill-composer";
 
 export async function onCmd(op: string, text: string, ctl: Ctl) {
   if (op === "speak") {
-    if (!text || BUSY.has(ctl.ui.phase) || isSpeaking() || quietNow()) return;
+    // Its own lines: out loud only at Normal and More (talk.ts); the bubble already shows them.
+    if (!text || BUSY.has(ctl.ui.phase) || isSpeaking() || quietNow() || !chatterAloud()) return;
     await ctl.speak?.(text).catch(() => {});
   } else if (op === "file") await fileChoice(text);
 }

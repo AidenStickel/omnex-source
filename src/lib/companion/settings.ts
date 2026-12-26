@@ -120,6 +120,8 @@ export interface CompanionSettings {
   screenPick: number;
   /** Comments on what you're doing (local rules): 0 off, 1 rarely, 2 sometimes, 3 often. */
   comments: number;
+  /** "How much it talks" (talk.ts): 0 silent (bubble only), 1 some, 2 normal, 3 more. */
+  talk: number;
   /** Reacts to a double clap, laughing and whistling (local, in the voice microphone). */
   micReact: boolean;
   /** Hover games: shy when hovered long, ticklish, a pose when you hold still. */
@@ -190,6 +192,7 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
   screens: "follow",
   screenPick: -1,
   comments: 1,
+  talk: 2,
   micReact: true,
   hoverPlay: true,
 };
@@ -234,6 +237,7 @@ const RANGES: Partial<Record<keyof CompanionSettings, [number, number]>> = {
   blocks: [0, 60],
   screenPick: [-1, 15],
   comments: [0, 3],
+  talk: [0, 3],
 };
 
 /** Reads the settings store's raw values; anything missing or invalid falls back to the default. */

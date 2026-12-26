@@ -14,6 +14,7 @@ import { crossing, landingSpot, nearestScreen, screenAt, screenMove } from "../l
 import { companionKey } from "../lib/companion/settings";
 import type { StateId } from "../lib/companion/types";
 import type { CompanionRuntime } from "./runtime";
+import { commentsAt } from "../lib/companion/talk";
 
 type Act =
   | { kind: "peek"; p: Peek; until: number; arrived: boolean }
@@ -397,7 +398,8 @@ export class Desk {
 
   private commentTick(sig: Signals) {
     const s = this.rt.s;
-    if (!s.comments) return;
+    const level = commentsAt(s.comments, s.talk);
+    if (!level) return;
     const kind = String(sig.app);
     if (kind !== this.appKind) (this.appKind = kind), (this.appSince = Date.now());
     // Back after a break: the longest idle stretch, once input comes back.
@@ -407,7 +409,7 @@ export class Desk {
       if (this.wasIdle >= 600) back = this.wasIdle;
       this.wasIdle = 0;
     }
-    const line = commentFor(s.comments, { now: Date.now(), hour: sig.hour, app: sig.app, appFor: Date.now() - this.appSince, idleSecs: sig.idleSecs, backAfterSecs: back, media: sig.media, title: this.rt.sense.title }, this.comments);
+    const line = commentFor(level, { now: Date.now(), hour: sig.hour, app: sig.app, appFor: Date.now() - this.appSince, idleSecs: sig.idleSecs, backAfterSecs: back, media: sig.media, title: this.rt.sense.title }, this.comments);
     if (line) this.say(line);
   }
 

@@ -5,6 +5,7 @@ import { codeCall, type Session, type Snapshot } from "../../code";
 import { bubble, tell, voiceCtl } from "./say";
 import { codeJobStatus, pickEnv } from "./agentSteps";
 import { finishLine, jobs, setJobAlert, type Job } from "./jobs";
+import { chatterAloud } from "../talk";
 
 /** Quick commands finish without a word; a job that ran this long (or needs you) is announced. */
 const ANNOUNCE_MS = 8000;
@@ -14,7 +15,7 @@ function alertJob(j: Job) {
   const line = finishLine(j);
   bubble(line);
   tell("play", j.status === "done" ? "happy" : j.status === "needs" ? "pointing" : "sorry");
-  void voiceCtl().then((c) => c.speak(line)).catch(() => {});
+  if (chatterAloud()) void voiceCtl().then((c) => c.speak(line)).catch(() => {});
 }
 
 setJobAlert(alertJob);

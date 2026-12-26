@@ -52,7 +52,7 @@ function rig(i: RigIn) {
       legR = c === 3 ? A.LEG_STEP : A.LEG;
       legLy = c === 1 ? -1 : 0;
       legRy = c === 3 ? -1 : 0;
-      upper = c % 2 ? -1 : 0;
+      // Walks flat: the legs step, the body stays level (owner, 2026-12-26).
       armLy = c < 2 ? -1 : 0;
       armRy = c < 2 ? 0 : -1;
       antL = antR = c % 2 ? A.ANTENNA_LEAN : A.ANTENNA;

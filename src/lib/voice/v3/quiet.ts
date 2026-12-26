@@ -55,5 +55,8 @@ export function unmute() {
   until = 0;
   keep();
 }
-/** No spoken replies now (muted, or inside the quiet hours). */
-export const quietNow = (now = Date.now()) => until > now || inHours(hours, now);
+// The companion's "How much it talks" slider at Silent (companion on): answers show in its bubble, never out loud.
+let silentCompanion = false;
+export const setSilentCompanion = (on: boolean) => void (silentCompanion = on);
+/** No spoken replies now (muted, inside the quiet hours, or the companion set to Silent). */
+export const quietNow = (now = Date.now()) => silentCompanion || until > now || inHours(hours, now);

@@ -8,6 +8,7 @@ import { CharTile, StagePreview } from "../components/companion/StagePreview";
 import { StatusPanel } from "../components/companion/StatusPanel";
 import { PlayPanel } from "../components/companion/PlayPanel";
 import { CameraSection } from "../components/companion/CameraSection";
+import { TALK_STEPS } from "../lib/companion/talk";
 import { useCompanion } from "../components/companion/useCompanion";
 import { AskLine, useChatTab } from "../components/companion/chat/AskLine";
 
@@ -121,6 +122,12 @@ export function CompanionPage() {
             </Panel>
             <CameraSection />
             <Panel title="Voice and brain">
+              <Row label="How much it talks" sub={TALK_STEPS[s.talk]?.hint}>
+                <span className="cp-talk">
+                  <input type="range" min={0} max={3} step={1} value={s.talk} list="cp-talk-steps" onChange={(e) => void set("talk", Number(e.target.value))} aria-label="How much it talks" aria-valuetext={TALK_STEPS[s.talk]?.label} />
+                  <span className="cp-talk-labels" aria-hidden>{TALK_STEPS.map((t, i) => <b key={t.label} className={i === s.talk ? "on" : ""}>{t.label}</b>)}</span>
+                </span>
+              </Row>
               <Row label="Voice" sub="Empty = the Voice page's voice"><input className="input cp-in" value={s.voice} onChange={(e) => void set("voice", e.target.value)} aria-label="Voice" placeholder="Omnex voice" /></Row>
               <Row label="Speak as it writes"><Toggle on={s.speakAsWrites} onChange={(v) => void set("speakAsWrites", v)} label="Speak as it writes" /></Row>
               <Row label="Speed" sub={`${s.speed.toFixed(1)}×`}><input type="range" min={0.5} max={2} step={0.1} value={s.speed} onChange={(e) => void set("speed", Number(e.target.value))} aria-label="Speed" /></Row>

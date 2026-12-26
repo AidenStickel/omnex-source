@@ -83,10 +83,9 @@ export function bodyFor(i: RigIn, float: boolean, dur: (s: RigIn["state"]) => nu
       break;
     case "listening":
       b.dy = hover - (i.level > 0.25 ? 1 : 0);
-      b.rot = 0.06 * (i.look.x || 1);
       break;
     case "thinking":
-      b.rot = cycle(i.t, 1400, 2) ? 0.05 : -0.05;
+      // No tilt: owner, 2026-12-26 ("he's sideways, i don't want that").
       break;
     case "talking":
       if (i.gesture === "bounce" && i.gestureT >= 0 && i.gestureT < 500) b.dy = hover - Math.round(bounceDecay(i.gestureT / 500) * 4);
@@ -150,7 +149,6 @@ export function bodyFor(i: RigIn, float: boolean, dur: (s: RigIn["state"]) => nu
       b.dx = p > 0.3 ? (cycle(i.t, 70, 2) ? 1 : -1) : 0;
       break;
     case "pet":
-      b.rot = Math.sin(i.t / 260) * 0.07;
       b.sy = 0.97;
       break;
     default:

@@ -68,3 +68,10 @@
 /* Part 1d: "Ask … anything" under the live preview (sends into the companion chat). */
 .cp-ask { display: flex; gap: 6px; margin-top: 8px; }
 .cp-ask .input { flex: 1; min-width: 0; }
+
+/* "How much it talks" slider: Silent · Some · Normal · More. */
+.cp-talk { display: inline-flex; flex-direction: column; gap: 2px; min-width: 220px; }
+.cp-talk input { width: 100%; }
+.cp-talk-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); }
+.cp-talk-labels b { font-weight: 500; }
+.cp-talk-labels b.on { color: var(--text); font-weight: 700; }

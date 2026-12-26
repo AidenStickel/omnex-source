@@ -8,6 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { onAiAccountSwitched } from "../accountSwitch";
 import { quietNow } from "../voice/v3/quiet";
 import { bubble, loadCompanion, tell, voiceCtl } from "./cmdKit";
+import { chatterAloud } from "./talk";
 import { live } from "./live";
 import { selfSwitchAt, showCard, waitFor } from "./ops1c";
 import { checkInDue, deliver, moodFor, newWatch, parseNear, recapDue, watchStep, type Alert } from "./statusAlerts";
@@ -57,7 +58,7 @@ async function speakOut(text: string, react?: [string, string?], chime = 0) {
   bubble(scrub(text));
   if (react) tell(react[0], react[1] ?? "");
   if (chime) tell("chime", String(chime));
-  await (await voiceCtl()).speak(scrub(text)).catch(() => {});
+  if (chatterAloud()) await (await voiceCtl()).speak(scrub(text)).catch(() => {});
 }
 
 async function tick() {

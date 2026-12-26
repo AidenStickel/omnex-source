@@ -15,6 +15,8 @@ import type { Moods } from "./brain";
 import { CMD_EVENT, COMPANION_SHOWING, CUES_EVENT, STATE_EVENT, TELL_EVENT, VISIBLE_EVENT, VOICE_EVENT, type VoicePayload } from "./events";
 import { followMs, live } from "./live";
 import { COMPANION_SETTINGS_EVENT, decodeCompanion } from "./settings";
+import { setTalkLevel } from "./talk";
+import { setSilentCompanion } from "../voice/v3/quiet";
 import { heardOp } from "./voicePlan";
 import { shouldResume } from "./listen";
 
@@ -40,6 +42,9 @@ async function applySettings() {
   setExtraWakes(s.on && s.callWake ? names.map((n) => `Hey ${n}`) : []);
   Object.assign(live, { on: s.on, name: s.name.toLowerCase(), mode: s.mode });
   alwaysListen = s.on && s.alwaysListen;
+  // "How much it talks": Silent keeps every answer in the bubble; Some keeps its own remarks there (talk.ts).
+  setTalkLevel(s.on ? s.talk : 2);
+  setSilentCompanion(s.on && s.talk <= 0);
   if (ctlRef && "followOverride" in ctlRef) ctlRef.followOverride = followMs(s);
   // Part 1d: the local clap / laugh / whistle reactions listen in the voice microphone while the setting is on.
   const c = ctlRef;
