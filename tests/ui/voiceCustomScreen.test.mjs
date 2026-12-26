@@ -4,7 +4,7 @@
 // Run: node --test tests/ui
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { close, load, React, render } from "../screens/harness.mjs";
+import { close, load, React, render, settleUntil } from "../screens/harness.mjs";
 
 const h = React.createElement;
 after(close);
@@ -54,7 +54,7 @@ test("plain words become checked steps; Test is a dry run; Save keeps it; Run ru
   await setValue(s, 'input[aria-label="What you\'ll say"]', "game time");
   await setValue(s, 'textarea[aria-label="What it should do"]', "open steam and set the volume to 30", "textarea");
   await s.click("Make the steps");
-  await s.settle(30);
+  await settleUntil(() => !!s.host.querySelector('[aria-label="Step 2"]'));
   const ask = s.sent("voice_understand")[0].args;
   assert.equal(ask.engine, "local", "the home AI");
   assert.match(ask.system, /at most 20/);
@@ -64,11 +64,11 @@ test("plain words become checked steps; Test is a dry run; Save keeps it; Run ru
   assert.ok(s.host.querySelector('[aria-label="Step 3"]'));
   await s.click(s.host.querySelector('[aria-label="Remove step 3"]'));
   await s.click("Test");
-  await s.settle(20);
+  await settleUntil(() => /Looks good\./.test(s.text()));
   assert.match(s.text(), /1\. Open the app “steam”/);
   assert.match(s.text(), /Looks good\./);
   await s.click("Save");
-  await s.settle(20);
+  await settleUntil(() => s.sent("voice_learned_save").length > 0 && /Made by me/.test(s.text()));
   const saved = JSON.parse(s.sent("voice_learned_save")[0].args.store).commands;
   assert.equal(saved.length, 1);
   assert.deepEqual([saved[0].phrase, saved[0].origin, saved[0].on, saved[0].steps.length], ["game time", "mine", true, 2]);

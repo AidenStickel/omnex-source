@@ -267,6 +267,35 @@ pub async fn voicelab_start(app: AppHandle, key: String) -> AppResult<LabStatus>
     voicelab_status().await
 }
 
+/// The lab's "Voice" GPU mode script: Orpheus voice copy on the graphics card first, then LM Studio's home AI on
+/// the processor. Starting only the voice-copy model can land it on the processor (live 2026-12-26: about 11
+/// tokens a second, far too slow, while the home AI held the card) or in shared memory, so the script's order
+/// matters. Waits for the script (it takes up to about a minute) and returns its last line.
+#[tauri::command]
+pub async fn voicelab_voice_mode(app: AppHandle) -> AppResult<String> {
+    if !cfg!(windows) {
+        return Err(AppError::Invalid("Voice mode is a Windows script.".into()));
+    }
+    let script = lab_dir().map(|d| d.join("start-voice-mode.ps1")).filter(|p| p.is_file()).ok_or_else(|| AppError::Invalid("The voice lab's start-voice-mode.ps1 wasn't found.".into()))?;
+    let out = tauri::async_runtime::spawn_blocking(move || {
+        let mut c = std::process::Command::new(system32("WindowsPowerShell\\v1.0\\powershell.exe"));
+        c.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-File"]).arg(&script).stdin(std::process::Stdio::null());
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            c.creation_flags(0x0800_0000);
+        }
+        c.output()
+    })
+    .await
+    .map_err(|e| AppError::Invalid(e.to_string()))?
+    .map_err(|e| AppError::Invalid(format!("Couldn't run Voice mode: {e}")))?;
+    let text = String::from_utf8_lossy(&out.stdout);
+    let last = text.lines().rev().find(|l| !l.trim().is_empty()).unwrap_or("").trim().to_string();
+    let _ = app.state::<Db>().audit("voicelab.voice_mode", &last);
+    Ok(last)
+}
+
 #[tauri::command]
 pub async fn voicelab_stop(app: AppHandle, key: String) -> AppResult<LabStatus> {
     let s = stop_check(&key, &is_ours).map_err(AppError::Invalid)?;

@@ -94,9 +94,13 @@ export const realHealth: HealthDeps = {
     if (key === "lmstudio") await invoke("local_server_control", { provider: "lmstudio", action: "start" });
     else if (key === "hearing") await invoke("hearing_control", { op: "start" });
     else {
-      // The voice-copy API speaks through the Orpheus model server (8094), so start the model first.
-      await invoke("voicelab_start", { key: "clone-model" }).catch(() => {});
-      await invoke("voicelab_start", { key: "clone-api" });
+      // Voice mode puts the voice-copy model on the graphics card before LM Studio (on the processor it ran at
+      // ~11 tokens/s, far too slow to speak); without the lab's script, start the two servers directly.
+      const ok = await invoke<string>("voicelab_voice_mode").then(() => true).catch(() => false);
+      if (!ok) {
+        await invoke("voicelab_start", { key: "clone-model" }).catch(() => {});
+        await invoke("voicelab_start", { key: "clone-api" });
+      }
     }
   },
 };

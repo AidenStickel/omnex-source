@@ -1,7 +1,7 @@
 // Voice extras: the Benchmarks card drawn in a fake page (Analytics sheet). Fakes only. Run: node --test tests/ui
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { close, load, React, render, settle } from "../screens/harness.mjs";
+import { close, load, React, render, settle, settleUntil } from "../screens/harness.mjs";
 
 const h = React.createElement;
 after(close);
@@ -24,14 +24,14 @@ test("thinking benchmark: rows per local AI, a winner note, Switch goes through 
     notification_add: null,
   });
   await s.click(s.button("Thinking benchmark"));
-  await settle(40);
+  await settleUntil(() => /Benchmark: Big AI/.test(s.text()) && s.sent("notification_add").length > 0, 8000);
   const t = s.text();
   assert.match(t, /Small AI \(in use\)0\/1/);
   assert.match(t, /Big AI1\/1/);
   assert.match(t, /Benchmark: Big AI understands your commands better \(100% vs 0%\)/);
   assert.equal(s.sent("notification_add").length, 1, "the note goes to the Inbox");
   await s.click(s.button("Switch (tested first)"));
-  await settle(10);
+  await settleUntil(() => /Switched to big/.test(s.text()));
   const sw = s.sent("model_slots_call").find((c) => c.args.op === "switch");
   assert.deepEqual(sw.args.args, { slot: "thinking", model: "big", force: false });
   assert.match(s.text(), /Switched to big/);

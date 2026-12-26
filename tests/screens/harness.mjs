@@ -110,4 +110,11 @@ export async function settle(ms = 0) {
   }
 }
 
+/** Settles until `ok()` is true (or `ms` passes), for steps whose time depends on how busy the PC is: a fixed
+ *  settle(10) failed now and then while a Rust build ran next to the tests. */
+export async function settleUntil(ok, ms = 3000) {
+  const end = Date.now() + ms;
+  while (!ok() && Date.now() < end) await settle(10);
+}
+
 export { React };

@@ -164,7 +164,8 @@ test("“Did you mean …?”: yes runs it and is learned, no asks again; nothin
   assert.match(c.ui.reply, /Did you mean “volume up”\?/);
   await say("yes");
   assert.equal(sent("pc_action").at(-1).args.kind, "volume");
-  await settle(20);
+  // Learning is saved a moment later (slower on a busy PC), so wait for it instead of one fixed pause.
+  for (let i = 0; i < 300 && !c.store.brain.corrections[0]; i++) await settle(10);
   assert.equal(c.store.brain.corrections[0].meant, "volume up");
   // Learned: the same words now run at once.
   const n = sent("pc_action").length;

@@ -2,7 +2,7 @@
 // Run: node --test tests/ui
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { close, load, React, render, settle } from "../screens/harness.mjs";
+import { close, load, React, render, settle, settleUntil } from "../screens/harness.mjs";
 
 const h = React.createElement;
 after(close);
@@ -47,10 +47,10 @@ test("health: lights, Fix it starts LM Studio, storage use", async () => {
 test("data: export says where it went; import asks first, then reloads the brain", async () => {
   const { s } = await sheet();
   await s.click(s.button("Export the brain…"));
-  await settle(10);
+  await settleUntil(() => /Saved the voice brain/.test(s.text()));
   assert.match(s.text(), /Saved the voice brain to G:\\x\\omnex-voice-brain\.json/);
   await s.click(s.button("Import a brain…"));
-  await settle(20);
+  await settleUntil(() => /Imported:/.test(s.text()));
   assert.equal(s.sent("voice3_import").length, 1, "askYes said yes (the test page's confirm)");
   assert.match(s.text(), /Imported: brain, quiz/);
   await s.unmount();
