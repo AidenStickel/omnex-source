@@ -125,3 +125,13 @@ come here · corners · sit on this window · follow me / stay there / wander ·
 - **Mic sound reactions** (local only): clap twice → it jumps / comes to you; laugh → it laughs along; whistle → it looks up and runs to you.
 - **Photo mode:** "take a picture of you" or a menu button: it poses; saves a transparent PNG/GIF to share.
 - **Hover:** eyes follow the cursor; shy/blushes if hovered long; ticklish (fast wiggle → giggles); hover and hold still → a cute pose.
+
+## Lyrics and captions in the companion's bubble (owner, 2026-12-26)
+
+Owner: "add option for your companion to detect what's being said in audio such as a youtube video or a song lyric and to put the lyrics or captions from video/song in their text box."
+
+1. Source: both. For songs, synced lyrics are looked up by the song's title and artist from Windows' now-playing info (free LRCLIB, timed to the music position). For videos and anything else, live captions come from the PC's sound (loopback) through the local speech model (whisper, already running on :8081).
+2. Display is a setting with both styles: a karaoke line (current line with the active word lit, next line faded) and scrolling captions (last 2–3 lines roll up).
+3. When is a setting: off / when I ask ("show the lyrics", "caption this") / automatically for music / automatically for music and videos. Default "when I ask" (my call).
+4. Extras: he mouths and sings along (mouth moves with the words, music moves stay in sync), and "What song is this?" answers from the title or the lyrics.
+5. Sharing the computer is a setting: voice first (captions pause while you talk to him; default, my call) / captions first.
