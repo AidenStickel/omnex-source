@@ -69,5 +69,10 @@ export function mouth(id: MouthId, at: FaceSpot, ink: Ink, dx = 0, dy = 0): Laye
   return L(g, at.cx - Math.floor(gw(g) / 2) + dx, at.mouthY + dy, ink);
 }
 
+/** Singing along to lyrics: the mouth for how open it is (0..1), at most 3 rows (fits the CRT screen). */
+export function singMouth(open: number): MouthId {
+  return open < 0.12 ? "flat" : open < 0.35 ? "t1" : open < 0.65 ? "o" : "t2";
+}
+
 /** The talking mouth for an openness of 0..3. */
 export const TALK: MouthId[] = ["small", "t1", "t2", "t3"];

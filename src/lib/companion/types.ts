@@ -73,6 +73,8 @@ export interface RigIn {
   clock: number;
   /** Voice level 0..1 (listening: the mic; talking: the speech). */
   level: number;
+  /** Singing along to lyrics: how open the mouth is, 0..1 (0 or missing = not singing). */
+  sing?: number;
   /** Where to look, -1..1 each way (the mouse or what it points at). */
   look: { x: number; y: number };
   /** Direction to point at (unit vector, screen coordinates: y down). */

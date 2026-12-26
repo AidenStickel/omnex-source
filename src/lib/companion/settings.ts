@@ -126,6 +126,15 @@ export interface CompanionSettings {
   micReact: boolean;
   /** Hover games: shy when hovered long, ticklish, a pose when you hold still. */
   hoverPlay: boolean;
+  // ---- Lyrics and captions in the bubble (owner, 2026-12-26) ----
+  /** When: off / when I ask (default) / automatically for music / automatically for music and videos. */
+  lyricsWhen: "off" | "ask" | "music" | "all";
+  /** Display: a karaoke line (the active word lit, the next line faded) or scrolling captions. */
+  lyricsStyle: "karaoke" | "scroll";
+  /** Sharing the speech model: voice first (captions pause while you talk to him) or captions first. */
+  lyricsShare: "voice" | "captions";
+  /** He mouths and sings along to the lyrics. */
+  lyricsSing: boolean;
 }
 
 export const COMPANION_DEFAULTS: CompanionSettings = {
@@ -195,6 +204,10 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
   talk: 2,
   micReact: true,
   hoverPlay: true,
+  lyricsWhen: "ask",
+  lyricsStyle: "karaoke",
+  lyricsShare: "voice",
+  lyricsSing: true,
 };
 
 export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;
@@ -225,6 +238,9 @@ const CHOICES: Partial<Record<keyof CompanionSettings, readonly (string | number
   fedUp: ["sulk", "storm", "pixel"],
   laserKey: ["", "f8", "f9", "scroll", "rctrl", "ralt"],
   screens: ["follow", "stay", "jump"],
+  lyricsWhen: ["off", "ask", "music", "all"],
+  lyricsStyle: ["karaoke", "scroll"],
+  lyricsShare: ["voice", "captions"],
 };
 const RANGES: Partial<Record<keyof CompanionSettings, [number, number]>> = {
   size: [48, 256],

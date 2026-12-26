@@ -2,7 +2,7 @@
 // wiggle; arms wave and point. Rare idles: channel surfing, a little dance, a reboot. Plus 63 extra animations
 // (typing, coffee, juggling, rocket hover…) drawn in crtAnims.ts; see the table there for which context uses which.
 import { bodyFor, faceFor, facePose, fxFor } from "../common.ts";
-import { eyes, mouth, type FaceSpot, type MouthId } from "../faceKit.ts";
+import { eyes, mouth, singMouth, type FaceSpot, type MouthId } from "../faceKit.ts";
 import * as fx from "../fx.ts";
 import { FX_INK } from "../fx.ts";
 import { L } from "../pixels.ts";
@@ -202,8 +202,11 @@ function rig(i: RigIn) {
     case "bars":
       layers.push(L(A.SCREEN, sx, sy, INK), ...eyes(f.eyes, spot, INK, look), L(fx.waveform(i.t, i.level * 0.6, 8, 2), sx + 1, sy + 6, FX_INK));
       break;
-    default:
-      layers.push(L(A.SCREEN, sx, sy, INK), ...eyes(f.eyes, spot, INK, look), mouth(FIT[f.mouth] ?? f.mouth, spot, INK, look.x, 0));
+    default: {
+      // Singing along to lyrics: the mouth follows the words.
+      const m = i.sing ? singMouth(i.sing) : f.mouth;
+      layers.push(L(A.SCREEN, sx, sy, INK), ...eyes(f.eyes, spot, INK, look), mouth(FIT[m] ?? m, spot, INK, look.x, 0));
+    }
   }
   const pose = facePose({ layers, body, fx: [] }, facing);
   pose.fx = [...fxFor(i, -28 + u + body.dy, -10, 10, dur), ...extra];

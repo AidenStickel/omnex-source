@@ -33,7 +33,7 @@ export function CameraSection() {
       </Row>
       <div className="cp-col">
         <Check on={s.greet} label="Say hi when I sit down" onChange={(v) => void set("greet", v)} />
-        <Check on={s.mirror} label="Mirror me (wave back, tilt, smile back)" onChange={(v) => void set("mirror", v)} />
+        <Check on={s.mirror} label="Mirror me (wave back, smile back)" onChange={(v) => void set("mirror", v)} />
         <Check on={s.expressions} label="Read my expression (smiles)" onChange={(v) => void set("expressions", v)} />
       </div>
       <Row label="Gestures" sub="Wave, thumbs up/down, open palm, point and swipe">
