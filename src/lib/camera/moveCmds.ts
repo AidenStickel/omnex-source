@@ -40,7 +40,8 @@ export function moveCommand(mode: Shortcuts, map: Record<string, string>, id: st
   if (id === "draw:circle" && !custom[id]) return "say that again";
   if (id === "draw:arrow" && !custom[id]) return "next";
   if (custom[id]) return custom[id];
-  if (id === "sign:peace") return "take a screenshot";
+  // The peace sign took a screenshot by default; turned off for now (owner, 2026-12-26: "disable screenshot system
+  // for camera"). Map it in custom shortcuts to bring it back.
   return null;
 }
 

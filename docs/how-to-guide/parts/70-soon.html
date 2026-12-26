@@ -1,0 +1,56 @@
+<section>
+<h2 id="soon">11. Coming soon</h2>
+<p>Each item here has a spec with the owner's answers. None of it works yet unless it says so. Each is marked {SOON} [11]&ndash;[13].</p>
+
+<h3 id="s1">11.1 Smarter tracking and the auto-improver {SOON}</h3>
+<p>Part 4 (smoothing, air drawing, "Teach me your hand", the auto-improver) is built and being merged now (6.14). Two more layers follow [11], [24]:</p>
+<ul class="tight">
+<li><b>Part 4b, maximum-smart tracking:</b> the full-detail hand model on the graphics card, a zoomed re-check around each hand, tips for light and distance ("move a bit closer"), a tiny model trained on your own examples, questions only when unsure ("Was that a 3?"), the local vision model as a teacher for hard cases, and changes kept only if they score better on your held-out examples. One button: <b>Improve tracking now</b>, with an accuracy dashboard.</li>
+<li><b>Calibration tools:</b> two buttons, <b>Calibrate camera</b> (Camera page header) and <b>Calibrate voice &amp; commands</b> (Voice page header). Say <span class="say">"calibrate my camera"</span> or <span class="say">"calibrate my voice"</span>. CRT Bot guides each step (step 7 of 42, Skip, Redo, Back). Stop any time; what you did applies at once and the next run continues. Length: Quick (about 5 min), Normal or Thorough. Profiles per person ("it's Sam"), with no face recognition.</li>
+</ul>
+
+<h3 id="s2">11.2 Local AI skills {SOON}</h3>
+<p>GitHub / Claude-style skills (a folder with <code>SKILL.md</code>) for Omnex's local models in AI Chat, the Companion, the Code page and Automation [13], [4].</p>
+<ul class="tight">
+<li><b>Sources:</b> the Omnex skills store, any GitHub URL (pinned to a commit), skills already installed for Claude Code, Codex or Pi, and your own ("save what we just did as a skill"). A starter pack is tuned for small models.</li>
+<li><b>Running:</b> auto + ask by default ("Using skill: X" with Stop; <code>/skill-name</code> forces one). Scripts ask first and run in a separate work folder. Too heavy for your model: he says why and offers options.</li>
+<li><b>Safety:</b> a script scan, a prompt-injection check, a plain-words summary, risky skills blocked until you allow them, weekly update checks shown as exact changes.</li>
+<li><b>Companion:</b> <span class="say">"Hey CRT Bot, use the brag skill on my project"</span>: he says what it will do, asks, then shows progress on his status card.</li>
+</ul>
+
+<h3 id="s3">11.3 Thirteen new companion games {SOON}</h3>
+<p>The owner's answers to "what other games do you want?" [11]. Opponent strength is a setting: easy / normal / hard / adaptive {DEF:adaptive}. Two players on the same PC and local leaderboards. No unlocks: everything is available from the start.</p>
+<table class="sm"><colgroup><col style="width:22%"><col style="width:42%"><col style="width:36%"></colgroup>
+<thead><tr><th>Type</th><th>Games</th><th>How you play</th></tr></thead><tbody>
+<tr><td>Camera and body</td><td>1. Dance battle / freeze dance &middot; 2. Boxing / dodge</td><td>Copy his moves to the beat, freeze when the music stops; punch targets and dodge his pixel throws {CAM}</td></tr>
+<tr><td>Brain and puzzle</td><td>3. Memory sequence &middot; 4. Tic-tac-toe &middot; 5. Connect 4 &middot; 6. Math sprint &middot; 7. Sliding puzzle</td><td>Mouse, voice or finger pointing</td></tr>
+<tr><td>Word and trivia</td><td>8. Trivia quiz &middot; 9. Guess the song &middot; 10. Hangman &middot; 11. Word chain &middot; 12. Riddles &middot; 13. 20 questions (both ways)</td><td>Voice-only while you work (trivia and word games); trivia from your offline wikis, songs from your music, quizzes about your projects</td></tr>
+</tbody></table>
+<p class="small">The count of 13 is this guide's own tally of the games named in the spec; "dance battle / freeze dance" and "boxing / dodge" count as one game each, while "riddles and 20 questions" and "tic-tac-toe and Connect 4" count as two each {INF}. Camera games build on the Part 4 tracker, so they start after it merges.</p>
+
+<h3 id="s4">11.4 Emotions, about 136 new animations and a mood system {SOON}</h3>
+<div class="strip"><div class="t">{CRT:new-raincloud}<b>sad (today)</b></div><div class="t">{CRT:annoyed}<b>annoyed (today)</b></div><div class="t">{CRT:new-hearteyes}<b>loving (today)</b></div><div class="t">{CRT:thinking}<b>curious (today)</b></div></div>
+<p>The owner asked for unique emotion looks and animations [12]. The stills above are today's closest moves, not the new art.</p>
+<table class="sm"><colgroup><col style="width:16%"><col style="width:84%"></colgroup><tbody>
+<tr><td><b>Negative (9)</b></td><td>sad, angry, annoyed, bored, tired, scared, embarrassed, jealous, lonely</td></tr>
+<tr><td><b>Positive (8)</b></td><td>joyful, proud, excited, loving, relieved, silly, confident, grateful</td></tr>
+<tr><td><b>Thinking (6)</b></td><td>curious, confused, focused, suspicious, determined, nervous</td></tr>
+<tr><td><b>Mixed (6)</b></td><td>sarcastic, smug, shy, nostalgic, sleepy-grumpy, hyper</td></tr>
+</tbody></table>
+<ul class="tight">
+<li><b>How each shows:</b> a unique screen face (tears, angry brows, droopy eyes), screen color and effects (blue tint and rain for sad, red flicker and steam for angry, grey static for bored), body posture (slumped, puffed up, fidgeting, arms crossed; never leaning sideways), and antennas and side lights.</li>
+<li><b>Mood system</b> (a setting): moods build and fade, and his idle, walk and talk change to match {DEF:build and fade}; or reactions only. Tunable in Tune everything.</li>
+<li><b>Triggers:</b> how you treat him, what is happening (builds failing, late nights, music), your face on camera, and commands (<span class="say">"be sad"</span>, <span class="say">"act angry"</span>, <span class="say">"show me bored"</span>).</li>
+<li><b>Amount:</b> a full set per emotion (an idle loop, a reaction, a walk style and a talk style) plus 20 extra general animations.</li>
+</ul>
+<p class="small">"About 136" is this guide's arithmetic: 29 emotions &times; 4 animations + 20 extras = 136 {INF}.</p>
+
+<h3 id="s5">11.5 Also planned</h3>
+<table class="sm"><colgroup><col style="width:24%"><col style="width:76%"></colgroup><tbody>
+<tr><td>Lessons (Companion Part 2)</td><td><span class="say">"show me how a heart pumps"</span>: narrated, animated lessons in a floating window; the Lessons tab is a placeholder today [8].</td></tr>
+<tr><td>Screen help and coding</td><td>"What's this?", "point at the &hellip; button", "explain this error"; "explain this code", "what's failing?", "hand it to Code".</td></tr>
+<tr><td>Bigger brain and Improve</td><td>Offline knowledge first with a source line; the Knowledge, Skills and Memory tabs; a one-button Improve with Local / Cloud / Auto.</td></tr>
+<tr><td>Camera calls and devices</td><td>Calls with your other devices and with people, Omnex as a camera in other apps, the phone as a camera.</td></tr>
+<tr><td>Releasing</td><td>Merging <i>overhaul</i> into <i>main</i> and publishing wait for the owner. The changelog already holds a 5.13.0 "Companion" entry [3].</td></tr>
+</tbody></table>
+</section>

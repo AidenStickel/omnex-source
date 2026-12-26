@@ -1,0 +1,31 @@
+<section class="flow">
+<h2 id="lyrics">5. Lyrics and captions</h2>
+<div class="sechead">{CRT:cam-dancealong}<p>CRT Bot puts the words of what is playing in a box above him: synced lyrics for songs and live captions for videos or any other sound. Tutorial T7 shows the basics [1].</p></div>
+<div class="two">
+<div>
+<h4>Where the words come from</h4>
+<ul class="tight">
+<li><b>Songs</b> {NET}: synced lyrics from the free LRCLIB service, looked up once per song by title, artist, album and length from Windows' now-playing info. Only those four go out, never in offline mode. The player's own title is looked up first, and a match must be within 2 s of the song's length.</li>
+<li><b>Captions</b>: the PC's own sound (loopback) in 4-second chunks, one every 3 s, to the local whisper server. The sound never leaves the PC. Quiet parts and whisper's made-up lines ("Thanks for watching") are dropped. Text fades after 8 s with no new words.</li>
+</ul>
+</div>
+<div>
+<h4>Tutorial: captions for a video</h4>
+<ol class="steps">
+<li>Start the local speech server (Voice &rarr; Health &rarr; Fix it).</li>
+<li>Play a video with speech.</li>
+<li>Say <span class="say">"caption this"</span>. The box shows "Listening&hellip;", then the words.</li>
+<li>Switch <b>Display</b> to <b>Scrolling captions</b> for 2&ndash;3 rolling lines.</li>
+<li>Set <b>Sharing the speech model</b>: Voice first pauses captions while you talk to him and resumes 1.2 s after.</li>
+<li>Say <span class="say">"stop captions"</span>.</li>
+</ol>
+</div>
+</div>
+<table class="sm set"><thead><tr><th>Fix or tune</th><th>Where</th><th>Default and range</th></tr></thead><tbody>
+<tr><td>Lyrics timing offset</td><td>Tune everything card, or Tune everything &rarr; Lyrics and captions</td><td>0 ms; &minus;3000 to +3000 (plus = sooner)</td></tr>
+<tr><td>Captions fade after</td><td>Tune everything &rarr; Lyrics and captions</td><td>8000 ms; 1&ndash;60 s</td></tr>
+<tr><td>Text size</td><td>Lyrics and captions card</td><td>160 %; 100&ndash;250 %</td></tr>
+<tr><td>Sing along</td><td>Lyrics and captions card</td><td>On</td></tr>
+</tbody></table>
+<p class="small">Tried live on the PC: now-playing (Spotify), the LRCLIB lookup and loopback capture. Whisper captions of real audio have not been tried end to end {NV} [3].</p>
+</section>

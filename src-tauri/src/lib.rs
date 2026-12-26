@@ -22,6 +22,7 @@ mod elevenlabs;
 mod versions;
 mod hf_hub;
 mod skills;
+mod local_skills;
 mod handoff;
 mod mobile;
 mod push;
@@ -198,6 +199,7 @@ pub fn run() {
             accounts::load(&db)?;
             resume::on_start(&db);
             app.manage(db);
+            local_skills::init(app.handle()); // local AI skills: data and Documents folders
             app.manage(gateway::Streams::default());
             app.manage(gateway::ModelCache::default());
             app.manage(automation::Automation::default());

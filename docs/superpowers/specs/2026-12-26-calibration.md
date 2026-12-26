@@ -36,6 +36,24 @@ Date: 2026-12-26. Owner: "I also want to add a system to omnex that asks you to 
 4. **Feel:** a light game feel: a progress bar, "Nice!" feedback, a score per section, and a before/after accuracy reveal at the end.
 5. **People:** profiles per person. Each person calibrates once; Omnex switches profile when you say "it's Sam" or pick it in games (no face recognition). The camera and voice learned data are kept per profile.
 
+## Advanced camera calibration (owner's 15 answers, 2026-12-26)
+Owner: "make it more advanced. Making it as accurate as possible and asking everything it needs from different distances same gesture, etc."
+1. **Variations per gesture or sign (all):** distances (close, normal, far/standing), angles (tilted, rotated, side-on, palm/back facing), positions in the frame (left, center, right, high, low), both hands separately, and two hands at once for counts 6–10.
+2. **Conditions (all):** lighting (bright, normal, dim; asks you to change a lamp or curtains, or saves per lighting automatically), sitting and standing, accessories (with and without glasses, rings, watch, headphones), and speed (slow and fast versions of waves, swipes and drawing).
+3. **Samples:** adaptive. It keeps asking until it's confident (usually 3–5 holds): fewer for easy signs, more for confusable ones.
+4. **Confusable pairs:** targeted drills. It finds which signs, letters and counts get mixed up (4 vs open hand, B vs 8, Z vs 2, 3 vs W, peace vs 2) and drills just those with side-by-side checks.
+5. **Positioning:** a live outline guide. An on-screen box or silhouette shows where to put your hand or body, turns green when you're there, then captures automatically.
+6. **Faces (all):** hold each expression about 2 s (neutral first, as the baseline), strength levels (slight, medium, strong), head angles (straight, slightly left, right, down), and natural moments (later, it occasionally asks "were you smiling just now?").
+7. **Drawing (all):** every letter A–Z, a–z and digit 0–9 in the owner's style (in short rounds), shapes and air commands, sizes and speeds, and pen practice (a trace-the-path exercise that tunes pen up/down).
+8. **Body (all):** a posture baseline (good sitting vs slouching), game moves (punch, dodge, dance, freeze, arms up, clap at different distances), stand / sit / leave and come back, and head moves at different speeds.
+9. **Accuracy target:** each item must reach about 95% on a quick self-test before moving on; failed items are retried or flagged.
+10. **Verify:** a blind test at the end (random signs, counts, faces, letters it didn't train on) showing true accuracy and the items needing work.
+11. **Setups:** kept separately per camera and lighting setup, picked automatically, with merge or delete.
+12. **Frames are a setting:** points only (default) or points plus cropped hand and face images kept locally to train better models (never synced).
+13. **Pacing:** about 10 chapters of 3–6 min each; resume any time; a once-a-day "next chapter" suggestion only if reminders are on.
+14. **Teach a new gesture:** show a custom move about 5 times from a few distances, name it, and map it to any command.
+15. **Ongoing (after calibration):** games feed it (confirmed moves add examples) and drift detection (notices when accuracy falls with new lighting or a new camera and suggests re-calibrating just that part). No random quick checks.
+
 ## Camera calibration as built (branch `track4b`)
 - The tool: `src/lib/camera/calib/steps.ts` (7 sections, 60 steps: Quick 15 ≈ 4–5 min, Normal 39 ≈ 11 min, Thorough 60 ≈ 17 min), `runners.ts` (what each step kind does frame by frame), `apply.ts` (what each section does on Stop / finish). Window pieces in `src/components/calibrate/camera/` (`cameraToolUi.ts`, `CameraStep.tsx`, `cameraApply.ts`, `drawRunner.ts`), plugged into the shared framework (stepper, progress per step and per person, resume, apply on stop, summary, profiles).
 - Buttons: Camera page header, the Companion page "Seeing" card, the setup wizard's extras ("Camera"). Voice: "calibrate my camera" (all), "calibrate my hands", "calibrate my face".

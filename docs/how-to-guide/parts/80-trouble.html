@@ -1,0 +1,66 @@
+<section>
+<h2 id="trouble">12. Troubleshooting</h2>
+<p>Find the symptom, then do the fix. Quoted lines in italics are messages Omnex shows. The fixes come from the source guides and the fix log [1]&ndash;[4].</p>
+<table class="sm">
+<colgroup><col style="width:36%"><col style="width:64%"></colgroup>
+<thead><tr><th>Symptom</th><th>Fix</th></tr></thead><tbody>
+<tr class="grp"><td colspan="2">Voice</td></tr>
+<tr><td>Voice control doesn't react at all</td><td>Voice &rarr; Listening &rarr; tick <b>Turn on voice control</b>. Pick "Also listen for a wake phrase" or use the hotkey (Ctrl+Shift+Space).</td></tr>
+<tr><td>"Hey Omnex" is missed</td><td>Move closer, raise <b>Wake phrase sensitivity</b> or <b>Mic boost</b>. Run <b>Test my voice</b>. Check the mic on Mic &amp; switches.</td></tr>
+<tr><td>Stuck on "Understanding&hellip;" or silent</td><td>Say <span class="say">"stop"</span>. Voice &rarr; <b>Health</b> &rarr; <b>Fix it</b> starts the services.</td></tr>
+<tr><td><i>"I don't have that command."</i></td><td>Say <span class="say">"help"</span>, check Section 10, or teach it: <span class="say">"when I say &hellip;, &hellip;"</span>.</td></tr>
+<tr><td>It did the wrong thing</td><td>Say <span class="say">"wrong"</span> right after; it undoes and asks what you meant. Or press &#10007; in the voice panel.</td></tr>
+<tr><td>It keeps asking "Did you mean &hellip;?"</td><td>Answer it once; it learns. Or set <b>When I'm not sure</b> to "do the closest safe guess" and lower the sureness slider.</td></tr>
+<tr><td>Replies sound robotic</td><td>Health &rarr; <b>Fix it</b> starts the realistic voice servers (ports 8094 and 8095).</td></tr>
+<tr><td>The realistic voice is slow</td><td>GPU voice mode puts it on the graphics card; restart Omnex so start-up applies it (2.7).</td></tr>
+<tr><td>Health says the meaning model is "not running"</td><td>LM Studio unloads it after 60 idle minutes; Omnex keeps it warm and wakes it. Press <b>Fix it</b>.</td></tr>
+<tr><td><i>"Pick a cloud AI for "think harder" &hellip;"</i></td><td>Pick a cloud model on Voice &rarr; Listening (Understanding), or turn off offline mode.</td></tr>
+<tr><td>A word is pronounced wrong</td><td>Voice &rarr; Settings &rarr; Local speech server &rarr; <b>Pronunciation list</b>.</td></tr>
+<tr class="grp"><td colspan="2">Companion</td></tr>
+<tr><td>He's stuck, sideways, hiding, asleep or not doing what you want</td><td>Press <b>&#8634; Reset</b> on the Companion page header.</td></tr>
+<tr><td>He doesn't appear</td><td>Flip <b>Companion on</b>. Leave full screen (he hides when a window covers the whole monitor). Say <span class="say">"come back"</span>.</td></tr>
+<tr><td>He stormed off</td><td>Say <span class="say">"come back"</span>, <span class="say">"come here"</span> or <span class="say">"show yourself"</span>, or <span class="say">"sorry"</span>.</td></tr>
+<tr><td>He sulks and won't listen when clicked</td><td>Pet him, say <span class="say">"here's a treat"</span>, or wait 30 s. Change <b>When fed up</b> on the Play card.</td></tr>
+<tr><td>"Hey CRT Bot" does nothing</td><td>"CRT Bot" and "Bot" count only while the companion is on. Check voice control is on.</td></tr>
+<tr><td>He talks too much</td><td><b>How much it talks</b> &rarr; Some or Silent. Say <span class="say">"comment less"</span> or <span class="say">"stop commenting"</span>. Try the <b>Quiet work</b> preset.</td></tr>
+<tr><td>He doesn't talk at all</td><td>How much it talks is Silent, or he is muted (<span class="say">"good morning"</span> unmutes), or quiet hours are on.</td></tr>
+<tr><td>He doesn't dance to music</td><td>Behavior card &rarr; Reacts by itself &rarr; To what I'm doing. Tune everything &rarr; Music &rarr; Dance to music on.</td></tr>
+<tr><td>He won't stop dancing</td><td>Pause the music, or turn off <b>Dance to music</b>, or load <b>Quiet work</b>.</td></tr>
+<tr><td>A black box shows behind him</td><td>Fixed in the current build (the window stays see-through under every theme). Update.</td></tr>
+<tr><td>The status card never shows</td><td>Press <b>Show status</b> on Right now, or say <span class="say">"show my status"</span>. Check the Status card setting.</td></tr>
+<tr><td>"I hate this song" saved 5 stars</td><td>Known gap: like and hate carry no number. Say <span class="say">"rate this song 2 stars"</span> (the phrase needs the word "stars").</td></tr>
+<tr><td>Chat tab: <i>"Start the home AI, or pick an AI above the message box."</i></td><td>Start LM Studio, or pick an AI in the picker under the box.</td></tr>
+<tr class="grp"><td colspan="2">Camera</td></tr>
+<tr><td>Camera won't turn on</td><td>Press <b>Turn camera on</b> on the Camera page (needed after Force camera off). Then check Windows Settings &rarr; Privacy &amp; security &rarr; Camera.</td></tr>
+<tr><td><i>"The camera was force-stopped."</i></td><td>Press <b>Turn camera on</b> on the Camera page. Saying "turn on the camera" only opens the page.</td></tr>
+<tr><td><i>"The webcam is busy in another app."</i></td><td>Close the call app or OBS that holds it. For OBS, capture the Omnex window.</td></tr>
+<tr><td><i>"No webcam found."</i></td><td>Plug it in, or pick another webcam in the Camera list.</td></tr>
+<tr><td>The camera turned off when I left the page</td><td>On purpose. Set Sees you or Gestures to <b>Whenever Omnex runs</b>.</td></tr>
+<tr><td><b>Watch me</b> is greyed out</td><td>Set Sees you or Gestures to anything but Off, and turn the camera on.</td></tr>
+<tr><td>He doesn't greet me</td><td>Companion on, <b>Greet me when I sit down</b> on, Sees you running, away at least a minute (at most once every 10 min).</td></tr>
+<tr><td>Gestures don't fire / fire by accident</td><td>Good light, whole hand in view, hold longer; or move <b>Gesture sensitivity</b> right / left.</td></tr>
+<tr><td>He doesn't smile back</td><td>Set Expressions to anything but Off; keep <b>Copy light expressions</b> on.</td></tr>
+<tr><td>A camera game won't start</td><td>Camera &rarr; Settings &rarr; <b>Camera games</b> not Off. Peekaboo needs "with the camera".</td></tr>
+<tr><td>Hand signs or drawings are misread</td><td>Run <b>Teach me your hand (calibrate)</b>, then <b>Retune now</b> (6.14). Correct it by voice.</td></tr>
+<tr><td><i>"&hellip; can't see pictures."</i> / <i>"Pick a local model."</i></td><td>Put a local vision model (Qwen VL, Gemma 3, LLaVA) in the Eyes slot: Voice &rarr; Models.</td></tr>
+<tr><td>"Read this" does something else</td><td>Show-and-ask is Off, so the phrase isn't sent to the camera. Turn it on.</td></tr>
+<tr><td><i>"No page edges found&hellip;"</i></td><td>Hold the whole page flat against something darker.</td></tr>
+<tr><td>Posture or stretch breaks do nothing</td><td>Sees you on <b>Whenever Omnex runs</b>; When the pose model runs not Never.</td></tr>
+<tr><td>A model error on the status line</td><td>Check the internet and the Downloads bar; press <b>Get the vision models</b> again.</td></tr>
+<tr><td>The camera feels slow while I talk</td><td>Settings &rarr; <b>When the graphics card is busy</b> &rarr; Camera first.</td></tr>
+<tr><td>No captions on a recording</td><td>Microphone on, Live captions not Off, local hearing working.</td></tr>
+<tr class="grp"><td colspan="2">Lyrics and captions</td></tr>
+<tr><td>Lyrics out of sync</td><td>Move the <b>Lyrics timing</b> offset slider on the Tune everything card (plus = sooner).</td></tr>
+<tr><td><i>"Lyrics and captions are turned off&hellip;"</i></td><td>Lyrics and captions card &rarr; <b>When</b> &rarr; anything but Off.</td></tr>
+<tr><td><i>"Captions need the local speech server (Voice page)"</i></td><td>Voice &rarr; Health &rarr; start the whisper server or press <b>Fix it</b>.</td></tr>
+<tr><td>No lyrics found</td><td>Go online (LRCLIB); he captions the sound instead.</td></tr>
+<tr><td>The lyrics box is too small or covered</td><td>Raise <b>Text size</b> (up to 250 %). The box sits above his antennas in the current build.</td></tr>
+<tr class="grp"><td colspan="2">Downloads, looks and skills</td></tr>
+<tr><td>A download sits at 100 %</td><td>It is unpacking; wait for <b>Unpacking&hellip;</b> to finish.</td></tr>
+<tr><td>Downloads don't start</td><td>End Game mode. Check <b>Failed and paused</b>; press <b>Retry all</b>.</td></tr>
+<tr><td>The menu is too narrow or wide</td><td>Drag its edge; double-click to reset (244 px). Ctrl+B folds it.</td></tr>
+<tr><td>I want the other menu</td><td>Ctrl+Shift+M.</td></tr>
+<tr><td>A skill is ignored by my local model</td><td>Use the skill's words in the request, force it (mention, <code>/skill:name</code>), or use a bigger model (T12).</td></tr>
+<tr><td>A new PDF isn't in Omnex Stuff\New</td><td>It is copied after the next commit or at 9:00 AM (Section 9).</td></tr>
+</tbody></table>
+</section>

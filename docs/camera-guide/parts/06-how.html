@@ -22,12 +22,13 @@
 <tr><td>Recording</td><td>A drawing canvas recorded to WebM (VP9 or VP8, 5 Mbit/s, up to 30 fps)</td><td>This PC</td><td>No</td></tr>
 </table>
 
-<h3>The three vision models</h3>
+<h3>The vision models</h3>
 <table class="sm">
 <thead><tr><th style="width:30%">Model</th><th class="num" style="width:11%">Size</th><th>Used for</th></tr></thead>
 <tr><td>Face detector (BlazeFace short range)</td><td class="num">0.23 MB</td><td>Sees that a person is there, where to look, head tilt. It finds a face box and six points (eyes, nose, mouth, ears). No face recognition.</td></tr>
 <tr><td>Hand landmarker</td><td class="num">7.8 MB</td><td>Gestures and noticing something held up.</td></tr>
 <tr><td>Face landmarker (expressions)</td><td class="num">3.8 MB</td><td>Every expression, blinks and winks, face shortcuts, up to two faces. It downloads only when Expressions are on.</td></tr>
+<tr><td>Hand-sign model (gesture recognizer, new)</td><td class="num">8.4 MB</td><td>Joins the vote for signs in hand games (Section 11). 8,373,440 bytes. A Tracking setting, on by default.</td></tr>
 <tr><td>Pose landmarker lite (new)</td><td class="num">5.8 MB</td><td>Body moves, slouching, the pose uses and pose games. 5,777,746 bytes. It runs only when needed by default.</td></tr>
 </table>
 <ul class="tight">

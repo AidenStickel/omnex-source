@@ -1,7 +1,7 @@
 // Automation (4.4): the rebuilt Auto-Resume. Task queue with live state,
 // attempt timeline (agent tracker), worker health, dry run and emergency stop.
 
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { TaskCostCap } from "../components/CostWidgets";
 import { ModelPicker } from "../components/ModelPicker";
 import { TemplatePicker } from "../components/TemplatePicker";
@@ -27,6 +27,7 @@ import {
 import { useSettings } from "../lib/settings";
 import { taskProof } from "../lib/proof";
 import { askYes } from "../lib/ask";
+const SkillStep = lazy(() => import("../components/localskills/SkillStep")); // local AI skills: a "run skill" step
 
 const STATE_LABEL: Record<string, string> = {
   queued: "Queued",
@@ -138,6 +139,7 @@ function NewTaskForm({ onCreated, openTasks }: { onCreated: () => void; openTask
       <div className="row">
         <span className="muted small grow">Prompt</span>
         <TemplatePicker current={form.prompt} onInsert={(text) => setForm({ ...form, prompt: form.prompt ? form.prompt + "\n" + text : text })} />
+        <Suspense fallback={null}><SkillStep prompt={form.prompt} onPrompt={(prompt) => setForm({ ...form, prompt })} /></Suspense>
       </div>
       <textarea
         className="input"

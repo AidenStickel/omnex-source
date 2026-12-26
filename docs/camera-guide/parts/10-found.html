@@ -1,22 +1,22 @@
 <section>
-<h2 id="found">11. Known limits and coming next</h2>
+<h2 id="found">12. Known limits and coming next</h2>
 <table class="sm">
 <thead><tr><th style="width:26%">Limit</th><th>What it means</th></tr></thead>
 <tr><td><b>Tongue out is a guess</b></td><td>The face model has no tongue reading. It is guessed from an open jaw plus a rolled lower lip, so it can miss or fire on other faces.</td></tr>
-<tr><td><b>Thresholds not tuned on a real camera</b></td><td>Every expression, sign, pose and game threshold was set from the code and tests, not on a real webcam. Expect some misses and false triggers; the sensitivity sliders help, and the Companion page's <b>Tune everything</b> panel has 115 <b>Camera reactions</b> settings (expression hold times, nod and wink limits, cooldowns, greeting timing, stretch steps, every reaction line). Hand tracking knobs come with the smarter-tracking build.</td></tr>
+<tr><td><b>Thresholds not tuned on a real camera</b></td><td>Every expression, sign, pose and game threshold was set from the code and tests, not on a real webcam. Expect some misses and false triggers; the sensitivity sliders, Teach me your hand and the auto-improver help, and the Companion page's <b>Tune everything</b> panel has 115 <b>Camera reactions</b> and 31 <b>Camera tracking</b> settings. The accuracy numbers in Section 11 are from computer-generated tests.</td></tr>
+<tr><td><b>Calibration covers 9 signs and 3 shapes</b></td><td>Teach me your hand does not yet cover counts 6&ndash;10, letters, expressions or poses; the camera calibrator (coming next) will.</td></tr>
 <tr><td><b>Air commands only in the game</b></td><td>Check, X, circle and arrow work only inside the air-drawing game's "Air commands" mode.</td></tr>
 <tr><td><b>Pose uses need background watching</b></td><td>Posture, stretch breaks, away/back and dance along need Sees you on Whenever Omnex runs.</td></tr>
 <tr><td><b>Camera games run locally</b></td><td>Camera games have no cloud choice.</td></tr>
 </table>
 
-<h3>Coming next: smarter tracking and the auto-improver</h3>
-<div class="card warn"><h4><span class="tag finish">Coming next</span> &nbsp;Not built yet (camera spec, Part 4)</h4>
+<h3>Coming next</h3>
+<div class="card warn"><h4><span class="tag finish">Coming next</span> &nbsp;Not built yet</h4>
 <ul class="tight">
-<li><b>Better hand tracking</b>, drawing first: smoothing, gap filling, a closer hand view in hand games, thresholds scaled to your palm. Pen down by index finger up (default) or pinch; tracking speed auto, up to 30 checks a second in hand games.</li>
-<li><b>"Teach me your hand":</b> a 30-second calibration the first time you play a hand game, and any time from settings.</li>
-<li><b>The auto-improver</b> learns from confirmed guesses, corrections, calibration, signs that clearly worked and expressions ("no, I'm not sad"), and retunes after each game and nightly when idle (a setting). Hard cases can go to a local AI, or the cloud if that feature allows it.</li>
-<li><b>Tracking health panel</b>, <b>live debug overlay</b> (hand skeleton, fingertip trail, recognized sign), reset buttons, and export / import of the learned profile. Examples are points only by default, local, never synced.</li>
-<li><b>Game upgrades first:</b> air drawing (print A&ndash;Z, lowercase, 0&ndash;9 in your style; doodles with colors, thickness, erase, undo, guessing, save and share), finger math and counting, rock paper scissors, Simon says and copy me.</li>
+<li><b>Part 4b, self-improving tracking</b> (camera spec, Part 4b): the full hand model on the GPU with a zoomed crop per hand and light and distance tips; a tiny neural network trained locally on your examples, running beside the current reader and picked per sign by validation; asking only when unsure ("Was that a 3?"); the local vision model as teacher for hard cases; example variations; keep-only-if-better with automatic rollback and version history; one "Improve tracking now" button and a dashboard.</li>
+<li><b>Camera calibrator</b> (<code>calibration.md</code>): a <b>Calibrate camera</b> button that walks you step by step through setup, hands (every count 1&ndash;10 and every sign), air drawing, expressions, head moves, body poses and a game check. Stop any time and continue where you left off; what it collected applies at once. CRT Bot demonstrates each step with a light game feel and a before / after reveal. Length is a setting (Quick about 5 min / Normal / Thorough); reminders default to never; profiles per person.</li>
+<li><b>Voice calibrator</b>: a separate <b>Calibrate voice &amp; commands</b> button: mic check, wake word, speech accuracy, your own phrasings for commands, companion commands, voice reply and a quick scorecard.</li>
+<li><b>13 new games</b> (camera spec, Part 5): dance battle / freeze dance, boxing / dodge, memory sequence, tic-tac-toe, Connect 4, math sprint, sliding puzzle, riddles, trivia quiz (with your offline wikis), guess the song, hangman, word chain and 20 questions. Opponent strength defaults to adaptive; 2 players on one PC; local leaderboards.</li>
 </ul></div>
 
 <h3>Other notes from the code</h3>
@@ -35,8 +35,8 @@
 </section>
 
 <section class="flow">
-<h2 id="sources">12. Sources</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit df369a9 (December 26, 2026). No outside sources were used.</p>
+<h2 id="sources">13. Sources</h2>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 6bb1a56 (December 26, 2026). No outside sources were used.</p>
 <div class="refs">
 <p>[1] <code>docs/superpowers/specs/2026-12-26-camera.md</code>: the owner's 25 answers, Part 2 (expression reactions, the 5 gap fixes) and Part 3 (every expression and movement, camera games).</p>
 <p>[2] <code>docs/superpowers/plans/2026-12-26-camera.md</code> and <code>DEVELOPMENT_LOG.md</code>: the build plan, the deferred list and the build notes.</p>
@@ -50,6 +50,7 @@
 <p>[10] <code>src/components/companion/CameraSection.tsx</code>, <code>src/companion/CameraDot.tsx</code>, <code>GameCard.tsx</code>: the Companion page panel, the camera light and the game card.</p>
 <p>[11] <code>src-tauri/src/camera/mod.rs</code>, <code>files.rs</code>, <code>models.rs</code>, <code>src-tauri/src/senses.rs</code>: the folder, file writing, the verified model downloads and the local-model check.</p>
 <p>[12] <code>src/lib/companion/state.ts</code>, <code>chars/crtAnims.ts</code>, <code>docs/companion-gifs/crt-cam/</code>: the 33 camera animations.</p>
-<p>[13] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+<p>[13] <code>src/lib/camera/track/*</code> (euro, handTrack, handFeat, knn, vote, penGate, dollarQ, glyphs, learn, retune, profile, aiHelp, corrections, trackSettings), <code>games/gCalib.ts</code>, <code>gDoodle.ts</code>, <code>gDraw.ts</code>, <code>rps.ts</code> (ThrowReader), <code>src/components/camera/TrackingPanel.tsx</code>, <code>CameraPreview.tsx</code>, <code>src/lib/companion/tune/tracking.ts</code>; specs Part 4, Part 4b, Part 5 and <code>docs/superpowers/specs/2026-12-26-calibration.md</code>.</p>
+<p>[14] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
 </div>
 </section>

@@ -1,16 +1,13 @@
 <section class="flow">
 <h2 id="next">30. Coming next</h2>
-<p><b>Nothing in this section works yet.</b> Each item comes from the owner's answers in the specs. Lyrics and captions (Section 26), the camera expressions, signs, poses and games (Section 20; Omnex Camera Guide, Section 10), Tune everything (Section 27) and the full redesign (Section 25) are built now.</p>
+<p><b>Nothing in this section works yet.</b> Each item comes from the owner's answers in the specs. Lyrics and captions (Section 26), the camera expressions, signs, poses and games (Section 20; Omnex Camera Guide, Section 10), Tune everything (Section 27), the full redesign (Section 25) and the smarter camera tracking are built now.</p>
 
-<h3>Smarter camera tracking and the auto-improver <span class="tag finish">Coming next</span></h3>
-<p class="small">Camera spec, Part 4 (owner's 11 answers).</p>
+<h3>Camera: self-improving tracking, two calibrators, 13 new games <span class="tag finish">Coming next</span></h3>
+<p class="small">Smarter tracking and the auto-improver (camera Part 4) are built: see the Omnex Camera Guide, Section 11. Next, from the camera spec (Parts 4b and 5) and <code>calibration.md</code>:</p>
 <ul class="tight">
-<li><b>Better hand tracking</b> for everything with the camera, drawing first: smoothing on every hand point, gap filling, a closer, more detailed hand view during hand games, thresholds scaled to your palm size. All local, with no AI tokens.</li>
-<li><b>Settings:</b> pen down by index finger up (default) or pinch; tracking speed (default auto, up to 30 checks a second in hand games and drawing; voice still wins while you talk).</li>
-<li><b>"Teach me your hand":</b> a 30-second calibration (each sign plus a few shapes) the first time you play a hand game, and again any time from settings.</li>
-<li><b>The auto-improver</b> learns from confirmed game guesses and corrections, calibration, everyday signs that clearly worked, and expressions and poses ("no, I'm not sad"). When it retunes is a setting: off / after each game / nightly when idle / both (default both). A local AI, and the cloud if that feature allows it, can label hard cases.</li>
-<li><b>See and control it:</b> a tracking health panel (checks per second, confidence, examples learned, accuracy trend), a live debug overlay (hand skeleton, fingertip trail, recognized sign), reset buttons per feature and for everything, and export / import of the learned profile. Learning examples: points only by default, kept locally and never synced; frames for the AI helper are deleted after labeling (or kept 7 days).</li>
-<li><b>Game upgrades first:</b> air drawing (print A&ndash;Z, lowercase and 0&ndash;9, learning your style; doodles with colors, thickness, erase and undo, he guesses it, save or share), finger math and counting, rock paper scissors, Simon says and copy me. Its tracking knobs will join Tune everything.</li>
+<li><b>Self-improving tracking (Part 4b):</b> the full hand model on the GPU with a zoomed crop per hand and light and distance tips; a tiny neural network trained locally on your examples; asking only when unsure ("Was that a 3?"); the local vision model as teacher; keep-only-if-better with automatic rollback; an "Improve tracking now" button and dashboard.</li>
+<li><b>Calibrate camera</b> and <b>Calibrate voice &amp; commands</b>: two separate step-by-step tools, guided by CRT Bot with a light game feel. Stop any time and continue where you left off; what was collected applies at once with a before / after reveal. Length is a setting (Quick about 5 min / Normal / Thorough); reminders default to never; profiles per person ("it's Sam").</li>
+<li><b>13 new games (Part 5):</b> dance battle / freeze dance, boxing / dodge, memory sequence, tic-tac-toe, Connect 4, math sprint, sliding puzzle, riddles, trivia quiz (with your offline wikis), guess the song, hangman, word chain and 20 questions. Opponent strength defaults to adaptive; 2 players on one PC; local leaderboards.</li>
 </ul>
 
 <h3>Local AI skills <span class="tag finish">Coming next</span></h3>

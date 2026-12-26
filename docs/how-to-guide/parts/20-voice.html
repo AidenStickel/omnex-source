@@ -1,0 +1,86 @@
+<section>
+<h2 id="voice">2. Voice systems</h2>
+<p>Sections 2 to 9 explain each system and give a tutorial for it. Voice came first: on December 25 voice control was rebuilt so it hears faster, never gets stuck, asks again when unsure and teaches itself [3], [10], [15].</p>
+
+<h3 id="v1">2.1 Voice control 3</h3>
+<p><b>What it is.</b> The engine behind every spoken command. Two hearing models listen at once: Parakeet (in sherpa-onnx) and whisper.cpp. Omnex keeps the transcript that is a command. On the 64-clip test set, either of the two was right 93.8 % of the time with a 210 ms median [3]. The mic keeps listening while Omnex works, newer speech wins, and "stop" works while busy. The home AI gets 1 s before "Still thinking&hellip;", and a watchdog frees any stuck state.</p>
+<ol class="steps">
+<li>Turn voice control on (T1). Say <span class="say">"Hey Omnex, open notepad."</span></li>
+<li>While Notepad opens, say <span class="say">"stop"</span>. Omnex stops at once.</li>
+<li>Say something close to a command, such as <span class="say">"open note pad please"</span>. A near miss asks "Did you mean &hellip;?". Say <span class="say">"yes"</span>.</li>
+<li>Say <span class="say">"close notepad"</span>. A saved window closes with no confirm. Unsaved work asks: save, don't save or cancel. Apps are asked to close, never killed.</li>
+<li>Try the new built-ins: <span class="say">"what's open?"</span>, <span class="say">"how is Omnex doing?"</span>, <span class="say">"find the file called budget"</span>, <span class="say">"close everything except Omnex"</span> {ASK}, <span class="say">"turn the volume up 20 percent"</span>.</li>
+</ol>
+<div class="how"><b>Where:</b> Voice page &rarr; Listening (hearing, wake phrase), Mic &amp; switches (devices and switches), Test my voice (the 2-minute scorecard) [16].</div>
+
+<h3 id="v2">2.2 The meaning ladder and self-teaching</h3>
+<p><b>What it is.</b> Each phrase climbs rungs until one is sure: (1) built-in rules and your corrections, (2) a synonym list (<span class="say">"unpause"</span>, <span class="say">"keep playing"</span>, <span class="say">"crank it up"</span>), (3) meanings Omnex learned, (4) PC context (with music playing, "stop" pauses it), (5) meaning-match against every example with LM Studio's embedding model, (6) the home AI (up to 5 s), (7) "Did you mean &hellip;?" [10]. Built-in commands stay under 0.5 s.</p>
+<ol class="steps">
+<li>Play music and say <span class="say">"stop"</span>. The PC-context rung pauses the music and says what it picked.</li>
+<li>Run a command, then say <span class="say">"wrong"</span>. Omnex undoes it and asks what you meant. Answer; it saves the fix.</li>
+<li>Open Voice &rarr; <b>Mic &amp; switches</b>. Set <b>When I'm not sure</b> {DEF:do the closest safe guess and say what I did} or "Always ask". Move the sureness slider {DEF:fairly sure}.</li>
+<li>Say <span class="say">"train yourself"</span>. A quiz brain writes new wordings for every command, app and project. Use <b>Pause</b>, <b>Resume</b> or <b>Stop</b>. A batch is kept only if your past commands still score as well.</li>
+<li>Say <span class="say">"retrain your brain"</span> to retrain your small model. Say <span class="say">"forget that"</span> to remove the last thing it learned by itself.</li>
+<li>Open Voice &rarr; <b>Memory</b> to see every learned meaning with its source, the weekly trend and the last practice's before and after.</li>
+</ol>
+<p class="small">The third time the same request fails, Omnex drafts a custom command or a Build-itself idea. It waits on the Improve page for Approve or Dismiss [3].</p>
+
+<h3 id="v3">2.3 Voice extras</h3>
+<p><b>What it is.</b> Numbers and buttons for everything voice control does [9].</p>
+<ol class="steps">
+<li>Open Voice &rarr; <b>Analytics</b>. Pick today, 7 days, 30 days or all time. Read the first-try chart, speed per step (hearing, understanding, acting, speaking), top and most-failed commands, and where answers came from.</li>
+<li>Edit a goal {DEF:95% first try; built-ins under 0.4 s; home AI under 2 s}. Progress bars follow.</li>
+<li>Open <b>History</b> inside Analytics. Search by words, date, worked or failed, and ladder step. Press <b>Replay</b> (with Keep recordings on) or <b>Fix it</b>.</li>
+<li>Open the voice pop-up panel. Use the live view (mic level, live words, the rung that answered, sureness %), <b>Repeat</b>, <b>Teach this</b>, <b>Mute replies 1 h</b> and push-to-talk (hold the mic button).</li>
+<li>Open <b>Health</b>. Read the service lights and press <b>Fix it</b>. Export or import the brain here.</li>
+<li>Run a benchmark (hearing, thinking or voice). A clear winner gets an Inbox note and a "Switch (tested first)" button.</li>
+</ol>
+<p class="small">Quiet hours (Voice &rarr; Settings) keep replies as text only. A weekly recap goes to the Inbox. Tips ("You could also say &hellip;") show at most once per command per day.</p>
+
+<h3 id="v4">2.4 The Self-improve autopilot</h3>
+<p><b>What it is.</b> One switch that keeps voice control improving while you are away {DEF:Off}. It works only after 10 idle minutes with Game mode off, and pauses when you come back [9].</p>
+<ol class="steps">
+<li>Open Voice &rarr; <b>Memory</b>. Turn on the <b>Self-improve autopilot</b>.</li>
+<li>Set the download size limit {DEF:10 GB}.</li>
+<li>Leave the PC. Nightly it runs a quick practice and a retrain. Weekly: a full practice and self-made commands. Monthly: benchmarks, a model switch only through the slot test (with a note), and at most one better model download.</li>
+<li>Read the weekly recap in the Inbox; it lists what the autopilot did.</li>
+</ol>
+
+<h3 id="v5">2.5 The portable brain</h3>
+<p><b>What it is.</b> One model-free "brain" that any model receives: memory and facts, voice commands and fixes, how Omnex behaves, and proven skills. It is ranked and cut to the model's context window. Cloud models never get local-only items [3].</p>
+<ol class="steps">
+<li>Open My AI &rarr; Local models (the Local AI Center) &rarr; <b>Brain</b> card.</li>
+<li>Pick a new home model and press the switch button. It scores the current and the new model on the graded benchmark and a voice-command test, tunes the new one (at most 8 tries), and offers the switch only when it scores at least as well. Rollback is one click.</li>
+<li>Press export for an encrypted brain file (Argon2id + XChaCha20-Poly1305). Import merges and never overwrites.</li>
+<li>After 200 training pairs and 14 days, it offers fine-tune data. This PC has no CUDA or ROCm, so it writes a handoff instead.</li>
+</ol>
+
+<h3 id="v6">2.6 Model slots</h3>
+<p><b>What it is.</b> A model per voice task, each with a main model and an automatic backup: <b>Thinking</b>, <b>Hearing</b>, <b>Speaking</b>, <b>Wake word</b>, <b>Live words</b>, <b>Fast voice</b> and <b>Eyes</b> (vision, used by the camera) [3].</p>
+<ol class="steps">
+<li>Open Voice &rarr; <b>Models</b>. Each slot shows its model, rating (1&ndash;10), speed, size and a fit color: green fits on the graphics card, yellow is tight, red is too big.</li>
+<li>Pick a recommended model. Omnex runs a quick task test and shows before and after. It asks when the new one is worse and never switches to a failing model.</li>
+<li>A missing model asks first (size and destination), then downloads through Downloads with a checksum.</li>
+<li>Try a preset: <b>Fastest</b>, <b>Best quality</b>, <b>Balanced</b>, <b>Gaming</b> or your own.</li>
+</ol>
+<div class="saybox"><b>Say:</b> <span class="say">"switch thinking to qwen 30b"</span> &middot; <span class="say">"use the faster hearing model"</span> &middot; <span class="say">"use the fast preset"</span> &middot; <span class="say">"go back to the old hearing model"</span> &middot; <span class="say">"which models are you using"</span> &middot; <span class="say">"show my voice models"</span>.</div>
+
+<h3 id="v7">2.7 The realistic voice and GPU voice mode</h3>
+<p><b>What it is.</b> The Orpheus voice servers (ports 8094 and 8095) give the realistic voice. Start-up now starts them once. <b>Voice mode</b> puts Orpheus on the graphics card and the home AI on the processor: about 79 tokens/s instead of about 11 [3]. Replies over 60 characters stream, so the first sound comes in about 0.5 s.</p>
+<ol class="steps">
+<li>Restart Omnex. The realistic voice starts by itself.</li>
+<li>If replies sound robotic, open Voice &rarr; <b>Health</b> and press <b>Fix it</b>.</li>
+<li>Add a hard word to the <b>Pronunciation list</b> (Voice &rarr; Settings &rarr; Local speech server). Each row can be heard before saving.</li>
+<li>Say <span class="say">"how's the home AI?"</span> (companion on) to hear which mode runs: graphics card, processor or Voice mode.</li>
+</ol>
+
+<h3 id="v8">2.8 Phone voice</h3>
+<p><b>What it is.</b> Phone voice 9.5 for Omnex Mobile. Test APKs exist; it is not published [3].</p>
+<ol class="steps">
+<li>Pair the phone: Voice &rarr; Settings &rarr; <b>&#128241; Pair a phone &rarr;</b>.</li>
+<li>On the phone, open Voice &rarr; <b>Train</b>. Say "Hey Omnex" 10 times. It builds templates, a tuned threshold and a sound-alike reject list.</li>
+<li>Without the PC, try timers, alarms, reminders, notes, music, directions, opening apps, time, date and sums. Calls and texts always ask first.</li>
+<li>With the PC on, a phone command is checked with the PC's whisper and done on the phone. Anything else goes to the PC; replies stream back.</li>
+</ol>
+<p class="small">Measured on 1,539 synthetic clips: wake misses fell from 70.8 % to 29.0 %, false wakes from 9.1 % to 3.5 % [3].</p>
+</section>

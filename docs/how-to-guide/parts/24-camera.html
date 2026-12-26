@@ -1,0 +1,154 @@
+<section>
+<h2 id="camera">6. The camera</h2>
+<div class="sechead">{CRT:cam-peekfound}<p>A Camera page (Chat place) and webcam features for CRT Bot. Local vision runs MediaPipe models in WebAssembly on this PC. Detection means "a person is there"; there is no face recognition. Nothing here was tested on the desktop with a real webcam {NV} [2], [11]. Start with T5.</p></div>
+
+<h3 id="k1">6.1 The Camera page and its tabs</h3>
+<div class="shot"><span class="ttl">Camera</span> &nbsp;<span class="live">Camera on</span>&nbsp; <span style="float:right;color:#ff8a80">Force camera off</span><div class="bar"><span class="p">Show &amp; ask</span><span>Scan</span><span>Record</span><span>Call</span><span>Face &amp; moves</span><span>Settings</span></div></div>
+<p>The live preview and the webcam picker are on the left; six tabs are on the right [18]. The preview's <b>Watch me</b> box shows what the models see. <b>Camera off</b> / <b>Turn camera on</b> sit under the preview. Pick the webcam, <b>Size</b> {DEF:1280 &times; 720} and <b>Frame rate</b> {DEF:30 fps}.</p>
+<ol class="steps">
+<li>Open Camera. Hover the red <b>Camera on</b> tag to see which feature uses the camera.</li>
+<li>Click through the tabs. The page opens on <b>Show &amp; ask</b>.</li>
+<li>Leave the page: the camera turns off, unless a feature may watch "whenever Omnex runs".</li>
+</ol>
+<p class="small">The camera also shows on the Companion page (Seeing card), in the Library ("Camera recordings, photos and scans" shelf) and as a blinking red <b>Camera on</b> pill on the desktop companion.</p>
+
+<h3 id="k2">6.2 Show &amp; ask</h3>
+<ol class="steps">
+<li>Put a vision model in the Eyes slot (Voice &rarr; Models).</li>
+<li>Hold a stapler up. Press <b>What is this?</b>. The answer is one or two sentences and ends with "Want details?".</li>
+<li>Press <b>Tell me more</b> (or say it, or thumbs up) for the full answer.</li>
+<li>Hold a label up and press <b>Read this</b>: all visible text, exactly as written.</li>
+<li>Press <b>Show me how this works</b>: he names the object, then voice control explains it in a few short steps.</li>
+<li>Type your own question in <i>"Or ask your own question about it&hellip;"</i> and press <b>Ask</b>.</li>
+</ol>
+<p class="small">Show-and-ask answers {DEF:Short + "Want details?"} or Full explanation. With Pictures processed set to "Local + cloud when I ask", an <b>Ask a cloud AI</b> button shows under answers.</p>
+
+<h3 id="k3">6.3 Scan</h3>
+<ol class="steps">
+<li>Hold a page flat against something darker. Press <b>Scan page</b>. It finds the four corners and straightens the page.</li>
+<li>Press <b>Save as PDF</b> (one A4 page), <b>Text to Notes</b> (a note named "Scan" plus the date) or <b>Save picture</b>.</li>
+<li>Press <b>Read QR codes and barcodes</b>: every code in the picture, with <b>Open link</b> and <b>Copy</b>.</li>
+<li>Press <b>Live scan</b> to keep adding new codes to a list; <b>Clear the list</b> empties it.</li>
+</ol>
+
+<h3 id="k4">6.4 Record</h3>
+<ol class="steps">
+<li>Open <b>Record</b>. Tick <b>Microphone</b> {DEF:on} and pick <b>Live captions</b> {DEF:.srt beside the clip}.</li>
+<li>Press <b>Start recording</b>. A red timer shows the length. Press <b>Stop recording</b>; the clip goes to Videos\Omnex.</li>
+<li>Tick <b>Record the screen too</b> to put the screen in the video with you in the corner.</li>
+<li>Tick <b>CRT Bot photo-bombs photos</b>, then press <b>Take photo</b>. Press <b>Describe this photo</b> for a local description.</li>
+</ol>
+<p class="small">Leaving the Camera page finishes a running clip. Recordings are never synced.</p>
+
+<h3 id="k5">6.5 Call and Studio view</h3>
+<ol class="steps">
+<li>Open <b>Call</b> and press <b>Call CRT Bot</b> (or say <span class="say">"call CRT Bot"</span>). He fills the window; you are in a small window.</li>
+<li>Press <b>Talk</b> to speak. What voice control hears shows under him. Wave and smile; he reacts even with Gestures Off.</li>
+<li>Press <b>Studio view</b>: only you, full size, with CRT Bot in the corner, for OBS (capture the Omnex window). <b>Back to the call</b> returns.</li>
+<li>Press <b>End call</b> or Esc.</li>
+</ol>
+
+<h3 id="k6">6.6 Presence: he sees you</h3>
+<ol class="steps">
+<li>Set <b>Sees you</b> to Only while I use it or Whenever Omnex runs {DEF:Off}. Keep <b>Greet me when I sit down</b> {DEF:on}.</li>
+<li>Step away for a minute and come back. He wakes, waves and says hello (at most every 10 minutes).</li>
+<li>Keep <b>Mirror me (wave back, smile back)</b> {DEF:on}: he waves back and copies light expressions.</li>
+</ol>
+
+<h3 id="k7">6.7 Gestures</h3>
+<p>Eight gestures from the hand model; "left" and "right" mean yours, as in a mirror. After any gesture nothing fires for 1.2 s [2].</p>
+<table class="sm"><colgroup><col style="width:22%"><col style="width:40%"><col style="width:38%"></colgroup>
+<thead><tr><th>Gesture</th><th>How</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Wave</td><td>Open hand side to side, about three turns in 1.6 s</td><td>Wakes voice control and CRT Bot</td></tr>
+<tr><td>Thumbs up / down</td><td>Hold still</td><td>Yes / no; or like / dislike</td></tr>
+<tr><td>Open palm</td><td>Fingers up, held toward the camera</td><td>Stop talking; else play / pause</td></tr>
+<tr><td>Point right / left</td><td>Index finger out, hold still</td><td>Next / previous song or tour step</td></tr>
+<tr><td>Swipe right / left</td><td>Quick move across about a fifth of the picture</td><td>Same as point</td></tr>
+</tbody></table>
+<ol class="steps">
+<li>Set <b>Gestures</b> {DEF:Off} to Only while I use it, and tick <b>Watch me</b>.</li>
+<li>Play music and show an open palm: it pauses. Point right: next song.</li>
+<li>Gestures fire by accident? Move <b>Gesture sensitivity</b> left {DEF:0.3, "Few false triggers"}; a held gesture then needs up to 700 ms.</li>
+</ol>
+
+<h3 id="k8">6.8 Expressions</h3>
+<div class="strip">
+<div class="t">{CRT:cam-laughback}<b>laugh</b></div><div class="t">{CRT:cam-gasp}<b>surprise</b></div><div class="t">{CRT:cam-comfort}<b>sad</b></div><div class="t">{CRT:cam-calmdown}<b>angry</b></div><div class="t">{CRT:cam-yawnback}<b>tired</b></div><div class="t">{CRT:cam-winkback}<b>wink</b></div><div class="t">{CRT:cam-nodyes}<b>nod</b></div><div class="t">{CRT:cam-peeksearch}<b>covered</b></div>
+</div>
+<p>He copies light expressions and answers strong ones like a friend: smile, laugh, surprise, sad, angry, tired, yawn, looking away, wink, kiss, tongue out (a best guess), nod, head shake, eyebrows, mouth open, talking and covering your face [2].</p>
+<ol class="steps">
+<li>On <b>Face &amp; moves</b>, set <b>Read my expressions</b> {DEF:Off} to While I use it.</li>
+<li>Smile at the camera: "Nice smile!" Look surprised: "Whoa! What happened?"</li>
+<li>Tune: Speaking {DEF:Sometimes}, How often {DEF:Smart cooldown}, Sensitivity {DEF:Careful 0.25}, Long moods {DEF:Gentle check-in}, Face shortcuts {DEF:A few}, Private mood log {DEF:Off}.</li>
+<li>Correct a wrong read by voice: <span class="say">"no, I'm not sad"</span>. The tracker learns from it (6.14).</li>
+</ol>
+
+<h3 id="k9">6.9 Hand signs and sign commands</h3>
+<p>Signs: fist (rock), palm (paper), peace (scissors), OK, rock-on, point, pinch, three fingers, heart hands (two hands), thumbs, and finger counts 1&ndash;10 across two hands. Head moves: nod, shake, look left / right / up / down, bob [2].</p>
+<ol class="steps">
+<li>Turn Gestures on. On Face &amp; moves &rarr; <b>Hand signs and moves</b>, set <b>Sign and move commands</b> {DEF:A few}.</li>
+<li>While a list waits, show 1&ndash;5 fingers to pick. OK confirms. (The peace-sign screenshot is turned off for now; you can map it under custom shortcuts.)</li>
+<li>Pick <b>Many + custom</b> to map any of 18 signs and moves to any command. Signs wait 3 s between two commands.</li>
+</ol>
+
+<h3 id="k10">6.10 Pose and the helpers</h3>
+<p>The pose model (5.8 MB) reads lean in or back, stand up, walk away and back, stretch, arms up, clap, dance and slouch. Four helpers use it; each is off until you turn it on and needs <b>Sees you</b> on <b>Whenever Omnex runs</b> [2].</p>
+<table class="sm"><colgroup><col style="width:22%"><col style="width:78%"></colgroup><tbody>
+<tr><td><b>Posture reminders</b></td><td>When you slouch, he sits up straight and points at you {A:posturetip}.</td></tr>
+<tr><td><b>Stretch breaks</b></td><td>A 1-minute guided stretch he checks: every 30 min, 1 h (default), 1.5 h or 2 h {A:stretchlead}.</td></tr>
+<tr><td><b>Away / back</b></td><td>He pauses music and voice when you leave, and gives a recap when you're back.</td></tr>
+<tr><td><b>Dance along</b></td><td>When music plays and you dance, he dances along {A:dancealong}.</td></tr>
+</tbody></table>
+<p>Open Face &amp; moves &rarr; <b>Body and pose</b>, turn on a helper, and set <b>When the pose model runs</b> {DEF:Only when needed}. "Notice when I hold something up" {DEF:off} is the other helper: he offers to look at what you hold (6.2).</p>
+</section>
+
+<section class="flow">
+<h3 id="k11">6.11 The eight camera games</h3>
+<table class="sm"><colgroup><col style="width:24%"><col style="width:46%"><col style="width:30%"></colgroup>
+<thead><tr><th>Game</th><th>How it plays</th><th>Say</th></tr></thead><tbody>
+<tr><td>Rock paper scissors</td><td>Best of five; he reads your settled throw after "shoot". Two players: he referees.</td><td>"let's play rock paper scissors"</td></tr>
+<tr><td>Simon says</td><td>Only "Simon says" orders count; one mistake ends it.</td><td>"let's play Simon says"</td></tr>
+<tr><td>Staring contest</td><td>First to blink or look away loses; his eyes water after 12&ndash;40 s.</td><td>"staring contest"</td></tr>
+<tr><td>Peekaboo / hide and seek</td><td>Hide your face five times, then leave the picture while he counts.</td><td>"camera peekaboo"</td></tr>
+<tr><td>Copy me / mirror dance</td><td>He shows six moves to copy, then mirrors you for 20 s.</td><td>"let's play copy me"</td></tr>
+<tr><td>Guess my face</td><td>Charades both ways, three turns each.</td><td>"guess my face"</td></tr>
+<tr><td>Reaction speed</td><td>Five rounds: show your open hand on "Go!".</td><td>"test my reaction speed"</td></tr>
+<tr><td>Finger math, air drawing</td><td>Ten sums with 1&ndash;10 fingers; draw with your index finger (shapes, digits, letters, doodles).</td><td>"let's play finger math", "let's draw in the air"</td></tr>
+</tbody></table>
+<p>Tutorial T6 shows how to start one. Scores, streaks, a daily challenge and 12 pixel trophies stay on this PC; say <span class="say">"show my game scores"</span>. In the doodle, say <span class="say">"undo the drawing"</span>, <span class="say">"change the color"</span>, <span class="say">"thicker pen"</span>, <span class="say">"save the drawing"</span>, <span class="say">"what did I draw"</span> or <span class="say">"send my drawing to chat"</span> [7].</p>
+
+<h3 id="k12">6.12 Privacy: local or cloud</h3>
+<p>Each feature has two settings: when the camera may be on (Off / Only while I use it / Whenever Omnex runs) and <b>Pictures processed</b> {DEF:Local only}. The other choices are <b>Local + cloud when I ask</b> (a cloud button) and <b>Cloud allowed</b> (falls back by itself) [2].</p>
+<ol class="steps">
+<li>Open Camera &rarr; <b>Settings</b>. Read the table of features.</li>
+<li>Leave everything on Local only for nothing to leave the PC. Camera games are always local.</li>
+<li>With Cloud allowed, Sees you, Gestures and Expressions send an unsure reading to the cloud at most every 30 s. Set <b>Cloud model for the camera</b> as "provider::model" (empty = your default chat model).</li>
+<li>Recordings and photos stay in Videos\Omnex and are never synced. The mood log keeps daily counts only, never pictures.</li>
+</ol>
+
+<h3 id="k13">6.13 Force camera off</h3>
+<p>The red <b>Force camera off</b> button at the top right of the Camera page stops the camera, presence and gestures, every game loop and check, a recording and a call at once. The camera stays off, even after a restart, until you press <b>Turn camera on</b> [2].</p>
+<ol class="steps">
+<li>Press <b>Force camera off</b>. Anything that asks for the camera now gets <i>"The camera was force-stopped. Press "Turn camera on" to use it again."</i></li>
+<li>To use it again, open the Camera page and press <b>Turn camera on</b>. The block lifts first, then the camera settings come back.</li>
+</ol>
+<p class="small">Saying <span class="say">"turn off the camera"</span> turns it off for now only. Saying <span class="say">"turn on the camera"</span> opens the page but does not lift a force-off.</p>
+
+<h3 id="k14">6.14 Smarter tracking and the auto-improver (just built)</h3>
+<p>Camera Part 4 was built on branch <i>tracking</i> (7462c27) and is being merged into <i>overhaul</i> on this PC right now. The steps below come from that code and are not verified live {NV} {INF} [11], [25].</p>
+<ul class="tight">
+<li><b>Steadier hands:</b> smoothing on every hand point, short-gap filling, stable hand identity and a multi-frame vote before a sign counts.</li>
+<li><b>Air drawing:</b> a recognizer for shapes, digits, A&ndash;Z and a&ndash;z, learning your own style; pen down by index finger up or pinch.</li>
+<li><b>"Teach me your hand":</b> a short calibration before the first hand game, and any time from settings.</li>
+<li><b>Auto-improver:</b> learns from confirmed game answers, corrections, signs that clearly worked and "no, I'm not sad". It retunes after each game and nightly when idle.</li>
+</ul>
+<ol class="steps">
+<li>Open Camera &rarr; <b>Settings</b> &rarr; the <b>Tracking</b> panel. Set <b>Tracking speed</b>, <b>Smoothing</b>, <b>Air pen down</b> and <b>A drawing ends after</b>.</li>
+<li>Press <b>Teach me your hand (calibrate)</b>, or say <span class="say">"teach me your hand"</span>. Follow the steps.</li>
+<li>In <b>Auto-improver</b>, tick what it <b>Learns from</b> and pick <b>When it retunes</b>. Press <b>Retune now</b>.</li>
+<li>Read <b>Tracking health</b>: reading confidence, accuracy trend for signs, counts and drawings, and the last retune.</li>
+<li>Use <b>Export profile</b> / <b>Import profile&hellip;</b>, or <b>Reset what it learned</b> (pick what to forget, or Everything).</li>
+<li>Optional: tick <b>Use the hand-sign model in hand games</b> (an 8.4 MB download, once) and the <b>Live debug overlay</b>.</li>
+</ol>
+<p class="small">Tune everything gains a "Camera tracking" group with these knobs. The stronger Part 4b tracker and the calibration tools are still being built (11.1).</p>
+</section>

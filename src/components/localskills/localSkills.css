@@ -1,0 +1,33 @@
+/* Local AI skills: run cards, the composer picker and the Local AI page. Theme variables only. */
+.lsk-picker { position: relative; display: inline-flex; }
+.lsk-pop { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 40; width: min(460px, 80vw); max-height: 420px; display: flex; flex-direction: column; gap: 8px; padding: 10px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28); }
+.lsk-pop-list { overflow: auto; display: flex; flex-direction: column; gap: 4px; min-height: 40px; }
+.lsk-pop-item { gap: 8px; align-items: center; padding: 4px 2px; border-bottom: 1px solid var(--border); }
+.lsk-pop-item .grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lsk-chat-cards { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.lsk-run { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.lsk-run .row { gap: 8px; align-items: center; flex-wrap: wrap; }
+.lsk-steps { margin: 0; padding-left: 18px; max-height: 220px; overflow: auto; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.lsk-kind { display: inline-block; min-width: 44px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--text-muted, var(--muted)); }
+.lsk-error { color: var(--danger); }
+.lsk-ask { color: var(--warn); }
+.lsk-question { border: 1px solid var(--accent-soft, var(--border)); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.lsk-question p { margin: 0; }
+.lsk-outputs { display: flex; flex-direction: column; gap: 4px; border-top: 1px solid var(--border); padding-top: 6px; }
+.lsk-file { gap: 6px; }
+.lsk-preview { max-height: 240px; overflow: auto; white-space: pre-wrap; font-size: 12px; padding: 8px; border-radius: 6px; background: var(--bg); cursor: pointer; }
+.lsk-choice .row { gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.lsk-page { display: flex; flex-direction: column; gap: 14px; }
+.lsk-settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px 16px; }
+.lsk-settings label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.lsk-card { gap: 7px; }
+.lsk-card .row { gap: 6px; flex-wrap: wrap; align-items: center; }
+.lsk-card p { margin: 0; }
+.lsk-badges { gap: 4px !important; }
+.lsk-warn { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)) !important; }
+.lsk-block { border-color: color-mix(in srgb, var(--danger) 60%, var(--border)) !important; }
+.lsk-editor textarea { min-height: 260px; font-family: var(--mono, ui-monospace, monospace); font-size: 12.5px; }
+.lsk-editor { display: flex; flex-direction: column; gap: 8px; }
+.lsk-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.lsk-table th, .lsk-table td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--border); }
+.lsk-log { max-height: 260px; overflow: auto; font-size: 12px; margin: 0; padding-left: 18px; }

@@ -140,7 +140,10 @@ test("sign and move commands: a few built in, custom with 'many'", () => {
   assert.equal(moveCommand("few", {}, "count", { asking: true, count: 3 }), "3");
   assert.equal(moveCommand("few", {}, "count", { asking: false, count: 3 }), null);
   assert.equal(moveCommand("few", {}, "sign:ok", { asking: true }), "yes");
-  assert.equal(moveCommand("few", {}, "sign:peace", { asking: false }), "take a screenshot");
+  // Owner, 2026-12-26: "disable screenshot system for camera" — the peace sign no longer takes screenshots by itself;
+  // a custom shortcut ("many") still can if you map it.
+  assert.equal(moveCommand("few", {}, "sign:peace", { asking: false }), null);
+  assert.equal(moveCommand("many", { "sign:peace": "take a screenshot" }, "sign:peace", { asking: false }), "take a screenshot");
   assert.equal(moveCommand("few", {}, "draw:x", { asking: false }), "cancel");
   assert.equal(moveCommand("few", {}, "draw:circle", { asking: false }), "say that again");
   assert.equal(moveCommand("few", { "pose:clap": "next song" }, "pose:clap", { asking: false }), null);
