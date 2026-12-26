@@ -58,9 +58,10 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 
 Object.assign(EXTRA, {
   async calibrate(a): Promise<RunResult> {
-    const tool = str(a.tool) === "camera" ? "camera" : "voice";
+    const t = str(a.tool);
+    const tool = t === "camera" || t === "gesture" ? t : "voice";
     openCalibration(tool);
-    return { say: tool === "camera" ? "Opening the camera calibration." : "Let's calibrate your voice. I'll take you through it step by step; stop whenever you like." };
+    return { say: tool === "camera" ? "Opening the camera calibration." : tool === "gesture" ? "Let's teach me a new gesture. Name it, pick what it does, then show it to me five times." : "Let's calibrate your voice. I'll take you through it step by step; stop whenever you like." };
   },
   async profile_switch(a): Promise<RunResult> {
     let pl = parseProfiles((await api.settingsAll().catch(() => ({}) as Record<string, string>))[PROFILES_KEY]);

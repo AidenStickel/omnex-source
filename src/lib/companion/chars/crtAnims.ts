@@ -61,7 +61,9 @@ export { CRT_ANIM_DURATIONS };
 export const CRT_POOLS: Partial<Record<AnimPool, readonly AnimId[]>> = {
   working: ["typing"],
   progress: ["loadbar", "clockface", "save", "download"],
-  rareIdle: ["reading", "coffee", "juggle", "sit", "headphones", "tinker", "radar", "binoculars", "pong", "weather", "laser", "rocket", "sneeze", "robodance", "water", "bubblegum", "meditate", "paint", "pizza", "notes"],
+  rareIdle: ["reading", "coffee", "juggle", "sit", "headphones", "tinker", "radar", "binoculars", "pong", "weather", "laser", "rocket", "sneeze", "robodance", "water", "bubblegum", "meditate", "paint", "pizza", "notes",
+    // The rest of the everyday moves play now too (guide writer, 2026-12-26: the "daily" pool was never read).
+    "squats", "mail", "calendar", "save", "search", "download", "bug", "lightbulb", "sweep", "alarm", "wifi", "trash", "stargaze", "gift"],
   cheer: ["victory", "jump", "clap", "thumbsup", "robodance", "gift"],
   sorry: ["raincloud", "facepalm"],
   unsure: ["shrug"],

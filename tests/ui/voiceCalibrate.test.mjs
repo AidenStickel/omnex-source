@@ -146,6 +146,10 @@ test("spoken: “calibrate my voice” opens the voice tool; “it's Sam” swit
   assert.deepEqual(calibrateStep("calibrate my voice"), { action: "calibrate", args: { tool: "voice" } });
   assert.deepEqual(calibrateStep("calibrate my voice and commands"), { action: "calibrate", args: { tool: "voice" } });
   assert.deepEqual(calibrateStep("calibrate my camera"), { action: "calibrate", args: { tool: "camera" } });
+  // Guide writer, 2026-12-26: "teach a new gesture" matched nothing.
+  assert.deepEqual(calibrateStep("teach a new gesture"), { action: "calibrate", args: { tool: "gesture" } });
+  assert.deepEqual(calibrateStep("teach you a new gesture"), { action: "calibrate", args: { tool: "gesture" } });
+  assert.deepEqual(calibrateStep("new gesture"), { action: "calibrate", args: { tool: "gesture" } });
   assert.equal(calibrateStep("it's sam"), null, "nobody called Sam yet");
   setProfileNames(addProfile(parseProfiles(""), "Sam", 1).list);
   assert.deepEqual(calibrateStep("it's sam"), { action: "profile_switch", args: { id: "sam", name: "Sam", create: "0" } });
