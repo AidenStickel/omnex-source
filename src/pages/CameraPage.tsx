@@ -111,6 +111,9 @@ export function CameraPage() {
           <p className="cam-sub">Your webcam for the companion: it sees you, answers what you show it, scans, records and calls. Everything runs on this PC.</p>
         </div>
         <CalibrateButton tool="camera" />
+        <button className="btn" onClick={() => void import("../lib/calibrate/events").then((m) => m.openCalibration("gesture"))} title="Show a hand shape of your own a few times, name it and pick a command">
+          ✨ Teach a new gesture
+        </button>
         <button className="btn btn-danger" onClick={forceOff} title="Stops the camera and all tracking (presence, gestures, recording, calls) right now. It stays off, even after a restart, until you press “Turn camera on”.">
           ⏻ Force camera off
         </button>

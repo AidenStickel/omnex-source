@@ -19,6 +19,8 @@ export interface LiveLike {
 
 export interface Tick {
   status: "wait" | "watch" | "done";
+  /** The live outline guide's color, when the step has one. */
+  guide?: "idle" | "amber" | "green";
   /** 0..1 of the hold or window. */
   progress: number;
   line: string;
@@ -232,6 +234,8 @@ export class HeadRunner implements Runner {
 export class PoseRunner implements Runner {
   private t0 = -1;
   private fired: string[] = [];
+  private pts: number[][] = [];
+  private lastPt = -Infinity;
   private move: string | null;
   private windowMs: number;
   constructor(move: string | null, windowMs: number) {
@@ -244,10 +248,19 @@ export class PoseRunner implements Runner {
   frame(l: LiveLike, now: number): Tick {
     if (this.t0 < 0) this.t0 = now;
     const p = Math.min(1, (now - this.t0) / this.windowMs);
+    // Body key points (nose, shoulders, elbows, wrists, hips) relative to the shoulders, a few times a second.
+    if (l.body && l.body.length >= 25 && now - this.lastPt > 300 && this.pts.length < 8) {
+      this.lastPt = now;
+      const b = l.body;
+      const cx = (b[11].x + b[12].x) / 2;
+      const cy = (b[11].y + b[12].y) / 2;
+      const sw = Math.hypot(b[11].x - b[12].x, b[11].y - b[12].y) || 1;
+      this.pts.push([0, 11, 12, 13, 14, 15, 16, 23, 24].flatMap((i) => [Math.round(((b[i].x - cx) / sw) * 1000) / 1000, Math.round(((b[i].y - cy) / sw) * 1000) / 1000]));
+    }
     const hit = this.move ? this.fired.includes(this.move) : false;
     if (p < 1 && !hit) return { status: l.body ? "watch" : "wait", progress: p, line: l.body ? "Go ahead…" : "Step back so I can see your shoulders…" };
     const ok = this.move ? hit : !this.fired.some((m) => ["leanIn", "leanBack", "slouch", "standUp"].includes(m));
-    return { status: "done", progress: 1, line: ok ? "Nice!" : "Got it.", ok, sample: { k: "pose", move: this.move, fired: [...new Set(this.fired)] } };
+    return { status: "done", progress: 1, line: ok ? "Nice!" : "Got it.", ok, sample: { k: "pose", move: this.move, fired: [...new Set(this.fired)], pts: this.pts } };
   }
 }
 

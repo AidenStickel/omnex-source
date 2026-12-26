@@ -10,6 +10,7 @@ import { PART_LABEL, PARTS, type Part, type TrackProfile } from "../../lib/camer
 import { Check, errText, Panel, Row, Seg } from "./CamParts";
 import { useTrack } from "./useTrack";
 import { ImprovePanel } from "./ImprovePanel";
+import { SetupsPanel } from "./SetupsPanel";
 
 const learnMod = () => import("../../lib/camera/track/learn");
 const pct = (v: number) => (v < 0 ? "–" : `${Math.round(v * 100)}%`);
@@ -159,6 +160,7 @@ export function TrackingPanel() {
         </div>
         {msg && <p className="cam-muted" role="status">{msg}</p>}
       </Panel>
+      <SetupsPanel />
       <ImprovePanel />
       <Panel title="Tracking health" right={h.checks ? `${h.checks} checks a second` : "idle"}>
         <Row label="Reading confidence" sub="How sure the hand reader is, on average">

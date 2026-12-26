@@ -25,11 +25,9 @@ async function signals(): Promise<ToolSignals> {
     sections: {
       setup: light ? { fingerprint: fp } : {},
       hands: { metric: week("sign:") },
-      draw: {},
-      face: {},
-      head: {},
-      body: {},
-      game: { metric: week("game:") },
+      reach: { fingerprint: fp },
+      counts: { metric: week("count:") },
+      verify: { metric: week("game:") },
     },
   };
 }
@@ -40,6 +38,7 @@ export async function loadCameraTool(): Promise<CalToolUi> {
     Body: CameraStep,
     signals,
     open: async () => {
+      (await import("./session")).clearSession();
       const host = await import("../../../lib/camera/games/host");
       if (host.currentGame()) host.stopGame(true);
     },

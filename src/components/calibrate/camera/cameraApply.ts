@@ -1,8 +1,9 @@
-// Camera calibration: the browser side of each section's apply (lib/camera/calib/apply.ts is the pure part). Learns
+// Camera calibration: the browser side of each chapter's apply (lib/camera/calib/apply.ts is the pure part). Learns
 // through the Part 4 auto-improver as calibration examples (they count as live checks first), runs the Part 4b safe
 // self-improve pass (kept only if better on held-out examples), and reads the head sensitivity and the setup
 // fingerprint. Data follows the camera storage setting and the active person; nothing is synced.
-import { APPLY, type CamDeps } from "../../../lib/camera/calib/apply";
+import { applyMixed, type CamDeps } from "../../../lib/camera/calib/apply";
+import { SECTIONS } from "../../../lib/camera/calib/steps";
 import type { ApplyInput, ApplyResult, CalSection } from "../../../lib/calibrate/types";
 import type { Pt } from "../../../lib/camera/track/dollarQ";
 
@@ -13,7 +14,7 @@ let pending: Promise<{ decisions: import("../../../lib/camera/track/improve").De
 let pendingAt = 0;
 
 async function deps(): Promise<CamDeps> {
-  const [l, brain, pen, air, glyphs, loop, cam, scene] = await Promise.all([
+  const [l, brain, pen, air, glyphs, loop, cam, scene, smart] = await Promise.all([
     learn(),
     import("../../../lib/camera/track/brain"),
     import("../../../lib/camera/track/penGate"),
@@ -22,6 +23,7 @@ async function deps(): Promise<CamDeps> {
     import("../../../lib/camera/loop"),
     import("../../camera/useCamera"),
     import("../../../lib/camera/track/seeing"),
+    import("../../../lib/camera/track/smart"),
   ]);
   const ts = l.trackSettings();
   const gate = new pen.PenGate(ts.pen, l.penParams());
@@ -30,6 +32,7 @@ async function deps(): Promise<CamDeps> {
     learnStroke: (label: string, strokes: Pt[][]) => l.learnStroke(label, strokes, null, "cal"),
     learnFace: (e, yes, v, need) => l.learnFaceValue(e, yes, v, need),
     learnPose: (m, yes) => void l.learnPose(m, yes),
+    learnBody: (m, pts) => smart.addBodyExample(m, pts),
     read: (f) => {
       const r = brain.currentBrain().readFeatures(f);
       return { sign: r.sign, count: r.count };
@@ -62,12 +65,12 @@ async function deps(): Promise<CamDeps> {
 /** The apply hook for each camera section. */
 export function cameraApply(): Record<string, CalSection["apply"]> {
   const out: Record<string, CalSection["apply"]> = {};
-  for (const [id, f] of Object.entries(APPLY)) {
+  for (const { id } of SECTIONS) {
     out[id] = async (input: ApplyInput): Promise<ApplyResult> => {
       const l = await learn();
       l.setGameContext("calibration");
       try {
-        const r = await f(input, await deps());
+        const r = await applyMixed(input, await deps());
         if (id === "hands" && Object.keys(input.fresh).length) l.markCalibrated(false);
         return r;
       } finally {

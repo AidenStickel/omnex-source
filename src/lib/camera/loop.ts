@@ -27,7 +27,7 @@ import { tune } from "../companion/tune";
 import { acquire, FORCE_OFF_EVENT, forcedOff, release } from "./stream";
 import { Steps } from "./loopSteps";
 import { emitCam } from "./camEvents";
-import type { Scores, Expr } from "./face";
+import { need as faceNeed, type Scores, type Expr } from "./face";
 import type { Head } from "./headMoves";
 import type { Sign } from "./signs";
 import type { PoseP } from "./pose";
@@ -325,6 +325,8 @@ async function tick() {
       live.blinks = o.blinks;
       live.winks = o.winks;
       live.away = o.away;
+      // Advanced calibration: natural moments ("Were you smiling just now?"), within the question cap.
+      if (!f.game && o.top) void import("./track/seeing").then((m) => m.faceMoment(o.top, o.scores, (e) => faceNeed(e as Expr, px.faceSens), t, vb));
     } else {
       live.scores = null;
       live.head = null;

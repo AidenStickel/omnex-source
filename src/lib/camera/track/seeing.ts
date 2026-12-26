@@ -13,6 +13,9 @@ import { learnHand, trackSettings } from "./learn";
 import type { RawHand } from "./handTrack";
 import type { P3 } from "./euro";
 import type { Feature } from "../settings";
+import { CustomHold, CustomReader } from "./custom";
+import { customGestures } from "./smart";
+import { signSeeds } from "./seeds";
 
 type Canvas = HTMLCanvasElement | OffscreenCanvas;
 const canvas = (w: number, h: number): Canvas => {
@@ -41,6 +44,12 @@ export async function checkScene(video: HTMLVideoElement, face: { x: number; y: 
   c.drawImage(video, 0, 0, 32, 18);
   const l = lumaOf(c.getImageData(0, 0, 32, 18).data);
   scene = sceneCheck({ ...l, palm, face }, tune("track.model.minHand"));
+  // Advanced calibration: the setup (camera + light) follows the scene, once the light has settled.
+  void (async () => {
+    const [stream, loop, sync] = await Promise.all([import("../stream"), import("../loop"), import("./setupSync")]);
+    const label = stream.currentStream()?.getVideoTracks()[0]?.label ?? "";
+    await sync.noteSetup(scene?.light, loop.loopSettings()?.s.deviceId || label || "default", label.replace(/\s*\(.*\)$/, "").slice(0, 40), Date.now());
+  })().catch(() => {});
   if (scene.minHand !== appliedMin) {
     appliedMin = scene.minHand;
     await (await import("../vision")).setHandDetect(scene.minHand).catch(() => {});
@@ -78,6 +87,36 @@ export async function recheck(raw: RawHand[], video: HTMLVideoElement, aspect: n
     }
   }
   return out;
+}
+
+// ---------- custom gestures ("Teach a new gesture") ----------
+let custom: { reader: CustomReader; n: number } | null = null;
+const customHold = new CustomHold();
+/** A custom hand shape held for a moment fires a sign event ("sign:custom:<id>"), which the sign commands map. */
+function customFrame(f: number[], now: number) {
+  const list = customGestures();
+  if (!list.length) return;
+  if (!custom || custom.n !== list.length) custom = { reader: new CustomReader(list, signSeeds()), n: list.length };
+  const id = customHold.update(custom.reader.read(f), now);
+  if (id) void import("../camEvents").then((c) => c.emitCam({ kind: "sign", id: `custom:${id}`, at: now }));
+}
+export const resetCustomReader = () => void (custom = null);
+
+// ---------- natural moments ("Were you smiling just now?") ----------
+let lastFaceAsk = 0;
+/** An expression that came on near its bar may be asked about (shares the question cap with the hands). */
+export function faceMoment(top: string | null, scores: Record<string, number> | null, need: (e: string) => number, now: number, talking: boolean) {
+  const ts = trackSettings();
+  if (!ts.learn || !ts.fromFace || !top || !scores || talking) return;
+  const v = scores[top];
+  if (typeof v !== "number" || Math.abs(v - need(top)) > 0.08 || now - lastFaceAsk < tune("track.ask.gapS") * 3000) return;
+  const g = gate(askSt, { label: top, conf: 0.5, margin: 0 }, {}, askSettings(), now);
+  if (g !== "ask") return;
+  lastFaceAsk = now;
+  askSt = asked(askSt, { kind: "face", label: top, f: [], at: now });
+  askFlag.pending = askSt.pending;
+  const q = askSt.pending?.question ?? "";
+  void import("../botKit").then((b) => b.botLine(q, chatterAloud() ? "voice" : "bubble"));
 }
 
 // ---------- agreement and questions ----------
@@ -118,6 +157,7 @@ export function afterRead(c: ReadCtx) {
   const speed = lastWrist && c.now > lastWrist.t ? Math.hypot(w.x - lastWrist.x, w.y - lastWrist.y) / ((c.now - lastWrist.t) / 1000) : 0;
   lastWrist = { x: w.x, y: w.y, t: c.now };
   const rd = c.rd;
+  customFrame(rd.f, c.now);
   const label = agreement(
     { knn: rd.alt?.knn ?? rd.sign, mlp: rd.alt?.net ?? null, model: c.hand.gesture ? (MODEL_SIGN[c.hand.gesture.name] ?? null) : null, held: c.sign, heldMs: c.signSince >= 0 ? c.now - c.signSince : 0, still: speed < 0.25, wristOk: wristOk(c.body, c.hand) },
     tune("track.agree.need"),
@@ -150,6 +190,10 @@ export function answerAsk(text: string): string {
   if (!a) return "";
   askSt = { ...askSt, pending: null };
   askFlag.pending = null;
+  if (p.kind === "face") {
+    void import("./learn").then((m) => m.learnFace(p.label, !!a.label));
+    return a.label ? "Thanks, got it!" : "Got it, my mistake.";
+  }
   if (!a.label) return "Okay, I'll forget that one.";
   if (p.kind === "count") learnHand(null, Number(a.label), p.f, "ask");
   else learnHand(a.label, COUNT_OF[a.label] ?? null, p.f, "ask");

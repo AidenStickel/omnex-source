@@ -18,7 +18,8 @@ export interface AskSettings {
 export const DEFAULT_ASK: AskSettings = { perSession: 3, gapS: 90, conf: 0.6, margin: 0.2 };
 
 export interface Pending {
-  kind: "sign" | "count";
+  /** "face": a natural moment ("Were you smiling just now?"), answered yes or no. */
+  kind: "sign" | "count" | "face";
   label: string;
   f: number[];
   at: number;
@@ -66,7 +67,9 @@ export function gate(st: AskState, r: Reading, w: When, s: AskSettings, now: num
 const SIGN_SAY: Record<string, string> = { fist: "a fist", palm: "an open hand", peace: "a peace sign", three: "three fingers", rockOn: "rock on", point: "pointing", ok: "an OK sign", pinch: "a pinch", thumbsUp: "a thumbs up", thumbsDown: "a thumbs down" };
 export const signSay = (l: string) => SIGN_SAY[l] ?? l;
 
-export const questionFor = (kind: Pending["kind"], label: string) => (kind === "count" ? `Was that a ${label}?` : `Was that ${signSay(label)}?`);
+const FACE_SAY: Record<string, string> = { smile: "smiling", laugh: "laughing", surprise: "surprised", sad: "sad", angry: "angry", tired: "tired", browRaise: "raising your eyebrows" };
+export const questionFor = (kind: Pending["kind"], label: string) =>
+  kind === "count" ? `Was that a ${label}?` : kind === "face" ? `Were you ${FACE_SAY[label] ?? label} just now?` : `Was that ${signSay(label)}?`;
 
 /** A question goes out now (counts toward the cap). */
 export function asked(st: AskState, p: Omit<Pending, "question">): AskState {
@@ -93,6 +96,7 @@ export function answerOf(text: string, p: Pending): { label: string | null } | n
   const t = text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   if (/^(yes|yeah|yep|yup|right|correct|it was|that s right|sure)\b/.test(t) && !/\bno\b|\bnot\b/.test(t)) return { label: p.label };
   if (!/^(no|nope|nah|wrong)\b/.test(t)) return null;
+  if (p.kind === "face") return { label: null };
   const rest = t.replace(/^(no|nope|nah|wrong)\b/, "").replace(/\b(it was|that was|it s|its|a|an|i showed|i did)\b/g, " ").trim();
   if (p.kind === "count") {
     const m = rest.match(/\b(10|[0-9]|zero|none|one|two|three|four|five|six|seven|eight|nine|ten)\b/);

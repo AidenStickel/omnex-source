@@ -38,7 +38,11 @@ export interface TrackSettings {
   /** A local AI labels hard cases (cloud only where that feature allows it). */
   aiHelp: boolean;
   keep: Keep;
+  /** Advanced calibration: points only (default) or points plus cropped hand and face pictures kept on this PC. */
+  calFrames: CalFrames;
 }
+
+export type CalFrames = "points" | "crops";
 
 export const DEFAULT_TRACK_SETTINGS: TrackSettings = {
   rate: 0,
@@ -58,6 +62,7 @@ export const DEFAULT_TRACK_SETTINGS: TrackSettings = {
   retune: "both",
   aiHelp: true,
   keep: "points",
+  calFrames: "points",
 };
 
 const num = (v: string | undefined, d: number, lo: number, hi: number) => {
@@ -91,11 +96,13 @@ export function decodeTrack(raw: Record<string, string | undefined>): TrackSetti
     retune: pick(r("retune"), ["off", "game", "nightly", "both"] as const, d.retune),
     aiHelp: bool(r("aiHelp"), d.aiHelp),
     keep: pick(r("keep"), ["points", "frames7"] as const, d.keep),
+    calFrames: pick(r("calFrames"), ["points", "crops"] as const, d.calFrames),
   };
 }
 
 export const RETUNE_LABEL: Record<Retune, string> = { off: "Off", game: "After each game", nightly: "Nightly when idle", both: "Both" };
 export const KEEP_LABEL: Record<Keep, string> = { points: "Hand points only", frames7: "Points + frames for 7 days" };
+export const CALFRAMES_LABEL: Record<CalFrames, string> = { points: "Points only", crops: "Points + hand and face pictures" };
 
 /** The hand-check rate for hand games and drawing. Auto follows how long a check takes here (up to 30 a second);
  *  while you talk and voice comes first, at most 10. */

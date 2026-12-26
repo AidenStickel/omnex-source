@@ -9,8 +9,8 @@ import { cleanPerson, personKey } from "../../src/lib/camera/track/person.ts";
 
 const plan = (max, only) => STEPS.filter((s) => (s.level ?? 2) <= max && (!only || only.includes(s.section))).map((s) => s.id);
 
-test("camera calibration plans: seven sections, stable ids, Quick about 5 minutes, any section alone", () => {
-  assert.deepEqual(SECTIONS.map((s) => s.id), ["setup", "hands", "draw", "face", "head", "body", "game"]);
+test("camera calibration plans: twelve chapters, stable ids, Quick about 5 minutes, any chapter alone", () => {
+  assert.deepEqual(SECTIONS.map((s) => s.id), ["setup", "hands", "reach", "angles", "counts", "drills", "draw", "letters", "lower", "face", "body", "verify"]);
   const ids = STEPS.map((s) => s.id);
   assert.equal(new Set(ids).size, ids.length, "unique step ids");
   for (const s of STEPS) {
@@ -27,8 +27,13 @@ test("camera calibration plans: seven sections, stable ids, Quick about 5 minute
   const secs = (list) => list.reduce((a, id) => a + (STEPS.find((s) => s.id === id).seconds ?? 10) + 6, 0);
   console.log(`camera calibration: Quick ${quick.length} steps ≈ ${Math.round(secs(quick) / 60)} min, Normal ${normal.length} ≈ ${Math.round(secs(normal) / 60)} min, Thorough ${thorough.length} ≈ ${Math.round(secs(thorough) / 60)} min`);
   assert.ok(secs(quick) <= 7 * 60, "Quick stays around 5 minutes");
+  // Every letter and digit is in Thorough; chapters stay about 3–6 minutes there (adaptive holds add a little).
+  for (const ch of "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") assert.ok(STEPS.some((s) => s.kind === "draw" && s.data.l === ch), ch);
   for (const sec of SECTIONS) {
-    assert.ok(plan(1, [sec.id]).length >= 1 || sec.id === "body", `${sec.id} has a Quick step (body starts at Normal)`);
+    const m = secs(plan(3, [sec.id])) / 60;
+    assert.ok(m >= 1 && m <= 10, `${sec.id}: ${m.toFixed(1)} min`);
+  }
+  for (const sec of SECTIONS) {
     assert.ok(plan(3, [sec.id]).length >= 1);
     assert.ok(NEEDS[sec.id], `${sec.id} says what the loop must run`);
   }
@@ -56,6 +61,7 @@ function fakeDeps(o = {}) {
         if (!yes && v >= need) off[e] = Math.max(off[e] ?? 0, Math.round((v - need + 0.05) * 100) / 100);
       },
       learnPose: (m, yes) => log.pose.push([m, yes]),
+      learnBody: (m, p) => log.pose.push([`body:${m}`, p.length]),
       read: o.read ?? ((f) => ({ sign: f[0] > 0.5 ? "palm" : "fist", count: f[0] > 0.5 ? 5 : 0 })),
       penDown: (f) => f[0] > 0.5,
       recognize: (st, l) => (st.length > 1 ? l : "circle"),

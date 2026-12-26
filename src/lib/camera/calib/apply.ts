@@ -14,6 +14,8 @@ export interface CamDeps {
   learnStroke(label: string, strokes: Pt[][]): void;
   learnFace(expr: string, yes: boolean, v: number, need: number): void;
   learnPose(move: string, yes: boolean): void;
+  /** Body key points for a game move (punch, dodge, freeze) the games can match later. */
+  learnBody(move: string, pts: number[][]): void;
   /** The reader's answer now. */
   read(f: number[]): { sign: string; count: number };
   /** Pen down by the rule or the pen network now. */
@@ -46,7 +48,10 @@ export async function applyHands(input: ApplyInput, deps: CamDeps): Promise<Appl
   let sRight = 0, cRight = 0, cN = 0, gHit = 0, gN = 0;
   const learned: number[][] = [];
   const signed: { f: number[]; sign: string }[] = [];
-  for (const v of vals(input.fresh)) {
+  const flagged: string[] = [];
+  const list = vals(input.fresh).flatMap((v) => (v.k === "drill" && Array.isArray(v.items) ? (v.items as V[]) : [v]));
+  for (const v of list) {
+    if (v.k === "hand" && v.flagged === true) flagged.push(typeof v.sign === "string" ? v.sign : `${v.count} fingers`);
     if (v.k === "hand") {
       const sign = typeof v.sign === "string" ? v.sign : null;
       const count = typeof v.count === "number" ? v.count : null;
@@ -83,6 +88,8 @@ export async function applyHands(input: ApplyInput, deps: CamDeps): Promise<Appl
   if (sN) out.push(line("hands", "Hand signs", pct(sRight, sN), dec(r, "signs"), pct(signed.filter((x) => deps.read(x.f).sign === x.sign).length, sN)));
   if (cN) out.push(line("hands", "Finger counts", pct(cRight, cN), dec(r, "counts"), null));
   if (gN) out.push({ section: "hands", label: "Waves and swipes seen", before: null, after: pct(gHit, gN), unit: "%", kept: true, note: gHit < gN ? "missed ones: try Gestures sensitivity higher on the Camera page" : undefined });
+  if (flagged.length) out.push({ section: input.section, label: "Needs more work", before: null, after: null, unit: "", kept: true, note: [...new Set(flagged)].join(", ") });
+  for (const i of out) i.section = input.section;
   const metric = out.length ? (out.find((i) => i.label === "Hand signs")?.after ?? out[0].after) : null;
   return { improvements: out, metric };
 }
@@ -95,28 +102,38 @@ export async function applyDraw(input: ApplyInput, deps: CamDeps): Promise<Apply
       const sign = v.mode === "pinch" ? "pinch" : "point";
       for (const f of arrs(v.down)) (pen.push({ f, down: true }), deps.learnHand(sign, null, f));
       for (const f of arrs(v.up)) (pen.push({ f, down: false }), deps.learnHand("fist", 0, f));
-    } else if (v.k === "draw" && typeof v.l === "string") {
-      const strokes = arrs(v.s).map((s) => {
-        const pts: Pt[] = [];
-        for (let i = 0; i + 1 < s.length; i += 2) pts.push({ x: s[i], y: s[i + 1] });
-        return pts;
-      }).filter((s) => s.length >= 2);
-      if (!strokes.length) continue;
-      n++;
-      const top = deps.recognize(strokes, v.l);
-      if (top && deps.sameGlyph(top, v.l)) right++;
-      deps.learnStroke(v.l, strokes);
+    } else if ((v.k === "draw" || v.k === "drawDrill") && (typeof v.l === "string" || Array.isArray(v.items))) {
+      const items = v.k === "drawDrill" ? ((v.items as V[]) ?? []) : [v];
+      for (const it of items) {
+        if (typeof it.l !== "string") continue;
+        // Every attempt is learned (a retry is a second example in your style); the first one is the "before".
+        const attempts: Json[] = Array.isArray(it.all) && it.all.length ? (it.all as Json[]) : [it.s ?? []];
+        attempts.forEach((a, ai) => {
+          const strokes = arrs(a).map((st) => {
+            const pts: Pt[] = [];
+            for (let i = 0; i + 1 < st.length; i += 2) pts.push({ x: st[i], y: st[i + 1] });
+            return pts;
+          }).filter((st) => st.length >= 2);
+          if (!strokes.length) return;
+          if (ai === 0) {
+            n++;
+            const top = deps.recognize(strokes, it.l as string);
+            if (top && deps.sameGlyph(top, it.l as string)) right++;
+          }
+          deps.learnStroke(it.l as string, strokes);
+        });
+      }
     }
   }
   for (const p of pen) if (deps.penDown(p.f) === p.down) penOk++;
   penN = pen.length;
   const r = n || penN ? await deps.improve() : null;
   const out: Improvement[] = [];
-  if (n) out.push(line("draw", "Drawings", pct(right, n), dec(r, "strokes"), null));
+  if (n) out.push(line(input.section, "Drawings", pct(right, n), dec(r, "strokes"), null));
   if (penN) {
     let after = 0;
     for (const p of pen) if (deps.penDown(p.f) === p.down) after++;
-    out.push({ section: "draw", label: "Pen up / down", before: pct(penOk, penN), after: pct(after, penN), unit: "%", kept: true });
+    out.push({ section: input.section, label: "Pen up / down", before: pct(penOk, penN), after: pct(after, penN), unit: "%", kept: true });
   }
   return { improvements: out, metric: out[0]?.after ?? null };
 }
@@ -130,6 +147,7 @@ export async function applyFace(input: ApplyInput, deps: CamDeps): Promise<Apply
   for (const v of vals(input.fresh)) {
     if (v.k !== "face" || typeof v.expr !== "string") continue;
     const need = num(v.need, 0.5);
+    // A slight version still counts as that expression (it lowers the bar to your everyday face).
     if (v.expr !== "neutral") checks.push({ expr: v.expr, v: num(v.v), need, yes: true });
     // Every other expression that came on while you showed this one (or a neutral face) is a "no".
     const others = (v.scores && typeof v.scores === "object" && !Array.isArray(v.scores) ? v.scores : {}) as Record<string, Json>;
@@ -143,7 +161,10 @@ export async function applyFace(input: ApplyInput, deps: CamDeps): Promise<Apply
   const after = checks.filter((c) => on(c.v, deps.faceOffset(c.expr), c.need) === c.yes).length;
   const b = pct(before, checks.length);
   const a = pct(after, checks.length);
-  return { improvements: [{ section: "face", label: "Expressions read right", before: b, after: a, unit: "%", kept: true }], metric: a };
+  const weak = vals(input.fresh).filter((v) => v.k === "face" && v.flagged === true).map((v) => String(v.expr));
+  const out: Improvement[] = [{ section: input.section, label: "Expressions read right", before: b, after: a, unit: "%", kept: true }];
+  if (weak.length) out.push({ section: input.section, label: "Needs more work", before: null, after: null, unit: "", kept: true, note: [...new Set(weak)].join(", ") });
+  return { improvements: out, metric: a };
 }
 
 /** Replays a head sample (flat yaw, pitch, ms…) at a sensitivity: did the asked move come, and anything else? */
@@ -190,10 +211,11 @@ export async function applyHead(input: ApplyInput, deps: CamDeps): Promise<Apply
   const kept = best.sens !== cur;
   if (kept) await deps.setHeadSens(best.sens);
   const hitsAfter = samples.filter((x) => replayHead(x.seq, x.move, best.sens).hit).length;
-  return { improvements: [{ section: "head", label: "Head moves caught", before: pct(hitsBefore, samples.length), after: pct(hitsAfter, samples.length), unit: "%", kept: true, note: kept ? `face and head sensitivity set to ${Math.round(best.sens * 100)}%` : undefined }], metric: pct(hitsAfter, samples.length) };
+  return { improvements: [{ section: input.section, label: "Head moves caught", before: pct(hitsBefore, samples.length), after: pct(hitsAfter, samples.length), unit: "%", kept: true, note: kept ? `face and head sensitivity set to ${Math.round(best.sens * 100)}%` : undefined }], metric: pct(hitsAfter, samples.length) };
 }
 
 const LEAN = new Set(["leanIn", "leanBack", "slouch", "standUp"]);
+const GAME_ONLY = new Set(["punch", "dodge", "freeze"]);
 
 export async function applyBody(input: ApplyInput, deps: CamDeps): Promise<ApplyResult> {
   let hit = 0, n = 0, fixes = 0;
@@ -202,6 +224,13 @@ export async function applyBody(input: ApplyInput, deps: CamDeps): Promise<Apply
     const move = typeof v.move === "string" ? v.move : null;
     const fired = (Array.isArray(v.fired) ? v.fired : []).filter((x): x is string => typeof x === "string" && x !== "back" && x !== "away");
     n++;
+    const pts = arrs(v.pts);
+    if (move && pts.length) deps.learnBody(move, pts);
+    // Moves no detector reads yet (punch, dodge, freeze) are kept as examples for the games, not scored.
+    if (move && GAME_ONLY.has(move)) {
+      n--;
+      continue;
+    }
     if (move ? fired.includes(move) : !fired.some((m) => LEAN.has(m))) hit++;
     // A move that came while you did something else: a "no" (it gets stricter about it).
     for (const m of new Set(fired)) {
@@ -212,7 +241,7 @@ export async function applyBody(input: ApplyInput, deps: CamDeps): Promise<Apply
   }
   if (!n) return { improvements: [] };
   if (fixes) await deps.improve();
-  return { improvements: [{ section: "body", label: "Body moves seen", before: null, after: pct(hit, n), unit: "%", kept: true, note: fixes ? `${fixes} false alarm${fixes > 1 ? "s" : ""} corrected` : undefined }], metric: pct(hit, n) };
+  return { improvements: [{ section: input.section, label: "Body moves seen", before: null, after: pct(hit, n), unit: "%", kept: true, note: fixes ? `${fixes} false alarm${fixes > 1 ? "s" : ""} corrected` : undefined }], metric: pct(hit, n) };
 }
 
 export async function applySetup(input: ApplyInput, deps: CamDeps): Promise<ApplyResult> {
@@ -220,7 +249,7 @@ export async function applySetup(input: ApplyInput, deps: CamDeps): Promise<Appl
   if (!list.length) return { improvements: [] };
   const first = num(list[0].score);
   const last = num(list[list.length - 1].score);
-  return { improvements: [{ section: "setup", label: "Setup score", before: list.length > 1 ? first : null, after: last, unit: "", kept: true, note: typeof list[list.length - 1].tip === "string" && list[list.length - 1].tip ? String(list[list.length - 1].tip) : undefined }], metric: last, fingerprint: deps.fingerprint() };
+  return { improvements: [{ section: input.section, label: "Setup score", before: list.length > 1 ? first : null, after: last, unit: "", kept: true, note: typeof list[list.length - 1].tip === "string" && list[list.length - 1].tip ? String(list[list.length - 1].tip) : undefined }], metric: last, fingerprint: deps.fingerprint() };
 }
 
 export async function applyGame(input: ApplyInput, deps: CamDeps): Promise<ApplyResult> {
@@ -237,7 +266,46 @@ export async function applyGame(input: ApplyInput, deps: CamDeps): Promise<Apply
     }
   }
   if (!n) return { improvements: [] };
-  return { improvements: [{ section: "game", label: "Game check read right", before: null, after: pct(right, n), unit: "%", kept: true }], metric: pct(right, n) };
+  return { improvements: [{ section: input.section, label: "Game check read right", before: null, after: pct(right, n), unit: "%", kept: true }], metric: pct(right, n) };
 }
 
-export const APPLY = { setup: applySetup, hands: applyHands, draw: applyDraw, face: applyFace, head: applyHead, body: applyBody, game: applyGame };
+/** The blind test: true accuracy on things it never trained on, and what needs work. Nothing here is learned. */
+export async function applyVerify(input: ApplyInput): Promise<ApplyResult> {
+  const items = vals(input.fresh).flatMap((v) => (v.k === "verify" && Array.isArray(v.items) ? (v.items as V[]) : []));
+  if (!items.length) return { improvements: [] };
+  const right = items.filter((i) => i.ok === true).length;
+  const miss = items.filter((i) => i.ok !== true).map((i) => `${i.want}${i.got && i.got !== "nothing" ? ` (read as ${i.got})` : ""}`);
+  const out: Improvement[] = [{ section: input.section, label: "Blind test", before: null, after: pct(right, items.length), unit: "%", kept: true, note: `${right} of ${items.length} right` }];
+  if (miss.length) out.push({ section: input.section, label: "Needs more work", before: null, after: null, unit: "", kept: true, note: [...new Set(miss)].join(", ") });
+  return { improvements: out, metric: pct(right, items.length) };
+}
+
+const KIND_OF: Record<string, string> = { scene: "setup", hand: "hands", count2: "hands", gesture: "hands", drill: "hands", pen: "draw", draw: "draw", drawDrill: "draw", face: "face", head: "head", pose: "body", game: "game", verify: "verify" };
+
+/** A chapter can mix kinds (the setup chapter has the light, your posture and your relaxed face): each applier gets
+ *  only its own samples, one after another, and the results are joined. */
+export async function applyMixed(input: ApplyInput, deps: CamDeps): Promise<ApplyResult> {
+  const pick = (part: string, from: Record<string, Sample[]>) => {
+    const out: Record<string, Sample[]> = {};
+    for (const [id, list] of Object.entries(from)) {
+      const mine = list.filter((x) => KIND_OF[String((x.value as V | null)?.k)] === part);
+      if (mine.length) out[id] = mine;
+    }
+    return out;
+  };
+  const parts: [string, (i: ApplyInput, d: CamDeps) => Promise<ApplyResult>][] = [["setup", applySetup], ["hands", applyHands], ["draw", applyDraw], ["face", applyFace], ["head", applyHead], ["body", applyBody], ["game", applyGame], ["verify", (i) => applyVerify(i)]];
+  const improvements: Improvement[] = [];
+  let metric: number | null | undefined;
+  let fingerprint: string | undefined;
+  for (const [part, f] of parts) {
+    const fresh = pick(part, input.fresh);
+    if (!Object.keys(fresh).length) continue;
+    const r = await f({ ...input, fresh, all: pick(part, input.all) }, deps);
+    improvements.push(...r.improvements.map((i) => ({ ...i, section: input.section })));
+    if (metric === undefined || metric === null) metric = r.metric;
+    fingerprint ??= r.fingerprint;
+  }
+  return { improvements, metric: metric ?? null, fingerprint };
+}
+
+export const APPLY = { setup: applySetup, hands: applyHands, draw: applyDraw, face: applyFace, head: applyHead, body: applyBody, game: applyGame, verify: applyVerify };

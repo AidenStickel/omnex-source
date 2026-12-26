@@ -14,12 +14,13 @@ import { DEFAULT_EURO } from "./euro";
 import { DEFAULT_TRACK, type TrackParams } from "./handTrack";
 import { cloudFromFlat, makeCloud, flatOf, type Pt } from "./dollarQ";
 import { modesOf, setRecognizer, setUserClouds } from "../games/airDraw";
-import { addFace, addHand, addPose, addStroke, decodeProfile, encodeProfile, PROFILE_KEY, resetPart, type Part, type Src, type TrackProfile } from "./profile";
+import { addFace, addHand, addPose, addStroke, capList, decodeProfile, encodeProfile, LIMITS, PROFILE_KEY, resetPart, type Part, type Src, type TrackProfile } from "./profile";
 import { DEFAULT_TRACK_SETTINGS, nightlyDue, retuneAllowed, type TrackSettings } from "./trackSettings";
 import type { RetuneReport } from "./retune";
 import type { Decision, Version } from "./improve";
 import type { RunResult } from "./improveRun";
-import { addVersion, exportSmart, importSmart, liveSmart, noteLearnedNow, noteLiveCheck, personKey, resetSmart, setSmartPerson, smartInto } from "./smart";
+import { addVersion, exportSmart, importSmart, liveSmart, noteLearnedNow, noteLiveCheck, personKey, resetSmart, setSmartPerson, setSmartSetup, smartInto } from "./smart";
+import { mergeLists } from "./setups";
 
 let ts: TrackSettings = DEFAULT_TRACK_SETTINGS;
 let prof: TrackProfile | null = null;
@@ -68,6 +69,42 @@ export function setPerson(id: string) {
   prof = null;
   profile();
   changed();
+}
+
+/** Advanced calibration: switches the setup (camera + light). A new setup starts as a copy of the one in use. */
+export function setSetup(id: string, copy: boolean) {
+  const cur = profile();
+  const sm = exportSmart();
+  setSmartSetup(id);
+  prof = null;
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(personKey(PROFILE_KEY));
+  } catch {
+    stored = null;
+  }
+  if (!stored && copy) {
+    save(cur);
+    importSmart(sm);
+  } else profile();
+  applyProfile();
+  changed();
+}
+
+/** Adds another setup's examples to the one in use (the dashboard's Merge). */
+export function mergeFrom(text: string | null) {
+  const o = decodeProfile(text);
+  const p = profile();
+  save({
+    ...p,
+    signs: capList(mergeLists(p.signs, o.signs), LIMITS.perLabel, LIMITS.signs),
+    counts: capList(mergeLists(p.counts, o.counts), LIMITS.perLabel, LIMITS.counts),
+    strokes: capList(mergeLists(p.strokes, o.strokes), LIMITS.strokesPerLabel, LIMITS.strokes),
+    face: capList(mergeLists(p.face, o.face), 50, LIMITS.face),
+    pose: capList(mergeLists(p.pose, o.pose), 30, LIMITS.pose),
+    newSince: p.newSince + 1,
+  });
+  applyProfile();
 }
 
 /** Learned values are used once the auto-improver has retuned, unless Tune everything says not to. */

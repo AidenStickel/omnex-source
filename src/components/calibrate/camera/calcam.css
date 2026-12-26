@@ -14,3 +14,11 @@
 .calcam-meter i.meh { background: var(--warning, #f5a623); }
 .calcam-line { text-align: center; margin: 0; min-height: 1.4em; font-weight: 600; }
 .calcam-line.nice { color: var(--success, #3ecf8e); font-size: 1.15em; }
+.calcam-guide { fill: none; stroke-width: 3; vector-effect: non-scaling-stroke; stroke-dasharray: 6 4; }
+.calcam-guide.idle { stroke: rgba(255, 255, 255, 0.7); }
+.calcam-guide.amber { stroke: var(--warning, #f5a623); }
+.calcam-guide.green { stroke: var(--success, #3ecf8e); stroke-dasharray: none; stroke-width: 4; }
+.calcam-path { fill: none; stroke: rgba(255, 255, 255, 0.75); stroke-width: 10; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.calcam-start { fill: var(--success, #3ecf8e); }
+.calcam-form { gap: 12px; max-width: 420px; margin: 0 auto; }
+.calcam-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
