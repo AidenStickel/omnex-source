@@ -113,6 +113,8 @@ export const HUBS: Hub[] = [
     icon: "⤓",
     tabs: [
       { id: "installs", label: "Apps", icon: "⤓" },
+      // New PC setup: one scan, the recommended order, one-click installs.
+      { id: "pcsetup", label: "New PC setup", icon: "✓" },
       { id: "aimodels", label: "AI models", icon: "⬢" },
       { id: "skills", label: "AI skills", icon: "✦" },
       { id: "library", label: "Library", icon: "📚" },

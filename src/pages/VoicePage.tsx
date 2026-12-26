@@ -199,7 +199,7 @@ export function VoicePage(props: { controller?: PageController }) {
           <div className="vp-box-wrap">
             <CommandBox value={q} onChange={setQ} onRun={run} inputRef={boxRef} />
             <BoxResults sections={sections} rows={matches} onSection={(s) => { setQ(""); open(s); }} onPick={(say) => { setQ(say); boxRef.current?.focus(); }} />
-            <ServiceChips chips={serviceChips(data.services)} />
+            <ServiceChips chips={serviceChips(data.services)} onSetup={() => window.dispatchEvent(new CustomEvent("omnex:navigate", { detail: "pcsetup" }))} />
           </div>
           <div className="ins-tiles vp-tiles">
             {VP_TILES.map((t) => (

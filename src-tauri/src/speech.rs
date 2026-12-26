@@ -105,7 +105,7 @@ pub(crate) async fn transcribe_local(db: &Db, wav: Vec<u8>, timeout_secs: u64) -
         .timeout(Duration::from_secs(timeout_secs))
         .send()
         .await
-        .map_err(|_| AppError::Invalid(format!("No local speech server answered at {url}. Start whisper.cpp's server (see Settings → General → Push-to-talk).")))?;
+        .map_err(|_| AppError::Invalid(format!("Speech to text isn't running on this PC (nothing answered at {url}). Open Installs → New PC setup to install whisper.cpp and its base.en model, then press Start speech server.")))?;
     if !r.status().is_success() {
         return Err(AppError::Invalid(format!("The local speech server answered {}.", r.status())));
     }

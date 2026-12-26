@@ -126,7 +126,7 @@ test("guides and the voice lab never offer a one-click download", () => {
 });
 
 test("bundles list real items and install in order", () => {
-  assert.deepEqual(BUNDLES.map((b) => b.id), ["local-voice", "local-ai", "game-dev"]);
+  assert.deepEqual(BUNDLES.map((b) => b.id), ["local-voice", "local-ai", "pc-essentials", "game-dev"]);
   for (const b of BUNDLES) {
     assert.ok(b.name && b.about && b.items.length >= 2, b.id);
     assert.equal(bundleItems(b).length, b.items.length, `${b.id} lists only catalog items`);
@@ -135,7 +135,7 @@ test("bundles list real items and install in order", () => {
   for (const id of ["whisper-cpp", "whisper-base-en", "llama-cpp", "orpheus-ft", "orpheus-pretrained", "snac-24khz", "voice-runtime", "voice-kokoro", "ffmpeg"]) assert.ok(voice.includes(id), id);
   assert.ok(voice.indexOf("llama-cpp") < voice.indexOf("orpheus-ft"), "the tool before its model");
   assert.ok(BUNDLES[1].items.includes("lmstudio") && BUNDLES[1].items.includes("llama-cpp"));
-  assert.ok(["godot", "git", "vscode"].every((id) => BUNDLES[2].items.includes(id)));
+  assert.ok(["godot", "git", "vscode"].every((id) => BUNDLES[3].items.includes(id)));
 });
 
 test("voice lab lines read plainly", () => {

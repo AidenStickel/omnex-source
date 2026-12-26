@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { useProviders } from "../lib/providers";
+import { pickerHint } from "../lib/setupHints";
 
 /** 5.9: smart model picker. Speed, price and usage left next to each model (refreshed every minute). */
 export interface ModelHint { key: string; tokensPerSec: number | null; avgLatencyMs: number | null; inputPerM: number | null; outputPerM: number | null; usageLeft: number | null; subscription: boolean; local: boolean; best: boolean }
@@ -92,7 +93,7 @@ export function ModelPicker(props: { value: string; onChange: (v: string) => voi
           return (
             <optgroup key={p.id} label={`${tag} ${p.label}`}>
               <option disabled value="">
-                {p.blockedByOffline ? "Blocked: offline mode is on" : p.detail}
+                {p.blockedByOffline ? "Blocked: offline mode is on" : pickerHint(p)}
               </option>
             </optgroup>
           );

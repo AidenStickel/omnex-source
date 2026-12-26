@@ -60,7 +60,8 @@ export function BoxResults(props: { sections: SheetId[]; rows: CommandRow[]; onS
   );
 }
 
-export function ServiceChips(props: { chips: Chip[] }) {
+export function ServiceChips(props: { chips: Chip[]; onSetup?: () => void }) {
+  const down = props.chips.filter((c) => c.state === "down");
   return (
     <div className="vp-chips">
       {props.chips.map((c) => (
@@ -69,6 +70,10 @@ export function ServiceChips(props: { chips: Chip[] }) {
           <b>{c.name}</b> <span className="mono">{c.where}</span>
         </span>
       ))}
+      {/* New PC setup: a service that isn't running gets a way to install or start it. */}
+      {down.length > 0 && props.onSetup && (
+        <button className="link-btn small" onClick={props.onSetup} title={`${down.map((c) => c.name).join(", ")} not running`}>Set up what's missing →</button>
+      )}
     </div>
   );
 }

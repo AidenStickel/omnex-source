@@ -8,6 +8,7 @@ import { addCatalog, CATALOG, type CatalogEntry } from "./catalog.ts";
 import { gameVoice } from "../camera/gameFlags.ts";
 import { correctionOf } from "../camera/track/corrections.ts";
 import { answerOf, askFlag } from "../camera/track/active.ts";
+import { GAME_ANSWER, GAME_PHRASES } from "./gameCommands.ts";
 
 type Slots = Record<string, string>;
 const N = "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] ";
@@ -56,7 +57,7 @@ export const CAMERA_GAMES: CatalogEntry[] = [
   E("improve tracking now", "improve the tracking", [N + "improve [the|my] [camera|hand] tracking [now]", N + "make [the|my] tracking (smarter|better)"], () => st("learn", "improve")),
   E("game scores", "show my game scores", ["(show|open) [my] [camera] (game scores|scoreboard|trophies)", "my (game scores|trophies)", "camera games"], () => st("game", "scores")),
   // While a game waits for a spoken answer (charades: "is it happy?", "yes"), anything said goes to the game.
-  E("answer a camera game", "is it happy", [N + "(is it|are you|you look|youre|you are|its|thats|you were) {guess}", "{guess}"], (sl) => (gameVoice.guessing && sl.guess ? st("game", `say:${sl.guess}`) : null)),
+  E("answer a camera game", "is it happy", [N + "(is it|are you|you look|youre|you are|its|thats|you were) {guess}", "{guess}"], (sl) => (gameVoice.guessing && !gameVoice.full && sl.guess ? st("game", `say:${sl.guess}`) : null)),
 ];
 
 export const CAMERA_CATALOG: CatalogEntry[] = [
@@ -90,6 +91,13 @@ export function installCameraVoice() {
   const first = CAMERA_GAMES[0];
   const at = CATALOG.indexOf(first);
   if (at > 0) CATALOG.unshift(...CATALOG.splice(at, 1));
+  // Part 5's games (trivia, hangman, tic-tac-toe…) go just before "correct the camera": after the camera games' own
+  // phrases, and their word-for-word answers ahead of the camera's catch-all phrases.
+  const mine = [...GAME_PHRASES, GAME_ANSWER];
+  addCatalog(mine);
+  for (const e of mine) CATALOG.splice(CATALOG.indexOf(e), 1);
+  const corr = CATALOG.findIndex((e) => e.describe === "correct the camera");
+  CATALOG.splice(corr < 0 ? CATALOG.length : corr, 0, ...mine);
   // The handler: registry.ts is part of the window (not loaded in the phrase tests).
   if (typeof window !== "undefined")
     void import("./registry.ts").then(({ EXTRA }) => {

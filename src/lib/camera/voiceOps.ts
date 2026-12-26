@@ -57,7 +57,7 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       const h = await import("./games/host");
       if (arg.startsWith("say:")) return h.gameHeard(arg.slice(4)) ? { say: "", quiet: true } : { say: "" };
       if (arg === "stop") {
-        if (!h.currentGame()) return { say: "No camera game is running." };
+        if (!h.currentGame()) return { say: "No game is running." };
         h.stopGame();
         return { say: "", quiet: true };
       }
@@ -67,7 +67,9 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
         window.setTimeout(() => window.dispatchEvent(new CustomEvent(GAMES_PANEL)), 400);
         return { say: "Here are your game scores and trophies." };
       }
-      if (!need("games")) return { say: OFF("Camera games") };
+      // Part 5's word and puzzle games don't need the camera, so they start with camera games off.
+      const g0 = (await import("./games/scores")).GAMES.find((x) => x.id === arg.split(":")[0]);
+      if ((!g0 || g0.cam === "need") && !need("games")) return { say: OFF("Camera games") };
       const why = await h.startGame(arg);
       return why ? { say: why } : { say: "", quiet: true };
     }

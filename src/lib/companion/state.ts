@@ -3,6 +3,8 @@
 // point, poke, pet, surprise idles, yawn, wake); physical states (drag, thrown) last until released or landed.
 // A higher priority interrupts a lower one. Sleep goes yawn → sleeping → wake stretch.
 import type { AnimId, StateId } from "./types.ts";
+import { EMO_FALLBACK, EMO_REACT_MS, EMO_REACTS, EMOTIONS, emoReact } from "./emotions.ts";
+import { GEN_ANIMS, GEN_INFO } from "./moreAnims.ts";
 import { tune, tuneDef, tuneDefault } from "./tune.ts";
 import type { AnimMsKey } from "./tune/motion2.ts";
 
@@ -103,7 +105,10 @@ export const SPECS: Record<StateId, StateSpec> = {
   stretchlead: { kind: "oneshot", prio: 50, dur: 4000 },
   posturetip: { kind: "oneshot", prio: 50, dur: 2600 },
   dancealong: { kind: "oneshot", prio: 50, dur: 4000 },
-};
+  // Emotion reactions (emotions.ts) at the reaction priority; the 20 more everyday ones at the surprise-idle one.
+  ...(Object.fromEntries(EMOTIONS.map((e) => [emoReact(e), { kind: "oneshot", prio: 50, dur: EMO_REACT_MS[e] }])) as Record<`emo_${string}`, StateSpec>),
+  ...(Object.fromEntries(GEN_ANIMS.map((g) => [g, { kind: "oneshot", prio: 10, dur: GEN_INFO[g].ms }])) as Record<string, StateSpec>),
+} as Record<StateId, StateSpec>;
 
 /** The 33 camera animations: expression reactions (13), then camera games and body-tracking helpers (20). */
 export const CAM_ANIMS: AnimId[] = [
@@ -113,12 +118,17 @@ export const CAM_ANIMS: AnimId[] = [
   "flashready", "guessing", "drawguess", "stretchlead", "posturetip", "dancealong",
 ];
 
-/** The extra animations (CRT Bot draws them all; see types.ts AnimId): 30 everyday ones, then the camera ones. */
+/** The 29 emotion reactions ("emo_sad"…, emotions.ts) and the 20 more everyday animations (moreAnims.ts). */
+export const EMO_ANIMS: AnimId[] = [...EMO_REACTS];
+export const GEN_ANIM_STATES: AnimId[] = [...GEN_ANIMS];
+
+/** The extra animations (CRT Bot draws them all; see types.ts AnimId): 30 everyday ones, the 33 camera ones, the 29
+ *  emotion reactions, then 20 more everyday ones. */
 export const ANIM_STATES: AnimId[] = [
   "typing", "reading", "coffee", "glitch", "boot", "shutdown", "loadbar", "radar", "robodance", "jump",
   "juggle", "sneeze", "rocket", "laser", "thumbsup", "facepalm", "shrug", "salute", "clap", "sit",
   "tinker", "charging", "headphones", "binoculars", "hearteyes", "pong", "weather", "clockface", "victory", "raincloud",
-  ...CAM_ANIMS,
+  ...CAM_ANIMS, ...EMO_ANIMS, ...GEN_ANIM_STATES,
 ];
 
 /** What a character that doesn't draw an extra animation shows instead (an existing state every character has). */
@@ -136,7 +146,9 @@ export const ANIM_FALLBACK: Record<AnimId, StateId> = {
   peeksearch: "pointing",
   peekfound: "surprised", trophy: "excited", copyme: "waving", flashready: "listening", guessing: "thinking",
   drawguess: "thinking", stretchlead: "waving", posturetip: "pointing", dancealong: "excited",
-};
+  ...(Object.fromEntries(EMOTIONS.map((e) => [emoReact(e), EMO_FALLBACK[e]])) as Record<`emo_${string}`, StateId>),
+  ...(Object.fromEntries(GEN_ANIMS.map((g) => [g, GEN_INFO[g].fallback])) as Record<string, StateId>),
+} as Record<AnimId, StateId>;
 
 export const isAnim = (s: string): s is AnimId => s in ANIM_FALLBACK;
 

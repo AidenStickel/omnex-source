@@ -77,6 +77,7 @@ const CameraPage = onOpen(() => import("./pages/CameraHost"), "CameraHost");
 const AiModelsPage = onOpen(() => import("./pages/AiModelsPage"), "AiModelsPage");
 const LibraryPage = onOpen(() => import("./pages/LibraryPage"), "LibraryPage");
 const DownloadsPage = onOpen(() => import("./pages/DownloadsPage"), "DownloadsPage");
+const PcSetupPage = onOpen(() => import("./pages/PcSetupPage"), "PcSetupPage");
 const ImprovePage = onOpen(() => import("./pages/ImprovePage"), "ImprovePage");
 const SelfBuildPage = onOpen(() => import("./pages/SelfBuildPage"), "SelfBuildPage");
 const SkillsStore = onOpen(() => import("./components/SkillsStore"), "SkillsStore");
@@ -641,6 +642,7 @@ export default function App() {
           {page === "github" && <AccountsPage initialTab="github" />}
           {page === "accounts" && <AccountsPage />}
           {page === "installs" && <InstallsPage />}
+          {page === "pcsetup" && <PcSetupPage />}
           {page === "aimodels" && <AiModelsPage />}
           {page === "library" && <LibraryPage />}
           {page === "improve" && <ImprovePage />}

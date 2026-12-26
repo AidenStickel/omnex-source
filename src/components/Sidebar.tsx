@@ -26,6 +26,7 @@ export type Page =
   | "models"
   | "studio"
   | "installs"
+  | "pcsetup"
   | "downloads"
   | "aimodels"
   | "library"

@@ -1,0 +1,43 @@
+<section>
+<h2 id="downloads">10. Downloads</h2>
+<p>Everything Omnex downloads goes through one queue, one item at a time [13].</p>
+<ul class="tight">
+<li><b>The Downloads bar</b> runs along the bottom of the window. The left side opens Installs. The middle shows what is downloading, the percent, the speed and the time left, plus "+N more". The right side checks for updates and has <b>Pause all</b> [13].</li>
+<li><b>The Downloads page</b> (Installs &rarr; Downloads) lists every download with pause, resume and cancel [13].</li>
+<li><b>Verified downloads</b> show a SHA-256 badge. A file counts only at its official size and hash [1].</li>
+<li><b>A stopped download</b> picks up where it stopped. Press <b>Try again</b> [2].</li>
+<li><b>Install folder:</b> the install dialog lets you choose a drive and remembers it. Choose a fast drive with room for models [1].</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="code">11. The Code page agents</h2>
+<p>The Code page runs coding agents inside Omnex. Claude Code and Codex run natively. Pi, OpenCode and Gemini CLI run through the Agent Client Protocol (ACP) [10]. Every agent shows the same Allow / Deny card before risky steps.</p>
+<table class="sm">
+<thead><tr><th style="width:15%">Agent</th><th style="width:33%">Install (one click in the checklist)</th><th style="width:13%">Needs</th><th>Notes</th></tr></thead>
+<tr><td><b>Git</b></td><td>winget <code>Git.Git</code> [1]</td><td>&ndash;</td><td>Every agent expects Git for repository work. Install it first.</td></tr>
+<tr><td><b>Node.js</b></td><td>winget <code>OpenJS.NodeJS.LTS</code> [1]</td><td>&ndash;</td><td>Needed by every npm tool below. Use the current LTS.</td></tr>
+<tr><td><b>Claude Code</b></td><td>winget <code>Anthropic.ClaudeCode</code> [1]</td><td>Claude plan</td><td>Uses your Claude subscription (Section 3).</td></tr>
+<tr><td><b>Codex CLI</b></td><td>npm <code>@openai/codex</code> [17]</td><td>Node.js</td><td>Uses your ChatGPT subscription.</td></tr>
+<tr><td><b>OpenCode</b></td><td>npm <code>@opencode/cli</code> [17]</td><td>Node.js</td><td>Runs as <code>opencode acp</code>. The old package name <code>opencode-ai</code> is retired; install the new one [17]. Works with LM Studio or Ollama as its model [16].</td></tr>
+<tr><td><b>Pi</b></td><td>npm <code>@earendil-works/pi-coding-agent</code> and <code>pi-acp</code> [17]</td><td>Node.js 22.19 or newer</td><td>Pi has no approval step of its own. Omnex adds <code>ask-first.ts</code>, which asks before risky commands, and asks before edits in Ask mode [10].</td></tr>
+<tr><td><b>Gemini CLI</b></td><td>npm <code>@google/gemini-cli</code> [17]</td><td>Node.js 20 or newer</td><td>Runs with <code>--experimental-acp</code>. Uses your Google account [10], [18].</td></tr>
+</table>
+<ul class="tight">
+<li>Restart Omnex after installing Node.js, so it finds <code>node</code> and <code>npm</code> [1].</li>
+<li>Your own agent list lives in the Code folder as <code>acp-agents.json</code>. An entry with the same id replaces a preset, and <code>"off": true</code> hides one [10].</li>
+<li>Agents edit files only in the folders you grant. Automatic edits happen only in a worktree {INF}.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="skills">12. Skills with local AI</h2>
+<p>Agent Skills are folders with a <code>SKILL.md</code> file that teach an agent a task. A local model can follow a skill once its host program loads the skill [16].</p>
+<ol class="steps">
+<li>Set up LM Studio with a model (Section 5). Coding agents ask for at least a 64K context [16].</li>
+<li>Install OpenCode or Pi from the checklist (Section 11).</li>
+<li>Point the agent at LM Studio or Ollama as its model provider [16].</li>
+<li>Copy a skill folder into the agent's skills folder, then run the agent on the Code page [16].</li>
+</ol>
+<p>Light skills such as checklists and writing styles work on a 4B model. Heavy skills, such as making a launch video, need a 30B-class coding model [16]. The full steps, routes A to E and the safety rules are in <i>Agent Skills with Local AI</i> [16].</p>
+</section>

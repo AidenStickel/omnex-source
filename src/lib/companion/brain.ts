@@ -150,6 +150,8 @@ export class Brain {
   why = "";
   /** Part 1c: usage near a limit keeps it a little less happy until the limit resets. */
   usage: UsageLevel = "relaxed";
+  /** Hook: every event as it happens (the mood system listens, companion/moodRt.ts). */
+  onEvent: ((e: BrainEvent, now: number) => void) | null = null;
   private rng: () => number;
 
   constructor(opts: BrainOpts) {
@@ -238,6 +240,7 @@ export class Brain {
 
   /** Something happened: the reaction to play (or null), and the moods move. */
   event(e: BrainEvent, now: number): StateId | null {
+    this.onEvent?.(e, now);
     const m = this.moods;
     const g = this.opts.groups;
     const on = this.opts.reactions;

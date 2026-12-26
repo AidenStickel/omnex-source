@@ -7,6 +7,7 @@ import { installCameraVoice, cameraVoice } from "../voice/cameraCommands";
 import { backgroundFeatures, allowed, CAMERA_SETTINGS_EVENT } from "./settings";
 import { forcedOff, loadCameraSettings } from "./stream";
 import { CMD_EVENT } from "../companion/events";
+import { GAME_OP } from "./games/card";
 
 let booted = false;
 let loopUsed = false;
@@ -38,6 +39,8 @@ export async function bootCamera() {
   void listen<{ op: string; text?: string }>(CMD_EVENT, (e) => {
     if (e.payload?.op !== "camgame") return;
     const t = e.payload.text ?? "";
+    // Part 5: a click on the companion window's game card goes to the running game.
+    if (t.startsWith("op:")) return void window.dispatchEvent(new CustomEvent(GAME_OP, { detail: t.slice(3) }));
     void import("./games/host")
       .then(async (m) => {
         if (t === "stop") return m.stopGame();
