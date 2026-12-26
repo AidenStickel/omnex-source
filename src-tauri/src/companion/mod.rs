@@ -163,8 +163,15 @@ pub async fn companion_sense() -> AppResult<Sense> {
         use crate::voice3::windows::Desk;
         let screen = crate::modes::screen_now();
         let front = crate::voice3::windows::desk().foreground().filter(|w| !w.own);
+        // Windows says "busy" for more than real full screen (seen live with a Docker Desktop window in front),
+        // so a non-game "busy" counts only when the window in front really covers its whole monitor.
+        let full = match screen {
+            crate::modes::Screen::Normal => false,
+            crate::modes::Screen::Game => true,
+            crate::modes::Screen::Full => front_covers_monitor(),
+        };
         Sense {
-            fullscreen: screen != crate::modes::Screen::Normal,
+            fullscreen: full,
             game: screen == crate::modes::Screen::Game,
             idle_secs: crate::voice3::extras::idle_secs(),
             front_exe: front.as_ref().map(|w| w.exe.clone()).unwrap_or_default(),
@@ -173,6 +180,76 @@ pub async fn companion_sense() -> AppResult<Sense> {
     })
     .await
     .map_err(err)
+}
+
+/// True when a window rectangle covers the whole monitor rectangle (left, top, right, bottom).
+pub fn covers(win: [i32; 4], mon: [i32; 4]) -> bool {
+    win[0] <= mon[0] && win[1] <= mon[1] && win[2] >= mon[2] && win[3] >= mon[3]
+}
+
+/// The foreground window covers its whole monitor (taskbar included), like a real full-screen program.
+#[cfg(windows)]
+fn front_covers_monitor() -> bool {
+    #[repr(C)]
+    #[derive(Default)]
+    struct Rect {
+        l: i32,
+        t: i32,
+        r: i32,
+        b: i32,
+    }
+    #[repr(C)]
+    struct MonitorInfo {
+        size: u32,
+        monitor: Rect,
+        work: Rect,
+        flags: u32,
+    }
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn GetForegroundWindow() -> isize;
+        fn GetWindowRect(hwnd: isize, rect: *mut Rect) -> i32;
+        fn MonitorFromWindow(hwnd: isize, flags: u32) -> isize;
+        fn GetMonitorInfoW(mon: isize, info: *mut MonitorInfo) -> i32;
+    }
+    // SAFETY: plain Win32 calls; every pointer is to a local that outlives the call.
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd == 0 {
+            return false;
+        }
+        let mut w = Rect::default();
+        if GetWindowRect(hwnd, &mut w) == 0 {
+            return false;
+        }
+        let mon = MonitorFromWindow(hwnd, 2); // MONITOR_DEFAULTTONEAREST
+        let mut mi = MonitorInfo { size: std::mem::size_of::<MonitorInfo>() as u32, monitor: Rect::default(), work: Rect::default(), flags: 0 };
+        if mon == 0 || GetMonitorInfoW(mon, &mut mi) == 0 {
+            return false;
+        }
+        covers([w.l, w.t, w.r, w.b], [mi.monitor.l, mi.monitor.t, mi.monitor.r, mi.monitor.b])
+    }
+}
+
+#[cfg(not(windows))]
+fn front_covers_monitor() -> bool {
+    true
+}
+
+#[cfg(test)]
+mod cover_tests {
+    use super::covers;
+
+    #[test]
+    fn a_maximized_window_above_the_taskbar_is_not_full_screen() {
+        assert!(!covers([-8, -8, 1928, 1048], [0, 0, 1920, 1080]));
+    }
+
+    #[test]
+    fn a_window_over_the_whole_monitor_is_full_screen() {
+        assert!(covers([0, 0, 1920, 1080], [0, 0, 1920, 1080]));
+        assert!(covers([1920, 0, 3840, 1080], [1920, 0, 3840, 1080]));
+    }
 }
 
 /// Window top edges the companion can sit on, logical px of the companion window (called every ~1.5 s).

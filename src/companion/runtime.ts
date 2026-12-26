@@ -308,8 +308,18 @@ export class CompanionRuntime {
     this.setVisible(v);
   }
 
+  private lastSaid = 0;
+
   private setVisible(v: boolean) {
-    if (v === this.visible && this.placed.w) return;
+    // Re-announce every 5 s too: the main window may have (re)started after the last change and missed it.
+    if (v === this.visible && this.placed.w) {
+      if (Date.now() - this.lastSaid > 5000) {
+        this.lastSaid = Date.now();
+        void emit(VISIBLE_EVENT, v);
+      }
+      return;
+    }
+    this.lastSaid = Date.now();
     this.visible = v;
     void invoke("companion_visible", { visible: v }).catch(() => {});
     void emit(VISIBLE_EVENT, v);

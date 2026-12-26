@@ -1,8 +1,12 @@
 /* The desktop companion window: everything transparent except the character, its bubble and the type box. */
 html.companion-doc,
 html.companion-doc body,
-html.companion-doc #root {
+html.companion-doc #root,
+:root.companion-doc[data-theme] body,
+:root.companion-doc[data-theme] #root {
   background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
   margin: 0;
   overflow: hidden;
   user-select: none;
