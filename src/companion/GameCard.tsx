@@ -9,13 +9,18 @@ import "./gameCard.css";
 export function GameCard(props: { card: GameCardData; onStop: () => void; onOp?: (op: string) => void; innerRef: (el: HTMLDivElement | null) => void }) {
   const c = props.card;
   // Part 5: a board or answers to click (they go back to the main window, where the game runs).
-  const play = !!(props.onOp && (c.board || c.choices));
+  const play = !!(props.onOp && (c.board || c.choices || c.keys !== undefined));
   return (
     <div ref={props.innerRef} className={`gc-card${play ? " gc-play" : ""}`} role="region" aria-label={`Game: ${c.title}`}>
       <div className="gc-head">
         <b>{c.title}</b>
         {c.score && <span className="gc-score">{c.score}</span>}
         <span className="gc-grow" />
+        {props.onOp && (c.input || c.keys !== undefined) && (
+          <button className="gc-x" onClick={() => props.onOp?.("window")} title="Open the big game window (type answers, letter keys)" aria-label="Open the big game window">
+            ⤢
+          </button>
+        )}
         <button className="gc-x" onClick={props.onStop} title="Stop the game" aria-label="Stop the game">
           ×
         </button>

@@ -54,7 +54,7 @@ export function GameBoard(props: { card: GameCardData; op: (o: string) => void; 
           ))}
         </div>
       )}
-      {c.keys !== undefined && !compact && (
+      {c.keys !== undefined && (
         <div className="gb-keys" role="group" aria-label="Letters">
           {[...LETTERS].map((k) => (
             <button key={k} className="gb-key" disabled={c.keys!.includes(k)} onClick={() => op(`key:${k}`)}>

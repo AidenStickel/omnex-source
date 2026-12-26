@@ -147,12 +147,14 @@ function rate(id: string, o: Outcome) {
 }
 
 let windowOpen = false;
+/** Part 5: the small card's "big window" button opens the full game window for this game (typing, letter keys). */
+let forceWindow = false;
 function show(view: CameraPlus["gameView"], card: GameCardData | null) {
   setLastCard(card);
   window.dispatchEvent(new CustomEvent(GAME_EVENT, { detail: card }));
   if (live.on) tell("gamecard", view === "card" && card ? JSON.stringify(card) : "");
   // The full game window, or the card's stand-in while the desktop companion is off.
-  const want = !!card && (view === "window" || (view === "card" && !live.on));
+  const want = !!card && (view === "window" || (view === "card" && (!live.on || forceWindow)));
   if (want === windowOpen) return;
   windowOpen = want;
   void import("../../../components/camera/GameWindow").then((w) => (want ? w.showGameWindow() : w.hideGameWindow()));
@@ -231,6 +233,10 @@ export async function startGame(full: string, noCalib = false): Promise<string> 
   const opBtn = (e: Event) => {
     const op = (e as CustomEvent<string>).detail;
     if (cur?.game !== game) return;
+    if (op === "window") {
+      forceWindow = true;
+      return show(view, view === "him" ? null : cur.card);
+    }
     // Part 5: an answer typed in the full game window counts like a spoken one.
     if (op.startsWith("text:") && game.onSaid) return void game.onSaid(op.slice(5));
     if (game.command) void game.command(op).then((r) => r && ctx.say(r));
@@ -277,6 +283,7 @@ export function stopGame(quiet = false, why = "") {
   window.clearInterval(c.timer);
   c.un();
   gameVoice.full = false;
+  forceWindow = false;
   try {
     c.game.stop();
   } catch {

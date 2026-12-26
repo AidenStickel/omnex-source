@@ -45,3 +45,5 @@
 .gb-compact .gb-slide .gb-cell { font-size: 11px; }
 .gb-compact .gb-choices { gap: 3px; }
 .gb-compact .gb-choice { font-size: 10px; padding: 2px 5px; line-height: 1.2; }
+.gb-compact .gb-keys { gap: 2px; max-width: 230px; }
+.gb-compact .gb-key { width: 15px; height: 16px; border-radius: 4px; font-size: 9px; padding: 0; }
