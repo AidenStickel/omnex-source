@@ -117,6 +117,15 @@ pub fn build_plan_skipping(
         Some(p) => p.text.to_string(),
         None => db.messages(conversation_id)?.iter().rev().find(|m| m.role == "user").map(|m| m.content.clone()).unwrap_or_default(),
     };
+    // Local AI skills: names and descriptions, or the full skill after `/skill-name` (home models only).
+    if kind == Kind::Local
+        && let Some(block) = crate::local_skills::chat_block(&db, conversation_id, &query_text, &format!("{provider_id}::{model}"), system.as_deref().unwrap_or(""))
+    {
+        system = Some(match system {
+            Some(s) => format!("{s}\n\n{block}"),
+            None => block,
+        });
+    }
     let kb = crate::context::knowledge_for(&db, conversation_id, kind, &query_text)?;
     if !kb.is_empty() {
         let block = crate::knowledge::context_block(&kb);

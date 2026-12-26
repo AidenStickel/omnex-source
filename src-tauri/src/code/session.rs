@@ -398,6 +398,12 @@ fn launch_cli(app: &AppHandle, s: &Session, env: Option<&super::Environment>, on
         return Err(invalid("Home AI works with Claude Code."));
     }
     let home = placed.home;
+    // Local AI skills reach Home sessions through the Home config folder's skills/ (Claude Code reads it).
+    if placed.home_ai.is_some()
+        && let Ok(d) = home_config_dir()
+    {
+        crate::local_skills::sync_home_if_on(&app.state::<crate::storage::Db>(), &d);
+    }
     // Skills and connectors for this environment (5.10.1).
     let codex_home = home.as_ref().filter(|(k, _)| k == "CODEX_HOME").map(|(_, v)| v.as_str());
     let extra = env.map(|e| super::tools::launch(e, codex_home)).unwrap_or_default();

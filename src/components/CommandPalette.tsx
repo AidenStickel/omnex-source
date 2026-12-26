@@ -36,6 +36,7 @@ export function CommandPalette() {
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [sel, setSel] = useState(0);
   const [found, setFound] = useState<EverythingHit[]>([]);
+  const [skills, setSkills] = useState<{ name: string; description: string }[]>([]);
   const box = useRef<HTMLInputElement>(null);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -63,6 +64,7 @@ export function CommandPalette() {
     preset.current = "";
     setSel(0);
     api.conversations().then((c) => setConvs(c.filter((x) => !x.temporary))).catch(() => {});
+    invoke<{ name: string; description: string }[]>("local_skills_list").then(setSkills).catch(() => {}); // local AI skills
     window.setTimeout(() => box.current?.focus(), 20);
   }, [open]);
 
@@ -100,14 +102,15 @@ export function CommandPalette() {
       { id: "c:feedback", label: "Report a bug or send feedback", hint: "Command", run: () => window.dispatchEvent(new Event(OPEN_FEEDBACK)) },
     ];
     const chats: Item[] = convs.slice(0, 400).map((c) => ({ id: `chat:${c.id}`, label: c.title, hint: c.archived ? "Archived chat" : "Chat", run: () => { go("chat"); window.setTimeout(() => requestOpenConversation(c.id), 120); } }));
-    const all = [...commands, ...pages, ...chats];
+    const sk: Item[] = skills.map((s) => ({ id: `skill:${s.name}`, label: `${s.name}: ${s.description.slice(0, 70)}`, hint: "Skill", run: () => { sessionStorage.setItem("omnex.skills.view", "local"); go("skills"); window.dispatchEvent(new Event("omnex:skills-open")); } }));
+    const all = [...commands, ...pages, ...chats, ...sk];
     if (!q.trim()) return [...commands.slice(0, 4), ...pages.slice(0, 6), ...chats.slice(0, 6)];
     const matched = all.map((i) => ({ i, s: score(`${i.label} ${i.hint}`, q) })).filter((x) => x.s >= 0).sort((a, b) => b.s - a.s).slice(0, 30).map((x) => x.i);
     const t = q.trim();
     if (t.length < 2) return matched;
     const hits: Item[] = found.map((h) => ({ id: `f:${h.id}`, label: h.title || "(untitled)", hint: `${kindLabel(h.kind)} · found inside`, run: () => openEverythingHit(h) }));
     return [...matched, ...hits, { id: "c:everything", label: `Search everything for "${t}"`, hint: "Command", run: () => searchEverythingFor(t) }];
-  }, [q, convs, found, settings.advancedMode, settings.devMode, settings.navPlaces, set]);
+  }, [q, convs, found, skills, settings.advancedMode, settings.devMode, settings.navPlaces, set]);
 
   if (!open) return null;
   const pick = (i: Item | undefined) => { if (!i) return; setOpen(false); i.run(); };
