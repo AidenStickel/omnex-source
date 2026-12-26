@@ -1,20 +1,22 @@
 <section>
 <h2 id="settings">7. Settings reference</h2>
-<p>All camera settings are on <b>Camera &rarr; Settings</b>, the preview column and the Record tab. The Companion page's Camera panel repeats the most common ones. Changes take effect at once.</p>
+<p>All camera settings are on <b>Camera &rarr; Settings</b>, the <b>Face &amp; moves</b> tab (Section 10), the preview column and the Record tab; the game settings are on the Companion page's Games card. The Companion page's Camera panel repeats the most common ones. Changes take effect at once.</p>
 
 <h3>When the camera may be on, and where pictures are processed</h3>
 <table class="sm">
 <thead><tr><th style="width:27%">Feature</th><th style="width:33%">Camera may be on: choices</th><th style="width:20%">Default</th><th>Pictures processed: default</th></tr></thead>
 <tr><td><b>Sees you (presence, mirroring)</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td><td>Local only</td></tr>
 <tr><td><b>Gestures</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td><td>Local only</td></tr>
-<tr><td><b>Show-and-ask</b></td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Local only</td></tr>
+<tr><td><b>Expressions and face moves</b> (new row)</td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td><td>Local only</td></tr>
+<tr><td><b>Show-and-ask</b></td><td>Off / Only while I use it / Whenever Omnex runs (notices things you hold up)</td><td>Only while I use it</td><td>Local only</td></tr>
 <tr><td><b>Scanning</b></td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Local only</td></tr>
 <tr><td><b>Recording and photos</b></td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Local only</td></tr>
 <tr><td><b>Calls</b></td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Local only</td></tr>
+<tr><td><b>Camera games</b> (new row)</td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Always local</td></tr>
 </table>
 <ul class="tight">
 <li><b>Only while I use it</b> means a button, the Camera page (Watch me for Sees you and Gestures) or a voice command. <b>Whenever Omnex runs</b> keeps watching while Omnex is minimized to the tray.</li>
-<li><b>Pictures processed</b> offers Local only, Local + cloud when I ask, and Cloud allowed. Today only Show-and-ask reads it. Any choice but Local only adds a <b>Copy for AI Chat</b> link under its answers. Presence and gestures always run on this PC.</li>
+<li><b>Pictures processed</b> offers Local only, Local + cloud when I ask, and Cloud allowed, and every feature reads it (gap fix 1, Section 10). Sees you, Gestures and Expressions run on this PC and, with Cloud allowed only, send an unsure reading to the cloud at most every 30 s. Show-and-ask, Scan and Record ask the local model first; "when I ask" offers a cloud button and "Cloud allowed" falls back on its own. Any choice but Local only also adds <b>Copy for AI Chat</b> under Show-and-ask answers.</li>
 </ul>
 
 <h3>How the companion reacts</h3>
@@ -22,7 +24,7 @@
 <thead><tr><th style="width:32%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
 <tr><td><b>Greet me when I sit down</b></td><td>On</td><td>Wake, wave and hello when you arrive (Section 5).</td></tr>
 <tr><td><b>Mirror me</b> (wave back, smile back)</td><td>On</td><td>The playful copying on the desktop and in calls. It no longer tilts with your head.</td></tr>
-<tr><td><b>Read my expression (smiles)</b></td><td>Off</td><td>Turns on the face landmarker (3.8 MB) so it can smile back.</td></tr>
+<tr><td><b>Cloud model for the camera</b></td><td>Empty</td><td>Shows when any feature allows the cloud. "provider::model"; empty = your default chat model (it must be a cloud model).</td></tr>
 <tr><td><b>Notice when I hold something up</b></td><td>Off</td><td>Offers to look at what you hold (Section 4).</td></tr>
 <tr><td><b>Show-and-ask answers</b></td><td>Short + "Want details?"</td><td>Or <b>Full explanation</b>: what it is, what it is for, how it works and anything notable.</td></tr>
 <tr><td><b>Gesture sensitivity</b></td><td>0.3 ("Few false triggers")</td><td>A slider from 0 to 1. Below 0.4 reads "Few false triggers: clear, briefly held gestures". 0.4 to 0.7 is "Balanced". Above 0.7 is "Quick: reacts to short gestures". It sets the hold time (700 to 250 ms), the swipe length and the wave count.</td></tr>
@@ -50,5 +52,5 @@
 </table>
 
 <h3>Companion page &rarr; Home &rarr; Camera</h3>
-<p>Here, <b>Sees you</b> and <b>Gestures</b> each offer Off, While I use it and Whenever Omnex runs. They are the same settings as on the Camera page. The panel also has Say hi when I sit down, Mirror me, Read my expression, Notice when I hold something up, the <b>Look at this</b> button and <b>Open the Camera page</b>.</p>
+<p>Here, <b>Sees you</b>, <b>Expressions</b> and <b>Gestures</b> each offer Off, While I use it and Whenever Omnex runs, and <b>Show-and-ask</b> has its own choice. They are the same settings as on the Camera page. The panel also has Say hi when I sit down, Mirror me (wave back, smile back, wink back), Notice when I hold something up, the <b>Look at this</b> button and <b>Open the Camera page</b>.</p>
 </section>

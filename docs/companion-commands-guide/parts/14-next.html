@@ -1,6 +1,6 @@
 <section class="flow">
 <h2 id="found">30. Found while reading the code</h2>
-<p>These came up while checking each command against the code (re-checked at 297cb00). None was tested on the desktop.</p>
+<p>These came up while checking each command against the code (re-checked after 6bfc69c). None was tested on the desktop.</p>
 <table class="sm">
 <thead><tr><th style="width:26%">Item</th><th style="width:44%">What the code does</th><th>Where</th></tr></thead>
 <tr><td>"I hate this song" saves 5 stars</td><td>The like and hate phrases carry no star count, so the rating falls back to 5 and it says "Saved: you like &hellip;".</td><td><code>companionCommands1b.ts</code> (rate) &rarr; <code>ops1bMore.ts</code> rate()</td></tr>
@@ -10,15 +10,12 @@
 <tr><td>Reaction pools</td><td>Event reactions (pet, done, failed, "stop that") still play the main move directly; only the brain's own idle picks pass through the pool swap. Part 1d plays several extras directly instead.</td><td><code>runtime.ts</code> react(); <code>pools.ts</code></td></tr>
 <tr><td>"Remind me at &hellip;" with a name first</td><td>These two phrases skip the name slot that every other phrase has.</td><td><code>companionCommands1b.ts</code> ("!" phrases)</td></tr>
 <tr><td>Animation count</td><td>The "Every animation&hellip;" list holds 89 entries (26 main + 30 everyday extras + 33 camera animations). The <code>crt/</code> folder has 28 GIF files because 3 are 24 fps copies.</td><td><code>state.ts</code> ALL_STATES, ANIM_STATES, CAM_ANIMS</td></tr>
-<tr><td>Camera animations not yet played by the camera</td><td>No camera code asks for the 33 camera animations yet; only the preview list shows them, and {A:dancealong} plays in the music loop. The expression reactions and games that will play them are being built (Section 29).</td><td><code>state.ts</code> CAM_ANIMS; <code>crtAnims.ts</code> pools; no use in <code>src/lib/camera/</code></td></tr>
-<tr><td>Character card says two numbers</td><td>The card reads "63 extra moves, 33 of them for the camera", but its All settings drawer still reads "30 extra moves".</td><td><code>p2/HomeP2.tsx</code> cards()</td></tr>
-<tr><td>"Mirror me" label still says tilt</td><td>The head-tilt mirror was removed, but the Companion page's Camera panel still labels the box "Mirror me (wave back, tilt, smile back)". The Camera page's label is already "Mirror me (wave back, smile back)".</td><td><code>CameraSection.tsx</code>; <code>camera/SettingsPanel.tsx</code></td></tr>
 </table>
 </section>
 
 <section class="flow">
 <h2 id="sources">31. Sources in the code</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 297cb00 (December 26, 2026). No outside sources were used.</p>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> after commit 6bfc69c (December 26, 2026), with camera Parts 2 and 3 in the working tree. No outside sources were used.</p>
 <table class="sm">
 <thead><tr><th style="width:38%">File</th><th>What it holds</th></tr></thead>
 <tr><td><code>src/lib/voice/companionCommands.ts</code></td><td>Part 1 move phrases; installCompanion</td></tr>
@@ -38,6 +35,7 @@
 <tr><td><code>src/pages/CompanionPage.tsx</code>, <code>src/components/companion/*</code></td><td>The Companion page, live preview, settings panels, the Reset button</td></tr>
 <tr><td><code>src/components/companion/p2/HomeP2.tsx</code>, <code>P2Parts.tsx</code></td><td>The P2 layout: Live Stage, Right now, the 12 cards and the All settings drawer</td></tr>
 <tr><td><code>src/lib/companion/lrc.ts</code>, <code>lyricsPlan.ts</code>, <code>opsLyrics.ts</code>, <code>src/companion/lyrics.ts</code>, <code>LyricsBox.tsx</code>, <code>src/components/companion/LyricsPanel.tsx</code>, <code>src-tauri/src/lyrics/*</code></td><td>Lyrics and captions: LRCLIB lookup, loopback captions through whisper, the bubble, settings and phrases</td></tr>
+<tr><td><code>src/lib/camera/reactPlan.ts</code>, <code>games/*</code>, <code>src/components/companion/GamesPanel.tsx</code>, <code>p2/P2Games.tsx</code>, <code>src/lib/voice/cameraCommands.ts</code>, <code>src/companion/lyricsSize.ts</code></td><td>Which camera moment plays each camera animation; the camera games, the Games card and their phrases; the lyrics box size</td></tr>
 <tr><td><code>src/lib/companion/talk.ts</code></td><td>How much it talks: the four levels</td></tr>
 <tr><td><code>src/companion/play.ts</code> (returnNow, reset), <code>src/lib/companion/roam.ts</code>, <code>common.ts</code>, <code>pools.ts</code></td><td>Ending a storm-off, Reset's forgiving, walking flat, no tilt, the 100 ms music moves</td></tr>
 <tr><td><code>src/components/ThemePicker.tsx</code>, <code>src/components/shell/*</code>, <code>src/lib/themes.ts</code></td><td>Linear Pro, Notion Workspace and the M2 / M3 menu</td></tr>
