@@ -1,0 +1,73 @@
+/* Companion Part 1d: the companion's chat page. The thread is AI Chat's pane; the cards beside it use the Neon
+   status card look (dark glass, a glowing border in the character's color, --neon). Loaded with the page only. */
+.cc-page { height: calc(100vh - 190px); min-height: 520px; display: flex; flex-direction: column; padding: 0; box-sizing: border-box; gap: 10px; }
+.cc-head { margin: 0; }
+.cc-notice { cursor: pointer; }
+.cc-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 12px; }
+.cc-grid.comparing { grid-template-columns: minmax(0, 1fr) minmax(260px, 0.8fr) 300px; }
+@media (max-width: 1100px) { .cc-grid, .cc-grid.comparing { grid-template-columns: 1fr; overflow-y: auto; } }
+.cc-main { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 8px; }
+.cc-pane { flex: 1; min-height: 360px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+/* The AI Chat page's "pick up where you left off" opens other chats: not here. */
+.cc-pane .chat-pickup { display: none; }
+/* The line under each answer is the companion's (AI · time · tokens · cost). */
+.cc-pane .msg-usage:not(.cc-line) { display: none; }
+.cc-pane .pane.focused { box-shadow: none; }
+.cc-col { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.cc-card {
+  background: rgba(14, 12, 18, 0.94); color: #f3ecff; border: 1.5px solid var(--neon, #b9a7ff); border-radius: 14px; padding: 9px 11px;
+  font-size: 12px; line-height: 1.4; display: flex; flex-direction: column; gap: 6px;
+  box-shadow: 0 0 4px color-mix(in srgb, var(--neon, #b9a7ff) 70%, transparent), 0 0 14px color-mix(in srgb, var(--neon, #b9a7ff) 30%, transparent);
+}
+[data-theme="light"] .cc-card { background: #faf8ff; color: #1d1828; }
+.cc-card .grow { flex: 1; }
+.cc-who { align-items: center; text-align: center; }
+.cc-sprite { image-rendering: pixelated; }
+.cc-name { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cc-name b { font-size: 15px; color: var(--neon, #b9a7ff); letter-spacing: 0.04em; text-shadow: 0 0 5px color-mix(in srgb, var(--neon, #b9a7ff) 45%, transparent); }
+.cc-mood { font-size: 11px; color: #cfc8e8; }
+.cc-mood.m-thinking, .cc-mood.m-working { color: #ffd36a; }
+.cc-mood.m-waiting { color: #ff9f6a; }
+.cc-hello { margin: 0; color: #e7e0fb; font-size: 12px; }
+.cc-ai { font-size: 11px; color: #cfc8e8; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+.cc-badge { border: 1px solid #7ee0a1; color: #7ee0a1; border-radius: 6px; padding: 0 6px; font-size: 10.5px; }
+.cc-btns { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+.cc-btns .sc-btn.on { background: #7ee0a1; color: #0d1a12; border-color: #7ee0a1; }
+.cc-btns .sc-btn:disabled { opacity: 0.45; cursor: default; }
+.cc-screen { font-size: 11px; color: #cfc8e8; }
+.cc-steps { gap: 3px; max-height: 190px; overflow-y: auto; }
+.cc-step { font-size: 12px; color: #e7e0fb; }
+.cc-step:last-of-type { color: #fff; }
+.cc-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid color-mix(in srgb, var(--neon, #b9a7ff) 30%, transparent); padding-top: 6px; }
+.cc-plan .sc-track { width: 80px; }
+.cc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cc-compare { min-height: 0; overflow: hidden; }
+.cc-cmp-text { flex: 1; min-height: 0; overflow-y: auto; white-space: pre-wrap; font-size: 12.5px; color: #f3ecff; }
+.cc-in { font-size: 12px; padding: 4px 6px; min-width: 0; }
+.cc-prompts { display: flex; flex-direction: column; gap: 3px; }
+.cc-prompt { display: flex; align-items: center; gap: 6px; }
+.cc-addp { display: flex; gap: 5px; align-items: center; }
+.cc-addp .cc-in:first-child { width: 80px; }
+.cc-opt { display: flex; flex-direction: column; gap: 4px; }
+.cc-opt > span { color: #cfc8e8; font-size: 11.5px; }
+.cc-check { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+/* The Neon status card pieces (companion/statusCard.css), for the cards here. */
+.cc-page .sc-head { display: flex; align-items: center; gap: 6px; }
+.cc-page .sc-head b { color: var(--neon, #b9a7ff); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 0 4px color-mix(in srgb, var(--neon, #b9a7ff) 45%, transparent); }
+.cc-page .sc-ico { border: 1px solid color-mix(in srgb, var(--neon, #b9a7ff) 40%, transparent); background: transparent; color: #cfc8e8; border-radius: 6px; padding: 0 6px; font-size: 10.5px; line-height: 17px; cursor: pointer; }
+.cc-page .sc-ico.on { background: var(--neon, #b9a7ff); color: #120f16; }
+.cc-page .sc-alert { border: 1px solid var(--neon, #b9a7ff); border-radius: 9px; padding: 5px 7px; background: color-mix(in srgb, var(--neon, #b9a7ff) 14%, transparent); display: flex; flex-direction: column; gap: 4px; }
+.cc-page .sc-row { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.cc-page .sc-track { position: relative; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.09); overflow: hidden; min-width: 40px; }
+.cc-page .sc-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--neon, #b9a7ff); box-shadow: 0 0 6px var(--neon, #b9a7ff); }
+.cc-page .sc-link { align-self: flex-start; border: 0; background: none; color: var(--neon, #b9a7ff); padding: 0; font-size: 11px; cursor: pointer; text-decoration: underline; }
+.cc-page .sc-muted { color: #cfc8e8; font-size: 10.5px; }
+.cc-page .sc-jobs { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid color-mix(in srgb, var(--neon, #b9a7ff) 30%, transparent); padding-top: 4px; }
+.cc-page .sc-job { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: inherit; padding: 1px 0; font: inherit; text-align: left; cursor: pointer; }
+.cc-page .sc-job:hover .sc-jt { text-decoration: underline; }
+.cc-page .sc-jt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-page .sc-js { color: #cfc8e8; font-size: 10.5px; white-space: nowrap; }
+.cc-page .sc-job.s-fail .sc-js { color: #ff8a9a; }
+.cc-page .sc-job.s-need .sc-js { color: #ffd36a; }
+.cc-page .sc-btn { border: 0; background: var(--neon, #7c4ef0); color: #120f16; font-weight: 600; border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
+.cc-page .sc-btn.ghost { background: transparent; color: var(--neon, #b9a7ff); border: 1px solid var(--neon, #b9a7ff); }

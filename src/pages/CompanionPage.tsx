@@ -1,12 +1,16 @@
 // Companion page, Look 1 "Live Stage" (owner's pick, docs/companion-concepts/p1a.png): header with the name line,
 // "Companion on" and "Test it"; tabs Home · Lessons · Knowledge · Skills · Memory. Home holds the live preview and
 // every companion setting. Lessons, Knowledge, Skills and Memory arrive in Parts 2 and 3 of this update.
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { CHARACTERS, CHARACTER_IDS } from "../lib/companion/characters";
 import { Behavior, Check, Commands, HowToCall, Options, Panel, Row, Seg, Toggle, WhenShows, WhereLives } from "../components/companion/HomeParts";
 import { CharTile, StagePreview } from "../components/companion/StagePreview";
 import { StatusPanel } from "../components/companion/StatusPanel";
 import { useCompanion } from "../components/companion/useCompanion";
+import { AskLine, useChatTab } from "../components/companion/chat/AskLine";
+
+// Part 1d: the Chat tab is the companion's own chat page, loaded when it opens.
+const ChatTab = lazy(() => import("./CompanionChatPage").then((m) => ({ default: m.CompanionChatPage })));
 import "../companion.css";
 
 const TABS = ["Home", "Lessons", "Knowledge", "Skills", "Memory"] as const;
@@ -24,6 +28,7 @@ export function CompanionPage() {
   const { s, set, setOn, test } = useCompanion();
   const [tab, setTab] = useState<Tab>("Home");
   const [chip, setChip] = useState("auto");
+  const [chat, setChat] = useChatTab();
   const ch = CHARACTERS[s.character];
   const name = s.name || ch.name;
   const sub = `${name} · ${ROAM_LINE[s.roam]}${s.mode ? ` · ${s.mode} mode` : ""} · listening for “Hey Omnex” or “Hey ${s.name || ch.wakeNames[0]}” · local only · Windows + Mac`;
@@ -51,16 +56,25 @@ export function CompanionPage() {
       </header>
       <nav className="cp-tabs" role="tablist">
         {TABS.map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+          <button key={t} role="tab" aria-selected={!chat && tab === t} className={!chat && tab === t ? "on" : ""} onClick={() => (setTab(t), setChat(false))}>
             {t}
           </button>
         ))}
+        {/* Part 1d: the companion's own chat page. */}
+        <button role="tab" aria-selected={chat} className={chat ? "on" : ""} onClick={() => setChat(true)}>
+          Chat
+        </button>
       </nav>
-      {tab === "Home" ? (
+      {chat ? (
+        <Suspense fallback={null}>
+          <ChatTab />
+        </Suspense>
+      ) : tab === "Home" ? (
         <div className="cp-grid">
           <div className="cp-colw">
             <Panel title="Live preview" right="drag it anywhere">
               <StagePreview s={s} chip={chip} onChip={setChip} onSize={(n) => void set("size", n)} onWhy={(v) => void set("showWhy", v)} />
+              <AskLine character={s.character} name={s.name} />
             </Panel>
             <Panel title="Character">
               <div className="cp-picks">

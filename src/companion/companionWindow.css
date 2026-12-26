@@ -37,7 +37,7 @@ html.companion-doc #root,
 .cw-think i:nth-child(2) { animation-delay: 0.15s; }
 .cw-think i:nth-child(3) { animation-delay: 0.3s; }
 .cw-type { position: absolute; left: 8px; right: 8px; top: 6px; }
-.cw-type input { width: 100%; box-sizing: border-box; border-radius: 10px; border: 2px solid var(--neon, #8b7fc7); background: rgba(14, 12, 18, 0.94); box-shadow: 0 0 5px var(--neon, #8b7fc7), 0 0 14px color-mix(in srgb, var(--neon, #8b7fc7) 45%, transparent); color: #ededed; padding: 7px 10px; font-size: 13px; outline: none; }
+.cw-type input { width: 100%; padding-right: 30px !important; box-sizing: border-box; border-radius: 10px; border: 2px solid var(--neon, #8b7fc7); background: rgba(14, 12, 18, 0.94); box-shadow: 0 0 5px var(--neon, #8b7fc7), 0 0 14px color-mix(in srgb, var(--neon, #8b7fc7) 45%, transparent); color: #ededed; padding: 7px 10px; font-size: 13px; outline: none; }
 .cw-why { position: absolute; left: 6px; right: 6px; top: 44px; font: 10.5px/1.3 ui-monospace, monospace; color: #cfe8ff; background: rgba(10, 12, 16, 0.75); border-radius: 6px; padding: 3px 6px; }
 @keyframes cw-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes cw-dot { 0%, 100% { opacity: 0.3; } 50% { opacity: 1; } }
@@ -58,3 +58,5 @@ html.companion-doc #root,
 .cw-mode-night .cw-canvas { filter: brightness(0.6) saturate(0.7); }
 .cw-mode-party .cw-canvas { animation: cw-party 1.6s linear infinite; }
 @keyframes cw-party { 0% { filter: hue-rotate(0deg) drop-shadow(0 0 6px #ff5fd2); } 50% { filter: hue-rotate(180deg) drop-shadow(0 0 10px #5ff2ff); } 100% { filter: hue-rotate(360deg) drop-shadow(0 0 6px #ff5fd2); } }
+/* Part 1d: the full chat, one click away from the type box. */
+.cw-full { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; color: var(--neon, #b9a7ff); font-size: 14px; cursor: pointer; padding: 2px 4px; }

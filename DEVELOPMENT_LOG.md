@@ -1,3 +1,26 @@
+## 2026-12-26 — Companion Part 1d-A built: the companion's chat page and the prompt hub (branch companion-part1d-chat, not merged; Claude builder agent)
+
+Spec: the "Part 1d" sections of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1d-chat.md. The branch was cut from overhaul dc45f5d.
+
+- **No Rust. No start-up file changed.** The start-up script is 9 bytes bigger (ChatPane becomes an export). `npm run build` shows 1499 / 1500 KB.
+- **Where**: a Chat tab on the Companion page (lazy) and an "Ask <name> anything…" line under the live preview. Character names come from `character(...)`; none are written in the code.
+- **The page**: AI Chat's own pane, unchanged. Beside it:
+  - the live mini sprite and its mood, its name and a light line of its own
+  - which AI is working and its speed
+  - Stop, Talk, Use my screen, Private and Compare with Claude
+  - jobs, offline knowledge (it asks when new knowledge is added), saved /commands and the settings
+- **Routing**:
+  - @claude, @chatgpt and @home route one message; @agent and @code go to the agent and to Code
+  - default AI: the AI in use, then the last one used, then the home AI
+  - Private: home AI only, and the chat is temporary
+  - coding requests go to a Code session, or ask first (setting)
+  - typed commands run through voice control (its confirms ask before risky steps); two or more steps show a plan that goes after 4 s unless changed
+  - "remember this" saves to shared memory
+- **One thread**: voice control's chat steps (caught while the companion is on), the desktop companion's box, the global shortcut (it now opens the companion's box, a setting) and the Home line.
+- **Answers**: a line under each answer (AI · time · tokens · cost). Where answers show is a setting. Long jobs announce when they finish. Threads are tagged "Companion" in history.
+- **Deferred**: library search limited to one source (needs Rust); the quick box flashes briefly; voice "ask" briefly opens AI Chat first.
+- **Checks**: `npm run build` OK; `node --test tests/ui` 826/826. Cargo was not run (no Rust changes).
+
 ## 2026-12-26 — Companion Part 1c built: AI status and usage commands, and throw to wake (branch companion-part1c, not merged; Claude builder agent)
 
 Spec: the "Part 1c", "Part 1c, 20 more answers" and "Also requested" sections of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1c.md. The branch was cut from overhaul 0bd48b2. No Rust changes. No CRT Bot files were touched.
