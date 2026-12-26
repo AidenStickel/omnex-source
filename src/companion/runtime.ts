@@ -523,6 +523,7 @@ export class CompanionRuntime {
 
   private wantMove = false;
   private lastMusicMove = 0;
+  private lastMusic: StateId | null = null;
   private wantBase: StateId = "idle";
 
   private think(now: number, dt: number) {
@@ -553,9 +554,13 @@ export class CompanionRuntime {
     const pools = this.engine.char.pools;
     if (dec.play) this.engine.play(poolSwap(dec.play, pools), now);
     // Music playing: a music move now and then (headphones, robot dance), never while it talks or listens.
-    const mv = !dec.play && !sm.asleep && sm.base !== "moving" && !["listening", "thinking", "talking"].includes(dec.base) ? musicMove(dec.beat, pools, now, this.lastMusicMove) : null;
+    // Only once the last move has finished (the machine is back on its base), so the moves chain without cutting.
+    const free = sm.cur === sm.base;
+    if (!free && this.lastMusic && sm.cur === this.lastMusic) this.lastMusicMove = now;
+    const mv = free && !dec.play && !sm.asleep && sm.base !== "moving" && !["listening", "thinking", "talking"].includes(dec.base) ? musicMove(dec.beat, pools, now, this.lastMusicMove, Math.random, this.lastMusic) : null;
     if (mv) {
       this.lastMusicMove = now;
+      this.lastMusic = mv;
       this.engine.play(mv, now);
     }
     this.extras.think(now, sig);

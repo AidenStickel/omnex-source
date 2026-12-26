@@ -27,12 +27,15 @@ export function poolSwap(play: StateId, pools: Pools, rng: () => number = Math.r
   return pick(list, rng);
 }
 
-/** While music plays: a music-pool animation every `gapMs` (headphones, robot dance…), or null. */
-export const MUSIC_GAP_MS = 20000;
-export function musicMove(beat: number, pools: Pools, now: number, last: number, rng: () => number = Math.random): StateId | null {
+/** While music plays the music moves run back to back (owner, 2026-12-26: "while music is being played I want the
+ *  respective animations being played"), with a short breath between them and never the same one twice in a row
+ *  when there is a choice. The caller asks only once the previous move has finished. */
+export const MUSIC_GAP_MS = 300;
+export function musicMove(beat: number, pools: Pools, now: number, last: number, rng: () => number = Math.random, prev: StateId | null = null): StateId | null {
   const list = pools?.music;
   if (!beat || !list?.length || now - last < MUSIC_GAP_MS) return null;
-  return pick(list, rng);
+  const choices = list.length > 1 && prev ? list.filter((m) => m !== prev) : list;
+  return pick(choices, rng);
 }
 
 /** The base state while a job runs: the character's own "working" animation, else the given default. */

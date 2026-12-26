@@ -14,12 +14,13 @@ test("a rare idle becomes a pool animation most of the time, never for a charact
   assert.equal(poolSwap("listening", crt, () => 0), "listening", "voice states are never swapped");
 });
 
-test("music: a music move every 20 s while the beat plays, none without music or pools", () => {
-  assert.equal(MUSIC_GAP_MS, 20000);
-  assert.equal(musicMove(112, crt, 30000, 0, () => 0.7), "robodance");
-  assert.equal(musicMove(112, crt, 10000, 0, () => 0), null, "too soon");
-  assert.equal(musicMove(0, crt, 30000, 0, () => 0), null, "no music");
-  assert.equal(musicMove(112, {}, 30000, 0, () => 0), null, "no music pool");
+test("music: moves run back to back while the beat plays, never the same twice when there is a choice", () => {
+  assert.equal(MUSIC_GAP_MS, 300);
+  assert.equal(musicMove(112, crt, 1000, 0, () => 0.7), "robodance");
+  assert.equal(musicMove(112, crt, 100, 0, () => 0), null, "a short breath first");
+  assert.equal(musicMove(112, crt, 1000, 0, () => 0, "headphones"), "robodance", "no repeat");
+  assert.equal(musicMove(0, crt, 1000, 0, () => 0), null, "no music");
+  assert.equal(musicMove(112, {}, 1000, 0, () => 0), null, "no music pool");
 });
 
 test("working: CRT Bot types, others keep the default", () => {
