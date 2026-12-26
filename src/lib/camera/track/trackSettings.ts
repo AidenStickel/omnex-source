@@ -106,10 +106,10 @@ export function handRate(t: Pick<TrackSettings, "rate">, tickMs: number, talking
 }
 
 /** Nightly when idle: a day since the last retune, something new learned, and either night (midnight to 6) or
- *  nobody touched the PC for 20 minutes. */
-export function nightlyDue(now: number, lastRetune: number, lastInput: number, newSince: number, hour: number): boolean {
+ *  nobody touched the PC for `idleMin` minutes. */
+export function nightlyDue(now: number, lastRetune: number, lastInput: number, newSince: number, hour: number, idleMin = 20): boolean {
   if (newSince <= 0 || now - lastRetune < 20 * 3600_000) return false;
-  return (hour >= 0 && hour < 6) || now - lastInput >= 20 * 60_000;
+  return (hour >= 0 && hour < 6) || now - lastInput >= idleMin * 60_000;
 }
 
 /** May the auto-improver retune now? `when` = "game" (a game just ended) or "nightly". */

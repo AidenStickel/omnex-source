@@ -3,7 +3,7 @@
 // built-in templates (track/glyphs.ts) plus your own (calibration and confirmed drawings, set by the auto-improver).
 // The pen turns fingertip positions into strokes; a drawing is done when the pen stays up. Pure:
 // tests/ui/cameraDraw.test.mjs and tests/ui/cameraDollarQ.test.mjs.
-import { makeCloud, recognizeQ, type Cloud, type Pt } from "../track/dollarQ.ts";
+import { CORNER_K, makeCloud, recognizeQ, type Cloud, type Pt } from "../track/dollarQ.ts";
 import { GLYPHS, MODE_SETS, sameGlyph, type DrawMode } from "../track/glyphs.ts";
 
 export type { Pt, DrawMode };
@@ -70,12 +70,18 @@ export function modesOf(name: string): DrawMode[] {
   return (Object.keys(MODE_SETS) as DrawMode[]).filter((m) => MODE_SETS[m].some((s) => sets.has(s)));
 }
 
+/** The recognizer's score falloff and corner weight (Tune everything, Camera tracking). */
+let rec = { scale: 0.32, cornerK: CORNER_K };
+export function setRecognizer(r: { scale: number; cornerK: number }) {
+  rec = r;
+}
+
 /** The best matches for strokes drawn in the air (each stroke a list of points, any order or direction). */
 export function recognize(strokes: Pt[][], mode: DrawMode, templates?: Cloud[]): { name: string; score: number }[] {
   const ss = strokes.filter((s) => s.length);
   const path = ss.flat();
   if (path.length < 4 || ss.reduce((a, s) => a + len(s), 0) < 0.02) return [];
-  return recognizeQ(makeCloud("?", ss), templates ?? templatesFor(mode)).map((r) => ({ name: r.name, score: r.score }));
+  return recognizeQ(makeCloud("?", ss), templates ?? templatesFor(mode), rec.scale, rec.cornerK).map((r) => ({ name: r.name, score: r.score }));
 }
 
 /** Same thing for the "draw what I say" check: a circle is a zero, a line is a one, a lowercase c is a C. */
@@ -155,4 +161,38 @@ export class Pen {
     this.curRaw = null;
     return r;
   }
+}
+
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const LETTER_WORDS: Record<string, string> = { ay: "a", bee: "b", be: "b", see: "c", sea: "c", dee: "d", ee: "e", ef: "f", eff: "f", gee: "g", aitch: "h", eye: "i", jay: "j", kay: "k", el: "l", ell: "l", em: "m", en: "n", oh: "o", pee: "p", cue: "q", queue: "q", are: "r", ar: "r", ess: "s", tee: "t", you: "u", vee: "v", ex: "x", why: "y", zee: "z", zed: "z" };
+const SHAPE_WORDS = ["circle", "square", "triangle", "star", "heart", "line", "check", "arrow", "spiral", "diamond"];
+
+/** A spoken correction ("no, it's a B", "that was a lowercase g", "it was a heart", "I wrote seven") as a glyph
+ *  label, or null. */
+export function labelFromSpeech(text: string): string | null {
+  const t = text.toLowerCase().replace(/['’]/g, "").replace(/[.,!?]/g, " ").replace(/\s+/g, " ").trim();
+  const m = t.match(/(?:^|\b)(?:no|nope|wrong|actually)?\s*(?:it was|its|it is|that was|thats|that is|i drew|i wrote|i made|its a|it should be)\s+(.+)$/) ?? t.match(/^(?:no|nope|wrong)\s+(.+)$/);
+  // The voice table may pass just the label ("a b" from "it's a b").
+  const body = m ? m[1] : t.split(" ").length <= 3 ? t : "";
+  if (!body) return null;
+  const words = body.split(" ").filter((w) => !["a", "an", "the", "letter", "number", "shape", "sign"].includes(w));
+  let cap: boolean | null = null;
+  let w = words.shift() ?? "";
+  if (w === "capital" || w === "big" || w === "uppercase" || w === "upper") {
+    cap = true;
+    w = words.shift() ?? "";
+  } else if (w === "lowercase" || w === "small" || w === "little" || w === "lower") {
+    cap = false;
+    w = words.shift() ?? "";
+  }
+  if (!w) return null;
+  if (/^\d$/.test(w)) return w;
+  const n = NUM_WORDS.indexOf(w);
+  if (n >= 0) return String(n);
+  if (w === "x" && cap === null) return "x";
+  if (w === "cross") return "x";
+  if (SHAPE_WORDS.includes(w)) return w;
+  const letter = /^[a-z]$/.test(w) ? w : LETTER_WORDS[w];
+  if (!letter) return null;
+  return cap === false ? letter : cap === true ? letter.toUpperCase() : letter.toUpperCase();
 }

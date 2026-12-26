@@ -6,6 +6,7 @@
 import { addActions, type Step } from "./commands.ts";
 import { addCatalog, CATALOG, type CatalogEntry } from "./catalog.ts";
 import { gameVoice } from "../camera/gameFlags.ts";
+import { correctionOf } from "../camera/track/corrections.ts";
 
 type Slots = Record<string, string>;
 const N = "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] ";
@@ -32,6 +33,19 @@ export const CAMERA_GAMES: CatalogEntry[] = [
   E("stop the camera game", "stop the game", ["(stop|end|quit|exit) [the] [camera] game", "game over", "i (quit|give up)"], () => (cameraVoice.games ? st("game", "stop") : null)),
   E("save the air drawing", "save the drawing", ["save [the|my] (drawing|doodle|picture)"], () => st("game", "save")),
   E("guess the air drawing", "what did i draw", ["what did i draw", "show [the] (ai|computer) my (drawing|doodle)", "guess my (drawing|doodle)"], () => st("game", "guess")),
+  // Part 4: calibration, the doodle's tools by voice, and corrections the auto-improver learns from.
+  E("teach the camera my hand", "teach me your hand", [N + "(teach|learn) (me|my) (your|my) (hand|hands)", N + "calibrate [my] (hand|hands|camera|tracking)", N + "learn my (hand|hands)"], () => G("calibrate")),
+  E("undo in the air doodle", "undo the drawing", ["undo [the|that|my] (drawing|stroke|line|doodle)"], () => st("game", "undo")),
+  E("clear the air doodle", "clear the drawing", ["(clear|erase|wipe) [the|my] (drawing|doodle|canvas)"], () => st("game", "clear")),
+  E("doodle color", "change the color", ["(change|next|switch) [the] (color|colour)", "(another|different) (color|colour)"], () => st("game", "color")),
+  E("doodle thicker", "thicker pen", ["(thicker|bigger|fatter) (pen|brush|line|lines)"], () => st("game", "thicker")),
+  E("doodle thinner", "thinner pen", ["(thinner|smaller) (pen|brush|line|lines)"], () => st("game", "thinner")),
+  E("send the doodle to AI Chat", "send my drawing to chat", ["(send|put|share) [the|my] (drawing|doodle) (in|into|to) [ai] chat"], () => st("game", "chat")),
+  E("put the doodle in Notes", "put my drawing in notes", ["(send|put|save) [the|my] (drawing|doodle) (in|into|to) [my] notes"], () => st("game", "notes")),
+  E("correct the camera", "no im not sad", ["{said}"], (sl) => {
+    const c = sl.said ? correctionOf(sl.said) : null;
+    return c ? st("learn", `${c.kind}:${c.label}:${c.yes ? 1 : 0}`) : null;
+  }),
   E("game scores", "show my game scores", ["(show|open) [my] [camera] (game scores|scoreboard|trophies)", "my (game scores|trophies)", "camera games"], () => st("game", "scores")),
   // While a game waits for a spoken answer (charades: "is it happy?", "yes"), anything said goes to the game.
   E("answer a camera game", "is it happy", [N + "(is it|are you|you look|youre|you are|its|thats|you were) {guess}", "{guess}"], (sl) => (gameVoice.guessing && sl.guess ? st("game", `say:${sl.guess}`) : null)),

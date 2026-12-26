@@ -128,3 +128,14 @@ test("your own template wins for your style, and the target check allows look-al
   assert.equal(matchesTarget([{ name: "A", score: 0.8 }, { name: "H", score: 0.3 }], "H"), false);
   assert.ok(MODE_SETS.letters.includes("lower"));
 });
+
+test("spoken corrections become labels", async () => {
+  const { labelFromSpeech } = await import("../../src/lib/camera/games/airDraw.ts");
+  assert.equal(labelFromSpeech("no, it's a B"), "B");
+  assert.equal(labelFromSpeech("that was a lowercase g"), "g");
+  assert.equal(labelFromSpeech("it was a heart"), "heart");
+  assert.equal(labelFromSpeech("I wrote seven"), "7");
+  assert.equal(labelFromSpeech("no it's a capital bee"), "B");
+  assert.equal(labelFromSpeech("a b"), "B");
+  assert.equal(labelFromSpeech("hello there my friend"), null);
+});

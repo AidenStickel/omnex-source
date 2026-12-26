@@ -27,6 +27,8 @@ export async function bootCamera() {
   booted = true;
   // Tune everything: the camera's reactions and games read the owner's values (tune.ts), kept live here.
   void import("../companion/tuneLive").then((m) => m.startTuneLive()).catch(() => {});
+  // Part 4: the auto-improver's nightly retune when the PC is idle (the setting decides whether it runs).
+  void import("./track/learn").then((m) => m.startNightly()).catch(() => {});
   installCameraVoice();
   await apply().catch(() => {});
   void listen(CAMERA_SETTINGS_EVENT, () => void apply().catch(() => {}));

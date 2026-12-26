@@ -184,3 +184,30 @@ test("pen gate: index up puts the pen down; a one-picture wobble doesn't lift it
   assert.equal(ps[2], false);
   assert.equal(ps[7], true);
 });
+
+test("rock paper scissors: the throw is what the hand settles on, not the pumping fist", async () => {
+  const { ThrowReader } = await import("../../src/lib/camera/games/rps.ts");
+  // Pumping a fist (moving fast), then opening to paper and holding still.
+  const r = new ThrowReader({ stillMs: 150, need: 0.7 });
+  let early = null;
+  for (let i = 0; i < 25 && !early; i++) {
+    const t = 2000 + i * 33;
+    const moving = i < 6;
+    r.push(t, moving ? "rock" : i < 8 ? null : "paper", 0.8, moving ? 6 : 0.5);
+    early = r.early(t);
+  }
+  assert.equal(early, "paper");
+  // A real rock: still fist all along.
+  const k = new ThrowReader();
+  let e2 = null;
+  for (let i = 0; i < 10 && !e2; i++) {
+    k.push(2000 + i * 33, "rock", 0.9, 0.3);
+    e2 = k.early(2000 + i * 33);
+  }
+  assert.equal(e2, "rock");
+  // No still moment: the end-of-window vote leans on the later pictures.
+  const m = new ThrowReader();
+  for (let i = 0; i < 20; i++) m.push(2000 + i * 33, i < 8 ? "rock" : "scissors", 0.8, 4);
+  assert.equal(m.final(), "scissors");
+  assert.equal(new ThrowReader().final(), null);
+});

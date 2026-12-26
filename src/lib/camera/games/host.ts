@@ -2,6 +2,9 @@
 // shows it the way the "Game view" setting says (the small Neon card next to CRT Bot, the full game window, or just
 // him), talks the way "Game talk" says (hype, chill, silent), and keeps the local scoreboard (never synced):
 // streaks, pixel trophies, the daily challenge and "he remembers". Force camera off ends any game at once.
+// Part 4: hand games also get every vision frame (`frame`, up to 30 a second, for smooth drawing and quick reads);
+// the first hand game runs "Teach me your hand" first (once, then from the Calibrate buttons); when a game ends the
+// auto-improver may retune (track/learn.ts).
 import { api } from "../../api";
 import { onCam, type CamEvent } from "../camEvents";
 import { botAnim, botLine } from "../botKit";
@@ -12,7 +15,7 @@ import { decodePlus, type CameraPlus } from "../plus";
 import { FORCE_OFF_EVENT, FORCED_TEXT, forcedOff } from "../stream";
 import { dayOf } from "../reactPlan";
 import { checkDaily, gameName, GAMES, parseScores, record, remember, SCORES_KEY, TROPHIES, type GameId, type Outcome, type Scores } from "./scores";
-import { GAME_STOP, setLastCard, type GameCardData } from "./card";
+import { GAME_OP, GAME_STOP, setLastCard, type GameCardData } from "./card";
 import type { Live, Needs } from "../loop";
 import { tune } from "../../companion/tune.ts";
 import { gl } from "./lines.ts";
@@ -20,7 +23,7 @@ import { gl } from "./lines.ts";
 export const GAME_EVENT = "omnex:camera-game";
 
 export interface GameCtx {
-  id: GameId;
+  id: GameId | "calibrate";
   /** A mode from the Games panel ("draw:letters" → "letters"). */
   arg?: string;
   plus: CameraPlus;
@@ -35,12 +38,16 @@ export interface GameCtx {
   end: (o: Outcome | null, line?: string) => void;
   /** The current game's scores (read-only). */
   scores: () => Scores;
+  /** Calibration: start this game next (without calibrating again). */
+  next?: (full: string) => void;
 }
 
 export interface Game {
   needs: Needs;
   start: () => void;
   tick: (now: number) => void;
+  /** Every vision frame (hand games): the live view, as soon as it's there. */
+  frame?: (l: Live, now: number) => void;
   onCam: (e: CamEvent) => void;
   /** A spoken answer while the game waits for one ("is it happy?"). True when it used it. */
   onSaid?: (text: string) => boolean;
@@ -49,7 +56,7 @@ export interface Game {
   stop: () => void;
 }
 
-let cur: { id: GameId; game: Game; un: () => void; timer: number; card: GameCardData; plus: CameraPlus } | null = null;
+let cur: { id: GameId | "calibrate"; game: Game; un: () => void; timer: number; card: GameCardData; plus: CameraPlus } | null = null;
 let ending = false;
 
 export const currentGame = () => cur?.id ?? null;
@@ -70,8 +77,12 @@ function saveScores(s: Scores) {
 }
 const yesterday = () => dayOf(new Date(Date.now() - 86400000));
 
-async function factory(id: GameId, ctx: GameCtx): Promise<Game> {
+/** Games that read your hands (they calibrate first, the first time). */
+const HAND_GAMES = new Set<string>(["rps", "math", "draw", "simon", "copy"]);
+
+async function factory(id: GameId | "calibrate", ctx: GameCtx): Promise<Game> {
   switch (id) {
+    case "calibrate": return (await import("./gCalib")).calibGame(ctx);
     case "rps": return (await import("./gRps")).rpsGame(ctx);
     case "simon": return (await import("./gSimon")).simonGame(ctx);
     case "stare":
@@ -97,10 +108,14 @@ function show(view: CameraPlus["gameView"], card: GameCardData | null) {
 }
 
 /** Starts a camera game by id ("rps", "simon", …). Returns what to say when it can't. */
-export async function startGame(full: string): Promise<string> {
+export async function startGame(full: string, noCalib = false): Promise<string> {
   const [id, arg] = full.split(":");
-  const g = GAMES.find((x) => x.id === id);
+  const calib = id === "calibrate";
+  const g = calib ? { id: "calibrate" as const, name: "Teach me your hand", two: false } : GAMES.find((x) => x.id === id);
   if (!g) return gl("game.line.unknown");
+  const learn = await import("../track/learn");
+  // The first hand game: "Teach me your hand" first, then the game.
+  if (!calib && !noCalib && HAND_GAMES.has(g.id) && learn.needsCalibration()) return startGame(`calibrate:${full}`);
   if (forcedOff()) return FORCED_TEXT;
   const raw = await api.settingsAll().catch(() => ({}));
   const s = decodeCamera(raw);
@@ -129,26 +144,38 @@ export async function startGame(full: string): Promise<string> {
     },
     end: (o, line) => void finish(g.id, o, line),
     scores: readScores,
+    next: (nx) => {
+      stopGame(true);
+      void startGame(nx, true).then((why) => why && notice(why));
+    },
   };
   const game = await factory(g.id, ctx);
   const un = onCam((e) => cur?.game === game && game.onCam(e));
   const off = () => stopGame(false, gl("game.line.cameraOff"));
   const stopBtn = () => stopGame();
+  // The full game window's buttons (doodle colors, undo, save…).
+  const opBtn = (e: Event) => {
+    const op = (e as CustomEvent<string>).detail;
+    if (cur?.game === game && game.command) void game.command(op).then((r) => r && ctx.say(r));
+  };
   window.addEventListener(FORCE_OFF_EVENT, off);
   window.addEventListener(GAME_STOP, stopBtn);
+  window.addEventListener(GAME_OP, opBtn);
   const timer = window.setInterval(() => {
     if (forcedOff()) return off();
     if (cur?.game === game) game.tick(performance.now());
   }, tune("game.tickMs"));
-  cur = { id: g.id, game, un: () => (un(), window.removeEventListener(FORCE_OFF_EVENT, off), window.removeEventListener(GAME_STOP, stopBtn)), timer, plus, card: { game: g.id, title: gameName(g.id) + (players === 2 ? " · 2 players" : "") } };
+  let unLive: () => void = () => {};
+  cur = { id: g.id, game, un: () => (un(), unLive(), window.removeEventListener(FORCE_OFF_EVENT, off), window.removeEventListener(GAME_STOP, stopBtn), window.removeEventListener(GAME_OP, opBtn)), timer, plus, card: { game: g.id, title: (calib ? g.name : gameName(g.id)) + (players === 2 ? " · 2 players" : "") } };
   liveMod = await import("../loop");
+  if (game.frame) unLive = liveMod.onLive((l) => cur?.game === game && game.frame?.(l, performance.now()));
   await liveMod.want("game", true, game.needs);
   const err = liveMod.liveView().error;
   if (err && cur?.game === game) {
     stopGame(true);
     return err;
   }
-  const memo = remember(readScores(), g.id, dayOf(new Date()), yesterday());
+  const memo = calib ? "" : remember(readScores(), g.id as GameId, dayOf(new Date()), yesterday());
   if (memo) ctx.say(memo);
   if (plus.gameView === "him") show("him", null);
   game.start();
@@ -174,10 +201,11 @@ export function stopGame(quiet = false, why = "") {
   }
   void liveMod?.want("game", false);
   show("card", null);
+  void import("../track/learn").then((m) => m.afterGame()).catch(() => {});
   if (!quiet) void botLine(why || gl("game.line.stopped"), "bubble");
 }
 
-async function finish(id: GameId, o: Outcome | null, line?: string) {
+async function finish(id: GameId | "calibrate", o: Outcome | null, line?: string) {
   if (ending || cur?.id !== id) return;
   ending = true;
   try {
@@ -186,7 +214,7 @@ async function finish(id: GameId, o: Outcome | null, line?: string) {
     if (o) {
       const r = record(readScores(), o, day);
       trophies.push(...r.trophies);
-      const d = checkDaily(r.s, day, id, o.score ?? o.me ?? (o.result === "win" ? 1 : 0));
+      const d = checkDaily(r.s, day, id as GameId, o.score ?? o.me ?? (o.result === "win" ? 1 : 0));
       trophies.push(...d.trophies);
       saveScores(d.s);
       if (d.done) line = `${line ? line + " " : ""}${gl("game.line.daily")}`;
@@ -215,6 +243,6 @@ export function gameHeard(text: string): boolean {
 
 /** "Save the drawing", "what did I draw?" (air drawing). */
 export async function gameCommand(op: string): Promise<string> {
-  if (!cur?.game.command) return op === "save" || op === "guess" ? gl("game.line.drawFirst") : "";
+  if (!cur?.game.command) return op ? gl("game.line.drawFirst") : "";
   return cur.game.command(op);
 }

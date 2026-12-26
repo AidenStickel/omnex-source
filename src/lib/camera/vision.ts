@@ -3,15 +3,17 @@
 // nothing leaves the PC. "Voice first" runs them on the processor so the graphics card stays free for voice;
 // "camera first" uses the graphics card (WebGL) and falls back to the processor if that fails.
 import { invoke } from "@tauri-apps/api/core";
-import { FaceDetector, FaceLandmarker, HandLandmarker, PoseLandmarker, type WasmFileset } from "@mediapipe/tasks-vision";
+import { FaceDetector, FaceLandmarker, GestureRecognizer, HandLandmarker, PoseLandmarker, type WasmFileset } from "@mediapipe/tasks-vision";
 import loaderUrl from "@mediapipe/tasks-vision/wasm/vision_wasm_internal.js?url";
 import binaryUrl from "@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm?url";
 import type { Face } from "./presence";
 import type { P3 } from "./gestures";
+import type { RawHand } from "./track/handTrack";
+import { tune } from "../companion/tune";
 
 const FILESET: WasmFileset = { wasmLoaderPath: loaderUrl, wasmBinaryPath: binaryUrl };
 type Delegate = "CPU" | "GPU";
-type ModelId = "face" | "hands" | "faceMesh" | "pose";
+type ModelId = "face" | "hands" | "faceMesh" | "pose" | "gestures";
 
 const bytes = new Map<ModelId, Promise<Uint8Array>>();
 /** A model's bytes (Omnex downloads and checks it the first time; the Downloads bar shows it). */
@@ -51,11 +53,35 @@ export const faceDetector = (d: Delegate) =>
     return withFallback((delegate) => FaceDetector.createFromOptions(FILESET, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: "VIDEO", minDetectionConfidence: 0.5 }), d);
   });
 
+/** Part 4: the confidences come from Tune everything (Camera tracking); the hand model is already MediaPipe's full one
+ *  (hand_landmarks_detector 5.5 MB inside hand_landmarker.task), so detail comes from tuning, not a bigger file. */
+const handConf = () => ({ minHandDetectionConfidence: tune("track.model.minHand"), minHandPresenceConfidence: tune("track.model.minTrack"), minTrackingConfidence: tune("track.model.minTrack") });
+
 export const handLandmarker = (d: Delegate) =>
   cached(`hands:${d}`, async () => {
     const buf = await modelBytes("hands");
-    return withFallback((delegate) => HandLandmarker.createFromOptions(FILESET, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: "VIDEO", numHands: 2, minHandDetectionConfidence: 0.6, minTrackingConfidence: 0.5 }), d);
+    return withFallback((delegate) => HandLandmarker.createFromOptions(FILESET, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: "VIDEO", numHands: 2, ...handConf() }), d);
   });
+
+/** Part 4: MediaPipe's gesture recognizer (the same full hand model plus a small hand-sign classifier, an 8.4 MB
+ *  download, once). Used in hand games and calibration instead of the hand landmarker, when the setting allows. */
+export const gestureRecognizer = (d: Delegate) =>
+  cached(`gestures:${d}`, async () => {
+    const buf = await modelBytes("gestures");
+    return withFallback((delegate) => GestureRecognizer.createFromOptions(FILESET, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: "VIDEO", numHands: 2, ...handConf() }), d);
+  });
+
+type Cat = { categoryName: string; score: number };
+/** Every hand in one answer from either model, with its world points, left / right, confidence and (gesture model)
+ *  its hand sign. The hand tracker (track/handTrack.ts) keeps them in order. */
+export function rawHands(r: { landmarks?: P3[][]; worldLandmarks?: P3[][]; handedness?: Cat[][]; handednesses?: Cat[][]; gestures?: Cat[][] }): RawHand[] {
+  const side = r.handedness ?? r.handednesses ?? [];
+  return (r.landmarks ?? []).map((pts, i) => {
+    const h = side[i]?.[0];
+    const g = r.gestures?.[i]?.[0];
+    return { pts, world: r.worldLandmarks?.[i] ?? null, score: h?.score ?? 1, side: h?.categoryName, gesture: g && g.categoryName !== "None" ? { name: g.categoryName, score: g.score } : null };
+  }).filter((h) => h.pts.length >= 21);
+}
 
 export const faceLandmarker = (d: Delegate) =>
   cached(`mesh:${d}`, async () => {
@@ -87,9 +113,10 @@ export const poseLandmarker = (d: Delegate) =>
   });
 
 /** Every model, loaded (used by the Camera page's "Get the vision models" button). */
-export async function warmUp(d: Delegate, expressions: boolean, pose = false) {
+export async function warmUp(d: Delegate, expressions: boolean, pose = false, signs = false) {
   await faceDetector(d);
   await handLandmarker(d);
   if (expressions) await faceLandmarker(d);
   if (pose) await poseLandmarker(d);
+  if (signs) await gestureRecognizer(d);
 }

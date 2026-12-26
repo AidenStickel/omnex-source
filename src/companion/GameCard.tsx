@@ -2,6 +2,7 @@
 // the status card. Shows the game, the big countdown or score, a line, a timer bar, a trophy, and air drawings.
 import type { GameCardData } from "../lib/camera/games/card";
 import { PixelTrophy } from "../components/camera/PixelTrophy";
+import { DrawSvg } from "../components/camera/DrawSvg";
 import "./gameCard.css";
 
 export function GameCard(props: { card: GameCardData; onStop: () => void; innerRef: (el: HTMLDivElement | null) => void }) {
@@ -16,12 +17,11 @@ export function GameCard(props: { card: GameCardData; onStop: () => void; innerR
           ×
         </button>
       </div>
-      {c.strokes && (
-        <svg className="gc-draw" viewBox="0 0 1 1" preserveAspectRatio="xMidYMid meet" aria-label="Your air drawing">
-          {c.strokes.map((s, i) => (
-            <polyline key={i} points={s.reduce<string[]>((a, v, j) => (j % 2 ? a : [...a, `${v},${s[j + 1]}`]), []).join(" ")} />
-          ))}
-        </svg>
+      {(c.strokes || c.cursor) && <DrawSvg card={c} className="gc-draw" fit="xMidYMid meet" scale={0.5} />}
+      {c.teach && (
+        <span className="gc-bar" aria-label={`Calibration ${Math.round(c.teach.done * 100)}%`}>
+          <i style={{ width: `${Math.round(c.teach.done * 100)}%` }} />
+        </span>
       )}
       {c.big && <div className="gc-big">{c.big}</div>}
       {c.line && <div className="gc-line">{c.line}</div>}

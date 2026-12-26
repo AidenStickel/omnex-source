@@ -1,102 +1,121 @@
-// Camera game: air drawing. Point your index finger to draw (pen down), open or close your hand to lift the pen.
-// Modes: shapes and numbers ("draw what I say"), letters and words (spell a word one letter at a time), free doodle
-// (save it as a picture in the camera folder, or show the AI), and air commands (check = yes, X = cancel,
-// circle = repeat, arrow = next). Pick the mode with 1–4 fingers, or start "draw:letters" etc. from the Games panel.
+// Camera game: air drawing. Pen down is a setting (index finger up, or a pinch), with hysteresis so strokes don't
+// break; a cursor and the smoothed strokes show on the card. Modes: shapes and numbers ("draw what I say"), letters
+// (spell a word one letter at a time, capitals and lowercase), free doodle (gDoodle.ts: colors, thickness, erase,
+// undo, he guesses it, save / share) and air commands (check = yes, X = cancel, circle = repeat, arrow = next). Pick
+// the mode with 1–4 fingers, or start "draw:letters" etc. from the Games panel. Part 4: every vision frame feeds the
+// pen (up to 30 a second); the $Q recognizer reads the drawing; a drawing that matched what was asked for (or that
+// you corrected: "no, it's a B") teaches the recognizer your style.
 import type { CamEvent } from "../camEvents";
-import { signOf } from "../signs";
-import { glyphNames, Pen, recognize, sameShape, type DrawMode, type Pt } from "./airDraw";
+import type { Live } from "../loop";
+import type { Hand } from "../track/handTrack";
+import { glyphNames, labelFromSpeech, matchesTarget, recognize, sayGlyph, type DrawMode, type Pt } from "./airDraw";
 import { packStrokes } from "./card";
 import { runCommand } from "../botKit";
-import { canvasBytes, jpegBase64, saveBytes } from "../frame";
-import { fileName } from "../files";
-import { award, parseScores, SCORES_KEY } from "./scores";
-import { dayOf } from "../reactPlan";
+import { gameVoice } from "../gameFlags";
+import { tune } from "../../companion/tune";
+import { learnStroke, penParams, trackSettings } from "../track/learn";
+import { AirPen } from "./airPen";
 import type { Game, GameCtx } from "./host";
 
 type Mode = DrawMode | "doodle";
 const MODES: Mode[] = ["shapes", "letters", "doodle", "commands"];
-const WORDS = ["CAT", "SUN", "HI", "BOT", "FUN", "YES", "OK", "DOG"];
+const WORDS = ["CAT", "SUN", "HI", "BOT", "FUN", "YES", "OK", "DOG", "cat", "sun", "hi", "dog", "fun", "yes"];
 const CMD: Record<string, string> = { check: "yes", x: "cancel", circle: "say that again", arrow: "next" };
+const shown = (n: string) => (n === "x" ? "X" : n);
 
 export function drawGame(ctx: GameCtx): Game {
-  const pen = new Pen(900);
+  const ts = trackSettings();
+  const pen = new AirPen(ts.pen, penParams(), ts.doneMs);
   let mode: Mode | null = (MODES as string[]).includes(ctx.arg ?? "") ? (ctx.arg as Mode) : null;
+  let sub: Game | null = null;
   let target = "";
   let word = "";
   let at = 0;
   let right = 0;
   let tries = 0;
-  let doodle: Pt[][] = [];
   let over = false;
   let lastCard = 0;
+  let last: { strokes: Pt[][]; raw: { x: number; y: number; t: number }[][]; until: number } | null = null;
+  const penHint = ts.pen === "pinch" ? "Pinch to draw · open your fingers to lift the pen" : "Index finger up to draw · curl it to lift the pen";
 
   const newTarget = () => {
     const names = glyphNames("shapes");
     target = names[Math.floor(ctx.rnd() * names.length) % names.length];
-    const what = /^\d$/.test(target) ? `the number ${target}` : `a ${target}`;
-    ctx.card({ big: `Draw ${what}`, line: `${right} right · ${tries} of 5`, strokes: [] });
-    ctx.say(`Draw ${what}!`);
+    ctx.card({ big: `Draw ${sayGlyph(target)}`, line: `${right} right · ${tries} of 5`, strokes: [], hint: penHint });
+    ctx.say(`Draw ${sayGlyph(target)}!`);
   };
+  const wordCard = () => word.split("").map((c, i) => (i < at ? c : "_")).join(" ");
   const newWord = () => {
     word = WORDS[Math.floor(ctx.rnd() * WORDS.length) % WORDS.length];
     at = 0;
-    ctx.card({ big: word.split("").map((c, i) => (i < at ? c : "_")).join(" "), line: `Spell ${word}, one letter at a time.`, strokes: [] });
-    ctx.say(`Spell ${word.split("").join(", ")}. One letter at a time.`);
+    const low = word === word.toLowerCase();
+    ctx.card({ big: wordCard(), line: `Spell ${word}${low ? " in lowercase" : ""}, one letter at a time.`, strokes: [], hint: penHint });
+    ctx.say(`Spell ${word.split("").join(", ")}${low ? ", in small letters" : ""}. One letter at a time.`);
   };
 
-  const begin = (m: Mode) => {
+  const begin = async (m: Mode) => {
     mode = m;
     right = 0;
     tries = 0;
-    doodle = [];
-    pen.take();
+    pen.reset();
     ctx.anim("drawguess", "thinking");
-    if (m === "shapes") newTarget();
+    if (m === "doodle") {
+      sub = (await import("./gDoodle")).doodleGame(ctx);
+      sub.start();
+    } else if (m === "shapes") newTarget();
     else if (m === "letters") newWord();
-    else if (m === "doodle") {
-      ctx.card({ big: "Free doodle", line: "Draw anything. Say “save the drawing” or “what did I draw?”.", strokes: [] });
-      ctx.say("Doodle anything! Say save the drawing, or what did I draw.");
-    } else {
-      ctx.card({ big: "Air commands", line: "Check = yes · X = cancel · circle = repeat · arrow = next", strokes: [] });
+    else {
+      ctx.card({ big: "Air commands", line: "Check = yes · X = cancel · circle = repeat · arrow = next", strokes: [], hint: penHint });
       ctx.say("Air commands! Draw a check for yes, an X to cancel, a circle to repeat, an arrow for next.");
     }
   };
 
+  /** Keep the drawing a few seconds so "no, it's a B" can correct it. */
+  const keepForFix = (strokes: Pt[][], raw: { x: number; y: number; t: number }[][]) => {
+    last = { strokes, raw, until: performance.now() + 8000 };
+    gameVoice.guessing = true;
+  };
+
   const finishDrawing = () => {
-    const strokes = pen.take();
-    if (!mode) return;
-    if (mode === "doodle") {
-      doodle.push(...strokes);
-      return;
-    }
-    const top = recognize(strokes, mode === "letters" ? "letters" : mode === "commands" ? "commands" : "shapes");
+    const { strokes, raw } = pen.take();
+    if (!mode || mode === "doodle") return;
+    const top = recognize(strokes, mode);
     const best = top[0];
+    const saw = best ? `I saw: ${shown(best.name)} (${Math.round(best.score * 100)}%)` : "I couldn't read that.";
+    keepForFix(strokes, raw);
     if (mode === "commands") {
-      if (best && best.score > 0.45 && CMD[best.name]) {
-        ctx.card({ big: best.name === "x" ? "X" : best.name, line: `→ ${CMD[best.name]}` });
+      if (best && best.score > tune("track.draw.cmdMin") && CMD[best.name]) {
+        ctx.card({ big: shown(best.name), line: `→ ${CMD[best.name]}`, strokes: [] });
         void runCommand(CMD[best.name]);
-      } else ctx.card({ line: "I didn't recognize that one." });
+      } else ctx.card({ line: `${saw} Try again.`, strokes: [] });
       return;
     }
+    const min = tune("track.draw.minScore");
     if (mode === "shapes") {
       tries++;
-      const ok = top.slice(0, 2).some((t) => t.score > 0.35 && sameShape(t.name, target));
-      if (ok) right++;
+      const ok = matchesTarget(top, target, min);
+      if (ok) {
+        right++;
+        learnStroke(target, strokes, raw, "game");
+      }
       ctx.anim(ok ? "happy" : "drawguess", ok ? "happy" : "thinking");
-      ctx.say(ok ? "Yes! Nice drawing." : `Hmm, that looked like ${best ? (/^\d$/.test(best.name) ? `a ${best.name}` : `a ${best.name}`) : "a scribble"}.`);
+      ctx.card({ line: `${saw} · ${right} right · ${tries} of 5`, strokes: [] });
+      ctx.say(ok ? "Yes! Nice drawing." : `Hmm, that looked like ${best ? sayGlyph(best.name) : "a scribble"}.`);
       if (tries >= 5) {
         over = true;
         return ctx.end({ game: "draw", result: right >= 3 ? "win" : "done", score: right }, `You drew ${right} of 5 right!`);
       }
       return void window.setTimeout(() => !over && newTarget(), 1500);
     }
-    // Letters.
+    // Letters: the asked-for letter in the top three (capital or lowercase both count unless they look different).
     const want = word[at];
-    const ok = top.slice(0, 2).some((t) => t.name === want && t.score > 0.3);
-    if (ok) {
+    const exact = matchesTarget(top, want, min);
+    const anyCase = exact || top.slice(0, 3).some((t) => t.name.toLowerCase() === want.toLowerCase() && t.score >= min);
+    if (anyCase) {
+      if (exact) learnStroke(want, strokes, raw, "game");
       at++;
       right++;
-      ctx.card({ big: word.split("").map((c, i) => (i < at ? c : "_")).join(" "), strokes: [] });
+      ctx.card({ big: wordCard(), line: saw, strokes: [] });
       if (at >= word.length) {
         ctx.anim("happy", "happy");
         ctx.say(`${word}! You spelled it.`);
@@ -107,75 +126,60 @@ export function drawGame(ctx: GameCtx): Game {
         }
         return void window.setTimeout(() => !over && newWord(), 1800);
       }
-    } else ctx.say(best ? `That looked like ${best.name}. Try ${want} again.` : `Try ${want} again.`);
-  };
-
-  const doodleCanvas = () => {
-    const c = document.createElement("canvas");
-    c.width = 800;
-    c.height = 600;
-    const g = c.getContext("2d");
-    if (!g) return c;
-    g.fillStyle = "#121016";
-    g.fillRect(0, 0, c.width, c.height);
-    g.strokeStyle = "#ffa53c";
-    g.lineWidth = 8;
-    g.lineCap = "round";
-    g.lineJoin = "round";
-    for (const s of [...doodle, ...pen.strokes]) {
-      g.beginPath();
-      s.forEach((p, i) => (i ? g.lineTo(p.x * c.width, p.y * c.height) : g.moveTo(p.x * c.width, p.y * c.height)));
-      g.stroke();
+    } else {
+      ctx.card({ line: `${saw} Try ${want} again.`, strokes: [] });
+      ctx.say(best ? `That looked like ${sayGlyph(best.name)}. Try ${want} again.` : `Try ${want} again.`);
     }
-    return c;
   };
 
   return {
     needs: { hands: true },
     start() {
       ctx.anim("drawguess", "thinking");
-      if (mode) return begin(mode);
-      ctx.card({ big: "Air drawing", line: "1 = shapes & numbers · 2 = letters · 3 = doodle · 4 = commands", hint: "Hold up fingers to pick. Point to draw." });
+      if (mode) return void begin(mode);
+      ctx.card({ big: "Air drawing", line: "1 = shapes & numbers · 2 = letters · 3 = doodle · 4 = commands", hint: "Hold up fingers to pick." });
       ctx.say("Air drawing! Hold up one finger for shapes, two for letters, three for a doodle, or four for air commands.", true);
     },
     tick(now) {
-      if (over || !mode) return;
-      const h = ctx.live().hands?.[0] ?? null;
-      // The camera doesn't mirror; flip x so the drawing looks the way you drew it.
-      const tip = h ? { x: 1 - h[8].x, y: h[8].y } : null;
-      const doneNow = pen.update(tip, !!h && signOf(h) === "point", now);
-      if (now - lastCard > 200) {
-        lastCard = now;
-        ctx.card({ strokes: packStrokes([...doodle, ...pen.strokes]) });
+      if (sub) return sub.tick(now);
+      if (last && now > last.until) {
+        last = null;
+        gameVoice.guessing = false;
       }
-      if (doneNow) finishDrawing();
+    },
+    frame(l: Live, now: number) {
+      if (sub) return sub.frame?.(l, now);
+      if (over || !mode) return;
+      const r = pen.frame((l.hands?.[0] as Hand | undefined) ?? null, now);
+      if (now - lastCard > 90) {
+        lastCard = now;
+        ctx.card({ strokes: packStrokes(pen.pen.strokes), cursor: r.cursor });
+      }
+      if (r.done) finishDrawing();
     },
     onCam(e: CamEvent) {
-      if (!mode && e.kind === "count" && e.level && e.level >= 1 && e.level <= 4) begin(MODES[e.level - 1]);
+      if (sub) return sub.onCam(e);
+      if (!mode && e.kind === "count" && e.level && e.level >= 1 && e.level <= 4) void begin(MODES[e.level - 1]);
+    },
+    onSaid(text) {
+      if (sub) return sub.onSaid?.(text) ?? false;
+      if (!last) return false;
+      const label = labelFromSpeech(text);
+      if (!label) return false;
+      learnStroke(label, last.strokes, last.raw, "fix");
+      ctx.say(`Got it, that was ${sayGlyph(label)}. I'll remember your style.`);
+      last = null;
+      gameVoice.guessing = false;
+      return true;
     },
     async command(op) {
-      if (mode !== "doodle") return "Switch to a free doodle first: start air drawing and hold up three fingers.";
-      const c = doodleCanvas();
-      if (op === "save") {
-        const path = await saveBytes(fileName("photo", new Date()).replace(/^Omnex \S+/, "Omnex doodle"), await canvasBytes(c));
-        try {
-          const raw = localStorage.getItem(SCORES_KEY);
-          const r = award(parseScores(raw), "artist", dayOf(new Date()));
-          if (r.earned) {
-            localStorage.setItem(SCORES_KEY, JSON.stringify(r.s));
-            ctx.card({ trophy: "Air artist" });
-            ctx.anim("trophy", "excited");
-          }
-        } catch {
-          // no trophy in private mode
-        }
-        return `Saved your doodle: ${path.split(/[\\/]/).pop()}`;
-      }
-      const r = await (await import("../showAsk")).askCamera("custom", { picture: jpegBase64(c, 0.9), custom: "This is a simple drawing made in the air with a finger. What does it look like? Answer in one short sentence." });
-      return r.error ?? (r.answer || "I can't tell what that is!");
+      if (sub?.command) return sub.command(op);
+      return "Switch to a free doodle first: start air drawing and hold up three fingers.";
     },
     stop() {
       over = true;
+      gameVoice.guessing = false;
+      sub?.stop();
     },
   };
 }

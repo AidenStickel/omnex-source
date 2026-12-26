@@ -1,15 +1,27 @@
 // Camera game: rock paper scissors, best of five. He counts down ("Rock… paper… scissors… shoot!"), reads your hand
 // right after "shoot", shows his throw on his screen, and dances or sulks. The brain is a setting (fair / smart /
-// cheeky). With two players in view he referees and keeps score.
-import { playerOf, rpsOf, SignTracker, type Rps } from "../signs";
-import { COUNTDOWN, judge, matchOver, pickMove, READ_MS, referee, SHOOT_AT } from "./rps";
+// cheeky). With two players in view he referees and keeps score. Part 4: the throw is read on every vision frame
+// from "shoot" (track/learn's hand reader), and counts once your hand settles on it (ThrowReader in rps.ts: a
+// pumping fist isn't a rock); a throw you confirm by playing teaches the reader your hand.
+import { playerOf, readHand, rpsOf, type Rps, type Sign } from "../signs";
+import { COUNTDOWN, judge, matchOver, pickMove, referee, SHOOT_AT, ThrowReader } from "./rps";
+import { palmOf, type Hand } from "../track/handTrack";
+import { learnHand } from "../track/learn";
+import { tune } from "../../companion/tune";
+import type { Live } from "../loop";
 import type { Game, GameCtx } from "./host";
+
+const SIGN_OF: Record<Rps, Sign> = { rock: "fist", paper: "palm", scissors: "peace" };
 
 const WORD: Record<Rps, string> = { rock: "Rock", paper: "Paper", scissors: "Scissors" };
 
 export function rpsGame(ctx: GameCtx): Game {
   const two = ctx.players === 2;
-  const trackers: [SignTracker, SignTracker] = [new SignTracker(300), new SignTracker(300)];
+  const p = () => ({ stillMs: tune("track.rps.stillMs"), need: tune("track.rps.need") });
+  const readers: [ThrowReader, ThrowReader] = [new ThrowReader(p()), new ThrowReader(p())];
+  const lastPalm: ({ x: number; y: number; size: number; t: number } | null)[] = [null, null];
+  /** The shape numbers of each player's throw (they teach the reader once the round is played). */
+  const shape: (number[] | null)[] = [null, null];
   const history: Rps[] = [];
   let me = 0;
   let him = 0;
@@ -31,18 +43,29 @@ export function rpsGame(ctx: GameCtx): Game {
     t0 = now;
     word = -1;
     thrown[0] = thrown[1] = null;
+    readers.forEach((r) => r.reset());
+    shape[0] = shape[1] = null;
     ctx.anim("countdown", "thinking");
     ctx.say("Rock, paper, scissors, shoot!");
   };
 
-  const read = (now: number) => {
-    const hands = ctx.live().hands ?? [];
+  /** One vision frame after "shoot": each player's hand into their reader. */
+  const read = (l: Live, now: number) => {
+    const hands = (l.hands ?? []) as Hand[];
     for (let slot = 0; slot < 2; slot++) {
+      if (thrown[slot]) continue;
       const h = two ? hands.find((x) => playerOf(x) === slot + 1) ?? null : slot === 0 ? hands[0] ?? null : null;
-      trackers[slot].update(h, now);
-      const s = trackers[slot].majority(now, 300);
-      const r = s ? rpsOf(s) : null;
-      if (r && !thrown[slot]) thrown[slot] = r;
+      if (!h) continue;
+      const rd = readHand(h);
+      const pc = palmOf(h);
+      const lp = lastPalm[slot];
+      const speed = lp && now > lp.t ? Math.hypot(pc.x - lp.x, pc.y - lp.y) / pc.size / ((now - lp.t) / 1000) : 0;
+      lastPalm[slot] = { ...pc, t: now };
+      const r = rpsOf(rd.sign as Sign);
+      readers[slot].push(now, r, rd.conf, speed);
+      if (r) shape[slot] = rd.f;
+      const e = now - t0 >= SHOOT_AT + 120 ? readers[slot].early(now) : null;
+      if (e) thrown[slot] = e;
     }
   };
 
@@ -64,6 +87,8 @@ export function rpsGame(ctx: GameCtx): Game {
     }
     const you = thrown[0];
     if (!you) return miss(now);
+    // You played it: that hand shape was your throw.
+    if (shape[0]) learnHand(SIGN_OF[you], you === "rock" ? 0 : you === "paper" ? 5 : 2, shape[0], "game");
     misses = 0;
     const pick = pickMove(ctx.plus.rpsBrain, history, ctx.rnd, you);
     history.push(you);
@@ -110,8 +135,14 @@ export function rpsGame(ctx: GameCtx): Game {
         word = w;
         ctx.card({ big: COUNTDOWN[w].word, line: "", timer: undefined });
       }
-      if (el >= SHOOT_AT - 200) read(now);
-      if (el >= SHOOT_AT + READ_MS || (el >= SHOOT_AT + 300 && thrown[0] && (!two || thrown[1]))) settle(now);
+      if (el >= SHOOT_AT + tune("track.rps.windowMs")) {
+        for (let k = 0; k < 2; k++) thrown[k] ??= readers[k].final();
+        settle(now);
+      } else if (el >= SHOOT_AT + 120 && thrown[0] && (!two || thrown[1])) settle(now);
+    },
+    frame(l: Live, now: number) {
+      if (done || t0 < 0) return;
+      if (now - t0 >= SHOOT_AT - 100) read(l, now);
     },
     onCam() {},
     stop() {},

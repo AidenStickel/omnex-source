@@ -65,6 +65,17 @@ function copy(ctx: GameCtx): Game {
         }
         return;
       }
+      // Part 4: a sign you're already holding counts (its event fired before the move was asked for).
+      const ls = ctx.live().sign;
+      if (want && ls && want.id === `sign:${ls}` && now - t0 > 400) {
+        got++;
+        want = null;
+        ctx.anim("happy", "happy");
+        ctx.card({ line: "You got it!", score: `${got} copied` });
+        ctx.say(["Yes!", "Nailed it!", "Perfect copy!"][got % 3]);
+        waitUntil = now + 1200;
+        return;
+      }
       if (want && now - t0 > 6000) {
         ctx.card({ line: "Too slow! Next one." });
         want = null;

@@ -7,6 +7,7 @@ import type { CameraPlus } from "../../lib/camera/plus";
 import type { SetPlus } from "./usePlus";
 import { sizeText } from "../../lib/camera/files";
 import { Check, errText, Panel, Row, Seg } from "./CamParts";
+import { TrackingPanel } from "./TrackingPanel";
 
 interface ModelRow {
   id: string;
@@ -39,9 +40,9 @@ export function SettingsPanel(props: { s: CameraSettings; set: (k: string, v: st
   };
   const getModels = async () => {
     setBusy(true);
-    setMsg("Downloading the vision models (about 18 MB, once)…");
+    setMsg("Downloading the vision models (about 26 MB, once)…");
     try {
-      await (await import("../../lib/camera/vision")).warmUp(s.gpu === "camera" ? "GPU" : "CPU", true, props.p.poseRun !== "off");
+      await (await import("../../lib/camera/vision")).warmUp(s.gpu === "camera" ? "GPU" : "CPU", true, props.p.poseRun !== "off", true);
       setMsg("The vision models are ready. They run on this PC.");
     } catch (e) {
       setMsg(errText(e));
@@ -108,6 +109,7 @@ export function SettingsPanel(props: { s: CameraSettings; set: (k: string, v: st
           <Seg label="GPU priority" value={s.gpu} onChange={(v) => void set("gpu", v)} options={[["voice", "Voice first, camera adapts"], ["camera", "Camera first"]]} />
         </Row>
       </Panel>
+      <TrackingPanel />
       <Panel title="Folder and models">
         <Row label="Recordings and photos" sub={folder}>
           <button className="btn" onClick={() => void pick()}>Change…</button>

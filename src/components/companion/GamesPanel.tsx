@@ -7,6 +7,8 @@ import { GAMES_PANEL } from "../../lib/camera/events";
 import { dailyFor, GAMES, gameName, parseScores, SCORES_KEY, TROPHIES, type Scores } from "../../lib/camera/games/scores";
 import { useCameraPlus } from "../camera/usePlus";
 import { useCameraSettings } from "../camera/useCamera";
+import { useTrack } from "../camera/useTrack";
+import { RETUNE_LABEL, type Retune } from "../../lib/camera/track/trackSettings";
 import { PixelTrophy } from "../camera/PixelTrophy";
 import { Panel, Row, Seg } from "./HomeParts";
 
@@ -25,6 +27,7 @@ const read = (): Scores => {
 export function GamesPanel() {
   const { p, set } = useCameraPlus();
   const { s } = useCameraSettings();
+  const tr = useTrack();
   const [scores, setScores] = useState<Scores>(read);
   const [msg, setMsg] = useState("");
   const [glow, setGlow] = useState(false);
@@ -92,6 +95,15 @@ export function GamesPanel() {
         </Row>
         <Row label="Game talk">
           <Seg label="Game talk" value={p.gameTalk} onChange={(v) => set("gameTalk", v)} options={[["hype", "Hype"], ["chill", "Chill"], ["silent", "Silent (bubbles)"]]} />
+        </Row>
+        <Row label="Air pen down" sub="Drawing games: index finger up, or a pinch">
+          <Seg label="Air pen down" value={tr.t.pen} onChange={(v) => tr.set("pen", v)} options={[["point", "Index finger up"], ["pinch", "Pinch"]]} />
+        </Row>
+        <Row label="Auto-improver" sub="Learns your hands from games, calibration and corrections (local, never synced)">
+          <Seg label="Auto-improver" value={tr.t.learn ? tr.t.retune : "off"} onChange={(v) => (v === "off" ? tr.set("learn", false) : (tr.set("learn", true), tr.set("retune", v as Retune)))} options={[["off", "Off"], ["game", RETUNE_LABEL.game], ["nightly", RETUNE_LABEL.nightly], ["both", RETUNE_LABEL.both]]} />
+        </Row>
+        <Row label="Teach me your hand" sub="About 30 seconds; runs once on its own before your first hand game">
+          <button className="btn btn-sm" disabled={off} onClick={() => void play("calibrate")}>Calibrate</button>
         </Row>
         <Row label="Camera speed in games">
           <Seg label="Camera speed in games" value={p.gameSpeed} onChange={(v) => set("gameSpeed", v)} options={[["full", "Full speed"], ["balanced", "Balanced"], ["light", "Light"]]} />

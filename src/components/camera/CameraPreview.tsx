@@ -1,13 +1,60 @@
 // Camera page, left column: the live preview (mirrored like a mirror), what the local models see (face boxes, hand
-// points, the last gesture) while "Watch me" is on, and the webcam picker with size and frame rate.
+// points, the last gesture) while "Watch me" is on, and the webcam picker with size and frame rate. Part 4: the live
+// debug overlay (a setting): each hand's skeleton (dashed while it's filled in), the fingertip trail, and the sign
+// with its score.
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { FPS_CHOICES, listCameras, pickCamera, RESOLUTIONS, sizeLine, type Cam } from "../../lib/camera/devices";
 import { GESTURE_LABEL } from "../../lib/camera/gestures";
 import type { Live } from "../../lib/camera/loop";
 import { allowed, type CameraSettings } from "../../lib/camera/settings";
 import { LiveTag, Panel, Row } from "./CamParts";
+import { useTrack } from "./useTrack";
+import { SIGN_LABEL } from "../../lib/camera/signs";
 
-function drawLive(c: HTMLCanvasElement, v: HTMLVideoElement, l: Live) {
+const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12], [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20]];
+
+/** The debug overlay: skeletons, the fingertip trail and the sign (text drawn unmirrored on the mirrored canvas). */
+function drawDebug(ctx: CanvasRenderingContext2D, w: number, h: number, l: Live) {
+  l.hands.forEach((hand, i) => {
+    const pred = (hand as { predicted?: boolean }).predicted;
+    ctx.setLineDash(pred ? [6, 6] : []);
+    ctx.strokeStyle = i === 0 ? "#40c4ff" : "#b388ff";
+    ctx.lineWidth = Math.max(2, w / 360);
+    ctx.beginPath();
+    for (const [a, b] of BONES) {
+      ctx.moveTo(hand[a].x * w, hand[a].y * h);
+      ctx.lineTo(hand[b].x * w, hand[b].y * h);
+    }
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  if (l.trail.length > 1) {
+    ctx.strokeStyle = "#ffa53c";
+    ctx.lineWidth = Math.max(3, w / 240);
+    ctx.beginPath();
+    l.trail.forEach((p, i) => (i ? ctx.lineTo(p.x * w, p.y * h) : ctx.moveTo(p.x * w, p.y * h)));
+    ctx.stroke();
+  }
+  const main = l.hand;
+  if (main) {
+    const text = `${l.sign ? SIGN_LABEL[l.sign] : "…"} ${Math.round(l.signConf * 100)}% · ${l.count ?? "–"} fingers · ${l.fps}/s${l.handModel === "gestures" ? " · sign model" : ""}`;
+    const x = Math.min(...main.map((p) => p.x)) * w;
+    const y = Math.max(0, Math.min(...main.map((p) => p.y)) * h - 10);
+    ctx.save();
+    // The canvas is mirrored like the video; flip the text back so it reads.
+    ctx.translate(x, y);
+    ctx.scale(-1, 1);
+    ctx.font = `${Math.max(14, w / 50)}px sans-serif`;
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    const tw = ctx.measureText(text).width;
+    ctx.fillRect(-tw - 8, -Math.max(14, w / 50) - 4, tw + 12, Math.max(14, w / 50) + 10);
+    ctx.fillStyle = "#fff";
+    ctx.fillText(text, -tw - 2, 0);
+    ctx.restore();
+  }
+}
+
+function drawLive(c: HTMLCanvasElement, v: HTMLVideoElement, l: Live, debug = false) {
   const w = v.videoWidth || 640;
   const h = v.videoHeight || 360;
   if (c.width !== w || c.height !== h) {
@@ -20,7 +67,8 @@ function drawLive(c: HTMLCanvasElement, v: HTMLVideoElement, l: Live) {
   ctx.lineWidth = Math.max(2, w / 320);
   ctx.strokeStyle = l.present ? "#4caf50" : "#ffb300";
   for (const f of l.faces) ctx.strokeRect(f.x * w, f.y * h, f.w * w, f.h * h);
-  if (l.hand) {
+  if (debug) drawDebug(ctx, w, h, l);
+  else if (l.hand) {
     ctx.fillStyle = "#40c4ff";
     for (const p of l.hand) {
       ctx.beginPath();
@@ -46,6 +94,9 @@ export function CameraPreview(props: {
   const [watch, setWatch] = useState(false);
   const [live, setLive] = useState<Live | null>(null);
   const over = useRef<HTMLCanvasElement>(null);
+  const tr = useTrack();
+  const debugRef = useRef(false);
+  debugRef.current = tr.t.debug;
 
   useEffect(() => {
     void listCameras(navigator.mediaDevices, false).then(setCams).catch(() => {});
@@ -65,7 +116,7 @@ export function CameraPreview(props: {
       un = m.onLive((l) => {
         setLive(l);
         const v = props.videoRef.current;
-        if (over.current && v) drawLive(over.current, v, l);
+        if (over.current && v) drawLive(over.current, v, l, debugRef.current);
       });
       await m.want("page", true);
     });
@@ -107,6 +158,9 @@ export function CameraPreview(props: {
         </button>
         <label className="cam-check" title={canWatch ? "Shows what the local models see" : "Turn on “Sees you” or “Gestures” in Settings first"}>
           <input type="checkbox" checked={watch && canWatch} disabled={!canWatch || !props.on} onChange={(e) => setWatch(e.target.checked)} /> Watch me (presence and gestures)
+        </label>
+        <label className="cam-check" title="Hand skeleton, fingertip trail, the sign and its score">
+          <input type="checkbox" checked={tr.t.debug} onChange={(e) => tr.set("debug", e.target.checked)} /> Debug overlay
         </label>
       </div>
       {watch && live && (

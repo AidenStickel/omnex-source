@@ -17,6 +17,8 @@ export type Hand = P3[] & {
   predicted?: boolean;
   /** The hand-sign model's answer, when it runs. */
   gesture?: { name: string; score: number } | null;
+  /** The model's points before smoothing (the auto-improver retunes the smoothing on them). */
+  raw?: P3[] | null;
 };
 
 export interface RawHand {
@@ -117,7 +119,7 @@ export class HandTracker {
       const scale = 1 / palms[hi].size;
       const pts = t.img.filter(r.pts, now, scale);
       const world = r.world && r.world.length >= 21 ? t.world.filter(r.world, now, 1 / 0.08) : null;
-      const h = asHand(pts, { id: t.id, world, score: r.score ?? 1, side: r.side, predicted: false, gesture: r.gesture ?? null });
+      const h = asHand(pts, { id: t.id, world, score: r.score ?? 1, side: r.side, predicted: false, gesture: r.gesture ?? null, raw: r.pts });
       const pc = palmOf(pts, this.aspect);
       t.last = h;
       t.seen = now;

@@ -61,7 +61,7 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
         h.stopGame();
         return { say: "", quiet: true };
       }
-      if (arg === "save" || arg === "guess") return { say: await h.gameCommand(arg) };
+      if (["save", "guess", "undo", "clear", "color", "thicker", "thinner", "chat", "notes"].includes(arg)) return { say: await h.gameCommand(arg) };
       if (arg === "scores") {
         window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "companion" }));
         window.setTimeout(() => window.dispatchEvent(new CustomEvent(GAMES_PANEL)), 400);
@@ -70,6 +70,13 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       if (!need("games")) return { say: OFF("Camera games") };
       const why = await h.startGame(arg);
       return why ? { say: why } : { say: "", quiet: true };
+    }
+    case "learn": {
+      // Part 4: "no, I'm not sad" (kind:label:yes) teaches the auto-improver.
+      const [kind, label, yes] = arg.split(":");
+      const l = await import("./track/learn");
+      const ok = kind === "face" ? l.learnFace(label, yes === "1") : l.learnPose(label, yes === "1");
+      return { say: ok ? (yes === "1" ? "Got it, thanks!" : "Got it, my mistake. I'll read that better.") : "Okay!" };
     }
     case "power":
       if (arg === "off") {
