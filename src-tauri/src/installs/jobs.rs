@@ -151,6 +151,7 @@ pub async fn services_memory(ports: Vec<u16>) -> HashMap<u16, u64> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
     use std::path::Path;
     use std::time::Duration;
 
