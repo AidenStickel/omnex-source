@@ -53,6 +53,11 @@ export class CamGame {
     }
   }
 
+  /** Part 5: a click on the card's board or answers ("cell:4", "pick:2"), for the game in the main window. */
+  op(o: string) {
+    void emit(CMD_EVENT, { op: "camgame", text: `op:${o}` }).catch(() => {});
+  }
+
   /** The card's Stop button. */
   stop() {
     this.card = null;

@@ -42,7 +42,32 @@ export const GAMES_RING: RadialItem[] = [
   { id: "cg:reaction", label: "Reaction speed" },
   { id: "cg:math", label: "Finger math" },
   { id: "cg:draw", label: "Air drawing" },
+  { id: "words", label: "Word games" },
+  { id: "puzzles", label: "Puzzles & moves" },
   { id: "back", label: "Back" },
+];
+
+/** Part 5: the word and trivia games (no camera needed). */
+export const WORDS_RING: RadialItem[] = [
+  { id: "cg:trivia", label: "Trivia" },
+  { id: "cg:song", label: "Guess the song" },
+  { id: "cg:hangman", label: "Hangman" },
+  { id: "cg:chain", label: "Word chain" },
+  { id: "cg:riddle", label: "Riddles" },
+  { id: "cg:twenty", label: "20 questions" },
+  { id: "gback", label: "Back" },
+];
+
+/** Part 5: brain and puzzle games, and the camera and body games. */
+export const PUZZLES_RING: RadialItem[] = [
+  { id: "cg:memory", label: "Memory" },
+  { id: "cg:ttt", label: "Tic-tac-toe" },
+  { id: "cg:c4", label: "Connect 4" },
+  { id: "cg:sprint", label: "Math sprint" },
+  { id: "cg:slide", label: "Sliding puzzle" },
+  { id: "cg:dance", label: "Dance battle" },
+  { id: "cg:box", label: "Boxing" },
+  { id: "gback", label: "Back" },
 ];
 
 export interface RadialPlan {
@@ -54,7 +79,7 @@ export interface RadialPlan {
   /** Open this Omnex page. */
   page?: string;
   /** Show another ring. */
-  ring?: "play" | "main" | "games";
+  ring?: "play" | "main" | "games" | "words" | "puzzles";
 }
 
 /** What a radial button does. Unknown ids do nothing. */
@@ -64,6 +89,9 @@ export function radialPlan(id: string): RadialPlan {
     case "pet": return { tell: { op: "pet" } };
     case "play": return { ring: "play" };
     case "games": return { ring: "games" };
+    case "words": return { ring: "words" };
+    case "puzzles": return { ring: "puzzles" };
+    case "gback": return { ring: "games" };
     case "feed": return { tell: { op: "snack" } };
     case "hide": return { tell: { op: "hide" } };
     case "sleep": return { tell: { op: "sleep" } };

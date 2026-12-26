@@ -6,6 +6,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { BotSprite } from "../../lib/camera/bot";
 import { GAME_OP, GAME_STOP, lastCard, type GameCardData } from "../../lib/camera/games/card";
 import { DrawSvg } from "./DrawSvg";
+import { BoxMarks, GameBoard } from "./GameBoard";
 import { PixelTrophy } from "./PixelTrophy";
 import "./gameWindow.css";
 
@@ -45,7 +46,15 @@ function GameWindow() {
       }
     });
     // Stop goes back to the game host by an event (no import back, so no cycle between the two chunks).
-    const key = (e: KeyboardEvent) => e.key === "Escape" && window.dispatchEvent(new Event(GAME_STOP));
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return void window.dispatchEvent(new Event(GAME_STOP));
+      // Part 5: arrow keys slide puzzle tiles; letter keys guess in hangman (not while typing in a box).
+      if ((e.target as HTMLElement | null)?.tagName === "INPUT") return;
+      const arrow = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" }[e.key];
+      const now = lastCard();
+      if (arrow && now?.board?.kind === "slide") window.dispatchEvent(new CustomEvent(GAME_OP, { detail: `dir:${arrow}` }));
+      else if (now?.keys !== undefined && /^[a-z]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) window.dispatchEvent(new CustomEvent(GAME_OP, { detail: `key:${e.key.toLowerCase()}` }));
+    };
     window.addEventListener("keydown", key);
     return () => {
       window.removeEventListener(EVENT, on);
@@ -58,6 +67,8 @@ function GameWindow() {
 
   if (!card) return null;
   const op = (o: string) => window.dispatchEvent(new CustomEvent(GAME_OP, { detail: o }));
+  const play = !!(card.board || card.choices || card.keys !== undefined || card.input);
+  const noCam = card.cam === false;
   return (
     <div className="gw-root" role="dialog" aria-label={`Camera game: ${card.title}`}>
       <div className="gw-top">
@@ -68,11 +79,13 @@ function GameWindow() {
           Stop game
         </button>
       </div>
-      <div className="gw-stage">
-        <div className="gw-you">
+      <div className={`gw-stage${play ? " gw-play" : ""}`}>
+        <div className={`gw-you${noCam ? " gw-nocam" : ""}${play && !noCam ? " gw-pip" : ""}`}>
           <video ref={video} muted playsInline autoPlay aria-label="You" />
           {(card.strokes?.length || card.cursor) && <DrawSvg card={card} className="gw-draw" fit="none" />}
+          <BoxMarks card={card} />
         </div>
+        {play && <GameBoard card={card} op={op} />}
         <canvas ref={botCanvas} className="gw-bot" aria-label="CRT Bot" />
       </div>
       <div className="gw-info">
