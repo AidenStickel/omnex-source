@@ -601,7 +601,8 @@ export class CompanionRuntime {
     };
     const dec = this.brain.tick(sig, Math.min(2, dt), this.engine.sm.asleep);
     this.quiet = dec.quiet || (this.voice?.quiet ?? false);
-    this.wantMove = dec.wantMove;
+    // While music plays it stays and dances instead of wandering off (owner: music moves constantly).
+    this.wantMove = dec.wantMove && !dec.beat;
     this.engine.inputs.beat = dec.beat;
     const sm = this.engine.sm;
     // Part 1c: the working animation while a code session or agent runs (voice and sleep still come first).
@@ -615,12 +616,13 @@ export class CompanionRuntime {
     }
     // A character's own context animations (CRT Bot's pools) stand in for the general pick some of the time.
     const pools = this.engine.char.pools;
-    if (dec.play) this.engine.play(poolSwap(dec.play, pools), now);
+    // Random idle tricks don't cut into the music moves.
+    if (dec.play && !(dec.beat && /^rare/.test(dec.play))) this.engine.play(poolSwap(dec.play, pools), now);
     // Music playing: a music move now and then (headphones, robot dance), never while it talks or listens.
     // Only once the last move has finished (the machine is back on its base), so the moves chain without cutting.
     const free = sm.cur === sm.base;
     if (!free && this.lastMusic && sm.cur === this.lastMusic) this.lastMusicMove = now;
-    const mv = free && !dec.play && !sm.asleep && sm.base !== "moving" && !["listening", "thinking", "talking"].includes(dec.base) ? musicMove(dec.beat, pools, now, this.lastMusicMove, Math.random, this.lastMusic) : null;
+    const mv = free && !(dec.play && !/^rare/.test(dec.play)) && !sm.asleep && sm.base !== "moving" && !["listening", "thinking", "talking"].includes(dec.base) ? musicMove(dec.beat, pools, now, this.lastMusicMove, Math.random, this.lastMusic) : null;
     if (mv) {
       this.lastMusicMove = now;
       this.lastMusic = mv;

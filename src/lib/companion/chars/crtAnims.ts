@@ -59,7 +59,8 @@ export const CRT_POOLS: Partial<Record<AnimPool, readonly AnimId[]>> = {
   shutdown: ["shutdown"],
   error: ["glitch"],
   scan: ["radar", "laser", "binoculars"],
-  music: ["headphones", "robodance"],
+  // Owner, 2026-12-26: music moves should repeat constantly, so there are more to rotate through.
+  music: ["headphones", "robodance", "dancealong", "clap"],
   time: ["clockface"],
   weather: ["weather"],
   charging: ["charging"],

@@ -15,9 +15,9 @@ test("a rare idle becomes a pool animation most of the time, never for a charact
 });
 
 test("music: moves run back to back while the beat plays, never the same twice when there is a choice", () => {
-  assert.equal(MUSIC_GAP_MS, 300);
+  assert.equal(MUSIC_GAP_MS, 100, "owner: music moves should repeat constantly");
   assert.equal(musicMove(112, crt, 1000, 0, () => 0.7), "robodance");
-  assert.equal(musicMove(112, crt, 100, 0, () => 0), null, "a short breath first");
+  assert.equal(musicMove(112, crt, 50, 0, () => 0), null, "a short breath first");
   assert.equal(musicMove(112, crt, 1000, 0, () => 0, "headphones"), "robodance", "no repeat");
   assert.equal(musicMove(0, crt, 1000, 0, () => 0), null, "no music");
   assert.equal(musicMove(112, {}, 1000, 0, () => 0), null, "no music pool");
@@ -26,4 +26,9 @@ test("music: moves run back to back while the beat plays, never the same twice w
 test("working: CRT Bot types, others keep the default", () => {
   assert.equal(workingBase(crt, "thinking"), "typing");
   assert.equal(workingBase(undefined, "thinking"), "thinking");
+});
+
+test("CRT Bot has at least three music moves to rotate through", async () => {
+  const { CHARACTERS } = await import("../../src/lib/companion/characters.ts");
+  assert.ok((CHARACTERS.crt.pools?.music?.length ?? 0) >= 3);
 });

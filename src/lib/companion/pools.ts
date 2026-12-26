@@ -30,7 +30,8 @@ export function poolSwap(play: StateId, pools: Pools, rng: () => number = Math.r
 /** While music plays the music moves run back to back (owner, 2026-12-26: "while music is being played I want the
  *  respective animations being played"), with a short breath between them and never the same one twice in a row
  *  when there is a choice. The caller asks only once the previous move has finished. */
-export const MUSIC_GAP_MS = 300;
+// 100 ms (was 300): "make it so that the music animations repeat constantly/more often" (owner, 2026-12-26).
+export const MUSIC_GAP_MS = 100;
 export function musicMove(beat: number, pools: Pools, now: number, last: number, rng: () => number = Math.random, prev: StateId | null = null): StateId | null {
   const list = pools?.music;
   if (!beat || !list?.length || now - last < MUSIC_GAP_MS) return null;
