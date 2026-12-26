@@ -1,36 +1,24 @@
 // CRT Bot: walks, its screen shows faces, a loading ring while thinking and a waveform while talking; antennas
-// wiggle; arms wave and point. Rare idles: channel surfing, a little dance, a reboot.
+// wiggle; arms wave and point. Rare idles: channel surfing, a little dance, a reboot. Plus 30 extra animations
+// (typing, coffee, juggling, rocket hover…) drawn in crtAnims.ts; see the table there for which context uses which.
 import { bodyFor, faceFor, facePose, fxFor } from "../common.ts";
 import { eyes, mouth, type FaceSpot, type MouthId } from "../faceKit.ts";
 import * as fx from "../fx.ts";
 import { FX_INK } from "../fx.ts";
-import { L, makeInk } from "../pixels.ts";
+import { L } from "../pixels.ts";
 import { cycle, hash, prog } from "../rigkit.ts";
-import { SPECS } from "../state.ts";
-import type { CharacterDef, Grid, Layer, RigIn, StateId } from "../types.ts";
+import { ANIM_STATES, isAnim, SPECS } from "../state.ts";
+import type { CharacterDef, Layer, RigIn, StateId } from "../types.ts";
 import * as A from "./crtArt.ts";
+import { CRT_ANIM_DURATIONS, CRT_ANIM_GRIDS, CRT_POOLS, crtAnim } from "./crtAnims.ts";
+import { arm, DIM, INK, type ArmPose } from "./crtBody.ts";
 
-const INK = makeInk(A.CRT_PALETTE);
-const DIM = makeInk({ ...A.CRT_PALETTE, e: "#8a5410", E: "#6a3f0a", m: "#8a5410", a: "#8a5410" });
-const DURATIONS: Partial<Record<StateId, number>> = { rare1: 3000, rare2: 3200, rare3: 3000 };
+const DURATIONS: Partial<Record<StateId, number>> = { rare1: 3000, rare2: 3200, rare3: 3000, ...CRT_ANIM_DURATIONS };
 const dur = (s: StateId) => DURATIONS[s] ?? SPECS[s].dur ?? 1000;
 const FACE: FaceSpot = { cx: 0, eyeY: -19, gap: 4, mouthY: -15 };
 /** The screen has room for mouths up to 3 rows. */
 const FIT: Partial<Record<MouthId, MouthId>> = { small: "smile", yawn: "o", grin: "t2", t3: "t2" };
 const SCREEN_AT = { x: -5, y: -20 };
-
-type ArmPose = "down" | "up" | "out" | "diag" | "low";
-function arm(side: "l" | "r", pose: ArmPose, dy = 0): Layer {
-  const flip = side === "l";
-  const place = (g: Grid, rx: number, y: number) => L(g, flip ? -rx - g[0].length : rx, y + dy, INK, flip);
-  switch (pose) {
-    case "up": return place(A.ARM_UP, 6, -19);
-    case "out": return place(A.ARM_OUT, 6, -9);
-    case "diag": return place(A.ARM_DIAG, 6, -13);
-    case "low": return place(A.ARM_LOW, 6, -10);
-    default: return place(A.ARM_DOWN, 6, -9);
-  }
-}
 
 /** Arm pose that points along the aim (always the right arm; the pose turns to face the aim). */
 function aimArm(ay: number): ArmPose {
@@ -38,6 +26,7 @@ function aimArm(ay: number): ArmPose {
 }
 
 function rig(i: RigIn) {
+  if (isAnim(i.state)) return crtAnim(i);
   const f = faceFor(i, 3, dur);
   const body = bodyFor(i, false, dur, -25);
   const p = prog(i.t, dur(i.state));
@@ -231,5 +220,7 @@ export const CRT: CharacterDef = {
   durations: DURATIONS,
   rig,
   palette: A.CRT_PALETTE,
-  grids: () => ({ HEAD: A.HEAD, SCREEN: A.SCREEN, SCREEN_DIM: A.SCREEN_DIM, ...Object.fromEntries(A.LOADING.map((g, k) => [`LOADING${k}`, g])), SLEEP_Z: A.SLEEP_Z, ERROR_MARK: A.ERROR_MARK, HEART_SCREEN: A.HEART_SCREEN, EAR: A.EAR, ANTENNA: A.ANTENNA, ANTENNA_LEAN: A.ANTENNA_LEAN, BODY: A.BODY, ARM_DOWN: A.ARM_DOWN, ARM_UP: A.ARM_UP, ARM_OUT: A.ARM_OUT, ARM_DIAG: A.ARM_DIAG, ARM_LOW: A.ARM_LOW, LEG: A.LEG, LEG_STEP: A.LEG_STEP }),
+  anims: ANIM_STATES,
+  pools: CRT_POOLS,
+  grids: () => ({ HEAD: A.HEAD, SCREEN: A.SCREEN, SCREEN_DIM: A.SCREEN_DIM, ...Object.fromEntries(A.LOADING.map((g, k) => [`LOADING${k}`, g])), SLEEP_Z: A.SLEEP_Z, ERROR_MARK: A.ERROR_MARK, HEART_SCREEN: A.HEART_SCREEN, EAR: A.EAR, ANTENNA: A.ANTENNA, ANTENNA_LEAN: A.ANTENNA_LEAN, BODY: A.BODY, ARM_DOWN: A.ARM_DOWN, ARM_UP: A.ARM_UP, ARM_OUT: A.ARM_OUT, ARM_DIAG: A.ARM_DIAG, ARM_LOW: A.ARM_LOW, LEG: A.LEG, LEG_STEP: A.LEG_STEP, ...CRT_ANIM_GRIDS }),
 };

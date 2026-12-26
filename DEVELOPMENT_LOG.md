@@ -1,3 +1,19 @@
+## 2026-12-26 — CRT Bot: 30 new animations (branch crt-animations, not merged; Claude builder agent)
+
+Cut from overhaul 0bd48b2. Only CRT Bot's files plus small additive shared edits; no Rust, runtime, brain or page changes.
+
+- **The 30** (`src/lib/companion/chars/crtAnimsA.ts`, `crtAnimsB.ts`; art in `crtAnimArt.ts`; rig kit and screen canvas in `crtRig.ts`; dispatch, pools and the context table in `crtAnims.ts`): typing, reading, coffee, glitch, boot, shutdown, loadbar, radar, robodance, jump, juggle, sneeze, rocket, laser, thumbsup, facepalm, shrug, salute, clap, sit, tinker, charging, headphones, binoculars, hearteyes, pong, weather, clockface, victory, raincloud. Each is a 1.7–4 s one-shot that starts and ends near idle. "typing" is a base mode that loops while a job runs.
+- **Playing them:** general ids, `engine.play("coffee", now)`. `types.ts` adds `AnimId`, `AnimPool` and two optional `CharacterDef` fields: `anims` and `pools`. `state.ts` adds the 30 specs, `ANIM_STATES`, `ANIM_FALLBACK` and `isAnim`. `ALL_STATES` keeps only the core states, so the Companion Lab and the core sprite test are unchanged.
+- **Other characters:** `characters.ts` `withAnimFallback` shows the fallback state, for example coffee → rare1, victory → excited or raincloud → sorry. The one-shot also lasts as long as the fallback. Nothing crashes.
+- **Context pools for the brain** (`CRT.pools`, table in `crtAnims.ts`): working → typing; progress → loadbar, clockface; rare idle → 14 of them; cheer → victory, jump, clap, thumbsup, robodance; sorry → raincloud, facepalm; unsure → shrug; ack → salute, thumbsup; love → hearteyes; also startup, shutdown, error, scan, music, time, weather and charging. `brain.ts` was not touched, so nothing plays these yet.
+- **Shared rig:** `crtBody.ts` now holds the inks and the arm placement for `crt.ts` and the new files. The palette gained prop colors such as paper, red, green, coffee, blue, pink, greys, white-hot, yellow and confetti.
+- **GIFs:** `node scripts/companion-gifs.mjs crt <out> --new` renders every extra animation to `<out>/crt-new/` at 12 fps, followed by 0.4 s of idle, plus 24 fps versions for typing and robodance. Rendered to `G:\OmnexWork\scratch\companion-gifs\crt-new\`; contact sheets are in `_sheets\crt-new\`.
+- **Checks:**
+  - npm run build OK. Start-up JS is 1,499/1,500 KB, unchanged: all new code is in the lazy `characters` chunk.
+  - node --test tests/ui: 763 tests, all passed. The new `companionCrtNew.test.mjs` checks the frames, the palette, that nothing is cut off, that all 30 are distinct, the return to idle, the engine, and the fallbacks.
+  - No cargo run (no Rust changes).
+- **Deferred:** wiring the pools into the behaviour brain (owned by the other builder); sounds for the new animations.
+
 ## 2026-12-26 — Companion Part 1b built: voice commands and the What's New tour (branch companion-part1b, not merged; Claude builder agent)
 
 Spec: the "Part 1b" section and the "What's new tour" bullet of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1b.md. The branch was cut from overhaul 797ff35, and overhaul 2366a6d (the stutter fix) is merged in.

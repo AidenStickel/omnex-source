@@ -2,7 +2,7 @@
 // thinking, talking, sleeping, moving, watch); one-shots play once and return to the base (reactions, wave,
 // point, poke, pet, surprise idles, yawn, wake); physical states (drag, thrown) last until released or landed.
 // A higher priority interrupts a lower one. Sleep goes yawn → sleeping → wake stretch.
-import type { StateId } from "./types.ts";
+import type { AnimId, StateId } from "./types.ts";
 
 export type Kind = "base" | "oneshot" | "physical";
 export interface StateSpec { kind: Kind; prio: number; dur?: number }
@@ -34,10 +34,60 @@ export const SPECS: Record<StateId, StateSpec> = {
   drop: { kind: "oneshot", prio: 80, dur: 750 },
   thrown: { kind: "physical", prio: 90 },
   drag: { kind: "physical", prio: 100 },
+  // Extra animations. "typing" is a base mode (it loops while a job runs); the rest are one-shots: idle-ish
+  // ones at the surprise-idle priority (never cut into anything), reactions at the reaction priority.
+  typing: { kind: "base", prio: 0 },
+  reading: { kind: "oneshot", prio: 10, dur: 3600 },
+  coffee: { kind: "oneshot", prio: 10, dur: 3600 },
+  glitch: { kind: "oneshot", prio: 50, dur: 3000 },
+  boot: { kind: "oneshot", prio: 30, dur: 3600 },
+  shutdown: { kind: "oneshot", prio: 30, dur: 3000 },
+  loadbar: { kind: "oneshot", prio: 10, dur: 3200 },
+  radar: { kind: "oneshot", prio: 10, dur: 3000 },
+  robodance: { kind: "oneshot", prio: 10, dur: 3200 },
+  jump: { kind: "oneshot", prio: 50, dur: 1700 },
+  juggle: { kind: "oneshot", prio: 10, dur: 3600 },
+  sneeze: { kind: "oneshot", prio: 10, dur: 2600 },
+  rocket: { kind: "oneshot", prio: 10, dur: 3400 },
+  laser: { kind: "oneshot", prio: 10, dur: 3000 },
+  thumbsup: { kind: "oneshot", prio: 50, dur: 1700 },
+  facepalm: { kind: "oneshot", prio: 50, dur: 2400 },
+  shrug: { kind: "oneshot", prio: 50, dur: 1700 },
+  salute: { kind: "oneshot", prio: 50, dur: 1900 },
+  clap: { kind: "oneshot", prio: 50, dur: 2000 },
+  sit: { kind: "oneshot", prio: 10, dur: 4000 },
+  tinker: { kind: "oneshot", prio: 10, dur: 3600 },
+  charging: { kind: "oneshot", prio: 10, dur: 3600 },
+  headphones: { kind: "oneshot", prio: 10, dur: 4000 },
+  binoculars: { kind: "oneshot", prio: 10, dur: 3400 },
+  hearteyes: { kind: "oneshot", prio: 55, dur: 2600 },
+  pong: { kind: "oneshot", prio: 10, dur: 3600 },
+  weather: { kind: "oneshot", prio: 10, dur: 3800 },
+  clockface: { kind: "oneshot", prio: 10, dur: 3200 },
+  victory: { kind: "oneshot", prio: 50, dur: 2800 },
+  raincloud: { kind: "oneshot", prio: 50, dur: 3800 },
 };
 
-/** Every state a character must draw. */
-export const ALL_STATES = Object.keys(SPECS) as StateId[];
+/** The extra animations (CRT Bot draws them all; see types.ts AnimId). */
+export const ANIM_STATES: AnimId[] = [
+  "typing", "reading", "coffee", "glitch", "boot", "shutdown", "loadbar", "radar", "robodance", "jump",
+  "juggle", "sneeze", "rocket", "laser", "thumbsup", "facepalm", "shrug", "salute", "clap", "sit",
+  "tinker", "charging", "headphones", "binoculars", "hearteyes", "pong", "weather", "clockface", "victory", "raincloud",
+];
+
+/** What a character that doesn't draw an extra animation shows instead (an existing state every character has). */
+export const ANIM_FALLBACK: Record<AnimId, StateId> = {
+  typing: "thinking", reading: "watch", coffee: "rare1", glitch: "dizzy", boot: "wake", shutdown: "yawn", loadbar: "thinking",
+  radar: "listening", robodance: "rare2", jump: "happy", juggle: "rare2", sneeze: "surprised", rocket: "excited", laser: "pointing",
+  thumbsup: "happy", facepalm: "sorry", shrug: "sorry", salute: "waving", clap: "excited", sit: "watch", tinker: "rare3",
+  charging: "thinking", headphones: "rare2", binoculars: "pointing", hearteyes: "pet", pong: "watch", weather: "rare1",
+  clockface: "thinking", victory: "excited", raincloud: "sorry",
+};
+
+export const isAnim = (s: string): s is AnimId => s in ANIM_FALLBACK;
+
+/** Every state a character must draw (the extra animations are optional: they fall back). */
+export const ALL_STATES = (Object.keys(SPECS) as StateId[]).filter((s) => !isAnim(s));
 /** The reactions (owner's list). */
 export const REACTIONS: StateId[] = ["happy", "worried", "surprised", "sorry", "excited", "dizzy"];
 /** Base modes the voice drives. */
