@@ -18,7 +18,20 @@ export type StateId =
   | "yawn" | "sleeping" | "wake"
   | "happy" | "worried" | "surprised" | "sorry" | "excited" | "dizzy" | "annoyed"
   | "moving" | "drag" | "drop" | "thrown" | "poke" | "pet" | "watch"
-  | "rare1" | "rare2" | "rare3";
+  | "rare1" | "rare2" | "rare3"
+  | AnimId;
+
+/**
+ * Extra animations (CRT Bot draws all 30; a character that lacks one shows a close existing state instead, see
+ * ANIM_FALLBACK in state.ts). Play them like any state: engine.play("coffee", now).
+ */
+export type AnimId =
+  | "typing" | "reading" | "coffee" | "glitch" | "boot" | "shutdown" | "loadbar" | "radar" | "robodance" | "jump"
+  | "juggle" | "sneeze" | "rocket" | "laser" | "thumbsup" | "facepalm" | "shrug" | "salute" | "clap" | "sit"
+  | "tinker" | "charging" | "headphones" | "binoculars" | "hearteyes" | "pong" | "weather" | "clockface" | "victory" | "raincloud";
+
+/** Contexts the behaviour brain can map to a character's extra animations. */
+export type AnimPool = "working" | "rareIdle" | "cheer" | "sorry" | "unsure" | "ack" | "love" | "startup" | "shutdown" | "error" | "scan" | "music" | "time" | "weather" | "progress" | "charging";
 
 /** One part placed in sprite space (x, y = its top-left; the foot is 0,0). */
 export interface Layer {
@@ -93,6 +106,10 @@ export interface CharacterDef {
   /** Every grid it uses, for the data checks. */
   grids: () => Record<string, Grid>;
   palette: Palette;
+  /** Extra animations it draws itself; the rest fall back (characters.ts). */
+  anims?: readonly AnimId[];
+  /** Which extra animations suit which context (for the behaviour brain). */
+  pools?: Partial<Record<AnimPool, readonly AnimId[]>>;
 }
 
 export type CharacterId = "vio" | "axolotl" | "cube" | "crt";

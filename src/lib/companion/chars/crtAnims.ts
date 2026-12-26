@@ -1,0 +1,69 @@
+// CRT Bot: 30 extra animations. Same layered rig as crt.ts (legs, body, antennas, side lights, head, screen,
+// arms) plus hand-drawn props (crtAnimArt.ts) and a screen canvas the face, icons and mini games are drawn into
+// (clipped to the 10 × 8 screen). Every one-shot starts and ends close to the idle pose, so the hand-back to idle
+// is clean. Play them like any state: engine.play("coffee", now). Other characters fall back (state.ts).
+//
+// Which context uses which (CRT_POOLS below; the behaviour brain maps its signals to these pools):
+//
+// | Context            | Animations                                                                 |
+// |--------------------|----------------------------------------------------------------------------|
+// | working (job runs) | typing (a base mode: loops until the base changes)                         |
+// | progress / status  | loadbar, clockface                                                         |
+// | rare idle          | reading, coffee, juggle, sit, headphones, tinker, radar, binoculars, pong,  |
+// |                    | weather, laser, rocket, sneeze, robodance                                  |
+// | cheer (success)    | victory, jump, clap, thumbsup, robodance                                   |
+// | sorry (failure)    | raincloud, facepalm                                                        |
+// | unsure ("no idea") | shrug                                                                      |
+// | ack (command OK)   | salute, thumbsup                                                           |
+// | love (petted)      | hearteyes                                                                  |
+// | startup / wake     | boot                                                                       |
+// | shutdown / quit    | shutdown                                                                   |
+// | error / hiccup     | glitch                                                                     |
+// | scan / look around | radar, laser, binoculars                                                   |
+// | music playing      | headphones, robodance                                                      |
+// | time / timer done  | clockface                                                                  |
+// | weather asked      | weather                                                                    |
+// | charging / low bat | charging                                                                   |
+import { prog } from "../rigkit.ts";
+import type { AnimId, AnimPool, Pose, RigIn } from "../types.ts";
+import * as P from "./crtAnimArt.ts";
+import { boot, coffee, glitch, juggle, jump, laser, loadbar, radar, reading, robodance, rocket, shutdown, sneeze, thumbsup, typing } from "./crtAnimsA.ts";
+import { binoculars, charging, clap, clockface, facepalm, headphones, hearteyes, pong, raincloud, salute, shrug, sit, tinker, victory, weather } from "./crtAnimsB.ts";
+import { type Anim, build, CRT_ANIM_DURATIONS, start } from "./crtRig.ts";
+
+export { CRT_ANIM_DURATIONS };
+
+export const CRT_POOLS: Partial<Record<AnimPool, readonly AnimId[]>> = {
+  working: ["typing"],
+  progress: ["loadbar", "clockface"],
+  rareIdle: ["reading", "coffee", "juggle", "sit", "headphones", "tinker", "radar", "binoculars", "pong", "weather", "laser", "rocket", "sneeze", "robodance"],
+  cheer: ["victory", "jump", "clap", "thumbsup", "robodance"],
+  sorry: ["raincloud", "facepalm"],
+  unsure: ["shrug"],
+  ack: ["salute", "thumbsup"],
+  love: ["hearteyes"],
+  startup: ["boot"],
+  shutdown: ["shutdown"],
+  error: ["glitch"],
+  scan: ["radar", "laser", "binoculars"],
+  music: ["headphones", "robodance"],
+  time: ["clockface"],
+  weather: ["weather"],
+  charging: ["charging"],
+};
+
+export const CRT_ANIM_GRIDS = P.GRIDS;
+
+const ANIMS: Record<AnimId, Anim> = {
+  typing, reading, coffee, glitch, boot, shutdown, loadbar, radar, robodance, jump,
+  juggle, sneeze, rocket, laser, thumbsup, facepalm, shrug, salute, clap, sit,
+  tinker, charging, headphones, binoculars, hearteyes, pong, weather, clockface, victory, raincloud,
+};
+
+/** CRT Bot's pose for one of the extra animations. */
+export function crtAnim(i: RigIn): Pose {
+  const s = i.state as AnimId;
+  const r = start(i);
+  ANIMS[s](i, r, prog(i.t, CRT_ANIM_DURATIONS[s]));
+  return build(r);
+}

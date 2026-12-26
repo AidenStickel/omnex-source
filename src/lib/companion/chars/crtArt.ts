@@ -16,6 +16,17 @@ export const CRT_PALETTE = {
   Y: "#ffbf73", // orange highlight
   // face kit letters
   e: "#ffb02e", E: "#c97a10", m: "#ffb02e", M: "#2c1803", t: "#ff7a1a",
+  // props and screen icons for the extra animations (crtAnims.ts)
+  w: "#f4f1e8", W: "#b9b4a6", // paper, mug
+  r: "#e84a3c", R: "#9c2a22", // red: book cover, headphones, laser
+  n: "#5ccc62", N: "#2e7d36", // green: battery
+  c: "#9a6034", C: "#5a3418", // coffee
+  u: "#62b8ff", U: "#2f74c0", // blue: rain
+  p: "#ff6fa8", P: "#c23c7a", // pink: hearts
+  z: "#d6dae2", Z: "#9097a5", // light greys: cloud, steam, wrench
+  x: "#fff5c8", // white-hot: flash, flame core
+  h: "#ffd23f", // yellow: sun, bolt
+  v: "#b483ff", l: "#6ff0ff", // confetti
 } as const;
 
 /** 16 × 14 TV head; the screen (10 × 8) sits at 3,3. */

@@ -1,7 +1,9 @@
 // Renders every companion animation to a GIF with the real sprite engine (no window, no AI): one clip per state,
 // 12 fps (and 24 fps for idle, talking and moving), on a dark background, through ffmpeg.
-// Usage: node scripts/companion-gifs.mjs <character> [outDir] [--sheet]
+// Usage: node scripts/companion-gifs.mjs <character> [outDir] [--sheet] [--only=a,b] [--new]
 //   e.g. node scripts/companion-gifs.mjs crt G:/OmnexWork/scratch/companion-gifs
+//   --new renders the extra animations (state.ts ANIM_STATES) instead, into <outDir>/<character>-new, each one-shot
+//   followed by 0.4 s of idle so the hand-back shows (24 fps too for typing and robodance).
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -10,11 +12,12 @@ const [id = "crt", outRoot = "G:/OmnexWork/scratch/companion-gifs", ...flags] = 
 const { CHARACTERS } = await import("../src/lib/companion/characters.ts");
 const { PixelBuffer, compose, STAGE, ANCHOR } = await import("../src/lib/companion/pixels.ts");
 const { step } = await import("../src/lib/companion/physics.ts");
-const { SPECS } = await import("../src/lib/companion/state.ts");
+const { SPECS, ANIM_STATES } = await import("../src/lib/companion/state.ts");
+const NEW = flags.includes("--new");
 
 const char = CHARACTERS[id];
 if (!char) throw new Error(`No character ${id}`);
-const out = join(outRoot, id);
+const out = join(outRoot, NEW ? `${id}-new` : id);
 mkdirSync(out, { recursive: true });
 mkdirSync(join(outRoot, "_sheets"), { recursive: true });
 
@@ -23,6 +26,19 @@ const BG = [0x1b, 0x1d, 0x22];
 const dur = (s) => char.durations?.[s] ?? SPECS[s].dur ?? 2000;
 
 /** A clip: canvas size (cells), length, and per-frame inputs (state, t, position, extras). */
+function newClips() {
+  const W = 52;
+  const H = 50;
+  const floor = H - 6;
+  const list = {};
+  for (const s of ANIM_STATES) {
+    const d = dur(s);
+    const tail = SPECS[s].kind === "oneshot" ? 400 : 0;
+    list[s] = { W, H, ms: d + tail, frame: (t) => (t < d ? { state: s, t, x: W / 2, y: floor } : { state: "idle", t: t - d, x: W / 2, y: floor }) };
+  }
+  return list;
+}
+
 function clips() {
   const W = 52;
   const H = 50;
@@ -152,12 +168,12 @@ function sheet(file, r, cols = 8) {
 
 const only = flags.find((f) => f.startsWith("--only="))?.slice(7).split(",");
 const made = [];
-for (const [name, clip] of Object.entries(clips())) {
+for (const [name, clip] of Object.entries(NEW ? newClips() : clips())) {
   if (only && !only.includes(name)) continue;
   const r12 = render(clip, 12);
   toGif(join(out, `${name}.gif`), r12, 12);
-  if (flags.includes("--sheet")) sheet(join(outRoot, "_sheets", `${id}-${name}.png`), r12);
-  if (["idle", "talking", "moving"].includes(name)) toGif(join(out, `${name}-24fps.gif`), render(clip, 24), 24);
+  if (flags.includes("--sheet")) sheet(join(outRoot, "_sheets", `${id}${NEW ? "-new" : ""}-${name}.png`), r12);
+  if ((NEW ? ["typing", "robodance"] : ["idle", "talking", "moving"]).includes(name)) toGif(join(out, `${name}-24fps.gif`), render(clip, 24), 24);
   made.push(name);
 }
 writeFileSync(join(out, "_list.txt"), made.join("\n") + "\n");
