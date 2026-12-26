@@ -225,7 +225,7 @@ export class Extras {
     }
     if (this.game === "catch" && this.ball) {
       const d = this.rt.dims();
-      const r = ballStep(this.ball, dt, d.w, d.h - 6);
+      const r = ballStep(this.ball, dt, d.w, this.floorY());
       this.ball = r.ball;
       if (r.missed) {
         this.ball = null;
@@ -263,7 +263,7 @@ export class Extras {
   private throwIt() {
     if (this.game !== "catch") return;
     const d = this.rt.dims();
-    this.ball = throwBall(d.w, d.h);
+    this.ball = throwBall(d.w, this.floorY());
     this.play("excited");
   }
 
@@ -308,10 +308,16 @@ export class Extras {
     this.play("excited");
   }
 
+  /** The floor inside the window: the character's feet. The window reaches below the feet (under the taskbar
+   *  when it stands on the floor), so a ball placed at the window's bottom was out of reach (live 2026-12-26). */
+  private floorY(): number {
+    return Math.round(this.rt.footInWindow().y);
+  }
+
   private readyBall() {
     const d = this.rt.dims();
     this.fetch = { phase: "ready", samples: [] };
-    this.view = { ...this.view, ball: { x: d.w / 2 + Math.min(90, d.stage / 2 + 14), y: d.h - 14 } };
+    this.view = { ...this.view, ball: { x: d.w / 2 + Math.min(90, d.stage / 2 + 14), y: this.floorY() - 10 } };
     this.changed();
   }
 
