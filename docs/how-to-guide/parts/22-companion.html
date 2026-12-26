@@ -1,0 +1,157 @@
+<section>
+<h2 id="companion">4. The Companion</h2>
+<div class="sechead">{CRT:idle}<p>CRT Bot lives on your desktop, talks through voice control, reacts to what you do and plays. A plain-code behavior brain (no AI) reads voice, Omnex events, what you are doing and the time four times a second. Three moods drift with them: energy, boredom and happiness [1], [8]. Start with T2.</p></div>
+
+<h3 id="c1">4.1 Movement and where he lives</h3>
+<p>He walks flat along the bottom of the screen. He climbs onto window tops only with <b>Sit on window edges</b>. The walk has no bob, and he never leans or tilts sideways [1].</p>
+<ol class="steps">
+<li>Pick <b>Where it lives</b> on the <b>Where and when</b> card: Wander the screen {DEF:on}, Sit on window edges, Follow the mouse, Stay put.</li>
+<li>Say <span class="say">"go to the top left corner"</span>. Roaming becomes Stay put, and he walks to that side.</li>
+<li>Say <span class="say">"sit on this window"</span> or <span class="say">"climb that window"</span>. He sits on a title bar.</li>
+<li>With two screens, say <span class="say">"come to this screen"</span>. Set <b>Several screens</b> on the Play panel: wander and follow me (default), stay on one screen, or jump to the mouse's screen.</li>
+<li>Say <span class="say">"take a nap"</span> and later <span class="say">"wake up"</span>. Grabbing a sleeping CRT Bot also wakes him ("throw to wake").</li>
+</ol>
+<p class="small">"Sit on this window" uses the first window edge in the system's list, which may not be the window under the pointer {NV} [1].</p>
+
+<h3 id="c2">4.2 Talking and the How much it talks slider</h3>
+<p>His mouth follows the real speaking level. The <b>How much it talks</b> slider on the <b>Voice and brain</b> card sets what he says out loud {DEF:Normal} [1].</p>
+<table class="sm"><colgroup><col style="width:14%"><col style="width:86%"></colgroup><tbody>
+<tr><td><b>Silent</b></td><td>Everything goes to the bubble, answers too. Nothing is spoken.</td></tr>
+<tr><td><b>Some</b></td><td>Answers are spoken. His own remarks, reactions, check-ins, alerts, the tour and games stay in the bubble.</td></tr>
+<tr><td><b>Normal</b></td><td>Answers and his own lines are spoken.</td></tr>
+<tr><td><b>More</b></td><td>Everything is spoken, and comments come one step more often than the Comments setting. Off stays off.</td></tr>
+</tbody></table>
+<ol class="steps">
+<li>Move the slider to <b>Some</b>. Say <span class="say">"tell me a joke"</span>: he speaks it. His comments now stay in the bubble.</li>
+<li>Say <span class="say">"talk less"</span> for shorter answers (a 120-character bubble), <span class="say">"talk more"</span> for longer ones.</li>
+<li>Say <span class="say">"be quiet for 20 minutes"</span>. Spoken replies stop; text still shows.</li>
+<li>Set <b>Confirms with</b> on the <b>Modes and updates</b> card: Word + animation (default), Full sentence, Only an animation, Only a sound.</li>
+</ol>
+
+<h3 id="c3">4.3 The speech bubble</h3>
+<p>A Neon bubble: dark glass with an amber glowing border, a name tag, thinking dots and a type box [3].</p>
+<ol class="steps">
+<li>Open the <b>Speech bubble</b> card. Tick <b>Show what I said</b>, <b>Show its answer</b> and <b>Show "thinking&hellip;" dots</b>.</li>
+<li>Set <b>Hide after</b>: 5 s, 10 s or Stay.</li>
+<li>Double-click CRT Bot to type into the bubble box. Enter sends; Esc closes.</li>
+<li>Fine-tune in Tune everything &rarr; Voice and bubble: bubble room, extra time per letter {DEF:45 ms}, long-reply length.</li>
+</ol>
+
+<h3 id="c4">4.4 Rough handling and play</h3>
+<div class="strip">
+<div class="t">{CRT:surprised}<b>1 Ouch!</b></div><div class="t">{CRT:worried}<b>2 careful</b></div><div class="t">{CRT:new-facepalm}<b>3 seriously</b></div><div class="t">{CRT:dizzy}<b>4 dizzy</b></div><div class="t">{CRT:new-glitch}<b>5 I'm out</b></div><div class="t">{CRT:new-hearteyes}<b>made up</b></div>
+</div>
+<p>Throws, high drops, long carries and poke sprees use up his patience in five stages. Patience refills about 15 s after the last rough move. Today's throws are counted; the count starts over each day [1].</p>
+<ol class="steps">
+<li>Fling him three times. Watch the stages: "Ouch!", "Hey, careful!", "Seriously?!".</li>
+<li>Pick <b>When fed up</b> on the <b>Play</b> card: Sulks (default, 30 s), Storms off (60 s), Throws a pixel (10 s).</li>
+<li>Make up: pet him, say <span class="say">"sorry"</span> or <span class="say">"here's a treat"</span> {ON}, or right-click &rarr; <b>Feed</b> and drag the snack onto him. <span class="say">"Come back"</span> ends a storm-off at once.</li>
+<li>Say <span class="say">"let's play toss"</span>. Now he likes being thrown, and each landing is scored. Say <span class="say">"what's my best toss?"</span>.</li>
+<li>Say <span class="say">"let's play tag"</span>, <span class="say">"let's play hide and seek"</span> or <span class="say">"chase the laser"</span> (hold F8).</li>
+<li>Say <span class="say">"take a picture of you"</span>. He poses and saves a PNG to Pictures\Omnex.</li>
+</ol>
+<p class="small">Also on the Play card: Comments (Off / Rarely / Sometimes / Often), Play with windows {DEF:on}, Push small windows {DEF:off}, Sound reactions (double clap, laugh, whistle) {DEF:on}, Hover games {DEF:on}, Laser key {DEF:F8}.</p>
+
+<h3 id="c5">4.5 Toys, the menu and file drop</h3>
+<ol class="steps">
+<li>Say <span class="say">"play with your ball"</span> or <span class="say">"play with your yarn"</span>. Drag and throw the toy; he runs after it and brings it back. With Toys on he also plays by himself every 3&ndash;8 minutes.</li>
+<li>Say <span class="say">"build your tower"</span>. A pixel block joins his tower on the taskbar (up to 24 blocks; it falls at 25 and he starts again).</li>
+<li>Right-click him for the ring menu: <b>Talk</b>, <b>Pet</b>, <b>Play</b> (Tag, Hide &amp; seek, Toss, Ball, Yarn, Catch, Photo), <b>Games</b> (the 8 camera games), <b>Feed</b>, <b>Hide</b>, <b>Sleep</b>, <b>Settings</b>. It closes after 9 s.</li>
+<li>Drag a file onto him. He opens his arms: "Caught it! What should I do with it?". Pick <b>Summarize</b>, <b>Explain</b>, <b>Convert</b>, <b>Teach me this</b> or <b>File in Library</b>.</li>
+</ol>
+
+<h3 id="c6">4.6 Music dancing</h3>
+<div class="strip"><div class="t">{CRT:new-headphones}<b>headphones</b></div><div class="t">{CRT:new-robodance}<b>robodance</b></div><div class="t">{CRT:cam-dancealong}<b>dancealong</b></div><div class="t">{CRT:new-clap}<b>clap</b></div></div>
+<p>While music plays he stays where he is and dances. He bobs to a 112 bpm beat and chains four music moves every 100 ms, never the same one twice in a row. Idle tricks do not cut in. He still stops to listen, think and talk [1].</p>
+<ol class="steps">
+<li>Check <b>Reacts by itself &rarr; To what I'm doing</b> is on (Behavior card).</li>
+<li>Say <span class="say">"play music and dance"</span>, or just start a song.</li>
+<li>Say <span class="say">"party mode"</span>: he also dances every 7 s.</li>
+<li>Slow him down in Tune everything &rarr; Music: gap between moves {DEF:100 ms}, bob tempo {DEF:112}. Turn off <b>Dance to music</b> to stop it.</li>
+</ol>
+
+<h3 id="c7">4.7 Reset</h3>
+<p>The <b>&#8634; Reset</b> button on the Companion page header puts CRT Bot back to normal in one step. He stands straight, wakes up, becomes visible, forgives all rough handling (a sulk or storm-off ends quietly), closes his bubble, walks back onto the main screen near the bottom middle, then waves. If the companion is off, Reset turns it on first and runs about 2.5 s later [1], [17].</p>
+<ol class="steps">
+<li>Open Companion.</li>
+<li>Press <b>&#8634; Reset</b> (tooltip: "Stuck, hiding, asleep, sideways or not doing what you want?").</li>
+<li>Watch him walk back and wave.</li>
+</ol>
+
+<h3 id="c8">4.8 AI status, usage and jobs</h3>
+<p>CRT Bot reads your plans, code sessions, the queue, Improve, money and the home AI. He gives a short answer, then asks "Want details?" (20 s). Accounts are named by nickname only [1].</p>
+<ol class="steps">
+<li>Say <span class="say">"how's my usage?"</span>. A Neon status card pops up next to him: plan bars, reset times, a forecast, jobs with % and cost. Pin keeps it; it hides after 20 s otherwise.</li>
+<li>Say <span class="say">"yes"</span> for details, or press <b>Show status</b> on the Right now card.</li>
+<li>Ask <span class="say">"what's Claude doing?"</span>, <span class="say">"when does my limit reset?"</span>, <span class="say">"how's the home AI?"</span>, <span class="say">"what did my AIs do today?"</span>.</li>
+<li>Control jobs: <span class="say">"pause my jobs"</span>, <span class="say">"resume my jobs"</span>, <span class="say">"retry the failed jobs"</span>, <span class="say">"start the next job"</span>, <span class="say">"cancel the job"</span> {ASK}.</li>
+<li>Switch accounts: <span class="say">"switch to my other Claude account"</span> {ASK}. He picks the signed-in account with the most room left.</li>
+<li>Set alerts on the <b>Status and check-ins</b> card: Near a limit at {DEF:80 / 90 / 98%}, Check-ins, Daily recap {DEF:on "good night"}.</li>
+</ol>
+<p class="small">At 98 % while a job runs, he asks: switch, pause or keep going. Weekly 98 % offers the handoff (HANDOFF_NOW). Quiet hours hold alerts, except 98 % and "needs you", which show without sound. While a code session runs, he types {A:typing}.</p>
+
+<h3 id="c9">4.9 The What's New tour</h3>
+<p>He reads the newest release from the changelog, opens the page for each item, spotlights the feature and points at it [1].</p>
+<ol class="steps">
+<li>Press <b>What's new</b> on the Companion page header, or say <span class="say">"what's new?"</span> {ON}.</li>
+<li>Say <span class="say">"next"</span>, <span class="say">"back"</span>, <span class="say">"skip"</span>, <span class="say">"tell me more"</span> or <span class="say">"repeat"</span>. A small card has Later, Back, Tell me more and Next.</li>
+<li>Say <span class="say">"later"</span> to stop. <span class="say">"What's new"</span> picks up where you left off.</li>
+<li>Say <span class="say">"what was new in 5.11"</span> for an older release.</li>
+<li>Set <b>After an Omnex update</b> on the Modes and updates card: Ask, Start the tour by itself, or Never.</li>
+</ol>
+
+<h3 id="c10">4.10 Modes</h3>
+<p>A mode changes how he behaves on top of your settings. Ending it brings everything back. One mode at a time [1].</p>
+<table class="sm"><colgroup><col style="width:12%"><col style="width:48%"><col style="width:40%"></colgroup>
+<thead><tr><th>Mode</th><th>What changes</th><th>Say</th></tr></thead><tbody>
+<tr><td><b>Focus</b></td><td>No sounds, stays put, no reactions, holds questions.</td><td>"focus mode", "start a focus timer" (25/5 pomodoro)</td></tr>
+<tr><td><b>Game</b></td><td>Hides and stays silent; ends by itself when your game closes. Downloads hold.</td><td>"game mode", "I'm going to play a game"</td></tr>
+<tr><td><b>Party</b></td><td>Liveliness 1; dances every 7 s while music plays.</td><td>"party mode", "time to party"</td></tr>
+<tr><td><b>Night</b></td><td>Sound at 40 %, sleeps after 2 idle minutes.</td><td>"night mode", "good night"</td></tr>
+</tbody></table>
+<p>End a mode: <span class="say">"stop focus mode"</span>, <span class="say">"back to normal"</span>, or the <b>End</b> button on the Modes and updates card.</p>
+</section>
+
+<section class="flow">
+<h3 id="c11">4.11 The Companion page (P2) and its cards</h3>
+<p>The Home tab uses the P2 layout: the Live Stage and the <b>Right now</b> card side by side, then 15 even settings cards. <b>All settings &rsaquo;</b> on a card opens its full panel in a drawer [1], [17].</p>
+<table class="sm"><colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+<thead><tr><th>Card</th><th>On the card</th></tr></thead><tbody>
+<tr><td>Character</td><td>CRT Bot and Personality (Friendly buddy, Calm assistant, Playful, Custom).</td></tr>
+<tr><td>Where and when</td><td>Where it lives; when it shows; several screens.</td></tr>
+<tr><td>Calling it</td><td>Wake word, push-to-talk key, click on it; Always listen.</td></tr>
+<tr><td>Speech bubble</td><td>Show what I said, its answer, thinking dots; Hide after.</td></tr>
+<tr><td>Voice and brain</td><td>How much it talks, Voice, Speak as it writes, Brain (Auto, Faster, Smarter).</td></tr>
+<tr><td>Seeing</td><td>Screen vision; Camera sees you; Gestures.</td></tr>
+<tr><td>Play</td><td>Comments, When fed up, Play with windows.</td></tr>
+<tr><td>Status and check-ins</td><td>Status card, Check-ins, Daily recap.</td></tr>
+<tr><td>Behavior</td><td>Reacts by itself, Liveliness, What it learned.</td></tr>
+<tr><td>Animation</td><td>Sleep after, sounds, smoothness (12 or 24 fps).</td></tr>
+<tr><td>Answers and names</td><td>Answers (Short, Normal, Long), Its name, It calls you.</td></tr>
+<tr><td>Modes and updates</td><td>Confirms with, After an update, Mode (with End).</td></tr>
+<tr><td>Games</td><td>Today's challenge; Rock paper scissors, Simon says, Staring contest; More games&hellip;</td></tr>
+<tr><td>Lyrics and captions</td><td>When, Display, Sing along, Text size (Section 5).</td></tr>
+<tr><td>Tune everything</td><td>Changed count, Lyrics timing, Chill / Hyper / Quiet work, Tune everything (Section 7).</td></tr>
+</tbody></table>
+<ol class="steps">
+<li>Open Companion &rarr; Home. Press <b>All settings &rsaquo;</b> on the Play card. The full Play panel opens in a drawer.</li>
+<li>Close it with &#10005;. Tabs at the top: Home, Lessons, Knowledge, Skills, Memory (placeholders for later parts) and Chat.</li>
+<li>Press <b>Show status</b> on Right now to pop the status card next to CRT Bot.</li>
+</ol>
+<figure class="half"><img class="shotimg" src="../redesign-concepts/shots/p2-linear.png" alt="P2 Companion page concept"><figcaption>P2 "Stage hero + cards" in Linear Pro. Design mockup with sample data from docs/Omnex_Redesign_Menus_and_Companion.pdf; the built page follows it, with 15 cards and the M2 menu [14].</figcaption></figure>
+
+<h3 id="c12">4.12 The Companion chat</h3>
+<p>The Chat tab is a prompt hub: type or say anything and it goes to the right AI or app. Tutorial T4 covers it step by step; Section 10 lists the routing words.</p>
+
+<h3 id="c13">4.13 Animations and how to see them</h3>
+<p>CRT Bot has 89 animations: 26 main moves and 63 extras (30 everyday extras and 33 camera animations). The body never rotates or leans in any frame; a test checks it [1].</p>
+<div class="strip">
+<div class="t">{CRT:idle}<b>idle</b></div><div class="t">{CRT:listening}<b>listening</b></div><div class="t">{CRT:thinking}<b>thinking</b></div><div class="t">{CRT:talking}<b>talking</b></div><div class="t">{CRT:happy}<b>happy</b></div><div class="t">{CRT:sleeping}<b>sleeping</b></div><div class="t">{CRT:new-typing}<b>typing</b></div><div class="t">{CRT:new-coffee}<b>coffee</b></div><div class="t">{CRT:new-rocket}<b>rocket</b></div><div class="t">{CRT:cam-trophy}<b>trophy</b></div>
+</div>
+<ol class="steps">
+<li>Open Companion &rarr; Home. On the Live Stage, press a chip: Auto, Idle, Listening, Thinking, Talking, Waving, Pointing, Sleeping or Reactions.</li>
+<li>Open the <b>Every animation&hellip;</b> list. Main holds the 26 main moves; Extra holds the 63 extras. Pick one to loop it.</li>
+<li>Tick <b>Show why</b> and pick Auto: a line shows his moods and the reason for the current move.</li>
+<li>The GIFs are in <code>docs/companion-gifs/crt/</code>, <code>crt-new/</code> and <code>crt-cam/</code>.</li>
+</ol>
+</section>

@@ -1,0 +1,38 @@
+<section class="flow">
+<h2 id="downloads">3. Downloads</h2>
+<p><b>What it is.</b> One queue for everything Omnex downloads, with an always-on bar at the bottom of every page and a full page (the "Steam Strip" concept) [3], [20].</p>
+<figure class="half"><img class="shotimg" src="../downloads-concepts/d1a.png" alt="Steam Strip downloads concept"><figcaption>The Steam Strip concept: the bar at the bottom of every page. Design mockup with sample data [3].</figcaption></figure>
+<div class="two">
+<div>
+<h4>Tutorial: manage a busy queue</h4>
+<ol class="steps">
+<li>Start two downloads, for example a model on Voice &rarr; Models and the camera's vision models.</li>
+<li>Watch the bar: the current item, its speed, the time left and "+N more".</li>
+<li>Open Settings place &rarr; <b>Downloads</b>. Move the second item to the top of <b>Up next</b>.</li>
+<li>Press <b>Pause all</b>, then resume one item.</li>
+<li>When one finishes, an Inbox note, a pop-up, a chime and the voice tell you.</li>
+<li>In <b>Finished</b>, open the folder. Press <b>Clear list</b> to tidy up.</li>
+</ol>
+</div>
+<div>
+<h4>What goes through it</h4>
+<ul class="tight">
+<li>Installs page installs (verified downloads, the natural voice, winget)</li>
+<li>Server page installs (Docker, Tailscale)</li>
+<li>The setup wizard; voice-task models (model slots)</li>
+<li>Ollama and LM Studio pulls, auto-update pulls too</li>
+<li>Library books; the version switcher and installs</li>
+<li>The beta and Stable updaters</li>
+<li>The camera's vision models and the hand-sign model</li>
+</ul>
+<p class="small">Not routed: the phone APK (it opens the browser). The last 200 finished or failed downloads are kept in downloads-history.json.</p>
+</div>
+</div>
+<table class="sm set"><thead><tr><th>Behavior</th><th>Detail</th><th>Default</th></tr></thead><tbody>
+<tr><td>One at a time</td><td>The rest wait in Up next; reorder with top, up and down</td><td>On</td></tr>
+<tr><td>Game mode</td><td>Downloads hold while Game mode is on</td><td>Hold</td></tr>
+<tr><td>Say when downloads finish</td><td>Voice &rarr; Mic &amp; switches</td><td>On</td></tr>
+<tr><td>Speed limit</td><td>Where Omnex streams the bytes itself</td><td>No limit</td></tr>
+</tbody></table>
+<p class="small">Every voice switch, "Say when downloads finish" included, is on by default (<code>src/lib/voice/v3/switches.ts</code>). The "No limit" default is read from the page's labels, not from a settings file {INF}.</p>
+</section>

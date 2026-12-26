@@ -1,0 +1,4368 @@
+{
+ "catalog": [
+  {
+   "group": "Camera",
+   "describe": "rock paper scissors (camera)",
+   "example": "lets play rock paper scissors",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets] play rock paper (scissors|scissor)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets] play rock paper (scissors|scissor) (with|on|using) [the|my] (camera|webcam|hands)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] rock paper (scissors|scissor) (with|on|using) [the|my] (camera|webcam|hands)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (camera|hand) rock paper (scissors|scissor)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Voice models",
+   "describe": "Switch a voice task to another model (tests it first)",
+   "example": "switch thinking to qwen 30b",
+   "phrases": [
+    "(switch|change|set|move) [the|my] {slot} [model] to {model}",
+    "use {model} for [the|my] {slot}"
+   ],
+   "action": "model_slots",
+   "op": "switch"
+  },
+  {
+   "group": "Voice models",
+   "describe": "Use the faster model for a task",
+   "example": "use the faster hearing model",
+   "phrases": [
+    "(use|switch to|pick) [a|the] (faster|fastest|quicker|quickest) {slot} model",
+    "make [the|my] {slot} faster"
+   ],
+   "action": "model_slots",
+   "op": "faster"
+  },
+  {
+   "group": "Voice models",
+   "describe": "Use the better model for a task",
+   "example": "use the better thinking model",
+   "phrases": [
+    "(use|switch to|pick) [a|the] (better|best|smarter|smartest|more accurate) {slot} model",
+    "make [the|my] {slot} (smarter|better|more accurate)"
+   ],
+   "action": "model_slots",
+   "op": "better"
+  },
+  {
+   "group": "Voice models",
+   "describe": "Use a model preset (Fastest, Best quality, Balanced, Gaming or your own)",
+   "example": "use the fast preset",
+   "phrases": [
+    "(use|switch to|load|apply|pick) [the|my] {name} preset",
+    "(use|switch to) [the|my] {name} models"
+   ],
+   "action": "model_slots",
+   "op": "preset"
+  },
+  {
+   "group": "Voice models",
+   "describe": "Go back to the previous model for a task",
+   "example": "go back to the old hearing model",
+   "phrases": [
+    "(go back to|undo|restore|switch back to) [the|my] (old|previous|last|earlier) {slot} model",
+    "undo [the|my] {slot} (switch|change)"
+   ],
+   "action": "model_slots",
+   "op": "rollback"
+  },
+  {
+   "group": "Voice models",
+   "describe": "Show the voice models (Models section)",
+   "example": "show my voice models",
+   "phrases": [
+    "(show|open) [me] [the|my] (voice models|model slots|models section|ai models for voice)"
+   ],
+   "action": "model_slots",
+   "op": "open"
+  },
+  {
+   "group": "Voice models",
+   "describe": "Which models voice control uses",
+   "example": "which models are you using",
+   "phrases": [
+    "(which|what) models (are you|is omnex|am i) using",
+    "what model (are you|is omnex) using for {slot}"
+   ],
+   "action": "model_slots",
+   "op": "status"
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Your plan limits and resets",
+   "example": "show my limits",
+   "phrases": [
+    "(show|check|open) [me] [my] (limits|plan limits|usage limits|resets)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Spending and charts",
+   "example": "show my spending",
+   "phrases": [
+    "(show|check|open) [me] [my] (spending|costs|spend|charts)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Is an AI down? (AI status)",
+   "example": "is claude down",
+   "phrases": [
+    "is (claude|chatgpt|gemini|the ai|openai|anthropic) down",
+    "(check|show) [the] ai status"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "This week's report",
+   "example": "show my weekly report",
+   "phrases": [
+    "(show|open) [me] [my] [this weeks] weekly report",
+    "how was my week"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Disk space",
+   "example": "how much disk space do i have",
+   "phrases": [
+    "how much (disk|storage|drive) space (do i have|is left|have i got)",
+    "(show|check) [my] (disk space|drive space)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Inbox: approvals and notifications",
+   "example": "check my inbox",
+   "phrases": [
+    "(check|open|show) [my] inbox",
+    "(any|do i have any) (approvals|notifications|messages)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Local models",
+   "example": "show my local models",
+   "phrases": [
+    "(show|open|list) [my] (local models|home models)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Browse and download AI models",
+   "example": "browse ai models",
+   "phrases": [
+    "browse [the] [ai] models",
+    "(get|find) (a new|another) model"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "AI skills",
+   "example": "browse ai skills",
+   "phrases": [
+    "(browse|find|show) [ai] skills"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Chat history",
+   "example": "show my chat history",
+   "phrases": [
+    "(show|open) [my] (chat|conversation) history",
+    "show [me] [my] (old|past|previous) chats"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "What's coming next (roadmap)",
+   "example": "whats coming next",
+   "phrases": [
+    "whats coming (next|soon)",
+    "show [me] the roadmap",
+    "whats planned"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "What's new in Omnex",
+   "example": "whats new in omnex",
+   "phrases": [
+    "whats new in omnex",
+    "what changed in omnex",
+    "show [me] whats new"
+   ],
+   "action": "companion",
+   "op": "whatsnew",
+   "onOnly": true
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Add an API key or AI",
+   "example": "add an api key",
+   "phrases": [
+    "add [an|a] [new] (api key|key|provider|ai provider)",
+    "connect [an|a] (ai|provider)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Accounts",
+   "example": "switch accounts",
+   "phrases": [
+    "(switch|change) [my] accounts",
+    "switch account",
+    "show [my] accounts"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Your profile",
+   "example": "edit my profile",
+   "phrases": [
+    "(edit|change|show) [my] profile"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Make a picture (Images)",
+   "example": "make an image",
+   "phrases": [
+    "(make|create|generate|draw) (an|a) (image|picture|drawing|illustration)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Compare AIs (Multi-AI)",
+   "example": "compare ais",
+   "phrases": [
+    "compare [the] (ais|models|answers|ai answers)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Workflows",
+   "example": "show my workflows",
+   "phrases": [
+    "(show|list) [me] [my] workflows"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Schedules",
+   "example": "show my schedules",
+   "phrases": [
+    "(show|list) [me] [my] (schedules|scheduled prompts)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Browser tasks",
+   "example": "open the browser agent",
+   "phrases": [
+    "(open|start|show) [the] browser (agent|tasks)",
+    "do (it|this|that) in the browser"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "PDF reader",
+   "example": "read a pdf",
+   "phrases": [
+    "(read|open) a pdf"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Documents",
+   "example": "write a document",
+   "phrases": [
+    "(write|create|start) (a|new) (document|doc)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Voice settings",
+   "example": "open voice settings",
+   "phrases": [
+    "(open|show|change) [the] voice (settings|control settings|control)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Sync server",
+   "example": "check the sync server",
+   "phrases": [
+    "(check|open|show) [the] sync [server]"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Omnex pages",
+   "describe": "Automation queue",
+   "example": "show the queue",
+   "phrases": [
+    "(show|open) [me] the (queue|task queue)"
+   ],
+   "action": "open_page",
+   "op": null
+  },
+  {
+   "group": "Companion",
+   "describe": "come here",
+   "example": "come here",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] come (here|over here|to me)"
+   ],
+   "action": "companion",
+   "op": "come"
+  },
+  {
+   "group": "Companion",
+   "describe": "go to a corner",
+   "example": "go to the top left corner",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] go to the {where} corner",
+    "[crt bot|crt|robot|bot|companion|buddy] go to the corner",
+    "[crt bot|crt|robot|bot|companion|buddy] go (to|in) [the] corner"
+   ],
+   "action": "companion",
+   "op": "corner"
+  },
+  {
+   "group": "Companion",
+   "describe": "sit on this window",
+   "example": "sit on this window",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] [go] (sit|perch) on (this|the|that) window"
+   ],
+   "action": "companion",
+   "op": "perch"
+  },
+  {
+   "group": "Companion",
+   "describe": "follow me",
+   "example": "follow me",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] follow me"
+   ],
+   "action": "companion",
+   "op": "follow"
+  },
+  {
+   "group": "Companion",
+   "describe": "stay there",
+   "example": "stay there",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] stay (there|here|put)"
+   ],
+   "action": "companion",
+   "op": "stay"
+  },
+  {
+   "group": "Companion",
+   "describe": "wander around",
+   "example": "wander around",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] (wander|roam) [around]",
+    "[crt bot|crt|robot|bot|companion|buddy] go explore"
+   ],
+   "action": "companion",
+   "op": "wander"
+  },
+  {
+   "group": "Companion",
+   "describe": "hide",
+   "example": "go away",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] (go away|hide|hide yourself|disappear)"
+   ],
+   "action": "companion",
+   "op": "hide"
+  },
+  {
+   "group": "Companion",
+   "describe": "come back",
+   "example": "come back",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] (come back|show yourself|appear)"
+   ],
+   "action": "companion",
+   "op": "show"
+  },
+  {
+   "group": "Companion",
+   "describe": "take a nap",
+   "example": "take a nap",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] (take a nap|nap time|go to bed)"
+   ],
+   "action": "companion",
+   "op": "sleep"
+  },
+  {
+   "group": "Companion",
+   "describe": "wake up",
+   "example": "wake up",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] (wake up|rise and shine)"
+   ],
+   "action": "companion",
+   "op": "wake"
+  },
+  {
+   "group": "Companion",
+   "describe": "bigger",
+   "example": "get bigger",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] (get|grow|be) bigger",
+    "make (yourself|the companion) bigger"
+   ],
+   "action": "companion",
+   "op": "bigger"
+  },
+  {
+   "group": "Companion",
+   "describe": "smaller",
+   "example": "get smaller",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] (get|shrink|be) smaller",
+    "make (yourself|the companion) smaller"
+   ],
+   "action": "companion",
+   "op": "smaller"
+  },
+  {
+   "group": "Companion",
+   "describe": "switch character (only CRT Bot)",
+   "example": "switch the companion to someone else",
+   "phrases": [
+    "(switch|change) [the] companion to {who}",
+    "turn into {who}",
+    "become {who}"
+   ],
+   "action": "companion",
+   "op": "switch"
+  },
+  {
+   "group": "Companion",
+   "describe": "dance",
+   "example": "do a dance",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] [do a] dance [for me]"
+   ],
+   "action": "companion",
+   "op": "dance"
+  },
+  {
+   "group": "Companion",
+   "describe": "wave",
+   "example": "wave at me",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] wave [at me|hello|hi]"
+   ],
+   "action": "companion",
+   "op": "wave"
+  },
+  {
+   "group": "Companion",
+   "describe": "spin",
+   "example": "do a spin",
+   "phrases": [
+    "[crt bot|crt|robot|bot|companion|buddy] (do a spin|spin [around])"
+   ],
+   "action": "companion",
+   "op": "spin"
+  },
+  {
+   "group": "Companion",
+   "describe": "cut it out",
+   "example": "cut it out",
+   "phrases": [
+    "cut it out",
+    "knock it off",
+    "stop doing that"
+   ],
+   "action": "companion",
+   "op": "stop"
+  },
+  {
+   "group": "Companion",
+   "describe": "tell a joke",
+   "example": "tell me a joke",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (tell me|tell|say) a [funny] joke",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] make me laugh",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [got|know] any [good] jokes",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] joke please"
+   ],
+   "action": "companion",
+   "op": "joke"
+  },
+  {
+   "group": "Companion",
+   "describe": "a fun fact",
+   "example": "tell me a fun fact",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (tell me|give me|say) a [fun|cool|random] fact",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] teach me something [new|cool]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] did you know something"
+   ],
+   "action": "companion",
+   "op": "fact"
+  },
+  {
+   "group": "Companion",
+   "describe": "how it feels",
+   "example": "how are you feeling",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] how (are you|do you feel) [feeling|doing|today]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] hows it going",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] are you (ok|okay|happy|bored|tired)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] whats your mood",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] how is your mood"
+   ],
+   "action": "companion",
+   "op": "feel"
+  },
+  {
+   "group": "Companion",
+   "describe": "do a trick",
+   "example": "do a trick",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (do|show me) a trick",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] show off",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] do something cool"
+   ],
+   "action": "companion",
+   "op": "trick"
+  },
+  {
+   "group": "Companion",
+   "describe": "high five",
+   "example": "high five",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [give me a] high (five|5)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] gimme five",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] up top"
+   ],
+   "action": "companion",
+   "op": "highfive"
+  },
+  {
+   "group": "Companion",
+   "describe": "play a mini game",
+   "example": "play rock paper scissors",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [lets] play rock paper (scissors|scissor)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] rock paper scissors"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Companion",
+   "describe": "guess the number",
+   "example": "play guess the number",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [lets] play guess the number",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] guess (my|the) number",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] pick a secret number"
+   ],
+   "action": "companion",
+   "op": "game"
+  },
+  {
+   "group": "Companion",
+   "describe": "play catch",
+   "example": "play catch",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [lets] play catch",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] throw me (the|a) ball"
+   ],
+   "action": "companion",
+   "op": "game"
+  },
+  {
+   "group": "Companion",
+   "describe": "play a game",
+   "example": "play a game",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [lets] play a [mini] game",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (i am|im) bored [lets play]"
+   ],
+   "action": "companion",
+   "op": "game"
+  },
+  {
+   "group": "Companion",
+   "describe": "look at me",
+   "example": "look at me",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] look at me",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] eyes on me",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] over here"
+   ],
+   "action": "companion",
+   "op": "look"
+  },
+  {
+   "group": "Companion",
+   "describe": "watch this",
+   "example": "watch this",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] watch this",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] check this out",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] look at this"
+   ],
+   "action": "companion",
+   "op": "watch"
+  },
+  {
+   "group": "Companion",
+   "describe": "mute for an hour",
+   "example": "be quiet for an hour",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (be quiet|mute [yourself]|stop talking|go quiet|hush) for (an|1|one) hour",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] mute (yourself|your voice) for a while"
+   ],
+   "action": "companion",
+   "op": "mute"
+  },
+  {
+   "group": "Companion",
+   "describe": "mute for minutes",
+   "example": "be quiet for 20 minutes",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (be quiet|mute [yourself]|stop talking|go quiet) for {n} minutes"
+   ],
+   "action": "companion",
+   "op": "mute"
+  },
+  {
+   "group": "Companion",
+   "describe": "talk louder",
+   "example": "talk louder",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (talk|speak) (louder|up)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] speak up",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] i cant hear you"
+   ],
+   "action": "companion",
+   "op": "louder"
+  },
+  {
+   "group": "Companion",
+   "describe": "talk softer",
+   "example": "talk softer",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (talk|speak) (softer|quieter|more quietly)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (be|a bit) quieter",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] too loud"
+   ],
+   "action": "companion",
+   "op": "softer"
+  },
+  {
+   "group": "Companion",
+   "describe": "remind me at a time",
+   "example": "remind me at 5 pm to stretch",
+   "phrases": [
+    "remind me at {time} to {text}",
+    "remind me to {text} at {time}"
+   ],
+   "action": "companion",
+   "op": "remindat"
+  },
+  {
+   "group": "Companion",
+   "describe": "a timer it holds",
+   "example": "hold a timer for 5 minutes",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (hold|show|give me) a timer for {duration}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] count down [from] {duration}"
+   ],
+   "action": "timer",
+   "op": null
+  },
+  {
+   "group": "Companion",
+   "describe": "focus timer (pomodoro)",
+   "example": "start a focus timer",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (start|begin) a (focus|pomodoro) (timer|session)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] pomodoro [time|timer]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] focus timer",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] help me focus"
+   ],
+   "action": "companion",
+   "op": "pomodoro"
+  },
+  {
+   "group": "Companion",
+   "describe": "stop the focus timer",
+   "example": "stop the focus timer",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|end|cancel) the (focus|pomodoro) [timer|session]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|end) (pomodoro|focusing)"
+   ],
+   "action": "companion",
+   "op": "pomodoro"
+  },
+  {
+   "group": "Companion",
+   "describe": "tell me when it finishes",
+   "example": "tell me when the download finishes",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (tell|let) me [know] when {what} (finishes|is done|is finished|completes|ends)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] ping me when {what} (finishes|is done)"
+   ],
+   "action": "companion",
+   "op": "watchfor"
+  },
+  {
+   "group": "Companion",
+   "describe": "a mode",
+   "example": "focus mode",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [go into|start|turn on|enter|switch to] {m} mode [on|please]"
+   ],
+   "action": "companion",
+   "op": "mode"
+  },
+  {
+   "group": "Companion",
+   "describe": "party mode",
+   "example": "time to party",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (lets|time to) party",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] party time"
+   ],
+   "action": "companion",
+   "op": "mode"
+  },
+  {
+   "group": "Companion",
+   "describe": "game mode",
+   "example": "im going to play a game",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (im|i am) (going to|gonna) (game|play a game)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] game time"
+   ],
+   "action": "companion",
+   "op": "mode"
+  },
+  {
+   "group": "Companion",
+   "describe": "end a mode",
+   "example": "stop focus mode",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|end|exit|leave|quit|turn off|cancel) [the] (focus|game|gaming|party|night) mode",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (focus|game|gaming|party|night) mode off",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (back to normal|normal mode|regular mode)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (im|i am) done (gaming|focusing|partying)"
+   ],
+   "action": "companion",
+   "op": "mode"
+  },
+  {
+   "group": "Companion",
+   "describe": "be calmer",
+   "example": "be calmer",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (be|act) (calmer|more calm|less hyper|chill)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] calm down",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] relax"
+   ],
+   "action": "companion",
+   "op": "calmer"
+  },
+  {
+   "group": "Companion",
+   "describe": "be more playful",
+   "example": "be more playful",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (be|act) (more playful|playful|more fun|sillier|more silly)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] liven up"
+   ],
+   "action": "companion",
+   "op": "playful"
+  },
+  {
+   "group": "Companion",
+   "describe": "talk less",
+   "example": "talk less",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (talk|say) less",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (shorter|short) answers",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] less talking",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] keep it short"
+   ],
+   "action": "companion",
+   "op": "talkless"
+  },
+  {
+   "group": "Companion",
+   "describe": "talk more",
+   "example": "talk more",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (talk|say) more",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (longer|long) answers",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] tell me more stuff"
+   ],
+   "action": "companion",
+   "op": "talkmore"
+  },
+  {
+   "group": "Companion",
+   "describe": "call me a name",
+   "example": "call me sam",
+   "phrases": [
+    "call me {name}",
+    "my name is {name}"
+   ],
+   "action": "companion",
+   "op": "callme"
+  },
+  {
+   "group": "Companion",
+   "describe": "rename the companion",
+   "example": "your name is pip",
+   "phrases": [
+    "your name is [now] {name}",
+    "(i will|ill|i'll) call you {name}",
+    "(change|set) your name to {name}"
+   ],
+   "action": "companion",
+   "op": "rename"
+  },
+  {
+   "group": "Companion",
+   "describe": "play fetch",
+   "example": "play fetch",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [lets] play fetch",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] fetch [the ball]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] go fetch"
+   ],
+   "action": "companion",
+   "op": "game"
+  },
+  {
+   "group": "Companion",
+   "describe": "good job",
+   "example": "good job",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (good|great|nice) (job|work|one|boy|girl|bot|companion)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] well done",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (you are|youre) (the best|awesome|great)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] i like that"
+   ],
+   "action": "companion",
+   "op": "goodjob",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "that was bad",
+   "example": "bad companion",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] bad (boy|girl|bot|companion|job)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] that was (bad|annoying)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (dont|do not) do that [again]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] naughty"
+   ],
+   "action": "companion",
+   "op": "bad",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "come say hi",
+   "example": "come say hi",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] come (say|and say) (hi|hello)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] say hi",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] say hello"
+   ],
+   "action": "companion",
+   "op": "sayhi"
+  },
+  {
+   "group": "Companion",
+   "describe": "let's chat",
+   "example": "chat with me",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] lets (chat|have a chat|talk for a bit|hang out)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (chat|hang out) with me",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] have a chat [with me]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] talk for a bit",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] keep me company"
+   ],
+   "action": "companion",
+   "op": "chat"
+  },
+  {
+   "group": "Companion",
+   "describe": "remember that",
+   "example": "remember that i like green tea",
+   "phrases": [
+    "remember that {text}",
+    "remember {text}",
+    "dont forget that {text}"
+   ],
+   "action": "companion",
+   "op": "remember"
+  },
+  {
+   "group": "Companion",
+   "describe": "what it remembers",
+   "example": "what do you remember about me",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what do you (remember|know) about me",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what have i told you",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what do you know about me"
+   ],
+   "action": "companion",
+   "op": "recall"
+  },
+  {
+   "group": "Companion",
+   "describe": "switch your brain",
+   "example": "use your faster brain",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] use your {pick} brain",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] think {pick}"
+   ],
+   "action": "companion",
+   "op": "brain"
+  },
+  {
+   "group": "Companion",
+   "describe": "improve yourself",
+   "example": "improve yourself",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (improve|upgrade|better) yourself",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] get better at (listening|this|commands)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] practice your commands"
+   ],
+   "action": "voice_teach",
+   "op": "train"
+  },
+  {
+   "group": "Companion",
+   "describe": "how's my PC",
+   "example": "hows my pc",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (hows|how is) (my|the) (pc|computer)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] is my (pc|computer) (ok|okay|hot|busy)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (pc|computer) check"
+   ],
+   "action": "companion",
+   "op": "pc"
+  },
+  {
+   "group": "Companion",
+   "describe": "what's downloading",
+   "example": "whats downloading",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is) downloading",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (any|how are [my]) downloads [going]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (check|show) [my] downloads"
+   ],
+   "action": "companion",
+   "op": "downloads"
+  },
+  {
+   "group": "Companion",
+   "describe": "pause all downloads",
+   "example": "pause my downloads",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] pause [all] [the|my] downloads"
+   ],
+   "action": "companion",
+   "op": "pausedl",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "play music and dance",
+   "example": "play music and dance",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] play [some] music and dance",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (lets|time to) dance",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] music time"
+   ],
+   "action": "companion",
+   "op": "musicdance"
+  },
+  {
+   "group": "Companion",
+   "describe": "rate this song",
+   "example": "rate this song 5 stars",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] rate (this|the) (song|track) [{stars} stars]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (i|we) (like|love) this (song|track)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (i|we) (hate|dont like) this (song|track)"
+   ],
+   "action": "companion",
+   "op": "rate"
+  },
+  {
+   "group": "Companion",
+   "describe": "songs you rated",
+   "example": "what songs do i like",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what songs do i (like|love)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (my|list my) (liked|favorite) songs"
+   ],
+   "action": "companion",
+   "op": "songs"
+  },
+  {
+   "group": "Companion",
+   "describe": "calendar today",
+   "example": "whats on my calendar",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is) on my (calendar|schedule|agenda) [today]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (my|show my) (calendar|schedule|agenda) [today]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what do i have today"
+   ],
+   "action": "companion",
+   "op": "calendar"
+  },
+  {
+   "group": "Companion",
+   "describe": "weather",
+   "example": "whats the weather",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is|hows|how is) the weather [like] [today|outside]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] weather [today|forecast]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] is it (raining|cold|hot) [outside]"
+   ],
+   "action": "companion",
+   "op": "weather"
+  },
+  {
+   "group": "Companion",
+   "describe": "news headlines",
+   "example": "whats in the news",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is) in the news",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [the] news headlines",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (tell me|read me) the news",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] any news"
+   ],
+   "action": "companion",
+   "op": "news",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "look it up",
+   "example": "find out about axolotls",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] find out about {q}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (what do|check) the wikis [say] about {q}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] look {q} up"
+   ],
+   "action": "companion",
+   "op": "lookup"
+  },
+  {
+   "group": "Companion",
+   "describe": "good morning",
+   "example": "good morning",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (good morning|morning|rise and shine everyone)"
+   ],
+   "action": "companion",
+   "op": "morning",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "good night",
+   "example": "good night",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (good night|goodnight|night night|time for bed)"
+   ],
+   "action": "companion",
+   "op": "night",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "I'm back",
+   "example": "im back",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (im|i am) back",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (im|i am) home",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] back again"
+   ],
+   "action": "companion",
+   "op": "back",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "I'm leaving",
+   "example": "im leaving",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (im|i am) (leaving|heading out|going out|off|stepping out)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] see you later",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] be right back",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] brb"
+   ],
+   "action": "companion",
+   "op": "leaving",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "note this",
+   "example": "note this",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (note|save) (this|that) [as a note]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] take a note of (this|that)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] make (this|that) a note"
+   ],
+   "action": "companion",
+   "op": "notethis"
+  },
+  {
+   "group": "Companion",
+   "describe": "summarize this page",
+   "example": "summarize this page",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] summarize (this|the) (page|screen|window|article)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] give me the (gist|summary) of (this|the) page",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] tldr this page"
+   ],
+   "action": "companion",
+   "op": "summarize"
+  },
+  {
+   "group": "Companion",
+   "describe": "copy that",
+   "example": "copy that",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] copy (that|what you said|your answer)"
+   ],
+   "action": "copy_last_answer",
+   "op": null,
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "how's my usage",
+   "example": "hows my usage",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (hows|how is) my (usage|plan|plan usage|claude usage|chatgpt usage)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (check|show me|tell me) my usage",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] am i (near|close to|almost at) (my|a|the) limit",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] usage (check|status|report)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] how much (claude|chatgpt) (do i have|have i got) left"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "what Claude is doing",
+   "example": "whats claude doing",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is) claude (doing|working on|up to)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what are my ais (doing|working on|up to)"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "what ChatGPT is doing",
+   "example": "whats codex doing",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is) (chatgpt|chat gpt|codex) (doing|working on|up to)"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "when a limit resets",
+   "example": "when does my limit reset",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] when (does|will) my (limit|usage|plan) reset",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] when is my next reset",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] when (does|will) (claude|chatgpt|chat gpt|codex) reset",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] when (does|will) [the|my] (5 hour|five hour|weekly|week) (limit|window) reset"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "when my limits reset",
+   "example": "when do my limits reset",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] when (do|will) my limits reset"
+   ],
+   "action": "companion",
+   "op": "status",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "how my code sessions are",
+   "example": "how are my code sessions",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (hows|how are|how is) my (code sessions|coding sessions|code session|coding) [going|doing]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] code session status"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "how the home AI is",
+   "example": "hows the home ai",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (hows|how is) (the|my) (home ai|local ai|home model|local model) [doing]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (hows|how is) lm studio [doing]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] home ai status",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (is|how full is) (my|the) (vram|graphics memory) [full]"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "what's running",
+   "example": "whats running",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is) running",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what (jobs|tasks) are running",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (any|show me) running jobs"
+   ],
+   "action": "companion",
+   "op": "status",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "what's running (jobs)",
+   "example": "what jobs are going",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what (jobs|tasks) are (going|on)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (hows|how is) my queue [doing]"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "spent today",
+   "example": "how much have i spent today",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] how much (have i|did i) (spent|spend) today",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is) my spending today"
+   ],
+   "action": "companion",
+   "op": "status",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "cost today",
+   "example": "how much did ai cost me today",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] how much did (ai|claude|chatgpt|my ais) cost [me] today",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] how much money [have i used] today"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "what Claude finished",
+   "example": "what did claude finish",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what did (claude|chatgpt|chat gpt|codex) (finish|get done|complete)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what (got|has been|was) finished [today]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what did my (code sessions|agents|jobs) finish"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "which AI was best",
+   "example": "which ai was best today",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] which (ai|model) (was|did) [the] best today",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (best|top) ai today",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] who did best today"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "local savings",
+   "example": "how much did local save me",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] how much did (local|the home ai|my local ai|my home ai|local ai) save [me]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] how much (have|did) i save with (local|the home ai)"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "best time for a big job",
+   "example": "when should i start a big job",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] when should i (start|run|do) a (big|large|long|heavy) (job|task)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (best|good) time (for|to start) a big (job|task)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] when is a good time for a big (job|task)"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "today's recap",
+   "example": "what did my ais do today",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what did my (ais|ai) do today",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (daily|day) recap",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] recap [my|the] day",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what did the ais do today"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "show the status card",
+   "example": "show my status",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] show [me] [the|my] (status|ai status|usage card|status card|ai dashboard)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] status card"
+   ],
+   "action": "companion",
+   "op": "status"
+  },
+  {
+   "group": "Companion",
+   "describe": "pause the jobs",
+   "example": "pause my jobs",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] pause [the|my|all] [the] (jobs|job|tasks|task)"
+   ],
+   "action": "companion",
+   "op": "jobs"
+  },
+  {
+   "group": "Companion",
+   "describe": "resume the jobs",
+   "example": "resume my jobs",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (resume|unpause|continue) [the|my|all] [the] (jobs|job|tasks|task)"
+   ],
+   "action": "companion",
+   "op": "jobs"
+  },
+  {
+   "group": "Companion",
+   "describe": "stop a job (asks first)",
+   "example": "cancel the job",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|cancel|end) (the|this|that|my) (job|task|code session)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|cancel) the running (job|task)"
+   ],
+   "action": "companion",
+   "op": "jobs"
+  },
+  {
+   "group": "Companion",
+   "describe": "retry failed jobs",
+   "example": "retry the failed jobs",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] retry [the] failed (job|jobs|task|tasks)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] retry failed",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (try|run) [the] failed (job|jobs|task|tasks) again"
+   ],
+   "action": "companion",
+   "op": "jobs"
+  },
+  {
+   "group": "Companion",
+   "describe": "start the next job",
+   "example": "start the next job",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (start|run) [the] next (job|task) [in the queue]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] next job"
+   ],
+   "action": "companion",
+   "op": "jobs"
+  },
+  {
+   "group": "Companion",
+   "describe": "switch Claude account (asks first)",
+   "example": "switch to my other claude account",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (switch|change) to my other claude account",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (use|try) my other claude account",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] switch claude accounts",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (switch|change) to my other account",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] switch my account",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] use my other account"
+   ],
+   "action": "companion",
+   "op": "switchacct"
+  },
+  {
+   "group": "Companion",
+   "describe": "switch ChatGPT account (asks first)",
+   "example": "switch to my other chatgpt account",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (switch|change) to my other (chatgpt|chat gpt|codex) account",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (use|try) my other (chatgpt|chat gpt|codex) account",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] switch (chatgpt|chat gpt|codex) accounts"
+   ],
+   "action": "companion",
+   "op": "switchacct"
+  },
+  {
+   "group": "Companion",
+   "describe": "say sorry",
+   "example": "sorry",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (sorry|im sorry|i am sorry|my bad|sorry about that|oops sorry|sorry buddy)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] i (didnt|did not) mean (it|to)"
+   ],
+   "action": "companion",
+   "op": "makeup",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "give it a treat",
+   "example": "heres a treat",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (heres|here is|have) a treat",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] treat time",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (do you want|want) a treat"
+   ],
+   "action": "companion",
+   "op": "makeup",
+   "onOnly": true
+  },
+  {
+   "group": "Companion",
+   "describe": "play toss",
+   "example": "lets play toss",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [lets] play toss",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] toss game",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] can i (throw|toss) you"
+   ],
+   "action": "companion",
+   "op": "toss"
+  },
+  {
+   "group": "Companion",
+   "describe": "stop the toss game",
+   "example": "stop playing toss",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|end|quit) [playing] [the] toss [game]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] no more tossing"
+   ],
+   "action": "companion",
+   "op": "toss"
+  },
+  {
+   "group": "Companion",
+   "describe": "best toss",
+   "example": "whats my best toss",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (whats|what is) my (best|longest) (toss|throw)"
+   ],
+   "action": "companion",
+   "op": "toss"
+  },
+  {
+   "group": "Companion",
+   "describe": "how many throws today",
+   "example": "how many times did i throw you today",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] how many times (did|have) i (throw|thrown) you [today]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] how often did i throw you [today]"
+   ],
+   "action": "companion",
+   "op": "roughcount"
+  },
+  {
+   "group": "Companion",
+   "describe": "play tag",
+   "example": "lets play tag",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [lets] play tag",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] chase me",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] tag youre it"
+   ],
+   "action": "companion",
+   "op": "cursorgame"
+  },
+  {
+   "group": "Companion",
+   "describe": "hide and seek",
+   "example": "lets play hide and seek",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [lets] play hide and seek",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] hide and seek"
+   ],
+   "action": "companion",
+   "op": "cursorgame"
+  },
+  {
+   "group": "Companion",
+   "describe": "the laser game",
+   "example": "chase the laser",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (chase|follow) the laser",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] laser (game|pointer)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] play with the laser"
+   ],
+   "action": "companion",
+   "op": "cursorgame"
+  },
+  {
+   "group": "Companion",
+   "describe": "take a photo of it",
+   "example": "take a picture of you",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] take a (picture|photo|selfie) of (you|yourself)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (selfie|photo) (time|mode)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] pose for a (picture|photo)"
+   ],
+   "action": "companion",
+   "op": "photo"
+  },
+  {
+   "group": "Companion",
+   "describe": "play with a toy",
+   "example": "play with your ball",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] play with your {toy}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (get|grab) your {toy}"
+   ],
+   "action": "companion",
+   "op": "toy"
+  },
+  {
+   "group": "Companion",
+   "describe": "build the block tower",
+   "example": "build your tower",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (build|stack) [your|a] (tower|blocks)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] add a block [to your tower]"
+   ],
+   "action": "companion",
+   "op": "blocks"
+  },
+  {
+   "group": "Companion",
+   "describe": "open its menu",
+   "example": "show me your menu",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (show me|open) your menu",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] companion menu"
+   ],
+   "action": "companion",
+   "op": "radial"
+  },
+  {
+   "group": "Companion",
+   "describe": "come to this screen",
+   "example": "come to this screen",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] come to (this|my) (screen|monitor)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] come over to this (screen|monitor)"
+   ],
+   "action": "companion",
+   "op": "toscreen"
+  },
+  {
+   "group": "Companion",
+   "describe": "stop the comments",
+   "example": "stop commenting",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|no more) (commenting|comments)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (dont|do not) comment on what im doing"
+   ],
+   "action": "companion",
+   "op": "comments"
+  },
+  {
+   "group": "Companion",
+   "describe": "fewer comments",
+   "example": "comment less",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] comment less",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] fewer comments"
+   ],
+   "action": "companion",
+   "op": "comments"
+  },
+  {
+   "group": "Companion",
+   "describe": "more comments",
+   "example": "comment more",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] comment more",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] more comments"
+   ],
+   "action": "companion",
+   "op": "comments"
+  },
+  {
+   "group": "Companion",
+   "describe": "peekaboo",
+   "example": "play peekaboo",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [play] peekaboo",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] peek at me"
+   ],
+   "action": "companion",
+   "op": "peek"
+  },
+  {
+   "group": "Companion",
+   "describe": "climb a window",
+   "example": "climb that window",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] climb (this|that|a|the) window",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] sit on top of (this|that|a|the) window"
+   ],
+   "action": "companion",
+   "op": "climb"
+  },
+  {
+   "group": "Companion",
+   "describe": "show the lyrics",
+   "example": "show the lyrics",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (show|display) [me] [the] lyrics",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] lyrics [please|on]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] turn on [the] lyrics",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (sing along|karaoke) [mode]"
+   ],
+   "action": "companion",
+   "op": "lyrics"
+  },
+  {
+   "group": "Companion",
+   "describe": "caption this",
+   "example": "caption this",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] caption (this|that|it) [video|song|for me]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (show|turn on) [the] (captions|subtitles)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] captions [please|on]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] what are they saying"
+   ],
+   "action": "companion",
+   "op": "lyrics"
+  },
+  {
+   "group": "Companion",
+   "describe": "stop captions",
+   "example": "stop captions",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|hide|end) [the] (captions|lyrics|subtitles)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] turn off [the] (captions|lyrics|subtitles)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] no more (captions|lyrics|subtitles)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (captions|lyrics) off"
+   ],
+   "action": "companion",
+   "op": "lyrics"
+  },
+  {
+   "group": "Camera",
+   "describe": "what is this?",
+   "example": "what is this",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (whats|what is) (this|that) [thing|object|here]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] what am i holding [up]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] what (do you see|is in my hand)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] can you see (this|what this is)"
+   ],
+   "action": "camera",
+   "op": "ask"
+  },
+  {
+   "group": "Camera",
+   "describe": "read this",
+   "example": "read this",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] read (this|that) [for me|out loud|label|paper|note|sign|screen|text]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] what does (this|that) say"
+   ],
+   "action": "camera",
+   "op": "ask"
+  },
+  {
+   "group": "Camera",
+   "describe": "show me how this works",
+   "example": "show me how this works",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] show me how (this|that) works",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] how does (this|that) [thing] work",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] teach me (about this|how this works)"
+   ],
+   "action": "camera",
+   "op": "lesson"
+  },
+  {
+   "group": "Camera",
+   "describe": "tell me more",
+   "example": "tell me more",
+   "phrases": [
+    "tell me more [about (it|that|this)]",
+    "more details",
+    "(yes|yeah) [give me] [the] details",
+    "give me the details",
+    "explain more"
+   ],
+   "action": "camera",
+   "op": "details"
+  },
+  {
+   "group": "Camera",
+   "describe": "take a photo",
+   "example": "take a photo",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] take a (photo|picture|selfie|snapshot) [of me]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] say cheese"
+   ],
+   "action": "camera",
+   "op": "photo"
+  },
+  {
+   "group": "Camera",
+   "describe": "scan a page",
+   "example": "scan this page",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] scan (this|the|a) (page|document|paper|letter|receipt)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] scan this"
+   ],
+   "action": "camera",
+   "op": "scan"
+  },
+  {
+   "group": "Camera",
+   "describe": "read a QR code",
+   "example": "read this qr code",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (read|scan) (this|the|a) (qr|qr code|barcode|bar code|code)"
+   ],
+   "action": "camera",
+   "op": "code"
+  },
+  {
+   "group": "Camera",
+   "describe": "start recording",
+   "example": "start recording",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (start|begin) (recording|a recording|a video|filming)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] record (a video|me|a clip)"
+   ],
+   "action": "camera",
+   "op": "record"
+  },
+  {
+   "group": "Camera",
+   "describe": "stop recording",
+   "example": "stop recording",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (stop|end|finish) (recording|the recording|the video|filming)"
+   ],
+   "action": "camera",
+   "op": "record"
+  },
+  {
+   "group": "Camera",
+   "describe": "call CRT Bot",
+   "example": "call crt bot",
+   "phrases": [
+    "[start a] (video call|face to face) [with] [crt bot|the companion|you]",
+    "call (crt bot|the companion|my companion)",
+    "lets (talk|chat) face to face"
+   ],
+   "action": "camera",
+   "op": "call"
+  },
+  {
+   "group": "Camera",
+   "describe": "camera off",
+   "example": "turn off the camera",
+   "phrases": [
+    "(turn|switch) off the (camera|webcam)",
+    "(turn|switch) the (camera|webcam) off",
+    "(camera|webcam) off"
+   ],
+   "action": "camera",
+   "op": "power"
+  },
+  {
+   "group": "Camera",
+   "describe": "camera on",
+   "example": "turn on the camera",
+   "phrases": [
+    "(turn|switch) on the (camera|webcam)",
+    "(turn|switch) the (camera|webcam) on",
+    "(camera|webcam) on"
+   ],
+   "action": "camera",
+   "op": "power"
+  },
+  {
+   "group": "Camera",
+   "describe": "Simon says",
+   "example": "lets play simon says",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets] play simon says",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] simon says game"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "staring contest",
+   "example": "staring contest",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets] (have|do|play) a staring contest",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] staring contest"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "peekaboo / hide and seek (camera)",
+   "example": "camera peekaboo",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [play] (peekaboo|peek a boo) (with|on|using) [the|my] (camera|webcam|hands)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] camera (peekaboo|peek a boo)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [play] hide and seek (with|on|using) [the|my] (camera|webcam|hands)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] camera hide and seek"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "copy me / mirror dance",
+   "example": "lets play copy me",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets] play copy me",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] copy me",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets] (do|play) [a|the] mirror dance",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] mirror dance"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "guess my face",
+   "example": "guess my face",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets] play (charades|guess my face|guess the face)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] guess my face",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] face charades"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "reaction speed",
+   "example": "test my reaction speed",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets] play [a] reaction (game|speed|test)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] test my (reaction|reactions|reflexes) [speed]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] reaction (speed|test) [game]"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "finger math",
+   "example": "lets play finger math",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets] play finger (math|maths)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] finger (math|maths)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] math with my fingers"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "air drawing",
+   "example": "lets draw in the air",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets] (draw|doodle|write) in the air",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] air (drawing|draw|doodle|writing)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets] play air drawing"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "stop the camera game",
+   "example": "stop the game",
+   "phrases": [
+    "(stop|end|quit|exit) [the] [camera] game",
+    "game over",
+    "i (quit|give up)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "save the air drawing",
+   "example": "save the drawing",
+   "phrases": [
+    "save [the|my] (drawing|doodle|picture)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "guess the air drawing",
+   "example": "what did i draw",
+   "phrases": [
+    "what did i draw",
+    "show [the] (ai|computer) my (drawing|doodle)",
+    "guess my (drawing|doodle)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "teach the camera my hand",
+   "example": "teach me your hand",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (teach|learn) (me|my) (your|my) (hand|hands)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] calibrate [my] (hand|hands|camera|tracking)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] learn my (hand|hands)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "undo in the air doodle",
+   "example": "undo the drawing",
+   "phrases": [
+    "undo [the|that|my] (drawing|stroke|line|doodle)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "clear the air doodle",
+   "example": "clear the drawing",
+   "phrases": [
+    "(clear|erase|wipe) [the|my] (drawing|doodle|canvas)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "doodle color",
+   "example": "change the color",
+   "phrases": [
+    "(change|next|switch) [the] (color|colour)",
+    "(another|different) (color|colour)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "doodle thicker",
+   "example": "thicker pen",
+   "phrases": [
+    "(thicker|bigger|fatter) (pen|brush|line|lines)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "doodle thinner",
+   "example": "thinner pen",
+   "phrases": [
+    "(thinner|smaller) (pen|brush|line|lines)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "send the doodle to AI Chat",
+   "example": "send my drawing to chat",
+   "phrases": [
+    "(send|put|share) [the|my] (drawing|doodle) (in|into|to) [ai] chat"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "put the doodle in Notes",
+   "example": "put my drawing in notes",
+   "phrases": [
+    "(send|put|save) [the|my] (drawing|doodle) (in|into|to) [my] notes"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "correct the camera",
+   "example": "no im not sad",
+   "phrases": [
+    "{said}"
+   ],
+   "action": "camera",
+   "op": "learn"
+  },
+  {
+   "group": "Camera",
+   "describe": "game scores",
+   "example": "show my game scores",
+   "phrases": [
+    "(show|open) [my] [camera] (game scores|scoreboard|trophies)",
+    "my (game scores|trophies)",
+    "camera games"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "answer a camera game",
+   "example": "is it happy",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (is it|are you|you look|youre|you are|its|thats|you were) {guess}",
+    "{guess}"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Copy the last answer",
+   "example": "copy the last answer",
+   "phrases": [
+    "copy [the|that] [last] (answer|reply|response)",
+    "copy (that|the) answer"
+   ],
+   "action": "copy_last_answer",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Answer again",
+   "example": "try again",
+   "phrases": [
+    "(regenerate|redo) [the] [last] [answer|reply|response]",
+    "try [that] again"
+   ],
+   "action": "regenerate",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Summarize the chat (AI)",
+   "example": "summarize this chat",
+   "phrases": [
+    "summarize (this|the) (chat|conversation)",
+    "give me a summary [of (this|the) (chat|conversation)]"
+   ],
+   "action": "send_message",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Rename the chat",
+   "example": "rename this chat to trip plans",
+   "phrases": [
+    "rename (this|the) (chat|conversation) [to] {title}",
+    "call this (chat|conversation) {title}"
+   ],
+   "action": "chat_rename",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Rename the chat (asks for the name)",
+   "example": "rename this chat",
+   "phrases": [
+    "rename (this|the) (chat|conversation)"
+   ],
+   "action": "chat_rename",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Delete the chat (asks first)",
+   "example": "delete this chat",
+   "phrases": [
+    "delete (this|the) (chat|conversation)"
+   ],
+   "action": "chat_delete",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Thumbs up on the last answer",
+   "example": "thumbs up",
+   "phrases": [
+    "(thumbs up|good answer|great answer|i like that answer|like that answer)"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Thumbs down on the last answer",
+   "example": "thumbs down",
+   "phrases": [
+    "(thumbs down|bad answer|that was wrong|that answer was wrong)"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Web research on or off",
+   "example": "turn on web research",
+   "phrases": [
+    "(turn on|turn off|use|enable|disable|toggle) web (research|search)",
+    "research the web"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Voice mode (hands-free chat)",
+   "example": "start voice mode",
+   "phrases": [
+    "(start|open|turn on|stop|close|turn off) voice mode",
+    "lets talk"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Attach files",
+   "example": "attach a file",
+   "phrases": [
+    "attach (a|some) (file|files)",
+    "add [an] attachment"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Improve the prompt",
+   "example": "improve my prompt",
+   "phrases": [
+    "improve (my|the|this) (prompt|message)"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Explain more simply (AI)",
+   "example": "explain that simpler",
+   "phrases": [
+    "explain (that|it) (simpler|more simply|like im 5|like i am 5)",
+    "simplify (that|it)"
+   ],
+   "action": "send_message",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Keep going (AI)",
+   "example": "keep going",
+   "phrases": [
+    "(continue|keep going|go on|tell me more)"
+   ],
+   "action": "send_message",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Make it shorter (AI)",
+   "example": "make it shorter",
+   "phrases": [
+    "make (it|that) shorter",
+    "(shorter|tldr|too long)"
+   ],
+   "action": "send_message",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Make it longer (AI)",
+   "example": "make it longer",
+   "phrases": [
+    "make (it|that) (longer|more detailed)",
+    "more (detail|details)"
+   ],
+   "action": "send_message",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Translate the answer (AI)",
+   "example": "translate that to spanish",
+   "phrases": [
+    "translate (that|it|this) (to|into) {lang}"
+   ],
+   "action": "send_message",
+   "op": null
+  },
+  {
+   "group": "Chat",
+   "describe": "Turn it into a list (AI)",
+   "example": "make it a list",
+   "phrases": [
+    "(make|turn) (it|that) (a|into a) (list|bullet list)",
+    "(make|turn) (it|that) into bullet points",
+    "bullet points"
+   ],
+   "action": "send_message",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "New coding session",
+   "example": "new coding session",
+   "phrases": [
+    "(new|start a|start a new|open a new) (code|coding) session"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Allow the agent's request (asks first)",
+   "example": "allow it",
+   "phrases": [
+    "(allow|approve) (it|that|this|the request|the action)"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Deny the agent's request",
+   "example": "deny it",
+   "phrases": [
+    "(deny|reject|decline) (it|that|this|the request)"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Keep going on another AI",
+   "example": "keep going on another ai",
+   "phrases": [
+    "keep going on (another|a different) (ai|model)"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Stop the agent's turn",
+   "example": "stop this turn",
+   "phrases": [
+    "stop (this|the) turn",
+    "stop the agent"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Review the changes",
+   "example": "review the changes",
+   "phrases": [
+    "(review|show) [the|my] changes",
+    "show [me] the diff"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Commit the changes (asks first)",
+   "example": "commit the changes",
+   "phrases": [
+    "commit [the|my|these] changes"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Merge (asks first)",
+   "example": "merge it",
+   "phrases": [
+    "merge (it|this|the changes|now)"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Check again",
+   "example": "check again",
+   "phrases": [
+    "check (again|now)",
+    "run the checks [again]"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Open the session in a terminal",
+   "example": "open it in a terminal",
+   "phrases": [
+    "open (it|this|the session) in [a] terminal"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Session board",
+   "example": "show the session board",
+   "phrases": [
+    "(show|open) [the] session board"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Side chat on this session",
+   "example": "open a side chat",
+   "phrases": [
+    "(open|start) a side chat"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Delete the session (asks first)",
+   "example": "delete this session",
+   "phrases": [
+    "delete (this|the) [code] session"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Code",
+   "describe": "Run the tests (asks first)",
+   "example": "run the tests",
+   "phrases": [
+    "run [the|all] tests",
+    "test it"
+   ],
+   "action": "code_send",
+   "op": null
+  },
+  {
+   "group": "Notes",
+   "describe": "Read your newest notes",
+   "example": "read my notes",
+   "phrases": [
+    "read [me] my (notes|latest notes|last note|newest note)",
+    "what are my notes"
+   ],
+   "action": "read_notes",
+   "op": null
+  },
+  {
+   "group": "Notes",
+   "describe": "Search your notes",
+   "example": "search my notes for groceries",
+   "phrases": [
+    "search [my] notes for {q}",
+    "find {q} in my notes"
+   ],
+   "action": "ui_type",
+   "op": null
+  },
+  {
+   "group": "Notes",
+   "describe": "New checklist",
+   "example": "new checklist",
+   "phrases": [
+    "(new|start a|make a) (checklist|to do list|todo list)"
+   ],
+   "action": "ui_press",
+   "op": null
+  },
+  {
+   "group": "Notes",
+   "describe": "Delete your newest note (asks first)",
+   "example": "delete my last note",
+   "phrases": [
+    "delete (my|the) (last|latest|newest) note"
+   ],
+   "action": "delete_last_note",
+   "op": null
+  },
+  {
+   "group": "Library and installs",
+   "describe": "Search the library",
+   "example": "search the library for chess",
+   "phrases": [
+    "search the library for {q}",
+    "find {q} in the library"
+   ],
+   "action": "ui_type",
+   "op": null
+  },
+  {
+   "group": "Library and installs",
+   "describe": "Pause the library downloads",
+   "example": "pause the downloads",
+   "phrases": [
+    "pause [the|my|all] (download|downloads)"
+   ],
+   "action": "companion",
+   "op": "pausedl",
+   "onOnly": true
+  },
+  {
+   "group": "Library and installs",
+   "describe": "Topics for the AI to learn",
+   "example": "learn about rust",
+   "phrases": [
+    "learn about {q}",
+    "teach the ai about {q}"
+   ],
+   "action": "ui_type",
+   "op": null
+  },
+  {
+   "group": "Library and installs",
+   "describe": "Check what's installed",
+   "example": "check my installs",
+   "phrases": [
+    "check (my|the) installs [again]",
+    "whats installed"
+   ],
+   "action": "installs_check",
+   "op": null
+  },
+  {
+   "group": "Library and installs",
+   "describe": "Search the installs",
+   "example": "search installs for godot",
+   "phrases": [
+    "search [the] installs for {q}",
+    "find {q} in installs"
+   ],
+   "action": "ui_type",
+   "op": null
+  },
+  {
+   "group": "Library and installs",
+   "describe": "Get the free natural voice",
+   "example": "get the natural voice",
+   "phrases": [
+    "(get|install|download|set up) the natural voice"
+   ],
+   "action": "app_command",
+   "op": null
+  },
+  {
+   "group": "Automation",
+   "describe": "Turn automation back on",
+   "example": "resume automation",
+   "phrases": [
+    "(resume|unpause|turn on|start) [the] (automation|automations|queue)"
+   ],
+   "action": "resume_automation",
+   "op": null
+  },
+  {
+   "group": "Automation",
+   "describe": "What's running",
+   "example": "whats running",
+   "phrases": [
+    "(whats|what is) running",
+    "(show|any) running tasks",
+    "whats in the queue"
+   ],
+   "action": "companion",
+   "op": "status",
+   "onOnly": true
+  },
+  {
+   "group": "Usage questions",
+   "describe": "How much AI you used today",
+   "example": "how much have i used today",
+   "phrases": [
+    "how much (have i|did i) (use|used|spend|spent) today",
+    "how much ai (have i used|did i use) today",
+    "(whats|what is) my usage [today]",
+    "how many tokens (have i used|did i use) today"
+   ],
+   "action": "usage_today",
+   "op": null
+  },
+  {
+   "group": "Usage questions",
+   "describe": "Spending this month",
+   "example": "how much have i spent this month",
+   "phrases": [
+    "how much (have i|did i) (spent|spend) [this month]",
+    "whats my budget",
+    "how much budget is left"
+   ],
+   "action": "usage_today",
+   "op": null
+  },
+  {
+   "group": "Usage questions",
+   "describe": "When your limits reset",
+   "example": "when does my claude limit reset",
+   "phrases": [
+    "when (does|do|will) my {provider} (limit|limits) reset",
+    "how much {provider} (is left|do i have left)"
+   ],
+   "action": "limit_reset",
+   "op": null
+  },
+  {
+   "group": "Usage questions",
+   "describe": "When all your limits reset",
+   "example": "when do my limits reset",
+   "phrases": [
+    "when (does|do|will) my (limit|limits) reset",
+    "how much (is left|do i have left) on my plan"
+   ],
+   "action": "companion",
+   "op": "status",
+   "onOnly": true
+  },
+  {
+   "group": "Omnex window",
+   "describe": "Full screen on or off",
+   "example": "full screen",
+   "phrases": [
+    "[go|toggle|enter|exit|leave] full screen",
+    "fullscreen"
+   ],
+   "action": "app_command",
+   "op": null
+  },
+  {
+   "group": "Omnex window",
+   "describe": "A new Omnex window",
+   "example": "open a new window",
+   "phrases": [
+    "(open|new) [a] [new] [omnex] window"
+   ],
+   "action": "app_command",
+   "op": null
+  },
+  {
+   "group": "Omnex window",
+   "describe": "Quick entry box",
+   "example": "open quick entry",
+   "phrases": [
+    "(open|show) [the] quick (entry|box|ask)"
+   ],
+   "action": "app_command",
+   "op": null
+  },
+  {
+   "group": "Omnex window",
+   "describe": "Wallboard (second screen)",
+   "example": "open the wallboard",
+   "phrases": [
+    "(open|show) [the] wallboard"
+   ],
+   "action": "app_command",
+   "op": null
+  },
+  {
+   "group": "Omnex window",
+   "describe": "The tutorial",
+   "example": "start the tutorial",
+   "phrases": [
+    "(start|show|open) [me] the (tutorial|tour)",
+    "how do i use omnex"
+   ],
+   "action": "app_command",
+   "op": null
+  },
+  {
+   "group": "Omnex window",
+   "describe": "Report a bug or send feedback",
+   "example": "report a bug",
+   "phrases": [
+    "(report a bug|send feedback|give feedback|report a problem)"
+   ],
+   "action": "app_command",
+   "op": null
+  },
+  {
+   "group": "Omnex window",
+   "describe": "Hide or show the menu",
+   "example": "hide the menu",
+   "phrases": [
+    "(hide|show|collapse|expand|toggle) the (menu|sidebar|side panel)"
+   ],
+   "action": "app_command",
+   "op": null
+  },
+  {
+   "group": "Omnex window",
+   "describe": "Check for Omnex updates",
+   "example": "check for updates",
+   "phrases": [
+    "check for [omnex] updates",
+    "is there an update"
+   ],
+   "action": "app_command",
+   "op": null
+  },
+  {
+   "group": "Omnex window",
+   "describe": "Send files to your phone (asks first)",
+   "example": "send files to my phone",
+   "phrases": [
+    "send [some] files to my phone"
+   ],
+   "action": "app_command",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "Speak faster",
+   "example": "speak faster",
+   "phrases": [
+    "(speak|talk) (faster|quicker)",
+    "speed up [your|the] voice"
+   ],
+   "action": "voice_set",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "Speak slower",
+   "example": "speak slower",
+   "phrases": [
+    "(speak|talk) (slower|more slowly)",
+    "slow down [your|the] voice"
+   ],
+   "action": "voice_set",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "A female voice",
+   "example": "use a female voice",
+   "phrases": [
+    "(use|switch to) a (female|womans|woman) voice"
+   ],
+   "action": "voice_set",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "A male voice",
+   "example": "use a male voice",
+   "phrases": [
+    "(use|switch to) a (male|mans|man) voice"
+   ],
+   "action": "voice_set",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "A British voice",
+   "example": "use a british voice",
+   "phrases": [
+    "(use|switch to) a british [female] voice"
+   ],
+   "action": "voice_set",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "A British male voice",
+   "example": "use a british male voice",
+   "phrases": [
+    "(use|switch to) a british (male|man) voice"
+   ],
+   "action": "voice_set",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "Change the wake phrase",
+   "example": "change the wake word to jarvis",
+   "phrases": [
+    "(change|set) [the|your] wake (word|phrase) to {value}",
+    "call yourself {value}"
+   ],
+   "action": "model_slots",
+   "op": "switch"
+  },
+  {
+   "group": "Voice",
+   "describe": "Turn voice control off",
+   "example": "turn off voice control completely",
+   "phrases": [
+    "(turn off|disable) voice control (completely|entirely|for good)"
+   ],
+   "action": "voice_set",
+   "op": null
+  },
+  {
+   "group": "Voice library",
+   "describe": "Open the voice library",
+   "example": "open the voice library",
+   "phrases": [
+    "(open|show) [me] [the|my] voice library",
+    "voice library",
+    "browse [the|all] [the] voices"
+   ],
+   "action": "voice_library",
+   "op": "open"
+  },
+  {
+   "group": "Voice library",
+   "describe": "The next voice",
+   "example": "next voice",
+   "phrases": [
+    "[the] next voice",
+    "(try|use|switch to|pick) (another|a different|the next) voice",
+    "(another|different) voice"
+   ],
+   "action": "voice_library",
+   "op": "next"
+  },
+  {
+   "group": "Voice library",
+   "describe": "The previous voice",
+   "example": "previous voice",
+   "phrases": [
+    "[the] previous voice",
+    "(go back to|use|switch to) the (previous|last) voice",
+    "last voice"
+   ],
+   "action": "voice_library",
+   "op": "previous"
+  },
+  {
+   "group": "Voice library",
+   "describe": "Say which voices there are",
+   "example": "list voices",
+   "phrases": [
+    "(list|name) [me] [the|my|all] [the] [available] voices",
+    "(what|which) voices (do you have|are there|can you use|are available|can i use)"
+   ],
+   "action": "voice_library",
+   "op": "list"
+  },
+  {
+   "group": "Voice library",
+   "describe": "Preview a voice",
+   "example": "preview the noir voice",
+   "phrases": [
+    "(preview|sample|demo) [the|a] {query} voice",
+    "(preview|sample|demo) voice",
+    "(play|hear) [me] [a] (sample|preview) of the {query} voice",
+    "what does (the|my|this) {query} voice sound like",
+    "what does (this|my|the current) voice sound like",
+    "(let me hear|play) the {query} voice"
+   ],
+   "action": "voice_library",
+   "op": "preview"
+  },
+  {
+   "group": "Voice library",
+   "describe": "Add a voice to favorites",
+   "example": "favorite this voice",
+   "phrases": [
+    "(favorite|favourite|star) [the] {query} voice",
+    "add [the] {query} voice to [my] (favorites|favourites)"
+   ],
+   "action": "voice_library",
+   "op": "favorite"
+  },
+  {
+   "group": "Voice library",
+   "describe": "Remove a voice from favorites",
+   "example": "unfavorite this voice",
+   "phrases": [
+    "(unfavorite|unfavourite|unstar) [the] {query} voice",
+    "remove [the] {query} voice from [my] (favorites|favourites)"
+   ],
+   "action": "voice_library",
+   "op": "unfavorite"
+  },
+  {
+   "group": "Voice library",
+   "describe": "Switch to a voice by name or style",
+   "example": "switch to the storyteller voice",
+   "phrases": [
+    "(switch to|change to|use|try|pick|select|choose) [the|a|an] {query} voice",
+    "(switch|change|set) [the|your|my] voice to [the|a] {query}"
+   ],
+   "action": "voice_library",
+   "op": "use"
+  },
+  {
+   "group": "Voice library",
+   "describe": "Switch to a character voice",
+   "example": "use the british assistant",
+   "phrases": [
+    "(switch to|use|change to) the {query}"
+   ],
+   "action": "voice_library",
+   "op": "use"
+  },
+  {
+   "group": "Voice",
+   "describe": "Undo the last action",
+   "example": "undo that",
+   "phrases": [
+    "undo [that|it|the last (thing|action|command)]"
+   ],
+   "action": "undo",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "Do it again",
+   "example": "do that again",
+   "phrases": [
+    "do (it|that) again",
+    "again",
+    "repeat [the] last command",
+    "(one|1) more time"
+   ],
+   "action": "repeat",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "Make voice commands from your apps and projects",
+   "example": "find new voice commands",
+   "phrases": [
+    "(update|refresh|rescan) [my|the] voice commands [now]",
+    "(find|make|scan for) new voice commands"
+   ],
+   "action": "voice_update_commands",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "Your custom commands",
+   "example": "list my custom commands",
+   "phrases": [
+    "(list|show) [me] my (custom commands|own commands|shortcuts|macros|voice shortcuts)"
+   ],
+   "action": "macro_list",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "Rename the custom command you just made",
+   "example": "call it focus instead",
+   "phrases": [
+    "call (it|that|this) {phrase} instead",
+    "rename (it|that|this) to {phrase}"
+   ],
+   "action": "macro_rename",
+   "op": null
+  },
+  {
+   "group": "Voice",
+   "describe": "Forget a custom command (asks first)",
+   "example": "forget the command work mode",
+   "phrases": [
+    "(forget|delete) [the] [custom] command {phrase}"
+   ],
+   "action": "forget_fact",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "The time",
+   "example": "what time is it",
+   "phrases": [
+    "what time is it",
+    "(whats|what is) the time",
+    "[tell me] the time"
+   ],
+   "action": "tell_time",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "Today's date",
+   "example": "whats the date",
+   "phrases": [
+    "(whats|what is) (the date|todays date|the day)",
+    "what day is it [today]",
+    "whats today"
+   ],
+   "action": "tell_date",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "A timer",
+   "example": "set a timer for 5 minutes",
+   "phrases": [
+    "(set|start) a timer for {duration}",
+    "timer for {duration}",
+    "{duration} timer"
+   ],
+   "action": "timer",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "A timer (asks how long)",
+   "example": "set a timer",
+   "phrases": [
+    "(set|start) a timer"
+   ],
+   "action": "timer",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "A reminder",
+   "example": "remind me to stretch in 20 minutes",
+   "phrases": [
+    "remind me to {text} in {duration}",
+    "remind me in {duration} to {text}"
+   ],
+   "action": "reminder",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "A reminder (asks when)",
+   "example": "remind me to call mom",
+   "phrases": [
+    "remind me to {text}"
+   ],
+   "action": "reminder",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "Cancel timers",
+   "example": "cancel my timers",
+   "phrases": [
+    "(cancel|stop|clear) (the|my|all) (timer|timers|reminder|reminders|alarm|alarms)"
+   ],
+   "action": "timers_cancel",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "Time left on timers",
+   "example": "how much time is left",
+   "phrases": [
+    "how (much time|long) is left [on (the|my) timer]"
+   ],
+   "action": "timers_status",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "A sum",
+   "example": "calculate 15 percent of 80",
+   "phrases": [
+    "(calculate|compute|work out) {expr}"
+   ],
+   "action": "calc",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "Convert units",
+   "example": "convert 5 miles to km",
+   "phrases": [
+    "convert {q}",
+    "how many {a} (are in|in|is in) {b}"
+   ],
+   "action": "convert",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "Flip a coin",
+   "example": "flip a coin",
+   "phrases": [
+    "flip a coin",
+    "heads or tails",
+    "toss a coin"
+   ],
+   "action": "random",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "Roll a die",
+   "example": "roll a die",
+   "phrases": [
+    "roll a (die|dice)",
+    "roll the (die|dice)"
+   ],
+   "action": "random",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "A random number",
+   "example": "pick a number between 1 and 10",
+   "phrases": [
+    "pick a [random] number between {min} and {max}",
+    "pick a random number"
+   ],
+   "action": "random",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "What's on this page",
+   "example": "whats on my screen",
+   "phrases": [
+    "(whats|what is) on (my|the) screen",
+    "describe (my|the) screen",
+    "what am i looking at"
+   ],
+   "action": "describe_screen",
+   "op": null
+  },
+  {
+   "group": "Everyday",
+   "describe": "Hello",
+   "example": "hello",
+   "phrases": [
+    "(hello|hi there|good morning|good afternoon|good evening|thanks|thank you|thank you so much)"
+   ],
+   "action": "greet",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Maximum volume",
+   "example": "max volume",
+   "phrases": [
+    "(max|maximum|full) volume",
+    "turn it all the way up"
+   ],
+   "action": "volume",
+   "op": "set"
+  },
+  {
+   "group": "Computer",
+   "describe": "Half volume",
+   "example": "half volume",
+   "phrases": [
+    "half volume",
+    "volume [to] half"
+   ],
+   "action": "volume",
+   "op": "set"
+  },
+  {
+   "group": "Computer",
+   "describe": "File Explorer",
+   "example": "open file explorer",
+   "phrases": [
+    "(open|show) [the] (file explorer|explorer|my files)"
+   ],
+   "action": "open_app",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Task Manager",
+   "example": "open task manager",
+   "phrases": [
+    "(open|show) [the] task manager"
+   ],
+   "action": "open_app",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Close the browser tab (asks first)",
+   "example": "close this tab",
+   "phrases": [
+    "close (this|the) tab"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Reopen the closed tab (asks first)",
+   "example": "reopen the closed tab",
+   "phrases": [
+    "(reopen|restore|bring back) [the] [last] closed tab"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Next tab (asks first)",
+   "example": "next tab",
+   "phrases": [
+    "(next|switch) tab"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Previous tab (asks first)",
+   "example": "previous tab",
+   "phrases": [
+    "(previous|last) tab"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Copy in the app (asks first)",
+   "example": "copy that",
+   "phrases": [
+    "copy (that|this|it|the selection)"
+   ],
+   "action": "copy_last_answer",
+   "op": null,
+   "onOnly": true
+  },
+  {
+   "group": "Computer",
+   "describe": "Paste in the app (asks first)",
+   "example": "paste",
+   "phrases": [
+    "paste [it|that|here]"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Select all (asks first)",
+   "example": "select all",
+   "phrases": [
+    "select (all|everything)"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Save the file (asks first)",
+   "example": "save the file",
+   "phrases": [
+    "save (the|this) (file|document)",
+    "save it"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Undo in the app (asks first)",
+   "example": "undo in the app",
+   "phrases": [
+    "undo in (the|this) (app|program)"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Find on the page (asks first)",
+   "example": "find on the page",
+   "phrases": [
+    "find on [the|this] page"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Print (asks first)",
+   "example": "print this",
+   "phrases": [
+    "print (this|it|the page)"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Refresh the browser page (asks first)",
+   "example": "refresh the browser",
+   "phrases": [
+    "(refresh|reload) the (browser|web page|website)"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Snap the window left or right (asks first)",
+   "example": "snap this window left",
+   "phrases": [
+    "snap [this|the] [window] {side}"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Switch windows (asks first)",
+   "example": "switch windows",
+   "phrases": [
+    "(switch|flip) (windows|between windows)",
+    "alt tab"
+   ],
+   "action": "press_keys",
+   "op": null
+  },
+  {
+   "group": "Computer",
+   "describe": "Control Panel",
+   "example": "open control panel",
+   "phrases": [
+    "(open|show) [the] control panel"
+   ],
+   "action": "open_app",
+   "op": null
+  },
+  {
+   "group": "Voice Studio",
+   "describe": "Read the last answer in a voice",
+   "example": "read this in the storyteller voice",
+   "phrases": [
+    "read (this|that|it|the last answer|the answer) (in|with) [the|a|my] {voice} voice",
+    "read (this|that|it|the last answer) as [the|a|my] {voice}"
+   ],
+   "action": "voice_studio",
+   "op": "read"
+  },
+  {
+   "group": "Voice Studio",
+   "describe": "Write voice lines for a character (local AI)",
+   "example": "make 5 lines for my shopkeeper",
+   "phrases": [
+    "(make|write|generate|create) {count} [voice|dialogue] lines for [my|the|a|an] {character} about {about}",
+    "(make|write|generate|create) {count} [voice|dialogue] lines for [my|the|a|an] {character}"
+   ],
+   "action": "voice_studio",
+   "op": "lines"
+  },
+  {
+   "group": "Voice Studio",
+   "describe": "Design a new voice from words",
+   "example": "make a new voice that sounds like a gruff old pirate",
+   "phrases": [
+    "(make|design|create) a [new] voice (for|like|that sounds like|which sounds like|of) {description}"
+   ],
+   "action": "voice_studio",
+   "op": "design"
+  },
+  {
+   "group": "Voice Studio",
+   "describe": "Voice every line of the open script",
+   "example": "voice all the lines",
+   "phrases": [
+    "(voice|generate|record) all [the] [voice] lines",
+    "(voice|generate) the (whole|entire) script"
+   ],
+   "action": "voice_studio",
+   "op": "batch"
+  },
+  {
+   "group": "Voice Studio",
+   "describe": "Export the voice lines (to a folder or your Godot game)",
+   "example": "export the voice lines to godot",
+   "phrases": [
+    "export [the|my] voice lines to {target}",
+    "export [the|my] voice lines"
+   ],
+   "action": "voice_studio",
+   "op": "export"
+  }
+ ],
+ "actions": [
+  {
+   "id": "open_page",
+   "group": "Omnex pages and chat",
+   "describe": "Open a page of Omnex.",
+   "examples": [
+    "open settings",
+    "go to notes",
+    "take me to the code page"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "new_chat",
+   "group": "Omnex pages and chat",
+   "describe": "Start a new AI chat, optionally sending a first message.",
+   "examples": [
+    "new chat",
+    "new chat about dinner ideas"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "send_message",
+   "group": "Omnex pages and chat",
+   "describe": "Send a message or question to the AI in the open chat (no text = send what is in the chat box).",
+   "examples": [
+    "ask what is the capital of France",
+    "send a message saying hello",
+    "send it"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "type_text",
+   "group": "Omnex pages and chat",
+   "describe": "Type text into the focused box (in Omnex, or in another program after a confirm).",
+   "examples": [
+    "type hello world",
+    "dictate see you at five"
+   ],
+   "risk": "depends",
+   "pc": false
+  },
+  {
+   "id": "read_last_answer",
+   "group": "Omnex pages and chat",
+   "describe": "Read the last AI answer aloud.",
+   "examples": [
+    "read the last answer",
+    "what did it say"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "read_page",
+   "group": "Omnex pages and chat",
+   "describe": "Read the text of the current page aloud.",
+   "examples": [
+    "read this page"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "copy_last_answer",
+   "group": "Omnex pages and chat",
+   "describe": "Copy the last AI answer to the clipboard.",
+   "examples": [
+    "copy the last answer"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "companion",
+   "group": "Omnex pages and chat",
+   "describe": "Move or control the desktop companion.",
+   "examples": [
+    "come here"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "regenerate",
+   "group": "Omnex pages and chat",
+   "describe": "Ask the AI to answer the last message again.",
+   "examples": [
+    "regenerate the answer"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "chat_rename",
+   "group": "Omnex pages and chat",
+   "describe": "Rename the open chat.",
+   "examples": [
+    "rename this chat to trip plans"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "chat_delete",
+   "group": "Omnex pages and chat",
+   "describe": "Delete the open chat (asks first).",
+   "examples": [
+    "delete this chat"
+   ],
+   "risk": "confirm",
+   "pc": false
+  },
+  {
+   "id": "switch_model",
+   "group": "Omnex pages and chat",
+   "describe": "Switch the chat to another AI or model (by name).",
+   "examples": [
+    "switch to claude",
+    "use llama"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "open_chat",
+   "group": "Omnex pages and chat",
+   "describe": "Open a chat by its title.",
+   "examples": [
+    "open the chat about taxes"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "open_project",
+   "group": "Omnex pages and chat",
+   "describe": "Open a project by name.",
+   "examples": [
+    "open project omnex"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "search",
+   "group": "Omnex pages and chat",
+   "describe": "Search Omnex: pages, chats and commands.",
+   "examples": [
+    "search for invoices"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "press",
+   "group": "Omnex pages and chat",
+   "describe": "Press a visible button, tab or link in Omnex by its label.",
+   "examples": [
+    "click save",
+    "press the export button"
+   ],
+   "risk": "depends",
+   "pc": false
+  },
+  {
+   "id": "ui_press",
+   "group": "Omnex pages and chat",
+   "describe": "Open a page (optional) and press one of its buttons (labels separated by |).",
+   "examples": [
+    "thumbs up"
+   ],
+   "risk": "depends",
+   "pc": false
+  },
+  {
+   "id": "ui_type",
+   "group": "Omnex pages and chat",
+   "describe": "Open a page (optional) and type into one of its boxes.",
+   "examples": [
+    "search my notes for groceries"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "scroll",
+   "group": "Omnex pages and chat",
+   "describe": "Scroll the page.",
+   "examples": [
+    "scroll down",
+    "scroll to the top"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "refresh",
+   "group": "Omnex pages and chat",
+   "describe": "Refresh everything (like F5).",
+   "examples": [
+    "refresh"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "mini_mode",
+   "group": "Omnex pages and chat",
+   "describe": "Switch mini mode on or off.",
+   "examples": [
+    "mini mode"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "app_command",
+   "group": "Omnex pages and chat",
+   "describe": "Omnex window commands: full screen, new window, quick entry, wallboard, tutorial, feedback, menu, check for updates, send files to phone.",
+   "examples": [
+    "full screen",
+    "open a new window"
+   ],
+   "risk": "depends",
+   "pc": false
+  },
+  {
+   "id": "stop",
+   "group": "Voice",
+   "describe": "Stop speaking, stop the answer being written and drop anything waiting.",
+   "examples": [
+    "stop",
+    "cancel"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "voice_sleep",
+   "group": "Voice",
+   "describe": "Stop listening until the hotkey or mic button is used.",
+   "examples": [
+    "stop listening",
+    "go to sleep"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "help",
+   "group": "Voice",
+   "describe": "Show and say what voice control can do.",
+   "examples": [
+    "help",
+    "what can I say"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "voice_set",
+   "group": "Voice",
+   "describe": "Change the voice: faster, slower, female, male, British, wake phrase, or turn voice control off.",
+   "examples": [
+    "speak faster",
+    "use a british voice"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "voice_library",
+   "group": "Voice",
+   "describe": "The voice library: open it, switch to a voice by name or style, next or previous voice, list, preview or favorite a voice.",
+   "examples": [
+    "open the voice library",
+    "switch to the storyteller voice",
+    "next voice",
+    "list voices"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "undo",
+   "group": "Voice",
+   "describe": "Undo the last thing voice control did, where possible.",
+   "examples": [
+    "undo that"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "repeat",
+   "group": "Voice",
+   "describe": "Do the last command again.",
+   "examples": [
+    "do that again"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "macro_create",
+   "group": "Voice",
+   "describe": "Teach a custom command: when you say a phrase, run several commands.",
+   "examples": [
+    "when I say work mode open vs code and open chrome"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "macro_rename",
+   "group": "Voice",
+   "describe": "Rename the custom command you just made.",
+   "examples": [
+    "call it focus instead"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "macro_list",
+   "group": "Voice",
+   "describe": "List your custom commands.",
+   "examples": [
+    "list my custom commands"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "macro_delete",
+   "group": "Voice",
+   "describe": "Forget a custom command (asks first).",
+   "examples": [
+    "forget the command work mode"
+   ],
+   "risk": "confirm",
+   "pc": false
+  },
+  {
+   "id": "voice_studio",
+   "group": "Voice",
+   "describe": "Voice Studio: read the last answer in a voice, write lines for a character with the local AI, design a voice, voice the whole script, or export lines.",
+   "examples": [
+    "read this in the storyteller voice",
+    "make 5 lines for my shopkeeper"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "model_slots",
+   "group": "Voice",
+   "describe": "Voice models: switch the model for a task (thinking, hearing, speaking, wake, liveWords, fastVoice, eyes) after a quick test, use a preset, go back, or say which are in use.",
+   "examples": [
+    "switch thinking to qwen 30b",
+    "use the fast preset"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "voice_update_commands",
+   "group": "Voice",
+   "describe": "Scan this computer's apps, projects and folders and suggest new voice commands to approve (free, local).",
+   "examples": [
+    "update voice commands"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "set_theme",
+   "group": "Settings",
+   "describe": "Switch the look between its dark and light variant.",
+   "examples": [
+    "dark mode",
+    "switch to light mode"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "set_offline",
+   "group": "Settings",
+   "describe": "Turn offline mode on (local AI only) or off.",
+   "examples": [
+    "go offline",
+    "go online"
+   ],
+   "risk": "depends",
+   "pc": false
+  },
+  {
+   "id": "set_advanced",
+   "group": "Settings",
+   "describe": "Turn Advanced mode on or off (more pages and detail).",
+   "examples": [
+    "advanced mode on",
+    "simple mode"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "run_automation",
+   "group": "Automation, notes and Code",
+   "describe": "Run a saved workflow or scheduled prompt by name.",
+   "examples": [
+    "run the workflow daily digest"
+   ],
+   "risk": "confirm",
+   "pc": false
+  },
+  {
+   "id": "pause_automation",
+   "group": "Automation, notes and Code",
+   "describe": "Pause all automation and agents.",
+   "examples": [
+    "pause automation"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "resume_automation",
+   "group": "Automation, notes and Code",
+   "describe": "Turn automation back on.",
+   "examples": [
+    "resume automation"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "automation_status",
+   "group": "Automation, notes and Code",
+   "describe": "Say what's running and waiting in Automation.",
+   "examples": [
+    "what's running"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "emergency_stop",
+   "group": "Automation, notes and Code",
+   "describe": "Emergency stop: stop every running task and agent.",
+   "examples": [
+    "emergency stop"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "new_note",
+   "group": "Automation, notes and Code",
+   "describe": "Save a note (no text = open Notes).",
+   "examples": [
+    "take a note buy milk",
+    "new note"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "read_notes",
+   "group": "Automation, notes and Code",
+   "describe": "Read your newest notes aloud.",
+   "examples": [
+    "read my notes"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "delete_last_note",
+   "group": "Automation, notes and Code",
+   "describe": "Delete your newest note (asks first).",
+   "examples": [
+    "delete my last note"
+   ],
+   "risk": "confirm",
+   "pc": false
+  },
+  {
+   "id": "code_open_session",
+   "group": "Automation, notes and Code",
+   "describe": "Open a Code session by its title.",
+   "examples": [
+    "open code session login bug"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "code_stop",
+   "group": "Automation, notes and Code",
+   "describe": "Stop a Code session.",
+   "examples": [
+    "stop the code session login bug"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "code_send",
+   "group": "Automation, notes and Code",
+   "describe": "Send an instruction to a Code agent (the open or newest session, or one by title).",
+   "examples": [
+    "tell the coding agent to run the tests"
+   ],
+   "risk": "confirm",
+   "pc": false
+  },
+  {
+   "id": "installs_check",
+   "group": "Automation, notes and Code",
+   "describe": "Check which tools are installed.",
+   "examples": [
+    "check my installs"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "tell_time",
+   "group": "Questions and everyday",
+   "describe": "Say the time.",
+   "examples": [
+    "what time is it"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "tell_date",
+   "group": "Questions and everyday",
+   "describe": "Say today's date.",
+   "examples": [
+    "what's the date"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "timer",
+   "group": "Questions and everyday",
+   "describe": "Start a timer that notifies you.",
+   "examples": [
+    "set a timer for 5 minutes"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "reminder",
+   "group": "Questions and everyday",
+   "describe": "Remind you of something after a while (notification and voice).",
+   "examples": [
+    "remind me to stretch in 20 minutes"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "timers_cancel",
+   "group": "Questions and everyday",
+   "describe": "Cancel your timers and reminders.",
+   "examples": [
+    "cancel my timers"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "timers_status",
+   "group": "Questions and everyday",
+   "describe": "Say how much time is left on your timers.",
+   "examples": [
+    "how much time is left"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "calc",
+   "group": "Questions and everyday",
+   "describe": "Work out a sum (no AI).",
+   "examples": [
+    "what is 12 times 7"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "convert",
+   "group": "Questions and everyday",
+   "describe": "Convert units (length, weight, volume, temperature, data, speed).",
+   "examples": [
+    "convert 5 miles to km"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "random",
+   "group": "Questions and everyday",
+   "describe": "Flip a coin, roll a die or pick a number.",
+   "examples": [
+    "flip a coin",
+    "roll a die"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "usage_today",
+   "group": "Questions and everyday",
+   "describe": "Say how much AI you used today and this month (from Omnex's own records).",
+   "examples": [
+    "how much have I used today"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "limit_reset",
+   "group": "Questions and everyday",
+   "describe": "Say when your Claude or ChatGPT plan limits reset and how much is left.",
+   "examples": [
+    "when does my claude limit reset"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "describe_screen",
+   "group": "Questions and everyday",
+   "describe": "Say what's on the Omnex page you're looking at.",
+   "examples": [
+    "what's on my screen"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "greet",
+   "group": "Questions and everyday",
+   "describe": "Say hello back.",
+   "examples": [
+    "hello"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "new_tab",
+   "group": "Computer: apps, windows and browser",
+   "describe": "Open a new browser tab, optionally for a website or search, in a named browser.",
+   "examples": [
+    "open a new tab",
+    "open a new tab in chrome"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "open_website",
+   "group": "Computer: apps, windows and browser",
+   "describe": "Open a website by name or address.",
+   "examples": [
+    "open youtube",
+    "go to github.com"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "web_search",
+   "group": "Computer: apps, windows and browser",
+   "describe": "Search the web (Google, YouTube or Bing).",
+   "examples": [
+    "search the web for cat videos",
+    "google how tall is everest"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "open_app",
+   "group": "Computer: apps, windows and browser",
+   "describe": "Open an installed app by name.",
+   "examples": [
+    "open godot",
+    "launch vs code"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "switch_app",
+   "group": "Computer: apps, windows and browser",
+   "describe": "Bring an open app's window to the front (opens the app if it isn't running).",
+   "examples": [
+    "switch to chrome"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "window",
+   "group": "Computer: apps, windows and browser",
+   "describe": "Minimize, maximize, restore or close a window by app name (no name = the active window). Closing asks first.",
+   "examples": [
+    "minimize chrome",
+    "close notepad"
+   ],
+   "risk": "depends",
+   "pc": true
+  },
+  {
+   "id": "show_desktop",
+   "group": "Computer: apps, windows and browser",
+   "describe": "Show the desktop (minimize every window; say it again to bring them back).",
+   "examples": [
+    "show desktop"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "press_keys",
+   "group": "Computer: apps, windows and browser",
+   "describe": "Press keys or a shortcut in the focused program, like ctrl+s or enter. Asks first.",
+   "examples": [
+    "press control s",
+    "press enter"
+   ],
+   "risk": "confirm",
+   "pc": true
+  },
+  {
+   "id": "volume",
+   "group": "Computer: sound, files and system",
+   "describe": "Turn the sound up or down, mute or unmute, or set it to a percent.",
+   "examples": [
+    "volume up",
+    "mute",
+    "set the volume to 40 percent"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "media",
+   "group": "Computer: sound, files and system",
+   "describe": "Play, pause, next or previous track (media keys).",
+   "examples": [
+    "pause the music",
+    "next song"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "play_media",
+   "group": "Computer: sound, files and system",
+   "describe": "Play music or a video by name: Spotify search when Spotify is installed, else YouTube.",
+   "examples": [
+    "play lo-fi on spotify"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "open_folder",
+   "group": "Computer: sound, files and system",
+   "describe": "Open a folder: desktop, documents, downloads, pictures, music, videos, or a folder by name inside those or your granted folders.",
+   "examples": [
+    "open my downloads"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "open_file",
+   "group": "Computer: sound, files and system",
+   "describe": "Open a document by name from your usual folders (programs and scripts are never opened).",
+   "examples": [
+    "open the file notes.txt"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "create_folder",
+   "group": "Computer: sound, files and system",
+   "describe": "Create a folder on the desktop or in documents, downloads, pictures, music or videos.",
+   "examples": [
+    "create a folder called ideas on the desktop"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "windows_settings",
+   "group": "Computer: sound, files and system",
+   "describe": "Open a Windows Settings page.",
+   "examples": [
+    "open sound settings"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "screenshot",
+   "group": "Computer: sound, files and system",
+   "describe": "Take a screenshot (saved in the Omnex data folder).",
+   "examples": [
+    "take a screenshot"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "power",
+   "group": "Computer: sound, files and system",
+   "describe": "Lock, sleep, restart or shut down the computer. Always asks first; sleep, restart and shut down count down 10 seconds.",
+   "examples": [
+    "lock the computer",
+    "restart the computer"
+   ],
+   "risk": "confirm",
+   "pc": true
+  },
+  {
+   "id": "remember_fact",
+   "group": "Voice",
+   "describe": "Remember a fact about you (\"my game project is RovePlay\"); also saved in Omnex's Memory.",
+   "examples": [
+    "remember my game project is roveplay"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "forget_fact",
+   "group": "Voice",
+   "describe": "Forget a fact you told voice control.",
+   "examples": [
+    "forget my game project"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "whats_open",
+   "group": "Questions and everyday",
+   "describe": "Say which apps are open, or how many windows an app has.",
+   "examples": [
+    "what apps are open",
+    "how many chrome windows are open"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "pc_status",
+   "group": "Questions and everyday",
+   "describe": "Say how busy the computer is: processor, memory, graphics card, disk and temperature.",
+   "examples": [
+    "how is my pc doing"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "omnex_status",
+   "group": "Questions and everyday",
+   "describe": "Say how Omnex is doing: sync, Claude and ChatGPT usage, and what Build itself is working on.",
+   "examples": [
+    "how is omnex doing"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "whats_playing",
+   "group": "Computer: sound, files and system",
+   "describe": "Say what song or video is playing.",
+   "examples": [
+    "whats playing"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "latest_download",
+   "group": "Computer: sound, files and system",
+   "describe": "Open the newest file in Downloads.",
+   "examples": [
+    "open my latest download"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "find_file",
+   "group": "Computer: sound, files and system",
+   "describe": "Find a file by name in your usual folders and say where it is (\"open it\" opens it).",
+   "examples": [
+    "find the file called budget"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "snap_window",
+   "group": "Computer: apps, windows and browser",
+   "describe": "Snap a window to the left or right half of the screen.",
+   "examples": [
+    "snap chrome to the left"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "close_others",
+   "group": "Computer: apps, windows and browser",
+   "describe": "Close every window except Omnex (asks first; apps can still ask to save).",
+   "examples": [
+    "close everything except omnex"
+   ],
+   "risk": "confirm",
+   "pc": true
+  },
+  {
+   "id": "voice_teach",
+   "group": "Voice",
+   "describe": "Self-teaching: practise and learn new wordings (train yourself), retrain the small model, or forget the last thing it learned by itself.",
+   "examples": [
+    "train yourself",
+    "retrain your brain",
+    "forget that"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "camera",
+   "group": "Camera",
+   "describe": "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.",
+   "examples": [
+    "what is this"
+   ],
+   "risk": "safe",
+   "pc": false
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+<section class="flow">
+<div class="tut">
+<h3 class="tt" id="t5">T5. Turn on the camera</h3>
+<div class="sechead">{CRT:cam-smileback}<p><b>You'll learn:</b> how to start the webcam, get the small vision models, let CRT Bot see you and ask about an object. Everything runs on this PC by default, and the watching features start switched off [2].</p></div>
+<ol class="steps">
+<li>Open the menu &rarr; <b>Chat</b> place &rarr; <b>Camera</b>. The camera turns on while the page is open; a red <b>Camera on</b> tag shows on the preview [18].</li>
+<li>If the page says <i>"Omnex isn't allowed to use the camera"</i>: open Windows Settings &rarr; Privacy &amp; security &rarr; Camera. Turn on <b>Camera access</b> and <b>Let desktop apps access your camera</b>. Press <b>Turn camera on</b>.</li>
+<li>Open the <b>Settings</b> tab. Press <b>Get the vision models</b>. About 17.6 MB downloads once (face, hand, face-points and pose models). The Downloads bar shows it, and each file is checked by SHA-256.</li>
+<li>Set <b>Sees you</b> and <b>Gestures</b> to <b>Only while I use it</b>. Pick <b>Whenever Omnex runs</b> if CRT Bot should watch all the time.</li>
+<li>Under the preview, tick <b>Watch me</b>. A face box turns green, blue dots mark your hand, and the last gesture shows on the preview.</li>
+<li>Put a vision model in the <b>Eyes</b> slot: Voice &rarr; <b>Models</b> (a Qwen VL, Gemma 3 or LLaVA model in LM Studio). Show &amp; ask needs it.</li>
+<li>On the <b>Show &amp; ask</b> tab, hold a mug up and press <b>What is this?</b>. The answer ends with "Want details?". Say <span class="say">"tell me more"</span> or give a thumbs up.</li>
+</ol>
+<div class="saybox"><b>Say:</b> <span class="say">"what is this?"</span> &middot; <span class="say">"read this"</span> &middot; <span class="say">"take a photo"</span> &middot; <span class="say">"scan this page"</span> &middot; <span class="say">"call CRT Bot"</span> &middot; <span class="say">"turn off the camera"</span> {CAM}</div>
+<table class="sm set"><thead><tr><th>Setting</th><th>Where</th><th>Default</th></tr></thead><tbody>
+<tr><td>Sees you / Gestures / Expressions</td><td>Camera &rarr; Settings (and Face &amp; moves)</td><td>Off</td></tr>
+<tr><td>Show-and-ask, Scanning, Recording, Calls, Camera games</td><td>Camera &rarr; Settings</td><td>Only while I use it</td></tr>
+<tr><td>Pictures processed</td><td>Camera &rarr; Settings, per feature</td><td>Local only</td></tr>
+<tr><td>Size / Frame rate</td><td>Preview column</td><td>1280 &times; 720 / 30 fps</td></tr>
+</tbody></table>
+<div class="fix"><b>If it doesn't work:</b><ul>
+<li><i>"The camera was force-stopped."</i>: someone pressed <b>Force camera off</b>. Press <b>Turn camera on</b> on the Camera page. Saying "turn on the camera" only opens the page.</li>
+<li><i>"The webcam is busy in another app."</i>: close the call app or OBS that holds it.</li>
+<li><i>"&hellip; can't see pictures."</i>: the home model is text-only. Put a vision model in the Eyes slot.</li>
+<li>The camera turned off when you left the page: that is on purpose. Use <b>Whenever Omnex runs</b> to keep watching.</li>
+</ul></div>
+</div>
+
+<div class="tut">
+<h3 class="tt" id="t6">T6. Play your first camera game</h3>
+<div class="learn"><b>You'll learn:</b> how to start, play and stop a camera game, and where your scores and trophies live. Camera games always run locally [2].</div>
+<ol class="steps">
+<li>Turn the camera on (T5). Check <b>Camera games</b> is not Off (Camera &rarr; Settings; default Only while I use it). Turn the companion on (T2).</li>
+<li>Say <span class="say">"let's play rock paper scissors"</span>. Or open Companion &rarr; Home &rarr; <b>Games</b> card and press <b>Rock paper scissors</b>. Or right-click CRT Bot &rarr; <b>Games</b>.</li>
+<li>CRT Bot counts "Rock&hellip; paper&hellip; scissors&hellip; shoot!". Show your hand to the camera on "shoot". He shows his throw on his screen. It is best of five.</li>
+<li>Try another: <span class="say">"let's play Simon says"</span>, <span class="say">"staring contest"</span>, <span class="say">"test my reaction speed"</span> or <span class="say">"let's draw in the air"</span>.</li>
+<li>Say <span class="say">"stop the game"</span> to end. Say <span class="say">"show my game scores"</span> to open the Games card with streaks, the daily challenge and 12 pixel trophies.</li>
+</ol>
+<table class="sm set"><thead><tr><th>Setting</th><th>Where (Games card &rarr; More games&hellip;)</th><th>Default</th></tr></thead><tbody>
+<tr><td>Players</td><td>Just me / Two players (he referees)</td><td>Just me</td></tr>
+<tr><td>Rock paper scissors brain</td><td>Fair / Smart (learns you) / Cheeky</td><td>Fair</td></tr>
+<tr><td>Simon says difficulty</td><td>Easy / Normal / Hard</td><td>Normal</td></tr>
+<tr><td>Game view / Game talk</td><td>Small game card, Full game window, Just him / Hype, Chill, Silent</td><td>Small game card / Hype</td></tr>
+<tr><td>Camera speed in games</td><td>Full speed (15/s), Balanced (8), Light (4)</td><td>Full speed</td></tr>
+</tbody></table>
+<div class="fix"><b>If it doesn't work:</b><ul>
+<li>He plays the spoken version instead: Camera games is Off, so the companion's spoken rock paper scissors answers. Turn Camera games on.</li>
+<li>Plain "peekaboo" or "hide and seek" starts the desktop game: say <span class="say">"camera peekaboo"</span> or <span class="say">"hide and seek with the camera"</span>.</li>
+<li>Hand signs are misread: use good light and keep the whole hand in view. Thresholds are not yet tuned on a real webcam {NV}.</li>
+</ul></div>
+</div>
+
+<div class="tut">
+<h3 class="tt" id="t7">T7. Show the lyrics to a song</h3>
+<div class="sechead">{CRT:new-headphones}<p><b>You'll learn:</b> how to put synced lyrics, or live captions, in CRT Bot's bubble, and how to fix lyrics that run early or late [1].</p></div>
+<ol class="steps">
+<li>Turn the companion on (T2). Play a song in Spotify, the browser or any player that Windows shows as "now playing".</li>
+<li>Say <span class="say">"show the lyrics"</span>. He says "Here come the lyrics." The current line shows in a box above him, with the active word lit. He mouths the words and dances.</li>
+<li>For a video or any other sound, say <span class="say">"caption this"</span>. Live captions come from the local whisper speech server.</li>
+<li>Say <span class="say">"what song is this?"</span> for the title and artist.</li>
+<li>Say <span class="say">"stop captions"</span> to clear the box.</li>
+<li>Lines run early or late? Open Companion &rarr; Home &rarr; <b>Tune everything</b> card and move the <b>Lyrics timing</b> slider. Plus shows each line sooner (&minus;3000 to +3000 ms).</li>
+<li>Want lyrics by themselves? Lyrics and captions card &rarr; <b>When</b> &rarr; <b>Automatically for music</b>.</li>
+</ol>
+<table class="sm set"><thead><tr><th>Setting</th><th>Where (Lyrics and captions card)</th><th>Default</th></tr></thead><tbody>
+<tr><td>When</td><td>Off / When I ask / Automatically for music / Automatically for music and videos</td><td>When I ask</td></tr>
+<tr><td>Display</td><td>Karaoke line / Scrolling captions</td><td>Karaoke line</td></tr>
+<tr><td>Sing along</td><td>On / off</td><td>On</td></tr>
+<tr><td>Text size</td><td>100&ndash;250 %</td><td>160 %</td></tr>
+<tr><td>Sharing the speech model</td><td>Voice first / Captions first</td><td>Voice first</td></tr>
+</tbody></table>
+<div class="fix"><b>If it doesn't work:</b><ul>
+<li>"Lyrics and captions are turned off&hellip;": set <b>When</b> to anything but Off.</li>
+<li>"Captions need the local speech server (Voice page)": start the whisper server from Voice &rarr; <b>Health</b>.</li>
+<li>No lyrics found: lyrics come from the free LRCLIB service {NET}; he captions the sound instead. Offline mode never looks lyrics up.</li>
+<li>Out of sync: use the <b>Lyrics timing</b> slider (step 6).</li>
+</ul></div>
+</div>
+
+<div class="tut">
+<h3 class="tt" id="t8">T8. Tune CRT Bot with Tune everything</h3>
+<div class="learn"><b>You'll learn:</b> how to change any of CRT Bot's 742 live settings, use the three presets, save your own, fix the lyrics timing and reset [1], [17].</div>
+<ol class="steps">
+<li>Open Companion &rarr; <b>Home</b>. Scroll to the 15th card, <b>Tune everything</b>. It shows how many settings you changed, a <b>Lyrics timing</b> slider, the <b>Chill</b>, <b>Hyper</b> and <b>Quiet work</b> presets, and <b>Tune everything</b>.</li>
+<li>Press <b>Chill</b> to try a calmer CRT Bot. Watch him on the desktop: changes apply at once.</li>
+<li>Press <b>Tune everything</b>. The panel opens with a search box (<i>"Search: lyrics, walk speed, dance, camera, lines&hellip;"</i>) and 13 folded groups.</li>
+<li>Search <span class="ph">walk speed</span> and move the slider. A dot marks the row as "Changed from the default".</li>
+<li>Search <span class="ph">lines</span> and open a line list. Edit, add or remove what he says; he picks one line at random.</li>
+<li>Type a name in <b>Name this setup</b> and press <b>Save current</b>. Your preset shows under the built-in ones with <b>Load</b> and <b>Delete</b>.</li>
+<li>Undo one row with its &#8634; button ("Back to the default"). <b>Reset group</b> and <b>Reset everything</b> ask first.</li>
+<li>Press <b>Export</b> to save all your changes as one JSON file; <b>Import</b> reads one back. Esc closes the panel.</li>
+</ol>
+<div class="saybox"><b>Presets replace, they don't add.</b> Loading a preset makes its values the whole set; anything it leaves out goes back to its default.</div>
+<div class="fix"><b>If it doesn't work:</b><ul>
+<li>Nothing seems to change: defaults equal the old behavior, so small moves can be subtle. Try Animation speed (0.25&ndash;4&times;).</li>
+<li>Hand tracking knobs are missing: they come with the smarter-tracking build (11.1).</li>
+<li>An imported file lost some values: unknown keys are dropped and numbers are clamped to each range.</li>
+</ul></div>
+</div>
+</section>
