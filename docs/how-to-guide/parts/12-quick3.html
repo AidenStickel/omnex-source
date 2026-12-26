@@ -74,22 +74,25 @@
 </div>
 
 <div class="tut">
-<h3 class="tt" id="t12">T12. Use skills with local AI today</h3>
-<div class="learn"><b>You'll learn:</b> the quickest way to run a GitHub (Claude-style) skill on your own model today. A skill is a folder with a <code>SKILL.md</code> file; any model can follow one once its host program loads it [4].</div>
+<h3 class="tt" id="t12">T12. Set up local AI skills</h3>
+<div class="learn"><b>You'll learn:</b> how to let Omnex's own local models use skills (folders with a <code>SKILL.md</code>) in AI Chat, the companion, the Code page and Automation, with the starter pack, the picker, chains, voice, schedules and safe GitHub installs [27].</div>
 <ol class="steps">
-<li>In LM Studio, load a model with the hammer badge (native tool use) and a long context: <code>lms load qwen3.5-4b --context-length=32768</code>. Start the server: <code>lms server start</code>.</li>
-<li>Check it with a zero-token call: <code>curl.exe http://localhost:1234/v1/models</code>.</li>
-<li>Install OpenCode: <code>npm install -g @opencode/cli</code> (older guides use <code>opencode-ai</code>). OpenCode finds LM Studio at 127.0.0.1:1234 by itself.</li>
-<li>Get a skill: Omnex <b>My AI</b> &rarr; <b>AI skills</b> &rarr; search &rarr; read its warnings &rarr; install for Claude Code. OpenCode also reads <code>~/.claude/skills</code>.</li>
-<li>Open a project folder, run <code>opencode</code>, type <code>/models</code> and pick the LM Studio model. Ask for the task; mention the skill by name if it is not picked.</li>
-<li>Inside Omnex: the <b>Code</b> page runs OpenCode and Pi as agents, and a <b>Home</b> session runs Claude Code itself on a local server with its own skills.</li>
+<li><b>Start a local model.</b> Open LM Studio, load a model and start its server (New PC setup can install LM Studio; the Good pick is Qwen3 8B). Omnex lists only models that are running.</li>
+<li>Open <b>Installs</b> &rarr; <b>AI skills</b> &rarr; <b>&#129513; Local AI</b>. Under <b>Model for tests and helpers</b>, pick your model. If it says "No local model is running", go back to step 1.</li>
+<li>Press <b>Test tool calling</b>. It shows "&#10003; Calls tools" or "Uses the text protocol (no tool calling)"; both work, tool calling is faster and surer.</li>
+<li>Press <b>Add the starter pack</b>: summarize-file, write-report, make-pdf, daily-standup, code-review-checklist, email-draft and meeting-notes, written for small models.</li>
+<li>Press <b>Test untested</b>. Each skill gets "works with your model: yes / partly / no". <b>Simplify</b> makes a short numbered version for small models.</li>
+<li><b>Use one in AI Chat</b> (with a local model): press <b>&#129513; Skills</b> in the composer to pick which skills this chat may use (<b>Use now</b> runs one), or type <code>/make-pdf</code>. By default a clear match shows "Using skill: X" with <b>Stop</b> (Settings: When a skill is used).</li>
+<li><b>Chain skills</b>: ask for "X then Y" (for example "summarize-file then make-pdf"). The chain shows as a plan to approve once.</li>
+<li><b>By voice</b>: <span class="say">"Hey CRT Bot, use the make pdf skill on my notes"</span>. He says what he'll do, asks once, runs it in the background with his working animation and %, then reads the result.</li>
+<li><b>Schedule</b> a skill on its card: Once, Every hour, Every day, Weekdays or Every week (through Automation). <b>Queue scheduled runs for when the PC is idle</b> or <b>Run only while watched</b>.</li>
+<li><b>Install from GitHub</b>: Installs &rarr; AI skills &rarr; search the store &rarr; open a skill &rarr; read its files and warnings &rarr; <b>Omnex local AI</b>. Every new skill gets the risk check: a script scan, a prompt-injection check and a <b>Plain-words check</b>. A risky one shows <b>Blocked: risky</b> until you press <b>Allow anyway</b>. Updates are checked weekly; <b>See what changed</b> before approving.</li>
 </ol>
-<div class="saybox"><b>Fit the skill to the model.</b> Checklists, writing styles and short playbooks work on a 4B model. Heavy skills such as brag need a 30B-class coder {INF} [4].</div>
+<div class="saybox"><b>Too heavy for your model</b> (a big skill like brag on a 4B model): he says why and offers <b>Try anyway</b>, <b>Use a bigger local model&hellip;</b>, or <b>Hand to Claude Code (cloud)</b> when "Too heavy for the local model" is set to offer it. Missing programs (ffmpeg, Node, Python, Git) are detected first with a one-click install.</div>
 <div class="fix"><b>If it doesn't work:</b><ul>
-<li>The model ignores the skill: rewrite its description with the words you type, or force it (a mention in OpenCode, <code>/skill:name</code> in Pi).</li>
-<li>A tool call prints as text: use a model with the hammer badge.</li>
-<li>A Home session does not see a skill: install it with "One project only&hellip;" for that environment.</li>
-<li>Built-in skills for home models in AI Chat and the companion are coming (11.2).</li>
+<li>No skills picker in AI Chat: the chat must use a local model, and "Local models use skills" must be On.</li>
+<li>A script never runs: Scripts is "Ask first, in a safe work folder"; answer the question card, or mark the skill <b>Trusted</b>.</li>
+<li>Results: each run's files go to its own folder (Documents\Omnex\Skills\&lt;skill&gt;\&lt;date&gt;) and a card in the chat; <b>Runs</b> on the card shows time, tokens, success and the step log.</li>
 </ul></div>
 </div>
 </section>

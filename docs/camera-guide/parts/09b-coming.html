@@ -1,7 +1,7 @@
 <section>
 <h2 id="coming">10. Face, signs, poses and the camera games</h2>
 <p>Camera Parts 2 and 3 are built and can be tested. CRT Bot now reads every expression on your list, hand signs on two hands, body poses and head moves, and plays eight camera games. Most settings are on the Camera page's new <b>Face &amp; moves</b> tab; the games and their settings are on the Companion page's <b>Games</b> card. The 33 new CRT Bot animations are now played by the camera.</p>
-<p class="small">Fine-tune any reaction, cooldown or line in the Companion page's <b>Tune everything</b> panel (Camera reactions group, 115 settings; Games group, 93). Two hands and two faces are tracked at once. Detection stays "a person is there"; there is still no face recognition. Nothing here was tested on the desktop with a real webcam (Section 11).</p>
+<p class="small">Fine-tune any reaction, cooldown or line in the Companion page's <b>Tune everything</b> panel (Camera reactions group, 115 settings; Games group, 93). Two hands and two faces are tracked at once. Detection stays "a person is there"; there is still no face recognition. Nothing here was tested on the desktop with a real webcam (Section 13).</p>
 
 <h3>Your face: every expression and his reaction</h3>
 <p>Turn it on with <b>Read my expressions (Face &amp; moves tab)</b>: Off / While I use it / Whenever Omnex runs. {DEF:Off} Light expressions are copied back (a mirror); strong ones get a friend-style answer. Reactions show on the desktop companion, the Companion page stage, the call and Studio view, recordings and photo-bombs.</p>
@@ -52,7 +52,7 @@
 <thead><tr><th style="width:30%">Built-in (A few)</th><th>What it does</th></tr></thead>
 <tr><td>Finger count 1&ndash;5</td><td>Picks option 1&ndash;5 while a list or question waits.</td></tr>
 <tr><td>OK sign</td><td>Confirms (yes) while Omnex asks something.</td></tr>
-<tr><td>Peace</td><td>Takes a screenshot.</td></tr>
+<tr><td>Peace</td><td>Nothing by default: the screenshot it used to take is turned off for now (you can map it under Many + custom).</td></tr>
 <tr><td>Custom (Many + custom)</td><td>Map any of 18 signs and moves to any command: OK, peace, rock-on, pinch, three fingers, heart hands, look left / right / up, arms up, clap, lean in / back, stand up, and the four air-drawn shapes.</td></tr>
 </table>
 
@@ -108,6 +108,37 @@
 </section>
 
 <section class="flow">
+<h3>The camera in the 13 newer games (new)</h3>
+<p>Thirteen more companion games arrived on December 26 (full list in the Companion guide, Section 20). These use the camera:</p>
+<table class="sm">
+<thead><tr><th style="width:22%">Game</th><th style="width:16%">Camera</th><th>How the camera is used</th></tr></thead>
+<tr><td><b>Dance battle</b></td><td>Needed (pose model)</td><td>He shows a move; you copy it on the beat and the pose model scores it perfect, good or miss. Faster when he's stronger. Moves work sitting. Say <i>"let's have a dance battle"</i>.</td></tr>
+<tr><td><b>Freeze dance</b></td><td>Needed (pose model)</td><td>Dance while the music plays, freeze when it stops; three wobbles and you're out. With "Freeze: pause my music" on he pauses and resumes your music, else he plays his own beat. Say <i>"let's play freeze dance"</i>.</td></tr>
+<tr><td><b>Boxing / dodge</b></td><td>Needed (pose model)</td><td>Targets pop up over your picture: punch them fast. When he throws a pixel at one side or high, lean away or duck. Each landed punch and clean dodge scores. Say <i>"let's box"</i>.</td></tr>
+<tr><td><b>Tic-tac-toe</b>, <b>Connect 4</b></td><td>Optional</td><td>Point at a square or column with your index finger and hold (with camera games on); or click or say it.</td></tr>
+<tr><td><b>Math sprint</b></td><td>Optional</td><td>Hold the answer up on your fingers (answers stay 0&ndash;10 then); or say, type or click.</td></tr>
+<tr><td><b>Memory sequence</b></td><td>Optional</td><td>Four hand signs instead of the color pads, when picked and camera games are on.</td></tr>
+</table>
+<p class="small">The camera-free games (trivia, guess the song, hangman, word chain, riddles, 20 questions, sliding puzzle) work with camera games off. All 22 games share the scores, trophies, the Adaptive opponent strength and the local leaderboards.</p>
+
+<h3>His moods react to your face (new)</h3>
+<p>CRT Bot now has 29 emotions with a mood system (Companion guide, Section 23). With Expressions on, your face moves his mood: he mirrors light expressions and answers stronger ones like a friend, and the mood then shows in his idle, walk and talk until it fades.</p>
+<table class="sm">
+<thead><tr><th style="width:22%">Your face</th><th style="width:26%">Mirror (copied)</th><th>Friend-style answer</th></tr></thead>
+<tr><td>Smile</td><td>joyful</td><td>joyful</td></tr>
+<tr><td>Laugh</td><td>silly</td><td>joyful</td></tr>
+<tr><td>Surprise</td><td>scared</td><td>curious</td></tr>
+<tr><td>Sad</td><td>sad</td><td>loving</td></tr>
+<tr><td>Angry</td><td>angry</td><td>nervous</td></tr>
+<tr><td>Tired / yawn / eyes closed</td><td>tired</td><td>tired / sleepy-grumpy / curious</td></tr>
+<tr><td>Looking away</td><td>bored</td><td>lonely</td></tr>
+<tr><td>Wink / kiss</td><td>smug / loving</td><td>shy</td></tr>
+<tr><td>Tongue out</td><td>silly</td><td>silly</td></tr>
+<tr><td>Nod / head shake</td><td>confident / annoyed</td><td>proud / confused</td></tr>
+<tr><td>Eyebrow raise / mouth open</td><td>suspicious / excited</td><td>curious</td></tr>
+</table>
+<p class="small">The weight of the face trigger and every other mood knob are in Tune everything &rarr; Moods. Spoken corrections ("no, I'm not sad") still teach the auto-improver (Section 11).</p>
+
 <h3>The 5 gap fixes</h3>
 <table class="sm">
 <thead><tr><th style="width:22%">Fix</th><th>What it does now</th></tr></thead>

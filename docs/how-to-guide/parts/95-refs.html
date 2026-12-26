@@ -1,15 +1,17 @@
 <section>
 <h2 id="sources">14. References and inferences</h2>
-<p>Every statement was read from these files on branch <i>overhaul</i> (HEAD aa5220d, plus the camera tracking merge staged on this PC) on December 26, 2026. No outside sources were used, except where the skills guide cites public documentation [4].</p>
+<p>Every statement was read from these files on branch <i>overhaul</i> (HEAD 4d7a64a) on December 26, 2026. No outside sources were used, except where the skills guide cites public documentation [4].</p>
 
 <h3>Inferences and assumptions</h3>
 <ul class="tight">
 <li>No step was clicked through on a real desktop or with a real webcam. Button labels were read from the page code; the flow between them is inferred from the code and the source guides.</li>
 <li>Section 10 is generated from the working tree, which includes the camera tracking build being merged (7462c27). Its 9 extra camera phrases (calibration, doodle tools, "no, I'm not sad") appear in the Camera table. If that merge is dropped, the Camera table shrinks to 26 entries {INF}.</li>
 <li>The generator for the older <i>Omnex_Voice_Commands_All_204.pdf</i> was not found in <code>docs/</code> or <code>scripts/</code>. This guide builds its own list from the live tables instead.</li>
-<li>"13 new games" and "about 136 animations" are this guide's own tallies of the specs (11.3, 11.4).</li>
+<li>The 13 newer games and the 136 new animations are counted from the code (games/scores.ts GAMES; emotions.ts and moreAnims.ts).</li>
 <li>"Helpers" in Section 6.10 means the four pose uses and "Notice when I hold something up".</li>
-<li>The 742-setting count dates from the tune merge; the tracking build adds a group, so the live count is higher.</li>
+<li>The 1004-setting count was read from the live registry (TUNABLES) at 4d7a64a.</li>
+<li>Camera accuracy figures (100 % vs 91.2 %, 79 % &rarr; 93 %) are synthetic tests; real-webcam accuracy is not measured yet.</li>
+<li>The GitHub install route for local skills goes through the store search and the skill page's <b>Omnex local AI</b> button; pasting a raw GitHub URL was not confirmed in the code.</li>
 <li>Defaults marked in the tutorials come from <code>src/lib/companion/settings.ts</code>, <code>src/lib/camera/settings.ts</code>, <code>src/lib/voice/engines.ts</code> and <code>src/lib/voice/v3/switches.ts</code>, or from the source guides where they quote the code.</li>
 <li>Mockup pictures are design concepts with sample data. They are not screenshots of the owner's PC, and the built pages differ in detail.</li>
 </ul>
@@ -30,7 +32,7 @@
 <p>[12] Omnex project, "Companion voice commands" (including lyrics, Tune everything, emotions), docs/superpowers/specs/2026-12-26-companion-voice-commands.md, Dec. 2026.</p>
 <p>[13] Omnex project, "Local AI skills," docs/superpowers/specs/2026-12-26-local-ai-skills.md, Dec. 2026.</p>
 <p>[14] Omnex project, "Omnex redesign," docs/superpowers/specs/2026-12-26-redesign-design.md, and mockups in docs/redesign-concepts/shots/, Dec. 2026.</p>
-<p>[15] Omnex project, git log of branch <i>overhaul</i> since Dec. 24, 2026 (through aa5220d).</p>
+<p>[15] Omnex project, git log of branch <i>overhaul</i> since Dec. 24, 2026 (through 4d7a64a).</p>
 <p>[16] Omnex project, Voice page code, src/pages/VoicePage.tsx, src/lib/voicePage.ts, src/components/voicepage/SetupSheets.tsx, src/components/VoiceControlSettings.tsx, src/lib/voice/engines.ts, Dec. 2026.</p>
 <p>[17] Omnex project, Companion page code, src/pages/CompanionPage.tsx, src/components/companion/p2/HomeP2.tsx, P2Parts.tsx, src/components/companion/tune/TunePanel.tsx, src/lib/companion/settings.ts, tunePresets.ts, Dec. 2026.</p>
 <p>[18] Omnex project, Camera page code, src/pages/CameraPage.tsx, src/components/camera/SettingsPanel.tsx, Dec. 2026.</p>
@@ -41,6 +43,13 @@
 <p>[23] Omnex project, first rules and status answers, src/lib/voice/companionCommands1b.ts (firstRules), companionCommands1c.ts (askRule), Dec. 2026.</p>
 <p>[24] Omnex project, "Calibration tools: Camera calibration and Voice &amp; command calibration," docs/superpowers/specs/2026-12-26-calibration.md, Dec. 2026.</p>
 <p>[25] Omnex project, commit 7462c27, "Camera Part 4: smarter hand tracking, air drawing, learned hand reader and the auto-improver," branch <i>tracking</i>, and src/components/camera/TrackingPanel.tsx, Dec. 2026.</p>
-<p>[26] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+<p>[26] Omnex project, local AI skills spec, docs/superpowers/specs/2026-12-26-local-ai-skills.md, Dec. 2026.</p>
+<p>[27] Omnex project, local AI skills, src-tauri/src/local_skills/*, src/components/localskills/*, src/lib/localSkills*.ts, src/components/SkillsStore.tsx, Dec. 2026.</p>
+<p>[28] Omnex project, Calibrate voice &amp; commands and the calibration framework, src/lib/calibrate/*, src/components/calibrate/*, src/lib/voice/calib/*, Dec. 2026.</p>
+<p>[29] Omnex project, camera Part 4b and the advanced camera calibrator, src/lib/camera/track/mlp.ts, picker.ts, improve.ts, active.ts, setups.ts, src/lib/camera/calib/*, src/components/calibrate/camera/*, src/components/camera/ImprovePanel.tsx, SetupsPanel.tsx, merge 4d7a64a, Dec. 2026.</p>
+<p>[30] Omnex project, emotions and moods, src/lib/companion/emotions.ts, mood.ts, moodTriggers.ts, moreAnims.ts, src/components/companion/p2/P2Moods.tsx, src/lib/voice/companionCommandsMood.ts, Dec. 2026.</p>
+<p>[31] Omnex project, the 13 newer games, src/lib/camera/games/* and bank/, src/lib/voice/gameCommands.ts, src/components/companion/GamesMore.tsx, Dec. 2026.</p>
+<p>[32] Omnex project, New PC setup, src/pages/PcSetupPage.tsx, src/lib/pcSetup.ts, and docs/Omnex_New_PC_Setup_Guide.pdf, Dec. 2026.</p>
+<p>[33] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
 </div>
 </section>

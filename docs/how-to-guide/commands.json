@@ -1699,6 +1699,17 @@
   },
   {
    "group": "Companion",
+   "describe": "use a skill",
+   "example": "use the make pdf skill on my notes",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (use|run|start) [the|my] {skill} skill (on|for|to|with|about) {task}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (use|run|start) [the|my] {skill} skill"
+   ],
+   "action": "companion",
+   "op": "skill"
+  },
+  {
+   "group": "Companion",
    "describe": "show the lyrics",
    "example": "show the lyrics",
    "phrases": [
@@ -1735,6 +1746,46 @@
    ],
    "action": "companion",
    "op": "lyrics"
+  },
+  {
+   "group": "Companion",
+   "describe": "show an emotion",
+   "example": "be sad",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (be|act|look|get|feel) [really|very|so|super|a bit|a little] {feeling}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (pretend|try) to be {feeling}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] show me [how you look when you are|you being|your] {feeling} [face]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (make|do|give me) [a|your] {feeling} face",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] how do you look when you are {feeling}"
+   ],
+   "action": "companion",
+   "op": "mood"
+  },
+  {
+   "group": "Companion",
+   "describe": "cheer up",
+   "example": "cheer up",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] cheer up",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] be happy again",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] smile for me"
+   ],
+   "action": "companion",
+   "op": "mood"
+  },
+  {
+   "group": "Companion",
+   "describe": "drop the mood",
+   "example": "snap out of it",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] snap out of it",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|quit) (being|acting) [so] {feeling}",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] back to normal",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] no more moods",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stop|quit) acting"
+   ],
+   "action": "companion",
+   "op": "moodoff"
   },
   {
    "group": "Camera",
@@ -2011,11 +2062,41 @@
    "example": "teach me your hand",
    "phrases": [
     "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (teach|learn) (me|my) (your|my) (hand|hands)",
-    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] calibrate [my] (hand|hands|camera|tracking)",
     "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] learn my (hand|hands)"
    ],
    "action": "camera",
    "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "calibrate the camera",
+   "example": "open camera calibration",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] calibrate [my|the] (webcam|tracking)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (start|open) [the] camera calibration"
+   ],
+   "action": "camera",
+   "op": "calibrate"
+  },
+  {
+   "group": "Camera",
+   "describe": "calibrate my hands",
+   "example": "calibrate my hands",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] calibrate [my] (hand|hands|gestures|signs)"
+   ],
+   "action": "camera",
+   "op": "calibrate"
+  },
+  {
+   "group": "Camera",
+   "describe": "calibrate my face",
+   "example": "calibrate my expressions",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] calibrate [my] (face|expressions|emotions)"
+   ],
+   "action": "camera",
+   "op": "calibrate"
   },
   {
    "group": "Camera",
@@ -2090,10 +2171,396 @@
   },
   {
    "group": "Camera",
+   "describe": "trivia on a topic (voice only)",
+   "example": "quiz me on history while i work",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (quiz me|play trivia|do a quiz|have a quiz) (on|about) {topic} (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "trivia on a topic",
+   "example": "quiz me on history",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (quiz me|play trivia|do a quiz|have a quiz|ask me questions) (on|about) {topic}",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play {topic} trivia"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "trivia quiz (voice only)",
+   "example": "lets play trivia by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play (trivia|a trivia game|a quiz|quiz) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (trivia|quiz) (time|game) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] quiz me (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] trivia (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (do|have) a (quiz|trivia quiz) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "trivia quiz",
+   "example": "lets play trivia",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play (trivia|a trivia game|a quiz|quiz)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (trivia|quiz) (time|game)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] quiz me",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] trivia",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (do|have) a (quiz|trivia quiz)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "guess the song (voice only)",
+   "example": "guess the song by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play guess the (song|tune) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] guess the (song|tune) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] name that (tune|song) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play name that tune (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "guess the song",
+   "example": "guess the song",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play guess the (song|tune)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] guess the (song|tune)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] name that (tune|song)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play name that tune"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "hangman (voice only)",
+   "example": "lets play hangman by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play hangman (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] hangman (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] hang man (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "hangman",
+   "example": "lets play hangman",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play hangman",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] hangman",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] hang man"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "word chain (voice only)",
+   "example": "lets play word chain by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play (word chain|the word chain game|a word game) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] word chain [game] (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "word chain",
+   "example": "lets play word chain",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play (word chain|the word chain game|a word game)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] word chain [game]"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "riddles (voice only)",
+   "example": "tell me a riddle by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (tell|give|ask) me (a riddle|riddles|some riddles) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (play|do) riddles (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] riddle (time|game|me this) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] riddles (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "riddles",
+   "example": "tell me a riddle",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (tell|give|ask) me (a riddle|riddles|some riddles)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (play|do) riddles",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] riddle (time|game|me this)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] riddles"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "20 questions, you think of something (voice only)",
+   "example": "im thinking of something by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (im|i am) thinking of something (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] guess what (im|i am) thinking [of] (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] you guess what (im|i am) thinking [of] (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "20 questions, you think of something",
+   "example": "im thinking of something",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (im|i am) thinking of something",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] guess what (im|i am) thinking [of]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] you guess what (im|i am) thinking [of]"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "20 questions (voice only)",
+   "example": "lets play twenty questions by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play (twenty|20) questions (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (twenty|20) questions (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "20 questions",
+   "example": "lets play twenty questions",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play (twenty|20) questions",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (twenty|20) questions"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "memory sequence (voice only)",
+   "example": "lets play memory by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play (memory|the memory game|memory sequence|a memory game) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] memory (game|sequence) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "memory sequence",
+   "example": "lets play memory",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play (memory|the memory game|memory sequence|a memory game)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] memory (game|sequence)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "tic-tac-toe (voice only)",
+   "example": "lets play tic tac toe by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play (tic tac toe|tictactoe|tic-tac-toe|noughts and crosses|naughts and crosses|x and o) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (tic tac toe|tictactoe|tic-tac-toe|noughts and crosses) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "tic-tac-toe",
+   "example": "lets play tic tac toe",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play (tic tac toe|tictactoe|tic-tac-toe|noughts and crosses|naughts and crosses|x and o)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (tic tac toe|tictactoe|tic-tac-toe|noughts and crosses)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "Connect 4 (voice only)",
+   "example": "lets play connect four by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play connect (4|four) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] connect (4|four) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "Connect 4",
+   "example": "lets play connect four",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play connect (4|four)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] connect (4|four)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "math sprint (voice only)",
+   "example": "lets do a math sprint by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (play|do) [a] (math|maths) sprint (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (math|maths) sprint (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] speed (math|maths) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (do|play) mental (math|maths) (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "math sprint",
+   "example": "lets do a math sprint",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (play|do) [a] (math|maths) sprint",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (math|maths) sprint",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] speed (math|maths)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (do|play) mental (math|maths)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "sliding puzzle (voice only)",
+   "example": "lets play the sliding puzzle by voice",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play [the|a] (sliding|slide) puzzle (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (sliding|slide) puzzle (by voice|voice only|with my voice|while i work|while im working|without the screen|no screen)"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "sliding puzzle",
+   "example": "lets play the sliding puzzle",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play [the|a] (sliding|slide) puzzle",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (sliding|slide) puzzle"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "freeze dance",
+   "example": "lets play freeze dance",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play freeze dance",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] freeze dance"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "dance battle",
+   "example": "lets have a dance battle",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (have|do|play) a dance (battle|off)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] dance (battle|off)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play [the] dance game"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "boxing / dodge",
+   "example": "lets box",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] (box|play boxing|do some boxing|play the boxing game)",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] boxing [game]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let us|can we|i want to|i wanna] play dodge"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "stop the game",
+   "example": "stop the game",
+   "phrases": [
+    "(stop|end|quit|exit) [the] [word|quiz|trivia] game",
+    "game over",
+    "i quit",
+    "stop [the] quiz"
+   ],
+   "action": "camera",
+   "op": "game"
+  },
+  {
+   "group": "Camera",
+   "describe": "answer a word game",
+   "example": "paris",
+   "phrases": [
+    "{said}"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Camera",
    "describe": "correct the camera",
    "example": "no im not sad",
    "phrases": [
     "{said}"
+   ],
+   "action": "camera",
+   "op": "learn"
+  },
+  {
+   "group": "Camera",
+   "describe": "answer the camera's question",
+   "example": "no it was four",
+   "phrases": [
+    "{said}"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Camera",
+   "describe": "improve tracking now",
+   "example": "improve the tracking",
+   "phrases": [
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] improve [the|my] [camera|hand] tracking [now]",
+    "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] make [the|my] tracking (smarter|better)"
    ],
    "action": "camera",
    "op": "learn"

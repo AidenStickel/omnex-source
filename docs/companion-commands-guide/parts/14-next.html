@@ -1,6 +1,6 @@
 <section class="flow">
 <h2 id="found">31. Found while reading the code</h2>
-<p>These came up while checking each command against the code (re-checked at 6bb1a56). None was tested on the desktop.</p>
+<p>These came up while checking each command against the code (re-checked at 4d7a64a). None was tested on the desktop.</p>
 <table class="sm">
 <thead><tr><th style="width:26%">Item</th><th style="width:44%">What the code does</th><th>Where</th></tr></thead>
 <tr><td>"I hate this song" saves 5 stars</td><td>The like and hate phrases carry no star count, so the rating falls back to 5 and it says "Saved: you like &hellip;".</td><td><code>companionCommands1b.ts</code> (rate) &rarr; <code>ops1bMore.ts</code> rate()</td></tr>
@@ -9,13 +9,15 @@
 <tr><td>"Sit on this window" target</td><td>It uses the first edge in the system's window list, not the window under the pointer.</td><td><code>runtime.ts</code> onTell("perch")</td></tr>
 <tr><td>Reaction pools</td><td>Event reactions (pet, done, failed, "stop that") still play the main move directly; only the brain's own idle picks pass through the pool swap. Part 1d plays several extras directly instead.</td><td><code>runtime.ts</code> react(); <code>pools.ts</code></td></tr>
 <tr><td>"Remind me at &hellip;" with a name first</td><td>These two phrases skip the name slot that every other phrase has.</td><td><code>companionCommands1b.ts</code> ("!" phrases)</td></tr>
-<tr><td>Animation count</td><td>The "Every animation&hellip;" list holds 89 entries (26 main + 30 everyday extras + 33 camera animations). The <code>crt/</code> folder has 28 GIF files because 3 are 24 fps copies.</td><td><code>state.ts</code> ALL_STATES, ANIM_STATES, CAM_ANIMS</td></tr>
+<tr><td>Animation count</td><td>The "Every animation&hellip;" list holds 225 entries: 26 main, 112 extras (ANIM_STATES) and 87 mood styles (29 emotions &times; idle, walk, talk).</td><td><code>state.ts</code> ALL_STATES, ANIM_STATES; <code>StagePreview.tsx</code></td></tr>
+<tr><td>14 everyday animations not reached</td><td>Of the 20 new everyday animations, six (water, bubblegum, meditate, paint, pizza, notes) are rare idles. The other fourteen are only in a "daily" pool that no code reads yet, so they show only in the preview list.</td><td><code>chars/crtAnims.ts</code> CRT_POOLS</td></tr>
+<tr><td>No voice phrase for the voice calibrator</td><td>"Calibrate voice &amp; commands" opens from its buttons only; "calibrate my camera / hand" starts Teach me your hand.</td><td><code>components/calibrate/CalibrateButton.tsx</code>; <code>cameraCommands.ts</code></td></tr>
 </table>
 </section>
 
 <section class="flow">
 <h2 id="sources">32. Sources in the code</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 6bb1a56 (December 26, 2026). No outside sources were used.</p>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 4d7a64a (December 26, 2026). No outside sources were used.</p>
 <table class="sm">
 <thead><tr><th style="width:38%">File</th><th>What it holds</th></tr></thead>
 <tr><td><code>src/lib/voice/companionCommands.ts</code></td><td>Part 1 move phrases; installCompanion</td></tr>
@@ -38,6 +40,9 @@
 <tr><td><code>src/lib/camera/reactPlan.ts</code>, <code>games/*</code>, <code>src/components/companion/GamesPanel.tsx</code>, <code>p2/P2Games.tsx</code>, <code>src/lib/voice/cameraCommands.ts</code>, <code>src/companion/lyricsSize.ts</code></td><td>Which camera moment plays each camera animation; the camera games, the Games card and their phrases; the lyrics box size</td></tr>
 <tr><td><code>src/lib/companion/tune.ts</code>, <code>tune/*.ts</code>, <code>tuneKit.ts</code>, <code>tuneLive.ts</code>, <code>tunePresets.ts</code>, <code>src/components/companion/tune/*</code></td><td>Tune everything: the 773 settings, presets, export and import, the panel</td></tr>
 <tr><td><code>docs/superpowers/specs/2026-12-26-camera.md</code> (Parts 4b and 5), <code>2026-12-26-calibration.md</code>, <code>2026-12-26-local-ai-skills.md</code></td><td>Self-improving tracking, the calibrators, new games and local AI skills (coming next)</td></tr>
+<tr><td><code>src/lib/companion/emotions.ts</code>, <code>mood.ts</code>, <code>moodTriggers.ts</code>, <code>moreAnims.ts</code>, <code>chars/emo*.ts</code>, <code>p2/P2Moods.tsx</code>, <code>src/lib/voice/companionCommandsMood.ts</code>, <code>docs/companion-gifs/crt-emotions/</code></td><td>Emotions, moods, triggers, the 20 everyday animations, the Moods card and phrases</td></tr>
+<tr><td><code>src/lib/camera/games/*</code> (gTrivia, gSong, gWord, gChain, gTwenty, gMemory, gBoard, gSprint, gSlide, gDance, gBox, adaptive, leaders), <code>src/lib/voice/gameCommands.ts</code>, <code>GamesMore.tsx</code></td><td>The 13 newer games, their phrases, settings and leaderboards</td></tr>
+<tr><td><code>src/lib/calibrate/*</code>, <code>src/components/calibrate/*</code>, <code>src/lib/voice/calib/*</code>; <code>src/lib/localSkillsVoice.ts</code>, <code>localSkillsChat.ts</code>, <code>src-tauri/src/local_skills/</code></td><td>The voice calibrator; local AI skills by voice and in chat</td></tr>
 <tr><td><code>src/lib/companion/talk.ts</code></td><td>How much it talks: the four levels</td></tr>
 <tr><td><code>src/companion/play.ts</code> (returnNow, reset), <code>src/lib/companion/roam.ts</code>, <code>common.ts</code>, <code>pools.ts</code></td><td>Ending a storm-off, Reset's forgiving, walking flat, no tilt, the 100 ms music moves</td></tr>
 <tr><td><code>src/components/ThemePicker.tsx</code>, <code>src/components/shell/*</code>, <code>src/lib/themes.ts</code></td><td>Linear Pro, Notion Workspace and the M2 / M3 menu</td></tr>

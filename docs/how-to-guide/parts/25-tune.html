@@ -1,11 +1,13 @@
 <section class="flow">
 <h2 id="tune">7. Tune everything</h2>
-<p><b>What it is.</b> 742 live settings for every part of CRT Bot and his systems, in 13 groups: 522 sliders, 197 editable line lists (what he says), 19 text replies, 3 switches and 1 choice. Every change applies live. The defaults equal the old behavior [1], [17]. Tutorial T8 walks through the panel.</p>
+<p><b>What it is.</b> 1004 live settings for every part of CRT Bot and his systems, in 15 groups: 694 sliders, 238 editable line lists (what he says), 43 switches, 19 text replies and 10 choices. Every change applies live; the defaults equal the old behavior</p>
 <table class="sm"><colgroup><col style="width:22%"><col style="width:8%"><col style="width:70%"></colgroup>
 <thead><tr><th>Group</th><th class="num">Settings</th><th>Examples</th></tr></thead><tbody>
 <tr><td>Camera reactions</td><td class="num">115</td><td>How often he reacts to your face, hold times, nod and wink limits, long-mood rules, greeting timing, every reaction line.</td></tr>
-<tr><td>Animation</td><td class="num">93</td><td>Animation speed and Effects speed (0.25&ndash;4&times;), the length of each animation, effect timings.</td></tr>
-<tr><td>Games</td><td class="num">93</td><td>Tag reach, hide and seek, rock paper scissors, reaction waits, staring contest, every game line.</td></tr>
+<tr><td>Games</td><td class="num">151</td><td>All 22 games: the camera games and the 13 newer ones, every game line.</td></tr>
+<tr><td>Moods</td><td class="num">134</td><td>Mood system, strength, fades, each emotion on or off, every trigger weight (T16).</td></tr>
+<tr><td>Camera tracking</td><td class="num">50</td><td>Hand confidence, pen thresholds, sign votes, drawing match, questions per session (Part 4b), nightly retune.</td></tr>
+<tr><td>Animation</td><td class="num">113</td><td>Animation speed and Effects speed (0.25&ndash;4&times;), the length of each animation, effect timings.</td></tr>
 <tr><td>Toys and play</td><td class="num">88</td><td>Toy timing, tickles, file-drop choices, Party mode, catch, the menu, photo mode, jokes.</td></tr>
 <tr><td>Brain</td><td class="num">77</td><td>Time between tricks, boredom speed, calmer while you work, night hours, likes and dislikes.</td></tr>
 <tr><td>Rough handling</td><td class="num">68</td><td>Poke counting, carrying, patience refill, sulk length, making up, every rough-handling line.</td></tr>
@@ -17,7 +19,7 @@
 <tr><td>Voice and bubble</td><td class="num">14</td><td>Bubble room, extra time per letter, long-reply length, talking-face linger.</td></tr>
 <tr><td>Music</td><td class="num">6</td><td>Dance to music, gap between moves, bob tempo, never the same move twice.</td></tr>
 </tbody></table>
-<p class="small">The 742 count and the 13 groups come from the Companion guide, written at the tune merge (df369a9). The tracking build adds a "Camera tracking" group, so the live count is now higher {INF} [1], [11].</p>
+<p class="small">Counts read from the live registry (TUNABLES) at 4d7a64a.</p>
 <h4>The three presets</h4>
 <table class="sm"><colgroup><col style="width:14%"><col style="width:86%"></colgroup><tbody>
 <tr><td><b>Chill</b></td><td>Calmer and slower: animations 0.8&times;, walking 0.7&times;, 600 ms between dance moves, fewer tricks and remarks, softer sounds, camera reactions at most every 60 s per expression.</td></tr>

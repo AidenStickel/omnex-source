@@ -1,26 +1,6 @@
 <section class="flow">
-<h2 id="next">30. Coming next</h2>
-<p><b>Nothing in this section works yet.</b> Each item comes from the owner's answers in the specs. Lyrics and captions (Section 26), the camera expressions, signs, poses and games (Section 20; Omnex Camera Guide, Section 10), Tune everything (Section 27), the full redesign (Section 25) and the smarter camera tracking are built now.</p>
-
-<h3>Camera: self-improving tracking, two calibrators, 13 new games <span class="tag finish">Coming next</span></h3>
-<p class="small">Smarter tracking and the auto-improver (camera Part 4) are built: see the Omnex Camera Guide, Section 11. Next, from the camera spec (Parts 4b and 5) and <code>calibration.md</code>:</p>
-<ul class="tight">
-<li><b>Self-improving tracking (Part 4b):</b> the full hand model on the GPU with a zoomed crop per hand and light and distance tips; a tiny neural network trained locally on your examples; asking only when unsure ("Was that a 3?"); the local vision model as teacher; keep-only-if-better with automatic rollback; an "Improve tracking now" button and dashboard.</li>
-<li><b>Calibrate camera</b> and <b>Calibrate voice &amp; commands</b>: two separate step-by-step tools, guided by CRT Bot with a light game feel. Stop any time and continue where you left off; what was collected applies at once with a before / after reveal. Length is a setting (Quick about 5 min / Normal / Thorough); reminders default to never; profiles per person ("it's Sam").</li>
-<li><b>13 new games (Part 5):</b> dance battle / freeze dance, boxing / dodge, memory sequence, tic-tac-toe, Connect 4, math sprint, sliding puzzle, riddles, trivia quiz (with your offline wikis), guess the song, hangman, word chain and 20 questions. Opponent strength defaults to adaptive; 2 players on one PC; local leaderboards.</li>
-</ul>
-
-<h3>Local AI skills <span class="tag finish">Coming next</span></h3>
-<p class="small">Spec <code>docs/superpowers/specs/2026-12-26-local-ai-skills.md</code> (owner's 30 answers); guide <code>docs/Omnex_Skills_with_Local_AI.pdf</code>.</p>
-<ul class="tight">
-<li><b>What:</b> GitHub / Claude-style Agent Skills (a folder with <code>SKILL.md</code>) for Omnex's local models, in AI Chat, the Companion, the Code page and Automation. Any local model, after a one-time capability check.</li>
-<li><b>Sources:</b> the Omnex skills store, any GitHub URL (pinned to a commit), the skills already installed for Claude Code / Codex / Pi, and your own skills, made from a description or from "save what we just did as a skill". A starter pack is tuned for small models (summarize a file, report, PDF, daily standup, code review checklist, email draft, meeting notes).</li>
-<li><b>Running:</b> auto + ask by default ("Using skill: X" with Stop; /skill-name forces one). Scripts ask first and run in a separate work folder unless you mark a skill trusted. Too heavy for your model: he says why and offers try anyway, a bigger local model, or Claude Code if allowed. Missing programs are detected with one-click installs.</li>
-<li><b>Small-model helpers:</b> simplified step lists, a step-by-step runner, learning from runs, and a test after install ("works with your model: yes / partly / no").</li>
-<li><b>Safety:</b> a script scan, a prompt-injection check, a local AI plain-words summary, and risky skills blocked until you allow them. Updates are checked weekly and shown as exact changes for you to approve.</li>
-<li><b>Companion:</b> "Hey CRT Bot, use the brag skill on my project": he says what it will do, asks to confirm, then shows progress on his status card. He may gently suggest a skill you like, a few times a day at most.</li>
-<li><b>Also:</b> skill chains shown as a plan, mid-run question cards, scheduling through Automation, outputs in <code>Documents\Omnex\Skills\&lt;skill&gt;\&lt;date&gt;</code> plus a card in the chat, run stats (time, tokens, success, step log, model comparison), categories, favorites and per-project sets. The phone comes later.</li>
-</ul>
+<h2 id="next">30. Coming next (planned)</h2>
+<p><b>Nothing in this section works yet.</b> Each item comes from the owner's answers in the specs. Built now: lyrics and captions (Section 26), the camera games and 13 more games (Section 20), emotions and moods (Section 23), local AI skills (Section 21), the voice calibrator (Section 1), Tune everything (Section 27), the full redesign (Section 25), and in the Omnex Camera Guide the smarter and self-improving tracking, Calibrate camera and Teach a new gesture (Sections 11 and 12).</p>
 
 <h3>Planned</h3>
 <table class="sm">

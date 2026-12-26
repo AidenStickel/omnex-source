@@ -127,10 +127,10 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 .glance { gap: 5px; } .glance .card { padding: 4px 8px; font-size: 8.2pt; margin-bottom: 0; line-height: 1.3; } .glance .card h4 { font-size: 9pt; margin-bottom: 1px; }
 </style></head><body>
 <section class="first">
-<div class="hero"><h1>Omnex Camera Guide</h1><div class="meta">Everything you can do with the webcam, and how it works &middot; read from the code on branch <i>overhaul</i> (6bb1a56) &middot; December 26, 2026</div></div>
+<div class="hero"><h1>Omnex Camera Guide</h1><div class="meta">Everything you can do with the webcam, and how it works &middot; read from the code on branch <i>overhaul</i> (4d7a64a) &middot; December 26, 2026</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one guide to every camera feature, voice command, gesture and setting.<br>
-<b>EX:</b> The camera system is built and can be tested now. It lives on a new <b>Camera</b> page with six tabs: Show &amp; ask, Scan, Record, Call, Face &amp; moves and Settings. CRT Bot can see that you are there, greet you, mirror you and react to eight hand gestures. He also reads every expression, hand signs on two hands, body poses and head moves, and plays eight camera games. Everything runs on this PC by default, and the watching features start switched off. New: <b>Force camera off</b> stops everything and keeps the camera off, even after a restart. Section 10 covers the expressions, signs, poses, games and the five gap fixes; Section 11 covers the smarter tracking and the auto-improver; Section 12 lists the known limits and what is coming next.</div>
+<b>EX:</b> The camera system is built and can be tested now. It lives on a new <b>Camera</b> page with six tabs: Show &amp; ask, Scan, Record, Call, Face &amp; moves and Settings. CRT Bot can see that you are there, greet you, mirror you and react to eight hand gestures. He also reads every expression, hand signs on two hands, body poses and head moves, and plays eight camera games. Everything runs on this PC by default, and the watching features start switched off. New: <b>Force camera off</b> stops everything and keeps the camera off, even after a restart. Section 10 covers the expressions, signs, poses, games (with the camera in the newer dance, boxing, board and sprint games), his moods reacting to your face, and the five gap fixes; Section 11 covers the smarter tracking and the auto-improver; Section 12 covers self-improving tracking, Calibrate camera and Teach a new gesture; Section 13 lists the known limits.</div>
 
 <div class="kpis">
 <div class="kpi"><b>6</b><span>Camera page tabs: Show &amp; ask, Scan, Record, Call, Face &amp; moves, Settings</span></div>
@@ -145,19 +145,21 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <div class="toc toc2">
 <div><span class="t">1. Quick start</span><span class="dots"></span><span class="pg" data-pg="quick">2</span></div>
 <div><span class="t">2. The Camera page, tab by tab</span><span class="dots"></span><span class="pg" data-pg="page">3</span></div>
-<div><span class="t">3. Every voice command</span><span class="dots"></span><span class="pg" data-pg="voice">6</span></div>
-<div><span class="t">4. Every gesture</span><span class="dots"></span><span class="pg" data-pg="gestures">8</span></div>
-<div><span class="t">5. CRT Bot reactions</span><span class="dots"></span><span class="pg" data-pg="reacts">9</span></div>
-<div><span class="t">6. How it works under the hood</span><span class="dots"></span><span class="pg" data-pg="how">10</span></div>
-<div><span class="t">7. Settings reference</span><span class="dots"></span><span class="pg" data-pg="settings">13</span></div>
-<div><span class="t">8. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">14</span></div>
-<div><span class="t">9. Not yet available</span><span class="dots"></span><span class="pg" data-pg="next">15</span></div>
-<div><span class="t">10. Face, signs, poses and the camera games</span><span class="dots"></span><span class="pg" data-pg="coming">17</span></div>
-<div class="sub"><span class="t">Expressions &middot; signs, poses, head moves &middot; 8 games &middot; trophies &middot; gap fixes</span></div>
-<div><span class="t">11. Smarter tracking and the auto-improver</span><span class="dots"></span><span class="pg" data-pg="track">21</span></div>
+<div><span class="t">3. Every voice command</span><span class="dots"></span><span class="pg" data-pg="voice">5</span></div>
+<div><span class="t">4. Every gesture</span><span class="dots"></span><span class="pg" data-pg="gestures">6</span></div>
+<div><span class="t">5. CRT Bot reactions</span><span class="dots"></span><span class="pg" data-pg="reacts">8</span></div>
+<div><span class="t">6. How it works under the hood</span><span class="dots"></span><span class="pg" data-pg="how">9</span></div>
+<div><span class="t">7. Settings reference</span><span class="dots"></span><span class="pg" data-pg="settings">11</span></div>
+<div><span class="t">8. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">12</span></div>
+<div><span class="t">9. Not yet available</span><span class="dots"></span><span class="pg" data-pg="next">13</span></div>
+<div><span class="t">10. Face, signs, poses and the camera games</span><span class="dots"></span><span class="pg" data-pg="coming">14</span></div>
+<div class="sub"><span class="t">Expressions &middot; signs, poses &middot; 8 games &middot; camera in the 13 newer games &middot; moods &middot; gap fixes</span></div>
+<div><span class="t">11. Smarter tracking and the auto-improver</span><span class="dots"></span><span class="pg" data-pg="track">18</span></div>
 <div class="sub"><span class="t">Try this first &middot; calibration &middot; doodle tools &middot; health &middot; accuracy</span></div>
-<div><span class="t">12. Known limits and coming next</span><span class="dots"></span><span class="pg" data-pg="found">24</span></div>
-<div><span class="t">13. Sources</span><span class="dots"></span><span class="pg" data-pg="sources">25</span></div>
+<div><span class="t">12. Self-improving tracking and Calibrate camera</span><span class="dots"></span><span class="pg" data-pg="calib">21</span></div>
+<div class="sub"><span class="t">12 chapters &middot; Teach a new gesture &middot; your own network &middot; versions</span></div>
+<div><span class="t">13. Known limits and coming next</span><span class="dots"></span><span class="pg" data-pg="found">23</span></div>
+<div><span class="t">14. Sources</span><span class="dots"></span><span class="pg" data-pg="sources">23</span></div>
 </div>
 
 <h3>What you can do, at a glance</h3>
@@ -643,7 +645,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <section>
 <h2 id="coming">10. Face, signs, poses and the camera games</h2>
 <p>Camera Parts 2 and 3 are built and can be tested. CRT Bot now reads every expression on your list, hand signs on two hands, body poses and head moves, and plays eight camera games. Most settings are on the Camera page's new <b>Face &amp; moves</b> tab; the games and their settings are on the Companion page's <b>Games</b> card. The 33 new CRT Bot animations are now played by the camera.</p>
-<p class="small">Fine-tune any reaction, cooldown or line in the Companion page's <b>Tune everything</b> panel (Camera reactions group, 115 settings; Games group, 93). Two hands and two faces are tracked at once. Detection stays "a person is there"; there is still no face recognition. Nothing here was tested on the desktop with a real webcam (Section 11).</p>
+<p class="small">Fine-tune any reaction, cooldown or line in the Companion page's <b>Tune everything</b> panel (Camera reactions group, 115 settings; Games group, 93). Two hands and two faces are tracked at once. Detection stays "a person is there"; there is still no face recognition. Nothing here was tested on the desktop with a real webcam (Section 13).</p>
 
 <h3>Your face: every expression and his reaction</h3>
 <p>Turn it on with <b>Read my expressions (Face &amp; moves tab)</b>: Off / While I use it / Whenever Omnex runs. <span class="def">default: Off</span> Light expressions are copied back (a mirror); strong ones get a friend-style answer. Reactions show on the desktop companion, the Companion page stage, the call and Studio view, recordings and photo-bombs.</p>
@@ -694,7 +696,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <thead><tr><th style="width:30%">Built-in (A few)</th><th>What it does</th></tr></thead>
 <tr><td>Finger count 1&ndash;5</td><td>Picks option 1&ndash;5 while a list or question waits.</td></tr>
 <tr><td>OK sign</td><td>Confirms (yes) while Omnex asks something.</td></tr>
-<tr><td>Peace</td><td>Takes a screenshot.</td></tr>
+<tr><td>Peace</td><td>Nothing by default: the screenshot it used to take is turned off for now (you can map it under Many + custom).</td></tr>
 <tr><td>Custom (Many + custom)</td><td>Map any of 18 signs and moves to any command: OK, peace, rock-on, pinch, three fingers, heart hands, look left / right / up, arms up, clap, lean in / back, stand up, and the four air-drawn shapes.</td></tr>
 </table>
 
@@ -750,6 +752,37 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 </section>
 
 <section class="flow">
+<h3>The camera in the 13 newer games (new)</h3>
+<p>Thirteen more companion games arrived on December 26 (full list in the Companion guide, Section 20). These use the camera:</p>
+<table class="sm">
+<thead><tr><th style="width:22%">Game</th><th style="width:16%">Camera</th><th>How the camera is used</th></tr></thead>
+<tr><td><b>Dance battle</b></td><td>Needed (pose model)</td><td>He shows a move; you copy it on the beat and the pose model scores it perfect, good or miss. Faster when he's stronger. Moves work sitting. Say <i>"let's have a dance battle"</i>.</td></tr>
+<tr><td><b>Freeze dance</b></td><td>Needed (pose model)</td><td>Dance while the music plays, freeze when it stops; three wobbles and you're out. With "Freeze: pause my music" on he pauses and resumes your music, else he plays his own beat. Say <i>"let's play freeze dance"</i>.</td></tr>
+<tr><td><b>Boxing / dodge</b></td><td>Needed (pose model)</td><td>Targets pop up over your picture: punch them fast. When he throws a pixel at one side or high, lean away or duck. Each landed punch and clean dodge scores. Say <i>"let's box"</i>.</td></tr>
+<tr><td><b>Tic-tac-toe</b>, <b>Connect 4</b></td><td>Optional</td><td>Point at a square or column with your index finger and hold (with camera games on); or click or say it.</td></tr>
+<tr><td><b>Math sprint</b></td><td>Optional</td><td>Hold the answer up on your fingers (answers stay 0&ndash;10 then); or say, type or click.</td></tr>
+<tr><td><b>Memory sequence</b></td><td>Optional</td><td>Four hand signs instead of the color pads, when picked and camera games are on.</td></tr>
+</table>
+<p class="small">The camera-free games (trivia, guess the song, hangman, word chain, riddles, 20 questions, sliding puzzle) work with camera games off. All 22 games share the scores, trophies, the Adaptive opponent strength and the local leaderboards.</p>
+
+<h3>His moods react to your face (new)</h3>
+<p>CRT Bot now has 29 emotions with a mood system (Companion guide, Section 23). With Expressions on, your face moves his mood: he mirrors light expressions and answers stronger ones like a friend, and the mood then shows in his idle, walk and talk until it fades.</p>
+<table class="sm">
+<thead><tr><th style="width:22%">Your face</th><th style="width:26%">Mirror (copied)</th><th>Friend-style answer</th></tr></thead>
+<tr><td>Smile</td><td>joyful</td><td>joyful</td></tr>
+<tr><td>Laugh</td><td>silly</td><td>joyful</td></tr>
+<tr><td>Surprise</td><td>scared</td><td>curious</td></tr>
+<tr><td>Sad</td><td>sad</td><td>loving</td></tr>
+<tr><td>Angry</td><td>angry</td><td>nervous</td></tr>
+<tr><td>Tired / yawn / eyes closed</td><td>tired</td><td>tired / sleepy-grumpy / curious</td></tr>
+<tr><td>Looking away</td><td>bored</td><td>lonely</td></tr>
+<tr><td>Wink / kiss</td><td>smug / loving</td><td>shy</td></tr>
+<tr><td>Tongue out</td><td>silly</td><td>silly</td></tr>
+<tr><td>Nod / head shake</td><td>confident / annoyed</td><td>proud / confused</td></tr>
+<tr><td>Eyebrow raise / mouth open</td><td>suspicious / excited</td><td>curious</td></tr>
+</table>
+<p class="small">The weight of the face trigger and every other mood knob are in Tune everything &rarr; Moods. Spoken corrections ("no, I'm not sad") still teach the auto-improver (Section 11).</p>
+
 <h3>The 5 gap fixes</h3>
 <table class="sm">
 <thead><tr><th style="width:22%">Fix</th><th>What it does now</th></tr></thead>
@@ -765,11 +798,11 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 
 <section>
 <h2 id="track">11. Smarter tracking and the auto-improver</h2>
-<p>Camera Part 4 is built and can be tested. Hand games and air drawing now read every vision frame (up to 30 a second), smooth every hand point, keep each hand's identity, and read signs, counts and drawings with a learned reader that gets better from your own hand. Settings: <b>Camera &rarr; Settings</b>, the panels <b>Tracking</b>, <b>Auto-improver</b> and <b>Tracking health</b>. Fine knobs: Companion page &rarr; <b>Tune everything</b> &rarr; <b>Camera tracking</b> (31 settings).</p>
+<p>Camera Part 4 is built and can be tested. Hand games and air drawing now read every vision frame (up to 30 a second), smooth every hand point, keep each hand's identity, and read signs, counts and drawings with a learned reader that gets better from your own hand. Settings: <b>Camera &rarr; Settings</b>, the panels <b>Tracking</b>, <b>Auto-improver</b> and <b>Tracking health</b>. Fine knobs: Companion page &rarr; <b>Tune everything</b> &rarr; <b>Camera tracking</b> (50 settings).</p>
 
 <h3>Try this first (about 5 minutes)</h3>
 <ol class="steps">
-<li><b>Teach me your hand.</b> Camera &rarr; Settings &rarr; Tracking &rarr; <b>Teach me your hand (calibrate)</b>, or say <i>"teach me your hand"</i>. About 30 s.</li>
+<li><b>Teach me your hand.</b> Camera &rarr; Settings &rarr; Tracking &rarr; <b>Hands quick start (calibrate)</b>, or say <i>"teach me your hand"</i>. About 30 s. For the full version, use Calibrate camera (Section 12).</li>
 <li><b>Turn on the debug overlay.</b> Tick <b>Live debug overlay on the preview</b> in the Tracking panel, then tick <b>Watch me</b> under the preview. You see the hand skeleton, the fingertip trail, the sign it reads and its score.</li>
 <li><b>Draw.</b> Say <i>"let's draw in the air"</i>. Try shapes and numbers, then letters, then a doodle (peace = next color, rock-on = thicker, open palm = eraser, thumbs down = undo, thumbs up = "what did I draw?"). If it misreads, say <i>"no, it's a B"</i>.</li>
 <li><b>Play rock paper scissors and finger math.</b> <i>"let's play rock paper scissors"</i>, then <i>"let's play finger math"</i>.</li>
@@ -795,7 +828,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <ul class="tight">
 <li><b>About 30 seconds:</b> 9 signs (open hand, fist, one finger, peace, three, four with the thumb tucked, thumbs up, OK, rock-on), which also teach finger counts 0&ndash;5, then 3 shapes (circle, square, triangle). CRT Bot says each one.</li>
 <li><b>When it runs:</b> once by itself, the first time a hand game starts (then that game starts). <b>Stop</b> skips it, and it won't ask again on its own.</li>
-<li><b>Redo it any time:</b> the Tracking panel's button, the Games panel, or <i>"teach me your hand"</i> / <i>"calibrate my hand"</i>. What it sees becomes your own examples, and then the auto-improver retunes.</li>
+<li><b>Redo it any time:</b> the Tracking panel's <b>Hands quick start (calibrate)</b>, the Games panel, or <i>"teach me your hand"</i>. What it sees becomes your own examples, and then the auto-improver retunes.</li>
 </ul>
 
 <h3>Tracking settings (Tracking panel)</h3>
@@ -866,29 +899,111 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 </table></div>
 
 <h3>Camera tracking knobs (Tune everything)</h3>
-<p>The <b>Camera tracking</b> group has 31 settings, including: use what the auto-improver learned, hand detection and tracking confidence, same-hand jump limit, gap fill follow-through, pen-down and pen-up scores and waits, pinch distances, sign vote to start and to stay, finger count hold, matches compared, unknown-shape distance, the weight of your examples and of the hand-sign model, drawing match and corner weight, air command match, rock paper scissors read window, settle time and agreement, calibration timing, the hard-case margin and spacing, and the idle minutes before a nightly retune.</p>
+<p>The <b>Camera tracking</b> group has 50 settings (31 from Part 4, 19 from Part 4b), including: use what the auto-improver learned, hand detection and tracking confidence, same-hand jump limit, gap fill follow-through, pen-down and pen-up scores and waits, pinch distances, sign vote to start and to stay, finger count hold, matches compared, unknown-shape distance, the weight of your examples and of the hand-sign model, drawing match and corner weight, air command match, rock paper scissors read window, settle time and agreement, calibration timing, the hard-case margin and spacing, and the idle minutes before a nightly retune.</p>
 </section>
 
 <section>
-<h2 id="found">12. Known limits and coming next</h2>
+<h2 id="calib">12. Self-improving tracking and Calibrate camera</h2>
+<p>Camera Part 4b and the advanced camera calibrator are built and can be tested. Tracking now trains a small network on your own examples, asks only when it is unsure, and keeps a change only if it scores better. <b>Calibrate camera</b> walks you through 12 chapters, and <b>Teach a new gesture</b> adds a hand shape of your own as a command.</p>
+
+<h3>Where to find it</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Place</th><th>What is there</th></tr></thead>
+<tr><td>Camera page header</td><td><b>&#127919; Calibrate camera</b> and <b>&#10024; Teach a new gesture</b></td></tr>
+<tr><td>Camera &rarr; Settings &rarr; Tracking</td><td>The <b>Self-improve</b> panel (Improve tracking now, version history, Seeing tips) and the <b>Calibration and setups</b> panel (setups, Calibration pictures, Your gestures, Recalibrate this). The Tracking panel's button is now <b>Hands quick start (calibrate)</b>, the old 30-second Teach me your hand.</td></tr>
+<tr><td>Companion page</td><td>The <b>Seeing</b> card has Calibrate camera.</td></tr>
+<tr><td>Setup wizard</td><td>Calibrate camera, next to Calibrate voice &amp; commands.</td></tr>
+<tr><td>Voice</td><td><i>"calibrate my hands"</i>, <i>"calibrate my face"</i> (one chapter), <i>"open camera calibration"</i> or <i>"calibrate my webcam"</i> (everything), <i>"improve tracking now"</i>, and <i>"teach me your hand"</i> (the hands quick start).</td></tr>
+</table>
+
+<h3>Tutorial: Calibrate camera</h3>
+<ol class="steps">
+<li>Press <b>&#127919; Calibrate camera</b> on the Camera page. Pick who is calibrating (profiles per person) and the <b>Length</b>: Quick (20 steps, about 6 min), Normal (74 steps, about 23 min) or Thorough (204 steps, about 61 min).</li>
+<li>CRT Bot demonstrates each step and says what to do. A green outline on the preview shows where to put your hand or body; when you are inside it, the step <b>captures by itself</b>.</li>
+<li>Each item must reach about <b>95 %</b> on a quick self-check before moving on. An item that still fails after 5 tries (3 for faces and drawings) is flagged and skipped for now.</li>
+<li>Stop any time with <b>Stop</b>. What you did applies at once (keep-only-if-better), with a before / after summary. Next time it offers to continue where you left off.</li>
+<li>Run one chapter alone with <b>Run alone</b>, or by voice ("calibrate my hands"). A chapter shows <b>Needs a refresh</b> when it drifted.</li>
+</ol>
+<table class="sm">
+<thead><tr><th style="width:26%">Chapter</th><th>What it collects</th></tr></thead>
+<tr><td>1. Setup and baseline</td><td>Light, distance and angle with tips; your relaxed face and good posture as the baseline; other light and accessories.</td></tr>
+<tr><td>2. Hand signs</td><td>Every sign held until it reads right, with each hand.</td></tr>
+<tr><td>3. Distances and places</td><td>Close, far and standing; left, right, high and low in the picture, with the green outline.</td></tr>
+<tr><td>4. Angles and speed</td><td>Tilted, turned, side-on and back of the hand; slow and fast waves and swipes.</td></tr>
+<tr><td>5. Finger counts</td><td>0 to 5 on each hand, and 6 to 10 with both.</td></tr>
+<tr><td>6. Mix-up drills</td><td>Pairs that get confused, side by side; skipped when you already do them clearly.</td></tr>
+<tr><td>7. Air pen and shapes</td><td>Pen practice, shapes and air commands at different sizes and speeds.</td></tr>
+<tr><td>8. Digits and capitals</td><td>0&ndash;9 and A&ndash;Z in your own style, in short rounds.</td></tr>
+<tr><td>9. Small letters</td><td>a&ndash;z in your own style.</td></tr>
+<tr><td>10. Expressions</td><td>Each face at slight, medium and strong, and with your head turned.</td></tr>
+<tr><td>11. Body and head</td><td>Posture, game moves, standing up, leaving and coming back, head moves at different speeds.</td></tr>
+<tr><td>12. Blind test</td><td>Random signs, counts, faces and letters it didn't train on: your true accuracy and what needs work. It learns nothing from this chapter.</td></tr>
+</table>
+<ul class="tight">
+<li><b>Setups:</b> each camera plus light level (bright, normal, dim) keeps its own learned data. The setup in use is picked automatically once the light has held steady for a minute; a new setup starts as a copy of the closest one. <b>Merge into the one in use</b> or <b>Delete</b> in the Calibration and setups panel.</li>
+<li><b>Calibration pictures:</b> <b>Points only</b> (default) or <b>Points + hand and face pictures</b>, kept on this PC (<b>Delete the kept pictures</b>).</li>
+<li><b>Afterwards:</b> now and then it asks about a natural moment ("were you smiling just now?"); drift detection marks a chapter whose accuracy fell (new light, new camera) with <b>Recalibrate this</b>; a once-a-day "next chapter" nudge comes only if reminders are on (default never).</li>
+<li>Everything is per person and per setup, on this PC, never synced.</li>
+</ul>
+
+<h3>Tutorial: Teach a new gesture</h3>
+<ol class="steps">
+<li>Press <b>&#10024; Teach a new gesture</b> on the Camera page header.</li>
+<li>Name it and pick the command it should run.</li>
+<li>Show it about five times from a few distances and places. Each one is held until it reads as itself and not as a built-in sign.</li>
+<li>It is saved for the person calibrating and mapped to your command through the sign commands. It shows under <b>Your gestures</b> (Calibration and setups), where you can <b>Forget</b> it.</li>
+</ol>
+<p class="small">Sign and move commands must not be Off for a custom gesture to run its command.</p>
+</section>
+
+<section class="flow">
+<h3>Self-improving tracking (Part 4b)</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Piece</th><th>What it does</th></tr></thead>
+<tr><td><b>Your own network</b></td><td>A tiny neural network trained on this PC on your examples for signs, finger counts and pen up / down. It runs beside the nearest-match reader; for each sign or count, whichever is measurably better on held-out examples "owns" it (the nearest match keeps a tie).</td></tr>
+<tr><td><b>Smart labeling</b></td><td>It asks "Was that a 3?" only when unsure: at most 3 times a session, 90 s apart, never while you talk, while your hand moves fast or in a timed game round. Auto-labels come from agreement (both readers, the hand-sign model and the vote agree, the hand held still a second, the pose wrist matches).</td></tr>
+<tr><td><b>Teacher</b></td><td>The local vision model labels undecided frames (cloud only where that feature allows it); its answers train the network at a weight of 0.6.</td></tr>
+<tr><td><b>Variations</b></td><td>Each example is varied (small rotations, scale, jitter, mirroring where valid).</td></tr>
+<tr><td><b>Stronger seeing</b></td><td>A scene check for light, distance and angle with plain tips ("move a bit closer", "more light") under <b>Seeing</b>; a zoomed re-check around each hand; in poor light or far away it adjusts by itself.</td></tr>
+<tr><td><b>Safe self-improve</b></td><td>Your examples are split for good into training and held-out parts. Each candidate (thresholds, drawing templates, the networks) is kept only if it beats what runs now; live accuracy is watched after each change, with an <b>automatic rollback</b> if it drops. The last 8 versions are kept.</td></tr>
+<tr><td><b>Self-improve panel</b></td><td><b>Improve tracking now</b>; "Version <i>n</i> in use" with why and when; accuracy per game and per sign; examples learned this week; the <b>Version history</b> with <b>Use this one</b>; <b>Reset the networks</b>. Reset, export and import of everything stay in the Auto-improver panel.</td></tr>
+</table>
+<p class="small">Fine knobs: Tune everything &rarr; Camera tracking, now 50 settings (questions per session, least time between questions, ask confidence and margin, and more).</p>
+
+<h3>Results so far</h3>
+<div class="card warn"><h4>Synthetic tests only</h4>Computer-generated hands and examples, not a real webcam.
+<table class="sm" style="margin-top:4px">
+<thead><tr><th style="width:44%">What</th><th>Synthetic result</th></tr></thead>
+<tr><td>Your network vs the nearest-match reader</td><td>100 % vs 91.2 %</td></tr>
+<tr><td>Signs after a self-improve pass</td><td>79 % &rarr; 93 %</td></tr>
+<tr><td>Thresholds after a pass</td><td>71 % &rarr; 79 %</td></tr>
+<tr><td>Rollback</td><td>A demo where live accuracy dropped after a change rolled back by itself</td></tr>
+</table></div>
+
+<h3>Known gaps</h3>
+<ul class="tight">
+<li>Punch, dodge and freeze moves are collected but not yet scored from calibration.</li>
+<li>Kept pictures are not yet used to train an image model.</li>
+<li>The 13 newer games don't feed examples yet.</li>
+<li>The outline can look stretched on wide pictures.</li>
+<li>"Calibrate my camera" is not one of the phrases; say "open camera calibration" or "calibrate my webcam".</li>
+</ul>
+</section>
+
+<section>
+<h2 id="found">13. Known limits and coming next</h2>
 <table class="sm">
 <thead><tr><th style="width:26%">Limit</th><th>What it means</th></tr></thead>
 <tr><td><b>Tongue out is a guess</b></td><td>The face model has no tongue reading. It is guessed from an open jaw plus a rolled lower lip, so it can miss or fire on other faces.</td></tr>
-<tr><td><b>Thresholds not tuned on a real camera</b></td><td>Every expression, sign, pose and game threshold was set from the code and tests, not on a real webcam. Expect some misses and false triggers; the sensitivity sliders, Teach me your hand and the auto-improver help, and the Companion page's <b>Tune everything</b> panel has 115 <b>Camera reactions</b> and 31 <b>Camera tracking</b> settings. The accuracy numbers in Section 11 are from computer-generated tests.</td></tr>
-<tr><td><b>Calibration covers 9 signs and 3 shapes</b></td><td>Teach me your hand does not yet cover counts 6&ndash;10, letters, expressions or poses; the camera calibrator (coming next) will.</td></tr>
+<tr><td><b>Thresholds not tuned on a real camera</b></td><td>Every expression, sign, pose and game threshold was set from the code and tests, not on a real webcam. Expect some misses and false triggers; the sensitivity sliders, Teach me your hand and the auto-improver help, and the Companion page's <b>Tune everything</b> panel has 115 <b>Camera reactions</b> and 50 <b>Camera tracking</b> settings. The accuracy numbers in Section 11 are from computer-generated tests.</td></tr>
+<tr><td><b>Hands quick start covers 9 signs and 3 shapes</b></td><td>For counts 6&ndash;10, letters, expressions and poses, use Calibrate camera (Section 12).</td></tr>
 <tr><td><b>Air commands only in the game</b></td><td>Check, X, circle and arrow work only inside the air-drawing game's "Air commands" mode.</td></tr>
 <tr><td><b>Pose uses need background watching</b></td><td>Posture, stretch breaks, away/back and dance along need Sees you on Whenever Omnex runs.</td></tr>
 <tr><td><b>Camera games run locally</b></td><td>Camera games have no cloud choice.</td></tr>
 </table>
 
 <h3>Coming next</h3>
-<div class="card warn"><h4><span class="tag finish">Coming next</span> &nbsp;Not built yet</h4>
-<ul class="tight">
-<li><b>Part 4b, self-improving tracking</b> (camera spec, Part 4b): the full hand model on the GPU with a zoomed crop per hand and light and distance tips; a tiny neural network trained locally on your examples, running beside the current reader and picked per sign by validation; asking only when unsure ("Was that a 3?"); the local vision model as teacher for hard cases; example variations; keep-only-if-better with automatic rollback and version history; one "Improve tracking now" button and a dashboard.</li>
-<li><b>Camera calibrator</b> (<code>calibration.md</code>): a <b>Calibrate camera</b> button that walks you step by step through setup, hands (every count 1&ndash;10 and every sign), air drawing, expressions, head moves, body poses and a game check. Stop any time and continue where you left off; what it collected applies at once. CRT Bot demonstrates each step with a light game feel and a before / after reveal. Length is a setting (Quick about 5 min / Normal / Thorough); reminders default to never; profiles per person.</li>
-<li><b>Voice calibrator</b>: a separate <b>Calibrate voice &amp; commands</b> button: mic check, wake word, speech accuracy, your own phrasings for commands, companion commands, voice reply and a quick scorecard.</li>
-<li><b>13 new games</b> (camera spec, Part 5): dance battle / freeze dance, boxing / dodge, memory sequence, tic-tac-toe, Connect 4, math sprint, sliding puzzle, riddles, trivia quiz (with your offline wikis), guess the song, hangman, word chain and 20 questions. Opponent strength defaults to adaptive; 2 players on one PC; local leaderboards.</li>
-</ul></div>
+<p>Nothing camera-related is waiting from the specs: Part 4b and the advanced calibrator are built (Section 12). The remaining gaps are listed there. Planned elsewhere: calls with your devices and people, Omnex as a camera in other apps, and the phone as a camera (Section 9).</p>
 
 <h3>Other notes from the code</h3>
 <p class="small">None was tested on the desktop.</p>
@@ -906,8 +1021,8 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 </section>
 
 <section class="flow">
-<h2 id="sources">13. Sources</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 6bb1a56 (December 26, 2026). No outside sources were used.</p>
+<h2 id="sources">14. Sources</h2>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 4d7a64a (December 26, 2026). No outside sources were used.</p>
 <div class="refs">
 <p>[1] <code>docs/superpowers/specs/2026-12-26-camera.md</code>: the owner's 25 answers, Part 2 (expression reactions, the 5 gap fixes) and Part 3 (every expression and movement, camera games).</p>
 <p>[2] <code>docs/superpowers/plans/2026-12-26-camera.md</code> and <code>DEVELOPMENT_LOG.md</code>: the build plan, the deferred list and the build notes.</p>
@@ -922,7 +1037,9 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <p>[11] <code>src-tauri/src/camera/mod.rs</code>, <code>files.rs</code>, <code>models.rs</code>, <code>src-tauri/src/senses.rs</code>: the folder, file writing, the verified model downloads and the local-model check.</p>
 <p>[12] <code>src/lib/companion/state.ts</code>, <code>chars/crtAnims.ts</code>, <code>docs/companion-gifs/crt-cam/</code>: the 33 camera animations.</p>
 <p>[13] <code>src/lib/camera/track/*</code> (euro, handTrack, handFeat, knn, vote, penGate, dollarQ, glyphs, learn, retune, profile, aiHelp, corrections, trackSettings), <code>games/gCalib.ts</code>, <code>gDoodle.ts</code>, <code>gDraw.ts</code>, <code>rps.ts</code> (ThrowReader), <code>src/components/camera/TrackingPanel.tsx</code>, <code>CameraPreview.tsx</code>, <code>src/lib/companion/tune/tracking.ts</code>; specs Part 4, Part 4b, Part 5 and <code>docs/superpowers/specs/2026-12-26-calibration.md</code>.</p>
-<p>[14] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+<p>[14] <code>src/lib/camera/games/gDance.ts</code>, <code>gBox.ts</code>, <code>gBoard.ts</code>, <code>gSprint.ts</code>, <code>gMemory.ts</code>, <code>scores.ts</code>; <code>src/lib/companion/moodTriggers.ts</code> (CAM_MOOD); <code>docs/superpowers/specs/2026-12-26-calibration.md</code> ("Advanced camera calibration").</p>
+<p>[15] <code>src/lib/camera/track/mlp.ts</code>, <code>picker.ts</code>, <code>improve.ts</code>, <code>active.ts</code>, <code>scene.ts</code>, <code>setups.ts</code>; <code>src/lib/camera/calib/*</code>; <code>src/components/calibrate/camera/*</code>; <code>src/components/camera/ImprovePanel.tsx</code>, <code>SetupsPanel.tsx</code>; <code>src/lib/companion/tune/tracking2.ts</code>.</p>
+<p>[16] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
 </div>
 </section>
 

@@ -103,7 +103,7 @@
 </section>
 
 <section class="flow">
-<h3 id="k11">6.11 The eight camera games</h3>
+<h3 id="k11">6.11 The eight camera games (13 more in T17)</h3>
 <table class="sm"><colgroup><col style="width:24%"><col style="width:46%"><col style="width:30%"></colgroup>
 <thead><tr><th>Game</th><th>How it plays</th><th>Say</th></tr></thead><tbody>
 <tr><td>Rock paper scissors</td><td>Best of five; he reads your settled throw after "shoot". Two players: he referees.</td><td>"let's play rock paper scissors"</td></tr>
@@ -134,21 +134,23 @@
 </ol>
 <p class="small">Saying <span class="say">"turn off the camera"</span> turns it off for now only. Saying <span class="say">"turn on the camera"</span> opens the page but does not lift a force-off.</p>
 
-<h3 id="k14">6.14 Smarter tracking and the auto-improver (just built)</h3>
-<p>Camera Part 4 was built on branch <i>tracking</i> (7462c27) and is being merged into <i>overhaul</i> on this PC right now. The steps below come from that code and are not verified live {NV} {INF} [11], [25].</p>
+<h3 id="k14">6.14 Smarter tracking, self-improving tracking and calibration</h3>
+<p>Camera Parts 4 and 4b and the advanced calibrator are built and merged (4d7a64a). Not verified with a real webcam {NV} [11], [25], [29].</p>
 <ul class="tight">
 <li><b>Steadier hands:</b> smoothing on every hand point, short-gap filling, stable hand identity and a multi-frame vote before a sign counts.</li>
 <li><b>Air drawing:</b> a recognizer for shapes, digits, A&ndash;Z and a&ndash;z, learning your own style; pen down by index finger up or pinch.</li>
-<li><b>"Teach me your hand":</b> a short calibration before the first hand game, and any time from settings.</li>
+<li><b>Hands quick start</b> ("teach me your hand"): a 30-second calibration before the first hand game. The full <b>Calibrate camera</b> has 12 chapters (T14); <b>Teach a new gesture</b> adds your own (T15).</li>
+<li><b>Self-improving (Part 4b):</b> a tiny network trained on your examples beside the nearest-match reader, "Was that a 3?" at most 3 times a session, the local vision model as teacher, and keep-only-if-better with automatic rollback and 8 versions.</li>
 <li><b>Auto-improver:</b> learns from confirmed game answers, corrections, signs that clearly worked and "no, I'm not sad". It retunes after each game and nightly when idle.</li>
 </ul>
 <ol class="steps">
 <li>Open Camera &rarr; <b>Settings</b> &rarr; the <b>Tracking</b> panel. Set <b>Tracking speed</b>, <b>Smoothing</b>, <b>Air pen down</b> and <b>A drawing ends after</b>.</li>
-<li>Press <b>Teach me your hand (calibrate)</b>, or say <span class="say">"teach me your hand"</span>. Follow the steps.</li>
+<li>Press <b>Hands quick start (calibrate)</b>, or say <span class="say">"teach me your hand"</span>. For everything, press <b>&#127919; Calibrate camera</b> on the Camera page header.</li>
 <li>In <b>Auto-improver</b>, tick what it <b>Learns from</b> and pick <b>When it retunes</b>. Press <b>Retune now</b>.</li>
 <li>Read <b>Tracking health</b>: reading confidence, accuracy trend for signs, counts and drawings, and the last retune.</li>
 <li>Use <b>Export profile</b> / <b>Import profile&hellip;</b>, or <b>Reset what it learned</b> (pick what to forget, or Everything).</li>
 <li>Optional: tick <b>Use the hand-sign model in hand games</b> (an 8.4 MB download, once) and the <b>Live debug overlay</b>.</li>
+<li>In <b>Self-improve</b>, press <b>Improve tracking now</b> (or say <span class="say">"improve tracking now"</span>). Read the version in use, accuracy per game and per sign, and the <b>Seeing</b> tips; <b>Use this one</b> in the version history rolls back.</li>
 </ol>
-<p class="small">Tune everything gains a "Camera tracking" group with these knobs. The stronger Part 4b tracker and the calibration tools are still being built (11.1).</p>
+<p class="small">Tune everything &rarr; Camera tracking has 50 knobs. Synthetic tests only: your network 100 % vs 91.2 % for the nearest match; signs 79 % &rarr; 93 % after a pass. Real-webcam accuracy is not measured yet.</p>
 </section>

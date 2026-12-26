@@ -1,0 +1,87 @@
+<section>
+<h2 id="calib">12. Self-improving tracking and Calibrate camera</h2>
+<p>Camera Part 4b and the advanced camera calibrator are built and can be tested. Tracking now trains a small network on your own examples, asks only when it is unsure, and keeps a change only if it scores better. <b>Calibrate camera</b> walks you through 12 chapters, and <b>Teach a new gesture</b> adds a hand shape of your own as a command.</p>
+
+<h3>Where to find it</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Place</th><th>What is there</th></tr></thead>
+<tr><td>Camera page header</td><td><b>&#127919; Calibrate camera</b> and <b>&#10024; Teach a new gesture</b></td></tr>
+<tr><td>Camera &rarr; Settings &rarr; Tracking</td><td>The <b>Self-improve</b> panel (Improve tracking now, version history, Seeing tips) and the <b>Calibration and setups</b> panel (setups, Calibration pictures, Your gestures, Recalibrate this). The Tracking panel's button is now <b>Hands quick start (calibrate)</b>, the old 30-second Teach me your hand.</td></tr>
+<tr><td>Companion page</td><td>The <b>Seeing</b> card has Calibrate camera.</td></tr>
+<tr><td>Setup wizard</td><td>Calibrate camera, next to Calibrate voice &amp; commands.</td></tr>
+<tr><td>Voice</td><td><i>"calibrate my hands"</i>, <i>"calibrate my face"</i> (one chapter), <i>"open camera calibration"</i> or <i>"calibrate my webcam"</i> (everything), <i>"improve tracking now"</i>, and <i>"teach me your hand"</i> (the hands quick start).</td></tr>
+</table>
+
+<h3>Tutorial: Calibrate camera</h3>
+<ol class="steps">
+<li>Press <b>&#127919; Calibrate camera</b> on the Camera page. Pick who is calibrating (profiles per person) and the <b>Length</b>: Quick (20 steps, about 6 min), Normal (74 steps, about 23 min) or Thorough (204 steps, about 61 min).</li>
+<li>CRT Bot demonstrates each step and says what to do. A green outline on the preview shows where to put your hand or body; when you are inside it, the step <b>captures by itself</b>.</li>
+<li>Each item must reach about <b>95 %</b> on a quick self-check before moving on. An item that still fails after 5 tries (3 for faces and drawings) is flagged and skipped for now.</li>
+<li>Stop any time with <b>Stop</b>. What you did applies at once (keep-only-if-better), with a before / after summary. Next time it offers to continue where you left off.</li>
+<li>Run one chapter alone with <b>Run alone</b>, or by voice ("calibrate my hands"). A chapter shows <b>Needs a refresh</b> when it drifted.</li>
+</ol>
+<table class="sm">
+<thead><tr><th style="width:26%">Chapter</th><th>What it collects</th></tr></thead>
+<tr><td>1. Setup and baseline</td><td>Light, distance and angle with tips; your relaxed face and good posture as the baseline; other light and accessories.</td></tr>
+<tr><td>2. Hand signs</td><td>Every sign held until it reads right, with each hand.</td></tr>
+<tr><td>3. Distances and places</td><td>Close, far and standing; left, right, high and low in the picture, with the green outline.</td></tr>
+<tr><td>4. Angles and speed</td><td>Tilted, turned, side-on and back of the hand; slow and fast waves and swipes.</td></tr>
+<tr><td>5. Finger counts</td><td>0 to 5 on each hand, and 6 to 10 with both.</td></tr>
+<tr><td>6. Mix-up drills</td><td>Pairs that get confused, side by side; skipped when you already do them clearly.</td></tr>
+<tr><td>7. Air pen and shapes</td><td>Pen practice, shapes and air commands at different sizes and speeds.</td></tr>
+<tr><td>8. Digits and capitals</td><td>0&ndash;9 and A&ndash;Z in your own style, in short rounds.</td></tr>
+<tr><td>9. Small letters</td><td>a&ndash;z in your own style.</td></tr>
+<tr><td>10. Expressions</td><td>Each face at slight, medium and strong, and with your head turned.</td></tr>
+<tr><td>11. Body and head</td><td>Posture, game moves, standing up, leaving and coming back, head moves at different speeds.</td></tr>
+<tr><td>12. Blind test</td><td>Random signs, counts, faces and letters it didn't train on: your true accuracy and what needs work. It learns nothing from this chapter.</td></tr>
+</table>
+<ul class="tight">
+<li><b>Setups:</b> each camera plus light level (bright, normal, dim) keeps its own learned data. The setup in use is picked automatically once the light has held steady for a minute; a new setup starts as a copy of the closest one. <b>Merge into the one in use</b> or <b>Delete</b> in the Calibration and setups panel.</li>
+<li><b>Calibration pictures:</b> <b>Points only</b> (default) or <b>Points + hand and face pictures</b>, kept on this PC (<b>Delete the kept pictures</b>).</li>
+<li><b>Afterwards:</b> now and then it asks about a natural moment ("were you smiling just now?"); drift detection marks a chapter whose accuracy fell (new light, new camera) with <b>Recalibrate this</b>; a once-a-day "next chapter" nudge comes only if reminders are on (default never).</li>
+<li>Everything is per person and per setup, on this PC, never synced.</li>
+</ul>
+
+<h3>Tutorial: Teach a new gesture</h3>
+<ol class="steps">
+<li>Press <b>&#10024; Teach a new gesture</b> on the Camera page header.</li>
+<li>Name it and pick the command it should run.</li>
+<li>Show it about five times from a few distances and places. Each one is held until it reads as itself and not as a built-in sign.</li>
+<li>It is saved for the person calibrating and mapped to your command through the sign commands. It shows under <b>Your gestures</b> (Calibration and setups), where you can <b>Forget</b> it.</li>
+</ol>
+<p class="small">Sign and move commands must not be Off for a custom gesture to run its command.</p>
+</section>
+
+<section class="flow">
+<h3>Self-improving tracking (Part 4b)</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Piece</th><th>What it does</th></tr></thead>
+<tr><td><b>Your own network</b></td><td>A tiny neural network trained on this PC on your examples for signs, finger counts and pen up / down. It runs beside the nearest-match reader; for each sign or count, whichever is measurably better on held-out examples "owns" it (the nearest match keeps a tie).</td></tr>
+<tr><td><b>Smart labeling</b></td><td>It asks "Was that a 3?" only when unsure: at most 3 times a session, 90 s apart, never while you talk, while your hand moves fast or in a timed game round. Auto-labels come from agreement (both readers, the hand-sign model and the vote agree, the hand held still a second, the pose wrist matches).</td></tr>
+<tr><td><b>Teacher</b></td><td>The local vision model labels undecided frames (cloud only where that feature allows it); its answers train the network at a weight of 0.6.</td></tr>
+<tr><td><b>Variations</b></td><td>Each example is varied (small rotations, scale, jitter, mirroring where valid).</td></tr>
+<tr><td><b>Stronger seeing</b></td><td>A scene check for light, distance and angle with plain tips ("move a bit closer", "more light") under <b>Seeing</b>; a zoomed re-check around each hand; in poor light or far away it adjusts by itself.</td></tr>
+<tr><td><b>Safe self-improve</b></td><td>Your examples are split for good into training and held-out parts. Each candidate (thresholds, drawing templates, the networks) is kept only if it beats what runs now; live accuracy is watched after each change, with an <b>automatic rollback</b> if it drops. The last 8 versions are kept.</td></tr>
+<tr><td><b>Self-improve panel</b></td><td><b>Improve tracking now</b>; "Version <i>n</i> in use" with why and when; accuracy per game and per sign; examples learned this week; the <b>Version history</b> with <b>Use this one</b>; <b>Reset the networks</b>. Reset, export and import of everything stay in the Auto-improver panel.</td></tr>
+</table>
+<p class="small">Fine knobs: Tune everything &rarr; Camera tracking, now 50 settings (questions per session, least time between questions, ask confidence and margin, and more).</p>
+
+<h3>Results so far</h3>
+<div class="card warn"><h4>Synthetic tests only</h4>Computer-generated hands and examples, not a real webcam.
+<table class="sm" style="margin-top:4px">
+<thead><tr><th style="width:44%">What</th><th>Synthetic result</th></tr></thead>
+<tr><td>Your network vs the nearest-match reader</td><td>100 % vs 91.2 %</td></tr>
+<tr><td>Signs after a self-improve pass</td><td>79 % &rarr; 93 %</td></tr>
+<tr><td>Thresholds after a pass</td><td>71 % &rarr; 79 %</td></tr>
+<tr><td>Rollback</td><td>A demo where live accuracy dropped after a change rolled back by itself</td></tr>
+</table></div>
+
+<h3>Known gaps</h3>
+<ul class="tight">
+<li>Punch, dodge and freeze moves are collected but not yet scored from calibration.</li>
+<li>Kept pictures are not yet used to train an image model.</li>
+<li>The 13 newer games don't feed examples yet.</li>
+<li>The outline can look stretched on wide pictures.</li>
+<li>"Calibrate my camera" is not one of the phrases; say "open camera calibration" or "calibrate my webcam".</li>
+</ul>
+</section>
