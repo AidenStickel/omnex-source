@@ -1,0 +1,45 @@
+<section class="flow">
+<h2 id="downloads">7. The Downloads bar and page {D25} {LIVE}</h2>
+<p>Everything Omnex downloads now goes through one queue. The owner picked Concept 1, "Steam Strip" (docs/Omnex_Downloads_5_Concepts.pdf).</p>
+<figure><img class="shotimg" src="../downloads-concepts/d1a.png" alt="Steam Strip downloads concept"><figcaption>The Steam Strip concept: the always-on bar at the bottom of every page. Design mockup with sample data.</figcaption></figure>
+<div class="two">
+<div>
+<h4>How to use it</h4>
+<ul class="tight">
+<li>The <b>bar</b> sits at the bottom of every page. It shows the current download, its speed and time left, and how many wait.</li>
+<li>The <b>Downloads page</b> opens from the Settings place, from the Installs tabs or with Ctrl+K. It has a speed graph, Up next, Failed and paused, and Finished.</li>
+<li><b>One at a time.</b> The rest wait in Up next. Reorder with top, up and down.</li>
+<li><b>Pause, resume, cancel, retry, open folder</b> and <b>Pause all</b>.</li>
+<li>A <b>speed limit</b> where Omnex streams the bytes itself.</li>
+<li>Downloads <b>hold during Game mode</b>.</li>
+<li>When one finishes or fails: an Inbox note, a pop-up, a short chime and the voice. "Say when downloads finish" is a switch on Mic &amp; switches.</li>
+<li>After the last byte it says <b>Unpacking...</b> instead of a stuck 100%.</li>
+</ul>
+</div>
+<div>
+<h4>What goes through it</h4>
+<ul class="tight">
+<li>Installs page installs (verified downloads, the natural voice, winget)</li>
+<li>Server page installs (Docker, Tailscale)</li>
+<li>The setup wizard</li>
+<li>Voice-task models (model slots)</li>
+<li>Ollama and LM Studio pulls, auto-update pulls included</li>
+<li>Library books</li>
+<li>The version switcher and version installs</li>
+<li>The beta and Stable updaters</li>
+<li>The camera's vision models (Section 9)</li>
+</ul>
+<p class="small">Not routed: the phone APK (it opens the browser) and the voice lab (no downloads). The last 200 finished or failed downloads are kept in downloads-history.json.</p>
+</div>
+</div>
+
+<h3>Installs and Voice Studio pieces</h3>
+<p>The Installs page redesign (Concept 2 "Launcher") and the local Voice Studio were merged on the evening of December 24 (Pacific time). These pieces landed on December 25:</p>
+<ul class="tight">
+<li>{D25} The <b>Voice page reuses the Launcher parts</b> built for the Installs page, so both pages look and work alike.</li>
+<li>{D25} <b>Installs downloads go through the Downloads queue</b>: verified downloads, the natural voice and winget installs show in the bar.</li>
+<li>{D25} <b>.tar.bz2 voice packages unpack inside Omnex.</b> Kokoro and the natural voice now finish installing.</li>
+<li>{D25} <b>Pronunciation list</b> for the local speech server (Section 2).</li>
+</ul>
+<p class="small">The voice-lab server work itself (port 8095) lives outside the repository on the G: drive, per the merge note.</p>
+</section>

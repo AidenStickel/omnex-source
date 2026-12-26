@@ -1,0 +1,55 @@
+<section>
+<h2 id="fixes">13. Every fix</h2>
+<p>Each fix with its cause, from the commit messages. Most were found live in the test copy.</p>
+<table class="fix">
+<colgroup><col style="width:20%"><col style="width:7%"><col style="width:37%"><col style="width:36%"></colgroup>
+<thead><tr><th>Problem</th><th>Day</th><th>Cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4">Voice</td></tr>
+<tr><td>"Tai Pillow" opened Notepad</td><td>{D25}</td><td>Nothing matched, and the home AI copied the last command it was shown.</td><td>The AI sees the last command only when you point back at it; near misses ask "Did you mean ...?".</td></tr>
+<tr><td>Stuck on "Understanding..."</td><td>{D25}</td><td>The mic stopped hearing while Omnex worked, and the AI call had no time limit.</td><td>Always listens; 1 s to "Still thinking...", 5 s limit, and a watchdog.</td></tr>
+<tr><td>Sentences never ended</td><td>{D25}</td><td>Changing the timing reset the speech detector (314 starts, 0 ends in 20 s).</td><td>A timing change keeps the sentence. "Open notepad" was heard after the fix.</td></tr>
+<tr><td>"Hey Omnex" missed</td><td>{D25}</td><td>Parakeet writes a lone "Hey Omnex" as "Hey I'm next."</td><td>The wake check also reads whisper's text and common spellings.</td></tr>
+<tr><td>Parakeet stayed off</td><td>{D25}</td><td>sherpa-onnx was found only through the Kokoro voice.</td><td>Also looked for in the usual model and tool folders.</td></tr>
+<tr><td>Voice installs never finished</td><td>{D25}</td><td>Windows tar waited forever on bzip2 (0 CPU for 11 minutes).</td><td>Omnex unpacks .tar.bz2 itself.</td></tr>
+<tr><td>Model tests failed without Kokoro</td><td>{D25}</td><td>Test clips were made with Kokoro only.</td><td>This computer's own voice makes them.</td></tr>
+<tr><td>"Unpause" did nothing</td><td>{D25}</td><td>Media Player was open, but Windows reported no media session.</td><td>With no session, the play/pause key is pressed and Omnex says so.</td></tr>
+<tr><td>Stale plan on screen</td><td>{D25}</td><td>A late plan stayed next to "I don't have that command."</td><td>The plan clears when the answer is none.</td></tr>
+<tr><td>"Kill the music", "shut the computer down"</td><td>{D25}</td><td>Found while merging the meaning ladder.</td><td>"Kill the music" pauses it; shutting down never closes an app.</td></tr>
+<tr><td>Practice said "not running"</td><td>{D25}</td><td>One 64-phrase embedding batch passed the 3 s limit on a busy PC.</td><td>Bulk batches get 30 s; a timeout says "busy".</td></tr>
+<tr><td>Silent AI switch in practice</td><td>{D25}</td><td>"The cloud AI" with no cloud model picked ran on the home AI.</td><td>It says what to pick; the progress line names the model.</td></tr>
+<tr><td>Health said "not running"</td><td>{D25}</td><td>LM Studio unloads the embedding model after 60 minutes unused.</td><td>A tiny phrase every 20 minutes keeps it loaded; a failed check wakes it.</td></tr>
+<tr><td>Ladder review (8 items)</td><td>{D25}</td><td>Found by a fresh reviewer: the safety net, model re-ranking, guesses, merges, old PC readings.</td><td>All fixed test-first (commit 29cd502).</td></tr>
+<tr><td>Voice extras review (12 items)</td><td>{D25}</td><td>Found by a fresh reviewer: autopilot, schedule, benchmarks, import safety, typed timing.</td><td>All fixed test-first (commit f2149ed).</td></tr>
+<tr><td>LM Studio warning stuck</td><td>{D26}</td><td>The lights were not checked again after LM Studio came back.</td><td>Checked every minute while one is down; LM Studio starts at start-up when off.</td></tr>
+<tr><td>Robotic voice</td><td>{D26}</td><td>After a restart the Orpheus servers (8094/8095) were down.</td><td>Start-up starts them once.</td></tr>
+<tr><td>Realistic voice slow</td><td>{D26}</td><td>Orpheus ran on the processor (~11 tokens/s) while the home AI held the card.</td><td>Voice mode: Orpheus on the card (~79 tokens/s), home AI on the processor.</td></tr>
+<tr><td>Voice delay</td><td>{D26}</td><td>Replies up to 200 characters waited for whole checked takes.</td><td>Replies over 60 characters stream; first sound in about 0.5 s.</td></tr>
+<tr><td>Kokoro not found</td><td>{D26}</td><td>Its program sat in the tools folder and the voices elsewhere.</td><td>Both places are checked.</td></tr>
+<tr class="grp"><td colspan="4">Downloads</td></tr>
+<tr><td>Voice pill covered the bar</td><td>{D25}</td><td>The "Mic on" pill sat over Update checks and Pause all.</td><td>The pill sits above the bar.</td></tr>
+<tr><td>Stuck at 100%</td><td>{D25}</td><td>Unpacking after the last byte showed 100% at 0 B/s.</td><td>It says "Unpacking..." with no Pause.</td></tr>
+<tr class="grp"><td colspan="4">Companion</td></tr>
+<tr><td>Black box behind CRT Bot</td><td>{D26}</td><td>The Carbon theme painted a background into the companion window.</td><td>The window stays see-through under every theme.</td></tr>
+<tr><td>Companion hidden</td><td>{D26}</td><td>Windows reported "busy" for a normal window (Docker Desktop), which counted as full screen.</td><td>He hides only when the front window covers its whole monitor.</td></tr>
+<tr><td>Voice pill after a restart</td><td>{D26}</td><td>The main window missed the companion's "visible" message.</td><td>It is repeated every 5 s.</td></tr>
+<tr><td>Stutter</td><td>{D26}</td><td>Two motion loops ran after a double mount; the window moved only ~30 times a second.</td><td>One loop; the window moves every frame in 1&ndash;3 px steps.</td></tr>
+<tr><td>"Help" list not shown</td><td>{D26}</td><td>With the companion out, Omnex sat behind other windows.</td><td>"Help" brings Omnex to the front.</td></tr>
+<tr><td>Fetch ball out of reach</td><td>{D26}</td><td>The ball was placed at the window bottom, under the taskbar.</td><td>Balls land at his feet.</td></tr>
+<tr><td>Music moves didn't repeat</td><td>{D26}</td><td>A music move played once every 20 s.</td><td>Four moves chain nonstop with a 100 ms gap; he stays and dances.</td></tr>
+<tr><td>Chat tab "clumped and glitched"</td><td>{D26}</td><td>The pane lacked AI Chat's styles and did not fill its column.</td><td>AI Chat's styles, a full-height pane, a slim step strip, scrolling side cards.</td></tr>
+<tr><td>Storm-off stayed hidden</td><td>{D26}</td><td>Only "sorry" ended a storm-off.</td><td>"Come back", "come here" and "show yourself" make up and bring him in.</td></tr>
+<tr><td>Sideways tilt</td><td>{D26}</td><td>The camera head-tilt mirror turned his window 10 degrees and left it there.</td><td>The lean is removed; the sprite is drawn upright.</td></tr>
+<tr><td>Bouncing walk</td><td>{D26}</td><td>Wander used window tops, and the walk cycle bobbed the body.</td><td>Walks flat on the floor; no bob; no tilt while listening or petting.</td></tr>
+<tr><td>Stage crop</td><td>{D26}</td><td>At 256 px the preview cut off his head.</td><td>The stage preview fits big sizes.</td></tr>
+<tr><td>Drag-line spam</td><td>{D26}</td><td>Moving him during music said "Where are we going?" every 20 s.</td><td>A face during music, lyrics or captions; the line at most every 3 min.</td></tr>
+<tr class="grp"><td colspan="4">Camera and lyrics</td></tr>
+<tr><td>Turn camera on refused</td><td>{D26}</td><td>The preview opened the camera before the force-off was lifted.</td><td>The force-off lifts first; camera settings are re-applied.</td></tr>
+<tr><td>Lyrics box covered</td><td>{D26}</td><td>His antennas and music notes were drawn over the text.</td><td>The box sits above them and in front.</td></tr>
+<tr><td>Lyrics out of sync</td><td>{D26}</td><td>The cleaned title matched another cut of the song (200 s vs 203 s).</td><td>The player's own title first; length within 2 s (was 6 s).</td></tr>
+<tr class="grp"><td colspan="4">Build and tests</td></tr>
+<tr><td>Start-up 1 KB over budget</td><td>{D26}</td><td>The camera merge pushed start-up to 1,501 KB.</td><td>The 50 KB release notes load after start-up (1,450 KB).</td></tr>
+<tr><td>Flaky screen tests</td><td>{D25} {D26}</td><td>Fixed pauses failed while a Rust build ran beside them.</td><td>Tests wait for the result.</td></tr>
+<tr><td>CI failures (9)</td><td>{D26}</td><td>Newer clippy, Ubuntu 26.04, Node 24, line endings, platform paths.</td><td>See Section 12.</td></tr>
+</tbody></table>
+</section>

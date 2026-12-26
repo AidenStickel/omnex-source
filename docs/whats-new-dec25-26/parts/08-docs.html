@@ -1,0 +1,35 @@
+<section class="flow">
+<h2 id="docs">12. Docs, GitHub and CI {D26}</h2>
+<h3>Guides written or updated</h3>
+<table class="sm">
+<colgroup><col style="width:34%"><col style="width:8%" ><col style="width:58%"></colgroup>
+<thead><tr><th>File (in docs/)</th><th class="num">Pages</th><th>What it covers</th></tr></thead>
+<tbody>
+<tr><td>Omnex_Companion_Commands.pdf</td><td class="num">38</td><td>Every companion phrase, all 89 animations with stills, the brain, the P2 page, lyrics, settings, a cheat sheet and what is next.</td></tr>
+<tr><td>Omnex_Camera_Guide.pdf</td><td class="num">22</td><td>The Camera page tab by tab, voice commands, gestures, reactions, expressions, signs, poses, the 8 games, settings, troubleshooting and known limits.</td></tr>
+<tr><td>Omnex_Local_AI_Build_Guide.pdf</td><td class="num">29</td><td>Hardware to buy, local models, setup and speed for an all-local assistant. Research only; nothing was bought or installed.</td></tr>
+<tr><td>Omnex_Redesign_5_Concepts.pdf</td><td class="num">49</td><td>Five whole-app looks drawn as real Omnex screens.</td></tr>
+<tr><td>Omnex_Redesign_Menus_and_Companion.pdf</td><td class="num">24</td><td>Menus M1&ndash;M5 and Companion pages P1&ndash;P5, each in Linear Pro and Notion Workspace.</td></tr>
+<tr><td>Omnex_Companion_Concepts.pdf</td><td class="num">22</td><td>Companion page looks and the character sheets (added December 25).</td></tr>
+</tbody></table>
+<p>Also committed to the repository on December 26 (commit cc403ee), most of them made earlier: the Downloads, Installs and Voice page concept sheets, the Complete AI Dashboard proposal, the Overhaul, Hardware Upgrade and Next Chapter roadmap reports, the 200 New Ideas PDF, and three voice-command PDFs. Phone APK builds, voice samples and PC screenshots stay local. Companion GIFs live in docs/companion-gifs/.</p>
+
+<h3>GitHub: the push and pull request #1 {DONE}</h3>
+<p>Branch <i>overhaul</i> was pushed to the private source repository. <b>Pull request #1</b>, "Overhaul: Blueprint Chapter 14, voice upgrades and the animated desktop Companion", was opened on December 26 to merge <i>overhaul</i> into <i>main</i>. It is still open. Merging and publishing wait for the owner.</p>
+<p>The pull request's checks found problems that never show on this PC. Each was fixed:</p>
+<table class="fix">
+<colgroup><col style="width:24%"><col style="width:38%"><col style="width:38%"></colgroup>
+<thead><tr><th>CI failure</th><th>Cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>Clippy on the runners</td><td>A newer clippy flags <code>bool::then</code> with a cheap value (ai_status.rs, localtools.rs).</td><td>Uses <code>then_some</code>.</td></tr>
+<tr><td>Linux build broke</td><td>ubuntu-latest moved to 26.04, whose PipeWire headers break the libspa crate (via xcap).</td><td>The Linux job is pinned to ubuntu-24.04.</td></tr>
+<tr><td>UI tests would not start</td><td>Node 24 does not take a folder for <code>node --test</code>.</td><td>Tests run by glob, <code>"tests/ui/*.test.mjs"</code>.</td></tr>
+<tr><td>Web job failed</td><td>The workflow test still expected the old runner and test command.</td><td>The test matches ubuntu-24.04 and the glob.</td></tr>
+<tr><td>17 Linux clippy errors</td><td>Helpers only Windows uses (GPU counters, WMI, registry, full-screen state) looked unused on Linux.</td><td>Marked as allowed when not on Windows.</td></tr>
+<tr><td>File size test</td><td>It counted CRLF line endings on Windows but LF on CI, so server.css was over its cap only locally.</td><td>Line endings no longer count.</td></tr>
+<tr><td>Improve red check</td><td>The test-first check ran <code>node --test tests/ui</code>, so a passing test counted as failing on Node 24.</td><td>Uses the glob.</td></tr>
+<tr><td>Path tests on Linux</td><td>Three tests used Windows or Mac paths.</td><td>Each runs only on its own system.</td></tr>
+<tr><td>installs::jobs tests</td><td>A Path import used only on Windows.</td><td>Made Windows-only.</td></tr>
+</tbody></table>
+<p class="small">At the time of writing, the web build, screen tests and phone app checks on the latest run had passed; the Rust jobs (Windows and Ubuntu 24.04) were still running.</p>
+</section>
