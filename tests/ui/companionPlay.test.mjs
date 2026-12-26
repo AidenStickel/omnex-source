@@ -211,10 +211,10 @@ test("Part 1d settings: defaults and choices, bad values fall back", () => {
   assert.equal(s.pushWindows, false, "pushing windows is off until you turn it on");
   assert.equal(s.screens, "follow");
   assert.equal(s.comments, 1);
-  const t = decodeCompanion({ "companion.reactStyle": "sound", "companion.fedUp": "storm", "companion.screens": "jump", "companion.comments": "9", "companion.blocks": "500", "companion.laserKey": "x" });
+  const t = decodeCompanion({ "companion.reactStyle": "sound", "companion.fedUp": "storm", "companion.screens": "all", "companion.comments": "9", "companion.blocks": "500", "companion.laserKey": "x" });
   assert.equal(t.reactStyle, "sound");
   assert.equal(t.fedUp, "storm");
-  assert.equal(t.screens, "jump");
+  assert.equal(t.screens, "all");
   assert.equal(t.comments, 3, "clamped");
   assert.equal(t.blocks, 60, "clamped");
   assert.equal(t.laserKey, "f8", "unknown key → default");

@@ -105,7 +105,7 @@ export function scoreCandidates(sig: Signals, m: Moods, o: BrainOpts, likes: Lik
   if (o.groups.time && sig.hour >= tune("brain.nightEnd") && sig.hour < tune("brain.helloEnd") && m.energy > 0.6) add("waving", tune("brain.morningWave") * lively, "morning");
   // Busy owner: quieter.
   if (o.groups.context && (sig.app === "coding" || sig.typing)) for (const c of out) if (c.state !== "idle") c.score *= tune("brain.workDamp");
-  if (o.groups.context && sig.app === "video") for (const c of out) if (c.state !== "idle") c.score *= tune("brain.videoDamp");
+  if (o.groups.context && (sig.app === "video" || sig.app === "game")) for (const c of out) if (c.state !== "idle") c.score *= tune("brain.videoDamp");
   return out.sort((a, b) => b.score - a.score);
 }
 
@@ -194,6 +194,8 @@ export class Brain {
       if (sig.app === "video") ([base, why, d.quiet] = ["watch", "video → watching", true]);
       else if (sig.typing) ([base, why] = ["watch", "typing → watches"]);
       else if (sig.app === "coding") ([base, why, d.quiet] = ["watch", "coding → quiet", true]);
+      // Screen awareness (owner's answer 4): a game in front, he cheers once (aware.ts), then goes quiet.
+      else if (sig.app === "game") ([base, why, d.quiet] = ["watch", "game → quiet", true]);
       if (sig.media === "playing" && sig.app !== "video" && tune("music.on")) ([d.beat, why] = [tune("music.bpm"), "music → bobbing"]);
     }
     d.base = base;

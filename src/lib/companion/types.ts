@@ -36,11 +36,13 @@ export type AnimId =
   | "tongueback" | "nodyes" | "shakeno" | "browraise" | "countdown" | "rps_rock" | "rps_paper" | "rps_scissors" | "windance"
   | "soreloser" | "tiegame" | "simonpoint" | "staredown" | "wateryeyes" | "peeksearch" | "peekfound" | "trophy" | "copyme"
   | "flashready" | "guessing" | "drawguess" | "stretchlead" | "posturetip" | "dancealong"
+  // Desk life (2026-12-26): climbing a window's side (perch.ts plays it again and again while he climbs).
+  | "climb"
   // Emotions (2026-12-26): one reaction per emotion ("emo_sad"), then 20 more everyday ones (moreAnims.ts).
   | EmoReactId | GenAnimId;
 
 /** Contexts the behaviour brain can map to a character's extra animations. */
-export type AnimPool = "working" | "rareIdle" | "cheer" | "sorry" | "unsure" | "ack" | "love" | "startup" | "shutdown" | "error" | "scan" | "music" | "time" | "weather" | "progress" | "charging" | "expression" | "game" | "coach" | "emotion" | "daily";
+export type AnimPool = "working" | "rareIdle" | "cheer" | "sorry" | "unsure" | "ack" | "love" | "startup" | "shutdown" | "error" | "scan" | "music" | "time" | "weather" | "progress" | "charging" | "expression" | "game" | "coach" | "emotion" | "daily" | "desk";
 
 /** One part placed in sprite space (x, y = its top-left; the foot is 0,0). */
 export interface Layer {

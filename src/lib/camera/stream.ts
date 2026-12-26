@@ -6,6 +6,7 @@ import { api } from "../api";
 import { cameraError, listCameras, pickCamera, videoConstraints } from "./devices";
 import { CAMERA_STATE_EVENT, type CameraState } from "./events";
 import { decodeCamera, type CameraSettings } from "./settings";
+import { screenFlags } from "../companion/screenHelp";
 
 let stream: MediaStream | null = null;
 let opening: Promise<MediaStream> | null = null;
@@ -27,6 +28,8 @@ export function onCameraState(f: (s: CameraState) => void): () => void {
 
 function changed() {
   const s = cameraState();
+  screenFlags.cameraOn = s.on; // a bare "what's this?" means the camera while it's on, else the screen
+
   listeners.forEach((f) => f(s));
   void emit(CAMERA_STATE_EVENT, s).catch(() => {});
 }

@@ -26,7 +26,7 @@ export function PlayPanel(props: { s: CompanionSettings; set: SetFn }) {
       <Row label="Toss game" sub={`Best toss ${s.tossBest ? `${s.tossBest.toLocaleString("en-US")} px` : "none yet"} · thrown ${thrown}× today`}>
         <button className="btn btn-sm" onClick={() => run("toss", "on")}>Play toss</button>
       </Row>
-      <Row label="Play with windows" sub="Peeks from behind them, climbs and sits on title bars, naps in a corner">
+      <Row label="Play with windows" sub="Peeks from behind them and naps in a corner (climbing is under Desktop and screen)">
         <Toggle on={s.winPlay} onChange={(v) => set("winPlay", v)} label="Play with windows" />
       </Row>
       <Row label="Push small windows" sub="A few pixels now and then; never the one you're typing in">
@@ -37,9 +37,9 @@ export function PlayPanel(props: { s: CompanionSettings; set: SetFn }) {
         value={s.screens}
         onChange={(v) => set("screens", v)}
         options={[
-          ["follow", "Wander and follow me", "Walks over to the screen you use"],
-          ["stay", "Stay on one screen"],
-          ["jump", "Jump to the mouse's screen"],
+          ["follow", "Follow me", "Goes to the screen with your mouse or the window you use"],
+          ["all", "All screens", "Wanders across every screen"],
+          ["stay", "This screen only"],
         ]}
       />
       {s.screens === "stay" && (

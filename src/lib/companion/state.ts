@@ -108,6 +108,8 @@ export const SPECS: Record<StateId, StateSpec> = {
   // Emotion reactions (emotions.ts) at the reaction priority; the 20 more everyday ones at the surprise-idle one.
   ...(Object.fromEntries(EMOTIONS.map((e) => [emoReact(e), { kind: "oneshot", prio: 50, dur: EMO_REACT_MS[e] }])) as Record<`emo_${string}`, StateSpec>),
   ...(Object.fromEntries(GEN_ANIMS.map((g) => [g, { kind: "oneshot", prio: 10, dur: GEN_INFO[g].ms }])) as Record<string, StateSpec>),
+  // Desk life: climbing a window (a loop the window code replays while he climbs; above idle tricks).
+  climb: { kind: "oneshot", prio: 45, dur: 1600 },
 } as Record<StateId, StateSpec>;
 
 /** The 33 camera animations: expression reactions (13), then camera games and body-tracking helpers (20). */
@@ -121,6 +123,8 @@ export const CAM_ANIMS: AnimId[] = [
 /** The 29 emotion reactions ("emo_sad"…, emotions.ts) and the 20 more everyday animations (moreAnims.ts). */
 export const EMO_ANIMS: AnimId[] = [...EMO_REACTS];
 export const GEN_ANIM_STATES: AnimId[] = [...GEN_ANIMS];
+/** Desk life: climbing a window's side. */
+export const DESK_ANIMS: AnimId[] = ["climb"];
 
 /** The extra animations (CRT Bot draws them all; see types.ts AnimId): 30 everyday ones, the 33 camera ones, the 29
  *  emotion reactions, then 20 more everyday ones. */
@@ -128,7 +132,7 @@ export const ANIM_STATES: AnimId[] = [
   "typing", "reading", "coffee", "glitch", "boot", "shutdown", "loadbar", "radar", "robodance", "jump",
   "juggle", "sneeze", "rocket", "laser", "thumbsup", "facepalm", "shrug", "salute", "clap", "sit",
   "tinker", "charging", "headphones", "binoculars", "hearteyes", "pong", "weather", "clockface", "victory", "raincloud",
-  ...CAM_ANIMS, ...EMO_ANIMS, ...GEN_ANIM_STATES,
+  ...CAM_ANIMS, ...EMO_ANIMS, ...GEN_ANIM_STATES, ...DESK_ANIMS,
 ];
 
 /** What a character that doesn't draw an extra animation shows instead (an existing state every character has). */
@@ -148,6 +152,7 @@ export const ANIM_FALLBACK: Record<AnimId, StateId> = {
   drawguess: "thinking", stretchlead: "waving", posturetip: "pointing", dancealong: "excited",
   ...(Object.fromEntries(EMOTIONS.map((e) => [emoReact(e), EMO_FALLBACK[e]])) as Record<`emo_${string}`, StateId>),
   ...(Object.fromEntries(GEN_ANIMS.map((g) => [g, GEN_INFO[g].fallback])) as Record<string, StateId>),
+  climb: "moving",
 } as Record<AnimId, StateId>;
 
 export const isAnim = (s: string): s is AnimId => s in ANIM_FALLBACK;

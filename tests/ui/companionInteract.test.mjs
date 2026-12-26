@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DROP_CHOICES, HoverTrack, PLAY_RING, POSE_MS, RADIAL, SHY_MS, dropPlan, fileName, photoName, radialLayout, radialPlan } from "../../src/lib/companion/interact.ts";
-import { FOLLOW_MS, JUMP_MS, crossing, landingSpot, nearestScreen, screenAt, screenMove } from "../../src/lib/companion/screens.ts";
+import { FOLLOW_MS, crossing, landingSpot, nearestScreen, screenAt, screenMove } from "../../src/lib/companion/screens.ts";
 import { COMMENT_GAP_MS, commentFor, newComments } from "../../src/lib/companion/comments.ts";
 import { SoundSense, clearPitch } from "../../src/lib/companion/micDetect.ts";
 import { TAG_REACH, climbPlan, napSpot, peekSpot, pushPick, smallWin, tagStep, tagTarget } from "../../src/lib/companion/deskPlay.ts";
@@ -67,9 +67,10 @@ test("screens: which screen, and where to go in each mode", () => {
   // follow: walks over after the mouse stays on another screen a while
   assert.equal(screenMove("follow", S3, 0, 1, FOLLOW_MS - 1, -1), null);
   assert.deepEqual(screenMove("follow", S3, 0, 1, FOLLOW_MS, -1), { to: 1, how: "walk" });
-  // jump: pops over quickly
-  assert.equal(screenMove("jump", S3, 0, 2, JUMP_MS - 1, -1), null);
-  assert.deepEqual(screenMove("jump", S3, 0, 2, JUMP_MS, -1), { to: 2, how: "jump" });
+  // a screen beside it with a lower floor: still walks over (and hops down the step)
+  assert.deepEqual(screenMove("follow", S3, 0, 2, FOLLOW_MS, -1), { to: 2, how: "walk" });
+  // all screens: never follows the mouse (it visits other screens on its own)
+  assert.equal(screenMove("all", S3, 0, 1, 99999, -1), null);
   // stay: keeps to the picked screen whatever the mouse does
   assert.equal(screenMove("stay", S3, 0, 1, 99999, -1), null, "stay where it is");
   assert.deepEqual(screenMove("stay", S3, 1, 1, 0, 0), { to: 0, how: "jump" });

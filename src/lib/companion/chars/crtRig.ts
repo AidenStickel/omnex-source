@@ -27,6 +27,7 @@ export const CRT_ANIM_DURATIONS: Record<AnimId, number> = {
   // Emotion reactions (crtEmo.ts) and the 20 more everyday ones (crtAnimsF/G.ts).
   ...Object.fromEntries(EMOTIONS.map((e) => [`emo_${e}`, EMO_REACT_MS[e]])),
   ...Object.fromEntries(GEN_ANIMS.map((g) => [g, GEN_INFO[g].ms])),
+  climb: 1600, // desk life (crtAnimsH.ts)
 } as Record<AnimId, number>;
 
 

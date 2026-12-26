@@ -32,6 +32,7 @@
 // |                    | flashready, guessing, drawguess                                            |
 // | body tracking      | stretchlead, posturetip, dancealong                                        |
 // | emotions           | emo_sad … emo_hyper (the mood system plays them, companion/moodRt.ts)       |
+// | desk life          | climb (perch.ts, while he climbs a window's side)                          |
 // | daily life         | water, squats, mail, calendar, save, search, download, bug, lightbulb,      |
 // |                    | pizza, sweep, notes, alarm, wifi, trash, meditate, stargaze, paint, gift,   |
 // |                    | bubblegum (some also in rare idle, cheer, error, progress, scan, time)      |
@@ -51,6 +52,7 @@ import { CAM_GRIDS } from "./crtCamArt.ts";
 import { alarm, bubblegum, gift, meditate, notes, paint, stargaze, sweep, trash, wifi } from "./crtAnimsG.ts";
 import { bug, calendar, download, lightbulb, mail, pizza, save, search, squats, water } from "./crtAnimsF.ts";
 import { EMO_ANIM_FNS } from "./crtEmo.ts";
+import { climb } from "./crtAnimsH.ts";
 import { EMO_GRIDS } from "./emoProps.ts";
 import { GEN_GRIDS } from "./genArt.ts";
 import { EMO_REACTS } from "../emotions.ts";
@@ -83,6 +85,8 @@ export const CRT_POOLS: Partial<Record<AnimPool, readonly AnimId[]>> = {
   coach: ["stretchlead", "posturetip", "dancealong", "squats"],
   emotion: EMO_REACTS,
   daily: ["water", "squats", "mail", "calendar", "save", "search", "download", "bug", "lightbulb", "pizza", "sweep", "notes", "alarm", "wifi", "trash", "meditate", "stargaze", "paint", "gift", "bubblegum"],
+  // Desk life: only perch.ts plays it (no brain signal maps to this pool).
+  desk: ["climb"],
 };
 
 export const CRT_ANIM_GRIDS = { ...P.GRIDS, ...CAM_GRIDS, ...EMO_GRIDS, ...GEN_GRIDS };
@@ -97,6 +101,7 @@ const ANIMS: Record<AnimId, Anim> = {
   ...EMO_ANIM_FNS,
   water, squats, mail, calendar, save, search, download, bug, lightbulb, pizza,
   sweep, notes, alarm, wifi, trash, meditate, stargaze, paint, gift, bubblegum,
+  climb,
 };
 
 /** Music moves whose screen shows a face: singing along to lyrics, the mouth follows the words. */

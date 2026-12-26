@@ -12,6 +12,8 @@ import { PART1D_OPS } from "./plan1d";
 const PART1C = new Set(["status", "jobs", "switchacct", "statusask", "limitpick"]);
 /** Part 1d: making up, the toss game, cursor games, photo, toys, the menu, screens, comments (ops1d.ts). */
 const PART1D = new Set(PART1D_OPS);
+/** Desktop life and screen awareness: help on ask, screens, climbing, screen awareness (desktopOps.ts). */
+const DESKTOP = new Set(["screenhelp", "screens", "climbon", "aware"]);
 const PART1 = new Set(["come", "corner", "perch", "follow", "stay", "wander", "hide", "show", "sleep", "wake", "bigger", "smaller", "switch", "dance", "wave", "spin", "stop"]);
 
 /** Runs a companion voice command: saves the settings, opens the window if needed, tells it what to do. */
@@ -20,6 +22,7 @@ export async function companionVoice(op: string, arg = "", ctx?: RunCtx): Promis
   if (op === "lyrics") return (await import("./opsLyrics")).runLyrics(arg);
   if (op === "skill") return (await import("../localSkillsVoice")).runVoiceSkill(arg);
   if (op === "mood" || op === "moodoff") return runMood(op, arg);
+  if (DESKTOP.has(op)) return (await import("./desktopOps")).runDesktop(op, arg);
   if (PART1D.has(op)) return (await import("./ops1d")).run1d(op, arg);
   if (!PART1.has(op)) return (await import("./ops1b")).run1b(op, arg, ctx);
   const s = await loadCompanion();

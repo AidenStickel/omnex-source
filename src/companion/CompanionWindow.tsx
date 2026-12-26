@@ -9,6 +9,7 @@ import type { ExtrasView } from "./extras";
 import { StatusCard } from "./StatusCard";
 import { PlayLayer } from "./PlayLayer";
 import { CameraDot } from "./CameraDot";
+import { ScreenEye } from "./ScreenEye";
 import { LyricsBox, lyricsH, lyricsShown } from "./LyricsBox";
 import { GameCard } from "./GameCard";
 import { tune } from "../lib/companion/tune";
@@ -161,6 +162,7 @@ export function CompanionWindow() {
       )}
       {xv.flash && <div className="cw-flash" aria-hidden />}
       <CameraDot />
+      <ScreenEye />
       <canvas
         ref={canvas}
         className={"cw-canvas" + (view.poof ? " cw-poof" : "")}

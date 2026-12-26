@@ -26,6 +26,9 @@ import "../../../companionP2.css";
 /** Tune everything: its card face and full panel load only when the page shows (the registry is big). */
 const TuneShort = lazy(() => import("../tune/TunePanel").then((m) => ({ default: m.TuneShort })));
 const TunePanel = lazy(() => import("../tune/TunePanel").then((m) => ({ default: m.TunePanel })));
+/** Desktop and screen (climbing windows, screens, screen awareness): loads with the page, not at start-up. */
+const DesktopShort = lazy(() => import("./P2Desktop").then((m) => ({ default: m.DesktopShort })));
+const DesktopFull = lazy(() => import("./P2Desktop").then((m) => ({ default: m.DesktopFull })));
 
 type Card = { key: string; title: string; icon: string; short: ReactNode; full: ReactNode };
 const PERSONALITY: [CompanionSettings["personality"], string][] = [["buddy", "Friendly buddy"], ["calm", "Calm assistant"], ["playful", "Playful"], ["custom", "Custom"]];
@@ -102,6 +105,7 @@ export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, 
   return [
     { key: "character", title: "Character", icon: "◉", short: <><div className="p2-char">{picks}<small className="muted">{ch.name} walks, waves, dances and has 112 extra moves and 29 moods.</small></div><Personality s={s} set={set} /></>, full: <><div className="cp-picks">{picks}<p className="muted small cp-onechar">CRT Bot walks, waves, dances, and has 112 extra moves (33 of them for the camera) and 29 moods, each with its own face, colours, idle, walk, talk and reaction. More characters may come later.</p></div><h4>Personality</h4><Personality s={s} set={set} /></> },
     { key: "where", title: "Where and when", icon: "⌖", short: <><Row label="Where it lives"><Sel label="Where it lives" value={s.roam} onChange={(v) => set("roam", v)} options={[["wander", "Wander the screen"], ["edges", "Window edges"], ["follow", "Follow the mouse"], ["stay", "Stay put"]]} /></Row><Row label="Shows"><Sel label="When it shows" value={s.show} onChange={(v) => set("show", v)} options={[["hideGames", "Always, hide in games"], ["voiceOn", "While voice is on"], ["afterWake", "After the wake word"], ["always", "Always"]]} /></Row></>, full: <><h4>Where it lives</h4><WhereLives s={s} set={set} /><h4>When it shows</h4><WhenShows s={s} set={set} /></> },
+    { key: "desktop", title: "Desktop and screen", icon: "🖥", short: <Suspense fallback={null}><DesktopShort s={s} set={set} /></Suspense>, full: <Suspense fallback={null}><DesktopFull s={s} set={set} /></Suspense> },
     { key: "calling", title: "Calling it", icon: "🎤", short: <><Check on={s.callWake} label="Wake word" onChange={(v) => set("callWake", v)} /><Check on={s.callPtt} label="Push-to-talk key" onChange={(v) => set("callPtt", v)} /><Check on={s.callClick} label="Click on it" onChange={(v) => set("callClick", v)} /><Row label="Always listen"><Toggle on={s.alwaysListen} onChange={(v) => set("alwaysListen", v)} label="Always listen for my wake word" /></Row><CalibrateButton tool="voice" small /></>, full: <><HowToCall s={s} set={set} /><CalibrateButton tool="voice" small /><h4>Commands</h4><Commands s={s} set={set} /></> },
     { key: "bubble", title: "Speech bubble", icon: "💬", short: <Bubble s={s} set={set} />, full: <Bubble s={s} set={set} all /> },
     { key: "voice", title: "Voice and brain", icon: "🔊", short: <VoiceBrain s={s} set={set} />, full: <VoiceBrain s={s} set={set} all /> },
