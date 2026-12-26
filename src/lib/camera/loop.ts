@@ -10,6 +10,9 @@
 // gets the readings, the hard cases and the health numbers. Part 4b (track/seeing.ts): the hand model on the graphics
 // card in hand games, a zoomed re-check of each hand, the scene check (light, distance, angle) with tips, agreement
 // auto-labels and "Was that a 3?" questions.
+// Hands-free mouse and more than one person (spec 2026-12-26-camera-companion-next.md, rows 2 and 5): outside games
+// the hands that count are the main user's (people/peopleRun.ts, by the setting), and every frame goes to the mouse
+// controller (mouse/control.ts: the hold gesture, and the cursor while mouse mode is on).
 import { emit } from "@tauri-apps/api/event";
 import { api } from "../api";
 import { CAMERA_SEE_EVENT } from "./events";
@@ -77,6 +80,8 @@ export interface Live {
   handModel: "" | "hands" | "gestures";
   /** Part 4b: light, distance and angle with tips (checked every few seconds while hands are tracked). */
   scene: SceneOut | null;
+  /** The main face's nose tip (face mesh), for the head mouse. */
+  nose: P3 | null;
 }
 
 /** What a camera game needs from the loop. */
@@ -99,7 +104,7 @@ let worker: Worker | null = null;
 let interval: number | null = null;
 let busy = false;
 let rate = 0;
-const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, countConf: 0, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0, sign: null, signConf: 0, signSince: -1, trail: [], fps: 0, handModel: "", scene: null };
+const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, countConf: 0, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0, sign: null, signConf: 0, signSince: -1, trail: [], fps: 0, handModel: "", scene: null, nose: null };
 const tracker = new HandTracker();
 /** How long a check takes (ms, smoothed): auto speed follows it. */
 let tickMs = 0;
@@ -128,6 +133,19 @@ let unsureHand = -1;
 /** After an error (a model that couldn't download, offline) the loop waits before trying again. */
 let pauseUntil = 0;
 
+/** The biggest face's nose tip (face mesh point 1), or null. */
+function noseOf(marks: P3[][] | undefined): P3 | null {
+  let best: P3[] | null = null;
+  let size = 0;
+  for (const m of marks ?? []) {
+    if (m.length < 2) continue;
+    const xs = m.map((p) => p.x);
+    const w = Math.max(...xs) - Math.min(...xs);
+    if (w > size) (size = w), (best = m);
+  }
+  return best ? best[1] : null;
+}
+
 export const liveView = () => live;
 export const liveVideo = () => video;
 export function onLive(f: (l: Live) => void): () => void {
@@ -141,6 +159,10 @@ const actions = () => import("./actions");
 const reactions = () => import("./reactions");
 const moves = () => import("./moves");
 const cloud = () => import("./cloudCheck");
+type MouseMod = typeof import("./mouse/control");
+type PeopleMod = typeof import("./people/peopleRun");
+let mouseMod: MouseMod | null = null;
+let peopleMod: PeopleMod | null = null;
 const voiceBusy = async () => {
   const [{ isSpeaking }, { voiceController }] = await Promise.all([import("../voice/v3/speechMeter"), import("../../components/VoiceControl")]);
   const p = voiceController().ui.phase;
@@ -163,7 +185,12 @@ function features(st: CameraSettings, px: CameraPlus) {
   const heldOn = st.noticeHeld && (allowed(st, "showAsk", true) || (presenceOn && allowed(st, "showAsk", false)));
   const poseUses = (px.posture || px.stretch || px.awayBack || px.danceAlong) && allowed(st, "presence", true);
   const pose = px.poseRun !== "off" && (!!game?.pose || poseUses || (px.poseRun === "always" && (presenceOn || gesturesOn)));
-  return { presence: presenceOn, gestures: gesturesOn, expressions, held: heldOn, mesh: expressions || !!game?.mesh, hands: gesturesOn || heldOn || !!game?.hands, pose, game: !!game, gameHands: !!game?.hands, call, page };
+  // Mouse mode and its corner calibration ask for hands and / or the face mesh; the people setting needs faces.
+  const mz = [wants.get("mouse"), wants.get("mouseCal")].filter((n): n is Needs => !!n);
+  const mouse = mz.length > 0;
+  // Face recognition's setup and its "Test now" look for faces too.
+  const faces = wants.has("faceSetup") || (!game && !!peopleMod?.facesNeeded() && (gesturesOn || mouse));
+  return { presence: presenceOn, gestures: gesturesOn, expressions, held: heldOn, mesh: expressions || !!game?.mesh || mz.some((n) => n.mesh), hands: gesturesOn || heldOn || !!game?.hands || mz.some((n) => n.hands), pose, game: !!game, gameHands: !!game?.hands, call, page, mouse, faces };
 }
 
 function setRate(r: number) {
@@ -185,6 +212,8 @@ function rateFor(st: CameraSettings, px: CameraPlus, f: ReturnType<typeof featur
   // Hand games and drawing: the tracking speed setting; other games keep their camera speed setting.
   if (f.game && f.gameHands) return handRate(trackSettings(), tickMs, vb);
   if (f.game) return px.gameSpeed === "full" ? 15 : px.gameSpeed === "balanced" ? 8 : 4;
+  // Mouse mode steers a cursor: the tracking speed (auto up to 30 checks a second).
+  if (f.mouse) return handRate(trackSettings(), tickMs, vb);
   const r = visionRate(st, { gestures: f.gestures, voiceBusy: vb, pageOpen: f.page || f.call });
   return f.expressions && r < 5 && !(st.gpu === "voice" && vb) ? 5 : r;
 }
@@ -212,13 +241,22 @@ async function tick() {
     // Where a double-check may go: during a call the call's own setting counts.
     const featOf = (feat: Feature): Feature => (f.call ? "calls" : feat);
     const where = (feat: Feature) => st.where[featOf(feat)];
-    if (f.presence) {
+    if (f.faces && !f.presence) {
+      // Only for the people setting (who the main user is, a guest): no greeting, no looking.
+      const fd = await vision.faceDetector(d);
+      live.faces = vision.facesFrom(fd.detectForVideo(video, performance.now()), video.videoWidth, video.videoHeight);
+    } else if (f.presence) {
       const fd = await vision.faceDetector(d);
       live.faces = vision.facesFrom(fd.detectForVideo(video, performance.now()), video.videoWidth, video.videoHeight);
       const ev = presence.update(live.faces, t);
       live.present = presence.present;
       const m = mainFace(live.faces);
-      if (presence.greetNow && st.greet && !f.game) void actions().then((a) => a.greet());
+      if (presence.greetNow && st.greet && !f.game) {
+        // Face recognition greets only people you set up (by name when that's on).
+        const v = video;
+        const fs = live.faces;
+        void (peopleMod ? peopleMod.greetWho(v, fs) : Promise.resolve({ ok: true, name: "" })).then((w) => w.ok && void actions().then((a) => a.greet(w.name)));
+      }
       if (ev.includes("leave")) void actions().then((a) => a.left());
       // An unsure face for 2 s: a cloud model may double-check (only "Cloud allowed", at most every 30 s).
       const unsure = !presence.present && live.faces.some((x) => x.score >= 0.35 && x.score < 0.6);
@@ -262,6 +300,8 @@ async function tick() {
       setAspect(aspect);
       if (f.game && f.gameHands) raw = await seeing.recheck(raw, video, aspect, dh, live.signConf || 1);
       live.hands = tracker.update(raw, t);
+      // More than one person: outside games only the main user's hands count (by the people setting).
+      if (!f.game && peopleMod) live.hands = peopleMod.peopleStep(live.hands, live.faces, video, t) as Hand[];
       live.hand = live.hands[0] ?? null;
       live.pose = live.hand ? handPose(live.hand) : null;
       const hs = steps.hands(live.hands, t);
@@ -341,12 +381,14 @@ async function tick() {
       live.blinks = o.blinks;
       live.winks = o.winks;
       live.away = o.away;
+      live.nose = noseOf((r as { faceLandmarks?: P3[][] }).faceLandmarks);
       // Advanced calibration: natural moments ("Were you smiling just now?"), within the question cap.
       if (!f.game && o.top) void import("./track/seeing").then((m) => m.faceMoment(o.top, o.scores, (e) => faceNeed(e as Expr, px.faceSens), t, vb));
     } else {
       live.scores = null;
       live.head = null;
       live.top = null;
+      live.nose = null;
     }
     if (f.pose) {
       const pl = await vision.poseLandmarker(d);
@@ -354,6 +396,9 @@ async function tick() {
       live.body = (r.landmarks?.[0] as PoseP[] | undefined) ?? null;
       steps.pose(live.body, t, f.game);
     } else live.body = null;
+    // The hands-free mouse: the hold gesture that turns it on or off, and the cursor while it's on.
+    if (mouseMod && (f.hands || f.mesh))
+      mouseMod.mouseTick({ hand: live.hand, pose: live.pose, nose: live.nose, eyes: live.scores?.eyes ?? null, mouth: live.scores?.mouthOpen ?? null, game: f.game, blocked: !!peopleMod?.blocked(t), gesturesOn: f.gestures, now: t });
     live.error = "";
     const took = performance.now() - t0;
     tickMs = tickMs ? tickMs * 0.9 + took * 0.1 : took;
@@ -416,6 +461,10 @@ export async function applyLoop(): Promise<void> {
   s = decodeCamera(raw);
   plus = decodePlus(raw);
   gcfg = decodeGestures(raw, SIGN_IDS);
+  // The mouse controller and the people rules (small; loaded once and kept).
+  [mouseMod, peopleMod] = await Promise.all([mouseMod ?? import("./mouse/control"), peopleMod ?? import("./people/peopleRun")]);
+  mouseMod.applyMouse(raw);
+  peopleMod.applyPeople(raw);
   setTrackSettings(decodeTrack(raw));
   tracker.setParams(trackParams());
   steps.setHolds(trackSettings().voteMs, tune("track.count.holdMs"));
@@ -425,7 +474,7 @@ export async function applyLoop(): Promise<void> {
   gestures = new GestureTracker(s.sensitivity);
   gestures.poseFn = learnedPose;
   steps.setSensitivity(plus.faceSens);
-  if ((f.presence || f.gestures || f.mesh || f.hands || f.pose) && wants.size && !forcedOff()) {
+  if ((f.presence || f.gestures || f.mesh || f.hands || f.pose || f.faces) && wants.size && !forcedOff()) {
     try {
       await startConsumers();
       await ensureVideo();

@@ -1,4 +1,4 @@
-// Camera: "a person is there" (no face recognition, only a face box and six points from a small local face
+// Camera: "a person is there" (no face recognition here, only a face box and six points from a small local face
 // detector), where to look, head tilt and a smile. Pure: tests/ui/cameraVision.test.mjs feeds synthetic faces.
 // Coordinates are 0..1 of the camera picture (x to the right of the picture, y down).
 import { tune } from "../companion/tune.ts";

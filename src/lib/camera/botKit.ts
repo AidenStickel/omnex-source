@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { bubble, tell, voiceCtl } from "../companion/cmdKit";
 import { live as companion } from "../companion/live";
 import { emitReact } from "./camEvents";
+import { guestTalk } from "../companion/talk";
 
 /** An animation by name with the fallback that plays until it exists (see lib/companion/playOr.ts). */
 export function botAnim(anim: string, fallback: string) {
@@ -15,9 +16,19 @@ export function botAnim(anim: string, fallback: string) {
 let lastSpoke = 0;
 export const sinceSpoke = () => Date.now() - lastSpoke;
 
-/** A line: "voice" = spoken + bubble, "bubble" = bubble only, "none" = nothing. */
+/** Guest mode, polite: the first sentence only. */
+export const shortLine = (text: string) => (text.match(/^.*?[.!?](?=\s|$)/)?.[0] ?? text).trim();
+
+/** A line: "voice" = spoken + bubble, "bubble" = bubble only, "none" = nothing. With a guest here (camera guest
+ *  mode) a polite line is short and in the bubble only, and a quiet one isn't said at all. */
 export async function botLine(text: string, mode: "voice" | "bubble" | "none") {
   if (!text || mode === "none") return;
+  const g = guestTalk();
+  if (g === "quiet") return;
+  if (g === "polite") {
+    text = shortLine(text);
+    mode = "bubble";
+  }
   if (companion.on) bubble(text);
   if (mode === "voice") {
     lastSpoke = Date.now();

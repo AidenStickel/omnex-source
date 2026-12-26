@@ -1,12 +1,15 @@
 // Camera page → Settings (Part 6: one category at a time on its own row of sub-tabs; the last one is remembered on
-// this PC). The categories live in SettingsParts.tsx; Tracking is TrackingPanel (with setups and the self-improver).
+// this PC). The categories live in SettingsParts.tsx; Tracking is TrackingPanel (with setups and the self-improver);
+// Hands-free mouse is MouseSettings; Privacy & cloud starts with People (more than one person, face recognition).
 import { useState } from "react";
 import { TrackingPanel } from "./TrackingPanel";
+import { MouseSettings } from "./MouseSettings";
 import { ComingLater, GeneralSettings, PrivacySettings, ReactionSettings, StorageSettings, type SettingsProps } from "./SettingsParts";
 
 export const SETTINGS_TABS = [
   ["general", "General"],
   ["tracking", "Tracking"],
+  ["mouse", "Hands-free mouse"],
   ["privacy", "Privacy & cloud"],
   ["storage", "Storage & models"],
   ["reactions", "Companion reactions"],
@@ -46,6 +49,7 @@ export function SettingsPanel(props: SettingsProps & { tab?: SettingsTab }) {
       </nav>
       {tab === "general" && <GeneralSettings {...props} />}
       {tab === "tracking" && <TrackingPanel />}
+      {tab === "mouse" && <MouseSettings />}
       {tab === "privacy" && <PrivacySettings {...props} />}
       {tab === "storage" && <StorageSettings {...props} />}
       {tab === "reactions" && <ReactionSettings {...props} />}

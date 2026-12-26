@@ -6,11 +6,13 @@
 //!
 //! - files.rs: names, kinds and the folder listing (plain rules, tested).
 //! - models.rs: the vision models (face detector, hand landmarker, face landmarker for expressions, pose).
+//! - mouse.rs: the hands-free mouse (moves and clicks the real cursor on Windows, only while armed).
 //! - cloud.rs: a cloud vision model looks at a camera picture only when that feature's setting allows it.
 
 pub mod cloud;
 pub mod files;
 pub mod models;
+pub mod mouse;
 
 use std::path::{Path, PathBuf};
 

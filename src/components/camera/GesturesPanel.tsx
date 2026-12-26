@@ -11,6 +11,7 @@ import { WHEN_LABEL, type CameraSettings, type When } from "../../lib/camera/set
 import { Panel, Row, Seg } from "./CamParts";
 import { GestureRow } from "./GestureRow";
 import { useGestures } from "./useGestures";
+import { MousePanel } from "./MousePanel";
 
 interface Seen {
   id: string;
@@ -129,6 +130,7 @@ export function GesturesPanel(props: { s: CameraSettings; set: (k: string, v: st
         )}
         <p className="cam-muted">Games ignore these settings: in a game your hands do what the game says.</p>
       </Panel>
+      <MousePanel />
       <Panel title="Find and test">
         <div className="cam-row">
           <input className="input grow" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search: “pause”, “swipe”, “thumbs”…" aria-label="Search gestures" />

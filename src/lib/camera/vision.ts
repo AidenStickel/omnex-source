@@ -3,7 +3,7 @@
 // nothing leaves the PC. "Voice first" runs them on the processor so the graphics card stays free for voice;
 // "camera first" uses the graphics card (WebGL) and falls back to the processor if that fails.
 import { invoke } from "@tauri-apps/api/core";
-import { FaceDetector, FaceLandmarker, GestureRecognizer, HandLandmarker, PoseLandmarker, type WasmFileset } from "@mediapipe/tasks-vision";
+import { FaceDetector, FaceLandmarker, GestureRecognizer, HandLandmarker, ImageEmbedder, PoseLandmarker, type WasmFileset } from "@mediapipe/tasks-vision";
 import loaderUrl from "@mediapipe/tasks-vision/wasm/vision_wasm_internal.js?url";
 import binaryUrl from "@mediapipe/tasks-vision/wasm/vision_wasm_internal.wasm?url";
 import type { Face } from "./presence";
@@ -13,7 +13,7 @@ import { tune } from "../companion/tune";
 
 const FILESET: WasmFileset = { wasmLoaderPath: loaderUrl, wasmBinaryPath: binaryUrl };
 type Delegate = "CPU" | "GPU";
-type ModelId = "face" | "hands" | "faceMesh" | "pose" | "gestures";
+type ModelId = "face" | "hands" | "faceMesh" | "pose" | "gestures" | "embedder";
 
 const bytes = new Map<ModelId, Promise<Uint8Array>>();
 /** A model's bytes (Omnex downloads and checks it the first time; the Downloads bar shows it). */
@@ -126,6 +126,14 @@ export const poseLandmarker = (d: Delegate) =>
   cached(`pose:${d}`, async () => {
     const buf = await modelBytes("pose");
     return withFallback((delegate) => PoseLandmarker.createFromOptions(FILESET, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: "VIDEO", numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 }), d);
+  });
+
+/** Opt-in face recognition (people/faceId.ts): MediaPipe's image embedder on a crop of the face (a ~10.9 MB
+ *  download, only when face recognition is set up). Picture mode: it runs about once a second, not every frame. */
+export const imageEmbedder = (d: Delegate) =>
+  cached(`embed:${d}`, async () => {
+    const buf = await modelBytes("embedder");
+    return withFallback((delegate) => ImageEmbedder.createFromOptions(FILESET, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: "IMAGE", l2Normalize: true }), d);
   });
 
 /** Every model, loaded (used by the Camera page's "Get the vision models" button). */

@@ -216,7 +216,7 @@ fn key_down(_vk: u32) -> bool {
 
 /// The overlay names it may show.
 pub fn overlay_label(name: &str) -> Option<String> {
-    matches!(name, "dot" | "blocks").then(|| format!("omnex-companion-{name}"))
+    matches!(name, "dot" | "blocks" | "mouse").then(|| format!("omnex-companion-{name}"))
 }
 
 /// Percent-encodes text for the overlay page's query string.
@@ -230,8 +230,9 @@ fn hide(app: &AppHandle, name: &str) {
     }
 }
 
-/// The overlay window (made on first use): transparent, click-through, always on top, off the taskbar.
-fn overlay(app: &AppHandle, name: &str, w: f64, h: f64, state: Option<&str>) -> AppResult<WebviewWindow> {
+/// The overlay window (made on first use): transparent, click-through, always on top, off the taskbar. The camera's
+/// hands-free mouse uses "mouse" for its cursor ring (camera/mouse.rs).
+pub(crate) fn overlay(app: &AppHandle, name: &str, w: f64, h: f64, state: Option<&str>) -> AppResult<WebviewWindow> {
     let label = overlay_label(name).ok_or_else(|| err("Unknown overlay."))?;
     if let Some(win) = app.get_webview_window(&label) {
         if let Some(s) = state {
@@ -374,6 +375,7 @@ mod tests {
     fn overlays_are_only_the_known_ones() {
         assert_eq!(overlay_label("dot").as_deref(), Some("omnex-companion-dot"));
         assert_eq!(overlay_label("blocks").as_deref(), Some("omnex-companion-blocks"));
+        assert_eq!(overlay_label("mouse").as_deref(), Some("omnex-companion-mouse"));
         assert_eq!(overlay_label("../x"), None);
     }
 
