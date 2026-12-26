@@ -241,9 +241,8 @@ const HANDLERS: Record<string, Handler> = {
     await ctx.speak(t);
     return { say: "", quiet: true };
   },
-  async companion(a) {
-    const r = await (await import("../companion/voiceOps")).companionVoice(String(a.op) as never, String(a.arg ?? ""));
-    return { say: r.say, quiet: !r.say };
+  async companion(a, ctx) {
+    return (await import("../companion/voiceOps")).companionVoice(String(a.op), String(a.arg ?? ""), ctx);
   },
   async copy_last_answer() {
     const t = await lastAnswer();
@@ -605,11 +604,15 @@ export function hasHandler(action: string): boolean {
 }
 
 /** Runs one checked step. Errors come back as a reply, so one failed step never breaks voice control. */
+/** Companion: told about every step that ran (it reacts: screenshot flash, timer sign…). */
+export const ranHooks: ((st: Step, r: RunResult) => void)[] = [];
 export async function runStep(st: Step, ctx: RunCtx): Promise<RunResult> {
   const h = EXTRA[st.action] ?? HANDLERS[st.action];
   if (!h) return { say: `Omnex doesn't know how to ${st.action}.` };
   try {
-    return await h(st.args, ctx, st);
+    const r = await h(st.args, ctx, st);
+    ranHooks.forEach((f) => f(st, r));
+    return r;
   } catch (e) {
     return { say: `That didn't work: ${errorText(e)}` };
   }

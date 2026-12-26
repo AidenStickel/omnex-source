@@ -64,8 +64,10 @@ export function closeness(said: string, phrase: string): number {
 }
 
 let bank: string[] | null = null;
+let bankOf = 0;
 /** Fixed command phrases (no free text) Omnex can offer as "Did you mean …?". */
 export function commandPhrases(extra: string[] = []): string[] {
+  if (bankOf !== CATALOG.length) (bank = null), (bankOf = CATALOG.length);
   bank ??= [...new Set([...ACTIONS.flatMap((a) => a.examples), ...CATALOG.map((c) => c.example)])].filter((p) => p.split(" ").length <= 6);
   return [...new Set([...bank, ...extra])];
 }

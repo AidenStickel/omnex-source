@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { CompanionRuntime, type View } from "./runtime";
+import type { ExtrasView } from "./extras";
 import "./companionWindow.css";
 
 /** Each character's neon color for its speech bubble. */
@@ -13,6 +14,8 @@ export function CompanionWindow() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const bubble = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLFormElement>(null);
+  const ballEl = useRef<HTMLDivElement>(null);
+  const [xv, setXv] = useState<ExtrasView>({ sign: null, ball: null, flash: false, mode: "" });
   const [view, setView] = useState<View>({ bubble: null, typing: false, why: "", poof: false });
   const [text, setText] = useState("");
   const [dims, setDims] = useState({ stage: 192, w: 300, h: 362 });
@@ -24,9 +27,10 @@ export function CompanionWindow() {
     r.canvas = canvas.current;
     r.onView = (v) => {
       setView(v);
+      setXv(r.extras.view);
       setDims(r.dims());
     };
-    r.solidRects = () => [bubble.current, box.current].filter((e): e is HTMLDivElement | HTMLFormElement => !!e).map((e) => e.getBoundingClientRect());
+    r.solidRects = () => [bubble.current, box.current, ballEl.current].filter((e): e is HTMLDivElement | HTMLFormElement => !!e).map((e) => e.getBoundingClientRect());
     void r.start().then(() => setDims(r.dims()));
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") r.openTyping(false);
@@ -54,7 +58,7 @@ export function CompanionWindow() {
   const neon = NEON[ch?.id ?? ""] ?? "#b9a7ff";
   const spriteTop = dims.stage * (1 - 30 / 48);
   return (
-    <div className="cw-root" style={{ width: dims.w, height: dims.h, ["--neon" as string]: neon }}>
+    <div className={`cw-root cw-mode-${xv.mode || "none"}`} style={{ width: dims.w, height: dims.h, ["--neon" as string]: neon }}>
       {view.typing && (
         <form ref={box} className="cw-type" onSubmit={send}>
           <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask me anything…" aria-label="Type to the companion" onBlur={() => !text && rt.current?.openTyping(false)} />
@@ -80,6 +84,24 @@ export function CompanionWindow() {
         </div>
       )}
       {view.why && <div className="cw-why">{view.why}</div>}
+      {xv.sign && (
+        <div className="cw-sign" style={{ bottom: dims.stage * 0.72 }} role="timer" aria-label={`${xv.sign.label} ${xv.sign.text}`}>
+          <small>{xv.sign.label}</small>
+          <b>{xv.sign.text}</b>
+        </div>
+      )}
+      {xv.ball && (
+        <div
+          ref={ballEl}
+          className="cw-ball"
+          style={{ left: xv.ball.x - 9, top: xv.ball.y - 9 }}
+          onPointerDown={(e) => rt.current?.extras.ballDown(e.nativeEvent)}
+          onPointerMove={(e) => rt.current?.extras.ballMove(e.nativeEvent)}
+          onPointerUp={() => rt.current?.extras.ballUp()}
+          aria-label="Ball"
+        />
+      )}
+      {xv.flash && <div className="cw-flash" aria-hidden />}
       <canvas
         ref={canvas}
         className={"cw-canvas" + (view.poof ? " cw-poof" : "")}

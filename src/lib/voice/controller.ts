@@ -141,6 +141,8 @@ export class VoiceController {
   /** Time limits (tests shorten them). */
   limits = { slow: SLOW_MS, giveUp: GIVE_UP_MS, hear: HEAR_LIMIT_MS, watchdog: WATCHDOG_MS, followUp: FOLLOW_UP_MS };
   readonly store = new BrainStore();
+  /** Companion: follow-up listening ms after each answer, instead of the Voice page's window (null = that). */
+  followOverride: number | null = null;
 
   private listeners = new Set<(u: VoiceUi) => void>();
   private mic: Mic | null = null;
@@ -311,11 +313,12 @@ export class VoiceController {
       this.set({ wakePaused: this.engines.wake });
       followUp = false;
     }
-    if (followUp && this.prefs.followUp && this.engines.hearing && (await this.openMic())) {
+    const fu = this.followOverride ?? (this.prefs.followUp ? this.limits.followUp : 0);
+    if (followUp && fu > 0 && this.engines.hearing && (await this.openMic())) {
       this.vad?.retime(COMMAND_TIMING);
       const token = this.token;
       this.set({ phase: "command", status });
-      this.timer("command", this.limits.followUp, () => {
+      this.timer("command", fu, () => {
         if (this.ui.phase === "command" && !this.seg && token === this.token) void this.idle();
       });
       return;

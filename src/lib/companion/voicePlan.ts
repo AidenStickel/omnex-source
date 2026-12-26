@@ -69,8 +69,10 @@ export function planVoiceOp(op: CompanionOp, arg: string, s: CompanionSettings):
 }
 
 /** What the owner said that the companion acts on even when another command took it ("go to sleep", "stop that"). */
-export function heardOp(text: string): "sleep" | "stop" | "wake" | null {
+export function heardOp(text: string): "sleep" | "stop" | "wake" | "halt" | null {
   const t = text.toLowerCase().replace(/[^a-z' ]/g, "").trim();
+  // "Stop" / "never mind": it stops what it is doing at once (a dance, the ball), without taking it as a dislike.
+  if (/^(stop|never ?mind|cancel|forget it|stop now)$/.test(t)) return "halt";
   if (/^(go to sleep|go to bed|sleep now|take a nap|nap time)$/.test(t)) return "sleep";
   if (/^(stop that|stop it|cut it out|knock it off|stop doing that)$/.test(t)) return "stop";
   if (/^(wake up|rise and shine)$/.test(t)) return "wake";

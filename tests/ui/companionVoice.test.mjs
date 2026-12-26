@@ -5,6 +5,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { matchCommand } from "../../src/lib/voice/commands.ts";
+import { installCompanion } from "../../src/lib/voice/companionCommands.ts";
+
+// The companion's phrases load right after start-up in the app (VoiceControl.tsx); here, at once.
+installCompanion();
 import { COMPANION_DEFAULTS } from "../../src/lib/companion/settings.ts";
 import { planVoiceOp, whoFrom, SIZE_STEPS, heardOp } from "../../src/lib/companion/voicePlan.ts";
 

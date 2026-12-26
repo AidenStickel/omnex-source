@@ -1,3 +1,42 @@
+## 2026-12-26 — Companion Part 1b built: voice commands and the What's New tour (branch companion-part1b, not merged; Claude builder agent)
+
+Spec: the "Part 1b" section and the "What's new tour" bullet of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1b.md. The branch was cut from overhaul 797ff35, and overhaul 2366a6d (the stutter fix) is merged in.
+
+- **Start-up budget:** the whole companion phrase table (Part 1 and 1b) loads right after start-up. `VoiceControl.tsx` calls `installCompanion`, which uses `catalog.addCatalog`. Handlers, games, the tour and routines load on first use. Start-up JS is 1,499/1,500 KB. The changelog entry is in start-up. The companion's tour steps are in `src/lib/companion/tourSteps.ts`, which loads only with the tour.
+- **Start-up hooks (one line each):** `addActions(..., first)`; `ranHooks` in `runStep`, so the companion reacts to other commands; `followOverride` in the controller's `idle()`; the companion handler now gets `ctx`; App.tsx hands What's New to the companion while it is on.
+- **Commands** (`companionCommands1b.ts`, about 60 entries plus rules that run first): every phrase works with or without a name, including its own name. Synonyms feed the meaning ladder. Phrases that already meant something ("copy that", "good morning", "good job", "pause my downloads", "what's new") count only while the companion is on.
+  - Fun: 30 jokes and 25 facts that work offline, and the home AI adds new ones about a third of the time. "How are you feeling?" answers from the window's real moods and the brain's reason. Also tricks, a cursor high five, rock-paper-scissors, guess the number, catch and fetch.
+  - Attention: look at me, watch this, mute for an hour or N minutes (`muteFor`; it still animates), talk louder and softer. "Stop" and "never mind" halt what it is doing.
+  - Timers: remind me at a time, using the existing timers. Any timer becomes a countdown sign it holds. The focus timer runs 25/5 and turns focus mode on during work, with a cheer at each break. "Tell me when the download or the tasks finish" also works.
+  - Modes: focus, game, party and night, saved as `companion.mode` and applied on top of the saved settings. Game mode hides it until the game closes. Exit phrases end each mode.
+  - Personality: calmer and playful change personality and liveliness. Talk less and more change `replyLen`. "Call me X" uses `remember_fact`, which writes to memory and sets `userName`. "Your name is X" sets `name`, which also becomes a wake word.
+  - Pet care: fetch, good job and bad (the brain learns likes and dislikes), come say hi.
+  - Chat: let's chat keeps listening without the wake word until "bye". Also remember that, what do you remember about me, and forget that.
+  - Omnex: switch your brain (the companion's brain setting plus `model_slots`), improve yourself (`voice_teach`), how's my PC (`pc_status`; it sweats when the PC is hot), what's downloading, pause downloads (`downloads_pause_all`).
+  - Media: play music and dance, rate this song (`now_playing`, kept in `companion.songs`), songs I like.
+  - Info: calendar (local date and timers). Weather and news open a web search tab when online; offline it says "I need the internet for that". Look it up searches the web when online and the Library's offline wikis when offline.
+  - Routines: good morning, good night (night mode and quiet until 7 am), I'm back (a summary of downloads and timers since you left), I'm leaving (pauses the mic).
+  - Teach: "when I say X, do Y" works for anything Omnex knows.
+  - Capture: screenshot flash, note this, summarize this page (Omnex pages through the home AI), copy that.
+- **Follow-up listening:** the Companion page's 0–30 s now works after each answer. It lasts 20 s while a game, the tour or an offer waits, and 2 minutes in a chat. At 0 the Voice page's own window applies.
+- **What's New tour** (`whatsNew.ts`, `tourRun.ts`, `newsOffer.ts`): on the first launch of a new version with the companion on, it waves and asks "Want me to show you what's new?". The setting can also start the tour by itself or never (then the tab opens as before). In focus or game mode the question waits.
+  - The tour narrates each item of the newest changelog entry, opens the page and spotlights the element using the tour's own look. The companion flies near the element and points at it.
+  - It answers next, back, skip, later (resumes where it stopped), tell me more and repeat, by voice or with the card's buttons. "What's new?" and "what was new in 5.x?" work any time. The Companion page header has a What's new button.
+  - New changelog entry 5.13.0 "Companion". The version number is a placeholder for the release step.
+- **Companion window** (`src/companion/extras.ts`): the sign, catch (click the ball), fetch (drag and throw the ball; it runs to where the ball lands and brings it back), the high five, pointing, flash, sweat, lines in its bubble, party dancing and sparkle, night dimming, game-mode hiding, and its moods sent to the main window. Everything respects the runtime's `stopped` flag.
+- **Companion page:** a Commands panel with confirm style, follow-up seconds, what happens after an update, mode status with an End button, answer length, its name and what it calls you.
+- **Checks:**
+  - npm run build OK (start-up JS 1,499/1,500 KB).
+  - node --test tests/ui: 754 tests, 753 passed. The 1 failure is a timing test that varies under full parallel load (voiceHealthScreen "data: export", and on another run voice3Controller "Did you mean"). It already failed on the untouched branch, and every file passes when run alone.
+  - cargo test: 1,204 passed (26 ignored). clippy --all-targets: 0 warnings. No Rust changes.
+- **Deferred:**
+  - Summarize this page for other apps' windows: Omnex has no reader for another app's text.
+  - Spoken weather and headlines: they open in the browser, because Omnex has no weather or news source.
+  - "Tell me when a job finishes" polls the automation counts, because the job event has no payload.
+  - Night mode's "soft voice" only softens the companion's own sounds; the speaking voice has no volume setting.
+  - Fetch can't draw the ball outside the companion's small window. The ball disappears while it flies, and the companion runs to where it lands.
+- **Not verified live:** the desktop window's sign, ball and pointing, the What's New offer after a real version change, and screen coordinates on scaled displays.
+
 ## 2026-12-26 — Companion Part 1 built: 4 pixel companions, desktop window, behaviour brain, voice, Companion page (worktree branch companion-part1, not merged; Claude builder agent)
 
 Spec docs/superpowers/specs/2026-12-25-companion-design.md (Part 1) plus the owner's additions during the build (one character at a time with GIFs, behaviour brain, companion voice commands); plan docs/superpowers/plans/2026-12-25-companion-part1.md. Branch companion-part1, cut from overhaul 7130f01.

@@ -1,0 +1,50 @@
+// Companion (Part 1b), the main window's live state that the phrase table reads without waiting: is the
+// companion on, its own name, and what it is in the middle of (a game, the What's New tour, a "yes or no"
+// offer, a chat). Plain data, no browser APIs, so the tests use it as is.
+import type { CompanionMode, CompanionSettings } from "./settings.ts";
+
+export type GameKind = "rps" | "guess" | "catch" | "fetch";
+
+export interface Live {
+  on: boolean;
+  /** Its own name, lowercase ("pip"), or "". */
+  name: string;
+  mode: CompanionMode;
+  game: { kind: GameKind; secret?: number; tries?: number; score?: number } | null;
+  /** The What's New tour is running. */
+  tour: boolean;
+  /** "Want me to show you what's new?" waits for yes / no until this time (ms). */
+  offerUntil: number;
+  /** "Let's chat": no wake word until "bye". */
+  chat: boolean;
+  /** When "I'm leaving" was said (ms), for "I'm back". */
+  leftAt: number;
+  /** The last thing "remember that" saved (memory id and text), for "forget that". */
+  lastMemory: { id: string; text: string; at: number } | null;
+  /** Timers and reminders that rang (for "I'm back"). */
+  rang: { text: string; at: number }[];
+  /** An Omnex update's tour was offered and put off (good morning mentions it). */
+  newsPending: boolean;
+  /** Its last reply (for "note this" when no chat answer is open). */
+  lastSaid: string;
+}
+
+export const live: Live = { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "" };
+
+/** Waiting for an answer: a game, the tour, an offer or a chat keep listening without the wake word. */
+export const busy = (now = Date.now()) => !!live.game || live.tour || live.offerUntil > now || live.chat;
+
+/** Resets everything (tests). */
+export function resetLive() {
+  Object.assign(live, { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "" });
+}
+
+/** Follow-up listening: the Companion page's seconds after each answer; longer while a game, the tour, an
+ *  offer or a chat waits for an answer; the Voice page's own window when the companion is off. */
+export function followMs(s: Pick<CompanionSettings, "on" | "followUpSecs">, now = Date.now()): number | null {
+  if (!s.on) return null;
+  if (live.chat) return 120000;
+  if (busy(now)) return 20000;
+  return s.followUpSecs > 0 ? s.followUpSecs * 1000 : null;
+}
+
