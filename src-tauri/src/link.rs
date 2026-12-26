@@ -562,6 +562,10 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
             // Phone voice 9.5: streamed replies, and hearing only (phone_voice_stream.rs).
             .route("/v1/voice/stream", post(voice_stream).layer(DefaultBodyLimit::max(crate::phone_voice::MAX_BODY)))
             .route("/v1/voice/hear", post(voice_hear).layer(DefaultBodyLimit::max(crate::phone_voice::MAX_BODY)))
+            // Phone companion: CRT Bot's check-in, pokes and hand-off; the phone as a second camera.
+            .route("/v1/companion", get(phone_routes::companion_get).post(phone_routes::companion_post))
+            .route("/v1/camera", get(phone_routes::camera_ask))
+            .route("/v1/camera/frame", post(phone_routes::camera_frame).layer(DefaultBodyLimit::max(crate::camera::phone_cam::MAX_FRAME + 4096)))
             // 5.12: photos from the phone are larger than axum's 2 MB default.
             .layer(DefaultBodyLimit::max(BODY_LIMIT))
             .layer(middleware::from_fn_with_state(link.clone(), guard))
@@ -602,6 +606,8 @@ pub async fn sync_state(app: &AppHandle) -> AppResult<Value> {
     }
     Ok(json!({ "running": true, "port": p, "fingerprint": info["fingerprint"], "addresses": info["addresses"] }))
 }
+
+mod phone_routes;
 
 #[cfg(test)]
 mod tests;

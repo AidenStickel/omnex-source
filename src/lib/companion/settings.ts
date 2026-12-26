@@ -137,6 +137,13 @@ export interface CompanionSettings {
   lyricsSing: boolean;
   /** Lyrics box and text size, percent (100–250; lyricsSize.ts). */
   lyricsSize: number;
+  // ---- On the phone (row 9 of the camera / companion spec) ----
+  /** He walks over to the phone when you use it away from the PC ("hand-off"), and back when you return. */
+  phoneHandoff: boolean;
+  /** The phone may poke him, wave and say hi (he acts it out here). */
+  phonePokes: boolean;
+  /** His alerts also go to the phone (check-in screen and a phone notification). */
+  phoneAlerts: boolean;
 }
 
 export const COMPANION_DEFAULTS: CompanionSettings = {
@@ -211,6 +218,9 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
   lyricsShare: "voice",
   lyricsSing: true,
   lyricsSize: 160,
+  phoneHandoff: true,
+  phonePokes: true,
+  phoneAlerts: true,
 };
 
 export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;

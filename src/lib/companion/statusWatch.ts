@@ -106,6 +106,8 @@ const reactOf = (a: Alert): [string, string?] => (a.kind === "reset" ? ["usagemo
 
 /** Puts one alert out: bubble (and the card when it has buttons), the reaction, a chime, the voice, a question. */
 async function raise(a: Alert, quiet: boolean, set: CompanionSettings, snap: Snap) {
+  // The phone's check-in lists his alerts too (companion/phone.rs; off with "Alerts on the phone").
+  if (set.phoneAlerts) void invoke("companion_phone_alert", { kind: a.kind, say: scrub(a.say), urgent: a.urgent }).catch(() => {});
   const d = deliver(a, quiet, set.alertSound);
   if (!d.show) {
     held.push(a.say);

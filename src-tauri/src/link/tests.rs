@@ -132,3 +132,45 @@ fn certificate_fingerprints_are_sha256_hex_pairs() {
     assert_eq!(fp.len(), 32 * 3 - 1);
     assert_eq!(pem_der(&ck.cert.pem()).map(|d| fingerprint(&d)), Some(fp));
 }
+
+/// Phone companion: the check-in, pokes and camera routes need a paired or signed-in phone on a private network.
+#[test]
+fn phone_companion_and_camera_routes_need_a_paired_or_signed_in_phone() {
+    let paired = |t: &str| t == "paired-token";
+    for path in ["/v1/companion", "/v1/camera", "/v1/camera/frame"] {
+        assert_eq!(admit(path, true, None, paired).unwrap_refuse(), StatusCode::UNAUTHORIZED, "{path}");
+        assert_eq!(admit(path, false, Some("paired-token".into()), paired).unwrap_refuse(), StatusCode::FORBIDDEN, "{path}");
+        assert_eq!(admit(path, true, Some("paired-token".into()), paired), Admit::Pass, "{path}");
+        assert!(matches!(admit(path, true, Some("someone".into()), paired), Admit::CheckAccount(_)), "{path}");
+    }
+}
+
+/// Phone camera: a JPEG picture is answered (here nothing wants it, so "stop"), anything else is refused, and the
+/// route's own limit stops oversized bodies.
+#[tokio::test]
+async fn camera_frames_are_checked_and_size_limited() {
+    use crate::camera::phone_cam::MAX_FRAME;
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = listener.local_addr().unwrap();
+    let router: Router = Router::new().route("/v1/camera/frame", post(phone_routes::camera_frame).layer(DefaultBodyLimit::max(MAX_FRAME + 4096)));
+    let handle = axum_server::Handle::new();
+    let h2 = handle.clone();
+    tokio::spawn(async move { axum_server::from_tcp(listener).handle(h2).serve(router.into_make_service()).await });
+    handle.listening().await;
+    let client = reqwest::Client::new();
+    let url = format!("http://{addr}/v1/camera/frame");
+    let mut jpeg = vec![0xFF, 0xD8, 0xFF, 0xE0];
+    jpeg.resize(50_000, 7);
+    let res = client.post(&url).header("content-type", "image/jpeg").body(jpeg).send().await.unwrap();
+    assert_eq!(res.status(), reqwest::StatusCode::OK);
+    let v: Value = res.json().await.unwrap();
+    assert_eq!(v["want"], false, "the PC isn't asking for the phone camera");
+    let res = client.post(&url).body(b"not a picture".to_vec()).send().await.unwrap();
+    assert_eq!(res.status(), reqwest::StatusCode::BAD_REQUEST);
+    let mut big = vec![0xFF, 0xD8];
+    big.resize(MAX_FRAME + 64 * 1024, 1);
+    if let Ok(res) = client.post(&url).body(big).send().await {
+        assert_eq!(res.status(), reqwest::StatusCode::PAYLOAD_TOO_LARGE);
+    }
+    handle.shutdown();
+}

@@ -288,6 +288,9 @@ macro_rules! omnex_handlers {
             camera::models::camera_models, camera::models::camera_model, camera::cloud::camera_cloud_look,
             // Camera: the hands-free mouse (Windows; armed only while mouse mode is on).
             camera::mouse::mouse_info, camera::mouse::mouse_arm, camera::mouse::mouse_move, camera::mouse::mouse_button, camera::mouse::mouse_scroll, camera::mouse::mouse_ring,
+            // Phone: the phone as a second camera, and CRT Bot's check-in, alerts and hand-off for the phone.
+            camera::phone_cam::phone_cam_want, camera::phone_cam::phone_cam_frame, camera::phone_cam::phone_cam_info,
+            companion::phone::companion_phone_report, companion::phone::companion_phone_alert, companion::phone::companion_phone_status,
         ]
     };
 }

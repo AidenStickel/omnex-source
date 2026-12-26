@@ -414,6 +414,23 @@ class Hub extends ChangeNotifier {
     return v is Map ? '${v['heard'] ?? ''}' : '';
   }
 
+  /// Phone companion: CRT Bot's check-in (what he's doing, his mood, the last time at the desk, his alerts).
+  /// Live link only; without it the screen uses the short version in the synced PC status.
+  Future<Map<String, dynamic>> companion() async => Map<String, dynamic>.from((await _viaLive((l) => l.get('/v1/companion'))) as Map);
+
+  /// Phone companion: poke, wave, hi, handoff or back (he acts it out on the PC).
+  Future<dynamic> companionOp(String op) => _viaLive((l) => l.post('/v1/companion', {'op': op}, timeout: const Duration(seconds: 10)));
+
+  /// Phone companion: a camera game on the phone, linked to the PC, plays the same move there (rps_rock, trophy…).
+  Future<dynamic> companionPlay(String anim) => _viaLive((l) => l.post('/v1/companion', {'op': 'play', 'anim': anim}, timeout: const Duration(seconds: 5)));
+
+  /// Phone as the PC's camera: whether the PC wants pictures now, and how many a second and how wide.
+  Future<Map<String, dynamic>> cameraAsk() async => Map<String, dynamic>.from((await _viaLive((l) => l.get('/v1/camera'))) as Map);
+
+  /// Phone as the PC's camera: one JPEG picture. The answer says whether to go on.
+  Future<Map<String, dynamic>> cameraFrame(List<int> jpeg, String device) async => Map<String, dynamic>.from(
+      (await _viaLive((l) => l.postBytes('/v1/camera/frame', jpeg, 'image/jpeg', headers: {'x-omnex-device-name': device}))) as Map);
+
   /// Phone voice update: home AI engines, graphics card mode and Learn (src-tauri/src/phone_extras.rs).
   Future<dynamic> pcx(Map<String, dynamic> action) => _viaLive((l) => l.post('/v1/pcx', action, timeout: const Duration(minutes: 2)));
 

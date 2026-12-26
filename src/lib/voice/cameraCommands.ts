@@ -84,6 +84,9 @@ export const CAMERA_CATALOG: CatalogEntry[] = [
   E("only me (guest mode off)", "only me", [N + "[turn|switch] [off] guest mode off", N + "(turn|switch) off guest mode", N + "(stop|end|disable) guest mode", N + "only (me|my hands|i can use gestures)", N + "(lock|only) gestures to me"], () => st("people", "lock")),
   E("anyone can use gestures", "anyone can use gestures", [N + "(anyone|everyone|anybody) can use (gestures|the camera|hand gestures)"], () => st("people", "anyone")),
   E("face recognition for gestures", "only people i know", [N + "only people (i know|i set up|you know)", N + "use face recognition [for gestures]"], () => st("people", "recognize")),
+  // The phone as the PC's camera (Camera source), and back to this PC's webcam.
+  E("use my phone as the camera", "use my phone camera", [N + "(use|switch to) (my|the) phone (camera|as [the|a|my] (camera|webcam))", N + "(make|let) my phone (the|be the|my) (camera|webcam)"], () => st("source", "phone")),
+  E("use this PC's camera", "use the pc camera", [N + "(use|switch to) (the|my|this) (pc|computer|desktop) (camera|webcam)", N + "(use|switch to) my webcam [again]", N + "(stop using|switch off) (my|the) phone camera"], () => st("source", "pc")),
   E("camera on", "turn on the camera", ["(turn|switch) on the (camera|webcam)", "(turn|switch) the (camera|webcam) on", "(camera|webcam) on"], () => st("power", "on")),
 ];
 
@@ -93,7 +96,7 @@ export function installCameraVoice() {
   if (installed) return;
   installed = true;
   addActions(
-    [{ id: "camera", describe: "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.", params: [{ name: "op", type: "text", required: true, describe: "ask|lesson|details|photo|scan|code|record|call|power|game|gestures|mouse|people" }, { name: "arg", type: "text", required: false, describe: "details" }], risk: "safe", examples: ["what is this"], group: "Camera" }],
+    [{ id: "camera", describe: "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.", params: [{ name: "op", type: "text", required: true, describe: "ask|lesson|details|photo|scan|code|record|call|power|game|gestures|mouse|people|source" }, { name: "arg", type: "text", required: false, describe: "details" }], risk: "safe", examples: ["what is this"], group: "Camera" }],
     [],
     (s) => (s.action === "camera" ? `Camera: ${s.args.op}` : null),
   );

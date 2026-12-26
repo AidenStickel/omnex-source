@@ -35,6 +35,8 @@ export const loadCameraSettings = async (): Promise<CameraSettings> => decodeCam
 
 async function open(): Promise<MediaStream> {
   const s = await loadCameraSettings();
+  // The phone as the camera: its pictures, drawn on a canvas, become the stream every camera feature reads.
+  if (s.source === "phone") return (await import("./phoneCam")).openPhoneStream(Math.min(15, s.fps));
   const md = navigator.mediaDevices;
   if (!md?.getUserMedia) throw new Error("This window can't use a camera.");
   let deviceId = s.deviceId;

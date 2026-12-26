@@ -253,6 +253,27 @@ class LiveLink {
     return run().timeout(timeout);
   }
 
+  /// Phone companion: raw bytes (a camera picture) on the pooled connection, so a stream of pictures doesn't open a
+  /// new TLS connection each time. [timeout] covers the whole request.
+  Future<dynamic> postBytes(String path, List<int> bytes, String contentType, {Map<String, String> headers = const {}, Duration timeout = const Duration(seconds: 8)}) async {
+    if (base == null) throw LiveError('Not connected to your PC.');
+    Future<dynamic> run() async {
+      final HttpClientRequest req;
+      try {
+        req = await _open('POST', '$base$path');
+      } catch (e) {
+        throw LiveUnreachable(e);
+      }
+      req.headers.contentType = ContentType.parse(contentType);
+      headers.forEach(req.headers.set);
+      req.contentLength = bytes.length;
+      req.add(bytes);
+      return _read(await req.close());
+    }
+
+    return run().timeout(timeout);
+  }
+
   /// Phone voice 9.5: server-sent events from a POST (the streamed voice reply). [idle] ends it when
   /// nothing arrives for that long.
   Stream<SseEvent> stream(String path, Object body, {Duration open = const Duration(seconds: 75), Duration idle = const Duration(seconds: 30)}) async* {

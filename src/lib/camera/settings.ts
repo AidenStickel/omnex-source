@@ -28,7 +28,12 @@ export type Detail = "short" | "full";
 export type GpuFirst = "voice" | "camera";
 export type Captions = "srt" | "burn" | "off";
 
+/** Where the pictures come from: this PC's webcam, or the phone's camera over the private live link. */
+export type CameraSource = "pc" | "phone";
+
 export interface CameraSettings {
+  /** This PC's webcam (default) or the phone as a wireless second camera (src/lib/camera/phoneCam.ts). */
+  source: CameraSource;
   /** The picked webcam ("" = the first one). */
   deviceId: string;
   width: number;
@@ -61,6 +66,7 @@ export interface CameraSettings {
 }
 
 export const DEFAULT_CAMERA: CameraSettings = {
+  source: "pc",
   deviceId: "",
   width: 1280,
   height: 720,
@@ -108,6 +114,7 @@ export function decodeCamera(raw: Record<string, string | undefined>): CameraSet
   // Before Part 2, expressions were a switch that read faces while "Sees you" ran.
   if (r("when.expressions") === undefined && r("expressions") === "1") when.expressions = when.presence === "always" ? "always" : "use";
   return {
+    source: pick(r("source"), ["pc", "phone"] as const, d.source),
     deviceId: r("deviceId") ?? d.deviceId,
     width: num(r("width"), d.width, 160, 3840),
     height: num(r("height"), d.height, 120, 2160),
@@ -129,9 +136,9 @@ export function decodeCamera(raw: Record<string, string | undefined>): CameraSet
   };
 }
 
-/** This computer's camera and folder never sync to the Mac or the phone ("device." keys stay on one computer), nor do
+/** This computer's camera (and whether it uses the phone's) and folder never sync to the Mac or the phone ("device." keys stay on one computer), nor do
  *  the hands-free mouse's corner calibrations (they belong to where this camera sits). */
-const DEVICE_KEYS = ["deviceId", "folder", "mouse.calFinger", "mouse.calHead"];
+const DEVICE_KEYS = ["source", "deviceId", "folder", "mouse.calFinger", "mouse.calHead"];
 export const cameraKey = (k: string) => (DEVICE_KEYS.includes(k) ? `device.camera.${k}` : `camera.${k}`);
 
 /** Raw key/value pairs for a change ("when.presence" → "camera.when.presence", "folder" → "device.camera.folder"). */

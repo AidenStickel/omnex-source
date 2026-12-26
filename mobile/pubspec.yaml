@@ -59,6 +59,11 @@ dependencies:
   android_intent_plus: ^6.1.0
   unifiedpush: 5.0.2
   flutter_secure_storage: ^11.2.0
+  # Phone companion: CRT Bot's camera games and the phone as the PC's camera. The hand landmarker runs on the
+  # phone with Google's MediaPipe (Apache-2.0); its build hook adds Google's vision library (needs minSdk 28) and
+  # the model downloads once on first use (lib/companion/hand_camera.dart).
+  camera: ^0.12.2
+  mediapipe_vision: ^0.7.0
 
 dev_dependencies:
   flutter_test:
@@ -87,6 +92,14 @@ flutter:
     # Phone voice 9.5: a 0.7 s spoken "okay" (16 kHz 16-bit PCM, made with the Kokoro voice, Apache-2.0)
     # that warms up the phone's speech model before each recording (voice_route.dart primedSuffix).
     - assets/voice/primer.pcm
+    # Phone companion: CRT Bot's frames, rendered from the PC's sprite engine (scripts/companion-phone-frames.mjs).
+    - assets/companion/crt_frames.json
+
+# Phone companion: only the hand landmarker from Google's MediaPipe vision library.
+hooks:
+  user_defines:
+    mediapipe_vision:
+      tasks: [hand_landmarker]
 
   # To add assets to your application, add an assets section, like this:
   # assets:

@@ -123,6 +123,16 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       const said: Record<string, string> = { guest: "Guest mode on. When someone else shows up, I'll pause gestures and keep it down.", lock: "Okay, only you: the person closest to the camera.", anyone: "Okay, anyone in view can use gestures.", recognize: "Okay, gestures only work for people you set up." };
       return { say: said[mode] };
     }
+    case "source": {
+      // Camera source: the phone's camera over the live link, or this PC's webcam.
+      const phone = arg === "phone";
+      const [{ api }, { emit }, { CAMERA_SETTINGS_EVENT }, { reopen }] = await Promise.all([import("../api"), import("@tauri-apps/api/event"), import("./settings"), import("./stream")]);
+      await api.settingsSet("device.camera.source", phone ? "phone" : "pc").catch(() => {});
+      await emit(CAMERA_SETTINGS_EVENT, {}).catch(() => {});
+      await reopen();
+      openTab("preview");
+      return { say: phone ? "Okay, I'll use your phone's camera. On the phone, open CRT Bot and tap Be the PC's camera." : "Okay, back to this PC's camera." };
+    }
     case "power":
       if (arg === "off") {
         stopAll();

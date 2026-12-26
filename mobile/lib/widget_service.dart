@@ -61,13 +61,15 @@ class WidgetService {
   }
 
   /// True when the app was opened from the widget's Ask button.
-  static Future<bool> launchedForAsk() async {
-    if (!Platform.isAndroid) return false;
+  static Future<bool> launchedForAsk() async => await launchedHost() == 'ask';
+
+  /// Which widget link opened the app ("ask", "companion" for the CRT Bot widget), if one did.
+  static Future<String?> launchedHost() async {
+    if (!Platform.isAndroid) return null;
     try {
-      final uri = await HomeWidget.initiallyLaunchedFromHomeWidget();
-      return uri?.host == 'ask';
+      return (await HomeWidget.initiallyLaunchedFromHomeWidget())?.host;
     } catch (_) {
-      return false;
+      return null;
     }
   }
 

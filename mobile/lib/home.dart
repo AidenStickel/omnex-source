@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'agents.dart';
 import 'browser.dart';
+import 'companion/companion_screen.dart';
 import 'code.dart';
 import 'omnex_api.dart';
 import 'pc.dart';
@@ -158,6 +159,13 @@ class _HomeTabState extends State<HomeTab> {
           onPressed: () => hub.advanced ? widget.onGo(6) : Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CodeScreen())),
           icon: const Icon(Icons.code),
           label: const Text('Code sessions'),
+        ),
+        // Phone companion: CRT Bot on the phone (check-in, pokes, camera games, the phone as the PC's camera).
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CompanionScreen())),
+          icon: const Icon(Icons.smart_toy_outlined),
+          label: const Text('CRT Bot'),
         ),
         // 5.11 (N166): browser tasks on your PC through the Omnex extension.
         const SizedBox(height: 8),

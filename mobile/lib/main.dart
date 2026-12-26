@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'chat.dart';
+import 'companion/companion_screen.dart';
 import 'code.dart';
 import 'home.dart';
 import 'hub.dart';
@@ -227,11 +228,14 @@ class _ShellState extends State<Shell> {
     // 5.6: the tutorial opens by itself once on a new install.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (await Tutorial.due() && mounted) Tutorial.open(context, advanced: HubScope.of(context).advanced);
-      // 5.6: the widget's Ask button opens a new chat.
-      if (await WidgetService.launchedForAsk() && mounted) _ask();
+      // 5.6: the widget's Ask button opens a new chat; the CRT Bot widget opens his screen.
+      final host = await WidgetService.launchedHost();
+      if (host == 'ask' && mounted) _ask();
+      if (host == 'companion' && mounted) _openBot();
     });
     WidgetService.clicks.listen((u) {
       if (u?.host == 'ask' && mounted) _ask();
+      if (u?.host == 'companion' && mounted) _openBot();
       if (u?.host == 'notes' && mounted) setState(() => _tab = 'notes');
     });
     // 5.8.4 (N128): Share to Omnex from any app.
@@ -250,6 +254,8 @@ class _ShellState extends State<Shell> {
     };
     WidgetsBinding.instance.addPostFrameCallback((_) => PhoneNotify.takePendingApproval());
   }
+
+  void _openBot() => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CompanionScreen()));
 
   Future<void> _confirmApproval(String id, String detail) async {
     final allow = await showDialog<bool>(
