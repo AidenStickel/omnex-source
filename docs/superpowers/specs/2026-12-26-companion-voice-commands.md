@@ -113,3 +113,15 @@ come here · corners · sit on this window · follow me / stay there / wander ·
 - Saved prompts run as /commands (e.g. /standup, /fixbuild).
 - The desktop companion's double-click type box uses the same thread and the same agent powers.
 - Build next, together with the rough-handling reactions (Part 1d).
+
+## More interactivity (owner's 10 answers, 2026-12-26)
+- **Windows:** peeks out from behind window edges; playfully pushes small windows a few pixels (a setting; never while you're typing in them); climbs window sides and sits on title bars; curls up asleep in a corner of your current window when idle.
+- **Cursor games:** chase the cursor (wiggle near it → tag); hide and seek (it hides, you find and click it); follow the laser (hold a key: the cursor becomes a laser dot it chases).
+- **Toys:** a ball and yarn it plays with on its own (you can toss them); it builds/stacks pixel blocks on the taskbar over time.
+- **Right-click radial menu:** Talk, Pet, Play, Feed (treat), Hide, Sleep, Settings.
+- **Drop a file on it:** it catches it and asks what to do — summarize, explain, convert, teach me this, file it in the Library.
+- **Monitors:** a setting with all three — wander all screens and follow you to the screen you use / stay on one picked screen / jump to the screen the mouse is on.
+- **Comments on what you're doing** (local only): a setting (frequency slider; off possible).
+- **Mic sound reactions** (local only): clap twice → it jumps / comes to you; laugh → it laughs along; whistle → it looks up and runs to you.
+- **Photo mode:** "take a picture of you" or a menu button: it poses; saves a transparent PNG/GIF to share.
+- **Hover:** eyes follow the cursor; shy/blushes if hovered long; ticklish (fast wiggle → giggles); hover and hold still → a cute pose.
