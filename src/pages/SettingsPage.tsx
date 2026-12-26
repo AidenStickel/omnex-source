@@ -9,6 +9,7 @@ import type { Page } from "../components/Sidebar";
 import { api, center, errorText, notifyConversationsChanged, workspaces, type BackupInfo } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import { ThemePicker } from "../components/ThemePicker";
+import { isLookTheme } from "../lib/themes";
 import type { AuditEvent, Check } from "../lib/api";
 import { listen } from "@tauri-apps/api/event";
 import { AccountTools } from "../components/AccountTools";
@@ -762,12 +763,12 @@ export function SettingsPage(props: {
           Advanced mode: show every page (like Developer), more detail and diagnostics
         </label>
         <p className="muted small">Off: a simpler, more compact Omnex with the essentials. Applies to this computer only. Shortcut: Ctrl+Shift+A.</p>
-        {/* N199: the new menu runs next to the classic one for one release. */}
-        <label className="row toggle">
+        {/* N199: the new menu runs next to the classic one for one release. Redesign: Linear Pro and Notion always group by place. */}
+        {!isLookTheme(settings.theme) && <><label className="row toggle">
           <input type="checkbox" checked={settings.navPlaces} onChange={(e) => void set("navPlaces", e.target.checked)} />
           Seven places: group every page into Home, Chat, Build, Know, Browse, My AI and Settings
         </label>
-        <p className="muted small">Click a place, then a page. Every page keeps working, and Ctrl+K finds any page, chat or command. Off: the classic menu. Arrange menu applies to the classic menu only.</p>
+        <p className="muted small">Click a place, then a page. Every page keeps working, and Ctrl+K finds any page, chat or command. Off: the classic menu. Arrange menu applies to the classic menu only.</p></>}
       </div>
       <AutonomyCard />
       <VoiceMovedCard onNavigate={props.onNavigate} />

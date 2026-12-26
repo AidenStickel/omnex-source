@@ -53,8 +53,11 @@ export function PageRow(props: { id: Page; current: Page; onGo: (p: Page) => voi
   );
 }
 
-/** Footer tools: notifications, profile and exit; then feedback, tutorial, What's New, offline, Advanced and the menu switch. */
-export function ShellTools(props: NavProps & { vertical?: boolean }) {
+export const openFeedback = () => window.dispatchEvent(new Event("omnex:open-feedback"));
+export const openTour = () => window.dispatchEvent(new Event(OPEN_TOUR));
+
+/** Footer tools (compact: the M3 top bar, which moves feedback, the tutorial and What's New into the mega-menu): notifications, profile and exit; then feedback, tutorial, What's New, offline, Advanced and the menu switch. */
+export function ShellTools(props: NavProps & { vertical?: boolean; compact?: boolean }) {
   const { settings, set } = useSettings();
   const m3 = settings.shellMenu === "m3";
   const v = props.vertical;
@@ -62,12 +65,14 @@ export function ShellTools(props: NavProps & { vertical?: boolean }) {
     <div className={"sh-tools" + (v ? " vertical" : "")}>
       <NotifyButtons vertical={v} />
       <div className="sh-tools-row">
+        {!props.compact && <>
         <button className="sh-ib" onClick={() => window.dispatchEvent(new Event("omnex:open-feedback"))} title="Report a bug or send feedback" aria-label="Report a bug or send feedback"><NavGlyph id="feedback" glyph="✉" /></button>
         <button className="sh-ib sh-help" onClick={() => window.dispatchEvent(new Event(OPEN_TOUR))} title="Feature tutorial (F1)" aria-label="Feature tutorial">?</button>
         <button className={"sh-ib" + (props.page === "whatsnew" ? " on" : "")} onClick={() => props.onNavigate("whatsnew")} title="What's New" aria-label={"What's New" + (props.hasUnreadNews ? ", new" : "")}>
           <NavGlyph id="whatsnew" glyph="✸" />
           {props.hasUnreadNews && <i className="sh-dot" aria-hidden />}
         </button>
+        </>}
         <button className={"sh-ib" + (props.offline ? " warn" : "")} onClick={props.onToggleOffline} aria-pressed={props.offline} title={props.offline ? "Offline mode: cloud requests are blocked. Click to go online." : "Emergency offline switch: block all cloud requests"} aria-label={props.offline ? "Offline mode on" : "Online"}>
           <span aria-hidden>{props.offline ? "⛔" : "●"}</span>
         </button>

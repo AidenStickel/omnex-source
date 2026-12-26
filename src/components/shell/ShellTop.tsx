@@ -13,7 +13,8 @@ export function ShellTop(props: NavProps) {
   const places = shellPlaces(props.advanced, props.devMode);
   const here = shellPlaceOf(props.page);
   const tabs = places.find((p) => p.key === here?.key)?.tabs ?? [];
-  const [open, setOpen] = useState(false);
+  // Development preview only: ?mega=1 opens the mega-menu (screenshots).
+  const [open, setOpen] = useState(() => import.meta.env.DEV && location.search.includes("mega=1"));
   const pins = usePinned();
   const recent = useRecent(props.page);
   const unread = useInboxUnread();
@@ -43,7 +44,7 @@ export function ShellTop(props: NavProps) {
         </nav>
         <span className="grow" />
         <SearchButton className="sh-q" label="Search pages, chats, settings" />
-        <ShellTools {...props} />
+        <ShellTools {...props} compact />
       </div>
       <div className="sh-sub" role="tablist" aria-label={here ? `${here.label} pages` : "Pages"}>
         {tabs.map((t) => (
@@ -56,7 +57,7 @@ export function ShellTop(props: NavProps) {
         <span className="grow" />
         {here && <small>{here.label} · {tabs.length} pages</small>}
       </div>
-      {open && <MegaMenu places={places} page={props.page} recent={recent} pins={pins} unread={unread} onGo={props.onNavigate} onClose={close} />}
+      {open && <MegaMenu onNews={() => props.onNavigate("whatsnew")} news={props.hasUnreadNews} places={places} page={props.page} recent={recent} pins={pins} unread={unread} onGo={props.onNavigate} onClose={close} />}
     </header>
   );
 }
