@@ -13,6 +13,8 @@
 // Hands-free mouse and more than one person (spec 2026-12-26-camera-companion-next.md, rows 2 and 5): outside games
 // the hands that count are the main user's (people/peopleRun.ts, by the setting), and every frame goes to the mouse
 // controller (mouse/control.ts: the hold gesture, and the cursor while mouse mode is on).
+// Part 6: outside games the air-drawn check, X, circle and arrow (track/airStroke.ts, the game's pen and recognizer)
+// are looked for while a hand is in view and one of them is on; while one is drawn, the other hand gestures wait.
 import { emit } from "@tauri-apps/api/event";
 import { api } from "../api";
 import { CAMERA_SEE_EVENT } from "./events";
@@ -21,12 +23,12 @@ import { lookAt, mainFace, PresenceTracker, type Face } from "./presence";
 import { allowed, cameraKey, decodeCamera, visionRate, type CameraSettings, type Feature } from "./settings";
 import { decodePlus, poseModelFor, type CameraPlus } from "./plus";
 import { customHoldMs, customKey, decodeGestures, gestureSens, itemOf, type GestureCfg } from "./gestureCfg";
-import { SIGN_IDS } from "./gestureList";
-import { tryOn } from "./gestureRun";
+import { DRAW_IDS, SIGN_IDS } from "./gestureList";
+import { airWatch, tryOn } from "./gestureRun";
 import { HandTracker, type Hand } from "./track/handTrack";
 import { setAspect } from "./track/handFeat";
 import { decodeTrack, handRate } from "./track/trackSettings";
-import { learnHand, noteCheck, setTrackSettings, trackParams, trackSettings } from "./track/learn";
+import { learnHand, learnStroke, noteCheck, penParams, setTrackSettings, trackParams, trackSettings } from "./track/learn";
 import { isHard } from "./track/hard";
 import { handSign, readHand } from "./signs";
 import { tune } from "../companion/tune";
@@ -39,6 +41,7 @@ import type { Head } from "./headMoves";
 import type { Sign } from "./signs";
 import type { PoseP } from "./pose";
 import type { SceneOut } from "./track/scene";
+import type { AirState, AirStroke } from "./track/airStroke";
 
 export interface Live {
   faces: Face[];
@@ -83,6 +86,9 @@ export interface Live {
   scene: SceneOut | null;
   /** The main face's nose tip (face mesh), for the head mouse. */
   nose: P3 | null;
+  /** Part 6: an everyday air drawing's state, and whether one is under way (signs and gestures wait). */
+  air: AirState | "";
+  airBusy: boolean;
 }
 
 /** What a camera game needs from the loop. */
@@ -105,7 +111,7 @@ let worker: Worker | null = null;
 let interval: number | null = null;
 let busy = false;
 let rate = 0;
-const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, countConf: 0, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0, sign: null, signConf: 0, signSince: -1, trail: [], fps: 0, handModel: "", scene: null, nose: null };
+const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, countConf: 0, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0, sign: null, signConf: 0, signSince: -1, trail: [], fps: 0, handModel: "", scene: null, nose: null, air: "", airBusy: false };
 const tracker = new HandTracker();
 /** How long a check takes (ms, smoothed): auto speed follows it. */
 let tickMs = 0;
@@ -119,6 +125,10 @@ let talkCache = { at: 0, v: false };
 let gLearned: GestureLearned = NO_LEARNED;
 /** Fix 11: a bigger body model made the checks too slow: lite until the settings change. */
 let slowPose = false;
+/** Part 6: the everyday air pen (made when first needed, again after the settings change). */
+let airMod: typeof import("./track/airStroke") | null = null;
+let air: AirStroke | null = null;
+const airDrawing = () => !!air && (air.state === "armed" || air.state === "drawing");
 
 /** Part 4: the background gestures read the hand with the learned reader (an open palm still has to point up). */
 function learnedPose(h: P3[]): HandPose {
@@ -222,6 +232,8 @@ function rateFor(st: CameraSettings, px: CameraPlus, f: ReturnType<typeof featur
   if (f.mouse) return handRate(trackSettings(), tickMs, vb);
   // Calibration limits fix 3: gestures keep a few checks a second while voice is busy.
   const r = visionRate(st, { gestures: f.gestures, voiceBusy: vb, pageOpen: f.page || f.call, busyGestures: tune("cam.gestures.busyRate") });
+  // Part 6: an air drawing under way gets the tracking speed (at most 20), except while voice is busy.
+  if (airDrawing() && !(st.gpu === "voice" && vb)) return Math.max(r, Math.min(20, handRate(trackSettings(), tickMs, false)));
   return f.expressions && r < 5 && !(st.gpu === "voice" && vb) ? 5 : r;
 }
 
@@ -353,14 +365,35 @@ async function tick() {
       gestures.allow = f.game || trying ? () => true : (x) => itemOf(gc, x).on && !itemOf(gc, x).hidden;
       gestures.sensOf = f.game ? () => st.sensitivity : (x) => gestureSens(gc, x, st.sensitivity);
       seeing.setCustomHolds(f.game ? null : (id) => customHoldMs(gc, customKey(id)));
-      const g = f.gestures ? gestures.update(live.hand, t) : null;
+      // Part 6: air-drawn shapes outside games, only while a hand is in view (or a drawing is finishing).
+      let airBusy = false;
+      if (airWatch(gc, DRAW_IDS, { gestures: f.gestures, game: f.game, trying, mouse: !!mouseMod?.mouseOn() }) && (main || airDrawing())) {
+        airMod ??= await import("./track/airStroke");
+        const ts = trackSettings();
+        air ??= new airMod.AirStroke(ts.pen, penParams(), { ...airMod.DEFAULT_AIR, armMs: tune("track.air.armMs"), minLen: tune("track.air.minLen"), doneMs: ts.doneMs, floor: Math.min(airMod.DEFAULT_AIR.floor, tune("track.air.minScore")) });
+        const o = air.frame(main, t);
+        live.air = o.state;
+        airBusy = air.busy(t);
+        if (o.shape) {
+          emitCam({ kind: "draw", id: o.shape.name, level: o.shape.score, at: t });
+          // A very clear everyday drawing teaches the recognizer your style (with "learn from everyday signs").
+          if (!trying && o.shape.score >= 0.8 && o.shape.margin >= 0.25) learnStroke(o.shape.name, o.shape.strokes, o.shape.raw, "auto");
+        }
+      } else if (air && air.state !== "idle") {
+        air.reset();
+        live.air = "idle";
+      }
+      live.airBusy = airBusy;
+      const g = f.gestures ? gestures.update(airBusy ? null : live.hand, t) : null;
+      // A hand gesture won: a drawing that hadn't moved yet (the held point of "point left") is dropped.
+      if (g && air && !f.game) air.cancel(t);
       if (g) {
         live.gesture = { g, at: t };
         emitCam({ kind: "gesture", id: g, at: t });
         if (!f.game) void actions().then((a) => a.gesture(g, st, px, gc));
       }
       // A hand held still in no clear shape for 1.5 s: a cloud model may say which gesture it is.
-      const vague = f.gestures && !f.game && live.pose === "other";
+      const vague = f.gestures && !f.game && live.pose === "other" && !airBusy;
       unsureHand = vague ? (unsureHand < 0 ? t : unsureHand) : -1;
       if (vague && !trying && t - unsureHand > 1500) {
         unsureHand = t + 30000;
@@ -379,6 +412,8 @@ async function tick() {
       live.sign = null;
       live.trail = [];
       live.handModel = "";
+      live.airBusy = false;
+      if (air?.state !== "idle") air?.reset();
     }
     if (f.mesh) {
       const fl = await vision.faceLandmarker(d);
@@ -492,6 +527,9 @@ export async function applyLoop(): Promise<void> {
   gLearned = tune("track.gestures.learned") ? decodeLearned((raw as Record<string, string | undefined>)[cameraKey("gestureLearn")]) : NO_LEARNED;
   gestures.learned = gLearned;
   slowPose = false;
+  air = null;
+  live.air = "";
+  live.airBusy = false;
   steps.setSensitivity(plus.faceSens, plus.headSens);
   if ((f.presence || f.gestures || f.mesh || f.hands || f.pose || f.faces) && wants.size && !forcedOff()) {
     try {

@@ -2,7 +2,8 @@
 // test (do a gesture: the list highlights what the camera saw and what it would run, and nothing runs); Active and
 // Disabled lists (a button or a drag moves a gesture between them); per gesture an on/off switch, an action and a
 // sensitivity; Delete (a built-in hides until Restore defaults, a taught gesture goes for good after a confirm);
-// Teach a new gesture. Covers the 8 hand gestures, the signs and moves, finger counts 1-5 and taught gestures.
+// Teach a new gesture. Covers the 8 hand gestures, the signs and moves (air-drawn shapes too: they work everywhere,
+// not just in the air-drawing game), finger counts 1-5 and taught gestures.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { askYes } from "../../lib/ask";
 import { hiddenCount, hide, itemOf, restoreDefaults, setAction, setOn, setSens, type GestureCfg } from "../../lib/camera/gestureCfg";
@@ -129,6 +130,7 @@ export function GesturesPanel(props: { s: CameraSettings; set: (k: string, v: st
         ) : (
           <p className="cam-muted">No gesture does anything right now.</p>
         )}
+        <p className="cam-muted">Air drawings work everywhere: hold the pen sign still for a moment (index finger up or a pinch, as "Air pen down" says in Tracking settings), draw a check, X, circle or arrow, then lift the pen.</p>
         <p className="cam-muted">Games ignore these settings: in a game your hands do what the game says.</p>
       </Panel>
       <LearnedSwipes />

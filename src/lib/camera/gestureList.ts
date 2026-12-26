@@ -11,12 +11,14 @@ export interface GDef {
   id: string;
   label: string;
   kind: GKind;
-  /** Sensitivity can be changed (hand gestures, signs, finger counts and taught gestures). */
+  /** Sensitivity can be changed (hand gestures, signs, air drawings, finger counts and taught gestures). */
   sensable: boolean;
 }
 
 export const HAND_IDS: Gesture[] = ["wave", "thumbsUp", "thumbsDown", "stop", "swipeLeft", "swipeRight", "pointLeft", "pointRight"];
 export const COUNT_IDS = [1, 2, 3, 4, 5].map((n) => `count:${n}`);
+/** The air-drawn check, X, circle and arrow. */
+export const DRAW_IDS = MAPPABLE.filter((m) => m.id.startsWith("draw:")).map((m) => m.id);
 /** The ids the old "Sign and move commands" setting covered (signs, moves, finger counts). */
 export const SIGN_IDS = [...MAPPABLE.map((m) => m.id), ...COUNT_IDS];
 
@@ -28,7 +30,7 @@ export function catalog(customs: { id: string; name: string }[] = []): GDef[] {
     ...HAND_IDS.map((g) => ({ id: g, label: g === "stop" ? "Open palm" : GESTURE_LABEL[g], kind: "hand" as const, sensable: true })),
     ...MAPPABLE.map((m) => {
       const kind = kindOf(m.id);
-      return { id: m.id, label: m.label, kind, sensable: kind === "sign" };
+      return { id: m.id, label: m.label, kind, sensable: kind === "sign" || kind === "draw" };
     }),
     ...COUNT_IDS.map((id, i) => ({ id, label: i ? `${i + 1} fingers` : "1 finger", kind: "count" as const, sensable: true })),
     ...customs.map((c) => ({ id: customKey(c.id), label: c.name, kind: "custom" as const, sensable: true })),
@@ -60,7 +62,7 @@ export function defaultText(id: string, customCmd = ""): string {
     case "draw:circle":
       return "say that again";
     case "draw:arrow":
-      return "next";
+      return "next (next step in a tour)";
   }
   if (id.startsWith("count:")) return `picks option ${id.slice(6)} when Omnex asks`;
   if (isCustom(id) && customCmd) return `runs “${customCmd}”`;

@@ -48,6 +48,11 @@ export class PenGate {
     this.pendingSince = -1;
   }
 
+  /** Since when the hand has looked the other way (the pen about to go down or up), or −1. */
+  get pendingAt(): number {
+    return this.pendingSince;
+  }
+
   /** One picture: the hand's shape numbers (null = no hand). Returns whether the pen is down. */
   update(f: number[] | null, now: number): boolean {
     let want: boolean;

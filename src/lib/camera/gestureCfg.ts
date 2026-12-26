@@ -195,6 +195,13 @@ export function signGate(cfg: GestureCfg, id: string): number {
   const s = itemOf(cfg, id).sens;
   return s ? SIGN_GATE[s] : 0;
 }
+/** Air-drawn check, X, circle and arrow: how clearly the drawing must be that shape (the recognizer's score). The
+ *  default is Tune everything's "Air gestures: least match" (`def`). */
+export const DRAW_GATE: Record<Exclude<Sens, "">, number> = { careful: 0.65, normal: 0.55, easy: 0.45 };
+export function drawGate(cfg: GestureCfg, id: string, def = 0.55): number {
+  const s = itemOf(cfg, id).sens;
+  return s ? DRAW_GATE[s] : def;
+}
 /** Taught gestures: how long they are held before they run (the default is the old 600 ms). */
 export const CUSTOM_HOLD: Record<Exclude<Sens, "">, number> = { careful: 900, normal: 600, easy: 350 };
 export function customHoldMs(cfg: GestureCfg, id: string): number {
