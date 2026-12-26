@@ -3,10 +3,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { api, OFFLINE_CHANGED } from "./api";
+import { rootAttrs } from "./themes";
 
-export type Theme = "dark" | "light" | "oled" | "carbon" | "bento" | "workbench" | "mica" | "graphite" | "sand";
-/** 5.9 (owner): only Carbon Pro and Light are kept; the older looks were removed. */
-export const THEMES: Theme[] = ["carbon", "light"];
+export type Theme = "linear" | "notion" | "dark" | "light" | "oled" | "carbon" | "bento" | "workbench" | "mica" | "graphite" | "sand";
+/** Redesign 2026-12: Linear Pro (the default) and Notion Workspace, each with variants (lib/themes.ts); Carbon Pro and Light stay as extra choices. */
+export const THEMES: Theme[] = ["linear", "notion", "carbon", "light"];
 /** 5.5: light themes (the picker groups Dark / Light). */
 export const LIGHT_THEMES: Theme[] = ["light"];
 
@@ -48,11 +49,15 @@ export interface Settings {
   serverLook: number;
   /** N199: the menu groups every page into seven places. Off by default for one release (both menus run). Syncs. */
   navPlaces: boolean;
+  /** Redesign: the look's variant (graphite, snow, ink; soft, paper, sepia). Syncs. */
+  themeVariant: string;
+  /** Redesign: the one menu on every page, "m2" sectioned sidebar (default) or "m3" top bar + mega-menu. Syncs. */
+  shellMenu: string;
 }
 
 const DEFAULTS: Settings = {
-  // 5.7.1: new installs start on Carbon Pro; existing installs keep their look (see decode).
-  theme: "carbon",
+  // Redesign 2026-12: everyone starts on Linear Pro Graphite (see decode for the one-time switch).
+  theme: "linear",
   introEnabled: true,
   introSound: true,
   introVolume: 0.6,
@@ -78,6 +83,8 @@ const DEFAULTS: Settings = {
   codeParts: "",
   serverLook: 1,
   navPlaces: false,
+  themeVariant: "graphite",
+  shellMenu: "m2",
 };
 
 // Settings field -> database key.
@@ -108,7 +115,11 @@ const KEYS: Record<keyof Settings, string> = {
   codeParts: "ui.codeParts",
   serverLook: "ui.serverLook",
   navPlaces: "ui.navPlaces",
+  themeVariant: "ui.themeVariant",
+  shellMenu: "ui.shellMenu",
 };
+/** Set once the redesign's one-time switch to Linear Pro ran (decode); after that your pick stays. */
+const REDESIGN_KEY = "ui.redesignApplied";
 
 function decode(raw: Record<string, string>): Settings {
   const s: Settings = { ...DEFAULTS };
@@ -131,7 +142,10 @@ function decode(raw: Record<string, string>): Settings {
   if (!(s.codeLook >= 1 && s.codeLook <= 10)) s.codeLook = 7;
   if (!(s.menuStyle >= 1 && s.menuStyle <= 10)) s.menuStyle = 10;
   if (!(s.serverLook >= 1 && s.serverLook <= 5)) s.serverLook = 1;
-  if (!THEMES.includes(s.theme)) s.theme = s.theme === "sand" ? "light" : "carbon";
+  if (!THEMES.includes(s.theme)) s.theme = s.theme === "sand" ? "light" : "linear";
+  // Redesign 2026-12 (owner's pick): every install moves to Linear Pro once; Carbon Pro and Light stay in Appearance.
+  if (!raw[REDESIGN_KEY]) s.theme = "linear";
+  if (s.shellMenu !== "m3") s.shellMenu = "m2";
   if (raw[KEYS.advancedMode] === undefined && existing) s.advancedMode = true;
   // 5.6: the tutorial is required on new installs only; existing users open it with ?.
   if (raw[KEYS.tutorialDone] === undefined && existing) s.tutorialDone = true;
@@ -155,28 +169,38 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
-    // Development-only preview override (e.g. http://localhost:1420/?theme=bento).
-    const devTheme = import.meta.env.DEV ? (new URLSearchParams(window.location.search).get("theme") as Theme | null) : null;
+    // Development-only preview override (e.g. http://localhost:1420/?theme=notion&variant=paper&menu=m3).
+    const q = new URLSearchParams(window.location.search);
+    const devTheme = import.meta.env.DEV ? (q.get("theme") as Theme | null) : null;
     api
       .settingsAll()
       .then((raw) => {
         const s = decode(raw);
         setSettings(s);
         if (raw[KEYS.theme] === undefined && !raw[KEYS.lastSeenVersion]) void api.settingsSet(KEYS.theme, s.theme).catch(() => {});
+        if (!raw[REDESIGN_KEY]) void api.settingsSet(KEYS.theme, s.theme).then(() => api.settingsSet(REDESIGN_KEY, "1")).catch(() => {});
       })
       .catch(() => setSettings({ ...DEFAULTS, introEnabled: !devTheme }))
       .finally(() => {
-        if (devTheme && THEMES.includes(devTheme)) setSettings((s) => ({ ...s, theme: devTheme, introEnabled: false }));
+        if (devTheme && THEMES.includes(devTheme)) setSettings((s) => ({ ...s, theme: devTheme, introEnabled: false, tutorialDone: true, themeVariant: q.get("variant") ?? s.themeVariant, shellMenu: q.get("menu") ?? s.shellMenu, advancedMode: q.get("adv") === "1" || s.advancedMode }));
         setLoaded(true);
       });
   }, []);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = settings.theme;
+    const a = rootAttrs(settings.theme, settings.themeVariant, settings.shellMenu);
+    const root = document.documentElement;
+    root.dataset.theme = a.theme;
+    for (const k of ["look", "variant", "shell"] as const) {
+      if (a[k]) root.dataset[k] = a[k];
+      else delete root.dataset[k];
+    }
+    // Carbon Pro's own rules load only while it is picked (speed budget, N202).
+    if (settings.theme === "carbon") void import("../carbon.css");
     document.documentElement.dataset.mode = settings.advancedMode ? "advanced" : "simple";
     document.documentElement.dataset.logoAnim = settings.logoAnimation ? "1" : "0";
     document.documentElement.dataset.motion = settings.reduceMotion ? "reduce" : "full";
-  }, [settings.theme, settings.advancedMode, settings.logoAnimation, settings.reduceMotion]);
+  }, [settings.theme, settings.themeVariant, settings.shellMenu, settings.advancedMode, settings.logoAnimation, settings.reduceMotion]);
 
   // Cloud sync pulled settings from another computer.
   useEffect(() => {

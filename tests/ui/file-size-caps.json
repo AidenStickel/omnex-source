@@ -56,7 +56,6 @@
     "src/components/code/SessionView.tsx": 9500,
     "src/components/server/DockerTab.tsx": 10500,
     "src/components/server/Looks.tsx": 14500,
-    "src/layouts.css": 11500,
     "src/lib/changelog.ts": 15500,
     "src/lib/installCatalog.ts": 13500,
     "src/lib/voice/commands.ts": 17500,

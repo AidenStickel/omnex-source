@@ -2,6 +2,7 @@
 // approved in docs/Omnex_Carbon_Pro_Looks.pdf); other themes keep their glyphs. Elsewhere Carbon swaps
 // emoji for line icons through its icon font (see carbon.css).
 import { useSettings } from "../lib/settings";
+import { isLookTheme } from "../lib/themes";
 
 const P: Record<string, string> = {
   overview: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
@@ -31,12 +32,31 @@ const P: Record<string, string> = {
   images: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/>',
   feedback: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  // Redesign 2026-12: the pages the places added.
+  browser: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  multi: '<rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/>',
+  slack: '<path d="M9 3v18M15 3v18M3 9h18M3 15h18"/>',
+  github: '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 8v8M18 10a6 6 0 0 1-6 6H8"/>',
+  report: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M9 11h6M9 15h4"/>',
+  pdf: '<path d="M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z"/>',
+  library: '<path d="M4 4v16M8 4v16M12 4l4 16M17 4h3v16h-3z"/>',
+  workflows: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4a3 3 0 0 1 3 3V14"/>',
+  schedules: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>',
+  models: '<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/>',
+  aimodels: '<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/>',
+  skills: '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>',
+  selfbuild: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  analytics: '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  aistatus: '<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  storage: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  downloads: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
 };
 
 /** Line icon for a page id (or "feedback" / "edit"), or the theme's own glyph outside Carbon Pro. */
 export function NavGlyph(props: { id: string; glyph: string; size?: number }) {
   const { settings } = useSettings();
-  const body = settings.theme === "carbon" ? P[props.id] : undefined;
+  const body = settings.theme === "carbon" || isLookTheme(settings.theme) ? P[props.id] : undefined;
   if (!body) return <>{props.glyph}</>;
   const s = props.size ?? 16;
   return (

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { errorText } from "../../lib/api";
+import "../../svToggle.css";
 import { server, SERVER_CHANGED, type Point, type Progress } from "../../lib/server";
 import { SIcon, Tile } from "./icons";
 

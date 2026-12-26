@@ -7,7 +7,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { errorText } from "../lib/api";
 import { ConnRow, GroupCard, type Tone } from "../pages/ConnectionsPage";
 import { Switch } from "./server/common";
-import "../server.css";
 
 type Kind = "strata" | "llamacpp" | "ollama" | "lmstudio";
 type Engine = { kind: Kind; program: string; model: string; port: number; context: number; args: string[]; autostart: boolean; autostartCopy?: string };

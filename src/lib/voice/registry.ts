@@ -402,10 +402,13 @@ const HANDLERS: Record<string, Handler> = {
     }
   },
   async set_theme(a, ctx) {
-    const before = ctx.settings.theme;
     const light = a.theme === "light";
-    await ctx.setSetting("theme", light ? "light" : "carbon");
-    return { say: light ? "Light look on." : "Dark look on.", undo: { action: "set_theme", args: { theme: before === "light" ? "light" : "dark" } } };
+    // Redesign 2026-12: Linear Pro and Notion Workspace switch between their dark and light variants.
+    const look = ctx.settings.theme === "linear" || ctx.settings.theme === "notion";
+    const wasLight = look ? ["snow", "paper", "sepia"].includes(ctx.settings.themeVariant) : ctx.settings.theme === "light";
+    if (look) await ctx.setSetting("themeVariant", light ? (ctx.settings.theme === "notion" ? "paper" : "snow") : ctx.settings.theme === "notion" ? "soft" : "graphite");
+    else await ctx.setSetting("theme", light ? "light" : "carbon");
+    return { say: light ? "Light look on." : "Dark look on.", undo: { action: "set_theme", args: { theme: wasLight ? "light" : "dark" } } };
   },
   async set_offline(a, ctx) {
     const before = ctx.settings.offlineEnabled;

@@ -8,7 +8,7 @@ import { errorText } from "../lib/api";
 import { GPU_MODES, GPU_MODE_HINT, GPU_MODE_LABEL, memoryLine, offerGame, reportLine, statusLine, type GpuMode, type GpuModeState, type GpuReport } from "../lib/gpuMode";
 import { ConnRow, GroupCard } from "../pages/ConnectionsPage";
 import { Switch } from "./server/common";
-import "../server.css";
+
 
 const STEP_CLASS: Record<string, string> = { ok: "", warn: "warn-text", muted: "muted" };
 

@@ -103,7 +103,7 @@ export const ACTIONS: ActionDef[] = [
     { id: "voice_update_commands", describe: "Scan this computer's apps, projects and folders and suggest new voice commands to approve (free, local).", params: [], risk: "safe", examples: ["update voice commands"] },
   ]),
   ...group("Settings", [
-    { id: "set_theme", describe: "Switch the look: dark (Carbon Pro) or light.", params: [{ name: "theme", type: "theme", required: true, describe: "dark or light" }], risk: "safe", examples: ["dark mode", "switch to light mode"] },
+    { id: "set_theme", describe: "Switch the look between its dark and light variant.", params: [{ name: "theme", type: "theme", required: true, describe: "dark or light" }], risk: "safe", examples: ["dark mode", "switch to light mode"] },
     { id: "set_offline", describe: "Turn offline mode on (local AI only) or off.", params: [{ name: "on", type: "bool", required: true, describe: "true = offline" }], risk: "depends", examples: ["go offline", "go online"] },
     { id: "set_advanced", describe: "Turn Advanced mode on or off (more pages and detail).", params: [{ name: "on", type: "bool", required: true, describe: "true = advanced" }], risk: "safe", examples: ["advanced mode on", "simple mode"] },
   ]),
