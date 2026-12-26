@@ -1,10 +1,10 @@
 // Camera Part 4: the air pen for drawing, doodling and calibration. Each vision frame: the main hand's shape decides
 // pen down (index up or a pinch, the setting, with hysteresis: track/penGate.ts), the fingertip (smoothed by the hand
 // tracker, mirrored so it looks the way you drew it) goes into the strokes, and a cursor shows where the pen is.
-import { features } from "../track/handFeat";
-import { PenGate, type PenMode, type PenParams } from "../track/penGate";
-import type { Hand } from "../track/handTrack";
-import { Pen, type Pt } from "./airDraw";
+import { features } from "../track/handFeat.ts";
+import { PenGate, type PenMode, type PenParams } from "../track/penGate.ts";
+import type { Hand } from "../track/handTrack.ts";
+import { Pen, type Pt } from "./airDraw.ts";
 
 export type Cursor = { x: number; y: number; mode: "up" | "down" | "erase" };
 

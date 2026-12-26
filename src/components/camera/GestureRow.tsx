@@ -30,7 +30,7 @@ export function GestureRow(props: { def: GDef; item: Item; does: string; dflt: s
     setMode(m);
     if (m !== "say") ops.setAction(m);
   };
-  const sensSub = def.kind === "hand" ? `Default follows Gesture sensitivity in Settings (now ${SENS_LABEL[sensLevel(props.global)]})` : custom ? "How long you hold it" : "How sure the camera must be";
+  const sensSub = def.kind === "hand" ? `Default follows Gesture sensitivity in Settings (now ${SENS_LABEL[sensLevel(props.global)]})` : custom ? "How long you hold it" : def.kind === "draw" ? "How clearly you must draw the shape" : "How sure the camera must be";
   return (
     <div
       className={"cam-g" + (props.hot !== null ? " hot" : "")}
@@ -80,7 +80,7 @@ export function GestureRow(props: { def: GDef; item: Item; does: string; dflt: s
               <Seg label={`${def.label}: sensitivity`} value={item.sens} onChange={ops.setSens} options={(["", "careful", "normal", "easy"] as Sens[]).map((s) => [s, SENS_LABEL[s]])} />
             </Row>
           ) : (
-            <p className="cam-muted">Sensitivity: fixed for head, body and air-drawn moves.</p>
+            <p className="cam-muted">Sensitivity: fixed for head and body moves.</p>
           )}
           <div className="cam-row">
             <button className="link-btn" onClick={ops.remove}>{custom ? "Delete for good" : "Delete"}</button>

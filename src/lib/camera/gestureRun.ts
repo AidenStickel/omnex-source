@@ -2,11 +2,11 @@
 // meaning keyword (meaning.ts: "pauseMedia", "nextSong", "yes"…) or "say:<text>" (run as if typed to voice
 // control), or null for nothing. Off and deleted gestures run nothing. Context rules stay while a gesture's action is
 // the default: during a tour swipes move the tour; while Omnex asks, thumbs, OK and the air check / X answer yes or
-// no and fingers pick an option. Games never come here (they read hands directly). Pure apart from the Try-it
+// no and fingers pick an option; during a tour the air-drawn arrow is the next step. Games never come here (they read hands directly). Pure apart from the Try-it
 // listeners: tests/ui/cameraGestureManager.test.mjs.
 import type { Gesture } from "./gestures.ts";
 import { gestureMeaning } from "./meaning.ts";
-import { itemOf, type GestureCfg } from "./gestureCfg.ts";
+import { drawGate, itemOf, type GestureCfg } from "./gestureCfg.ts";
 
 export interface HandCtx {
   phase: string;
@@ -26,8 +26,9 @@ export function handAction(cfg: GestureCfg, g: Gesture, ctx: HandCtx): string | 
 /** The id a finger-count event goes by ("count:3"), or null outside 1-5. */
 export const countId = (n: number | undefined) => (n && n >= 1 && n <= 5 ? `count:${n}` : null);
 
-/** What a sign, move, finger count or taught gesture runs now (`customCmd` = a taught gesture's own command). */
-export function moveAction(cfg: GestureCfg, id: string, ctx: { asking: boolean; customCmd?: string }): string | null {
+/** What a sign, move, air drawing, finger count or taught gesture runs now (`customCmd` = a taught gesture's own
+ *  command, `tour` = a guided tour is open). */
+export function moveAction(cfg: GestureCfg, id: string, ctx: { asking: boolean; customCmd?: string; tour?: boolean }): string | null {
   const it = itemOf(cfg, id);
   if (!it.on || it.hidden) return null;
   const def = !it.action;
@@ -41,9 +42,28 @@ export function moveAction(cfg: GestureCfg, id: string, ctx: { asking: boolean; 
   // peace sign's screenshot stays off (owner, 2026-12-26). Everything else waits for an action.
   if (id === "draw:x") return "say:cancel";
   if (id === "draw:circle") return "say:say that again";
-  if (id === "draw:arrow") return "say:next";
+  if (id === "draw:arrow") return ctx.tour ? "tourNext" : "say:next";
   if (id.startsWith("sign:custom:") && ctx.customCmd?.trim()) return `say:${ctx.customCmd.trim()}`;
   return null;
+}
+
+/** What an air-drawn shape ("draw:check", scored 0..1 by the recognizer) runs now: its sensitivity is how clearly it
+ *  must be that shape (`minScore` = the Default level), then its action with the context rules. */
+export function drawAction(cfg: GestureCfg, id: string, score: number, ctx: { asking: boolean; tour: boolean; minScore: number }): string | null {
+  return score >= drawGate(cfg, id, ctx.minScore) ? moveAction(cfg, id, ctx) : null;
+}
+
+/** Should the vision loop look for air drawings (`ids` = the four): only with gestures on, outside games, and while
+ *  one of them is on (Try-it watches them all). Mouse mode pauses them like every gesture, so then only while one
+ *  of them turns mouse mode off. */
+export function airWatch(cfg: GestureCfg, ids: string[], o: { gestures: boolean; game: boolean; trying: boolean; mouse: boolean }): boolean {
+  if (!o.gestures || o.game) return false;
+  if (o.trying) return true;
+  const on = ids.filter((id) => {
+    const it = itemOf(cfg, id);
+    return it.on && !it.hidden && it.action !== "none";
+  });
+  return o.mouse ? on.some((id) => itemOf(cfg, id).action === "mouseMode") : on.length > 0;
 }
 
 // ---------- Try-it ----------
