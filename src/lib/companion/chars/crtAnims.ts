@@ -1,4 +1,4 @@
-// CRT Bot: 30 extra animations. Same layered rig as crt.ts (legs, body, antennas, side lights, head, screen,
+// CRT Bot: 63 extra animations (30 everyday ones, then 33 camera ones: expression reactions and camera games). Same layered rig as crt.ts (legs, body, antennas, side lights, head, screen,
 // arms) plus hand-drawn props (crtAnimArt.ts) and a screen canvas the face, icons and mini games are drawn into
 // (clipped to the 10 × 8 screen). Every one-shot starts and ends close to the idle pose, so the hand-back to idle
 // is clean. Play them like any state: engine.play("coffee", now). Other characters fall back (state.ts).
@@ -24,11 +24,24 @@
 // | time / timer done  | clockface                                                                  |
 // | weather asked      | weather                                                                    |
 // | charging / low bat | charging                                                                   |
+// | your expression    | smileback, laughback, gasp, comfort, calmdown, yawnback, peekaround,         |
+// | (camera)           | winkback, kissback, tongueback, nodyes, shakeno, browraise                 |
+// | camera games       | countdown, rps_rock, rps_paper, rps_scissors, windance, soreloser, tiegame,  |
+// |                    | simonpoint, staredown, wateryeyes, peeksearch, peekfound, trophy, copyme,  |
+// |                    | flashready, guessing, drawguess                                            |
+// | body tracking      | stretchlead, posturetip, dancealong                                        |
+//
+// The camera ones never play on their own: the camera code asks for each one by name. The body never turns or
+// leans in any of them.
 import { prog } from "../rigkit.ts";
 import type { AnimId, AnimPool, Pose, RigIn } from "../types.ts";
 import * as P from "./crtAnimArt.ts";
 import { boot, coffee, glitch, juggle, jump, laser, loadbar, radar, reading, robodance, rocket, shutdown, sneeze, thumbsup, typing } from "./crtAnimsA.ts";
 import { binoculars, charging, clap, clockface, facepalm, headphones, hearteyes, pong, raincloud, salute, shrug, sit, tinker, victory, weather } from "./crtAnimsB.ts";
+import { browraise, calmdown, comfort, gasp, kissback, laughback, nodyes, peekaround, shakeno, smileback, tongueback, winkback, yawnback } from "./crtAnimsC.ts";
+import { countdown, rps_paper, rps_rock, rps_scissors, simonpoint, soreloser, staredown, tiegame, wateryeyes, windance } from "./crtAnimsD.ts";
+import { copyme, dancealong, drawguess, flashready, guessing, peekfound, peeksearch, posturetip, stretchlead, trophy } from "./crtAnimsE.ts";
+import { CAM_GRIDS } from "./crtCamArt.ts";
 import { type Anim, build, CRT_ANIM_DURATIONS, start } from "./crtRig.ts";
 
 export { CRT_ANIM_DURATIONS };
@@ -50,14 +63,20 @@ export const CRT_POOLS: Partial<Record<AnimPool, readonly AnimId[]>> = {
   time: ["clockface"],
   weather: ["weather"],
   charging: ["charging"],
+  expression: ["smileback", "laughback", "gasp", "comfort", "calmdown", "yawnback", "peekaround", "winkback", "kissback", "tongueback", "nodyes", "shakeno", "browraise"],
+  game: ["countdown", "rps_rock", "rps_paper", "rps_scissors", "windance", "soreloser", "tiegame", "simonpoint", "staredown", "wateryeyes", "peeksearch", "peekfound", "trophy", "copyme", "flashready", "guessing", "drawguess"],
+  coach: ["stretchlead", "posturetip", "dancealong"],
 };
 
-export const CRT_ANIM_GRIDS = P.GRIDS;
+export const CRT_ANIM_GRIDS = { ...P.GRIDS, ...CAM_GRIDS };
 
 const ANIMS: Record<AnimId, Anim> = {
   typing, reading, coffee, glitch, boot, shutdown, loadbar, radar, robodance, jump,
   juggle, sneeze, rocket, laser, thumbsup, facepalm, shrug, salute, clap, sit,
   tinker, charging, headphones, binoculars, hearteyes, pong, weather, clockface, victory, raincloud,
+  smileback, laughback, gasp, comfort, calmdown, yawnback, peekaround, winkback, kissback, tongueback, nodyes, shakeno, browraise,
+  countdown, rps_rock, rps_paper, rps_scissors, windance, soreloser, tiegame, simonpoint, staredown, wateryeyes,
+  peeksearch, peekfound, trophy, copyme, flashready, guessing, drawguess, stretchlead, posturetip, dancealong,
 };
 
 /** CRT Bot's pose for one of the extra animations. */

@@ -90,7 +90,7 @@ export function CompanionPage() {
                 {CHARACTER_IDS.map((id) => (
                   <CharTile key={id} id={id} name={CHARACTERS[id].name} on={s.character === id} onPick={() => void set("character", id)} />
                 ))}
-                <p className="muted small cp-onechar">CRT Bot walks, waves, dances, and has 30 extra moves. More characters may come later.</p>
+                <p className="muted small cp-onechar">CRT Bot walks, waves, dances, and has 63 extra moves, 33 of them for the camera. More characters may come later.</p>
               </div>
             </Panel>
             <Panel title="Personality">

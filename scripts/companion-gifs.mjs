@@ -4,6 +4,7 @@
 //   e.g. node scripts/companion-gifs.mjs crt G:/OmnexWork/scratch/companion-gifs
 //   --new renders the extra animations (state.ts ANIM_STATES) instead, into <outDir>/<character>-new, each one-shot
 //   followed by 0.4 s of idle so the hand-back shows (24 fps too for typing and robodance).
+//   --cam renders only the 33 camera animations (state.ts CAM_ANIMS) the same way, into <outDir>/<character>-cam.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -12,12 +13,13 @@ const [id = "crt", outRoot = "G:/OmnexWork/scratch/companion-gifs", ...flags] = 
 const { CHARACTERS } = await import("../src/lib/companion/characters.ts");
 const { PixelBuffer, compose, STAGE, ANCHOR } = await import("../src/lib/companion/pixels.ts");
 const { step } = await import("../src/lib/companion/physics.ts");
-const { SPECS, ANIM_STATES } = await import("../src/lib/companion/state.ts");
-const NEW = flags.includes("--new");
+const { SPECS, ANIM_STATES, CAM_ANIMS } = await import("../src/lib/companion/state.ts");
+const CAM = flags.includes("--cam");
+const NEW = CAM || flags.includes("--new");
 
 const char = CHARACTERS[id];
 if (!char) throw new Error(`No character ${id}`);
-const out = join(outRoot, NEW ? `${id}-new` : id);
+const out = join(outRoot, CAM ? `${id}-cam` : NEW ? `${id}-new` : id);
 mkdirSync(out, { recursive: true });
 mkdirSync(join(outRoot, "_sheets"), { recursive: true });
 
@@ -31,7 +33,7 @@ function newClips() {
   const H = 50;
   const floor = H - 6;
   const list = {};
-  for (const s of ANIM_STATES) {
+  for (const s of CAM ? CAM_ANIMS : ANIM_STATES) {
     const d = dur(s);
     const tail = SPECS[s].kind === "oneshot" ? 400 : 0;
     list[s] = { W, H, ms: d + tail, frame: (t) => (t < d ? { state: s, t, x: W / 2, y: floor } : { state: "idle", t: t - d, x: W / 2, y: floor }) };
@@ -172,7 +174,7 @@ for (const [name, clip] of Object.entries(NEW ? newClips() : clips())) {
   if (only && !only.includes(name)) continue;
   const r12 = render(clip, 12);
   toGif(join(out, `${name}.gif`), r12, 12);
-  if (flags.includes("--sheet")) sheet(join(outRoot, "_sheets", `${id}${NEW ? "-new" : ""}-${name}.png`), r12);
+  if (flags.includes("--sheet")) sheet(join(outRoot, "_sheets", `${id}${CAM ? "-cam" : NEW ? "-new" : ""}-${name}.png`), r12);
   if ((NEW ? ["typing", "robodance"] : ["idle", "talking", "moving"]).includes(name)) toGif(join(out, `${name}-24fps.gif`), render(clip, 24), 24);
   made.push(name);
 }

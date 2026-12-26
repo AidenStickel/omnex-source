@@ -1,5 +1,5 @@
 // CRT Bot: walks, its screen shows faces, a loading ring while thinking and a waveform while talking; antennas
-// wiggle; arms wave and point. Rare idles: channel surfing, a little dance, a reboot. Plus 30 extra animations
+// wiggle; arms wave and point. Rare idles: channel surfing, a little dance, a reboot. Plus 63 extra animations
 // (typing, coffee, juggling, rocket hover…) drawn in crtAnims.ts; see the table there for which context uses which.
 import { bodyFor, faceFor, facePose, fxFor } from "../common.ts";
 import { eyes, mouth, type FaceSpot, type MouthId } from "../faceKit.ts";

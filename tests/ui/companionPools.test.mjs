@@ -1,4 +1,4 @@
-// Companion pools: the brain's general picks become a character's own context animations (CRT Bot's 30).
+// Companion pools: the brain's general picks become a character's own context animations (CRT Bot's 63).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { musicMove, MUSIC_GAP_MS, poolSwap, workingBase } from "../../src/lib/companion/pools.ts";
