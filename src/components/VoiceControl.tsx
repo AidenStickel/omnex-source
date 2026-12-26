@@ -18,6 +18,8 @@ import { ASK_FIRST_KEY, parseAskRules } from "../lib/voice/v3/askFirst";
 import { reopenMics, rerouteMics } from "../lib/voice/v3/mic";
 import { applyVoiceSettings, DOWNLOAD_DONE, downloadLine, switchOn } from "../lib/voice/v3/switches";
 import { applyLadderSettings } from "../lib/voice/v3/ladderPrefs";
+import { applyVoiceProfile } from "../lib/voice/v3/calibrateRun";
+import { PROFILE_CHANGED } from "../lib/calibrate/events";
 import { WrongMark } from "./voice/WrongMark";
 import { dueRecap } from "../lib/voice/v3/proof";
 import { BRAIN_CHANGED } from "../lib/voice/v3/brainStore";
@@ -130,6 +132,8 @@ export function VoiceControl(props: { page: string }) {
         ctl.loadMacros(raw["device.voice.macros"]);
         // Voice control 3: wake sensitivity (1 strict … 10 easy) and live words while you speak.
         ctl.v3 = { sensitivity: Number(raw["device.voice.wakeSensitivity"]) || 4, liveWords: raw["device.voice.liveWords"] !== "false", ask: parseAskRules(raw[ASK_FIRST_KEY]) };
+        // Calibration: the active person's profile (brain, wake sensitivity, hearing words, wake sound-alikes).
+        applyVoiceProfile(ctl, raw);
         // Companion: its voice commands load after start-up (they also open it when it's off).
         void import("../lib/voice/companionCommands").then((m) => m.installCompanion(raw)).catch(() => {});
         // Companion: forward voice state to the desktop companion while it is on (loaded only then).
@@ -141,9 +145,11 @@ export function VoiceControl(props: { page: string }) {
     loadLearned();
     window.addEventListener(VOICE_PREFS_CHANGED, loadLearned);
     window.addEventListener(VOICE_PREFS_CHANGED, load);
+    window.addEventListener(PROFILE_CHANGED, load);
     const un = listen("omnex://settings-changed", load);
     return () => {
       window.removeEventListener(VOICE_PREFS_CHANGED, load);
+      window.removeEventListener(PROFILE_CHANGED, load);
       window.removeEventListener(VOICE_PREFS_CHANGED, loadLearned);
       void un.then((f) => f());
     };

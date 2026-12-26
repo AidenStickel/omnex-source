@@ -40,6 +40,7 @@ import { RotationWatcher } from "./components/Rotation";
 import { CommandPalette } from "./components/CommandPalette";
 import { VoiceControl } from "./components/VoiceControl";
 import { VoiceCommandsReviewHost } from "./components/VoiceCommandsReviewHost";
+import { CalibrateHost } from "./components/calibrate/CalibrateHost";
 import { FleetPrompt } from "./components/FleetPrompt";
 import { HUBS, hubOf } from "./lib/hubs";
 import { OPEN_TOUR, OPEN_WHATS_NEW_TOUR, Tour } from "./components/Tour";
@@ -690,6 +691,7 @@ export default function App() {
       {/* Voice control: outside the page content, so "read this page" never reads its own panel. */}
       {!SECONDARY && !showIntro && !showLogin && <VoiceControl page={page} />}
       {!SECONDARY && <VoiceCommandsReviewHost />}
+      {!SECONDARY && <CalibrateHost />}
       {/* Downloads (Steam Strip): always along the bottom of the window. */}
       {!SECONDARY && !showIntro && !showLogin && <DownloadsBar />}
     </>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Channel, invoke } from "@tauri-apps/api/core";
 import { errorText, NAVIGATE } from "../lib/api";
 import { clearModelCache, refreshProviders } from "../lib/providers";
+import { CalibrateButton } from "./calibrate/CalibrateButton";
 import {
   EXTRAS, STEPS, canDownload, choiceOf, downloadBytes, errorAdvice, gb, hardwareLines, licenseLine, nextStep, progressLine, speedLine,
   type Progress, type Scan, type StepId, type TestResult,
@@ -128,6 +129,7 @@ export default function SetupWizard({ onClose }: { onClose: () => void }) {
       {step === "extras" && <section>
         <p>Your home AI is ready. Three extras, if you want them:</p>
         <div className="grid">{EXTRAS.map(x => <div className="card" key={x.id}><h3>{x.title}</h3><p className="small">{x.about}</p><button className="btn btn-sm" onClick={() => open(x.page)}>Open {x.title}</button></div>)}</div>
+        <p className="small row" style={{ gap: 8 }}>Using voice control? Teach Omnex your voice, step by step: <CalibrateButton tool="voice" small /></p>
       </section>}
 
       {error && <div className="alert alert-error" role="alert">{error}{advice && <><br />{advice}</>}</div>}
