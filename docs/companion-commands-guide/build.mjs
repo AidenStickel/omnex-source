@@ -1,7 +1,7 @@
 // Builds docs/Omnex_Companion_Commands.pdf from parts/*.html (headless Edge via playwright-core), the same way
 // docs/local-ai-guide/build.mjs does.
 // Run: PLAYWRIGHT_CORE=<path to playwright-core> node docs/companion-commands-guide/build.mjs [--png <dir>] [--frames]
-// Still frames: one PNG per GIF in docs/companion-gifs/{crt,crt-new}/ (CRT Bot only) is cut with ffmpeg into img/
+// Still frames: one PNG per GIF in docs/companion-gifs/{crt,crt-new,crt-cam}/ (CRT Bot only) is cut with ffmpeg into img/
 // (the middle frame, nearest-neighbour); --frames cuts them again. Two passes: the first PDF finds the page of each
 // <h2 id>, the second fills the table of contents.
 import fs from "fs";
@@ -26,7 +26,7 @@ fs.mkdirSync(img, { recursive: true });
 /** Frames that read better than the middle one (the thrown and dragged moves drift off-centre). */
 const PICK = { thrown: 0.15, drag: 0.3, drop: 0.2 };
 let cut = 0;
-for (const dir of ["crt", "crt-new"]) {
+for (const dir of ["crt", "crt-new", "crt-cam"]) {
   for (const f of fs.readdirSync(path.join(gifs, dir)).filter((x) => x.endsWith(".gif") && !x.includes("-24fps"))) {
     const name = f.replace(/\.gif$/, "");
     const out = path.join(img, `${dir}-${name}.png`);

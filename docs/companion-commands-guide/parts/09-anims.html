@@ -1,9 +1,9 @@
 <section>
 <h2 id="anims">23. Animations: CRT Bot, its extras and the brain</h2>
 <p class="small">The companion is now CRT Bot only; Vio, Axolotl and Holo Cube were removed.</p>
-<p>CRT Bot has 26 main moves and 30 extras. Each tile below is one still frame cut from the GIF in <code>docs/companion-gifs/</code>; the name under it is the state id used in the code and in the page's "Every animation&hellip;" list. The yawn has no GIF file; it plays for 1.7 s before sleeping.</p>
+<p>CRT Bot has 26 main moves and 63 extras: 30 everyday extras and 33 new camera animations. Each tile below is one still frame cut from the GIF in <code>docs/companion-gifs/</code>; the name under it is the state id used in the code and in the page's "Every animation&hellip;" list. The yawn has no GIF file; it plays for 1.7 s before sleeping.</p>
 <h3>CRT Bot's 26 main moves</h3>
-<p class="small"><b>Wake names:</b> CRT Bot, Bot. Walks on the floor and window edges (it does not float). Its screen shows faces, a loading ring while it thinks and a waveform while it talks; antennas wiggle. Its 30 extras follow the main moves.</p>
+<p class="small"><b>Wake names:</b> CRT Bot, Bot. It walks flat along the bottom of the screen, with no walking bob, and climbs window tops only with "Sit on window edges" (it does not float). It never leans sideways: listening, thinking and petting no longer tilt it. Its screen shows faces, a loading ring while it thinks and a waveform while it talks; antennas wiggle. Its 30 everyday extras and 33 camera animations follow the main moves.</p>
 <div class="gal">
 <div class="t"><img src="img/crt-idle.png" alt="idle"><b>idle</b><span>Idle: breathes, blinks</span></div>
 <div class="t"><img src="img/crt-watch.png" alt="watch"><b>watch</b><span>Watching</span></div>
@@ -34,7 +34,7 @@
 </div>
 </section>
 <section>
-<h3>CRT Bot's 30 extra animations</h3>
+<h3>CRT Bot's 30 everyday extra animations</h3>
 <p class="small">Orange text = when it plays (its pools and the Part 1d moments that use it). A tile marked <b>preview only</b> sits in pools the brain does not reach yet, so today it shows only in the page's "Every animation&hellip;" list (Section 24).</p>
 <div class="gal">
 <div class="t"><img src="img/crt-new-typing.png" alt="typing"><b>typing</b><span>Typing<span class="ctx">working: loops while a job runs</span></span></div>
@@ -42,7 +42,7 @@
 <div class="t"><img src="img/crt-new-coffee.png" alt="coffee"><b>coffee</b><span>Coffee break<span class="ctx">rare idle</span></span></div>
 <div class="t"><img src="img/crt-new-juggle.png" alt="juggle"><b>juggle</b><span>Juggling<span class="ctx">rare idle</span></span></div>
 <div class="t"><img src="img/crt-new-sit.png" alt="sit"><b>sit</b><span>Sits down<span class="ctx">rare idle; sitting on a window</span></span></div>
-<div class="t"><img src="img/crt-new-headphones.png" alt="headphones"><b>headphones</b><span>Headphones<span class="ctx">rare idle, music</span></span></div>
+<div class="t"><img src="img/crt-new-headphones.png" alt="headphones"><b>headphones</b><span>Headphones<span class="ctx">rare idle; music loop</span></span></div>
 <div class="t"><img src="img/crt-new-tinker.png" alt="tinker"><b>tinker</b><span>Tinkering<span class="ctx">rare idle; adding a block</span></span></div>
 <div class="t"><img src="img/crt-new-radar.png" alt="radar"><b>radar</b><span>Radar sweep<span class="ctx">rare idle, scan</span></span></div>
 <div class="t"><img src="img/crt-new-binoculars.png" alt="binoculars"><b>binoculars</b><span>Binoculars<span class="ctx">rare idle; peekaboo</span></span></div>
@@ -51,10 +51,10 @@
 <div class="t"><img src="img/crt-new-laser.png" alt="laser"><b>laser</b><span>Laser beam<span class="ctx">rare idle; throws a pixel</span></span></div>
 <div class="t"><img src="img/crt-new-rocket.png" alt="rocket"><b>rocket</b><span>Rocket hover<span class="ctx">rare idle</span></span></div>
 <div class="t"><img src="img/crt-new-sneeze.png" alt="sneeze"><b>sneeze</b><span>Sneeze<span class="ctx">rare idle</span></span></div>
-<div class="t"><img src="img/crt-new-robodance.png" alt="robodance"><b>robodance</b><span>Robot dance<span class="ctx">rare idle, cheer, music</span></span></div>
+<div class="t"><img src="img/crt-new-robodance.png" alt="robodance"><b>robodance</b><span>Robot dance<span class="ctx">rare idle, cheer; music loop</span></span></div>
 <div class="t"><img src="img/crt-new-victory.png" alt="victory"><b>victory</b><span>Victory<span class="ctx">cheer; toss record; pose</span></span></div>
 <div class="t"><img src="img/crt-new-jump.png" alt="jump"><b>jump</b><span>Jump<span class="ctx">cheer; tag, laser, clap</span></span></div>
-<div class="t"><img src="img/crt-new-clap.png" alt="clap"><b>clap</b><span>Clap<span class="ctx">cheer</span></span></div>
+<div class="t"><img src="img/crt-new-clap.png" alt="clap"><b>clap</b><span>Clap<span class="ctx">cheer; music loop</span></span></div>
 <div class="t"><img src="img/crt-new-thumbsup.png" alt="thumbsup"><b>thumbsup</b><span>Thumbs up<span class="ctx">cheer; sorry; photo saved</span></span></div>
 <div class="t"><img src="img/crt-new-raincloud.png" alt="raincloud"><b>raincloud</b><span>Rain cloud<span class="ctx">sulking</span></span></div>
 <div class="t"><img src="img/crt-new-facepalm.png" alt="facepalm"><b>facepalm</b><span>Facepalm<span class="ctx">rough stage 3</span></span></div>
@@ -68,4 +68,53 @@
 <div class="t"><img src="img/crt-new-clockface.png" alt="clockface"><b>clockface</b><span>Clock face<span class="ctx">progress, time &middot; preview only</span></span></div>
 <div class="t"><img src="img/crt-new-charging.png" alt="charging"><b>charging</b><span>Charging<span class="ctx">charging &middot; preview only</span></span></div>
 </div>
+</section>
+<section>
+<h3>CRT Bot's 33 camera animations (new)</h3>
+<p>These 33 were added on December 26, 2026, which brings CRT Bot to 26 main moves and 63 extras. Thirteen answer your face, seventeen belong to the camera games and three coach your body. The body never turns or leans in any of them.</p>
+<div class="how"><b>What plays them:</b> the camera's expression reactions and games ask for each one by name. Those camera features are being built now (Omnex Camera Guide, Section 10). Until they land, the <b>Every animation&hellip;</b> list on the Companion page's Live Stage previews all 33 (Section 24). One already plays on its own: {A:dancealong} is one of the four music moves.</div>
+<p class="small">Orange text = what triggers it. The expression reactions answer the expression named; the game moves play during that game. Mapping each move to its trigger comes from the animation names and the code comments in <code>crtAnims.ts</code>.</p>
+<h4>Expression reactions (13)</h4>
+<div class="gal">
+<div class="t"><img src="img/crt-cam-smileback.png" alt="smileback"><b>smileback</b><span>Beams, pink cheeks, a hop<span class="ctx">you smile</span></span></div>
+<div class="t"><img src="img/crt-cam-laughback.png" alt="laughback"><b>laughback</b><span>Holds his belly, "HA"<span class="ctx">you laugh</span></span></div>
+<div class="t"><img src="img/crt-cam-gasp.png" alt="gasp"><b>gasp</b><span>Hands to cheeks, "phew"<span class="ctx">you look surprised</span></span></div>
+<div class="t"><img src="img/crt-cam-comfort.png" alt="comfort"><b>comfort</b><span>"There, there", open arms<span class="ctx">you look sad</span></span></div>
+<div class="t"><img src="img/crt-cam-calmdown.png" alt="calmdown"><b>calmdown</b><span>Palms down, deep breaths<span class="ctx">you look annoyed</span></span></div>
+<div class="t"><img src="img/crt-cam-yawnback.png" alt="yawnback"><b>yawnback</b><span>Catches your yawn<span class="ctx">you yawn or look tired</span></span></div>
+<div class="t"><img src="img/crt-cam-peekaround.png" alt="peekaround"><b>peekaround</b><span>Peeks where you look<span class="ctx">you look away</span></span></div>
+<div class="t"><img src="img/crt-cam-winkback.png" alt="winkback"><b>winkback</b><span>Wink and finger gun<span class="ctx">you wink</span></span></div>
+<div class="t"><img src="img/crt-cam-kissback.png" alt="kissback"><b>kissback</b><span>Blows a heart back<span class="ctx">you blow a kiss</span></span></div>
+<div class="t"><img src="img/crt-cam-tongueback.png" alt="tongueback"><b>tongueback</b><span>Silly tongue face<span class="ctx">you stick your tongue out</span></span></div>
+<div class="t"><img src="img/crt-cam-nodyes.png" alt="nodyes"><b>nodyes</b><span>Three nods, a check mark<span class="ctx">you nod</span></span></div>
+<div class="t"><img src="img/crt-cam-shakeno.png" alt="shakeno"><b>shakeno</b><span>Screen face slides no<span class="ctx">you shake your head</span></span></div>
+<div class="t"><img src="img/crt-cam-browraise.png" alt="browraise"><b>browraise</b><span>One brow up, a "?"<span class="ctx">you raise your eyebrows</span></span></div>
+</div>
+<h4>Game moves (17)</h4>
+<div class="gal">
+<div class="t"><img src="img/crt-cam-countdown.png" alt="countdown"><b>countdown</b><span>3, 2, 1, "GO!"<span class="ctx">start of a round</span></span></div>
+<div class="t"><img src="img/crt-cam-rps_rock.png" alt="rps_rock"><b>rps_rock</b><span>Rock on his screen<span class="ctx">rock paper scissors</span></span></div>
+<div class="t"><img src="img/crt-cam-rps_paper.png" alt="rps_paper"><b>rps_paper</b><span>Paper on his screen<span class="ctx">rock paper scissors</span></span></div>
+<div class="t"><img src="img/crt-cam-rps_scissors.png" alt="rps_scissors"><b>rps_scissors</b><span>Scissors on his screen<span class="ctx">rock paper scissors</span></span></div>
+<div class="t"><img src="img/crt-cam-windance.png" alt="windance"><b>windance</b><span>Shuffle, star eyes<span class="ctx">he wins a round</span></span></div>
+<div class="t"><img src="img/crt-cam-soreloser.png" alt="soreloser"><b>soreloser</b><span>"Hmph", then thumbs up<span class="ctx">he loses a round</span></span></div>
+<div class="t"><img src="img/crt-cam-tiegame.png" alt="tiegame"><b>tiegame</b><span>A big "=", a laugh<span class="ctx">a tie</span></span></div>
+<div class="t"><img src="img/crt-cam-simonpoint.png" alt="simonpoint"><b>simonpoint</b><span>Finger up, then points<span class="ctx">Simon says</span></span></div>
+<div class="t"><img src="img/crt-cam-staredown.png" alt="staredown"><b>staredown</b><span>Wide unblinking eyes<span class="ctx">staring contest</span></span></div>
+<div class="t"><img src="img/crt-cam-wateryeyes.png" alt="wateryeyes"><b>wateryeyes</b><span>Eyes water, he blinks<span class="ctx">he loses the stare</span></span></div>
+<div class="t"><img src="img/crt-cam-peeksearch.png" alt="peeksearch"><b>peeksearch</b><span>"Where are you?"<span class="ctx">peekaboo, hide and seek</span></span></div>
+<div class="t"><img src="img/crt-cam-peekfound.png" alt="peekfound"><b>peekfound</b><span>Pops up, "found you!"<span class="ctx">peekaboo</span></span></div>
+<div class="t"><img src="img/crt-cam-trophy.png" alt="trophy"><b>trophy</b><span>A gold pixel trophy<span class="ctx">a win, streak or trophy</span></span></div>
+<div class="t"><img src="img/crt-cam-copyme.png" alt="copyme"><b>copyme</b><span>Three poses to copy<span class="ctx">copy me, mirror dance</span></span></div>
+<div class="t"><img src="img/crt-cam-flashready.png" alt="flashready"><b>flashready</b><span>Ready dots, then FLASH<span class="ctx">reaction speed</span></span></div>
+<div class="t"><img src="img/crt-cam-guessing.png" alt="guessing"><b>guessing</b><span>Chin, "?", then "aha!"<span class="ctx">guess my face</span></span></div>
+<div class="t"><img src="img/crt-cam-drawguess.png" alt="drawguess"><b>drawguess</b><span>Traces a star<span class="ctx">air drawing</span></span></div>
+</div>
+<h4>Body coaching (3)</h4>
+<div class="gal">
+<div class="t"><img src="img/crt-cam-stretchlead.png" alt="stretchlead"><b>stretchlead</b><span>Reaches up, arm circles<span class="ctx">stretch break</span></span></div>
+<div class="t"><img src="img/crt-cam-posturetip.png" alt="posturetip"><b>posturetip</b><span>Slouch, "ding!", sits up<span class="ctx">posture reminder</span></span></div>
+<div class="t"><img src="img/crt-cam-dancealong.png" alt="dancealong"><b>dancealong</b><span>Disco points, hip sway<span class="ctx">music now; dance along</span></span></div>
+</div>
+<p class="small">The GIFs are in <code>docs/companion-gifs/crt-cam/</code>. Every move holds for 1.5 to 4 s; the staring contest pose holds for 6 s.</p>
 </section>

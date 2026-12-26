@@ -1,14 +1,14 @@
 <section class="first">
-<div class="hero"><h1>Omnex Camera Guide</h1><div class="meta">Everything you can do with the webcam, and how it works &middot; read from the code on branch <i>overhaul</i> (f593dd1) &middot; December 26, 2026</div></div>
+<div class="hero"><h1>Omnex Camera Guide</h1><div class="meta">Everything you can do with the webcam, and how it works &middot; read from the code on branch <i>overhaul</i> (297cb00) &middot; December 26, 2026</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one guide to every camera feature, voice command, gesture and setting.<br>
-<b>EX:</b> The camera system is built and can be tested now. It lives on a new <b>Camera</b> page with five tabs: Show &amp; ask, Scan, Record, Call and Settings. CRT Bot can see that you are there, greet you, mirror you and react to eight hand gestures. Everything runs on this PC by default, and the watching features start switched off.</div>
+<b>EX:</b> The camera system is built and can be tested now. It lives on a new <b>Camera</b> page with five tabs: Show &amp; ask, Scan, Record, Call and Settings. CRT Bot can see that you are there, greet you, mirror you and react to eight hand gestures. Everything runs on this PC by default, and the watching features start switched off. New: <b>Force camera off</b> stops everything and keeps the camera off, even after a restart. Section 10 covers what is being built now: every expression, hand sign, pose and head move, eight camera games, and the five gap fixes.</div>
 
 <div class="kpis">
 <div class="kpi"><b>5</b><span>Camera page tabs: Show &amp; ask, Scan, Record, Call, Settings</span></div>
 <div class="kpi"><b>12</b><span>Voice commands, with no AI tokens to understand them</span></div>
 <div class="kpi"><b>8</b><span>Gestures: wave, thumbs up and down, open palm, point and swipe both ways</span></div>
-<div class="kpi"><b>3</b><span>Small local vision models, about 11.8 MB, downloaded once</span></div>
+<div class="kpi"><b>8</b><span>Camera games coming next, with 33 new CRT Bot animations already drawn</span></div>
 </div>
 
 <p class="small">Labels used in this guide: {ON} = CRT Bot only reacts while the desktop companion is on. {DEF:Off} = the value a setting has before you change it. {INF} = a conclusion drawn from the code, not stated in it. Phrases in brackets are optional words; a slash separates choices. This guide was written from the code. Nothing in it was tested on the desktop with a real webcam.</p>
@@ -24,8 +24,10 @@
 <div><span class="t">7. Settings reference</span><span class="dots"></span><span class="pg" data-pg="settings"></span></div>
 <div><span class="t">8. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble"></span></div>
 <div><span class="t">9. Not yet available</span><span class="dots"></span><span class="pg" data-pg="next"></span></div>
-<div><span class="t">10. Where the code and the plan differ</span><span class="dots"></span><span class="pg" data-pg="found"></span></div>
-<div><span class="t">11. Sources</span><span class="dots"></span><span class="pg" data-pg="sources"></span></div>
+<div><span class="t">10. Coming next (being built now)</span><span class="dots"></span><span class="pg" data-pg="coming"></span></div>
+<div class="sub"><span class="t">Expressions &middot; signs, poses, head moves &middot; 8 games &middot; scores &middot; uses &middot; settings</span></div>
+<div><span class="t">11. Being fixed: the 5 gaps</span><span class="dots"></span><span class="pg" data-pg="found"></span></div>
+<div><span class="t">12. Sources</span><span class="dots"></span><span class="pg" data-pg="sources"></span></div>
 </div>
 
 <h3>What you can do, at a glance</h3>
@@ -33,7 +35,7 @@
 <div class="card"><h4>Ask about things</h4>Hold something up and ask "what is this?" or "read this". A local vision model answers out loud.</div>
 <div class="card"><h4>Scan</h4>Turn a held-up page into a straight A4 PDF. Send its text to Notes. Read QR codes and barcodes.</div>
 <div class="card"><h4>Record</h4>Record clips of the webcam, the screen or both, with captions. Take photos that CRT Bot can photo-bomb.</div>
-<div class="card"><h4>Be seen</h4>CRT Bot notices you sit down, says hi, looks at you, tilts with your head and smiles back.</div>
+<div class="card"><h4>Be seen</h4>CRT Bot notices you sit down, says hi, looks at you, waves back and smiles back.</div>
 <div class="card"><h4>Use your hands</h4>Wave to wake it. Thumbs up for yes. Open palm to stop. Point or swipe to skip.</div>
 <div class="card"><h4>Call CRT Bot</h4>Have a full-screen call with CRT Bot. Studio view lets you use it in OBS.</div>
 </div>

@@ -1,0 +1,115 @@
+<section>
+<h2 id="coming">10. Coming next (being built now)</h2>
+<div class="card warn"><h4><span class="tag finish">Coming next (being built now)</span> &nbsp;Nothing in this section works yet.</h4>This section describes camera Parts 2 and 3 from your answers in <code>docs/superpowers/specs/2026-12-26-camera.md</code> [1]. They are being built now. Only CRT Bot's 33 new animations exist so far; you can preview them in the Companion page's "Every animation&hellip;" list.</div>
+
+<h3>Your face: every expression and his reaction</h3>
+<p>CRT Bot will use all of it: he copies light expressions like a mirror, answers stronger ones like a friend, and changes how he behaves (calmer, quieter, suggesting things). Reactions show on the desktop companion, on the Companion page stage, in a call and Studio view, and in recordings and photos. Detection stays "a person is there"; there is still no face recognition.</p>
+<p class="small">Each expression has its own new animation. Which animation answers which expression is read from the animation names and their code comments {INF}.</p>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-smileback.png" alt="smileback"><div><b>Smile</b>He beams back with pink cheeks and a hop. {A:smileback}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-laughback.png" alt="laughback"><div><b>Laugh</b>The second smile level: he laughs with you, holding his belly. {A:laughback}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-gasp.png" alt="gasp"><div><b>Surprise</b>A gasp, hands to his cheeks, then "phew". {A:gasp}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-comfort.png" alt="comfort"><div><b>Sad or frowning</b>"There, there": gentle pats, then open arms. {A:comfort}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-calmdown.png" alt="calmdown"><div><b>Angry or annoyed</b>"Easy now": palms down, three deep breaths. {A:calmdown}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-yawnback.png" alt="yawnback"><div><b>Tired or yawning</b>He catches your yawn, then shakes it off. {A:yawnback}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-peekaround.png" alt="peekaround"><div><b>Looking away</b>He peeks the way you look, then points. {A:peekaround}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-winkback.png" alt="winkback"><div><b>Wink</b>A cheeky wink and a finger gun. {A:winkback}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-kissback.png" alt="kissback"><div><b>Kiss</b>He blows a heart back to you. {A:kissback}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-tongueback.png" alt="tongueback"><div><b>Tongue out</b>A silly tongue face back. {A:tongueback}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-nodyes.png" alt="nodyes"><div><b>Nod (yes)</b>Three nods and a check mark; the body stays upright. {A:nodyes}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-shakeno.png" alt="shakeno"><div><b>Head shake (no)</b>His screen face slides side to side. {A:shakeno}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-browraise.png" alt="browraise"><div><b>Eyebrow raise</b>One brow climbs, a skeptical "?". {A:browraise}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-hearteyes.png" alt="more"><div><b>Face extras</b>Blink and wink counts, mouth open, talking, covering your face and eyes closed are read too, on top of the expressions above.</div></div>
+</div>
+<ul class="tight">
+<li><b>Face shortcuts</b> {DEF:A few}: nod or smile = yes, head shake or frown = no, raised eyebrows = "tell me more". Or Off, or Many plus your own mapping of any expression to any command.</li>
+<li><b>Long moods</b> {DEF:Gentle check-in}: when you look sad, tired or annoyed for minutes, he checks in gently. Or he suggests an action, just adapts, or does nothing (Off).</li>
+<li><b>Mood log</b> {DEF:Off}: when on, only daily counts are kept, never pictures. It stays on this PC and is never synced.</li>
+</ul>
+</section>
+
+<section>
+<h3>Hand signs, body poses and head moves</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Group</th><th style="width:47%">What it will detect</th><th>Notes</th></tr></thead>
+<tr><td><b>Hand signs</b></td><td>Rock, paper, scissors; finger counts 1&ndash;10 (two hands); OK; peace; rock-on; point; pinch; heart hands. Plus today's wave, thumbs up and down, and open palm.</td><td>Uses the hand model that is already installed.</td></tr>
+<tr><td><b>Body and pose</b></td><td>Lean in or back, stand up, walk away, stretch, arms up, clap, dance or bob.</td><td>Needs a new pose model, about 6 MB.</td></tr>
+<tr><td><b>Head moves</b></td><td>Nod, shake, look left / right / up / down, head bob to music.</td><td>CRT Bot himself never leans sideways.</td></tr>
+<tr><td><b>Face extras</b></td><td>Blink and wink counts, eyebrow raise, mouth open, talking, covering your face, eyes closed.</td><td>On top of the expressions above; uses more face points.</td></tr>
+</table>
+
+<h3>The 8 camera games</h3>
+<p>Start a game by voice (for example <i>"let's play rock paper scissors"</i>), from a new <b>Games</b> panel on the Companion page, or from CRT Bot's right-click menu. Up to 2 players can be in view: in rock paper scissors, the staring contest and reaction speed he referees and keeps score. Playing through the phone camera comes later.</p>
+<table class="sm">
+<thead><tr><th style="width:19%">Game</th><th style="width:37%">How it works</th><th style="width:23%">His animations</th><th>Its setting</th></tr></thead>
+<tr><td><b>Rock paper scissors</b></td><td>After his countdown you both throw a hand sign; his throw shows on his screen. {INF}</td><td>{A:countdown} {A:rps_rock} {A:rps_paper} {A:rps_scissors} {A:windance} {A:soreloser} {A:tiegame}</td><td>His brain: <b>Fair</b> (default) / Smart (learns your patterns) / Cheeky (sometimes "peeks" and admits it)</td></tr>
+<tr><td><b>Simon says</b></td><td>He calls out moves; copy only the ones that start with "Simon says". {INF}</td><td>{A:simonpoint}</td><td>Difficulty: Easy / Normal / Hard</td></tr>
+<tr><td><b>Staring contest</b></td><td>The first to blink loses; the camera counts blinks. {INF}</td><td>{A:staredown} {A:wateryeyes}</td><td>&mdash;</td></tr>
+<tr><td><b>Peekaboo / hide and seek</b></td><td>Cover your face or leave the view, and he searches until he finds you. {INF}</td><td>{A:peeksearch} {A:peekfound}</td><td>&mdash;</td></tr>
+<tr><td><b>Copy me / mirror dance</b></td><td>He strikes poses for you to copy, and the pose model checks yours. {INF}</td><td>{A:copyme}</td><td>&mdash;</td></tr>
+<tr><td><b>Guess my face</b> (charades)</td><td>Both ways, taking turns: you act and he guesses, then he acts and you guess.</td><td>{A:guessing}</td><td>&mdash;</td></tr>
+<tr><td><b>Reaction speed</b></td><td>Wait for his flash, then react as fast as you can. {INF}</td><td>{A:flashready}</td><td>&mdash;</td></tr>
+<tr><td><b>Finger math and air drawing</b></td><td>Answer sums with finger counts {INF}. Draw in the air: shapes and numbers, letters and words, or a free doodle (save it as a picture or show the AI). Air commands: check = yes, X = cancel, circle = repeat, arrow = next.</td><td>{A:drawguess}</td><td>&mdash;</td></tr>
+</table>
+<p class="small">Every game also uses {A:trophy} for wins, streaks and trophies. The spec names each game and its settings; the round-by-round rules marked {INF} are drawn from the game names and the animations.</p>
+<table class="sm">
+<thead><tr><th style="width:30%">Game setting</th><th style="width:22%">Default</th><th>Choices</th></tr></thead>
+<tr><td><b>Game view</b></td><td>Small Neon game card</td><td>Small Neon game card / Full game window / Just him</td></tr>
+<tr><td><b>Game talk</b></td><td>Hype</td><td>Hype / Chill / Silent (bubbles only)</td></tr>
+<tr><td><b>Camera speed in games</b></td><td>Full speed in games</td><td>The camera checks at full speed while a game runs.</td></tr>
+</table>
+
+<h3>Scores and trophies</h3>
+<ul class="tight">
+<li>A <b>local scoreboard</b> that is never synced, with <b>streaks</b> and <b>pixel trophies</b>.</li>
+<li>A <b>daily challenge</b>.</li>
+<li>He <b>remembers</b> past games, for example <i>"Rematch? You won 5 to 3 yesterday."</i></li>
+</ul>
+</section>
+
+<section>
+<h3>Sign and move commands, and everyday uses</h3>
+<p><b>Sign and move commands</b> are a setting with a few built in, plus your own mapping of any sign or move to any command.</p>
+<table class="sm">
+<thead><tr><th style="width:30%">Built-in sign</th><th>What it does</th></tr></thead>
+<tr><td>Finger count 1&ndash;5</td><td>Picks option 1&ndash;5 in a list.</td></tr>
+<tr><td>OK</td><td>Confirms.</td></tr>
+<tr><td>Peace</td><td>Takes a screenshot.</td></tr>
+<tr><td>Air check / X / circle / arrow</td><td>Yes / cancel / repeat / next (air drawing commands).</td></tr>
+</table>
+<p><b>Pose uses</b> work only when you turn each one on:</p>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-posturetip.png" alt="posturetip"><div><b>Posture reminders</b>When you slouch, he sits up straight and points at you. {A:posturetip}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-stretchlead.png" alt="stretchlead"><div><b>Stretch breaks</b>A 1-minute guided stretch, and he checks that you do it. {A:stretchlead}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-headphones.png" alt="away"><div><b>Away and back</b>He pauses music and voice when you leave, and gives a "welcome back" recap when you return.</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-cam-dancealong.png" alt="dancealong"><div><b>Dance along</b>When music plays and you dance, he dances along. {A:dancealong}</div></div>
+</div>
+
+<h3>All the new settings and their defaults</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Setting</th><th style="width:24%">Default</th><th>Choices</th></tr></thead>
+<tr class="grp"><td colspan="3">Expressions (Part 2)</td></tr>
+<tr><td><b>Expressions: camera may be on</b></td><td>Not set in the spec</td><td>Off / Only while I use it / <b>Whenever Omnex runs</b> (new, gap 4)</td></tr>
+<tr><td><b>He speaks his reactions</b></td><td>Sometimes</td><td>Sometimes / Always a line / Bubble only / Never</td></tr>
+<tr><td><b>How often he reacts</b></td><td>Smart cooldown</td><td>Smart cooldown / Every time / Rarely</td></tr>
+<tr><td><b>Expression sensitivity</b></td><td>Careful</td><td>A slider from "only clear faces" to "catch small ones"</td></tr>
+<tr><td><b>Long moods</b></td><td>Gentle check-in</td><td>Gentle check-in / Suggest an action / Just adapt / Off</td></tr>
+<tr><td><b>Mood log</b></td><td>Off</td><td>On keeps daily counts only, local, never synced</td></tr>
+<tr><td><b>Thumbs up / down means</b></td><td>Depends on context</td><td>Depends on context / Last AI answer / Playing song / His current move</td></tr>
+<tr><td><b>Face shortcuts</b></td><td>A few</td><td>Off / A few / Many + custom mapping</td></tr>
+<tr class="grp"><td colspan="3">Gap fixes</td></tr>
+<tr><td><b>Pictures processed</b>, all 6 features</td><td>Local only</td><td>Local only / Local + cloud when I ask / Cloud allowed, now read by every feature</td></tr>
+<tr><td><b>Show &amp; ask: camera may be on</b></td><td>Only while I use it</td><td>Adds <b>Whenever Omnex runs</b>, for noticing held-up objects</td></tr>
+<tr><td><b>QR codes</b></td><td>&mdash;</td><td>Every code in one picture, plus a live scan mode</td></tr>
+<tr class="grp"><td colspan="3">Games, signs and poses (Part 3)</td></tr>
+<tr><td><b>Rock paper scissors brain</b></td><td>Fair</td><td>Fair / Smart / Cheeky</td></tr>
+<tr><td><b>Simon says difficulty</b></td><td>Not set in the spec</td><td>Easy / Normal / Hard</td></tr>
+<tr><td><b>Game view</b></td><td>Small Neon game card</td><td>Small Neon game card / Full game window / Just him</td></tr>
+<tr><td><b>Game talk</b></td><td>Hype</td><td>Hype / Chill / Silent</td></tr>
+<tr><td><b>Sign and move commands</b></td><td>A few built in</td><td>The built-in signs plus custom mapping</td></tr>
+<tr><td><b>Posture, stretch, away and back, dance along</b></td><td>Off</td><td>Each one turns on separately</td></tr>
+<tr><td><b>When the pose model runs</b></td><td>Only when needed</td><td>The spec names only the default</td></tr>
+<tr><td><b>Camera speed in games</b></td><td>Full speed in games</td><td>The spec names only the default</td></tr>
+</table>
+<div class="how"><b>Downloads:</b> about 20 MB of extra models (the pose model and more face points; the hand model is already there) download once through the Downloads bar. Each file is checked by size and SHA-256, like today's models.</div>
+</section>

@@ -1,40 +1,48 @@
 <section>
-<h2 id="found">10. Where the code and the plan differ</h2>
-<p>These came up while checking the spec (your 25 answers) and the builder's notes against the code. None was tested on the desktop.</p>
+<h2 id="found">11. Being fixed: the 5 gaps</h2>
+<p>The first version of this guide listed where the code and the plan differ. You asked for those gaps to be fixed, and the fixes are being built now <span class="tag finish">Coming next (being built now)</span>. Until they land, the "Today" column is how Omnex behaves.</p>
 <table class="sm">
-<thead><tr><th style="width:24%">Item</th><th style="width:30%">The spec or notes say</th><th>The code does</th></tr></thead>
-<tr><td>"Pictures processed" setting</td><td>A local or cloud choice for every feature.</td><td>The choice shows for all six features. Only Show-and-ask reads it, and only to show the "Copy for AI Chat" link. The other five ignore it. Show-and-ask itself always refuses cloud models.</td></tr>
-<tr><td>Reading expressions</td><td>Smile, tired, looking away.</td><td>Only smiles are read.</td></tr>
-<tr><td>Thumbs up / down "like / dislike"</td><td>Like or dislike, not said of what.</td><td>It rates CRT Bot's current animation for its brain (it plays the petted or sorry move). It does not rate an AI answer or a song.</td></tr>
-<tr><td>Gestures in a call</td><td>Gestures follow their own setting.</td><td>During a call, gestures and presence run even when both are set to Off, as long as Calls is not Off.</td></tr>
-<tr><td>Noticing a held object</td><td>A setting of its own.</td><td>It only works while Sees you is running (in the background or with Watch me), and Show-and-ask must not be Off.</td></tr>
-<tr><td>"Whenever Omnex runs"</td><td>When the camera may be on: a setting per feature.</td><td>Only Sees you and Gestures offer it. The other four offer Off or Only while I use it.</td></tr>
-<tr><td>"Show me how this works"</td><td>Identify the object and offer a narrated lesson.</td><td>It names the object, then sends a text request to voice control for a short explanation. That answer may come from a cloud AI, depending on voice control's own settings. {INF}</td></tr>
-<tr><td>Greeting timing</td><td>Notes: no second hello within 10 minutes or after a glance away.</td><td>Matches. A "glance away" is anything under a minute: you count as gone after 20 s, and you must be gone 60 s for a new hello.</td></tr>
-<tr><td>Voice phrase names</td><td>CRT Bot only.</td><td>The camera phrases still accept the removed names Vio, Axo, Axolotl and Holo in front. This is harmless.</td></tr>
-<tr><td>QR codes</td><td>QR codes and barcodes.</td><td>Matches, with one limit: the bundled decoder returns one code per picture.</td></tr>
-<tr><td>Calls, virtual camera, phone camera</td><td>Calls with your devices and with people, a virtual camera, the phone as a camera.</td><td>Deferred, with notes in the app (Section 9). Only the call with CRT Bot exists.</td></tr>
-<tr><td>Windows permission</td><td>Notes: Windows asks once.</td><td>The code adds no permission handling of its own. It relies on the web view's normal camera prompt, and shows the Windows Settings path if access is blocked.</td></tr>
+<thead><tr><th style="width:20%">Gap</th><th style="width:36%">Today</th><th>The fix being built</th></tr></thead>
+<tr><td><b>1. Local or cloud, per feature</b></td><td>The "Pictures processed" choice shows for all six features, but only Show-and-ask reads it, and only to show the "Copy for AI Chat" link.</td><td>The setting works on all 6 features, and Local only stays the default. For presence, gestures and expressions, "Cloud allowed" lets a cloud vision model double-check an unsure reading, at most every 30 s.</td></tr>
+<tr><td><b>2. Reading expressions</b></td><td>Only smiles are read.</td><td>All of them: smile and laugh, surprise, sad, annoyed, tired or yawning, looking away, wink, kiss, tongue out, nod and head shake, each with its own reaction (Section 10).</td></tr>
+<tr><td><b>3. What thumbs up / down rate</b></td><td>They rate CRT Bot's current animation for his brain (petted or sorry move), never an AI answer or a song.</td><td>A setting: <b>Depends on context</b> (default) / Last AI answer / Playing song / His current move.</td></tr>
+<tr><td><b>4. "Whenever Omnex runs"</b></td><td>Only Sees you and Gestures offer it.</td><td>Added to Show &amp; ask (for noticing held-up objects) and Expressions. Scan, Record and Call stay Off / Only while I use it.</td></tr>
+<tr><td><b>5. QR codes</b></td><td>The bundled decoder returns one code per picture.</td><td>Both: every code in one picture is read, and a live scan mode keeps adding new codes to a list.</td></tr>
+</table>
+
+<h3>Other notes from the code</h3>
+<p class="small">These are not being changed. None was tested on the desktop.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Item</th><th>What the code does</th></tr></thead>
+<tr><td>Gestures in a call</td><td>During a call, gestures and presence run even when both are set to Off, as long as Calls is not Off.</td></tr>
+<tr><td>Noticing a held object</td><td>It only works while Sees you is running (in the background or with Watch me), and Show-and-ask must not be Off.</td></tr>
+<tr><td>"Show me how this works"</td><td>It names the object, then sends a text request to voice control for a short explanation. That answer may come from a cloud AI, depending on voice control's own settings. {INF} Narrated lessons come with Companion Part 2.</td></tr>
+<tr><td>Greeting timing</td><td>A "glance away" is anything under a minute: you count as gone after 20 s, and you must be gone 60 s for a new hello.</td></tr>
+<tr><td>Head tilt</td><td>The head-tilt mirror was removed from the desktop companion and the call view. The Companion page's Camera panel still labels the box "Mirror me (wave back, tilt, smile back)"; the Camera page already says "Mirror me (wave back, smile back)".</td></tr>
+<tr><td>Voice phrase names</td><td>The camera phrases still accept the removed names Vio, Axo, Axolotl and Holo in front. This is harmless.</td></tr>
+<tr><td>Force camera off and voice</td><td>"Turn on the camera" opens the Camera page but does not lift a force-off; only the page's <b>Turn camera on</b> does.</td></tr>
+<tr><td>Windows permission</td><td>The code adds no permission handling of its own. It relies on the web view's normal camera prompt, and shows the Windows Settings path if access is blocked.</td></tr>
 </table>
 </section>
 
 <section class="flow">
-<h2 id="sources">11. Sources</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit f593dd1 (December 26, 2026). No outside sources were used.</p>
+<h2 id="sources">12. Sources</h2>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 297cb00 (December 26, 2026). No outside sources were used.</p>
 <div class="refs">
-<p>[1] <code>docs/superpowers/specs/2026-12-26-camera.md</code>: the owner's 25 answers.</p>
+<p>[1] <code>docs/superpowers/specs/2026-12-26-camera.md</code>: the owner's 25 answers, plus Part 2 (expression reactions and the 5 gap fixes) and Part 3 (every expression and movement, camera games).</p>
 <p>[2] <code>docs/superpowers/plans/2026-12-26-camera.md</code>: the build plan and the deferred list.</p>
-<p>[3] <code>DEVELOPMENT_LOG.md</code>, entry "Camera / webcam features built".</p>
-<p>[4] <code>src/pages/CameraPage.tsx</code> and <code>src/components/camera/*</code>: the page, preview, tabs, call view and file list.</p>
+<p>[3] <code>DEVELOPMENT_LOG.md</code>, entry "Camera / webcam features built"; commit 83ea1fa (Force camera off, no sideways lean, Reset).</p>
+<p>[4] <code>src/pages/CameraPage.tsx</code> and <code>src/components/camera/*</code>: the page, the Force camera off button, preview, tabs, call view and file list.</p>
 <p>[5] <code>src/lib/camera/settings.ts</code>: every setting and its default.</p>
 <p>[6] <code>src/lib/camera/presence.ts</code>, <code>gestures.ts</code>, <code>loop.ts</code>, <code>actions.ts</code>, <code>meaning.ts</code>: presence, gestures, the loop and CRT Bot's reactions.</p>
 <p>[7] <code>src/lib/camera/showAsk.ts</code>, <code>askText.ts</code>, <code>scan.ts</code>, <code>scanRun.ts</code>: show-and-ask and scanning.</p>
 <p>[8] <code>src/lib/camera/record.ts</code>, <code>captions.ts</code>, <code>bot.ts</code>, <code>files.ts</code>: recording, captions, CRT Bot in pictures and file names.</p>
-<p>[9] <code>src/lib/camera/stream.ts</code>, <code>vision.ts</code>, <code>devices.ts</code>, <code>boot.ts</code>, <code>voiceOps.ts</code>: the shared stream, the models, the picker, start-up and voice actions.</p>
+<p>[9] <code>src/lib/camera/stream.ts</code> (forceOff, allowAgain), <code>vision.ts</code>, <code>devices.ts</code>, <code>boot.ts</code>, <code>voiceOps.ts</code>: the shared stream, the force-off block, the models, the picker, start-up and voice actions.</p>
 <p>[10] <code>src/lib/voice/cameraCommands.ts</code>: the exact voice phrases.</p>
 <p>[11] <code>src/components/companion/CameraSection.tsx</code> and <code>src/companion/CameraDot.tsx</code>: the Companion page panel and the desktop camera light.</p>
 <p>[12] <code>src-tauri/src/camera/mod.rs</code>, <code>files.rs</code>, <code>models.rs</code>: the folder, file writing and the verified model downloads.</p>
 <p>[13] <code>src-tauri/src/senses.rs</code>: <code>senses_look</code> and the local-model check.</p>
-<p>[14] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+<p>[14] <code>src/lib/companion/state.ts</code> (CAM_ANIMS), <code>src/lib/companion/chars/crtAnims.ts</code> and <code>docs/companion-gifs/crt-cam/</code>: the 33 new camera animations.</p>
+<p>[15] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
 </div>
 </section>
