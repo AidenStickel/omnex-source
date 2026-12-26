@@ -63,7 +63,7 @@ export function CompanionChatPage() {
         <div className="cc-main">
           {(c.steps.length > 0 || c.plan || c.askCode) && (
             <section className="cc-card cc-steps" aria-label="What it's doing" aria-live="polite">
-              {c.steps.map((s, i) => <div key={i + s} className="cc-step">{i === c.steps.length - 1 && c.mood !== "idle" ? "▸ " : "· "}{s}</div>)}
+              {c.steps.slice(-4).map((s, i, arr) => <div key={i + s} className="cc-step">{i === arr.length - 1 && c.mood !== "idle" ? "▸ " : "· "}{s}</div>)}
               {c.plan && c.plan.state === "waiting" && (
                 <div className="cc-plan">
                   <span className="sc-track"><i style={{ width: `${pct}%` }} /></span>
@@ -87,7 +87,7 @@ export function CompanionChatPage() {
             </section>
           )}
           {c.loaded && (
-            <div className="panes panes-1 cc-pane" ref={c.paneEl} onKeyDownCapture={c.onKeyDownCapture} onClickCapture={c.onClickCapture}>
+            <div className="panes panes-1 cc-pane chat-hub" ref={c.paneEl} onKeyDownCapture={c.onKeyDownCapture} onClickCapture={c.onClickCapture}>
               {/* AI Chat's own pane, unchanged ("Right" keeps it off AI Chat's voice and quick-entry events). */}
               <ChatPane
                 label="Right"
