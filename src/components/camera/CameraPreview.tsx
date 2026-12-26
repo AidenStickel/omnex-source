@@ -8,6 +8,7 @@ import { GESTURE_LABEL } from "../../lib/camera/gestures";
 import type { Live } from "../../lib/camera/loop";
 import { allowed, type CameraSettings } from "../../lib/camera/settings";
 import { LiveTag, Panel, Row } from "./CamParts";
+import { PhoneSource } from "./PhoneSource";
 import { useTrack } from "./useTrack";
 import { SIGN_LABEL } from "../../lib/camera/signs";
 
@@ -168,7 +169,8 @@ export function CameraPreview(props: {
           {live.error ? live.error : `${live.present ? "You're there." : live.faces.length ? "I see a face…" : "No one in view."}${live.pose && live.pose !== "other" ? ` Hand: ${live.pose}.` : ""}${typeof live.smile === "number" ? ` Smile ${Math.round(live.smile * 100)}%.` : ""} Checking ${live.rate}× a second.`}
         </p>
       )}
-      <Row label="Camera">
+      <PhoneSource s={s} set={set} on={props.on} />
+      {s.source !== "phone" && <Row label="Camera">
         <select className="cam-sel" value={pickCamera(cams, s.deviceId)} onChange={(e) => void pickDevice(e.target.value)} aria-label="Camera">
           {!cams.length && <option value="">No camera found yet</option>}
           {cams.map((c) => (
@@ -177,8 +179,8 @@ export function CameraPreview(props: {
             </option>
           ))}
         </select>
-      </Row>
-      <Row label="Size">
+      </Row>}
+      {s.source !== "phone" && <Row label="Size">
         <select className="cam-sel" value={`${s.width}x${s.height}`} onChange={(e) => void pickRes(e.target.value)} aria-label="Size">
           {RESOLUTIONS.map(([w, h]) => (
             <option key={w} value={`${w}x${h}`}>
@@ -186,7 +188,7 @@ export function CameraPreview(props: {
             </option>
           ))}
         </select>
-      </Row>
+      </Row>}
       <Row label="Frame rate">
         <select className="cam-sel" value={s.fps} onChange={(e) => void set("fps", Number(e.target.value)).then(() => import("../../lib/camera/stream").then((m) => m.reopen()))} aria-label="Frame rate">
           {FPS_CHOICES.map((f) => (

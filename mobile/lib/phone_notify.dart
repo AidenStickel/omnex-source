@@ -19,6 +19,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:workmanager/workmanager.dart';
 
+import 'companion/bot_status.dart';
+import 'companion/bot_widget.dart';
 import 'omnex_api.dart';
 import 'phone_push.dart';
 import 'secure_session.dart';
@@ -389,6 +391,12 @@ class PhoneNotify {
     await approvals(status);
     // 5.6: keep the home-screen widget fresh from the same snapshot.
     await WidgetService.update(status is Map ? status : null, (await api.settingJson('mobile.stats')) as Map?);
+    // Phone companion: CRT Bot's widget and his alerts, from the short version in the same snapshot.
+    final bot = BotStatus.fromSnapshot(status is Map ? status : null);
+    if (bot != null) {
+      await BotWidget.update(bot);
+      await BotAlerts.notify(bot);
+    }
     final fresh = newNotices(status, since);
     if (fresh.isEmpty) return 0;
     await _init();

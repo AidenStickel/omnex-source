@@ -21,6 +21,7 @@ import { TALK_STEPS } from "../../../lib/companion/talk";
 import { Drawer, P2Card, RightNow, Sel } from "./P2Parts";
 import { CalibrateButton } from "../../calibrate/CalibrateButton";
 import { MoodsFull, MoodsShort } from "./P2Moods";
+import { PhoneFull, PhoneShort } from "./P2Phone";
 import "../../../companionP2.css";
 
 /** Tune everything: its card face and full panel load only when the page shows (the registry is big). */
@@ -125,6 +126,7 @@ export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, 
     { key: "games", title: "Games", icon: "🎮", short: <GamesShort onMore={() => openCard("games")} />, full: <GamesPanel /> },
     { key: "lessons", title: "Lessons", icon: "✎", short: <Suspense fallback={null}><LessonsShort onMore={() => openCard("lessons")} /></Suspense>, full: <Suspense fallback={null}><LessonsFull s={s} set={set} /></Suspense> },
     { key: "memory", title: "Memory of you", icon: "◷", short: <Suspense fallback={null}><MemoryShort s={s} set={set} /></Suspense>, full: <Suspense fallback={null}><MemoryFull s={s} set={set} /></Suspense> },
+    { key: "phone", title: "Phone", icon: "📱", short: <PhoneShort s={s} set={set} />, full: <PhoneFull s={s} set={set} /> },
     { key: "lyrics", title: "Lyrics and captions", icon: "♪", short: <><Row label="When"><Sel label="Lyrics and captions" value={s.lyricsWhen} onChange={(v) => set("lyricsWhen", v)} options={[["off", "Off"], ["ask", "When I ask"], ["music", "Auto for music"], ["all", "Auto, music + videos"]]} /></Row><Row label="Display"><Sel label="Display" value={s.lyricsStyle} onChange={(v) => set("lyricsStyle", v)} options={[["karaoke", "Karaoke line"], ["scroll", "Scrolling captions"]]} /></Row><Row label="Text size" sub={`${s.lyricsSize}%`}><input type="range" className="p2-range" min={100} max={250} step={10} value={s.lyricsSize} onChange={(e) => set("lyricsSize", Number(e.target.value))} aria-label="Lyrics box size" /></Row><Row label="Sing along"><Toggle on={s.lyricsSing} onChange={(v) => set("lyricsSing", v)} label="Sing along" /></Row></>, full: <LyricsPanel s={s} set={set} /> },
     { key: "tune", title: "Tune everything", icon: "⚙", short: <Suspense fallback={null}><TuneShort onOpen={() => openCard("tune")} /></Suspense>, full: null },
   ];

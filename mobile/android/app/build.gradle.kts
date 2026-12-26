@@ -31,7 +31,9 @@ android {
         applicationId = "com.omnex.omnex_mobile"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = maxOf(flutter.minSdkVersion, 24) // 5.9: the phone AI (flutter_gemma) needs Android 7+
+        // 5.9: the phone AI (flutter_gemma) needs Android 7+; the phone companion's hand model (mediapipe_vision's
+        // native library) needs Android 9+.
+        minSdk = maxOf(flutter.minSdkVersion, 28)
         targetSdk = flutter.targetSdkVersion
         // Uses the version code from pubspec.yaml. When using split APKs, 1000 * ABI_VERSION
         // is added automatically by Flutter. (https://developer.android.com/studio/build/configure-apk-splits#configure-APK-versions)

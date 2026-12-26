@@ -439,6 +439,8 @@ pub async fn pc_status(app: &AppHandle) -> AppResult<Value> {
         "selfBuild": crate::selfbuild::app::phone_card(&db),
         // N204: Improve's status and the changes waiting for you.
         "improve": crate::improve_phone::phone_card(&db),
+        // Phone companion: his mood, where he is and his latest alerts (the animation itself only over the live link).
+        "companion": crate::companion::phone::brief(),
     }))
 }
 

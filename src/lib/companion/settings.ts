@@ -176,6 +176,13 @@ export interface CompanionSettings {
   lessonAnswers: "all" | "voice";
   /** Offers a review quiz when a topic is due. */
   lessonReview: boolean;
+  // ---- On the phone (row 9 of the camera / companion spec) ----
+  /** He walks over to the phone when you use it away from the PC ("hand-off"), and back when you return. */
+  phoneHandoff: boolean;
+  /** The phone may poke him, wave and say hi (he acts it out here). */
+  phonePokes: boolean;
+  /** His alerts also go to the phone (check-in screen and a phone notification). */
+  phoneAlerts: boolean;
 }
 
 export const COMPANION_DEFAULTS: CompanionSettings = {
@@ -266,6 +273,9 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
   lessonAi: true,
   lessonAnswers: "all",
   lessonReview: true,
+  phoneHandoff: true,
+  phonePokes: true,
+  phoneAlerts: true,
 };
 
 export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;

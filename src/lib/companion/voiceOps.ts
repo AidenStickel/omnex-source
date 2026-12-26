@@ -23,6 +23,7 @@ export async function companionVoice(op: string, arg = "", ctx?: RunCtx): Promis
   if (op === "skill") return (await import("../localSkillsVoice")).runVoiceSkill(arg);
   if (op === "mood" || op === "moodoff") return runMood(op, arg);
   if (DESKTOP.has(op)) return (await import("./desktopOps")).runDesktop(op, arg);
+  if (op === "phone") return runPhone(arg);
   if (PART1D.has(op)) return (await import("./ops1d")).run1d(op, arg);
   // Memory of you and lessons (owner's 7th and 10th answers): memory/memOps.ts, lessons/lessonOps.ts.
   if (op.startsWith("mem")) return (await import("./memory/memOps")).memVoice(op, arg);
@@ -55,5 +56,14 @@ async function runMood(op: string, arg: string): Promise<RunResult> {
   const s = await loadCompanion();
   if (!s.on) await openCompanion(s);
   tell(op, arg, s.on ? 0 : 2500);
+  return { say: "", quiet: true };
+}
+
+/** The phone: "go to my phone" (he walks off this screen and shows up on the phone) or "come back from my phone". */
+async function runPhone(arg: string): Promise<RunResult> {
+  const s = await loadCompanion();
+  if (arg === "handoff" && !s.phoneHandoff) return { say: "Going to the phone is off. Turn it on in Companion, Phone." };
+  if (!s.on) await openCompanion(s);
+  tell("phone", arg === "back" ? "back" : "handoff", s.on ? 0 : 2500);
   return { say: "", quiet: true };
 }

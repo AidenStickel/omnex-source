@@ -2,4 +2,5 @@
 <resources>
     <string name="omnex_widget_description">Usage limits, your task queue, today\'s spending and quick ask</string>
     <string name="omnex_meters_widget_description">Claude and ChatGPT plan usage with reset times</string>
+    <string name="omnex_bot_widget_description">CRT Bot: his mood, what he\'s doing and when you were last at your desk</string>
 </resources>

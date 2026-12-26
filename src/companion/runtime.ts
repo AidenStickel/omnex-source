@@ -29,6 +29,7 @@ import { Toys } from "./toys";
 import { Lyrics } from "./lyrics";
 import { CamGame } from "./camGame";
 import { MoodRt } from "./moodRt";
+import { PhoneLink } from "./phoneLink";
 import { applyMode } from "../lib/companion/modes";
 import { camLook } from "./CameraDot";
 import { applyTuneRaw, tune } from "../lib/companion/tune";
@@ -72,6 +73,8 @@ export class CompanionRuntime {
   moods = new MoodRt(this);
   /** Screen awareness: reacts to the app in front (aware.ts). */
   aware = new Aware(this);
+  /** The phone: check-in reports, pokes and the hand-off (phoneLink.ts). */
+  phone = new PhoneLink(this);
   /** The mouse is on the character's pixels. */
   hover = false;
   private flightHit = 0;
@@ -157,6 +160,7 @@ export class CompanionRuntime {
     this.timers.forEach((t) => window.clearInterval(t));
     this.desk.stop();
     this.lyrics.stop();
+    this.phone.stop();
     this.un.forEach((u) => void u.then((f) => f()));
     void emit(VISIBLE_EVENT, false);
   }
@@ -354,7 +358,7 @@ export class CompanionRuntime {
         if (this.s.soundsOn) playSound("hello", this.engine.char.id, this.s.volume);
         break;
       default:
-        if (![this.moods, this.extras, this.play, this.toys, this.desk, this.lyrics, this.cam, this.aware].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
+        if (![this.moods, this.extras, this.play, this.toys, this.desk, this.lyrics, this.cam, this.aware, this.phone].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
     }
   }
 
