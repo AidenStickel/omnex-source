@@ -6,6 +6,7 @@ import type { CompanionSettings } from "../../../lib/companion/settings";
 import { MenuUsage } from "../../MenuExtras";
 import { useCameraState } from "../../camera/useCamera";
 import { Ico } from "../../code/Ico";
+import { moodRow, useMoodNow } from "./P2Moods";
 
 export function P2Card(props: { title: string; icon: string; onAll?: () => void; children: ReactNode }) {
   return (
@@ -55,13 +56,15 @@ export function Drawer(props: { title: string; onClose: () => void; children: Re
 const BRAIN = { auto: "Auto by task", faster: "Faster", smarter: "Smarter" } as Record<string, string>;
 const go = (p: string) => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: p }));
 
-/** "Right now": on or off, listening, brain and voice, the camera, AI usage, and the status card. */
+/** "Right now": on or off, his mood, listening, brain and voice, the camera, AI usage, and the status card. */
 export function RightNow(props: { s: CompanionSettings; name: string; onStatus: () => void }) {
   const { s } = props;
   const cam = useCameraState();
+  const mood = useMoodNow();
   const listening = s.on && s.callWake;
   const rows: [string, string, string][] = [
     [s.on ? "ok" : "mut", s.on ? `${props.name} is on${s.mode ? ` · ${s.mode} mode` : ""}` : `${props.name} is off`, s.on ? "on your desktop" : "turn it on above"],
+    ...(s.on ? [moodRow(mood)] : []),
     [listening ? "ok" : "mut", listening ? "Listening for “Hey Omnex”" : "Not listening for the wake word", s.alwaysListen ? "mic stays on" : "mic pauses"],
     ["acc", `Brain · ${BRAIN[s.brain] ?? s.brain}`, s.voice || "Omnex voice"],
     [cam.on ? "bad" : "mut", cam.on ? "Camera is on" : "Camera is off", cam.on ? "sees you" : "private"],
