@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex Downloads bar and page: 5 concepts</title>
+<style>
+@page { size: 11in 8.5in; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: #1d1f24; font-size: 10.5pt; line-height: 1.4; }
+.pg { width: 11in; height: 8.5in; padding: 0.35in 0.45in; page-break-after: always; position: relative; overflow: hidden; }
+.pg:last-child { page-break-after: auto; }
+h1 { font-size: 26pt; margin: 0 0 4px; letter-spacing: -.02em; }
+h2 { font-size: 16pt; margin: 0; letter-spacing: -.01em; display: flex; align-items: baseline; gap: 10px; }
+h2 .n { color: #6d5cff; }
+h2 small { font-size: 10.5pt; color: #5b6070; font-weight: 400; }
+.sub { color: #5b6070; }
+.box { background: #f3f2ff; border-left: 4px solid #6d5cff; padding: 8px 12px; margin: 10px 0; }
+.shot { display: block; width: 9.3in; margin-left: auto; margin-right: auto; border-radius: 6px; border: 1px solid #c9c9d6; margin-top: 8px; }
+.cap { font-size: 9pt; color: #5b6070; margin-top: 4px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 6px; }
+.cols3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-top: 6px; }
+.cols h3, .cols3 h3 { font-size: 9.5pt; margin: 0 0 3px; color: #6d5cff; text-transform: uppercase; letter-spacing: .06em; }
+ul { margin: 0; padding-left: 16px; }
+li { margin: 1px 0; font-size: 9.5pt; }
+.foot { position: absolute; bottom: 0.2in; left: 0.45in; right: 0.45in; font-size: 8pt; color: #8a8f9c; display: flex; justify-content: space-between; }
+.thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 10px; }
+.thumbs div { font-size: 9pt; font-weight: 600; }
+.thumbs img { width: 100%; border-radius: 4px; border: 1px solid #c9c9d6; display: block; margin-bottom: 3px; }
+table { width: 100%; border-collapse: collapse; font-size: 8.8pt; }
+th { text-align: left; background: #ececf3; padding: 5px 7px; font-size: 8.5pt; }
+td { border-top: 1px solid #e2e2ea; padding: 4px 7px; vertical-align: top; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+.req li { font-size: 9.2pt; }
+.refs { font-size: 8.5pt; color: #4b4f5c; }
+.tag { display: inline-block; font-size: 8pt; font-weight: 700; color: #6d5cff; border: 1px solid #c9c2ff; border-radius: 4px; padding: 0 5px; margin-left: 4px; }
+</style>
+</head>
+<body>
+
+<!-- Cover -->
+<div class="pg">
+  <h1>Omnex Downloads: 5 concepts</h1>
+  <div class="sub">Real Omnex screens (Carbon Pro, Look 7 Split Panel, big Menu button, dark). December 25, 2026. Concepts only: nothing is built yet. Pick one.</div>
+  <div class="box"><b>Purpose:</b> Show 5 ways to build the Steam-like Downloads bar and Downloads page, so you can pick one for the builder.<br>
+  <b>EX:</b> All 5 follow your answers: an always-visible bar at the bottom of the window, one download at a time, and a full page with a speed graph, Up next, Finished, and Failed and paused. They differ in the bar (thin strip, segments with a mini queue, a tray that slides up, status chips, a floating pill) and in the page layout (Steam-faithful, Launcher, big-graph dashboard, compact table, split list and details). Each concept has 2 screens: another page with the bar mid-download, and the full Downloads page.</div>
+  <div class="cols">
+    <div class="req"><h3>Your answers every concept follows</h3><ul>
+      <li><b>Tracks:</b> Installs page apps, AI models, Omnex updates, Library and files. Omnex-started downloads only.</li>
+      <li><b>Bar:</b> always visible. Shows name, %, a progress line, speed, time left and the queue count (“+5 more”). A click opens the Downloads page.</li>
+      <li><b>Page:</b> speed graph (Network, Peak, Total, Disk usage), Up next queue, Finished list (size, time, folder), Failed and paused.</li>
+      <li><b>Controls:</b> pause, resume, cancel, Pause all; reorder (drag, move to top); retry; open folder; speed limit; pause during Game mode.</li>
+      <li><b>One at a time.</b> The rest wait in order.</li>
+      <li><b>When done or failed:</b> a pop-up note, a sound, and the voice says it. “Voice says it” has its own on/off switch in Voice settings.</li>
+      <li>“Auto-updates enabled” note, like Steam.</li>
+    </ul></div>
+    <div class="req"><h3>What is in the mockups</h3><ul>
+      <li><b>Downloading:</b> qwen3.5:4b from Ollama, 62%, 2.1 of 3.4 GB, 24.6 MB/s, 55 s left.</li>
+      <li><b>Up next:</b> Docker Desktop, the Omnex 5.13.0 update, the Parakeet speech model, a Gemma GGUF for LM Studio, a Library PDF.</li>
+      <li><b>Failed and paused:</b> Orpheus 3B voice copying (paused), LM Studio installer (connection lost), Kokoro voices (smaller) (checksum didn't match).</li>
+      <li><b>Finished:</b> sherpa-onnx, nomic-embed-text, the phone APK, Kokoro, a Whisper model, whisper.cpp, a Library book.</li>
+      <li><b>Real names from the code:</b> the Installs catalog items [1], the Menu page groups [2], Game mode [3].</li>
+      <li><b>New in the Menu:</b> a Downloads page under Setup, next to Installs (Concept 4, screen a).</li>
+      <li><b>Assumptions:</b> all sizes, speeds, times, versions, folders and the profile “Alex” are mock values. The Steam layout comes from your description, not from a Steam screenshot.</li>
+    </ul></div>
+  </div>
+  <div class="thumbs">
+    <div><img src="d1b.png">1 · Steam Strip</div>
+    <div><img src="d2b.png">2 · Launcher Segments</div>
+    <div><img src="d3b.png">3 · Slide-up Tray</div>
+    <div><img src="d4b.png">4 · Status Bar Chips</div>
+    <div><img src="d5b.png">5 · Floating Pill</div>
+  </div>
+  <div class="foot"><span>Omnex · Downloads concepts</span><span>Source: docs/downloads-concepts</span></div>
+</div>
+
+<!-- Concept 1 -->
+<div class="pg">
+  <h2><span class="n">1</span> Steam Strip <small>a thin strip across the whole window; a Steam-style page</small></h2>
+  <img class="shot" src="d1a.png">
+  <div class="cap">AI Chat with the 42 px strip: “Get more in Installs” on the left, the download in the middle (name, 62%, line, speed, time left, +5 more), Auto-updates on and Pause all on the right.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>Closest to Steam's footer: three zones, the download in the center.</li><li>Thinnest bar that still shows every number you asked for.</li><li>The whole middle zone is one click target.</li></ul></div>
+    <div><h3>Where things are</h3><ul><li>Bar: bottom of the window, under the side panel and the page.</li><li>Page: Menu → Setup → Downloads, or a click on the strip.</li><li>Speed limit, Game mode and Pause all: page header.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 1 · Steam Strip · bar on another page</span><span>2</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">1</span> Steam Strip <small>the Downloads page</small></h2>
+  <img class="shot" src="d1b.png">
+  <div class="cap">Downloads page: the blue speed band with Network, Peak, Total today and Disk usage on the right; the current download large with Pause and Cancel; Up next with drag handles, move to top and remove; Failed and paused beside Finished.</div>
+  <div class="cols3">
+    <div><h3>Pros</h3><ul><li>Familiar if you use Steam.</li><li>Everything on one screen without scrolling.</li><li>Simple to build.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>The strip is small: only one line of text.</li><li>Finished shows 3 rows; the rest are one click away.</li></ul></div>
+    <div><h3>Best for</h3><ul><li>Watching big downloads the way Steam does.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 1 · Steam Strip · Downloads page</span><span>3</span></div>
+</div>
+
+<!-- Concept 2 -->
+<div class="pg">
+  <h2><span class="n">2</span> Launcher Segments <small>a taller bar in segments with a mini queue; the page uses the Installs Launcher look</small></h2>
+  <img class="shot" src="d2a.png">
+  <div class="cap">Installs (Launcher look) with the 58 px bar: Downloads, the current item with its line and Pause, the next 2 items with sizes and +3, and Open. Every Install button adds to this queue.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>The bar shows what's next without opening anything.</li><li>The page matches the Installs Launcher you picked.</li><li>Pause and cancel right on the bar.</li></ul></div>
+    <div><h3>Where things are</h3><ul><li>Bar: bottom of the window, 4 segments.</li><li>Page: 6 tiles (Downloading, Up next, Failed &amp; paused, Finished, Speed graph, Limits); each opens a sheet with Back / Esc.</li><li>Toast: bottom right, above the bar.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 2 · Launcher Segments · bar on another page</span><span>4</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">2</span> Launcher Segments <small>the Downloads page</small></h2>
+  <img class="shot" src="d2b.png">
+  <div class="cap">Downloads page: centered search and type filter, 6 tiles, the Now downloading card with a small speed graph, Up next with one row being dragged, and the done toast (pop-up note, sound, and what the voice said).</div>
+  <div class="cols3">
+    <div><h3>Pros</h3><ul><li>Same pattern as Installs and the Voice page.</li><li>Calm, centered, search first.</li><li>The toast shows all three alerts.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>The bar takes 58 px on every page.</li><li>The full graph and Finished list are one click away (tiles).</li></ul></div>
+    <div><h3>Best for</h3><ul><li>Matching the Installs Launcher look.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 2 · Launcher Segments · Downloads page</span><span>5</span></div>
+</div>
+
+<!-- Concept 3 -->
+<div class="pg">
+  <h2><span class="n">3</span> Slide-up Tray <small>a slim strip that slides up into a tray; a big-graph dashboard page</small></h2>
+  <img class="shot" src="d3a.png">
+  <div class="cap">AI Chat with the tray open: the current download with a large line, Pause, Cancel and its speed graph; the next 4 items with drag handles; paused and failed chips with Resume and Retry all; Pause all, speed limit and Open Downloads page.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>Handle most things without leaving the page you're on.</li><li>The strip stays 36 px; the tray only opens when you want it.</li></ul></div>
+    <div><h3>Where things are</h3><ul><li>Bar: bottom of the window; click it or the ▴ to open the tray.</li><li>Tray: over the bottom of the page; Esc or ▾ closes it.</li><li>Page: Open page on the strip, or Menu → Downloads.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 3 · Slide-up Tray · bar on another page</span><span>6</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">3</span> Slide-up Tray <small>the Downloads page</small></h2>
+  <img class="shot" src="d3b.png">
+  <div class="cap">Dashboard: 4 numbers above a full-width speed graph with 1 min / 10 min / 1 hour / Today; then Up next (current first), Failed and paused with the “When a download ends” switches (pop-up note, sound, voice says it), and Finished.</div>
+  <div class="cols3">
+    <div><h3>Pros</h3><ul><li>The biggest graph of the five.</li><li>The tray means fewer trips to the page.</li><li>The alert switches sit on the page.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>The tray covers part of the page while open.</li><li>Two places to learn: the tray and the page.</li></ul></div>
+    <div><h3>Best for</h3><ul><li>Seeing speed history and staying on your page.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 3 · Slide-up Tray · Downloads page</span><span>7</span></div>
+</div>
+
+<!-- Concept 4 -->
+<div class="pg">
+  <h2><span class="n">4</span> Status Bar Chips <small>a status bar of small chips; a compact table page</small></h2>
+  <img class="shot" src="d4a.png">
+  <div class="cap">AI Chat with the Menu open: the new Downloads page under Setup shows “62% · +5”. The 30 px status bar: Downloads, the item with a text bar, +5 queued, 1 paused, 2 failed, speed limit, Game mode and Auto-updates on.</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>Looks like a code editor's status bar.</li><li>Paused and failed counts are always visible.</li><li>Each chip opens its part of the page.</li></ul></div>
+    <div><h3>Where things are</h3><ul><li>Bar: bottom of the window, chips left and right.</li><li>Page: Menu → Setup → Downloads (new entry with live progress).</li><li>Filters: tabs and type chips on the page.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 4 · Status Bar Chips · bar on another page</span><span>8</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">4</span> Status Bar Chips <small>the Downloads page</small></h2>
+  <img class="shot" src="d4b.png">
+  <div class="cap">Table: tabs (All, Up next, Failed &amp; paused, Finished), type chips with counts, a slim speed strip, and one table grouped into Downloading, Up next, Failed and paused, Finished today, with type, size, progress, speed, time, folder and actions.</div>
+  <div class="cols3">
+    <div><h3>Pros</h3><ul><li>Most rows per screen.</li><li>Easy to sort and filter.</li><li>The thinnest bar.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>Plain; less like Steam.</li><li>Small text in the bar.</li></ul></div>
+    <div><h3>Best for</h3><ul><li>Many downloads and quick bulk actions.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 4 · Status Bar Chips · Downloads page</span><span>9</span></div>
+</div>
+
+<!-- Concept 5 -->
+<div class="pg">
+  <h2><span class="n">5</span> Floating Pill <small>a pill docked bottom-center over the page; a split list and details page</small></h2>
+  <img class="shot" src="d5a.png">
+  <div class="cap">AI Chat with the pill (ring, name, line, 62%, speed, time left, +5, Pause, open) and the done toast above it: pop-up note, sound, and “Omnex said: nomic embed text is ready.”</div>
+  <div class="cols">
+    <div><h3>What's different</h3><ul><li>Takes no full-width row; pages keep their height.</li><li>The ring reads at a glance.</li><li>The toast shows all three alerts.</li></ul></div>
+    <div><h3>Where things are</h3><ul><li>Pill: bottom center of the page area, over the content; pages leave room for it.</li><li>Page: click the pill or Menu → Downloads.</li><li>Alert switches: on the page and in Voice settings.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 5 · Floating Pill · bar on another page</span><span>10</span></div>
+</div>
+<div class="pg">
+  <h2><span class="n">5</span> Floating Pill <small>the Downloads page</small></h2>
+  <img class="shot" src="d5b.png">
+  <div class="cap">Split view: the list on the left (Downloading, Up next with handles, Failed and paused, Finished); details on the right: 62%, 4 numbers, this download's graph, from / saved to / checksum / attempts, speed limit, Game mode, the “When done” switches and an activity log with the Game mode pause.</div>
+  <div class="cols3">
+    <div><h3>Pros</h3><ul><li>The most detail for one download.</li><li>The activity log explains pauses and retries.</li><li>Settings sit next to what they change.</li></ul></div>
+    <div><h3>Cons</h3><ul><li>The pill covers a small part of every page.</li><li>Hardest to build of the five.</li></ul></div>
+    <div><h3>Best for</h3><ul><li>Checking one download in depth.</li></ul></div>
+  </div>
+  <div class="foot"><span>Concept 5 · Floating Pill · Downloads page</span><span>11</span></div>
+</div>
+
+<!-- Comparison -->
+<div class="pg">
+  <h2>Comparison</h2>
+  <table style="margin-top:10px">
+    <tr><th>Concept</th><th>Bottom bar</th><th>Bar height</th><th>Queue on the bar</th><th>Page layout</th><th>Speed graph</th><th>Density</th><th>Build effort</th><th>Best for</th></tr>
+    <tr><td>1 Steam Strip</td><td>Full-width strip, 3 zones</td><td>42 px</td><td>“+5 more”</td><td>Steam-faithful: graph band, big current item, lists</td><td>Wide band + 4 numbers</td><td>Medium</td><td>Low</td><td>Watching downloads like Steam</td></tr>
+    <tr><td>2 Launcher Segments</td><td>4 segments with Pause</td><td>58 px</td><td>Next 2 by name + “+3”</td><td>Launcher: 6 tiles, current card, Up next</td><td>Small, in the card; full on a tile</td><td>Low</td><td>Medium</td><td>Matching Installs and Voice</td></tr>
+    <tr><td>3 Slide-up Tray</td><td>Slim strip that opens a tray</td><td>36 px</td><td>“+5 more”; tray shows 4</td><td>Dashboard: big graph, 3 columns</td><td>Largest, with time ranges</td><td>Medium</td><td>Medium</td><td>Staying on your page</td></tr>
+    <tr><td>4 Status Bar Chips</td><td>Chips: item, queued, paused, failed, limits</td><td>30 px</td><td>“+5 queued · 3.9 GB”</td><td>Compact grouped table</td><td>Slim strip</td><td>Highest</td><td>Low</td><td>Many downloads, bulk actions</td></tr>
+    <tr><td>5 Floating Pill</td><td>Pill over the page, bottom center</td><td>46 px (floats)</td><td>“+5”</td><td>Split: list + details + activity log</td><td>Per download, in details</td><td>Medium</td><td>High</td><td>One download in depth</td></tr>
+  </table>
+  <div class="box" style="margin-top:12px"><b>Shared by all five:</b> one download at a time; the same items, numbers and type tags (App, AI model, Omnex update, Library); pause, resume, cancel, Pause all, drag and move to top, retry, open folder, speed limit and pause during Game mode; “Verified” after the SHA-256 check; “Auto-updates enabled”; the toast with pop-up note, sound and the voice line, whose switch lives in Voice settings.</div>
+  <div class="box"><b>My suggestion (an opinion, yours to overrule):</b> Concept 1's strip with Concept 3's tray. The strip is the closest match to Steam and to your answers; the tray lets you pause or reorder without leaving a page. For the page, pick Concept 1 for a Steam feel, or Concept 2 to match the Installs Launcher you chose. Bars and pages can be mixed: any bar works with any page.</div>
+  <h3 style="font-size:11pt;margin:12px 0 4px">References</h3>
+  <div class="refs">
+    [1] Omnex, “Install catalog,” src/lib/installCatalog.ts (Docker Desktop, LM Studio, Ollama, whisper.cpp, sherpa-onnx, Parakeet speech model, Kokoro, Orpheus 3B, Omnex Mobile), branch overhaul, Dec. 2026.<br>
+    [2] Omnex, “Main menu,” src/components/code/MainMenu.tsx (groups Work, Create, Automate, Track, Setup), branch overhaul, Dec. 2026.<br>
+    [3] Omnex, “Auto commands runner” and “Everything search,” src/components/voice/autoRunner.ts and src/lib/everything.ts (Game mode), branch overhaul, Dec. 2026.<br>
+    [4] Omnex, “Installs page” and “Launcher look,” src/pages/InstallsPage.tsx and src/launcher.css, branch overhaul, Dec. 2026.<br>
+    [5] Omnex, “Installs page concepts kit,” docs/installs-concepts (ic.js, ic.css, concepts.js, render.mjs), Dec. 2026.<br>
+    [6] Omnex, “Page layouts generator kit” and “Carbon Pro base styles,” docs/page-layouts/gen-c/kit.js, kit.css and docs/code-page-looks/base.css, Dec. 2026.<br>
+    [7] IEEE Standards Association, <i>IEEE SA - IEEE Style Manual</i>, IEEE, 2021.
+  </div>
+  <div class="foot"><span>Omnex · Downloads concepts · source: docs/downloads-concepts (screen.html, dl.css, dl.js, concepts.js, render.mjs, pdf.html)</span><span>12</span></div>
+</div>
+
+</body>
+</html>

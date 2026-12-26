@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex Installs concept</title>
+<link rel="stylesheet" href="../code-page-looks/base.css">
+<link rel="stylesheet" href="../page-layouts/gen-c/kit.css">
+<link rel="stylesheet" href="ic.css">
+</head>
+<body class="look7">
+<div id="app"></div>
+<script src="../page-layouts/gen-c/kit.js"></script>
+<script src="ic.js"></script>
+<script src="concepts.js"></script>
+<script>
+  // screen.html?s=c1a ... c5b renders one concept screen inside the Omnex shell (1440 x 900).
+  const s = new URLSearchParams(location.search).get("s") || "c1a";
+  const f = window.SCREENS[s];
+  document.getElementById("app").innerHTML = window.K.shell(f ? f() : `<p class="pad">Unknown screen ${s}</p>`);
+  // The Installs page is open: no chat row is selected in the panel.
+</script>
+</body>
+</html>
