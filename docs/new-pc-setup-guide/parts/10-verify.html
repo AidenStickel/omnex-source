@@ -1,0 +1,81 @@
+<section>
+<h2 id="verify">18. Verify everything</h2>
+<p>Tick each line on the new PC. Each check takes under a minute.</p>
+<div class="two">
+<div>
+<h4>Basics and accounts</h4>
+<ul class="check">
+<li>Omnex opens with a full window (WebView2 works).</li>
+<li>You are signed in, or offline mode is on by choice.</li>
+<li><b>Installs &rarr; New PC setup &rarr; Scan again</b> shows no {MISS} rows you need.</li>
+<li><b>Connections</b>: Claude, ChatGPT and Gemini each answer <b>Test</b>.</li>
+<li>A short message in AI Chat gets an answer from each AI.</li>
+</ul>
+<h4>Local AI</h4>
+<ul class="check">
+<li><b>Connections &rarr; LM Studio &rarr; Test</b> passes (port 1234).</li>
+<li>The setup wizard's test message came back with a speed.</li>
+<li><b>Voice &rarr; Models</b> shows a model in every slot you use.</li>
+<li>AI &amp; Setup's <b>Graphics card</b> shows <b>Code</b> mode and the card's memory.</li>
+</ul>
+<h4>Voice</h4>
+<ul class="check">
+<li>The Voice page's <b>Speech</b> chip says <b>running</b> (127.0.0.1:8081).</li>
+<li><b>Voice &rarr; Health</b> shows the mic, hearing and speaking as good.</li>
+<li>"Hey Omnex, what time is it?" gets a spoken answer.</li>
+<li><b>Test my voice</b> gives a score you are happy with.</li>
+</ul>
+</div>
+<div>
+<h4>Companion, camera and captions</h4>
+<ul class="check">
+<li>CRT Bot appears and waves on <b>&#9654; Test it</b>.</li>
+<li>The Camera page shows your picture, and the four models are {OK} in the checklist.</li>
+<li>"Caption this" while a video plays shows words in his bubble.</li>
+</ul>
+<h4>Code page</h4>
+<ul class="check">
+<li><code>git --version</code> and <code>node --version</code> print versions.</li>
+<li>A new Code session starts with each agent you installed.</li>
+<li>A risky step shows the Allow / Deny card.</li>
+</ul>
+<h4>Sync, phone and backups</h4>
+<ul class="check">
+<li>Tailscale shows <b>Connected</b> on every device.</li>
+<li><b>Server &rarr; Sync server &rarr; Check server</b> shows Sign-in, Data, Files and Live sync working.</li>
+<li>A chat made on the PC appears on the Mac within seconds.</li>
+<li>A prompt sent from the phone runs on the PC.</li>
+<li><b>Settings &rarr; Backups &rarr; Back up now</b> adds a new copy.</li>
+<li><b>Copy my setup &rarr; Copy</b> saved the setup text off this PC.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="flow">
+<h2 id="trouble">19. Troubleshooting</h2>
+<table class="sm">
+<thead><tr><th style="width:30%">What you see</th><th>What to do</th></tr></thead>
+<tr class="grp"><td colspan="2">Install and start</td></tr>
+<tr><td>Omnex opens as a blank window</td><td>Install or repair the WebView2 Evergreen Runtime from Microsoft's page, then restart Omnex [1].</td></tr>
+<tr><td>"winget (App Installer) isn't on this computer"</td><td>Install App Installer from the Microsoft Store, then press Install again [1].</td></tr>
+<tr><td>"claude" / "codex" / "gemini" is not recognized</td><td>Sign out of Windows and back in so the new PATH applies [1]. Restart Omnex after installing Node.js [1].</td></tr>
+<tr><td>An npm install fails</td><td>Install Node.js first from the checklist, restart Omnex, then try again. Pi needs Node.js 22.19 or newer [17].</td></tr>
+<tr><td>"Not enough free space"</td><td>Choose a folder on a drive with more room, or a smaller model [2].</td></tr>
+<tr><td>A download stopped</td><td>Press <b>Try again</b>. It picks up where it stopped [2].</td></tr>
+<tr class="grp"><td colspan="2">Local AI and voice</td></tr>
+<tr><td>LM Studio shows as not running</td><td>Start its server (Developer tab, or <code>lms server start</code>). LM Studio unloads models after an idle hour; the first try wakes it [6], [19].</td></tr>
+<tr><td>The <b>Speech</b> chip says not running; captions don't work</td><td>Press <b>Set up what's missing</b> under the chips, then <b>Start speech server</b> (Section 6.2) [6].</td></tr>
+<tr><td>Omnex can't hear you</td><td>Allow the microphone: <b>Settings &rarr; Privacy &amp; security &rarr; Microphone &rarr; Let desktop apps access your microphone</b> [6].</td></tr>
+<tr><td>Replies come in a stand-in voice</td><td>The main voice server isn't running. Pick Kokoro as the main voice, or start the voice lab (Section 6.4) [6].</td></tr>
+<tr><td>Orpheus speech stutters</td><td>Orpheus is on the processor. Start Voice mode, or give the card to the speaking slot (Section 17) [4], [6].</td></tr>
+<tr class="grp"><td colspan="2">Camera</td></tr>
+<tr><td>The camera shows nothing</td><td>Allow the camera in <b>Settings &rarr; Privacy &amp; security &rarr; Camera</b>. Check that <b>Force camera off</b> is off; only <b>Turn camera on</b> on the Camera page lifts it [8].</td></tr>
+<tr class="grp"><td colspan="2">Sync and phone</td></tr>
+<tr><td>"502 Bad Gateway"</td><td>Docker isn't running on the server computer, or its containers are still starting. <b>Server &rarr; Docker &rarr; Start Docker</b>, then wait a minute [11].</td></tr>
+<tr><td>"Can't reach your Omnex server" / time-outs</td><td>This device isn't on your tailnet, or the server computer is off or asleep. Open Tailscale on both [11].</td></tr>
+<tr><td>401 or "Invalid API key"</td><td>The Public key in Omnex doesn't match the server. Paste it again with <b>Change server</b> [11].</td></tr>
+<tr><td>Docker says WSL or virtualization isn't available</td><td>Run <code>wsl --install</code> again, restart, and turn on virtualization in the BIOS/UEFI [11], [25].</td></tr>
+<tr><td>Phone prompts wait forever</td><td>Turn on Automation, turn off global dry run, and turn on <b>Run prompts from my phone on this computer</b> on the host [1], [11].</td></tr>
+</table>
+</section>

@@ -1,0 +1,57 @@
+<section class="flow">
+<h2 id="checklist">4. The New PC setup checklist</h2>
+<p>The checklist is new in this update. It lives at <b>Installs &rarr; New PC setup</b>, the tab next to <b>Apps</b> in the Installs hub. The Installs page also has a <b>New PC? Open the New PC setup checklist</b> link at the top. The places menu also lists it under <b>Settings &rarr; New PC setup</b> [15].</p>
+
+<h3>How to use it</h3>
+<ol class="steps">
+<li>Open <b>Installs &rarr; New PC setup</b>. The scan starts by itself.</li>
+<li>One scan checks every component at once. It uses the Installs page's detection, the setup wizard's card reader, the camera model files and a check of the speech server on 127.0.0.1:8081 [15].</li>
+<li>Read the <b>Recommended for this PC</b> card at the top. It names your tier and the picks for it.</li>
+<li>Press <b>Install the recommended set</b>. It opens the Installs bundle <b>New PC essentials</b> with the list ticked, so you can untick items first.</li>
+<li>Work down the groups in order. Each row has one button.</li>
+<li>Press <b>Scan again</b> at the end. Every row you need should show {OK}. The <b>Next steps</b> card lists the next three things to do.</li>
+</ol>
+
+<h3>What each row shows</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Part of a row</th><th>Meaning</th></tr></thead>
+<tr><td>State chip</td><td>{OK} found and working. {MISS} needed for something you use and not found. {OPT} useful, and you can skip it. {OFF} installed, but its server isn't answering.</td></tr>
+<tr><td>Why</td><td>One line on what the component unlocks in Omnex.</td></tr>
+<tr><td><b>Install</b></td><td>Opens the Installs page's install dialog for that item. Apps install with winget into the folder you choose. Model files download with a size and SHA-256 check. Codex CLI, OpenCode, Pi and Gemini CLI install right from the row with npm (their row says <b>Install Node.js first</b> until Node.js is in). All of them run through the Downloads bar [1].</td></tr>
+<tr><td><b>Set up home AI</b>, <b>Download models</b>, <b>Start speech server</b></td><td>The home AI row opens the setup wizard. The camera row downloads the four camera models. The speech server row starts whisper.cpp's server on 127.0.0.1:8081 from the files the Installs page placed.</td></tr>
+<tr><td><b>Set up</b></td><td>Opens the page that finishes the job, for example the Voice page or the Server page.</td></tr>
+<tr><td><b>Open driver page</b></td><td>Opens NVIDIA's or AMD's official driver page. Omnex never installs graphics drivers [28], [29].</td></tr>
+</table>
+
+<h3>The groups, in the recommended order</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Group</th><th style="width:42%">Components</th><th>Notes</th></tr></thead>
+<tr><td><b>1. Basics</b></td><td>Microsoft Edge WebView2, the graphics driver</td><td>WebView2 is the only required app. Update the driver before local AI.</td></tr>
+<tr><td><b>2. AI accounts</b></td><td>Claude Code, Codex CLI, Gemini CLI</td><td>Each needs your own subscription and a one-time sign-in (Section 3).</td></tr>
+<tr><td><b>3. Local AI</b></td><td>LM Studio, a home AI model (setup wizard), Ollama {OPT}</td><td>LM Studio runs the voice brain and the meaning model.</td></tr>
+<tr><td><b>4. Voice</b></td><td>whisper.cpp and Whisper base.en, the sherpa-onnx runtime, Kokoro voices, Parakeet, live words {OPT}</td><td>The speech server on 127.0.0.1:8081 shows {OFF} until you press <b>Start speech server</b>.</td></tr>
+<tr><td><b>5. Companion and camera</b></td><td>The four camera models, the companion</td><td>The camera models download once, about 17.6 MB [8].</td></tr>
+<tr><td><b>6. Code page</b></td><td>Git, Node.js, OpenCode, Pi with pi-acp</td><td>Node.js comes first: the npm tools need it.</td></tr>
+<tr><td><b>7. Sync and phone</b></td><td>Tailscale, Docker Desktop, the phone app</td><td>Docker Desktop is needed only on the PC that hosts your server.</td></tr>
+<tr><td><b>8. Extras</b></td><td>FFmpeg, Python, uv</td><td>Audio, video and script tools for your projects.</td></tr>
+</table>
+
+<h3>Recommended for this PC</h3>
+<p>The card at the top uses the same tier rule as Section 1 [15]:</p>
+<table class="sm">
+<thead><tr><th style="width:14%">Tier</th><th style="width:34%">Rule</th><th>Picks</th></tr></thead>
+<tr><td><b>Minimum</b></td><td>No card, under 6 GB VRAM, or under 16 GB RAM</td><td>Qwen3 1.7B or 4B, the smaller Kokoro voices, Parakeet</td></tr>
+<tr class="pick"><td><b>Good</b></td><td>6&ndash;11 GB VRAM and 16 GB RAM or more</td><td>Qwen3 8B, the full Kokoro voices, Parakeet, live words</td></tr>
+<tr><td><b>Best</b></td><td>12 GB VRAM or more and 32 GB RAM or more</td><td>Qwen3 14B or larger (30B-A3B), the full Kokoro voices, Parakeet, live words, the Orpheus voices</td></tr>
+</table>
+
+<h3>Copy my setup</h3>
+<p><b>Copy my setup</b> makes a small block of JSON text from a PC that already works. It lists which components are installed and a short list of preferences that hold no secrets, such as your look and theme [15]. The file never holds keys, tokens, passwords, email addresses or server addresses.</p>
+<ol class="steps">
+<li>On the old PC: <b>Installs &rarr; New PC setup &rarr; Copy my setup &rarr; Copy</b>. Paste the text into a note, a file on a USB drive or a message to yourself.</li>
+<li>On the new PC: <b>Installs &rarr; New PC setup &rarr; Copy my setup</b>, paste the text under <b>From your other PC</b> and press <b>Compare</b>. <b>Apply its look settings</b> copies the look and menu settings.</li>
+<li>The dialog lists every component that the old PC had and this PC lacks, each with its <b>Install</b> button.</li>
+<li>Sign in to your accounts again on the new PC. The file carries no sign-ins, by design.</li>
+</ol>
+<div class="how"><b>Why the export holds no secrets.</b> A setup file is easy to share by accident. Sign-ins and keys belong to each PC, and synced keys travel only end-to-end encrypted with your sync passphrase [11].</div>
+</section>

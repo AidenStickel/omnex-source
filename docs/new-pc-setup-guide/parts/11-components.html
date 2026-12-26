@@ -1,0 +1,50 @@
+<section class="flow">
+<h2 id="components">20. Every component</h2>
+<p class="small">Level: <span class="req">Required</span>, <span class="rec">Recommended</span> or <span class="opt2">Optional</span>, as the Installs catalog sets them [1]. Sizes with a decimal are exact verified downloads. Sizes with "about" are the room an app takes [1]. "Installs &rarr; X" names the Installs page category: AI &amp; models, Voice, Coding &amp; Game dev, or Media, Remote &amp; System. Every row is also on the New PC setup checklist unless marked.</p>
+<table class="comp">
+<colgroup><col class="a"><col class="b"><col class="c"><col class="d"><col class="e"></colgroup>
+<thead><tr><th>Component</th><th>What it does in Omnex</th><th>Level</th><th class="num">Size</th><th>Where to install</th></tr></thead>
+<tr class="grp"><td colspan="5">Basics</td></tr>
+<tr><td>Microsoft Edge WebView2</td><td>Draws the Omnex window on Windows</td><td class="req">Required</td><td class="num">about 200 MB</td><td>Built into Windows 10/11; winget</td></tr>
+<tr><td>Graphics driver (NVIDIA or AMD)</td><td>Lets local AI, voice and games use the card</td><td class="rec">Recommended</td><td class="num">varies</td><td>Link only: the maker's driver page [28], [29]</td></tr>
+<tr class="grp"><td colspan="5">AI accounts</td></tr>
+<tr><td>Claude Code</td><td>Your Claude subscription in Chat, Multi-AI, Automation and the Code page</td><td class="opt2">Optional</td><td class="num">about 250 MB</td><td>Installs &rarr; AI &amp; models (winget)</td></tr>
+<tr><td>Codex CLI</td><td>Your ChatGPT subscription, the same way</td><td class="opt2">Optional</td><td class="num">about 150 MB</td><td>Installs &rarr; AI &amp; models (npm)</td></tr>
+<tr><td>Gemini CLI</td><td>Your Google account's Gemini, and an ACP agent on the Code page</td><td class="opt2">Optional</td><td class="num">about 125 MB</td><td>Installs (npm <code>@google/gemini-cli</code>)</td></tr>
+<tr class="grp"><td colspan="5">Local AI</td></tr>
+<tr><td>LM Studio (with lms)</td><td>The main home AI engine: voice brain, meaning model, model slots</td><td class="opt2">Optional</td><td class="num">about 1.5 GB</td><td>Installs &rarr; AI &amp; models (winget)</td></tr>
+<tr><td>Ollama</td><td>A second engine; Knowledge meaning search</td><td class="rec">Recommended</td><td class="num">about 4 GB</td><td>Installs &rarr; AI &amp; models (winget)</td></tr>
+<tr><td>llama.cpp (Vulkan)</td><td>The setup wizard's engine; runs Orpheus</td><td class="opt2">Optional</td><td class="num">31.2 MB</td><td>Installs &rarr; Voice; setup wizard</td></tr>
+<tr><td>Home AI model (Qwen3)</td><td>The local model the wizard picks</td><td class="opt2">Optional</td><td class="num">1.83&ndash;18.56 GB</td><td>AI &amp; Setup &rarr; Set up home AI [2]</td></tr>
+<tr class="grp"><td colspan="5">Voice</td></tr>
+<tr><td>whisper.cpp</td><td>Speech server on 127.0.0.1:8081 for captions and push-to-talk</td><td class="opt2">Optional</td><td class="num">9.2 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Whisper base.en model</td><td>whisper.cpp's English model</td><td class="opt2">Optional</td><td class="num">148.0 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>sherpa-onnx runtime</td><td>Runs Kokoro, Parakeet and live words</td><td class="opt2">Optional</td><td class="num">33.7 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Kokoro voices / smaller</td><td>28 natural voices for replies</td><td class="opt2">Optional</td><td class="num">349.9 / 132.4 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Parakeet speech model</td><td>Fast, accurate hearing (port 8083)</td><td class="opt2">Optional</td><td class="num">482.4 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Nemotron live words</td><td>Words on screen while you speak</td><td class="opt2">Optional</td><td class="num">463.9 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Orpheus 3B voices</td><td>Expressive voices with emotion tags</td><td class="opt2">Optional</td><td class="num">2.09 GB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>SNAC decoder (24 kHz)</td><td>Turns Orpheus output into sound</td><td class="opt2">Optional</td><td class="num">80.3 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Orpheus 3B pretrained</td><td>Voice copying from a sample</td><td class="opt2">Optional</td><td class="num">2.09 GB</td><td>Installs &rarr; Voice (how-to; not on the checklist)</td></tr>
+<tr><td>Chatterbox</td><td>Second engine with voice copying</td><td class="opt2">Optional</td><td class="num">about 3 GB</td><td>Installs &rarr; Voice (how-to; not on the checklist)</td></tr>
+<tr><td>Voice lab</td><td>Your start scripts for the voice servers (8090&ndash;8095)</td><td class="opt2">Optional</td><td class="num">&ndash;</td><td>Your own folder (not on the checklist)</td></tr>
+<tr class="grp"><td colspan="5">Companion and camera</td></tr>
+<tr><td>Camera models (4 MediaPipe files)</td><td>Presence, gestures, expressions and poses</td><td class="opt2">Optional</td><td class="num">17.6 MB</td><td>Downloaded once by the Camera page [8]</td></tr>
+<tr class="grp"><td colspan="5">Code page</td></tr>
+<tr><td>Git</td><td>Repositories, diffs, checkpoints</td><td class="rec">Recommended</td><td class="num">about 400 MB</td><td>Installs &rarr; Coding &amp; Game dev (winget)</td></tr>
+<tr><td>Node.js (LTS)</td><td>Runs every npm tool</td><td class="opt2">Optional</td><td class="num">about 120 MB</td><td>Installs &rarr; Coding &amp; Game dev (winget)</td></tr>
+<tr><td>OpenCode</td><td>ACP coding agent; skills with local models</td><td class="opt2">Optional</td><td class="num">about 100 MB</td><td>Installs (npm <code>@opencode/cli</code>)</td></tr>
+<tr><td>Pi and pi-acp</td><td>ACP coding agent with Omnex's ask-first guard</td><td class="opt2">Optional</td><td class="num">about 30 MB</td><td>Installs (npm, Node.js 22.19+)</td></tr>
+<tr><td>GitHub CLI</td><td>Releases, Actions and pull requests</td><td class="opt2">Optional</td><td class="num">about 60 MB</td><td>Installs &rarr; Coding &amp; Game dev (not on the checklist)</td></tr>
+<tr class="grp"><td colspan="5">Sync and phone</td></tr>
+<tr><td>Tailscale</td><td>Private network to your server and devices</td><td class="rec">Recommended</td><td class="num">about 120 MB</td><td>Installs &rarr; Media, Remote &amp; System; Server page</td></tr>
+<tr><td>Docker Desktop</td><td>Runs your sync server (host PC only)</td><td class="req">Required (host)</td><td class="num">about 4 GB</td><td>Installs &rarr; Media, Remote &amp; System; Server page</td></tr>
+<tr><td>Omnex Mobile (Android)</td><td>Prompts and status from the phone</td><td class="opt2">Optional</td><td class="num">&ndash;</td><td>APK from the latest release</td></tr>
+<tr class="grp"><td colspan="5">Extras</td></tr>
+<tr><td>FFmpeg</td><td>Converts and cuts audio, video and images</td><td class="opt2">Optional</td><td class="num">about 500 MB</td><td>Installs &rarr; Media, Remote &amp; System</td></tr>
+<tr><td>Python / Python 3.11</td><td>Project scripts; Chatterbox needs 3.11</td><td class="opt2">Optional</td><td class="num">about 150 MB</td><td>Installs &rarr; Coding &amp; Game dev</td></tr>
+<tr><td>uv</td><td>Python environments for the voice tools</td><td class="opt2">Optional</td><td class="num">about 60 MB</td><td>Installs &rarr; Coding &amp; Game dev</td></tr>
+<tr><td>RustDesk</td><td>Use this PC from your phone or laptop</td><td class="opt2">Optional</td><td class="num">26.4 MB</td><td>Installs &rarr; Media, Remote &amp; System (not on the checklist)</td></tr>
+</table>
+<p class="small">The npm sizes are estimates from the npm registry's unpacked sizes plus their dependencies [17]. The Installs page also lists game and app tools (Godot, VS Code, Android Studio and more); they are outside a new PC's Omnex setup.</p>
+</section>

@@ -13,7 +13,7 @@ pub fn installs(id: &str, base: &str) -> Spec {
     } else if let Some(b) = crate::voice_tts::bundle(id) {
         (b.folder, b.file.size, true)
     } else {
-        (place::package(id).map(|p| p.folder).unwrap_or(id), 0, false)
+        (place::package(id).map(|p| p.folder).or(crate::installs::npm::package(id).map(|p| p.name)).unwrap_or(id), 0, false)
     };
     let s = Spec::new("app", "installs", id, name)
         .total(total)

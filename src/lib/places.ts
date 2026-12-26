@@ -125,6 +125,7 @@ export const PLACES: Place[] = [
       { id: "server", label: "Server", icon: "🛡" },
       { id: "storage", label: "Storage", icon: "◔" },
       { id: "installs", label: "Apps", icon: "⤓" },
+      { id: "pcsetup", label: "New PC setup", icon: "✓" },
       { id: "downloads", label: "Downloads", icon: "⇩" },
       { id: "profile", label: "Profile", icon: "◉" },
       { id: "whatsnew", label: "What's New", icon: "✸" },

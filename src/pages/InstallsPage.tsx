@@ -24,6 +24,7 @@ import {
 } from "../lib/installsLauncher";
 import { openServer, type Progress, type ServerTab } from "../lib/server";
 import { INSTALLS_OPEN_KEY } from "../lib/voice/events";
+import { INSTALLS_BUNDLE_KEY, readBundleRequest } from "../lib/setupHints";
 import { installActions, voiceLab, type InstallRecord } from "../lib/voiceLab";
 import "../connections.css";
 import "../launcher.css";
@@ -32,7 +33,7 @@ import "../installs.css";
 /** Catalog items whose page is a Server tab. */
 const SERVER_TAB: Record<string, ServerTab> = { docker: "docker", tailscale: "tailscale", "omnex-mobile": "devices" };
 const PLATFORM = platformOf(navigator.userAgent);
-const BUNDLE_ICON: Record<string, string> = { "local-voice": "🎙", "local-ai": "🤖", "game-dev": "💻" };
+const BUNDLE_ICON: Record<string, string> = { "local-voice": "🎙", "local-ai": "🤖", "game-dev": "💻", "pc-essentials": "🖥" };
 const SERVICE_POLL_MS = 15_000;
 
 export function InstallsPage() {
@@ -247,6 +248,8 @@ export function InstallsPage() {
     if (how === "howto") return <button className="btn btn-sm" onClick={() => openDetail(i.id)}>How to get it</button>;
     if (how === "status") return <button className="btn btn-sm" onClick={() => setExpanded((s) => toggle(s, i.id))}>Servers</button>;
     if (how === "site") return <button className="btn btn-sm" onClick={() => openSite(i.id)}>Get ↗</button>;
+    // npm tools (New PC setup): no folder to choose, straight to the downloads queue.
+    if (how === "npm") return <button className="btn btn-sm btn-primary" title={`npm install --global ${i.raw.npm}`} onClick={() => dispatch({ t: "add", base: "", items: [{ id: i.id, name: i.name, sizeBytes: i.sizeBytes, stoppable: false }] })}>⬇ Install</button>;
     return <button className="btn btn-sm btn-primary" onClick={() => setPlacing(i.id)}>⬇ Install</button>;
   };
 
@@ -336,9 +339,20 @@ export function InstallsPage() {
         setBundleErr(errorText(e));
       });
   };
+  // New PC setup's "Install the recommended set": this bundle, with the items your PC's tier skips unticked.
+  useEffect(() => {
+    const req = readBundleRequest(sessionStorage.getItem(INSTALLS_BUNDLE_KEY));
+    sessionStorage.removeItem(INSTALLS_BUNDLE_KEY);
+    if (!req || !BUNDLES.some((b) => b.id === req.id)) return;
+    openBundle(req.id);
+    setUnticked(new Set(req.untick));
+    // Once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const oneClick = (i: Item) => {
     const p = bundleInfo?.[i.id];
-    return !!p?.omnexInstalls && getAction(i.raw) === "dialog" && !SERVER_INSTALLS.includes(i.id);
+    const how = getAction(i.raw);
+    return !!p?.omnexInstalls && (how === "dialog" || how === "npm") && !SERVER_INSTALLS.includes(i.id);
   };
   const plan = bundle && bundleInfo ? bundlePlan(bundle, items, status, unticked, oneClick) : null;
   const installBundle = () => {
@@ -435,6 +449,7 @@ export function InstallsPage() {
         <div className="ins-col">
           <header className="ins-head">
             <h1>Installs</h1>
+            <button className="link-btn" onClick={() => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "pcsetup" }))}>New PC? Open the New PC setup checklist →</button>
             <p className="muted">{Object.keys(status).length ? homeSubtitle(items, status, services) : "Checking this computer…"}</p>
           </header>
           <div className="ins-search" role="search">

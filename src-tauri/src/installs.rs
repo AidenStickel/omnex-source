@@ -21,6 +21,10 @@ pub(crate) mod downloads;
 pub(crate) mod voicelab;
 /// Pause and cancel for a download in progress, Show folder and running services' memory (Launcher look).
 pub(crate) mod jobs;
+/// Coding agents Omnex installs with npm from a fixed list (OpenCode, Pi, Gemini CLI, Codex CLI).
+pub(crate) mod npm;
+/// Starts whisper.cpp's speech server (127.0.0.1:8081) from the files the Installs page placed.
+pub(crate) mod speech_server;
 
 #[derive(Serialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase")]
@@ -227,6 +231,25 @@ async fn omniroute() -> InstallStatus {
     s
 }
 
+/// An npm tool from npm.rs: installed when every program it adds is found (Pi needs pi and pi-acp).
+async fn npm_tool(id: &str) -> InstallStatus {
+    let Some(p) = npm::package(id) else { return status(id) };
+    let mut dirs = npm::global_dirs();
+    dirs.push(home().map(|h| h.join(".local/bin")));
+    let mut s = program(id, &exe(p.programs[0]), &dirs, &["--version"]).await;
+    let missing: Vec<&str> = p.programs[1..].iter().copied().filter(|n| find(&exe(n).iter().map(String::as_str).collect::<Vec<_>>(), &dirs).is_none()).collect();
+    if s.installed == Some(true) && !missing.is_empty() {
+        s.installed = Some(false);
+        s.detail = Some(format!("{} is here but {} is missing. Install again to add it.", p.programs[0], missing.join(", ")));
+    }
+    s
+}
+
+/// Graphics drivers: Omnex can't read the driver version, so these are links to the maker's page.
+fn gpu_driver(id: &str) -> InstallStatus {
+    InstallStatus { id: id.into(), applies: cfg!(windows), detail: Some("Keep your graphics driver current from the maker's page; Omnex can't tell its version.".into()), ..Default::default() }
+}
+
 async fn omnex_mobile(app: &AppHandle) -> InstallStatus {
     use tauri::Manager;
     let mut s = status("omnex-mobile");
@@ -258,6 +281,7 @@ pub async fn installs_status(app: AppHandle) -> AppResult<Vec<InstallStatus>> {
     let (ollama_port, lms_port) = (runtime_port(&app, "ollama", 11434), runtime_port(&app, "lmstudio", 1234));
     let uv_x = [h(".local/bin"), h(".cargo/bin"), local("Microsoft/WinGet/Links")];
     let uv_n = exe("uv");
+    let (oc, gem, pi) = tokio::join!(npm_tool("opencode"), npm_tool("gemini-cli"), npm_tool("pi"));
     let (w, t, o, l, g, cc, cx, n, orr, d, m, tools, uv) = tokio::join!(
         webview2(),
         tailscale(),
@@ -273,7 +297,7 @@ pub async fn installs_status(app: AppHandle) -> AppResult<Vec<InstallStatus>> {
         maker::statuses(),
         program("uv", &uv_n, &uv_x, &["--version"]),
     );
-    let mut all = vec![w, t, o, l, g, cc, cx, n, orr, d, m, uv];
+    let mut all = vec![w, t, o, l, g, cc, cx, n, orr, d, m, uv, oc, gem, pi, gpu_driver("gpu-nvidia"), gpu_driver("gpu-amd")];
     all.extend(tools);
     // Local voice generation: whisper.cpp, llama.cpp, Orpheus, SNAC, Chatterbox and the voice lab.
     let (voice, roots) = {
@@ -341,6 +365,12 @@ pub(crate) fn download_url(id: &str) -> Option<&'static str> {
         "voicelab" => "https://github.com/canopyai/Orpheus-TTS",
         "rustdesk" => "https://github.com/rustdesk/rustdesk/releases/tag/1.5.5",
         "uv" => "https://docs.astral.sh/uv/getting-started/installation/",
+        // New PC setup: coding agents (npm) and graphics drivers (link only).
+        "opencode" => "https://opencode.ai/docs/",
+        "gemini-cli" => "https://github.com/google-gemini/gemini-cli",
+        "pi" => "https://github.com/earendil-works/pi",
+        "gpu-nvidia" => "https://www.nvidia.com/en-us/drivers/",
+        "gpu-amd" => "https://www.amd.com/en/support/download/drivers.html",
         other => return maker::rule(other).map(|r| r.url),
     })
 }
@@ -367,7 +397,7 @@ mod tests {
 
     #[test]
     fn every_item_has_an_https_download_page() {
-        for id in ["webview2", "tailscale", "ollama", "lmstudio", "git", "claude-cli", "codex-cli", "node", "omniroute", "docker", "omnex-mobile"] {
+        for id in ["webview2", "tailscale", "ollama", "lmstudio", "git", "claude-cli", "codex-cli", "node", "omniroute", "docker", "omnex-mobile", "opencode", "gemini-cli", "pi", "gpu-nvidia", "gpu-amd"] {
             assert!(download_url(id).is_some_and(|u| u.starts_with("https://")), "{id}");
         }
         assert!(download_url("https://evil.example").is_none());

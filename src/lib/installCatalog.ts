@@ -1,6 +1,7 @@
 // What each install is, what it unlocks in Omnex and how to install it (5.2 Installs page).
 // Detection happens in src-tauri/src/installs.rs; download pages are fixed there too.
 import type { Page } from "../components/Sidebar";
+import { SETUP_ITEMS } from "./installCatalogSetup.ts";
 
 export type Level = "required" | "recommended" | "optional";
 /** Purpose blocks (owner, 2026-12-24): AI & models, Voice, Coding & Game dev, Media, Remote & System. */
@@ -48,6 +49,8 @@ export type InstallInfo = {
   license: string;
   /** No one-click download: the item's page explains how to get it. */
   howTo?: boolean;
+  /** npm packages Omnex installs with one click (src-tauri/src/installs/npm.rs); needs Node.js. */
+  npm?: string;
 };
 
 const CATALOG: InstallInfo[] = [
@@ -122,6 +125,7 @@ const CATALOG: InstallInfo[] = [
     steps: ["Install Node.js first (see below).", "Install Codex with npm.", "Run codex in a terminal and choose Sign in with ChatGPT.", "In Omnex, Connections → ChatGPT (your subscription) → Start chat."],
     winCommand: "npm install -g @openai/codex",
     macCommand: "npm install -g @openai/codex",
+    npm: "@openai/codex",
     needs: ["node"],
     page: { id: "connections", label: "Open Connections" },
   },
@@ -458,7 +462,7 @@ const CATALOG: InstallInfo[] = [
 
 /** 5.5: switched-off items (OmniRoute, see src-tauri/src/providers/mod.rs DISABLED) aren't offered. */
 const DISABLED = ["omniroute"];
-export const INSTALLS: InstallInfo[] = CATALOG.filter((i) => !DISABLED.includes(i.id));
+export const INSTALLS: InstallInfo[] = [...CATALOG, ...SETUP_ITEMS].filter((i) => !DISABLED.includes(i.id));
 
 export const LEVELS: { id: Level; title: string; hint: string }[] = [
   { id: "required", title: "Required", hint: "Omnex needs these to run" },
@@ -494,9 +498,10 @@ export function sortRecommended<T extends Pick<InstallInfo, "recommendedRank" | 
 }
 
 /** What Get does: the install dialog, the item's how-to page, the voice lab's server list, or a web page. */
-export type GetAction = "dialog" | "howto" | "status" | "site";
-export function getAction(i: Pick<InstallInfo, "id" | "kind" | "howTo">): GetAction {
-  if (i.id === "omnex-mobile") return "site";
+export type GetAction = "dialog" | "howto" | "status" | "site" | "npm";
+export function getAction(i: Pick<InstallInfo, "id" | "kind" | "howTo" | "npm">): GetAction {
+  if (i.id === "omnex-mobile" || i.id.startsWith("gpu-")) return "site";
+  if (i.npm) return "npm";
   if (i.howTo) return "howto";
   if (i.kind === "service" && i.id === "voicelab") return "status";
   return "dialog";
@@ -514,6 +519,12 @@ export const BUNDLES: Bundle[] = [
     id: "local-ai", name: "Local AI kit",
     about: "Run AI models on this computer: LM Studio's app and server, and llama.cpp for GGUF models.",
     items: ["lmstudio", "llama-cpp"],
+  },
+  {
+    // New PC setup's "Install the recommended set" opens this with the items your tier skips unticked.
+    id: "pc-essentials", name: "New PC essentials",
+    about: "What a new PC needs for Omnex's best features: LM Studio for local AI, hearing and natural voices, Git and Node.js for the Code page, and FFmpeg.",
+    items: ["lmstudio", "git", "node", "whisper-cpp", "whisper-base-en", "voice-runtime", "voice-kokoro-small", "voice-kokoro", "voice-asr-parakeet", "voice-asr-live", "ffmpeg"],
   },
   {
     id: "game-dev", name: "Game dev kit",
