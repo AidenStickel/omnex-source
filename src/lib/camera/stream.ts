@@ -51,8 +51,30 @@ async function open(): Promise<MediaStream> {
   }
 }
 
+// "Force off" (owner, 2026-12-26): the camera and all tracking stay off, even after a restart, until "Turn camera on".
+const FORCED_KEY = "omnex.camera.forcedOff";
+export const FORCE_OFF_EVENT = "omnex-camera-force-off";
+export const FORCED_TEXT = "The camera was force-stopped. Press \u201cTurn camera on\u201d to use it again.";
+export const forcedOff = (): boolean => typeof localStorage !== "undefined" && localStorage.getItem(FORCED_KEY) === "1";
+
+/** Stops the camera for everyone and blocks it (tracking, recording, calls) until allowAgain(). */
+export function forceOff() {
+  try { localStorage.setItem(FORCED_KEY, "1"); } catch { /* private mode */ }
+  users.clear();
+  stopNow();
+  changed();
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(FORCE_OFF_EVENT));
+}
+
+/** "Turn camera on" after a force-off. */
+export function allowAgain() {
+  try { localStorage.removeItem(FORCED_KEY); } catch { /* private mode */ }
+  changed();
+}
+
 /** Takes the camera for `user` ("page", "presence", "record"…), turning it on if needed. */
 export async function acquire(user: string): Promise<MediaStream> {
+  if (forcedOff()) throw new Error(FORCED_TEXT);
   users.add(user);
   if (stream && stream.getVideoTracks().some((t) => t.readyState === "live")) {
     changed();

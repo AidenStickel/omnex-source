@@ -4,7 +4,7 @@
 // Discord, Zoom or Meet (Omnex installs no camera driver of its own).
 import { useEffect, useRef, useState } from "react";
 import { BotSprite } from "../../lib/camera/bot";
-import { headTilt, lookAt, mainFace } from "../../lib/camera/presence";
+import { lookAt, mainFace } from "../../lib/camera/presence";
 import type { Live } from "../../lib/camera/loop";
 import { compose } from "../../lib/camera/record";
 import type { CameraSettings } from "../../lib/camera/settings";
@@ -76,8 +76,7 @@ export function CallView(props: { s: CameraSettings; onEnd: () => void }) {
             const p = lookAt(m);
             bot.look(p.x, p.y);
           }
-          const a = m ? headTilt(m) : 0;
-          bot.tilt = props.s.mirror ? (a > 12 ? 1 : a < -12 ? -1 : 0) : 0;
+          bot.tilt = 0; // never leans sideways (owner, 2026-12-26)
           const r = props.s.mirror ? botReaction(l, lastG) : null;
           if (l.gesture) lastG = l.gesture.at;
           if (r) bot.play(r as Parameters<BotSprite["play"]>[0]);

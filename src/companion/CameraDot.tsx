@@ -1,6 +1,6 @@
 // Companion window: the camera-on light (whenever Omnex's camera is on, for any feature), and what the camera
-// tells the companion: where you are (it looks at you; runtime.ts reads camLook) and your head tilt (it tilts its
-// screen with you, a CSS turn of its canvas).
+// tells the companion: where you are (it looks at you; runtime.ts reads camLook). It no longer leans with your head
+// (owner, 2026-12-26: "he's sideways, i don't want that").
 import { useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import { CAMERA_SEE_EVENT, CAMERA_STATE_EVENT, type CameraSee, type CameraState } from "../lib/camera/events";
@@ -17,7 +17,6 @@ export function camLook(now = Date.now()): { x: number; y: number } | null {
 export function CameraDot() {
   const [on, setOn] = useState(false);
   useEffect(() => {
-    const root = document.documentElement;
     const uns = [
       listen<CameraState>(CAMERA_STATE_EVENT, (e) => setOn(!!e.payload?.on)),
       listen<CameraSee>(CAMERA_SEE_EVENT, (e) => {
@@ -26,7 +25,6 @@ export function CameraDot() {
           look = p.look ?? null;
           lookAt = Date.now();
         }
-        root.style.setProperty("--cam-tilt", `${(p.tilt ?? 0) * 10}deg`);
       }),
     ];
     return () => uns.forEach((u) => void u.then((f) => f()).catch(() => {}));

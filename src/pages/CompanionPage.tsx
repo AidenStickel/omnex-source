@@ -43,6 +43,12 @@ export function CompanionPage() {
     if (!s.on) await setOn(true);
     window.setTimeout(() => void import("../lib/companion/tourRun").then(async (m) => m.offer(true)), s.on ? 0 : 2500);
   };
+  // Owner, 2026-12-26: one button for when it's stuck or not doing what you want (straight, awake, visible, forgiven,
+  // back on the main screen). Turns it on first if it's off.
+  const reset = async () => {
+    if (!s.on) await setOn(true);
+    window.setTimeout(() => void Promise.all([import("@tauri-apps/api/event"), import("../lib/companion/events")]).then(([ev, m]) => ev.emit(m.TELL_EVENT, { op: "reset" })), s.on ? 0 : 2500);
+  };
   return (
     <div className="cp-page">
       <header className="cp-head">
@@ -53,6 +59,7 @@ export function CompanionPage() {
         <label className="cp-onbtn">
           <Toggle on={s.on} onChange={(v) => void setOn(v)} label="Companion on" /> Companion on
         </label>
+        <button className="btn" onClick={() => void reset()} title="Stuck, hiding, asleep, sideways or not doing what you want? This puts it back to normal on your main screen.">↺ Reset</button>
         <button className="btn" onClick={() => void whatsNew()} title="The companion shows you what's new in this version">What's new</button>
         <button className="btn btn-primary" onClick={() => void test()}>▶ Test it</button>
       </header>

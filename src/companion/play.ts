@@ -225,6 +225,12 @@ export class Play {
     return true;
   }
 
+  /** The Companion page's Reset: forgive everything at once, quietly (no line, no animation of its own). */
+  reset() {
+    this.pat.makeUp("sorry", this.now());
+    this.stormHidden = false;
+  }
+
   /** Back from storming off: in from the nearest side. */
   private comeBack() {
     const rt = this.rt;

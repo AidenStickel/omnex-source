@@ -328,6 +328,9 @@ export class CompanionRuntime {
       case "stop":
         this.react("stopThat");
         break;
+      case "reset":
+        this.resetAll(now);
+        break;
       case "poof":
         this.view = { ...this.view, poof: true };
         this.onView(this.view);
@@ -340,6 +343,24 @@ export class CompanionRuntime {
       default:
         if (![this.extras, this.play, this.toys, this.desk].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
     }
+  }
+
+  /** The Companion page's Reset button (owner, 2026-12-26: "reset if he's stuck / not doing what you want"):
+   *  straight, awake, visible, forgiven, back on the main screen near the bottom middle, then a wave. */
+  private resetAll(now: number) {
+    document.documentElement.style.setProperty("--cam-tilt", "0deg");
+    this.play.reset();
+    this.manualHidden = false;
+    this.forceSleep = false;
+    this.wakeUntil = Date.now() + 300000;
+    this.engine.sm.wake(now);
+    const a = this.area;
+    this.roam = newRoam((a.left + a.right) / 2, a.bottom);
+    this.view = { ...this.view, bubble: null, typing: false, poof: false };
+    this.onView(this.view);
+    this.updateVisible();
+    this.place(now);
+    this.engine.play("waving", now);
   }
 
   // ---------- visibility, bubble ----------

@@ -35,6 +35,12 @@ export function RecordPanel(props: { videoRef: RefObject<HTMLVideoElement | null
       void import("../../lib/camera/stream").then((m) => m.release("record"));
     }
   };
+  // Force off saves and ends a recording in progress.
+  useEffect(() => {
+    const f = () => void stop();
+    window.addEventListener("omnex-camera-force-off", f);
+    return () => window.removeEventListener("omnex-camera-force-off", f);
+  });
   const stop = async () => {
     const r = rec.current;
     if (!r) return;

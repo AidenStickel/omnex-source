@@ -7,7 +7,7 @@ import { CAMERA_SEE_EVENT } from "./events";
 import { GestureTracker, handPose, HeldTracker, type Gesture, type HandPose, type P3 } from "./gestures";
 import { headTilt, lookAt, mainFace, PresenceTracker, smileOf, SmileTracker, TiltTracker, type Face } from "./presence";
 import { allowed, visionRate, type CameraSettings } from "./settings";
-import { acquire, loadCameraSettings, release } from "./stream";
+import { acquire, FORCE_OFF_EVENT, loadCameraSettings, release } from "./stream";
 
 export interface Live {
   faces: Face[];
@@ -189,6 +189,13 @@ export async function applyLoop(): Promise<void> {
     }
   } else stopVideo();
 }
+
+// Force off: tracking stops at once and nobody wants the loop until the settings are applied again.
+if (typeof window !== "undefined")
+  window.addEventListener(FORCE_OFF_EVENT, () => {
+    wants.clear();
+    stopVideo();
+  });
 
 /** `who` wants the loop ("background", "page") or no longer does. */
 export async function want(who: string, on: boolean): Promise<void> {

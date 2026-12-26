@@ -80,7 +80,15 @@ export function CameraPage() {
   }, []);
   const toggle = (on: boolean) => {
     setWant(on);
+    if (on) void import("../lib/camera/stream").then((m) => m.allowAgain());
     if (!on) void import("../lib/camera/stream").then((m) => m.release("page"));
+  };
+  // "Force off" (owner, 2026-12-26): the camera, presence and gesture tracking, a recording and a call all stop now,
+  // and stay off (even after a restart) until "Turn camera on".
+  const forceOff = () => {
+    setWant(false);
+    setCalling(false);
+    void import("../lib/camera/stream").then((m) => m.forceOff());
   };
   const on = state.on && want;
   return (
@@ -90,6 +98,9 @@ export function CameraPage() {
           <h1>Camera</h1>
           <p className="cam-sub">Your webcam for the companion: it sees you, answers what you show it, scans, records and calls. Everything runs on this PC.</p>
         </div>
+        <button className="btn btn-danger" onClick={forceOff} title="Stops the camera and all tracking (presence, gestures, recording, calls) right now. It stays off, even after a restart, until you press “Turn camera on”.">
+          ⏻ Force camera off
+        </button>
       </header>
       <div className="cam-grid">
         <div>

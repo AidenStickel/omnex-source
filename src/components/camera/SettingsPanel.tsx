@@ -94,7 +94,7 @@ export function SettingsPanel(props: { s: CameraSettings; set: (k: string, v: st
       </Panel>
       <Panel title="How the companion reacts">
         <Check on={s.greet} label="Greet me when I sit down" onChange={(v) => void set("greet", v)} />
-        <Check on={s.mirror} label="Mirror me (wave back, tilt with my head, smile back)" onChange={(v) => void set("mirror", v)} />
+        <Check on={s.mirror} label="Mirror me (wave back, smile back)" onChange={(v) => void set("mirror", v)} />
         <Check on={s.expressions} label="Read my expression (smiles)" onChange={(v) => void set("expressions", v)} />
         <Check on={s.noticeHeld} label="Notice when I hold something up" onChange={(v) => void set("noticeHeld", v)} />
         <Row label="Show-and-ask answers">
