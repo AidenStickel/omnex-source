@@ -28,7 +28,7 @@ let state: { moods: Moods; why: string; asleep: boolean } = { moods: { energy: 0
 /** The companion window's latest moods (for "how are you feeling?"). */
 export const companionState = () => state;
 
-type Ctl = Pick<VoiceController, "subscribe" | "ui" | "listen" | "handleTyped" | "escape"> & { followOverride?: number | null };
+type Ctl = Pick<VoiceController, "subscribe" | "ui" | "listen" | "handleTyped" | "escape"> & { followOverride?: number | null; resumeWake?: () => void };
 let ctlRef: Ctl | null = null;
 
 /** Applies the companion settings to the main window: its names as wake phrases, follow-up listening. */
@@ -81,6 +81,13 @@ export function startBridge(ctl: Ctl): () => void {
         last = "";
         send(ctl.ui);
       }
+      // Part 1c: the status card's buttons.
+      else if (op === "status" && text) void import("./ops1c").then((m) => m.cardAction(text)).catch(() => {});
+      // Thrown awake: wake-word listening comes back if sleep had paused it, then it listens (as a click does).
+      else if (op === "wakeup") {
+        if (ctl.ui.wakePaused) ctl.resumeWake?.();
+        if (text === "listen") void ctl.listen();
+      }
     }),
     listen<boolean>(VISIBLE_EVENT, (e) => {
       companionShowing = !!e.payload;
@@ -91,7 +98,11 @@ export function startBridge(ctl: Ctl): () => void {
   ];
   void applySettings();
   send(ctl.ui);
+  // Part 1c: the AI status watcher (alerts, moods, the progress sign), loaded after start-up.
+  const watch = import("./statusWatch");
+  void watch.then((m) => m.startWatch()).catch(() => {});
   running = () => {
+    void watch.then((m) => m.stopWatch()).catch(() => {});
     unsub();
     unCues();
     window.clearInterval(tick);

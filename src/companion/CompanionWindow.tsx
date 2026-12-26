@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { CompanionRuntime, type View } from "./runtime";
 import type { ExtrasView } from "./extras";
+import { StatusCard } from "./StatusCard";
 import "./companionWindow.css";
 
 /** Each character's neon color for its speech bubble. */
@@ -15,7 +16,8 @@ export function CompanionWindow() {
   const bubble = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLFormElement>(null);
   const ballEl = useRef<HTMLDivElement>(null);
-  const [xv, setXv] = useState<ExtrasView>({ sign: null, ball: null, flash: false, mode: "" });
+  const cardEl = useRef<HTMLDivElement | null>(null);
+  const [xv, setXv] = useState<ExtrasView>({ sign: null, ball: null, flash: false, mode: "", card: null, pinned: false });
   const [view, setView] = useState<View>({ bubble: null, typing: false, why: "", poof: false });
   const [text, setText] = useState("");
   const [dims, setDims] = useState({ stage: 192, w: 300, h: 362 });
@@ -30,7 +32,7 @@ export function CompanionWindow() {
       setXv(r.extras.view);
       setDims(r.dims());
     };
-    r.solidRects = () => [bubble.current, box.current, ballEl.current].filter((e): e is HTMLDivElement | HTMLFormElement => !!e).map((e) => e.getBoundingClientRect());
+    r.solidRects = () => [bubble.current, box.current, ballEl.current, cardEl.current].filter((e): e is HTMLDivElement | HTMLFormElement => !!e).map((e) => e.getBoundingClientRect());
     void r.start().then(() => setDims(r.dims()));
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") r.openTyping(false);
@@ -88,7 +90,24 @@ export function CompanionWindow() {
         <div className="cw-sign" style={{ bottom: dims.stage * 0.72 }} role="timer" aria-label={`${xv.sign.label} ${xv.sign.text}`}>
           <small>{xv.sign.label}</small>
           <b>{xv.sign.text}</b>
+          {typeof xv.sign.pct === "number" && (
+            <span className="cw-bar" aria-hidden>
+              <i style={{ width: `${xv.sign.pct}%` }} />
+            </span>
+          )}
         </div>
+      )}
+      {xv.card && (
+        <StatusCard
+          card={xv.card}
+          pinned={xv.pinned}
+          innerRef={(el) => {
+            cardEl.current = el;
+          }}
+          onAction={(a) => rt.current?.extras.cardAction(a)}
+          onPin={() => rt.current?.extras.pinCard()}
+          onClose={() => rt.current?.extras.hideCard()}
+        />
       )}
       {xv.ball && (
         <div

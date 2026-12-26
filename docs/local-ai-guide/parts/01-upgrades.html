@@ -1,0 +1,145 @@
+<section>
+<h2 id="upgrades">2. Upgrade recommendations: GPU, RAM, power, mic</h2>
+<p>The order matters. Each step below unlocks the next. The CPU stays.</p>
+<table>
+<thead><tr><th style="width:5%">#</th><th style="width:25%">Upgrade</th><th>Why</th><th style="width:28%">What it unlocks</th></tr></thead>
+<tr class="pick"><td>1</td><td><b>24 GB NVIDIA graphics card</b></td><td>VRAM and bandwidth limit every Omnex AI feature today. NVIDIA's CUDA runs ComfyUI, fine-tuning and new speech models on Windows with the fewest problems {I}.</td><td>Voice + hearing + 8B brain on the card together; a 27B&ndash;35B model for hard questions; FLUX-class images; QLoRA training.</td></tr>
+<tr><td>2</td><td><b>64 GB RAM</b> (2 &times; 32 GB DDR4-3600)</td><td>Big MoE models keep their experts in RAM. Everything else stays loaded.</td><td>Qwen3-Coder-Next and gpt-oss-120b with CPU offload; no swapping.</td></tr>
+<tr><td>3</td><td><b>Power supply and case check</b></td><td>24 GB cards draw 350&ndash;575 W and are long and thick.</td><td>A stable system under full load.</td></tr>
+<tr><td>4</td><td><b>Cardioid USB mic</b></td><td>Hearing accuracy starts at the mic.</td><td>Fewer misheard commands; shorter end-of-speech wait.</td></tr>
+<tr class="dim"><td>&ndash;</td><td>CPU</td><td>The Ryzen 7 5800XT already handles hearing, the wake word, Kokoro and embeddings.</td><td>Keep it {I}.</td></tr>
+</table>
+
+<h3>2.1 Graphics card options</h3>
+<p>"tg128" is the llama.cpp scoreboard speed for a 7B Q4_0 model, without flash attention [@lcpp-vk, lcpp-cuda] {M}. "8B est." is this guide's estimate for an 8B Q4_K_M model alone on the card (Section 10).</p>
+<table class="sm">
+<thead><tr><th>Card</th><th class="num">VRAM GB</th><th class="num">GB/s</th><th class="num">Board W</th><th class="num">PSU W</th><th>Size</th><th class="num">tg128</th><th class="num">8B est.</th><th>Role</th></tr></thead>
+<tr class="dim"><td>RX 6600 (today)</td><td class="num">8</td><td class="num">224</td><td class="num">132</td><td class="num">&ndash;</td><td>2-slot</td><td class="num">50.6 VK</td><td class="num">~39</td><td>Today</td></tr>
+<tr class="grp"><td colspan="9">24&ndash;32 GB: the recommended class</td></tr>
+<tr class="pick"><td><b>RTX 3090 (used)</b></td><td class="num">24</td><td class="num">936</td><td class="num">350</td><td class="num">750&dagger;</td><td>3-slot, 313 mm FE</td><td class="num">158.2</td><td class="num">~123</td><td><b>Best value</b></td></tr>
+<tr class="pick"><td>RTX 3090 Ti (used)</td><td class="num">24</td><td class="num">1008</td><td class="num">450</td><td class="num">850</td><td>3-slot, 313 mm FE</td><td class="num">&ndash;</td><td class="num">~134</td><td>Best value, faster, hotter</td></tr>
+<tr><td>RTX 4090</td><td class="num">24</td><td class="num">1008</td><td class="num">450</td><td class="num">850</td><td>3-slot, 304 mm FE</td><td class="num">186.2</td><td class="num">~145</td><td>Fastest 24 GB</td></tr>
+<tr><td>RTX 5090</td><td class="num">32</td><td class="num">1792</td><td class="num">575</td><td class="num">1000</td><td>2-slot, 304 mm FE; keep 3 free</td><td class="num">290.0</td><td class="num">~226</td><td>Most room</td></tr>
+<tr><td>RTX A5000</td><td class="num">24</td><td class="num">768</td><td class="num">230</td><td class="num">&ndash;</td><td>2-slot blower, 10.5 in</td><td class="num">&ndash;</td><td class="num">~102</td><td>Quiet, low power</td></tr>
+<tr><td>RTX PRO 4000 Blackwell</td><td class="num">24</td><td class="num">672</td><td class="num">145</td><td class="num">&ndash;</td><td>Not verified</td><td class="num">&ndash;</td><td class="num">~89</td><td>Low power, new</td></tr>
+<tr><td>RTX 4000 Ada</td><td class="num">20</td><td class="num">360</td><td class="num">130</td><td class="num">&ndash;</td><td>1-slot, 9.5 in</td><td class="num">&ndash;</td><td class="num">~48</td><td>Smallest, slow</td></tr>
+<tr class="grp"><td colspan="9">16 GB: budget class</td></tr>
+<tr><td>RTX 5080</td><td class="num">16</td><td class="num">960</td><td class="num">360</td><td class="num">850</td><td>2-slot, 304 mm FE</td><td class="num">182.0</td><td class="num">~142</td><td>Fast, 16 GB only</td></tr>
+<tr><td>RTX 5070 Ti</td><td class="num">16</td><td class="num">896</td><td class="num">300</td><td class="num">750</td><td>Varies</td><td class="num">176.9</td><td class="num">~138</td><td>Best 16 GB</td></tr>
+<tr><td>RTX 4070 Ti Super</td><td class="num">16</td><td class="num">672</td><td class="num">285</td><td class="num">700</td><td>Varies</td><td class="num">&ndash;</td><td class="num">~89</td><td>Used 16 GB</td></tr>
+<tr><td>RTX 5060 Ti 16 GB</td><td class="num">16</td><td class="num">448</td><td class="num">180</td><td class="num">600</td><td>Varies</td><td class="num">90.9</td><td class="num">~71</td><td>Cheapest new 16 GB</td></tr>
+<tr><td>RTX 4060 Ti 16 GB</td><td class="num">16</td><td class="num">288</td><td class="num">165</td><td class="num">550</td><td>Varies</td><td class="num">&ndash;</td><td class="num">~38</td><td>Too slow for voice + AI</td></tr>
+<tr class="grp"><td colspan="9">Other 20&ndash;24 GB cards</td></tr>
+<tr><td>RX 7900 XTX</td><td class="num">24</td><td class="num">960</td><td class="num">355</td><td class="num">&ndash;</td><td>Not verified</td><td class="num">182.6 VK</td><td class="num">~142</td><td>Fast text; poor fit (below)</td></tr>
+<tr><td>RX 7900 XT</td><td class="num">20</td><td class="num">800</td><td class="num">315</td><td class="num">&ndash;</td><td>Not verified</td><td class="num">&ndash;</td><td class="num">~106</td><td>Poor fit</td></tr>
+<tr><td>Intel Arc Pro B60</td><td class="num">24</td><td class="num">456</td><td class="num">200</td><td class="num">&ndash;</td><td>Not verified</td><td class="num">&ndash;</td><td class="num">~60</td><td>Cheap VRAM; weak software</td></tr>
+</table>
+<p class="small">Specs: [@nv-3090, wiki-rtx30, nv-4090, wiki-rtx40, nv-5090, wiki-rtx50, nv-a5000, nv-pro4000, nv-4000ada, nv-5080, nv-5070, nv-4070, nv-5060, nv-4060, wiki-rx7000, intel-b60]. The 5080, 5070 Ti and 5060 Ti bandwidths come from reports, not NVIDIA pages [@th-5080bw]. The 4060 Ti 16 GB bandwidth is inferred from the 8 GB model. VK = Vulkan backend; other tg128 values use CUDA. Cards without tg128 are estimated from bandwidth {E}. &dagger; NVIDIA lists 750 W for the 3090 [@nv-3090]. This guide recommends 850 W for headroom against power spikes {I}.</p>
+
+<div class="two">
+<div>
+<div class="card best"><h4>Best value: used RTX 3090 or 3090 Ti</h4>
+<ul class="tight">
+<li>24 GB and 936&ndash;1008 GB/s, close to an RTX 4090 for text speed [@lcpp-cuda] {M}.</li>
+<li>CUDA runs ComfyUI, Unsloth QLoRA, Nunchaku 4-bit image models and NeMo speech models {I}.</li>
+<li><b>Risks:</b> used cards carry no warranty. Ask for a stress-test video, check that the memory runs below about 100 &deg;C under load, and avoid ex-mining cards with dried thermal pads {I}.</li>
+</ul></div>
+<div class="card"><h4>Fastest 24 GB: RTX 4090</h4>
+<ul class="tight"><li>About 18% faster text than a 3090 (186.2 vs 158.2 tok/s) [@lcpp-cuda] {M}, and much faster image generation {I}.</li><li>450 W, 3-slot, and a 12VHPWR power plug.</li></ul></div>
+</div>
+<div>
+<div class="card"><h4>Most room: RTX 5090 32 GB</h4>
+<ul class="tight"><li>32 GB holds a 27B model at Q6&ndash;Q8 or a 35B-A3B model fully on the card, plus voice {E}.</li><li>1792 GB/s, the fastest consumer card on the scoreboard (290 tok/s) [@lcpp-cuda].</li><li>575 W; NVIDIA lists 1000 W of system power [@nv-5090].</li></ul></div>
+<div class="card"><h4>Quiet and low power</h4>
+<ul class="tight"><li><b>RTX A5000:</b> 24 GB at 230 W in a 2-slot blower [@nv-a5000].</li><li><b>RTX PRO 4000 Blackwell:</b> 24 GB at 145 W [@nv-pro4000].</li><li><b>RTX 4000 Ada:</b> 20 GB at 130 W, single slot, but only 360 GB/s [@nv-4000ada].</li></ul></div>
+<div class="card"><h4>Budget: 16 GB</h4>
+<ul class="tight"><li>RTX 5070 Ti or 5080 if speed matters; 4070 Ti Super used; 5060 Ti 16 GB as the cheapest new card.</li><li>Skip the 4060 Ti 16 GB: 288 GB/s cannot run Orpheus and an 8B model at speed together {E}.</li></ul></div>
+</div>
+</div>
+
+<div class="card warn"><h4>Why AMD RX 7900 XTX / XT are a poor fit for Omnex on Windows</h4>
+<ul class="tight">
+<li>Text speed is fine: the XTX matches the RTX 4090 on Vulkan (182.6 vs 186.2 tok/s) [@lcpp-vk, lcpp-cuda].</li>
+<li>ComfyUI removed DirectML in v0.46.0 [@comfy-dml]. Its AMD path uses ROCm PyTorch wheels that need Windows 11 [@comfy-install].</li>
+<li>Nunchaku 4-bit image models (INT4 and NVFP4) run on NVIDIA only [@nunchaku] {I}.</li>
+<li>Unsloth Studio, the easiest Windows fine-tuning tool, needs an NVIDIA card [@unsloth-req].</li>
+<li>NVIDIA's streaming speech models (Nemotron, Parakeet) target CUDA and NeMo first [@nemo-stream] {I}.</li>
+<li>The RX 7900 XT has only 20 GB.</li>
+</ul></div>
+
+<div class="card"><h4>Do not wait for a new card</h4>
+<p>A 24 GB RTX 5080 was reported canceled on November 14, 2026 [@vc-5080-24]. A report says NVIDIA will release no new RTX gaming GPUs in 2026 [@th-no-gpus]. Neither is confirmed by NVIDIA.</p></div>
+</section>
+
+<section class="flow">
+<h3>2.2 VRAM tiers: what each size runs</h3>
+<p>All sizes assume Q4_K_M models with 8K&ndash;32K context. Section 3 has the per-model numbers. All entries are {E}.</p>
+<table>
+<thead><tr><th class="nw" style="width:9%">VRAM</th><th style="width:30%">Runs alone, fully on the card</th><th style="width:33%">Runs together for Omnex</th><th>Feels like</th></tr></thead>
+<tr class="dim"><td>8 GB</td><td>4B&ndash;8B chat; SDXL; Z-Image FP8</td><td>Orpheus <i>or</i> a 4B brain at full speed, not both</td><td>Today. Voice stutters when the AI shares the card.</td></tr>
+<tr><td>12 GB</td><td>8B&ndash;14B chat; Z-Image; FLUX.2 klein 4B</td><td>Orpheus + 4B brain + meaning model</td><td>Mostly Siri-like with a small brain.</td></tr>
+<tr><td>16 GB</td><td>14B at Q6; Gemma 4 26B-A4B at Q4 (16.9 GB file, tight); Qwen-Image at Q4</td><td>Orpheus + 8B brain + meaning model + hearing</td><td>Siri-like for everyday requests.</td></tr>
+<tr class="pick"><td><b>24 GB</b></td><td>Qwen3.8-27B / Qwen3.6-27B at Q4 (16.6&ndash;16.8 GB); Gemma 4 31B at Q4 (18.3 GB); Qwen3.6-35B-A3B with a few experts in RAM; FLUX.2 dev FP8 with offload</td><td>Voice stack + 8B quick brain, plus a 14B or most of a 35B-A3B on demand</td><td>Siri speed and much smarter answers.</td></tr>
+<tr><td>32 GB</td><td>27B at Q6&ndash;Q8; 35B-A3B fully at Q4 (22.1 GB); Qwen-Image FP8</td><td>Voice stack + 8B + a 27B&ndash;35B kept loaded</td><td>The smartest single-card setup.</td></tr>
+<tr><td>48 GB</td><td>70B dense at Q4; 27B at Q8 with long context</td><td>Two big models at once</td><td>Workstation class (two cards or a pro card).</td></tr>
+</table>
+
+<h3>2.3 System RAM: go to 64 GB</h3>
+<div class="px"><b>Note:</b> the PC's 32 GB is <b>system RAM</b>, not VRAM. VRAM lives on the graphics card (8 GB today). The two do different jobs.</div>
+<table>
+<thead><tr><th style="width:24%">Question</th><th>Answer</th></tr></thead>
+<tr><td>What to buy</td><td>One matched 2 &times; 32 GB DDR4-3600 kit. Replace the two 16 GB sticks. Do not mix kits.</td></tr>
+<tr><td>Why two sticks, not four</td><td>AMD rates the 5800XT at DDR4-3200 with 2 DIMMs, DDR4-2933 with 4 single-rank DIMMs and DDR4-2667 with 4 dual-rank DIMMs [@amd-5800xt]. Four sticks run slower, and RAM speed sets offload speed. DDR4-3600 is above AMD's rating but common on Ryzen 5000 with XMP/DOCP [@techspot-mem] {I}.</td></tr>
+<tr><td>Bandwidth vs capacity</td><td>Capacity decides what fits. Bandwidth decides speed. Dual-channel DDR4-3200 moves 51.2 GB/s in theory and DDR4-3600 moves 57.6 GB/s [@wiki-ddr4]. That is about 1/16 of an RTX 3090's 936 GB/s. Weights read from RAM are slow, so only MoE experts belong there {I}.</td></tr>
+<tr><td>When 128 GB makes sense</td><td>Only for 100B+ models. gpt-oss-120b is a 65.4 GB file [@u-gptoss], and Qwen3.5-122B-A10B is about 70 GB at Q4 {E}. These fit in 64 GB + 24 GB VRAM only with little room left. 128 GB needs 4 sticks, which run at about DDR4-2667 [@amd-5800xt].</td></tr>
+</table>
+<div class="two">
+<div class="card best"><h4>What 64 GB improves</h4>
+<ul class="tight">
+<li>A smarter model: a 35B-A3B at 4-bit (22.1 GB file [@u-qwen36-35b]) runs with its experts in RAM, today and after the GPU upgrade.</li>
+<li>Everything at once: Omnex, LM Studio, ComfyUI, the browser and a game without swapping to disk.</li>
+<li>Longer context: more room for the KV cache when layers sit in RAM.</li>
+<li>Two models loaded at once, such as a quick brain and a coder.</li>
+<li>Faster Kiwix and meaning-index builds.</li>
+<li>ComfyUI keeps large models cached in RAM between runs.</li>
+</ul></div>
+<div class="card"><h4>What 64 GB does not fix</h4>
+<ul class="tight">
+<li>Speed: RAM is ~16&times; slower than a 3090's VRAM {E}.</li>
+<li>Voice on the GPU: Orpheus still fights the brain for the RX 6600's 8 GB.</li>
+<li>Fine-tuning: QLoRA needs an NVIDIA card with enough VRAM [@unsloth-req].</li>
+</ul></div>
+</div>
+
+<h3>2.4 Power supply, plugs and case fit</h3>
+<table>
+<thead><tr><th style="width:20%">Check</th><th>How</th><th style="width:34%">Pass condition</th></tr></thead>
+<tr><td>PSU wattage</td><td>Turn the PC off, open the side panel and read the PSU label. Software cannot read it.</td><td>850 W or more for a 3090, 3090 Ti or 4090; 1000 W for a 5090 [@nv-5090]. Gold rating or better {I}.</td></tr>
+<tr><td>Power plugs</td><td>Count the free PCIe 8-pin cables. Look for a 12V-2x6 / 12VHPWR cable.</td><td>3090 cards use two or three 8-pin plugs (the FE uses a 12-pin adapter) {I}. The 4090 and 5090 use 12VHPWR / 12V-2x6. An ATX 3.x PSU with a native cable is safest {I}.</td></tr>
+<tr><td>Card length</td><td>Measure from the rear slot bracket to the front fans or drive cage.</td><td>The card's listed length plus ~10 mm. FE cards are 304&ndash;313 mm [@wiki-rtx30, nv-4090, nv-5090]. Partner cards are often longer {I}.</td></tr>
+<tr><td>Card thickness</td><td>Count free slots below the top x16 slot.</td><td>3 slots for most 3090 / 4090 cards. The micro-ATX B550M board loses its lower slots under the card {I}.</td></tr>
+<tr><td>BIOS</td><td>Enable Above 4G Decoding and Re-Size BAR.</td><td>On {I}.</td></tr>
+<tr><td>Windows 11</td><td>Run PC Health Check before the card arrives.</td><td>Eligible. New NVIDIA drivers need Windows 11 from November 2026 [@g3d-nv-win10].</td></tr>
+</table>
+
+<h3>2.5 A good USB cardioid mic</h3>
+<ul class="tight">
+<li><b>Pick a dynamic cardioid USB mic.</b> Samson Q2U is the budget pick. Shure MV7+ is among the best at rejecting background noise [@riverside-mic]. Dynamic mics suit untreated rooms better than condensers [@riverside-mic].</li>
+<li>Place it 2&ndash;4 inches from the mouth, off-axis from the PC fans {I}.</li>
+<li>Turn off Windows "audio enhancements" and any built-in reverb or EQ in the mic's app {I}.</li>
+<li>A clean signal lets the end-of-speech detector cut the silence wait shorter (Section 7) {I}.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h3>2.6 Upgrade paths</h3>
+<p>Speeds are {E} (Section 10). "First word" is the time from the end of a request to the first spoken audio for an answer that needs the AI.</p>
+<table>
+<thead><tr><th style="width:15%">Path</th><th style="width:27%">Parts</th><th>What it unlocks</th><th style="width:22%">Estimated speeds</th></tr></thead>
+<tr class="dim"><td>Today</td><td>RX 6600 8 GB, 32 GB RAM</td><td>4B brain; Orpheus near its real-time limit; SDXL</td><td>4B ~54 tok/s {M}; first word 1.5&ndash;3 s</td></tr>
+<tr><td><b>Budget</b></td><td>RTX 5060 Ti 16 GB (or a used 4070 Ti Super / 5070 Ti), keep 32 GB, cardioid mic, Windows 11</td><td>Orpheus + 8B quick brain + hearing on the card; Z-Image and FLUX.2 klein; QLoRA up to 8B&ndash;14B</td><td>8B ~71 tok/s (5060 Ti) to ~138 (5070 Ti); first word ~0.8&ndash;1.0 s</td></tr>
+<tr class="pick"><td><b>Best value</b></td><td>Used RTX 3090 / 3090 Ti, 2 &times; 32 GB DDR4-3600, 850 W PSU if needed, cardioid mic, Windows 11</td><td>Everything in Budget, plus Qwen3.8-27B or Qwen3.6-27B on the card, Qwen4 / Qwen3.6 35B-A3B with light offload, Qwen-Image, Wan 2.2 14B video, QLoRA up to 14B (32B tight)</td><td>8B ~123 tok/s; 27B ~36; 35B-A3B ~100&ndash;140; first word ~0.7&ndash;0.9 s</td></tr>
+<tr><td><b>Best overall</b></td><td>RTX 5090 32 GB, 64 GB RAM (128 GB for 100B+), 1000 W PSU, Shure-class mic, Windows 11</td><td>A 35B-A3B fully on the card beside the voice stack; 27B at Q6&ndash;Q8; FLUX.2 dev FP8; QLoRA up to 32B (26 GB minimum) [@unsloth-req]</td><td>8B ~226 tok/s; 27B ~66; first word ~0.6&ndash;0.8 s</td></tr>
+</table>
+<p><b>Recommendation</b> {I}: take the best-value path. A used RTX 3090 gives the 24 GB that both goals need. The 4090 and 5090 add speed, and the 3090 already reaches the Siri target.</p>
+</section>

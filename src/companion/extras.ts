@@ -1,28 +1,40 @@
 // The companion window's Part 1b skills (runtime.ts hands it every order it doesn't know): the countdown sign it
 // holds, catch (it throws a pixel ball, you click it), fetch (you drag and throw the ball, it runs after it and
 // brings it back), a cursor high five, pointing at a spot on screen (the What's New tour), flashes, sweating,
-// lines in its bubble, party dancing and game mode hiding. Everything it starts stops with the runtime (the
-// `alive` check), so a second copy from React's double mount never runs it.
+// lines in its bubble, party dancing and game mode hiding. Part 1c: the status card (Neon mini dashboard), the
+// progress sign while a job runs, the working animation, usage moods and alert chimes. Everything it starts stops
+// with the runtime (the `alive` check), so a second copy from React's double mount never runs it.
+import { workingBase } from "../lib/companion/pools";
 import { emit } from "@tauri-apps/api/event";
 import { CMD_EVENT, STATE_EVENT } from "../lib/companion/events";
 import { ballStep, throwBall, type Ball } from "../lib/companion/fun";
 import { signText } from "../lib/companion/ctimers";
 import { step, throwVelocity, type Body } from "../lib/companion/physics";
-import type { Signals } from "../lib/companion/brain";
+import type { Signals, UsageLevel } from "../lib/companion/brain";
 import type { StateId } from "../lib/companion/types";
+import type { CardData } from "../lib/companion/statusFmt";
+import { USAGE_REACT, WORK_STATE } from "../lib/companion/statusLook";
+import { playSound } from "../lib/companion/sounds";
 import type { CompanionRuntime } from "./runtime";
 
 export interface ExtrasView {
-  sign: { label: string; text: string } | null;
+  sign: { label: string; text: string; pct?: number | null } | null;
   ball: { x: number; y: number } | null;
   flash: boolean;
   mode: string;
+  /** Part 1c: the status card and whether it is pinned. */
+  card: CardData | null;
+  pinned: boolean;
 }
+
+/** The card auto-hides after this long (Card time "auto"), unless pinned; it refreshes every CARD_REFRESH_MS. */
+export const CARD_AUTO_MS = 20000;
+const CARD_REFRESH_MS = 10000;
 
 const STATES: StateId[] = ["happy", "excited", "surprised", "sorry", "worried", "waving", "pointing", "yawn", "dizzy", "watch", "rare1", "rare2", "rare3"];
 
 export class Extras {
-  view: ExtrasView = { sign: null, ball: null, flash: false, mode: "" };
+  view: ExtrasView = { sign: null, ball: null, flash: false, mode: "", card: null, pinned: false };
   private rt: CompanionRuntime;
   private sign: { endsAt: number; label: string; doneAt: number } | null = null;
   private game: "catch" | "fetch" | null = null;
@@ -36,6 +48,12 @@ export class Extras {
   private lastDance = 0;
   private lastState = 0;
   private sayTimer = 0;
+  private prog: { label: string; pct: number | null; text: string } | null = null;
+  private working = false;
+  private usage: UsageLevel = "relaxed";
+  private lastSweat = 0;
+  private cardHide = 0;
+  private cardTick = 0;
 
   constructor(rt: CompanionRuntime) {
     this.rt = rt;
@@ -153,8 +171,111 @@ export class Extras {
         this.sawGame = false;
         return true;
       default:
+        return this.status(op, arg);
+    }
+  }
+
+  // ---------- Part 1c: AI status ----------
+
+  private status(op: string, arg: string): boolean {
+    switch (op) {
+      case "card":
+        try {
+          const v = JSON.parse(arg) as { d: CardData; keep?: boolean };
+          this.showCard(v.d, !!v.keep);
+        } catch {
+          // not a card
+        }
+        return true;
+      case "cardoff":
+        this.hideCard();
+        return true;
+      case "progress":
+        try {
+          this.prog = JSON.parse(arg);
+        } catch {
+          this.prog = null;
+        }
+        return true;
+      case "progressoff":
+        this.prog = null;
+        return true;
+      case "working":
+        this.working = arg === "1";
+        return true;
+      case "usagemood": {
+        const b = this.rt.brain;
+        if (arg === "cheer") {
+          this.usage = "relaxed";
+          const st = b.event("limitReset", Date.now());
+          if (st) this.play(st);
+          this.later(1800, () => this.play("happy"));
+          return true;
+        }
+        const was = this.usage;
+        this.usage = b.usage = (["relaxed", "worried", "sweating"].includes(arg) ? arg : "relaxed") as UsageLevel;
+        if (this.usage !== "relaxed" && this.usage !== was) {
+          const st = b.event("nearLimit", Date.now()) ?? USAGE_REACT[this.usage];
+          if (st) this.play(st);
+        }
+        return true;
+      }
+      case "chime": {
+        const n = Math.max(1, Math.min(3, Number(arg) || 1));
+        if (this.rt.s.soundsOn) playSound(`chime${n}` as "chime1", this.rt.engine.char.id, this.rt.s.volume);
+        return true;
+      }
+      default:
         return false;
     }
+  }
+
+  private showCard(d: CardData, keep: boolean) {
+    // A refresh keeps the alert on top until it is answered or closed.
+    const card = keep && this.view.card ? { ...d, alert: this.view.card.alert } : d;
+    const opened = !this.view.card;
+    this.view = { ...this.view, card };
+    this.changed();
+    if (!keep) this.armHide();
+    if (opened) {
+      window.clearInterval(this.cardTick);
+      this.cardTick = window.setInterval(() => {
+        if (!this.alive() || !this.view.card) return window.clearInterval(this.cardTick);
+        void emit(CMD_EVENT, { op: "status", text: "refresh" }).catch(() => {});
+      }, CARD_REFRESH_MS);
+    }
+  }
+
+  private armHide() {
+    window.clearTimeout(this.cardHide);
+    if (this.view.pinned || this.rt.s.cardTime === "closed") return;
+    this.cardHide = window.setTimeout(() => this.alive() && this.hideCard(), CARD_AUTO_MS);
+  }
+
+  hideCard() {
+    window.clearTimeout(this.cardHide);
+    window.clearInterval(this.cardTick);
+    this.view = { ...this.view, card: null, pinned: false };
+    this.changed();
+  }
+
+  pinCard() {
+    this.view = { ...this.view, pinned: !this.view.pinned };
+    this.changed();
+    this.armHide();
+  }
+
+  /** A card button: Open Usage, Switch (after its Yes), Pause / Resume, Open the job, an alert's buttons. */
+  cardAction(a: string) {
+    if (a.startsWith("alert|") && this.view.card) this.view = { ...this.view, card: { ...this.view.card, alert: undefined } };
+    this.changed();
+    this.armHide();
+    void emit(CMD_EVENT, { op: "status", text: a }).catch(() => {});
+  }
+
+  /** The working animation while a code session or agent runs (null = the brain's own choice). */
+  workBase(): StateId | null {
+    return this.working && !this.rt.engine.sm.asleep ? workingBase(this.rt.engine.char.pools, WORK_STATE[this.rt.engine.char.id]) : null;
   }
 
   /** The mouse touched the character (high five). */
@@ -200,6 +321,11 @@ export class Extras {
       this.lastDance = now;
       this.play(this.rt.engine.char.id === "crt" || this.rt.engine.char.id === "axolotl" ? "rare2" : "excited");
     }
+    // Near a limit it sweats now and then while idle.
+    if (this.usage === "sweating" && sig.voice === "idle" && now - this.lastSweat > 60000) {
+      this.lastSweat = now;
+      this.play("worried");
+    }
     if (now - this.lastState > 4000) {
       this.lastState = now;
       void emit(STATE_EVENT, { moods: this.rt.brain.moods, why: this.rt.brain.why, asleep: this.rt.engine.sm.asleep }).catch(() => {});
@@ -222,6 +348,10 @@ export class Extras {
       if (this.sign.doneAt && now - this.sign.doneAt > 6000) this.sign = null;
       const next = this.sign ? { label: this.sign.label, text } : null;
       if (next?.text !== v.sign?.text || next?.label !== v.sign?.label) ((this.view = { ...this.view, sign: next }), (dirty = true));
+    } else {
+      // Part 1c: the progress sign while a job runs (the countdown sign comes first).
+      const p = this.prog;
+      if (p?.text !== v.sign?.text || p?.label !== v.sign?.label || (p?.pct ?? null) !== (v.sign?.pct ?? null)) ((this.view = { ...this.view, sign: p ? { label: p.label, text: p.text, pct: p.pct } : null }), (dirty = true));
     }
     if (this.game === "catch" && this.ball) {
       const d = this.rt.dims();

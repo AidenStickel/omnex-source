@@ -182,10 +182,33 @@ pub fn detect(root: &Path) -> NaturalStatus {
     }
     let mut seen = 0;
     walk(root, 4, &mut st, &mut seen);
+    // The voices can sit in their own folder while the sherpa-onnx program lives with the other tools (live
+    // 2026-12-26: Kokoro in G:\Apps\voices, the program in G:\OmnexWork\tools\sherpa-onnx), which left the fast
+    // voice "not set up" and short replies without their instant path.
+    if st.exe.is_none() && !st.models.is_empty() {
+        st.exe = find_exe_in(&[PathBuf::from(r"G:\OmnexWork\tools")]).map(|p| p.display().to_string());
+    }
     // The full Kokoro first, then the smaller one, then Piper voices.
     st.models.sort_by_key(|m| (m.kind != "kokoro", m.name.contains("int8")));
     st.ready = st.exe.is_some() && !st.models.is_empty();
     st
+}
+
+/// The natural voice program under any of `roots` (4 folders deep at most).
+pub fn find_exe_in(roots: &[PathBuf]) -> Option<PathBuf> {
+    fn walk(d: &Path, depth: u8) -> Option<PathBuf> {
+        let p = d.join(EXE);
+        if p.is_file() {
+            return Some(p);
+        }
+        if depth == 0 {
+            return None;
+        }
+        let mut subs: Vec<PathBuf> = std::fs::read_dir(d).ok()?.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+        subs.sort();
+        subs.iter().find_map(|s| walk(s, depth - 1))
+    }
+    roots.iter().find_map(|r| walk(r, 4))
 }
 
 /// The program's arguments for one sentence. `speed` 0.5–2 (1 = normal).
@@ -670,6 +693,17 @@ mod tests {
         }
         assert_eq!(bundle("voice-kokoro").unwrap().file.size, 349_886_476);
         assert!(bundle("anything-else").is_none());
+    }
+
+    #[test]
+    fn finds_the_program_in_a_separate_tools_folder() {
+        let root = tmp("tools");
+        let bin = root.join("sherpa-onnx-v2").join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join(EXE), "x").unwrap();
+        assert_eq!(find_exe_in(std::slice::from_ref(&root)), Some(bin.join(EXE)));
+        assert_eq!(find_exe_in(&[root.join("nothing-here")]), None);
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

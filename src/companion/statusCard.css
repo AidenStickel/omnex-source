@@ -1,0 +1,43 @@
+/* Part 1c: the status card (Neon mini dashboard): dark glass, a glowing border in the character's color (--neon),
+   like the Neon speech bubble. */
+.sc-card {
+  position: absolute; left: 6px; right: 6px; top: 4px; max-height: 226px; overflow-y: auto; box-sizing: border-box;
+  background: rgba(14, 12, 18, 0.94); color: #f3ecff; border: 2px solid var(--neon, #b9a7ff); border-radius: 14px; padding: 7px 10px 8px;
+  font-size: 11.5px; line-height: 1.35; scrollbar-width: thin;
+  box-shadow: 0 0 5px var(--neon, #b9a7ff), 0 0 16px color-mix(in srgb, var(--neon, #b9a7ff) 55%, transparent), inset 0 0 10px color-mix(in srgb, var(--neon, #b9a7ff) 22%, transparent);
+  display: flex; flex-direction: column; gap: 5px; animation: cw-in 0.18s ease-out;
+}
+.sc-head { display: flex; align-items: center; gap: 6px; }
+.sc-head b { color: var(--neon, #b9a7ff); font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; text-shadow: 0 0 4px color-mix(in srgb, var(--neon, #b9a7ff) 45%, transparent); }
+.sc-card .grow { flex: 1; }
+.sc-ico { border: 1px solid color-mix(in srgb, var(--neon, #b9a7ff) 40%, transparent); background: transparent; color: #cfc8e8; border-radius: 6px; padding: 0 6px; font-size: 10.5px; line-height: 17px; cursor: pointer; }
+.sc-ico.on { background: var(--neon, #b9a7ff); color: #120f16; }
+.sc-alert { border: 1px solid var(--neon, #b9a7ff); border-radius: 9px; padding: 5px 7px; background: color-mix(in srgb, var(--neon, #b9a7ff) 14%, transparent); display: flex; flex-direction: column; gap: 4px; }
+.sc-row { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+.sc-plan { display: flex; flex-direction: column; gap: 2px; }
+.sc-pname small { color: #a9a3bd; }
+.sc-bar { display: grid; grid-template-columns: 34px 1fr 32px auto; gap: 5px; align-items: center; }
+.sc-bl, .sc-reset { color: #a9a3bd; font-size: 10.5px; white-space: nowrap; }
+.sc-pct { text-align: right; font-variant-numeric: tabular-nums; }
+.sc-track { position: relative; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.09); overflow: hidden; min-width: 40px; }
+.sc-track.small { height: 5px; min-width: 34px; max-width: 54px; }
+.sc-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--neon, #b9a7ff); box-shadow: 0 0 6px var(--neon, #b9a7ff); }
+.sc-bar.warm .sc-track i { background: #ffb547; box-shadow: 0 0 6px #ffb547; }
+.sc-bar.hot .sc-track i { background: #ff5d73; box-shadow: 0 0 6px #ff5d73; }
+.sc-link { align-self: flex-start; border: 0; background: none; color: var(--neon, #b9a7ff); padding: 0; font-size: 11px; cursor: pointer; text-decoration: underline; }
+.sc-ask span { color: #fff6c8; }
+.sc-fore, .sc-muted { color: #cfc8e8; font-size: 10.5px; }
+.sc-jobs { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid color-mix(in srgb, var(--neon, #b9a7ff) 30%, transparent); padding-top: 4px; }
+.sc-job { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: inherit; padding: 1px 0; font: inherit; text-align: left; cursor: pointer; }
+.sc-job:hover .sc-jt { text-decoration: underline; }
+.sc-jt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-js { color: #cfc8e8; font-size: 10.5px; white-space: nowrap; }
+.sc-job.s-fail .sc-js { color: #ff8a9a; }
+.sc-job.s-need .sc-js { color: #ffd36a; }
+.sc-foot { display: flex; align-items: center; gap: 5px; border-top: 1px solid color-mix(in srgb, var(--neon, #b9a7ff) 30%, transparent); padding-top: 5px; }
+.sc-money { color: #cfc8e8; font-size: 10.5px; }
+.sc-btn { border: 0; background: var(--neon, #7c4ef0); color: #120f16; font-weight: 600; border-radius: 6px; padding: 2px 8px; font-size: 11px; cursor: pointer; }
+.sc-btn.ghost { background: transparent; color: var(--neon, #b9a7ff); border: 1px solid var(--neon, #b9a7ff); }
+/* The progress sign's % bar (Part 1c). */
+.cw-sign .cw-bar { display: block; height: 4px; margin-top: 3px; background: #120f19; border-radius: 2px; overflow: hidden; }
+.cw-sign .cw-bar i { display: block; height: 100%; background: #9dff8a; }

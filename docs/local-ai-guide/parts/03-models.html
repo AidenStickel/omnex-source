@@ -1,0 +1,137 @@
+<section>
+<h2 id="models">4. Best local models by category</h2>
+<p>These are the leading open-weight models as of December 26, 2026, checked against model cards and release pages. Scores are vendor-reported. Q4 sizes are GGUF file sizes. "Today" means the RX 6600 8 GB with 32 GB RAM. "After" means a 24 GB NVIDIA card with 64 GB RAM.</p>
+
+<h3>4.1 General chat and reasoning</h3>
+<table class="sm">
+<thead><tr><th style="width:17%">Model</th><th style="width:11%">Params</th><th class="num">Q4 file</th><th>Context</th><th style="width:9%">License</th><th>Strengths</th><th style="width:12%">Fits</th></tr></thead>
+<tr class="pick"><td><b>Qwen3.8-27B</b> [@qwen38-27b, u-qwen38-27b]</td><td>27B dense, vision</td><td class="num">16.6 GB</td><td>262K (1M ext.)</td><td>Apache&nbsp;2.0</td><td>GPQA-Diamond 89.2, LiveCodeBench v6 90.3; ships an MTP draft file</td><td>24 GB alone; 32 GB beside voice</td></tr>
+<tr><td>Qwen3.6-27B [@qwen36-27b, u-qwen36-27b]</td><td>27B dense, vision</td><td class="num">16.8 GB</td><td>262K</td><td>Apache&nbsp;2.0</td><td>GPQA-D 87.8, MMLU-Pro 86.2; thinking mode on by default</td><td>Same</td></tr>
+<tr class="pick"><td><b>Qwen4-35B-A3B</b> [@qwen4-35b]</td><td>35B MoE, 3B active; image + video input</td><td class="num">not listed</td><td>1M</td><td>Apache&nbsp;2.0</td><td>GPQA-D 86.9; December 2026; day-one support in llama.cpp, Ollama and LM Studio</td><td>24 GB + RAM offload {I}</td></tr>
+<tr><td>Qwen3.6-35B-A3B [@qwen36-35b, u-qwen36-35b]</td><td>35B MoE, 3B active, vision</td><td class="num">22.1 GB</td><td>262K</td><td>Apache&nbsp;2.0</td><td>GPQA 86.0; fast because only 3B is active</td><td>24 GB + light offload</td></tr>
+<tr><td>Gemma 4 31B [@gemma4, u-gemma4-31b]</td><td>30.7B dense</td><td class="num">18.3 GB</td><td>256K</td><td>Apache&nbsp;2.0</td><td>MMLU-Pro 85.2, GPQA-D 84.3, Codeforces 2150</td><td>24 GB, tight</td></tr>
+<tr><td>Gemma 4 26B-A4B [@gemma4, u-gemma4-26b]</td><td>25.2B MoE, 3.8B active</td><td class="num">16.9 GB</td><td>256K</td><td>Apache&nbsp;2.0</td><td>MMLU-Pro 82.6; 462 MB MTP draft</td><td>16&ndash;24 GB</td></tr>
+<tr><td>gpt-oss-120b [@gptoss-120b, u-gptoss]</td><td>117B MoE, 5.1B active</td><td class="num">65.4 GB</td><td>not verified</td><td>Apache&nbsp;2.0</td><td>Low / medium / high reasoning levels</td><td>24 GB + 64 GB RAM, tight</td></tr>
+<tr><td>Qwen3.5-122B-A10B [@qwen35-122b]</td><td>122B MoE, 10B active</td><td class="num">~70 GB {E}</td><td>262K</td><td>Apache&nbsp;2.0</td><td>GPQA-D 86.6, SWE-bench Verified 72.0</td><td>24 GB + 128 GB RAM</td></tr>
+<tr><td>Mistral Small 4 [@mistral-s4]</td><td>119B MoE, ~6.5B active</td><td class="num">not verified</td><td>256K</td><td>Apache&nbsp;2.0</td><td>March 2026; multimodal</td><td>24 GB + 64&ndash;128 GB RAM</td></tr>
+<tr><td>Gemma 4 E4B / 12B [@gemma4]</td><td>4.5B eff. / 11.95B</td><td class="num">~3 / ~7.3 {E}</td><td>128K / 256K</td><td>Apache&nbsp;2.0</td><td>Native audio input; strong small models</td><td>8&ndash;16 GB</td></tr>
+</table>
+<div class="two">
+<div class="card"><h4>Pick for this PC today</h4><p>Keep <b>Qwen3.5-4B</b> as the quick brain. Try <b>Gemma 4 E4B</b> as a smarter small model. For one-off hard questions, run <b>Qwen3.6-35B-A3B</b> at Q4 with expert offload after closing other apps (~12&ndash;20 tok/s {E}).</p></div>
+<div class="card best"><h4>Pick after the upgrade</h4><p><b>Big brain:</b> Qwen4-35B-A3B or Qwen3.6-35B-A3B with light offload, beside the voice stack. <b>Deep work without voice:</b> Qwen3.8-27B fully on the card. <b>Quick brain:</b> Qwen3.5-4B or Gemma 4 12B {I}.</p></div>
+</div>
+
+<h3>4.2 Coding</h3>
+<table class="sm">
+<thead><tr><th style="width:20%">Model</th><th>Params</th><th class="num">Q4 file</th><th>License</th><th class="num">SWE-bench Verified</th><th>Notes</th></tr></thead>
+<tr class="pick"><td><b>Qwen3.6-27B</b> [@qwen36-27b]</td><td>27B dense</td><td class="num">16.8 GB</td><td>Apache&nbsp;2.0</td><td class="num">77.2</td><td>SWE-bench Pro 53.5; Terminal-Bench 2.0 59.3</td></tr>
+<tr class="pick"><td><b>Qwen3.8-27B</b> [@qwen38-27b]</td><td>27B dense</td><td class="num">16.6 GB</td><td>Apache&nbsp;2.0</td><td class="num">&ndash;</td><td>SWE-bench Pro 61.7, above Qwen3.6-27B's 53.5</td></tr>
+<tr><td>Qwen3.6-35B-A3B [@qwen36-35b]</td><td>35B MoE, 3B active</td><td class="num">22.1 GB</td><td>Apache&nbsp;2.0</td><td class="num">73.4</td><td>Fastest strong coder on 24 GB {I}</td></tr>
+<tr><td>Qwen3-Coder-Next [@q3-coder-next, u-q3cn]</td><td>80B MoE, 3B active</td><td class="num">48.5 GB</td><td>Apache&nbsp;2.0</td><td class="num">70.6</td><td>Needs 64 GB RAM and <code>--n-cpu-moe</code>; non-thinking only</td></tr>
+<tr><td>Devstral Small 2 [@devstral-s2]</td><td>24B dense, vision</td><td class="num">~14.6 GB {E}</td><td>Apache&nbsp;2.0</td><td class="num">68.0</td><td>256K context; built for agent coding tools</td></tr>
+<tr><td>GLM-4.7-Flash [@glm47-flash]</td><td>30B MoE, 3B active</td><td class="num">not verified</td><td>MIT</td><td class="num">59.2</td><td>MIT license</td></tr>
+</table>
+<p><b>Today:</b> no model that fits 8 GB codes near cloud level. Use Qwen3.5-4B for small edits and keep hard coding on the cloud per request {I}. <b>After:</b> Qwen3.6-27B or Qwen3.8-27B for the Code page; Qwen3.6-35B-A3B when speed matters.</p>
+
+<h3>4.3 Vision (pictures and the screen)</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Model</th><th>Size</th><th>License</th><th>Notes</th></tr></thead>
+<tr><td>Qwen3.8-27B / Qwen3.6-27B [@qwen38-27b, qwen36-27b]</td><td>16.6&ndash;16.8 GB + ~0.93 GB vision file</td><td>Apache&nbsp;2.0</td><td>MMMU 82.9 (3.6); OmniDocBench 91.1 (3.8). Vision is built in, so the separate Qwen-VL line is no longer needed.</td></tr>
+<tr><td>Gemma 4 31B / 26B-A4B [@gemma4]</td><td>+ 1.2 GB vision file</td><td>Apache&nbsp;2.0</td><td>MMMU-Pro 76.9 / 73.8</td></tr>
+<tr><td>Qwen4-35B-A3B [@qwen4-35b]</td><td>+ 0.9 GB vision file</td><td>Apache&nbsp;2.0</td><td>Image and video input</td></tr>
+<tr class="pick"><td><b>MiniCPM-V 4.6</b> [@minicpm-v46]</td><td>1.3B</td><td>Apache&nbsp;2.0</td><td>262K context, official GGUF. Best tiny pick for the <b>Eyes</b> slot today {I}.</td></tr>
+<tr><td>Qwen3.5-2B / 0.8B [@qwen35-small]</td><td>tiny</td><td>Apache&nbsp;2.0</td><td>OCRBench 85.4 / 79.1</td></tr>
+</table>
+
+<h3>4.4 Quick command models (sub-second intent)</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Model</th><th>Params</th><th>License</th><th>Tool-use score</th><th>Notes</th></tr></thead>
+<tr class="pick"><td><b>LFM3-1.7B</b> [@lfm3]</td><td>1.73B, ~1 GB at 4-bit</td><td>LFM Open License (terms not verified)</td><td>BFCL v4 71.39; IFEval 96.66</td><td>Official GGUF; 256K context</td></tr>
+<tr class="pick"><td><b>Qwen3.5-2B / 0.8B</b> [@qwen35-small]</td><td>2B / 0.8B</td><td>Apache&nbsp;2.0</td><td>BFCL v4 43.6 / 25.3</td><td>Non-thinking by default. The 0.8B can loop in thinking mode.</td></tr>
+<tr><td>FunctionGemma 270M [@functiongemma]</td><td>0.3B</td><td>Gemma terms</td><td>BFCL Simple 61.6</td><td>Needs fine-tuning (58% &rarr; 85% after)</td></tr>
+<tr><td>Gemma 4 E2B / E4B [@gemma4]</td><td>2.3B / 4.5B eff.</td><td>Apache&nbsp;2.0</td><td>Tau2 24.5 / 42.2</td><td>Native audio input</td></tr>
+</table>
+<p>Use one of these with JSON or grammar-constrained output and thinking off. Test both LFM3-1.7B and Qwen3.5-2B on Omnex's own command list before choosing {I}. They sit behind the instant meaning ladder, so they run only when rungs 1&ndash;5 miss [@omx-src].</p>
+</section>
+
+<section class="flow">
+<h3>4.5 Embeddings and rerankers (the meaning model)</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Model</th><th>Size / dims / context</th><th>License</th><th>Scores</th></tr></thead>
+<tr class="pick"><td><b>Qwen3-Embedding-0.6B</b> [@qwen3-emb]</td><td>1024 dims (shrinkable); 32K</td><td>Apache&nbsp;2.0</td><td>MMTEB 64.33; English MTEB v2 70.70</td></tr>
+<tr><td>Qwen3-Embedding-4B / 8B [@qwen3-emb]</td><td>2560 / 4096 dims; 32K</td><td>Apache&nbsp;2.0</td><td>MMTEB 69.45 / 70.58</td></tr>
+<tr><td>EmbeddingGemma-300M [@embgemma]</td><td>768 dims; 2K</td><td>Gemma terms</td><td>MMTEB 61.15; Q4_0 loses under 1 point</td></tr>
+<tr><td>bge-m3 [@bge-m3]</td><td>1024 dims; 8K</td><td>MIT</td><td>Dense, sparse and multi-vector in one model</td></tr>
+<tr><td>nomic-embed-text-v2-moe [@nomic-v2]</td><td>475M (305M active); 768 dims; 512 ctx</td><td>Apache&nbsp;2.0</td><td>BEIR 52.86</td></tr>
+<tr class="pick"><td><b>Qwen3-Reranker-0.6B / 4B</b> [@qwen3-emb-blog]</td><td>32K</td><td>Apache&nbsp;2.0</td><td>Re-sorts the top 20&ndash;50 search hits</td></tr>
+</table>
+<p><b>Today:</b> keep nomic-embed-text, or move to Qwen3-Embedding-0.6B for better retrieval. A new embedding model means rebuilding the meaning index {I}. <b>After:</b> Qwen3-Embedding-4B plus Qwen3-Reranker-0.6B for library and file search.</p>
+
+<h3>4.6 Hearing (speech-to-text)</h3>
+<table class="sm">
+<thead><tr><th style="width:21%">Model</th><th>Params</th><th>Streaming</th><th>Accuracy / speed</th><th>License</th></tr></thead>
+<tr class="pick"><td><b>Parakeet TDT 0.6B v3</b> [@parakeet-v3]</td><td>600M</td><td>Chunked</td><td>6.34% average WER; RTFx 3,333; 25 languages</td><td>CC BY 4.0</td></tr>
+<tr class="pick"><td><b>Nemotron Speech Streaming EN 0.6B</b> [@nemo-stream]</td><td>600M</td><td>Native</td><td>7.67% WER at 160 ms chunks; 7.07% at 560 ms</td><td>NVIDIA Open Model License</td></tr>
+<tr><td>Nemotron 3.5 ASR Streaming 0.6B [@nemo35-stream, sherpa]</td><td>600M</td><td>Native</td><td>40 locales; ONNX builds in sherpa-onnx</td><td>see card</td></tr>
+<tr><td>Qwen3-ASR 0.6B / 1.7B [@qwen3-asr, codesota-asr]</td><td>0.6B / 1.7B</td><td>Windowed</td><td>6.24% / 5.40% WER; ~92 ms first token (paper)</td><td>Apache&nbsp;2.0</td></tr>
+<tr><td>Whisper large-v3-turbo [@whisper-turbo, whispercpp]</td><td>~0.8B</td><td>No (needs VAD chunks)</td><td>Near large-v3 accuracy; whisper.cpp runs on Vulkan and CUDA</td><td>MIT</td></tr>
+<tr><td>Moonshine v2 streaming [@moonshine2]</td><td>Tiny / Small / Medium</td><td>Native</td><td>6.65% WER (Medium); latency stays flat as speech gets longer</td><td>see repo</td></tr>
+<tr><td>Kyutai STT 1B [@kyutai-stt]</td><td>1B</td><td>Native</td><td>0.5 s fixed delay; built-in semantic end-of-speech</td><td>CC-BY 4.0</td></tr>
+</table>
+<p><b>Helpers:</b> Silero VAD v6 (MIT) for end-of-speech detection [@silero]. openWakeWord for custom wake words; Home Assistant runs it on a server-class CPU [@ha-wake]. sherpa-onnx also has keyword spotting [@sherpa].</p>
+<p><b>Today:</b> Parakeet v3 (int8, CPU) for final words; Nemotron streaming through sherpa-onnx for live words; whisper.cpp as backup {I}. <b>After:</b> the same models on CUDA, so final words come in well under 100 ms {E}.</p>
+
+<h3>4.7 Voice (text-to-speech)</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Model</th><th>Size</th><th>Voice copy</th><th>Time to first audio</th><th>License</th></tr></thead>
+<tr class="pick"><td><b>Kokoro-82M</b> [@kokoro]</td><td>82M; CPU via ONNX</td><td>No (54 voices)</td><td>Very fast on CPU</td><td>Apache&nbsp;2.0</td></tr>
+<tr class="pick"><td><b>Orpheus 3B</b> [@orpheus]</td><td>3B; GGUF in llama.cpp</td><td>Yes</td><td>~200 ms on vLLM (vendor); needs ~82&ndash;83 tok/s for real time</td><td>Apache&nbsp;2.0 (Llama base) {I}</td></tr>
+<tr><td>Kyutai Pocket TTS [@pocket-tts]</td><td>100M; CPU</td><td>Yes</td><td>~200 ms</td><td>MIT</td></tr>
+<tr><td>Qwen3-TTS 0.6B / 1.7B [@qwen3-tts]</td><td>2.5 / 4.5 GB download</td><td>Yes</td><td>~97&ndash;101 ms first packet (paper)</td><td>Apache&nbsp;2.0</td></tr>
+<tr><td>Chatterbox-Turbo [@chatterbox-t]</td><td>350M</td><td>Yes (~10 s clip)</td><td>~75 ms (vendor); emotion tags such as [laugh]</td><td>MIT; watermarked</td></tr>
+<tr><td>VibeVoice-Realtime-0.5B [@vibevoice-rt]</td><td>0.5B</td><td>not verified</td><td>~300 ms (card)</td><td>MIT</td></tr>
+<tr><td>Kyutai TTS 1.6B [@kyutai-tts]</td><td>1.6B; GPU</td><td>Yes</td><td>220 ms (L40S); accepts streaming text</td><td>CC-BY 4.0 {I}</td></tr>
+<tr><td>NeuTTS Air [@neutts]</td><td>~0.7B; GGUF</td><td>Yes</td><td>Real time on CPU</td><td>Apache&nbsp;2.0</td></tr>
+</table>
+<p class="small">Non-commercial weights: F5-TTS (CC-BY-NC) [@f5], Spark-TTS, Fish Audio S2 Pro, Higgs Audio V3, Voxtral TTS and Breeze TTS 2 [@pinggy-tts]. They are fine for private use and block selling or sharing what they make {I}. Vendor latencies are from datacenter GPUs; expect more on consumer cards {I}.</p>
+<p><b>Today:</b> Kokoro for short replies (CPU) and Orpheus as the main voice in Voice mode (GPU first). <b>After:</b> Orpheus at a higher-quality quant with ~3&times; real-time headroom {E}; try Qwen3-TTS 1.7B and Chatterbox-Turbo as voice-copy options.</p>
+<p><b>Speech-to-speech models</b> such as Moshi reach ~200 ms but are weak at reasoning and tool calls [@moshi]. Qwen3-Omni streams speech from a 30B-A3B model [@qwen3-omni]. Kyutai's Unmute wraps any text model with streaming hearing and voice [@unmute]. That is the same design Omnex uses, so keep it {I}.</p>
+</section>
+
+<section class="flow">
+<h3>4.8 Image generation (ComfyUI)</h3>
+<table class="sm">
+<thead><tr><th style="width:19%">Model</th><th>Params</th><th>Memory</th><th>License</th><th>Strengths</th></tr></thead>
+<tr class="pick"><td><b>Z-Image Turbo</b> [@comfy-zimage]</td><td>6B, 8 steps</td><td>BF16 ~12 GB file; FP8 ~6 GB for 8&ndash;12 GB cards</td><td>Apache&nbsp;2.0</td><td>Fast, photoreal; best pick for 8&ndash;16 GB</td></tr>
+<tr class="pick"><td><b>Qwen-Image-2512</b> [@comfy-qwen-img]</td><td>20B</td><td>FP8 file ~20.4 GB; GGUF Q4 ~11.5 GB [@qs-gguf]</td><td>Apache&nbsp;2.0</td><td>Text in images, detail, realism</td></tr>
+<tr class="pick"><td><b>Qwen-Image-Edit-2511</b> [@qwen-img-edit]</td><td>20B</td><td>Same as above</td><td>Apache&nbsp;2.0</td><td>Edit a photo with words</td></tr>
+<tr><td>FLUX.2 [klein] 4B [@klein-4b, klein-help]</td><td>4B</td><td>~13 GB official; FP8 saves ~40%</td><td>Apache&nbsp;2.0</td><td>Fast; generation and editing</td></tr>
+<tr><td>FLUX.2 [dev] [@flux2-dev, nv-flux2]</td><td>32B</td><td>FP8 with offload; GGUF [@city96-gguf]</td><td>Non-commercial weights; outputs may be used commercially</td><td>Top quality</td></tr>
+<tr><td>Chroma1-HD [@chroma]</td><td>8.9B</td><td>Q4 GGUF ~5.1 GB + T5 text encoder</td><td>Apache&nbsp;2.0</td><td>Open, flexible style</td></tr>
+<tr><td>HiDream-I1 [@comfy-hidream]</td><td>17B</td><td>&gt;27 GB at full precision</td><td>MIT (Llama encoder separate)</td><td>High quality</td></tr>
+<tr><td>Qwen-Image-2.1 [@qwen-img-21]</td><td>7B</td><td>not published</td><td>Non-commercial research license</td><td>Generation, editing, transparency</td></tr>
+<tr><td>SDXL and finetunes</td><td>~2.6B</td><td>Fits 8 GB</td><td>Varies by finetune</td><td>Huge LoRA ecosystem</td></tr>
+</table>
+<p class="small">SD 3.5 uses the Stability Community License, free under $1M yearly revenue [@stability-lic]. Nunchaku 4-bit (SVDQuant) runs FLUX, Qwen-Image and Z-Image families in far less memory: INT4 on RTX 20/30/40 cards and NVFP4 on RTX 50 cards [@nunchaku].</p>
+<div class="two">
+<div class="card warn"><h4>Today (RX 6600, Windows 10)</h4>
+<ul class="tight"><li>SDXL finetunes, Z-Image Turbo FP8 and FLUX.2 klein GGUF fit 8 GB {I}.</li><li>ComfyUI removed DirectML in v0.46.0 [@comfy-dml]. AMD's ROCm wheels need Windows 11 [@comfy-install].</li><li>RX 6600 support on Windows is not verified. ComfyUI-Zluda lists the RX 6600 [@comfy-zluda].</li><li>Keep the working install as it is until the new card arrives {I}.</li></ul></div>
+<div class="card best"><h4>After (24 GB NVIDIA)</h4>
+<ul class="tight"><li>Qwen-Image-2512 FP8 or Nunchaku INT4 as the main model.</li><li>Qwen-Image-Edit-2511 for edits.</li><li>Z-Image Turbo BF16 for instant drafts.</li><li>FLUX.2 dev FP8 with offload for best quality (private use).</li></ul></div>
+</div>
+
+<h3>4.9 Video and music</h3>
+<table class="sm">
+<thead><tr><th style="width:21%">Model</th><th>Memory</th><th>License</th><th>Notes</th></tr></thead>
+<tr class="grp"><td colspan="4">Video</td></tr>
+<tr class="pick"><td><b>Wan 2.2 TI2V-5B</b> [@comfy-wan22]</td><td>8 GB with ComfyUI offloading</td><td>Apache&nbsp;2.0</td><td>720p at 24 fps; text or image to video</td></tr>
+<tr class="pick"><td><b>Wan 2.2 A14B</b> [@comfy-wan22]</td><td>~24 GB at FP8 {I}</td><td>Apache&nbsp;2.0</td><td>Best open Wan. Newer Wan versions have no open weights [@wan-stopped].</td></tr>
+<tr><td>HunyuanVideo 1.5 [@hyv15]</td><td>14 GB minimum with offload; 24 GB for 720p</td><td>Tencent community license; regional limits reported</td><td>8.3B</td></tr>
+<tr><td>LTX-2.5 [@ltx25]</td><td>16 GB floor (vendor)</td><td>Community license; paid at &ge;$10M revenue</td><td>22B; audio plus video, multi-shot</td></tr>
+<tr class="grp"><td colspan="4">Music</td></tr>
+<tr class="pick"><td><b>ACE-Step 1.5</b> [@ace15]</td><td>Base under 4 GB; XL &ge;12 GB</td><td>MIT</td><td>Under 10 s per song on an RTX 3090</td></tr>
+<tr><td>DiffRhythm [@diffrhythm]</td><td>8 GB with <code>--chunked</code></td><td>Apache&nbsp;2.0</td><td>Full songs up to 285 s</td></tr>
+<tr><td>HeartMuLa [@heartmula]</td><td>3B public model</td><td>Apache&nbsp;2.0</td><td>Songs with lyrics</td></tr>
+</table>
+<p><b>Today:</b> ACE-Step 1.5 base and Wan 2.2 5B only (slow). <b>After:</b> Wan 2.2 A14B for video; ACE-Step 1.5 XL for music.</p>
+</section>

@@ -16,6 +16,14 @@ export type CompanionMode = "" | "focus" | "game" | "party" | "night";
 export type ReplyLen = "short" | "normal" | "long";
 /** After an Omnex update: ask "Want me to show you what's new?" (default), start the tour, or never. */
 export type WhatsNewPick = "ask" | "auto" | "never";
+/** Part 1c (AI status): how long the status card stays, how much the first answer says, alert sounds,
+ *  check-ins, the daily recap and "what did Claude finish?" summaries. */
+export type CardTime = "auto" | "closed";
+export type StatusDetail = "short" | "full";
+export type AlertSound = "chime" | "voice";
+export type CheckIns = "alerts" | "hourly" | "back";
+export type RecapWhen = "night" | "time" | "ask";
+export type SummaryPick = "short" | "detailed" | "off";
 
 export interface CompanionSettings {
   on: boolean;
@@ -70,6 +78,16 @@ export interface CompanionSettings {
   whatsNew: WhatsNewPick;
   /** JSON [{ t, r, at }]: songs you rated ("rate this song"). */
   songs: string;
+  cardTime: CardTime;
+  statusDetail: StatusDetail;
+  /** "Near a limit" thresholds, percent, comma-separated ("80,90,98"). */
+  nearAt: string;
+  alertSound: AlertSound;
+  checkIns: CheckIns;
+  recap: RecapWhen;
+  /** The daily recap's time when `recap` is "time" ("21:00"). */
+  recapAt: string;
+  summaries: SummaryPick;
 }
 
 export const COMPANION_DEFAULTS: CompanionSettings = {
@@ -115,6 +133,14 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
   replyLen: "normal",
   whatsNew: "ask",
   songs: "",
+  cardTime: "auto",
+  statusDetail: "short",
+  nearAt: "80,90,98",
+  alertSound: "chime",
+  checkIns: "alerts",
+  recap: "night",
+  recapAt: "21:00",
+  summaries: "short",
 };
 
 export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;
@@ -132,6 +158,14 @@ const CHOICES: Partial<Record<keyof CompanionSettings, readonly (string | number
   mode: ["", "focus", "game", "party", "night"],
   replyLen: ["short", "normal", "long"],
   whatsNew: ["ask", "auto", "never"],
+  cardTime: ["auto", "closed"],
+  statusDetail: ["short", "full"],
+  nearAt: ["80,90,98", "70,85,95", "90,95,99"],
+  alertSound: ["chime", "voice"],
+  checkIns: ["alerts", "hourly", "back"],
+  recap: ["night", "time", "ask"],
+  recapAt: ["18:00", "19:00", "20:00", "21:00", "22:00", "23:00"],
+  summaries: ["short", "detailed", "off"],
 };
 const RANGES: Partial<Record<keyof CompanionSettings, [number, number]>> = {
   size: [48, 256],

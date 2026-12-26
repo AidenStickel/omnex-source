@@ -1,0 +1,119 @@
+<section>
+<h2 id="smarter">6. Making the local AI much smarter</h2>
+<p>A local model gets smarter in two ways. It can <b>be</b> smarter (a bigger or better-trained model). It can also <b>know and do</b> more: retrieval, tools, memory and routing. Section 6.10 lists every download in one table.</p>
+
+<h3>6.1 Bigger, better models and quantization</h3>
+<table>
+<thead><tr><th style="width:20%">Move</th><th>Today (8 GB)</th><th>After (24 GB + 64 GB)</th><th style="width:24%">Gain</th></tr></thead>
+<tr><td>Everyday brain</td><td>Qwen3.5-4B</td><td>Qwen4-35B-A3B / Qwen3.6-35B-A3B</td><td>GPQA-Diamond ~86&ndash;87 [@qwen4-35b, qwen36-35b]</td></tr>
+<tr><td>Deep reasoning and code</td><td>Cloud, per request</td><td>Qwen3.8-27B / Qwen3.6-27B</td><td>SWE-bench Verified 77.2 (3.6) [@qwen36-27b]</td></tr>
+<tr><td>Biggest local model</td><td>&ndash;</td><td>gpt-oss-120b with expert offload</td><td>117B total knowledge [@gptoss-120b]</td></tr>
+</table>
+<ul class="tight">
+<li><b>Q4_K_M</b> is the default. On a 32 GB card, use <b>Q5_K_M or Q6_K</b> for the 27B model. Avoid going below Q3 for reasoning work {I}.</li>
+<li>Prefer a bigger model at Q4 over a smaller model at Q8 when both fit {I}.</li>
+<li><b>Thinking mode</b> on for hard questions and code; off for commands and chit-chat. The Qwen3.6-27B card turns it on by default [@qwen36-27b].</li>
+</ul>
+
+<h3>6.2 Retrieval: give the model the facts</h3>
+<p>Retrieval adds facts to the prompt before the model answers. A 27B model with the right passage beats a bigger model guessing {I}.</p>
+<ol class="steps">
+<li><b>Offline wikis:</b> install the Wikipedia ZIM (Section 5.8). Add other Kiwix archives you trust, such as Stack Exchange sites or reference works {I}.</li>
+<li><b>Own files:</b> index the folders you ask about most (notes, PDFs, projects).</li>
+<li><b>Learned pages:</b> keep pages Omnex fetched and you approved, so the next answer works offline.</li>
+<li><b>Hybrid index:</b> combine a full-text (keyword) index with the meaning index. Keyword search finds exact names. Meaning search finds the same idea in other words {I}.</li>
+<li><b>Rerank:</b> send the top 20&ndash;50 hits through Qwen3-Reranker-0.6B and keep the best 3&ndash;8 [@qwen3-emb-blog] {I}.</li>
+<li><b>Cite:</b> show the passages under the answer, as the Library already does for Kiwix [@omx-src].</li>
+</ol>
+
+<h3>6.3 Tools and agents</h3>
+<ul class="tight">
+<li><b>MCP</b> is the open standard for tools. Servers offer tools, resources and prompts over JSON-RPC 2.0; the current schema is dated 2026-07-28 [@mcp-spec].</li>
+<li>LM Studio is an MCP host [@lms-mcp]. Omnex's own tools (open apps, files, timers, the Library) already run as voice commands and AI actions [@omx-src].</li>
+<li>Give small models <b>few tools at a time</b>. Big tool lists made for Claude or ChatGPT can overflow a local model's context [@lms-mcp].</li>
+<li>Agent work (plan, act, check) needs the 27B&ndash;35B class. A 4B model should only pick one action {I}.</li>
+<li>Ask first before risky steps. The voice ladder already asks before risky actions [@omx-src].</li>
+</ul>
+
+<h3>6.4 Memory</h3>
+<p>Omnex's <b>portable brain</b> keeps what Omnex learned apart from any one model, in four parts: memory and facts; voice commands and fixes; how it behaves; skills learned [@omx-src]. When you switch models, the brain moves with you. "Switch with tests" tunes and tests the new model before it takes over [@omx-src].</p>
+<ul class="tight">
+<li>Keep memories short, dated and sourced. Retrieve only those that match the request {I}.</li>
+<li>Review and prune them monthly. Stale facts make answers worse {I}.</li>
+</ul>
+
+<h3>6.5 Prompt and system design</h3>
+<ul class="tight">
+<li><b>Short, stable system prompt first.</b> A fixed prefix stays in the KV cache, so only the new words are read each turn {I}.</li>
+<li><b>Structured output</b> (JSON schema or grammar) for commands. The model cannot invent a format {I}.</li>
+<li><b>Few-shot examples</b> from your own approved chats beat generic instructions {I}.</li>
+<li><b>One job per call.</b> Split "find, decide, write" into steps for small models {I}.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h3>6.6 Speculative decoding (draft models)</h3>
+<p>A small draft guesses the next few tokens; the big model checks them in one pass. Output stays the same; speed goes up.</p>
+<ul class="tight">
+<li><b>MTP heads</b> are now the main method. Qwen3.5, Qwen3.6, Qwen3.8, Qwen4 and Gemma 4 ship them [@unsloth-mtp, u-qwen38-27b]. Unsloth reports 1.4&ndash;2.2&times; faster generation [@unsloth-mtp].</li>
+<li>Start at draft depth 2 and test 1&ndash;6. Acceptance is about 89% at depth 1, 68% at depth 2 and ~50% at depth 3. Use depth 1 when MoE experts sit on the CPU [@unsloth-mtp].</li>
+<li>llama.cpp chooses the method with <code>--spec-type</code>: classic drafts, EAGLE-3, MTP and n-gram modes that need no draft [@lcpp-spec].</li>
+<li>LM Studio: largest useful draft is about 1B for a 7B model, 3B for 14B and 7B for 32B. The draft must share the vocabulary [@lms-spec].</li>
+</ul>
+
+<h3>6.7 Fine-tuning with QLoRA</h3>
+<p>Fine-tuning teaches a model Omnex's own commands, style and fixes. QLoRA trains a small adapter on a 4-bit model. It needs an NVIDIA card. Unsloth's minimum VRAM [@unsloth-req]:</p>
+<table class="sm">
+<thead><tr><th>Model size</th><th class="num">3B</th><th class="num">7B</th><th class="num">8B</th><th class="num">14B</th><th class="num">32B</th><th class="num">70B</th></tr></thead>
+<tr><td>QLoRA 4-bit minimum</td><td class="num">3.5 GB</td><td class="num">5 GB</td><td class="num">6 GB</td><td class="num">8.5 GB</td><td class="num">26 GB</td><td class="num">41 GB</td></tr>
+<tr><td>LoRA 16-bit minimum</td><td class="num">8 GB</td><td class="num">19 GB</td><td class="num">22 GB</td><td class="num">33 GB</td><td class="num">76 GB</td><td class="num">164 GB</td></tr>
+</table>
+<p>A 24 GB card trains up to 14B comfortably. 32B needs 26 GB, so it fits a 5090 only [@unsloth-req].</p>
+<ol class="steps">
+<li><b>Export the data.</b> Voice page &rarr; Health &rarr; <b>Export the brain&hellip;</b> saves the portable brain: approved chats, voice fixes and behavior notes [@omx-src].</li>
+<li><b>Clean it.</b> Keep only answers you approved. Remove secrets and personal data {I}.</li>
+<li><b>Format it</b> as chat JSONL: one conversation per line with system, user and assistant turns {I}.</li>
+<li><b>Install Unsloth Studio.</b> It runs natively on Windows with an NVIDIA card, Git and Python 3.11&ndash;3.13. Launch it with <code>unsloth studio -H 0.0.0.0 -p 8888</code> [@unsloth-req, unsloth-win].</li>
+<li><b>Train a LoRA</b> on the quick brain first (4B&ndash;8B). It trains fastest and matters most for speed {I}.</li>
+<li><b>Export GGUF:</b> <code>model.save_pretrained_gguf("dir", tokenizer, quantization_method="q4_k_m")</code> [@unsloth-gguf].</li>
+<li><b>Load and test.</b> Load the GGUF in LM Studio and use "Switch with tests". Keep it only if the graded score goes up [@omx-src].</li>
+</ol>
+<p class="small">Alternatives: Axolotl runs through WSL2 or Docker on Windows [@axolotl]. LlamaFactory has a web UI (<code>llamafactory-cli webui</code>) and needs the CUDA PyTorch build on Windows [@llamafactory].</p>
+
+<h3>6.8 Self-improvement loops</h3>
+<ul class="tight">
+<li><b>Improve page:</b> it measures changes on the same graded questions against the settings before Improve. You keep a change by copying it to the <code>omnex-kept</code> branch [@omx-src].</li>
+<li><b>Graded benchmarks:</b> add every misheard command and every bad answer you fix as a new test. The test set grows with use {I}.</li>
+<li><b>Router that learns:</b> record which model passed each kind of task, how fast, and how often you approved it. Route by that record {I}.</li>
+<li><b>Nightly runs:</b> run the graded set on a schedule with Windows Task Scheduler. This uses no cloud tokens {I}.</li>
+</ul>
+
+<h3>6.9 Multi-model routing ("Auto by task")</h3>
+<p>The Companion page's Brain setting offers <b>Auto by task</b>, Faster and Smarter [@omx-src]. Auto by task should route like this {I}:</p>
+<table class="sm">
+<thead><tr><th style="width:28%">Request</th><th>Model</th><th style="width:22%">Where it runs (24 GB)</th></tr></thead>
+<tr><td>Known command ("open Spotify")</td><td>Meaning ladder, no LLM</td><td>CPU, &lt;50 ms</td></tr>
+<tr><td>New command, short answer</td><td>Quick brain (Qwen3.5-4B / LFM3-1.7B)</td><td>GPU, always loaded</td></tr>
+<tr><td>Everyday question</td><td>Qwen4-35B-A3B</td><td>GPU + light offload</td></tr>
+<tr><td>Hard reasoning, long code</td><td>Qwen3.8-27B (voice paused) or cloud if you choose</td><td>GPU</td></tr>
+<tr><td>Picture or screen</td><td>MiniCPM-V 4.6 or the big model's vision</td><td>GPU</td></tr>
+<tr><td>Needs facts</td><td>Any model + Library retrieval</td><td>&ndash;</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h3>6.10 What to download and install</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">For</th><th>Download</th><th style="width:16%">When</th></tr></thead>
+<tr><td>Runners</td><td>LM Studio; llama.cpp (Vulkan now, CUDA later); Ollama (optional)</td><td>Now</td></tr>
+<tr><td>Quick brain</td><td>Qwen3.5-4B (have); LFM3-1.7B; Qwen3.5-2B</td><td>Now</td></tr>
+<tr><td>Big brain</td><td>Qwen4-35B-A3B or Qwen3.6-35B-A3B Q4_K_M; Qwen3.8-27B Q4_K_M + MTP file</td><td>After GPU (35B-A3B now, slowly)</td></tr>
+<tr><td>Biggest models</td><td>gpt-oss-120b; Qwen3-Coder-Next</td><td>After 64 GB RAM</td></tr>
+<tr><td>Meaning and search</td><td>Qwen3-Embedding-0.6B (now) / 4B (later); Qwen3-Reranker-0.6B</td><td>Now</td></tr>
+<tr><td>Knowledge</td><td>Kiwix Desktop or kiwix-tools; Wikipedia nopic ZIM</td><td>Now</td></tr>
+<tr><td>Hearing</td><td>sherpa-onnx; Parakeet v3 int8; Nemotron streaming ONNX; Silero VAD v6; whisper.cpp + large-v3-turbo</td><td>Now (CUDA builds later)</td></tr>
+<tr><td>Voice</td><td>Kokoro for sherpa-onnx; Orpheus GGUF + SNAC (have); Chatterbox-Turbo or Qwen3-TTS (optional)</td><td>Now / after GPU</td></tr>
+<tr><td>Images and media</td><td>ComfyUI Desktop; ComfyUI-GGUF; ComfyUI-nunchaku; Z-Image Turbo; Qwen-Image-2512; Wan 2.2; ACE-Step 1.5</td><td>After GPU</td></tr>
+<tr><td>Training</td><td>Unsloth Studio (NVIDIA only)</td><td>After GPU</td></tr>
+</table>
+</section>

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { CHARACTERS, CHARACTER_IDS } from "../lib/companion/characters";
 import { Behavior, Check, Commands, HowToCall, Options, Panel, Row, Seg, Toggle, WhenShows, WhereLives } from "../components/companion/HomeParts";
 import { CharTile, StagePreview } from "../components/companion/StagePreview";
+import { StatusPanel } from "../components/companion/StatusPanel";
 import { useCompanion } from "../components/companion/useCompanion";
 import "../companion.css";
 
@@ -26,6 +27,11 @@ export function CompanionPage() {
   const ch = CHARACTERS[s.character];
   const name = s.name || ch.name;
   const sub = `${name} · ${ROAM_LINE[s.roam]}${s.mode ? ` · ${s.mode} mode` : ""} · listening for “Hey Omnex” or “Hey ${s.name || ch.wakeNames[0]}” · local only · Windows + Mac`;
+  // Part 1c: "Show status" pops the status card next to the companion and says the short summary.
+  const showStatus = async () => {
+    if (!s.on) await setOn(true);
+    window.setTimeout(() => void import("../lib/companion/ops1c").then(async (m) => m.say((await m.run1c("status", "card")).say)), s.on ? 0 : 2500);
+  };
   const whatsNew = async () => {
     if (!s.on) await setOn(true);
     window.setTimeout(() => void import("../lib/companion/tourRun").then(async (m) => m.offer(true)), s.on ? 0 : 2500);
@@ -74,6 +80,7 @@ export function CompanionPage() {
             <Panel title="How to call it"><HowToCall s={s} set={set} /></Panel>
             <Panel title="Commands"><Commands s={s} set={set} /></Panel>
             <Panel title="Behavior"><Behavior s={s} set={set} /></Panel>
+            <Panel title="Status" right="AI usage and jobs"><StatusPanel s={s} set={set} onShow={() => void showStatus()} /></Panel>
           </div>
           <div className="cp-colw">
             <Panel title="Speech bubble" right={<Seg label="Hide the bubble after" value={s.bubbleSecs} onChange={(v) => void set("bubbleSecs", v)} options={[[5, "5 s"], [10, "10 s"], [0, "Stay"]]} />}>

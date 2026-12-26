@@ -2,7 +2,7 @@
 // chimes, CRT Bot beeps. Volume and off are settings; the brain mutes them during video, coding and quiet hours.
 import type { CharacterId } from "./types.ts";
 
-export type SoundKind = "poke" | "wake" | "sleep" | "cheer" | "pet" | "drop" | "worried" | "hello";
+export type SoundKind = "poke" | "wake" | "sleep" | "cheer" | "pet" | "drop" | "worried" | "hello" | "chime1" | "chime2" | "chime3";
 
 /** Notes (Hz, ms) per sound, before the character's colour is applied. */
 export const TUNES: Record<SoundKind, [number, number][]> = {
@@ -14,6 +14,10 @@ export const TUNES: Record<SoundKind, [number, number][]> = {
   drop: [[220, 90], [165, 120]],
   worried: [[494, 140], [440, 200]],
   hello: [[659, 100], [880, 160]],
+  // Part 1c alert chimes, one per level: soft, then two notes, then three rising.
+  chime1: [[1047, 220]],
+  chime2: [[880, 160], [1175, 240]],
+  chime3: [[784, 140], [988, 140], [1319, 280]],
 };
 
 const VOICE: Record<CharacterId, { wave: OscillatorType; pitch: number; glide: number }> = {
