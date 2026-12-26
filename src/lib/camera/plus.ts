@@ -32,9 +32,10 @@ export interface CameraPlus {
   faceShortcuts: Shortcuts;
   /** Custom face shortcuts (JSON: expression → command text), used with "many". */
   faceMap: string;
-  /** Sign and move commands: off / a few built in / many + custom. Default a few. */
+  /** Sign and move commands: off / a few built in / many + custom. Default a few. Part 6: read only to migrate into
+   *  the gesture manager (gestureCfg.ts) until it saves its own setting. */
   signCmds: Shortcuts;
-  /** Custom sign and move commands (JSON: sign or move → command text). */
+  /** Custom sign and move commands (JSON: sign or move → command text). Part 6: migrated like signCmds. */
   signMap: string;
   /** Pose uses, each off until turned on. */
   posture: boolean;

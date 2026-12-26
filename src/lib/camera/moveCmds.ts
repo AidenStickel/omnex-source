@@ -28,7 +28,9 @@ export const MAPPABLE: { id: string; label: string }[] = [
 /** Expressions that can carry a custom face shortcut ("many"). */
 export const FACE_MAPPABLE = ["smile", "laugh", "surprise", "sad", "angry", "wink", "kiss", "tongue", "browRaise", "mouthOpen", "nod", "shake", "eyesClosed", "cover"];
 
-/** What a sign or move runs now (text for the voice controller, as if typed), or null. */
+/** What a sign or move ran under the old setting (text for the voice controller, as if typed), or null. Part 6: the
+ *  vision loop uses gestureRun.ts moveAction now; this stays as the reference its defaults and migration must match
+ *  (tests/ui/cameraGestureManager.test.mjs). */
 export function moveCommand(mode: Shortcuts, map: Record<string, string>, id: string, ctx: { asking: boolean; count?: number }): string | null {
   if (mode === "off") return null;
   const custom: Record<string, string> = mode === "many" ? map : {};

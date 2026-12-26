@@ -56,6 +56,8 @@ export class CustomHold {
   private since = 0;
   private fired = false;
   holdMs: number;
+  /** Part 6: a gesture's own hold time (its sensitivity in the gesture manager); `holdMs` otherwise. */
+  holdFor: ((id: string) => number) | null = null;
   constructor(holdMs = 600) {
     this.holdMs = holdMs;
   }
@@ -65,7 +67,7 @@ export class CustomHold {
       this.since = now;
       this.fired = false;
     }
-    if (id && !this.fired && now - this.since >= this.holdMs) {
+    if (id && !this.fired && now - this.since >= (this.holdFor ? this.holdFor(id) : this.holdMs)) {
       this.fired = true;
       return id;
     }

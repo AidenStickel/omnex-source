@@ -72,6 +72,8 @@ export const CAMERA_CATALOG: CatalogEntry[] = [
   E("stop recording", "stop recording", [N + "(stop|end|finish) (recording|the recording|the video|filming)"], () => st("record", "stop")),
   E("call CRT Bot", "call crt bot", ["[start a] (video call|face to face) [with] [crt bot|the companion|you]", "call (crt bot|the companion|my companion)", "lets (talk|chat) face to face"], () => st("call")),
   E("camera off", "turn off the camera", ["(turn|switch) off the (camera|webcam)", "(turn|switch) the (camera|webcam) off", "(camera|webcam) off"], () => st("power", "off")),
+  // Part 6: "what do my gestures do?" says the gesture manager's summary and opens Camera → Gestures.
+  E("what my hand gestures do", "what do my gestures do", [N + "what do my (gestures|hand gestures|hand signs) do", N + "(show|list) [me] my (gestures|hand gestures|hand signs)", N + "what (gestures|hand gestures) can i (use|do)"], () => st("gestures")),
   E("camera on", "turn on the camera", ["(turn|switch) on the (camera|webcam)", "(turn|switch) the (camera|webcam) on", "(camera|webcam) on"], () => st("power", "on")),
 ];
 
@@ -81,7 +83,7 @@ export function installCameraVoice() {
   if (installed) return;
   installed = true;
   addActions(
-    [{ id: "camera", describe: "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.", params: [{ name: "op", type: "text", required: true, describe: "ask|lesson|details|photo|scan|code|record|call|power|game" }, { name: "arg", type: "text", required: false, describe: "details" }], risk: "safe", examples: ["what is this"], group: "Camera" }],
+    [{ id: "camera", describe: "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.", params: [{ name: "op", type: "text", required: true, describe: "ask|lesson|details|photo|scan|code|record|call|power|game|gestures" }, { name: "arg", type: "text", required: false, describe: "details" }], risk: "safe", examples: ["what is this"], group: "Camera" }],
     [],
     (s) => (s.action === "camera" ? `Camera: ${s.args.op}` : null),
   );

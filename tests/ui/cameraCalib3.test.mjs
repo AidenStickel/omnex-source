@@ -158,5 +158,5 @@ test("teach a new gesture: named, captured, read as itself and never as a built-
   assert.equal(r.gesture.id, "spock-salute");
   assert.equal(r.gesture.ex.length, 6);
   assert.equal(gestureFrom({ "gesture.c1": all["gesture.c1"] }, 5).gesture, null);
-  assert.match(gestureLine(r.gesture, false).note, /once sign commands are on/);
+  assert.match(gestureLine(r.gesture, false).note, /once you turn it on \(Camera → Gestures\)/);
 });

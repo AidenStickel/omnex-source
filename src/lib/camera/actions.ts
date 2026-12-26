@@ -7,7 +7,9 @@ import { invoke } from "@tauri-apps/api/core";
 import { bubble, tell, voiceCtl } from "../companion/cmdKit";
 import { live as companion } from "../companion/live";
 import type { Gesture } from "./gestures";
-import { gestureMeaning, hello } from "./meaning";
+import { hello } from "./meaning";
+import { handAction, route } from "./gestureRun";
+import type { GestureCfg } from "./gestureCfg";
 import type { CameraSettings } from "./settings";
 import { DEFAULT_PLUS, type CameraPlus } from "./plus";
 import { thumbTarget } from "./reactPlan";
@@ -76,12 +78,21 @@ async function thumbs(up: boolean, px: CameraPlus, details: boolean, phaseAsking
   return false;
 }
 
-export async function gesture(g: Gesture, s: CameraSettings, px: CameraPlus = DEFAULT_PLUS) {
+/** Part 6: a hand gesture runs what the gesture manager says (off = nothing, Try-it = nothing, only reported). */
+export async function gesture(g: Gesture, s: CameraSettings, px: CameraPlus = DEFAULT_PLUS, cfg: GestureCfg = { items: {} }) {
   const ctl = await voiceCtl();
   const { isSpeaking } = await import("../voice/v3/speechMeter");
   const ask = await import("./showAsk");
-  const m = gestureMeaning(g, { phase: ctl.ui.phase, speaking: isSpeaking(), tour: tourOpen(), details: ask.detailsWaiting() });
+  const m = handAction(cfg, g, { phase: ctl.ui.phase, speaking: isSpeaking(), tour: tourOpen(), details: ask.detailsWaiting() });
+  route(g, m, (a) => void runAction(a, s, px));
+}
+
+/** Runs a gesture's action: a meaning keyword (meaning.ts, or a built-in action picked in the gesture manager) or
+ *  "say:<text>", run as if typed to voice control. Signs and moves use it too (moves.ts). */
+export async function runAction(m: string, s: CameraSettings, px: CameraPlus = DEFAULT_PLUS) {
+  const ctl = await voiceCtl();
   const on = companion.on;
+  if (m.startsWith("say:")) return void ctl.handleTyped(m.slice(4)).catch(() => {});
   switch (m) {
     case "wake":
       if (on) {
@@ -96,7 +107,7 @@ export async function gesture(g: Gesture, s: CameraSettings, px: CameraPlus = DE
       if (on) tell("anim", m === "yes" ? "thumbsup|happy" : "shrug|sorry");
       break;
     case "details":
-      void ask.moreDetails();
+      void (await import("./showAsk")).moreDetails();
       break;
     case "like":
     case "dislike":

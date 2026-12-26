@@ -5,8 +5,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { camId, onCam, type CamEvent } from "./camEvents";
 import { asking, botAnim, botLine, nowPlaying, runCommand } from "./botKit";
-import { mapOf } from "./plus";
-import { MOVE_COOLDOWN_MS, moveCommand } from "./moveCmds";
+import { MOVE_COOLDOWN_MS } from "./moveCmds";
+import { customKey, isCustom, signGate } from "./gestureCfg";
+import { countId, moveAction, route, tryOn } from "./gestureRun";
 import { live as companion } from "../companion/live";
 import { voiceCtl } from "../companion/cmdKit";
 import type { LoopLink } from "./loopLink";
@@ -29,15 +30,23 @@ async function onMove(ev: CamEvent) {
   if (!cur || cur.f.game) return;
   const { plus } = cur;
   const now = Date.now();
-  // Sign and move commands.
+  // Sign and move commands (Part 6: as the gesture manager says; Try-it only reports what would run).
   const signsOk = cur.f.gestures || ev.kind === "pose" || ev.kind === "head";
-  if (signsOk && now - lastCmd >= MOVE_COOLDOWN_MS && ["sign", "count", "head", "pose"].includes(ev.kind)) {
-    const id = ev.kind === "count" ? "count" : camId(ev);
-    const cmd = moveCommand(plus.signCmds, mapOf(plus.signMap), id, { asking: await asking(), count: ev.level });
-    if (cmd) {
+  const id = ev.kind === "count" ? countId(ev.level) : ["sign", "head", "pose"].includes(ev.kind) ? camId(ev) : null;
+  const trying = tryOn();
+  if (signsOk && id && (trying || now - lastCmd >= MOVE_COOLDOWN_MS)) {
+    // A sign's or finger count's sensitivity: how sure the reading must be (taught gestures use their hold time).
+    const lv = link?.live();
+    const conf = ev.kind === "count" ? lv?.countConf ?? 1 : lv?.signConf ?? 1;
+    const gateOk = isCustom(id) || (ev.kind !== "sign" && ev.kind !== "count") || conf >= signGate(cur.g, id);
+    const customCmd = isCustom(id) ? (await import("./track/smart")).customGestures().find((c) => customKey(c.id) === id)?.cmd : undefined;
+    const act = gateOk ? moveAction(cur.g, id, { asking: await asking(), customCmd }) : null;
+    let chosen = "";
+    if (route(id, act, (a) => void (chosen = a))) {
       lastCmd = now;
       botAnim("thumbsup", "happy");
-      await runCommand(cmd);
+      if (chosen.startsWith("say:")) await runCommand(chosen.slice(4));
+      else await (await import("./actions")).runAction(chosen, cur.s, plus);
       return;
     }
   }

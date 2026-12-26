@@ -101,6 +101,8 @@ function customFrame(f: number[], now: number) {
   if (id) void import("../camEvents").then((c) => c.emitCam({ kind: "sign", id: `custom:${id}`, at: now }));
 }
 export const resetCustomReader = () => void (custom = null);
+/** Part 6: each taught gesture's hold time from its sensitivity (the vision loop passes it in). */
+export const setCustomHolds = (f: ((id: string) => number) | null) => void (customHold.holdFor = f);
 
 // ---------- natural moments ("Were you smiling just now?") ----------
 let lastFaceAsk = 0;
