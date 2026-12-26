@@ -1,0 +1,91 @@
+// Camera: what the companion does with what the camera sees. Greets you when you sit down (it wakes, waves and
+// says hi), mirrors you playfully (waves back, smiles back), and runs gestures: wave = wake / hi, thumbs up / down
+// = yes / no to its question (or like / dislike the answer), open palm = stop talking (or pause media),
+// point / swipe = next / back in a tour, else skip / previous song.
+import { invoke } from "@tauri-apps/api/core";
+import { bubble, tell, voiceCtl } from "../companion/cmdKit";
+import { live as companion } from "../companion/live";
+import type { Gesture } from "./gestures";
+import { gestureMeaning, hello } from "./meaning";
+import type { CameraSettings } from "./settings";
+
+async function speak(text: string) {
+  bubble(text);
+  await (await voiceCtl()).speak(text).catch(() => {});
+}
+
+/** You sat down: it wakes up, waves and says hi (only while the companion is on). */
+export async function greet() {
+  if (!companion.on) return;
+  tell("wake");
+  tell("play", "waving", 300);
+  await speak(hello());
+}
+
+/** You left: nothing happens on purpose (owner: arrive only, no pause or lock). */
+export function left() {}
+
+export function smiledBack() {
+  if (companion.on) tell("play", "happy");
+}
+
+const tourOpen = () => !!document.querySelector(".tour[role=dialog]");
+const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+const media = (op: string) => invoke("pc_action", { kind: "media", args: { op }, confirmed: true }).catch(() => {});
+
+export async function gesture(g: Gesture, s: CameraSettings) {
+  const ctl = await voiceCtl();
+  const { isSpeaking } = await import("../voice/v3/speechMeter");
+  const ask = await import("./showAsk");
+  const m = gestureMeaning(g, { phase: ctl.ui.phase, speaking: isSpeaking(), tour: tourOpen(), details: ask.detailsWaiting() });
+  const on = companion.on;
+  switch (m) {
+    case "wake":
+      if (on) {
+        tell("wake");
+        if (s.mirror) tell("play", "waving");
+      }
+      void ctl.listen();
+      break;
+    case "yes":
+    case "no":
+      void ctl.handleTyped(m);
+      if (on) tell("play", m === "yes" ? "thumbsup" : "shrug");
+      break;
+    case "details":
+      void ask.moreDetails();
+      break;
+    case "like":
+    case "dislike":
+      if (on) tell(m === "like" ? "goodjob" : "bad");
+      break;
+    case "stopTalking":
+      ctl.escape();
+      break;
+    case "pauseMedia":
+      void media("pause");
+      break;
+    case "tourNext":
+      key("ArrowRight");
+      break;
+    case "tourBack":
+      key("ArrowLeft");
+      break;
+    case "nextSong":
+      void media("next");
+      break;
+    case "previousSong":
+      void media("previous");
+      break;
+  }
+}
+
+/** You're holding something up: it offers to look (a thumbs up or "what is this?" says yes). */
+export async function noticedHeld() {
+  const ask = await import("./showAsk");
+  ask.offerLook();
+  if (companion.on) {
+    tell("play", "binoculars");
+    await speak("Want me to look at what you're holding? Give me a thumbs up.");
+  }
+}

@@ -273,6 +273,9 @@ macro_rules! omnex_handlers {
             // Companion: the desktop companion window.
             companion::companion_show, companion::companion_visible, companion::companion_place, companion::companion_passthrough,
             companion::companion_focus, companion::companion_cursor, companion::companion_sense, companion::companion_edges,
+            // Camera: recordings folder, files and the local vision models.
+            camera::camera_folder, camera::camera_folder_pick, camera::camera_files, camera::camera_write, camera::camera_open, camera::camera_read,
+            camera::models::camera_models, camera::models::camera_model,
         ]
     };
 }

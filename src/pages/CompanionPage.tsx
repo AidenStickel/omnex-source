@@ -6,6 +6,7 @@ import { CHARACTERS, CHARACTER_IDS } from "../lib/companion/characters";
 import { Behavior, Check, Commands, HowToCall, Options, Panel, Row, Seg, Toggle, WhenShows, WhereLives } from "../components/companion/HomeParts";
 import { CharTile, StagePreview } from "../components/companion/StagePreview";
 import { StatusPanel } from "../components/companion/StatusPanel";
+import { CameraSection } from "../components/companion/CameraSection";
 import { useCompanion } from "../components/companion/useCompanion";
 import "../companion.css";
 
@@ -94,6 +95,7 @@ export function CompanionPage() {
             <Panel title="Screen vision">
               <Options label="Screen vision" value={s.vision} onChange={(v) => void set("vision", v)} options={[["off", "Off"], ["ask", "Ask each time"], ["look", "When I say “look”"], ["always", "Always allowed"]]} />
             </Panel>
+            <CameraSection />
             <Panel title="Voice and brain">
               <Row label="Voice" sub="Empty = the Voice page's voice"><input className="input cp-in" value={s.voice} onChange={(e) => void set("voice", e.target.value)} aria-label="Voice" placeholder="Omnex voice" /></Row>
               <Row label="Speak as it writes"><Toggle on={s.speakAsWrites} onChange={(v) => void set("speakAsWrites", v)} label="Speak as it writes" /></Row>

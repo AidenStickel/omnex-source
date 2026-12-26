@@ -1,0 +1,5 @@
+/* Companion window: the camera-on light and the head-tilt mirror (CameraDot.tsx). */
+.cw-camdot { position: absolute; left: 6px; top: 6px; z-index: 5; display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 999px; background: #c62828; color: #fff; font: 700 10px/1.6 system-ui, sans-serif; pointer-events: none; box-shadow: 0 0 6px rgba(255, 60, 60, 0.6); }
+.cw-camdot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: cw-camblink 1.4s infinite; }
+@keyframes cw-camblink { 50% { opacity: 0.25; } }
+.cw-canvas { rotate: var(--cam-tilt, 0deg); transition: rotate 0.35s ease; transform-origin: 50% 85%; }

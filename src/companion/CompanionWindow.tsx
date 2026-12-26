@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { CompanionRuntime, type View } from "./runtime";
 import type { ExtrasView } from "./extras";
 import { StatusCard } from "./StatusCard";
+import { CameraDot } from "./CameraDot";
 import "./companionWindow.css";
 
 /** Each character's neon color for its speech bubble. */
@@ -121,6 +122,7 @@ export function CompanionWindow() {
         />
       )}
       {xv.flash && <div className="cw-flash" aria-hidden />}
+      <CameraDot />
       <canvas
         ref={canvas}
         className={"cw-canvas" + (view.poof ? " cw-poof" : "")}
