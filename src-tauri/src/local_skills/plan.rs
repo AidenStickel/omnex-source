@@ -225,6 +225,26 @@ mod tests {
     }
 
     #[test]
+    fn a_script_runs_in_the_work_folder_and_its_files_move_out() {
+        if !crate::local_skills::tools_on_path("node") {
+            return; // Node.js isn't on this machine
+        }
+        let root = std::env::temp_dir().join(format!("omnex-skill-run-{}", std::process::id()));
+        let skill = root.join("skill");
+        std::fs::create_dir_all(skill.join("scripts")).unwrap();
+        std::fs::write(skill.join("scripts").join("hello.js"), "require('fs').writeFileSync('hello.txt', 'hi ' + process.argv[2]); console.log('ok');").unwrap();
+        let p = plan("hello", &skill, "scripts/hello.js", &["there".into()], &root, "st", "trusted", true).unwrap();
+        assert!(!p.ask);
+        let r = run(&p, &skill);
+        assert!(r.ok, "{r:?}");
+        assert_eq!(r.stdout.trim(), "ok");
+        let out = p.out.join("hello.txt");
+        assert_eq!(r.outputs, vec![out.display().to_string()]);
+        assert_eq!(std::fs::read_to_string(out).unwrap(), "hi there");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn outputs_move_out_of_the_work_folder() {
         let root = std::env::temp_dir().join(format!("omnex-skill-collect-{}", std::process::id()));
         let work = root.join("work");

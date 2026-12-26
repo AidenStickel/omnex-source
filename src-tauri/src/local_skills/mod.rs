@@ -56,6 +56,11 @@ pub fn omnex_dir() -> Option<PathBuf> {
     data_dir().map(|d| d.join("skills"))
 }
 
+#[cfg(test)]
+pub(crate) fn tools_on_path(p: &str) -> bool {
+    tools::on_path(p)
+}
+
 pub(crate) fn docs_dir() -> PathBuf {
     DIRS.get().map(|d| d.docs.clone()).unwrap_or_else(std::env::temp_dir)
 }
