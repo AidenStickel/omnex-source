@@ -84,7 +84,7 @@ pub fn judge(c: &Counts, headroom: Option<f64>, kind: Kind) -> (&'static str, f6
     let rate = if c.runs > 0 { c.errors as f64 / c.runs as f64 } else { 0.0 };
     let ok_runs = c.runs - c.errors;
     let avg = (ok_runs > 0).then(|| c.latency_sum / ok_runs.max(1));
-    let tps = (c.tok_ms > 0 && c.tok_out > 0).then(|| (c.tok_out as f64) / (c.tok_ms as f64 / 1000.0));
+    let tps = (c.tok_ms > 0 && c.tok_out > 0).then_some((c.tok_out as f64) / (c.tok_ms as f64 / 1000.0));
     // Local models are slower by nature: only cloud answers count as "slow".
     let slow_ms = if kind == Kind::Local { 120_000 } else { 45_000 };
     let state = if c.runs == 0 {

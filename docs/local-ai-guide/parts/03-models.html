@@ -17,7 +17,7 @@
 <tr><td>Gemma 4 E4B / 12B [@gemma4]</td><td>4.5B eff. / 11.95B</td><td class="num">~3 / ~7.3 {E}</td><td>128K / 256K</td><td>Apache&nbsp;2.0</td><td>Native audio input; strong small models</td><td>8&ndash;16 GB</td></tr>
 </table>
 <div class="two">
-<div class="card"><h4>Pick for this PC today</h4><p>Keep <b>Qwen3.5-4B</b> as the quick brain. Try <b>Gemma 4 E4B</b> as a smarter small model. For one-off hard questions, run <b>Qwen3.6-35B-A3B</b> at Q4 with expert offload after closing other apps (~12&ndash;20 tok/s {E}).</p></div>
+<div class="card"><h4>Pick for this PC today</h4><p><b>Voice mode:</b> keep Qwen3.5-4B on the CPU. <b>Normal mode:</b> Qwen3-8B at Q4 fully on the GPU, or Gemma 4 E4B. The 35B waits for 64 GB of RAM (Section 3.4).</p></div>
 <div class="card best"><h4>Pick after the upgrade</h4><p><b>Big brain:</b> Qwen4-35B-A3B or Qwen3.6-35B-A3B with light offload, beside the voice stack. <b>Deep work without voice:</b> Qwen3.8-27B fully on the card. <b>Quick brain:</b> Qwen3.5-4B or Gemma 4 12B {I}.</p></div>
 </div>
 
@@ -85,7 +85,7 @@
 <table class="sm">
 <thead><tr><th style="width:18%">Model</th><th>Size</th><th>Voice copy</th><th>Time to first audio</th><th>License</th></tr></thead>
 <tr class="pick"><td><b>Kokoro-82M</b> [@kokoro]</td><td>82M; CPU via ONNX</td><td>No (54 voices)</td><td>Very fast on CPU</td><td>Apache&nbsp;2.0</td></tr>
-<tr class="pick"><td><b>Orpheus 3B</b> [@orpheus]</td><td>3B; GGUF in llama.cpp</td><td>Yes</td><td>~200 ms on vLLM (vendor); needs ~82&ndash;83 tok/s for real time</td><td>Apache&nbsp;2.0 (Llama base) {I}</td></tr>
+<tr class="pick"><td><b>Orpheus 3B</b> [@orpheus]</td><td>3B; GGUF in llama.cpp</td><td>Yes</td><td>~200 ms on vLLM (vendor); needs ~82&ndash;86 tok/s for real time [@omx-dec26]</td><td>Apache&nbsp;2.0 (Llama base) {I}</td></tr>
 <tr><td>Kyutai Pocket TTS [@pocket-tts]</td><td>100M; CPU</td><td>Yes</td><td>~200 ms</td><td>MIT</td></tr>
 <tr><td>Qwen3-TTS 0.6B / 1.7B [@qwen3-tts]</td><td>2.5 / 4.5 GB download</td><td>Yes</td><td>~97&ndash;101 ms first packet (paper)</td><td>Apache&nbsp;2.0</td></tr>
 <tr><td>Chatterbox-Turbo [@chatterbox-t]</td><td>350M</td><td>Yes (~10 s clip)</td><td>~75 ms (vendor); emotion tags such as [laugh]</td><td>MIT; watermarked</td></tr>

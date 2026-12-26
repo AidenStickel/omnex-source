@@ -1,0 +1,80 @@
+<section class="flow">
+<h2 id="chat">9. Chat &amp; memory</h2>
+<p class="grp-intro">3 commands plus "bye" and "forget that". Memory is Omnex's shared memory, so other Omnex AIs see the same facts.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Let's chat</b><span class="ph">let's chat / chat with me / let's hang out / talk for a bit / keep me company</span>; also "let's talk", "I want to talk"; while on, just "chat"</td><td>Starts chat mode: after each reply it keeps listening for 120 s without the wake word. What you say goes to Omnex voice control as usual, so questions reach the AI.</td><td><span class="say">"Sure, Sam! What's on your mind? Say bye when you're done."</span></td><td>{A:happy}</td><td>The full chat hub on the Companion page is Part 1d (Section 24).</td></tr>
+<tr><td><b>Bye</b> (in chat mode)<span class="ph">bye / goodbye / that's all / see you / talk later / stop chatting / end chat</span></td><td>Ends chat mode; normal listening returns.</td><td><span class="say">"Bye! That was nice."</span></td><td>{A:waving}</td><td>Only while chat mode is on. Otherwise "bye" is Omnex's "stop listening".</td></tr>
+<tr><td><b>Remember that</b><span class="ph">remember that I like green tea / remember my car is blue / don't forget that &hellip;</span></td><td>Saves the sentence as a fact in Omnex memory (all AIs may use it, source "companion").</td><td><span class="say">"Got it, I'll remember that. Say &ldquo;forget that&rdquo; to undo."</span></td><td>{A:happy}</td><td>Needs at least 2 words after "remember". On failure: "I couldn't save that to memory."</td></tr>
+<tr><td><b>Forget that</b><span class="ph">forget that / forget it / never mind forget that</span></td><td>Deletes the fact it just saved. Works for 2 minutes after "remember that".</td><td><span class="say">"Forgotten."</span></td><td>{A:sorry}</td><td>After 2 minutes, edit memories in Omnex's memory pages.</td></tr>
+<tr><td><b>What it remembers</b><span class="ph">what do you remember about me / what do you know about me / what have I told you</span></td><td>Reads your name and the 5 newest facts from Omnex memory.</td><td><span class="say">"You're Sam. Here's what I remember: you like green tea. &hellip;"</span></td><td>{A:happy}</td><td>Hidden memories (access off) are skipped.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="omnex">10. Omnex control</h2>
+<p class="grp-intro">5 commands that reuse Omnex features.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Switch your brain</b><span class="ph">use your faster brain / use your bigger brain / think faster / think smarter / switch your brain to the fast one</span></td><td>Sets Brain to Faster or Smarter, then runs the voice "model slots" command so the Thinking slot moves to a faster or better model.</td><td><span class="say">"Faster brain!"</span> or <span class="say">"Bigger brain!"</span> plus the model-slot answer.</td><td>{A:surprised}</td><td>Words: fast, quick &rarr; faster; big, smart, better, clever &rarr; smarter.</td></tr>
+<tr><td><b>Improve yourself</b><span class="ph">improve yourself / upgrade yourself / get better at listening / practice your commands</span></td><td>Starts voice control's self-practice (train yourself) in the background.</td><td><span class="say">"Practising now. I'll tell you when I'm done&hellip;"</span> A notification when done.</td><td>none</td><td>The one-button Improve for the companion is not built yet (Section 24).</td></tr>
+<tr><td><b>How's my PC</b><span class="ph">how's my PC / is my computer hot / is the PC busy / computer check</span></td><td>Runs Omnex's PC status (processor, memory, graphics, temperatures).</td><td>Omnex's PC status answer. When hot (processor 90% or more, or 80 degrees or more): bubble <span class="say">"Phew, it's hot in here!"</span></td><td>{A:happy}; {A:worried} when hot</td><td>The hot reaction comes from the reaction hook {NV}.</td></tr>
+<tr><td><b>What's downloading</b><span class="ph">what's downloading / how are my downloads going / check my downloads</span></td><td>Reads Omnex's downloads list.</td><td><span class="say">"Downloading Blender, 42 percent. &hellip;"</span> plus the summary line.</td><td>{A:happy}; {A:surprised} if nothing runs</td><td>Omnex downloads only.</td></tr>
+<tr><td><b>Pause all downloads</b><span class="ph">pause all downloads / pause my downloads</span> {ON}</td><td>Pauses every Omnex download.</td><td><span class="say">"Paused."</span></td><td>{A:happy}</td><td>Resume on the Downloads page or bar.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="media">11. Media</h2>
+<p class="grp-intro">3 commands. Omnex's own media commands (play, pause, next, "what's playing") also work and get a reaction (Section 19).</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Play music and dance</b><span class="ph">play music and dance / let's dance / time to dance / music time</span></td><td>Sends the play media key, then dances once. While music keeps playing, the brain bobs it to the beat, and it chains its music moves back to back (Section 20).</td><td><span class="say">"Music!"</span></td><td>{A:rare2}; then it loops {A:headphones} and {A:robodance}</td><td>The music loop needs "To what I'm doing" on (Behavior panel). It pauses while it listens, talks or walks.</td></tr>
+<tr><td><b>Rate this song</b><span class="ph">rate this song 4 stars / rate the track / I love this song / I hate this song</span></td><td>Asks the PC what is playing and saves the title with 1 to 5 stars (keeps the last 200).</td><td><span class="say">"Saved: you like &hellip;"</span> or <span class="say">"Noted: &hellip;, 2 stars."</span></td><td>{A:happy} for 4&ndash;5 stars; {A:sorry} below</td><td>Spotify and YouTube in the browser report the title. With no number it saves 5 stars, also for "I hate this song" (Section 25).</td></tr>
+<tr><td><b>Songs you rated</b><span class="ph">what songs do I like / my favorite songs / list my liked songs</span></td><td>Reads the last 5 songs rated 4 or 5 stars.</td><td><span class="say">"Songs you like: &hellip;"</span></td><td>none</td><td></td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="info">12. Info</h2>
+<p class="grp-intro">4 commands.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Calendar today</b><span class="ph">what's on my calendar / my schedule today / what do I have today</span></td><td>Says today's date, the time and the Omnex timers and reminders that are running.</td><td><span class="say">"Today is Friday, December 26. It's 9:05 AM. No reminders or timers are running."</span></td><td>none</td><td>It does not read a calendar app; local date, time and Omnex timers only.</td></tr>
+<tr><td><b>Weather</b><span class="ph">what's the weather / how's the weather outside / weather forecast / is it raining</span></td><td>Opens a browser tab searching "weather today".</td><td><span class="say">"Here's the weather in your browser."</span></td><td>{A:happy}; offline {A:sorry}</td><td>{NET} Offline: <span class="say">"I need the internet for that."</span> It does not speak the forecast.</td></tr>
+<tr><td><b>News headlines</b><span class="ph">what's in the news / news headlines / read me the news / any news</span> {ON}</td><td>Opens a browser tab searching "news headlines".</td><td><span class="say">"Here are today's headlines in your browser."</span></td><td>{A:happy}; offline {A:sorry}</td><td>{NET} It does not read the headlines aloud.</td></tr>
+<tr><td><b>Look it up</b><span class="ph">find out about axolotls / what do the wikis say about Mars / look Mars up</span></td><td>Online: a browser search. Offline: types the words into the Library's search (your downloaded wikis).</td><td><span class="say">"Looking up axolotls."</span> Offline: <span class="say">"&hellip; in your offline wikis."</span></td><td>{A:surprised}</td><td>Online it searches the web first, not the wikis.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="routines">13. Routines</h2>
+<p class="grp-intro">4 commands, all {ON}.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Good morning</b><span class="ph">good morning / morning / rise and shine everyone</span></td><td>Unmutes, ends Night mode, then says the time, date, running timers, a pending What's New and the weather hint.</td><td><span class="say">"Good morning, Sam! It's 7:05 AM, Friday, December 26. &hellip; Say &ldquo;weather&rdquo; for the forecast."</span></td><td>{A:waving} (a yawn is asked for too, but the wave outranks it {NV})</td><td>The weather hint shows only when online.</td></tr>
+<tr><td><b>Good night</b><span class="ph">good night / goodnight / night night / time for bed</span>; also "I'm going to bed", "I'm off to bed"</td><td>Turns on Night mode. Says the daily recap first when the Daily recap setting is "On good night" (default). Then mutes spoken replies until 7 AM and goes to sleep.</td><td><span class="say">"&hellip;recap&hellip; Good night, Sam! Sleep well. I'll be quiet until morning."</span></td><td>{A:waving}, then {A:yawn} and {A:sleeping}</td><td>"Good morning" unmutes early.</td></tr>
+<tr><td><b>I'm back</b><span class="ph">I'm back / I'm home / back again</span>; also "hello again", "guess who is back"</td><td>Unmutes, turns wake-word listening back on and sums up what happened since "I'm leaving" (or the last 2 hours): finished downloads and timers that rang. Adds a status line when Check-ins is "When I come back".</td><td><span class="say">"Welcome back, Sam! While you were away: 2 downloads finished."</span></td><td>{A:waving} then {A:excited}</td><td></td></tr>
+<tr><td><b>I'm leaving</b><span class="ph">I'm leaving / I'm heading out / see you later / be right back / brb</span></td><td>Notes the time, pauses wake-word listening after 3.5 s and switches to a watching pose.</td><td><span class="say">"See you, Sam! I'll keep watch. Click me or press the voice key when you're back."</span></td><td>{A:waving} then {A:watch}</td><td>While away, only a click or the hotkey calls it. The watch pose may give way to idle quickly {NV}.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="teach">14. Teach</h2>
+<p class="grp-intro">1 command. It saves a custom command in Omnex's custom-command store.</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>When I say &hellip;, do &hellip;</b><span class="ph">when I say party time, dance / when I say work mode: open VS Code and open Chrome</span></td><td>Splits the sentence at the comma or colon (or tries each split point) and keeps the first split whose second half is a command Omnex knows. Saves it as a custom command.</td><td>Omnex's custom-command answer.</td><td>none</td><td>Works for any Omnex command, companion ones included. "List my custom commands" and "delete &hellip;" are Omnex's own commands.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="capture">15. Capture</h2>
+<p class="grp-intro">3 commands. Omnex's own "take a screenshot" also flashes the companion (Section 19).</p>
+<table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
+<thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
+<tr><td><b>Note this</b><span class="ph">note this / save that as a note / take a note of this / make that a note</span></td><td>Saves the last AI answer (or, if none, the companion's last line) as a new note in Omnex Notes, up to 4,000 characters.</td><td><span class="say">"Noted!"</span> A camera-style flash.</td><td>flash</td><td>Nothing said yet: "There's nothing to note yet."</td></tr>
+<tr><td><b>Summarize this page</b><span class="ph">summarize this page / give me the gist of this page / tldr this page</span></td><td>If Omnex (or the companion) is the front window, it sends the page's text (up to 6,000 characters) to the home AI and speaks the summary.</td><td>The summary, spoken. Another app in front: <span class="say">"I can only read Omnex's own pages so far&hellip;"</span></td><td>{A:happy}; {A:sorry} when it cannot</td><td>Omnex pages only. Needs the home AI running. Other apps' windows wait for screen vision (Part 2).</td></tr>
+<tr><td><b>Copy that</b><span class="ph">copy that / copy what you said / copy your answer</span> {ON}</td><td>Copies the last AI answer to the clipboard.</td><td><span class="say">"Copied."</span></td><td>{A:happy}</td><td>Uses Omnex's copy-last-answer command.</td></tr>
+</table>
+</section>

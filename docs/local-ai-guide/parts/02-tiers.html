@@ -14,7 +14,7 @@
 <tr><td>27B dense (Qwen3.8 / 3.6-27B)</td><td class="num">16.6&ndash;16.8 {M}</td><td class="num">~19.2</td><td class="num">28.6&ndash;29 {M}</td><td class="num">~19</td><td class="c">no</td><td class="c">GPU+RAM, slow</td><td class="c">GPU</td><td class="c">GPU, Q6+</td></tr>
 <tr><td>31B dense (Gemma 4 31B)</td><td class="num">18.3 {M}</td><td class="num">~21.8</td><td class="num">32.6 {M}</td><td class="num">~21</td><td class="c">no</td><td class="c">GPU+RAM, slow</td><td class="c">GPU, tight</td><td class="c">GPU</td></tr>
 <tr><td>26B-A4B MoE (Gemma 4)</td><td class="num">16.9 {M}</td><td class="num">~19.5</td><td class="num">26.9 {M}</td><td class="num">~19</td><td class="c">offload</td><td class="c">GPU / offload</td><td class="c">GPU</td><td class="c">GPU</td></tr>
-<tr><td>35B-A3B MoE (Qwen3.6 / Qwen4)</td><td class="num">22.1 {M}</td><td class="num">~25.5</td><td class="num">36.9 {M}</td><td class="num">~25</td><td class="c">offload, RAM tight</td><td class="c">offload</td><td class="c">GPU + light offload</td><td class="c">GPU</td></tr>
+<tr><td>35B-A3B MoE (Qwen3.6 / Qwen4)</td><td class="num">22.1 {M}</td><td class="num">~25.5</td><td class="num">36.9 {M}</td><td class="num">~25</td><td class="c">no (RAM full); 64 GB: offload</td><td class="c">offload</td><td class="c">GPU + light offload</td><td class="c">GPU</td></tr>
 <tr><td>70B dense</td><td class="num">~42.7</td><td class="num">~49.7</td><td class="num">~74.2</td><td class="num">~45</td><td class="c">no</td><td class="c">no</td><td class="c">GPU+RAM, ~3&ndash;5 tok/s</td><td class="c">GPU+RAM, slow</td></tr>
 <tr><td>80B-A3B MoE (Qwen3-Coder-Next)</td><td class="num">48.5 {M}</td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">~51</td><td class="c">no</td><td class="c">offload</td><td class="c">offload</td><td class="c">offload</td></tr>
 <tr><td>117B-A5B MoE (gpt-oss-120b)</td><td class="num">65.4 {M}</td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">~68</td><td class="c">no</td><td class="c">no</td><td class="c">offload, tight</td><td class="c">offload</td></tr>
@@ -40,9 +40,19 @@
 </ol>
 <table>
 <thead><tr><th>MoE model</th><th>Today (8 GB + 32 GB)</th><th>24 GB + 64 GB</th><th>32 GB + 64 GB</th></tr></thead>
-<tr><td>Qwen3.6 / Qwen4 35B-A3B, Q4</td><td>~12&ndash;20 tok/s; RAM nearly full {E}</td><td>~80&ndash;120 tok/s, few experts in RAM {E}</td><td>~120&ndash;160 tok/s, all on the card {E}</td></tr>
+<tr><td>Qwen3.6 / Qwen4 35B-A3B, Q4</td><td>Does not fit beside Omnex today (Section 3.4); ~12&ndash;20 tok/s with 64 GB {E}</td><td>~80&ndash;120 tok/s, few experts in RAM {E}</td><td>~120&ndash;160 tok/s, all on the card {E}</td></tr>
 <tr><td>Qwen3-Coder-Next 80B-A3B, Q4</td><td>does not fit</td><td>~25&ndash;40 tok/s {E}</td><td>~30&ndash;45 tok/s {E}</td></tr>
 <tr><td>gpt-oss-120b (MXFP4)</td><td>does not fit</td><td>~12&ndash;20 tok/s, RAM tight {E}</td><td>~15&ndash;22 tok/s {E}</td></tr>
 </table>
 <p class="small">Method: RAM-resident active-expert bytes per token &divide; ~40 GB/s practical dual-channel DDR4 bandwidth, capped by the GPU share (Section 10). Unsloth recommends a draft depth of 1 for MTP when experts sit on the CPU [@unsloth-mtp].</p>
+
+<h3>3.4 The biggest and smartest model right now (32 GB RAM, RX 6600)</h3>
+<p>Omnex, the voice stack and a browser already use 27.4 of the 32 GB of RAM {M} [@omx-dec26]. That leaves ~4&ndash;5 GB for a model in RAM.</p>
+<table>
+<thead><tr><th style="width:17%">Mode</th><th style="width:27%">Model</th><th style="width:19%">Where it runs</th><th>Speed and verdict</th></tr></thead>
+<tr><td>Voice mode</td><td>Qwen3.5-4B</td><td>CPU (Orpheus owns the GPU)</td><td>~9 tok/s {M} [@omx-meas]. Keep it: it handles commands and short replies.</td></tr>
+<tr class="pick"><td>Normal mode</td><td><b>Qwen3-8B at Q4_K_M</b> (~5 GB) [@qwen3-8b]</td><td>Fully on the GPU</td><td>~25&ndash;40 tok/s {E}. Clearly smarter than the 4B, and still fast. The best pick today.</td></tr>
+<tr><td>Normal mode</td><td>A 14B at Q4 (~8.6 GB)</td><td>Split GPU + CPU</td><td>~8&ndash;15 tok/s {E}. Slow; not worth it.</td></tr>
+<tr class="dim"><td>Either</td><td>A 35B-A3B at 3-bit (~16 GB {E})</td><td>Does not fit</td><td>No room beside Omnex, voice and a browser. Wait for 64 GB.</td></tr>
+</table>
 </section>

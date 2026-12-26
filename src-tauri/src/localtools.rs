@@ -252,7 +252,7 @@ pub fn best_models(db: State<'_, Db>) -> AppResult<Vec<Pick>> {
                     fails: r.get::<_, Option<i64>>(3)?.unwrap_or(0),
                     ups: r.get::<_, Option<i64>>(4)?.unwrap_or(0),
                     downs: r.get::<_, Option<i64>>(5)?.unwrap_or(0),
-                    tps: (toks > 0 && ms > 0).then(|| toks as f64 / (ms as f64 / 1000.0)),
+                    tps: (toks > 0 && ms > 0).then_some(toks as f64 / (ms as f64 / 1000.0)),
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;

@@ -81,6 +81,21 @@
 <p class="small">Alternatives: Axolotl runs through WSL2 or Docker on Windows [@axolotl]. LlamaFactory has a web UI (<code>llamafactory-cli webui</code>) and needs the CUDA PyTorch build on Windows [@llamafactory].</p>
 
 <h3>6.8 Self-improvement loops</h3>
+<div class="card warn"><h4>Status: the Self-improve autopilot is off until you turn it on</h4>
+<p>It was never switched on in the test copy [@omx-dec26]. Turn on <b>Self-improve autopilot</b> ("Let voice control improve itself while I'm away") on the Voice page. It runs only after 10 minutes without input, never in Game mode, and pauses the moment you are back [@omx-src]:</p>
+<ul class="tight">
+<li><b>Nightly:</b> quick practice with the day's fixes and a retrain of the small model.</li>
+<li><b>Weekly:</b> full practice, self-tuning included, and the self-made commands pass.</li>
+<li><b>Monthly:</b> hearing, thinking and voice benchmarks. A winner switches only through its slot test. At most one better model download, up to 10 GB by default.</li>
+</ul></div>
+<div class="card"><h4>Planned: one-button Improve with Local / Cloud / Auto</h4>
+<ul class="tight">
+<li><b>Local:</b> the home AI does the work, free.</li>
+<li><b>Cloud:</b> Claude Code by default, with a picker in settings. It uses only spare plan usage.</li>
+<li><b>Auto:</b> local first, cloud when local cannot.</li>
+<li>Code changes happen only in a safe copy and wait for the owner's OK. Results land in the local system, so the local AI keeps what it learned [@omx-dec26].</li>
+<li><b>Needs an NVIDIA GPU:</b> LLM fine-tuning (QLoRA, Section 6.7) [@unsloth-req]. The small-model retrain and the benchmarks run today {I}.</li>
+</ul></div>
 <ul class="tight">
 <li><b>Improve page:</b> it measures changes on the same graded questions against the settings before Improve. You keep a change by copying it to the <code>omnex-kept</code> branch [@omx-src].</li>
 <li><b>Graded benchmarks:</b> add every misheard command and every bad answer you fix as a new test. The test set grows with use {I}.</li>
@@ -107,7 +122,7 @@
 <thead><tr><th style="width:24%">For</th><th>Download</th><th style="width:16%">When</th></tr></thead>
 <tr><td>Runners</td><td>LM Studio; llama.cpp (Vulkan now, CUDA later); Ollama (optional)</td><td>Now</td></tr>
 <tr><td>Quick brain</td><td>Qwen3.5-4B (have); LFM3-1.7B; Qwen3.5-2B</td><td>Now</td></tr>
-<tr><td>Big brain</td><td>Qwen4-35B-A3B or Qwen3.6-35B-A3B Q4_K_M; Qwen3.8-27B Q4_K_M + MTP file</td><td>After GPU (35B-A3B now, slowly)</td></tr>
+<tr><td>Big brain</td><td>Qwen3-8B Q4 (Normal mode, now); Qwen4-35B-A3B or Qwen3.6-35B-A3B Q4_K_M; Qwen3.8-27B Q4_K_M + MTP file</td><td>8B now; 35B after 64 GB; 27B after GPU</td></tr>
 <tr><td>Biggest models</td><td>gpt-oss-120b; Qwen3-Coder-Next</td><td>After 64 GB RAM</td></tr>
 <tr><td>Meaning and search</td><td>Qwen3-Embedding-0.6B (now) / 4B (later); Qwen3-Reranker-0.6B</td><td>Now</td></tr>
 <tr><td>Knowledge</td><td>Kiwix Desktop or kiwix-tools; Wikipedia nopic ZIM</td><td>Now</td></tr>

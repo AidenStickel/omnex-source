@@ -34,7 +34,7 @@ env:
 jobs:
   web:
     name: Web build and screen tests
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -46,14 +46,14 @@ jobs:
       - name: Type check, build and speed budgets (N202)
         run: npm run build
       - name: Screen and UI tests
-        run: node --test tests/ui
+        run: node --test "tests/ui/*.test.mjs"
 
   rust:
     name: Rust (${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     steps:
@@ -91,7 +91,7 @@ jobs:
 
   phone:
     name: Phone app (Flutter)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     defaults:
       run:
@@ -120,7 +120,7 @@ jobs:
     name: All checks passed
     if: always()
     needs: [web, rust, phone]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Every check is green

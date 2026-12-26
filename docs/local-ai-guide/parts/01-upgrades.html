@@ -3,8 +3,9 @@
 <p>The order matters. Each step below unlocks the next. The CPU stays.</p>
 <table>
 <thead><tr><th style="width:5%">#</th><th style="width:25%">Upgrade</th><th>Why</th><th style="width:28%">What it unlocks</th></tr></thead>
+<tr class="warn"><td>0</td><td><b>Windows 11 first</b></td><td><b>New NVIDIA drivers need Windows 11 from November 2026</b> [@g3d-nv-win10, tr-nv-win10]. Windows 10 keeps only security-only driver updates [@tr-nv-win10]. Upgrade before the new card goes in.</td><td>Current drivers and CUDA builds; AMD ROCm wheels for ComfyUI meanwhile.</td></tr>
 <tr class="pick"><td>1</td><td><b>24 GB NVIDIA graphics card</b></td><td>VRAM and bandwidth limit every Omnex AI feature today. NVIDIA's CUDA runs ComfyUI, fine-tuning and new speech models on Windows with the fewest problems {I}.</td><td>Voice + hearing + 8B brain on the card together; a 27B&ndash;35B model for hard questions; FLUX-class images; QLoRA training.</td></tr>
-<tr><td>2</td><td><b>64 GB RAM</b> (2 &times; 32 GB DDR4-3600)</td><td>Big MoE models keep their experts in RAM. Everything else stays loaded.</td><td>Qwen3-Coder-Next and gpt-oss-120b with CPU offload; no swapping.</td></tr>
+<tr><td>2</td><td><b>64 GB RAM</b> (second 2 &times; 16 GB kit, on order)</td><td>Big MoE models keep their experts in RAM. Everything else stays loaded.</td><td>Qwen3-Coder-Next and gpt-oss-120b with CPU offload; no swapping.</td></tr>
 <tr><td>3</td><td><b>Power supply and case check</b></td><td>24 GB cards draw 350&ndash;575 W and are long and thick.</td><td>A stable system under full load.</td></tr>
 <tr><td>4</td><td><b>Cardioid USB mic</b></td><td>Hearing accuracy starts at the mic.</td><td>Fewer misheard commands; shorter end-of-speech wait.</td></tr>
 <tr class="dim"><td>&ndash;</td><td>CPU</td><td>The Ryzen 7 5800XT already handles hearing, the wake word, Kokoro and embeddings.</td><td>Keep it {I}.</td></tr>
@@ -88,8 +89,9 @@
 <div class="px"><b>Note:</b> the PC's 32 GB is <b>system RAM</b>, not VRAM. VRAM lives on the graphics card (8 GB today). The two do different jobs.</div>
 <table>
 <thead><tr><th style="width:24%">Question</th><th>Answer</th></tr></thead>
-<tr><td>What to buy</td><td>One matched 2 &times; 32 GB DDR4-3600 kit. Replace the two 16 GB sticks. Do not mix kits.</td></tr>
-<tr><td>Why two sticks, not four</td><td>AMD rates the 5800XT at DDR4-3200 with 2 DIMMs, DDR4-2933 with 4 single-rank DIMMs and DDR4-2667 with 4 dual-rank DIMMs [@amd-5800xt]. Four sticks run slower, and RAM speed sets offload speed. DDR4-3600 is above AMD's rating but common on Ryzen 5000 with XMP/DOCP [@techspot-mem] {I}.</td></tr>
+<tr><td>What is ordered</td><td>A second 32 GB kit (2 &times; 16 GB) for the two empty slots, so the PC runs 4 &times; 16 GB = 64 GB [@omx-dec26]. The same model as the current kit lowers the risk of mixed sticks {I}.</td></tr>
+<tr><td>Four sticks and speed</td><td>AMD rates the 5800XT at DDR4-3200 with 2 DIMMs, DDR4-2933 with 4 single-rank DIMMs and DDR4-2667 with 4 dual-rank DIMMs [@amd-5800xt]. 16 GB DDR4 sticks are often dual-rank {I}, so 4 sticks may not hold DDR4-3200. At DDR4-2667, dual-channel bandwidth drops from 51.2 to ~42.7 GB/s in theory {E}.</td></tr>
+<tr><td>Why it is still right</td><td>For Omnex, capacity matters more than the small speed loss. A model that fits in RAM beats one that swaps to disk {I}. A matched 2 &times; 32 GB kit is the faster option for a later upgrade.</td></tr>
 <tr><td>Bandwidth vs capacity</td><td>Capacity decides what fits. Bandwidth decides speed. Dual-channel DDR4-3200 moves 51.2 GB/s in theory and DDR4-3600 moves 57.6 GB/s [@wiki-ddr4]. That is about 1/16 of an RTX 3090's 936 GB/s. Weights read from RAM are slow, so only MoE experts belong there {I}.</td></tr>
 <tr><td>When 128 GB makes sense</td><td>Only for 100B+ models. gpt-oss-120b is a 65.4 GB file [@u-gptoss], and Qwen3.5-122B-A10B is about 70 GB at Q4 {E}. These fit in 64 GB + 24 GB VRAM only with little room left. 128 GB needs 4 sticks, which run at about DDR4-2667 [@amd-5800xt].</td></tr>
 </table>
@@ -110,6 +112,22 @@
 <li>Fine-tuning: QLoRA needs an NVIDIA card with enough VRAM [@unsloth-req].</li>
 </ul></div>
 </div>
+<div class="two">
+<div class="card"><h4>Installing the 4 sticks</h4>
+<ol class="tight">
+<li>Power off, unplug, and fit the new sticks in the two empty slots.</li>
+<li>BIOS: turn on XMP/DOCP. If Windows crashes or will not boot, step down to DDR4-3000, then 2933, then 2667 {I}.</li>
+<li>Test with Windows Memory Diagnostic (<code>mdsched.exe</code>) or one full MemTest86 pass {I}.</li>
+<li>Check Task Manager &rarr; Performance &rarr; Memory shows 64 GB and the speed.</li>
+</ol></div>
+<div class="card best"><h4>Once 64 GB is in</h4>
+<ol class="tight">
+<li>Download Qwen4-35B-A3B at Q4 and benchmark it (tok/s and the graded set) [@qwen4-35b].</li>
+<li>Set up Auto by task: the small model for commands, the 35B for hard questions and lessons [@omx-src].</li>
+<li>Raise the home AI's context, for example 8K &rarr; 16&ndash;32K {I}.</li>
+<li>Turn on the full-text wiki index in the Library [@omx-dec26].</li>
+</ol></div>
+</div>
 
 <h3>2.4 Power supply, plugs and case fit</h3>
 <table>
@@ -119,7 +137,7 @@
 <tr><td>Card length</td><td>Measure from the rear slot bracket to the front fans or drive cage.</td><td>The card's listed length plus ~10 mm. FE cards are 304&ndash;313 mm [@wiki-rtx30, nv-4090, nv-5090]. Partner cards are often longer {I}.</td></tr>
 <tr><td>Card thickness</td><td>Count free slots below the top x16 slot.</td><td>3 slots for most 3090 / 4090 cards. The micro-ATX B550M board loses its lower slots under the card {I}.</td></tr>
 <tr><td>BIOS</td><td>Enable Above 4G Decoding and Re-Size BAR.</td><td>On {I}.</td></tr>
-<tr><td>Windows 11</td><td>Run PC Health Check before the card arrives.</td><td>Eligible. New NVIDIA drivers need Windows 11 from November 2026 [@g3d-nv-win10].</td></tr>
+<tr class="warn"><td><b>Windows 11</b></td><td>Run PC Health Check and upgrade <b>before</b> the card arrives.</td><td>Eligible. New NVIDIA drivers need Windows 11 from November 2026 [@g3d-nv-win10].</td></tr>
 </table>
 
 <h3>2.5 A good USB cardioid mic</h3>
@@ -137,9 +155,9 @@
 <table>
 <thead><tr><th style="width:15%">Path</th><th style="width:27%">Parts</th><th>What it unlocks</th><th style="width:22%">Estimated speeds</th></tr></thead>
 <tr class="dim"><td>Today</td><td>RX 6600 8 GB, 32 GB RAM</td><td>4B brain; Orpheus near its real-time limit; SDXL</td><td>4B ~54 tok/s {M}; first word 1.5&ndash;3 s</td></tr>
-<tr><td><b>Budget</b></td><td>RTX 5060 Ti 16 GB (or a used 4070 Ti Super / 5070 Ti), keep 32 GB, cardioid mic, Windows 11</td><td>Orpheus + 8B quick brain + hearing on the card; Z-Image and FLUX.2 klein; QLoRA up to 8B&ndash;14B</td><td>8B ~71 tok/s (5060 Ti) to ~138 (5070 Ti); first word ~0.8&ndash;1.0 s</td></tr>
-<tr class="pick"><td><b>Best value</b></td><td>Used RTX 3090 / 3090 Ti, 2 &times; 32 GB DDR4-3600, 850 W PSU if needed, cardioid mic, Windows 11</td><td>Everything in Budget, plus Qwen3.8-27B or Qwen3.6-27B on the card, Qwen4 / Qwen3.6 35B-A3B with light offload, Qwen-Image, Wan 2.2 14B video, QLoRA up to 14B (32B tight)</td><td>8B ~123 tok/s; 27B ~36; 35B-A3B ~100&ndash;140; first word ~0.7&ndash;0.9 s</td></tr>
-<tr><td><b>Best overall</b></td><td>RTX 5090 32 GB, 64 GB RAM (128 GB for 100B+), 1000 W PSU, Shure-class mic, Windows 11</td><td>A 35B-A3B fully on the card beside the voice stack; 27B at Q6&ndash;Q8; FLUX.2 dev FP8; QLoRA up to 32B (26 GB minimum) [@unsloth-req]</td><td>8B ~226 tok/s; 27B ~66; first word ~0.6&ndash;0.8 s</td></tr>
+<tr><td><b>Budget</b></td><td>Windows 11, RTX 5060 Ti 16 GB (or a used 4070 Ti Super / 5070 Ti), 64 GB RAM (ordered), cardioid mic</td><td>Orpheus + 8B quick brain + hearing on the card; Z-Image and FLUX.2 klein; QLoRA up to 8B&ndash;14B</td><td>8B ~71 tok/s (5060 Ti) to ~138 (5070 Ti); first word ~0.8&ndash;1.0 s</td></tr>
+<tr class="pick"><td><b>Best value</b></td><td>Windows 11, used RTX 3090 / 3090 Ti, 64 GB RAM (ordered), 850 W PSU if needed, cardioid mic</td><td>Everything in Budget, plus Qwen3.8-27B or Qwen3.6-27B on the card, Qwen4 / Qwen3.6 35B-A3B with light offload, Qwen-Image, Wan 2.2 14B video, QLoRA up to 14B (32B tight)</td><td>8B ~123 tok/s; 27B ~36; 35B-A3B ~100&ndash;140; first word ~0.7&ndash;0.9 s</td></tr>
+<tr><td><b>Best overall</b></td><td>Windows 11, RTX 5090 32 GB, 64 GB RAM (128 GB for 100B+), 1000 W PSU, Shure-class mic</td><td>A 35B-A3B fully on the card beside the voice stack; 27B at Q6&ndash;Q8; FLUX.2 dev FP8; QLoRA up to 32B (26 GB minimum) [@unsloth-req]</td><td>8B ~226 tok/s; 27B ~66; first word ~0.6&ndash;0.8 s</td></tr>
 </table>
 <p><b>Recommendation</b> {I}: take the best-value path. A used RTX 3090 gives the 24 GB that both goals need. The 4090 and 5090 add speed, and the 3090 already reaches the Siri target.</p>
 </section>

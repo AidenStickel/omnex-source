@@ -68,6 +68,8 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 .tight h3 { margin-top: 7px; }
 .tight td { padding-top: 2px; padding-bottom: 2px; }
 .tight table { margin-bottom: 6px; }
+
+tr.warn td { background: #fff6e5; }
 </style></head><body>
 <section class="first">
 <div class="hero"><h1>Omnex Local AI Build Guide</h1><div class="meta">Hardware, models, setup and speed for an all-local assistant on Windows &middot; December 26, 2026 &middot; research and guidance only; nothing was bought, installed or changed</div></div>
@@ -79,7 +81,7 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <div class="kpi"><b>24 GB</b><span>VRAM target. Voice, hearing and an 8B brain fit with room for a 27B&ndash;35B model <span class="est">estimate</span></span></div>
 <div class="kpi"><b>~0.8 s</b><span>First spoken word for an AI answer on a used RTX 3090, against 1.5&ndash;3 s today <span class="est">estimate</span></span></div>
 <div class="kpi"><b>77.2%</b><span>SWE-bench Verified for Qwen3.6-27B, a model that fits on one 24 GB card (vendor score) [2]</span></div>
-<div class="kpi"><b>64 GB</b><span>System RAM target, as 2 &times; 32 GB. Big MoE models run partly from RAM <span class="inf">inference</span></span></div>
+<div class="kpi"><b>64 GB</b><span>System RAM target. A second 32 GB kit is on order, so the PC will run 4 sticks <span class="inf">inference</span></span></div>
 </div>
 
 <p class="small">Labels used throughout: <span class="meas">measured</span> = a published benchmark or an Omnex measurement; <span class="est">estimate</span> = a number this guide calculated; <span class="inf">inference</span> = a conclusion or assumption that no source states directly. Section 10 shows the method behind every estimate. Vendor benchmark scores are the vendors' own numbers. This guide lists no prices. Check current listings before buying.</p>
@@ -96,11 +98,11 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <div class="sub"><span class="t">LM Studio &middot; llama.cpp &middot; Ollama &middot; ComfyUI &middot; hearing &middot; voice &middot; meaning model &middot; offline Wikipedia &middot; pointing Omnex at each</span></div>
 <div><span class="t">6. Making the local AI much smarter</span><span class="dots"></span><span class="pg" data-pg="smarter">17</span></div>
 <div><span class="t">7. Siri-fast companion and voice control</span><span class="dots"></span><span class="pg" data-pg="siri">20</span></div>
-<div><span class="t">8. How much VRAM would I need on my GPU to get Siri-level speed and efficiency?</span><span class="dots"></span><span class="pg" data-pg="vram">22</span></div>
-<div><span class="t">9. The Omnex reference build</span><span class="dots"></span><span class="pg" data-pg="build">23</span></div>
-<div><span class="t">10. Estimate method, inferences and assumptions</span><span class="dots"></span><span class="pg" data-pg="method">24</span></div>
-<div><span class="t">11. One-page checklist</span><span class="dots"></span><span class="pg" data-pg="checklist">25</span></div>
-<div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs">25</span></div>
+<div><span class="t">8. How much VRAM would I need on my GPU to get Siri-level speed and efficiency?</span><span class="dots"></span><span class="pg" data-pg="vram">23</span></div>
+<div><span class="t">9. The Omnex reference build</span><span class="dots"></span><span class="pg" data-pg="build">24</span></div>
+<div><span class="t">10. Estimate method, inferences and assumptions</span><span class="dots"></span><span class="pg" data-pg="method">25</span></div>
+<div><span class="t">11. One-page checklist</span><span class="dots"></span><span class="pg" data-pg="checklist">26</span></div>
+<div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs">26</span></div>
 </div>
 </section>
 
@@ -109,24 +111,24 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <h3>Hardware</h3>
 <table>
 <thead><tr><th style="width:18%">Part</th><th style="width:38%">Today</th><th>What it means for local AI</th></tr></thead>
-<tr><td>Graphics card</td><td>AMD Radeon RX 6600, 8 GB, 224 GB/s [3]</td><td>The bottleneck. Text speed follows memory bandwidth, and 8 GB holds the voice <i>or</i> a brain, not both at full speed. Orpheus makes ~79&ndash;80 tok/s against ~82 needed for real time <span class="meas">measured</span> [4].</td></tr>
+<tr><td>Graphics card</td><td>AMD Radeon RX 6600, 8 GB, 224 GB/s [3]</td><td>The bottleneck. Text speed follows memory bandwidth, and 8 GB holds the voice <i>or</i> a brain, not both at full speed. Orpheus makes ~79 tok/s against the ~82&ndash;86 needed for real time <span class="meas">measured</span> [4], [5].</td></tr>
 <tr><td>Processor</td><td>AMD Ryzen 7 5800XT, 8 cores / 16 threads, AM4</td><td>Strong enough. It runs hearing, the wake word, Kokoro and the meaning model well. Keep it.</td></tr>
 <tr><td>Memory</td><td>32 GB DDR4-3200, 2 &times; 16 GB, 4 slots, board maximum 128 GB [3]</td><td>This is system RAM, not VRAM. It is enough for today's small models. It is too little to run a 35B model partly from RAM beside Omnex, games and a browser.</td></tr>
 <tr><td>Displays</td><td>Four 1080p monitors</td><td>The desktop uses about 0.5&ndash;1 GB of VRAM <span class="est">estimate</span>.</td></tr>
-<tr><td>Operating system</td><td>Windows 10 Home 22H2</td><td>Support ended October 14, 2025; paid consumer security updates run to October 12, 2027 [5]. New NVIDIA drivers need Windows 11 from November 2026 [1], [6].</td></tr>
+<tr><td>Operating system</td><td>Windows 10 Home 22H2</td><td>Support ended October 14, 2025; paid consumer security updates run to October 12, 2027 [6]. New NVIDIA drivers need Windows 11 from November 2026 [1], [7].</td></tr>
 </table>
 
 <h3>Local AI that already runs</h3>
 <table>
 <thead><tr><th style="width:22%">Job</th><th style="width:30%">Engine today</th><th>Where Omnex uses it</th></tr></thead>
-<tr><td>Home AI (chat, commands)</td><td>LM Studio, <code>qwen3.5-4b</code>, ~54 tok/s on the GPU <span class="meas">measured</span> [4]</td><td>AI &amp; Setup &rarr; Local models; Voice page &rarr; Models &rarr; <b>Thinking</b> slot [7]</td></tr>
-<tr><td>Meaning model</td><td>LM Studio, <code>nomic-embed-text</code></td><td>Voice meaning ladder, rung 5 (meaning match) [7]</td></tr>
-<tr><td>Fast hearing</td><td>Parakeet through sherpa-onnx</td><td>Models &rarr; <b>Hearing</b> and <b>Live words</b> slots; health light "Parakeet (fast hearing)" [7]</td></tr>
-<tr><td>Backup hearing</td><td>whisper.cpp</td><td>Health light "whisper.cpp (backup hearing)" [7]</td></tr>
-<tr><td>Main voice</td><td>Orpheus 3B voice copy, llama.cpp Vulkan, gated speech API on port 8095</td><td>Models &rarr; <b>Speaking</b>. Voice mode puts the voice model on the GPU first and the home AI on the CPU [7].</td></tr>
-<tr><td>Fast voice</td><td>Kokoro 82M through sherpa-onnx</td><td>Models &rarr; <b>Fast voice</b>; says short replies while Orpheus reads long answers [7]</td></tr>
+<tr><td>Home AI (chat, commands)</td><td>LM Studio, <code>qwen3.5-4b</code>, ~54 tok/s on the GPU <span class="meas">measured</span> [4]</td><td>AI &amp; Setup &rarr; Local models; Voice page &rarr; Models &rarr; <b>Thinking</b> slot [8]</td></tr>
+<tr><td>Meaning model</td><td>LM Studio, <code>nomic-embed-text</code></td><td>Voice meaning ladder, rung 5 (meaning match) [8]</td></tr>
+<tr><td>Fast hearing</td><td>Parakeet through sherpa-onnx</td><td>Models &rarr; <b>Hearing</b> and <b>Live words</b> slots; health light "Parakeet (fast hearing)" [8]</td></tr>
+<tr><td>Backup hearing</td><td>whisper.cpp</td><td>Health light "whisper.cpp (backup hearing)" [8]</td></tr>
+<tr><td>Main voice</td><td>Orpheus 3B voice copy, llama.cpp Vulkan, gated speech API on port 8095</td><td>Models &rarr; <b>Speaking</b>. Voice mode puts the voice model on the GPU first and the home AI on the CPU [8]. Omnex now starts Voice mode by itself when the realistic voice is off [5].</td></tr>
+<tr><td>Fast voice</td><td>Kokoro 82M through sherpa-onnx</td><td>Models &rarr; <b>Fast voice</b>; says short replies while Orpheus reads long answers [8]</td></tr>
 <tr><td>Images</td><td>ComfyUI</td><td>Images page</td></tr>
-<tr><td>Offline knowledge</td><td>Kiwix archives (.zim)</td><td>Installs &rarr; Library; chat answers can quote passages [7]</td></tr>
+<tr><td>Offline knowledge</td><td>Kiwix archives (.zim)</td><td>Installs &rarr; Library; chat answers can quote passages [8]</td></tr>
 </table>
 
 <h3>The goal</h3>
@@ -135,7 +137,7 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <li><b>Fast:</b> a desktop companion and voice control as quick as Siri. The first spoken word should come within about 1 s of the end of a request.</li>
 <li><b>Private and free to run:</b> no cloud tokens for the normal path. Cloud stays an opt-in choice per request.</li>
 </ul>
-<p>Two facts shape every choice in this guide. <b>Capacity</b> (how many GB of VRAM) decides which models fit at once. <b>Bandwidth</b> (GB/s) decides how fast each model writes. The llama.cpp scoreboards show this. The RX 6600 writes a 7B Q4 model at 50.6 tok/s, and a used RTX 3090 writes it at 158.2 tok/s [8], [9] <span class="meas">measured</span>.</p>
+<p>Two facts shape every choice in this guide. <b>Capacity</b> (how many GB of VRAM) decides which models fit at once. <b>Bandwidth</b> (GB/s) decides how fast each model writes. The llama.cpp scoreboards show this. The RX 6600 writes a 7B Q4 model at 50.6 tok/s, and a used RTX 3090 writes it at 158.2 tok/s [9], [10] <span class="meas">measured</span>.</p>
 </section>
 
 <section>
@@ -143,15 +145,16 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <p>The order matters. Each step below unlocks the next. The CPU stays.</p>
 <table>
 <thead><tr><th style="width:5%">#</th><th style="width:25%">Upgrade</th><th>Why</th><th style="width:28%">What it unlocks</th></tr></thead>
+<tr class="warn"><td>0</td><td><b>Windows 11 first</b></td><td><b>New NVIDIA drivers need Windows 11 from November 2026</b> [1], [7]. Windows 10 keeps only security-only driver updates [7]. Upgrade before the new card goes in.</td><td>Current drivers and CUDA builds; AMD ROCm wheels for ComfyUI meanwhile.</td></tr>
 <tr class="pick"><td>1</td><td><b>24 GB NVIDIA graphics card</b></td><td>VRAM and bandwidth limit every Omnex AI feature today. NVIDIA's CUDA runs ComfyUI, fine-tuning and new speech models on Windows with the fewest problems <span class="inf">inference</span>.</td><td>Voice + hearing + 8B brain on the card together; a 27B&ndash;35B model for hard questions; FLUX-class images; QLoRA training.</td></tr>
-<tr><td>2</td><td><b>64 GB RAM</b> (2 &times; 32 GB DDR4-3600)</td><td>Big MoE models keep their experts in RAM. Everything else stays loaded.</td><td>Qwen3-Coder-Next and gpt-oss-120b with CPU offload; no swapping.</td></tr>
+<tr><td>2</td><td><b>64 GB RAM</b> (second 2 &times; 16 GB kit, on order)</td><td>Big MoE models keep their experts in RAM. Everything else stays loaded.</td><td>Qwen3-Coder-Next and gpt-oss-120b with CPU offload; no swapping.</td></tr>
 <tr><td>3</td><td><b>Power supply and case check</b></td><td>24 GB cards draw 350&ndash;575 W and are long and thick.</td><td>A stable system under full load.</td></tr>
 <tr><td>4</td><td><b>Cardioid USB mic</b></td><td>Hearing accuracy starts at the mic.</td><td>Fewer misheard commands; shorter end-of-speech wait.</td></tr>
 <tr class="dim"><td>&ndash;</td><td>CPU</td><td>The Ryzen 7 5800XT already handles hearing, the wake word, Kokoro and embeddings.</td><td>Keep it <span class="inf">inference</span>.</td></tr>
 </table>
 
 <h3>2.1 Graphics card options</h3>
-<p>"tg128" is the llama.cpp scoreboard speed for a 7B Q4_0 model, without flash attention [8], [9] <span class="meas">measured</span>. "8B est." is this guide's estimate for an 8B Q4_K_M model alone on the card (Section 10).</p>
+<p>"tg128" is the llama.cpp scoreboard speed for a 7B Q4_0 model, without flash attention [9], [10] <span class="meas">measured</span>. "8B est." is this guide's estimate for an 8B Q4_K_M model alone on the card (Section 10).</p>
 <table class="sm">
 <thead><tr><th>Card</th><th class="num">VRAM GB</th><th class="num">GB/s</th><th class="num">Board W</th><th class="num">PSU W</th><th>Size</th><th class="num">tg128</th><th class="num">8B est.</th><th>Role</th></tr></thead>
 <tr class="dim"><td>RX 6600 (today)</td><td class="num">8</td><td class="num">224</td><td class="num">132</td><td class="num">&ndash;</td><td>2-slot</td><td class="num">50.6 VK</td><td class="num">~39</td><td>Today</td></tr>
@@ -174,24 +177,24 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <tr><td>RX 7900 XT</td><td class="num">20</td><td class="num">800</td><td class="num">315</td><td class="num">&ndash;</td><td>Not verified</td><td class="num">&ndash;</td><td class="num">~106</td><td>Poor fit</td></tr>
 <tr><td>Intel Arc Pro B60</td><td class="num">24</td><td class="num">456</td><td class="num">200</td><td class="num">&ndash;</td><td>Not verified</td><td class="num">&ndash;</td><td class="num">~60</td><td>Cheap VRAM; weak software</td></tr>
 </table>
-<p class="small">Specs: [10]&ndash;[25]. The 5080, 5070 Ti and 5060 Ti bandwidths come from reports, not NVIDIA pages [26]. The 4060 Ti 16 GB bandwidth is inferred from the 8 GB model. VK = Vulkan backend; other tg128 values use CUDA. Cards without tg128 are estimated from bandwidth <span class="est">estimate</span>. &dagger; NVIDIA lists 750 W for the 3090 [10]. This guide recommends 850 W for headroom against power spikes <span class="inf">inference</span>.</p>
+<p class="small">Specs: [11]&ndash;[26]. The 5080, 5070 Ti and 5060 Ti bandwidths come from reports, not NVIDIA pages [27]. The 4060 Ti 16 GB bandwidth is inferred from the 8 GB model. VK = Vulkan backend; other tg128 values use CUDA. Cards without tg128 are estimated from bandwidth <span class="est">estimate</span>. &dagger; NVIDIA lists 750 W for the 3090 [11]. This guide recommends 850 W for headroom against power spikes <span class="inf">inference</span>.</p>
 
 <div class="two">
 <div>
 <div class="card best"><h4>Best value: used RTX 3090 or 3090 Ti</h4>
 <ul class="tight">
-<li>24 GB and 936&ndash;1008 GB/s, close to an RTX 4090 for text speed [9] <span class="meas">measured</span>.</li>
+<li>24 GB and 936&ndash;1008 GB/s, close to an RTX 4090 for text speed [10] <span class="meas">measured</span>.</li>
 <li>CUDA runs ComfyUI, Unsloth QLoRA, Nunchaku 4-bit image models and NeMo speech models <span class="inf">inference</span>.</li>
 <li><b>Risks:</b> used cards carry no warranty. Ask for a stress-test video, check that the memory runs below about 100 &deg;C under load, and avoid ex-mining cards with dried thermal pads <span class="inf">inference</span>.</li>
 </ul></div>
 <div class="card"><h4>Fastest 24 GB: RTX 4090</h4>
-<ul class="tight"><li>About 18% faster text than a 3090 (186.2 vs 158.2 tok/s) [9] <span class="meas">measured</span>, and much faster image generation <span class="inf">inference</span>.</li><li>450 W, 3-slot, and a 12VHPWR power plug.</li></ul></div>
+<ul class="tight"><li>About 18% faster text than a 3090 (186.2 vs 158.2 tok/s) [10] <span class="meas">measured</span>, and much faster image generation <span class="inf">inference</span>.</li><li>450 W, 3-slot, and a 12VHPWR power plug.</li></ul></div>
 </div>
 <div>
 <div class="card"><h4>Most room: RTX 5090 32 GB</h4>
-<ul class="tight"><li>32 GB holds a 27B model at Q6&ndash;Q8 or a 35B-A3B model fully on the card, plus voice <span class="est">estimate</span>.</li><li>1792 GB/s, the fastest consumer card on the scoreboard (290 tok/s) [9].</li><li>575 W; NVIDIA lists 1000 W of system power [14].</li></ul></div>
+<ul class="tight"><li>32 GB holds a 27B model at Q6&ndash;Q8 or a 35B-A3B model fully on the card, plus voice <span class="est">estimate</span>.</li><li>1792 GB/s, the fastest consumer card on the scoreboard (290 tok/s) [10].</li><li>575 W; NVIDIA lists 1000 W of system power [15].</li></ul></div>
 <div class="card"><h4>Quiet and low power</h4>
-<ul class="tight"><li><b>RTX A5000:</b> 24 GB at 230 W in a 2-slot blower [16].</li><li><b>RTX PRO 4000 Blackwell:</b> 24 GB at 145 W [17].</li><li><b>RTX 4000 Ada:</b> 20 GB at 130 W, single slot, but only 360 GB/s [18].</li></ul></div>
+<ul class="tight"><li><b>RTX A5000:</b> 24 GB at 230 W in a 2-slot blower [17].</li><li><b>RTX PRO 4000 Blackwell:</b> 24 GB at 145 W [18].</li><li><b>RTX 4000 Ada:</b> 20 GB at 130 W, single slot, but only 360 GB/s [19].</li></ul></div>
 <div class="card"><h4>Budget: 16 GB</h4>
 <ul class="tight"><li>RTX 5070 Ti or 5080 if speed matters; 4070 Ti Super used; 5060 Ti 16 GB as the cheapest new card.</li><li>Skip the 4060 Ti 16 GB: 288 GB/s cannot run Orpheus and an 8B model at speed together <span class="est">estimate</span>.</li></ul></div>
 </div>
@@ -199,16 +202,16 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 
 <div class="card warn"><h4>Why AMD RX 7900 XTX / XT are a poor fit for Omnex on Windows</h4>
 <ul class="tight">
-<li>Text speed is fine: the XTX matches the RTX 4090 on Vulkan (182.6 vs 186.2 tok/s) [8], [9].</li>
-<li>ComfyUI removed DirectML in v0.46.0 [27]. Its AMD path uses ROCm PyTorch wheels that need Windows 11 [28].</li>
-<li>Nunchaku 4-bit image models (INT4 and NVFP4) run on NVIDIA only [29] <span class="inf">inference</span>.</li>
-<li>Unsloth Studio, the easiest Windows fine-tuning tool, needs an NVIDIA card [30].</li>
-<li>NVIDIA's streaming speech models (Nemotron, Parakeet) target CUDA and NeMo first [31] <span class="inf">inference</span>.</li>
+<li>Text speed is fine: the XTX matches the RTX 4090 on Vulkan (182.6 vs 186.2 tok/s) [9], [10].</li>
+<li>ComfyUI removed DirectML in v0.46.0 [28]. Its AMD path uses ROCm PyTorch wheels that need Windows 11 [29].</li>
+<li>Nunchaku 4-bit image models (INT4 and NVFP4) run on NVIDIA only [30] <span class="inf">inference</span>.</li>
+<li>Unsloth Studio, the easiest Windows fine-tuning tool, needs an NVIDIA card [31].</li>
+<li>NVIDIA's streaming speech models (Nemotron, Parakeet) target CUDA and NeMo first [32] <span class="inf">inference</span>.</li>
 <li>The RX 7900 XT has only 20 GB.</li>
 </ul></div>
 
 <div class="card"><h4>Do not wait for a new card</h4>
-<p>A 24 GB RTX 5080 was reported canceled on November 14, 2026 [32]. A report says NVIDIA will release no new RTX gaming GPUs in 2026 [33]. Neither is confirmed by NVIDIA.</p></div>
+<p>A 24 GB RTX 5080 was reported canceled on November 14, 2026 [33]. A report says NVIDIA will release no new RTX gaming GPUs in 2026 [34]. Neither is confirmed by NVIDIA.</p></div>
 </section>
 
 <section class="flow">
@@ -228,10 +231,11 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <div class="px"><b>Note:</b> the PC's 32 GB is <b>system RAM</b>, not VRAM. VRAM lives on the graphics card (8 GB today). The two do different jobs.</div>
 <table>
 <thead><tr><th style="width:24%">Question</th><th>Answer</th></tr></thead>
-<tr><td>What to buy</td><td>One matched 2 &times; 32 GB DDR4-3600 kit. Replace the two 16 GB sticks. Do not mix kits.</td></tr>
-<tr><td>Why two sticks, not four</td><td>AMD rates the 5800XT at DDR4-3200 with 2 DIMMs, DDR4-2933 with 4 single-rank DIMMs and DDR4-2667 with 4 dual-rank DIMMs [34]. Four sticks run slower, and RAM speed sets offload speed. DDR4-3600 is above AMD's rating but common on Ryzen 5000 with XMP/DOCP [35] <span class="inf">inference</span>.</td></tr>
+<tr><td>What is ordered</td><td>A second 32 GB kit (2 &times; 16 GB) for the two empty slots, so the PC runs 4 &times; 16 GB = 64 GB [5]. The same model as the current kit lowers the risk of mixed sticks <span class="inf">inference</span>.</td></tr>
+<tr><td>Four sticks and speed</td><td>AMD rates the 5800XT at DDR4-3200 with 2 DIMMs, DDR4-2933 with 4 single-rank DIMMs and DDR4-2667 with 4 dual-rank DIMMs [35]. 16 GB DDR4 sticks are often dual-rank <span class="inf">inference</span>, so 4 sticks may not hold DDR4-3200. At DDR4-2667, dual-channel bandwidth drops from 51.2 to ~42.7 GB/s in theory <span class="est">estimate</span>.</td></tr>
+<tr><td>Why it is still right</td><td>For Omnex, capacity matters more than the small speed loss. A model that fits in RAM beats one that swaps to disk <span class="inf">inference</span>. A matched 2 &times; 32 GB kit is the faster option for a later upgrade.</td></tr>
 <tr><td>Bandwidth vs capacity</td><td>Capacity decides what fits. Bandwidth decides speed. Dual-channel DDR4-3200 moves 51.2 GB/s in theory and DDR4-3600 moves 57.6 GB/s [36]. That is about 1/16 of an RTX 3090's 936 GB/s. Weights read from RAM are slow, so only MoE experts belong there <span class="inf">inference</span>.</td></tr>
-<tr><td>When 128 GB makes sense</td><td>Only for 100B+ models. gpt-oss-120b is a 65.4 GB file [37], and Qwen3.5-122B-A10B is about 70 GB at Q4 <span class="est">estimate</span>. These fit in 64 GB + 24 GB VRAM only with little room left. 128 GB needs 4 sticks, which run at about DDR4-2667 [34].</td></tr>
+<tr><td>When 128 GB makes sense</td><td>Only for 100B+ models. gpt-oss-120b is a 65.4 GB file [37], and Qwen3.5-122B-A10B is about 70 GB at Q4 <span class="est">estimate</span>. These fit in 64 GB + 24 GB VRAM only with little room left. 128 GB needs 4 sticks, which run at about DDR4-2667 [35].</td></tr>
 </table>
 <div class="two">
 <div class="card best"><h4>What 64 GB improves</h4>
@@ -247,24 +251,40 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <ul class="tight">
 <li>Speed: RAM is ~16&times; slower than a 3090's VRAM <span class="est">estimate</span>.</li>
 <li>Voice on the GPU: Orpheus still fights the brain for the RX 6600's 8 GB.</li>
-<li>Fine-tuning: QLoRA needs an NVIDIA card with enough VRAM [30].</li>
+<li>Fine-tuning: QLoRA needs an NVIDIA card with enough VRAM [31].</li>
 </ul></div>
+</div>
+<div class="two">
+<div class="card"><h4>Installing the 4 sticks</h4>
+<ol class="tight">
+<li>Power off, unplug, and fit the new sticks in the two empty slots.</li>
+<li>BIOS: turn on XMP/DOCP. If Windows crashes or will not boot, step down to DDR4-3000, then 2933, then 2667 <span class="inf">inference</span>.</li>
+<li>Test with Windows Memory Diagnostic (<code>mdsched.exe</code>) or one full MemTest86 pass <span class="inf">inference</span>.</li>
+<li>Check Task Manager &rarr; Performance &rarr; Memory shows 64 GB and the speed.</li>
+</ol></div>
+<div class="card best"><h4>Once 64 GB is in</h4>
+<ol class="tight">
+<li>Download Qwen4-35B-A3B at Q4 and benchmark it (tok/s and the graded set) [39].</li>
+<li>Set up Auto by task: the small model for commands, the 35B for hard questions and lessons [8].</li>
+<li>Raise the home AI's context, for example 8K &rarr; 16&ndash;32K <span class="inf">inference</span>.</li>
+<li>Turn on the full-text wiki index in the Library [5].</li>
+</ol></div>
 </div>
 
 <h3>2.4 Power supply, plugs and case fit</h3>
 <table>
 <thead><tr><th style="width:20%">Check</th><th>How</th><th style="width:34%">Pass condition</th></tr></thead>
-<tr><td>PSU wattage</td><td>Turn the PC off, open the side panel and read the PSU label. Software cannot read it.</td><td>850 W or more for a 3090, 3090 Ti or 4090; 1000 W for a 5090 [14]. Gold rating or better <span class="inf">inference</span>.</td></tr>
+<tr><td>PSU wattage</td><td>Turn the PC off, open the side panel and read the PSU label. Software cannot read it.</td><td>850 W or more for a 3090, 3090 Ti or 4090; 1000 W for a 5090 [15]. Gold rating or better <span class="inf">inference</span>.</td></tr>
 <tr><td>Power plugs</td><td>Count the free PCIe 8-pin cables. Look for a 12V-2x6 / 12VHPWR cable.</td><td>3090 cards use two or three 8-pin plugs (the FE uses a 12-pin adapter) <span class="inf">inference</span>. The 4090 and 5090 use 12VHPWR / 12V-2x6. An ATX 3.x PSU with a native cable is safest <span class="inf">inference</span>.</td></tr>
-<tr><td>Card length</td><td>Measure from the rear slot bracket to the front fans or drive cage.</td><td>The card's listed length plus ~10 mm. FE cards are 304&ndash;313 mm [11], [12], [14]. Partner cards are often longer <span class="inf">inference</span>.</td></tr>
+<tr><td>Card length</td><td>Measure from the rear slot bracket to the front fans or drive cage.</td><td>The card's listed length plus ~10 mm. FE cards are 304&ndash;313 mm [12], [13], [15]. Partner cards are often longer <span class="inf">inference</span>.</td></tr>
 <tr><td>Card thickness</td><td>Count free slots below the top x16 slot.</td><td>3 slots for most 3090 / 4090 cards. The micro-ATX B550M board loses its lower slots under the card <span class="inf">inference</span>.</td></tr>
 <tr><td>BIOS</td><td>Enable Above 4G Decoding and Re-Size BAR.</td><td>On <span class="inf">inference</span>.</td></tr>
-<tr><td>Windows 11</td><td>Run PC Health Check before the card arrives.</td><td>Eligible. New NVIDIA drivers need Windows 11 from November 2026 [1].</td></tr>
+<tr class="warn"><td><b>Windows 11</b></td><td>Run PC Health Check and upgrade <b>before</b> the card arrives.</td><td>Eligible. New NVIDIA drivers need Windows 11 from November 2026 [1].</td></tr>
 </table>
 
 <h3>2.5 A good USB cardioid mic</h3>
 <ul class="tight">
-<li><b>Pick a dynamic cardioid USB mic.</b> Samson Q2U is the budget pick. Shure MV7+ is among the best at rejecting background noise [39]. Dynamic mics suit untreated rooms better than condensers [39].</li>
+<li><b>Pick a dynamic cardioid USB mic.</b> Samson Q2U is the budget pick. Shure MV7+ is among the best at rejecting background noise [40]. Dynamic mics suit untreated rooms better than condensers [40].</li>
 <li>Place it 2&ndash;4 inches from the mouth, off-axis from the PC fans <span class="inf">inference</span>.</li>
 <li>Turn off Windows "audio enhancements" and any built-in reverb or EQ in the mic's app <span class="inf">inference</span>.</li>
 <li>A clean signal lets the end-of-speech detector cut the silence wait shorter (Section 7) <span class="inf">inference</span>.</li>
@@ -277,9 +297,9 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <table>
 <thead><tr><th style="width:15%">Path</th><th style="width:27%">Parts</th><th>What it unlocks</th><th style="width:22%">Estimated speeds</th></tr></thead>
 <tr class="dim"><td>Today</td><td>RX 6600 8 GB, 32 GB RAM</td><td>4B brain; Orpheus near its real-time limit; SDXL</td><td>4B ~54 tok/s <span class="meas">measured</span>; first word 1.5&ndash;3 s</td></tr>
-<tr><td><b>Budget</b></td><td>RTX 5060 Ti 16 GB (or a used 4070 Ti Super / 5070 Ti), keep 32 GB, cardioid mic, Windows 11</td><td>Orpheus + 8B quick brain + hearing on the card; Z-Image and FLUX.2 klein; QLoRA up to 8B&ndash;14B</td><td>8B ~71 tok/s (5060 Ti) to ~138 (5070 Ti); first word ~0.8&ndash;1.0 s</td></tr>
-<tr class="pick"><td><b>Best value</b></td><td>Used RTX 3090 / 3090 Ti, 2 &times; 32 GB DDR4-3600, 850 W PSU if needed, cardioid mic, Windows 11</td><td>Everything in Budget, plus Qwen3.8-27B or Qwen3.6-27B on the card, Qwen4 / Qwen3.6 35B-A3B with light offload, Qwen-Image, Wan 2.2 14B video, QLoRA up to 14B (32B tight)</td><td>8B ~123 tok/s; 27B ~36; 35B-A3B ~100&ndash;140; first word ~0.7&ndash;0.9 s</td></tr>
-<tr><td><b>Best overall</b></td><td>RTX 5090 32 GB, 64 GB RAM (128 GB for 100B+), 1000 W PSU, Shure-class mic, Windows 11</td><td>A 35B-A3B fully on the card beside the voice stack; 27B at Q6&ndash;Q8; FLUX.2 dev FP8; QLoRA up to 32B (26 GB minimum) [30]</td><td>8B ~226 tok/s; 27B ~66; first word ~0.6&ndash;0.8 s</td></tr>
+<tr><td><b>Budget</b></td><td>Windows 11, RTX 5060 Ti 16 GB (or a used 4070 Ti Super / 5070 Ti), 64 GB RAM (ordered), cardioid mic</td><td>Orpheus + 8B quick brain + hearing on the card; Z-Image and FLUX.2 klein; QLoRA up to 8B&ndash;14B</td><td>8B ~71 tok/s (5060 Ti) to ~138 (5070 Ti); first word ~0.8&ndash;1.0 s</td></tr>
+<tr class="pick"><td><b>Best value</b></td><td>Windows 11, used RTX 3090 / 3090 Ti, 64 GB RAM (ordered), 850 W PSU if needed, cardioid mic</td><td>Everything in Budget, plus Qwen3.8-27B or Qwen3.6-27B on the card, Qwen4 / Qwen3.6 35B-A3B with light offload, Qwen-Image, Wan 2.2 14B video, QLoRA up to 14B (32B tight)</td><td>8B ~123 tok/s; 27B ~36; 35B-A3B ~100&ndash;140; first word ~0.7&ndash;0.9 s</td></tr>
+<tr><td><b>Best overall</b></td><td>Windows 11, RTX 5090 32 GB, 64 GB RAM (128 GB for 100B+), 1000 W PSU, Shure-class mic</td><td>A 35B-A3B fully on the card beside the voice stack; 27B at Q6&ndash;Q8; FLUX.2 dev FP8; QLoRA up to 32B (26 GB minimum) [31]</td><td>8B ~226 tok/s; 27B ~66; first word ~0.6&ndash;0.8 s</td></tr>
 </table>
 <p><b>Recommendation</b> <span class="inf">inference</span>: take the best-value path. A used RTX 3090 gives the 24 GB that both goals need. The 4090 and 5090 add speed, and the 3090 already reaches the Siri target.</p>
 </section>
@@ -300,37 +320,47 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <tr><td>27B dense (Qwen3.8 / 3.6-27B)</td><td class="num">16.6&ndash;16.8 <span class="meas">measured</span></td><td class="num">~19.2</td><td class="num">28.6&ndash;29 <span class="meas">measured</span></td><td class="num">~19</td><td class="c">no</td><td class="c">GPU+RAM, slow</td><td class="c">GPU</td><td class="c">GPU, Q6+</td></tr>
 <tr><td>31B dense (Gemma 4 31B)</td><td class="num">18.3 <span class="meas">measured</span></td><td class="num">~21.8</td><td class="num">32.6 <span class="meas">measured</span></td><td class="num">~21</td><td class="c">no</td><td class="c">GPU+RAM, slow</td><td class="c">GPU, tight</td><td class="c">GPU</td></tr>
 <tr><td>26B-A4B MoE (Gemma 4)</td><td class="num">16.9 <span class="meas">measured</span></td><td class="num">~19.5</td><td class="num">26.9 <span class="meas">measured</span></td><td class="num">~19</td><td class="c">offload</td><td class="c">GPU / offload</td><td class="c">GPU</td><td class="c">GPU</td></tr>
-<tr><td>35B-A3B MoE (Qwen3.6 / Qwen4)</td><td class="num">22.1 <span class="meas">measured</span></td><td class="num">~25.5</td><td class="num">36.9 <span class="meas">measured</span></td><td class="num">~25</td><td class="c">offload, RAM tight</td><td class="c">offload</td><td class="c">GPU + light offload</td><td class="c">GPU</td></tr>
+<tr><td>35B-A3B MoE (Qwen3.6 / Qwen4)</td><td class="num">22.1 <span class="meas">measured</span></td><td class="num">~25.5</td><td class="num">36.9 <span class="meas">measured</span></td><td class="num">~25</td><td class="c">no (RAM full); 64 GB: offload</td><td class="c">offload</td><td class="c">GPU + light offload</td><td class="c">GPU</td></tr>
 <tr><td>70B dense</td><td class="num">~42.7</td><td class="num">~49.7</td><td class="num">~74.2</td><td class="num">~45</td><td class="c">no</td><td class="c">no</td><td class="c">GPU+RAM, ~3&ndash;5 tok/s</td><td class="c">GPU+RAM, slow</td></tr>
 <tr><td>80B-A3B MoE (Qwen3-Coder-Next)</td><td class="num">48.5 <span class="meas">measured</span></td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">~51</td><td class="c">no</td><td class="c">offload</td><td class="c">offload</td><td class="c">offload</td></tr>
 <tr><td>117B-A5B MoE (gpt-oss-120b)</td><td class="num">65.4 <span class="meas">measured</span></td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">~68</td><td class="c">no</td><td class="c">no</td><td class="c">offload, tight</td><td class="c">offload</td></tr>
 <tr><td>122B-A10B MoE (Qwen3.5-122B)</td><td class="num">~70</td><td class="num">&ndash;</td><td class="num">&ndash;</td><td class="num">~73</td><td class="c">no</td><td class="c">no</td><td class="c">128 GB RAM</td><td class="c">128 GB RAM</td></tr>
 </table>
-<p class="small">Sources for <span class="meas">measured</span> sizes: [40]&ndash;[43], [38], [44], [37]. gpt-oss-120b ships in its native MXFP4 format, so its "Q4" file is the only size [37]. "GPU" = fully on the card. "offload" = MoE experts in system RAM with <code>--n-cpu-moe</code>. "GPU+RAM" = dense layers split, which is slow. All fit labels are <span class="est">estimate</span>.</p>
+<p class="small">Sources for <span class="meas">measured</span> sizes: [41]&ndash;[44], [38], [45], [37]. gpt-oss-120b ships in its native MXFP4 format, so its "Q4" file is the only size [37]. "GPU" = fully on the card. "offload" = MoE experts in system RAM with <code>--n-cpu-moe</code>. "GPU+RAM" = dense layers split, which is slow. All fit labels are <span class="est">estimate</span>.</p>
 
 <h3>3.2 Context length and the KV cache</h3>
 <ul class="tight">
 <li>Every token of context keeps keys and values in memory. Long chats, big files and retrieval passages all grow it.</li>
-<li>Set the KV cache to <b>q8_0</b> to cut it about in half with little quality loss. Ollama documents q8_0 at about half the memory of f16 and q4_0 at about a quarter [45].</li>
-<li>Flash attention must be on for a quantized KV cache in Ollama [45]. llama.cpp now defaults flash attention to <code>auto</code> [46].</li>
+<li>Set the KV cache to <b>q8_0</b> to cut it about in half with little quality loss. Ollama documents q8_0 at about half the memory of f16 and q4_0 at about a quarter [46].</li>
+<li>Flash attention must be on for a quantized KV cache in Ollama [46]. llama.cpp now defaults flash attention to <code>auto</code> [47].</li>
 <li>Rule of thumb for Omnex: 8K context for the quick brain, 32K for the big brain, 64K+ only for coding sessions <span class="inf">inference</span>.</li>
 </ul>
 
 <h3>3.3 MoE models: run the experts from system RAM</h3>
-<p>A mixture-of-experts (MoE) model stores many expert blocks but uses only a few per token. Qwen3.6-35B-A3B has 35B parameters and uses 3B per token [47]. The shared layers and the KV cache stay on the GPU. The experts can live in system RAM. Each token reads only the active experts, so RAM bandwidth is enough for useful speed <span class="inf">inference</span>.</p>
+<p>A mixture-of-experts (MoE) model stores many expert blocks but uses only a few per token. Qwen3.6-35B-A3B has 35B parameters and uses 3B per token [48]. The shared layers and the KV cache stay on the GPU. The experts can live in system RAM. Each token reads only the active experts, so RAM bandwidth is enough for useful speed <span class="inf">inference</span>.</p>
 <ol class="steps">
 <li>Load the model with all layers on the GPU: <code>-ngl all</code>.</li>
-<li>Move the experts of the first N layers to the CPU: <code>--n-cpu-moe N</code>. <code>--cpu-moe</code> moves all experts. <code>-ot</code> gives regex control per tensor [46].</li>
+<li>Move the experts of the first N layers to the CPU: <code>--n-cpu-moe N</code>. <code>--cpu-moe</code> moves all experts. <code>-ot</code> gives regex control per tensor [47].</li>
 <li>Raise N until the model loads with the context you need. Lower N until speed peaks.</li>
 <li>In LM Studio, use the "offload experts to CPU" option on the model's load settings, then the GPU offload slider <span class="inf">inference</span>.</li>
 </ol>
 <table>
 <thead><tr><th>MoE model</th><th>Today (8 GB + 32 GB)</th><th>24 GB + 64 GB</th><th>32 GB + 64 GB</th></tr></thead>
-<tr><td>Qwen3.6 / Qwen4 35B-A3B, Q4</td><td>~12&ndash;20 tok/s; RAM nearly full <span class="est">estimate</span></td><td>~80&ndash;120 tok/s, few experts in RAM <span class="est">estimate</span></td><td>~120&ndash;160 tok/s, all on the card <span class="est">estimate</span></td></tr>
+<tr><td>Qwen3.6 / Qwen4 35B-A3B, Q4</td><td>Does not fit beside Omnex today (Section 3.4); ~12&ndash;20 tok/s with 64 GB <span class="est">estimate</span></td><td>~80&ndash;120 tok/s, few experts in RAM <span class="est">estimate</span></td><td>~120&ndash;160 tok/s, all on the card <span class="est">estimate</span></td></tr>
 <tr><td>Qwen3-Coder-Next 80B-A3B, Q4</td><td>does not fit</td><td>~25&ndash;40 tok/s <span class="est">estimate</span></td><td>~30&ndash;45 tok/s <span class="est">estimate</span></td></tr>
 <tr><td>gpt-oss-120b (MXFP4)</td><td>does not fit</td><td>~12&ndash;20 tok/s, RAM tight <span class="est">estimate</span></td><td>~15&ndash;22 tok/s <span class="est">estimate</span></td></tr>
 </table>
-<p class="small">Method: RAM-resident active-expert bytes per token &divide; ~40 GB/s practical dual-channel DDR4 bandwidth, capped by the GPU share (Section 10). Unsloth recommends a draft depth of 1 for MTP when experts sit on the CPU [48].</p>
+<p class="small">Method: RAM-resident active-expert bytes per token &divide; ~40 GB/s practical dual-channel DDR4 bandwidth, capped by the GPU share (Section 10). Unsloth recommends a draft depth of 1 for MTP when experts sit on the CPU [49].</p>
+
+<h3>3.4 The biggest and smartest model right now (32 GB RAM, RX 6600)</h3>
+<p>Omnex, the voice stack and a browser already use 27.4 of the 32 GB of RAM <span class="meas">measured</span> [5]. That leaves ~4&ndash;5 GB for a model in RAM.</p>
+<table>
+<thead><tr><th style="width:17%">Mode</th><th style="width:27%">Model</th><th style="width:19%">Where it runs</th><th>Speed and verdict</th></tr></thead>
+<tr><td>Voice mode</td><td>Qwen3.5-4B</td><td>CPU (Orpheus owns the GPU)</td><td>~9 tok/s <span class="meas">measured</span> [4]. Keep it: it handles commands and short replies.</td></tr>
+<tr class="pick"><td>Normal mode</td><td><b>Qwen3-8B at Q4_K_M</b> (~5 GB) [50]</td><td>Fully on the GPU</td><td>~25&ndash;40 tok/s <span class="est">estimate</span>. Clearly smarter than the 4B, and still fast. The best pick today.</td></tr>
+<tr><td>Normal mode</td><td>A 14B at Q4 (~8.6 GB)</td><td>Split GPU + CPU</td><td>~8&ndash;15 tok/s <span class="est">estimate</span>. Slow; not worth it.</td></tr>
+<tr class="dim"><td>Either</td><td>A 35B-A3B at 3-bit (~16 GB <span class="est">estimate</span>)</td><td>Does not fit</td><td>No room beside Omnex, voice and a browser. Wait for 64 GB.</td></tr>
+</table>
 </section>
 
 <section>
@@ -340,19 +370,19 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <h3>4.1 General chat and reasoning</h3>
 <table class="sm">
 <thead><tr><th style="width:17%">Model</th><th style="width:11%">Params</th><th class="num">Q4 file</th><th>Context</th><th style="width:9%">License</th><th>Strengths</th><th style="width:12%">Fits</th></tr></thead>
-<tr class="pick"><td><b>Qwen3.8-27B</b> [49], [40]</td><td>27B dense, vision</td><td class="num">16.6 GB</td><td>262K (1M ext.)</td><td>Apache&nbsp;2.0</td><td>GPQA-Diamond 89.2, LiveCodeBench v6 90.3; ships an MTP draft file</td><td>24 GB alone; 32 GB beside voice</td></tr>
-<tr><td>Qwen3.6-27B [2], [41]</td><td>27B dense, vision</td><td class="num">16.8 GB</td><td>262K</td><td>Apache&nbsp;2.0</td><td>GPQA-D 87.8, MMLU-Pro 86.2; thinking mode on by default</td><td>Same</td></tr>
-<tr class="pick"><td><b>Qwen4-35B-A3B</b> [50]</td><td>35B MoE, 3B active; image + video input</td><td class="num">not listed</td><td>1M</td><td>Apache&nbsp;2.0</td><td>GPQA-D 86.9; December 2026; day-one support in llama.cpp, Ollama and LM Studio</td><td>24 GB + RAM offload <span class="inf">inference</span></td></tr>
-<tr><td>Qwen3.6-35B-A3B [47], [38]</td><td>35B MoE, 3B active, vision</td><td class="num">22.1 GB</td><td>262K</td><td>Apache&nbsp;2.0</td><td>GPQA 86.0; fast because only 3B is active</td><td>24 GB + light offload</td></tr>
-<tr><td>Gemma 4 31B [51], [42]</td><td>30.7B dense</td><td class="num">18.3 GB</td><td>256K</td><td>Apache&nbsp;2.0</td><td>MMLU-Pro 85.2, GPQA-D 84.3, Codeforces 2150</td><td>24 GB, tight</td></tr>
-<tr><td>Gemma 4 26B-A4B [51], [43]</td><td>25.2B MoE, 3.8B active</td><td class="num">16.9 GB</td><td>256K</td><td>Apache&nbsp;2.0</td><td>MMLU-Pro 82.6; 462 MB MTP draft</td><td>16&ndash;24 GB</td></tr>
-<tr><td>gpt-oss-120b [52], [37]</td><td>117B MoE, 5.1B active</td><td class="num">65.4 GB</td><td>not verified</td><td>Apache&nbsp;2.0</td><td>Low / medium / high reasoning levels</td><td>24 GB + 64 GB RAM, tight</td></tr>
-<tr><td>Qwen3.5-122B-A10B [53]</td><td>122B MoE, 10B active</td><td class="num">~70 GB <span class="est">estimate</span></td><td>262K</td><td>Apache&nbsp;2.0</td><td>GPQA-D 86.6, SWE-bench Verified 72.0</td><td>24 GB + 128 GB RAM</td></tr>
-<tr><td>Mistral Small 4 [54]</td><td>119B MoE, ~6.5B active</td><td class="num">not verified</td><td>256K</td><td>Apache&nbsp;2.0</td><td>March 2026; multimodal</td><td>24 GB + 64&ndash;128 GB RAM</td></tr>
-<tr><td>Gemma 4 E4B / 12B [51]</td><td>4.5B eff. / 11.95B</td><td class="num">~3 / ~7.3 <span class="est">estimate</span></td><td>128K / 256K</td><td>Apache&nbsp;2.0</td><td>Native audio input; strong small models</td><td>8&ndash;16 GB</td></tr>
+<tr class="pick"><td><b>Qwen3.8-27B</b> [51], [41]</td><td>27B dense, vision</td><td class="num">16.6 GB</td><td>262K (1M ext.)</td><td>Apache&nbsp;2.0</td><td>GPQA-Diamond 89.2, LiveCodeBench v6 90.3; ships an MTP draft file</td><td>24 GB alone; 32 GB beside voice</td></tr>
+<tr><td>Qwen3.6-27B [2], [42]</td><td>27B dense, vision</td><td class="num">16.8 GB</td><td>262K</td><td>Apache&nbsp;2.0</td><td>GPQA-D 87.8, MMLU-Pro 86.2; thinking mode on by default</td><td>Same</td></tr>
+<tr class="pick"><td><b>Qwen4-35B-A3B</b> [39]</td><td>35B MoE, 3B active; image + video input</td><td class="num">not listed</td><td>1M</td><td>Apache&nbsp;2.0</td><td>GPQA-D 86.9; December 2026; day-one support in llama.cpp, Ollama and LM Studio</td><td>24 GB + RAM offload <span class="inf">inference</span></td></tr>
+<tr><td>Qwen3.6-35B-A3B [48], [38]</td><td>35B MoE, 3B active, vision</td><td class="num">22.1 GB</td><td>262K</td><td>Apache&nbsp;2.0</td><td>GPQA 86.0; fast because only 3B is active</td><td>24 GB + light offload</td></tr>
+<tr><td>Gemma 4 31B [52], [43]</td><td>30.7B dense</td><td class="num">18.3 GB</td><td>256K</td><td>Apache&nbsp;2.0</td><td>MMLU-Pro 85.2, GPQA-D 84.3, Codeforces 2150</td><td>24 GB, tight</td></tr>
+<tr><td>Gemma 4 26B-A4B [52], [44]</td><td>25.2B MoE, 3.8B active</td><td class="num">16.9 GB</td><td>256K</td><td>Apache&nbsp;2.0</td><td>MMLU-Pro 82.6; 462 MB MTP draft</td><td>16&ndash;24 GB</td></tr>
+<tr><td>gpt-oss-120b [53], [37]</td><td>117B MoE, 5.1B active</td><td class="num">65.4 GB</td><td>not verified</td><td>Apache&nbsp;2.0</td><td>Low / medium / high reasoning levels</td><td>24 GB + 64 GB RAM, tight</td></tr>
+<tr><td>Qwen3.5-122B-A10B [54]</td><td>122B MoE, 10B active</td><td class="num">~70 GB <span class="est">estimate</span></td><td>262K</td><td>Apache&nbsp;2.0</td><td>GPQA-D 86.6, SWE-bench Verified 72.0</td><td>24 GB + 128 GB RAM</td></tr>
+<tr><td>Mistral Small 4 [55]</td><td>119B MoE, ~6.5B active</td><td class="num">not verified</td><td>256K</td><td>Apache&nbsp;2.0</td><td>March 2026; multimodal</td><td>24 GB + 64&ndash;128 GB RAM</td></tr>
+<tr><td>Gemma 4 E4B / 12B [52]</td><td>4.5B eff. / 11.95B</td><td class="num">~3 / ~7.3 <span class="est">estimate</span></td><td>128K / 256K</td><td>Apache&nbsp;2.0</td><td>Native audio input; strong small models</td><td>8&ndash;16 GB</td></tr>
 </table>
 <div class="two">
-<div class="card"><h4>Pick for this PC today</h4><p>Keep <b>Qwen3.5-4B</b> as the quick brain. Try <b>Gemma 4 E4B</b> as a smarter small model. For one-off hard questions, run <b>Qwen3.6-35B-A3B</b> at Q4 with expert offload after closing other apps (~12&ndash;20 tok/s <span class="est">estimate</span>).</p></div>
+<div class="card"><h4>Pick for this PC today</h4><p><b>Voice mode:</b> keep Qwen3.5-4B on the CPU. <b>Normal mode:</b> Qwen3-8B at Q4 fully on the GPU, or Gemma 4 E4B. The 35B waits for 64 GB of RAM (Section 3.4).</p></div>
 <div class="card best"><h4>Pick after the upgrade</h4><p><b>Big brain:</b> Qwen4-35B-A3B or Qwen3.6-35B-A3B with light offload, beside the voice stack. <b>Deep work without voice:</b> Qwen3.8-27B fully on the card. <b>Quick brain:</b> Qwen3.5-4B or Gemma 4 12B <span class="inf">inference</span>.</p></div>
 </div>
 
@@ -360,97 +390,97 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <table class="sm">
 <thead><tr><th style="width:20%">Model</th><th>Params</th><th class="num">Q4 file</th><th>License</th><th class="num">SWE-bench Verified</th><th>Notes</th></tr></thead>
 <tr class="pick"><td><b>Qwen3.6-27B</b> [2]</td><td>27B dense</td><td class="num">16.8 GB</td><td>Apache&nbsp;2.0</td><td class="num">77.2</td><td>SWE-bench Pro 53.5; Terminal-Bench 2.0 59.3</td></tr>
-<tr class="pick"><td><b>Qwen3.8-27B</b> [49]</td><td>27B dense</td><td class="num">16.6 GB</td><td>Apache&nbsp;2.0</td><td class="num">&ndash;</td><td>SWE-bench Pro 61.7, above Qwen3.6-27B's 53.5</td></tr>
-<tr><td>Qwen3.6-35B-A3B [47]</td><td>35B MoE, 3B active</td><td class="num">22.1 GB</td><td>Apache&nbsp;2.0</td><td class="num">73.4</td><td>Fastest strong coder on 24 GB <span class="inf">inference</span></td></tr>
-<tr><td>Qwen3-Coder-Next [55], [44]</td><td>80B MoE, 3B active</td><td class="num">48.5 GB</td><td>Apache&nbsp;2.0</td><td class="num">70.6</td><td>Needs 64 GB RAM and <code>--n-cpu-moe</code>; non-thinking only</td></tr>
-<tr><td>Devstral Small 2 [56]</td><td>24B dense, vision</td><td class="num">~14.6 GB <span class="est">estimate</span></td><td>Apache&nbsp;2.0</td><td class="num">68.0</td><td>256K context; built for agent coding tools</td></tr>
-<tr><td>GLM-4.7-Flash [57]</td><td>30B MoE, 3B active</td><td class="num">not verified</td><td>MIT</td><td class="num">59.2</td><td>MIT license</td></tr>
+<tr class="pick"><td><b>Qwen3.8-27B</b> [51]</td><td>27B dense</td><td class="num">16.6 GB</td><td>Apache&nbsp;2.0</td><td class="num">&ndash;</td><td>SWE-bench Pro 61.7, above Qwen3.6-27B's 53.5</td></tr>
+<tr><td>Qwen3.6-35B-A3B [48]</td><td>35B MoE, 3B active</td><td class="num">22.1 GB</td><td>Apache&nbsp;2.0</td><td class="num">73.4</td><td>Fastest strong coder on 24 GB <span class="inf">inference</span></td></tr>
+<tr><td>Qwen3-Coder-Next [56], [45]</td><td>80B MoE, 3B active</td><td class="num">48.5 GB</td><td>Apache&nbsp;2.0</td><td class="num">70.6</td><td>Needs 64 GB RAM and <code>--n-cpu-moe</code>; non-thinking only</td></tr>
+<tr><td>Devstral Small 2 [57]</td><td>24B dense, vision</td><td class="num">~14.6 GB <span class="est">estimate</span></td><td>Apache&nbsp;2.0</td><td class="num">68.0</td><td>256K context; built for agent coding tools</td></tr>
+<tr><td>GLM-4.7-Flash [58]</td><td>30B MoE, 3B active</td><td class="num">not verified</td><td>MIT</td><td class="num">59.2</td><td>MIT license</td></tr>
 </table>
 <p><b>Today:</b> no model that fits 8 GB codes near cloud level. Use Qwen3.5-4B for small edits and keep hard coding on the cloud per request <span class="inf">inference</span>. <b>After:</b> Qwen3.6-27B or Qwen3.8-27B for the Code page; Qwen3.6-35B-A3B when speed matters.</p>
 
 <h3>4.3 Vision (pictures and the screen)</h3>
 <table class="sm">
 <thead><tr><th style="width:24%">Model</th><th>Size</th><th>License</th><th>Notes</th></tr></thead>
-<tr><td>Qwen3.8-27B / Qwen3.6-27B [49], [2]</td><td>16.6&ndash;16.8 GB + ~0.93 GB vision file</td><td>Apache&nbsp;2.0</td><td>MMMU 82.9 (3.6); OmniDocBench 91.1 (3.8). Vision is built in, so the separate Qwen-VL line is no longer needed.</td></tr>
-<tr><td>Gemma 4 31B / 26B-A4B [51]</td><td>+ 1.2 GB vision file</td><td>Apache&nbsp;2.0</td><td>MMMU-Pro 76.9 / 73.8</td></tr>
-<tr><td>Qwen4-35B-A3B [50]</td><td>+ 0.9 GB vision file</td><td>Apache&nbsp;2.0</td><td>Image and video input</td></tr>
-<tr class="pick"><td><b>MiniCPM-V 4.6</b> [58]</td><td>1.3B</td><td>Apache&nbsp;2.0</td><td>262K context, official GGUF. Best tiny pick for the <b>Eyes</b> slot today <span class="inf">inference</span>.</td></tr>
-<tr><td>Qwen3.5-2B / 0.8B [59]</td><td>tiny</td><td>Apache&nbsp;2.0</td><td>OCRBench 85.4 / 79.1</td></tr>
+<tr><td>Qwen3.8-27B / Qwen3.6-27B [51], [2]</td><td>16.6&ndash;16.8 GB + ~0.93 GB vision file</td><td>Apache&nbsp;2.0</td><td>MMMU 82.9 (3.6); OmniDocBench 91.1 (3.8). Vision is built in, so the separate Qwen-VL line is no longer needed.</td></tr>
+<tr><td>Gemma 4 31B / 26B-A4B [52]</td><td>+ 1.2 GB vision file</td><td>Apache&nbsp;2.0</td><td>MMMU-Pro 76.9 / 73.8</td></tr>
+<tr><td>Qwen4-35B-A3B [39]</td><td>+ 0.9 GB vision file</td><td>Apache&nbsp;2.0</td><td>Image and video input</td></tr>
+<tr class="pick"><td><b>MiniCPM-V 4.6</b> [59]</td><td>1.3B</td><td>Apache&nbsp;2.0</td><td>262K context, official GGUF. Best tiny pick for the <b>Eyes</b> slot today <span class="inf">inference</span>.</td></tr>
+<tr><td>Qwen3.5-2B / 0.8B [60]</td><td>tiny</td><td>Apache&nbsp;2.0</td><td>OCRBench 85.4 / 79.1</td></tr>
 </table>
 
 <h3>4.4 Quick command models (sub-second intent)</h3>
 <table class="sm">
 <thead><tr><th style="width:22%">Model</th><th>Params</th><th>License</th><th>Tool-use score</th><th>Notes</th></tr></thead>
-<tr class="pick"><td><b>LFM3-1.7B</b> [60]</td><td>1.73B, ~1 GB at 4-bit</td><td>LFM Open License (terms not verified)</td><td>BFCL v4 71.39; IFEval 96.66</td><td>Official GGUF; 256K context</td></tr>
-<tr class="pick"><td><b>Qwen3.5-2B / 0.8B</b> [59]</td><td>2B / 0.8B</td><td>Apache&nbsp;2.0</td><td>BFCL v4 43.6 / 25.3</td><td>Non-thinking by default. The 0.8B can loop in thinking mode.</td></tr>
-<tr><td>FunctionGemma 270M [61]</td><td>0.3B</td><td>Gemma terms</td><td>BFCL Simple 61.6</td><td>Needs fine-tuning (58% &rarr; 85% after)</td></tr>
-<tr><td>Gemma 4 E2B / E4B [51]</td><td>2.3B / 4.5B eff.</td><td>Apache&nbsp;2.0</td><td>Tau2 24.5 / 42.2</td><td>Native audio input</td></tr>
+<tr class="pick"><td><b>LFM3-1.7B</b> [61]</td><td>1.73B, ~1 GB at 4-bit</td><td>LFM Open License (terms not verified)</td><td>BFCL v4 71.39; IFEval 96.66</td><td>Official GGUF; 256K context</td></tr>
+<tr class="pick"><td><b>Qwen3.5-2B / 0.8B</b> [60]</td><td>2B / 0.8B</td><td>Apache&nbsp;2.0</td><td>BFCL v4 43.6 / 25.3</td><td>Non-thinking by default. The 0.8B can loop in thinking mode.</td></tr>
+<tr><td>FunctionGemma 270M [62]</td><td>0.3B</td><td>Gemma terms</td><td>BFCL Simple 61.6</td><td>Needs fine-tuning (58% &rarr; 85% after)</td></tr>
+<tr><td>Gemma 4 E2B / E4B [52]</td><td>2.3B / 4.5B eff.</td><td>Apache&nbsp;2.0</td><td>Tau2 24.5 / 42.2</td><td>Native audio input</td></tr>
 </table>
-<p>Use one of these with JSON or grammar-constrained output and thinking off. Test both LFM3-1.7B and Qwen3.5-2B on Omnex's own command list before choosing <span class="inf">inference</span>. They sit behind the instant meaning ladder, so they run only when rungs 1&ndash;5 miss [7].</p>
+<p>Use one of these with JSON or grammar-constrained output and thinking off. Test both LFM3-1.7B and Qwen3.5-2B on Omnex's own command list before choosing <span class="inf">inference</span>. They sit behind the instant meaning ladder, so they run only when rungs 1&ndash;5 miss [8].</p>
 </section>
 
 <section class="flow">
 <h3>4.5 Embeddings and rerankers (the meaning model)</h3>
 <table class="sm">
 <thead><tr><th style="width:24%">Model</th><th>Size / dims / context</th><th>License</th><th>Scores</th></tr></thead>
-<tr class="pick"><td><b>Qwen3-Embedding-0.6B</b> [62]</td><td>1024 dims (shrinkable); 32K</td><td>Apache&nbsp;2.0</td><td>MMTEB 64.33; English MTEB v2 70.70</td></tr>
-<tr><td>Qwen3-Embedding-4B / 8B [62]</td><td>2560 / 4096 dims; 32K</td><td>Apache&nbsp;2.0</td><td>MMTEB 69.45 / 70.58</td></tr>
-<tr><td>EmbeddingGemma-300M [63]</td><td>768 dims; 2K</td><td>Gemma terms</td><td>MMTEB 61.15; Q4_0 loses under 1 point</td></tr>
-<tr><td>bge-m3 [64]</td><td>1024 dims; 8K</td><td>MIT</td><td>Dense, sparse and multi-vector in one model</td></tr>
-<tr><td>nomic-embed-text-v2-moe [65]</td><td>475M (305M active); 768 dims; 512 ctx</td><td>Apache&nbsp;2.0</td><td>BEIR 52.86</td></tr>
-<tr class="pick"><td><b>Qwen3-Reranker-0.6B / 4B</b> [66]</td><td>32K</td><td>Apache&nbsp;2.0</td><td>Re-sorts the top 20&ndash;50 search hits</td></tr>
+<tr class="pick"><td><b>Qwen3-Embedding-0.6B</b> [63]</td><td>1024 dims (shrinkable); 32K</td><td>Apache&nbsp;2.0</td><td>MMTEB 64.33; English MTEB v2 70.70</td></tr>
+<tr><td>Qwen3-Embedding-4B / 8B [63]</td><td>2560 / 4096 dims; 32K</td><td>Apache&nbsp;2.0</td><td>MMTEB 69.45 / 70.58</td></tr>
+<tr><td>EmbeddingGemma-300M [64]</td><td>768 dims; 2K</td><td>Gemma terms</td><td>MMTEB 61.15; Q4_0 loses under 1 point</td></tr>
+<tr><td>bge-m3 [65]</td><td>1024 dims; 8K</td><td>MIT</td><td>Dense, sparse and multi-vector in one model</td></tr>
+<tr><td>nomic-embed-text-v2-moe [66]</td><td>475M (305M active); 768 dims; 512 ctx</td><td>Apache&nbsp;2.0</td><td>BEIR 52.86</td></tr>
+<tr class="pick"><td><b>Qwen3-Reranker-0.6B / 4B</b> [67]</td><td>32K</td><td>Apache&nbsp;2.0</td><td>Re-sorts the top 20&ndash;50 search hits</td></tr>
 </table>
 <p><b>Today:</b> keep nomic-embed-text, or move to Qwen3-Embedding-0.6B for better retrieval. A new embedding model means rebuilding the meaning index <span class="inf">inference</span>. <b>After:</b> Qwen3-Embedding-4B plus Qwen3-Reranker-0.6B for library and file search.</p>
 
 <h3>4.6 Hearing (speech-to-text)</h3>
 <table class="sm">
 <thead><tr><th style="width:21%">Model</th><th>Params</th><th>Streaming</th><th>Accuracy / speed</th><th>License</th></tr></thead>
-<tr class="pick"><td><b>Parakeet TDT 0.6B v3</b> [67]</td><td>600M</td><td>Chunked</td><td>6.34% average WER; RTFx 3,333; 25 languages</td><td>CC BY 4.0</td></tr>
-<tr class="pick"><td><b>Nemotron Speech Streaming EN 0.6B</b> [31]</td><td>600M</td><td>Native</td><td>7.67% WER at 160 ms chunks; 7.07% at 560 ms</td><td>NVIDIA Open Model License</td></tr>
-<tr><td>Nemotron 3.5 ASR Streaming 0.6B [68], [69]</td><td>600M</td><td>Native</td><td>40 locales; ONNX builds in sherpa-onnx</td><td>see card</td></tr>
-<tr><td>Qwen3-ASR 0.6B / 1.7B [70], [71]</td><td>0.6B / 1.7B</td><td>Windowed</td><td>6.24% / 5.40% WER; ~92 ms first token (paper)</td><td>Apache&nbsp;2.0</td></tr>
-<tr><td>Whisper large-v3-turbo [72], [73]</td><td>~0.8B</td><td>No (needs VAD chunks)</td><td>Near large-v3 accuracy; whisper.cpp runs on Vulkan and CUDA</td><td>MIT</td></tr>
-<tr><td>Moonshine v2 streaming [74]</td><td>Tiny / Small / Medium</td><td>Native</td><td>6.65% WER (Medium); latency stays flat as speech gets longer</td><td>see repo</td></tr>
-<tr><td>Kyutai STT 1B [75]</td><td>1B</td><td>Native</td><td>0.5 s fixed delay; built-in semantic end-of-speech</td><td>CC-BY 4.0</td></tr>
+<tr class="pick"><td><b>Parakeet TDT 0.6B v3</b> [68]</td><td>600M</td><td>Chunked</td><td>6.34% average WER; RTFx 3,333; 25 languages</td><td>CC BY 4.0</td></tr>
+<tr class="pick"><td><b>Nemotron Speech Streaming EN 0.6B</b> [32]</td><td>600M</td><td>Native</td><td>7.67% WER at 160 ms chunks; 7.07% at 560 ms</td><td>NVIDIA Open Model License</td></tr>
+<tr><td>Nemotron 3.5 ASR Streaming 0.6B [69], [70]</td><td>600M</td><td>Native</td><td>40 locales; ONNX builds in sherpa-onnx</td><td>see card</td></tr>
+<tr><td>Qwen3-ASR 0.6B / 1.7B [71], [72]</td><td>0.6B / 1.7B</td><td>Windowed</td><td>6.24% / 5.40% WER; ~92 ms first token (paper)</td><td>Apache&nbsp;2.0</td></tr>
+<tr><td>Whisper large-v3-turbo [73], [74]</td><td>~0.8B</td><td>No (needs VAD chunks)</td><td>Near large-v3 accuracy; whisper.cpp runs on Vulkan and CUDA</td><td>MIT</td></tr>
+<tr><td>Moonshine v2 streaming [75]</td><td>Tiny / Small / Medium</td><td>Native</td><td>6.65% WER (Medium); latency stays flat as speech gets longer</td><td>see repo</td></tr>
+<tr><td>Kyutai STT 1B [76]</td><td>1B</td><td>Native</td><td>0.5 s fixed delay; built-in semantic end-of-speech</td><td>CC-BY 4.0</td></tr>
 </table>
-<p><b>Helpers:</b> Silero VAD v6 (MIT) for end-of-speech detection [76]. openWakeWord for custom wake words; Home Assistant runs it on a server-class CPU [77]. sherpa-onnx also has keyword spotting [69].</p>
+<p><b>Helpers:</b> Silero VAD v6 (MIT) for end-of-speech detection [77]. openWakeWord for custom wake words; Home Assistant runs it on a server-class CPU [78]. sherpa-onnx also has keyword spotting [70].</p>
 <p><b>Today:</b> Parakeet v3 (int8, CPU) for final words; Nemotron streaming through sherpa-onnx for live words; whisper.cpp as backup <span class="inf">inference</span>. <b>After:</b> the same models on CUDA, so final words come in well under 100 ms <span class="est">estimate</span>.</p>
 
 <h3>4.7 Voice (text-to-speech)</h3>
 <table class="sm">
 <thead><tr><th style="width:18%">Model</th><th>Size</th><th>Voice copy</th><th>Time to first audio</th><th>License</th></tr></thead>
-<tr class="pick"><td><b>Kokoro-82M</b> [78]</td><td>82M; CPU via ONNX</td><td>No (54 voices)</td><td>Very fast on CPU</td><td>Apache&nbsp;2.0</td></tr>
-<tr class="pick"><td><b>Orpheus 3B</b> [79]</td><td>3B; GGUF in llama.cpp</td><td>Yes</td><td>~200 ms on vLLM (vendor); needs ~82&ndash;83 tok/s for real time</td><td>Apache&nbsp;2.0 (Llama base) <span class="inf">inference</span></td></tr>
-<tr><td>Kyutai Pocket TTS [80]</td><td>100M; CPU</td><td>Yes</td><td>~200 ms</td><td>MIT</td></tr>
-<tr><td>Qwen3-TTS 0.6B / 1.7B [81]</td><td>2.5 / 4.5 GB download</td><td>Yes</td><td>~97&ndash;101 ms first packet (paper)</td><td>Apache&nbsp;2.0</td></tr>
-<tr><td>Chatterbox-Turbo [82]</td><td>350M</td><td>Yes (~10 s clip)</td><td>~75 ms (vendor); emotion tags such as [laugh]</td><td>MIT; watermarked</td></tr>
-<tr><td>VibeVoice-Realtime-0.5B [83]</td><td>0.5B</td><td>not verified</td><td>~300 ms (card)</td><td>MIT</td></tr>
-<tr><td>Kyutai TTS 1.6B [84]</td><td>1.6B; GPU</td><td>Yes</td><td>220 ms (L40S); accepts streaming text</td><td>CC-BY 4.0 <span class="inf">inference</span></td></tr>
-<tr><td>NeuTTS Air [85]</td><td>~0.7B; GGUF</td><td>Yes</td><td>Real time on CPU</td><td>Apache&nbsp;2.0</td></tr>
+<tr class="pick"><td><b>Kokoro-82M</b> [79]</td><td>82M; CPU via ONNX</td><td>No (54 voices)</td><td>Very fast on CPU</td><td>Apache&nbsp;2.0</td></tr>
+<tr class="pick"><td><b>Orpheus 3B</b> [80]</td><td>3B; GGUF in llama.cpp</td><td>Yes</td><td>~200 ms on vLLM (vendor); needs ~82&ndash;86 tok/s for real time [5]</td><td>Apache&nbsp;2.0 (Llama base) <span class="inf">inference</span></td></tr>
+<tr><td>Kyutai Pocket TTS [81]</td><td>100M; CPU</td><td>Yes</td><td>~200 ms</td><td>MIT</td></tr>
+<tr><td>Qwen3-TTS 0.6B / 1.7B [82]</td><td>2.5 / 4.5 GB download</td><td>Yes</td><td>~97&ndash;101 ms first packet (paper)</td><td>Apache&nbsp;2.0</td></tr>
+<tr><td>Chatterbox-Turbo [83]</td><td>350M</td><td>Yes (~10 s clip)</td><td>~75 ms (vendor); emotion tags such as [laugh]</td><td>MIT; watermarked</td></tr>
+<tr><td>VibeVoice-Realtime-0.5B [84]</td><td>0.5B</td><td>not verified</td><td>~300 ms (card)</td><td>MIT</td></tr>
+<tr><td>Kyutai TTS 1.6B [85]</td><td>1.6B; GPU</td><td>Yes</td><td>220 ms (L40S); accepts streaming text</td><td>CC-BY 4.0 <span class="inf">inference</span></td></tr>
+<tr><td>NeuTTS Air [86]</td><td>~0.7B; GGUF</td><td>Yes</td><td>Real time on CPU</td><td>Apache&nbsp;2.0</td></tr>
 </table>
-<p class="small">Non-commercial weights: F5-TTS (CC-BY-NC) [86], Spark-TTS, Fish Audio S2 Pro, Higgs Audio V3, Voxtral TTS and Breeze TTS 2 [87]. They are fine for private use and block selling or sharing what they make <span class="inf">inference</span>. Vendor latencies are from datacenter GPUs; expect more on consumer cards <span class="inf">inference</span>.</p>
+<p class="small">Non-commercial weights: F5-TTS (CC-BY-NC) [87], Spark-TTS, Fish Audio S2 Pro, Higgs Audio V3, Voxtral TTS and Breeze TTS 2 [88]. They are fine for private use and block selling or sharing what they make <span class="inf">inference</span>. Vendor latencies are from datacenter GPUs; expect more on consumer cards <span class="inf">inference</span>.</p>
 <p><b>Today:</b> Kokoro for short replies (CPU) and Orpheus as the main voice in Voice mode (GPU first). <b>After:</b> Orpheus at a higher-quality quant with ~3&times; real-time headroom <span class="est">estimate</span>; try Qwen3-TTS 1.7B and Chatterbox-Turbo as voice-copy options.</p>
-<p><b>Speech-to-speech models</b> such as Moshi reach ~200 ms but are weak at reasoning and tool calls [88]. Qwen3-Omni streams speech from a 30B-A3B model [89]. Kyutai's Unmute wraps any text model with streaming hearing and voice [90]. That is the same design Omnex uses, so keep it <span class="inf">inference</span>.</p>
+<p><b>Speech-to-speech models</b> such as Moshi reach ~200 ms but are weak at reasoning and tool calls [89]. Qwen3-Omni streams speech from a 30B-A3B model [90]. Kyutai's Unmute wraps any text model with streaming hearing and voice [91]. That is the same design Omnex uses, so keep it <span class="inf">inference</span>.</p>
 </section>
 
 <section class="flow">
 <h3>4.8 Image generation (ComfyUI)</h3>
 <table class="sm">
 <thead><tr><th style="width:19%">Model</th><th>Params</th><th>Memory</th><th>License</th><th>Strengths</th></tr></thead>
-<tr class="pick"><td><b>Z-Image Turbo</b> [91]</td><td>6B, 8 steps</td><td>BF16 ~12 GB file; FP8 ~6 GB for 8&ndash;12 GB cards</td><td>Apache&nbsp;2.0</td><td>Fast, photoreal; best pick for 8&ndash;16 GB</td></tr>
-<tr class="pick"><td><b>Qwen-Image-2512</b> [92]</td><td>20B</td><td>FP8 file ~20.4 GB; GGUF Q4 ~11.5 GB [93]</td><td>Apache&nbsp;2.0</td><td>Text in images, detail, realism</td></tr>
-<tr class="pick"><td><b>Qwen-Image-Edit-2511</b> [94]</td><td>20B</td><td>Same as above</td><td>Apache&nbsp;2.0</td><td>Edit a photo with words</td></tr>
-<tr><td>FLUX.2 [klein] 4B [95], [96]</td><td>4B</td><td>~13 GB official; FP8 saves ~40%</td><td>Apache&nbsp;2.0</td><td>Fast; generation and editing</td></tr>
-<tr><td>FLUX.2 [dev] [97], [98]</td><td>32B</td><td>FP8 with offload; GGUF [99]</td><td>Non-commercial weights; outputs may be used commercially</td><td>Top quality</td></tr>
-<tr><td>Chroma1-HD [100]</td><td>8.9B</td><td>Q4 GGUF ~5.1 GB + T5 text encoder</td><td>Apache&nbsp;2.0</td><td>Open, flexible style</td></tr>
-<tr><td>HiDream-I1 [101]</td><td>17B</td><td>&gt;27 GB at full precision</td><td>MIT (Llama encoder separate)</td><td>High quality</td></tr>
-<tr><td>Qwen-Image-2.1 [102]</td><td>7B</td><td>not published</td><td>Non-commercial research license</td><td>Generation, editing, transparency</td></tr>
+<tr class="pick"><td><b>Z-Image Turbo</b> [92]</td><td>6B, 8 steps</td><td>BF16 ~12 GB file; FP8 ~6 GB for 8&ndash;12 GB cards</td><td>Apache&nbsp;2.0</td><td>Fast, photoreal; best pick for 8&ndash;16 GB</td></tr>
+<tr class="pick"><td><b>Qwen-Image-2512</b> [93]</td><td>20B</td><td>FP8 file ~20.4 GB; GGUF Q4 ~11.5 GB [94]</td><td>Apache&nbsp;2.0</td><td>Text in images, detail, realism</td></tr>
+<tr class="pick"><td><b>Qwen-Image-Edit-2511</b> [95]</td><td>20B</td><td>Same as above</td><td>Apache&nbsp;2.0</td><td>Edit a photo with words</td></tr>
+<tr><td>FLUX.2 [klein] 4B [96], [97]</td><td>4B</td><td>~13 GB official; FP8 saves ~40%</td><td>Apache&nbsp;2.0</td><td>Fast; generation and editing</td></tr>
+<tr><td>FLUX.2 [dev] [98], [99]</td><td>32B</td><td>FP8 with offload; GGUF [100]</td><td>Non-commercial weights; outputs may be used commercially</td><td>Top quality</td></tr>
+<tr><td>Chroma1-HD [101]</td><td>8.9B</td><td>Q4 GGUF ~5.1 GB + T5 text encoder</td><td>Apache&nbsp;2.0</td><td>Open, flexible style</td></tr>
+<tr><td>HiDream-I1 [102]</td><td>17B</td><td>&gt;27 GB at full precision</td><td>MIT (Llama encoder separate)</td><td>High quality</td></tr>
+<tr><td>Qwen-Image-2.1 [103]</td><td>7B</td><td>not published</td><td>Non-commercial research license</td><td>Generation, editing, transparency</td></tr>
 <tr><td>SDXL and finetunes</td><td>~2.6B</td><td>Fits 8 GB</td><td>Varies by finetune</td><td>Huge LoRA ecosystem</td></tr>
 </table>
-<p class="small">SD 3.5 uses the Stability Community License, free under $1M yearly revenue [103]. Nunchaku 4-bit (SVDQuant) runs FLUX, Qwen-Image and Z-Image families in far less memory: INT4 on RTX 20/30/40 cards and NVFP4 on RTX 50 cards [29].</p>
+<p class="small">SD 3.5 uses the Stability Community License, free under $1M yearly revenue [104]. Nunchaku 4-bit (SVDQuant) runs FLUX, Qwen-Image and Z-Image families in far less memory: INT4 on RTX 20/30/40 cards and NVFP4 on RTX 50 cards [30].</p>
 <div class="two">
 <div class="card warn"><h4>Today (RX 6600, Windows 10)</h4>
-<ul class="tight"><li>SDXL finetunes, Z-Image Turbo FP8 and FLUX.2 klein GGUF fit 8 GB <span class="inf">inference</span>.</li><li>ComfyUI removed DirectML in v0.46.0 [27]. AMD's ROCm wheels need Windows 11 [28].</li><li>RX 6600 support on Windows is not verified. ComfyUI-Zluda lists the RX 6600 [104].</li><li>Keep the working install as it is until the new card arrives <span class="inf">inference</span>.</li></ul></div>
+<ul class="tight"><li>SDXL finetunes, Z-Image Turbo FP8 and FLUX.2 klein GGUF fit 8 GB <span class="inf">inference</span>.</li><li>ComfyUI removed DirectML in v0.46.0 [28]. AMD's ROCm wheels need Windows 11 [29].</li><li>RX 6600 support on Windows is not verified. ComfyUI-Zluda lists the RX 6600 [105].</li><li>Keep the working install as it is until the new card arrives <span class="inf">inference</span>.</li></ul></div>
 <div class="card best"><h4>After (24 GB NVIDIA)</h4>
 <ul class="tight"><li>Qwen-Image-2512 FP8 or Nunchaku INT4 as the main model.</li><li>Qwen-Image-Edit-2511 for edits.</li><li>Z-Image Turbo BF16 for instant drafts.</li><li>FLUX.2 dev FP8 with offload for best quality (private use).</li></ul></div>
 </div>
@@ -459,25 +489,25 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 <table class="sm">
 <thead><tr><th style="width:21%">Model</th><th>Memory</th><th>License</th><th>Notes</th></tr></thead>
 <tr class="grp"><td colspan="4">Video</td></tr>
-<tr class="pick"><td><b>Wan 2.2 TI2V-5B</b> [105]</td><td>8 GB with ComfyUI offloading</td><td>Apache&nbsp;2.0</td><td>720p at 24 fps; text or image to video</td></tr>
-<tr class="pick"><td><b>Wan 2.2 A14B</b> [105]</td><td>~24 GB at FP8 <span class="inf">inference</span></td><td>Apache&nbsp;2.0</td><td>Best open Wan. Newer Wan versions have no open weights [106].</td></tr>
-<tr><td>HunyuanVideo 1.5 [107]</td><td>14 GB minimum with offload; 24 GB for 720p</td><td>Tencent community license; regional limits reported</td><td>8.3B</td></tr>
-<tr><td>LTX-2.5 [108]</td><td>16 GB floor (vendor)</td><td>Community license; paid at &ge;$10M revenue</td><td>22B; audio plus video, multi-shot</td></tr>
+<tr class="pick"><td><b>Wan 2.2 TI2V-5B</b> [106]</td><td>8 GB with ComfyUI offloading</td><td>Apache&nbsp;2.0</td><td>720p at 24 fps; text or image to video</td></tr>
+<tr class="pick"><td><b>Wan 2.2 A14B</b> [106]</td><td>~24 GB at FP8 <span class="inf">inference</span></td><td>Apache&nbsp;2.0</td><td>Best open Wan. Newer Wan versions have no open weights [107].</td></tr>
+<tr><td>HunyuanVideo 1.5 [108]</td><td>14 GB minimum with offload; 24 GB for 720p</td><td>Tencent community license; regional limits reported</td><td>8.3B</td></tr>
+<tr><td>LTX-2.5 [109]</td><td>16 GB floor (vendor)</td><td>Community license; paid at &ge;$10M revenue</td><td>22B; audio plus video, multi-shot</td></tr>
 <tr class="grp"><td colspan="4">Music</td></tr>
-<tr class="pick"><td><b>ACE-Step 1.5</b> [109]</td><td>Base under 4 GB; XL &ge;12 GB</td><td>MIT</td><td>Under 10 s per song on an RTX 3090</td></tr>
-<tr><td>DiffRhythm [110]</td><td>8 GB with <code>--chunked</code></td><td>Apache&nbsp;2.0</td><td>Full songs up to 285 s</td></tr>
-<tr><td>HeartMuLa [111]</td><td>3B public model</td><td>Apache&nbsp;2.0</td><td>Songs with lyrics</td></tr>
+<tr class="pick"><td><b>ACE-Step 1.5</b> [110]</td><td>Base under 4 GB; XL &ge;12 GB</td><td>MIT</td><td>Under 10 s per song on an RTX 3090</td></tr>
+<tr><td>DiffRhythm [111]</td><td>8 GB with <code>--chunked</code></td><td>Apache&nbsp;2.0</td><td>Full songs up to 285 s</td></tr>
+<tr><td>HeartMuLa [112]</td><td>3B public model</td><td>Apache&nbsp;2.0</td><td>Songs with lyrics</td></tr>
 </table>
 <p><b>Today:</b> ACE-Step 1.5 base and Wan 2.2 5B only (slow). <b>After:</b> Wan 2.2 A14B for video; ACE-Step 1.5 XL for music.</p>
 </section>
 
 <section>
 <h2 id="setup">5. Step-by-step setup guides (Windows)</h2>
-<p>Each guide ends with how it connects to Omnex. Keep model files on a fast NVMe drive, for example <code>G:\AI\models</code> <span class="inf">inference</span>. Omnex menu names come from the current source code [7]. Omnex never replaces a missing local engine with a cloud one without asking [7].</p>
+<p>Each guide ends with how it connects to Omnex. Keep model files on a fast NVMe drive, for example <code>G:\AI\models</code> <span class="inf">inference</span>. Omnex menu names come from the current source code [8]. Omnex never replaces a missing local engine with a cloud one without asking [8].</p>
 
 <h3>At a glance: where each engine plugs into Omnex</h3>
 <table class="sm">
-<thead><tr><th style="width:21%">Engine</th><th style="width:20%">Address</th><th>Omnex place [7]</th></tr></thead>
+<thead><tr><th style="width:21%">Engine</th><th style="width:20%">Address</th><th>Omnex place [8]</th></tr></thead>
 <tr><td>LM Studio</td><td><code>127.0.0.1:1234</code></td><td>AI &amp; Setup &rarr; Connections and Local models; Voice &rarr; Models &rarr; Thinking</td></tr>
 <tr><td>llama.cpp servers</td><td>Your ports (8081&ndash;8084 above)</td><td>AI &amp; Setup &rarr; Connections (OpenAI-compatible server)</td></tr>
 <tr><td>Ollama</td><td><code>127.0.0.1:11434</code></td><td>Installs &rarr; AI models; AI Chat model menu</td></tr>
@@ -494,17 +524,17 @@ figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
 </table>
 
 <h3>5.1 LM Studio (home AI and meaning model)</h3>
-<p>LM Studio 0.4.32 is current. It picks flash attention and the load mode for llama.cpp automatically [112].</p>
+<p>LM Studio 0.4.32 is current. It picks flash attention and the load mode for llama.cpp automatically [113].</p>
 <ol class="steps">
 <li>Download LM Studio from lmstudio.ai and install it. Open it once so the <code>lms</code> CLI gets added.</li>
 <li>Open <b>Discover</b>. Search a model, for example <code>Qwen3.6-35B-A3B</code>. Pick a GGUF at <b>Q4_K_M</b> (Unsloth "UD" builds are fine).</li>
 <li>Set the models folder to the NVMe drive in <b>My Models</b> <span class="inf">inference</span>.</li>
 <li>Open <b>Developer</b> and start the server. It listens on <code>http://127.0.0.1:1234</code> with an OpenAI-compatible API.</li>
 <li>On each model's load settings, set <b>GPU offload</b> (max for small models), <b>context length</b> (8K quick brain, 32K big brain) and, for MoE models, expert offload to CPU <span class="inf">inference</span>.</li>
-<li>Set the idle <b>TTL</b>. Models loaded on demand (JIT) unload after 60 idle minutes by default. Models loaded with <code>lms load</code> have no TTL. Auto-Evict keeps one JIT model loaded and is on by default [113].</li>
+<li>Set the idle <b>TTL</b>. Models loaded on demand (JIT) unload after 60 idle minutes by default. Models loaded with <code>lms load</code> have no TTL. Auto-Evict keeps one JIT model loaded and is on by default [114].</li>
 <li>Pin the quick brain and the meaning model with <code>lms load</code> so they never unload (commands below).</li>
-<li>Optional: turn on speculative decoding (Power User mode). The draft model must share the main model's vocabulary [114].</li>
-<li>Optional: add MCP tool servers in Program &rarr; Install &rarr; Edit <code>mcp.json</code>. LM Studio warns that servers can run code and can overflow a local model's context [115].</li>
+<li>Optional: turn on speculative decoding (Power User mode). The draft model must share the main model's vocabulary [115].</li>
+<li>Optional: add MCP tool servers in Program &rarr; Install &rarr; Edit <code>mcp.json</code>. LM Studio warns that servers can run code and can overflow a local model's context [116].</li>
 </ol>
 <pre><code>lms ls                                   # downloaded models
 lms load qwen3.5-4b --gpu max --context-length 8192 --identifier quick
@@ -514,13 +544,13 @@ lms load qwen3.6-35b-a3b --estimate-only # memory estimate before loading
 lms ps                                   # what is loaded now
 lms server start                         # or: lms daemon up (headless)
 lms unload --all</code></pre>
-<p class="small">Flags from the LM Studio CLI docs: <code>--gpu</code> takes 0&ndash;1, <code>off</code> or <code>max</code>; <code>--ttl</code> is in seconds [116], [117]. Model keys vary; use the names <code>lms ls</code> prints.</p>
-<div class="how"><b>Connect to Omnex:</b> AI &amp; Setup &rarr; Connections finds LM Studio on port 1234 (paste the LM Studio API token if you turned token auth on). AI &amp; Setup &rarr; Local models lists what is loaded. On the Voice page, open <b>Models</b> and pick the quick brain for the <b>Thinking</b> slot. The health light "LM Studio (home AI)" turns green [7].</div>
+<p class="small">Flags from the LM Studio CLI docs: <code>--gpu</code> takes 0&ndash;1, <code>off</code> or <code>max</code>; <code>--ttl</code> is in seconds [117], [118]. Model keys vary; use the names <code>lms ls</code> prints.</p>
+<div class="how"><b>Connect to Omnex:</b> AI &amp; Setup &rarr; Connections finds LM Studio on port 1234 (paste the LM Studio API token if you turned token auth on). AI &amp; Setup &rarr; Local models lists what is loaded. On the Voice page, open <b>Models</b> and pick the quick brain for the <b>Thinking</b> slot. The health light "LM Studio (home AI)" turns green [8].</div>
 
 <h3>5.2 llama.cpp (llama-server)</h3>
-<p>Use llama.cpp directly for the most control: expert offload, MTP drafts and the Orpheus voice. Current build b13721 ships Windows zips for Vulkan, CUDA 12.4, CUDA 13.5, CPU and ROCm [118].</p>
+<p>Use llama.cpp directly for the most control: expert offload, MTP drafts and the Orpheus voice. Current build b13721 ships Windows zips for Vulkan, CUDA 12.4, CUDA 13.5, CPU and ROCm [119].</p>
 <ol class="steps">
-<li>Download from the llama.cpp GitHub releases page. <b>Today (AMD):</b> <code>llama-&lt;build&gt;-bin-win-vulkan-x64.zip</code>. <b>After NVIDIA:</b> <code>llama-&lt;build&gt;-bin-win-cuda-12.4-x64.zip</code> plus the matching <code>cudart-llama-bin-win-cuda-12.4-x64.zip</code> [118].</li>
+<li>Download from the llama.cpp GitHub releases page. <b>Today (AMD):</b> <code>llama-&lt;build&gt;-bin-win-vulkan-x64.zip</code>. <b>After NVIDIA:</b> <code>llama-&lt;build&gt;-bin-win-cuda-12.4-x64.zip</code> plus the matching <code>cudart-llama-bin-win-cuda-12.4-x64.zip</code> [119].</li>
 <li>Unzip both into one folder, for example <code>G:\AI\llama.cpp</code>. Keep the Vulkan folder too, as a fallback.</li>
 <li>Download a GGUF from Hugging Face (Unsloth or the vendor).</li>
 <li>Start a server with one of the commands below. Check every flag with <code>llama-server --help</code>, because flags change between builds.</li>
@@ -539,106 +569,106 @@ llama-server -m Qwen3.8-27B-Q4_K_M.gguf -ngl all -md mtp-Qwen3.8-27B-Q4_0.gguf -
 llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -ctv q8_0 -c 32768 --port 8084</code></pre>
 <table class="sm">
 <thead><tr><th style="width:33%">Flag</th><th>What it does</th></tr></thead>
-<tr><td><code>-ngl N|auto|all</code></td><td>Layers on the GPU; default <code>auto</code> [46]</td></tr>
-<tr><td><code>--n-cpu-moe N</code> / <code>--cpu-moe</code></td><td>Experts of the first N layers (or all) stay in system RAM [46]</td></tr>
-<tr><td><code>-ot &lt;regex&gt;=&lt;buffer&gt;</code></td><td>Places matching tensors on a chosen device [46]</td></tr>
-<tr><td><code>-fa on|off|auto</code></td><td>Flash attention; default <code>auto</code> [46]. It added ~5% on the RX 6600 and ~2% on the 3090 in the scoreboards [8], [9].</td></tr>
-<tr><td><code>-ctk</code> / <code>-ctv q8_0</code></td><td>Quantized KV cache; default f16 [46]</td></tr>
-<tr><td><code>-c N</code></td><td>Context size; 0 = the model's value [46]</td></tr>
-<tr><td><code>-md</code>, <code>--spec-type</code>, <code>--spec-draft-n-max</code></td><td>Draft model or MTP head. <code>--draft-max</code> was replaced by <code>--spec-draft-n-max</code> (default 3) [46], [119].</td></tr>
-<tr><td><code>-lm auto|mmap|mlock|...</code></td><td>Load mode. It replaces <code>--mlock</code> and <code>--no-mmap</code> in current builds [46].</td></tr>
-<tr><td><code>-np N</code>, <code>-cb</code></td><td>Parallel slots and continuous batching (on by default) [46]</td></tr>
-<tr><td><code>--jinja</code>, <code>-fit on</code></td><td>Chat templates (on by default); fit unset options to memory (on by default) [46]</td></tr>
-<tr><td><code>--models-dir</code>, <code>--models-max</code>, <code>--sleep-idle-seconds</code></td><td>Router mode: one server swaps among several models [46]</td></tr>
+<tr><td><code>-ngl N|auto|all</code></td><td>Layers on the GPU; default <code>auto</code> [47]</td></tr>
+<tr><td><code>--n-cpu-moe N</code> / <code>--cpu-moe</code></td><td>Experts of the first N layers (or all) stay in system RAM [47]</td></tr>
+<tr><td><code>-ot &lt;regex&gt;=&lt;buffer&gt;</code></td><td>Places matching tensors on a chosen device [47]</td></tr>
+<tr><td><code>-fa on|off|auto</code></td><td>Flash attention; default <code>auto</code> [47]. It added ~5% on the RX 6600 and ~2% on the 3090 in the scoreboards [9], [10].</td></tr>
+<tr><td><code>-ctk</code> / <code>-ctv q8_0</code></td><td>Quantized KV cache; default f16 [47]</td></tr>
+<tr><td><code>-c N</code></td><td>Context size; 0 = the model's value [47]</td></tr>
+<tr><td><code>-md</code>, <code>--spec-type</code>, <code>--spec-draft-n-max</code></td><td>Draft model or MTP head. <code>--draft-max</code> was replaced by <code>--spec-draft-n-max</code> (default 3) [47], [120].</td></tr>
+<tr><td><code>-lm auto|mmap|mlock|...</code></td><td>Load mode. It replaces <code>--mlock</code> and <code>--no-mmap</code> in current builds [47].</td></tr>
+<tr><td><code>-np N</code>, <code>-cb</code></td><td>Parallel slots and continuous batching (on by default) [47]</td></tr>
+<tr><td><code>--jinja</code>, <code>-fit on</code></td><td>Chat templates (on by default); fit unset options to memory (on by default) [47]</td></tr>
+<tr><td><code>--models-dir</code>, <code>--models-max</code>, <code>--sleep-idle-seconds</code></td><td>Router mode: one server swaps among several models [47]</td></tr>
 </table>
-<div class="how"><b>Connect to Omnex:</b> add each server in AI &amp; Setup &rarr; Connections as an OpenAI-compatible server (for example <code>http://127.0.0.1:8082/v1</code>). Omnex already runs its own llama.cpp for the Orpheus voice. After the NVIDIA card arrives, point its llama-server path at the CUDA build [7].</div>
+<div class="how"><b>Connect to Omnex:</b> add each server in AI &amp; Setup &rarr; Connections as an OpenAI-compatible server (for example <code>http://127.0.0.1:8082/v1</code>). Omnex already runs its own llama.cpp for the Orpheus voice. After the NVIDIA card arrives, point its llama-server path at the CUDA build [8].</div>
 </section>
 
 <section class="flow">
 <h3>5.3 Ollama (optional)</h3>
-<p>Ollama is the simplest runner and is optional when LM Studio is present. Version v0.40.26 shipped on December 24, 2026 [120].</p>
+<p>Ollama is the simplest runner and is optional when LM Studio is present. Version v0.40.26 shipped on December 24, 2026 [121].</p>
 <ol class="steps">
 <li>Install Ollama for Windows from ollama.com. It runs in the background on <code>localhost:11434</code>.</li>
 <li>Get a model: <code>ollama pull &lt;model&gt;</code>, then test it with <code>ollama run &lt;model&gt;</code>.</li>
-<li>Quit Ollama from the tray. Open "Edit environment variables for your account" and set the variables below. Start Ollama again from the Start menu [45].</li>
+<li>Quit Ollama from the tray. Open "Edit environment variables for your account" and set the variables below. Start Ollama again from the Start menu [46].</li>
 </ol>
 <table class="sm">
 <thead><tr><th style="width:30%">Variable</th><th style="width:18%">Set to</th><th>Why</th></tr></thead>
-<tr><td><code>OLLAMA_KEEP_ALIVE</code></td><td><code>-1</code></td><td>Keeps models loaded forever (default 5 minutes) [45]</td></tr>
-<tr><td><code>OLLAMA_FLASH_ATTENTION</code></td><td><code>1</code></td><td>Forces flash attention on [45]</td></tr>
-<tr><td><code>OLLAMA_KV_CACHE_TYPE</code></td><td><code>q8_0</code></td><td>Halves KV memory; needs flash attention [45]</td></tr>
-<tr><td><code>OLLAMA_CONTEXT_LENGTH</code></td><td><code>8192</code> or more</td><td>Default context is 4096 [45]</td></tr>
-<tr><td><code>OLLAMA_MAX_LOADED_MODELS</code></td><td><code>3</code></td><td>Models kept loaded at once [45]</td></tr>
+<tr><td><code>OLLAMA_KEEP_ALIVE</code></td><td><code>-1</code></td><td>Keeps models loaded forever (default 5 minutes) [46]</td></tr>
+<tr><td><code>OLLAMA_FLASH_ATTENTION</code></td><td><code>1</code></td><td>Forces flash attention on [46]</td></tr>
+<tr><td><code>OLLAMA_KV_CACHE_TYPE</code></td><td><code>q8_0</code></td><td>Halves KV memory; needs flash attention [46]</td></tr>
+<tr><td><code>OLLAMA_CONTEXT_LENGTH</code></td><td><code>8192</code> or more</td><td>Default context is 4096 [46]</td></tr>
+<tr><td><code>OLLAMA_MAX_LOADED_MODELS</code></td><td><code>3</code></td><td>Models kept loaded at once [46]</td></tr>
 </table>
-<div class="how"><b>Connect to Omnex:</b> Installs &rarr; AI models browses Ollama and Hugging Face models. Omnex finds Ollama on port 11434 and lists it in AI Chat's model menu [7].</div>
+<div class="how"><b>Connect to Omnex:</b> Installs &rarr; AI models browses Ollama and Hugging Face models. Omnex finds Ollama on port 11434 and lists it in AI Chat's model menu [8].</div>
 
 <h3>5.4 ComfyUI (images, video, music)</h3>
-<p><b>Today (RX 6600, Windows 10):</b> keep the working install. Do not update ComfyUI past a version that still runs on this card. Current ComfyUI dropped DirectML [27], and its AMD wheels need Windows 11 [28]. ComfyUI-Zluda is the fallback that lists the RX 6600 [104].</p>
+<p><b>Today (RX 6600, Windows 10):</b> keep the working install. Do not update ComfyUI past a version that still runs on this card. Current ComfyUI dropped DirectML [28], and its AMD wheels need Windows 11 [29]. ComfyUI-Zluda is the fallback that lists the RX 6600 [105].</p>
 <p><b>After the NVIDIA card:</b></p>
 <ol class="steps">
-<li>Install <b>Comfy Desktop</b> for Windows (needs Windows 10+ and ~4.85 GB per build) [121], or unzip <code>ComfyUI_windows_portable_nvidia.7z</code> [28].</li>
-<li>Turn on the built-in Manager (<code>--enable-manager</code> on the portable build) [28].</li>
-<li>In the Manager, install <b>ComfyUI-GGUF</b> and <b>ComfyUI-nunchaku</b> for low-memory model formats [29].</li>
-<li>Open the template workflows for Z-Image Turbo, Qwen-Image-2512 and Wan 2.2 from the ComfyUI docs. Each page lists the exact files and folders [91], [92], [105].</li>
+<li>Install <b>Comfy Desktop</b> for Windows (needs Windows 10+ and ~4.85 GB per build) [122], or unzip <code>ComfyUI_windows_portable_nvidia.7z</code> [29].</li>
+<li>Turn on the built-in Manager (<code>--enable-manager</code> on the portable build) [29].</li>
+<li>In the Manager, install <b>ComfyUI-GGUF</b> and <b>ComfyUI-nunchaku</b> for low-memory model formats [30].</li>
+<li>Open the template workflows for Z-Image Turbo, Qwen-Image-2512 and Wan 2.2 from the ComfyUI docs. Each page lists the exact files and folders [92], [93], [106].</li>
 <li>Put files in the right folders: <code>models/diffusion_models</code>, <code>models/text_encoders</code>, <code>models/vae</code>, <code>models/loras</code>; GGUF files go in <code>models/unet</code> <span class="inf">inference</span>.</li>
-<li>Start with these flags: <code>--listen 127.0.0.1 --port 8188 --use-sage-attention --reserve-vram 2</code>. <code>--reserve-vram</code> leaves room for the voice stack [122] <span class="inf">inference</span>.</li>
+<li>Start with these flags: <code>--listen 127.0.0.1 --port 8188 --use-sage-attention --reserve-vram 2</code>. <code>--reserve-vram</code> leaves room for the voice stack [123] <span class="inf">inference</span>.</li>
 <li>Test a Z-Image Turbo image, then a Qwen-Image image.</li>
 </ol>
-<div class="how"><b>Connect to Omnex:</b> the Images page talks to ComfyUI on port 8188. The API uses <code>POST /prompt</code> to queue, <code>/history</code> and <code>/view</code> for results, <code>/ws</code> for progress and <code>/free</code> to release memory [123]. Calling <code>/free</code> after each run gives the GPU back to the voice <span class="inf">inference</span>.</div>
+<div class="how"><b>Connect to Omnex:</b> the Images page talks to ComfyUI on port 8188. The API uses <code>POST /prompt</code> to queue, <code>/history</code> and <code>/view</code> for results, <code>/ws</code> for progress and <code>/free</code> to release memory [124]. Calling <code>/free</code> after each run gives the GPU back to the voice <span class="inf">inference</span>.</div>
 
 <h3>5.5 Hearing: Parakeet (sherpa-onnx) and whisper.cpp</h3>
 <ol class="steps">
-<li>Download the Windows sherpa-onnx release (CPU now; CUDA build after the NVIDIA card) [69].</li>
-<li>Download the Parakeet TDT 0.6B v3 int8 model from the sherpa-onnx ASR model releases [69], [67].</li>
-<li>For live words, add a streaming model: the Nemotron 3.5 ASR streaming ONNX export or a streaming Zipformer [68], [69].</li>
-<li>Add <code>silero_vad.onnx</code> (Silero VAD v6) for end-of-speech detection [76].</li>
-<li>For backup hearing, download the whisper.cpp release (Vulkan today, CUDA later) and the <code>large-v3-turbo</code> model at q5 or q8 [73], [72].</li>
+<li>Download the Windows sherpa-onnx release (CPU now; CUDA build after the NVIDIA card) [70].</li>
+<li>Download the Parakeet TDT 0.6B v3 int8 model from the sherpa-onnx ASR model releases [70], [68].</li>
+<li>For live words, add a streaming model: the Nemotron 3.5 ASR streaming ONNX export or a streaming Zipformer [69], [70].</li>
+<li>Add <code>silero_vad.onnx</code> (Silero VAD v6) for end-of-speech detection [77].</li>
+<li>For backup hearing, download the whisper.cpp release (Vulkan today, CUDA later) and the <code>large-v3-turbo</code> model at q5 or q8 [74], [73].</li>
 <li>Test each from a terminal with a short WAV before pointing Omnex at it <span class="inf">inference</span>.</li>
 </ol>
-<div class="how"><b>Connect to Omnex:</b> Voice page &rarr; Models: <b>Hearing</b> (final words), <b>Live words</b> (words while you talk) and <b>Wake word</b> ("Hey Omnex"). Health lights: "Parakeet (fast hearing)" and "whisper.cpp (backup hearing)" [7].</div>
+<div class="how"><b>Connect to Omnex:</b> Voice page &rarr; Models: <b>Hearing</b> (final words), <b>Live words</b> (words while you talk) and <b>Wake word</b> ("Hey Omnex"). Health lights: "Parakeet (fast hearing)" and "whisper.cpp (backup hearing)" [8].</div>
 </section>
 
 <section class="flow">
 <h3>5.6 Voice: Kokoro, Orpheus and Chatterbox</h3>
 <h4>Kokoro (fast voice, CPU)</h4>
 <ol class="steps">
-<li>Download the sherpa-onnx Windows program and a Kokoro model folder from the sherpa-onnx TTS model releases [69], [78].</li>
+<li>Download the sherpa-onnx Windows program and a Kokoro model folder from the sherpa-onnx TTS model releases [70], [79].</li>
 <li>Put the sherpa-onnx program and the Kokoro voices folder inside one folder, for example <code>G:\AI\kokoro</code>.</li>
-<li>In Omnex's voice settings, under the natural voice, press <b>"I already have it: pick its folder&hellip;"</b> or <b>"Use another folder&hellip;"</b> and pick that folder. Omnex reports "No natural voice found" if the program or voices are missing [7].</li>
-<li>Leave speaker 3 (<code>af_heart</code>, US English) or pick another of the 54 voices [7], [78].</li>
+<li>In Omnex's voice settings, under the natural voice, press <b>"I already have it: pick its folder&hellip;"</b> or <b>"Use another folder&hellip;"</b> and pick that folder. Omnex reports "No natural voice found" if the program or voices are missing [8].</li>
+<li>Leave speaker 3 (<code>af_heart</code>, US English) or pick another of the 54 voices [8], [79].</li>
 </ol>
-<div class="card warn"><h4>Important: point the Kokoro folder at the real install</h4><p>Omnex uses Kokoro to say short replies while Orpheus reads longer answers (the "fast quick" setting, on by default) [7]. If the folder setting is empty or points at an old copy, short replies fall back to the slow main voice. Set the folder once and confirm a short reply such as "Done" plays at once.</p></div>
+<div class="card warn"><h4>Important: point the Kokoro folder at the real install</h4><p>Omnex uses Kokoro to say short replies while Orpheus reads longer answers (the "fast quick" setting, on by default) [8]. If the folder setting is empty or points at an old copy, short replies fall back to the slow main voice. Set the folder once and confirm a short reply such as "Done" plays at once.</p></div>
 <h4>Orpheus (main voice, GPU)</h4>
 <ol class="steps">
-<li>Omnex already runs Orpheus 3B with llama.cpp and the SNAC decoder behind a local OpenAI-compatible speech server. The gated voice-copy API is on port 8095, plain Orpheus on 8091 and Chatterbox on 8092 [7].</li>
-<li>Use <b>Voice mode</b>. It loads the voice model on the GPU first and moves the home AI to the CPU, so Orpheus keeps real time on the 8 GB card [7].</li>
+<li>Omnex already runs Orpheus 3B with llama.cpp and the SNAC decoder behind a local OpenAI-compatible speech server. The gated voice-copy API is on port 8095, plain Orpheus on 8091 and Chatterbox on 8092 [8].</li>
+<li>Use <b>Voice mode</b>. It loads the voice model on the GPU first and moves the home AI to the CPU, so Orpheus keeps real time on the 8 GB card [8].</li>
 <li><b>After the NVIDIA card:</b> point Omnex's llama-server path at the CUDA build. Try a higher-quality Orpheus quant (Q8). The home AI can return to the GPU beside it <span class="inf">inference</span>.</li>
 </ol>
 <h4>Chatterbox-Turbo (optional voice copy)</h4>
 <ol class="steps">
-<li>Install Python 3.11 and Chatterbox from its model card, in its own virtual environment [82] <span class="inf">inference</span>.</li>
-<li>Run it as an OpenAI-compatible speech server on port 8092 so Omnex can use it [7].</li>
-<li>Give it a clean 10-second reference clip [82].</li>
+<li>Install Python 3.11 and Chatterbox from its model card, in its own virtual environment [83] <span class="inf">inference</span>.</li>
+<li>Run it as an OpenAI-compatible speech server on port 8092 so Omnex can use it [8].</li>
+<li>Give it a clean 10-second reference clip [83].</li>
 </ol>
-<div class="how"><b>Connect to Omnex:</b> Voice page &rarr; Models: <b>Speaking</b> (main voice) and <b>Fast voice</b> (short replies). The speech server address is <code>http://127.0.0.1:8095</code> by default [7].</div>
+<div class="how"><b>Connect to Omnex:</b> Voice page &rarr; Models: <b>Speaking</b> (main voice) and <b>Fast voice</b> (short replies). The speech server address is <code>http://127.0.0.1:8095</code> by default [8].</div>
 
 <h3>5.7 Meaning model (embeddings)</h3>
 <ol class="steps">
-<li>In LM Studio, download an embedding model: keep <code>nomic-embed-text</code> or get <code>Qwen3-Embedding-0.6B</code> GGUF [62].</li>
+<li>In LM Studio, download an embedding model: keep <code>nomic-embed-text</code> or get <code>Qwen3-Embedding-0.6B</code> GGUF [63].</li>
 <li>Pin it with <code>lms load ... --identifier meaning</code> so it never unloads (Section 5.1).</li>
-<li>Embeddings run in a few milliseconds on CPU or GPU <span class="inf">inference</span>. Omnex gives each embedding call 1.5 s before it skips the rung [7].</li>
+<li>Embeddings run in a few milliseconds on CPU or GPU <span class="inf">inference</span>. Omnex gives each embedding call 1.5 s before it skips the rung [8].</li>
 <li>After changing the embedding model, rebuild the meaning index so old and new vectors do not mix <span class="inf">inference</span>.</li>
 </ol>
-<div class="how"><b>Connect to Omnex:</b> the health light "Meaning model" turns green. The meaning ladder uses it on rung 5 (meaning match) [7].</div>
+<div class="how"><b>Connect to Omnex:</b> the health light "Meaning model" turns green. The meaning ladder uses it on rung 5 (meaning match) [8].</div>
 
 <h3>5.8 Offline Wikipedia and the Omnex Library</h3>
 <ol class="steps">
-<li>Install Kiwix Desktop for Windows (2.5.1) or kiwix-tools 4.0.0, which includes <code>kiwix-serve</code> [124], [125].</li>
-<li>Download an English Wikipedia ZIM from download.kiwix.org: <code>wikipedia_en_all_maxi_2026-08.zim</code> (119G, with images), <code>wikipedia_en_all_nopic_2026-06.zim</code> (49G) or <code>wikipedia_en_all_mini_2026-09.zim</code> (13G) [126]. Use the torrent link for the big files <span class="inf">inference</span>.</li>
+<li>Install Kiwix Desktop for Windows (2.5.1) or kiwix-tools 4.0.0, which includes <code>kiwix-serve</code> [125], [126].</li>
+<li>Download an English Wikipedia ZIM from download.kiwix.org: <code>wikipedia_en_all_maxi_2026-08.zim</code> (119G, with images), <code>wikipedia_en_all_nopic_2026-06.zim</code> (49G) or <code>wikipedia_en_all_mini_2026-09.zim</code> (13G) [127]. Use the torrent link for the big files <span class="inf">inference</span>.</li>
 <li>Save it on a large drive. <code>nopic</code> gives the best text value per GB <span class="inf">inference</span>.</li>
 <li>Optional: <code>kiwix-serve --port 8090 wikipedia_en_all_nopic_2026-06.zim</code> serves it in a browser <span class="inf">inference</span>.</li>
 </ol>
-<div class="how"><b>Connect to Omnex:</b> Installs &rarr; Library. Chat answers can quote passages from the Kiwix archives on this PC, offline. The Library's "Set up" button adds openzim-mcp so Claude Code and Codex can read the same archives [7].</div>
+<div class="how"><b>Connect to Omnex:</b> Installs &rarr; Library. Chat answers can quote passages from the Kiwix archives on this PC, offline. The Library's "Set up" button adds openzim-mcp so Claude Code and Codex can read the same archives [8].</div>
 </section>
 
 <section>
@@ -648,9 +678,9 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <h3>6.1 Bigger, better models and quantization</h3>
 <table>
 <thead><tr><th style="width:20%">Move</th><th>Today (8 GB)</th><th>After (24 GB + 64 GB)</th><th style="width:24%">Gain</th></tr></thead>
-<tr><td>Everyday brain</td><td>Qwen3.5-4B</td><td>Qwen4-35B-A3B / Qwen3.6-35B-A3B</td><td>GPQA-Diamond ~86&ndash;87 [50], [47]</td></tr>
+<tr><td>Everyday brain</td><td>Qwen3.5-4B</td><td>Qwen4-35B-A3B / Qwen3.6-35B-A3B</td><td>GPQA-Diamond ~86&ndash;87 [39], [48]</td></tr>
 <tr><td>Deep reasoning and code</td><td>Cloud, per request</td><td>Qwen3.8-27B / Qwen3.6-27B</td><td>SWE-bench Verified 77.2 (3.6) [2]</td></tr>
-<tr><td>Biggest local model</td><td>&ndash;</td><td>gpt-oss-120b with expert offload</td><td>117B total knowledge [52]</td></tr>
+<tr><td>Biggest local model</td><td>&ndash;</td><td>gpt-oss-120b with expert offload</td><td>117B total knowledge [53]</td></tr>
 </table>
 <ul class="tight">
 <li><b>Q4_K_M</b> is the default. On a 32 GB card, use <b>Q5_K_M or Q6_K</b> for the 27B model. Avoid going below Q3 for reasoning work <span class="inf">inference</span>.</li>
@@ -665,21 +695,21 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <li><b>Own files:</b> index the folders you ask about most (notes, PDFs, projects).</li>
 <li><b>Learned pages:</b> keep pages Omnex fetched and you approved, so the next answer works offline.</li>
 <li><b>Hybrid index:</b> combine a full-text (keyword) index with the meaning index. Keyword search finds exact names. Meaning search finds the same idea in other words <span class="inf">inference</span>.</li>
-<li><b>Rerank:</b> send the top 20&ndash;50 hits through Qwen3-Reranker-0.6B and keep the best 3&ndash;8 [66] <span class="inf">inference</span>.</li>
-<li><b>Cite:</b> show the passages under the answer, as the Library already does for Kiwix [7].</li>
+<li><b>Rerank:</b> send the top 20&ndash;50 hits through Qwen3-Reranker-0.6B and keep the best 3&ndash;8 [67] <span class="inf">inference</span>.</li>
+<li><b>Cite:</b> show the passages under the answer, as the Library already does for Kiwix [8].</li>
 </ol>
 
 <h3>6.3 Tools and agents</h3>
 <ul class="tight">
-<li><b>MCP</b> is the open standard for tools. Servers offer tools, resources and prompts over JSON-RPC 2.0; the current schema is dated 2026-07-28 [127].</li>
-<li>LM Studio is an MCP host [115]. Omnex's own tools (open apps, files, timers, the Library) already run as voice commands and AI actions [7].</li>
-<li>Give small models <b>few tools at a time</b>. Big tool lists made for Claude or ChatGPT can overflow a local model's context [115].</li>
+<li><b>MCP</b> is the open standard for tools. Servers offer tools, resources and prompts over JSON-RPC 2.0; the current schema is dated 2026-07-28 [128].</li>
+<li>LM Studio is an MCP host [116]. Omnex's own tools (open apps, files, timers, the Library) already run as voice commands and AI actions [8].</li>
+<li>Give small models <b>few tools at a time</b>. Big tool lists made for Claude or ChatGPT can overflow a local model's context [116].</li>
 <li>Agent work (plan, act, check) needs the 27B&ndash;35B class. A 4B model should only pick one action <span class="inf">inference</span>.</li>
-<li>Ask first before risky steps. The voice ladder already asks before risky actions [7].</li>
+<li>Ask first before risky steps. The voice ladder already asks before risky actions [8].</li>
 </ul>
 
 <h3>6.4 Memory</h3>
-<p>Omnex's <b>portable brain</b> keeps what Omnex learned apart from any one model, in four parts: memory and facts; voice commands and fixes; how it behaves; skills learned [7]. When you switch models, the brain moves with you. "Switch with tests" tunes and tests the new model before it takes over [7].</p>
+<p>Omnex's <b>portable brain</b> keeps what Omnex learned apart from any one model, in four parts: memory and facts; voice commands and fixes; how it behaves; skills learned [8]. When you switch models, the brain moves with you. "Switch with tests" tunes and tests the new model before it takes over [8].</p>
 <ul class="tight">
 <li>Keep memories short, dated and sourced. Retrieve only those that match the request <span class="inf">inference</span>.</li>
 <li>Review and prune them monthly. Stale facts make answers worse <span class="inf">inference</span>.</li>
@@ -698,41 +728,56 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <h3>6.6 Speculative decoding (draft models)</h3>
 <p>A small draft guesses the next few tokens; the big model checks them in one pass. Output stays the same; speed goes up.</p>
 <ul class="tight">
-<li><b>MTP heads</b> are now the main method. Qwen3.5, Qwen3.6, Qwen3.8, Qwen4 and Gemma 4 ship them [48], [40]. Unsloth reports 1.4&ndash;2.2&times; faster generation [48].</li>
-<li>Start at draft depth 2 and test 1&ndash;6. Acceptance is about 89% at depth 1, 68% at depth 2 and ~50% at depth 3. Use depth 1 when MoE experts sit on the CPU [48].</li>
-<li>llama.cpp chooses the method with <code>--spec-type</code>: classic drafts, EAGLE-3, MTP and n-gram modes that need no draft [119].</li>
-<li>LM Studio: largest useful draft is about 1B for a 7B model, 3B for 14B and 7B for 32B. The draft must share the vocabulary [114].</li>
+<li><b>MTP heads</b> are now the main method. Qwen3.5, Qwen3.6, Qwen3.8, Qwen4 and Gemma 4 ship them [49], [41]. Unsloth reports 1.4&ndash;2.2&times; faster generation [49].</li>
+<li>Start at draft depth 2 and test 1&ndash;6. Acceptance is about 89% at depth 1, 68% at depth 2 and ~50% at depth 3. Use depth 1 when MoE experts sit on the CPU [49].</li>
+<li>llama.cpp chooses the method with <code>--spec-type</code>: classic drafts, EAGLE-3, MTP and n-gram modes that need no draft [120].</li>
+<li>LM Studio: largest useful draft is about 1B for a 7B model, 3B for 14B and 7B for 32B. The draft must share the vocabulary [115].</li>
 </ul>
 
 <h3>6.7 Fine-tuning with QLoRA</h3>
-<p>Fine-tuning teaches a model Omnex's own commands, style and fixes. QLoRA trains a small adapter on a 4-bit model. It needs an NVIDIA card. Unsloth's minimum VRAM [30]:</p>
+<p>Fine-tuning teaches a model Omnex's own commands, style and fixes. QLoRA trains a small adapter on a 4-bit model. It needs an NVIDIA card. Unsloth's minimum VRAM [31]:</p>
 <table class="sm">
 <thead><tr><th>Model size</th><th class="num">3B</th><th class="num">7B</th><th class="num">8B</th><th class="num">14B</th><th class="num">32B</th><th class="num">70B</th></tr></thead>
 <tr><td>QLoRA 4-bit minimum</td><td class="num">3.5 GB</td><td class="num">5 GB</td><td class="num">6 GB</td><td class="num">8.5 GB</td><td class="num">26 GB</td><td class="num">41 GB</td></tr>
 <tr><td>LoRA 16-bit minimum</td><td class="num">8 GB</td><td class="num">19 GB</td><td class="num">22 GB</td><td class="num">33 GB</td><td class="num">76 GB</td><td class="num">164 GB</td></tr>
 </table>
-<p>A 24 GB card trains up to 14B comfortably. 32B needs 26 GB, so it fits a 5090 only [30].</p>
+<p>A 24 GB card trains up to 14B comfortably. 32B needs 26 GB, so it fits a 5090 only [31].</p>
 <ol class="steps">
-<li><b>Export the data.</b> Voice page &rarr; Health &rarr; <b>Export the brain&hellip;</b> saves the portable brain: approved chats, voice fixes and behavior notes [7].</li>
+<li><b>Export the data.</b> Voice page &rarr; Health &rarr; <b>Export the brain&hellip;</b> saves the portable brain: approved chats, voice fixes and behavior notes [8].</li>
 <li><b>Clean it.</b> Keep only answers you approved. Remove secrets and personal data <span class="inf">inference</span>.</li>
 <li><b>Format it</b> as chat JSONL: one conversation per line with system, user and assistant turns <span class="inf">inference</span>.</li>
-<li><b>Install Unsloth Studio.</b> It runs natively on Windows with an NVIDIA card, Git and Python 3.11&ndash;3.13. Launch it with <code>unsloth studio -H 0.0.0.0 -p 8888</code> [30], [128].</li>
+<li><b>Install Unsloth Studio.</b> It runs natively on Windows with an NVIDIA card, Git and Python 3.11&ndash;3.13. Launch it with <code>unsloth studio -H 0.0.0.0 -p 8888</code> [31], [129].</li>
 <li><b>Train a LoRA</b> on the quick brain first (4B&ndash;8B). It trains fastest and matters most for speed <span class="inf">inference</span>.</li>
-<li><b>Export GGUF:</b> <code>model.save_pretrained_gguf("dir", tokenizer, quantization_method="q4_k_m")</code> [129].</li>
-<li><b>Load and test.</b> Load the GGUF in LM Studio and use "Switch with tests". Keep it only if the graded score goes up [7].</li>
+<li><b>Export GGUF:</b> <code>model.save_pretrained_gguf("dir", tokenizer, quantization_method="q4_k_m")</code> [130].</li>
+<li><b>Load and test.</b> Load the GGUF in LM Studio and use "Switch with tests". Keep it only if the graded score goes up [8].</li>
 </ol>
-<p class="small">Alternatives: Axolotl runs through WSL2 or Docker on Windows [130]. LlamaFactory has a web UI (<code>llamafactory-cli webui</code>) and needs the CUDA PyTorch build on Windows [131].</p>
+<p class="small">Alternatives: Axolotl runs through WSL2 or Docker on Windows [131]. LlamaFactory has a web UI (<code>llamafactory-cli webui</code>) and needs the CUDA PyTorch build on Windows [132].</p>
 
 <h3>6.8 Self-improvement loops</h3>
+<div class="card warn"><h4>Status: the Self-improve autopilot is off until you turn it on</h4>
+<p>It was never switched on in the test copy [5]. Turn on <b>Self-improve autopilot</b> ("Let voice control improve itself while I'm away") on the Voice page. It runs only after 10 minutes without input, never in Game mode, and pauses the moment you are back [8]:</p>
 <ul class="tight">
-<li><b>Improve page:</b> it measures changes on the same graded questions against the settings before Improve. You keep a change by copying it to the <code>omnex-kept</code> branch [7].</li>
+<li><b>Nightly:</b> quick practice with the day's fixes and a retrain of the small model.</li>
+<li><b>Weekly:</b> full practice, self-tuning included, and the self-made commands pass.</li>
+<li><b>Monthly:</b> hearing, thinking and voice benchmarks. A winner switches only through its slot test. At most one better model download, up to 10 GB by default.</li>
+</ul></div>
+<div class="card"><h4>Planned: one-button Improve with Local / Cloud / Auto</h4>
+<ul class="tight">
+<li><b>Local:</b> the home AI does the work, free.</li>
+<li><b>Cloud:</b> Claude Code by default, with a picker in settings. It uses only spare plan usage.</li>
+<li><b>Auto:</b> local first, cloud when local cannot.</li>
+<li>Code changes happen only in a safe copy and wait for the owner's OK. Results land in the local system, so the local AI keeps what it learned [5].</li>
+<li><b>Needs an NVIDIA GPU:</b> LLM fine-tuning (QLoRA, Section 6.7) [31]. The small-model retrain and the benchmarks run today <span class="inf">inference</span>.</li>
+</ul></div>
+<ul class="tight">
+<li><b>Improve page:</b> it measures changes on the same graded questions against the settings before Improve. You keep a change by copying it to the <code>omnex-kept</code> branch [8].</li>
 <li><b>Graded benchmarks:</b> add every misheard command and every bad answer you fix as a new test. The test set grows with use <span class="inf">inference</span>.</li>
 <li><b>Router that learns:</b> record which model passed each kind of task, how fast, and how often you approved it. Route by that record <span class="inf">inference</span>.</li>
 <li><b>Nightly runs:</b> run the graded set on a schedule with Windows Task Scheduler. This uses no cloud tokens <span class="inf">inference</span>.</li>
 </ul>
 
 <h3>6.9 Multi-model routing ("Auto by task")</h3>
-<p>The Companion page's Brain setting offers <b>Auto by task</b>, Faster and Smarter [7]. Auto by task should route like this <span class="inf">inference</span>:</p>
+<p>The Companion page's Brain setting offers <b>Auto by task</b>, Faster and Smarter [8]. Auto by task should route like this <span class="inf">inference</span>:</p>
 <table class="sm">
 <thead><tr><th style="width:28%">Request</th><th>Model</th><th style="width:22%">Where it runs (24 GB)</th></tr></thead>
 <tr><td>Known command ("open Spotify")</td><td>Meaning ladder, no LLM</td><td>CPU, &lt;50 ms</td></tr>
@@ -750,7 +795,7 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <thead><tr><th style="width:24%">For</th><th>Download</th><th style="width:16%">When</th></tr></thead>
 <tr><td>Runners</td><td>LM Studio; llama.cpp (Vulkan now, CUDA later); Ollama (optional)</td><td>Now</td></tr>
 <tr><td>Quick brain</td><td>Qwen3.5-4B (have); LFM3-1.7B; Qwen3.5-2B</td><td>Now</td></tr>
-<tr><td>Big brain</td><td>Qwen4-35B-A3B or Qwen3.6-35B-A3B Q4_K_M; Qwen3.8-27B Q4_K_M + MTP file</td><td>After GPU (35B-A3B now, slowly)</td></tr>
+<tr><td>Big brain</td><td>Qwen3-8B Q4 (Normal mode, now); Qwen4-35B-A3B or Qwen3.6-35B-A3B Q4_K_M; Qwen3.8-27B Q4_K_M + MTP file</td><td>8B now; 35B after 64 GB; 27B after GPU</td></tr>
 <tr><td>Biggest models</td><td>gpt-oss-120b; Qwen3-Coder-Next</td><td>After 64 GB RAM</td></tr>
 <tr><td>Meaning and search</td><td>Qwen3-Embedding-0.6B (now) / 4B (later); Qwen3-Reranker-0.6B</td><td>Now</td></tr>
 <tr><td>Knowledge</td><td>Kiwix Desktop or kiwix-tools; Wikipedia nopic ZIM</td><td>Now</td></tr>
@@ -764,15 +809,16 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <section>
 <h2 id="siri">7. Siri-fast companion and voice control</h2>
 <p>"Siri-fast" here means the first spoken word arrives within about 1 s of the end of a request, and known commands act at once. Speed comes from design first and hardware second <span class="inf">inference</span>.</p>
+<p>The desktop companion is now <b>CRT Bot</b> only; the other characters were removed [5]. CRT Bot and voice control share one Siri-like path: Parakeet live words &rarr; the meaning ladder or the small command model &rarr; the big model only for hard questions &rarr; speak as it writes, with streaming voice [8].</p>
 
 <h3>7.1 The latency budget</h3>
 <table>
 <thead><tr><th style="width:4%">#</th><th style="width:24%">Stage</th><th style="width:17%">Target</th><th>How to hit it</th></tr></thead>
-<tr><td>1</td><td>Wake word</td><td>&lt;0.2 s after the phrase <span class="est">estimate</span></td><td>Always-on small model on the CPU (openWakeWord or sherpa-onnx keyword spotting) [77], [69]</td></tr>
-<tr><td>2</td><td>Hearing while you talk</td><td>Words appear live</td><td>Streaming speech model (Nemotron streaming or Parakeet in chunks) [31], [67]</td></tr>
-<tr><td>3</td><td>End of speech</td><td>0.25&ndash;0.4 s of silence <span class="est">estimate</span></td><td>Silero VAD with a tuned silence window [76]. This is often the biggest single wait <span class="inf">inference</span>.</td></tr>
+<tr><td>1</td><td>Wake word</td><td>&lt;0.2 s after the phrase <span class="est">estimate</span></td><td>Always-on small model on the CPU (openWakeWord or sherpa-onnx keyword spotting) [78], [70]</td></tr>
+<tr><td>2</td><td>Hearing while you talk</td><td>Words appear live</td><td>Streaming speech model (Nemotron streaming or Parakeet in chunks) [32], [68]</td></tr>
+<tr><td>3</td><td>End of speech</td><td>0.25&ndash;0.4 s of silence <span class="est">estimate</span></td><td>Silero VAD with a tuned silence window [77]. This is often the biggest single wait <span class="inf">inference</span>.</td></tr>
 <tr><td>4</td><td>Final words</td><td>&lt;0.1 s <span class="est">estimate</span></td><td>The stream already holds most words; only the last chunk is decoded.</td></tr>
-<tr><td>5a</td><td>Understand: known command</td><td>&lt;0.05 s <span class="est">estimate</span></td><td>Omnex's meaning ladder rungs 1&ndash;5: built-ins, corrections, phrasings, facts, synonyms, learned commands, context, then meaning match [7]</td></tr>
+<tr><td>5a</td><td>Understand: known command</td><td>&lt;0.05 s <span class="est">estimate</span></td><td>Omnex's meaning ladder rungs 1&ndash;5: built-ins, corrections, phrasings, facts, synonyms, learned commands, context, then meaning match [8]</td></tr>
 <tr><td>5b</td><td>Understand: new request</td><td>0.15&ndash;0.35 s to the first useful token <span class="est">estimate</span></td><td>Quick brain always loaded, cached prompt, JSON output, thinking off</td></tr>
 <tr><td>6</td><td>First audio</td><td>0.1&ndash;0.3 s <span class="est">estimate</span></td><td>Kokoro for short replies; Orpheus streams after its first few audio frames</td></tr>
 <tr><td>7</td><td>Sound out</td><td>0.03&ndash;0.06 s <span class="est">estimate</span></td><td>Small audio buffer; the output device kept open</td></tr>
@@ -805,19 +851,19 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <path d="M535,45 L568,78"/><path d="M535,120 L568,92"/><path d="M535,130 L568,168"/><path d="M535,205 L568,182"/>
 </g>
 </svg>
-<figcaption>Most requests stop at the meaning ladder or the quick brain. The big brain runs only for hard questions. Voices start on the first finished sentence. Diagram based on Omnex's ladder design [7]; the routing is a recommendation <span class="inf">inference</span>.</figcaption>
+<figcaption>Most requests stop at the meaning ladder or the quick brain. The big brain runs only for hard questions. Voices start on the first finished sentence. Diagram based on Omnex's ladder design [8]; the routing is a recommendation <span class="inf">inference</span>.</figcaption>
 </figure>
 <ol class="steps">
 <li><b>Streaming hearing.</b> Live words fill in while you talk, so the final transcript is nearly ready when you stop.</li>
-<li><b>Instant meaning ladder.</b> Built-in commands, corrections, learned phrasings and a meaning match resolve most commands with no LLM. The home AI gets up to 5 s, with "Still thinking&hellip;" at 1 s. If it is unsure, it asks "Did you mean&hellip;?" [7].</li>
+<li><b>Instant meaning ladder.</b> Built-in commands, corrections, learned phrasings and a meaning match resolve most commands with no LLM. The home AI gets up to 5 s, with "Still thinking&hellip;" at 1 s. If it is unsure, it asks "Did you mean&hellip;?" [8].</li>
 <li><b>A small model for commands.</b> A 1.7&ndash;4B model with JSON output picks the action. It never writes essays.</li>
 <li><b>The big model only for hard questions.</b> Auto by task sends reasoning, code and long answers to the 27B&ndash;35B model.</li>
 <li><b>Speak as it writes.</b> Each finished sentence goes to the voice while the model keeps writing.</li>
-<li><b>Instant short replies.</b> Kokoro says "Done" or "Opening Spotify" while Orpheus reads long answers [7]. A reply cache of pre-rendered main-voice clips makes common confirmations free <span class="inf">inference</span>.</li>
-<li><b>Realistic voice streaming.</b> Omnex's gated Orpheus API starts playing after about 3 audio frames, not after the whole sentence [132].</li>
+<li><b>Instant short replies.</b> Kokoro says "Done" or "Opening Spotify" while Orpheus reads long answers [8]. A reply cache of pre-rendered main-voice clips makes common confirmations free <span class="inf">inference</span>.</li>
+<li><b>Realistic voice streaming.</b> Omnex's gated Orpheus API starts playing after about 3 audio frames, not after the whole sentence [133].</li>
 <li><b>Everything warm.</b> Pin the hearing model, quick brain, meaning model and voices; send one warm-up request at boot.</li>
-<li><b>End-of-speech tuning.</b> A shorter silence window with a clean mic. Semantic end-of-turn detection, as in Kyutai STT, can cut it further [75].</li>
-<li><b>Wake word.</b> "Hey Omnex" is heard only on this computer [7]. A follow-up window keeps listening about 8 s after an action without the wake phrase [7].</li>
+<li><b>End-of-speech tuning.</b> A shorter silence window with a clean mic. Semantic end-of-turn detection, as in Kyutai STT, can cut it further [76].</li>
+<li><b>Wake word.</b> "Hey Omnex" is heard only on this computer [8]. A follow-up window keeps listening about 8 s after an action without the wake phrase [8].</li>
 </ol>
 </section>
 
@@ -825,20 +871,21 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <h3>7.3 What Omnex already has and what to finish</h3>
 <table class="sm">
 <thead><tr><th style="width:24%">Piece</th><th style="width:9%">State</th><th>Detail</th></tr></thead>
-<tr><td>Streaming live words</td><td><span class="tag have">HAVE</span></td><td>Live words slot; Parakeet fast hearing [7]</td></tr>
-<tr><td>Instant meaning ladder</td><td><span class="tag have">HAVE</span></td><td>7 rungs, sureness slider (default 6), risky steps always ask [7]</td></tr>
-<tr><td>Quick brain slot</td><td><span class="tag finish">FINISH</span></td><td>Thinking slot exists [7]. Add JSON-constrained output and a 1.7&ndash;2B option (LFM3-1.7B / Qwen3.5-2B) <span class="inf">inference</span>.</td></tr>
-<tr><td>Auto by task</td><td><span class="tag finish">FINISH</span></td><td>Setting exists [7]. Write the routing rules in Section 6.9 <span class="inf">inference</span>.</td></tr>
-<tr><td>Speak as it writes</td><td><span class="tag have">HAVE</span></td><td>Commit 42f1d34 made the voice stream sooner; tune the first-sentence split <span class="inf">inference</span>.</td></tr>
-<tr><td>Kokoro short replies</td><td><span class="tag finish">FINISH</span></td><td>"Fast quick" is on by default [7]. <b>Point the natural voice folder at the real Kokoro install</b>, or short replies fall back to the slow voice.</td></tr>
+<tr><td>Streaming live words</td><td><span class="tag have">HAVE</span></td><td>Live words slot; Parakeet fast hearing [8]</td></tr>
+<tr><td>Instant meaning ladder</td><td><span class="tag have">HAVE</span></td><td>7 rungs, sureness slider (default 6), risky steps always ask [8]</td></tr>
+<tr><td>Quick brain slot</td><td><span class="tag finish">FINISH</span></td><td>Thinking slot exists [8]. Add JSON-constrained output and a 1.7&ndash;2B option (LFM3-1.7B / Qwen3.5-2B) <span class="inf">inference</span>.</td></tr>
+<tr><td>Auto by task</td><td><span class="tag finish">FINISH</span></td><td>Setting exists [8]. Write the routing rules in Section 6.9 <span class="inf">inference</span>.</td></tr>
+<tr><td>Speak as it writes</td><td><span class="tag have">HAVE</span></td><td>Replies over 60 characters stream and start in ~0.5 s; short phrases stay whole and cached [5].</td></tr>
+<tr><td>Kokoro short replies</td><td><span class="tag have">HAVE</span></td><td>Fixed: Omnex now finds the Kokoro program in the tools folder (commit 50ffdb1), so short replies use the instant path. Still check that the natural voice folder points at the real install.</td></tr>
 <tr><td>Main-voice reply cache</td><td><span class="tag new">NEW</span></td><td>Pre-render 30&ndash;50 common confirmations in the Orpheus voice once <span class="inf">inference</span>.</td></tr>
-<tr><td>Orpheus streaming</td><td><span class="tag have">HAVE</span></td><td>Gated voice-copy API on port 8095 [7]; streams after ~3 frames [132]</td></tr>
-<tr><td>Voice mode GPU split</td><td><span class="tag have">HAVE</span></td><td>Voice model on the GPU first, home AI on the CPU [7]</td></tr>
-<tr><td>Everything warm</td><td><span class="tag finish">FINISH</span></td><td>Pin models with <code>lms load</code> (no TTL) and send a warm-up request at start <span class="inf">inference</span>.</td></tr>
-<tr><td>Speech model GPU/CPU pick</td><td><span class="tag finish">FINISH</span></td><td>Listed as coming in the voice Setup sheet [7]</td></tr>
-<tr><td>Wake word sensitivity, noise cleanup</td><td><span class="tag finish">FINISH</span></td><td>Listed as coming [7]</td></tr>
-<tr><td>Talk over replies (barge-in)</td><td><span class="tag finish">FINISH</span></td><td>Listed as coming [7]</td></tr>
-<tr><td>Learn my voice</td><td><span class="tag finish">FINISH</span></td><td>Listed as coming [7]; a LoRA on the hearing model needs an NVIDIA card <span class="inf">inference</span></td></tr>
+<tr><td>Orpheus streaming</td><td><span class="tag have">HAVE</span></td><td>Gated voice-copy API on port 8095 [8]; streams after ~3 frames [133]</td></tr>
+<tr><td>Voice mode GPU split</td><td><span class="tag have">HAVE</span></td><td>Voice model on the GPU first, home AI on the CPU [8]. Starts by itself when the realistic voice is off [5].</td></tr>
+<tr><td>Companion</td><td><span class="tag have">HAVE</span></td><td>CRT Bot only, on the same voice path [5]</td></tr>
+<tr><td>Everything warm</td><td><span class="tag have">HAVE</span></td><td>Omnex keeps the meaning model warm and re-checks or starts LM Studio; a stale "LM Studio is off" warning clears within a minute [5]. Pinning the quick brain with <code>lms load</code> is still worth doing <span class="inf">inference</span>.</td></tr>
+<tr><td>Speech model GPU/CPU pick</td><td><span class="tag finish">FINISH</span></td><td>Listed as coming in the voice Setup sheet [8]</td></tr>
+<tr><td>Wake word sensitivity, noise cleanup</td><td><span class="tag finish">FINISH</span></td><td>Listed as coming [8]</td></tr>
+<tr><td>Talk over replies (barge-in)</td><td><span class="tag finish">FINISH</span></td><td>Listed as coming [8]</td></tr>
+<tr><td>Learn my voice</td><td><span class="tag finish">FINISH</span></td><td>Listed as coming [8]; a LoRA on the hearing model needs an NVIDIA card <span class="inf">inference</span></td></tr>
 </table>
 
 <h3>7.4 What the hardware changes</h3>
@@ -854,7 +901,7 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <tr><td>First audio, Orpheus</td><td>0.4&ndash;0.8 s; ~1&times; real time</td><td>0.2&ndash;0.3 s; ~1.8&ndash;3&times;</td><td>0.15&ndash;0.25 s; ~3&times;</td></tr>
 <tr class="pick"><td><b>First word, known command</b></td><td>~0.6&ndash;1.0 s</td><td>~0.5&ndash;0.7 s</td><td>~0.5&ndash;0.7 s</td></tr>
 <tr class="pick"><td><b>First word, AI answer</b></td><td>~1.5&ndash;3 s</td><td>~0.8&ndash;1.0 s</td><td>~0.7&ndash;0.9 s</td></tr>
-<tr><td>First word, hard question (big brain)</td><td>3&ndash;6 s (35B-A3B from RAM)</td><td>1.5&ndash;2.5 s (14B)</td><td>~1&ndash;1.5 s (35B-A3B)</td></tr>
+<tr><td>First word, hard question (big brain)</td><td>1.5&ndash;2.5 s (8B, Normal mode); 35B after 64 GB</td><td>1.5&ndash;2.5 s (14B)</td><td>~1&ndash;1.5 s (35B-A3B)</td></tr>
 </table>
 
 <h3>7.5 Checklist to reach Siri speed</h3>
@@ -866,13 +913,33 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <li>Turn on a q8 KV cache and keep the system prompt fixed, so its cache is reused.</li>
 <li>Build a reply cache of common confirmations in the Orpheus voice.</li>
 <li>Write the Auto by task rules (Section 6.9).</li>
-<li>Install the 24 GB NVIDIA card and Windows 11. Switch llama.cpp, sherpa-onnx and whisper.cpp to CUDA builds.</li>
+<li>Upgrade to Windows 11, then install the 24 GB NVIDIA card. Switch llama.cpp, sherpa-onnx and whisper.cpp to CUDA builds.</li>
 <li>Move Parakeet to the GPU. Bring the quick brain back onto the GPU beside Orpheus.</li>
 <li>Measure end-of-speech to first audio for 20 requests. Keep the median under 1 s.</li>
 </ol>
+
+<h3>7.6 Voice speed lessons measured on December 26, 2026</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Problem</th><th style="width:36%">What was measured</th><th>What Omnex does now [5]</th></tr></thead>
+<tr><td>Robotic Windows voice instead of the realistic one</td><td>The Orpheus voice-copy model started on the CPU and ran at ~11 tok/s <span class="meas">measured</span>. In Voice mode (model on the GPU first, then LM Studio on the CPU) it ran at ~79 tok/s <span class="meas">measured</span>. Orpheus needs ~86 for real time.</td><td>Starts Voice mode by itself when the realistic voice is off.</td></tr>
+<tr><td>Long waits before speaking</td><td>The quality gate waited for whole takes and retried on "odd pauses". A 150-character reply waited for two full takes <span class="meas">measured</span>.</td><td>Streams replies over 60 characters (starts in ~0.5 s). Keeps short phrases whole and cached.</td></tr>
+<tr><td>Home AI gone after an hour</td><td>LM Studio unloads models after its 60-minute idle TTL [114].</td><td>Keeps the meaning model warm and re-checks or starts LM Studio. A stale "LM Studio is off" warning clears within a minute.</td></tr>
+<tr><td>Short replies slow</td><td>The fast Kokoro voice was not found because its program lived in another folder.</td><td>Finds the Kokoro program in the tools folder, so short replies take the instant path.</td></tr>
+</table>
+
+<h3>7.7 Troubleshooting slow or robotic voice</h3>
+<ul class="check">
+<li><b>Voice &rarr; Health &rarr; Fix it.</b> It starts everything that is down [8].</li>
+<li><b>Check Voice mode is on.</b> The realistic voice needs the GPU; on the CPU it runs at ~11 tok/s and falls back to the Windows voice.</li>
+<li><b>Check the GPU split.</b> Orpheus on the GPU; LM Studio's home AI on the CPU (GPU offload off) while Voice mode runs.</li>
+<li><b>Close GPU-heavy apps</b> (games, ComfyUI). Any other GPU work makes Orpheus stutter at ~79 of ~86 tok/s needed.</li>
+<li><b>Check the health lights:</b> LM Studio (home AI), Meaning model, Parakeet, whisper.cpp, Orpheus voice-copy API [8].</li>
+<li><b>Check the Kokoro folder</b> if short replies are slow or use the main voice.</li>
+<li><b>Reload the model</b> in LM Studio if it unloaded after its idle TTL.</li>
+</ul>
 </section>
 
-<section class="flow tight">
+<section class="tight">
 <h2 id="vram">8. How much VRAM would I need on my GPU to get Siri-level speed and efficiency?</h2>
 <div class="qa"><div class="q">Answer</div>
 <p><b>16 GB is the sweet spot</b> for Siri-level speed with the realistic voice. Fast hearing, a quick 8B command brain and the Orpheus voice all fit on the card together, so replies can start in under ~1 s <span class="est">estimate</span>. <b>12 GB is the bare minimum.</b> <b>24 GB gives Siri speed plus much smarter answers.</b></p></div>
@@ -899,7 +966,7 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 </table>
 
 <h3>Why it works like Siri</h3>
-<p>Apple runs a ~3B model on the device and a larger model on its servers [133]. Siri is fast because the small model handles most requests and only hard ones go to the big one <span class="inf">inference</span>. Omnex's <b>Auto by task</b> does the same: quick brain on the card, big brain for hard questions, voice streaming as the model writes [7].</p>
+<p>Apple runs a ~3B model on the device and a larger model on its servers [134]. Siri is fast because the small model handles most requests and only hard ones go to the big one <span class="inf">inference</span>. Omnex's <b>Auto by task</b> does the same: quick brain on the card, big brain for hard questions, voice streaming as the model writes [8].</p>
 
 <h3>Recommendation</h3>
 <ul class="tight">
@@ -913,7 +980,7 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 
 <section>
 <h2 id="build">9. The Omnex reference build</h2>
-<div class="px"><b>Summary:</b> keep the Ryzen 7 5800XT and the B550M board. Add a used 24 GB RTX 3090, 2 &times; 32 GB DDR4-3600, an 850 W PSU if the label shows less, a dynamic cardioid USB mic and Windows 11. Run the voice stack and a quick brain on the card at all times, and a 35B-A3B big brain beside them.</div>
+<div class="px"><b>Summary:</b> keep the Ryzen 7 5800XT and the B550M board. Upgrade to Windows 11 first. Add 64 GB of RAM (the second kit is on order), a used 24 GB RTX 3090, an 850 W PSU if the label shows less, and a dynamic cardioid USB mic. Run the voice stack and a quick brain on the card at all times, and a 35B-A3B big brain beside them.</div>
 <div class="two">
 <div>
 <table>
@@ -921,11 +988,11 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <tr><td style="width:32%">CPU</td><td>Ryzen 7 5800XT (keep)</td></tr>
 <tr><td>Board</td><td>MSI B550M PRO-VDH WIFI (keep) [3]</td></tr>
 <tr class="pick"><td>GPU</td><td><b>RTX 3090 24 GB, used</b> (or 3090 Ti / 4090; 5090 for most room)</td></tr>
-<tr class="pick"><td>RAM</td><td><b>2 &times; 32 GB DDR4-3600</b>, one matched kit</td></tr>
+<tr class="pick"><td>RAM</td><td><b>64 GB</b>: 4 &times; 16 GB (second kit on order); 2 &times; 32 GB is faster later</td></tr>
 <tr><td>PSU</td><td>850 W Gold or better, ATX 3.x <span class="inf">inference</span></td></tr>
 <tr><td>Storage</td><td>Models on NVMe (1 TB now; add 2 TB for ZIMs and image models) <span class="inf">inference</span></td></tr>
-<tr><td>Mic</td><td>Dynamic cardioid USB (Samson Q2U or Shure MV7+) [39]</td></tr>
-<tr><td>OS</td><td>Windows 11 [1]</td></tr>
+<tr><td>Mic</td><td>Dynamic cardioid USB (Samson Q2U or Shure MV7+) [40]</td></tr>
+<tr class="warn"><td>OS</td><td><b>Windows 11, before the card</b> [1]</td></tr>
 </table>
 </div>
 <div>
@@ -965,7 +1032,7 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <h3>What this build reaches <span class="est">estimate</span></h3>
 <div class="three">
 <div class="card best"><h4>Speed</h4><p>First word ~0.5&ndash;0.7 s for known commands and ~0.7&ndash;0.9 s for AI answers. Orpheus at ~3&times; real time.</p></div>
-<div class="card best"><h4>Smarts</h4><p>A GPQA-Diamond ~86&ndash;89 model class locally [50], [49]. Coding at SWE-bench Verified ~73&ndash;77 [47], [2].</p></div>
+<div class="card best"><h4>Smarts</h4><p>A GPQA-Diamond ~86&ndash;89 model class locally [39], [51]. Coding at SWE-bench Verified ~73&ndash;77 [48], [2].</p></div>
 <div class="card best"><h4>Everything else</h4><p>Qwen-Image and Wan 2.2 locally; QLoRA up to 14B; offline Wikipedia with cited passages.</p></div>
 </div>
 </section>
@@ -973,11 +1040,12 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <section>
 <h2 id="method">10. Estimate method, inferences and assumptions</h2>
 <ul class="tight">
-<li><b>Text speed follows bandwidth.</b> Each new token reads every active weight once, so tok/s &asymp; effective bandwidth &divide; active model bytes. Effective bandwidth = tg128 &times; 3.82 GB (the Llama 2 7B Q4_0 file) from the scoreboards [8], [9]. That is ~193 GB/s for the RX 6600 and ~604 GB/s for the RTX 3090.</li>
+<li><b>Text speed follows bandwidth.</b> Each new token reads every active weight once, so tok/s &asymp; effective bandwidth &divide; active model bytes. Effective bandwidth = tg128 &times; 3.82 GB (the Llama 2 7B Q4_0 file) from the scoreboards [9], [10]. That is ~193 GB/s for the RX 6600 and ~604 GB/s for the RTX 3090.</li>
 <li><b>"8B est."</b> = tg128 &times; 3.82 &divide; 4.9 GB (an 8B Q4_K_M file). Cards without tg128 use 65% of spec bandwidth <span class="est">estimate</span>.</li>
 <li><b>Model file sizes</b> without a source use 0.61 / 0.71 / 1.06 GB per billion parameters for Q4_K_M / Q5_K_M / Q8_0 <span class="est">estimate</span>.</li>
-<li><b>MoE offload speed</b> = RAM-resident active-expert bytes per token &divide; ~40 GB/s practical dual-channel DDR4, then reduced for overhead. Example: gpt-oss-120b has 5.1B active parameters [52]; about 2.2 GB per token comes from RAM, so the ceiling is ~18 tok/s <span class="est">estimate</span>.</li>
-<li><b>Orpheus headroom</b> scales its measured ~80 tok/s on the RX 6600 [4] by each card's tg128 ratio. On an RTX 3090 that is ~250 tok/s, or ~3&times; the ~82 tok/s needed <span class="est">estimate</span>.</li>
+<li><b>MoE offload speed</b> = RAM-resident active-expert bytes per token &divide; ~40 GB/s practical dual-channel DDR4, then reduced for overhead. Example: gpt-oss-120b has 5.1B active parameters [53]; about 2.2 GB per token comes from RAM, so the ceiling is ~18 tok/s <span class="est">estimate</span>.</li>
+<li><b>Orpheus headroom</b> scales its measured ~79&ndash;80 tok/s on the RX 6600 [4] by each card's tg128 ratio. On an RTX 3090 that is ~250 tok/s, or ~3&times; the ~82&ndash;86 tok/s needed <span class="est">estimate</span>.</li>
+<li><b>Session measurements</b> dated December 26, 2026 (RAM in use, Orpheus on CPU vs GPU, reply waits) come from Omnex notes [5].</li>
 <li><b>Latency budgets</b> add typical stage times: VAD silence window, final decode, ladder or quick-brain first token, and first audio. They are design targets, not measurements. Prompt reading assumes a cached system prompt <span class="est">estimate</span>.</li>
 <li><b>VRAM budgets</b> add model files plus ~1&ndash;2 GB working memory each. Orpheus's ~2.5 GB is measured [4]; the rest are <span class="est">estimate</span>.</li>
 <li><b>Vendor numbers:</b> benchmark scores and time-to-first-audio figures come from vendors, often on datacenter GPUs. Consumer cards will be slower <span class="inf">inference</span>.</li>
@@ -1003,19 +1071,22 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <li>Measure card length and free slots in the case</li>
 <li>Run PC Health Check for Windows 11</li>
 <li>Check current listings for a used RTX 3090 / 3090 Ti; ask for a stress-test video</li>
-<li>Pick one matched 2 &times; 32 GB DDR4-3600 kit</li>
+<li>Upgrade to Windows 11 (new NVIDIA drivers need it)</li>
 <li>Pick a dynamic cardioid USB mic</li>
 </ul>
 <h4>Install day</h4>
 <ul class="check">
-<li>Upgrade to Windows 11; install the NVIDIA driver</li>
-<li>Swap RAM; enable XMP/DOCP, Above 4G and Re-Size BAR</li>
+<li>Fit the second RAM kit; XMP/DOCP on (step down if unstable)</li>
+<li>MemTest86 pass; Task Manager shows 64 GB</li>
+<li>Enable Above 4G and Re-Size BAR; install the NVIDIA driver</li>
 <li>Seat the GPU with separate PSU cables per plug</li>
 <li>Stress-test GPU and RAM for 30 minutes</li>
 </ul>
 <h4>Software (now, before the card)</h4>
 <ul class="check">
-<li>Set the Kokoro natural voice folder to the real install</li>
+<li>Turn on the Self-improve autopilot</li>
+<li>Normal mode: try Qwen3-8B Q4 on the GPU</li>
+<li>Check the Kokoro natural voice folder</li>
 <li>Pin quick brain + meaning model with <code>lms load</code></li>
 <li>Try LFM3-1.7B / Qwen3.5-2B as the JSON command model</li>
 <li>Download Qwen3-Embedding-0.6B; rebuild the meaning index</li>
@@ -1057,135 +1128,136 @@ llama-server -m gpt-oss-120b-F16.gguf -ngl all --n-cpu-moe 28 -fa on -ctk q8_0 -
 <section class="flow"><h2 id="refs">References</h2><div class="refs"><p>[1] Guru3D, "NVIDIA ends Windows 10 Game Ready driver support in October 2026." [Online]. Available: <span class="url">https://guru3d.com/story/nvidia-ends-windows-10-game-ready-driver-support-in-october-2026/</span></p>
 <p>[2] Qwen Team, "Qwen3.6-27B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3.6-27B</span></p>
 <p>[3] Omnex project, "Read-only WMI hardware inventory of the owner's PC," Dec. 24, 2026.</p>
-<p>[4] Omnex project, "Local voice stack measurements: Orpheus 3B on llama.cpp Vulkan (~79&ndash;80 tok/s, ~2.5 GB VRAM, ~82 tok/s needed for real time); Qwen3.5-4B in LM Studio (~54 tok/s GPU, ~9 tok/s CPU)," internal measurements on the owner's PC, Dec. 2026.</p>
-<p>[5] Microsoft, "Windows 10 support has ended." [Online]. Available: <span class="url">https://www.microsoft.com/en-us/windows/end-of-support</span>. Accessed: Dec. 26, 2026.</p>
-<p>[6] TechRadar, "NVIDIA GPU driver support for Windows 10 ends in two months." [Online]. Available: <span class="url">https://techradar.com/computing/gpu/time-for-gamers-to-upgrade-to-windows-11-nvidia-gpu-driver-support-for-windows-10-ends-in-two-months-heres-what-you-need-to-know</span></p>
-<p>[7] Omnex project, source code (branch <i>overhaul</i>): src/lib/voice/engines.ts, src/lib/voice/modelSlots.ts, src/lib/voice/v3/ladder.ts, src/lib/voice/v3/health.ts, src/lib/hubs.ts, src/pages/CompanionPage.tsx, src/lib/brain.ts, src/lib/library.ts, Dec. 2026.</p>
-<p>[8] netrunnereve <i>et al.</i>, "Performance of llama.cpp with Vulkan," ggml-org/llama.cpp GitHub Discussion #10879. [Online]. Available: <span class="url">https://github.com/ggml-org/llama.cpp/discussions/10879</span>. Accessed: Dec. 26, 2026.</p>
-<p>[9] olegshulyakov <i>et al.</i>, "Performance of llama.cpp on Nvidia CUDA," ggml-org/llama.cpp GitHub Discussion #15013. [Online]. Available: <span class="url">https://github.com/ggml-org/llama.cpp/discussions/15013</span>. Accessed: Dec. 26, 2026.</p>
-<p>[10] NVIDIA, "GeForce RTX 3090 Family." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3090-3090ti/</span></p>
-<p>[11] "GeForce RTX 30 series," <i>Wikipedia</i>. [Online]. Available: <span class="url">https://en.wikipedia.org/wiki/GeForce_RTX_30_series</span></p>
-<p>[12] NVIDIA, "GeForce RTX 4090." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4090/</span></p>
-<p>[13] "GeForce RTX 40 series," <i>Wikipedia</i>. [Online]. Available: <span class="url">https://en.wikipedia.org/wiki/GeForce_RTX_40_series</span></p>
-<p>[14] NVIDIA, "GeForce RTX 5090." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/</span></p>
-<p>[15] "GeForce RTX 50 series," <i>Wikipedia</i>. [Online]. Available: <span class="url">https://en.wikipedia.org/wiki/GeForce_RTX_50_series</span></p>
-<p>[16] NVIDIA, "NVIDIA RTX A5000 Datasheet." [Online]. Available: <span class="url">https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/nvidia-rtx-a5000-datasheet.pdf</span></p>
-<p>[17] NVIDIA, "NVIDIA RTX PRO 4000 Blackwell." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-4000/</span></p>
-<p>[18] NVIDIA, "NVIDIA RTX 4000 Ada Generation Datasheet." [Online]. Available: <span class="url">https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/nvidia-rtx-4000-datasheet.pdf</span></p>
-<p>[19] NVIDIA, "GeForce RTX 5080." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5080/</span></p>
-<p>[20] NVIDIA, "GeForce RTX 5070 Family." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5070-family/</span></p>
-<p>[21] NVIDIA, "GeForce RTX 4070 Family." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4070-family/</span></p>
-<p>[22] NVIDIA, "GeForce RTX 5060 Family." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060-family/</span></p>
-<p>[23] NVIDIA, "GeForce RTX 4060 Family." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4060-4060ti/</span></p>
-<p>[24] "Radeon RX 7000 series," <i>Wikipedia</i>. [Online]. Available: <span class="url">https://en.wikipedia.org/wiki/Radeon_RX_7000_series</span></p>
-<p>[25] Intel, "Intel Arc Pro B60 Graphics: Specifications." [Online]. Available: <span class="url">https://www.intel.com/content/www/us/en/products/sku/243916/intel-arc-pro-b60-graphics/specifications.html</span></p>
-<p>[26] Tom's Hardware, "Nvidia RTX 5080 allegedly adopts faster 30 Gbps GDDR7 modules, delivering 960 GB/s of bandwidth." [Online]. Available: <span class="url">https://www.tomshardware.com/pc-components/gpus/nvidia-rtx-5080-allegedly-adopts-faster-30-gbps-gddr7-modules-delivering-960-gb-s-of-bandwidth-the-remaining-blackwell-lineup-is-expected-to-stick-with-slower-28-gbps-memory</span></p>
-<p>[27] FreakyJolly, "ComfyUI DirectML removed: fix," Dec. 17, 2026. [Online]. Available: <span class="url">https://freakyjolly.com/comfyui-directml-removed-fix/</span></p>
-<p>[28] Comfy-Org, "ComfyUI installation.md," GitHub. [Online]. Available: <span class="url">https://github.com/Comfy-Org/ComfyUI/blob/master/docs/installation.md</span></p>
-<p>[29] Hugging Face, "Nunchaku in Diffusers," blog. [Online]. Available: <span class="url">https://huggingface.co/blog/nunchaku-diffusers</span></p>
-<p>[30] Unsloth, "Unsloth requirements." [Online]. Available: <span class="url">https://unsloth.ai/docs/get-started/beginner-start-here/unsloth-requirements</span></p>
-<p>[31] NVIDIA, "nemotron-speech-streaming-en-0.6b," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b</span></p>
-<p>[32] VideoCardz, "NVIDIA reportedly cancels GeForce RTX 5080 24GB launch, brings back 16GB model over GDDR7 costs," Nov. 14, 2026. [Online]. Available: <span class="url">https://videocardz.com/newz/nvidia-reportedly-cancels-geforce-rtx-5080-24gb-launch-brings-back-16gb-model-over-gddr7-costs</span></p>
-<p>[33] Tom's Hardware, "Report claims Nvidia will not be releasing any new RTX gaming GPUs in 2026." [Online]. Available: <span class="url">https://www.tomshardware.com/pc-components/gpus/report-claims-nvidia-will-not-be-releasing-any-new-rtx-gaming-gpus-in-2026-rtx-60-series-likely-debuting-in-2028</span></p>
-<p>[34] AMD, "AMD Ryzen 7 5800XT Desktop Processor" (specifications). [Online]. Available: <span class="url">https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-7-5800xt.html</span></p>
-<p>[35] TechSpot, "Ryzen 5000 Memory Performance Guide." [Online]. Available: <span class="url">https://www.techspot.com/article/2140-ryzen-5000-memory-performance</span></p>
+<p>[4] Omnex project, "Local voice stack measurements: Orpheus 3B on llama.cpp Vulkan (~79&ndash;80 tok/s on the GPU, ~11 tok/s on the CPU, ~2.5 GB VRAM, ~82&ndash;86 tok/s needed for real time); Qwen3.5-4B in LM Studio (~54 tok/s GPU, ~9 tok/s CPU)," internal measurements on the owner's PC, Dec. 2026.</p>
+<p>[5] Omnex project, "Voice speed fixes and measurements, session of Dec. 26, 2026" (Orpheus on CPU ~11 tok/s vs ~79 tok/s in Voice mode; streaming replies over 60 characters; LM Studio idle TTL; Kokoro program detection; RAM in use 27.4 of 32 GB; companion reduced to CRT Bot; planned one-button Improve), internal notes, Dec. 2026.</p>
+<p>[6] Microsoft, "Windows 10 support has ended." [Online]. Available: <span class="url">https://www.microsoft.com/en-us/windows/end-of-support</span>. Accessed: Dec. 26, 2026.</p>
+<p>[7] TechRadar, "NVIDIA GPU driver support for Windows 10 ends in two months." [Online]. Available: <span class="url">https://techradar.com/computing/gpu/time-for-gamers-to-upgrade-to-windows-11-nvidia-gpu-driver-support-for-windows-10-ends-in-two-months-heres-what-you-need-to-know</span></p>
+<p>[8] Omnex project, source code (branch <i>overhaul</i>): src/lib/voice/engines.ts, src/lib/voice/modelSlots.ts, src/lib/voice/v3/ladder.ts, src/lib/voice/v3/health.ts, src/lib/hubs.ts, src/pages/CompanionPage.tsx, src/lib/brain.ts, src/lib/library.ts, src/lib/voice/v3/autopilot.ts, src/components/voicepage/extras/HealthSheet.tsx, Dec. 2026.</p>
+<p>[9] netrunnereve <i>et al.</i>, "Performance of llama.cpp with Vulkan," ggml-org/llama.cpp GitHub Discussion #10879. [Online]. Available: <span class="url">https://github.com/ggml-org/llama.cpp/discussions/10879</span>. Accessed: Dec. 26, 2026.</p>
+<p>[10] olegshulyakov <i>et al.</i>, "Performance of llama.cpp on Nvidia CUDA," ggml-org/llama.cpp GitHub Discussion #15013. [Online]. Available: <span class="url">https://github.com/ggml-org/llama.cpp/discussions/15013</span>. Accessed: Dec. 26, 2026.</p>
+<p>[11] NVIDIA, "GeForce RTX 3090 Family." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/30-series/rtx-3090-3090ti/</span></p>
+<p>[12] "GeForce RTX 30 series," <i>Wikipedia</i>. [Online]. Available: <span class="url">https://en.wikipedia.org/wiki/GeForce_RTX_30_series</span></p>
+<p>[13] NVIDIA, "GeForce RTX 4090." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4090/</span></p>
+<p>[14] "GeForce RTX 40 series," <i>Wikipedia</i>. [Online]. Available: <span class="url">https://en.wikipedia.org/wiki/GeForce_RTX_40_series</span></p>
+<p>[15] NVIDIA, "GeForce RTX 5090." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5090/</span></p>
+<p>[16] "GeForce RTX 50 series," <i>Wikipedia</i>. [Online]. Available: <span class="url">https://en.wikipedia.org/wiki/GeForce_RTX_50_series</span></p>
+<p>[17] NVIDIA, "NVIDIA RTX A5000 Datasheet." [Online]. Available: <span class="url">https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/nvidia-rtx-a5000-datasheet.pdf</span></p>
+<p>[18] NVIDIA, "NVIDIA RTX PRO 4000 Blackwell." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/products/workstations/professional-desktop-gpus/rtx-pro-4000/</span></p>
+<p>[19] NVIDIA, "NVIDIA RTX 4000 Ada Generation Datasheet." [Online]. Available: <span class="url">https://www.nvidia.com/content/dam/en-zz/Solutions/products/workstations/nvidia-rtx-4000-datasheet.pdf</span></p>
+<p>[20] NVIDIA, "GeForce RTX 5080." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5080/</span></p>
+<p>[21] NVIDIA, "GeForce RTX 5070 Family." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5070-family/</span></p>
+<p>[22] NVIDIA, "GeForce RTX 4070 Family." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4070-family/</span></p>
+<p>[23] NVIDIA, "GeForce RTX 5060 Family." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060-family/</span></p>
+<p>[24] NVIDIA, "GeForce RTX 4060 Family." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/geforce/graphics-cards/40-series/rtx-4060-4060ti/</span></p>
+<p>[25] "Radeon RX 7000 series," <i>Wikipedia</i>. [Online]. Available: <span class="url">https://en.wikipedia.org/wiki/Radeon_RX_7000_series</span></p>
+<p>[26] Intel, "Intel Arc Pro B60 Graphics: Specifications." [Online]. Available: <span class="url">https://www.intel.com/content/www/us/en/products/sku/243916/intel-arc-pro-b60-graphics/specifications.html</span></p>
+<p>[27] Tom's Hardware, "Nvidia RTX 5080 allegedly adopts faster 30 Gbps GDDR7 modules, delivering 960 GB/s of bandwidth." [Online]. Available: <span class="url">https://www.tomshardware.com/pc-components/gpus/nvidia-rtx-5080-allegedly-adopts-faster-30-gbps-gddr7-modules-delivering-960-gb-s-of-bandwidth-the-remaining-blackwell-lineup-is-expected-to-stick-with-slower-28-gbps-memory</span></p>
+<p>[28] FreakyJolly, "ComfyUI DirectML removed: fix," Dec. 17, 2026. [Online]. Available: <span class="url">https://freakyjolly.com/comfyui-directml-removed-fix/</span></p>
+<p>[29] Comfy-Org, "ComfyUI installation.md," GitHub. [Online]. Available: <span class="url">https://github.com/Comfy-Org/ComfyUI/blob/master/docs/installation.md</span></p>
+<p>[30] Hugging Face, "Nunchaku in Diffusers," blog. [Online]. Available: <span class="url">https://huggingface.co/blog/nunchaku-diffusers</span></p>
+<p>[31] Unsloth, "Unsloth requirements." [Online]. Available: <span class="url">https://unsloth.ai/docs/get-started/beginner-start-here/unsloth-requirements</span></p>
+<p>[32] NVIDIA, "nemotron-speech-streaming-en-0.6b," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/nvidia/nemotron-speech-streaming-en-0.6b</span></p>
+<p>[33] VideoCardz, "NVIDIA reportedly cancels GeForce RTX 5080 24GB launch, brings back 16GB model over GDDR7 costs," Nov. 14, 2026. [Online]. Available: <span class="url">https://videocardz.com/newz/nvidia-reportedly-cancels-geforce-rtx-5080-24gb-launch-brings-back-16gb-model-over-gddr7-costs</span></p>
+<p>[34] Tom's Hardware, "Report claims Nvidia will not be releasing any new RTX gaming GPUs in 2026." [Online]. Available: <span class="url">https://www.tomshardware.com/pc-components/gpus/report-claims-nvidia-will-not-be-releasing-any-new-rtx-gaming-gpus-in-2026-rtx-60-series-likely-debuting-in-2028</span></p>
+<p>[35] AMD, "AMD Ryzen 7 5800XT Desktop Processor" (specifications). [Online]. Available: <span class="url">https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-7-5800xt.html</span></p>
 <p>[36] "DDR4 SDRAM," <i>Wikipedia</i>. [Online]. Available: <span class="url">https://en.wikipedia.org/wiki/DDR4_SDRAM</span></p>
 <p>[37] Unsloth, "gpt-oss-120b-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/gpt-oss-120b-GGUF/tree/main</span></p>
 <p>[38] Unsloth, "Qwen3.6-35B-A3B-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/Qwen3.6-35B-A3B-GGUF/tree/main</span></p>
-<p>[39] Riverside, "Best podcast microphones," updated Oct. 2, 2026. [Online]. Available: <span class="url">https://riverside.com/blog/podcast-microphone</span></p>
-<p>[40] Unsloth, "Qwen3.8-27B-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/tree/main</span></p>
-<p>[41] Unsloth, "Qwen3.6-27B-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/Qwen3.6-27B-GGUF/tree/main</span></p>
-<p>[42] Unsloth, "gemma-4-31B-it-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/gemma-4-31B-it-GGUF/tree/main</span></p>
-<p>[43] Unsloth, "gemma-4-26B-A4B-it-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/tree/main</span></p>
-<p>[44] Unsloth, "Qwen3-Coder-Next-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/Qwen3-Coder-Next-GGUF/tree/main</span></p>
-<p>[45] Ollama, "FAQ." [Online]. Available: <span class="url">https://docs.ollama.com/faq</span></p>
-<p>[46] ggml-org, "llama.cpp HTTP server README." [Online]. Available: <span class="url">https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md</span></p>
-<p>[47] Qwen Team, "Qwen3.6-35B-A3B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3.6-35B-A3B</span></p>
-<p>[48] Unsloth, "MTP Guide." [Online]. Available: <span class="url">https://unsloth.ai/docs/models/mtp</span></p>
-<p>[49] Qwen Team, "Qwen3.8-27B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3.8-27B</span></p>
-<p>[50] Qwen Team, "Qwen4-35B-A3B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen4-35B-A3B</span></p>
-<p>[51] Google DeepMind, "Gemma 4 model card." [Online]. Available: <span class="url">https://gemma.ai/models/gemma-4/model-card/</span></p>
-<p>[52] OpenAI, "gpt-oss-120b," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/openai/gpt-oss-120b</span></p>
-<p>[53] Qwen Team, "Qwen3.5-122B-A10B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3.5-122B-A10B</span></p>
-<p>[54] Mistral AI, "Mistral Small 4." [Online]. Available: <span class="url">https://mistral.ai/news/mistral-small-4/</span></p>
-<p>[55] Qwen Team, "Qwen3-Coder-Next," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3-Coder-Next</span></p>
-<p>[56] Mistral AI, "Devstral-Small-2-24B-Instruct-2512," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/mistralai/Devstral-Small-2-24B-Instruct-2512</span></p>
-<p>[57] Z.ai, "GLM-4.7-Flash," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/zai-org/GLM-4.7-Flash</span></p>
-<p>[58] OpenBMB, "MiniCPM-V-4.6," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/openbmb/MiniCPM-V-4.6</span></p>
-<p>[59] Qwen Team, "Qwen3.5-0.8B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3.5-0.8B</span></p>
-<p>[60] Liquid AI, "LFM3-1.7B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/LiquidAI/LFM3-1.7B</span></p>
-<p>[61] Google, "functiongemma-270m-it," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/google/functiongemma-270m-it</span></p>
-<p>[62] Qwen Team, "Qwen3-Embedding-0.6B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3-Embedding-0.6B</span></p>
-<p>[63] Google, "embeddinggemma-300m," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/google/embeddinggemma-300m</span></p>
-<p>[64] BAAI, "bge-m3," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/BAAI/bge-m3</span></p>
-<p>[65] Nomic AI, "nomic-embed-text-v2-moe," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe</span></p>
-<p>[66] Qwen Team, "Qwen3 Embedding," blog. [Online]. Available: <span class="url">https://qwenlm.github.io/blog/qwen3-embedding</span></p>
-<p>[67] NVIDIA, "parakeet-tdt-0.6b-v3," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3</span></p>
-<p>[68] NVIDIA, "nemotron-3.5-asr-streaming-0.6b," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b</span></p>
-<p>[69] k2-fsa, "sherpa-onnx," GitHub repository and releases. [Online]. Available: <span class="url">https://github.com/k2-fsa/sherpa-onnx</span></p>
-<p>[70] Qwen Team, "Qwen3-ASR Technical Report," arXiv:2601.21337, 2026. [Online]. Available: <span class="url">https://arxiv.org/abs/2601.21337</span></p>
-<p>[71] CodeSOTA, "Open ASR Eval Cards," Dec. 25, 2026. [Online]. Available: <span class="url">https://www.codesota.com/benchmarks/eval-cards/open-asr</span></p>
-<p>[72] OpenAI, "whisper-large-v3-turbo," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/openai/whisper-large-v3-turbo</span></p>
-<p>[73] G. Gerganov <i>et al.</i>, "whisper.cpp," GitHub repository, ggml-org. [Online]. Available: <span class="url">https://github.com/ggml-org/whisper.cpp</span></p>
-<p>[74] M. Kudlur <i>et al.</i>, "Moonshine v2," arXiv:2602.12241, 2026. [Online]. Available: <span class="url">https://arxiv.org/abs/2602.12241</span></p>
-<p>[75] Kyutai, "Kyutai STT." [Online]. Available: <span class="url">https://kyutai.org/next/stt</span></p>
-<p>[76] Cekura, "What is Silero VAD." [Online]. Available: <span class="url">https://www.cekura.ai/blogs/what-is-silero-vad</span></p>
-<p>[77] Home Assistant, "About wake word." [Online]. Available: <span class="url">https://www.home-assistant.io/voice_control/about_wake_word</span></p>
-<p>[78] hexgrad, "Kokoro-82M," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/hexgrad/Kokoro-82M</span></p>
-<p>[79] Canopy Labs, "Orpheus-TTS," GitHub README. [Online]. Available: <span class="url">https://github.com/canopyai/Orpheus-TTS</span></p>
-<p>[80] Kyutai Labs, "pocket-tts," GitHub repository. [Online]. Available: <span class="url">https://github.com/kyutai-labs/pocket-tts</span></p>
-<p>[81] Qwen Team, "Qwen3-TTS Technical Report," arXiv:2601.15621, 2026. [Online]. Available: <span class="url">https://arxiv.org/abs/2601.15621</span></p>
-<p>[82] Resemble AI, "chatterbox-turbo," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/ResembleAI/chatterbox-turbo</span></p>
-<p>[83] Microsoft, "VibeVoice-Realtime-0.5B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/microsoft/VibeVoice-Realtime-0.5B</span></p>
-<p>[84] Kyutai, "Kyutai TTS." [Online]. Available: <span class="url">https://kyutai.org/next/tts</span></p>
-<p>[85] Neuphonic, "neutts-air," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/neuphonic/neutts-air</span></p>
-<p>[86] SWivid, "F5-TTS," GitHub repository. [Online]. Available: <span class="url">https://github.com/SWivid/F5-TTS</span></p>
-<p>[87] Pinggy, "Best open source self-hosted text-to-speech models," updated Aug. 26, 2026. [Online]. Available: <span class="url">https://pinggy.io/blog/best_open_source_self_hosted_text_to_speech_models/</span></p>
-<p>[88] Kyutai Labs, "Moshi," GitHub README. [Online]. Available: <span class="url">https://github.com/kyutai-labs/moshi</span></p>
-<p>[89] Qwen Team, "Qwen3-Omni Technical Report," arXiv:2509.17765, 2025. [Online]. Available: <span class="url">https://arxiv.org/abs/2509.17765</span></p>
-<p>[90] Kyutai, "Unmute," May 22, 2025. [Online]. Available: <span class="url">https://kyutai.org/2025/05/22/unmute.html</span></p>
-<p>[91] ComfyUI Docs, "Z-Image-Turbo." [Online]. Available: <span class="url">https://docs.comfy.org/tutorials/image/z-image/z-image-turbo</span></p>
-<p>[92] ComfyUI Docs, "Qwen-Image-2512." [Online]. Available: <span class="url">https://docs.comfy.org/tutorials/image/qwen/qwen-image-2512</span></p>
-<p>[93] QuantStack, "Qwen-Image-Edit-2509-GGUF." [Online]. Available: <span class="url">https://huggingface.co/QuantStack/Qwen-Image-Edit-2509-GGUF</span></p>
-<p>[94] Qwen Team, "Qwen-Image-Edit-2511," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen-Image-Edit-2511</span></p>
-<p>[95] Black Forest Labs, "FLUX.2-klein-4B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/black-forest-labs/FLUX.2-klein-4B</span></p>
-<p>[96] Black Forest Labs, "Can I run or fine-tune FLUX.2 [klein] locally?" [Online]. Available: <span class="url">https://help.bfl.ai/articles/7108141705-can-i-run-or-fine-tune-flux-2-klein-locally</span></p>
-<p>[97] Black Forest Labs, "FLUX.2-dev," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/black-forest-labs/FLUX.2-dev</span></p>
-<p>[98] NVIDIA, "FLUX.2 image generation models now released," NVIDIA Blog. [Online]. Available: <span class="url">https://blogs.nvidia.com/blog/rtx-ai-garage-flux-2-comfyui</span></p>
-<p>[99] city96, "FLUX.2-dev-gguf," Hugging Face. [Online]. Available: <span class="url">https://huggingface.co/city96/FLUX.2-dev-gguf</span></p>
-<p>[100] lodestones, "Chroma1-HD," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/lodestones/Chroma1-HD</span></p>
-<p>[101] ComfyUI Docs, "HiDream-I1." [Online]. Available: <span class="url">https://docs.comfy.org/tutorials/advanced/hidream</span></p>
-<p>[102] DataNorth, "Qwen releases Qwen-Image-2.1." [Online]. Available: <span class="url">https://datanorth.ai/news/qwen-releases-qwen-image-2-1</span></p>
-<p>[103] Stability AI, "Select a license." [Online]. Available: <span class="url">https://stability.ai/license</span></p>
-<p>[104] patientx, "ComfyUI-Zluda," GitHub repository. [Online]. Available: <span class="url">https://github.com/patientx/ComfyUI-Zluda</span></p>
-<p>[105] ComfyUI Docs, "Wan2.2." [Online]. Available: <span class="url">https://docs.comfy.org/tutorials/video/wan/wan2_2</span></p>
-<p>[106] How AI Works, "The newest Wan you can download is still Wan 2.2," Sep. 6, 2026. [Online]. Available: <span class="url">https://howaiworks.ai/alibaba-wan-open-weights-stopped-at-2-2/</span></p>
-<p>[107] ComfyUI Docs, "HunyuanVideo 1.5." [Online]. Available: <span class="url">https://docs.comfy.org/tutorials/video/hunyuan/hunyuan-video-1-5</span></p>
-<p>[108] NYU Shanghai RITS, "LTX-2.5 adds native multi-shot video and a diffusion decoder." [Online]. Available: <span class="url">https://rits.shanghai.nyu.edu/ai/ltx-2-5-adds-native-multi-shot-video-and-a-diffusion-decoder/</span></p>
-<p>[109] J. Gong <i>et al.</i>, "ACE-Step 1.5," arXiv:2602.00744, 2026. [Online]. Available: <span class="url">https://arxiv.org/abs/2602.00744</span></p>
-<p>[110] ASLP-Lab, "DiffRhythm," GitHub repository. [Online]. Available: <span class="url">https://github.com/ASLP-Lab/DiffRhythm</span></p>
-<p>[111] HeartMuLa, "heartlib," GitHub repository. [Online]. Available: <span class="url">https://github.com/HeartMuLa/heartlib</span></p>
-<p>[112] LM Studio, "LM Studio 0.4.32" (changelog). [Online]. Available: <span class="url">https://lmstudio.ai/changelog/lmstudio-v0.4.32</span></p>
-<p>[113] LM Studio, "Idle TTL and Auto-Evict." [Online]. Available: <span class="url">https://lmstudio.ai/docs/developer/core/ttl-and-auto-evict</span></p>
-<p>[114] LM Studio, "Speculative Decoding." [Online]. Available: <span class="url">https://lmstudio.ai/docs/app/advanced/speculative-decoding</span></p>
-<p>[115] LM Studio, "Use MCP Servers." [Online]. Available: <span class="url">https://lmstudio.ai/docs/app/mcp</span></p>
-<p>[116] LM Studio, "lms: LM Studio's CLI." [Online]. Available: <span class="url">https://lmstudio.ai/docs/cli</span>. Accessed: Dec. 26, 2026.</p>
-<p>[117] LM Studio, "lms load." [Online]. Available: <span class="url">https://lmstudio.ai/docs/cli/local-models/load</span></p>
-<p>[118] ggml-org, "llama.cpp Releases" (build b13721). [Online]. Available: <span class="url">https://github.com/ggml-org/llama.cpp/releases</span>. Accessed: Dec. 26, 2026.</p>
-<p>[119] ggml-org, "Speculative decoding," llama.cpp docs/speculative.md. [Online]. Available: <span class="url">https://github.com/ggml-org/llama.cpp/blob/master/docs/speculative.md</span></p>
-<p>[120] Ollama, "Releases" (v0.40.26, Dec. 24, 2026). [Online]. Available: <span class="url">https://github.com/ollama/ollama/releases</span></p>
-<p>[121] ComfyUI Docs, "Desktop for Windows." [Online]. Available: <span class="url">https://docs.comfy.org/installation/desktop/windows</span></p>
-<p>[122] Comfy-Org, "comfy/cli_args.py," GitHub. [Online]. Available: <span class="url">https://raw.githubusercontent.com/Comfy-Org/ComfyUI/master/comfy/cli_args.py</span></p>
-<p>[123] ComfyUI Docs, "Server routes." [Online]. Available: <span class="url">https://docs.comfy.org/development/comfyui-server/comms_routes</span></p>
-<p>[124] Kiwix, "kiwix-desktop," GitHub repository. [Online]. Available: <span class="url">https://github.com/kiwix/kiwix-desktop</span></p>
-<p>[125] Kiwix, "kiwix-tools release index." [Online]. Available: <span class="url">https://download.kiwix.org/release/kiwix-tools/</span>. Accessed: Dec. 26, 2026.</p>
-<p>[126] Kiwix, "Wikipedia ZIM index." [Online]. Available: <span class="url">https://download.kiwix.org/zim/wikipedia/</span>. Accessed: Dec. 26, 2026.</p>
-<p>[127] Model Context Protocol, "Specification" (schema 2026-07-28). [Online]. Available: <span class="url">https://modelcontextprotocol.io/specification/latest</span></p>
-<p>[128] Unsloth, "Windows installation." [Online]. Available: <span class="url">https://unsloth.ai/docs/get-started/install/windows-installation</span></p>
-<p>[129] Unsloth, "Saving to GGUF." [Online]. Available: <span class="url">https://unsloth.ai/docs/basics/inference-and-deployment/saving-to-gguf</span></p>
-<p>[130] Axolotl, "Installation." [Online]. Available: <span class="url">https://docs.axolotl.ai/docs/installation.html</span></p>
-<p>[131] hiyouga, "LlamaFactory," GitHub repository. [Online]. Available: <span class="url">https://github.com/hiyouga/LlamaFactory</span></p>
-<p>[132] Omnex project, "Voice stack session notes: Orpheus gated API streaming after ~3 frames; Kokoro folder setting," Dec. 2026 (not re-verified in the repository source).</p>
-<p>[133] Apple Machine Learning Research, "Introducing Apple's On-Device and Server Foundation Models," Jun. 2024. [Online]. Available: <span class="url">https://machinelearning.apple.com/research/introducing-apple-foundation-models</span></p>
-<p>[134] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p></div></section>
+<p>[39] Qwen Team, "Qwen4-35B-A3B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen4-35B-A3B</span></p>
+<p>[40] Riverside, "Best podcast microphones," updated Oct. 2, 2026. [Online]. Available: <span class="url">https://riverside.com/blog/podcast-microphone</span></p>
+<p>[41] Unsloth, "Qwen3.8-27B-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/Qwen3.8-27B-GGUF/tree/main</span></p>
+<p>[42] Unsloth, "Qwen3.6-27B-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/Qwen3.6-27B-GGUF/tree/main</span></p>
+<p>[43] Unsloth, "gemma-4-31B-it-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/gemma-4-31B-it-GGUF/tree/main</span></p>
+<p>[44] Unsloth, "gemma-4-26B-A4B-it-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/gemma-4-26B-A4B-it-GGUF/tree/main</span></p>
+<p>[45] Unsloth, "Qwen3-Coder-Next-GGUF." [Online]. Available: <span class="url">https://huggingface.co/unsloth/Qwen3-Coder-Next-GGUF/tree/main</span></p>
+<p>[46] Ollama, "FAQ." [Online]. Available: <span class="url">https://docs.ollama.com/faq</span></p>
+<p>[47] ggml-org, "llama.cpp HTTP server README." [Online]. Available: <span class="url">https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md</span></p>
+<p>[48] Qwen Team, "Qwen3.6-35B-A3B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3.6-35B-A3B</span></p>
+<p>[49] Unsloth, "MTP Guide." [Online]. Available: <span class="url">https://unsloth.ai/docs/models/mtp</span></p>
+<p>[50] Qwen Team, "Qwen3-8B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3-8B</span></p>
+<p>[51] Qwen Team, "Qwen3.8-27B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3.8-27B</span></p>
+<p>[52] Google DeepMind, "Gemma 4 model card." [Online]. Available: <span class="url">https://gemma.ai/models/gemma-4/model-card/</span></p>
+<p>[53] OpenAI, "gpt-oss-120b," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/openai/gpt-oss-120b</span></p>
+<p>[54] Qwen Team, "Qwen3.5-122B-A10B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3.5-122B-A10B</span></p>
+<p>[55] Mistral AI, "Mistral Small 4." [Online]. Available: <span class="url">https://mistral.ai/news/mistral-small-4/</span></p>
+<p>[56] Qwen Team, "Qwen3-Coder-Next," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3-Coder-Next</span></p>
+<p>[57] Mistral AI, "Devstral-Small-2-24B-Instruct-2512," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/mistralai/Devstral-Small-2-24B-Instruct-2512</span></p>
+<p>[58] Z.ai, "GLM-4.7-Flash," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/zai-org/GLM-4.7-Flash</span></p>
+<p>[59] OpenBMB, "MiniCPM-V-4.6," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/openbmb/MiniCPM-V-4.6</span></p>
+<p>[60] Qwen Team, "Qwen3.5-0.8B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3.5-0.8B</span></p>
+<p>[61] Liquid AI, "LFM3-1.7B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/LiquidAI/LFM3-1.7B</span></p>
+<p>[62] Google, "functiongemma-270m-it," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/google/functiongemma-270m-it</span></p>
+<p>[63] Qwen Team, "Qwen3-Embedding-0.6B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3-Embedding-0.6B</span></p>
+<p>[64] Google, "embeddinggemma-300m," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/google/embeddinggemma-300m</span></p>
+<p>[65] BAAI, "bge-m3," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/BAAI/bge-m3</span></p>
+<p>[66] Nomic AI, "nomic-embed-text-v2-moe," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/nomic-ai/nomic-embed-text-v2-moe</span></p>
+<p>[67] Qwen Team, "Qwen3 Embedding," blog. [Online]. Available: <span class="url">https://qwenlm.github.io/blog/qwen3-embedding</span></p>
+<p>[68] NVIDIA, "parakeet-tdt-0.6b-v3," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3</span></p>
+<p>[69] NVIDIA, "nemotron-3.5-asr-streaming-0.6b," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/nvidia/nemotron-3.5-asr-streaming-0.6b</span></p>
+<p>[70] k2-fsa, "sherpa-onnx," GitHub repository and releases. [Online]. Available: <span class="url">https://github.com/k2-fsa/sherpa-onnx</span></p>
+<p>[71] Qwen Team, "Qwen3-ASR Technical Report," arXiv:2601.21337, 2026. [Online]. Available: <span class="url">https://arxiv.org/abs/2601.21337</span></p>
+<p>[72] CodeSOTA, "Open ASR Eval Cards," Dec. 25, 2026. [Online]. Available: <span class="url">https://www.codesota.com/benchmarks/eval-cards/open-asr</span></p>
+<p>[73] OpenAI, "whisper-large-v3-turbo," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/openai/whisper-large-v3-turbo</span></p>
+<p>[74] G. Gerganov <i>et al.</i>, "whisper.cpp," GitHub repository, ggml-org. [Online]. Available: <span class="url">https://github.com/ggml-org/whisper.cpp</span></p>
+<p>[75] M. Kudlur <i>et al.</i>, "Moonshine v2," arXiv:2602.12241, 2026. [Online]. Available: <span class="url">https://arxiv.org/abs/2602.12241</span></p>
+<p>[76] Kyutai, "Kyutai STT." [Online]. Available: <span class="url">https://kyutai.org/next/stt</span></p>
+<p>[77] Cekura, "What is Silero VAD." [Online]. Available: <span class="url">https://www.cekura.ai/blogs/what-is-silero-vad</span></p>
+<p>[78] Home Assistant, "About wake word." [Online]. Available: <span class="url">https://www.home-assistant.io/voice_control/about_wake_word</span></p>
+<p>[79] hexgrad, "Kokoro-82M," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/hexgrad/Kokoro-82M</span></p>
+<p>[80] Canopy Labs, "Orpheus-TTS," GitHub README. [Online]. Available: <span class="url">https://github.com/canopyai/Orpheus-TTS</span></p>
+<p>[81] Kyutai Labs, "pocket-tts," GitHub repository. [Online]. Available: <span class="url">https://github.com/kyutai-labs/pocket-tts</span></p>
+<p>[82] Qwen Team, "Qwen3-TTS Technical Report," arXiv:2601.15621, 2026. [Online]. Available: <span class="url">https://arxiv.org/abs/2601.15621</span></p>
+<p>[83] Resemble AI, "chatterbox-turbo," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/ResembleAI/chatterbox-turbo</span></p>
+<p>[84] Microsoft, "VibeVoice-Realtime-0.5B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/microsoft/VibeVoice-Realtime-0.5B</span></p>
+<p>[85] Kyutai, "Kyutai TTS." [Online]. Available: <span class="url">https://kyutai.org/next/tts</span></p>
+<p>[86] Neuphonic, "neutts-air," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/neuphonic/neutts-air</span></p>
+<p>[87] SWivid, "F5-TTS," GitHub repository. [Online]. Available: <span class="url">https://github.com/SWivid/F5-TTS</span></p>
+<p>[88] Pinggy, "Best open source self-hosted text-to-speech models," updated Aug. 26, 2026. [Online]. Available: <span class="url">https://pinggy.io/blog/best_open_source_self_hosted_text_to_speech_models/</span></p>
+<p>[89] Kyutai Labs, "Moshi," GitHub README. [Online]. Available: <span class="url">https://github.com/kyutai-labs/moshi</span></p>
+<p>[90] Qwen Team, "Qwen3-Omni Technical Report," arXiv:2509.17765, 2025. [Online]. Available: <span class="url">https://arxiv.org/abs/2509.17765</span></p>
+<p>[91] Kyutai, "Unmute," May 22, 2025. [Online]. Available: <span class="url">https://kyutai.org/2025/05/22/unmute.html</span></p>
+<p>[92] ComfyUI Docs, "Z-Image-Turbo." [Online]. Available: <span class="url">https://docs.comfy.org/tutorials/image/z-image/z-image-turbo</span></p>
+<p>[93] ComfyUI Docs, "Qwen-Image-2512." [Online]. Available: <span class="url">https://docs.comfy.org/tutorials/image/qwen/qwen-image-2512</span></p>
+<p>[94] QuantStack, "Qwen-Image-Edit-2509-GGUF." [Online]. Available: <span class="url">https://huggingface.co/QuantStack/Qwen-Image-Edit-2509-GGUF</span></p>
+<p>[95] Qwen Team, "Qwen-Image-Edit-2511," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen-Image-Edit-2511</span></p>
+<p>[96] Black Forest Labs, "FLUX.2-klein-4B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/black-forest-labs/FLUX.2-klein-4B</span></p>
+<p>[97] Black Forest Labs, "Can I run or fine-tune FLUX.2 [klein] locally?" [Online]. Available: <span class="url">https://help.bfl.ai/articles/7108141705-can-i-run-or-fine-tune-flux-2-klein-locally</span></p>
+<p>[98] Black Forest Labs, "FLUX.2-dev," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/black-forest-labs/FLUX.2-dev</span></p>
+<p>[99] NVIDIA, "FLUX.2 image generation models now released," NVIDIA Blog. [Online]. Available: <span class="url">https://blogs.nvidia.com/blog/rtx-ai-garage-flux-2-comfyui</span></p>
+<p>[100] city96, "FLUX.2-dev-gguf," Hugging Face. [Online]. Available: <span class="url">https://huggingface.co/city96/FLUX.2-dev-gguf</span></p>
+<p>[101] lodestones, "Chroma1-HD," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/lodestones/Chroma1-HD</span></p>
+<p>[102] ComfyUI Docs, "HiDream-I1." [Online]. Available: <span class="url">https://docs.comfy.org/tutorials/advanced/hidream</span></p>
+<p>[103] DataNorth, "Qwen releases Qwen-Image-2.1." [Online]. Available: <span class="url">https://datanorth.ai/news/qwen-releases-qwen-image-2-1</span></p>
+<p>[104] Stability AI, "Select a license." [Online]. Available: <span class="url">https://stability.ai/license</span></p>
+<p>[105] patientx, "ComfyUI-Zluda," GitHub repository. [Online]. Available: <span class="url">https://github.com/patientx/ComfyUI-Zluda</span></p>
+<p>[106] ComfyUI Docs, "Wan2.2." [Online]. Available: <span class="url">https://docs.comfy.org/tutorials/video/wan/wan2_2</span></p>
+<p>[107] How AI Works, "The newest Wan you can download is still Wan 2.2," Sep. 6, 2026. [Online]. Available: <span class="url">https://howaiworks.ai/alibaba-wan-open-weights-stopped-at-2-2/</span></p>
+<p>[108] ComfyUI Docs, "HunyuanVideo 1.5." [Online]. Available: <span class="url">https://docs.comfy.org/tutorials/video/hunyuan/hunyuan-video-1-5</span></p>
+<p>[109] NYU Shanghai RITS, "LTX-2.5 adds native multi-shot video and a diffusion decoder." [Online]. Available: <span class="url">https://rits.shanghai.nyu.edu/ai/ltx-2-5-adds-native-multi-shot-video-and-a-diffusion-decoder/</span></p>
+<p>[110] J. Gong <i>et al.</i>, "ACE-Step 1.5," arXiv:2602.00744, 2026. [Online]. Available: <span class="url">https://arxiv.org/abs/2602.00744</span></p>
+<p>[111] ASLP-Lab, "DiffRhythm," GitHub repository. [Online]. Available: <span class="url">https://github.com/ASLP-Lab/DiffRhythm</span></p>
+<p>[112] HeartMuLa, "heartlib," GitHub repository. [Online]. Available: <span class="url">https://github.com/HeartMuLa/heartlib</span></p>
+<p>[113] LM Studio, "LM Studio 0.4.32" (changelog). [Online]. Available: <span class="url">https://lmstudio.ai/changelog/lmstudio-v0.4.32</span></p>
+<p>[114] LM Studio, "Idle TTL and Auto-Evict." [Online]. Available: <span class="url">https://lmstudio.ai/docs/developer/core/ttl-and-auto-evict</span></p>
+<p>[115] LM Studio, "Speculative Decoding." [Online]. Available: <span class="url">https://lmstudio.ai/docs/app/advanced/speculative-decoding</span></p>
+<p>[116] LM Studio, "Use MCP Servers." [Online]. Available: <span class="url">https://lmstudio.ai/docs/app/mcp</span></p>
+<p>[117] LM Studio, "lms: LM Studio's CLI." [Online]. Available: <span class="url">https://lmstudio.ai/docs/cli</span>. Accessed: Dec. 26, 2026.</p>
+<p>[118] LM Studio, "lms load." [Online]. Available: <span class="url">https://lmstudio.ai/docs/cli/local-models/load</span></p>
+<p>[119] ggml-org, "llama.cpp Releases" (build b13721). [Online]. Available: <span class="url">https://github.com/ggml-org/llama.cpp/releases</span>. Accessed: Dec. 26, 2026.</p>
+<p>[120] ggml-org, "Speculative decoding," llama.cpp docs/speculative.md. [Online]. Available: <span class="url">https://github.com/ggml-org/llama.cpp/blob/master/docs/speculative.md</span></p>
+<p>[121] Ollama, "Releases" (v0.40.26, Dec. 24, 2026). [Online]. Available: <span class="url">https://github.com/ollama/ollama/releases</span></p>
+<p>[122] ComfyUI Docs, "Desktop for Windows." [Online]. Available: <span class="url">https://docs.comfy.org/installation/desktop/windows</span></p>
+<p>[123] Comfy-Org, "comfy/cli_args.py," GitHub. [Online]. Available: <span class="url">https://raw.githubusercontent.com/Comfy-Org/ComfyUI/master/comfy/cli_args.py</span></p>
+<p>[124] ComfyUI Docs, "Server routes." [Online]. Available: <span class="url">https://docs.comfy.org/development/comfyui-server/comms_routes</span></p>
+<p>[125] Kiwix, "kiwix-desktop," GitHub repository. [Online]. Available: <span class="url">https://github.com/kiwix/kiwix-desktop</span></p>
+<p>[126] Kiwix, "kiwix-tools release index." [Online]. Available: <span class="url">https://download.kiwix.org/release/kiwix-tools/</span>. Accessed: Dec. 26, 2026.</p>
+<p>[127] Kiwix, "Wikipedia ZIM index." [Online]. Available: <span class="url">https://download.kiwix.org/zim/wikipedia/</span>. Accessed: Dec. 26, 2026.</p>
+<p>[128] Model Context Protocol, "Specification" (schema 2026-07-28). [Online]. Available: <span class="url">https://modelcontextprotocol.io/specification/latest</span></p>
+<p>[129] Unsloth, "Windows installation." [Online]. Available: <span class="url">https://unsloth.ai/docs/get-started/install/windows-installation</span></p>
+<p>[130] Unsloth, "Saving to GGUF." [Online]. Available: <span class="url">https://unsloth.ai/docs/basics/inference-and-deployment/saving-to-gguf</span></p>
+<p>[131] Axolotl, "Installation." [Online]. Available: <span class="url">https://docs.axolotl.ai/docs/installation.html</span></p>
+<p>[132] hiyouga, "LlamaFactory," GitHub repository. [Online]. Available: <span class="url">https://github.com/hiyouga/LlamaFactory</span></p>
+<p>[133] Omnex project, "Voice stack session notes: Orpheus gated API streaming after ~3 frames; Kokoro folder setting," Dec. 2026 (not re-verified in the repository source).</p>
+<p>[134] Apple Machine Learning Research, "Introducing Apple's On-Device and Server Foundation Models," Jun. 2024. [Online]. Available: <span class="url">https://machinelearning.apple.com/research/introducing-apple-foundation-models</span></p>
+<p>[135] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p></div></section>
 </body></html>

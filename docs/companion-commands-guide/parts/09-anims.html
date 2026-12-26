@@ -1,0 +1,71 @@
+<section>
+<h2 id="anims">20. Animations: CRT Bot, its extras and the brain</h2>
+<p class="small">The companion is now CRT Bot only; Vio, Axolotl and Holo Cube are being removed.</p>
+<p>CRT Bot has 26 main moves and 30 extras. Each tile below is one still frame cut from the GIF in <code>docs/companion-gifs/</code>; the name under it is the state id used in the code and in the page's "Every animation&hellip;" list. The yawn has no GIF file; it plays for 1.7 s before sleeping.</p>
+<h3>CRT Bot's 26 main moves</h3>
+<p class="small"><b>Wake names:</b> CRT Bot, Bot. Walks on the floor and window edges (it does not float). Its screen shows faces, a loading ring while it thinks and a waveform while it talks; antennas wiggle. Its 30 extras follow the main moves.</p>
+<div class="gal">
+<div class="t"><img src="img/crt-idle.png" alt="idle"><b>idle</b><span>Idle: breathes, blinks</span></div>
+<div class="t"><img src="img/crt-watch.png" alt="watch"><b>watch</b><span>Watching</span></div>
+<div class="t"><img src="img/crt-moving.png" alt="moving"><b>moving</b><span>Walking</span></div>
+<div class="t"><img src="img/crt-sleeping.png" alt="sleeping"><b>sleeping</b><span>Sleeping, Zzz</span></div>
+<div class="t"><img src="img/crt-listening.png" alt="listening"><b>listening</b><span>Listening</span></div>
+<div class="t"><img src="img/crt-thinking.png" alt="thinking"><b>thinking</b><span>Thinking</span></div>
+<div class="t"><img src="img/crt-talking.png" alt="talking"><b>talking</b><span>Talking</span></div>
+<div class="t"><img src="img/crt-rare1.png" alt="rare1"><b>rare1</b><span>Surprise idle: channel surfing</span></div>
+<div class="t"><img src="img/crt-rare2.png" alt="rare2"><b>rare2</b><span>Surprise idle: a little dance</span></div>
+<div class="t"><img src="img/crt-rare3.png" alt="rare3"><b>rare3</b><span>Surprise idle: reboot</span></div>
+<div class="t none"><i>no GIF file</i><b>yawn</b><span>Yawn</span></div>
+<div class="t"><img src="img/crt-wake.png" alt="wake"><b>wake</b><span>Wake-up stretch</span></div>
+<div class="t"><img src="img/crt-waving.png" alt="waving"><b>waving</b><span>Wave</span></div>
+<div class="t"><img src="img/crt-pointing.png" alt="pointing"><b>pointing</b><span>Point</span></div>
+<div class="t"><img src="img/crt-happy.png" alt="happy"><b>happy</b><span>Happy</span></div>
+<div class="t"><img src="img/crt-worried.png" alt="worried"><b>worried</b><span>Worried</span></div>
+<div class="t"><img src="img/crt-surprised.png" alt="surprised"><b>surprised</b><span>Surprised</span></div>
+<div class="t"><img src="img/crt-sorry.png" alt="sorry"><b>sorry</b><span>Sorry</span></div>
+<div class="t"><img src="img/crt-excited.png" alt="excited"><b>excited</b><span>Excited</span></div>
+<div class="t"><img src="img/crt-pet.png" alt="pet"><b>pet</b><span>Petted: hearts</span></div>
+<div class="t"><img src="img/crt-poke.png" alt="poke"><b>poke</b><span>Poke giggle</span></div>
+<div class="t"><img src="img/crt-dizzy.png" alt="dizzy"><b>dizzy</b><span>Dizzy</span></div>
+<div class="t"><img src="img/crt-annoyed.png" alt="annoyed"><b>annoyed</b><span>Annoyed</span></div>
+<div class="t"><img src="img/crt-drop.png" alt="drop"><b>drop</b><span>Drop: lands</span></div>
+<div class="t"><img src="img/crt-thrown.png" alt="thrown"><b>thrown</b><span>Thrown</span></div>
+<div class="t"><img src="img/crt-drag.png" alt="drag"><b>drag</b><span>Dangling</span></div>
+</div>
+</section>
+<section>
+<h3>CRT Bot's 30 extra animations</h3>
+<p class="small">Orange text = the context pools that may use it. A tile marked <b>preview only</b> sits in pools the brain does not reach yet, so today it shows only in the page's "Every animation&hellip;" list (Section 21).</p>
+<div class="gal">
+<div class="t"><img src="img/crt-new-typing.png" alt="typing"><b>typing</b><span>Typing<span class="ctx">working: loops while a job runs</span></span></div>
+<div class="t"><img src="img/crt-new-reading.png" alt="reading"><b>reading</b><span>Reading a book<span class="ctx">rare idle</span></span></div>
+<div class="t"><img src="img/crt-new-coffee.png" alt="coffee"><b>coffee</b><span>Coffee break<span class="ctx">rare idle</span></span></div>
+<div class="t"><img src="img/crt-new-juggle.png" alt="juggle"><b>juggle</b><span>Juggling<span class="ctx">rare idle</span></span></div>
+<div class="t"><img src="img/crt-new-sit.png" alt="sit"><b>sit</b><span>Sits down<span class="ctx">rare idle</span></span></div>
+<div class="t"><img src="img/crt-new-headphones.png" alt="headphones"><b>headphones</b><span>Headphones<span class="ctx">rare idle, music</span></span></div>
+<div class="t"><img src="img/crt-new-tinker.png" alt="tinker"><b>tinker</b><span>Tinkering<span class="ctx">rare idle</span></span></div>
+<div class="t"><img src="img/crt-new-radar.png" alt="radar"><b>radar</b><span>Radar sweep<span class="ctx">rare idle, scan</span></span></div>
+<div class="t"><img src="img/crt-new-binoculars.png" alt="binoculars"><b>binoculars</b><span>Binoculars<span class="ctx">rare idle, scan</span></span></div>
+<div class="t"><img src="img/crt-new-pong.png" alt="pong"><b>pong</b><span>Pong on its screen<span class="ctx">rare idle</span></span></div>
+<div class="t"><img src="img/crt-new-weather.png" alt="weather"><b>weather</b><span>Weather icons<span class="ctx">rare idle, weather</span></span></div>
+<div class="t"><img src="img/crt-new-laser.png" alt="laser"><b>laser</b><span>Laser beam<span class="ctx">rare idle, scan</span></span></div>
+<div class="t"><img src="img/crt-new-rocket.png" alt="rocket"><b>rocket</b><span>Rocket hover<span class="ctx">rare idle</span></span></div>
+<div class="t"><img src="img/crt-new-sneeze.png" alt="sneeze"><b>sneeze</b><span>Sneeze<span class="ctx">rare idle</span></span></div>
+<div class="t"><img src="img/crt-new-robodance.png" alt="robodance"><b>robodance</b><span>Robot dance<span class="ctx">rare idle, cheer, music</span></span></div>
+<div class="t"><img src="img/crt-new-victory.png" alt="victory"><b>victory</b><span>Victory<span class="ctx">cheer</span></span></div>
+<div class="t"><img src="img/crt-new-jump.png" alt="jump"><b>jump</b><span>Jump<span class="ctx">cheer</span></span></div>
+<div class="t"><img src="img/crt-new-clap.png" alt="clap"><b>clap</b><span>Clap<span class="ctx">cheer</span></span></div>
+<div class="t"><img src="img/crt-new-thumbsup.png" alt="thumbsup"><b>thumbsup</b><span>Thumbs up<span class="ctx">cheer, ack</span></span></div>
+<div class="t"><img src="img/crt-new-raincloud.png" alt="raincloud"><b>raincloud</b><span>Rain cloud<span class="ctx">sorry &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-facepalm.png" alt="facepalm"><b>facepalm</b><span>Facepalm<span class="ctx">sorry &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-shrug.png" alt="shrug"><b>shrug</b><span>Shrug<span class="ctx">unsure &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-salute.png" alt="salute"><b>salute</b><span>Salute<span class="ctx">ack &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-hearteyes.png" alt="hearteyes"><b>hearteyes</b><span>Heart eyes<span class="ctx">love &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-boot.png" alt="boot"><b>boot</b><span>Boot-up<span class="ctx">startup &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-shutdown.png" alt="shutdown"><b>shutdown</b><span>Shut down<span class="ctx">shutdown &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-glitch.png" alt="glitch"><b>glitch</b><span>Screen glitch<span class="ctx">error &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-loadbar.png" alt="loadbar"><b>loadbar</b><span>Loading bar<span class="ctx">progress &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-clockface.png" alt="clockface"><b>clockface</b><span>Clock face<span class="ctx">progress, time &middot; preview only</span></span></div>
+<div class="t"><img src="img/crt-new-charging.png" alt="charging"><b>charging</b><span>Charging<span class="ctx">charging &middot; preview only</span></span></div>
+</div>
+</section>

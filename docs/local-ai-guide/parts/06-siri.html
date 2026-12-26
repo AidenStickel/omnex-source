@@ -1,6 +1,7 @@
 <section>
 <h2 id="siri">7. Siri-fast companion and voice control</h2>
 <p>"Siri-fast" here means the first spoken word arrives within about 1 s of the end of a request, and known commands act at once. Speed comes from design first and hardware second {I}.</p>
+<p>The desktop companion is now <b>CRT Bot</b> only; the other characters were removed [@omx-dec26]. CRT Bot and voice control share one Siri-like path: Parakeet live words &rarr; the meaning ladder or the small command model &rarr; the big model only for hard questions &rarr; speak as it writes, with streaming voice [@omx-src].</p>
 
 <h3>7.1 The latency budget</h3>
 <table>
@@ -66,12 +67,13 @@
 <tr><td>Instant meaning ladder</td><td><span class="tag have">HAVE</span></td><td>7 rungs, sureness slider (default 6), risky steps always ask [@omx-src]</td></tr>
 <tr><td>Quick brain slot</td><td><span class="tag finish">FINISH</span></td><td>Thinking slot exists [@omx-src]. Add JSON-constrained output and a 1.7&ndash;2B option (LFM3-1.7B / Qwen3.5-2B) {I}.</td></tr>
 <tr><td>Auto by task</td><td><span class="tag finish">FINISH</span></td><td>Setting exists [@omx-src]. Write the routing rules in Section 6.9 {I}.</td></tr>
-<tr><td>Speak as it writes</td><td><span class="tag have">HAVE</span></td><td>Commit 42f1d34 made the voice stream sooner; tune the first-sentence split {I}.</td></tr>
-<tr><td>Kokoro short replies</td><td><span class="tag finish">FINISH</span></td><td>"Fast quick" is on by default [@omx-src]. <b>Point the natural voice folder at the real Kokoro install</b>, or short replies fall back to the slow voice.</td></tr>
+<tr><td>Speak as it writes</td><td><span class="tag have">HAVE</span></td><td>Replies over 60 characters stream and start in ~0.5 s; short phrases stay whole and cached [@omx-dec26].</td></tr>
+<tr><td>Kokoro short replies</td><td><span class="tag have">HAVE</span></td><td>Fixed: Omnex now finds the Kokoro program in the tools folder (commit 50ffdb1), so short replies use the instant path. Still check that the natural voice folder points at the real install.</td></tr>
 <tr><td>Main-voice reply cache</td><td><span class="tag new">NEW</span></td><td>Pre-render 30&ndash;50 common confirmations in the Orpheus voice once {I}.</td></tr>
 <tr><td>Orpheus streaming</td><td><span class="tag have">HAVE</span></td><td>Gated voice-copy API on port 8095 [@omx-src]; streams after ~3 frames [@omx-notes]</td></tr>
-<tr><td>Voice mode GPU split</td><td><span class="tag have">HAVE</span></td><td>Voice model on the GPU first, home AI on the CPU [@omx-src]</td></tr>
-<tr><td>Everything warm</td><td><span class="tag finish">FINISH</span></td><td>Pin models with <code>lms load</code> (no TTL) and send a warm-up request at start {I}.</td></tr>
+<tr><td>Voice mode GPU split</td><td><span class="tag have">HAVE</span></td><td>Voice model on the GPU first, home AI on the CPU [@omx-src]. Starts by itself when the realistic voice is off [@omx-dec26].</td></tr>
+<tr><td>Companion</td><td><span class="tag have">HAVE</span></td><td>CRT Bot only, on the same voice path [@omx-dec26]</td></tr>
+<tr><td>Everything warm</td><td><span class="tag have">HAVE</span></td><td>Omnex keeps the meaning model warm and re-checks or starts LM Studio; a stale "LM Studio is off" warning clears within a minute [@omx-dec26]. Pinning the quick brain with <code>lms load</code> is still worth doing {I}.</td></tr>
 <tr><td>Speech model GPU/CPU pick</td><td><span class="tag finish">FINISH</span></td><td>Listed as coming in the voice Setup sheet [@omx-src]</td></tr>
 <tr><td>Wake word sensitivity, noise cleanup</td><td><span class="tag finish">FINISH</span></td><td>Listed as coming [@omx-src]</td></tr>
 <tr><td>Talk over replies (barge-in)</td><td><span class="tag finish">FINISH</span></td><td>Listed as coming [@omx-src]</td></tr>
@@ -91,7 +93,7 @@
 <tr><td>First audio, Orpheus</td><td>0.4&ndash;0.8 s; ~1&times; real time</td><td>0.2&ndash;0.3 s; ~1.8&ndash;3&times;</td><td>0.15&ndash;0.25 s; ~3&times;</td></tr>
 <tr class="pick"><td><b>First word, known command</b></td><td>~0.6&ndash;1.0 s</td><td>~0.5&ndash;0.7 s</td><td>~0.5&ndash;0.7 s</td></tr>
 <tr class="pick"><td><b>First word, AI answer</b></td><td>~1.5&ndash;3 s</td><td>~0.8&ndash;1.0 s</td><td>~0.7&ndash;0.9 s</td></tr>
-<tr><td>First word, hard question (big brain)</td><td>3&ndash;6 s (35B-A3B from RAM)</td><td>1.5&ndash;2.5 s (14B)</td><td>~1&ndash;1.5 s (35B-A3B)</td></tr>
+<tr><td>First word, hard question (big brain)</td><td>1.5&ndash;2.5 s (8B, Normal mode); 35B after 64 GB</td><td>1.5&ndash;2.5 s (14B)</td><td>~1&ndash;1.5 s (35B-A3B)</td></tr>
 </table>
 
 <h3>7.5 Checklist to reach Siri speed</h3>
@@ -103,13 +105,33 @@
 <li>Turn on a q8 KV cache and keep the system prompt fixed, so its cache is reused.</li>
 <li>Build a reply cache of common confirmations in the Orpheus voice.</li>
 <li>Write the Auto by task rules (Section 6.9).</li>
-<li>Install the 24 GB NVIDIA card and Windows 11. Switch llama.cpp, sherpa-onnx and whisper.cpp to CUDA builds.</li>
+<li>Upgrade to Windows 11, then install the 24 GB NVIDIA card. Switch llama.cpp, sherpa-onnx and whisper.cpp to CUDA builds.</li>
 <li>Move Parakeet to the GPU. Bring the quick brain back onto the GPU beside Orpheus.</li>
 <li>Measure end-of-speech to first audio for 20 requests. Keep the median under 1 s.</li>
 </ol>
+
+<h3>7.6 Voice speed lessons measured on December 26, 2026</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Problem</th><th style="width:36%">What was measured</th><th>What Omnex does now [@omx-dec26]</th></tr></thead>
+<tr><td>Robotic Windows voice instead of the realistic one</td><td>The Orpheus voice-copy model started on the CPU and ran at ~11 tok/s {M}. In Voice mode (model on the GPU first, then LM Studio on the CPU) it ran at ~79 tok/s {M}. Orpheus needs ~86 for real time.</td><td>Starts Voice mode by itself when the realistic voice is off.</td></tr>
+<tr><td>Long waits before speaking</td><td>The quality gate waited for whole takes and retried on "odd pauses". A 150-character reply waited for two full takes {M}.</td><td>Streams replies over 60 characters (starts in ~0.5 s). Keeps short phrases whole and cached.</td></tr>
+<tr><td>Home AI gone after an hour</td><td>LM Studio unloads models after its 60-minute idle TTL [@lms-ttl].</td><td>Keeps the meaning model warm and re-checks or starts LM Studio. A stale "LM Studio is off" warning clears within a minute.</td></tr>
+<tr><td>Short replies slow</td><td>The fast Kokoro voice was not found because its program lived in another folder.</td><td>Finds the Kokoro program in the tools folder, so short replies take the instant path.</td></tr>
+</table>
+
+<h3>7.7 Troubleshooting slow or robotic voice</h3>
+<ul class="check">
+<li><b>Voice &rarr; Health &rarr; Fix it.</b> It starts everything that is down [@omx-src].</li>
+<li><b>Check Voice mode is on.</b> The realistic voice needs the GPU; on the CPU it runs at ~11 tok/s and falls back to the Windows voice.</li>
+<li><b>Check the GPU split.</b> Orpheus on the GPU; LM Studio's home AI on the CPU (GPU offload off) while Voice mode runs.</li>
+<li><b>Close GPU-heavy apps</b> (games, ComfyUI). Any other GPU work makes Orpheus stutter at ~79 of ~86 tok/s needed.</li>
+<li><b>Check the health lights:</b> LM Studio (home AI), Meaning model, Parakeet, whisper.cpp, Orpheus voice-copy API [@omx-src].</li>
+<li><b>Check the Kokoro folder</b> if short replies are slow or use the main voice.</li>
+<li><b>Reload the model</b> in LM Studio if it unloaded after its idle TTL.</li>
+</ul>
 </section>
 
-<section class="flow tight">
+<section class="tight">
 <h2 id="vram">8. How much VRAM would I need on my GPU to get Siri-level speed and efficiency?</h2>
 <div class="qa"><div class="q">Answer</div>
 <p><b>16 GB is the sweet spot</b> for Siri-level speed with the realistic voice. Fast hearing, a quick 8B command brain and the Orpheus voice all fit on the card together, so replies can start in under ~1 s {E}. <b>12 GB is the bare minimum.</b> <b>24 GB gives Siri speed plus much smarter answers.</b></p></div>

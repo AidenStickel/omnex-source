@@ -1,6 +1,6 @@
 <section>
 <h2 id="build">9. The Omnex reference build</h2>
-<div class="px"><b>Summary:</b> keep the Ryzen 7 5800XT and the B550M board. Add a used 24 GB RTX 3090, 2 &times; 32 GB DDR4-3600, an 850 W PSU if the label shows less, a dynamic cardioid USB mic and Windows 11. Run the voice stack and a quick brain on the card at all times, and a 35B-A3B big brain beside them.</div>
+<div class="px"><b>Summary:</b> keep the Ryzen 7 5800XT and the B550M board. Upgrade to Windows 11 first. Add 64 GB of RAM (the second kit is on order), a used 24 GB RTX 3090, an 850 W PSU if the label shows less, and a dynamic cardioid USB mic. Run the voice stack and a quick brain on the card at all times, and a 35B-A3B big brain beside them.</div>
 <div class="two">
 <div>
 <table>
@@ -8,11 +8,11 @@
 <tr><td style="width:32%">CPU</td><td>Ryzen 7 5800XT (keep)</td></tr>
 <tr><td>Board</td><td>MSI B550M PRO-VDH WIFI (keep) [@omx-wmi]</td></tr>
 <tr class="pick"><td>GPU</td><td><b>RTX 3090 24 GB, used</b> (or 3090 Ti / 4090; 5090 for most room)</td></tr>
-<tr class="pick"><td>RAM</td><td><b>2 &times; 32 GB DDR4-3600</b>, one matched kit</td></tr>
+<tr class="pick"><td>RAM</td><td><b>64 GB</b>: 4 &times; 16 GB (second kit on order); 2 &times; 32 GB is faster later</td></tr>
 <tr><td>PSU</td><td>850 W Gold or better, ATX 3.x {I}</td></tr>
 <tr><td>Storage</td><td>Models on NVMe (1 TB now; add 2 TB for ZIMs and image models) {I}</td></tr>
 <tr><td>Mic</td><td>Dynamic cardioid USB (Samson Q2U or Shure MV7+) [@riverside-mic]</td></tr>
-<tr><td>OS</td><td>Windows 11 [@g3d-nv-win10]</td></tr>
+<tr class="warn"><td>OS</td><td><b>Windows 11, before the card</b> [@g3d-nv-win10]</td></tr>
 </table>
 </div>
 <div>
@@ -64,7 +64,8 @@
 <li><b>"8B est."</b> = tg128 &times; 3.82 &divide; 4.9 GB (an 8B Q4_K_M file). Cards without tg128 use 65% of spec bandwidth {E}.</li>
 <li><b>Model file sizes</b> without a source use 0.61 / 0.71 / 1.06 GB per billion parameters for Q4_K_M / Q5_K_M / Q8_0 {E}.</li>
 <li><b>MoE offload speed</b> = RAM-resident active-expert bytes per token &divide; ~40 GB/s practical dual-channel DDR4, then reduced for overhead. Example: gpt-oss-120b has 5.1B active parameters [@gptoss-120b]; about 2.2 GB per token comes from RAM, so the ceiling is ~18 tok/s {E}.</li>
-<li><b>Orpheus headroom</b> scales its measured ~80 tok/s on the RX 6600 [@omx-meas] by each card's tg128 ratio. On an RTX 3090 that is ~250 tok/s, or ~3&times; the ~82 tok/s needed {E}.</li>
+<li><b>Orpheus headroom</b> scales its measured ~79&ndash;80 tok/s on the RX 6600 [@omx-meas] by each card's tg128 ratio. On an RTX 3090 that is ~250 tok/s, or ~3&times; the ~82&ndash;86 tok/s needed {E}.</li>
+<li><b>Session measurements</b> dated December 26, 2026 (RAM in use, Orpheus on CPU vs GPU, reply waits) come from Omnex notes [@omx-dec26].</li>
 <li><b>Latency budgets</b> add typical stage times: VAD silence window, final decode, ladder or quick-brain first token, and first audio. They are design targets, not measurements. Prompt reading assumes a cached system prompt {E}.</li>
 <li><b>VRAM budgets</b> add model files plus ~1&ndash;2 GB working memory each. Orpheus's ~2.5 GB is measured [@omx-meas]; the rest are {E}.</li>
 <li><b>Vendor numbers:</b> benchmark scores and time-to-first-audio figures come from vendors, often on datacenter GPUs. Consumer cards will be slower {I}.</li>
@@ -90,19 +91,22 @@
 <li>Measure card length and free slots in the case</li>
 <li>Run PC Health Check for Windows 11</li>
 <li>Check current listings for a used RTX 3090 / 3090 Ti; ask for a stress-test video</li>
-<li>Pick one matched 2 &times; 32 GB DDR4-3600 kit</li>
+<li>Upgrade to Windows 11 (new NVIDIA drivers need it)</li>
 <li>Pick a dynamic cardioid USB mic</li>
 </ul>
 <h4>Install day</h4>
 <ul class="check">
-<li>Upgrade to Windows 11; install the NVIDIA driver</li>
-<li>Swap RAM; enable XMP/DOCP, Above 4G and Re-Size BAR</li>
+<li>Fit the second RAM kit; XMP/DOCP on (step down if unstable)</li>
+<li>MemTest86 pass; Task Manager shows 64 GB</li>
+<li>Enable Above 4G and Re-Size BAR; install the NVIDIA driver</li>
 <li>Seat the GPU with separate PSU cables per plug</li>
 <li>Stress-test GPU and RAM for 30 minutes</li>
 </ul>
 <h4>Software (now, before the card)</h4>
 <ul class="check">
-<li>Set the Kokoro natural voice folder to the real install</li>
+<li>Turn on the Self-improve autopilot</li>
+<li>Normal mode: try Qwen3-8B Q4 on the GPU</li>
+<li>Check the Kokoro natural voice folder</li>
 <li>Pin quick brain + meaning model with <code>lms load</code></li>
 <li>Try LFM3-1.7B / Qwen3.5-2B as the JSON command model</li>
 <li>Download Qwen3-Embedding-0.6B; rebuild the meaning index</li>

@@ -8,7 +8,7 @@
 <div class="kpi"><b>24 GB</b><span>VRAM target. Voice, hearing and an 8B brain fit with room for a 27B&ndash;35B model {E}</span></div>
 <div class="kpi"><b>~0.8 s</b><span>First spoken word for an AI answer on a used RTX 3090, against 1.5&ndash;3 s today {E}</span></div>
 <div class="kpi"><b>77.2%</b><span>SWE-bench Verified for Qwen3.6-27B, a model that fits on one 24 GB card (vendor score) [@qwen36-27b]</span></div>
-<div class="kpi"><b>64 GB</b><span>System RAM target, as 2 &times; 32 GB. Big MoE models run partly from RAM {I}</span></div>
+<div class="kpi"><b>64 GB</b><span>System RAM target. A second 32 GB kit is on order, so the PC will run 4 sticks {I}</span></div>
 </div>
 
 <p class="small">Labels used throughout: <span class="meas">measured</span> = a published benchmark or an Omnex measurement; <span class="est">estimate</span> = a number this guide calculated; <span class="inf">inference</span> = a conclusion or assumption that no source states directly. Section 10 shows the method behind every estimate. Vendor benchmark scores are the vendors' own numbers. This guide lists no prices. Check current listings before buying.</p>
@@ -38,7 +38,7 @@
 <h3>Hardware</h3>
 <table>
 <thead><tr><th style="width:18%">Part</th><th style="width:38%">Today</th><th>What it means for local AI</th></tr></thead>
-<tr><td>Graphics card</td><td>AMD Radeon RX 6600, 8 GB, 224 GB/s [@omx-wmi]</td><td>The bottleneck. Text speed follows memory bandwidth, and 8 GB holds the voice <i>or</i> a brain, not both at full speed. Orpheus makes ~79&ndash;80 tok/s against ~82 needed for real time {M} [@omx-meas].</td></tr>
+<tr><td>Graphics card</td><td>AMD Radeon RX 6600, 8 GB, 224 GB/s [@omx-wmi]</td><td>The bottleneck. Text speed follows memory bandwidth, and 8 GB holds the voice <i>or</i> a brain, not both at full speed. Orpheus makes ~79 tok/s against the ~82&ndash;86 needed for real time {M} [@omx-meas, omx-dec26].</td></tr>
 <tr><td>Processor</td><td>AMD Ryzen 7 5800XT, 8 cores / 16 threads, AM4</td><td>Strong enough. It runs hearing, the wake word, Kokoro and the meaning model well. Keep it.</td></tr>
 <tr><td>Memory</td><td>32 GB DDR4-3200, 2 &times; 16 GB, 4 slots, board maximum 128 GB [@omx-wmi]</td><td>This is system RAM, not VRAM. It is enough for today's small models. It is too little to run a 35B model partly from RAM beside Omnex, games and a browser.</td></tr>
 <tr><td>Displays</td><td>Four 1080p monitors</td><td>The desktop uses about 0.5&ndash;1 GB of VRAM {E}.</td></tr>
@@ -52,7 +52,7 @@
 <tr><td>Meaning model</td><td>LM Studio, <code>nomic-embed-text</code></td><td>Voice meaning ladder, rung 5 (meaning match) [@omx-src]</td></tr>
 <tr><td>Fast hearing</td><td>Parakeet through sherpa-onnx</td><td>Models &rarr; <b>Hearing</b> and <b>Live words</b> slots; health light "Parakeet (fast hearing)" [@omx-src]</td></tr>
 <tr><td>Backup hearing</td><td>whisper.cpp</td><td>Health light "whisper.cpp (backup hearing)" [@omx-src]</td></tr>
-<tr><td>Main voice</td><td>Orpheus 3B voice copy, llama.cpp Vulkan, gated speech API on port 8095</td><td>Models &rarr; <b>Speaking</b>. Voice mode puts the voice model on the GPU first and the home AI on the CPU [@omx-src].</td></tr>
+<tr><td>Main voice</td><td>Orpheus 3B voice copy, llama.cpp Vulkan, gated speech API on port 8095</td><td>Models &rarr; <b>Speaking</b>. Voice mode puts the voice model on the GPU first and the home AI on the CPU [@omx-src]. Omnex now starts Voice mode by itself when the realistic voice is off [@omx-dec26].</td></tr>
 <tr><td>Fast voice</td><td>Kokoro 82M through sherpa-onnx</td><td>Models &rarr; <b>Fast voice</b>; says short replies while Orpheus reads long answers [@omx-src]</td></tr>
 <tr><td>Images</td><td>ComfyUI</td><td>Images page</td></tr>
 <tr><td>Offline knowledge</td><td>Kiwix archives (.zim)</td><td>Installs &rarr; Library; chat answers can quote passages [@omx-src]</td></tr>

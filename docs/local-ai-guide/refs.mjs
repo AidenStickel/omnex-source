@@ -2,9 +2,11 @@
 // build.mjs numbers them in order of first use and lists only the ones cited.
 const A = "Accessed: Dec. 26, 2026.";
 export const REFS = {
-  "omx-meas": `Omnex project, "Local voice stack measurements: Orpheus 3B on llama.cpp Vulkan (~79&ndash;80 tok/s, ~2.5 GB VRAM, ~82 tok/s needed for real time); Qwen3.5-4B in LM Studio (~54 tok/s GPU, ~9 tok/s CPU)," internal measurements on the owner's PC, Dec. 2026.`,
+  "omx-meas": `Omnex project, "Local voice stack measurements: Orpheus 3B on llama.cpp Vulkan (~79&ndash;80 tok/s on the GPU, ~11 tok/s on the CPU, ~2.5 GB VRAM, ~82&ndash;86 tok/s needed for real time); Qwen3.5-4B in LM Studio (~54 tok/s GPU, ~9 tok/s CPU)," internal measurements on the owner's PC, Dec. 2026.`,
   "omx-wmi": `Omnex project, "Read-only WMI hardware inventory of the owner's PC," Dec. 24, 2026.`,
-  "omx-src": `Omnex project, source code (branch <i>overhaul</i>): src/lib/voice/engines.ts, src/lib/voice/modelSlots.ts, src/lib/voice/v3/ladder.ts, src/lib/voice/v3/health.ts, src/lib/hubs.ts, src/pages/CompanionPage.tsx, src/lib/brain.ts, src/lib/library.ts, Dec. 2026.`,
+  "omx-src": `Omnex project, source code (branch <i>overhaul</i>): src/lib/voice/engines.ts, src/lib/voice/modelSlots.ts, src/lib/voice/v3/ladder.ts, src/lib/voice/v3/health.ts, src/lib/hubs.ts, src/pages/CompanionPage.tsx, src/lib/brain.ts, src/lib/library.ts, src/lib/voice/v3/autopilot.ts, src/components/voicepage/extras/HealthSheet.tsx, Dec. 2026.`,
+  "omx-dec26": `Omnex project, "Voice speed fixes and measurements, session of Dec. 26, 2026" (Orpheus on CPU ~11 tok/s vs ~79 tok/s in Voice mode; streaming replies over 60 characters; LM Studio idle TTL; Kokoro program detection; RAM in use 27.4 of 32 GB; companion reduced to CRT Bot; planned one-button Improve), internal notes, Dec. 2026.`,
+  "qwen3-8b": `Qwen Team, "Qwen3-8B," Hugging Face model card. [Online]. Available: https://huggingface.co/Qwen/Qwen3-8B`,
   "omx-notes": `Omnex project, "Voice stack session notes: Orpheus gated API streaming after ~3 frames; Kokoro folder setting," Dec. 2026 (not re-verified in the repository source).`,
   "lcpp-vk": `netrunnereve <i>et al.</i>, "Performance of llama.cpp with Vulkan," ggml-org/llama.cpp GitHub Discussion #10879. [Online]. Available: https://github.com/ggml-org/llama.cpp/discussions/10879. ${A}`,
   "lcpp-cuda": `olegshulyakov <i>et al.</i>, "Performance of llama.cpp on Nvidia CUDA," ggml-org/llama.cpp GitHub Discussion #15013. [Online]. Available: https://github.com/ggml-org/llama.cpp/discussions/15013. ${A}`,
