@@ -7,13 +7,13 @@ import { NavGlyph } from "../NavGlyph";
 import type { Page } from "../Sidebar";
 import { pageLabel, shellPlaceOf, type usePinned } from "./shellData";
 import type { Place } from "../../lib/places";
-import { PageRow } from "./ShellParts";
+import { openFeedback, openTour, PageRow } from "./ShellParts";
 
 const H_KEY = "omnex.device.megaHeight";
 const H_MIN = 260;
 const H_MAX = 760;
 
-export function MegaMenu(props: { places: Place[]; page: Page; recent: Page[]; pins: ReturnType<typeof usePinned>; unread: number; onGo: (p: Page) => void; onClose: () => void }) {
+export function MegaMenu(props: { onNews: () => void; news: boolean; places: Place[]; page: Page; recent: Page[]; pins: ReturnType<typeof usePinned>; unread: number; onGo: (p: Page) => void; onClose: () => void }) {
   const [q, setQ] = useState("");
   const box = useRef<HTMLInputElement>(null);
   const [height, setHeight] = useState<number | null>(() => {
@@ -87,9 +87,11 @@ export function MegaMenu(props: { places: Place[]; page: Page; recent: Page[]; p
         </div>
         <div className="sh-mg-f">
           <Ico n="menu" s={13} />
-          <span>All {total} pages in {props.places.length} places. Type to find one, Enter opens it, Esc closes.</span>
+          <span>All {total} pages in {props.places.length} places. Type to find one, Enter opens it, Esc closes. Drag the bottom edge to resize.</span>
           <span className="grow" />
-          <span>Drag the bottom edge to make this taller or shorter.</span>
+          <button className="sh-mg-a" onClick={() => { props.onNews(); props.onClose(); }}>What's New{props.news ? " ·  new" : ""}</button>
+          <button className="sh-mg-a" onClick={() => { openTour(); props.onClose(); }}>Tutorial (F1)</button>
+          <button className="sh-mg-a" onClick={() => { openFeedback(); props.onClose(); }}>Feedback</button>
         </div>
         <div className="sh-mg-edge" role="separator" aria-orientation="horizontal" aria-label="Resize the menu panel" aria-valuenow={height ?? undefined} aria-valuemin={H_MIN} aria-valuemax={H_MAX} tabIndex={0} onPointerDown={drag} onKeyDown={keys} onDoubleClick={() => { setHeight(null); try { localStorage.removeItem(H_KEY); } catch { /* storage unavailable */ } }} title="Drag to resize · double-click to reset" />
       </div>

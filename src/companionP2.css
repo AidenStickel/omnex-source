@@ -78,3 +78,11 @@
 html:root[data-look="notion"] .p2-page .cp-head h1 { font-size: 30px; font-weight: 700; }
 html:root[data-look="notion"] .p2-page .cp-tabs button.on { background: var(--rd-hover); border-color: transparent; }
 html:root[data-look="notion"] .p2-card { border-color: var(--rd-line); }
+/* "How much it talks": the slider and its four labels take the row's full width under the label. */
+.p2 .cp-r:has(.cp-talk) { flex-wrap: wrap; row-gap: 4px; }
+.p2 .cp-r:has(.cp-talk) .c { max-width: none; flex: 1 1 100%; }
+.p2 .cp-talk { display: flex; flex-direction: column; width: 100%; gap: 2px; }
+.p2 .cp-talk input[type=range] { width: 100%; }
+.p2 .cp-talk-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); }
+.p2 .cp-talk-labels b { font-weight: 500; }
+.p2 .cp-talk-labels b.on { color: var(--text); font-weight: 600; }
