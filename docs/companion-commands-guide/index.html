@@ -104,10 +104,10 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 .toc2 div.sub { font-size: 7.9pt; }
 </style></head><body>
 <section class="first">
-<div class="hero"><h1>Omnex Companion Voice Commands</h1><div class="meta">Every command, what it does, what it plays and how to see each animation &middot; read from the code on branch <i>overhaul</i> (after 6bfc69c, with camera Parts 2 and 3) &middot; December 26, 2026 &middot; built today and coming next</div></div>
+<div class="hero"><h1>Omnex Companion Voice Commands</h1><div class="meta">Every command, what it does, what it plays and how to see each animation &middot; read from the code on branch <i>overhaul</i> (df369a9) &middot; December 26, 2026 &middot; built today and coming next</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one reference for every desktop-companion voice command and every companion animation.<br>
-<b>EX:</b> The companion is CRT Bot only. It understands 117 voice phrase groups in 20 command groups, and it now has its own chat page: type or say anything and it goes to the right AI (@claude, @chatgpt, @home, @code, @agent), runs saved /commands and remembers things. Part 1d also added rough-handling reactions, the toss game, cursor games, photo mode, toys, a right-click menu, file drop, screen travel, comments, and sound and hover reactions. New on December 26: a <b>&#8634; Reset</b> button, a <b>How much it talks</b> slider, a new Companion page layout, flat walking with no sideways lean, nonstop music dancing, lyrics and captions in his bubble, eight camera games, and 33 new camera animations that play when he reads your face (Sections 20, 23, 25 and 26). Section 29 lists what is planned next.</div>
+<b>EX:</b> The companion is CRT Bot only. It understands 117 voice phrase groups in 20 command groups, and it now has its own chat page: type or say anything and it goes to the right AI (@claude, @chatgpt, @home, @code, @agent), runs saved /commands and remembers things. Part 1d also added rough-handling reactions, the toss game, cursor games, photo mode, toys, a right-click menu, file drop, screen travel, comments, and sound and hover reactions. New on December 26: a <b>&#8634; Reset</b> button, a <b>How much it talks</b> slider, a new Companion page layout, flat walking with no sideways lean, nonstop music dancing, lyrics and captions in his bubble, eight camera games, 33 new camera animations that play when he reads your face, Tune everything with 742 live settings, and the full redesign (Sections 20, 23, 25&ndash;27). Section 30 lists what is coming next: smarter camera tracking and local AI skills.</div>
 
 <div class="kpis">
 <div class="kpi"><b>117</b><span>Phrase groups (17 move, 56 everyday, 24 AI status, 20 play)</span></div>
@@ -149,12 +149,13 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <div><span class="t">24. How to see any animation</span><span class="dots"></span><span class="pg" data-pg="see">28</span></div>
 <div><span class="t">25. The Companion page, Reset, talk slider</span><span class="dots"></span><span class="pg" data-pg="page">30</span></div>
 <div><span class="t">26. Lyrics and captions in his bubble</span><span class="dots"></span><span class="pg" data-pg="lyrics">32</span></div>
-<div><span class="t">27. Settings that change commands</span><span class="dots"></span><span class="pg" data-pg="settings">33</span></div>
-<div><span class="t">28. Quick reference: 41 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat">36</span></div>
-<div><span class="t">29. Coming next (planned)</span><span class="dots"></span><span class="pg" data-pg="next">36</span></div>
-<div class="sub"><span class="t">Lessons &middot; screen help &middot; Improve &middot; camera calls</span></div>
-<div><span class="t">30. Found while reading the code</span><span class="dots"></span><span class="pg" data-pg="found">37</span></div>
-<div><span class="t">31. Sources in the code</span><span class="dots"></span><span class="pg" data-pg="sources">37</span></div>
+<div><span class="t">27. Tune everything: 742 live settings</span><span class="dots"></span><span class="pg" data-pg="tune">34</span></div>
+<div><span class="t">28. Settings that change commands</span><span class="dots"></span><span class="pg" data-pg="settings">35</span></div>
+<div><span class="t">29. Quick reference: 41 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat">38</span></div>
+<div><span class="t">30. Coming next</span><span class="dots"></span><span class="pg" data-pg="next">38</span></div>
+<div class="sub"><span class="t">Smarter tracking &middot; local AI skills &middot; lessons &middot; Improve</span></div>
+<div><span class="t">31. Found while reading the code</span><span class="dots"></span><span class="pg" data-pg="found">39</span></div>
+<div><span class="t">32. Sources in the code</span><span class="dots"></span><span class="pg" data-pg="sources">40</span></div>
 </div>
 </section>
 
@@ -357,7 +358,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
 <thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
 <tr><td><b>Switch your brain</b><span class="ph">use your faster brain / use your bigger brain / think faster / think smarter / switch your brain to the fast one</span></td><td>Sets Brain to Faster or Smarter, then runs the voice "model slots" command so the Thinking slot moves to a faster or better model.</td><td><span class="say">"Faster brain!"</span> or <span class="say">"Bigger brain!"</span> plus the model-slot answer.</td><td><span class="an">surprised</span></td><td>Words: fast, quick &rarr; faster; big, smart, better, clever &rarr; smarter.</td></tr>
-<tr><td><b>Improve yourself</b><span class="ph">improve yourself / upgrade yourself / get better at listening / practice your commands</span></td><td>Starts voice control's self-practice (train yourself) in the background.</td><td><span class="say">"Practising now. I'll tell you when I'm done&hellip;"</span> A notification when done.</td><td>none</td><td>The one-button Improve for the companion is not built yet (Section 29).</td></tr>
+<tr><td><b>Improve yourself</b><span class="ph">improve yourself / upgrade yourself / get better at listening / practice your commands</span></td><td>Starts voice control's self-practice (train yourself) in the background.</td><td><span class="say">"Practising now. I'll tell you when I'm done&hellip;"</span> A notification when done.</td><td>none</td><td>The one-button Improve for the companion is not built yet (Section 30).</td></tr>
 <tr><td><b>How's my PC</b><span class="ph">how's my PC / is my computer hot / is the PC busy / computer check</span></td><td>Runs Omnex's PC status (processor, memory, graphics, temperatures).</td><td>Omnex's PC status answer. When hot (processor 90% or more, or 80 degrees or more): bubble <span class="say">"Phew, it's hot in here!"</span></td><td><span class="an">happy</span>; <span class="an">worried</span> when hot</td><td>The hot reaction comes from the reaction hook <span class="nv">not verified live</span>.</td></tr>
 <tr><td><b>What's downloading</b><span class="ph">what's downloading / how are my downloads going / check my downloads</span></td><td>Reads Omnex's downloads list.</td><td><span class="say">"Downloading Blender, 42 percent. &hellip;"</span> plus the summary line.</td><td><span class="an">happy</span>; <span class="an">surprised</span> if nothing runs</td><td>Omnex downloads only.</td></tr>
 <tr><td><b>Pause all downloads</b><span class="ph">pause all downloads / pause my downloads</span> <span class="on">companion on only</span></td><td>Pauses every Omnex download.</td><td><span class="say">"Paused."</span></td><td><span class="an">happy</span></td><td>Resume on the Downloads page or bar.</td></tr>
@@ -370,7 +371,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <table class="cmd"><colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"><col class="c5"></colgroup>
 <thead><tr><th>Command and phrases</th><th>What it does</th><th>What you see and hear</th><th>Animation</th><th>Notes and limits</th></tr></thead>
 <tr><td><b>Play music and dance</b><span class="ph">play music and dance / let's dance / time to dance / music time</span></td><td>Sends the play media key, then dances once. While music keeps playing, it stays put and dances: the brain bobs it to the beat and chains its four music moves every 100 ms (Section 23).</td><td><span class="say">"Music!"</span></td><td><span class="an">rare2</span>; then it loops <span class="an">headphones</span>, <span class="an">robodance</span>, <span class="an">dancealong</span> and <span class="an">clap</span></td><td>The music loop needs "To what I'm doing" on (Behavior panel). It pauses while it listens, talks or walks.</td></tr>
-<tr><td><b>Rate this song</b><span class="ph">rate this song 4 stars / rate the track / I love this song / I hate this song</span></td><td>Asks the PC what is playing and saves the title with 1 to 5 stars (keeps the last 200).</td><td><span class="say">"Saved: you like &hellip;"</span> or <span class="say">"Noted: &hellip;, 2 stars."</span></td><td><span class="an">happy</span> for 4&ndash;5 stars; <span class="an">sorry</span> below</td><td>Spotify and YouTube in the browser report the title. With no number it saves 5 stars, also for "I hate this song" (Section 30).</td></tr>
+<tr><td><b>Rate this song</b><span class="ph">rate this song 4 stars / rate the track / I love this song / I hate this song</span></td><td>Asks the PC what is playing and saves the title with 1 to 5 stars (keeps the last 200).</td><td><span class="say">"Saved: you like &hellip;"</span> or <span class="say">"Noted: &hellip;, 2 stars."</span></td><td><span class="an">happy</span> for 4&ndash;5 stars; <span class="an">sorry</span> below</td><td>Spotify and YouTube in the browser report the title. With no number it saves 5 stars, also for "I hate this song" (Section 31).</td></tr>
 <tr><td><b>Songs you rated</b><span class="ph">what songs do I like / my favorite songs / list my liked songs</span></td><td>Reads the last 5 songs rated 4 or 5 stars.</td><td><span class="say">"Songs you like: &hellip;"</span></td><td>none</td><td></td></tr>
 </table>
 </section>
@@ -916,7 +917,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <ul class="tight">
 <li><b>Top row:</b> the <b>Live Stage</b> (the animated preview, with the chips, the "Every animation&hellip;" list, Size, Show why and the "Ask CRT Bot anything&hellip;" line) and the <b>Right now</b> card, side by side at the same height.</li>
 <li><b>Right now</b> shows whether CRT Bot is on (and its mode), whether it listens for "Hey Omnex", the brain and voice, whether the camera is on, your AI usage and a <b>Jobs</b> row with <b>Open the queue</b>. <b>Show status</b> pops the status card next to the companion.</li>
-<li><b>Fourteen even settings cards</b> below, four per row on a wide screen. Each shows its most-used settings. <b>All settings &rsaquo;</b> on a card opens that card's full panel in a drawer from the side.</li>
+<li><b>Fifteen even settings cards</b> below, four per row on a wide screen. Each shows its most-used settings. <b>All settings &rsaquo;</b> on a card opens that card's full panel in a drawer from the side.</li>
 <li>A line at the bottom links to the Camera page, which holds every camera setting.</li>
 </ul>
 <table class="sm">
@@ -935,6 +936,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <tr><td><b>Modes and updates</b></td><td>Confirms with, After an update, Mode (with End)</td><td>The Commands panel</td></tr>
 <tr><td><b>Games</b> (new)</td><td>Today's challenge; Rock paper scissors, Simon says, Staring contest; More games&hellip;</td><td>All 8 camera games, players, scores, trophies and game settings (Section 20)</td></tr>
 <tr><td><b>Lyrics and captions</b> (new)</td><td>When, Display, Sing along, Text size</td><td>Also Sharing the speech model and the Try it buttons (Section 26)</td></tr>
+<tr><td><b>Tune everything</b> (new)</td><td>How many settings changed, Lyrics timing, Chill / Hyper / Quiet work, Tune everything</td><td>The full panel: 742 settings in 13 groups, search, resets, presets, export and import (Section 27)</td></tr>
 </table>
 
 <h3>How much it talks (new)</h3>
@@ -955,8 +957,13 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <li><b>Storm-offs end on request:</b> "come back", "come here" or "show yourself" bring him straight back (Section 19).</li>
 </ul>
 
-<h3>The new looks and the one menu</h3>
-<p><b>Settings &rarr; Appearance</b> now offers two new looks, each with variants: <b>Linear Pro</b> (the default: dense, calm, keyboard-first) and <b>Notion Workspace</b> (soft and roomy, like a document). Carbon Pro and Light stay as extra choices. Both new looks draw one menu on every page, picked under <b>Menu</b>: <b>M2, the sectioned sidebar</b> (default; drag its right edge to resize it, and narrow enough it becomes an icon rail) or <b>M3, the top bar with a mega-menu</b>. Ctrl+Shift+M switches between them.</p>
+<h3>The redesign: every page, two new looks and one menu</h3>
+<p>The full redesign is merged: every Omnex page is restyled. <b>Settings &rarr; Appearance</b> offers two new looks with three variants each, six in all: <b>Linear Pro</b> (the default: Graphite, Snow, Ink) and <b>Notion Workspace</b> (Soft dark, Paper, Sepia). Carbon Pro and Light stay as extra choices. Both new looks draw one menu on every page, picked under <b>Menu</b>:</p>
+<ul class="tight">
+<li><b>M2, the sectioned sidebar</b> (default): drag its right edge between 184 and 420 px; drag it below 150 px and it snaps to an icon rail. Double-click the edge to reset the width (244 px). Ctrl+B folds it to icons and back.</li>
+<li><b>M3, the top bar with a mega-menu</b>: Ctrl+M opens and closes the mega-menu with every page.</li>
+<li><b>Ctrl+Shift+M</b> switches between M2 and M3.</li>
+</ul>
 </section>
 
 <section>
@@ -993,9 +1000,75 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <div class="how"><b>If captions don't appear:</b> the bubble shows "Listening&hellip;" when captions start. "Captions need the local speech server (Voice page)" means the local whisper server is not running; start it on the Voice page.</div>
 </section>
 
+<section>
+<h2 id="tune">27. Tune everything: 742 live settings</h2>
+<p class="grp-intro">Built on December 26, 2026. <b>Tune everything</b> exposes 742 settings for every part of CRT Bot and his systems, in 13 groups: 522 sliders, 197 editable line lists (what he says), 19 text replies, 3 switches and 1 choice. Every change applies live to the desktop companion. The defaults equal the old behavior, so nothing changes until you move something.</p>
+
+<h3>How to use it</h3>
+<ol class="steps">
+<li>Open <b>Companion &rarr; Home</b>. The <b>Tune everything</b> card (the 15th card) shows how many settings you changed, a <b>Lyrics timing</b> slider, the three preset buttons and <b>Tune everything</b>.</li>
+<li>Press <b>Tune everything</b>. The panel opens with a search box (<i>"Search: lyrics, walk speed, dance, camera, lines&hellip;"</i>) and the 13 groups, each folded with its count. Esc closes it.</li>
+<li>Search or unfold a group, then move a slider, flip a switch or edit a line list. Each row shows its unit and a one-line explanation of what higher or lower does.</li>
+<li>A dot marks every changed row ("Changed from the default"), and each group shows how many of its rows changed. The row's reset button ("Back to the default") undoes one setting; <b>Reset group</b> and <b>Reset everything</b> ask first.</li>
+<li>Save a setup you like: type a name in <b>Name this setup</b> and press <b>Save current</b>. Your presets list under the built-in ones, with <b>Load</b> and <b>Delete</b>.</li>
+<li><b>Export</b> writes all your changes as one JSON file; <b>Import</b> reads one back. Unknown keys are dropped and numbers are clamped to each setting's range.</li>
+</ol>
+<div class="how"><b>Presets replace, they don't add:</b> loading a preset makes its values the whole set. Anything the preset leaves out goes back to its default.</div>
+
+<h3>The 13 groups</h3>
+<table class="sm">
+<thead><tr><th style="width:20%">Group</th><th class="num" style="width:8%">Settings</th><th>What is in it (examples)</th></tr></thead>
+<tr><td><b>Camera reactions</b></td><td class="num">115</td><td>How often he reacts to your face, how long an expression must hold, nod and wink limits, long-mood rules, greeting timing, stretch-break steps, and every reaction line ("you look tired", "you cover your face").</td></tr>
+<tr><td><b>Animation</b></td><td class="num">93</td><td><b>Animation speed</b> (0.25&ndash;4&times;) and <b>Effects speed</b>, plus the length of each animation (happy, annoyed, radar, facepalm, binoculars, laugh back, win dance, trophy&hellip;) and effect timings such as how fast hearts rise.</td></tr>
+<tr><td><b>Games</b></td><td class="num">93</td><td>Tag reach, hide and seek, peekaboo, rock paper scissors, reaction-speed waits, staring contest, how long the game card stays, and every game line.</td></tr>
+<tr><td><b>Toys and play</b></td><td class="num">88</td><td>Toy timing, kicks, tickle wiggles, file-drop choices, pets per visit, Party mode, catch, the menu, photo mode and jokes.</td></tr>
+<tr><td><b>Brain</b></td><td class="num">77</td><td>Time between tricks, boredom speed, how much calmer he is while you work, mood timing, night hours, likes and dislikes, joy and worry from jobs and limits.</td></tr>
+<tr><td><b>Rough handling</b></td><td class="num">68</td><td>Poke counting, carrying, patience refill, sulk length, the thrown pixel, bandage stage, making up, and every rough-handling and toss line.</td></tr>
+<tr><td><b>Talking</b></td><td class="num">58</td><td>Editable lines for feelings, reasons, modes and comments; comment spacing ("rarely", "sometimes", "often"), the late-night window and check-in spacing.</td></tr>
+<tr><td><b>Desk and windows</b></td><td class="num">48</td><td>Peek and climb odds and timing, window pushes, the nap walk, screen hops, the block tower and the focus timer.</td></tr>
+<tr><td><b>Lyrics and captions</b></td><td class="num">30</td><td><b>Lyrics timing offset</b> (&minus;3000 to +3000 ms), box lift and height, sing lead, scrolling lines, caption line length and fade, resume-after-talking, and the lyrics replies.</td></tr>
+<tr><td><b>Movement</b></td><td class="num">27</td><td>Walk speed, follow dead zone, floor versus window edge, hop height, bounciness, settling, drag start, thud sound, dizzy odds.</td></tr>
+<tr><td><b>Sounds and hearing</b></td><td class="num">25</td><td>Sound pitch, speed and tone, volumes per sound, and the clap, laugh and whistle detectors.</td></tr>
+<tr><td><b>Voice and bubble</b></td><td class="num">14</td><td>Bubble room, extra time per letter, long-reply length, bubble height over the lyrics box, talking-face linger, click-to-listen gap.</td></tr>
+<tr><td><b>Music</b></td><td class="num">6</td><td>Dance to music, gap between music moves, bob tempo, never the same move twice, bob squash and lift.</td></tr>
+</table>
+<p class="small">Hand tracking knobs are not here yet. They come with the separate smarter-tracking build (Section 30).</p>
+</section>
+
 <section class="flow">
-<h2 id="settings">27. Settings that change commands</h2>
-<p>All on <b>Companion &rarr; Home</b>, now laid out as fourteen cards (Section 25). The first column names the card; a setting not shown on the card itself is in that card's <b>All settings</b> drawer. Each control saves at once and the desktop companion follows live. Defaults are in bold.</p>
+<h3>The three built-in presets</h3>
+<table class="sm">
+<thead><tr><th style="width:15%">Preset</th><th style="width:30%">In one line</th><th>What it changes</th></tr></thead>
+<tr><td><b>Chill</b></td><td>Calmer and slower: gentler moves, fewer tricks and remarks, softer sounds.</td><td>Animations at 0.8&times; and effects at 0.7&times;; walking at 0.7&times;; music bob 90 per minute with 600 ms between dance moves; 25 s / 12 s between tricks; boredom at half speed; walks at most every 40 s; dizzy odds 0.15; toys every 10 min and desk play every 8 min; bubbles stay longer (70 ms per letter); patience refills in 8 s and sulks last 15 s; comments at most every 30 min ("sometimes") or 15 min ("often"); captions stay 12 s; smaller singing mouth; slower, soft sine-wave sounds; camera reactions at most every 60 s per expression and 20 s overall, spoken 15 % of the time, greeting at most every 30 min.</td></tr>
+<tr><td><b>Hyper</b></td><td>Faster and livelier: quick moves, constant dancing, more tricks, remarks and camera reactions.</td><td>Animations at 1.5&times;; walking at 1.8&times;; no gap between music moves at 140 bobs per minute; 6 s / 2 s between tricks; boredom 3&times; faster; surprise idles every 10 s; a faster brain tick; dizzy odds 0.6; toys and desk play every 1&ndash;2 min; Party dancing every 3.5 s; comments every 2&ndash;5 min; bigger singing mouth; faster, higher sounds; camera reactions every 6 s per expression and 2 s overall, spoken 80 % of the time, greeting every 2 min.</td></tr>
+<tr><td><b>Quiet work</b></td><td>Still and silent while you work: no music dancing, few interruptions, muted sounds, rare remarks.</td><td>Dance to music off; no tricks while you type (work damp 0); 60 s / 30 s between tricks; walks at most every 5 min; no morning hello; no reaction to failures and a small one to finished jobs; no pet hearts; toys and desk play every 2 h, no peeking; comments at most every 4 h; poke and cheer sounds muted, drop sound muted; clap and whistle reactions rare; camera reactions at most every 10 min per expression, never spoken, greeting at most every 2 h.</td></tr>
+</table>
+
+<h3>The 15 most useful knobs</h3>
+<table class="sm">
+<thead><tr><th style="width:27%">Setting (group)</th><th style="width:20%">Default and range</th><th>What it does</th></tr></thead>
+<tr><td><b>Animation speed</b> (Animation)</td><td>1&times;; 0.25&ndash;4&times;</td><td>Speeds up or slows down every animation.</td></tr>
+<tr><td><b>Effects speed</b> (Animation)</td><td>1&times;; 0.25&ndash;4&times;</td><td>The little effects: Zzz, hearts, sparkles, dizzy stars, steam, sweat, "?".</td></tr>
+<tr><td><b>Walk speed</b> (Movement)</td><td>1&times;; 0.1&ndash;5&times;</td><td>How fast he walks.</td></tr>
+<tr><td><b>Lyrics timing offset</b> (Lyrics and captions)</td><td>0 ms; &minus;3000 to +3000</td><td>Fixes lyrics that run early or late: plus shows each line sooner. Also on the card itself.</td></tr>
+<tr><td><b>Captions fade after</b> (Lyrics and captions)</td><td>8000 ms; 1&ndash;60 s</td><td>How long captions stay with no new words.</td></tr>
+<tr><td><b>Dance to music</b> (Music)</td><td>on</td><td>Off = he ignores music.</td></tr>
+<tr><td><b>Gap between music moves</b> (Music)</td><td>100 ms; 0&ndash;5000</td><td>Lower = nonstop dancing.</td></tr>
+<tr><td><b>Bob tempo</b> (Music)</td><td>112; 40&ndash;240 per minute</td><td>How fast he bobs to music.</td></tr>
+<tr><td><b>Time between tricks (calm)</b> (Brain)</td><td>14000 ms; 1&ndash;120 s</td><td>The wait between idle tricks at the lowest liveliness.</td></tr>
+<tr><td><b>Calmer while you work</b> (Brain)</td><td>0.35&times;; 0&ndash;1</td><td>Multiplies his tricks while you type or code; 0 = still.</td></tr>
+<tr><td><b>Boredom speed</b> (Brain)</td><td>1&times;; 0&ndash;10</td><td>Higher = bored sooner, more tricks.</td></tr>
+<tr><td><b>Extra bubble time per letter</b> (Voice and bubble)</td><td>45 ms; 0&ndash;300</td><td>Longer lines stay up longer.</td></tr>
+<tr><td><b>Patience refills after</b> (Rough handling)</td><td>15000 ms; 1&ndash;300 s</td><td>Lower = he forgives faster.</td></tr>
+<tr><td><b>Smart: same expression every</b> (Camera reactions)</td><td>20000 ms; 0&ndash;600 s</td><td>The least time before he reacts to the same face again.</td></tr>
+<tr><td><b>Comments "rarely": at most every</b> (Talking)</td><td>1800 s; 60 s&ndash;4 h</td><td>Spacing of his remarks at the Rarely setting ("sometimes" and "often" have their own).</td></tr>
+</table>
+<p class="small">The line lists (197 of them) let you rewrite what he says for any moment: edit, add or remove lines, and he picks one at random.</p>
+</section>
+
+<section class="flow">
+<h2 id="settings">28. Settings that change commands</h2>
+<p>All on <b>Companion &rarr; Home</b>, now laid out as fifteen cards (Section 25). The first column names the card; a setting not shown on the card itself is in that card's <b>All settings</b> drawer. Each control saves at once and the desktop companion follows live. Defaults are in bold.</p>
 <table class="sm">
 <thead><tr><th style="width:15%">Card</th><th style="width:22%">Setting</th><th style="width:27%">Choices</th><th>What it changes for commands</th></tr></thead>
 <tr><td>Modes and updates</td><td>Confirms commands with</td><td><b>A short word + animation</b> / A full sentence / Only an animation / Only a sound</td><td>How confirmations sound (Section 1). Answers are always spoken.</td></tr>
@@ -1047,12 +1120,13 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <tr><td>Speech bubble</td><td>Show what I said / its answer / thinking dots; hide after</td><td><b>on</b>; 5 s / <b>10 s</b> / Stay</td><td>What the bubble shows for every command.</td></tr>
 <tr><td>Lyrics and captions</td><td>When; Display; Text size; Sing along; Sharing the speech model</td><td>Off / <b>When I ask</b> / Auto music / Auto music and videos; <b>Karaoke line</b> / Scrolling; 100&ndash;250 %, <b>160 %</b>; <b>on</b>; <b>Voice first</b> / Captions first</td><td>"Show the lyrics", "caption this" and "stop captions" (Section 26).</td></tr>
 <tr><td>Games</td><td>Players; Rock paper scissors brain; Simon says; Game view; Game talk; Camera speed</td><td><b>Just me</b> / Two; <b>Fair</b> / Smart / Cheeky; Easy / <b>Normal</b> / Hard; <b>Small game card</b> / Full window / Just him; <b>Hype</b> / Chill / Silent; <b>Full speed</b> / Balanced / Light</td><td>The camera games (Section 20; Camera Guide, Section 10).</td></tr>
+<tr><td>Tune everything</td><td>742 settings in 13 groups; Lyrics timing on the card</td><td>all at their old defaults; presets Chill / Hyper / Quiet work; your own presets; JSON export and import</td><td>Fine-tunes every move, line, sound, game and camera reaction (Section 27).</td></tr>
 <tr><td>Voice page</td><td>Quiet hours</td><td>set times</td><td>It sleeps, stays silent and holds alerts (except 98% and "needs you").</td></tr>
 </table>
 </section>
 
 <section>
-<h2 id="cheat">28. Quick reference: 41 phrases</h2>
+<h2 id="cheat">29. Quick reference: 41 phrases</h2>
 <p class="small">Start with "Hey Omnex" or "Hey CRT Bot", or click it. "CRT Bot," in front is optional ("Hey CRT Bot, come here"). Right-click it for its menu; double-click it, or press Ctrl+Alt+Space, to type. <span class="on">companion on only</span> phrases need the companion on.</p>
 <div class="cheat">
 <h4>Move &amp; place</h4>
@@ -1107,8 +1181,31 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 </section>
 
 <section class="flow">
-<h2 id="next">29. Coming next (planned)</h2>
-<p><b>Nothing in this section works yet.</b> Each item comes from the owner's answers in the specs. Lyrics and captions (Section 26) and the camera expressions, signs, poses and games (Section 20; Omnex Camera Guide, Section 10) are built now.</p>
+<h2 id="next">30. Coming next</h2>
+<p><b>Nothing in this section works yet.</b> Each item comes from the owner's answers in the specs. Lyrics and captions (Section 26), the camera expressions, signs, poses and games (Section 20; Omnex Camera Guide, Section 10), Tune everything (Section 27) and the full redesign (Section 25) are built now.</p>
+
+<h3>Smarter camera tracking and the auto-improver <span class="tag finish">Coming next</span></h3>
+<p class="small">Camera spec, Part 4 (owner's 11 answers).</p>
+<ul class="tight">
+<li><b>Better hand tracking</b> for everything with the camera, drawing first: smoothing on every hand point, gap filling, a closer, more detailed hand view during hand games, thresholds scaled to your palm size. All local, with no AI tokens.</li>
+<li><b>Settings:</b> pen down by index finger up (default) or pinch; tracking speed (default auto, up to 30 checks a second in hand games and drawing; voice still wins while you talk).</li>
+<li><b>"Teach me your hand":</b> a 30-second calibration (each sign plus a few shapes) the first time you play a hand game, and again any time from settings.</li>
+<li><b>The auto-improver</b> learns from confirmed game guesses and corrections, calibration, everyday signs that clearly worked, and expressions and poses ("no, I'm not sad"). When it retunes is a setting: off / after each game / nightly when idle / both (default both). A local AI, and the cloud if that feature allows it, can label hard cases.</li>
+<li><b>See and control it:</b> a tracking health panel (checks per second, confidence, examples learned, accuracy trend), a live debug overlay (hand skeleton, fingertip trail, recognized sign), reset buttons per feature and for everything, and export / import of the learned profile. Learning examples: points only by default, kept locally and never synced; frames for the AI helper are deleted after labeling (or kept 7 days).</li>
+<li><b>Game upgrades first:</b> air drawing (print A&ndash;Z, lowercase and 0&ndash;9, learning your style; doodles with colors, thickness, erase and undo, he guesses it, save or share), finger math and counting, rock paper scissors, Simon says and copy me. Its tracking knobs will join Tune everything.</li>
+</ul>
+
+<h3>Local AI skills <span class="tag finish">Coming next</span></h3>
+<p class="small">Spec <code>docs/superpowers/specs/2026-12-26-local-ai-skills.md</code> (owner's 30 answers); guide <code>docs/Omnex_Skills_with_Local_AI.pdf</code>.</p>
+<ul class="tight">
+<li><b>What:</b> GitHub / Claude-style Agent Skills (a folder with <code>SKILL.md</code>) for Omnex's local models, in AI Chat, the Companion, the Code page and Automation. Any local model, after a one-time capability check.</li>
+<li><b>Sources:</b> the Omnex skills store, any GitHub URL (pinned to a commit), the skills already installed for Claude Code / Codex / Pi, and your own skills, made from a description or from "save what we just did as a skill". A starter pack is tuned for small models (summarize a file, report, PDF, daily standup, code review checklist, email draft, meeting notes).</li>
+<li><b>Running:</b> auto + ask by default ("Using skill: X" with Stop; /skill-name forces one). Scripts ask first and run in a separate work folder unless you mark a skill trusted. Too heavy for your model: he says why and offers try anyway, a bigger local model, or Claude Code if allowed. Missing programs are detected with one-click installs.</li>
+<li><b>Small-model helpers:</b> simplified step lists, a step-by-step runner, learning from runs, and a test after install ("works with your model: yes / partly / no").</li>
+<li><b>Safety:</b> a script scan, a prompt-injection check, a local AI plain-words summary, and risky skills blocked until you allow them. Updates are checked weekly and shown as exact changes for you to approve.</li>
+<li><b>Companion:</b> "Hey CRT Bot, use the brag skill on my project": he says what it will do, asks to confirm, then shows progress on his status card. He may gently suggest a skill you like, a few times a day at most.</li>
+<li><b>Also:</b> skill chains shown as a plan, mid-run question cards, scheduling through Automation, outputs in <code>Documents\Omnex\Skills\&lt;skill&gt;\&lt;date&gt;</code> plus a card in the chat, run stats (time, tokens, success, step log, model comparison), categories, favorites and per-project sets. The phone comes later.</li>
+</ul>
 
 <h3>Planned</h3>
 <table class="sm">
@@ -1118,7 +1215,6 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <tr><td>Coding (Part 2)</td><td>"Explain this code", "run the tests", "what's failing?", "hand it to Code".</td></tr>
 <tr><td>Knowledge and Improve (Part 3)</td><td>Offline knowledge first (wikis, your files, learned pages) with a source line; a bigger local brain for lessons and hard questions; the Knowledge, Skills and Memory tabs. A one-button <b>Improve</b> for the companion and home AI with Local / Cloud / Auto (Auto uses spare cloud usage, else local); every change is tested before it is kept.</td></tr>
 <tr><td>Camera calls and devices</td><td>Calls with your other devices and with other people, Omnex as a camera in other apps, and the phone as a camera (Camera Guide, Section 9).</td></tr>
-<tr><td>The rest of the redesign</td><td>Part 1 is built: the Linear Pro and Notion Workspace looks, the one menu and this Companion page layout (Section 25). The other pages follow the same design.</td></tr>
 <tr class="grp"><td colspan="2">Smaller gaps</td></tr>
 <tr><td>Spec items with no companion phrase</td><td>"talk faster / slower" and "check for updates". Omnex's own commands cover them ("speak faster", "check for updates").</td></tr>
 <tr><td>Photo GIFs; a document Library</td><td>Photo mode saves PNG only. "File in Library" files offline wikis only; other files go to AI Chat.</td></tr>
@@ -1127,8 +1223,8 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 </section>
 
 <section class="flow">
-<h2 id="found">30. Found while reading the code</h2>
-<p>These came up while checking each command against the code (re-checked after 6bfc69c). None was tested on the desktop.</p>
+<h2 id="found">31. Found while reading the code</h2>
+<p>These came up while checking each command against the code (re-checked at df369a9). None was tested on the desktop.</p>
 <table class="sm">
 <thead><tr><th style="width:26%">Item</th><th style="width:44%">What the code does</th><th>Where</th></tr></thead>
 <tr><td>"I hate this song" saves 5 stars</td><td>The like and hate phrases carry no star count, so the rating falls back to 5 and it says "Saved: you like &hellip;".</td><td><code>companionCommands1b.ts</code> (rate) &rarr; <code>ops1bMore.ts</code> rate()</td></tr>
@@ -1142,8 +1238,8 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 </section>
 
 <section class="flow">
-<h2 id="sources">31. Sources in the code</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> after commit 6bfc69c (December 26, 2026), with camera Parts 2 and 3 in the working tree. No outside sources were used.</p>
+<h2 id="sources">32. Sources in the code</h2>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit df369a9 (December 26, 2026). No outside sources were used.</p>
 <table class="sm">
 <thead><tr><th style="width:38%">File</th><th>What it holds</th></tr></thead>
 <tr><td><code>src/lib/voice/companionCommands.ts</code></td><td>Part 1 move phrases; installCompanion</td></tr>
@@ -1164,6 +1260,8 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <tr><td><code>src/components/companion/p2/HomeP2.tsx</code>, <code>P2Parts.tsx</code></td><td>The P2 layout: Live Stage, Right now, the 12 cards and the All settings drawer</td></tr>
 <tr><td><code>src/lib/companion/lrc.ts</code>, <code>lyricsPlan.ts</code>, <code>opsLyrics.ts</code>, <code>src/companion/lyrics.ts</code>, <code>LyricsBox.tsx</code>, <code>src/components/companion/LyricsPanel.tsx</code>, <code>src-tauri/src/lyrics/*</code></td><td>Lyrics and captions: LRCLIB lookup, loopback captions through whisper, the bubble, settings and phrases</td></tr>
 <tr><td><code>src/lib/camera/reactPlan.ts</code>, <code>games/*</code>, <code>src/components/companion/GamesPanel.tsx</code>, <code>p2/P2Games.tsx</code>, <code>src/lib/voice/cameraCommands.ts</code>, <code>src/companion/lyricsSize.ts</code></td><td>Which camera moment plays each camera animation; the camera games, the Games card and their phrases; the lyrics box size</td></tr>
+<tr><td><code>src/lib/companion/tune.ts</code>, <code>tune/*.ts</code>, <code>tuneKit.ts</code>, <code>tuneLive.ts</code>, <code>tunePresets.ts</code>, <code>src/components/companion/tune/*</code></td><td>Tune everything: the 742 settings, presets, export and import, the panel</td></tr>
+<tr><td><code>docs/superpowers/specs/2026-12-26-camera.md</code> (Part 4), <code>2026-12-26-local-ai-skills.md</code></td><td>Smarter tracking and local AI skills (coming next)</td></tr>
 <tr><td><code>src/lib/companion/talk.ts</code></td><td>How much it talks: the four levels</td></tr>
 <tr><td><code>src/companion/play.ts</code> (returnNow, reset), <code>src/lib/companion/roam.ts</code>, <code>common.ts</code>, <code>pools.ts</code></td><td>Ending a storm-off, Reset's forgiving, walking flat, no tilt, the 100 ms music moves</td></tr>
 <tr><td><code>src/components/ThemePicker.tsx</code>, <code>src/components/shell/*</code>, <code>src/lib/themes.ts</code></td><td>Linear Pro, Notion Workspace and the M2 / M3 menu</td></tr>

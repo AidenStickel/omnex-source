@@ -1,6 +1,29 @@
 <section class="flow">
-<h2 id="next">29. Coming next (planned)</h2>
-<p><b>Nothing in this section works yet.</b> Each item comes from the owner's answers in the specs. Lyrics and captions (Section 26) and the camera expressions, signs, poses and games (Section 20; Omnex Camera Guide, Section 10) are built now.</p>
+<h2 id="next">30. Coming next</h2>
+<p><b>Nothing in this section works yet.</b> Each item comes from the owner's answers in the specs. Lyrics and captions (Section 26), the camera expressions, signs, poses and games (Section 20; Omnex Camera Guide, Section 10), Tune everything (Section 27) and the full redesign (Section 25) are built now.</p>
+
+<h3>Smarter camera tracking and the auto-improver <span class="tag finish">Coming next</span></h3>
+<p class="small">Camera spec, Part 4 (owner's 11 answers).</p>
+<ul class="tight">
+<li><b>Better hand tracking</b> for everything with the camera, drawing first: smoothing on every hand point, gap filling, a closer, more detailed hand view during hand games, thresholds scaled to your palm size. All local, with no AI tokens.</li>
+<li><b>Settings:</b> pen down by index finger up (default) or pinch; tracking speed (default auto, up to 30 checks a second in hand games and drawing; voice still wins while you talk).</li>
+<li><b>"Teach me your hand":</b> a 30-second calibration (each sign plus a few shapes) the first time you play a hand game, and again any time from settings.</li>
+<li><b>The auto-improver</b> learns from confirmed game guesses and corrections, calibration, everyday signs that clearly worked, and expressions and poses ("no, I'm not sad"). When it retunes is a setting: off / after each game / nightly when idle / both (default both). A local AI, and the cloud if that feature allows it, can label hard cases.</li>
+<li><b>See and control it:</b> a tracking health panel (checks per second, confidence, examples learned, accuracy trend), a live debug overlay (hand skeleton, fingertip trail, recognized sign), reset buttons per feature and for everything, and export / import of the learned profile. Learning examples: points only by default, kept locally and never synced; frames for the AI helper are deleted after labeling (or kept 7 days).</li>
+<li><b>Game upgrades first:</b> air drawing (print A&ndash;Z, lowercase and 0&ndash;9, learning your style; doodles with colors, thickness, erase and undo, he guesses it, save or share), finger math and counting, rock paper scissors, Simon says and copy me. Its tracking knobs will join Tune everything.</li>
+</ul>
+
+<h3>Local AI skills <span class="tag finish">Coming next</span></h3>
+<p class="small">Spec <code>docs/superpowers/specs/2026-12-26-local-ai-skills.md</code> (owner's 30 answers); guide <code>docs/Omnex_Skills_with_Local_AI.pdf</code>.</p>
+<ul class="tight">
+<li><b>What:</b> GitHub / Claude-style Agent Skills (a folder with <code>SKILL.md</code>) for Omnex's local models, in AI Chat, the Companion, the Code page and Automation. Any local model, after a one-time capability check.</li>
+<li><b>Sources:</b> the Omnex skills store, any GitHub URL (pinned to a commit), the skills already installed for Claude Code / Codex / Pi, and your own skills, made from a description or from "save what we just did as a skill". A starter pack is tuned for small models (summarize a file, report, PDF, daily standup, code review checklist, email draft, meeting notes).</li>
+<li><b>Running:</b> auto + ask by default ("Using skill: X" with Stop; /skill-name forces one). Scripts ask first and run in a separate work folder unless you mark a skill trusted. Too heavy for your model: he says why and offers try anyway, a bigger local model, or Claude Code if allowed. Missing programs are detected with one-click installs.</li>
+<li><b>Small-model helpers:</b> simplified step lists, a step-by-step runner, learning from runs, and a test after install ("works with your model: yes / partly / no").</li>
+<li><b>Safety:</b> a script scan, a prompt-injection check, a local AI plain-words summary, and risky skills blocked until you allow them. Updates are checked weekly and shown as exact changes for you to approve.</li>
+<li><b>Companion:</b> "Hey CRT Bot, use the brag skill on my project": he says what it will do, asks to confirm, then shows progress on his status card. He may gently suggest a skill you like, a few times a day at most.</li>
+<li><b>Also:</b> skill chains shown as a plan, mid-run question cards, scheduling through Automation, outputs in <code>Documents\Omnex\Skills\&lt;skill&gt;\&lt;date&gt;</code> plus a card in the chat, run stats (time, tokens, success, step log, model comparison), categories, favorites and per-project sets. The phone comes later.</li>
+</ul>
 
 <h3>Planned</h3>
 <table class="sm">
@@ -10,7 +33,6 @@
 <tr><td>Coding (Part 2)</td><td>"Explain this code", "run the tests", "what's failing?", "hand it to Code".</td></tr>
 <tr><td>Knowledge and Improve (Part 3)</td><td>Offline knowledge first (wikis, your files, learned pages) with a source line; a bigger local brain for lessons and hard questions; the Knowledge, Skills and Memory tabs. A one-button <b>Improve</b> for the companion and home AI with Local / Cloud / Auto (Auto uses spare cloud usage, else local); every change is tested before it is kept.</td></tr>
 <tr><td>Camera calls and devices</td><td>Calls with your other devices and with other people, Omnex as a camera in other apps, and the phone as a camera (Camera Guide, Section 9).</td></tr>
-<tr><td>The rest of the redesign</td><td>Part 1 is built: the Linear Pro and Notion Workspace looks, the one menu and this Companion page layout (Section 25). The other pages follow the same design.</td></tr>
 <tr class="grp"><td colspan="2">Smaller gaps</td></tr>
 <tr><td>Spec items with no companion phrase</td><td>"talk faster / slower" and "check for updates". Omnex's own commands cover them ("speak faster", "check for updates").</td></tr>
 <tr><td>Photo GIFs; a document Library</td><td>Photo mode saves PNG only. "File in Library" files offline wikis only; other files go to AI Chat.</td></tr>

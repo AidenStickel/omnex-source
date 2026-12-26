@@ -127,10 +127,10 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 .glance { gap: 5px; } .glance .card { padding: 4px 8px; font-size: 8.2pt; margin-bottom: 0; line-height: 1.3; } .glance .card h4 { font-size: 9pt; margin-bottom: 1px; }
 </style></head><body>
 <section class="first">
-<div class="hero"><h1>Omnex Camera Guide</h1><div class="meta">Everything you can do with the webcam, and how it works &middot; read from the code on branch <i>overhaul</i> (after 6bfc69c, with camera Parts 2 and 3) &middot; December 26, 2026</div></div>
+<div class="hero"><h1>Omnex Camera Guide</h1><div class="meta">Everything you can do with the webcam, and how it works &middot; read from the code on branch <i>overhaul</i> (df369a9) &middot; December 26, 2026</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one guide to every camera feature, voice command, gesture and setting.<br>
-<b>EX:</b> The camera system is built and can be tested now. It lives on a new <b>Camera</b> page with six tabs: Show &amp; ask, Scan, Record, Call, Face &amp; moves and Settings. CRT Bot can see that you are there, greet you, mirror you and react to eight hand gestures. He also reads every expression, hand signs on two hands, body poses and head moves, and plays eight camera games. Everything runs on this PC by default, and the watching features start switched off. New: <b>Force camera off</b> stops everything and keeps the camera off, even after a restart. Section 10 covers the expressions, signs, poses, games and the five gap fixes; Section 11 lists the known limits.</div>
+<b>EX:</b> The camera system is built and can be tested now. It lives on a new <b>Camera</b> page with six tabs: Show &amp; ask, Scan, Record, Call, Face &amp; moves and Settings. CRT Bot can see that you are there, greet you, mirror you and react to eight hand gestures. He also reads every expression, hand signs on two hands, body poses and head moves, and plays eight camera games. Everything runs on this PC by default, and the watching features start switched off. New: <b>Force camera off</b> stops everything and keeps the camera off, even after a restart. Section 10 covers the expressions, signs, poses, games and the five gap fixes; Section 11 lists the known limits and the smarter tracking coming next.</div>
 
 <div class="kpis">
 <div class="kpi"><b>6</b><span>Camera page tabs: Show &amp; ask, Scan, Record, Call, Face &amp; moves, Settings</span></div>
@@ -154,7 +154,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <div><span class="t">9. Not yet available</span><span class="dots"></span><span class="pg" data-pg="next">15</span></div>
 <div><span class="t">10. Face, signs, poses and the camera games</span><span class="dots"></span><span class="pg" data-pg="coming">17</span></div>
 <div class="sub"><span class="t">Expressions &middot; signs, poses, head moves &middot; 8 games &middot; trophies &middot; gap fixes</span></div>
-<div><span class="t">11. Known limits</span><span class="dots"></span><span class="pg" data-pg="found">21</span></div>
+<div><span class="t">11. Known limits and coming next</span><span class="dots"></span><span class="pg" data-pg="found">21</span></div>
 <div><span class="t">12. Sources</span><span class="dots"></span><span class="pg" data-pg="sources">21</span></div>
 </div>
 
@@ -640,7 +640,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 <section>
 <h2 id="coming">10. Face, signs, poses and the camera games</h2>
 <p>Camera Parts 2 and 3 are built and can be tested. CRT Bot now reads every expression on your list, hand signs on two hands, body poses and head moves, and plays eight camera games. Most settings are on the Camera page's new <b>Face &amp; moves</b> tab; the games and their settings are on the Companion page's <b>Games</b> card. The 33 new CRT Bot animations are now played by the camera.</p>
-<p class="small">Two hands and two faces are tracked at once. Detection stays "a person is there"; there is still no face recognition. Nothing here was tested on the desktop with a real webcam (Section 11).</p>
+<p class="small">Fine-tune any reaction, cooldown or line in the Companion page's <b>Tune everything</b> panel (Camera reactions group, 115 settings; Games group, 93). Two hands and two faces are tracked at once. Detection stays "a person is there"; there is still no face recognition. Nothing here was tested on the desktop with a real webcam (Section 11).</p>
 
 <h3>Your face: every expression and his reaction</h3>
 <p>Turn it on with <b>Read my expressions (Face &amp; moves tab)</b>: Off / While I use it / Whenever Omnex runs. <span class="def">default: Off</span> Light expressions are copied back (a mirror); strong ones get a friend-style answer. Reactions show on the desktop companion, the Companion page stage, the call and Studio view, recordings and photo-bombs.</p>
@@ -761,15 +761,25 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 </section>
 
 <section>
-<h2 id="found">11. Known limits</h2>
+<h2 id="found">11. Known limits and coming next</h2>
 <table class="sm">
 <thead><tr><th style="width:26%">Limit</th><th>What it means</th></tr></thead>
 <tr><td><b>Tongue out is a guess</b></td><td>The face model has no tongue reading. It is guessed from an open jaw plus a rolled lower lip, so it can miss or fire on other faces.</td></tr>
-<tr><td><b>Thresholds not tuned on a real camera</b></td><td>Every expression, sign, pose and game threshold was set from the code and tests, not on a real webcam. Expect some misses and false triggers; the sensitivity sliders help.</td></tr>
+<tr><td><b>Thresholds not tuned on a real camera</b></td><td>Every expression, sign, pose and game threshold was set from the code and tests, not on a real webcam. Expect some misses and false triggers; the sensitivity sliders help, and the Companion page's <b>Tune everything</b> panel has 115 <b>Camera reactions</b> settings (expression hold times, nod and wink limits, cooldowns, greeting timing, stretch steps, every reaction line). Hand tracking knobs come with the smarter-tracking build.</td></tr>
 <tr><td><b>Air commands only in the game</b></td><td>Check, X, circle and arrow work only inside the air-drawing game's "Air commands" mode.</td></tr>
 <tr><td><b>Pose uses need background watching</b></td><td>Posture, stretch breaks, away/back and dance along need Sees you on Whenever Omnex runs.</td></tr>
 <tr><td><b>Camera games run locally</b></td><td>Camera games have no cloud choice.</td></tr>
 </table>
+
+<h3>Coming next: smarter tracking and the auto-improver</h3>
+<div class="card warn"><h4><span class="tag finish">Coming next</span> &nbsp;Not built yet (camera spec, Part 4)</h4>
+<ul class="tight">
+<li><b>Better hand tracking</b>, drawing first: smoothing, gap filling, a closer hand view in hand games, thresholds scaled to your palm. Pen down by index finger up (default) or pinch; tracking speed auto, up to 30 checks a second in hand games.</li>
+<li><b>"Teach me your hand":</b> a 30-second calibration the first time you play a hand game, and any time from settings.</li>
+<li><b>The auto-improver</b> learns from confirmed guesses, corrections, calibration, signs that clearly worked and expressions ("no, I'm not sad"), and retunes after each game and nightly when idle (a setting). Hard cases can go to a local AI, or the cloud if that feature allows it.</li>
+<li><b>Tracking health panel</b>, <b>live debug overlay</b> (hand skeleton, fingertip trail, recognized sign), reset buttons, and export / import of the learned profile. Examples are points only by default, local, never synced.</li>
+<li><b>Game upgrades first:</b> air drawing (print A&ndash;Z, lowercase, 0&ndash;9 in your style; doodles with colors, thickness, erase, undo, guessing, save and share), finger math and counting, rock paper scissors, Simon says and copy me.</li>
+</ul></div>
 
 <h3>Other notes from the code</h3>
 <p class="small">None was tested on the desktop.</p>
@@ -788,7 +798,7 @@ table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.
 
 <section class="flow">
 <h2 id="sources">12. Sources</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> (working tree after commit 6bfc69c, December 26, 2026). No outside sources were used.</p>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit df369a9 (December 26, 2026). No outside sources were used.</p>
 <div class="refs">
 <p>[1] <code>docs/superpowers/specs/2026-12-26-camera.md</code>: the owner's 25 answers, Part 2 (expression reactions, the 5 gap fixes) and Part 3 (every expression and movement, camera games).</p>
 <p>[2] <code>docs/superpowers/plans/2026-12-26-camera.md</code> and <code>DEVELOPMENT_LOG.md</code>: the build plan, the deferred list and the build notes.</p>
