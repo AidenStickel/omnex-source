@@ -1,0 +1,53 @@
+<section>
+<h2 id="install">2. Install Omnex and first launch</h2>
+<h3>Install</h3>
+<ol class="steps">
+<li>Open the Omnex releases page on GitHub and choose the latest release [1].</li>
+<li>On Windows, download the file whose name ends in <code>_x64-setup.exe</code>. On a Mac, download the <code>.dmg</code> for your chip: Apple silicon (aarch64) or Intel (x64) [1].</li>
+<li>Run the setup file and accept the defaults. If Windows SmartScreen warns about the file, choose <b>More info &rarr; Run anyway</b> only when the file came from the official release page {NV}.</li>
+<li>Open Omnex from the Start menu or the Applications folder.</li>
+</ol>
+<div class="how"><b>WebView2.</b> Omnex draws its window with Microsoft Edge WebView2 on Windows. Windows 10 and 11 already include it. If Omnex opens as a blank window, repair WebView2 from Microsoft's page and restart Omnex [1].</div>
+
+<h3>First launch</h3>
+<ol class="steps">
+<li><b>The intro</b> plays once. You can replay it later from Settings.</li>
+<li><b>The sign-in screen</b> appears next. You have three choices:
+<ul class="tight">
+<li><b>Sign in</b> to your Omnex account. This turns on sync between your devices (Section 13).</li>
+<li><b>Server settings</b> lets you paste your own server's <b>Project URL</b> and <b>Public (anon) key</b> first, if you host one.</li>
+<li><b>Use offline on this PC</b> skips accounts. You can sign in later.</li>
+</ul></li>
+<li><b>Sync passphrase.</b> After the first sign-in, Omnex asks for a sync passphrase. It encrypts your saved API keys before they leave the PC. Save the recovery key it shows somewhere safe [11]. <b>Skip for now</b> is allowed.</li>
+<li><b>The main window</b> opens. The menu on the left (or the top bar) holds every page.</li>
+</ol>
+
+<h3>The home AI setup wizard</h3>
+<p>The setup wizard gives a new user a working home AI in one evening [2]. Open it from <b>AI &amp; Setup &rarr; Local models &rarr; Set up home AI</b>. It has five steps:</p>
+<table class="sm">
+<thead><tr><th style="width:18%">Step</th><th>What happens</th></tr></thead>
+<tr><td><b>Your computer</b></td><td>It reads the graphics card, its memory, the RAM and the free disk in the chosen folder.</td></tr>
+<tr><td><b>Your model</b></td><td>It recommends one Qwen3 model with its speed, size and license. You can pick another one, or use a home AI that already answers on this PC (llama.cpp on port 8080, LM Studio on 1234 or Ollama on 11434).</td></tr>
+<tr><td><b>Download</b></td><td>It downloads llama.cpp (Windows, when missing) and the model from their official pages. Each file is checked against its SHA-256 value. A stopped download resumes where it stopped. {NET}</td></tr>
+<tr><td><b>Start and test</b></td><td>It starts the engine, connects it and sends one test message. This is the only step that uses AI tokens, and they are local.</td></tr>
+<tr><td><b>Extras</b></td><td>Links to Pictures (ComfyUI or a cloud image model), Library (offline Wikipedia and archives) and Phone.</td></tr>
+</table>
+<p class="small">Run the wizard after Section 4. The checklist installs the voice tools and LM Studio first, so the wizard can find a running LM Studio {INF}.</p>
+</section>
+
+<section class="flow">
+<h2 id="accounts">3. Your AI accounts</h2>
+<p>Omnex uses your existing AI subscriptions through their official command-line tools. You sign in once in each tool with your normal account. Omnex never asks for these passwords, and this guide uses no API keys [1], [10].</p>
+<table class="sm">
+<thead><tr><th style="width:17%">Subscription</th><th style="width:20%">Tool Omnex uses</th><th style="width:22%">Install</th><th>Sign in</th></tr></thead>
+<tr><td><b>Claude</b> (Pro or Max)</td><td>Claude Code</td><td>Installs &rarr; Claude Code (winget <code>Anthropic.ClaudeCode</code>) [1]</td><td>Open a terminal, run <code>claude</code> and sign in with your Claude account. In Omnex: <b>Connections &rarr; Claude (your subscription) &rarr; Start chat</b> [1], [32].</td></tr>
+<tr><td><b>ChatGPT</b> (Plus or Pro)</td><td>Codex CLI</td><td>Installs &rarr; Codex CLI, one click through npm (needs Node.js) [1], [17]</td><td>Run <code>codex</code> and choose <b>Sign in with ChatGPT</b>. In Omnex: <b>Connections &rarr; ChatGPT (your subscription) &rarr; Start chat</b> [1], [33].</td></tr>
+<tr><td><b>Gemini</b> (your Google account)</td><td>Gemini CLI</td><td>Installs &rarr; Gemini CLI, one click through npm (needs Node.js 20 or newer) [17]</td><td>Run <code>gemini</code> and choose to sign in with Google [18] {NV}. Omnex lists it as <b>Gemini (your Google account)</b>, with no key needed [10].</td></tr>
+</table>
+<ul class="tight">
+<li><b>Accounts page.</b> One place for GitHub, ChatGPT, Claude, ElevenLabs and your Omnex account, plus Health and <b>Rotation &amp; budgets</b> for more than one account per AI.</li>
+<li><b>Connections page.</b> Each AI's status, a Test button, and the local runtimes (LM Studio, Ollama) with their ports.</li>
+<li><b>Usage limits.</b> Omnex detects your plan's limits and shows the reset countdown, so Automation can wait for a reset [1].</li>
+</ul>
+<div class="how"><b>"claude is not recognized"?</b> Windows only gives new programs to windows opened after the install. Sign out of Windows and back in, then try again [1].</div>
+</section>

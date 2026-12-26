@@ -1,0 +1,42 @@
+<section class="flow">
+<h2 id="perf">17. The best settings for speed</h2>
+<h3>Rule 1: voice first</h3>
+<p>A voice reply that stutters feels broken, and a slow text reply only feels slow {INF}. Give the graphics card to the voice first, then to the home AI. The model slots' default order is the Voice mode order for this reason [3].</p>
+<ul class="tight">
+<li>Parakeet hearing and Kokoro voices run through sherpa-onnx and are light. They work well on the processor [1] {INF}.</li>
+<li>Orpheus needs the card: about 79 tokens a second there against about 11 on the processor, with about 82 needed for real time [4], [5].</li>
+<li>Keep the meaning model warm. While voice control is on, Omnex sends a tiny phrase every 20 minutes so LM Studio doesn't unload it [6], [20].</li>
+</ul>
+
+<h3>Rule 2: match the model to the card's memory</h3>
+<table class="sm">
+<thead><tr><th style="width:14%">Card memory</th><th style="width:43%">Normal (Kokoro voice)</th><th>With Orpheus voices</th></tr></thead>
+<tr><td><b>None or under 4 GB</b></td><td>Qwen3 1.7B or 4B on the processor [2]</td><td>Skip Orpheus. Use Kokoro.</td></tr>
+<tr><td><b>6&ndash;8 GB</b></td><td>Qwen3 8B fully on the card, about 25&ndash;40 words a second {E} [4]</td><td>Orpheus on the card and Qwen3.5 4B on the processor, about 9 words a second [4]. This is the Voice mode split.</td></tr>
+<tr><td><b>12 GB</b></td><td>Qwen3 8B with room for a long context, or Qwen3 14B (9.0 GB) [2] {E}</td><td>Orpheus (about 2.5 GB) and Qwen3 8B together on the card {E}</td></tr>
+<tr><td><b>16 GB</b></td><td>Qwen3 14B, or a 24B coding model at Q4 [4]</td><td>Orpheus and an 8B together, with about 66 words a second left for the 8B on a 640 GB/s card {E} [5]</td></tr>
+<tr><td><b>24 GB or more</b></td><td>Qwen3 30B-A3B (18.6 GB) fully on the card [2], [4]</td><td>Orpheus and a 14B together {E}</td></tr>
+</table>
+
+<h3>Rule 3: keep the context and cache small</h3>
+<ul class="tight">
+<li>Use 8K context for the quick brain, 32K for the big brain, and 64K or more only for coding agents [4], [16].</li>
+<li>Set the KV cache to q8_0. It uses about half the memory of f16 with little quality loss [30]. In Ollama, flash attention must be on for a quantized cache [30].</li>
+<li>Mixture-of-experts models can keep their experts in system RAM with <code>--n-cpu-moe</code> in llama.cpp, or the offload-experts option in LM Studio [31], [4].</li>
+<li>Set an idle time-out in LM Studio so unused models leave the card [20].</li>
+</ul>
+
+<h3>Rule 4: let Omnex hand over the card</h3>
+<ul class="tight">
+<li>Pick <b>Code</b> mode on AI &amp; Setup for everyday use, and <b>Images</b> only while you make pictures [14].</li>
+<li>Turn on the automatic <b>Game</b> switch, so a full-screen game unloads the models and gets the whole card [14].</li>
+<li>Use the model slots' <b>Gaming</b> preset when you play with voice control on [3].</li>
+</ul>
+
+<h3>Rule 5: keep the basics fast</h3>
+<ul class="tight">
+<li>Keep models and voice files on an NVMe SSD. Loading a 5 GB model from a hard disk takes much longer {INF}.</li>
+<li>Keep the graphics driver current from NVIDIA or AMD [28], [29]. NVIDIA ended Windows 10 Game Ready driver support in October 2026 [27].</li>
+<li>Close browser tabs you don't need on a 16 GB PC. Omnex, the voice stack and a browser filled 27.4 of 32 GB on the test PC [4].</li>
+</ul>
+</section>

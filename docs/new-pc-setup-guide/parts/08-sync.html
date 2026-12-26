@@ -1,0 +1,62 @@
+<section>
+<h2 id="sync">13. Sync between your PC and Mac</h2>
+<p>Omnex syncs chats, projects, settings and files through your own server [11]. The server is self-hosted Supabase in Docker on one computer you own, usually the desktop PC. Your other devices reach it over Tailscale, a private encrypted network between your own devices. Nothing goes to any company's cloud, and the server is never on the public internet [11].</p>
+<div class="how"><b>How it fits together.</b> Phone and computers &rarr; Tailscale &rarr; Tailscale Serve on the server computer (HTTPS) &rarr; Supabase in Docker on port 8000 (sign-in, database with row-level security, file storage) [11]. API keys are also encrypted with your sync passphrase before they leave each device [11].</div>
+
+<h3>On the computer that hosts the server (about 45 minutes, once)</h3>
+<p>Follow <b>Server &rarr; Setup guide</b> inside Omnex. It ticks each step as you finish it [11].</p>
+<ol class="steps">
+<li><b>Pick the server computer.</b> It stays on most of the day and needs 8 GB of RAM or more (the server uses about 2 GB) and about 10 GB of free disk [11].</li>
+<li><b>Windows only: turn on WSL 2.</b> In an administrator PowerShell, run <code>wsl --install</code> and restart [11], [25].</li>
+<li><b>Install Docker Desktop:</b> <b>Server &rarr; Docker &rarr; Install Docker Desktop</b>, then <b>Start engine</b>. Turn on <b>Start Docker when Omnex opens</b> [11].</li>
+<li><b>Install Git and Tailscale.</b> <b>Server &rarr; Tailscale &rarr; Sign in</b> opens the sign-in in an Omnex window. Use the same Tailscale login on every device [11].</li>
+<li><b>Turn on HTTPS:</b> <b>Server &rarr; Tailscale &rarr; HTTPS certificate &rarr; Turn on</b>, then turn on MagicDNS and HTTPS Certificates on the admin page. Your server gets a private address of the form <code>https://your-pc.your-tailnet.ts.net</code> [11], [24].</li>
+<li><b>Download the server kit</b> (<code>Omnex-Server-Kit.zip</code>) from the latest Omnex release and extract it to a folder without spaces [11].</li>
+<li><b>Start the server</b> with the kit's setup script. The first run downloads 2&ndash;3 GB and prints a Project URL and a Public key. Your passwords and keys stay in the kit's private <code>.env</code> file; never share it [11]. {NET}</li>
+<li><b>Publish it to your devices:</b> <b>Server &rarr; Tailscale &rarr; Serve &middot; sync server: On</b> [11].</li>
+<li><b>Connect Omnex:</b> <b>Server &rarr; Sync server &rarr; Change server</b>, paste the Project URL and Public key, create your account and choose a sync passphrase. <b>Check server</b> should show Sign-in, Data, Files and Live sync all working [11].</li>
+<li><b>Keep it running:</b> set Windows sleep to <b>Never</b> when plugged in, and turn on Tailscale's <b>Run unattended</b> [11].</li>
+</ol>
+
+<h3>On your Mac or a second PC</h3>
+<ol class="steps">
+<li>Install Tailscale and sign in with the same login [11].</li>
+<li>Install Omnex (Section 2).</li>
+<li>On the sign-in screen choose <b>Server settings</b>, paste the same Project URL and Public key, and sign in with the same account [11].</li>
+<li>Enter your sync passphrase so your saved keys decrypt on this device.</li>
+</ol>
+<div class="how"><b>Safety.</b> Never use Tailscale Funnel or port forwarding for the sync server. Remove old devices from the Tailscale admin console. Update the server about once a month with <b>Server &rarr; Docker &rarr; Update server stack</b> [11].</div>
+</section>
+
+<section class="flow">
+<h2 id="phone">14. The phone app</h2>
+<p>Omnex Mobile for Android queues prompts, shows task status and answers, and shows which AIs are out of usage [1].</p>
+<ol class="steps">
+<li>On the phone, open the latest Omnex release page and download <code>Omnex-Mobile.apk</code>. Allow installs from your browser when Android asks [1].</li>
+<li>Install Tailscale from the Play Store and turn it on with the same login [1], [11].</li>
+<li>Open Omnex Mobile and sign in with your Omnex account. Change the address under <b>Server settings</b> if your server differs from the built-in one [11].</li>
+<li>On the server computer: <b>Server &rarr; Phone and PCs</b> &rarr; turn on <b>Run prompts from my phone on this computer</b> and the Live link for streaming chat [11].</li>
+</ol>
+<p class="small">Automation must be on, and global dry run off, on the host computer. Otherwise phone prompts wait without being sent [1].</p>
+</section>
+
+<section class="flow">
+<h2 id="stuff">15. The Omnex Stuff folder</h2>
+<p>The Omnex Stuff folder is a folder on the Desktop that holds every Omnex guide and report as a PDF, in one place. It has two subfolders: <b>New</b> for documents changed in the last 7 days and <b>Old</b> for the rest [35].</p>
+<ul class="tight">
+<li>On the PC that builds Omnex, a local script copies each new <code>docs/Omnex_*.pdf</code> there after every commit and sorts it into New or Old. A daily scheduled task re-sorts the folder at 9:00 AM. Both are plain scripts that use no AI tokens [35].</li>
+<li>On a new PC, make a folder named <b>Omnex Stuff</b> on the Desktop with <b>New</b> and <b>Old</b> inside. Copy this guide into it. Files you drop in the top level by hand get sorted by their date {INF}.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="backups">16. Backups</h2>
+<table class="sm">
+<thead><tr><th style="width:20%">What</th><th style="width:40%">How</th><th>Where to find it</th></tr></thead>
+<tr><td><b>Omnex's own data</b></td><td>Once a day, and on demand, Omnex copies its database as a consistent snapshot, even while it runs. It keeps the newest 7 daily copies [12].</td><td><b>Settings &rarr; Backups</b>: <b>Back up now</b>, <b>Open backups folder</b> and Restore. A restore keeps your current data as a backup too, then restarts Omnex [12].</td></tr>
+<tr><td><b>The sync server</b></td><td>Nightly at 2:30 AM, it keeps the last 14 [11].</td><td><b>Server &rarr; Backups &rarr; Nightly backup: On</b>, and pick a second folder for copies [11].</td></tr>
+<tr><td><b>Your setup</b></td><td>A JSON list of what is installed, with no secrets [15].</td><td><b>Installs &rarr; New PC setup &rarr; Copy my setup</b> (Section 4).</td></tr>
+<tr><td><b>Companion tuning</b></td><td>Your Tune everything changes as one JSON file [7].</td><td>Companion &rarr; Tune everything &rarr; <b>Export</b>.</td></tr>
+</table>
+<p>Copy the server's backup folder to a USB drive, a NAS or a cloud folder regularly. A dead disk then can't take the backups with it [11].</p>
+</section>

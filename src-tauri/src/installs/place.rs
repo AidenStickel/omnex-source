@@ -235,6 +235,8 @@ pub struct PlaceInfo {
     pub drives: Vec<Drive>,
     /// Omnex downloads the files itself from this site and checks their SHA-256 ("GitHub", "Hugging Face").
     pub download_from: Option<String>,
+    /// npm packages Omnex installs into npm's global folder (no folder to choose).
+    pub npm: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -288,11 +290,13 @@ pub fn installs_place_info(db: State<'_, Db>, id: String) -> AppResult<PlaceInfo
     let saved = remembered(&db);
     let windows = cfg!(windows);
     let dl = super::downloads::item(&id).filter(|g| super::downloads::applies(g, windows));
+    let npm = super::npm::package(&id);
     Ok(PlaceInfo {
-        omnex_installs: voice.is_some() || dl.is_some() || (pkg.is_some() && (windows || via_server(&id))),
+        omnex_installs: voice.is_some() || dl.is_some() || npm.is_some() || (pkg.is_some() && (windows || via_server(&id))),
+        npm: npm.map(|p| p.packages.join(" ")),
         winget_id: pkg.map(|p| p.winget.to_string()),
         folder_name: pkg.map(|p| p.folder.to_string()).or(voice.map(|b| b.folder.to_string())).or(dl.map(|g| g.folder.to_string())),
-        size_mb: pkg.map(|p| p.size_mb).or(voice.map(|b| b.size_mb)).or(dl.map(|g| g.size_mb)),
+        size_mb: pkg.map(|p| p.size_mb).or(voice.map(|b| b.size_mb)).or(dl.map(|g| g.size_mb)).or(npm.map(|p| p.size_mb)),
         download_from: dl.map(|g| super::downloads::source_name(g).to_string()).or(voice.map(|_| "GitHub".to_string())),
         remembered: saved.is_some(),
         base: base_or_default(saved, std::env::var("ProgramFiles").ok(), windows),
@@ -345,6 +349,10 @@ async fn install_now(app: AppHandle, id: String, base: String, remember: bool, o
             app.state::<Db>().setting_set(BASE_SETTING, &ok.display().to_string())?;
         }
         return super::jobs::stoppable(&id, super::downloads::install(&app, g, &ok, &on_progress)).await.map(|p| p.display().to_string());
+    }
+    if super::npm::package(&id).is_some() {
+        // Command-line coding agents: npm's global folder (the chosen folder doesn't apply).
+        return super::npm::install(&app, &id, &on_progress).await;
     }
     if let Some(b) = crate::voice_tts::bundle(&id) {
         // Natural voice files: official GitHub download, SHA-256 check, unpack. Same folder checks as apps.
@@ -402,6 +410,8 @@ pub(crate) enum Removal {
     Files { folder: PathBuf, files: Vec<String> },
     /// Run winget uninstall for this id.
     Winget(&'static str),
+    /// Run `npm uninstall --global` for this listed tool.
+    Npm(&'static super::npm::NpmPackage),
 }
 
 /// Uninstall is offered only for what Omnex installed (its record), and needs the owner's confirmation.
@@ -415,6 +425,7 @@ pub(crate) fn removal_plan(id: &str, record: Option<&super::downloads::Record>, 
         How::Download if super::downloads::item(id).is_some() => Ok(Removal::Files { folder: PathBuf::from(&r.folder), files: r.files.clone() }),
         How::Winget => package(id).filter(|_| !via_server(id)).map(|p| Removal::Winget(p.winget)).ok_or_else(|| "Omnex only uninstalls apps on its own list.".into()),
         How::Download => Err("Omnex only uninstalls files on its own list.".into()),
+        How::Npm => super::npm::package(id).map(Removal::Npm).ok_or_else(|| "Omnex only uninstalls npm tools on its own list.".into()),
     }
 }
 
@@ -423,7 +434,7 @@ pub(crate) fn move_plan(id: &str, record: Option<&super::downloads::Record>, bas
     use super::downloads::How;
     let r = record.ok_or("Omnex didn't install this, so it won't move it.")?;
     if r.how != How::Download {
-        return Err("Apps installed with winget can't be moved. Uninstall it, then install it again on the other drive.".into());
+        return Err("Apps installed with winget or npm can't be moved. Uninstall it, then install it again on the other drive.".into());
     }
     super::downloads::item(id).ok_or("Omnex only moves files on its own list.")?;
     let (to, _) = plan(id, base, env).map_err(|e| e.to_string())?;
@@ -444,6 +455,10 @@ where
         Removal::Files { folder, files } => {
             let n = super::downloads::remove_files(&folder, &files).map_err(AppError::Invalid)?;
             Ok(format!("Removed {n} file{} Omnex placed in {}.", if n == 1 { "" } else { "s" }, folder.display()))
+        }
+        Removal::Npm(p) => {
+            let (ok, tail) = run(super::npm::uninstall_args(p)).await?;
+            if ok { Ok("Uninstalled.".into()) } else { Err(AppError::Invalid(format!("It wasn't uninstalled.{}", tail.last().map(|l| format!(" npm said: {}", l.trim())).unwrap_or_default()))) }
         }
         Removal::Winget(w) => {
             let (ok, tail) = run(winget_uninstall_args(w)).await?;
@@ -466,11 +481,13 @@ pub fn installs_mine(db: State<'_, Db>) -> std::collections::HashMap<String, sup
 pub async fn installs_uninstall(app: AppHandle, id: String, confirmed: bool) -> AppResult<String> {
     let db = app.state::<Db>();
     let mine = super::downloads::load_mine(&db);
+    let npm = mine.get(&id).is_some_and(|r| r.how == super::downloads::How::Npm);
     let msg = uninstall_with(&id, mine.get(&id), confirmed, |args| async move {
-        let Some(winget) = crate::server::install::winget() else {
-            return Err(AppError::Invalid("winget (App Installer) isn't on this computer.".into()));
+        let program = if npm { super::npm::npm_program() } else { crate::server::install::winget() };
+        let Some(program) = program else {
+            return Err(AppError::Invalid(if npm { "npm (Node.js) isn't on this computer." } else { "winget (App Installer) isn't on this computer." }.into()));
         };
-        crate::server::cmd::stream(crate::server::cmd::command(&winget, &args), LONG, |_| {}).await
+        crate::server::cmd::stream(crate::server::cmd::command(&program, &args), LONG, |_| {}).await
     })
     .await?;
     super::downloads::forget(&db, &id)?;
@@ -675,6 +692,9 @@ mod tests {
         // A download record lists files; a typed id outside the list is refused.
         assert!(matches!(removal_plan("orpheus-ft", Some(&rec(How::Download, r"N:\T\orpheus", &["orpheus-3b-0.1-ft-Q4_K_M.gguf"])), true), Ok(Removal::Files { .. })));
         assert!(removal_plan("../../etc", Some(&rec(How::Download, "x", &["a"])), true).is_err());
+        // npm tools: only listed ones, with npm's uninstall.
+        assert!(matches!(removal_plan("opencode", Some(&rec(How::Npm, "x", &[])), true), Ok(Removal::Npm(p)) if p.id == "opencode"));
+        assert!(removal_plan("left-pad", Some(&rec(How::Npm, "x", &[])), true).is_err());
     }
 
     #[test]

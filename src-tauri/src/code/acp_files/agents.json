@@ -22,7 +22,7 @@
       "env": {},
       "askEnv": { "OPENCODE_CONFIG_CONTENT": "{\"permission\":{\"edit\":\"ask\",\"bash\":\"ask\",\"webfetch\":\"ask\"}}" },
       "files": [],
-      "install": "npm install -g opencode-ai",
+      "install": "npm install -g @opencode/cli",
       "note": ""
     },
     {

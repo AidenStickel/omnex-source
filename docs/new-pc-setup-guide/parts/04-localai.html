@@ -1,0 +1,44 @@
+<section>
+<h2 id="localai">5. Local AI: LM Studio and the home AI</h2>
+<p>The home AI runs on your own computer. It is free, private and works offline. Omnex supports three engines: llama.cpp (the setup wizard's engine), LM Studio and Ollama [1], [2]. LM Studio is the recommended main engine. Voice control uses it for the voice brain and the meaning model [6].</p>
+
+<h3>Install and start LM Studio</h3>
+<ol class="steps">
+<li><b>Installs &rarr; New PC setup &rarr; LM Studio &rarr; Install</b> (winget <code>ElementLabs.LMStudio</code>, about 1.5 GB) [1].</li>
+<li>Open LM Studio once. This finishes its setup and puts its <code>lms</code> command-line tool on the PC [19].</li>
+<li>Turn on its local server: <b>Developer &rarr; Start server</b>, port 1234 [1]. The same thing from a terminal is <code>lms server start</code> [19].</li>
+<li>In Omnex, open <b>Connections &rarr; LM Studio &rarr; Test</b>. A different port goes in the same place [1].</li>
+<li>Omnex finds <code>lms</code> in your user folder's <code>.lmstudio\bin</code>. With it, Omnex can start and stop the server and manage models from the Local AI Center [1].</li>
+</ol>
+
+<h3>Recommended models per tier</h3>
+<table class="sm">
+<thead><tr><th style="width:12%">Tier</th><th style="width:28%">Thinking (the home AI)</th><th style="width:20%">File size</th><th>Where it runs and why</th></tr></thead>
+<tr><td><b>Minimum</b></td><td>Qwen3 1.7B (Q8_0) or Qwen3 4B (Q4_K_M)</td><td class="num">1.83 GB / 2.50 GB [2]</td><td>On the processor. The 4B handles commands and short replies at about 9 words a second on a 6-core desktop processor [4].</td></tr>
+<tr class="pick"><td><b>Good</b></td><td>Qwen3 8B (Q4_K_M)</td><td class="num">5.03 GB [2]</td><td>Fully on an 8 GB card at about 25&ndash;40 words a second {E}. Clearly smarter than the 4B [4], [21].</td></tr>
+<tr><td><b>Best</b></td><td>Qwen3 14B (Q4_K_M) or Qwen3 30B-A3B (Q4_K_M)</td><td class="num">9.00 GB / 18.56 GB [2]</td><td>On a 12&ndash;24 GB card. The 30B-A3B uses about 3B parameters per token, so it stays fast [4].</td></tr>
+</table>
+<p class="small">All five files are official Qwen GGUF files on Hugging Face, Apache 2.0, free for personal and business use [2]. A 14B on an 8 GB card splits between the card and the processor and drops to about 8&ndash;15 words a second {E}, which is not worth it [4].</p>
+
+<h3>Model slots: one model per voice task</h3>
+<p>Voice control gives each task its own model slot. The slots are on <b>Voice &rarr; Models</b> [3].</p>
+<table class="sm">
+<thead><tr><th style="width:16%">Slot</th><th style="width:30%">Job</th><th>Recommended pick</th></tr></thead>
+<tr><td>Thinking</td><td>Understands and answers</td><td>Qwen3.5 4B, Qwen3 8B or Qwen3 30B-A3B in LM Studio; Qwen3 8B in Ollama [3]</td></tr>
+<tr><td>Hearing</td><td>Turns your voice into text</td><td>NVIDIA Parakeet TDT 0.6B v2 (fastest); Whisper base.en as the fallback [3]</td></tr>
+<tr><td>Live words</td><td>Shows words while you speak</td><td>Parakeet live, Moonshine base or the Nemotron streaming model [3]</td></tr>
+<tr><td>Wake</td><td>Hears the wake word</td><td>The sherpa-onnx keyword spotter or the Whisper wake check [3]</td></tr>
+<tr><td>Speaking</td><td>The main voice</td><td>Kokoro 82M; Orpheus voice copy or Chatterbox for expressive speech [3]</td></tr>
+<tr><td>Fast voice</td><td>Quick confirmations</td><td>Kokoro Heart or George; the smaller Kokoro on slow PCs [3]</td></tr>
+<tr><td>Eyes</td><td>Reads pictures and the screen</td><td>Qwen3.5 4B (sees pictures), Qwen2.5-VL 7B or Gemma 3 4B [3]</td></tr>
+</table>
+<ul class="tight">
+<li><b>Switching tests first.</b> Omnex sends a quick test to a new model before it takes over a slot. "Go back" returns to the last model [3].</li>
+<li><b>Presets</b> switch every slot at once: <b>Fastest</b>, <b>Balanced</b>, <b>Best quality</b> and <b>Gaming</b>. <b>Save these as&hellip;</b> keeps your own [3].</li>
+<li><b>Graphics card plan.</b> The list under the slots shows what sits on the card, partly on the card or on the processor, and why. <b>Give it the card</b> moves a slot up; <b>Reset the order</b> returns to the Voice mode order [3].</li>
+<li>Say "use the fast preset" or "switch thinking to qwen 30b" to do the same by voice [6].</li>
+</ul>
+
+<h3>Ollama (optional)</h3>
+<p>Ollama is a second engine with a simple model library. Install it from the checklist (winget <code>Ollama.Ollama</code>); it runs on localhost:11434 [1]. Pick a model that fits your memory in <b>Local AI Center &rarr; Browse models</b>; qwen3:8b is a good start on 16 GB RAM or more [1]. Ollama also gives Knowledge its meaning search through nomic-embed-text [1].</p>
+</section>

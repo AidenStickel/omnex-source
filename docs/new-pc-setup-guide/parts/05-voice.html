@@ -1,0 +1,53 @@
+<section>
+<h2 id="voice">6. Voice control</h2>
+<p>Voice control hears you, understands you and answers out loud, all on this PC by default [6]. Built-in commands need no AI tokens to understand. Set it up in this order.</p>
+
+<h3>6.1 Get the voice parts</h3>
+<p>The checklist's Voice group installs everything with SHA-256 checks [1]. Put all voice files in one folder, for example a <code>Voice</code> folder on a fast drive.</p>
+<table class="sm">
+<thead><tr><th style="width:27%">Part</th><th style="width:11%" class="num">Size</th><th>Job</th></tr></thead>
+<tr><td>whisper.cpp (build b5907)</td><td class="num">9.2 MB</td><td>The speech server on 127.0.0.1:8081. Captions, lyrics fallback, push-to-talk and the voice lab's take check use it [1], [22].</td></tr>
+<tr><td>Whisper base.en model</td><td class="num">148 MB</td><td>The English model whisper.cpp listens with [1].</td></tr>
+<tr><td>sherpa-onnx runtime</td><td class="num">33.7 MB</td><td>Runs Kokoro, Parakeet and live words on this PC [1], [23].</td></tr>
+<tr><td>Kokoro voices (full)</td><td class="num">350 MB</td><td>28 natural US and British voices. The default is Heart [1].</td></tr>
+<tr><td>Kokoro voices (smaller)</td><td class="num">132 MB</td><td>The same voices in int8, quicker on older PCs [1].</td></tr>
+<tr><td>Parakeet speech model</td><td class="num">482 MB</td><td>Fast hearing: 154 ms and 88.5% of clean commands right, against 494 ms and 78.8% for Whisper base.en on the test PC [1].</td></tr>
+<tr><td>Nemotron live words {OPT}</td><td class="num">464 MB</td><td>Shows your words while you speak. Commands can run the moment you stop [1].</td></tr>
+</table>
+
+<h3>6.2 Start the speech server</h3>
+<p>Omnex uses the whisper.cpp server at <code>http://127.0.0.1:8081/inference</code> [6]. Audio stays on this PC [6]. The easy way: <b>Installs &rarr; New PC setup &rarr; Speech server &rarr; Start speech server</b> starts it from the files the Installs page placed, loopback only. Omnex never stops or restarts it. To start it by hand, or with Windows:</p>
+<ol class="steps">
+<li>Open the <code>whisper.cpp\bin</code> folder that the Installs page made.</li>
+<li>Run: <code>whisper-server.exe -m ..\models\ggml-base.en.bin --host 127.0.0.1 --port 8081</code> [22] {NV}.</li>
+<li>The Voice page's <b>Speech</b> chip turns to <b>running</b> [6].</li>
+<li>To start it with Windows, put a shortcut with the same command in the Startup folder (Win+R, type <code>shell:startup</code>). This uses no AI tokens and needs no extra program {INF}.</li>
+</ol>
+
+<h3>6.3 Turn on voice control</h3>
+<ol class="steps">
+<li>Open <b>Voice</b> (in the menu) and tick <b>Turn on voice control</b> [6].</li>
+<li>Windows asks for the microphone once. Choose <b>Allow</b>. If it stays blocked, open <b>Settings &rarr; Privacy &amp; security &rarr; Microphone</b> and turn on <b>Let desktop apps access your microphone</b> [6].</li>
+<li><b>Listening:</b> the wake word is <b>"Hey Omnex"</b> and the push-to-talk key is <b>Ctrl+Shift+Space</b> {DEF:wake word} [6]. Say "change the wake word to jarvis" to change it.</li>
+<li><b>Hearing:</b> with Parakeet in the voice folder, voice control starts it by itself on port 8083 (this PC only) and teaches it your app and project names [1].</li>
+<li><b>Voices:</b> pick <b>Kokoro</b> as the main voice on a new PC. The default main voice is a voice-lab server on port 8095, and Kokoro stands in while that server is off [6].</li>
+<li><b>Test my voice</b> scores how well it hears you. <b>Health</b> shows each service with a Start button [6].</li>
+</ol>
+
+<h3>6.4 Voice mode and the graphics card</h3>
+<p style="break-after: avoid">Two different features carry the name "Voice mode":</p>
+<div class="two">
+<div class="card"><h4>Voice mode in the chat</h4>The button in the chat box starts hands-free chat. It listens, sends what you said when you stop talking, reads the answer aloud and listens again. Tap to interrupt; Esc leaves [6].</div>
+<div class="card"><h4>Voice mode for the voice lab (Windows)</h4>The voice lab's <code>start-voice-mode.ps1</code> puts the Orpheus voice-copy model on the graphics card before LM Studio. On the processor Orpheus ran at about 11 tokens a second, far too slow to speak; on the card it reached about 79 [4], [6].</div>
+</div>
+<p>The voice lab is optional. It is your own folder of start scripts for Orpheus (ports 8090&ndash;8095) and Chatterbox (8092), and Omnex stops only the servers it started [1]. Orpheus needs about 2.5 GB of card memory and about 82 tokens a second for real time [5]. Use it on the Best tier, or on Good when you accept a smaller model for thinking (Section 17).</p>
+
+<h3>6.5 Graphics card mode</h3>
+<p><b>AI &amp; Setup</b> has a <b>Graphics card</b> card with one button for who gets the card [14]:</p>
+<ul class="tight">
+<li><b>Code:</b> the home AI's text model gets the card.</li>
+<li><b>Images:</b> ComfyUI gets the card for pictures.</li>
+<li><b>Game:</b> both unload, and the queue and Improve pause.</li>
+<li>Turn on <b>Switch to Game by itself when a full-screen game starts</b> so a game always gets the whole card [14].</li>
+</ul>
+</section>

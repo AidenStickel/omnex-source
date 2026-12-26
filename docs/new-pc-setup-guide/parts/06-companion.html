@@ -1,0 +1,43 @@
+<section class="flow">
+<h2 id="companion">7. The companion</h2>
+<p>The companion is CRT Bot, a small character that lives on your desktop, answers your voice and reacts to what you do [7]. Its settings are on the <b>Companion</b> page.</p>
+<ol class="steps">
+<li><b>Turn it on:</b> Companion page header &rarr; <b>Companion on</b>. <b>&#9654; Test it</b> makes him show himself and wave [7].</li>
+<li><b>Always listen:</b> the <b>Calling it</b> card &rarr; <b>Always listen for my wake word</b> {DEF:on}. On, only Mic off or "stop listening" pause the wake word; other pauses resume within 10 s [7].</li>
+<li><b>How much it talks:</b> the <b>Voice and brain</b> card has a slider with <b>Silent</b>, <b>Some</b>, <b>Normal</b> and <b>More</b>. It decides what he says out loud and what stays in his bubble [7].</li>
+<li><b>Brain:</b> <b>Auto by task</b>, <b>Faster</b> or <b>Smarter</b> on the same card [7]. Auto works well with the home AI from Section 5 {INF}.</li>
+<li><b>Tune presets:</b> the <b>Tune everything</b> card (the 15th card) has three preset buttons: <b>Chill</b>, <b>Hyper</b> and <b>Quiet work</b> [7]. <b>Tune everything</b> opens 742 live settings in 13 groups. Presets replace every value, and <b>Export</b> saves your changes as one JSON file [7].</li>
+<li><b>Reset:</b> the <b>&#8634; Reset</b> button puts him back to normal when he is stuck, hiding or asleep [7].</li>
+</ol>
+<div class="how"><b>Quiet work</b> suits a work PC. <b>Chill</b> suits most people. <b>Hyper</b> makes him lively and talkative {INF}.</div>
+</section>
+
+<section class="flow">
+<h2 id="camera">8. The camera</h2>
+<p>The camera lets CRT Bot see you, read gestures and expressions, scan pages and play camera games. Everything runs on this PC by default, and the watching features start switched off [8].</p>
+<ol class="steps">
+<li><b>Permission:</b> open the <b>Camera</b> page. Windows asks for the camera once. If it is blocked, open <b>Settings &rarr; Privacy &amp; security &rarr; Camera</b> and allow desktop apps [8].</li>
+<li><b>Models:</b> four small Google MediaPipe models (Apache 2.0) download once, on first use, through the Downloads bar [8], [34]. Each is checked against its size and SHA-256. {NET}</li>
+<li><b>Turn on what you want:</b> the Camera page's <b>Settings</b> tab holds every camera switch. <b>Force camera off</b> stops everything and keeps the camera off, even after a restart [8].</li>
+<li><b>Calibration:</b> "Teach me your hand" is a 30-second hand calibration that comes with the smarter tracking update [8] {NV}. It runs the first time you play a hand game, and any time from the camera settings.</li>
+</ol>
+<table class="sm">
+<thead><tr><th style="width:36%">Camera model</th><th class="num" style="width:12%">Size</th><th>Used for</th></tr></thead>
+<tr><td>Face detector (BlazeFace short range)</td><td class="num">0.23 MB</td><td>Sees that a person is there, where to look and head tilt. No face recognition.</td></tr>
+<tr><td>Hand landmarker</td><td class="num">7.82 MB</td><td>Gestures and noticing something held up.</td></tr>
+<tr><td>Face landmarker (expressions)</td><td class="num">3.76 MB</td><td>Expressions, head moves and blinks, only when expression reading or a game is on.</td></tr>
+<tr><td>Pose landmarker lite (body)</td><td class="num">5.78 MB</td><td>Lean, stand up, stretch, arms up, clap and dance, only when needed.</td></tr>
+</table>
+<p class="small">Total about 17.6 MB [8]. The New PC setup checklist shows the four files as one row, with a button that downloads them all {NV}.</p>
+</section>
+
+<section class="flow">
+<h2 id="lyrics">9. Lyrics and captions</h2>
+<p>CRT Bot puts the words of what is playing in his speech bubble [7], [9].</p>
+<ul class="tight">
+<li><b>Songs:</b> synced lyrics come from the free LRCLIB service. Only the title, artist, album and length are sent, and never in offline mode {NET} [7].</li>
+<li><b>Captions:</b> the PC's own sound goes in 4-second chunks to the local whisper server on 127.0.0.1:8081. The sound never leaves the computer [7], [9].</li>
+<li><b>Setup:</b> start the speech server (Section 6.2), then use the Companion page's <b>Lyrics and captions</b> card. Say "show the lyrics" or "caption this" [7].</li>
+<li>Without the speech server, captions answer that they need the local speech server (Voice page) [7].</li>
+</ul>
+</section>

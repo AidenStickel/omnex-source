@@ -590,6 +590,8 @@ pub enum How {
     Download,
     /// An app Omnex installed with winget.
     Winget,
+    /// A command-line tool Omnex installed with npm (installs/npm.rs).
+    Npm,
 }
 
 #[derive(Serialize, serde::Deserialize, Clone, Debug, PartialEq)]

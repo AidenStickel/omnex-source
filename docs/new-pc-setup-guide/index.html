@@ -1,0 +1,828 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Omnex New PC Setup Guide</title><style>* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9.4pt; line-height: 1.38; margin: 0; }
+h1 { font-size: 22pt; margin: 0; color: #fff; }
+.hero { background: #16181d; color: #d8dbe2; padding: 16px 20px 14px; border-radius: 6px; border-left: 5px solid #5b8def; }
+.hero .meta { font-size: 9pt; color: #9aa1ae; margin-top: 4px; }
+.px { border: 1px solid #d9dce3; border-left: 4px solid #5b8def; background: #f5f7fb; padding: 7px 11px; margin: 10px 0; border-radius: 3px; }
+h2 { font-size: 13.5pt; margin: 14px 0 5px; padding: 5px 10px; background: #16181d; color: #fff; border-radius: 4px; break-after: avoid; }
+h3 { font-size: 11pt; margin: 12px 0 4px; color: #16181d; border-bottom: 2px solid #5b8def; padding-bottom: 2px; break-after: avoid; }
+h4 { font-size: 9.8pt; margin: 8px 0 3px; color: #16181d; break-after: avoid; }
+p { margin: 4px 0 6px; }
+section { break-before: page; }
+section.first, section.flow { break-before: auto; }
+table { width: 100%; border-collapse: collapse; margin: 4px 0 9px; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+th { text-align: left; background: #2a2e37; color: #fff; font-size: 8.2pt; padding: 4px 5px; vertical-align: bottom; }
+td { border-bottom: 1px solid #e2e4ea; padding: 3px 5px; vertical-align: top; font-size: 8.4pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+tr.pick td { background: #eaf2ff; }
+tr.dim td { color: #6a7080; }
+tr.grp td { background: #eef0f4; font-weight: 700; color: #16181d; font-size: 8.3pt; }
+table.sm td, table.sm th { font-size: 7.9pt; padding: 2.5px 4px; }
+td.nw, th.nw { white-space: nowrap; }
+.est, .inf, .meas { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.est { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.inf { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.meas { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0; }
+.kpi { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 8px; break-inside: avoid; }
+.kpi b { display: block; font-size: 14pt; color: #16181d; } .kpi span { font-size: 8.1pt; color: #5a6170; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.card { border: 1px solid #d9dce3; border-radius: 5px; padding: 7px 10px; break-inside: avoid; background: #fff; margin-bottom: 7px; }
+.card h4 { margin: 0 0 3px; font-size: 10pt; }
+.card.best { border: 2px solid #257de0; background: #f6f9ff; }
+.card.warn { border: 2px solid #e0a325; background: #fffaf0; }
+.card.dark { background: #16181d; color: #d8dbe2; border-color: #16181d; }
+.card.dark h4 { color: #fff; }
+ul.tight, ol.tight { margin: 3px 0; padding-left: 17px; } ul.tight li, ol.tight li { margin: 2px 0; }
+ol.steps { margin: 4px 0 8px; padding-left: 20px; } ol.steps > li { margin: 3px 0; padding-left: 2px; }
+ol.steps > li::marker { font-weight: 700; color: #257de0; }
+.how { border-left: 3px solid #257de0; background: #f6f9ff; padding: 5px 9px; margin: 6px 0 9px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 8.8pt; }
+.how b:first-child { color: #1b4fa0; }
+pre { font-family: Consolas, monospace; font-size: 7.9pt; background: #16181d; color: #e4e7ee; padding: 6px 9px; border-radius: 4px; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px; break-inside: avoid; line-height: 1.35; }
+code { font-family: Consolas, monospace; font-size: 8.1pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; }
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+figure { margin: 6px 0; break-inside: avoid; border: 1px solid #d9dce3; border-radius: 5px; padding: 8px 10px 6px; background: #fff; }
+figure .ttl { font-weight: 700; font-size: 10pt; }
+figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
+.small { font-size: 8.1pt; color: #5a6170; }
+.refs p { margin: 2px 0; padding-left: 30px; text-indent: -30px; font-size: 8.1pt; overflow-wrap: anywhere; }
+.refs .url { word-break: break-all; }
+.toc { columns: 1; margin: 6px 0; }
+.toc div { display: flex; align-items: baseline; font-size: 9.6pt; padding: 1.5px 0; }
+.toc div.sub { padding-left: 18px; font-size: 8.7pt; color: #3a404c; }
+.toc div .t { flex: none; }
+.toc div .dots { flex: 1; border-bottom: 1px dotted #9aa1ae; margin: 0 5px; transform: translateY(-3px); }
+.toc div .pg { flex: none; font-variant-numeric: tabular-nums; min-width: 16px; text-align: right; }
+.qa { border: 2px solid #257de0; border-radius: 6px; padding: 6px 12px; background: #f6f9ff; margin: 6px 0; }
+.qa .q { font-size: 11.5pt; font-weight: 700; color: #16181d; }
+.check { list-style: none; padding-left: 2px; margin: 3px 0 7px; }
+.check li { padding-left: 20px; position: relative; margin: 3px 0; }
+.check li::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; }
+.tag { display: inline-block; font-size: 7pt; font-weight: 700; padding: 0 5px; border-radius: 3px; background: #2a2e37; color: #fff; vertical-align: 1px; }
+.tag.have { background: #1f7a3d; } .tag.finish { background: #b06a00; } .tag.new { background: #257de0; }
+
+.tight h3 { margin-top: 7px; }
+.tight td { padding-top: 2px; padding-bottom: 2px; }
+.tight table { margin-bottom: 6px; }
+
+/* ---- Companion commands guide ---- */
+.an { display: inline-block; font-family: Consolas, monospace; font-size: 7.6pt; background: #1d2230; color: #ffd28a; padding: 0 4px; border-radius: 3px; white-space: nowrap; line-height: 1.4; }
+.nv, .on, .ask, .net { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.nv { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.on { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.ask { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.net { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+table.cmd { table-layout: fixed; }
+table.cmd td { font-size: 7.9pt; line-height: 1.32; padding: 3px 4px; overflow-wrap: anywhere; }
+table.cmd th { font-size: 7.7pt; padding: 3px 4px; }
+table.cmd td:first-child b { display: block; color: #16181d; font-size: 8.2pt; margin-bottom: 1px; }
+table.cmd td .say { color: #3a404c; font-style: italic; }
+table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.c3 { width: 18%; } table.cmd col.c4 { width: 12%; } table.cmd col.c5 { width: 17%; }
+.ph { font-family: Consolas, monospace; font-size: 7.6pt; color: #24324d; }
+.grp-intro { font-size: 8.6pt; color: #3a404c; margin: 2px 0 5px; }
+.gal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }
+.gal .t { border: 1px solid #d9dce3; border-radius: 4px; padding: 3px 3px 2px; text-align: center; break-inside: avoid; background: #fff; }
+.gal img { width: 104px; height: 100px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; margin: 0 auto; border-radius: 3px; }
+.gal .t b { display: block; font-family: Consolas, monospace; font-size: 7.6pt; color: #16181d; margin-top: 2px; }
+.gal .t span { display: block; font-size: 6.9pt; color: #5a6170; line-height: 1.2; min-height: 16px; }
+.gal .t .ctx { color: #8a4b00; font-weight: 600; }
+.gal .t.none { display: flex; flex-direction: column; justify-content: center; background: #f5f7fb; }
+.gal .t.none i { display: block; height: 100px; line-height: 100px; font-size: 7.4pt; color: #7a8090; font-style: normal; }
+.charhead { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.charhead img { width: 104px; height: 100px; image-rendering: pixelated; border-radius: 4px; }
+.cheat { columns: 2; column-gap: 16px; font-size: 8.2pt; }
+.cheat div { break-inside: avoid; padding: 1.5px 0; border-bottom: 1px dotted #d0d4dc; display: flex; gap: 6px; }
+.cheat div .p { font-family: Consolas, monospace; font-size: 7.9pt; color: #16181d; flex: 0 0 52%; }
+.cheat div .w { color: #3a404c; }
+.cheat h4 { margin: 5px 0 2px; font-size: 8.8pt; color: #1b4fa0; break-after: avoid; }
+.toc2 { columns: 2; column-gap: 22px; }
+.toc2 div { break-inside: avoid; font-size: 9pt; }
+.toc2 div.sub { font-size: 7.9pt; }
+
+/* ---- Camera guide ---- */
+.def { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.flow-d { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: stretch; margin: 6px 0 10px; }
+.flow-d .b { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 7px; font-size: 7.8pt; background: #fff; break-inside: avoid; }
+.flow-d .b b { display: block; font-size: 8.4pt; color: #16181d; margin-bottom: 2px; }
+.flow-d .b.k { background: #16181d; color: #d8dbe2; border-color: #16181d; } .flow-d .b.k b { color: #fff; }
+.flow-d .b.l { border-left: 4px solid #1f7a3d; }
+.flow-d .b.f { border-left: 4px solid #5b8def; }
+.react { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 6px 0 8px; }
+.react .r { display: flex; gap: 8px; align-items: center; border: 1px solid #d9dce3; border-radius: 5px; padding: 4px 8px 4px 4px; break-inside: avoid; background: #fff; }
+.react .r img { width: 62px; height: 60px; image-rendering: pixelated; flex: none; border-radius: 3px; }
+.react .r div { font-size: 8.1pt; line-height: 1.3; }
+.react .r div b { display: block; font-size: 8.6pt; color: #16181d; }
+.react .r .an { margin-top: 2px; }
+.shot { border: 1px solid #c9cdd6; border-radius: 6px; background: #1b1e25; color: #d8dbe2; padding: 8px 10px; font-size: 8pt; break-inside: avoid; margin: 6px 0 9px; }
+.shot .bar { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.shot .bar span { border: 1px solid #4a5060; border-radius: 4px; padding: 1px 7px; background: #262a33; color: #e4e7ee; font-size: 7.6pt; }
+.shot .bar span.p { background: #2f5fbf; border-color: #2f5fbf; color: #fff; }
+.shot .live { display: inline-block; background: #c62828; color: #fff; font-weight: 700; font-size: 7pt; padding: 0 7px; border-radius: 9px; }
+.shot .ttl { font-weight: 700; color: #fff; font-size: 8.6pt; }
+.gest { font-size: 15pt; line-height: 1; }
+.glance { gap: 5px; } .glance .card { padding: 4px 8px; font-size: 8.2pt; margin-bottom: 0; line-height: 1.3; } .glance .card h4 { font-size: 9pt; margin-bottom: 1px; }
+
+/* ---- New PC setup guide ---- */
+.st { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 6px; vertical-align: 1px; line-height: 1.4; white-space: nowrap; }
+.st.ok { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.st.miss { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.st.opt { color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.st.off { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.req { font-weight: 700; color: #8a1c1c; } .rec { font-weight: 700; color: #1b4fa0; } .opt2 { color: #4a4f5c; }
+table.tiers td:first-child { font-weight: 700; width: 17%; color: #16181d; }
+table.tiers td { font-size: 8.2pt; }
+table.comp { table-layout: fixed; }
+table.comp td, table.comp th { font-size: 7.6pt; padding: 2.5px 4px; overflow-wrap: anywhere; line-height: 1.3; }
+table.comp col.a { width: 18%; } table.comp col.b { width: 33%; } table.comp col.c { width: 13%; } table.comp col.d { width: 13%; } table.comp col.e { width: 23%; }
+.path { font-family: Consolas, monospace; font-size: 7.9pt; color: #24324d; white-space: nowrap; }
+.step-n { display: inline-block; min-width: 16px; height: 16px; line-height: 16px; text-align: center; border-radius: 8px; background: #257de0; color: #fff; font-size: 7.6pt; font-weight: 700; margin-right: 4px; }
+</style></head><body>
+<section class="first">
+<div class="hero"><h1>Omnex New PC Setup Guide</h1><div class="meta">The best way to set up Omnex on a new computer, from zero to everything working &middot; read from the Omnex code (branch <i>setup</i>) and official pages &middot; December 26, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Give a new Omnex user one guide that sets up a new PC with every part of Omnex, in the best order and with the best settings.<br>
+<b>EX:</b> Install Omnex, sign in, then open <b>Installs &rarr; New PC setup</b>: one scan shows every program, model and service as Ready, Missing, Optional or Not running, with one button each. The order that works best is basics, AI accounts, local AI, voice, companion and camera, the Code page, then sync and the phone. Section 1 picks your hardware tier, Section 17 gives the fastest settings per graphics card, and Section 20 lists every component with its size.</div>
+
+<div class="kpis">
+<div class="kpi"><b>8</b><span>Checklist groups, in the recommended order</span></div>
+<div class="kpi"><b>40+</b><span>Programs, models and services the scan checks</span></div>
+<div class="kpi"><b>3</b><span>Hardware tiers: Minimum, Good and Best</span></div>
+<div class="kpi"><b>0</b><span>Keys or passwords in this guide or in "Copy my setup"</span></div>
+</div>
+
+<p class="small">Labels used in this guide: <span class="inf">inference</span> = a conclusion drawn from the code or the sources, not stated in them. <span class="est">estimate</span> = an estimate. <span class="nv">not verified</span> = read from the code or a public page, not tried on a real new PC. <span class="net">internet once</span> = needs the internet once. Checklist chips: <span class="st ok">Ready</span> <span class="st miss">Missing</span> <span class="st opt">Optional</span> <span class="st off">Not running</span>. Menu paths use &rarr;, for example <b>Installs &rarr; New PC setup</b>. Numbers in brackets, such as [1], point to Section 21.</p>
+
+<h3>Contents</h3>
+<div class="toc toc2">
+<div><span class="t">1. Pick your hardware tier</span><span class="dots"></span><span class="pg" data-pg="tiers">2</span></div>
+<div><span class="t">2. Install Omnex and first launch</span><span class="dots"></span><span class="pg" data-pg="install">3</span></div>
+<div><span class="t">3. Your AI accounts</span><span class="dots"></span><span class="pg" data-pg="accounts">3</span></div>
+<div><span class="t">4. The New PC setup checklist</span><span class="dots"></span><span class="pg" data-pg="checklist">4</span></div>
+<div><span class="t">5. Local AI: LM Studio and the home AI</span><span class="dots"></span><span class="pg" data-pg="localai">6</span></div>
+<div><span class="t">6. Voice control</span><span class="dots"></span><span class="pg" data-pg="voice">7</span></div>
+<div><span class="t">7. The companion</span><span class="dots"></span><span class="pg" data-pg="companion">8</span></div>
+<div><span class="t">8. The camera</span><span class="dots"></span><span class="pg" data-pg="camera">8</span></div>
+<div><span class="t">9. Lyrics and captions</span><span class="dots"></span><span class="pg" data-pg="lyrics">9</span></div>
+<div><span class="t">10. Downloads</span><span class="dots"></span><span class="pg" data-pg="downloads">10</span></div>
+<div><span class="t">11. The Code page agents</span><span class="dots"></span><span class="pg" data-pg="code">10</span></div>
+<div><span class="t">12. Skills with local AI</span><span class="dots"></span><span class="pg" data-pg="skills">10</span></div>
+<div><span class="t">13. Sync between your PC and Mac</span><span class="dots"></span><span class="pg" data-pg="sync">11</span></div>
+<div><span class="t">14. The phone app</span><span class="dots"></span><span class="pg" data-pg="phone">11</span></div>
+<div><span class="t">15. The Omnex Stuff folder</span><span class="dots"></span><span class="pg" data-pg="stuff">12</span></div>
+<div><span class="t">16. Backups</span><span class="dots"></span><span class="pg" data-pg="backups">12</span></div>
+<div><span class="t">17. The best settings for speed</span><span class="dots"></span><span class="pg" data-pg="perf">12</span></div>
+<div><span class="t">18. Verify everything</span><span class="dots"></span><span class="pg" data-pg="verify">14</span></div>
+<div><span class="t">19. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">14</span></div>
+<div><span class="t">20. Every component</span><span class="dots"></span><span class="pg" data-pg="components">15</span></div>
+<div><span class="t">21. Sources</span><span class="dots"></span><span class="pg" data-pg="sources">16</span></div>
+</div>
+
+<h3>The whole setup on one page</h3>
+<ol class="steps">
+<li><b>Check your tier</b> (Section 1). It decides which model and voices you get.</li>
+<li><b>Install Omnex</b> from the latest GitHub release and open it (Section 2).</li>
+<li><b>Sign in</b> to your Omnex account, or choose <b>Use offline on this PC</b>.</li>
+<li><b>Sign in to your AI subscriptions</b> through Claude Code, Codex CLI and Gemini CLI (Section 3).</li>
+<li><b>Open Installs &rarr; New PC setup</b> and let the scan run (Section 4).</li>
+<li><b>Press Install the recommended set.</b> The Downloads bar works through it one item at a time.</li>
+<li><b>Run the home AI setup wizard</b> on <b>AI &amp; Setup &rarr; Local models</b> (Section 5).</li>
+<li><b>Start the speech server</b> and test voice control (Section 6).</li>
+<li><b>Turn on the companion and the camera</b> (Sections 7 and 8).</li>
+<li><b>Add sync and the phone</b> if you use more than one device (Sections 13 and 14).</li>
+<li><b>Work through Section 18</b> to confirm every part works.</li>
+</ol>
+</section>
+
+<section>
+<h2 id="tiers">1. Pick your hardware tier</h2>
+<p>Omnex runs on any 64-bit Windows 10 or 11 PC and on a Mac [11]. The cloud AIs need almost nothing from your computer. Local AI, voice and the camera use the graphics card, its memory (VRAM) and the RAM. The New PC setup checklist reads your card and RAM with the setup wizard's card reader and names your tier [2], [15].</p>
+
+<table class="tiers">
+<thead><tr><th></th><th>Minimum</th><th>Good</th><th>Best</th></tr></thead>
+<tr><td>Checklist rule</td><td>No graphics card, under 6 GB VRAM, or under 16 GB RAM</td><td>6&ndash;11 GB VRAM and 16 GB RAM or more</td><td>12 GB VRAM or more and 32 GB RAM or more</td></tr>
+<tr><td>Windows</td><td>Windows 10 or 11, 64-bit. Windows 10 support has ended, so choose Windows 11 [26].</td><td>Windows 11</td><td>Windows 11</td></tr>
+<tr><td>Processor</td><td>4 cores or more <span class="est">estimate</span></td><td>6&ndash;8 cores <span class="est">estimate</span></td><td>8 cores or more <span class="est">estimate</span></td></tr>
+<tr><td>RAM</td><td>16 GB. With 8 GB, local AI is very slow <span class="inf">inference</span></td><td>32 GB. Omnex, the voice stack and a browser used 27.4 GB on a 32 GB test PC [4].</td><td>64 GB. Big mixture-of-experts models can keep their experts in RAM [4], [31].</td></tr>
+<tr><td>Graphics card</td><td>None, built-in, or 4 GB. The home AI and voices run on the processor.</td><td>An 8 GB card such as the Radeon RX 6600 used to build Omnex [5].</td><td>16 GB or more. The hardware report names a 16 GB, 640 GB/s card as the step that fixes voice and speed together [5].</td></tr>
+<tr><td>Free disk</td><td>30 GB on an SSD <span class="est">estimate</span></td><td>100 GB on an NVMe SSD <span class="est">estimate</span></td><td>250 GB or more on an NVMe SSD <span class="est">estimate</span></td></tr>
+<tr><td>Home AI model</td><td>Qwen3 1.7B (1.83 GB) or Qwen3 4B (2.50 GB) [2]</td><td>Qwen3 8B (5.03 GB) on the card [2]</td><td>Qwen3 14B (9.00 GB) or Qwen3 30B-A3B (18.56 GB) [2]</td></tr>
+<tr><td>Voice</td><td>Parakeet hearing and the smaller Kokoro voices (132 MB)</td><td>Parakeet, the full Kokoro voices (350 MB) and live words</td><td>All of Good, plus the expressive Orpheus voices on the card</td></tr>
+<tr><td>Microphone and camera</td><td colspan="3">Any USB or built-in microphone and webcam work. A headset or a directional USB microphone hears commands best in a noisy room <span class="inf">inference</span>.</td></tr>
+</table>
+
+<h3>How the setup wizard picks one model</h3>
+<p>The tier is a quick guide. The setup wizard then picks the exact model with a fixed rule [2]:</p>
+<ul class="tight">
+<li>It reads the card's memory and keeps 1 GB of it free for Windows and other programs.</li>
+<li>A model goes on the card when its file plus its working memory fits that room.</li>
+<li>A model on the processor must fit in half the RAM and still reach a minimum speed.</li>
+<li>The wizard picks the largest model that fits the memory and the free disk.</li>
+<li>Cards under 3.5 GB of memory count as no card. Speeds on the screen are estimates from memory bandwidth.</li>
+</ul>
+
+<h3>What each tier feels like</h3>
+<div class="three">
+<div class="card"><h4>Minimum</h4>Cloud AIs feel the same as on any PC. The home AI answers short questions on the processor. Voice commands still run in under a second with Parakeet <span class="inf">inference</span>.</div>
+<div class="card best"><h4>Good</h4>The home AI runs fully on the card. Qwen3 8B gives about 25&ndash;40 words a second on an 8 GB card [4]. Orpheus and an 8B model cannot share an 8 GB card at full speed [5].</div>
+<div class="card"><h4>Best</h4>Voice and the home AI share the card at full speed. A 24 GB card also runs 30B-class models for coding and skills [4], [16].</div>
+</div>
+
+<h3>Upgrading an existing PC</h3>
+<p>The graphics card is the first upgrade for local AI and voice; check the power supply before you buy [5]. RAM comes second: 64 GB lets mixture-of-experts models run beside Omnex [4].</p>
+</section>
+
+<section>
+<h2 id="install">2. Install Omnex and first launch</h2>
+<h3>Install</h3>
+<ol class="steps">
+<li>Open the Omnex releases page on GitHub and choose the latest release [1].</li>
+<li>On Windows, download the file whose name ends in <code>_x64-setup.exe</code>. On a Mac, download the <code>.dmg</code> for your chip: Apple silicon (aarch64) or Intel (x64) [1].</li>
+<li>Run the setup file and accept the defaults. If Windows SmartScreen warns about the file, choose <b>More info &rarr; Run anyway</b> only when the file came from the official release page <span class="nv">not verified</span>.</li>
+<li>Open Omnex from the Start menu or the Applications folder.</li>
+</ol>
+<div class="how"><b>WebView2.</b> Omnex draws its window with Microsoft Edge WebView2 on Windows. Windows 10 and 11 already include it. If Omnex opens as a blank window, repair WebView2 from Microsoft's page and restart Omnex [1].</div>
+
+<h3>First launch</h3>
+<ol class="steps">
+<li><b>The intro</b> plays once. You can replay it later from Settings.</li>
+<li><b>The sign-in screen</b> appears next. You have three choices:
+<ul class="tight">
+<li><b>Sign in</b> to your Omnex account. This turns on sync between your devices (Section 13).</li>
+<li><b>Server settings</b> lets you paste your own server's <b>Project URL</b> and <b>Public (anon) key</b> first, if you host one.</li>
+<li><b>Use offline on this PC</b> skips accounts. You can sign in later.</li>
+</ul></li>
+<li><b>Sync passphrase.</b> After the first sign-in, Omnex asks for a sync passphrase. It encrypts your saved API keys before they leave the PC. Save the recovery key it shows somewhere safe [11]. <b>Skip for now</b> is allowed.</li>
+<li><b>The main window</b> opens. The menu on the left (or the top bar) holds every page.</li>
+</ol>
+
+<h3>The home AI setup wizard</h3>
+<p>The setup wizard gives a new user a working home AI in one evening [2]. Open it from <b>AI &amp; Setup &rarr; Local models &rarr; Set up home AI</b>. It has five steps:</p>
+<table class="sm">
+<thead><tr><th style="width:18%">Step</th><th>What happens</th></tr></thead>
+<tr><td><b>Your computer</b></td><td>It reads the graphics card, its memory, the RAM and the free disk in the chosen folder.</td></tr>
+<tr><td><b>Your model</b></td><td>It recommends one Qwen3 model with its speed, size and license. You can pick another one, or use a home AI that already answers on this PC (llama.cpp on port 8080, LM Studio on 1234 or Ollama on 11434).</td></tr>
+<tr><td><b>Download</b></td><td>It downloads llama.cpp (Windows, when missing) and the model from their official pages. Each file is checked against its SHA-256 value. A stopped download resumes where it stopped. <span class="net">internet once</span></td></tr>
+<tr><td><b>Start and test</b></td><td>It starts the engine, connects it and sends one test message. This is the only step that uses AI tokens, and they are local.</td></tr>
+<tr><td><b>Extras</b></td><td>Links to Pictures (ComfyUI or a cloud image model), Library (offline Wikipedia and archives) and Phone.</td></tr>
+</table>
+<p class="small">Run the wizard after Section 4. The checklist installs the voice tools and LM Studio first, so the wizard can find a running LM Studio <span class="inf">inference</span>.</p>
+</section>
+
+<section class="flow">
+<h2 id="accounts">3. Your AI accounts</h2>
+<p>Omnex uses your existing AI subscriptions through their official command-line tools. You sign in once in each tool with your normal account. Omnex never asks for these passwords, and this guide uses no API keys [1], [10].</p>
+<table class="sm">
+<thead><tr><th style="width:17%">Subscription</th><th style="width:20%">Tool Omnex uses</th><th style="width:22%">Install</th><th>Sign in</th></tr></thead>
+<tr><td><b>Claude</b> (Pro or Max)</td><td>Claude Code</td><td>Installs &rarr; Claude Code (winget <code>Anthropic.ClaudeCode</code>) [1]</td><td>Open a terminal, run <code>claude</code> and sign in with your Claude account. In Omnex: <b>Connections &rarr; Claude (your subscription) &rarr; Start chat</b> [1], [32].</td></tr>
+<tr><td><b>ChatGPT</b> (Plus or Pro)</td><td>Codex CLI</td><td>Installs &rarr; Codex CLI, one click through npm (needs Node.js) [1], [17]</td><td>Run <code>codex</code> and choose <b>Sign in with ChatGPT</b>. In Omnex: <b>Connections &rarr; ChatGPT (your subscription) &rarr; Start chat</b> [1], [33].</td></tr>
+<tr><td><b>Gemini</b> (your Google account)</td><td>Gemini CLI</td><td>Installs &rarr; Gemini CLI, one click through npm (needs Node.js 20 or newer) [17]</td><td>Run <code>gemini</code> and choose to sign in with Google [18] <span class="nv">not verified</span>. Omnex lists it as <b>Gemini (your Google account)</b>, with no key needed [10].</td></tr>
+</table>
+<ul class="tight">
+<li><b>Accounts page.</b> One place for GitHub, ChatGPT, Claude, ElevenLabs and your Omnex account, plus Health and <b>Rotation &amp; budgets</b> for more than one account per AI.</li>
+<li><b>Connections page.</b> Each AI's status, a Test button, and the local runtimes (LM Studio, Ollama) with their ports.</li>
+<li><b>Usage limits.</b> Omnex detects your plan's limits and shows the reset countdown, so Automation can wait for a reset [1].</li>
+</ul>
+<div class="how"><b>"claude is not recognized"?</b> Windows only gives new programs to windows opened after the install. Sign out of Windows and back in, then try again [1].</div>
+</section>
+
+<section class="flow">
+<h2 id="checklist">4. The New PC setup checklist</h2>
+<p>The checklist is new in this update. It lives at <b>Installs &rarr; New PC setup</b>, the tab next to <b>Apps</b> in the Installs hub. The Installs page also has a <b>New PC? Open the New PC setup checklist</b> link at the top. The places menu also lists it under <b>Settings &rarr; New PC setup</b> [15].</p>
+
+<h3>How to use it</h3>
+<ol class="steps">
+<li>Open <b>Installs &rarr; New PC setup</b>. The scan starts by itself.</li>
+<li>One scan checks every component at once. It uses the Installs page's detection, the setup wizard's card reader, the camera model files and a check of the speech server on 127.0.0.1:8081 [15].</li>
+<li>Read the <b>Recommended for this PC</b> card at the top. It names your tier and the picks for it.</li>
+<li>Press <b>Install the recommended set</b>. It opens the Installs bundle <b>New PC essentials</b> with the list ticked, so you can untick items first.</li>
+<li>Work down the groups in order. Each row has one button.</li>
+<li>Press <b>Scan again</b> at the end. Every row you need should show <span class="st ok">Ready</span>. The <b>Next steps</b> card lists the next three things to do.</li>
+</ol>
+
+<h3>What each row shows</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Part of a row</th><th>Meaning</th></tr></thead>
+<tr><td>State chip</td><td><span class="st ok">Ready</span> found and working. <span class="st miss">Missing</span> needed for something you use and not found. <span class="st opt">Optional</span> useful, and you can skip it. <span class="st off">Not running</span> installed, but its server isn't answering.</td></tr>
+<tr><td>Why</td><td>One line on what the component unlocks in Omnex.</td></tr>
+<tr><td><b>Install</b></td><td>Opens the Installs page's install dialog for that item. Apps install with winget into the folder you choose. Model files download with a size and SHA-256 check. Codex CLI, OpenCode, Pi and Gemini CLI install right from the row with npm (their row says <b>Install Node.js first</b> until Node.js is in). All of them run through the Downloads bar [1].</td></tr>
+<tr><td><b>Set up home AI</b>, <b>Download models</b>, <b>Start speech server</b></td><td>The home AI row opens the setup wizard. The camera row downloads the four camera models. The speech server row starts whisper.cpp's server on 127.0.0.1:8081 from the files the Installs page placed.</td></tr>
+<tr><td><b>Set up</b></td><td>Opens the page that finishes the job, for example the Voice page or the Server page.</td></tr>
+<tr><td><b>Open driver page</b></td><td>Opens NVIDIA's or AMD's official driver page. Omnex never installs graphics drivers [28], [29].</td></tr>
+</table>
+
+<h3>The groups, in the recommended order</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Group</th><th style="width:42%">Components</th><th>Notes</th></tr></thead>
+<tr><td><b>1. Basics</b></td><td>Microsoft Edge WebView2, the graphics driver</td><td>WebView2 is the only required app. Update the driver before local AI.</td></tr>
+<tr><td><b>2. AI accounts</b></td><td>Claude Code, Codex CLI, Gemini CLI</td><td>Each needs your own subscription and a one-time sign-in (Section 3).</td></tr>
+<tr><td><b>3. Local AI</b></td><td>LM Studio, a home AI model (setup wizard), Ollama <span class="st opt">Optional</span></td><td>LM Studio runs the voice brain and the meaning model.</td></tr>
+<tr><td><b>4. Voice</b></td><td>whisper.cpp and Whisper base.en, the sherpa-onnx runtime, Kokoro voices, Parakeet, live words <span class="st opt">Optional</span></td><td>The speech server on 127.0.0.1:8081 shows <span class="st off">Not running</span> until you press <b>Start speech server</b>.</td></tr>
+<tr><td><b>5. Companion and camera</b></td><td>The four camera models, the companion</td><td>The camera models download once, about 17.6 MB [8].</td></tr>
+<tr><td><b>6. Code page</b></td><td>Git, Node.js, OpenCode, Pi with pi-acp</td><td>Node.js comes first: the npm tools need it.</td></tr>
+<tr><td><b>7. Sync and phone</b></td><td>Tailscale, Docker Desktop, the phone app</td><td>Docker Desktop is needed only on the PC that hosts your server.</td></tr>
+<tr><td><b>8. Extras</b></td><td>FFmpeg, Python, uv</td><td>Audio, video and script tools for your projects.</td></tr>
+</table>
+
+<h3>Recommended for this PC</h3>
+<p>The card at the top uses the same tier rule as Section 1 [15]:</p>
+<table class="sm">
+<thead><tr><th style="width:14%">Tier</th><th style="width:34%">Rule</th><th>Picks</th></tr></thead>
+<tr><td><b>Minimum</b></td><td>No card, under 6 GB VRAM, or under 16 GB RAM</td><td>Qwen3 1.7B or 4B, the smaller Kokoro voices, Parakeet</td></tr>
+<tr class="pick"><td><b>Good</b></td><td>6&ndash;11 GB VRAM and 16 GB RAM or more</td><td>Qwen3 8B, the full Kokoro voices, Parakeet, live words</td></tr>
+<tr><td><b>Best</b></td><td>12 GB VRAM or more and 32 GB RAM or more</td><td>Qwen3 14B or larger (30B-A3B), the full Kokoro voices, Parakeet, live words, the Orpheus voices</td></tr>
+</table>
+
+<h3>Copy my setup</h3>
+<p><b>Copy my setup</b> makes a small block of JSON text from a PC that already works. It lists which components are installed and a short list of preferences that hold no secrets, such as your look and theme [15]. The file never holds keys, tokens, passwords, email addresses or server addresses.</p>
+<ol class="steps">
+<li>On the old PC: <b>Installs &rarr; New PC setup &rarr; Copy my setup &rarr; Copy</b>. Paste the text into a note, a file on a USB drive or a message to yourself.</li>
+<li>On the new PC: <b>Installs &rarr; New PC setup &rarr; Copy my setup</b>, paste the text under <b>From your other PC</b> and press <b>Compare</b>. <b>Apply its look settings</b> copies the look and menu settings.</li>
+<li>The dialog lists every component that the old PC had and this PC lacks, each with its <b>Install</b> button.</li>
+<li>Sign in to your accounts again on the new PC. The file carries no sign-ins, by design.</li>
+</ol>
+<div class="how"><b>Why the export holds no secrets.</b> A setup file is easy to share by accident. Sign-ins and keys belong to each PC, and synced keys travel only end-to-end encrypted with your sync passphrase [11].</div>
+</section>
+
+<section>
+<h2 id="localai">5. Local AI: LM Studio and the home AI</h2>
+<p>The home AI runs on your own computer. It is free, private and works offline. Omnex supports three engines: llama.cpp (the setup wizard's engine), LM Studio and Ollama [1], [2]. LM Studio is the recommended main engine. Voice control uses it for the voice brain and the meaning model [6].</p>
+
+<h3>Install and start LM Studio</h3>
+<ol class="steps">
+<li><b>Installs &rarr; New PC setup &rarr; LM Studio &rarr; Install</b> (winget <code>ElementLabs.LMStudio</code>, about 1.5 GB) [1].</li>
+<li>Open LM Studio once. This finishes its setup and puts its <code>lms</code> command-line tool on the PC [19].</li>
+<li>Turn on its local server: <b>Developer &rarr; Start server</b>, port 1234 [1]. The same thing from a terminal is <code>lms server start</code> [19].</li>
+<li>In Omnex, open <b>Connections &rarr; LM Studio &rarr; Test</b>. A different port goes in the same place [1].</li>
+<li>Omnex finds <code>lms</code> in your user folder's <code>.lmstudio\bin</code>. With it, Omnex can start and stop the server and manage models from the Local AI Center [1].</li>
+</ol>
+
+<h3>Recommended models per tier</h3>
+<table class="sm">
+<thead><tr><th style="width:12%">Tier</th><th style="width:28%">Thinking (the home AI)</th><th style="width:20%">File size</th><th>Where it runs and why</th></tr></thead>
+<tr><td><b>Minimum</b></td><td>Qwen3 1.7B (Q8_0) or Qwen3 4B (Q4_K_M)</td><td class="num">1.83 GB / 2.50 GB [2]</td><td>On the processor. The 4B handles commands and short replies at about 9 words a second on a 6-core desktop processor [4].</td></tr>
+<tr class="pick"><td><b>Good</b></td><td>Qwen3 8B (Q4_K_M)</td><td class="num">5.03 GB [2]</td><td>Fully on an 8 GB card at about 25&ndash;40 words a second <span class="est">estimate</span>. Clearly smarter than the 4B [4], [21].</td></tr>
+<tr><td><b>Best</b></td><td>Qwen3 14B (Q4_K_M) or Qwen3 30B-A3B (Q4_K_M)</td><td class="num">9.00 GB / 18.56 GB [2]</td><td>On a 12&ndash;24 GB card. The 30B-A3B uses about 3B parameters per token, so it stays fast [4].</td></tr>
+</table>
+<p class="small">All five files are official Qwen GGUF files on Hugging Face, Apache 2.0, free for personal and business use [2]. A 14B on an 8 GB card splits between the card and the processor and drops to about 8&ndash;15 words a second <span class="est">estimate</span>, which is not worth it [4].</p>
+
+<h3>Model slots: one model per voice task</h3>
+<p>Voice control gives each task its own model slot. The slots are on <b>Voice &rarr; Models</b> [3].</p>
+<table class="sm">
+<thead><tr><th style="width:16%">Slot</th><th style="width:30%">Job</th><th>Recommended pick</th></tr></thead>
+<tr><td>Thinking</td><td>Understands and answers</td><td>Qwen3.5 4B, Qwen3 8B or Qwen3 30B-A3B in LM Studio; Qwen3 8B in Ollama [3]</td></tr>
+<tr><td>Hearing</td><td>Turns your voice into text</td><td>NVIDIA Parakeet TDT 0.6B v2 (fastest); Whisper base.en as the fallback [3]</td></tr>
+<tr><td>Live words</td><td>Shows words while you speak</td><td>Parakeet live, Moonshine base or the Nemotron streaming model [3]</td></tr>
+<tr><td>Wake</td><td>Hears the wake word</td><td>The sherpa-onnx keyword spotter or the Whisper wake check [3]</td></tr>
+<tr><td>Speaking</td><td>The main voice</td><td>Kokoro 82M; Orpheus voice copy or Chatterbox for expressive speech [3]</td></tr>
+<tr><td>Fast voice</td><td>Quick confirmations</td><td>Kokoro Heart or George; the smaller Kokoro on slow PCs [3]</td></tr>
+<tr><td>Eyes</td><td>Reads pictures and the screen</td><td>Qwen3.5 4B (sees pictures), Qwen2.5-VL 7B or Gemma 3 4B [3]</td></tr>
+</table>
+<ul class="tight">
+<li><b>Switching tests first.</b> Omnex sends a quick test to a new model before it takes over a slot. "Go back" returns to the last model [3].</li>
+<li><b>Presets</b> switch every slot at once: <b>Fastest</b>, <b>Balanced</b>, <b>Best quality</b> and <b>Gaming</b>. <b>Save these as&hellip;</b> keeps your own [3].</li>
+<li><b>Graphics card plan.</b> The list under the slots shows what sits on the card, partly on the card or on the processor, and why. <b>Give it the card</b> moves a slot up; <b>Reset the order</b> returns to the Voice mode order [3].</li>
+<li>Say "use the fast preset" or "switch thinking to qwen 30b" to do the same by voice [6].</li>
+</ul>
+
+<h3>Ollama (optional)</h3>
+<p>Ollama is a second engine with a simple model library. Install it from the checklist (winget <code>Ollama.Ollama</code>); it runs on localhost:11434 [1]. Pick a model that fits your memory in <b>Local AI Center &rarr; Browse models</b>; qwen3:8b is a good start on 16 GB RAM or more [1]. Ollama also gives Knowledge its meaning search through nomic-embed-text [1].</p>
+</section>
+
+<section>
+<h2 id="voice">6. Voice control</h2>
+<p>Voice control hears you, understands you and answers out loud, all on this PC by default [6]. Built-in commands need no AI tokens to understand. Set it up in this order.</p>
+
+<h3>6.1 Get the voice parts</h3>
+<p>The checklist's Voice group installs everything with SHA-256 checks [1]. Put all voice files in one folder, for example a <code>Voice</code> folder on a fast drive.</p>
+<table class="sm">
+<thead><tr><th style="width:27%">Part</th><th style="width:11%" class="num">Size</th><th>Job</th></tr></thead>
+<tr><td>whisper.cpp (build b5907)</td><td class="num">9.2 MB</td><td>The speech server on 127.0.0.1:8081. Captions, lyrics fallback, push-to-talk and the voice lab's take check use it [1], [22].</td></tr>
+<tr><td>Whisper base.en model</td><td class="num">148 MB</td><td>The English model whisper.cpp listens with [1].</td></tr>
+<tr><td>sherpa-onnx runtime</td><td class="num">33.7 MB</td><td>Runs Kokoro, Parakeet and live words on this PC [1], [23].</td></tr>
+<tr><td>Kokoro voices (full)</td><td class="num">350 MB</td><td>28 natural US and British voices. The default is Heart [1].</td></tr>
+<tr><td>Kokoro voices (smaller)</td><td class="num">132 MB</td><td>The same voices in int8, quicker on older PCs [1].</td></tr>
+<tr><td>Parakeet speech model</td><td class="num">482 MB</td><td>Fast hearing: 154 ms and 88.5% of clean commands right, against 494 ms and 78.8% for Whisper base.en on the test PC [1].</td></tr>
+<tr><td>Nemotron live words <span class="st opt">Optional</span></td><td class="num">464 MB</td><td>Shows your words while you speak. Commands can run the moment you stop [1].</td></tr>
+</table>
+
+<h3>6.2 Start the speech server</h3>
+<p>Omnex uses the whisper.cpp server at <code>http://127.0.0.1:8081/inference</code> [6]. Audio stays on this PC [6]. The easy way: <b>Installs &rarr; New PC setup &rarr; Speech server &rarr; Start speech server</b> starts it from the files the Installs page placed, loopback only. Omnex never stops or restarts it. To start it by hand, or with Windows:</p>
+<ol class="steps">
+<li>Open the <code>whisper.cpp\bin</code> folder that the Installs page made.</li>
+<li>Run: <code>whisper-server.exe -m ..\models\ggml-base.en.bin --host 127.0.0.1 --port 8081</code> [22] <span class="nv">not verified</span>.</li>
+<li>The Voice page's <b>Speech</b> chip turns to <b>running</b> [6].</li>
+<li>To start it with Windows, put a shortcut with the same command in the Startup folder (Win+R, type <code>shell:startup</code>). This uses no AI tokens and needs no extra program <span class="inf">inference</span>.</li>
+</ol>
+
+<h3>6.3 Turn on voice control</h3>
+<ol class="steps">
+<li>Open <b>Voice</b> (in the menu) and tick <b>Turn on voice control</b> [6].</li>
+<li>Windows asks for the microphone once. Choose <b>Allow</b>. If it stays blocked, open <b>Settings &rarr; Privacy &amp; security &rarr; Microphone</b> and turn on <b>Let desktop apps access your microphone</b> [6].</li>
+<li><b>Listening:</b> the wake word is <b>"Hey Omnex"</b> and the push-to-talk key is <b>Ctrl+Shift+Space</b> <span class="def">default: wake word</span> [6]. Say "change the wake word to jarvis" to change it.</li>
+<li><b>Hearing:</b> with Parakeet in the voice folder, voice control starts it by itself on port 8083 (this PC only) and teaches it your app and project names [1].</li>
+<li><b>Voices:</b> pick <b>Kokoro</b> as the main voice on a new PC. The default main voice is a voice-lab server on port 8095, and Kokoro stands in while that server is off [6].</li>
+<li><b>Test my voice</b> scores how well it hears you. <b>Health</b> shows each service with a Start button [6].</li>
+</ol>
+
+<h3>6.4 Voice mode and the graphics card</h3>
+<p style="break-after: avoid">Two different features carry the name "Voice mode":</p>
+<div class="two">
+<div class="card"><h4>Voice mode in the chat</h4>The button in the chat box starts hands-free chat. It listens, sends what you said when you stop talking, reads the answer aloud and listens again. Tap to interrupt; Esc leaves [6].</div>
+<div class="card"><h4>Voice mode for the voice lab (Windows)</h4>The voice lab's <code>start-voice-mode.ps1</code> puts the Orpheus voice-copy model on the graphics card before LM Studio. On the processor Orpheus ran at about 11 tokens a second, far too slow to speak; on the card it reached about 79 [4], [6].</div>
+</div>
+<p>The voice lab is optional. It is your own folder of start scripts for Orpheus (ports 8090&ndash;8095) and Chatterbox (8092), and Omnex stops only the servers it started [1]. Orpheus needs about 2.5 GB of card memory and about 82 tokens a second for real time [5]. Use it on the Best tier, or on Good when you accept a smaller model for thinking (Section 17).</p>
+
+<h3>6.5 Graphics card mode</h3>
+<p><b>AI &amp; Setup</b> has a <b>Graphics card</b> card with one button for who gets the card [14]:</p>
+<ul class="tight">
+<li><b>Code:</b> the home AI's text model gets the card.</li>
+<li><b>Images:</b> ComfyUI gets the card for pictures.</li>
+<li><b>Game:</b> both unload, and the queue and Improve pause.</li>
+<li>Turn on <b>Switch to Game by itself when a full-screen game starts</b> so a game always gets the whole card [14].</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="companion">7. The companion</h2>
+<p>The companion is CRT Bot, a small character that lives on your desktop, answers your voice and reacts to what you do [7]. Its settings are on the <b>Companion</b> page.</p>
+<ol class="steps">
+<li><b>Turn it on:</b> Companion page header &rarr; <b>Companion on</b>. <b>&#9654; Test it</b> makes him show himself and wave [7].</li>
+<li><b>Always listen:</b> the <b>Calling it</b> card &rarr; <b>Always listen for my wake word</b> <span class="def">default: on</span>. On, only Mic off or "stop listening" pause the wake word; other pauses resume within 10 s [7].</li>
+<li><b>How much it talks:</b> the <b>Voice and brain</b> card has a slider with <b>Silent</b>, <b>Some</b>, <b>Normal</b> and <b>More</b>. It decides what he says out loud and what stays in his bubble [7].</li>
+<li><b>Brain:</b> <b>Auto by task</b>, <b>Faster</b> or <b>Smarter</b> on the same card [7]. Auto works well with the home AI from Section 5 <span class="inf">inference</span>.</li>
+<li><b>Tune presets:</b> the <b>Tune everything</b> card (the 15th card) has three preset buttons: <b>Chill</b>, <b>Hyper</b> and <b>Quiet work</b> [7]. <b>Tune everything</b> opens 742 live settings in 13 groups. Presets replace every value, and <b>Export</b> saves your changes as one JSON file [7].</li>
+<li><b>Reset:</b> the <b>&#8634; Reset</b> button puts him back to normal when he is stuck, hiding or asleep [7].</li>
+</ol>
+<div class="how"><b>Quiet work</b> suits a work PC. <b>Chill</b> suits most people. <b>Hyper</b> makes him lively and talkative <span class="inf">inference</span>.</div>
+</section>
+
+<section class="flow">
+<h2 id="camera">8. The camera</h2>
+<p>The camera lets CRT Bot see you, read gestures and expressions, scan pages and play camera games. Everything runs on this PC by default, and the watching features start switched off [8].</p>
+<ol class="steps">
+<li><b>Permission:</b> open the <b>Camera</b> page. Windows asks for the camera once. If it is blocked, open <b>Settings &rarr; Privacy &amp; security &rarr; Camera</b> and allow desktop apps [8].</li>
+<li><b>Models:</b> four small Google MediaPipe models (Apache 2.0) download once, on first use, through the Downloads bar [8], [34]. Each is checked against its size and SHA-256. <span class="net">internet once</span></li>
+<li><b>Turn on what you want:</b> the Camera page's <b>Settings</b> tab holds every camera switch. <b>Force camera off</b> stops everything and keeps the camera off, even after a restart [8].</li>
+<li><b>Calibration:</b> "Teach me your hand" is a 30-second hand calibration that comes with the smarter tracking update [8] <span class="nv">not verified</span>. It runs the first time you play a hand game, and any time from the camera settings.</li>
+</ol>
+<table class="sm">
+<thead><tr><th style="width:36%">Camera model</th><th class="num" style="width:12%">Size</th><th>Used for</th></tr></thead>
+<tr><td>Face detector (BlazeFace short range)</td><td class="num">0.23 MB</td><td>Sees that a person is there, where to look and head tilt. No face recognition.</td></tr>
+<tr><td>Hand landmarker</td><td class="num">7.82 MB</td><td>Gestures and noticing something held up.</td></tr>
+<tr><td>Face landmarker (expressions)</td><td class="num">3.76 MB</td><td>Expressions, head moves and blinks, only when expression reading or a game is on.</td></tr>
+<tr><td>Pose landmarker lite (body)</td><td class="num">5.78 MB</td><td>Lean, stand up, stretch, arms up, clap and dance, only when needed.</td></tr>
+</table>
+<p class="small">Total about 17.6 MB [8]. The New PC setup checklist shows the four files as one row, with a button that downloads them all <span class="nv">not verified</span>.</p>
+</section>
+
+<section class="flow">
+<h2 id="lyrics">9. Lyrics and captions</h2>
+<p>CRT Bot puts the words of what is playing in his speech bubble [7], [9].</p>
+<ul class="tight">
+<li><b>Songs:</b> synced lyrics come from the free LRCLIB service. Only the title, artist, album and length are sent, and never in offline mode <span class="net">internet once</span> [7].</li>
+<li><b>Captions:</b> the PC's own sound goes in 4-second chunks to the local whisper server on 127.0.0.1:8081. The sound never leaves the computer [7], [9].</li>
+<li><b>Setup:</b> start the speech server (Section 6.2), then use the Companion page's <b>Lyrics and captions</b> card. Say "show the lyrics" or "caption this" [7].</li>
+<li>Without the speech server, captions answer that they need the local speech server (Voice page) [7].</li>
+</ul>
+</section>
+
+<section>
+<h2 id="downloads">10. Downloads</h2>
+<p>Everything Omnex downloads goes through one queue, one item at a time [13].</p>
+<ul class="tight">
+<li><b>The Downloads bar</b> runs along the bottom of the window. The left side opens Installs. The middle shows what is downloading, the percent, the speed and the time left, plus "+N more". The right side checks for updates and has <b>Pause all</b> [13].</li>
+<li><b>The Downloads page</b> (Installs &rarr; Downloads) lists every download with pause, resume and cancel [13].</li>
+<li><b>Verified downloads</b> show a SHA-256 badge. A file counts only at its official size and hash [1].</li>
+<li><b>A stopped download</b> picks up where it stopped. Press <b>Try again</b> [2].</li>
+<li><b>Install folder:</b> the install dialog lets you choose a drive and remembers it. Choose a fast drive with room for models [1].</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="code">11. The Code page agents</h2>
+<p>The Code page runs coding agents inside Omnex. Claude Code and Codex run natively. Pi, OpenCode and Gemini CLI run through the Agent Client Protocol (ACP) [10]. Every agent shows the same Allow / Deny card before risky steps.</p>
+<table class="sm">
+<thead><tr><th style="width:15%">Agent</th><th style="width:33%">Install (one click in the checklist)</th><th style="width:13%">Needs</th><th>Notes</th></tr></thead>
+<tr><td><b>Git</b></td><td>winget <code>Git.Git</code> [1]</td><td>&ndash;</td><td>Every agent expects Git for repository work. Install it first.</td></tr>
+<tr><td><b>Node.js</b></td><td>winget <code>OpenJS.NodeJS.LTS</code> [1]</td><td>&ndash;</td><td>Needed by every npm tool below. Use the current LTS.</td></tr>
+<tr><td><b>Claude Code</b></td><td>winget <code>Anthropic.ClaudeCode</code> [1]</td><td>Claude plan</td><td>Uses your Claude subscription (Section 3).</td></tr>
+<tr><td><b>Codex CLI</b></td><td>npm <code>@openai/codex</code> [17]</td><td>Node.js</td><td>Uses your ChatGPT subscription.</td></tr>
+<tr><td><b>OpenCode</b></td><td>npm <code>@opencode/cli</code> [17]</td><td>Node.js</td><td>Runs as <code>opencode acp</code>. The old package name <code>opencode-ai</code> is retired; install the new one [17]. Works with LM Studio or Ollama as its model [16].</td></tr>
+<tr><td><b>Pi</b></td><td>npm <code>@earendil-works/pi-coding-agent</code> and <code>pi-acp</code> [17]</td><td>Node.js 22.19 or newer</td><td>Pi has no approval step of its own. Omnex adds <code>ask-first.ts</code>, which asks before risky commands, and asks before edits in Ask mode [10].</td></tr>
+<tr><td><b>Gemini CLI</b></td><td>npm <code>@google/gemini-cli</code> [17]</td><td>Node.js 20 or newer</td><td>Runs with <code>--experimental-acp</code>. Uses your Google account [10], [18].</td></tr>
+</table>
+<ul class="tight">
+<li>Restart Omnex after installing Node.js, so it finds <code>node</code> and <code>npm</code> [1].</li>
+<li>Your own agent list lives in the Code folder as <code>acp-agents.json</code>. An entry with the same id replaces a preset, and <code>"off": true</code> hides one [10].</li>
+<li>Agents edit files only in the folders you grant. Automatic edits happen only in a worktree <span class="inf">inference</span>.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="skills">12. Skills with local AI</h2>
+<p>Agent Skills are folders with a <code>SKILL.md</code> file that teach an agent a task. A local model can follow a skill once its host program loads the skill [16].</p>
+<ol class="steps">
+<li>Set up LM Studio with a model (Section 5). Coding agents ask for at least a 64K context [16].</li>
+<li>Install OpenCode or Pi from the checklist (Section 11).</li>
+<li>Point the agent at LM Studio or Ollama as its model provider [16].</li>
+<li>Copy a skill folder into the agent's skills folder, then run the agent on the Code page [16].</li>
+</ol>
+<p>Light skills such as checklists and writing styles work on a 4B model. Heavy skills, such as making a launch video, need a 30B-class coding model [16]. The full steps, routes A to E and the safety rules are in <i>Agent Skills with Local AI</i> [16].</p>
+</section>
+
+<section>
+<h2 id="sync">13. Sync between your PC and Mac</h2>
+<p>Omnex syncs chats, projects, settings and files through your own server [11]. The server is self-hosted Supabase in Docker on one computer you own, usually the desktop PC. Your other devices reach it over Tailscale, a private encrypted network between your own devices. Nothing goes to any company's cloud, and the server is never on the public internet [11].</p>
+<div class="how"><b>How it fits together.</b> Phone and computers &rarr; Tailscale &rarr; Tailscale Serve on the server computer (HTTPS) &rarr; Supabase in Docker on port 8000 (sign-in, database with row-level security, file storage) [11]. API keys are also encrypted with your sync passphrase before they leave each device [11].</div>
+
+<h3>On the computer that hosts the server (about 45 minutes, once)</h3>
+<p>Follow <b>Server &rarr; Setup guide</b> inside Omnex. It ticks each step as you finish it [11].</p>
+<ol class="steps">
+<li><b>Pick the server computer.</b> It stays on most of the day and needs 8 GB of RAM or more (the server uses about 2 GB) and about 10 GB of free disk [11].</li>
+<li><b>Windows only: turn on WSL 2.</b> In an administrator PowerShell, run <code>wsl --install</code> and restart [11], [25].</li>
+<li><b>Install Docker Desktop:</b> <b>Server &rarr; Docker &rarr; Install Docker Desktop</b>, then <b>Start engine</b>. Turn on <b>Start Docker when Omnex opens</b> [11].</li>
+<li><b>Install Git and Tailscale.</b> <b>Server &rarr; Tailscale &rarr; Sign in</b> opens the sign-in in an Omnex window. Use the same Tailscale login on every device [11].</li>
+<li><b>Turn on HTTPS:</b> <b>Server &rarr; Tailscale &rarr; HTTPS certificate &rarr; Turn on</b>, then turn on MagicDNS and HTTPS Certificates on the admin page. Your server gets a private address of the form <code>https://your-pc.your-tailnet.ts.net</code> [11], [24].</li>
+<li><b>Download the server kit</b> (<code>Omnex-Server-Kit.zip</code>) from the latest Omnex release and extract it to a folder without spaces [11].</li>
+<li><b>Start the server</b> with the kit's setup script. The first run downloads 2&ndash;3 GB and prints a Project URL and a Public key. Your passwords and keys stay in the kit's private <code>.env</code> file; never share it [11]. <span class="net">internet once</span></li>
+<li><b>Publish it to your devices:</b> <b>Server &rarr; Tailscale &rarr; Serve &middot; sync server: On</b> [11].</li>
+<li><b>Connect Omnex:</b> <b>Server &rarr; Sync server &rarr; Change server</b>, paste the Project URL and Public key, create your account and choose a sync passphrase. <b>Check server</b> should show Sign-in, Data, Files and Live sync all working [11].</li>
+<li><b>Keep it running:</b> set Windows sleep to <b>Never</b> when plugged in, and turn on Tailscale's <b>Run unattended</b> [11].</li>
+</ol>
+
+<h3>On your Mac or a second PC</h3>
+<ol class="steps">
+<li>Install Tailscale and sign in with the same login [11].</li>
+<li>Install Omnex (Section 2).</li>
+<li>On the sign-in screen choose <b>Server settings</b>, paste the same Project URL and Public key, and sign in with the same account [11].</li>
+<li>Enter your sync passphrase so your saved keys decrypt on this device.</li>
+</ol>
+<div class="how"><b>Safety.</b> Never use Tailscale Funnel or port forwarding for the sync server. Remove old devices from the Tailscale admin console. Update the server about once a month with <b>Server &rarr; Docker &rarr; Update server stack</b> [11].</div>
+</section>
+
+<section class="flow">
+<h2 id="phone">14. The phone app</h2>
+<p>Omnex Mobile for Android queues prompts, shows task status and answers, and shows which AIs are out of usage [1].</p>
+<ol class="steps">
+<li>On the phone, open the latest Omnex release page and download <code>Omnex-Mobile.apk</code>. Allow installs from your browser when Android asks [1].</li>
+<li>Install Tailscale from the Play Store and turn it on with the same login [1], [11].</li>
+<li>Open Omnex Mobile and sign in with your Omnex account. Change the address under <b>Server settings</b> if your server differs from the built-in one [11].</li>
+<li>On the server computer: <b>Server &rarr; Phone and PCs</b> &rarr; turn on <b>Run prompts from my phone on this computer</b> and the Live link for streaming chat [11].</li>
+</ol>
+<p class="small">Automation must be on, and global dry run off, on the host computer. Otherwise phone prompts wait without being sent [1].</p>
+</section>
+
+<section class="flow">
+<h2 id="stuff">15. The Omnex Stuff folder</h2>
+<p>The Omnex Stuff folder is a folder on the Desktop that holds every Omnex guide and report as a PDF, in one place. It has two subfolders: <b>New</b> for documents changed in the last 7 days and <b>Old</b> for the rest [35].</p>
+<ul class="tight">
+<li>On the PC that builds Omnex, a local script copies each new <code>docs/Omnex_*.pdf</code> there after every commit and sorts it into New or Old. A daily scheduled task re-sorts the folder at 9:00 AM. Both are plain scripts that use no AI tokens [35].</li>
+<li>On a new PC, make a folder named <b>Omnex Stuff</b> on the Desktop with <b>New</b> and <b>Old</b> inside. Copy this guide into it. Files you drop in the top level by hand get sorted by their date <span class="inf">inference</span>.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="backups">16. Backups</h2>
+<table class="sm">
+<thead><tr><th style="width:20%">What</th><th style="width:40%">How</th><th>Where to find it</th></tr></thead>
+<tr><td><b>Omnex's own data</b></td><td>Once a day, and on demand, Omnex copies its database as a consistent snapshot, even while it runs. It keeps the newest 7 daily copies [12].</td><td><b>Settings &rarr; Backups</b>: <b>Back up now</b>, <b>Open backups folder</b> and Restore. A restore keeps your current data as a backup too, then restarts Omnex [12].</td></tr>
+<tr><td><b>The sync server</b></td><td>Nightly at 2:30 AM, it keeps the last 14 [11].</td><td><b>Server &rarr; Backups &rarr; Nightly backup: On</b>, and pick a second folder for copies [11].</td></tr>
+<tr><td><b>Your setup</b></td><td>A JSON list of what is installed, with no secrets [15].</td><td><b>Installs &rarr; New PC setup &rarr; Copy my setup</b> (Section 4).</td></tr>
+<tr><td><b>Companion tuning</b></td><td>Your Tune everything changes as one JSON file [7].</td><td>Companion &rarr; Tune everything &rarr; <b>Export</b>.</td></tr>
+</table>
+<p>Copy the server's backup folder to a USB drive, a NAS or a cloud folder regularly. A dead disk then can't take the backups with it [11].</p>
+</section>
+
+<section class="flow">
+<h2 id="perf">17. The best settings for speed</h2>
+<h3>Rule 1: voice first</h3>
+<p>A voice reply that stutters feels broken, and a slow text reply only feels slow <span class="inf">inference</span>. Give the graphics card to the voice first, then to the home AI. The model slots' default order is the Voice mode order for this reason [3].</p>
+<ul class="tight">
+<li>Parakeet hearing and Kokoro voices run through sherpa-onnx and are light. They work well on the processor [1] <span class="inf">inference</span>.</li>
+<li>Orpheus needs the card: about 79 tokens a second there against about 11 on the processor, with about 82 needed for real time [4], [5].</li>
+<li>Keep the meaning model warm. While voice control is on, Omnex sends a tiny phrase every 20 minutes so LM Studio doesn't unload it [6], [20].</li>
+</ul>
+
+<h3>Rule 2: match the model to the card's memory</h3>
+<table class="sm">
+<thead><tr><th style="width:14%">Card memory</th><th style="width:43%">Normal (Kokoro voice)</th><th>With Orpheus voices</th></tr></thead>
+<tr><td><b>None or under 4 GB</b></td><td>Qwen3 1.7B or 4B on the processor [2]</td><td>Skip Orpheus. Use Kokoro.</td></tr>
+<tr><td><b>6&ndash;8 GB</b></td><td>Qwen3 8B fully on the card, about 25&ndash;40 words a second <span class="est">estimate</span> [4]</td><td>Orpheus on the card and Qwen3.5 4B on the processor, about 9 words a second [4]. This is the Voice mode split.</td></tr>
+<tr><td><b>12 GB</b></td><td>Qwen3 8B with room for a long context, or Qwen3 14B (9.0 GB) [2] <span class="est">estimate</span></td><td>Orpheus (about 2.5 GB) and Qwen3 8B together on the card <span class="est">estimate</span></td></tr>
+<tr><td><b>16 GB</b></td><td>Qwen3 14B, or a 24B coding model at Q4 [4]</td><td>Orpheus and an 8B together, with about 66 words a second left for the 8B on a 640 GB/s card <span class="est">estimate</span> [5]</td></tr>
+<tr><td><b>24 GB or more</b></td><td>Qwen3 30B-A3B (18.6 GB) fully on the card [2], [4]</td><td>Orpheus and a 14B together <span class="est">estimate</span></td></tr>
+</table>
+
+<h3>Rule 3: keep the context and cache small</h3>
+<ul class="tight">
+<li>Use 8K context for the quick brain, 32K for the big brain, and 64K or more only for coding agents [4], [16].</li>
+<li>Set the KV cache to q8_0. It uses about half the memory of f16 with little quality loss [30]. In Ollama, flash attention must be on for a quantized cache [30].</li>
+<li>Mixture-of-experts models can keep their experts in system RAM with <code>--n-cpu-moe</code> in llama.cpp, or the offload-experts option in LM Studio [31], [4].</li>
+<li>Set an idle time-out in LM Studio so unused models leave the card [20].</li>
+</ul>
+
+<h3>Rule 4: let Omnex hand over the card</h3>
+<ul class="tight">
+<li>Pick <b>Code</b> mode on AI &amp; Setup for everyday use, and <b>Images</b> only while you make pictures [14].</li>
+<li>Turn on the automatic <b>Game</b> switch, so a full-screen game unloads the models and gets the whole card [14].</li>
+<li>Use the model slots' <b>Gaming</b> preset when you play with voice control on [3].</li>
+</ul>
+
+<h3>Rule 5: keep the basics fast</h3>
+<ul class="tight">
+<li>Keep models and voice files on an NVMe SSD. Loading a 5 GB model from a hard disk takes much longer <span class="inf">inference</span>.</li>
+<li>Keep the graphics driver current from NVIDIA or AMD [28], [29]. NVIDIA ended Windows 10 Game Ready driver support in October 2026 [27].</li>
+<li>Close browser tabs you don't need on a 16 GB PC. Omnex, the voice stack and a browser filled 27.4 of 32 GB on the test PC [4].</li>
+</ul>
+</section>
+
+<section>
+<h2 id="verify">18. Verify everything</h2>
+<p>Tick each line on the new PC. Each check takes under a minute.</p>
+<div class="two">
+<div>
+<h4>Basics and accounts</h4>
+<ul class="check">
+<li>Omnex opens with a full window (WebView2 works).</li>
+<li>You are signed in, or offline mode is on by choice.</li>
+<li><b>Installs &rarr; New PC setup &rarr; Scan again</b> shows no <span class="st miss">Missing</span> rows you need.</li>
+<li><b>Connections</b>: Claude, ChatGPT and Gemini each answer <b>Test</b>.</li>
+<li>A short message in AI Chat gets an answer from each AI.</li>
+</ul>
+<h4>Local AI</h4>
+<ul class="check">
+<li><b>Connections &rarr; LM Studio &rarr; Test</b> passes (port 1234).</li>
+<li>The setup wizard's test message came back with a speed.</li>
+<li><b>Voice &rarr; Models</b> shows a model in every slot you use.</li>
+<li>AI &amp; Setup's <b>Graphics card</b> shows <b>Code</b> mode and the card's memory.</li>
+</ul>
+<h4>Voice</h4>
+<ul class="check">
+<li>The Voice page's <b>Speech</b> chip says <b>running</b> (127.0.0.1:8081).</li>
+<li><b>Voice &rarr; Health</b> shows the mic, hearing and speaking as good.</li>
+<li>"Hey Omnex, what time is it?" gets a spoken answer.</li>
+<li><b>Test my voice</b> gives a score you are happy with.</li>
+</ul>
+</div>
+<div>
+<h4>Companion, camera and captions</h4>
+<ul class="check">
+<li>CRT Bot appears and waves on <b>&#9654; Test it</b>.</li>
+<li>The Camera page shows your picture, and the four models are <span class="st ok">Ready</span> in the checklist.</li>
+<li>"Caption this" while a video plays shows words in his bubble.</li>
+</ul>
+<h4>Code page</h4>
+<ul class="check">
+<li><code>git --version</code> and <code>node --version</code> print versions.</li>
+<li>A new Code session starts with each agent you installed.</li>
+<li>A risky step shows the Allow / Deny card.</li>
+</ul>
+<h4>Sync, phone and backups</h4>
+<ul class="check">
+<li>Tailscale shows <b>Connected</b> on every device.</li>
+<li><b>Server &rarr; Sync server &rarr; Check server</b> shows Sign-in, Data, Files and Live sync working.</li>
+<li>A chat made on the PC appears on the Mac within seconds.</li>
+<li>A prompt sent from the phone runs on the PC.</li>
+<li><b>Settings &rarr; Backups &rarr; Back up now</b> adds a new copy.</li>
+<li><b>Copy my setup &rarr; Copy</b> saved the setup text off this PC.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section class="flow">
+<h2 id="trouble">19. Troubleshooting</h2>
+<table class="sm">
+<thead><tr><th style="width:30%">What you see</th><th>What to do</th></tr></thead>
+<tr class="grp"><td colspan="2">Install and start</td></tr>
+<tr><td>Omnex opens as a blank window</td><td>Install or repair the WebView2 Evergreen Runtime from Microsoft's page, then restart Omnex [1].</td></tr>
+<tr><td>"winget (App Installer) isn't on this computer"</td><td>Install App Installer from the Microsoft Store, then press Install again [1].</td></tr>
+<tr><td>"claude" / "codex" / "gemini" is not recognized</td><td>Sign out of Windows and back in so the new PATH applies [1]. Restart Omnex after installing Node.js [1].</td></tr>
+<tr><td>An npm install fails</td><td>Install Node.js first from the checklist, restart Omnex, then try again. Pi needs Node.js 22.19 or newer [17].</td></tr>
+<tr><td>"Not enough free space"</td><td>Choose a folder on a drive with more room, or a smaller model [2].</td></tr>
+<tr><td>A download stopped</td><td>Press <b>Try again</b>. It picks up where it stopped [2].</td></tr>
+<tr class="grp"><td colspan="2">Local AI and voice</td></tr>
+<tr><td>LM Studio shows as not running</td><td>Start its server (Developer tab, or <code>lms server start</code>). LM Studio unloads models after an idle hour; the first try wakes it [6], [19].</td></tr>
+<tr><td>The <b>Speech</b> chip says not running; captions don't work</td><td>Press <b>Set up what's missing</b> under the chips, then <b>Start speech server</b> (Section 6.2) [6].</td></tr>
+<tr><td>Omnex can't hear you</td><td>Allow the microphone: <b>Settings &rarr; Privacy &amp; security &rarr; Microphone &rarr; Let desktop apps access your microphone</b> [6].</td></tr>
+<tr><td>Replies come in a stand-in voice</td><td>The main voice server isn't running. Pick Kokoro as the main voice, or start the voice lab (Section 6.4) [6].</td></tr>
+<tr><td>Orpheus speech stutters</td><td>Orpheus is on the processor. Start Voice mode, or give the card to the speaking slot (Section 17) [4], [6].</td></tr>
+<tr class="grp"><td colspan="2">Camera</td></tr>
+<tr><td>The camera shows nothing</td><td>Allow the camera in <b>Settings &rarr; Privacy &amp; security &rarr; Camera</b>. Check that <b>Force camera off</b> is off; only <b>Turn camera on</b> on the Camera page lifts it [8].</td></tr>
+<tr class="grp"><td colspan="2">Sync and phone</td></tr>
+<tr><td>"502 Bad Gateway"</td><td>Docker isn't running on the server computer, or its containers are still starting. <b>Server &rarr; Docker &rarr; Start Docker</b>, then wait a minute [11].</td></tr>
+<tr><td>"Can't reach your Omnex server" / time-outs</td><td>This device isn't on your tailnet, or the server computer is off or asleep. Open Tailscale on both [11].</td></tr>
+<tr><td>401 or "Invalid API key"</td><td>The Public key in Omnex doesn't match the server. Paste it again with <b>Change server</b> [11].</td></tr>
+<tr><td>Docker says WSL or virtualization isn't available</td><td>Run <code>wsl --install</code> again, restart, and turn on virtualization in the BIOS/UEFI [11], [25].</td></tr>
+<tr><td>Phone prompts wait forever</td><td>Turn on Automation, turn off global dry run, and turn on <b>Run prompts from my phone on this computer</b> on the host [1], [11].</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="components">20. Every component</h2>
+<p class="small">Level: <span class="req">Required</span>, <span class="rec">Recommended</span> or <span class="opt2">Optional</span>, as the Installs catalog sets them [1]. Sizes with a decimal are exact verified downloads. Sizes with "about" are the room an app takes [1]. "Installs &rarr; X" names the Installs page category: AI &amp; models, Voice, Coding &amp; Game dev, or Media, Remote &amp; System. Every row is also on the New PC setup checklist unless marked.</p>
+<table class="comp">
+<colgroup><col class="a"><col class="b"><col class="c"><col class="d"><col class="e"></colgroup>
+<thead><tr><th>Component</th><th>What it does in Omnex</th><th>Level</th><th class="num">Size</th><th>Where to install</th></tr></thead>
+<tr class="grp"><td colspan="5">Basics</td></tr>
+<tr><td>Microsoft Edge WebView2</td><td>Draws the Omnex window on Windows</td><td class="req">Required</td><td class="num">about 200 MB</td><td>Built into Windows 10/11; winget</td></tr>
+<tr><td>Graphics driver (NVIDIA or AMD)</td><td>Lets local AI, voice and games use the card</td><td class="rec">Recommended</td><td class="num">varies</td><td>Link only: the maker's driver page [28], [29]</td></tr>
+<tr class="grp"><td colspan="5">AI accounts</td></tr>
+<tr><td>Claude Code</td><td>Your Claude subscription in Chat, Multi-AI, Automation and the Code page</td><td class="opt2">Optional</td><td class="num">about 250 MB</td><td>Installs &rarr; AI &amp; models (winget)</td></tr>
+<tr><td>Codex CLI</td><td>Your ChatGPT subscription, the same way</td><td class="opt2">Optional</td><td class="num">about 150 MB</td><td>Installs &rarr; AI &amp; models (npm)</td></tr>
+<tr><td>Gemini CLI</td><td>Your Google account's Gemini, and an ACP agent on the Code page</td><td class="opt2">Optional</td><td class="num">about 125 MB</td><td>Installs (npm <code>@google/gemini-cli</code>)</td></tr>
+<tr class="grp"><td colspan="5">Local AI</td></tr>
+<tr><td>LM Studio (with lms)</td><td>The main home AI engine: voice brain, meaning model, model slots</td><td class="opt2">Optional</td><td class="num">about 1.5 GB</td><td>Installs &rarr; AI &amp; models (winget)</td></tr>
+<tr><td>Ollama</td><td>A second engine; Knowledge meaning search</td><td class="rec">Recommended</td><td class="num">about 4 GB</td><td>Installs &rarr; AI &amp; models (winget)</td></tr>
+<tr><td>llama.cpp (Vulkan)</td><td>The setup wizard's engine; runs Orpheus</td><td class="opt2">Optional</td><td class="num">31.2 MB</td><td>Installs &rarr; Voice; setup wizard</td></tr>
+<tr><td>Home AI model (Qwen3)</td><td>The local model the wizard picks</td><td class="opt2">Optional</td><td class="num">1.83&ndash;18.56 GB</td><td>AI &amp; Setup &rarr; Set up home AI [2]</td></tr>
+<tr class="grp"><td colspan="5">Voice</td></tr>
+<tr><td>whisper.cpp</td><td>Speech server on 127.0.0.1:8081 for captions and push-to-talk</td><td class="opt2">Optional</td><td class="num">9.2 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Whisper base.en model</td><td>whisper.cpp's English model</td><td class="opt2">Optional</td><td class="num">148.0 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>sherpa-onnx runtime</td><td>Runs Kokoro, Parakeet and live words</td><td class="opt2">Optional</td><td class="num">33.7 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Kokoro voices / smaller</td><td>28 natural voices for replies</td><td class="opt2">Optional</td><td class="num">349.9 / 132.4 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Parakeet speech model</td><td>Fast, accurate hearing (port 8083)</td><td class="opt2">Optional</td><td class="num">482.4 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Nemotron live words</td><td>Words on screen while you speak</td><td class="opt2">Optional</td><td class="num">463.9 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Orpheus 3B voices</td><td>Expressive voices with emotion tags</td><td class="opt2">Optional</td><td class="num">2.09 GB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>SNAC decoder (24 kHz)</td><td>Turns Orpheus output into sound</td><td class="opt2">Optional</td><td class="num">80.3 MB</td><td>Installs &rarr; Voice</td></tr>
+<tr><td>Orpheus 3B pretrained</td><td>Voice copying from a sample</td><td class="opt2">Optional</td><td class="num">2.09 GB</td><td>Installs &rarr; Voice (how-to; not on the checklist)</td></tr>
+<tr><td>Chatterbox</td><td>Second engine with voice copying</td><td class="opt2">Optional</td><td class="num">about 3 GB</td><td>Installs &rarr; Voice (how-to; not on the checklist)</td></tr>
+<tr><td>Voice lab</td><td>Your start scripts for the voice servers (8090&ndash;8095)</td><td class="opt2">Optional</td><td class="num">&ndash;</td><td>Your own folder (not on the checklist)</td></tr>
+<tr class="grp"><td colspan="5">Companion and camera</td></tr>
+<tr><td>Camera models (4 MediaPipe files)</td><td>Presence, gestures, expressions and poses</td><td class="opt2">Optional</td><td class="num">17.6 MB</td><td>Downloaded once by the Camera page [8]</td></tr>
+<tr class="grp"><td colspan="5">Code page</td></tr>
+<tr><td>Git</td><td>Repositories, diffs, checkpoints</td><td class="rec">Recommended</td><td class="num">about 400 MB</td><td>Installs &rarr; Coding &amp; Game dev (winget)</td></tr>
+<tr><td>Node.js (LTS)</td><td>Runs every npm tool</td><td class="opt2">Optional</td><td class="num">about 120 MB</td><td>Installs &rarr; Coding &amp; Game dev (winget)</td></tr>
+<tr><td>OpenCode</td><td>ACP coding agent; skills with local models</td><td class="opt2">Optional</td><td class="num">about 100 MB</td><td>Installs (npm <code>@opencode/cli</code>)</td></tr>
+<tr><td>Pi and pi-acp</td><td>ACP coding agent with Omnex's ask-first guard</td><td class="opt2">Optional</td><td class="num">about 30 MB</td><td>Installs (npm, Node.js 22.19+)</td></tr>
+<tr><td>GitHub CLI</td><td>Releases, Actions and pull requests</td><td class="opt2">Optional</td><td class="num">about 60 MB</td><td>Installs &rarr; Coding &amp; Game dev (not on the checklist)</td></tr>
+<tr class="grp"><td colspan="5">Sync and phone</td></tr>
+<tr><td>Tailscale</td><td>Private network to your server and devices</td><td class="rec">Recommended</td><td class="num">about 120 MB</td><td>Installs &rarr; Media, Remote &amp; System; Server page</td></tr>
+<tr><td>Docker Desktop</td><td>Runs your sync server (host PC only)</td><td class="req">Required (host)</td><td class="num">about 4 GB</td><td>Installs &rarr; Media, Remote &amp; System; Server page</td></tr>
+<tr><td>Omnex Mobile (Android)</td><td>Prompts and status from the phone</td><td class="opt2">Optional</td><td class="num">&ndash;</td><td>APK from the latest release</td></tr>
+<tr class="grp"><td colspan="5">Extras</td></tr>
+<tr><td>FFmpeg</td><td>Converts and cuts audio, video and images</td><td class="opt2">Optional</td><td class="num">about 500 MB</td><td>Installs &rarr; Media, Remote &amp; System</td></tr>
+<tr><td>Python / Python 3.11</td><td>Project scripts; Chatterbox needs 3.11</td><td class="opt2">Optional</td><td class="num">about 150 MB</td><td>Installs &rarr; Coding &amp; Game dev</td></tr>
+<tr><td>uv</td><td>Python environments for the voice tools</td><td class="opt2">Optional</td><td class="num">about 60 MB</td><td>Installs &rarr; Coding &amp; Game dev</td></tr>
+<tr><td>RustDesk</td><td>Use this PC from your phone or laptop</td><td class="opt2">Optional</td><td class="num">26.4 MB</td><td>Installs &rarr; Media, Remote &amp; System (not on the checklist)</td></tr>
+</table>
+<p class="small">The npm sizes are estimates from the npm registry's unpacked sizes plus their dependencies [17]. The Installs page also lists game and app tools (Godot, VS Code, Android Studio and more); they are outside a new PC's Omnex setup.</p>
+</section>
+
+<section class="flow">
+<h2 id="sources">21. Sources</h2>
+<p class="small">Omnex files were read on branch <i>setup</i> (from commit 90fc2d0) on December 26, 2026. Web pages were accessed on December 26, 2026. The steps come from the code and the documentation. Nobody ran this whole guide on a clean PC yet.</p>
+<div class="refs">
+<p>[1] Omnex project, "Installs page catalog and detection," source code: <code>src/lib/installCatalog.ts</code>, <code>src-tauri/src/installs.rs</code>, <code>src-tauri/src/installs/place.rs</code>, <code>src-tauri/src/installs/downloads.rs</code>, Dec. 2026.</p>
+<p>[2] Omnex project, "Home AI setup wizard (N197)," source code: <code>src-tauri/src/setup_wizard.rs</code>, <code>src/components/SetupWizard.tsx</code>, <code>src/lib/setupWizard.ts</code>, Dec. 2026.</p>
+<p>[3] Omnex project, "Voice model slots and recommendations," source code: <code>src-tauri/src/model_slots/recommendations.json</code>, <code>src/components/voice/ModelSlots.tsx</code>, <code>src/lib/voice/modelSlotCommands.ts</code>, Dec. 2026.</p>
+<p>[4] Omnex project, <i>Omnex Local AI Build Guide</i>, <code>docs/Omnex_Local_AI_Build_Guide.pdf</code>, Dec. 26, 2026.</p>
+<p>[5] Omnex project, <i>Omnex Hardware Upgrade Report</i>, <code>docs/Omnex_Hardware_Upgrade_Report.pdf</code>, Dec. 25, 2026.</p>
+<p>[6] Omnex project, "Voice control," source code: <code>src/lib/voice/engines.ts</code>, <code>src/lib/voicePage.ts</code>, <code>src/lib/voice/v3/health.ts</code>, <code>src/lib/voice/v3/mic.ts</code>, <code>src-tauri/src/speech.rs</code>, <code>src-tauri/src/voice3/hearing.rs</code>, <code>src-tauri/src/installs/voicelab.rs</code>, <code>src/components/VoiceMode.tsx</code>, Dec. 2026.</p>
+<p>[7] Omnex project, <i>Omnex Companion Voice Commands</i>, <code>docs/Omnex_Companion_Commands.pdf</code>, and <code>src/lib/companion/tunePresets.ts</code>, Dec. 26, 2026.</p>
+<p>[8] Omnex project, <i>Omnex Camera Guide</i>, <code>docs/Omnex_Camera_Guide.pdf</code>, and <code>src-tauri/src/camera/models.rs</code>, Dec. 26, 2026.</p>
+<p>[9] Omnex project, "Lyrics and captions," source code: <code>src-tauri/src/lyrics/</code>, Dec. 2026.</p>
+<p>[10] Omnex project, "Code page agents and providers," source code: <code>src-tauri/src/code/acp.rs</code>, <code>src-tauri/src/code/acp_files/agents.json</code>, <code>src-tauri/src/providers/mod.rs</code>, Dec. 2026.</p>
+<p>[11] Omnex project, "Server setup guide and self-hosted sync," source code: <code>src/pages/ServerGuidePage.tsx</code> and <code>selfhost/README.md</code>, Dec. 2026.</p>
+<p>[12] Omnex project, "Automatic backups," source code: <code>src-tauri/src/backup.rs</code>, <code>src/pages/SettingsPage.tsx</code>, Dec. 2026.</p>
+<p>[13] Omnex project, "Downloads bar and page," source code: <code>src/components/DownloadsBar.tsx</code>, <code>src/lib/downloads.ts</code>, Dec. 2026.</p>
+<p>[14] Omnex project, "Graphics card mode (N176)," source code: <code>src/lib/gpuMode.ts</code>, <code>src/components/GpuModeCard.tsx</code>, Dec. 2026.</p>
+<p>[15] Omnex project, "New PC setup checklist," design and code for this update (Installs &rarr; New PC setup), branch <i>setup</i>, Dec. 2026.</p>
+<p>[16] Omnex project, <i>Agent Skills with Local AI</i>, <code>docs/Omnex_Skills_with_Local_AI.pdf</code>, Dec. 26, 2026.</p>
+<p>[17] npm, Inc., "npm registry: @openai/codex 0.180.0, @opencode/cli 2.6.7 (opencode-ai 1.19.6 is the old name), @google/gemini-cli 0.74.1, @earendil-works/pi-coding-agent 1.12.0, pi-acp 0.0.36." [Online]. Available: <span class="url">https://registry.npmjs.org/</span></p>
+<p>[18] Google, "Gemini CLI," GitHub repository. [Online]. Available: <span class="url">https://github.com/google-gemini/gemini-cli</span></p>
+<p>[19] LM Studio, "lms: LM Studio's CLI." [Online]. Available: <span class="url">https://lmstudio.ai/docs/cli</span></p>
+<p>[20] LM Studio, "Idle TTL and Auto-Evict." [Online]. Available: <span class="url">https://lmstudio.ai/docs/developer/core/ttl-and-auto-evict</span></p>
+<p>[21] Qwen Team, "Qwen3-8B," Hugging Face model card. [Online]. Available: <span class="url">https://huggingface.co/Qwen/Qwen3-8B</span></p>
+<p>[22] ggml-org, "whisper.cpp," GitHub repository (server example). [Online]. Available: <span class="url">https://github.com/ggml-org/whisper.cpp</span></p>
+<p>[23] k2-fsa, "sherpa-onnx," GitHub repository. [Online]. Available: <span class="url">https://github.com/k2-fsa/sherpa-onnx</span></p>
+<p>[24] Tailscale, "Tailscale Serve." [Online]. Available: <span class="url">https://tailscale.com/kb/1312/serve</span></p>
+<p>[25] Docker, "Docker Desktop WSL 2 backend on Windows." [Online]. Available: <span class="url">https://docs.docker.com/desktop/features/wsl/</span></p>
+<p>[26] Microsoft, "Windows 10 support has ended." [Online]. Available: <span class="url">https://www.microsoft.com/en-us/windows/end-of-support</span></p>
+<p>[27] Guru3D, "NVIDIA ends Windows 10 Game Ready driver support in October 2026." [Online]. Available: <span class="url">https://guru3d.com/story/nvidia-ends-windows-10-game-ready-driver-support-in-october-2026/</span></p>
+<p>[28] NVIDIA, "Download the latest official NVIDIA drivers." [Online]. Available: <span class="url">https://www.nvidia.com/en-us/drivers/</span></p>
+<p>[29] AMD, "AMD Drivers and Support." [Online]. Available: <span class="url">https://www.amd.com/en/support/download/drivers.html</span></p>
+<p>[30] Ollama, "FAQ" (KV cache quantization and flash attention). [Online]. Available: <span class="url">https://docs.ollama.com/faq</span></p>
+<p>[31] ggml-org, "llama.cpp HTTP server README" (<code>--n-cpu-moe</code>). [Online]. Available: <span class="url">https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md</span></p>
+<p>[32] Anthropic, "Set up Claude Code." [Online]. Available: <span class="url">https://docs.claude.com/en/docs/claude-code/setup</span></p>
+<p>[33] OpenAI, "Codex CLI," GitHub repository. [Online]. Available: <span class="url">https://github.com/openai/codex</span></p>
+<p>[34] Google AI Edge, "MediaPipe Solutions guide." [Online]. Available: <span class="url">https://ai.google.dev/edge/mediapipe/solutions/guide</span></p>
+<p>[35] Omnex project, "Omnex Stuff folder: copy and sort script (local git hooks and a daily scheduled task)," project notes, Dec. 26, 2026.</p>
+<p>[36] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+</div>
+
+<h3>What was not verified</h3>
+<ul class="tight">
+<li>Nobody ran this guide end to end on a clean PC. The steps come from the code and official pages.</li>
+<li>The New PC setup checklist was built and tested with unit tests for this update; its buttons were not clicked through on a clean PC.</li>
+<li>The SmartScreen step, the whisper-server command line (and the Start speech server button that runs it), the Gemini CLI sign-in menu, the npm one-click installs and the one-click camera model download are marked <span class="nv">not verified</span>.</li>
+<li>"Teach me your hand" comes with the smarter camera tracking update <span class="nv">not verified</span>.</li>
+<li>The disk, processor and npm sizes are estimates.</li>
+</ul>
+</section>
+
+</body></html>
