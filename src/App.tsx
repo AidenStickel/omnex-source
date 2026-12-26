@@ -312,7 +312,8 @@ export default function App() {
     }
     if (settings.lastSeenVersion !== version) {
       setUnreadNews(true);
-      if (settings.lastSeenVersion) setPage("whatsnew");
+      // Companion: while it is on it offers a spoken tour instead of opening the tab (the tab stays).
+      if (settings.lastSeenVersion) void import("./lib/companion/newsOffer").then((m) => m.companionTakesNews()).then((took) => (took ? void set("lastSeenVersion", version) : setPage("whatsnew"))).catch(() => setPage("whatsnew"));
     }
     // Run once per load/version only.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,0 +1,336 @@
+// The companion window's Part 1b skills (runtime.ts hands it every order it doesn't know): the countdown sign it
+// holds, catch (it throws a pixel ball, you click it), fetch (you drag and throw the ball, it runs after it and
+// brings it back), a cursor high five, pointing at a spot on screen (the What's New tour), flashes, sweating,
+// lines in its bubble, party dancing and game mode hiding. Everything it starts stops with the runtime (the
+// `alive` check), so a second copy from React's double mount never runs it.
+import { emit } from "@tauri-apps/api/event";
+import { CMD_EVENT, STATE_EVENT } from "../lib/companion/events";
+import { ballStep, throwBall, type Ball } from "../lib/companion/fun";
+import { signText } from "../lib/companion/ctimers";
+import { step, throwVelocity, type Body } from "../lib/companion/physics";
+import type { Signals } from "../lib/companion/brain";
+import type { StateId } from "../lib/companion/types";
+import type { CompanionRuntime } from "./runtime";
+
+export interface ExtrasView {
+  sign: { label: string; text: string } | null;
+  ball: { x: number; y: number } | null;
+  flash: boolean;
+  mode: string;
+}
+
+const STATES: StateId[] = ["happy", "excited", "surprised", "sorry", "worried", "waving", "pointing", "yawn", "dizzy", "watch", "rare1", "rare2", "rare3"];
+
+export class Extras {
+  view: ExtrasView = { sign: null, ball: null, flash: false, mode: "" };
+  private rt: CompanionRuntime;
+  private sign: { endsAt: number; label: string; doneAt: number } | null = null;
+  private game: "catch" | "fetch" | null = null;
+  private ball: Ball | null = null;
+  private score = 0;
+  private fetch: { phase: "ready" | "drag" | "chase" | "return"; samples: [number, number, number][]; land?: number } = { phase: "ready", samples: [] };
+  private highFiveUntil = 0;
+  private pointAt: { x: number; y: number } | null = null;
+  private lookUntil = 0;
+  private sawGame = false;
+  private lastDance = 0;
+  private lastState = 0;
+  private sayTimer = 0;
+
+  constructor(rt: CompanionRuntime) {
+    this.rt = rt;
+  }
+
+  private alive = () => !this.rt.isStopped();
+  private play = (s: StateId) => this.rt.engine.play(s, performance.now());
+  private later(ms: number, f: () => void) {
+    window.setTimeout(() => this.alive() && f(), ms);
+  }
+  private changed() {
+    this.rt.onView(this.rt.view);
+  }
+
+  /** A line in the bubble (hides after the bubble setting's seconds). */
+  say(text: string) {
+    this.rt.view = { ...this.rt.view, bubble: { said: "", reply: text, thinking: false } };
+    this.changed();
+    window.clearTimeout(this.sayTimer);
+    const secs = this.rt.s.bubbleSecs || 10;
+    this.sayTimer = window.setTimeout(() => {
+      if (!this.alive() || this.rt.view.bubble?.reply !== text) return;
+      this.rt.view = { ...this.rt.view, bubble: null };
+      this.changed();
+    }, secs * 1000 + Math.min(15000, text.length * 45));
+  }
+
+  /** Runs an order; false when it isn't one of these. */
+  tell(op: string, arg: string): boolean {
+    const now = performance.now();
+    switch (op) {
+      case "play":
+        if (STATES.includes(arg as StateId)) this.play(arg as StateId);
+        return true;
+      case "say":
+        if (arg) this.say(arg);
+        return true;
+      case "trick":
+        this.play((["rare1", "rare2", "rare3"] as StateId[])[Math.floor(Math.random() * 3)]);
+        return true;
+      case "highfive":
+        this.highFiveUntil = now + 5000;
+        this.play("waving");
+        return true;
+      case "look":
+        this.lookUntil = now + 6000;
+        this.play("happy");
+        return true;
+      case "watch":
+        this.lookUntil = now + 12000;
+        this.rt.engine.sm.setBase("watch", now);
+        return true;
+      case "goodjob":
+        this.rt.brain.like(this.rt.brain.shown.state, 1);
+        this.rt.brain.moods.happiness = Math.min(1, this.rt.brain.moods.happiness + 0.1);
+        this.play("pet");
+        return true;
+      case "bad":
+        this.rt.brain.like(this.rt.brain.shown.state, -1);
+        this.play("sorry");
+        return true;
+      case "sign": {
+        try {
+          const v = JSON.parse(arg) as { endsAt: number; label: string };
+          if (Number.isFinite(v.endsAt)) this.sign = { endsAt: v.endsAt, label: String(v.label || "Timer"), doneAt: 0 };
+        } catch {
+          // not a sign
+        }
+        return true;
+      }
+      case "signoff":
+        this.sign = null;
+        this.view = { ...this.view, sign: null };
+        this.changed();
+        return true;
+      case "catch":
+      case "fetch":
+        this.startGame(op);
+        return true;
+      case "gameend":
+      case "halt":
+        this.endGame();
+        this.pointAt = null;
+        if (op === "halt") this.rt.engine.sm.setBase("idle", now);
+        return true;
+      case "point": {
+        const [x, y] = arg.split(",").map(Number);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return true;
+        this.pointAt = { x, y };
+        const a = this.rt.area;
+        const side = x + 220 < a.right ? 1 : -1;
+        this.rt.roam.target = { x: x + side * 140, y: this.rt.engine.char.floats ? Math.min(a.bottom, y + 90) : a.bottom };
+        return true;
+      }
+      case "pointoff":
+        this.pointAt = null;
+        return true;
+      case "flash":
+        this.view = { ...this.view, flash: true };
+        this.changed();
+        this.later(350, () => ((this.view = { ...this.view, flash: false }), this.changed()));
+        return true;
+      case "sweat":
+        this.play("worried");
+        this.say("Phew, it's hot in here!");
+        return true;
+      case "cheer":
+        this.play("excited");
+        this.later(1600, () => this.play("happy"));
+        return true;
+      case "guard":
+        this.rt.engine.sm.setBase("watch", now);
+        return true;
+      case "mode":
+        this.sawGame = false;
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  /** The mouse touched the character (high five). */
+  touched() {
+    if (performance.now() > this.highFiveUntil) return;
+    this.highFiveUntil = 0;
+    this.play("excited");
+    this.say("Yeah! High five!");
+  }
+
+  /** Where to look and point: the tour's spot, else the mouse (null = the runtime's default). */
+  aim(): { x: number; y: number } | null {
+    return this.pointAt;
+  }
+
+  /** It is on its way somewhere for a skill (the tour, fetch): keeps moving while it talks. */
+  moving(): boolean {
+    return !!this.pointAt || this.fetch.phase === "chase" || this.fetch.phase === "return";
+  }
+
+  /** The ball is being dragged (the window must keep taking the mouse). */
+  dragging(): boolean {
+    return this.fetch.phase === "drag";
+  }
+
+  /** Game mode: hidden until the game that started closes. */
+  hidden(): boolean {
+    return this.rt.s.mode === "game";
+  }
+
+  sense(game: boolean) {
+    if (this.rt.s.mode !== "game") return;
+    if (game) this.sawGame = true;
+    else if (this.sawGame) {
+      this.sawGame = false;
+      void emit(CMD_EVENT, { op: "typed", text: "stop game mode" }).catch(() => {});
+    }
+  }
+
+  /** Party mode: dances when music plays (or now and then). */
+  think(now: number, sig: Signals) {
+    if (this.rt.s.mode === "party" && now - this.lastDance > (sig.media === "playing" ? 7000 : 15000) && sig.voice === "idle") {
+      this.lastDance = now;
+      this.play(this.rt.engine.char.id === "crt" || this.rt.engine.char.id === "axolotl" ? "rare2" : "excited");
+    }
+    if (now - this.lastState > 4000) {
+      this.lastState = now;
+      void emit(STATE_EVENT, { moods: this.rt.brain.moods, why: this.rt.brain.why, asleep: this.rt.engine.sm.asleep }).catch(() => {});
+    }
+  }
+
+  /** Every frame: the sign's countdown, the ball, pointing on arrival, fetch chasing. */
+  frame(now: number, dt: number) {
+    const v = this.view;
+    let dirty = false;
+    if (v.mode !== this.rt.s.mode) ((this.view = { ...this.view, mode: this.rt.s.mode }), (dirty = true));
+    if (this.sign) {
+      const left = this.sign.endsAt - Date.now();
+      if (left <= 0 && !this.sign.doneAt) {
+        this.sign.doneAt = now;
+        this.play("waving");
+        this.later(1200, () => this.play("excited"));
+      }
+      const text = left > 0 ? signText(left) : "Time's up!";
+      if (this.sign.doneAt && now - this.sign.doneAt > 6000) this.sign = null;
+      const next = this.sign ? { label: this.sign.label, text } : null;
+      if (next?.text !== v.sign?.text || next?.label !== v.sign?.label) ((this.view = { ...this.view, sign: next }), (dirty = true));
+    }
+    if (this.game === "catch" && this.ball) {
+      const d = this.rt.dims();
+      const r = ballStep(this.ball, dt, d.w, d.h - 6);
+      this.ball = r.ball;
+      if (r.missed) {
+        this.ball = null;
+        this.play("sorry");
+        this.say(`Missed! Score: ${this.score}.`);
+        this.later(1500, () => this.throwIt());
+      }
+      this.view = { ...this.view, ball: this.ball ? { x: this.ball.x, y: this.ball.y } : null };
+      dirty = true;
+    }
+    if (this.game === "fetch") dirty = this.fetchFrame() || dirty;
+    if (this.pointAt && !this.rt.roam.target && this.rt.engine.sm.cur !== "pointing" && now - this.lookUntil > 2500) {
+      this.lookUntil = now;
+      this.play("pointing");
+    }
+    if (dirty) this.changed();
+  }
+
+  private startGame(kind: "catch" | "fetch") {
+    this.game = kind;
+    this.score = 0;
+    if (kind === "catch") this.later(600, () => this.throwIt());
+    else this.readyBall();
+  }
+
+  private endGame() {
+    if (this.game) this.say(this.game === "catch" ? `Good game! You caught ${this.score}.` : `Good game! ${this.score} fetches.`);
+    this.game = null;
+    this.ball = null;
+    this.fetch = { phase: "ready", samples: [] };
+    this.view = { ...this.view, ball: null };
+    this.changed();
+  }
+
+  private throwIt() {
+    if (this.game !== "catch") return;
+    const d = this.rt.dims();
+    this.ball = throwBall(d.w, d.h);
+    this.play("excited");
+  }
+
+  /** The ball was clicked (catch) or picked up (fetch). Window coordinates and the screen position. */
+  ballDown(e: PointerEvent) {
+    if (this.game === "catch" && this.ball) {
+      this.ball = null;
+      this.score++;
+      this.view = { ...this.view, ball: null };
+      this.changed();
+      this.play("happy");
+      this.say(`Caught it! ${this.score}`);
+      this.later(1100, () => this.throwIt());
+    } else if (this.game === "fetch" && this.fetch.phase === "ready") {
+      this.fetch = { phase: "drag", samples: [[performance.now(), e.screenX, e.screenY]] };
+      (e.target as Element).setPointerCapture?.(e.pointerId);
+    }
+  }
+
+  ballMove(e: PointerEvent) {
+    if (this.fetch.phase !== "drag") return;
+    this.fetch.samples.push([performance.now(), e.screenX, e.screenY]);
+    if (this.fetch.samples.length > 8) this.fetch.samples.shift();
+    const r = (e.target as HTMLElement).parentElement?.getBoundingClientRect();
+    if (r) this.view = { ...this.view, ball: { x: e.clientX - r.left, y: e.clientY - r.top } };
+    this.changed();
+  }
+
+  ballUp() {
+    if (this.fetch.phase !== "drag") return;
+    const v = throwVelocity(this.fetch.samples);
+    const last = this.fetch.samples[this.fetch.samples.length - 1];
+    if (Math.hypot(v.vx, v.vy) < 250) return this.readyBall();
+    // Where it lands on screen (the same physics as a thrown companion).
+    const a = this.rt.area;
+    const b: Body = { x: last[1], y: last[2], vx: v.vx, vy: v.vy };
+    for (let i = 0; i < 600 && !step(b, 1 / 60, { left: a.left, right: a.right, top: a.top, floor: a.bottom }, 6, 12).settled; i++);
+    this.fetch = { phase: "chase", samples: [], land: b.x };
+    this.view = { ...this.view, ball: null };
+    this.changed();
+    this.rt.roam.target = { x: b.x, y: a.bottom };
+    this.play("excited");
+  }
+
+  private readyBall() {
+    const d = this.rt.dims();
+    this.fetch = { phase: "ready", samples: [] };
+    this.view = { ...this.view, ball: { x: d.w / 2 + Math.min(90, d.stage / 2 + 14), y: d.h - 14 } };
+    this.changed();
+  }
+
+  private fetchFrame(): boolean {
+    const f = this.fetch;
+    if (f.phase === "chase" && f.land !== undefined && Math.abs(this.rt.roam.x - f.land) < 24) {
+      this.play("happy");
+      const c = this.rt.cursor;
+      this.fetch = { phase: "return", samples: [] };
+      this.rt.roam.target = c ? { x: c.cx + 60, y: this.rt.engine.char.floats ? c.cy + 60 : this.rt.area.bottom } : null;
+      return false;
+    }
+    if (f.phase === "return" && !this.rt.roam.target) {
+      this.score++;
+      this.play("excited");
+      this.say(`Got it! Throw again? (${this.score})`);
+      this.readyBall();
+      return true;
+    }
+    return false;
+  }
+}

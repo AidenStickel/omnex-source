@@ -4,6 +4,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { ACTIONS, buildUnderstandSystem, buildUnderstandUser, describeStep, matchCommand, needsConfirm, parseAiActions, resolvePage } from "../../src/lib/voice/commands.ts";
+import { installCompanion } from "../../src/lib/voice/companionCommands.ts";
+
+// The companion's phrases load right after start-up in the app (VoiceControl.tsx); here, at once.
+installCompanion();
 
 const m = (t) => matchCommand(t);
 const expect = (text, action, args = {}) => {

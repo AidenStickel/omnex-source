@@ -69,7 +69,7 @@ export const ACTIONS: ActionDef[] = [
     { id: "read_last_answer", describe: "Read the last AI answer aloud.", params: [], risk: "safe", examples: ["read the last answer", "what did it say"] },
     { id: "read_page", describe: "Read the text of the current page aloud.", params: [], risk: "safe", examples: ["read this page"] },
     { id: "copy_last_answer", describe: "Copy the last AI answer to the clipboard.", params: [], risk: "safe", examples: ["copy the last answer"] },
-    { id: "companion", describe: "Move or control the desktop companion.", params: [text("op", "come|corner|perch|follow|stay|wander|hide|show|sleep|wake|bigger|smaller|switch|dance|wave|spin|stop"), text("arg", "corner or character", false)], risk: "safe", examples: ["come here"] },
+    { id: "companion", describe: "Move or control the desktop companion.", params: [text("op", "come|corner|follow|stay|hide|show|dance|joke|feel|game|mode|…"), text("arg", "details", false)], risk: "safe", examples: ["come here"] },
     { id: "regenerate", describe: "Ask the AI to answer the last message again.", params: [], risk: "safe", examples: ["regenerate the answer"] },
     { id: "chat_rename", describe: "Rename the open chat.", params: [text("title", "new title")], risk: "safe", examples: ["rename this chat to trip plans"] },
     { id: "chat_delete", describe: "Delete the open chat (asks first).", params: [], risk: "confirm", examples: ["delete this chat"] },
@@ -164,9 +164,10 @@ export const actionDef = (id: string) => BY_ID.get(id);
 /** Voice control 3's extra actions (v3/actions3.ts): their rules run first, their words describe them. */
 const EXTRA_RULES: ((n: string, s: string) => Step | null)[] = [];
 const EXTRA_DESCRIBE: ((st: Step) => string | null)[] = [];
-export function addActions(defs: ActionDef[], rules: ((n: string, s: string) => Step | null)[], describe: (st: Step) => string | null) {
+export function addActions(defs: ActionDef[], rules: ((n: string, s: string) => Step | null)[], describe: (st: Step) => string | null, first = false) {
   for (const d of defs) if (!BY_ID.has(d.id)) (ACTIONS.push(d), BY_ID.set(d.id, d));
-  EXTRA_RULES.push(...rules);
+  if (first) EXTRA_RULES.unshift(...rules);
+  else EXTRA_RULES.push(...rules);
   EXTRA_DESCRIBE.push(describe);
 }
 

@@ -1,8 +1,12 @@
 // The desktop companion by voice (tests: tests/ui/companionVoice.test.mjs). Built-in phrasings (zero tokens) for
 // the companion action; the character's name or "companion" may come first ("Vio, come here"). registry.ts runs the
-// action through src/lib/companion/voiceOps.ts (loaded when used).
-import type { ArgValue, Step } from "./commands.ts";
-import type { CatalogEntry } from "./catalog.ts";
+// action through src/lib/companion/voiceOps.ts (loaded when used). Loaded right after start-up (VoiceControl.tsx
+// calls installCompanion), so the start-up script stays inside its budget; Part 1b is companionCommands1b.ts.
+import { addActions, matchCommand, type ArgValue, type Step } from "./commands.ts";
+import { addCatalog, type CatalogEntry } from "./catalog.ts";
+import { SYNONYMS } from "./v3/synonyms.ts";
+import { live } from "../companion/live.ts";
+import { COMPANION_1B, COMPANION_SYNONYMS, firstRules, teachRule } from "./companionCommands1b.ts";
 
 type Slots = Record<string, string>;
 /** The character's name or "companion" may come first. */
@@ -29,3 +33,22 @@ export const COMPANION_CATALOG: CatalogEntry[] = [
   E("spin", "do a spin", [N + "(do a spin|spin [around])"], () => st("companion", { op: "spin" })),
   E("cut it out", "cut it out", ["cut it out", "knock it off", "stop doing that"], () => st("companion", { op: "stop" })),
 ];
+
+let installed = false;
+/** Puts the companion phrases in (once) and keeps the live flags (on, its own name, mode) in step with the settings. */
+export function installCompanion(raw: Record<string, string | undefined> = {}) {
+  live.on = raw["companion.on"] === "1";
+  live.name = (raw["companion.name"] ?? "").trim().toLowerCase();
+  live.mode = (raw["companion.mode"] ?? "") as typeof live.mode;
+  if (installed) return;
+  installed = true;
+  addCatalog([...COMPANION_CATALOG, ...COMPANION_1B]);
+  addActions([], firstRules(matchCommand), () => null, true);
+  addActions([], [teachRule(matchCommand)], () => null);
+  SYNONYMS.push(...COMPANION_SYNONYMS);
+  // Reactions to other commands (screenshot flash, the timer sign, music); the reacting code loads on first use.
+  if (typeof window !== "undefined")
+    void import("./registry.ts").then(({ ranHooks }) => ranHooks.push((st, r) => {
+      if (live.on) void import("../companion/react").then((m) => m.reactTo(st, r)).catch(() => {});
+    })).catch(() => {});
+}

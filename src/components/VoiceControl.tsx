@@ -130,6 +130,8 @@ export function VoiceControl(props: { page: string }) {
         ctl.loadMacros(raw["device.voice.macros"]);
         // Voice control 3: wake sensitivity (1 strict … 10 easy) and live words while you speak.
         ctl.v3 = { sensitivity: Number(raw["device.voice.wakeSensitivity"]) || 4, liveWords: raw["device.voice.liveWords"] !== "false", ask: parseAskRules(raw[ASK_FIRST_KEY]) };
+        // Companion: its voice commands load after start-up (they also open it when it's off).
+        void import("../lib/voice/companionCommands").then((m) => m.installCompanion(raw)).catch(() => {});
         // Companion: forward voice state to the desktop companion while it is on (loaded only then).
         if (raw["companion.on"] === "1") void import("../lib/companion/mainBridge").then((m) => m.startBridge(ctl)).catch(() => {});
       }).catch(() => {});

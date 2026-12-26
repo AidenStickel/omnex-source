@@ -18,6 +18,8 @@ import type { CueAt } from "../lib/voice/v3/cues";
 import { inHours, parseQuiet, QUIET_KEY } from "../lib/voice/v3/quiet";
 import type { StateId } from "../lib/companion/types";
 import { replyMood, tellState, visibleNow } from "./decide";
+import { Extras } from "./extras";
+import { applyMode } from "../lib/companion/modes";
 
 export interface View {
   bubble: { said: string; reply: string; thinking: boolean } | null;
@@ -44,7 +46,9 @@ export class CompanionRuntime {
   private voice: VoicePayload | null = null;
   private quietRaw = "";
   private sense = { fullscreen: false, game: false, idleSecs: 0, front: "", title: "", media: "none" as Signals["media"] };
-  private cursor: Cursor | null = null;
+  cursor: Cursor | null = null;
+  /** Part 1b skills: sign, ball games, high five, pointing, modes (extras.ts). */
+  extras: Extras = new Extras(this);
   private lastCursorMove = 0;
   private passthrough = true;
   private visible = true;
@@ -87,6 +91,7 @@ export class CompanionRuntime {
    *  double mount in development does exactly that) must keep this copy from starting a second loop, which
    *  made two copies fight over the window position (seen live: ±45 px jumps every 10–20 ms). */
   private stopped = false;
+  isStopped = () => this.stopped;
 
   async start() {
     await this.loadSettings();
@@ -130,7 +135,7 @@ export class CompanionRuntime {
   async loadSettings() {
     const raw = await api.settingsAll().catch(() => ({} as Record<string, string>));
     const prev = this.s;
-    this.s = decodeCompanion(raw);
+    this.s = applyMode(decodeCompanion(raw));
     this.quietRaw = raw[QUIET_KEY] ?? "";
     this.brain.opts = { ...this.brain.opts, liveliness: this.s.liveliness, reactions: this.s.reactions, groups: { events: this.s.reactEvents, context: this.s.reactContext, time: this.s.reactTime, play: this.s.reactPlay } };
     this.brain.likes = parseLikes(this.s.likes);
@@ -151,7 +156,7 @@ export class CompanionRuntime {
     if (!c) return;
     if (this.cursor && Math.hypot(c.cx - this.cursor.cx, c.cy - this.cursor.cy) > 1) this.lastCursorMove = performance.now();
     this.applyCursor(c);
-    if (this.drag) return;
+    if (this.drag || this.extras.dragging()) return;
     // Click-through except on the character's pixels and the bubble / type box.
     const lx = c.cx - c.wx;
     const ly = c.cy - c.wy;
@@ -160,6 +165,7 @@ export class CompanionRuntime {
     const cellX = (lx - (f.x - ANCHOR.x * d.sc)) / d.sc;
     const cellY = (ly - (f.y - ANCHOR.y * d.sc)) / d.sc;
     const onChar = this.visible && this.engine.hit(cellX, cellY, 1);
+    if (onChar) this.extras.touched();
     const onUi = this.solidRects().some((r) => lx >= r.left && lx <= r.right && ly >= r.top && ly <= r.bottom);
     this.setPassthrough(!(onChar || onUi));
     // Petting: the mouse rests on it.
@@ -187,6 +193,7 @@ export class CompanionRuntime {
     const r = await invoke<{ fullscreen: boolean; game: boolean; idleSecs: number; frontExe: string; frontTitle: string }>("companion_sense").catch(() => null);
     if (!r) return;
     this.sense = { ...this.sense, fullscreen: r.fullscreen, game: r.game, idleSecs: r.idleSecs, front: r.frontExe, title: r.frontTitle };
+    this.extras.sense(r.game);
     this.updateVisible();
   }
 
@@ -305,14 +312,14 @@ export class CompanionRuntime {
         if (this.s.soundsOn) playSound("hello", this.engine.char.id, this.s.volume);
         break;
       default:
-        if (r) this.engine.play(r, now);
+        if (!this.extras.tell(op, arg) && r) this.engine.play(r, now);
     }
   }
 
   // ---------- visibility, bubble ----------
 
   private updateVisible() {
-    const v = visibleNow(this.s.show, { fullscreen: this.sense.fullscreen, voiceOn: !!this.voice && this.voice.phase !== "off", active: Date.now() - this.lastActive < 30000 || this.voiceMode(performance.now()) !== "idle", manualHidden: this.manualHidden });
+    const v = visibleNow(this.s.show, { fullscreen: this.sense.fullscreen, voiceOn: !!this.voice && this.voice.phase !== "off", active: Date.now() - this.lastActive < 30000 || this.voiceMode(performance.now()) !== "idle", manualHidden: this.manualHidden || this.extras.hidden() });
     this.setVisible(v);
   }
 
@@ -465,7 +472,7 @@ export class CompanionRuntime {
       const moving = roamStep(this.roam, {
         mode: this.s.roam, floats: this.engine.char.floats, speed: this.engine.char.speed * (d.sc / 4) * (0.7 + this.s.liveliness * 0.6), area: this.area, edges: this.edges,
         cursor: this.cursor ? { x: this.cursor.cx, y: this.cursor.cy } : null, wantMove: this.wantMove, dt, rng: Math.random, halfW, height,
-        hold: busy || sm.asleep || ["drop", "poke", "dizzy", "annoyed", "pet"].includes(sm.cur),
+        hold: (busy && !this.extras.moving()) || sm.asleep || ["drop", "poke", "dizzy", "annoyed", "pet"].includes(sm.cur),
       });
       if (moving && sm.base !== "moving" && !sm.asleep && !busy) sm.setBase("moving", now);
       if (!moving && sm.base === "moving") sm.setBase(this.wantBase, now);
@@ -473,8 +480,10 @@ export class CompanionRuntime {
       this.engine.inputs.vx = this.roam.vx;
       this.savePos(false);
     }
-    // Where to look: the mouse, else ahead.
-    const c = this.cursor;
+    this.extras.frame(now, dt);
+    // Where to look: the tour's spot, else the mouse.
+    const p = this.extras.aim();
+    const c = p ? { ...(this.cursor ?? { wx: 0, wy: 0, scale: 1, area: [0, 0, 0, 0] as Cursor["area"] }), cx: p.x, cy: p.y } : this.cursor;
     if (c) {
       const dx = (c.cx - this.roam.x) / 300;
       const dy = (c.cy - (this.roam.y - d.stage / 3)) / 300;
@@ -512,6 +521,7 @@ export class CompanionRuntime {
       if (sm.base !== "moving" || ["listening", "thinking", "talking"].includes(dec.base)) sm.setBase(dec.base, now);
     }
     if (dec.play) this.engine.play(dec.play, now);
+    this.extras.think(now, sig);
     const why = this.s.showWhy ? this.brain.line() : "";
     if (why !== this.view.why) {
       this.view = { ...this.view, why };

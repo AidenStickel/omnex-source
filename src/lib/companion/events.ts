@@ -9,6 +9,8 @@ export const CUES_EVENT = "omnex://companion-cues";
 export const CMD_EVENT = "omnex://companion-cmd";
 /** Main → companion: a voice command for it ({ op, arg }: come, corner, perch, hide, dance…). */
 export const TELL_EVENT = "omnex://companion-tell";
+/** Companion → main: its moods, the brain's last reason and whether it sleeps (every few seconds). */
+export const STATE_EVENT = "omnex://companion-state";
 /** Companion → main: it is showing (true) or hidden (false). */
 export const VISIBLE_EVENT = "omnex://companion-visible";
 /** Window event in the main window: the companion is showing (detail: boolean). The voice pill hides then. */

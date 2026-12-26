@@ -10,7 +10,9 @@ import { quietNow } from "../voice/v3/quiet";
 import { isSpeaking, speechLevel } from "../voice/v3/speechMeter";
 import { setExtraWakes } from "../voice/v3/wake";
 import { character } from "./characters";
-import { CMD_EVENT, COMPANION_SHOWING, CUES_EVENT, TELL_EVENT, VISIBLE_EVENT, VOICE_EVENT, type VoicePayload } from "./events";
+import type { Moods } from "./brain";
+import { CMD_EVENT, COMPANION_SHOWING, CUES_EVENT, STATE_EVENT, TELL_EVENT, VISIBLE_EVENT, VOICE_EVENT, type VoicePayload } from "./events";
+import { followMs, live } from "./live";
 import { COMPANION_SETTINGS_EVENT, decodeCompanion } from "./settings";
 import { heardOp } from "./voicePlan";
 
@@ -19,19 +21,27 @@ export function payload(ui: VoiceUi, now = Date.now()): VoicePayload {
 }
 
 let running: (() => void) | null = null;
+let state: { moods: Moods; why: string; asleep: boolean } = { moods: { energy: 0.75, boredom: 0.2, happiness: 0.6 }, why: "", asleep: false };
+/** The companion window's latest moods (for "how are you feeling?"). */
+export const companionState = () => state;
 
-/** Applies the companion settings to the main window (its name as a wake phrase). */
+type Ctl = Pick<VoiceController, "subscribe" | "ui" | "listen" | "handleTyped" | "escape"> & { followOverride?: number | null };
+let ctlRef: Ctl | null = null;
+
+/** Applies the companion settings to the main window: its names as wake phrases, follow-up listening. */
 async function applySettings() {
   const s = decodeCompanion(await api.settingsAll().catch(() => ({})));
-  setExtraWakes(s.on && s.callWake ? character(s.character).wakeNames.map((n) => `Hey ${n}`) : []);
+  const names = [...character(s.character).wakeNames, ...(s.name ? [s.name] : [])];
+  setExtraWakes(s.on && s.callWake ? names.map((n) => `Hey ${n}`) : []);
+  Object.assign(live, { on: s.on, name: s.name.toLowerCase(), mode: s.mode });
+  if (ctlRef && "followOverride" in ctlRef) ctlRef.followOverride = followMs(s);
   return s;
 }
-
-type Ctl = Pick<VoiceController, "subscribe" | "ui" | "listen" | "handleTyped" | "escape">;
 
 /** Starts forwarding (idempotent). Returns a stop function. */
 export function startBridge(ctl: Ctl): () => void {
   if (running) return running;
+  ctlRef = ctl;
   let last = "";
   let lastHeard = "";
   const send = (ui: VoiceUi) => {
@@ -45,6 +55,7 @@ export function startBridge(ctl: Ctl): () => void {
       const op = heardOp(ui.heard);
       if (op) void emit(TELL_EVENT, { op }).catch(() => {});
     }
+    if (ui.reply) live.lastSaid = ui.reply;
   };
   const unsub = ctl.subscribe(send);
   // Levels change between controller updates: send them ~15 times a second while it listens or speaks.
@@ -65,6 +76,7 @@ export function startBridge(ctl: Ctl): () => void {
     }),
     listen<boolean>(VISIBLE_EVENT, (e) => window.dispatchEvent(new CustomEvent(COMPANION_SHOWING, { detail: !!e.payload }))),
     listen(COMPANION_SETTINGS_EVENT, () => void applySettings()),
+    listen<typeof state>(STATE_EVENT, (e) => void (e.payload?.moods && (state = e.payload))),
   ];
   void applySettings();
   send(ctl.ui);
@@ -74,6 +86,9 @@ export function startBridge(ctl: Ctl): () => void {
     window.clearInterval(tick);
     uns.forEach((u) => void u.then((f) => f()));
     setExtraWakes([]);
+    if (ctlRef && "followOverride" in ctlRef) ctlRef.followOverride = null;
+    ctlRef = null;
+    live.on = false;
     window.dispatchEvent(new CustomEvent(COMPANION_SHOWING, { detail: false }));
     running = null;
   };

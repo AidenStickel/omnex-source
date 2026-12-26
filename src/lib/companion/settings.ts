@@ -10,6 +10,12 @@ export type Personality = "buddy" | "calm" | "playful" | "custom";
 export type BrainPick = "auto" | "faster" | "smarter";
 /** How it confirms a command: a short word and an animation (default), a full sentence, only an animation, only a sound. */
 export type ConfirmStyle = "short" | "sentence" | "animation" | "sound";
+/** Companion modes (Part 1b): focus (quiet, still), game (hides until the game closes), party, night. "" = none. */
+export type CompanionMode = "" | "focus" | "game" | "party" | "night";
+/** "Talk less / more": how long its own answers and bubble get. */
+export type ReplyLen = "short" | "normal" | "long";
+/** After an Omnex update: ask "Want me to show you what's new?" (default), start the tour, or never. */
+export type WhatsNewPick = "ask" | "auto" | "never";
 
 export interface CompanionSettings {
   on: boolean;
@@ -55,6 +61,15 @@ export interface CompanionSettings {
   likes: string;
   /** JSON {x, y}: where it was last (screen px). */
   pos: string;
+  mode: CompanionMode;
+  /** Its own name ("your name is Pip"): also a wake word. "" = the character's name. */
+  name: string;
+  /** What it calls you ("call me Sam"); also saved in Omnex memory. */
+  userName: string;
+  replyLen: ReplyLen;
+  whatsNew: WhatsNewPick;
+  /** JSON [{ t, r, at }]: songs you rated ("rate this song"). */
+  songs: string;
 }
 
 export const COMPANION_DEFAULTS: CompanionSettings = {
@@ -94,6 +109,12 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
   showWhy: false,
   likes: "",
   pos: "",
+  mode: "",
+  name: "",
+  userName: "",
+  replyLen: "normal",
+  whatsNew: "ask",
+  songs: "",
 };
 
 export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;
@@ -108,6 +129,9 @@ const CHOICES: Partial<Record<keyof CompanionSettings, readonly (string | number
   brain: ["auto", "faster", "smarter"],
   confirm: ["short", "sentence", "animation", "sound"],
   bubbleSecs: [5, 10, 0],
+  mode: ["", "focus", "game", "party", "night"],
+  replyLen: ["short", "normal", "long"],
+  whatsNew: ["ask", "auto", "never"],
 };
 const RANGES: Partial<Record<keyof CompanionSettings, [number, number]>> = {
   size: [48, 256],

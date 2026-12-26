@@ -7,7 +7,6 @@ import type { ArgValue, Step } from "./commands.ts";
 import { calculate, convertUnits, parseDuration } from "./everyday.ts";
 import { STUDIO_CATALOG } from "./studioCommands.ts";
 import { MODEL_CATALOG } from "./modelSlotCommands.ts";
-import { COMPANION_CATALOG } from "./companionCommands.ts";
 import { looksLikeVoiceQuery } from "./library.ts";
 
 type Slots = Record<string, string>;
@@ -64,7 +63,6 @@ export const CATALOG: CatalogEntry[] = [
   E("Omnex pages", "Sync server", "check the sync server", ["(check|open|show) [the] sync [server]"], () => go("server")),
   E("Omnex pages", "Automation queue", "show the queue", ["(show|open) [me] the (queue|task queue)"], () => go("automation")),
   // ---- chat ----
-  ...COMPANION_CATALOG,
   E("Chat", "Copy the last answer", "copy the last answer", ["copy [the|that] [last] (answer|reply|response)", "copy (that|the) answer"], () => st("copy_last_answer")),
   E("Chat", "Answer again", "try again", ["(regenerate|redo) [the] [last] [answer|reply|response]", "try [that] again"], () => st("regenerate")),
   E("Chat", "Summarize the chat (AI)", "summarize this chat", ["summarize (this|the) (chat|conversation)", "give me a summary [of (this|the) (chat|conversation)]"], () => send("Summarize this conversation in a few short bullet points.")),
@@ -260,6 +258,12 @@ export function compilePhrase(p: string): RegExp {
 }
 
 let compiled: { e: CatalogEntry; res: RegExp[] }[] | null = null;
+/** Companion: its phrase table loads after start-up (companionCommands.ts) and goes in before the Chat group. */
+export function addCatalog(entries: CatalogEntry[]) {
+  const at = CATALOG.findIndex((e) => e.group === "Chat");
+  CATALOG.splice(at < 0 ? CATALOG.length : at, 0, ...entries.filter((e) => !CATALOG.includes(e)));
+  compiled = null;
+}
 const table = () => (compiled ??= CATALOG.map((e) => ({ e, res: e.phrases.map(compilePhrase) })));
 
 /** Teaching a custom command: "when I say work mode, open VS Code and open Chrome". */

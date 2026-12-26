@@ -3,7 +3,7 @@
 // every companion setting. Lessons, Knowledge, Skills and Memory arrive in Parts 2 and 3 of this update.
 import { useState } from "react";
 import { CHARACTERS, CHARACTER_IDS } from "../lib/companion/characters";
-import { Behavior, Check, HowToCall, Options, Panel, Row, Seg, Toggle, WhenShows, WhereLives } from "../components/companion/HomeParts";
+import { Behavior, Check, Commands, HowToCall, Options, Panel, Row, Seg, Toggle, WhenShows, WhereLives } from "../components/companion/HomeParts";
 import { CharTile, StagePreview } from "../components/companion/StagePreview";
 import { useCompanion } from "../components/companion/useCompanion";
 import "../companion.css";
@@ -24,7 +24,12 @@ export function CompanionPage() {
   const [tab, setTab] = useState<Tab>("Home");
   const [chip, setChip] = useState("auto");
   const ch = CHARACTERS[s.character];
-  const sub = `${ch.name} · ${ROAM_LINE[s.roam]} · listening for “Hey Omnex” or “Hey ${ch.wakeNames[0]}” · local only · Windows + Mac`;
+  const name = s.name || ch.name;
+  const sub = `${name} · ${ROAM_LINE[s.roam]}${s.mode ? ` · ${s.mode} mode` : ""} · listening for “Hey Omnex” or “Hey ${s.name || ch.wakeNames[0]}” · local only · Windows + Mac`;
+  const whatsNew = async () => {
+    if (!s.on) await setOn(true);
+    window.setTimeout(() => void import("../lib/companion/tourRun").then(async (m) => m.offer(true)), s.on ? 0 : 2500);
+  };
   return (
     <div className="cp-page">
       <header className="cp-head">
@@ -35,6 +40,7 @@ export function CompanionPage() {
         <label className="cp-onbtn">
           <Toggle on={s.on} onChange={(v) => void setOn(v)} label="Companion on" /> Companion on
         </label>
+        <button className="btn" onClick={() => void whatsNew()} title="The companion shows you what's new in this version">What's new</button>
         <button className="btn btn-primary" onClick={() => void test()}>▶ Test it</button>
       </header>
       <nav className="cp-tabs" role="tablist">
@@ -66,6 +72,7 @@ export function CompanionPage() {
             <Panel title="Where it lives"><WhereLives s={s} set={set} /></Panel>
             <Panel title="When it shows"><WhenShows s={s} set={set} /></Panel>
             <Panel title="How to call it"><HowToCall s={s} set={set} /></Panel>
+            <Panel title="Commands"><Commands s={s} set={set} /></Panel>
             <Panel title="Behavior"><Behavior s={s} set={set} /></Panel>
           </div>
           <div className="cp-colw">
