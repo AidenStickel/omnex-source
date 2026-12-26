@@ -217,6 +217,14 @@ export class Play {
     this.say(line, 1);
   }
 
+  /** "Come back" / "come here" / "show yourself" end a storm-off at once (live 2026-12-26: it stayed away and
+   *  "come back" did nothing). True when it was away. */
+  returnNow(): boolean {
+    if (!this.stormHidden) return false;
+    this.makeUp("sorry");
+    return true;
+  }
+
   /** Back from storming off: in from the nearest side. */
   private comeBack() {
     const rt = this.rt;

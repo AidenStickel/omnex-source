@@ -288,6 +288,7 @@ export class CompanionRuntime {
     const r = tellState(op);
     switch (op) {
       case "come":
+        this.play.returnNow();
         if (c) this.roam.target = { x: c.cx + 40, y: this.engine.char.floats ? c.cy + 50 : this.area.bottom };
         break;
       case "corner": {
@@ -309,6 +310,7 @@ export class CompanionRuntime {
         this.updateVisible();
         break;
       case "show":
+        this.play.returnNow();
         this.manualHidden = false;
         this.updateVisible();
         this.engine.play("waving", now);
