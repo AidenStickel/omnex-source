@@ -10,3 +10,6 @@ mockIPC((cmd) => {
   if (cmd === "plugin:app|version") return "5.12.0";
   throw new Error(`${cmd}: no backend in the browser preview`);
 });
+// ?open=appearance opens that Settings group (screenshots).
+const open = new URLSearchParams(location.search).get("open");
+if (open) localStorage.setItem("omnex.settingsOpen", JSON.stringify([open]));
