@@ -1,0 +1,66 @@
+<section class="flow">
+<h2 id="guide-e">11. Guide E: writing your own skill</h2>
+
+<h3>The rules of the format</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Field</th><th style="width:12%">Required</th><th>Rule [@as-spec]</th></tr></thead>
+<tr><td><code>name</code></td><td>Yes</td><td>1&ndash;64 characters: lowercase letters, digits and single hyphens; no hyphen at the start or end. Must match the folder name.</td></tr>
+<tr><td><code>description</code></td><td>Yes</td><td>1&ndash;1,024 characters. Say what the skill does <i>and when to use it</i>, with the words a user would type.</td></tr>
+<tr><td><code>license</code></td><td>No</td><td>A license name or a bundled license file.</td></tr>
+<tr><td><code>compatibility</code></td><td>No</td><td>Up to 500 characters on needs (programs, network). Most skills leave it out.</td></tr>
+<tr><td><code>metadata</code></td><td>No</td><td>Extra string keys, such as author and version.</td></tr>
+<tr><td><code>allowed-tools</code></td><td>No</td><td>Pre-approved tools, space separated. Experimental; support varies.</td></tr>
+</table>
+<p>Keep SKILL.md under 500 lines and the body under about 5,000 tokens. Move details into files one level down, such as <code>references/REFERENCE.md</code> [@as-spec]. The <code>skills-ref validate ./my-skill</code> tool checks the front matter [@as-spec].</p>
+
+<h3>Template</h3>
+<pre class="brk">my-skill/
+├── SKILL.md
+├── references/details.md      (optional)
+└── scripts/check.py           (optional)
+
+---
+name: my-skill
+description: Does X for Y. Use when the user asks to X, mentions Y, or shares a Z file.
+metadata:
+  author: omnex-owner
+  version: "1.0"
+---
+# My skill
+
+## When to use
+- The user asks for X.
+- Not for: W (say so and stop).
+
+## Steps
+1. Do the first concrete thing.
+2. Do the second concrete thing.
+3. Check the result against the checklist below.
+
+## Output
+Exactly this shape:
+TITLE: ...
+- point 1
+- point 2
+
+## Example
+Input: "..."
+Output:
+TITLE: ...
+- ...
+
+## More detail
+Read references/details.md only if the request involves edge case Q.</pre>
+
+<h3>Tips for small local models</h3>
+<ul class="tight">
+<li><b>Short beats complete.</b> A 4B model follows 10 clear lines better than 200 thorough ones. Aim for under 1,000 tokens in the body {I}.</li>
+<li><b>Numbered steps and one output shape.</b> Show the exact format and one worked example {I}.</li>
+<li><b>Put the trigger words in the description.</b> Routers, the model and Omnex's proposed router all match on the description [@as-spec, lms-plugin-readme].</li>
+<li><b>No chains of files.</b> Keep references one level deep [@as-spec]; small models lose track across several reads {I}.</li>
+<li><b>Move exact work into scripts.</b> Counting, parsing, formatting and file conversions are more reliable as code, and only the output enters the context [@anth-eng].</li>
+<li><b>Say what not to do.</b> One line on when the skill does not apply prevents it firing on everything {I}.</li>
+<li><b>Test both ways.</b> Run <b>Test this skill</b> in Omnex to compare answers with and without it on your home model [@omx-store].</li>
+<li><b>Force it while testing.</b> <code>/skill:name</code> in Pi [@pi-skills], <code>$name</code> in the LM Studio plugin [@lms-plugin-readme], a mention in OpenCode [@oc-skills].</li>
+</ul>
+</section>

@@ -1,0 +1,58 @@
+<section class="flow">
+<h2 id="guide-d">10. Guide D (proposal): skills for home models in Omnex</h2>
+<p>{P} Nothing in this section is built. It describes how Omnex could give its home models (LM Studio, Ollama, llama.cpp, Strata) the full skills experience in AI Chat, the companion and the Code page. It reuses parts that exist: the store's pinned installs and hashes, the front-matter reader, Improve's <code>&lt;skill&gt;</code> block, the graded benchmark and its Node.js sandbox [@omx-store, omx-improve].</p>
+
+<h3>10.1 How it would work</h3>
+<div class="flow-d">
+<div class="b k"><b>1. Library</b>Skills installed from the store to a new <b>Home AI</b> target, pinned and hashed like today.</div>
+<div class="b f"><b>2. List</b>Plain code reads each name and description (~100 tokens each) into the home model's system prompt.</div>
+<div class="b f"><b>3. Route</b>Plain code scores the request against every description. No AI, no tokens.</div>
+<div class="b f"><b>4. Load</b><i>Light:</i> the best skill's text goes in front of the request. <i>Full:</i> the model gets tools to load skills and files.</div>
+<div class="b l"><b>5. Act</b>Scripts are off. If turned on, each run asks first and runs sandboxed.</div>
+</div>
+<table class="sm">
+<thead><tr><th style="width:16%">Mode</th><th>What the model gets</th><th style="width:28%">For</th></tr></thead>
+<tr><td><b>Light</b></td><td>No tools. The router puts the chosen SKILL.md (first 6,000 characters, as Improve does today) in a <code>&lt;skill&gt;</code> block [@omx-improve].</td><td>Any model, including today's 4B</td></tr>
+<tr><td><b>Full</b></td><td>Tools <code>use_skill</code>, <code>read_skill_file</code> and, if allowed, <code>run_skill_script</code>, in a tool loop. AI Chat sends no tools to home models today, so this loop is new [@omx-improve].</td><td>Models with native tool calling</td></tr>
+<tr><td><b>Auto</b> (default)</td><td>Omnex picks Light or Full per model from the graded benchmark's <b>Tool use</b> score, which already exists [@omx-improve].</td><td>Everyone</td></tr>
+</table>
+<p>The router is the key choice. Small models often skip a skill they should load (Pi's docs warn about this [@pi-skills]). A deterministic router, like the LM Studio plugin's [@lms-plugin-readme], removes that failure and costs no tokens {I}.</p>
+
+<h3>10.2 Where it would appear</h3>
+<table class="sm">
+<thead><tr><th style="width:16%">Place</th><th>Behavior</th></tr></thead>
+<tr><td><b>AI Chat</b></td><td>Home-model chats get the list and the router. A chip under the answer names the skill used ("Skill: commit-message"); clicking it shows the text. Skills can be turned off for one chat. Cloud models keep their own skills and never get these.</td></tr>
+<tr><td><b>Companion</b></td><td>Light mode only, with a small cap, so voice replies stay fast. Only skills you mark "for voice" are offered.</td></tr>
+<tr><td><b>Code page</b></td><td>A <b>Use home AI</b> button that writes Pi's <code>models.json</code> and OpenCode's config to point at the home engine (plain file writes, no tokens). Home sessions get a <b>Use my skills</b> switch that copies the chosen skills into the Home config folder.</td></tr>
+</table>
+
+<h3>10.3 Proposed settings (AI &amp; Setup &rarr; Skills for home AI)</h3>
+<div class="mock">
+<div class="ttl">Skills for home AI</div>
+<div class="row"><span>Mode<small>Light puts the skill's text in front; Full gives the model skill tools</small></span><span class="v">Auto &#9662;</span></div>
+<div class="row"><span>Use skills in<small>Where home models get skills</small></span><span class="v">AI Chat &#10003; &nbsp; Code page &#10003; &nbsp; Companion &#9744;</span></div>
+<div class="row"><span>Skills on<small>Name, version, token cost, last test result</small></span><span class="v">3 of 3 &#9656;</span></div>
+<div class="row"><span>How sure before loading<small>Router score needed to load a skill</small></span><span class="v">Medium &#9662;</span></div>
+<div class="row"><span>Skill scripts<small>Off, or ask every time and run sandboxed</small></span><span class="v">Off &#9662;</span></div>
+<div class="row"><span>Test a skill when I turn it on<small>Runs Test this skill on the current home model</small></span><span class="v">On</span></div>
+<div class="row"><span>Turn off a skill whose files changed<small>Uses the install hashes</small></span><span class="v">On</span></div>
+</div>
+
+<h3>10.4 What the owner would click</h3>
+<ol class="steps">
+<li><b>Installs &rarr; AI skills</b> &rarr; open a skill &rarr; read the files &rarr; <b>Install</b> on the new <b>Home AI</b> row.</li>
+<li>Omnex runs <b>Test this skill</b> on the home model and shows the verdict. Keep it on, or turn it off.</li>
+<li><b>AI &amp; Setup &rarr; Skills for home AI</b>: leave Mode on <b>Auto</b>.</li>
+<li>Chat with the home model as usual. The skill chip shows when a skill was used.</li>
+</ol>
+
+<h3>10.5 Build order and checks</h3>
+<table class="sm">
+<thead><tr><th style="width:8%">Step</th><th style="width:30%">Scope</th><th>Reuses</th></tr></thead>
+<tr><td>1</td><td>Home AI target, router, Light mode in AI Chat</td><td>Store installs and hashes, the front-matter reader, Improve's skill block, the 3-skill limit [@omx-store, omx-improve]</td></tr>
+<tr><td>2</td><td>Auto mode, Full mode tool loop</td><td>The graded benchmark's Tool use group and its tool-call parser [@omx-improve]</td></tr>
+<tr><td>3</td><td>Skill scripts (ask first, sandboxed)</td><td>Inbox approval cards and the Node.js permission sandbox the benchmark uses [@omx-improve]</td></tr>
+<tr><td>4</td><td>Companion (Light) and Code page quick setup</td><td>Code page Home sessions and ACP presets [@omx-home, omx-code]</td></tr>
+</table>
+<p class="small">Checks per step: router unit tests (fixed requests must pick fixed skills), with/without runs on the home model, and the usual <code>npm run build</code>, <code>cargo test</code> and <code>cargo clippy</code>. The feature would go into <code>docs/roadmap.json</code> first if the owner approves. Step sizes were not estimated.</p>
+</section>

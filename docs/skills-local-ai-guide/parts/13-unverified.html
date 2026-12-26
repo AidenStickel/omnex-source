@@ -1,0 +1,32 @@
+<section class="flow">
+<h2 id="unverified">13. Assumptions and what was not verified</h2>
+<h3>Not run</h3>
+<ul class="tight">
+<li>No guide was run end to end. No local model was given a skill while writing this guide.</li>
+<li>OpenCode and Pi are not installed on the owner's PC, so their screens, the <code>/models</code> picker and how a skill call looks were not seen {C} [@omx-path].</li>
+<li>The LM Studio plugin was not installed. The <b>Run in LM Studio</b> flow, where its settings appear and the Integrations panel are unverified.</li>
+<li>Omnex Home sessions were read from the code, not started against LM Studio.</li>
+</ul>
+<h3>Inferences in this guide</h3>
+<table class="sm">
+<thead><tr><th style="width:38%">Inference</th><th>Basis</th></tr></thead>
+<tr><td>Ollama and LM Studio do not load skills natively</td><td>No skills feature in their docs that were read; LM Studio skills come from community plugins. Their latest release notes were not checked.</td></tr>
+<tr><td>Home sessions do not see <code>~/.claude/skills</code> or plugins</td><td>Omnex sets Claude Code's config folder to <code>&lt;data&gt;/code/home-ai</code> for Home sessions [@omx-home].</td></tr>
+<tr><td>Environment skills reach Home sessions</td><td>The launch code adds the environment's skill folder for every Claude Code start [@omx-code, omx-home].</td></tr>
+<tr><td>Pi with LM Studio uses the same <code>models.json</code> shape as Ollama</td><td>Both are OpenAI-compatible servers; Ollama's docs give the shape [@ol-pi, lms-compat].</td></tr>
+<tr><td>The skill-type / model-size table and brag chances</td><td>The sources on tool calling and context, plus the hardware guide; not measured.</td></tr>
+<tr><td>Qwen4-35B-A3B will be usable after the RAM upgrade</td><td>Its 3B active parameters [@omx-lag]; its speed on this PC is unmeasured.</td></tr>
+<tr><td>Both OpenCode packages provide <code>opencode acp</code></td><td>The ACP docs [@oc-acp]; the two package names come from different doc versions [@oc-intro, ol-oc].</td></tr>
+</table>
+<h3>Version notes</h3>
+<ul class="tight">
+<li>OpenCode's docs now describe OpenCode 2 (<code>providers</code> and <code>permissions</code> config keys) [@oc-providers, oc-config]. Ollama's OpenCode page still shows the older <code>provider</code> block with <code>@ai-sdk/openai-compatible</code> [@ol-oc]. Follow the docs for the version you install.</li>
+<li>OpenCode's config docs give no per-user Windows path; <code>C:\Users\&lt;you&gt;\.config\opencode</code> is assumed.</li>
+<li>Web pages were read on December 26, 2026. Agent tools change fast; check the linked docs before you follow a step.</li>
+</ul>
+<h3>Platform notes</h3>
+<ul class="tight">
+<li>Claude Code's <code>/plugin</code> command is how brag was installed for Claude [@brag]. The <code>npx skills add</code> CLI installs the same skill for other agents [@brag].</li>
+<li>Every check in this guide that needs no AI (server lists, <code>ollama ps</code>, <code>npx hyperframes doctor</code>, <code>skills-ref validate</code>) can run from a script or a scheduled task at zero token cost.</li>
+</ul>
+</section>

@@ -1,0 +1,54 @@
+<section class="flow">
+<h2 id="guide-a">6. Guide A: OpenCode with LM Studio or Ollama</h2>
+<p>OpenCode is a terminal coding agent that reads skills and finds LM Studio and Ollama by itself [@oc-skills, oc-providers]. This guide sets it up outside Omnex. Guide B then runs the same agent on the Omnex Code page. Commands are for Windows PowerShell unless noted.</p>
+
+<h3>Part 1: get LM Studio ready</h3>
+<ol class="steps">
+<li>Open LM Studio and download a model that shows the <b>hammer badge</b> (native tool use) [@lms-tools]. For light skills, the <code>qwen3.5-4b</code> you already run is fine.</li>
+<li>List your model ids, then load the model with a longer context:
+<pre>lms ls
+lms load qwen3.5-4b --context-length=32768</pre>
+The id must match what <code>lms ls</code> prints {U}. The option comes from the <code>lms</code> docs [@lms-cli].</li>
+<li>Start the server: <code>lms server start</code> [@lms-cli]. You can also start it from LM Studio's Developer tab {U}.</li>
+<li>Check it with a zero-token call: <code>curl.exe http://localhost:1234/v1/models</code>. The model should be in the list [@lms-compat].</li>
+</ol>
+
+<h3>Part 2: install OpenCode</h3>
+<ol class="steps" start="5">
+<li>Install with npm: <code>npm install -g @opencode/cli</code> (OpenCode 2) [@oc-intro]. Windows package managers are not supported; a standalone Windows zip is the other choice [@oc-intro]. Older guides, including Ollama's, use <code>npm install -g opencode-ai</code> [@ol-oc].</li>
+<li>Check it: <code>opencode --version</code> {U}.</li>
+</ol>
+
+<h3>Part 3: point OpenCode at the local model</h3>
+<ol class="steps" start="7">
+<li>Nothing is required for LM Studio: OpenCode looks for it at <code>http://127.0.0.1:1234/v1</code> [@oc-providers]. To be explicit and to make OpenCode ask before it acts, create <code>~/.config/opencode/opencode.json</code> [@oc-config] (on Windows, <code>C:\Users\&lt;you&gt;\.config\opencode\opencode.json</code> {I}):
+<pre>{
+  "$schema": "https://opencode.ai/config.json",
+  "providers": { "lmstudio": { "settings": { "baseURL": "http://127.0.0.1:1234/v1" } } },
+  "permissions": [
+    { "action": "shell", "resource": "*", "effect": "ask" },
+    { "action": "edit",  "resource": "*", "effect": "ask" }
+  ]
+}</pre>
+The <code>providers</code> and <code>permissions</code> shapes follow OpenCode's docs [@oc-providers, oc-config]; the <code>*</code> resource on both rules is an inference {I}.</li>
+<li>Open a terminal in a project folder and run <code>opencode</code> {U}. Type <code>/models</code> and pick the LM Studio model [@oc-providers]. To make it the default, add <code>"model": "lmstudio/qwen3.5-4b"</code> (the <code>provider/model</code> format [@oc-config]; the exact id is {U}).</li>
+</ol>
+<div class="how"><b>Using Ollama instead.</b> Raise the context first, because Ollama starts at 4k on an 8 GB card [@ol-ctx]: run <code>setx OLLAMA_CONTEXT_LENGTH 64000</code>, then quit and restart Ollama {I}, or use the slider in the Ollama app [@ol-ctx]. Pull a tool-capable model (<code>ollama pull qwen3:8b</code> [@oc-providers]). Then either let OpenCode find Ollama at <code>127.0.0.1:11434</code> [@oc-providers] or run <code>ollama launch opencode</code>, which starts OpenCode with an inline config and leaves your own config alone [@ol-oc]. Check with <code>ollama ps</code>: the CONTEXT column should show 64000 [@ol-ctx].</div>
+
+<h3>Part 4: add a skill and try it</h3>
+<ol class="steps" start="9">
+<li>Pick a folder. OpenCode reads, for every project, <code>~/.config/opencode/skills</code>, <code>~/.claude/skills</code> and <code>~/.agents/skills</code>; for one project, <code>.opencode/skills</code>, <code>.claude/skills</code> and <code>.agents/skills</code> [@oc-skills]. <code>~/.claude/skills</code> is shared with Claude Code and with installs from the Omnex store.</li>
+<li>Create <code>commit-message\SKILL.md</code> in that folder:
+<pre>---
+name: commit-message
+description: Writes a git commit message for staged changes. Use when the user asks for a commit message or to describe staged changes.
+---
+1. Run: git diff --staged
+2. Write one summary line under 60 characters, in the imperative ("Add", "Fix").
+3. Leave one blank line, then up to 3 bullet points: what changed and why.
+4. Output only the message.</pre></li>
+<li>Restart OpenCode, stage a change, and ask: <i>"Write a commit message for my staged changes."</i> The model should call the <code>skill</code> tool with <code>commit-message</code>, then run <code>git diff --staged</code> (OpenCode asks first with the rules above) [@oc-skills].</li>
+<li>If the model answers without the skill, mention <code>@commit-message</code> in the request; the docs say a mention loads even a hidden skill [@oc-skills], so it should work for a listed one too {I}. If it still fails, see Section 12.</li>
+<li>When the light skill works, move on to brag (Section 9). Expect it to need a bigger model.</li>
+</ol>
+</section>

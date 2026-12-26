@@ -1,0 +1,40 @@
+<section class="flow">
+<h2 id="how">2. How skills work under the hood</h2>
+
+<h3>Progressive disclosure: three levels, then the work</h3>
+<p>A host does not paste every skill into the prompt. It loads them in stages, so many skills cost little until one is needed [@as-home, as-spec, anth-eng].</p>
+<div class="flow-d f4">
+<div class="b k"><b>1. Discovery</b>At startup the host reads only each skill's <code>name</code> and <code>description</code> into the system prompt, about 100 tokens a skill [@as-spec].</div>
+<div class="b f"><b>2. Activation</b>When a request matches a description, the full <code>SKILL.md</code> body loads. The spec recommends under 5,000 tokens and under 500 lines [@as-spec].</div>
+<div class="b f"><b>3. Resources</b>Files in <code>references/</code>, <code>assets/</code> and <code>scripts/</code> load or run only when the instructions call for them [@as-spec].</div>
+<div class="b l"><b>4. Execution</b>The agent follows the steps. A script runs as code, and only its output enters the context [@anth-eng].</div>
+</div>
+<p><b>Who decides at step 2?</b> It differs by host. In OpenCode the model calls a <code>skill</code> tool with the skill's id [@oc-skills]. In Pi the model reads the file with its normal file tool, and the docs warn that "a model might fail to load a relevant skill" [@pi-skills]. The LM Studio plugin scores every skill against the request with plain code and injects up to 3 candidates before the model starts [@lms-plugin-readme]. That last approach spends no tokens on choosing and suits small models that are weak at tool calls {I}.</p>
+
+<h3>Tool calling: how a model "does" things</h3>
+<p>A model cannot open files or run programs. The host offers it <b>tools</b>: named functions with a JSON schema. The model answers with a tool call (a name and arguments), the host runs it, and the result goes back as a new message [@ol-tools, lms-tools].</p>
+<pre>host  -> model : system prompt (skill list) + user request + tools [skill, read, bash, edit]
+model -> host  : tool_call  skill {"id": "commit-message"}
+host  -> model : tool result: full SKILL.md text
+model -> host  : tool_call  bash {"command": "git diff --staged"}
+host  -> model : tool result: the diff
+model -> host  : final answer (the commit message)</pre>
+<p>Every step is one more chance for a small model to send broken JSON or to forget the goal. LM Studio says so directly: smaller models and models not trained for tools "may output improperly formatted tool calls" [@lms-tools].</p>
+
+<h3>Scripts and sandboxing</h3>
+<ul class="tight">
+<li>Scripts are the deterministic part of a skill. Anthropic's PDF example runs a script to read form fields, so neither the script nor the PDF enters the context [@anth-eng].</li>
+<li>The skill folder itself runs nothing. The <i>host</i> decides whether the model may run commands and asks first or not. OpenCode uses permission rules with <code>allow</code>, <code>ask</code> and <code>deny</code> [@oc-config]. The LM Studio plugin keeps its command tool off by default and calls its guarded mode "policy-level hardening, not a full OS sandbox" [@lms-plugin-readme].</li>
+<li>Omnex never runs skill files. It copies them, and its warnings list flags script files and known risky patterns [@omx-store].</li>
+</ul>
+
+<h3>Token cost</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Part</th><th style="width:22%">When it is in the context</th><th>Typical size</th></tr></thead>
+<tr><td>Name + description</td><td>Every request, for every skill that is on</td><td>About 100 tokens a skill [@as-spec]. 10 skills &asymp; 1,000 tokens {E}.</td></tr>
+<tr><td>SKILL.md body</td><td>After activation, for the rest of the task</td><td>Under 5,000 tokens recommended [@as-spec]. Omnex shows both numbers on each skill's page, at about 4 characters a token [@omx-store].</td></tr>
+<tr><td>References and assets</td><td>Only when read</td><td>Any size. Keep each file focused [@as-spec].</td></tr>
+<tr><td>Script output</td><td>Only the output, never the code</td><td>Usually small [@anth-eng].</td></tr>
+</table>
+<p>On a cloud model these tokens cost money. On a local model they cost <b>context space and speed</b>: a 4,000-token skill fills half of an 8k window and must be processed before the first word appears {I}.</p>
+</section>

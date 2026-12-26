@@ -1,0 +1,43 @@
+<section class="flow">
+<h2 id="omnex">3. What Omnex already has</h2>
+<p>Omnex has three pieces that touch skills. None of them yet gives a home model the full skills experience (a skill list, loading on demand, tools and scripts). Everything here was read from the code on branch <i>overhaul</i>.</p>
+
+<h3>3.1 The AI skills store (Installs &rarr; AI skills)</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Feature</th><th>What the code does [@omx-store]</th></tr></thead>
+<tr><td>Search</td><td>Live search of skillsmp.com: 50 searches a day without a key, more with your own key (kept in the OS keychain). Results are cached for 6 hours.</td></tr>
+<tr><td>Skill page</td><td>Shows the SKILL.md, <b>every file</b> with its size and SHA-256 (scripts marked &#9881;), a <b>warnings</b> list, the <b>token cost</b> ("about N tokens in every session, M when used") and the exact <b>version</b> (commit).</td></tr>
+<tr><td>Warnings</td><td>Plain-code checks for known risky patterns. The screen says a skill with no warnings "can still be unsafe".</td></tr>
+<tr><td>Install</td><td>Pinned to the commit shown. Files come straight from GitHub at that commit, with limits (150 files, 2 MB a file, 6 MB in all, 4 folders deep). Omnex <b>copies</b> the files and never runs them. A marker file keeps each file's hash, so Omnex can tell when a file changed after install.</td></tr>
+<tr><td>Where it installs</td><td>Claude Code (<code>~/.claude/skills</code>), Codex (<code>~/.codex/skills</code>), Pi (<code>~/.pi/agent/skills</code>, or <code>$PI_CODING_AGENT_DIR/skills</code>), or one Code environment only. The main button installs to Claude Code and/or Codex; Pi has its own <b>Install</b> button in the "Where it installs" list.</td></tr>
+<tr><td>Installed tab</td><td><b>Check for update</b> (shows the exact text that changed), <b>Test this skill</b>, <b>Details</b>, <b>Remove</b> (only for skills Omnex installed).</td></tr>
+<tr><td>Test this skill</td><td>Runs the graded benchmark on a <b>home model</b> twice: without the skill, then with SKILL.md (up to 32,000 characters) in front of every question. Code checks the answers, and nothing leaves the PC.</td></tr>
+<tr><td>Limit</td><td>At most 3 skills on per project.</td></tr>
+</table>
+<p class="small">Useful detail: OpenCode also reads <code>~/.claude/skills</code> [@oc-skills], so a skill the store installs for Claude Code is visible to OpenCode too {I}.</p>
+
+<h3>3.2 The Code page agents</h3>
+<p>The Code page drives Claude Code and Codex, plus any agent that speaks the Agent Client Protocol (ACP). Omnex ships three ACP presets: <b>Pi</b> (through <code>pi-acp</code>), <b>OpenCode</b> (<code>opencode acp</code>) and <b>Gemini CLI</b>. You can add your own in <code>&lt;data&gt;/code/acp-agents.json</code> [@omx-code].</p>
+<ul class="tight">
+<li><b>Home sessions.</b> A <b>Cloud / Home</b> switch runs Claude Code on the Cloud or at <b>Home</b>, where Claude Code talks to a local server in Anthropic's format. The Home AI row holds the server (preset <code>http://127.0.0.1:8080</code>), the model name and the effort. Omnex checks the server before the start and keeps cloud sign-ins out. Home sessions use Omnex's own Claude config folder, <code>&lt;data&gt;/code/home-ai</code> [@omx-home].</li>
+<li><b>Model choice.</b> Omnex starts an ACP session with only the working folder. It sends no model, and the Code page has no model picker for ACP agents. Pi and OpenCode use whatever model their own settings name [@omx-code]. To run them on a local model, you set that up in Pi or OpenCode (Guides A and B).</li>
+<li><b>Asking first.</b> In Ask mode Omnex gives OpenCode a permission setting that asks before edits, shell commands and web fetches. Pi has no approval step of its own, so Omnex adds an extension that asks before risky commands, and before edits in Ask mode [@omx-code].</li>
+<li><b>Per-project skill switches</b> are launch flags for Claude Code and Codex. The code adds no such flags for ACP agents, so Pi and OpenCode see every skill in their folders {I} [@omx-code].</li>
+<li><b>Install hint.</b> The OpenCode preset says <code>npm install -g opencode-ai</code>. OpenCode's current docs install OpenCode 2 as <code>@opencode/cli</code> [@oc-intro], while Ollama's docs still use <code>opencode-ai</code> [@ol-oc]. Either should provide the <code>opencode acp</code> command [@oc-acp] {U}.</li>
+</ul>
+
+<h3>3.3 Improve's knowledge track</h3>
+<p>Improve can already put skills in front of the home AI, in a narrow way [@omx-improve]:</p>
+<ul class="tight">
+<li>It looks at questions the home model failed in the graded benchmark. It then tries skills you installed through Omnex whose files have not changed since install.</li>
+<li>It tests each one with and without the skill on the same home model. It keeps a skill only when the skill helps and hurts no other question group.</li>
+<li>Kept skills (at most 3) go into the system prompt of <b>home-AI chats only</b>: the first 6,000 characters of the body, inside a <code>&lt;skill&gt;</code> block. Cloud AIs never get them.</li>
+</ul>
+<p>This is "always on", not progressive disclosure. It has no skill list, no tools and no scripts. AI Chat sends no tool list to home models (no tool code was found in the chat providers) {I}. So today a home model in AI Chat can use a <i>light</i> skill that Improve proved, and nothing heavier.</p>
+
+<h3>3.4 Related: Omnex as a tool for other AIs</h3>
+<p>Omnex has an MCP server that Pi, Claude Code and other programs on this PC can call for your notes, library passages, project documents and task status. It is off until you turn it on and listens on 127.0.0.1 only [@omx-improve]. A skill run by Pi could use it {I}.</p>
+
+<h3>3.5 On the owner's PC today</h3>
+<p>LM Studio's <code>lms</code> and Ollama are installed. OpenCode, Pi and <code>pi-acp</code> are not on the PATH, and Pi's <code>~/.pi/agent</code> folder does not exist yet {C} [@omx-path]. Guides A and B start by installing them.</p>
+</section>

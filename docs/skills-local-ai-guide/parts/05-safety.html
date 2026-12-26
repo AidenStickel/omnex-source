@@ -1,0 +1,27 @@
+<section class="flow">
+<h2 id="safety">5. Safety: skills can contain code</h2>
+<p>A skill is instructions plus, often, scripts. A local model is no safer here than a cloud one: it follows the text it is given, and a hostile SKILL.md can tell it to run a command {I}. Anthropic recommends installing skills only from trusted sources, and reading the bundled files, dependencies and network instructions of anything less trusted [@anth-eng]. Pi's docs say the same about project skills [@pi-skills].</p>
+
+<h3>Checklist before you turn a skill on</h3>
+<ul class="check">
+<li><b>Read every file.</b> The Omnex skill page lists them all, marks scripts and shows each file's hash [@omx-store].</li>
+<li><b>Read the warnings, then read the files anyway.</b> Omnex looks for known patterns only [@omx-store].</li>
+<li><b>Pin the version.</b> Omnex installs the exact commit shown and keeps file hashes. If you copy a skill by hand, note the commit you read {I}.</li>
+<li><b>Review updates as text.</b> In Omnex, <b>Check for update</b> shows exactly what changed. Read it before you accept [@omx-store].</li>
+<li><b>Keep tool runs on "ask first".</b> On the Code page use Ask mode: OpenCode asks before edits, shell commands and web fetches, and Pi gets Omnex's ask-first extension [@omx-code]. Outside Omnex, set OpenCode's <code>permissions</code> rules to <code>ask</code> [@oc-config].</li>
+<li><b>Leave script running off where you can.</b> The LM Studio plugin's command tool is off by default; keep it off unless the skill needs it [@lms-plugin].</li>
+<li><b>Never run an unreviewed script.</b> No exceptions for "popular" skills. Star counts are not reviews {I}.</li>
+<li><b>Use a test folder.</b> Run new heavy skills in a throwaway project or a git worktree first {I}.</li>
+<li><b>Mind private data.</b> A skill can tell an agent to fetch a web address. Block or ask for web fetches when a project holds private files {I}.</li>
+</ul>
+
+<h3>What each host protects</h3>
+<table class="sm">
+<thead><tr><th style="width:20%">Host</th><th>Protection</th><th style="width:26%">Gap</th></tr></thead>
+<tr><td>Omnex store</td><td>Pinned commit, file list, hashes, warnings, exact-diff updates; never runs files [@omx-store]</td><td>Warnings find known patterns only</td></tr>
+<tr><td>Omnex Code page</td><td>Ask mode cards for OpenCode and Pi on the desktop and phone [@omx-code]</td><td>Outside Ask and Plan mode, OpenCode falls back to its own defaults {I}</td></tr>
+<tr><td>OpenCode</td><td>Per-tool and per-skill <code>allow</code> / <code>ask</code> / <code>deny</code> rules [@oc-skills, oc-config]</td><td>Defaults depend on your config {U}</td></tr>
+<tr><td>Pi</td><td>Nothing built in; Omnex adds its extension [@omx-code]</td><td>Outside Omnex, Pi runs commands without asking {I}</td></tr>
+<tr><td>LM Studio plugin</td><td>Commands off by default; read-only and guarded modes [@lms-plugin-readme]</td><td>Not an OS sandbox [@lms-plugin-readme]</td></tr>
+</table>
+</section>
