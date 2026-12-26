@@ -46,7 +46,7 @@ export function AskPanel(props: { videoRef: RefObject<HTMLVideoElement | null>; 
   };
   const waiting = list[0]?.answer.endsWith("Want details?");
   return (
-    <Panel title="Show and ask" right="local vision model (Eyes slot)">
+    <Panel title="Show and ask" right={props.s.where.showAsk === "local" ? "local vision model (Eyes slot)" : "local first, cloud as set"}>
       {off && <p className="cam-err">Show-and-ask is off. Turn it on in Settings.</p>}
       <p className="cam-muted">Hold something up to the camera, then ask. You can also say “what is this?”, “read this” or “show me how this works”.</p>
       <div className="cam-row">
@@ -67,6 +67,11 @@ export function AskPanel(props: { videoRef: RefObject<HTMLVideoElement | null>; 
             {r.error ? <span className="cam-err">{r.error}</span> : r.answer}
             <small>
               {r.model ? `${r.model} · ${(r.ms / 1000).toFixed(1)} s` : ""}
+              {r.cloudOffer && (
+                <button className="link-btn" disabled={!!busy} onClick={() => void import("../../lib/camera/showAsk").then((m) => m.askCamera("what", { picture: r.picture, askCloud: true }))} style={{ marginLeft: 8 }}>
+                  Ask a cloud AI
+                </button>
+              )}
               {r.cloud && r.picture && (
                 <button className="link-btn" onClick={() => void copy(r.picture)} style={{ marginLeft: 8 }}>
                   Copy for AI Chat

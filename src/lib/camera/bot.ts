@@ -1,15 +1,17 @@
 // Camera: CRT Bot drawn inside camera pictures (the call view, the studio view, recordings, photo-bombs). Uses the
-// companion's own sprite engine (lib/companion/engine.ts) without touching the desktop companion.
+// companion's own sprite engine (lib/companion/engine.ts) without touching the desktop companion. Part 2: he shows
+// the same expression reactions here as on the desktop (follow()). He never rotates or leans sideways (owner).
 import { CompanionEngine } from "../companion/engine";
 import { draw } from "../companion/render";
+import { playOr } from "../companion/playOr";
 import type { StateId } from "../companion/types";
+import { onReact } from "./camEvents";
 
 export class BotSprite {
   readonly engine = new CompanionEngine("crt", 24);
   readonly canvas: HTMLCanvasElement = document.createElement("canvas");
-  /** -1, 0 or 1: it tilts its screen with your head (mirroring). */
+  /** Kept for old callers; always 0: he never leans sideways (owner, 2026-12-26). */
   tilt = 0;
-  private shown = 0;
   private scale: number;
 
   constructor(scale = 6) {
@@ -20,6 +22,16 @@ export class BotSprite {
 
   play(s: StateId) {
     this.engine.play(s, performance.now());
+  }
+
+  /** An animation by name, or its fallback until it exists. */
+  playOr(id: string, fallback: string) {
+    playOr(this.engine, id, fallback);
+  }
+
+  /** Shows every camera reaction (smile back, gasp…) until the returned function is called. */
+  follow(): () => void {
+    return onReact((r) => this.playOr(r.anim, r.fallback));
   }
 
   look(x: number, y: number) {
@@ -37,16 +49,12 @@ export class BotSprite {
     return this.canvas;
   }
 
-  /** Draws it on another canvas: centered at (cx, cy), `size` pixels tall, tilted with your head. */
+  /** Draws it on another canvas: centered at (cx, cy), `size` pixels tall, always upright. */
   drawOn(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number, now = performance.now()) {
     const c = this.frame(now);
-    // Ease the tilt so the screen leans smoothly.
-    this.shown += (this.tilt * 0.18 - this.shown) * 0.2;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.translate(cx, cy);
-    ctx.rotate(this.shown);
-    ctx.drawImage(c, -size / 2, -size / 2, size, size);
+    ctx.drawImage(c, cx - size / 2, cy - size / 2, size, size);
     ctx.restore();
   }
 }

@@ -1,13 +1,17 @@
 // Camera: what the companion does with what the camera sees. Greets you when you sit down (it wakes, waves and
 // says hi), mirrors you playfully (waves back, smiles back), and runs gestures: wave = wake / hi, thumbs up / down
 // = yes / no to its question (or like / dislike the answer), open palm = stop talking (or pause media),
-// point / swipe = next / back in a tour, else skip / previous song.
+// point / swipe = next / back in a tour, else skip / previous song. Part 2: what a thumbs up / down rates is a
+// setting (a waiting question first; then the last AI answer, the playing song or his current move).
 import { invoke } from "@tauri-apps/api/core";
 import { bubble, tell, voiceCtl } from "../companion/cmdKit";
 import { live as companion } from "../companion/live";
 import type { Gesture } from "./gestures";
 import { gestureMeaning, hello } from "./meaning";
 import type { CameraSettings } from "./settings";
+import { DEFAULT_PLUS, type CameraPlus } from "./plus";
+import { thumbTarget } from "./reactPlan";
+import { botAnim, botLine, nowPlaying } from "./botKit";
 
 async function speak(text: string) {
   bubble(text);
@@ -33,7 +37,46 @@ const tourOpen = () => !!document.querySelector(".tour[role=dialog]");
 const key = (k: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
 const media = (op: string) => invoke("pc_action", { kind: "media", args: { op }, confirmed: true }).catch(() => {});
 
-export async function gesture(g: Gesture, s: CameraSettings) {
+/** Songs you rated with a thumb (this PC only). */
+export const SONGS_KEY = "omnex.camera.songs";
+function rateSong(title: string, like: boolean) {
+  try {
+    const o = JSON.parse(localStorage.getItem(SONGS_KEY) ?? "{}") as { liked?: string[]; disliked?: string[] };
+    const k = like ? "liked" : "disliked";
+    o[k] = [title, ...(o[k] ?? []).filter((t) => t !== title)].slice(0, 200);
+    localStorage.setItem(SONGS_KEY, JSON.stringify(o));
+  } catch {
+    // private mode
+  }
+}
+
+/** Thumbs up / down on whatever the setting says it rates. Returns false when it fell through to the old meaning. */
+async function thumbs(up: boolean, px: CameraPlus, details: boolean, phaseAsking: boolean): Promise<boolean> {
+  const title = px.thumbs === "song" || px.thumbs === "context" ? await nowPlaying() : "";
+  const { chatStatus } = await import("../voice/registry");
+  const st = px.thumbs === "answer" || px.thumbs === "context" ? await chatStatus() : null;
+  // "Depends on context" rates an answer while a chat with answers is on screen.
+  const chatOnScreen = !!document.querySelector('[aria-label="Thumbs up"]');
+  const target = thumbTarget(px.thumbs, { asking: phaseAsking, details, music: !!title, answerAgoMs: st?.lastId && chatOnScreen ? 0 : Infinity });
+  if (target === "song") {
+    if (!title) return void (await botLine("Nothing's playing right now.", "bubble")), true;
+    rateSong(title, up);
+    botAnim(up ? "thumbsup" : "shakeno", up ? "happy" : "sorry");
+    if (!up) void media("next");
+    await botLine(up ? `Saved “${title}” to songs you like.` : "Skipping that one.", "bubble");
+    return true;
+  }
+  if (target === "answer") {
+    if (!st?.lastId) return void (await botLine("There's no AI answer to rate yet.", "bubble")), true;
+    await invoke("score_vote", { runId: st.lastId, vote: up ? 1 : -1 }).catch(() => {});
+    botAnim(up ? "thumbsup" : "shrug", up ? "happy" : "sorry");
+    await botLine(up ? "Noted: good answer." : "Noted: not a great answer.", "bubble");
+    return true;
+  }
+  return false;
+}
+
+export async function gesture(g: Gesture, s: CameraSettings, px: CameraPlus = DEFAULT_PLUS) {
   const ctl = await voiceCtl();
   const { isSpeaking } = await import("../voice/v3/speechMeter");
   const ask = await import("./showAsk");
@@ -50,13 +93,14 @@ export async function gesture(g: Gesture, s: CameraSettings) {
     case "yes":
     case "no":
       void ctl.handleTyped(m);
-      if (on) tell("play", m === "yes" ? "thumbsup" : "shrug");
+      if (on) tell("anim", m === "yes" ? "thumbsup|happy" : "shrug|sorry");
       break;
     case "details":
       void ask.moreDetails();
       break;
     case "like":
     case "dislike":
+      if (await thumbs(m === "like", px, false, false)) break;
       if (on) tell(m === "like" ? "goodjob" : "bad");
       break;
     case "stopTalking":
@@ -85,7 +129,7 @@ export async function noticedHeld() {
   const ask = await import("./showAsk");
   ask.offerLook();
   if (companion.on) {
-    tell("play", "binoculars");
+    tell("anim", "binoculars|pointing");
     await speak("Want me to look at what you're holding? Give me a thumbs up.");
   }
 }

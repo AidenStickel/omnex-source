@@ -548,6 +548,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(windows)] // Windows paths (CI runs Linux too)
     fn the_app_gets_its_own_folder_under_the_base() {
         assert_eq!(join_folder(Path::new(r"N:\Apps"), "Godot"), PathBuf::from(r"N:\Apps").join("Godot"));
         assert_eq!(join_folder(Path::new(r"N:\Apps\godot"), "Godot"), PathBuf::from(r"N:\Apps\godot"), "no Godot\\Godot");

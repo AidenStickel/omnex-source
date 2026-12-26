@@ -68,3 +68,17 @@
 /* Part 1d: "Ask … anything" under the live preview (sends into the companion chat). */
 .cp-ask { display: flex; gap: 6px; margin-top: 8px; }
 .cp-ask .input { flex: 1; min-width: 0; }
+
+/* "How much it talks" slider: Silent · Some · Normal · More. */
+.cp-talk { display: inline-flex; flex-direction: column; gap: 2px; min-width: 220px; }
+.cp-talk input { width: 100%; }
+.cp-talk-labels { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); }
+.cp-talk-labels b { font-weight: 500; }
+.cp-talk-labels b.on { color: var(--text); font-weight: 700; }
+.p2 .cp-talk { min-width: 150px; max-width: 200px; }
+.p2 .p2-range { width: 130px; }
+/* Camera Part 3: the Games panel (pixel trophies, a glow when "show my game scores" opens it). */
+.cp-games { flex-wrap: wrap; }
+.cp-trophies { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.cp-trophy { display: inline-flex; padding: 3px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); }
+.cp-glow > section { box-shadow: 0 0 0 2px #ffa53c, 0 0 16px rgba(255, 165, 60, 0.45); transition: box-shadow 0.3s; }

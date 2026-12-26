@@ -67,6 +67,9 @@ Object.assign(EXTRA, {
     return { say: await omnexStatus() };
   },
   async whats_playing(): Promise<RunResult> {
+    // Windows' now-playing info and the lyrics match first (opsLyrics.ts), then the window titles.
+    const song = await import("../../companion/opsLyrics").then((m) => m.songAnswer()).catch(() => null);
+    if (song) return { say: song };
     const t = await pc<string | null>("now_playing");
     return { say: t ? `Playing: ${t}.` : "I can't tell what's playing. Spotify and YouTube in the browser show it when they're open." };
   },

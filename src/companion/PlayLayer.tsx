@@ -1,7 +1,7 @@
 // Part 1d's pieces in the companion window: the right-click radial menu, the file-drop question, the toy it plays
 // with, and the pixel snack you can drag onto it. Every piece that takes the mouse has the `cw-solid` class, so the
 // window lets clicks through everywhere else (CompanionWindow's solidRects).
-import { PLAY_RING, RADIAL, radialLayout } from "../lib/companion/interact";
+import { GAMES_RING, PLAY_RING, RADIAL, radialLayout } from "../lib/companion/interact";
 import type { CompanionRuntime } from "./runtime";
 import "./play.css";
 
@@ -11,8 +11,8 @@ export function PlayLayer(props: { rt: CompanionRuntime; w: number; h: number; s
   const pv = rt.play.view;
   const cx = w / 2;
   const cy = h - stage * 0.42;
-  const items = tv.radial === "play" ? PLAY_RING : RADIAL;
-  const spots = radialLayout(items.length, Math.max(62, stage * 0.5));
+  const items = tv.radial === "play" ? PLAY_RING : tv.radial === "games" ? GAMES_RING : RADIAL;
+  const spots = radialLayout(items.length, Math.max(tv.radial === "games" ? 84 : 62, stage * 0.5));
   return (
     <>
       {tv.toy && (

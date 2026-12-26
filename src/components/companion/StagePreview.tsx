@@ -8,6 +8,8 @@ import { draw } from "../../lib/companion/render";
 import { ALL_STATES, ANIM_STATES, REACTIONS } from "../../lib/companion/state";
 import { scaleFor, type CompanionSettings } from "../../lib/companion/settings";
 import type { CharacterId, StateId } from "../../lib/companion/types";
+import { playOr } from "../../lib/companion/playOr";
+import { onReact } from "../../lib/camera/camEvents";
 
 export const CHIPS: { id: string; label: string; state: StateId | null }[] = [
   { id: "auto", label: "Auto", state: null },
@@ -43,6 +45,14 @@ export function StagePreview(props: { s: CompanionSettings; chip: string; onChip
   const stage = useRef<HTMLDivElement>(null);
   const [why, setWhy] = useState("");
   const [pos, setPos] = useState({ x: 0.3, y: 0.78 });
+  const [stageH, setStageH] = useState(260);
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setStageH(el.clientHeight || 260));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const chipRef = useRef(props.chip);
   chipRef.current = props.chip;
   const engine = useRef<CompanionEngine | null>(null);
@@ -73,7 +83,9 @@ export function StagePreview(props: { s: CompanionSettings; chip: string; onChip
       if (e.frame(now) && canvas.current) draw(canvas.current, e.buf, scaleFor(s.size));
     };
     loop();
-    return () => cancelAnimationFrame(raf);
+    // Camera Part 2: the stage shows the same expression reactions as the desktop companion (in Auto).
+    const unReact = onReact((r) => chipRef.current === "auto" && playOr(e, r.anim, r.fallback));
+    return () => (cancelAnimationFrame(raf), unReact());
   }, [s.character, s.fps, s.size]);
 
   useEffect(() => {
@@ -90,7 +102,9 @@ export function StagePreview(props: { s: CompanionSettings; chip: string; onChip
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  const px = 48 * scaleFor(s.size);
+  // The preview fits the stage: at big sizes (up to 256 px) it scales down so its head is never cut off.
+  const px = Math.min(48 * scaleFor(s.size), Math.max(96, stageH * 0.78));
+  const topPx = Math.max(4, Math.min(stageH - px * 0.92, pos.y * stageH - (px * 43) / 48));
   const label = `${character(s.character).name} · ${props.chip.startsWith("anim:") ? props.chip.slice(5) : (CHIPS.find((c) => c.id === props.chip)?.label.toLowerCase() ?? "")}`;
   return (
     <>
@@ -99,7 +113,7 @@ export function StagePreview(props: { s: CompanionSettings; chip: string; onChip
         <span className="w" style={{ left: "54%", top: "18%", width: "40%", height: "44%" }} />
         <span className="tb" />
         <span className="lbl">{label}</span>
-        <canvas ref={canvas} className="cp-char" style={{ width: px, height: px, left: `calc(${pos.x * 100}% - ${px / 2}px)`, top: `calc(${pos.y * 100}% - ${(px * 43) / 48}px)` }} onPointerDown={drag} aria-label="Companion preview" />
+        <canvas ref={canvas} className="cp-char" style={{ width: px, height: px, left: `calc(${pos.x * 100}% - ${px / 2}px)`, top: topPx }} onPointerDown={drag} aria-label="Companion preview" />
         {s.showWhy && props.chip === "auto" && <span className="cp-why">{why}</span>}
       </div>
       <div className="cp-row">

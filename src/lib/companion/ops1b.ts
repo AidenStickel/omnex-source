@@ -12,6 +12,7 @@ import { live } from "./live";
 import { companionState } from "./mainBridge";
 import { aiStyle, plan1b } from "./plan1b";
 import type { CompanionSettings } from "./settings";
+import { chatterAloud } from "./talk";
 
 const seen = new Set<string>();
 /** An answer: spoken whatever the confirm style (it isn't a confirmation). */
@@ -26,7 +27,7 @@ export const run = (ctx: RunCtx | undefined, action: string, args: Record<string
 export async function announce(text: string, ...tells: [string, string?][]) {
   bubble(text);
   for (const [op, arg] of tells) tell(op, arg ?? "");
-  await (await voiceCtl()).speak(text).catch(() => {});
+  if (chatterAloud()) await (await voiceCtl()).speak(text).catch(() => {});
 }
 
 export async function run1b(op: string, arg: string, ctx?: RunCtx): Promise<RunResult> {

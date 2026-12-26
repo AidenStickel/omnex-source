@@ -1,6 +1,6 @@
 <section class="flow">
 <h2 id="rough">19. Rough handling and the toss game</h2>
-<p class="grp-intro">Built in Part 1d. CRT Bot reacts when you throw it, drop it from high up, carry it around, bounce it off the screen edges or poke it a lot. Its patience has 5 stages and refills about 15 s after the last rough move. 6 voice commands, plus the mouse. Settings: Companion page &rarr; <b>Play</b> panel.</p>
+<p class="grp-intro">Built in Part 1d. CRT Bot reacts when you throw it, drop it from high up, carry it around, bounce it off the screen edges or poke it a lot. Its patience has 5 stages and refills about 15 s after the last rough move. 6 voice commands, plus the mouse. Settings: Companion page &rarr; <b>Play</b> card (All settings).</p>
 
 <h3>What counts as rough</h3>
 <table class="sm">
@@ -28,7 +28,7 @@
 <table class="sm">
 <thead><tr><th style="width:18%">Mode</th><th style="width:12%">Lasts</th><th>What it does</th></tr></thead>
 <tr class="pick"><td><b>Sulks</b> (default)</td><td>30 s</td><td>"Hmph. I'm not talking to you." It turns its back to your pointer under a {A:raincloud}. A click gets "Hmph." and a {A:shrug} instead of listening.</td></tr>
-<tr><td><b>Storms off</b></td><td>60 s</td><td>"I'm out of here!" It walks off the nearest side of the screen and hides. When you make up, it walks back in from that side.</td></tr>
+<tr><td><b>Storms off</b></td><td>60 s</td><td>"I'm out of here!" It walks off the nearest side of the screen and hides. When you make up, it walks back in from that side. Saying "come back", "come here" or "show yourself" ends the storm-off at once.</td></tr>
 <tr><td><b>Throws a pixel</b></td><td>10 s</td><td>"Take that!" It plays {A:laser} and a red pixel flies in an arc to your pointer, then it shrugs.</td></tr>
 </table>
 
@@ -36,6 +36,7 @@
 <table class="sm">
 <thead><tr><th style="width:30%">How</th><th style="width:40%">It says</th><th>Animation</th></tr></thead>
 <tr><td>Pet it (rest the mouse on it)</td><td>"Aww&hellip; okay. Friends again."</td><td>{A:hearteyes}</td></tr>
+<tr><td>Say "come back", "come here" or "show yourself" (ends a storm-off)</td><td>It makes up the same way as "sorry" and walks back in at once.</td><td>{A:thumbsup}</td></tr>
 <tr><td>Say "sorry" or "my bad" {ON}</td><td>"Apology accepted!" (not upset: "No worries, I'm fine!")</td><td>{A:thumbsup}</td></tr>
 <tr><td>Say "here's a treat" {ON}, or right-click &rarr; <b>Feed</b> and drag the pixel snack onto it</td><td>"Ooh, a treat! All is forgiven." (not upset: "Yum! Thank you!")</td><td>{A:hearteyes}</td></tr>
 <tr><td>Just wait (until the fed-up time runs out)</td><td>"Okay&hellip; I'm over it."</td><td>{A:shrug}</td></tr>

@@ -1,0 +1,33 @@
+<section>
+<h2 id="lyrics">26. Lyrics and captions in his bubble</h2>
+<p class="grp-intro">Built on December 26, 2026. CRT Bot puts the words of what is playing in his speech bubble: synced lyrics for songs, and live captions for a YouTube video or any other sound on the PC. Settings: Companion page &rarr; <b>Lyrics and captions</b> card (All settings opens the full panel).</p>
+
+<h3>Voice phrases</h3>
+<table class="cmd"><colgroup><col style="width:25%"><col style="width:37%"><col style="width:20%"><col style="width:18%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th><th>It says</th><th>Notes</th></tr></thead>
+<tr><td><b>Show the lyrics</b><span class="ph">show / display [me] [the] lyrics &middot; lyrics [please / on] &middot; turn on [the] lyrics &middot; sing along / karaoke [mode]</span></td><td>Shows the playing song's synced lyrics. If no lyrics are found, it captions the sound instead.</td><td><span class="say">"Here come the lyrics."</span></td><td>Opens the companion first if it is off.</td></tr>
+<tr><td><b>Caption this</b><span class="ph">caption this / that / it [video / song / for me] &middot; show / turn on [the] captions / subtitles &middot; captions [please / on] &middot; what are they saying</span></td><td>Live captions of whatever the PC is playing.</td><td><span class="say">"Captions on."</span></td><td>Needs the local speech server (Voice page).</td></tr>
+<tr><td><b>Stop captions</b><span class="ph">stop / hide / end [the] captions / lyrics / subtitles &middot; turn off [the] captions / lyrics / subtitles &middot; no more captions &middot; captions / lyrics off</span></td><td>Clears the bubble. In an automatic mode it waits for the next song.</td><td><span class="say">"Okay, captions off."</span></td><td></td></tr>
+<tr><td><b>What song is this?</b><span class="ph">what song is this / playing &middot; what's playing &middot; who is singing</span></td><td>Answers from the lyrics match already found (no new lookup), else the cleaned title from Windows' now-playing info, else the words he hears.</td><td><span class="say">"This is &hellip; by &hellip;."</span> or <span class="say">"I can't see a title, but I hear: &hellip;"</span></td><td>Omnex's what's-playing command.</td></tr>
+</table>
+<p class="small">With <b>When</b> set to Off, "show the lyrics" and "caption this" answer <i>"Lyrics and captions are turned off. Turn them on on the Companion page."</i></p>
+
+<h3>Where the words come from</h3>
+<table class="sm">
+<thead><tr><th style="width:16%">Source</th><th>How it works</th></tr></thead>
+<tr><td><b>Songs</b> {NET}</td><td>Synced lyrics are looked up once per song from the free LRCLIB service by title, artist, album and length. Only those four are sent, and never in offline mode. The lyrics are timed to the playback position from Windows' now-playing info. Video-style titles such as "Artist - Song (Official Video)" are cleaned first. If no lyrics are found, he captions the sound instead.</td></tr>
+<tr><td><b>Captions</b></td><td>The PC's own sound (loopback) goes in 4-second chunks, one every 3 seconds, to the local whisper speech model on this PC. The sound never leaves the computer. Quiet parts are skipped, and whisper's made-up lines such as "Thanks for watching" are dropped. The text fades after 8 s with no new words. Captions you asked for stop after 3 minutes with nothing playing.</td></tr>
+</table>
+
+<h3>Settings (Lyrics and captions card)</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Setting</th><th style="width:36%">Choices</th><th>What it does</th></tr></thead>
+<tr><td><b>When</b></td><td>Off / <b>When I ask</b> / Automatically for music / Automatically for music and videos</td><td>When I ask: only after "show the lyrics" or "caption this". Music: lyrics whenever a song plays. Music and videos: lyrics for songs, live captions for videos.</td></tr>
+<tr><td><b>Display</b></td><td><b>Karaoke line</b> / Scrolling captions</td><td>Karaoke: the current line with the active word lit and the next line faded. Scrolling: the last 2&ndash;3 lines roll up.</td></tr>
+<tr><td><b>Text size</b> (Text box size in the panel)</td><td>100&ndash;250 %, <b>160 %</b></td><td>How big the lyrics and captions box and its text are. The box sits above his antennas and music notes, so he no longer covers the words, and his voice bubble sits on top of it.</td></tr>
+<tr><td><b>Sing along</b></td><td><b>on</b> / off</td><td>He mouths the words of lyrics (not captions), a moment ahead of the beat, and his music moves keep going.</td></tr>
+<tr><td><b>Sharing the speech model</b></td><td><b>Voice first</b> / Captions first</td><td>Voice first: captions pause while you talk to him or he answers, and resume 1.2 s after. Captions first: captions keep going, and voice commands may wait a moment.</td></tr>
+<tr><td><b>Try it</b></td><td>Show lyrics / Caption this / Stop</td><td>The same as the three voice phrases. Show lyrics and Caption this are greyed out while When is Off.</td></tr>
+</table>
+<div class="how"><b>If captions don't appear:</b> the bubble shows "Listening&hellip;" when captions start. "Captions need the local speech server (Voice page)" means the local whisper server is not running; start it on the Voice page.</div>
+</section>

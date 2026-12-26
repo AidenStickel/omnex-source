@@ -93,7 +93,15 @@ export class Play {
   }
 
   private hit(kind: RoughKind, power = 0) {
-    this.out(this.pat.hit(kind, this.now(), this.rt.s.fedUp, power));
+    const r = this.pat.hit(kind, this.now(), this.rt.s.fedUp, power);
+    // While music, lyrics or captions play, being carried around gets a face, not a line in the bubble (owner,
+    // 2026-12-26: "when i move the companion around it constantly pops up with where are we going").
+    if (r && this.musicOn() && (kind === "drag" || kind === "dragLong" || kind === "edge" || kind === "land")) r.line = "";
+    this.out(r);
+  }
+
+  private musicOn(): boolean {
+    return (this.rt.engine.inputs.beat ?? 0) > 0 || this.rt.lyrics.view.mode !== "off";
   }
 
   // ---------- hooks from the runtime ----------

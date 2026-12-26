@@ -66,13 +66,57 @@ export const SPECS: Record<StateId, StateSpec> = {
   clockface: { kind: "oneshot", prio: 10, dur: 3200 },
   victory: { kind: "oneshot", prio: 50, dur: 2800 },
   raincloud: { kind: "oneshot", prio: 50, dur: 3800 },
+  // Camera animations (CRT Bot answers your face, and plays camera games). Reactions at the reaction priority;
+  // game poses that must hold for a round (staredown) run longer.
+  smileback: { kind: "oneshot", prio: 50, dur: 1800 },
+  laughback: { kind: "oneshot", prio: 50, dur: 2200 },
+  gasp: { kind: "oneshot", prio: 50, dur: 1500 },
+  comfort: { kind: "oneshot", prio: 50, dur: 3200 },
+  calmdown: { kind: "oneshot", prio: 50, dur: 3200 },
+  yawnback: { kind: "oneshot", prio: 50, dur: 2400 },
+  peekaround: { kind: "oneshot", prio: 50, dur: 2600 },
+  winkback: { kind: "oneshot", prio: 50, dur: 1600 },
+  kissback: { kind: "oneshot", prio: 50, dur: 2000 },
+  tongueback: { kind: "oneshot", prio: 50, dur: 1800 },
+  nodyes: { kind: "oneshot", prio: 50, dur: 1600 },
+  shakeno: { kind: "oneshot", prio: 50, dur: 1600 },
+  browraise: { kind: "oneshot", prio: 50, dur: 1800 },
+  countdown: { kind: "oneshot", prio: 50, dur: 3200 },
+  rps_rock: { kind: "oneshot", prio: 50, dur: 2400 },
+  rps_paper: { kind: "oneshot", prio: 50, dur: 2400 },
+  rps_scissors: { kind: "oneshot", prio: 50, dur: 2400 },
+  windance: { kind: "oneshot", prio: 50, dur: 2800 },
+  soreloser: { kind: "oneshot", prio: 50, dur: 2600 },
+  tiegame: { kind: "oneshot", prio: 50, dur: 2000 },
+  simonpoint: { kind: "oneshot", prio: 50, dur: 2400 },
+  staredown: { kind: "oneshot", prio: 50, dur: 6000 },
+  wateryeyes: { kind: "oneshot", prio: 50, dur: 2600 },
+  peeksearch: { kind: "oneshot", prio: 50, dur: 3200 },
+  peekfound: { kind: "oneshot", prio: 50, dur: 1800 },
+  trophy: { kind: "oneshot", prio: 50, dur: 3200 },
+  copyme: { kind: "oneshot", prio: 50, dur: 3000 },
+  flashready: { kind: "oneshot", prio: 50, dur: 3600 },
+  guessing: { kind: "oneshot", prio: 50, dur: 3000 },
+  drawguess: { kind: "oneshot", prio: 50, dur: 3600 },
+  stretchlead: { kind: "oneshot", prio: 50, dur: 4000 },
+  posturetip: { kind: "oneshot", prio: 50, dur: 2600 },
+  dancealong: { kind: "oneshot", prio: 50, dur: 4000 },
 };
 
-/** The extra animations (CRT Bot draws them all; see types.ts AnimId). */
+/** The 33 camera animations: expression reactions (13), then camera games and body-tracking helpers (20). */
+export const CAM_ANIMS: AnimId[] = [
+  "smileback", "laughback", "gasp", "comfort", "calmdown", "yawnback", "peekaround", "winkback", "kissback",
+  "tongueback", "nodyes", "shakeno", "browraise", "countdown", "rps_rock", "rps_paper", "rps_scissors", "windance",
+  "soreloser", "tiegame", "simonpoint", "staredown", "wateryeyes", "peeksearch", "peekfound", "trophy", "copyme",
+  "flashready", "guessing", "drawguess", "stretchlead", "posturetip", "dancealong",
+];
+
+/** The extra animations (CRT Bot draws them all; see types.ts AnimId): 30 everyday ones, then the camera ones. */
 export const ANIM_STATES: AnimId[] = [
   "typing", "reading", "coffee", "glitch", "boot", "shutdown", "loadbar", "radar", "robodance", "jump",
   "juggle", "sneeze", "rocket", "laser", "thumbsup", "facepalm", "shrug", "salute", "clap", "sit",
   "tinker", "charging", "headphones", "binoculars", "hearteyes", "pong", "weather", "clockface", "victory", "raincloud",
+  ...CAM_ANIMS,
 ];
 
 /** What a character that doesn't draw an extra animation shows instead (an existing state every character has). */
@@ -82,6 +126,14 @@ export const ANIM_FALLBACK: Record<AnimId, StateId> = {
   thumbsup: "happy", facepalm: "sorry", shrug: "sorry", salute: "waving", clap: "excited", sit: "watch", tinker: "rare3",
   charging: "thinking", headphones: "rare2", binoculars: "pointing", hearteyes: "pet", pong: "watch", weather: "rare1",
   clockface: "thinking", victory: "excited", raincloud: "sorry",
+  smileback: "happy", laughback: "excited", gasp: "surprised", comfort: "pet", calmdown: "sorry", yawnback: "yawn",
+  peekaround: "pointing", winkback: "happy", kissback: "pet", tongueback: "excited", nodyes: "happy",
+  shakeno: "sorry", browraise: "surprised",
+  countdown: "thinking", rps_rock: "happy", rps_paper: "happy", rps_scissors: "happy", windance: "excited",
+  soreloser: "sorry", tiegame: "surprised", simonpoint: "pointing", staredown: "watch", wateryeyes: "dizzy",
+  peeksearch: "pointing",
+  peekfound: "surprised", trophy: "excited", copyme: "waving", flashready: "listening", guessing: "thinking",
+  drawguess: "thinking", stretchlead: "waving", posturetip: "pointing", dancealong: "excited",
 };
 
 export const isAnim = (s: string): s is AnimId => s in ANIM_FALLBACK;

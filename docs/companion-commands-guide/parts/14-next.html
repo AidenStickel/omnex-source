@@ -1,6 +1,6 @@
 <section class="flow">
-<h2 id="found">28. Found while reading the code</h2>
-<p>These came up while checking each command against the code (re-checked at 8606e07; the code for each is unchanged). None was tested on the desktop.</p>
+<h2 id="found">30. Found while reading the code</h2>
+<p>These came up while checking each command against the code (re-checked after 6bfc69c). None was tested on the desktop.</p>
 <table class="sm">
 <thead><tr><th style="width:26%">Item</th><th style="width:44%">What the code does</th><th>Where</th></tr></thead>
 <tr><td>"I hate this song" saves 5 stars</td><td>The like and hate phrases carry no star count, so the rating falls back to 5 and it says "Saved: you like &hellip;".</td><td><code>companionCommands1b.ts</code> (rate) &rarr; <code>ops1bMore.ts</code> rate()</td></tr>
@@ -9,13 +9,13 @@
 <tr><td>"Sit on this window" target</td><td>It uses the first edge in the system's window list, not the window under the pointer.</td><td><code>runtime.ts</code> onTell("perch")</td></tr>
 <tr><td>Reaction pools</td><td>Event reactions (pet, done, failed, "stop that") still play the main move directly; only the brain's own idle picks pass through the pool swap. Part 1d plays several extras directly instead.</td><td><code>runtime.ts</code> react(); <code>pools.ts</code></td></tr>
 <tr><td>"Remind me at &hellip;" with a name first</td><td>These two phrases skip the name slot that every other phrase has.</td><td><code>companionCommands1b.ts</code> ("!" phrases)</td></tr>
-<tr><td>Animation count</td><td>The "Every animation&hellip;" list holds 56 entries (26 main + 30 extras), not 58. The <code>crt/</code> folder has 28 GIF files because 3 are 24 fps copies.</td><td><code>state.ts</code> ALL_STATES, ANIM_STATES</td></tr>
+<tr><td>Animation count</td><td>The "Every animation&hellip;" list holds 89 entries (26 main + 30 everyday extras + 33 camera animations). The <code>crt/</code> folder has 28 GIF files because 3 are 24 fps copies.</td><td><code>state.ts</code> ALL_STATES, ANIM_STATES, CAM_ANIMS</td></tr>
 </table>
 </section>
 
 <section class="flow">
-<h2 id="sources">29. Sources in the code</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> (December 26, 2026). No outside sources were used.</p>
+<h2 id="sources">31. Sources in the code</h2>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> after commit 6bfc69c (December 26, 2026), with camera Parts 2 and 3 in the working tree. No outside sources were used.</p>
 <table class="sm">
 <thead><tr><th style="width:38%">File</th><th>What it holds</th></tr></thead>
 <tr><td><code>src/lib/voice/companionCommands.ts</code></td><td>Part 1 move phrases; installCompanion</td></tr>
@@ -32,9 +32,15 @@
 <tr><td><code>src/lib/companion/react.ts</code>, <code>live.ts</code>, <code>mainBridge.ts</code></td><td>Reactions to other commands; follow-up listening; wake names</td></tr>
 <tr><td><code>src/lib/companion/state.ts</code>, <code>pools.ts</code>, <code>brain.ts</code>, <code>chars/crt.ts</code>, <code>chars/crtAnims.ts</code></td><td>Animation states, priorities, CRT Bot's pools and the brain</td></tr>
 <tr><td><code>src/companion/runtime.ts</code>, <code>extras.ts</code>, <code>decide.ts</code>, <code>StatusCard.tsx</code>, <code>CompanionWindow.tsx</code></td><td>The desktop window: orders, mouse, physics, card, signs, ball games</td></tr>
-<tr><td><code>src/pages/CompanionPage.tsx</code>, <code>src/components/companion/*</code></td><td>The Companion page, live preview, settings panels</td></tr>
+<tr><td><code>src/pages/CompanionPage.tsx</code>, <code>src/components/companion/*</code></td><td>The Companion page, live preview, settings panels, the Reset button</td></tr>
+<tr><td><code>src/components/companion/p2/HomeP2.tsx</code>, <code>P2Parts.tsx</code></td><td>The P2 layout: Live Stage, Right now, the 12 cards and the All settings drawer</td></tr>
+<tr><td><code>src/lib/companion/lrc.ts</code>, <code>lyricsPlan.ts</code>, <code>opsLyrics.ts</code>, <code>src/companion/lyrics.ts</code>, <code>LyricsBox.tsx</code>, <code>src/components/companion/LyricsPanel.tsx</code>, <code>src-tauri/src/lyrics/*</code></td><td>Lyrics and captions: LRCLIB lookup, loopback captions through whisper, the bubble, settings and phrases</td></tr>
+<tr><td><code>src/lib/camera/reactPlan.ts</code>, <code>games/*</code>, <code>src/components/companion/GamesPanel.tsx</code>, <code>p2/P2Games.tsx</code>, <code>src/lib/voice/cameraCommands.ts</code>, <code>src/companion/lyricsSize.ts</code></td><td>Which camera moment plays each camera animation; the camera games, the Games card and their phrases; the lyrics box size</td></tr>
+<tr><td><code>src/lib/companion/talk.ts</code></td><td>How much it talks: the four levels</td></tr>
+<tr><td><code>src/companion/play.ts</code> (returnNow, reset), <code>src/lib/companion/roam.ts</code>, <code>common.ts</code>, <code>pools.ts</code></td><td>Ending a storm-off, Reset's forgiving, walking flat, no tilt, the 100 ms music moves</td></tr>
+<tr><td><code>src/components/ThemePicker.tsx</code>, <code>src/components/shell/*</code>, <code>src/lib/themes.ts</code></td><td>Linear Pro, Notion Workspace and the M2 / M3 menu</td></tr>
 <tr><td><code>src/lib/companion/settings.ts</code></td><td>Every companion setting and its default</td></tr>
 <tr><td><code>docs/superpowers/specs/2026-12-25-companion-design.md</code>, <code>2026-12-26-companion-voice-commands.md</code>, <code>2026-12-26-camera.md</code>; <code>docs/superpowers/plans/2026-12-26-companion-part1d-play.md</code></td><td>Intent and the parts not built yet</td></tr>
-<tr><td><code>docs/companion-gifs/crt/</code>, <code>crt-new/</code></td><td>The GIFs the still frames come from</td></tr>
+<tr><td><code>docs/companion-gifs/crt/</code>, <code>crt-new/</code>, <code>crt-cam/</code></td><td>The GIFs the still frames come from</td></tr>
 </table>
 </section>

@@ -1,16 +1,16 @@
 <section>
 <h2 id="see">24. How to see any animation</h2>
-<h3>A. The live preview on the Companion page</h3>
+<h3>A. The Live Stage on the Companion page</h3>
 <ol class="steps">
-<li>Open <b>Companion</b> in Omnex and stay on the <b>Home</b> tab.</li>
-<li>In <b>Live preview</b>, click a button: <b>Auto</b> (the brain picks), <b>Idle</b>, <b>Listening</b>, <b>Thinking</b>, <b>Talking</b>, <b>Waving</b>, <b>Pointing</b>, <b>Sleeping</b> or <b>Reactions</b>. Reactions cycles happy, worried, surprised, sorry, excited and dizzy, 2.4 s each. A one-shot move restarts after it ends, so it loops.</li>
-<li>Open the <b>Every animation&hellip;</b> list beside the buttons. <b>Main</b> holds the 26 main moves; <b>Extra</b> holds the 30 extras (labelled "CRT Bot's own"). That is 56 entries. Pick one to loop it.</li>
+<li>Open <b>Companion</b> in Omnex and stay on the <b>Home</b> tab. The <b>Live Stage</b> is the big card at the top left, beside <b>Right now</b> (Section 25).</li>
+<li>On the stage, click a button: <b>Auto</b> (the brain picks), <b>Idle</b>, <b>Listening</b>, <b>Thinking</b>, <b>Talking</b>, <b>Waving</b>, <b>Pointing</b>, <b>Sleeping</b> or <b>Reactions</b>. Reactions cycles happy, worried, surprised, sorry, excited and dizzy, 2.4 s each. A one-shot move restarts after it ends, so it loops.</li>
+<li>Open the <b>Every animation&hellip;</b> list beside the buttons. <b>Main</b> holds the 26 main moves; <b>Extra</b> holds the 63 extras (labelled "CRT Bot's own"): the 30 everyday extras, then the 33 camera animations. That is 89 entries. Pick one to loop it.</li>
 <li>Drag CRT Bot around the mini desktop, and use the <b>Size</b> slider (48&ndash;256 px) and <b>Smoothness</b> (12 or 24 fps, Animation panel) to judge it at real size.</li>
 <li>Tick <b>Show why</b> and pick <b>Auto</b>: a line under the stage shows the moods and the reason for the current move, for example <span class="ph">energy 0.75 &middot; bored 0.42 &middot; happy 0.60 &mdash; bored 0.4 &rarr; surprise idle</span>. With Show why on, the desktop companion shows the same line.</li>
 </ol>
 
 <h3>B. The GIF files</h3>
-<p>CRT Bot's main moves are GIFs in <code>docs/companion-gifs/crt/</code>: 25 moves (the yawn has no file) plus smooth <code>-24fps</code> copies of idle, moving and talking, 28 files in all. Its 30 extras are in <code>docs/companion-gifs/crt-new/</code>, with smooth copies of robodance and typing. The old folders <code>vio/</code>, <code>axolotl/</code> and <code>cube/</code> belong to the removed characters. Open them in any browser or image viewer.</p>
+<p>CRT Bot's main moves are GIFs in <code>docs/companion-gifs/crt/</code>: 25 moves (the yawn has no file) plus smooth <code>-24fps</code> copies of idle, moving and talking, 28 files in all. Its 30 everyday extras are in <code>docs/companion-gifs/crt-new/</code>, with smooth copies of robodance and typing. The 33 camera animations are in <code>docs/companion-gifs/crt-cam/</code>. The old folders <code>vio/</code>, <code>axolotl/</code> and <code>cube/</code> belong to the removed characters. Open them in any browser or image viewer.</p>
 
 <h3>C. On the desktop, by voice or mouse</h3>
 <table class="sm">
@@ -31,13 +31,15 @@
 <tr><td>{A:poke} {A:dizzy} {A:annoyed}</td><td>click it once; 4 times in 3 s; 7 times in 3 s</td></tr>
 <tr><td>{A:drag} {A:drop} {A:thrown}</td><td>drag it; let go; fling it</td></tr>
 <tr><td>{A:typing}</td><td>start a Code session or Build itself</td></tr>
-<tr><td>{A:headphones} {A:robodance}</td><td>play music ("play music and dance")</td></tr>
+<tr><td>{A:headphones} {A:robodance} {A:dancealong} {A:clap}</td><td>play music ("play music and dance"); it chains all four while the music plays</td></tr>
 <tr><td>{A:facepalm} {A:glitch} {A:raincloud}</td><td>throw it 3 times in a row (stage 3); 5 times (stage 5); then it sulks under the rain cloud</td></tr>
 <tr><td>{A:shrug} {A:laser}</td><td>click it while it sulks; set "When fed up" to Throws a pixel</td></tr>
 <tr><td>{A:hearteyes} {A:thumbsup}</td><td>"here's a treat" / pet it after rough handling; "sorry"</td></tr>
 <tr><td>{A:victory} {A:salute}</td><td>"take a picture of you" (a random pose), or hold the mouse still on it for 4.5 s; a toss record gives victory</td></tr>
 <tr><td>{A:jump}</td><td>"let's play tag", hold the laser key (F8), clap twice</td></tr>
 <tr><td>{A:binoculars} {A:sit} {A:tinker}</td><td>"peekaboo"; "climb that window"; "build your tower"</td></tr>
+<tr><td>the 33 camera animations</td><td>make a face at the camera (Expressions on), play a camera game ("let's play rock paper scissors"), or turn on a pose use (Omnex Camera Guide, Section 10)</td></tr>
+<tr><td>{A:waving} after a reset</td><td>press <b>&#8634; Reset</b> on the Companion page</td></tr>
 <tr><td>other CRT Bot extras</td><td>rare-idle extras show up on their own over time; boot, shutdown, loadbar, clockface and charging only in the preview list</td></tr>
 </table>
 

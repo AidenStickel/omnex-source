@@ -1,8 +1,8 @@
 // CRT Bot: walks, its screen shows faces, a loading ring while thinking and a waveform while talking; antennas
-// wiggle; arms wave and point. Rare idles: channel surfing, a little dance, a reboot. Plus 30 extra animations
+// wiggle; arms wave and point. Rare idles: channel surfing, a little dance, a reboot. Plus 63 extra animations
 // (typing, coffee, juggling, rocket hover…) drawn in crtAnims.ts; see the table there for which context uses which.
 import { bodyFor, faceFor, facePose, fxFor } from "../common.ts";
-import { eyes, mouth, type FaceSpot, type MouthId } from "../faceKit.ts";
+import { eyes, mouth, singMouth, type FaceSpot, type MouthId } from "../faceKit.ts";
 import * as fx from "../fx.ts";
 import { FX_INK } from "../fx.ts";
 import { L } from "../pixels.ts";
@@ -52,7 +52,7 @@ function rig(i: RigIn) {
       legR = c === 3 ? A.LEG_STEP : A.LEG;
       legLy = c === 1 ? -1 : 0;
       legRy = c === 3 ? -1 : 0;
-      upper = c % 2 ? -1 : 0;
+      // Walks flat: the legs step, the body stays level (owner, 2026-12-26).
       armLy = c < 2 ? -1 : 0;
       armRy = c < 2 ? 0 : -1;
       antL = antR = c % 2 ? A.ANTENNA_LEAN : A.ANTENNA;
@@ -202,8 +202,11 @@ function rig(i: RigIn) {
     case "bars":
       layers.push(L(A.SCREEN, sx, sy, INK), ...eyes(f.eyes, spot, INK, look), L(fx.waveform(i.t, i.level * 0.6, 8, 2), sx + 1, sy + 6, FX_INK));
       break;
-    default:
-      layers.push(L(A.SCREEN, sx, sy, INK), ...eyes(f.eyes, spot, INK, look), mouth(FIT[f.mouth] ?? f.mouth, spot, INK, look.x, 0));
+    default: {
+      // Singing along to lyrics: the mouth follows the words.
+      const m = i.sing ? singMouth(i.sing) : f.mouth;
+      layers.push(L(A.SCREEN, sx, sy, INK), ...eyes(f.eyes, spot, INK, look), mouth(FIT[m] ?? m, spot, INK, look.x, 0));
+    }
   }
   const pose = facePose({ layers, body, fx: [] }, facing);
   pose.fx = [...fxFor(i, -28 + u + body.dy, -10, 10, dur), ...extra];

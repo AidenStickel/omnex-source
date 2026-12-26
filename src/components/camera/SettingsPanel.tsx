@@ -2,7 +2,9 @@
 // companion reacts, gesture sensitivity, GPU priority, the folder and the vision models.
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { FEATURE_LABEL, FEATURES, WHEN_LABEL, WHERE_LABEL, type CameraSettings, type When, type Where } from "../../lib/camera/settings";
+import { FEATURE_LABEL, FEATURES, WHEN_CHOICES, WHEN_LABEL, WHERE_FEATURES, WHERE_LABEL, type CameraSettings, type Where } from "../../lib/camera/settings";
+import type { CameraPlus } from "../../lib/camera/plus";
+import type { SetPlus } from "./usePlus";
 import { sizeText } from "../../lib/camera/files";
 import { Check, errText, Panel, Row, Seg } from "./CamParts";
 
@@ -15,18 +17,9 @@ interface ModelRow {
   folder: string;
 }
 
-/** Background features can't be "only while I use it" in a meaningful way, and button features can't watch in the background. */
-const WHEN_CHOICES: Record<string, When[]> = {
-  presence: ["off", "use", "always"],
-  gestures: ["off", "use", "always"],
-  showAsk: ["off", "use"],
-  scan: ["off", "use"],
-  record: ["off", "use"],
-  calls: ["off", "use"],
-};
-
-export function SettingsPanel(props: { s: CameraSettings; set: (k: string, v: string | number | boolean) => Promise<void> }) {
+export function SettingsPanel(props: { s: CameraSettings; set: (k: string, v: string | number | boolean) => Promise<void>; p: CameraPlus; setPlus: SetPlus }) {
   const { s, set } = props;
+  const anyCloud = WHERE_FEATURES.some((f) => s.where[f] !== "local");
   const [models, setModels] = useState<ModelRow[]>([]);
   const [folder, setFolder] = useState("");
   const [msg, setMsg] = useState("");
@@ -46,9 +39,9 @@ export function SettingsPanel(props: { s: CameraSettings; set: (k: string, v: st
   };
   const getModels = async () => {
     setBusy(true);
-    setMsg("Downloading the vision models (about 12 MB, once)…");
+    setMsg("Downloading the vision models (about 18 MB, once)…");
     try {
-      await (await import("../../lib/camera/vision")).warmUp(s.gpu === "camera" ? "GPU" : "CPU", s.expressions);
+      await (await import("../../lib/camera/vision")).warmUp(s.gpu === "camera" ? "GPU" : "CPU", true, props.p.poseRun !== "off");
       setMsg("The vision models are ready. They run on this PC.");
     } catch (e) {
       setMsg(errText(e));
@@ -80,22 +73,30 @@ export function SettingsPanel(props: { s: CameraSettings; set: (k: string, v: st
                   </select>
                 </td>
                 <td>
-                  <select value={s.where[f]} onChange={(e) => void set(`where.${f}`, e.target.value as Where)} aria-label={`${FEATURE_LABEL[f]}: where`}>
-                    {(Object.keys(WHERE_LABEL) as Where[]).map((w) => (
-                      <option key={w} value={w}>{WHERE_LABEL[w]}</option>
-                    ))}
-                  </select>
+                  {WHERE_FEATURES.includes(f) ? (
+                    <select value={s.where[f]} onChange={(e) => void set(`where.${f}`, e.target.value as Where)} aria-label={`${FEATURE_LABEL[f]}: where`}>
+                      {(Object.keys(WHERE_LABEL) as Where[]).map((w) => (
+                        <option key={w} value={w}>{WHERE_LABEL[w]}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <span className="cam-muted">On this PC</span>
+                  )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
-        <p className="cam-muted">“Whenever Omnex runs” keeps watching while Omnex is minimized to the tray; closing Omnex turns the camera off. Presence and gestures always run on this PC. No face recognition: only “a person is there”.</p>
+        <p className="cam-muted">“Whenever Omnex runs” keeps watching while Omnex is minimized to the tray; closing Omnex turns the camera off. Local is always first. For Sees you, Gestures and Expressions, “Cloud allowed” lets a cloud AI double-check an unsure reading, at most every 30 seconds. Show-and-ask, Scanning and Recording ask the local model first: “Local + cloud when I ask” offers a cloud button, and “Cloud allowed” uses the cloud by itself when the local model can't answer. Camera games always run on this PC. No face recognition: only “a person is there”.</p>
+        {anyCloud && (
+          <Row label="Cloud model for the camera" sub="Empty = your default chat model (it must be a cloud model)">
+            <input className="input" value={props.p.cloudModel} onChange={(e) => props.setPlus("cloudModel", e.target.value)} placeholder="provider::model" aria-label="Cloud model for the camera" />
+          </Row>
+        )}
       </Panel>
       <Panel title="How the companion reacts">
         <Check on={s.greet} label="Greet me when I sit down" onChange={(v) => void set("greet", v)} />
         <Check on={s.mirror} label="Mirror me (wave back, smile back)" onChange={(v) => void set("mirror", v)} />
-        <Check on={s.expressions} label="Read my expression (smiles)" onChange={(v) => void set("expressions", v)} />
         <Check on={s.noticeHeld} label="Notice when I hold something up" onChange={(v) => void set("noticeHeld", v)} />
         <Row label="Show-and-ask answers">
           <Seg label="Show-and-ask answers" value={s.detail} onChange={(v) => void set("detail", v)} options={[["short", "Short + “Want details?”"], ["full", "Full explanation"]]} />

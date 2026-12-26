@@ -4,7 +4,7 @@
 
 <div class="flow-d">
 <div class="b k"><b>Webcam</b>One shared stream. Each feature borrows it by name and gives it back. With no users, it turns off.</div>
-<div class="b l"><b>Vision loop</b>Face detector, hand model and (only for smiles) face landmarker. Runs 1&ndash;10 times a second.</div>
+<div class="b l"><b>Vision loop</b>Face detector, hand model (two hands), face landmarker (two faces, expressions) and, when needed, the pose model. Runs 1&ndash;15 times a second.</div>
 <div class="b l"><b>Show-and-ask</b>One picture goes to your home vision model in the Eyes slot.</div>
 <div class="b l"><b>Recording</b>Webcam, screen, CRT Bot and captions are drawn into one video. The mic goes to the local hearing model.</div>
 <div class="b f"><b>Camera folder</b>Clips, photos, scans and captions. Default Videos\Omnex. Never synced.</div>
@@ -13,7 +13,7 @@
 <h3>What runs where</h3>
 <table class="sm">
 <thead><tr><th style="width:20%">Feature</th><th style="width:34%">What does the work</th><th style="width:26%">Where</th><th>Internet</th></tr></thead>
-<tr><td>Presence and mirroring</td><td>Face detector (BlazeFace short range); face landmarker for smiles</td><td>This PC, in the Omnex window</td><td>Only for the first download</td></tr>
+<tr><td>Presence and mirroring</td><td>Face detector (BlazeFace short range); face landmarker for expressions</td><td>This PC, in the Omnex window</td><td>Only for the first download</td></tr>
 <tr><td>Gestures, noticing a held object</td><td>Hand landmarker (21 points per hand)</td><td>This PC, in the Omnex window</td><td>Only for the first download</td></tr>
 <tr><td>Show-and-ask, read this, text to Notes</td><td>Your home vision model in the Eyes slot</td><td>This PC. Omnex refuses any model that is not local.</td><td>No</td></tr>
 <tr><td>Page straightening</td><td>Omnex's own math: it finds the page's corners and warps it flat</td><td>This PC</td><td>No</td></tr>
@@ -27,7 +27,8 @@
 <thead><tr><th style="width:30%">Model</th><th class="num" style="width:11%">Size</th><th>Used for</th></tr></thead>
 <tr><td>Face detector (BlazeFace short range)</td><td class="num">0.23 MB</td><td>Sees that a person is there, where to look, head tilt. It finds a face box and six points (eyes, nose, mouth, ears). No face recognition.</td></tr>
 <tr><td>Hand landmarker</td><td class="num">7.8 MB</td><td>Gestures and noticing something held up.</td></tr>
-<tr><td>Face landmarker (expressions)</td><td class="num">3.8 MB</td><td>Smiles. It downloads only when Read my expression is on.</td></tr>
+<tr><td>Face landmarker (expressions)</td><td class="num">3.8 MB</td><td>Every expression, blinks and winks, face shortcuts, up to two faces. It downloads only when Expressions are on.</td></tr>
+<tr><td>Pose landmarker lite (new)</td><td class="num">5.8 MB</td><td>Body moves, slouching, the pose uses and pose games. 5,777,746 bytes. It runs only when needed by default.</td></tr>
 </table>
 <ul class="tight">
 <li>They download once, the first time they are needed or when you press <b>Get the vision models</b>. The <b>Downloads bar</b> shows each one.</li>
@@ -68,6 +69,7 @@
 <div class="card best"><h4>What protects you</h4>
 <ul class="tight">
 <li><b>A red light every time.</b> The Camera page tag, the Companion page panel and the desktop companion's pill all show when the camera is on, for any feature.</li>
+<li><b>One button stops it all.</b> Force camera off stops the camera, tracking, recording and calls, and keeps them off across restarts.</li>
 <li><b>No face recognition.</b> Only "a person is there", a face box and six points.</li>
 <li><b>Watching starts off.</b> Sees you and Gestures are Off until you change them. Expressions and noticing held objects are off too.</li>
 <li><b>Local by default.</b> Every feature's "Pictures processed" setting starts as Local only.</li>

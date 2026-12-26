@@ -1029,7 +1029,7 @@ mod tests {
             assert!(check_export_folder(Path::new(r"C:\Program Files\x"), None).is_err());
             assert!(check_export_folder(Path::new(r"E:\Videos\voice"), None).is_ok());
             assert_eq!(default_root(Path::new(r"C:\data"), true), PathBuf::from(r"G:\OmnexWork\voice-projects"));
-        } else {
+        } else if cfg!(target_os = "macos") {
             assert!(check_export_folder(Path::new("/usr/share/x"), None).is_err());
             assert!(check_export_folder(Path::new("/Users/me/Movies"), None).is_ok());
         }

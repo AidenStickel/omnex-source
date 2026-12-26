@@ -1,0 +1,798 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Omnex: What's New, December 25-26, 2026</title><style>* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9.4pt; line-height: 1.38; margin: 0; }
+h1 { font-size: 22pt; margin: 0; color: #fff; }
+.hero { background: #16181d; color: #d8dbe2; padding: 16px 20px 14px; border-radius: 6px; border-left: 5px solid #5b8def; }
+.hero .meta { font-size: 9pt; color: #9aa1ae; margin-top: 4px; }
+.px { border: 1px solid #d9dce3; border-left: 4px solid #5b8def; background: #f5f7fb; padding: 7px 11px; margin: 10px 0; border-radius: 3px; }
+h2 { font-size: 13.5pt; margin: 14px 0 5px; padding: 5px 10px; background: #16181d; color: #fff; border-radius: 4px; break-after: avoid; }
+h3 { font-size: 11pt; margin: 12px 0 4px; color: #16181d; border-bottom: 2px solid #5b8def; padding-bottom: 2px; break-after: avoid; }
+h4 { font-size: 9.8pt; margin: 8px 0 3px; color: #16181d; break-after: avoid; }
+p { margin: 4px 0 6px; }
+section { break-before: page; }
+section.first, section.flow { break-before: auto; }
+table { width: 100%; border-collapse: collapse; margin: 4px 0 9px; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+th { text-align: left; background: #2a2e37; color: #fff; font-size: 8.2pt; padding: 4px 5px; vertical-align: bottom; }
+td { border-bottom: 1px solid #e2e4ea; padding: 3px 5px; vertical-align: top; font-size: 8.4pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+tr.pick td { background: #eaf2ff; }
+tr.dim td { color: #6a7080; }
+tr.grp td { background: #eef0f4; font-weight: 700; color: #16181d; font-size: 8.3pt; }
+table.sm td, table.sm th { font-size: 7.9pt; padding: 2.5px 4px; }
+td.nw, th.nw { white-space: nowrap; }
+.est, .inf, .meas { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.est { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.inf { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.meas { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0; }
+.kpi { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 8px; break-inside: avoid; }
+.kpi b { display: block; font-size: 14pt; color: #16181d; } .kpi span { font-size: 8.1pt; color: #5a6170; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.card { border: 1px solid #d9dce3; border-radius: 5px; padding: 7px 10px; break-inside: avoid; background: #fff; margin-bottom: 7px; }
+.card h4 { margin: 0 0 3px; font-size: 10pt; }
+.card.best { border: 2px solid #257de0; background: #f6f9ff; }
+.card.warn { border: 2px solid #e0a325; background: #fffaf0; }
+.card.dark { background: #16181d; color: #d8dbe2; border-color: #16181d; }
+.card.dark h4 { color: #fff; }
+ul.tight, ol.tight { margin: 3px 0; padding-left: 17px; } ul.tight li, ol.tight li { margin: 2px 0; }
+ol.steps { margin: 4px 0 8px; padding-left: 20px; } ol.steps > li { margin: 3px 0; padding-left: 2px; }
+ol.steps > li::marker { font-weight: 700; color: #257de0; }
+.how { border-left: 3px solid #257de0; background: #f6f9ff; padding: 5px 9px; margin: 6px 0 9px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 8.8pt; }
+.how b:first-child { color: #1b4fa0; }
+pre { font-family: Consolas, monospace; font-size: 7.9pt; background: #16181d; color: #e4e7ee; padding: 6px 9px; border-radius: 4px; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px; break-inside: avoid; line-height: 1.35; }
+code { font-family: Consolas, monospace; font-size: 8.1pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; }
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+figure { margin: 6px 0; break-inside: avoid; border: 1px solid #d9dce3; border-radius: 5px; padding: 8px 10px 6px; background: #fff; }
+figure .ttl { font-weight: 700; font-size: 10pt; }
+figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
+.small { font-size: 8.1pt; color: #5a6170; }
+.refs p { margin: 2px 0; padding-left: 30px; text-indent: -30px; font-size: 8.1pt; overflow-wrap: anywhere; }
+.refs .url { word-break: break-all; }
+.toc { columns: 1; margin: 6px 0; }
+.toc div { display: flex; align-items: baseline; font-size: 9.6pt; padding: 1.5px 0; }
+.toc div.sub { padding-left: 18px; font-size: 8.7pt; color: #3a404c; }
+.toc div .t { flex: none; }
+.toc div .dots { flex: 1; border-bottom: 1px dotted #9aa1ae; margin: 0 5px; transform: translateY(-3px); }
+.toc div .pg { flex: none; font-variant-numeric: tabular-nums; min-width: 16px; text-align: right; }
+.qa { border: 2px solid #257de0; border-radius: 6px; padding: 6px 12px; background: #f6f9ff; margin: 6px 0; }
+.qa .q { font-size: 11.5pt; font-weight: 700; color: #16181d; }
+.check { list-style: none; padding-left: 2px; margin: 3px 0 7px; }
+.check li { padding-left: 20px; position: relative; margin: 3px 0; }
+.check li::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; }
+.tag { display: inline-block; font-size: 7pt; font-weight: 700; padding: 0 5px; border-radius: 3px; background: #2a2e37; color: #fff; vertical-align: 1px; }
+.tag.have { background: #1f7a3d; } .tag.finish { background: #b06a00; } .tag.new { background: #257de0; }
+
+.tight h3 { margin-top: 7px; }
+.tight td { padding-top: 2px; padding-bottom: 2px; }
+.tight table { margin-bottom: 6px; }
+
+/* ---- Companion commands guide ---- */
+.an { display: inline-block; font-family: Consolas, monospace; font-size: 7.6pt; background: #1d2230; color: #ffd28a; padding: 0 4px; border-radius: 3px; white-space: nowrap; line-height: 1.4; }
+.nv, .on, .ask, .net { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.nv { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.on { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.ask { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.net { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+table.cmd { table-layout: fixed; }
+table.cmd td { font-size: 7.9pt; line-height: 1.32; padding: 3px 4px; overflow-wrap: anywhere; }
+table.cmd th { font-size: 7.7pt; padding: 3px 4px; }
+table.cmd td:first-child b { display: block; color: #16181d; font-size: 8.2pt; margin-bottom: 1px; }
+table.cmd td .say { color: #3a404c; font-style: italic; }
+table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.c3 { width: 18%; } table.cmd col.c4 { width: 12%; } table.cmd col.c5 { width: 17%; }
+.ph { font-family: Consolas, monospace; font-size: 7.6pt; color: #24324d; }
+.grp-intro { font-size: 8.6pt; color: #3a404c; margin: 2px 0 5px; }
+.gal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }
+.gal .t { border: 1px solid #d9dce3; border-radius: 4px; padding: 3px 3px 2px; text-align: center; break-inside: avoid; background: #fff; }
+.gal img { width: 104px; height: 100px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; margin: 0 auto; border-radius: 3px; }
+.gal .t b { display: block; font-family: Consolas, monospace; font-size: 7.6pt; color: #16181d; margin-top: 2px; }
+.gal .t span { display: block; font-size: 6.9pt; color: #5a6170; line-height: 1.2; min-height: 16px; }
+.gal .t .ctx { color: #8a4b00; font-weight: 600; }
+.gal .t.none { display: flex; flex-direction: column; justify-content: center; background: #f5f7fb; }
+.gal .t.none i { display: block; height: 100px; line-height: 100px; font-size: 7.4pt; color: #7a8090; font-style: normal; }
+.charhead { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.charhead img { width: 104px; height: 100px; image-rendering: pixelated; border-radius: 4px; }
+.cheat { columns: 2; column-gap: 16px; font-size: 8.2pt; }
+.cheat div { break-inside: avoid; padding: 1.5px 0; border-bottom: 1px dotted #d0d4dc; display: flex; gap: 6px; }
+.cheat div .p { font-family: Consolas, monospace; font-size: 7.9pt; color: #16181d; flex: 0 0 52%; }
+.cheat div .w { color: #3a404c; }
+.cheat h4 { margin: 5px 0 2px; font-size: 8.8pt; color: #1b4fa0; break-after: avoid; }
+.toc2 { columns: 2; column-gap: 22px; }
+.toc2 div { break-inside: avoid; font-size: 9pt; }
+.toc2 div.sub { font-size: 7.9pt; }
+
+/* ---- Camera guide ---- */
+.def { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.flow-d { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: stretch; margin: 6px 0 10px; }
+.flow-d .b { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 7px; font-size: 7.8pt; background: #fff; break-inside: avoid; }
+.flow-d .b b { display: block; font-size: 8.4pt; color: #16181d; margin-bottom: 2px; }
+.flow-d .b.k { background: #16181d; color: #d8dbe2; border-color: #16181d; } .flow-d .b.k b { color: #fff; }
+.flow-d .b.l { border-left: 4px solid #1f7a3d; }
+.flow-d .b.f { border-left: 4px solid #5b8def; }
+.react { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 6px 0 8px; }
+.react .r { display: flex; gap: 8px; align-items: center; border: 1px solid #d9dce3; border-radius: 5px; padding: 4px 8px 4px 4px; break-inside: avoid; background: #fff; }
+.react .r img { width: 62px; height: 60px; image-rendering: pixelated; flex: none; border-radius: 3px; }
+.react .r div { font-size: 8.1pt; line-height: 1.3; }
+.react .r div b { display: block; font-size: 8.6pt; color: #16181d; }
+.react .r .an { margin-top: 2px; }
+.shot { border: 1px solid #c9cdd6; border-radius: 6px; background: #1b1e25; color: #d8dbe2; padding: 8px 10px; font-size: 8pt; break-inside: avoid; margin: 6px 0 9px; }
+.shot .bar { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.shot .bar span { border: 1px solid #4a5060; border-radius: 4px; padding: 1px 7px; background: #262a33; color: #e4e7ee; font-size: 7.6pt; }
+.shot .bar span.p { background: #2f5fbf; border-color: #2f5fbf; color: #fff; }
+.shot .live { display: inline-block; background: #c62828; color: #fff; font-weight: 700; font-size: 7pt; padding: 0 7px; border-radius: 9px; }
+.shot .ttl { font-weight: 700; color: #fff; font-size: 8.6pt; }
+.gest { font-size: 15pt; line-height: 1; }
+.glance { gap: 5px; } .glance .card { padding: 4px 8px; font-size: 8.2pt; margin-bottom: 0; line-height: 1.3; } .glance .card h4 { font-size: 9pt; margin-bottom: 1px; }
+
+/* ---- What's New, Dec 25-26 ---- */
+.st, .day { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 6px; vertical-align: 1px; line-height: 1.4; white-space: nowrap; }
+.st.live { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.st.build { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.st.plan { color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.st.apk { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+.day.d25 { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.day.d26 { color: #0f5a66; background: #e3f5f7; border: 1px solid #9fd5dc; }
+img.crt { width: 62px; height: 60px; image-rendering: pixelated; border-radius: 3px; background: #16181d; }
+.sechead { display: flex; gap: 10px; align-items: center; margin: 4px 0 6px; }
+.sechead img.crt { width: 78px; height: 75px; flex: none; }
+.sechead p { margin: 0; }
+.strip { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+.strip .t { text-align: center; font-size: 6.9pt; color: #5a6170; break-inside: avoid; }
+.strip .t b { display: block; font-family: Consolas, monospace; font-size: 7.2pt; color: #16181d; }
+.shotimg { width: 100%; border: 1px solid #c9cdd6; border-radius: 5px; display: block; }
+table.glance td { font-size: 8pt; padding: 2.5px 4px; }
+table.glance th { font-size: 7.8pt; }
+table.fix td { font-size: 7.9pt; padding: 2.5px 4px; line-height: 1.3; }
+table.fix th { font-size: 7.7pt; }
+table.fix td:first-child { font-weight: 600; color: #16181d; }
+.say { font-family: Consolas, monospace; font-size: 7.8pt; color: #24324d; }
+.st.done { color: #fff; background: #2a2e37; border: 1px solid #2a2e37; }
+.refs p.intro { padding-left: 0; text-indent: 0; font-size: 8.6pt; margin-bottom: 5px; }
+section.flow > h2:first-child { margin-top: 18px; }
+</style></head><body>
+<section class="first">
+<div class="hero"><h1>Omnex: What's New</h1><div class="meta">Everything new or changed on December 25 and December 26, 2026 &middot; read from the commits and the code on branch <i>overhaul</i> (through c8a19a5) &middot; written December 26, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Give the Omnex owner one record of everything built, changed and fixed in Omnex on December 25 and 26, 2026.<br>
+<b>EX:</b> Two days produced about 130 commits on branch <i>overhaul</i>: a rebuilt voice system that teaches itself, one Downloads queue, the CRT Bot desktop companion, a full camera system, lyrics and captions, and a new look with one menu. Everything listed as live runs in the test copy today. Nothing here is published yet: the released version is still 5.12.0, and pull request #1 (overhaul into main) is open.</div>
+
+<div class="kpis">
+<div class="kpi"><b>~130</b><span>Commits on December 25 and 26 (many of them merges with long notes)</span></div>
+<div class="kpi"><b>29</b><span>Features and pieces in the At a glance table (Section 1)</span></div>
+<div class="kpi"><b>41</b><span>Fix rows with their causes, two of them reviews with 20 items (Section 13)</span></div>
+<div class="kpi"><b>958 / 1,242</b><span>UI tests / Rust tests passing at the last merge (24d1078)</span></div>
+</div>
+
+<div class="two">
+<div class="card"><h4>December 25 <span class="day d25">Dec 25</span></h4>Voice day. Voice control 3, the Voice page, model slots, the portable brain, the meaning ladder and self-teaching, voice extras and the Self-improve autopilot, phone voice 9.5, and the Downloads bar and page.</div>
+<div class="card"><h4>December 26 <span class="day d26">Dec 26</span></h4>Companion and camera day. CRT Bot with 89 animations, Parts 1 to 1d, the chat tab, the camera (Parts 1, 2 and 3), lyrics and captions, the Linear Pro and Notion Workspace looks with the new menus, guides, and the GitHub pull request.</div>
+</div>
+
+<p class="small">Status labels: <span class="st live">Live in test copy</span> = merged on <i>overhaul</i> and running in the test copy (port 1440); <span class="st build">Being built</span> = work in progress on its own branch; <span class="st plan">Planned</span> = written in a spec, no code yet; <span class="st apk">Test APK built</span> = a phone test build exists; <span class="st done">Done</span> = finished work outside the app (docs, GitHub). <span class="nv">not verified live</span> = in the code, but nobody has tried it on the real desktop yet. <span class="inf">inference</span> = a conclusion drawn from the code or the notes, not stated in them. Phrases in <span class="say">this font</span> are things you can say to voice control.</p>
+
+<h3>Contents</h3>
+<div class="toc toc2">
+<div><span class="t">1. At a glance</span><span class="dots"></span><span class="pg" data-pg="glance">2</span></div>
+<div><span class="t">2. Voice control 3 and the Voice page</span><span class="dots"></span><span class="pg" data-pg="voice3">3</span></div>
+<div><span class="t">3. The meaning ladder and self-teaching</span><span class="dots"></span><span class="pg" data-pg="ladder">4</span></div>
+<div><span class="t">4. Voice extras and the Self-improve autopilot</span><span class="dots"></span><span class="pg" data-pg="extras">5</span></div>
+<div><span class="t">5. Model slots and the portable brain</span><span class="dots"></span><span class="pg" data-pg="brain">6</span></div>
+<div><span class="t">6. The realistic voice, streaming and phone voice 9.5</span><span class="dots"></span><span class="pg" data-pg="speak">6</span></div>
+<div><span class="t">7. The Downloads bar and page</span><span class="dots"></span><span class="pg" data-pg="downloads">7</span></div>
+<div><span class="t">8. The companion: CRT Bot</span><span class="dots"></span><span class="pg" data-pg="companion">8</span></div>
+<div class="sub"><span class="t">Parts 1&ndash;1d &middot; animations &middot; play &middot; chat tab &middot; P2 page</span></div>
+<div><span class="t">9. The camera</span><span class="dots"></span><span class="pg" data-pg="camera">10</span></div>
+<div><span class="t">10. Lyrics and captions</span><span class="dots"></span><span class="pg" data-pg="lyrics">12</span></div>
+<div><span class="t">11. The redesign: new looks and one menu</span><span class="dots"></span><span class="pg" data-pg="redesign">12</span></div>
+<div><span class="t">12. Docs, GitHub and CI</span><span class="dots"></span><span class="pg" data-pg="docs">13</span></div>
+<div><span class="t">13. Every fix</span><span class="dots"></span><span class="pg" data-pg="fixes">15</span></div>
+<div><span class="t">14. Being built and coming next</span><span class="dots"></span><span class="pg" data-pg="next">16</span></div>
+<div><span class="t">15. Known limits</span><span class="dots"></span><span class="pg" data-pg="limits">17</span></div>
+<div><span class="t">16. Sources</span><span class="dots"></span><span class="pg" data-pg="sources">17</span></div>
+</div>
+</section>
+
+<section>
+<h2 id="glance">1. At a glance</h2>
+<p>Every feature area from the two days. "Where" is where to find it in the app. The test copy runs branch <i>overhaul</i> at c8a19a5, so everything marked <span class="st live">Live in test copy</span> is in it.</p>
+<table class="glance">
+<colgroup><col style="width:30%"><col style="width:9%"><col style="width:15%"><col style="width:46%"></colgroup>
+<thead><tr><th>Feature</th><th>Day</th><th>Status</th><th>Where to find it</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4">Voice</td></tr>
+<tr><td>Voice page ("Launcher" look)</td><td><span class="day d25">Dec 25</span></td><td><span class="st live">Live in test copy</span></td><td>Menu &rarr; Chat place &rarr; Voice. Twelve tiles open sheets; settings moved here from Settings.</td></tr>
+<tr><td>Voice control 3 (Parakeet + whisper hearing, never stuck, asks again)</td><td><span class="day d25">Dec 25</span></td><td><span class="st live">Live in test copy</span></td><td>Works everywhere you speak. Scorecard, mistake log and 2-minute test on the Voice page.</td></tr>
+<tr><td>Mic and speaker pickers, mic boost, a switch for everything</td><td><span class="day d25">Dec 25</span></td><td><span class="st live">Live in test copy</span></td><td>Voice page &rarr; Mic &amp; switches.</td></tr>
+<tr><td>Model slots (a model per voice task)</td><td><span class="day d25">Dec 25</span></td><td><span class="st live">Live in test copy</span></td><td>Voice page &rarr; Models tile; quick switcher in the voice panel.</td></tr>
+<tr><td>Portable brain (model-free memory, switch with tests)</td><td><span class="day d25">Dec 25</span></td><td><span class="st live">Live in test copy</span></td><td>Local AI Center &rarr; Brain card.</td></tr>
+<tr><td>Meaning ladder and self-teaching</td><td><span class="day d25">Dec 25</span></td><td><span class="st live">Live in test copy</span></td><td>Automatic. Controls on Mic &amp; switches and the Memory sheet; ideas on the Improve page.</td></tr>
+<tr><td>Voice extras (Analytics, Health, panel buttons, benchmarks)</td><td><span class="day d25">Dec 25</span></td><td><span class="st live">Live in test copy</span></td><td>Voice page &rarr; Analytics and Health tiles; the voice pop-up panel.</td></tr>
+<tr><td>Self-improve autopilot</td><td><span class="day d25">Dec 25</span></td><td><span class="st live">Live in test copy</span></td><td>Voice page &rarr; Memory sheet. Off until you turn it on.</td></tr>
+<tr><td>Pronunciation list and voice lab quality</td><td><span class="day d25">Dec 25</span></td><td><span class="st live">Live in test copy</span></td><td>Voice page &rarr; Settings sheet &rarr; Local speech server &rarr; Pronunciation list.</td></tr>
+<tr><td>Realistic voice on the GPU at start-up; streaming replies; Kokoro found</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>Automatic at start-up; Voice page &rarr; Health &rarr; Fix it.</td></tr>
+<tr><td>Phone voice 9.5 (offline commands, trained wake word, streamed replies)</td><td><span class="day d25">Dec 25</span></td><td><span class="st apk">Test APK built</span></td><td>Omnex Mobile &rarr; Voice &rarr; Train. Test APKs only.</td></tr>
+<tr class="grp"><td colspan="4">Downloads and installs</td></tr>
+<tr><td>Downloads bar and page ("Steam Strip")</td><td><span class="day d25">Dec 25</span></td><td><span class="st live">Live in test copy</span></td><td>Bottom of every page; full page in the Settings place (Downloads), from the Installs tabs or Ctrl+K.</td></tr>
+<tr><td>Installs and Voice Studio pieces</td><td><span class="day d25">Dec 25</span></td><td><span class="st live">Live in test copy</span></td><td>Settings place &rarr; Apps (the Installs page) and the Voice page share the Launcher parts; installs go through Downloads.</td></tr>
+<tr class="grp"><td colspan="4">Companion</td></tr>
+<tr><td>CRT Bot, desktop window, behavior brain (Part 1)</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>Menu &rarr; Chat place &rarr; Companion &rarr; "Companion on".</td></tr>
+<tr><td>Voice commands, modes, timers, games, What's New tour (Part 1b)</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>Say "Hey Omnex" or "Hey CRT Bot", then the phrase.</td></tr>
+<tr><td>AI status, usage card, alerts, throw to wake (Part 1c)</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>"How's my usage"; Companion page &rarr; Status and check-ins card.</td></tr>
+<tr><td>Rough handling, play, toys, menu (Part 1d-B)</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>On the desktop; Companion page &rarr; Play card; right-click CRT Bot.</td></tr>
+<tr><td>Chat tab and prompt hub (Part 1d-A)</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>Companion page &rarr; Chat tab; "Ask CRT Bot anything" line.</td></tr>
+<tr><td>89 animations, music dancing, talk slider, Reset, flat walking</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>Companion page: Every animation list, Voice and brain card, Reset button.</td></tr>
+<tr><td>P2 Companion page (stage hero and even cards)</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>Companion page &rarr; Home tab.</td></tr>
+<tr class="grp"><td colspan="4">Camera, lyrics, looks</td></tr>
+<tr><td>Camera Part 1 (page, presence, gestures, show-and-ask, scan, record, call)</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>Menu &rarr; Chat place &rarr; Camera.</td></tr>
+<tr><td>Camera Parts 2 and 3 (expressions, signs, pose, 8 games)</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>Camera &rarr; Face &amp; moves; Companion page &rarr; Games card.</td></tr>
+<tr><td>Force camera off</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>Camera page header.</td></tr>
+<tr><td>Lyrics and captions in CRT Bot's bubble</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>Companion page &rarr; Lyrics and captions card; "show the lyrics".</td></tr>
+<tr><td>Linear Pro and Notion Workspace looks; M2 and M3 menus</td><td><span class="day d26">Dec 26</span></td><td><span class="st live">Live in test copy</span></td><td>Settings &rarr; Appearance; Ctrl+Shift+M switches the menu.</td></tr>
+<tr><td>The rest of the redesign (every page restyled)</td><td><span class="day d26">Dec 26</span></td><td><span class="st build">Being built</span></td><td>Branch <i>redesign</i>.</td></tr>
+<tr><td>Tune everything (every companion number and line)</td><td><span class="day d26">Dec 26</span></td><td><span class="st build">Being built</span></td><td>Branch <i>tune</i>; spec written, no commits yet.</td></tr>
+<tr class="grp"><td colspan="4">Docs and code hosting</td></tr>
+<tr><td>Guides and concept PDFs</td><td><span class="day d26">Dec 26</span></td><td><span class="st done">Done</span></td><td>The <code>docs/</code> folder (Section 12).</td></tr>
+<tr><td>GitHub push, pull request #1, CI fixes</td><td><span class="day d26">Dec 26</span></td><td><span class="st done">Done</span></td><td>Pull request #1 on the private source repository (open).</td></tr>
+</tbody></table>
+</section>
+
+<section class="flow">
+<h2 id="voice3">2. Voice control 3 and the Voice page <span class="day d25">Dec 25</span></h2>
+<p>December 25 rebuilt voice control. It hears faster and more accurately, it never gets stuck, and it asks again when it is unsure. Everything voice now lives on one page.</p>
+
+<h3>The Voice page ("Launcher" look) <span class="st live">Live in test copy</span></h3>
+<p>Open it from the menu: Chat place &rarr; Voice. It opens on a search-first home: the mic, a command box, live chips for the speech services, the last command with its timings, and a "Waiting for your OK" list. Twelve tiles open sheets: <b>Commands</b>, <b>Create</b>, <b>Listening</b>, <b>Voices</b>, <b>Mic &amp; switches</b>, <b>Models</b>, <b>Memory</b>, <b>Activity</b>, <b>Analytics</b>, <b>Health</b>, <b>Test my voice</b> (the 2-minute test) and <b>Settings</b>. The voice settings moved here from the Settings page. Model pickers for Thinking, Hearing and Speaking sit on the home.</p>
+<figure><img class="shotimg" src="../voice-page-concepts/v3a.png" alt="Voice page concept 3"><figcaption>The Launcher concept the owner picked (docs/Omnex_Voice_Page_5_Concepts.pdf). This is a design mockup with sample data. The built page follows it and adds four tiles (Mic &amp; switches, Models, Analytics, Health).</figcaption></figure>
+
+<h3>What Voice control 3 changed <span class="st live">Live in test copy</span></h3>
+<table class="sm">
+<colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+<thead><tr><th>Area</th><th>What it does now</th></tr></thead>
+<tbody>
+<tr><td>Hearing</td><td>Parakeet TDT 0.6B (int8, in sherpa-onnx) and whisper.cpp listen at the same time. The window keeps the transcript that is a command. On the 64-clip test set: Parakeet alone 87.5% right, either of the two 93.8%, 210 ms median <span class="meas">measured</span>. Your own words are fed in as hotwords. Live words come from Nemotron streaming.</td></tr>
+<tr><td>Never stuck</td><td>The mic keeps listening while Omnex works. Newer speech wins, and "stop" works while busy. The home AI gets 1 s before "Still thinking...", and a watchdog frees any stuck busy state.</td></tr>
+<tr><td>Asks again</td><td>Near misses ask "Did you mean ...?". Nothing close gives "I don't have that command." The AI sees your last command only when you point back at it.</td></tr>
+<tr><td>Closing apps</td><td>A saved window closes with no "confirm". Several windows ask: all, the front one, or a list. Unsaved work asks: save, don't save or cancel. Apps are asked to close, never killed. Natural yes and no work everywhere.</td></tr>
+<tr><td>Learns by itself</td><td>Corrections, phrasings, a mistake log with one-click fixes, facts (also in Omnex Memory), favorites, morning routines, and timers that survive a restart. Kept per device.</td></tr>
+<tr><td>Wake phrase</td><td>Stricter and tunable. It ignores Omnex's own voice. "Hey Omnex" also matches Parakeet's "Hey I'm next."</td></tr>
+<tr><td>New built-ins</td><td><span class="say">what's open</span>, PC and Omnex status, <span class="say">what's playing</span>, latest download, <span class="say">find a file</span>, snap a window, <span class="say">close everything but Omnex</span>, volume by a percent, <span class="say">play music</span>, <span class="say">remember</span> / <span class="say">forget</span> a fact, <span class="say">think harder</span> (sends one request to the cloud).</td></tr>
+<tr><td>Proof</td><td>A speed and accuracy readout, a scorecard, "Test with my voice" and "Record my voice".</td></tr>
+</tbody></table>
+
+<h3>Mic &amp; switches sheet <span class="st live">Live in test copy</span></h3>
+<ul class="tight">
+<li><b>Microphone and speaker pickers.</b> Open mics switch over at once. An unplugged device falls back to the default. Replies, Kokoro, server voices and beeps play on the chosen speaker. <b>Test speaker</b> plays a sample.</li>
+<li><b>Mic boost</b> 1&ndash;4&times; with a live level bar.</li>
+<li><b>Everything on/off.</b> One switch per voice setting: voice control, wake phrase, hotkey, mic button, follow-up, live words, ask again, AI understanding, speak replies, short replies, fast voice, sounds, talk over replies, say when downloads finish, learn corrections, memory, self-made commands and recordings. A choice turns back on to what it was before.</li>
+<li><b>When I'm not sure</b> and the <b>sureness slider</b> (Section 3).</li>
+</ul>
+
+<h3>Pronunciation list and voice lab quality <span class="st live">Live in test copy</span></h3>
+<p>The Voice page's <b>Settings</b> sheet (Local speech server) has a <b>Pronunciation list</b>: a word and how to say it. Each row can be heard before saving. The voice lab server (port 8095) re-reads the list before every reply. The same server now catches wrong-voice openings, babble and odd pauses, re-streams bad openings, keeps a reply cache and sets a tone. Delivered glitches fell from 26% to 12% for whole-file replies <span class="meas">measured</span>. Cached sentences such as "Sorry, say that again?", "Still thinking." and "One moment." play at once. Wording was changed to what the voice says well ("Notepad is open.").</p>
+</section>
+
+<section class="flow">
+<h2 id="ladder">3. The meaning ladder and self-teaching <span class="day d25">Dec 25</span> <span class="st live">Live in test copy</span></h2>
+<p>The owner said "unpause" and Omnex answered "I don't have that command." The meaning ladder fixes that kind of miss. Each phrase climbs rungs until one is sure. Built-in commands stay under 0.5 s.</p>
+<table class="sm">
+<colgroup><col style="width:4%"><col style="width:20%"><col style="width:76%"></colgroup>
+<thead><tr><th>#</th><th>Rung</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Built-in rules</td><td>The 200+ built-in commands, your corrections, phrasings and facts. Built-ins always win.</td></tr>
+<tr><td>2</td><td>Synonym list</td><td>Rewrites everyday wordings to a built-in: <span class="say">unpause</span>, <span class="say">keep playing</span>, <span class="say">kill notepad</span>, <span class="say">crank it up</span>. Also inside chains. Works offline.</td></tr>
+<tr><td>3</td><td>Learned meanings</td><td>Rules Omnex made itself (below).</td></tr>
+<tr><td>4</td><td>PC context</td><td>Reads the Windows media session and open windows. "Stop" with music playing pauses it. "Stop" after a timer rang stops the timer. "Close it" means the front window. It says what it picked.</td></tr>
+<tr><td>5</td><td>Meaning-match</td><td>Compares the phrase with every command example using LM Studio's nomic embedding model. Uses your own small model when it scores better.</td></tr>
+<tr><td>6</td><td>Home AI</td><td>Up to 5 s, with "Still thinking..." at 1 s.</td></tr>
+<tr><td>7</td><td>Ask</td><td>"Did you mean ...?" with the closest commands.</td></tr>
+</tbody></table>
+<div class="how"><b>Settings (Mic &amp; switches):</b> <b>When I'm not sure</b> <span class="def">default: do the closest safe guess and say what I did</span> or "Always ask". The <b>sureness slider</b> <span class="def">default: fairly sure</span>. Risky steps (send, delete, close unsaved, shut down, spend) always ask.</div>
+<h4>How it teaches itself</h4>
+<ul class="tight">
+<li><b>AI answers become rules</b> after the same answer twice with no correction.</li>
+<li><b>Corrections:</b> say <span class="say">wrong</span> or <span class="say">undo</span> right after a command. It undoes and asks what you meant. The <b>&#10007;</b> next to the last action in the panel does the same.</li>
+<li><b>Watching for 15 s</b> after a failure: media, open apps, the page and a typed command. The same link seen twice becomes a rule.</li>
+<li><b>Your own small model:</b> trained on this PC in under a second (2,000 &times; 768 examples). Used only when it beats plain nearest-neighbor.</li>
+<li><span class="say">train yourself</span> (only when you say it): a quiz brain writes wordings for every command, app and project. A batch is kept only if your past commands still score as well. <b>Pause</b>, <b>Resume</b> and <b>Stop</b> buttons. Quiz brain <span class="def">default: home AI</span>, or a bigger local model, or the cloud. <span class="say">retrain your brain</span> retrains the small model.</li>
+<li><b>Self-tuning:</b> sureness is tuned on the test set. Wake sensitivity, end-of-speech pause and mic boost get a live 20-command trial that rolls back by itself.</li>
+<li><b>Proof and undo:</b> the Memory sheet shows the smartness trend week by week, the last practice's before and after, and every learned meaning with its source (edit or delete). <span class="say">forget that</span> removes the last thing it learned by itself.</li>
+<li><b>New abilities:</b> the third time the same request fails, it drafts a custom command or a Build-itself idea. The draft waits on the Improve page for Approve or Dismiss.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="extras">4. Voice extras and the Self-improve autopilot <span class="day d25">Dec 25</span> <span class="st live">Live in test copy</span></h2>
+<p>The owner asked for every useful button and number. Twelve goals plus the autopilot were built at once.</p>
+<div class="two">
+<div>
+<ul class="tight">
+<li><b>Analytics tile:</b> today, 7 days, 30 days or all time. Understood-first-try chart, speed per step (hearing, understanding, acting, speaking), top and most-failed commands, and where answers came from. Editable goals with progress bars <span class="def">default: 95% first try; built-ins under 0.4 s; home AI under 2 s</span>.</li>
+<li><b>History:</b> search by words, date, worked or failed, and ladder step. <b>Replay</b> (with Keep recordings on) and <b>Fix it</b> on any past command.</li>
+<li><b>Practice controls:</b> Quick practice (about 10 commands) or Full. <b>Review before keeping</b> <span class="def">default: on for Full</span>. <b>Schedule a practice</b> <span class="def">default: Off</span>.</li>
+<li><b>Voice panel:</b> a live view (mic level, live words, the rung that answered, sureness %), <b>Repeat</b>, <b>Teach this</b>, <b>Mute replies 1 h</b>, and <b>push-to-talk</b> (hold the mic button). Tips: "You could also say ..." at most once per command per day.</li>
+</ul>
+</div>
+<div>
+<ul class="tight">
+<li><b>Brain view</b> (Memory sheet): meanings, the small model's held-out score, the 5 closest meanings for a phrase, and a mix-up list.</li>
+<li><b>Health tile:</b> service lights with Start buttons, one <b>Fix it</b>, a start-up self-check (mic, hearing, speaking), brain export and import, and storage use.</li>
+<li><b>Quiet hours</b> in Settings: text replies only.</li>
+<li><b>Weekly recap</b> goes to the Inbox.</li>
+<li><b>Benchmarks:</b> hearing, thinking and voice. A clear winner gets an Inbox note and a "Switch (tested first)" button.</li>
+</ul>
+</div>
+</div>
+<div class="card best"><h4>Self-improve autopilot <span class="def">default: Off</span></h4>One switch on the Memory sheet. It works only while the PC is idle for 10 minutes and Game mode is off. It pauses when you come back. Nightly: quick practice and a retrain. Weekly: full practice and self-made commands. Monthly: benchmarks, a model switch only through the slot test (with a note), and at most one better model download up to the size limit <span class="def">default: 10 GB</span>. The weekly recap lists what it did.</div>
+</section>
+
+<section class="flow">
+<h2 id="brain">5. Model slots and the portable brain <span class="day d25">Dec 25</span> <span class="st live">Live in test copy</span></h2>
+<h3>Model slots: a model per voice task</h3>
+<p>Seven slots: <b>Thinking</b>, <b>Hearing</b>, <b>Speaking</b>, <b>Wake word</b>, <b>Live words</b>, <b>Fast voice</b> and <b>Eyes</b>. Each has a main model and an automatic backup used only when the main fails.</p>
+<ul class="tight">
+<li>Curated recommendations with 1&ndash;10 ratings per task, expected speed, size and license. LM Studio and Ollama models on this PC join as candidates.</li>
+<li>It detects this PC: graphics card, memory, processor, free disk, CUDA / Vulkan / ROCm / Metal, and what already holds card memory. Fit colors: green fits on the card, yellow is tight or uses the processor, red is too big.</li>
+<li>Every switch runs a quick task test and shows before and after. It asks when the new one is worse and never switches to a failing model. The old one is one click back.</li>
+<li>Missing models: it asks (size and destination), downloads with a checksum, tests and switches, with progress and time left.</li>
+<li>Presets: <b>Fastest</b>, <b>Best quality</b>, <b>Balanced</b>, <b>Gaming</b> and your own. A weekly quiet note about better models (never a download).</li>
+<li>Say <span class="say">switch thinking to qwen 30b</span>, <span class="say">use the faster hearing model</span>, <span class="say">use the fast preset</span> or <span class="say">show my voice models</span>.</li>
+</ul>
+<h3>The portable brain</h3>
+<p>One model-free "brain" that any model receives. Find it on the Local AI Center's <b>Brain</b> card.</p>
+<ul class="tight">
+<li><b>The pack:</b> memory and facts, voice commands and fixes, how Omnex behaves, and proven skills. Ranked and cut to the model's context window. Every chat gets the parts its prompt lacks, cloud AIs included. Cloud models never get local-only items. Offline-only projects and EverBetter never leave the PC. Live test: qwen3.5-4b answered with a fact only the brain held.</li>
+<li><b>Switch with tests:</b> scores the current and the new model on the graded benchmark and a voice-command test, tunes the new one (at most 8 tries), and offers the switch only when it scores at least as well. Rollback is one click.</li>
+<li><b>Encrypted export and import</b> (Argon2id + XChaCha20-Poly1305). Import merges and never overwrites.</li>
+<li><b>Fine-tune data:</b> training pairs from thumbs-up chats and working voice commands (JSONL and plain text). An offer comes after 200 pairs and 14 days. This PC cannot train (no CUDA or ROCm), so it writes a handoff instead.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="speak">6. The realistic voice, streaming and phone voice 9.5</h2>
+<h3>Realistic voice on the GPU, streaming replies, Kokoro <span class="day d26">Dec 26</span> <span class="st live">Live in test copy</span></h3>
+<ul class="tight">
+<li><b>Start-up starts the realistic voice.</b> After a restart the Orpheus voice servers (ports 8094 and 8095) were down, so replies used the robotic Windows voice. Start-up now starts them once.</li>
+<li><b>GPU voice mode.</b> The Orpheus model had started on the processor at about 11 tokens/s while the home AI held the card. Start-up now runs Voice mode: Orpheus on the card, the home AI on the processor, about 79 tokens/s <span class="meas">measured</span>.</li>
+<li><b>Streaming sooner.</b> Replies over 60 characters stream (was 200). The realistic voice starts in about 0.5 s instead of waiting for whole checked takes. Short replies still go whole and usually come from the cache.</li>
+<li><b>Kokoro found.</b> The fast Kokoro voice is ready when its program sits in the tools folder and the voices sit elsewhere. Parakeet hearing no longer needs Kokoro to find sherpa-onnx.</li>
+<li><b>Voice downloads unpack.</b> Windows tar hung on .tar.bz2 files, so Kokoro never finished installing. Omnex now unpacks them itself.</li>
+</ul>
+<h3>Phone voice 9.5 <span class="day d25">Dec 25</span> <span class="st apk">Test APK built</span></h3>
+<ul class="tight">
+<li><b>Works without the PC:</b> timers, alarms, reminders, notes (synced later), calls and texts (always after a spoken or tapped confirm), music, directions, opening apps, time, date and sums. Questions go to the phone AI.</li>
+<li><b>Smart routing:</b> a phone command heard on the phone is checked with the PC's whisper, then done on the phone. Anything else goes to the PC.</li>
+<li><b>"Hey Omnex" trained on you</b> (Voice &rarr; Train): 10 takes become templates, a tuned threshold and a sound-alike reject list. On 1,539 synthetic clips from 27 voices: misses 70.8% &rarr; 29.0%, false wakes 9.1% &rarr; 3.5% <span class="meas">measured</span>.</li>
+<li><b>Streamed replies:</b> the PC's new <code>/v1/voice/stream</code> sends the reply text first, then audio. The phone plays after 150 ms of buffer. Kokoro covers when no sound arrives within 2.5 s.</li>
+<li>Test APKs: lite arm64 24.7 MB, full 34.5 MB. Not published.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h2 id="downloads">7. The Downloads bar and page <span class="day d25">Dec 25</span> <span class="st live">Live in test copy</span></h2>
+<p>Everything Omnex downloads now goes through one queue. The owner picked Concept 1, "Steam Strip" (docs/Omnex_Downloads_5_Concepts.pdf).</p>
+<figure><img class="shotimg" src="../downloads-concepts/d1a.png" alt="Steam Strip downloads concept"><figcaption>The Steam Strip concept: the always-on bar at the bottom of every page. Design mockup with sample data.</figcaption></figure>
+<div class="two">
+<div>
+<h4>How to use it</h4>
+<ul class="tight">
+<li>The <b>bar</b> sits at the bottom of every page. It shows the current download, its speed and time left, and how many wait.</li>
+<li>The <b>Downloads page</b> opens from the Settings place, from the Installs tabs or with Ctrl+K. It has a speed graph, Up next, Failed and paused, and Finished.</li>
+<li><b>One at a time.</b> The rest wait in Up next. Reorder with top, up and down.</li>
+<li><b>Pause, resume, cancel, retry, open folder</b> and <b>Pause all</b>.</li>
+<li>A <b>speed limit</b> where Omnex streams the bytes itself.</li>
+<li>Downloads <b>hold during Game mode</b>.</li>
+<li>When one finishes or fails: an Inbox note, a pop-up, a short chime and the voice. "Say when downloads finish" is a switch on Mic &amp; switches.</li>
+<li>After the last byte it says <b>Unpacking...</b> instead of a stuck 100%.</li>
+</ul>
+</div>
+<div>
+<h4>What goes through it</h4>
+<ul class="tight">
+<li>Installs page installs (verified downloads, the natural voice, winget)</li>
+<li>Server page installs (Docker, Tailscale)</li>
+<li>The setup wizard</li>
+<li>Voice-task models (model slots)</li>
+<li>Ollama and LM Studio pulls, auto-update pulls included</li>
+<li>Library books</li>
+<li>The version switcher and version installs</li>
+<li>The beta and Stable updaters</li>
+<li>The camera's vision models (Section 9)</li>
+</ul>
+<p class="small">Not routed: the phone APK (it opens the browser) and the voice lab (no downloads). The last 200 finished or failed downloads are kept in downloads-history.json.</p>
+</div>
+</div>
+
+<h3>Installs and Voice Studio pieces</h3>
+<p>The Installs page redesign (Concept 2 "Launcher") and the local Voice Studio were merged on the evening of December 24 (Pacific time). These pieces landed on December 25:</p>
+<ul class="tight">
+<li><span class="day d25">Dec 25</span> The <b>Voice page reuses the Launcher parts</b> built for the Installs page, so both pages look and work alike.</li>
+<li><span class="day d25">Dec 25</span> <b>Installs downloads go through the Downloads queue</b>: verified downloads, the natural voice and winget installs show in the bar.</li>
+<li><span class="day d25">Dec 25</span> <b>.tar.bz2 voice packages unpack inside Omnex.</b> Kokoro and the natural voice now finish installing.</li>
+<li><span class="day d25">Dec 25</span> <b>Pronunciation list</b> for the local speech server (Section 2).</li>
+</ul>
+<p class="small">The voice-lab server work itself (port 8095) lives outside the repository on the G: drive, per the merge note.</p>
+</section>
+
+<section class="flow">
+<h2 id="companion">8. The companion: CRT Bot <span class="day d26">Dec 26</span> <span class="st live">Live in test copy</span></h2>
+<div class="sechead"><img class="crt" src="../companion-commands-guide/img/crt-waving.png" alt="CRT Bot waving"><p>A small pixel robot that lives on your desktop, talks through voice control, reacts to what you do and plays. The design was approved on December 25 (Live Stage page, four row-B characters). Everything below was built on December 26. The commands guide (docs/Omnex_Companion_Commands.pdf, 38 pages) lists every phrase.</p></div>
+
+<h3>One character: CRT Bot</h3>
+<p>Four characters were drawn first: Vio, Axolotl, Holo Cube and CRT Bot. The owner kept CRT Bot only. Old saved picks load as CRT Bot. He has a black body, an amber CRT face and orange antennas. He walks, his screen shows faces, and his antennas wiggle.</p>
+
+<h3>Part 1: on the desktop</h3>
+<ul class="tight">
+<li><b>Desktop window:</b> see-through, always on top, click-through except on CRT Bot himself. It hides in full-screen games and videos and remembers its position.</li>
+<li><b>Where he lives:</b> wander, sit on window edges, follow the mouse or stay put. Drag, throw and drop him.</li>
+<li><b>Behavior brain:</b> voice first, then Omnex events, then what you are doing, then idle life. Moods, learned likes and a "Show why" button.</li>
+<li><b>Voice:</b> his name works as a wake phrase (<span class="say">Hey CRT Bot</span>) next to "Hey Omnex". His mouth follows the real speaking level.</li>
+<li><b>Neon speech bubble:</b> dark glass with an amber glowing border, a name tag, thinking dots and a type box.</li>
+<li><b>Move commands:</b> <span class="say">come here</span>, corners, <span class="say">sit on this window</span>, <span class="say">follow me</span> / <span class="say">stay there</span> / <span class="say">wander</span>, <span class="say">hide</span> / <span class="say">come back</span>, <span class="say">take a nap</span> / <span class="say">wake up</span>, <span class="say">bigger</span> / <span class="say">smaller</span>, <span class="say">dance</span> / <span class="say">wave</span> / <span class="say">spin</span>.</li>
+<li><b>Always listen for my wake word</b> <span class="def">default: On</span>: a pause you did not make (a mic error, "I'm leaving") turns wake listening back on within 10 s. Only Mic off or "stop listening" pause it.</li>
+</ul>
+
+<h3>Part 1b: voice commands for every group</h3>
+<table class="sm">
+<colgroup><col style="width:16%"><col style="width:84%"></colgroup>
+<tbody>
+<tr><td><b>Fun</b></td><td><span class="say">tell me a joke</span>, fun facts (offline), <span class="say">how are you feeling</span> (his real mood), tricks, high five, rock-paper-scissors, guess the number, <span class="say">play catch</span>, <span class="say">play fetch</span>.</td></tr>
+<tr><td><b>Timers</b></td><td>A countdown sign he holds, <span class="say">remind me at 5 pm to stretch</span>, <span class="say">start a focus timer</span> (25/5), "tell me when it finishes".</td></tr>
+<tr><td><b>Modes</b></td><td>Focus, game, party and night modes; <span class="say">be quiet for an hour</span>.</td></tr>
+<tr><td><b>You and him</b></td><td><span class="say">call me Sam</span>, <span class="say">your name is Pip</span>, personality, pet care (<span class="say">good job</span> / <span class="say">bad bot</span>), <span class="say">let's chat</span> ... "bye", <span class="say">remember that I like green tea</span>.</td></tr>
+<tr><td><b>Omnex</b></td><td>Brain, practice, <span class="say">how's my PC</span>, <span class="say">what's downloading</span>, media, info, routines (<span class="say">good morning</span>, <span class="say">good night</span>), "when I say ..., do ...", <span class="say">note this</span>, <span class="say">summarize this page</span>.</td></tr>
+<tr><td><b>What's New tour</b></td><td>After an update he offers a tour. He narrates the newest changelog entry, opens each page and points at the feature. Answers <span class="say">next</span>, <span class="say">back</span>, <span class="say">skip</span>, <span class="say">later</span>, <span class="say">tell me more</span>. The changelog holds a 5.13.0 "Companion" entry (unreleased).</td></tr>
+</tbody></table>
+
+<h3>Part 1c: AI status and usage</h3>
+<ul class="tight">
+<li><b>Ask:</b> <span class="say">how's my usage</span>, <span class="say">what's Claude doing</span>, <span class="say">when does my limit reset</span>, code sessions, the home AI (model, speed, memory, queue), what's running, spent today, best AI today, local savings, daily recap. Short answer first, then "Want details?".</li>
+<li><b>Job control:</b> <span class="say">pause my jobs</span> / <span class="say">resume my jobs</span>, stop (asks first), retry failed, start next. <span class="say">switch to my other Claude account</span> asks first.</li>
+<li><b>Neon status card</b> next to him: plan bars (accounts summed, best one named), plain reset times, a forecast, jobs with %, and cost. Auto-hides; a pin keeps it.</li>
+<li><b>Alerts he raises:</b> near a limit (at the thresholds you set), weekly 95%, a 98% handoff offer, resets, a job finished, failed or needing you. Quiet hours apply.</li>
+<li><b>Visuals:</b> a progress sign with a % bar; his mood follows usage; he types while a code session or agent runs.</li>
+<li><b>Throw to wake:</b> grabbing a sleeping CRT Bot wakes him. He lands surprised, stretches and listens.</li>
+<li>Nicknames only, never email addresses. Tests check for it.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h3>Part 1d-B: rough handling and play</h3>
+<div class="strip">
+<div class="t"><img class="crt" src="../companion-commands-guide/img/crt-dizzy.png" alt="CRT Bot dizzy"><b>dizzy</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-annoyed.png" alt="CRT Bot annoyed"><b>annoyed</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-thrown.png" alt="CRT Bot thrown"><b>thrown</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-new-juggle.png" alt="CRT Bot new-juggle"><b>juggle</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-new-laser.png" alt="CRT Bot new-laser"><b>laser</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-new-headphones.png" alt="CRT Bot new-headphones"><b>headphones</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-new-robodance.png" alt="CRT Bot new-robodance"><b>robodance</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-cam-trophy.png" alt="CRT Bot cam-trophy"><b>trophy</b></div>
+</div>
+<ul class="tight">
+<li><b>Five patience stages</b> as throws, drops, drags, bounces and pokes repeat: "Ouch!" &rarr; "Hey, careful!" &rarr; "Seriously?!" &rarr; "I'm getting dizzy..." &rarr; "That's it, I'm out!". Dizzy stars, a bandage and steam.</li>
+<li><b>When fed up</b> (a setting): sulk, storm off, or throw a pixel at you. <b>Make up</b> by petting him, saying <span class="say">sorry</span> or <span class="say">here's a treat</span>. Now <span class="say">come back</span>, <span class="say">come here</span> and <span class="say">show yourself</span> also end a storm-off.</li>
+<li><b>The toss game:</b> <span class="say">let's play toss</span>; throw him far; it keeps records.</li>
+<li><b>Window play</b> <span class="def">default: Off</span>: peek, climb, nap on and push windows.</li>
+<li><b>Cursor games:</b> <span class="say">let's play tag</span>, <span class="say">let's play hide and seek</span>, and <span class="say">chase the laser</span> (hold F8).</li>
+<li><b>Toys:</b> ball, yarn and a block tower. <b>Right-click menu</b> (a radial ring). <b>File drop</b> onto him.</li>
+<li><b>Screens:</b> <span class="say">come to this screen</span>. <b>Comments</b> now and then. <b>Sound reactions</b> to a clap, a laugh or a whistle. <b>Photo mode</b> (<span class="say">take a picture of you</span>, PNG to Pictures\Omnex). <b>Hover</b> reactions.</li>
+</ul>
+
+<h3>Part 1d-A: the Chat tab (prompt hub)</h3>
+<p>The Companion page has a <b>Chat</b> tab. It reuses AI Chat's own chat pane, with CRT Bot beside it: a live mini sprite and mood, his name, the AI in use and its speed, <b>Stop</b>, <b>Talk</b>, <b>Use my screen</b>, <b>Private</b>, <b>Compare with Claude</b>, background jobs, offline knowledge, saved /commands and settings. The Home tab has an "Ask CRT Bot anything..." line.</p>
+<ul class="tight">
+<li><b>Routing:</b> <code>@claude</code>, <code>@chatgpt</code> or <code>@home</code> for one message; <code>@agent</code>; <code>@code</code> and coding requests go to a Code session (or ask first). The default AI is the one in use, then the last used, then the home AI. Private mode uses the home AI only.</li>
+<li>Typed Omnex commands run through voice control, which still asks before risky steps. Multi-step plans start after a few seconds unless you change them. <span class="say">remember this</span> saves to shared memory. A line under each answer shows the AI, time, tokens and cost.</li>
+<li><b>One thread:</b> spoken requests, the desktop type box, the global shortcut and the Home line all share one conversation.</li>
+<li><b>Layout fix:</b> the first version looked "clumped together and glitched". The pane now uses AI Chat's own styles and fills the column; step lines are a slim strip of the last 4; side cards scroll.</li>
+</ul>
+
+<h3>89 animations</h3>
+<p>CRT Bot has <b>26 main moves</b> and <b>63 extras</b>: 30 everyday extras (typing, reading, coffee, juggle, rocket, glitch, boot, victory, rain cloud and more) and 33 camera animations (Section 9). The Companion page's <b>Every animation...</b> picker loops any of them in the live preview. Context pools let the brain pick his own moves for idle, cheer, sorry and work. The body never rotates or leans in any of them; a test checks every frame.</p>
+</section>
+
+<section class="flow">
+<h3>Changes the owner asked for on December 26</h3>
+<table class="sm">
+<colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+<tbody>
+<tr><td><b>&#8634; Reset</b> button</td><td>On the Companion page header. It puts him back to normal: upright, awake, visible, forgiven, on the main screen, with a wave.</td></tr>
+<tr><td><b>How much it talks</b></td><td>A slider in the Voice and brain card <span class="def">default: Normal</span>. <b>Silent</b>: bubble only, answers too. <b>Some</b>: answers out loud, his own remarks in the bubble. <b>Normal</b>: both out loud. <b>More</b>: remarks one step more often.</td></tr>
+<tr><td><b>Walks flat</b></td><td>In Wander mode he stays on the floor (window tops only with "Sit on window edges"). The walk no longer bobs. Listening, thinking and petting no longer tilt him.</td></tr>
+<tr><td><b>Never sideways</b></td><td>The camera's head-tilt mirror turned his window 10 degrees and left it there. The lean is gone from the desktop and the call view.</td></tr>
+<tr><td><b>Music dancing</b></td><td>While music plays he stays and dances with no wandering. Idle tricks don't cut in. Moves chain with a 100 ms gap (was 300) through four music moves: headphones, robodance, dancealong and clap.</td></tr>
+<tr><td><b>Fetch ball</b></td><td>The fetch and catch balls land at his feet, not under the taskbar.</td></tr>
+<tr><td><b>Carrying him</b></td><td>While music, lyrics or captions play, carrying him shows a face, not a bubble line. "Where are we going?" comes at most every 3 minutes (was 20 s).</td></tr>
+</tbody></table>
+
+<h3>The P2 Companion page <span class="st live">Live in test copy</span></h3>
+<p>The owner asked for a page that is "more symmetrical and organized". The Home tab now uses P2, "Stage hero + cards": the Live Stage and a <b>Right now</b> card side by side (2 : 1, same height), then twelve settings cards in an even 4 / 2 / 1-column grid. Cards: Character, Where and when, Calling it, Speech bubble; Voice and brain, Seeing, Play, Status and check-ins; Behavior, Animation, Answers and names, Modes and updates. Each card keeps three or four rows. <b>All settings</b> opens the full panels in a drawer, so every control stays reachable. The Games and Lyrics and captions cards joined later the same day. The stage now fits CRT Bot at big sizes (his head was cut off at 256 px).</p>
+<figure><img class="shotimg" src="../redesign-concepts/shots/p2-linear.png" alt="P2 Companion page concept in Linear Pro"><figcaption>P2 in the Linear Pro look, from docs/Omnex_Redesign_Menus_and_Companion.pdf. Design mockup with sample data; the built page follows it.</figcaption></figure>
+</section>
+
+<section class="flow">
+<h2 id="camera">9. The camera <span class="day d26">Dec 26</span> <span class="st live">Live in test copy</span></h2>
+<div class="sechead"><img class="crt" src="../companion-commands-guide/img/crt-cam-smileback.png" alt="CRT Bot cam-smileback"><p>A new <b>Camera</b> page (Chat place) and webcam features for CRT Bot. Everything runs on this PC by default, and the watching features start switched off. The Camera guide (docs/Omnex_Camera_Guide.pdf, 22 pages) has every phrase and setting.</p></div>
+
+<h3>Part 1: the Camera page and the basics</h3>
+<div class="two">
+<div>
+<ul class="tight">
+<li><b>Webcam picker</b> with size and frame rate, and a camera-on light (also shown in the companion window).</li>
+<li><b>Per feature:</b> when the camera may be on (Off / Only while I use it / Whenever Omnex runs) and where pictures are processed <span class="def">default: Local only</span>.</li>
+<li><b>Local vision:</b> MediaPipe Tasks in WebAssembly with three small models, downloaded once through the Downloads queue and checked by SHA-256.</li>
+<li><b>Presence:</b> CRT Bot greets you when you sit down, looks at you and mirrors waves and smiles.</li>
+<li><b>Gestures:</b> wave, thumbs up and down, open palm, point and swipe both ways.</li>
+</ul>
+</div>
+<div>
+<ul class="tight">
+<li><b>Show and ask:</b> <span class="say">what is this?</span>, <span class="say">read this</span>, <span class="say">show me how this works</span>, through the Eyes slot. A short answer ends with "Want details?".</li>
+<li><b>Scan:</b> <span class="say">scan this page</span> makes a straightened PDF; text goes to Notes; QR codes and barcodes.</li>
+<li><b>Record:</b> clips with live .srt captions from the local hearing model, photos, and photo-bombs by CRT Bot.</li>
+<li><b>Call:</b> <span class="say">call CRT Bot</span> opens a face-to-face call, plus a Studio view for OBS.</li>
+<li>Recordings go to Videos\Omnex, never synced, and show in the Library.</li>
+</ul>
+</div>
+</div>
+<p class="small">Deferred, with notes in the app: device and people calls, a real virtual camera, and the phone as a camera.</p>
+
+<h3>Part 2: expressions</h3>
+<p>The face model reads smile and laugh (two levels each), surprise, sad, angry, tired and yawn, looking away, wink, kiss, tongue out (a best guess), nod, head shake, eyebrows, mouth open, talking, covering the face, eyes closed, and blink and wink counts. CRT Bot copies light expressions and answers stronger ones like a friend: on the desktop, on the Companion page stage, in the call and Studio view, and in recordings and photos.</p>
+<div class="how"><b>Settings (Camera &rarr; Face &amp; moves):</b> speaking <span class="def">default: sometimes</span>, how often <span class="def">default: smart cooldown</span>, sensitivity <span class="def">default: careful</span>, long moods <span class="def">default: gentle check-in</span>, mood log <span class="def">default: Off; daily counts, local only</span>, thumbs target <span class="def">default: context</span>, face shortcuts <span class="def">default: a few</span>. Expressions themselves <span class="def">default: Off</span>.</div>
+<div class="strip">
+<div class="t"><img class="crt" src="../companion-commands-guide/img/crt-cam-laughback.png" alt="CRT Bot cam-laughback"><b>laughback</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-cam-gasp.png" alt="CRT Bot cam-gasp"><b>gasp</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-cam-comfort.png" alt="CRT Bot cam-comfort"><b>comfort</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-cam-winkback.png" alt="CRT Bot cam-winkback"><b>winkback</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-cam-yawnback.png" alt="CRT Bot cam-yawnback"><b>yawnback</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-cam-nodyes.png" alt="CRT Bot cam-nodyes"><b>nodyes</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-cam-shakeno.png" alt="CRT Bot cam-shakeno"><b>shakeno</b></div><div class="t"><img class="crt" src="../companion-commands-guide/img/crt-cam-browraise.png" alt="CRT Bot cam-browraise"><b>browraise</b></div>
+</div>
+
+<h3>Part 3: signs, head moves, pose and eight games</h3>
+<ul class="tight">
+<li><b>Hand signs:</b> rock, paper, scissors; finger counts 1&ndash;10 on two hands; OK; peace; rock-on; point; pinch; heart hands.</li>
+<li><b>Head moves:</b> nod, shake, look directions and bob.</li>
+<li><b>Body and pose</b> (a new pose model, 5.8 MB, checked by SHA-256): lean in or back, stand up, walk away and back, stretch, arms up, clap, dance and slouch.</li>
+<li><b>Sign and move commands</b> (a few built in, plus your own) and pose uses: posture tips, stretch breaks, away and back, and dance along. Each is off until you turn it on.</li>
+</ul>
+<table class="sm">
+<colgroup><col style="width:26%"><col style="width:74%"></colgroup>
+<thead><tr><th>Game</th><th>How it plays</th></tr></thead>
+<tbody>
+<tr><td>Rock paper scissors</td><td>Fair, smart or cheeky; two players.</td></tr>
+<tr><td>Simon says</td><td>Easy, normal or hard.</td></tr>
+<tr><td>Staring contest</td><td>Two players; he holds his stare for 6 s at a time.</td></tr>
+<tr><td>Peekaboo / hide and seek</td><td>He looks for you and finds you.</td></tr>
+<tr><td>Copy me / mirror dance</td><td>He leads moves; you copy.</td></tr>
+<tr><td>Guess my face</td><td>Both ways.</td></tr>
+<tr><td>Reaction speed</td><td>Two players.</td></tr>
+<tr><td>Finger math and air drawing</td><td>Shapes and numbers, letters and words, a doodle saved as PNG, and air commands.</td></tr>
+</tbody></table>
+<p>Start a game from the <b>Games</b> card on the Companion page, the Games ring in his right-click menu, or by voice. A local scoreboard keeps streaks, pixel trophies, a daily challenge, and "he remembers". <span class="say">show my game scores</span> opens the Games card. The 33 new camera animations play from these moments.</p>
+
+<h3>The five gap fixes</h3>
+<ol class="tight">
+<li>The local or cloud setting works on all six original features plus expressions. Presence, gestures and expressions double-check unsure readings in the cloud at most every 30 s, and only with "Cloud allowed".</li>
+<li>Every expression is read (the Part 2 list above).</li>
+<li>Thumbs up and down have a target setting: context, the last AI answer, the playing song, or his current move.</li>
+<li>"Whenever Omnex runs" is now a choice for Show and ask (noticing held-up objects) and for Expressions.</li>
+<li>Every QR code and barcode in one picture is read, plus a live scan mode that keeps adding new codes to a list.</li>
+</ol>
+<p class="small">Also in the same merge: CRT Bot is drawn upright and never rotates or leans, and Force camera off stops every loop, game and check.</p>
+
+<h3>Force camera off</h3>
+<p>A <b>Force camera off</b> button on the Camera page stops the camera, presence and gesture tracking, every game loop and check, a recording and a call. It stays off, even after a restart, until you press <b>Turn camera on</b>. Fixed the same day: Turn camera on now lifts the force-off before the preview opens the camera (it raced and refused), then re-applies the camera settings. Saying "turn on the camera" opens the page but does not lift a force-off.</p>
+</section>
+
+<section class="flow">
+<h2 id="lyrics">10. Lyrics and captions <span class="day d26">Dec 26</span> <span class="st live">Live in test copy</span></h2>
+<div class="sechead"><img class="crt" src="../companion-commands-guide/img/crt-new-headphones.png" alt="CRT Bot new-headphones"><p>CRT Bot can show song lyrics and live captions in his bubble, and he sings along. The owner asked for the words of a song or a video in his text box.</p></div>
+<div class="two">
+<div>
+<h4>Where the words come from</h4>
+<ul class="tight">
+<li><b>Songs:</b> synced lyrics from LRCLIB, looked up by the title, artist, album and length in Windows' now-playing info. Only those four go out, once per song. Never offline. The lines are timed to the music position.</li>
+<li><b>Videos and other sound:</b> live captions of the PC's sound (WASAPI loopback) in 4 s chunks every 3 s through the local whisper server. Quiet chunks are skipped, and the overlap is left out.</li>
+</ul>
+<h4>Say</h4>
+<p><span class="say">show the lyrics</span> &middot; <span class="say">caption this</span> &middot; <span class="say">stop captions</span> &middot; <span class="say">what song is this?</span> (answers from the lyrics match or the now-playing title).</p>
+</div>
+<div>
+<h4>Settings (Lyrics and captions card)</h4>
+<table class="sm">
+<tbody>
+<tr><td><b>When</b></td><td>Off / When I ask / Automatically for music / For music and videos <span class="def">default: When I ask</span></td></tr>
+<tr><td><b>Display</b></td><td>Karaoke line or scrolling captions <span class="def">default: Karaoke</span></td></tr>
+<tr><td><b>Sing along</b></td><td>He mouths the words on his face and during the headphones, dance-along and clap moves <span class="def">default: On</span></td></tr>
+<tr><td><b>Sharing</b></td><td>Voice first (captions pause while you talk to him) or captions first <span class="def">default: Voice first</span></td></tr>
+<tr><td><b>Text size</b></td><td>100&ndash;250% for the text and the box <span class="def">default: 160%</span></td></tr>
+</tbody></table>
+</div>
+</div>
+<h4>Fixed the same day</h4>
+<ul class="tight">
+<li><b>Bigger box:</b> the box is wider, and its text and height follow the Text size slider.</li>
+<li><b>Not covered:</b> the box now sits above his antennas and music notes and is drawn in front of them.</li>
+<li><b>In sync:</b> the cleaned title (with "(feat. ...)" removed) missed LRCLIB's exact entry and matched another cut of the song (200 s against Spotify's 203 s), so lines ran early. Now the player's own title is looked up first, and a search result must be within 2 s of the song's length (was 6 s).</li>
+</ul>
+<p class="small">Tried live on this PC: now-playing (Spotify), the LRCLIB lookup and loopback capture. Whisper captions of real audio have not been tried end to end yet.</p>
+</section>
+
+<section class="flow">
+<h2 id="redesign">11. The redesign: new looks and one menu <span class="day d26">Dec 26</span></h2>
+<p>The owner asked to "improve the look of every single thing in Omnex", with one new menu for every page. Five concepts came first (docs/Omnex_Redesign_5_Concepts.pdf), then five menus and five Companion page layouts in the two chosen looks (docs/Omnex_Redesign_Menus_and_Companion.pdf). The owner picked Linear Pro and Notion Workspace, the M2 and M3 menus, and the P2 Companion page.</p>
+
+<h3>Part 1, merged <span class="st live">Live in test copy</span></h3>
+<table class="sm">
+<colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+<tbody>
+<tr><td><b>Linear Pro</b></td><td>Variants <b>Graphite</b> (the new default; dark, dense, calm), <b>Snow</b> (bright white) and <b>Ink</b> (deep blue). Every install moves to Linear Pro once.</td></tr>
+<tr><td><b>Notion Workspace</b></td><td>Variants <b>Soft dark</b> (its default), <b>Paper</b> (clean white page) and <b>Sepia</b> (warm paper).</td></tr>
+<tr><td><b>Older looks</b></td><td>Carbon Pro and Light stay as choices. Settings &rarr; Appearance picks the look, the variant and the menu.</td></tr>
+<tr><td><b>M2 sectioned sidebar</b></td><td>The default menu, the same on every page: search, pinned pages, the seven places with hints, the open place's pages, and recent items. <b>Drag its edge to resize.</b> It snaps to an icon rail at the narrow end and stops at a max width. The width is saved per device. Double-click the edge to reset. Arrow keys resize it too (Shift for bigger steps).</td></tr>
+<tr><td><b>M3 top bar</b></td><td>Place tabs, page tabs and a seven-column mega-menu (Ctrl+M opens it). Drag the mega-menu's bottom edge to change its height; double-click resets it.</td></tr>
+<tr><td><b>Switch menus</b></td><td>Ctrl+Shift+M switches between M2 and M3.</td></tr>
+<tr><td><b>Chat and Code</b></td><td>Their own side panels became in-page sections inside the shell.</td></tr>
+<tr><td><b>P2 Companion page</b></td><td>Merged early so the owner could test it (Section 8).</td></tr>
+</tbody></table>
+<p class="small">Old layout CSS (Bento, Synthwave, Orbit, Workbench and others) was removed to stay inside the styles budget: 273 of 300 KB. Start-up script: 1,469 of 1,500 KB.</p>
+
+<div class="two">
+<figure><img class="shotimg" src="../redesign-concepts/shots/m2-linear.png" alt="M2 menu in Linear Pro"><figcaption>M2 sectioned sidebar, Linear Pro Graphite. Design mockup with sample data.</figcaption></figure>
+<figure><img class="shotimg" src="../redesign-concepts/shots/m3-notion.png" alt="M3 menu in Notion Workspace"><figcaption>M3 top bar and mega-menu, Notion Workspace. Design mockup with sample data.</figcaption></figure>
+</div>
+
+<h3>The rest of the pages <span class="st build">Being built</span></h3>
+<p>Every other page is being restyled in both looks on branch <i>redesign</i>. Two commits there so far: shell polish (compact M3 tools, mega-menu links, footer avatar, page crumbs on Multi-AI and Images) and a Settings preview helper. The Downloads bar, the Neon bubble, CRT Bot and the Camera page keep their design, restyled to match.</p>
+</section>
+
+<section class="flow">
+<h2 id="docs">12. Docs, GitHub and CI <span class="day d26">Dec 26</span></h2>
+<h3>Guides written or updated</h3>
+<table class="sm">
+<colgroup><col style="width:34%"><col style="width:8%" ><col style="width:58%"></colgroup>
+<thead><tr><th>File (in docs/)</th><th class="num">Pages</th><th>What it covers</th></tr></thead>
+<tbody>
+<tr><td>Omnex_Companion_Commands.pdf</td><td class="num">38</td><td>Every companion phrase, all 89 animations with stills, the brain, the P2 page, lyrics, settings, a cheat sheet and what is next.</td></tr>
+<tr><td>Omnex_Camera_Guide.pdf</td><td class="num">22</td><td>The Camera page tab by tab, voice commands, gestures, reactions, expressions, signs, poses, the 8 games, settings, troubleshooting and known limits.</td></tr>
+<tr><td>Omnex_Local_AI_Build_Guide.pdf</td><td class="num">29</td><td>Hardware to buy, local models, setup and speed for an all-local assistant. Research only; nothing was bought or installed.</td></tr>
+<tr><td>Omnex_Redesign_5_Concepts.pdf</td><td class="num">49</td><td>Five whole-app looks drawn as real Omnex screens.</td></tr>
+<tr><td>Omnex_Redesign_Menus_and_Companion.pdf</td><td class="num">24</td><td>Menus M1&ndash;M5 and Companion pages P1&ndash;P5, each in Linear Pro and Notion Workspace.</td></tr>
+<tr><td>Omnex_Companion_Concepts.pdf</td><td class="num">22</td><td>Companion page looks and the character sheets (added December 25).</td></tr>
+</tbody></table>
+<p>Also committed to the repository on December 26 (commit cc403ee), most of them made earlier: the Downloads, Installs and Voice page concept sheets, the Complete AI Dashboard proposal, the Overhaul, Hardware Upgrade and Next Chapter roadmap reports, the 200 New Ideas PDF, and three voice-command PDFs. Phone APK builds, voice samples and PC screenshots stay local. Companion GIFs live in docs/companion-gifs/.</p>
+
+<h3>GitHub: the push and pull request #1 <span class="st done">Done</span></h3>
+<p>Branch <i>overhaul</i> was pushed to the private source repository. <b>Pull request #1</b>, "Overhaul: Blueprint Chapter 14, voice upgrades and the animated desktop Companion", was opened on December 26 to merge <i>overhaul</i> into <i>main</i>. It is still open. Merging and publishing wait for the owner.</p>
+<p>The pull request's checks found problems that never show on this PC. Each was fixed:</p>
+<table class="fix">
+<colgroup><col style="width:24%"><col style="width:38%"><col style="width:38%"></colgroup>
+<thead><tr><th>CI failure</th><th>Cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr><td>Clippy on the runners</td><td>A newer clippy flags <code>bool::then</code> with a cheap value (ai_status.rs, localtools.rs).</td><td>Uses <code>then_some</code>.</td></tr>
+<tr><td>Linux build broke</td><td>ubuntu-latest moved to 26.04, whose PipeWire headers break the libspa crate (via xcap).</td><td>The Linux job is pinned to ubuntu-24.04.</td></tr>
+<tr><td>UI tests would not start</td><td>Node 24 does not take a folder for <code>node --test</code>.</td><td>Tests run by glob, <code>"tests/ui/*.test.mjs"</code>.</td></tr>
+<tr><td>Web job failed</td><td>The workflow test still expected the old runner and test command.</td><td>The test matches ubuntu-24.04 and the glob.</td></tr>
+<tr><td>17 Linux clippy errors</td><td>Helpers only Windows uses (GPU counters, WMI, registry, full-screen state) looked unused on Linux.</td><td>Marked as allowed when not on Windows.</td></tr>
+<tr><td>File size test</td><td>It counted CRLF line endings on Windows but LF on CI, so server.css was over its cap only locally.</td><td>Line endings no longer count.</td></tr>
+<tr><td>Improve red check</td><td>The test-first check ran <code>node --test tests/ui</code>, so a passing test counted as failing on Node 24.</td><td>Uses the glob.</td></tr>
+<tr><td>Path tests on Linux</td><td>Three tests used Windows or Mac paths.</td><td>Each runs only on its own system.</td></tr>
+<tr><td>installs::jobs tests</td><td>A Path import used only on Windows.</td><td>Made Windows-only.</td></tr>
+</tbody></table>
+<p class="small">At the time of writing, the web build, screen tests and phone app checks on the latest run had passed; the Rust jobs (Windows and Ubuntu 24.04) were still running.</p>
+</section>
+
+<section>
+<h2 id="fixes">13. Every fix</h2>
+<p>Each fix with its cause, from the commit messages. Most were found live in the test copy.</p>
+<table class="fix">
+<colgroup><col style="width:20%"><col style="width:7%"><col style="width:37%"><col style="width:36%"></colgroup>
+<thead><tr><th>Problem</th><th>Day</th><th>Cause</th><th>Fix</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4">Voice</td></tr>
+<tr><td>"Tai Pillow" opened Notepad</td><td><span class="day d25">Dec 25</span></td><td>Nothing matched, and the home AI copied the last command it was shown.</td><td>The AI sees the last command only when you point back at it; near misses ask "Did you mean ...?".</td></tr>
+<tr><td>Stuck on "Understanding..."</td><td><span class="day d25">Dec 25</span></td><td>The mic stopped hearing while Omnex worked, and the AI call had no time limit.</td><td>Always listens; 1 s to "Still thinking...", 5 s limit, and a watchdog.</td></tr>
+<tr><td>Sentences never ended</td><td><span class="day d25">Dec 25</span></td><td>Changing the timing reset the speech detector (314 starts, 0 ends in 20 s).</td><td>A timing change keeps the sentence. "Open notepad" was heard after the fix.</td></tr>
+<tr><td>"Hey Omnex" missed</td><td><span class="day d25">Dec 25</span></td><td>Parakeet writes a lone "Hey Omnex" as "Hey I'm next."</td><td>The wake check also reads whisper's text and common spellings.</td></tr>
+<tr><td>Parakeet stayed off</td><td><span class="day d25">Dec 25</span></td><td>sherpa-onnx was found only through the Kokoro voice.</td><td>Also looked for in the usual model and tool folders.</td></tr>
+<tr><td>Voice installs never finished</td><td><span class="day d25">Dec 25</span></td><td>Windows tar waited forever on bzip2 (0 CPU for 11 minutes).</td><td>Omnex unpacks .tar.bz2 itself.</td></tr>
+<tr><td>Model tests failed without Kokoro</td><td><span class="day d25">Dec 25</span></td><td>Test clips were made with Kokoro only.</td><td>This computer's own voice makes them.</td></tr>
+<tr><td>"Unpause" did nothing</td><td><span class="day d25">Dec 25</span></td><td>Media Player was open, but Windows reported no media session.</td><td>With no session, the play/pause key is pressed and Omnex says so.</td></tr>
+<tr><td>Stale plan on screen</td><td><span class="day d25">Dec 25</span></td><td>A late plan stayed next to "I don't have that command."</td><td>The plan clears when the answer is none.</td></tr>
+<tr><td>"Kill the music", "shut the computer down"</td><td><span class="day d25">Dec 25</span></td><td>Found while merging the meaning ladder.</td><td>"Kill the music" pauses it; shutting down never closes an app.</td></tr>
+<tr><td>Practice said "not running"</td><td><span class="day d25">Dec 25</span></td><td>One 64-phrase embedding batch passed the 3 s limit on a busy PC.</td><td>Bulk batches get 30 s; a timeout says "busy".</td></tr>
+<tr><td>Silent AI switch in practice</td><td><span class="day d25">Dec 25</span></td><td>"The cloud AI" with no cloud model picked ran on the home AI.</td><td>It says what to pick; the progress line names the model.</td></tr>
+<tr><td>Health said "not running"</td><td><span class="day d25">Dec 25</span></td><td>LM Studio unloads the embedding model after 60 minutes unused.</td><td>A tiny phrase every 20 minutes keeps it loaded; a failed check wakes it.</td></tr>
+<tr><td>Ladder review (8 items)</td><td><span class="day d25">Dec 25</span></td><td>Found by a fresh reviewer: the safety net, model re-ranking, guesses, merges, old PC readings.</td><td>All fixed test-first (commit 29cd502).</td></tr>
+<tr><td>Voice extras review (12 items)</td><td><span class="day d25">Dec 25</span></td><td>Found by a fresh reviewer: autopilot, schedule, benchmarks, import safety, typed timing.</td><td>All fixed test-first (commit f2149ed).</td></tr>
+<tr><td>LM Studio warning stuck</td><td><span class="day d26">Dec 26</span></td><td>The lights were not checked again after LM Studio came back.</td><td>Checked every minute while one is down; LM Studio starts at start-up when off.</td></tr>
+<tr><td>Robotic voice</td><td><span class="day d26">Dec 26</span></td><td>After a restart the Orpheus servers (8094/8095) were down.</td><td>Start-up starts them once.</td></tr>
+<tr><td>Realistic voice slow</td><td><span class="day d26">Dec 26</span></td><td>Orpheus ran on the processor (~11 tokens/s) while the home AI held the card.</td><td>Voice mode: Orpheus on the card (~79 tokens/s), home AI on the processor.</td></tr>
+<tr><td>Voice delay</td><td><span class="day d26">Dec 26</span></td><td>Replies up to 200 characters waited for whole checked takes.</td><td>Replies over 60 characters stream; first sound in about 0.5 s.</td></tr>
+<tr><td>Kokoro not found</td><td><span class="day d26">Dec 26</span></td><td>Its program sat in the tools folder and the voices elsewhere.</td><td>Both places are checked.</td></tr>
+<tr class="grp"><td colspan="4">Downloads</td></tr>
+<tr><td>Voice pill covered the bar</td><td><span class="day d25">Dec 25</span></td><td>The "Mic on" pill sat over Update checks and Pause all.</td><td>The pill sits above the bar.</td></tr>
+<tr><td>Stuck at 100%</td><td><span class="day d25">Dec 25</span></td><td>Unpacking after the last byte showed 100% at 0 B/s.</td><td>It says "Unpacking..." with no Pause.</td></tr>
+<tr class="grp"><td colspan="4">Companion</td></tr>
+<tr><td>Black box behind CRT Bot</td><td><span class="day d26">Dec 26</span></td><td>The Carbon theme painted a background into the companion window.</td><td>The window stays see-through under every theme.</td></tr>
+<tr><td>Companion hidden</td><td><span class="day d26">Dec 26</span></td><td>Windows reported "busy" for a normal window (Docker Desktop), which counted as full screen.</td><td>He hides only when the front window covers its whole monitor.</td></tr>
+<tr><td>Voice pill after a restart</td><td><span class="day d26">Dec 26</span></td><td>The main window missed the companion's "visible" message.</td><td>It is repeated every 5 s.</td></tr>
+<tr><td>Stutter</td><td><span class="day d26">Dec 26</span></td><td>Two motion loops ran after a double mount; the window moved only ~30 times a second.</td><td>One loop; the window moves every frame in 1&ndash;3 px steps.</td></tr>
+<tr><td>"Help" list not shown</td><td><span class="day d26">Dec 26</span></td><td>With the companion out, Omnex sat behind other windows.</td><td>"Help" brings Omnex to the front.</td></tr>
+<tr><td>Fetch ball out of reach</td><td><span class="day d26">Dec 26</span></td><td>The ball was placed at the window bottom, under the taskbar.</td><td>Balls land at his feet.</td></tr>
+<tr><td>Music moves didn't repeat</td><td><span class="day d26">Dec 26</span></td><td>A music move played once every 20 s.</td><td>Four moves chain nonstop with a 100 ms gap; he stays and dances.</td></tr>
+<tr><td>Chat tab "clumped and glitched"</td><td><span class="day d26">Dec 26</span></td><td>The pane lacked AI Chat's styles and did not fill its column.</td><td>AI Chat's styles, a full-height pane, a slim step strip, scrolling side cards.</td></tr>
+<tr><td>Storm-off stayed hidden</td><td><span class="day d26">Dec 26</span></td><td>Only "sorry" ended a storm-off.</td><td>"Come back", "come here" and "show yourself" make up and bring him in.</td></tr>
+<tr><td>Sideways tilt</td><td><span class="day d26">Dec 26</span></td><td>The camera head-tilt mirror turned his window 10 degrees and left it there.</td><td>The lean is removed; the sprite is drawn upright.</td></tr>
+<tr><td>Bouncing walk</td><td><span class="day d26">Dec 26</span></td><td>Wander used window tops, and the walk cycle bobbed the body.</td><td>Walks flat on the floor; no bob; no tilt while listening or petting.</td></tr>
+<tr><td>Stage crop</td><td><span class="day d26">Dec 26</span></td><td>At 256 px the preview cut off his head.</td><td>The stage preview fits big sizes.</td></tr>
+<tr><td>Drag-line spam</td><td><span class="day d26">Dec 26</span></td><td>Moving him during music said "Where are we going?" every 20 s.</td><td>A face during music, lyrics or captions; the line at most every 3 min.</td></tr>
+<tr class="grp"><td colspan="4">Camera and lyrics</td></tr>
+<tr><td>Turn camera on refused</td><td><span class="day d26">Dec 26</span></td><td>The preview opened the camera before the force-off was lifted.</td><td>The force-off lifts first; camera settings are re-applied.</td></tr>
+<tr><td>Lyrics box covered</td><td><span class="day d26">Dec 26</span></td><td>His antennas and music notes were drawn over the text.</td><td>The box sits above them and in front.</td></tr>
+<tr><td>Lyrics out of sync</td><td><span class="day d26">Dec 26</span></td><td>The cleaned title matched another cut of the song (200 s vs 203 s).</td><td>The player's own title first; length within 2 s (was 6 s).</td></tr>
+<tr class="grp"><td colspan="4">Build and tests</td></tr>
+<tr><td>Start-up 1 KB over budget</td><td><span class="day d26">Dec 26</span></td><td>The camera merge pushed start-up to 1,501 KB.</td><td>The 50 KB release notes load after start-up (1,450 KB).</td></tr>
+<tr><td>Flaky screen tests</td><td><span class="day d25">Dec 25</span> <span class="day d26">Dec 26</span></td><td>Fixed pauses failed while a Rust build ran beside them.</td><td>Tests wait for the result.</td></tr>
+<tr><td>CI failures (9)</td><td><span class="day d26">Dec 26</span></td><td>Newer clippy, Ubuntu 26.04, Node 24, line endings, platform paths.</td><td>See Section 12.</td></tr>
+</tbody></table>
+</section>
+
+<section class="flow">
+<h2 id="next">14. Being built and coming next</h2>
+<h3>Being built now <span class="st build">Being built</span></h3>
+<div class="card best"><h4>Tune everything (branch <i>tune</i>)</h4>
+<p>The owner asked for "every single part of the companion and its systems to be fully tunable". The design was written on December 26. The branch has no commits yet.</p>
+<ul class="tight">
+<li><b>One list of tunables.</b> Each has a label, plain-words help, a group, a type (slider, switch, choice, text or a list of lines), a default, a range, a step and a unit. Changes apply live.</li>
+<li><b>Every hard-coded number and line moves into it</b>, grouped: Movement, Animation, Music, Lyrics and captions (including a timing offset slider for sync), Rough handling, Talking (every line he says, editable), Camera reactions, Games, Voice and bubble, and Brain.</li>
+<li><b>A "Tune everything" card</b> on the Companion page opens a full panel with search, reset per item, per group or for everything, named presets (save, load, delete), and export and import as a file.</li>
+</ul></div>
+<div class="card"><h4>The rest of the redesign (branch <i>redesign</i>)</h4>Every remaining page restyled in Linear Pro and Notion Workspace inside the one shell (Section 11).</div>
+
+<h3>Planned in the specs <span class="st plan">Planned</span></h3>
+<table class="sm">
+<colgroup><col style="width:24%"><col style="width:76%"></colgroup>
+<thead><tr><th>Item</th><th>What is planned</th></tr></thead>
+<tbody>
+<tr><td>Companion Part 2: lessons</td><td><span class="say">show me how ... works</span> gives a narrated, animated lesson in a floating window: diagrams, 3D models, slides and live simulations. Shorter, longer, simpler, deeper; pause, next, back, repeat; save, export, quiz me. A lesson library with instant replay.</td></tr>
+<tr><td>Part 2: screen help and coding</td><td>"What's this?", "point at the ... button", "read this to me", "explain this error"; "explain this code", "run the tests", "what's failing?", "hand it to Code".</td></tr>
+<tr><td>Companion Part 3: bigger brain</td><td>Offline knowledge first (wikis, your files, learned pages) with a source line on answers; a full-text and meaning index of the wikis; a Qwen-class 35B slot for lessons and hard questions; the Knowledge, Skills and Memory tabs.</td></tr>
+<tr><td>One-button Improve</td><td>Press once and the companion and home AI keep improving: speed, intelligence, memory and efficiency. It offers <b>Local</b>, <b>Cloud</b> or <b>Auto</b> (cloud when there is spare usage, else local). The cloud improver defaults to Claude Code, uses only spare usage, changes Omnex's code only in a safe copy, and waits for your OK. Every change is tested before it is kept.</td></tr>
+<tr><td>Camera calls and devices</td><td>Calls with your other devices and with other people, Omnex as a virtual camera, and the phone as a camera.</td></tr>
+<tr><td>Releasing</td><td>Merging <i>overhaul</i> into <i>main</i> (pull request #1) and publishing the next version wait for the owner's decision. The changelog already holds a 5.13.0 "Companion" entry.</td></tr>
+</tbody></table>
+</section>
+
+<section class="flow">
+<h2 id="limits">15. Known limits</h2>
+<table class="sm">
+<colgroup><col style="width:28%"><col style="width:72%"></colgroup>
+<thead><tr><th>Limit</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>Camera not tuned on a real webcam</td><td>Every expression, sign, pose and game threshold was set from the code and tests. Expect some misses and false triggers. The sensitivity sliders help.</td></tr>
+<tr><td>Tongue out is a guess</td><td>The face model has no tongue reading. It is guessed from an open jaw and a rolled lower lip.</td></tr>
+<tr><td>Captions not tried end to end</td><td>Now-playing, the LRCLIB lookup and loopback capture worked live. Whisper captions of real audio have not been tried end to end.</td></tr>
+<tr><td>Voice extras not all tried live</td><td>Real benchmark runs, the idle reading the autopilot uses, LM Studio start from Fix it, and the save and open dialogs were not checked live.</td></tr>
+<tr><td>Meaning ladder thresholds</td><td>Real LM Studio embeddings, the sureness thresholds and real home-AI quiz output were not checked live at build time.</td></tr>
+<tr><td>No local fine-tuning here</td><td>This PC's AMD RX 6600 has no CUDA or ROCm support for training. The brain exports training data and a written handoff instead.</td></tr>
+<tr><td>Phone voice</td><td>Test APKs only. The wake-word numbers come from synthetic clips.</td></tr>
+<tr><td>Start-up budget nearly full</td><td>Start-up script is at 1,469 of 1,500 KB. New screens must load lazily.</td></tr>
+<tr><td>Voice and force-off</td><td>"Turn on the camera" opens the Camera page but does not lift a force-off; only the page's button does.</td></tr>
+<tr><td>Companion gaps</td><td>"I hate this song" saves 5 stars; "sit on this window" picks the first window edge in the list, not the one under the pointer; some CRT Bot moves (loadbar, boot, shutdown, charging) show only in the preview list.</td></tr>
+<tr><td>Camera phrases accept old names</td><td>Camera phrases still accept Vio, Axo, Axolotl and Holo in front. This is harmless.</td></tr>
+<tr><td>CI</td><td>The Rust jobs on pull request #1 were still running when this was written.</td></tr>
+</tbody></table>
+</section>
+
+<section class="flow refs">
+<h2 id="sources">16. Sources</h2>
+<p class="intro">Every statement was read from these files and commits on branch <i>overhaul</i> (through c8a19a5) on December 26, 2026, and spot-checked in the code named. No outside sources were used. Measured numbers are the builders' own measurements as recorded in the commits.</p>
+<p>[1] Omnex project, git log of branch <i>overhaul</i>, December 25&ndash;26, 2026 (commits 8b6a73d through c8a19a5).</p>
+<p>[2] Omnex project, "DEVELOPMENT_LOG.md," entries dated December 25&ndash;26, 2026.</p>
+<p>[3] Omnex project, "Voice: the meaning ladder and a voice system that teaches itself," docs/superpowers/specs/2026-12-25-voice-meaning-ladder-design.md, Dec. 2026.</p>
+<p>[4] Omnex project, "Voice extras: analytics, panel buttons, live view, history, brain view, health, data, benchmarks," docs/superpowers/specs/2026-12-25-voice-extras-design.md, Dec. 2026.</p>
+<p>[5] Omnex project, "Omnex Companion: design," docs/superpowers/specs/2026-12-25-companion-design.md, Dec. 2026.</p>
+<p>[6] Omnex project, "Companion voice commands," docs/superpowers/specs/2026-12-26-companion-voice-commands.md (including Lyrics and captions, and Tune everything), Dec. 2026.</p>
+<p>[7] Omnex project, "Camera and webcam features," docs/superpowers/specs/2026-12-26-camera.md, Dec. 2026.</p>
+<p>[8] Omnex project, "Omnex redesign: Linear Pro + Notion Workspace themes, M2/M3 menus, P2 Companion page," docs/superpowers/specs/2026-12-26-redesign-design.md, Dec. 2026.</p>
+<p>[9] Omnex project, <i>Omnex Companion Voice Commands</i>, docs/Omnex_Companion_Commands.pdf (source docs/companion-commands-guide/parts/), Dec. 2026.</p>
+<p>[10] Omnex project, <i>Omnex Camera Guide</i>, docs/Omnex_Camera_Guide.pdf (source docs/camera-guide/parts/), Dec. 2026.</p>
+<p>[11] Omnex project, <i>Omnex Local AI Build Guide</i>, docs/Omnex_Local_AI_Build_Guide.pdf (source docs/local-ai-guide/), Dec. 2026.</p>
+<p>[12] Code spot-checks: src/lib/companion/talk.ts, settings.ts, rough.ts; src/lib/themes.ts; src/components/shell/Shell.tsx, ShellTop.tsx, MegaMenu.tsx, useSideWidth.ts; src/lib/voice/v3/speaker.ts, autopilot.ts, health.ts; src/lib/places.ts; src/pages/VoicePage.tsx, CompanionPage.tsx; src-tauri/src/brain/, dltrack/, lyrics/, model_slots/, link.rs, installs/voicelab.rs.</p>
+<p>[13] Omnex project, pull request #1, "Overhaul: Blueprint Chapter 14, voice upgrades and the animated desktop Companion," private source repository, opened Dec. 26, 2026.</p>
+<p>[14] Pictures: CRT Bot stills from docs/companion-commands-guide/img/; design mockups with sample data from docs/voice-page-concepts/, docs/downloads-concepts/ and docs/redesign-concepts/shots/.</p>
+<p>[15] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+</section>
+
+</body></html>

@@ -1,11 +1,12 @@
-// CRT Bot's 30 extra animations: every frame is sound (rectangular grids, every letter inked, nothing cut off the
+// CRT Bot's 63 extra animations (30 everyday ones, 33 camera ones): every frame is sound (rectangular grids, every letter inked, nothing cut off the
 // stage), each one is its own animation, every one-shot hands back to idle, "typing" is a base mode, and the
-// other characters show their fallback state for an animation they don't draw. Run: node --test tests/ui
+// other characters show their fallback state for an animation they don't draw, and the body never turns or leans
+// (owner: "he's sideways, i don't want that"). Run: node --test tests/ui
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { CHARACTERS, CHARACTER_IDS } from "../../src/lib/companion/characters.ts";
 import { compose, PixelBuffer, STAGE, ANCHOR } from "../../src/lib/companion/pixels.ts";
-import { ALL_STATES, ANIM_FALLBACK, ANIM_STATES, isAnim, SPECS, StateMachine } from "../../src/lib/companion/state.ts";
+import { ALL_STATES, ANIM_FALLBACK, ANIM_STATES, CAM_ANIMS, isAnim, SPECS, StateMachine } from "../../src/lib/companion/state.ts";
 import { CompanionEngine } from "../../src/lib/companion/engine.ts";
 
 const rigIn = (state, t = 300, facing = 1) => ({ state, t, clock: t + 1000, level: 0.5, look: { x: 0, y: 0 }, aim: { x: 1, y: -0.3 }, vx: 0, vy: 0, facing, mood: "neutral", gestureT: -1, gesture: "none", grounded: true });
@@ -13,9 +14,9 @@ const crt = CHARACTERS.crt;
 const dur = (c, s) => c.durations?.[s] ?? SPECS[s].dur ?? 3000;
 const times = (s) => Array.from({ length: 13 }, (_, k) => Math.round((k / 12) * dur(crt, s)));
 
-test("30 unique extra animations, each with a spec and a fallback every character has", () => {
-  assert.equal(ANIM_STATES.length, 30);
-  assert.equal(new Set(ANIM_STATES).size, 30);
+test("63 unique extra animations, each with a spec and a fallback every character has", () => {
+  assert.equal(ANIM_STATES.length, 63);
+  assert.equal(new Set(ANIM_STATES).size, 63);
   for (const a of ANIM_STATES) {
     assert.ok(SPECS[a], `${a} has a spec`);
     assert.ok(isAnim(a));
@@ -24,6 +25,34 @@ test("30 unique extra animations, each with a spec and a fallback every characte
   }
   for (const s of ALL_STATES) assert.ok(!isAnim(s), `${s} is a core state`);
   assert.equal(SPECS.typing.kind, "base", "typing loops while a job runs");
+});
+
+// The camera code plays these by name and counts on these fallbacks (owner's camera part 2 and 3 answers).
+const CAM_FALLBACK = {
+  smileback: "happy", laughback: "excited", gasp: "surprised", comfort: "pet", calmdown: "sorry", yawnback: "yawn", peekaround: "pointing",
+  winkback: "happy", kissback: "pet", tongueback: "excited", nodyes: "happy", shakeno: "sorry", browraise: "surprised",
+  countdown: "thinking", rps_rock: "happy", rps_paper: "happy", rps_scissors: "happy", windance: "excited", soreloser: "sorry", tiegame: "surprised",
+  simonpoint: "pointing", staredown: "watch", wateryeyes: "dizzy", peeksearch: "pointing", peekfound: "surprised", trophy: "excited",
+  copyme: "waving", flashready: "listening", guessing: "thinking", drawguess: "thinking", stretchlead: "waving", posturetip: "pointing", dancealong: "excited",
+};
+
+test("the 33 camera animations: exact ids, exact fallbacks, all one-shots, all listed after the everyday 30", () => {
+  assert.equal(CAM_ANIMS.length, 33);
+  assert.deepEqual([...CAM_ANIMS].sort(), Object.keys(CAM_FALLBACK).sort());
+  assert.deepEqual(ANIM_STATES.slice(30), CAM_ANIMS);
+  for (const a of CAM_ANIMS) {
+    assert.equal(ANIM_FALLBACK[a], CAM_FALLBACK[a], `${a} falls back to ${CAM_FALLBACK[a]}`);
+    assert.equal(SPECS[a].kind, "oneshot", `${a} is a one-shot`);
+  }
+});
+
+test("the body never turns or leans in any extra animation (only frames, squash, hops, arms, screen, effects)", () => {
+  for (const s of ANIM_STATES)
+    for (const facing of [1, -1])
+      for (const t of times(s)) {
+        const pose = crt.rig(rigIn(s, t, facing));
+        assert.ok(pose.body.rot === 0, `${s} at ${t} ms turns the body (${pose.body.rot})`);
+      }
 });
 
 test("CRT Bot draws every extra animation itself, and every one is in a context pool", () => {
@@ -103,10 +132,11 @@ test("every one-shot plays and returns to idle; typing is a base mode that idle 
   }
 });
 
-test("CRT animation lengths are 1.5–4 s", () => {
+test("CRT animation lengths are 1.5–4 s (a game pose that holds for a round, like the staring contest, up to 6 s)", () => {
   for (const s of ANIM_STATES) {
     const d = dur(crt, s);
-    assert.ok(d >= 1500 && d <= 4000, `${s} lasts ${d} ms`);
+    const max = CAM_ANIMS.includes(s) ? 6000 : 4000;
+    assert.ok(d >= 1500 && d <= max, `${s} lasts ${d} ms`);
   }
 });
 

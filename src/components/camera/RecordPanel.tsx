@@ -51,6 +51,14 @@ export function RecordPanel(props: { videoRef: RefObject<HTMLVideoElement | null
     setMsg(path ? `Saved ${path}` : "");
     setTick((t) => t + 1);
   };
+  // Gap 1: the photo is described by the local vision model, and by a cloud one only as "Recording" allows.
+  const [offer, setOffer] = useState(false);
+  const describe = async (askCloud: boolean) => {
+    setMsg("Looking at the photo…");
+    const r = await (await import("../../lib/camera/showAsk")).askCamera("what", { picture: photo.split(",")[1] ?? "", feature: "record", askCloud, detail: "short" });
+    setOffer(!!r.cloudOffer);
+    setMsg(r.error ?? r.answer.replace(/ Want details\?$/, ""));
+  };
   const shoot = async () => {
     setMsg("");
     try {
@@ -108,6 +116,12 @@ export function RecordPanel(props: { videoRef: RefObject<HTMLVideoElement | null
         {recording && st?.cues ? <p className="cam-muted">{st.cues} captions so far.</p> : null}
         {msg && <p className="cam-muted" role="status">{msg}</p>}
         {photo && <img className="cam-scan" src={photo} alt="The photo you just took" />}
+        {photo && (
+          <div className="cam-row">
+            <button className="btn btn-sm" onClick={() => void describe(false)}>Describe this photo</button>
+            {offer && <button className="btn btn-sm" onClick={() => void describe(true)}>Ask a cloud AI</button>}
+          </div>
+        )}
       </Panel>
       <Panel title="Recordings, photos and scans" right="also in the Library">
         <CameraFiles tick={tick} />

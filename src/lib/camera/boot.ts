@@ -1,10 +1,12 @@
 // Camera: started a few seconds after Omnex opens (App.tsx, one dynamic import). Puts in the camera voice
-// commands and starts the background vision loop when a feature may watch "whenever Omnex runs". Re-applies when
-// the camera settings change. Fully closing Omnex stops the camera (the window and its stream go away).
+// commands and starts the background vision loop when a feature may watch "whenever Omnex runs" (presence,
+// gestures, expressions, noticing a held-up object). Re-applies when the camera settings change. Fully closing
+// Omnex stops the camera (the window and its stream go away). Force camera off keeps everything stopped.
 import { listen } from "@tauri-apps/api/event";
 import { installCameraVoice, cameraVoice } from "../voice/cameraCommands";
 import { backgroundFeatures, allowed, CAMERA_SETTINGS_EVENT } from "./settings";
-import { loadCameraSettings } from "./stream";
+import { forcedOff, loadCameraSettings } from "./stream";
+import { CMD_EVENT } from "../companion/events";
 
 let booted = false;
 let loopUsed = false;
@@ -12,11 +14,12 @@ let loopUsed = false;
 async function apply() {
   const s = await loadCameraSettings();
   cameraVoice.showAsk = allowed(s, "showAsk", false);
-  const bg = backgroundFeatures(s).filter((f) => f === "presence" || f === "gestures");
+  cameraVoice.games = allowed(s, "games", false) && !forcedOff();
+  const bg = backgroundFeatures(s).filter((f) => f === "presence" || f === "gestures" || f === "expressions" || (f === "showAsk" && s.noticeHeld));
   if (!bg.length && !loopUsed) return;
   loopUsed = true;
   const loop = await import("./loop");
-  await loop.want("background", bg.length > 0);
+  await loop.want("background", bg.length > 0 && !forcedOff());
 }
 
 export async function bootCamera() {
@@ -25,4 +28,16 @@ export async function bootCamera() {
   installCameraVoice();
   await apply().catch(() => {});
   void listen(CAMERA_SETTINGS_EVENT, () => void apply().catch(() => {}));
+  // Part 3: the Companion's Games entry in its right-click menu and the game card's Stop button.
+  void listen<{ op: string; text?: string }>(CMD_EVENT, (e) => {
+    if (e.payload?.op !== "camgame") return;
+    const t = e.payload.text ?? "";
+    void import("./games/host")
+      .then(async (m) => {
+        if (t === "stop") return m.stopGame();
+        const why = await m.startGame(t);
+        if (why) m.notice(why);
+      })
+      .catch(() => {});
+  });
 }

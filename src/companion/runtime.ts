@@ -25,6 +25,8 @@ import { Extras } from "./extras";
 import { Play } from "./play";
 import { Desk } from "./desk";
 import { Toys } from "./toys";
+import { Lyrics } from "./lyrics";
+import { CamGame } from "./camGame";
 import { applyMode } from "../lib/companion/modes";
 import { camLook } from "./CameraDot";
 
@@ -61,6 +63,10 @@ export class CompanionRuntime {
   play = new Play(this);
   desk = new Desk(this);
   toys = new Toys(this);
+  /** Lyrics and captions in its bubble; it sings along (lyrics.ts). */
+  lyrics = new Lyrics(this);
+  /** Camera Parts 2–3: expression and game animations, the game card. */
+  cam = new CamGame(this);
   /** The mouse is on the character's pixels. */
   hover = false;
   private flightHit = 0;
@@ -95,7 +101,7 @@ export class CompanionRuntime {
   dims() {
     const sc = scaleFor(this.s.size);
     const stage = STAGE * sc;
-    return { sc, stage, w: Math.max(stage, 300), h: stage + BUBBLE_H + (this.extras?.view.card ? CARD_H : 0) };
+    return { sc, stage, w: Math.max(stage, 300), h: stage + BUBBLE_H + (this.extras?.view.card || this.cam?.card ? CARD_H : 0) };
   }
 
   /** The foot's position inside the window. */
@@ -147,6 +153,7 @@ export class CompanionRuntime {
     cancelAnimationFrame(this.raf);
     this.timers.forEach((t) => window.clearInterval(t));
     this.desk.stop();
+    this.lyrics.stop();
     this.un.forEach((u) => void u.then((f) => f()));
     void emit(VISIBLE_EVENT, false);
   }
@@ -163,6 +170,7 @@ export class CompanionRuntime {
     this.placed.w = 0; // size may have changed
     this.play.loaded();
     this.desk.showBlocks();
+    this.lyrics.loaded();
   }
 
   private applyCursor(c: Cursor) {
@@ -341,7 +349,7 @@ export class CompanionRuntime {
         if (this.s.soundsOn) playSound("hello", this.engine.char.id, this.s.volume);
         break;
       default:
-        if (![this.extras, this.play, this.toys, this.desk].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
+        if (![this.extras, this.play, this.toys, this.desk, this.lyrics, this.cam].some((x) => x.tell(op, arg)) && r) this.engine.play(r, now);
     }
   }
 
@@ -577,6 +585,7 @@ export class CompanionRuntime {
     const cam = p ? null : camLook();
     if (cam) this.engine.inputs.look = cam;
     this.engine.inputs.level = this.voice?.speaking ? this.voice.speakLevel : this.voice?.phase === "command" ? this.voice.level : 0;
+    this.engine.inputs.sing = this.lyrics.mouth();
     this.place(now);
     if (this.engine.frame(now) && this.canvas) {
       draw(this.canvas, this.engine.buf, d.sc);
@@ -601,7 +610,8 @@ export class CompanionRuntime {
     };
     const dec = this.brain.tick(sig, Math.min(2, dt), this.engine.sm.asleep);
     this.quiet = dec.quiet || (this.voice?.quiet ?? false);
-    this.wantMove = dec.wantMove;
+    // While music plays it stays and dances instead of wandering off (owner: music moves constantly).
+    this.wantMove = dec.wantMove && !dec.beat;
     this.engine.inputs.beat = dec.beat;
     const sm = this.engine.sm;
     // Part 1c: the working animation while a code session or agent runs (voice and sleep still come first).
@@ -615,12 +625,13 @@ export class CompanionRuntime {
     }
     // A character's own context animations (CRT Bot's pools) stand in for the general pick some of the time.
     const pools = this.engine.char.pools;
-    if (dec.play) this.engine.play(poolSwap(dec.play, pools), now);
+    // Random idle tricks don't cut into the music moves.
+    if (dec.play && !(dec.beat && /^rare/.test(dec.play))) this.engine.play(poolSwap(dec.play, pools), now);
     // Music playing: a music move now and then (headphones, robot dance), never while it talks or listens.
     // Only once the last move has finished (the machine is back on its base), so the moves chain without cutting.
     const free = sm.cur === sm.base;
     if (!free && this.lastMusic && sm.cur === this.lastMusic) this.lastMusicMove = now;
-    const mv = free && !dec.play && !sm.asleep && sm.base !== "moving" && !["listening", "thinking", "talking"].includes(dec.base) ? musicMove(dec.beat, pools, now, this.lastMusicMove, Math.random, this.lastMusic) : null;
+    const mv = free && !(dec.play && !/^rare/.test(dec.play)) && !sm.asleep && sm.base !== "moving" && !["listening", "thinking", "talking"].includes(dec.base) ? musicMove(dec.beat, pools, now, this.lastMusicMove, Math.random, this.lastMusic) : null;
     if (mv) {
       this.lastMusicMove = now;
       this.lastMusic = mv;

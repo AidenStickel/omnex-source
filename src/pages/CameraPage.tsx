@@ -10,20 +10,25 @@ import { errText, Panel } from "../components/camera/CamParts";
 import { RecordPanel } from "../components/camera/RecordPanel";
 import { ScanPanel } from "../components/camera/ScanPanel";
 import { SettingsPanel } from "../components/camera/SettingsPanel";
+import { ReactPanel } from "../components/camera/ReactPanel";
+import { useCameraPlus } from "../components/camera/usePlus";
 import { useCameraSettings, useCameraState } from "../components/camera/useCamera";
 import "../camera.css";
+import { CAMERA_SETTINGS_EVENT } from "../lib/camera/settings";
 
 const TABS = [
   ["ask", "Show & ask"],
   ["scan", "Scan"],
   ["record", "Record"],
   ["call", "Call"],
+  ["moves", "Face & moves"],
   ["settings", "Settings"],
 ] as const;
 type Tab = (typeof TABS)[number][0];
 
 export function CameraPage() {
   const { s, set } = useCameraSettings();
+  const { p, set: setPlus } = useCameraPlus();
   const state = useCameraState();
   const video = useRef<HTMLVideoElement | null>(null);
   const [want, setWant] = useState(true);
@@ -78,10 +83,16 @@ export function CameraPage() {
     window.addEventListener(CAMERA_TAB, go);
     return () => window.removeEventListener(CAMERA_TAB, go);
   }, []);
-  const toggle = (on: boolean) => {
+  const toggle = async (on: boolean) => {
+    const m = await import("../lib/camera/stream");
+    if (on) {
+      // Lift a force-off BEFORE the preview asks for the camera (live 2026-12-26: "turn camera button not working"),
+      // then let presence, gestures and the rest start again as their settings say.
+      m.allowAgain();
+      setErr("");
+      void import("@tauri-apps/api/event").then((ev) => ev.emit(CAMERA_SETTINGS_EVENT, {})).catch(() => {});
+    } else m.release("page");
     setWant(on);
-    if (on) void import("../lib/camera/stream").then((m) => m.allowAgain());
-    if (!on) void import("../lib/camera/stream").then((m) => m.release("page"));
   };
   // "Force off" (owner, 2026-12-26): the camera, presence and gesture tracking, a recording and a call all stop now,
   // and stay off (even after a restart) until "Turn camera on".
@@ -126,7 +137,8 @@ export function CameraPage() {
               <p className="cam-muted"><b>Calls with your phone or Mac</b> over your private link, and <b>calls with other people</b> through a browser link, are coming later: they need video streaming over the link and a call server.</p>
             </Panel>
           )}
-          {tab === "settings" && <SettingsPanel s={s} set={set} />}
+          {tab === "moves" && <ReactPanel s={s} p={p} set={setPlus} setCam={set} />}
+          {tab === "settings" && <SettingsPanel s={s} set={set} p={p} setPlus={setPlus} />}
         </div>
       </div>
       {calling && <CallView s={s} onEnd={() => setCalling(false)} />}

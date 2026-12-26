@@ -95,7 +95,10 @@ function moveToward(st: RoamState, tx: number, ty: number, speed: number, dt: nu
 }
 
 /** One step. Returns true while it is travelling (the "moving" animation). */
-export function roamStep(st: RoamState, c: RoamCtx): boolean {
+export function roamStep(st: RoamState, c0: RoamCtx): boolean {
+  // Walkers stay on the floor unless "Sit on window edges" is picked (owner, 2026-12-26: "i don't want it to bounce
+  // around like this, i want it to walk around flat"). A perch it was sent to keeps working while it holds still.
+  const c = !c0.floats && c0.mode !== "edges" && !c0.hold ? { ...c0, edges: [] } : c0;
   const floor = c.area.bottom;
   // Walkers (and anyone on an edge) fall when nothing holds them up.
   if (st.falling) {

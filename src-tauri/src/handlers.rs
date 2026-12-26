@@ -271,6 +271,7 @@ macro_rules! omnex_handlers {
             dltrack::commands::downloads_settings_set, dltrack::commands::downloads_clear, dltrack::commands::downloads_open_folder,
             dltrack::commands::downloads_begin, dltrack::commands::downloads_report, dltrack::commands::downloads_end,
             // Companion: the desktop companion window.
+            lyrics::lyrics_now_playing, lyrics::lyrics_lookup, lyrics::lyrics_captions, // lyrics and captions in its bubble
             companion::companion_show, companion::companion_visible, companion::companion_place, companion::companion_passthrough,
             companion::companion_focus, companion::companion_cursor, companion::companion_sense, companion::companion_edges,
             // Companion Part 1d: windows, a small push, screens, the laser, overlays, photos, a wiki into the Library.
@@ -278,7 +279,7 @@ macro_rules! omnex_handlers {
             companion::play::companion_overlay, companion::play::companion_save_photo, companion::play::companion_library_file,
             // Camera: recordings folder, files and the local vision models.
             camera::camera_folder, camera::camera_folder_pick, camera::camera_files, camera::camera_write, camera::camera_open, camera::camera_read,
-            camera::models::camera_models, camera::models::camera_model,
+            camera::models::camera_models, camera::models::camera_model, camera::cloud::camera_cloud_look,
         ]
     };
 }

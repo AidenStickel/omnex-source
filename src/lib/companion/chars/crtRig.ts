@@ -1,5 +1,6 @@
 // CRT Bot's extra animations: the rig kit they share (lengths, the screen canvas, the part list one frame is built
-// from, and small drawing helpers). The animations themselves are in crtAnimsA.ts and crtAnimsB.ts.
+// from, and small drawing helpers). The animations themselves are in crtAnimsA.ts and crtAnimsB.ts (everyday) and
+// crtAnimsC.ts, crtAnimsD.ts and crtAnimsE.ts (camera reactions and games).
 import { facePose } from "../common.ts";
 import { EYES, MOUTHS, type EyeId, type MouthId } from "../faceKit.ts";
 import { FX_INK, GLYPHS } from "../fx.ts";
@@ -15,6 +16,12 @@ export const CRT_ANIM_DURATIONS: Record<AnimId, number> = {
   robodance: 3200, jump: 1700, juggle: 3600, sneeze: 2600, rocket: 3400, laser: 3000, thumbsup: 1700, facepalm: 2400,
   shrug: 1700, salute: 1900, clap: 2000, sit: 4000, tinker: 3600, charging: 3600, headphones: 4000, binoculars: 3400,
   hearteyes: 2600, pong: 3600, weather: 3800, clockface: 3200, victory: 2800, raincloud: 3800,
+  // Camera animations (crtAnimsC/D/E.ts).
+  smileback: 1800, laughback: 2200, gasp: 1500, comfort: 3200, calmdown: 3200, yawnback: 2400, peekaround: 2600,
+  winkback: 1600, kissback: 2000, tongueback: 1800, nodyes: 1600, shakeno: 1600, browraise: 1800, countdown: 3200,
+  rps_rock: 2400, rps_paper: 2400, rps_scissors: 2400, windance: 2800, soreloser: 2600, tiegame: 2000,
+  simonpoint: 2400, staredown: 6000, wateryeyes: 2600, peeksearch: 3200, peekfound: 1800, trophy: 3200, copyme: 3000,
+  flashready: 3600, guessing: 3000, drawguess: 3600, stretchlead: 4000, posturetip: 2600, dancealong: 4000,
 };
 
 
