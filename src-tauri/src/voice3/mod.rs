@@ -40,9 +40,20 @@ pub fn data_dir(app: &AppHandle) -> AppResult<PathBuf> {
     Ok(d)
 }
 
+/// Kinds kept per person (calibration profiles, "it's Sam"): "<kind>@<profile id>"; the owner keeps the plain kind.
+pub const PROFILE_KINDS: &[&str] = &["brain", "scorecard", "voicetest"];
+
+fn profile_id_ok(p: &str) -> bool {
+    !p.is_empty() && p.len() <= 24 && p.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
 /// The file for a kind, refusing anything not on the list (no paths from the window).
 pub fn store_path(dir: &std::path::Path, kind: &str) -> Result<PathBuf, String> {
-    if !KINDS.contains(&kind) {
+    let ok = match kind.split_once('@') {
+        None => KINDS.contains(&kind),
+        Some((base, who)) => PROFILE_KINDS.contains(&base) && profile_id_ok(who),
+    };
+    if !ok {
         return Err("Unknown voice store.".into());
     }
     Ok(dir.join(format!("{kind}.json")))

@@ -1,0 +1,33 @@
+/* Calibration window (components/calibrate): the shared modal, card, btn and badge parts plus a few layout rules.
+   Loaded with the window only. Light game feel: progress bar, "Nice!", score badges, the before/after reveal. */
+.cal-modal { width: min(760px, 94vw); max-height: 88vh; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+.cal-head { gap: 10px; align-items: center; }
+.cal-head h2 { margin: 0; }
+.cal-opts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.cal-opt { display: flex; flex-direction: column; gap: 4px; }
+.cal-seg { display: flex; gap: 4px; }
+.cal-go { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; padding: 12px; }
+.cal-go .muted { flex-basis: 100%; }
+.cal-sections { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.cal-sec { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; }
+.cal-sec-ico { font-size: 20px; line-height: 1.2; width: 26px; text-align: center; }
+.cal-progress { display: flex; flex-direction: column; gap: 4px; }
+.cal-progress .install-bar { margin-top: 0; }
+.cal-progress .install-bar i { transition: width 0.35s ease; }
+.cal-step { padding: 16px; display: flex; flex-direction: column; gap: 10px; min-height: 180px; }
+.cal-instr { margin: 0; font-size: 20px; line-height: 1.3; }
+.cal-flash { margin: 0; font-weight: 600; animation: cal-pop 0.35s ease; }
+.cal-flash.nice { color: var(--ok, var(--accent)); }
+.cal-flash.retry { color: var(--text-muted); }
+@keyframes cal-pop { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.cal-controls { justify-content: flex-end; }
+.cal-meter { height: 10px; border-radius: 5px; background: var(--bg-elev-2); overflow: hidden; }
+.cal-meter i { display: block; height: 100%; background: var(--accent); transition: width 80ms linear; }
+.cal-heard { font-family: var(--font-mono, monospace); font-size: 13px; }
+.cal-picks { display: flex; flex-wrap: wrap; gap: 6px; }
+.cal-reveal { display: flex; flex-direction: column; gap: 6px; padding: 14px; }
+.cal-reveal-num { font-size: 28px; }
+.cal-reveal-num s { color: var(--text-muted); font-size: 20px; }
+.cal-scores { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.cal-imps { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+@media (prefers-reduced-motion: reduce) { .cal-flash, .cal-progress .install-bar i, .cal-meter i { animation: none; transition: none; } }

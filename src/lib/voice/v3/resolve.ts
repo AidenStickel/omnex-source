@@ -18,6 +18,7 @@ import { rewriteSynonyms } from "./synonyms.ts";
 import { applyContext, type PcContext } from "./context.ts";
 import "./actions3.ts";
 import "./teachActions.ts";
+import "./calibrateActions.ts";
 
 export type Decision =
   | { kind: "run"; steps: Step[]; via: string; text: string; picked?: string }

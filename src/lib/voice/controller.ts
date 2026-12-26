@@ -32,6 +32,7 @@ import { think, type ThinkHost } from "./v3/think";
 import { lastContext, noteCommand, refreshContext } from "./v3/context";
 import { endWatchTyped, watchFailure, type Link } from "./v3/watch";
 import { bindTeach, type TeachHost } from "./v3/teach";
+import "./v3/calibrateRun";
 import { speechPause } from "./v3/ladderPrefs";
 import { BLOCKED, hooks3 } from "./v3/handlers3";
 import { switchOn } from "./v3/switches";
@@ -246,10 +247,16 @@ export class VoiceController {
     void api.settingsSet("device.voice.macros", JSON.stringify(list)).catch(() => {});
   }
 
+  /** Hearing words from calibration (device.voice.promptWords): first, so they always fit. */
+  promptWords: string[] = [];
+  setPromptWords(w: string[]) {
+    if (w.join("\n") !== this.promptWords.join("\n")) (this.promptWords = w), this.vocab();
+  }
+
   /** "Know my words": command words, app names, learned phrases and facts bias the recognizer. */
   private vocab() {
     const facts = this.store.brain.facts.map((f) => f.value);
-    const words = [...learnedPhrases(this.learnedStore), ...this.ui.macros.map((m) => m.phrase), ...facts, ...this.apps];
+    const words = [...this.promptWords, ...learnedPhrases(this.learnedStore), ...this.ui.macros.map((m) => m.phrase), ...facts, ...this.apps];
     if (words.length) void hearingVocab(words.slice(0, 3000)).catch(() => {});
   }
 
