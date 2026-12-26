@@ -190,6 +190,11 @@ export class Extras {
       case "cardoff":
         this.hideCard();
         return true;
+      // Part 1d: the global shortcut opens the type box beside the companion (it goes to the companion chat).
+      case "typebox":
+        this.rt.onTell("show", "");
+        this.rt.openTyping(true);
+        return true;
       case "progress":
         try {
           this.prog = JSON.parse(arg);

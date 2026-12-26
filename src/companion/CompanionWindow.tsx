@@ -1,13 +1,17 @@
 // The desktop companion window (index.html?window=companion, its own lazy chunk): the character on a
 // transparent canvas, its speech bubble and the little type box. The work happens in runtime.ts.
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
+import { emit } from "@tauri-apps/api/event";
+import { CMD_EVENT } from "../lib/companion/events";
 import { CompanionRuntime, type View } from "./runtime";
 import type { ExtrasView } from "./extras";
 import { StatusCard } from "./StatusCard";
 import { PlayLayer } from "./PlayLayer";
 import "./companionWindow.css";
+
+/** Part 1d: the companion chat in Omnex (the Companion page's Chat tab). */
+const openChat = () => void emit(CMD_EVENT, { op: "chat" }).catch(() => {});
 
 /** The character's neon color for its speech bubble (CRT Bot amber; room for future characters). */
 const NEON: Record<string, string> = { crt: "#ffa53c" };
@@ -76,6 +80,7 @@ export function CompanionWindow() {
       {view.typing && (
         <form ref={box} className="cw-type" onSubmit={send}>
           <input autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Ask me anything…" aria-label="Type to the companion" onBlur={() => !text && rt.current?.openTyping(false)} />
+          <button type="button" className="cw-full" onMouseDown={(e) => e.preventDefault()} onClick={openChat} title="Open the full chat in Omnex" aria-label="Open the full chat">↗</button>
         </form>
       )}
       {b && (
@@ -91,7 +96,7 @@ export function CompanionWindow() {
           )}
           {b.reply && <div className="cw-reply">{long ? `${b.reply.slice(0, 250).trimEnd()}…` : b.reply}</div>}
           {long && (
-            <button className="cw-open" onClick={() => void invoke("app_show_main", { page: "voicecontrol" }).catch(() => {})}>
+            <button className="cw-open" onClick={openChat}>
               Open in Omnex
             </button>
           )}

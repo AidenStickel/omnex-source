@@ -81,12 +81,17 @@ export function startBridge(ctl: Ctl): () => void {
     if (shouldResume(ctl.ui, !!ctl.pausedByUser, alwaysListen)) ctl.resumeWake?.();
   }, 10000);
   const unCues = onCues((c) => void emit(CUES_EVENT, c).catch(() => {}));
+  // Part 1d: spoken chat requests and the typed box land in the companion chat's one thread.
+  const link = import("./chat/link");
+  void link.then((m) => m.startLink()).catch(() => {});
   const uns = [
     listen<{ op: string; text?: string }>(CMD_EVENT, (e) => {
       const { op, text } = e.payload ?? { op: "" };
       if (op === "listen") void ctl.listen();
-      else if (op === "typed" && text?.trim()) void ctl.handleTyped(text.trim());
+      // Part 1d: the typed box goes to the companion chat's thread (its full agent) while that's on.
+      else if (op === "typed" && text?.trim()) void link.then((m) => void (m.deskTyped(text.trim()) || ctl.handleTyped(text.trim())));
       else if (op === "stop") ctl.escape();
+      else if (op === "chat") void import("./chat/hub").then((m) => m.openChat(true));
       else if (op === "hello") {
         last = "";
         send(ctl.ui);
@@ -115,6 +120,7 @@ export function startBridge(ctl: Ctl): () => void {
   void watch.then((m) => m.startWatch()).catch(() => {});
   running = () => {
     void watch.then((m) => m.stopWatch()).catch(() => {});
+    void link.then((m) => m.stopLink()).catch(() => {});
     unsub();
     unCues();
     window.clearInterval(tick);
