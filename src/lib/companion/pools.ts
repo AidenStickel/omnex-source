@@ -1,5 +1,5 @@
 // Companion: the behaviour brain picks a general state ("rare1", "happy", "sorry", music bobbing); a character that
-// has extra animations in its context pools (CRT Bot's 30, see chars/crtAnims.ts) plays one of those instead some
+// has extra animations in its context pools (CRT Bot's 63, see chars/crtAnims.ts) plays one of those instead some
 // of the time, so the same moment looks different each time. Pure (tests: tests/ui/companionPools.test.mjs).
 import type { AnimId, AnimPool, StateId } from "./types";
 

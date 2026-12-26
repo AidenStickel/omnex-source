@@ -7,7 +7,7 @@ import type { AnimId, CharacterDef, CharacterId } from "./types.ts";
 
 /**
  * Extra animations a character doesn't draw itself show its fallback state (ANIM_FALLBACK) for the fallback's
- * length, so play("coffee") is always safe on every character (CRT Bot draws all 30; kept for future characters).
+ * length, so play("coffee") is always safe on every character (CRT Bot draws all 63; kept for future characters).
  */
 export function withAnimFallback(def: CharacterDef): CharacterDef {
   const own = new Set<AnimId>(def.anims ?? []);

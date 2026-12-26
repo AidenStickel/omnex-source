@@ -22,16 +22,21 @@ export type StateId =
   | AnimId;
 
 /**
- * Extra animations (CRT Bot draws all 30; a character that lacks one shows a close existing state instead, see
+ * Extra animations (CRT Bot draws all 63: 30 everyday ones, then 33 camera ones for expression reactions and camera
+ * games; a character that lacks one shows a close existing state instead, see
  * ANIM_FALLBACK in state.ts). Play them like any state: engine.play("coffee", now).
  */
 export type AnimId =
   | "typing" | "reading" | "coffee" | "glitch" | "boot" | "shutdown" | "loadbar" | "radar" | "robodance" | "jump"
   | "juggle" | "sneeze" | "rocket" | "laser" | "thumbsup" | "facepalm" | "shrug" | "salute" | "clap" | "sit"
-  | "tinker" | "charging" | "headphones" | "binoculars" | "hearteyes" | "pong" | "weather" | "clockface" | "victory" | "raincloud";
+  | "tinker" | "charging" | "headphones" | "binoculars" | "hearteyes" | "pong" | "weather" | "clockface" | "victory" | "raincloud"
+  | "smileback" | "laughback" | "gasp" | "comfort" | "calmdown" | "yawnback" | "peekaround" | "winkback" | "kissback"
+  | "tongueback" | "nodyes" | "shakeno" | "browraise" | "countdown" | "rps_rock" | "rps_paper" | "rps_scissors" | "windance"
+  | "soreloser" | "tiegame" | "simonpoint" | "staredown" | "wateryeyes" | "peeksearch" | "peekfound" | "trophy" | "copyme"
+  | "flashready" | "guessing" | "drawguess" | "stretchlead" | "posturetip" | "dancealong";
 
 /** Contexts the behaviour brain can map to a character's extra animations. */
-export type AnimPool = "working" | "rareIdle" | "cheer" | "sorry" | "unsure" | "ack" | "love" | "startup" | "shutdown" | "error" | "scan" | "music" | "time" | "weather" | "progress" | "charging";
+export type AnimPool = "working" | "rareIdle" | "cheer" | "sorry" | "unsure" | "ack" | "love" | "startup" | "shutdown" | "error" | "scan" | "music" | "time" | "weather" | "progress" | "charging" | "expression" | "game" | "coach";
 
 /** One part placed in sprite space (x, y = its top-left; the foot is 0,0). */
 export interface Layer {
