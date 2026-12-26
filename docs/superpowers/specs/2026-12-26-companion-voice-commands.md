@@ -63,3 +63,16 @@ come here · corners · sit on this window · follow me / stay there / wander ·
 
 ### Also requested (2026-12-26)
 - **Throw to wake:** grabbing or throwing a sleeping companion wakes it (surprised), and after it lands it stretches and starts listening again (and resumes wake-word listening if sleep had paused it).
+
+## Part 1d: the Companion page as the prompt hub (owner's 10 answers, 2026-12-26)
+- **Goal:** type (or say) anything to the companion on the Companion page; it sends the request to the AI/app the owner is using and does it there.
+- **Target:** the AI the owner is using in Omnex (home AI, Claude, ChatGPT, a Code session); a picker on the box shows and changes it.
+- **Where answers show:** each is a setting — chat on the Companion page, companion bubble + voice, open in that app, live preview stage acting it out (all available).
+- **Actions:** a full agent (Omnex tools and voice commands: open apps, run commands, start code sessions, automations, downloads), asking first only for risky things (delete, send, buy).
+- **Coding requests:** a setting — start/continue a Code session in the right project (Claude Code / Codex / home AI coding) or ask which project and tool first.
+- **History:** saved in Omnex history (same as AI Chat, searchable, marked "Companion").
+- **Attachments:** files & images (drop on the box or the companion), screenshot ("use my screen", local vision), voice (mic button), Library / offline wiki. When offline knowledge is added, the companion asks which source to learn from and uses the one picked.
+- **One thread:** spoken requests ("Hey Vio, …") and typed ones share one conversation.
+- **Layout:** a new "Chat" tab on the Companion page plus a one-line "Ask Vio anything…" box under the live preview on Home.
+- **While working:** step lines in the chat ("Opening Chrome… searching… done"), the progress sign on the desktop, a Stop button (and "stop"), which AI/model is working and its speed.
+- **When:** right after Part 1c, before Part 2.
