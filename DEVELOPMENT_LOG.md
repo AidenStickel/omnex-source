@@ -1,3 +1,12 @@
+## 2026-12-26 evening — Camera + companion waves merged on overhaul (main session, Claude)
+
+- **Camera Part 6:** regrouped Camera page (Live, Gestures, Face & body, Games, Scan & record, Settings with sub-tabs) and the gesture manager (Active/Disabled lists, on/off, change, delete/restore, per-gesture sensitivity, search, Try-it). Old "Sign and move commands" migrates unchanged.
+- **Owner's 10 answers** (spec 2026-12-26-camera-companion-next.md): hands-free mouse (finger + head, SendInput, armed only on purpose), multi-person (main user lock default, opt-in local face recognition via MediaPipe Image Embedder, guest mode, anyone), window climbing/riding + multi-monitor follow me + screen awareness (app reactions; local screen read only on ask), memory of you (routines + moments, local, deletable) + lessons (guided on-screen + wiki quizzes), phone (CRT Bot screen + widget + hand-off, RPS/Simon/fingers on the phone camera, phone as PC webcam over the live link, /v1/companion check-in; minSdk 24 -> 28). No puppet mode, CRT Bot only, focus/wellbeing undecided.
+- **Calibration:** Tracking Accuracy Guide (26 pp) listed 15 limits; 13 fixed, 5 and 10 partly (protected diverse pools, learned swipes/waves, 5/s while voice busy, label checks, backlight, Lite/Full/Heavy body model, punch/dodge/freeze scoring, true blind test, preview shape, length hints).
+- **Air drawings** (check, X, circle, arrow) now work outside games through the gesture manager.
+- **Fixes:** Code page permission race (answered card cleared before the agent hears it; PR #1 CI); phone button name, stale text, 113 moves, mouse auto-off 120 s; private docs folders git-ignored.
+- **Checks:** npm build OK, start-up 1484/1500; UI 1258/1258; cargo 1,313; clippy clean; flutter analyze clean, 192 tests. Nothing tested on real hardware.
+
 ## 2026-12-26 — Companion Part 1d-A built: the companion's chat page and the prompt hub (branch companion-part1d-chat, not merged; Claude builder agent)
 
 Spec: the "Part 1d" sections of docs/superpowers/specs/2026-12-26-companion-voice-commands.md. Plan: docs/superpowers/plans/2026-12-26-companion-part1d-chat.md. The branch was cut from overhaul dc45f5d.
