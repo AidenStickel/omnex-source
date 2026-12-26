@@ -1,0 +1,88 @@
+<section class="flow">
+<h2 id="companion">8. The companion: CRT Bot {D26} {LIVE}</h2>
+<div class="sechead">{CRT:waving}<p>A small pixel robot that lives on your desktop, talks through voice control, reacts to what you do and plays. The design was approved on December 25 (Live Stage page, four row-B characters). Everything below was built on December 26. The commands guide (docs/Omnex_Companion_Commands.pdf, 38 pages) lists every phrase.</p></div>
+
+<h3>One character: CRT Bot</h3>
+<p>Four characters were drawn first: Vio, Axolotl, Holo Cube and CRT Bot. The owner kept CRT Bot only. Old saved picks load as CRT Bot. He has a black body, an amber CRT face and orange antennas. He walks, his screen shows faces, and his antennas wiggle.</p>
+
+<h3>Part 1: on the desktop</h3>
+<ul class="tight">
+<li><b>Desktop window:</b> see-through, always on top, click-through except on CRT Bot himself. It hides in full-screen games and videos and remembers its position.</li>
+<li><b>Where he lives:</b> wander, sit on window edges, follow the mouse or stay put. Drag, throw and drop him.</li>
+<li><b>Behavior brain:</b> voice first, then Omnex events, then what you are doing, then idle life. Moods, learned likes and a "Show why" button.</li>
+<li><b>Voice:</b> his name works as a wake phrase (<span class="say">Hey CRT Bot</span>) next to "Hey Omnex". His mouth follows the real speaking level.</li>
+<li><b>Neon speech bubble:</b> dark glass with an amber glowing border, a name tag, thinking dots and a type box.</li>
+<li><b>Move commands:</b> <span class="say">come here</span>, corners, <span class="say">sit on this window</span>, <span class="say">follow me</span> / <span class="say">stay there</span> / <span class="say">wander</span>, <span class="say">hide</span> / <span class="say">come back</span>, <span class="say">take a nap</span> / <span class="say">wake up</span>, <span class="say">bigger</span> / <span class="say">smaller</span>, <span class="say">dance</span> / <span class="say">wave</span> / <span class="say">spin</span>.</li>
+<li><b>Always listen for my wake word</b> {DEF:On}: a pause you did not make (a mic error, "I'm leaving") turns wake listening back on within 10 s. Only Mic off or "stop listening" pause it.</li>
+</ul>
+
+<h3>Part 1b: voice commands for every group</h3>
+<table class="sm">
+<colgroup><col style="width:16%"><col style="width:84%"></colgroup>
+<tbody>
+<tr><td><b>Fun</b></td><td><span class="say">tell me a joke</span>, fun facts (offline), <span class="say">how are you feeling</span> (his real mood), tricks, high five, rock-paper-scissors, guess the number, <span class="say">play catch</span>, <span class="say">play fetch</span>.</td></tr>
+<tr><td><b>Timers</b></td><td>A countdown sign he holds, <span class="say">remind me at 5 pm to stretch</span>, <span class="say">start a focus timer</span> (25/5), "tell me when it finishes".</td></tr>
+<tr><td><b>Modes</b></td><td>Focus, game, party and night modes; <span class="say">be quiet for an hour</span>.</td></tr>
+<tr><td><b>You and him</b></td><td><span class="say">call me Sam</span>, <span class="say">your name is Pip</span>, personality, pet care (<span class="say">good job</span> / <span class="say">bad bot</span>), <span class="say">let's chat</span> ... "bye", <span class="say">remember that I like green tea</span>.</td></tr>
+<tr><td><b>Omnex</b></td><td>Brain, practice, <span class="say">how's my PC</span>, <span class="say">what's downloading</span>, media, info, routines (<span class="say">good morning</span>, <span class="say">good night</span>), "when I say ..., do ...", <span class="say">note this</span>, <span class="say">summarize this page</span>.</td></tr>
+<tr><td><b>What's New tour</b></td><td>After an update he offers a tour. He narrates the newest changelog entry, opens each page and points at the feature. Answers <span class="say">next</span>, <span class="say">back</span>, <span class="say">skip</span>, <span class="say">later</span>, <span class="say">tell me more</span>. The changelog holds a 5.13.0 "Companion" entry (unreleased).</td></tr>
+</tbody></table>
+
+<h3>Part 1c: AI status and usage</h3>
+<ul class="tight">
+<li><b>Ask:</b> <span class="say">how's my usage</span>, <span class="say">what's Claude doing</span>, <span class="say">when does my limit reset</span>, code sessions, the home AI (model, speed, memory, queue), what's running, spent today, best AI today, local savings, daily recap. Short answer first, then "Want details?".</li>
+<li><b>Job control:</b> <span class="say">pause my jobs</span> / <span class="say">resume my jobs</span>, stop (asks first), retry failed, start next. <span class="say">switch to my other Claude account</span> asks first.</li>
+<li><b>Neon status card</b> next to him: plan bars (accounts summed, best one named), plain reset times, a forecast, jobs with %, and cost. Auto-hides; a pin keeps it.</li>
+<li><b>Alerts he raises:</b> near a limit (at the thresholds you set), weekly 95%, a 98% handoff offer, resets, a job finished, failed or needing you. Quiet hours apply.</li>
+<li><b>Visuals:</b> a progress sign with a % bar; his mood follows usage; he types while a code session or agent runs.</li>
+<li><b>Throw to wake:</b> grabbing a sleeping CRT Bot wakes him. He lands surprised, stretches and listens.</li>
+<li>Nicknames only, never email addresses. Tests check for it.</li>
+</ul>
+</section>
+
+<section class="flow">
+<h3>Part 1d-B: rough handling and play</h3>
+<div class="strip">
+<div class="t">{CRT:dizzy}<b>dizzy</b></div><div class="t">{CRT:annoyed}<b>annoyed</b></div><div class="t">{CRT:thrown}<b>thrown</b></div><div class="t">{CRT:new-juggle}<b>juggle</b></div><div class="t">{CRT:new-laser}<b>laser</b></div><div class="t">{CRT:new-headphones}<b>headphones</b></div><div class="t">{CRT:new-robodance}<b>robodance</b></div><div class="t">{CRT:cam-trophy}<b>trophy</b></div>
+</div>
+<ul class="tight">
+<li><b>Five patience stages</b> as throws, drops, drags, bounces and pokes repeat: "Ouch!" &rarr; "Hey, careful!" &rarr; "Seriously?!" &rarr; "I'm getting dizzy..." &rarr; "That's it, I'm out!". Dizzy stars, a bandage and steam.</li>
+<li><b>When fed up</b> (a setting): sulk, storm off, or throw a pixel at you. <b>Make up</b> by petting him, saying <span class="say">sorry</span> or <span class="say">here's a treat</span>. Now <span class="say">come back</span>, <span class="say">come here</span> and <span class="say">show yourself</span> also end a storm-off.</li>
+<li><b>The toss game:</b> <span class="say">let's play toss</span>; throw him far; it keeps records.</li>
+<li><b>Window play</b> {DEF:Off}: peek, climb, nap on and push windows.</li>
+<li><b>Cursor games:</b> <span class="say">let's play tag</span>, <span class="say">let's play hide and seek</span>, and <span class="say">chase the laser</span> (hold F8).</li>
+<li><b>Toys:</b> ball, yarn and a block tower. <b>Right-click menu</b> (a radial ring). <b>File drop</b> onto him.</li>
+<li><b>Screens:</b> <span class="say">come to this screen</span>. <b>Comments</b> now and then. <b>Sound reactions</b> to a clap, a laugh or a whistle. <b>Photo mode</b> (<span class="say">take a picture of you</span>, PNG to Pictures\Omnex). <b>Hover</b> reactions.</li>
+</ul>
+
+<h3>Part 1d-A: the Chat tab (prompt hub)</h3>
+<p>The Companion page has a <b>Chat</b> tab. It reuses AI Chat's own chat pane, with CRT Bot beside it: a live mini sprite and mood, his name, the AI in use and its speed, <b>Stop</b>, <b>Talk</b>, <b>Use my screen</b>, <b>Private</b>, <b>Compare with Claude</b>, background jobs, offline knowledge, saved /commands and settings. The Home tab has an "Ask CRT Bot anything..." line.</p>
+<ul class="tight">
+<li><b>Routing:</b> <code>@claude</code>, <code>@chatgpt</code> or <code>@home</code> for one message; <code>@agent</code>; <code>@code</code> and coding requests go to a Code session (or ask first). The default AI is the one in use, then the last used, then the home AI. Private mode uses the home AI only.</li>
+<li>Typed Omnex commands run through voice control, which still asks before risky steps. Multi-step plans start after a few seconds unless you change them. <span class="say">remember this</span> saves to shared memory. A line under each answer shows the AI, time, tokens and cost.</li>
+<li><b>One thread:</b> spoken requests, the desktop type box, the global shortcut and the Home line all share one conversation.</li>
+<li><b>Layout fix:</b> the first version looked "clumped together and glitched". The pane now uses AI Chat's own styles and fills the column; step lines are a slim strip of the last 4; side cards scroll.</li>
+</ul>
+
+<h3>89 animations</h3>
+<p>CRT Bot has <b>26 main moves</b> and <b>63 extras</b>: 30 everyday extras (typing, reading, coffee, juggle, rocket, glitch, boot, victory, rain cloud and more) and 33 camera animations (Section 9). The Companion page's <b>Every animation...</b> picker loops any of them in the live preview. Context pools let the brain pick his own moves for idle, cheer, sorry and work. The body never rotates or leans in any of them; a test checks every frame.</p>
+</section>
+
+<section class="flow">
+<h3>Changes the owner asked for on December 26</h3>
+<table class="sm">
+<colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+<tbody>
+<tr><td><b>&#8634; Reset</b> button</td><td>On the Companion page header. It puts him back to normal: upright, awake, visible, forgiven, on the main screen, with a wave.</td></tr>
+<tr><td><b>How much it talks</b></td><td>A slider in the Voice and brain card {DEF:Normal}. <b>Silent</b>: bubble only, answers too. <b>Some</b>: answers out loud, his own remarks in the bubble. <b>Normal</b>: both out loud. <b>More</b>: remarks one step more often.</td></tr>
+<tr><td><b>Walks flat</b></td><td>In Wander mode he stays on the floor (window tops only with "Sit on window edges"). The walk no longer bobs. Listening, thinking and petting no longer tilt him.</td></tr>
+<tr><td><b>Never sideways</b></td><td>The camera's head-tilt mirror turned his window 10 degrees and left it there. The lean is gone from the desktop and the call view.</td></tr>
+<tr><td><b>Music dancing</b></td><td>While music plays he stays and dances with no wandering. Idle tricks don't cut in. Moves chain with a 100 ms gap (was 300) through four music moves: headphones, robodance, dancealong and clap.</td></tr>
+<tr><td><b>Fetch ball</b></td><td>The fetch and catch balls land at his feet, not under the taskbar.</td></tr>
+<tr><td><b>Carrying him</b></td><td>While music, lyrics or captions play, carrying him shows a face, not a bubble line. "Where are we going?" comes at most every 3 minutes (was 20 s).</td></tr>
+</tbody></table>
+
+<h3>The P2 Companion page {LIVE}</h3>
+<p>The owner asked for a page that is "more symmetrical and organized". The Home tab now uses P2, "Stage hero + cards": the Live Stage and a <b>Right now</b> card side by side (2 : 1, same height), then twelve settings cards in an even 4 / 2 / 1-column grid. Cards: Character, Where and when, Calling it, Speech bubble; Voice and brain, Seeing, Play, Status and check-ins; Behavior, Animation, Answers and names, Modes and updates. Each card keeps three or four rows. <b>All settings</b> opens the full panels in a drawer, so every control stays reachable. The Games and Lyrics and captions cards joined later the same day. The stage now fits CRT Bot at big sizes (his head was cut off at 256 px).</p>
+<figure><img class="shotimg" src="../redesign-concepts/shots/p2-linear.png" alt="P2 Companion page concept in Linear Pro"><figcaption>P2 in the Linear Pro look, from docs/Omnex_Redesign_Menus_and_Companion.pdf. Design mockup with sample data; the built page follows it.</figcaption></figure>
+</section>

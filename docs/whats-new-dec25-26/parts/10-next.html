@@ -1,0 +1,66 @@
+<section class="flow">
+<h2 id="next">14. Being built and coming next</h2>
+<h3>Being built now {BUILD}</h3>
+<div class="card best"><h4>Tune everything (branch <i>tune</i>)</h4>
+<p>The owner asked for "every single part of the companion and its systems to be fully tunable". The design was written on December 26. The branch has no commits yet.</p>
+<ul class="tight">
+<li><b>One list of tunables.</b> Each has a label, plain-words help, a group, a type (slider, switch, choice, text or a list of lines), a default, a range, a step and a unit. Changes apply live.</li>
+<li><b>Every hard-coded number and line moves into it</b>, grouped: Movement, Animation, Music, Lyrics and captions (including a timing offset slider for sync), Rough handling, Talking (every line he says, editable), Camera reactions, Games, Voice and bubble, and Brain.</li>
+<li><b>A "Tune everything" card</b> on the Companion page opens a full panel with search, reset per item, per group or for everything, named presets (save, load, delete), and export and import as a file.</li>
+</ul></div>
+<div class="card"><h4>The rest of the redesign (branch <i>redesign</i>)</h4>Every remaining page restyled in Linear Pro and Notion Workspace inside the one shell (Section 11).</div>
+
+<h3>Planned in the specs {PLAN}</h3>
+<table class="sm">
+<colgroup><col style="width:24%"><col style="width:76%"></colgroup>
+<thead><tr><th>Item</th><th>What is planned</th></tr></thead>
+<tbody>
+<tr><td>Companion Part 2: lessons</td><td><span class="say">show me how ... works</span> gives a narrated, animated lesson in a floating window: diagrams, 3D models, slides and live simulations. Shorter, longer, simpler, deeper; pause, next, back, repeat; save, export, quiz me. A lesson library with instant replay.</td></tr>
+<tr><td>Part 2: screen help and coding</td><td>"What's this?", "point at the ... button", "read this to me", "explain this error"; "explain this code", "run the tests", "what's failing?", "hand it to Code".</td></tr>
+<tr><td>Companion Part 3: bigger brain</td><td>Offline knowledge first (wikis, your files, learned pages) with a source line on answers; a full-text and meaning index of the wikis; a Qwen-class 35B slot for lessons and hard questions; the Knowledge, Skills and Memory tabs.</td></tr>
+<tr><td>One-button Improve</td><td>Press once and the companion and home AI keep improving: speed, intelligence, memory and efficiency. It offers <b>Local</b>, <b>Cloud</b> or <b>Auto</b> (cloud when there is spare usage, else local). The cloud improver defaults to Claude Code, uses only spare usage, changes Omnex's code only in a safe copy, and waits for your OK. Every change is tested before it is kept.</td></tr>
+<tr><td>Camera calls and devices</td><td>Calls with your other devices and with other people, Omnex as a virtual camera, and the phone as a camera.</td></tr>
+<tr><td>Releasing</td><td>Merging <i>overhaul</i> into <i>main</i> (pull request #1) and publishing the next version wait for the owner's decision. The changelog already holds a 5.13.0 "Companion" entry.</td></tr>
+</tbody></table>
+</section>
+
+<section class="flow">
+<h2 id="limits">15. Known limits</h2>
+<table class="sm">
+<colgroup><col style="width:28%"><col style="width:72%"></colgroup>
+<thead><tr><th>Limit</th><th>What it means</th></tr></thead>
+<tbody>
+<tr><td>Camera not tuned on a real webcam</td><td>Every expression, sign, pose and game threshold was set from the code and tests. Expect some misses and false triggers. The sensitivity sliders help.</td></tr>
+<tr><td>Tongue out is a guess</td><td>The face model has no tongue reading. It is guessed from an open jaw and a rolled lower lip.</td></tr>
+<tr><td>Captions not tried end to end</td><td>Now-playing, the LRCLIB lookup and loopback capture worked live. Whisper captions of real audio have not been tried end to end.</td></tr>
+<tr><td>Voice extras not all tried live</td><td>Real benchmark runs, the idle reading the autopilot uses, LM Studio start from Fix it, and the save and open dialogs were not checked live.</td></tr>
+<tr><td>Meaning ladder thresholds</td><td>Real LM Studio embeddings, the sureness thresholds and real home-AI quiz output were not checked live at build time.</td></tr>
+<tr><td>No local fine-tuning here</td><td>This PC's AMD RX 6600 has no CUDA or ROCm support for training. The brain exports training data and a written handoff instead.</td></tr>
+<tr><td>Phone voice</td><td>Test APKs only. The wake-word numbers come from synthetic clips.</td></tr>
+<tr><td>Start-up budget nearly full</td><td>Start-up script is at 1,469 of 1,500 KB. New screens must load lazily.</td></tr>
+<tr><td>Voice and force-off</td><td>"Turn on the camera" opens the Camera page but does not lift a force-off; only the page's button does.</td></tr>
+<tr><td>Companion gaps</td><td>"I hate this song" saves 5 stars; "sit on this window" picks the first window edge in the list, not the one under the pointer; some CRT Bot moves (loadbar, boot, shutdown, charging) show only in the preview list.</td></tr>
+<tr><td>Camera phrases accept old names</td><td>Camera phrases still accept Vio, Axo, Axolotl and Holo in front. This is harmless.</td></tr>
+<tr><td>CI</td><td>The Rust jobs on pull request #1 were still running when this was written.</td></tr>
+</tbody></table>
+</section>
+
+<section class="flow refs">
+<h2 id="sources">16. Sources</h2>
+<p class="intro">Every statement was read from these files and commits on branch <i>overhaul</i> (through c8a19a5) on December 26, 2026, and spot-checked in the code named. No outside sources were used. Measured numbers are the builders' own measurements as recorded in the commits.</p>
+<p>[1] Omnex project, git log of branch <i>overhaul</i>, December 25&ndash;26, 2026 (commits 8b6a73d through c8a19a5).</p>
+<p>[2] Omnex project, "DEVELOPMENT_LOG.md," entries dated December 25&ndash;26, 2026.</p>
+<p>[3] Omnex project, "Voice: the meaning ladder and a voice system that teaches itself," docs/superpowers/specs/2026-12-25-voice-meaning-ladder-design.md, Dec. 2026.</p>
+<p>[4] Omnex project, "Voice extras: analytics, panel buttons, live view, history, brain view, health, data, benchmarks," docs/superpowers/specs/2026-12-25-voice-extras-design.md, Dec. 2026.</p>
+<p>[5] Omnex project, "Omnex Companion: design," docs/superpowers/specs/2026-12-25-companion-design.md, Dec. 2026.</p>
+<p>[6] Omnex project, "Companion voice commands," docs/superpowers/specs/2026-12-26-companion-voice-commands.md (including Lyrics and captions, and Tune everything), Dec. 2026.</p>
+<p>[7] Omnex project, "Camera and webcam features," docs/superpowers/specs/2026-12-26-camera.md, Dec. 2026.</p>
+<p>[8] Omnex project, "Omnex redesign: Linear Pro + Notion Workspace themes, M2/M3 menus, P2 Companion page," docs/superpowers/specs/2026-12-26-redesign-design.md, Dec. 2026.</p>
+<p>[9] Omnex project, <i>Omnex Companion Voice Commands</i>, docs/Omnex_Companion_Commands.pdf (source docs/companion-commands-guide/parts/), Dec. 2026.</p>
+<p>[10] Omnex project, <i>Omnex Camera Guide</i>, docs/Omnex_Camera_Guide.pdf (source docs/camera-guide/parts/), Dec. 2026.</p>
+<p>[11] Omnex project, <i>Omnex Local AI Build Guide</i>, docs/Omnex_Local_AI_Build_Guide.pdf (source docs/local-ai-guide/), Dec. 2026.</p>
+<p>[12] Code spot-checks: src/lib/companion/talk.ts, settings.ts, rough.ts; src/lib/themes.ts; src/components/shell/Shell.tsx, ShellTop.tsx, MegaMenu.tsx, useSideWidth.ts; src/lib/voice/v3/speaker.ts, autopilot.ts, health.ts; src/lib/places.ts; src/pages/VoicePage.tsx, CompanionPage.tsx; src-tauri/src/brain/, dltrack/, lyrics/, model_slots/, link.rs, installs/voicelab.rs.</p>
+<p>[13] Omnex project, pull request #1, "Overhaul: Blueprint Chapter 14, voice upgrades and the animated desktop Companion," private source repository, opened Dec. 26, 2026.</p>
+<p>[14] Pictures: CRT Bot stills from docs/companion-commands-guide/img/; design mockups with sample data from docs/voice-page-concepts/, docs/downloads-concepts/ and docs/redesign-concepts/shots/.</p>
+<p>[15] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+</section>

@@ -1,0 +1,27 @@
+<section class="flow">
+<h2 id="redesign">11. The redesign: new looks and one menu {D26}</h2>
+<p>The owner asked to "improve the look of every single thing in Omnex", with one new menu for every page. Five concepts came first (docs/Omnex_Redesign_5_Concepts.pdf), then five menus and five Companion page layouts in the two chosen looks (docs/Omnex_Redesign_Menus_and_Companion.pdf). The owner picked Linear Pro and Notion Workspace, the M2 and M3 menus, and the P2 Companion page.</p>
+
+<h3>Part 1, merged {LIVE}</h3>
+<table class="sm">
+<colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+<tbody>
+<tr><td><b>Linear Pro</b></td><td>Variants <b>Graphite</b> (the new default; dark, dense, calm), <b>Snow</b> (bright white) and <b>Ink</b> (deep blue). Every install moves to Linear Pro once.</td></tr>
+<tr><td><b>Notion Workspace</b></td><td>Variants <b>Soft dark</b> (its default), <b>Paper</b> (clean white page) and <b>Sepia</b> (warm paper).</td></tr>
+<tr><td><b>Older looks</b></td><td>Carbon Pro and Light stay as choices. Settings &rarr; Appearance picks the look, the variant and the menu.</td></tr>
+<tr><td><b>M2 sectioned sidebar</b></td><td>The default menu, the same on every page: search, pinned pages, the seven places with hints, the open place's pages, and recent items. <b>Drag its edge to resize.</b> It snaps to an icon rail at the narrow end and stops at a max width. The width is saved per device. Double-click the edge to reset. Arrow keys resize it too (Shift for bigger steps).</td></tr>
+<tr><td><b>M3 top bar</b></td><td>Place tabs, page tabs and a seven-column mega-menu (Ctrl+M opens it). Drag the mega-menu's bottom edge to change its height; double-click resets it.</td></tr>
+<tr><td><b>Switch menus</b></td><td>Ctrl+Shift+M switches between M2 and M3.</td></tr>
+<tr><td><b>Chat and Code</b></td><td>Their own side panels became in-page sections inside the shell.</td></tr>
+<tr><td><b>P2 Companion page</b></td><td>Merged early so the owner could test it (Section 8).</td></tr>
+</tbody></table>
+<p class="small">Old layout CSS (Bento, Synthwave, Orbit, Workbench and others) was removed to stay inside the styles budget: 273 of 300 KB. Start-up script: 1,469 of 1,500 KB.</p>
+
+<div class="two">
+<figure><img class="shotimg" src="../redesign-concepts/shots/m2-linear.png" alt="M2 menu in Linear Pro"><figcaption>M2 sectioned sidebar, Linear Pro Graphite. Design mockup with sample data.</figcaption></figure>
+<figure><img class="shotimg" src="../redesign-concepts/shots/m3-notion.png" alt="M3 menu in Notion Workspace"><figcaption>M3 top bar and mega-menu, Notion Workspace. Design mockup with sample data.</figcaption></figure>
+</div>
+
+<h3>The rest of the pages {BUILD}</h3>
+<p>Every other page is being restyled in both looks on branch <i>redesign</i>. Two commits there so far: shell polish (compact M3 tools, mega-menu links, footer avatar, page crumbs on Multi-AI and Images) and a Settings preview helper. The Downloads bar, the Neon bubble, CRT Bot and the Camera page keep their design, restyled to match.</p>
+</section>
