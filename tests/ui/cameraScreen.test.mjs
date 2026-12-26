@@ -2,7 +2,7 @@
 // per-feature settings save, the folder and models show, and recordings are listed. Run: node --test tests/ui
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
-import { close, load, React, render, settleUntil } from "../screens/harness.mjs";
+import { close, load, React, render, settle, settleUntil } from "../screens/harness.mjs";
 
 const h = React.createElement;
 after(close);
@@ -68,6 +68,9 @@ test("Camera page: no webcam here, tabs, settings save, models, folder and recor
   assert.match(s.text(), /Call CRT Bot/);
   assert.match(s.text(), /coming later/);
   await s.unmount();
+  // Unmounting releases the camera through a lazy import; let it finish before the test ends (CI, ubuntu: "generated
+  // asynchronous activity after the test ended … transport was disconnected").
+  await settle(250);
 });
 
 test("Companion page: the Camera section saves camera settings", async () => {
