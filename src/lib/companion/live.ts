@@ -30,6 +30,17 @@ export interface Live {
   /** Part 1c: a status question waits for an answer until `until` (ms): "want details?" (yes / no), a switch or
    *  stop that asks first (yes / no), or the 98% question (switch / pause / keep going). */
   ask: StatusAsk | null;
+  /** Lessons: a guided lesson, a wiki lesson or a quiz is running ("" = none). */
+  lesson: "" | "guided" | "wiki" | "quiz";
+  /** A quiz question waits: true / false (thumbs answer) or multiple choice (fingers answer). */
+  quiz: "" | "tf" | "mc";
+  /** Thumbs and finger counts answer it too (the "Quiz answers" setting); the camera treats it as a question. */
+  quizGest: boolean;
+  /** The moment he brought up last (for "forget that"). */
+  lastMoment: { id: string; at: number } | null;
+  /** Topics learned in wiki lessons (lowercase), and those due for review: "quiz me on volcanoes" reaches them. */
+  lessonTopics: string[];
+  lessonsDue: string[];
 }
 
 export interface StatusAsk {
@@ -40,14 +51,14 @@ export interface StatusAsk {
   until: number;
 }
 
-export const live: Live = { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "", ask: null };
+export const live: Live = { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "", ask: null, lesson: "", quiz: "", quizGest: false, lastMoment: null, lessonTopics: [], lessonsDue: [] };
 
-/** Waiting for an answer: a game, the tour, an offer or a chat keep listening without the wake word. */
-export const busy = (now = Date.now()) => !!live.game || live.tour || live.offerUntil > now || live.chat || (!!live.ask && live.ask.until > now);
+/** Waiting for an answer: a game, the tour, a lesson, an offer or a chat keep listening without the wake word. */
+export const busy = (now = Date.now()) => !!live.game || live.tour || !!live.lesson || live.offerUntil > now || live.chat || (!!live.ask && live.ask.until > now);
 
 /** Resets everything (tests). */
 export function resetLive() {
-  Object.assign(live, { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "", ask: null });
+  Object.assign(live, { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "", ask: null, lesson: "", quiz: "", quizGest: false, lastMoment: null, lessonTopics: [], lessonsDue: [] });
 }
 
 /** Follow-up listening: the Companion page's seconds after each answer; longer while a game, the tour, an

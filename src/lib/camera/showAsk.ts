@@ -118,15 +118,18 @@ export async function moreDetails(): Promise<string> {
   return text;
 }
 
-/** "Show me how this works": names the object, then the companion explains it (lessons come in Part 2). */
+/** "Show me how this works": names the object, then a wiki lesson on it (lessons/wiki.ts), else the AI explains it. */
 export async function lessonFor(): Promise<string> {
   const r = await askCamera("lesson");
   if (r.error) return r.error;
   const name = objectName(r.answer);
   if (!name) return "I couldn't tell what that is. Hold it a little closer and try again.";
+  // Lessons: a short lesson with a quiz from your offline wikis when they have it, else the AI explains.
+  const why = await import("../companion/lessons/wiki").then((m) => m.teach(name)).catch(() => "x");
+  if (!why) return `That looks like a ${name}. Here's a short lesson.`;
   const ctl = await voiceCtl();
   window.setTimeout(() => void ctl.handleTyped(`Explain simply, in a few short steps, how a ${name} works.`), 2500);
-  return `That looks like a ${name}. Narrated lessons are coming soon; here's a quick explanation.`;
+  return `That looks like a ${name}. Here's a quick explanation.`;
 }
 
 /** Copies the picture so it can be pasted into AI Chat (Ctrl+V), when the setting allows a cloud AI. */

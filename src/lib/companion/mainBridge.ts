@@ -124,8 +124,12 @@ export function startBridge(ctl: Ctl): () => void {
   // Part 1c: the AI status watcher (alerts, moods, the progress sign), loaded after start-up.
   const watch = import("./statusWatch");
   void watch.then((m) => m.startWatch()).catch(() => {});
+  // Memory of you (owner's 7th answer): routines and moments, this PC only (memory/learn.ts).
+  const mem = import("./memory/learn");
+  void mem.then((m) => m.startLearn()).catch(() => {});
   running = () => {
     void watch.then((m) => m.stopWatch()).catch(() => {});
+    void mem.then((m) => m.stopLearn()).catch(() => {});
     void link.then((m) => m.stopLink()).catch(() => {});
     unsub();
     unCues();

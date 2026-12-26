@@ -86,7 +86,7 @@ export async function run1c(op: string, arg: string, _ctx?: RunCtx): Promise<Run
       live.ask = null;
       await refreshFollow().catch(() => {});
       if (!a) return answer("");
-      if (arg !== "yes") return answer(a.kind === "details" ? "Okay." : "Okay, I left it as it is.", ["play", "happy"]);
+      if (arg !== "yes") return answer(a.kind === "details" || /^(mem|lesson)/.test(a.op) ? "Okay." : "Okay, I left it as it is.", ["play", "happy"]);
       return onYes(a.op, a.arg, set);
     }
     case "limitpick": {
@@ -115,6 +115,11 @@ async function status(arg: string, set: CompanionSettings): Promise<RunResult> {
 async function onYes(op: string, arg: string, set: CompanionSettings): Promise<RunResult> {
   switch (op) {
     case "status": return status(arg, set);
+    // Memory of you and lessons ask yes / no too: forget everything, your usual music, a due review quiz.
+    case "memwipe": return (await import("./memory/memOps")).memVoice("memwipeyes", "");
+    case "memmusic": return { ...(await (await import("./memory/memOps")).memVoice("memmusic", arg)), quiet: true };
+    case "lessonreview": return (await import("./lessons/lessonOps")).lessonVoice("lessonreview", arg);
+    case "memstretch": return (await import("./lessons/lessonOps")).lessonVoice("lessonshow", "stretch");
     case "doswitch": return doSwitch(arg);
     case "dostop": return doStop(arg);
     case "handoff":

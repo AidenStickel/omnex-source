@@ -14,6 +14,7 @@ import type { CameraSettings } from "./settings";
 import { DEFAULT_PLUS, type CameraPlus } from "./plus";
 import { thumbTarget } from "./reactPlan";
 import { botAnim, botLine, nowPlaying } from "./botKit";
+import { memNote } from "../companion/memBus";
 
 async function speak(text: string) {
   bubble(text);
@@ -25,7 +26,9 @@ export async function greet() {
   if (!companion.on) return;
   tell("wake");
   tell("play", "waving", 300);
-  await speak(hello());
+  // Memory of you: "You're early today!", "Want your usual lo-fi?" or a moment (memory/learn.ts).
+  const extra = await import("../companion/memory/learn").then((m) => m.memGreeting()).catch(() => "");
+  await speak(extra ? `${hello()} ${extra}` : hello());
 }
 
 /** You left: nothing happens on purpose (owner: arrive only, no pause or lock). */
@@ -47,6 +50,7 @@ function rateSong(title: string, like: boolean) {
     const k = like ? "liked" : "disliked";
     o[k] = [title, ...(o[k] ?? []).filter((t) => t !== title)].slice(0, 200);
     localStorage.setItem(SONGS_KEY, JSON.stringify(o));
+    if (like) memNote({ kind: "song", title, liked: true, at: Date.now() });
   } catch {
     // private mode
   }
@@ -83,7 +87,8 @@ export async function gesture(g: Gesture, s: CameraSettings, px: CameraPlus = DE
   const ctl = await voiceCtl();
   const { isSpeaking } = await import("../voice/v3/speechMeter");
   const ask = await import("./showAsk");
-  const m = handAction(cfg, g, { phase: ctl.ui.phase, speaking: isSpeaking(), tour: tourOpen(), details: ask.detailsWaiting() });
+  // A lesson's quiz question counts as a question: thumbs answer true / false (lessons/wiki.ts).
+  const m = handAction(cfg, g, { phase: companion.quiz && companion.quizGest ? "ask" : ctl.ui.phase, speaking: isSpeaking(), tour: tourOpen(), details: ask.detailsWaiting() });
   route(g, m, (a) => void runAction(a, s, px));
 }
 

@@ -137,6 +137,30 @@ export interface CompanionSettings {
   lyricsSing: boolean;
   /** Lyrics box and text size, percent (100–250; lyricsSize.ts). */
   lyricsSize: number;
+  // ---- Memory of you (owner's 7th answer, 2026-12-26): routines and moments, this PC only unless synced ----
+  /** Learns your routine (start time, breaks, music by time of day, game days). Off = learning paused. */
+  memLearn: boolean;
+  /** Remembers moments: game records, first times, streaks, liked songs, logged moods, what you told him. */
+  memMoments: boolean;
+  /** How often he brings a memory up by himself: 0 never, 1 rarely, 2 sometimes. */
+  memMention: number;
+  /** Greetings that know your routine ("you're early today"). */
+  memGreet: boolean;
+  /** Offers your usual music for the time of day. */
+  memSuggest: boolean;
+  /** Stays quiet at your usual focus times. */
+  memFocusQuiet: boolean;
+  /** Copies the memory to your other computers through sync (off = this PC only). */
+  memSync: boolean;
+  // ---- Lessons (owner's 10th answer): guided help and wiki lessons with quizzes ----
+  /** The camera checks the camera steps of a guided lesson (a stretch, a thumbs up). */
+  lessonCam: boolean;
+  /** The home AI writes wiki lessons (off, or no home AI running: built from the article by rules). */
+  lessonAi: boolean;
+  /** Quiz answers by voice, thumbs and finger count, or by voice only. */
+  lessonAnswers: "all" | "voice";
+  /** Offers a review quiz when a topic is due. */
+  lessonReview: boolean;
 }
 
 export const COMPANION_DEFAULTS: CompanionSettings = {
@@ -211,6 +235,17 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
   lyricsShare: "voice",
   lyricsSing: true,
   lyricsSize: 160,
+  memLearn: true,
+  memMoments: true,
+  memMention: 1,
+  memGreet: true,
+  memSuggest: true,
+  memFocusQuiet: true,
+  memSync: false,
+  lessonCam: true,
+  lessonAi: true,
+  lessonAnswers: "all",
+  lessonReview: true,
 };
 
 export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;
@@ -244,6 +279,7 @@ const CHOICES: Partial<Record<keyof CompanionSettings, readonly (string | number
   lyricsWhen: ["off", "ask", "music", "all"],
   lyricsStyle: ["karaoke", "scroll"],
   lyricsShare: ["voice", "captions"],
+  lessonAnswers: ["all", "voice"],
 };
 const RANGES: Partial<Record<keyof CompanionSettings, [number, number]>> = {
   size: [48, 256],
@@ -258,6 +294,7 @@ const RANGES: Partial<Record<keyof CompanionSettings, [number, number]>> = {
   comments: [0, 3],
   talk: [0, 3],
   lyricsSize: [100, 250],
+  memMention: [0, 2],
 };
 
 /** Reads the settings store's raw values; anything missing or invalid falls back to the default. */

@@ -11,6 +11,7 @@ import { COMPANION_1B, COMPANION_SYNONYMS, firstRules, teachRule, withoutName } 
 import { COMPANION_1C, COMPANION_1C_SYNONYMS, askRule } from "./companionCommands1c.ts";
 import { COMPANION_1D } from "./companionCommands1d.ts";
 import { COMPANION_MOOD } from "./companionCommandsMood.ts";
+import { COMPANION_MEM, memRule } from "./companionCommandsMem.ts";
 
 type Slots = Record<string, string>;
 /** The character's name or "companion" may come first. */
@@ -46,12 +47,14 @@ export function installCompanion(raw: Record<string, string | undefined> = {}) {
   live.mode = (raw["companion.mode"] ?? "") as typeof live.mode;
   if (installed) return;
   installed = true;
-  addCatalog([...COMPANION_CATALOG, ...COMPANION_1B, ...COMPANION_1C, ...COMPANION_1D, ...COMPANION_MOOD]);
+  addCatalog([...COMPANION_CATALOG, ...COMPANION_1B, ...COMPANION_1C, ...COMPANION_1D, ...COMPANION_MOOD, ...COMPANION_MEM]);
   // His mood, for "how are you feeling?" and the Companion page (sent by the companion window).
   if (typeof window !== "undefined") void import("../companion/moodLive.ts").then((m) => m.startMoodLive()).catch(() => {});
   addActions([], firstRules(matchCommand), () => null, true);
   // Part 1c: a status question's answer (yes / no, switch / pause / keep going) comes before everything else.
   addActions([], [askRule((n) => withoutName(n, live.name))], () => null, true);
+  // Memory of you and lessons: a lesson's next / repeat / stop and quiz answers, "forget that", "quiz me" (first of all).
+  addActions([], [memRule((n) => withoutName(n, live.name))], () => null, true);
   addActions([], [teachRule(matchCommand)], () => null);
   SYNONYMS.push(...COMPANION_SYNONYMS, ...COMPANION_1C_SYNONYMS);
   // Reactions to other commands (screenshot flash, the timer sign, music); the reacting code loads on first use.

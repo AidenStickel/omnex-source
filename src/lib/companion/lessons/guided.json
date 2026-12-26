@@ -1,0 +1,93 @@
+[
+  {
+    "id": "tour-companion",
+    "title": "Tour the Companion page",
+    "about": "Where my settings live, the stage, memory and lessons.",
+    "words": ["tour", "companion", "page", "settings", "around"],
+    "steps": [
+      { "say": "This is your Companion page. Let's take a quick tour.", "page": "companion", "target": ".cp-head" },
+      { "say": "This switch turns me on and off. When I'm off, I leave your desktop.", "page": "companion", "target": "[aria-label=\"Companion on\"]" },
+      { "say": "Here's the live stage. Drag me on it to try a spot, and type or talk to me below it.", "page": "companion", "target": "section[aria-label=\"Live stage\"]" },
+      { "say": "These cards hold my settings. Each card's All settings button opens the full list. Try it on the Speech bubble card.", "page": "companion", "target": "button[aria-label=\"All Speech bubble settings\"]", "wait": { "kind": "click" }, "hint": "Click All settings on the Speech bubble card, or say next." },
+      { "say": "That's the full list for one card. Close it with the X or the Escape key, then say next.", "hint": "Say next when you're ready." },
+      { "say": "The Memory card shows the routine I've learned and the moments I remember. You can delete any of it, or pause my learning.", "page": "companion", "target": "section[aria-label=\"Memory of you\"]" },
+      { "say": "The Lessons card is where lessons like this one live, with your quiz scores and what's due for review.", "page": "companion", "target": "section[aria-label=\"Lessons\"]" },
+      { "say": "And if I ever get stuck, Reset puts me back to normal. That's the tour!", "page": "companion", "target": ".cp-head button", "text": "Reset" }
+    ]
+  },
+  {
+    "id": "camera-setup",
+    "title": "Set up the camera and calibrate",
+    "about": "Turn the camera on, calibrate it, and check it sees you.",
+    "words": ["camera", "webcam", "calibrate", "calibration", "setup", "set"],
+    "steps": [
+      { "say": "Let's set up your camera. Everything it sees stays on this PC.", "page": "camera", "target": ".cam-head" },
+      { "say": "First, turn the camera on with this button.", "page": "camera", "target": ".cam-row button", "wait": { "kind": "see", "target": "video[aria-label=\"Camera preview\"]:not([hidden])" }, "hint": "Press Turn camera on. If it's already on, say next." },
+      { "say": "Now press Calibrate camera. It walks you through your hands, face and moves, one step at a time.", "page": "camera", "target": ".cam-head button", "text": "Calibrate camera", "wait": { "kind": "click" }, "hint": "Click Calibrate camera at the top, or say next to skip it." },
+      { "say": "Follow the steps in the calibration window. You can stop any time and continue later. Say next when you're done.", "hint": "Say next when the calibration is done." },
+      { "say": "Let's check that it works. Give me a thumbs up!", "wait": { "kind": "cam", "ids": ["gesture:thumbsUp"] }, "hint": "Hold your thumb up toward the camera for a second, or say next to skip." },
+      { "say": "The Settings tab has when the camera runs and every other camera setting. You're all set!", "page": "camera", "tab": "settings", "target": ".cam-tabs button[role=tab]", "text": "Settings" }
+    ]
+  },
+  {
+    "id": "gestures-music",
+    "title": "Use hand gestures for music",
+    "about": "Pause, skip and go back a song with your hand.",
+    "words": ["gesture", "gestures", "hand", "hands", "music", "song", "pause", "skip", "swipe", "palm"],
+    "steps": [
+      { "say": "Your hands can control music. This is the Gestures tab.", "page": "camera", "tab": "gestures", "target": ".cam-tabs button[role=tab]", "text": "Gestures" },
+      { "say": "This list says what each gesture does. Search it, turn gestures off, or change what they do.", "page": "camera", "tab": "gestures", "target": "input[aria-label=\"Search gestures\"]" },
+      { "say": "Play some music, then hold up an open palm to pause it.", "wait": { "kind": "cam", "ids": ["gesture:stop"] }, "hint": "Show me your open hand, fingers up, facing the camera. Or say next." },
+      { "say": "Now swipe right with your fingertip to skip to the next song.", "wait": { "kind": "cam", "ids": ["gesture:swipeRight", "gesture:pointRight"] }, "hint": "Point a fingertip and move it to the right. Or say next." },
+      { "say": "And swipe left to go back a song.", "wait": { "kind": "cam", "ids": ["gesture:swipeLeft", "gesture:pointLeft"] }, "hint": "Point a fingertip and move it to the left. Or say next." },
+      { "say": "A thumbs up likes the song that's playing. Try it!", "wait": { "kind": "cam", "ids": ["gesture:thumbsUp"] }, "hint": "Thumb up toward the camera. Or say next." },
+      { "say": "That's it! An open palm plays the music again." }
+    ]
+  },
+  {
+    "id": "teach-gesture",
+    "title": "Teach a new gesture",
+    "about": "Show me a hand shape of your own and pick what it does.",
+    "words": ["teach", "new", "gesture", "custom", "hand", "shape", "sign", "own"],
+    "steps": [
+      { "say": "You can teach me a hand shape of your own. Press Teach a new gesture.", "page": "camera", "tab": "gestures", "target": ".cam-head button", "text": "Teach a new gesture", "wait": { "kind": "click" }, "hint": "Click Teach a new gesture at the top, or say next." },
+      { "say": "Show the shape to the camera a few times, the way the window asks.", "hint": "Say next when you've shown it." },
+      { "say": "Then give it a name and pick the command it runs.", "hint": "Say next when it's saved." },
+      { "say": "Your new gesture shows up in the Gestures list. You can turn it off, change it or delete it there.", "page": "camera", "tab": "gestures", "target": ".cam-tabs button[role=tab]", "text": "Gestures" }
+    ]
+  },
+  {
+    "id": "camera-game",
+    "title": "Play a camera game",
+    "about": "Pick a game and play one round with me.",
+    "words": ["play", "game", "games", "camera", "rock", "paper", "scissors"],
+    "steps": [
+      { "say": "Let's play a game! The Games card is on the Companion page.", "page": "companion", "target": "section[aria-label=\"Games\"]" },
+      { "say": "Pick any game here.", "page": "companion", "target": "section[aria-label=\"Games\"] button", "wait": { "kind": "signal", "name": "game:start" }, "hint": "Click a game's name, or say play rock paper scissors." },
+      { "say": "Have fun! Say stop the game when you want to finish.", "wait": { "kind": "signal", "name": "game:stop" } },
+      { "say": "Good game! Your scores and trophies stay on this PC, in the Games card.", "page": "companion", "target": "section[aria-label=\"Games\"]" }
+    ]
+  },
+  {
+    "id": "talk-level",
+    "title": "Change how much he talks",
+    "about": "From silent, bubble only, to chatty.",
+    "words": ["talk", "talks", "talking", "quiet", "silent", "chatty", "voice", "much", "less", "more"],
+    "steps": [
+      { "say": "You can change how much I talk. Drag this slider. Silent keeps everything in my bubble, Some speaks only answers, Normal is the default, and More means I chat more.", "page": "companion", "target": "input[aria-label=\"How much it talks\"]", "wait": { "kind": "setting", "key": "companion.talk" }, "hint": "Move the How much it talks slider, or say next." },
+      { "say": "Done! You can also just say talk less or talk more." }
+    ]
+  },
+  {
+    "id": "stretch",
+    "title": "Take a stretch break",
+    "about": "A quick stretch the camera checks.",
+    "words": ["stretch", "break", "exercise", "move"],
+    "steps": [
+      { "say": "Let's do a quick stretch. Reach both arms up high.", "wait": { "kind": "cam", "ids": ["pose:armsUp", "pose:stretch"] }, "hint": "Both arms up, so the camera can see them. Or say next." },
+      { "say": "Now look to your left.", "wait": { "kind": "cam", "ids": ["head:lookLeft"] }, "hint": "Turn your head to the left. Or say next." },
+      { "say": "And to your right.", "wait": { "kind": "cam", "ids": ["head:lookRight"] }, "hint": "Turn your head to the right. Or say next." },
+      { "say": "Nice stretch! I can remind you to stretch: turn on stretch breaks under Face and body.", "page": "camera", "tab": "face", "target": ".cam-tabs button[role=tab]", "text": "Face" }
+    ]
+  }
+]
