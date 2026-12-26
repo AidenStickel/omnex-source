@@ -12,6 +12,10 @@ export function SkillEditor(props: { start: Draft; model: { providerId: string; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    if (props.conversationId && !props.start.body && props.model) void draft(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
     if (!props.start.body) void ls.template().then((t) => setD((x) => (x.body ? x : { ...x, body: t }))).catch(() => {});
   }, [props.start.body]);
   const draft = async (fromChat: boolean) => {

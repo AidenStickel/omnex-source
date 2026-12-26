@@ -91,7 +91,7 @@ export function SkillsStore() {
     void refreshInstalled();
     void invoke<boolean>("skills_key_status").then(setKeyed).catch(() => {});
     // Local AI skills: "See it" / weekly picks open a skill's page here (files first, as always).
-    const deep = () => { const u = sessionStorage.getItem("omnex.skills.open"); sessionStorage.removeItem("omnex.skills.open"); if (u) open({ id: u, name: u.split("/").pop() ?? u, author: "", description: "", stars: 0, updated: null, language: null, githubUrl: u, skillUrl: null, repo: "", path: "" }); };
+    const deep = () => { if (sessionStorage.getItem("omnex.skills.view") === "local") { sessionStorage.removeItem("omnex.skills.view"); setView({ kind: "local" }); } const u = sessionStorage.getItem("omnex.skills.open"); sessionStorage.removeItem("omnex.skills.open"); if (u) open({ id: u, name: u.split("/").pop() ?? u, author: "", description: "", stars: 0, updated: null, language: null, githubUrl: u, skillUrl: null, repo: "", path: "" }); };
     deep();
     window.addEventListener("omnex:skills-open", deep);
     void run(async () => {

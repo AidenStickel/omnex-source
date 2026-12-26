@@ -63,7 +63,11 @@ export function SkillPicker(props: { conversationId: string | null; onUse: (name
             ))}
             {!usable.length && <p className="muted small">No skills yet. Add the starter pack on the AI skills page (Local AI).</p>}
           </div>
-          <button className="link-btn small" onClick={() => go("skills")}>Manage skills →</button>
+          <div className="row">
+            {key && <button className="link-btn small" onClick={() => { sessionStorage.setItem("omnex.skills.fromChat", props.conversationId ?? ""); sessionStorage.setItem("omnex.skills.view", "local"); go("skills"); }}>Save what we just did as a skill</button>}
+            <span className="grow" />
+            <button className="link-btn small" onClick={() => { sessionStorage.setItem("omnex.skills.view", "local"); go("skills"); }}>Manage skills →</button>
+          </div>
         </div>
       )}
     </span>

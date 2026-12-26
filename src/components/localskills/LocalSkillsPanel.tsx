@@ -12,6 +12,7 @@ import { SkillUpdateView, SkillWarnings } from "../SkillTools";
 import { SkillEditor, type Draft } from "./SkillEditor";
 import { SkillStats } from "./SkillStats";
 import { LocalSkillsSettings } from "./LocalSkillsSettings";
+import { ScheduleSkill } from "./SkillStep";
 
 type Model = { providerId: string; model: string };
 const MODEL_KEY = "omnex.localSkills.model";
@@ -38,6 +39,8 @@ export default function LocalSkillsPanel() {
   const [project, setProject] = useState("");
   const [sets, setSets] = useState<Record<string, string[]>>({});
   const [share, setShare] = useState("private");
+  const [schedule, setSchedule] = useState<string | null>(null);
+  const [fromChat, setFromChat] = useState<string | null>(null);
 
   const refresh = () => ls.list().then(setSkills).catch((e) => setError(errorText(e)));
   useEffect(() => {
@@ -50,7 +53,14 @@ export default function LocalSkillsPanel() {
     void workspaces.projects().then(setProjects).catch(() => {});
     void ls.projectSets().then(setSets).catch(() => {});
     void api.settingsAll().then((s) => setShare(s[SK.share] || "private")).catch(() => {});
+    // AI Chat's "Save what we just did as a skill".
+    const cid = sessionStorage.getItem("omnex.skills.fromChat");
+    sessionStorage.removeItem("omnex.skills.fromChat");
+    if (cid) setFromChat(cid);
   }, []);
+  useEffect(() => {
+    if (fromChat && model) setEditor({ name: "", description: "", body: "", tags: "", editing: false });
+  }, [fromChat, model]);
   useEffect(() => {
     if (!model) return;
     localStorage.setItem(MODEL_KEY, keyOf(model));
@@ -75,6 +85,15 @@ export default function LocalSkillsPanel() {
       setError(errorText(e));
     }
     setBusy(null);
+  };
+  // "Works with your model: yes / partly / no" after install: one test at a time, in the background.
+  const testAll = async (names: string[]) => {
+    if (!model || !names.length) return;
+    setNotice(`Testing ${names.length} skill${names.length > 1 ? "s" : ""} on ${model.model}…`);
+    const out: string[] = [];
+    for (const n of names) out.push(`${n}: ${testLabel((await ls.test(n, model.providerId, model.model).catch(() => null))?.result)}`);
+    setNotice(out.join(" · "));
+    void refresh();
   };
   const needModel = () => {
     if (!model) setError("Start a local model first (Models page or the Home AI), then pick it here.");
@@ -124,7 +143,8 @@ export default function LocalSkillsPanel() {
           <p className="muted st-hero-text">Your local models see each skill's name and description, and load the full instructions only when a skill is used (type /skill-name, or let Omnex pick). Scripts ask first and run in Documents\Omnex\Skills.</p>
           <div className="row st-hero-actions">
             <button className="btn btn-primary" onClick={() => setEditor({ name: "", description: "", body: "", tags: "", editing: false })}>New skill</button>
-            <button className="btn" disabled={!!busy} onClick={() => void act("starter", async () => { const n = await ls.starter(false); setNotice(n.length ? `Added ${n.join(", ")}.` : "The starter pack is already here."); })}>Add the starter pack</button>
+            <button className="btn" disabled={!!busy} onClick={() => void act("starter", async () => { const n = await ls.starter(false); setNotice(n.length ? `Added ${n.join(", ")}.` : "The starter pack is already here."); if (n.length) void testAll(n); })}>Add the starter pack</button>
+            <button className="btn" disabled={!model || !!busy} onClick={() => void testAll(skills.filter((s) => s.enabled && !s.blocked && (!s.test || s.test.model !== (model ? keyOf(model) : ""))).map((s) => s.name))} title="Test every skill not yet tested on this model">Test untested</button>
             <button className="btn" onClick={() => setStats({ name: null })}>Recent runs</button>
           </div>
         </div>
@@ -151,7 +171,7 @@ export default function LocalSkillsPanel() {
           {updates.map((n) => <div className="row" key={n}><span className="grow">{n} has a newer version on GitHub.</span><button className="btn btn-sm btn-primary" onClick={() => setUpdating(n)}>See what changed</button></div>)}
         </section>
       )}
-      {editor && <SkillEditor start={editor} model={model} onCancel={() => setEditor(null)} onSaved={(n) => { setEditor(null); setNotice(`Saved ${n}.`); void refresh(); }} />}
+      {editor && <SkillEditor start={editor} model={model} conversationId={fromChat} onCancel={() => { setEditor(null); setFromChat(null); }} onSaved={(n) => { setEditor(null); setNotice(`Saved ${n}.`); void refresh().then(() => testAll([n])); }} />}
       {stats && <SkillStats name={stats.name} onClose={() => setStats(null)} />}
       <div className="row">
         <input className="input grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search skills, tags, categories" aria-label="Search local skills" />
@@ -203,11 +223,13 @@ export default function LocalSkillsPanel() {
                   </select>
                   <button className="btn btn-sm" onClick={() => edit(s)}>{s.source === "own" ? "Edit" : "Make my copy"}</button>
                   <button className="btn btn-sm" onClick={() => setStats({ name: s.name })}>Runs</button>
+                  <button className="btn btn-sm" onClick={() => setSchedule(schedule === s.name ? null : s.name)}>Schedule</button>
                   <button className="btn btn-sm" onClick={() => void ls.open(s.dir)}>Folder</button>
                   {share !== "private" && <button className="btn btn-sm" onClick={() => void act("export", async () => setNotice(`Exported to ${await ls.exportSkill(s.name, true)}`))}>Export zip</button>}
                   {share === "github" && s.source === "own" && <button className="btn btn-sm" onClick={() => publish(s)}>Publish to GitHub</button>}
                   {!s.readonly && <button className="btn btn-sm btn-danger" onClick={() => remove(s)}>Remove</button>}
                 </div>
+                {schedule === s.name && <ScheduleSkill skill={s.name} model={model} onDone={(m) => { setSchedule(null); setNotice(m); }} />}
               </div>
             )}
           </article>

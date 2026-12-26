@@ -906,6 +906,11 @@ async fn process(app: &AppHandle, task: Task) -> AppResult<()> {
         return Ok(());
     }
 
+    // Local AI skills: a skill set to run when the PC is idle waits until it is (checked every 10 minutes).
+    if let Some(note) = crate::local_skills::idle_wait(&task.prompt) {
+        db.task_transition(&task.id, &["queued", "ready", "waiting_limit"], "waiting_limit", Some(&note), None, Some(now_ms() + 600_000))?;
+        return Ok(());
+    }
     let prompt = task.next_prompt.clone().unwrap_or_else(|| task.prompt.clone());
     let kind = if task.next_prompt.is_some() { if task.continuations > 0 { "continue" } else { "retry" } } else { "submit" };
     let plan = gateway::build_plan(app, &conversation_id, &task.provider_id, &task.model, Some(Pending { text: &prompt, attachment_ids: &[] }))?;

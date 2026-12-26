@@ -346,17 +346,6 @@ pub async fn local_skill_run(app: AppHandle, req: RunReq) -> AppResult<Value> {
         }
     }
     let _gone = Gone(id.clone());
-    // Per-skill setting: heavy runs started by Automation wait until the PC has been idle for 5 minutes.
-    if skill.background == "idle" && req.source == "automation" && !req.dry && cfg!(windows) {
-        let _ = app.emit(EVENT, json!({"runId": id, "t": "step", "kind": "info", "text": "Waiting until the PC is idle.", "ms": 0, "skill": skill.name}));
-        let until = Instant::now() + Duration::from_secs(12 * 3600);
-        while crate::voice3::extras::idle_secs() < 300 && Instant::now() < until {
-            if stop.load(Ordering::SeqCst) {
-                return Err(AppError::Invalid("Stopped.".into()));
-            }
-            tokio::time::sleep(Duration::from_secs(30)).await;
-        }
-    }
     let mut plan = vec![skill.name.clone()];
     plan.extend(req.chain.iter().cloned());
     let wire = crate::evals::wire_for(&app.state::<crate::storage::Db>(), &req.provider_id, &req.model)?;

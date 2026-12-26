@@ -337,6 +337,13 @@ pub fn chat_block(db: &crate::storage::Db, conversation_id: &str, text: &str, mo
     parse::prompt_list(&list, 3000)
 }
 
+/// Automation: why a `/skill-name` task should wait (its skill runs only when the PC is idle, and it isn't).
+pub fn idle_wait(prompt: &str) -> Option<String> {
+    let (name, _) = parse::slash(prompt)?;
+    let idle = state().skill(&name).background == "idle";
+    (idle && cfg!(windows) && crate::voice3::extras::idle_secs() < 300).then(|| format!("Waiting until the PC is idle: the skill {name} runs when you're away."))
+}
+
 /// Marks a folder Omnex copied into the Home AI config folder's skills.
 const SYNCED: &str = ".omnex-local-sync";
 
