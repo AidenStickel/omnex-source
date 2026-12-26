@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex Companion page concept</title>
+<link rel="stylesheet" href="../code-page-looks/base.css">
+<link rel="stylesheet" href="../page-layouts/gen-c/kit.css">
+<link rel="stylesheet" href="../installs-concepts/ic.css">
+<link rel="stylesheet" href="../voice-page-concepts/vc.css">
+<link rel="stylesheet" href="cc.css">
+</head>
+<body class="look7">
+<div id="app"></div>
+<script src="../page-layouts/gen-c/kit.js"></script>
+<script src="../installs-concepts/ic.js"></script>
+<script src="../voice-page-concepts/vc.js"></script>
+<script src="chars.js"></script>
+<script src="cc.js"></script>
+<script src="concepts.js"></script>
+<script>
+  // screen.html?s=p1a ... p5b renders one Companion page concept screen inside the Omnex shell (1440 x 900).
+  const s = new URLSearchParams(location.search).get("s") || "p1a";
+  const f = window.SCREENS[s];
+  document.getElementById("app").innerHTML = window.K.shell(f ? f() : `<p class="pad">Unknown screen ${s}</p>`);
+</script>
+</body>
+</html>

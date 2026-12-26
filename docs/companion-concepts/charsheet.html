@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex Companion character sheet</title>
+<link rel="stylesheet" href="../code-page-looks/base.css">
+<style>
+  html, body { margin: 0; width: 1440px; background: #0f0f10; color: #ededed; font-family: "PJS", "Segoe UI", sans-serif; overflow: hidden; }
+  .sheet { display: flex; gap: 22px; padding: 22px 26px; height: 460px; box-sizing: border-box; }
+  .info { width: 300px; flex: none; display: flex; flex-direction: column; gap: 10px; }
+  .num { display: inline-grid; place-items: center; align-self: flex-start; min-width: 40px; padding: 0 8px; box-sizing: border-box; height: 40px; border-radius: 10px; background: #241d38; color: #b49cfb; font-weight: 700; font-size: 18px; border: 1px solid #3b2f63; }
+  .info h2 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+  .kind { display: inline-flex; gap: 6px; align-items: center; font-size: 12.5px; font-weight: 600; color: #cfcfcf; }
+  .kind em { font-style: normal; color: #8f8f8f; font-weight: 500; }
+  .info p { margin: 0; color: #b5b5b5; font-size: 14px; line-height: 1.5; }
+  .pal { display: flex; gap: 6px; }
+  .pal i { width: 26px; height: 26px; border-radius: 6px; border: 1px solid rgba(255,255,255,.12); }
+  .sizes { margin-top: auto; display: flex; gap: 10px; align-items: flex-end; }
+  .sz { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10.5px; color: #8f8f8f; }
+  .sz .bg { border-radius: 10px; display: grid; place-items: center; }
+  .sz .bg.d { background: linear-gradient(160deg, #23324a, #121a28); }
+  .sz .bg.l { background: linear-gradient(160deg, #e9edf3, #c9d3e0); }
+  .cap { font-size: 10.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #6d6d6d; }
+  .states { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; min-width: 0; }
+  .st { background: radial-gradient(circle at 50% 42%, #1d1b24 0%, #161616 70%); border: 1px solid #262626; border-radius: 14px; display: flex; flex-direction: column; align-items: center; padding: 12px 10px 14px; min-width: 0; }
+  .st .art { flex: 1; display: grid; place-items: center; width: 100%; }
+  .st b { font-size: 15px; font-weight: 650; display: flex; align-items: center; gap: 7px; }
+  .st b i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .st small { font-size: 12px; color: #8f8f8f; margin-top: 3px; text-align: center; }
+  .lineup { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 20px 26px; height: 620px; box-sizing: border-box; }
+  .lu { background: radial-gradient(circle at 50% 40%, #1d1b24 0%, #161616 70%); border: 1px solid #262626; border-radius: 14px; display: flex; flex-direction: column; align-items: center; padding: 10px; gap: 2px; }
+  .lu .art { flex: 1; display: grid; place-items: center; }
+  .lu b { font-size: 16px; font-weight: 700; } .lu b span { color: #b49cfb; margin-right: 6px; }
+  .lu small { font-size: 11.5px; color: #8f8f8f; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="chars.js"></script>
+<script>
+  // charsheet.html?c=1..10 renders one character in its 4 states (1440 x 460). ?c=all renders the lineup (1440 x 620).
+  const q = new URLSearchParams(location.search).get("c") || "1";
+  const DOT = { idle: "#6d6d6d", listening: "#8fb5a0", thinking: "#d6a957", talking: "#b49cfb" };
+  const LABEL = { idle: "Idle", listening: "Listening", thinking: "Thinking", talking: "Talking" };
+  const app = document.getElementById("app");
+  if (q === "all") {
+    app.innerHTML = `<div class="lineup">${CHARS.map((c, i) => `<div class="lu"><div class="art">${c.svg("idle", 200)}</div><b><span>S${i + 1}</span>${c.name}</b><small>${c.kind}</small></div>`).join("")}</div>`;
+  } else {
+    const i = Number(q) - 1, c = CHARS[i];
+    const pixel = c.kind.startsWith("Pixel");
+    app.innerHTML = `<div class="sheet">
+      <div class="info">
+        <span class="num">S${i + 1}</span>
+        <h2>${c.name}</h2>
+        <span class="kind">${c.kind} <em>· ${c.group}${pixel ? " · 16 x 16 pixel art" : " · vector"}</em></span>
+        <p>${c.desc}</p>
+        <div class="pal">${c.pal.map((p) => `<i style="background:${p}"></i>`).join("")}</div>
+        <span class="cap" style="margin-top:auto">On your desktop (real size)</span>
+        <div class="sizes" style="margin-top:0">
+          <div class="sz"><div class="bg d" style="width:104px;height:104px">${c.svg("idle", 88)}</div>88 px</div>
+          <div class="sz"><div class="bg l" style="width:72px;height:72px">${c.svg("talking", 56)}</div>56 px</div>
+          <div class="sz"><div class="bg d" style="width:48px;height:48px">${c.svg("idle", 36)}</div>36 px</div>
+        </div>
+      </div>
+      <div class="states">${CHARS.STATES.map((s, k) => `<div class="st"><div class="art">${c.svg(s, 250)}</div><b><i style="background:${DOT[s]}"></i>${LABEL[s]}</b><small>${c.notes[k]}</small></div>`).join("")}</div>
+    </div>`;
+  }
+</script>
+</body>
+</html>
