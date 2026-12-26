@@ -9,7 +9,7 @@ import type { ExtrasView } from "./extras";
 import { StatusCard } from "./StatusCard";
 import { PlayLayer } from "./PlayLayer";
 import { CameraDot } from "./CameraDot";
-import { LyricsBox, LYRICS_H, lyricsShown } from "./LyricsBox";
+import { LyricsBox, lyricsH, lyricsShown } from "./LyricsBox";
 import "./companionWindow.css";
 
 /** Part 1d: the companion chat in Omnex (the Companion page's Chat tab). */
@@ -80,7 +80,7 @@ export function CompanionWindow() {
   // Lyrics and captions: voice first hides them while the bubble shows; captions first stacks the bubble on top.
   const ly = rt.current?.lyrics.view;
   const lyOn = lyricsShown(ly) && (!b || rt.current?.s.lyricsShare === "captions");
-  const above = lyOn && b ? LYRICS_H : 0;
+  const above = lyOn && b ? lyricsH(rt.current?.s.lyricsSize) : 0;
   return (
     <div className={`cw-root cw-mode-${xv.mode || "none"}${rt.current?.toys.view.dropHover ? " cw-drophover" : ""}`} style={{ width: dims.w, height: dims.h, ["--neon" as string]: neon }}>
       {view.typing && (
@@ -108,7 +108,7 @@ export function CompanionWindow() {
           )}
         </div>
       )}
-      {lyOn && ly && <LyricsBox v={ly} bottom={dims.stage - spriteTop + 6} />}
+      {lyOn && ly && <LyricsBox v={ly} bottom={dims.stage - spriteTop + 6} size={rt.current?.s.lyricsSize} />}
       {view.why && <div className="cw-why">{view.why}</div>}
       {xv.sign && (
         <div className="cw-sign" style={{ bottom: dims.stage * 0.72 }} role="timer" aria-label={`${xv.sign.label} ${xv.sign.text}`}>

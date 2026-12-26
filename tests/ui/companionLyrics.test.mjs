@@ -245,3 +245,12 @@ test("CRT Bot mouths the words on his face and during the music moves", () => {
   assert.equal(pic("idle", 0), pic("idle", undefined), "not singing: the same face as before");
   assert.equal(pic("thinking", 0.9), pic("thinking", 0), "the loading screen isn't a face");
 });
+
+test("the lyrics box has a size setting: bigger by default, 100–250 %", async () => {
+  const { COMPANION_DEFAULTS, decodeCompanion } = await import("../../src/lib/companion/settings.ts");
+  assert.equal(COMPANION_DEFAULTS.lyricsSize, 160);
+  assert.equal(decodeCompanion({ "companion.lyricsSize": "400" }).lyricsSize, 250);
+  assert.equal(decodeCompanion({ "companion.lyricsSize": "10" }).lyricsSize, 100);
+  const { lyricsBoxH } = await import("../../src/companion/lyricsSize.ts");
+  assert.ok(lyricsBoxH(200) > lyricsBoxH(100));
+});

@@ -135,6 +135,8 @@ export interface CompanionSettings {
   lyricsShare: "voice" | "captions";
   /** He mouths and sings along to the lyrics. */
   lyricsSing: boolean;
+  /** Lyrics box and text size, percent (100–250; lyricsSize.ts). */
+  lyricsSize: number;
 }
 
 export const COMPANION_DEFAULTS: CompanionSettings = {
@@ -208,6 +210,7 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
   lyricsStyle: "karaoke",
   lyricsShare: "voice",
   lyricsSing: true,
+  lyricsSize: 160,
 };
 
 export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;
@@ -254,6 +257,7 @@ const RANGES: Partial<Record<keyof CompanionSettings, [number, number]>> = {
   screenPick: [-1, 15],
   comments: [0, 3],
   talk: [0, 3],
+  lyricsSize: [100, 250],
 };
 
 /** Reads the settings store's raw values; anything missing or invalid falls back to the default. */

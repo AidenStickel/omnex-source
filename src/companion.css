@@ -76,3 +76,4 @@
 .cp-talk-labels b { font-weight: 500; }
 .cp-talk-labels b.on { color: var(--text); font-weight: 700; }
 .p2 .cp-talk { min-width: 150px; max-width: 200px; }
+.p2 .p2-range { width: 130px; }

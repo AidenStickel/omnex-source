@@ -26,6 +26,9 @@ export function LyricsPanel(props: { s: CompanionSettings; set: SetFn }) {
       <Row label="Display">
         <Seg label="Display" value={s.lyricsStyle} onChange={(v) => set("lyricsStyle", v)} options={[["karaoke", "Karaoke line"], ["scroll", "Scrolling captions"]]} />
       </Row>
+      <Row label="Text box size" sub={`${s.lyricsSize}% · how big the lyrics and captions box and its text are`}>
+        <input type="range" min={100} max={250} step={10} value={s.lyricsSize} onChange={(e) => set("lyricsSize", Number(e.target.value))} aria-label="Lyrics box size" />
+      </Row>
       <Row label="Sing along" sub="He mouths the words; his music moves keep going">
         <Toggle on={s.lyricsSing} onChange={(v) => set("lyricsSing", v)} label="Sing along" />
       </Row>
