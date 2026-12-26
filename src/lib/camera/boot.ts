@@ -32,6 +32,8 @@ export async function bootCamera() {
   void import("./track/learn").then((m) => m.startNightly()).catch(() => {});
   // Calibration profiles: the camera's learned data follows the active person ("it's Sam").
   void import("./track/personSync").then((m) => m.startPersonSync()).catch(() => {});
+  // Advanced calibration: the daily "next chapter" suggestion (only with "when it would help" reminders).
+  window.setTimeout(() => void import("../../components/calibrate/camera/cameraDrift").then((m) => m.nextChapterNudge()).catch(() => {}), 240_000);
   installCameraVoice();
   await apply().catch(() => {});
   void listen(CAMERA_SETTINGS_EVENT, () => void apply().catch(() => {}));

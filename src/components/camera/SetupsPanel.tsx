@@ -20,6 +20,7 @@ export function SetupsPanel() {
   const [custom, setCustom] = useState<CustomGesture[]>([]);
   const [crops, setCrops] = useState(0);
   const [msg, setMsg] = useState("");
+  const [drift, setDrift] = useState<{ section: string; title: string; reasons: string[] }[]>([]);
 
   const read = async () => {
     const [s, m, c] = await Promise.all([sync(), smartMod(), import("../../lib/camera/track/crops")]);
@@ -27,10 +28,11 @@ export function SetupsPanel() {
     setActive(m.setupNow());
     setCustom(m.customGestures());
     setCrops(await c.cropCount());
+    setDrift(await (await import("../calibrate/camera/cameraDrift")).cameraDrift().catch(() => []));
   };
   useEffect(() => {
     void read();
-    const iv = window.setInterval(() => void read(), 5000);
+    const iv = window.setInterval(() => void read(), 15000);
     return () => window.clearInterval(iv);
   }, []);
 
@@ -64,6 +66,11 @@ export function SetupsPanel() {
         <CalibrateButton tool="camera" primary />
         <button className="btn" onClick={() => void import("../../lib/calibrate/events").then((m) => m.openCalibration("gesture"))}>✨ Teach a new gesture</button>
       </div>
+      {drift.map((d) => (
+        <Row key={d.section} label={`${d.title} needs a refresh`} sub={d.reasons.join(" ")}>
+          <button className="btn btn-sm" onClick={() => void import("../../lib/calibrate/events").then((m) => m.openCalibration("camera", [d.section]))}>Recalibrate this</button>
+        </Row>
+      ))}
       <p className="cam-muted">Each camera and light (bright, normal, dim) keeps its own learned data, picked on its own once the light has been steady for a minute. A new one starts from the one in use.</p>
       {setups.map((s) => (
         <Row key={s.id} label={s.name || s.id} sub={s.id === active ? "In use now" : undefined}>
