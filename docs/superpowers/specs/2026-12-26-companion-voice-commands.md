@@ -28,3 +28,38 @@ come here · corners · sit on this window · follow me / stay there / wander ·
 - **Screen help:** what's this? / help me with this · point at the ___ button · read this to me · explain this error.
 - **Lessons:** show me how ___ works · shorter / longer / simpler / deeper · pause / next / back / repeat · save / export / quiz me.
 - **Coding:** explain this code · run the tests · what's failing? · hand it to Code (opens a Code session with the context).
+
+## Part 1c: AI status and usage commands (owner's 10 answers, 2026-12-26)
+- **Covers:** cloud plans (Claude, ChatGPT; 5-hour and weekly; every saved account), code sessions (Claude Code / Codex: what each works on, progress, time running), the home AI (LM Studio), automation and agents (queue, Improve / Build itself runs).
+- **Info:** what each job is working on (task, % done, time running), usage % per plan, resets in plain time ("resets at 3:40 PM, in 2 h"), tokens today and cost/value.
+- **Answer:** speaks a short summary and pops a small live card next to the companion with bars and times.
+- **Detail:** a setting (short then "Want details?" / full breakdown); default short.
+- **Accounts:** sums up all ("Claude: 3 accounts, best one 12% used"), details on request.
+- **Alerts it raises itself:** near a limit (80 / 90 / 98%, worried face), a limit reset, a job finished / failed / needs you, an account switch.
+- **Check-ins:** a setting (only on alerts — default / every hour / when I come back).
+- **Visuals:** holds a progress sign with a % bar while a job runs; mood follows usage (relaxed, sweating near a limit, cheers at reset); typing/working animation while a code session or agent runs.
+- **Weekly handoff:** warns at 95%; at 98% says "time for the handoff" and offers to start HANDOFF_NOW (owner's rule: at 98–99% weekly usage write HANDOFF_NOW.md so the other account can continue).
+- **Local AI details:** model and mode (graphics card or processor / Voice mode), speed (tokens/s), graphics-card and RAM use with a warning when tight, what it is answering and what waits.
+- Example phrases: "how's my usage?", "what's Claude doing?", "when does my limit reset?", "how are my code sessions?", "how's the home AI?", "what's running?", "how much have I spent today?".
+
+### Part 1c, 20 more answers (2026-12-26)
+- **Card:** Neon mini dashboard (bars per plan, resets, job list with %, in the character's color). How long it stays is a setting (auto-hide ~20 s with a pin button — default / until closed). Card actions: open Usage page, switch account, pause/resume jobs, open the job.
+- **Job control by voice:** pause / resume, stop / cancel (asks first), retry failed, start next in the queue.
+- **Switch account by voice:** yes, asks first (says which account and waits for yes).
+- **Money:** dollars + plan value ("$0.42 of API today; your plans gave $6.60 of work").
+- **Forecast:** yes ("at this pace you'll hit the Claude limit around 4:10 PM").
+- **Best time for big jobs:** when asked ("right after the 3:40 reset").
+- **Phone alerts:** owner skipped — not built.
+- **"Near" thresholds:** a setting (default 80 / 90 / 98%).
+- **"What did Claude finish?":** a setting (short 2–3 lines — default / detailed / off).
+- **Failures:** explain in plain words + suggest a fix (Retry / Open it).
+- **Quiet hours:** alerts stay silent, except 98% and "needs you" (shown, no sound).
+- **Alert sounds:** a setting (soft chime per level — default / voice only).
+- **"Which AI was best today?":** yes (from the router stats). **"How much did local save me?":** yes (today/week/month estimate).
+- **Daily recap:** a setting (on "good night" — default / at a set time / only when asked).
+- **Near a limit with a job running:** at 98% asks: switch account, pause the job, or keep going.
+- **Privacy:** account nicknames only, never emails, on the card and in speech.
+- **When:** build now, before Part 2.
+
+### Also requested (2026-12-26)
+- **Throw to wake:** grabbing or throwing a sleeping companion wakes it (surprised), and after it lands it stretches and starts listening again (and resumes wake-word listening if sleep had paused it).
