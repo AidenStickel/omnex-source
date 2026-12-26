@@ -37,4 +37,8 @@ export const COMPANION_1D: CatalogEntry[] = [
   E("more comments", "comment more", ["comment more", "more comments"], () => op("comments", "more")),
   E("peekaboo", "play peekaboo", ["[play] peekaboo", "peek at me"], () => op("peek")),
   E("climb a window", "climb that window", ["climb (this|that|a|the) window", "sit on top of (this|that|a|the) window"], () => op("climb")),
+  // ---- lyrics and captions in its bubble (lyricsPlan.ts; "what song is this" is the what's-playing command) ----
+  E("show the lyrics", "show the lyrics", ["(show|display) [me] [the] lyrics", "lyrics [please|on]", "turn on [the] lyrics", "(sing along|karaoke) [mode]"], () => op("lyrics", "show")),
+  E("caption this", "caption this", ["caption (this|that|it) [video|song|for me]", "(show|turn on) [the] (captions|subtitles)", "captions [please|on]", "what are they saying"], () => op("lyrics", "captions")),
+  E("stop captions", "stop captions", ["(stop|hide|end) [the] (captions|lyrics|subtitles)", "turn off [the] (captions|lyrics|subtitles)", "no more (captions|lyrics|subtitles)", "(captions|lyrics) off"], () => op("lyrics", "stop")),
 ];

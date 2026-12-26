@@ -7,6 +7,7 @@ import { Behavior, Check, Commands, HowToCall, Options, Panel, Row, Seg, Toggle,
 import { CharTile, StagePreview } from "../components/companion/StagePreview";
 import { StatusPanel } from "../components/companion/StatusPanel";
 import { PlayPanel } from "../components/companion/PlayPanel";
+import { LyricsPanel } from "../components/companion/LyricsPanel";
 import { CameraSection } from "../components/companion/CameraSection";
 import { TALK_STEPS } from "../lib/companion/talk";
 import { useCompanion } from "../components/companion/useCompanion";
@@ -117,6 +118,7 @@ export function CompanionPage() {
                 <Check on={s.bubbleCaptions} label="Show lesson captions" onChange={(v) => void set("bubbleCaptions", v)} />
               </div>
             </Panel>
+            <Panel title="Lyrics and captions" right="in his bubble"><LyricsPanel s={s} set={set} /></Panel>
             <Panel title="Screen vision">
               <Options label="Screen vision" value={s.vision} onChange={(v) => void set("vision", v)} options={[["off", "Off"], ["ask", "Ask each time"], ["look", "When I say “look”"], ["always", "Always allowed"]]} />
             </Panel>

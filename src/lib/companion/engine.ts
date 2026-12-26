@@ -8,6 +8,8 @@ import type { CharacterDef, Gesture, Layer, Mood, Pose, RigIn, StateId } from ".
 
 export interface EngineInputs {
   level: number;
+  /** Singing along to lyrics: how open the mouth is (0 = not singing). */
+  sing?: number;
   look: { x: number; y: number };
   aim: { x: number; y: number };
   vx: number;
@@ -64,7 +66,7 @@ export class CompanionEngine {
     const since = this.clock.snap(now - Math.max(this.origin, this.sm.since));
     const i = this.inputs;
     return {
-      state: this.sm.cur, t: since, clock: tq, level: i.level, look: i.look, aim: i.aim, vx: i.vx, vy: i.vy, facing: i.facing, mood: i.mood,
+      state: this.sm.cur, t: since, clock: tq, level: i.level, sing: i.sing ?? 0, look: i.look, aim: i.aim, vx: i.vx, vy: i.vy, facing: i.facing, mood: i.mood,
       gestureT: this.gestureAt < 0 ? -1 : this.clock.snap(now - this.gestureAt), gesture: this.gestureKind, grounded: i.grounded,
     };
   }

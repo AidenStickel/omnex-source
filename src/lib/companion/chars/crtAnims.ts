@@ -33,6 +33,7 @@
 //
 // The camera ones never play on their own: the camera code asks for each one by name. The body never turns or
 // leans in any of them.
+import { singMouth } from "../faceKit.ts";
 import { prog } from "../rigkit.ts";
 import type { AnimId, AnimPool, Pose, RigIn } from "../types.ts";
 import * as P from "./crtAnimArt.ts";
@@ -80,10 +81,14 @@ const ANIMS: Record<AnimId, Anim> = {
   peeksearch, peekfound, trophy, copyme, flashready, guessing, drawguess, stretchlead, posturetip, dancealong,
 };
 
+/** Music moves whose screen shows a face: singing along to lyrics, the mouth follows the words. */
+const SING_OVER = new Set<AnimId>(["headphones", "dancealong", "clap"]);
+
 /** CRT Bot's pose for one of the extra animations. */
 export function crtAnim(i: RigIn): Pose {
   const s = i.state as AnimId;
   const r = start(i);
   ANIMS[s](i, r, prog(i.t, CRT_ANIM_DURATIONS[s]));
+  if (i.sing && SING_OVER.has(s)) r.scr.fill("S", [5, 7]).fill("s", [6]).mouth(singMouth(i.sing));
   return build(r);
 }
