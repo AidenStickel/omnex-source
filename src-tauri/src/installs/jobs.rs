@@ -193,6 +193,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(windows)] // Windows paths (CI runs Linux too)
     fn show_folder_uses_the_folder_or_the_folder_a_program_is_in() {
         let dirs = |p: &Path| p == Path::new(r"G:\Tools\whisper.cpp");
         assert_eq!(folder_of(r"G:\Tools\whisper.cpp", &dirs), Some(PathBuf::from(r"G:\Tools\whisper.cpp")));

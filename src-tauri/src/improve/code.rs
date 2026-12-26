@@ -381,7 +381,7 @@ pub fn changed_files(repo: &Path, commit: &str) -> Vec<String> {
 /// The command that runs a test file's tests, and the folder it runs in.
 fn runner_for(test_file: &str) -> Option<(&'static str, &'static str)> {
     if test_file.starts_with("tests/ui/") {
-        Some((".", "node --test tests/ui"))
+        Some((".", "node --test \"tests/ui/*.test.mjs\""))
     } else if test_file.starts_with("src-tauri/") && test_file.ends_with(".rs") {
         Some(("src-tauri", "cargo test"))
     } else if test_file.starts_with("mobile/") && test_file.ends_with(".dart") {
