@@ -7,7 +7,7 @@
 import { tune } from "../../companion/tune";
 import type { Brain } from "./brain";
 import { setPenNet } from "./penGate";
-import { decodeHistory, emptyHistory, liveVersion, noteLive, penProb, pushVersion, rollback, shouldRollback, type History, type Version } from "./improve";
+import { decodeHistory, emptyHistory, liveVersion, noteLive, penProb, pushVersion, rollback, rollbackSpan, shouldRollback, type History, type Version } from "./improve";
 import { dayKey, decodeTrend, emptyTrend, noteLearned, noteTrend, type Trend } from "./trend";
 import { cleanPerson, personKey as keyFor } from "./person";
 import { setupSuffix } from "./setups";
@@ -144,14 +144,32 @@ export function noteLiveCheck(right: boolean, keys: string[], now = Date.now()):
   trend = noteTrend(trend as Trend, keys, right, dayKey(now));
   let rolled = false;
   if (shouldRollback(hist.monitor, tune("track.monitor.minN"), tune("track.monitor.drop"))) {
+    const span = rollbackSpan(hist);
     const back = rollback(hist, now);
     if (back) {
       hist = back;
       rolled = true;
+      lastSpan = span;
     }
   }
   save();
   return rolled;
+}
+
+/** Calibration limits fix 4: the examples the last rollback should take back (learn.ts asks once). */
+let lastSpan: { since: number; until: number } | null = null;
+export function takeRollbackSpan() {
+  const s = lastSpan;
+  lastSpan = null;
+  return s;
+}
+
+/** Fix 7: a live check that only feeds the dashboard numbers and drift (drawings, expression answers), not the hand
+ *  reader's rollback monitor. */
+export function noteTrendOnly(right: boolean, keys: string[], now = Date.now()) {
+  load();
+  trend = noteTrend(trend as Trend, keys, right, dayKey(now));
+  save();
 }
 
 export function noteLearnedNow(n = 1, now = Date.now()) {
@@ -162,9 +180,11 @@ export function noteLearnedNow(n = 1, now = Date.now()) {
 
 /** Goes back to a version (the dashboard's "Use this one"). */
 export function rollbackTo(id: number): boolean {
+  const span = rollbackSpan(smartHistory(), id);
   const back = rollback(smartHistory(), Date.now(), id);
   if (!back) return false;
   hist = back;
+  lastSpan = span;
   save();
   return true;
 }

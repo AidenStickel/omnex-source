@@ -28,17 +28,23 @@ export function handBox(h: P3[]): { x: number; y: number; s: number; w: number }
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, s: y1 - y0, w: x1 - x0 };
 }
 
-/** Is the hand where the outline asks? Place within `tol` of the picture, size within 40% either way. Also a tip. */
-export function onTarget(b: { x: number; y: number; s: number }, t: Target, tol = 0.12): { ok: boolean; tip: string } {
+/** Is the hand where the outline asks? Place within `tol` of the picture's height (calibration limits fix 14: the
+ *  same distance sideways on a wide picture, `aspect` = width / height), size within 40% either way. Also a tip. */
+export function onTarget(b: { x: number; y: number; s: number }, t: Target, tol = 0.12, aspect = 1): { ok: boolean; tip: string } {
+  const tolX = tol / (aspect > 0 ? aspect : 1);
   const dx = b.x - t.x;
   const dy = b.y - t.y;
   const r = b.s / t.s;
   if (r < 0.6) return { ok: false, tip: "Come a bit closer." };
   if (r > 1.6) return { ok: false, tip: "Move back a little." };
-  if (Math.abs(dx) > tol) return { ok: false, tip: dx > 0 ? "Move your hand to the left." : "Move your hand to the right." };
+  if (Math.abs(dx) > tolX) return { ok: false, tip: dx > 0 ? "Move your hand to the left." : "Move your hand to the right." };
   if (Math.abs(dy) > tol) return { ok: false, tip: dy > 0 ? "A little higher." : "A little lower." };
   return { ok: true, tip: "That's it, hold it there." };
 }
 
-/** The outline's rectangle to draw (as you see it), from a target. */
-export const outlineRect = (t: Target) => ({ x: t.x - t.s * 0.45, y: t.y - t.s * 0.6, w: t.s * 0.9, h: t.s * 1.2 });
+/** The outline's rectangle to draw (as you see it), from a target, in picture units. Fix 14: its width is corrected for
+ *  the picture's shape, so it is 0.9 × 1.2 of the hand's height on screen whatever the camera's aspect. */
+export function outlineRect(t: Target, aspect = 1) {
+  const w = (t.s * 0.9) / (aspect > 0 ? aspect : 1);
+  return { x: t.x - w / 2, y: t.y - t.s * 0.6, w, h: t.s * 1.2 };
+}

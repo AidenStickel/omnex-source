@@ -7,10 +7,33 @@ import { LENGTH_LEVEL, type CalStep, type CalTool, type Length, type Progress, t
 
 export const emptyProgress = (tool: string, profile: string): Progress => ({ v: 1, tool, profile, run: null, sections: {}, history: [], remindedAt: 0 });
 
-/** The step ids for a length (steps without a level count as normal), optionally only some sections. */
+/** The step ids for a length (steps without a level count as normal), optionally only some sections. A section run
+ *  alone never opens empty (calibration limits fix 5): with no step at this length it gets the shortest length that
+ *  has steps for it. */
 export function planFor(tool: CalTool, length: Length, only?: string[] | null): string[] {
   const max = LENGTH_LEVEL[length];
-  return tool.steps.filter((s) => (s.level ?? 2) <= max && (!only?.length || only.includes(s.section))).map((s) => s.id);
+  const pick = new Set(tool.steps.filter((s) => (s.level ?? 2) <= max && (!only?.length || only.includes(s.section))).map((s) => s.id));
+  for (const sec of only ?? []) {
+    const mine = tool.steps.filter((s) => s.section === sec);
+    if (!mine.length || mine.some((s) => pick.has(s.id))) continue;
+    const lv = Math.min(...mine.map((s) => s.level ?? 2));
+    for (const s of mine) if ((s.level ?? 2) <= lv) pick.add(s.id);
+  }
+  return tool.steps.filter((s) => pick.has(s.id)).map((s) => s.id);
+}
+
+/** Fix 15: about how long a length takes with this tool, from its own steps (each step's seconds plus a few for
+ *  CRT Bot's instruction and "Nice!"). */
+export function lengthMinutes(tool: CalTool, length: Length): number {
+  const ids = new Set(planFor(tool, length));
+  const secs = tool.steps.filter((s) => ids.has(s.id)).reduce((n, s) => n + (s.seconds ?? 8) + 6, 0);
+  return Math.max(1, Math.round(secs / 60));
+}
+export function lengthHint(tool: CalTool, length: Length): string {
+  const m = lengthMinutes(tool, length);
+  if (m < 50) return `about ${m} minute${m === 1 ? "" : "s"}`;
+  const h = Math.round(m / 30) / 2;
+  return h === 1 ? "about an hour" : `about ${h} hours`;
 }
 
 /** A new run (what was learned before stays: running again builds upon it). */
@@ -48,14 +71,20 @@ const move = (p: Progress, status: "done" | "skipped"): Progress =>
 
 export const next = (p: Progress): Progress => move(p, "done");
 export const skip = (p: Progress): Progress => move(p, "skipped");
-/** One step back (what it recorded stays; Redo clears it). */
-export const back = (p: Progress): Progress => withRun(p, (r) => ({ ...r, at: Math.max(0, r.at - 1) }));
-
 function omit<T>(rec: Record<string, T>, key: string): Record<string, T> {
   const out = { ...rec };
   delete out[key];
   return out;
 }
+
+/** One step back, to do that step again: what it recorded goes (calibration limits fix 4: a bad take isn't kept). */
+export const back = (p: Progress): Progress =>
+  withRun(p, (r) => {
+    if (r.at <= 0) return { ...r, at: 0 };
+    const at = Math.min(r.at, r.plan.length) - 1;
+    const id = r.plan[at];
+    return { ...r, at, samples: omit(r.samples, id), status: omit(r.status, id), applied: omit(r.applied, id) };
+  });
 
 /** Clears the current step so it can be done again. */
 export const redo = (p: Progress): Progress =>

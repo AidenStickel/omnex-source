@@ -23,12 +23,13 @@ import { DEFS as GAMES4 } from "./tune/games4.ts";
 import { DEFS as GAMES5 } from "./tune/games5.ts";
 import { DEFS as TRACKING } from "./tune/tracking.ts";
 import { DEFS as TRACKING2 } from "./tune/tracking2.ts";
+import { DEFS as TRACKING3 } from "./tune/tracking3.ts";
 import { DEFS as MOODS } from "./tune/moods.ts";
 import { DEFS as MOODS2 } from "./tune/moods2.ts";
 
 const ALL = [
   ...MOTION, ...MOTION2, ...MOTION3, ...WINDOW, ...WINDOW2, ...WINDOW3, ...TALK, ...TALK2, ...TALK3,
-  ...CAMERA, ...CAMERA2, ...CAMERA3, ...TRACKING, ...TRACKING2, ...GAMES, ...GAMES2, ...GAMES3, ...GAMES4, ...GAMES5, ...MOODS, ...MOODS2,
+  ...CAMERA, ...CAMERA2, ...CAMERA3, ...TRACKING, ...TRACKING2, ...TRACKING3, ...GAMES, ...GAMES2, ...GAMES3, ...GAMES4, ...GAMES5, ...MOODS, ...MOODS2,
 ];
 export type TuneDef = (typeof ALL)[number];
 export type TuneKey = TuneDef["key"];

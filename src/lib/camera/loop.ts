@@ -16,10 +16,10 @@
 import { emit } from "@tauri-apps/api/event";
 import { api } from "../api";
 import { CAMERA_SEE_EVENT } from "./events";
-import { GestureTracker, handPose, HeldTracker, type Gesture, type HandPose, type P3 } from "./gestures";
+import { decodeLearned, GestureTracker, handPose, HeldTracker, NO_LEARNED, type Gesture, type GestureLearned, type HandPose, type P3 } from "./gestures";
 import { lookAt, mainFace, PresenceTracker, type Face } from "./presence";
-import { allowed, decodeCamera, visionRate, type CameraSettings, type Feature } from "./settings";
-import { decodePlus, type CameraPlus } from "./plus";
+import { allowed, cameraKey, decodeCamera, visionRate, type CameraSettings, type Feature } from "./settings";
+import { decodePlus, poseModelFor, type CameraPlus } from "./plus";
 import { customHoldMs, customKey, decodeGestures, gestureSens, itemOf, type GestureCfg } from "./gestureCfg";
 import { SIGN_IDS } from "./gestureList";
 import { tryOn } from "./gestureRun";
@@ -114,6 +114,10 @@ let gestureFailed = false;
 /** A sign that fired, kept to see whether it "clearly worked" (still held a second later, very sure). */
 let firedSign: { sign: Sign; at: number; done: boolean } | null = null;
 let talkCache = { at: 0, v: false };
+/** Calibration limits fix 2: your swipes and waves as calibration learned them. */
+let gLearned: GestureLearned = NO_LEARNED;
+/** Fix 11: a bigger body model made the checks too slow: lite until the settings change. */
+let slowPose = false;
 
 /** Part 4: the background gestures read the hand with the learned reader (an open palm still has to point up). */
 function learnedPose(h: P3[]): HandPose {
@@ -214,7 +218,8 @@ function rateFor(st: CameraSettings, px: CameraPlus, f: ReturnType<typeof featur
   if (f.game) return px.gameSpeed === "full" ? 15 : px.gameSpeed === "balanced" ? 8 : 4;
   // Mouse mode steers a cursor: the tracking speed (auto up to 30 checks a second).
   if (f.mouse) return handRate(trackSettings(), tickMs, vb);
-  const r = visionRate(st, { gestures: f.gestures, voiceBusy: vb, pageOpen: f.page || f.call });
+  // Calibration limits fix 3: gestures keep a few checks a second while voice is busy.
+  const r = visionRate(st, { gestures: f.gestures, voiceBusy: vb, pageOpen: f.page || f.call, busyGestures: tune("cam.gestures.busyRate") });
   return f.expressions && r < 5 && !(st.gpu === "voice" && vb) ? 5 : r;
 }
 
@@ -279,7 +284,9 @@ async function tick() {
       const seeing = await import("./track/seeing");
       const { handDelegate } = await import("./track/scene");
       const dh = handDelegate({ handGame: f.game && f.gameHands, gpuOk: true, voiceFirst: st.gpu === "voice", voiceBusy: vb, base: d, tuneGpu: tune("track.gpuHands") });
-      const useGestures = f.game && f.gameHands && trackSettings().signModel && !gestureFailed;
+      // Fix 3: everyday gestures get the hand-sign model and the zoomed re-check too, when the processor has time.
+      const ex = (await import("./track/scene")).everydayExtras({ game: f.game, gestures: f.gestures, voiceBusy: vb, on: tune("track.everyday.boost"), tickMs, budgetMs: tune("track.everyday.budgetMs"), signModel: trackSettings().signModel });
+      const useGestures = ((f.game && f.gameHands) || ex.signModel) && trackSettings().signModel && !gestureFailed;
       let raw: ReturnType<typeof vision.rawHands> | null = null;
       if (useGestures) {
         try {
@@ -299,6 +306,7 @@ async function tick() {
       tracker.aspect = aspect;
       setAspect(aspect);
       if (f.game && f.gameHands) raw = await seeing.recheck(raw, video, aspect, dh, live.signConf || 1);
+      else if (ex.recheck) raw = await seeing.recheck(raw, video, aspect, dh, live.signConf || 1, true);
       live.hands = tracker.update(raw, t);
       // More than one person: outside games only the main user's hands count (by the people setting).
       if (!f.game && peopleMod) live.hands = peopleMod.peopleStep(live.hands, live.faces, video, t) as Hand[];
@@ -319,7 +327,8 @@ async function tick() {
         if (live.trail.length > 30) live.trail.shift();
       } else if (live.trail.length) live.trail = [];
       noteCheck(rd ? rd.conf : null, live.fps);
-      void seeing.checkScene(video, live.faceBox, main ? Math.hypot((main[9].x - main[0].x) * aspect, main[9].y - main[0].y) : null, t);
+      const hb = main ? { x: Math.min(...main.map((q) => q.x)), y: Math.min(...main.map((q) => q.y)), w: Math.max(...main.map((q) => q.x)) - Math.min(...main.map((q) => q.x)), h: Math.max(...main.map((q) => q.y)) - Math.min(...main.map((q) => q.y)) } : null;
+      void seeing.checkScene(video, live.faceBox, main ? Math.hypot((main[9].x - main[0].x) * aspect, main[9].y - main[0].y) : null, t, hb);
       live.scene = seeing.sceneNow();
       if (rd && main) seeing.afterRead({ rd, hand: main, sign: live.sign, signSince: live.signSince, body: live.body, now: t, game: f.game, talking: vb, video, feature: "gestures" });
       if (rd && main && isHard(rd, tune("track.hard.margin"), !!main.predicted) && (f.game || f.gestures)) {
@@ -391,7 +400,8 @@ async function tick() {
       live.nose = null;
     }
     if (f.pose) {
-      const pl = await vision.poseLandmarker(d);
+      const pid = poseModelFor(px.poseModel, typeof navigator !== "undefined" ? navigator.hardwareConcurrency || 4 : 4, slowPose);
+      const pl = await vision.poseLandmarker(d, pid);
       const r = pl.detectForVideo(video, performance.now());
       live.body = (r.landmarks?.[0] as PoseP[] | undefined) ?? null;
       steps.pose(live.body, t, f.game);
@@ -402,6 +412,8 @@ async function tick() {
     live.error = "";
     const took = performance.now() - t0;
     tickMs = tickMs ? tickMs * 0.9 + took * 0.1 : took;
+    // Fix 11: a full or heavy body model that makes a check take over a quarter second steps down to lite.
+    if (f.pose && px.poseModel !== "lite" && tickMs > 250) slowPose = true;
     const nowMs = performance.now();
     doneTicks.push(nowMs);
     doneTicks = doneTicks.filter((x) => nowMs - x <= 1000);
@@ -473,7 +485,10 @@ export async function applyLoop(): Promise<void> {
   const f = features(s, plus);
   gestures = new GestureTracker(s.sensitivity);
   gestures.poseFn = learnedPose;
-  steps.setSensitivity(plus.faceSens);
+  gLearned = tune("track.gestures.learned") ? decodeLearned((raw as Record<string, string | undefined>)[cameraKey("gestureLearn")]) : NO_LEARNED;
+  gestures.learned = gLearned;
+  slowPose = false;
+  steps.setSensitivity(plus.faceSens, plus.headSens);
   if ((f.presence || f.gestures || f.mesh || f.hands || f.pose || f.faces) && wants.size && !forcedOff()) {
     try {
       await startConsumers();
@@ -496,6 +511,7 @@ if (typeof window !== "undefined")
     wants.clear();
     stopVideo();
     steps = new Steps(plus?.faceSens ?? 0.25);
+    if (plus) steps.setSensitivity(plus.faceSens, plus.headSens);
   });
 
 /** `who` wants the loop ("background", "page", "call", "game" with what it needs) or no longer does. */

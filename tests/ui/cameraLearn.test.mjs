@@ -62,21 +62,23 @@ test("profile: broken text, wrong shapes and huge numbers are dropped or clamped
 
 test("profile: limits per label and overall, size limit, reset per part, import", () => {
   let p = emptyProfile();
+  // Calibration limits fix 1: everyday examples (game answers) fill their own pool per label; among equally varied
+  // ones the oldest go first.
   for (let i = 0; i < 60; i++) p = addHand(p, "signs", "peace", F(i / 100), "game", i);
-  assert.equal(p.signs.length, LIMITS.perLabel);
-  assert.equal(p.signs[0].t, 20, "the oldest went first");
+  assert.equal(p.signs.length, LIMITS.everyPerLabel);
+  assert.equal(p.signs.length, 40);
   for (let i = 0; i < 10; i++) p = addStroke(p, "A", new Array(64).fill(0.1), 2, "cal", 100 + i, [[0.1, 0.2, 0, 0.2, 0.3, 30]]);
-  assert.equal(p.strokes.length, LIMITS.strokesPerLabel);
+  assert.equal(p.strokes.length, LIMITS.strokesProt, "calibration drawings keep their own, bigger pool");
   assert.equal(p.raw.length, 10);
   p = addFace(p, "sad", false, 0.6, 0.5, 200);
   p = addPose(p, "slouch", false, 201);
-  assert.deepEqual(partCounts(p), { signs: 40, counts: 0, strokes: 6, face: 1, pose: 1 });
+  assert.deepEqual(partCounts(p), { signs: 40, counts: 0, strokes: 8, face: 1, pose: 1 });
   assert.ok(p.newSince > 0);
   const big = { ...p, raw: Array.from({ length: 60 }, (_, i) => ({ l: "A", r: [new Array(1200).fill(0.123456)], t: i })) };
   assert.ok(encodeProfile(big).length <= LIMITS.bytes);
   const round = decodeProfile(encodeProfile(p));
   assert.equal(round.signs.length, 40);
-  assert.equal(round.strokes.length, 6);
+  assert.equal(round.strokes.length, 8);
   const noStrokes = resetPart(p, "strokes");
   assert.equal(noStrokes.strokes.length, 0);
   assert.equal(noStrokes.raw.length, 0);

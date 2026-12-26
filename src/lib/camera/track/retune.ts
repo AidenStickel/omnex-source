@@ -55,7 +55,7 @@ function sample(list: HandEx[], n: number): HandEx[] {
 /** Leave-one-out accuracy of your examples against the built-ins plus your others. */
 function looScore(seeds: Ex[], mine: HandEx[], p: KnnParams): number {
   if (!mine.length) return -1;
-  const user: Ex[] = mine.map((e) => ({ l: e.l, f: e.f, u: true }));
+  const user: Ex[] = mine.map((e) => ({ l: e.l, f: e.f, u: !e.x }));
   const knn = new Knn([...seeds, ...user], p);
   let ok = 0;
   for (const u of user) if (knn.classify(u.f, u).label === u.l) ok++;

@@ -21,6 +21,8 @@ export interface AdaptOpts {
   judge: Judge;
   /** Examples from earlier steps of this run (they count in the self-test). */
   prior: { l: string; f: number[]; count: number | null }[];
+  /** The picture's width / height (the outline's sideways tolerance, calibration limits fix 14). */
+  aspect?: number;
 }
 
 const r3 = (f: number[]) => f.map((x) => Math.round(x * 1000) / 1000);
@@ -58,7 +60,7 @@ export class AdaptiveRunner implements Runner {
     const base = n / this.o.maxHolds;
     if (this.pause > now) return { status: "watch", progress: base, line: n ? VARY[Math.min(n, VARY.length - 1)] : "Hold it…" };
     const hand: HandLike | undefined = l.hands[0];
-    const there = hand && !hand.predicted ? (this.where ? onTarget(handBox(hand), this.where) : { ok: true, tip: "" }) : null;
+    const there = hand && !hand.predicted ? (this.where ? onTarget(handBox(hand), this.where, 0.12, this.o.aspect ?? 1) : { ok: true, tip: "" }) : null;
     if (!there?.ok) {
       this.since = -1;
       this.cur = [];
@@ -146,20 +148,24 @@ export class TraceRunner implements Runner {
   private t0 = -1;
   private limitMs: number;
   private penMode: string;
-  constructor(path: { x: number; y: number }[], gate: (f: number[], now: number) => boolean, tip: (h: HandLike) => { x: number; y: number }, penMode: string, limitMs = 20000) {
+  private aspect: number;
+  constructor(path: { x: number; y: number }[], gate: (f: number[], now: number) => boolean, tip: (h: HandLike) => { x: number; y: number }, penMode: string, limitMs = 20000, aspect = 1) {
     this.path = path;
     this.gate = gate;
     this.tip = tip;
     this.penMode = penMode;
     this.limitMs = limitMs;
+    this.aspect = aspect > 0 ? aspect : 1;
   }
-  /** Where along the path (0..1) a point is, and how far from it. */
-  static along(path: { x: number; y: number }[], p: { x: number; y: number }): { t: number; d: number } {
+  /** Where along the path (0..1) a point is, and how far from it (in picture heights: x is stretched by `aspect`,
+   *  so the tolerance is the same sideways and up-down, calibration limits fix 14). */
+  static along(path: { x: number; y: number }[], q: { x: number; y: number }, aspect = 1): { t: number; d: number } {
     let best = { t: 0, d: Infinity };
     const n = path.length - 1;
+    const p = { x: q.x * aspect, y: q.y };
     for (let i = 0; i < n; i++) {
-      const a = path[i];
-      const b = path[i + 1];
+      const a = { x: path[i].x * aspect, y: path[i].y };
+      const b = { x: path[i + 1].x * aspect, y: path[i + 1].y };
       const vx = b.x - a.x;
       const vy = b.y - a.y;
       const k = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / (vx * vx + vy * vy || 1)));
@@ -174,7 +180,7 @@ export class TraceRunner implements Runner {
     if (h && !h.predicted) {
       const f = features(h, h.world ?? null);
       const down = this.gate(f, now);
-      const a = TraceRunner.along(this.path, this.tip(h));
+      const a = TraceRunner.along(this.path, this.tip(h), this.aspect);
       if (a.d < 0.07 && a.t >= this.reached - 0.15) {
         this.onFrames++;
         this.on.push(f);

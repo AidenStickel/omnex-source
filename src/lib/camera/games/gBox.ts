@@ -1,7 +1,8 @@
 // Companion game Part 5: boxing and dodge (the pose model). Targets pop up over your picture: punch them fast. Now
 // and then he winds up and throws a pixel at one side or high: lean away or duck. Faster targets and more throws
 // when he's stronger. Each landed punch and clean dodge scores a point.
-import { dodge, punchHit, targetAt, type Frame, type Lane, type Target } from "./body";
+import { dodge, ownThresholds, punchHit, targetAt, type Frame, type Lane, type Target } from "./body";
+import { bodyTune } from "../track/bodyTune";
 import { beep } from "./kit";
 import { tune } from "../../companion/tune";
 import type { Game, GameCtx } from "./host";
@@ -24,6 +25,9 @@ export function boxGame(ctx: GameCtx): Game {
   let impact = 0;
   const s = ctx.strength();
   const windowMs = () => tune("game.box.windowMs") * (1.25 - 0.5 * s);
+  // Calibration limits fix 12: your own punch speed and dodge distance from Chapter 11, when that's on.
+  const bt = bodyTune();
+  const own = () => ownThresholds({ speed: tune("game.box.speed"), dodgeShift: tune("game.box.dodgeShift") }, { speed: bt.punchSpeed, dodgeShift: bt.dodgeShift }, tune("game.body.useLearned"));
   /** Marks are drawn as you see yourself (mirrored): x on screen is 1 − x in the picture. */
   const mark = (m: Mark[]) => ctx.card({ marks: m, score: `${punches} punches · ${dodges} dodges` });
 
@@ -80,7 +84,7 @@ export function boxGame(ctx: GameCtx): Game {
       if (over) return;
       if (phase === "rest" && now >= until) return next(now);
       if (phase === "target" && target) {
-        const r = punchHit(frames, target, t0, now, tune("game.box.speed"));
+        const r = punchHit(frames, target, t0, now, own().speed);
         if (r.hit) {
           punches++;
           beep(220, 90, 0.12, "square");
@@ -96,7 +100,7 @@ export function boxGame(ctx: GameCtx): Game {
         }
       }
       if (phase === "throw" && now >= impact + 250) {
-        const d = dodge(frames, lane, t0, impact, tune("game.box.dodgeShift"));
+        const d = dodge(frames, lane, t0, impact, own().dodgeShift);
         if (d.dodged) {
           dodges++;
           ctx.card({ line: "Dodged!" });

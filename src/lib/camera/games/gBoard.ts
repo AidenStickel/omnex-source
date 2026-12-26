@@ -7,6 +7,7 @@ import { norm, numberIn } from "./fuzzy";
 import { opNum, p5, Pointer } from "./kit";
 import { tune } from "../../companion/tune";
 import type { Game, GameCtx } from "./host";
+import { learnConfirmed } from "./gameLearn";
 
 const FIRST_KEY = "omnex.games.boardFirst";
 /** Who starts: you, him, or taking turns from game to game. */
@@ -134,7 +135,11 @@ export function boardGame(ctx: GameCtx): Game {
       if (phase === "bot" && now >= botAt) return botMove();
       if (phase === "play" && pointer) {
         const f = pointer.feed(ctx.live(), now);
-        if (f.pick >= 0) place(f.pick);
+        if (f.pick >= 0) {
+          // A held, sure point picked a square: it teaches the reader your pointing (calibration limits fix 9).
+          learnConfirmed(ctx.live(), { sign: "point" });
+          place(f.pick);
+        }
         else if (f.over >= 0) show(two ? p5.p2turn(turn + 1) : "Hold to choose…", undefined, f.over);
       }
     },

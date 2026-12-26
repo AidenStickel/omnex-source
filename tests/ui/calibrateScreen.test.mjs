@@ -47,7 +47,7 @@ test("start, Nice!, Stop applies and saves the place, Continue, finish with the 
   let t = s.text();
   assert.match(t, /Section A.*first.*Last calibrated: never/);
   assert.match(t, /Today's pick/);
-  await s.click("Start (about 5 minutes)");
+  await s.click("Start (about 1 minute)");
   await settleUntil(() => s.buttons().some((b) => b.textContent === "Measure"));
   t = s.text();
   assert.match(t, /Step 1 of 2/, "quick: two steps");
@@ -110,12 +110,43 @@ test("profiles: add a person from the start screen; their progress is kept apart
   await settleUntil(() => !!saved["device.profiles"]);
   assert.equal(JSON.parse(saved["device.profiles"]).active, "sam");
   await settleUntil(() => s.host.querySelector('select[aria-label="Who\'s calibrating"]')?.value === "sam");
-  await s.click("Start (about 5 minutes)");
+  await s.click("Start (about 1 minute)");
   await settleUntil(() => s.buttons().some((b) => b.textContent === "Measure"));
   await s.click("Measure");
   await s.click("Stop");
   await settleUntil(() => /Stopped/.test(s.text()));
   assert.ok(saved["device.calibrate.fake@sam"], "Sam's progress has its own key");
   assert.equal(saved["device.calibrate.fake"], undefined);
+  await s.unmount();
+});
+
+test("calibration limits fix 13: a section that applies first (the blind test) gets the earlier sections applied before it starts", async () => {
+  const saved = {};
+  const calls = [];
+  const { default: CalibrateDialog } = await load("src/components/calibrate/CalibrateDialog.tsx");
+  const tool = () => {
+    const t = fakeTool(calls);
+    t.tool.sections[1] = { ...t.tool.sections[1], applyBefore: true };
+    return t;
+  };
+  const s = await render(h(CalibrateDialog, { tool: "fake", onClose: () => {}, load: async () => tool(), speak: async () => {} }), {
+    settings_get_all: () => ({ ...saved }),
+    settings_set: ({ key, value }) => void (saved[key] = value),
+  });
+  await settleUntil(() => /Section A/.test(s.text()));
+  await s.click("Start (about 1 minute)");
+  await settleUntil(() => s.buttons().some((b) => b.textContent === "Measure"));
+  await s.click("Measure");
+  await s.click("Done");
+  await settleUntil(() => /Step 2 of 2/.test(s.text()) && s.buttons().some((b) => b.textContent === "Measure"));
+  assert.deepEqual(calls, ["a"], "section A applied before section B's step started");
+  await s.click("Measure");
+  await s.click("Done");
+  await settleUntil(() => /All done/.test(s.text()));
+  assert.deepEqual(calls, ["a", "b"], "nothing applied twice");
+  assert.match(s.text(), /hits: 50% → 75%/, "the summary still shows what applied first");
+  const p = JSON.parse(saved["device.calibrate.fake"]);
+  assert.equal(p.history.length, 1, "one summary for the run");
+  assert.equal(p.sections.a.runs, 1);
   await s.unmount();
 });

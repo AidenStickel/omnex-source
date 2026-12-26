@@ -14,7 +14,7 @@ let pending: Promise<{ decisions: import("../../../lib/camera/track/improve").De
 let pendingAt = 0;
 
 async function deps(): Promise<CamDeps> {
-  const [l, brain, pen, air, glyphs, loop, cam, scene, smart] = await Promise.all([
+  const [l, brain, pen, air, glyphs, loop, cam, scene, smart, check, gest, cfg, bodyMod, bt, { tune }, { api }, settings] = await Promise.all([
     learn(),
     import("../../../lib/camera/track/brain"),
     import("../../../lib/camera/track/penGate"),
@@ -24,11 +24,23 @@ async function deps(): Promise<CamDeps> {
     import("../../camera/useCamera"),
     import("../../../lib/camera/track/seeing"),
     import("../../../lib/camera/track/smart"),
+    import("../../../lib/camera/track/labelCheck"),
+    import("../../../lib/camera/gestures"),
+    import("../../../lib/camera/gestureCfg"),
+    import("../../../lib/camera/games/body"),
+    import("../../../lib/camera/track/bodyTune"),
+    import("../../../lib/companion/tune"),
+    import("../../../lib/api"),
+    import("../../../lib/camera/settings"),
   ]);
   const ts = l.trackSettings();
+  // Fix 4: holds are checked against your examples from before this calibration's apply.
+  const before = l.profile();
+  const raw = await api.settingsAll().catch(() => ({}) as Record<string, string>);
+  const bodyDef = { punchSpeed: tune("game.box.speed"), dodgeShift: tune("game.box.dodgeShift"), freezeMax: tune("game.dance.freezeMax") };
   const gate = new pen.PenGate(ts.pen, l.penParams());
   return {
-    learnHand: (sign, count, f) => l.learnHand(sign, count, f, "cal"),
+    learnHand: (sign, count, f, tag) => l.learnHand(sign, count, f, "cal", tag),
     learnStroke: (label: string, strokes: Pt[][]) => l.learnStroke(label, strokes, null, "cal"),
     learnFace: (e, yes, v, need) => l.learnFaceValue(e, yes, v, need),
     learnPose: (m, yes) => void l.learnPose(m, yes),
@@ -53,12 +65,24 @@ async function deps(): Promise<CamDeps> {
       return pending;
     },
     faceOffset: (e) => l.faceOffsets()[e] ?? 0,
-    headSens: () => loop.loopSettings()?.plus.faceSens ?? 0.25,
-    setHeadSens: (v) => cam.setCamera("faceSens", v),
+    // Fix 6: Chapter 11 tunes the head-move sensitivity only.
+    headSens: () => loop.loopSettings()?.plus.headSens ?? 0.25,
+    setHeadSens: (v) => cam.setCamera("headSens", v),
     fingerprint: () => {
       const s = loop.loopSettings()?.s;
       return `${s?.deviceId || "default"}|${scene.sceneNow()?.light ?? "?"}`;
     },
+    fits: tune("calib.checkHolds") ? (f, sign, count) => check.fitsHold(f, sign, count, before.signs.filter((e) => e.l !== "other"), before.counts) : undefined,
+    // Fix 2: swipes and waves (stored in the camera settings; the vision loop picks them up).
+    gestureLearned: () => gest.decodeLearned(raw[settings.cameraKey("gestureLearn")]),
+    setGestureLearned: (g) => cam.setCamera("gestureLearn", JSON.stringify(g)),
+    gestureSens: (g) => {
+      const ls = loop.loopSettings();
+      return ls ? cfg.gestureSens(ls.g, g, ls.s.sensitivity) : 0.3;
+    },
+    // Fix 12: punch, dodge and freeze thresholds (never stricter than the game settings).
+    bodyNow: () => ({ def: bodyDef, now: bodyMod.ownThresholds(bodyDef, bt.bodyTune(), tune("game.body.useLearned")) }),
+    setBodyTune: (t) => bt.setBodyTune(t),
   };
 }
 

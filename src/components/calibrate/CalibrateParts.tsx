@@ -6,6 +6,7 @@ import { useState } from "react";
 import { formatImprovement, reveal } from "../../lib/calibrate/apply";
 import type { ProfileList } from "../../lib/calibrate/profiles";
 import { ago, type RemindPick } from "../../lib/calibrate/remind";
+import { lengthHint } from "../../lib/calibrate/progress";
 import { LENGTHS, type CalTool, type Length, type Progress, type Summary } from "../../lib/calibrate/types";
 
 export function StartScreen(props: {
@@ -47,7 +48,7 @@ export function StartScreen(props: {
           <span className="muted small">Length</span>
           <div className="cal-seg" role="radiogroup" aria-label="Length">
             {LENGTHS.map((l) => (
-              <button key={l.id} type="button" role="radio" aria-checked={props.length === l.id} className={`btn btn-sm ${props.length === l.id ? "btn-primary" : ""}`} title={l.hint} onClick={() => props.onLength(l.id)}>{l.label}</button>
+              <button key={l.id} type="button" role="radio" aria-checked={props.length === l.id} className={`btn btn-sm ${props.length === l.id ? "btn-primary" : ""}`} title={lengthHint(props.tool, l.id)} onClick={() => props.onLength(l.id)}>{l.label}</button>
             ))}
           </div>
         </div>
@@ -66,7 +67,7 @@ export function StartScreen(props: {
             <button className="btn" onClick={() => props.onStart()}>Start over</button>
           </>
         ) : (
-          <button className="btn btn-primary" onClick={() => props.onStart()}>Start ({LENGTHS.find((l) => l.id === props.length)?.hint})</button>
+          <button className="btn btn-primary" onClick={() => props.onStart()}>Start ({lengthHint(props.tool, props.length)})</button>
         )}
         <span className="muted small">Stop any time: what you did so far is applied right away, and you can continue later. Running it again builds on what it learned.</span>
       </div>

@@ -49,6 +49,11 @@ export function reveal(list: Improvement[]): { before: number; after: number } |
   return { before: avg(both.map((i) => i.before as number)), after: avg(both.map((i) => i.after as number)) };
 }
 
+/** Fix 13: does the run hold samples not applied yet outside `section` (they must apply before a blind test)? */
+export function hasUnapplied(run: Run, tool: CalTool, section: string): boolean {
+  return tool.steps.some((st) => st.section !== section && run.plan.includes(st.id) && (run.samples[st.id]?.length ?? 0) > (run.applied[st.id] ?? 0));
+}
+
 /** Applies what the run collected (Stop: the run stays to continue later; finished: it ends). */
 export async function applyRun(p: Progress, tool: CalTool, o: { now: number; finished: boolean; version?: string }): Promise<{ progress: Progress; summary: Summary }> {
   const run = p.run;

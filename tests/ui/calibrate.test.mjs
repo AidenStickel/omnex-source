@@ -45,9 +45,12 @@ test("next, skip, back and redo move through the steps; samples stay with their 
   assert.equal(p.run.status.a2, "skipped");
   p = back(p);
   assert.equal(current(p, tool).id, "a2", "back returns to the skipped step");
+  p = record(p, { at: 3, ok: false, value: "bad take" });
   p = back(p);
   assert.equal(current(p, tool).id, "a1");
-  assert.equal(p.run.samples.a1.length, 1, "back keeps what was recorded");
+  assert.equal(p.run.samples.a1, undefined, "back drops what the step it undoes recorded (calibration limits fix 4)");
+  assert.equal(p.run.samples.a2.length, 1, "the step left keeps its take");
+  p = record(p, { at: 4, ok: true, value: "again" });
   p = redo(p);
   assert.equal(p.run.samples.a1, undefined, "redo clears the step");
   assert.equal(p.run.status.a1, undefined);

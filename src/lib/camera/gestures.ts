@@ -83,6 +83,32 @@ interface Sample {
   x: number;
   y: number;
   side: -1 | 0 | 1;
+  /** Hand size (wrist to middle knuckle), 0 when unknown. */
+  size: number;
+}
+
+/** Calibration limits fix 2: what calibration learned about your swipes and waves. swipeK scales the swipe distance
+ *  (1 = as the sensitivity says), swipeMs is the time a swipe may take, waveTurns the turns a wave needs at normal
+ *  sensitivity (0 = as the sensitivity says), palmRef your hand's size when calibrated (0 = unknown): a smaller hand
+ *  in the picture (farther away) needs a shorter swipe. */
+export interface GestureLearned {
+  swipeK: number;
+  swipeMs: number;
+  waveTurns: number;
+  palmRef: number;
+}
+export const NO_LEARNED: GestureLearned = { swipeK: 1, swipeMs: 450, waveTurns: 0, palmRef: 0 };
+
+/** The stored learned values, checked (anything odd = not learned). */
+export function decodeLearned(raw: string | undefined | null): GestureLearned {
+  try {
+    const o = JSON.parse(raw || "null") as Partial<GestureLearned> | null;
+    if (!o || typeof o !== "object") return NO_LEARNED;
+    const n = (v: unknown, d: number, lo: number, hi: number) => (typeof v === "number" && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
+    return { swipeK: n(o.swipeK, 1, 0.5, 1.5), swipeMs: Math.round(n(o.swipeMs, 450, 300, 900)), waveTurns: [0, 2, 3].includes(o.waveTurns as number) ? (o.waveTurns as number) : 0, palmRef: n(o.palmRef, 0, 0, 1) };
+  } catch {
+    return NO_LEARNED;
+  }
 }
 
 /** Turns hand pictures over time into gestures. Few false triggers by default: a gesture must be clear and held
@@ -98,6 +124,8 @@ export class GestureTracker {
    *  sensitivity (swipe distance, wave turns, hold time). Every gesture at `sensitivity` by default. */
   allow: (g: Gesture) => boolean = () => true;
   sensOf: (g: Gesture) => number = () => this.sensitivity;
+  /** Fix 2: your swipes and waves as calibration learned them (none by default). */
+  learned: GestureLearned = NO_LEARNED;
 
   constructor(sensitivity = 0.3) {
     this.sensitivity = sensitivity;
@@ -112,7 +140,13 @@ export class GestureTracker {
     }
     const c = palmCenter(hand);
     const pose = this.poseFn(hand);
-    this.hist.push({ t: now, pose, x: c.x, y: c.y, side: pose === "point" ? pointSide(hand) : 0 });
+    return this.feed(c.x, c.y, pose, pose === "point" ? pointSide(hand) : 0, handSize(hand), now);
+  }
+
+  /** One picture as the palm's middle, the shape, the pointing side and the hand's size (calibration replays its
+   *  recorded paths through here). */
+  feed(x: number, y: number, pose: HandPose, side: -1 | 0 | 1, size: number, now: number): Gesture | null {
+    this.hist.push({ t: now, pose, x, y, side, size });
     this.hist = this.hist.filter((s) => now - s.t <= 1600);
     const g = this.detect(now);
     if (!g) {
@@ -138,11 +172,15 @@ export class GestureTracker {
     const h = this.hist;
     const last = h[h.length - 1];
     // Swipe: a big sideways move within half a second, the hand open or pointing.
-    const recent = h.filter((x) => now - x.t <= 450 && (x.pose === "palm" || x.pose === "point"));
+    const L = this.learned;
+    const recent = h.filter((x) => now - x.t <= L.swipeMs && (x.pose === "palm" || x.pose === "point"));
+    // Fix 2: a smaller hand than when calibrated (farther away) needs a shorter swipe, a bigger one a longer swipe.
+    const sizes = recent.map((x) => x.size).filter((v) => v > 0).sort((a, b) => a - b);
+    const palmK = L.palmRef > 0 && sizes.length ? Math.max(0.6, Math.min(1.4, sizes[Math.floor(sizes.length / 2)] / L.palmRef)) : 1;
     if (recent.length >= 2) {
       const dx = recent[recent.length - 1].x - recent[0].x;
       const g: Gesture = dx < 0 ? "swipeRight" : "swipeLeft";
-      const need = 0.25 - 0.1 * this.sensOf(g);
+      const need = (0.25 - 0.1 * this.sensOf(g)) * L.swipeK * palmK;
       // One way only (a wave goes back and forth).
       const oneWay = recent.every((x, i) => i === 0 || (x.x - recent[i - 1].x) * dx >= -0.01);
       if (this.allow(g) && oneWay && Math.abs(dx) >= need && Math.abs(recent[recent.length - 1].y - recent[0].y) < Math.abs(dx) * 0.6) return g;
@@ -162,7 +200,10 @@ export class GestureTracker {
         from = p.x;
       }
       const span = Math.max(...palms.map((p) => p.x)) - Math.min(...palms.map((p) => p.x));
-      if (turns >= (this.sensOf("wave") > 0.6 ? 2 : 3) && span < 0.35) return "wave";
+      // Fix 2: the turns calibration found for you, one fewer at Easy (the Part 6 sensitivity still counts).
+      const ws = this.sensOf("wave");
+      const need = L.waveTurns > 0 ? (ws > 0.6 ? Math.max(2, L.waveTurns - 1) : L.waveTurns) : ws > 0.6 ? 2 : 3;
+      if (turns >= need && span < 0.35) return "wave";
     }
     // Held shapes: the same shape for the hold time, the hand still.
     const cand: Gesture | null =

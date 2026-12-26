@@ -7,6 +7,7 @@ import { numberIn } from "./fuzzy";
 import { beep, opNum } from "./kit";
 import { tune } from "../../companion/tune";
 import type { Game, GameCtx } from "./host";
+import { learnConfirmed } from "./gameLearn";
 
 export function sprintGame(ctx: GameCtx): Game {
   const fingers = ctx.cam;
@@ -109,7 +110,11 @@ export function sprintGame(ctx: GameCtx): Game {
         const c = ctx.live().count;
         if (c === q.answer && now - qAt > 500) {
           heldSince = heldSince < 0 ? now : heldSince;
-          if (now - heldSince > 500) answer(c, now);
+          if (now - heldSince > 500) {
+            // A right answer held on one hand teaches the reader that count (calibration limits fix 9).
+            learnConfirmed(ctx.live(), { count: c });
+            answer(c, now);
+          }
         } else heldSince = -1;
       }
     },

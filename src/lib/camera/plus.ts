@@ -14,6 +14,7 @@ export type RpsBrain = "fair" | "smart" | "cheeky";
 export type SimonLevel = "easy" | "normal" | "hard";
 export type GameView = "card" | "window" | "him";
 export type GameTalk = "hype" | "chill" | "silent";
+export type PoseModel = "lite" | "full" | "heavy";
 
 export interface CameraPlus {
   /** Does CRT Bot say something when he reacts to your face? Default "sometimes" (owner: a setting with every choice). */
@@ -22,6 +23,9 @@ export interface CameraPlus {
   often: Often;
   /** Expression sensitivity 0..1: 0 = only clear faces, 1 = catch small ones. Default careful. */
   faceSens: number;
+  /** Calibration limits fix 6: head-move sensitivity (nod, shake, looks), its own setting so Chapter 11 doesn't move
+   *  the expressions' bar. Not stored yet = the expression sensitivity, as before. */
+  headSens: number;
   /** Sad, tired or annoyed for minutes. Default a gentle check-in. */
   longMood: LongMood;
   /** A private mood log: daily counts only (never pictures), local, never synced. Off by default. */
@@ -46,6 +50,9 @@ export interface CameraPlus {
   danceAlong: boolean;
   /** When the pose model runs. Default only when needed. */
   poseRun: PoseRun;
+  /** Fix 11: which body model: lite (default, 5.8 MB), full (9.4 MB) or heavy (30.7 MB, most accurate), each a
+   *  checked download on first use; a bigger one steps down on its own when the PC can't keep up. */
+  poseModel: PoseModel;
   /** Camera speed in games. Default full speed. */
   gameSpeed: GameSpeed;
   rpsBrain: RpsBrain;
@@ -64,6 +71,7 @@ export const DEFAULT_PLUS: CameraPlus = {
   speak: "sometimes",
   often: "smart",
   faceSens: 0.25,
+  headSens: 0.25,
   longMood: "checkin",
   moodLog: false,
   thumbs: "context",
@@ -77,6 +85,7 @@ export const DEFAULT_PLUS: CameraPlus = {
   awayBack: false,
   danceAlong: false,
   poseRun: "needed",
+  poseModel: "lite",
   gameSpeed: "full",
   rpsBrain: "fair",
   simon: "normal",
@@ -108,6 +117,7 @@ export function decodePlus(raw: Record<string, string | undefined>): CameraPlus 
     speak: pick(r("speak"), ["sometimes", "always", "bubble", "never"] as const, d.speak),
     often: pick(r("often"), ["smart", "every", "rarely"] as const, d.often),
     faceSens: num(r("faceSens"), d.faceSens, 0, 1),
+    headSens: num(r("headSens"), num(r("faceSens"), d.faceSens, 0, 1), 0, 1),
     longMood: pick(r("longMood"), ["checkin", "suggest", "adapt", "off"] as const, d.longMood),
     moodLog: bool(r("moodLog"), d.moodLog),
     thumbs: pick(r("thumbs"), ["context", "answer", "song", "move"] as const, d.thumbs),
@@ -121,6 +131,7 @@ export function decodePlus(raw: Record<string, string | undefined>): CameraPlus 
     awayBack: bool(r("awayBack"), d.awayBack),
     danceAlong: bool(r("danceAlong"), d.danceAlong),
     poseRun: pick(r("poseRun"), ["needed", "always", "off"] as const, d.poseRun),
+    poseModel: pick(r("poseModel"), ["lite", "full", "heavy"] as const, d.poseModel),
     gameSpeed: pick(r("gameSpeed"), ["full", "balanced", "light"] as const, d.gameSpeed),
     rpsBrain: pick(r("rpsBrain"), ["fair", "smart", "cheeky"] as const, d.rpsBrain),
     simon: pick(r("simon"), ["easy", "normal", "hard"] as const, d.simon),
@@ -136,6 +147,15 @@ export const OFTEN_LABEL: Record<Often, string> = { smart: "Smart cooldown", eve
 export const LONG_LABEL: Record<LongMood, string> = { checkin: "Gentle check-in", suggest: "Suggest something", adapt: "Just adapt", off: "Off" };
 export const THUMBS_LABEL: Record<Thumbs, string> = { context: "Depends on what's happening", answer: "The last AI answer", song: "The playing song", move: "His current move" };
 export const SHORTCUT_LABEL: Record<Shortcuts, string> = { off: "Off", few: "A few", many: "Many + custom" };
+
+export const POSE_MODEL_LABEL: Record<PoseModel, string> = { lite: "Lite (fastest)", full: "Full", heavy: "Heavy (most accurate)" };
+/** Fix 11: the body model id to load. A bigger model needs enough processor cores, and steps down to lite after it
+ *  made the checks too slow (`slow`, set by the vision loop until the settings change). */
+export function poseModelFor(pick: PoseModel, cores: number, slow: boolean): "pose" | "poseFull" | "poseHeavy" {
+  if (slow || pick === "lite") return "pose";
+  if (pick === "heavy" && cores >= 8) return "poseHeavy";
+  return cores >= 4 ? "poseFull" : "pose";
+}
 
 /** Vision rate (per second) while a game runs: full speed by default. */
 export const gameRate = (p: Pick<CameraPlus, "gameSpeed">) => (p.gameSpeed === "full" ? 15 : p.gameSpeed === "balanced" ? 8 : 4);

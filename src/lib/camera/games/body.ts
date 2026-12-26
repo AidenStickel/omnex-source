@@ -157,3 +157,15 @@ export function dodge(frames: readonly Frame[], lane: Lane, throwT: number, impa
   }
   return { dodged: shift >= minShift, shift };
 }
+
+/** Calibration limits fix 12: the game's thresholds (Tune everything) with your own from calibration's punch, dodge
+ *  and freeze takes in their place, when that setting is on. Only finite learned values count. */
+export function ownThresholds<T extends Record<string, number>>(def: T, learned: Partial<Record<keyof T, number>> | null | undefined, use: boolean): T {
+  if (!use || !learned) return def;
+  const out = { ...def };
+  for (const k of Object.keys(def) as (keyof T)[]) {
+    const v = learned[k];
+    if (typeof v === "number" && Number.isFinite(v) && v > 0) out[k] = v as T[keyof T];
+  }
+  return out;
+}

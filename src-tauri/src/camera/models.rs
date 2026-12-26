@@ -22,10 +22,12 @@ pub struct CamModel {
     pub url: &'static str,
     pub sha256: &'static str,
     pub size: u64,
+    /// Downloaded only when the owner picks it (face recognition, a bigger body model); not part of "the models".
+    pub optional: bool,
 }
 
 /// Official files (sizes and SHA-256 measured 2026-12-26 from storage.googleapis.com/mediapipe-models).
-pub const MODELS: [CamModel; 6] = [
+pub const MODELS: [CamModel; 8] = [
     CamModel {
         id: "face",
         name: "Face detector (BlazeFace short range)",
@@ -34,6 +36,7 @@ pub const MODELS: [CamModel; 6] = [
         url: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
         sha256: "b4578f35940bf5a1a655214a1cce5cab13eba73c1297cd78e1a04c2380b0152f",
         size: 229_746,
+        optional: false,
     },
     CamModel {
         id: "hands",
@@ -43,6 +46,7 @@ pub const MODELS: [CamModel; 6] = [
         url: "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
         sha256: "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1",
         size: 7_819_105,
+        optional: false,
     },
     CamModel {
         id: "faceMesh",
@@ -52,6 +56,7 @@ pub const MODELS: [CamModel; 6] = [
         url: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
         sha256: "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
         size: 3_758_596,
+        optional: false,
     },
     // Camera Part 3 (measured 2026-12-26 from the same bucket): body and pose for games and the pose uses.
     CamModel {
@@ -62,6 +67,29 @@ pub const MODELS: [CamModel; 6] = [
         url: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task",
         sha256: "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a",
         size: 5_777_746,
+        optional: false,
+    },
+    // Calibration limits fix 11 (measured 2026-12-26 from the same bucket): the bigger body models, more accurate for
+    // lean, clap, boxing and dance. Downloaded only when "Body model" is set to Full or Heavy.
+    CamModel {
+        id: "poseFull",
+        name: "Pose landmarker full (body)",
+        purpose: "Only if you pick the Full body model: reads body moves more accurately than Lite, a little slower.",
+        file: "pose_landmarker_full.task",
+        url: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task",
+        sha256: "5134a3aad27a58b93da0088d431f366da362b44e3ccfbe3462b3827a839011b1",
+        size: 9_398_198,
+        optional: true,
+    },
+    CamModel {
+        id: "poseHeavy",
+        name: "Pose landmarker heavy (body)",
+        purpose: "Only if you pick the Heavy body model: the most accurate body moves, for a fast PC.",
+        file: "pose_landmarker_heavy.task",
+        url: "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task",
+        sha256: "64437af838a65d18e5ba7a0d39b465540069bc8aae8308de3e318aad31fcbc7b",
+        size: 30_664_242,
+        optional: true,
     },
     // Camera Part 4 (measured 2026-12-26 from the same bucket): the gesture recognizer bundles the same full hand
     // landmarker plus a small hand-sign classifier (fist, open palm, pointing up, thumbs up / down, victory, I love
@@ -74,6 +102,7 @@ pub const MODELS: [CamModel; 6] = [
         url: "https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task",
         sha256: "97952348cf6a6a4915c2ea1496b4b37ebabc50cbbf80571435643c455f2b0482",
         size: 8_373_440,
+        optional: false,
     },
     // Opt-in face recognition (measured 2026-12-26 from the same bucket): MediaPipe's image embedder (MobileNet V3
     // large) turns a crop of your face into numbers to compare with the pictures you set up. Downloaded only when
@@ -86,6 +115,7 @@ pub const MODELS: [CamModel; 6] = [
         url: "https://storage.googleapis.com/mediapipe-models/image_embedder/mobilenet_v3_large/float32/1/mobilenet_v3_large.tflite",
         sha256: "11af3c560dfeed7737cb4c03c23bf52a8403020784192d4dea0b74862a12828d",
         size: 10_889_458,
+        optional: true,
     },
 ];
 
@@ -133,12 +163,13 @@ pub struct ModelStatus {
     pub bytes: u64,
     pub have: bool,
     pub folder: String,
+    pub optional: bool,
 }
 
 #[tauri::command]
 pub fn camera_models(app: AppHandle) -> AppResult<Vec<ModelStatus>> {
     let d = dir(&app)?;
-    Ok(MODELS.iter().map(|m| ModelStatus { id: m.id, name: m.name, purpose: m.purpose, bytes: m.size, have: have(&d.join(m.file), m), folder: d.display().to_string() }).collect())
+    Ok(MODELS.iter().map(|m| ModelStatus { id: m.id, name: m.name, purpose: m.purpose, bytes: m.size, have: have(&d.join(m.file), m), folder: d.display().to_string(), optional: m.optional }).collect())
 }
 
 /// One download at a time (the face and hand models can be asked for together).
@@ -218,17 +249,33 @@ mod tests {
 
     #[test]
     fn models_are_official_and_checkable() {
-        assert_eq!(MODELS.len(), 6);
+        assert_eq!(MODELS.len(), 8);
         for m in &MODELS {
             assert!(allowed_url(m.url), "{}", m.url);
             assert!(m.url.ends_with(m.file));
             assert_eq!(m.sha256.len(), 64);
             assert!(m.sha256.chars().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()));
-            assert!(m.size > 100_000 && m.size < 20_000_000, "small models only");
+            // Small models only; the heavy body model (about 30 MB) is an optional pick.
+            assert!(m.size > 100_000 && m.size < if m.optional { 40_000_000 } else { 20_000_000 }, "small models only: {}", m.id);
         }
+        let ids: std::collections::HashSet<_> = MODELS.iter().map(|m| m.id).collect();
+        assert_eq!(ids.len(), MODELS.len(), "unique ids");
         assert!(model("hands").is_some() && model("pose").is_some() && model("gestures").is_some() && model("embedder").is_some() && model("nope").is_none());
         assert!(!allowed_url("https://storage.googleapis.com/other-bucket/x"));
         assert!(!allowed_url("http://storage.googleapis.com/mediapipe-models/x"));
+    }
+
+    #[test]
+    fn bigger_body_models_are_optional_checked_downloads() {
+        let full = model("poseFull").expect("full");
+        let heavy = model("poseHeavy").expect("heavy");
+        let lite = model("pose").expect("lite");
+        assert!(full.optional && heavy.optional && !lite.optional);
+        assert!(lite.size < full.size && full.size < heavy.size, "lite < full < heavy");
+        assert!(full.url.contains("/pose_landmarker_full/") && heavy.url.contains("/pose_landmarker_heavy/"));
+        assert_ne!(full.sha256, heavy.sha256);
+        // The always-there models stay what PC setup counts.
+        assert_eq!(MODELS.iter().filter(|m| !m.optional).count(), 5);
     }
 
     #[test]

@@ -12,6 +12,7 @@ import { Panel, Row, Seg } from "./CamParts";
 import { GestureRow } from "./GestureRow";
 import { useGestures } from "./useGestures";
 import { MousePanel } from "./MousePanel";
+import { LearnedSwipes } from "./LearnedSwipes";
 
 interface Seen {
   id: string;
@@ -130,6 +131,7 @@ export function GesturesPanel(props: { s: CameraSettings; set: (k: string, v: st
         )}
         <p className="cam-muted">Games ignore these settings: in a game your hands do what the game says.</p>
       </Panel>
+      <LearnedSwipes />
       <MousePanel />
       <Panel title="Find and test">
         <div className="cam-row">

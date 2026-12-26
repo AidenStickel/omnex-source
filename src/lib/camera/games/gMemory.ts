@@ -8,6 +8,7 @@ import { norm } from "./fuzzy";
 import { tune } from "../../companion/tune";
 import type { Sign } from "../signs";
 import type { Game, GameCtx } from "./host";
+import { learnConfirmed } from "./gameLearn";
 
 const SIGNS: { sign: Sign; label: string }[] = [
   { sign: "fist", label: "fist" },
@@ -66,7 +67,7 @@ export function memoryGame(ctx: GameCtx): Game {
     ctx.end({ game: "memory", result: "done", score: got, margin: Math.max(-1, Math.min(1, (got - 7) / 5)) }, `You repeated ${got} in a row!`);
   };
 
-  const press = (i: number) => {
+  const press = (i: number, bySign = false) => {
     if (phase !== "input" || i < 0 || i > 3) return;
     const now = performance.now();
     lastInput = now;
@@ -74,6 +75,8 @@ export function memoryGame(ctx: GameCtx): Game {
     pads(i, false);
     const r = m.input(i);
     if (r === "fail") return fail(now);
+    // A right sign in the sequence teaches the reader that sign (calibration limits fix 9).
+    if (bySign) learnConfirmed(ctx.live(), { sign: SIGNS[i].sign });
     if (r === "round") {
       best[player] = Math.max(best[player], m.seq.length);
       ctx.anim("happy", "happy");
@@ -123,7 +126,7 @@ export function memoryGame(ctx: GameCtx): Game {
           const sg = ctx.live().sign;
           if (sg && sg !== lastSign && now - lastInput > 350) {
             const idx = SIGNS.findIndex((s) => s.sign === sg);
-            if (idx >= 0) press(idx);
+            if (idx >= 0) press(idx, true);
           }
           lastSign = sg;
         }

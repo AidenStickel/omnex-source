@@ -13,7 +13,7 @@ import { tune } from "../companion/tune";
 
 const FILESET: WasmFileset = { wasmLoaderPath: loaderUrl, wasmBinaryPath: binaryUrl };
 type Delegate = "CPU" | "GPU";
-type ModelId = "face" | "hands" | "faceMesh" | "pose" | "gestures" | "embedder";
+type ModelId = "face" | "hands" | "faceMesh" | "pose" | "poseFull" | "poseHeavy" | "gestures" | "embedder";
 
 const bytes = new Map<ModelId, Promise<Uint8Array>>();
 /** A model's bytes (Omnex downloads and checks it the first time; the Downloads bar shows it). */
@@ -121,10 +121,12 @@ export const handFrom = (r: { landmarks: P3[][] }): P3[] | null => r.landmarks[0
 export const handsFrom = (r: { landmarks: P3[][] }): P3[][] => [...(r.landmarks ?? [])].filter((h) => h.length >= 21).sort((a, b) => span(b) - span(a));
 const span = (h: P3[]) => Math.hypot(h[0].x - h[9].x, h[0].y - h[9].y);
 
-/** Part 3: the body (pose landmarker lite, a separate ~5.8 MB download, loaded only when a game or a pose use needs it). */
-export const poseLandmarker = (d: Delegate) =>
-  cached(`pose:${d}`, async () => {
-    const buf = await modelBytes("pose");
+/** Part 3: the body (pose landmarker lite, a separate ~5.8 MB download, loaded only when a game or a pose use needs it).
+ *  Calibration limits fix 11: the full (9.4 MB) or heavy (30.7 MB) model when the setting picks one (plus.ts
+ *  poseModelFor), each downloaded on first use and checked like the others. */
+export const poseLandmarker = (d: Delegate, id: "pose" | "poseFull" | "poseHeavy" = "pose") =>
+  cached(`${id}:${d}`, async () => {
+    const buf = await modelBytes(id);
     return withFallback((delegate) => PoseLandmarker.createFromOptions(FILESET, { baseOptions: { modelAssetBuffer: buf, delegate }, runningMode: "VIDEO", numPoses: 1, minPoseDetectionConfidence: 0.5, minTrackingConfidence: 0.5 }), d);
   });
 
@@ -137,10 +139,10 @@ export const imageEmbedder = (d: Delegate) =>
   });
 
 /** Every model, loaded (used by the Camera page's "Get the vision models" button). */
-export async function warmUp(d: Delegate, expressions: boolean, pose = false, signs = false) {
+export async function warmUp(d: Delegate, expressions: boolean, pose = false, signs = false, poseId: "pose" | "poseFull" | "poseHeavy" = "pose") {
   await faceDetector(d);
   await handLandmarker(d);
   if (expressions) await faceLandmarker(d);
-  if (pose) await poseLandmarker(d);
+  if (pose) await poseLandmarker(d, poseId);
   if (signs) await gestureRecognizer(d);
 }

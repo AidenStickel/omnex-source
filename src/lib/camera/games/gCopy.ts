@@ -5,6 +5,7 @@ import { camId, type CamEvent } from "../camEvents";
 import { COPY_MOVES, FACES, guessFrom, guessMatches, MIRROR } from "./mini";
 import type { Expr } from "../face";
 import type { Game, GameCtx } from "./host";
+import { learnConfirmed } from "./gameLearn";
 import { gameVoice } from "../gameFlags";
 
 export function copyGame(ctx: GameCtx): Game {
@@ -68,6 +69,8 @@ function copy(ctx: GameCtx): Game {
       // Part 4: a sign you're already holding counts (its event fired before the move was asked for).
       const ls = ctx.live().sign;
       if (want && ls && want.id === `sign:${ls}` && now - t0 > 400) {
+        // The copied sign was confirmed: it teaches the reader (calibration limits fix 9).
+        learnConfirmed(ctx.live(), { sign: ls });
         got++;
         want = null;
         ctx.anim("happy", "happy");
