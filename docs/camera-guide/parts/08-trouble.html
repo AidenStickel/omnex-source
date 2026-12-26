@@ -1,0 +1,34 @@
+<section class="flow">
+<h2 id="trouble">8. Troubleshooting</h2>
+<p>Quoted lines in italics are the messages Omnex shows.</p>
+<table class="sm">
+<thead><tr><th style="width:33%">Problem</th><th>What to do</th></tr></thead>
+<tr class="grp"><td colspan="2">The camera won't start</td></tr>
+<tr><td><i>"Omnex isn't allowed to use the camera."</i></td><td>Windows Settings &rarr; Privacy &amp; security &rarr; Camera. Turn on Camera access and Let desktop apps access your camera. Then press Turn camera on.</td></tr>
+<tr><td><i>"No webcam found."</i></td><td>Plug the webcam in, or pick another one in the Camera list.</td></tr>
+<tr><td><i>"The webcam is busy in another app."</i></td><td>Close the app that holds it (a call app, or OBS with the webcam as a source). For OBS, capture the Omnex window instead (Section 9).</td></tr>
+<tr><td>The camera turned off when I left the page</td><td>That is on purpose. Set Sees you or Gestures to Whenever Omnex runs to keep watching.</td></tr>
+<tr class="grp"><td colspan="2">Presence and gestures</td></tr>
+<tr><td>Watch me is greyed out</td><td>Set Sees you or Gestures to anything but Off, and turn the camera on.</td></tr>
+<tr><td>CRT Bot doesn't greet me</td><td>Check four things: the companion is on, Greet me when I sit down is on, Sees you is running, and you were away at least a minute. It greets at most once every 10 minutes.</td></tr>
+<tr><td>Gestures don't fire</td><td>Use good light and keep your whole hand in view. Hold the shape still a little longer, or move the sensitivity slider right. For the open palm, point your fingers up. Only one hand is followed.</td></tr>
+<tr><td>Gestures fire by accident</td><td>Move the sensitivity slider left. At 0 a held gesture needs 700 ms.</td></tr>
+<tr><td>CRT Bot doesn't smile back</td><td>Turn on both Read my expression and Mirror me.</td></tr>
+<tr><td>The status line shows an error about a model</td><td>The model couldn't download or load. Check the internet and the Downloads bar. The loop tries again after 30 s. If a file <i>"didn't match the official file, so it was deleted"</i>, press Get the vision models again.</td></tr>
+<tr><td>The camera feels slow while I talk</td><td>Voice first slows it to once a second while voice is busy. Pick Camera first if you'd rather keep it fast.</td></tr>
+<tr class="grp"><td colspan="2">Show-and-ask and scans</td></tr>
+<tr><td><i>"Pick a home model in Settings &rarr; General &rarr; Voice control (Local AI)."</i></td><td>No home model is set. Set one, and put a vision model in the Eyes slot (Voice page &rarr; Models).</td></tr>
+<tr><td><i>"Local eyes and voice only use a home model on this computer. Pick a local model."</i></td><td>The Eyes slot points at a cloud AI. Show-and-ask only uses local models. Pick a local one.</td></tr>
+<tr><td><i>"&hellip; can't see pictures."</i></td><td>The home model is text-only. Pick a vision model, for example a Qwen VL, Gemma 3 or LLaVA model.</td></tr>
+<tr><td><i>"Show-and-ask is off."</i></td><td>Set Show-and-ask to Only while I use it.</td></tr>
+<tr><td>"Read this" does something else</td><td>Show-and-ask is Off, so the phrase isn't sent to the camera. Turn it on.</td></tr>
+<tr><td><i>"No page edges found&hellip;"</i></td><td>Hold the whole page flat in view, against something darker than the paper.</td></tr>
+<tr><td><i>"No code found. Hold it closer and steadier."</i></td><td>Fill more of the picture with the code and hold still. It reads one code at a time.</td></tr>
+<tr><td>"Scan this page" scanned too early</td><td>The voice command scans right away. Hold the page up first, or use the Scan page button.</td></tr>
+<tr class="grp"><td colspan="2">Recording</td></tr>
+<tr><td><i>"The screen wasn't shared, so only the webcam is recorded."</i></td><td>Pick a screen or window in the Windows sharing box when it appears.</td></tr>
+<tr><td>No captions</td><td>Turn the microphone on, and make sure Live captions isn't Off. Local hearing must work (try voice control). Very quiet sound is skipped. With no captions heard, no .srt file is saved.</td></tr>
+<tr><td>My clip stopped</td><td>Leaving the Camera page finishes the clip. Stay on the page while recording.</td></tr>
+<tr><td>A voice command says <i>"&hellip; is off. Turn it on in Camera, Settings."</i></td><td>That feature's "Camera may be on" is Off. Change it on the Settings tab.</td></tr>
+</table>
+</section>

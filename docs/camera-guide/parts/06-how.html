@@ -1,0 +1,84 @@
+<section class="flow">
+<h2 id="how">6. How it works under the hood</h2>
+<p>The webcam runs inside the Omnex window. One shared camera stream feeds every feature. The vision models run on this PC. Files are written by Omnex's own Rust code into one folder.</p>
+
+<div class="flow-d">
+<div class="b k"><b>Webcam</b>One shared stream. Each feature borrows it by name and gives it back. With no users, it turns off.</div>
+<div class="b l"><b>Vision loop</b>Face detector, hand model and (only for smiles) face landmarker. Runs 1&ndash;10 times a second.</div>
+<div class="b l"><b>Show-and-ask</b>One picture goes to your home vision model in the Eyes slot.</div>
+<div class="b l"><b>Recording</b>Webcam, screen, CRT Bot and captions are drawn into one video. The mic goes to the local hearing model.</div>
+<div class="b f"><b>Camera folder</b>Clips, photos, scans and captions. Default Videos\Omnex. Never synced.</div>
+</div>
+
+<h3>What runs where</h3>
+<table class="sm">
+<thead><tr><th style="width:20%">Feature</th><th style="width:34%">What does the work</th><th style="width:26%">Where</th><th>Internet</th></tr></thead>
+<tr><td>Presence and mirroring</td><td>Face detector (BlazeFace short range); face landmarker for smiles</td><td>This PC, in the Omnex window</td><td>Only for the first download</td></tr>
+<tr><td>Gestures, noticing a held object</td><td>Hand landmarker (21 points per hand)</td><td>This PC, in the Omnex window</td><td>Only for the first download</td></tr>
+<tr><td>Show-and-ask, read this, text to Notes</td><td>Your home vision model in the Eyes slot</td><td>This PC. Omnex refuses any model that is not local.</td><td>No</td></tr>
+<tr><td>Page straightening</td><td>Omnex's own math: it finds the page's corners and warps it flat</td><td>This PC</td><td>No</td></tr>
+<tr><td>QR codes and barcodes</td><td>The ZXing decoder bundled with Omnex (Windows' web view has no built-in barcode reader)</td><td>This PC</td><td>No</td></tr>
+<tr><td>Captions</td><td>The local hearing model, 5 seconds of sound at a time</td><td>This PC</td><td>No</td></tr>
+<tr><td>Recording</td><td>A drawing canvas recorded to WebM (VP9 or VP8, 5 Mbit/s, up to 30 fps)</td><td>This PC</td><td>No</td></tr>
+</table>
+
+<h3>The three vision models</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Model</th><th class="num" style="width:11%">Size</th><th>Used for</th></tr></thead>
+<tr><td>Face detector (BlazeFace short range)</td><td class="num">0.23 MB</td><td>Sees that a person is there, where to look, head tilt. It finds a face box and six points (eyes, nose, mouth, ears). No face recognition.</td></tr>
+<tr><td>Hand landmarker</td><td class="num">7.8 MB</td><td>Gestures and noticing something held up.</td></tr>
+<tr><td>Face landmarker (expressions)</td><td class="num">3.8 MB</td><td>Smiles. It downloads only when Read my expression is on.</td></tr>
+</table>
+<ul class="tight">
+<li>They download once, the first time they are needed or when you press <b>Get the vision models</b>. The <b>Downloads bar</b> shows each one.</li>
+<li>Omnex downloads them only from Google MediaPipe's official model site, also after redirects. It checks each file's exact size and SHA-256 fingerprint. A file that doesn't match is deleted.</li>
+<li>They are saved in <code>&lt;install folder&gt;\Omnex camera models</code> when an install folder is picked on the Installs page. Otherwise they go to Omnex's app data folder, under <code>camera-models</code>.</li>
+<li>The engine that runs them (MediaPipe Tasks Vision, a 13.8 MB WebAssembly file) ships inside Omnex. It loads only when the camera needs it.</li>
+<li>If a model can't load (for example while offline), the vision loop waits 30 s and tries again.</li>
+</ul>
+
+<h3>Speed and the graphics card</h3>
+<table class="sm">
+<thead><tr><th style="width:44%">Situation</th><th>Checks per second</th></tr></thead>
+<tr><td>Gestures on, or the Camera page's Watch me, or a call</td><td>10</td></tr>
+<tr><td>Only Sees you, in the background</td><td>2</td></tr>
+<tr><td>Voice first, while voice control listens, thinks or speaks</td><td>1</td></tr>
+</table>
+<p><b>When the graphics card is busy</b> {DEF:Voice first}: <b>Voice first, camera adapts</b> runs the vision models on the processor, so the graphics card stays free for voice. It also slows the camera to once a second while voice is busy. <b>Camera first</b> runs them on the graphics card and falls back to the processor if that fails. The loop ticks from a background worker, so it keeps going while Omnex is minimized.</p>
+</section>
+
+<section class="flow">
+<h3>Files</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Kind</th><th style="width:44%">Name</th><th>Notes</th></tr></thead>
+<tr><td>Clip</td><td><code>Omnex clip 2026-12-26 14-05-09.webm</code></td><td>Written every 3 s while recording.</td></tr>
+<tr><td>Captions</td><td><code>Omnex clip 2026-12-26 14-05-09.srt</code></td><td>Beside its clip. Saved only if at least one caption was heard.</td></tr>
+<tr><td>Photo</td><td><code>Omnex photo 2026-12-26 14-06-30.png</code></td><td>Also used by Scan &rarr; Save picture.</td></tr>
+<tr><td>Scan</td><td><code>Omnex scan 2026-12-26 14-07-12.pdf</code></td><td>One A4 page.</td></tr>
+</table>
+<ul class="tight">
+<li>The folder is <b>Videos\Omnex</b> unless you pick another one (Settings &rarr; Folder and models &rarr; Change&hellip;). Without a Videos folder, Omnex uses its app data folder.</li>
+<li>Omnex writes and opens only these file types, and only inside that folder.</li>
+<li>Because a clip is saved in 3-second pieces, a crash should keep everything up to the last few seconds. {INF}</li>
+<li>The scanned page's text goes into <b>Notes</b> as a new note. Notes is Omnex's normal notes feature.</li>
+</ul>
+
+<h3>Privacy</h3>
+<div class="two">
+<div class="card best"><h4>What protects you</h4>
+<ul class="tight">
+<li><b>A red light every time.</b> The Camera page tag, the Companion page panel and the desktop companion's pill all show when the camera is on, for any feature.</li>
+<li><b>No face recognition.</b> Only "a person is there", a face box and six points.</li>
+<li><b>Watching starts off.</b> Sees you and Gestures are Off until you change them. Expressions and noticing held objects are off too.</li>
+<li><b>Local by default.</b> Every feature's "Pictures processed" setting starts as Local only.</li>
+</ul></div>
+<div class="card best"><h4>What stays on this PC</h4>
+<ul class="tight">
+<li><b>Files never sync.</b> Your webcam choice and the folder are stored as this-PC-only settings, and the files stay in the folder.</li>
+<li><b>Show-and-ask stays home.</b> The picture goes only to a local model. Omnex refuses cloud models for it.</li>
+<li><b>Cloud only by hand.</b> "Copy for AI Chat" copies a picture only when you press it, and only if you allowed the cloud.</li>
+<li><b>Only while Omnex runs.</b> Closing Omnex turns the camera off. Minimized to the tray, "whenever Omnex runs" features keep watching.</li>
+</ul></div>
+</div>
+<p class="small">The presence and gesture loop works on live video frames and keeps only the results: face boxes, hand points and gestures. The code saves no pictures from it. {INF}</p>
+</section>

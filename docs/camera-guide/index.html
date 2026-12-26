@@ -1,0 +1,645 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Omnex Camera Guide</title><style>* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9.4pt; line-height: 1.38; margin: 0; }
+h1 { font-size: 22pt; margin: 0; color: #fff; }
+.hero { background: #16181d; color: #d8dbe2; padding: 16px 20px 14px; border-radius: 6px; border-left: 5px solid #5b8def; }
+.hero .meta { font-size: 9pt; color: #9aa1ae; margin-top: 4px; }
+.px { border: 1px solid #d9dce3; border-left: 4px solid #5b8def; background: #f5f7fb; padding: 7px 11px; margin: 10px 0; border-radius: 3px; }
+h2 { font-size: 13.5pt; margin: 14px 0 5px; padding: 5px 10px; background: #16181d; color: #fff; border-radius: 4px; break-after: avoid; }
+h3 { font-size: 11pt; margin: 12px 0 4px; color: #16181d; border-bottom: 2px solid #5b8def; padding-bottom: 2px; break-after: avoid; }
+h4 { font-size: 9.8pt; margin: 8px 0 3px; color: #16181d; break-after: avoid; }
+p { margin: 4px 0 6px; }
+section { break-before: page; }
+section.first, section.flow { break-before: auto; }
+table { width: 100%; border-collapse: collapse; margin: 4px 0 9px; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+th { text-align: left; background: #2a2e37; color: #fff; font-size: 8.2pt; padding: 4px 5px; vertical-align: bottom; }
+td { border-bottom: 1px solid #e2e4ea; padding: 3px 5px; vertical-align: top; font-size: 8.4pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+tr.pick td { background: #eaf2ff; }
+tr.dim td { color: #6a7080; }
+tr.grp td { background: #eef0f4; font-weight: 700; color: #16181d; font-size: 8.3pt; }
+table.sm td, table.sm th { font-size: 7.9pt; padding: 2.5px 4px; }
+td.nw, th.nw { white-space: nowrap; }
+.est, .inf, .meas { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.est { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.inf { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.meas { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0; }
+.kpi { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 8px; break-inside: avoid; }
+.kpi b { display: block; font-size: 14pt; color: #16181d; } .kpi span { font-size: 8.1pt; color: #5a6170; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.card { border: 1px solid #d9dce3; border-radius: 5px; padding: 7px 10px; break-inside: avoid; background: #fff; margin-bottom: 7px; }
+.card h4 { margin: 0 0 3px; font-size: 10pt; }
+.card.best { border: 2px solid #257de0; background: #f6f9ff; }
+.card.warn { border: 2px solid #e0a325; background: #fffaf0; }
+.card.dark { background: #16181d; color: #d8dbe2; border-color: #16181d; }
+.card.dark h4 { color: #fff; }
+ul.tight, ol.tight { margin: 3px 0; padding-left: 17px; } ul.tight li, ol.tight li { margin: 2px 0; }
+ol.steps { margin: 4px 0 8px; padding-left: 20px; } ol.steps > li { margin: 3px 0; padding-left: 2px; }
+ol.steps > li::marker { font-weight: 700; color: #257de0; }
+.how { border-left: 3px solid #257de0; background: #f6f9ff; padding: 5px 9px; margin: 6px 0 9px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 8.8pt; }
+.how b:first-child { color: #1b4fa0; }
+pre { font-family: Consolas, monospace; font-size: 7.9pt; background: #16181d; color: #e4e7ee; padding: 6px 9px; border-radius: 4px; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px; break-inside: avoid; line-height: 1.35; }
+code { font-family: Consolas, monospace; font-size: 8.1pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; }
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+figure { margin: 6px 0; break-inside: avoid; border: 1px solid #d9dce3; border-radius: 5px; padding: 8px 10px 6px; background: #fff; }
+figure .ttl { font-weight: 700; font-size: 10pt; }
+figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
+.small { font-size: 8.1pt; color: #5a6170; }
+.refs p { margin: 2px 0; padding-left: 30px; text-indent: -30px; font-size: 8.1pt; overflow-wrap: anywhere; }
+.refs .url { word-break: break-all; }
+.toc { columns: 1; margin: 6px 0; }
+.toc div { display: flex; align-items: baseline; font-size: 9.6pt; padding: 1.5px 0; }
+.toc div.sub { padding-left: 18px; font-size: 8.7pt; color: #3a404c; }
+.toc div .t { flex: none; }
+.toc div .dots { flex: 1; border-bottom: 1px dotted #9aa1ae; margin: 0 5px; transform: translateY(-3px); }
+.toc div .pg { flex: none; font-variant-numeric: tabular-nums; min-width: 16px; text-align: right; }
+.qa { border: 2px solid #257de0; border-radius: 6px; padding: 6px 12px; background: #f6f9ff; margin: 6px 0; }
+.qa .q { font-size: 11.5pt; font-weight: 700; color: #16181d; }
+.check { list-style: none; padding-left: 2px; margin: 3px 0 7px; }
+.check li { padding-left: 20px; position: relative; margin: 3px 0; }
+.check li::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; }
+.tag { display: inline-block; font-size: 7pt; font-weight: 700; padding: 0 5px; border-radius: 3px; background: #2a2e37; color: #fff; vertical-align: 1px; }
+.tag.have { background: #1f7a3d; } .tag.finish { background: #b06a00; } .tag.new { background: #257de0; }
+
+.tight h3 { margin-top: 7px; }
+.tight td { padding-top: 2px; padding-bottom: 2px; }
+.tight table { margin-bottom: 6px; }
+
+/* ---- Companion commands guide ---- */
+.an { display: inline-block; font-family: Consolas, monospace; font-size: 7.6pt; background: #1d2230; color: #ffd28a; padding: 0 4px; border-radius: 3px; white-space: nowrap; line-height: 1.4; }
+.nv, .on, .ask, .net { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.nv { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.on { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.ask { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.net { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+table.cmd { table-layout: fixed; }
+table.cmd td { font-size: 7.9pt; line-height: 1.32; padding: 3px 4px; overflow-wrap: anywhere; }
+table.cmd th { font-size: 7.7pt; padding: 3px 4px; }
+table.cmd td:first-child b { display: block; color: #16181d; font-size: 8.2pt; margin-bottom: 1px; }
+table.cmd td .say { color: #3a404c; font-style: italic; }
+table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.c3 { width: 18%; } table.cmd col.c4 { width: 12%; } table.cmd col.c5 { width: 17%; }
+.ph { font-family: Consolas, monospace; font-size: 7.6pt; color: #24324d; }
+.grp-intro { font-size: 8.6pt; color: #3a404c; margin: 2px 0 5px; }
+.gal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }
+.gal .t { border: 1px solid #d9dce3; border-radius: 4px; padding: 3px 3px 2px; text-align: center; break-inside: avoid; background: #fff; }
+.gal img { width: 104px; height: 100px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; margin: 0 auto; border-radius: 3px; }
+.gal .t b { display: block; font-family: Consolas, monospace; font-size: 7.6pt; color: #16181d; margin-top: 2px; }
+.gal .t span { display: block; font-size: 6.9pt; color: #5a6170; line-height: 1.2; min-height: 16px; }
+.gal .t .ctx { color: #8a4b00; font-weight: 600; }
+.gal .t.none { display: flex; flex-direction: column; justify-content: center; background: #f5f7fb; }
+.gal .t.none i { display: block; height: 100px; line-height: 100px; font-size: 7.4pt; color: #7a8090; font-style: normal; }
+.charhead { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.charhead img { width: 104px; height: 100px; image-rendering: pixelated; border-radius: 4px; }
+.cheat { columns: 2; column-gap: 16px; font-size: 8.2pt; }
+.cheat div { break-inside: avoid; padding: 1.5px 0; border-bottom: 1px dotted #d0d4dc; display: flex; gap: 6px; }
+.cheat div .p { font-family: Consolas, monospace; font-size: 7.9pt; color: #16181d; flex: 0 0 52%; }
+.cheat div .w { color: #3a404c; }
+.cheat h4 { margin: 5px 0 2px; font-size: 8.8pt; color: #1b4fa0; break-after: avoid; }
+.toc2 { columns: 2; column-gap: 22px; }
+.toc2 div { break-inside: avoid; font-size: 9pt; }
+.toc2 div.sub { font-size: 7.9pt; }
+
+/* ---- Camera guide ---- */
+.def { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.flow-d { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: stretch; margin: 6px 0 10px; }
+.flow-d .b { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 7px; font-size: 7.8pt; background: #fff; break-inside: avoid; }
+.flow-d .b b { display: block; font-size: 8.4pt; color: #16181d; margin-bottom: 2px; }
+.flow-d .b.k { background: #16181d; color: #d8dbe2; border-color: #16181d; } .flow-d .b.k b { color: #fff; }
+.flow-d .b.l { border-left: 4px solid #1f7a3d; }
+.flow-d .b.f { border-left: 4px solid #5b8def; }
+.react { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 6px 0 8px; }
+.react .r { display: flex; gap: 8px; align-items: center; border: 1px solid #d9dce3; border-radius: 5px; padding: 4px 8px 4px 4px; break-inside: avoid; background: #fff; }
+.react .r img { width: 62px; height: 60px; image-rendering: pixelated; flex: none; border-radius: 3px; }
+.react .r div { font-size: 8.1pt; line-height: 1.3; }
+.react .r div b { display: block; font-size: 8.6pt; color: #16181d; }
+.react .r .an { margin-top: 2px; }
+.shot { border: 1px solid #c9cdd6; border-radius: 6px; background: #1b1e25; color: #d8dbe2; padding: 8px 10px; font-size: 8pt; break-inside: avoid; margin: 6px 0 9px; }
+.shot .bar { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.shot .bar span { border: 1px solid #4a5060; border-radius: 4px; padding: 1px 7px; background: #262a33; color: #e4e7ee; font-size: 7.6pt; }
+.shot .bar span.p { background: #2f5fbf; border-color: #2f5fbf; color: #fff; }
+.shot .live { display: inline-block; background: #c62828; color: #fff; font-weight: 700; font-size: 7pt; padding: 0 7px; border-radius: 9px; }
+.shot .ttl { font-weight: 700; color: #fff; font-size: 8.6pt; }
+.gest { font-size: 15pt; line-height: 1; }
+</style></head><body>
+<section class="first">
+<div class="hero"><h1>Omnex Camera Guide</h1><div class="meta">Everything you can do with the webcam, and how it works &middot; read from the code on branch <i>overhaul</i> (f593dd1) &middot; December 26, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Give the Omnex owner one guide to every camera feature, voice command, gesture and setting.<br>
+<b>EX:</b> The camera system is built and can be tested now. It lives on a new <b>Camera</b> page with five tabs: Show &amp; ask, Scan, Record, Call and Settings. CRT Bot can see that you are there, greet you, mirror you and react to eight hand gestures. Everything runs on this PC by default, and the watching features start switched off.</div>
+
+<div class="kpis">
+<div class="kpi"><b>5</b><span>Camera page tabs: Show &amp; ask, Scan, Record, Call, Settings</span></div>
+<div class="kpi"><b>12</b><span>Voice commands, with no AI tokens to understand them</span></div>
+<div class="kpi"><b>8</b><span>Gestures: wave, thumbs up and down, open palm, point and swipe both ways</span></div>
+<div class="kpi"><b>3</b><span>Small local vision models, about 11.8 MB, downloaded once</span></div>
+</div>
+
+<p class="small">Labels used in this guide: <span class="on">companion on only</span> = CRT Bot only reacts while the desktop companion is on. <span class="def">default: Off</span> = the value a setting has before you change it. <span class="inf">inference</span> = a conclusion drawn from the code, not stated in it. Phrases in brackets are optional words; a slash separates choices. This guide was written from the code. Nothing in it was tested on the desktop with a real webcam.</p>
+
+<h3>Contents</h3>
+<div class="toc toc2">
+<div><span class="t">1. Quick start</span><span class="dots"></span><span class="pg" data-pg="quick">2</span></div>
+<div><span class="t">2. The Camera page, tab by tab</span><span class="dots"></span><span class="pg" data-pg="page">3</span></div>
+<div><span class="t">3. Every voice command</span><span class="dots"></span><span class="pg" data-pg="voice">5</span></div>
+<div><span class="t">4. Every gesture</span><span class="dots"></span><span class="pg" data-pg="gestures">6</span></div>
+<div><span class="t">5. CRT Bot reactions</span><span class="dots"></span><span class="pg" data-pg="reacts">8</span></div>
+<div><span class="t">6. How it works under the hood</span><span class="dots"></span><span class="pg" data-pg="how">9</span></div>
+<div><span class="t">7. Settings reference</span><span class="dots"></span><span class="pg" data-pg="settings">11</span></div>
+<div><span class="t">8. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">12</span></div>
+<div><span class="t">9. Not yet available</span><span class="dots"></span><span class="pg" data-pg="next">13</span></div>
+<div><span class="t">10. Where the code and the plan differ</span><span class="dots"></span><span class="pg" data-pg="found">14</span></div>
+<div><span class="t">11. Sources</span><span class="dots"></span><span class="pg" data-pg="sources">14</span></div>
+</div>
+
+<h3>What you can do, at a glance</h3>
+<div class="three">
+<div class="card"><h4>Ask about things</h4>Hold something up and ask "what is this?" or "read this". A local vision model answers out loud.</div>
+<div class="card"><h4>Scan</h4>Turn a held-up page into a straight A4 PDF. Send its text to Notes. Read QR codes and barcodes.</div>
+<div class="card"><h4>Record</h4>Record clips of the webcam, the screen or both, with captions. Take photos that CRT Bot can photo-bomb.</div>
+<div class="card"><h4>Be seen</h4>CRT Bot notices you sit down, says hi, looks at you, tilts with your head and smiles back.</div>
+<div class="card"><h4>Use your hands</h4>Wave to wake it. Thumbs up for yes. Open palm to stop. Point or swipe to skip.</div>
+<div class="card"><h4>Call CRT Bot</h4>Have a full-screen call with CRT Bot. Studio view lets you use it in OBS.</div>
+</div>
+</section>
+
+<section>
+<h2 id="quick">1. Quick start</h2>
+<p>Yes, the camera system can be tested now. It was merged into the <i>overhaul</i> branch. Run a build of that branch to try it.</p>
+
+<h3>What you need</h3>
+<table class="sm">
+<thead><tr><th style="width:26%">Item</th><th style="width:40%">Needed for</th><th>How to get it</th></tr></thead>
+<tr><td><b>A webcam</b></td><td>Everything</td><td>Any USB or built-in webcam.</td></tr>
+<tr><td><b>Internet, once</b> <span class="net">internet once</span></td><td>Presence, gestures, expressions</td><td>The three small vision models download the first time they are needed.</td></tr>
+<tr><td><b>A home model that can see</b></td><td>Show-and-ask, "read this", scan text to Notes</td><td>Put a local vision model (for example a Qwen VL, Gemma 3 or LLaVA model in LM Studio) in the <b>Eyes</b> slot: Voice page &rarr; Models.</td></tr>
+<tr><td><b>Local hearing</b></td><td>Live captions on recordings</td><td>The same local hearing model voice control uses.</td></tr>
+<tr><td><b>The companion on</b></td><td>Greetings and CRT Bot's reactions</td><td>Companion page &rarr; Home. The camera works without it, but CRT Bot stays quiet.</td></tr>
+</table>
+
+<h3>Turn it on</h3>
+<ol class="steps">
+<li>Open the <b>Camera</b> page. It sits in the menu's <b>Chat</b> group, next to Companion.</li>
+<li>The camera turns on by itself while the page is open. A red <b>Camera on</b> tag shows on the preview.</li>
+<li><b>Allow Windows camera access.</b> The builder notes say Windows asks once. If the page says <i>"Omnex isn't allowed to use the camera"</i>, open Windows Settings &rarr; Privacy &amp; security &rarr; Camera. Turn on <b>Camera access</b> and <b>Let desktop apps access your camera</b>. Then press <b>Turn camera on</b>.</li>
+<li>Open the <b>Settings</b> tab and press <b>Get the vision models</b>. This downloads about 12 MB once. The Downloads bar shows the progress.</li>
+<li>Still in Settings, set <b>Sees you</b> and <b>Gestures</b> to <b>Only while I use it</b>. Both start as <b>Off</b>. Pick <b>Whenever Omnex runs</b> instead if you want CRT Bot to watch all the time.</li>
+</ol>
+<div class="how"><b>Where the camera is on:</b> the Camera page shows a red tag, the Companion page's Camera panel shows "&#9679; camera on", and the desktop companion shows a blinking red <b>Camera on</b> pill. Leaving the Camera page turns the camera off, unless a feature may watch "whenever Omnex runs".</div>
+
+<h3>The first five things to try</h3>
+<ol class="steps">
+<li><b>Ask about an object.</b> On the <b>Show &amp; ask</b> tab, hold a mug or a book up to the camera and press <b>What is this?</b>. The answer ends with "Want details?". Say <i>"tell me more"</i> or give a thumbs up for the full answer.</li>
+<li><b>Scan a page.</b> On the <b>Scan</b> tab, hold a letter flat against something darker and press <b>Scan page</b>. Press <b>Save as PDF</b> or <b>Text to Notes</b>.</li>
+<li><b>Take a photo with CRT Bot.</b> On the <b>Record</b> tab, tick <b>CRT Bot photo-bombs photos</b> and press <b>Take photo</b>. CRT Bot jumps into the corner in a victory pose.</li>
+<li><b>See what the camera sees.</b> Under the preview, tick <b>Watch me</b>. A box appears around your face and dots appear on your hand. Wave, then hold a thumbs up. The gesture's name shows on the preview.</li>
+<li><b>Call CRT Bot.</b> On the <b>Call</b> tab, press <b>Call CRT Bot</b>. Wave at it, tilt your head, and press <b>Talk</b> to speak. Press Esc to end the call.</li>
+</ol>
+<p class="small">By voice, you can also say <i>"Hey Omnex, what is this?"</i>, <i>"scan this page"</i>, <i>"take a photo"</i> or <i>"call CRT Bot"</i>. Section 3 lists every phrase.</p>
+</section>
+
+<section>
+<h2 id="page">2. The Camera page, tab by tab</h2>
+<p>The page has two columns. The live preview and the webcam picker are on the left. Five tabs are on the right: <b>Show &amp; ask</b>, <b>Scan</b>, <b>Record</b>, <b>Call</b> and <b>Settings</b>. The page opens on Show &amp; ask.</p>
+
+<div class="shot"><span class="ttl">Camera</span> &nbsp; <span class="live">Camera on</span> &nbsp; <span style="color:#9aa1ae">Your webcam for the companion: it sees you, answers what you show it, scans, records and calls. Everything runs on this PC.</span>
+<div class="bar"><span class="p">Show &amp; ask</span><span>Scan</span><span>Record</span><span>Call</span><span>Settings</span></div></div>
+
+<h3>Left column: the live preview</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Part</th><th>What it does</th></tr></thead>
+<tr><td><b>Preview</b></td><td>Shows the webcam like a mirror. The top right shows the real size, for example "1280 &times; 720 at 30 fps".</td></tr>
+<tr><td><b>Camera on / off tag</b></td><td>Red while the camera is on. Hover over it to see who is using it: Camera page, presence and gestures, show-and-ask, scanning, recording or call.</td></tr>
+<tr><td><b>Camera off / Turn camera on</b></td><td>Turns the preview off or on. With the camera off, the preview says "Nothing is recorded or sent anywhere."</td></tr>
+<tr><td><b>Watch me (presence and gestures)</b></td><td>Shows what the local models see. A face box turns green once you count as "there" (amber before). Blue dots mark your hand points. The last gesture shows on the preview for 2.5 s. A status line reads, for example, <i>"You're there. Hand: palm. Smile 40%. Checking 10&times; a second."</i> The box is greyed out until <b>Sees you</b> or <b>Gestures</b> is set to something other than Off.</td></tr>
+<tr><td><b>Camera</b></td><td>Picks the webcam. If the saved one is unplugged, the first webcam is used.</td></tr>
+<tr><td><b>Size</b></td><td>640 &times; 480, 1280 &times; 720 or 1920 &times; 1080. <span class="def">default: 1280 &times; 720</span></td></tr>
+<tr><td><b>Frame rate</b></td><td>15, 24, 30 or 60 fps. <span class="def">default: 30 fps</span> The webcam gives the closest it can.</td></tr>
+</table>
+
+<h3>Show &amp; ask</h3>
+<p>Hold something up to the camera, then press a button. The local vision model in the Eyes slot answers. The panel header says "local vision model (Eyes slot)".</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Button</th><th>What happens</th></tr></thead>
+<tr><td><b>What is this?</b></td><td>Takes a picture and asks what it is. By default the answer is one or two sentences and ends with "Want details?".</td></tr>
+<tr><td><b>Read this</b></td><td>Reads all the text it can see, exactly as written. Use it for labels, letters, signs and screens.</td></tr>
+<tr><td><b>Show me how this works</b></td><td>Asks the model only for the object's name. Then it says "That looks like a &hellip;" and, 2.5 s later, asks voice control to explain simply, in a few short steps, how that thing works.</td></tr>
+<tr><td><b>Tell me more</b></td><td>Shows up when the last answer ends with "Want details?". It asks again about the same picture for the full explanation and speaks it.</td></tr>
+<tr><td><b>Ask your own question</b></td><td>Type a question in the box ("Or ask your own question about it&hellip;") and press <b>Ask</b> or Enter.</td></tr>
+<tr><td><b>Answer list</b></td><td>The last 12 answers, each with the picture, the model's name and how many seconds it took. <b>Copy for AI Chat</b> appears under an answer only if Show-and-ask's "Pictures processed" setting is not "Local only". It copies the picture so you can paste it into AI Chat with Ctrl+V.</td></tr>
+</table>
+
+<h3>Scan</h3>
+<p>Hold a page flat in front of the camera, ideally against something darker.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Button</th><th>What happens</th></tr></thead>
+<tr><td><b>Scan page</b></td><td>Takes a picture, finds the page's four corners and straightens it. It says "Found the page and straightened it." If no edges are found, it keeps the whole picture and suggests a darker background.</td></tr>
+<tr><td><b>Save as PDF</b></td><td>Saves a one-page A4 PDF, centered, upright or sideways to match the page.</td></tr>
+<tr><td><b>Text to Notes</b></td><td>The vision model reads the page's text. It is saved as a new note named "Scan" plus the date and time. Omnex has no separate text-reading engine, so this needs the Eyes slot.</td></tr>
+<tr><td><b>Save picture</b></td><td>Saves the straightened page as a PNG picture.</td></tr>
+<tr><td><b>Read QR code or barcode</b></td><td>Shows each code's type and text. A web link gets an <b>Open link</b> button. Every code gets <b>Copy</b>. If nothing is found, it says "Hold it closer and steadier."</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h3>Record</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Control</th><th>What it does</th></tr></thead>
+<tr><td><b>Start / Stop recording</b></td><td>Records a clip. A red timer shows the length. The clip is written to disk every 3 seconds while you record.</td></tr>
+<tr><td><b>Take photo</b></td><td>Saves a PNG photo of the webcam. The camera must be on.</td></tr>
+<tr><td><b>Record the screen too</b></td><td>Windows asks which screen or window to share. The screen fills the video and you go in the bottom-right corner. <span class="def">default: off</span></td></tr>
+<tr><td><b>Microphone</b></td><td>Records your voice too. <span class="def">default: on</span></td></tr>
+<tr><td><b>Live captions</b></td><td><b>.srt beside the clip</b>, <b>In the video</b> (burned in), or <b>Off</b>. Captions come from the local hearing model and also show on the preview while you record. They need the microphone. <span class="def">default: .srt</span></td></tr>
+<tr><td><b>CRT Bot in the corner of clips</b></td><td>Draws CRT Bot in the bottom-left corner of the video. <span class="def">default: off</span></td></tr>
+<tr><td><b>CRT Bot photo-bombs photos</b></td><td>CRT Bot jumps into the bottom-right corner of photos in its victory pose. <span class="def">default: off</span></td></tr>
+<tr><td><b>Recordings, photos and scans</b></td><td>The 50 newest files: kind, name, size, <b>Open</b> and <b>Show</b> (in File Explorer). A clip with captions says "+ captions". <b>Open folder</b> and <b>Refresh</b> sit on top.</td></tr>
+</table>
+<p class="small">Leaving the Camera page finishes a running clip and saves it.</p>
+
+<h3>Call</h3>
+<p>Press <b>Call CRT Bot</b> for a full-window, face-to-face call. CRT Bot is big in the middle and you are in a small window. A hint line reads "it sees you on this PC only &middot; Esc ends the call". What voice control hears and answers shows as a line under CRT Bot.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Button</th><th>What it does</th></tr></thead>
+<tr><td><b>Talk</b></td><td>Starts voice control listening, so you can speak to CRT Bot.</td></tr>
+<tr><td><b>Studio view</b></td><td>Shows only you, full size, with CRT Bot in the bottom-left corner. It is meant for OBS (Section 9). <b>Back to the call</b> returns.</td></tr>
+<tr><td><b>End call</b> or Esc</td><td>Ends the call and gives the camera back.</td></tr>
+</table>
+<p>During a call, CRT Bot sees you and reacts to your gestures even if Gestures is set to Off, as long as Calls is not Off. Section 5 lists its reactions.</p>
+
+<h3>Settings</h3>
+<p>The Settings tab holds when the camera may be on, where pictures are processed, how the companion reacts, the folder and the vision models. Section 7 lists every setting with its default.</p>
+
+<h3>Other places the camera shows up</h3>
+<table class="sm">
+<thead><tr><th style="width:24%">Place</th><th>What is there</th></tr></thead>
+<tr><td><b>Companion page &rarr; Home &rarr; Camera</b></td><td>The same switches in one panel: Sees you, Say hi when I sit down, Mirror me, Read my expression, Gestures, a <b>Look at this</b> button (show-and-ask), Notice when I hold something up, and <b>Open the Camera page</b>. The panel header shows "&#9679; camera on" in red.</td></tr>
+<tr><td><b>Library &rarr; My library</b></td><td>A "Camera recordings, photos and scans" shelf with the 12 newest files, marked "on this PC only".</td></tr>
+<tr><td><b>Desktop companion</b></td><td>A blinking red <b>Camera on</b> pill in its top-left corner whenever any feature uses the camera.</td></tr>
+<tr><td><b>Voice control</b></td><td>Twelve camera phrases (Section 3). They appear in the voice catalog under "Camera".</td></tr>
+</table>
+</section>
+
+<section>
+<h2 id="voice">3. Every voice command</h2>
+<p>Say these to voice control the usual way: the wake word ("Hey Omnex", "Hey CRT Bot"), push-to-talk, or a click on CRT Bot. Typed text works too. The phrases are matched by built-in phrase tables, so understanding them uses no AI tokens. A name may come first: <span class="ph">[hey] [crt bot | bot | companion | buddy | omnex]</span>, for example "CRT Bot, what is this?". The only phrases that take no name are the "tell me more" group and the call phrases, which already name CRT Bot.</p>
+<p>If the feature a phrase needs is set to Off, Omnex says <i>"&hellip; is off. Turn it on in Camera, Settings."</i> Photo, scan, recording and call phrases open the Camera page on the right tab first.</p>
+
+<table class="cmd">
+<colgroup><col style="width:30%"><col style="width:48%"><col style="width:22%"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Needs</th></tr></thead>
+<tr class="grp"><td colspan="3">Show and ask</td></tr>
+<tr><td><b>what is this?</b><span class="ph">what's / what is this / that [thing / object / here] &middot; what am I holding [up] &middot; what do you see &middot; what is in my hand &middot; can you see this &middot; can you see what this is</span></td><td>Takes a picture, asks the local vision model and speaks the answer. A short answer ends with "Want details?". If it can't tell, it says "I couldn't make that out."</td><td>Show-and-ask not Off; a vision model in the Eyes slot</td></tr>
+<tr><td><b>read this</b><span class="ph">read this / that [for me / out loud / label / paper / note / sign / screen / text] &middot; what does this / that say</span></td><td>Reads out all the text it can see, exactly as written. While Show-and-ask is Off, these words don't reach the camera at all, so they keep any older Omnex meaning.</td><td>Show-and-ask not Off; Eyes slot</td></tr>
+<tr><td><b>show me how this works</b><span class="ph">show me how this / that works &middot; how does this / that [thing] work &middot; teach me about this &middot; teach me how this works</span></td><td>Names the object ("That looks like a stapler. Narrated lessons are coming soon; here's a quick explanation.") and then asks voice control for a simple step-by-step explanation.</td><td>Show-and-ask not Off; Eyes slot</td></tr>
+<tr><td><b>tell me more</b><span class="ph">tell me more [about it / that / this] &middot; more details &middot; [yes / yeah] [give me] [the] details &middot; give me the details &middot; explain more</span></td><td>Gives the full explanation of the last picture. It waits up to 90 s after a short answer. After a "want me to look?" offer (Section 4) it takes a new picture instead, within 30 s. With nothing waiting, it says to ask "what is this?" first.</td><td>A short answer or an offer waiting</td></tr>
+<tr class="grp"><td colspan="3">Photos and scans</td></tr>
+<tr><td><b>take a photo</b><span class="ph">take a photo / picture / selfie / snapshot [of me] &middot; say cheese</span></td><td>Says "Say cheese!", opens the Record tab and takes the photo about 1.6 s later. CRT Bot photo-bombs it if that box is ticked.</td><td>Recording and photos not Off</td></tr>
+<tr><td><b>scan this page</b><span class="ph">scan this / the / a page / document / paper / letter / receipt &middot; scan this</span></td><td>Opens the Scan tab, says "Hold the page up to the camera." and scans right away. Hold the page up before you speak.</td><td>Scanning not Off</td></tr>
+<tr><td><b>read this QR code</b><span class="ph">read / scan this / the / a QR / QR code / barcode / bar code / code</span></td><td>Opens the Scan tab, says "Hold the code up to the camera." and reads the code.</td><td>Scanning not Off</td></tr>
+<tr class="grp"><td colspan="3">Recording and calls</td></tr>
+<tr><td><b>start recording</b><span class="ph">start / begin recording / a recording / a video / filming &middot; record a video / me / a clip</span></td><td>Says "Recording.", opens the Record tab and starts a clip with the Record tab's settings.</td><td>Recording and photos not Off</td></tr>
+<tr><td><b>stop recording</b><span class="ph">stop / end / finish recording / the recording / the video / filming</span></td><td>Says "Stopping the recording." and saves the clip (and its .srt).</td><td>Recording and photos not Off</td></tr>
+<tr><td><b>call CRT Bot</b><span class="ph">call CRT Bot / the companion / my companion &middot; [start a] video call / face to face [with] [CRT Bot / the companion / you] &middot; let's talk / chat face to face</span></td><td>Says "Calling! I can see you now." and opens the full-window call.</td><td>Calls not Off</td></tr>
+<tr class="grp"><td colspan="3">Camera power</td></tr>
+<tr><td><b>turn off the camera</b><span class="ph">turn / switch off the camera / webcam &middot; turn / switch the camera / webcam off &middot; camera / webcam off</span></td><td>Says "Camera off." and turns the camera off for every feature at once.</td><td>Nothing</td></tr>
+<tr><td><b>turn on the camera</b><span class="ph">turn / switch on the camera / webcam &middot; turn / switch the camera / webcam on &middot; camera / webcam on</span></td><td>Says "Camera on." and opens the Camera page with the preview on.</td><td>Nothing</td></tr>
+</table>
+
+<div class="how"><b>Tokens:</b> Understanding every phrase is free. Show-and-ask runs on your home model, so it uses no cloud tokens either. "Show me how this works" sends only the object's name, as text, to voice control. Voice control then answers with whatever AI it normally uses. <span class="inf">inference</span></div>
+</section>
+
+<section class="flow">
+<h2 id="gestures">4. Every gesture</h2>
+<p>Gestures use the hand model on this PC. It follows one hand at a time. "Left" and "right" mean <b>your</b> left and right, as in a mirror.</p>
+
+<h3>When gestures work</h3>
+<ul class="tight">
+<li><b>Gestures = Whenever Omnex runs:</b> all the time, even with Omnex minimized to the tray.</li>
+<li><b>Gestures = Only while I use it:</b> while <b>Watch me</b> is ticked on the Camera page.</li>
+<li><b>During a call with CRT Bot:</b> always, unless Calls is Off. This holds even when Gestures is Off.</li>
+<li><b>Gestures = Off</b> <span class="def">default: Off</span>: never, except during a call.</li>
+</ul>
+
+<h3>The eight gestures</h3>
+<table class="sm">
+<thead><tr><th style="width:17%">Gesture</th><th style="width:27%">How to make it</th><th style="width:31%">What it does</th><th>CRT Bot <span class="on">companion on only</span></th></tr></thead>
+<tr><td><b>Wave</b></td><td>Open hand, fingers up, moved side to side. It needs about three changes of direction in 1.6 s, without travelling far.</td><td>Wakes the companion and starts voice control listening. Listening starts even when the companion is off.</td><td>Wakes up and waves back <span class="an">waving</span> (with Mirror on)</td></tr>
+<tr><td><b>Thumbs up</b></td><td>Fist with the thumb pointing up. Hold it still.</td><td>When Omnex is asking you something: <b>yes</b>. When "Want details?" or "want me to look?" is waiting: the full answer. Otherwise: <b>like</b>.</td><td>Yes: <span class="an">thumbsup</span>. Like: <span class="an">pet</span>, and its brain likes the move it was just showing.</td></tr>
+<tr><td><b>Thumbs down</b></td><td>Fist with the thumb pointing down. Hold it still.</td><td>When Omnex is asking you something: <b>no</b>. Otherwise: <b>dislike</b>.</td><td>No: <span class="an">shrug</span>. Dislike: <span class="an">sorry</span>, and its brain likes that move less.</td></tr>
+<tr><td><b>Open palm</b> (stop)</td><td>Open hand, fingers up, held still toward the camera.</td><td>While voice control is talking or working: <b>stop talking</b> (like Esc). Otherwise: <b>play / pause</b> media (the media key).</td><td>&mdash;</td></tr>
+<tr><td><b>Point right</b></td><td>Index finger out to your right, other fingers curled. Hold it still.</td><td>In the What's New tour: <b>next</b> step. Otherwise: <b>next song</b>.</td><td>&mdash;</td></tr>
+<tr><td><b>Point left</b></td><td>Index finger out to your left. Hold it still.</td><td>In the tour: <b>back</b>. Otherwise: <b>previous song</b>.</td><td>&mdash;</td></tr>
+<tr><td><b>Swipe right</b></td><td>Open hand (or pointing hand) moved quickly to your right, in one direction, within half a second.</td><td>Same as point right.</td><td>&mdash;</td></tr>
+<tr><td><b>Swipe left</b></td><td>The same, moved to your left.</td><td>Same as point left.</td><td>&mdash;</td></tr>
+</table>
+
+<h3>Timing and false triggers</h3>
+<ul class="tight">
+<li><b>Held gestures</b> (thumbs, palm, point) must stay the same shape and nearly still for the hold time. The hold time comes from the <b>Gesture sensitivity</b> slider: 700 ms at the left end, 250 ms at the right end. The default (0.3) gives about 565 ms.</li>
+<li><b>Swipes</b> must cross about a fifth of the picture's width at the default sensitivity. A higher sensitivity needs a shorter move.</li>
+<li><b>Waves</b> need three direction changes at the default. Above 0.6 sensitivity, two are enough.</li>
+<li>After any gesture, nothing fires for 1.2 s. The same gesture can't fire twice in a row until your hand changes shape.</li>
+</ul>
+
+<h3>Holding something up</h3>
+<p>With <b>Notice when I hold something up</b> on <span class="def">default: off</span>, the hand model also looks for a hand gripping something in the upper part of the picture. The hand must hold still for 1.5 s and must not be making a gesture. CRT Bot then pulls out binoculars <span class="an">binoculars</span> and says <i>"Want me to look at what you're holding? Give me a thumbs up."</i> A thumbs up or "tell me more" within 30 s makes it look and answer. It offers at most once every 2 minutes. This needs Sees you to be running, and Show-and-ask must not be Off.</p>
+</section>
+
+<section>
+<h2 id="reacts">5. CRT Bot reactions</h2>
+<p>CRT Bot reacts to what the camera sees only while the desktop companion is on <span class="on">companion on only</span>. Detection is "a person is there". It never recognizes who you are.</p>
+
+<h3>On the desktop</h3>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-waving.png" alt="waving"><div><b>You sit down: it greets you</b>It wakes, waves and says a hello such as "Hi! Welcome back." or "Hey, there you are!". It never repeats the last one. <span class="an">wake</span> <span class="an">waving</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-watch.png" alt="looking"><div><b>It looks at you</b>Its eyes follow your face. When no face is seen for 1.5 s, they follow the mouse again.</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-idle.png" alt="tilt"><div><b>You tilt your head: it tilts its screen</b>Tilt past 12&deg; for half a second. It leans its screen 10&deg; the same way. Needs Mirror me.</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-happy.png" alt="happy"><div><b>You smile: it smiles back</b>A clear smile held 0.6 s. Once per smile. Needs Read my expression and Mirror me. <span class="an">happy</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-thumbsup.png" alt="thumbsup"><div><b>Thumbs up to a question: yes</b>It answers yes for you and gives a thumbs up. <span class="an">thumbsup</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-shrug.png" alt="shrug"><div><b>Thumbs down to a question: no</b>It answers no for you and shrugs. <span class="an">shrug</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-pet.png" alt="pet"><div><b>Thumbs up otherwise: like</b>It plays its petted hearts, and its brain picks the move it was showing more often. <span class="an">pet</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-sorry.png" alt="sorry"><div><b>Thumbs down otherwise: dislike</b>It looks sorry, and its brain picks that move less often. <span class="an">sorry</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-binoculars.png" alt="binoculars"><div><b>You hold something up</b>It looks through binoculars and offers to look. <span class="an">binoculars</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-wake.png" alt="wake"><div><b>You wave</b>It wakes up, waves back (Mirror me) and starts listening. <span class="an">wake</span></div></div>
+</div>
+
+<h3>The greeting rules</h3>
+<ul class="tight">
+<li>You count as "there" after your face is seen for 1.2 s.</li>
+<li>You count as gone after 20 s without your face. Nothing happens when you leave. It does not pause or lock anything.</li>
+<li>It greets you only if you were gone for at least a minute. A glance away doesn't count.</li>
+<li>It greets you at most once every 10 minutes. The first time you sit down after Omnex starts counts as a return.</li>
+<li>It needs Sees you running, Greet me when I sit down on, and the companion on.</li>
+</ul>
+
+<h3>In a call</h3>
+<p>The call starts with CRT Bot waving. It looks at you, tilts its screen with your head, and its screen moves with Omnex's voice while it talks. With <b>Mirror me</b> on <span class="def">default: on</span>, it answers your gestures:</p>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-waving.png" alt="waving"><div><b>Wave</b>It waves back. <span class="an">waving</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-thumbsup.png" alt="thumbsup"><div><b>Thumbs up</b>Thumbs up back. <span class="an">thumbsup</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-facepalm.png" alt="facepalm"><div><b>Thumbs down</b>Facepalm. <span class="an">facepalm</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-surprised.png" alt="surprised"><div><b>Open palm</b>Surprised. <span class="an">surprised</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-pointing.png" alt="pointing"><div><b>Point left or right</b>It points too. <span class="an">pointing</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-jump.png" alt="jump"><div><b>Swipe left or right</b>It jumps. <span class="an">jump</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-happy.png" alt="happy"><div><b>Smile</b>It smiles back, at most every 4 s. Needs Read my expression. <span class="an">happy</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-talking.png" alt="talking"><div><b>Omnex speaks</b>Its screen follows the voice level. <span class="an">talking</span></div></div>
+</div>
+<p class="small">Gestures in a call also do their normal job from Section 4. A thumbs up still answers yes or likes, for example.</p>
+
+<h3>In photos and recordings</h3>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-new-victory.png" alt="victory"><div><b>Photo-bomb</b>With "CRT Bot photo-bombs photos" on, it strikes a victory pose in the bottom-right corner of the photo. <span class="an">victory</span></div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-idle.png" alt="corner"><div><b>In the corner of clips</b>With "CRT Bot in the corner of clips" on, it stands in the bottom-left corner of the recording. Studio view always shows it there.</div></div>
+</div>
+</section>
+
+<section class="flow">
+<h2 id="how">6. How it works under the hood</h2>
+<p>The webcam runs inside the Omnex window. One shared camera stream feeds every feature. The vision models run on this PC. Files are written by Omnex's own Rust code into one folder.</p>
+
+<div class="flow-d">
+<div class="b k"><b>Webcam</b>One shared stream. Each feature borrows it by name and gives it back. With no users, it turns off.</div>
+<div class="b l"><b>Vision loop</b>Face detector, hand model and (only for smiles) face landmarker. Runs 1&ndash;10 times a second.</div>
+<div class="b l"><b>Show-and-ask</b>One picture goes to your home vision model in the Eyes slot.</div>
+<div class="b l"><b>Recording</b>Webcam, screen, CRT Bot and captions are drawn into one video. The mic goes to the local hearing model.</div>
+<div class="b f"><b>Camera folder</b>Clips, photos, scans and captions. Default Videos\Omnex. Never synced.</div>
+</div>
+
+<h3>What runs where</h3>
+<table class="sm">
+<thead><tr><th style="width:20%">Feature</th><th style="width:34%">What does the work</th><th style="width:26%">Where</th><th>Internet</th></tr></thead>
+<tr><td>Presence and mirroring</td><td>Face detector (BlazeFace short range); face landmarker for smiles</td><td>This PC, in the Omnex window</td><td>Only for the first download</td></tr>
+<tr><td>Gestures, noticing a held object</td><td>Hand landmarker (21 points per hand)</td><td>This PC, in the Omnex window</td><td>Only for the first download</td></tr>
+<tr><td>Show-and-ask, read this, text to Notes</td><td>Your home vision model in the Eyes slot</td><td>This PC. Omnex refuses any model that is not local.</td><td>No</td></tr>
+<tr><td>Page straightening</td><td>Omnex's own math: it finds the page's corners and warps it flat</td><td>This PC</td><td>No</td></tr>
+<tr><td>QR codes and barcodes</td><td>The ZXing decoder bundled with Omnex (Windows' web view has no built-in barcode reader)</td><td>This PC</td><td>No</td></tr>
+<tr><td>Captions</td><td>The local hearing model, 5 seconds of sound at a time</td><td>This PC</td><td>No</td></tr>
+<tr><td>Recording</td><td>A drawing canvas recorded to WebM (VP9 or VP8, 5 Mbit/s, up to 30 fps)</td><td>This PC</td><td>No</td></tr>
+</table>
+
+<h3>The three vision models</h3>
+<table class="sm">
+<thead><tr><th style="width:30%">Model</th><th class="num" style="width:11%">Size</th><th>Used for</th></tr></thead>
+<tr><td>Face detector (BlazeFace short range)</td><td class="num">0.23 MB</td><td>Sees that a person is there, where to look, head tilt. It finds a face box and six points (eyes, nose, mouth, ears). No face recognition.</td></tr>
+<tr><td>Hand landmarker</td><td class="num">7.8 MB</td><td>Gestures and noticing something held up.</td></tr>
+<tr><td>Face landmarker (expressions)</td><td class="num">3.8 MB</td><td>Smiles. It downloads only when Read my expression is on.</td></tr>
+</table>
+<ul class="tight">
+<li>They download once, the first time they are needed or when you press <b>Get the vision models</b>. The <b>Downloads bar</b> shows each one.</li>
+<li>Omnex downloads them only from Google MediaPipe's official model site, also after redirects. It checks each file's exact size and SHA-256 fingerprint. A file that doesn't match is deleted.</li>
+<li>They are saved in <code>&lt;install folder&gt;\Omnex camera models</code> when an install folder is picked on the Installs page. Otherwise they go to Omnex's app data folder, under <code>camera-models</code>.</li>
+<li>The engine that runs them (MediaPipe Tasks Vision, a 13.8 MB WebAssembly file) ships inside Omnex. It loads only when the camera needs it.</li>
+<li>If a model can't load (for example while offline), the vision loop waits 30 s and tries again.</li>
+</ul>
+
+<h3>Speed and the graphics card</h3>
+<table class="sm">
+<thead><tr><th style="width:44%">Situation</th><th>Checks per second</th></tr></thead>
+<tr><td>Gestures on, or the Camera page's Watch me, or a call</td><td>10</td></tr>
+<tr><td>Only Sees you, in the background</td><td>2</td></tr>
+<tr><td>Voice first, while voice control listens, thinks or speaks</td><td>1</td></tr>
+</table>
+<p><b>When the graphics card is busy</b> <span class="def">default: Voice first</span>: <b>Voice first, camera adapts</b> runs the vision models on the processor, so the graphics card stays free for voice. It also slows the camera to once a second while voice is busy. <b>Camera first</b> runs them on the graphics card and falls back to the processor if that fails. The loop ticks from a background worker, so it keeps going while Omnex is minimized.</p>
+</section>
+
+<section class="flow">
+<h3>Files</h3>
+<table class="sm">
+<thead><tr><th style="width:18%">Kind</th><th style="width:44%">Name</th><th>Notes</th></tr></thead>
+<tr><td>Clip</td><td><code>Omnex clip 2026-12-26 14-05-09.webm</code></td><td>Written every 3 s while recording.</td></tr>
+<tr><td>Captions</td><td><code>Omnex clip 2026-12-26 14-05-09.srt</code></td><td>Beside its clip. Saved only if at least one caption was heard.</td></tr>
+<tr><td>Photo</td><td><code>Omnex photo 2026-12-26 14-06-30.png</code></td><td>Also used by Scan &rarr; Save picture.</td></tr>
+<tr><td>Scan</td><td><code>Omnex scan 2026-12-26 14-07-12.pdf</code></td><td>One A4 page.</td></tr>
+</table>
+<ul class="tight">
+<li>The folder is <b>Videos\Omnex</b> unless you pick another one (Settings &rarr; Folder and models &rarr; Change&hellip;). Without a Videos folder, Omnex uses its app data folder.</li>
+<li>Omnex writes and opens only these file types, and only inside that folder.</li>
+<li>Because a clip is saved in 3-second pieces, a crash should keep everything up to the last few seconds. <span class="inf">inference</span></li>
+<li>The scanned page's text goes into <b>Notes</b> as a new note. Notes is Omnex's normal notes feature.</li>
+</ul>
+
+<h3>Privacy</h3>
+<div class="two">
+<div class="card best"><h4>What protects you</h4>
+<ul class="tight">
+<li><b>A red light every time.</b> The Camera page tag, the Companion page panel and the desktop companion's pill all show when the camera is on, for any feature.</li>
+<li><b>No face recognition.</b> Only "a person is there", a face box and six points.</li>
+<li><b>Watching starts off.</b> Sees you and Gestures are Off until you change them. Expressions and noticing held objects are off too.</li>
+<li><b>Local by default.</b> Every feature's "Pictures processed" setting starts as Local only.</li>
+</ul></div>
+<div class="card best"><h4>What stays on this PC</h4>
+<ul class="tight">
+<li><b>Files never sync.</b> Your webcam choice and the folder are stored as this-PC-only settings, and the files stay in the folder.</li>
+<li><b>Show-and-ask stays home.</b> The picture goes only to a local model. Omnex refuses cloud models for it.</li>
+<li><b>Cloud only by hand.</b> "Copy for AI Chat" copies a picture only when you press it, and only if you allowed the cloud.</li>
+<li><b>Only while Omnex runs.</b> Closing Omnex turns the camera off. Minimized to the tray, "whenever Omnex runs" features keep watching.</li>
+</ul></div>
+</div>
+<p class="small">The presence and gesture loop works on live video frames and keeps only the results: face boxes, hand points and gestures. The code saves no pictures from it. <span class="inf">inference</span></p>
+</section>
+
+<section>
+<h2 id="settings">7. Settings reference</h2>
+<p>All camera settings are on <b>Camera &rarr; Settings</b>, the preview column and the Record tab. The Companion page's Camera panel repeats the most common ones. Changes take effect at once.</p>
+
+<h3>When the camera may be on, and where pictures are processed</h3>
+<table class="sm">
+<thead><tr><th style="width:27%">Feature</th><th style="width:33%">Camera may be on: choices</th><th style="width:20%">Default</th><th>Pictures processed: default</th></tr></thead>
+<tr><td><b>Sees you (presence, mirroring)</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td><td>Local only</td></tr>
+<tr><td><b>Gestures</b></td><td>Off / Only while I use it / Whenever Omnex runs</td><td>Off</td><td>Local only</td></tr>
+<tr><td><b>Show-and-ask</b></td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Local only</td></tr>
+<tr><td><b>Scanning</b></td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Local only</td></tr>
+<tr><td><b>Recording and photos</b></td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Local only</td></tr>
+<tr><td><b>Calls</b></td><td>Off / Only while I use it</td><td>Only while I use it</td><td>Local only</td></tr>
+</table>
+<ul class="tight">
+<li><b>Only while I use it</b> means a button, the Camera page (Watch me for Sees you and Gestures) or a voice command. <b>Whenever Omnex runs</b> keeps watching while Omnex is minimized to the tray.</li>
+<li><b>Pictures processed</b> offers Local only, Local + cloud when I ask, and Cloud allowed. Today only Show-and-ask reads it. Any choice but Local only adds a <b>Copy for AI Chat</b> link under its answers. Presence and gestures always run on this PC.</li>
+</ul>
+
+<h3>How the companion reacts</h3>
+<table class="sm">
+<thead><tr><th style="width:32%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>Greet me when I sit down</b></td><td>On</td><td>Wake, wave and hello when you arrive (Section 5).</td></tr>
+<tr><td><b>Mirror me</b> (wave back, tilt with my head, smile back)</td><td>On</td><td>The playful copying on the desktop and in calls.</td></tr>
+<tr><td><b>Read my expression (smiles)</b></td><td>Off</td><td>Turns on the face landmarker (3.8 MB) so it can smile back.</td></tr>
+<tr><td><b>Notice when I hold something up</b></td><td>Off</td><td>Offers to look at what you hold (Section 4).</td></tr>
+<tr><td><b>Show-and-ask answers</b></td><td>Short + "Want details?"</td><td>Or <b>Full explanation</b>: what it is, what it is for, how it works and anything notable.</td></tr>
+<tr><td><b>Gesture sensitivity</b></td><td>0.3 ("Few false triggers")</td><td>A slider from 0 to 1. Below 0.4 reads "Few false triggers: clear, briefly held gestures". 0.4 to 0.7 is "Balanced". Above 0.7 is "Quick: reacts to short gestures". It sets the hold time (700 to 250 ms), the swipe length and the wave count.</td></tr>
+<tr><td><b>When the graphics card is busy</b></td><td>Voice first, camera adapts</td><td>Or <b>Camera first</b> (Section 6).</td></tr>
+</table>
+
+<h3>Folder and models</h3>
+<table class="sm">
+<thead><tr><th style="width:32%">Setting</th><th style="width:22%">Default</th><th>What it does</th></tr></thead>
+<tr><td><b>Recordings and photos</b></td><td>Videos\Omnex</td><td><b>Change&hellip;</b> picks another folder. The <b>Videos\Omnex</b> link goes back to the default. This setting stays on this PC.</td></tr>
+<tr><td><b>Vision models</b></td><td>Not downloaded</td><td>Each model shows "Ready" or its download size. <b>Get the vision models</b> downloads them. Once all are ready, the button reads <b>Check the vision models</b>.</td></tr>
+</table>
+
+<h3>Preview column and Record tab</h3>
+<table class="sm">
+<thead><tr><th style="width:32%">Setting</th><th style="width:22%">Default</th><th>Where</th></tr></thead>
+<tr><td><b>Camera</b></td><td>The first webcam</td><td>Preview column. Stays on this PC.</td></tr>
+<tr><td><b>Size</b></td><td>1280 &times; 720</td><td>Preview column</td></tr>
+<tr><td><b>Frame rate</b></td><td>30 fps</td><td>Preview column</td></tr>
+<tr><td><b>Record the screen too</b></td><td>Off</td><td>Record tab</td></tr>
+<tr><td><b>Microphone</b></td><td>On</td><td>Record tab</td></tr>
+<tr><td><b>Live captions</b></td><td>.srt beside the clip</td><td>Record tab</td></tr>
+<tr><td><b>CRT Bot in the corner of clips</b></td><td>Off</td><td>Record tab</td></tr>
+<tr><td><b>CRT Bot photo-bombs photos</b></td><td>Off</td><td>Record tab</td></tr>
+</table>
+
+<h3>Companion page &rarr; Home &rarr; Camera</h3>
+<p>Here, <b>Sees you</b> and <b>Gestures</b> each offer Off, While I use it and Whenever Omnex runs. They are the same settings as on the Camera page. The panel also has Say hi when I sit down, Mirror me, Read my expression, Notice when I hold something up, the <b>Look at this</b> button and <b>Open the Camera page</b>.</p>
+</section>
+
+<section class="flow">
+<h2 id="trouble">8. Troubleshooting</h2>
+<p>Quoted lines in italics are the messages Omnex shows.</p>
+<table class="sm">
+<thead><tr><th style="width:33%">Problem</th><th>What to do</th></tr></thead>
+<tr class="grp"><td colspan="2">The camera won't start</td></tr>
+<tr><td><i>"Omnex isn't allowed to use the camera."</i></td><td>Windows Settings &rarr; Privacy &amp; security &rarr; Camera. Turn on Camera access and Let desktop apps access your camera. Then press Turn camera on.</td></tr>
+<tr><td><i>"No webcam found."</i></td><td>Plug the webcam in, or pick another one in the Camera list.</td></tr>
+<tr><td><i>"The webcam is busy in another app."</i></td><td>Close the app that holds it (a call app, or OBS with the webcam as a source). For OBS, capture the Omnex window instead (Section 9).</td></tr>
+<tr><td>The camera turned off when I left the page</td><td>That is on purpose. Set Sees you or Gestures to Whenever Omnex runs to keep watching.</td></tr>
+<tr class="grp"><td colspan="2">Presence and gestures</td></tr>
+<tr><td>Watch me is greyed out</td><td>Set Sees you or Gestures to anything but Off, and turn the camera on.</td></tr>
+<tr><td>CRT Bot doesn't greet me</td><td>Check four things: the companion is on, Greet me when I sit down is on, Sees you is running, and you were away at least a minute. It greets at most once every 10 minutes.</td></tr>
+<tr><td>Gestures don't fire</td><td>Use good light and keep your whole hand in view. Hold the shape still a little longer, or move the sensitivity slider right. For the open palm, point your fingers up. Only one hand is followed.</td></tr>
+<tr><td>Gestures fire by accident</td><td>Move the sensitivity slider left. At 0 a held gesture needs 700 ms.</td></tr>
+<tr><td>CRT Bot doesn't smile back</td><td>Turn on both Read my expression and Mirror me.</td></tr>
+<tr><td>The status line shows an error about a model</td><td>The model couldn't download or load. Check the internet and the Downloads bar. The loop tries again after 30 s. If a file <i>"didn't match the official file, so it was deleted"</i>, press Get the vision models again.</td></tr>
+<tr><td>The camera feels slow while I talk</td><td>Voice first slows it to once a second while voice is busy. Pick Camera first if you'd rather keep it fast.</td></tr>
+<tr class="grp"><td colspan="2">Show-and-ask and scans</td></tr>
+<tr><td><i>"Pick a home model in Settings &rarr; General &rarr; Voice control (Local AI)."</i></td><td>No home model is set. Set one, and put a vision model in the Eyes slot (Voice page &rarr; Models).</td></tr>
+<tr><td><i>"Local eyes and voice only use a home model on this computer. Pick a local model."</i></td><td>The Eyes slot points at a cloud AI. Show-and-ask only uses local models. Pick a local one.</td></tr>
+<tr><td><i>"&hellip; can't see pictures."</i></td><td>The home model is text-only. Pick a vision model, for example a Qwen VL, Gemma 3 or LLaVA model.</td></tr>
+<tr><td><i>"Show-and-ask is off."</i></td><td>Set Show-and-ask to Only while I use it.</td></tr>
+<tr><td>"Read this" does something else</td><td>Show-and-ask is Off, so the phrase isn't sent to the camera. Turn it on.</td></tr>
+<tr><td><i>"No page edges found&hellip;"</i></td><td>Hold the whole page flat in view, against something darker than the paper.</td></tr>
+<tr><td><i>"No code found. Hold it closer and steadier."</i></td><td>Fill more of the picture with the code and hold still. It reads one code at a time.</td></tr>
+<tr><td>"Scan this page" scanned too early</td><td>The voice command scans right away. Hold the page up first, or use the Scan page button.</td></tr>
+<tr class="grp"><td colspan="2">Recording</td></tr>
+<tr><td><i>"The screen wasn't shared, so only the webcam is recorded."</i></td><td>Pick a screen or window in the Windows sharing box when it appears.</td></tr>
+<tr><td>No captions</td><td>Turn the microphone on, and make sure Live captions isn't Off. Local hearing must work (try voice control). Very quiet sound is skipped. With no captions heard, no .srt file is saved.</td></tr>
+<tr><td>My clip stopped</td><td>Leaving the Camera page finishes the clip. Stay on the page while recording.</td></tr>
+<tr><td>A voice command says <i>"&hellip; is off. Turn it on in Camera, Settings."</i></td><td>That feature's "Camera may be on" is Off. Change it on the Settings tab.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="next">9. Not yet available</h2>
+<p>These parts of the plan were left for later. The app says so in the Call tab and under Settings &rarr; Coming later.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Feature</th><th style="width:34%">Why it waits</th><th>What to do for now</th></tr></thead>
+<tr><td><b>Calls with your phone or Mac</b></td><td>The private link between your devices can't stream video yet. The phone app would also need video-call support.</td><td>Use a normal video-call app between your devices.</td></tr>
+<tr><td><b>Calls with other people</b> (browser link)</td><td>They need a reachable call server to connect people.</td><td>Use Studio view with OBS's virtual camera in Discord, Zoom or Meet (below).</td></tr>
+<tr><td><b>Omnex as a camera in other apps</b></td><td>Windows needs a camera driver for that, and Omnex doesn't install one.</td><td>Studio view plus OBS (below).</td></tr>
+<tr><td><b>The phone as a camera</b></td><td>The phone link sends photos, not live video.</td><td>Hold the item up to the PC webcam, or send a photo from the phone app to chat.</td></tr>
+<tr><td><b>Narrated lessons</b> from "show me how this works"</td><td>Lessons arrive with Companion Part 2.</td><td>You get a short spoken explanation instead.</td></tr>
+<tr><td><b>A camera button in the companion window's chat box</b></td><td>That area belongs to another part of the build.</td><td>Use Companion page &rarr; Camera &rarr; Look at this, or say "what is this?".</td></tr>
+</table>
+
+<h3>Use CRT Bot in Discord, Zoom or Meet with OBS</h3>
+<ol class="steps">
+<li>In Omnex, open <b>Camera &rarr; Call</b>, press <b>Call CRT Bot</b>, then <b>Studio view</b>. It shows you with CRT Bot in the bottom-left corner.</li>
+<li>In OBS, add a source: <b>+ &rarr; Window Capture</b>, and pick the Omnex window. Don't add the webcam itself in OBS, because Omnex is using it.</li>
+<li>In OBS, press <b>Start Virtual Camera</b>.</li>
+<li>In Discord, Zoom or Meet, pick <b>OBS Virtual Camera</b> as your camera.</li>
+</ol>
+<p class="small">Steps 2 to 4 describe OBS's own buttons, as the app's hint names them. They were not tried for this guide.</p>
+
+<h3>Not planned</h3>
+<ul class="tight">
+<li><b>Face recognition:</b> never. Omnex only knows that a person is there.</li>
+<li><b>Pause or lock when you leave:</b> no. Presence only greets you when you arrive.</li>
+<li><b>Wellbeing nudges</b> (posture, breaks, sitting too close) and <b>camera effects:</b> you said no to both.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="found">10. Where the code and the plan differ</h2>
+<p>These came up while checking the spec (your 25 answers) and the builder's notes against the code. None was tested on the desktop.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Item</th><th style="width:30%">The spec or notes say</th><th>The code does</th></tr></thead>
+<tr><td>"Pictures processed" setting</td><td>A local or cloud choice for every feature.</td><td>The choice shows for all six features. Only Show-and-ask reads it, and only to show the "Copy for AI Chat" link. The other five ignore it. Show-and-ask itself always refuses cloud models.</td></tr>
+<tr><td>Reading expressions</td><td>Smile, tired, looking away.</td><td>Only smiles are read.</td></tr>
+<tr><td>Thumbs up / down "like / dislike"</td><td>Like or dislike, not said of what.</td><td>It rates CRT Bot's current animation for its brain (it plays the petted or sorry move). It does not rate an AI answer or a song.</td></tr>
+<tr><td>Gestures in a call</td><td>Gestures follow their own setting.</td><td>During a call, gestures and presence run even when both are set to Off, as long as Calls is not Off.</td></tr>
+<tr><td>Noticing a held object</td><td>A setting of its own.</td><td>It only works while Sees you is running (in the background or with Watch me), and Show-and-ask must not be Off.</td></tr>
+<tr><td>"Whenever Omnex runs"</td><td>When the camera may be on: a setting per feature.</td><td>Only Sees you and Gestures offer it. The other four offer Off or Only while I use it.</td></tr>
+<tr><td>"Show me how this works"</td><td>Identify the object and offer a narrated lesson.</td><td>It names the object, then sends a text request to voice control for a short explanation. That answer may come from a cloud AI, depending on voice control's own settings. <span class="inf">inference</span></td></tr>
+<tr><td>Greeting timing</td><td>Notes: no second hello within 10 minutes or after a glance away.</td><td>Matches. A "glance away" is anything under a minute: you count as gone after 20 s, and you must be gone 60 s for a new hello.</td></tr>
+<tr><td>Voice phrase names</td><td>CRT Bot only.</td><td>The camera phrases still accept the removed names Vio, Axo, Axolotl and Holo in front. This is harmless.</td></tr>
+<tr><td>QR codes</td><td>QR codes and barcodes.</td><td>Matches, with one limit: the bundled decoder returns one code per picture.</td></tr>
+<tr><td>Calls, virtual camera, phone camera</td><td>Calls with your devices and with people, a virtual camera, the phone as a camera.</td><td>Deferred, with notes in the app (Section 9). Only the call with CRT Bot exists.</td></tr>
+<tr><td>Windows permission</td><td>Notes: Windows asks once.</td><td>The code adds no permission handling of its own. It relies on the web view's normal camera prompt, and shows the Windows Settings path if access is blocked.</td></tr>
+</table>
+</section>
+
+<section class="flow">
+<h2 id="sources">11. Sources</h2>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit f593dd1 (December 26, 2026). No outside sources were used.</p>
+<div class="refs">
+<p>[1] <code>docs/superpowers/specs/2026-12-26-camera.md</code>: the owner's 25 answers.</p>
+<p>[2] <code>docs/superpowers/plans/2026-12-26-camera.md</code>: the build plan and the deferred list.</p>
+<p>[3] <code>DEVELOPMENT_LOG.md</code>, entry "Camera / webcam features built".</p>
+<p>[4] <code>src/pages/CameraPage.tsx</code> and <code>src/components/camera/*</code>: the page, preview, tabs, call view and file list.</p>
+<p>[5] <code>src/lib/camera/settings.ts</code>: every setting and its default.</p>
+<p>[6] <code>src/lib/camera/presence.ts</code>, <code>gestures.ts</code>, <code>loop.ts</code>, <code>actions.ts</code>, <code>meaning.ts</code>: presence, gestures, the loop and CRT Bot's reactions.</p>
+<p>[7] <code>src/lib/camera/showAsk.ts</code>, <code>askText.ts</code>, <code>scan.ts</code>, <code>scanRun.ts</code>: show-and-ask and scanning.</p>
+<p>[8] <code>src/lib/camera/record.ts</code>, <code>captions.ts</code>, <code>bot.ts</code>, <code>files.ts</code>: recording, captions, CRT Bot in pictures and file names.</p>
+<p>[9] <code>src/lib/camera/stream.ts</code>, <code>vision.ts</code>, <code>devices.ts</code>, <code>boot.ts</code>, <code>voiceOps.ts</code>: the shared stream, the models, the picker, start-up and voice actions.</p>
+<p>[10] <code>src/lib/voice/cameraCommands.ts</code>: the exact voice phrases.</p>
+<p>[11] <code>src/components/companion/CameraSection.tsx</code> and <code>src/companion/CameraDot.tsx</code>: the Companion page panel and the desktop camera light.</p>
+<p>[12] <code>src-tauri/src/camera/mod.rs</code>, <code>files.rs</code>, <code>models.rs</code>: the folder, file writing and the verified model downloads.</p>
+<p>[13] <code>src-tauri/src/senses.rs</code>: <code>senses_look</code> and the local-model check.</p>
+<p>[14] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+</div>
+</section>
+
+</body></html>

@@ -1,0 +1,29 @@
+<section class="flow">
+<h2 id="next">9. Not yet available</h2>
+<p>These parts of the plan were left for later. The app says so in the Call tab and under Settings &rarr; Coming later.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Feature</th><th style="width:34%">Why it waits</th><th>What to do for now</th></tr></thead>
+<tr><td><b>Calls with your phone or Mac</b></td><td>The private link between your devices can't stream video yet. The phone app would also need video-call support.</td><td>Use a normal video-call app between your devices.</td></tr>
+<tr><td><b>Calls with other people</b> (browser link)</td><td>They need a reachable call server to connect people.</td><td>Use Studio view with OBS's virtual camera in Discord, Zoom or Meet (below).</td></tr>
+<tr><td><b>Omnex as a camera in other apps</b></td><td>Windows needs a camera driver for that, and Omnex doesn't install one.</td><td>Studio view plus OBS (below).</td></tr>
+<tr><td><b>The phone as a camera</b></td><td>The phone link sends photos, not live video.</td><td>Hold the item up to the PC webcam, or send a photo from the phone app to chat.</td></tr>
+<tr><td><b>Narrated lessons</b> from "show me how this works"</td><td>Lessons arrive with Companion Part 2.</td><td>You get a short spoken explanation instead.</td></tr>
+<tr><td><b>A camera button in the companion window's chat box</b></td><td>That area belongs to another part of the build.</td><td>Use Companion page &rarr; Camera &rarr; Look at this, or say "what is this?".</td></tr>
+</table>
+
+<h3>Use CRT Bot in Discord, Zoom or Meet with OBS</h3>
+<ol class="steps">
+<li>In Omnex, open <b>Camera &rarr; Call</b>, press <b>Call CRT Bot</b>, then <b>Studio view</b>. It shows you with CRT Bot in the bottom-left corner.</li>
+<li>In OBS, add a source: <b>+ &rarr; Window Capture</b>, and pick the Omnex window. Don't add the webcam itself in OBS, because Omnex is using it.</li>
+<li>In OBS, press <b>Start Virtual Camera</b>.</li>
+<li>In Discord, Zoom or Meet, pick <b>OBS Virtual Camera</b> as your camera.</li>
+</ol>
+<p class="small">Steps 2 to 4 describe OBS's own buttons, as the app's hint names them. They were not tried for this guide.</p>
+
+<h3>Not planned</h3>
+<ul class="tight">
+<li><b>Face recognition:</b> never. Omnex only knows that a person is there.</li>
+<li><b>Pause or lock when you leave:</b> no. Presence only greets you when you arrive.</li>
+<li><b>Wellbeing nudges</b> (posture, breaks, sitting too close) and <b>camera effects:</b> you said no to both.</li>
+</ul>
+</section>

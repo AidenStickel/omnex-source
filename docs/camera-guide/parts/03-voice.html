@@ -1,0 +1,28 @@
+<section>
+<h2 id="voice">3. Every voice command</h2>
+<p>Say these to voice control the usual way: the wake word ("Hey Omnex", "Hey CRT Bot"), push-to-talk, or a click on CRT Bot. Typed text works too. The phrases are matched by built-in phrase tables, so understanding them uses no AI tokens. A name may come first: <span class="ph">[hey] [crt bot | bot | companion | buddy | omnex]</span>, for example "CRT Bot, what is this?". The only phrases that take no name are the "tell me more" group and the call phrases, which already name CRT Bot.</p>
+<p>If the feature a phrase needs is set to Off, Omnex says <i>"&hellip; is off. Turn it on in Camera, Settings."</i> Photo, scan, recording and call phrases open the Camera page on the right tab first.</p>
+
+<table class="cmd">
+<colgroup><col style="width:30%"><col style="width:48%"><col style="width:22%"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Needs</th></tr></thead>
+<tr class="grp"><td colspan="3">Show and ask</td></tr>
+<tr><td><b>what is this?</b><span class="ph">what's / what is this / that [thing / object / here] &middot; what am I holding [up] &middot; what do you see &middot; what is in my hand &middot; can you see this &middot; can you see what this is</span></td><td>Takes a picture, asks the local vision model and speaks the answer. A short answer ends with "Want details?". If it can't tell, it says "I couldn't make that out."</td><td>Show-and-ask not Off; a vision model in the Eyes slot</td></tr>
+<tr><td><b>read this</b><span class="ph">read this / that [for me / out loud / label / paper / note / sign / screen / text] &middot; what does this / that say</span></td><td>Reads out all the text it can see, exactly as written. While Show-and-ask is Off, these words don't reach the camera at all, so they keep any older Omnex meaning.</td><td>Show-and-ask not Off; Eyes slot</td></tr>
+<tr><td><b>show me how this works</b><span class="ph">show me how this / that works &middot; how does this / that [thing] work &middot; teach me about this &middot; teach me how this works</span></td><td>Names the object ("That looks like a stapler. Narrated lessons are coming soon; here's a quick explanation.") and then asks voice control for a simple step-by-step explanation.</td><td>Show-and-ask not Off; Eyes slot</td></tr>
+<tr><td><b>tell me more</b><span class="ph">tell me more [about it / that / this] &middot; more details &middot; [yes / yeah] [give me] [the] details &middot; give me the details &middot; explain more</span></td><td>Gives the full explanation of the last picture. It waits up to 90 s after a short answer. After a "want me to look?" offer (Section 4) it takes a new picture instead, within 30 s. With nothing waiting, it says to ask "what is this?" first.</td><td>A short answer or an offer waiting</td></tr>
+<tr class="grp"><td colspan="3">Photos and scans</td></tr>
+<tr><td><b>take a photo</b><span class="ph">take a photo / picture / selfie / snapshot [of me] &middot; say cheese</span></td><td>Says "Say cheese!", opens the Record tab and takes the photo about 1.6 s later. CRT Bot photo-bombs it if that box is ticked.</td><td>Recording and photos not Off</td></tr>
+<tr><td><b>scan this page</b><span class="ph">scan this / the / a page / document / paper / letter / receipt &middot; scan this</span></td><td>Opens the Scan tab, says "Hold the page up to the camera." and scans right away. Hold the page up before you speak.</td><td>Scanning not Off</td></tr>
+<tr><td><b>read this QR code</b><span class="ph">read / scan this / the / a QR / QR code / barcode / bar code / code</span></td><td>Opens the Scan tab, says "Hold the code up to the camera." and reads the code.</td><td>Scanning not Off</td></tr>
+<tr class="grp"><td colspan="3">Recording and calls</td></tr>
+<tr><td><b>start recording</b><span class="ph">start / begin recording / a recording / a video / filming &middot; record a video / me / a clip</span></td><td>Says "Recording.", opens the Record tab and starts a clip with the Record tab's settings.</td><td>Recording and photos not Off</td></tr>
+<tr><td><b>stop recording</b><span class="ph">stop / end / finish recording / the recording / the video / filming</span></td><td>Says "Stopping the recording." and saves the clip (and its .srt).</td><td>Recording and photos not Off</td></tr>
+<tr><td><b>call CRT Bot</b><span class="ph">call CRT Bot / the companion / my companion &middot; [start a] video call / face to face [with] [CRT Bot / the companion / you] &middot; let's talk / chat face to face</span></td><td>Says "Calling! I can see you now." and opens the full-window call.</td><td>Calls not Off</td></tr>
+<tr class="grp"><td colspan="3">Camera power</td></tr>
+<tr><td><b>turn off the camera</b><span class="ph">turn / switch off the camera / webcam &middot; turn / switch the camera / webcam off &middot; camera / webcam off</span></td><td>Says "Camera off." and turns the camera off for every feature at once.</td><td>Nothing</td></tr>
+<tr><td><b>turn on the camera</b><span class="ph">turn / switch on the camera / webcam &middot; turn / switch the camera / webcam on &middot; camera / webcam on</span></td><td>Says "Camera on." and opens the Camera page with the preview on.</td><td>Nothing</td></tr>
+</table>
+
+<div class="how"><b>Tokens:</b> Understanding every phrase is free. Show-and-ask runs on your home model, so it uses no cloud tokens either. "Show me how this works" sends only the object's name, as text, to voice control. Voice control then answers with whatever AI it normally uses. {INF}</div>
+</section>

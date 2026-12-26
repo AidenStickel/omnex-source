@@ -1,0 +1,47 @@
+<section>
+<h2 id="reacts">5. CRT Bot reactions</h2>
+<p>CRT Bot reacts to what the camera sees only while the desktop companion is on {ON}. Detection is "a person is there". It never recognizes who you are.</p>
+
+<h3>On the desktop</h3>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-waving.png" alt="waving"><div><b>You sit down: it greets you</b>It wakes, waves and says a hello such as "Hi! Welcome back." or "Hey, there you are!". It never repeats the last one. {A:wake} {A:waving}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-watch.png" alt="looking"><div><b>It looks at you</b>Its eyes follow your face. When no face is seen for 1.5 s, they follow the mouse again.</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-idle.png" alt="tilt"><div><b>You tilt your head: it tilts its screen</b>Tilt past 12&deg; for half a second. It leans its screen 10&deg; the same way. Needs Mirror me.</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-happy.png" alt="happy"><div><b>You smile: it smiles back</b>A clear smile held 0.6 s. Once per smile. Needs Read my expression and Mirror me. {A:happy}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-thumbsup.png" alt="thumbsup"><div><b>Thumbs up to a question: yes</b>It answers yes for you and gives a thumbs up. {A:thumbsup}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-shrug.png" alt="shrug"><div><b>Thumbs down to a question: no</b>It answers no for you and shrugs. {A:shrug}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-pet.png" alt="pet"><div><b>Thumbs up otherwise: like</b>It plays its petted hearts, and its brain picks the move it was showing more often. {A:pet}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-sorry.png" alt="sorry"><div><b>Thumbs down otherwise: dislike</b>It looks sorry, and its brain picks that move less often. {A:sorry}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-binoculars.png" alt="binoculars"><div><b>You hold something up</b>It looks through binoculars and offers to look. {A:binoculars}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-wake.png" alt="wake"><div><b>You wave</b>It wakes up, waves back (Mirror me) and starts listening. {A:wake}</div></div>
+</div>
+
+<h3>The greeting rules</h3>
+<ul class="tight">
+<li>You count as "there" after your face is seen for 1.2 s.</li>
+<li>You count as gone after 20 s without your face. Nothing happens when you leave. It does not pause or lock anything.</li>
+<li>It greets you only if you were gone for at least a minute. A glance away doesn't count.</li>
+<li>It greets you at most once every 10 minutes. The first time you sit down after Omnex starts counts as a return.</li>
+<li>It needs Sees you running, Greet me when I sit down on, and the companion on.</li>
+</ul>
+
+<h3>In a call</h3>
+<p>The call starts with CRT Bot waving. It looks at you, tilts its screen with your head, and its screen moves with Omnex's voice while it talks. With <b>Mirror me</b> on {DEF:on}, it answers your gestures:</p>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-waving.png" alt="waving"><div><b>Wave</b>It waves back. {A:waving}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-thumbsup.png" alt="thumbsup"><div><b>Thumbs up</b>Thumbs up back. {A:thumbsup}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-facepalm.png" alt="facepalm"><div><b>Thumbs down</b>Facepalm. {A:facepalm}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-surprised.png" alt="surprised"><div><b>Open palm</b>Surprised. {A:surprised}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-pointing.png" alt="pointing"><div><b>Point left or right</b>It points too. {A:pointing}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-new-jump.png" alt="jump"><div><b>Swipe left or right</b>It jumps. {A:jump}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-happy.png" alt="happy"><div><b>Smile</b>It smiles back, at most every 4 s. Needs Read my expression. {A:happy}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-talking.png" alt="talking"><div><b>Omnex speaks</b>Its screen follows the voice level. {A:talking}</div></div>
+</div>
+<p class="small">Gestures in a call also do their normal job from Section 4. A thumbs up still answers yes or likes, for example.</p>
+
+<h3>In photos and recordings</h3>
+<div class="react">
+<div class="r"><img src="../companion-commands-guide/img/crt-new-victory.png" alt="victory"><div><b>Photo-bomb</b>With "CRT Bot photo-bombs photos" on, it strikes a victory pose in the bottom-right corner of the photo. {A:victory}</div></div>
+<div class="r"><img src="../companion-commands-guide/img/crt-idle.png" alt="corner"><div><b>In the corner of clips</b>With "CRT Bot in the corner of clips" on, it stands in the bottom-left corner of the recording. Studio view always shows it there.</div></div>
+</div>
+</section>
