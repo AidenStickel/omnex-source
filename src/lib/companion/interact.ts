@@ -20,8 +20,8 @@ export const RADIAL: RadialItem[] = [
   { id: "sleep", label: "Sleep" },
   { id: "settings", label: "Settings" },
 ];
-/** Argus's right-click menu: talk, hide, sleep, settings. */
-export const HOLO_RADIAL: RadialItem[] = RADIAL.filter((r) => ["talk", "hide", "sleep", "settings"].includes(r.id));
+/** Argus's right-click menu: talk, gestures, hide, sleep, settings (no sprite play). */
+export const HOLO_RADIAL: RadialItem[] = RADIAL.filter((r) => ["talk", "gestures", "hide", "sleep", "settings"].includes(r.id));
 /** Play's ring: the games and toys, and the photo. */
 export const PLAY_RING: RadialItem[] = [
   { id: "tag", label: "Tag" },

@@ -14,7 +14,7 @@ import { speechBands } from "../../src/lib/voice/v3/speechBands.ts";
 import { COMPANION_DEFAULTS, decodeCompanion } from "../../src/lib/companion/settings.ts";
 import { charName, charWakeNames, CHARACTER_IDS } from "../../src/lib/companion/characters.ts";
 import { planVoiceOp, whoFrom } from "../../src/lib/companion/voicePlan.ts";
-import { HOLO_RADIAL } from "../../src/lib/companion/interact.ts";
+import { HOLO_RADIAL, radialPlan } from "../../src/lib/companion/interact.ts";
 
 const P = (o = {}) => ({ phase: "wake", speaking: false, error: "", ...o });
 const inputs = (o = {}) => ({ state: "idle", awake: true, mic: 0, voice: 0, bands: null, mood: "neutral", dragging: false, ...o });
@@ -44,18 +44,18 @@ test("identity: Argus, its wake name, its voice, one id kept apart from the spri
   assert.deepEqual([...charWakeNames(HOLO_ID)], ["Argus"]);
   assert.equal(charName("crt"), "CRT Bot");
   assert.deepEqual(CHARACTER_IDS, ["crt"], "the sprite table is unchanged");
-  assert.equal(HOLO_VOICE, "char:atlas");
+  assert.equal(HOLO_VOICE, "clone:omnex-justin");
   assert.equal(HOLO_VOICE_URL, "http://127.0.0.1:8095");
 });
 
-test("settings: Argus is a choice; size 120–400 px, default 400; its voice defaults to Atlas", () => {
+test("settings: Argus is a choice; size 120–400 px, default 400; its voice defaults to the British male clone", () => {
   assert.equal(decodeCompanion({ "companion.character": "hologram" }).character, HOLO_ID);
   assert.equal(decodeCompanion({ "companion.character": "cube" }).character, "crt");
   assert.equal(COMPANION_DEFAULTS.holoSize, 400);
   assert.equal(decodeCompanion({ "companion.holoSize": "50" }).holoSize, 120);
   assert.equal(decodeCompanion({ "companion.holoSize": "999" }).holoSize, 400);
   assert.equal(decodeCompanion({ "companion.holoSize": "250" }).holoSize, 250);
-  assert.equal(COMPANION_DEFAULTS.holoVoice, "char:atlas");
+  assert.equal(COMPANION_DEFAULTS.holoVoice, "clone:omnex-justin");
   assert.equal(clampHoloSize(10), HOLO_SIZE.min);
   assert.equal(clampHoloSize(1e6), HOLO_SIZE.max);
   assert.equal(clampHoloSize(NaN), 400);
@@ -269,10 +269,11 @@ test("floating: stays on screen, glides to a commanded spot, come and corner spo
   assert.equal(holoSpot("dance", "", null, area, 200), null);
 });
 
-test("sprite play is skipped for Argus; its right-click menu is talk, hide, sleep, settings", () => {
+test("sprite play is skipped for Argus; its right-click menu is talk, gestures, hide, sleep, settings", () => {
   for (const op of ["catch", "fetch", "dance", "toy", "peek", "climb", "toss", "snack", "perch"]) assert.ok(HOLO_SKIP_OPS.has(op), op);
   for (const op of ["show", "hide", "sleep", "wake", "come", "corner", "card", "sign", "reset"]) assert.ok(!HOLO_SKIP_OPS.has(op), op);
-  assert.deepEqual(HOLO_RADIAL.map((r) => r.id), ["talk", "hide", "sleep", "settings"]);
+  assert.deepEqual(HOLO_RADIAL.map((r) => r.id), ["talk", "gestures", "hide", "sleep", "settings"]);
+  assert.deepEqual(radialPlan("gestures"), { cmd: "gestures" }, "it opens the same gesture menu as CRT Bot's");
 });
 
 test("voice commands: switch to Argus and back, its own size steps", () => {
@@ -290,13 +291,18 @@ test("voice commands: switch to Argus and back, its own size steps", () => {
   assert.deepEqual(planVoiceOp("bigger", "", { ...A, holoSize: 120 }).set, { holoSize: 160 });
 });
 
-test("Argus's voice: switching to Argus uses Atlas, switching back restores the voice from before", () => {
+test("Argus's voice: switching to Argus uses its voice, switching back restores the voice from before", () => {
   const raw = { [VOICE_KEYS.speaking]: "natural", [VOICE_KEYS.serverUrl]: "http://127.0.0.1:8091", [VOICE_KEYS.serverVoice]: "clone:omnex-justin" };
   const on = voiceSwap(raw, { active: true, voice: HOLO_VOICE });
-  assert.equal(on[VOICE_KEYS.serverVoice], "char:atlas");
+  assert.equal(on[VOICE_KEYS.serverVoice], HOLO_VOICE);
   assert.equal(on[VOICE_KEYS.serverUrl], "http://127.0.0.1:8095");
   assert.equal(on[VOICE_KEYS.speaking], "server");
   const after = { ...raw, ...on };
+  // A copy that already switched to the old default (Atlas) moves to the new default on the next check.
+  const atlas = { ...raw, ...voiceSwap(raw, { active: true, voice: "char:atlas" }) };
+  const moved = voiceSwap(atlas, { active: true, voice: HOLO_VOICE });
+  assert.equal(moved[VOICE_KEYS.serverVoice], HOLO_VOICE);
+  assert.equal(JSON.parse(moved[BEFORE_KEY]).serverVoice, "clone:omnex-justin", "the voice from before is kept");
   assert.equal(voiceSwap(after, { active: true, voice: HOLO_VOICE }), null, "nothing more while Argus stays");
   // Back to CRT Bot (or the companion off): the old voice returns.
   const back = voiceSwap(after, { active: false, voice: HOLO_VOICE });

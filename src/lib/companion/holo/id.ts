@@ -1,5 +1,6 @@
 // The holographic companion's identity: one place for its id, name, wake names, voice and size limits (owner,
-// 2026-12-27: name "Argus", voice "char:atlas" on the gated Orpheus server). No DOM, tiny: the main window's
+// 2026-12-27: name "Argus"; voice: the same deep British male clone as CRT Bot, "clone:omnex-justin", owner
+// 2026-12-27 after Atlas, char:atlas at ~135 Hz, sounded female to them). No DOM, tiny: the main window's
 // lazy companion files import it. Spec: docs/superpowers/specs/2026-12-27-hologram-companion.md.
 
 /** The saved `companion.character` value for the hologram. */
@@ -10,8 +11,8 @@ export const HOLO_NAME = "Argus";
 export const HOLO_WAKE_NAMES: readonly string[] = [HOLO_NAME];
 /** Its neon color (speech bubble, chat page): the idle cyan. */
 export const HOLO_NEON = "#2fe6ff";
-/** Its default speaking voice: the Orpheus character voice Atlas (British RP male) on the gated server. */
-export const HOLO_VOICE = "char:atlas";
+/** Its default speaking voice: the deep British male clone CRT Bot uses (Justin, ~90 Hz) on the gated server. */
+export const HOLO_VOICE = "clone:omnex-justin";
 export const HOLO_VOICE_URL = "http://127.0.0.1:8095";
 
 /** Size on screen (the ring's diameter), px: 120–400, default 400 (owner's answer 10). */

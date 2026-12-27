@@ -1,5 +1,5 @@
 // Argus's own voice (owner, 2026-12-27): while the companion is on and Argus is the character, Omnex speaks in
-// Argus's voice (default the Orpheus character voice "char:atlas" on the gated server); switching back to CRT Bot
+// Argus's voice (default the British male clone "clone:omnex-justin" on the gated server); switching back to CRT Bot
 // (or turning the companion off) restores the voice from before. Pure: it returns the settings to write.
 // The voice from before is kept in a "device." key, so sync never carries it to another computer.
 // Tests: tests/ui/companionHolo.test.mjs.

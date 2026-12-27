@@ -129,7 +129,7 @@ function HoloRows(props: { s: CompanionSettings; set: SetFn; all?: boolean }) {
     <>
       <Row label="Size" sub={`${s.holoSize} px`}><input type="range" className="p2-range" min={HOLO_SIZE.min} max={HOLO_SIZE.max} step={10} value={s.holoSize} onChange={(e) => set("holoSize", Number(e.target.value))} aria-label={`${HOLO_NAME} size`} /></Row>
       <Row label="Its voice" sub={props.all ? `Omnex speaks in this voice while ${HOLO_NAME} is out; CRT Bot brings your voice back. Empty = your Voice page voice.` : undefined}>
-        <input className="input cp-in p2-sel" value={s.holoVoice} onChange={(e) => set("holoVoice", e.target.value.trim())} aria-label={`${HOLO_NAME}'s voice`} placeholder="Omnex voice" title={`Default: ${HOLO_VOICE} (Atlas, British)`} />
+        <input className="input cp-in p2-sel" value={s.holoVoice} onChange={(e) => set("holoVoice", e.target.value.trim())} aria-label={`${HOLO_NAME}'s voice`} placeholder="Omnex voice" title={`Default: ${HOLO_VOICE} (Justin, British male)`} />
       </Row>
     </>
   );
