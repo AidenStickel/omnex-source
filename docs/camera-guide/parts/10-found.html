@@ -1,5 +1,5 @@
 <section>
-<h2 id="found">16. Known limits and coming next</h2>
+<h2 id="found">17. Known limits and coming next</h2>
 <table class="sm">
 <thead><tr><th style="width:26%">Limit</th><th>What it means</th></tr></thead>
 <tr><td><b>Tongue out is a guess</b></td><td>The face model has no tongue reading. It is guessed from an open jaw plus a rolled lower lip, so it can miss or fire on other faces.</td></tr>
@@ -8,7 +8,9 @@
 <tr><td><b>Face recognition is a convenience</b></td><td>It uses a general picture model, not a trained face-ID network. Someone who looks a lot like you may pass.</td></tr>
 <tr><td><b>Hands-free mouse on Windows only</b></td><td>macOS and Linux build but answer "isn't supported on this OS yet".</td></tr>
 <tr><td><b>Hands quick start covers 9 signs and 3 shapes</b></td><td>For counts 6&ndash;10, letters, expressions and poses, use Calibrate camera (Section 12).</td></tr>
-<tr><td><b>Air commands only in the game</b></td><td>Check, X, circle and arrow work only inside the air-drawing game's "Air commands" mode, with its own fixed commands. Their rows on the Gestures tab change nothing today {INF}.</td></tr>
+<tr><td><b>Air drawings work everywhere now</b></td><td>Since the late December 26 merge, check, X, circle and arrow run outside the game too: hold the pen sign still, draw, then lift the pen. Their rows on the Gestures tab and in the Gestures hub set what they do (Section 16).</td></tr>
+<tr><td><b>Gestures hub not tried with a webcam</b> {NV}</td><td>Practice confidences, drill timing and tips, face gestures through the runner, the new PC actions and the companion's Gestures button were tested in code only.</td></tr>
+<tr><td><b>Slideshows are not detected by themselves</b></td><td>Pick the Presenting profile, or lock Right now to Presenting, before you present.</td></tr>
 <tr><td><b>Pose uses need background watching</b></td><td>Posture, stretch breaks, away/back and dance along need Sees you on Whenever Omnex runs.</td></tr>
 <tr><td><b>Camera games run locally</b></td><td>Camera games have no cloud choice.</td></tr>
 </table>
@@ -34,8 +36,8 @@
 </section>
 
 <section class="flow">
-<h2 id="sources">17. Sources</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i>, first at commit 4d7a64a and re-checked at commit 374f832 (December 26, 2026). No outside sources were used.</p>
+<h2 id="sources">18. Sources</h2>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i>, first at commit 4d7a64a and re-checked at commit 374f832 (December 26, 2026); Section 16 at 99ed593 (December 27, 2026). No outside sources were used.</p>
 <div class="refs">
 <p>[1] <code>docs/superpowers/specs/2026-12-26-camera.md</code>: the owner's 25 answers, Part 2 (expression reactions, the 5 gap fixes) and Part 3 (every expression and movement, camera games).</p>
 <p>[2] <code>docs/superpowers/plans/2026-12-26-camera.md</code> and <code>DEVELOPMENT_LOG.md</code>: the build plan, the deferred list and the build notes.</p>
@@ -55,6 +57,7 @@
 <p>[16] <code>docs/superpowers/specs/2026-12-26-camera.md</code> Part 6; <code>src/lib/camera/pageTabs.ts</code>, <code>gestureCfg.ts</code>, <code>gestureList.ts</code>, <code>gestureRun.ts</code>, <code>moves.ts</code>; <code>src/components/camera/GesturesPanel.tsx</code>, <code>GestureRow.tsx</code>, <code>LearnedSwipes.tsx</code>, <code>SettingsPanel.tsx</code>, <code>SettingsParts.tsx</code>: the new page, the Settings sub-tabs and the gesture manager.</p>
 <p>[17] <code>docs/superpowers/specs/2026-12-26-camera-companion-next.md</code>; <code>src/lib/camera/mouse/*</code>, <code>src/lib/camera/people/*</code>, <code>src/lib/camera/phoneCam.ts</code>; <code>src/components/camera/MousePanel.tsx</code>, <code>MouseSettings.tsx</code>, <code>PeopleSettings.tsx</code>, <code>FaceSetup.tsx</code>, <code>PhoneSource.tsx</code>; <code>src-tauri/src/camera/mouse.rs</code>, <code>phone_cam.rs</code>, <code>models.rs</code>; <code>mobile/lib/companion/webcam_screen.dart</code>, <code>games_screen.dart</code>: the hands-free mouse, more than one person and the phone camera.</p>
 <p>[18] <code>docs/superpowers/specs/2026-12-26-calibration.md</code> ("Calibration limits fixes as built"); <code>src/lib/camera/track/diverse.ts</code>, <code>labelCheck.ts</code>, <code>bodyTune.ts</code>; <code>src/lib/camera/calib/gestureLearn.ts</code>, <code>bodyLearn.ts</code>; <code>src/lib/camera/games/gameLearn.ts</code>; <code>src/lib/companion/tune/tracking3.ts</code>: the calibration fixes.</p>
-<p>[19] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+<p>[19] <code>docs/superpowers/specs/2026-12-27-gestures-hub.md</code>; <code>src/lib/camera/hub/*</code> (guide, context, ctxNow, profiles, reliability, recorder, drill, acts, quick, voiceParse, voiceRun), <code>src/lib/camera/gestureCfg.ts</code>, <code>gestureRun.ts</code>, <code>src/components/camera/hub/*</code>, <code>src/lib/voice/gestureCommands.ts</code>, <code>src/lib/companion/interact.ts</code>: the Gestures hub.</p>
+<p>[20] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
 </div>
 </section>

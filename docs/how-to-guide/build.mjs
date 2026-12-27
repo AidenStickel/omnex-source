@@ -28,7 +28,7 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 // The matcher compares lowercase words without apostrophes; put the apostrophes back for reading.
 const WORDS = { whats: "what's", lets: "let's", im: "I'm", i: "I", youre: "you're", dont: "don't", cant: "can't", heres: "here's", hows: "how's", didnt: "didn't", thats: "that's", its: "it's", todays: "today's", weeks: "week's", omnex: "Omnex", claude: "Claude", chatgpt: "ChatGPT", codex: "Codex", crt: "CRT", qr: "QR", ai: "AI", ais: "AIs", pc: "PC", womans: "woman's", mans: "man's", whos: "who's", wheres: "where's", isnt: "isn't" };
 const pretty = (s) => s.replace(/\b[a-z]+\b/g, (w) => WORDS[w] ?? w);
-const NAME_RE = /^(\[hey\] )?\[(?:crt bot|vio)[^\]]*\] /;
+const NAME_RE = /^(\[hey(?:\|ok\|okay)?\] )?\[(?:crt bot|vio|argus)[^\]]*\] /;
 const pattern = (p) => {
   const named = NAME_RE.test(p);
   // A catch-all slot: the step checks the words itself (a camera correction, a game answer).
@@ -41,7 +41,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const AREAS = [
   ["move", "Companion: move and place", "come corner perch follow stay wander hide show sleep wake bigger smaller switch dance wave spin stop sayhi"],
   ["fun", "Companion: fun and games", "joke fact feel trick highfive game"],
-  ["attention", "Companion: attention and timers", "look watch mute louder softer remindat timer pomodoro watchfor"],
+  ["attention", "Companion: attention, timers and quiet mode", "look watch mute hush talkagain louder softer remindat timer pomodoro watchfor"],
   ["modes", "Companion: modes, personality and names", "mode calmer playful talkless talkmore callme rename"],
   ["care", "Companion: pet care, chat and memory", "goodjob bad chat remember recall"],
   ["omnex", "Companion: Omnex, media, info, routines and capture", "brain train pc downloads pausedl musicdance rate songs calendar weather news lookup morning night back leaving notethis summarize copy_last_answer"],
@@ -51,6 +51,7 @@ const AREAS = [
   ["desk", "Companion: desktop life and screen help", "screenhelp screens climbon aware"],
   ["memory", "Companion: memory of you and lessons", "memusual memlearn memwipe lessonshow lessonteach lessonagain lessonquiz lessonlist lessonstop"],
   ["phone", "Companion: CRT Bot and the phone", "phone"],
+  ["argus", "Companion: Argus talk (briefings, conversation, personality, monitors)", "atalkbrief atalkend atalkwhisper atalkowner atalkenroll atalkstyle atalkpro atalkmon atalkplace atalkhud"],
 ];
 const areaOf = (e) => AREAS.find((a) => a[2].split(" ").includes(e.op ?? e.action))?.[0] ?? "omnex";
 
@@ -61,7 +62,9 @@ const badges = (e) => {
   if (e.group === "Camera") b.push('<span class="cam">camera</span>');
   if (/asks first/i.test(e.describe)) b.push('<span class="ask">asks first</span>');
   if (/\(AI\)/.test(e.describe)) b.push('<span class="tok">uses AI</span>');
-  if (!e.action) b.push('<span class="nv">only while a camera game waits</span>');
+  if (!e.action && /^Argus/.test(e.group)) b.push('<span class="nv">needs a device, a game or a waiting answer</span>');
+  else if (!e.action) b.push('<span class="nv">only while a camera game waits</span>');
+  if (/^Argus/.test(e.group) || /^atalk/.test(e.op ?? "")) b.push('<span class="nv">not verified live</span>');
   return b.join(" ");
 };
 
@@ -75,14 +78,16 @@ const refTable = (id, title, list, intro = "") => {
     .join("\n");
   const named = list.some((e) => NAME_RE.test(e.phrases[0] ?? ""));
   const h = `<h3 id="${id}">10.${secNo++} ${esc(title)} (${list.length})</h3>`;
-  const note = named ? `<p class="grp-intro">${intro}A name may come first in every phrase here (&ldquo;CRT Bot, &hellip;&rdquo;, &ldquo;Hey Bot, &hellip;&rdquo;).</p>` : intro ? `<p class="grp-intro">${intro}</p>` : "";
+  const argus = list.every((e) => /^Argus/.test(e.group) || /^atalk/.test(e.op ?? ""));
+  const who = argus ? "&ldquo;Argus, &hellip;&rdquo;, &ldquo;Hey Argus, &hellip;&rdquo;" : "&ldquo;CRT Bot, &hellip;&rdquo;, &ldquo;Hey Bot, &hellip;&rdquo;";
+  const note = named ? `<p class="grp-intro">${intro}A name may come first in every phrase here (${who}).</p>` : intro ? `<p class="grp-intro">${intro}</p>` : "";
   return `${h}${note}<table class="ref"><colgroup><col class="r1"><col class="r2"><col class="r3"><col class="r4"></colgroup><thead><tr><th>Say (any of these)</th><th>What happens</th><th>Example</th><th>Notes</th></tr></thead><tbody>\n${rows}\n</tbody></table>`;
 };
 
 const companion = catalog.filter((e) => e.group === "Companion");
 const camera = catalog.filter((e) => e.group === "Camera");
 const others = catalog.filter((e) => e.group !== "Companion" && e.group !== "Camera");
-const GROUP_ORDER = ["Omnex pages", "Chat", "Code", "Notes", "Library and installs", "Automation", "Usage questions", "Omnex window", "Voice", "Voice library", "Voice models", "Voice Studio", "Everyday", "Computer"];
+const GROUP_ORDER = ["Omnex pages", "Chat", "Code", "Notes", "Library and installs", "Automation", "Usage questions", "Omnex window", "Voice", "Voice library", "Voice models", "Voice Studio", "Everyday", "Computer", "Argus Control", "Argus hands", "Argus"];
 const groups = [...new Set([...GROUP_ORDER, ...others.map((e) => e.group)])].filter((g) => others.some((e) => e.group === g));
 
 let ref = "";

@@ -1,0 +1,69 @@
+<section class="flow">
+<div class="tut">
+<h3 class="tt" id="t28">T28. Meet Argus, the hologram companion</h3>
+<div class="learn"><b>You'll learn:</b> how to switch to Argus, size it, set its voice and read its states [41].</div>
+<ol class="steps">
+<li>Open <b>Companion</b> &rarr; Home &rarr; the <b>Character</b> card and pick <b>Argus</b>. Or say <span class="say">"switch the companion to Argus"</span>.</li>
+<li>The rings draw themselves in and the core lights up. Idle is cyan, listening is teal, thinking shows a radar sweep, and speaking unfolds into a glowing wave ring.</li>
+<li>Set <b>Size</b> (120&ndash;400 px, {DEF:400 px}) in the Character card, or say <span class="say">"get smaller"</span> and <span class="say">"get bigger"</span>.</li>
+<li>Argus speaks with the <b>Atlas</b> voice from the local Orpheus voice server. Change it in <b>Its voice</b>; leave it empty to keep the Voice page's voice. Switching back to CRT Bot brings your old voice back.</li>
+<li>Say <span class="say">"Hey Argus, what time is it?"</span>. Its name works as a wake word and as a name in front of any companion command.</li>
+<li>Right-click it for Talk, Hide, Sleep and Settings. Drag it to move it; drop it for a ripple.</li>
+<li>Say <span class="say">"become CRT Bot"</span> to switch back.</li>
+</ol>
+<div class="fix"><b>If it doesn't work:</b><ul>
+<li>No voice: the Orpheus voice server must run. Clear <b>Its voice</b> to use the Voice page's voice.</li>
+<li>The look on the real transparent window, its speed and the voice bands with the real Atlas voice are not checked yet {NV}.</li>
+</ul></div>
+</div>
+
+<div class="tut">
+<h3 class="tt" id="t29">T29. Argus Control, Guardian, Hands, Talk and Mind</h3>
+<div class="learn"><b>You'll learn:</b> the first command to try in each of Argus's five parts, and where each one's settings live [42].</div>
+<ol class="steps">
+<li><b>Control.</b> Turn on SignalRGB's local API in SignalRGB &rarr; Settings (colors also work without it). Say <span class="say">"Argus, set the lights to blue"</span>, then <span class="say">"engage gaming protocol"</span> and <span class="say">"stand down"</span>. Settings: the <b>Control</b> card.</li>
+<li><b>Guardian.</b> Say <span class="say">"guardian status"</span> for temperatures, graphics memory, RAM and disk. For most temperatures, run LibreHardwareMonitor with its web server on. Say <span class="say">"guard my PC"</span> before you leave. Settings: the <b>Guardian</b> card.</li>
+<li><b>Hands.</b> Say <span class="say">"find the Bluetooth setting"</span>, then <span class="say">"Argus, open notepad and type hello"</span>. A banner shows what it is doing. Say <span class="say">"stop"</span>, press Esc, or fling the mouse into an outer screen corner to stop it. Say <span class="say">"what games do I have"</span>. Settings: the <b>Hands and games</b> card.</li>
+<li><b>Talk.</b> Say <span class="say">"my city is Denver"</span>, then <span class="say">"status report"</span>. Keep talking without the wake word; say <span class="say">"that's all"</span> to end. Settings: the <b>Argus: talk</b> card (only while Argus is out).</li>
+<li><b>Mind.</b> Say <span class="say">"what's the weather tomorrow"</span>, then later <span class="say">"what did I say about the weather today"</span>. Try <span class="say">"deep research on solid state batteries"</span>. Settings: the <b>Argus mind</b> card.</li>
+</ol>
+<div class="saybox"><b>Safe by design:</b> Hands never types passwords or payment details, never buys, sends, deletes or answers permission prompts. Email, texts and Discord replies always wait for your yes. Fix steps for the PC run one at a time after your yes.</div>
+<div class="fix"><b>If it doesn't work:</b><ul>
+<li>Talk phrases answer only while Argus is the companion.</li>
+<li>Weather and news answer from Argus only while live answers are on (Argus mind card).</li>
+<li>Nothing in the five parts was tried in the running app yet {NV}. Home Assistant is untested; there is no hub yet.</li>
+</ul></div>
+</div>
+
+<div class="tut">
+<h3 class="tt" id="t30">T30. Quiet mode</h3>
+<div class="learn"><b>You'll learn:</b> how to silence the companion until you want it back [44].</div>
+<ol class="steps">
+<li>Say <span class="say">"you talk too much"</span> (or <span class="say">"stay quiet"</span>, <span class="say">"quiet mode"</span>).</li>
+<li>It stops speaking at once. "How much it talks" goes to <b>Silent</b>. Answers still show in its bubble.</li>
+<li>Say <span class="say">"you can talk again"</span> (or <span class="say">"talk normally"</span>, <span class="say">"quiet mode off"</span>). Its old talk level comes back.</li>
+</ol>
+<div class="saybox"><b>Timed instead:</b> <span class="say">"be quiet for an hour"</span> or <span class="say">"be quiet for 20 minutes"</span> mute it for a set time.</div>
+</div>
+
+<div class="tut">
+<h3 class="tt" id="t31">T31. The Gestures hub</h3>
+<div class="learn"><b>You'll learn:</b> how to find what your gestures do, practice them, give one gesture several actions, switch profiles and use the quick menu [43].</div>
+<ol class="steps">
+<li>Open <b>Camera</b> &rarr; <b>Live</b>. At the top is <b>Gestures: what you can do</b>.</li>
+<li>Under <b>What can I do</b>, open a group: Music, Windows &amp; PC, Companion &amp; Argus, Lessons &amp; quizzes, Games or Mouse. Each row says how to do the gesture and what it does now.</li>
+<li>Press <b>Edit</b> on Thumbs up. Tick a second action, like <b>Confirm</b>. To make an action work only sometimes, pick its context (Music, Lessons, Presenting, Games or Desktop). Use <b>Add an action&hellip;</b> for a voice command or keys.</li>
+<li>Open <b>Practice</b>. Press <b>Free practice</b> and watch each gesture light up with a confidence. Then pick a gesture and press <b>Drill it 5 times</b>. 4 of 5 passes = Reliable.</li>
+<li>Pick a <b>Profile</b>: My gestures, Music, Gaming, Lessons or Presenting. Press <b>Save as a new profile</b> to keep your own.</li>
+<li><b>Right now</b> shows the context Omnex sees. Lock it to Presenting before a slideshow.</li>
+<li>Press <b>Ctrl+Alt+G</b> (or CRT Bot's right-click <b>Gestures</b>) for the quick menu.</li>
+</ol>
+<div class="saybox"><b>Say:</b> <span class="say">"make thumbs up pause the music"</span> &middot; <span class="say">"also make thumbs up confirm"</span> &middot; <span class="say">"turn off swipe for windows"</span> &middot; <span class="say">"switch gestures to gaming"</span> &middot; <span class="say">"practice thumbs up"</span> &middot; <span class="say">"what does wave do"</span> &middot; <span class="say">"open the gesture menu"</span>.</div>
+<div class="fix"><b>If it doesn't work:</b><ul>
+<li>Practice needs the camera on; press <b>Turn camera on</b>.</li>
+<li>A badge says <b>Needs work</b>: press <b>Practice it</b> or <b>Calibrate</b> on that row.</li>
+<li>Gesture phrases answer only when they name a gesture.</li>
+<li>Not tried with a real webcam yet {NV}.</li>
+</ul></div>
+</div>
+</section>

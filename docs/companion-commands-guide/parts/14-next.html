@@ -1,5 +1,5 @@
 <section class="flow">
-<h2 id="found">36. Found while reading the code</h2>
+<h2 id="found">39. Found while reading the code</h2>
 <p>These came up while checking each command against the code (re-checked at 374f832). None was tested on the desktop.</p>
 <table class="sm">
 <thead><tr><th style="width:26%">Item</th><th style="width:44%">What the code does</th><th>Where</th></tr></thead>
@@ -18,8 +18,8 @@
 </section>
 
 <section class="flow">
-<h2 id="sources">37. Sources in the code</h2>
-<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 374f832 (December 26, 2026). No outside sources were used.</p>
+<h2 id="sources">40. Sources in the code</h2>
+<p class="small">Every statement in this guide was read from these files on branch <i>overhaul</i> at commit 374f832 (December 26, 2026); Sections 33&ndash;35 at 99ed593 (December 27, 2026). No outside sources were used.</p>
 <table class="sm">
 <thead><tr><th style="width:38%">File</th><th>What it holds</th></tr></thead>
 <tr><td><code>src/lib/voice/companionCommands.ts</code></td><td>Part 1 move phrases; installCompanion</td></tr>
@@ -52,6 +52,10 @@
 <tr><td><code>src/lib/voice/companionCommandsMem.ts</code>, <code>src/lib/companion/memory/*</code>, <code>lessons/*</code> (<code>guided.json</code>, <code>run.ts</code>, <code>wiki.ts</code>, <code>quiz.ts</code>), <code>p2/P2Memory.tsx</code>, <code>p2/P2Lessons.tsx</code></td><td>Memory of you and lessons (Sections 30, 31)</td></tr>
 <tr><td><code>src/lib/voice/companionCommandsPhone.ts</code>, <code>src/companion/phoneLink.ts</code>, <code>src/lib/companion/phoneKit.ts</code>, <code>p2/P2Phone.tsx</code>, <code>src-tauri/src/companion/phone.rs</code>, <code>src-tauri/src/link/phone_routes.rs</code>, <code>mobile/lib/companion/*</code></td><td>CRT Bot on the phone, pokes, alerts, hand-off, phone games (Section 32)</td></tr>
 <tr><td><code>docs/superpowers/specs/2026-12-26-camera-companion-next.md</code></td><td>The owner's 10 answers and the as-built notes for this afternoon's work</td></tr>
+<tr><td><code>docs/superpowers/specs/2026-12-27-hologram-companion.md</code>, <code>src/lib/companion/holo/*</code>, <code>src/companion/holoDrive.ts</code>, <code>holoRt.ts</code></td><td>Argus: identity, size, voice swap, looks and motion</td></tr>
+<tr><td><code>docs/superpowers/specs/2026-12-27-argus-jarvis.md</code></td><td>The owner's 20 Argus answers and the as-built notes for Control, Guardian, Hands, Talk and Mind</td></tr>
+<tr><td><code>src/lib/voice/argusControlCommands.ts</code>, <code>argusHandsCommands.ts</code>, <code>argusMindCommands.ts</code>, <code>src/lib/argus/talk/talkCommands.ts</code>, <code>src/lib/argus/guardian/voiceActions.ts</code></td><td>Argus voice phrases (Section 34)</td></tr>
+<tr><td><code>src/lib/voice/companionCommands1b.ts</code>, <code>src/lib/companion/ops1b.ts</code> (hush, talkagain); <code>src/lib/companion/interact.ts</code> (RADIAL, HOLO_RADIAL)</td><td>Quiet mode and the Gestures button (Section 35)</td></tr>
 <tr><td><code>src/lib/companion/settings.ts</code></td><td>Every companion setting and its default</td></tr>
 <tr><td><code>docs/superpowers/specs/2026-12-25-companion-design.md</code>, <code>2026-12-26-companion-voice-commands.md</code>, <code>2026-12-26-camera.md</code>; <code>docs/superpowers/plans/2026-12-26-companion-part1d-play.md</code></td><td>Intent and the parts not built yet</td></tr>
 <tr><td><code>docs/companion-gifs/crt/</code>, <code>crt-new/</code>, <code>crt-cam/</code></td><td>The GIFs the still frames come from</td></tr>
