@@ -138,6 +138,7 @@ export async function runMore(op: string, arg: string, ctx: RunCtx | undefined, 
     }
     case "leaving":
       live.leftAt = Date.now();
+      void import("../argus/guardian/report").then((g) => g.guardianLeaving()).catch(() => {}); // Argus Guardian: guard the PC
       if (!s.alwaysListen) window.setTimeout(() => void voiceCtl().then((c) => c.pauseWake()), 3500);
       return answer(`See you${hi(s)}! I'll keep watch. Click me or press the voice key when you're back.`, ["wave"], ["guard"]);
     // ---- capture ----
@@ -216,6 +217,7 @@ async function whileAway(since: number): Promise<string> {
   if (done.length) out.push(`${done.length === 1 ? `${done[0].name} finished downloading` : `${done.length} downloads finished`}.`);
   const rang = live.rang.filter((r) => r.at > since);
   if (rang.length) out.push(`${rang.length === 1 ? "A reminder rang" : `${rang.length} timers and reminders rang`}: ${rang.map((r) => r.text).join(", ")}.`);
+  out.push(...(await import("../argus/guardian/report").then((g) => g.guardianAwayLines(since)).catch(() => [] as string[]))); // Argus Guardian
   return out.length ? `While you were away: ${out.join(" ")}` : "Nothing much happened while you were away.";
 }
 

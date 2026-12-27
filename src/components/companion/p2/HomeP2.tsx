@@ -37,6 +37,9 @@ const MemoryShort = lazy(() => import("./P2Memory").then((m) => ({ default: m.Me
 const MemoryFull = lazy(() => import("./P2Memory").then((m) => ({ default: m.MemoryFull })));
 const LessonsShort = lazy(() => import("./P2Lessons").then((m) => ({ default: m.LessonsShort })));
 const LessonsFull = lazy(() => import("./P2Lessons").then((m) => ({ default: m.LessonsFull })));
+/** Argus Guardian (health, security, away, games): loaded when the page shows. */
+const GuardianShort = lazy(() => import("../../argus/GuardianCard").then((m) => ({ default: m.GuardianShort })));
+const GuardianFull = lazy(() => import("../../argus/GuardianFull").then((m) => ({ default: m.GuardianFull })));
 
 type Card = { key: string; title: string; icon: string; short: ReactNode; full: ReactNode };
 const PERSONALITY: [CompanionSettings["personality"], string][] = [["buddy", "Friendly buddy"], ["calm", "Calm assistant"], ["playful", "Playful"], ["custom", "Custom"]];
@@ -136,6 +139,7 @@ export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, 
     { key: "seeing", title: "Seeing", icon: "◎", short: <Seeing s={s} set={set} />, full: <><h4>Screen vision</h4><Options label="Screen vision" value={s.vision} onChange={(v) => set("vision", v)} options={VISION} /><CameraSection /></> },
     { key: "play", title: "Play", icon: "★", short: <><Row label="Comments"><Sel label="Comments" value={s.comments} onChange={(v) => set("comments", v)} options={[[0, "Off"], [1, "Rarely"], [2, "Sometimes"], [3, "Often"]]} /></Row><Row label="When fed up"><Sel label="When fed up" value={s.fedUp} onChange={(v) => set("fedUp", v)} options={[["sulk", "Sulks"], ["storm", "Storms off"], ["pixel", "Throws a pixel"]]} /></Row><Row label="Play with windows"><Toggle on={s.winPlay} onChange={(v) => set("winPlay", v)} label="Play with windows" /></Row></>, full: <PlayPanel s={s} set={set} /> },
     { key: "status", title: "Status and check-ins", icon: "📊", short: <><Row label="Status card"><Sel label="Status card" value={s.cardTime} onChange={(v) => set("cardTime", v)} options={[["auto", "Hide after 20 s"], ["closed", "Until closed"]]} /></Row><Row label="Check-ins"><Sel label="Check-ins" value={s.checkIns} onChange={(v) => set("checkIns", v)} options={[["alerts", "Only alerts"], ["hourly", "Every hour"], ["back", "When I come back"]]} /></Row><Row label="Daily recap"><Sel label="Daily recap" value={s.recap} onChange={(v) => set("recap", v)} options={[["night", "On “good night”"], ["time", "At a set time"], ["ask", "Only when asked"]]} /></Row></>, full: <StatusPanel s={s} set={set} onShow={showStatus} /> },
+    { key: "guardian", title: "Guardian", icon: "🛡", short: <Suspense fallback={null}><GuardianShort /></Suspense>, full: <Suspense fallback={null}><GuardianFull /></Suspense> },
     { key: "behavior", title: "Behavior", icon: "✦", short: <><Row label="Reacts by itself"><Toggle on={s.reactions} onChange={(v) => set("reactions", v)} label="Reacts by itself" /></Row><Row label="Liveliness" sub="Calm ↔ lively"><input type="range" min={0} max={1} step={0.05} value={s.liveliness} onChange={(e) => set("liveliness", Number(e.target.value))} aria-label="Liveliness" /></Row><Row label="What it learned" sub={learnedLine(s.likes)}><span /></Row></>, full: <Behavior s={s} set={set} /> },
     { key: "animation", title: "Animation", icon: "▶", short: <Animation s={s} set={set} />, full: <Animation s={s} set={set} all /> },
     { key: "moods", title: "Moods", icon: "☺", short: <MoodsShort onTune={() => openCard("tune")} />, full: <MoodsFull /> },

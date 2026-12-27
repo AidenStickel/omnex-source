@@ -45,6 +45,7 @@ macro_rules! omnex_handlers {
                 local_server::local_profile_save,
                 local_server::local_profile_remove,
                 modes::gpu_mode_get, modes::gpu_mode_set, modes::gpu_mode_auto_set,
+                argus_guardian::guardian_health, argus_guardian::guardian_startup_check, argus_guardian::guardian_startup_trust, argus_guardian::guardian_new_programs, argus_guardian::guardian_signins, argus_guardian::guardian_close, argus_guardian::guardian_log_add, argus_guardian::guardian_log, argus_guardian::guardian_log_mark, argus_guardian::guardian_log_clear,
                 kits::kit_list, kits::kit_status, kits::kit_set,
                 setup_wizard::wizard_scan, setup_wizard::wizard_download, setup_wizard::wizard_start, setup_wizard::wizard_test_running,
                 engine::engine_list, engine::engine_save, engine::engine_find, engine::engine_pick, engine::engine_start, engine::engine_stop, engine::engine_restart, engine::engine_status, engine::engine_logs,
