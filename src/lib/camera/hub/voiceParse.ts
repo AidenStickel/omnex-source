@@ -1,7 +1,7 @@
 // Gestures hub by voice (zero tokens): "make thumbs up pause the music", "also make thumbs up confirm", "make swipe
 // right go to the next slide when presenting", "turn off swipe for windows", "turn off the peace sign", "switch
 // gestures to gaming", "save my gestures as movie night", "open the gesture menu", "practice thumbs up", "what does
-// wave do". Parsing only (the phrases are in lib/voice/gestureCommands.ts, the work in hub/voiceRun.ts).
+// wave do", and the gesture doctor ("open the gesture doctor", "that was a swipe left"). Parsing only (the phrases are in lib/voice/gestureCommands.ts, the work in hub/voiceRun.ts).
 // Pure: tests/ui/gestureHubVoice.test.mjs.
 import { validKeys, type GCtx } from "../gestureCfg.ts";
 import type { Group } from "./guide.ts";
@@ -14,7 +14,9 @@ export type HubCmd =
   | { op: "save"; name: string }
   | { op: "menu" }
   | { op: "practice"; ids: string[] }
-  | { op: "what"; ids: string[] };
+  | { op: "what"; ids: string[] }
+  | { op: "doctor" }
+  | { op: "miss"; ids: string[] };
 
 const norm = (t: string) =>
   t
@@ -180,10 +182,33 @@ function tail(t: string): { body: string; when?: GCtx } {
   return when ? { body: t.slice(0, m.index).trim(), when } : { body: t };
 }
 
+/** The 8 hand gestures (the gesture doctor learns these). */
+const HAND = new Set(["wave", "thumbsUp", "thumbsDown", "stop", "pointLeft", "pointRight", "swipeLeft", "swipeRight"]);
+const MISS_RE = [
+  /^(?:that was|that was supposed to be|that was meant to be|i did|i just did|i made|i was doing|missed|you missed|it missed|you didnt see|you didnt catch|you did not see) (?:a |an |the |my )?(.+?)(?: gesture)?$/,
+  /^(?:the |my )?(.+?)(?: gesture)? (?:didnt work|did not work|was missed|got missed)$/,
+];
+/** Gesture doctor: "open the gesture doctor"; "that was a swipe left", "I did a thumbs up", "missed: point right". */
+export function parseDoctor(t: string): HubCmd | null {
+  if (/^((open|start|show|run|launch|bring up|pull up)( up)? )?(the |my )?gestures? doctor$/.test(t) || /^(fix|tune up|doctor) (my |the )?gestures$/.test(t)) return { op: "doctor" };
+  // An idiom, not a gesture.
+  if (/^(you |it )?missed the point$/.test(t)) return null;
+  for (const re of MISS_RE) {
+    const m = t.match(re);
+    if (!m) continue;
+    const ids = gestureIds(m[1]);
+    return ids && ids.every((id) => HAND.has(id)) ? { op: "miss", ids } : null;
+  }
+  return null;
+}
+
 /** A gestures-hub command from what was said, or null when it isn't one. */
 export function parseHub(said: string, customs: { id: string; name: string }[] = []): HubCmd | null {
   const t = norm(said).replace(/^(hey )?(argus|omnex|companion|crt bot|bot) /, "").replace(/^(please|can you|could you) /, "").replace(/ please$/, "");
   if (!t) return null;
+  // Gesture doctor.
+  const doc = parseDoctor(t);
+  if (doc) return doc;
   // The quick menu.
   if (/^((open|show|bring up|pull up)( me)? (the |my )?)?(quick )?gestures? (quick )?menu$/.test(t) || /^quick gestures?$/.test(t) || /^(open|show) (the |my )?quick gestures?$/.test(t)) return { op: "menu" };
   // Profiles.

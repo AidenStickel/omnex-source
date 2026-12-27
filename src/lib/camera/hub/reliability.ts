@@ -1,7 +1,8 @@
 // Gestures hub: how reliable each gesture is for you, from practice (drill tries passed or missed) and real use
 // (it ran, or it ran and you undid it within a few seconds: next song then previous song, like then dislike, a
 // pause undone by another pause…). A badge per gesture (New, Reliable, OK, Weak) and advice for weak ones (practice
-// it, or calibrate). Kept on this PC only (localStorage). Pure apart from load/save: tests/ui/gestureHub.test.mjs.
+// it, or calibrate). Gesture doctor: misses you report and near misses it notices count too. Kept on this PC only
+// (localStorage). Pure apart from load/save: tests/ui/gestureHub.test.mjs.
 
 export interface GStat {
   /** Ran in real use and wasn't undone. */
@@ -11,6 +12,10 @@ export interface GStat {
   /** Drill tries passed / missed. */
   pOk: number;
   pMiss: number;
+  /** Gesture doctor: you said or tapped that it missed ("that was a swipe left"), and near misses it noticed (a
+   *  gesture that came close and didn't fire). */
+  miss: number;
+  near: number;
   /** Last update (ms). */
   at: number;
 }
@@ -21,7 +26,7 @@ export const BADGE_LABEL: Record<Badge, string> = { new: "New", reliable: "Relia
 export const STATS_KEY = "omnex.camera.gestureStats";
 /** An undo counts within this long after the gesture ran. */
 export const UNDO_MS = 4000;
-const EMPTY: GStat = { ok: 0, undo: 0, pOk: 0, pMiss: 0, at: 0 };
+const EMPTY: GStat = { ok: 0, undo: 0, pOk: 0, pMiss: 0, miss: 0, near: 0, at: 0 };
 
 /** Actions that undo each other, and actions that undo themselves (a toggle pressed again). */
 const PAIRS: [string, string][] = [
@@ -46,7 +51,7 @@ const bump = (s: Stats, id: string, k: keyof Omit<GStat, "at">, by: number, now:
   g[k] = Math.max(0, g[k] + by);
   g.at = now;
   // Old results fade: past 200 results everything halves.
-  if (g.ok + g.undo + g.pOk + g.pMiss > 200) for (const x of ["ok", "undo", "pOk", "pMiss"] as const) g[x] = Math.floor(g[x] / 2);
+  if (g.ok + g.undo + g.pOk + g.pMiss + g.miss + g.near > 200) for (const x of ["ok", "undo", "pOk", "pMiss", "miss", "near"] as const) g[x] = Math.floor(g[x] / 2);
   return { ...s, [id]: g };
 };
 
@@ -69,13 +74,17 @@ export function noteRan(s: Stats, last: LastRun | null, id: string, action: stri
 /** A drill try passed or missed. */
 export const notePractice = (s: Stats, id: string, pass: boolean, now: number): Stats => bump(s, id, pass ? "pOk" : "pMiss", 1, now);
 
+/** Gesture doctor: you reported a miss, or it noticed a near miss. */
+export const noteMiss = (s: Stats, id: string, near: boolean, now: number): Stats => bump(s, id, near ? "near" : "miss", 1, now);
+
 /** 0..1 with a gentle prior (one pass and one miss), how many results, and the badge. A practice miss weighs more
- *  than a real-use ok (you tried and it didn't see it). */
+ *  than a real-use ok (you tried and it didn't see it); a miss you reported counts like a practice miss, a near miss
+ *  a third as much (it may not have been meant). */
 export function score(g: GStat | undefined): { rate: number; n: number; badge: Badge } {
   const s = { ...EMPTY, ...(g ?? {}) };
   const hits = s.ok + s.pOk;
-  const misses = s.undo * 1.5 + s.pMiss;
-  const n = s.ok + s.pOk + s.undo + s.pMiss;
+  const misses = s.undo * 1.5 + s.pMiss + s.miss + s.near / 3;
+  const n = s.ok + s.pOk + s.undo + s.pMiss + s.miss + s.near;
   const rate = (hits + 1) / (hits + misses + 2);
   const badge: Badge = n < 3 ? "new" : rate >= 0.85 ? "reliable" : rate >= 0.6 ? "ok" : "weak";
   return { rate, n, badge };
@@ -98,7 +107,7 @@ export function loadStats(store: Pick<Storage, "getItem"> | null = typeof localS
     for (const [id, g] of Object.entries(o as Record<string, Partial<GStat>>)) {
       if (id.length > 80 || !g || typeof g !== "object") continue;
       const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
-      out[id] = { ok: n(g.ok), undo: n(g.undo), pOk: n(g.pOk), pMiss: n(g.pMiss), at: n(g.at) };
+      out[id] = { ok: n(g.ok), undo: n(g.undo), pOk: n(g.pOk), pMiss: n(g.pMiss), miss: n(g.miss), near: n(g.near), at: n(g.at) };
     }
     return out;
   } catch {

@@ -2,7 +2,7 @@
 // success unless the next gesture undoes it within a few seconds (reliability.ts isUndo); drill tries count as
 // practice. Loaded with the gesture runners (actions.ts, moves.ts, reactions.ts) and by the hub; saves on this PC.
 import { onRan } from "../gestureRun";
-import { loadStats, notePractice, noteRan, saveStats, type LastRun, type Stats } from "./reliability";
+import { loadStats, noteMiss, notePractice, noteRan, saveStats, type LastRun, type Stats } from "./reliability";
 
 /** The hub listens for new counts. */
 export const STATS_EVENT = "omnex:gesture-stats";
@@ -32,6 +32,11 @@ onRan((id, action, at) => {
 export const currentStats = (): Stats => (stats ??= loadStats());
 export function recordPractice(id: string, pass: boolean) {
   stats = notePractice(currentStats(), id, pass, Date.now());
+  schedule();
+}
+/** Gesture doctor: a miss you reported, or a near miss it noticed. */
+export function recordMiss(id: string, near = false) {
+  stats = noteMiss(currentStats(), id, near, Date.now());
   schedule();
 }
 /** Forget every count (the hub's "Reset" link). */

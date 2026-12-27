@@ -8,7 +8,7 @@ import { bubble, tell, voiceCtl } from "../companion/cmdKit";
 import { live as companion } from "../companion/live";
 import type { Gesture } from "./gestures";
 import { hello } from "./meaning";
-import { handActions, routeAll } from "./gestureRun";
+import { handActions, noteOutcome, routeAll, tryOn } from "./gestureRun";
 import "./hub/recorder";
 import type { GestureCfg } from "./gestureCfg";
 import type { CameraSettings } from "./settings";
@@ -103,7 +103,8 @@ export async function gesture(g: Gesture, s: CameraSettings, px: CameraPlus = DE
   const gctx = await (await import("./hub/ctxNow")).gestureCtx();
   // A lesson's quiz question counts as a question: thumbs answer true / false (lessons/wiki.ts).
   const list = handActions(cfg, g, { phase: companion.quiz && companion.quizGest ? "ask" : ctl.ui.phase, speaking: isSpeaking(), tour: tourOpen(), details: ask.detailsWaiting(), gctx, argus: argusNow() });
-  routeAll(g, list, (a) => void runAction(a, s, px));
+  const ran = routeAll(g, list, (a) => void runAction(a, s, px));
+  noteOutcome(g, ran ? "ran" : tryOn() ? "try" : list.length ? "gated" : "noAction", gctx);
 }
 
 /** A PC action a gesture runs (the owner picked it for the gesture, so no extra confirm). */

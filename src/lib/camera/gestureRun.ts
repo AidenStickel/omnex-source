@@ -149,6 +149,16 @@ export function onRan(f: (id: string, action: string, at: number) => void): () =
   return () => void ranSubs.delete(f);
 }
 
+/** Gesture doctor: what happened after a hand gesture was seen ("ran", "noAction" = nothing to do in this context,
+ *  "gated" = mouse or guest mode stopped it, "try" = Try-it), for the why overlay. */
+export type Outcome = "ran" | "noAction" | "gated" | "try";
+const outSubs = new Set<(id: string, o: Outcome, ctx: string) => void>();
+export function onOutcome(f: (id: string, o: Outcome, ctx: string) => void): () => void {
+  outSubs.add(f);
+  return () => void outSubs.delete(f);
+}
+export const noteOutcome = (id: string, o: Outcome, ctx = "") => outSubs.forEach((f) => f(id, o, ctx));
+
 /** Runs a gesture's actions (one or more), or during Try-it only reports what it would run. True when one ran. */
 export function routeAll(id: string, actions: string[], run: (a: string) => void, now = Date.now()): boolean {
   if (trying) {

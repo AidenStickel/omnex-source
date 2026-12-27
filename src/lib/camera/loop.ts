@@ -15,6 +15,9 @@
 // controller (mouse/control.ts: the hold gesture, and the cursor while mouse mode is on).
 // Part 6: outside games the air-drawn check, X, circle and arrow (track/airStroke.ts, the game's pen and recognizer)
 // are looked for while a hand is in view and one of them is on; while one is drawn, the other hand gestures wait.
+// Gesture doctor (spec 2026-12-27-gesture-doctor.md): the main hand's last 6 s go into a ring (a reported miss saves
+// part of it), and each picture goes to the doctor (doctor/run.ts): your personal model votes with the rules (the
+// rules OR yours), near misses are noticed and the overlay learns why the last try didn't fire.
 import { emit } from "@tauri-apps/api/event";
 import { api } from "../api";
 import { CAMERA_SEE_EVENT } from "./events";
@@ -42,6 +45,8 @@ import type { Sign } from "./signs";
 import type { PoseP } from "./pose";
 import type { SceneOut } from "./track/scene";
 import type { AirState, AirStroke } from "./track/airStroke";
+import { ring } from "./doctor/ring";
+import type { DoctorLive } from "./doctor/run";
 
 export interface Live {
   faces: Face[];
@@ -89,6 +94,8 @@ export interface Live {
   /** Part 6: an everyday air drawing's state, and whether one is under way (signs and gestures wait). */
   air: AirState | "";
   airBusy: boolean;
+  /** Gesture doctor: the best guesses now, the last try and why it didn't fire (null outside everyday gestures). */
+  doctor: DoctorLive | null;
 }
 
 /** What a camera game needs from the loop. */
@@ -111,7 +118,7 @@ let worker: Worker | null = null;
 let interval: number | null = null;
 let busy = false;
 let rate = 0;
-const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, countConf: 0, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0, sign: null, signConf: 0, signSince: -1, trail: [], fps: 0, handModel: "", scene: null, nose: null, air: "", airBusy: false };
+const live: Live = { faces: [], hand: null, hands: [], pose: null, signs: [], count: null, countConf: 0, present: false, gesture: null, smile: null, scores: null, head: null, top: null, faceBox: null, covered: false, meshFaces: 0, blinks: 0, winks: 0, away: false, body: null, rate: 0, error: "", held: 0, sign: null, signConf: 0, signSince: -1, trail: [], fps: 0, handModel: "", scene: null, nose: null, air: "", airBusy: false, doctor: null };
 const tracker = new HandTracker();
 /** How long a check takes (ms, smoothed): auto speed follows it. */
 let tickMs = 0;
@@ -128,6 +135,8 @@ let slowPose = false;
 /** Part 6: the everyday air pen (made when first needed, again after the settings change). */
 let airMod: typeof import("./track/airStroke") | null = null;
 let air: AirStroke | null = null;
+/** Gesture doctor (loaded with the loop's settings). */
+let docMod: typeof import("./doctor/run") | null = null;
 const airDrawing = () => !!air && (air.state === "armed" || air.state === "drawing");
 
 /** Part 4: the background gestures read the hand with the learned reader (an open palm still has to point up). */
@@ -187,7 +196,7 @@ const voiceBusy = async () => {
 /** What the loop should do with these settings and who wants it. */
 function features(st: CameraSettings, px: CameraPlus) {
   // A guided lesson's camera step counts as using the camera (Companion lessons, lessons/run.ts).
-  const page = wants.has("page") || wants.has("lesson") || wants.has("practice");
+  const page = wants.has("page") || wants.has("lesson") || wants.has("practice") || wants.has("doctor");
   // A call with CRT Bot sees you and mirrors you while calls are allowed.
   const call = wants.has("call") && allowed(st, "calls", false);
   // The camera calibration window counts as a game (full speed, every model it needs) even with games off.
@@ -328,6 +337,7 @@ async function tick() {
       if (!f.game && peopleMod) live.hands = peopleMod.peopleStep(live.hands, live.faces, video, t) as Hand[];
       live.hand = live.hands[0] ?? null;
       live.pose = live.hand ? handPose(live.hand) : null;
+      ring.push(t, live.hand, aspect);
       const hs = steps.hands(live.hands, t);
       live.signs = hs.signs;
       live.count = hs.count;
@@ -384,7 +394,11 @@ async function tick() {
         live.air = "idle";
       }
       live.airBusy = airBusy;
-      const g = f.gestures ? gestures.update(airBusy ? null : live.hand, t) : null;
+      const g0 = f.gestures ? gestures.update(airBusy ? null : live.hand, t) : null;
+      // Gesture doctor: the rules OR your personal model (never fewer gestures than the rules alone).
+      const doc = docMod && f.gestures && !f.game && !airBusy ? docMod : null;
+      const g = doc ? doc.doctorStep({ hand: live.hand, now: t, aspect, fired: g0, conf: rd ? rd.conf : 0, trying }) : g0;
+      live.doctor = doc ? doc.doctorLive(t) : null;
       // A hand gesture won: a drawing that hadn't moved yet (the held point of "point left") is dropped.
       if (g && air && !f.game) air.cancel(t);
       if (g) {
@@ -413,6 +427,7 @@ async function tick() {
       live.trail = [];
       live.handModel = "";
       live.airBusy = false;
+      live.doctor = null;
       if (air?.state !== "idle") air?.reset();
     }
     if (f.mesh) {
@@ -491,6 +506,8 @@ function stopVideo() {
   live.body = null;
   live.sign = null;
   live.trail = [];
+  live.doctor = null;
+  ring.clear();
   tracker.reset();
   if (lookSent) void emit(CAMERA_SEE_EVENT, { look: null, tilt: 0 }).catch(() => {});
   lookSent = false;
@@ -526,6 +543,9 @@ export async function applyLoop(): Promise<void> {
   gestures.poseFn = learnedPose;
   gLearned = tune("track.gestures.learned") ? decodeLearned((raw as Record<string, string | undefined>)[cameraKey("gestureLearn")]) : NO_LEARNED;
   gestures.learned = gLearned;
+  // Gesture doctor: your adapted thresholds on top of calibration's, and your personal model.
+  docMod ??= await import("./doctor/run");
+  docMod.applyDoctor(gestures, gLearned, s.sensitivity);
   slowPose = false;
   air = null;
   live.air = "";
