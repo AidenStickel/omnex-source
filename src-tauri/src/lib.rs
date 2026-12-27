@@ -18,6 +18,8 @@ mod metrics;
 mod telemetry;
 mod insights;
 mod gpu;
+#[path = "argus/guardian.rs"]
+mod argus_guardian; // Argus Guardian and away (spec 2026-12-27-argus-jarvis.md)
 mod elevenlabs;
 mod versions;
 mod hf_hub;
