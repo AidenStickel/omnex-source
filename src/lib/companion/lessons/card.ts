@@ -83,6 +83,20 @@ export async function lessonSay(text: string, captions: boolean) {
   if (answersAloud()) await (await voiceCtl()).speak(text).catch(() => {});
 }
 
+/** Makes a lesson's lines ahead so each plays whole at a normal pace (see prepare.ts). Resolves when the first
+ *  `need` lines are ready, or after `maxMs`; the rest keep being made in order in the background. */
+export async function lessonPrepare(lines: string[], need: number, maxMs: number): Promise<void> {
+  if (!answersAloud() || !lines.length) return;
+  const ctl = await voiceCtl();
+  const ready = lines.map((l) => ctl.prepareSpeech(l).catch(() => false));
+  await Promise.race([Promise.all(ready.slice(0, need)), new Promise((r) => window.setTimeout(r, maxMs))]);
+}
+
+/** Forgets the lines made ahead (the lesson ended). */
+export async function lessonUnprepare(): Promise<void> {
+  (await voiceCtl()).clearPrepared();
+}
+
 /** Keeps listening for an answer without the wake word (after a question or a step). */
 export async function listenOn(status = "Listening…") {
   const ctl = await voiceCtl();

@@ -5,6 +5,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { splitSentences } from "../text";
 import { serverChain } from "../library";
 import { WavStream } from "../wavStream";
+import { PreRender } from "./prerender";
 import { routeOutput } from "./devices";
 import { firstAudio } from "./turnLog";
 import { meterPulse, meterStart, meterStop } from "./speechMeter";
@@ -25,6 +26,8 @@ export class SpeakerCore {
   private end: (() => void) | null = null;
   private audio: HTMLAudioElement | null = null;
   private cache = new Map<string, string>();
+  /** Lines made ahead (lessons): they play whole, at a normal pace, instead of streaming. */
+  private pre = new PreRender();
   warmed = false;
   private cfg: () => SpeakerCfg;
   constructor(cfg: () => SpeakerCfg) {
@@ -55,8 +58,9 @@ export class SpeakerCore {
       if (i === 0 && chain.length > 1 && env.mainServerUp === false) continue;
       if (my !== this.token) return;
       try {
-        if (s.stream && text.length > SHORT_REPLY) await this.stream(text, my, s.url, s.voice, tone);
-        else await this.pipelined(text, my, `server:${s.url}:${s.voice}:${tone ?? ""}`, (x) => invoke<string>("voice_speak_server", { url: s.url, voice: s.voice, text: x, speed: prefs.naturalSpeed, tone: tone ?? null }));
+        const key = `server:${s.url}:${s.voice}:${tone ?? ""}`;
+        if (s.stream && text.length > SHORT_REPLY && !this.preparedAll(text, key)) await this.stream(text, my, s.url, s.voice, tone);
+        else await this.pipelined(text, my, key, (x) => invoke<string>("voice_speak_server", { url: s.url, voice: s.voice, text: x, speed: prefs.naturalSpeed, tone: tone ?? null }));
         return;
       } catch (e) {
         last = e;
@@ -153,6 +157,9 @@ export class SpeakerCore {
       const key = `${voiceKey}|${s}`;
       const hit = this.cache.get(key);
       if (hit) return Promise.resolve(hit);
+      // Made ahead (a lesson line): wait for it; if it failed, make it now.
+      const ahead = this.pre.get(key);
+      if (ahead) return ahead.then((url) => url ?? synth(s));
       return synth(s).then((url) => {
         if (s.length <= 40) {
           if (this.cache.size > 60) this.cache.delete(this.cache.keys().next().value as string);
@@ -168,6 +175,35 @@ export class SpeakerCore {
       if (my !== this.token) return;
       await this.play(url, my);
     }
+  }
+
+  /** Makes a line ahead (lessons) with the voice `mode` speaks it in ("server" or "natural"; others need nothing),
+   *  one line at a time after the ones already queued. True when every sentence is ready to play whole. */
+  prepare(text: string, mode: string, tone?: string): Promise<boolean> {
+    const { prefs, env, quickSid } = this.cfg();
+    let voiceKey: string;
+    let synth: (s: string) => Promise<string>;
+    if (mode === "server") {
+      const chain = serverChain(prefs);
+      const s = chain.length > 1 && env.mainServerUp === false ? chain[1] : chain[0];
+      if (!s) return Promise.resolve(false);
+      voiceKey = `server:${s.url}:${s.voice}:${tone ?? ""}`;
+      synth = (x) => invoke<string>("voice_speak_server", { url: s.url, voice: s.voice, text: x, speed: prefs.naturalSpeed, tone: tone ?? null });
+    } else if (mode === "natural") {
+      voiceKey = `kokoro:${quickSid}:${prefs.naturalSpeed}`;
+      synth = (x) => invoke<string>("voice_tts_local", { text: x, sid: quickSid, speed: prefs.naturalSpeed });
+    } else return Promise.resolve(true);
+    return Promise.all(splitSentences(text).map((x) => this.pre.add(`${voiceKey}|${x}`, () => synth(x)))).then((urls) => urls.every(Boolean));
+  }
+
+  /** Forgets the lines made ahead (a lesson ended). */
+  clearPrepared() {
+    this.pre.clear();
+  }
+
+  private preparedAll(text: string, voiceKey: string): boolean {
+    const parts = splitSentences(text);
+    return parts.length > 0 && parts.every((x) => this.pre.has(`${voiceKey}|${x}`));
   }
 
   /** Makes the common short replies once in the background, so they play at once later (instant replies). */

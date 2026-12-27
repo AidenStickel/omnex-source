@@ -8,7 +8,8 @@ import { askHome } from "../../voice/homeAi";
 import { loadCompanion, refreshFollow, tell } from "../cmdKit";
 import { live } from "../live";
 import { memNote } from "../memBus";
-import { lessonCard, lessonSay, listenOn, type Btn, type LessonCard } from "./card";
+import { lessonCard, lessonPrepare, lessonSay, lessonUnprepare, listenOn, type Btn, type LessonCard } from "./card";
+import { introLine, lessonLines, QUIZ_START, RIGHT, START_READY, START_WAIT_MS, wrongLine } from "./prepare";
 import { readProgress, topicFor, writeProgress } from "./progress";
 import { answerOf, askLine, buildLesson, dueTopics, dueWord, isRight, learned, LESSON_SYSTEM, parseLessonJson, rightLine, schedule, scoreLine, topicKey, type QuizQ, type WikiLesson } from "./quiz";
 
@@ -94,13 +95,17 @@ export async function teach(topic: string): Promise<string> {
     return `The article on ${a.title} is too short for a lesson.`;
   }
   writeProgress(learned(readProgress(), lesson, Date.now()));
+  // Every line is made ahead, one at a time, so he speaks whole sentences at a normal pace (no streaming lag).
+  card?.set({ head: `Lesson: ${lesson.title}`, text: "Getting my voice ready…", buttons: ["stop"] });
+  await lessonPrepare(lessonLines(lesson, gestures), START_READY, START_WAIT_MS);
+  if (my !== running) return "";
   void runLesson(lesson, my);
   return "";
 }
 
 async function runLesson(l: WikiLesson, my: number) {
   let i = 0;
-  await lessonSay(`Here's a short lesson on ${l.title}, from ${l.source}.`, captions);
+  await lessonSay(introLine(l), captions);
   while (i < l.steps.length && my === running) {
     card?.set({ head: `${l.title} · ${i + 1} of ${l.steps.length}`, text: l.steps[i], wait: "Say “next”, “repeat” or “back”.", buttons: ["stop", "back", "repeat", "next"] });
     await lessonSay(l.steps[i], captions);
@@ -111,7 +116,7 @@ async function runLesson(l: WikiLesson, my: number) {
     else if (e.kind !== "repeat") i++;
   }
   if (my !== running) return;
-  await lessonSay("That's the lesson. Now a quick quiz!", captions);
+  await lessonSay(QUIZ_START, captions);
   await runQuiz(l, my);
 }
 
@@ -125,7 +130,10 @@ export async function quiz(words: string): Promise<string> {
   const my = await begin();
   live.lesson = "quiz";
   await refreshFollow(s);
+  const prep = lessonPrepare(lessonLines(t.lesson, gestures, false), 1, START_WAIT_MS);
   await lessonSay(`Quiz time: ${t.title}.`, captions);
+  await prep;
+  if (my !== running) return "";
   void runQuiz(t.lesson, my);
   return "";
 }
@@ -186,7 +194,7 @@ async function askOne(q: QuizQ, i: number, of: number, title: string, my: number
     live.quiz = "";
     const ok = isRight(q, a);
     tell("play", ok ? "happy" : "sorry");
-    await lessonSay(ok ? "That's right!" : `Not quite. ${rightLine(q)}`, captions);
+    await lessonSay(ok ? RIGHT : wrongLine(q), captions);
     return ok;
   }
   return false;
@@ -205,6 +213,7 @@ export async function stopWiki(quiet = false): Promise<void> {
   fire({ kind: "stop" });
   card?.remove();
   card = null;
+  void lessonUnprepare().catch(() => {});
   live.quiz = "";
   live.quizGest = false;
   if (live.lesson === "wiki" || live.lesson === "quiz") live.lesson = "";

@@ -44,7 +44,7 @@ import { SpeakerCore } from "./v3/speaker";
 import { UserTimers } from "./v3/timers";
 import { quickName, quickSidOf, voiceLibrary, voiceSet } from "./v3/voiceOps";
 import { anyWake, DEFAULT_SENSITIVITY, wakeAllowed, wakeText } from "./v3/wake";
-import { takeCues } from "./v3/cues";
+import { splitCues, takeCues } from "./v3/cues";
 import { asksFirst, type AskRules } from "./v3/askFirst";
 import { pickHeard } from "./v3/pickHeard";
 
@@ -1193,6 +1193,20 @@ export class VoiceController {
 
   /** Says text with the chosen voice. Markdown and code are left out; resolves when done or stopped.
    *  Talking over it stops it (barge-in); its own voice never wakes it. */
+  /** Makes a line ahead (lessons) in the voice speak() would use for it, so it plays whole without lag later.
+   *  Resolves true when it's ready (at once for voices that need nothing made). */
+  prepareSpeech(text: string): Promise<boolean> {
+    const t = speakableText(splitCues(text).clean, 600);
+    if (!t || this.engines.speaking === "off" || !this.prefs.enabled) return Promise.resolve(true);
+    const mode = replyEngine({ speaking: this.engines.speaking, long: false, fastQuick: this.prefs.fastQuick, naturalReady: !!this.env.naturalVoice });
+    return this.sp.prepare(t, mode);
+  }
+
+  /** Forgets the lines made ahead. */
+  clearPrepared(): void {
+    this.sp.clearPrepared();
+  }
+
   async speak(text: string, long = false, tone?: string): Promise<void> {
     let t = speakableText(takeCues(text), long ? 4000 : 600);
     if (!t || this.engines.speaking === "off" || !this.prefs.enabled || quietNow()) return;

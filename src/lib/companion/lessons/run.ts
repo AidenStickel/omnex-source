@@ -8,7 +8,8 @@ import { loadCompanion, refreshFollow, tell } from "../cmdKit";
 import { live } from "../live";
 import { memNote, onMem } from "../memBus";
 import { findEl, openPage, pointAt, waitEl } from "../spot";
-import { lessonCard, lessonSay, listenOn, type Btn, type LessonCard } from "./card";
+import { lessonCard, lessonPrepare, lessonSay, lessonUnprepare, listenOn, type Btn, type LessonCard } from "./card";
+import { START_WAIT_MS } from "./prepare";
 import { backG, findGuided, needsHint, signalG, startG, validateGuided, waitOf, type GState, type Guided, type Sig, type Wait } from "./guided";
 import { readProgress, writeProgress } from "./progress";
 import DATA from "./guided.json";
@@ -49,6 +50,8 @@ function clearWaits() {
 }
 
 /** Starts a guided lesson by id or by words ("calibrate the camera"). Returns the first line, or why it can't. */
+const endLine = (title: string) => `That's the end of “${title}”. Nice work!`;
+
 export async function startGuided(idOrWords: string): Promise<string> {
   const g = GUIDED.find((x) => x.id === idOrWords) ?? findGuided(GUIDED, idOrWords);
   if (!g) return `I don't have a lesson for that yet. I can show you: ${GUIDED.map((x) => x.title.toLowerCase()).join(", ")}.`;
@@ -62,6 +65,11 @@ export async function startGuided(idOrWords: string): Promise<string> {
   live.lesson = "guided";
   await refreshFollow(s);
   card = lessonCard(`Lesson: ${g.title}`, (b) => void button(b));
+  // Each step's line is made ahead so he speaks it whole at a normal pace; start once the first is ready.
+  card.set({ head: `Lesson: ${g.title}`, text: "Getting my voice ready…", buttons: ["stop"] });
+  const my = token;
+  await lessonPrepare([...g.steps.map((x) => x.say), endLine(g.title)], 1, START_WAIT_MS);
+  if (my !== token || !st) return "";
   tickT = window.setInterval(onTick, 500);
   tell("wave");
   void show();
@@ -162,7 +170,7 @@ async function finish() {
   memNote({ kind: "lesson", topic: g.id, title: g.title, guided: true, at: Date.now() });
   await stopGuided(true);
   tell("play", "happy");
-  await lessonSay(`That's the end of “${g.title}”. Nice work!`, captions);
+  await lessonSay(endLine(g.title), captions);
 }
 
 /** Ends the lesson (Stop, "stop the lesson", another lesson). */
@@ -174,6 +182,7 @@ export async function stopGuided(quiet = false): Promise<void> {
   window.clearInterval(tickT);
   card?.remove();
   card = null;
+  void lessonUnprepare().catch(() => {});
   tell("pointoff");
   if (live.lesson === "guided") live.lesson = "";
   await refreshFollow().catch(() => {});
