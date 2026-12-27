@@ -1,0 +1,122 @@
+<section>
+<h2 id="mind">11. Mind: memory, live answers, research, inbox and building</h2>
+<p class="grp-intro">Mind is Argus's memory and his reach into your mail, calendar, the web and your projects. Mind phrases are checked before the "Omnex pages" group, so they win over older commands [34]. Every phrase can start with "Hey Argus" [34]. Most of Mind has not been tried in the running app {NT} [2].</p>
+
+<h3>11.1 Memory of your conversations</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"what did I say about the GPU last week"</span>, <span class="say">"did I mention anything about Tokyo"</span>, <span class="say">"when did I talk about the backup"</span></td><td>Searches your side of past talks [34], [35].</td><td><span class="reply">"Yesterday at 3:12 PM, you said: '...'. And 2 more in the Memory card."</span></td></tr>
+<tr><td><span class="say">"what did you say about my backup yesterday"</span></td><td>Searches his own side [35].</td><td>Up to 3 matches, newest first.</td></tr>
+<tr><td><span class="say">"what did we talk about yesterday"</span>, <span class="say">"what were we talking about this morning"</span></td><td>Lists talks in that time window [35].</td><td>The turns.</td></tr>
+<tr><td><span class="say">"search your memory for pizza"</span></td><td>A plain search [34].</td><td>The turns, or <span class="reply">"I don't remember anything about pizza."</span></td></tr>
+<tr><td><span class="say">"stop remembering our conversations"</span>, <span class="say">"pause memory"</span></td><td>Stops saving. What is saved stays [34].</td><td><span class="reply">"I've stopped remembering our conversations. What's saved stays until you delete it."</span></td></tr>
+<tr><td><span class="say">"start remembering our conversations again"</span></td><td>Saves again [34].</td><td><span class="reply">"I'll remember our conversations again."</span></td></tr>
+<tr><td><span class="say">"forget what we talked about today"</span>, <span class="say">"delete today from your memory"</span></td><td>Deletes today's turns [34].</td><td><span class="reply">"Deleted 14 things from today."</span></td></tr>
+<tr><td><span class="say">"forget all our conversations"</span> {ASK}</td><td>Deletes all conversation memory after <span class="say">"yes, delete all memory"</span> [34].</td><td><span class="reply">"Deleted 812 remembered turns. I start fresh."</span></td></tr>
+</table>
+<ul class="tight">
+<li><b>Time words he understands:</b> today, this morning, tonight, last night, yesterday, N days, weeks or months ago, last or past N days or weeks, this week, last week, this month, last month, and day names like "on Monday" [35].</li>
+<li><b>What is saved:</b> every voice turn (what you said and what he said) and companion-chat turns. Private chats are excluded [2], [35].</li>
+<li><b>Where:</b> the main Omnex database on your PC, with a full-text index. Each turn is cut at 4,000 characters [35].</li>
+<li><b>Search by meaning</b> (<code>embed</code>, auto): when an embedding model is set in Knowledge, he also finds turns with similar meaning. It runs locally [35].</li>
+<li>The <b>Memory</b> tab in the Argus mind card lets you search, browse by day and delete one item, a day or everything [35].</li>
+<li>Embeddings with a pulled model are untested {NT} [2].</li>
+</ul>
+<p class="small">This is separate from the companion's "Memory of you" card, which holds facts like "I like green tea" (Chapter 12) [39].</p>
+
+<h3>11.2 Live answers: weather, news, scores</h3>
+<p>These need the <b>Weather, news, scores</b> switch (on by default) [38]. All use the internet {NET}. Hosts are listed in Chapter 19.</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"what's the weather"</span>, <span class="say">"is it raining"</span>, <span class="say">"weather forecast"</span></td><td>Current weather and today's forecast from open-meteo [34], [36].</td><td><span class="reply">"It's 41 degrees and cloudy in Portland, feels like 37. Today: cloudy, high 46, low 35, 60% chance of rain."</span></td></tr>
+<tr><td><span class="say">"what's the weather in Chicago"</span></td><td>Another city [34].</td><td>Same form.</td></tr>
+<tr><td><span class="say">"what's the weather tomorrow"</span>, <span class="say">"will it rain tomorrow"</span></td><td>Tomorrow's forecast [34].</td><td><span class="reply">"Tomorrow: ... In Portland."</span></td></tr>
+<tr><td><span class="say">"what's in the news"</span>, <span class="say">"read me the headlines"</span></td><td>3 headlines from BBC (default), NPR or Google News [34], [38].</td><td><span class="reply">"Top headlines: A. B. C."</span></td></tr>
+<tr><td><span class="say">"how did the Lakers do"</span>, <span class="say">"did the Lakers win"</span></td><td>Searches NFL, NBA, NHL, MLB and college football on ESPN [36].</td><td><span class="reply">"Lakers 112, Celtics 108, final."</span></td></tr>
+<tr><td><span class="say">"NBA scores"</span>, <span class="say">"Premier League scores"</span></td><td>The first 3 games in that league [34].</td><td>The scores.</td></tr>
+</table>
+<p class="small">Leagues: NBA, NFL, NHL, MLB, WNBA, MLS, college football, college basketball, Premier League [34]. With no city he asks <span class="reply">"Which town should I check? Say 'my city is ...' and I'll remember it."</span> [34]. With Live answers off, older companion commands answer instead, for example by opening a browser tab [34], [39].</p>
+
+<h3>11.3 Deep research and game tips</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"deep research on solid-state batteries"</span>, <span class="say">"research X in depth"</span>, <span class="say">"write me a research report on X"</span> {NET}</td><td>Runs 3 web searches, reads up to 8 pages, and the local model writes a cited report. It is saved as an Omnex document named "Research: X" [36].</td><td><span class="reply">"Researching X. I'll read a few sources and write it up; this takes a minute or two."</span> Then a 2-sentence summary.</td></tr>
+<tr><td><span class="say">"give me tips for this game"</span>, <span class="say">"how do I parry in this game"</span> {NET}</td><td>Reads the game name from the window in front and searches for a guide [34], [36].</td><td>2&ndash;4 spoken sentences.</td></tr>
+<tr><td><span class="say">"tips for Elden Ring"</span>, <span class="say">"how do I beat the first boss in Elden Ring"</span> {NET}</td><td>Tips for a named game [34].</td><td>2&ndash;4 sentences.</td></tr>
+</table>
+<p class="small">Research reads pages for up to 12 s each (3,500 characters per page). Private and local addresses are blocked [36]. The report is up to 2,000 tokens; at 14.2 tokens/s that is over 2 minutes of writing {INF} [45].</p>
+</section>
+
+<section>
+<h3>11.4 Email, Discord and texts</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"check my email"</span></td><td>Reads the newest 12 messages. Mail is never marked read [37].</td><td><span class="reply">"You have 3 new emails: Sam Lee about Friday plans; ..."</span></td></tr>
+<tr><td><span class="say">"summarize my email"</span></td><td>The local model sums up your unread mail in 2&ndash;5 sentences [37].</td><td>The summary.</td></tr>
+<tr><td><span class="say">"reply to the email from Sam saying Friday works"</span>, <span class="say">"draft a reply to the latest email"</span></td><td>Drafts a reply under 120 words [37].</td><td><span class="reply">"Here's a draft to Sam: ... Say 'send it' to send, or change it in the Argus mind card."</span></td></tr>
+<tr><td><span class="say">"text Sam back saying on my way"</span>, <span class="say">"reply to Sam on Discord"</span></td><td>Drafts a message reply [37].</td><td><span class="reply">"Reply to Sam: ... Say 'send it' and I'll copy it and open Discord so you can press Enter."</span></td></tr>
+<tr><td><span class="say">"send it"</span>, <span class="say">"send the reply"</span> {ASK}</td><td>Mail goes out over SMTP. A message reply is copied, and Discord or Phone Link opens for you to paste [37].</td><td><span class="reply">"Sent to Sam."</span> or <span class="reply">"The reply is copied. Discord is opening: open the chat with Sam, paste and press Enter."</span></td></tr>
+<tr><td><span class="say">"throw away the draft"</span></td><td>Deletes the draft [37].</td><td><span class="reply">"Draft thrown away."</span></td></tr>
+<tr><td><span class="say">"read my Discord messages"</span>, <span class="say">"read my texts"</span>, <span class="say">"did anyone text me"</span></td><td>Reads Windows notifications from Discord and Phone Link in the last 2 days. Up to 3 aloud [37].</td><td><span class="reply">"2 new texts. Sam by text: '...'."</span></td></tr>
+</table>
+<ul class="tight">
+<li><b>Setup:</b> Companion page &rarr; Argus mind card &rarr; Inbox. Add your address and an <b>app password</b> (your provider needs 2-Step Verification). Presets: Gmail, Yahoo, iCloud, Fastmail [37].</li>
+<li>Outlook.com needs OAuth sign-in, which is not built yet [37].</li>
+<li>The app password is kept in Windows Credential Manager [37].</li>
+<li>He never sends a message by himself. Mail needs your yes. Discord and texts need you to press Enter [37].</li>
+<li>Real mail servers and the Discord and Phone Link notifications are untested end to end {NT} [2].</li>
+</ul>
+
+<h3>11.5 Calendar</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"what's on my calendar tomorrow"</span>, <span class="say">"do I have meetings this week"</span>, <span class="say">"check my schedule"</span></td><td>Reads today, tomorrow or this week (up to 5 events). Needs a calendar address [34], [37].</td><td><span class="reply">"Tomorrow you have 2 events: 9:00 AM, Standup; ..."</span></td></tr>
+<tr><td><span class="say">"add dentist tomorrow at 3 pm to my calendar"</span></td><td>Adds a local event and reminds you before it [37].</td><td><span class="reply">"Added Dentist, Monday 3:00 PM. It's kept on this PC; I'll remind you before it starts."</span></td></tr>
+</table>
+<ul class="tight">
+<li><b>Source:</b> one read-only .ics or webcal address, such as Google's "Secret address in iCal format", iCloud or Outlook [37]. Paste it in the Argus mind card.</li>
+<li>Repeating events (daily, weekly, monthly, yearly) are supported. Cancelled events are skipped [37].</li>
+<li>Events you add by voice stay on this PC (up to 100). They are never written back to Google or any other calendar [37].</li>
+<li><b>Reminders:</b> 10 minutes before by default (Off, 5, 10, 15, 30 minutes and more). <span class="reply">"Dentist starts in 10 minutes, at 3:00 PM."</span> [37], [38].</li>
+<li><b>Dates he understands:</b> today, tonight, tomorrow, day names, "December 12th", "12/30", "at noon", "at midnight", "at 3:30 pm". A bare "at 1" to "at 7" means PM [37].</li>
+<li>Without a time he asks: <span class="reply">"When is it? Say something like 'add dentist tomorrow at 3 pm'."</span> [37].</li>
+</ul>
+</section>
+
+<section>
+<h3>11.6 Building apps and fixing your PC</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"build me a timer app"</span>, <span class="say">"make me an app that tracks water"</span></td><td>Makes a project folder (Documents\Omnex Projects by default), a Code mode environment and a Claude Code or Codex session, then opens the Code page [38].</td><td><span class="reply">"Started building Timer App in Code mode, in ... I'll keep it going there; check the Code page for progress and approvals."</span></td></tr>
+<tr><td><span class="say">"fix my PC problem: the sound keeps cutting out"</span>, <span class="say">"what's wrong with my computer"</span>, <span class="say">"why is my PC slow"</span></td><td>Reads the last 24 hours of Windows error events plus memory and disk facts. The local model proposes up to 4 PowerShell fix steps [36], [38].</td><td><span class="reply">"... I have 3 fix steps ready in the Argus mind card; none run until you approve each one."</span></td></tr>
+<tr><td><span class="say">"run fix step 1"</span>, <span class="say">"approve step 2"</span> {ASK}</td><td>Runs one approved step (up to 180 s) [36].</td><td><span class="reply">"Step 1 done. ..."</span></td></tr>
+</table>
+<p><b>Fix steps he refuses even with approval</b> [36]: Format-Volume, format c:, diskpart, Clear-Disk, bcdedit, cipher /w, Set-MpPreference, Disable-ComputerRestore, vssadmin delete, registry deletes under HKLM, deleting the Windows folder, rd or del /s on C:\, Invoke-WebRequest, Invoke-Expression, net user, takeown and icacls on the Windows folder.</p>
+<p class="small">The builder uses your Claude Code or Codex plan sign-in {NET} [38]. The coding agent and its edit mode (accept edits, ask, or plan) are settings [38]. Voice-started Code mode and real fix plans are untested {NT} [2].</p>
+
+<h3>11.7 New skills and self-improvement</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"learn how to rename my screenshots"</span>, <span class="say">"make a skill for ..."</span>, <span class="say">"teach yourself to ..."</span></td><td>Writes a new skill, saves it off, and tests it with the local model [34], [38].</td><td><span class="reply">"I'll write a skill for that and test it; this takes a minute."</span> Then <span class="reply">"New skill: argus-rename-screenshots (waiting for your OK)"</span>.</td></tr>
+<tr><td><span class="say">"improve yourself"</span>, <span class="say">"improve yourself now"</span></td><td>Looks at what he failed to do and drafts skills for it [38].</td><td><span class="reply">"Done. New skills: ..."</span> or <span class="reply">"Done. Nothing new to learn right now."</span></td></tr>
+<tr><td><span class="say">"improve yourself overnight"</span></td><td>Mode <code>overnight</code> (default) [38].</td><td><span class="reply">"I'll improve myself overnight and ask you before big changes."</span></td></tr>
+<tr><td><span class="say">"improve yourself automatically"</span></td><td>Mode <code>auto</code> [38].</td><td><span class="reply">"I'll improve myself fully on my own."</span></td></tr>
+<tr><td><span class="say">"only improve yourself when I ask"</span></td><td>Mode <code>asked</code> [38].</td><td><span class="reply">"I'll only improve myself when you ask."</span></td></tr>
+<tr><td><span class="say">"any new skills"</span></td><td>Lists skills waiting for you [34].</td><td><span class="reply">"2 new skills wait for your OK: ..."</span></td></tr>
+<tr><td><span class="say">"approve the new skill"</span> / <span class="say">"reject the new skill"</span></td><td>Turns it on, or leaves it off in Skills [34].</td><td><span class="reply">"Turned on ..."</span> / <span class="reply">"Left X off. It stays in Skills if you change your mind."</span></td></tr>
+</table>
+<ul class="tight">
+<li><b>What counts as a miss:</b> a voice command that failed, or his own reply that says "I can't", "I cannot" or "I don't know how". Misses are grouped and kept 30 days (up to 40) [38].</li>
+<li><b>The overnight job</b> runs between 1 and 6 am, at most once every 20 hours, after 10 idle minutes, never in Game mode [38].</li>
+<li>Each run drafts at most 2 skills, for misses you hit at least twice. Up to 20 skills can wait for you [38].</li>
+<li>A real overnight run has not happened yet {NT} [2].</li>
+</ul>
+<div class="how"><b>Inference:</b> "improve yourself" is also an older companion phrase for voice training [39]. Mind phrases are checked first, so with Mind present it runs the skill job {INF} [34].</div>
+</section>

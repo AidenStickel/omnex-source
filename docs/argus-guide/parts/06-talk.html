@@ -1,0 +1,119 @@
+<section>
+<h2 id="talk">6. Talk: briefings, personality, monitors and panels</h2>
+<p class="grp-intro">Talk is the part that makes Argus feel like a butler. It adds 20 phrase groups that work only while Argus is out {ARGUS}. With CRT Bot they keep their older meaning [12]. Matching uses no AI tokens [12].</p>
+
+<h3>6.1 Briefings</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>Sample opening</th></tr></thead>
+<tr><td><span class="say">"status report"</span>, <span class="say">"sitrep"</span>, <span class="say">"situation report"</span>, <span class="say">"status update"</span>, <span class="say">"brief me"</span>, <span class="say">"catch me up"</span>, <span class="say">"what's the situation"</span>, <span class="say">"how are things looking"</span></td><td>An on-demand briefing: time, weather, calendar, PC, Guardian, Omnex jobs and downloads [12], [17].</td><td>Butler: <span class="reply">"Status report, as requested."</span></td></tr>
+<tr><td><span class="say">"give me my morning briefing"</span>, <span class="say">"morning report"</span>, <span class="say">"brief me for the day"</span></td><td>The morning briefing [12].</td><td>Butler: <span class="reply">"Good morning. I trust you slept well."</span></td></tr>
+<tr><td><span class="say">"wrap up my day"</span>, <span class="say">"evening summary"</span>, <span class="say">"sum up the day"</span>, <span class="say">"how did today go"</span></td><td>The evening wrap-up, with tomorrow's calendar [12], [17].</td><td>A style-matched opening line [16].</td></tr>
+<tr><td><span class="say">"good morning"</span> {ON}</td><td>Unmutes him, ends night mode, then gives the morning briefing [40].</td><td>The morning opening.</td></tr>
+<tr><td><span class="say">"good night"</span> {ON}</td><td>Night mode, the evening wrap-up, then quiet until 7 am [40].</td><td><span class="reply">"Good night. Sleep well."</span></td></tr>
+</table>
+<p>When there is nothing to say he answers <span class="reply">"Nothing of note to report."</span> [16]. With status reports turned off he says <span class="reply">"Status reports are off. Turn them on in Companion, Argus: talk."</span> [12].</p>
+
+<h4>What goes into a briefing</h4>
+<table class="sm">
+<thead><tr><th>Order</th><th>Source</th><th>Briefings</th><th>What it says</th><th>Internet</th></tr></thead>
+<tr><td>1</td><td>Time</td><td>morning, status</td><td>"It's 7:05 AM on Saturday, December 27."</td><td>No</td></tr>
+<tr><td>2</td><td>Weather</td><td>morning, status</td><td>"In Denver it's 41 degrees and partly cloudy, with a high of 50. 60 percent chance of rain." Rain is named only at 30% or more.</td><td>{NET} open-meteo</td></tr>
+<tr><td>3</td><td>Calendar</td><td>all</td><td>Today's events (tomorrow's in the evening) from Mind. Silent with no calendar.</td><td>Your .ics host</td></tr>
+<tr><td>4</td><td>PC</td><td>all</td><td>"Your PC is healthy." or "Your PC needs a look: ..." at 85 &deg;C or more, RAM 90% full, or a disk under 10% free.</td><td>No</td></tr>
+<tr><td>5</td><td>Guardian</td><td>morning, status</td><td>Up to 2 spoken lines (4 shown). Silent when all is well.</td><td>No</td></tr>
+<tr><td>6</td><td>Omnex</td><td>all</td><td>The AI-status recap: queue, Code sessions, usage.</td><td>No {INF}</td></tr>
+<tr><td>7</td><td>Downloads</td><td>all</td><td>What is downloading. Silent when nothing is.</td><td>No</td></tr>
+</table>
+<ul class="tight">
+<li>Each source gets 2.5 s. A slow source is skipped, so one failure never blocks the briefing [17].</li>
+<li>The panel shows up to 8 lines. Status panels stay 25 s; morning and evening panels stay 40 s [17].</li>
+<li><b>Automatic morning briefing:</b> once a day between 5 am and noon, the first time you are active (used the PC in the last 60 s, not in full screen) [17].</li>
+<li><b>Automatic evening wrap-up:</b> once a day between 8 pm and midnight [17].</li>
+<li>Automatic briefings pass the proactivity gate (6.4). Briefings you ask for skip it [17].</li>
+<li>Each briefing can be turned off: <code>briefMorning</code>, <code>briefEvening</code>, <code>briefStatus</code>, <code>briefWeather</code> [13].</li>
+</ul>
+
+<h3>6.2 Weather city</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"my city is Denver"</span>, <span class="say">"I live in Denver"</span>, <span class="say">"set my location to Denver"</span> {ARGUS} {NET}</td><td>Looks the place up (up to 5 words) with open-meteo geocoding and saves the first match [12], [21].</td><td>Butler: <span class="reply">"Very good, Denver it is."</span> Casual: <span class="reply">"Got it, Denver!"</span></td></tr>
+</table>
+<ul class="tight">
+<li>Without a city, the first weather briefing asks once: <span class="reply">"Which city shall I use for the weather? Say "my city is ..." once, and I'll remember."</span> It never asks again [17].</li>
+<li>Only the city name is sent. Units default to Fahrenheit (<code>units</code> = f) [13], [21].</li>
+<li>Offline mode answers <span class="reply">"Offline mode is on, so there's no weather."</span> [21].</li>
+<li>Mind has its own weather city for spoken weather questions (Chapter 11). The two are separate settings {INF} [13], [38].</li>
+<li>open-meteo has not been called from inside the running app yet {NT} [2].</li>
+</ul>
+
+<h3>6.3 Personality</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>Style</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"be a butler"</span>, <span class="say">"talk like a butler"</span>, <span class="say">"use the butler personality"</span> {ARGUS}</td><td>Butler: "calm, dry, witty British butler: polite, unflappable, quietly amused, never servile" [16].</td><td><span class="reply">"Very good. Butler it is."</span></td></tr>
+<tr><td><span class="say">"be professional"</span>, <span class="say">"be more formal"</span>, <span class="say">"no more jokes"</span> {ARGUS}</td><td>Professional: "precise, efficient, no jokes, no small talk" [16].</td><td><span class="reply">"Understood. Professional mode."</span></td></tr>
+<tr><td><span class="say">"adapt to me"</span>, <span class="say">"adapt to what I'm doing"</span>, <span class="say">"be yourself"</span> {ARGUS}</td><td>Adaptive (the default) [13].</td><td><span class="reply">"I'll adapt to what you're doing."</span></td></tr>
+</table>
+<p><b>How adaptive picks a style</b> [16]: professional when focus mode is on or a coding or office app is in front. Casual (shown as "Relaxed") in game or party mode, or with a game, video or music app in front. Butler the rest of the time. He checks again every 20 seconds [14].</p>
+<p><b>Length rules for every answer</b> [16]: one short sentence in whisper mode; 1&ndash;2 sentences when set to short; 1&ndash;3 normally; up to 5 when set to long. Plain words. No lists, markdown or emoji. Answer first. Say so when unsure. He uses your name when it is set in <b>It calls you</b> [11], [16].</p>
+<p class="small">There are no humor or formality sliders. Personality is one three-way choice [13]. The Character card's older personality options apply to CRT Bot {INF} [11].</p>
+</section>
+
+<section class="flow">
+<h3>6.4 Proactivity: when he speaks up by himself</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>Mode</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"only speak up when it matters"</span>, <span class="say">"normal proactivity"</span>, <span class="say">"be less proactive"</span> {ARGUS}</td><td><code>matters</code> (default)</td><td><span class="reply">"I'll speak up when it matters."</span></td></tr>
+<tr><td><span class="say">"be more proactive"</span>, <span class="say">"speak up more often"</span>, <span class="say">"tell me everything by yourself"</span> {ARGUS}</td><td><code>very</code></td><td><span class="reply">"I'll speak up more often."</span></td></tr>
+<tr><td><span class="say">"only speak when I ask"</span>, <span class="say">"don't speak up by yourself"</span>, <span class="say">"stop speaking up"</span> {ARGUS}</td><td><code>asked</code></td><td><span class="reply">"I'll only speak when you ask."</span></td></tr>
+</table>
+<p><b>The gate.</b> Every unprompted line passes these rules in order [15]:</p>
+<ol class="tight">
+<li>Critical lines always speak and show.</li>
+<li>If you have been away 10 minutes (no keyboard or mouse), the line waits for your return. Low lines are dropped.</li>
+<li>In <code>asked</code> mode the line is denied.</li>
+<li>During a full-screen game or video only high lines get through, and only as a silent panel.</li>
+<li>Any two unprompted lines are at least 20 seconds apart.</li>
+<li>In <code>matters</code> mode small talk is off, and each source speaks at most once per 20 minutes.</li>
+<li>In <code>very</code> mode each source speaks at most once per 3 minutes.</li>
+<li>In quiet mode, quiet hours or Silent, he shows the panel without speaking.</li>
+</ol>
+<p class="small">The gate keeps up to 20 held lines for "welcome back" [15]. Nothing reads that list yet {INF}. Guardian uses the same three modes for its alerts (Chapter 9) [28].</p>
+
+<h3>6.5 Monitors without the camera</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>Mode</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"stay where I put you"</span>, <span class="say">"stay on this monitor"</span>, <span class="say">"don't follow me across the screens"</span> {ARGUS}</td><td><code>stay</code> (default)</td><td><span class="reply">"I'll stay where you put me."</span></td></tr>
+<tr><td><span class="say">"follow my attention"</span>, <span class="say">"follow my eyes"</span>, <span class="say">"follow me across the monitors"</span>, <span class="say">"go where I look"</span> {ARGUS}</td><td><code>follow</code></td><td><span class="reply">"I'll follow your attention across the monitors."</span></td></tr>
+<tr><td><span class="say">"make this monitor your home"</span>, <span class="say">"live on this screen"</span>, <span class="say">"this is your home monitor"</span> {ARGUS}</td><td><code>home</code></td><td><span class="reply">"This monitor is my home now. I'll visit the others to show you things."</span></td></tr>
+</table>
+<ul class="tight">
+<li><b>Follow</b> uses the camera's head turn when it sees your face. Without a face it follows the window in front. Your attention must rest on a monitor for 1.5 s before he moves. He glides to the same corner spot there [18].</li>
+<li><b>Home</b> lives on the monitor he is on when you pick it. When a panel shows while you work elsewhere, he visits that monitor and returns about 6 seconds after the panel ends [18].</li>
+<li>The head-turn mapping has not been tried on your four monitors {NT} [2]. Chapter 15 covers the new camera methods being built.</li>
+</ul>
+
+<h3>6.6 HUD panels</h3>
+<ul class="tight">
+<li>Floating cyan panels appear beside him when something is worth showing. Up to 3 at once, each 236 px wide, up to 8 lines [20].</li>
+<li>A panel goes on the side with more room. Click a panel to close it. Panels fade over their last 0.6 s [2], [20].</li>
+<li>Say <span class="say">"clear the panels"</span>, <span class="say">"hide the HUD"</span> or <span class="say">"close all screens"</span> to hide them all {ARGUS} [12].</li>
+<li>The <code>panels</code> setting turns them off [13]. Panel placement on the real transparent window is untested {NT} [2].</li>
+</ul>
+<table class="sm">
+<thead><tr><th>Panel</th><th>Shows after</th><th>Stays</th></tr></thead>
+<tr><td>Morning briefing / Evening wrap-up / Status report</td><td>A briefing</td><td>40 s / 40 s / 25 s</td></tr>
+<tr><td>Timer, Timers</td><td>"set a timer for 5 minutes", "how are my timers"</td><td>15 s</td></tr>
+<tr><td>PC status</td><td>"how's my PC"</td><td>20 s</td></tr>
+<tr><td>Search</td><td>A web search</td><td>15 s</td></tr>
+<tr><td>Files</td><td>"find the file ..."</td><td>20 s</td></tr>
+<tr><td>Answer</td><td>A calculation or unit conversion</td><td>12 s</td></tr>
+<tr><td>Time / Date</td><td>"what time is it", "what's the date"</td><td>8 s</td></tr>
+<tr><td>Lesson</td><td>Each lesson step</td><td>60 s</td></tr>
+</table>
+<p class="small">Failures that start with "That didn't work", "I couldn't" or "There's no" get no panel [20].</p>
+</section>
