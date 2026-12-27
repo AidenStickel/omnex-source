@@ -1,0 +1,55 @@
+<section>
+<h2 id="privacy">19. Privacy: what stays local and what uses the internet</h2>
+<p class="grp-intro">The owner chose "local first; cloud AI for hard questions, saying so" [2]. Everything not listed below stays on your PC (Chapter 17.5). Offline mode blocks every item in the first table [21], [36].</p>
+
+<h3>19.1 Features that reach the internet</h3>
+<table class="sm">
+<thead><tr><th>Feature</th><th>Host</th><th>What is sent</th><th>Off switch</th></tr></thead>
+<tr><td>Talk weather in briefings</td><td>api.open-meteo.com</td><td>Your saved city's coordinates {INF}</td><td>briefWeather [13], [21]</td></tr>
+<tr><td>Saving a city</td><td>geocoding-api.open-meteo.com</td><td>The city name only [21]</td><td>Do not say "my city is"</td></tr>
+<tr><td>Mind weather</td><td>api.open-meteo.com, geocoding-api.open-meteo.com</td><td>City</td><td>Weather, news, scores [36], [38]</td></tr>
+<tr><td>Scores</td><td>site.api.espn.com</td><td>The league and team asked</td><td>Weather, news, scores [36]</td></tr>
+<tr><td>News</td><td>feeds.bbci.co.uk, feeds.npr.org, news.google.com</td><td>A feed request</td><td>Weather, news, scores [36]</td></tr>
+<tr><td>Quick facts</td><td>api.duckduckgo.com, en.wikipedia.org</td><td>The topic</td><td>Offline mode [36]</td></tr>
+<tr><td>Deep research, game tips</td><td>html.duckduckgo.com and the public pages found</td><td>The topic; page requests</td><td>Offline mode [36]</td></tr>
+<tr><td>Cloud answers ("ask Claude")</td><td>Claude or ChatGPT through the command-line sign-in</td><td>Your question</td><td>"keep everything local" [36]</td></tr>
+<tr><td>Builder ("build me")</td><td>Claude Code or Codex</td><td>The app request and project code {INF}</td><td>Do not use it [38]</td></tr>
+<tr><td>Email</td><td>Your IMAP and SMTP servers</td><td>Sign-in, reads, sent replies</td><td>Leave the inbox unset [37]</td></tr>
+<tr><td>Calendar</td><td>Your .ics address</td><td>A download of the calendar</td><td>Leave the address empty [37]</td></tr>
+<tr><td>Protocol "open website" steps</td><td>The site in the step</td><td>Your browser opens it</td><td>Do not add such steps [23]</td></tr>
+</table>
+<p class="small">Mind's live-feed hosts are an allowlist. Only https is allowed [36]. Research blocks private and local addresses [36].</p>
+
+<h3>19.2 Local network only</h3>
+<table class="sm">
+<tr><td class="nw">SignalRGB API</td><td>127.0.0.1 on port 16038 [24]</td></tr>
+<tr><td class="nw">LibreHardwareMonitor</td><td>127.0.0.1 on port 8085 [29]</td></tr>
+<tr><td class="nw">Voice server</td><td>127.0.0.1 on port 8095 [4]</td></tr>
+<tr><td class="nw">Ollama</td><td>Your PC [21]</td></tr>
+<tr><td class="nw">Home Assistant</td><td>Your own hub address on your network [25]</td></tr>
+</table>
+
+<h3>19.3 What is stored, and where</h3>
+<table class="sm">
+<thead><tr><th>Data</th><th>Where</th><th>How to delete</th></tr></thead>
+<tr><td>Conversation memory</td><td>Omnex database, table of turns [35]</td><td>"forget what we talked about today", "forget all our conversations", or the Memory tab [34]</td></tr>
+<tr><td>Voiceprint</td><td>This PC only, never synced [13]</td><td>Re-enroll or clear in Argus: talk {INF}</td></tr>
+<tr><td>Guardian log</td><td>guardian/log.json, last 500 entries [29]</td><td>Clear in the Guardian card [29]</td></tr>
+<tr><td>Startup baseline and seen programs</td><td>This PC [29]</td><td>&mdash;</td></tr>
+<tr><td>Mail app password</td><td>Windows Credential Manager [37]</td><td>Remove the account in the inbox {INF}</td></tr>
+<tr><td>Home Assistant token</td><td>Windows credential store [25]</td><td>Save an empty token [25]</td></tr>
+<tr><td>Voice-added calendar events</td><td>Settings on this PC, up to 100 [37]</td><td>&mdash;</td></tr>
+<tr><td>Protocols</td><td>Synced setting [26]</td><td>"delete the X protocol" [22]</td></tr>
+<tr><td>Hands screenshots</td><td>Memory only, never saved [32]</td><td>Nothing to delete</td></tr>
+<tr><td>Fast-answer audit</td><td>Model name only, never your words [21]</td><td>&mdash;</td></tr>
+</table>
+
+<h3>19.4 Things that always need you</h3>
+<ul class="tight">
+<li>Buying, paying, passwords and payment details: never by Argus [31], [23].</li>
+<li>Sending mail: your yes first. Discord and texts: you press Enter [37].</li>
+<li>Deleting a protocol, closing a program, deleting all memory, running a fix step: your yes first [22], [27], [34], [36].</li>
+<li>Windows permission prompts: only you can answer them [31].</li>
+<li>Big self-improvement changes: your OK in overnight mode (the default) [38].</li>
+</ul>
+</section>

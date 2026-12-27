@@ -1,0 +1,96 @@
+<section>
+<h2 id="ask">7. Asking questions: quick, hard and cloud answers</h2>
+<p class="grp-intro">Argus has two answer paths. Talk answers spoken "ask" questions fast on your PC. Mind handles "ask Claude", live facts and the cloud rules. Typed questions go to the companion chat [14], [36].</p>
+
+<h3>7.1 How to ask so he answers</h3>
+<div class="card warn"><h4>Start a spoken question with "ask"</h4>
+<p>The voice system only sends your words to an AI when you clearly ask for it [42]. It looks for words like "ask", "tell", "send", "chat" or "message" [42]. A bare spoken question, such as "what is the capital of Australia", matches no command. It can end with "Did you mean ...?" or "I don't have that command." {INF} [42].</p>
+<p>So say <span class="say">"ask what is the capital of Australia"</span> or <span class="say">"ask why the sky is blue"</span>. Three other forms also work: <span class="say">"who is Ada Lovelace"</span>, <span class="say">"define entropy"</span> and <span class="say">"what does entropy mean"</span>. Those use Mind's quick fact (7.4) [34].</p></div>
+
+<h3>7.2 Talk's fast spoken answers</h3>
+<div class="flowx">
+<div class="st"><b>1. You ask</b>"ask &hellip;", "tell the AI &hellip;" or "send a message &hellip;" [42].</div><div class="ar">&rarr;</div>
+<div class="st"><b>2. Plain question?</b>It starts with a question word or ends with "?". It is not a task [14].</div><div class="ar">&rarr;</div>
+<div class="st"><b>3. Quick or hard?</b>Over 16 words, or a hard keyword, means hard [14].</div><div class="ar">&rarr;</div>
+<div class="st"><b>4. Local model</b>Ollama answers with thinking off [21].</div><div class="ar">&rarr;</div>
+<div class="st"><b>5. Speak</b>Sentence by sentence. The next one is prepared while one plays [14].</div>
+</div>
+
+<h4>What counts as a plain question</h4>
+<ul class="tight">
+<li>It starts with: what, who, when, where, why, how, which, is, are, am, was, were, do, does, did, can, could, would, should, will, tell me, explain, describe, define, give me, name, list, compare, calculate, any idea, got any, I wonder, remind me what [14].</li>
+<li>Or it ends with a question mark [14].</li>
+<li>It is not a task. Tasks start with: open, close, start, launch, run, play, pause, stop, turn, set, switch, send, write, draft, email, message, text, create, make, build, fix, install, download, delete, remove, move, search, find, go, show, book, buy, order, schedule, or "remind me at/in/to" [14].</li>
+<li>It is under 400 characters and has no mention of a person or chat [14].</li>
+</ul>
+
+<h4>Quick or hard</h4>
+<table class="sm">
+<tr><td class="nw"><b>Hard</b></td><td>More than 16 words, or any of: why, explain, compare, difference, versus, vs, pros and cons, step by step, calculate, solve, prove, plan, strategy, how many, how much would, what if, reason, analyze, summarize, debug, code, algorithm, math, equation, logic, riddle, puzzle, history of, recommend, should I [14].</td></tr>
+<tr><td class="nw"><b>Quick</b></td><td>Everything else [14].</td></tr>
+</table>
+<table>
+<thead><tr><th>Route</th><th>Model (default)</th><th>Answer length cap</th><th>Speed on your PC</th></tr></thead>
+<tr><td>Quick</td><td><code>qwen3:1.7b</code> (<code>quickModel</code>)</td><td>160 tokens</td><td>131.8 tokens/s {MEAS} [45]</td></tr>
+<tr><td>Hard</td><td><code>qwen4:35b-a3b</code> (<code>hardModel</code>)</td><td>320 tokens</td><td>14.2 tokens/s {MEAS} [45]</td></tr>
+<tr><td>Whisper (either)</td><td>same</td><td>60 tokens</td><td>same</td></tr>
+</table>
+<ul class="tight">
+<li>If the chosen model is missing, he uses the other one. If neither is installed or Ollama is down, the companion chat's full agent answers instead [14].</li>
+<li>If the model fails before the first sentence, the full agent takes over too [14].</li>
+<li>LM Studio models and <code>qwen3.5-4b</code> are never used for voice. That model always thinks first and gave empty short answers in the bench [14], [45].</li>
+<li>The quick model gets a one-word "Hello" at start, so its ~7 s cold load happens early [14].</li>
+<li>Models stay loaded for 30 minutes after use. Temperature is 0.6 [21].</li>
+<li>The model list is refreshed every 5 minutes [14].</li>
+<li>Each answer writes an audit entry that holds the model name only. It never stores your question [21].</li>
+<li>Real timings through the app have not been measured yet {NT} [2]. Chapter 17 has the bench numbers.</li>
+</ul>
+<div class="card warn"><h4>Follow-up questions have no memory</h4><p>Each fast answer is one question and one answer. Earlier turns are not sent to the model [14], [21]. So <span class="say">"ask and what about tomorrow?"</span> has no context {INF}. Mind still records the talk, so you can search it later (Chapter 11) [35].</p></div>
+</section>
+
+<section class="flow">
+<h3>7.3 Mind's answers and the cloud</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"ask Claude how black holes form"</span></td><td>Sends it to Claude (<code>claude-cli::sonnet</code>) through your plan sign-in [36]. {NET}</td><td><span class="reply">"I asked Claude for that. ..."</span></td></tr>
+<tr><td><span class="say">"ask ChatGPT for a dinner idea"</span></td><td>Sends it to ChatGPT (<code>codex-cli::default</code>) [36]. {NET}</td><td>The answer.</td></tr>
+<tr><td><span class="say">"ask the cloud ..."</span>, <span class="say">"think hard about ..."</span></td><td>Forces your set cloud model [34]. {NET}</td><td>The answer.</td></tr>
+<tr><td><span class="say">"answer locally ..."</span>, <span class="say">"answer on this PC ..."</span>, <span class="say">"answer offline ..."</span></td><td>Keeps it on the local model (<code>qwen4:35b-a3b</code>) [34], [38].</td><td>The answer, in at most 4 sentences [34].</td></tr>
+<tr><td><span class="say">"keep everything local"</span>, <span class="say">"don't use the cloud"</span></td><td>Sets cloud to <code>never</code> [34].</td><td><span class="reply">"I'll keep everything on this PC, even hard questions."</span></td></tr>
+<tr><td><span class="say">"you can use the cloud again"</span>, <span class="say">"use the cloud for hard questions"</span></td><td>Sets cloud to <code>hard</code> (the default) [34].</td><td><span class="reply">"Hard questions can go to the cloud again, and I'll say when they do."</span></td></tr>
+</table>
+<ul class="tight">
+<li>With cloud set to <code>never</code>, "ask Claude" also stays local [36].</li>
+<li>With cloud set to <code>ask</code>, a hard question gets: <span class="reply">"That's a hard one. Say 'ask Claude ...' to send it to Claude, or 'answer locally' to keep it here."</span> [36].</li>
+<li>If the cloud fails he answers himself: <span class="reply">"Claude didn't answer (...), so here's mine: ..."</span> [36].</li>
+<li>Cloud answers never use an API key. They use the Claude or Codex command-line sign-in from your plan [36].</li>
+<li>Offline mode blocks cloud answers [36].</li>
+</ul>
+<h4>Mind's hardness score (0&ndash;10; 6 or more is hard)</h4>
+<table class="sm">
+<tr><td>More than 40 words</td><td class="num">+3</td><td>prove, proof, theorem</td><td class="num">+4</td></tr>
+<tr><td>More than 20 words</td><td class="num">+1</td><td>write or debug code</td><td class="num">+4</td></tr>
+<tr><td>step by step, detailed, essay, report, strategy</td><td class="num">+3</td><td>compare, pros and cons, vs</td><td class="num">+2</td></tr>
+<tr><td>legal, medical, tax, contract</td><td class="num">+2</td><td>math symbols</td><td class="num">+2</td></tr>
+<tr><td>why, how does</td><td class="num">+1</td><td>hard, complex</td><td class="num">+1</td></tr>
+</table>
+<p class="small">Source: [36]. Talk and Mind use different rules to call a question "hard". Talk picks between two local models. Mind decides local or cloud {INF}.</p>
+
+<h3>7.4 Quick facts</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>Where the answer comes from</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"who is Ada Lovelace"</span>, <span class="say">"who was ..."</span>, <span class="say">"define entropy"</span>, <span class="say">"what does entropy mean"</span>, <span class="say">"quick fact about octopuses"</span></td><td>DuckDuckGo's instant answer first, then 2 sentences from Wikipedia, then the local model [34], [36]. {NET}</td><td>Works even with Live answers off [34].</td></tr>
+</table>
+
+<h3>7.5 Typed questions</h3>
+<ul class="tight">
+<li>Double-click Argus, or press / or Enter in his window, and type [7].</li>
+<li>Typed text goes to the companion chat. It can route to the right AI, run saved /commands and remember things {INF} [39].</li>
+<li>The brain it uses follows the <b>Voice and brain</b> card: Auto by task, Faster or Smarter [11] {ASSUME}.</li>
+</ul>
+
+<h3>7.6 Live answers: weather, news and scores</h3>
+<p>Spoken weather, news and sports questions are covered in Chapter 11 (Mind, Live answers). They need the <b>Weather, news, scores</b> switch, which is on by default [38].</p>
+</section>

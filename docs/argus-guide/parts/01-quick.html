@@ -1,0 +1,98 @@
+<section>
+<h2 id="quick">1. Quick start: your first ten minutes</h2>
+<p class="grp-intro">This page gets Argus on screen and shows you the ten phrases that prove each part works. Each step names the chapter with the details.</p>
+
+<h3>Step 1: put Argus on screen</h3>
+<ol class="steps">
+<li>Open Omnex and go to the <b>Companion</b> page.</li>
+<li>In the <b>Character</b> card, click the <b>Argus</b> tile. This saves <code>companion.character = "hologram"</code> [10], [11].</li>
+<li>Or say <span class="say">"switch the companion to Argus"</span>, <span class="say">"become Argus"</span> or <span class="say">"turn into the hologram"</span> [39], [40].</li>
+<li>The rings draw in one by one over 1.8 s. That is his boot-up [5].</li>
+</ol>
+
+<h3>Step 2: check his voice</h3>
+<ul class="tight">
+<li>Argus speaks with <code>clone:omnex-justin</code>. It is a deep British male voice. CRT Bot uses the same voice [4].</li>
+<li>If he sounds wrong, open the <b>Character</b> card and look at the <b>Its voice</b> box. It should say <code>clone:omnex-justin</code> or be empty [11]. Chapter 4 explains why an old value can stay.</li>
+</ul>
+
+<h3>Step 3: say these ten things</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What should happen</th><th>Part</th></tr></thead>
+<tr><td><span class="say">"Hey Argus, status report"</span></td><td>He reads the time, weather (once a city is set), PC health and Omnex jobs. A panel appears beside him.</td><td>Talk, Ch. 6 [12], [17]</td></tr>
+<tr><td><span class="say">"Hey Argus, my city is Denver"</span></td><td>He looks the city up once and saves it for the weather.</td><td>Talk, Ch. 6 [12] {NET}</td></tr>
+<tr><td><span class="say">"Hey Argus, ask what is the capital of Australia"</span></td><td>He says "Asking." The quick model writes the answer in about a second. The voice then speaks it. Start questions with "ask" (Chapter 7 explains why).</td><td>Questions, Ch. 7 [14], [42]</td></tr>
+<tr><td><span class="say">"Hey Argus, ask why the sky is blue"</span></td><td>The word "why" sends it to the hard model. It takes longer and goes deeper.</td><td>Questions, Ch. 7 [14]</td></tr>
+<tr><td><span class="say">"Hey Argus, lights blue"</span></td><td>SignalRGB turns your lights blue.</td><td>Control, Ch. 8 [22], [24]</td></tr>
+<tr><td><span class="say">"Hey Argus, engage gaming protocol"</span></td><td>Gaming mode, Neon Shift lights, do not disturb, game companion mode.</td><td>Control, Ch. 8 [23]</td></tr>
+<tr><td><span class="say">"Hey Argus, how are my temps"</span></td><td>Guardian reads CPU, graphics card and RAM.</td><td>Guardian, Ch. 9 [27]</td></tr>
+<tr><td><span class="say">"Hey Argus, what games do I have"</span></td><td>He counts your Steam, Epic, Riot, EA and GOG games.</td><td>Hands, Ch. 10 [33]</td></tr>
+<tr><td><span class="say">"Hey Argus, find the bluetooth settings"</span></td><td>He opens the Windows Bluetooth page on screen.</td><td>Hands, Ch. 10 [31]</td></tr>
+<tr><td><span class="say">"Hey Argus, what did we talk about yesterday"</span></td><td>He searches his local memory of your talks.</td><td>Mind, Ch. 11 [35]</td></tr>
+</table>
+
+<h3>Step 4: end the talk</h3>
+<ul class="tight">
+<li>After he answers, he keeps listening for 8 seconds without the wake word [13].</li>
+<li>Say <span class="say">"that's all"</span> or <span class="say">"thanks, that's all"</span> to end it. He says something like <span class="reply">"Very good. I'll be here."</span> [12], [16].</li>
+<li>A bare <span class="say">"thank you"</span> does not end it yet. Today it gets <span class="reply">"Hi! What can I do for you?"</span> (Chapter 16) [41].</li>
+</ul>
+
+<h3>Step 5: know the three stop buttons</h3>
+<ul class="tight">
+<li><b>Say "stop"</b> while he works on your screen [30].</li>
+<li><b>Press Esc</b>. It stops screen work and cuts off his speech [14], [32].</li>
+<li><b>Fling the mouse</b> into an outer screen corner. It stops screen work [32].</li>
+</ul>
+<div class="how"><b>Tip:</b> Right-click Argus for a small menu: Talk, Gestures, Hide, Sleep and Settings [9]. Settings opens the Companion page, where every Argus card lives (Chapter 18).</div>
+</section>
+
+<section>
+<h2 id="meet">2. Meet Argus</h2>
+<p class="grp-intro">Argus is the second Omnex companion. He replaces CRT Bot on screen when you pick him. Only one companion is out at a time [1], [10].</p>
+
+<h3>Who he is</h3>
+<table class="sm">
+<tr><td class="nw"><b>Name</b></td><td>Argus. The internal id is <code>hologram</code> [4].</td></tr>
+<tr><td class="nw"><b>Wake word</b></td><td><span class="say">"Hey Argus"</span>, when the wake word is on [4], [10].</td></tr>
+<tr><td class="nw"><b>Look</b></td><td>Glowing cyan rings (neon color #2fe6ff). He floats. He never walks [1], [4].</td></tr>
+<tr><td class="nw"><b>Size</b></td><td>120 to 400 px wide. The default is 400 px [4].</td></tr>
+<tr><td class="nw"><b>Voice</b></td><td><code>clone:omnex-justin</code>, a deep British male voice on the local clone server at port 8095 [4].</td></tr>
+<tr><td class="nw"><b>Personality</b></td><td>Adaptive by default. He picks butler, professional or casual by what you are doing [13], [16].</td></tr>
+<tr><td class="nw"><b>Design goal</b></td><td>The owner asked for "a full JARVIS-like assistant, as capable as possible, local first", with an original name and look [2].</td></tr>
+</table>
+
+<h3>The five parts</h3>
+<div class="parts5">
+<div class="card"><h4>Talk</h4>Briefings, conversation, personality, whisper mode, voice lock, monitors, HUD panels, fast spoken answers [12]&ndash;[21].</div>
+<div class="card"><h4>Control</h4>Protocols, SignalRGB lights, Gaming and AI performance modes, Home Assistant [22]&ndash;[26].</div>
+<div class="card"><h4>Guardian</h4>Temperatures, graphics memory hogs, disk, RAM, startup items, sign-ins, away watch [27]&ndash;[29].</div>
+<div class="card"><h4>Hands</h4>Operates apps on screen, opens Settings pages, launches games, game hotkeys, FPS [30]&ndash;[33].</div>
+<div class="card"><h4>Mind</h4>Memory, weather, news, scores, research, email, texts, calendar, app builder, PC fixes, new skills [34]&ndash;[38].</div>
+</div>
+<p>The owner chose the build order "Control first", then everything else in one update [2]. All five parts were merged on December 27, 2026 {NT}.</p>
+
+<h3>How a spoken phrase travels</h3>
+<div class="flowx">
+<div class="st"><b>1. Hear</b>Whisper turns your voice into text in 0.4&ndash;0.8 s {MEAS} [45].</div><div class="ar">&rarr;</div>
+<div class="st"><b>2. Check voice</b>With voice lock on and a voiceprint saved, other voices are ignored [19].</div><div class="ar">&rarr;</div>
+<div class="st"><b>3. Match</b>Plain code checks the phrase lists in order. The first match wins. No AI is used [41], [42].</div><div class="ar">&rarr;</div>
+<div class="st"><b>4. Act or answer</b>A match runs its action. An "ask &hellip;" question goes to the quick or hard model [14].</div><div class="ar">&rarr;</div>
+<div class="st"><b>5. Speak</b>The voice server speaks sentence by sentence. A panel may show beside him [14], [20].</div>
+</div>
+
+<h3>What comes first when phrases overlap</h3>
+<ol class="tight">
+<li>Gestures hub phrases are checked first, but only when they name a real gesture [43].</li>
+<li>Special rules: lessons and quizzes, yes/no answers, games, the What's New tour, Hands "stop" and "carry on", Control "save it" for a new protocol [30], [22], [42].</li>
+<li>Mind phrases sit before the "Omnex pages" group [34].</li>
+<li>Companion phrases: Argus Talk first, then phone, core, 1b, 1c, 1d, moods, screen and memory [39].</li>
+<li>Everyday phrases such as "hello" come after the companion block [41].</li>
+<li>Hands screen tasks sit at the very end, so older commands win first [30].</li>
+<li>If nothing matches, the "Did you mean" ladder and the home AI try to understand you. They give up after about 5 s [42].</li>
+</ol>
+
+<h3>Local first</h3>
+<p>Hearing, speech, matching, memory and answers all run on your PC [2]. A few features reach the internet, such as weather and news. Each one is listed in Chapter 19. Hard questions can go to Claude through your plan sign-in. You can turn that off with <span class="say">"keep everything local"</span> [36].</p>
+</section>
