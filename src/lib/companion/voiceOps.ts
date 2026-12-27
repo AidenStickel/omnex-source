@@ -28,6 +28,7 @@ export async function companionVoice(op: string, arg = "", ctx?: RunCtx): Promis
   // Memory of you and lessons (owner's 7th and 10th answers): memory/memOps.ts, lessons/lessonOps.ts.
   if (op.startsWith("mem")) return (await import("./memory/memOps")).memVoice(op, arg);
   if (op.startsWith("lesson")) return (await import("./lessons/lessonOps")).lessonVoice(op, arg);
+  if (op.startsWith("atalk")) return (await import("../argus/talk/talkOps")).talkVoice(op, arg); // Argus: talk
   if (!PART1.has(op)) return (await import("./ops1b")).run1b(op, arg, ctx);
   const s = await loadCompanion();
   const p = planVoiceOp(op as CompanionOp, arg, s);

@@ -114,6 +114,9 @@ export async function runMore(op: string, arg: string, ctx: RunCtx | undefined, 
     case "morning": {
       unmute();
       if (s.mode === "night") await saveCompanion({ mode: "" });
+      // Argus: the morning briefing instead (it speaks it sentence by sentence itself).
+      const brief = await (await import("../argus/talk/briefRun")).routineBriefing("morning").catch(() => null);
+      if (brief) return { say: brief, quiet: true };
       const timers = ctx?.timers.status() ?? "";
       const parts = [`Good morning${hi(s)}! It's ${clock()}, ${today()}.`, timers && !/no timers/.test(timers) ? timers : "", live.newsPending ? "Omnex has something new: say “what's new”." : "", online() ? "Say “weather” for the forecast." : ""];
       return answer(parts.filter(Boolean).join(" "), ["wave"], ["play", "yawn"]);
@@ -121,11 +124,14 @@ export async function runMore(op: string, arg: string, ctx: RunCtx | undefined, 
     case "night": {
       await saveCompanion({ mode: "night" });
       // Part 1c: the daily recap comes with good night (the Recap setting's default).
-      const recap = s.recap === "night" ? `${await (await import("./ops1c")).recapNow().catch(() => "")} ` : "";
+      // Argus: the evening wrap-up instead of the recap (spoken by itself; the Atlas voice manages ~7 characters a second).
+      const wrap = await (await import("../argus/talk/briefRun")).routineBriefing("evening", `Good night${hi(s)}. Sleep well.`).catch(() => null);
+      const recap = !wrap && s.recap === "night" ? `${await (await import("./ops1c")).recapNow().catch(() => "")} ` : "";
       // Quiet until 7 in the morning, after it has said good night (and the recap: ~14 characters a second).
-      const wait = 4000 + Math.round((recap.length / 14) * 1000);
+      const wait = 4000 + Math.round(wrap ? (wrap.length / 7) * 1000 : (recap.length / 14) * 1000);
       window.setTimeout(() => muteFor((secondsUntil("7 am") ?? 36000) * 1000), wait);
       tell("sleep", "", wait - 500);
+      if (wrap) return { say: wrap, quiet: true };
       return answer(`${recap}Good night${hi(s)}! Sleep well. I'll be quiet until morning.`, ["wave"]);
     }
     case "back": {

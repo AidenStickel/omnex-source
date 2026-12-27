@@ -9,12 +9,15 @@ import { clampHoloSize, holoCanvasPx, HOLO_SKIP_OPS, isHolo } from "../lib/compa
 import { glideStep, holoClamp, holoSpot } from "../lib/companion/holo/move";
 import { tune } from "../lib/companion/tune";
 import type { HoloRt } from "./holoRt";
+import type { ArgusTalkWin } from "./argusTalkWin";
 import type { CompanionRuntime } from "./runtime";
 import { tw } from "./tuned";
 
 export class HoloDrive {
   /** Argus's drawing, loaded the first time it is the character. */
   holo: HoloRt | null = null;
+  /** Argus Talk: HUD panels and the monitors setting (argusTalkWin.ts, its own chunk). */
+  talk: ArgusTalkWin | null = null;
   constructor(private rt: CompanionRuntime) {}
 
   /** Argus is the character (its drawing may still be loading). */
@@ -24,7 +27,9 @@ export class HoloDrive {
   dims(card: number) {
     const size = clampHoloSize(this.rt.s.holoSize);
     const stage = holoCanvasPx(size);
-    return { sc: 1, stage, w: Math.max(stage, tw("minWidthPx")), h: stage + tune("bubble.roomPx") + card, top: (stage - size) / 2, size };
+    // HUD panels: room on both sides, so the ring stays in the middle of the window.
+    const room = this.talk?.room() ?? 0;
+    return { sc: 1, stage, w: Math.max(stage, tw("minWidthPx")) + room * 2, h: stage + tune("bubble.roomPx") + card, top: (stage - size) / 2, size };
   }
 
   /** It stays on the screen (its center at least half a ring from every edge). */
@@ -38,8 +43,16 @@ export class HoloDrive {
     const rt = this.rt;
     if (!this.on()) {
       if (isHolo(prevChar)) rt.body = { x: rt.roam.x, y: rt.roam.y, vx: 0, vy: 0 };
+      this.talk?.stop();
+      this.talk = null;
       return;
     }
+    if (!this.talk)
+      void import("./argusTalkWin").then((m) => {
+        if (rt.isStopped() || this.talk || !this.on()) return;
+        this.talk = new m.ArgusTalkWin(rt);
+        this.talk.start();
+      }).catch(() => {});
     rt.body = null;
     rt.desk.cancel();
     if (this.holo && prevChar !== rt.s.character) this.holo.model.reboot();
@@ -118,7 +131,8 @@ export class HoloDrive {
       rt.roam.y = g.y;
       if (g.arrived) ((rt.roam.target = null), rt.savePos(true));
     }
-    if (!rt.drag) this.clamp();
+    this.talk?.frame();
+    if (!rt.drag && !this.talk?.travel) this.clamp();
     rt.extras.frame(now, dt);
     rt.place(now);
     const h = this.holo;

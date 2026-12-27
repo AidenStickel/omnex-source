@@ -19,4 +19,6 @@ export interface CameraState {
 export interface CameraSee {
   look?: { x: number; y: number } | null;
   tilt?: number;
+  /** Where the head points left/right (about -0.5..0.5, > 0 = turned right; Argus's "follow my attention"). */
+  yaw?: number | null;
 }

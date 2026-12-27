@@ -1,6 +1,17 @@
 // Voice control: audio helpers with no browser APIs (tested in tests/ui/voiceAudio.test.mjs).
 // The microphone runs in the WebView; these decide when someone is talking and resample for whisper.cpp.
 
+/** Joins sample chunks into one array (moved from controller.ts). */
+export function concat(parts: Float32Array[]): Float32Array {
+  const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
+}
+
 /** Loudness of one block of samples (-1..1). */
 export function rms(frame: Float32Array): number {
   if (!frame.length) return 0;

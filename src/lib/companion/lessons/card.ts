@@ -80,6 +80,7 @@ export function lessonCard(label: string, onBtn: (b: Btn) => void): LessonCard {
 export async function lessonSay(text: string, captions: boolean) {
   if (captions) bubble(text);
   live.lastSaid = text;
+  void import("../../argus/talk/panels").then((m) => m.lessonPanel(text)).catch(() => {}); // Argus: the step as a HUD panel
   // The main voice (made ahead by lessonPrepare, so it plays whole at a normal pace).
   if (answersAloud()) await (await voiceCtl()).speak(text, false, undefined, true).catch(() => {});
 }
