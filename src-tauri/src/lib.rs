@@ -104,6 +104,8 @@ mod voice_studio; // Voice Studio (local): projects, takes, new voices, effects,
 mod voice_library;
 mod voice_pron; // pronunciation list for the voice lab's speech server
 mod pc;
+mod argus_control; // Argus Control: SignalRGB, wallpaper, game watcher
+mod argus_control_ha; // Argus Control: Home Assistant
 mod voice_scan; // "update voice commands": scan, local-AI suggestions, learned commands
 mod model_slots; // a model per voice task
 mod voice3; // Voice control 3
