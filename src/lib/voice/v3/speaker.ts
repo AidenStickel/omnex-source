@@ -196,6 +196,14 @@ export class SpeakerCore {
     return Promise.all(splitSentences(text).map((x) => this.pre.add(`${voiceKey}|${x}`, () => synth(x)))).then((urls) => urls.every(Boolean));
   }
 
+  /** True when every sentence of `text` was queued ahead for the main server voice (ready or still being made). */
+  preparedMain(text: string, tone?: string): boolean {
+    const { prefs, env } = this.cfg();
+    const chain = serverChain(prefs);
+    const s = chain.length > 1 && env.mainServerUp === false ? chain[1] : chain[0];
+    return !!s && this.preparedAll(text, `server:${s.url}:${s.voice}:${tone ?? ""}`);
+  }
+
   /** Forgets the lines made ahead (a lesson ended). */
   clearPrepared() {
     this.pre.clear();

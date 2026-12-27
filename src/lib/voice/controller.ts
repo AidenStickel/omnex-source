@@ -1195,10 +1195,10 @@ export class VoiceController {
    *  Talking over it stops it (barge-in); its own voice never wakes it. */
   /** Makes a line ahead (lessons) in the voice speak() would use for it, so it plays whole without lag later.
    *  Resolves true when it's ready (at once for voices that need nothing made). */
-  prepareSpeech(text: string): Promise<boolean> {
+  prepareSpeech(text: string, main = false): Promise<boolean> {
     const t = speakableText(splitCues(text).clean, 600);
     if (!t || this.engines.speaking === "off" || !this.prefs.enabled) return Promise.resolve(true);
-    const mode = replyEngine({ speaking: this.engines.speaking, long: false, fastQuick: this.prefs.fastQuick, naturalReady: !!this.env.naturalVoice });
+    const mode = replyEngine({ speaking: this.engines.speaking, long: main, fastQuick: this.prefs.fastQuick, naturalReady: !!this.env.naturalVoice });
     return this.sp.prepare(t, mode);
   }
 
@@ -1207,12 +1207,14 @@ export class VoiceController {
     this.sp.clearPrepared();
   }
 
-  async speak(text: string, long = false, tone?: string): Promise<void> {
+  /** `main`: a short line in the main voice when it was made ahead (lesson lines, so the slow main voice keeps
+   *  pace); a line that wasn't made ahead stays on the quick voice so it doesn't wait. */
+  async speak(text: string, long = false, tone?: string, main = false): Promise<void> {
     let t = speakableText(takeCues(text), long ? 4000 : 600);
     if (!t || this.engines.speaking === "off" || !this.prefs.enabled || quietNow()) return;
     speakStart();
     // A slow main voice (Orpheus, Chatterbox) reads answers; quick replies stay on Kokoro when that's on.
-    const mode = replyEngine({ speaking: this.engines.speaking, long, fastQuick: this.prefs.fastQuick, naturalReady: !!this.env.naturalVoice });
+    const mode = replyEngine({ speaking: this.engines.speaking, long: long || (main && this.sp.preparedMain(t, tone)), fastQuick: this.prefs.fastQuick, naturalReady: !!this.env.naturalVoice });
     if (this.pendingNotice) {
       t = `${this.pendingNotice} ${t}`;
       this.pendingNotice = null;

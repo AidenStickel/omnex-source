@@ -80,7 +80,8 @@ export function lessonCard(label: string, onBtn: (b: Btn) => void): LessonCard {
 export async function lessonSay(text: string, captions: boolean) {
   if (captions) bubble(text);
   live.lastSaid = text;
-  if (answersAloud()) await (await voiceCtl()).speak(text).catch(() => {});
+  // The main voice (made ahead by lessonPrepare, so it plays whole at a normal pace).
+  if (answersAloud()) await (await voiceCtl()).speak(text, false, undefined, true).catch(() => {});
 }
 
 /** Makes a lesson's lines ahead so each plays whole at a normal pace (see prepare.ts). Resolves when the first
@@ -88,7 +89,7 @@ export async function lessonSay(text: string, captions: boolean) {
 export async function lessonPrepare(lines: string[], need: number, maxMs: number): Promise<void> {
   if (!answersAloud() || !lines.length) return;
   const ctl = await voiceCtl();
-  const ready = lines.map((l) => ctl.prepareSpeech(l).catch(() => false));
+  const ready = lines.map((l) => ctl.prepareSpeech(l, true).catch(() => false));
   await Promise.race([Promise.all(ready.slice(0, need)), new Promise((r) => window.setTimeout(r, maxMs))]);
 }
 
