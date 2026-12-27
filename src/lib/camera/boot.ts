@@ -37,8 +37,20 @@ export async function bootCamera() {
   installCameraVoice();
   await apply().catch(() => {});
   void listen(CAMERA_SETTINGS_EVENT, () => void apply().catch(() => {}));
+  // Gestures hub: the quick menu from Ctrl+Alt+G anywhere in this window, or the companion's Gestures button (which
+  // brings this window up first).
+  window.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey && e.key.toLowerCase() === "g")) return;
+    e.preventDefault();
+    void import("./hub/quick").then((m) => (m.quickOpen() ? m.closeQuickMenu() : m.openQuickMenu())).catch(() => {});
+  });
   // Part 3: the Companion's Games entry in its right-click menu and the game card's Stop button.
   void listen<{ op: string; text?: string }>(CMD_EVENT, (e) => {
+    if (e.payload?.op === "gestures") {
+      void import("@tauri-apps/api/core").then(({ invoke }) => invoke("app_show_main", {})).catch(() => {});
+      void import("./hub/quick").then((m) => m.openQuickMenu()).catch(() => {});
+      return;
+    }
     if (e.payload?.op !== "camgame") return;
     const t = e.payload.text ?? "";
     // Part 5: a click on the companion window's game card goes to the running game.

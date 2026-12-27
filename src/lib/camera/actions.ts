@@ -8,7 +8,8 @@ import { bubble, tell, voiceCtl } from "../companion/cmdKit";
 import { live as companion } from "../companion/live";
 import type { Gesture } from "./gestures";
 import { hello } from "./meaning";
-import { handAction, route } from "./gestureRun";
+import { handActions, routeAll } from "./gestureRun";
+import "./hub/recorder";
 import type { GestureCfg } from "./gestureCfg";
 import type { CameraSettings } from "./settings";
 import { DEFAULT_PLUS, type CameraPlus } from "./plus";
@@ -92,10 +93,17 @@ export async function gesture(g: Gesture, s: CameraSettings, px: CameraPlus = DE
   const ctl = await voiceCtl();
   const { isSpeaking } = await import("../voice/v3/speechMeter");
   const ask = await import("./showAsk");
+  // Gestures hub: what's happening (music, a lesson, presenting, a game) picks which of its actions run.
+  const gctx = await (await import("./hub/ctxNow")).gestureCtx();
   // A lesson's quiz question counts as a question: thumbs answer true / false (lessons/wiki.ts).
-  const m = handAction(cfg, g, { phase: companion.quiz && companion.quizGest ? "ask" : ctl.ui.phase, speaking: isSpeaking(), tour: tourOpen(), details: ask.detailsWaiting() });
-  route(g, m, (a) => void runAction(a, s, px));
+  const list = handActions(cfg, g, { phase: companion.quiz && companion.quizGest ? "ask" : ctl.ui.phase, speaking: isSpeaking(), tour: tourOpen(), details: ask.detailsWaiting(), gctx });
+  routeAll(g, list, (a) => void runAction(a, s, px));
 }
+
+/** A PC action a gesture runs (the owner picked it for the gesture, so no extra confirm). */
+const pc = (kind: string, args: Record<string, string>) => invoke("pc_action", { kind, args, confirmed: true });
+/** Keys for the window in front; with Omnex in front they go to Omnex itself. */
+const press = (keys: string, inside: string) => void pc("press_keys", { keys }).catch(() => key(inside));
 
 /** Runs a gesture's action: a meaning keyword (meaning.ts, or a built-in action picked in the gesture manager) or
  *  "say:<text>", run as if typed to voice control. Signs and moves use it too (moves.ts). */
@@ -145,6 +153,36 @@ export async function runAction(m: string, s: CameraSettings, px: CameraPlus = D
     case "mouseMode":
       void import("./mouse/control").then((c) => c.toggleMouse("action"));
       break;
+    // Gestures hub actions.
+    case "slideNext":
+      press("right", "ArrowRight");
+      break;
+    case "slidePrev":
+      press("left", "ArrowLeft");
+      break;
+    case "lessonNext":
+      void ctl.handleTyped("next step").catch(() => {});
+      break;
+    case "lessonBack":
+      void ctl.handleTyped("previous step").catch(() => {});
+      break;
+    case "nextWindow":
+      void pc("press_keys", { keys: "alt+tab" }).catch(() => {});
+      break;
+    case "showDesktop":
+      void pc("show_desktop", {}).catch(() => {});
+      break;
+    case "minimize":
+    case "maximize":
+      void pc("window", { op: m }).catch(() => {});
+      break;
+    case "volumeUp":
+    case "volumeDown":
+    case "mute":
+      void pc("volume", { op: m === "volumeUp" ? "up" : m === "volumeDown" ? "down" : "mute" }).catch(() => {});
+      break;
+    default:
+      if (m.startsWith("key:")) void pc("press_keys", { keys: m.slice(4) }).catch(() => {});
   }
 }
 

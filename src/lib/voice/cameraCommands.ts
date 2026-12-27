@@ -11,6 +11,7 @@ import { correctionOf } from "../camera/track/corrections.ts";
 import { answerOf, askFlag } from "../camera/track/active.ts";
 import { GAME_ANSWER, GAME_PHRASES } from "./gameCommands.ts";
 import { screenWins } from "../companion/screenHelp.ts";
+import { installGestureHubVoice } from "./gestureCommands.ts";
 
 type Slots = Record<string, string>;
 const N = "[hey] [vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] ";
@@ -119,6 +120,8 @@ export function installCameraVoice() {
   for (const e of mine) CATALOG.splice(CATALOG.indexOf(e), 1);
   const corr = CATALOG.findIndex((e) => e.describe === "correct the camera");
   CATALOG.splice(corr < 0 ? CATALOG.length : corr, 0, ...mine);
+  // Gestures hub: "make thumbs up pause the music", "switch gestures to gaming"… (first; only when a gesture is named).
+  installGestureHubVoice();
   // The handler: registry.ts is part of the window (not loaded in the phrase tests).
   if (typeof window !== "undefined")
     void import("./registry.ts").then(({ EXTRA }) => {

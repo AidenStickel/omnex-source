@@ -18,9 +18,11 @@ export const MEDIA_TABS = [
 ] as const;
 export type MediaTab = (typeof MEDIA_TABS)[number][0];
 
-/** Where a tab name goes: a top tab, and maybe a Scan & record or Settings sub-tab ("settings:privacy"). */
-export function cameraTabFor(name: string): { tab: CameraTab; media?: MediaTab; settings?: string } | null {
+/** Where a tab name goes: a top tab, and maybe a Scan & record or Settings sub-tab ("settings:privacy"), or the
+ *  Gestures hub on Live ("hub:practice:thumbsUp", "hub:guide"). */
+export function cameraTabFor(name: string): { tab: CameraTab; media?: MediaTab; settings?: string; hub?: string } | null {
   const [top, sub] = name.split(":");
+  if (top === "hub") return { tab: "live", hub: name.slice(4) || "guide" };
   if (top === "ask" || top === "show") return { tab: "live" };
   if (top === "moves" || top === "face") return { tab: "face" };
   if (top === "mouse") return { tab: "gestures" };

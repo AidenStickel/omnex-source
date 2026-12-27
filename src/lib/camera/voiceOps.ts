@@ -103,6 +103,8 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       if (!lines.length) return { say: `No gesture does anything right now.${off}` };
       return { say: `Here's what your hands do. ${lines.slice(0, 6).join(". ")}.${lines.length > 6 ? " The rest are in Camera, Gestures." : ""}${off}` };
     }
+    case "ghub":
+      return (await import("./hub/voiceRun")).hubVoiceOp(arg);
     case "mouse": {
       // The hands-free mouse: on (the mode in Settings), finger, head, or off.
       const c = await import("./mouse/control");

@@ -14,6 +14,7 @@ export const RADIAL: RadialItem[] = [
   { id: "pet", label: "Pet" },
   { id: "play", label: "Play" },
   { id: "games", label: "Games" },
+  { id: "gestures", label: "Gestures" },
   { id: "feed", label: "Feed" },
   { id: "hide", label: "Hide" },
   { id: "sleep", label: "Sleep" },
@@ -91,6 +92,7 @@ export function radialPlan(id: string): RadialPlan {
     case "pet": return { tell: { op: "pet" } };
     case "play": return { ring: "play" };
     case "games": return { ring: "games" };
+    case "gestures": return { cmd: "gestures" };
     case "words": return { ring: "words" };
     case "puzzles": return { ring: "puzzles" };
     case "gback": return { ring: "games" };

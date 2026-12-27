@@ -9,7 +9,8 @@ import { camId, onCam, type CamEvent } from "./camEvents";
 import { asking, botAnim, botLine, nowPlaying, runCommand } from "./botKit";
 import { MOVE_COOLDOWN_MS } from "./moveCmds";
 import { customKey, isCustom, signGate } from "./gestureCfg";
-import { countId, drawAction, moveAction, route, tryOn } from "./gestureRun";
+import { countId, drawActions, moveActions, routeAll, tryOn } from "./gestureRun";
+import "./hub/recorder";
 import { live as companion } from "../companion/live";
 import { tune } from "../companion/tune";
 import { voiceCtl } from "../companion/cmdKit";
@@ -48,14 +49,18 @@ async function onMove(ev: CamEvent) {
     const conf = ev.kind === "count" ? lv?.countConf ?? 1 : lv?.signConf ?? 1;
     const gateOk = isCustom(id) || (ev.kind !== "sign" && ev.kind !== "count") || conf >= signGate(cur.g, id);
     const customCmd = isCustom(id) ? (await import("./track/smart")).customGestures().find((c) => customKey(c.id) === id)?.cmd : undefined;
-    const ctx = { asking: await asking(), customCmd, tour: tourOpen() };
-    const act = ev.kind === "draw" ? drawAction(cur.g, id, ev.level ?? 0, { ...ctx, minScore: tune("track.air.minScore") }) : gateOk ? moveAction(cur.g, id, ctx) : null;
-    let chosen = "";
-    if (route(id, act, (a) => void (chosen = a))) {
+    // Gestures hub: what's happening picks which of its actions run.
+    const gctx = await (await import("./hub/ctxNow")).gestureCtx();
+    const ctx = { asking: await asking(), customCmd, tour: tourOpen(), gctx };
+    const acts = ev.kind === "draw" ? drawActions(cur.g, id, ev.level ?? 0, { ...ctx, minScore: tune("track.air.minScore") }) : gateOk ? moveActions(cur.g, id, ctx) : [];
+    const chosen: string[] = [];
+    if (routeAll(id, acts, (a) => void chosen.push(a))) {
       lastCmd = now;
       botAnim("thumbsup", "happy");
-      if (chosen.startsWith("say:")) await runCommand(chosen.slice(4));
-      else await (await import("./actions")).runAction(chosen, cur.s, plus);
+      for (const c of chosen) {
+        if (c.startsWith("say:")) await runCommand(c.slice(4));
+        else await (await import("./actions")).runAction(c, cur.s, plus);
+      }
       return;
     }
   }

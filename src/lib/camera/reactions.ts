@@ -10,6 +10,10 @@ import { Cooldown, dayOf, faceShortcut, lineMode, logMood, LongMoodTracker, long
 import { tell } from "../companion/cmdKit";
 import { live as companion } from "../companion/live";
 import type { LoopLink } from "./loopLink";
+import { itemOf } from "./gestureCfg";
+import { routeAll } from "./gestureRun";
+import { pickSlots } from "./hub/acts";
+import "./hub/recorder";
 
 export const MOOD_KEY = "omnex.camera.moodLog";
 const cool = new Cooldown("smart");
@@ -59,13 +63,27 @@ async function onExpr(e: Expr, fromCloud = false) {
       return;
     }
   }
-  // Face shortcuts: nod / smile = yes, shake / frown = no, raised eyebrows = tell me more (and custom ones).
+  // Face shortcuts: nod / smile = yes, shake / frown = no, raised eyebrows = tell me more (and custom ones). Gestures
+  // hub: a face gesture can be turned off or given a list of actions ("expr:nod"); its default is the face shortcut.
+  // They go through the gesture runner like every gesture (Try-it reports them, mouse mode and guests pause them).
   const ask = await import("./showAsk");
-  const cmd = faceShortcut(plus, mapOf(plus.faceMap), e, { asking: await asking(), details: ask.detailsWaiting() });
+  const fid = `expr:${e}`;
+  const fit = itemOf(cur.g, fid);
+  const fctx = { asking: await asking(), details: ask.detailsWaiting() };
+  const def = () => {
+    const c = faceShortcut(plus, mapOf(plus.faceMap), e, fctx);
+    return c ? `say:${c}` : null;
+  };
+  const picked = !fit.on || fit.hidden ? [] : fit.acts.length ? pickSlots(fit, await (await import("./hub/ctxNow")).gestureCtx()).map((a) => (a === "" ? def() : a)) : [def()];
+  const list = [...new Set(picked.filter((a): a is string => !!a && a !== "none"))];
   const r = REACTIONS[e];
-  if (cmd) {
+  const ran: string[] = [];
+  if (list.length && routeAll(fid, list, (a) => void ran.push(a))) {
     if (r) botAnim(r.anim, r.fallback);
-    await runCommand(cmd);
+    for (const a of ran) {
+      if (a.startsWith("say:")) await runCommand(a.slice(4));
+      else await (await import("./actions")).runAction(a, s, plus);
+    }
     return;
   }
   if (!r || (r.kind === "mirror" && !s.mirror)) return;
