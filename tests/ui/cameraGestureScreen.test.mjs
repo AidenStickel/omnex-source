@@ -39,7 +39,8 @@ test("Gestures tab: what your hands do, search, Active / Disabled, action, sensi
   await settleUntil(() => /What your hands do/.test(s.text()));
   const t = s.text();
   assert.match(t, /Open palm: pause or play music; stops Omnex talking/);
-  assert.match(t, /Swipe right or Point right: next song/);
+  assert.match(t, /Swipe right: next song/);
+  assert.match(t, /Point right: next song \(next step in a tour\); with Argus out and no music, moves Argus one monitor right/);
   assert.match(t, /Try-it needs the camera/, "Try-it asks for the camera first");
   assert.ok(s.button("Turn camera on"));
   assert.ok(s.button("✨ Teach a new gesture"));

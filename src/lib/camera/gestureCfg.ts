@@ -15,7 +15,8 @@ export const SENS_LABEL: Record<Sens, string> = { "": "Default", careful: "Caref
 
 /** Built-in actions a gesture can run instead of its default; "say:<text>" runs any voice command and "key:<keys>"
  *  presses keys ("key:alt+tab"). "mouseMode" turns the hands-free mouse on or off (mouse/control.ts); it is the one
- *  action that still runs while mouse mode is on. The hub added slides, lessons, windows and volume. */
+ *  action that still runs while mouse mode is on. The hub added slides, lessons, windows and volume; the "argus…"
+ *  actions move Argus between monitors (../argus/talk/camMove.ts). */
 export const ACTIONS = [
   "nextSong",
   "previousSong",
@@ -38,6 +39,13 @@ export const ACTIONS = [
   "volumeUp",
   "volumeDown",
   "mute",
+  "argusLook",
+  "argusLeft",
+  "argusRight",
+  "argusMon1",
+  "argusMon2",
+  "argusMon3",
+  "argusMon4",
   "none",
 ] as const;
 export type BuiltInAction = (typeof ACTIONS)[number];
@@ -63,6 +71,13 @@ export const ACTION_LABEL: Record<BuiltInAction, string> = {
   volumeUp: "Volume up",
   volumeDown: "Volume down",
   mute: "Mute or unmute",
+  argusLook: "Move Argus to the monitor I look at",
+  argusLeft: "Move Argus one monitor left",
+  argusRight: "Move Argus one monitor right",
+  argusMon1: "Move Argus to monitor 1",
+  argusMon2: "Move Argus to monitor 2",
+  argusMon3: "Move Argus to monitor 3",
+  argusMon4: "Move Argus to monitor 4",
   none: "Nothing",
 };
 

@@ -1,0 +1,47 @@
+<section>
+<h2 id="trouble">21. Troubleshooting</h2>
+<p class="grp-intro">Find the symptom, then try the fixes in order. Each fix names where the answer comes from.</p>
+
+<table>
+<thead><tr><th style="width:28%">Symptom</th><th>Try this</th></tr></thead>
+<tr class="grp"><td colspan="2">Voice and hearing</td></tr>
+<tr><td>His voice sounds female or wrong</td><td>Open Character &rarr; <b>Its voice</b>. Clear it or type <code>clone:omnex-justin</code>. An old <code>char:atlas</code> value may still be saved [4], [11].</td></tr>
+<tr><td>He does not speak at all</td><td>Say <span class="say">"you can talk again"</span> (quiet mode) [40]. Check the talk slider is not Silent [10]. Check the voice server at port 8095 is running [4]. Gaming mode with <code>pauseVoice</code> stops the voice servers; say <span class="say">"AI performance mode"</span> [26].</td></tr>
+<tr><td>He speaks very softly and briefly</td><td>Whisper mode is on, or quiet hours are active. Say <span class="say">"whisper mode off"</span> or <span class="say">"talk normally again"</span> [12], [19].</td></tr>
+<tr><td>He ignores me</td><td>Voice lock may be rejecting you. Say <span class="say">"learn my voice"</span> again in a quiet room, lower <code>ownerMatch</code>, or say <span class="say">"listen to anyone"</span> [12], [13], [19].</td></tr>
+<tr><td>He does not hear "Hey Argus"</td><td>Check Calling it &rarr; Wake word and Always listen [10], [11]. Run the voice calibration in that card [11]. Click him instead [7].</td></tr>
+<tr><td>He cuts himself off</td><td>Barge-in may be hearing your speakers. Turn off "Talk over replies" in voice control [2], [19].</td></tr>
+<tr class="grp"><td colspan="2">Understanding</td></tr>
+<tr><td>"I don't have that command"</td><td>Check the phrase in this guide. Start questions with "ask". Leave "Argus" out of the middle of a sentence [39], [41], [42].</td></tr>
+<tr><td>"thank you" gets "Hi! What can I do for you?"</td><td>Known gap (Chapter 16). Say <span class="say">"thanks, that's all"</span> to end a talk [12], [41].</td></tr>
+<tr><td>A Talk phrase does something else</td><td>Talk phrases work only while Argus is the companion. With CRT Bot they keep older meanings [12].</td></tr>
+<tr><td>"talk softer" turned on whisper mode</td><td>Expected with Argus out. Say <span class="say">"too loud"</span> to lower the volume {INF} [12], [39].</td></tr>
+<tr class="grp"><td colspan="2">Answers</td></tr>
+<tr><td>Questions get the slow full agent</td><td>Ollama may be down or the models missing. Pull <code>qwen3:1.7b</code> and <code>qwen4:35b-a3b</code>. Check <code>fastVoice</code> is on [13], [14].</td></tr>
+<tr><td>The first answer takes about 7 s</td><td>The quick model is loading. Later answers are faster [14].</td></tr>
+<tr><td>Hard answers take a long time</td><td>Expected: 14.2 tokens/s [45]. Ask shorter questions, or avoid words like "why" and "explain" for simple facts [14].</td></tr>
+<tr><td>"Offline mode is on ..."</td><td>Weather, news, facts, research and cloud answers need offline mode off [21], [36].</td></tr>
+<tr><td>Weather never comes</td><td>Say <span class="say">"my city is ..."</span>. Check <code>briefWeather</code> and the Live answers switch [13], [17], [38].</td></tr>
+<tr class="grp"><td colspan="2">Control and Guardian</td></tr>
+<tr><td>"SignalRGB's local API isn't answering"</td><td>Open SignalRGB and turn on its API in Settings. Colors still work through the app link [24].</td></tr>
+<tr><td>"SignalRGB isn't installed on this computer"</td><td>Install SignalRGB [24].</td></tr>
+<tr><td>Brightness fails</td><td>Turn on the SignalRGB API, or set a color first [24].</td></tr>
+<tr><td>"Home Assistant is off"</td><td>Connect it in the Control card with your hub address and a long-lived token [25].</td></tr>
+<tr><td>Temperatures are missing</td><td>Run LibreHardwareMonitor with its web server on port 8085 [29].</td></tr>
+<tr><td>Sign-in checks never run</td><td>Run Omnex as administrator [27].</td></tr>
+<tr><td>Gaming mode switches on by itself</td><td>Auto switch saw a game. Add the program to <code>ignoreGames</code>, or turn off <code>autoPerf</code> [26].</td></tr>
+<tr class="grp"><td colspan="2">Hands, games and Mind</td></tr>
+<tr><td>Hands will not start</td><td>He may be busy. Say <span class="say">"stop"</span> first [30]. Check the mode is not "Just explain" [31].</td></tr>
+<tr><td>Hands stops at a step</td><td>It is a hard limit or a permission prompt. Do that part, then say <span class="say">"carry on"</span> [31].</td></tr>
+<tr><td>Hands stops by itself</td><td>The mouse may have hit an outer corner fast. Turn off the corner stop if it triggers by accident [31], [32].</td></tr>
+<tr><td>Game hotkeys do nothing</td><td>Turn on In-game voice. Match the Discord keys to Discord. Turn on Xbox Game Bar [30], [31].</td></tr>
+<tr><td>"what's my FPS" gives only GPU load</td><td>Install PresentMon and set its path in FPS tool [31], [33].</td></tr>
+<tr><td>"Your email isn't set up yet"</td><td>Argus mind &rarr; Inbox. Use an app password [37].</td></tr>
+<tr><td>Calendar answers nothing</td><td>Paste a read-only .ics address in the Argus mind card [37].</td></tr>
+<tr class="grp"><td colspan="2">Look and placement</td></tr>
+<tr><td>He is too big or small</td><td>Character &rarr; Size, or <span class="say">"get smaller"</span> [11], [39].</td></tr>
+<tr><td>He jumps between monitors</td><td>Monitor mode is follow. Say <span class="say">"stay where I put you"</span> [12].</td></tr>
+<tr><td>He hides during games</td><td>Where and when &rarr; Shows is "Always, hide in games" by default [10], [11].</td></tr>
+<tr><td>Panels clutter the screen</td><td>Say <span class="say">"clear the panels"</span> or turn off <code>panels</code> [12], [13].</td></tr>
+</table>
+</section>

@@ -1,0 +1,94 @@
+<section>
+<h2 id="guardian">9. Guardian: PC health, security and away</h2>
+<p class="grp-intro">Guardian watches your PC's health, your games, your security and the PC while you are away. It is plain code. It uses no AI and no tokens, and it uploads nothing [2], [28]. It runs in the main Omnex window and starts 20 seconds after launch [28].</p>
+
+<h3>9.1 The seven Guardian phrases</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"guardian status"</span>, <span class="say">"how are my temps"</span>, <span class="say">"what are my temperatures"</span>, <span class="say">"give me a full PC health report"</span>, <span class="say">"system health report"</span></td><td>Reads up to 5 summary lines: CPU, graphics card, RAM, hogs, warnings, the game, new startup items, unheard log entries [27].</td><td><span class="reply">"PC: CPU 12%, 55&deg;C; graphics card 30%, 4.0 of 8 GB, 60&deg;C; RAM 20 of 64 GB."</span></td></tr>
+<tr><td><span class="say">"show me the hogs"</span>, <span class="say">"what's using my graphics card"</span>, <span class="say">"what is eating up my VRAM"</span>, <span class="say">"free up my GPU"</span>, <span class="say">"close hogs"</span></td><td>Closes hogs on your allow list. Names the others [27].</td><td><span class="reply">"Discord holds 1.6 GB. Say 'close the hog Discord' to close it."</span> or <span class="reply">"Nothing is hogging the graphics card. The home AI and your game don't count."</span></td></tr>
+<tr><td><span class="say">"close the hog SignalRGB"</span> {ASK}</td><td>Closes one program, after your yes, unless it is on the allow list [27].</td><td><span class="reply">"Closed SignalRGB."</span></td></tr>
+<tr><td><span class="say">"guard my PC"</span>, <span class="say">"watch the computer while I'm gone"</span>, <span class="say">"guardian on"</span></td><td>Starts guarding now [27], [28].</td><td><span class="reply">"Guarding the PC. I'll note anyone who uses it and tell you when you're back."</span></td></tr>
+<tr><td><span class="say">"stop guarding"</span>, <span class="say">"guardian off"</span></td><td>Stops guarding [27].</td><td><span class="reply">"Stopped guarding."</span></td></tr>
+<tr><td><span class="say">"what happened while I was away"</span>, <span class="say">"any guardian alerts"</span>, <span class="say">"guardian log"</span>, <span class="say">"guardian briefing"</span></td><td>The away briefing [27].</td><td><span class="reply">"While you were away: ..."</span> or <span class="reply">"Nothing new from the Guardian."</span></td></tr>
+<tr><td><span class="say">"run a security check"</span>, <span class="say">"check my startup programs"</span>, <span class="say">"scan startup"</span></td><td>Compares startup items with the saved baseline. Adds unsigned new programs and failed sign-ins [27].</td><td><span class="reply">"No new startup items (143 checked)."</span> {INF}</td></tr>
+</table>
+<p class="small">Related phrases from other parts: <span class="say">"I'm leaving"</span> or <span class="say">"brb"</span> starts guarding; <span class="say">"I'm back"</span> gives the away briefing; <span class="say">"status report"</span> includes Guardian lines [27], [40], [17]. <span class="say">"how's my PC doing"</span> stays with the older PC status command [27].</p>
+<p class="small">The number in the security-check sample is made up for illustration {INF}.</p>
+
+<h3>9.2 Health rules and thresholds</h3>
+<table>
+<thead><tr><th>Watch</th><th>Warns at (default)</th><th>Urgent at</th></tr></thead>
+<tr><td>Graphics memory</td><td>90% full (<code>gpuMemPct</code>)</td><td>&mdash;</td></tr>
+<tr><td>Graphics card heat</td><td>85 &deg;C (<code>gpuTempC</code>); hot spot at 100 &deg;C</td><td>10 &deg;C over the limit</td></tr>
+<tr><td>Processor heat</td><td>90 &deg;C (<code>cpuTempC</code>)</td><td>10 &deg;C over the limit</td></tr>
+<tr><td>RAM</td><td>90% (<code>ramPct</code>)</td><td>97%</td></tr>
+<tr><td>Disk free space</td><td>under 10 GB (<code>diskFreeGb</code>)</td><td>under 2 GB</td></tr>
+<tr><td>A graphics memory "hog"</td><td>a program holding 1,500 MB or more (<code>hogMb</code>)</td><td>&mdash;</td></tr>
+</table>
+<ul class="tight">
+<li>The home AI (Ollama, llama-server, LM Studio, koboldcpp, whisper-server, Omnex), your game and Windows are never called hogs [28].</li>
+<li>An alert repeats after 30 minutes. A worse alert is said at once. A fixed alert is forgotten [28].</li>
+<li>Health is checked every 30 s, or every 10 s during a game [28].</li>
+</ul>
+<h4>Where the numbers come from</h4>
+<ul class="tight">
+<li>Windows gives CPU load, RAM, disk, graphics card load and memory, and per-program graphics memory [29].</li>
+<li>Windows does not give apps every temperature. For AMD and CPU temperatures, run <b>LibreHardwareMonitor</b> with its web server on (Options &rarr; Remote Web Server, port 8085). Guardian reads it at <code>127.0.0.1:8085</code> [29].</li>
+<li>The per-program graphics memory counter was checked live on your RX 6600 [2]. LibreHardwareMonitor's data on your PC was not {NT}.</li>
+</ul>
+
+<h3>9.3 How alerts reach you</h3>
+<table class="sm">
+<tr><td class="nw"><b>Away</b></td><td>Alerts are saved for your return briefing [28].</td></tr>
+<tr><td class="nw"><b>matters</b> (default)</td><td>Info is logged. Warnings and urgent alerts are spoken [28].</td></tr>
+<tr><td class="nw"><b>very</b></td><td>Everything is spoken [28].</td></tr>
+<tr><td class="nw"><b>asked</b></td><td>Everything is logged. Urgent alerts show silently in the bubble [28].</td></tr>
+<tr><td class="nw"><b>Quiet</b></td><td>Quiet mode or quiet hours use the bubble instead of the voice [28].</td></tr>
+<tr><td class="nw"><b>Companion off</b></td><td>Omnex's notification center, titled "Argus Guardian" [28].</td></tr>
+</table>
+
+<h3>9.4 Gaming watch</h3>
+<ul class="tight">
+<li>A game counts after 2 checks. It ends after 2 checks without it [28].</li>
+<li>Heat: <span class="reply">"Your graphics card is at 88&deg;C while you play Elden Ring. It may slow down to cool off."</span> [28].</li>
+<li>Graphics memory 95% full: <span class="reply">"... the game may stutter."</span> He names other programs holding 300 MB or more [28].</li>
+<li>A new program using 25% CPU or 500 MB of graphics memory for 2 checks gets named [28].</li>
+<li>When the game closes, the log gets a line like <span class="reply">"Elden Ring: 1 h 20 min, hottest graphics card 78&deg;C, graphics memory up to 92%."</span> [28].</li>
+</ul>
+</section>
+
+<section class="flow">
+<h3>9.5 Away mode and intruders</h3>
+<ul class="tight">
+<li><b>You are away</b> after 10 idle minutes (<code>awayMins</code>, 1&ndash;120), when the camera sees you leave and there is no input for 60 s, or when you say "guard my PC" [28].</li>
+<li>Away never starts while a game or a full-screen program runs [28].</li>
+<li><b>You are back</b> when you touch the keyboard or mouse, or the camera sees you arrive or recognizes your face [28].</li>
+<li>While guarding, only your face or <span class="say">"stop guarding"</span> ends it [28].</li>
+<li><b>Intruder log</b> (needs <code>watchPresence</code> and <code>security</code> on): <span class="reply">"Someone used the PC at 3:12 PM while you were away."</span>, <span class="reply">"Someone sat down at the PC at ... while you were away."</span>, or with face recognition <span class="reply">"Someone you haven't set up was at the PC at ..."</span>. At most one every 5 minutes, after a 15 s grace period [28].</li>
+<li><b>Return briefing:</b> the worst items first, repeats counted ("twice"), at most 3 named, then <span class="reply">"...and 4 more things in the Guardian log."</span> [28].</li>
+<li>Camera intruder logging has not been tested end to end {NT} [2].</li>
+</ul>
+
+<h3>9.6 Security checks</h3>
+<table class="sm">
+<thead><tr><th>Check</th><th>What it looks at</th><th>How often</th></tr></thead>
+<tr><td>Startup items</td><td>Registry Run and RunOnce keys, both Startup folders, all services and enabled scheduled tasks. The first check saves a baseline silently. Each new item is reported once until you mark it "Looks fine". Unsigned items are warnings.</td><td>2 min after start, then every 30 min</td></tr>
+<tr><td>New programs</td><td>Running programs never seen before. Only unsigned ones are reported. Build-tool folders are ignored.</td><td>Every minute</td></tr>
+<tr><td>Failed sign-ins</td><td>Windows event 4625 in the last 24 hours. 3 or more within 10 minutes is urgent. Needs Omnex to run as administrator.</td><td>Every 15 min</td></tr>
+</table>
+<p class="small">Source: [28], [29]. Without admin rights he says <span class="reply">"Sign-ins can only be checked when Omnex runs as administrator."</span> [27]. The Security log as administrator and signature timing are untested {NT} [2].</p>
+
+<h3>9.7 Safety when closing programs</h3>
+<ul class="tight">
+<li>Closing always needs your yes, unless the program is on your <code>allowClose</code> list (empty by default) [28], [29].</li>
+<li>He never closes Windows core processes, Windows Defender, the home AI or Omnex [29].</li>
+<li>He checks that the process still belongs to the same program before closing it [29].</li>
+<li>Every close and every "Looks fine" is written to the audit log [29].</li>
+<li>Protected program: <span class="reply">"X is part of Windows, the home AI or Omnex, so I won't close it."</span> [27].</li>
+</ul>
+
+<h3>9.8 The Guardian log</h3>
+<p>The log keeps the last 500 entries of up to 400 characters each [29]. Kinds: health, security, away and game. Levels: info, warn and urgent. The Guardian card on the Companion page shows it and has a Clear button [29].</p>
+</section>

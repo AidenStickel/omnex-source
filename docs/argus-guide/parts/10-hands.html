@@ -1,0 +1,97 @@
+<section>
+<h2 id="hands">10. Hands: operating apps and games</h2>
+<p class="grp-intro">Hands lets Argus use your mouse and keyboard to do a task on screen. It also launches your games and presses game hotkeys. It works on Windows only [32]. No real app was operated in testing; the tests use fakes {NT} [2].</p>
+
+<h3>10.1 Asking for a screen task</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"Hey Argus, open Notepad and type hello"</span></td><td>A screen task. The words after his name must start with an action verb [30].</td><td>Verbs: rename, find, fill, organize, sort, select, click, tick, check, uncheck, change, set up, turn, switch, enable, disable, go through, navigate, show me where, move, open, close, type, scroll, search, look for, arrange, put, copy, make, add, go to, minimize, maximize, start, launch, do [30].</td></tr>
+<tr><td><span class="say">"take over and change my wallpaper"</span>, <span class="say">"use my computer to ..."</span>, <span class="say">"... on my screen"</span></td><td>A screen task [30].</td><td>Questions are never screen tasks [30].</td></tr>
+<tr><td><span class="say">"rename these files"</span>, <span class="say">"fill in this form"</span>, <span class="say">"organize my downloads folder"</span>, <span class="say">"tidy up ..."</span>, <span class="say">"sort my downloads by date"</span></td><td>A screen task [30].</td><td></td></tr>
+<tr><td><span class="say">"find the bluetooth settings"</span>, <span class="say">"where is the night light setting"</span>, <span class="say">"take me to the mouse options"</span></td><td>Opens that Windows Settings page directly. No AI needed [30], [31].</td><td><span class="reply">"Here are your Bluetooth settings."</span></td></tr>
+<tr><td><span class="say">"open the night light settings"</span></td><td>Same, for pages the older voice command does not know [30].</td><td>Sound, display, Bluetooth, network, Wi-Fi, update, apps, privacy, notifications, power, battery, storage and default apps stay with the older command [30].</td></tr>
+<tr><td><span class="say">"tell me how to change my wallpaper"</span>, <span class="say">"walk me through ..."</span>, <span class="say">"explain how to ..."</span></td><td>Explains only. He never touches the screen [30].</td><td>Up to 6 numbered steps [31].</td></tr>
+</table>
+<p class="small">Screen-task phrases sit at the end of the phrase list, so any older command wins first. Tasks that mention chat, conversation, session, notes, checklist or voice are not screen tasks [30].</p>
+
+<h3>10.2 The three modes</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>Mode</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"work on your own"</span>, <span class="say">"full auto"</span>, <span class="say">"do it yourself"</span></td><td><b>auto</b>, "Fully on its own" (default) [31]</td><td><span class="reply">"I'll work on my own. I still stop for money, passwords, sending, deleting and permission prompts."</span></td></tr>
+<tr><td><span class="say">"ask me before risky steps"</span>, <span class="say">"ask before you click"</span></td><td><b>ask</b>, "Ask before risky steps"</td><td><span class="reply">"I'll ask before risky steps."</span></td></tr>
+<tr><td><span class="say">"just explain"</span>, <span class="say">"only explain"</span>, <span class="say">"don't touch my screen"</span></td><td><b>explain</b>, "Just explain"</td><td><span class="reply">"I'll only explain the steps and won't touch your screen."</span></td></tr>
+</table>
+<p><b>Risky steps</b> (he pauses for these in ask mode only): typing, key presses, clicks on OK, Apply, Save, Yes, Install, Replace, Overwrite, Restart, Sign out, Close, Rename, Move, Confirm, Continue, Next, Finish, Update, Change, Reset, Turn on or off, Enable, Disable, Connect, Pair, Submit, Accept or Agree, and checkboxes, sliders and drop-downs [31]. He asks: <span class="reply">"Next I'll click Save. Okay?"</span></p>
+
+<h3>10.3 While he works</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say or do</th><th>When</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"stop"</span>, <span class="say">"cancel"</span>, <span class="say">"abort"</span>, <span class="say">"halt"</span>, <span class="say">"hands off"</span>, <span class="say">"stop using my mouse"</span></td><td>Any time he works [30].</td><td><span class="reply">"Stopped. Your screen is yours."</span></td></tr>
+<tr><td>Press <b>Esc</b></td><td>Checked every 25 ms. His own key presses are ignored [32].</td><td>Stops.</td></tr>
+<tr><td>Fling the mouse into an outer screen corner</td><td>Within 3 px of a corner after moving 250 px in 0.3 s. With four monitors in a row, only the four outer corners count [32].</td><td>Stops.</td></tr>
+<tr><td><span class="say">"go ahead"</span>, <span class="say">"yes"</span>, <span class="say">"carry on"</span>, <span class="say">"keep going"</span>, <span class="say">"I'm done"</span>, <span class="say">"proceed"</span></td><td>While he is paused [30].</td><td><span class="reply">"Carrying on."</span></td></tr>
+<tr><td><span class="say">"no"</span>, <span class="say">"skip that"</span>, <span class="say">"not that"</span>, <span class="say">"don't do that"</span></td><td>While he is paused [30].</td><td><span class="reply">"Okay, skipping that."</span></td></tr>
+</table>
+<ul class="tight">
+<li>A banner at the top of the monitor says <b>"Argus is working on screen: &lt;task&gt;"</b>. Clicks pass through it [32].</li>
+<li>Start: <span class="reply">"On it. Say stop or press Escape to stop me."</span> One task runs at a time: <span class="reply">"I'm already working on something. Say stop first."</span> [30].</li>
+<li>Endings: <span class="reply">"Done."</span>, <span class="reply">"I've taken 15 steps and stopped here: ..."</span>, <span class="reply">"I couldn't work out the next step. I've stopped."</span>, <span class="reply">"I can't find X on screen. I've stopped."</span> [31].</li>
+<li>The stop feel, the corner fling and the banner on four monitors are untested {NT} [2].</li>
+</ul>
+
+<h3>10.4 How he sees and acts</h3>
+<ol class="tight">
+<li><b>Read the window.</b> Windows UI Automation lists the controls of the window in front: up to 600 controls, 30 levels deep, 160 kept for planning [32].</li>
+<li><b>Fixed plans first.</b> Settings pages, "click X", "press ctrl s", "type X in Y", "open notepad" and "scroll down" need no AI [31].</li>
+<li><b>Plan one step.</b> Anything else goes to the local model (<code>qwen4:35b-a3b</code>). It sees up to 90 controls and the last 8 steps, and returns one step at a time: click, type, keys, scroll, open, wait, done or stuck [31].</li>
+<li><b>Look at a picture only if needed.</b> If a named target is not in the list and "Find in pictures" is on, a screenshot of the window goes to a local vision model. The picture stays in memory and is never saved or sent to a cloud AI [32].</li>
+<li><b>Act.</b> He clicks the center of the control, types up to 2,000 characters, or fills a text box directly [31], [32].</li>
+<li><b>Repeat</b> until done, up to 15 steps by default (10, 15, 25 or 40 in the card). Three misses in a row stop him [31].</li>
+</ol>
+<p>He knows 42 Windows Settings pages by name, including Bluetooth, Wi-Fi, VPN, night light, display, sound, microphone, camera, notifications, focus assist, power, storage, default apps, startup apps, mouse, keyboard, printers, Windows Update, date and time, language, sign-in options, wallpaper, colors and dark mode, themes, lock screen, taskbar, Game Mode, Game Bar, clipboard, multitasking, about, troubleshoot, backup and privacy [31].</p>
+<p class="small">Planner quality and speed on your PC (about 14 tokens/s with 1&ndash;3 thousand token prompts) and vision accuracy are untested {NT} [2]. Each step may take several seconds {INF}.</p>
+</section>
+
+<section>
+<h3>10.5 Hard limits in every mode</h3>
+<div class="card dark"><h4>Argus never does these, whatever the mode</h4>
+<ul class="tight">
+<li><b>Never types</b> into password, PIN, card number, CVV, security code, IBAN, account number, Social Security, 2FA or verification code fields [31].</li>
+<li><b>Never types</b> text that looks like a card number, a password or an API key [31].</li>
+<li><b>Never types</b> in windows titled password, sign in, log in, credential, bank, payment, checkout or unlock [31].</li>
+<li><b>Never clicks</b> buy, purchase, place order, checkout, pay, subscribe, add to cart, donate or upgrade now [31].</li>
+<li><b>Never clicks</b> send, post, publish, reply, forward, share, comment or upload [31].</li>
+<li><b>Never clicks</b> delete, remove, uninstall, erase, empty recycle bin, wipe, format, discard or reset this PC [31].</li>
+<li><b>Never clicks</b> allow, grant, permit, run as administrator or always allow [31].</li>
+<li><b>Never presses</b> Delete, Shift+Delete, Ctrl+D, Win+R, Win+X, Win+L or Ctrl+Alt+Del [32].</li>
+<li><b>Never touches</b> a Windows permission (UAC) prompt [32].</li>
+</ul></div>
+<p>When a task needs one of these, he says so first: <span class="reply">"I'll do the rest, but I won't buy anything, send or post anything, delete anything or type passwords or payment details. I'll stop and hand that part to you."</span> [31]. At a UAC prompt he says <span class="reply">"A Windows permission prompt is up. Only you can answer it. Say carry on when you're done, or stop."</span> [31]. Every step is checked twice, once in the app and once in the Rust core [31], [32]. Each step is written to the audit log [32].</p>
+
+<h3>10.6 Games</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"what games do I have"</span>, <span class="say">"list my games"</span>, <span class="say">"how many games do I have"</span></td><td>Counts the installed games per store [30], [33].</td><td><span class="reply">"You have 12 games: 9 on Steam, 2 on Epic and 1 on Riot. Recently played: ..."</span></td></tr>
+<tr><td><span class="say">"launch Valorant"</span>, <span class="say">"play League"</span>, <span class="say">"fire up Elden Ring"</span></td><td>Launches it through its store. Nicknames work [30], [33].</td><td><span class="reply">"Launching VALORANT."</span> or <span class="reply">"Which one: A, or B?"</span></td></tr>
+<tr><td><span class="say">"start my last game"</span>, <span class="say">"continue my game"</span>, <span class="say">"play what I played last"</span></td><td>The last game he launched, else Steam's most recent [33].</td><td><span class="reply">"Launching ..."</span></td></tr>
+<tr><td><span class="say">"rescan my games"</span></td><td>Reads the stores again [30].</td><td><span class="reply">"Found 12 games."</span></td></tr>
+<tr><td><span class="say">"record that"</span>, <span class="say">"clip it"</span></td><td>Xbox Game Bar: saves the last 30 seconds (Win+Alt+G) [30].</td><td><span class="reply">"Saved the last 30 seconds."</span></td></tr>
+<tr><td><span class="say">"record the game"</span>, <span class="say">"stop recording the game"</span></td><td>Game Bar recording on or off (Win+Alt+R) [30].</td><td><span class="reply">"Recording toggled."</span></td></tr>
+<tr><td><span class="say">"screenshot the game"</span>, or just <span class="say">"screenshot"</span> while a game is in front</td><td>Game Bar screenshot (Win+Alt+PrtScn) [30].</td><td><span class="reply">"Screenshot taken."</span> (quietly)</td></tr>
+<tr><td><span class="say">"mute Discord"</span>, <span class="say">"mute my mic on Discord"</span></td><td>Presses your Discord mute key (Ctrl+Shift+M) [30].</td><td><span class="reply">"Discord mute toggled."</span></td></tr>
+<tr><td><span class="say">"deafen me on Discord"</span></td><td>Presses your Discord deafen key (Ctrl+Shift+D) [30].</td><td><span class="reply">"Discord deafen toggled."</span></td></tr>
+<tr><td><span class="say">"what's my FPS"</span>, <span class="say">"how many frames am I getting"</span></td><td>Runs PresentMon for 2 s on the game [33].</td><td><span class="reply">"About 144 frames a second."</span> Without PresentMon he gives the graphics card load.</td></tr>
+</table>
+<ul class="tight">
+<li><b>Stores read:</b> Steam, Epic, Riot (VALORANT, League of Legends, Legends of Runeterra, 2XKO), the EA app and GOG Galaxy. He reads files the stores already wrote. No accounts, no internet [33].</li>
+<li><b>Nicknames:</b> lol, league, val, cs, cs2, csgo, gta, gta 5, rdr2, red dead, apex, cod, warzone, pubg, r6, siege, ow, overwatch 2, tf2, dota, lor, runeterra, witcher, bf, fifa, ea fc, mc, rocket league [33].</li>
+<li>Words like music, song, video, playlist, Spotify, YouTube, radio, podcast and timer are never game names [33].</li>
+<li>In-game voice must be on for the five hotkey commands. Otherwise: <span class="reply">"In-game voice is off. Turn it on in Companion, Hands and games."</span> [30].</li>
+<li>Real Riot, EA and Epic paths, Game Bar and Discord keys over full-screen games, and PresentMon are untested {NT} [2]. PresentMon is not installed [2].</li>
+</ul>
+<p>Game tips (<span class="say">"give me tips for this game"</span>) are part of Mind (Chapter 11) [34].</p>
+</section>

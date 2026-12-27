@@ -17,6 +17,8 @@ import { thumbTarget } from "./reactPlan";
 import { botAnim, botLine, nowPlaying } from "./botKit";
 import { guestTalk } from "../companion/talk";
 import { memNote } from "../companion/memBus";
+import { ARGUS_MOVE_EVENT, argusNow, camNow, moveReqOf } from "../argus/talk/camMove";
+import { emit } from "@tauri-apps/api/event";
 
 async function speak(text: string) {
   bubble(text);
@@ -96,7 +98,7 @@ export async function gesture(g: Gesture, s: CameraSettings, px: CameraPlus = DE
   // Gestures hub: what's happening (music, a lesson, presenting, a game) picks which of its actions run.
   const gctx = await (await import("./hub/ctxNow")).gestureCtx();
   // A lesson's quiz question counts as a question: thumbs answer true / false (lessons/wiki.ts).
-  const list = handActions(cfg, g, { phase: companion.quiz && companion.quizGest ? "ask" : ctl.ui.phase, speaking: isSpeaking(), tour: tourOpen(), details: ask.detailsWaiting(), gctx });
+  const list = handActions(cfg, g, { phase: companion.quiz && companion.quizGest ? "ask" : ctl.ui.phase, speaking: isSpeaking(), tour: tourOpen(), details: ask.detailsWaiting(), gctx, argus: argusNow() });
   routeAll(g, list, (a) => void runAction(a, s, px));
 }
 
@@ -181,8 +183,12 @@ export async function runAction(m: string, s: CameraSettings, px: CameraPlus = D
     case "mute":
       void pc("volume", { op: m === "volumeUp" ? "up" : m === "volumeDown" ? "down" : "mute" }).catch(() => {});
       break;
-    default:
-      if (m.startsWith("key:")) void pc("press_keys", { keys: m.slice(4) }).catch(() => {});
+    default: {
+      if (m.startsWith("key:")) return void pc("press_keys", { keys: m.slice(4) }).catch(() => {});
+      // Argus camera moves (also when picked in the Gestures hub): only while Argus is out.
+      const req = moveReqOf(m);
+      if (req && camNow.out) void emit(ARGUS_MOVE_EVENT, req).catch(() => {});
+    }
   }
 }
 

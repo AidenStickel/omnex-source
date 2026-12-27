@@ -429,3 +429,46 @@ Everything shows in the Companion page's **Argus: talk** card (only while Argus 
 the whisper detector's thresholds on the real mic, barge-in against the real Atlas voice and speakers, the head-yaw
 to monitor mapping on the four monitors, panel placement on the real transparent window, open-meteo from the app,
 and the real qwen3:1.7b / qwen4:35b-a3b timings through `argus_ask`.
+
+### Camera monitor moves (as built)
+
+Owner, 2026-12-27: "I want to be able to move my Argus companion to any one of my monitor screens using my camera."
+All four ways, each with its own switch under **Companion → Argus: talk → Move with the camera**; all on by default
+except follow (it stays the older `monitors` setting, default `stay`). Nothing changes unless Argus is out (companion
+on, character `hologram`).
+
+- **Settings** (`argus.*`, `settings.ts`): `camLook` (on), `camLookGesture` (`sign:pinch`; any of `LOOK_GESTURES`),
+  `camFingers` (on), `camPoint` (on), `camScreen` ("Camera is on monitor": -1 = the main screen, the one holding
+  0,0, as before; else 1-16 counted left to right). Look + gesture and follow both use `camScreen`. The card also
+  shows **Follow my eyes** (on = `monitors: follow`, off = `stay`).
+- **Gesture defaults** (`camMove.ts`, used by `gestureRun.ts`): only the default ("") slot changes, so a gesture
+  retargeted in the Gestures hub keeps the owner's action, and with a switch off the old default comes back exactly.
+  - Point left / right → `argusLeft` / `argusRight` (one monitor, no wrap), only in the desktop context and outside a
+    tour. Music keeps next / previous song; lessons and slideshows keep their step / slide meaning. Swipes are
+    unchanged (song controls).
+  - 1-4 fingers → `argusMon1`..`argusMon4` (left to right by screen center). While Omnex asks, fingers still pick
+    option N. 5 fingers does nothing new; a number beyond the monitors does nothing and says nothing.
+  - The look gesture → `argusLook`: the monitor the head points at (`yawScreen` from the camera monitor); no face or
+    no yaw for 2 s → the monitor with the window in front; else nothing. **Pinch** is the default: its own default
+    is nothing outside a question, it reads as "pick it up and put it there", and it isn't one of the four air
+    drawings. Caveat: with "Air pen down" set to Pinch, a pinch that starts an air drawing is not a sign (the
+    existing `airBusy` check), so a quick pinch still works but a long one draws. The other choices (rock on, peace,
+    three fingers, heart hands, OK, air-drawn check) also do nothing by default outside a question; OK and the check
+    still answer yes while Omnex asks.
+- **Run:** the main window (`actions.ts runAction`) emits `ARGUS_MOVE_EVENT` (`omnex://argus-move`, `{kind: to|step|look}`)
+  while Argus is out; `argusTalkWin.ts` picks the monitor (`moveTarget`, `nthScreen`, `stepScreen`, `camIndex` in
+  `monitors.ts`) and glides with `goTo` (same spot). It skips while dragged or gliding and when Argus is already
+  there; after a move, follow mode waits 10 s and a home-mode visit is dropped.
+- **Gestures hub:** seven new actions anyone can tick on any gesture: Move Argus to the monitor I look at, one
+  monitor left / right, to monitor 1-4 (offered on point, pinch and finger counts; hub voice: "make pinch move Argus
+  to the monitor I look at", "move Argus to monitor 3", "move Argus left"). The gesture list's plain words say it.
+- **Voice** (`talkCommands.ts` → `talkOps.ts` `atalkmove`, only while Argus is out; CRT Bot keeps its own "come to
+  this screen"): "go to monitor 3" / "move to the second screen" (says "There's no monitor 5…" when there isn't),
+  "move to the left / right screen", "move one monitor to the right", "come to this screen" / "come to the screen
+  I'm looking at" (look, else the window in front).
+- **Tests:** `tests/ui/argusCamMove.test.mjs` (helpers, gesture rules on/off, asking, music, tour, hub override,
+  settings, voice), `tests/ui/argusTalkScreen.test.mjs` (the card group); updated words in the gesture manager tests.
+
+**Not verified on real hardware:** the head-yaw steps on the owner's four monitors with the camera on monitor 2,
+how reliably 1-4 finger counts read at desk distance (false moves while gesturing), pinch vs. the air pen, and the
+glide across monitors with different scaling.

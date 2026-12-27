@@ -1,5 +1,6 @@
 // Runs Argus Talk's voice commands (talkCommands.ts, the "atalk…" companion ops): briefings, ending a conversation,
-// whisper mode, the voice lock and voiceprint, personality, proactivity, monitors, the owner's city and the panels.
+// whisper mode, the voice lock and voiceprint, personality, proactivity, monitors, the owner's city, the panels and
+// moving Argus to another monitor ("go to monitor 3", "move to the left screen", "come to this screen").
 import { emit } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
 import { api, NAVIGATE } from "../../api";
@@ -9,6 +10,7 @@ import { HUD_EVENT } from "./hud";
 import { line } from "./personality";
 import { encodeTalk, talkKey, type TalkSettings } from "./settings";
 import { talk } from "./state";
+import { ARGUS_MOVE_EVENT, moveSay, type MoveReq } from "./camMove";
 
 /** Set before going to the Companion page: it opens the Argus Talk card's voiceprint step. */
 export const ENROLL_KEY = "omnex.argus.enroll";
@@ -77,6 +79,15 @@ export async function talkVoice(op: string, arg: string): Promise<RunResult> {
       if (!p) return { say: `I couldn't find ${arg}.` };
       await saveTalk({ location: JSON.stringify({ name: p.name, lat: p.lat, lon: p.lon }) });
       return { say: line("placeSaved", st, { place: p.name.split(",")[0] }) };
+    }
+    case "atalkmove": {
+      const req: MoveReq | null = arg === "look" ? { kind: "look" } : arg === "left" ? { kind: "step", dir: -1 } : arg === "right" ? { kind: "step", dir: 1 } : /^[1-9]$/.test(arg) ? { kind: "to", n: Number(arg) } : null;
+      if (!req) return { say: "", quiet: true };
+      // How many monitors there are (the main window can ask too); unknown = just try.
+      const count = req.kind === "to" ? await invoke<unknown[]>("companion_screens").then((l) => l.length).catch(() => 0) : 0;
+      const say = moveSay(req, count);
+      if (say.go) await emit(ARGUS_MOVE_EVENT, req).catch(() => {});
+      return { say: say.text };
     }
     case "atalkhud":
       await emit(HUD_EVENT, { hide: "*" }).catch(() => {});

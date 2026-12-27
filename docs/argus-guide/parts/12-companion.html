@@ -1,0 +1,109 @@
+<section>
+<h2 id="companion">12. Companion commands that work with Argus</h2>
+<p class="grp-intro">Argus shares the companion voice system with CRT Bot [39]. Most phrases work the same. Some ask for a sprite animation, such as a dance. Argus still says the reply but makes no move, because he has no sprite body. These are tagged {SKIP} [4], [7]. The full CRT Bot list is in the Omnex Companion Commands guide.</p>
+
+<p class="small"><b>The skipped moves</b> [4]: catch, fetch, trick, dance, spin, high five, toy, photo, cursor games, peek, climb, get down, to screen, blocks, seek, nap animation, tag, cross, toss, snack, makeup, perch, pet, sweat and cheer. Show, hide, sleep, wake, come, corner, cards, signs and lyrics still work [4].</p>
+
+<h3>12.1 Move and show</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What Argus does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"come here"</span>, <span class="say">"come to me"</span></td><td>Glides beside the mouse pointer [39].</td><td><span class="reply">"On my way!"</span></td></tr>
+<tr><td><span class="say">"go to the top left corner"</span> (or top right, bottom left, bottom right)</td><td>Glides to that corner and stays [39].</td><td><span class="reply">"Heading to the corner."</span></td></tr>
+<tr><td><span class="say">"stay there"</span>, <span class="say">"stay put"</span></td><td>Stays where he is [39].</td><td><span class="reply">"I'll stay right here."</span></td></tr>
+<tr><td><span class="say">"follow me"</span>, <span class="say">"wander around"</span></td><td>Changes the roam setting. He floats and never walks, so you may see no change {INF} [7], [39].</td><td><span class="reply">"Right behind you!"</span></td></tr>
+<tr><td><span class="say">"sit on this window"</span> {SKIP}</td><td>No visible move [4].</td><td><span class="reply">"I'll sit on this window."</span></td></tr>
+<tr><td><span class="say">"go away"</span>, <span class="say">"hide"</span>, <span class="say">"disappear"</span></td><td>Hides [39].</td><td><span class="reply">"See you later."</span></td></tr>
+<tr><td><span class="say">"come back"</span>, <span class="say">"show yourself"</span></td><td>Comes back [39].</td><td><span class="reply">"I'm back!"</span></td></tr>
+<tr><td><span class="say">"take a nap"</span>, <span class="say">"go to bed"</span></td><td>Sleeps (rings fold to a dot) [39].</td><td><span class="reply">"Good night."</span></td></tr>
+<tr><td><span class="say">"wake up"</span>, <span class="say">"rise and shine"</span></td><td>Boots up [39].</td><td><span class="reply">"I'm up!"</span></td></tr>
+<tr><td><span class="say">"get bigger"</span>, <span class="say">"make yourself smaller"</span></td><td>Size steps (Chapter 3) [39].</td><td><span class="reply">"Growing!"</span> / <span class="reply">"Shrinking!"</span></td></tr>
+<tr><td><span class="say">"switch the companion to CRT Bot"</span>, <span class="say">"become CRT Bot"</span></td><td>Swaps to CRT Bot [39].</td><td><span class="reply">"Switching to CRT Bot."</span></td></tr>
+<tr><td><span class="say">"go to my phone"</span>, <span class="say">"come back to my PC"</span></td><td>Hands the companion to the phone and back (Phone card) [47].</td><td>A short line.</td></tr>
+<tr><td><span class="say">"follow me between screens"</span>, <span class="say">"roam all my screens"</span>, <span class="say">"stay on this screen"</span></td><td>Older screen roaming settings [47]. For Argus, prefer the Talk monitor phrases in 6.5 {INF}.</td><td>A short line.</td></tr>
+<tr><td><span class="say">"do a dance"</span>, <span class="say">"do a spin"</span>, <span class="say">"do a trick"</span>, <span class="say">"high five"</span> {SKIP}</td><td>No visible move [4].</td><td><span class="reply">"Watch this!"</span>, <span class="reply">"Wheee!"</span>, <span class="reply">"Ta-da!"</span></td></tr>
+<tr><td><span class="say">"cut it out"</span>, <span class="say">"stop doing that"</span></td><td>Stops [39].</td><td><span class="reply">"Sorry!"</span></td></tr>
+</table>
+
+<h3>12.2 Fun and games</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"tell me a joke"</span>, <span class="say">"make me laugh"</span>, <span class="say">"I need a laugh"</span></td><td>About a third of the time the home AI writes a fresh joke (4 s limit). Otherwise a built-in joke [40].</td><td></td></tr>
+<tr><td><span class="say">"tell me a fun fact"</span>, <span class="say">"teach me something"</span></td><td>Same, with facts [40].</td><td></td></tr>
+<tr><td><span class="say">"how are you"</span>, <span class="say">"how's it going"</span>, <span class="say">"are you ok"</span>, <span class="say">"you ok"</span></td><td>His mood line [40].</td><td>See Chapter 16.</td></tr>
+<tr><td><span class="say">"play rock paper scissors"</span></td><td><span class="reply">"Rock, paper, scissors... shoot!"</span> Say rock, paper or scissors [39].</td><td></td></tr>
+<tr><td><span class="say">"play guess the number"</span></td><td><span class="reply">"I'm thinking of a number from 1 to 100."</span> Say numbers or "I give up" [39].</td><td></td></tr>
+<tr><td><span class="say">"play a game"</span>, <span class="say">"I'm bored"</span>, <span class="say">"wanna play"</span></td><td>Picks a game [39].</td><td></td></tr>
+<tr><td><span class="say">"play catch"</span>, <span class="say">"play fetch"</span>, <span class="say">"play tag"</span>, <span class="say">"hide and seek"</span>, <span class="say">"chase the laser"</span>, <span class="say">"play peekaboo"</span>, <span class="say">"climb that window"</span>, <span class="say">"build your tower"</span>, <span class="say">"take a picture of you"</span>, <span class="say">"let's play toss"</span> {SKIP}</td><td>Reply only [4], [39].</td><td>CRT Bot games</td></tr>
+<tr><td><span class="say">"here's a treat"</span>, <span class="say">"sorry"</span> {ON} {SKIP}</td><td><span class="reply">"Yum! Thank you!"</span> / <span class="reply">"Apology accepted!"</span> [39].</td><td></td></tr>
+<tr><td><span class="say">"good job"</span> / <span class="say">"bad companion"</span> {ON}</td><td><span class="reply">"Yay!"</span> / <span class="reply">"Sorry!"</span> [39].</td><td></td></tr>
+<tr><td><span class="say">"be sad"</span>, <span class="say">"act angry"</span>, <span class="say">"cheer up"</span>, <span class="say">"snap out of it"</span></td><td>Sets or clears a mood, silently [47].</td><td>No visible face on Argus {INF}</td></tr>
+<tr><td><span class="say">"when I say party time, dance"</span></td><td>Teaches a new custom command [39].</td><td></td></tr>
+</table>
+
+<h3>12.3 Attention, timers and modes</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"look at me"</span>, <span class="say">"watch this"</span></td><td>Attention lines [39].</td><td><span class="reply">"I'm looking!"</span> / <span class="reply">"Watching!"</span></td></tr>
+<tr><td><span class="say">"remind me at 5 pm to stretch"</span></td><td>A reminder [39].</td><td>A short yes.</td></tr>
+<tr><td><span class="say">"hold a timer for 5 minutes"</span>, <span class="say">"count down 5 minutes"</span></td><td>A timer with a HUD panel [39], [20].</td><td>A short yes.</td></tr>
+<tr><td><span class="say">"start a focus timer"</span>, <span class="say">"pomodoro"</span>, <span class="say">"help me focus"</span> / <span class="say">"stop the focus timer"</span></td><td>25 minutes of work, then a 5-minute break [39].</td><td><span class="reply">"Focus timer: 25 minutes of work, then a 5 minute break..."</span></td></tr>
+<tr><td><span class="say">"tell me when the download finishes"</span></td><td>Pings you when it is done [39].</td><td>A short yes.</td></tr>
+<tr><td><span class="say">"focus mode"</span>, <span class="say">"game mode"</span>, <span class="say">"party mode"</span>, <span class="say">"night mode"</span>, <span class="say">"back to normal"</span></td><td>Companion modes. Adaptive personality reads these (6.3) [39], [16].</td><td>A short yes.</td></tr>
+<tr><td><span class="say">"call me Sam"</span>, <span class="say">"my name is Sam"</span></td><td>Saves your name. Argus uses it in replies [39], [16].</td><td><span class="reply">"Nice to meet you, Sam!"</span></td></tr>
+<tr><td><span class="say">"your name is Pip"</span></td><td>Renames the companion and adds a new wake name [39].</td><td>A short yes.</td></tr>
+<tr><td><span class="say">"be calmer"</span>, <span class="say">"be more playful"</span></td><td>Liveliness [39].</td><td><span class="reply">"Okay, calmer."</span></td></tr>
+<tr><td><span class="say">"stop commenting"</span>, <span class="say">"comment less"</span>, <span class="say">"comment more"</span></td><td>Comments 0&ndash;3 [39].</td><td>A short yes.</td></tr>
+</table>
+</section>
+
+<section>
+<h3>12.4 Memory of you, chat and capture</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"remember that I like green tea"</span></td><td>Saved to shared memory. <span class="say">"forget that"</span> within 2 minutes undoes it [39].</td><td></td></tr>
+<tr><td><span class="say">"what do you remember about me"</span>, <span class="say">"what do you know"</span></td><td>Reads what he knows [39].</td><td></td></tr>
+<tr><td><span class="say">"what's my usual start time"</span>, <span class="say">"when do I usually ..."</span></td><td>Routine memory [44].</td><td></td></tr>
+<tr><td><span class="say">"stop learning my routine"</span> / <span class="say">"start learning my routine again"</span></td><td>Routine learning off or on [44].</td><td></td></tr>
+<tr><td><span class="say">"forget everything about me"</span>, <span class="say">"wipe your memory"</span></td><td>Clears the "Memory of you" card [44].</td><td>Separate from Mind's conversation memory</td></tr>
+<tr><td><span class="say">"let's chat"</span>, <span class="say">"keep me company"</span>, <span class="say">"talk with me"</span></td><td>Longer follow-up listening (120 s). Say "bye" to end [39].</td><td><span class="reply">"Sure! What's on your mind? Say bye when you're done."</span></td></tr>
+<tr><td><span class="say">"note this"</span></td><td>Saves a note [39].</td><td></td></tr>
+<tr><td><span class="say">"summarize this page"</span></td><td>Sums up the Omnex page in front with the home AI [39].</td><td>Omnex pages only</td></tr>
+<tr><td><span class="say">"copy that"</span> {ON}</td><td>Copies his last answer [39].</td><td></td></tr>
+</table>
+
+<h3>12.5 Omnex, AI status and jobs</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"how's my usage"</span>, <span class="say">"am I near my limit"</span>, <span class="say">"when does my limit reset"</span></td><td>Claude and ChatGPT plan usage [39].</td><td></td></tr>
+<tr><td><span class="say">"what's Claude doing"</span>, <span class="say">"what's Codex doing"</span>, <span class="say">"how are my code sessions"</span></td><td>Session status [39].</td><td></td></tr>
+<tr><td><span class="say">"how's the home AI"</span>, <span class="say">"how full is my VRAM"</span></td><td>Local AI status [39].</td><td></td></tr>
+<tr><td><span class="say">"what's running"</span> {ON}, <span class="say">"what jobs are going"</span></td><td>Running jobs [39].</td><td></td></tr>
+<tr><td><span class="say">"how much have I spent today"</span> {ON}, <span class="say">"how much did local save me"</span>, <span class="say">"which AI was best today"</span></td><td>Cost and savings [39].</td><td></td></tr>
+<tr><td><span class="say">"what did my AIs do today"</span>, <span class="say">"show my status"</span></td><td>Daily recap and the status card [39].</td><td></td></tr>
+<tr><td><span class="say">"pause my jobs"</span>, <span class="say">"resume my jobs"</span>, <span class="say">"retry the failed jobs"</span>, <span class="say">"start the next job"</span></td><td>Job control [39].</td><td></td></tr>
+<tr><td><span class="say">"cancel the job"</span> {ASK}</td><td>Cancels a job [39].</td><td></td></tr>
+<tr><td><span class="say">"switch to my other Claude account"</span> {ASK}</td><td>Account switch [39].</td><td></td></tr>
+<tr><td><span class="say">"use your faster brain"</span>, <span class="say">"use your smarter brain"</span>, <span class="say">"switch your brain to ..."</span></td><td>Companion brain choice [39].</td><td></td></tr>
+<tr><td><span class="say">"how's my PC"</span>, <span class="say">"what's downloading"</span>, <span class="say">"pause my downloads"</span> {ON}</td><td>PC and download status [39].</td><td></td></tr>
+<tr><td><span class="say">"what's new in Omnex"</span></td><td>Starts the What's New tour. Say next, back, skip, repeat or stop [39].</td><td></td></tr>
+</table>
+
+<h3>12.6 Media, info and screen help</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"rate this song 5 stars"</span>, <span class="say">"I love this song"</span>, <span class="say">"what songs do I like"</span></td><td>Song ratings [39].</td><td></td></tr>
+<tr><td><span class="say">"show the lyrics"</span>, <span class="say">"karaoke"</span>, <span class="say">"captions on"</span>, <span class="say">"stop captions"</span></td><td>Lyrics and captions in the bubble [39].</td><td>Works with Argus [4]</td></tr>
+<tr><td><span class="say">"find out about axolotls"</span>, <span class="say">"look X up"</span></td><td>Offline wiki when offline, web search when online [39].</td><td></td></tr>
+<tr><td><span class="say">"explain this error"</span>, <span class="say">"help me here"</span>, <span class="say">"what should I do next"</span></td><td>A screenshot is read by the local vision model [47].</td><td>Screen help must be on</td></tr>
+<tr><td><span class="say">"what's on my screen"</span>, <span class="say">"what am I looking at"</span></td><td>Same [47].</td><td>{ON}</td></tr>
+<tr><td><span class="say">"stop watching my screen"</span>, <span class="say">"only react to my apps"</span>, <span class="say">"you can watch my screen"</span></td><td>Screen vision level [47].</td><td></td></tr>
+<tr><td><span class="say">"use the make PDF skill on my notes"</span> {ASK}</td><td>Runs a local AI skill [39].</td><td></td></tr>
+</table>
+<p class="small">Dropping a file on the companion offers Summarize, Explain, Convert, Teach me this and File in Library [9]. Whether Argus shows this offer the same way as CRT Bot was not checked {INF}.</p>
+</section>

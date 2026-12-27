@@ -112,6 +112,10 @@ const ACTS: [RegExp, string][] = [
   [/^((turn )?(the )?volume up|louder|turn it up|raise the volume)$/, "volumeUp"],
   [/^((turn )?(the )?volume down|quieter|softer|turn it down|lower the volume)$/, "volumeDown"],
   [/^(mute|unmute|mute( the)? (sound|volume|audio)|mute or unmute)$/, "mute"],
+  [/^((move|send) )?argus (over )?to (the )?(monitor|screen) (i look at|im looking at|i am looking at)$/, "argusLook"],
+  [/^((move|send) )?argus (one )?((monitor|screen) )?(to the )?left$/, "argusLeft"],
+  [/^((move|send) )?argus (one )?((monitor|screen) )?(to the )?right$/, "argusRight"],
+  ...[1, 2, 3, 4].map((n): [RegExp, string] => [new RegExp(`^((move|send) )?argus to (monitor|screen) (${n}|${["one", "two", "three", "four"][n - 1]})$`), `argusMon${n}`]),
   [/^(nothing|do nothing|none)$/, "none"],
   [/^((the |its |his )?default|what it did before|the usual|normal)$/, ""],
 ];

@@ -1,0 +1,109 @@
+<section>
+<h2 id="moncam">15. Moving Argus between monitors with the camera (being built)</h2>
+<div class="card warn"><h4>In progress</h4><p>This chapter describes work that is being built on December 27, 2026. Only method 4 exists in the code today [12], [18]. Methods 1&ndash;3 are planned from your answers [46]. This chapter will be updated when the work is merged.</p></div>
+
+<h3>Your answers</h3>
+<ul class="tight">
+<li>You asked to move Argus to any of your monitors with the camera [46].</li>
+<li>You picked all of the methods, each as an option in settings [46].</li>
+<li>Your camera sits on top of <b>monitor 2</b>, counting from the left [46].</li>
+</ul>
+
+<div class="diagram">
+<svg viewBox="0 0 640 170" width="600" height="160" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<g stroke="#2fe6ff" stroke-width="1.5" fill="#16212b">
+<rect x="20" y="40" width="135" height="85" rx="4"/><rect x="170" y="40" width="135" height="85" rx="4"/><rect x="320" y="40" width="135" height="85" rx="4"/><rect x="470" y="40" width="135" height="85" rx="4"/>
+</g>
+<g fill="#dffcff" text-anchor="middle" font-size="13"><text x="87" y="88">Monitor 1</text><text x="237" y="88">Monitor 2</text><text x="387" y="88">Monitor 3</text><text x="537" y="88">Monitor 4</text></g>
+<rect x="222" y="27" width="30" height="12" rx="3" fill="#2fe6ff"/><text x="237" y="20" fill="#cfe9ef" text-anchor="middle">camera</text>
+<g fill="#cfe9ef" text-anchor="middle" font-size="10"><text x="87" y="145">1 finger</text><text x="237" y="145">2 fingers</text><text x="387" y="145">3 fingers</text><text x="537" y="145">4 fingers</text></g>
+<g fill="#7f9aa3" text-anchor="middle" font-size="9.5"><text x="87" y="160">look far left</text><text x="237" y="160">look straight ahead</text><text x="387" y="160">look right</text><text x="537" y="160">look far right</text></g>
+</svg>
+</div>
+<p class="small">Figure 2. Your four monitors with the camera on monitor 2, drawn by the guide writer. The finger and look labels show the planned mapping [46] {INF}.</p>
+
+<h3>The four methods</h3>
+<table>
+<thead><tr><th>#</th><th>Method</th><th>How you do it</th><th>Status</th></tr></thead>
+<tr><td>1</td><td><b>Look + gesture</b> (recommended)</td><td>Look at the monitor you want, then make a gesture. Argus moves there.</td><td>Being built {NT}</td></tr>
+<tr><td>2</td><td><b>Fingers = monitor</b></td><td>Hold up 1, 2, 3 or 4 fingers. That number is the monitor, counted left to right.</td><td>Being built {NT}</td></tr>
+<tr><td>3</td><td><b>Point left / right</b></td><td>Point left or right. Argus moves one monitor over. While music plays or the What's New tour runs, pointing keeps its song and tour meaning.</td><td>Being built {NT}</td></tr>
+<tr><td>4</td><td><b>Follow my eyes</b></td><td>Say <span class="say">"follow my attention"</span>. He follows your head turn after 1.5 s on a monitor.</td><td>In the code today [12], [18] {NT}</td></tr>
+</table>
+<p class="small">Source: [46] for methods 1&ndash;3; [12], [18] for method 4. The exact gesture for method 1 and the setting names are not decided in this guide's sources {INF}.</p>
+
+<h3>What already works today</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What he does</th><th>Source</th></tr></thead>
+<tr><td><span class="say">"follow my attention"</span>, <span class="say">"follow my eyes"</span>, <span class="say">"go where I look"</span></td><td>Follows your head turn (or the window in front when no face is seen).</td><td>[12], [18]</td></tr>
+<tr><td><span class="say">"stay where I put you"</span></td><td>Stays put (the default).</td><td>[12], [13]</td></tr>
+<tr><td><span class="say">"make this monitor your home"</span></td><td>Lives on this monitor and visits others to show panels.</td><td>[12], [18]</td></tr>
+<tr><td>Drag him</td><td>Drag Argus to any monitor with the mouse. He stays where you drop him.</td><td>[7]</td></tr>
+</table>
+<h4>How "follow" maps your head to a monitor today</h4>
+<ul class="tight">
+<li>The monitor with the camera counts as straight ahead [18].</li>
+<li>A small head turn (under 0.08) is ignored. Each further 0.16 of turn is one monitor to the left or right [18].</li>
+<li>With the camera on monitor 2, a small right turn points at monitor 3 and a larger one at monitor 4 {INF} [18].</li>
+<li>Where the camera's monitor number is set is outside the files this guide read {INF}.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="smalltalk">16. Conversation and small talk (being upgraded)</h2>
+<div class="card warn"><h4>Being upgraded</h4><p>A conversation upgrade is being designed with the owner right now. This chapter describes how Argus behaves today, read from the code. It will be updated when the upgrade lands.</p></div>
+
+<h3>16.1 What happens today when you say "thank you"</h3>
+<ul class="tight">
+<li>"thank you", "thanks" and "thank you so much" are part of the Everyday <b>Hello</b> phrase in the catalog (line 173) [41].</li>
+<li>That phrase always answers <span class="reply">"Hi! What can I do for you?"</span> [41].</li>
+<li>So a bare "thank you" gets a greeting back. Nothing in the code says "You're welcome." [41].</li>
+<li>"thank you" alone does not end a conversation. The end phrases need words like "that's all" after "thanks" [12], [19].</li>
+<li>"thanks" or "thank you" at the end of a longer command is ignored. "open notes, thank you" opens Notes [41].</li>
+</ul>
+
+<h3>16.2 Small talk that works today</h3>
+<table class="sm">
+<thead><tr><th>You say</th><th>What happens</th></tr></thead>
+<tr><td><span class="say">"hello"</span>, <span class="say">"hi there"</span>, <span class="say">"good afternoon"</span>, <span class="say">"good evening"</span></td><td><span class="reply">"Hi! What can I do for you?"</span> [41]</td></tr>
+<tr><td><span class="say">"good morning"</span> {ON}</td><td>The morning briefing [40].</td></tr>
+<tr><td><span class="say">"good night"</span> {ON}</td><td>The evening wrap-up and night mode [40].</td></tr>
+<tr><td><span class="say">"how are you"</span>, <span class="say">"how's it going"</span>, <span class="say">"you ok"</span>, <span class="say">"how are u"</span></td><td>His mood line [40].</td></tr>
+<tr><td><span class="say">"tell me a joke"</span>, <span class="say">"tell me something interesting"</span></td><td>A joke or a fact [40].</td></tr>
+<tr><td><span class="say">"thanks, that's all"</span>, <span class="say">"thank you, that's it"</span> {ARGUS}</td><td>Ends the conversation with a style-matched goodbye [12], [16].</td></tr>
+<tr><td><span class="say">"good job"</span>, <span class="say">"sorry"</span> {ON}</td><td><span class="reply">"Yay!"</span> / <span class="reply">"Apology accepted!"</span> [39].</td></tr>
+<tr><td><span class="say">"I'm back"</span>, <span class="say">"I'm leaving"</span>, <span class="say">"brb"</span> {ON}</td><td>Away briefing, or start guarding [40].</td></tr>
+</table>
+
+<h3>16.3 Small talk that fails today</h3>
+<p>These have no phrase entry, so they fall through [41], [42]:</p>
+<ul class="tight">
+<li>"you're welcome", "I love you", "what's your name", "who made you", "nice", "cool", "okay" [41].</li>
+<li>Free conversation such as "I had a long day" {INF} [42].</li>
+</ul>
+<h4>What he does with a phrase he does not know</h4>
+<ol class="tight">
+<li>He tries corrections, learned phrasings, multi-part commands, built-ins and synonyms [42].</li>
+<li>He tries "Did you mean ...?" for a near match [42].</li>
+<li>He tries a meaning match and the home AI. After a while he says <span class="reply">"Still thinking."</span> He gives up after about 5 s [42].</li>
+<li>The home AI will not turn your words into a chat message unless you said ask, tell, send, chat or message [42].</li>
+<li>For 3 words or fewer he says <span class="reply">"Sorry, say that again?"</span> [41].</li>
+<li>For longer phrases he says <span class="reply">"I don't have that command. Try ..."</span>, shows suggestions and listens again, up to 2 more times [41].</li>
+<li>After the third miss he drafts a request for the missing command. Mind's self-improvement may later write a skill for repeated misses [41], [38].</li>
+</ol>
+
+<h3>16.4 Why it works this way</h3>
+<ul class="tight">
+<li>The voice system was built for commands. It matches with plain code so that commands are instant and use no AI tokens [41], [42].</li>
+<li>Talk's fast answers only take clear questions sent with "ask" (Chapter 7) [14], [42].</li>
+<li>Fast answers keep no history of earlier turns [14], [21].</li>
+</ul>
+
+<h3>16.5 How to have a real conversation today</h3>
+<ul class="tight">
+<li>Start each question with <span class="say">"ask"</span>, such as <span class="say">"ask what should I cook tonight"</span> [42].</li>
+<li>Or double-click Argus and type. The companion chat keeps the conversation {INF} [7], [39].</li>
+<li>Say <span class="say">"let's chat"</span> to keep him listening for 120 seconds between your questions [39].</li>
+</ul>
+</section>
