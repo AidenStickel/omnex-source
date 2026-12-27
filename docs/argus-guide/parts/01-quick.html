@@ -22,8 +22,8 @@
 <thead><tr><th>Say</th><th>What should happen</th><th>Part</th></tr></thead>
 <tr><td><span class="say">"Hey Argus, status report"</span></td><td>He reads the time, weather (once a city is set), PC health and Omnex jobs. A panel appears beside him.</td><td>Talk, Ch. 6 [12], [17]</td></tr>
 <tr><td><span class="say">"Hey Argus, my city is Denver"</span></td><td>He looks the city up once and saves it for the weather.</td><td>Talk, Ch. 6 [12] {NET}</td></tr>
-<tr><td><span class="say">"Hey Argus, ask what is the capital of Australia"</span></td><td>He says "Asking." The quick model writes the answer in about a second. The voice then speaks it. Start questions with "ask" (Chapter 7 explains why).</td><td>Questions, Ch. 7 [14], [42]</td></tr>
-<tr><td><span class="say">"Hey Argus, ask why the sky is blue"</span></td><td>The word "why" sends it to the hard model. It takes longer and goes deeper.</td><td>Questions, Ch. 7 [14]</td></tr>
+<tr><td><span class="say">"Hey Argus, what is the capital of Australia?"</span></td><td>He says "One moment, sir." The local AI answers from the offline Wikipedia, with no internet.</td><td>Conversation, Ch. 16 [56]</td></tr>
+<tr><td><span class="say">"Hey Argus, thank you"</span></td><td><span class="reply">"You're welcome, sir."</span> Instantly, with no AI.</td><td>Conversation, Ch. 16 [53], [54]</td></tr>
 <tr><td><span class="say">"Hey Argus, lights blue"</span></td><td>SignalRGB turns your lights blue.</td><td>Control, Ch. 8 [22], [24]</td></tr>
 <tr><td><span class="say">"Hey Argus, engage gaming protocol"</span></td><td>Gaming mode, Neon Shift lights, do not disturb, game companion mode.</td><td>Control, Ch. 8 [23]</td></tr>
 <tr><td><span class="say">"Hey Argus, how are my temps"</span></td><td>Guardian reads CPU, graphics card and RAM.</td><td>Guardian, Ch. 9 [27]</td></tr>
@@ -36,7 +36,7 @@
 <ul class="tight">
 <li>After he answers, he keeps listening for 8 seconds without the wake word [13].</li>
 <li>Say <span class="say">"that's all"</span> or <span class="say">"thanks, that's all"</span> to end it. He says something like <span class="reply">"Very good. I'll be here."</span> [12], [16].</li>
-<li>A bare <span class="say">"thank you"</span> does not end it yet. Today it gets <span class="reply">"Hi! What can I do for you?"</span> (Chapter 16) [41].</li>
+<li>A plain <span class="say">"thank you"</span> gets <span class="reply">"You're welcome, sir."</span> Say <span class="say">"tell me more"</span> after an answer for the long version (Chapter 16) [54], [56].</li>
 </ul>
 
 <h3>Step 5: know the three stop buttons</h3>
@@ -78,7 +78,7 @@
 <div class="st"><b>1. Hear</b>Whisper turns your voice into text in 0.4&ndash;0.8 s {MEAS} [45].</div><div class="ar">&rarr;</div>
 <div class="st"><b>2. Check voice</b>With voice lock on and a voiceprint saved, other voices are ignored [19].</div><div class="ar">&rarr;</div>
 <div class="st"><b>3. Match</b>Plain code checks the phrase lists in order. The first match wins. No AI is used [41], [42].</div><div class="ar">&rarr;</div>
-<div class="st"><b>4. Act or answer</b>A match runs its action. An "ask &hellip;" question goes to the quick or hard model [14].</div><div class="ar">&rarr;</div>
+<div class="st"><b>4. Act or answer</b>A match runs its action. Small talk gets an instant reply. Anything else goes to the local brain [53].</div><div class="ar">&rarr;</div>
 <div class="st"><b>5. Speak</b>The voice server speaks sentence by sentence. A panel may show beside him [14], [20].</div>
 </div>
 
@@ -90,9 +90,9 @@
 <li>Companion phrases: Argus Talk first, then phone, core, 1b, 1c, 1d, moods, screen and memory [39].</li>
 <li>Everyday phrases such as "hello" come after the companion block [41].</li>
 <li>Hands screen tasks sit at the very end, so older commands win first [30].</li>
-<li>If nothing matches, the "Did you mean" ladder and the home AI try to understand you. They give up after about 5 s [42].</li>
+<li>If nothing matches, the conversation layer takes over: small talk gets a canned reply, questions and remarks go to the local brain, and only a clear action gets "I believe you meant &hellip; Shall I?" [52], [53].</li>
 </ol>
 
 <h3>Local first</h3>
-<p>Hearing, speech, matching, memory and answers all run on your PC [2]. A few features reach the internet, such as weather and news. Each one is listed in Chapter 19. Hard questions can go to Claude through your plan sign-in. You can turn that off with <span class="say">"keep everything local"</span> [36].</p>
+<p>Hearing, speech, matching, memory and answers all run on your PC [2]. Knowledge questions use the offline Wikipedia unless you say "look it up online" [56]. A few features reach the internet, such as weather and news. Each one is listed in Chapter 19. Hard questions can go to Claude through your plan sign-in. You can turn that off with <span class="say">"keep everything local"</span> [36].</p>
 </section>

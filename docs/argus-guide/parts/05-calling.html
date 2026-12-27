@@ -45,7 +45,7 @@
 <li>Turn this off with the <code>convo</code> setting in the <b>Argus: talk</b> card [13].</li>
 <li>End it early with <span class="say">"that's all"</span>, <span class="say">"that will be all"</span>, <span class="say">"nothing else"</span>, <span class="say">"we're done"</span>, <span class="say">"dismissed"</span>, <span class="say">"thanks, that's all"</span>, <span class="say">"thank you, that's it"</span> or <span class="say">"goodbye Argus"</span> {ARGUS} [12].</li>
 <li>He answers in his current style. Butler: <span class="reply">"Very good. I'll be here."</span> Professional: <span class="reply">"Understood. Standing by."</span> Casual: <span class="reply">"Okay, catch you later."</span> [16].</li>
-<li><span class="say">"let's chat"</span> or <span class="say">"keep me company"</span> stretches follow-up listening to 120 seconds. Say <span class="say">"bye"</span> to end it [39]. It does not send your free speech to an AI {INF} [39], [42].</li>
+<li><span class="say">"let's chat"</span> or <span class="say">"keep me company"</span> stretches follow-up listening to 120 seconds. Say <span class="say">"bye"</span> to end it [39]. Between questions you can talk freely; the conversation brain answers (Chapter 16) [52].</li>
 </ul>
 
 <h3>Voice lock: he only obeys you</h3>
@@ -73,8 +73,8 @@
 <li>Telling you apart from others on the real mic has not been checked {NT} [2].</li>
 </ul>
 
-<h3>The name in front: a known gap</h3>
-<p>Many older companion phrases accept "CRT Bot", "robot", "bot", "companion" or "buddy" as a name in front, but not "Argus" [39]. The wake word "Hey Argus" is removed before matching, so <span class="say">"Hey Argus, tell me a joke"</span> works [39] {INF}. Inside a follow-up, leave his name out: say <span class="say">"tell me a joke"</span>, not <span class="say">"Argus, tell me a joke"</span> {INF}.</p>
+<h3>The name in front</h3>
+<p>You can put his name in front of any command: <span class="say">"Argus, open Notepad"</span>. The conversation layer strips a leading name when that makes a command match [52], [53]. Small talk ignores names too: <span class="say">"thanks Argus"</span> is a thank-you [53].</p>
 
 <h3>Phrase grammar in the code</h3>
 <p>The phrase lists use a small grammar [12], [22]. [x] means optional. (a|b) means one of the choices. {slot} is a free slot, such as a name or a city. Spoken numbers become digits, so "thirty percent" works like "30 percent" [22]. Endings like "please" or "thanks" after other words are ignored [41].</p>

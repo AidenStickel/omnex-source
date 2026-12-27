@@ -12,12 +12,15 @@
 <tr><td>He does not hear "Hey Argus"</td><td>Check Calling it &rarr; Wake word and Always listen [10], [11]. Run the voice calibration in that card [11]. Click him instead [7].</td></tr>
 <tr><td>He cuts himself off</td><td>Barge-in may be hearing your speakers. Turn off "Talk over replies" in voice control [2], [19].</td></tr>
 <tr class="grp"><td colspan="2">Understanding</td></tr>
-<tr><td>"I don't have that command"</td><td>Check the phrase in this guide. Start questions with "ask". Leave "Argus" out of the middle of a sentence [39], [41], [42].</td></tr>
-<tr><td>"thank you" gets "Hi! What can I do for you?"</td><td>Known gap (Chapter 16). Say <span class="say">"thanks, that's all"</span> to end a talk [12], [41].</td></tr>
+<tr><td>"I don't have that command"</td><td>It now follows only a clear action nothing matched. Check the phrase in this guide, or ask <span class="say">"how do I make you &hellip;"</span> [52], [59].</td></tr>
+<tr><td>Chat answers are slow</td><td>The strong model is answering ("One moment"). Rate it <span class="say">"bad answer"</span> or ask shorter questions [52], [56].</td></tr>
+<tr><td>"My thinking engine isn't running"</td><td>Start Ollama [56].</td></tr>
+<tr><td>He calls me "sir"</td><td>Say <span class="say">"don't call me sir"</span> or <span class="say">"call me Sam"</span> [53].</td></tr>
+<tr><td>A reply annoys me</td><td>Say <span class="say">"don't say it like that"</span> [53].</td></tr>
 <tr><td>A Talk phrase does something else</td><td>Talk phrases work only while Argus is the companion. With CRT Bot they keep older meanings [12].</td></tr>
-<tr><td>"talk softer" turned on whisper mode</td><td>Expected with Argus out. Say <span class="say">"too loud"</span> to lower the volume {INF} [12], [39].</td></tr>
+<tr><td>An answer has no recent facts</td><td>Knowledge is offline by default. Add <span class="say">"look it up online"</span> [56].</td></tr>
 <tr class="grp"><td colspan="2">Answers</td></tr>
-<tr><td>Questions get the slow full agent</td><td>Ollama may be down or the models missing. Pull <code>qwen3:1.7b</code> and <code>qwen4:35b-a3b</code>. Check <code>fastVoice</code> is on [13], [14].</td></tr>
+<tr><td>Questions get no answer</td><td>Ollama may be down or the models missing. Pull <code>qwen3:1.7b</code> and <code>qwen4:35b-a3b</code>. Check "Real conversation" is on [13], [60].</td></tr>
 <tr><td>The first answer takes about 7 s</td><td>The quick model is loading. Later answers are faster [14].</td></tr>
 <tr><td>Hard answers take a long time</td><td>Expected: 14.2 tokens/s [45]. Ask shorter questions, or avoid words like "why" and "explain" for simple facts [14].</td></tr>
 <tr><td>"Offline mode is on ..."</td><td>Weather, news, facts, research and cloud answers need offline mode off [21], [36].</td></tr>
