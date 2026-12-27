@@ -6,10 +6,13 @@
 // listeners: tests/ui/cameraGestureManager.test.mjs.
 // Gestures hub (2026-12-27): a gesture runs every ticked action of its list that applies in the context (`gctx`:
 // music, lesson, present, game, desktop; hub/acts.ts pickSlots); the single-action functions return the first.
+// Argus camera moves (2026-12-27, ../argus/talk/camMove.ts): with Argus out, the defaults of point left / right, 1-4
+// fingers and the look gesture move it between monitors (`argus` in the context; missing = the old defaults).
 import type { Gesture } from "./gestures.ts";
 import { gestureMeaning } from "./meaning.ts";
 import { drawGate, itemOf, type GCtx, type GestureCfg } from "./gestureCfg.ts";
 import { pickSlots } from "./hub/acts.ts";
+import { argusMoveDefault, argusPoint, type ArgusCam } from "../argus/talk/camMove.ts";
 
 export interface HandCtx {
   phase: string;
@@ -18,6 +21,8 @@ export interface HandCtx {
   details: boolean;
   /** What's happening (hub/context.ts); missing = the plain desktop. */
   gctx?: GCtx;
+  /** Argus is out: its camera-move settings. */
+  argus?: ArgusCam;
 }
 
 const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => !!x && x !== "none"))];
@@ -26,7 +31,7 @@ const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string =
 export function handActions(cfg: GestureCfg, g: Gesture, ctx: HandCtx): string[] {
   const it = itemOf(cfg, g);
   if (!it.on || it.hidden) return [];
-  return uniq(pickSlots(it, ctx.gctx ?? "desktop").map((a) => (a ? a : gestureMeaning(g, ctx))));
+  return uniq(pickSlots(it, ctx.gctx ?? "desktop").map((a) => (a ? a : argusPoint(g, ctx) ?? gestureMeaning(g, ctx))));
 }
 
 /** What one of the 8 hand gestures runs now (the first of its actions). */
@@ -44,6 +49,8 @@ export interface MoveCtx {
   /** A guided tour is open. */
   tour?: boolean;
   gctx?: GCtx;
+  /** Argus is out: its camera-move settings. */
+  argus?: ArgusCam;
 }
 
 /** A sign's or move's default action in a context ("" in its list). */
@@ -54,7 +61,7 @@ function moveDefault(id: string, ctx: MoveCtx): string | null {
   if (id === "draw:circle") return "say:say that again";
   if (id === "draw:arrow") return ctx.tour ? "tourNext" : ctx.gctx === "present" ? "slideNext" : ctx.gctx === "lesson" ? "lessonNext" : "say:next";
   if (id.startsWith("sign:custom:") && ctx.customCmd?.trim()) return `say:${ctx.customCmd.trim()}`;
-  return null;
+  return argusMoveDefault(id, ctx);
 }
 
 /** Everything a sign, move, air drawing, finger count, taught gesture or face gesture runs now. While Omnex asks,

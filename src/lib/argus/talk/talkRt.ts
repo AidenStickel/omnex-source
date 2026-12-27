@@ -23,6 +23,7 @@ import { BRIEF_DONE_KEY, decodeTalk, parsePrint, VOICEPRINT_KEY } from "./settin
 import { talk, whispering } from "./state";
 import { fastAnswer } from "./talkAnswer";
 import { talkLive } from "./talkCommands";
+import { argusCam, camNow } from "./camMove";
 import { verify, VERIFY_MIN_SEC } from "./voiceprint";
 
 interface Sense { fullscreen: boolean; game: boolean; idleSecs: number; frontExe: string; frontTitle: string }
@@ -47,6 +48,9 @@ async function apply() {
   appRows = parseAppMap(c.appMap);
   talkLive.argus = talk.argus;
   talkLive.convo = s.convo;
+  // Moves with the camera: the gesture code reads these (camMove.ts).
+  camNow.out = talk.argus;
+  camNow.cfg = argusCam(true, s) ?? camNow.cfg;
   live.convoMs = talk.argus && s.convo ? s.convoSecs * 1000 : 0;
   setHoursWhisper(talk.argus && s.whisper);
   const ctl = await ctlOf();
@@ -145,6 +149,7 @@ export function stopTalk() {
   stops = [];
   talk.argus = false;
   talkLive.argus = false;
+  camNow.out = false;
   live.convoMs = 0;
   hub.fast = null;
   setHoursWhisper(false);

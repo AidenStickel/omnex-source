@@ -182,12 +182,14 @@ test("What your hands do: plain words, same actions on one line", () => {
   const cfg = decodeGestures({}, SIGN_IDS);
   const lines = summary(cfg, catalog());
   assert.ok(lines.includes("Open palm: pause or play music; stops Omnex talking"), lines.join("\n"));
-  assert.ok(lines.includes("Swipe right or Point right: next song (next step in a tour)"));
+  assert.ok(lines.includes("Swipe right: next song (next step in a tour)"));
+  assert.ok(lines.includes("Point right: next song (next step in a tour); with Argus out and no music, moves Argus one monitor right"));
   assert.ok(lines.includes("Wave: wake Omnex so it listens"));
   assert.ok(!lines.some((l) => l.startsWith("Peace")), "gestures that do nothing aren't listed");
   const off = summary(setOn(cfg, "stop", false), catalog());
   assert.ok(!off.some((l) => l.startsWith("Open palm")));
-  assert.equal(defaultText("count:2"), "picks option 2 when Omnex asks");
+  assert.equal(defaultText("count:2"), "picks option 2 when Omnex asks; with Argus out, moves Argus to monitor 2");
+  assert.equal(defaultText("count:5"), "picks option 5 when Omnex asks");
 });
 
 test("Try-it shows what would run and runs nothing", () => {

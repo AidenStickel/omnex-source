@@ -69,3 +69,36 @@ test("Argus talk card: defaults, every choice saves an argus.* setting, city sea
   await s.click(q('[aria-label="HUD panels"]'));
   assert.equal(store["argus.panels"], "0");
 });
+
+test("Argus talk card: Move with the camera (look + gesture, fingers, point, follow my eyes, camera monitor)", async () => {
+  const { TalkFull } = await load("src/components/argus/TalkCard.tsx");
+  const store = {};
+  const s = await render(h(TalkFull), {
+    settings_get_all: () => ({ ...store }),
+    settings_set: ({ key, value }) => void (store[key] = value),
+    argus_voiceprint_status: { ready: false, model: "", problem: "" },
+  });
+  const q = (sel) => s.host.querySelector(sel);
+  await settleUntil(() => !!q('[aria-label="Look and gesture moves Argus"]'));
+  assert.match(s.text(), /Move with the camera/);
+  for (const l of ["Look and gesture moves Argus", "Fingers pick the monitor", "Point moves Argus", "Follow my eyes"]) assert.ok(q(`[aria-label="${l}"]`), l);
+  assert.equal(q('[aria-label="Look and gesture moves Argus"]').getAttribute("aria-checked"), "true");
+  assert.equal(q('[aria-label="Follow my eyes"]').getAttribute("aria-checked"), "false", "follow is off by default (stay)");
+  assert.equal(q('select[aria-label="Look gesture"]').value, "sign:pinch");
+  assert.equal(q('select[aria-label="Camera is on monitor"]').value, "-1");
+
+  await choose(q('select[aria-label="Look gesture"]'), "sign:rockOn");
+  assert.equal(store["argus.camLookGesture"], "sign:rockOn");
+  await choose(q('select[aria-label="Camera is on monitor"]'), "2");
+  assert.equal(store["argus.camScreen"], "2");
+  await s.click(q('[aria-label="Fingers pick the monitor"]'));
+  assert.equal(store["argus.camFingers"], "0");
+  await s.click(q('[aria-label="Point moves Argus"]'));
+  assert.equal(store["argus.camPoint"], "0");
+  await s.click(q('[aria-label="Follow my eyes"]'));
+  assert.equal(store["argus.monitors"], "follow");
+  await s.click(q('[aria-label="Look and gesture moves Argus"]'));
+  assert.equal(store["argus.camLook"], "0");
+  await settleUntil(() => !q('select[aria-label="Look gesture"]'));
+  assert.equal(q('select[aria-label="Look gesture"]'), null, "the gesture picker hides with look + gesture off");
+});

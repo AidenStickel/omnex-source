@@ -1,6 +1,7 @@
 // Companion page, Argus section: the "Argus: talk" card (owner's answers 1, 2, 3, 4, 8 and 18, 2026-12-27).
 // How often it speaks up, its personality, briefings, conversations (keep talking, talk over it, only my voice,
-// whisper mode), fast spoken answers, HUD panels and the four monitors. Loaded with the page (lazy).
+// whisper mode), fast spoken answers, HUD panels, the four monitors and moving Argus with the camera (look + gesture,
+// fingers, point, follow my eyes; 2026-12-27). Loaded with the page (lazy).
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
@@ -9,6 +10,7 @@ import { COMPANION_SETTINGS_EVENT } from "../../lib/companion/settings";
 import { SWITCH_PREFIX } from "../../lib/voice/v3/switches";
 import { decodeTalk, encodeTalk, parsePlace, parsePrint, talkKey, VOICEPRINT_KEY, type TalkSettings } from "../../lib/argus/talk/settings";
 import { showPanel } from "../../lib/argus/talk/panels";
+import { LOOK_GESTURES } from "../../lib/argus/talk/camMove";
 import { ENROLL_EVENT, ENROLL_KEY } from "../../lib/argus/talk/talkOps";
 import { Options, Row, Seg, Toggle } from "../companion/HomeParts";
 import { Sel } from "../companion/p2/P2Parts";
@@ -37,6 +39,8 @@ function useTalk() {
 const PRO: [TalkSettings["proactivity"], string, string][] = [["matters", "When it matters", "Important things and your briefings"], ["very", "Very proactive", "Tips, reminders and remarks too"], ["asked", "Only when asked", "Silent unless something is critical"]];
 const STYLE: [TalkSettings["personality"], string, string][] = [["adaptive", "Adapts to me", "Formal at work, relaxed in games"], ["butler", "Dry British butler", "Polite, unflappable, a little witty"], ["professional", "Strictly professional", "Short and precise, no jokes"]];
 const MON: [TalkSettings["monitors"], string, string][] = [["stay", "Stays where I put it", ""], ["follow", "Follows my attention", "Where you look (camera) or the window you use"], ["home", "Home monitor, visits others", "Comes over to show you something, then goes back"]];
+
+const CAM_SCREENS: [number, string][] = [[-1, "Main screen"], [1, "Monitor 1"], [2, "Monitor 2"], [3, "Monitor 3"], [4, "Monitor 4"]];
 
 export function TalkShort() {
   const { s, set } = useTalk();
@@ -126,6 +130,13 @@ export function TalkFull() {
       {s.panels && <Row label="Try one"><button className="btn btn-sm" onClick={() => showPanel({ id: "test", title: "Test panel", lines: ["HUD panels look like this.", "Click a panel to close it."], ttlMs: 8000 })}>Show a test panel</button></Row>}
       <h4>Four monitors</h4>
       <Options label="Monitors" value={s.monitors} onChange={(v) => set("monitors", v)} options={MON} />
+      <h4>Move with the camera</h4>
+      <Row label="Look + gesture" sub="Look at a monitor and do the gesture"><Toggle on={s.camLook} onChange={(v) => set("camLook", v)} label="Look and gesture moves Argus" /></Row>
+      {s.camLook && <Row label="Gesture"><Sel label="Look gesture" value={s.camLookGesture} onChange={(v) => set("camLookGesture", v)} options={LOOK_GESTURES} /></Row>}
+      <Row label="Fingers = monitor" sub="Hold up 1 to 4 fingers, counted left to right"><Toggle on={s.camFingers} onChange={(v) => set("camFingers", v)} label="Fingers pick the monitor" /></Row>
+      <Row label="Point left or right" sub="One monitor that way; songs while music plays"><Toggle on={s.camPoint} onChange={(v) => set("camPoint", v)} label="Point moves Argus" /></Row>
+      <Row label="Follow my eyes" sub="Goes to the monitor you look at by itself"><Toggle on={s.monitors === "follow"} onChange={(v) => set("monitors", v ? "follow" : "stay")} label="Follow my eyes" /></Row>
+      <Row label="Camera is on monitor" sub="Look + gesture and follow need it"><Sel label="Camera is on monitor" value={s.camScreen < 1 ? -1 : s.camScreen} onChange={(v) => set("camScreen", v)} options={CAM_SCREENS} /></Row>
     </>
   );
 }

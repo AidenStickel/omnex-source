@@ -70,12 +70,12 @@ const OFFER: Record<string, string[]> = {
   stop: ["pauseMedia", "stopTalking", "mute", "mouseMode"],
   swipeRight: ["nextSong", "slideNext", "lessonNext", "nextWindow"],
   swipeLeft: ["previousSong", "slidePrev", "lessonBack", "nextWindow"],
-  pointRight: ["nextSong", "slideNext", "lessonNext", "volumeUp"],
-  pointLeft: ["previousSong", "slidePrev", "lessonBack", "volumeDown"],
+  pointRight: ["nextSong", "slideNext", "lessonNext", "volumeUp", "argusRight"],
+  pointLeft: ["previousSong", "slidePrev", "lessonBack", "volumeDown", "argusLeft"],
   "sign:ok": ["yes", "lessonNext"],
   "sign:peace": ["pauseMedia", "showDesktop"],
   "sign:rockOn": ["nextSong", "volumeUp"],
-  "sign:pinch": ["pauseMedia"],
+  "sign:pinch": ["pauseMedia", "argusLook"],
   "head:lookLeft": ["previousSong", "slidePrev"],
   "head:lookRight": ["nextSong", "slideNext"],
   "pose:armsUp": ["pauseMedia", "showDesktop"],
@@ -94,6 +94,7 @@ const OFFER: Record<string, string[]> = {
 };
 export function offers(id: string, it: Item): string[] {
   const have = new Set(listOf(it).filter((s) => !s.when?.length).map((s) => s.a));
-  const base = OFFER[id] ?? (id.startsWith("count:") ? ["yes", "lessonNext"] : ["pauseMedia", "nextSong"]);
+  const count = /^count:([1-4])$/.exec(id);
+  const base = OFFER[id] ?? (count ? ["yes", "lessonNext", `argusMon${count[1]}`] : id.startsWith("count:") ? ["yes", "lessonNext"] : ["pauseMedia", "nextSong"]);
   return ["", ...base].filter((a) => !have.has(a));
 }

@@ -42,6 +42,16 @@ export interface TalkSettings {
   hardModel: string;
   /** HUD panels beside Argus (answer 8). */
   panels: boolean;
+  /** Move with the camera (owner, 2026-12-27; camMove.ts): look at a monitor and do the look gesture. */
+  camLook: boolean;
+  /** The look gesture's id (one of camMove.ts LOOK_GESTURES). */
+  camLookGesture: string;
+  /** Hold up 1-4 fingers: Argus goes to that monitor (left to right). */
+  camFingers: boolean;
+  /** Point left / right: one monitor that way (not while music plays or in a tour). */
+  camPoint: boolean;
+  /** The monitor the camera sits on, left to right from 1; -1 = the main screen. Look + gesture and follow use it. */
+  camScreen: number;
 }
 
 export const TALK_DEFAULTS: TalkSettings = {
@@ -64,6 +74,11 @@ export const TALK_DEFAULTS: TalkSettings = {
   quickModel: "qwen3:1.7b",
   hardModel: "qwen4:35b-a3b",
   panels: true,
+  camLook: true,
+  camLookGesture: "sign:pinch",
+  camFingers: true,
+  camPoint: true,
+  camScreen: -1,
 };
 
 export const talkKey = (k: keyof TalkSettings) => `argus.${k}`;
@@ -79,8 +94,10 @@ const CHOICES: Partial<Record<keyof TalkSettings, readonly (string | number)[]>>
   personality: ["butler", "professional", "adaptive"],
   monitors: ["follow", "stay", "home"],
   units: ["f", "c"],
+  // camMove.ts LOOK_GESTURES (kept here as plain ids so this file stays free of imports).
+  camLookGesture: ["sign:pinch", "sign:rockOn", "sign:peace", "sign:three", "sign:heart", "sign:ok", "draw:check"],
 };
-const RANGES: Partial<Record<keyof TalkSettings, [number, number]>> = { homeScreen: [-1, 15], convoSecs: [4, 30], ownerMatch: [0.3, 0.8] };
+const RANGES: Partial<Record<keyof TalkSettings, [number, number]>> = { homeScreen: [-1, 15], camScreen: [-1, 16], convoSecs: [4, 30], ownerMatch: [0.3, 0.8] };
 
 export function decodeTalk(raw: Record<string, string | undefined>): TalkSettings {
   const s: TalkSettings = { ...TALK_DEFAULTS };
