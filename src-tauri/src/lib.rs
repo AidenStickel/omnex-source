@@ -150,6 +150,8 @@ mod companion; // Companion: the desktop companion's window
 mod lyrics; // Lyrics and captions in the companion's bubble
 mod camera; // Camera: webcam recordings folder, files and the local vision models
 mod argus; // Argus: the JARVIS-like assistant (Hands: apps on screen, games)
+#[path = "argus/mind.rs"]
+mod argus_mind; // Argus Mind: memory, inbox, research, builder and the cloud fallback (spec 2026-12-27-argus-jarvis)
 
 use tauri::Manager;
 

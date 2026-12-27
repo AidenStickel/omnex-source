@@ -41,6 +41,9 @@ const short = (t: string) => (t.length > 240 ? t.slice(0, 239).trimEnd() + "…"
 type Decided = { text: string; key?: string };
 const later = (ms: number) => new Promise((res) => window.setTimeout(res, ms));
 
+/** Argus Mind (answer 9): every conversation turn goes in the local memory (not private chats). */
+const memo = (role: "you" | "argus", text: string) => void import("../../../lib/argus/mind/ops").then((m) => m.recordTurn(role, text, "chat")).catch(() => {});
+
 export function useCompanionChat() {
   const [cs, setCs] = useState<ChatSettings>(CHAT_DEFAULTS);
   const [comp, setComp] = useState<CompanionSettings>(COMPANION_DEFAULTS);
@@ -201,6 +204,7 @@ export function useCompanionChat() {
   const submit = useCallback(async (text: string, typed: boolean, src: Source) => {
     if (r.current.waiting || paneBusy()) return void waitQ.current.push({ text, source: src });
     source.current = src;
+    if (src !== "voice" && !r.current.cs.private) memo("you", text);
     const d = await decide(text, typed);
     if (!d) return void (src === "typed" && setBox(""));
     await deliver(d);
@@ -229,6 +233,7 @@ export function useCompanionChat() {
 
   const onAnswer = useCallback((m: Message) => {
     const { show } = r.current.cs;
+    if (!r.current.cs.private) memo("argus", m.content);
     const src = source.current;
     source.current = "typed";
     if (show.stage) tell("play", "happy");

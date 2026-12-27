@@ -297,6 +297,12 @@ macro_rules! omnex_handlers {
             // Argus Hands: operating apps on screen (UI Automation + local vision + SendInput) and games by voice.
             argus::hands::argus_hands_begin, argus::hands::argus_hands_end, argus::hands::argus_hands_stop, argus::hands::argus_hands_state, argus::hands::argus_hands_observe, argus::hands::argus_hands_act, argus::hands::argus_hands_find,
             argus::hands_play::argus_games_list, argus::hands_play::argus_games_launch, argus::hands_play::argus_game_front, argus::hands_play::argus_game_hotkey, argus::hands_play::argus_game_fps,
+            // Argus Mind: memory, inbox (mail, calendar feed, notifications), research, live answers, fix my PC.
+            argus_mind::argus_mind_ask, argus_mind::argus_search, argus_mind::argus_web, argus_mind::argus_read_page, argus_mind::argus_feed, argus_mind::argus_ics,
+            argus_mind::argus_pc_diagnose, argus_mind::argus_pc_fix_run, argus_mind::notes::argus_toasts,
+            argus_mind::mem::argus_mem_add, argus_mind::mem::argus_mem_search, argus_mind::mem::argus_mem_list, argus_mind::mem::argus_mem_days,
+            argus_mind::mem::argus_mem_delete, argus_mind::mem::argus_mem_delete_day, argus_mind::mem::argus_mem_clear,
+            argus_mind::mail::argus_mail_status, argus_mind::mail::argus_mail_save, argus_mind::mail::argus_mail_forget, argus_mind::mail::argus_mail_fetch, argus_mind::mail::argus_mail_send,
         ]
     };
 }

@@ -40,6 +40,9 @@ const LessonsFull = lazy(() => import("./P2Lessons").then((m) => ({ default: m.L
 /** Argus Hands: operating apps on screen and games by voice (loaded with the page). */
 const HandsShort = lazy(() => import("../../argus/HandsCard").then((m) => ({ default: m.HandsShort })));
 const HandsFull = lazy(() => import("../../argus/HandsCard").then((m) => ({ default: m.HandsFull })));
+// Argus Mind (spec 2026-12-27-argus-jarvis, part 5): memory, inbox, research, building, self-improvement.
+const MindShort = lazy(() => import("../../argus/mind/MindCard").then((m) => ({ default: m.MindShort })));
+const MindFull = lazy(() => import("../../argus/mind/MindCard").then((m) => ({ default: m.MindFull })));
 
 type Card = { key: string; title: string; icon: string; short: ReactNode; full: ReactNode };
 const PERSONALITY: [CompanionSettings["personality"], string][] = [["buddy", "Friendly buddy"], ["calm", "Calm assistant"], ["playful", "Playful"], ["custom", "Custom"]];
@@ -148,6 +151,7 @@ export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, 
     { key: "games", title: "Games", icon: "🎮", short: <GamesShort onMore={() => openCard("games")} />, full: <GamesPanel /> },
     { key: "lessons", title: "Lessons", icon: "✎", short: <Suspense fallback={null}><LessonsShort onMore={() => openCard("lessons")} /></Suspense>, full: <Suspense fallback={null}><LessonsFull s={s} set={set} /></Suspense> },
     { key: "memory", title: "Memory of you", icon: "◷", short: <Suspense fallback={null}><MemoryShort s={s} set={set} /></Suspense>, full: <Suspense fallback={null}><MemoryFull s={s} set={set} /></Suspense> },
+    { key: "mind", title: "Argus mind", icon: "✧", short: <Suspense fallback={null}><MindShort onMore={() => openCard("mind")} /></Suspense>, full: <Suspense fallback={null}><MindFull /></Suspense> },
     { key: "phone", title: "Phone", icon: "📱", short: <PhoneShort s={s} set={set} />, full: <PhoneFull s={s} set={set} /> },
     { key: "lyrics", title: "Lyrics and captions", icon: "♪", short: <><Row label="When"><Sel label="Lyrics and captions" value={s.lyricsWhen} onChange={(v) => set("lyricsWhen", v)} options={[["off", "Off"], ["ask", "When I ask"], ["music", "Auto for music"], ["all", "Auto, music + videos"]]} /></Row><Row label="Display"><Sel label="Display" value={s.lyricsStyle} onChange={(v) => set("lyricsStyle", v)} options={[["karaoke", "Karaoke line"], ["scroll", "Scrolling captions"]]} /></Row><Row label="Text size" sub={`${s.lyricsSize}%`}><input type="range" className="p2-range" min={100} max={250} step={10} value={s.lyricsSize} onChange={(e) => set("lyricsSize", Number(e.target.value))} aria-label="Lyrics box size" /></Row><Row label="Sing along"><Toggle on={s.lyricsSing} onChange={(v) => set("lyricsSing", v)} label="Sing along" /></Row></>, full: <LyricsPanel s={s} set={set} /> },
     { key: "tune", title: "Tune everything", icon: "⚙", short: <Suspense fallback={null}><TuneShort onOpen={() => openCard("tune")} /></Suspense>, full: null },
