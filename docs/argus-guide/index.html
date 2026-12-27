@@ -138,7 +138,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <div class="hero"><h1>The Argus Guide</h1><div class="meta">Everything you can do with Argus, the Omnex hologram companion: what to tell him, what to ask him, how smart and how fast he is, and what he cannot do yet &middot; read from the code on branch <i>overhaul</i> (a227470) &middot; December 27, 2026</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one complete reference for every Argus feature, phrase, setting and limit.<br>
-<b>EX:</b> Argus is a local voice assistant with five parts (Talk, Control, Guardian, Hands and Mind) and about 230 phrase patterns that plain code matches without AI tokens [2], [12], [22], [27], [30], [34]. His hard-question model, qwen4:35b-a3b, scored 10 of 10 on the logic test at 14.2 tokens per second on your PC [45]. Voice and camera moves now reach all four monitors (Chapter 15); small talk such as "thank you" stays weak, and most December 27 features are untested on real hardware (Chapters 16 and 20).</div>
+<b>EX:</b> Argus is a local voice assistant with five parts (Talk, Control, Guardian, Hands and Mind) and about 230 phrase patterns that plain code matches without AI tokens [2], [12], [22], [27], [30], [34]. His hard-question model, qwen4:35b-a3b, scored 10 of 10 on the logic test at 14.2 tokens per second on your PC [45]. He now holds real conversations, answering "thank you" with "You're welcome, sir" and knowledge questions offline by default, and he moves to any of your four monitors by voice or camera (Chapters 15 and 16); most December 27 features are still untested on real hardware (Chapter 20).</div>
 
 <div class="kpis">
 <div class="kpi"><b>5</b><span>Parts: Talk, Control, Guardian, Hands, Mind [2]</span></div>
@@ -154,6 +154,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <li>Numbers in brackets, like [12], point to the source files and tests in the References at the end. Citations follow IEEE style [48].</li>
 <li>Numbers inside sample replies, such as "12 games" or "55&deg;C", are examples of the reply's form. Your numbers will differ.</li>
 <li>Every phrase can start with <span class="say">"Hey Argus"</span>. Chapter 5 explains when you need it.</li>
+<li>You can also just talk to him. Anything that is not a command goes to his conversation brain (Chapter 16).</li>
 </ul>
 <p><b>Tags used in this guide:</b></p>
 <table class="sm">
@@ -175,27 +176,28 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <div class="toc">
 <div><span class="t">1. Quick start: your first ten minutes</span><span class="dots"></span><span class="pg" data-pg="quick">3</span></div>
 <div><span class="t">2. Meet Argus</span><span class="dots"></span><span class="pg" data-pg="meet">4</span></div>
-<div><span class="t">3. How he looks and moves</span><span class="dots"></span><span class="pg" data-pg="look">5</span></div>
-<div><span class="t">4. His voice, quiet mode and whisper mode</span><span class="dots"></span><span class="pg" data-pg="voice">7</span></div>
-<div><span class="t">5. Calling him and talking to him</span><span class="dots"></span><span class="pg" data-pg="calling">9</span></div>
-<div><span class="t">6. Talk: briefings, personality, monitors and panels</span><span class="dots"></span><span class="pg" data-pg="talk">11</span></div>
-<div><span class="t">7. Asking questions: quick, hard and cloud answers</span><span class="dots"></span><span class="pg" data-pg="ask">14</span></div>
-<div><span class="t">8. Control: protocols, lights, performance and smart home</span><span class="dots"></span><span class="pg" data-pg="control">16</span></div>
-<div><span class="t">9. Guardian: PC health, security and away</span><span class="dots"></span><span class="pg" data-pg="guardian">20</span></div>
-<div><span class="t">10. Hands: operating apps and games</span><span class="dots"></span><span class="pg" data-pg="hands">23</span></div>
-<div><span class="t">11. Mind: memory, live answers, research, inbox and building</span><span class="dots"></span><span class="pg" data-pg="mind">26</span></div>
-<div><span class="t">12. Companion commands that work with Argus</span><span class="dots"></span><span class="pg" data-pg="companion">30</span></div>
-<div><span class="t">13. Gestures and the camera</span><span class="dots"></span><span class="pg" data-pg="gestures">34</span></div>
-<div><span class="t">14. Lessons and show-me</span><span class="dots"></span><span class="pg" data-pg="lessons">36</span></div>
-<div><span class="t">15. Moving Argus between monitors with the camera</span><span class="dots"></span><span class="pg" data-pg="moncam">37</span></div>
-<div><span class="t">16. Conversation and small talk (being upgraded)</span><span class="dots"></span><span class="pg" data-pg="smalltalk">39</span></div>
-<div><span class="t">17. How smart and how fast</span><span class="dots"></span><span class="pg" data-pg="smart">41</span></div>
-<div><span class="t">18. Every setting and its default</span><span class="dots"></span><span class="pg" data-pg="settings">43</span></div>
-<div><span class="t">19. Privacy: what stays local and what uses the internet</span><span class="dots"></span><span class="pg" data-pg="privacy">47</span></div>
-<div><span class="t">20. What Argus can't do yet</span><span class="dots"></span><span class="pg" data-pg="cant">49</span></div>
-<div><span class="t">21. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">51</span></div>
-<div><span class="t">22. Cheat sheet: the top 40 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat">53</span></div>
-<div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs">54</span></div>
+<div><span class="t">3. How he looks and moves</span><span class="dots"></span><span class="pg" data-pg="look">6</span></div>
+<div><span class="t">4. His voice, quiet mode and whisper mode</span><span class="dots"></span><span class="pg" data-pg="voice">8</span></div>
+<div><span class="t">5. Calling him and talking to him</span><span class="dots"></span><span class="pg" data-pg="calling">10</span></div>
+<div><span class="t">6. Talk: briefings, personality, monitors and panels</span><span class="dots"></span><span class="pg" data-pg="talk">12</span></div>
+<div><span class="t">7. Asking questions: quick, hard and cloud answers</span><span class="dots"></span><span class="pg" data-pg="ask">15</span></div>
+<div><span class="t">8. Control: protocols, lights, performance and smart home</span><span class="dots"></span><span class="pg" data-pg="control">18</span></div>
+<div><span class="t">9. Guardian: PC health, security and away</span><span class="dots"></span><span class="pg" data-pg="guardian">22</span></div>
+<div><span class="t">10. Hands: operating apps and games</span><span class="dots"></span><span class="pg" data-pg="hands">25</span></div>
+<div><span class="t">11. Mind: memory, live answers, research, inbox and building</span><span class="dots"></span><span class="pg" data-pg="mind">28</span></div>
+<div><span class="t">12. Companion commands that work with Argus</span><span class="dots"></span><span class="pg" data-pg="companion">32</span></div>
+<div><span class="t">13. Gestures and the camera</span><span class="dots"></span><span class="pg" data-pg="gestures">36</span></div>
+<div><span class="t">14. Lessons and show-me</span><span class="dots"></span><span class="pg" data-pg="lessons">38</span></div>
+<div><span class="t">15. Moving Argus between monitors with the camera</span><span class="dots"></span><span class="pg" data-pg="moncam">39</span></div>
+<div><span class="t">16. Conversation and small talk</span><span class="dots"></span><span class="pg" data-pg="smalltalk">41</span></div>
+<div><span class="t">17. How smart and how fast</span><span class="dots"></span><span class="pg" data-pg="smart">44</span></div>
+<div><span class="t">18. Every setting and its default</span><span class="dots"></span><span class="pg" data-pg="settings">46</span></div>
+<div><span class="t">19. Privacy: what stays local and what uses the internet</span><span class="dots"></span><span class="pg" data-pg="privacy">51</span></div>
+<div><span class="t">20. What Argus can't do yet</span><span class="dots"></span><span class="pg" data-pg="cant">53</span></div>
+<div><span class="t">21. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble">55</span></div>
+<div><span class="t">22. Cheat sheet: the top 40 phrases</span><span class="dots"></span><span class="pg" data-pg="cheat">57</span></div>
+<div><span class="t">23. Argus's end goal</span><span class="dots"></span><span class="pg" data-pg="endgoal">58</span></div>
+<div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs">59</span></div>
 </div>
 </section>
 
@@ -223,8 +225,8 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <thead><tr><th>Say</th><th>What should happen</th><th>Part</th></tr></thead>
 <tr><td><span class="say">"Hey Argus, status report"</span></td><td>He reads the time, weather (once a city is set), PC health and Omnex jobs. A panel appears beside him.</td><td>Talk, Ch. 6 [12], [17]</td></tr>
 <tr><td><span class="say">"Hey Argus, my city is Denver"</span></td><td>He looks the city up once and saves it for the weather.</td><td>Talk, Ch. 6 [12] <span class="net">uses the internet</span></td></tr>
-<tr><td><span class="say">"Hey Argus, ask what is the capital of Australia"</span></td><td>He says "Asking." The quick model writes the answer in about a second. The voice then speaks it. Start questions with "ask" (Chapter 7 explains why).</td><td>Questions, Ch. 7 [14], [42]</td></tr>
-<tr><td><span class="say">"Hey Argus, ask why the sky is blue"</span></td><td>The word "why" sends it to the hard model. It takes longer and goes deeper.</td><td>Questions, Ch. 7 [14]</td></tr>
+<tr><td><span class="say">"Hey Argus, what is the capital of Australia?"</span></td><td>He says "One moment, sir." The local AI answers from the offline Wikipedia, with no internet.</td><td>Conversation, Ch. 16 [56]</td></tr>
+<tr><td><span class="say">"Hey Argus, thank you"</span></td><td><span class="reply">"You're welcome, sir."</span> Instantly, with no AI.</td><td>Conversation, Ch. 16 [53], [54]</td></tr>
 <tr><td><span class="say">"Hey Argus, lights blue"</span></td><td>SignalRGB turns your lights blue.</td><td>Control, Ch. 8 [22], [24]</td></tr>
 <tr><td><span class="say">"Hey Argus, engage gaming protocol"</span></td><td>Gaming mode, Neon Shift lights, do not disturb, game companion mode.</td><td>Control, Ch. 8 [23]</td></tr>
 <tr><td><span class="say">"Hey Argus, how are my temps"</span></td><td>Guardian reads CPU, graphics card and RAM.</td><td>Guardian, Ch. 9 [27]</td></tr>
@@ -237,7 +239,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <ul class="tight">
 <li>After he answers, he keeps listening for 8 seconds without the wake word [13].</li>
 <li>Say <span class="say">"that's all"</span> or <span class="say">"thanks, that's all"</span> to end it. He says something like <span class="reply">"Very good. I'll be here."</span> [12], [16].</li>
-<li>A bare <span class="say">"thank you"</span> does not end it yet. Today it gets <span class="reply">"Hi! What can I do for you?"</span> (Chapter 16) [41].</li>
+<li>A plain <span class="say">"thank you"</span> gets <span class="reply">"You're welcome, sir."</span> Say <span class="say">"tell me more"</span> after an answer for the long version (Chapter 16) [54], [56].</li>
 </ul>
 
 <h3>Step 5: know the three stop buttons</h3>
@@ -279,7 +281,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <div class="st"><b>1. Hear</b>Whisper turns your voice into text in 0.4&ndash;0.8 s <span class="meas">Measured</span> [45].</div><div class="ar">&rarr;</div>
 <div class="st"><b>2. Check voice</b>With voice lock on and a voiceprint saved, other voices are ignored [19].</div><div class="ar">&rarr;</div>
 <div class="st"><b>3. Match</b>Plain code checks the phrase lists in order. The first match wins. No AI is used [41], [42].</div><div class="ar">&rarr;</div>
-<div class="st"><b>4. Act or answer</b>A match runs its action. An "ask &hellip;" question goes to the quick or hard model [14].</div><div class="ar">&rarr;</div>
+<div class="st"><b>4. Act or answer</b>A match runs its action. Small talk gets an instant reply. Anything else goes to the local brain [53].</div><div class="ar">&rarr;</div>
 <div class="st"><b>5. Speak</b>The voice server speaks sentence by sentence. A panel may show beside him [14], [20].</div>
 </div>
 
@@ -291,11 +293,11 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <li>Companion phrases: Argus Talk first, then phone, core, 1b, 1c, 1d, moods, screen and memory [39].</li>
 <li>Everyday phrases such as "hello" come after the companion block [41].</li>
 <li>Hands screen tasks sit at the very end, so older commands win first [30].</li>
-<li>If nothing matches, the "Did you mean" ladder and the home AI try to understand you. They give up after about 5 s [42].</li>
+<li>If nothing matches, the conversation layer takes over: small talk gets a canned reply, questions and remarks go to the local brain, and only a clear action gets "I believe you meant &hellip; Shall I?" [52], [53].</li>
 </ol>
 
 <h3>Local first</h3>
-<p>Hearing, speech, matching, memory and answers all run on your PC [2]. A few features reach the internet, such as weather and news. Each one is listed in Chapter 19. Hard questions can go to Claude through your plan sign-in. You can turn that off with <span class="say">"keep everything local"</span> [36].</p>
+<p>Hearing, speech, matching, memory and answers all run on your PC [2]. Knowledge questions use the offline Wikipedia unless you say "look it up online" [56]. A few features reach the internet, such as weather and news. Each one is listed in Chapter 19. Hard questions can go to Claude through your plan sign-in. You can turn that off with <span class="say">"keep everything local"</span> [36].</p>
 </section>
 
 <section>
@@ -412,18 +414,18 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <table class="ph3">
 <colgroup><col class="a"><col class="b"><col class="c"></colgroup>
 <thead><tr><th>Say</th><th>What happens</th><th>He replies</th></tr></thead>
-<tr><td><span class="say">"you talk too much"</span>, <span class="say">"quiet mode"</span>, <span class="say">"stay quiet"</span>, <span class="say">"be quiet from now on"</span>, <span class="say">"be quiet until I say so"</span>, <span class="say">"stop talking so much"</span>, <span class="say">"silence yourself"</span></td><td>Saves your talk slider. Sets it to 0 (Silent). Stops the current speech. Answers show only in the bubble [40].</td><td>In the bubble only: <span class="reply">"Okay, I'll keep quiet. Say "you can talk again" whenever you want me back."</span></td></tr>
-<tr><td><span class="say">"you can talk again"</span>, <span class="say">"talk normally"</span>, <span class="say">"unmute yourself"</span>, <span class="say">"quiet mode off"</span>, <span class="say">"end quiet mode"</span></td><td>Restores your earlier talk level (1&ndash;3, default 2) [40].</td><td><span class="reply">"Thanks! I'm back to normal."</span></td></tr>
+<tr><td><span class="say">"you talk too much"</span>, <span class="say">"quiet mode"</span>, <span class="say">"stay quiet"</span>, <span class="say">"be quiet from now on"</span>, <span class="say">"be quiet until I say so"</span>, <span class="say">"stop talking so much"</span>, <span class="say">"silence yourself"</span></td><td>Saves your talk slider. Sets it to 0 (Silent). Stops the current speech. Answers show only in the bubble [40].</td><td>In the bubble only. Argus (butler): <span class="reply">"I shall hold my tongue. Say &ldquo;you can talk again&rdquo; when you want me back."</span> [16]</td></tr>
+<tr><td><span class="say">"you can talk again"</span>, <span class="say">"talk normally"</span>, <span class="say">"unmute yourself"</span>, <span class="say">"quiet mode off"</span>, <span class="say">"end quiet mode"</span></td><td>Restores your earlier talk level (1&ndash;3, default 2) [40].</td><td>Argus (butler): <span class="reply">"Thank you. I'm back."</span> CRT Bot: <span class="reply">"Thanks! I'm back to normal."</span> [16], [40]</td></tr>
 <tr><td><span class="say">"be quiet for an hour"</span></td><td>Mutes him for 60 minutes [39].</td><td><span class="reply">"Okay, quiet for an hour. I'll still be here."</span></td></tr>
 <tr><td><span class="say">"be quiet for 20 minutes"</span></td><td>Mutes him for 1 to 600 minutes [39].</td><td>A short yes.</td></tr>
 </table>
-<p class="small">The Talk part also defines butler-styled quiet lines. Nothing calls them yet, so you hear the lines above <span class="inf2">Inference</span> [16].</p>
+<p class="small">Argus uses his own quiet-mode line for his current style: butler, professional or relaxed [16], [40].</p>
 
 <h3>Whisper mode: softer and shorter</h3>
 <table class="ph3">
 <colgroup><col class="a"><col class="b"><col class="c"></colgroup>
 <thead><tr><th>Say</th><th>What happens</th><th>He replies</th></tr></thead>
-<tr><td><span class="say">"whisper mode on"</span>, <span class="say">"turn on whisper mode"</span>, <span class="say">"speak quietly"</span>, <span class="say">"talk softer"</span> <span class="arg">Argus out only</span></td><td>Whisper mode for one hour [12].</td><td><span class="reply">"Whisper mode on for an hour."</span></td></tr>
+<tr><td><span class="say">"whisper mode on"</span>, <span class="say">"turn on whisper mode"</span>, <span class="say">"talk quietly"</span>, <span class="say">"speak softly"</span>, <span class="say">"whisper to me"</span> <span class="arg">Argus out only</span></td><td>Whisper mode for one hour [12].</td><td><span class="reply">"Whisper mode on for an hour."</span></td></tr>
 <tr><td><span class="say">"whisper mode off"</span>, <span class="say">"stop whisper mode"</span>, <span class="say">"talk normally again"</span> <span class="arg">Argus out only</span></td><td>Normal replies again [12].</td><td><span class="reply">"Whisper mode off."</span></td></tr>
 </table>
 <ul class="tight">
@@ -437,7 +439,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <h3>Other voice controls</h3>
 <table class="sm">
 <tr><td class="nw"><span class="say">"talk louder"</span>, <span class="say">"speak up"</span></td><td>Raises the system volume [39].</td></tr>
-<tr><td class="nw"><span class="say">"too loud"</span>, <span class="say">"be quieter"</span></td><td>Lowers the system volume [39]. With Argus out, <span class="say">"talk softer"</span> turns on whisper mode instead, because Argus Talk phrases are checked first <span class="inf2">Inference</span> [12], [39].</td></tr>
+<tr><td class="nw"><span class="say">"talk softer"</span>, <span class="say">"too loud"</span>, <span class="say">"be quieter"</span></td><td>Lowers the system volume, with Argus too [12], [39], [52].</td></tr>
 <tr><td class="nw"><span class="say">"talk less"</span>, <span class="say">"keep it short"</span></td><td>Shorter replies (short, normal, long) [39].</td></tr>
 <tr><td class="nw"><span class="say">"talk more"</span></td><td>Longer replies [39].</td></tr>
 <tr><td class="nw">Press <b>Esc</b></td><td>Cuts off a spoken answer at once [14].</td></tr>
@@ -493,7 +495,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <li>Turn this off with the <code>convo</code> setting in the <b>Argus: talk</b> card [13].</li>
 <li>End it early with <span class="say">"that's all"</span>, <span class="say">"that will be all"</span>, <span class="say">"nothing else"</span>, <span class="say">"we're done"</span>, <span class="say">"dismissed"</span>, <span class="say">"thanks, that's all"</span>, <span class="say">"thank you, that's it"</span> or <span class="say">"goodbye Argus"</span> <span class="arg">Argus out only</span> [12].</li>
 <li>He answers in his current style. Butler: <span class="reply">"Very good. I'll be here."</span> Professional: <span class="reply">"Understood. Standing by."</span> Casual: <span class="reply">"Okay, catch you later."</span> [16].</li>
-<li><span class="say">"let's chat"</span> or <span class="say">"keep me company"</span> stretches follow-up listening to 120 seconds. Say <span class="say">"bye"</span> to end it [39]. It does not send your free speech to an AI <span class="inf2">Inference</span> [39], [42].</li>
+<li><span class="say">"let's chat"</span> or <span class="say">"keep me company"</span> stretches follow-up listening to 120 seconds. Say <span class="say">"bye"</span> to end it [39]. Between questions you can talk freely; the conversation brain answers (Chapter 16) [52].</li>
 </ul>
 
 <h3>Voice lock: he only obeys you</h3>
@@ -521,8 +523,8 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <li>Telling you apart from others on the real mic has not been checked <span class="nt">Not tested on real hardware yet</span> [2].</li>
 </ul>
 
-<h3>The name in front: a known gap</h3>
-<p>Many older companion phrases accept "CRT Bot", "robot", "bot", "companion" or "buddy" as a name in front, but not "Argus" [39]. The wake word "Hey Argus" is removed before matching, so <span class="say">"Hey Argus, tell me a joke"</span> works [39] <span class="inf2">Inference</span>. Inside a follow-up, leave his name out: say <span class="say">"tell me a joke"</span>, not <span class="say">"Argus, tell me a joke"</span> <span class="inf2">Inference</span>.</p>
+<h3>The name in front</h3>
+<p>You can put his name in front of any command: <span class="say">"Argus, open Notepad"</span>. The conversation layer strips a leading name when that makes a command match [52], [53]. Small talk ignores names too: <span class="say">"thanks Argus"</span> is a thank-you [53].</p>
 
 <h3>Phrase grammar in the code</h3>
 <p>The phrase lists use a small grammar [12], [22]. [x] means optional. (a|b) means one of the choices. {slot} is a free slot, such as a name or a city. Spoken numbers become digits, so "thirty percent" works like "30 percent" [22]. Endings like "please" or "thanks" after other words are ignored [41].</p>
@@ -588,7 +590,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </table>
 <p><b>How adaptive picks a style</b> [16]: professional when focus mode is on or a coding or office app is in front. Casual (shown as "Relaxed") in game or party mode, or with a game, video or music app in front. Butler the rest of the time. He checks again every 20 seconds [14].</p>
 <p><b>Length rules for every answer</b> [16]: one short sentence in whisper mode; 1&ndash;2 sentences when set to short; 1&ndash;3 normally; up to 5 when set to long. Plain words. No lists, markdown or emoji. Answer first. Say so when unsure. He uses your name when it is set in <b>It calls you</b> [11], [16].</p>
-<p class="small">There are no humor or formality sliders. Personality is one three-way choice [13]. The Character card's older personality options apply to CRT Bot <span class="inf2">Inference</span> [11].</p>
+<p class="small">Wit is a separate Conversation setting: light (default), lots, or neutral. Argus drops the wit while a work app is in front [52], [60]. The Character card's older personality options apply to CRT Bot <span class="inf2">Inference</span> [11].</p>
 </section>
 
 <section class="flow">
@@ -611,7 +613,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <li>In <code>very</code> mode each source speaks at most once per 3 minutes.</li>
 <li>In quiet mode, quiet hours or Silent, he shows the panel without speaking.</li>
 </ol>
-<p class="small">The gate keeps up to 20 held lines for "welcome back" [15]. Nothing reads that list yet <span class="inf2">Inference</span>. Guardian uses the same three modes for its alerts (Chapter 9) [28].</p>
+<p class="small">The gate keeps up to 20 held lines. They now come with the "welcome back" greeting when you return (16.7) [15], [52]. Guardian uses the same three modes for its alerts (Chapter 9) [28].</p>
 
 <h3>6.5 Monitors without the camera</h3>
 <table class="ph3">
@@ -650,44 +652,43 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 
 <section>
 <h2 id="ask">7. Asking questions: quick, hard and cloud answers</h2>
-<p class="grp-intro">Argus has two answer paths. Talk answers spoken "ask" questions fast on your PC. Mind handles "ask Claude", live facts and the cloud rules. Typed questions go to the companion chat [14], [36].</p>
+<p class="grp-intro">Just ask. Plain spoken questions no longer need "ask" in front [52]. The conversation layer answers them in place, by voice, with the local AI [52], [56]. Mind handles "ask Claude", live facts and the cloud rules [36]. This chapter explains the routing; Chapter 16 covers conversation in full.</p>
 
-<h3>7.1 How to ask so he answers</h3>
-<div class="card warn"><h4>Start a spoken question with "ask"</h4>
-<p>The voice system only sends your words to an AI when you clearly ask for it [42]. It looks for words like "ask", "tell", "send", "chat" or "message" [42]. A bare spoken question, such as "what is the capital of Australia", matches no command. It can end with "Did you mean ...?" or "I don't have that command." <span class="inf2">Inference</span> [42].</p>
-<p>So say <span class="say">"ask what is the capital of Australia"</span> or <span class="say">"ask why the sky is blue"</span>. Three other forms also work: <span class="say">"who is Ada Lovelace"</span>, <span class="say">"define entropy"</span> and <span class="say">"what does entropy mean"</span>. Those use Mind's quick fact (7.4) [34].</p></div>
+<h3>7.1 How to ask</h3>
+<div class="card best"><h4>Talk to him normally</h4>
+<p>Say <span class="say">"what is the capital of Australia?"</span>, <span class="say">"why is the sky blue?"</span> or <span class="say">"how do magnets work?"</span>. He answers in 1&ndash;2 sentences. Say <span class="say">"tell me more"</span> for up to six [52], [56].</p>
+<p><b>Knowledge questions stay offline</b> by default: the local AI plus the offline Wikipedia [13], [57]. Add <span class="say">"&hellip;, look it up online"</span> to use the web for that one question [56].</p>
+<p>A plain <span class="say">"ask &hellip;"</span> with no AI named is answered the same way, in place [52].</p></div>
 
-<h3>7.2 Talk's fast spoken answers</h3>
+<h3>7.2 Quick or hard: which model answers</h3>
 <div class="flowx">
-<div class="st"><b>1. You ask</b>"ask &hellip;", "tell the AI &hellip;" or "send a message &hellip;" [42].</div><div class="ar">&rarr;</div>
-<div class="st"><b>2. Plain question?</b>It starts with a question word or ends with "?". It is not a task [14].</div><div class="ar">&rarr;</div>
-<div class="st"><b>3. Quick or hard?</b>Over 16 words, or a hard keyword, means hard [14].</div><div class="ar">&rarr;</div>
-<div class="st"><b>4. Local model</b>Ollama answers with thinking off [21].</div><div class="ar">&rarr;</div>
+<div class="st"><b>1. You ask</b>Any question or remark that is not a command [53].</div><div class="ar">&rarr;</div>
+<div class="st"><b>2. Knowledge?</b>Facts about the world get offline Wikipedia facts, or web facts when asked [56].</div><div class="ar">&rarr;</div>
+<div class="st"><b>3. Quick or hard?</b>Over 16 words, or a hard keyword, means hard [14], [56].</div><div class="ar">&rarr;</div>
+<div class="st"><b>4. Local model</b>Ollama answers with thinking off. Slow answers start with "One moment, sir." [21], [56]</div><div class="ar">&rarr;</div>
 <div class="st"><b>5. Speak</b>Sentence by sentence. The next one is prepared while one plays [14].</div>
 </div>
-
-<h4>What counts as a plain question</h4>
+<h4>Question, remark or command?</h4>
 <ul class="tight">
-<li>It starts with: what, who, when, where, why, how, which, is, are, am, was, were, do, does, did, can, could, would, should, will, tell me, explain, describe, define, give me, name, list, compare, calculate, any idea, got any, I wonder, remind me what [14].</li>
-<li>Or it ends with a question mark [14].</li>
-<li>It is not a task. Tasks start with: open, close, start, launch, run, play, pause, stop, turn, set, switch, send, write, draft, email, message, text, create, make, build, fix, install, download, delete, remove, move, search, find, go, show, book, buy, order, schedule, or "remind me at/in/to" [14].</li>
-<li>It is under 400 characters and has no mention of a person or chat [14].</li>
+<li>A clear action goes to the commands. Actions start with words like open, close, start, play, stop, turn, set, send, create, make, delete, move, search or show, after polite openers like "please" or "can you" [53].</li>
+<li>"Tell me &hellip;", "explain &hellip;" and "teach me &hellip;" are talk, not actions [53].</li>
+<li>Everything else that is not small talk goes to the local brain [53].</li>
 </ul>
-
 <h4>Quick or hard</h4>
 <table class="sm">
 <tr><td class="nw"><b>Hard</b></td><td>More than 16 words, or any of: why, explain, compare, difference, versus, vs, pros and cons, step by step, calculate, solve, prove, plan, strategy, how many, how much would, what if, reason, analyze, summarize, debug, code, algorithm, math, equation, logic, riddle, puzzle, history of, recommend, should I [14].</td></tr>
 <tr><td class="nw"><b>Quick</b></td><td>Everything else [14].</td></tr>
 </table>
 <table>
-<thead><tr><th>Route</th><th>Model (default)</th><th>Answer length cap</th><th>Speed on your PC</th></tr></thead>
+<thead><tr><th>Route</th><th>Model (default)</th><th>Older fast-path cap</th><th>Speed on your PC</th></tr></thead>
 <tr><td>Quick</td><td><code>qwen3:1.7b</code> (<code>quickModel</code>)</td><td>160 tokens</td><td>131.8 tokens/s <span class="meas">Measured</span> [45]</td></tr>
 <tr><td>Hard</td><td><code>qwen4:35b-a3b</code> (<code>hardModel</code>)</td><td>320 tokens</td><td>14.2 tokens/s <span class="meas">Measured</span> [45]</td></tr>
 <tr><td>Whisper (either)</td><td>same</td><td>60 tokens</td><td>same</td></tr>
 </table>
 <ul class="tight">
-<li>If the chosen model is missing, he uses the other one. If neither is installed or Ollama is down, the companion chat's full agent answers instead [14].</li>
-<li>If the model fails before the first sentence, the full agent takes over too [14].</li>
+<li>Conversation replies are held to 1&ndash;2 sentences, or up to six after "tell me more" [56]. The token caps above apply to the older "tell the AI &hellip;" fast path [14].</li>
+<li>If the chosen model is missing, he uses the other one [14]. If Ollama is down: <span class="reply">"I'm afraid my thinking engine isn't running just now, sir. Start Ollama and ask me again."</span> [56].</li>
+<li>A kind of question with repeated bad ratings on the quick model moves to the hard model after the nightly tune (16.5) [52].</li>
 <li>LM Studio models and <code>qwen3.5-4b</code> are never used for voice. That model always thinks first and gave empty short answers in the bench [14], [45].</li>
 <li>The quick model gets a one-word "Hello" at start, so its ~7 s cold load happens early [14].</li>
 <li>Models stay loaded for 30 minutes after use. Temperature is 0.6 [21].</li>
@@ -695,7 +696,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <li>Each answer writes an audit entry that holds the model name only. It never stores your question [21].</li>
 <li>Real timings through the app have not been measured yet <span class="nt">Not tested on real hardware yet</span> [2]. Chapter 17 has the bench numbers.</li>
 </ul>
-<div class="card warn"><h4>Follow-up questions have no memory</h4><p>Each fast answer is one question and one answer. Earlier turns are not sent to the model [14], [21]. So <span class="say">"ask and what about tomorrow?"</span> has no context <span class="inf2">Inference</span>. Mind still records the talk, so you can search it later (Chapter 11) [35].</p></div>
+<div class="card best"><h4>Follow-ups work within a conversation</h4><p>The last 5 minutes of conversation go into the prompt. So <span class="say">"what about tomorrow?"</span>, "it" and "that" make sense [52], [56]. Older talks are recorded by Mind and used only when you ask (Chapter 11) [35], [52].</p></div>
 </section>
 
 <section class="flow">
@@ -731,18 +732,18 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <table class="ph3">
 <colgroup><col class="a"><col class="b"><col class="c"></colgroup>
 <thead><tr><th>Say</th><th>Where the answer comes from</th><th>Notes</th></tr></thead>
-<tr><td><span class="say">"who is Ada Lovelace"</span>, <span class="say">"who was ..."</span>, <span class="say">"define entropy"</span>, <span class="say">"what does entropy mean"</span>, <span class="say">"quick fact about octopuses"</span></td><td>DuckDuckGo's instant answer first, then 2 sentences from Wikipedia, then the local model [34], [36]. <span class="net">uses the internet</span></td><td>Works even with Live answers off [34].</td></tr>
+<tr><td><span class="say">"who is Ada Lovelace"</span>, <span class="say">"who was ..."</span>, <span class="say">"define entropy"</span>, <span class="say">"what does entropy mean"</span>, <span class="say">"quick fact about octopuses"</span></td><td>DuckDuckGo's instant answer first, then 2 sentences from Wikipedia, then the local model [34], [36]. <span class="net">uses the internet</span></td><td>Works even with Live answers off [34]. These phrases still reach the internet while knowledge is offline <span class="inf2">Inference</span>. Say "tell me about &hellip;" to stay offline <span class="inf2">Inference</span>.</td></tr>
 </table>
 
 <h3>7.5 Typed questions</h3>
 <ul class="tight">
 <li>Double-click Argus, or press / or Enter in his window, and type [7].</li>
-<li>Typed text goes to the companion chat. It can route to the right AI, run saved /commands and remember things <span class="inf2">Inference</span> [39].</li>
-<li>The brain it uses follows the <b>Voice and brain</b> card: Auto by task, Faster or Smarter [11] <span class="inf2">Assumption</span>.</li>
+<li>Typed small talk, ratings, "call me &hellip;" and self-help get the same replies as spoken ones, spoken aloud unless quiet mode is on [52].</li>
+<li>Other typed text goes to the companion chat's agent, which keeps the thread [52].</li>
 </ul>
 
 <h3>7.6 Live answers: weather, news and scores</h3>
-<p>Spoken weather, news and sports questions are covered in Chapter 11 (Mind, Live answers). They need the <b>Weather, news, scores</b> switch, which is on by default [38].</p>
+<p>Spoken weather, news and sports questions are covered in Chapter 11 (Mind, Live answers). They need the <b>Weather, news, scores</b> switch, which is on by default [38]. They use the internet <span class="net">uses the internet</span>.</p>
 </section>
 
 <section>
@@ -1225,7 +1226,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <thead><tr><th>Say</th><th>What happens</th><th>Notes</th></tr></thead>
 <tr><td><span class="say">"tell me a joke"</span>, <span class="say">"make me laugh"</span>, <span class="say">"I need a laugh"</span></td><td>About a third of the time the home AI writes a fresh joke (4 s limit). Otherwise a built-in joke [40].</td><td></td></tr>
 <tr><td><span class="say">"tell me a fun fact"</span>, <span class="say">"teach me something"</span></td><td>Same, with facts [40].</td><td></td></tr>
-<tr><td><span class="say">"how are you"</span>, <span class="say">"how's it going"</span>, <span class="say">"are you ok"</span>, <span class="say">"you ok"</span></td><td>His mood line [40].</td><td>See Chapter 16.</td></tr>
+<tr><td><span class="say">"how are you"</span>, <span class="say">"how's it going"</span>, <span class="say">"are you ok"</span>, <span class="say">"you ok"</span></td><td>Argus: <span class="reply">"All systems nominal, sir."</span>, sometimes with real readings. CRT Bot: his mood line [40], [54], [55].</td><td>See Chapter 16.</td></tr>
 <tr><td><span class="say">"play rock paper scissors"</span></td><td><span class="reply">"Rock, paper, scissors... shoot!"</span> Say rock, paper or scissors [39].</td><td></td></tr>
 <tr><td><span class="say">"play guess the number"</span></td><td><span class="reply">"I'm thinking of a number from 1 to 100."</span> Say numbers or "I give up" [39].</td><td></td></tr>
 <tr><td><span class="say">"play a game"</span>, <span class="say">"I'm bored"</span>, <span class="say">"wanna play"</span></td><td>Picks a game [39].</td><td></td></tr>
@@ -1491,61 +1492,115 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </section>
 
 <section>
-<h2 id="smalltalk">16. Conversation and small talk (being upgraded)</h2>
-<div class="card warn"><h4>Being upgraded</h4><p>A conversation upgrade is being designed with the owner right now. This chapter describes how Argus behaves today, read from the code. It will be updated when the upgrade lands.</p></div>
+<h2 id="smalltalk">16. Conversation and small talk</h2>
+<p class="grp-intro">Built and merged on December 27, 2026, from the owner's 20 conversation answers [52]. Argus now says "You're welcome, sir," chats with the local AI, follows up within a conversation, and learns from your fixes and ratings [52], [53]. The same brain also serves CRT Bot (as a playful buddy) and plain Omnex voice (neutral) [52]. Real speech timing has not been measured <span class="nt">Not tested on real hardware yet</span>.</p>
 
-<h3>16.1 What happens today when you say "thank you"</h3>
+<h3>16.1 Where each sentence goes</h3>
+<div class="flowx">
+<div class="st"><b>1. Command?</b>A clear action that matches a command runs, as before [53].</div><div class="ar">&rarr;</div>
+<div class="st"><b>2. Small talk?</b>24 kinds of everyday phrases get an instant canned reply. No AI [53].</div><div class="ar">&rarr;</div>
+<div class="st"><b>3. Special?</b>Self-help, ratings, "call me &hellip;", "don't call me sir", "don't say it like that", several asks [53].</div><div class="ar">&rarr;</div>
+<div class="st"><b>4. Chat</b>Questions and remarks go to the local brain and are answered in place, by voice [53].</div><div class="ar">&rarr;</div>
+<div class="st"><b>5. Unclear action</b>"I believe you meant &ldquo;&hellip;&rdquo;, sir. Shall I?" [52], [53]</div>
+</div>
 <ul class="tight">
-<li>"thank you", "thanks" and "thank you so much" are part of the Everyday <b>Hello</b> phrase in the catalog (line 173) [41].</li>
-<li>That phrase always answers <span class="reply">"Hi! What can I do for you?"</span> [41].</li>
-<li>So a bare "thank you" gets a greeting back. Nothing in the code says "You're welcome." [41].</li>
-<li>"thank you" alone does not end a conversation. The end phrases need words like "that's all" after "thanks" [12], [19].</li>
-<li>"thanks" or "thank you" at the end of a longer command is ignored. "open notes, thank you" opens Notes [41].</li>
+<li>"I don't have that command" now only follows a clear action that nothing matched [52].</li>
+<li>"Thanks, open Spotify" splits into small talk plus the command. The command runs [52], [53].</li>
+<li>A leading name is stripped when that makes a command match. "Argus, open Notepad" works [52], [53].</li>
+<li>Plain questions no longer need "ask". A plain "ask &hellip;" with no AI named is also answered in place, with no switch to the Chat page [52], [53].</li>
 </ul>
 
-<h3>16.2 Small talk that works today</h3>
-<table class="sm">
-<thead><tr><th>You say</th><th>What happens</th></tr></thead>
-<tr><td><span class="say">"hello"</span>, <span class="say">"hi there"</span>, <span class="say">"good afternoon"</span>, <span class="say">"good evening"</span></td><td><span class="reply">"Hi! What can I do for you?"</span> [41]</td></tr>
-<tr><td><span class="say">"good morning"</span> <span class="on">companion on only</span></td><td>The morning briefing [40].</td></tr>
-<tr><td><span class="say">"good night"</span> <span class="on">companion on only</span></td><td>The evening wrap-up and night mode [40].</td></tr>
-<tr><td><span class="say">"how are you"</span>, <span class="say">"how's it going"</span>, <span class="say">"you ok"</span>, <span class="say">"how are u"</span></td><td>His mood line [40].</td></tr>
-<tr><td><span class="say">"tell me a joke"</span>, <span class="say">"tell me something interesting"</span></td><td>A joke or a fact [40].</td></tr>
-<tr><td><span class="say">"thanks, that's all"</span>, <span class="say">"thank you, that's it"</span> <span class="arg">Argus out only</span></td><td>Ends the conversation with a style-matched goodbye [12], [16].</td></tr>
-<tr><td><span class="say">"good job"</span>, <span class="say">"sorry"</span> <span class="on">companion on only</span></td><td><span class="reply">"Yay!"</span> / <span class="reply">"Apology accepted!"</span> [39].</td></tr>
-<tr><td><span class="say">"I'm back"</span>, <span class="say">"I'm leaving"</span>, <span class="say">"brb"</span> <span class="on">companion on only</span></td><td>Away briefing, or start guarding [40].</td></tr>
+<h3>16.2 Small talk: instant replies</h3>
+<p>Names ("Argus", "buddy", "Jarvis") and fillers ("oh", "well") are ignored [53]. Each phrase has several replies, and back-to-back repeats are avoided [52], [54]. The commonest lines are pre-rendered in the voice, so they play at once [52].</p>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>You say (examples)</th><th>Kind</th><th>Argus replies (examples)</th></tr></thead>
+<tr><td><span class="say">"thank you"</span>, <span class="say">"thanks Argus"</span>, <span class="say">"cheers"</span>, <span class="say">"much appreciated"</span>, <span class="say">"that helped"</span></td><td>thanks</td><td><span class="reply">"You're welcome, sir."</span> / <span class="reply">"My pleasure, sir."</span> Witty: <span class="reply">"Think nothing of it, sir. I certainly shan't."</span></td></tr>
+<tr><td><span class="say">"you're the best"</span>, <span class="say">"good job"</span>, <span class="say">"well done"</span>, <span class="say">"that was perfect"</span></td><td>praise</td><td><span class="reply">"Most kind, sir."</span> Witty: <span class="reply">"I do try, sir."</span></td></tr>
+<tr><td><span class="say">"I love you"</span>, <span class="say">"missed you"</span></td><td>love</td><td><span class="reply">"Very kind of you, sir."</span> Witty: <span class="reply">"Steady on, sir. People will talk."</span></td></tr>
+<tr><td><span class="say">"hello"</span>, <span class="say">"hey Argus"</span>, <span class="say">"hi again"</span></td><td>hello</td><td>A greeting.</td></tr>
+<tr><td><span class="say">"good morning"</span>, <span class="say">"good afternoon"</span>, <span class="say">"good evening"</span></td><td>morning, afternoon, evening</td><td>A time-of-day greeting. "Good morning" with the companion on can still give the morning briefing <span class="inf2">Inference</span> [40].</td></tr>
+<tr><td><span class="say">"good night"</span>, <span class="say">"sleep well"</span></td><td>goodnight</td><td><span class="reply">"Good night, sir."</span></td></tr>
+<tr><td><span class="say">"bye"</span>, <span class="say">"see you later"</span>, <span class="say">"gotta go"</span></td><td>bye</td><td><span class="reply">"Goodbye, sir."</span> Witty: <span class="reply">"I'll be here, sir. I rarely go anywhere."</span></td></tr>
+<tr><td><span class="say">"how are you"</span>, <span class="say">"how's it going"</span>, <span class="say">"you ok"</span></td><td>howAreYou</td><td><span class="reply">"All systems nominal, sir."</span> Sometimes a status quip with real readings: <span class="reply">"All systems nominal, sir. Processor at 12 percent."</span></td></tr>
+<tr><td><span class="say">"what's up"</span>, <span class="say">"what's new"</span></td><td>whatsUp</td><td><span class="reply">"All quiet on my end, sir."</span></td></tr>
+<tr><td><span class="say">"who are you"</span>, <span class="say">"what's your name"</span></td><td>whoAreYou</td><td><span class="reply">"Argus, at your service, sir. I live on this PC and help with whatever you need."</span></td></tr>
+<tr><td><span class="say">"sorry"</span>, <span class="say">"my bad"</span>, <span class="say">"oops"</span></td><td>sorry</td><td>A gracious reply.</td></tr>
+<tr><td><span class="say">"are you there"</span>, <span class="say">"can you hear me"</span>, <span class="say">"Argus?"</span></td><td>present</td><td>Confirms he is listening.</td></tr>
+<tr><td><span class="say">"lol"</span>, <span class="say">"that's funny"</span>, <span class="say">"good one"</span></td><td>laugh</td><td>A light reply.</td></tr>
+<tr><td><span class="say">"no worries"</span>, <span class="say">"you're welcome"</span>, <span class="say">"forget it"</span>; <span class="say">"ok"</span>, <span class="say">"got it"</span>, <span class="say">"cool"</span></td><td>noWorries, ack</td><td>A word or nothing. These need no answer [53].</td></tr>
+<tr><td><span class="say">"you're useless"</span>, <span class="say">"bad bot"</span></td><td>insult</td><td>A calm, dry reply.</td></tr>
+<tr><td><span class="say">"I'm tired"</span>, <span class="say">"long day"</span>, <span class="say">"I'm stressed"</span>, <span class="say">"I'm sad"</span>, <span class="say">"I'm happy"</span>, <span class="say">"I'm bored"</span></td><td>tired, stressed, sad, happy, bored</td><td>A gentle reply. Sometimes an offer: <span class="reply">"Shall I remind you to take a break in twenty minutes?"</span> or <span class="reply">"Shall I set a ten minute timer for a breather?"</span> [55]</td></tr>
+<tr><td><span class="say">"tell me more"</span>, <span class="say">"go on"</span>, <span class="say">"elaborate"</span>, <span class="say">"what else"</span></td><td>more</td><td>The fuller version of the last answer, up to six sentences [56].</td></tr>
 </table>
+<p class="small">Source: [53] for the kinds, [54] for the replies. Replies in gray without quotes describe the reply instead of quoting it.</p>
+</section>
 
-<h3>16.3 Small talk that fails today</h3>
-<p>These have no phrase entry, so they fall through [41], [42]:</p>
+<section class="flow">
+<h3>16.3 Real conversation with the local brain</h3>
 <ul class="tight">
-<li>"you're welcome", "I love you", "what's your name", "who made you", "nice", "cool", "okay" [41].</li>
-<li>Free conversation such as "I had a long day" <span class="inf2">Inference</span> [42].</li>
-</ul>
-<h4>What he does with a phrase he does not know</h4>
-<ol class="tight">
-<li>He tries corrections, learned phrasings, multi-part commands, built-ins and synonyms [42].</li>
-<li>He tries "Did you mean ...?" for a near match [42].</li>
-<li>He tries a meaning match and the home AI. After a while he says <span class="reply">"Still thinking."</span> He gives up after about 5 s [42].</li>
-<li>The home AI will not turn your words into a chat message unless you said ask, tell, send, chat or message [42].</li>
-<li>For 3 words or fewer he says <span class="reply">"Sorry, say that again?"</span> [41].</li>
-<li>For longer phrases he says <span class="reply">"I don't have that command. Try ..."</span>, shows suggestions and listens again, up to 2 more times [41].</li>
-<li>After the third miss he drafts a request for the missing command. Mind's self-improvement may later write a skill for repeated misses [41], [38].</li>
-</ol>
-
-<h3>16.4 Why it works this way</h3>
-<ul class="tight">
-<li>The voice system was built for commands. It matches with plain code so that commands are instant and use no AI tokens [41], [42].</li>
-<li>Talk's fast answers only take clear questions sent with "ask" (Chapter 7) [14], [42].</li>
-<li>Fast answers keep no history of earlier turns [14], [21].</li>
+<li><b>Model per sentence:</b> simple chat goes to the quick model (qwen3:1.7b, under 1 s). Questions that need thinking go to qwen4:35b-a3b (2&ndash;5 s) [52], [56].</li>
+<li><b>"One moment, sir."</b> He says this first when the answer is slow: the strong model, or a knowledge lookup [56].</li>
+<li><b>Short answers:</b> 1&ndash;2 sentences. Say <span class="say">"tell me more"</span> for up to six [52], [56].</li>
+<li><b>Follow-ups:</b> the last 5 minutes of conversation go into the prompt. So "what about tomorrow?", "it", "that" and "do that again" work within a conversation [52], [56].</li>
+<li><b>Asking back:</b> by default he sometimes ends with one short question [52].</li>
+<li><b>Serious at work:</b> with a work app in front (professional style), no wit and no questions back [52].</li>
+<li><b>Mood:</b> mood words and clear camera expressions set a mood for 10 minutes. He gets gentler. A rare offer follows the proactivity setting and never comes with "only when asked" [52], [55].</li>
+<li><b>Memory:</b> with Argus, Mind records each turn. He uses it only when you ask ("what did I tell you about &hellip;"). He never brings it up by himself [52].</li>
+<li>If Ollama is not running: <span class="reply">"I'm afraid my thinking engine isn't running just now, sir. Start Ollama and ask me again."</span> [56].</li>
+<li>The answer streams sentence by sentence through the same path as Argus's fast answers [52]. Real Ollama streaming in the app is untested <span class="nt">Not tested on real hardware yet</span>.</li>
 </ul>
 
-<h3>16.5 How to have a real conversation today</h3>
+<h3>16.4 Knowledge questions: offline by default</h3>
 <ul class="tight">
-<li>Start each question with <span class="say">"ask"</span>, such as <span class="say">"ask what should I cook tonight"</span> [42].</li>
-<li>Or double-click Argus and type. The companion chat keeps the conversation <span class="inf2">Inference</span> [7], [39].</li>
-<li>Say <span class="say">"let's chat"</span> to keep him listening for 120 seconds between your questions [39].</li>
+<li>"How far is the moon", "who invented radio", "what is the capital of Australia" count as knowledge questions [56].</li>
+<li><b>Default: offline.</b> The local AI answers, checked against the Library's offline Wikipedia. No internet [13], [57].</li>
+<li><b>One question online:</b> add <span class="say">"&hellip;, look it up online"</span>, <span class="say">"search the web"</span> or <span class="say">"google it"</span>. Only that question uses a web search [56].</li>
+<li><b>Always online:</b> set <b>Knowledge questions</b> to "Look it up online" in the Conversation settings [60], [13].</li>
+<li>This follows the owner's end-goal answer 6, which overrides the earlier "web by default" answer [57].</li>
+<li>Exception: <span class="say">"who is &hellip;"</span>, <span class="say">"define &hellip;"</span> and <span class="say">"what does &hellip; mean"</span> still match Mind's quick-fact command first. That command asks DuckDuckGo and Wikipedia online <span class="inf2">Inference</span> [34], [36]. Say <span class="say">"tell me about &hellip;"</span> to stay offline <span class="inf2">Inference</span>.</li>
 </ul>
+
+<h3>16.5 Teaching him how to talk to you</h3>
+<table class="ph3">
+<colgroup><col class="a"><col class="b"><col class="c"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th><th>Notes</th></tr></thead>
+<tr><td><span class="say">"call me Sam"</span>, <span class="say">"you can call me Sam"</span></td><td>He uses that name [53].</td><td>Sets "Calls you" to your first name</td></tr>
+<tr><td><span class="say">"don't call me sir"</span>, <span class="say">"call me sir"</span>, <span class="say">"use my name"</span></td><td>Changes the form of address [53].</td><td>Default: sir</td></tr>
+<tr><td><span class="say">"don't say it like that"</span>, <span class="say">"don't say cheers"</span></td><td>Avoids that reply from now on [53].</td><td>Saved on this PC</td></tr>
+<tr><td><span class="say">"no, I meant &hellip;"</span></td><td>Uses the existing corrections and remembers the fix [52].</td><td></td></tr>
+<tr><td><span class="say">"good answer"</span>, <span class="say">"that's right"</span> / <span class="say">"bad answer"</span>, <span class="say">"that's wrong"</span></td><td>Rates his last reply, within 3 minutes [53].</td><td></td></tr>
+<tr><td>Thumbs up or down at the camera</td><td>Rates the last reply, within 30 seconds [58].</td><td><span class="nt">Not tested on real hardware yet</span></td></tr>
+</table>
+<ul class="tight">
+<li>Ratings, avoided replies and misunderstood sentences are kept in voice control's brain on this PC [52].</li>
+<li>The nightly autopilot moves a kind of question to the strong model after 2 or more bad ratings on the quick model, if bad outnumber good [52].</li>
+<li>A weekly report of misunderstood phrases goes to the self-change log and the Inbox [52].</li>
+<li>The autopilot jobs have not run on a real night yet <span class="nt">Not tested on real hardware yet</span>.</li>
+</ul>
+
+<h3>16.6 Self-help: ask him about himself</h3>
+<ul class="tight">
+<li><span class="say">"what can you do"</span>, <span class="say">"what can I say"</span>: he answers from the command groups and opens the help panel [52].</li>
+<li><span class="say">"how do I make you dim the lights?"</span>: he answers <span class="reply">"Just say &ldquo;&hellip;&rdquo;"</span> when the phrase runs, or gives the closest command [52].</li>
+<li>A short FAQ covers his settings: what he calls you, how chatty he is, wit, and online or offline knowledge [59].</li>
+</ul>
+
+<h3>16.7 Signature touches</h3>
+<ul class="tight">
+<li><b>Greeting:</b> when you sit down (camera) or return after 20 minutes or more: <span class="reply">"Good afternoon, sir. Welcome back."</span> Late at night: <span class="reply">"Burning the midnight oil, sir?"</span> At most once every 3 hours. Never with "only when asked", never when the morning briefing is due [52], [55].</li>
+<li><b>Welcome back:</b> lines held while you were away come with the greeting [52].</li>
+<li><b>Styled acknowledgements:</b> "Done." becomes <span class="reply">"Consider it done, sir."</span>, <span class="reply">"Right away, sir."</span> or <span class="reply">"As you wish, sir."</span> At work he just says "Done." [55].</li>
+<li><b>Sign-off:</b> <span class="say">"good night"</span> gets <span class="reply">"Good night, sir."</span> [52].</li>
+<li><b>Quiet mode</b> now uses his own lines, such as <span class="reply">"I shall hold my tongue. Say &ldquo;you can talk again&rdquo; when you want me back."</span> [40], [16].</li>
+<li>The sit-down greeting has not been tried with the real camera <span class="nt">Not tested on real hardware yet</span>.</li>
+</ul>
+
+<h3>16.8 Several asks in one sentence</h3>
+<p><span class="say">"Turn the lights blue, open Spotify and remind me at 6"</span>: by default he does them all with one confirm: <span class="reply">"Lights blue, Spotify open, reminder set for six."</span> Other choices: ask before each one, or only the first [52].</p>
+
+<h3>16.9 Typing</h3>
+<p>Typed messages in the companion chat get the same small-talk replies, ratings, "call me &hellip;" and self-help. They are spoken unless quiet mode is on. Other typed text still goes to the chat's agent, which keeps the thread [52].</p>
 </section>
 
 <section>
@@ -1680,6 +1735,25 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </table>
 <p class="small">Source: [13], [50]. The card shows the cam settings under "Move with the camera", plus "Follow my eyes" (the monitors setting). Stored as <code>argus.&lt;key&gt;</code>. The voiceprint and "briefing done today" marks stay on this PC and never sync [13].</p>
 
+<h3>18.2b Conversation settings</h3>
+<p>These sit under <b>Conversation</b> inside the Argus: talk card. CRT Bot shows them as its own Conversation card [52], [60].</p>
+<table class="set">
+<colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
+<thead><tr><th>Key (card label)</th><th>Choices</th><th>Default</th><th>Meaning</th></tr></thead>
+<tr><td>smallTalk (Small talk)</td><td>on / off</td><td>on</td><td>Instant small-talk replies</td></tr>
+<tr><td>chat (Real conversation)</td><td>on / off</td><td>on</td><td>Chat with the local AI</td></tr>
+<tr><td>askBack (Asking back)</td><td>sometimes / often / never</td><td>sometimes</td><td>Questions back: one short one now and then, often, or none</td></tr>
+<tr><td>wit (Wit)</td><td>light / lots / neutral</td><td>light</td><td>Dry humor when it fits; opinions and teasing; or no jokes</td></tr>
+<tr><td>knowledge (Knowledge questions)</td><td>offline / web</td><td>offline</td><td>Local AI and offline Wikipedia, or a web search when needed</td></tr>
+<tr><td>multi (Several asks)</td><td>all / each / first</td><td>all</td><td>Do them all with one confirm, ask before each, or only the first</td></tr>
+<tr><td>address (Calls you)</td><td>Sir / My first name / Nothing</td><td>Sir</td><td>Form of address</td></tr>
+<tr><td>callName (Your name)</td><td>text</td><td>empty</td><td>Used with "My first name"; empty = the companion's user name</td></tr>
+<tr><td>signature (Signature touches)</td><td>on / off</td><td>on</td><td>Greetings, status quips, styled acknowledgements, good night</td></tr>
+<tr><td>mood (Notices your mood)</td><td>on / off</td><td>on</td><td>Gentle tone and rare offers</td></tr>
+<tr><td>rateReplies (Rate replies)</td><td>on / off</td><td>on</td><td>"good answer" / "bad answer" and camera thumbs are logged</td></tr>
+</table>
+<p class="small">Source: [13], [60].</p>
+
 <h3>18.3 Control settings</h3>
 <table class="set">
 <colgroup><col class="k"><col class="t"><col class="d"><col class="m"></colgroup>
@@ -1789,7 +1863,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 
 <section>
 <h2 id="privacy">19. Privacy: what stays local and what uses the internet</h2>
-<p class="grp-intro">The owner chose "local first; cloud AI for hard questions, saying so" [2]. Everything not listed below stays on your PC (Chapter 17.5). Offline mode blocks every item in the first table [21], [36].</p>
+<p class="grp-intro">The owner chose "local first; cloud AI for hard questions, saying so" [2]. The end goal tightens this: 100% local, with online search and cloud AI opt-in [57]. Knowledge questions in conversation stay offline by default [13]. Everything not listed below stays on your PC (Chapter 17.5). Offline mode blocks every item in the first table [21], [36].</p>
 
 <h3>19.1 Features that reach the internet</h3>
 <table class="sm">
@@ -1799,7 +1873,8 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>Mind weather</td><td>api.open-meteo.com, geocoding-api.open-meteo.com</td><td>City</td><td>Weather, news, scores [36], [38]</td></tr>
 <tr><td>Scores</td><td>site.api.espn.com</td><td>The league and team asked</td><td>Weather, news, scores [36]</td></tr>
 <tr><td>News</td><td>feeds.bbci.co.uk, feeds.npr.org, news.google.com</td><td>A feed request</td><td>Weather, news, scores [36]</td></tr>
-<tr><td>Quick facts</td><td>api.duckduckgo.com, en.wikipedia.org</td><td>The topic</td><td>Offline mode [36]</td></tr>
+<tr><td>Conversation knowledge, only when asked ("look it up online") or set to web</td><td>Argus Mind's key-less web search</td><td>The question</td><td>Knowledge questions = offline (default) [56], [60]</td></tr>
+<tr><td>Quick facts ("who is", "define")</td><td>api.duckduckgo.com, en.wikipedia.org</td><td>The topic</td><td>Offline mode [36]</td></tr>
 <tr><td>Deep research, game tips</td><td>html.duckduckgo.com and the public pages found</td><td>The topic; page requests</td><td>Offline mode [36]</td></tr>
 <tr><td>Cloud answers ("ask Claude")</td><td>Claude or ChatGPT through the command-line sign-in</td><td>Your question</td><td>"keep everything local" [36]</td></tr>
 <tr><td>Builder ("build me")</td><td>Claude Code or Codex</td><td>The app request and project code <span class="inf2">Inference</span></td><td>Do not use it [38]</td></tr>
@@ -1850,14 +1925,12 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <h3>20.1 Not built, or weak today</h3>
 <table class="sm">
 <thead><tr><th>Gap</th><th>Today</th></tr></thead>
-<tr><td><b>Small talk</b></td><td>"thank you" gets "Hi! What can I do for you?". "you're welcome", "what's your name" and free chat get "I don't have that command." Being upgraded (Chapter 16) [41], [42].</td></tr>
-<tr><td><b>Bare spoken questions</b></td><td>A question without "ask" in front can fail to match. Start with "ask" (Chapter 7) <span class="inf2">Inference</span> [42].</td></tr>
-<tr><td><b>Follow-up memory in fast answers</b></td><td>Each fast answer sees only the current question [14], [21].</td></tr>
+<tr><td><b>Long-term chat memory in replies</b></td><td>Follow-ups work for 5 minutes. Older talks are recorded but used only when you ask, by the owner's choice [52].</td></tr>
+<tr><td><b>Offline knowledge depth</b></td><td>Offline answers depend on the local AI and the offline Wikipedia. Live facts (news, scores, prices) need "look it up online" [56].</td></tr>
+<tr><td><b>"who is" and "define" offline</b></td><td>These still go to Mind's online quick-fact command <span class="inf2">Inference</span> [34], [36].</td></tr>
 <tr><td><b>Outlook.com mail</b></td><td>Needs OAuth, which is not built [37].</td></tr>
 <tr><td><b>Writing to your calendar</b></td><td>Voice-added events stay on this PC. They are never written back [37].</td></tr>
 <tr><td><b>Sending Discord or texts by himself</b></td><td>He copies the reply and opens the app. You press Enter [37].</td></tr>
-<tr><td><b>"Welcome back" with held lines</b></td><td>The gate holds up to 20 lines. Nothing reads them yet <span class="inf2">Inference</span> [15].</td></tr>
-<tr><td><b>Name in front of older phrases</b></td><td>"Argus, tell me a joke" inside a follow-up may not match. Leave the name out <span class="inf2">Inference</span> [39].</td></tr>
 <tr><td><b>Sprite moves</b></td><td>Dances, tricks, catch, fetch, toss, peekaboo and the like make no visible move [4].</td></tr>
 <tr><td><b>Moods on his face</b></td><td>Mood commands have no visible face on Argus <span class="inf2">Inference</span> [47].</td></tr>
 <tr><td><b>Mind's quick model setting</b></td><td>Stored and shown, but no Mind code reads it yet <span class="inf2">Inference</span> [38].</td></tr>
@@ -1886,6 +1959,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>Guardian</td><td>LibreHardwareMonitor data; signature timing for many items; the Security log as administrator; camera intruder logging end to end [2].</td></tr>
 <tr><td>Hands</td><td>UI Automation speed on big windows; qwen4 planner quality and speed; vision accuracy; banner on four monitors; Esc and corner feel; Riot, EA and Epic paths; Game Bar and Discord keys over full-screen games; PresentMon [2].</td></tr>
 <tr><td>Mind</td><td>Mail with Gmail and others; Phone Link and Discord notifications end to end; Code mode from voice; a real overnight run; embeddings; fix plans from real event logs; the voice flow in the running app [2].</td></tr>
+<tr><td>Conversation</td><td>Real speech timing (instant replies, "One moment", the 2&ndash;5 s strong answers); Ollama streaming in the app; camera thumbs ratings; the sit-down greeting; the nightly and weekly autopilot jobs [52].</td></tr>
 <tr><td>Camera monitor moves</td><td>The head-turn steps on four monitors with the camera on monitor 2; accidental 1&ndash;4 finger counts at desk distance; pinch versus the air pen; the glide across monitors with different scaling [2].</td></tr>
 <tr><td>Gestures</td><td>Anything with a real webcam; slides with PowerPoint; Alt+Tab and volume; the radial button in the companion window [3].</td></tr>
 </table>
@@ -1906,12 +1980,15 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>He does not hear "Hey Argus"</td><td>Check Calling it &rarr; Wake word and Always listen [10], [11]. Run the voice calibration in that card [11]. Click him instead [7].</td></tr>
 <tr><td>He cuts himself off</td><td>Barge-in may be hearing your speakers. Turn off "Talk over replies" in voice control [2], [19].</td></tr>
 <tr class="grp"><td colspan="2">Understanding</td></tr>
-<tr><td>"I don't have that command"</td><td>Check the phrase in this guide. Start questions with "ask". Leave "Argus" out of the middle of a sentence [39], [41], [42].</td></tr>
-<tr><td>"thank you" gets "Hi! What can I do for you?"</td><td>Known gap (Chapter 16). Say <span class="say">"thanks, that's all"</span> to end a talk [12], [41].</td></tr>
+<tr><td>"I don't have that command"</td><td>It now follows only a clear action nothing matched. Check the phrase in this guide, or ask <span class="say">"how do I make you &hellip;"</span> [52], [59].</td></tr>
+<tr><td>Chat answers are slow</td><td>The strong model is answering ("One moment"). Rate it <span class="say">"bad answer"</span> or ask shorter questions [52], [56].</td></tr>
+<tr><td>"My thinking engine isn't running"</td><td>Start Ollama [56].</td></tr>
+<tr><td>He calls me "sir"</td><td>Say <span class="say">"don't call me sir"</span> or <span class="say">"call me Sam"</span> [53].</td></tr>
+<tr><td>A reply annoys me</td><td>Say <span class="say">"don't say it like that"</span> [53].</td></tr>
 <tr><td>A Talk phrase does something else</td><td>Talk phrases work only while Argus is the companion. With CRT Bot they keep older meanings [12].</td></tr>
-<tr><td>"talk softer" turned on whisper mode</td><td>Expected with Argus out. Say <span class="say">"too loud"</span> to lower the volume <span class="inf2">Inference</span> [12], [39].</td></tr>
+<tr><td>An answer has no recent facts</td><td>Knowledge is offline by default. Add <span class="say">"look it up online"</span> [56].</td></tr>
 <tr class="grp"><td colspan="2">Answers</td></tr>
-<tr><td>Questions get the slow full agent</td><td>Ollama may be down or the models missing. Pull <code>qwen3:1.7b</code> and <code>qwen4:35b-a3b</code>. Check <code>fastVoice</code> is on [13], [14].</td></tr>
+<tr><td>Questions get no answer</td><td>Ollama may be down or the models missing. Pull <code>qwen3:1.7b</code> and <code>qwen4:35b-a3b</code>. Check "Real conversation" is on [13], [60].</td></tr>
 <tr><td>The first answer takes about 7 s</td><td>The quick model is loading. Later answers are faster [14].</td></tr>
 <tr><td>Hard answers take a long time</td><td>Expected: 14.2 tokens/s [45]. Ask shorter questions, or avoid words like "why" and "explain" for simple facts [14].</td></tr>
 <tr><td>"Offline mode is on ..."</td><td>Weather, news, facts, research and cloud answers need offline mode off [21], [36].</td></tr>
@@ -1949,21 +2026,22 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <div><span class="p">"good morning"</span><span class="w">Morning briefing</span></div>
 <div><span class="p">"wrap up my day"</span><span class="w">Evening wrap-up</span></div>
 <div><span class="p">"my city is Denver"</span><span class="w">Weather city</span></div>
-<div><span class="p">"be a butler"</span><span class="w">Butler style</span></div>
 <div><span class="p">"go to monitor 3"</span><span class="w">Move to monitor 3</span></div>
-<div><span class="p">"only speak when I ask"</span><span class="w">Fewer interruptions</span></div>
 <div><span class="p">"follow my attention"</span><span class="w">Follow across monitors</span></div>
-<div><span class="p">"stay where I put you"</span><span class="w">Stay put</span></div>
 <div><span class="p">"learn my voice"</span><span class="w">Voiceprint</span></div>
 <div><span class="p">"that's all"</span><span class="w">End the conversation</span></div>
 <h4>Voice (Ch. 4)</h4>
 <div><span class="p">"quiet mode"</span><span class="w">Bubble only</span></div>
 <div><span class="p">"you can talk again"</span><span class="w">Voice back</span></div>
-<div><span class="p">"whisper mode on"</span><span class="w">Soft and short, 1 hour</span></div>
-<h4>Questions (Ch. 7)</h4>
-<div><span class="p">"ask what is ..."</span><span class="w">Fast local answer</span></div>
+<h4>Conversation (Ch. 16)</h4>
+<div><span class="p">"thank you"</span><span class="w">"You're welcome, sir."</span></div>
+<div><span class="p">"tell me more"</span><span class="w">The long version</span></div>
+<div><span class="p">"good answer" / "bad answer"</span><span class="w">Rate his reply</span></div>
+<div><span class="p">"call me Sam"</span><span class="w">What he calls you</span></div>
+<h4>Questions (Ch. 7, 16)</h4>
+<div><span class="p">"what is the capital of Peru?"</span><span class="w">Offline answer</span></div>
+<div><span class="p">"..., look it up online"</span><span class="w">Web for one question</span></div>
 <div><span class="p">"ask Claude ..."</span><span class="w">Cloud answer</span></div>
-<div><span class="p">"who is Ada Lovelace"</span><span class="w">Quick fact</span></div>
 <div><span class="p">"keep everything local"</span><span class="w">No cloud</span></div>
 <h4>Control (Ch. 8)</h4>
 <div><span class="p">"engage gaming protocol"</span><span class="w">Run a protocol</span></div>
@@ -1994,6 +2072,24 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <div><span class="p">"open the gesture menu"</span><span class="w">Quick menu</span></div>
 </div>
 <div class="how"><b>Remember:</b> Esc stops speech and screen work. Right-click Argus for Talk, Gestures, Hide, Sleep and Settings. Ctrl+Alt+G opens the gesture menu [9], [14], [32], [43].</div>
+</section>
+
+<section>
+<h2 id="endgoal">23. Argus's end goal</h2>
+<p class="grp-intro">The owner set the end goal for Omnex and Argus on December 27, 2026, in 20 answers [57]. Every later choice is weighed against it. In ten lines:</p>
+<ol class="steps">
+<li><b>The vision:</b> a personal JARVIS, built for the owner first and polished enough to share later [57].</li>
+<li><b>Local:</b> 100% local. Everything works with the internet unplugged. Online search and cloud AI are opt-in [57].</li>
+<li><b>Smartness:</b> as smart as Claude or ChatGPT, fully local, upgrading the GPU when needed (16&ndash;24 GB is the biggest jump) [57].</li>
+<li><b>Devices:</b> the PC and the Mac, plus an Echo-style device and glasses. The phone app waits for later [57].</li>
+<li><b>Autonomy:</b> routine things just happen. Spending, sending, deleting and installing always ask [57].</li>
+<li><b>Creating:</b> code apps and games; documents and PDFs; images, music and video; and improving itself [57].</li>
+<li><b>Privacy and people:</b> data never leaves the owner's devices. Argus obeys the owner's voiceprint; guests get safe basics [57].</li>
+<li><b>Home and daily life:</b> lights, climate, plugs, security, media; schedule, email, coding partner and learning coach. Gaming help is skipped for now [57].</li>
+<li><b>Self-improvement:</b> nightly tuning of models, replies and speed. New skills or code changes need the owner's OK [57].</li>
+<li><b>Done means</b> the owner uses it all day, it matches Claude or ChatGPT side by side, others use it, and it has JARVIS moments. The next priority is smarts and speed, tracked by a goal scorecard page and the roadmap PDF [57].</li>
+</ol>
+<p class="small">Where Argus stands today against this goal: Chapter 17 (smarts and speed), Chapter 19 (privacy) and Chapter 20 (gaps). The scorecard page is planned, not built <span class="inf2">Inference</span> [57].</p>
 </section>
 
 <section>
@@ -2050,6 +2146,15 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <p>[49] Omnex project, src/lib/argus/talk/camMove.ts and monitors.ts (camera monitor moves, look gestures, monitor order, spoken move replies), Dec. 2026.</p>
 <p>[50] Omnex project, src/components/argus/TalkCard.tsx ("Move with the camera" group), Dec. 2026.</p>
 <p>[51] Omnex project, src/lib/camera/gestureRun.ts (gesture defaults with Argus out: point, fingers, look gesture), Dec. 2026.</p>
+<p>[52] Omnex project, "Smarter conversation for Argus, CRT Bot and Omnex voice (owner's 20 answers)," with its "As built" section, docs/superpowers/specs/2026-12-27-argus-conversation.md, Dec. 2026.</p>
+<p>[53] Omnex project, src/lib/convo/smalltalk.ts and classify.ts (24 small-talk kinds, sentence routing, "call me", ratings, self-help), Dec. 2026.</p>
+<p>[54] Omnex project, src/lib/convo/replies.ts (replies per personality, "One moment"), Dec. 2026.</p>
+<p>[55] Omnex project, src/lib/convo/signature.ts and greet.ts (greetings, status quips, styled acknowledgements, mood offers), Dec. 2026.</p>
+<p>[56] Omnex project, src/lib/convo/chatRun.ts, chatBrain.ts and context.ts (model per sentence, knowledge lookups, "look it up online", 5-minute context), Dec. 2026.</p>
+<p>[57] Omnex project, "Omnex + Argus end goal (owner's 20 answers)," docs/superpowers/specs/2026-12-27-end-goal.md, Dec. 2026.</p>
+<p>[58] Omnex project, src/lib/convo/runtime.ts and learn.ts (camera thumbs ratings, nightly tune, weekly report), Dec. 2026.</p>
+<p>[59] Omnex project, src/lib/convo/selfhelp.ts (what can you do, how do I, settings FAQ), Dec. 2026.</p>
+<p>[60] Omnex project, src/components/argus/ConvoCard.tsx (Conversation settings and labels), Dec. 2026.</p>
 <p>[48] IEEE Standards Association, <i>IEEE Editorial Style Manual for Authors</i>. Piscataway, NJ, USA: IEEE, 2021.</p>
 </div>
 </section>
