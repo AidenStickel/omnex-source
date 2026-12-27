@@ -1,5 +1,5 @@
 // Camera page (spec docs/superpowers/specs/2026-12-26-camera.md): the live preview and webcam picker on the left;
-// on the right, Part 6's tabs: Live (Show & ask), Gestures (the gesture manager), Face & body, Games, Scan & record
+// on the right, Part 6's tabs: Live (the Gestures hub, then Show & ask), Gestures (the gesture manager), Face & body, Games, Scan & record
 // (Scan, Record, Call) and Settings (its own sub-tabs). Loaded only when opened. The camera turns on while this page
 // is open and off when you leave it (unless a feature may watch "whenever Omnex runs").
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
@@ -21,6 +21,8 @@ import { CalibrateButton } from "../components/calibrate/CalibrateButton";
 import { CAMERA_TABS, cameraTabFor, MEDIA_TABS, type CameraTab, type MediaTab } from "../lib/camera/pageTabs";
 
 const CameraGames = lazy(() => import("../components/camera/CameraGames").then((m) => ({ default: m.CameraGames })));
+// The Gestures hub (2026-12-27): a big section on the Live tab, loaded with it.
+const GesturesHub = lazy(() => import("../components/camera/hub/GesturesHub").then((m) => ({ default: m.GesturesHub })));
 
 export function CameraPage() {
   const { s, set } = useCameraSettings();
@@ -35,6 +37,8 @@ export function CameraPage() {
   const [calling, setCalling] = useState(false);
   const [caption, setCaption] = useState("");
   const [saved, setSaved] = useState(0);
+  /** What the hub shows ("practice:thumbsUp" from voice); the key opens it again on each request. */
+  const [hubView, setHubView] = useState({ view: "", key: 0 });
 
   // The preview: the camera is on while the page is open and "Turn camera on" was pressed (on by default).
   useEffect(() => {
@@ -81,6 +85,7 @@ export function CameraPage() {
       if (!to) return;
       setTab(to.tab);
       if (to.media) setMedia(to.media);
+      if (to.hub) setHubView((h) => ({ view: to.hub ?? "", key: h.key + 1 }));
       if (to.settings) {
         try {
           localStorage.setItem(SETTINGS_TAB_KEY, to.settings);
@@ -139,7 +144,14 @@ export function CameraPage() {
               </button>
             ))}
           </nav>
-          {tab === "live" && <AskPanel videoRef={video} on={on} s={s} />}
+          {tab === "live" && (
+            <>
+              <Suspense fallback={<p className="cam-muted">Loading gestures…</p>}>
+                <GesturesHub key={hubView.key} view={hubView.view} on={on} onCameraOn={() => void toggle(true)} onManager={() => setTab("gestures")} />
+              </Suspense>
+              <AskPanel videoRef={video} on={on} s={s} />
+            </>
+          )}
           {tab === "gestures" && <GesturesPanel s={s} set={set} on={on} onCameraOn={() => void toggle(true)} />}
           {tab === "face" && <ReactPanel s={s} p={p} set={setPlus} setCam={set} />}
           {tab === "games" && (

@@ -1,7 +1,7 @@
 // Camera page → Gestures (Part 6): one gesture in the Active or Disabled list. The switch turns it on or off, the
 // button moves it to the other list (or drag it there), and Edit opens its action (a built-in one or any voice
 // command), its sensitivity and Delete.
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ACTION_LABEL, ACTIONS, SENS_LABEL, sensLevel, type Item, type Sens } from "../../lib/camera/gestureCfg";
 import { capital, KIND_LABEL, type GDef } from "../../lib/camera/gestureList";
 import { Row, Seg } from "./CamParts";
@@ -13,7 +13,7 @@ export interface RowOps {
   remove: () => void;
 }
 
-export function GestureRow(props: { def: GDef; item: Item; does: string; dflt: string; global: number; hot: string | null; ops: RowOps }) {
+export function GestureRow(props: { def: GDef; item: Item; does: string; dflt: string; global: number; hot: string | null; ops: RowOps; acts?: ReactNode }) {
   const { def, item, ops } = props;
   const [open, setOpen] = useState(false);
   const isSay = item.action.startsWith("say:");
@@ -74,6 +74,11 @@ export function GestureRow(props: { def: GDef; item: Item; does: string; dflt: s
               />
               <button className="btn btn-sm" disabled={!text.trim()} onClick={() => ops.setAction(`say:${text.trim()}`)}>Save</button>
             </div>
+          )}
+          {props.acts && (
+            <Row label="All actions" sub="Tick one or more; each can apply any time or only in one context">
+              {props.acts}
+            </Row>
           )}
           {def.sensable ? (
             <Row label="Sensitivity" sub={sensSub}>

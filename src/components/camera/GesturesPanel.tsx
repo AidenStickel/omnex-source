@@ -14,6 +14,7 @@ import { GestureRow } from "./GestureRow";
 import { useGestures } from "./useGestures";
 import { MousePanel } from "./MousePanel";
 import { LearnedSwipes } from "./LearnedSwipes";
+import { ActList } from "./hub/ActList";
 
 interface Seen {
   id: string;
@@ -111,6 +112,7 @@ export function GesturesPanel(props: { s: CameraSettings; set: (k: string, v: st
         setSens: (v) => save(setSens(cfg, d.id, v)),
         remove: () => void remove(d),
       }}
+      acts={<ActList id={d.id} label={d.label} item={itemOf(cfg, d.id)} cfg={cfg} save={save} cmd={cmdOf(d.id)} />}
     />
   );
   const lines = summary(cfg, defs, cmdOf);

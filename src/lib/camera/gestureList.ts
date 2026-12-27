@@ -2,10 +2,10 @@
 // "What your hands do" summary. Pure: tests/ui/cameraGestureManager.test.mjs.
 import { GESTURE_LABEL, type Gesture } from "./gestures.ts";
 import { MAPPABLE } from "./moveCmds.ts";
-import { ACTION_LABEL, customKey, isCustom, itemOf, type BuiltInAction, type GestureCfg } from "./gestureCfg.ts";
+import { ACTION_LABEL, customKey, isCustom, itemOf, type BuiltInAction, type GCtx, type GestureCfg } from "./gestureCfg.ts";
 
-export type GKind = "hand" | "sign" | "count" | "head" | "body" | "draw" | "custom";
-export const KIND_LABEL: Record<GKind, string> = { hand: "Hand gesture", sign: "Hand sign", count: "Fingers", head: "Head", body: "Body", draw: "Air drawing", custom: "Taught" };
+export type GKind = "hand" | "sign" | "count" | "head" | "body" | "draw" | "custom" | "face";
+export const KIND_LABEL: Record<GKind, string> = { hand: "Hand gesture", sign: "Hand sign", count: "Fingers", head: "Head", body: "Body", draw: "Air drawing", custom: "Taught", face: "Face" };
 
 export interface GDef {
   id: string;
@@ -73,17 +73,25 @@ export function defaultText(id: string, customCmd = ""): string {
 const CONTEXT_TEXT: Record<string, string> = { tourNext: "next step in the tour", tourBack: "back in the tour", details: "more details" };
 export function actionText(action: string): string {
   if (action.startsWith("say:")) return `says “${action.slice(4)}”`;
+  if (action.startsWith("key:")) return `presses ${action.slice(4).toUpperCase()}`;
   if (CONTEXT_TEXT[action]) return CONTEXT_TEXT[action];
   const l = ACTION_LABEL[action as BuiltInAction];
   return l ? l.charAt(0).toLowerCase() + l.slice(1) : action;
 }
 
-/** What a gesture does now, in words ("" = nothing). Off gestures do nothing. */
+/** "while music plays", "in lessons"… for a context-tied action. */
+export const CTX_WORDS: Record<GCtx, string> = { music: "while music plays", lesson: "in lessons", present: "while presenting", game: "in games", desktop: "on the desktop" };
+
+/** What a gesture does now, in words ("" = nothing). Off gestures do nothing. With the hub's lists: the ticked
+ *  any-time actions joined with "and", then each context-tied one ("while presenting: next slide"). */
 export function doesText(cfg: GestureCfg, id: string, customCmd = ""): string {
   const it = itemOf(cfg, id);
   if (!it.on || it.hidden) return "";
-  if (!it.action) return defaultText(id, customCmd);
-  return it.action === "none" ? "" : actionText(it.action);
+  const one = (a: string) => (a === "" ? defaultText(id, customCmd) : a === "none" ? "" : actionText(a));
+  const list = it.acts.length ? it.acts : [{ a: "", on: true }];
+  const any = list.filter((x) => x.on && !x.when?.length).map((x) => one(x.a)).filter(Boolean);
+  const tied = list.filter((x) => x.on && x.when?.length).map((x) => `${(x.when ?? []).map((c) => CTX_WORDS[c]).join(" or ")}: ${one(x.a) || "nothing"}`);
+  return [any.join(" and "), ...tied].filter(Boolean).join("; ");
 }
 
 export const capital = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);

@@ -4,53 +4,85 @@
 // the default: during a tour swipes move the tour; while Omnex asks, thumbs, OK and the air check / X answer yes or
 // no and fingers pick an option; during a tour the air-drawn arrow is the next step. Games never come here (they read hands directly). Pure apart from the Try-it
 // listeners: tests/ui/cameraGestureManager.test.mjs.
+// Gestures hub (2026-12-27): a gesture runs every ticked action of its list that applies in the context (`gctx`:
+// music, lesson, present, game, desktop; hub/acts.ts pickSlots); the single-action functions return the first.
 import type { Gesture } from "./gestures.ts";
 import { gestureMeaning } from "./meaning.ts";
-import { drawGate, itemOf, type GestureCfg } from "./gestureCfg.ts";
+import { drawGate, itemOf, type GCtx, type GestureCfg } from "./gestureCfg.ts";
+import { pickSlots } from "./hub/acts.ts";
 
 export interface HandCtx {
   phase: string;
   speaking: boolean;
   tour: boolean;
   details: boolean;
+  /** What's happening (hub/context.ts); missing = the plain desktop. */
+  gctx?: GCtx;
 }
 
-/** What one of the 8 hand gestures runs now. */
-export function handAction(cfg: GestureCfg, g: Gesture, ctx: HandCtx): string | null {
+const uniq = (xs: (string | null)[]) => [...new Set(xs.filter((x): x is string => !!x && x !== "none"))];
+
+/** Everything one of the 8 hand gestures runs now ([] = nothing). */
+export function handActions(cfg: GestureCfg, g: Gesture, ctx: HandCtx): string[] {
   const it = itemOf(cfg, g);
-  if (!it.on || it.hidden) return null;
-  if (!it.action) return gestureMeaning(g, ctx);
-  return it.action === "none" ? null : it.action;
+  if (!it.on || it.hidden) return [];
+  return uniq(pickSlots(it, ctx.gctx ?? "desktop").map((a) => (a ? a : gestureMeaning(g, ctx))));
+}
+
+/** What one of the 8 hand gestures runs now (the first of its actions). */
+export function handAction(cfg: GestureCfg, g: Gesture, ctx: HandCtx): string | null {
+  return handActions(cfg, g, ctx)[0] ?? null;
 }
 
 /** The id a finger-count event goes by ("count:3"), or null outside 1-5. */
 export const countId = (n: number | undefined) => (n && n >= 1 && n <= 5 ? `count:${n}` : null);
 
-/** What a sign, move, air drawing, finger count or taught gesture runs now (`customCmd` = a taught gesture's own
- *  command, `tour` = a guided tour is open). */
-export function moveAction(cfg: GestureCfg, id: string, ctx: { asking: boolean; customCmd?: string; tour?: boolean }): string | null {
-  const it = itemOf(cfg, id);
-  if (!it.on || it.hidden) return null;
-  const def = !it.action;
-  if (ctx.asking && (def || it.ctx)) {
-    if (id.startsWith("count:")) return `say:${id.slice(6)}`;
-    if (id === "sign:ok" || id === "draw:check") return "say:yes";
-    if (id === "draw:x") return "say:no";
-  }
-  if (!def) return it.action === "none" ? null : it.action;
+export interface MoveCtx {
+  asking: boolean;
+  /** A taught gesture's own command. */
+  customCmd?: string;
+  /** A guided tour is open. */
+  tour?: boolean;
+  gctx?: GCtx;
+}
+
+/** A sign's or move's default action in a context ("" in its list). */
+function moveDefault(id: string, ctx: MoveCtx): string | null {
   // The defaults: air commands (X = cancel, circle = repeat, arrow = next); a taught gesture runs its command; the
   // peace sign's screenshot stays off (owner, 2026-12-26). Everything else waits for an action.
   if (id === "draw:x") return "say:cancel";
   if (id === "draw:circle") return "say:say that again";
-  if (id === "draw:arrow") return ctx.tour ? "tourNext" : "say:next";
+  if (id === "draw:arrow") return ctx.tour ? "tourNext" : ctx.gctx === "present" ? "slideNext" : ctx.gctx === "lesson" ? "lessonNext" : "say:next";
   if (id.startsWith("sign:custom:") && ctx.customCmd?.trim()) return `say:${ctx.customCmd.trim()}`;
   return null;
 }
 
-/** What an air-drawn shape ("draw:check", scored 0..1 by the recognizer) runs now: its sensitivity is how clearly it
- *  must be that shape (`minScore` = the Default level), then its action with the context rules. */
-export function drawAction(cfg: GestureCfg, id: string, score: number, ctx: { asking: boolean; tour: boolean; minScore: number }): string | null {
-  return score >= drawGate(cfg, id, ctx.minScore) ? moveAction(cfg, id, ctx) : null;
+/** Everything a sign, move, air drawing, finger count, taught gesture or face gesture runs now. While Omnex asks,
+ *  the question meaning (fingers pick, OK / check = yes, X = no) wins as long as the main action is the default. */
+export function moveActions(cfg: GestureCfg, id: string, ctx: MoveCtx): string[] {
+  const it = itemOf(cfg, id);
+  if (!it.on || it.hidden) return [];
+  const def = !it.action;
+  if (ctx.asking && (def || it.ctx)) {
+    if (id.startsWith("count:")) return [`say:${id.slice(6)}`];
+    if (id === "sign:ok" || id === "draw:check") return ["say:yes"];
+    if (id === "draw:x") return ["say:no"];
+  }
+  return uniq(pickSlots(it, ctx.gctx ?? "desktop").map((a) => (a ? a : moveDefault(id, ctx))));
+}
+
+/** What a sign, move, air drawing, finger count or taught gesture runs now (the first of its actions). */
+export function moveAction(cfg: GestureCfg, id: string, ctx: MoveCtx): string | null {
+  return moveActions(cfg, id, ctx)[0] ?? null;
+}
+
+/** Everything an air-drawn shape ("draw:check", scored 0..1 by the recognizer) runs now: its sensitivity is how
+ *  clearly it must be that shape (`minScore` = the Default level), then its actions with the context rules. */
+export function drawActions(cfg: GestureCfg, id: string, score: number, ctx: MoveCtx & { tour: boolean; minScore: number }): string[] {
+  return score >= drawGate(cfg, id, ctx.minScore) ? moveActions(cfg, id, ctx) : [];
+}
+export function drawAction(cfg: GestureCfg, id: string, score: number, ctx: MoveCtx & { tour: boolean; minScore: number }): string | null {
+  return drawActions(cfg, id, score, ctx)[0] ?? null;
 }
 
 /** Should the vision loop look for air drawings (`ids` = the four): only with gestures on, outside games, and while
@@ -73,6 +105,8 @@ export interface Seen {
   /** What it would have run (null = nothing). */
   action: string | null;
   at: number;
+  /** Every action it would have run, when more than one. */
+  actions?: string[];
 }
 let trying = false;
 const subs = new Set<(s: Seen) => void>();
@@ -101,14 +135,31 @@ export const gated = (id: string, action: string) => [...gates.values()].some((g
 let last: { id: string; action: string; at: number } | null = null;
 export const lastRan = () => last;
 
-/** Runs a gesture's action, or during Try-it only reports what it would run. Returns true when it ran. */
-export function route(id: string, action: string | null, run: (a: string) => void, now = Date.now()): boolean {
+/** Every gesture that ran an action (the hub's reliability counts real use, and undos). */
+const ranSubs = new Set<(id: string, action: string, at: number) => void>();
+export function onRan(f: (id: string, action: string, at: number) => void): () => void {
+  ranSubs.add(f);
+  return () => void ranSubs.delete(f);
+}
+
+/** Runs a gesture's actions (one or more), or during Try-it only reports what it would run. True when one ran. */
+export function routeAll(id: string, actions: string[], run: (a: string) => void, now = Date.now()): boolean {
   if (trying) {
-    subs.forEach((f) => f({ id, action, at: now }));
+    subs.forEach((f) => f({ id, action: actions[0] ?? null, at: now, ...(actions.length > 1 ? { actions: [...actions] } : {}) }));
     return false;
   }
-  if (!action || gated(id, action)) return false;
-  last = { id, action, at: now };
-  run(action);
-  return true;
+  let ran = false;
+  for (const action of actions) {
+    if (!action || gated(id, action)) continue;
+    last = { id, action, at: now };
+    ranSubs.forEach((f) => f(id, action, now));
+    run(action);
+    ran = true;
+  }
+  return ran;
+}
+
+/** Runs a gesture's action, or during Try-it only reports what it would run. Returns true when it ran. */
+export function route(id: string, action: string | null, run: (a: string) => void, now = Date.now()): boolean {
+  return routeAll(id, action ? [action] : [], run, now);
 }

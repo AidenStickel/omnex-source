@@ -187,7 +187,7 @@ const voiceBusy = async () => {
 /** What the loop should do with these settings and who wants it. */
 function features(st: CameraSettings, px: CameraPlus) {
   // A guided lesson's camera step counts as using the camera (Companion lessons, lessons/run.ts).
-  const page = wants.has("page") || wants.has("lesson");
+  const page = wants.has("page") || wants.has("lesson") || wants.has("practice");
   // A call with CRT Bot sees you and mirrors you while calls are allowed.
   const call = wants.has("call") && allowed(st, "calls", false);
   // The camera calibration window counts as a game (full speed, every model it needs) even with games off.
