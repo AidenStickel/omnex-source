@@ -8,7 +8,7 @@ import { WavStream } from "../wavStream";
 import { PreRender, speechChunks } from "./prerender";
 import { routeOutput } from "./devices";
 import { firstAudio } from "./turnLog";
-import { meterPulse, meterStart, meterStop } from "./speechMeter";
+import { meterFeed, meterPulse, meterStart, meterStop } from "./speechMeter";
 import type { EngineEnv, VoicePrefs } from "../engines";
 
 export const WARM = ["Done.", "One moment.", "Are you sure?", "Yes or no?", "Cancelled.", "Cancelled. Nothing was done.", "Opened Notes.", "Opened Settings.", "Noted.", "Asking.", "Sorry, say that again?", "Still thinking…", "I don't have that command.", "Did you mean"];
@@ -82,6 +82,7 @@ export class SpeakerCore {
       let ws: WavStream | null = null;
       let at = 0;
       let started = false;
+      let t0 = 0;
       let pending = 0;
       let finished = false;
       let settled = false;
@@ -107,8 +108,10 @@ export class SpeakerCore {
         src.start(startAt);
         at = startAt + buf.duration;
         pending++;
-        if (!started) (firstAudio(), meterStart());
+        if (!started) (firstAudio(), meterStart(), (t0 = startAt));
         started = true;
+        // The hologram's visualizer: the chunk's loudness and bands, in time with where it plays.
+        meterFeed(samples, ws.sampleRate, startAt - t0);
         src.onended = () => {
           pending--;
           if (finished && pending === 0) end();

@@ -8,7 +8,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { emit, listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { api } from "../lib/api";
 import { appKind } from "../lib/companion/appKinds";
-import { Brain, cueAction, parseLikes, type Signals, type VoiceMode } from "../lib/companion/brain";
+import { Brain, parseLikes, type Signals, type VoiceMode } from "../lib/companion/brain";
 import { CompanionEngine } from "../lib/companion/engine";
 import { CMD_EVENT, CUES_EVENT, TELL_EVENT, VISIBLE_EVENT, VOICE_EVENT, type VoicePayload } from "../lib/companion/events";
 import { step, throwSpeed, throwVelocity, type Body } from "../lib/companion/physics";
@@ -34,6 +34,8 @@ import { applyMode } from "../lib/companion/modes";
 import { camLook } from "./CameraDot";
 import { applyTuneRaw, tune } from "../lib/companion/tune";
 import { bubbleMs, every, tw } from "./tuned";
+import { HoloDrive } from "./holoDrive";
+import { landing, maskBehind, playCues } from "./rtBits";
 
 export interface View {
   bubble: { said: string; reply: string; thinking: boolean } | null;
@@ -56,7 +58,7 @@ export class CompanionRuntime {
   onView: (v: View) => void = () => {};
   /** DOM rects (window coords) that take clicks besides the character: bubble, type box. */
   solidRects: () => DOMRect[] = () => [];
-  private voice: VoicePayload | null = null;
+  voice: VoicePayload | null = null;
   private quietRaw = "";
   sense = { fullscreen: false, game: false, idleSecs: 0, front: "", title: "", media: "none" as Signals["media"] };
   cursor: Cursor | null = null;
@@ -77,29 +79,32 @@ export class CompanionRuntime {
   phone = new PhoneLink(this);
   /** The mouse is on the character's pixels. */
   hover = false;
+  /** Argus, the hologram (holoDrive.ts). */
+  hd = new HoloDrive(this);
+  isHolo = () => this.hd.on();
   private flightHit = 0;
   private lastCursorMove = 0;
   private passthrough = true;
   private visible = true;
   private manualHidden = false;
-  private forceSleep = false;
-  private wakeUntil = 0;
+  forceSleep = false;
+  wakeUntil = 0;
   private lastActive = 0;
-  private drag: { offX: number; offY: number; samples: [number, number, number][]; moved: boolean; downAt: number } | null = null;
+  drag: { offX: number; offY: number; samples: [number, number, number][]; moved: boolean; downAt: number } | null = null;
   /** Grabbed while asleep: after it lands it is surprised, stretches and listens. */
   private thrownAwake = false;
-  private body: Body | null = null;
+  body: Body | null = null;
   private lastFrame = 0;
   private lastPlace = 0;
   private placed = { x: NaN, y: NaN, w: 0, h: 0 };
   private lastBrain = 0;
   private hoverSince = 0;
   private pets = 0;
-  private lastClick = 0;
+  lastClick = 0;
   private talkUntil = 0;
   private bubbleTimer = 0;
   private quiet = false;
-  private timers: number[] = [];
+  timers: number[] = [];
   private un: Promise<UnlistenFn>[] = [];
   private raf = 0;
   private lastSave = 0;
@@ -107,14 +112,17 @@ export class CompanionRuntime {
 
   /** Window size for the current sprite size. */
   dims() {
+    const card = this.extras?.view.card || this.cam?.card ? tw("cardRoomPx") : 0;
+    if (this.isHolo()) return this.hd.dims(card);
     const sc = scaleFor(this.s.size);
     const stage = STAGE * sc;
-    return { sc, stage, w: Math.max(stage, tw("minWidthPx")), h: stage + tune("bubble.roomPx") + (this.extras?.view.card || this.cam?.card ? tw("cardRoomPx") : 0) };
+    return { sc, stage, w: Math.max(stage, tw("minWidthPx")), h: stage + tune("bubble.roomPx") + card, top: stage * (18 / 48), size: stage };
   }
 
   /** The foot's position inside the window. */
   footInWindow() {
     const d = this.dims();
+    if (this.isHolo()) return { x: d.w / 2, y: d.h - d.stage / 2 }; // Argus: the ring's center
     return { x: d.w / 2 + (ANCHOR.x - STAGE / 2) * d.sc, y: d.h - (STAGE - ANCHOR.y) * d.sc };
   }
 
@@ -133,10 +141,11 @@ export class CompanionRuntime {
     if (c) this.applyCursor(c);
     this.roam = newRoam(p?.x ?? this.area.right - 220, p?.y ?? this.area.bottom);
     if (!this.engine.char.floats || this.s.roam === "edges") this.roam.y = Math.min(this.area.bottom, this.roam.y);
+    if (this.isHolo()) this.hd.clamp();
     this.engine.sm.onChange = (st, prev) => this.changed(st, prev);
     this.un.push(
       listen<VoicePayload>(VOICE_EVENT, (e) => this.onVoice(e.payload)),
-      listen<{ cues: CueAt[]; text: string }>(CUES_EVENT, (e) => this.onCues(e.payload.cues)),
+      listen<{ cues: CueAt[]; text: string }>(CUES_EVENT, (e) => playCues(this, e.payload.cues)),
       listen<{ op: string; arg?: string }>(TELL_EVENT, (e) => this.onTell(e.payload.op, e.payload.arg ?? "")),
       listen<{ ok: boolean }>("omnex://download-done", (e) => this.react(e.payload?.ok ? "downloadDone" : "downloadFailed")),
       listen(COMPANION_SETTINGS_EVENT, () => void this.loadSettings()),
@@ -174,6 +183,7 @@ export class CompanionRuntime {
     this.brain.opts = { ...this.brain.opts, liveliness: this.s.liveliness, reactions: this.s.reactions, groups: { events: this.s.reactEvents, context: this.s.reactContext, time: this.s.reactTime, play: this.s.reactPlay } };
     this.brain.likes = parseLikes(this.s.likes);
     if (prev.character !== this.s.character) this.engine.setCharacter(this.s.character);
+    this.hd.loaded(prev.character);
     this.engine.setFps(this.s.fps);
     this.placed.w = 0; // size may have changed
     this.play.loaded();
@@ -202,11 +212,12 @@ export class CompanionRuntime {
     const f = this.footInWindow();
     const cellX = (lx - (f.x - ANCHOR.x * d.sc)) / d.sc;
     const cellY = (ly - (f.y - ANCHOR.y * d.sc)) / d.sc;
-    const onChar = this.visible && this.engine.hit(cellX, cellY, 1);
+    const onChar = this.visible && (this.isHolo() ? this.hd.cursorAt(lx, ly, c.cx, c.cy) : this.engine.hit(cellX, cellY, 1));
     if (onChar) this.extras.touched();
     this.hover = onChar;
     const onUi = this.solidRects().some((r) => lx >= r.left && lx <= r.right && ly >= r.top && ly <= r.bottom);
     this.setPassthrough(!(onChar || onUi));
+    if (this.isHolo()) return;
     // Petting: the mouse rests on it.
     const now = performance.now();
     this.toys.hoverTick(onChar, c.cx, c.cy, now);
@@ -245,11 +256,11 @@ export class CompanionRuntime {
   }
 
   private async pollEdges() {
-    if (this.s.roam !== "edges" && this.engine.char.floats) return;
+    if ((this.s.roam !== "edges" && this.engine.char.floats) || this.isHolo()) return;
     this.edges = await invoke<Edge[]>("companion_edges").catch(() => this.edges);
   }
 
-  private voiceMode(now: number): VoiceMode {
+  voiceMode(now: number): VoiceMode {
     const v = this.voice;
     if (!v || v.phase === "off") return "off";
     if (v.speaking || v.phase === "speaking") this.talkUntil = now + tw("talkHoldMs");
@@ -271,26 +282,10 @@ export class CompanionRuntime {
       if (this.engine.sm.asleep) this.engine.sm.wake(now);
     }
     if (p.error && p.error !== prev?.error) this.react("voiceError");
+    this.hd.holo?.onVoice(p, prev, now);
     if (p.reply && p.reply !== prev?.reply) this.engine.inputs.mood = replyMood(p.reply);
     this.updateBubble(p, prev);
     this.updateVisible();
-  }
-
-  private onCues(cues: CueAt[]) {
-    const now = performance.now();
-    const talking = () => this.voiceMode(performance.now()) === "talking";
-    for (const c of cues) {
-      const a = cueAction(c.cue);
-      const fire = () => {
-        if (talking()) {
-          if (a.gesture !== "none") this.engine.gesture(a.gesture, performance.now());
-          if (a.mood) this.engine.inputs.mood = a.mood;
-        } else this.engine.play(a.oneShot, performance.now());
-      };
-      // Sentence timing: about 14 characters a second of speech.
-      this.timers.push(window.setTimeout(fire, Math.max(0, (c.at / tw("cueCharsPerSec")) * 1000)) as unknown as number);
-    }
-    void now;
   }
 
   private react(e: Parameters<Brain["event"]>[0]) {
@@ -301,6 +296,7 @@ export class CompanionRuntime {
   // ---------- voice commands for the companion ----------
 
   onTell(op: string, arg: string) {
+    if (this.isHolo() && this.hd.tell(op, arg)) return;
     const now = performance.now();
     const c = this.cursor;
     const r = tellState(op);
@@ -374,6 +370,7 @@ export class CompanionRuntime {
     this.engine.sm.wake(now);
     const a = this.area;
     this.roam = newRoam((a.left + a.right) / 2, a.bottom);
+    if (this.isHolo()) this.hd.clamp();
     this.view = { ...this.view, bubble: null, typing: false, poof: false };
     this.onView(this.view);
     this.updateVisible();
@@ -400,6 +397,7 @@ export class CompanionRuntime {
       return;
     }
     this.lastSaid = Date.now();
+    if (v && !this.visible) this.hd.holo?.model.reboot(); // Argus appears with its boot-up
     this.visible = v;
     void invoke("companion_visible", { visible: v }).catch(() => {});
     void emit(VISIBLE_EVENT, v);
@@ -426,7 +424,7 @@ export class CompanionRuntime {
 
   private changed(st: StateId, prev: StateId) {
     this.brain.noteShown(st, Date.now());
-    const k = soundFor(st);
+    const k = this.isHolo() ? null : soundFor(st);
     if (k && this.s.soundsOn && !this.quiet && this.visible) playSound(k, this.engine.char.id, this.s.volume);
     if (st === "annoyed" && prev !== "annoyed") this.brain.pokeSpam(Date.now());
   }
@@ -455,10 +453,9 @@ export class CompanionRuntime {
         this.brain.event("wakeWord", Date.now());
         this.engine.sm.wake(now);
       }
-      this.engine.play("drag", now);
+      if (!this.isHolo()) (this.engine.play("drag", now), this.play.dragStart());
       this.brain.event("drag", Date.now());
       this.desk.cancel();
-      this.play.dragStart();
     }
     if (d.moved) {
       const nx = e.screenX - d.offX;
@@ -467,6 +464,7 @@ export class CompanionRuntime {
       this.roam.y = e.screenY - d.offY;
       this.roam.target = null;
       this.roam.edge = null;
+      this.hd.dragged(d.samples);
     }
   }
 
@@ -476,6 +474,7 @@ export class CompanionRuntime {
     if (!d) return;
     const now = performance.now();
     if (!d.moved) return this.click(now);
+    if (this.isHolo()) return this.hd.dropped();
     const v = throwVelocity(d.samples);
     const sm = this.engine.sm;
     const settles = !this.engine.char.floats || this.s.roam === "edges";
@@ -496,7 +495,7 @@ export class CompanionRuntime {
   }
 
   /** Thrown or carried awake: surprised on landing, then the wake stretch, then it listens (as a click does). */
-  private landedAwake() {
+  landedAwake() {
     if (!this.thrownAwake) return;
     this.thrownAwake = false;
     const later = (ms: number, f: () => void) => window.setTimeout(() => !this.stopped && f(), ms);
@@ -506,6 +505,7 @@ export class CompanionRuntime {
   }
 
   private click(now: number) {
+    if (this.isHolo()) return this.hd.click(now);
     if (this.desk.clicked()) return;
     if (this.play.sulking()) return this.play.snub();
     const got = this.engine.sm.poke(now);
@@ -539,11 +539,12 @@ export class CompanionRuntime {
     if (!this.visible) return;
     const sm = this.engine.sm;
     if (now - this.lastBrain > tw("brainTickMs")) this.think(now, (now - (this.lastBrain || now)) / 1000);
+    if (this.isHolo()) return this.hd.frame(now, dt);
     const d = this.dims();
     const halfW = (this.engine.char.box.w / 2) * d.sc;
     const height = this.engine.char.box.h * d.sc;
     if (this.body) {
-      const floor = this.engine.char.floats && this.s.roam !== "edges" ? this.area.bottom : this.landing();
+      const floor = this.engine.char.floats && this.s.roam !== "edges" ? this.area.bottom : landing(this);
       const r = step(this.body, dt, { left: this.area.left, right: this.area.right, top: this.area.top, floor }, halfW, height);
       this.roam.x = this.body.x;
       this.roam.y = this.body.y;
@@ -600,7 +601,7 @@ export class CompanionRuntime {
     this.place(now);
     if (this.engine.frame(now) && this.canvas) {
       draw(this.canvas, this.engine.buf, d.sc);
-      this.maskBehind();
+      maskBehind(this);
     }
   };
 
@@ -621,6 +622,7 @@ export class CompanionRuntime {
     };
     const dec = this.brain.tick(sig, Math.min(2, dt), this.engine.sm.asleep);
     this.quiet = dec.quiet || (this.voice?.quiet ?? false);
+    if (this.isHolo()) return this.hd.think(now, dec.base === "sleeping", sig);
     // While music plays it stays and dances instead of wandering off (owner: music moves constantly).
     this.wantMove = dec.wantMove && !dec.beat;
     this.engine.inputs.beat = dec.beat;
@@ -660,26 +662,7 @@ export class CompanionRuntime {
     }
   }
 
-  /** Part 1d: peeking or hiding behind a window, the part of the sprite behind it is cleared. */
-  private maskBehind() {
-    const m = this.desk.maskRect();
-    const ctx = m && this.canvas?.getContext("2d");
-    if (!m || !ctx) return;
-    const f = this.footInWindow();
-    const d = this.dims();
-    const ox = this.roam.x - f.x + (d.w - d.stage) / 2;
-    const oy = this.roam.y - f.y + d.h - d.stage;
-    ctx.clearRect(m.x - ox, m.y - oy, m.w, m.h);
-  }
-
-  /** The surface under the character (an edge or the floor). */
-  private landing(): number {
-    let y = this.area.bottom;
-    for (const e of this.edges) if (e.x0 <= this.roam.x && e.x1 >= this.roam.x && e.y >= this.roam.y - 1 && e.y < y) y = e.y;
-    return y;
-  }
-
-  private place(now: number) {
+  place(now: number) {
     // Move with every screen frame (moving the window takes ~1 ms): at ~30 moves a second it hopped 7 px at a
     // time, which looked like stutter on a 144 Hz screen.
     if (now - this.lastPlace < 6) return;
@@ -694,7 +677,7 @@ export class CompanionRuntime {
     void invoke("companion_place", sized ? { x, y, w: d.w, h: d.h } : { x, y }).catch(() => {});
   }
 
-  private savePos(now: boolean) {
+  savePos(now: boolean) {
     const t = Date.now();
     if (!now && t - this.lastSave < 20000) return;
     this.lastSave = t;

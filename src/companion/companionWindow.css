@@ -14,6 +14,8 @@ html.companion-doc #root,
 .cw-root { position: relative; overflow: hidden; font-family: var(--font, system-ui, sans-serif); }
 .cw-canvas { position: absolute; bottom: 0; image-rendering: pixelated; cursor: grab; touch-action: none; transition: transform 0.2s ease, filter 0.2s ease; }
 .cw-canvas:active { cursor: grabbing; }
+/* Argus, the hologram: smooth vector lines, not pixels. */
+.cw-canvas.cw-holo { image-rendering: auto; }
 .cw-poof { transform: scale(0.2) rotate(25deg); filter: brightness(2.2); }
 /* Owner's pick: the Neon bubble (#6). --neon is the character's color, set on .cw-root. */
 .cw-bubble {

@@ -4,7 +4,7 @@
 // doesn't run anything, and the calibration's own microphone closes with it.
 import { getVersion } from "@tauri-apps/api/app";
 import { api } from "../../../lib/api";
-import { character } from "../../../lib/companion/characters";
+import { charWakeNames } from "../../../lib/companion/characters";
 import { decodeCompanion } from "../../../lib/companion/settings";
 import { decodePrefs } from "../../../lib/voice/engines";
 import { Capture } from "../../../lib/voice/calib/capture";
@@ -31,7 +31,7 @@ export async function loadVoiceTool(): Promise<CalToolUi> {
   const comp = decodeCompanion(raw);
   const ctx: VoiceCalCtx = {
     wakePhrase: decodePrefs(raw).wakePhrase || "Hey Omnex",
-    companionNames: [...new Set([...character(comp.character).wakeNames, ...(comp.name ? [comp.name] : [])])],
+    companionNames: [...new Set([...charWakeNames(comp.character), ...(comp.name ? [comp.name] : [])])],
     names: ownNames(),
   };
   const env: VoiceEnv = { cap: new Capture(), sensitivity: (profile) => Number(profileValue(raw, WAKE_KEY, profile)) || 4 };

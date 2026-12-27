@@ -28,6 +28,10 @@ export interface VoicePayload {
   error: string;
   speaking: boolean;
   speakLevel: number;
+  /** Its voice's 12 frequency bands now, 0..1 (speechMeter.ts speechBands; [] = none, use the level). */
+  speakBands: number[];
+  /** The tone the line is spoken in (calm, excited, apologetic, neutral; "" = auto). */
+  speakTone: string;
   quiet: boolean;
   at: number;
 }

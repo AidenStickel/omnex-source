@@ -2,15 +2,15 @@
 // companion chat's one thread (the same agent as its chat page), whose tab opens to show the answer. Also the
 // state of that Chat tab.
 import { useEffect, useState } from "react";
-import { character } from "../../../lib/companion/characters";
+import { charName } from "../../../lib/companion/characters";
 // The same names as lib/companion/chat/hub.ts (not imported, so the Companion page's file list stays the same).
 const OPEN_CHAT = "omnex:companion-chat-open";
 const CHAT_TAB_KEY = "omnex.companion.chatTab";
-import type { CharacterId } from "../../../lib/companion/types";
+import type { CompanionCharacter } from "../../../lib/companion/settings";
 
-export function AskLine(props: { character: CharacterId; name: string }) {
+export function AskLine(props: { character: CompanionCharacter; name: string }) {
   const [text, setText] = useState("");
-  const name = props.name || character(props.character).name;
+  const name = props.name || charName(props.character);
   const send = () => {
     if (!text.trim()) return;
     void import("../../../lib/companion/chat/hub").then((m) => m.hub.typed(text, "home"));

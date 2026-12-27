@@ -62,10 +62,10 @@ test("bigger / smaller step through the size slider and stop at the ends", () =>
 
 test("switching character, showing and hiding", () => {
   assert.equal(whoFrom("the crt bot"), "crt");
-  assert.equal(whoFrom("holo"), null, "only CRT Bot now");
+  assert.equal(whoFrom("holo"), null, "old names are nobody (Argus is \"argus\" or \"the hologram\")");
   const sw = planVoiceOp("switch", "axolotl", S);
   assert.deepEqual(sw.set, {}, "nothing to switch to");
-  assert.match(sw.say, /only one here/);
+  assert.match(sw.say, /CRT Bot or Argus/);
   assert.deepEqual(sw.tell, { op: "wave" });
   assert.match(planVoiceOp("switch", "crt bot", S).say, /already CRT Bot/);
   assert.deepEqual(planVoiceOp("switch", "nobody", S).set, {});

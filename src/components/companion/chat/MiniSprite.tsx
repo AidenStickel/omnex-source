@@ -3,9 +3,20 @@
 import { useEffect, useRef } from "react";
 import { CompanionEngine } from "../../../lib/companion/engine";
 import { draw } from "../../../lib/companion/render";
-import type { CharacterId, StateId } from "../../../lib/companion/types";
+import type { StateId } from "../../../lib/companion/types";
+import type { CompanionCharacter } from "../../../lib/companion/settings";
+import { isHolo } from "../../../lib/companion/holo/id";
+import { HoloCanvas } from "../HoloCanvas";
 
-export function MiniSprite(props: { character: CharacterId; state: string; size?: number }) {
+/** The chat column's states, as Argus shows them. */
+const HOLO_SHOW = { thinking: "think", talking: "speak", listening: "listen", sorry: "error" } as const;
+
+export function MiniSprite(props: { character: CompanionCharacter; state: string; size?: number }) {
+  if (isHolo(props.character)) return <HoloCanvas size={160} show={HOLO_SHOW[props.state as keyof typeof HOLO_SHOW] ?? "idle"} cssPx={props.size ?? 96} className="cc-sprite" />;
+  return <SpriteMini {...props} />;
+}
+
+function SpriteMini(props: { character: CompanionCharacter; state: string; size?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const want = useRef(props.state);
   want.current = props.state;

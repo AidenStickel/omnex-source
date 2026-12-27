@@ -1,7 +1,7 @@
 // Part 1d's pieces in the companion window: the right-click radial menu, the file-drop question, the toy it plays
 // with, and the pixel snack you can drag onto it. Every piece that takes the mouse has the `cw-solid` class, so the
 // window lets clicks through everywhere else (CompanionWindow's solidRects).
-import { GAMES_RING, PLAY_RING, PUZZLES_RING, RADIAL, radialLayout, WORDS_RING } from "../lib/companion/interact";
+import { GAMES_RING, HOLO_RADIAL, PLAY_RING, PUZZLES_RING, RADIAL, radialLayout, WORDS_RING } from "../lib/companion/interact";
 import type { CompanionRuntime } from "./runtime";
 import { tune } from "../lib/companion/tune";
 import "./play.css";
@@ -10,9 +10,11 @@ export function PlayLayer(props: { rt: CompanionRuntime; w: number; h: number; s
   const { rt, w, h, stage } = props;
   const tv = rt.toys.view;
   const pv = rt.play.view;
+  const holo = rt.isHolo();
   const cx = w / 2;
-  const cy = h - stage * 0.42;
-  const items = tv.radial === "play" ? PLAY_RING : tv.radial === "games" ? GAMES_RING : tv.radial === "words" ? WORDS_RING : tv.radial === "puzzles" ? PUZZLES_RING : RADIAL;
+  const cy = h - stage * (holo ? 0.5 : 0.42);
+  // Argus's menu has no play, games, pet or feed (it is a serious assistant).
+  const items = holo ? HOLO_RADIAL : tv.radial === "play" ? PLAY_RING : tv.radial === "games" ? GAMES_RING : tv.radial === "words" ? WORDS_RING : tv.radial === "puzzles" ? PUZZLES_RING : RADIAL;
   const gamesRing = tv.radial === "games" || tv.radial === "words" || tv.radial === "puzzles";
   const spots = radialLayout(items.length, Math.max(tune(gamesRing ? "toys.gamesRadiusPx" : "toys.menuRadiusPx"), stage * 0.5));
   return (
