@@ -55,6 +55,12 @@ const endLine = (title: string) => `That's the end of “${title}”. Nice work!
 export async function startGuided(idOrWords: string): Promise<string> {
   const g = GUIDED.find((x) => x.id === idOrWords) ?? findGuided(GUIDED, idOrWords);
   if (!g) return `I don't have a lesson for that yet. I can show you: ${GUIDED.map((x) => x.title.toLowerCase()).join(", ")}.`;
+  // Setting up (voice made ahead) runs on its own so the voice command answers at once (voice control's watchdog).
+  void guidedRun(g).catch(() => {});
+  return "";
+}
+
+async function guidedRun(g: (typeof GUIDED)[number]): Promise<void> {
   await stopGuided(true);
   const { stopWiki } = await import("./wiki");
   await stopWiki(true);
@@ -69,11 +75,10 @@ export async function startGuided(idOrWords: string): Promise<string> {
   card.set({ head: `Lesson: ${g.title}`, text: "Getting my voice ready…", buttons: ["stop"] });
   const my = token;
   await lessonPrepare([...g.steps.map((x) => x.say), endLine(g.title)], 1, START_WAIT_MS);
-  if (my !== token || !st) return "";
+  if (my !== token || !st) return;
   tickT = window.setInterval(onTick, 500);
   tell("wave");
   void show();
-  return "";
 }
 
 async function button(b: Btn) {

@@ -75,6 +75,19 @@ async function makeLesson(topic: string, a: NonNullable<Awaited<ReturnType<typeo
 export async function teach(topic: string): Promise<string> {
   const t = topic.trim().replace(/[?.!]+$/, "");
   if (!t) return "What should I teach you about? Say “teach me about” and a topic.";
+  // The setup (finding, writing, voice made ahead) takes up to a minute: it runs on its own so the voice command
+  // answers at once (live 2026-12-27: waiting for it tripped voice control's watchdog and stopped him).
+  void teachRun(t).catch(() => {});
+  return "";
+}
+
+/** Ends a lesson that couldn't start and says why. */
+async function cantStart(msg: string) {
+  await stopWiki(true);
+  await lessonSay(msg, captions);
+}
+
+async function teachRun(t: string): Promise<void> {
   const s = await loadCompanion();
   const my = await begin();
   live.lesson = "wiki";
@@ -82,25 +95,18 @@ export async function teach(topic: string): Promise<string> {
   card?.set({ head: `Lesson: ${t}`, text: "Looking in your offline wikis…", buttons: ["stop"] });
   await lessonSay(`Let me look up ${t} in your offline wikis.`, captions);
   const a = await findArticle(t);
-  if (my !== running) return "";
-  if (!a) {
-    await stopWiki(true);
-    return `I couldn't find ${t} in your offline wikis. Add wikis on the Library page, then ask me again.`;
-  }
+  if (my !== running) return;
+  if (!a) return cantStart(`I couldn't find ${t} in your offline wikis. Add wikis on the Library page, then ask me again.`);
   card?.set({ head: `Lesson: ${a.title}`, text: s.lessonAi ? "Writing a short lesson with the home AI…" : "Making a short lesson…", buttons: ["stop"] });
   const lesson = await makeLesson(t, a, s.lessonAi);
-  if (my !== running) return "";
-  if (!lesson) {
-    await stopWiki(true);
-    return `The article on ${a.title} is too short for a lesson.`;
-  }
+  if (my !== running) return;
+  if (!lesson) return cantStart(`The article on ${a.title} is too short for a lesson.`);
   writeProgress(learned(readProgress(), lesson, Date.now()));
   // Every line is made ahead, one at a time, so he speaks whole sentences at a normal pace (no streaming lag).
   card?.set({ head: `Lesson: ${lesson.title}`, text: "Getting my voice ready…", buttons: ["stop"] });
   await lessonPrepare(lessonLines(lesson, gestures), START_READY, START_WAIT_MS);
-  if (my !== running) return "";
+  if (my !== running) return;
   void runLesson(lesson, my);
-  return "";
 }
 
 async function runLesson(l: WikiLesson, my: number) {
@@ -126,16 +132,20 @@ export async function quiz(words: string): Promise<string> {
   const k = words.trim() ? topicFor(p, words) : dueTopics(p, Date.now())[0] ? topicKey(dueTopics(p, Date.now())[0].topic) : Object.values(p.topics).sort((a, b) => b.learnedAt - a.learnedAt)[0] ? topicKey(Object.values(p.topics).sort((a, b) => b.learnedAt - a.learnedAt)[0].topic) : null;
   const t = k ? p.topics[k] : null;
   if (!t) return words.trim() ? `We haven't had a lesson on ${words} yet. Say “teach me about ${words}”.` : "We haven't had a lesson yet. Say “teach me about” and a topic.";
+  void quizRun(t.title, t.lesson).catch(() => {});
+  return "";
+}
+
+async function quizRun(title: string, lesson: WikiLesson): Promise<void> {
   const s = await loadCompanion();
   const my = await begin();
   live.lesson = "quiz";
   await refreshFollow(s);
-  const prep = lessonPrepare(lessonLines(t.lesson, gestures, false), 1, START_WAIT_MS);
-  await lessonSay(`Quiz time: ${t.title}.`, captions);
+  const prep = lessonPrepare(lessonLines(lesson, gestures, false), 1, START_WAIT_MS);
+  await lessonSay(`Quiz time: ${title}.`, captions);
   await prep;
-  if (my !== running) return "";
-  void runQuiz(t.lesson, my);
-  return "";
+  if (my !== running) return;
+  void runQuiz(lesson, my);
 }
 
 async function runQuiz(l: WikiLesson, my: number) {
