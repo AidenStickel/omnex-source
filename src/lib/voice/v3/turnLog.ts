@@ -33,8 +33,12 @@ function extra(t: StageTimes, ai: boolean) {
   return { s, extra: { via: t.via || undefined, sure: s ?? undefined, ms: [t.heardMs || null, t.understoodMs, t.doneMs, null], clip: c } };
 }
 
+/** Argus Mind (memory, own skills): told about every command heard, understood or not (argus/mind/boot.ts). */
+export const heardHooks: ((heard: string, ok: boolean) => void)[] = [];
+
 function remember(id: number, heard: string, steps: Step[], via: string, s: number | null, ok: boolean, now: number, failed?: "unsure" | "notFound") {
   turn = { id, heard, steps, via, sure: s, ok, at: now, t: perf(), failed };
+  for (const f of heardHooks) try { f(heard, ok); } catch { /* a listener's mistake never breaks voice control */ }
 }
 
 /** A command that ran: today's counts, favorites and the run log. With no ladder step it ran after a question:

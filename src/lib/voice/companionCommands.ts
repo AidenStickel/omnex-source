@@ -61,6 +61,7 @@ export function installCompanion(raw: Record<string, string | undefined> = {}) {
   addActions([], [memRule((n) => withoutName(n, live.name))], () => null, true);
   addActions([], [teachRule(matchCommand)], () => null);
   SYNONYMS.push(...COMPANION_SYNONYMS, ...COMPANION_1C_SYNONYMS);
+  if (typeof window !== "undefined") void import("./argusMindCommands.ts").then((m) => m.installArgusMind()).catch(() => {}); // Argus Mind (part 5)
   // Reactions to other commands (screenshot flash, the timer sign, music); the reacting code loads on first use.
   if (typeof window !== "undefined")
     void import("./registry.ts").then(({ ranHooks }) => ranHooks.push((st, r) => {

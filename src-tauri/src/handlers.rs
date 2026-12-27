@@ -294,6 +294,12 @@ macro_rules! omnex_handlers {
             // Phone: the phone as a second camera, and CRT Bot's check-in, alerts and hand-off for the phone.
             camera::phone_cam::phone_cam_want, camera::phone_cam::phone_cam_frame, camera::phone_cam::phone_cam_info,
             companion::phone::companion_phone_report, companion::phone::companion_phone_alert, companion::phone::companion_phone_status,
+            // Argus Mind: memory, inbox (mail, calendar feed, notifications), research, live answers, fix my PC.
+            argus_mind::argus_mind_ask, argus_mind::argus_search, argus_mind::argus_web, argus_mind::argus_read_page, argus_mind::argus_feed, argus_mind::argus_ics,
+            argus_mind::argus_pc_diagnose, argus_mind::argus_pc_fix_run, argus_mind::notes::argus_toasts,
+            argus_mind::mem::argus_mem_add, argus_mind::mem::argus_mem_search, argus_mind::mem::argus_mem_list, argus_mind::mem::argus_mem_days,
+            argus_mind::mem::argus_mem_delete, argus_mind::mem::argus_mem_delete_day, argus_mind::mem::argus_mem_clear,
+            argus_mind::mail::argus_mail_status, argus_mind::mail::argus_mail_save, argus_mind::mail::argus_mail_forget, argus_mind::mail::argus_mail_fetch, argus_mind::mail::argus_mail_send,
         ]
     };
 }

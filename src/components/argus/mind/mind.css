@@ -1,0 +1,16 @@
+/* Companion page: the Argus mind card (components/argus/mind/*.tsx). Loaded with the card, never at start-up. */
+.mind .seg { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+.mind h4 { margin: 14px 0 6px; }
+.mind-turns { list-style: none; margin: 6px 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 340px; overflow: auto; }
+.mind-turns li { display: grid; grid-template-columns: 150px 1fr auto; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.mind-turns li > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }
+.mind-days { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0; }
+.mind-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.mind-ask { display: flex; gap: 6px; margin: 4px 0; }
+.mind-ask .input { flex: 1; min-width: 0; }
+.mind-mem > .input, .mind-draft textarea { width: 100%; margin: 6px 0; }
+.mind-draft { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.mind-fix ol { margin: 6px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.mind-fix li { display: flex; flex-direction: column; gap: 3px; }
+.mind-fix code { background: var(--bg-soft, rgba(127, 127, 127, 0.12)); padding: 3px 6px; border-radius: 4px; overflow-wrap: anywhere; }
+.mind-fix li .btn { align-self: flex-start; }

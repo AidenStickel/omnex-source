@@ -63,6 +63,8 @@ xcap = "0.7"
 image = { version = "0.25", default-features = false, features = ["png"] }
 # Voice control's natural voice keeps the sherpa-onnx model loaded through its C API (already in the tree).
 libloading = "0.8"
+# Argus Mind: root certificates for the IMAP / SMTP connection (already in the tree through tokio-tungstenite).
+webpki-roots = "1"
 
 [profile.release]
 codegen-units = 1
