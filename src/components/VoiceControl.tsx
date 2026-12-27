@@ -136,6 +136,7 @@ export function VoiceControl(props: { page: string }) {
         applyVoiceProfile(ctl, raw);
         // Companion: its voice commands load after start-up (they also open it when it's off).
         void import("../lib/voice/companionCommands").then((m) => m.installCompanion(raw)).catch(() => {});
+        void import("../lib/voice/argusHandsCommands").then((m) => m.installArgusHands()).catch(() => {}); // Argus Hands: apps on screen, games
         // Companion: forward voice state to the desktop companion while it is on (loaded only then).
         if (raw["companion.on"] === "1") void import("../lib/companion/mainBridge").then((m) => m.startBridge(ctl)).catch(() => {});
       }).catch(() => {});

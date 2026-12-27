@@ -149,6 +149,7 @@ mod dltrack; // Downloads: one queue for everything Omnex downloads
 mod companion; // Companion: the desktop companion's window
 mod lyrics; // Lyrics and captions in the companion's bubble
 mod camera; // Camera: webcam recordings folder, files and the local vision models
+mod argus; // Argus: the JARVIS-like assistant (Hands: apps on screen, games)
 
 use tauri::Manager;
 
