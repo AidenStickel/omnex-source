@@ -11,6 +11,7 @@
 import type { Step } from "../commands.ts";
 import { normalize } from "../text.ts";
 import { switchOn } from "./switches.ts";
+import { emptyChat, parseChat, type ChatBrain } from "../../convo/brainShape.ts";
 
 export interface Correction { heard: string; meant: string; n: number; at: number; how: "fix" | "yes" }
 /** `source`: "ai" (the home AI worked it out), "watch" (what the owner did right after a failure).
@@ -50,13 +51,15 @@ export interface Brain {
   timers: SavedTimer[];
   nextId: number;
   teach: Teach;
+  /** Smarter conversation: ratings, replies not to use, the nightly model tune, misunderstood sentences. */
+  chat: ChatBrain;
 }
 
 export const LIMITS = { corrections: 500, phrasings: 500, mistakes: 1000, days: 400, uses: 300, mornings: 30, facts: 200, timers: 50 };
 /** Phrasings run without the AI from this many uses on. */
 export const PHRASING_AFTER = 2;
 
-export const emptyBrain = (): Brain => ({ v: 1, corrections: [], phrasings: [], mistakes: [], days: {}, facts: [], uses: {}, mornings: {}, offered: [], timers: [], nextId: 1, teach: emptyTeach() });
+export const emptyBrain = (): Brain => ({ v: 1, corrections: [], phrasings: [], mistakes: [], days: {}, facts: [], uses: {}, mornings: {}, offered: [], timers: [], nextId: 1, teach: emptyTeach(), chat: emptyChat() });
 
 function parseTeach(t: unknown): Teach {
   const v = (t && typeof t === "object" ? t : {}) as Partial<Teach>;
@@ -81,6 +84,7 @@ export function parseBrain(raw: string | null | undefined): Brain {
     if (v.uses && typeof v.uses === "object") b.uses = v.uses;
     if (v.mornings && typeof v.mornings === "object") b.mornings = v.mornings;
     b.teach = parseTeach(v.teach);
+    b.chat = parseChat(v.chat);
     b.nextId = typeof v.nextId === "number" ? v.nextId : 1 + Math.max(0, ...b.mistakes.map((m) => m.id), ...b.timers.map((t) => t.id));
     return b;
   } catch {
