@@ -138,7 +138,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <div class="hero"><h1>The Argus Guide</h1><div class="meta">Everything you can do with Argus, the Omnex hologram companion: what to tell him, what to ask him, how smart and how fast he is, and what he cannot do yet &middot; read from the code on branch <i>overhaul</i> (a227470) &middot; December 27, 2026</div></div>
 
 <div class="px"><b>Purpose:</b> Give the Omnex owner one complete reference for every Argus feature, phrase, setting and limit.<br>
-<b>EX:</b> Argus is a local voice assistant with five parts (Talk, Control, Guardian, Hands and Mind) and about 230 phrase patterns that plain code matches without AI tokens [2], [12], [22], [27], [30], [34]. His hard-question model, qwen4:35b-a3b, scored 10 of 10 on the logic test at 14.2 tokens per second on your PC [45]. Small talk such as "thank you" is still weak, and most December 27 features are untested on real hardware (Chapters 16 and 20).</div>
+<b>EX:</b> Argus is a local voice assistant with five parts (Talk, Control, Guardian, Hands and Mind) and about 230 phrase patterns that plain code matches without AI tokens [2], [12], [22], [27], [30], [34]. His hard-question model, qwen4:35b-a3b, scored 10 of 10 on the logic test at 14.2 tokens per second on your PC [45]. Voice and camera moves now reach all four monitors (Chapter 15); small talk such as "thank you" stays weak, and most December 27 features are untested on real hardware (Chapters 16 and 20).</div>
 
 <div class="kpis">
 <div class="kpi"><b>5</b><span>Parts: Talk, Control, Guardian, Hands, Mind [2]</span></div>
@@ -187,7 +187,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <div><span class="t">12. Companion commands that work with Argus</span><span class="dots"></span><span class="pg" data-pg="companion">30</span></div>
 <div><span class="t">13. Gestures and the camera</span><span class="dots"></span><span class="pg" data-pg="gestures">34</span></div>
 <div><span class="t">14. Lessons and show-me</span><span class="dots"></span><span class="pg" data-pg="lessons">36</span></div>
-<div><span class="t">15. Moving Argus between monitors with the camera (being built)</span><span class="dots"></span><span class="pg" data-pg="moncam">37</span></div>
+<div><span class="t">15. Moving Argus between monitors with the camera</span><span class="dots"></span><span class="pg" data-pg="moncam">37</span></div>
 <div><span class="t">16. Conversation and small talk (being upgraded)</span><span class="dots"></span><span class="pg" data-pg="smalltalk">39</span></div>
 <div><span class="t">17. How smart and how fast</span><span class="dots"></span><span class="pg" data-pg="smart">41</span></div>
 <div><span class="t">18. Every setting and its default</span><span class="dots"></span><span class="pg" data-pg="settings">43</span></div>
@@ -624,7 +624,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <ul class="tight">
 <li><b>Follow</b> uses the camera's head turn when it sees your face. Without a face it follows the window in front. Your attention must rest on a monitor for 1.5 s before he moves. He glides to the same corner spot there [18].</li>
 <li><b>Home</b> lives on the monitor he is on when you pick it. When a panel shows while you work elsewhere, he visits that monitor and returns about 6 seconds after the panel ends [18].</li>
-<li>The head-turn mapping has not been tried on your four monitors <span class="nt">Not tested on real hardware yet</span> [2]. Chapter 15 covers the new camera methods being built.</li>
+<li>The head-turn mapping has not been tried on your four monitors <span class="nt">Not tested on real hardware yet</span> [2]. Chapter 15 covers moving him with fingers, pointing, a look and a gesture, or your voice.</li>
 </ul>
 
 <h3>6.6 HUD panels</h3>
@@ -1353,7 +1353,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td class="nw"><b>Face recognition</b></td><td>Ends guarding when it sees you. Logs unknown faces while you are away [28].</td></tr>
 <tr><td class="nw"><b>Lesson quizzes</b></td><td>Thumbs up or down answers true or false. A finger count picks choice 1&ndash;4 (Chapter 14) [44].</td></tr>
 <tr><td class="nw"><b>Hands-free mouse</b></td><td>Finger mouse and head mouse, started from the Mouse group [3]. Gestures pause while they run [3].</td></tr>
-<tr><td class="nw"><b>Moving between monitors</b></td><td>Four new camera methods are being built (Chapter 15) [46].</td></tr>
+<tr><td class="nw"><b>Moving between monitors</b></td><td>Fingers, pointing, or a look and a pinch send him to another monitor (Chapter 15) [2], [49].</td></tr>
 </table>
 <p class="small">The Camera page has the full gesture list and its own Camera Guide PDF. This chapter only covers what touches Argus <span class="inf2">Inference</span>.</p>
 </section>
@@ -1406,15 +1406,16 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 </section>
 
 <section>
-<h2 id="moncam">15. Moving Argus between monitors with the camera (being built)</h2>
-<div class="card warn"><h4>In progress</h4><p>This chapter describes work that is being built on December 27, 2026. Only method 4 exists in the code today [12], [18]. Methods 1&ndash;3 are planned from your answers [46]. This chapter will be updated when the work is merged.</p></div>
+<h2 id="moncam">15. Moving Argus between monitors with the camera</h2>
+<p class="grp-intro">You can send Argus to any of your monitors with your webcam, your voice or the mouse. Built and merged on December 27, 2026 [2], [49]. There are four camera ways, and each has its own switch [2], [13]. Nothing changes unless Argus is out [2]. The real feel on your four monitors has not been checked yet <span class="nt">Not tested on real hardware yet</span>.</p>
 
-<h3>Your answers</h3>
-<ul class="tight">
-<li>You asked to move Argus to any of your monitors with the camera [46].</li>
-<li>You picked all of the methods, each as an option in settings [46].</li>
-<li>Your camera sits on top of <b>monitor 2</b>, counting from the left [46].</li>
-</ul>
+<h3>15.1 Set it up first: where is your camera?</h3>
+<ol class="steps">
+<li>Open the Companion page, then <b>Argus: talk</b>. Find the <b>Move with the camera</b> group [50].</li>
+<li>Set <b>Camera is on monitor</b> to <b>Monitor 2</b>. That is where your camera sits [46].</li>
+<li>The default is <b>Main screen</b> (&minus;1), the monitor that holds the top-left corner of the desktop [2], [13]. If your main screen is not monitor 2, looking around will point at the wrong monitor <span class="inf2">Inference</span> [49].</li>
+<li>Monitors are counted left to right by their centers [2], [49].</li>
+</ol>
 
 <div class="diagram">
 <svg viewBox="0 0 640 170" width="600" height="160" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
@@ -1424,37 +1425,69 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <g fill="#dffcff" text-anchor="middle" font-size="13"><text x="87" y="88">Monitor 1</text><text x="237" y="88">Monitor 2</text><text x="387" y="88">Monitor 3</text><text x="537" y="88">Monitor 4</text></g>
 <rect x="222" y="27" width="30" height="12" rx="3" fill="#2fe6ff"/><text x="237" y="20" fill="#cfe9ef" text-anchor="middle">camera</text>
 <g fill="#cfe9ef" text-anchor="middle" font-size="10"><text x="87" y="145">1 finger</text><text x="237" y="145">2 fingers</text><text x="387" y="145">3 fingers</text><text x="537" y="145">4 fingers</text></g>
-<g fill="#7f9aa3" text-anchor="middle" font-size="9.5"><text x="87" y="160">look far left</text><text x="237" y="160">look straight ahead</text><text x="387" y="160">look right</text><text x="537" y="160">look far right</text></g>
+<g fill="#7f9aa3" text-anchor="middle" font-size="9.5"><text x="87" y="160">turn head left</text><text x="237" y="160">look straight ahead</text><text x="387" y="160">small turn right</text><text x="537" y="160">bigger turn right</text></g>
 </svg>
 </div>
-<p class="small">Figure 2. Your four monitors with the camera on monitor 2, drawn by the guide writer. The finger and look labels show the planned mapping [46] <span class="inf2">Inference</span>.</p>
+<p class="small">Figure 2. Your four monitors with the camera on monitor 2, drawn by the guide writer from the mapping rules [2], [18], [49]. The head-turn labels are an estimate <span class="inf2">Inference</span>.</p>
 
-<h3>The four methods</h3>
+<h3>15.2 The four camera ways</h3>
 <table>
-<thead><tr><th>#</th><th>Method</th><th>How you do it</th><th>Status</th></tr></thead>
-<tr><td>1</td><td><b>Look + gesture</b> (recommended)</td><td>Look at the monitor you want, then make a gesture. Argus moves there.</td><td>Being built <span class="nt">Not tested on real hardware yet</span></td></tr>
-<tr><td>2</td><td><b>Fingers = monitor</b></td><td>Hold up 1, 2, 3 or 4 fingers. That number is the monitor, counted left to right.</td><td>Being built <span class="nt">Not tested on real hardware yet</span></td></tr>
-<tr><td>3</td><td><b>Point left / right</b></td><td>Point left or right. Argus moves one monitor over. While music plays or the What's New tour runs, pointing keeps its song and tour meaning.</td><td>Being built <span class="nt">Not tested on real hardware yet</span></td></tr>
-<tr><td>4</td><td><b>Follow my eyes</b></td><td>Say <span class="say">"follow my attention"</span>. He follows your head turn after 1.5 s on a monitor.</td><td>In the code today [12], [18] <span class="nt">Not tested on real hardware yet</span></td></tr>
+<thead><tr><th>Way</th><th>How you do it</th><th>Switch (default)</th></tr></thead>
+<tr><td><b>Look + gesture</b></td><td>Look at the monitor you want, then make the look gesture. The default gesture is a <b>pinch</b>, like picking him up and putting him there. With no face seen for 2 s, he goes to the monitor with the window in front [2], [49].</td><td>Look + gesture (on); Gesture (Pinch) [13], [50]</td></tr>
+<tr><td><b>Fingers = monitor</b></td><td>Hold up 1, 2, 3 or 4 fingers. He glides to that monitor, counted left to right. A number beyond your monitors does nothing and says nothing. Five fingers does nothing new [2].</td><td>Fingers = monitor (on) [13]</td></tr>
+<tr><td><b>Point left / right</b></td><td>Point left or right. He moves one monitor that way. He does not wrap around from monitor 4 to monitor 1 [2].</td><td>Point left or right (on) [13]</td></tr>
+<tr><td><b>Follow my eyes</b></td><td>He goes by himself to the monitor you look at, after 1.5 s (6.5) [18].</td><td>Follow my eyes (off; it is the <code>monitors</code> setting, default stay) [2], [50]</td></tr>
 </table>
-<p class="small">Source: [46] for methods 1&ndash;3; [12], [18] for method 4. The exact gesture for method 1 and the setting names are not decided in this guide's sources <span class="inf2">Inference</span>.</p>
+<p><b>Other look gestures</b> you can pick instead of pinch: Rock on, Peace / V, Three fingers, Heart hands, OK sign, and an air-drawn check [49]. None of them does anything by default outside a question [49].</p>
 
-<h3>What already works today</h3>
+<h3>15.3 When a gesture keeps its old meaning</h3>
+<ul class="tight">
+<li><b>Music playing:</b> pointing still means next or previous song [2], [51].</li>
+<li><b>What's New tour:</b> pointing still moves the tour [2], [49].</li>
+<li><b>Lessons and slideshows:</b> pointing still moves the step or the slide [2], [51].</li>
+<li><b>Point moves Argus only in the plain desktop context</b> [49].</li>
+<li><b>While Omnex asks a question:</b> fingers still pick option 1&ndash;4, and OK or the air check still answer yes [2], [49].</li>
+<li><b>Swipes</b> are unchanged. They stay song controls [2].</li>
+<li><b>Your own gesture actions win.</b> Only a gesture's default action changes. If you gave a gesture another action in the Gestures hub, it keeps yours. With a switch off, the old default comes back exactly [2], [49].</li>
+</ul>
+<div class="card warn"><h4>Pinch and the air pen</h4><p>If "Air pen down" is set to Pinch, a long pinch starts an air drawing instead. A quick pinch still moves Argus [2]. Pick another look gesture if this gets in the way. Not checked on the real camera <span class="nt">Not tested on real hardware yet</span>.</p></div>
+
+<h3>15.4 Moving him by voice</h3>
 <table class="ph3">
 <colgroup><col class="a"><col class="b"><col class="c"></colgroup>
-<thead><tr><th>Say</th><th>What he does</th><th>Source</th></tr></thead>
-<tr><td><span class="say">"follow my attention"</span>, <span class="say">"follow my eyes"</span>, <span class="say">"go where I look"</span></td><td>Follows your head turn (or the window in front when no face is seen).</td><td>[12], [18]</td></tr>
-<tr><td><span class="say">"stay where I put you"</span></td><td>Stays put (the default).</td><td>[12], [13]</td></tr>
-<tr><td><span class="say">"make this monitor your home"</span></td><td>Lives on this monitor and visits others to show panels.</td><td>[12], [18]</td></tr>
-<tr><td>Drag him</td><td>Drag Argus to any monitor with the mouse. He stays where you drop him.</td><td>[7]</td></tr>
+<thead><tr><th>Say</th><th>What he does</th><th>He replies</th></tr></thead>
+<tr><td><span class="say">"go to monitor 3"</span>, <span class="say">"move to screen number two"</span>, <span class="say">"move to the second screen"</span>, <span class="say">"jump to the fourth monitor"</span> <span class="arg">Argus out only</span></td><td>Glides to that monitor, counted left to right [12], [49].</td><td><span class="reply">"Monitor 3."</span> If it does not exist: <span class="reply">"There's no monitor 5. You have 4 monitors."</span></td></tr>
+<tr><td><span class="say">"move to the left screen"</span>, <span class="say">"go one monitor to the left"</span>, <span class="say">"slide one screen left"</span> <span class="arg">Argus out only</span></td><td>One monitor left [12].</td><td><span class="reply">"One monitor left."</span></td></tr>
+<tr><td><span class="say">"move to the right screen"</span>, <span class="say">"move one monitor to the right"</span> <span class="arg">Argus out only</span></td><td>One monitor right [12].</td><td><span class="reply">"One monitor right."</span></td></tr>
+<tr><td><span class="say">"come to this screen"</span>, <span class="say">"come to my monitor"</span>, <span class="say">"come to the screen I'm looking at"</span> <span class="arg">Argus out only</span></td><td>Goes to the monitor you look at, else the one with the window in front [2], [12].</td><td><span class="reply">"Coming."</span></td></tr>
 </table>
-<h4>How "follow" maps your head to a monitor today</h4>
+<p class="small">Monitor words he understands: 1&ndash;9, "1st" to "9th", and one to six or first to sixth [49]. With CRT Bot, "come to this screen" keeps its older meaning [2].</p>
+
+<h3>15.5 Gestures hub actions</h3>
+<p>Seven move actions can be ticked on any gesture in the Gestures hub (Chapter 13) [2]:</p>
 <ul class="tight">
-<li>The monitor with the camera counts as straight ahead [18].</li>
-<li>A small head turn (under 0.08) is ignored. Each further 0.16 of turn is one monitor to the left or right [18].</li>
-<li>With the camera on monitor 2, a small right turn points at monitor 3 and a larger one at monitor 4 <span class="inf2">Inference</span> [18].</li>
-<li>Where the camera's monitor number is set is outside the files this guide read <span class="inf2">Inference</span>.</li>
+<li>Move Argus to the monitor I look at</li>
+<li>Move Argus one monitor left; one monitor right</li>
+<li>Move Argus to monitor 1, 2, 3 or 4</li>
 </ul>
+<p>By voice: <span class="say">"make pinch move Argus to the monitor I look at"</span>, <span class="say">"move Argus to monitor 3"</span>, <span class="say">"move Argus left"</span> [2].</p>
+
+<h3>15.6 How the move works</h3>
+<ul class="tight">
+<li>He glides to the same spot on the new monitor [2].</li>
+<li>He skips the move while you drag him, while he is already gliding, or when he is already there [2].</li>
+<li>After any move, follow mode waits 10 s before it follows your eyes again. A planned home-mode visit is dropped [2], [18].</li>
+<li>You can always drag him to any monitor with the mouse. He stays where you drop him [7].</li>
+</ul>
+
+<h3>15.7 Not tested on real hardware yet</h3>
+<ul class="check">
+<li>The head-turn steps on your four monitors with the camera on monitor 2 <span class="nt">Not tested on real hardware yet</span> [2].</li>
+<li>How often 1&ndash;4 finger counts read by accident at desk distance, causing a false move <span class="nt">Not tested on real hardware yet</span> [2].</li>
+<li>Pinch versus the air pen <span class="nt">Not tested on real hardware yet</span> [2].</li>
+<li>The glide across monitors with different display scaling <span class="nt">Not tested on real hardware yet</span> [2].</li>
+</ul>
+<p class="small">If finger counts move him by accident, turn off <b>Fingers = monitor</b> and keep look + gesture <span class="inf2">Inference</span>.</p>
 </section>
 
 <section>
@@ -1639,8 +1672,13 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>quickModel</td><td>any Ollama model</td><td>qwen3:1.7b</td><td>The fast model</td></tr>
 <tr><td>hardModel</td><td>any Ollama model</td><td>qwen4:35b-a3b</td><td>The strong model</td></tr>
 <tr><td>panels</td><td>on / off</td><td>on</td><td>HUD panels beside him</td></tr>
+<tr><td>camLook</td><td>on / off</td><td>on</td><td>Look at a monitor and do the gesture to move him</td></tr>
+<tr><td>camLookGesture</td><td>Pinch, Rock on, Peace, Three fingers, Heart hands, OK, air check</td><td>Pinch</td><td>The look gesture</td></tr>
+<tr><td>camFingers</td><td>on / off</td><td>on</td><td>1&ndash;4 fingers pick the monitor</td></tr>
+<tr><td>camPoint</td><td>on / off</td><td>on</td><td>Point left or right moves him one monitor</td></tr>
+<tr><td>camScreen</td><td>Main screen (&minus;1), Monitor 1&ndash;4</td><td>Main screen</td><td>The monitor the camera sits on; set it to 2 for your PC</td></tr>
 </table>
-<p class="small">Source: [13]. Stored as <code>argus.&lt;key&gt;</code>. The voiceprint and "briefing done today" marks stay on this PC and never sync [13].</p>
+<p class="small">Source: [13], [50]. The card shows the cam settings under "Move with the camera", plus "Follow my eyes" (the monitors setting). Stored as <code>argus.&lt;key&gt;</code>. The voiceprint and "briefing done today" marks stay on this PC and never sync [13].</p>
 
 <h3>18.3 Control settings</h3>
 <table class="set">
@@ -1815,7 +1853,6 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td><b>Small talk</b></td><td>"thank you" gets "Hi! What can I do for you?". "you're welcome", "what's your name" and free chat get "I don't have that command." Being upgraded (Chapter 16) [41], [42].</td></tr>
 <tr><td><b>Bare spoken questions</b></td><td>A question without "ask" in front can fail to match. Start with "ask" (Chapter 7) <span class="inf2">Inference</span> [42].</td></tr>
 <tr><td><b>Follow-up memory in fast answers</b></td><td>Each fast answer sees only the current question [14], [21].</td></tr>
-<tr><td><b>Moving to a monitor by fingers, pointing or look + gesture</b></td><td>Being built (Chapter 15) [46].</td></tr>
 <tr><td><b>Outlook.com mail</b></td><td>Needs OAuth, which is not built [37].</td></tr>
 <tr><td><b>Writing to your calendar</b></td><td>Voice-added events stay on this PC. They are never written back [37].</td></tr>
 <tr><td><b>Sending Discord or texts by himself</b></td><td>He copies the reply and opens the app. You press Enter [37].</td></tr>
@@ -1849,6 +1886,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <tr><td>Guardian</td><td>LibreHardwareMonitor data; signature timing for many items; the Security log as administrator; camera intruder logging end to end [2].</td></tr>
 <tr><td>Hands</td><td>UI Automation speed on big windows; qwen4 planner quality and speed; vision accuracy; banner on four monitors; Esc and corner feel; Riot, EA and Epic paths; Game Bar and Discord keys over full-screen games; PresentMon [2].</td></tr>
 <tr><td>Mind</td><td>Mail with Gmail and others; Phone Link and Discord notifications end to end; Code mode from voice; a real overnight run; embeddings; fix plans from real event logs; the voice flow in the running app [2].</td></tr>
+<tr><td>Camera monitor moves</td><td>The head-turn steps on four monitors with the camera on monitor 2; accidental 1&ndash;4 finger counts at desk distance; pinch versus the air pen; the glide across monitors with different scaling [2].</td></tr>
 <tr><td>Gestures</td><td>Anything with a real webcam; slides with PowerPoint; Alt+Tab and volume; the radial button in the companion window [3].</td></tr>
 </table>
 <p class="small">Checked live: the per-program graphics memory counter and the temperature note on the RX 6600; the Windows notification database layout; open-meteo, ESPN and DuckDuckGo answers against the parsers [2].</p>
@@ -1912,7 +1950,7 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <div><span class="p">"wrap up my day"</span><span class="w">Evening wrap-up</span></div>
 <div><span class="p">"my city is Denver"</span><span class="w">Weather city</span></div>
 <div><span class="p">"be a butler"</span><span class="w">Butler style</span></div>
-<div><span class="p">"adapt to me"</span><span class="w">Adaptive style</span></div>
+<div><span class="p">"go to monitor 3"</span><span class="w">Move to monitor 3</span></div>
 <div><span class="p">"only speak when I ask"</span><span class="w">Fewer interruptions</span></div>
 <div><span class="p">"follow my attention"</span><span class="w">Follow across monitors</span></div>
 <div><span class="p">"stay where I put you"</span><span class="w">Stay put</span></div>
@@ -2009,6 +2047,9 @@ table.set col.k { width: 22%; } table.set col.t { width: 26%; } table.set col.d 
 <p>[45] Omnex project, "Local AI bench, 64 GB," measured on the owner's PC (Ryzen 7 5800X, Radeon RX 6600 8 GB, 64 GB DDR4-3200) with the scratch harness aitest.py, Dec. 27, 2026.</p>
 <p>[46] Omnex project, owner's answers on moving Argus between monitors with the camera (all methods as settings; camera on monitor 2), coordinator session, Dec. 27, 2026.</p>
 <p>[47] Omnex project, src/lib/voice/companionCommandsScreen.ts, companionCommandsPhone.ts and companionCommandsMood.ts (screen help, phone, moods), Dec. 2026.</p>
+<p>[49] Omnex project, src/lib/argus/talk/camMove.ts and monitors.ts (camera monitor moves, look gestures, monitor order, spoken move replies), Dec. 2026.</p>
+<p>[50] Omnex project, src/components/argus/TalkCard.tsx ("Move with the camera" group), Dec. 2026.</p>
+<p>[51] Omnex project, src/lib/camera/gestureRun.ts (gesture defaults with Argus out: point, fingers, look gesture), Dec. 2026.</p>
 <p>[48] IEEE Standards Association, <i>IEEE Editorial Style Manual for Authors</i>. Piscataway, NJ, USA: IEEE, 2021.</p>
 </div>
 </section>
