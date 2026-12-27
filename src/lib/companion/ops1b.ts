@@ -21,6 +21,11 @@ const seen = new Set<string>();
 /** An answer: spoken whatever the confirm style (it isn't a confirmation). */
 /** Where the talk slider was before quiet mode (restored by "you can talk again"). */
 const TALK_BEFORE = "omnex.companion.talkBefore";
+/** Argus's own line for quiet mode (butler, professional or relaxed), or null when CRT Bot is the companion. */
+const argusLine = async (k: "quietOn" | "quietOff"): Promise<string | null> => {
+  const [{ talk }, { line }] = await Promise.all([import("../argus/talk/state"), import("../argus/talk/personality")]);
+  return talk.argus ? line(k, talk.style) : null;
+};
 const answer = (say: string, ...tells: [string, string?][]): RunResult => {
   for (const [op, arg] of tells) tell(op, arg ?? "");
   return { say };
@@ -91,14 +96,14 @@ export async function run1b(op: string, arg: string, ctx?: RunCtx): Promise<RunR
       await saveCompanion({ talk: 0 });
       (await voiceCtl()).stopSpeaking();
       tell("play", "happy");
-      bubble("Okay, I'll keep quiet. Say “you can talk again” whenever you want me back.");
+      bubble((await argusLine("quietOn")) ?? "Okay, I'll keep quiet. Say “you can talk again” whenever you want me back.");
       return { say: "", quiet: true };
     }
     case "talkagain": {
       const before = Math.max(1, Math.min(3, Number(localStorage.getItem(TALK_BEFORE)) || 2));
       unmute();
       await saveCompanion({ talk: s.talk > 0 ? s.talk : before });
-      return answer("Thanks! I'm back to normal.", ["wave"]);
+      return answer((await argusLine("quietOff")) ?? "Thanks! I'm back to normal.", ["wave"]);
     }
     case "louder":
     case "softer": {

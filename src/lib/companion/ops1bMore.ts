@@ -125,7 +125,10 @@ export async function runMore(op: string, arg: string, ctx: RunCtx | undefined, 
       await saveCompanion({ mode: "night" });
       // Part 1c: the daily recap comes with good night (the Recap setting's default).
       // Argus: the evening wrap-up instead of the recap (spoken by itself; the Atlas voice manages ~7 characters a second).
-      const wrap = await (await import("../argus/talk/briefRun")).routineBriefing("evening", `Good night${hi(s)}. Sleep well.`).catch(() => null);
+      // Answer 18 (conversation): Argus signs off with "Good night, sir." when "sir" is the form of address.
+      const { talk } = await import("../argus/talk/state");
+      const ad = talk.argus && talk.s.address === "sir" ? ", sir" : hi(s);
+      const wrap = await (await import("../argus/talk/briefRun")).routineBriefing("evening", `Good night${ad}. Sleep well.`).catch(() => null);
       const recap = !wrap && s.recap === "night" ? `${await (await import("./ops1c")).recapNow().catch(() => "")} ` : "";
       // Quiet until 7 in the morning, after it has said good night (and the recap: ~14 characters a second).
       const wait = 4000 + Math.round(wrap ? (wrap.length / 7) * 1000 : (recap.length / 14) * 1000);

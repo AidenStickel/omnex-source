@@ -10,7 +10,67 @@ export type ArgusPersonality = "butler" | "professional" | "adaptive";
 /** Answer 18: with several monitors it follows your attention, stays where you put it (default) or lives on one. */
 export type MonitorMode = "follow" | "stay" | "home";
 
-export interface TalkSettings {
+// ---------- Conversation (owner's 20 answers, 2026-12-27, spec 2026-12-27-argus-conversation.md) ----------
+// Kept in its own block (another part adds camera-monitor settings to this file). Small talk, chat with the local
+// brain, and how Argus (and CRT Bot and plain Omnex voice, each in its own personality) talks.
+
+/** Answer 5: how often a reply asks something back (at most one question per reply). */
+export type AskBack = "sometimes" | "often" | "never";
+/** Answer 13: opinions and wit. Serious while working or when something is wrong, whatever the pick. */
+export type Wit = "light" | "lots" | "neutral";
+/** Answer 14: several asks in one sentence. */
+export type MultiAsk = "all" | "each" | "first";
+/** Knowledge questions: the local AI checked against offline Wikipedia (default: end-goal answer 6, "100% local, web
+ *  opt-in", 2026-12-27, overriding the conversation spec's answer 8) or a web lookup. "Look it up online" in a
+ *  sentence uses the web for that one question either way. */
+export type Knowledge = "web" | "offline";
+/** Answer 12: "sir", the owner's first name, or nothing. */
+export type Address = "sir" | "name" | "none";
+
+export interface ConvoSettings {
+  /** Answer 1: instant canned replies for thanks, hello, bye, how are you… (no model). */
+  smallTalk: boolean;
+  /** Answer 1: anything that isn't a command or a canned phrase goes to the local brain. */
+  chat: boolean;
+  askBack: AskBack;
+  wit: Wit;
+  multi: MultiAsk;
+  knowledge: Knowledge;
+  address: Address;
+  /** "Call me …": the name Argus uses with address "name" ("" = the companion's user name). */
+  callName: string;
+  /** Answer 18: time-of-day greeting, status quips, styled acknowledgements, "Good night, sir.". */
+  signature: boolean;
+  /** Answer 10: notices mood from words (and the camera) and adjusts, gently. */
+  mood: boolean;
+  /** Answer 19: "good answer" / "bad answer" and thumbs after a reply are logged on this PC. */
+  rateReplies: boolean;
+}
+
+export const CONVO_DEFAULTS: ConvoSettings = {
+  smallTalk: true,
+  chat: true,
+  askBack: "sometimes",
+  wit: "light",
+  multi: "all",
+  knowledge: "offline",
+  address: "sir",
+  callName: "",
+  signature: true,
+  mood: true,
+  rateReplies: true,
+};
+
+const CONVO_CHOICES: Partial<Record<keyof ConvoSettings, readonly string[]>> = {
+  askBack: ["sometimes", "often", "never"],
+  wit: ["light", "lots", "neutral"],
+  multi: ["all", "each", "first"],
+  knowledge: ["web", "offline"],
+  address: ["sir", "name", "none"],
+};
+// ---------- end of the Conversation block ----------
+
+export interface TalkSettings extends ConvoSettings {
   proactivity: Proactivity;
   personality: ArgusPersonality;
   monitors: MonitorMode;
@@ -55,6 +115,7 @@ export interface TalkSettings {
 }
 
 export const TALK_DEFAULTS: TalkSettings = {
+  ...CONVO_DEFAULTS,
   proactivity: "matters",
   personality: "adaptive",
   monitors: "stay",
@@ -90,6 +151,7 @@ export const BRIEF_DONE_KEY = "device.argus.briefDone";
 export const TALK_SETTINGS_EVENT = "omnex://companion-settings";
 
 const CHOICES: Partial<Record<keyof TalkSettings, readonly (string | number)[]>> = {
+  ...CONVO_CHOICES,
   proactivity: ["matters", "very", "asked"],
   personality: ["butler", "professional", "adaptive"],
   monitors: ["follow", "stay", "home"],

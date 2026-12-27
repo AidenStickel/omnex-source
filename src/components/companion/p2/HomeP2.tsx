@@ -52,6 +52,8 @@ const GuardianFull = lazy(() => import("../../argus/GuardianFull").then((m) => (
 /** Argus section: talk (proactivity, personality, briefings, conversation, HUD panels, monitors). */
 const TalkShort = lazy(() => import("../../argus/TalkCard").then((m) => ({ default: m.TalkShort })));
 const TalkFull = lazy(() => import("../../argus/TalkCard").then((m) => ({ default: m.TalkFull })));
+const ConvoShort = lazy(() => import("../../argus/ConvoCard").then((m) => ({ default: m.ConvoShort })));
+const ConvoFull = lazy(() => import("../../argus/ConvoCard").then((m) => ({ default: m.ConvoFull })));
 
 type Card = { key: string; title: string; icon: string; short: ReactNode; full: ReactNode };
 const PERSONALITY: [CompanionSettings["personality"], string][] = [["buddy", "Friendly buddy"], ["calm", "Calm assistant"], ["playful", "Playful"], ["custom", "Custom"]];
@@ -144,6 +146,8 @@ export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, 
   return [
     { key: "character", title: "Character", icon: "◉", short: <><div className="p2-char">{picks}<small className="muted">{holo ? HOLO_LINE : `${name} walks, waves, dances and has 113 extra moves and 29 moods.`}</small></div>{holo ? <HoloRows s={s} set={set} /> : <Personality s={s} set={set} />}</>, full: <><div className="cp-picks">{picks}<p className="muted small cp-onechar">CRT Bot walks, waves, dances, and has 113 extra moves (33 of them for the camera) and 29 moods, each with its own face, colours, idle, walk, talk and reaction. {HOLO_LINE} It boots up when it wakes, tilts and leaves a light trail when you drag it, and ripples when you let go.</p></div>{holo && <><h4>{HOLO_NAME}</h4><HoloRows s={s} set={set} all /></>}<h4>Personality</h4><Personality s={s} set={set} /></> },
     ...(holo ? [{ key: "argustalk", title: `${HOLO_NAME}: talk`, icon: "◎", short: <Suspense fallback={null}><TalkShort /></Suspense>, full: <Suspense fallback={null}><TalkFull /></Suspense> }] : []),
+    // Conversation (2026-12-27): Argus has it inside "Argus: talk"; CRT Bot gets its own card.
+    ...(!holo ? [{ key: "convo", title: "Conversation", icon: "💭", short: <Suspense fallback={null}><ConvoShort /></Suspense>, full: <Suspense fallback={null}><ConvoFull argus={false} /></Suspense> }] : []),
     { key: "where", title: "Where and when", icon: "⌖", short: <><Row label="Where it lives"><Sel label="Where it lives" value={s.roam} onChange={(v) => set("roam", v)} options={[["wander", "Wander the screen"], ["edges", "Window edges"], ["follow", "Follow the mouse"], ["stay", "Stay put"]]} /></Row><Row label="Shows"><Sel label="When it shows" value={s.show} onChange={(v) => set("show", v)} options={[["hideGames", "Always, hide in games"], ["voiceOn", "While voice is on"], ["afterWake", "After the wake word"], ["always", "Always"]]} /></Row></>, full: <><h4>Where it lives</h4><WhereLives s={s} set={set} /><h4>When it shows</h4><WhenShows s={s} set={set} /></> },
     { key: "control", title: "Control", icon: "⚡", short: <Suspense fallback={null}><ControlShort /></Suspense>, full: <Suspense fallback={null}><ControlFull /></Suspense> },
     { key: "desktop", title: "Desktop and screen", icon: "🖥", short: <Suspense fallback={null}><DesktopShort s={s} set={set} /></Suspense>, full: <Suspense fallback={null}><DesktopFull s={s} set={set} /></Suspense> },

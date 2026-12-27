@@ -32,8 +32,10 @@ export async function greet(name = "") {
   tell("wake");
   tell("play", "waving", 300);
   if (guestTalk()) return;
-  const hi = hello();
-  const base = name ? `${hi.replace(/[.!?]+$/, "")}, ${name}!` : hi;
+  // Argus: a time-of-day greeting in its own manner ("Good afternoon, sir."), at most every few hours (convo/greet.ts).
+  const sig = await import("../convo/greet").then((m) => m.camGreeting()).catch(() => null);
+  const hi = sig ?? hello();
+  const base = name && !sig ? `${hi.replace(/[.!?]+$/, "")}, ${name}!` : hi;
   // Memory of you: "You're early today!", "Want your usual lo-fi?" or a moment (memory/learn.ts).
   const extra = await import("../companion/memory/learn").then((m) => m.memGreeting()).catch(() => "");
   await speak(extra ? `${base} ${extra}` : base);
@@ -66,6 +68,8 @@ function rateSong(title: string, like: boolean) {
 
 /** Thumbs up / down on whatever the setting says it rates. Returns false when it fell through to the old meaning. */
 async function thumbs(up: boolean, px: CameraPlus, details: boolean, phaseAsking: boolean): Promise<boolean> {
+  // Right after a conversation reply (30 s), a thumb rates that reply (convo, answer 19).
+  if (px.thumbs !== "song" && !phaseAsking && (await import("../convo/runtime").then((m) => m.rateByThumb(up)).catch(() => false))) return true;
   const title = px.thumbs === "song" || px.thumbs === "context" ? await nowPlaying() : "";
   const { chatStatus } = await import("../voice/registry");
   const st = px.thumbs === "answer" || px.thumbs === "context" ? await chatStatus() : null;
