@@ -5,6 +5,7 @@
 //!   signatures). Paths go to PowerShell in an environment variable, never inside the script text.
 //! - Failed sign-ins: event 4625 in the Security log (`wevtutil`). Reading it needs Omnex run as administrator;
 //!   without that the answer is "denied" and the window says so.
+#![cfg_attr(not(windows), allow(dead_code))] // Readers used only by the Windows-only callers; tests use them everywhere.
 
 use std::collections::{HashMap, HashSet};
 

@@ -3,6 +3,7 @@
 //! in a small SQLite file in your profile; Omnex reads a copy, read only, and never changes it. Replies never go
 //! through here: the window copies an approved reply and opens the app for you (Discord's terms forbid
 //! automating a personal account, and Phone Link has no public send API).
+#![cfg_attr(not(windows), allow(dead_code))] // Readers used only by the Windows-only callers; tests use them everywhere.
 
 use serde::Serialize;
 
