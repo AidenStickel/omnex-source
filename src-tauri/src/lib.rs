@@ -49,6 +49,7 @@ mod attachments;
 mod cloud;
 mod automation;
 mod backup;
+mod fullbackup; // Settings → Backup: everything onto a drive for a new PC
 mod catalog;
 mod commands;
 // N200: Rust structs checked against the TypeScript interfaces in src/lib/api.ts.

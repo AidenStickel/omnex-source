@@ -129,6 +129,8 @@ macro_rules! omnex_handlers {
                 backup::backup_list,
                 backup::backup_open_dir,
                 backup::backup_restore,
+                fullbackup::fullbackup_roots, fullbackup::fullbackup_measure, fullbackup::fullbackup_free, fullbackup::fullbackup_pick, fullbackup::fullbackup_docker,
+                fullbackup::fullbackup_start, fullbackup::fullbackup_cancel, fullbackup::fullbackup_write, fullbackup::fullbackup_open,
                 office::office_new_code, // 5.12 (CORE-28)
                 gateway::conversation_summarize,
                 gateway::conversation_summary,

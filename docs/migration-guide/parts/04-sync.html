@@ -1,0 +1,58 @@
+<section>
+<h2 id="sync">4. The sync server, Tailscale and the Mac</h2>
+<p>Your PC and Mac sync Omnex through your own server: self-hosted Supabase in Docker on the PC, reached only inside your tailnet [9]. The phone uses the same server [9]. The server's data lives in Docker's disk image on <code>N:\DockerData</code>. Never copy, move or delete that image while Docker runs {INF}. The safe way to carry the data is a database dump [9], [10], [25].</p>
+
+<div class="flow-d">
+<div class="b k"><b>Mac, phone, PC</b>Omnex signs in to the server address</div>
+<div class="b f"><b>Tailscale</b>Private network between your devices [28]</div>
+<div class="b f"><b>Tailscale Serve</b>HTTPS at https://your-pc.your-tailnet.ts.net [28]</div>
+<div class="b l"><b>Supabase</b>API gateway on port 8000 [9]</div>
+<div class="b l"><b>PostgreSQL</b>Container <code>supabase-db</code> [3]</div>
+</div>
+
+<h3>4.1 The backups you already have</h3>
+<ul class="tight">
+<li><b>Nightly at 2:30 AM</b>, the Task Scheduler task "Omnex sync server backup" runs <code>selfhost/backup.sh</code> [10]. It writes <code>omnex-db-&lt;stamp&gt;.sql.gz</code>, <code>omnex-files-&lt;stamp&gt;.tar.gz</code> and an <code>env-&lt;stamp&gt;</code> copy into <code>selfhost\backups</code>, keeping 14 [10].</li>
+<li>On this PC the newest dumps are about 1.4 MB each {MEAS}. The folder shows no dumps from December 7 to 24; the PC or Docker was likely off then {INF}.</li>
+<li>In Omnex, <b>Server &rarr; Backups</b> turns the nightly backup on and picks a second folder for copies [18].</li>
+</ul>
+
+<h3>4.2 Back up the server</h3>
+<p><b>The easy way:</b> tick <b>Sync server database dump</b> in Settings &rarr; Backup. It needs Docker running [3]. <b>By hand</b>, in Git Bash from the repo folder:</p>
+<pre>cd /n/CodingStuff/Omnex/selfhost
+bash backup.sh                                  # a fresh dump, files and env copy in selfhost/backups
+cp -r backups /e/Omnex-Backup-manual/sync-server   # E: is your backup drive</pre>
+<p class="small"><code>backup.sh</code> deletes its own backups past the newest 14 [10]. Run it with <code>OMNEX_BACKUP_NO_ROTATE=1</code> in front to keep every one [10]. Copy <code>.env</code> and <code>CONNECT.txt</code> by hand (Section 3).</p>
+
+<h3>4.3 Restore the server on the new PC</h3>
+<p>Do this only when the new PC replaces the old one as the server. Follow <b>Server &rarr; Setup guide</b> in Omnex for the full setup [18].</p>
+<ol class="steps">
+<li>Turn on WSL 2: in an administrator PowerShell, run <code>wsl --install</code>, then restart [18].</li>
+<li>Install Docker Desktop and Git. In Docker Desktop &rarr; Settings &rarr; Resources, put the disk image on N: (for example <code>N:\DockerData</code>), the same as the old PC {ASM}.</li>
+<li>Clone the source code to <code>N:\CodingStuff\Omnex</code> (Section 5.11).</li>
+<li>Run <code>powershell -ExecutionPolicy Bypass -File selfhost\setup-windows.ps1</code>. The first run downloads 2&ndash;3 GB [9]. {NET}</li>
+<li>Stop the stack (<code>bash selfhost/stop.sh</code>), put your saved <code>.env</code> back in <code>selfhost\supabase\docker\</code> and <code>CONNECT.txt</code> in <code>selfhost\</code>, then start it again (<code>bash selfhost/start.sh</code>). The old JWT secret makes the public key match the one your devices already have {INF} [9].</li>
+<li>Load the data. Either use the fresh dump:
+<pre># In Git Bash (PowerShell 5.1 pipes can change the text encoding):
+docker exec -i supabase-db psql -U postgres -d postgres &lt; /e/Omnex-Backup-2026-12-27-1405/sync-server/omnex-sync-db.sql</pre>
+or copy the nightly files into <code>selfhost\backups</code> and run <code>bash selfhost/restore.sh &lt;stamp&gt;</code>. It makes a safety copy first, restores the database and stored files, and keeps the row numbers ahead of what devices saw [10].</li>
+<li>Expect messages about roles that already exist. <code>restore.sh</code> ignores those and reports any real error [10].</li>
+<li>Run <code>powershell -ExecutionPolicy Bypass -File selfhost\schedule-backup-windows.ps1</code> to bring back the nightly task [10].</li>
+</ol>
+
+<h3>4.4 Tailscale and the server address</h3>
+<ol class="steps">
+<li>Install Tailscale on the new PC and sign in with the same login as your other devices [18].</li>
+<li>In the Tailscale admin console, remove the old PC once the new one works. Then rename the new PC to the old PC's machine name. The server address <code>https://your-pc.your-tailnet.ts.net</code> then stays the same, and the Mac and phone need no change {INF} [28].</li>
+<li>Turn on HTTPS: Omnex <b>Server &rarr; Tailscale &rarr; HTTPS certificate &rarr; Turn on</b>, then <b>Serve &middot; sync server: On</b> [18]. Never use Tailscale Funnel or port forwarding for the sync server [18].</li>
+<li>Turn on Tailscale's <b>Run unattended</b>, and set Windows sleep to <b>Never</b> when plugged in [18].</li>
+</ol>
+
+<h3>4.5 The Mac and the phone</h3>
+<ul class="tight">
+<li><b>Same address</b> (you renamed the machine): press <b>Server &rarr; Sync server &rarr; Check server</b> on the Mac. Sign-in, Data, Files and Live sync should all work [18].</li>
+<li><b>New address:</b> on the Mac, <b>Server &rarr; Sync server &rarr; Change server</b>, paste the address and public key from <code>CONNECT.txt</code>, sign in with the same account and enter your sync passphrase [18].</li>
+<li>After a restore from a dump, press <b>Resync this device</b> on each computer. Each one uploads what the dump was missing [10].</li>
+<li><b>Phone:</b> the new PC makes a new link certificate, so the phone pairs again: <b>Server &rarr; Phone and PCs</b>, turn on the live link and pair [11], [18].</li>
+</ul>
+</section>

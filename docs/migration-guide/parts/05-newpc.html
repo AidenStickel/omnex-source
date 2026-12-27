@@ -1,0 +1,103 @@
+<section>
+<h2 id="newpc">5. The new PC, step by step</h2>
+<p>Go in this order. Each step needs the ones before it. Keep the old PC as it is until Section 7 passes. The versions below are the ones on the old PC on December 27, 2026 {MEAS} [22]; newer versions should work {INF}.</p>
+
+<h3>5.1 Windows</h3>
+<ol class="steps">
+<li>Finish Windows setup and run Windows Update until it finds nothing.</li>
+<li>Install the graphics driver from the card maker (AMD Adrenalin for a Radeon card).</li>
+<li>Use the same Windows user name as the old PC if you can. Shortcuts and some scripts hold full paths under <code>%USERPROFILE%</code> {INF}.</li>
+<li>Set power: <b>Settings &rarr; System &rarr; Power</b>, sleep <b>Never</b> when plugged in (the server PC must stay awake) [18].</li>
+</ol>
+
+<h3>5.2 Drive letters: G: and N:</h3>
+<p>Omnex, the voice lab and every script use fixed paths: <code>G:\OmnexWork</code>, <code>G:\Apps</code>, <code>N:\CodingStuff\Omnex</code> and <code>N:\Omnex</code> [12], [13], [14], [15]. The voice code even looks for <code>G:\OmnexWork</code> by name [12], [14].</p>
+<ol class="steps">
+<li>Press Win+X &rarr; <b>Disk Management</b>.</li>
+<li>Right-click the big work drive &rarr; <b>Change Drive Letter and Paths</b> &rarr; <b>G:</b>. Do the same for the code drive &rarr; <b>N:</b>.</li>
+<li>With one drive only, make two partitions, or keep <code>G:</code> as the only extra drive and use <code>subst N: G:\N</code> at sign-in {INF}. Real letters are simpler.</li>
+<li>Give the external backup drive a letter that is free, such as <code>E:</code> {ASM}.</li>
+</ol>
+
+<h3>5.3 Developer tools (in this order)</h3>
+<table class="sm">
+<thead><tr><th style="width:22%">Tool</th><th style="width:14%">Old PC</th><th>How</th></tr></thead>
+<tbody>
+<tr><td><b>Git for Windows</b></td><td>2.56.1</td><td><code>winget install Git.Git</code>. Includes Git Bash, which the server scripts need [10].</td></tr>
+<tr><td><b>Visual Studio Build Tools</b> (C++ workload)</td><td>2026, on N:</td><td>Needed by Rust on Windows. The old PC moved it to <code>N:\CodingStuff\VisualStudio</code> with <code>N:\CodingStuff\Move-DevTools.ps1</code> {MEAS}.</td></tr>
+<tr><td><b>Rust</b> (rustup)</td><td>1.100.1</td><td><code>winget install Rustlang.Rustup</code>, then <code>rustup default stable</code>.</td></tr>
+<tr><td><b>Node.js</b></td><td>26.13.1</td><td><code>winget install OpenJS.NodeJS</code>.</td></tr>
+<tr><td><b>Flutter</b> (phone app)</td><td>3.50.1 in <code>C:\flutter</code></td><td>Only to build Omnex Mobile. Unzip to <code>C:\flutter</code> and add <code>C:\flutter\bin</code> to Path.</td></tr>
+<tr><td><b>Android SDK</b></td><td><code>N:\CodingStuff\Android\sdk</code></td><td>Android Studio or the command-line tools. Set the user variable <code>ANDROID_HOME</code> to that folder {MEAS}.</td></tr>
+<tr><td><b>Claude Code</b></td><td>winget</td><td><code>winget install Anthropic.ClaudeCode</code> {ASM}, then sign in. Memory comes back in 5.10.</td></tr>
+</tbody>
+</table>
+
+<h3>5.4 Docker Desktop and Tailscale</h3>
+<ol class="steps">
+<li>Docker Desktop (old PC: 29.10.1): install, accept its terms, wait for <i>Engine running</i>. Set the disk image location on N: [9]. {NET}</li>
+<li>Tailscale (old PC: 1.104.7): install and sign in with the same login (Section 4.4).</li>
+</ol>
+
+<h3>5.5 Ollama and LM Studio</h3>
+<ol class="steps">
+<li>Copy <code>drive-G\Apps</code> from the backup to <code>G:\Apps</code> first. It holds Ollama itself (0.40.26), installed in <code>G:\Apps\Ollama</code> {MEAS}. Run <code>G:\Apps\Ollama\ollama app.exe</code> once, or reinstall Ollama into that folder.</li>
+<li>Models: copy <code>ai-models\ollama\models</code> to <code>%USERPROFILE%\.ollama\models</code> with Ollama closed, or download them again:
+<pre>ollama pull qwen4:35b-a3b
+ollama pull qwen3.5:9b
+ollama pull qwen3:8b
+ollama pull qwen3:1.7b</pre>
+These four are the ones tested on December 27 [21]. Run <code>ollama list</code> on the old PC to see every other model you have.</li>
+<li>Install LM Studio. Copy <code>ai-models\lm-studio</code> to <code>G:\LocalAI</code>. In LM Studio, <b>My Models</b> &rarr; change the models folder to <code>G:\LocalAI</code> [1].</li>
+</ol>
+
+<h3>5.6 The G: folders</h3>
+<ol class="steps">
+<li>Copy everything inside the backup's <code>drive-G</code> folder to <code>G:\</code>. In PowerShell: <code>robocopy E:\Omnex-Backup-2026-12-27-1405\drive-G G:\ /E /COPY:DAT /DCOPY:T</code> [26].</li>
+<li>Rebuild the voice server's packages: <code>cd G:\OmnexWork\voicelab\orpheus-server</code>, then <code>npm install</code> (they were skipped) [4]. {NET}</li>
+<li>Start the voices once with <code>G:\OmnexWork\voicelab\start-all-voice-servers.cmd</code> and the cloning server with <code>start-orpheus-clone-llama-gpu.cmd</code> [17]. Omnex can also start them for you {INF}.</li>
+</ol>
+
+<h3>5.7 Omnex itself</h3>
+<ol class="steps">
+<li>Download <code>Omnex_x64-setup.exe</code> from the latest release on GitHub and run it. Pick <code>N:\Omnex</code> as the install folder, like the old PC {MEAS}.</li>
+<li>Open Omnex once so it makes its folders. Then close it fully: tray icon &rarr; <b>Exit</b>.</li>
+<li>Or build it from source after 5.11: <code>npm install</code>, then <code>npm run tauri build</code>. Releases need the signing key (Section 3) [19].</li>
+</ol>
+
+<h3>5.8 The Omnex data folder</h3>
+<ol class="steps">
+<li>With Omnex closed, copy <code>omnex-data\app-data\*</code> into <code>%APPDATA%\com.omnex.app\</code> and replace the files [7].</li>
+<li>Delete any <code>omnex.db-wal</code> and <code>omnex.db-shm</code> left in <code>%APPDATA%\com.omnex.app</code> from the first start. The snapshot already holds everything [2], [23] {INF}.</li>
+<li>Copy <code>omnex-data\webview\Local Storage</code> and <code>IndexedDB</code> into <code>%LOCALAPPDATA%\com.omnex.app\EBWebView\Default\</code> [29].</li>
+<li>If you picked your own voice recordings folder, copy <code>omnex-data\voice-data-custom</code> back to it [12].</li>
+<li>Open Omnex. Sign in to your Omnex account if it asks, and enter your sync passphrase [9].</li>
+</ol>
+<div class="how"><b>Why snapshots matter.</b> A live SQLite database keeps recent changes in its <code>-wal</code> file. A plain copy of the main file alone can miss them or come out damaged [23]. The Backup button's <code>VACUUM INTO</code> copy folds them in [2].</div>
+
+<h3>5.9 The wallpaper watcher and startup shortcuts</h3>
+<ol class="steps">
+<li>Press Win+R, type <code>shell:startup</code>, and copy <code>shortcuts\Startup\Omnex wallpaper watcher.lnk</code> there. It runs <code>powershell -WindowStyle Hidden -File G:\OmnexWork\hologram\omnex-wallpaper-watch.ps1</code> at sign-in {MEAS} [16].</li>
+<li>Press Win+R, type <code>shell:programs</code>, and copy <code>shortcuts\Start Menu\Ollama (fast AI).lnk</code> there. It runs <code>G:\Apps\Ollama\start-ollama-fast.cmd</code> {MEAS} [15].</li>
+<li>Make sure your normal wallpaper is back at the path in <code>wallpaper-normal.json</code> [16].</li>
+<li>The hologram wallpaper spans 4 screens at 7680&times;1080 [16]. On a different monitor layout, pick another hologram wallpaper in Argus Control or edit the script {INF}.</li>
+</ol>
+
+<h3>5.10 Claude Code and its memory</h3>
+<ol class="steps">
+<li>Copy <code>claude-code\projects</code> into <code>%USERPROFILE%\.claude\projects</code>. The folder name <code>N--CodingStuff-Omnex</code> comes from the path <code>N:\CodingStuff\Omnex</code>, so keep the repo at that path {INF}.</li>
+<li>Copy <code>claude-code\CLAUDE.md</code> to <code>%USERPROFILE%\.claude\</code> if the backup has one.</li>
+<li>Start a session with <code>powershell -ExecutionPolicy Bypass -File scripts\handoff-status.ps1</code>, as the project notes say [19].</li>
+</ol>
+
+<h3>5.11 The source code</h3>
+<ol class="steps">
+<li><code>git clone &lt;your GitHub repository&gt; N:\CodingStuff\Omnex</code>. {NET}</li>
+<li>Bring back branches that were never pushed: <code>git fetch E:\Omnex-Backup-2026-12-27-1405\source\git\omnex.bundle "refs/heads/*:refs/remotes/backup/*"</code> [24]. Check them with <code>git branch -r</code>.</li>
+<li>Bring back uncommitted work: <code>git apply --3way ...\source\git\uncommitted.patch</code>, then copy <code>source\git\untracked\*</code> and <code>source\local-only\*</code> into the checkout [3].</li>
+<li><code>npm install</code>, then the checks: <code>npm run build</code>; in <code>src-tauri</code>, <code>cargo test</code> and <code>cargo clippy --all-targets</code> [19].</li>
+</ol>
+
+<h3>5.12 The sync server, the Mac and the phone</h3>
+<p>Follow Section 4.3 to 4.5. Use the New PC setup checklist (<b>Installs &rarr; New PC setup</b>) to find anything still missing; <b>Copy my setup</b> on the old PC lists what was installed there [18].</p>
+</section>

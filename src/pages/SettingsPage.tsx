@@ -27,6 +27,8 @@ import { openServer, type ServerTab } from "../lib/server";
 import { askYes } from "../lib/ask";
 // N207: loaded on demand (speed budget, N202).
 const HomeSensesCard = lazy(() => import("../components/HomeSensesCard"));
+// Settings → Backup (2026-12-27): everything onto a drive for a new PC, loaded on demand.
+const BackupCard = lazy(() => import("../components/backup/BackupCard"));
 
 
 /** 5.8 (N53): one About you profile sent to every AI (Claude, ChatGPT, local), off per chat or in temporary chats. */
@@ -512,7 +514,7 @@ function BackupsCard() {
 
 const BACKUP_KIND: Record<string, string> = { daily: "daily", reset: "before Start fresh", downgrade: "before installing an older version", restore: "before a restore" };
 
-type GroupId = "general" | "appearance" | "account" | "sync" | "privacy" | "devices" | "updates" | "data" | "advanced" | "developer";
+type GroupId = "general" | "appearance" | "account" | "sync" | "privacy" | "devices" | "updates" | "backup" | "data" | "advanced" | "developer";
 interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: string; summary: string; keywords: string }
 /** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
 const SETTINGS_GROUPS: SettingsGroupDef[] = [
@@ -523,6 +525,7 @@ const SETTINGS_GROUPS: SettingsGroupDef[] = [
   { id: "privacy", icon: "🛡", color: "#34d399", title: "Privacy & spending", summary: "Privacy firewall, offline switch, monthly budget and prices", keywords: "privacy firewall sensitive data offline local only switch budget spending cost money monthly limit price overrides dollars" },
   { id: "devices", icon: "📱", color: "#60a5fa", title: "Phone & devices", summary: "Moved to the Server page: Omnex Mobile, the live link and your other computers", keywords: "mobile phone android app link pair qr ntfy notifications widget devices mac pc fleet update all devices versions moved server page" },
   { id: "updates", icon: "⟳", color: "#fbbf24", title: "Updates & about", summary: "Automatic updates, version, what's new, support and feedback", keywords: "updates update check automatically install github releases previous versions version about what's new tutorial tour support paypal ko-fi kofi sponsor donate pay what you want feedback bug report developer mode" },
+  { id: "backup", icon: "💾", color: "#38bdf8", title: "Backup", summary: "Back up everything (Omnex, Argus, voices, tools, wallpaper, models) to a drive for a new PC", keywords: "backup back up everything external drive usb ssd new pc move migrate migration restore copy argus memory voices voice lab models ollama lm studio wallpaper hologram source code sync server dump manifest" },
   { id: "data", icon: "🗂", color: "#fb923c", title: "Data", summary: "Delete all conversations and open the data folder", keywords: "data delete all conversations chats history data folder files storage database" },
   { id: "developer", icon: "⌘", color: "#f472b6", title: "Developer", summary: "Version switcher: run any Omnex version, download or downgrade from GitHub", keywords: "developer version switcher versions history downgrade older version rollback github release test copy build portable relaunch" },
   { id: "advanced", icon: "🧪", color: "#94a3b8", title: "Advanced", summary: "Multi-AI defaults and diagnostics", keywords: "advanced multi-ai compare defaults diagnostics health checks audit log debug" },
@@ -938,6 +941,11 @@ export function SettingsPage(props: {
         )}
       </div>
               </>
+            )}
+            {g.id === "backup" && (
+              <Suspense fallback={<div className="card"><p className="muted small">Loading backup…</p></div>}>
+                <BackupCard />
+              </Suspense>
             )}
             {g.id === "data" && (
       <div className="card">

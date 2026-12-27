@@ -1,0 +1,47 @@
+<section>
+<h2 id="refs">References</h2>
+<h3>Assumptions and what was not verified</h3>
+<ul class="tight small">
+<li>{NV} The Backup button was tested with unit tests on temporary folders only (copy, exclusions, secrets, SQLite snapshot of a live WAL database, git bundle, folder names, plan, fits check, manifest) [1]&ndash;[5]. No real backup of the owner's data was run while building it, and no restore onto a real new PC has been done.</li>
+<li>{NV} The sync server dump through <code>docker exec</code> was not run during testing. It is the same command <code>backup.sh</code> runs nightly [10].</li>
+<li>{ASM} The external drive is <code>E:</code> in the examples. The new PC can use the drive letters G: and N:.</li>
+<li>{INF} Renaming the new PC in Tailscale to the old name keeps the server address; this follows from how Tailscale names machines [28] and was not tried here.</li>
+<li>{INF} The effect of <code>GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM</code> on non-AMD cards comes from how Ollama picks its GPU backend, not from a test.</li>
+<li>Sizes are from December 27, 2026 and grow with use {MEAS} [22].</li>
+</ul>
+
+<h3>Sources</h3>
+<div class="refs">
+<p>[1] Omnex project, "Settings &rarr; Backup: folders, measuring, start, cancel, manifest writing," <i>src-tauri/src/fullbackup/mod.rs</i>, Dec. 2026.</p>
+<p>[2] Omnex project, "Full backup copying, exclusions, secret list, SQLite snapshots and checksums," <i>src-tauri/src/fullbackup/copy.rs</i>, Dec. 2026.</p>
+<p>[3] Omnex project, "Sync server dump and git state," <i>src-tauri/src/fullbackup/extra.rs</i>, Dec. 2026.</p>
+<p>[4] Omnex project, "Backup plan from the checkboxes, exclusions, size and fits check," <i>src/lib/backup/plan.ts</i>, Dec. 2026.</p>
+<p>[5] Omnex project, "manifest.json and RESTORE.md," <i>src/lib/backup/manifest.ts</i>, Dec. 2026.</p>
+<p>[6] Omnex project, "Backup card and Settings group," <i>src/components/backup/BackupCard.tsx</i> and <i>src/pages/SettingsPage.tsx</i>, Dec. 2026.</p>
+<p>[7] Omnex project, "Data folder (OMNEX_DATA_DIR or the app data folder)," <i>src-tauri/src/versions.rs</i>; identifier com.omnex.app, <i>src-tauri/tauri.conf.json</i>, Dec. 2026.</p>
+<p>[8] Omnex project, "Daily database backups with VACUUM INTO," <i>src-tauri/src/backup.rs</i>, <i>src-tauri/src/storage/db.rs</i>; Argus Mind memory, <i>src-tauri/src/argus/mind_mem.rs</i>, Dec. 2026.</p>
+<p>[9] Omnex project, "Omnex self-hosted sync server," <i>selfhost/README.md</i>, Dec. 2026.</p>
+<p>[10] Omnex project, <i>selfhost/backup.sh</i>, <i>selfhost/restore.sh</i> and <i>selfhost/schedule-backup-windows.ps1</i>, Dec. 2026.</p>
+<p>[11] Omnex project, "Phone link certificate," <i>src-tauri/src/link.rs</i>, Dec. 2026.</p>
+<p>[12] Omnex project, "Voice brain and voice recordings folder," <i>src-tauri/src/voice3/mod.rs</i>; Voice Studio projects, <i>src-tauri/src/voice_studio/mod.rs</i>, Dec. 2026.</p>
+<p>[13] Omnex project, "Voice lab folders and Python," <i>src-tauri/src/installs/voicelab.rs</i>, <i>src-tauri/src/installs/downloads.rs</i>, Dec. 2026.</p>
+<p>[14] Omnex project, "Speaker ID with sherpa-onnx and the speech models," <i>src-tauri/src/argus_talk/voiceprint.rs</i>, Dec. 2026.</p>
+<p>[15] Local file on the owner's PC, <i>G:\Apps\Ollama\start-ollama-fast.cmd</i>, Dec. 2026.</p>
+<p>[16] Local file on the owner's PC, <i>G:\OmnexWork\hologram\omnex-wallpaper-watch.ps1</i> and <i>wallpaper-normal.json</i>, Dec. 27, 2026.</p>
+<p>[17] Local files on the owner's PC, <i>G:\OmnexWork\voicelab\start-orpheus-clone-llama-gpu.cmd</i> and <i>start-all-voice-servers.cmd</i>, Dec. 2026.</p>
+<p>[18] Omnex project, <i>Omnex New PC Setup Guide</i>, docs/Omnex_New_PC_Setup_Guide.pdf, and <i>src/pages/PcSetupPage.tsx</i>, Dec. 2026.</p>
+<p>[19] Omnex project, "Notes for Claude Code," <i>CLAUDE.md</i>, and <i>Omnex Account Switch Guide</i>, docs/Omnex_Account_Switch_Guide.pdf, Dec. 2026.</p>
+<p>[20] Omnex project, <i>.gitignore</i> and <i>selfhost/.gitignore</i>, Dec. 2026.</p>
+<p>[21] Omnex project, "Local AI speed and logic test," <i>G:\OmnexWork\scratch\bench\aitest.py</i>, results of Dec. 27, 2026.</p>
+<p>[22] Read-only survey of the owner's PC (folder sizes, tool versions, graphics card), Dec. 27, 2026. No secret values were read or printed.</p>
+<p>[23] SQLite, "VACUUM," sqlite.org. [Online]. Available: <span class="url">https://www.sqlite.org/lang_vacuum.html</span></p>
+<p>[24] Git, "git-bundle," git-scm.com. [Online]. Available: <span class="url">https://git-scm.com/docs/git-bundle</span></p>
+<p>[25] PostgreSQL Global Development Group, "pg_dumpall," postgresql.org. [Online]. Available: <span class="url">https://www.postgresql.org/docs/current/app-pg-dumpall.html</span></p>
+<p>[26] Microsoft, "robocopy," Microsoft Learn. [Online]. Available: <span class="url">https://learn.microsoft.com/windows-server/administration/windows-commands/robocopy</span></p>
+<p>[27] Tauri, "Updater," v2.tauri.app. [Online]. Available: <span class="url">https://v2.tauri.app/plugin/updater/</span></p>
+<p>[28] Tailscale, "Tailscale Serve," tailscale.com. [Online]. Available: <span class="url">https://tailscale.com/kb/1312/serve</span></p>
+<p>[29] Omnex project, "Companion learning and lesson progress kept in the window's Local Storage," <i>src/lib/companion/memory/learn.ts</i>, <i>src/lib/companion/lessons/progress.ts</i>, Dec. 2026.</p>
+<p>[30] Omnex project, "Credential vault (Windows Credential Manager)," <i>src-tauri/src/security.rs</i>, Dec. 2026.</p>
+<p>[31] IEEE Standards Association, <i>IEEE SA - IEEE Style Manual</i>, IEEE, 2021.</p>
+</div>
+</section>
