@@ -3,6 +3,7 @@
 import { GESTURE_LABEL, type Gesture } from "./gestures.ts";
 import { MAPPABLE } from "./moveCmds.ts";
 import { ACTION_LABEL, customKey, isCustom, itemOf, type BuiltInAction, type GCtx, type GestureCfg } from "./gestureCfg.ts";
+import { camNow } from "../argus/talk/camMove.ts";
 
 export type GKind = "hand" | "sign" | "count" | "head" | "body" | "draw" | "custom" | "face";
 export const KIND_LABEL: Record<GKind, string> = { hand: "Hand gesture", sign: "Hand sign", count: "Fingers", head: "Head", body: "Body", draw: "Air drawing", custom: "Taught", face: "Face" };
@@ -39,6 +40,8 @@ export function catalog(customs: { id: string; name: string }[] = []): GDef[] {
 
 /** What a gesture does by default, in plain words ("" = nothing yet). */
 export function defaultText(id: string, customCmd = ""): string {
+  // Argus: talk's look gesture (pinch unless changed).
+  if (id === camNow.cfg.look) return `${id === "sign:ok" || id === "draw:check" ? "yes when Omnex asks; otherwise, " : ""}with Argus out, moves Argus to the monitor you look at`;
   switch (id) {
     case "wave":
       return "wake Omnex so it listens";
@@ -49,11 +52,13 @@ export function defaultText(id: string, customCmd = ""): string {
     case "stop":
       return "pause or play music; stops Omnex talking";
     case "swipeRight":
-    case "pointRight":
       return "next song (next step in a tour)";
+    case "pointRight":
+      return "next song (next step in a tour); with Argus out and no music, moves Argus one monitor right";
     case "swipeLeft":
-    case "pointLeft":
       return "previous song (back in a tour)";
+    case "pointLeft":
+      return "previous song (back in a tour); with Argus out and no music, moves Argus one monitor left";
     case "sign:ok":
     case "draw:check":
       return "yes when Omnex asks";
@@ -64,6 +69,7 @@ export function defaultText(id: string, customCmd = ""): string {
     case "draw:arrow":
       return "next (next step in a tour)";
   }
+  if (/^count:[1-4]$/.test(id)) return `picks option ${id.slice(6)} when Omnex asks; with Argus out, moves Argus to monitor ${id.slice(6)}`;
   if (id.startsWith("count:")) return `picks option ${id.slice(6)} when Omnex asks`;
   if (isCustom(id) && customCmd) return `runs “${customCmd}”`;
   return "";

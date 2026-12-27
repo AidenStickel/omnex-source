@@ -1,13 +1,16 @@
 // Argus Talk in the companion window (its own lazy chunk, loaded by holoDrive.ts when Argus is the character): the
 // HUD panels' store (HudPanels.tsx draws them) and the monitors setting (owner's answer 18): stay where put
-// (default), follow attention (head direction from the camera, else the window in front) or home-and-visit.
+// (default), follow attention (head direction from the camera, else the window in front) or home-and-visit. Moves
+// with the camera or voice (camMove.ts, 2026-12-27) arrive as ARGUS_MOVE_EVENT: monitor n, one left / right, or the
+// one looked at.
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { api } from "../lib/api";
 import { CAMERA_SEE_EVENT, type CameraSee } from "../lib/camera/events";
 import { COMPANION_SETTINGS_EVENT } from "../lib/companion/settings";
 import { cleanPanel, HudStore, HUD_EVENT, MAX_PANELS, PANEL_W, panelSide, type Panel } from "../lib/argus/talk/hud";
-import { attentionScreen, Follower, sameSpot, screenOf, visitPlan, yawScreen, type Pt, type Scr } from "../lib/argus/talk/monitors";
+import { attentionScreen, camIndex, Follower, MANUAL_HOLD_MS, moveTarget, sameSpot, screenOf, visitPlan, yawScreen, type Pt, type Scr } from "../lib/argus/talk/monitors";
+import { ARGUS_MOVE_EVENT, cleanReq, type MoveReq } from "../lib/argus/talk/camMove";
 import { decodeTalk, encodeTalk, talkKey, type TalkSettings } from "../lib/argus/talk/settings";
 import type { CompanionRuntime } from "./runtime";
 
@@ -30,6 +33,8 @@ export class ArgusTalkWin {
   private un: Promise<UnlistenFn>[] = [];
   private timers: number[] = [];
   private lastPoll = 0;
+  /** Follow mode leaves Argus alone until then, after a move by camera or voice (ms). */
+  private holdUntil = 0;
 
   constructor(private rt: CompanionRuntime) {}
 
@@ -43,6 +48,7 @@ export class ArgusTalkWin {
         this.yaw = typeof y === "number" && e.payload?.look ? y : null;
         this.yawAt = Date.now();
       }),
+      listen<MoveReq>(ARGUS_MOVE_EVENT, (e) => void this.onMove(cleanReq(e.payload))),
     ];
     this.timers.push(window.setInterval(() => this.tick(), 500));
   }
@@ -130,10 +136,28 @@ export class ArgusTalkWin {
       }
       return;
     }
-    const cam = this.screens.findIndex((s) => s.left <= 0 && 0 < s.right && s.top <= 0 && 0 < s.bottom);
-    const look = now - this.yawAt < 2000 ? yawScreen(this.screens, this.yaw, cam < 0 ? 0 : cam) : -1;
-    const go = this.follower.step(now, here, attentionScreen({ look, active: this.active }));
+    if (now < this.holdUntil) return;
+    const go = this.follower.step(now, here, attentionScreen({ look: this.lookNow(now), active: this.active }));
     if (go >= 0) this.goTo(go);
+  }
+
+  /** The monitor the head points at (the camera's monitor is straight ahead), or -1: no face, or nothing for 2 s. */
+  private lookNow(now = Date.now()) {
+    return now - this.yawAt < 2000 ? yawScreen(this.screens, this.yaw, camIndex(this.screens, this.s.camScreen)) : -1;
+  }
+
+  /** A move by camera or voice: to monitor n, one left or right (no wrap), or the one looked at (else the one with
+   *  the window in front). Nothing while dragged or gliding, or when it's already there. */
+  private async onMove(req: MoveReq | null) {
+    if (!req || this.travel || this.rt.drag) return;
+    if (!this.screens.length || req.kind === "look") await this.poll();
+    if (this.travel || this.rt.drag || !this.screens.length) return;
+    const go = moveTarget(this.screens, this.here(), req, { look: req.kind === "look" ? this.lookNow() : -1, active: this.active });
+    if (go < 0) return;
+    this.visit = null;
+    this.holdUntil = Date.now() + MANUAL_HOLD_MS;
+    this.follower = new Follower();
+    this.goTo(go);
   }
 
   /** Home mode: something to show while the owner works on another monitor → visit, then go home. */

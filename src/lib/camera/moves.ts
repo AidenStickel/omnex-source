@@ -15,6 +15,7 @@ import { live as companion } from "../companion/live";
 import { tune } from "../companion/tune";
 import { voiceCtl } from "../companion/cmdKit";
 import type { LoopLink } from "./loopLink";
+import { argusNow } from "../argus/talk/camMove";
 
 let started = false;
 let lastCmd = 0;
@@ -51,7 +52,7 @@ async function onMove(ev: CamEvent) {
     const customCmd = isCustom(id) ? (await import("./track/smart")).customGestures().find((c) => customKey(c.id) === id)?.cmd : undefined;
     // Gestures hub: what's happening picks which of its actions run.
     const gctx = await (await import("./hub/ctxNow")).gestureCtx();
-    const ctx = { asking: await asking(), customCmd, tour: tourOpen(), gctx };
+    const ctx = { asking: await asking(), customCmd, tour: tourOpen(), gctx, argus: argusNow() };
     const acts = ev.kind === "draw" ? drawActions(cur.g, id, ev.level ?? 0, { ...ctx, minScore: tune("track.air.minScore") }) : gateOk ? moveActions(cur.g, id, ctx) : [];
     const chosen: string[] = [];
     if (routeAll(id, acts, (a) => void chosen.push(a))) {

@@ -1,11 +1,12 @@
 // Argus "Talk" by voice (zero tokens): briefings ("status report", "good morning" stays Part 1b's and calls the
 // briefing), ending a conversation ("that's all"), personality, how proactive it is, the monitors, the owner's
-// city, learning the owner's voice, whisper mode and the HUD panels. Every phrase only counts while Argus is the
-// companion (otherwise it falls through to the older meanings, like "that's all" = stop listening). Registered in
-// companionCommands.ts; run by talkOps.ts through the companion action ("atalk…" ops). Tests:
-// tests/ui/argusTalk.test.mjs.
+// city, learning the owner's voice, whisper mode, the HUD panels and moving it to another monitor. Every phrase only
+// counts while Argus is the companion (otherwise it falls through to the older meanings, like "that's all" = stop
+// listening). Registered in companionCommands.ts; run by talkOps.ts through the companion action ("atalk…" ops).
+// Tests: tests/ui/argusTalk.test.mjs, tests/ui/argusCamMove.test.mjs.
 import type { ArgValue, Step } from "../../voice/commands.ts";
 import type { CatalogEntry } from "../../voice/catalog.ts";
+import { monitorNum } from "./camMove.ts";
 
 /** Kept in step by the main window (talkRt.ts): Argus is the companion, and its conversation setting. */
 export const talkLive = { argus: false, convo: true };
@@ -39,6 +40,11 @@ export const ARGUS_TALK: CatalogEntry[] = [
   E("follow my attention", "follow my attention", ["follow (my attention|my eyes)", "follow me across [the] (screens|monitors)", "go where i look"], () => op("atalkmon", "follow")),
   E("stay on this monitor", "stay where i put you", ["stay (where i put you|on this (screen|monitor))", "dont follow me across [the] (screens|monitors)"], () => op("atalkmon", "stay")),
   E("home monitor", "make this monitor your home", ["make this (screen|monitor) your home", "(live|stay home) on this (screen|monitor)", "this is your [home] (screen|monitor)"], () => op("atalkmon", "home")),
+  // ---- moving it to another monitor (2026-12-27, camMove.ts) ----
+  E("move one monitor left", "move to the left screen", ["(go|move|jump|head|slide) [over] [to] [the] [one] left (screen|monitor|display) [please]", "(go|move|jump|head|slide) [one] (screen|monitor|display) [over] to the left", "(go|move|jump|slide) [one] (screen|monitor|display) left"], () => op("atalkmove", "left")),
+  E("move one monitor right", "move to the right screen", ["(go|move|jump|head|slide) [over] [to] [the] [one] right (screen|monitor|display) [please]", "(go|move|jump|head|slide) [one] (screen|monitor|display) [over] to the right", "(go|move|jump|slide) [one] (screen|monitor|display) right"], () => op("atalkmove", "right")),
+  E("go to monitor N", "go to monitor 3", ["(go|move|jump|head) [over] to (monitor|screen|display) [number] {n} [please]", "(go|move|jump|head) [over] to [the] {n} (monitor|screen|display) [please]"], (s) => (monitorNum(s.n) ? op("atalkmove", String(monitorNum(s.n))) : null)),
+  E("come to the monitor I look at", "come to this screen", ["come [over] to (this|my) (screen|monitor|display)", "come to the (screen|monitor) im looking at"], () => op("atalkmove", "look")),
   // ---- the owner's place, HUD ----
   E("my city (for the weather)", "my city is denver", ["my (city|town|location) is {place}", "i live in {place}", "set my (city|location) to {place}"], (s) => (s.place && s.place.split(" ").length <= 5 ? op("atalkplace", s.place) : null)),
   E("clear the panels", "clear the panels", ["(clear|hide|close) (the|your|all) (panels|hud|screens)"], () => op("atalkhud", "hide")),
