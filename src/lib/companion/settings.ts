@@ -3,6 +3,10 @@
 import type { Fps } from "./clock.ts";
 import type { CharacterId } from "./types.ts";
 import type { FedUpPick, ReactStyle } from "./rough.ts";
+import { HOLO_ID, HOLO_SIZE, HOLO_VOICE, type HoloId } from "./holo/id.ts";
+
+/** A sprite character (characters.ts) or the holographic companion, Argus (holo/id.ts). */
+export type CompanionCharacter = CharacterId | HoloId;
 
 export type Roam = "wander" | "edges" | "follow" | "stay";
 export type ShowWhen = "hideGames" | "voiceOn" | "afterWake" | "always";
@@ -38,7 +42,11 @@ export type LaserKey = "" | "f8" | "f9" | "scroll" | "rctrl" | "ralt";
 
 export interface CompanionSettings {
   on: boolean;
-  character: CharacterId;
+  character: CompanionCharacter;
+  /** Argus (the hologram): the ring's size on screen, px (120–400). */
+  holoSize: number;
+  /** Argus's speaking voice while it is the companion ("" = keep Omnex's own voice). holo/voiceSwap.ts. */
+  holoVoice: string;
   /** Sprite height on screen, px (48–256). */
   size: number;
   fps: Fps;
@@ -188,6 +196,8 @@ export interface CompanionSettings {
 export const COMPANION_DEFAULTS: CompanionSettings = {
   on: false,
   character: "crt",
+  holoSize: HOLO_SIZE.def,
+  holoVoice: HOLO_VOICE,
   size: 96,
   fps: 24,
   roam: "wander",
@@ -281,8 +291,9 @@ export const COMPANION_DEFAULTS: CompanionSettings = {
 export const companionKey = (k: keyof CompanionSettings) => `companion.${k}`;
 
 const CHOICES: Partial<Record<keyof CompanionSettings, readonly (string | number)[]>> = {
-  // Only CRT Bot: an old saved "vio", "axolotl" or "cube" isn't a choice any more, so it loads as the default.
-  character: ["crt"],
+  // CRT Bot or Argus the hologram: an old saved "vio", "axolotl" or "cube" isn't a choice any more, so it loads as
+  // the default.
+  character: ["crt", HOLO_ID],
   fps: [12, 24],
   roam: ["wander", "edges", "follow", "stay"],
   show: ["hideGames", "voiceOn", "afterWake", "always"],
@@ -316,6 +327,7 @@ const CHOICES: Partial<Record<keyof CompanionSettings, readonly (string | number
 };
 const RANGES: Partial<Record<keyof CompanionSettings, [number, number]>> = {
   size: [48, 256],
+  holoSize: [HOLO_SIZE.min, HOLO_SIZE.max],
   speed: [0.5, 2],
   sleepAfter: [0, 120],
   followUpSecs: [0, 30],

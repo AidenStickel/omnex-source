@@ -1,7 +1,7 @@
 // The Companion page's Home tab settings (Look 1 "Live Stage"): small panels and controls. Every control saves
 // a `companion.*` setting at once; the desktop companion follows live.
 import type { ReactNode } from "react";
-import { character } from "../../lib/companion/characters";
+import { charName, charWakeNames } from "../../lib/companion/characters";
 import { modeStatus } from "../../lib/companion/modes";
 import type { CompanionSettings } from "../../lib/companion/settings";
 
@@ -105,7 +105,7 @@ export function WhenShows(props: { s: CompanionSettings; set: SetFn }) {
 
 export function HowToCall(props: { s: CompanionSettings; set: SetFn }) {
   const { s, set } = props;
-  const names = character(s.character).wakeNames.map((n) => `“Hey ${n}”`).join(" or ");
+  const names = charWakeNames(s.character).map((n) => `“Hey ${n}”`).join(" or ");
   return (
     <div className="cp-col">
       <Check on={s.callWake} label={`Wake word: “Hey Omnex” or ${names}`} onChange={(v) => set("callWake", v)} />
@@ -177,7 +177,7 @@ export function Commands(props: { s: CompanionSettings; set: SetFn }) {
         {s.mode ? <button className="btn btn-sm" onClick={() => set("mode", "")}>End {s.mode} mode</button> : <span className="muted small">Say “focus mode”, “game mode”, “party mode” or “night mode”</span>}
       </Row>
       <Row label="Answers"><Seg label="Answer length" value={s.replyLen} onChange={(v) => set("replyLen", v)} options={[["short", "Short"], ["normal", "Normal"], ["long", "Long"]]} /></Row>
-      <Row label="Its name" sub="Also a wake word; empty = the character's name"><input className="input cp-in" value={s.name} onChange={(e) => set("name", e.target.value.slice(0, 24))} aria-label="Its name" placeholder={character(s.character).name} /></Row>
+      <Row label="Its name" sub="Also a wake word; empty = the character's name"><input className="input cp-in" value={s.name} onChange={(e) => set("name", e.target.value.slice(0, 24))} aria-label="Its name" placeholder={charName(s.character)} /></Row>
       <Row label="It calls you"><input className="input cp-in" value={s.userName} onChange={(e) => set("userName", e.target.value.slice(0, 30))} aria-label="It calls you" placeholder="Your name" /></Row>
     </div>
   );

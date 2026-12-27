@@ -8,9 +8,10 @@ import { api } from "../api";
 import type { VoiceController, VoiceUi } from "../voice/controller";
 import { onCues } from "../voice/v3/cues";
 import { quietNow } from "../voice/v3/quiet";
-import { isSpeaking, speechLevel } from "../voice/v3/speechMeter";
+import { isSpeaking, speechLevel, speechTone } from "../voice/v3/speechMeter";
+import { speechBands } from "../voice/v3/speechBands";
 import { setExtraWakes } from "../voice/v3/wake";
-import { character } from "./characters";
+import { charWakeNames } from "./characters";
 import type { Moods } from "./brain";
 import { CMD_EVENT, COMPANION_SHOWING, CUES_EVENT, STATE_EVENT, TELL_EVENT, VISIBLE_EVENT, VOICE_EVENT, type VoicePayload } from "./events";
 import { followMs, live } from "./live";
@@ -18,11 +19,14 @@ import { COMPANION_SETTINGS_EVENT, decodeCompanion } from "./settings";
 import { setTalkLevel } from "./talk";
 import { setSilentCompanion } from "../voice/v3/quiet";
 import { heardOp } from "./voicePlan";
+import { isHolo } from "./holo/id";
+import { voiceSwap } from "./holo/voiceSwap";
+import { VOICE_PREFS_CHANGED } from "../voice/engines";
 import { shouldResume } from "./listen";
 import { screenFlags } from "./screenHelp";
 
 export function payload(ui: VoiceUi, now = Date.now()): VoicePayload {
-  return { phase: ui.phase, level: ui.level, heard: ui.heard, partial: ui.partial, reply: ui.reply, error: ui.error, speaking: isSpeaking(), speakLevel: speechLevel(), quiet: quietNow(), at: now };
+  return { phase: ui.phase, level: ui.level, heard: ui.heard, partial: ui.partial, reply: ui.reply, error: ui.error, speaking: isSpeaking(), speakLevel: speechLevel(), speakBands: speechBands(), speakTone: speechTone(), quiet: quietNow(), at: now };
 }
 
 let running: (() => void) | null = null;
@@ -38,8 +42,10 @@ let ctlRef: Ctl | null = null;
 
 /** Applies the companion settings to the main window: its names as wake phrases, follow-up listening. */
 async function applySettings() {
-  const s = decodeCompanion(await api.settingsAll().catch(() => ({})));
-  const names = [...character(s.character).wakeNames, ...(s.name ? [s.name] : [])];
+  const raw: Record<string, string> = await api.settingsAll().catch(() => ({}));
+  const s = decodeCompanion(raw);
+  void swapVoice(s.on && isHolo(s.character), s.holoVoice);
+  const names = [...charWakeNames(s.character), ...(s.name ? [s.name] : [])];
   setExtraWakes(s.on && s.callWake ? names.map((n) => `Hey ${n}`) : []);
   Object.assign(live, { on: s.on, name: s.name.toLowerCase(), mode: s.mode });
   screenFlags.help = s.screenAware === "help";
@@ -52,6 +58,20 @@ async function applySettings() {
   const c = ctlRef;
   if (c) void import("./bridge1d").then((m) => m.sounds(s.on && s.micReact, c)).catch(() => {});
   return s;
+}
+
+/** Argus speaks in its own voice while it is the companion; the voice from before comes back after
+ *  (holo/voiceSwap.ts decides; this writes the settings and tells the voice control to reload them). */
+let swapping: Promise<void> = Promise.resolve();
+function swapVoice(active: boolean, voice: string): Promise<void> {
+  // One at a time, each reading the settings fresh (two quick changes must not both save "the voice before").
+  swapping = swapping.then(async () => {
+    const w = voiceSwap(await api.settingsAll().catch(() => ({})), { active, voice });
+    if (!w) return;
+    for (const [k, v] of Object.entries(w)) await api.settingsSet(k, v).catch(() => {});
+    window.dispatchEvent(new Event(VOICE_PREFS_CHANGED));
+  }).catch(() => {});
+  return swapping;
 }
 
 /** Starts forwarding (idempotent). Returns a stop function. */
@@ -80,10 +100,13 @@ export function startBridge(ctl: Ctl): () => void {
     if (ui.reply) live.lastSaid = ui.reply;
   };
   const unsub = ctl.subscribe(send);
-  // Levels change between controller updates: send them ~15 times a second while it listens or speaks.
+  // Levels change between controller updates: send them ~30 times a second while it speaks (the hologram's
+  // visualizer follows the bands) and ~15 times a second while it listens.
+  let odd = false;
   const tick = window.setInterval(() => {
-    if (isSpeaking() || ctl.ui.phase === "command") send(ctl.ui);
-  }, 66);
+    odd = !odd;
+    if (isSpeaking() || (odd && ctl.ui.phase === "command")) send(ctl.ui);
+  }, 33);
   // Always listen: every 10 s, a pause that wasn't the owner's (a mic error, "I'm leaving") is undone.
   const keepOn = window.setInterval(() => {
     if (shouldResume(ctl.ui, !!ctl.pausedByUser, alwaysListen)) ctl.resumeWake?.();
@@ -130,6 +153,8 @@ export function startBridge(ctl: Ctl): () => void {
   const mem = import("./memory/learn");
   void mem.then((m) => m.startLearn()).catch(() => {});
   running = () => {
+    // The companion is off: Omnex's own voice comes back if Argus's was on.
+    void swapVoice(false, "");
     void watch.then((m) => m.stopWatch()).catch(() => {});
     void mem.then((m) => m.stopLearn()).catch(() => {});
     void link.then((m) => m.stopLink()).catch(() => {});

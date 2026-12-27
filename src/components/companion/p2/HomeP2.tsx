@@ -3,7 +3,9 @@
 // each three or four rows tall; "All settings" opens the card's full panel (the earlier panels, unchanged).
 // Adding a card: one entry in CARDS (related cards sit next to each other); the CSS keeps the last row filled.
 import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
-import { CHARACTERS, CHARACTER_IDS } from "../../../lib/companion/characters";
+import { CHARACTERS, CHARACTER_IDS, charName } from "../../../lib/companion/characters";
+import { HOLO_ID, HOLO_NAME, HOLO_SIZE, HOLO_VOICE, isHolo } from "../../../lib/companion/holo/id";
+import { HoloPreview, HoloTile } from "../HoloCanvas";
 import type { CompanionSettings } from "../../../lib/companion/settings";
 import { NAVIGATE } from "../../../lib/api";
 import { useCameraSettings } from "../../camera/useCamera";
@@ -105,11 +107,27 @@ function Seeing(props: { s: CompanionSettings; set: SetFn }) {
   );
 }
 
+/** Argus (the hologram): its size and its own voice (owner, 2026-12-27). */
+function HoloRows(props: { s: CompanionSettings; set: SetFn; all?: boolean }) {
+  const { s, set } = props;
+  return (
+    <>
+      <Row label="Size" sub={`${s.holoSize} px`}><input type="range" className="p2-range" min={HOLO_SIZE.min} max={HOLO_SIZE.max} step={10} value={s.holoSize} onChange={(e) => set("holoSize", Number(e.target.value))} aria-label={`${HOLO_NAME} size`} /></Row>
+      <Row label="Its voice" sub={props.all ? `Omnex speaks in this voice while ${HOLO_NAME} is out; CRT Bot brings your voice back. Empty = your Voice page voice.` : undefined}>
+        <input className="input cp-in p2-sel" value={s.holoVoice} onChange={(e) => set("holoVoice", e.target.value.trim())} aria-label={`${HOLO_NAME}'s voice`} placeholder="Omnex voice" title={`Default: ${HOLO_VOICE} (Atlas, British)`} />
+      </Row>
+    </>
+  );
+}
+
+const HOLO_LINE = `${HOLO_NAME} is a calm hologram: it floats where you put it, its rings follow your voice while it listens and turn into a glowing wave while it speaks.`;
+
 export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, openCard: (k: string) => void = () => {}): Card[] {
-  const ch = CHARACTERS[s.character];
-  const picks = CHARACTER_IDS.map((id) => <CharTile key={id} id={id} name={CHARACTERS[id].name} on={s.character === id} onPick={() => set("character", id)} />);
+  const holo = isHolo(s.character);
+  const name = charName(s.character);
+  const picks = [...CHARACTER_IDS.map((id) => <CharTile key={id} id={id} name={CHARACTERS[id].name} on={s.character === id} onPick={() => set("character", id)} />), <HoloTile key={HOLO_ID} on={holo} onPick={() => set("character", HOLO_ID)} />];
   return [
-    { key: "character", title: "Character", icon: "◉", short: <><div className="p2-char">{picks}<small className="muted">{ch.name} walks, waves, dances and has 113 extra moves and 29 moods.</small></div><Personality s={s} set={set} /></>, full: <><div className="cp-picks">{picks}<p className="muted small cp-onechar">CRT Bot walks, waves, dances, and has 113 extra moves (33 of them for the camera) and 29 moods, each with its own face, colours, idle, walk, talk and reaction. More characters may come later.</p></div><h4>Personality</h4><Personality s={s} set={set} /></> },
+    { key: "character", title: "Character", icon: "◉", short: <><div className="p2-char">{picks}<small className="muted">{holo ? HOLO_LINE : `${name} walks, waves, dances and has 113 extra moves and 29 moods.`}</small></div>{holo ? <HoloRows s={s} set={set} /> : <Personality s={s} set={set} />}</>, full: <><div className="cp-picks">{picks}<p className="muted small cp-onechar">CRT Bot walks, waves, dances, and has 113 extra moves (33 of them for the camera) and 29 moods, each with its own face, colours, idle, walk, talk and reaction. {HOLO_LINE} It boots up when it wakes, tilts and leaves a light trail when you drag it, and ripples when you let go.</p></div>{holo && <><h4>{HOLO_NAME}</h4><HoloRows s={s} set={set} all /></>}<h4>Personality</h4><Personality s={s} set={set} /></> },
     { key: "where", title: "Where and when", icon: "⌖", short: <><Row label="Where it lives"><Sel label="Where it lives" value={s.roam} onChange={(v) => set("roam", v)} options={[["wander", "Wander the screen"], ["edges", "Window edges"], ["follow", "Follow the mouse"], ["stay", "Stay put"]]} /></Row><Row label="Shows"><Sel label="When it shows" value={s.show} onChange={(v) => set("show", v)} options={[["hideGames", "Always, hide in games"], ["voiceOn", "While voice is on"], ["afterWake", "After the wake word"], ["always", "Always"]]} /></Row></>, full: <><h4>Where it lives</h4><WhereLives s={s} set={set} /><h4>When it shows</h4><WhenShows s={s} set={set} /></> },
     { key: "desktop", title: "Desktop and screen", icon: "🖥", short: <Suspense fallback={null}><DesktopShort s={s} set={set} /></Suspense>, full: <Suspense fallback={null}><DesktopFull s={s} set={set} /></Suspense> },
     { key: "calling", title: "Calling it", icon: "🎤", short: <><Check on={s.callWake} label="Wake word" onChange={(v) => set("callWake", v)} /><Check on={s.callPtt} label="Push-to-talk key" onChange={(v) => set("callPtt", v)} /><Check on={s.callClick} label="Click on it" onChange={(v) => set("callClick", v)} /><Row label="Always listen"><Toggle on={s.alwaysListen} onChange={(v) => set("alwaysListen", v)} label="Always listen for my wake word" /></Row><CalibrateButton tool="voice" small /></>, full: <><HowToCall s={s} set={set} /><CalibrateButton tool="voice" small /><h4>Commands</h4><Commands s={s} set={set} /></> },
@@ -121,7 +139,7 @@ export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, 
     { key: "behavior", title: "Behavior", icon: "✦", short: <><Row label="Reacts by itself"><Toggle on={s.reactions} onChange={(v) => set("reactions", v)} label="Reacts by itself" /></Row><Row label="Liveliness" sub="Calm ↔ lively"><input type="range" min={0} max={1} step={0.05} value={s.liveliness} onChange={(e) => set("liveliness", Number(e.target.value))} aria-label="Liveliness" /></Row><Row label="What it learned" sub={learnedLine(s.likes)}><span /></Row></>, full: <Behavior s={s} set={set} /> },
     { key: "animation", title: "Animation", icon: "▶", short: <Animation s={s} set={set} />, full: <Animation s={s} set={set} all /> },
     { key: "moods", title: "Moods", icon: "☺", short: <MoodsShort onTune={() => openCard("tune")} />, full: <MoodsFull /> },
-    { key: "answers", title: "Answers and names", icon: "✎", short: <><Row label="Answers"><Sel label="Answer length" value={s.replyLen} onChange={(v) => set("replyLen", v)} options={[["short", "Short"], ["normal", "Normal"], ["long", "Long"]]} /></Row><Row label="Its name"><input className="input cp-in p2-sel" value={s.name} onChange={(e) => set("name", e.target.value.slice(0, 24))} aria-label="Its name" placeholder={ch.name} /></Row><Row label="It calls you"><input className="input cp-in p2-sel" value={s.userName} onChange={(e) => set("userName", e.target.value.slice(0, 30))} aria-label="It calls you" placeholder="Your name" /></Row></>, full: <Commands s={s} set={set} /> },
+    { key: "answers", title: "Answers and names", icon: "✎", short: <><Row label="Answers"><Sel label="Answer length" value={s.replyLen} onChange={(v) => set("replyLen", v)} options={[["short", "Short"], ["normal", "Normal"], ["long", "Long"]]} /></Row><Row label="Its name"><input className="input cp-in p2-sel" value={s.name} onChange={(e) => set("name", e.target.value.slice(0, 24))} aria-label="Its name" placeholder={name} /></Row><Row label="It calls you"><input className="input cp-in p2-sel" value={s.userName} onChange={(e) => set("userName", e.target.value.slice(0, 30))} aria-label="It calls you" placeholder="Your name" /></Row></>, full: <Commands s={s} set={set} /> },
     { key: "updates", title: "Modes and updates", icon: "⟳", short: <><Row label="Confirms with"><Sel label="Confirms commands with" value={s.confirm} onChange={(v) => set("confirm", v)} options={[["short", "Word + animation"], ["sentence", "Full sentence"], ["animation", "Animation only"], ["sound", "Sound only"]]} /></Row><Row label="After an update"><Sel label="After an Omnex update" value={s.whatsNew} onChange={(v) => set("whatsNew", v)} options={[["ask", "Ask first"], ["auto", "Start the tour"], ["never", "Never"]]} /></Row><Row label="Mode" sub={s.mode ? `${s.mode} mode` : "Say “focus mode”…"}>{s.mode ? <button className="btn btn-sm" onClick={() => set("mode", "")}>End</button> : <span />}</Row></>, full: <Commands s={s} set={set} /> },
     { key: "games", title: "Games", icon: "🎮", short: <GamesShort onMore={() => openCard("games")} />, full: <GamesPanel /> },
     { key: "lessons", title: "Lessons", icon: "✎", short: <Suspense fallback={null}><LessonsShort onMore={() => openCard("lessons")} /></Suspense>, full: <Suspense fallback={null}><LessonsFull s={s} set={set} /></Suspense> },
@@ -144,12 +162,12 @@ export function HomeP2(props: { s: CompanionSettings; set: SetFn; chip: string; 
     return () => window.removeEventListener(GAMES_PANEL, show);
   }, []);
   const card = list.find((c) => c.key === open);
-  const name = s.name || CHARACTERS[s.character].name;
+  const name = s.name || charName(s.character);
   return (
     <div className="p2">
       <div className="p2-top">
         <section className="p2-card p2-stage" aria-label="Live stage">
-          <StagePreview s={s} chip={props.chip} onChip={props.setChip} onSize={(n) => set("size", n)} onWhy={(v) => set("showWhy", v)} />
+          {isHolo(s.character) ? <HoloPreview size={s.holoSize} onSize={(n) => set("holoSize", n)} /> : <StagePreview s={s} chip={props.chip} onChip={props.setChip} onSize={(n) => set("size", n)} onWhy={(v) => set("showWhy", v)} />}
           <AskLine character={s.character} name={s.name} />
         </section>
         <RightNow s={s} name={name} onStatus={props.showStatus} />

@@ -8,7 +8,7 @@ import { ChatPane, DEFAULT_MODEL } from "../components/ChatPane";
 import { Knowledge, Options, Prompts } from "../components/companion/chat/ChatOptions";
 import { Side } from "../components/companion/chat/Side";
 import { useCompanionChat } from "../components/companion/chat/useCompanionChat";
-import { character } from "../lib/companion/characters";
+import { charName } from "../lib/companion/characters";
 import { compareWithClaude, cloudKeys, dropCompare, keepCompare, type Compare } from "../lib/companion/chat/compare";
 import { chips, chipText } from "../lib/companion/chat/talk";
 import { jobs } from "../lib/companion/chat/jobs";
@@ -17,12 +17,12 @@ import { parsePrompts } from "../lib/companion/chat/prompts";
 import "../companion.css";
 import "../companionChat.css";
 
-const NEON: Record<string, string> = { crt: "#ffa53c", vio: "#9b7bff", axolotl: "#ff7fb0", cube: "#5fe3ff" };
+const NEON: Record<string, string> = { crt: "#ffa53c", vio: "#9b7bff", axolotl: "#ff7fb0", cube: "#5fe3ff", hologram: "#2fe6ff" };
 
 export function CompanionChatPage() {
   const c = useCompanionChat();
   const [cmp, setCmp] = useState<Compare | null>(null);
-  const name = c.comp.name || character(c.comp.character).name;
+  const name = c.comp.name || charName(c.comp.character);
   const compare = async () => {
     const key = (await cloudKeys()).claude;
     if (!key) return c.setNotice("Claude isn't set up in Omnex yet (AI & Setup).");

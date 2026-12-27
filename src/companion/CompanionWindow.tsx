@@ -13,13 +13,15 @@ import { ScreenEye } from "./ScreenEye";
 import { LyricsBox, lyricsH, lyricsShown } from "./LyricsBox";
 import { GameCard } from "./GameCard";
 import { tune } from "../lib/companion/tune";
+import { charName } from "../lib/companion/characters";
+import { HOLO_NEON } from "../lib/companion/holo/id";
 import "./companionWindow.css";
 
 /** Part 1d: the companion chat in Omnex (the Companion page's Chat tab). */
 const openChat = () => void emit(CMD_EVENT, { op: "chat" }).catch(() => {});
 
-/** The character's neon color for its speech bubble (CRT Bot amber; room for future characters). */
-const NEON: Record<string, string> = { crt: "#ffa53c" };
+/** The character's neon color for its speech bubble (CRT Bot amber, Argus cyan). */
+const NEON: Record<string, string> = { crt: "#ffa53c", hologram: HOLO_NEON };
 
 export function CompanionWindow() {
   const rt = useRef<CompanionRuntime | null>(null);
@@ -31,7 +33,7 @@ export function CompanionWindow() {
   const [xv, setXv] = useState<ExtrasView>({ sign: null, ball: null, flash: false, mode: "", card: null, pinned: false });
   const [view, setView] = useState<View>({ bubble: null, typing: false, why: "", poof: false });
   const [text, setText] = useState("");
-  const [dims, setDims] = useState({ stage: 192, w: 300, h: 362 });
+  const [dims, setDims] = useState({ stage: 192, w: 300, h: 362, top: 72, size: 192 });
   const [, setTick] = useState(0);
 
   useEffect(() => {
@@ -77,16 +79,19 @@ export function CompanionWindow() {
   const b = view.bubble;
   const long = (b?.reply.length ?? 0) > tune("bubble.longChars");
   // Owner's pick (2026-12-26): the Neon bubble, glowing in each character's own color.
-  const ch = rt.current?.engine.char;
-  const neon = NEON[ch?.id ?? ""] ?? "#b9a7ff";
-  const spriteTop = dims.stage * (1 - 30 / 48);
+  const who = rt.current?.s.character ?? "crt";
+  const holo = !!rt.current?.isHolo();
+  const neon = NEON[who] ?? "#b9a7ff";
+  const spriteTop = dims.top;
   // The lyrics box sits above his antennas and the music notes that float over his head (owner, 2026-12-26:
   // "companion still covers a lot of the text").
   const LYRICS_CLEAR = tune("bubble.lyricsClear");
   // Lyrics and captions: voice first hides them while the bubble shows; captions first stacks the bubble on top.
   const ly = rt.current?.lyrics.view;
   const lyOn = lyricsShown(ly) && (!b || rt.current?.s.lyricsShare === "captions");
-  const above = lyOn && b ? lyricsH(rt.current?.s.lyricsSize) + dims.stage * ((LYRICS_CLEAR - 30) / 48) : 0;
+  // Argus has no antennas or notes over its head: the lyrics box sits just above the ring.
+  const lyricsBottom = holo ? dims.stage - dims.top + tune("bubble.lyricsGapPx") : dims.stage * (LYRICS_CLEAR / 48) + tune("bubble.lyricsGapPx");
+  const above = lyOn && b ? lyricsH(rt.current?.s.lyricsSize) + (holo ? tune("bubble.lyricsGapPx") : dims.stage * ((LYRICS_CLEAR - 30) / 48)) : 0;
   return (
     <div className={`cw-root cw-mode-${xv.mode || "none"}${rt.current?.toys.view.dropHover ? " cw-drophover" : ""}`} style={{ width: dims.w, height: dims.h, ["--neon" as string]: neon }}>
       {view.typing && (
@@ -98,7 +103,7 @@ export function CompanionWindow() {
       {b && (
         <div ref={bubble} className="cw-bubble" style={{ bottom: dims.stage - spriteTop + tune("bubble.gapPx") + above, maxHeight: above ? tune("bubble.stackMaxPx") - above : undefined }} role="status" aria-live="polite">
           {b.said && <div className="cw-said">“{b.said}”</div>}
-          {(b.reply || b.thinking) && <b className="cw-who">{ch?.name ?? "Companion"}</b>}
+          {(b.reply || b.thinking) && <b className="cw-who">{charName(who)}</b>}
           {b.thinking && !b.reply && (
             <div className="cw-think" aria-label="Thinking">
               <i />
@@ -114,10 +119,10 @@ export function CompanionWindow() {
           )}
         </div>
       )}
-      {lyOn && ly && <LyricsBox v={ly} bottom={dims.stage * (LYRICS_CLEAR / 48) + tune("bubble.lyricsGapPx")} size={rt.current?.s.lyricsSize} />}
+      {lyOn && ly && <LyricsBox v={ly} bottom={lyricsBottom} size={rt.current?.s.lyricsSize} />}
       {view.why && <div className="cw-why">{view.why}</div>}
       {xv.sign && (
-        <div className="cw-sign" style={{ bottom: dims.stage * tune("win.signLift") }} role="timer" aria-label={`${xv.sign.label} ${xv.sign.text}`}>
+        <div className="cw-sign" style={{ bottom: holo ? dims.stage - dims.top + 6 : dims.stage * tune("win.signLift") }} role="timer" aria-label={`${xv.sign.label} ${xv.sign.text}`}>
           <small>{xv.sign.label}</small>
           <b>{xv.sign.text}</b>
           {typeof xv.sign.pct === "number" && (
@@ -165,14 +170,14 @@ export function CompanionWindow() {
       <ScreenEye />
       <canvas
         ref={canvas}
-        className={"cw-canvas" + (view.poof ? " cw-poof" : "")}
+        className={"cw-canvas" + (holo ? " cw-holo" : "") + (view.poof ? " cw-poof" : "")}
         style={{ width: dims.stage, height: dims.stage, left: (dims.w - dims.stage) / 2 }}
         onPointerDown={(e) => rt.current?.pointerDown(e.nativeEvent)}
         onPointerMove={(e) => rt.current?.pointerMove(e.nativeEvent)}
         onPointerUp={() => rt.current?.pointerUp()}
         onDoubleClick={() => rt.current?.openTyping(true)}
         onContextMenu={(e) => (e.preventDefault(), rt.current?.toys.openRadial())}
-        aria-label="Companion"
+        aria-label={holo ? charName(who) : "Companion"}
       />
       {rt.current && <PlayLayer rt={rt.current} w={dims.w} h={dims.h} stage={dims.stage} />}
     </div>

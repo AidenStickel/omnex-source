@@ -2,7 +2,7 @@
 // own), which AI is working and how fast, Stop / Talk / Use my screen / Private / Compare with Claude, and the
 // background job list.
 import { useEffect, useState } from "react";
-import { character } from "../../../lib/companion/characters";
+import { charName } from "../../../lib/companion/characters";
 import { openCodeSession } from "../../../lib/code";
 import { jobRow, type Job } from "../../../lib/companion/chat/jobs";
 import { aiLabel, speed } from "../../../lib/companion/chat/line";
@@ -14,7 +14,7 @@ import type { ChatCtl } from "./useCompanionChat";
 
 export function Side(props: { c: ChatCtl; onCompare: () => void; comparing: boolean }) {
   const { c } = props;
-  const name = c.comp.name || character(c.comp.character).name;
+  const name = c.comp.name || charName(c.comp.character);
   const [provider, model] = (c.key || c.cs.last || c.home || "").split("::");
   const last = c.lastDone;
   const tps = last ? speed(last, c.times[last.id]?.ms ?? null) : null;

@@ -3,7 +3,8 @@
 // every companion setting. Lessons and Memory show the same full views as their Home cards (P2Lessons, P2Memory);
 // Knowledge and Skills arrive later.
 import { lazy, Suspense, useState } from "react";
-import { CHARACTERS } from "../lib/companion/characters";
+import { charName, charWakeNames } from "../lib/companion/characters";
+import { isHolo } from "../lib/companion/holo/id";
 import { Panel, Toggle } from "../components/companion/HomeParts";
 import { HomeP2 } from "../components/companion/p2/HomeP2";
 import { useCompanion } from "../components/companion/useCompanion";
@@ -30,9 +31,9 @@ export function CompanionPage() {
   const [tab, setTab] = useState<Tab>("Home");
   const [chip, setChip] = useState("auto");
   const [chat, setChat] = useChatTab();
-  const ch = CHARACTERS[s.character];
-  const name = s.name || ch.name;
-  const sub = `${name} · ${ROAM_LINE[s.roam]}${s.mode ? ` · ${s.mode} mode` : ""} · listening for “Hey Omnex” or “Hey ${s.name || ch.wakeNames[0]}” · local only · Windows + Mac`;
+  const name = s.name || charName(s.character);
+  const where = isHolo(s.character) ? "floats where you put it" : ROAM_LINE[s.roam];
+  const sub = `${name} · ${where}${s.mode ? ` · ${s.mode} mode` : ""} · listening for “Hey Omnex” or “Hey ${s.name || charWakeNames(s.character)[0]}” · local only · Windows + Mac`;
   // Part 1c: "Show status" pops the status card next to the companion and says the short summary.
   const showStatus = async () => {
     if (!s.on) await setOn(true);

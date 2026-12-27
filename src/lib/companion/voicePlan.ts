@@ -1,9 +1,9 @@
 // Companion voice commands, the pure part: one table of what each command says, which settings change (so the
 // Companion page stays in step) and what the companion window does. Part 1b adds commands here.
 // Tests: tests/ui/companionVoice.test.mjs.
-import { character } from "./characters.ts";
-import type { CompanionSettings } from "./settings.ts";
-import type { CharacterId } from "./types.ts";
+import { charName } from "./characters.ts";
+import { HOLO_ID, HOLO_SIZE_STEPS, isHolo } from "./holo/id.ts";
+import type { CompanionCharacter, CompanionSettings } from "./settings.ts";
 
 export type CompanionOp =
   | "come" | "corner" | "perch" | "follow" | "stay" | "wander" | "hide" | "show" | "sleep" | "wake"
@@ -21,16 +21,17 @@ export interface OpPlan {
 export const SIZE_STEPS = [48, 72, 96, 128, 160, 200, 256];
 const CORNERS: Record<string, string> = { "top left": "tl", "top right": "tr", "bottom left": "bl", "bottom right": "br", left: "bl", right: "br", top: "tr", bottom: "br", "": "br" };
 
-/** Character from what was said ("the crt bot", "robot"…). Only CRT Bot now; old names are nobody. */
-export function whoFrom(text: string): CharacterId | null {
+/** Character from what was said ("the crt bot", "robot", "Argus", "the hologram"…); old names are nobody. */
+export function whoFrom(text: string): CompanionCharacter | null {
   const t = text.toLowerCase();
+  if (/\bargus\b|\bhologram\b/.test(t)) return HOLO_ID;
   if (/crt|robot|\bbot\b|tv/.test(t)) return "crt";
   return null;
 }
 
 export function planVoiceOp(op: CompanionOp, arg: string, s: CompanionSettings): OpPlan {
   const plan = (say: string, set: Partial<CompanionSettings> = {}, tell: OpPlan["tell"] = { op }, open = false): OpPlan => ({ say, set, tell, open: open || !s.on });
-  const name = character(s.character).name;
+  const name = charName(s.character);
   switch (op) {
     case "come": return plan("On my way!");
     case "corner": {
@@ -47,15 +48,20 @@ export function planVoiceOp(op: CompanionOp, arg: string, s: CompanionSettings):
     case "wake": return plan("I'm up!");
     case "bigger":
     case "smaller": {
-      const next = op === "bigger" ? SIZE_STEPS.find((v) => v > s.size) : [...SIZE_STEPS].reverse().find((v) => v < s.size);
+      // Argus (the hologram) has its own size, 120–400 px.
+      const holo = isHolo(s.character);
+      const steps = holo ? HOLO_SIZE_STEPS : SIZE_STEPS;
+      const cur = holo ? s.holoSize : s.size;
+      const next = op === "bigger" ? steps.find((v) => v > cur) : [...steps].reverse().find((v) => v < cur);
       if (next === undefined) return plan(op === "bigger" ? "That's as big as I get." : "That's as small as I get.", {}, null);
-      return plan(op === "bigger" ? "Growing!" : "Shrinking!", { size: next }, { op: "poof" });
+      return plan(op === "bigger" ? "Growing!" : "Shrinking!", holo ? { holoSize: next } : { size: next }, { op: "poof" });
     }
     case "switch": {
-      // Only CRT Bot now (owner, 2026-12-26): a friendly line instead of a switch.
+      // CRT Bot or Argus the hologram (owner, 2026-12-27).
       const who = whoFrom(arg);
       if (who === s.character) return plan(`I'm already ${name}.`, {}, { op: "wave" });
-      return plan(`I'm the only one here! It's just me, ${name}.`, {}, { op: "wave" });
+      if (who) return plan(`Switching to ${charName(who)}.`, { character: who }, { op: "poof" });
+      return plan(`I can be CRT Bot or Argus. Right now I'm ${name}.`, {}, { op: "wave" });
     }
     case "dance": return plan("Watch this!");
     case "wave": return plan("");
