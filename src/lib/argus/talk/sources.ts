@@ -5,7 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { api } from "../../api";
 import { summaryLine, type DlSnapshot } from "../../downloads";
-import { pcItem, registerBriefingSource, timeItem, type PcStatus } from "./briefing";
+import { pcItem, registerBriefingSource, timeItem, type BriefCtx, type PcStatus } from "./briefing";
 import { line } from "./personality";
 import { parsePlace } from "./settings";
 import { talk } from "./state";
@@ -20,8 +20,9 @@ export function installSources() {
   installed = true;
   registerBriefingSource("time", ({ now }) => timeItem(now), { order: 0, kinds: ["morning", "status"] });
   registerBriefingSource("weather", weather, { order: 10, kinds: ["morning", "status"] });
-  // Placeholder: the Mind part registers "calendar" with the real one (same name replaces this).
-  registerBriefingSource("calendar", () => null, { order: 20 });
+  // Mind's calendar and Guardian's notes (wired when the five Argus parts were merged, 2026-12-27).
+  registerBriefingSource("calendar", calendar, { order: 20 });
+  registerBriefingSource("guardian", guardian, { order: 35, kinds: ["morning", "status"] });
   registerBriefingSource("pc", pc, { order: 30 });
   registerBriefingSource("omnex", omnex, { order: 40 });
   registerBriefingSource("downloads", downloads, { order: 50 });
@@ -62,4 +63,20 @@ async function downloads({ now }: { now: number }) {
   const sum = summaryLine(snap, now);
   if (sum === "Nothing downloading") return null;
   return { say: `Downloads: ${sum.replace(/ · /g, ", ")}.`, lines: [`Downloads: ${sum}`] };
+}
+
+/** Today's events (tomorrow's in the evening wrap-up) from the Mind part's calendar; nothing when no calendar is set up. */
+async function calendar({ kind }: BriefCtx) {
+  const m = await import("../mind/inboxOps").catch(() => null);
+  const r = m ? await m.agenda(kind === "evening" ? "tomorrow" : "today").catch(() => null) : null;
+  if (!r?.say || /set up|connect|no calendar/i.test(r.say)) return null;
+  return { say: r.say, lines: [r.say] };
+}
+
+/** The Guardian's short lines (PC numbers, hogs, heat, startup items waiting); nothing when all is well. */
+async function guardian() {
+  const g = await import("../guardian/report").catch(() => null);
+  const lines = g ? await g.guardianSummary().catch(() => [] as string[]) : [];
+  if (!lines.length) return null;
+  return { say: lines.slice(0, 2).join(" "), lines: lines.slice(0, 4) };
 }
