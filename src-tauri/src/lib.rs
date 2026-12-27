@@ -147,6 +147,7 @@ mod server; // 5.11 Server page
 mod startup; // 5.12: setup-failure message and single-instance guard
 mod dltrack; // Downloads: one queue for everything Omnex downloads
 mod companion; // Companion: the desktop companion's window
+mod argus_talk; // Argus: spoken answers, weather, voiceprint
 mod lyrics; // Lyrics and captions in the companion's bubble
 mod camera; // Camera: webcam recordings folder, files and the local vision models
 

@@ -58,5 +58,8 @@ export function unmute() {
 // The companion's "How much it talks" slider at Silent (companion on): answers show in its bubble, never out loud.
 let silentCompanion = false;
 export const setSilentCompanion = (on: boolean) => void (silentCompanion = on);
-/** No spoken replies now (muted, inside the quiet hours, or the companion set to Silent). */
-export const quietNow = (now = Date.now()) => silentCompanion || until > now || inHours(hours, now);
+// Argus's whisper mode (owner's answer 4): inside the quiet hours Argus speaks softer and shorter instead of not at all.
+let hoursWhisper = false;
+export const setHoursWhisper = (on: boolean) => void (hoursWhisper = on);
+/** No spoken replies now (muted, inside the quiet hours unless Argus whispers then, or the companion set to Silent). */
+export const quietNow = (now = Date.now()) => silentCompanion || until > now || (!hoursWhisper && inHours(hours, now));

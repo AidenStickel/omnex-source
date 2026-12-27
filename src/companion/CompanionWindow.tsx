@@ -1,6 +1,6 @@
 // The desktop companion window (index.html?window=companion, its own lazy chunk): the character on a
 // transparent canvas, its speech bubble and the little type box. The work happens in runtime.ts.
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type FormEvent } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { emit } from "@tauri-apps/api/event";
 import { CMD_EVENT } from "../lib/companion/events";
@@ -16,6 +16,9 @@ import { tune } from "../lib/companion/tune";
 import { charName } from "../lib/companion/characters";
 import { HOLO_NEON } from "../lib/companion/holo/id";
 import "./companionWindow.css";
+
+/** Argus Talk: HUD panels beside the hologram (their own chunk, only for Argus). */
+const HudPanels = lazy(() => import("./HudPanels").then((m) => ({ default: m.HudPanels })));
 
 /** Part 1d: the companion chat in Omnex (the Companion page's Chat tab). */
 const openChat = () => void emit(CMD_EVENT, { op: "chat" }).catch(() => {});
@@ -180,6 +183,7 @@ export function CompanionWindow() {
         aria-label={holo ? charName(who) : "Companion"}
       />
       {rt.current && <PlayLayer rt={rt.current} w={dims.w} h={dims.h} stage={dims.stage} />}
+      {holo && rt.current?.hd.talk && <Suspense fallback={null}><HudPanels rt={rt.current} w={dims.w} h={dims.h} stage={dims.stage} size={dims.size} /></Suspense>}
     </div>
   );
 }

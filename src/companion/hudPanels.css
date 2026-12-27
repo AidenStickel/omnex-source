@@ -1,0 +1,55 @@
+/* Argus's HUD panels: cyan glass beside the hologram. Dark navy glass and a dark text edge keep them readable on
+   light and dark wallpapers (the same idea as the rings' navy edge). */
+.hud-col {
+  position: absolute;
+  transform: translateY(-50%);
+  width: 236px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 4;
+}
+.hud-panel {
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 8px 11px 9px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(6, 22, 38, 0.86), rgba(3, 14, 26, 0.8));
+  border: 1px solid rgba(47, 230, 255, 0.75);
+  box-shadow: 0 0 0 1px rgba(2, 10, 20, 0.85), 0 0 14px rgba(47, 230, 255, 0.35), inset 0 0 18px rgba(47, 230, 255, 0.08);
+  color: #d8fbff;
+  font: 500 12.5px/1.35 "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  text-shadow: 0 1px 2px rgba(0, 8, 16, 0.95);
+  transition: opacity 0.15s linear;
+  animation: hud-in 0.28s ease-out;
+}
+.hud-l .hud-panel {
+  animation-name: hud-in-l;
+}
+.hud-title {
+  display: block;
+  margin-bottom: 3px;
+  color: #2fe6ff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.hud-line {
+  overflow-wrap: anywhere;
+}
+.hud-line + .hud-line {
+  margin-top: 2px;
+}
+@keyframes hud-in {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hud-in-l {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-panel { animation: none; }
+}

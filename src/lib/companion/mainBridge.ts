@@ -152,11 +152,15 @@ export function startBridge(ctl: Ctl): () => void {
   // Memory of you (owner's 7th answer): routines and moments, this PC only (memory/learn.ts).
   const mem = import("./memory/learn");
   void mem.then((m) => m.startLearn()).catch(() => {});
+  // Argus Talk: briefings, conversations, the owner's voice, whisper mode, fast spoken answers (argus/talk/talkRt.ts).
+  const talkRt = import("../argus/talk/talkRt");
+  void talkRt.then((m) => m.startTalk()).catch(() => {});
   running = () => {
     // The companion is off: Omnex's own voice comes back if Argus's was on.
     void swapVoice(false, "");
     void watch.then((m) => m.stopWatch()).catch(() => {});
     void mem.then((m) => m.stopLearn()).catch(() => {});
+    void talkRt.then((m) => m.stopTalk()).catch(() => {});
     void link.then((m) => m.stopLink()).catch(() => {});
     unsub();
     unCues();

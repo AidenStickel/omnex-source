@@ -1,0 +1,131 @@
+// Companion page, Argus section: the "Argus: talk" card (owner's answers 1, 2, 3, 4, 8 and 18, 2026-12-27).
+// How often it speaks up, its personality, briefings, conversations (keep talking, talk over it, only my voice,
+// whisper mode), fast spoken answers, HUD panels and the four monitors. Loaded with the page (lazy).
+import { invoke } from "@tauri-apps/api/core";
+import { emit, listen } from "@tauri-apps/api/event";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { api } from "../../lib/api";
+import { COMPANION_SETTINGS_EVENT } from "../../lib/companion/settings";
+import { SWITCH_PREFIX } from "../../lib/voice/v3/switches";
+import { decodeTalk, encodeTalk, parsePlace, parsePrint, talkKey, VOICEPRINT_KEY, type TalkSettings } from "../../lib/argus/talk/settings";
+import { showPanel } from "../../lib/argus/talk/panels";
+import { ENROLL_EVENT, ENROLL_KEY } from "../../lib/argus/talk/talkOps";
+import { Options, Row, Seg, Toggle } from "../companion/HomeParts";
+import { Sel } from "../companion/p2/P2Parts";
+
+const EnrollVoice = lazy(() => import("./EnrollVoice").then((m) => ({ default: m.EnrollVoice })));
+const BARGE_KEY = `${SWITCH_PREFIX}bargeIn`;
+
+function useTalk() {
+  const [raw, setRaw] = useState<Record<string, string>>({});
+  const load = useCallback(() => void api.settingsAll().then(setRaw).catch(() => {}), []);
+  useEffect(() => {
+    load();
+    const un = listen(COMPANION_SETTINGS_EVENT, load);
+    return () => void un.then((f) => f());
+  }, [load]);
+  const s = decodeTalk(raw);
+  const setRawKey = async (k: string, v: string) => {
+    setRaw((r) => ({ ...r, [k]: v }));
+    await api.settingsSet(k, v).catch(() => {});
+    await emit(COMPANION_SETTINGS_EVENT, {}).catch(() => {});
+  };
+  const set = <K extends keyof TalkSettings>(k: K, v: TalkSettings[K]) => void setRawKey(talkKey(k), encodeTalk(v));
+  return { s, raw, set, setRawKey };
+}
+
+const PRO: [TalkSettings["proactivity"], string, string][] = [["matters", "When it matters", "Important things and your briefings"], ["very", "Very proactive", "Tips, reminders and remarks too"], ["asked", "Only when asked", "Silent unless something is critical"]];
+const STYLE: [TalkSettings["personality"], string, string][] = [["adaptive", "Adapts to me", "Formal at work, relaxed in games"], ["butler", "Dry British butler", "Polite, unflappable, a little witty"], ["professional", "Strictly professional", "Short and precise, no jokes"]];
+const MON: [TalkSettings["monitors"], string, string][] = [["stay", "Stays where I put it", ""], ["follow", "Follows my attention", "Where you look (camera) or the window you use"], ["home", "Home monitor, visits others", "Comes over to show you something, then goes back"]];
+
+export function TalkShort() {
+  const { s, set } = useTalk();
+  return (
+    <>
+      <Row label="Speaks up"><Sel label="Speaks up" value={s.proactivity} onChange={(v) => set("proactivity", v)} options={PRO.map(([v, t]) => [v, t])} /></Row>
+      <Row label="Personality"><Sel label="Personality" value={s.personality} onChange={(v) => set("personality", v)} options={STYLE.map(([v, t]) => [v, t])} /></Row>
+      <Row label="Briefings"><Toggle on={s.briefMorning || s.briefEvening} onChange={(v) => (set("briefMorning", v), set("briefEvening", v))} label="Morning and evening briefings" /></Row>
+      <Row label="Monitors"><Sel label="Monitors" value={s.monitors} onChange={(v) => set("monitors", v)} options={MON.map(([v, t]) => [v, t])} /></Row>
+    </>
+  );
+}
+
+function City(props: { s: TalkSettings; set: ReturnType<typeof useTalk>["set"] }) {
+  const place = parsePlace(props.s.location);
+  const [q, setQ] = useState("");
+  const [msg, setMsg] = useState("");
+  const find = async () => {
+    const r = await invoke<{ name: string; lat: number; lon: number }[]>("argus_geocode", { name: q }).catch((e) => (setMsg(String(e)), null));
+    if (!r) return;
+    if (!r[0]) return setMsg(`Couldn't find ${q}.`);
+    props.set("location", JSON.stringify(r[0]));
+    setQ("");
+    setMsg("");
+  };
+  return (
+    <Row label="City" sub={place ? place.name : "For the weather; or say “my city is …”"}>
+      <span className="row gap">
+        <input className="input cp-in p2-sel" value={q} onChange={(e) => setQ(e.target.value.slice(0, 80))} onKeyDown={(e) => e.key === "Enter" && q.trim() && void find()} placeholder={place ? "Change city" : "City name"} aria-label="City for the weather" />
+        <button className="btn btn-sm" disabled={!q.trim()} onClick={() => void find()}>Find</button>
+      </span>
+      {msg && <small className="muted">{msg}</small>}
+    </Row>
+  );
+}
+
+export function TalkFull() {
+  const { s, raw, set, setRawKey } = useTalk();
+  const [enroll, setEnroll] = useState(false);
+  const print = parsePrint(raw[VOICEPRINT_KEY]);
+  // "Learn my voice" (voice command) opens this step.
+  useEffect(() => {
+    const open = () => setEnroll(true);
+    try {
+      if (sessionStorage.getItem(ENROLL_KEY)) (sessionStorage.removeItem(ENROLL_KEY), setEnroll(true));
+    } catch {
+      // no storage: the event still works
+    }
+    window.addEventListener(ENROLL_EVENT, open);
+    return () => window.removeEventListener(ENROLL_EVENT, open);
+  }, []);
+  return (
+    <>
+      <h4>Speaking up</h4>
+      <Options label="How often Argus speaks up" value={s.proactivity} onChange={(v) => set("proactivity", v)} options={PRO} />
+      <h4>Personality</h4>
+      <Options label="Personality" value={s.personality} onChange={(v) => set("personality", v)} options={STYLE} />
+      <h4>Briefings</h4>
+      <Row label="Morning briefing" sub="The first time you're here after 5 am"><Toggle on={s.briefMorning} onChange={(v) => set("briefMorning", v)} label="Morning briefing" /></Row>
+      <Row label="Evening wrap-up" sub="After 8 pm, or when you say “good night”"><Toggle on={s.briefEvening} onChange={(v) => set("briefEvening", v)} label="Evening wrap-up" /></Row>
+      <Row label="Status report" sub="When you say “status report”"><Toggle on={s.briefStatus} onChange={(v) => set("briefStatus", v)} label="Status report" /></Row>
+      <Row label="Weather" sub="From open-meteo (free, no account)"><Toggle on={s.briefWeather} onChange={(v) => set("briefWeather", v)} label="Weather in briefings" /></Row>
+      {s.briefWeather && <><City s={s} set={set} /><Row label="Units"><Seg label="Temperature units" value={s.units} onChange={(v) => set("units", v)} options={[["f", "°F"], ["c", "°C"]]} /></Row></>}
+      <h4>Conversation</h4>
+      <Row label="Keep talking" sub="No wake word needed until a pause or “that's all”"><Toggle on={s.convo} onChange={(v) => set("convo", v)} label="Keep talking without the wake word" /></Row>
+      {s.convo && <Row label="Pause that ends it" sub={`${s.convoSecs} s`}><input type="range" className="p2-range" min={4} max={30} step={1} value={s.convoSecs} onChange={(e) => set("convoSecs", Number(e.target.value))} aria-label="Seconds of silence that end a conversation" /></Row>}
+      <Row label="Talk over it" sub="Speaking stops its reply; its own voice never does"><Toggle on={raw[BARGE_KEY] !== "0"} onChange={(v) => void setRawKey(BARGE_KEY, v ? "1" : "0")} label="Talk over replies" /></Row>
+      <Row label="Only my voice" sub={print ? "Your voiceprint is saved on this PC" : "Learn your voice first"}><Toggle on={s.ownerOnly} onChange={(v) => set("ownerOnly", v)} label="Only obey my voice" /></Row>
+      {s.ownerOnly && print && <Row label="How strict" sub={`${Math.round(s.ownerMatch * 100)}%`}><input type="range" className="p2-range" min={0.3} max={0.8} step={0.05} value={s.ownerMatch} onChange={(e) => set("ownerMatch", Number(e.target.value))} aria-label="How close a voice must be to yours" /></Row>}
+      {enroll ? <Suspense fallback={null}><EnrollVoice onDone={() => setEnroll(false)} /></Suspense> : (
+        <Row label="Voiceprint" sub="A few short lines; audio never leaves this PC">
+          <span className="row gap">
+            <button className="btn btn-sm" onClick={() => setEnroll(true)}>{print ? "Learn again" : "Learn my voice"}</button>
+            {print && <button className="btn btn-sm btn-ghost" onClick={() => void setRawKey(VOICEPRINT_KEY, "")}>Forget</button>}
+          </span>
+        </Row>
+      )}
+      <Row label="Whisper mode" sub="You whisper or it's quiet hours: softer, shorter answers"><Toggle on={s.whisper} onChange={(v) => set("whisper", v)} label="Whisper mode" /></Row>
+      <h4>Spoken answers</h4>
+      <Row label="Fast local answers" sub="Quick questions to a small model, hard ones to a strong one (Ollama, thinking off)"><Toggle on={s.fastVoice} onChange={(v) => set("fastVoice", v)} label="Fast local answers" /></Row>
+      {s.fastVoice && <>
+        <Row label="Quick model"><input className="input cp-in p2-sel" value={s.quickModel} onChange={(e) => set("quickModel", e.target.value.trim())} aria-label="Quick model" /></Row>
+        <Row label="Hard model"><input className="input cp-in p2-sel" value={s.hardModel} onChange={(e) => set("hardModel", e.target.value.trim())} aria-label="Hard model" /></Row>
+      </>}
+      <h4>HUD panels</h4>
+      <Row label="Panels beside Argus" sub="Briefings, timers, PC stats, results"><Toggle on={s.panels} onChange={(v) => set("panels", v)} label="HUD panels" /></Row>
+      {s.panels && <Row label="Try one"><button className="btn btn-sm" onClick={() => showPanel({ id: "test", title: "Test panel", lines: ["HUD panels look like this.", "Click a panel to close it."], ttlMs: 8000 })}>Show a test panel</button></Row>}
+      <h4>Four monitors</h4>
+      <Options label="Monitors" value={s.monitors} onChange={(v) => set("monitors", v)} options={MON} />
+    </>
+  );
+}

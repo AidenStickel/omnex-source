@@ -10,7 +10,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { api, errorText } from "../api";
 import { notifications } from "../notify";
 import { encodeWav, toBase64 } from "../speech";
-import { downsample, rms, trimSilence, Vad } from "./audio";
+import { concat, downsample, rms, trimSilence, Vad } from "./audio";
 import { actionDef, buildUnderstandSystem, buildUnderstandUser, describeStep, isForbidden, needsCountdown, type Step } from "./commands";
 import { chooseEngines, DEFAULT_PREFS, LOCAL_HEARING_HELP, type EngineEnv, type Engines, type VoicePrefs } from "./engines";
 import { fallbackNotice, mainVoiceLabel, replyEngine } from "./library";
@@ -21,8 +21,10 @@ import { cleanTranscript, normalize } from "./text";
 import { formatTimes, Timings, type StageTimes } from "./timing";
 import { logFail, logOk, noteClip, speakStart } from "./v3/turnLog";
 import { quietNow } from "./v3/quiet";
-import { meterTone } from "./v3/speechMeter";
+import { meterTone, speechLevel } from "./v3/speechMeter";
+import { bargeLevel } from "../argus/talk/barge";
 import { homeModel } from "./homeAi";
+import { speakableText } from "./speakable";
 import { appNames, hearText, hearingVocab } from "./v3/backend";
 import { BrainStore } from "./v3/brainStore";
 import { CLOSE_MANY, correctionOf, isWrong, matchChoice, pickFromList, SAVE_CHOICE, YES_NO, yesNo, type ChoiceOption } from "./v3/choice";
@@ -122,16 +124,6 @@ const FAILED = /^(That didn't work|I couldn't|No open window|No .* window is ope
 const later = (ms: number) => new Promise((r) => window.setTimeout(r, ms));
 const opt = (ids: [string, string][]) => ids.map(([id, label]) => ({ id, label }));
 
-function concat(parts: Float32Array[]): Float32Array {
-  const out = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const p of parts) {
-    out.set(p, at);
-    at += p.length;
-  }
-  return out;
-}
-
 export class VoiceController {
   ui: VoiceUi = { phase: "off", micOn: false, status: "", heard: "", partial: "", plan: [], reply: "", error: "", notes: [], level: 0, help: false, panel: false, wakePaused: false, suggestions: [], times: "", log: [], countdown: null, macros: [], learned: [], ask: null };
   prefs: VoicePrefs = DEFAULT_PREFS;
@@ -145,6 +137,12 @@ export class VoiceController {
   readonly store = new BrainStore();
   /** Companion: follow-up listening ms after each answer, instead of the Voice page's window (null = that). */
   followOverride: number | null = null;
+  /** Argus Talk hooks (argus/talk/talkRt.ts). */
+  onUtterance: ((samples: Float32Array, rate: number, wav: string) => Promise<boolean>) | null = null;
+  shapeSpeech: ((text: string, long: boolean) => string) | null = null;
+  barges = 0;
+  private noFollow = false;
+  endConversation = () => void (this.noFollow = true);
 
   private listeners = new Set<(u: VoiceUi) => void>();
   private mic: Mic | null = null;
@@ -316,6 +314,7 @@ export class VoiceController {
     this.timer("command", null);
     this.timer("confirm", null);
     this.set({ countdown: null, partial: "" });
+    if (this.noFollow) (this.noFollow = false), (followUp = false);
     if (this.sleepAfter) {
       this.sleepAfter = false;
       this.set({ wakePaused: this.engines.wake });
@@ -469,12 +468,12 @@ export class VoiceController {
     this.preroll.push(samples);
     while (this.preroll.length * this.mic.frameMs > PREROLL_MS) this.preroll.shift();
     // While Omnex speaks, only clearly louder speech counts (its own voice is quieter after echo cancellation).
-    const ev = this.vad.push(this.speaking ? level * 0.4 : level, now);
+    const ev = this.vad.push(this.speaking ? bargeLevel(level, speechLevel()) : level, now);
     if (ev === "start") {
       this.seg = [...this.preroll];
       this.timer("command", null);
       // Barge-in: talking over Omnex stops it at once.
-      if (this.speaking) this.stopSpeaking();
+      if (this.speaking) (this.barges++, this.stopSpeaking());
       this.startLive(phase);
     } else if (this.seg) {
       this.seg.push(samples);
@@ -543,11 +542,13 @@ export class VoiceController {
       const token = this.token;
       try {
         // Local only, by design: audio never leaves this computer while waiting for the wake phrase.
-        const text = await this.transcribe(this.wav(samples, 5), "wake");
+        const wav = this.wav(samples, 5);
+        const text = await this.transcribe(wav, "wake");
         this.timings.mark("heard");
         if (token !== this.token || this.ui.phase !== "wake") return;
         const m = anyWake(text, this.prefs.wakePhrase, this.v3.sensitivity, this.lastSpoken.text);
         if (!m.matched) return void (this.wakeMissAt = Date.now());
+        if (this.onUtterance && !(await this.onUtterance(samples, this.mic?.rate ?? 48000, wav))) return;
         if (normalize(m.rest).length > 1) {
           this.sound("listen");
           this.set({ heard: m.rest, plan: [], reply: "", error: "", help: false, panel: true, suggestions: [], times: "" });
@@ -573,9 +574,11 @@ export class VoiceController {
       const wavBase64 = this.wav(samples, phase === "command" ? 8 : 4);
       if (this.prefs.saveAudio) void invoke<string | null>("voice_save_clip", { wavBase64 }).then(noteClip).catch(() => {});
       const quick = live?.finish().catch(() => "");
+      const owner = this.onUtterance?.(samples, this.mic?.rate ?? 48000, wavBase64) ?? null;
       const text = await this.transcribe(wavBase64, "command").catch(async (e) => (await quick) || Promise.reject(e));
       this.timings.mark("heard");
       if (token !== this.token) return;
+      if (owner && !this.capture && !(await owner)) return void (token === this.token && this.idle(true));
       if (this.capture) return this.captured(text);
       await this.handle(text, phase);
     } catch (e) {
@@ -1212,6 +1215,7 @@ export class VoiceController {
    *  pace); a line that wasn't made ahead stays on the quick voice so it doesn't wait. */
   async speak(text: string, long = false, tone?: string, main = false): Promise<void> {
     let t = speakableText(takeCues(text), long ? 4000 : 600);
+    if (t && this.shapeSpeech) t = this.shapeSpeech(t, long);
     if (!t || this.engines.speaking === "off" || !this.prefs.enabled || quietNow()) return;
     speakStart();
     meterTone(tone); // the hologram companion shows the tone as speed and intensity
@@ -1267,18 +1271,4 @@ export class VoiceController {
       if (long && this.ui.phase === "working" && this.pending === null && this.slot === null && this.askState === null) void this.idle(true);
     }
   }
-}
-
-/** Markdown and code out, so the voice reads sentences, not symbols. */
-export function speakableText(md: string, max: number): string {
-  return md
-    .replace(/```[\s\S]*?```/g, " (code is on screen) ")
-    .replace(/`([^`]+)`/g, "$1")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
-    .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/^#+\s*/gm, "")
-    .replace(/[*_>|#~]/g, "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, max);
 }

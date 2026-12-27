@@ -15,6 +15,7 @@ import { COMPANION_SCREEN } from "./companionCommandsScreen.ts";
 import { screenFlags } from "../companion/screenHelp.ts";
 import { COMPANION_MEM, memRule } from "./companionCommandsMem.ts";
 import { COMPANION_PHONE } from "./companionCommandsPhone.ts";
+import { ARGUS_TALK } from "../argus/talk/talkCommands.ts";
 
 type Slots = Record<string, string>;
 /** The character's name (CRT Bot, Argus) or "companion" may come first. */
@@ -51,7 +52,7 @@ export function installCompanion(raw: Record<string, string | undefined> = {}) {
   screenFlags.help = (raw["companion.screenAware"] ?? "help") === "help";
   if (installed) return;
   installed = true;
-  addCatalog([...COMPANION_PHONE, ...COMPANION_CATALOG, ...COMPANION_1B, ...COMPANION_1C, ...COMPANION_1D, ...COMPANION_MOOD, ...COMPANION_SCREEN, ...COMPANION_MEM]);
+  addCatalog([...ARGUS_TALK, ...COMPANION_PHONE, ...COMPANION_CATALOG, ...COMPANION_1B, ...COMPANION_1C, ...COMPANION_1D, ...COMPANION_MOOD, ...COMPANION_SCREEN, ...COMPANION_MEM]);
   // His mood, for "how are you feeling?" and the Companion page (sent by the companion window).
   if (typeof window !== "undefined") void import("../companion/moodLive.ts").then((m) => m.startMoodLive()).catch(() => {});
   addActions([], firstRules(matchCommand), () => null, true);

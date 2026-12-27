@@ -41,6 +41,8 @@ export interface Live {
   /** Topics learned in wiki lessons (lowercase), and those due for review: "quiz me on volcanoes" reaches them. */
   lessonTopics: string[];
   lessonsDue: string[];
+  /** Argus Talk: a conversation keeps listening this long after each answer without the wake word (0 = off). */
+  convoMs: number;
 }
 
 export interface StatusAsk {
@@ -51,22 +53,22 @@ export interface StatusAsk {
   until: number;
 }
 
-export const live: Live = { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "", ask: null, lesson: "", quiz: "", quizGest: false, lastMoment: null, lessonTopics: [], lessonsDue: [] };
+export const live: Live = { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "", ask: null, lesson: "", quiz: "", quizGest: false, lastMoment: null, lessonTopics: [], lessonsDue: [], convoMs: 0 };
 
 /** Waiting for an answer: a game, the tour, a lesson, an offer or a chat keep listening without the wake word. */
 export const busy = (now = Date.now()) => !!live.game || live.tour || !!live.lesson || live.offerUntil > now || live.chat || (!!live.ask && live.ask.until > now);
 
 /** Resets everything (tests). */
 export function resetLive() {
-  Object.assign(live, { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "", ask: null, lesson: "", quiz: "", quizGest: false, lastMoment: null, lessonTopics: [], lessonsDue: [] });
+  Object.assign(live, { on: false, name: "", mode: "", game: null, tour: false, offerUntil: 0, chat: false, leftAt: 0, lastMemory: null, rang: [], newsPending: false, lastSaid: "", ask: null, lesson: "", quiz: "", quizGest: false, lastMoment: null, lessonTopics: [], lessonsDue: [], convoMs: 0 });
 }
 
 /** Follow-up listening: the Companion page's seconds after each answer; longer while a game, the tour, an
  *  offer or a chat waits for an answer; the Voice page's own window when the companion is off. */
 export function followMs(s: Pick<CompanionSettings, "on" | "followUpSecs">, now = Date.now()): number | null {
   if (!s.on) return null;
-  if (live.chat) return 120000;
-  if (busy(now)) return 20000;
-  return s.followUpSecs > 0 ? s.followUpSecs * 1000 : null;
+  const base = live.chat ? 120000 : busy(now) ? 20000 : s.followUpSecs > 0 ? s.followUpSecs * 1000 : null;
+  // Argus's conversations: never shorter than the conversation's silence window.
+  return live.convoMs > 0 ? Math.max(base ?? 0, live.convoMs) : base;
 }
 

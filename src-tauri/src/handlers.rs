@@ -294,6 +294,7 @@ macro_rules! omnex_handlers {
             // Phone: the phone as a second camera, and CRT Bot's check-in, alerts and hand-off for the phone.
             camera::phone_cam::phone_cam_want, camera::phone_cam::phone_cam_frame, camera::phone_cam::phone_cam_info,
             companion::phone::companion_phone_report, companion::phone::companion_phone_alert, companion::phone::companion_phone_status,
+            argus_talk::argus_ask, argus_talk::argus_models, argus_talk::argus_weather, argus_talk::argus_geocode, argus_talk::voiceprint::argus_voiceprint, argus_talk::voiceprint::argus_voiceprint_status, // Argus: talk
         ]
     };
 }

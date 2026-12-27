@@ -52,8 +52,12 @@ export class ThreadHub {
     if (this.view === v) this.view = null;
   }
 
+  /** Argus Talk (argus/talk/talkAnswer.ts): answers a plain spoken question itself, fast and out loud; true = taken. */
+  fast: ((text: string) => boolean) | null = null;
+
   /** A voice chat step (send, stop, retry, model, read the last answer…). */
   voice(op: VoiceChatOp) {
+    if (op.op === "send" && op.text && this.fast?.(op.text)) return void this.note("voice", op.text);
     if (op.op === "send" && op.text) this.note("voice", op.text);
     if (!this.view && answerNow(op)) return;
     this.deliver({ t: "voice", op });

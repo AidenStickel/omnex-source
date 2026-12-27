@@ -21,6 +21,10 @@ export const SHORT_REPLY = 60;
 
 export interface SpeakerCfg { prefs: VoicePrefs; env: EngineEnv; quickSid: number }
 
+/** Reply volume, 0..1 (Argus's whisper mode makes it softer; 1 = normal). */
+let replyVolume = 1;
+export const setReplyVolume = (v: number) => void (replyVolume = Math.max(0.05, Math.min(1, v)));
+
 /** How a line is cut into requests: server voices join short sentences (fewer, costlier requests); Kokoro goes
  *  sentence by sentence (fast, so the first plays sooner). */
 const partsFor = (voiceKey: string, text: string) => (voiceKey.startsWith("server:") ? speechChunks(text) : splitSentences(text));
@@ -103,7 +107,11 @@ export class SpeakerCore {
         buf.getChannelData(0).set(samples);
         const src = ctx.createBufferSource();
         src.buffer = buf;
-        src.connect(ctx.destination);
+        if (replyVolume < 1) {
+          const g = ctx.createGain();
+          g.gain.value = replyVolume;
+          src.connect(g).connect(ctx.destination);
+        } else src.connect(ctx.destination);
         const startAt = Math.max(ctx.currentTime + 0.03, at);
         src.start(startAt);
         at = startAt + buf.duration;
@@ -240,6 +248,7 @@ export class SpeakerCore {
     return new Promise((res) => {
       if (my !== this.token) return res();
       const a = new Audio(url);
+      a.volume = replyVolume;
       this.audio = a;
       this.end = res;
       a.onended = a.onerror = () => {
@@ -255,6 +264,7 @@ export class SpeakerCore {
     return new Promise((res) => {
       if (typeof window === "undefined" || !window.speechSynthesis || my !== this.token) return res();
       const u = new SpeechSynthesisUtterance(t);
+      u.volume = replyVolume;
       this.end = res;
       u.onstart = () => meterStart();
       u.onboundary = meterPulse;

@@ -290,7 +290,7 @@ async function tick() {
       if (m && t - lastLook > 200) {
         lastLook = t;
         lookSent = true;
-        void emit(CAMERA_SEE_EVENT, { look: lookAt(m), tilt: 0 }).catch(() => {});
+        void emit(CAMERA_SEE_EVENT, { look: lookAt(m), tilt: 0, yaw: live.head?.yaw ?? null }).catch(() => {});
       } else if (!m && lookSent) {
         lookSent = false;
         void emit(CAMERA_SEE_EVENT, { look: null, tilt: 0 }).catch(() => {});
