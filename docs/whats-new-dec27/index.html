@@ -1,0 +1,401 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Omnex: What's New, December 27, 2026</title><style>* { box-sizing: border-box; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #1b1d22; font-size: 9.4pt; line-height: 1.38; margin: 0; }
+h1 { font-size: 22pt; margin: 0; color: #fff; }
+.hero { background: #16181d; color: #d8dbe2; padding: 16px 20px 14px; border-radius: 6px; border-left: 5px solid #5b8def; }
+.hero .meta { font-size: 9pt; color: #9aa1ae; margin-top: 4px; }
+.px { border: 1px solid #d9dce3; border-left: 4px solid #5b8def; background: #f5f7fb; padding: 7px 11px; margin: 10px 0; border-radius: 3px; }
+h2 { font-size: 13.5pt; margin: 14px 0 5px; padding: 5px 10px; background: #16181d; color: #fff; border-radius: 4px; break-after: avoid; }
+h3 { font-size: 11pt; margin: 12px 0 4px; color: #16181d; border-bottom: 2px solid #5b8def; padding-bottom: 2px; break-after: avoid; }
+h4 { font-size: 9.8pt; margin: 8px 0 3px; color: #16181d; break-after: avoid; }
+p { margin: 4px 0 6px; }
+section { break-before: page; }
+section.first, section.flow { break-before: auto; }
+table { width: 100%; border-collapse: collapse; margin: 4px 0 9px; }
+tr { break-inside: avoid; }
+thead { display: table-header-group; }
+th { text-align: left; background: #2a2e37; color: #fff; font-size: 8.2pt; padding: 4px 5px; vertical-align: bottom; }
+td { border-bottom: 1px solid #e2e4ea; padding: 3px 5px; vertical-align: top; font-size: 8.4pt; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+tr.pick td { background: #eaf2ff; }
+tr.dim td { color: #6a7080; }
+tr.grp td { background: #eef0f4; font-weight: 700; color: #16181d; font-size: 8.3pt; }
+table.sm td, table.sm th { font-size: 7.9pt; padding: 2.5px 4px; }
+td.nw, th.nw { white-space: nowrap; }
+.est, .inf, .meas { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.est { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.inf { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.meas { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 8px 0; }
+.kpi { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 8px; break-inside: avoid; }
+.kpi b { display: block; font-size: 14pt; color: #16181d; } .kpi span { font-size: 8.1pt; color: #5a6170; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.card { border: 1px solid #d9dce3; border-radius: 5px; padding: 7px 10px; break-inside: avoid; background: #fff; margin-bottom: 7px; }
+.card h4 { margin: 0 0 3px; font-size: 10pt; }
+.card.best { border: 2px solid #257de0; background: #f6f9ff; }
+.card.warn { border: 2px solid #e0a325; background: #fffaf0; }
+.card.dark { background: #16181d; color: #d8dbe2; border-color: #16181d; }
+.card.dark h4 { color: #fff; }
+ul.tight, ol.tight { margin: 3px 0; padding-left: 17px; } ul.tight li, ol.tight li { margin: 2px 0; }
+ol.steps { margin: 4px 0 8px; padding-left: 20px; } ol.steps > li { margin: 3px 0; padding-left: 2px; }
+ol.steps > li::marker { font-weight: 700; color: #257de0; }
+.how { border-left: 3px solid #257de0; background: #f6f9ff; padding: 5px 9px; margin: 6px 0 9px; border-radius: 0 4px 4px 0; break-inside: avoid; font-size: 8.8pt; }
+.how b:first-child { color: #1b4fa0; }
+pre { font-family: Consolas, monospace; font-size: 7.9pt; background: #16181d; color: #e4e7ee; padding: 6px 9px; border-radius: 4px; white-space: pre-wrap; word-break: break-word; margin: 4px 0 8px; break-inside: avoid; line-height: 1.35; }
+code { font-family: Consolas, monospace; font-size: 8.1pt; background: #eef0f4; padding: 0 3px; border-radius: 2px; }
+pre code { background: none; padding: 0; color: inherit; font-size: inherit; }
+figure { margin: 6px 0; break-inside: avoid; border: 1px solid #d9dce3; border-radius: 5px; padding: 8px 10px 6px; background: #fff; }
+figure .ttl { font-weight: 700; font-size: 10pt; }
+figcaption { font-size: 8.1pt; color: #5a6170; margin-top: 3px; }
+.small { font-size: 8.1pt; color: #5a6170; }
+.refs p { margin: 2px 0; padding-left: 30px; text-indent: -30px; font-size: 8.1pt; overflow-wrap: anywhere; }
+.refs .url { word-break: break-all; }
+.toc { columns: 1; margin: 6px 0; }
+.toc div { display: flex; align-items: baseline; font-size: 9.6pt; padding: 1.5px 0; }
+.toc div.sub { padding-left: 18px; font-size: 8.7pt; color: #3a404c; }
+.toc div .t { flex: none; }
+.toc div .dots { flex: 1; border-bottom: 1px dotted #9aa1ae; margin: 0 5px; transform: translateY(-3px); }
+.toc div .pg { flex: none; font-variant-numeric: tabular-nums; min-width: 16px; text-align: right; }
+.qa { border: 2px solid #257de0; border-radius: 6px; padding: 6px 12px; background: #f6f9ff; margin: 6px 0; }
+.qa .q { font-size: 11.5pt; font-weight: 700; color: #16181d; }
+.check { list-style: none; padding-left: 2px; margin: 3px 0 7px; }
+.check li { padding-left: 20px; position: relative; margin: 3px 0; }
+.check li::before { content: ""; position: absolute; left: 0; top: 2px; width: 10px; height: 10px; border: 1.5px solid #2a2e37; border-radius: 2px; }
+.tag { display: inline-block; font-size: 7pt; font-weight: 700; padding: 0 5px; border-radius: 3px; background: #2a2e37; color: #fff; vertical-align: 1px; }
+.tag.have { background: #1f7a3d; } .tag.finish { background: #b06a00; } .tag.new { background: #257de0; }
+
+.tight h3 { margin-top: 7px; }
+.tight td { padding-top: 2px; padding-bottom: 2px; }
+.tight table { margin-bottom: 6px; }
+
+/* ---- Companion commands guide ---- */
+.an { display: inline-block; font-family: Consolas, monospace; font-size: 7.6pt; background: #1d2230; color: #ffd28a; padding: 0 4px; border-radius: 3px; white-space: nowrap; line-height: 1.4; }
+.nv, .on, .ask, .net { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; }
+.nv { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.on { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.ask { color: #8a1c1c; background: #fdeaea; border: 1px solid #eab4b4; }
+.net { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+table.cmd { table-layout: fixed; }
+table.cmd td { font-size: 7.9pt; line-height: 1.32; padding: 3px 4px; overflow-wrap: anywhere; }
+table.cmd th { font-size: 7.7pt; padding: 3px 4px; }
+table.cmd td:first-child b { display: block; color: #16181d; font-size: 8.2pt; margin-bottom: 1px; }
+table.cmd td .say { color: #3a404c; font-style: italic; }
+table.cmd col.c1 { width: 23%; } table.cmd col.c2 { width: 30%; } table.cmd col.c3 { width: 18%; } table.cmd col.c4 { width: 12%; } table.cmd col.c5 { width: 17%; }
+.ph { font-family: Consolas, monospace; font-size: 7.6pt; color: #24324d; }
+.grp-intro { font-size: 8.6pt; color: #3a404c; margin: 2px 0 5px; }
+.gal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 8px; }
+.gal .t { border: 1px solid #d9dce3; border-radius: 4px; padding: 3px 3px 2px; text-align: center; break-inside: avoid; background: #fff; }
+.gal img { width: 104px; height: 100px; image-rendering: pixelated; image-rendering: crisp-edges; display: block; margin: 0 auto; border-radius: 3px; }
+.gal .t b { display: block; font-family: Consolas, monospace; font-size: 7.6pt; color: #16181d; margin-top: 2px; }
+.gal .t span { display: block; font-size: 6.9pt; color: #5a6170; line-height: 1.2; min-height: 16px; }
+.gal .t .ctx { color: #8a4b00; font-weight: 600; }
+.gal .t.none { display: flex; flex-direction: column; justify-content: center; background: #f5f7fb; }
+.gal .t.none i { display: block; height: 100px; line-height: 100px; font-size: 7.4pt; color: #7a8090; font-style: normal; }
+.charhead { display: flex; align-items: center; gap: 10px; margin: 4px 0; }
+.charhead img { width: 104px; height: 100px; image-rendering: pixelated; border-radius: 4px; }
+.cheat { columns: 2; column-gap: 16px; font-size: 8.2pt; }
+.cheat div { break-inside: avoid; padding: 1.5px 0; border-bottom: 1px dotted #d0d4dc; display: flex; gap: 6px; }
+.cheat div .p { font-family: Consolas, monospace; font-size: 7.9pt; color: #16181d; flex: 0 0 52%; }
+.cheat div .w { color: #3a404c; }
+.cheat h4 { margin: 5px 0 2px; font-size: 8.8pt; color: #1b4fa0; break-after: avoid; }
+.toc2 { columns: 2; column-gap: 22px; }
+.toc2 div { break-inside: avoid; font-size: 9pt; }
+.toc2 div.sub { font-size: 7.9pt; }
+
+/* ---- Camera guide ---- */
+.def { display: inline-block; font-size: 6.6pt; font-weight: 700; border-radius: 7px; padding: 0 5px; vertical-align: 1px; line-height: 1.35; white-space: nowrap; color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.flow-d { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; align-items: stretch; margin: 6px 0 10px; }
+.flow-d .b { border: 1px solid #d9dce3; border-radius: 5px; padding: 6px 7px; font-size: 7.8pt; background: #fff; break-inside: avoid; }
+.flow-d .b b { display: block; font-size: 8.4pt; color: #16181d; margin-bottom: 2px; }
+.flow-d .b.k { background: #16181d; color: #d8dbe2; border-color: #16181d; } .flow-d .b.k b { color: #fff; }
+.flow-d .b.l { border-left: 4px solid #1f7a3d; }
+.flow-d .b.f { border-left: 4px solid #5b8def; }
+.react { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 6px 0 8px; }
+.react .r { display: flex; gap: 8px; align-items: center; border: 1px solid #d9dce3; border-radius: 5px; padding: 4px 8px 4px 4px; break-inside: avoid; background: #fff; }
+.react .r img { width: 62px; height: 60px; image-rendering: pixelated; flex: none; border-radius: 3px; }
+.react .r div { font-size: 8.1pt; line-height: 1.3; }
+.react .r div b { display: block; font-size: 8.6pt; color: #16181d; }
+.react .r .an { margin-top: 2px; }
+.shot { border: 1px solid #c9cdd6; border-radius: 6px; background: #1b1e25; color: #d8dbe2; padding: 8px 10px; font-size: 8pt; break-inside: avoid; margin: 6px 0 9px; }
+.shot .bar { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+.shot .bar span { border: 1px solid #4a5060; border-radius: 4px; padding: 1px 7px; background: #262a33; color: #e4e7ee; font-size: 7.6pt; }
+.shot .bar span.p { background: #2f5fbf; border-color: #2f5fbf; color: #fff; }
+.shot .live { display: inline-block; background: #c62828; color: #fff; font-weight: 700; font-size: 7pt; padding: 0 7px; border-radius: 9px; }
+.shot .ttl { font-weight: 700; color: #fff; font-size: 8.6pt; }
+.gest { font-size: 15pt; line-height: 1; }
+.glance { gap: 5px; } .glance .card { padding: 4px 8px; font-size: 8.2pt; margin-bottom: 0; line-height: 1.3; } .glance .card h4 { font-size: 9pt; margin-bottom: 1px; }
+
+/* ---- What's New, Dec 25-26 ---- */
+.st, .day { display: inline-block; font-size: 6.8pt; font-weight: 700; border-radius: 7px; padding: 0 6px; vertical-align: 1px; line-height: 1.4; white-space: nowrap; }
+.st.live { color: #135e2f; background: #e5f6ea; border: 1px solid #9ed3ae; }
+.st.build { color: #8a4b00; background: #fff1dc; border: 1px solid #f0c27a; }
+.st.plan { color: #4a4f5c; background: #eef0f4; border: 1px solid #c9cdd6; }
+.st.apk { color: #1b4fa0; background: #e9f1ff; border: 1px solid #a9c4ee; }
+.day.d25 { color: #5b2a86; background: #f2eafb; border: 1px solid #cdb4ea; }
+.day.d26 { color: #0f5a66; background: #e3f5f7; border: 1px solid #9fd5dc; }
+img.crt { width: 62px; height: 60px; image-rendering: pixelated; border-radius: 3px; background: #16181d; }
+.sechead { display: flex; gap: 10px; align-items: center; margin: 4px 0 6px; }
+.sechead img.crt { width: 78px; height: 75px; flex: none; }
+.sechead p { margin: 0; }
+.strip { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 8px; }
+.strip .t { text-align: center; font-size: 6.9pt; color: #5a6170; break-inside: avoid; }
+.strip .t b { display: block; font-family: Consolas, monospace; font-size: 7.2pt; color: #16181d; }
+.shotimg { width: 100%; border: 1px solid #c9cdd6; border-radius: 5px; display: block; }
+table.glance td { font-size: 8pt; padding: 2.5px 4px; }
+table.glance th { font-size: 7.8pt; }
+table.fix td { font-size: 7.9pt; padding: 2.5px 4px; line-height: 1.3; }
+table.fix th { font-size: 7.7pt; }
+table.fix td:first-child { font-weight: 600; color: #16181d; }
+.say { font-family: Consolas, monospace; font-size: 7.8pt; color: #24324d; }
+.st.done { color: #fff; background: #2a2e37; border: 1px solid #2a2e37; }
+.refs p.intro { padding-left: 0; text-indent: 0; font-size: 8.6pt; margin-bottom: 5px; }
+section.flow > h2:first-child { margin-top: 18px; }
+</style></head><body>
+<section class="first">
+<div class="hero"><h1>Omnex: What's New, December 27</h1><div class="meta">Everything merged on December 27, 2026, from 07:13 to 11:04 &middot; read from the commits and the code on branch <i>overhaul</i> (through 99ed593) &middot; written December 27, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Give the Omnex owner one short record of the December 27 work, with the measured local AI results and what to try first.<br>
+<b>EX:</b> Lessons now speak without lag. A second companion, <b>Argus</b>, arrived as a calm hologram with the Atlas voice, and it gained five parts: Control, Guardian, Hands, Talk and Mind. Quiet mode silences either companion until you say it can talk again. The Camera page gained a Gestures hub. After the RAM upgrade to 64 GB, qwen4:35b-a3b scored 10 of 10 on the logic test at 14.2 tokens a second. Everything is merged on <i>overhaul</i>, and nothing is published yet. Most of it has not been tried in the running app.</div>
+
+<div class="kpis">
+<div class="kpi"><b>9</b><span>New pieces: lessons, Argus, quiet mode, Gestures hub, and Argus Hands, Mind, Control, Guardian and Talk</span></div>
+<div class="kpi"><b>629</b><span>Built-in voice commands now: 104 core actions and 525 phrase groups (476 on December 26)</span></div>
+<div class="kpi"><b>10/10</b><span>Logic score of qwen4:35b-a3b at 14.2 tokens a second <span class="meas">measured</span></span></div>
+<div class="kpi"><b>64 GB</b><span>RAM after the upgrade (was 32 GB)</span></div>
+</div>
+
+<p class="small">Labels: <span class="st live">Merged, not published</span> = merged on <i>overhaul</i>, not in a published version (the released version is still 5.12.0). <span class="nv">not verified live</span> = in the code and its tests, but nobody has tried it in the running app, on the real desktop or with real hardware yet. <span class="meas">measured</span> = measured on the owner's PC on December 27. <span class="inf">inference</span> = a conclusion drawn from the code or the notes, not stated in them. <span class="def">default: x</span> = the value before you change it. Phrases in <span class="say">this font</span> are things you can say to voice control.</p>
+
+<h3>Contents</h3>
+<div class="toc toc2">
+<div><span class="t">1. At a glance</span><span class="dots"></span><span class="pg" data-pg="glance">2</span></div>
+<div><span class="t">2. Lessons without voice lag</span><span class="dots"></span><span class="pg" data-pg="lessons">2</span></div>
+<div><span class="t">3. Argus, the hologram companion</span><span class="dots"></span><span class="pg" data-pg="argus">3</span></div>
+<div><span class="t">4. Quiet mode</span><span class="dots"></span><span class="pg" data-pg="quiet">3</span></div>
+<div><span class="t">5. The Gestures hub</span><span class="dots"></span><span class="pg" data-pg="hub">3</span></div>
+<div><span class="t">6. Argus Control</span><span class="dots"></span><span class="pg" data-pg="control">4</span></div>
+<div><span class="t">7. Argus Guardian</span><span class="dots"></span><span class="pg" data-pg="guardian">4</span></div>
+<div><span class="t">8. Argus Hands</span><span class="dots"></span><span class="pg" data-pg="hands">4</span></div>
+<div><span class="t">9. Argus Talk</span><span class="dots"></span><span class="pg" data-pg="talk">4</span></div>
+<div><span class="t">10. Argus Mind</span><span class="dots"></span><span class="pg" data-pg="mind">5</span></div>
+<div><span class="t">11. Local AI results after the RAM upgrade</span><span class="dots"></span><span class="pg" data-pg="ai">6</span></div>
+<div><span class="t">12. Not verified live yet</span><span class="dots"></span><span class="pg" data-pg="limits">6</span></div>
+<div><span class="t">13. Docs updated today</span><span class="dots"></span><span class="pg" data-pg="docs">7</span></div>
+<div><span class="t">14. Sources</span><span class="dots"></span><span class="pg" data-pg="sources">7</span></div>
+</div>
+</section>
+
+<section>
+<h2 id="glance">1. At a glance</h2>
+<p>Every new piece, where to find it, and the first thing to try. "Merged" is the time of its merge or last commit on <i>overhaul</i> [1]. All of it is <span class="st live">Merged, not published</span>.</p>
+<table class="glance">
+<colgroup><col style="width:24%"><col style="width:8%"><col style="width:33%"><col style="width:35%"></colgroup>
+<thead><tr><th>Feature</th><th>Merged</th><th>Where to find it</th><th>Try this first</th></tr></thead>
+<tbody>
+<tr class="grp"><td colspan="4">Companion</td></tr>
+<tr><td>Lessons without voice lag</td><td>07:35</td><td>Companion page &rarr; Lessons card, or by voice.</td><td>Say <span class="say">teach me about volcanoes</span> and wait for "Getting my voice ready&hellip;".</td></tr>
+<tr><td>Argus, the hologram companion <span class="nv">not verified live</span></td><td>08:41</td><td>Companion page &rarr; Character card &rarr; Argus.</td><td>Say <span class="say">become Argus</span>, then <span class="say">Hey Argus, what time is it?</span></td></tr>
+<tr><td>Quiet mode <span class="nv">not verified live</span></td><td>08:44</td><td>By voice. The level shows on the Voice and brain card.</td><td>Say <span class="say">you talk too much</span>, then <span class="say">you can talk again</span>.</td></tr>
+<tr class="grp"><td colspan="4">Camera</td></tr>
+<tr><td>Gestures hub <span class="nv">not verified live</span></td><td>09:50</td><td>Camera &rarr; Live, top section; quick menu Ctrl+Alt+G.</td><td>Open <b>Practice</b> and press <b>Drill it 5 times</b> on Thumbs up.</td></tr>
+<tr class="grp"><td colspan="4">Argus parts</td></tr>
+<tr><td>Hands: apps on screen and games <span class="nv">not verified live</span></td><td>10:36</td><td>Companion page &rarr; Hands and games card.</td><td>Say <span class="say">find the Bluetooth setting</span>, then <span class="say">what games do I have</span>.</td></tr>
+<tr><td>Mind: memory, inbox, research, building <span class="nv">not verified live</span></td><td>10:51</td><td>Companion page &rarr; Argus mind card.</td><td>Say <span class="say">what's the weather tomorrow</span>, then <span class="say">what did I say about the weather today</span>.</td></tr>
+<tr><td>Control: lights, protocols, performance <span class="nv">not verified live</span></td><td>10:52</td><td>Companion page &rarr; Control card.</td><td>Say <span class="say">set the lights to blue</span>, then <span class="say">engage gaming protocol</span>.</td></tr>
+<tr><td>Guardian: health, security, away <span class="nv">not verified live</span></td><td>10:53</td><td>Companion page &rarr; Guardian card.</td><td>Say <span class="say">guardian status</span>.</td></tr>
+<tr><td>Talk: briefings, conversation, personality <span class="nv">not verified live</span></td><td>11:03</td><td>Companion page &rarr; Argus: talk card (only while Argus is out).</td><td>Say <span class="say">my city is Denver</span>, then <span class="say">status report</span>.</td></tr>
+<tr><td>Briefings add Mind's calendar and Guardian's notes</td><td>11:04</td><td>Part of the status report.</td><td>Say <span class="say">brief me</span>.</td></tr>
+</tbody></table>
+<p class="small">The local AI test ran after the RAM install, before the five Argus parts were built <span class="inf">inference</span>. qwen4:35b-a3b joined the Ollama model list at 06:16 [1], [7].</p>
+</section>
+
+<section class="flow">
+<h2 id="lessons">2. Lessons without voice lag <span class="st live">Merged, not published</span></h2>
+<p>A live test on the morning of December 27 found three problems. The voice streamed in small pieces, so lessons sounded slow and choppy. The voice command waited for the whole setup, so voice control's 15-second watchdog said "That took too long". The home AI timed out on long articles and once picked a photo caption as step 1. All three are fixed [1], [2].</p>
+<ul class="tight">
+<li><b>Voice made ahead.</b> Before a lesson starts, the card says <b>Getting my voice ready&hellip;</b>. Every line is made ahead in your main companion voice, one line at a time in speaking order. The lesson starts once the intro and first step are ready (at most 45 seconds). The rest are made in the background. Each line then plays whole at a normal pace.</li>
+<li><b>Quick lines stay quick.</b> Lines that weren't made ahead ("Let me look up&hellip;", "Okay, lesson stopped") use the quick voice, so they don't wait.</li>
+<li><b>The voice command answers at once.</b> Wiki lessons, quizzes and guided lessons start their setup on their own and return.</li>
+<li><b>Shorter, cleaner input for the home AI.</b> It gets the start of the article without photo captions (up to 2,500 characters) and 90 seconds. Short quiz choices go to the voice server joined together instead of one tiny request each.</li>
+<li><b>Small fix.</b> Quiz choices that end in a period are no longer read with two.</li>
+</ul>
+<div class="how"><b>Try this first:</b> say <span class="say">teach me about volcanoes</span>. The answer comes at once, the card shows "Getting my voice ready&hellip;", and then the lesson speaks in whole sentences.</div>
+</section>
+
+<section class="flow">
+<h2 id="argus">3. Argus, the hologram companion <span class="st live">Merged, not published</span></h2>
+<p>Argus is a second desktop companion beside CRT Bot: a calm, serious hologram made of glowing cyan rings. It is an original design. The owner named it, picked its look, its motion and its voice. Only one companion is out at a time [3].</p>
+<table class="sm">
+<colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+<thead><tr><th>What</th><th>How it works</th></tr></thead>
+<tbody>
+<tr><td><b>Switch</b></td><td>Companion &rarr; Character card &rarr; <b>Argus</b>, or say <span class="say">switch the companion to Argus</span>, <span class="say">become Argus</span> or <span class="say">turn into the hologram</span>. <span class="say">become CRT Bot</span> switches back.</td></tr>
+<tr><td><b>Name</b></td><td>"Argus" is its wake word ("Hey Argus") and a name you can put in front of any companion command.</td></tr>
+<tr><td><b>Voice</b></td><td><b>Atlas</b>, a British male character voice on the local Orpheus voice server. While Argus is out, all of Omnex speaks in it. CRT Bot brings your old voice back. Change it in the Character card's <b>Its voice</b>.</td></tr>
+<tr><td><b>Size</b></td><td>120 to 400 px <span class="def">default: 400 px</span>. <span class="say">get bigger</span> and <span class="say">get smaller</span> step through 120, 160, 200, 250, 300, 350 and 400.</td></tr>
+<tr><td><b>Looks</b></td><td>Idle: the "Pulse Core" rings turn, with orbiting dots and a sweeping arc (cyan). Listening: the rings tighten and ripple with your voice (teal). Thinking: a radar sweep. Speaking: the rings unfold into a glowing wave ring that follows the voice, with a flash on stressed syllables. Errors are amber.</td></tr>
+<tr><td><b>Moves</b></td><td>Waking draws the rings in one by one; sleep reverses it. Dragging tilts it and leaves a light trail; dropping it sends out a ripple. It does not walk or play with toys.</td></tr>
+<tr><td><b>Menu</b></td><td>Right-click: Talk, Hide, Sleep and Settings.</td></tr>
+<tr><td><b>Companion page</b></td><td>An animated Argus tile, the Size and Its voice rows, an Argus preview on the Live Stage with state buttons, a tone picker and a light-wallpaper check.</td></tr>
+</tbody></table>
+<p class="small">Not checked yet: the look on the real transparent window, the speed on the 8 GB graphics card, and the voice bands with the real Atlas voice <span class="nv">not verified live</span>.</p>
+</section>
+
+<section class="flow">
+<h2 id="quiet">4. Quiet mode <span class="st live">Merged, not published</span></h2>
+<p>The owner asked for a way to silence the companion when it talks too much, and to bring it back with a phrase. It works for CRT Bot and Argus [4].</p>
+<table class="sm">
+<colgroup><col style="width:42%"><col style="width:58%"></colgroup>
+<thead><tr><th>Say</th><th>What happens</th></tr></thead>
+<tbody>
+<tr><td><span class="say">you talk too much</span> &middot; stay quiet &middot; keep quiet &middot; go quiet &middot; be quiet until I say so &middot; quiet mode &middot; stop talking so much &middot; silence yourself</td><td>It stops speaking at once. "How much it talks" goes to <b>Silent</b>, and it remembers the level from before. Answers still show in its bubble: "Okay, I'll keep quiet. Say &ldquo;you can talk again&rdquo; whenever you want me back."</td></tr>
+<tr><td><span class="say">you can talk again</span> &middot; talk normally &middot; unmute yourself &middot; quiet mode off &middot; end quiet mode</td><td>The level from before comes back (Normal if there was none), and any timed mute ends: "Thanks! I'm back to normal."</td></tr>
+</tbody></table>
+<p class="small">Quiet mode has no timer. "Be quiet for an hour" still mutes for a set time. While quiet, Argus's Guardian and Talk lines show as panels or in the bubble without speaking. Not tried in the running app yet <span class="nv">not verified live</span>.</p>
+</section>
+
+<section class="flow">
+<h2 id="hub">5. The Gestures hub <span class="st live">Merged, not published</span></h2>
+<p>The owner gave 12 answers: a "what can I do" guide, a practice area, and gestures that are easy to find and change. The hub sits at the top of Camera &rarr; Live, under the title <b>Gestures: what you can do</b>. It edits the same settings as the gesture manager on the Gestures tab [5].</p>
+<table class="sm">
+<colgroup><col style="width:24%"><col style="width:76%"></colgroup>
+<thead><tr><th>Part</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><b>Guide by activity</b></td><td>Music, Windows &amp; PC, Companion &amp; Argus, Lessons &amp; quizzes, Games and Mouse. It covers hand gestures, taught gestures, air drawings, face and body moves and the hands-free mouse. Each row: name, how to do it, what it does now, a badge, an on switch and Edit.</td></tr>
+<tr><td><b>Editing</b></td><td>Tick one or more actions, add a voice command or keys, set sensitivity, open Practice or Calibrate.</td></tr>
+<tr><td><b>Multi-action gestures</b></td><td>Each gesture holds a list of actions. Old single actions moved over unchanged.</td></tr>
+<tr><td><b>Context</b></td><td>Actions can run any time or only during music, a lesson, presenting, a game or on the desktop. "Right now" shows or locks the context. By default, swipes change slides while presenting and lesson steps in a lesson.</td></tr>
+<tr><td><b>Profiles</b></td><td>My gestures, Music, Gaming (only wave and open palm), Lessons, Presenting, and your own.</td></tr>
+<tr><td><b>Practice</b></td><td>Free practice with a confidence percent, and a drill: 5 tries of 7 seconds each, with tips. 4 of 5 = Reliable.</td></tr>
+<tr><td><b>Reliability badges</b></td><td>New, Reliable (85%+), OK (60%+), Needs work. Real use counts too: an action undone within 4 seconds counts against it.</td></tr>
+<tr><td><b>Quick menu</b></td><td>Ctrl+Alt+G, the hub's button, CRT Bot's new right-click <b>Gestures</b> button, or <span class="say">open the gesture menu</span>.</td></tr>
+<tr><td><b>Voice</b></td><td><span class="say">make thumbs up pause the music</span>, <span class="say">also make thumbs up confirm</span>, <span class="say">turn off swipe for windows</span>, <span class="say">switch gestures to gaming</span>, <span class="say">save my gestures as movie night</span>, <span class="say">practice thumbs up</span>, <span class="say">what does wave do</span>. They only answer when they name a gesture.</td></tr>
+</tbody></table>
+<p class="small">Not tried with a real webcam yet: confidences, drill timing and tips, face gestures through the runner, the new PC actions and the companion's Gestures button <span class="nv">not verified live</span>.</p>
+</section>
+
+<section class="flow">
+<h2 id="control">6. Argus Control <span class="st live">Merged, not published</span></h2>
+<p>The owner's answers 5, 11 and 7c: smart home control with SignalRGB first, named protocols, and performance modes. Plain code does the work; an AI only reads the parts of a spoken protocol the rules can't [6].</p>
+<ul class="tight">
+<li><b>SignalRGB by voice:</b> colors, effects, brightness, on and off, next and shuffle. Colors and effects by name work through SignalRGB's own app link, with no API or Pro needed. Brightness, next, previous and shuffle use its local API when it is on; without it, dim darkens the last color. Optional: the lights pulse with Argus's voice <span class="def">default: off</span>.</li>
+<li><b>Protocols:</b> Gaming, Work, Night, Focus and Movie, plus your own. Make one by voice ("create a protocol called movie night that dims the lights and opens Netflix"); Argus reads it back and asks to save it. "Stand down" ends one.</li>
+<li><b>Performance modes:</b> Gaming frees the graphics card from the local AI models; AI brings the voice servers back. It switches to Gaming by itself when a game starts <span class="def">default: on</span>.</li>
+<li><b>Home Assistant:</b> lights, switches, fans, scenes, TVs and speakers. Untested: the owner has no hub yet.</li>
+</ul>
+
+<h2 id="guardian">7. Argus Guardian <span class="st live">Merged, not published</span></h2>
+<p>Answers 7a, 7b, 12 and 17: PC health, security, the game performance watch and "tell me when I'm back". Plain code only, no AI, and nothing leaves the PC [6].</p>
+<ul class="tight">
+<li><b>Health:</b> processor and RAM, disks, the graphics card and its memory per program, and temperatures from LibreHardwareMonitor's local server when it runs. It warns at the limits and offers to close hogs (never the home AI, the game, Windows or Omnex; closing asks first unless allowed).</li>
+<li><b>Security:</b> new startup items, new unsigned programs, and failed sign-ins (these need administrator rights).</li>
+<li><b>Away:</b> after 10 minutes idle, or on "guard my PC", it saves news for later and logs anyone who uses the PC. "What happened while I was away" and "I'm back" give one short briefing.</li>
+<li><b>Gaming:</b> warns about heat, full graphics memory, and new programs eating the processor during a game.</li>
+<li><b>Say:</b> <span class="say">guardian status</span>, <span class="say">close hogs</span>, <span class="say">guard my PC</span>, <span class="say">run a security check</span>.</li>
+</ul>
+
+<h2 id="hands">8. Argus Hands <span class="st live">Merged, not published</span></h2>
+<p>Answers 6 and 12: operating apps on screen, and games by voice [6].</p>
+<ul class="tight">
+<li><b>Screen tasks:</b> "Argus, rename these files", "fill in this form", "find the Bluetooth setting". Argus reads the window's controls, does one step, looks again, and stops after 15 steps. A banner says what it is doing.</li>
+<li><b>Modes:</b> works on its own <span class="def">default: on its own</span>, asks before risky steps, or only explains.</li>
+<li><b>Hard limits in every mode:</b> it never types passwords or payment details, never buys, sends, deletes or answers permission prompts. It pauses and you do that part.</li>
+<li><b>Stops:</b> say "stop", press Esc, or fling the mouse into an outer screen corner.</li>
+<li><b>Games:</b> reads Steam, Epic, Riot, EA and GOG from their own files (no accounts, no internet). "Launch Valorant", "start my last game", "record that", "screenshot the game", "mute Discord", "what's my FPS".</li>
+</ul>
+
+<h2 id="talk">9. Argus Talk <span class="st live">Merged, not published</span></h2>
+<p>Answers 1, 2, 3, 4, 8 and 18: how Argus speaks and listens [6].</p>
+<ul class="tight">
+<li><b>Proactivity:</b> speaks up when it matters <span class="def">default: when it matters</span>, very proactive, or only when asked.</li>
+<li><b>Briefings:</b> morning, evening wrap-up and "status report": time, weather, calendar, PC status, Guardian notes, what Omnex did and downloads. Each can be turned off.</li>
+<li><b>Personality:</b> adapts to you <span class="def">default: adapts</span> (professional in work apps, relaxed in games and video, a butler otherwise), butler, or professional.</li>
+<li><b>Conversation:</b> keeps listening without the wake word until 8 seconds of silence or "that's all". You can talk over it. "Only listen to my voice" uses a local voiceprint. Whisper mode answers softly.</li>
+<li><b>HUD panels:</b> up to three cyan panels beside Argus for briefings, timers, PC stats and results.</li>
+<li><b>Monitors:</b> stays where you put it <span class="def">default: stay</span>, follows your attention, or lives on a home monitor and visits.</li>
+<li><b>Fast spoken answers:</b> quick questions go to qwen3:1.7b and harder ones to qwen4:35b-a3b, with thinking off. Each sentence is made while the last one plays.</li>
+</ul>
+
+<h2 id="mind">10. Argus Mind <span class="st live">Merged, not published</span></h2>
+<p>Answers 9, 10, 12, 13, 14, 15 and 19. Local first; code decides wherever it can [6].</p>
+<ul class="tight">
+<li><b>Memory:</b> every voice and chat turn (never private chats), searchable: "what did I say about the GPU last week?". You can browse and delete by item, day or all.</li>
+<li><b>Inbox:</b> reads and summarizes email, drafts replies, reads the calendar feed and adds events, reads Discord and texts from Windows notifications. Nothing is sent without your yes; Discord and text replies open the app for you to press Enter.</li>
+<li><b>Answers:</b> live weather, news, scores and quick facts from free feeds with no keys; deep research reports with sources; game tips.</li>
+<li><b>Building:</b> "build me a timer app" opens a Code session. "Fix my PC problem" proposes up to 4 steps, each run only after your yes.</li>
+<li><b>Own skills and self-improvement:</b> overnight with approval <span class="def">default: overnight</span>, automatic, or only when asked.</li>
+<li><b>Cloud:</b> only for hard questions <span class="def">default: hard ones</span>, and Argus says so ("I asked Claude for that"). "Keep everything local" turns it off.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="ai">11. Local AI results after the RAM upgrade</h2>
+<p>On December 27 the owner added 32 GB of RAM, for <b>64 GB</b> in all. Then each local model got the same test on this PC: writing speed, writing one lesson, and 10 logic and command questions [7]. All numbers are <span class="meas">measured</span>.</p>
+<table class="sm">
+<colgroup><col style="width:26%"><col style="width:13%"><col style="width:15%"><col style="width:13%"><col style="width:13%"><col style="width:20%"></colgroup>
+<thead><tr><th>Model</th><th class="num">Speed (tokens/s)</th><th class="num">One lesson</th><th class="num">Logic</th><th class="num">Avg. answer</th><th>Use in Omnex</th></tr></thead>
+<tbody>
+<tr class="pick"><td><b>qwen4:35b-a3b</b> (Ollama)</td><td class="num">14.2</td><td class="num">24.6 s, valid</td><td class="num"><b>10/10</b></td><td class="num">2.95 s</td><td>Quality: Argus's hard answers, Hands planner, protocols, Mind</td></tr>
+<tr class="pick"><td><b>qwen3:1.7b</b> (Ollama)</td><td class="num"><b>131.8</b></td><td class="num">1.9 s, valid</td><td class="num">7/10</td><td class="num">0.25 s</td><td>Quick spoken answers</td></tr>
+<tr><td>qwen3.5:9b (Ollama)</td><td class="num">8.1</td><td class="num">38.1 s, valid</td><td class="num">9/10</td><td class="num">1.69 s</td><td>The home AI before today <span class="inf">inference</span></td></tr>
+<tr><td>qwen3:8b (Ollama)</td><td class="num">5.2</td><td class="num">72.9 s, valid</td><td class="num">9/10</td><td class="num">1.36 s</td><td></td></tr>
+<tr class="dim"><td>qwen3.5-4b (LM Studio)</td><td class="num">7.9</td><td class="num">66&ndash;91 s, failed</td><td class="num">0/10</td><td class="num">7.2&ndash;10.5 s</td><td>Not on interactive paths</td></tr>
+</tbody></table>
+<ul class="tight">
+<li><b>qwen4:35b-a3b is the best all-round local model now:</b> the only one with 10 of 10 on logic, and it wrote a valid lesson faster than the other large models. It is 37 GB, so the 64 GB of RAM is what lets it run here <span class="inf">inference</span>.</li>
+<li><b>qwen3:1.7b is the speed model:</b> 131.8 tokens a second and a quarter-second answer, but it missed 3 of 10. Argus uses it for quick questions only.</li>
+<li><b>LM Studio's qwen3.5-4b always thinks first.</b> In two runs it spent its answers on thinking and gave empty replies to all 10 questions. Argus never uses it for spoken answers.</li>
+<li><b>Atlas voice:</b> it makes about 0.6 seconds of speech per second of work, which is slower than real time. That is why lessons and Argus's answers make the next sentence while the last one plays.</li>
+</ul>
+<p class="small">Speeds are the models' own reported writing rates. One run per model, two for LM Studio. The test is a small, fixed set; treat it as a guide, not a benchmark.</p>
+</section>
+
+<section class="flow">
+<h2 id="limits">12. Not verified live yet <span class="nv">not verified live</span></h2>
+<p>Every piece below passed its automated tests. None of it has been tried in the running app, on the real desktop or with the real devices yet. Expect some thresholds to need tuning [3]&ndash;[6].</p>
+<table class="sm">
+<colgroup><col style="width:22%"><col style="width:78%"></colgroup>
+<thead><tr><th>Area</th><th>Not tried for real yet</th></tr></thead>
+<tbody>
+<tr><td>Argus look</td><td>The look on the real transparent window, the speed on the 8 GB graphics card, the voice bands with the real Atlas voice.</td></tr>
+<tr><td>Quiet mode</td><td>The spoken flow in the running app.</td></tr>
+<tr><td>Gestures hub</td><td>Confidences, drill timing and tips with a real webcam; face gestures through the runner; slides, Alt+Tab and volume actions; the companion's Gestures button.</td></tr>
+<tr><td>Control</td><td>Live SignalRGB calls (the app wasn't running, and starting it would change the lights); whether its API is on or needs Pro; Home Assistant as a whole; game detection on the real folders; pausing and restarting the voice servers; the wallpaper step.</td></tr>
+<tr><td>Guardian</td><td>LibreHardwareMonitor's data on this PC; signature checks for many new items; the Security log as administrator; camera-based intruder logging end to end. Checked live: graphics memory per program on the RX 6600.</td></tr>
+<tr><td>Hands</td><td>No real apps were operated: control-reading speed on big windows, the planner's step quality and speed, picture pointing, the banner on four monitors, the Esc and corner stops, real store folders, Game Bar and Discord keys over full-screen games, PresentMon (not installed).</td></tr>
+<tr><td>Talk</td><td>The voiceprint at its threshold on the real mic; the whisper detector; talking over the real Atlas voice; head turn to monitor mapping; panel placement; real reply timings.</td></tr>
+<tr><td>Mind</td><td>Email with real accounts; Phone Link texts and Discord end to end; starting Code mode by voice; the overnight job across a real night; meaning search with a pulled model; real fix plans. Checked live: the notification database opens and matches; the weather, scores and quick-answer feeds answer in the expected shapes.</td></tr>
+</tbody></table>
+<p class="small">Outlook.com email needs a sign-in method that is not built. Discord and text replies are never sent automatically.</p>
+</section>
+
+<section class="flow">
+<h2 id="docs">13. Docs updated today</h2>
+<table class="sm">
+<colgroup><col style="width:36%"><col style="width:64%"></colgroup>
+<thead><tr><th>Document</th><th>What was added</th></tr></thead>
+<tbody>
+<tr><td>Omnex Companion Voice Commands</td><td>Section 33 (Argus), Section 34 (Argus voice phrases: Control, Guardian, Hands, Talk, Mind), Section 35 (quiet mode and the Gestures button); new settings rows and quick-reference lines.</td></tr>
+<tr><td>Omnex Camera Guide</td><td>Section 16, the Gestures hub; the Live tab, voice phrases and known limits updated.</td></tr>
+<tr><td>Omnex Complete How-To Guide</td><td>Tutorials T28&ndash;T31 (Argus, its five parts, quiet mode, the Gestures hub), sections 4.18, 4.19 and 6.16, and the Argus command tables; the command list now holds 629.</td></tr>
+<tr><td>This PDF</td><td>Omnex: What's New, December 27 (docs/Omnex_Whats_New_Dec_27.pdf).</td></tr>
+</tbody></table>
+<p class="small">Each guide is rebuilt from its own folder under docs/. The December 26 afternoon record is docs/Omnex_Whats_New_Dec_26_Afternoon.pdf.</p>
+</section>
+
+<section class="flow refs">
+<h2 id="sources">14. Sources</h2>
+<p class="intro">Every statement was read from these files, commits and test results on branch <i>overhaul</i> (through 99ed593) on December 27, 2026. No outside sources were used.</p>
+<p>[1] Omnex project, git log of branch <i>overhaul</i>, December 27, 2026 (commits fe976c4 through 99ed593; merges 6bf6750, 1ec9456, 218a593, 4f79d69, f9edeff, 0a3692d and 8d415c2).</p>
+<p>[2] Lessons: commits c38e450, ba0b7d1, 0d62e2b, 08ca73c and 2e37fdb; src/lib/voice/v3/prerender.ts; src/lib/companion/lessons/*.</p>
+<p>[3] Omnex project, "Argus: the holographic companion," docs/superpowers/specs/2026-12-27-hologram-companion.md, and src/lib/companion/holo/*, Dec. 2026.</p>
+<p>[4] Quiet mode: commit ccc7a00; src/lib/voice/companionCommands1b.ts; src/lib/companion/ops1b.ts (hush, talkagain).</p>
+<p>[5] Omnex project, "Gestures hub on the Camera page (owner's 12 answers)," docs/superpowers/specs/2026-12-27-gestures-hub.md, and src/lib/camera/hub/*, src/lib/voice/gestureCommands.ts, Dec. 2026.</p>
+<p>[6] Omnex project, "Argus: a full JARVIS-like system (owner's 20 answers)," with the Control, Guardian, Hands, Talk and Mind as-built sections, docs/superpowers/specs/2026-12-27-argus-jarvis.md, and src/lib/voice/argusControlCommands.ts, argusHandsCommands.ts, argusMindCommands.ts, src/lib/argus/talk/talkCommands.ts, src/lib/argus/guardian/voiceActions.ts, Dec. 2026.</p>
+<p>[7] Omnex project, local AI test after the 64 GB RAM install (speed, lesson and 10 logic questions per model) and the Atlas voice speed check, unpublished test results, Dec. 27, 2026; model settings in src/lib/argus/mind/settings.ts and src/lib/argus/talk/route.ts.</p>
+<p>[8] Command counts: docs/how-to-guide/extract-commands.mjs (now) and the committed docs/how-to-guide/commands.json (December 26).</p>
+<p>[9] IEEE Standards Association, <i>IEEE SA &ndash; IEEE Style Manual</i>, IEEE, 2021.</p>
+</section>
+
+</body></html>

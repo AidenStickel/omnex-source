@@ -1,6 +1,148 @@
 {
  "catalog": [
   {
+   "group": "Argus Control",
+   "describe": "don't save the new protocol",
+   "example": "dont save it",
+   "phrases": [
+    "(no|nope|cancel|never mind|nevermind|dont save it|do not save it|forget it|scrap it)"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "save the new protocol",
+   "example": "yes save it",
+   "phrases": [
+    "(yes|yeah|yep|sure|ok|okay) [please] [save it|do it|keep it]",
+    "save it",
+    "(save|keep) (it|that|the protocol)",
+    "sounds good",
+    "confirm"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Camera",
+   "describe": "gesture quick menu",
+   "example": "open the gesture menu",
+   "phrases": [
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [open|show|bring up|pull up] [me] [the|my] [quick] (gesture|gestures) [quick] menu",
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [open|show] [the|my] quick (gesture|gestures)"
+   ],
+   "action": "camera",
+   "op": "ghub"
+  },
+  {
+   "group": "Camera",
+   "describe": "switch gesture profile",
+   "example": "switch gestures to gaming",
+   "phrases": [
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (switch|change|set|put) [my|the] (gesture|gestures) [profile] (to|for) {name}",
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (use|load|switch to) [the|my] {name} (gesture|gestures) [profile]",
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (gesture|gestures) (profile|set|mode) {name}"
+   ],
+   "action": "camera",
+   "op": "ghub"
+  },
+  {
+   "group": "Camera",
+   "describe": "save gestures as a profile",
+   "example": "save my gestures as movie night",
+   "phrases": [
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] save [my|these|the|this] (gesture|gestures|gesture profile|gesture set) as {name}"
+   ],
+   "action": "camera",
+   "op": "ghub"
+  },
+  {
+   "group": "Camera",
+   "describe": "change what a gesture does",
+   "example": "make thumbs up pause the music",
+   "phrases": [
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (make|set|change|have) {rest}"
+   ],
+   "action": "camera",
+   "op": "ghub"
+  },
+  {
+   "group": "Camera",
+   "describe": "add an action to a gesture",
+   "example": "also make thumbs up confirm",
+   "phrases": [
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] also (make|set|have) {rest}",
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] add {rest}"
+   ],
+   "action": "camera",
+   "op": "ghub"
+  },
+  {
+   "group": "Camera",
+   "describe": "a gesture should do something",
+   "example": "thumbs up should pause the music",
+   "phrases": [
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] {g} should {rest}"
+   ],
+   "action": "camera",
+   "op": "ghub"
+  },
+  {
+   "group": "Camera",
+   "describe": "turn a gesture off",
+   "example": "turn off swipe for windows",
+   "phrases": [
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (turn|switch) off {rest}",
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] disable {rest}",
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (turn|switch) {rest} off"
+   ],
+   "action": "camera",
+   "op": "ghub"
+  },
+  {
+   "group": "Camera",
+   "describe": "turn a gesture on",
+   "example": "turn on the peace sign",
+   "phrases": [
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (turn|switch) on {rest}",
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] enable {rest}",
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] (turn|switch) {rest} on"
+   ],
+   "action": "camera",
+   "op": "ghub"
+  },
+  {
+   "group": "Camera",
+   "describe": "stop a gesture doing something",
+   "example": "stop thumbs up from liking songs",
+   "phrases": [
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] stop {g} from {rest}"
+   ],
+   "action": "camera",
+   "op": "ghub"
+  },
+  {
+   "group": "Camera",
+   "describe": "practice gestures",
+   "example": "practice thumbs up",
+   "phrases": [
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] [lets|let me] (practice|practise) [my|the] {rest}"
+   ],
+   "action": "camera",
+   "op": "ghub"
+  },
+  {
+   "group": "Camera",
+   "describe": "what a gesture does",
+   "example": "what does wave do",
+   "phrases": [
+    "[hey] [argus|vio|axo|axolotl|holo|crt bot|bot|companion|buddy|omnex] what (does|do) [the|my|a] {g} do [now]"
+   ],
+   "action": "camera",
+   "op": "ghub"
+  },
+  {
    "group": "Camera",
    "describe": "rock paper scissors (camera)",
    "example": "lets play rock paper scissors",
@@ -88,6 +230,530 @@
    ],
    "action": "model_slots",
    "op": "status"
+  },
+  {
+   "group": "Argus",
+   "describe": "what did I say about …",
+   "example": "what did i say about the gpu last week",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] what did i (say|tell you|mention) about {q}",
+    "[hey] [argus|omnex|computer|companion] did i (say|mention) anything about {q}",
+    "[hey] [argus|omnex|computer|companion] when did i (mention|talk about) {q}"
+   ],
+   "action": "argus_mind",
+   "op": "recall"
+  },
+  {
+   "group": "Argus",
+   "describe": "what did you say about …",
+   "example": "what did you say about my backup yesterday",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] what did you (say|tell me) about {q}"
+   ],
+   "action": "argus_mind",
+   "op": "recall"
+  },
+  {
+   "group": "Argus",
+   "describe": "what did we talk about …",
+   "example": "what did we talk about yesterday",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] what did we (talk|chat) about {when}",
+    "[hey] [argus|omnex|computer|companion] what were we talking about {when}"
+   ],
+   "action": "argus_mind",
+   "op": "recall"
+  },
+  {
+   "group": "Argus",
+   "describe": "search your memory",
+   "example": "search your memory for pizza",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (search|check) (your|my) memory for {q}"
+   ],
+   "action": "argus_mind",
+   "op": "recall"
+  },
+  {
+   "group": "Argus",
+   "describe": "stop remembering our conversations",
+   "example": "stop remembering our conversations",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] stop remembering (our|my) (conversations|chats)",
+    "[hey] [argus|omnex|computer|companion] (pause|turn off) (your|argus) (conversation memory|memory of our conversations)"
+   ],
+   "action": "argus_mind",
+   "op": "memoff"
+  },
+  {
+   "group": "Argus",
+   "describe": "remember our conversations again",
+   "example": "start remembering our conversations again",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (start|keep) remembering (our|my) (conversations|chats) [again]",
+    "[hey] [argus|omnex|computer|companion] turn on (your|argus) (conversation memory|memory of our conversations)"
+   ],
+   "action": "argus_mind",
+   "op": "memon"
+  },
+  {
+   "group": "Argus",
+   "describe": "forget what we said today",
+   "example": "forget what we talked about today",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] forget (what we (talked|said) about|what i said|our conversations) today",
+    "[hey] [argus|omnex|computer|companion] delete today from (your|the) memory"
+   ],
+   "action": "argus_mind",
+   "op": "forgettoday"
+  },
+  {
+   "group": "Argus",
+   "describe": "forget all our conversations (asks first)",
+   "example": "forget all our conversations",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] forget all (our|my) conversations",
+    "[hey] [argus|omnex|computer|companion] (delete|erase|wipe) all [of] (your|the) conversation memory"
+   ],
+   "action": "argus_send",
+   "op": null
+  },
+  {
+   "group": "Argus",
+   "describe": "ask Claude …",
+   "example": "ask claude how black holes form",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] ask claude {q}"
+   ],
+   "action": "argus_mind",
+   "op": "ask"
+  },
+  {
+   "group": "Argus",
+   "describe": "ask ChatGPT …",
+   "example": "ask chatgpt for a dinner idea",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] ask chatgpt {q}"
+   ],
+   "action": "argus_mind",
+   "op": "ask"
+  },
+  {
+   "group": "Argus",
+   "describe": "ask the cloud …",
+   "example": "ask the cloud to explain quantum computing",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] ask the cloud {q}",
+    "[hey] [argus|omnex|computer|companion] think hard about {q}"
+   ],
+   "action": "argus_mind",
+   "op": "askcloud"
+  },
+  {
+   "group": "Argus",
+   "describe": "answer locally …",
+   "example": "answer locally what is a good name for a cat",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] answer (locally|on this pc|offline) {q}"
+   ],
+   "action": "argus_mind",
+   "op": "asklocal"
+  },
+  {
+   "group": "Argus",
+   "describe": "keep everything local",
+   "example": "keep everything local",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] keep everything (local|on this pc)",
+    "[hey] [argus|omnex|computer|companion] (dont|do not|never) use the cloud"
+   ],
+   "action": "argus_mind",
+   "op": "cloudoff"
+  },
+  {
+   "group": "Argus",
+   "describe": "use the cloud for hard questions",
+   "example": "you can use the cloud again",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] you can use the cloud again",
+    "[hey] [argus|omnex|computer|companion] use the cloud for hard (questions|ones)"
+   ],
+   "action": "argus_mind",
+   "op": "cloudon"
+  },
+  {
+   "group": "Argus",
+   "describe": "weather tomorrow",
+   "example": "whats the weather tomorrow",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (whats|what is) the weather [going to be] [like] tomorrow",
+    "[hey] [argus|omnex|computer|companion] weather (tomorrow|for tomorrow)",
+    "[hey] [argus|omnex|computer|companion] will it rain tomorrow"
+   ],
+   "action": "argus_mind",
+   "op": "weathertomorrow"
+  },
+  {
+   "group": "Argus",
+   "describe": "weather in a city",
+   "example": "whats the weather in chicago",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (whats|what is|hows|how is) the weather [like] in {city}"
+   ],
+   "action": "argus_mind",
+   "op": "weather"
+  },
+  {
+   "group": "Argus",
+   "describe": "weather",
+   "example": "whats the weather",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (whats|what is|hows|how is) the weather [like] [today|outside|now|right now]",
+    "[hey] [argus|omnex|computer|companion] weather [today|forecast]",
+    "[hey] [argus|omnex|computer|companion] (will it|is it going to) rain [today]",
+    "[hey] [argus|omnex|computer|companion] is it (cold|hot|raining) [outside]"
+   ],
+   "action": "argus_mind",
+   "op": "weather"
+  },
+  {
+   "group": "Argus",
+   "describe": "my city (for the weather)",
+   "example": "my city is portland",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] my (city|town) is {c}",
+    "[hey] [argus|omnex|computer|companion] i live in {c}"
+   ],
+   "action": "argus_mind",
+   "op": "city"
+  },
+  {
+   "group": "Argus",
+   "describe": "news headlines",
+   "example": "whats in the news",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (whats|what is) in the news [today]",
+    "[hey] [argus|omnex|computer|companion] [the] news headlines",
+    "[hey] [argus|omnex|computer|companion] (tell me|read me|give me) the (news|headlines)",
+    "[hey] [argus|omnex|computer|companion] any news [today]"
+   ],
+   "action": "argus_mind",
+   "op": "news"
+  },
+  {
+   "group": "Argus",
+   "describe": "a team's score",
+   "example": "how did the lakers do",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] how did the {team} do [today|tonight|last night]",
+    "[hey] [argus|omnex|computer|companion] (whats|what is|what was) the score [of] [in] the {team} game",
+    "[hey] [argus|omnex|computer|companion] did the {team} win"
+   ],
+   "action": "argus_mind",
+   "op": "scores"
+  },
+  {
+   "group": "Argus",
+   "describe": "league scores",
+   "example": "nba scores",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] [the] {league} scores [today]",
+    "[hey] [argus|omnex|computer|companion] (any|show me|give me) [the] {league} scores"
+   ],
+   "action": "argus_mind",
+   "op": "scores"
+  },
+  {
+   "group": "Argus",
+   "describe": "quick fact",
+   "example": "who is ada lovelace",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] who (is|was) {q}",
+    "[hey] [argus|omnex|computer|companion] quick fact (about|on) {q}",
+    "[hey] [argus|omnex|computer|companion] (define|whats the definition of|what does) {q} mean",
+    "[hey] [argus|omnex|computer|companion] define {q}"
+   ],
+   "action": "argus_mind",
+   "op": "fact"
+  },
+  {
+   "group": "Argus",
+   "describe": "deep research …",
+   "example": "deep research on solid state batteries",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] [do] [a|some] deep research (on|about|into) {topic}",
+    "[hey] [argus|omnex|computer|companion] deep research {topic}",
+    "[hey] [argus|omnex|computer|companion] (research|look into) {topic} in depth",
+    "[hey] [argus|omnex|computer|companion] write [me] a research report (on|about) {topic}"
+   ],
+   "action": "argus_mind",
+   "op": "research"
+  },
+  {
+   "group": "Argus",
+   "describe": "tips for this game",
+   "example": "give me tips for this game",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (give me|any|got any) (tips|a tip|advice) [for this game]",
+    "[hey] [argus|omnex|computer|companion] (game tips|tips for this game)",
+    "[hey] [argus|omnex|computer|companion] how do i {q} in this game"
+   ],
+   "action": "argus_mind",
+   "op": "tips"
+  },
+  {
+   "group": "Argus",
+   "describe": "tips for a game",
+   "example": "tips for elden ring",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (tips|a guide) for {game}",
+    "[hey] [argus|omnex|computer|companion] how do i {q} in {game}"
+   ],
+   "action": "argus_mind",
+   "op": "tipsfor"
+  },
+  {
+   "group": "Argus",
+   "describe": "check my email",
+   "example": "check my email",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (check|read) [me] [my] (email|emails|mail)",
+    "[hey] [argus|omnex|computer|companion] (any|do i have any) new (email|emails|mail)"
+   ],
+   "action": "argus_mind",
+   "op": "mail"
+  },
+  {
+   "group": "Argus",
+   "describe": "summarize my email",
+   "example": "summarize my email",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (summarize|sum up) [my] [new] (email|emails|mail)"
+   ],
+   "action": "argus_mind",
+   "op": "mailsum"
+  },
+  {
+   "group": "Argus",
+   "describe": "reply to an email saying …",
+   "example": "reply to the email from sam saying friday works",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] reply to [the] email from {who} saying {wish}"
+   ],
+   "action": "argus_mind",
+   "op": "draft"
+  },
+  {
+   "group": "Argus",
+   "describe": "draft a reply to an email",
+   "example": "draft a reply to the email from sam",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (draft|write) a reply to [the] email from {who}",
+    "[hey] [argus|omnex|computer|companion] reply to [the] email from {who}",
+    "[hey] [argus|omnex|computer|companion] (draft|write) a reply to [the] (last|latest|newest) email"
+   ],
+   "action": "argus_mind",
+   "op": "draft"
+  },
+  {
+   "group": "Argus",
+   "describe": "reply on Discord or by text saying …",
+   "example": "text sam back saying on my way",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (text|message) {who} back saying {wish}",
+    "[hey] [argus|omnex|computer|companion] reply to {who} on discord saying {wish}"
+   ],
+   "action": "argus_mind",
+   "op": "msgdraft"
+  },
+  {
+   "group": "Argus",
+   "describe": "reply on Discord or by text",
+   "example": "text sam back",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (text|message) {who} back",
+    "[hey] [argus|omnex|computer|companion] reply to {who} on discord"
+   ],
+   "action": "argus_mind",
+   "op": "msgdraft"
+  },
+  {
+   "group": "Argus",
+   "describe": "send the reply (asks first)",
+   "example": "send it",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] send (it|that|the reply|the email|the message|my reply)"
+   ],
+   "action": "send_message",
+   "op": null
+  },
+  {
+   "group": "Argus",
+   "describe": "throw away the draft",
+   "example": "throw away the draft",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (throw away|discard|cancel|delete) [the|that|my] (draft|reply)"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus",
+   "describe": "read my Discord messages",
+   "example": "read my discord messages",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (read|check) [me] [my] discord [messages]",
+    "[hey] [argus|omnex|computer|companion] any new discord messages"
+   ],
+   "action": "argus_mind",
+   "op": "msgs"
+  },
+  {
+   "group": "Argus",
+   "describe": "read my texts",
+   "example": "read my texts",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (read|check) [me] [my] (texts|text messages)",
+    "[hey] [argus|omnex|computer|companion] any new texts",
+    "[hey] [argus|omnex|computer|companion] did anyone text me"
+   ],
+   "action": "argus_mind",
+   "op": "msgs"
+  },
+  {
+   "group": "Argus",
+   "describe": "read my messages",
+   "example": "read my messages",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (read|check) [me] [my] [new] messages",
+    "[hey] [argus|omnex|computer|companion] any new messages"
+   ],
+   "action": "argus_mind",
+   "op": "msgs"
+  },
+  {
+   "group": "Argus",
+   "describe": "what's on my calendar",
+   "example": "whats on my calendar tomorrow",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (whats|what is) on my (calendar|schedule) [{when}]",
+    "[hey] [argus|omnex|computer|companion] (read|check) my (calendar|schedule) [{when}]",
+    "[hey] [argus|omnex|computer|companion] (do i have|any) (meetings|events|plans) [{when}]"
+   ],
+   "action": "argus_mind",
+   "op": "agenda"
+  },
+  {
+   "group": "Argus",
+   "describe": "add to my calendar",
+   "example": "add dentist tomorrow at 3 pm to my calendar",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (add|put) {what} (to|on|in) my calendar",
+    "[hey] [argus|omnex|computer|companion] add to my calendar {what}"
+   ],
+   "action": "argus_mind",
+   "op": "addevent"
+  },
+  {
+   "group": "Argus",
+   "describe": "build me …",
+   "example": "build me a timer app",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] build me {what}",
+    "[hey] [argus|omnex|computer|companion] (code|make) me an app (that|which|to) {what}"
+   ],
+   "action": "argus_mind",
+   "op": "build"
+  },
+  {
+   "group": "Argus",
+   "describe": "fix my PC problem",
+   "example": "fix my pc problem the sound keeps cutting out",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] fix my (pc|computer) problem {p}",
+    "[hey] [argus|omnex|computer|companion] fix my (pc|computer) [problem]",
+    "[hey] [argus|omnex|computer|companion] (whats|what is) wrong with my (pc|computer)",
+    "[hey] [argus|omnex|computer|companion] why is my (pc|computer) {p}"
+   ],
+   "action": "argus_mind",
+   "op": "fixpc"
+  },
+  {
+   "group": "Argus",
+   "describe": "run a fix step (asks first)",
+   "example": "run fix step 1",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (run|approve|do) [fix] step {n}",
+    "[hey] [argus|omnex|computer|companion] run fix {n}"
+   ],
+   "action": "open_app",
+   "op": null
+  },
+  {
+   "group": "Argus",
+   "describe": "learn how to …",
+   "example": "learn how to rename my screenshots",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] learn how to {what}",
+    "[hey] [argus|omnex|computer|companion] make (a|yourself a) skill (for|to) {what}",
+    "[hey] [argus|omnex|computer|companion] teach yourself (how to|to) {what}"
+   ],
+   "action": "argus_mind",
+   "op": "learn"
+  },
+  {
+   "group": "Argus",
+   "describe": "improve yourself",
+   "example": "improve yourself",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] improve yourself [now]",
+    "[hey] [argus|omnex|computer|companion] (run|start) [your] self improvement [now]"
+   ],
+   "action": "argus_mind",
+   "op": "improve"
+  },
+  {
+   "group": "Argus",
+   "describe": "improvement mode",
+   "example": "improve yourself overnight",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] improve yourself {how}",
+    "[hey] [argus|omnex|computer|companion] only improve yourself when i ask"
+   ],
+   "action": "argus_mind",
+   "op": "improvemode"
+  },
+  {
+   "group": "Argus",
+   "describe": "skills waiting for my OK",
+   "example": "any new skills",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] any new skills",
+    "[hey] [argus|omnex|computer|companion] (what|which) skills are waiting",
+    "[hey] [argus|omnex|computer|companion] (show|list) [the] new skills"
+   ],
+   "action": "argus_mind",
+   "op": "skills"
+  },
+  {
+   "group": "Argus",
+   "describe": "approve the new skill",
+   "example": "approve the new skill",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (approve|turn on|keep) the new skill"
+   ],
+   "action": "argus_mind",
+   "op": "skillyes"
+  },
+  {
+   "group": "Argus",
+   "describe": "reject the new skill",
+   "example": "reject the new skill",
+   "phrases": [
+    "[hey] [argus|omnex|computer|companion] (reject|skip|turn off|dont keep) the new skill"
+   ],
+   "action": "argus_mind",
+   "op": "skillno"
   },
   {
    "group": "Omnex pages",
@@ -356,6 +1022,236 @@
   },
   {
    "group": "Companion",
+   "describe": "Argus: status report",
+   "example": "status report",
+   "phrases": [
+    "[hey] [argus|hologram|companion] [give me] [a|the|your] (status report|sitrep|situation report|status update)",
+    "[hey] [argus|hologram|companion] (brief me|catch me up|whats the situation|how are things looking)"
+   ],
+   "action": "companion",
+   "op": "atalkbrief"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: morning briefing",
+   "example": "give me my morning briefing",
+   "phrases": [
+    "[hey] [argus|hologram|companion] [give me] [my|the] morning (briefing|brief|report|rundown)",
+    "[hey] [argus|hologram|companion] brief me for the (day|morning)"
+   ],
+   "action": "companion",
+   "op": "atalkbrief"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: evening wrap-up",
+   "example": "wrap up my day",
+   "phrases": [
+    "[hey] [argus|hologram|companion] [give me] [my|the] evening (wrap up|wrapup|briefing|summary|report)",
+    "[hey] [argus|hologram|companion] (wrap up|sum up|summarize) (my|the) day",
+    "[hey] [argus|hologram|companion] how did (today|my day) go"
+   ],
+   "action": "companion",
+   "op": "atalkbrief"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: end the conversation",
+   "example": "thats all",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (thats all|that is all|that will be all|thatll be all|thats it for now|nothing else|no more questions|were done|we are done|dismissed)",
+    "[hey] [argus|hologram|companion] (thanks|thank you|okay|ok|great|perfect) (thats all|thats it|that is all|that will be all)",
+    "[hey] [argus|hologram|companion] (goodbye|bye|see you) argus"
+   ],
+   "action": "companion",
+   "op": "atalkend"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: whisper mode",
+   "example": "whisper mode on",
+   "phrases": [
+    "[hey] [argus|hologram|companion] [turn on|start] whisper mode [on]",
+    "[hey] [argus|hologram|companion] (talk|speak) (quietly|softly|quieter|softer)"
+   ],
+   "action": "companion",
+   "op": "atalkwhisper"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: whisper mode off",
+   "example": "whisper mode off",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (turn off|stop|end) whisper mode",
+    "[hey] [argus|hologram|companion] whisper mode off",
+    "[hey] [argus|hologram|companion] (talk|speak) normally [again]"
+   ],
+   "action": "companion",
+   "op": "atalkwhisper"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: only obey my voice",
+   "example": "only listen to my voice",
+   "phrases": [
+    "[hey] [argus|hologram|companion] only (listen to|obey|answer) (me|my voice)",
+    "[hey] [argus|hologram|companion] (turn on|use) voice (lock|recognition)"
+   ],
+   "action": "companion",
+   "op": "atalkowner"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: listen to anyone",
+   "example": "listen to anyone",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (listen to|obey|answer) (anyone|everyone|everybody)",
+    "[hey] [argus|hologram|companion] (turn off|stop) voice (lock|recognition)"
+   ],
+   "action": "companion",
+   "op": "atalkowner"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: learn my voice",
+   "example": "learn my voice",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (learn|remember|enroll|record) my voice",
+    "[hey] [argus|hologram|companion] set up voice (recognition|lock)"
+   ],
+   "action": "companion",
+   "op": "atalkenroll"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: butler personality",
+   "example": "be a butler",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (be|act like|talk like) a butler",
+    "[hey] [argus|hologram|companion] (use|switch to) [the] butler [personality]"
+   ],
+   "action": "companion",
+   "op": "atalkstyle"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: professional personality",
+   "example": "be professional",
+   "phrases": [
+    "[hey] [argus|hologram|companion] be [more] (professional|formal)",
+    "[hey] [argus|hologram|companion] (use|switch to) [the] professional [personality]",
+    "[hey] [argus|hologram|companion] no more jokes"
+   ],
+   "action": "companion",
+   "op": "atalkstyle"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: adaptive personality",
+   "example": "adapt to me",
+   "phrases": [
+    "[hey] [argus|hologram|companion] adapt to (me|what im doing)",
+    "[hey] [argus|hologram|companion] (use|switch to) [the] adaptive [personality]",
+    "[hey] [argus|hologram|companion] be yourself"
+   ],
+   "action": "companion",
+   "op": "atalkstyle"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: speak up more",
+   "example": "be more proactive",
+   "phrases": [
+    "[hey] [argus|hologram|companion] be more proactive",
+    "[hey] [argus|hologram|companion] (speak|talk) up more [often]",
+    "[hey] [argus|hologram|companion] tell me (everything|more things) [by yourself]"
+   ],
+   "action": "companion",
+   "op": "atalkpro"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: only when asked",
+   "example": "only speak when i ask",
+   "phrases": [
+    "[hey] [argus|hologram|companion] only (speak|talk) when (i ask|asked|spoken to|i talk to you)",
+    "[hey] [argus|hologram|companion] dont speak up [by yourself]",
+    "[hey] [argus|hologram|companion] stop speaking up"
+   ],
+   "action": "companion",
+   "op": "atalkpro"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: speak up when it matters",
+   "example": "only speak up when it matters",
+   "phrases": [
+    "[hey] [argus|hologram|companion] [only] speak up when it matters",
+    "[hey] [argus|hologram|companion] (normal|usual) proactivity",
+    "[hey] [argus|hologram|companion] be less proactive"
+   ],
+   "action": "companion",
+   "op": "atalkpro"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: follow my attention",
+   "example": "follow my attention",
+   "phrases": [
+    "[hey] [argus|hologram|companion] follow (my attention|my eyes)",
+    "[hey] [argus|hologram|companion] follow me across [the] (screens|monitors)",
+    "[hey] [argus|hologram|companion] go where i look"
+   ],
+   "action": "companion",
+   "op": "atalkmon"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: stay on this monitor",
+   "example": "stay where i put you",
+   "phrases": [
+    "[hey] [argus|hologram|companion] stay (where i put you|on this (screen|monitor))",
+    "[hey] [argus|hologram|companion] dont follow me across [the] (screens|monitors)"
+   ],
+   "action": "companion",
+   "op": "atalkmon"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: home monitor",
+   "example": "make this monitor your home",
+   "phrases": [
+    "[hey] [argus|hologram|companion] make this (screen|monitor) your home",
+    "[hey] [argus|hologram|companion] (live|stay home) on this (screen|monitor)",
+    "[hey] [argus|hologram|companion] this is your [home] (screen|monitor)"
+   ],
+   "action": "companion",
+   "op": "atalkmon"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: my city (for the weather)",
+   "example": "my city is denver",
+   "phrases": [
+    "[hey] [argus|hologram|companion] my (city|town|location) is {place}",
+    "[hey] [argus|hologram|companion] i live in {place}",
+    "[hey] [argus|hologram|companion] set my (city|location) to {place}"
+   ],
+   "action": "argus_mind",
+   "op": "city"
+  },
+  {
+   "group": "Companion",
+   "describe": "Argus: clear the panels",
+   "example": "clear the panels",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (clear|hide|close) (the|your|all) (panels|hud|screens)"
+   ],
+   "action": "companion",
+   "op": "atalkhud"
+  },
+  {
+   "group": "Companion",
    "describe": "go over to my phone",
    "example": "go to my phone",
    "phrases": [
@@ -384,7 +1280,7 @@
    "describe": "come here",
    "example": "come here",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] come (here|over here|to me)"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] come (here|over here|to me)"
    ],
    "action": "companion",
    "op": "come"
@@ -394,9 +1290,9 @@
    "describe": "go to a corner",
    "example": "go to the top left corner",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] go to the {where} corner",
-    "[crt bot|crt|robot|bot|companion|buddy] go to the corner",
-    "[crt bot|crt|robot|bot|companion|buddy] go (to|in) [the] corner"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] go to the {where} corner",
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] go to the corner",
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] go (to|in) [the] corner"
    ],
    "action": "companion",
    "op": "corner"
@@ -406,7 +1302,7 @@
    "describe": "sit on this window",
    "example": "sit on this window",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] [go] (sit|perch) on (this|the|that) window"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] [go] (sit|perch) on (this|the|that) window"
    ],
    "action": "companion",
    "op": "perch"
@@ -416,7 +1312,7 @@
    "describe": "follow me",
    "example": "follow me",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] follow me"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] follow me"
    ],
    "action": "companion",
    "op": "follow"
@@ -426,7 +1322,7 @@
    "describe": "stay there",
    "example": "stay there",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] stay (there|here|put)"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] stay (there|here|put)"
    ],
    "action": "companion",
    "op": "stay"
@@ -436,8 +1332,8 @@
    "describe": "wander around",
    "example": "wander around",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] (wander|roam) [around]",
-    "[crt bot|crt|robot|bot|companion|buddy] go explore"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] (wander|roam) [around]",
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] go explore"
    ],
    "action": "companion",
    "op": "wander"
@@ -447,7 +1343,7 @@
    "describe": "hide",
    "example": "go away",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] (go away|hide|hide yourself|disappear)"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] (go away|hide|hide yourself|disappear)"
    ],
    "action": "companion",
    "op": "hide"
@@ -457,7 +1353,7 @@
    "describe": "come back",
    "example": "come back",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] (come back|show yourself|appear)"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] (come back|show yourself|appear)"
    ],
    "action": "companion",
    "op": "show"
@@ -467,7 +1363,7 @@
    "describe": "take a nap",
    "example": "take a nap",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] (take a nap|nap time|go to bed)"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] (take a nap|nap time|go to bed)"
    ],
    "action": "companion",
    "op": "sleep"
@@ -477,7 +1373,7 @@
    "describe": "wake up",
    "example": "wake up",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] (wake up|rise and shine)"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] (wake up|rise and shine)"
    ],
    "action": "companion",
    "op": "wake"
@@ -487,7 +1383,7 @@
    "describe": "bigger",
    "example": "get bigger",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] (get|grow|be) bigger",
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] (get|grow|be) bigger",
     "make (yourself|the companion) bigger"
    ],
    "action": "companion",
@@ -498,7 +1394,7 @@
    "describe": "smaller",
    "example": "get smaller",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] (get|shrink|be) smaller",
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] (get|shrink|be) smaller",
     "make (yourself|the companion) smaller"
    ],
    "action": "companion",
@@ -506,8 +1402,8 @@
   },
   {
    "group": "Companion",
-   "describe": "switch character (only CRT Bot)",
-   "example": "switch the companion to someone else",
+   "describe": "switch character (CRT Bot or Argus)",
+   "example": "switch the companion to CRT Bot or Argus",
    "phrases": [
     "(switch|change) [the] companion to {who}",
     "turn into {who}",
@@ -521,7 +1417,7 @@
    "describe": "dance",
    "example": "do a dance",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] [do a] dance [for me]"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] [do a] dance [for me]"
    ],
    "action": "companion",
    "op": "dance"
@@ -531,7 +1427,7 @@
    "describe": "wave",
    "example": "wave at me",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] wave [at me|hello|hi]"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] wave [at me|hello|hi]"
    ],
    "action": "companion",
    "op": "wave"
@@ -541,7 +1437,7 @@
    "describe": "spin",
    "example": "do a spin",
    "phrases": [
-    "[crt bot|crt|robot|bot|companion|buddy] (do a spin|spin [around])"
+    "[crt bot|crt|robot|bot|argus|hologram|companion|buddy] (do a spin|spin [around])"
    ],
    "action": "companion",
    "op": "spin"
@@ -713,6 +1609,36 @@
   },
   {
    "group": "Companion",
+   "describe": "quiet mode",
+   "example": "you talk too much",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (you talk|youre talking|you are talking) too much",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] too much talking",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (stay|keep|go) quiet",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] be quiet (from now on|until i say so|for now)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] [turn on] quiet mode [on]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] stop talking so much",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] silence yourself"
+   ],
+   "action": "companion",
+   "op": "hush"
+  },
+  {
+   "group": "Companion",
+   "describe": "talk again",
+   "example": "you can talk again",
+   "phrases": [
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] you can (talk|speak) (again|now)",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (talk|speak) (again|normally) [again]",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] unmute yourself",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] quiet mode off",
+    "[hey] [crt bot|crt|robot|bot|companion|buddy] (turn off|end|stop) quiet mode"
+   ],
+   "action": "companion",
+   "op": "talkagain"
+  },
+  {
+   "group": "Companion",
    "describe": "talk louder",
    "example": "talk louder",
    "phrases": [
@@ -733,7 +1659,7 @@
     "[hey] [crt bot|crt|robot|bot|companion|buddy] too loud"
    ],
    "action": "companion",
-   "op": "softer"
+   "op": "atalkwhisper"
   },
   {
    "group": "Companion",
@@ -1018,8 +1944,8 @@
     "[hey] [crt bot|crt|robot|bot|companion|buddy] get better at (listening|this|commands)",
     "[hey] [crt bot|crt|robot|bot|companion|buddy] practice your commands"
    ],
-   "action": "voice_teach",
-   "op": "train"
+   "action": "argus_mind",
+   "op": "improve"
   },
   {
    "group": "Companion",
@@ -1100,8 +2026,8 @@
     "[hey] [crt bot|crt|robot|bot|companion|buddy] (my|show my) (calendar|schedule|agenda) [today]",
     "[hey] [crt bot|crt|robot|bot|companion|buddy] what do i have today"
    ],
-   "action": "companion",
-   "op": "calendar"
+   "action": "argus_mind",
+   "op": "agenda"
   },
   {
    "group": "Companion",
@@ -1112,7 +2038,7 @@
     "[hey] [crt bot|crt|robot|bot|companion|buddy] weather [today|forecast]",
     "[hey] [crt bot|crt|robot|bot|companion|buddy] is it (raining|cold|hot) [outside]"
    ],
-   "action": "companion",
+   "action": "argus_mind",
    "op": "weather"
   },
   {
@@ -1125,9 +2051,8 @@
     "[hey] [crt bot|crt|robot|bot|companion|buddy] (tell me|read me) the news",
     "[hey] [crt bot|crt|robot|bot|companion|buddy] any news"
    ],
-   "action": "companion",
-   "op": "news",
-   "onOnly": true
+   "action": "argus_mind",
+   "op": "news"
   },
   {
    "group": "Companion",
@@ -1894,7 +2819,7 @@
     "[hey] [crt bot|crt|robot|bot|companion|buddy] (dont|do not) leave this (screen|monitor)"
    ],
    "action": "companion",
-   "op": "screens"
+   "op": "atalkmon"
   },
   {
    "group": "Companion",
@@ -3028,6 +3953,388 @@
    ],
    "action": null,
    "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "make a protocol by voice",
+   "example": "create a protocol called movie night that dims the lights and opens netflix",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (create|make|add|set up|build) [me] (a|an) [new] (protocol|routine) [called|named] {name} (that|which|to|where it|so it) {body}"
+   ],
+   "action": "argus_control",
+   "op": "proto_create"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "stand down (end a protocol)",
+   "example": "stand down",
+   "phrases": [
+    "[hey] [argus|hologram|companion] stand down",
+    "[hey] [argus|hologram|companion] (disengage|end|stop|cancel|exit) [the] [{name}] protocol"
+   ],
+   "action": "argus_control",
+   "op": "proto_run"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "run a protocol",
+   "example": "engage gaming protocol",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (engage|run|start|activate|initiate|begin|launch|do) [the|my] {name} protocol [now|please]",
+    "[hey] [argus|hologram|companion] protocol {name}"
+   ],
+   "action": "argus_control",
+   "op": "proto_run"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "run a protocol by its name",
+   "example": "gaming protocol",
+   "phrases": [
+    "[hey] [argus|hologram|companion] {name} protocol [engage|engaged|now|please]"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "list your protocols",
+   "example": "list my protocols",
+   "phrases": [
+    "(list|show|name|tell me) [me] [all] [of] my protocols",
+    "what protocols (do i have|are there|have i got|can you run)",
+    "what are my protocols"
+   ],
+   "action": "argus_control",
+   "op": "proto_list"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "what a protocol does",
+   "example": "what does the gaming protocol do",
+   "phrases": [
+    "what does [the|my] {name} protocol do",
+    "(read|describe|explain) [me] [the|my] {name} protocol"
+   ],
+   "action": "argus_control",
+   "op": "proto_read"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "delete a protocol (asks first)",
+   "example": "delete the movie night protocol",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (delete|remove|forget) [the|my] {name} protocol"
+   ],
+   "action": "argus_protocol_delete",
+   "op": "proto_delete"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "lights off",
+   "example": "lights off",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (turn|switch) off [the|my|all the] (lights|light|rgb|leds|lighting)",
+    "[hey] [argus|hologram|companion] (turn|switch) [the|my] (lights|light|rgb|leds|lighting) off",
+    "[hey] [argus|hologram|companion] (lights|light|rgb|leds|lighting) off",
+    "[hey] [argus|hologram|companion] kill the lights",
+    "[hey] [argus|hologram|companion] lights out"
+   ],
+   "action": "argus_control",
+   "op": "rgb_off"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "lights on",
+   "example": "lights on",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (turn|switch) on [the|my|all the] (lights|light|rgb|leds|lighting)",
+    "[hey] [argus|hologram|companion] (turn|switch) [the|my] (lights|light|rgb|leds|lighting) [back] on",
+    "[hey] [argus|hologram|companion] (lights|light|rgb|leds|lighting) [back] on"
+   ],
+   "action": "argus_control",
+   "op": "rgb_on"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "dim the lights to a percent",
+   "example": "dim the lights to 30 percent",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (dim|set|turn|put) [the|my] (lights|light|rgb|leds|lighting) [brightness] [down] to {n} [percent]",
+    "[hey] [argus|hologram|companion] (set|turn|put) [the] [light|lights|rgb] brightness to {n} [percent]",
+    "[hey] [argus|hologram|companion] (lights|light|rgb|leds|lighting) (to|at) {n} percent"
+   ],
+   "action": "argus_control",
+   "op": "rgb_bright"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "dim the lights",
+   "example": "dim the lights",
+   "phrases": [
+    "[hey] [argus|hologram|companion] dim [the|my] (lights|light|rgb|leds|lighting) [a bit|a little|some|more]",
+    "[hey] [argus|hologram|companion] (lights|light|rgb|leds|lighting) (dimmer|darker|down)",
+    "[hey] [argus|hologram|companion] (turn|bring) [the|my] (lights|light|rgb|leds|lighting) down",
+    "[hey] [argus|hologram|companion] darker lights"
+   ],
+   "action": "argus_control",
+   "op": "rgb_bright"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "brighter lights",
+   "example": "brighten the lights",
+   "phrases": [
+    "[hey] [argus|hologram|companion] brighten [the|my] (lights|light|rgb|leds|lighting) [up]",
+    "[hey] [argus|hologram|companion] (lights|light|rgb|leds|lighting) (brighter|up)",
+    "[hey] [argus|hologram|companion] (turn|bring) [the|my] (lights|light|rgb|leds|lighting) up",
+    "[hey] [argus|hologram|companion] brighter lights"
+   ],
+   "action": "argus_control",
+   "op": "rgb_bright"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "full brightness",
+   "example": "full brightness",
+   "phrases": [
+    "[hey] [argus|hologram|companion] full brightness",
+    "[hey] [argus|hologram|companion] (lights|light|rgb|leds|lighting) (to|at) (full|max|maximum) [brightness]",
+    "[hey] [argus|hologram|companion] max brightness"
+   ],
+   "action": "argus_control",
+   "op": "rgb_bright"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "set the lights to a color",
+   "example": "set the lights to red",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (set|turn|make|change|switch|put) [the|my] (lights|light|rgb|leds|lighting) [color|colour] [to] {c}",
+    "[hey] [argus|hologram|companion] (lights|light|rgb|leds|lighting) [to] {c}",
+    "[hey] [argus|hologram|companion] {c} lights [please]",
+    "[hey] [argus|hologram|companion] make (it|everything) {c}"
+   ],
+   "action": "argus_control",
+   "op": "rgb_color"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "a lighting effect",
+   "example": "rainbow mode",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (set|change|switch) [the|my] (lights|light|rgb|leds|lighting) (effect|mode) to {e}",
+    "[hey] [argus|hologram|companion] {e} (mode|effect) [on|please]",
+    "[hey] [argus|hologram|companion] (use|start|play|show) [the] {e} (effect|lights|lighting)"
+   ],
+   "action": "argus_control",
+   "op": "rgb_effect"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "next lighting effect",
+   "example": "next effect",
+   "phrases": [
+    "[hey] [argus|hologram|companion] next [lighting|light|rgb] effect"
+   ],
+   "action": "argus_control",
+   "op": "rgb_next"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "previous lighting effect",
+   "example": "previous effect",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (previous|last) [lighting|light|rgb] effect"
+   ],
+   "action": "argus_control",
+   "op": "rgb_previous"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "shuffle the lights",
+   "example": "shuffle the lights",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (shuffle|randomize) [the] (lights|effects|lighting|rgb)",
+    "[hey] [argus|hologram|companion] random (lighting|light|rgb) effect"
+   ],
+   "action": "argus_control",
+   "op": "rgb_shuffle"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "lights pulse with Argus's voice",
+   "example": "pulse the lights with your voice",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (pulse|sync) [the] lights (with|to) your voice",
+    "[hey] [argus|hologram|companion] (make|let) the lights (pulse|follow|move) (with|to) your voice",
+    "[hey] [argus|hologram|companion] lights follow your voice"
+   ],
+   "action": "argus_control",
+   "op": "rgb_pulse"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "lights stop pulsing",
+   "example": "stop pulsing the lights",
+   "phrases": [
+    "[hey] [argus|hologram|companion] stop (pulsing|syncing) [the lights] [with your voice]",
+    "[hey] [argus|hologram|companion] (dont|do not) (pulse|sync) the lights [with your voice]"
+   ],
+   "action": "argus_control",
+   "op": "rgb_pulse"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "gaming performance",
+   "example": "gaming performance",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (switch to|go to|use|engage|enable|turn on|start) gaming performance [mode]",
+    "[hey] [argus|hologram|companion] gaming performance [mode] [on|please]",
+    "[hey] [argus|hologram|companion] performance mode (gaming|game)",
+    "[hey] [argus|hologram|companion] (free|clear) [up] the (graphics card|gpu) [for (gaming|games|my game)]",
+    "[hey] [argus|hologram|companion] give the (graphics card|gpu) to (the game|games|my game|gaming)"
+   ],
+   "action": "argus_control",
+   "op": "perf"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "AI performance",
+   "example": "ai performance",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (switch to|go to|use|engage|enable|turn on|start) ai performance [mode]",
+    "[hey] [argus|hologram|companion] ai performance [mode] [on|please]",
+    "[hey] [argus|hologram|companion] performance mode ai",
+    "[hey] [argus|hologram|companion] give the (graphics card|gpu) (back to|to) the ai"
+   ],
+   "action": "argus_control",
+   "op": "perf"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "which performance mode",
+   "example": "which performance mode is on",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (what|which) performance mode (am i in|is on|is it|are we in)",
+    "[hey] [argus|hologram|companion] (whats|what is) the performance mode"
+   ],
+   "action": "argus_control",
+   "op": "perf_status"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "what games do I have",
+   "example": "what games do i have",
+   "phrases": [
+    "[hey|ok|okay] [argus] what games (do i have|have i got|are installed)",
+    "[hey|ok|okay] [argus] (list|show) [me] my games",
+    "[hey|ok|okay] [argus] how many games do i have"
+   ],
+   "action": "argus_hands",
+   "op": "list"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "start my last game",
+   "example": "start my last game",
+   "phrases": [
+    "[hey|ok|okay] [argus] (start|launch|play|open|load|fire up|boot up) my last game",
+    "[hey|ok|okay] [argus] (continue|resume) my [last] game",
+    "[hey|ok|okay] [argus] play what i played last"
+   ],
+   "action": "argus_hands",
+   "op": "last"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "rescan my games",
+   "example": "rescan my games",
+   "phrases": [
+    "[hey|ok|okay] [argus] (rescan|refresh|update|scan) my (games|game library|game libraries)"
+   ],
+   "action": "argus_hands",
+   "op": "scan"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "launch a game by name",
+   "example": "launch valorant",
+   "phrases": [
+    "[hey|ok|okay] [argus] (launch|play|start|boot up|fire up|run) {game}"
+   ],
+   "action": "open_app",
+   "op": null
+  },
+  {
+   "group": "Argus hands",
+   "describe": "record that (Game Bar clip)",
+   "example": "record that",
+   "phrases": [
+    "[hey|ok|okay] [argus] (record|clip) (that|this)",
+    "[hey|ok|okay] [argus] save (that|this) clip",
+    "[hey|ok|okay] [argus] clip it"
+   ],
+   "action": "argus_hands",
+   "op": "clip"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "start or stop recording the game",
+   "example": "record the game",
+   "phrases": [
+    "[hey|ok|okay] [argus] (start|stop) (recording the game|game recording|recording gameplay)",
+    "[hey|ok|okay] [argus] record [the] (game|gameplay)"
+   ],
+   "action": "argus_hands",
+   "op": "record"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "game screenshot",
+   "example": "screenshot the game",
+   "phrases": [
+    "[hey|ok|okay] [argus] (screenshot|capture) the game",
+    "[hey|ok|okay] [argus] take a game screenshot",
+    "[hey|ok|okay] [argus] game screenshot"
+   ],
+   "action": "argus_hands",
+   "op": "screenshot"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "mute or unmute Discord",
+   "example": "mute discord",
+   "phrases": [
+    "[hey|ok|okay] [argus] (mute|unmute) [me] [on] discord",
+    "[hey|ok|okay] [argus] (mute|unmute) my (mic|microphone) on discord",
+    "[hey|ok|okay] [argus] toggle discord mute"
+   ],
+   "action": "argus_hands",
+   "op": "mute"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "deafen on Discord",
+   "example": "deafen me on discord",
+   "phrases": [
+    "[hey|ok|okay] [argus] (deafen|undeafen) [me] [on] discord",
+    "[hey|ok|okay] [argus] discord deafen"
+   ],
+   "action": "argus_hands",
+   "op": "deafen"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "what's my FPS",
+   "example": "whats my fps",
+   "phrases": [
+    "[hey|ok|okay] [argus] (whats|what is) my (fps|frame rate|framerate)",
+    "[hey|ok|okay] [argus] how many (fps|frames) am i getting",
+    "[hey|ok|okay] [argus] (show|check) my (fps|frame rate)"
+   ],
+   "action": "argus_hands",
+   "op": "fps"
   },
   {
    "group": "Chat",
@@ -4302,6 +5609,291 @@
    ],
    "action": "voice_studio",
    "op": "export"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "smart home: find devices",
+   "example": "find my smart home devices",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (find|scan for|refresh|discover|update) [my] (smart home devices|home assistant devices|smart devices|devices in home assistant)",
+    "what smart home devices do i have"
+   ],
+   "action": "argus_control",
+   "op": "ha_scan"
+  },
+  {
+   "group": "Argus Control",
+   "describe": "smart home: turn a device on",
+   "example": "turn on the desk lamp",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (turn|switch) on [the|my] {thing}",
+    "[hey] [argus|hologram|companion] (turn|switch) [the|my] {thing} on"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "smart home: turn a device off",
+   "example": "turn off the desk lamp",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (turn|switch) off [the|my] {thing}",
+    "[hey] [argus|hologram|companion] (turn|switch) [the|my] {thing} off"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "smart home: a scene",
+   "example": "activate the movie scene",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (activate|start|turn on|set) [the] {thing} scene"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "smart home: light brightness",
+   "example": "set the desk lamp to 40 percent",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (set|dim|turn) [the|my] {thing} to {n} percent"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "smart home: light color",
+   "example": "make the desk lamp blue",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (set|turn|make) [the|my] {rest}"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "TV or speaker: pause",
+   "example": "pause the living room tv",
+   "phrases": [
+    "[hey] [argus|hologram|companion] pause [the|my] {thing}"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "TV or speaker: play",
+   "example": "play the living room tv",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (play|resume|unpause) [the|my] {thing}"
+   ],
+   "action": "play_media",
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "TV or speaker: stop",
+   "example": "stop the living room tv",
+   "phrases": [
+    "[hey] [argus|hologram|companion] stop [the|my] {thing}"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "TV or speaker: next",
+   "example": "next on the living room tv",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (next|skip) (on|for) [the|my] {thing}"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "TV or speaker: volume",
+   "example": "set the living room tv volume to 20",
+   "phrases": [
+    "[hey] [argus|hologram|companion] (set|turn|put) [the|my] {thing} volume to {n} [percent]",
+    "[hey] [argus|hologram|companion] {thing} volume [to] {n} [percent]"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "TV or speaker: louder",
+   "example": "turn up the living room tv",
+   "phrases": [
+    "[hey] [argus|hologram|companion] turn up [the|my] {thing}",
+    "[hey] [argus|hologram|companion] turn [the|my] {thing} up"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "TV or speaker: quieter",
+   "example": "turn down the living room tv",
+   "phrases": [
+    "[hey] [argus|hologram|companion] turn down [the|my] {thing}",
+    "[hey] [argus|hologram|companion] turn [the|my] {thing} down"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus Control",
+   "describe": "TV or speaker: mute",
+   "example": "mute the living room tv",
+   "phrases": [
+    "[hey] [argus|hologram|companion] mute [the|my] {thing}"
+   ],
+   "action": null,
+   "op": null
+  },
+  {
+   "group": "Argus hands",
+   "describe": "stop working on my screen",
+   "example": "hands off",
+   "phrases": [
+    "[hey|ok|okay] [argus] (hands off|stop using my (screen|mouse|keyboard)|stop working on my screen)"
+   ],
+   "action": "argus_hands",
+   "op": "stop"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "work fully on your own",
+   "example": "work on your own",
+   "phrases": [
+    "[hey|ok|okay] [argus] (work|do it|do things) [fully|completely] on your own",
+    "[hey|ok|okay] [argus] you can work on your own",
+    "[hey|ok|okay] [argus] do it [all] yourself",
+    "[hey|ok|okay] [argus] full auto"
+   ],
+   "action": "argus_hands",
+   "op": "mode"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "ask before risky steps",
+   "example": "ask me before risky steps",
+   "phrases": [
+    "[hey|ok|okay] [argus] ask [me] before (risky|big|important) (steps|things|changes)",
+    "[hey|ok|okay] [argus] ask before you (click|change) (things|anything)"
+   ],
+   "action": "argus_hands",
+   "op": "mode"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "only explain, don't touch my screen",
+   "example": "just explain",
+   "phrases": [
+    "[hey|ok|okay] [argus] just (explain|tell me how)",
+    "[hey|ok|okay] [argus] only explain",
+    "[hey|ok|okay] [argus] (dont|do not) touch my screen"
+   ],
+   "action": "argus_hands",
+   "op": "mode"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "find a Windows setting",
+   "example": "find the bluetooth setting",
+   "phrases": [
+    "[hey|ok|okay] [argus] (find|where is|where are|take me to|get me to) [the|my] {what} (setting|settings|option|options)"
+   ],
+   "action": "argus_hands",
+   "op": "do"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "open a Windows setting",
+   "example": "open the night light settings",
+   "phrases": [
+    "[hey|ok|okay] [argus] (open|show me) [the|my] {what} (setting|settings)"
+   ],
+   "action": "argus_hands",
+   "op": "do"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "tell me how to do something",
+   "example": "tell me how to change my wallpaper",
+   "phrases": [
+    "[hey|ok|okay] [argus] (explain|tell me|walk me through) how to {what}",
+    "[hey|ok|okay] [argus] walk me through {what}"
+   ],
+   "action": "argus_hands",
+   "op": "explain"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "rename files on screen",
+   "example": "rename these files",
+   "phrases": [
+    "[hey|ok|okay] [argus] rename {what}"
+   ],
+   "action": "argus_hands",
+   "op": "do"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "fill in a form on screen",
+   "example": "fill in this form",
+   "phrases": [
+    "[hey|ok|okay] [argus] fill (in|out) {what}"
+   ],
+   "action": "argus_hands",
+   "op": "do"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "organize files on screen",
+   "example": "organize my downloads folder",
+   "phrases": [
+    "[hey|ok|okay] [argus] (organize|organise|tidy up) {what}"
+   ],
+   "action": "argus_hands",
+   "op": "do"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "sort files on screen",
+   "example": "sort my downloads by date",
+   "phrases": [
+    "[hey|ok|okay] [argus] sort {what}"
+   ],
+   "action": "argus_hands",
+   "op": "do"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "do something on my screen",
+   "example": "take over and change my wallpaper",
+   "phrases": [
+    "[hey|ok|okay] [argus] (take over|take control) [and] {what}",
+    "[hey|ok|okay] [argus] (use|on) my (screen|computer|pc|mouse) [to] {what}",
+    "[hey|ok|okay] [argus] {what} on my screen"
+   ],
+   "action": "argus_hands",
+   "op": "do"
+  },
+  {
+   "group": "Argus hands",
+   "describe": "Argus, do something on screen",
+   "example": "argus open notepad and type hello",
+   "phrases": [
+    "[hey|ok|okay] argus {what}"
+   ],
+   "action": "argus_hands",
+   "op": "do"
   }
  ],
  "actions": [
@@ -5269,6 +6861,121 @@
    "describe": "Use the webcam: show-and-ask, read text, photos, scans, recordings, a call with the companion.",
    "examples": [
     "what is this"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "argus_mind",
+   "group": "Argus",
+   "describe": "Argus's mind: memory, answers, live answers, research, game tips, email, messages, calendar, building, fixing the PC, own skills.",
+   "examples": [
+    "what did i say about the gpu last week"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "argus_send",
+   "group": "Argus",
+   "describe": "Send the reply Argus drafted, run an approved fix step, or delete all conversation memory (always asks first).",
+   "examples": [
+    "send it"
+   ],
+   "risk": "confirm",
+   "pc": false
+  },
+  {
+   "id": "argus_control",
+   "group": "Argus Control",
+   "describe": "Argus Control: SignalRGB lights (color, effect, brightness, on/off), Home Assistant devices, Gaming or AI performance, and protocols (run, list, make by voice).",
+   "examples": [
+    "set the lights to red",
+    "engage gaming protocol"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "argus_protocol_delete",
+   "group": "Argus Control",
+   "describe": "Delete one of your protocols (asks first).",
+   "examples": [
+    "delete the movie night protocol"
+   ],
+   "risk": "confirm",
+   "pc": false
+  },
+  {
+   "id": "argus_hands",
+   "group": "Argus hands",
+   "describe": "Argus operates apps on screen (rename files, find a setting, fill a form), launches games and presses in-game keys.",
+   "examples": [
+    "find the bluetooth setting",
+    "launch valorant"
+   ],
+   "risk": "safe",
+   "pc": true
+  },
+  {
+   "id": "guardian_status",
+   "group": "Guardian",
+   "describe": "Guardian's PC report: temperatures, graphics memory and hogs, RAM, disk, security.",
+   "examples": [
+    "guardian status",
+    "how are my temps"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "guardian_hogs",
+   "group": "Guardian",
+   "describe": "List the programs hogging graphics memory and offer to close them.",
+   "examples": [
+    "close hogs",
+    "what's using my graphics card"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "guardian_close",
+   "group": "Guardian",
+   "describe": "Close one program that hogs the graphics card or memory.",
+   "examples": [
+    "close the hog SignalRGB"
+   ],
+   "risk": "confirm",
+   "pc": true
+  },
+  {
+   "id": "guardian_away",
+   "group": "Guardian",
+   "describe": "Guard the PC while you're away (log anyone who uses it), or stop.",
+   "examples": [
+    "guard my PC",
+    "stop guarding"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "guardian_brief",
+   "group": "Guardian",
+   "describe": "Say what the Guardian saved while you were away.",
+   "examples": [
+    "what happened while I was away"
+   ],
+   "risk": "safe",
+   "pc": false
+  },
+  {
+   "id": "guardian_security",
+   "group": "Guardian",
+   "describe": "Check startup items, new programs and failed sign-ins now.",
+   "examples": [
+    "run a security check"
    ],
    "risk": "safe",
    "pc": false

@@ -1,0 +1,88 @@
+<section>
+<h2 id="argusvoice">34. Argus voice phrases: Control, Guardian, Hands, Talk, Mind</h2>
+<p class="grp-intro">Built on December 27, 2026, from the owner's 20 answers. "Argus" (or "Hey Argus") may come first in every phrase. Plain phrase tables understand them, so matching a phrase uses no AI tokens. Talk phrases count only while Argus is the companion; with CRT Bot they keep their older meaning. Every phrase here was read from the code and its tests; none was tried in the running app yet {NV}. The full lists with every wording are in the How-To guide, Section 10.</p>
+
+<h3>Control: lights, protocols, performance, smart home</h3>
+<table class="cmd"><colgroup><col style="width:32%"><col style="width:44%"><col style="width:24%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th><th>Notes</th></tr></thead>
+<tr class="grp"><td colspan="3">SignalRGB lights</td></tr>
+<tr><td><b>Set the lights to red</b><span class="ph">blue lights &middot; make it green &middot; set the lights to neon</span></td><td>A color becomes SignalRGB's Solid Color effect. An effect name picks that effect.</td><td>Works without SignalRGB's API or Pro {NV}.</td></tr>
+<tr><td><b>Rainbow mode</b><span class="ph">&lsaquo;effect&rsaquo; mode / effect &middot; use the &lsaquo;effect&rsaquo; effect</span></td><td>Runs an installed effect. Only whole effect names count.</td><td></td></tr>
+<tr><td><b>Lights off / lights on</b><span class="ph">kill the lights &middot; lights out &middot; lights back on</span></td><td>Off is solid black without the API. On brings back the last color or effect.</td><td></td></tr>
+<tr><td><b>Dim the lights</b><span class="ph">dim the lights to 30 percent &middot; brighten the lights &middot; full brightness</span></td><td>Changes brightness.</td><td>Without the API, dim darkens the last solid color.</td></tr>
+<tr><td><b>Next effect</b><span class="ph">previous effect &middot; shuffle the lights</span></td><td>Steps through effects.</td><td>Needs the API.</td></tr>
+<tr><td><b>Pulse the lights with your voice</b><span class="ph">stop pulsing the lights</span></td><td>Brightness follows Argus's voice while it speaks.</td><td>Off by default. Needs the API.</td></tr>
+<tr class="grp"><td colspan="3">Protocols (named routines)</td></tr>
+<tr><td><b>Engage gaming protocol</b><span class="ph">run the movie night protocol &middot; movie protocol</span></td><td>Runs a protocol's steps in order. Ready-made: Gaming, Work, Night, Focus and Movie.</td><td>A failed step is reported; the rest still run.</td></tr>
+<tr><td><b>Stand down</b><span class="ph">disengage the gaming protocol</span></td><td>Goes back to everyday.</td><td></td></tr>
+<tr><td><b>Create a protocol called movie night that dims the lights and opens Netflix</b></td><td>Turns the sentence into steps, reads them back and asks <span class="say">"Shall I save it?"</span></td><td>Say "yes, save it" or "no" within 2 minutes.</td></tr>
+<tr><td><b>List my protocols</b><span class="ph">what does the gaming protocol do</span></td><td>Names them or reads one back.</td><td></td></tr>
+<tr><td><b>Delete the movie night protocol</b></td><td>Deletes your own protocol.</td><td>{ASK}</td></tr>
+<tr class="grp"><td colspan="3">Performance modes</td></tr>
+<tr><td><b>Gaming performance</b><span class="ph">free up the graphics card</span></td><td>Game mode: unloads the local AI models from the graphics card.</td><td>Switches by itself when a game starts (on by default).</td></tr>
+<tr><td><b>AI performance</b><span class="ph">give the graphics card back to the AI</span></td><td>Code mode: starts the voice servers again.</td><td></td></tr>
+<tr><td><b>Which performance mode is on</b></td><td>Says the current mode.</td><td></td></tr>
+<tr class="grp"><td colspan="3">Smart home (Home Assistant; untested, no hub yet)</td></tr>
+<tr><td><b>Turn on the desk lamp</b><span class="ph">set the desk lamp to 40 percent &middot; make the desk lamp blue &middot; activate the movie scene</span></td><td>Lights, switches, fans and scenes that Home Assistant lists.</td><td>Only devices the hub has. {NV}</td></tr>
+<tr><td><b>Pause the living room TV</b><span class="ph">play / stop &middot; set the living room TV volume to 20 &middot; turn up / down &middot; mute</span></td><td>TVs and speakers as media players.</td><td>{NV}</td></tr>
+<tr><td><b>Find my smart home devices</b></td><td>Reads the device list again.</td><td></td></tr>
+</table>
+
+<h3>Guardian: PC health, security and away</h3>
+<table class="cmd"><colgroup><col style="width:32%"><col style="width:44%"><col style="width:24%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th><th>Notes</th></tr></thead>
+<tr><td><b>Guardian status</b><span class="ph">how are my temps &middot; PC health report</span></td><td>Temperatures, graphics memory and hogs, RAM, disk and security.</td><td>Needs LibreHardwareMonitor's local server for most temperatures.</td></tr>
+<tr><td><b>Close hogs</b><span class="ph">what's using my graphics card &middot; free up my GPU</span></td><td>Closes allow-listed hogs and names the rest.</td><td>Never the home AI, the game, Windows or Omnex.</td></tr>
+<tr><td><b>Close the hog &lsaquo;program&rsaquo;</b></td><td>Closes one program.</td><td>{ASK}</td></tr>
+<tr><td><b>Guard my PC</b><span class="ph">watch the computer while I'm gone &middot; stop guarding</span></td><td>Logs anyone who uses the PC while you are away.</td><td>Only your face or "stop guarding" ends it.</td></tr>
+<tr><td><b>What happened while I was away</b></td><td>Says the saved notes, most serious first.</td><td>Also told when the camera sees you come back.</td></tr>
+<tr><td><b>Run a security check</b><span class="ph">check my startup programs</span></td><td>Startup items, new unsigned programs and failed sign-ins.</td><td>Sign-ins need administrator rights.</td></tr>
+</table>
+<p class="small">"How's my PC doing" stays voice control's PC status. "I'm back" and "I'm leaving" stay the companion's, and now include the Guardian's away notes.</p>
+
+<h3>Hands: apps on screen and games</h3>
+<table class="cmd"><colgroup><col style="width:32%"><col style="width:44%"><col style="width:24%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th><th>Notes</th></tr></thead>
+<tr><td><b>Argus, &lsaquo;task&rsaquo;</b><span class="ph">Argus, open notepad and type hello &middot; rename these files &middot; fill in this form &middot; organize my downloads folder &middot; sort my downloads by date &middot; take over and change my wallpaper &middot; &hellip; on my screen</span></td><td>Argus works the app in front one step at a time. A banner at the top of that screen says what it is doing.</td><td>Up to 15 steps. Never passwords, payments, buying, sending, deleting or permission prompts.</td></tr>
+<tr><td><b>Find the Bluetooth setting</b><span class="ph">open the night light settings</span></td><td>Opens the Windows Settings page.</td><td>No AI for 42 known pages.</td></tr>
+<tr><td><b>Tell me how to change my wallpaper</b><span class="ph">walk me through &hellip;</span></td><td>Explains the steps without touching the screen.</td><td></td></tr>
+<tr><td><b>Stop</b><span class="ph">hands off &middot; go ahead &middot; carry on &middot; skip that</span></td><td>Stops it, or answers its pause.</td><td>Esc and a fast mouse fling to an outer corner also stop it.</td></tr>
+<tr><td><b>Work on your own</b><span class="ph">ask me before risky steps &middot; just explain</span></td><td>Sets the screen mode.</td><td>Default: on its own.</td></tr>
+<tr><td><b>What games do I have</b><span class="ph">start my last game &middot; rescan my games</span></td><td>Reads Steam, Epic, Riot, EA and GOG from the files they keep.</td><td>No accounts, no internet.</td></tr>
+<tr><td><b>Launch Valorant</b><span class="ph">play / start / boot up &lsaquo;game&rsaquo;</span></td><td>Starts an installed game.</td><td>Asks "Which one?" when unsure.</td></tr>
+<tr><td><b>Record that</b><span class="ph">record the game &middot; screenshot the game</span></td><td>Game Bar's last 30 s, recording, or a screenshot.</td><td>{NV}</td></tr>
+<tr><td><b>Mute Discord</b><span class="ph">deafen me on Discord</span></td><td>Presses your Discord keys.</td><td>Defaults Ctrl+Shift+M and Ctrl+Shift+D.</td></tr>
+<tr><td><b>What's my FPS</b></td><td>Reads frames a second with PresentMon, if installed.</td><td>Otherwise gives the graphics card load.</td></tr>
+</table>
+
+<h3>Talk: briefings, conversation, personality</h3>
+<table class="cmd"><colgroup><col style="width:32%"><col style="width:44%"><col style="width:24%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th><th>Notes</th></tr></thead>
+<tr><td><b>Status report</b><span class="ph">brief me &middot; sitrep &middot; catch me up &middot; give me my morning briefing &middot; wrap up my day</span></td><td>Time, weather, calendar, PC status, Guardian notes, what Omnex did and downloads. Shown as a panel too.</td><td>"Good morning" and "good night" also give the briefings.</td></tr>
+<tr><td><b>That's all</b><span class="ph">thanks, that's it &middot; goodbye Argus &middot; dismissed</span></td><td>Ends a conversation. Until then it keeps listening without the wake word.</td><td>8 s of silence also ends it.</td></tr>
+<tr><td><b>Whisper mode on</b><span class="ph">talk quietly &middot; whisper mode off &middot; talk normally</span></td><td>Replies are the first sentence at low volume.</td><td>A whispered question also gets a whisper.</td></tr>
+<tr><td><b>Only listen to my voice</b><span class="ph">listen to anyone &middot; learn my voice</span></td><td>Voice lock. "Learn my voice" reads 5 short lines.</td><td>{NV}</td></tr>
+<tr><td><b>Be a butler</b><span class="ph">be professional &middot; adapt to me</span></td><td>Personality. Adapts by default: professional in work apps, relaxed in games and video.</td><td></td></tr>
+<tr><td><b>Be more proactive</b><span class="ph">only speak when I ask &middot; only speak up when it matters</span></td><td>How often it speaks unasked.</td><td>Default: when it matters.</td></tr>
+<tr><td><b>Follow my attention</b><span class="ph">stay where I put you &middot; make this monitor your home</span></td><td>Where it lives across your monitors.</td><td>Default: stays where put.</td></tr>
+<tr><td><b>My city is Denver</b></td><td>Sets the weather place.</td><td></td></tr>
+<tr><td><b>Clear the panels</b></td><td>Hides the cyan HUD panels.</td><td>A click closes one.</td></tr>
+</table>
+
+<h3>Mind: memory, answers, inbox, building</h3>
+<table class="cmd"><colgroup><col style="width:32%"><col style="width:44%"><col style="width:24%"></colgroup>
+<thead><tr><th>Say</th><th>What it does</th><th>Notes</th></tr></thead>
+<tr><td><b>What did I say about the GPU last week</b><span class="ph">what did you say about &hellip; &middot; what did we talk about yesterday &middot; search your memory for &hellip;</span></td><td>Searches every remembered voice and chat turn on this PC.</td><td>Private chats are never kept.</td></tr>
+<tr><td><b>Forget what we talked about today</b><span class="ph">stop remembering our conversations &middot; forget all our conversations</span></td><td>Deletes or pauses memory.</td><td>Forget all: {ASK}</td></tr>
+<tr><td><b>Ask Claude &hellip;</b><span class="ph">ask ChatGPT &hellip; &middot; ask the cloud &hellip; &middot; think hard about &hellip; &middot; answer locally &hellip;</span></td><td>Picks where the answer comes from. Hard questions go to the cloud by themselves, and it says so.</td><td>"Keep everything local" turns the cloud off.</td></tr>
+<tr><td><b>What's the weather</b><span class="ph">weather tomorrow &middot; what's in the news &middot; how did the Lakers do &middot; NBA scores &middot; who is Ada Lovelace</span></td><td>Live answers from free feeds with no keys.</td><td>{NET}</td></tr>
+<tr><td><b>Deep research on solid state batteries</b></td><td>Searches, reads the top pages and saves a report with sources in Documents.</td><td>{NET}</td></tr>
+<tr><td><b>Give me tips for this game</b><span class="ph">tips for Elden Ring</span></td><td>Tips for the game in front, or a named one.</td><td>{NET}</td></tr>
+<tr><td><b>Check my email</b><span class="ph">summarize my email &middot; draft a reply to the email from Sam &middot; send it</span></td><td>Reads and summarizes mail. Drafts replies. Sending needs your yes.</td><td>{ASK} {NV}</td></tr>
+<tr><td><b>Read my texts</b><span class="ph">read my Discord messages &middot; text Sam back saying on my way</span></td><td>Reads from Windows notifications. A reply is copied, and Discord or Phone Link opens for you to press Enter.</td><td>Never sends by itself.</td></tr>
+<tr><td><b>What's on my calendar tomorrow</b><span class="ph">add dentist tomorrow at 3 pm to my calendar</span></td><td>Reads the calendar feed and adds events on this PC.</td><td>Reminds 10 min before.</td></tr>
+<tr><td><b>Build me a timer app</b></td><td>Makes a project folder and opens a Code session.</td><td></td></tr>
+<tr><td><b>Fix my PC problem: the sound keeps cutting out</b><span class="ph">run fix step 1</span></td><td>Reads recent errors and proposes up to 4 steps. Each runs only after your yes.</td><td>{ASK}</td></tr>
+<tr><td><b>Learn how to rename my screenshots</b><span class="ph">improve yourself &middot; any new skills &middot; approve the new skill</span></td><td>Drafts its own skills and waits for your OK.</td><td>Overnight by default.</td></tr>
+</table>
+</section>

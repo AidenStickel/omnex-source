@@ -18,6 +18,18 @@ installCompanion({ "companion.on": "1" });
 const { installCameraVoice } = await imp("voice/cameraCommands.ts");
 installCameraVoice();
 const { live } = await imp("companion/live.ts");
+// Argus (December 27): the app loads these after start-up; here they are read as if Argus were the companion with
+// live answers and a calendar on, so their examples resolve. Phrases that still need something waiting (a protocol
+// to save, a draft to send, an installed game, a Home Assistant device) get no step and their own badge.
+const { talkLive } = await imp("argus/talk/talkCommands.ts");
+talkLive.argus = true;
+const { mindFlags } = await imp("argus/mind/settings.ts");
+mindFlags.live = true;
+mindFlags.calendar = true;
+(await imp("voice/argusMindCommands.ts")).installArgusMind();
+(await imp("voice/argusControlCommands.ts")).installArgusControl();
+(await imp("voice/argusHandsCommands.ts")).installArgusHands();
+await imp("argus/guardian/voiceActions.ts");
 
 const first = (t) => {
   const st = matchCommand(t);

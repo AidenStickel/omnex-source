@@ -87,9 +87,13 @@ const heads = [...body.matchAll(/<h2 id="([\w-]+)">([\s\S]*?)<\/h2>/g)].map((m) 
 const { out: t1 } = await pagesText(first);
 const toc = {};
 const norm = (s) => s.replace(/[^A-Za-z0-9]/g, "").toLowerCase();
+// The contents can run onto page 2: skip every page that lists five or more headings.
+const keys = heads.map((h) => norm(h.text).slice(0, 40));
+let tocLast = 0;
+t1.forEach((t, i) => { if (keys.filter((k) => norm(t).includes(k)).length >= 5) tocLast = Math.max(tocLast, i); });
 for (const h of heads) {
   const key = norm(h.text).slice(0, 40);
-  const idx = t1.findIndex((t, i) => i > 0 && norm(t).includes(key));
+  const idx = t1.findIndex((t, i) => i > tocLast && norm(t).includes(key));
   toc[h.id] = idx >= 0 ? String(idx + 1) : "?";
 }
 // Pass 2.
