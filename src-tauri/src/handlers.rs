@@ -45,6 +45,7 @@ macro_rules! omnex_handlers {
                 local_server::local_profile_save,
                 local_server::local_profile_remove,
                 modes::gpu_mode_get, modes::gpu_mode_set, modes::gpu_mode_auto_set,
+                argus_control::argus_rgb, argus_control::argus_rgb_url, argus_control::argus_rgb_info, argus_control::argus_wallpaper_set, argus_control::argus_game_scan, argus_control_ha::argus_ha_connect, argus_control_ha::argus_ha_status, argus_control_ha::argus_ha_states, argus_control_ha::argus_ha_service,
                 kits::kit_list, kits::kit_status, kits::kit_set,
                 setup_wizard::wizard_scan, setup_wizard::wizard_download, setup_wizard::wizard_start, setup_wizard::wizard_test_running,
                 engine::engine_list, engine::engine_save, engine::engine_find, engine::engine_pick, engine::engine_start, engine::engine_stop, engine::engine_restart, engine::engine_status, engine::engine_logs,

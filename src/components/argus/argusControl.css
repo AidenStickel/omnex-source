@@ -1,0 +1,17 @@
+/* Argus Control card (Companion page). Uses the theme's colors only. */
+.ac-full h4 { margin: 14px 0 6px; }
+.ac-line { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ac-line .grow { flex: 1; }
+.ac-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; align-items: center; }
+.ac-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; border: 1px solid var(--border, #444); vertical-align: -1px; }
+.ac-msg { display: block; margin-top: 4px; }
+.ac-field { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; font-size: 0.9em; }
+.ac-list { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 8px; }
+.ac-list li { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--border, #333); border-radius: 8px; }
+.ac-list .t { display: flex; flex-direction: column; min-width: 0; }
+.ac-list .t small { overflow: hidden; text-overflow: ellipsis; }
+.ac-editor { border: 1px solid var(--border, #333); border-radius: 8px; padding: 10px; margin: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+.ac-steps { margin: 4px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.ac-steps li { display: grid; grid-template-columns: 170px 1fr auto; gap: 6px; align-items: center; }
+.ac-steps li.bad select, .ac-steps li.bad input { outline: 1px solid var(--danger, #c44); }
+.ac-devs { margin: 6px 0; padding-left: 18px; max-height: 180px; overflow: auto; }
