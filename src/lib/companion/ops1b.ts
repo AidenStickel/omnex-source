@@ -5,7 +5,7 @@
 import { workspaces } from "../api";
 import { askHome } from "../voice/homeAi";
 import { EXTRA, runStep, type RunCtx, type RunResult } from "../voice/registry";
-import { muteFor } from "../voice/v3/quiet";
+import { muteFor, unmute } from "../voice/v3/quiet";
 import { bubble, confirmSay, loadCompanion, openCompanion, refreshFollow, saveCompanion, tell, voiceCtl } from "./cmdKit";
 import { FACTS, JOKES, feelingLine, guessStep, pickFresh, rpsRound, type Rps } from "./fun";
 import { live } from "./live";
@@ -19,6 +19,8 @@ import { tuneLine, type TuneKey } from "./tune";
 
 const seen = new Set<string>();
 /** An answer: spoken whatever the confirm style (it isn't a confirmation). */
+/** Where the talk slider was before quiet mode (restored by "you can talk again"). */
+const TALK_BEFORE = "omnex.companion.talkBefore";
 const answer = (say: string, ...tells: [string, string?][]): RunResult => {
   for (const [op, arg] of tells) tell(op, arg ?? "");
   return { say };
@@ -82,6 +84,21 @@ export async function run1b(op: string, arg: string, ctx?: RunCtx): Promise<RunR
       const mins = Math.max(1, Math.min(600, Number(arg) || 60));
       window.setTimeout(() => muteFor(mins * 60000), 3500);
       return answer(mins === 60 ? "Okay, quiet for an hour. I'll still be here." : `Okay, quiet for ${mins} minutes.`, ["play", "happy"]);
+    }
+    case "hush": {
+      // Quiet mode: the "How much it talks" slider goes to Silent (answers stay in its bubble), remembering where it was.
+      if (s.talk > 0) localStorage.setItem(TALK_BEFORE, String(s.talk));
+      await saveCompanion({ talk: 0 });
+      (await voiceCtl()).stopSpeaking();
+      tell("play", "happy");
+      bubble("Okay, I'll keep quiet. Say “you can talk again” whenever you want me back.");
+      return { say: "", quiet: true };
+    }
+    case "talkagain": {
+      const before = Math.max(1, Math.min(3, Number(localStorage.getItem(TALK_BEFORE)) || 2));
+      unmute();
+      await saveCompanion({ talk: s.talk > 0 ? s.talk : before });
+      return answer("Thanks! I'm back to normal.", ["wave"]);
     }
     case "louder":
     case "softer": {

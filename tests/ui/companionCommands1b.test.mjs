@@ -49,6 +49,8 @@ test("each group, with or without the name", () => {
     // attention
     "look at me": ["look", ""], "watch this": ["watch", ""], "be quiet for an hour": ["mute", "60"], "mute yourself for 15 minutes": ["mute", "15"],
     "talk louder": ["louder", ""], "speak softer": ["softer", ""],
+    "you talk too much": ["hush", ""], "stay quiet": ["hush", ""], "quiet mode": ["hush", ""], "bot youre talking too much": ["hush", ""],
+    "you can talk again": ["talkagain", ""], "talk normally": ["talkagain", ""], "quiet mode off": ["talkagain", ""], "unmute yourself": ["talkagain", ""],
     // timers
     "remind me at 5 pm to stretch": ["remindat", "5 pm|stretch"], "remind me to call mom at 6 30 pm": ["remindat", "6 30 pm|call mom"],
     "hold a timer for 10 minutes": ["timer", "10 minutes"], "start a focus timer": ["pomodoro", "start"], "stop the focus timer": ["pomodoro", "stop"],

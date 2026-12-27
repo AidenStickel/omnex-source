@@ -37,6 +37,9 @@ export const COMPANION_1B: CatalogEntry[] = [
   E("watch this", "watch this", ["watch this", "check this out", "look at this"], () => op("watch")),
   E("mute for an hour", "be quiet for an hour", ["(be quiet|mute [yourself]|stop talking|go quiet|hush) for (an|1|one) hour", "mute (yourself|your voice) for a while"], () => op("mute", "60")),
   E("mute for minutes", "be quiet for 20 minutes", ["(be quiet|mute [yourself]|stop talking|go quiet) for {n} minutes"], (s) => (/^\d+$/.test(s.n) ? op("mute", s.n) : null)),
+  // Quiet mode (owner, 2026-12-27): stays silent (answers only in its bubble) until "you can talk again".
+  E("quiet mode", "you talk too much", ["(you talk|youre talking|you are talking) too much", "too much talking", "(stay|keep|go) quiet", "be quiet (from now on|until i say so|for now)", "[turn on] quiet mode [on]", "stop talking so much", "silence yourself"], () => op("hush")),
+  E("talk again", "you can talk again", ["you can (talk|speak) (again|now)", "(talk|speak) (again|normally) [again]", "unmute yourself", "quiet mode off", "(turn off|end|stop) quiet mode"], () => op("talkagain")),
   E("talk louder", "talk louder", ["(talk|speak) (louder|up)", "speak up", "i cant hear you"], () => op("louder")),
   E("talk softer", "talk softer", ["(talk|speak) (softer|quieter|more quietly)", "(be|a bit) quieter", "too loud"], () => op("softer")),
   // ---- timers ----
