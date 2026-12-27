@@ -1,0 +1,43 @@
+<section class="first">
+<div class="hero"><h1>Omnex Backup and New PC Guide</h1><div class="meta">Back up your whole Omnex system, Argus included, and move it to a new PC exactly as it is today &middot; read from the Omnex code (branch <i>overhaul</i>) and a read-only survey of this PC &middot; December 27, 2026</div></div>
+
+<div class="px"><b>Purpose:</b> Give the Omnex owner one step-by-step guide to back up the entire Omnex system onto an external drive and rebuild it on a new PC as an exact clone.<br>
+<b>EX:</b> Plug in an external drive, open <b>Settings &rarr; Backup</b>, press <b>Back up now</b> and pick the drive; Omnex copies everything it needs (about 27 GB on this PC) into one dated folder with a manifest, checksums and restore notes. Three secrets never go in automatically: the update signing key, the sync server's <code>.env</code> and <code>CONNECT.txt</code>. Copy those by hand (Section 3). On the new PC, follow Section 5 in order, then tick every box in Section 7.</div>
+
+<div class="kpis">
+<div class="kpi"><b>26.7 GB</b><span>What the Backup button copies by default on this PC {MEAS}</span></div>
+<div class="kpi"><b>+51 GB</b><span>AI models (Ollama 46.7 GB, LM Studio 4.7 GB), off by default {MEAS}</span></div>
+<div class="kpi"><b>10</b><span>Checkboxes: 6 on by default, 4 off</span></div>
+<div class="kpi"><b>0</b><span>Files deleted or moved on this PC by a backup</span></div>
+</div>
+
+<p class="small">Labels: {MEAS} = measured on the owner's PC on December 27, 2026 [22]. {INF} = a conclusion drawn from the code or the files, not stated in them. {ASM} = an assumption about your setup; check it. {NV} = in the code and its tests, not yet tried on a real new PC. {SEC} = a secret you copy by hand. {DON} / {DOFF} = a Backup checkbox's starting state. Sizes use 1 GB = 1024 MB, the way Omnex shows them. Menu paths use &rarr;. Numbers in brackets, such as [1], point to the References at the end.</p>
+
+<h3>Contents</h3>
+<div class="toc toc2">
+<div><span class="t">1. What makes up your Omnex system</span><span class="dots"></span><span class="pg" data-pg="pieces"></span></div>
+<div><span class="t">2. Back up with Settings &rarr; Backup</span><span class="dots"></span><span class="pg" data-pg="button"></span></div>
+<div><span class="t">3. The signing key and other secrets</span><span class="dots"></span><span class="pg" data-pg="secrets"></span></div>
+<div><span class="t">4. The sync server, Tailscale and the Mac</span><span class="dots"></span><span class="pg" data-pg="sync"></span></div>
+<div><span class="t">5. The new PC, step by step</span><span class="dots"></span><span class="pg" data-pg="newpc"></span></div>
+<div><span class="t">6. The graphics card settings</span><span class="dots"></span><span class="pg" data-pg="gpu"></span></div>
+<div><span class="t">7. Check everything after the restore</span><span class="dots"></span><span class="pg" data-pg="verify"></span></div>
+<div><span class="t">8. Troubleshooting</span><span class="dots"></span><span class="pg" data-pg="trouble"></span></div>
+<div><span class="t">9. The one-page quick checklist</span><span class="dots"></span><span class="pg" data-pg="quick"></span></div>
+<div><span class="t">References</span><span class="dots"></span><span class="pg" data-pg="refs"></span></div>
+</div>
+
+<h3>The whole move on one page</h3>
+<ol class="steps">
+<li><b>Plug in an external drive</b> with at least 30 GB free, or 85 GB with the AI models. A USB SSD is fastest.</li>
+<li><b>Open Settings &rarr; Backup.</b> Wait for the sizes to fill in. Tick the AI models if you want them on the drive.</li>
+<li><b>Press Back up now</b>, pick the drive in File Explorer, check the size line, and press <b>Start backup</b> (Section 2).</li>
+<li><b>Copy the secrets by hand</b> into a <code>secrets</code> folder on the same drive (Section 3).</li>
+<li><b>Push your code to GitHub</b> (<code>git push --all</code>) so the new PC can clone it.</li>
+<li><b>On the new PC</b>, give the drives the letters G: and N:, install the tools in the order of Section 5, and copy the folders back.</li>
+<li><b>Install Omnex</b>, copy its data folder back, and open it.</li>
+<li><b>Restore the sync server</b> if the new PC hosts it, and point the Mac and the phone at it (Section 4).</li>
+<li><b>Re-run the local AI speed and logic test</b> on the new graphics card (Section 6).</li>
+<li><b>Tick every box</b> in Section 7. Keep the old PC untouched until all of them pass.</li>
+</ol>
+</section>

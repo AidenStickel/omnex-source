@@ -392,3 +392,26 @@ game flows for all three games).
 The camera plugin and the hand model on a real device (rotation, front-camera orientation, model download and
 speed, GPU or CPU), the native JPEG encoder and rotation, the frame rate over Tailscale and home Wi-Fi, the widget on a
 home screen (picture and tap), the hand-off walk on the PC with a real phone, and phone notifications for alerts.
+
+## Settings → Backup and the New PC guide (as built, 2026-12-27)
+
+Owner's ask: a step-by-step guide to move the whole Omnex system (Argus included) to a new PC, plus a Settings
+button that does what the guide says. Answers: external drive; by hand for now, but a Backup button that opens a
+native folder picker; everything, exactly.
+
+- **UI:** a new Settings group "Backup" with `src/components/backup/BackupCard.tsx`, lazy-loaded (SettingsPage is
+  itself lazy, so start-up JS is unchanged). Ten checkboxes with live sizes, a total, "Never included", Back up now
+  (native picker) → size line with free space (refuses when it won't fit or when the target lies inside a copied
+  folder) → progress bar + text bar + ETA + Cancel → result with skipped files and Open backup folder.
+- **Plan (pure, tested):** `src/lib/backup/plan.ts` (items, jobs per item, exclusions, fits, folder name, ETA) and
+  `src/lib/backup/manifest.ts` (manifest.json, RESTORE.md). Tests: `tests/ui/backupPlan.test.mjs`.
+- **Rust:** `src-tauri/src/fullbackup/` — `mod.rs` (roots, measure, free space, picker via tauri-plugin-dialog,
+  docker check, start/cancel/write/open), `copy.rs` (walk, exclusions, a hard secret list, `VACUUM INTO` for every
+  SQLite file with its -wal/-shm folded in, never overwrite, checksums.sha256 for files up to 1 MB), `extra.rs`
+  (`docker exec supabase-db pg_dumpall` and the git bundle / uncommitted patch / untracked files, remote passwords
+  stripped). Copy-only: no source file is ever deleted or moved.
+- **Defaults:** Omnex data, voice lab + tools + speech models, G:\Apps, wallpaper + shortcuts, Omnex Stuff, Claude
+  Code memory on; Ollama and LM Studio models, source code and the sync server dump off.
+- **Guide:** `docs/migration-guide/` → `docs/Omnex_Backup_and_New_PC_Guide.pdf`.
+- **Not tried for real:** no backup of the owner's real data was run; no restore onto a real new PC; the docker dump
+  path was not run during testing (same command as selfhost/backup.sh).

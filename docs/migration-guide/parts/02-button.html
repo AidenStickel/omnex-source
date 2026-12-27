@@ -1,0 +1,89 @@
+<section>
+<h2 id="button">2. Back up with Settings &rarr; Backup</h2>
+<p>The Backup button does exactly what this guide describes, in one go [1], [4], [6]. It only copies. It never deletes, moves or changes a file on this PC [2]. Files it can't read are listed, and the backup carries on [2].</p>
+
+<h3>2.1 Before you start</h3>
+<ol class="steps">
+<li>Plug in the external drive. Format it as <b>NTFS</b> if it is new. exFAT also works, but NTFS keeps file times and long paths better {INF}.</li>
+<li>Make sure the drive has room: about 30 GB for the default backup, about 85 GB with both AI model folders {MEAS}.</li>
+<li>Leave Omnex open. The databases are copied as consistent snapshots while Omnex runs [2], [23].</li>
+<li>For the <b>Sync server database dump</b>, Docker Desktop must be running with the sync server up [3].</li>
+</ol>
+
+<h3>2.2 The screens, in order</h3>
+<div class="shot"><span class="ttl">Settings &rarr; Backup &rarr; Back up everything</span><br>
+A short note says what the backup is for. Below it are ten checkboxes. Each shows its size and file count as Omnex measures it, for example <i>Voice lab, speech tools and models (22.3 GB &middot; 56,484 files)</i>. A folder that is missing shows <i>not found on this PC</i>. The line <b>Total</b> adds up the ticked items. <b>Never included</b> opens the list of secrets you copy by hand.
+<div class="bar"><span>&#9745; Omnex data</span><span>&#9745; Voice lab&hellip;</span><span>&#9745; G:\Apps</span><span>&#9745; Wallpaper&hellip;</span><span>&#9745; Omnex Stuff</span><span>&#9745; Claude Code memory</span><span>&#9744; Ollama models</span><span>&#9744; LM Studio models</span><span>&#9744; Source code</span><span>&#9744; Sync server dump</span><span class="p">Back up now&hellip;</span></div></div>
+<ol class="steps">
+<li><b>Wait for the sizes.</b> The button reads <i>Measuring&hellip;</i> until every folder is measured. Large folders take a few seconds each {INF}.</li>
+<li><b>Tick what you want.</b> Omnex remembers your ticks on this PC [6].</li>
+<li><b>Press Back up now&hellip;</b> File Explorer's folder picker opens with the title <i>Where should the Omnex backup go?</i> [1]. Pick the external drive (for example <code>E:\</code>) {ASM}.</li>
+<li><b>Read the size line.</b> Omnex shows the backup size and the free space on that drive. If it won't fit, it says so and offers <b>Pick another folder</b> [4]. It also refuses a folder that the backup itself copies, such as one inside <code>G:\OmnexWork\voicelab</code> [1], [4].</li>
+<li><b>Press Start backup.</b> A progress bar, a text bar such as <code>[████████░░░░░░░░░░░░] 40%</code>, the bytes and files copied, the time left, and the file being copied appear. <b>Cancel</b> stops it [6].</li>
+<li><b>Read the result.</b> It shows the files and size copied, the time taken and the folder. A list opens for any file it couldn't copy. <b>Open backup folder</b> opens it in File Explorer [1].</li>
+</ol>
+<div class="how"><b>Room check.</b> Omnex asks for the backup size plus 5% plus 512 MB before it starts [4]. When Windows can't report the free space, Omnex lets you start and shows a note {INF}.</div>
+
+<h3>2.3 What each checkbox copies</h3>
+<table class="sm">
+<thead><tr><th style="width:21%">Checkbox</th><th>What it copies (and skips)</th></tr></thead>
+<tbody>
+<tr><td><b>Omnex data</b> {DON}</td><td>The whole data folder [7], with each SQLite database (<code>omnex.db</code>, the daily copies, search and other <code>.db</code> files) copied by <code>VACUUM INTO</code> through a read-only connection. The write-ahead log is folded in, so no <code>-wal</code> or <code>-shm</code> files are copied [2], [23]. Also the web view's Local Storage and IndexedDB, <code>G:\OmnexWork\voice-data</code>, and a custom voice recordings folder if you picked one [12]. Skips the phone link's key pair: the new PC makes a new one, and the phone pairs again [11].</td></tr>
+<tr><td><b>Voice lab, speech tools and models</b> {DON}</td><td><code>G:\OmnexWork\voicelab</code>, <code>tools</code>, <code>models</code>, <code>voice-projects</code>, <code>uv-python</code>, <code>venv-wake</code> and <code>scratch\bench</code>. Skips <code>node_modules</code>, <code>logs</code>, <code>tmp</code>, <code>__pycache__</code>, <code>*.log</code> and <code>*.tmp</code> [4].</td></tr>
+<tr><td><b>G:\Apps</b> {DON}</td><td>Ollama (with <code>start-ollama-fast.cmd</code>), the Kokoro voices and the camera models. Skips <code>*.log</code> [4], [15].</td></tr>
+<tr><td><b>Wallpaper, hologram and startup shortcuts</b> {DON}</td><td><code>G:\OmnexWork\hologram</code>, the normal wallpaper named in <code>wallpaper-normal.json</code>, <code>Omnex wallpaper watcher.lnk</code> (Startup) and <code>Ollama (fast AI).lnk</code> (Start menu) [1], [16].</td></tr>
+<tr><td><b>Omnex Stuff folder</b> {DON}</td><td><code>Desktop\Omnex Stuff</code> with its New and Old folders.</td></tr>
+<tr><td><b>Claude Code memory</b> {DON}</td><td><code>%USERPROFILE%\.claude\projects\N--CodingStuff-Omnex\memory</code> and a global <code>CLAUDE.md</code> if you have one. Claude Code's settings and sign-in stay behind.</td></tr>
+<tr><td><b>Ollama AI models</b> {DOFF}</td><td><code>%USERPROFILE%\.ollama\models</code> (or the folder in <code>OLLAMA_MODELS</code>). Skips half-finished downloads [1].</td></tr>
+<tr><td><b>LM Studio AI models</b> {DOFF}</td><td>The folder named by <code>downloadsFolder</code> in <code>%USERPROFILE%\.lmstudio\settings.json</code> (here <code>G:\LocalAI</code>) [1].</td></tr>
+<tr><td><b>Source code</b> {DOFF}</td><td>For the folder shown (here <code>N:\CodingStuff\Omnex</code>; <b>Change&hellip;</b> picks another): <code>omnex.bundle</code> with every branch and its history, <code>uncommitted.patch</code>, <code>git-info.txt</code> (branches, remotes with any password removed, status, worktrees), untracked files, and the git-ignored private folders <code>docs\screenshots</code>, <code>docs\voice-samples</code> and <code>selfhost\supabase.ref</code> [3], [20], [24]. Skips <code>target</code>, <code>node_modules</code>, <code>dist</code>, <code>builds</code> and <code>.claude\worktrees</code>.</td></tr>
+<tr><td><b>Sync server database dump</b> {DOFF}</td><td>Runs <code>docker exec supabase-db pg_dumpall -U postgres --clean</code>, a read-only dump, into <code>sync-server\omnex-sync-db.sql</code>. A dump under 4 KB counts as failed, the same rule as <code>backup.sh</code> [3], [10], [25]. Also copies the newest nightly <code>omnex-db-*.sql.gz</code> and <code>omnex-files-*.tar.gz</code>, but never their <code>env-*</code> copies. The dump holds every account's sign-in data; keep the drive safe.</td></tr>
+</tbody>
+</table>
+
+<h3>2.4 What the backup folder holds</h3>
+<pre>E:\Omnex-Backup-2026-12-27-1405\        (date and time of the backup; -2, -3... if it exists)
+  manifest.json        what was copied from where, sizes, skipped files, Omnex version
+  RESTORE.md           restore steps for exactly the parts in this backup
+  checksums.sha256     SHA-256 of every copied file up to 1 MB
+  omnex-data\app-data\           -> %APPDATA%\com.omnex.app
+  omnex-data\webview\            -> %LOCALAPPDATA%\com.omnex.app\EBWebView\Default
+  drive-G\OmnexWork\...          -> G:\OmnexWork\...   (voicelab, tools, models, hologram, voice-data...)
+  drive-G\Apps\                  -> G:\Apps
+  shortcuts\Startup, shortcuts\Start Menu
+  omnex-stuff\                   -> Desktop\Omnex Stuff
+  claude-code\                   -> %USERPROFILE%\.claude
+  ai-models\ollama, ai-models\lm-studio        (when ticked)
+  source\git, source\local-only                (when ticked)
+  sync-server\                                 (when ticked)</pre>
+<p>Folders from G: keep their full path under <code>drive-G</code>. Restoring them means copying everything inside <code>drive-G</code> to <code>G:\</code> [4]. Check the small files any time with <code>sha256sum -c checksums.sha256</code> in Git Bash, run inside the backup folder [5].</p>
+<div class="card warn"><h4>Copy-only, with these rules</h4><ul class="tight">
+<li>It never overwrites a file. Each backup gets a new folder [1], [2].</li>
+<li>Cancel leaves the part copied so far in the backup folder. Delete that folder yourself if you don't want it [6].</li>
+<li>Links (symbolic links and junctions) are listed, not followed [2].</li>
+<li>Secrets are refused by name in Rust, whatever the plan says: <code>omnex.key</code>, <code>CONNECT.txt</code>, <code>.env</code> and <code>.env.*</code>, <code>*.key</code>, <code>key.pem</code>, <code>id_ed25519</code>, <code>id_rsa</code> and <code>credentials.json</code> [2].</li>
+</ul></div>
+
+<h3>2.5 The same backup by hand</h3>
+<p>Use this when Omnex won't open. <code>robocopy</code> ships with Windows [26]. Replace <code>E:\Omnex-Backup-manual</code> with your drive {ASM}.</p>
+<ol class="steps">
+<li><b>Close Omnex fully:</b> tray icon &rarr; <b>Exit</b>. A cleanly closed SQLite database can be copied as plain files {INF} [23].</li>
+<li>Run these in PowerShell, one at a time:</li>
+</ol>
+<pre>$B = "E:\Omnex-Backup-manual"
+robocopy "$env:APPDATA\com.omnex.app" "$B\omnex-data\app-data" /E /COPY:DAT /DCOPY:T /R:1 /W:1 /XD mobile-link
+robocopy "$env:LOCALAPPDATA\com.omnex.app\EBWebView\Default\Local Storage" "$B\omnex-data\webview\Local Storage" /E /R:1 /W:1
+robocopy "$env:LOCALAPPDATA\com.omnex.app\EBWebView\Default\IndexedDB" "$B\omnex-data\webview\IndexedDB" /E /R:1 /W:1
+foreach ($f in "voicelab","tools","models","voice-projects","uv-python","venv-wake","voice-data","hologram","scratch\bench") {
+  robocopy "G:\OmnexWork\$f" "$B\drive-G\OmnexWork\$f" /E /COPY:DAT /DCOPY:T /R:1 /W:1 /XD node_modules logs tmp __pycache__ /XF *.log *.tmp }
+robocopy "G:\Apps" "$B\drive-G\Apps" /E /COPY:DAT /DCOPY:T /R:1 /W:1 /XF *.log
+robocopy "$env:USERPROFILE\Desktop\Omnex Stuff" "$B\omnex-stuff" /E /R:1 /W:1
+robocopy "$env:USERPROFILE\.claude\projects\N--CodingStuff-Omnex\memory" "$B\claude-code\projects\N--CodingStuff-Omnex\memory" /E
+Copy-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\Omnex wallpaper watcher.lnk" "$B\"
+Copy-Item "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Ollama (fast AI).lnk" "$B\"
+# Optional, big:
+robocopy "$env:USERPROFILE\.ollama\models" "$B\ai-models\ollama\models" /E /R:1 /W:1
+robocopy "G:\LocalAI" "$B\ai-models\lm-studio" /E /R:1 /W:1</pre>
+<div class="card warn"><h4>Never use /MIR or /PURGE</h4><p>Those robocopy switches delete files in the destination that the source lacks [26]. Pointed the wrong way, they delete your originals. <code>/E</code> only copies.</p></div>
+<p>Add the source code and the sync server by hand with Sections 4 and 5.11. Copy the normal wallpaper too: its path is the <code>path</code> line in <code>G:\OmnexWork\hologram\wallpaper-normal.json</code> [16].</p>
+</section>
