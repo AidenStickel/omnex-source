@@ -1,0 +1,2511 @@
+{
+ "releases": [
+  {
+   "id": "release:3.1",
+   "release": "3.1",
+   "name": "Legacy recovery",
+   "status": "planned",
+   "goal": "Stabilize and archive Claude Auto-Resume 3.0 before any migration.",
+   "features": []
+  },
+  {
+   "id": "release:4.0",
+   "release": "4.0",
+   "name": "Windows foundation",
+   "status": "built",
+   "goal": "Desktop shell, database, vault and the core app experience.",
+   "features": [
+    "27",
+    "34",
+    "108",
+    "N1",
+    "N2",
+    "N3",
+    "N4",
+    "N5",
+    "N6"
+   ]
+  },
+  {
+   "id": "release:4.1",
+   "release": "4.1",
+   "name": "Unified chat",
+   "status": "built",
+   "goal": "Real AI: Claude, ChatGPT, Ollama and LM Studio in one chat.",
+   "features": [
+    "41",
+    "42",
+    "50",
+    "37",
+    "71",
+    "36",
+    "93",
+    "109",
+    "110"
+   ]
+  },
+  {
+   "id": "release:4.2",
+   "release": "4.2",
+   "name": "Workspaces and history",
+   "status": "built",
+   "goal": "Projects that hold conversations, files and settings.",
+   "features": [
+    "16",
+    "39",
+    "62",
+    "47",
+    "48",
+    "49",
+    "68",
+    "40",
+    "31"
+   ]
+  },
+  {
+   "id": "release:4.3",
+   "release": "4.3",
+   "name": "Memory and knowledge",
+   "status": "built",
+   "goal": "Context that follows you across models.",
+   "features": [
+    "61",
+    "63",
+    "64",
+    "65",
+    "66",
+    "67",
+    "69",
+    "70"
+   ]
+  },
+  {
+   "id": "release:4.4",
+   "release": "4.4",
+   "name": "Automation core",
+   "status": "built",
+   "goal": "Rebuild Auto-Resume safely inside Omnex.",
+   "features": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "32",
+    "33",
+    "N7"
+   ]
+  },
+  {
+   "id": "release:4.5",
+   "release": "4.5",
+   "name": "Task management and desktop controls",
+   "status": "built",
+   "goal": "Queue, schedule and control work from anywhere in Windows.",
+   "features": [
+    "11",
+    "12",
+    "13",
+    "14",
+    "15",
+    "17",
+    "18",
+    "19",
+    "20",
+    "21",
+    "22",
+    "23",
+    "24",
+    "25",
+    "26",
+    "29",
+    "30",
+    "N8",
+    "N9",
+    "N10",
+    "N11",
+    "N13",
+    "N14",
+    "N15"
+   ]
+  },
+  {
+   "id": "release:4.6",
+   "release": "4.6",
+   "name": "Accounts and cloud sync",
+   "status": "built",
+   "goal": "Sign in and pick up exactly where you left off on any computer.",
+   "features": [
+    "N16",
+    "N17"
+   ]
+  },
+  {
+   "id": "release:4.7",
+   "release": "4.7",
+   "name": "Command center: notifications, accounts and Multi-AI",
+   "status": "built",
+   "goal": "Know when your AIs are out of usage, sign in faster, sync instantly, and use several models together.",
+   "features": [
+    "43",
+    "44",
+    "45",
+    "46",
+    "51",
+    "52",
+    "53",
+    "54",
+    "55",
+    "59",
+    "N18",
+    "N19",
+    "N20",
+    "N21",
+    "N22",
+    "N23",
+    "N24",
+    "N25",
+    "N26",
+    "N27",
+    "N28"
+   ]
+  },
+  {
+   "id": "release:4.8",
+   "release": "4.8",
+   "name": "Local AI, GitHub & accounts",
+   "status": "built",
+   "goal": "Manage local models, work on GitHub repositories, import reviewed skills, and switch saved provider accounts.",
+   "features": [
+    "72",
+    "73",
+    "74",
+    "75",
+    "76",
+    "77",
+    "78",
+    "79",
+    "80",
+    "84",
+    "N29",
+    "N30"
+   ]
+  },
+  {
+   "id": "release:4.9",
+   "release": "4.9",
+   "name": "Usage and cost",
+   "status": "built",
+   "goal": "Know what every conversation and project costs.",
+   "features": [
+    "35",
+    "91",
+    "92",
+    "94",
+    "95",
+    "96",
+    "97",
+    "98",
+    "99",
+    "100",
+    "N31"
+   ]
+  },
+  {
+   "id": "release:4.10",
+   "release": "4.10",
+   "name": "OmniRoute gateway",
+   "status": "built",
+   "goal": "Connect and control an installed AI gateway.",
+   "features": []
+  },
+  {
+   "id": "release:5.0",
+   "release": "5.0",
+   "name": "Developer studio",
+   "status": "built",
+   "goal": "Code, terminal, Git and AI review in one place.",
+   "features": [
+    "81",
+    "82",
+    "83",
+    "85",
+    "86",
+    "87",
+    "88",
+    "89",
+    "90",
+    "38"
+   ]
+  },
+  {
+   "id": "release:5.2",
+   "release": "5.2",
+   "name": "Omnex Mobile, Installs and Local AI browser",
+   "status": "built",
+   "goal": "Queue prompts and watch tasks from your phone.",
+   "features": [
+    "N12",
+    "N32",
+    "N33",
+    "N34"
+   ]
+  },
+  {
+   "id": "release:5.4",
+   "release": "5.4",
+   "name": "Omnex Mobile 2.0",
+   "status": "built",
+   "goal": "Chat, statistics, tasks and PC control from the phone.",
+   "features": [
+    "N35",
+    "N36",
+    "N37"
+   ]
+  },
+  {
+   "id": "release:5.5",
+   "release": "5.5",
+   "name": "Simpler, organized Omnex",
+   "status": "built",
+   "goal": "A simpler default app, merged pages, new looks, private-server guide and one-click updates for every device.",
+   "features": [
+    "N38",
+    "N39",
+    "N40",
+    "N41",
+    "N42"
+   ]
+  },
+  {
+   "id": "release:5.6",
+   "release": "5.6",
+   "name": "Teams, documents, images and research",
+   "status": "built",
+   "goal": "AI teams, autopilot, documents, images, web research, voice input and a richer phone.",
+   "features": [
+    "N43",
+    "N44",
+    "N45",
+    "N46",
+    "N47",
+    "N48",
+    "N49",
+    "N51",
+    "N67"
+   ]
+  },
+  {
+   "id": "release:5.7",
+   "release": "5.7",
+   "name": "Live foundation",
+   "status": "built",
+   "goal": "Every Claude and ChatGPT number arrives the moment it happens, shows where it came from, and has a history; the home screen becomes your own dashboard.",
+   "features": [
+    "N68",
+    "N69",
+    "N70",
+    "N71",
+    "N72",
+    "N73",
+    "N74",
+    "N75",
+    "28",
+    "N76",
+    "N77",
+    "N78",
+    "N79",
+    "N80",
+    "N81",
+    "N82",
+    "N83",
+    "N84",
+    "N52",
+    "N123",
+    "N124"
+   ]
+  },
+  {
+   "id": "release:5.8",
+   "release": "5.8",
+   "name": "Agents and control, plus Claude and ChatGPT in Omnex",
+   "status": "built",
+   "goal": "Run Claude and ChatGPT entirely from Omnex: every coding agent visible and steerable from Omnex and the phone, every Claude and ChatGPT app feature inside Omnex chat, and Omnex measures the work AIs actually do.",
+   "features": [
+    "N99",
+    "N100",
+    "N101",
+    "N102",
+    "N103",
+    "N104",
+    "N105",
+    "N106",
+    "N109",
+    "N53",
+    "N54",
+    "N55",
+    "N56",
+    "N57",
+    "N58",
+    "N59",
+    "N61",
+    "N62",
+    "N64",
+    "N65",
+    "56",
+    "57",
+    "58",
+    "N125",
+    "N126"
+   ]
+  },
+  {
+   "id": "release:5.8.4",
+   "release": "5.8.4",
+   "name": "Phone and polish",
+   "status": "built",
+   "goal": "The rest of Agents and control plus the owner's picks: the phone sees agents and approves them, updates other devices, Notes sync to every device, and Omnex adds release channels, account health, visible reasoning and a round of quality-of-life polish.",
+   "features": [
+    "N107",
+    "N50",
+    "N108",
+    "N110",
+    "N127",
+    "N128",
+    "N129",
+    "N130",
+    "N131"
+   ]
+  },
+  {
+   "id": "release:5.8.5",
+   "release": "5.8.5",
+   "name": "Pay what you want",
+   "status": "built",
+   "goal": "Omnex stays free; anyone can support it with any amount, from the app, the installer or the download page.",
+   "features": [
+    "N132"
+   ]
+  },
+  {
+   "id": "release:5.9",
+   "release": "5.9",
+   "name": "Every AI, every account",
+   "status": "built",
+   "goal": "Omnex becomes truly multi-AI: more AIs and local servers in one live view, accounts that rotate themselves, one history across every AI, the Claude app's remaining features, pictures in any chat, Slack, and an AI on the phone itself.",
+   "features": [
+    "N85",
+    "N86",
+    "N87",
+    "N88",
+    "N89",
+    "N90",
+    "N91",
+    "N92",
+    "N93",
+    "N94",
+    "N95",
+    "N96",
+    "N97",
+    "N98",
+    "N63",
+    "N66",
+    "101",
+    "102",
+    "103",
+    "N133",
+    "N134",
+    "N135",
+    "N136",
+    "N137",
+    "N138",
+    "N139",
+    "N140",
+    "N141",
+    "N142"
+   ]
+  },
+  {
+   "id": "release:5.10",
+   "release": "5.10",
+   "name": "Coding cockpit",
+   "status": "built",
+   "goal": "Coding inside Omnex as good as the Claude and ChatGPT apps: agent sessions in the app, a worktree for each, line-by-line review, pull requests with auto-fix, preview and tests, and sessions you steer from any device.",
+   "features": [
+    "N143",
+    "N147",
+    "N145",
+    "N146",
+    "N144",
+    "N148",
+    "N149",
+    "N150",
+    "N151",
+    "N152",
+    "N153",
+    "N154",
+    "N155",
+    "N156"
+   ]
+  },
+  {
+   "id": "release:5.11",
+   "release": "5.11",
+   "name": "Omnex in Chrome",
+   "status": "built",
+   "goal": "Claude or ChatGPT, through Omnex, does tasks in your real browser with your sign-ins, started from Chat, Code, Automation or the phone, like Claude in Chrome and more.",
+   "features": [
+    "N157",
+    "N158",
+    "N159",
+    "N160",
+    "N161",
+    "N162",
+    "N163",
+    "N164",
+    "N165",
+    "N166",
+    "N167",
+    "N168",
+    "N169",
+    "N170",
+    "N171",
+    "N172"
+   ]
+  },
+  {
+   "id": "release:5.12",
+   "release": "5.12",
+   "name": "Massive Hotfix Update",
+   "status": "built",
+   "goal": "Fix and improve every system and feature: all 317 problems the 5.12 audit found across chat, code, browser, server and sync, usage and automation, the phone app, storage and security.",
+   "features": [
+    "N173"
+   ]
+  },
+  {
+   "id": "release:6.0",
+   "release": "6.0",
+   "name": "Platform and intelligence",
+   "status": "planned",
+   "goal": "Omnex picks the right AI for each job, learns which AI works best for you, and opens up to scripts, plugins, more platforms and more people.",
+   "features": [
+    "N60",
+    "N111",
+    "N112",
+    "N113",
+    "N114",
+    "N115",
+    "N116",
+    "N117",
+    "N118",
+    "N119",
+    "N120",
+    "N121",
+    "N122",
+    "106",
+    "107",
+    "60"
+   ]
+  },
+  {
+   "id": "release:6.2",
+   "release": "6.2",
+   "name": "Desktop assistant",
+   "status": "planned",
+   "goal": "Omnex everywhere in Windows and macOS.",
+   "features": [
+    "104",
+    "105"
+   ]
+  }
+ ],
+ "features": [
+  {
+   "id": "feature:1",
+   "feature": "1",
+   "name": "Smart Auto-Resume",
+   "about": "Determine availability and resume the correct unfinished task.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:2",
+   "feature": "2",
+   "name": "Conversation Lock",
+   "about": "Bind tasks to a specific conversation.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:3",
+   "feature": "3",
+   "name": "Intelligent Completion Detection",
+   "about": "Distinguish finished work from partial or interrupted responses.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:4",
+   "feature": "4",
+   "name": "Background Agent Tracker",
+   "about": "Track individual agent completion and failure.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:5",
+   "feature": "5",
+   "name": "Automatic Error Recovery",
+   "about": "Recover from transient connection and recoverable failures.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:6",
+   "feature": "6",
+   "name": "Context Window Monitor",
+   "about": "Warn when context approaches capacity.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:7",
+   "feature": "7",
+   "name": "Smart Continuation Prompts",
+   "about": "Prepare continuation instructions using confirmed progress.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:8",
+   "feature": "8",
+   "name": "Duplicate Prevention",
+   "about": "Prevent repeated submissions.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:9",
+   "feature": "9",
+   "name": "Task Verification",
+   "about": "Check files, tests or deliverables before completion.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:10",
+   "feature": "10",
+   "name": "Smart Idle Detection",
+   "about": "Avoid submissions during generation or manual interaction.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:11",
+   "feature": "11",
+   "name": "Visual Task Queue",
+   "about": "Create, edit, reorder and remove queued prompts.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:12",
+   "feature": "12",
+   "name": "Task Priorities",
+   "about": "Assign low, normal, high or urgent priority.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:13",
+   "feature": "13",
+   "name": "Task Dependencies",
+   "about": "Require predecessor tasks to finish first.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:14",
+   "feature": "14",
+   "name": "Scheduled Tasks",
+   "about": "Schedule prompts for dates and times.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:15",
+   "feature": "15",
+   "name": "Recurring Tasks",
+   "about": "Schedule recurring reviews, testing and documentation.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:16",
+   "feature": "16",
+   "name": "Project Profiles",
+   "about": "Separate queues and settings by project.",
+   "release": "4.2"
+  },
+  {
+   "id": "feature:17",
+   "feature": "17",
+   "name": "Prompt Templates",
+   "about": "Save reusable development instructions.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:18",
+   "feature": "18",
+   "name": "Task Checkpoints",
+   "about": "Save milestone progress.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:19",
+   "feature": "19",
+   "name": "Task History",
+   "about": "Review completed, failed, paused and cancelled tasks.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:20",
+   "feature": "20",
+   "name": "Task Approval Gates",
+   "about": "Require approval for sensitive changes or deployment.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:21",
+   "feature": "21",
+   "name": "Live Usage Meter",
+   "about": "Display reported usage percentage.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:22",
+   "feature": "22",
+   "name": "Reset Countdown",
+   "about": "Show time until reported reset.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:23",
+   "feature": "23",
+   "name": "Live Activity Feed",
+   "about": "Show current watcher actions.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:24",
+   "feature": "24",
+   "name": "System Tray Controller",
+   "about": "Control automation without opening dashboard.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:25",
+   "feature": "25",
+   "name": "Emergency Stop",
+   "about": "Immediately stop new automated submissions.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:26",
+   "feature": "26",
+   "name": "Windows Notifications",
+   "about": "Notify on completion, failure or assistance.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:27",
+   "feature": "27",
+   "name": "Custom Themes",
+   "about": "Dark, light, OLED and custom accents.",
+   "release": "4.0"
+  },
+  {
+   "id": "feature:28",
+   "feature": "28",
+   "name": "Customizable dashboard (first ten widgets)",
+   "about": "The Overview becomes a grid you arrange: plan meters, live tokens, context, cost, forecast, reset calendar, agents now, waiting on you, queue and work done. Today and Week views, resize and hide, every number opens its history.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:29",
+   "feature": "29",
+   "name": "Session Timeline",
+   "about": "Review chronological automation events.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:30",
+   "feature": "30",
+   "name": "Global Keyboard Shortcuts",
+   "about": "Quickly pause automation or open dashboard.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:31",
+   "feature": "31",
+   "name": "Automatic Backups",
+   "about": "Back up settings, prompts and checkpoints.",
+   "release": "4.2"
+  },
+  {
+   "id": "feature:32",
+   "feature": "32",
+   "name": "Watcher Health Monitor",
+   "about": "Detect crashes and stalled heartbeats.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:33",
+   "feature": "33",
+   "name": "Dry Run Mode",
+   "about": "Test behavior without sending prompts.",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:34",
+   "feature": "34",
+   "name": "Diagnostic Center",
+   "about": "Detect installation and dependency problems.",
+   "release": "4.0"
+  },
+  {
+   "id": "feature:35",
+   "feature": "35",
+   "name": "Usage Analytics",
+   "about": "Track usage, outcomes and activity.",
+   "release": "4.9"
+  },
+  {
+   "id": "feature:36",
+   "feature": "36",
+   "name": "Spending Controls",
+   "about": "Respect account limits and user budgets.",
+   "release": "4.1"
+  },
+  {
+   "id": "feature:37",
+   "feature": "37",
+   "name": "Local AI Integration",
+   "about": "Process supported tasks with Ollama or LM Studio.",
+   "release": "4.1"
+  },
+  {
+   "id": "feature:38",
+   "feature": "38",
+   "name": "Git Integration",
+   "about": "Record checkpoints and inspect code changes.",
+   "release": "5.0"
+  },
+  {
+   "id": "feature:39",
+   "feature": "39",
+   "name": "Project Memory",
+   "about": "Keep local decisions, requirements and progress.",
+   "release": "4.2"
+  },
+  {
+   "id": "feature:40",
+   "feature": "40",
+   "name": "Project Export and Restore",
+   "about": "Export and recover automation configuration.",
+   "release": "4.2"
+  },
+  {
+   "id": "feature:41",
+   "feature": "41",
+   "name": "Unified AI Chat",
+   "about": "Communicate with any connected AI.",
+   "release": "4.1"
+  },
+  {
+   "id": "feature:42",
+   "feature": "42",
+   "name": "Instant Model Switching",
+   "about": "Transfer relevant context when switching models.",
+   "release": "4.1"
+  },
+  {
+   "id": "feature:43",
+   "feature": "43",
+   "name": "Multi-AI Chat",
+   "about": "Send one prompt to several selected models.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:44",
+   "feature": "44",
+   "name": "Split-Screen Conversations",
+   "about": "Compare responses side by side.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:45",
+   "feature": "45",
+   "name": "AI Debate Mode",
+   "about": "Models critique one another.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:46",
+   "feature": "46",
+   "name": "AI Consensus Mode",
+   "about": "Combine responses into a synthesis.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:47",
+   "feature": "47",
+   "name": "Conversation Branching",
+   "about": "Create alternate paths without losing originals.",
+   "release": "4.2"
+  },
+  {
+   "id": "feature:48",
+   "feature": "48",
+   "name": "Universal Chat History",
+   "about": "Store dashboard conversations in a searchable library.",
+   "release": "4.2"
+  },
+  {
+   "id": "feature:49",
+   "feature": "49",
+   "name": "Conversation Import",
+   "about": "Import supported provider conversation exports.",
+   "release": "4.2"
+  },
+  {
+   "id": "feature:50",
+   "feature": "50",
+   "name": "Universal File Attachments",
+   "about": "Attach documents, images and code where supported.",
+   "release": "4.1"
+  },
+  {
+   "id": "feature:51",
+   "feature": "51",
+   "name": "Smart AI Router",
+   "about": "Select a model according to task requirements.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:52",
+   "feature": "52",
+   "name": "Automatic Fallback",
+   "about": "Use an authorized alternative when a provider is unavailable.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:53",
+   "feature": "53",
+   "name": "Local-First Mode",
+   "about": "Prefer capable local models.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:54",
+   "feature": "54",
+   "name": "Cost Optimization",
+   "about": "Balance estimated cost and capability.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:55",
+   "feature": "55",
+   "name": "AI Review Chains",
+   "about": "One model generates; another reviews.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:56",
+   "feature": "56",
+   "name": "AI Team Builder",
+   "about": "Assign programmer, designer and tester roles.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:57",
+   "feature": "57",
+   "name": "Visual Workflow Builder",
+   "about": "Connect AI actions in a node editor.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:58",
+   "feature": "58",
+   "name": "Parallel Task Processing",
+   "about": "Run independent tasks within resource limits.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:59",
+   "feature": "59",
+   "name": "Model Performance Scoring",
+   "about": "Track performance by task category.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:60",
+   "feature": "60",
+   "name": "Workflow Marketplace",
+   "about": "Import and export reusable community workflows.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:61",
+   "feature": "61",
+   "name": "Cross-AI Memory",
+   "about": "Share approved context across authorized models.",
+   "release": "4.3"
+  },
+  {
+   "id": "feature:62",
+   "feature": "62",
+   "name": "Permanent Project Memory",
+   "about": "Store decisions, requirements and progress locally.",
+   "release": "4.2"
+  },
+  {
+   "id": "feature:63",
+   "feature": "63",
+   "name": "Context Transfer",
+   "about": "Continue work on a different model using supported context.",
+   "release": "4.3"
+  },
+  {
+   "id": "feature:64",
+   "feature": "64",
+   "name": "Automatic Conversation Summaries",
+   "about": "Compress long threads into reusable summaries.",
+   "release": "4.3"
+  },
+  {
+   "id": "feature:65",
+   "feature": "65",
+   "name": "Knowledge Base",
+   "about": "Search documents, notes and project information.",
+   "release": "4.3"
+  },
+  {
+   "id": "feature:66",
+   "feature": "66",
+   "name": "Semantic Search",
+   "about": "Find information by meaning.",
+   "release": "4.3"
+  },
+  {
+   "id": "feature:67",
+   "feature": "67",
+   "name": "AI Memory Editor",
+   "about": "View, edit and remove memories.",
+   "release": "4.3"
+  },
+  {
+   "id": "feature:68",
+   "feature": "68",
+   "name": "Project Snapshots",
+   "about": "Save milestone project states.",
+   "release": "4.2"
+  },
+  {
+   "id": "feature:69",
+   "feature": "69",
+   "name": "Memory Permissions",
+   "about": "Control which models access files and memories.",
+   "release": "4.3"
+  },
+  {
+   "id": "feature:70",
+   "feature": "70",
+   "name": "Offline Project Mode",
+   "about": "Use local models and local information only.",
+   "release": "4.3"
+  },
+  {
+   "id": "feature:71",
+   "feature": "71",
+   "name": "Local AI Detection",
+   "about": "Detect supported running local servers.",
+   "release": "4.1"
+  },
+  {
+   "id": "feature:72",
+   "feature": "72",
+   "name": "Model Download Manager",
+   "about": "Download models from supported repositories.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:73",
+   "feature": "73",
+   "name": "Hardware Compatibility Checker",
+   "about": "Estimate which models fit the PC.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:74",
+   "feature": "74",
+   "name": "GPU Monitor",
+   "about": "Show runtime-reported GPU allocation; identify unavailable hardware metrics.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:75",
+   "feature": "75",
+   "name": "RAM Monitor",
+   "about": "Track live system RAM available to local inference.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:76",
+   "feature": "76",
+   "name": "Model Benchmarking",
+   "about": "Measure speed, latency and performance.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:77",
+   "feature": "77",
+   "name": "Model Load Manager",
+   "about": "Load and unload supported models.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:78",
+   "feature": "78",
+   "name": "Quantization Advisor",
+   "about": "Recommend quantization for memory and performance.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:79",
+   "feature": "79",
+   "name": "Local Model Profiles",
+   "about": "Save speed/resource presets controlling context and generation.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:80",
+   "feature": "80",
+   "name": "AI Server Controller",
+   "about": "Start, stop and monitor supported servers.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:81",
+   "feature": "81",
+   "name": "Integrated Code Editor",
+   "about": "Edit and inspect source code.",
+   "release": "5.0"
+  },
+  {
+   "id": "feature:82",
+   "feature": "82",
+   "name": "Integrated Terminal",
+   "about": "Run approved PowerShell and other commands.",
+   "release": "5.0"
+  },
+  {
+   "id": "feature:83",
+   "feature": "83",
+   "name": "AI Code Review",
+   "about": "Review code using one or more models.",
+   "release": "5.0"
+  },
+  {
+   "id": "feature:84",
+   "feature": "84",
+   "name": "GitHub Integration",
+   "about": "Connect accounts, browse repositories, create branches and review file commits.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:85",
+   "feature": "85",
+   "name": "Project File Explorer",
+   "about": "Browse approved project directories.",
+   "release": "5.0"
+  },
+  {
+   "id": "feature:86",
+   "feature": "86",
+   "name": "Codebase Indexing",
+   "about": "Search and understand large codebases.",
+   "release": "5.0"
+  },
+  {
+   "id": "feature:87",
+   "feature": "87",
+   "name": "Automated Testing",
+   "about": "Run configured tests and analyze failures.",
+   "release": "5.0"
+  },
+  {
+   "id": "feature:88",
+   "feature": "88",
+   "name": "Visual Code Diff",
+   "about": "Review proposed changes before applying.",
+   "release": "5.0"
+  },
+  {
+   "id": "feature:89",
+   "feature": "89",
+   "name": "Application Preview",
+   "about": "Preview supported web applications.",
+   "release": "5.0"
+  },
+  {
+   "id": "feature:90",
+   "feature": "90",
+   "name": "AI Debugging Center",
+   "about": "Collect logs, errors and stack traces.",
+   "release": "5.0"
+  },
+  {
+   "id": "feature:91",
+   "feature": "91",
+   "name": "AI Subscription Tracker",
+   "about": "Track recurring costs.",
+   "release": "4.9"
+  },
+  {
+   "id": "feature:92",
+   "feature": "92",
+   "name": "API Usage Dashboard",
+   "about": "View requests and token consumption.",
+   "release": "4.9"
+  },
+  {
+   "id": "feature:93",
+   "feature": "93",
+   "name": "Monthly Spending Limits",
+   "about": "Enforce configured API budget safeguards.",
+   "release": "4.1"
+  },
+  {
+   "id": "feature:94",
+   "feature": "94",
+   "name": "Cost Per Conversation",
+   "about": "Estimate or record individual chat cost.",
+   "release": "4.9"
+  },
+  {
+   "id": "feature:95",
+   "feature": "95",
+   "name": "Cost Per Project",
+   "about": "Associate spending with projects.",
+   "release": "4.9"
+  },
+  {
+   "id": "feature:96",
+   "feature": "96",
+   "name": "Model Price Comparison",
+   "about": "Compare current model pricing.",
+   "release": "4.9"
+  },
+  {
+   "id": "feature:97",
+   "feature": "97",
+   "name": "Usage Limit Notifications",
+   "about": "Notify on reported usage limits.",
+   "release": "4.9"
+  },
+  {
+   "id": "feature:98",
+   "feature": "98",
+   "name": "Monthly Savings Report",
+   "about": "Estimate potential local-model savings.",
+   "release": "4.9"
+  },
+  {
+   "id": "feature:99",
+   "feature": "99",
+   "name": "AI Usage Heatmap",
+   "about": "Visualize usage by day and time.",
+   "release": "4.9"
+  },
+  {
+   "id": "feature:100",
+   "feature": "100",
+   "name": "Usage Report Export",
+   "about": "Export usage and spending to CSV or PDF.",
+   "release": "4.9"
+  },
+  {
+   "id": "feature:101",
+   "feature": "101",
+   "name": "AI Command Palette",
+   "about": "Access models and actions with a shortcut.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:102",
+   "feature": "102",
+   "name": "Floating AI Assistant",
+   "about": "Open a compact window above other apps.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:103",
+   "feature": "103",
+   "name": "Screen Capture Assistant",
+   "about": "Share selected screenshots with authorized vision models.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:104",
+   "feature": "104",
+   "name": "Clipboard Assistant",
+   "about": "Process selected clipboard content on demand.",
+   "release": "6.2"
+  },
+  {
+   "id": "feature:105",
+   "feature": "105",
+   "name": "Voice Conversation",
+   "about": "Use supported microphone and audio integrations.",
+   "release": "6.2"
+  },
+  {
+   "id": "feature:106",
+   "feature": "106",
+   "name": "AI Extension System",
+   "about": "Allow custom integrations.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:107",
+   "feature": "107",
+   "name": "MCP Integration",
+   "about": "Connect compatible tools and data sources.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:108",
+   "feature": "108",
+   "name": "Encrypted Credential Vault",
+   "about": "Store secrets with Windows security mechanisms.",
+   "release": "4.0"
+  },
+  {
+   "id": "feature:109",
+   "feature": "109",
+   "name": "Privacy Firewall",
+   "about": "Ask before sending sensitive data to cloud services.",
+   "release": "4.1"
+  },
+  {
+   "id": "feature:110",
+   "feature": "110",
+   "name": "Emergency Offline Switch",
+   "about": "Block cloud requests and continue locally.",
+   "release": "4.1"
+  },
+  {
+   "id": "feature:N1",
+   "feature": "N1",
+   "name": "Logo Intro and Sound",
+   "about": "Animated Omnex logo and synthesized startup sound on launch.",
+   "release": "4.0"
+  },
+  {
+   "id": "feature:N2",
+   "feature": "N2",
+   "name": "Multiple Windows and Split View",
+   "about": "Two chats side by side, each with its own model, plus extra app windows.",
+   "release": "4.0"
+  },
+  {
+   "id": "feature:N3",
+   "feature": "N3",
+   "name": "In-App Updates",
+   "about": "Signed updates from GitHub Releases, checked daily, installed in the app.",
+   "release": "4.0"
+  },
+  {
+   "id": "feature:N4",
+   "feature": "N4",
+   "name": "What's New Tab",
+   "about": "Release notes in the app, shown automatically after an update.",
+   "release": "4.0"
+  },
+  {
+   "id": "feature:N5",
+   "feature": "N5",
+   "name": "Developer Mode",
+   "about": "Hidden diagnostics, logs, database info and test switches.",
+   "release": "4.0"
+  },
+  {
+   "id": "feature:N6",
+   "feature": "N6",
+   "name": "Delete Conversations",
+   "about": "Delete one or all conversations with confirmation.",
+   "release": "4.0"
+  },
+  {
+   "id": "feature:N7",
+   "feature": "N7",
+   "name": "Subscription Bridge",
+   "about": "Chat through the official Claude Code and Codex CLIs using your Claude/ChatGPT plan; no API key (4.4.1).",
+   "release": "4.4"
+  },
+  {
+   "id": "feature:N8",
+   "feature": "N8",
+   "name": "Statistics and Storage",
+   "about": "System and Omnex statistics, plus every drive with pie charts and a file-type breakdown.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:N9",
+   "feature": "N9",
+   "name": "Slack Messages",
+   "about": "Read channels and DMs and send messages through your own Slack app token.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:N10",
+   "feature": "N10",
+   "name": "Mac Build",
+   "about": "GitHub Actions builds unsigned macOS apps for Apple Silicon and Intel; code made portable.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:N11",
+   "feature": "N11",
+   "name": "Usage Limit Detection",
+   "about": "Detects when a provider is out of usage, shows the reset countdown and makes the queue wait.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:N12",
+   "feature": "N12",
+   "name": "Phone App",
+   "about": "Native iOS/Android companion to queue prompts and control Omnex remotely.",
+   "release": "5.2"
+  },
+  {
+   "id": "feature:N13",
+   "feature": "N13",
+   "name": "Chats in Claude Code",
+   "about": "Subscription chats are saved as real Claude Code / Codex sessions you can resume in the terminal.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:N14",
+   "feature": "N14",
+   "name": "Session Sync",
+   "about": "Claude Code and Codex terminal sessions appear in Omnex, for the folders you choose.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:N15",
+   "feature": "N15",
+   "name": "Computer Actions",
+   "about": "The AI proposes actions on this PC (open apps, files in granted folders, commands); you approve each one.",
+   "release": "4.5"
+  },
+  {
+   "id": "feature:N16",
+   "feature": "N16",
+   "name": "Accounts and Cloud Sync",
+   "about": "Email or Google sign-in after the intro; everything syncs to your own Supabase (hosted or self-hosted); API keys end-to-end encrypted.",
+   "release": "4.6"
+  },
+  {
+   "id": "feature:N17",
+   "feature": "N17",
+   "name": "Full Screen",
+   "about": "Full-screen setting, on by default at every launch; F11 toggles.",
+   "release": "4.6"
+  },
+  {
+   "id": "feature:N18",
+   "feature": "N18",
+   "name": "Notification Center",
+   "about": "Bell with unread count, in-app toasts and desktop notifications for updates, usage and tasks.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:N19",
+   "feature": "N19",
+   "name": "Out-of-Usage Alerts and Countdown",
+   "about": "Popup when Claude Code, Codex or an API key runs out, with reset time, live countdown page, low/empty/reset alerts and queue shortcut.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:N20",
+   "feature": "N20",
+   "name": "Saved Accounts and Profile",
+   "about": "Your accounts on the sign-in screen (password only), remember password, and a profile page with picture, name and password change.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:N21",
+   "feature": "N21",
+   "name": "Live Sync",
+   "about": "Instant sync between computers over the server's live connection, with 1-second local push.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:N22",
+   "feature": "N22",
+   "name": "Local AI Speed Control",
+   "about": "Speed and computer-use presets for Ollama and LM Studio from a button next to the chat box.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:N23",
+   "feature": "N23",
+   "name": "Roadmap Page",
+   "about": "The release plan inside the app, with what's built and what's next.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:N24",
+   "feature": "N24",
+   "name": "Orbit and Workbench Themes",
+   "about": "Radial-menu space theme and IDE-style theme with their own layouts.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:N25",
+   "feature": "N25",
+   "name": "Connections Blocks",
+   "about": "Connections as an organized list of icon blocks with status and actions.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:N26",
+   "feature": "N26",
+   "name": "Account and Server Tools",
+   "about": "Key deletion sync, local-to-cloud, recovery key, start fresh, server health, restore and tunnel scripts, previous versions.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:N27",
+   "feature": "N27",
+   "name": "Mac Move to Applications",
+   "about": "One-click fix for macOS read-only copies so updates install.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:N28",
+   "feature": "N28",
+   "name": "Multi-AI Extras",
+   "about": "Blind comparison, local prompt improver, structured output, personas, capability cards, long input splitter and provider presets.",
+   "release": "4.7"
+  },
+  {
+   "id": "feature:N29",
+   "feature": "N29",
+   "name": "Reviewed GitHub Skills",
+   "about": "Import SKILL.md instructions, inspect source and blob SHA, enable/disable and restrict to local AI.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:N30",
+   "feature": "N30",
+   "name": "Multiple Connected Accounts",
+   "about": "Keep separate GitHub/API credentials and isolated Claude Code/Codex sign-ins with explicit active-account selection.",
+   "release": "4.8"
+  },
+  {
+   "id": "feature:N31",
+   "feature": "N31",
+   "name": "Cost Extras",
+   "about": "Built-in price list for all providers with live OpenRouter prices, month-end spend forecast, cost preview before sending, and per-task cost caps.",
+   "release": "4.9"
+  },
+  {
+   "id": "feature:N32",
+   "feature": "N32",
+   "name": "Installs Page",
+   "about": "Required and optional software with live detection, what each unlocks and how to install it.",
+   "release": "5.2"
+  },
+  {
+   "id": "feature:N33",
+   "feature": "N33",
+   "name": "Model Search and Browser",
+   "about": "Search downloaded models, browse popular Ollama models and search Hugging Face GGUF models.",
+   "release": "5.2"
+  },
+  {
+   "id": "feature:N34",
+   "feature": "N34",
+   "name": "Chat and Multi-AI Together",
+   "about": "AI Chat and Multi-AI share one page with a mode switch.",
+   "release": "5.2"
+  },
+  {
+   "id": "feature:N35",
+   "feature": "N35",
+   "name": "Phone Chat with Every Model",
+   "about": "Chat from the phone with local, subscription and API models, streamed live over Tailscale or home Wi-Fi.",
+   "release": "5.4"
+  },
+  {
+   "id": "feature:N36",
+   "feature": "N36",
+   "name": "Phone Statistics and PC Control",
+   "about": "All usage statistics, task actions, automation, local servers and emergency stop from the phone.",
+   "release": "5.4"
+  },
+  {
+   "id": "feature:N37",
+   "feature": "N37",
+   "name": "Phone Push Notifications",
+   "about": "Omnex notifications on the phone through the owner's own ntfy server.",
+   "release": "5.4"
+  },
+  {
+   "id": "feature:N38",
+   "feature": "N38",
+   "name": "Simple and Advanced Modes",
+   "about": "A compact essentials-only default with an Advanced switch for every page and more detail, on desktop and phone.",
+   "release": "5.5"
+  },
+  {
+   "id": "feature:N39",
+   "feature": "N39",
+   "name": "Merged, Organized Pages",
+   "about": "Related pages grouped into hubs with tabs; Settings split into tabs.",
+   "release": "5.5"
+  },
+  {
+   "id": "feature:N40",
+   "feature": "N40",
+   "name": "New Looks",
+   "about": "Mica Violet, Graphite Pro and Sand & Ink themes on Windows, Mac and the phone.",
+   "release": "5.5"
+  },
+  {
+   "id": "feature:N41",
+   "feature": "N41",
+   "name": "Private Server Guide",
+   "about": "Step-by-step setup of your own Docker + Tailscale sync server with live checks; Docker opens with Omnex.",
+   "release": "5.5"
+  },
+  {
+   "id": "feature:N42",
+   "feature": "N42",
+   "name": "Update Every Device",
+   "about": "In-app phone updates and one-click updates for all your other devices.",
+   "release": "5.5"
+  },
+  {
+   "id": "feature:N43",
+   "feature": "N43",
+   "name": "Visual Workflows",
+   "about": "AI teams as a node graph with templates, roles, schedules, phone trigger and autonomy levels.",
+   "release": "5.6"
+  },
+  {
+   "id": "feature:N44",
+   "feature": "N44",
+   "name": "Autopilot",
+   "about": "Works through a roadmap or update list across usage resets, writing progress reports.",
+   "release": "5.6"
+  },
+  {
+   "id": "feature:N45",
+   "feature": "N45",
+   "name": "Documents",
+   "about": "Page or block documents with AI edits as tracked changes and Word/PDF/Markdown export.",
+   "release": "5.6"
+  },
+  {
+   "id": "feature:N46",
+   "feature": "N46",
+   "name": "Web Research",
+   "about": "Free web search with cited sources in chat, on desktop and phone.",
+   "release": "5.6"
+  },
+  {
+   "id": "feature:N47",
+   "feature": "N47",
+   "name": "Images and Voice Input",
+   "about": "Local or cloud image generation and push-to-talk speech input.",
+   "release": "5.6"
+  },
+  {
+   "id": "feature:N48",
+   "feature": "N48",
+   "name": "Mission Control and Tutorial",
+   "about": "Morning briefing, magic buttons and a guided tour of every feature.",
+   "release": "5.6"
+  },
+  {
+   "id": "feature:N49",
+   "feature": "N49",
+   "name": "Phone 2.1",
+   "about": "Built-in notifications, home-screen widget, photos, live task view and workflows on the phone.",
+   "release": "5.6"
+  },
+  {
+   "id": "feature:N50",
+   "feature": "N50",
+   "name": "Update devices from your phone",
+   "about": "From Omnex Mobile, open Omnex on another connected computer and start its app update there, then see when it is back on the new version.",
+   "release": "5.8.4"
+  },
+  {
+   "id": "feature:N51",
+   "feature": "N51",
+   "name": "Live usage from Claude and ChatGPT",
+   "about": "Detect real usage from the Claude and ChatGPT apps and subscriptions (5-hour and weekly windows) and keep it live in Omnex: limits, the command center and the phone.",
+   "release": "5.6"
+  },
+  {
+   "id": "feature:N52",
+   "feature": "N52",
+   "name": "Select and delete many chats",
+   "about": "In AI Chat, select several conversations or projects (checkboxes, Shift-click ranges, Select all) and delete them together, with one confirmation that lists what will go.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N53",
+   "feature": "N53",
+   "name": "Memory and About you",
+   "about": "Omnex remembers useful facts across chats (review, edit, delete on a Memory page) and sends one About-you profile to every AI, off per chat.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N54",
+   "feature": "N54",
+   "name": "Artifacts and Canvas",
+   "about": "A live preview panel for code, HTML and charts with versions, plus an editable canvas you and the AI change together.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N55",
+   "feature": "N55",
+   "name": "Thinking control",
+   "about": "Off / Low / Medium / High reasoning in the message box with a collapsible view of the reasoning.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N56",
+   "feature": "N56",
+   "name": "Edit with versions",
+   "about": "Edit or regenerate any message and flip between versions with arrows in the same chat.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N57",
+   "feature": "N57",
+   "name": "Temporary chats",
+   "about": "Chats that are never saved, synced or remembered.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N58",
+   "feature": "N58",
+   "name": "Simple model picker",
+   "about": "Auto, Fast, Thinking and Best for code on top, every provider under More models.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N59",
+   "feature": "N59",
+   "name": "Deep research",
+   "about": "Long multi-source research with progress and an exportable cited report.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N60",
+   "feature": "N60",
+   "name": "Data analysis",
+   "about": "Python runs in a local sandbox on uploaded files; charts and new files appear in the chat.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N61",
+   "feature": "N61",
+   "name": "Images and agent in chat",
+   "about": "Generate and edit images inside chats (local first) and a sandboxed browser agent that asks before risky steps.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N62",
+   "feature": "N62",
+   "name": "Tasks, styles and follow-ups",
+   "about": "Schedule prompts from any chat, response styles (presets and your own), suggested follow-up chips.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N63",
+   "feature": "N63",
+   "name": "Ctrl K, archive and export",
+   "about": "Command palette for search, pages and commands; archive chats; export a chat to PDF or Markdown.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N64",
+   "feature": "N64",
+   "name": "Source cards and better files",
+   "about": "Inline citations with source cards; drag and drop, paste screenshots, PDFs with images, folder upload.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N65",
+   "feature": "N65",
+   "name": "Voice mode",
+   "about": "Hands-free spoken conversation on the PC and the phone, local voices first.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N66",
+   "feature": "N66",
+   "name": "Claude and ChatGPT chat sync",
+   "about": "Weekly re-import reminders and an optional browser-based sync from the signed-in claude.ai and chatgpt.com.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N67",
+   "feature": "N67",
+   "name": "AI Chat toolbar and workbench panels",
+   "about": "A toolbar on the AI Chat page (hide session rail, Terminal, Changes, Browser, Files, More). Each opens its panel on the right: a real in-app terminal in the project folder, every file change Omnex made with diffs, Git status and undo, in-app web browsing, and all files in the chat or project. Remembered per chat.",
+   "release": "5.6"
+  },
+  {
+   "id": "feature:N68",
+   "feature": "N68",
+   "name": "Live telemetry and hooks",
+   "about": "Omnex runs a local OpenTelemetry receiver and a hooks endpoint (localhost only). Connect Claude Code, Codex and Gemini CLI with one click so tokens, cost, sessions, lines changed, commits and agent events arrive the moment they happen.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N69",
+   "feature": "N69",
+   "name": "Usage history store",
+   "about": "Every reading kept in SQLite with roll-ups (per second for an hour, per minute for a week, per hour for a year) and synced to your private server for the phone: the base for charts, forecasts and reports.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N70",
+   "feature": "N70",
+   "name": "Source and freshness badges",
+   "about": "Each number shows where it came from (live, logs or estimated) and how old it is; stale numbers fade. A Data health list shows every source, its last reading and any errors.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N71",
+   "feature": "N71",
+   "name": "Pace forecasts and reset calendar",
+   "about": "Pace for each plan window, the projected time each one runs out, and every upcoming reset across all accounts on one timeline with reminders.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N72",
+   "feature": "N72",
+   "name": "Smart alerts",
+   "about": "Pace warnings, reset reminders, agent finished or waiting, sign-in expiring, cost spikes and provider outages, with quiet hours and a choice of desktop, phone or email.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N73",
+   "feature": "N73",
+   "name": "Subscription value and message cost",
+   "about": "Prices subscription usage at API list prices to show what each plan delivered this month, and shows tokens, cost or plan percent, and speed under every chat answer.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N74",
+   "feature": "N74",
+   "name": "Inbox",
+   "about": "Messages becomes the Inbox: approvals, agent permission prompts and questions, finished or failed runs, and limit and pace alerts in one list.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N75",
+   "feature": "N75",
+   "name": "Format alarms and screenshot checks",
+   "about": "Sample Claude Code and Codex log lines kept as test fixtures, a visible alert when a CLI changes its log format, and mocked-screenshot comparisons on every release.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N76",
+   "feature": "N76",
+   "name": "Event bus and push updates",
+   "about": "One Rust event bus normalizes every source (AI, account, device, session, metric, value, time, source) and pushes updates to the window; polling remains only where a source cannot push, with per-source limits and backoff.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N77",
+   "feature": "N77",
+   "name": "One color per AI, calm and readable",
+   "about": "Each AI keeps one color in meters, charts, avatars and badges on desktop and phone; the same 0–100 scales and 80%/100% thresholds everywhere; only live data moves; 4.5:1 contrast on every theme.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N78",
+   "feature": "N78",
+   "name": "Side-by-side accounts",
+   "about": "All accounts for one AI next to each other with the same scales, resets and headroom, and which one has the most room right now.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N79",
+   "feature": "N79",
+   "name": "Tokens, context and cache tracking",
+   "about": "Input, output, cache-read and cache-write tokens per message, session, day and account; context percent with a warning at 80%; cache hit rate; auto-compaction events.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N80",
+   "feature": "N80",
+   "name": "Instant Codex events",
+   "about": "Omnex registers a Codex notify command so a finished Codex turn shows up immediately, alongside its session tokens.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N81",
+   "feature": "N81",
+   "name": "Local AI speed and GPU",
+   "about": "Tokens per second on every local answer, loaded models and memory, GPU load, VRAM, temperature and power, and the share of answers that stayed on your PC with the money it saved.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N82",
+   "feature": "N82",
+   "name": "Voice and image credits",
+   "about": "ElevenLabs characters used, limit and next reset, plus image and voice spend, on the Usage page and as a widget.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N83",
+   "feature": "N83",
+   "name": "CSV and JSON export",
+   "about": "Export any table or chart, plus a full metrics dump.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N84",
+   "feature": "N84",
+   "name": "Menu quick tiles and account shortcut",
+   "about": "Pin your own four quick tiles, a one-line description on each menu place, and a keyboard shortcut to switch accounts.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N85",
+   "feature": "N85",
+   "name": "Gemini CLI and API",
+   "about": "Gemini CLI telemetry and logs, Gemini API keys with usage per request, Gemini in chat and in routing.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N86",
+   "feature": "N86",
+   "name": "OpenRouter and OpenAI-compatible providers",
+   "about": "One generic connector (base URL, key, price table) for OpenRouter, Mistral, DeepSeek, xAI, Groq, Together and Fireworks, with OpenRouter credits and per-request cost.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N87",
+   "feature": "N87",
+   "name": "API usage reports and rate-limit headroom",
+   "about": "Anthropic and OpenAI organization usage and cost reports (optional admin key in the vault), and live headroom from rate-limit headers on every request.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N88",
+   "feature": "N88",
+   "name": "More local servers",
+   "about": "LM Studio, llama.cpp and Jan next to Ollama, with loaded models and generation stats.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N89",
+   "feature": "N89",
+   "name": "Speed, errors and provider status",
+   "about": "Time to first token and tokens per second per model, errors, overloads, rate-limit hits and retries, official provider status, and alerts when a model id changes or is retired.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N90",
+   "feature": "N90",
+   "name": "Account rotation and budgets",
+   "about": "Rules that switch accounts by percent, project or time of day, and soft budgets per account and project.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N91",
+   "feature": "N91",
+   "name": "Fallback chains and local-first privacy",
+   "about": "If an account or provider is out, try the next one automatically; anything the privacy firewall flags goes to a local model only.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N92",
+   "feature": "N92",
+   "name": "One history across every AI",
+   "about": "Omnex chats, Claude Code and Codex sessions, and the official claude.ai and ChatGPT exports in one searchable history, filterable by AI, account and project.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N93",
+   "feature": "N93",
+   "name": "Move a chat to another AI",
+   "about": "Continue a chat in another AI or a local model with a summary of the context carried over.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N94",
+   "feature": "N94",
+   "name": "Prompt library",
+   "about": "Saved prompts with fill-in fields, shared with the phone and usable as CLI snippets.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N95",
+   "feature": "N95",
+   "name": "Weekly report",
+   "about": "Every Monday a one-page summary in the app, on the phone and as a PDF: usage, value, top projects, models, limits hit, time lost waiting and suggestions.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N96",
+   "feature": "N96",
+   "name": "Tray popover and wallboard",
+   "about": "A tray and menu-bar popover with live meters, agents and the Inbox, and a full-screen read-only wallboard for a second monitor or tablet.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N97",
+   "feature": "N97",
+   "name": "Full widget catalog and saved layouts",
+   "about": "All 24 widgets, saved layouts such as Coding day and Writing day, and a time range per widget.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N98",
+   "feature": "N98",
+   "name": "Seven places, density and fewer themes",
+   "about": "Home, Chat, Agents, Usage, Library, Accounts and Settings; Comfortable and Compact density on every page; four or five themes kept polished.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N99",
+   "feature": "N99",
+   "name": "Live agent list",
+   "about": "Every Claude Code and Codex session on every device: status (thinking, running a tool, waiting for permission, idle, finished), folder, model, context, cost and last action.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N100",
+   "feature": "N100",
+   "name": "Approve, pause, stop and resume",
+   "about": "Permission prompts become Inbox items with Allow and Deny (through hooks), on desktop and phone; stop a runaway session or resume a finished one.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N101",
+   "feature": "N101",
+   "name": "Agent replay and worktree manager",
+   "about": "A step-by-step timeline of one session (prompts, tool calls, diffs, tokens, cost) and a manager for the git worktrees agents create.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N102",
+   "feature": "N102",
+   "name": "Work done tracking",
+   "about": "Files edited, lines added and removed, commits and pull requests (including AI co-author lines on GitHub), edit decisions and tests run, per AI, project and day.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N103",
+   "feature": "N103",
+   "name": "Sessions and habits",
+   "about": "Active time per AI, prompts per day, an hour-by-weekday heatmap, projects by AI time, model mix over time and time spent waiting for approvals.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N104",
+   "feature": "N104",
+   "name": "MCP hub and tool tracking",
+   "about": "Add an MCP server once and sync it to Claude Code, Codex and Gemini CLI; server health, tool calls and failures; one library for skills and plugins across CLIs.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N105",
+   "feature": "N105",
+   "name": "One memory for every AI",
+   "about": "Your About you and project facts written into CLAUDE.md, AGENTS.md and Gemini's context files (with your OK) so every AI knows the same things.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N106",
+   "feature": "N106",
+   "name": "Claude Code status line",
+   "about": "An Omnex status line for Claude Code: Omnex's meters inside the terminal, and the session details reported back to Omnex.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N107",
+   "feature": "N107",
+   "name": "Phone parity",
+   "about": "The phone shows the same live meters, agents, Inbox and approvals, with home-screen widgets for plan meters and agents waiting on you.",
+   "release": "5.8.4"
+  },
+  {
+   "id": "feature:N108",
+   "feature": "N108",
+   "name": "Release channels, crash reports and budgets",
+   "about": "Beta and Stable channels, opt-in crash reports with no message content, and startup, memory and page-switch budgets checked on every build.",
+   "release": "5.8.4"
+  },
+  {
+   "id": "feature:N109",
+   "feature": "N109",
+   "name": "Automation run analytics",
+   "about": "Runs, success rate, duration, cost per run and per step, failures by cause, subagents and parallel work.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N110",
+   "feature": "N110",
+   "name": "Account health and security",
+   "about": "Sign-in state and expiry per account, which account did which work, API key age and last use, privacy firewall hits, and per-device usage and sync lag.",
+   "release": "5.8.4"
+  },
+  {
+   "id": "feature:N111",
+   "feature": "N111",
+   "name": "Smart routing and cost-quality preview",
+   "about": "Routing rules in plain English (code to Claude, quick questions to a local model, images to ComfyUI) and an estimate of cost and time on each candidate AI before a big run.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N112",
+   "feature": "N112",
+   "name": "Which AI is best for you",
+   "about": "Personal benchmarks from your own accept and reject decisions and retries, per task type.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N113",
+   "feature": "N113",
+   "name": "Monthly recap",
+   "about": "A shareable \"Your AI month\" card with highlights and no private content.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N114",
+   "feature": "N114",
+   "name": "Branching conversations",
+   "about": "Fork any message into a branch and compare branches side by side.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N115",
+   "feature": "N115",
+   "name": "Local API and command-line companion",
+   "about": "A token-protected local REST and WebSocket API, and omnex usage, omnex switch and omnex agents in any terminal.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N116",
+   "feature": "N116",
+   "name": "Plugin widgets and connectors",
+   "about": "Small packages that add a dashboard widget or a new AI source without a full Omnex release.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N117",
+   "feature": "N117",
+   "name": "Stream Deck and Raycast actions",
+   "about": "Buttons for switching accounts, pausing agents, starting workflows and showing meters.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N118",
+   "feature": "N118",
+   "name": "Linux edition",
+   "about": "Omnex for Linux (AppImage and .deb), with the same features as Windows and Mac.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N119",
+   "feature": "N119",
+   "name": "Cloud and enterprise AIs",
+   "about": "Azure OpenAI, AWS Bedrock, Google Vertex, Perplexity and GitHub Copilot usage where GitHub exposes it.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N120",
+   "feature": "N120",
+   "name": "Image servers and more coding agents",
+   "about": "ComfyUI and Stable Diffusion WebUI queues, GPU time and outputs; Aider and other coding agents in the live agent list.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N121",
+   "feature": "N121",
+   "name": "Website, package managers and privacy promise",
+   "about": "A simple website with the reels, screenshots, downloads and changelog; winget, the Microsoft Store and Homebrew; local-first and no-telemetry-by-default said clearly everywhere.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N122",
+   "feature": "N122",
+   "name": "Community and content",
+   "about": "A Discord or GitHub Discussions space, a public roadmap with voting, one reel per feature release, a monthly what's-new post, positioning as the dashboard for every AI you pay for, and Omnex staying free with optional support.",
+   "release": "6.0"
+  },
+  {
+   "id": "feature:N123",
+   "feature": "N123",
+   "name": "Version switcher (developer)",
+   "about": "A developer toggle that lists every Omnex version already on this PC (past builds and installers) plus the latest local build. Pick one and Omnex closes and relaunches as that version, with no install, update or downgrade. Each version gets data it can read: a newer database is never opened by an older version; the switcher uses a separate copy restored from the newest compatible backup, so switching back and forth keeps your real data safe.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N124",
+   "feature": "N124",
+   "name": "Downgrade from GitHub",
+   "about": "Pick any earlier release from GitHub and Omnex downloads that version (signature-checked like every update), installs it or keeps it ready to run from the version switcher, so an older version works even if it was never on this PC.",
+   "release": "5.7"
+  },
+  {
+   "id": "feature:N125",
+   "feature": "N125",
+   "name": "What's New guided tour",
+   "about": "A button in What's New (and offered after each update) that walks through the new features step by step on the real screens.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N126",
+   "feature": "N126",
+   "name": "Claude and ChatGPT in Omnex",
+   "about": "Everything you use the Claude and ChatGPT apps for, inside Omnex on your subscriptions: projects with knowledge and instructions, connectors, research, files, images, voice, tasks and the usage trackers, with Omnex's own version of anything that only exists on their servers.",
+   "release": "5.8"
+  },
+  {
+   "id": "feature:N127",
+   "feature": "N127",
+   "name": "Notes on every device",
+   "about": "A Notes page on Windows, Mac and the phone. Notes, checklists, pins and attached files sync live to every device you're signed in on; start a chat from any note.",
+   "release": "5.8.4"
+  },
+  {
+   "id": "feature:N128",
+   "feature": "N128",
+   "name": "Share to Omnex and phone extras",
+   "about": "Share text, links and pictures from any Android app into Omnex; reply and approve from the notification; voice messages to the AI; a home-screen meters widget; the Carbon Pro look on the phone.",
+   "release": "5.8.4"
+  },
+  {
+   "id": "feature:N129",
+   "feature": "N129",
+   "name": "Pick up where you left off",
+   "about": "What changed since your last visit, and after a restart or crash a card restores what was open and running.",
+   "release": "5.8.4"
+  },
+  {
+   "id": "feature:N130",
+   "feature": "N130",
+   "name": "Chat and menu quality of life",
+   "about": "Queue the next message while the AI answers, drop files and folders into chat, drag to reorder or hide menu items, and smoother motion with a Reduce motion switch.",
+   "release": "5.8.4"
+  },
+  {
+   "id": "feature:N131",
+   "feature": "N131",
+   "name": "Usage guards and sync watchdog",
+   "about": "A reset countdown in the tray, a warning when usage climbs unusually fast, and a watchdog that spots a dropped sync connection and repairs it.",
+   "release": "5.8.4"
+  },
+  {
+   "id": "feature:N132",
+   "feature": "N132",
+   "name": "Pay what you want",
+   "about": "A Support card in Settings, an occasional corner nudge, a free-and-optional installer welcome page and a download page that lets people pay what they want or download free (Ko-fi, PayPal, GitHub Sponsors).",
+   "release": "5.8.5"
+  },
+  {
+   "id": "feature:N133",
+   "feature": "N133",
+   "name": "Office files, code and documents in chat",
+   "about": "The AI makes Word, Excel, PowerPoint and PDF files; Code & files runs code with charts and tables in a sealed sandbox; PDF and Office attachments, with scanned pages read as pictures.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N134",
+   "feature": "N134",
+   "name": "Share, publish and AI-powered artifacts",
+   "about": "Share a chat or publish an artifact as a link on the download site (the content travels in the link, nothing is stored); artifacts can ask the AI and keep their own data.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N135",
+   "feature": "N135",
+   "name": "The AI drives the browser",
+   "about": "Give the AI a task and it clicks, types and reads pages in Omnex's built-in browser, step by step, with its own model picker and a stop button.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N136",
+   "feature": "N136",
+   "name": "Google Drive in Projects",
+   "about": "Link Drive files and folders to a project and keep them in step, with your own Google sign-in client.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N137",
+   "feature": "N137",
+   "name": "Office add-ins",
+   "about": "An Omnex pane in Word, Excel and PowerPoint that writes, rewrites and builds tables with your AIs, paired with this PC.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N138",
+   "feature": "N138",
+   "name": "Pictures in any chat",
+   "about": "Ask for a picture in any chat: Stable Diffusion on this PC, your OpenAI key, a free online engine, or ChatGPT inside Omnex on your own plan.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N139",
+   "feature": "N139",
+   "name": "Slack inside Omnex",
+   "about": "Sign in to Slack inside Omnex with no tokens or setup, in the Omnex look, with search and AI summaries.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N140",
+   "feature": "N140",
+   "name": "Creative studio and local tools",
+   "about": "Edit and upscale pictures, make music and video with your keys; a live CPU, GPU and temperature monitor, model benchmarks, best-model picks and model updates.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N141",
+   "feature": "N141",
+   "name": "Writing, files and schedules",
+   "about": "Fix, rewrite, shorten and translate anywhere, slash commands, a PDF reader with highlights, search inside your files with text recognition, and scheduled prompts and exports.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N142",
+   "feature": "N142",
+   "name": "Phone parity and an AI on the phone",
+   "about": "An AI that runs on the phone with no PC or internet, chats handed between PC and phone, files sent to the phone, and location and calendar for the AI with permission.",
+   "release": "5.9"
+  },
+  {
+   "id": "feature:N143",
+   "feature": "N143",
+   "name": "Agent sessions inside Omnex",
+   "about": "Start Claude Code or Codex on any project folder from Omnex, with any of your accounts. Watch the replies, tool calls and file edits live.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N144",
+   "feature": "N144",
+   "name": "Session board and notices",
+   "about": "Every session as a card: running, waiting for you, done or failed, with its agent, account, branch, context left, cost and files changed. A notice on your PC and phone when one needs you or finishes.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N145",
+   "feature": "N145",
+   "name": "A worktree for every session",
+   "about": "Each session works in its own copy of the repository on its own branch, so parallel agents never clash. When it is done: Merge, Keep as a branch, or Discard.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N146",
+   "feature": "N146",
+   "name": "Review with line comments",
+   "about": "A full diff of the session against its starting point, file by file. Undo a file or a hunk.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N147",
+   "feature": "N147",
+   "name": "Permission modes and plan first",
+   "about": "Pick how much each session may do: Plan, Ask, Accept edits or Auto. In Plan, the agent writes a plan you read and approve before anything changes.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N148",
+   "feature": "N148",
+   "name": "Pull requests, checks and auto-fix",
+   "about": "Commit with a suggested message, push, and open a pull request from the session. Omnex watches the checks; when one fails it hands the error to the same session to fix (three tries at most).",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N149",
+   "feature": "N149",
+   "name": "Run, preview and test",
+   "about": "Save how to start each project once. Run starts the dev server and shows the page in the preview pane, with its console and logs.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N150",
+   "feature": "N150",
+   "name": "Sessions on your always-on PC",
+   "about": "Run a session on the PC that hosts your sync server instead of this one. It keeps working when your laptop sleeps or you leave, and you steer it from the laptop, the Mac or the phone.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N151",
+   "feature": "N151",
+   "name": "Coding from the phone",
+   "about": "The phone shows every session, its live log and its diff. Approve prompts, leave comments, merge a pull request, or start a new task on a project.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N152",
+   "feature": "N152",
+   "name": "Project setup and @-mentions",
+   "about": "Type @ to point the agent at files and folders. Edit the project's CLAUDE.md and AGENTS.md in Omnex. Give a project its own skills and turn skills and connectors on or off per project (5.10.1).",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N153",
+   "feature": "N153",
+   "name": "Keep going on another AI",
+   "about": "When a plan or account runs low mid-task, Omnex offers to continue the same task in the other agent or on another account, in the same worktree, with a summary of what was done. It asks first.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N154",
+   "feature": "N154",
+   "name": "Code page and environments",
+   "about": "A separate Code page next to Chat. Local environments are folders you pick or create (name it, choose where on your PC), with optional environment variables, and a Choose environment picker like the Claude app's.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N155",
+   "feature": "N155",
+   "name": "Bring environments in and out",
+   "about": "Omnex finds the projects Claude Code and Codex already use, imports them with their sessions and keeps them in sync; any environment exports to a file or to Claude Code and Codex.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N156",
+   "feature": "N156",
+   "name": "Menu button and recents sidebar",
+   "about": "One Menu button holds every page, so the Chat sidebar shows pinned and recent chats and the Code sidebar shows environments and their sessions; ten looks and ten menus to choose from.",
+   "release": "5.10"
+  },
+  {
+   "id": "feature:N157",
+   "feature": "N157",
+   "name": "Omnex extension for your browser",
+   "about": "Install the Omnex extension from Omnex into Chrome, Edge, Brave, Arc, Opera or Vivaldi. It connects through native messaging (default) or a paired local WebSocket.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N158",
+   "feature": "N158",
+   "name": "AI tasks in your browser",
+   "about": "Claude or ChatGPT does tasks in a purple Omnex tab group with your sign-ins. Many tasks run in background tabs; each step shows live in the side panel.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N159",
+   "feature": "N159",
+   "name": "Browser safety",
+   "about": "Risky steps (send, buy, delete, publish, sign in) wait for your OK. Banks, health portals, government and adult sites stay blocked until you allow them one by one. Purchases show item, total and card before you approve. The AI never types passwords.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N160",
+   "feature": "N160",
+   "name": "Shortcuts you record",
+   "about": "Do a task once while Omnex records it, edit the steps, save it as a / shortcut and chain shortcuts into bigger jobs.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N161",
+   "feature": "N161",
+   "name": "Browser schedules and page watching",
+   "about": "Run browser tasks on a schedule from Automation, and watch pages for changes like a price drop or a new post. Results reach the Inbox and your phone.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N162",
+   "feature": "N162",
+   "name": "Page tools",
+   "about": "Summarize a page or video, ask across several tabs, extract tables to Excel, CSV, Word or PDF, and translate a page in place.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N163",
+   "feature": "N163",
+   "name": "Writing help on any site",
+   "about": "Fix, rewrite, shorten or translate text in any box, draft email replies in Gmail and Outlook, fill forms from your Omnex profile, and type / for Omnex anywhere.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N164",
+   "feature": "N164",
+   "name": "Save the web into Omnex",
+   "about": "Save pages and selections to Notes or Projects, keep highlights that come back when you return, opt-in browsing memory, and AI search of your browser history.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N165",
+   "feature": "N165",
+   "name": "Browser tools for Code sessions",
+   "about": "Claude Code and Codex sessions can open your app in the browser, click through it, read console and network logs and check their changes.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N166",
+   "feature": "N166",
+   "name": "Browser tasks from Chat, Automation and the phone",
+   "about": "Ask in AI Chat, add a browser step to a workflow, or start, watch and approve browser tasks from the phone.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N167",
+   "feature": "N167",
+   "name": "Voice in the browser",
+   "about": "Push-to-talk in the side panel, or talk and hear back, or typing only.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N168",
+   "feature": "N168",
+   "name": "Code page in the Chat look",
+   "about": "The Code page start screen uses the AI Chat look: the logo, a greeting with your name and the same composer.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N169",
+   "feature": "N169",
+   "name": "Server page",
+   "about": "One page for everything server related: the sync server, health tracking with incidents in the Inbox, the phone link, server-PC sessions, backups and the server kit. Five layouts in Settings → Appearance; Tabbed Console is the default.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N170",
+   "feature": "N170",
+   "name": "Docker and Tailscale inside Omnex",
+   "about": "Install, start and stop Docker and Tailscale from Omnex, sign in inside Omnex, manage containers, images, compose stacks and devices, and share the sync server with Serve; Funnel only on 8443.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N171",
+   "feature": "N171",
+   "name": "Live sync of Claude and ChatGPT",
+   "about": "Your claude.ai and ChatGPT conversations and your Claude Code and Codex sessions sync into Omnex with every message, and continue in Omnex with the full context.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N172",
+   "feature": "N172",
+   "name": "Refresh everything",
+   "about": "A Refresh button next to the logo (or F5) refreshes sync, plan usage, AI status, sessions, installs, the phone link and the browser at once.",
+   "release": "5.11"
+  },
+  {
+   "id": "feature:N173",
+   "feature": "N173",
+   "name": "Massive Hotfix Update",
+   "about": "Every problem the 5.12 audit found is fixed: crashes, data loss risks, security gaps, broken buttons and rough edges across every page, the phone app and the browser extension.",
+   "release": "5.12"
+  }
+ ]
+}

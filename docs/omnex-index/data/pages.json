@@ -1,0 +1,364 @@
+{
+ "pages": [
+  {
+   "id": "page:connections",
+   "page": "connections",
+   "label": "Connections",
+   "hub": "AI & Setup",
+   "advanced": false
+  },
+  {
+   "id": "page:models",
+   "page": "models",
+   "label": "Local models",
+   "hub": "AI & Setup",
+   "advanced": false
+  },
+  {
+   "id": "page:chat",
+   "page": "chat",
+   "label": "AI Chat",
+   "hub": "AI Chat",
+   "advanced": false
+  },
+  {
+   "id": "page:accounts",
+   "page": "accounts",
+   "label": "Accounts",
+   "hub": "Accounts",
+   "advanced": false
+  },
+  {
+   "id": "page:automation",
+   "page": "automation",
+   "label": "Queue & autopilot",
+   "hub": "Automation",
+   "advanced": false
+  },
+  {
+   "id": "page:schedules",
+   "page": "schedules",
+   "label": "Schedules",
+   "hub": "Automation",
+   "advanced": false
+  },
+  {
+   "id": "page:workflows",
+   "page": "workflows",
+   "label": "Workflows",
+   "hub": "Automation",
+   "advanced": false
+  },
+  {
+   "id": "page:browser",
+   "page": "browser",
+   "label": "Browser",
+   "hub": "Browser",
+   "advanced": false
+  },
+  {
+   "id": "page:camera",
+   "page": "camera",
+   "label": "Camera",
+   "hub": "Camera",
+   "advanced": false
+  },
+  {
+   "id": "page:code",
+   "page": "code",
+   "label": "Code",
+   "hub": "Code",
+   "advanced": false
+  },
+  {
+   "id": "page:companion",
+   "page": "companion",
+   "label": "Companion",
+   "hub": "Companion",
+   "advanced": false
+  },
+  {
+   "id": "page:studio",
+   "page": "studio",
+   "label": "Developer",
+   "hub": "Developer",
+   "advanced": true
+  },
+  {
+   "id": "page:documents",
+   "page": "documents",
+   "label": "Documents",
+   "hub": "Documents",
+   "advanced": false
+  },
+  {
+   "id": "page:pdf",
+   "page": "pdf",
+   "label": "PDF reader",
+   "hub": "Documents",
+   "advanced": false
+  },
+  {
+   "id": "page:history",
+   "page": "history",
+   "label": "History",
+   "hub": "History",
+   "advanced": false
+  },
+  {
+   "id": "page:improve",
+   "page": "improve",
+   "label": "Improve",
+   "hub": "Improve",
+   "advanced": false
+  },
+  {
+   "id": "page:selfbuild",
+   "page": "selfbuild",
+   "label": "Build itself",
+   "hub": "Improve",
+   "advanced": false
+  },
+  {
+   "id": "page:inbox",
+   "page": "inbox",
+   "label": "Inbox",
+   "hub": "Inbox",
+   "advanced": false
+  },
+  {
+   "id": "page:slack",
+   "page": "slack",
+   "label": "Slack",
+   "hub": "Inbox",
+   "advanced": false
+  },
+  {
+   "id": "page:aimodels",
+   "page": "aimodels",
+   "label": "AI models",
+   "hub": "Installs",
+   "advanced": false
+  },
+  {
+   "id": "page:downloads",
+   "page": "downloads",
+   "label": "Downloads",
+   "hub": "Installs",
+   "advanced": false
+  },
+  {
+   "id": "page:installs",
+   "page": "installs",
+   "label": "Apps",
+   "hub": "Installs",
+   "advanced": false
+  },
+  {
+   "id": "page:library",
+   "page": "library",
+   "label": "Library",
+   "hub": "Installs",
+   "advanced": false
+  },
+  {
+   "id": "page:pcsetup",
+   "page": "pcsetup",
+   "label": "New PC setup",
+   "hub": "Installs",
+   "advanced": false
+  },
+  {
+   "id": "page:skills",
+   "page": "skills",
+   "label": "AI skills",
+   "hub": "Installs",
+   "advanced": false
+  },
+  {
+   "id": "page:notes",
+   "page": "notes",
+   "label": "Notes",
+   "hub": "Notes",
+   "advanced": false
+  },
+  {
+   "id": "page:overview",
+   "page": "overview",
+   "label": "Overview",
+   "hub": "Overview",
+   "advanced": false
+  },
+  {
+   "id": "page:projects",
+   "page": "projects",
+   "label": "Projects",
+   "hub": "Projects",
+   "advanced": false
+  },
+  {
+   "id": "page:server",
+   "page": "server",
+   "label": "Server",
+   "hub": "Server",
+   "advanced": false
+  },
+  {
+   "id": "page:settings",
+   "page": "settings",
+   "label": "Settings",
+   "hub": "Settings",
+   "advanced": false
+  },
+  {
+   "id": "page:aistatus",
+   "page": "aistatus",
+   "label": "AI status",
+   "hub": "Usage & Stats",
+   "advanced": false
+  },
+  {
+   "id": "page:analytics",
+   "page": "analytics",
+   "label": "Spending & charts",
+   "hub": "Usage & Stats",
+   "advanced": false
+  },
+  {
+   "id": "page:report",
+   "page": "report",
+   "label": "Weekly report",
+   "hub": "Usage & Stats",
+   "advanced": false
+  },
+  {
+   "id": "page:storage",
+   "page": "storage",
+   "label": "Storage",
+   "hub": "Usage & Stats",
+   "advanced": false
+  },
+  {
+   "id": "page:usage",
+   "page": "usage",
+   "label": "Limits & resets",
+   "hub": "Usage & Stats",
+   "advanced": false
+  },
+  {
+   "id": "page:voicecontrol",
+   "page": "voicecontrol",
+   "label": "Voice",
+   "hub": "Voice",
+   "advanced": false
+  },
+  {
+   "id": "page:voice",
+   "page": "voice",
+   "label": "Voice Studio",
+   "hub": "Voice Studio",
+   "advanced": false
+  },
+  {
+   "id": "page:roadmap",
+   "page": "roadmap",
+   "label": "Roadmap",
+   "hub": "What's New",
+   "advanced": false
+  },
+  {
+   "id": "page:whatsnew",
+   "page": "whatsnew",
+   "label": "What's New",
+   "hub": "What's New",
+   "advanced": false
+  }
+ ],
+ "places": [
+  {
+   "id": "overview",
+   "label": "Home",
+   "pages": [
+    "overview",
+    "inbox",
+    "report"
+   ]
+  },
+  {
+   "id": "chat",
+   "label": "Chat",
+   "pages": [
+    "chat",
+    "multi",
+    "images",
+    "voicecontrol",
+    "companion",
+    "camera",
+    "voice",
+    "history"
+   ]
+  },
+  {
+   "id": "code",
+   "label": "Build",
+   "pages": [
+    "code",
+    "studio",
+    "github",
+    "automation",
+    "workflows",
+    "schedules"
+   ]
+  },
+  {
+   "id": "projects",
+   "label": "Know",
+   "pages": [
+    "projects",
+    "notes",
+    "documents",
+    "pdf",
+    "library"
+   ]
+  },
+  {
+   "id": "browser",
+   "label": "Browse",
+   "pages": [
+    "browser",
+    "slack"
+   ]
+  },
+  {
+   "id": "connections",
+   "label": "My AI",
+   "pages": [
+    "connections",
+    "models",
+    "aimodels",
+    "skills",
+    "improve",
+    "selfbuild",
+    "usage",
+    "analytics",
+    "aistatus",
+    "accounts"
+   ]
+  },
+  {
+   "id": "settings",
+   "label": "Settings",
+   "pages": [
+    "settings",
+    "server",
+    "storage",
+    "installs",
+    "pcsetup",
+    "downloads",
+    "profile",
+    "whatsnew",
+    "roadmap"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "voice phrases": 529,
+ "voice actions": 106,
+ "settings": 1476,
+ "gestures": 31,
+ "gesture actions": 29,
+ "Tauri commands": 856,
+ "events": 127,
+ "ports": 33,
+ "data files": 33,
+ "browser keys": 87,
+ "pages": 39,
+ "models": 32,
+ "roadmap features": 283,
+ "versions": 29
+}

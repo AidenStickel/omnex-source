@@ -1,0 +1,47 @@
+<section>
+<h2 id="overview">Omnex and Argus at a glance</h2>
+<p class="grp-intro">This chapter names the big parts and points to where each one is explained. Read it once. Then use the glossary and the lists.</p>
+
+<h3 id="ov-what">What Omnex is</h3>
+<p>{g:Omnex} is a desktop app for Windows and macOS. It is built with {g:Tauri}, React and Rust {cite:core-architecture}. A Flutter phone app, {g:Omnex Mobile}, brings it to the phone. Omnex puts every AI the owner uses in one place: Claude, ChatGPT, Gemini, OpenRouter and local models {cite:core-roadmap}. The owner's {g:North star (all-local)} is an all-local system as smart and fast as Claude or ChatGPT {cite:core-memory}.</p>
+<table class="sm">
+<thead><tr><th style="width:24%">Area</th><th>What it covers</th><th style="width:22%">Where to read</th></tr></thead>
+<tbody>
+<tr><td><b>AI work</b></td><td>{g:AI Chat}, {g:History}, the {g:Code page (coding cockpit)}, projects, documents, notes, images, {g:Automation} and workflows.</td><td><a href="#tbl-pages">Pages and tabs</a></td></tr>
+<tr><td><b>Voice</b></td><td>{g:Voice control} with the {g:Meaning ladder}, the {g:Voice catalog (phrase list)}, the {g:Action registry}, {g:Voice Studio} and the {g:Voice lab}.</td><td><a href="#tbl-voice">Voice phrases</a>, <a href="#tbl-actions">Voice actions</a></td></tr>
+<tr><td><b>Companions</b></td><td>The desktop {g:Companion}: {g:CRT Bot} and {g:Argus}. Every part can be tuned with {g:Tune everything}.</td><td><a href="#tbl-settings">Settings</a></td></tr>
+<tr><td><b>Camera</b></td><td>The {g:Camera}, {g:Camera tracking}, the {g:Gestures hub} and the {g:Hands-free mouse}.</td><td><a href="#tbl-gestures">Gestures</a></td></tr>
+<tr><td><b>Local AI</b></td><td>The {g:Home AI}, {g:Ollama}, {g:LM Studio}, {g:Local AI skills} and the {g:Brain (portable brain)}.</td><td><a href="#tbl-models">Models</a></td></tr>
+<tr><td><b>Devices and sync</b></td><td>{g:Sync} through self-hosted {g:Supabase} over {g:Tailscale}, the {g:Phone link}, {g:ntfy} and the {g:MCP server}.</td><td><a href="#tbl-ports">Ports</a>, <a href="#technical">Technical reference</a></td></tr>
+<tr><td><b>Backend</b></td><td>856 {g:Tauri command}s, Tauri and window events, the {g:Settings store} and the {g:App data folder}.</td><td><a href="#tbl-tauri">Tauri commands</a>, <a href="#tbl-events">Events</a>, <a href="#tbl-files">Data files</a></td></tr>
+</tbody>
+</table>
+
+<h3 id="ov-argus">What Argus is</h3>
+<p>{g:Argus} is the JARVIS-like hologram companion {cite:core-argus-spec}. He shows as glowing cyan rings, the {g:Pulse Core}. His wake word is "Hey Argus" {cite:core-argus-guide}. He has five parts {cite:core-argus-spec}:</p>
+<div class="parts5">
+<div class="card"><h4>{g:Talk (Argus)}</h4>Briefings, conversation, personality, voice lock, monitors, HUD panels and fast answers.</div>
+<div class="card"><h4>{g:Control (Argus)}</h4>Protocols, SignalRGB lights, performance modes and Home Assistant.</div>
+<div class="card"><h4>{g:Guardian (Argus)}</h4>PC health, graphics memory hogs, security checks and away watch.</div>
+<div class="card"><h4>{g:Hands (Argus)}</h4>Operates apps on screen, opens Settings pages and launches games.</div>
+<div class="card"><h4>{g:Mind (Argus)}</h4>Memory, weather, news, email, research, the app builder and new skills.</div>
+</div>
+<p>He answers questions with a {g:Quick model and hard model} pair on {g:Ollama}: qwen3:1.7b for speed and qwen4 for hard questions {cite:core-memory}. The owner plans a portable speaker for him, the {g:Echo device (Argus Echo)} {cite:core-spec}.</p>
+
+<h3 id="ov-how">How this index is made and kept current</h3>
+<p>The owner asked for "both, checked" {cite:core-spec}. This index has two halves:</p>
+<ol class="steps">
+<li><b>Lists from the code.</b> <code>node docs/omnex-index/generate.mjs</code> reads the code and writes <code>docs/omnex-index/data/*.json</code> {cite:core-collect}. It imports the TypeScript phrase lists, settings and gestures with Node's built-in type stripping. It reads the Rust sources as text. It uses no AI and no tokens. Every list is sorted, so the output is the same on every run.</li>
+<li><b>Words on top.</b> The glossary in <code>docs/omnex-index/glossary/*.json</code> is written by hand. Each term says which generated items it explains {cite:core-glossary}.</li>
+<li><b>The check.</b> <code>tests/ui/omnexIndex.test.mjs</code> runs the generator and fails when any voice phrase, action, setting, gesture, Tauri command, event, port, data file or page has no glossary term {cite:core-glossary}.</li>
+<li><b>The PDF.</b> <code>docs/omnex-index/build.mjs</code> turns the data, the glossary and the written chapters into this PDF with Microsoft Edge. It prints until the page numbers stop moving. Citations follow IEEE style {cite:core-ieee}.</li>
+</ol>
+<div class="how"><b>How the check matches items.</b> Ports, pages, data files, hand gestures, gesture actions and events are matched one by one. Large families are matched by a narrow pattern: a voice phrase group, an action group, a settings area or a Rust module. So a new setting inside an existing area passes. A new area, a new module or a new port fails until it has a term {cite:core-glossary}.</div>
+
+<h3 id="ov-counts">What the lists hold today</h3>
+<table class="sm">
+<thead><tr><th>List</th><th class="num">Items</th><th>Read from</th></tr></thead>
+<tbody>{COUNTS}</tbody>
+</table>
+<p class="small">The counts are from the generator run named on the title page. Other builders were changing voice and Argus Talk code on the same day, so a later run will differ {INF}.</p>
+</section>

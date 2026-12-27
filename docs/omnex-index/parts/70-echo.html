@@ -1,0 +1,70 @@
+<section>
+<h2 id="echo">The Argus Echo device (planned)</h2>
+<p>The {g:Echo device} is a planned speaker with a screen that talks to {g:Argus} on the PC. The owner described it in the index questions of 2026-12-27. Nothing is built yet: no board is chosen, and no firmware or Omnex code for it exists. {cite:tech-spec-echo}</p>
+<div class="px">
+<p><b>Status: planned.</b> This chapter gives the owner's decisions and a proposed build order. The technical plan (endpoints, message flow, missing pieces) is in <a href="#tech-echo">the integration plan for the Echo device</a> in the technical chapter.</p>
+</div>
+
+<h3 id="echo-decisions">The owner's five decisions</h3>
+<table class="sm"><thead><tr><th>#</th><th>Topic</th><th>Decision</th></tr></thead><tbody>
+<tr><td class="num">1</td><td class="nw">Hardware</td><td>Mic, speaker and light ring, plus a small screen, like an Echo Show. The screen shows Argus's ring, answers, timers and HUD panels. The PC does the thinking. {cite:tech-spec-echo}</td></tr>
+<tr><td class="num">2</td><td class="nw">Build path</td><td>An off-the-shelf dev kit flashed with custom firmware. {cite:tech-spec-echo}</td></tr>
+<tr><td class="num">3</td><td class="nw">Range</td><td>All three: home Wi-Fi, anywhere through {g:Tailscale}, and Bluetooth near the PC. {cite:tech-spec-echo}</td></tr>
+<tr><td class="num">4</td><td class="nw">PC off or asleep</td><td>Both: it wakes the PC with {g:Wake-on-LAN} ("Starting up, sir") and handles time, timers and alarms itself meanwhile. {cite:tech-spec-echo}</td></tr>
+<tr><td class="num">5</td><td class="nw">How many</td><td>One, portable and battery-powered, carried around the house. {cite:tech-spec-echo}</td></tr>
+</tbody></table>
+
+<h3 id="echo-what">What it would do</h3>
+<ul class="tight">
+<li>The owner says "Hey Argus" across the room. The ring lights up to show it is listening. {cite:tech-spec-echo}{INF}</li>
+<li>The device sends the spoken command to Omnex on the PC. Omnex hears it, works out what was meant and acts, exactly as for the phone. {cite:tech-phone-voice}</li>
+<li>The reply plays in Argus's voice, <code>clone:&lt;owner-voice&gt;</code>. The screen shows what was heard and the answer. {cite:tech-phone-voice-stream}{cite:tech-holo-id}</li>
+<li>Timers set by voice run on the device itself. Omnex already sends timers to the phone as phone actions. {cite:tech-phone-ts}</li>
+<li>HUD panels such as a briefing or a timer appear on the screen. This needs new Omnex code. {cite:tech-hud}{INF}</li>
+</ul>
+
+<h3 id="echo-hardware">Hardware</h3>
+<p>The owner chose a dev kit over a custom board. {cite:tech-spec-echo} A screen plus a battery points to kits of the ESP32-S3-BOX-3 class. That is an inference in the spec, and the board is picked when the project starts. {cite:tech-spec-echo}{INF}</p>
+<table class="sm"><thead><tr><th>Part</th><th>Why</th><th>Note</th></tr></thead><tbody>
+<tr><td class="nw">Microphone</td><td>Wake word and commands</td><td>Two or more mics help across a room. {INF}</td></tr>
+<tr><td class="nw">Speaker</td><td>Argus's replies</td><td>The PC streams 24 kHz 16-bit mono audio. {cite:tech-phone-voice-stream}</td></tr>
+<tr><td class="nw">Light ring</td><td>Listening, thinking and speaking states</td><td>Many kits lack one, so an add-on LED ring may be needed. {ASSUME}</td></tr>
+<tr><td class="nw">Small screen</td><td>Argus's ring, answers, timers, HUD panels</td><td>Owner's choice. {cite:tech-spec-echo}</td></tr>
+<tr><td class="nw">Battery</td><td>Portable around the house</td><td>Owner's choice. Size it when the board is known. {cite:tech-spec-echo}{INF}</td></tr>
+<tr><td class="nw">Wi-Fi and Bluetooth radio</td><td>Home Wi-Fi and the Bluetooth range</td><td>Check that the board supports both. {INF}</td></tr>
+</tbody></table>
+<div class="how"><p><b>The one hardware question that matters most.</b> The "anywhere" range uses Tailscale. An ESP32-class board has no official Tailscale client, as far as this chapter's author knows. {ASSUME} A Linux-class board can run Tailscale. Otherwise the remote range needs a relay. {INF} The technical chapter lists the options in <a href="#tech-echo-reach">Reaching the PC from each place</a>.</p></div>
+
+<h3 id="echo-range">The three ranges</h3>
+<table class="sm"><thead><tr><th>Range</th><th>How it would work</th><th>Status</th></tr></thead><tbody>
+<tr><td class="nw">Home Wi-Fi</td><td>The {g:Phone link} on port 20130 accepts home-network devices that paired with a code. {cite:tech-link}{cite:tech-phone-pair}</td><td>Omnex side exists today</td></tr>
+<tr><td class="nw">Tailscale anywhere</td><td>The phone link accepts Tailscale addresses. The device must be on the tailnet. {cite:tech-link}</td><td>Depends on the board {ASSUME}</td></tr>
+<tr><td class="nw">Bluetooth near the PC</td><td>A bridge on the PC would forward to the phone link. {INF}</td><td>Not built</td></tr>
+</tbody></table>
+
+<h3 id="echo-pc-off">When the PC is off</h3>
+<ul class="tight">
+<li><b>Wake the PC.</b> Omnex publishes the PC's network card address and broadcast address. The phone already sends the magic packet to UDP port 9 from the same Wi-Fi. The device would do the same. {cite:tech-home-queue}{cite:tech-mobile-wake}</li>
+<li><b>Say "Starting up, sir."</b> The device needs this line stored on itself, since the voice server is on the PC. {cite:tech-voice-api-md}{INF}</li>
+<li><b>Handle the basics.</b> Time, timers and alarms run on the device until Omnex answers again. {cite:tech-spec-echo}</li>
+</ul>
+
+<h3 id="echo-phases">Proposed build order</h3>
+<p>This order is a proposal, not an owner decision. {INF} Each phase ends with something the owner can try.</p>
+<table class="sm"><thead><tr><th>Phase</th><th>Goal</th><th>Omnex changes</th><th>Done when</th></tr></thead><tbody>
+<tr><td class="nw">0. Pick the board</td><td>Choose a kit with a screen, mics, speaker, battery support, Wi-Fi and Bluetooth. Settle the Tailscale question first.</td><td>None</td><td>A board is on the desk.</td></tr>
+<tr><td class="nw">1. Push to talk</td><td>Pair with the 6-digit code. A button records a command and sends it to <code>/v1/voice/stream</code>. The reply plays.</td><td>None: pairing and voice routes exist. {cite:tech-phone-pair}{cite:tech-phone-voice-stream}</td><td>"What time is it" gets a spoken answer from Argus.</td></tr>
+<tr><td class="nw">2. Wake word and screen</td><td>"Hey Argus" on the device. The ring shows listening, thinking and speaking. The screen shows heard text and replies. Timers run on the device.</td><td>None for text and timers. {cite:tech-phone-ts}</td><td>A hands-free timer works from across the room.</td></tr>
+<tr><td class="nw">3. Live mirror</td><td>The ring and screen follow Argus live, with HUD panels.</td><td>A device event stream on the phone link. Not built. {INF}</td><td>A briefing panel appears on the device and on the PC together.</td></tr>
+<tr><td class="nw">4. PC off</td><td>Wake-on-LAN, stored lines in Argus's voice, local alarms.</td><td>A route to fetch voice clips. Not built. {INF}</td><td>With the PC asleep, "Hey Argus, status" wakes it and says "Starting up, sir."</td></tr>
+<tr><td class="nw">5. Anywhere and Bluetooth</td><td>Battery, case, the remote path and the Bluetooth range.</td><td>A remote relay or a Tailscale-capable board; a Bluetooth bridge. Not built. {INF}</td><td>The device works away from home and next to the PC without Wi-Fi.</td></tr>
+</tbody></table>
+
+<h3 id="echo-open">Open questions for the owner</h3>
+<ol class="tight">
+<li>Is a Linux-class board acceptable if it is the easiest way to get Tailscale on the device? {INF}</li>
+<li>Should the device answer to "Hey Argus" only, or also to "Hey Omnex"? {cite:tech-characters}</li>
+<li>Should the device keep the owner-only {g:Voiceprint} check, which runs on the PC today? {cite:tech-voiceprint-rs}</li>
+<li>Which lines should be stored on the device for when the PC is off? {INF}</li>
+</ol>
+</section>
