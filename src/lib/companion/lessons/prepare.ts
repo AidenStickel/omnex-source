@@ -22,3 +22,24 @@ export function lessonLines(l: WikiLesson, gestures: boolean, withLesson = true)
 export const START_READY = 2;
 /** The longest wait for those first lines before the lesson starts anyway. */
 export const START_WAIT_MS = 45000;
+
+/** An article's prose: paragraphs that end like a sentence and aren't tiny (photo captions such as "Augustine
+ *  Volcano during its eruptive phase on January 24, 2006" are dropped). All of them when none qualify. */
+export function proseParagraphs(ps: string[]): string[] {
+  const keep = ps.map((p) => p.trim()).filter((p) => p.length >= 40 && /[.!?]["'”)\]]?$/.test(p));
+  return keep.length ? keep : ps;
+}
+
+/** The start of the article for the home AI, whole paragraphs up to `max` characters (short enough that a
+ *  small model on the processor writes the lesson in well under the time limit). */
+export function lessonExcerpt(ps: string[], max = 2500): string {
+  let out = "";
+  for (const p of ps) {
+    if (out && out.length + 1 + p.length > max) break;
+    out = out ? `${out}\n${p}` : p;
+  }
+  return out.slice(0, max);
+}
+
+/** How long the home AI may take to write a lesson before the rules make it. */
+export const LESSON_AI_MS = 90000;

@@ -5,7 +5,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import { splitSentences } from "../text";
 import { serverChain } from "../library";
 import { WavStream } from "../wavStream";
-import { PreRender } from "./prerender";
+import { PreRender, speechChunks } from "./prerender";
 import { routeOutput } from "./devices";
 import { firstAudio } from "./turnLog";
 import { meterPulse, meterStart, meterStop } from "./speechMeter";
@@ -20,6 +20,10 @@ export const WARM = ["Done.", "One moment.", "Are you sure?", "Yes or no?", "Can
 export const SHORT_REPLY = 60;
 
 export interface SpeakerCfg { prefs: VoicePrefs; env: EngineEnv; quickSid: number }
+
+/** How a line is cut into requests: server voices join short sentences (fewer, costlier requests); Kokoro goes
+ *  sentence by sentence (fast, so the first plays sooner). */
+const partsFor = (voiceKey: string, text: string) => (voiceKey.startsWith("server:") ? speechChunks(text) : splitSentences(text));
 
 export class SpeakerCore {
   token = 0;
@@ -152,7 +156,7 @@ export class SpeakerCore {
   }
 
   private async pipelined(text: string, my: number, voiceKey: string, synth: (s: string) => Promise<string>) {
-    const parts = splitSentences(text);
+    const parts = partsFor(voiceKey, text);
     const make = (s: string): Promise<string> => {
       const key = `${voiceKey}|${s}`;
       const hit = this.cache.get(key);
@@ -193,7 +197,7 @@ export class SpeakerCore {
       voiceKey = `kokoro:${quickSid}:${prefs.naturalSpeed}`;
       synth = (x) => invoke<string>("voice_tts_local", { text: x, sid: quickSid, speed: prefs.naturalSpeed });
     } else return Promise.resolve(true);
-    return Promise.all(splitSentences(text).map((x) => this.pre.add(`${voiceKey}|${x}`, () => synth(x)))).then((urls) => urls.every(Boolean));
+    return Promise.all(partsFor(voiceKey, text).map((x) => this.pre.add(`${voiceKey}|${x}`, () => synth(x)))).then((urls) => urls.every(Boolean));
   }
 
   /** True when every sentence of `text` was queued ahead for the main server voice (ready or still being made). */
@@ -210,7 +214,7 @@ export class SpeakerCore {
   }
 
   private preparedAll(text: string, voiceKey: string): boolean {
-    const parts = splitSentences(text);
+    const parts = partsFor(voiceKey, text);
     return parts.length > 0 && parts.every((x) => this.pre.has(`${voiceKey}|${x}`));
   }
 

@@ -1,6 +1,19 @@
 // Speech made ahead of time (lessons, 2026-12-27): lines are turned into audio one at a time, in order, before
 // they're said, so each plays whole at a normal pace instead of streaming behind the voice. One at a time keeps
 // the 8 GB card free for the brain; a failed line resolves null and is made live when it's said.
+import { splitSentences } from "../text.ts";
+
+/** A line in voice-server requests: its sentences, short ones joined up to `max` characters. Each request has a
+ *  fixed cost (the server's quality check and retries), so "1: 1985. 2: 1992." goes as one, not two. */
+export function speechChunks(text: string, max = 180): string[] {
+  const out: string[] = [];
+  for (const s of splitSentences(text)) {
+    const last = out[out.length - 1];
+    if (last !== undefined && last.length + 1 + s.length <= max) out[out.length - 1] = `${last} ${s}`;
+    else out.push(s);
+  }
+  return out;
+}
 
 export class PreRender {
   private map = new Map<string, Promise<string | null>>();

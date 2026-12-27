@@ -9,7 +9,7 @@ import { loadCompanion, refreshFollow, tell } from "../cmdKit";
 import { live } from "../live";
 import { memNote } from "../memBus";
 import { lessonCard, lessonPrepare, lessonSay, lessonUnprepare, listenOn, type Btn, type LessonCard } from "./card";
-import { introLine, lessonLines, QUIZ_START, RIGHT, START_READY, START_WAIT_MS, wrongLine } from "./prepare";
+import { introLine, LESSON_AI_MS, lessonExcerpt, lessonLines, proseParagraphs, QUIZ_START, RIGHT, START_READY, START_WAIT_MS, wrongLine } from "./prepare";
 import { readProgress, topicFor, writeProgress } from "./progress";
 import { answerOf, askLine, buildLesson, dueTopics, dueWord, isRight, learned, LESSON_SYSTEM, parseLessonJson, rightLine, schedule, scoreLine, topicKey, type QuizQ, type WikiLesson } from "./quiz";
 
@@ -62,13 +62,13 @@ async function findArticle(topic: string): Promise<{ file: string; path: string;
 /** Makes the lesson: the home AI first (with the setting on, and when it runs), else the rules. */
 async function makeLesson(topic: string, a: NonNullable<Awaited<ReturnType<typeof findArticle>>>, ai: boolean): Promise<WikiLesson | null> {
   const base = { topic, title: a.title, source: a.archive, file: a.file, path: a.path };
+  const prose = proseParagraphs(a.paragraphs);
   if (ai) {
-    const text = a.paragraphs.join("\n").slice(0, 5000);
-    const out = await Promise.race([askHome(LESSON_SYSTEM, `Article: ${a.title}\n\n${text}`), new Promise<null>((r) => window.setTimeout(() => r(null), 60000))]).catch(() => null);
+    const out = await Promise.race([askHome(LESSON_SYSTEM, `Article: ${a.title}\n\n${lessonExcerpt(prose)}`), new Promise<null>((r) => window.setTimeout(() => r(null), LESSON_AI_MS))]).catch(() => null);
     const l = parseLessonJson(out, base);
     if (l) return l;
   }
-  return buildLesson(base, a.paragraphs);
+  return buildLesson(base, prose);
 }
 
 /** "Teach me about …": the lesson, then its quiz. Returns what to say when it can't start. */

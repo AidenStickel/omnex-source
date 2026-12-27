@@ -88,3 +88,29 @@ test("a quiz on its own lists only the quiz lines", () => {
   assert.ok(lines[0].startsWith("Question 1 of 2."));
   assert.ok(lines[0].endsWith("Say true or false."));
 });
+
+import { speechChunks } from "../../src/lib/voice/v3/prerender.ts";
+import { lessonExcerpt, proseParagraphs } from "../../src/lib/companion/lessons/prepare.ts";
+
+test("short sentences go to the voice server together, long ones alone", () => {
+  assert.deepEqual(speechChunks("Question 1 of 2. Which one? 1: 1985. 2: 1992. Say the number."), ["Question 1 of 2. Which one? 1: 1985. 2: 1992. Say the number."]);
+  const long = "A".repeat(150) + ".";
+  assert.deepEqual(speechChunks(`${long} Short one. ${long}`), [`${long} Short one.`, long], "joined only while it fits 180");
+  const big = "B".repeat(200) + ".";
+  assert.deepEqual(speechChunks(`${big} ${big}`), [big, big], "a long sentence goes alone");
+  assert.deepEqual(speechChunks(""), []);
+});
+
+test("photo captions and scraps are dropped from articles; prose stays", () => {
+  const ps = ["Augustine Volcano during its eruptive phase on January 24, 2006", "A volcano is a rupture in the crust of a planet that lets lava escape.", "See also", "On Earth, volcanoes are found where tectonic plates diverge or converge."];
+  assert.deepEqual(proseParagraphs(ps), [ps[1], ps[3]]);
+  assert.deepEqual(proseParagraphs(["Only a caption"]), ["Only a caption"]);
+});
+
+test("the home AI gets whole paragraphs, at most 2500 characters", () => {
+  const p = "x".repeat(1000) + ".";
+  const ex = lessonExcerpt([p, p, p, p]);
+  assert.equal(ex.split("\n").length, 2);
+  assert.ok(ex.length <= 2500);
+  assert.equal(lessonExcerpt(["y".repeat(4000)]).length, 2500);
+});
