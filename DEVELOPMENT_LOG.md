@@ -1,3 +1,12 @@
+## 2026-12-27 — Argus (JARVIS-like hologram companion, five parts), Gestures hub, lessons without voice lag (main session, Claude)
+
+- **Lessons:** every lesson/quiz/guided line is made ahead in the main voice and plays whole (voice/v3/prerender.ts, lessons/prepare.ts); brain gets a caption-free 2,500-char excerpt and 90 s; short sentences join into fewer voice requests; setup runs in the background so the voice command can't trip the 15 s watchdog.
+- **Argus:** original holographic companion (Pulse Core rings that morph into a wave ring when speaking), voice char:atlas with restore, real frequency bands. Then five parallel builders, merged: Control, Guardian, Hands, Talk, Mind (spec 2026-12-27-argus-jarvis.md, owner's 20 answers; briefings wired to Mind's calendar and Guardian's notes).
+- **Also:** quiet mode by voice; Camera Gestures hub (owner's 12 answers); models catalog gets qwen4; Ollama fast card setting (GGML_VK_DISABLE_HOST_VISIBLE_VIDMEM=1) in a launcher; wallpaper watcher (outside the repo) shows the hologram wallpaper only while Omnex runs.
+- **Measured after the 64 GB RAM upgrade:** qwen4:35b-a3b 14.2 tok/s, 10/10 logic; qwen3:1.7b 131.8 tok/s; LM Studio qwen3.5-4b always thinks first (avoid for voice); Atlas voice 0.6x real time.
+- **Fixes:** G: drive was full (~400 GB of old builder target folders deleted); Linux clippy dead-code in Guardian/Mind helpers.
+- **Checks:** npm build OK, start-up 1493/1500; UI 1403/1403; cargo 1,378; clippy clean. Not tested on real hardware: SignalRGB calls, mic/voiceprint/barge-in, camera hub, Hands on real apps, email/Discord.
+
 ## 2026-12-26 evening — Camera + companion waves merged on overhaul (main session, Claude)
 
 - **Camera Part 6:** regrouped Camera page (Live, Gestures, Face & body, Games, Scan & record, Settings with sub-tabs) and the gesture manager (Active/Disabled lists, on/off, change, delete/restore, per-gesture sensitivity, search, Try-it). Old "Sign and move commands" migrates unchanged.
