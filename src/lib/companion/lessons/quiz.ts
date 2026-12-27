@@ -190,7 +190,7 @@ export const isRight = (q: QuizQ, a: number | null) => a !== null && a === q.a;
 export function askLine(q: QuizQ, i: number, of: number, gestures: boolean): string {
   const head = `Question ${i + 1} of ${of}. ${q.q}`;
   if (q.kind === "tf") return `${head}${/^true or false/i.test(q.q) ? "" : " True or false?"} ${gestures ? "Say it, or thumbs up for true, thumbs down for false." : "Say true or false."}`;
-  const ch = (q.choices ?? []).map((c, k) => `${k + 1}: ${c}.`).join(" ");
+  const ch = (q.choices ?? []).map((c, k) => `${k + 1}: ${c.trim().replace(/[.!?]+$/, "")}.`).join(" ");
   return `${head} ${ch} ${gestures ? "Say the number or hold up that many fingers." : "Say the number."}`;
 }
 

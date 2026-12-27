@@ -114,3 +114,11 @@ test("the home AI gets whole paragraphs, at most 2500 characters", () => {
   assert.ok(ex.length <= 2500);
   assert.equal(lessonExcerpt(["y".repeat(4000)]).length, 2500);
 });
+
+import { askLine } from "../../src/lib/companion/lessons/quiz.ts";
+
+test("a choice that already ends in a period isn't read with two", () => {
+  const line = askLine({ q: "Which?", kind: "mc", choices: ["A chain of islands.", "Ice"], a: 0 }, 0, 1, false);
+  assert.ok(line.includes("1: A chain of islands. 2: Ice."), line);
+  assert.ok(!line.includes(".."));
+});
