@@ -294,6 +294,9 @@ macro_rules! omnex_handlers {
             // Phone: the phone as a second camera, and CRT Bot's check-in, alerts and hand-off for the phone.
             camera::phone_cam::phone_cam_want, camera::phone_cam::phone_cam_frame, camera::phone_cam::phone_cam_info,
             companion::phone::companion_phone_report, companion::phone::companion_phone_alert, companion::phone::companion_phone_status,
+            // Argus Hands: operating apps on screen (UI Automation + local vision + SendInput) and games by voice.
+            argus::hands::argus_hands_begin, argus::hands::argus_hands_end, argus::hands::argus_hands_stop, argus::hands::argus_hands_state, argus::hands::argus_hands_observe, argus::hands::argus_hands_act, argus::hands::argus_hands_find,
+            argus::hands_play::argus_games_list, argus::hands_play::argus_games_launch, argus::hands_play::argus_game_front, argus::hands_play::argus_game_hotkey, argus::hands_play::argus_game_fps,
         ]
     };
 }

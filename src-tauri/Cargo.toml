@@ -79,7 +79,8 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Wind
 # N177: graphics card counters (PdhAddEnglishCounterW) and total memory (DXGI). Same version Tauri already uses.
 # Meaning ladder: whether music is playing or paused (the Windows media session, Media_Control).
 # Lyrics and captions: the PC's sound for live captions (WASAPI loopback: Win32_Media_Audio, Win32_System_Com).
-windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_System_Performance", "Foundation", "Media_Control", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant"] }
+# Argus Hands: reading the window in front with UI Automation (Win32_UI_Accessibility).
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dxgi", "Win32_System_Performance", "Foundation", "Media_Control", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_UI_Accessibility"] }
 windows-future = { version = "0.2", default-features = false } # the async type the media session returns (already in the tree)
 
 [target.'cfg(target_os = "macos")'.dependencies]

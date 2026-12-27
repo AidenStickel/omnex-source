@@ -37,6 +37,9 @@ const MemoryShort = lazy(() => import("./P2Memory").then((m) => ({ default: m.Me
 const MemoryFull = lazy(() => import("./P2Memory").then((m) => ({ default: m.MemoryFull })));
 const LessonsShort = lazy(() => import("./P2Lessons").then((m) => ({ default: m.LessonsShort })));
 const LessonsFull = lazy(() => import("./P2Lessons").then((m) => ({ default: m.LessonsFull })));
+/** Argus Hands: operating apps on screen and games by voice (loaded with the page). */
+const HandsShort = lazy(() => import("../../argus/HandsCard").then((m) => ({ default: m.HandsShort })));
+const HandsFull = lazy(() => import("../../argus/HandsCard").then((m) => ({ default: m.HandsFull })));
 
 type Card = { key: string; title: string; icon: string; short: ReactNode; full: ReactNode };
 const PERSONALITY: [CompanionSettings["personality"], string][] = [["buddy", "Friendly buddy"], ["calm", "Calm assistant"], ["playful", "Playful"], ["custom", "Custom"]];
@@ -141,6 +144,7 @@ export function cards(s: CompanionSettings, set: SetFn, showStatus: () => void, 
     { key: "moods", title: "Moods", icon: "☺", short: <MoodsShort onTune={() => openCard("tune")} />, full: <MoodsFull /> },
     { key: "answers", title: "Answers and names", icon: "✎", short: <><Row label="Answers"><Sel label="Answer length" value={s.replyLen} onChange={(v) => set("replyLen", v)} options={[["short", "Short"], ["normal", "Normal"], ["long", "Long"]]} /></Row><Row label="Its name"><input className="input cp-in p2-sel" value={s.name} onChange={(e) => set("name", e.target.value.slice(0, 24))} aria-label="Its name" placeholder={name} /></Row><Row label="It calls you"><input className="input cp-in p2-sel" value={s.userName} onChange={(e) => set("userName", e.target.value.slice(0, 30))} aria-label="It calls you" placeholder="Your name" /></Row></>, full: <Commands s={s} set={set} /> },
     { key: "updates", title: "Modes and updates", icon: "⟳", short: <><Row label="Confirms with"><Sel label="Confirms commands with" value={s.confirm} onChange={(v) => set("confirm", v)} options={[["short", "Word + animation"], ["sentence", "Full sentence"], ["animation", "Animation only"], ["sound", "Sound only"]]} /></Row><Row label="After an update"><Sel label="After an Omnex update" value={s.whatsNew} onChange={(v) => set("whatsNew", v)} options={[["ask", "Ask first"], ["auto", "Start the tour"], ["never", "Never"]]} /></Row><Row label="Mode" sub={s.mode ? `${s.mode} mode` : "Say “focus mode”…"}>{s.mode ? <button className="btn btn-sm" onClick={() => set("mode", "")}>End</button> : <span />}</Row></>, full: <Commands s={s} set={set} /> },
+    { key: "hands", title: "Hands and games", icon: "✋", short: <Suspense fallback={null}><HandsShort /></Suspense>, full: <Suspense fallback={null}><HandsFull /></Suspense> },
     { key: "games", title: "Games", icon: "🎮", short: <GamesShort onMore={() => openCard("games")} />, full: <GamesPanel /> },
     { key: "lessons", title: "Lessons", icon: "✎", short: <Suspense fallback={null}><LessonsShort onMore={() => openCard("lessons")} /></Suspense>, full: <Suspense fallback={null}><LessonsFull s={s} set={set} /></Suspense> },
     { key: "memory", title: "Memory of you", icon: "◷", short: <Suspense fallback={null}><MemoryShort s={s} set={set} /></Suspense>, full: <Suspense fallback={null}><MemoryFull s={s} set={set} /></Suspense> },
