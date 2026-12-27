@@ -170,7 +170,8 @@ export const CATALOG: CatalogEntry[] = [
   E("Everyday", "Roll a die", "roll a die", ["roll a (die|dice)", "roll the (die|dice)"], () => st("random", { kind: "die" })),
   E("Everyday", "A random number", "pick a number between 1 and 10", ["pick a [random] number between {min} and {max}", "pick a random number"], (s) => st("random", s.min ? { kind: "number", min: s.min, max: s.max } : { kind: "number" })),
   E("Everyday", "What's on this page", "whats on my screen", ["(whats|what is) on (my|the) screen", "describe (my|the) screen", "what am i looking at"], () => st("describe_screen")),
-  E("Everyday", "Hello", "hello", ["(hello|hi there|good morning|good afternoon|good evening|thanks|thank you|thank you so much)"], () => st("greet")),
+  // "Thank you" is not a hello: thanks and other small talk get their own replies (lib/convo, owner 2026-12-27).
+  E("Everyday", "Hello", "hello", ["(hello|hi there|good morning|good afternoon|good evening)"], () => st("greet")),
   // ---- the computer: extras ----
   E("Computer", "Maximum volume", "max volume", ["(max|maximum|full) volume", "turn it all the way up"], () => st("volume", { op: "set", level: "100" })),
   E("Computer", "Half volume", "half volume", ["half volume", "volume [to] half"], () => st("volume", { op: "set", level: "50" })),

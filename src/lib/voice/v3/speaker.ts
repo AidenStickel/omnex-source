@@ -11,7 +11,9 @@ import { firstAudio } from "./turnLog";
 import { meterFeed, meterPulse, meterStart, meterStop } from "./speechMeter";
 import type { EngineEnv, VoicePrefs } from "../engines";
 
-export const WARM = ["Done.", "One moment.", "Are you sure?", "Yes or no?", "Cancelled.", "Cancelled. Nothing was done.", "Opened Notes.", "Opened Settings.", "Noted.", "Asking.", "Sorry, say that again?", "Still thinking…", "I don't have that command.", "Did you mean"];
+export const WARM = ["Done.", "One moment.", "Are you sure?", "Yes or no?", "Cancelled.", "Cancelled. Nothing was done.", "Opened Notes.", "Opened Settings.", "Noted.", "Asking.", "Sorry, say that again?", "Still thinking…", "I don't have that command.", "Did you mean",
+  // Conversation (2026-12-27): the commonest small-talk replies, instant on the quick voice.
+  "You're welcome.", "You're welcome, sir.", "My pleasure, sir.", "One moment, sir.", "Good night, sir.", "At your service, sir.", "All systems nominal, sir.", "You're welcome!", "Anytime!"];
 
 /** Replies up to this many characters are made whole (checked, retried, cached); longer ones stream. Was 200:
  *  live 2026-12-26 a 150-character PC-status reply waited for two whole takes (the first failed the gate's

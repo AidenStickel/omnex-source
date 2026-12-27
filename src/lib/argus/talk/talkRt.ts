@@ -25,6 +25,7 @@ import { fastAnswer } from "./talkAnswer";
 import { talkLive } from "./talkCommands";
 import { argusCam, camNow } from "./camMove";
 import { verify, VERIFY_MIN_SEC } from "./voiceprint";
+import { styleAck } from "../../convo/signature";
 
 interface Sense { fullscreen: boolean; game: boolean; idleSecs: number; frontExe: string; frontTitle: string }
 
@@ -94,7 +95,9 @@ async function check(samples: Float32Array, rate: number, wav: string): Promise<
 function shape(text: string): string {
   const w = whispering(inHours(quietHours()));
   setReplyVolume(w ? WHISPER_VOLUME : 1);
-  return w ? whisperText(text) : text;
+  // Conversation answer 18: "Done." becomes "Consider it done, sir." (plain at work).
+  const t = talk.s.signature && !w ? styleAck(text, "argus", { address: talk.s.address, name: talk.s.callName || talk.userName }, Math.random(), talk.style === "professional") : text;
+  return w ? whisperText(t) : t;
 }
 
 /** Every 20 s: what's in front (personality, full screen), idle time (away), and the briefings that are due. */

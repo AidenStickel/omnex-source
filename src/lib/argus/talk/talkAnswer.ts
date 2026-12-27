@@ -68,14 +68,34 @@ export function fastAnswer(text: string, fallback: (text: string) => void): bool
 }
 
 async function answer(text: string, model: string, fallback: (text: string) => void) {
-  const c = await ctlOf();
   const hard = pickRoute(text) === "hard";
   const whisper = whispering(inHours(quietHours()));
   const system = systemPrompt(talk.style, { userName: talk.userName, whisper, replyLen: talk.replyLen });
+  const r = await streamReply({ model, system, text, maxTokens: whisper ? 60 : hard ? 320 : 160 });
+  if (r.failed && !r.said) return fallback(text);
+}
+
+export interface StreamOpts {
+  model: string;
+  system: string;
+  text: string;
+  maxTokens: number;
+  /** Shown in the speech bubble while it thinks (default "…"). */
+  thinking?: string;
+  /** The voice controller (default: the main window's). */
+  ctl?: VoiceController;
+}
+
+/** Asks a local Ollama model and speaks the answer sentence by sentence as it's written (each made ahead while the
+ *  one before plays). Used by Argus's fast answers and by the conversation brain (lib/convo) for every personality.
+ *  Resolves with what was said, and whether the model failed. */
+export async function streamReply(o: StreamOpts): Promise<{ said: string; failed: boolean; ms: number }> {
+  const c = o.ctl ?? (await ctlOf());
   const cut = new Sentences();
   const queue: string[] = [];
   let done = false;
   let failed = false;
+  let got = false;
   let wake: (() => void) | null = null;
   const poke = () => (wake?.(), (wake = null));
   const push = (s: string) => {
@@ -84,11 +104,12 @@ async function answer(text: string, model: string, fallback: (text: string) => v
     poke();
   };
   const ch = new Channel<string>();
-  ch.onmessage = (piece) => cut.push(piece).forEach(push);
-  bubble("…");
+  ch.onmessage = (piece) => ((got = true), cut.push(piece).forEach(push));
+  bubble(o.thinking ?? "…");
   const t0 = performance.now();
-  invoke<string>("argus_ask", { model, system, text, maxTokens: whisper ? 60 : hard ? 320 : 160, onEvent: ch })
-    .then(() => cut.end().forEach(push))
+  invoke<string>("argus_ask", { model: o.model, system: o.system, text: o.text, maxTokens: o.maxTokens, onEvent: ch })
+    // Nothing streamed (the channel failed): the whole answer still comes back.
+    .then((all) => (!got && typeof all === "string" && cut.push(all).forEach(push), cut.end().forEach(push)))
     .catch(() => (failed = true))
     .finally(() => ((done = true), poke()));
   const said = await speakLines(async () => {
@@ -98,8 +119,9 @@ async function answer(text: string, model: string, fallback: (text: string) => v
       await new Promise<void>((r) => (wake = r));
     }
   }, c);
-  if (failed && !said) return fallback(text);
   if (said) bubble(said);
-  console.debug(`[argus] ${model} answered in ${Math.round(performance.now() - t0)} ms`);
+  const ms = Math.round(performance.now() - t0);
+  console.debug(`[argus] ${o.model} answered in ${ms} ms`);
   relisten(c);
+  return { said, failed, ms };
 }

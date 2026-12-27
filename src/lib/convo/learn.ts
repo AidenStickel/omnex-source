@@ -13,7 +13,8 @@ const DAY = 86_400_000;
 
 /** "Why", "how", "what", "who"… or "chat": the kind of sentence, for the model tune. */
 export function questionKind(text: string): string {
-  const w = normalize(text).replace(/^(?:hey |ok |okay |so |um |argus )+/, "").split(" ")[0] ?? "";
+  const w0 = normalize(text).replace(/^(?:hey |ok |okay |so |um |argus )+/, "").split(" ")[0] ?? "";
+  const w = ({ whats: "what", hows: "how", whos: "who", wheres: "where", whens: "when" } as Record<string, string>)[w0] ?? w0;
   if (["why", "how", "what", "who", "when", "where", "which", "explain", "compare", "should", "can", "could", "is", "are", "do", "does"].includes(w)) return ["can", "could", "is", "are", "do", "does"].includes(w) ? "yesno" : w;
   return "chat";
 }

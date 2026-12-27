@@ -92,6 +92,10 @@ export interface JobDeps {
   selfMade?: () => Promise<string | null>;
   bench?: (kind: BenchKind) => Promise<{ note: string | null; switched: boolean }>;
   downloads?: () => Promise<string | null>;
+  /** Conversation (answer 19): nightly, move kinds of questions with bad ratings to the strong model. */
+  chatTune?: () => Promise<string | null>;
+  /** Conversation (answer 19): the weekly report of misunderstood phrases (also sent to the Inbox). */
+  chatReport?: () => Promise<string | null>;
   /** Saves a line in the self-change log (the weekly recap reads it). */
   log: (line: string) => void;
 }
@@ -113,9 +117,12 @@ export async function runJob(job: ApJob, d: JobDeps): Promise<string[]> {
   if (job === "nightly") {
     await step("Practice", () => d.practice("quick"));
     await step("Retraining", d.retrain);
+    if (d.chatTune) await step("Tuning conversation", d.chatTune);
   } else if (job === "weekly") {
     await step("Practice", () => d.practice("full"));
     if (d.selfMade) await step("Making commands", d.selfMade);
+    if (d.chatTune) await step("Tuning conversation", d.chatTune);
+    if (d.chatReport) await step("Conversation report", d.chatReport);
   } else {
     for (const k of ["hearing", "thinking", "voice"] as BenchKind[]) if (d.bench) await step(`The ${k} benchmark`, async () => (await d.bench!(k)).note);
     if (d.downloads) await step("Looking for better models", d.downloads);
@@ -246,6 +253,26 @@ async function realDeps(teach: Teach, raw: Record<string, string>): Promise<JobD
       const text = `Downloading ${pick.name} (${gb} GB) for ${pick.slot}. It is tested before it is used; the model you have now stays one click away in Voice → Models.`;
       void notifications.add("info", "Voice autopilot", text).catch(() => {});
       return `downloading ${pick.name} (${gb} GB) for ${pick.slot}`;
+    },
+    chatTune: async () => {
+      if (!h) return null;
+      const { tuneChat } = await import("../../convo/learn");
+      let note: string | null = null;
+      h.store.update((b) => {
+        const r = tuneChat(b);
+        note = r.note;
+        return r.brain;
+      });
+      return note;
+    },
+    chatReport: async () => {
+      if (!h) return null;
+      const { weeklyReport } = await import("../../convo/learn");
+      const text = weeklyReport(h.store.brain);
+      if (!text) return null;
+      const { notifications } = await import("../../notify");
+      void notifications.add("info", "Conversation: weekly report", text).catch(() => {});
+      return `conversation report: ${text}`;
     },
     log: (line) => logLine(teach, line),
   };

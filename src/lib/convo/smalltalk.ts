@@ -27,6 +27,7 @@ const RULES: [Intent, RegExp][] = [
   ["insult", P(`(?:(?:youre|you are|ur) (?:so |really |such an? )?(?:stupid|dumb|useless|an idiot|idiot|terrible|annoying|bad at this|the worst|hopeless|rubbish|garbage)|i hate you|you suck|bad bot|stupid bot|dumb bot|thats (?:not helpful|useless|stupid|dumb))`)],
   ["praise", P(`(?:(?:youre|you are|ur) (?:so |really |truly |the |simply )?(?:best|the best|awesome|amazing|great|brilliant|a genius|genius|smart|clever|the man|a legend|legend|incredible|helpful|so helpful|the greatest|a star|a lifesaver|cool|funny|fantastic|wonderful|perfect)|good (?:job|work|boy|bot|robot|stuff)|nice (?:job|work|one)|well done|great (?:job|work|stuff)|you rock|bravo|kudos|(?:that was|thats|that is) (?:great|awesome|amazing|perfect|brilliant|impressive|excellent|fantastic|spot on|exactly right)|youre doing (?:great|well|good)|you did (?:great|well|good)|top notch|spot on|legend|genius)`)],
   ["goodnight", P(`(?:good ?night|night night|nighty night|sleep well|sweet dreams|nite)`)],
+  ["bye", P(`(?:bye|goodbye|good bye|bye bye|bye for now|see you|see ya|see you later|see you soon|later|catch you later|talk to you later|talk later|ttyl|farewell|im off|im leaving|gotta go|got to go|i have to go|im heading out|im out|cya)`)],
   ["morning", P(`(?:good )?morning`)],
   ["afternoon", P(`good afternoon|afternoon`)],
   ["evening", P(`good evening|evening`)],

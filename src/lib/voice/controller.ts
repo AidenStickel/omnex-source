@@ -16,7 +16,7 @@ import { chooseEngines, DEFAULT_PREFS, LOCAL_HEARING_HELP, type EngineEnv, type 
 import { fallbackNotice, mainVoiceLabel, replyEngine } from "./library";
 import { chatStatus, previewPress, runStep, type RunCtx, type RunResult } from "./registry";
 import { emptyStore, learnedPhrases, type LearnedStore, parseLearned } from "./learned";
-import { fillSlot, isEcho, macroFrom, parseMacros, remember, type Macro, type VoiceMemory } from "./smart";
+import { fillSlot, isEcho, parseMacros, remember, type Macro, type VoiceMemory } from "./smart";
 import { cleanTranscript, normalize } from "./text";
 import { formatTimes, Timings, type StageTimes } from "./timing";
 import { logFail, logOk, noteClip, speakStart } from "./v3/turnLog";
@@ -50,6 +50,7 @@ import { anyWake, DEFAULT_SENSITIVITY, wakeAllowed, wakeText } from "./v3/wake";
 import { splitCues, takeCues } from "./v3/cues";
 import { asksFirst, type AskRules } from "./v3/askFirst";
 import { pickHeard } from "./v3/pickHeard";
+import { macroOps } from "./v3/macroOps";
 
 export type Phase = "off" | "asleep" | "wake" | "command" | "working" | "confirm" | "slot" | "ask" | "speaking";
 
@@ -140,6 +141,10 @@ export class VoiceController {
   /** Argus Talk hooks (argus/talk/talkRt.ts). */
   onUtterance: ((samples: Float32Array, rate: number, wav: string) => Promise<boolean>) | null = null;
   shapeSpeech: ((text: string, long: boolean) => string) | null = null;
+  /** Conversation (lib/convo): true = it took the words; `ask` words a best guess. */
+  convo: { take: (t: string, d: Decision) => boolean | Promise<boolean>; ask?: (q: string, c: string) => string } | null = null;
+  /** Several asks: results said as one confirm. */
+  sayAll = false;
   barges = 0;
   private noFollow = false;
   endConversation = () => void (this.noFollow = true);
@@ -670,6 +675,7 @@ export class VoiceController {
   private async command(text: string) {
     if (isWrong(text) && this.lastRun && Date.now() - this.lastRun.at < 60000) return void this.wrong(text);
     const d = this.decide(text);
+    if (this.convo && (await this.convo.take(text, d))) return;
     this.timings.via = d.kind === "run" ? d.via : "";
     if (d.kind === "correction") return void this.corrected(d.meant);
     if (d.kind === "run") {
@@ -732,6 +738,7 @@ export class VoiceController {
   }
 
   private didYouMean(heard: string, candidate: string, steps: Step[], question: string) {
+    question = this.convo?.ask?.(question, candidate) ?? question;
     this.store.update((b) => logFail(b, heard, "unsure", this.timings.summary()).brain);
     return this.askFor(question, YES_NO, opt([["yes", "Yes"], ["no", "No"]]), async (id) => {
       this.store.update((b) => recordEvent(b, id === "yes" ? "yes" : "no"));
@@ -960,31 +967,7 @@ export class VoiceController {
       voice: (what, value) => voiceSet(this, what, value),
       library: (op, query) => voiceLibrary(this, op, query),
       undo: () => this.undoLast(),
-      macros: {
-        list: () => this.ui.macros,
-        add: (st) => {
-          const m = macroFrom(st);
-          if (!m) return "I couldn't use those steps. Say for example: when I say work mode, open VS Code and open Chrome.";
-          this.saveMacros([...this.ui.macros.filter((x) => x.phrase !== m.phrase), m]);
-          return `Okay. When you say “${m.phrase}”, I'll ${m.commands.join(", then ")}.`;
-        },
-        rename: (phrase) => {
-          const old = this.memory.lastMacro;
-          const m = this.ui.macros.find((x) => x.phrase === old);
-          const to = normalize(phrase);
-          if (!m || !to) return "There's no new custom command to rename.";
-          this.saveMacros(this.ui.macros.map((x) => (x === m ? { ...x, phrase: to } : x)));
-          this.memory = { ...this.memory, lastMacro: to };
-          return `It's called “${to}” now.`;
-        },
-        remove: (phrase) => {
-          const to = normalize(phrase);
-          const left = this.ui.macros.filter((x) => x.phrase !== to);
-          if (left.length === this.ui.macros.length) return `There's no custom command called “${to}”.`;
-          this.saveMacros(left);
-          return `Forgot “${to}”.`;
-        },
-      },
+      macros: macroOps({ list: () => this.ui.macros, save: (l) => this.saveMacros(l), memory: () => this.memory, setMemory: (m) => void (this.memory = m) }),
       timers: { start: (s, label, text) => this.userTimers.start(s, label, text), cancel: () => this.userTimers.cancel(), status: () => this.userTimers.status() },
     };
   }
@@ -1099,6 +1082,7 @@ export class VoiceController {
       if (actionDef(st.action)?.pc || r.undo) log.push({ id: ++this.logId, text: `${describeStep(st)} — ${r.say || "done"}`, undo: r.undo });
     }
     this.timings.mark("done");
+    if (this.sayAll) (speakAnyway = true), (this.sayAll = false);
     this.memory = remember(this.memory, steps);
     const t = this.timings.summary();
     const times = formatTimes(t);

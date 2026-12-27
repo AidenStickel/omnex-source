@@ -133,6 +133,14 @@ export function useCompanionChat() {
       text = exp.text;
       setSteps([`Running /${exp.name}`]);
     }
+    // Conversation (answer 17): "thanks", "how are you", "call me …", "good answer" get the same replies as by voice.
+    if (typed && !exp) {
+      const said = await import("../../../lib/convo/runtime").then((m) => m.typedTake(text)).catch(() => null);
+      if (said !== null) {
+        if (said) setNotice(said);
+        return null;
+      }
+    }
     const mem = /^(?:please\s+)?remember\s+(?:this|that)\b\s*[:,-]?\s*([\s\S]*)$/i.exec(text);
     if (typed && mem) {
       await remember(mem[1]);

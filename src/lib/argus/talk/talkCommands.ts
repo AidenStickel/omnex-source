@@ -23,7 +23,7 @@ export const ARGUS_TALK: CatalogEntry[] = [
   E("evening wrap-up", "wrap up my day", ["[give me] [my|the] evening (wrap up|wrapup|briefing|summary|report)", "(wrap up|sum up|summarize) (my|the) day", "how did (today|my day) go"], () => op("atalkbrief", "evening")),
   // ---- conversation (answer 4) ----
   E("end the conversation", "thats all", ["(thats all|that is all|that will be all|thatll be all|thats it for now|nothing else|no more questions|were done|we are done|dismissed)", "(thanks|thank you|okay|ok|great|perfect) (thats all|thats it|that is all|that will be all)", "(goodbye|bye|see you) argus"], () => (talkLive.convo ? op("atalkend") : null)),
-  E("whisper mode", "whisper mode on", ["[turn on|start] whisper mode [on]", "(talk|speak) (quietly|softly|quieter|softer)"], () => op("atalkwhisper", "on")),
+  E("whisper mode", "whisper mode on", ["[turn on|start] whisper mode [on]", "(talk|speak) (quietly|softly) [please]", "whisper to me"], () => op("atalkwhisper", "on")),
   E("whisper mode off", "whisper mode off", ["(turn off|stop|end) whisper mode", "whisper mode off", "(talk|speak) normally [again]"], () => op("atalkwhisper", "off")),
   E("only obey my voice", "only listen to my voice", ["only (listen to|obey|answer) (me|my voice)", "(turn on|use) voice (lock|recognition)"], () => op("atalkowner", "on")),
   E("listen to anyone", "listen to anyone", ["(listen to|obey|answer) (anyone|everyone|everybody)", "(turn off|stop) voice (lock|recognition)"], () => op("atalkowner", "off")),

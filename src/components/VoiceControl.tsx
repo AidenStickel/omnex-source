@@ -138,6 +138,7 @@ export function VoiceControl(props: { page: string }) {
         void import("../lib/voice/companionCommands").then((m) => m.installCompanion(raw)).catch(() => {});
         void import("../lib/voice/argusHandsCommands").then((m) => m.installArgusHands()).catch(() => {}); // Argus Hands: apps on screen, games
         void import("../lib/argus/control/boot").then((m) => m.startControl(raw)).catch(() => {}); // Argus Control: lights, protocols, performance
+        void import("../lib/convo/runtime").then((m) => m.installConvo(ctl, raw)).catch(() => {}); // Conversation: small talk, chat with the local brain
         // Companion: forward voice state to the desktop companion while it is on (loaded only then).
         if (raw["companion.on"] === "1") void import("../lib/companion/mainBridge").then((m) => m.startBridge(ctl)).catch(() => {});
       }).catch(() => {});

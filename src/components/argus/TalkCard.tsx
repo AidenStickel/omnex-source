@@ -16,6 +16,7 @@ import { Options, Row, Seg, Toggle } from "../companion/HomeParts";
 import { Sel } from "../companion/p2/P2Parts";
 
 const EnrollVoice = lazy(() => import("./EnrollVoice").then((m) => ({ default: m.EnrollVoice })));
+const ConvoFull = lazy(() => import("./ConvoCard").then((m) => ({ default: m.ConvoFull })));
 const BARGE_KEY = `${SWITCH_PREFIX}bargeIn`;
 
 function useTalk() {
@@ -125,6 +126,7 @@ export function TalkFull() {
         <Row label="Quick model"><input className="input cp-in p2-sel" value={s.quickModel} onChange={(e) => set("quickModel", e.target.value.trim())} aria-label="Quick model" /></Row>
         <Row label="Hard model"><input className="input cp-in p2-sel" value={s.hardModel} onChange={(e) => set("hardModel", e.target.value.trim())} aria-label="Hard model" /></Row>
       </>}
+      <Suspense fallback={null}><ConvoFull /></Suspense>
       <h4>HUD panels</h4>
       <Row label="Panels beside Argus" sub="Briefings, timers, PC stats, results"><Toggle on={s.panels} onChange={(v) => set("panels", v)} label="HUD panels" /></Row>
       {s.panels && <Row label="Try one"><button className="btn btn-sm" onClick={() => showPanel({ id: "test", title: "Test panel", lines: ["HUD panels look like this.", "Click a panel to close it."], ttlMs: 8000 })}>Show a test panel</button></Row>}
