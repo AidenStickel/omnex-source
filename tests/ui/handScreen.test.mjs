@@ -160,8 +160,9 @@ test("hands on screen: a just-grabbed window glows, a hand lost briefly keeps it
   const b = run(e, [[650, [H(1, 500, 300, 0.1)]]]);
   assert.equal(b.views[0].state, "grab", "a 200 ms gap keeps it");
   assert.equal(b.views[0].flash, false);
-  run(e, [[1200, []]]);
-  const c = run(e, [[1300, [H(1, 500, 300, 0.1)]]]);
+  // Held for up to holdMs (0.9 s) since the last sight (hands 2, step 1.5); after that it is let go.
+  run(e, [[1600, []]]);
+  const c = run(e, [[1700, [H(1, 500, 300, 0.1)]]]);
   assert.notEqual(c.views[0].state, "grab", "a long gap lets go");
 });
 

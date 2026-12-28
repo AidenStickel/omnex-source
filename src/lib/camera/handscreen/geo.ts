@@ -8,6 +8,7 @@ import { applySpeed, mapBox, Pointer, type PointerCfg, type Pt } from "../mouse/
 import type { Box } from "../mouse/mouseCfg.ts";
 import type { P3 } from "../gestures.ts";
 import { lead } from "./speed.ts";
+import { Calm, type CalmCfg } from "./adapt.ts";
 
 /** A rectangle in physical pixels (a screen, the virtual desktop or a window). */
 export interface Rect {
@@ -67,17 +68,20 @@ export class HandMapper {
   cfg: PointerCfg;
   /** Look up to one frame ahead from the hand's speed (hides some of the camera's delay while dragging). */
   ahead: boolean;
-  private ptrs = new Map<number, { p: Pointer; seen: number; last: Pt | null }>();
+  /** Steadier while still (adapt.ts), on top of the pointer's own filter. */
+  calm: CalmCfg | null;
+  private ptrs = new Map<number, { p: Pointer; calm: Calm | null; seen: number; last: Pt | null }>();
 
-  constructor(cfg: PointerCfg, ahead = false) {
+  constructor(cfg: PointerCfg, ahead = false, calm: CalmCfg | null = null) {
     this.cfg = cfg;
     this.ahead = ahead;
+    this.calm = calm;
   }
 
   /** A hand's smoothed place on the desk (pixels), or null without a place yet. */
   update(id: number, cam: Pt, box: Box, desk: Rect, now: number): Pt | null {
     let e = this.ptrs.get(id);
-    if (!e) this.ptrs.set(id, (e = { p: new Pointer(this.cfg), seen: now, last: null }));
+    if (!e) this.ptrs.set(id, (e = { p: new Pointer(this.cfg), calm: this.calm ? new Calm(this.calm) : null, seen: now, last: null }));
     const gap = now - e.seen;
     e.seen = now;
     e.p.update(cam, box, now);
@@ -88,7 +92,8 @@ export class HandMapper {
     const prev = e.last;
     e.last = { ...u };
     const v = prev && gap > 0 ? { x: ((u.x - prev.x) * 1000) / gap, y: ((u.y - prev.y) * 1000) / gap } : null;
-    return toPx(desk, this.ahead && v ? lead(u, v, gap) : u);
+    const out = this.ahead && v ? lead(u, v, gap) : u;
+    return toPx(desk, e.calm ? e.calm.update(out, now) : out);
   }
 
   /** Hands not seen for `ms` are forgotten (a hand that comes back starts fresh, without a glide). */
