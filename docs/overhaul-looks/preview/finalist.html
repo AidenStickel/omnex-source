@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex overhaul finalist</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="looks-a.css">
+<link rel="stylesheet" href="r2-core.css">
+<link rel="stylesheet" href="r2-cs.css">
+<link rel="stylesheet" href="r2-la.css">
+<link rel="stylesheet" href="r2-or.css">
+<link rel="stylesheet" href="viewer.css">
+</head>
+<body class="viewer">
+<div class="vbar" id="vbar"></div>
+<div class="vstage" id="vstage"><div class="vscale" id="vscale"></div></div>
+<script src="icons.js"></script>
+<script src="data.js"></script>
+<script src="parts.js"></script>
+<script src="hubs.js"></script>
+<script src="render.js"></script>
+<script src="looks-a.js"></script>
+<script src="r2-core.js"></script>
+<script src="r2-cs-a.js"></script>
+<script src="r2-cs-b.js"></script>
+<script src="r2-cs-c.js"></script>
+<script src="r2-la-a.js"></script>
+<script src="r2-la-b.js"></script>
+<script src="r2-la-c.js"></script>
+<script src="r2-or-a.js"></script>
+<script src="r2-or-b.js"></script>
+<script src="r2-or-c.js"></script>
+<script>
+  // finalist.html?v=CS-A&h=chat[&t=light][&m=adv][&c=appearance][&bare=1]: one screen of one round-2 variation.
+  // Links inside the screen (hubs, gear, Simple / Advanced, Settings categories) open the matching screen.
+  // Left / right arrows change the variation.
+  const q = Object.fromEntries(new URLSearchParams(location.search));
+  const OX = window.OX;
+  const ctx = OX.vctx(q);
+  const scale = document.getElementById("vscale");
+  scale.innerHTML = OX.vscreen(q);
+  const link = (o) => "finalist.html?" + new URLSearchParams(Object.fromEntries(Object.entries({ v: ctx.v, h: ctx.h, t: ctx.t === "light" ? "light" : "", m: ctx.adv ? "adv" : "", c: ctx.c, ...o }).filter(([, val]) => val)));
+  const V = ctx.V, i = OX.V.indexOf(V), n = OX.V.length;
+  document.title = `Omnex · ${V.name} · ${OX.hub(ctx.h).label}`;
+  if (q.bare) {
+    document.body.classList.add("bare");
+  } else {
+    const prev = OX.V[(i + n - 1) % n].id, next = OX.V[(i + 1) % n].id;
+    document.getElementById("vbar").innerHTML = `<a href="finalists.html">← All finalists</a>
+      <a href="${link({ v: prev })}" title="Previous version (←)">‹</a><b>${V.name}</b><a href="${link({ v: next })}" title="Next version (→)">›</a>
+      <span class="vdim">${V.nav}</span><span class="vsp"></span>
+      <span class="vhubs">${OX.HUBS.map((h) => `<a class="${h.id === ctx.h ? "on" : ""}" href="${link({ h: h.id })}">${h.label}</a>`).join("")}</span>
+      <a class="vt" href="${link({ t: ctx.t === "light" ? "" : "light" })}">${ctx.t === "light" ? "Dark" : "Light"} version</a>`;
+    const fit = () => {
+      const s = Math.min((innerWidth - 24) / 1440, (innerHeight - 64) / 900, 1);
+      scale.style.transform = `scale(${s})`;
+      scale.parentElement.style.width = 1440 * s + "px";
+      scale.parentElement.style.height = 900 * s + "px";
+    };
+    addEventListener("resize", fit); fit();
+    addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") location.href = link({ v: prev }); if (e.key === "ArrowRight") location.href = link({ v: next }); });
+  }
+</script>
+</body>
+</html>

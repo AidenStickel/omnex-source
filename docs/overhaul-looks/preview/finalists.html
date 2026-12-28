@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Omnex Overhaul: The 3 Finalists, 3 Versions Each (clickable preview)</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="looks-a.css">
+<link rel="stylesheet" href="r2-core.css">
+<link rel="stylesheet" href="r2-cs.css">
+<link rel="stylesheet" href="r2-la.css">
+<link rel="stylesheet" href="r2-or.css">
+<link rel="stylesheet" href="viewer.css">
+<style>.ix h3 { color:#2fe6ff; font-size:13px; letter-spacing:1.6px; text-transform:uppercase; margin:26px 0 4px; } .ix .fk { color:#8a959e; margin:0 0 12px; } .ix-grid.r2 { grid-template-columns:repeat(3,minmax(440px,1fr)); }</style>
+</head>
+<body class="viewer">
+<main class="ix" id="ix"></main>
+<script src="icons.js"></script>
+<script src="data.js"></script>
+<script src="parts.js"></script>
+<script src="hubs.js"></script>
+<script src="render.js"></script>
+<script src="looks-a.js"></script>
+<script src="r2-core.js"></script>
+<script src="r2-cs-a.js"></script>
+<script src="r2-cs-b.js"></script>
+<script src="r2-cs-c.js"></script>
+<script src="r2-la-a.js"></script>
+<script src="r2-la-b.js"></script>
+<script src="r2-la-c.js"></script>
+<script src="r2-or-a.js"></script>
+<script src="r2-or-b.js"></script>
+<script src="r2-or-c.js"></script>
+<script>
+  // Round 2 start page: the 3 finalists, each with its 3 versions (Home thumbnail, idea, and a link to every hub).
+  const OX = window.OX;
+  const link = (v, h, extra = {}) => "finalist.html?" + new URLSearchParams({ v, h, ...extra });
+  document.getElementById("ix").innerHTML = `<h1>Omnex Overhaul: The 3 Finalists, 3 Versions Each</h1>
+    <p><b>Purpose:</b> Let the owner click through three improved versions of Clean Slate, Launcher and Orbit and pick one.<br>
+    <b>EX:</b> Each of the 9 versions has its own menu, Home and hub layouts, drawn on all 9 hubs plus a light sample. Inside a screen, hub links, gears, Settings categories and Simple / Advanced all work; ← and → change the version. The PDF is docs/Omnex_Overhaul_Finalists.pdf. <a href="index.html" style="color:#8fdff0">Round 1: all 10 looks</a></p>
+    ${OX.FAMS.map((F) => `<h3>${F.name}${F.fav ? " · the owner's favorite" : ""}</h3><p class="fk">Every version keeps: ${F.keeps}</p>
+      <div class="ix-grid r2">${OX.V.filter((v) => v.fam === F.id).map((v) => `<div class="ix-card">
+        <div class="ix-th"><div>${OX.vscreen({ v: v.id, h: "home" })}</div><a class="ix-a" href="${link(v.id, "home")}" title="Open ${v.name}"></a></div>
+        <h2>${v.name}</h2><div class="meta">${v.idea}</div><div class="meta">Menu: ${v.nav} · Hubs: ${v.hubIdea}</div>
+        <div class="ix-links">${OX.HUBS.map((h) => `<a href="${link(v.id, h.id)}">${h.label}</a>`).join("")}<a href="${link(v.id, v.light, { t: "light" })}">Light sample</a></div>
+      </div>`).join("")}</div>`).join("")}`;
+</script>
+</body>
+</html>

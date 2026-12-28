@@ -23,7 +23,7 @@
   const link = (l, h, extra = {}) => "look.html?" + new URLSearchParams({ l, h, ...extra });
   document.getElementById("ix").innerHTML = `<h1>Omnex Overhaul: 10 Whole-App Looks</h1>
     <p><b>Purpose:</b> Let the owner click through 10 complete, organized looks for the new Omnex and pick one.<br>
-    <b>EX:</b> Nine hubs replace 23 menu entries. Each look below has its own navigation, Home and style, drawn on every hub. Inside a screen, the hub links, gears, Settings categories and the Simple / Advanced switch all work. The PDF is docs/Omnex_Overhaul_10_Looks.pdf.</p>
+    <b>EX:</b> Nine hubs replace 23 menu entries. Each look below has its own navigation, Home and style, drawn on every hub. Inside a screen, the hub links, gears, Settings categories and the Simple / Advanced switch all work. The PDF is docs/Omnex_Overhaul_10_Looks.pdf.<br><b>Round 2:</b> <a href="finalists.html" style="color:#8fdff0">the 3 finalists (Clean Slate, Launcher, Orbit), 3 versions each</a>.</p>
     <div class="ix-grid">${OX.LOOKS.map((L) => `<div class="ix-card">
       <div class="ix-th"><div>${OX.screen({ l: L.n, h: "home" })}</div><a class="ix-a" href="${link(L.n, "home")}" title="Open Look ${L.n}"></a></div>
       <h2>${L.n} · ${L.name}</h2><div class="meta">${L.idea}</div><div class="meta">${L.nav} · ${L.homeName} · ${L.dir}</div>

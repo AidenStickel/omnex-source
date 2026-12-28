@@ -1,0 +1,31 @@
+/* Round 2 additions to pdf.css (docs/Omnex_Overhaul_Finalists.pdf). */
+.toc li.sub { padding:3px 0 3px 14px; font-size:13.5px; color:#b9c6ce; }
+.toc { columns:2; }
+.ch.xs { margin-bottom:14px; } .ch.xs h2 { font-size:30px; }
+table.ask2 td:first-child { width:240px; }
+.r2must { grid-template-columns:repeat(4,1fr); gap:12px 16px; margin-top:22px; }
+.r2must .mu { padding:12px 14px; } .r2must .mu b { font-size:14.5px; } .r2must .mu p { font-size:13px; }
+.ovg3 { display:grid; grid-template-columns:repeat(3,331px); justify-content:space-between; gap:10px 0; }
+.hub9 { display:grid; grid-template-columns:repeat(3,378px); justify-content:space-between; gap:12px 0; }
+.hub9 .ov b, .ovg3 .ov b { font-size:14px; margin-top:5px; } .hub9 .ov small { font-size:12px; }
+.fam3 { display:grid; grid-template-columns:repeat(3,415px); justify-content:space-between; }
+.famc { display:flex; flex-direction:column; gap:6px; }
+.famc .pk { margin-top:10px; } .famc h3 { font-size:21px; font-weight:650; } .famc p { color:#c7d2d9; font-size:14.5px; }
+.famc dl { display:grid; grid-template-columns:76px 1fr; gap:6px 10px; margin:6px 0 0; font-size:13.5px; }
+.famc dt { color:#6f818c; text-transform:uppercase; font-size:11px; letter-spacing:1px; padding-top:2px; } .famc dd { margin:0; color:#dbe4ea; }
+.r2look .li { grid-template-columns:560px 1fr; }
+.r2look .li h2 { font-size:38px; }
+.r2look .facts b { font-size:13.5px; }
+.r2look .li ul { gap:4px; font-size:13.5px; }
+.r2look .li h3 { margin:12px 0 6px; }
+.imp2 li::marker { color:#3ddc97; }
+.sh p b.best { color:#2fe6ff; font-weight:650; }
+table.c9 td { font-size:13px; padding:10px; }
+table.c9 tr.fam-top td { border-top:2px solid #1d3a42; }
+table.best9 { width:100%; border-collapse:collapse; table-layout:fixed; font-size:12px; }
+.best9 th { font-size:11.5px; color:#2fe6ff; text-align:left; padding:0 8px 8px; border-bottom:1px solid #26323a; vertical-align:bottom; font-weight:650; }
+.best9 th small { display:block; color:#8fa0aa; font-weight:500; font-size:11px; }
+.best9 th:first-child { width:108px; }
+.best9 td { padding:9px 8px; border-bottom:1px solid #141b20; vertical-align:top; color:#c7d2d9; line-height:1.35; }
+.best9 td:first-child b { display:flex; align-items:center; gap:6px; color:#e6ecf0; font-size:13px; } .best9 td:first-child svg { color:#2fe6ff; }
+.best9 tr:nth-child(odd) td { background:rgba(255,255,255,.015); }

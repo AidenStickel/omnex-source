@@ -132,7 +132,7 @@
   const LOOKS_SHORT = () => (OX.LOOKS || []).map((l) => l.name);
   const appearance = (ctx) => `<div class="set-sec"><h3>Theme</h3><div class="themes">${[["Dark", "near-black + Argus cyan", 1], ["Light", "white + deep cyan", 0], ["Follow Windows", "switches at sunset", 0]].map(([n, s, on]) => `<div class="th ${on ? "on" : ""} ${n === "Light" ? "t-light" : n === "Dark" ? "t-dark" : "t-fw"}"><i></i><b>${n}</b><small>${s}</small></div>`).join("")}</div></div>
     <div class="set-sec"><h3>Motion</h3><div class="motion">${[["Subtle", "Soft fades and slides. Default.", 1], ["Rich", "JARVIS-style: rings draw in, panels glide.", 0], ["None", "Almost no movement.", 0]].map(([n, s, on]) => `<div class="mo ${on ? "on" : ""}"><b>${n}${on ? " ✓" : ""}</b><small>${s}</small></div>`).join("")}</div></div>
-    <div class="set-sec rows">${row("Look", "10 looks; this one is shown", sel(`${ctx.look.n} · ${ctx.look.name}`))}${row("Accent", "Argus cyan #2fe6ff", `<span class="sw"></span>`)}${row("Density", "Space between rows and cards", seg(["Compact", "*Balanced", "Roomy"]))}${row("Mode", "Simple hides advanced buttons", seg(ctx.adv ? ["Simple", "*Advanced"] : ["*Simple", "Advanced"]))}${row("Text size", "All hubs", `<span class="val">14 px</span>`)}</div>`;
+    <div class="set-sec rows">${row("Look", ctx.v ? "9 finalist versions; this one is shown" : "10 looks; this one is shown", sel(ctx.look.label || `${ctx.look.n} · ${ctx.look.name}`))}${row("Accent", "Argus cyan #2fe6ff", `<span class="sw"></span>`)}${row("Density", "Space between rows and cards", seg(["Compact", "*Balanced", "Roomy"]))}${row("Mode", "Simple hides advanced buttons", seg(ctx.adv ? ["Simple", "*Advanced"] : ["*Simple", "Advanced"]))}${row("Text size", "All hubs", `<span class="val">14 px</span>`)}</div>`;
   const catRows = (ctx, cat) => cat.id === "appearance" ? appearance(ctx) : `<div class="set-sec rows">${cat.rows.filter((r) => ctx.adv || !r[3]).map(([l, s, c]) => row(l, s, ctl(c))).join("")}</div>`;
   const settings = (ctx, lay = "side") => {
     const cats = OX.SET;
@@ -145,5 +145,5 @@
   };
 
   OX.body = { chat, argus: argusHub, camera, code, library, ai, system, settings };
-  OX.bits = { msgs, composer, convList, protocols, camView, gRow, groups, sessList, transcript, modelTable, clouds, pcTiles, spark, calling, LOOKS_SHORT };
+  OX.bits = { msgs, composer, convList, protocols, camView, gRow, groups, sessList, transcript, details, modelTable, clouds, pcTiles, spark, calling, LOOKS_SHORT, appearance, catRows, note };
 })();
