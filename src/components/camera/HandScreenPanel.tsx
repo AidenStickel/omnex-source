@@ -7,6 +7,7 @@ import { api } from "../../lib/api";
 import { CAMERA_SETTINGS_EVENT } from "../../lib/camera/settings";
 import { decodeHandScreen, DEFAULT_HANDSCREEN, type HandScreenCfg, type HandSize } from "../../lib/camera/handscreen/activate";
 import type { HsView } from "../../lib/camera/handscreen/run";
+import { loadPersonal } from "../../lib/camera/handscreen/setup";
 import type { Summary } from "../../lib/camera/handscreen/meter";
 import { Check, Panel, Row, Seg } from "./CamParts";
 import { setCamera } from "./useCamera";
@@ -78,6 +79,13 @@ export function HandScreenPanel() {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const last = useLastSession(v.on);
+  const own = loadPersonal();
+  const hands = async (what: "setup" | "reset") => {
+    setBusy(true);
+    const r = await import("../../lib/camera/handscreen/run");
+    setMsg(what === "setup" ? await r.setupHands("button") : r.resetHands());
+    setBusy(false);
+  };
   const go = async (turnOn: boolean) => {
     setBusy(true);
     const r = await import("../../lib/camera/handscreen/run");
@@ -95,7 +103,13 @@ export function HandScreenPanel() {
           <button className="btn btn-primary" disabled={busy} onClick={() => void go(true)}>Hands on</button>
         )}
       </div>
-      <p className="cam-muted" role="status">{msg || v.msg}</p>
+      <p className="cam-muted" role="status">{v.on ? v.msg || msg : msg || v.msg}</p>
+      <Row label="Set up for your hands" sub={own ? `Done ${new Date(own.at).toLocaleDateString()}. Or say “reset my hands”.` : "Half a minute: your pinch and how far you reach. Or say “set up my hands”."}>
+        <span className="cam-row">
+          <button className="btn" disabled={busy} onClick={() => void hands("setup")}>{own ? "Set up again" : "Set up my hands"}</button>
+          {own && <button className="btn" disabled={busy} onClick={() => void hands("reset")}>Reset</button>}
+        </span>
+      </Row>
       <ul className="cam-hands">
         {HOW.map((l) => (
           <li key={l}>{l}</li>
@@ -125,7 +139,7 @@ export function HandScreenPanel() {
       <Row label="Turn off with no hands for" sub="Seconds">
         <Seg<number> label="Turn off with no hands for" value={c.autoOffSecs} options={[[3, "3 s"], [4, "4 s"], [6, "6 s"], [10, "10 s"]]} onChange={(x) => set("autoOffSecs", x)} />
       </Row>
-      <p className="cam-muted">It uses the finger mouse's corner calibration (Settings → Hands-free mouse) to map your hands to the screens. It never touches Omnex's own windows, the desktop, the taskbar or a full-screen game. Changes apply the next time you turn it on.</p>
+      <p className="cam-muted">Your own reach from the setup maps your hands to the screens; without it, the finger mouse's corner calibration (Settings → Hands-free mouse). It never touches Omnex's own windows, the desktop, the taskbar or a full-screen game. Changes apply the next time you turn it on.</p>
     </Panel>
   );
 }

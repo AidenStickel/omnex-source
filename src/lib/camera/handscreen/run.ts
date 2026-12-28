@@ -9,10 +9,11 @@ import { api } from "../../api";
 import type { P3 } from "../gestures";
 import { boxFor, decodeMouse, DEFAULT_MOUSE, type MouseCfg } from "../mouse/mouseCfg";
 import { undoPause } from "../mouse/safety";
-import { FOUR_DESK, FOUR_MONITORS, HandMapper, skeleton, toUnit, type Rect } from "./geo";
+import { anchorOf, FOUR_DESK, FOUR_MONITORS, HandMapper, skeleton, toUnit, type Rect } from "./geo";
 import { CALM } from "./adapt";
 import { handInputs, type TrackedHand } from "./inputs";
 import { PinchFilter } from "./pinch";
+import { clearPersonal, HandSetup, loadPersonal, savePersonal, type Personal } from "./setup";
 import { Meter, meterText, saveSession } from "./meter";
 import { tune } from "../../companion/tune";
 import { DEFAULT_ENGINE, HandScreenEngine, type HandIn, type HandView, type Op, type Win } from "./engine";
@@ -51,6 +52,9 @@ let screens: Rect[] = FOUR_MONITORS;
 let engine: HandScreenEngine | null = null;
 let mapper: HandMapper | null = null;
 const pinches = new PinchFilter();
+/** This person's own pinch points and reach (setup.ts), and the setup under way. */
+let personal: Personal | null = null;
+let setup: { run: HandSetup; step: number; spoken: boolean } | null = null;
 let paused: Paused | null = null;
 let deps: PauseDeps | null = null;
 const auto = new AutoOff();
@@ -305,6 +309,56 @@ function endMeter() {
   meterLine = "";
 }
 
+// ---------- this person's hands (setup.ts) ----------
+
+/** The part of the picture that reaches the desk, and how much it is stretched: your own reach needs no speed. */
+const reach = () => (personal?.box ? { box: personal.box, speed: 1 } : { box: boxFor(mouse, "finger"), speed: mouse.speed });
+
+/** A mapper and engine points for the settings and this person's setup. */
+function applyHands() {
+  // Its own follow settings (speed.ts): "fast" drags without acceleration, with light smoothing and a small
+  // look-ahead, and sits steady while the hand is still (adapt.ts); "steady" keeps the finger mouse's.
+  const pc = { speed: reach().speed, smoothing: mouse.smoothing, accel: mouse.accel, deadZone: mouse.deadZone };
+  mapper = new HandMapper(dragCfg(pc, cfg.feel), cfg.feel === "fast", cfg.feel === "fast" ? CALM : null);
+  if (engine) engine.cfg = { ...engine.cfg, closeAt: personal?.closeAt ?? DEFAULT_ENGINE.closeAt, openAt: personal?.openAt ?? DEFAULT_ENGINE.openAt };
+}
+
+/** "Set up my hands" (voice or the panel): turns hands on screen on if needed, then runs the 30-second setup. */
+export async function setupHands(source: HsSource): Promise<string> {
+  if (!on) {
+    const msg = await startHandScreen(source);
+    if (!on) return msg;
+  }
+  letGo(Date.now());
+  setup = { run: new HandSetup(boxFor(mouse, "finger"), personal), step: -1, spoken: source === "voice" };
+  return "Let's set up your hands. It takes half a minute.";
+}
+
+export function resetHands(): string {
+  clearPersonal();
+  personal = null;
+  setup = null;
+  if (on) applyHands();
+  const msg = "Your hand setup is cleared: back to the standard pinch and reach.";
+  publish({ msg });
+  return msg;
+}
+
+function setupTick(main: { pinch: number; at: Pt } | null, now: number) {
+  const s = setup!;
+  const r = s.run.update(main, now);
+  const text = r.result === undefined ? `${r.say} (${r.left} s)` : r.say;
+  note(text, mainMid(), r.result === undefined ? 1500 : 5000);
+  if (r.step !== s.step) say(r.say, s.spoken ? "voice" : "bubble");
+  s.step = r.step;
+  if (r.result === undefined) return;
+  setup = null;
+  if (!r.result) return;
+  personal = r.result;
+  savePersonal(personal);
+  applyHands();
+}
+
 // ---------- on and off ----------
 
 export async function startHandScreen(source: HsSource): Promise<string> {
@@ -328,10 +382,9 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     cfg = decodeHandScreen(raw);
     mouse = decodeMouse(raw);
     engine = new HandScreenEngine(desk, { ...DEFAULT_ENGINE, tap: cfg.tap, flick: cfg.flick, crush: cfg.crush, resize: cfg.resize });
-    // Its own follow settings (speed.ts): "fast" drags without acceleration, with light smoothing and a small
-    // look-ahead, and sits steady while the hand is still (adapt.ts); "steady" keeps the finger mouse's.
-    const pc = { speed: mouse.speed, smoothing: mouse.smoothing, accel: mouse.accel, deadZone: mouse.deadZone };
-    mapper = new HandMapper(dragCfg(pc, cfg.feel), cfg.feel === "fast", cfg.feel === "fast" ? CALM : null);
+    personal = loadPersonal();
+    setup = null;
+    applyHands();
     gpuFirst = raw["camera.gpu"] === "camera";
     deps = { setGate: gr.setGate, mouseOn: mc.mouseOn, stopMouse: () => mc.stopMouse("button", true), startMouse: () => mc.startMouse(undefined, "button") };
     paused = await pauseOthers(deps);
@@ -384,6 +437,7 @@ export async function stopHandScreen(reason: HsOff): Promise<string> {
   endMeter();
   for (const op of engine?.end() ?? []) if (op.op === "up") input("up", op.at);
   ask = null;
+  setup = null;
   card = null;
   await invoke("handscreen_arm", { on: false }).catch(() => {});
   await invoke("handscreen_overlay", { show: false }).catch(() => {});
@@ -410,20 +464,25 @@ export function handTick(i: TickIn) {
   const hands = i.blocked ? [] : i.hands.filter((h) => h.length >= 21).slice(0, 2);
   music?.handsTick(hands, i.now);
   const offMs = cfg.autoOffSecs * 1000;
-  if (auto.update(hands.length > 0, i.now, offMs)) return void stopHandScreen("auto");
-  const box = boxFor(mouse, "finger");
+  // The setup runs its own half minute, hand in view or not.
+  if (auto.update(hands.length > 0 || !!setup, i.now, offMs)) return void stopHandScreen("auto");
+  const { box, speed } = reach();
   // A guest or an unknown person: let go at once.
   if (i.blocked) letGo(i.now);
   const ins: HandIn[] = [];
   const skel: { id: number; pts: Pt[] }[] = [];
-  const ctx = { mapper, box, speed: mouse.speed, desk, now: i.now, hover: (id: number, at: Pt) => hoverFor(id, at, i.now), pinch: pinches, aspect: i.aspect };
+  const ctx = { mapper, box, speed, desk, now: i.now, hover: (id: number, at: Pt) => hoverFor(id, at, i.now), pinch: pinches, aspect: i.aspect };
   for (const x of handInputs(hands as TrackedHand[], ctx)) {
     ins.push(x.in);
     skel.push({ id: x.in.id, pts: skeleton(x.h, x.in.at, box, PALM_PX[cfg.size], i.aspect) });
   }
   mapper.forget(i.now);
   let views: HandView[];
-  if (ask) {
+  if (setup) {
+    const h = i.blocked ? undefined : (hands[0] as TrackedHand | undefined);
+    setupTick(h && ins[0] ? { pinch: ins[0].pinch, at: anchorOf(h) } : null, i.now);
+    views = ins.map((h) => ({ id: h.id, state: h.pinch < engine!.cfg.closeAt ? "pinch" : "idle", prog: 0, win: null, flash: false }));
+  } else if (ask) {
     // The unsaved-work question: the first hand answers; windows wait meanwhile.
     const ans = ask.a.update(ins[0]?.pose ?? null, i.now);
     const w = ask.win;
