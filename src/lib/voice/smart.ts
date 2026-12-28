@@ -40,7 +40,15 @@ const MAIN_SLOT: Record<string, string> = {
 const SEPARATORS = /\s*(?:,?\s*and then\s+|,?\s*then\s+|;\s*|,\s*and\s+|,\s+)\s*/i;
 
 /** Splits a sentence into command-sized parts. " and " splits only where both sides are commands. */
+/** The whole sentence is exactly one fixed command (no free-text blanks: its only argument is the companion op),
+ *  e.g. "wake up, daddy's home": it isn't split at the comma into "wake up" + "daddy's home" (2026-12-27). */
+function oneFixedCommand(text: string): boolean {
+  const st = matchCommand(text);
+  return !!st && Object.keys(st.args ?? {}).every((k) => k === "op");
+}
+
 export function splitParts(text: string): string[] {
+  if (oneFixedCommand(text)) return [text];
   const coarse = text.split(SEPARATORS).map((p) => p.trim()).filter(Boolean);
   const out: string[] = [];
   for (const part of coarse) {

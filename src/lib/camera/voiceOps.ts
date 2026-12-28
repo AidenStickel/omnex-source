@@ -4,7 +4,7 @@ import { NAVIGATE } from "../api";
 import type { RunCtx, RunResult } from "../voice/registry";
 import { CAMERA_RECORD, CAMERA_TAB, GAMES_PANEL } from "./events";
 import { allowed, type Feature } from "./settings";
-import { loadCameraSettings, stopAll } from "./stream";
+import { loadCameraSettings } from "./stream";
 
 const openTab = (tab: string, then?: () => void) => {
   window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "camera" }));
@@ -135,13 +135,20 @@ export async function cameraVoiceOp(op: string, arg: string, _ctx?: RunCtx): Pro
       openTab("preview");
       return { say: phone ? "Okay, I'll use your phone's camera. On the phone, open CRT Bot and tap “Use this phone as your PC's camera”." : "Okay, back to this PC's camera." };
     }
-    case "power":
+    case "power": {
+      // Off by voice = force off (stays off, even tracking, until "turn on the camera"). On = clear that, make
+      // movement, gestures and expressions watch whenever Omnex runs, and start now (powerPlan.ts).
+      const [stream, plan] = await Promise.all([import("./stream"), import("./powerPlan")]);
       if (arg === "off") {
-        stopAll();
-        return { say: "Camera off." };
+        stream.forceOff();
+        return { say: plan.CAMERA_OFF_SAY };
       }
-      openTab("preview");
-      return { say: "Camera on." };
+      stream.allowAgain();
+      const [{ api }, { emit }, { CAMERA_SETTINGS_EVENT }] = await Promise.all([import("../api"), import("@tauri-apps/api/event"), import("./settings")]);
+      for (const [k, v] of plan.cameraOnWrites(await loadCameraSettings())) await api.settingsSet(k, v).catch(() => {});
+      await emit(CAMERA_SETTINGS_EVENT, {}).catch(() => {});
+      return { say: plan.CAMERA_ON_SAY };
+    }
     default:
       return { say: "The camera can't do that yet." };
   }
