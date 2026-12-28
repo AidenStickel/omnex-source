@@ -59,6 +59,15 @@
   "doc": "Main → companion window: { panel } to show or update, { hide: id } to take one away."
  },
  {
+  "id": "event:omnex://argus-panel-action",
+  "name": "omnex://argus-panel-action",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src/lib/argus/talk/hud.ts"
+  ],
+  "doc": "Companion → main window: a card's button was clicked ({ id, action }: \"stop\" stops the welcome song)."
+ },
+ {
   "id": "event:omnex://automation-changed",
   "name": "omnex://automation-changed",
   "kind": "Tauri event (between windows and the backend)",

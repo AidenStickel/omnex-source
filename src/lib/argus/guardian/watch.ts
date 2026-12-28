@@ -50,10 +50,12 @@ async function companion() {
 }
 
 /** Says, shows, logs or saves one line. */
-async function deliver(how: Delivery, kind: LogKind, a: { level: GAlert["level"]; text: string }, keep = true) {
+async function deliver(how: Delivery, kind: LogKind, a: { key?: string; level: GAlert["level"]; text: string }, keep = true) {
   const told = how === "say" || how === "bubble";
   if (keep) await guardianApi.logAdd(kind, a.level, a.text, told).catch(() => {});
   if (!told) return;
+  // Argus's alert card beside him (popup cards, 2026-12-27): warnings and low disk, not info lines.
+  void import("../talk/cardsRt").then((m) => m.guardianShown(a)).catch(() => {});
   const c = await companion().catch(() => ({ on: false, aloud: false }));
   if (!c.on) {
     await notifications.add("info", "Argus Guardian", a.text).catch(() => {});

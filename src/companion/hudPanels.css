@@ -1,9 +1,8 @@
-/* Argus's HUD panels: cyan glass beside the hologram. Dark navy glass and a dark text edge keep them readable on
-   light and dark wallpapers (the same idea as the rings' navy edge). */
+/* Argus's HUD panels and popup cards: near-black with thin cyan #2fe6ff lines, calm. A dark text edge keeps them
+   readable on light and dark wallpapers (the same idea as the rings' navy edge). */
 .hud-col {
   position: absolute;
-  transform: translateY(-50%);
-  width: 236px;
+  width: 248px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -12,22 +11,23 @@
 }
 .hud-panel {
   pointer-events: auto;
-  cursor: pointer;
   padding: 8px 11px 9px;
   border-radius: 6px;
-  background: linear-gradient(180deg, rgba(6, 22, 38, 0.86), rgba(3, 14, 26, 0.8));
-  border: 1px solid rgba(47, 230, 255, 0.75);
-  box-shadow: 0 0 0 1px rgba(2, 10, 20, 0.85), 0 0 14px rgba(47, 230, 255, 0.35), inset 0 0 18px rgba(47, 230, 255, 0.08);
+  background: rgba(3, 9, 14, 0.94);
+  border: 1px solid rgba(47, 230, 255, 0.7);
+  box-shadow: 0 0 0 1px rgba(2, 10, 20, 0.85), 0 0 12px rgba(47, 230, 255, 0.28);
   color: #d8fbff;
   font: 500 12.5px/1.35 "Space Grotesk", "Segoe UI", system-ui, sans-serif;
   text-shadow: 0 1px 2px rgba(0, 8, 16, 0.95);
-  transition: opacity 0.15s linear;
+  transition: opacity 0.15s linear, border-color 0.2s ease;
   animation: hud-in 0.28s ease-out;
 }
-.hud-l .hud-panel {
-  animation-name: hud-in-l;
-}
+.hud-k-text { cursor: pointer; }
+.hud-held { border-color: #2fe6ff; }
+.hud-l .hud-panel { animation-name: hud-in-l; }
+.hud-head { display: flex; align-items: center; gap: 6px; min-height: 14px; }
 .hud-title {
+  flex: 1;
   display: block;
   margin-bottom: 3px;
   color: #2fe6ff;
@@ -36,12 +36,70 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.hud-line {
-  overflow-wrap: anywhere;
+.hud-x {
+  margin: -4px -5px 0 auto;
+  padding: 0 5px;
+  border: 0;
+  background: transparent;
+  color: rgba(47, 230, 255, 0.7);
+  font: 600 15px/1 system-ui, sans-serif;
+  cursor: pointer;
 }
-.hud-line + .hud-line {
-  margin-top: 2px;
+.hud-x:hover { color: #2fe6ff; }
+.hud-line, .hud-row, .hud-body { overflow-wrap: anywhere; }
+.hud-line + .hud-line { margin-top: 2px; }
+.hud-big { color: #effdff; font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.hud-k-welcome .hud-big { font-size: 19px; letter-spacing: 0.01em; }
+.hud-sub { margin-top: 2px; color: rgba(216, 251, 255, 0.72); font-size: 11.5px; }
+.hud-body { margin: 2px 0 0; max-height: 7.2em; overflow: hidden; }
+.hud-count { margin: 2px 0 4px; color: #2fe6ff; font: 600 26px/1.1 "Space Grotesk", "Segoe UI", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+/* Bars: a thin cyan line on a dark track. */
+.hud-bar { position: relative; display: block; height: 3px; border-radius: 2px; background: rgba(47, 230, 255, 0.16); overflow: hidden; }
+.hud-bar b { position: absolute; inset: 0 auto 0 0; background: #2fe6ff; border-radius: 2px; transition: width 0.4s linear; }
+.hud-bar.hud-warn b { background: #ffb347; }
+.hud-bar.hud-none { background: transparent; }
+.hud-prog { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.hud-prog .hud-bar { flex: 1; }
+.hud-time { color: rgba(216, 251, 255, 0.72); font-size: 11px; font-variant-numeric: tabular-nums; }
+.hud-meters { display: grid; gap: 4px; margin-top: 4px; }
+.hud-meter { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 7px; font-size: 11.5px; }
+.hud-ml { color: rgba(216, 251, 255, 0.8); }
+.hud-mv { font-style: normal; font-variant-numeric: tabular-nums; color: #d8fbff; white-space: nowrap; }
+.hud-meter.hud-warn .hud-mv, .hud-status.hud-warn { color: #ffcf8a; }
+.hud-status { margin-top: 6px; color: #2fe6ff; font-size: 11.5px; }
+.hud-rows { display: grid; gap: 3px; margin-top: 3px; }
+.hud-row { font-size: 12px; padding-left: 9px; position: relative; }
+.hud-row::before { content: ""; position: absolute; left: 0; top: 0.55em; width: 4px; height: 1px; background: #2fe6ff; }
+.hud-link {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-shadow: inherit;
+  cursor: pointer;
 }
+.hud-link:hover { color: #2fe6ff; }
+.hud-tag { margin-top: 4px; color: rgba(47, 230, 255, 0.8); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.hud-btns { display: flex; gap: 6px; margin-top: 7px; }
+.hud-btn {
+  padding: 2px 10px;
+  border: 1px solid rgba(47, 230, 255, 0.7);
+  border-radius: 4px;
+  background: transparent;
+  color: #2fe6ff;
+  font: 600 11px/1.6 "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.hud-btn:hover { background: rgba(47, 230, 255, 0.12); }
+/* Alerts: warnings get an amber edge; urgent ones a stronger one. */
+.hud-lv-warn { border-color: rgba(255, 179, 71, 0.8); }
+.hud-lv-warn .hud-title { color: #ffcf8a; }
+.hud-lv-urgent { border-color: #ff6b5f; box-shadow: 0 0 0 1px rgba(2, 10, 20, 0.85), 0 0 14px rgba(255, 107, 95, 0.4); }
+.hud-lv-urgent .hud-title { color: #ff9a90; }
 @keyframes hud-in {
   from { opacity: 0; transform: translateX(-10px); }
   to { opacity: 1; transform: none; }
@@ -52,4 +110,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .hud-panel { animation: none; }
+  .hud-bar b { transition: none; }
 }

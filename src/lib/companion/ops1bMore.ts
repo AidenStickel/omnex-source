@@ -32,6 +32,8 @@ const hi = (s: CompanionSettings) => (s.userName ? `, ${s.userName}` : "");
 
 /** Remembers a timer or reminder that rang (for "I'm back") and waves when it does. */
 export function scheduleRang(secs: number, text: string) {
+  // Argus's countdown card beside him, then a done card with a chime (argus/talk/cardsRt.ts).
+  void import("../argus/talk/cardsRt").then((m) => m.timerStarted(secs, text)).catch(() => {});
   window.setTimeout(() => {
     live.rang.push({ text, at: Date.now() });
     live.rang = live.rang.slice(-20);
@@ -219,22 +221,32 @@ async function rate(arg: string, s: CompanionSettings): Promise<RunResult> {
   return answer(r >= 4 ? `Saved: you like ${t}.` : `Noted: ${t}, ${r} ${r === 1 ? "star" : "stars"}.`, ["play", r >= 4 ? "happy" : "sorry"]);
 }
 
-/** "While you were away" since you said you were leaving (or the last two hours): the welcome-home routine. */
-export function whileAwayNow(): Promise<string> {
+/** "While you were away" since you said you were leaving (or the last two hours): the welcome-home routine. Also
+ *  each thing as an item with the page it opens (Argus's "While you were away" card). */
+export async function whileAwayNow(): Promise<string> {
+  return (await whileAwayItemsNow()).text;
+}
+export async function whileAwayItemsNow(): Promise<{ text: string; items: AwayItem[] }> {
   const since = live.leftAt || Date.now() - 2 * 3600000;
   live.leftAt = 0;
-  return whileAway(since);
+  const items = await awayItems(since);
+  return { text: awayText(items), items };
 }
 
-async function whileAway(since: number): Promise<string> {
-  const out: string[] = [];
+export interface AwayItem { text: string; open: string }
+const awayText = (items: AwayItem[]) => (items.length ? `While you were away: ${items.map((i) => i.text).join(" ")}` : "Nothing much happened while you were away.");
+const whileAway = async (since: number) => awayText(await awayItems(since));
+
+async function awayItems(since: number): Promise<AwayItem[]> {
+  const out: AwayItem[] = [];
   const snap = await invoke<DlSnapshot>("downloads_list").catch(() => null);
   const done = (snap?.history ?? []).filter((j) => j.state === "done" && (j.endedAt ?? 0) > since);
-  if (done.length) out.push(`${done.length === 1 ? `${done[0].name} finished downloading` : `${done.length} downloads finished`}.`);
+  if (done.length) out.push({ text: `${done.length === 1 ? `${done[0].name} finished downloading` : `${done.length} downloads finished`}.`, open: "downloads" });
   const rang = live.rang.filter((r) => r.at > since);
-  if (rang.length) out.push(`${rang.length === 1 ? "A reminder rang" : `${rang.length} timers and reminders rang`}: ${rang.map((r) => r.text).join(", ")}.`);
-  out.push(...(await import("../argus/guardian/report").then((g) => g.guardianAwayLines(since)).catch(() => [] as string[]))); // Argus Guardian
-  return out.length ? `While you were away: ${out.join(" ")}` : "Nothing much happened while you were away.";
+  if (rang.length) out.push({ text: `${rang.length === 1 ? "A reminder rang" : `${rang.length} timers and reminders rang`}: ${rang.map((r) => r.text).join(", ")}.`, open: "voicecontrol" });
+  const g = await import("../argus/guardian/report").then((m) => m.guardianAwayLines(since)).catch(() => [] as string[]); // Argus Guardian
+  out.push(...g.map((text) => ({ text, open: "companion" })));
+  return out;
 }
 
 /** Summarize this page: Omnex's own pages through the home AI. Other apps' windows can't be read yet. */

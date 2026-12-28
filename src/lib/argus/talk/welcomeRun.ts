@@ -3,6 +3,8 @@
 // is spoken and waited for, then the song), the song player (song.ts) with ducking while Argus listens or speaks,
 // the celebration on his rings (a companion order, holo/celebrate.ts), the SignalRGB cyan sweep
 // (control/welcomeSweep.ts) and the away briefing ("I'm back"'s "While you were away" plus lines held while away).
+// Popup cards beside Argus (cardsRt.ts, 2026-12-27): the welcome card, now playing with Stop, while you were away
+// (fetched as the routine starts, each item opens its page) and system status.
 // It never changes the wallpaper: the owner's own wallpaper watcher sets Argus's wallpaper while Omnex runs.
 import { emit } from "@tauri-apps/api/event";
 import { invoke } from "@tauri-apps/api/core";
@@ -11,13 +13,13 @@ import type { VoiceController } from "../../voice/controller";
 import { TELL_EVENT } from "../../companion/events";
 import { isSpeaking } from "../../voice/v3/speechMeter";
 import { decodeControl } from "../control/settings.ts";
-import { showPanel } from "./panels";
+import { WelcomeCards } from "./cardsRt";
 import { heldLines } from "./say";
 import { playSong, setSongVolume, songPlaying, songVolume, stopSong } from "./song";
 import { talk } from "./state";
 import { speakText } from "./talkAnswer";
 import { welcomeLine } from "./welcome";
-import { awayBriefing, duckNow, easeGain, parseVolume, runWelcome, songGain, SONG_KEY, VOLUME_KEY } from "./welcomePlan";
+import { awayBriefing, duckNow, easeGain, parseVolume, runWelcome, songGain, SONG_KEY, VOLUME_KEY, WELCOME } from "./welcomePlan";
 
 let run = 0;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -66,6 +68,10 @@ export async function startWelcome(): Promise<string> {
   const ctl = await ctlOf();
   const mix = new Mixer(ctl, parseVolume(raw[VOLUME_KEY]));
   const ctrl = decodeControl(raw);
+  const cards = new WelcomeCards(line);
+  // What happened while away, fetched once now: the card shows it during the song, the briefing says it after.
+  const away = import("../../companion/ops1bMore").then((m) => m.whileAwayItemsNow()).catch(() => ({ text: "", items: [] }));
+  const held = heldLines();
   void runWelcome(
     {
       say: async (t) => void (await speakText(t, ctl).catch(() => "")),
@@ -76,11 +82,15 @@ export async function startWelcome(): Promise<string> {
       celebrate: () => void emit(TELL_EVENT, { op: "celebrate", arg: "" }).catch(() => {}),
       lights: async () => (await import("../control/welcomeSweep.ts")).cyanSweep({ invoke: (cmd, args) => invoke(cmd, args), rgbOn: ctrl.rgbOn, port: ctrl.rgbPort, sleep }),
       brief: async () => {
-        const away = await import("../../companion/ops1bMore").then((m) => m.whileAwayNow()).catch(() => "");
-        const text = awayBriefing(away, heldLines());
+        const text = awayBriefing((await away).text, held);
         bubble(text);
-        if (talk.s.panels) showPanel({ id: "welcome-away", title: "While you were away", lines: [text], ttlMs: 25000 });
         await speakText(text, ctl).catch(() => "");
+      },
+      card: (step) => {
+        if (step === "welcome") cards.welcome();
+        else if (step === "nowPlaying") cards.nowPlaying(WELCOME.introMs + WELCOME.fadeMs);
+        else if (step === "status") void cards.status(away.then((a) => ({ items: [...a.items, ...held.slice(-2).map((text) => ({ text, open: "companion" }))] }))).catch(() => {});
+        else cards.songEnd();
       },
       sleep,
       now: () => performance.now(),
@@ -89,6 +99,6 @@ export async function startWelcome(): Promise<string> {
     },
     line,
     raw[SONG_KEY] ?? "",
-  ).finally(() => mix.stop());
+  ).finally(() => (mix.stop(), cards.end()));
   return line;
 }

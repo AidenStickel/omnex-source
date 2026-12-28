@@ -14,8 +14,7 @@ import { hub } from "../../companion/chat/hub";
 import { inHours, quietHours, setHoursWhisper } from "../../voice/v3/quiet";
 import { setReplyVolume } from "../../voice/v3/speaker";
 import { eveningDue, morningDue } from "./briefing";
-import { panelForStep } from "./hud";
-import { showPanel } from "./panels";
+import { onStep, startCards, stopCards } from "./cardsRt";
 import { utteranceStats, WhisperMeter, whisperText, WHISPER_VOLUME } from "./convo";
 import { styleFor } from "./personality";
 import { modelFor } from "./route";
@@ -123,21 +122,19 @@ async function look() {
 }
 
 let hooked = false;
-/** HUD panels for finished voice commands (timers, PC stats, search results, quick answers) while Argus is out. */
+/** HUD panels and popup cards for finished voice commands (PC stats, search results, answers, weather, the camera
+ *  on/off, timers cancelled) while Argus is out (cardsRt.ts onStep). */
 function hookPanels() {
   if (hooked) return;
   hooked = true;
-  void import("../../voice/registry").then(({ ranHooks }) => ranHooks.push((st, r) => {
-    if (!talk.argus || !talk.s.panels) return;
-    const p = panelForStep(st.action, r.say ?? "");
-    if (p) showPanel(p);
-  })).catch(() => {});
+  void import("../../voice/registry").then(({ ranHooks }) => ranHooks.push(onStep)).catch(() => {});
 }
 
 export function startTalk() {
   if (running) return;
   running = true;
   hookPanels();
+  startCards(ctlOf);
   void apply().then(look);
   const t = window.setInterval(() => void look(), 20000);
   const m = window.setInterval(() => void (talk.argus && talk.s.fastVoice && refreshModels()), 5 * 60000);
@@ -148,6 +145,7 @@ export function startTalk() {
 export function stopTalk() {
   if (!running) return;
   running = false;
+  stopCards();
   stops.forEach((f) => f());
   stops = [];
   talk.argus = false;

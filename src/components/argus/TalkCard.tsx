@@ -1,6 +1,6 @@
 // Companion page, Argus section: the "Argus: talk" card (owner's answers 1, 2, 3, 4, 8 and 18, 2026-12-27).
 // How often it speaks up, its personality, briefings, conversations (keep talking, talk over it, only my voice,
-// whisper mode), fast spoken answers, HUD panels, the four monitors and moving Argus with the camera (look + gesture,
+// whisper mode), fast spoken answers, HUD panels and popup cards, the four monitors and moving Argus with the camera (look + gesture,
 // fingers, point, follow my eyes; 2026-12-27) and the welcome-home song (WelcomeSong.tsx). Loaded with the page (lazy).
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
@@ -131,7 +131,14 @@ export function TalkFull() {
       <Suspense fallback={null}><WelcomeSong /></Suspense>
       <h4>HUD panels</h4>
       <Row label="Panels beside Argus" sub="Briefings, timers, PC stats, results"><Toggle on={s.panels} onChange={(v) => set("panels", v)} label="HUD panels" /></Row>
-      {s.panels && <Row label="Try one"><button className="btn btn-sm" onClick={() => showPanel({ id: "test", title: "Test panel", lines: ["HUD panels look like this.", "Click a panel to close it."], ttlMs: 8000 })}>Show a test panel</button></Row>}
+      {s.panels && <>
+        <Row label="Welcome home cards" sub="“Wake up, daddy's home”: welcome, now playing, while you were away, system status"><Toggle on={s.cardsWelcome} onChange={(v) => set("cardsWelcome", v)} label="Welcome home cards" /></Row>
+        <Row label="Timers and reminders" sub="A live countdown, then a done card with a chime"><Toggle on={s.cardsTimers} onChange={(v) => set("cardsTimers", v)} label="Timer cards" /></Row>
+        <Row label="Answers and weather" sub="His answer to a question beside him"><Toggle on={s.cardsAnswers} onChange={(v) => set("cardsAnswers", v)} label="Answer cards" /></Row>
+        <Row label="Alerts" sub="Downloads, PC Guardian warnings, low disk, camera on or off"><Toggle on={s.cardsAlerts} onChange={(v) => set("cardsAlerts", v)} label="Alert cards" /></Row>
+        <Row label="What I'm doing" sub="On “what are you doing?” and while multi-step work runs"><Toggle on={s.cardsActivity} onChange={(v) => set("cardsActivity", v)} label="What I'm doing card" /></Row>
+        <Row label="Try them"><button className="btn btn-sm" onClick={() => void import("../../lib/argus/talk/cards").then((m) => m.sampleCards(Date.now()).forEach((p) => showPanel(p)))}>Show sample cards</button></Row>
+      </>}
       <h4>Four monitors</h4>
       <Options label="Monitors" value={s.monitors} onChange={(v) => set("monitors", v)} options={MON} />
       <h4>Move with the camera</h4>

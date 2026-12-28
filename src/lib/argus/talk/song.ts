@@ -10,6 +10,7 @@ export { SONG_KEY, VOLUME_KEY } from "./welcomePlan";
 
 let cur: HTMLAudioElement | null = null;
 let url = "";
+let path = "";
 let ended: (() => void) | null = null;
 
 export function stopSong(): boolean {
@@ -18,6 +19,7 @@ export function stopSong(): boolean {
   cur = null;
   if (url) URL.revokeObjectURL(url);
   url = "";
+  path = "";
   clapPause.song = false;
   const e = ended;
   ended = null;
@@ -36,13 +38,16 @@ export function setSongVolume(v: number) {
 /** The playing song's volume (0..1), or 0. */
 export const songVolume = () => cur?.volume ?? 0;
 
+/** The playing song's file and where it is (seconds; length 0 while unknown), for the Now playing card. */
+export const songNow = () => (cur ? { path, pos: cur.currentTime || 0, len: Number.isFinite(cur.duration) ? cur.duration : 0 } : null);
+
 /** Plays the song at `volume` (0..1); `onEnd` runs once when it ends or is stopped. Resolves to an error in plain
  *  words, or "" when it started. */
-export async function playSong(path: string, volume = 0.6, onEnd?: () => void): Promise<string> {
+export async function playSong(file: string, volume = 0.6, onEnd?: () => void): Promise<string> {
   stopSong();
-  if (!path.trim()) return "No welcome song is set.";
+  if (!file.trim()) return "No welcome song is set.";
   try {
-    const [b64, mime] = await invoke<[string, string]>("argus_song", { path });
+    const [b64, mime] = await invoke<[string, string]>("argus_song", { path: file });
     const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     url = URL.createObjectURL(new Blob([bin], { type: mime }));
     const a = new Audio(url);
@@ -52,6 +57,7 @@ export async function playSong(path: string, volume = 0.6, onEnd?: () => void): 
     const withSink = a as HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> };
     if (sink && withSink.setSinkId) await withSink.setSinkId(sink).catch(() => {});
     cur = a;
+    path = file;
     clapPause.song = true;
     await a.play();
     ended = onEnd ?? null;

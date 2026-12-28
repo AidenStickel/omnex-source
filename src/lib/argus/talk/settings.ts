@@ -102,6 +102,13 @@ export interface TalkSettings extends ConvoSettings {
   hardModel: string;
   /** HUD panels beside Argus (answer 8). */
   panels: boolean;
+  /** Popup cards (2026-12-27, cards.ts), each group on its own switch: the four "daddy's home" cards, timers and
+   *  reminders, answers and weather, alerts, "What I'm doing". All need `panels`. */
+  cardsWelcome: boolean;
+  cardsTimers: boolean;
+  cardsAnswers: boolean;
+  cardsAlerts: boolean;
+  cardsActivity: boolean;
   /** Move with the camera (owner, 2026-12-27; camMove.ts): look at a monitor and do the look gesture. */
   camLook: boolean;
   /** The look gesture's id (one of camMove.ts LOOK_GESTURES). */
@@ -135,6 +142,11 @@ export const TALK_DEFAULTS: TalkSettings = {
   quickModel: "qwen3:1.7b",
   hardModel: "qwen4:35b-a3b",
   panels: true,
+  cardsWelcome: true,
+  cardsTimers: true,
+  cardsAnswers: true,
+  cardsAlerts: true,
+  cardsActivity: true,
   camLook: true,
   camLookGesture: "sign:pinch",
   camFingers: true,

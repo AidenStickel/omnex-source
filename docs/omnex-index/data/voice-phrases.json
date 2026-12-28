@@ -2713,7 +2713,7 @@
   "describe": "Argus: clear the panels",
   "example": "clear the panels",
   "phrases": [
-   "[hey] [argus|hologram|companion] (clear|hide|close) (the|your|all) (panels|hud|screens)"
+   "[hey] [argus|hologram|companion] (clear|hide|close) (the|your|all) (panels|hud|screens|popups|cards)"
   ],
   "source": "src/lib/argus/talk/talkCommands.ts"
  },
@@ -2955,6 +2955,18 @@
   "phrases": [
    "[hey] [argus|hologram|companion] wake up [its] (daddys|dads|daddy is|dad is) home",
    "[hey] [argus|hologram|companion] (daddys|daddy is|dads) home"
+  ],
+  "source": "src/lib/argus/talk/talkCommands.ts"
+ },
+ {
+  "id": "voice:companion:argus-what-are-you-doing",
+  "group": "Companion",
+  "describe": "Argus: what are you doing",
+  "example": "what are you doing",
+  "phrases": [
+   "[hey] [argus|hologram|companion] (what are you|whatre you|what you) (doing|working on|up to) [right now|now]",
+   "[hey] [argus|hologram|companion] (what|whats) (are you busy with|keeping you busy)",
+   "[hey] [argus|hologram|companion] show me (what youre doing|your tasks)"
   ],
   "source": "src/lib/argus/talk/talkCommands.ts"
  },

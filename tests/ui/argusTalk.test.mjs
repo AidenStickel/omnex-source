@@ -214,7 +214,7 @@ test("streamed sentences: the first is spoken as soon as it's written; think blo
   assert.equal(stripThink("<think>abc"), "");
 });
 
-test("HUD panels: cleaned, updated by id, at most three, fade, side with room", () => {
+test("HUD panels: cleaned, updated by id, at most five, fade, side with room", () => {
   assert.equal(cleanPanel({ id: "", title: "x" }), null);
   assert.equal(cleanPanel({ id: "a" }), null);
   const p = cleanPanel({ id: "t", title: "Timer", lines: ["  5:00  ", "", "x".repeat(200)], ttlMs: 10 });
@@ -227,9 +227,9 @@ test("HUD panels: cleaned, updated by id, at most three, fade, side with room", 
   h.show({ ...p, lines: ["4:59"] }, 1000);
   assert.equal(h.list.length, 1);
   assert.equal(h.list[0].at, 0);
-  for (const id of ["a", "b", "c"]) h.show({ id, title: id, lines: [], ttlMs: 5000 }, 2000);
+  for (const id of ["a", "b", "c", "d", "e"]) h.show({ id, title: id, lines: [], ttlMs: 5000 }, 2000);
   assert.equal(h.list.length, MAX_PANELS);
-  assert.equal(h.list[0].id, "c");
+  assert.equal(h.list[0].id, "e");
   assert.equal(HudStore.alpha(h.list[0], 2000), 1);
   assert.ok(HudStore.alpha(h.list[0], 6800) < 0.5);
   assert.equal(h.prune(7001), true);
