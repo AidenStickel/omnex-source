@@ -1,10 +1,10 @@
 {
  "voice phrases": 535,
  "voice actions": 107,
- "settings": 1493,
+ "settings": 1494,
  "gestures": 31,
  "gesture actions": 29,
- "Tauri commands": 867,
+ "Tauri commands": 868,
  "events": 130,
  "ports": 33,
  "data files": 33,

@@ -675,6 +675,15 @@
   "async": false
  },
  {
+  "id": "tauri:argus_talk::song::argus_song_pick",
+  "name": "argus_song_pick",
+  "module": "argus_talk::song",
+  "file": "src-tauri/src/argus_talk/song.rs",
+  "registered": true,
+  "doc": "The settings card's \"Choose song…\": a native file dialog for audio files only. None when cancelled.",
+  "async": true
+ },
+ {
   "id": "tauri:argus_talk::voiceprint::argus_voiceprint",
   "name": "argus_voiceprint",
   "module": "argus_talk::voiceprint",

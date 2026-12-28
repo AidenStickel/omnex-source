@@ -68,12 +68,10 @@ export async function talkVoice(op: string, arg: string): Promise<RunResult> {
       await saveTalk({ proactivity: arg });
       return { say: PRO[arg] };
     case "atalkhome": {
-      const song = await import("./song");
-      if (arg === "stop") return { say: song.stopSong() ? "Stopped." : "Nothing is playing." };
-      const path = ((await api.settingsAll().catch(() => ({}) as Record<string, string>))[song.SONG_KEY] ?? "").trim();
-      // The song starts once the welcome line has been said.
-      if (path) window.setTimeout(() => void song.playSong(path).then((err) => err && console.warn("[argus] welcome song:", err)), 1800);
-      return { say: song.welcomeLine(talk.s.address, talk.s.callName) };
+      // The welcome-home routine (welcomeRun.ts): it speaks the line itself, then the song, lights and briefing.
+      const w = await import("./welcomeRun");
+      if (arg === "stop") return { say: w.stopWelcome() ? "Stopped." : "Nothing is playing." };
+      return { say: await w.startWelcome(), quiet: true };
     }
     case "atalkmon":
       if (arg !== "follow" && arg !== "stay" && arg !== "home") return { say: "", quiet: true };

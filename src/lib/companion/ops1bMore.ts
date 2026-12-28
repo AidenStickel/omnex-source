@@ -219,6 +219,13 @@ async function rate(arg: string, s: CompanionSettings): Promise<RunResult> {
   return answer(r >= 4 ? `Saved: you like ${t}.` : `Noted: ${t}, ${r} ${r === 1 ? "star" : "stars"}.`, ["play", r >= 4 ? "happy" : "sorry"]);
 }
 
+/** "While you were away" since you said you were leaving (or the last two hours): the welcome-home routine. */
+export function whileAwayNow(): Promise<string> {
+  const since = live.leftAt || Date.now() - 2 * 3600000;
+  live.leftAt = 0;
+  return whileAway(since);
+}
+
 async function whileAway(since: number): Promise<string> {
   const out: string[] = [];
   const snap = await invoke<DlSnapshot>("downloads_list").catch(() => null);

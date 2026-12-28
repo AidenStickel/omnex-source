@@ -1,6 +1,6 @@
 //! A local song for Argus to play (owner, 2026-12-27: "wake up, daddy's home" says "Welcome home, sir" and plays a
 //! song). The window plays the bytes itself, so no player window opens. Only audio files, only up to 40 MB; the path
-//! comes from the owner's own setting on this computer.
+//! comes from the owner's own setting on this computer, picked with argus_song_pick (audio files only).
 
 use std::path::Path;
 
@@ -37,6 +37,18 @@ pub fn argus_song(path: String) -> AppResult<(String, String)> {
     }
     let bytes = std::fs::read(p).map_err(|e| AppError::Invalid(format!("I couldn't read the song: {e}")))?;
     Ok((base64::engine::general_purpose::STANDARD.encode(bytes), mime.to_string()))
+}
+
+/// The settings card's "Choose song…": a native file dialog for audio files only. None when cancelled.
+#[tauri::command]
+pub async fn argus_song_pick(app: tauri::AppHandle) -> AppResult<Option<String>> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use tauri_plugin_dialog::DialogExt;
+        let picked = app.dialog().file().set_title("Choose the welcome song").add_filter("Audio", AUDIO).blocking_pick_file();
+        Ok(picked.and_then(|p| p.into_path().ok()).map(|p| p.display().to_string()))
+    })
+    .await
+    .map_err(|e| AppError::Invalid(e.to_string()))?
 }
 
 #[cfg(test)]

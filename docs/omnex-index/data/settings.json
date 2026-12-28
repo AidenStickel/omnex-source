@@ -4296,7 +4296,18 @@
   "type": "",
   "default": "",
   "doc": "",
-  "source": "src/lib/argus/talk/song.ts",
+  "source": "src/lib/argus/talk/welcomePlan.ts",
+  "device": true
+ },
+ {
+  "id": "setting:device.argus.welcomeVolume",
+  "key": "device.argus.welcomeVolume",
+  "field": "VOLUME_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/argus/talk/welcomePlan.ts",
   "device": true
  },
  {

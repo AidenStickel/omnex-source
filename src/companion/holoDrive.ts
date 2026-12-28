@@ -69,12 +69,25 @@ export class HoloDrive {
   /** A companion order: sprite play is ignored; come and corner pick a spot it glides to. True = handled. */
   tell(op: string, arg: string): boolean {
     if (HOLO_SKIP_OPS.has(op)) return true;
+    if (op === "celebrate") return this.celebrate();
     if (op !== "come" && op !== "corner") return false;
     const rt = this.rt;
     if (op === "come") rt.play.returnNow();
     const c = rt.cursor;
     const spot = holoSpot(op, arg, c ? { x: c.cx, y: c.cy } : null, rt.area, rt.dims().size);
     if (spot) rt.roam.target = spot;
+    return true;
+  }
+
+  /** "Wake up, daddy's home": awake, then the boot-up again with pulse bursts on his rings (holo/celebrate.ts). */
+  private celebrate(): boolean {
+    const rt = this.rt;
+    if (rt.engine.sm.asleep) {
+      rt.forceSleep = false;
+      rt.wakeUntil = Date.now() + tw("wakeCmdMs");
+      rt.engine.sm.wake(performance.now());
+    }
+    this.holo?.model.celebrate();
     return true;
   }
 

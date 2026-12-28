@@ -1,7 +1,7 @@
 // Companion page, Argus section: the "Argus: talk" card (owner's answers 1, 2, 3, 4, 8 and 18, 2026-12-27).
 // How often it speaks up, its personality, briefings, conversations (keep talking, talk over it, only my voice,
 // whisper mode), fast spoken answers, HUD panels, the four monitors and moving Argus with the camera (look + gesture,
-// fingers, point, follow my eyes; 2026-12-27). Loaded with the page (lazy).
+// fingers, point, follow my eyes; 2026-12-27) and the welcome-home song (WelcomeSong.tsx). Loaded with the page (lazy).
 import { invoke } from "@tauri-apps/api/core";
 import { emit, listen } from "@tauri-apps/api/event";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
@@ -17,6 +17,7 @@ import { Sel } from "../companion/p2/P2Parts";
 
 const EnrollVoice = lazy(() => import("./EnrollVoice").then((m) => ({ default: m.EnrollVoice })));
 const ConvoFull = lazy(() => import("./ConvoCard").then((m) => ({ default: m.ConvoFull })));
+const WelcomeSong = lazy(() => import("./WelcomeSong").then((m) => ({ default: m.WelcomeSong })));
 const BARGE_KEY = `${SWITCH_PREFIX}bargeIn`;
 
 function useTalk() {
@@ -127,6 +128,7 @@ export function TalkFull() {
         <Row label="Hard model"><input className="input cp-in p2-sel" value={s.hardModel} onChange={(e) => set("hardModel", e.target.value.trim())} aria-label="Hard model" /></Row>
       </>}
       <Suspense fallback={null}><ConvoFull /></Suspense>
+      <Suspense fallback={null}><WelcomeSong /></Suspense>
       <h4>HUD panels</h4>
       <Row label="Panels beside Argus" sub="Briefings, timers, PC stats, results"><Toggle on={s.panels} onChange={(v) => set("panels", v)} label="HUD panels" /></Row>
       {s.panels && <Row label="Try one"><button className="btn btn-sm" onClick={() => showPanel({ id: "test", title: "Test panel", lines: ["HUD panels look like this.", "Click a panel to close it."], ttlMs: 8000 })}>Show a test panel</button></Row>}
