@@ -1,0 +1,66 @@
+<!-- title: src/lib/voice/v3/turn.ts | Smart end of turn -->
+<!-- title: src/lib/voice/v3/held.ts | Words said while the wake phrase is checked -->
+<!-- title: src/lib/voice/v3/wake.ts | Wake phrase rules and missed-wake sorting -->
+<!-- title: src/lib/voice/controller.ts | Voice control runtime -->
+<!-- title: src-tauri/src/voice3/hearing.rs | Speech servers and their hint file -->
+<!-- title: tests/ui/smartTurn.test.mjs | Tests for the end of turn and missed wakes -->
+<!-- title: tests/ui/convoController.test.mjs | Conversation tests on the real voice controller -->
+<h3>What it is and why</h3>
+<p>This is the first part of Live conversation, the plan to make talking to Argus feel like talking to a person. It fixes why Argus missed his wake phrase and why he cut you off.</p>
+<ul class="tight">
+<li><b>Old wake words.</b> The speech program gets a list of words to expect. The saved list still said "Hey Omnex" after you changed your wake phrase, and a speech program left over from an earlier Omnex could keep an old list for good {R:src-tauri/src/voice3/hearing.rs}.</li>
+<li><b>Lost words.</b> Anything you said while Argus was still checking the wake phrase was thrown away {R:src/lib/voice/controller.ts}.</li>
+<li><b>Cut off.</b> A fixed silence ended your sentence, even after "set a timer for" {R:src/lib/voice/v3/turn.ts}.</li>
+</ul>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Say your wake phrase (EX: "Hey Pal") and go straight on with the command, without waiting for the beep.</li>
+<li>Pause to think in the middle of a sentence.</li>
+<li>Change the wake phrase and have it work right away.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Say your wake phrase, then the command, with a short gap: "Hey Pal &hellip; open Notepad".</li>
+<li>Try stopping in the middle: "set a timer for &hellip; ten minutes".</li>
+<li>Say a short command: "volume up". It still ends quickly.</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Wake phrase first</b></td><td>Your wake phrases lead the word list and count double. The list is saved each time it changes, so the next start is right too.</td><td>Automatic.</td></tr>
+<tr><td><b>Leftover cleanup</b></td><td>Omnex replaces its own old speech program at the next start. It never touches anyone else's.</td><td>Automatic.</td></tr>
+<tr><td><b>Keeps your first words</b></td><td>Everything you say during the wake check becomes the command {R:src/lib/voice/v3/held.ts}. If the first sound was only noise, the next one is checked too.</td><td>Automatic.</td></tr>
+<tr><td><b>Smart end of turn</b></td><td>Waits 0.9 seconds longer after an unfinished sentence, up to 1.8 seconds. A finished command ends after 0.25 seconds {R:src/lib/voice/v3/turn.ts}.</td><td>Automatic, while live words are on.</td></tr>
+<tr><td><b>Honest miss count</b></td><td>Only speech that sounds like the wake phrase counts as a miss. Ordinary talk used to count too, and that raised the wake sensitivity by itself {R:src/lib/voice/v3/wake.ts}.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>There are no new settings. The last 60 possible misses are kept on this PC only, as short text and never as sound, to help find what still goes wrong {R:src/lib/voice/v3/wake.ts}.</p>
+<p>Your wake sensitivity is at 10, the highest. The self-tuning raised it because of the wrong miss count {INF}. You can lower it on the Voice page if Argus wakes by mistake.</p>
+
+<h3>How to test it</h3>
+<p>{MEAS} 48 wake phrases by six made-up voices, with noise added, and 48 sentences that must not wake him:</p>
+<table class="set"><thead><tr><th>Word list</th><th>Woke</th><th>False wakes</th></tr></thead><tbody>
+<tr><td>Old, without your phrase</td><td>35 of 48</td><td>0</td></tr>
+<tr><td>Your phrase in the list</td><td>43 of 48</td><td>0</td></tr>
+<tr><td>Your phrase counting double (now)</td><td>46 of 48</td><td>0</td></tr>
+</tbody></table>
+<p>{AUTO} 20 sentences with a 1.2 second pause in the middle: the old rule cut off all 20, the new one none {R:tests/ui/smartTurn.test.mjs}. Keeping the first words is tested on the real controller {R:tests/ui/convoController.test.mjs}.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>{NT} Not tested with your voice, microphone or room. No recordings of your voice exist to test with.</li>
+<li>Smart end of turn needs live words. Without them the pause stays fixed.</li>
+<li>The pause sentences were written together with the rule, so real speech will do a little worse {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Go straight on after the wake phrase", "\"Hey Pal\", then the command, with no need to wait for the beep"],
+["Pause while you talk", "Stop to think after words such as \"for\", \"and\" or \"the\"; Argus waits longer"]
+]</script>

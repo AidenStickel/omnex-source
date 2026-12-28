@@ -2,6 +2,17 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-28-live-conversation-1",
+      "date": "2026-12-28",
+      "title": "Live conversation, part 1: hears you the first time",
+      "summary": "The wake phrase works better in noise, words right after it are kept, and Argus waits when your sentence isn't finished.",
+      "part": "2026-12-28-live-conversation-1.html",
+      "commits": [
+        "af0e9f9"
+      ],
+      "status": "Built on the local auto branch. This PC installs it by itself after every check passes."
+    },
+    {
       "id": "2026-12-28-argus-brain-2a",
       "date": "2026-12-28",
       "title": "Argus Brain 2, part 1: exact answers and everyday wordings",
