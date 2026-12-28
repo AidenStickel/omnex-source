@@ -46,3 +46,14 @@ test("draw: it stops asking for refreshes once nothing moves and checks stop", (
   for (; t < 1000; t += 16) if (o.refresh(t)) asked++;
   assert.ok(asked <= 9, `${asked} refreshes`);
 });
+
+// Unevenness before (gaps of 90 ms or more were ignored, so it hopped and waited): 4/s 2.66, 5/s 2.29, 9/s 1.54.
+test("draw: at 4 to 9 checks a second it learns the rate and glides instead of moving in bursts", () => {
+  for (const [hz, uneven, lagMs] of [[4, 1.2, 210], [5, 1, 175], [9, 0.7, 100]]) {
+    const r = replayDraw({ hz, stopMs: 3000 });
+    assert.ok(r.uneven <= uneven, `${hz}/s uneven ${r.uneven}`);
+    assert.ok(r.lagMs <= lagMs, `${hz}/s delay ${r.lagMs} ms`);
+    assert.equal(r.overshootPx, 0);
+    assert.ok(Math.abs(r.endGap) < 0.5);
+  }
+});

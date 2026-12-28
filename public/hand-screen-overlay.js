@@ -22,6 +22,7 @@
   // on tests/ui/handsDraw.test.mjs.
   var SHARE = 0.42;
   var every = 33;
+  var gaps = [];
   var lastAt = -1;
   // The screen's refresh time (ms), measured between refreshes; `beat` is the last one; `fresh`: something new.
   var frameMs = 16.7;
@@ -54,7 +55,8 @@
     var more = false;
     for (var j = 0; j < a.to.length; j++) {
       var rem = a.to[j] - a.at[j];
-      var step = Math.max(Math.abs(rem) * SHARE, a.v[j] * frameMs);
+      // Checks far apart: cover less each refresh, so it glides through the wait instead of hopping.
+      var step = Math.max(Math.abs(rem) * (every > 90 ? (SHARE * 66) / every : SHARE), a.v[j] * frameMs);
       a.at[j] = step >= Math.abs(rem) ? a.to[j] : a.at[j] + (rem < 0 ? -step : step);
       if (Math.abs(a.to[j] - a.at[j]) > 0.00005) more = true;
     }
@@ -75,8 +77,14 @@
     if (!s) return;
     var now = performance.now();
     var gap = now - lastAt;
-    // A long pause (nothing changed) says nothing about the check rate.
-    if (lastAt >= 0 && gap > 8 && gap < 90) every += (gap - every) * 0.25;
+    // The middle of the last three gaps: one long pause (nothing changed) says nothing about the check rate, three
+    // checks in a row that far apart do.
+    if (lastAt >= 0 && gap > 8 && gap < 450) {
+      gaps.push(gap);
+      if (gaps.length > 3) gaps.shift();
+      var mid = gaps.slice().sort(function (a, b) { return a - b; })[gaps.length >> 1];
+      if (gaps.length === 3) every += (mid - every) * (mid > 90 ? 0.6 : 0.25);
+    }
     lastAt = now;
     target = { h: s.h || [], w: s.w || [] };
     var keep = {};
@@ -125,7 +133,7 @@
     if (beat >= 0 && now - beat > 2 && now - beat < 45) frameMs = now - beat;
     beat = now;
     // Nothing new and nothing on the way: wait for the next refresh while checks keep coming.
-    var listening = now - lastAt < 100;
+    var listening = now - lastAt < Math.max(100, every * 1.5);
     if (!fresh && !busy) {
       if (listening) kick();
       else beat = -1;

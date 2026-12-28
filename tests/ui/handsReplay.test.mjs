@@ -59,7 +59,7 @@ test("replay: a slow drag shakes no more than before (the 40% target is NOT met 
 
 test("replay: no added delay (within 3 ms), no more overshoot", () => {
   for (const k of ["slowLag", "reachLag", "fastLag"]) assert.ok(after[k] <= before[k] + 3, `${k} ${after[k]} vs ${before[k]}`);
-  // A very slow creep is where a steadier filter costs something: bounded.
-  assert.ok(after.creepLag <= before.creepLag + 140, `creep ${after.creepLag} vs ${before.creepLag}`);
+  // A very slow creep is where a steadier filter costs something: about 222 ms against 215 before.
+  assert.ok(after.creepLag <= before.creepLag + 20, `creep ${after.creepLag} vs ${before.creepLag}`);
   assert.ok(after.over <= before.over + 0.5, `${after.over} vs ${before.over}`);
 });

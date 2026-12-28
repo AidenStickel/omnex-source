@@ -23,7 +23,7 @@ export interface CalmCfg {
   catchUp: number;
 }
 
-export const CALM: CalmCfg = { minCutoff: 0.25, beta: 5000, v0: 0.018, windowMs: 250, slack: 0.0025, catchUp: 4000 };
+export const CALM: CalmCfg = { minCutoff: 0.25, beta: 5000, v0: 0.008, windowMs: 400, slack: 0.0025, catchUp: 4000 };
 
 export class Calm {
   c: CalmCfg;
