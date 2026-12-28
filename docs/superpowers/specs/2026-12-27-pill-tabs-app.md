@@ -89,3 +89,18 @@ Locked to the lead (ask, don't edit): `src/App.tsx`, `src/pills.css`, `src/compo
 | P2-E | System, Settings | `pages/ServerPage`, `ServerGuidePage`, `InstallsPage`, `DownloadsPage`, `StoragePage`, `PcSetupPage`, `DeveloperPage`, `SettingsPage`, `AccountsPage` (also the Code hub's GitHub tab), `ProfilePage`, `components/server/**`, `components/installs/**`, `components/launcher/**`, `components/backup/**`, `components/startup/**`, `components/DownloadsBar.tsx`, `components/ThemePicker.tsx`; CSS `server.css`, `installs.css`, `launcher.css`, `downloadsPage.css`, `downloadsBar.css`, `pcsetup.css`, `themePicker.css`, new `pills-system-settings.css`. Owns the Settings hub as one page with a category list (example) and a System "Health" view. |
 
 Each builder: render its hubs in Clean Slate Dark and Light, Simple and Advanced, next to `finalist.html?v=CS-A&h=<hub>`, and keep its screen tests passing.
+
+## P2-D as built: Library and AI hubs
+
+| Part | Files |
+|---|---|
+| Library hub: one search with filter pills (All, Projects, Notes, Documents, PDFs, Offline), up to 3 "Continue" cards (newest note, PDF or document, project), a soft table (6 rows, "Show all"), Ctrl+F focuses the search | `src/components/libai/LibraryHome.tsx`, `src/lib/libHome.ts`; drawn at the top of `projects` in Clean Slate |
+| AI hub: the one-press "Best models for this PC" soft hero (this PC, the 5 steps, what the last run set up), "Your models" (job, speed and logic from the last one-press test), "Who answers" (this month's local share, Local first / Any AI = `localFirst.enabled`) and "Cloud AI" | `src/components/libai/AiHome.tsx`, `src/lib/aiHome.ts`; drawn at the top of `models` in Clean Slate |
+| Icons and the soft panel | `src/components/libai/ui.tsx` |
+| Styles (a lazy chunk, 0 KB at start-up) | `src/pills-libai.css`, imported by the hubs' lazy pages |
+| Tests | `tests/ui/libAiHome.test.mjs`, `tests/ui/libAiHubsScreen.test.mjs` |
+
+- Title-row buttons (`HubActions`): Library → "New note" (opens Notes with a fresh note), Advanced "Import"; Notes → Checklist, Note; Documents → Page, Blocks; AI → "Get models", Advanced "Benchmark" (scrolls to the graded benchmark); Connections → Detect again; Spending → Export CSV, Save as PDF; Improve → Start / Stop; Build itself → its switch.
+- Duplicate titles hidden in Clean Slate: Notes, PDF reader, Offline Library (hero title), Improve, AI status, Build itself (the banner pages already hid theirs). Classic looks are unchanged.
+- A Library row opens its page: a note through `omnex.openNote`, a document through the new `omnex.openDoc`, a project in the list below. The PDF reader now remembers the last 8 PDFs and their page on this device (`omnex.pdf.recent`), so the PDF Continue card works.
+- Left out: the example's "Add connection" button (Advanced has 9 tabs and Connections is one); the PDF reader's "Open a PDF…" stays in the page (the page stays mounted while hidden, so a title-row button would show on other pages). A PDF card opens the reader; reopening that file by path needs a Rust `pdf_open(path)` later.

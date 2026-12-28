@@ -8,6 +8,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { errorText } from "../lib/api";
 import { VoiceDrafts } from "../components/voice/VoiceDrafts";
 import { areaLine, fixedText, gainText, proofText, sourceLink, STATE_LABEL, undoBlocker, type Change, type ImproveStatus } from "../lib/improve";
+import { HubActions } from "../components/pills/PillShell";
+import "../pills-libai.css";
 
 /** Same limit as Rust's `code::MAX_WAITING`: the Omnex code area rests while this many changes wait. */
 const MAX_WAITING = 3;
@@ -77,9 +79,11 @@ export function ImprovePage() {
     <div className="page improve-page">
       <div className="row">
         <h1 className="grow">Improve</h1>
-        <button className={`btn ${running ? "" : "btn-primary"}`} disabled={!st || busy === "run"} onClick={() => void act("run", running ? "improve_stop" : "improve_start")}>
-          {running ? "Stop" : "Start improving"}
-        </button>
+        <HubActions>
+          <button className={`btn ${running ? "" : "btn-primary"}`} disabled={!st || busy === "run"} onClick={() => void act("run", running ? "improve_stop" : "improve_start")}>
+            {running ? "Stop" : "Start improving"}
+          </button>
+        </HubActions>
       </div>
       <p className="muted">
         Omnex tries one small change at a time, tests it against what you use now, and keeps it only when the tests prove it better. Home AI changes go live by

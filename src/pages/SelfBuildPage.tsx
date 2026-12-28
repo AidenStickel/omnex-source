@@ -7,6 +7,8 @@ import "../server.css";
 import { errorText } from "../lib/api";
 import { Switch } from "../components/server/common";
 import { actions, isNewIdea, limitsLine, onFor, slotLine, STATE_LABEL, todayLine, type Config, type Row, type SelfBuildStatus } from "../lib/selfbuild";
+import { HubActions } from "../components/pills/PillShell";
+import "../pills-libai.css";
 
 function when(ms: number) {
   return ms ? new Date(ms).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
@@ -109,7 +111,9 @@ export function SelfBuildPage() {
     <div className="page selfbuild-page">
       <div className="row">
         <h1 className="grow">Build itself</h1>
-        <Switch on={on} label={on ? "On" : "Off"} disabled={busy === "toggle" || st.testCopy || (!st.setUp && !on)} onChange={(v) => void act("toggle", "selfbuild_toggle", { on: v })} />
+        <HubActions>
+          <Switch on={on} label={on ? "On" : "Off"} disabled={busy === "toggle" || st.testCopy || (!st.setUp && !on)} onChange={(v) => void act("toggle", "selfbuild_toggle", { on: v })} />
+        </HubActions>
       </div>
       <p className="muted">
         While it is on, Omnex improves a separate copy of itself, Omnex Next, day and night. It finds its own work, tests every change and updates Next. Your

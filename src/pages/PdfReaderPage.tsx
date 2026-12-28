@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText, NAVIGATE, requestOpenConversation } from "../lib/api";
 import { PREFILL_COMPOSER } from "../components/MissionControl";
+import { PDF_RECENT_KEY, readRecentPdfs, rememberPdf } from "../lib/libHome";
+import "../pills-libai.css";
 
 interface Rect { x: number; y: number; w: number; h: number }
 interface Highlight { id: string; page: number; text: string; note: string; color: string; rects: Rect[]; at: number }
@@ -49,6 +51,16 @@ export function PdfReaderPage() {
       setMsg(errorText(e));
     }
   };
+
+  // Pill Tabs (P2-D): the Library hub's "Continue" card shows the PDF read last and its page.
+  useEffect(() => {
+    if (!doc || !pdf) return;
+    try {
+      localStorage.setItem(PDF_RECENT_KEY, JSON.stringify(rememberPdf(readRecentPdfs(), { path: doc.path, name: doc.name, page: pageNo, pages: pdf.numPages, at: Date.now() })));
+    } catch {
+      // Storage full or off: the Library just doesn't list it.
+    }
+  }, [doc, pdf, pageNo]);
 
   // Draw the page and its text layer (so text can be selected).
   useEffect(() => {
@@ -108,6 +120,7 @@ export function PdfReaderPage() {
     <div className="page pdf-page">
       <div className="row wrap">
         <h1 className="grow">PDF reader</h1>
+        {/* Kept in the page: this page stays mounted while hidden, so its buttons can't sit on the hub's title row. */}
         <button className="btn btn-primary btn-sm" onClick={() => void open()}>Open a PDF…</button>
       </div>
       {msg && <div className="alert alert-error">{msg}</div>}

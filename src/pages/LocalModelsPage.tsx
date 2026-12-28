@@ -5,6 +5,12 @@ import { clearModelCache, refreshProviders } from "../lib/providers";
 import { LocalTuningButton } from "../components/LocalTuningButton";
 import { LocalTools } from "../components/LocalTools";
 import { GradedBenchmark } from "../components/GradedBenchmark";
+import { useSettings } from "../lib/settings";
+import { isPillTheme } from "../lib/themes";
+import { HubActions } from "../components/pills/PillShell";
+import { AiHome } from "../components/libai/AiHome";
+import { LaIcon } from "../components/libai/ui";
+import "../pills-libai.css";
 // N197: the setup wizard loads only when opened.
 const SetupWizard = lazy(() => import("../components/SetupWizard"));
 // The portable brain: a small card; its panel loads only when opened.
@@ -58,6 +64,8 @@ function OllamaMemory({ models }: { models: Model[] }) {
 const OMNIROUTE_ENABLED = false;
 
 export function LocalModelsPage() {
+  const { settings } = useSettings();
+  const pills = isPillTheme(settings.theme);
   const [gateway, setGateway] = useState<{ installed: boolean; managed: boolean } | null>(null);
   const [gatewayHealth, setGatewayHealth] = useState("Checking gateway…");
   const [provider, setProvider] = useState("ollama");
@@ -124,10 +132,18 @@ export function LocalModelsPage() {
   const [filter, setFilter] = useState("");
   const shown = models.filter(m => !filter.trim() || [m.label, m.id, m.parameters, m.quantization, m.modelType].join(" ").toLowerCase().includes(filter.trim().toLowerCase()));
   const estimate = Math.max(0, Number(params) || 0) * 1e9 * Number(bits) / 8 * 1.2;
-  return <div className="page integration-page"><div className="row"><h1 className="grow">Local AI Center</h1><LocalTuningButton /></div>
-    <p className="muted">Manage downloaded models, monitor memory and compare performance on this computer.</p>
+  const toBench = () => document.getElementById("la-bench")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  return <div className="page integration-page">
+    {/* Pill Tabs (P2-D): the AI hub opens with the example's one-press hero, Your models and Who answers; the page's buttons sit on the title row. */}
+    {pills ? <HubActions>
+      <button className="btn" onClick={() => window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "aimodels" }))}><LaIcon n="dl" s={14} /> Get models</button>
+      {/* The example's third button, "Add connection", is left out: Advanced shows 9 tabs, and Connections is one of them. */}
+      {settings.advancedMode && <button className="btn" onClick={toBench}>Benchmark</button>}
+    </HubActions> : <><div className="row"><h1 className="grow">Local AI Center</h1><LocalTuningButton /></div>
+    <p className="muted">Manage downloaded models, monitor memory and compare performance on this computer.</p></>}
     {/* One press: the best model for every local AI feature on this PC, installed, wired up and tested. */}
-    <section className="card row"><div className="grow"><h2>Best models for this PC</h2><p className="muted small">One press reads this PC, finds the best, smartest and fastest local models for every feature, explains how each fits, and sets them all up when you say yes.</p></div><button className="btn btn-primary" onClick={() => setOnePress({ from: "button" })}>Find the best models</button></section>
+    {pills ? <AiHome models={models} hardware={hardware} onOnePress={(from) => setOnePress({ from })} onTune={toBench} />
+      : <section className="card row"><div className="grow"><h2>Best models for this PC</h2><p className="muted small">One press reads this PC, finds the best, smartest and fastest local models for every feature, explains how each fits, and sets them all up when you say yes.</p></div><button className="btn btn-primary" onClick={() => setOnePress({ from: "button" })}>Find the best models</button></section>}
     {onePress && <Suspense fallback={<p role="status" className="muted small">Loading…</p>}><OnePressPanel key={onePress.from} from={onePress.from} onClose={() => setOnePress(null)} /></Suspense>}
     {/* N197: a new user gets a working home AI in one evening. */}
     <section className="card row"><div className="grow"><h2>New to home AI?</h2><p className="muted small">The setup wizard reads this computer, picks one model, downloads and checks it, starts it and sends a test message.</p></div><button className="btn btn-primary" onClick={() => setWizard(true)}>Set up home AI</button></section>
@@ -135,7 +151,7 @@ export function LocalModelsPage() {
     {/* 5.9: live monitor, heat warning, benchmarks, best model per task, weekly updates. */}
     <LocalTools />
     {/* N178: graded benchmark, two models compared from one click. */}
-    <GradedBenchmark />
+    <div id="la-bench"><GradedBenchmark /></div>
     <Suspense fallback={null}><BrainCard /></Suspense>
     {OMNIROUTE_ENABLED && <section className="card"><div className="row"><h2 className="grow">OmniRoute gateway</h2><button className="btn" disabled={busy} onClick={() => void run(refreshGateway)}>Check gateway</button><button className="btn" disabled={busy || !gateway?.installed} onClick={() => void run(async () => { try { await invoke("local_server_control", { provider: "omniroute", action: gateway?.managed ? "stop" : "start" }); } finally { await refreshGateway(); } })}>{gateway?.managed ? "Stop managed gateway" : "Start gateway"}</button></div>
       <p role="status">{gatewayHealth}</p><p className="muted">Routes requests through your configured upstream providers. Cloud and offline restrictions still apply, even when the gateway runs on this computer.</p>
