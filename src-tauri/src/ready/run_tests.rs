@@ -1,6 +1,7 @@
 use super::*;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
+use crate::ready::plan::QUICK_DEFAULT;
 use std::sync::atomic::AtomicUsize;
 
 /// What a start does: ticks until it answers (u32::MAX: never), its port, the processes it adds, the launcher's id.
@@ -137,7 +138,7 @@ fn state(b: &Board, k: &str) -> (State, String) {
 
 #[tokio::test]
 async fn skips_what_runs_starts_the_rest_and_remembers_what_it_started() {
-    let mut f = Fake { models: vec!["qwen3:1.7b".into(), "qwen4:35b-a3b".into()], ..Default::default() };
+    let mut f = Fake { models: vec![QUICK_DEFAULT.into(), "qwen4:35b-a3b".into()], ..Default::default() };
     // The owner's speech server and SignalRGB are already running.
     f.open.lock().unwrap().insert(8081);
     f.procs.lock().unwrap().extend([(5, "whisper-server".to_string()), (6, "signalrgb".to_string())]);
@@ -156,7 +157,7 @@ async fn skips_what_runs_starts_the_rest_and_remembers_what_it_started() {
     assert_eq!(state(&b, "tailscale"), (State::Missing, "Tailscale isn't installed.".into()));
     let spawned = f.spawned.lock().unwrap().clone();
     assert!(!spawned.iter().any(|s| s.contains("speech") || s.contains("lights")), "running ones are never started again");
-    assert_eq!(b.warmed(), vec!["qwen3:1.7b".to_string(), "qwen4:35b-a3b".to_string()], "quick first, then smart");
+    assert_eq!(b.warmed(), vec![QUICK_DEFAULT.to_string(), "qwen4:35b-a3b".to_string()], "quick first, then smart");
     assert_eq!(*f.voice_up_at_warm.lock().unwrap(), vec![true, true], "the graphics card goes to Argus's voice first");
     let started = b.started();
     let of = |k: &str| started.iter().find(|s| s.key == k).map(|s| s.procs.clone()).unwrap_or_default();
@@ -194,9 +195,9 @@ async fn a_start_that_never_answers_times_out_and_blocks_what_needs_it() {
 
 #[tokio::test]
 async fn models_already_loaded_or_not_downloaded_are_never_loaded_or_downloaded() {
-    let f = Fake { models: vec!["qwen3:1.7b".into()], ..Default::default() };
+    let f = Fake { models: vec![QUICK_DEFAULT.into()], ..Default::default() };
     f.open.lock().unwrap().insert(11434);
-    f.loaded.lock().unwrap().push("qwen3:1.7b".into());
+    f.loaded.lock().unwrap().push(QUICK_DEFAULT.into());
     let (b, _) = board();
     let only_brain = cfg(&[("device.startup.speech", "0"), ("device.startup.orpheus", "0"), ("device.startup.docker", "0"), ("device.startup.tailscale", "0"), ("device.startup.lights", "0")]);
     let (rows, chains) = build(&only_brain, 11434, &launches);
@@ -208,7 +209,7 @@ async fn models_already_loaded_or_not_downloaded_are_never_loaded_or_downloaded(
     assert!(d.contains("isn't downloaded"));
     assert!(b.warmed().is_empty(), "only models Omnex loaded are unloaded on close");
     // A load that fails says why.
-    let f2 = Fake { models: vec!["qwen3:1.7b".into()], warm_fails: true, ..Default::default() };
+    let f2 = Fake { models: vec![QUICK_DEFAULT.into()], warm_fails: true, ..Default::default() };
     f2.open.lock().unwrap().insert(11434);
     let (b2, _) = board();
     let (rows, chains) = build(&only_brain, 11434, &launches);

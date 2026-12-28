@@ -53,7 +53,7 @@ pub struct CloseCfg {
     pub jobs: bool,
 }
 
-pub const QUICK_DEFAULT: &str = "qwen3:1.7b";
+pub const QUICK_DEFAULT: &str = "qwen3:4b"; // matches Argus: talk's quick brain (2026-12-27)
 pub const SMART_DEFAULT: &str = "qwen4:35b-a3b";
 
 fn flag(get: &dyn Fn(&str) -> Option<String>, key: &str, def: bool) -> bool {

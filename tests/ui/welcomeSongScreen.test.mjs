@@ -64,3 +64,19 @@ test("welcome song: saved settings load back; the full talk card shows the secti
   await settleUntil(() => /Welcome home/.test(full.text()));
   assert.match(full.text(), /Welcome song/);
 });
+
+test("clap twice to wake: on for Argus by default, the switch saves 1/0", async () => {
+  const { WelcomeSong } = await load("src/components/argus/WelcomeSong.tsx");
+  const store = { "companion.on": "1", "companion.character": "hologram" };
+  const s = await render(h(WelcomeSong), { settings_get_all: () => ({ ...store }), settings_set: ({ key, value }) => void (store[key] = value) });
+  const box = () => s.host.querySelector('[aria-label="Clap twice to wake"]');
+  await settleUntil(() => !!box() && box().checked);
+  assert.equal(box().checked, true, "on while Argus is the companion");
+  await React.act(async () => box().click());
+  await settle();
+  assert.equal(store["device.voice.clapWake"], "0");
+  assert.equal(box().checked, false);
+  await React.act(async () => box().click());
+  await settle();
+  assert.equal(store["device.voice.clapWake"], "1");
+});
