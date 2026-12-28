@@ -47,7 +47,6 @@ export const CATALOG: CatalogEntry[] = [
   E("Omnex pages", "Browse and download AI models", "browse ai models", ["browse [the] [ai] models", "(get|find) (a new|another) model"], () => go("aimodels")),
   E("Omnex pages", "AI skills", "browse ai skills", ["(browse|find|show) [ai] skills"], () => go("skills")),
   E("Omnex pages", "Chat history", "show my chat history", ["(show|open) [my] (chat|conversation) history", "show [me] [my] (old|past|previous) chats"], () => go("history")),
-  E("Omnex pages", "What's coming next (roadmap)", "whats coming next", ["whats coming (next|soon)", "show [me] the roadmap", "whats planned"], () => go("roadmap")),
   E("Omnex pages", "What's new in Omnex", "whats new in omnex", ["whats new in omnex", "what changed in omnex", "show [me] whats new"], () => go("whatsnew")),
   E("Omnex pages", "Add an API key or AI", "add an api key", ["add [an|a] [new] (api key|key|provider|ai provider)", "connect [an|a] (ai|provider)"], () => go("connections")),
   E("Omnex pages", "Accounts", "switch accounts", ["(switch|change) [my] accounts", "switch account", "show [my] accounts"], () => go("accounts")),

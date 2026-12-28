@@ -64,7 +64,7 @@ fn blank(s: Option<String>) -> Option<String> {
 /// "provider::model" → (provider, model).
 fn split_model(v: &str) -> Option<(String, String)> {
     let (p, m) = v.split_once("::")?;
-    (!p.is_empty() && !m.is_empty()).then(|| (p.to_string(), m.to_string()))
+    (!p.is_empty() && !m.is_empty() && !crate::providers::is_removed(p)).then(|| (p.to_string(), m.to_string()))
 }
 
 /// Title shown in the task list: the phone's title, or the prompt's first line.
@@ -139,25 +139,29 @@ impl Db {
     }
 
     /// Picks the model: the phone's choice, else the project's default model,
-    /// else the model of the project's most recent conversation.
+    /// else the model of the project's most recent conversation, else the local smart model (Argus → Mind).
+    /// Smart pick and the removed Mock AI never reach a task: they become the local smart model.
     fn mobile_model(&self, project_id: &str, req: &Request) -> Option<(String, String)> {
-        if let (Some(p), Some(m)) = (blank(req.provider_id.clone()), blank(req.model.clone())) {
-            return Some((p, m));
-        }
-        self.with_conn(|c| {
-            let default: Option<String> = c.query_row("SELECT default_model FROM projects WHERE id = ?1", [project_id], |r| r.get(0)).optional()?.flatten();
-            if let Some(pm) = default.as_deref().and_then(split_model) {
-                return Ok(Some(pm));
-            }
-            Ok(c.query_row(
-                "SELECT provider_id, model FROM conversations WHERE project_id = ?1 ORDER BY updated_at DESC LIMIT 1",
-                [project_id],
-                |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
-            )
-            .optional()?)
-        })
-        .ok()
-        .flatten()
+        let found = if let (Some(p), Some(m)) = (blank(req.provider_id.clone()), blank(req.model.clone())) {
+            Some((p, m))
+        } else {
+            self.with_conn(|c| {
+                let default: Option<String> = c.query_row("SELECT default_model FROM projects WHERE id = ?1", [project_id], |r| r.get(0)).optional()?.flatten();
+                if let Some(pm) = default.as_deref().and_then(split_model) {
+                    return Ok(Some(pm));
+                }
+                Ok(c.query_row(
+                    "SELECT provider_id, model FROM conversations WHERE project_id = ?1 AND provider_id NOT IN ('mock', 'smart') ORDER BY updated_at DESC LIMIT 1",
+                    [project_id],
+                    |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+                )
+                .optional()?)
+            })
+            .ok()
+            .flatten()
+        };
+        let (p, m) = found.filter(|(p, _)| !crate::providers::is_removed(p)).unwrap_or_else(|| (crate::providers::SMART_PICK_PROVIDER.into(), "local".into()));
+        Some(crate::providers::resolve_smart(&p, &m, |k| self.setting_get(k).ok().flatten(), true))
     }
 
     fn mobile_finish(&self, id: &str, state: &str, task_id: Option<&str>, reason: Option<&str>) -> AppResult<()> {
@@ -375,9 +379,6 @@ pub async fn model_catalog(app: &AppHandle) -> AppResult<Value> {
     }
     let mut out = Vec::new();
     for p in crate::gateway::provider_status_list(app.clone()).await? {
-        if p.id == "mock" {
-            continue;
-        }
         let def = crate::providers::def(&p.id);
         let group = match (p.kind, def.map(crate::providers::is_subscription)) {
             (_, Some(true)) => "subscription",
@@ -497,7 +498,11 @@ pub fn accept_all(app: &AppHandle) -> AppResult<usize> {
     for req in db.mobile_pending("chat")? {
         n += 1;
         let (provider, model) = match (req.provider_id.clone(), req.model.clone()) {
-            (Some(p), Some(m)) if !p.is_empty() && !m.is_empty() => (p, m),
+            (Some(p), Some(m)) if !p.is_empty() && !m.is_empty() => {
+                // Smart pick and the removed Mock AI answer on the local smart model (Argus → Mind).
+                let p = if crate::providers::is_removed(&p) { crate::providers::SMART_PICK_PROVIDER.to_string() } else { p };
+                crate::providers::resolve_smart(&p, &m, |k| db.setting_get(k).ok().flatten(), true)
+            }
             _ => {
                 db.mobile_result(&req.id, "rejected", &json!({}), Some("Choose a model on the phone."))?;
                 continue;
@@ -845,11 +850,27 @@ mod tests {
     fn falls_back_to_the_project_default_model() {
         let d = db();
         d.setting_set(HOST_SETTING, "1").unwrap();
-        d.with_conn(|c| Ok(c.execute("UPDATE projects SET default_model = 'mock::mock-claude-style' WHERE id = 'default'", [])?)).unwrap();
+        d.with_conn(|c| Ok(c.execute("UPDATE projects SET default_model = 'ollama::llama3.2' WHERE id = 'default'", [])?)).unwrap();
         request(&d, "r2", "Use the default", None, None);
         d.mobile_accept().unwrap();
         let t = d.task(&state(&d, "r2").1.unwrap()).unwrap();
-        assert_eq!((t.provider_id.as_str(), t.model.as_str()), ("mock", "mock-claude-style"));
+        assert_eq!((t.provider_id.as_str(), t.model.as_str()), ("ollama", "llama3.2"));
+    }
+
+    #[test]
+    fn a_saved_mock_ai_falls_back_to_the_local_smart_model() {
+        let d = db();
+        d.setting_set(HOST_SETTING, "1").unwrap();
+        d.setting_set("argus.mind.localModel", "ollama::qwen4:35b-a3b").unwrap();
+        d.with_conn(|c| Ok(c.execute("UPDATE projects SET default_model = 'mock::mock-claude-style' WHERE id = 'default'", [])?)).unwrap();
+        request(&d, "r3", "Old default", None, None);
+        request(&d, "r4", "Old phone pick", Some("mock"), Some("mock-slow"));
+        request(&d, "r5", "Smart pick", Some("smart"), Some("local"));
+        d.mobile_accept().unwrap();
+        for id in ["r3", "r4", "r5"] {
+            let t = d.task(&state(&d, id).1.unwrap()).unwrap();
+            assert_eq!((t.provider_id.as_str(), t.model.as_str()), ("ollama", "qwen4:35b-a3b"), "{id}");
+        }
     }
 
     #[test]

@@ -289,7 +289,7 @@ impl Db {
     }
 
     /// 5.12 (CORE-13): imported chats continue on the project's default model, else on the plan that
-    /// matches the source (Codex for ChatGPT, Claude Code for Claude), never on the Mock AI.
+    /// matches the source (Codex for ChatGPT, Claude Code for Claude), never on the removed Mock AI.
     fn import_target(&self, project_id: &str, format: &str) -> AppResult<(String, String)> {
         let project = self.project(project_id)?;
         Ok(import_model(project.default_model.as_deref(), format))
@@ -334,7 +334,7 @@ impl Db {
 
 /// The provider and model an imported chat continues on.
 fn import_model(project_default: Option<&str>, format: &str) -> (String, String) {
-    if let Some((p, m)) = project_default.and_then(|v| v.split_once("::")).filter(|(p, m)| !p.is_empty() && !m.is_empty() && *p != "mock") {
+    if let Some((p, m)) = project_default.and_then(|v| v.split_once("::")).filter(|(p, m)| !p.is_empty() && !m.is_empty() && !crate::providers::is_removed(p)) {
         return (p.to_string(), m.to_string());
     }
     let (p, m) = crate::chatsync::route(if format == "ChatGPT" { "chatgpt" } else { "claude" }, true, false, None, &[]);

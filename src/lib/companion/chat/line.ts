@@ -14,7 +14,7 @@ export interface LineMsg {
 }
 
 const LOCAL = /^(lmstudio|llamacpp|ollama|jan|gpt4all|local-openai|local)$/;
-const NAMES: Record<string, string> = { "claude-cli": "Claude", anthropic: "Claude", "codex-cli": "ChatGPT", openai: "ChatGPT", gemini: "Gemini", "gemini-cli": "Gemini", openrouter: "OpenRouter", mistral: "Mistral", deepseek: "DeepSeek", groq: "Groq", xai: "Grok", mock: "Test" };
+const NAMES: Record<string, string> = { "claude-cli": "Claude", anthropic: "Claude", "codex-cli": "ChatGPT", openai: "ChatGPT", gemini: "Gemini", "gemini-cli": "Gemini", openrouter: "OpenRouter", mistral: "Mistral", deepseek: "DeepSeek", groq: "Groq", xai: "Grok" };
 
 /** "Claude (sonnet-4.5)", "Home AI (qwen3-8b)". */
 export function aiLabel(providerId: string | null, model: string | null): string {

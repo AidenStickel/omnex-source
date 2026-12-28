@@ -82,7 +82,7 @@ export function CommandPalette() {
   }, [q, open]);
 
   const items: Item[] = useMemo(() => {
-    // 5.12: every page in this mode (one row each), including What's New, Roadmap, Multi-AI, Images and Developer tools.
+    // 5.12: every page in this mode (one row each), including What's New, Multi-AI, Images and Developer tools.
     // N199: with seven places on, every page in either mode, named "Place: Page".
     // Pill Tabs: every page in either mode, named "Hub: Page" after the 9 hubs.
     const pills = isPillTheme(settings.theme);

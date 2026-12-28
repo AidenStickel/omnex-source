@@ -5702,18 +5702,6 @@
   "source": "src/lib/voice/catalog.ts"
  },
  {
-  "id": "voice:omnex-pages:what-s-coming-next-roadmap",
-  "group": "Omnex pages",
-  "describe": "What's coming next (roadmap)",
-  "example": "whats coming next",
-  "phrases": [
-   "whats coming (next|soon)",
-   "show [me] the roadmap",
-   "whats planned"
-  ],
-  "source": "src/lib/voice/catalog.ts"
- },
- {
   "id": "voice:omnex-pages:what-s-new-in-omnex",
   "group": "Omnex pages",
   "describe": "What's new in Omnex",

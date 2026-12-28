@@ -885,9 +885,6 @@ label.row.toggle > input {
   color: var(--ok);
   border-color: color-mix(in srgb, var(--ok) 50%, transparent);
 }
-.badge-mock {
-  color: var(--text-muted);
-}
 .model-picker {
   max-width: 260px;
 }

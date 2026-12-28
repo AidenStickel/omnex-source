@@ -9,7 +9,7 @@ use crate::projects::Memory;
 use crate::providers::Kind;
 use crate::storage::Db;
 
-/// Memories a model may see: "off" never, "local" only for local/mock models.
+/// Memories a model may see: "off" never, "local" only for local models.
 pub fn allowed(m: &Memory, kind: Kind) -> bool {
     match m.access.as_str() {
         "all" => true,

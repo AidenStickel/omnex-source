@@ -163,12 +163,12 @@ async fn one_shot_inner(
     let _account_guard=crate::accounts::request_guard();
     let db = app.state::<Db>();
     let pol = |m: &str| CallError::Policy(m.to_string());
-    let d = providers::def(provider_id).ok_or_else(|| pol("Unknown provider."))?;
+    // 2026-12-28: Smart pick that reaches a one-shot call (text tools in an unsent chat) runs on the local quick model.
+    let (provider_id, model) = &providers::resolve_smart(provider_id, model, |k| db.setting_get(k).ok().flatten(), false);
+    let (provider_id, model) = (provider_id.as_str(), model.as_str());
+    let d = providers::def(provider_id).ok_or_else(|| pol(&providers::unknown_message(provider_id)))?;
     if model.trim().is_empty() {
         return Err(pol("Choose a model first."));
-    }
-    if d.kind == Kind::Mock && !providers::mock_models().iter().any(|m| m.id == model) {
-        return Err(pol("Unknown mock model."));
     }
     let ep = endpoint(&db, d);
     let kind = providers::effective_kind(d, &ep, model);
@@ -213,11 +213,7 @@ async fn one_shot_inner(
     let cancel = AtomicBool::new(false);
     let mut text = String::new();
     let started = Instant::now();
-    let outcome = if d.kind == Kind::Mock {
-        let force = db.setting_get("dev.mockError").ok().flatten().as_deref() == Some("1");
-        let mut sink = |t: &str| if !providers::split_reasoning(t).0 { text.push_str(t) };
-        mock_stream(&req, force, &cancel, &mut sink).await
-    } else {
+    let outcome = {
         let key = key_for(&db,d).map_err(|e| CallError::Provider(ProviderError::Auth(e.to_string())))?;
         let mut sink = |t: &str| if !providers::split_reasoning(t).0 { text.push_str(t) };
         providers::stream_chat(d, &ep, key.as_deref(), &req, &cancel, &mut sink).await
@@ -238,6 +234,7 @@ async fn one_shot_inner(
         _ if providers::is_subscription(d) => "plan",
         Kind::Cloud => "cloud",
         Kind::Local => "local",
+        #[cfg(test)]
         Kind::Mock => "mock",
     };
     db.with_conn(|c| {

@@ -425,7 +425,7 @@ function EstimatePanel({ estimate, error }: { estimate: Estimate | null; error: 
           {e.rows.map((r) => (
             <tr key={`${r.providerId}::${r.model}`} className={r.blocked ? "dim" : ""}>
               <td>
-                <span className={`badge badge-${r.kind ?? "mock"}`}>{r.kind ?? "?"}</span> {r.model}
+                <span className={`badge badge-${r.kind ?? "local"}`}>{r.kind ?? "?"}</span> {r.model}
               </td>
               <td>
                 {r.calls}× · ~{formatTokens(r.estInputTokens)} in

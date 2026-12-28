@@ -4,6 +4,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ModelPicker } from "../components/ModelPicker";
+import { liveKey } from "../lib/smartPickKey";
 import {
   api,
   errorText,
@@ -90,7 +91,7 @@ function ProfileTab({ p, onSaved }: { p: Project; onSaved: (p: Project) => void 
       <div className="field">
         <span>Default model for new chats</span>
         <div className="row">
-          <ModelPicker value={form.defaultModel ?? "mock::mock-claude-style"} onChange={(v) => setForm({ ...form, defaultModel: v })} />
+          <ModelPicker smart value={liveKey(form.defaultModel)} onChange={(v) => setForm({ ...form, defaultModel: v })} />
           {form.defaultModel && (
             <button className="btn btn-sm btn-ghost" onClick={() => setForm({ ...form, defaultModel: null })}>
               Clear
@@ -273,8 +274,8 @@ function ImportTab({ p }: { p: Project }) {
         </li>
       </ol>
       <p className="muted small">
-        Imported chats go into "{p.name}". They open with the offline mock model selected, so nothing is sent until you choose
-        a model. Importing the same file twice skips duplicates.
+        Imported chats go into "{p.name}". They continue on the project's default model, or on the plan that matches the
+        source (ChatGPT or Claude). Nothing is sent until you write. Importing the same file twice skips duplicates.
       </p>
       <button className="btn btn-primary" onClick={() => void run()} disabled={busy}>
         {busy ? "Importing…" : "Choose export file…"}

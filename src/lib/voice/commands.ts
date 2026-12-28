@@ -207,7 +207,6 @@ const PAGE_WORDS: Record<string, string[]> = {
   accounts: ["accounts", "account"],
   settings: ["settings", "preferences", "options"],
   whatsnew: ["whats new", "what is new", "news", "changelog"],
-  roadmap: ["roadmap"],
   multi: ["multi ai", "multi", "compare ais"],
   images: ["images", "image generation"],
   chatgpt: ["chatgpt page"],

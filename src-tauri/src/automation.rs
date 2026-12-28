@@ -353,6 +353,15 @@ impl Db {
 
     /// Creates a task. The idempotency key makes double submissions return the existing task.
     pub fn task_create(&self, t: &NewTask) -> AppResult<Task> {
+        // 2026-12-28: a task on Smart pick runs on the local smart model (Argus → Mind), fixed when it is created.
+        let resolved;
+        let t = if t.provider_id == crate::providers::SMART_PICK_PROVIDER {
+            let (provider_id, model) = crate::providers::resolve_smart(&t.provider_id, &t.model, |k| self.setting_get(k).ok().flatten(), true);
+            resolved = NewTask { provider_id, model, ..t.clone() };
+            &resolved
+        } else {
+            t
+        };
         let title = t.title.trim();
         let prompt = t.prompt.trim();
         if prompt.is_empty() {
@@ -373,7 +382,11 @@ impl Db {
             self.task(dep).map_err(|_| AppError::Invalid("A task it depends on no longer exists.".into()))?;
         }
         if crate::providers::def(&t.provider_id).is_none() || t.model.trim().is_empty() {
-            return Err(AppError::Invalid("Choose a model for the task.".into()));
+            return Err(AppError::Invalid(if crate::providers::is_removed(&t.provider_id) {
+                crate::providers::unknown_message(&t.provider_id)
+            } else {
+                "Choose a model for the task.".into()
+            }));
         }
         if let Some(r) = t.verify_regex.as_deref().filter(|r| !r.trim().is_empty()) {
             regex::Regex::new(r).map_err(|e| AppError::Invalid(format!("Invalid check pattern: {e}")))?;

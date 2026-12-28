@@ -161,7 +161,6 @@ fn counts(db: &Db) -> AppResult<HashMap<String, Counts>> {
 pub fn ai_status(db: State<'_, Db>) -> AppResult<Vec<AiStatus>> {
     let all = counts(&db)?;
     let mut out: Vec<AiStatus> = providers::active()
-        .filter(|d| d.kind != Kind::Mock)
         .map(|d| {
             let c = all.get(d.id).cloned().unwrap_or_default();
             let h = headroom(d.id);
@@ -340,7 +339,7 @@ pub async fn model_hints(app: tauri::AppHandle) -> AppResult<Vec<ModelHint>> {
     })?;
     let mut out: Vec<ModelHint> = crate::router::candidates(&app)
         .into_iter()
-        .filter(|c| c.available && c.kind != Kind::Mock)
+        .filter(|c| c.available)
         .map(|c| {
             let key = c.key();
             let d = providers::def(&c.provider_id);

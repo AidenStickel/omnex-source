@@ -113,8 +113,7 @@ const DEFS: Partial<Record<Page, Def>> = {
     },
   },
   settings: { icon: "⚙", title: "Settings", chip: "⚙ Look, privacy and account", text: "Theme, the Simple / Advanced mode, sync, privacy controls, backups and your account. Your server, phone and other PCs are on the Server page.", tone: "blue", links: [["What's New", "whatsnew"], ["Server", "server"]] },
-  whatsnew: { icon: "✸", title: "What's New", chip: "✸ Latest updates", text: "Every release with what changed and how to try it.", links: [["Roadmap", "roadmap"]] },
-  roadmap: { icon: "⛳", title: "Roadmap", chip: "⛳ What's coming", text: "Past releases and what's planned next, from the same plan the team works from.", tone: "orange", links: [["What's New", "whatsnew"]] },
+  whatsnew: { icon: "✸", title: "What's New", chip: "✸ Latest updates", text: "Every release with what changed and how to try it." },
   multi: { icon: "⇉", title: "Multi-AI compare", chip: "⇉ Ask several AIs at once", text: "Send one question to 2–5 AIs side by side, let a judge pick the best answer, or merge the best parts.", links: [["Back to chat", "chat"]] },
 };
 

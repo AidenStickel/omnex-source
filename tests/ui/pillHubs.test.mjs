@@ -42,7 +42,8 @@ test("every page App.tsx draws is in exactly one hub", () => {
 
 test("the round-1 hub map: what moves where", () => {
   const where = (id) => pillHubOf(id)?.key;
-  for (const id of ["overview", "inbox", "report", "whatsnew", "roadmap", "messages"]) assert.equal(where(id), "home", id);
+  for (const id of ["overview", "inbox", "report", "whatsnew", "messages"]) assert.equal(where(id), "home", id);
+  assert.equal(where("roadmap"), undefined, "the Roadmap page is gone (2026-12-28)");
   for (const id of ["chat", "multi", "images", "history", "chatgpt", "slack"]) assert.equal(where(id), "chat", id);
   for (const id of ["companion", "voicecontrol", "voice"]) assert.equal(where(id), "argus", id);
   assert.equal(where("camera"), "camera");

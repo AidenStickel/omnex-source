@@ -1,7 +1,7 @@
 // N184 Plan in the cloud, build at home: the labels the Plan and build card shows.
 // Pure functions (tested in tests/ui/planbuild.test.mjs). The run itself is Rust (planbuild.rs).
 
-export interface Who { providerId: string; model: string; kind: "local" | "cloud" | "mock" | string }
+export interface Who { providerId: string; model: string; kind: "local" | "cloud" | string }
 
 export interface Attempt { by: "builder" | "planner" | string; providerId: string; model: string; pass: boolean; note: string }
 

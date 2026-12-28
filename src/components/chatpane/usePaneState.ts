@@ -12,6 +12,7 @@ import { useGreeting } from "../../lib/greeting";
 import { type Persona, type Target } from "../../lib/multi";
 import { syncSource } from "../LiveSync";
 import { DEFAULT_MODEL } from "./parts";
+import { liveKey } from "../../lib/smartPickKey";
 import type { ChatPaneProps } from "./types";
 
 export function usePaneState(props: ChatPaneProps) {
@@ -60,12 +61,15 @@ export function usePaneState(props: ChatPaneProps) {
   const recorder = useRef<Recorder | null>(null);
   const [talking, setTalking] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
-  const [modelKey, setModelKeyState] = useState(props.modelKey ?? props.defaultModel ?? DEFAULT_MODEL);
+  // A saved key naming the removed Mock AI (or nothing usable) opens as Smart pick (liveKey).
+  const [modelKey, setModelKeyRaw] = useState(liveKey(props.modelKey ?? props.defaultModel ?? DEFAULT_MODEL));
+  const setModelKeyState = useCallback((k: string) => setModelKeyRaw(liveKey(k)), []);
   const onModelKeyChange = props.onModelKeyChange;
   const setModelKey = useCallback(
     (k: string) => {
-      setModelKeyState(k);
-      onModelKeyChange?.(k);
+      const v = liveKey(k);
+      setModelKeyRaw(v);
+      onModelKeyChange?.(v);
     },
     [onModelKeyChange],
   );

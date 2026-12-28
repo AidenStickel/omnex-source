@@ -17,10 +17,10 @@ export async function localModels(refresh = false): Promise<string[]> {
   return out;
 }
 
-/** With no local model: the first model of any AI that is set up (never the test AI). */
+/** With no local model: the first model of any AI that is set up. */
 async function anyModel(): Promise<string | null> {
   const list = await refreshProviders().catch(() => [] as ProviderStatus[]);
-  for (const p of list.filter((s) => s.kind !== "mock" && s.kind !== "local" && s.available && !s.blockedByOffline)) {
+  for (const p of list.filter((s) => s.kind !== "local" && s.available && !s.blockedByOffline)) {
     const m = (await loadModels(p.id).catch(() => [] as ModelInfo[])).find((x) => !isEmbeddingModel(x.id));
     if (m) return `${p.id}::${m.id}`;
   }

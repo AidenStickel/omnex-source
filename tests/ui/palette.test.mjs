@@ -6,7 +6,8 @@ import { palettePages, HUBS } from "../../src/lib/hubs.ts";
 test("each page appears once and the missing pages are there", () => {
   const ids = palettePages(true, true).map((p) => p.id);
   assert.equal(new Set(ids).size, ids.length);
-  for (const id of ["settings", "whatsnew", "roadmap", "multi", "images", "storage", "developer"]) assert.ok(ids.includes(id), id);
+  for (const id of ["settings", "whatsnew", "multi", "images", "storage", "developer"]) assert.ok(ids.includes(id), id);
+  assert.ok(!ids.includes("roadmap"), "the Roadmap page is gone (2026-12-28)");
 });
 
 test("Simple mode hides advanced hubs; Developer tools need developer mode", () => {

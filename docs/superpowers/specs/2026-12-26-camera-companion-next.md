@@ -440,3 +440,20 @@ The Argus and Camera hubs now match Clean Slate A (`docs/overhaul-looks/preview/
 - **Camera** (`CameraPage`): its section tabs are pill tabs on the title row (Settings is the hub's gear; its tab shows while open), then Teach a new gesture and Force camera off (an icon in Simple; Advanced adds Calibrate and the words). Left: the camera view (source, size and frame rate fold into one line), three facts (`camera/CamFacts.tsx`: profile and context, hands-free mouse, whether anything may leave this PC; each opens its setting) and Show and ask on Live. Right on Live: "What can I do?" (profile pills, group chips, one-line gesture rows with reliability, Edit and a switch; the context lock, save/reset/delete profile and the quick menu in Advanced) and "Practice" (practice, or the gesture doctor).
 - **Styles**: `src/pills-arguscam.css`, loaded with these lazy pages (0 KB at start-up).
 - **Tests**: `tests/ui/pillsArgusCamScreen.test.mjs`; the gesture hub, gesture doctor and companion ops screen tests follow the new layout.
+
+## No Mock AI, no Roadmap page (as built, 2026-12-28)
+
+- **Mock AI: test builds only.** `providers::PROVIDERS` lists the `mock` entry, `Api::Mock` and `Kind::Mock` under
+  `#[cfg(test)]`, so a release build has no Mock AI in any list, default, picker or route. Rust tests keep it as a
+  stand-in ("Test AI"). The mock streaming adapter, its "/error" trick and the `dev.mockError` switch are deleted.
+- **Explicit rejection.** `providers::unknown_message("mock")` says "The Mock AI was removed. Pick a local model".
+  Chat, one-shot calls, endpoint changes and tasks use it.
+- **Graceful fallback.** In the window, `liveKey()` (smartPickKey.ts) opens any saved `mock::` key as Smart pick
+  (chat panes, project default, pickers). On the app side, `providers::resolve_smart` turns `smart::local` into the
+  Argus → Mind models: the quick model for one-shot calls, the smart model for chats, tasks and phone requests. A
+  saved Mock AI default or phone pick becomes the local smart model.
+- **Text-tool bug fixed.** `toolModel()` (smartTool.ts) resolves Smart pick to a real local model before
+  `text_tool` runs. The app side resolves any Smart pick that still arrives. Tests: `tests/ui/smartTool.test.mjs`,
+  `providers::tests::smart_pick_resolves_to_the_local_mind_models`.
+- **Roadmap page removed** with its route, hub, place and palette entries, banner, icon, tour step, voice phrases
+  and CSS. `src/lib/roadmap.ts`, `docs/roadmap.json` and the PDF builder stay. An old link to it lands on Home.

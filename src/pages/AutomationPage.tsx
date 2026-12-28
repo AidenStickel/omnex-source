@@ -4,6 +4,7 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { TaskCostCap } from "../components/CostWidgets";
 import { ModelPicker } from "../components/ModelPicker";
+import { SMART_PICK } from "../lib/smartPickKey";
 import { TemplatePicker } from "../components/TemplatePicker";
 import { AutopilotCard } from "../components/AutopilotCard";
 import { PlanBuildCard } from "../components/PlanBuildCard";
@@ -68,7 +69,7 @@ function NewTaskForm({ onCreated, openTasks }: { onCreated: () => void; openTask
     title: "",
     prompt: "",
     projectId: settings.activeProject && settings.activeProject !== "__all__" ? settings.activeProject : "default",
-    model: "mock::mock-claude-style",
+    model: SMART_PICK,
     priority: 1,
     dryRun: true,
     maxAttempts: 3,
@@ -135,7 +136,7 @@ function NewTaskForm({ onCreated, openTasks }: { onCreated: () => void; openTask
             </option>
           ))}
         </select>
-        <ModelPicker value={form.model} onChange={(v) => setForm({ ...form, model: v })} />
+        <ModelPicker smart value={form.model} onChange={(v) => setForm({ ...form, model: v })} />
       </div>
       <div className="row">
         <span className="muted small grow">Prompt</span>

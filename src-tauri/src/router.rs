@@ -6,7 +6,7 @@
 //! 2. Otherwise: models whose context fits the prompt, allowed by policy
 //!    (offline switch, project offline-only), local-only when Local-First is
 //!    on and a local model exists, cheapest estimated cost first, then the
-//!    larger context. The mock adapter is used only when nothing else is.
+//!    larger context.
 //!
 //! Settings: `router.rules` (JSON list of rules), `fallback.order` (JSON list
 //! of "provider::model"), `fallback.enabled`, `fallback.crossKind`,
@@ -183,18 +183,15 @@ pub fn route_with(prompt: &str, cands: &[Candidate], rules: &[Rule], opts: Route
     }
 
     let pool: Vec<&Candidate> = cands.iter().filter(|c| fits(c) && allowed(c)).collect();
-    let real: Vec<&Candidate> = pool.iter().copied().filter(|c| c.kind != Kind::Mock).collect();
-    let (mut list, mut why, mut needs_confirm) = if real.is_empty() {
-        (pool.clone(), "only the test adapter is available".to_string(), false)
-    } else if opts.local_first {
-        let local: Vec<&Candidate> = real.iter().copied().filter(|c| c.kind == Kind::Local).collect();
+    let (mut list, mut why, mut needs_confirm) = if opts.local_first {
+        let local: Vec<&Candidate> = pool.iter().copied().filter(|c| c.kind == Kind::Local).collect();
         if local.is_empty() {
-            (real.clone(), "Local-First: no local model fits, so a cloud model needs your OK".to_string(), true)
+            (pool.clone(), "Local-First: no local model fits, so a cloud model needs your OK".to_string(), true)
         } else {
             (local, "Local-First".to_string(), false)
         }
     } else {
-        (real.clone(), "cheapest model that fits".to_string(), false)
+        (pool.clone(), "cheapest model that fits".to_string(), false)
     };
     if list.is_empty() {
         return Err(if cands.is_empty() {
@@ -206,12 +203,10 @@ pub fn route_with(prompt: &str, cands: &[Candidate], rules: &[Rule], opts: Route
     let summarize = task == "summarize";
     list.sort_by(|a, b| by_cost(a, b, est, summarize));
     let mut c = list[0];
-    if let Some((stats, target)) = learned
-        && c.kind != Kind::Mock
-    {
+    if let Some((stats, target)) = learned {
         let mut order: Vec<&Candidate> = list.clone();
         if opts.local_first && !needs_confirm {
-            let mut cloud: Vec<&Candidate> = real.iter().copied().filter(|c| c.kind == Kind::Cloud).collect();
+            let mut cloud: Vec<&Candidate> = pool.iter().copied().filter(|c| c.kind == Kind::Cloud).collect();
             cloud.sort_by(|a, b| by_cost(a, b, est, summarize));
             order.extend(cloud);
         }
@@ -240,15 +235,12 @@ pub fn route_with(prompt: &str, cands: &[Candidate], rules: &[Rule], opts: Route
 }
 
 /// The cheapest candidate whose context fits `est_tokens` (Cost Optimization, 54).
-/// The mock adapter is skipped unless it is the only option.
 pub fn cheapest(cands: &[Candidate], est_tokens: u64, cloud_allowed: bool) -> Option<(&Candidate, Option<f64>)> {
     let ok: Vec<&Candidate> = cands
         .iter()
         .filter(|c| c.available && c.context_tokens >= needed_context(est_tokens) && (c.kind != Kind::Cloud || cloud_allowed))
         .collect();
-    let real: Vec<&Candidate> = ok.iter().copied().filter(|c| c.kind != Kind::Mock).collect();
-    let pool = if real.is_empty() { ok } else { real };
-    pool.into_iter()
+    ok.into_iter()
         .map(|c| (c, est_cost(c, est_tokens)))
         .min_by(|a, b| a.1.unwrap_or(f64::INFINITY).partial_cmp(&b.1.unwrap_or(f64::INFINITY)).unwrap_or(std::cmp::Ordering::Equal))
 }
@@ -327,8 +319,8 @@ pub fn kind_of(db: &Db, k: &str) -> Option<Kind> {
     Some(providers::effective_kind(d, &gateway::endpoint(db, d), m))
 }
 
-/// Models Omnex knows about: listed models (cached from the pickers), the
-/// mock models, and any model named in router rules or the fallback order.
+/// Models Omnex knows about: listed models (cached from the pickers) and any
+/// model named in router rules or the fallback order.
 pub fn candidates(app: &AppHandle) -> Vec<Candidate> {
     let db = app.state::<Db>();
     let cache: Vec<(String, Vec<providers::ModelInfo>)> = app
@@ -350,11 +342,7 @@ pub fn candidates(app: &AppHandle) -> Vec<Candidate> {
     let mut seen: HashSet<String> = HashSet::new();
     for d in providers::active() {
         let ep = gateway::endpoint(&db, d);
-        let models = if d.kind == Kind::Mock {
-            providers::mock_models()
-        } else {
-            cache.iter().find(|(id, _)| id == d.id).map(|(_, m)| m.clone()).unwrap_or_default()
-        };
+        let models = cache.iter().find(|(id, _)| id == d.id).map(|(_, m)| m.clone()).unwrap_or_default();
         for m in models {
             let kind = providers::effective_kind(d, &ep, &m.id);
             if seen.insert(key(d.id, &m.id)) {
@@ -374,7 +362,7 @@ pub fn candidates(app: &AppHandle) -> Vec<Candidate> {
     for k in configured {
         let Some((p, m)) = split_key(&k) else { continue };
         let Some(d) = providers::def(p) else { continue };
-        if d.kind == Kind::Mock || !seen.insert(k.clone()) {
+        if !seen.insert(k.clone()) {
             continue;
         }
         let kind = providers::effective_kind(d, &gateway::endpoint(&db, d), m);
@@ -469,7 +457,6 @@ mod tests {
 
     fn pool() -> Vec<Candidate> {
         vec![
-            cand("mock", "mock-claude-style", Kind::Mock, 32_000, Some((0.0, 0.0))),
             cand("ollama", "llama3.2", Kind::Local, 8_192, Some((0.0, 0.0))),
             cand("anthropic", "claude-opus-5-5", Kind::Cloud, 200_000, Some((4.0, 20.0))),
             cand("anthropic", "claude-haiku-5-5", Kind::Cloud, 200_000, Some((0.1, 0.5))),
@@ -508,17 +495,17 @@ mod tests {
     }
 
     #[test]
-    fn default_prefers_cheapest_fitting_and_skips_mock() {
-        // Short prompt: free local model wins over cloud; mock is never picked when real models exist.
+    fn default_prefers_cheapest_fitting() {
+        // Short prompt: free local model wins over cloud.
         assert_eq!(route("hi", &pool(), &[], OPEN).unwrap().model, "llama3.2");
         // Too long for the 8k local model: cheapest priced cloud model wins; unknown price ranks last.
         let long = "word ".repeat(9_000);
         let c = route(&long, &pool(), &[], OPEN).unwrap();
         assert_eq!(c.model, "claude-haiku-5-5");
         assert!(c.est_cost_usd.is_some());
-        // Only mock available.
-        let only_mock = vec![pool()[0].clone()];
-        assert_eq!(route("hi", &only_mock, &[], OPEN).unwrap().provider_id, "mock");
+        // Only one model known.
+        let only_local = vec![pool()[0].clone()];
+        assert_eq!(route("hi", &only_local, &[], OPEN).unwrap().provider_id, "ollama");
         assert!(route("hi", &[], &[], OPEN).is_err());
     }
 
@@ -579,8 +566,7 @@ mod tests {
         assert_eq!((c.model.as_str(), cost), ("llama3.2", Some(0.0)));
         let (c, _) = cheapest(&p, 20_000, true).unwrap();
         assert_eq!(c.model, "claude-haiku-5-5");
-        let (c, _) = cheapest(&p, 20_000, false).unwrap();
-        assert_eq!(c.provider_id, "mock", "cloud blocked: only the 32k mock fits");
+        assert!(cheapest(&p, 20_000, false).is_none(), "cloud blocked: no local model fits 20k");
     }
 
     #[test]

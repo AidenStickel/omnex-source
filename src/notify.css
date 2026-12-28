@@ -1,4 +1,4 @@
-/* 4.7.0: notification center, usage popup/countdown, roadmap, saved accounts, profile. */
+/* 4.7.0: notification center, usage popup/countdown, saved accounts, profile. */
 
 .nc-btn {
   position: relative;
@@ -133,35 +133,6 @@
 .seg { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-elev); margin: 8px 0 12px; }
 .seg button { border: 0; background: transparent; color: var(--text-muted); padding: 6px 12px; border-radius: 7px; cursor: pointer; font: inherit; font-size: 13px; }
 .seg button.on { background: var(--accent); color: #fff; }
-.rm-progress { height: 8px; border-radius: 4px; background: var(--bg-elev-2); overflow: hidden; margin: 8px 0; }
-.rm-progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-soft)); }
-.rm-list { list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--border); margin-left: 8px; }
-.rm-item { position: relative; padding-left: 16px; margin-bottom: 8px; }
-.rm-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-elev);
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-  font: inherit;
-}
-.rm-head .grow { display: flex; flex-direction: column; gap: 2px; }
-.rm-dot { position: absolute; left: -7px; top: 18px; width: 12px; height: 12px; border-radius: 50%; background: var(--border); border: 2px solid var(--bg); }
-.rm-built .rm-dot { background: var(--ok); }
-.rm-next .rm-dot { background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
-.rm-next .rm-head { border-color: var(--accent); }
-.rm-ver { min-width: 36px; color: var(--accent-soft); font-weight: 700; }
-.rm-badge-built { color: var(--ok); }
-.rm-badge-next { color: var(--accent-soft); border-color: var(--accent); }
-.rm-body { padding: 8px 12px 4px; }
-.rm-body ul { margin: 6px 0; padding-left: 18px; }
-.rm-body li { margin: 4px 0; }
 
 .halo-accounts { display: flex; flex-direction: column; gap: 6px; margin: 14px 0 4px; }
 .halo-acct { display: flex; align-items: center; gap: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); padding: 4px; }

@@ -19,7 +19,6 @@ export interface Settings {
   updateAutoCheck: boolean;
   devUnlocked: boolean;
   devMode: boolean;
-  mockError: boolean;
   lastSeenVersion: string;
   activeProject: string;
   /** 5.6.10: the logo on the new-chat page animates on a loop. On by default. */
@@ -64,7 +63,6 @@ const DEFAULTS: Settings = {
   updateAutoCheck: true,
   devUnlocked: false,
   devMode: false,
-  mockError: false,
   lastSeenVersion: "",
   activeProject: "default",
   logoAnimation: true,
@@ -96,7 +94,6 @@ const KEYS: Record<keyof Settings, string> = {
   updateAutoCheck: "update.autoCheck",
   devUnlocked: "dev.unlocked",
   devMode: "dev.mode",
-  mockError: "dev.mockError",
   lastSeenVersion: "app.lastSeenVersion",
   activeProject: "project.active",
   logoAnimation: "ui.logoAnimation",

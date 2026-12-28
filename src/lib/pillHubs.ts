@@ -34,7 +34,7 @@ export interface PillHub {
 export const PILL_HUBS: PillHub[] = [
   { key: "home", label: "Home", icon: "home", gear: "settings:general", desc: "Your day, the Inbox, the weekly report and what is new", pages: [
     { id: "overview", label: "Today" }, { id: "inbox", label: "Inbox" }, { id: "report", label: "Weekly report" },
-    { id: "whatsnew", label: "What's New" }, { id: "roadmap", label: "Roadmap", advanced: true },
+    { id: "whatsnew", label: "What's New" },
   ] },
   { key: "chat", label: "Chat", icon: "chat", gear: "settings:privacy", desc: "Talk to any AI, side by side, with pictures", pages: [
     { id: "chat", label: "Chat" }, { id: "multi", label: "Multi-AI" }, { id: "images", label: "Images" }, { id: "history", label: "History" },

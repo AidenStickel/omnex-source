@@ -909,7 +909,7 @@ pub async fn prompt_improve(app: AppHandle, text: String, provider_id: Option<St
         }
     };
     let kind = router::kind_of(&app.state::<Db>(), &target.key());
-    if kind != Some(Kind::Local) && kind != Some(Kind::Mock) {
+    if kind != Some(Kind::Local) {
         return Err(AppError::Invalid("The Prompt Improver runs on local models only.".into()));
     }
     let o = gateway::one_shot_detailed(&app, "", &target.provider_id, &target.model, Some(IMPROVER_SYSTEM), draft, false)
@@ -936,7 +936,7 @@ pub async fn prompt_improve(app: AppHandle, text: String, provider_id: Option<St
     }
     Ok(Improved {
         text: out,
-        note: (kind == Some(Kind::Mock)).then(|| "Test adapter: the mock does not really rewrite prompts.".to_string()),
+        note: None,
         provider_id: target.provider_id,
         model: target.model,
     })

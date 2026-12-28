@@ -17,7 +17,7 @@ test("the line: AI · time · tokens · cost", () => {
 });
 
 test("the parts", () => {
-  assert.equal(aiLabel("mock", "mock-claude-style"), "Test (mock-claude-style)");
+  assert.equal(aiLabel("deepseek", "deepseek-chat"), "DeepSeek (deepseek-chat)");
   assert.equal(aiLabel(null, null), "AI");
   assert.equal(aiLabel("gemini", "gemini-2.5-pro"), "Gemini (gemini-2.5-pro)");
   assert.equal(duration(60_000), "1 min");

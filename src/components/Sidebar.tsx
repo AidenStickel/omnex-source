@@ -40,7 +40,6 @@ export type Page =
   | "developer"
   | "storage"
   | "usage"
-  | "roadmap"
   | "server"
   | "workflows"
   | "documents"
