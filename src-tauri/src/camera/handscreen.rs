@@ -8,6 +8,7 @@
 //! full-screen window (a game), never anything with EverBetter in its name (the owner's limit); every action checks
 //! the window again; the real mouse only moves while armed, and disarming lets go of a held button. Positions are
 //! physical pixels (Omnex is per-monitor DPI aware), across the virtual desktop. macOS and Linux: not supported yet.
+#![cfg_attr(not(windows), allow(dead_code))]
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
