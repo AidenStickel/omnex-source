@@ -78,7 +78,7 @@ export function ImagesPage() {
 
   return (
     <div className="page images-page">
-      <h1>Images</h1>
+      <h1 className="pg-dup">Images</h1>
       <p className="muted">Describe a picture and Omnex makes it. Choose for each image where it's made.</p>
       <div className="card">
         <div className="seg" role="radiogroup" aria-label="Where to generate">

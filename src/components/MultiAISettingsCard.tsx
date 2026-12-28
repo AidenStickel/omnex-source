@@ -6,7 +6,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api, errorText, workspaces, type Project } from "../lib/api";
 import { multi, MULTI_KEYS, parseJsonSetting, parseKey, type Persona, type Rule } from "../lib/multi";
 import { ModelPicker } from "./ModelPicker";
-import { DEFAULT_MODEL } from "./ChatPane";
+// Rules and fallbacks run in Rust, so they name a real model (the smart local one), never Smart pick.
+const DEFAULT_MODEL = "ollama::qwen4:35b-a3b";
 import { LearnedRouter } from "./LearnedRouter";
 
 const RULE_TEMPLATES: { name: string; keywords: string[] }[] = [

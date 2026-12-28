@@ -1,6 +1,7 @@
 // 5.9 (N95): the weekly report. Last week on one page: usage, value, top projects and models, limits
 // hit, time lost waiting and suggestions. Save it as a PDF; the phone gets the Monday notice too.
 import { useEffect, useState } from "react";
+import { HubActions } from "../components/pills/PillShell";
 import { invoke } from "@tauri-apps/api/core";
 import { errorText } from "../lib/api";
 
@@ -49,10 +50,12 @@ export function ReportPage() {
   return (
     <div className="page report-page">
       <div className="row">
-        <h1 className="grow">Weekly report</h1>
+        <h1 className="grow pg-dup">Weekly report</h1>
+        <HubActions>
         <button className="btn btn-sm btn-ghost" onClick={() => setAgo((a) => a + 1)}>‹ Earlier</button>
         <button className="btn btn-sm btn-ghost" disabled={ago === 0} onClick={() => setAgo((a) => Math.max(0, a - 1))}>Later ›</button>
         <button className="btn btn-sm" disabled={!r} onClick={() => void pdf()}>Save as PDF</button>
+        </HubActions>
       </div>
       <p className="muted">{range}. A new report is ready every Monday.</p>
       {msg && <p className="small muted">{msg}</p>}

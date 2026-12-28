@@ -185,7 +185,7 @@ export function SlackPage() {
   return (
     <div className="page slack-page">
       <div className="row">
-        <h1 className="grow">Slack</h1>
+        <h1 className="grow pg-dup">Slack</h1>
         <div className="seg" role="tablist">
           <button className={tab === "web" ? "on" : ""} onClick={() => pick("web")}>Slack</button>
           <button className={tab === "tools" ? "on" : ""} onClick={() => pick("tools")}>AI tools</button>

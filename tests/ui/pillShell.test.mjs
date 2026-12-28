@@ -195,7 +195,6 @@ test("screen: Home shows the greeting, one ask box, four suggestions and the thr
   const { PillHome } = await load("src/components/pills/PillHome.tsx");
   const opened = [];
   const sent = [];
-  window.addEventListener("omnex:quick-send", (e) => sent.push(e.detail.text));
   const s = await render(h(SettingsProvider, null, h(PillHome, { onNavigate: (p) => opened.push(p), advanced: false, devMode: false })), {
     settings_get_all: { "ui.pillTabsApplied": "1" },
     auth_profile: { name: "Sam Lee" },
@@ -204,6 +203,17 @@ test("screen: Home shows the greeting, one ask box, four suggestions and the thr
     scheduled_prompts: [],
     notifications_list: [{ id: "n1", kind: "agent_waiting", title: "Agent needs you", body: "", createdAt: Date.now(), read: false }],
     hw_now: { cpu: 12, memUsed: 21 * 1024 ** 3, memTotal: 64 * 1024 ** 3, cpuTempC: null, gpus: [{ name: "GPU", load: 40, usedMb: 6400, totalMb: 8192, heatC: 58 }] },
+    // 2026-12-28: the ask box answers on Home with Smart pick (a local model picked per message).
+    provider_status_list: [{ id: "ollama", label: "Ollama", kind: "local", available: true, blockedByOffline: false }],
+    provider_models: [{ id: "qwen3:4b", label: "qwen3:4b", cloud: false }, { id: "qwen4:35b-a3b", label: "qwen4:35b-a3b", cloud: false }],
+    conversation_create: (a) => ({ id: "c9", title: "New chat", providerId: a.providerId, model: a.model }),
+    chat_preflight: { blocked: null, needsConsent: false, warnings: [] },
+    chat_send: (a) => {
+      sent.push(`${a.providerId}::${a.model}: ${a.content}`);
+      a.onEvent.onmessage({ event: "delta", data: { text: "Monday: **plan**." } });
+      a.onEvent.onmessage({ event: "finished", data: { status: "complete", error: null, usage: null } });
+      return { streamId: "s", before: [], assistantMessage: { id: "m" } };
+    },
   });
   await settle(20);
   const text = s.text();
@@ -219,10 +229,14 @@ test("screen: Home shows the greeting, one ask box, four suggestions and the thr
     set.call(box, "Plan my week");
     box.dispatchEvent(new window.Event("input", { bubbles: true }));
   });
+  assert.equal(s.host.querySelector(".hc-chip").textContent, "Smart pick", "the model chip starts on Smart pick");
   await s.click(s.host.querySelector(".px-send"));
   await settle(600);
-  assert.deepEqual(opened, ["chat"], "asking opens Chat");
-  assert.deepEqual(sent, ["Plan my week"], "and sends the question there");
+  assert.deepEqual(opened, [], "asking stays on Home");
+  assert.deepEqual(sent, ["ollama::qwen4:35b-a3b: Plan my week"], "a planning question goes to the smart local model");
+  assert.match(s.host.querySelector(".hc-ans").textContent, /Monday: plan/, "the answer shows under the box");
+  await s.click("Continue in Chat →");
+  assert.deepEqual(opened, ["chat"], "Continue in Chat opens the same chat");
   await s.unmount();
 });
 

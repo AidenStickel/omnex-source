@@ -233,7 +233,7 @@ export function HistoryPage() {
   return (
     <div className="page history-page">
       <div className="row">
-        <h1 className="grow">History</h1>
+        <h1 className="grow pg-dup">History</h1>
         <div className="seg" role="tablist">
           <button className={mode === "chats" ? "on" : ""} onClick={() => setMode("chats")}>Chats</button>
           <button className={mode === "files" ? "on" : ""} onClick={() => setMode("files")}>Inside files</button>

@@ -37,7 +37,8 @@ const TABS: { id: Tab; label: string; hint: string }[] = [
   { id: "settings", label: "Settings", hint: "Local-First, automatic fallback, router rules and personas." },
 ];
 
-const DEFAULTS = ["mock::mock-claude-style", "mock::mock-chatgpt-style", "mock::mock-slow", "mock::mock-claude-style"];
+// Local first (2026-12-28): the owner's smart and quick local models; the installed local models replace them on open.
+const DEFAULTS = ["ollama::qwen4:35b-a3b", "ollama::qwen3:4b", "ollama::qwen3:1.7b", "ollama::qwen4:35b-a3b"];
 const SAMPLE_SCHEMA = `{
   "type": "object",
   "required": ["title", "tags"],
@@ -92,7 +93,14 @@ export function MultiAIPage() {
   const mode: MultiMode | null = tab === "models" || tab === "settings" ? null : tab;
   const [prompt, setPrompt] = useState("");
   const [targets, setTargets] = useState<string[]>(DEFAULTS.slice(0, 2));
-  const [judge, setJudge] = useState("mock::mock-claude-style");
+  const [judge, setJudge] = useState(DEFAULTS[0]);
+  useEffect(() => {
+    void import("../lib/smartPickRt").then((m) => m.localModels()).then((l) => {
+      if (!l.length) return;
+      setTargets((t) => (t.join() === DEFAULTS.slice(0, 2).join() ? [l[0], l[1] ?? l[0]] : t));
+      setJudge((j) => (j === DEFAULTS[0] ? l[0] : j));
+    }).catch(() => {});
+  }, []);
   const [useJudge, setUseJudge] = useState(true);
   const [rounds, setRounds] = useState(2);
   const [reviewPrompt, setReviewPrompt] = useState("");
@@ -259,7 +267,7 @@ export function MultiAIPage() {
 
   return (
     <div className="page multi-page">
-      <h1>Multi-AI</h1>
+      <h1 className="pg-dup">Multi-AI</h1>
       <p className="lead">{info.hint}</p>
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
