@@ -104,8 +104,32 @@ function note(text: string, at: Pt = mainMid(), ms = 2500) {
   publish({ msg: text });
 }
 
+// ---------- "put it back": how recent ----------
+
+function handChanged() {
+  hsFlag.undo = undos.size > 0;
+  hsFlag.handAt = Date.now();
+}
+
+let watching = false;
+/** Notes when voice control does something it can undo itself: that is then what "put it back" means. */
+async function watchVoice() {
+  if (watching) return;
+  watching = true;
+  const c = (await import("../../../components/VoiceControl")).voiceController();
+  const top = (log: { id: number }[]) => log.reduce((m, e) => Math.max(m, e.id), 0);
+  let last = top(c.ui.log);
+  c.subscribe((u) => {
+    if (top(u.log) <= last) return;
+    last = top(u.log);
+    hsFlag.voiceAt = Date.now();
+  });
+}
+
 // ---------- hover lookups (about 10 a second per hand, never while it holds something) ----------
 
+/** Hands that held a window at the last check. */
+const held = new Set<number>();
 const hover = new Map<number, { win: Win | null; at: number; busy: boolean }>();
 function hoverFor(id: number, p: Pt, now: number): Win | null {
   let h = hover.get(id);
@@ -174,7 +198,7 @@ async function closeWin(win: Win, mode: "close" | "save") {
   if (!r) return;
   if (r.closed) {
     undos.closed(win);
-    hsFlag.undo = true;
+    handChanged();
   }
   note(r.closed ? `Closed ${short(win.title)}.` : r.asking.length ? `${short(win.title)} is asking whether to save.` : "That window didn't close.", center(win), 2200);
 }
@@ -200,6 +224,7 @@ function crush(win: Win, now: number) {
 function runOp(op: Op, now: number) {
   undos.note(op);
   hsFlag.undo = undos.size > 0;
+  if (op.op === "place" || op.op === "minimize") handChanged();
   switch (op.op) {
     case "place":
       return place(op.id, op.rect, op.size);
@@ -250,6 +275,7 @@ export async function undoHand(): Promise<string> {
     } catch (e) {
       msg = errText(e);
     }
+  hover.clear();
   if (on) note(msg, center(d.rect), 2500);
   else publish({ msg });
   return msg;
@@ -440,8 +466,10 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     lastTick = performance.now();
     auto.reset(Date.now());
     hover.clear();
+    held.clear();
     refused.clear();
     pinches.reset();
+    void watchVoice().catch(() => (watching = false));
     lastJson = "";
     await lp.want("handscreen", true, { hands: true });
     const m = (meter = new Meter(performance.now()));
@@ -533,6 +561,9 @@ export function handTick(i: TickIn) {
     const out = engine.step(ins, i.now);
     for (const op of out.ops) runOp(op, i.now);
     views = out.views;
+    // A window was just let go: what was under each hand before the hold is out of date.
+    for (const id of held) if (!engine.holding(id)) (held.delete(id), hover.clear());
+    for (const x of ins) if (engine.holding(x.id)) held.add(x.id);
   }
   publish({ hands: ins.length, left: ins.length ? cfg.autoOffSecs : auto.left(i.now, offMs) });
   frame(skel, views, i.now, ins.length ? 0 : auto.left(i.now, offMs));

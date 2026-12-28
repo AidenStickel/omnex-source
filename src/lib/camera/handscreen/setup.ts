@@ -22,7 +22,8 @@ export const SETUP_STEPS = [
 /** The first part of each step isn't counted: you are still reading and moving into place. */
 export const SETTLE_MS = 1500;
 
-export const LIMITS = { closeMin: 0.2, closeMax: 0.38, gapMin: 0.1, openMax: 0.6, boxW: 0.15, boxH: 0.1 };
+/** `openMax` stays near the standard 0.4: a relaxed hand (about 0.55) has to count as let go. */
+export const LIMITS = { closeMin: 0.2, closeMax: 0.34, gapMin: 0.1, openMax: 0.45, boxW: 0.15, boxH: 0.1 };
 
 const pct = (v: number[], p: number) => {
   const s = [...v].sort((a, b) => a - b);
@@ -31,15 +32,22 @@ const pct = (v: number[], p: number) => {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 
-/** This person's close and open points, or null when the open hand and the pinch couldn't be told apart. */
+/** This person's close and open points, or null when the open hand, the pinch and the let-go couldn't be told
+ *  apart. The open point comes from how far the fingers part between pinches, not from a spread hand: people let go
+ *  only a little. */
 export function pinchPoints(open: number[], pinching: number[]): { closeAt: number; openAt: number } | null {
-  if (open.length < 20 || pinching.length < 20) return null;
-  const o = pct(open, 0.5);
-  const p = pct(pinching, 0.15);
-  if (o - p < 0.3 || p > LIMITS.closeMax - 0.05) return null;
-  const closeAt = Math.max(clamp(p + 0.3 * (o - p), LIMITS.closeMin, LIMITS.closeMax), p + 0.05);
-  // Letting go must be within reach of the open hand.
-  const openAt = Math.min(clamp(p + 0.55 * (o - p), closeAt + 0.12, LIMITS.openMax), o - 0.1);
+  const fine = (v: number[]) => v.filter(Number.isFinite);
+  const [o, q] = [fine(open), fine(pinching)];
+  if (o.length < 20 || q.length < 20) return null;
+  const p = pct(q, 0.15);
+  if (pct(o, 0.5) - p < 0.3 || p > LIMITS.closeMax - 0.05) return null;
+  // The readings between pinches: the upper side of step 2, and its lower end (the smallest let-go).
+  const mid = (p + pct(q, 0.9)) / 2;
+  const apart = q.filter((v) => v > mid);
+  if (apart.length < 10) return null;
+  const rel = pct(apart, 0.2);
+  const closeAt = Math.max(clamp(p + 0.35 * (rel - p), LIMITS.closeMin, LIMITS.closeMax), p + 0.05);
+  const openAt = Math.min(Math.max(p + 0.6 * (rel - p), closeAt + LIMITS.gapMin), LIMITS.openMax, rel - 0.05);
   return openAt - closeAt < LIMITS.gapMin - 1e-9 ? null : { closeAt: r3(closeAt), openAt: r3(openAt) };
 }
 

@@ -19,8 +19,8 @@
 // that needs two sights stretches with the measured time between checks.
 import type { HandPose } from "../gestures.ts";
 import type { Pt } from "../mouse/pointer.ts";
-import { FOUR_MONITORS, type Rect } from "./geo.ts";
-import { nextMonitor, throwDir, type Sight } from "./jump.ts";
+import { FOUR_MONITORS, screenOf, type Rect } from "./geo.ts";
+import { nextMonitor, throwOf, type Sight } from "./jump.ts";
 import { settle } from "./sticky.ts";
 
 /** A window under a hand (from Rust: never Omnex's own, the desktop or the taskbar). */
@@ -386,7 +386,7 @@ export class HandScreenEngine {
     const here = this.present;
     for (const h of hands) {
       const own = this.recs.get(h.id);
-      if (h.predicted || (own && holds(own.state)) || h.pose === "fist" || h.pinch >= c.openAt) continue;
+      if (h.predicted || (own && holds(own.state)) || h.pose === "fist" || !(h.pinch < c.openAt)) continue;
       const side = own?.side ?? h.side;
       let best: [number, Rec] | null = null;
       for (const [id, r] of this.recs) {
@@ -491,7 +491,8 @@ export class HandScreenEngine {
         if (this.released(r, h, now)) {
           const o = this.other(h.id, hands);
           const busy = !!o && (o.state === "grab" || o.state === "resize");
-          if (c.tap && !busy && r.win && now - r.t0 <= c.tapMs + Math.max(c.releaseMs, this.every) && dist(h.at, r.p0) <= c.tapMovePx) ops.push({ op: "click", at: r.aim });
+          // An unreadable pinch lets go, but never clicks.
+          if (c.tap && !busy && r.win && Number.isFinite(h.pinch) && now - r.t0 <= c.tapMs + Math.max(c.releaseMs, this.every) && dist(h.at, r.p0) <= c.tapMovePx) ops.push({ op: "click", at: r.aim });
           r.state = "idle";
           return;
         }
@@ -562,8 +563,13 @@ export class HandScreenEngine {
   /** Let go mid-sweep: one monitor over from where the window was grabbed. */
   private thrown(r: Rec, ops: Op[]) {
     if (!this.cfg.jump || !r.win || !r.first) return;
-    const dir = throwDir(r.hist, r.openSince, this.every, this.desk.w);
-    const to = dir ? nextMonitor(r.first, dir, this.screens) : null;
+    const t = throwOf(r.hist, r.openSince, this.every, this.desk.w);
+    if (!t) return;
+    // Only from the monitor it was grabbed on (a long drag has already got where it's going), and never backwards.
+    const home = screenOf({ x: r.first.x + r.first.w / 2, y: r.first.y + r.first.h / 2 }, this.screens);
+    if (screenOf(r.grabAt, this.screens) !== screenOf(t.at, this.screens) || screenOf(t.at, this.screens) !== home) return;
+    if ((t.at.x - r.grabAt.x) * t.dir < 0) return;
+    const to = nextMonitor(r.first, t.dir, this.screens);
     if (to) ops.push({ op: "place", id: r.win.id, rect: to, size: false, jump: true });
   }
 

@@ -71,3 +71,23 @@ test("pinch: the same hand turned reads much the same; a pad pinch counts", () =
   p[4] = { x: (p[7].x + p[8].x) / 2, y: (p[7].y + p[8].y) / 2, z: (p[7].z + p[8].z) / 2 };
   assert.ok(gapOf(p) < 1e-9);
 });
+
+test("pinch: an unreadable check keeps the hold, lets go only after the grace, and never clicks", () => {
+  const f = new PinchFilter();
+  assert.deepEqual([0.1, 0.1, NaN, 0.1].map((v, i) => f.update(1, v, i * 33)), [0.1, 0.1, NaN, 0.1]);
+  const H = (pinch) => ({ id: 1, at: { x: 400, y: 300 }, raw: { x: 400, y: 300 }, pinch, pose: "other", palm: { x: 0.5, y: 0.5 }, hover: WIN });
+  for (const bad of [NaN, undefined]) {
+    const e = new HandScreenEngine(FOUR_DESK);
+    let t = 0;
+    const step = (v) => e.step([H(v)], (t += 33));
+    for (let i = 0; i < 12; i++) step(0.1);
+    assert.equal(step(bad).views[0].state, "grab");
+    assert.equal(step(0.1).views[0].state, "grab", "a good reading carries on");
+    let n = 0;
+    while (step(bad).views[0].state === "grab" && n < 20) n++;
+    assert.equal(n, 3, "let go after the release grace");
+    const q = new HandScreenEngine(FOUR_DESK);
+    const ops = [0.1, bad, bad, bad, bad, bad].flatMap((v, i) => q.step([H(v)], i * 33).ops);
+    assert.deepEqual(ops, [], "no click from a reading it couldn't make");
+  }
+});

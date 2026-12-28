@@ -12,6 +12,8 @@ export interface Done {
   rect: Rect;
   /** It was maximized. */
   max: boolean;
+  /** A hand changed its size (kept when a flick follows). */
+  sized?: boolean;
 }
 
 export const KEPT = 10;
@@ -36,6 +38,7 @@ export class UndoList {
       if (!this.list.includes(d)) this.add(d);
       if (op.op === "minimize") d.what = "minimized";
       else if (op.size) d.what = "resized";
+      if (op.op === "place" && op.size) d.sized = true;
     }
   }
 
@@ -65,8 +68,11 @@ export function restoreCalls(d: Done): [string, Record<string, unknown>][] {
   if (d.what === "closed") return [];
   const out: [string, Record<string, unknown>][] = [];
   if (d.what === "minimized") out.push(["pc_action", { kind: "window_id", args: { id: d.id, op: "restore" }, confirmed: true }]);
-  // Its size only when that changed: a plain move never resizes.
-  const size = d.what === "resized" || d.max;
-  out.push(["handscreen_place", { id: d.id, ...d.rect, size }]);
+  if (d.max && d.title) {
+    // Back onto its monitor (a half-size window in the middle of it), then maximized again.
+    const { x, y, w, h } = d.rect;
+    out.push(["handscreen_place", { id: d.id, x: Math.round(x + w / 4), y: Math.round(y + h / 4), w: Math.round(w / 2), h: Math.round(h / 2), size: true }]);
+    out.push(["pc_action", { kind: "window", args: { op: "maximize", name: d.title }, confirmed: true }]);
+  } else out.push(["handscreen_place", { id: d.id, ...d.rect, size: !!d.sized }]);
   return out;
 }

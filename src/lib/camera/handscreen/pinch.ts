@@ -45,7 +45,10 @@ const mid = (v: number[]) => (v.length < 3 ? v[v.length - 1] : [...v].sort((a, b
 export class PinchFilter {
   private seen = new Map<number, { at: number; last: number[] }>();
 
+  /** An unreadable check (NaN) is passed on and not remembered: the engine holds on through it, and lets go if it
+   *  lasts past the release grace. */
   update(id: number, r: number, now: number): number {
+    if (!Number.isFinite(r)) return NaN;
     let e = this.seen.get(id);
     if (!e || now - e.at > STALE_MS) this.seen.set(id, (e = { at: now, last: [] }));
     e.at = now;

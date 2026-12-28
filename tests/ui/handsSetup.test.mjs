@@ -9,7 +9,8 @@ import { clearPersonal, HandSetup, LIMITS, loadPersonal, pinchPoints, savePerson
 import { DEFAULT_BOX } from "../../src/lib/camera/mouse/mouseCfg.ts";
 import { matchCommand } from "../../src/lib/voice/commands.ts";
 import { installCameraVoice } from "../../src/lib/voice/cameraCommands.ts";
-import { ASPECT, pose } from "../fixtures/hands-pinch.mjs";
+import { PinchFilter } from "../../src/lib/camera/handscreen/pinch.ts";
+import { ASPECT, pinchTrace, pose, runPinch } from "../fixtures/hands-pinch.mjs";
 
 const BASE = DEFAULT_BOX.finger;
 const reading = (k) => {
@@ -39,7 +40,7 @@ test("setup: 30 seconds give this person's pinch points and reach", () => {
   assert.ok(r.ms >= 30000 && r.ms < 30100);
   const p = r.result;
   assert.ok(p.closeAt > reading(0.84) && p.closeAt <= LIMITS.closeMax, `${p.closeAt} vs pinch ${reading(0.84)}`);
-  assert.ok(p.openAt >= p.closeAt + LIMITS.gapMin && p.openAt < reading(0.05) - 0.09, `${p.openAt}`);
+  assert.ok(p.openAt >= p.closeAt + LIMITS.gapMin - 0.001 && p.openAt <= LIMITS.openMax && p.openAt < reading(0.1), `${p.openAt}`);
   // Comfortable reach → the whole desk, mirrored like the standard box.
   const left = rawPx({ x: p.box.x0, y: p.box.y0 }, p.box, 1, FOUR_DESK);
   const right = rawPx({ x: p.box.x1, y: p.box.y1 }, p.box, 1, FOUR_DESK);
@@ -61,6 +62,27 @@ test("setup: this person's loose pinch, missed with the standard points, is caug
   assert.equal(grabs({ ...DEFAULT_ENGINE, closeAt: p.closeAt, openAt: p.openAt }), 1);
 });
 
+test("setup: a spread hand in step 1 doesn't make letting go hard (relaxed-hand replays)", () => {
+  const WIN = { id: 7, x: 0, y: 100, w: 800, h: 600, title: "n", unsaved: false, browser: false, max: false };
+  // Step 1 spread wide, between pinches only relaxed, as people do.
+  const p = run({ k: (step, t) => (step === 0 ? 0 : step === 1 ? (t % 1600 < 800 ? 1 : 0.55) : 0.55), at: sweep }).result;
+  assert.ok(p.openAt <= LIMITS.openMax && p.openAt < reading(0.55), `${p.openAt} vs relaxed ${reading(0.55)}`);
+  const stuck = (cfg) => {
+    let n = 0;
+    for (let seed = 1; seed <= 30; seed++) {
+      const tr = pinchTrace({ seed, turn: 0, relaxed: 0.55 });
+      const f = new PinchFilter();
+      const states = runPinch(tr, new HandScreenEngine(FOUR_DESK, cfg), (h, t) => ({ pinch: f.update(h.id, readPinch(h, ASPECT), t) }), WIN);
+      for (const [, b] of tr.holds) {
+        const later = states.filter((s) => s.t > b + 600 && s.t < b + 1500);
+        if (later.length && later.every((s) => s.state === "grab")) n++;
+      }
+    }
+    return n;
+  };
+  assert.equal(stuck({ ...DEFAULT_ENGINE, closeAt: p.closeAt, openAt: p.openAt }), 0);
+});
+
 test("setup: a bad run can't make pinching impossible; what failed stays as it was", () => {
   // Never opened the hand, never pinched, or no hand at all: the pinch isn't touched.
   for (const k of [() => 1, () => 0.05, () => 0.6]) assert.equal(run({ k }).result, null);
@@ -71,8 +93,8 @@ test("setup: a bad run can't make pinching impossible; what failed stays as it w
   // Whatever the readings, the points are within the limits.
   for (let o = 0; o <= 1.5; o += 0.05)
     for (let p = 0; p <= 1; p += 0.02) {
-      const r = pinchPoints(Array(30).fill(o), Array(30).fill(p));
-      if (r) assert.ok(r.closeAt >= LIMITS.closeMin && r.closeAt <= LIMITS.closeMax && r.openAt - r.closeAt >= LIMITS.gapMin - 0.001 && r.openAt < o && r.closeAt > p, `${o} ${p} ${JSON.stringify(r)}`);
+      const r = pinchPoints(Array(30).fill(o), [...Array(30).fill(p), ...Array(30).fill(o * 0.8)]);
+      if (r) assert.ok(r.closeAt >= LIMITS.closeMin && r.closeAt <= LIMITS.closeMax && r.openAt - r.closeAt >= LIMITS.gapMin - 0.001 && r.openAt <= LIMITS.openMax && r.openAt < o && r.closeAt > p, `${o} ${p} ${JSON.stringify(r)}`);
     }
 });
 
