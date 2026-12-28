@@ -1376,6 +1376,30 @@
   "note": ""
  },
  {
+  "id": "setting:argus.understand",
+  "key": "argus.understand",
+  "field": "understand",
+  "area": "Argus Talk",
+  "type": "boolean",
+  "default": "true",
+  "doc": "",
+  "source": "src/lib/argus/talk/settings.ts",
+  "device": false,
+  "note": ""
+ },
+ {
+  "id": "setting:argus.understandSmart",
+  "key": "argus.understandSmart",
+  "field": "understandSmart",
+  "area": "Argus Talk",
+  "type": "boolean",
+  "default": "false",
+  "doc": "",
+  "source": "src/lib/argus/talk/settings.ts",
+  "device": false,
+  "note": ""
+ },
+ {
   "id": "setting:argus.units",
   "key": "argus.units",
   "field": "units",

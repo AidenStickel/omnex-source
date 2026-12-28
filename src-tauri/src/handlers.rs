@@ -307,7 +307,7 @@ macro_rules! omnex_handlers {
             argus_mind::mem::argus_mem_add, argus_mind::mem::argus_mem_search, argus_mind::mem::argus_mem_list, argus_mind::mem::argus_mem_days,
             argus_mind::mem::argus_mem_delete, argus_mind::mem::argus_mem_delete_day, argus_mind::mem::argus_mem_clear,
             argus_mind::mail::argus_mail_status, argus_mind::mail::argus_mail_save, argus_mind::mail::argus_mail_forget, argus_mind::mail::argus_mail_fetch, argus_mind::mail::argus_mail_send,
-            argus_talk::argus_ask, argus_talk::argus_models, argus_talk::argus_weather, argus_talk::argus_geocode, argus_talk::voiceprint::argus_voiceprint, argus_talk::voiceprint::argus_voiceprint_status, argus_talk::song::argus_song, argus_talk::song::argus_song_pick, // Argus: talk
+            argus_talk::argus_ask, argus_talk::intent::argus_intent, argus_talk::argus_models, argus_talk::argus_weather, argus_talk::argus_geocode, argus_talk::voiceprint::argus_voiceprint, argus_talk::voiceprint::argus_voiceprint_status, argus_talk::song::argus_song, argus_talk::song::argus_song_pick, // Argus: talk
         ]
     };
 }

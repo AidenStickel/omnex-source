@@ -1,0 +1,626 @@
+{
+ "note": "Model answers recorded by scripts/understanding-score.mjs --live on the owner's PC; replayed for the zero-token score.",
+ "recorded": "2026-12-28",
+ "models": {
+  "quick": "qwen3:1.7b",
+  "hard": "qwen4:35b-a3b"
+ },
+ "answers": {
+  "qwen3:1.7b:14lmpqo:can you get chrome going": {
+   "content": "{\"kind\":\"command\",\"command\":\"open chrome\"}",
+   "tool_calls": [],
+   "ms": 7002,
+   "evalMs": 1093,
+   "promptMs": 1594
+  },
+  "qwen3:1.7b:192c4mr:um can you like open notepad for me": {
+   "content": "{\"kind\":\"command\",\"command\":\"open notepad\"}",
+   "tool_calls": [],
+   "ms": 1243,
+   "evalMs": 901,
+   "promptMs": 333
+  },
+  "qwen3:1.7b:8dyttv:i need the calculator": {
+   "content": "{\"kind\":\"command\",\"command\":\"open calculator\"}",
+   "tool_calls": [],
+   "ms": 1036,
+   "evalMs": 751,
+   "promptMs": 277
+  },
+  "qwen3:1.7b:xcbiay:get discord open for me": {
+   "content": "{\"kind\":\"command\",\"command\":\"open discord\"}",
+   "tool_calls": [],
+   "ms": 1068,
+   "evalMs": 771,
+   "promptMs": 289
+  },
+  "qwen3:1.7b:2acmwi:make chrome smaller phrases argus knows ": {
+   "content": "{\"kind\":\"command\",\"command\":\"minimize chrome\"}",
+   "tool_calls": [],
+   "ms": 1578,
+   "evalMs": 889,
+   "promptMs": 681
+  },
+  "qwen3:1.7b:9fj5if:take me back to chrome phrases argus kno": {
+   "content": "{\"kind\":\"command\",\"command\":\"take me back to chrome\"}",
+   "tool_calls": [],
+   "ms": 1798,
+   "evalMs": 1091,
+   "promptMs": 699
+  },
+  "qwen3:1.7b:fph1u9:pause this phrases argus knows that may ": {
+   "content": "{\"kind\":\"command\",\"command\":\"pause the music\"}",
+   "tool_calls": [],
+   "ms": 1625,
+   "evalMs": 971,
+   "promptMs": 647
+  },
+  "qwen3:1.7b:3t6h43:hold on pause the song": {
+   "content": "{\"kind\":\"command\",\"command\":\"pause the song\"}",
+   "tool_calls": [],
+   "ms": 1179,
+   "evalMs": 853,
+   "promptMs": 318
+  },
+  "qwen3:1.7b:x86f10:put on some jazz phrases argus knows tha": {
+   "content": "{\"kind\":\"command\",\"command\":\"put my drawing in notes\"}",
+   "tool_calls": [],
+   "ms": 1859,
+   "evalMs": 1113,
+   "promptMs": 738
+  },
+  "qwen3:1.7b:1ow30i3:i wanna hear some taylor swift": {
+   "content": "{\"kind\":\"command\",\"command\":\"play taylor swift\"}",
+   "tool_calls": [],
+   "ms": 1274,
+   "evalMs": 910,
+   "promptMs": 352
+  },
+  "qwen3:1.7b:1a5incn:throw on my workout playlist": {
+   "content": "{\"kind\":\"command\",\"command\":\"play workout playlist\"}",
+   "tool_calls": [],
+   "ms": 1194,
+   "evalMs": 926,
+   "promptMs": 261
+  },
+  "qwen3:1.7b:hr0lxi:make it brighter in here phrases argus k": {
+   "content": "{\"kind\":\"command\",\"command\":\"brighten the lights\"}",
+   "tool_calls": [],
+   "ms": 1407,
+   "evalMs": 918,
+   "promptMs": 479
+  },
+  "qwen3:1.7b:1ps4tpy:i cant see anything": {
+   "content": "{\"kind\":\"command\",\"command\":\"turn on the lights\"}",
+   "tool_calls": [],
+   "ms": 1222,
+   "evalMs": 951,
+   "promptMs": 263
+  },
+  "qwen3:1.7b:1odfftm:i cant see anything it may mean turn on ": {
+   "content": "{\"intent\":\"lights\",\"sure\":1,\"slots\":{\"n\":\"on\"}}",
+   "tool_calls": [],
+   "ms": 3211,
+   "evalMs": 1185,
+   "promptMs": 2000
+  },
+  "qwen3:1.7b:13m5q1p:its too dark in here": {
+   "content": "{\"kind\":\"command\",\"command\":\"turn on the lights\"}",
+   "tool_calls": [],
+   "ms": 1298,
+   "evalMs": 929,
+   "promptMs": 288
+  },
+  "qwen3:1.7b:yckeqh:its too dark in here it may mean turn on": {
+   "content": "{\"intent\":\"lights\",\"sure\":1,\"slots\":{\"n\":\"on\",\"e\":\"dark\"}}",
+   "tool_calls": [],
+   "ms": 3070,
+   "evalMs": 1616,
+   "promptMs": 1426
+  },
+  "qwen3:1.7b:1sz6h3v:its way too bright": {
+   "content": "{\"kind\":\"command\",\"command\":\"dim the lights\"}",
+   "tool_calls": [],
+   "ms": 1172,
+   "evalMs": 807,
+   "promptMs": 318
+  },
+  "qwen3:1.7b:xgm5zg:its way too bright it may mean dim the l": {
+   "content": "{\"intent\":\"dim_lights_percent\",\"sure\":1,\"slots\":{\"n\": \"50\"}}",
+   "tool_calls": [],
+   "ms": 2567,
+   "evalMs": 1075,
+   "promptMs": 1468
+  },
+  "qwen3:1.7b:1a2ouah:make the room darker phrases argus knows": {
+   "content": "{\"kind\":\"command\",\"command\":\"dim the lights\"}",
+   "tool_calls": [],
+   "ms": 842,
+   "evalMs": 530,
+   "promptMs": 267
+  },
+  "qwen3:1.7b:1lrq518:make the room darker it may mean dim the": {
+   "content": "{\"intent\":\"dim_lights_percent\",\"sure\":1,\"slots\":{\"n\":\"50\"}}",
+   "tool_calls": [],
+   "ms": 1798,
+   "evalMs": 984,
+   "promptMs": 775
+  },
+  "qwen3:1.7b:1pwb8fq:i want purple lighting": {
+   "content": "{\"kind\":\"command\",\"command\":\"set purple lighting\"}",
+   "tool_calls": [],
+   "ms": 749,
+   "evalMs": 550,
+   "promptMs": 151
+  },
+  "qwen3:1.7b:wrxnpb:turn on rainbow mode phrases argus knows": {
+   "content": "{\"kind\":\"command\",\"command\":\"toggle rainbow mode\"}",
+   "tool_calls": [],
+   "ms": 991,
+   "evalMs": 564,
+   "promptMs": 420
+  },
+  "qwen3:1.7b:1btmwf7:shuffle the lighting effects": {
+   "content": "{\"kind\":\"command\",\"command\":\"shuffle the lighting effects\"}",
+   "tool_calls": [],
+   "ms": 805,
+   "evalMs": 641,
+   "promptMs": 156
+  },
+  "qwen3:1.7b:qd87zo:could you brighten things up a bit phras": {
+   "content": "{\"kind\":\"command\",\"command\":\"brighten the lights\"}",
+   "tool_calls": [],
+   "ms": 962,
+   "evalMs": 611,
+   "promptMs": 343
+  },
+  "qwen3:1.7b:14kk1f8:activate movie night phrases argus knows": {
+   "content": "{\"kind\":\"command\",\"command\":\"create a protocol called movie night that dims the lights and opens netflix\"}",
+   "tool_calls": [],
+   "ms": 1483,
+   "evalMs": 1078,
+   "promptMs": 394
+  },
+  "qwen3:1.7b:1qunzjn:time for movie night": {
+   "content": "{\"kind\":\"command\",\"command\":\"set a timer for 8 minutes\"}",
+   "tool_calls": [],
+   "ms": 935,
+   "evalMs": 753,
+   "promptMs": 171
+  },
+  "qwen3:1.7b:ij0ibl:what does movie night do": {
+   "content": "{\"kind\":\"command\",\"command\":\"what does movie night do\"}",
+   "tool_calls": [],
+   "ms": 820,
+   "evalMs": 669,
+   "promptMs": 143
+  },
+  "qwen3:1.7b:1v62lat:turn on my webcam phrases argus knows th": {
+   "content": "{\"kind\":\"command\",\"command\":\"turn on the pc camera\"}",
+   "tool_calls": [],
+   "ms": 1028,
+   "evalMs": 623,
+   "promptMs": 397
+  },
+  "qwen3:1.7b:1k6aqrv:switch the camera on and watch me phrase": {
+   "content": "{\"kind\":\"command\",\"command\":\"turn on the camera\"}",
+   "tool_calls": [],
+   "ms": 1026,
+   "evalMs": 622,
+   "promptMs": 397
+  },
+  "qwen3:1.7b:oowbt:snap a photo of me": {
+   "content": "{\"kind\":\"command\",\"command\":\"snap a photo of me\"}",
+   "tool_calls": [],
+   "ms": 831,
+   "evalMs": 681,
+   "promptMs": 142
+  },
+  "qwen3:1.7b:4073jt:whats in my hand": {
+   "content": "{\"kind\":\"command\",\"command\":\"what's in my hand\"}",
+   "tool_calls": [],
+   "ms": 828,
+   "evalMs": 651,
+   "promptMs": 168
+  },
+  "qwen3:1.7b:14z8ia4:record a video of me phrases argus knows": {
+   "content": "{\"kind\":\"command\",\"command\":\"start recording\"}",
+   "tool_calls": [],
+   "ms": 921,
+   "evalMs": 512,
+   "promptMs": 401
+  },
+  "qwen3:1.7b:six81a:let me move the mouse with my hand": {
+   "content": "{\"kind\":\"command\",\"command\":\"enable hand gestures\"}",
+   "tool_calls": [],
+   "ms": 764,
+   "evalMs": 572,
+   "promptMs": 185
+  },
+  "qwen3:1.7b:1w1ttxt:my gestures arent working": {
+   "content": "{\"kind\":\"command\",\"command\":\"reset gestures\"}",
+   "tool_calls": [],
+   "ms": 504,
+   "evalMs": 345,
+   "promptMs": 151
+  },
+  "qwen3:1.7b:9d0sf5:my swipes keep missing": {
+   "content": "{\"kind\":\"command\",\"command\":\"pause the music\"}",
+   "tool_calls": [],
+   "ms": 386,
+   "evalMs": 319,
+   "promptMs": 59
+  },
+  "qwen3:1.7b:5q3liz:my swipes keep missing it may mean pause": {
+   "content": "{\"intent\":\"tell_camera_missed_gesture\",\"sure\":1,\"slots\":{\"rest\":\"my swipes keep missing\"}}",
+   "tool_calls": [],
+   "ms": 2421,
+   "evalMs": 1255,
+   "promptMs": 1132
+  },
+  "qwen3:1.7b:1q7k8wl:go hide phrases argus knows that may fit": {
+   "content": "{\"kind\":\"command\",\"command\":\"hide the menu\"}",
+   "tool_calls": [],
+   "ms": 888,
+   "evalMs": 577,
+   "promptMs": 255
+  },
+  "qwen3:1.7b:1e4nhf8:talk a bit louder": {
+   "content": "{\"kind\":\"command\",\"command\":\"volume up\"}",
+   "tool_calls": [],
+   "ms": 643,
+   "evalMs": 496,
+   "promptMs": 138
+  },
+  "qwen3:1.7b:1qx8onk:talk a bit louder it may mean volume up": {
+   "content": "{\"intent\":\"turn_sound_up_down_2\",\"sure\":1,\"slots\":{\"level\":\"mute\"}}",
+   "tool_calls": [],
+   "ms": 2202,
+   "evalMs": 1054,
+   "promptMs": 1126
+  },
+  "qwen3:1.7b:223qeo:hop onto monitor three": {
+   "content": "{\"kind\":\"command\",\"command\":\"switch to monitor three\"}",
+   "tool_calls": [],
+   "ms": 800,
+   "evalMs": 606,
+   "promptMs": 141
+  },
+  "qwen3:1.7b:1vxeu9e:time 15 minutes for the pasta": {
+   "content": "{\"kind\":\"command\",\"command\":\"set a timer for 15 minutes\"}",
+   "tool_calls": [],
+   "ms": 975,
+   "evalMs": 809,
+   "promptMs": 159
+  },
+  "qwen3:1.7b:b79yb6:wake me up in 20 minutes": {
+   "content": "{\"kind\":\"command\",\"command\":\"set a timer for 20 minutes\"}",
+   "tool_calls": [],
+   "ms": 1024,
+   "evalMs": 845,
+   "promptMs": 168
+  },
+  "qwen3:1.7b:4228vg:dont let me forget to call mom at 5 pm": {
+   "content": "{\"kind\":\"command\",\"command\":\"remind me at 5 pm to call mom\"}",
+   "tool_calls": [],
+   "ms": 1115,
+   "evalMs": 906,
+   "promptMs": 201
+  },
+  "qwen3:1.7b:1r31i7x:how long until my timer goes off": {
+   "content": "{\"kind\":\"command\",\"command\":\"set a timer\"}",
+   "tool_calls": [],
+   "ms": 733,
+   "evalMs": 561,
+   "promptMs": 164
+  },
+  "qwen3:1.7b:1aqgr6v:never mind the timer": {
+   "content": "{\"kind\":\"command\",\"command\":\"cancel the timer\"}",
+   "tool_calls": [],
+   "ms": 699,
+   "evalMs": 544,
+   "promptMs": 147
+  },
+  "qwen3:1.7b:nn23ue:give me my briefing": {
+   "content": "{\"kind\":\"command\",\"command\":\"briefing\"}",
+   "tool_calls": [],
+   "ms": 658,
+   "evalMs": 497,
+   "promptMs": 153
+  },
+  "qwen3:1.7b:1sra1cb:whats my day look like": {
+   "content": "{\"kind\":\"command\",\"command\":\"what's the weather\"}",
+   "tool_calls": [],
+   "ms": 762,
+   "evalMs": 597,
+   "promptMs": 157
+  },
+  "qwen3:1.7b:1j4crxm:whats my day look like it may mean whats": {
+   "content": "{\"intent\":\"say_todays_date\",\"sure\":1}",
+   "tool_calls": [],
+   "ms": 1752,
+   "evalMs": 659,
+   "promptMs": 1061
+  },
+  "qwen3:1.7b:1m59oh9:got the time": {
+   "content": "{\"kind\":\"command\",\"command\":\"check the time\"}",
+   "tool_calls": [],
+   "ms": 766,
+   "evalMs": 555,
+   "promptMs": 169
+  },
+  "qwen3:1.7b:1i4za14:do you know what time it is": {
+   "content": "{\"kind\":\"command\",\"command\":\"what's the weather\"}",
+   "tool_calls": [],
+   "ms": 813,
+   "evalMs": 633,
+   "promptMs": 172
+  },
+  "qwen3:1.7b:118hp7c:do you know what time it is it may mean ": {
+   "content": "{\"intent\":\"chat\",\"sure\":1}",
+   "tool_calls": [],
+   "ms": 1369,
+   "evalMs": 543,
+   "promptMs": 778
+  },
+  "qwen3:1.7b:tav1co:is it gonna rain today": {
+   "content": "{\"kind\":\"command\",\"command\":\"what's the weather\"}",
+   "tool_calls": [],
+   "ms": 811,
+   "evalMs": 602,
+   "promptMs": 164
+  },
+  "qwen3:1.7b:1v3t18b:is it gonna rain today it may mean whats": {
+   "content": "{\"intent\":\"weather_tomorrow\",\"sure\":1,\"slots\":{\"city\":\"today\"}}",
+   "tool_calls": [],
+   "ms": 1958,
+   "evalMs": 1010,
+   "promptMs": 907
+  },
+  "qwen3:1.7b:1ljqwtj:do i need a jacket today": {
+   "content": "{\"kind\":\"command\",\"command\":\"check the weather\"}",
+   "tool_calls": [],
+   "ms": 522,
+   "evalMs": 321,
+   "promptMs": 155
+  },
+  "qwen3:1.7b:1fmlli:how hot is it outside": {
+   "content": "{\"kind\":\"command\",\"command\":\"what's the weather\"}",
+   "tool_calls": [],
+   "ms": 427,
+   "evalMs": 348,
+   "promptMs": 63
+  },
+  "qwen3:1.7b:1rsuzd2:how hot is it outside it may mean whats ": {
+   "content": "{\"intent\":\"weather_city\",\"sure\":1,\"slots\":{\"city\":\"outside\"}}",
+   "tool_calls": [],
+   "ms": 1399,
+   "evalMs": 795,
+   "promptMs": 566
+  },
+  "qwen3:1.7b:f3ql7c:how far away is the moon": {
+   "content": "{\"kind\":\"command\",\"command\":\"what's the weather\"}",
+   "tool_calls": [],
+   "ms": 402,
+   "evalMs": 317,
+   "promptMs": 57
+  },
+  "qwen3:1.7b:xy6bn8:how far away is the moon it may mean wha": {
+   "content": "{\"intent\":\"weather_city\",\"sure\":1,\"slots\":{\"city\":\"moon\"}}",
+   "tool_calls": [],
+   "ms": 1301,
+   "evalMs": 897,
+   "promptMs": 369
+  },
+  "qwen3:1.7b:wousfx:explain how vaccines work": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 451,
+   "evalMs": 256,
+   "promptMs": 160
+  },
+  "qwen3:1.7b:vct9ng:what should i make for dinner": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 411,
+   "evalMs": 252,
+   "promptMs": 151
+  },
+  "qwen3:1.7b:1u5897e:whats a good name for a dog": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 423,
+   "evalMs": 249,
+   "promptMs": 167
+  },
+  "qwen3:1.7b:mv4vn4:how do airplanes stay in the air": {
+   "content": "{\"kind\":\"command\",\"command\":\"what's the weather\"}",
+   "tool_calls": [],
+   "ms": 776,
+   "evalMs": 601,
+   "promptMs": 168
+  },
+  "qwen3:1.7b:1hgpgnq:how do airplanes stay in the air it may ": {
+   "content": "{\"intent\":\"chat\",\"sure\":1}",
+   "tool_calls": [],
+   "ms": 1245,
+   "evalMs": 483,
+   "promptMs": 730
+  },
+  "qwen3:1.7b:mtfkwz:can you help me write an email to my bos": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 468,
+   "evalMs": 237,
+   "promptMs": 190
+  },
+  "qwen3:1.7b:1xq4cez:whats the difference between a virus and": {
+   "content": "{\"kind\":\"chat\"}",
+   "tool_calls": [],
+   "ms": 424,
+   "evalMs": 241,
+   "promptMs": 175
+  },
+  "qwen3:1.7b:fg28va:uh": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 422,
+   "evalMs": 233,
+   "promptMs": 182
+  },
+  "qwen3:1.7b:1jpzdkl:um": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 409,
+   "evalMs": 256,
+   "promptMs": 145
+  },
+  "qwen3:1.7b:1gs5xom:ox o d 2": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 419,
+   "evalMs": 252,
+   "promptMs": 157
+  },
+  "qwen3:1.7b:op2cla:the": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 407,
+   "evalMs": 237,
+   "promptMs": 162
+  },
+  "qwen3:1.7b:1r51u20:and": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 405,
+   "evalMs": 251,
+   "promptMs": 146
+  },
+  "qwen3:1.7b:1md3w98:uh um": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 452,
+   "evalMs": 266,
+   "promptMs": 179
+  },
+  "qwen3:1.7b:lnf0br:zzz": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 398,
+   "evalMs": 245,
+   "promptMs": 145
+  },
+  "qwen3:1.7b:stuew9:a b c": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 424,
+   "evalMs": 256,
+   "promptMs": 158
+  },
+  "qwen3:1.7b:slkym7:ffff": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 413,
+   "evalMs": 250,
+   "promptMs": 154
+  },
+  "qwen3:1.7b:r0b6yt:so": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 417,
+   "evalMs": 252,
+   "promptMs": 157
+  },
+  "qwen3:1.7b:3ymkpq:eddie argus open spotify": {
+   "content": "{\"kind\":\"command\",\"command\":\"open spotify\"}",
+   "tool_calls": [],
+   "ms": 661,
+   "evalMs": 495,
+   "promptMs": 158
+  },
+  "qwen3:1.7b:10ev0ue:august turn on the lights": {
+   "content": "{\"kind\":\"command\",\"command\":\"turn on the lights\"}",
+   "tool_calls": [],
+   "ms": 788,
+   "evalMs": 634,
+   "promptMs": 146
+  },
+  "qwen3:1.7b:1fgbsg5:argos what time is it": {
+   "content": "{\"kind\":\"command\",\"command\":\"what's the time\"}",
+   "tool_calls": [],
+   "ms": 741,
+   "evalMs": 583,
+   "promptMs": 150
+  },
+  "qwen3:1.7b:4iq9mu:argus paws the music": {
+   "content": "{\"kind\":\"command\",\"command\":\"pause the music\"}",
+   "tool_calls": [],
+   "ms": 719,
+   "evalMs": 562,
+   "promptMs": 149
+  },
+  "qwen3:1.7b:oa3s0v:volum up": {
+   "content": "{\"kind\":\"command\",\"command\":\"volume up\"}",
+   "tool_calls": [],
+   "ms": 650,
+   "evalMs": 505,
+   "promptMs": 138
+  },
+  "qwen3:1.7b:g6bnt3:take a screen shoot phrases argus knows ": {
+   "content": "{\"kind\":\"command\",\"command\":\"take a screenshot\"}",
+   "tool_calls": [],
+   "ms": 987,
+   "evalMs": 582,
+   "promptMs": 398
+  },
+  "qwen3:1.7b:zyxey6:turn of the lights phrases argus knows t": {
+   "content": "{\"kind\":\"command\",\"command\":\"turn off the lights\"}",
+   "tool_calls": [],
+   "ms": 1056,
+   "evalMs": 642,
+   "promptMs": 406
+  },
+  "qwen3:1.7b:1uyxgjk:set a time for five minutes phrases argu": {
+   "content": "{\"kind\":\"command\",\"command\":\"set a timer for 5 minutes\"}",
+   "tool_calls": [],
+   "ms": 1222,
+   "evalMs": 773,
+   "promptMs": 442
+  },
+  "qwen3:1.7b:zkgll5:flip a coins": {
+   "content": "{\"kind\":\"command\",\"command\":\"flip the coin\"}",
+   "tool_calls": [],
+   "ms": 757,
+   "evalMs": 578,
+   "promptMs": 172
+  },
+  "qwen3:1.7b:fxyovw:show desk top phrases argus knows that m": {
+   "content": "{\"kind\":\"command\",\"command\":\"show desk top\"}",
+   "tool_calls": [],
+   "ms": 976,
+   "evalMs": 568,
+   "promptMs": 398
+  },
+  "qwen3:1.7b:1h1zg8q:next song please august phrases argus kn": {
+   "content": "{\"kind\":\"command\",\"command\":\"next song\"}",
+   "tool_calls": [],
+   "ms": 935,
+   "evalMs": 532,
+   "promptMs": 395
+  },
+  "qwen3:1.7b:nrh17x:arcus dim the lights": {
+   "content": "{\"kind\":\"command\",\"command\":\"dim the lights\"}",
+   "tool_calls": [],
+   "ms": 735,
+   "evalMs": 563,
+   "promptMs": 162
+  },
+  "qwen3:1.7b:hxh7zy:i want to change some settings": {
+   "content": "{\"kind\":\"none\"}",
+   "tool_calls": [],
+   "ms": 429,
+   "evalMs": 265,
+   "promptMs": 157
+  }
+ }
+}

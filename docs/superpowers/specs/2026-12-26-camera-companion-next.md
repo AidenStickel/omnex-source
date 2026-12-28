@@ -415,3 +415,8 @@ native folder picker; everything, exactly.
 - **Guide:** `docs/migration-guide/` → `docs/Omnex_Backup_and_New_PC_Guide.pdf`.
 - **Not tried for real:** no backup of the owner's real data was run; no restore onto a real new PC; the docker dump
   path was not run during testing (same command as selfhost/backup.sh).
+
+### Understand any wording + understanding test set (as built, 2026-12-27)
+- **What:** sentences no fixed phrase matches go to the quick local model (qwen3:1.7b): a plain-command rewrite that must run through the normal matcher and share a word with what was said, or, for indirect wordings, a strict-JSON pick from the 16 closest intents that must agree with the rewrite. Checked against the catalogs before anything runs; two uses make a wording a learned phrasing.
+- **Where:** `src/lib/voice/intent/` (lazy), `src/lib/convo/intentHook.ts` (called from `runtime.ts` take()), Rust `argus_intent` (`src-tauri/src/argus_talk/intent.rs`). Settings `argus.understand` (on) and `argus.understandSmart` (off: 10-30 s per escalation measured here) in the Conversation card.
+- **Score:** `tests/fixtures/understanding.json` (256 phrases), `scripts/understanding-score.mjs`, `docs/understanding-score.json`: 68.8% rules only, 80.5% with the model. Full design and numbers: `docs/superpowers/specs/2026-12-27-understanding.md`.

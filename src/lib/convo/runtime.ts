@@ -24,6 +24,7 @@ import { canDo, howTo, noHowTo } from "./selfhelp";
 import { MOOD_INTENTS, smallTalkOf, type Intent } from "./smalltalk";
 import { moodFromFace, MOOD_OFFER, offerOk, statusQuip } from "./signature";
 import { chatAnswer, ensureModels, haveBrain } from "./chatRun";
+import { tryIntent } from "./intentHook";
 import { addr, meName, ownerName, persona, rt, sayLine, serious, type ConvoHost } from "./live";
 
 
@@ -93,6 +94,8 @@ async function take(text: string, d: Decision): Promise<boolean> {
   switch (r.kind) {
     case "command":
     case "unclear":
+      // Nothing ran: the local model may still understand the wording (intentHook.ts), before "Did you mean …?".
+      if (await tryIntent(text, d, r)) return true;
       rt.mem.add({ who: "owner", text, at: now, intent: "cmd" });
       return false;
     case "multi":
@@ -103,10 +106,14 @@ async function take(text: string, d: Decision): Promise<boolean> {
       const d2 = h.decide(r.rest);
       if (d2.kind === "run") return void h.command(r.rest), true;
       if (smallTalkOf(r.rest)) return void small(r.intent, text), true;
+      // "Hey august, turn on the lights": the rest may still be a request the model understands.
+      if (await tryIntent(r.rest, d2, { kind: "chat", more: false })) return true;
       if (rt.s.chat && haveBrain()) return void chatAnswer(text, false), true;
       return void small(r.intent, text), true;
     }
     case "chat":
+      // "I can't see anything" sounds like chat but is a request: the model step looks first.
+      if (await tryIntent(text, d, r)) return true;
       return void chatAnswer(r.text ?? text, r.more), true;
     case "selfhelp":
       return void selfHelp(r.what, r.query, text), true;

@@ -45,6 +45,12 @@ export interface ConvoSettings {
   mood: boolean;
   /** Answer 19: "good answer" / "bad answer" and thumbs after a reply are logged on this PC. */
   rateReplies: boolean;
+  /** "Understand any wording" (spec 2026-12-27-understanding.md): a sentence no fixed phrase matches goes to the
+   *  quick local model, which maps it to a command ("make it brighter in here" → brighten the lights). */
+  understand: boolean;
+  /** When the quick model's pick isn't confirmed, ask the smart model once. Off by default: measured on the owner's
+   *  PC it took 10–30 s (the two models don't fit in video memory together, so each swap reloads one). */
+  understandSmart: boolean;
 }
 
 export const CONVO_DEFAULTS: ConvoSettings = {
@@ -59,6 +65,8 @@ export const CONVO_DEFAULTS: ConvoSettings = {
   signature: true,
   mood: true,
   rateReplies: true,
+  understand: true,
+  understandSmart: false,
 };
 
 const CONVO_CHOICES: Partial<Record<keyof ConvoSettings, readonly string[]>> = {
