@@ -1,0 +1,71 @@
+<section class="flow">
+<h3 id="pinout">Pinout and full wiring per glove</h3>
+<table class="sm"><thead><tr><th>Function</th><th>ESP32 pin</th><th>Connects to</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Thumb sensor</td><td>GPIO 36 (VP)</td><td>Pot wiper, or flex/47 k&Omega; junction</td><td>ADC1, input only</td></tr>
+<tr><td>Index sensor</td><td>GPIO 39 (VN)</td><td>Same</td><td>ADC1, input only</td></tr>
+<tr><td>Middle sensor</td><td>GPIO 34</td><td>Same</td><td>ADC1, input only</td></tr>
+<tr><td>Ring sensor</td><td>GPIO 35</td><td>Same</td><td>ADC1, input only</td></tr>
+<tr><td>Pinky sensor</td><td>GPIO 32</td><td>Same</td><td>ADC1</td></tr>
+<tr><td>Battery sense</td><td>GPIO 33</td><td>Middle of 100 k&Omega; / 100 k&Omega; from switched BAT+</td><td>Read every 5 s</td></tr>
+<tr><td>Vibration motor</td><td>GPIO 23</td><td>1 k&Omega; to the 2N2222 base</td><td>PWM 20 kHz, 8-bit</td></tr>
+<tr><td>IMU SDA / SCL</td><td>GPIO 21 / 22</td><td>IMU SDA / SCL</td><td>I&sup2;C at 400 kHz, 3.3 V</td></tr>
+<tr><td>Status LED</td><td>GPIO 2</td><td>On-board LED</td><td>See Chapter 5</td></tr>
+<tr><td>Touch pads</td><td>GPIO 26, 27, 14, 13</td><td>Index, middle, ring, pinky pads; thumb pad to GND</td><td>Optional, <code>TOUCH_PADS 1</code></td></tr>
+<tr><td>Setup reset</td><td>GPIO 0 (BOOT button)</td><td>&mdash;</td><td>Hold 3 s at power-up</td></tr>
+<tr><td>Power</td><td>3V3, GND</td><td>Regulator output, or the board's own charger</td><td>Never LiPo into 5 V with an AMS1117</td></tr>
+</tbody></table>
+<div class="wd"><svg viewBox="0 0 640 328" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<text x="320.0" y="16" text-anchor="middle" font-weight="700" font-size="12">Right glove, seen from the back of the hand</text>
+<rect x="200" y="150" width="240" height="110" rx="8" fill="#16181d"/><text x="320.0" y="172" text-anchor="middle" fill="#fff" font-weight="700">ESP32</text>
+<rect x="32" y="30" width="76" height="40" rx="6" fill="#fff6e5" stroke="#f59e0b"/><text x="70" y="47" text-anchor="middle" font-weight="700">Thumb</text><text x="70" y="62" text-anchor="middle" font-size="9.5">sensor</text>
+<path d="M70,70 L70,110 L220,110 L220,150" stroke="#257de0" stroke-width="1.8" fill="none"/>
+<text x="220" y="190" text-anchor="middle" fill="#9fd0ff" font-size="9.5">GPIO</text><text x="220" y="203" text-anchor="middle" fill="#9fd0ff" font-size="9.5">36 (VP)</text>
+<rect x="157" y="30" width="76" height="40" rx="6" fill="#fff6e5" stroke="#f59e0b"/><text x="195" y="47" text-anchor="middle" font-weight="700">Index</text><text x="195" y="62" text-anchor="middle" font-size="9.5">sensor</text>
+<path d="M195,70 L195,110 L270,110 L270,150" stroke="#257de0" stroke-width="1.8" fill="none"/>
+<text x="270" y="190" text-anchor="middle" fill="#9fd0ff" font-size="9.5">GPIO</text><text x="270" y="203" text-anchor="middle" fill="#9fd0ff" font-size="9.5">39 (VN)</text>
+<rect x="282" y="30" width="76" height="40" rx="6" fill="#fff6e5" stroke="#f59e0b"/><text x="320" y="47" text-anchor="middle" font-weight="700">Middle</text><text x="320" y="62" text-anchor="middle" font-size="9.5">sensor</text>
+<path d="M320,70 L320,110 L320,110 L320,150" stroke="#257de0" stroke-width="1.8" fill="none"/>
+<text x="320" y="190" text-anchor="middle" fill="#9fd0ff" font-size="9.5">GPIO</text><text x="320" y="203" text-anchor="middle" fill="#9fd0ff" font-size="9.5">34</text>
+<rect x="407" y="30" width="76" height="40" rx="6" fill="#fff6e5" stroke="#f59e0b"/><text x="445" y="47" text-anchor="middle" font-weight="700">Ring</text><text x="445" y="62" text-anchor="middle" font-size="9.5">sensor</text>
+<path d="M445,70 L445,110 L370,110 L370,150" stroke="#257de0" stroke-width="1.8" fill="none"/>
+<text x="370" y="190" text-anchor="middle" fill="#9fd0ff" font-size="9.5">GPIO</text><text x="370" y="203" text-anchor="middle" fill="#9fd0ff" font-size="9.5">35</text>
+<rect x="532" y="30" width="76" height="40" rx="6" fill="#fff6e5" stroke="#f59e0b"/><text x="570" y="47" text-anchor="middle" font-weight="700">Pinky</text><text x="570" y="62" text-anchor="middle" font-size="9.5">sensor</text>
+<path d="M570,70 L570,110 L420,110 L420,150" stroke="#257de0" stroke-width="1.8" fill="none"/>
+<text x="420" y="190" text-anchor="middle" fill="#9fd0ff" font-size="9.5">GPIO</text><text x="420" y="203" text-anchor="middle" fill="#9fd0ff" font-size="9.5">32</text>
+<text x="320.0" y="277" text-anchor="middle" font-size="9.5" fill="#5a6170">each sensor also gets 3V3 and GND (and its 47 k&#937; resistor if flex)</text>
+<text x="432" y="220" text-anchor="end" fill="#fff" font-size="9.5">GPIO 23</text><line x1="440" y1="217" x2="480" y2="217" stroke="#d64545" stroke-width="1.8"/><text x="484" y="220" font-size="9.5">motor driver (Fig. 3)</text>
+<text x="432" y="234" text-anchor="end" fill="#fff" font-size="9.5">GPIO 21 / 22</text><line x1="440" y1="231" x2="480" y2="231" stroke="#1f7a3d" stroke-width="1.8"/><text x="484" y="234" font-size="9.5">IMU SDA / SCL</text>
+<text x="432" y="248" text-anchor="end" fill="#fff" font-size="9.5">GPIO 2</text><line x1="440" y1="245" x2="480" y2="245" stroke="#2a2e37" stroke-width="1.8"/><text x="484" y="248" font-size="9.5">status LED (on board)</text>
+<text x="208" y="220" fill="#fff" font-size="9.5">GPIO 33</text><line x1="160" y1="217" x2="200" y2="217" stroke="#257de0" stroke-width="1.8"/><text x="156" y="220" text-anchor="end" font-size="9.5">battery sense divider</text>
+<text x="208" y="234" fill="#fff" font-size="9.5">3V3 / GND</text><line x1="160" y1="231" x2="200" y2="231" stroke="#d64545" stroke-width="1.8"/><text x="156" y="234" text-anchor="end" font-size="9.5">sensors, IMU, regulator</text>
+<text x="208" y="248" fill="#fff" font-size="9.5">26 27 14 13</text><line x1="160" y1="245" x2="200" y2="245" stroke="#8a6d3b" stroke-width="1.8"/><text x="156" y="248" text-anchor="end" font-size="9.5">touch pads (optional)</text>
+<rect x="40" y="288" width="560" height="34" rx="6" fill="#f5f7fb" stroke="#d9dce3"/><text x="320.0" y="303" text-anchor="middle" font-size="10">Setup page: Hand = <tspan font-weight="700">Right</tspan>. Packets carry "hand":"R". Wiring is identical on both gloves;</text><text x="320.0" y="316" text-anchor="middle" font-size="10">only where each sensor sits on the hand is mirrored.</text>
+</svg><div class="cap">Figure 6. Full wiring, right glove [7], [8].</div></div>
+<div class="wd"><svg viewBox="0 0 640 328" width="620" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="10.5">
+<text x="320.0" y="16" text-anchor="middle" font-weight="700" font-size="12">Left glove, seen from the back of the hand</text>
+<rect x="200" y="150" width="240" height="110" rx="8" fill="#16181d"/><text x="320.0" y="172" text-anchor="middle" fill="#fff" font-weight="700">ESP32</text>
+<rect x="32" y="30" width="76" height="40" rx="6" fill="#fff6e5" stroke="#f59e0b"/><text x="70" y="47" text-anchor="middle" font-weight="700">Pinky</text><text x="70" y="62" text-anchor="middle" font-size="9.5">sensor</text>
+<path d="M70,70 L70,110 L220,110 L220,150" stroke="#257de0" stroke-width="1.8" fill="none"/>
+<text x="220" y="190" text-anchor="middle" fill="#9fd0ff" font-size="9.5">GPIO</text><text x="220" y="203" text-anchor="middle" fill="#9fd0ff" font-size="9.5">32</text>
+<rect x="157" y="30" width="76" height="40" rx="6" fill="#fff6e5" stroke="#f59e0b"/><text x="195" y="47" text-anchor="middle" font-weight="700">Ring</text><text x="195" y="62" text-anchor="middle" font-size="9.5">sensor</text>
+<path d="M195,70 L195,110 L270,110 L270,150" stroke="#257de0" stroke-width="1.8" fill="none"/>
+<text x="270" y="190" text-anchor="middle" fill="#9fd0ff" font-size="9.5">GPIO</text><text x="270" y="203" text-anchor="middle" fill="#9fd0ff" font-size="9.5">35</text>
+<rect x="282" y="30" width="76" height="40" rx="6" fill="#fff6e5" stroke="#f59e0b"/><text x="320" y="47" text-anchor="middle" font-weight="700">Middle</text><text x="320" y="62" text-anchor="middle" font-size="9.5">sensor</text>
+<path d="M320,70 L320,110 L320,110 L320,150" stroke="#257de0" stroke-width="1.8" fill="none"/>
+<text x="320" y="190" text-anchor="middle" fill="#9fd0ff" font-size="9.5">GPIO</text><text x="320" y="203" text-anchor="middle" fill="#9fd0ff" font-size="9.5">34</text>
+<rect x="407" y="30" width="76" height="40" rx="6" fill="#fff6e5" stroke="#f59e0b"/><text x="445" y="47" text-anchor="middle" font-weight="700">Index</text><text x="445" y="62" text-anchor="middle" font-size="9.5">sensor</text>
+<path d="M445,70 L445,110 L370,110 L370,150" stroke="#257de0" stroke-width="1.8" fill="none"/>
+<text x="370" y="190" text-anchor="middle" fill="#9fd0ff" font-size="9.5">GPIO</text><text x="370" y="203" text-anchor="middle" fill="#9fd0ff" font-size="9.5">39 (VN)</text>
+<rect x="532" y="30" width="76" height="40" rx="6" fill="#fff6e5" stroke="#f59e0b"/><text x="570" y="47" text-anchor="middle" font-weight="700">Thumb</text><text x="570" y="62" text-anchor="middle" font-size="9.5">sensor</text>
+<path d="M570,70 L570,110 L420,110 L420,150" stroke="#257de0" stroke-width="1.8" fill="none"/>
+<text x="420" y="190" text-anchor="middle" fill="#9fd0ff" font-size="9.5">GPIO</text><text x="420" y="203" text-anchor="middle" fill="#9fd0ff" font-size="9.5">36 (VP)</text>
+<text x="320.0" y="277" text-anchor="middle" font-size="9.5" fill="#5a6170">each sensor also gets 3V3 and GND (and its 47 k&#937; resistor if flex)</text>
+<text x="432" y="220" text-anchor="end" fill="#fff" font-size="9.5">GPIO 23</text><line x1="440" y1="217" x2="480" y2="217" stroke="#d64545" stroke-width="1.8"/><text x="484" y="220" font-size="9.5">motor driver (Fig. 3)</text>
+<text x="432" y="234" text-anchor="end" fill="#fff" font-size="9.5">GPIO 21 / 22</text><line x1="440" y1="231" x2="480" y2="231" stroke="#1f7a3d" stroke-width="1.8"/><text x="484" y="234" font-size="9.5">IMU SDA / SCL</text>
+<text x="432" y="248" text-anchor="end" fill="#fff" font-size="9.5">GPIO 2</text><line x1="440" y1="245" x2="480" y2="245" stroke="#2a2e37" stroke-width="1.8"/><text x="484" y="248" font-size="9.5">status LED (on board)</text>
+<text x="208" y="220" fill="#fff" font-size="9.5">GPIO 33</text><line x1="160" y1="217" x2="200" y2="217" stroke="#257de0" stroke-width="1.8"/><text x="156" y="220" text-anchor="end" font-size="9.5">battery sense divider</text>
+<text x="208" y="234" fill="#fff" font-size="9.5">3V3 / GND</text><line x1="160" y1="231" x2="200" y2="231" stroke="#d64545" stroke-width="1.8"/><text x="156" y="234" text-anchor="end" font-size="9.5">sensors, IMU, regulator</text>
+<text x="208" y="248" fill="#fff" font-size="9.5">26 27 14 13</text><line x1="160" y1="245" x2="200" y2="245" stroke="#8a6d3b" stroke-width="1.8"/><text x="156" y="248" text-anchor="end" font-size="9.5">touch pads (optional)</text>
+<rect x="40" y="288" width="560" height="34" rx="6" fill="#f5f7fb" stroke="#d9dce3"/><text x="320.0" y="303" text-anchor="middle" font-size="10">Setup page: Hand = <tspan font-weight="700">Left</tspan>. Packets carry "hand":"L". Wiring is identical on both gloves;</text><text x="320.0" y="316" text-anchor="middle" font-size="10">only where each sensor sits on the hand is mirrored.</text>
+</svg><div class="cap">Figure 7. Full wiring, left glove. Same pins; the sensors sit mirrored on the hand [7], [8].</div></div>
+</section>

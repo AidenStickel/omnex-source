@@ -276,12 +276,12 @@ macro_rules! omnex_handlers {
                 voice_studio::vs_pick_file, voice_studio::vs_read_script, voice_studio::vs_open_folder, voice_studio::vs_export, voice_studio::vs_godot_check, voice_studio::vs_fx_data,
             // Voice quality: the pronunciation list.
             voice_pron::voice_pronunciations_get, voice_pron::voice_pronunciations_save,
-            // Downloads: one queue for everything Omnex downloads.
+            // Downloads queue.
             dltrack::commands::downloads_list, dltrack::commands::downloads_control, dltrack::commands::downloads_pause_all,
             dltrack::commands::downloads_settings_set, dltrack::commands::downloads_clear, dltrack::commands::downloads_open_folder,
             dltrack::commands::downloads_begin, dltrack::commands::downloads_report, dltrack::commands::downloads_end,
             // Companion: the desktop companion window.
-            lyrics::lyrics_now_playing, lyrics::lyrics_lookup, lyrics::lyrics_captions, // lyrics and captions in its bubble
+            lyrics::lyrics_now_playing, lyrics::lyrics_lookup, lyrics::lyrics_captions, // lyrics
             companion::companion_show, companion::companion_visible, companion::companion_place, companion::companion_passthrough,
             companion::companion_focus, companion::companion_cursor, companion::companion_sense, companion::companion_edges,
             // Companion Part 1d: windows, screens, overlays, photos, wiki.
@@ -290,14 +290,16 @@ macro_rules! omnex_handlers {
             // Companion desktop life and screen help.
             companion::surfaces::companion_desk_wins, companion::surfaces::companion_win_rect, companion::surfaces::companion_screens,
             companion::screen_look::companion_screen_look,
-            // Camera: recordings folder, files and the local vision models.
+            // Camera: recordings, vision models.
             camera::camera_folder, camera::camera_folder_pick, camera::camera_files, camera::camera_write, camera::camera_open, camera::camera_read,
             camera::models::camera_models, camera::models::camera_model, camera::cloud::camera_cloud_look,
-            // Camera: the hands-free mouse (Windows; armed only while mouse mode is on).
+            // Camera: hands-free mouse.
             camera::mouse::mouse_info, camera::mouse::mouse_arm, camera::mouse::mouse_move, camera::mouse::mouse_button, camera::mouse::mouse_scroll, camera::mouse::mouse_ring,
             camera::handscreen::handscreen_overlay, camera::handscreen::handscreen_frame, camera::handscreen::handscreen_arm, camera::handscreen::handscreen_at, camera::handscreen::handscreen_grab, camera::handscreen::handscreen_place, camera::handscreen::handscreen_minimize, camera::handscreen::handscreen_input,
             // Phone: second camera, check-ins, alerts.
             camera::phone_cam::phone_cam_want, camera::phone_cam::phone_cam_frame, camera::phone_cam::phone_cam_info,
+            // Smart gloves.
+            gloves::gloves_status, gloves::gloves_set, gloves::gloves_pair, gloves::gloves_unpair, gloves::gloves_buzz,
             companion::phone::companion_phone_report, companion::phone::companion_phone_alert, companion::phone::companion_phone_status,
             // Argus Hands: apps on screen and games by voice.
             argus::hands::argus_hands_begin, argus::hands::argus_hands_end, argus::hands::argus_hands_stop, argus::hands::argus_hands_state, argus::hands::argus_hands_observe, argus::hands::argus_hands_act, argus::hands::argus_hands_find,
@@ -311,7 +313,7 @@ macro_rules! omnex_handlers {
             argus_mind::mem::argus_mem_add, argus_mind::mem::argus_mem_search, argus_mind::mem::argus_mem_list, argus_mind::mem::argus_mem_days,
             argus_mind::mem::argus_mem_delete, argus_mind::mem::argus_mem_delete_day, argus_mind::mem::argus_mem_clear,
             argus_mind::mail::argus_mail_status, argus_mind::mail::argus_mail_save, argus_mind::mail::argus_mail_forget, argus_mind::mail::argus_mail_fetch, argus_mind::mail::argus_mail_send,
-            // Ready on open + Close: the boot checklist, start/stop now, quitting with the busy question.
+            // Ready on open + close.
             ready::ready_status, ready::ready_run, ready::ready_stop, ready::close::ready_close, ready::close::ready_close_reply,
             argus_talk::argus_ask, argus_talk::intent::argus_intent, argus_talk::argus_models, argus_talk::argus_weather, argus_talk::argus_geocode, argus_talk::voiceprint::argus_voiceprint, argus_talk::voiceprint::argus_voiceprint_status, argus_talk::song::argus_song, argus_talk::song::argus_song_pick, argus_talk::hud::argus_hud_show, argus_talk::hud::argus_hud_screens, // Argus: talk + full HUD
         ]

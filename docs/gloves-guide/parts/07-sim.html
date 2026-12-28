@@ -1,0 +1,25 @@
+<section class="flow">
+<h2 id="sim">7. Testing without hardware</h2>
+<p>You can try the whole flow before you buy parts. There are two simulators [9], [12].</p>
+<h3>A. Simulate a glove (inside Omnex)</h3>
+<ol class="steps">
+<li>Open <b>Settings &rarr; Gloves</b>. Turn on <b>Simulate a glove</b>.</li>
+<li>"Simulated left glove" and "Simulated right glove" appear, already usable. They open, pinch, open, make a fist and open again every 6 seconds.</li>
+<li>Watch the finger bars and the state word (Open, Pinch, Fist). Try <b>Calibrate</b> and <b>Test buzz</b>. The card shows what the simulated glove "felt".</li>
+<li>Simulated gloves only count from this PC and only while the switch is on [9].</li>
+</ol>
+<h3>B. The simulator script (tests pairing too)</h3>
+<p>The script sends real packets over UDP, like a glove would. It needs Node.js, which Omnex development already uses. It downloads nothing [12].</p>
+<pre>node scripts/glove-sim.mjs                     # right glove, open / pinch / fist cycle, 100 Hz
+node scripts/glove-sim.mjs --hand both         # a left and a right glove
+node scripts/glove-sim.mjs --mode pinch        # hold one shape: open, pinch, fist, point, wave or cycle
+node scripts/glove-sim.mjs --touch             # also send fingertip touch pads
+node scripts/glove-sim.mjs --rate 60 --seconds 30
+node scripts/glove-sim.mjs --host 192.168.1.20 # another PC (Gloves over Wi-Fi on there)</pre>
+<ol class="steps">
+<li>Run the script in a terminal from the Omnex folder.</li>
+<li>In Settings &rarr; Gloves, "glove-sim-R" appears as "Found, not paired". Press <b>Pair</b>.</li>
+<li>The terminal prints "Omnex says welcome". Buzzes print as <code>BUZZ pattern "pair"</code>, then each Test buzz.</li>
+<li>Stop it with Ctrl+C.</li>
+</ol>
+</section>

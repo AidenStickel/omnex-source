@@ -37,6 +37,8 @@ export async function bootCamera() {
   // Advanced calibration: the daily "next chapter" suggestion (only with "when it would help" reminders).
   window.setTimeout(() => void import("../../components/calibrate/camera/cameraDrift").then((m) => m.nextChapterNudge()).catch(() => {}), 240_000);
   installCameraVoice();
+  // Smart gloves: the glove runtime and "calibrate my gloves" (only does anything with gloves on).
+  void import("../gloves/boot").then((m) => m.bootGloves()).catch(() => {});
   await apply().catch(() => {});
   void listen(CAMERA_SETTINGS_EVENT, () => void apply().catch(() => {}));
   // Gestures hub: the quick menu from Ctrl+Alt+G anywhere in this window, or the companion's Gestures button (which

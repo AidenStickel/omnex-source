@@ -690,6 +690,13 @@
    ]
   },
   {
+   "id": "storage:omnex.gloves.calibrateNow",
+   "key": "omnex.gloves.calibrateNow",
+   "files": [
+    "src/lib/gloves/protocol.ts"
+   ]
+  },
+  {
    "id": "storage:omnex.guardian.signinSeen",
    "key": "omnex.guardian.signinSeen",
    "files": [
@@ -852,6 +859,7 @@
    "key": "omnex.settingsOpen",
    "files": [
     "src/devPreview.ts",
+    "src/lib/gloves/voice.ts",
     "src/pages/SettingsPage.tsx"
    ]
   },

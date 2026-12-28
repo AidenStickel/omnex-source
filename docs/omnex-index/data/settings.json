@@ -1665,6 +1665,50 @@
   "device": true
  },
  {
+  "id": "setting:device.gloves.on",
+  "key": "device.gloves.on",
+  "field": "ON_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/gloves/mod.rs",
+  "device": true
+ },
+ {
+  "id": "setting:device.gloves.paired",
+  "key": "device.gloves.paired",
+  "field": "PAIRED_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/gloves/mod.rs",
+  "device": true
+ },
+ {
+  "id": "setting:device.gloves.sim",
+  "key": "device.gloves.sim",
+  "field": "SIM_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/gloves/mod.rs",
+  "device": true
+ },
+ {
+  "id": "setting:device.gloves.wifi",
+  "key": "device.gloves.wifi",
+  "field": "WIFI_KEY",
+  "area": "Backend stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src-tauri/src/gloves/mod.rs",
+  "device": true
+ },
+ {
   "id": "setting:device.gpu_mode",
   "key": "device.gpu_mode",
   "field": "MODE_SETTING",
@@ -5243,6 +5287,17 @@
   "default": "",
   "doc": "",
   "source": "src/lib/camera/games/gTrivia.ts",
+  "device": false
+ },
+ {
+  "id": "setting:omnex.gloves.calibrateNow",
+  "key": "omnex.gloves.calibrateNow",
+  "field": "CALIBRATE_KEY",
+  "area": "Other stored keys",
+  "type": "",
+  "default": "",
+  "doc": "",
+  "source": "src/lib/gloves/protocol.ts",
   "device": false
  },
  {

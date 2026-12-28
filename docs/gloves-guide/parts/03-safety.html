@@ -1,0 +1,15 @@
+<section class="flow">
+<h2 id="safety">3. Safety</h2>
+<div class="warnbox"><b>LiPo batteries store a lot of energy.</b> A short circuit or a puncture can make one swell, burn or vent hot gas [14]. You wear these on your hands, so follow every rule below.</div>
+<ul class="tight">
+<li><b>Never short the battery.</b> Keep the red and black leads apart. Cut and solder one lead at a time. Tape the bare end before you cut the other.</li>
+<li><b>Use protected charging.</b> Use a TP4056 module with the DW01 protection chip, or a board with a built-in charger [15]. Charge at 1 A or less. A 500 mAh cell wants 0.5 A or less: swap the TP4056 current resistor (R_PROG) to about 2.4 k&Omega; for 0.5 A [15].</li>
+<li><b>Charge off the hand.</b> Take the glove off to charge. Charge on a hard, non-flammable surface. Stay nearby.</li>
+<li><b>Stop at the first sign of trouble.</b> A swollen, hot, hissing or smelly cell goes outside on a non-flammable surface. Do not charge it again.</li>
+<li><b>Insulate everything.</b> Put heat-shrink over every solder joint. No bare metal may touch the skin or another joint.</li>
+<li><b>Protect the cell.</b> Mount it on the back of the hand in a case or padded pouch. Keep it away from sharp edges and from bending.</li>
+<li><b>Fusing.</b> The protected charger cuts off at about 3 A and at low voltage [15]. For an extra guard, add a 500 mA polyfuse in the battery's positive lead. {ASSUME}</li>
+<li><b>Solder safely.</b> Work in a ventilated room. Wash your hands after handling leaded solder. Wear eye protection when cutting wire.</li>
+<li><b>Mind the motor.</b> The flyback diode is required. Without it, the motor's voltage spike can kill the transistor or the ESP32 [7].</li>
+</ul>
+</section>

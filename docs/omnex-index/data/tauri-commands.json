@@ -3384,6 +3384,51 @@
   "async": false
  },
  {
+  "id": "tauri:gloves::gloves_buzz",
+  "name": "gloves_buzz",
+  "module": "gloves",
+  "file": "src-tauri/src/gloves/mod.rs",
+  "registered": true,
+  "doc": "Buzzes `target` (\"L\", \"R\", \"both\" or a glove id): `pattern` when given, else `ms` at `strength`. Returns how many gloves it went to.",
+  "async": false
+ },
+ {
+  "id": "tauri:gloves::gloves_pair",
+  "name": "gloves_pair",
+  "module": "gloves",
+  "file": "src-tauri/src/gloves/mod.rs",
+  "registered": true,
+  "doc": "",
+  "async": false
+ },
+ {
+  "id": "tauri:gloves::gloves_set",
+  "name": "gloves_set",
+  "module": "gloves",
+  "file": "src-tauri/src/gloves/mod.rs",
+  "registered": true,
+  "doc": "Turns gloves, Gloves over Wi-Fi or the simulated glove on or off (saved on this PC).",
+  "async": false
+ },
+ {
+  "id": "tauri:gloves::gloves_status",
+  "name": "gloves_status",
+  "module": "gloves",
+  "file": "src-tauri/src/gloves/mod.rs",
+  "registered": true,
+  "doc": "",
+  "async": false
+ },
+ {
+  "id": "tauri:gloves::gloves_unpair",
+  "name": "gloves_unpair",
+  "module": "gloves",
+  "file": "src-tauri/src/gloves/mod.rs",
+  "registered": true,
+  "doc": "",
+  "async": false
+ },
+ {
   "id": "tauri:gptweb::gptweb_hide",
   "name": "gptweb_hide",
   "module": "gptweb",

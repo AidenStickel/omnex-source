@@ -249,6 +249,16 @@
   "sample": "pub const FUNNEL_PORT: u16 = 8443;"
  },
  {
+  "id": "port:9876",
+  "port": 9876,
+  "files": [
+   "src-tauri/src/gloves/net.rs",
+   "src-tauri/src/gloves/packet.rs",
+   "src/lib/gloves/protocol.ts"
+  ],
+  "sample": "export const PORT = 9876;"
+ },
+ {
   "id": "port:11434",
   "port": 11434,
   "files": [

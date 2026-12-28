@@ -10,6 +10,7 @@ import { FingerClicks, fingerPoint, handInput, HeadClicks, type MouseEv } from "
 import { cantStart, HoldToggle, MouseSafety, undoPause, type OffReason, type Source } from "./safety";
 import { lastRan, setGate, tryOn } from "../gestureRun";
 import type { HandPose, P3 } from "../gestures";
+import { buzzForMouse } from "../../gloves/hook";
 
 export interface MouseView {
   on: boolean;
@@ -272,6 +273,7 @@ export function mouseTick(i: MouseIn) {
       if (p) move(p);
     }
     sendEvs(out.evs);
+    buzzForMouse(out.evs, i.hand); // smart gloves: click, grab and drop buzz (nothing without a glove)
     return ring(true, out.look);
   }
   if (!i.nose) {

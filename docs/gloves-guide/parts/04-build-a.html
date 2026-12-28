@@ -1,0 +1,55 @@
+<section>
+<h2 id="build">4. Step-by-step build</h2>
+<p>Build one glove first. Test it with Omnex (Chapter 6). Then build the second. Both gloves use the same pins and the same firmware; only the hand setting differs [7], [8].</p>
+<div class="flowx">
+<div class="st"><b>Step 1</b>Mount the sensors</div><div class="ar">&rarr;</div>
+<div class="st"><b>Step 2</b>Wire the sensors</div><div class="ar">&rarr;</div>
+<div class="st"><b>Step 3</b>Motor driver</div><div class="ar">&rarr;</div>
+<div class="st"><b>Step 4</b>Battery and switch</div><div class="ar">&rarr;</div>
+<div class="st"><b>Step 5</b>IMU (optional)</div><div class="ar">&rarr;</div>
+<div class="st"><b>Step 6</b>Route and relieve</div>
+</div>
+
+<h3>Step 1. Mount the finger sensors on the glove</h3>
+<h4>Spools (recommended)</h4>
+<ol class="steps">
+<li>Print five spool holders. Each one holds a badge reel and a potentiometer on one axis, as in the LucidGloves prototype 4 [1].</li>
+<li>Glue or sew the five holders in a row on the back of the hand, just behind the knuckles.</li>
+<li>Tie fishing line from each reel to a small loop sewn on the matching fingertip. Run the line through 2&ndash;3 sewn guide loops along the finger.</li>
+<li>With the hand open, the line is short and the pot sits near one end. Curling the finger pulls line out and turns the pot.</li>
+</ol>
+<h4>Flex sensors (alternative)</h4>
+<ol class="steps">
+<li>Sew a thin fabric sleeve along the back of each finger.</li>
+<li>Slide the flex sensor in, printed side out. Stitch only the fingertip end. The base must slide as the finger bends.</li>
+<li>Keep the sensor's stiff pin end on the back of the hand, not over a knuckle.</li>
+</ol>
+
+<div class="wd"><svg viewBox="0 0 700 300" width="640" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial" font-size="11">
+<!-- right hand, back view (thumb on the left) -->
+<g fill="#fdf7ec" stroke="#8a6d3b" stroke-width="1.5">
+<path d="M150,285 L150,190 Q150,175 160,170 L330,170 Q345,175 345,190 L345,285 Z"/>
+<rect x="165" y="70" width="34" height="105" rx="16"/>
+<rect x="208" y="45" width="34" height="130" rx="16"/>
+<rect x="251" y="55" width="34" height="120" rx="16"/>
+<rect x="294" y="85" width="32" height="90" rx="15"/>
+<path d="M150,215 Q110,190 90,140 Q85,122 100,118 Q115,116 122,135 L160,195 Z"/>
+</g>
+<g stroke="#d64545" stroke-width="1.6" fill="none">
+<line x1="182" y1="80" x2="182" y2="198"/><line x1="225" y1="55" x2="225" y2="198"/><line x1="268" y1="65" x2="268" y2="198"/><line x1="310" y1="95" x2="310" y2="198"/><path d="M104,128 Q125,170 165,205"/>
+</g>
+<g fill="#2a2e37"><rect x="170" y="196" width="24" height="16" rx="3"/><rect x="213" y="196" width="24" height="16" rx="3"/><rect x="256" y="196" width="24" height="16" rx="3"/><rect x="298" y="196" width="24" height="16" rx="3"/><rect x="155" y="202" width="22" height="16" rx="3" transform="rotate(-30 166 210)"/></g>
+<g fill="#d64545"><circle cx="182" cy="80" r="3"/><circle cx="225" cy="55" r="3"/><circle cx="268" cy="65" r="3"/><circle cx="310" cy="95" r="3"/><circle cx="104" cy="128" r="3"/></g>
+<rect x="200" y="235" width="90" height="40" rx="5" fill="#16181d"/><text x="245" y="252" text-anchor="middle" fill="#fff" font-size="10">ESP32 board</text><text x="245" y="266" text-anchor="middle" fill="#9aa1ae" font-size="9">+ battery below</text>
+<g fill="#2a2e37" font-size="11">
+<text x="380" y="70" font-weight="700">Back of the right hand</text>
+<text x="380" y="95"><tspan fill="#d64545">&#9679;</tspan> fingertip loop (string ends here)</text>
+<text x="380" y="115"><tspan fill="#d64545">&#9472;</tspan> fishing line through guide loops</text>
+<text x="380" y="135"><tspan fill="#2a2e37">&#9632;</tspan> spool holder: badge reel + 10 k&#937; pot</text>
+<text x="380" y="155">Board and battery: wrist end, in a case</text>
+<text x="380" y="185" font-weight="700">Left hand:</text>
+<text x="380" y="203">the mirror image (thumb on the right).</text>
+<text x="380" y="221">Same pins, same firmware.</text>
+</g>
+</svg><div class="cap">Figure 2. Where the spools, strings and board go on the back of the hand [1].</div></div>
+</section>

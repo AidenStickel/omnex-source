@@ -312,6 +312,23 @@
   "source": "src/lib/voice/commands.ts"
  },
  {
+  "id": "action:gloves",
+  "action": "gloves",
+  "group": "Camera",
+  "describe": "Smart gloves: calibrate them or open their settings.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text"
+  ],
+  "examples": [
+   "calibrate my gloves",
+   "calibrate the left glove",
+   "glove settings"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
   "id": "action:close_others",
   "action": "close_others",
   "group": "Computer: apps, windows and browser",

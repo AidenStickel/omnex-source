@@ -31,6 +31,7 @@ const HomeSensesCard = lazy(() => import("../components/HomeSensesCard"));
 const BackupCard = lazy(() => import("../components/backup/BackupCard"));
 // Settings → Startup (2026-12-27): ready on open and what closing shuts down, loaded on demand.
 const StartupCard = lazy(() => import("../components/startup/StartupCard"));
+const GlovesCard = lazy(() => import("../components/gloves/GlovesCard")); // Smart gloves (spec 2026-12-27-gloves)
 
 
 /** 5.8 (N53): one About you profile sent to every AI (Claude, ChatGPT, local), off per chat or in temporary chats. */
@@ -516,13 +517,14 @@ function BackupsCard() {
 
 const BACKUP_KIND: Record<string, string> = { daily: "daily", reset: "before Start fresh", downgrade: "before installing an older version", restore: "before a restore" };
 
-type GroupId = "general" | "appearance" | "startup" | "account" | "sync" | "privacy" | "devices" | "updates" | "backup" | "data" | "advanced" | "developer";
+type GroupId = "general" | "appearance" | "startup" | "gloves" | "account" | "sync" | "privacy" | "devices" | "updates" | "backup" | "data" | "advanced" | "developer";
 interface SettingsGroupDef { id: GroupId; icon: string; color: string; title: string; summary: string; keywords: string }
 /** 5.6.11: Settings are grouped into categories you click to open (owner: more compact and organized, with search). */
 const SETTINGS_GROUPS: SettingsGroupDef[] = [
   { id: "general", icon: "⚙", color: "#a78bfa", title: "General", summary: "About you, mode, workflow autonomy, voice control, push-to-talk, desktop and folder access", keywords: "voice control jarvis wake word wake phrase hey omnex hotkey speak listen commands text to speech elevenlabs about you profile personal instructions custom instructions simple advanced mode autonomy approve approval workflow steps ask automatic push to talk voice microphone whisper speech dictation desktop notifications windows tray global shortcuts hotkeys computer actions folder access allowed folders" },
   { id: "appearance", icon: "🎨", color: "#f472b6", title: "Appearance", summary: "Look, variant, menu, display and intro", keywords: "linear pro notion workspace graphite snow ink soft dark paper sepia variant menu sectioned sidebar top bar mega-menu m2 m3 resize width pinned recent chat code layout look menu button split panel icon launcher sidebar environments server page look tabbed console section rail one page status wall service explorer theme carbon pro dark light colors icons logo animation animate display full screen zoom size startup intro sound volume replay" },
   { id: "startup", icon: "⏻", color: "#22d3ee", title: "Startup", summary: "What starts when Omnex opens and what shuts down when it closes", keywords: "startup start up open boot ready on open close quit exit shut down shutdown voice speech orpheus ollama models preload warm brains argus camera tracking docker tailscale signalrgb lights low vram checklist systems ready lm studio unload test copy downloads pause busy keep running" },
+  { id: "gloves", icon: "🧤", color: "#f59e0b", title: "Gloves", summary: "DIY smart gloves: pair, calibrate, buzz test, Wi-Fi and a simulated glove", keywords: "gloves smart glove diy esp32 flex sensor finger fingers pinch fist haptic buzz vibration calibrate calibration pair unpair simulate simulator wifi udp 9876 battery hands on screen" },
   { id: "account", icon: "👤", color: "#5eead4", title: "Account & sync", summary: "Omnex account, cloud sync, API keys and this computer's backups (the server moved to the Server page)", keywords: "account sign in sign out profile email cloud sync supabase server self-host api keys tokens vault docker tailscale private server backups restore export import moved server page" },
   { id: "sync", icon: "⇅", color: "#a5b4fc", title: "Live sync", summary: "Claude and ChatGPT chats, Claude Code and Codex sessions, synced into Omnex as they happen", keywords: "live sync claude chatgpt claude.ai chatgpt.com conversations chats sessions claude code codex browser extension import carry over continue sync now last sync badge" },
   { id: "privacy", icon: "🛡", color: "#34d399", title: "Privacy & spending", summary: "Privacy firewall, offline switch, monthly budget and prices", keywords: "privacy firewall sensitive data offline local only switch budget spending cost money monthly limit price overrides dollars" },
@@ -948,6 +950,11 @@ export function SettingsPage(props: {
             {g.id === "startup" && (
               <Suspense fallback={<div className="card"><p className="muted small">Loading startup…</p></div>}>
                 <StartupCard />
+              </Suspense>
+            )}
+            {g.id === "gloves" && (
+              <Suspense fallback={<div className="card"><p className="muted small">Loading gloves…</p></div>}>
+                <GlovesCard />
               </Suspense>
             )}
             {g.id === "backup" && (
