@@ -137,6 +137,7 @@ export function VoiceControl(props: { page: string }) {
         // Companion: its voice commands load after start-up (they also open it when it's off).
         void import("../lib/voice/companionCommands").then((m) => m.installCompanion(raw)).catch(() => {});
         void import("../lib/voice/argusHandsCommands").then((m) => m.installArgusHands()).catch(() => {}); // Argus Hands: apps on screen, games
+        void import("../lib/voice/autonomyCommands").then((m) => m.installAutonomyCommands()).catch(() => {}); // Autonomy: "Argus, stop all work" / "resume work"
         void import("../lib/argus/control/boot").then((m) => m.startControl(raw)).catch(() => {}); // Argus Control: lights, protocols, performance
         void import("../lib/convo/runtime").then((m) => m.installConvo(ctl, raw)).catch(() => {}); // Conversation: small talk, chat with the local brain
         void import("../lib/voice/v3/clapWake").then((m) => m.installClapWake(ctl, raw)).catch(() => {}); // Clap twice to wake

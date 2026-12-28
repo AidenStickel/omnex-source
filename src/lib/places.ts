@@ -123,6 +123,7 @@ export const PLACES: Place[] = [
     tabs: [
       { id: "settings", label: "Settings", icon: "⚙" },
       { id: "server", label: "Server", icon: "🛡" },
+      { id: "autonomy", label: "Autonomy", icon: "⟲" },
       { id: "storage", label: "Storage", icon: "◔" },
       { id: "installs", label: "Apps", icon: "⤓" },
       { id: "pcsetup", label: "New PC setup", icon: "✓" },

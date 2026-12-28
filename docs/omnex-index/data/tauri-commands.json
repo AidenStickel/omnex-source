@@ -909,6 +909,60 @@
   "async": true
  },
  {
+  "id": "tauri:auto::auto_answer",
+  "name": "auto_answer",
+  "module": "auto",
+  "file": "src-tauri/src/auto/mod.rs",
+  "registered": true,
+  "doc": "The owner's answer to an approval: `answers\\<id>.json`.",
+  "async": true
+ },
+ {
+  "id": "tauri:auto::auto_overview",
+  "name": "auto_overview",
+  "module": "auto",
+  "file": "src-tauri/src/auto/mod.rs",
+  "registered": true,
+  "doc": "Everything the Autonomy page shows.",
+  "async": true
+ },
+ {
+  "id": "tauri:auto::auto_resume",
+  "name": "auto_resume",
+  "module": "auto",
+  "file": "src-tauri/src/auto/mod.rs",
+  "registered": true,
+  "doc": "Resume: deletes STOP.",
+  "async": true
+ },
+ {
+  "id": "tauri:auto::auto_run",
+  "name": "auto_run",
+  "module": "auto",
+  "file": "src-tauri/src/auto/mod.rs",
+  "registered": true,
+  "doc": "Starts one of the scripts detached: \"backup\" (`-Reason manual`), \"rollback\" (`-Snapshot <folder>`, the window asks first) or \"lab\". A missing script is an error the window shows.",
+  "async": true
+ },
+ {
+  "id": "tauri:auto::auto_status",
+  "name": "auto_status",
+  "module": "auto",
+  "file": "src-tauri/src/auto/mod.rs",
+  "registered": true,
+  "doc": "The small reading for the Home chip and voice: state, task, usage and whether STOP is there.",
+  "async": true
+ },
+ {
+  "id": "tauri:auto::auto_stop",
+  "name": "auto_stop",
+  "module": "auto",
+  "file": "src-tauri/src/auto/mod.rs",
+  "registered": true,
+  "doc": "Stop all work: creates STOP. `by` is \"button\" or \"voice\".",
+  "async": true
+ },
+ {
   "id": "tauri:automation::automation_emergency_stop",
   "name": "automation_emergency_stop",
   "module": "automation",

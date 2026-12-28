@@ -1,7 +1,7 @@
 // Pill Tabs Home (Clean Slate A, docs/overhaul-looks/preview/r2-cs-a.js "home"): the Home tabs and gear, the Argus
 // mark, a big greeting, one ask box, four suggestions, then Tonight (scheduled prompts), Waiting for you (unread
 // notifications) and This PC (live meters). Everything comes from data Omnex already has on this computer.
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Page } from "../Sidebar";
@@ -30,6 +30,8 @@ export function ArgusMark(props: { size?: number }) {
 }
 
 const NEEDS_YOU = ["blocked", "needs_approval"];
+// Autonomy: a Stop chip while the 24/7 worker is busy (loads after Home draws).
+const HomeStopChip = lazy(() => import("../auto/HomeStopChip"));
 
 export function PillHome(props: { onNavigate: (p: Page) => void; advanced: boolean; devMode: boolean }) {
   const greeting = useGreeting();
@@ -45,7 +47,7 @@ export function PillHome(props: { onNavigate: (p: Page) => void; advanced: boole
     api.conversations().then((c) => setConvs(Array.isArray(c) ? c : [])).catch(() => {});
     automation.tasks().then((t) => setTasks(Array.isArray(t) ? t : [])).catch(() => {});
     invoke<Scheduled[]>("scheduled_prompts").then((l) => setSched(Array.isArray(l) ? l : [])).catch(() => {});
-    const loadN = () => void notifications.list(40).then((l) => setWaiting((Array.isArray(l) ? l : []).filter((n) => !n.read))).catch(() => {});
+    const loadN = () => void notifications.list(40).then((l) => setWaiting((Array.isArray(l) ? l : []).filter((n) => !n.read && n.kind !== "auto"))).catch(() => {});
     loadN();
     const un = listen(NOTIFICATION_EVENT, loadN);
     const loadHw = () => document.visibilityState === "visible" && void invoke<Hw>("hw_now").then(setHw).catch(() => {});
@@ -68,6 +70,7 @@ export function PillHome(props: { onNavigate: (p: Page) => void; advanced: boole
       <ArgusMark />
       <h1 className="px-greet">{greeting}</h1>
       <p className="px-sub">What can I do for you?</p>
+      <Suspense fallback={null}><HomeStopChip /></Suspense>
       <HomeAsk onNavigate={props.onNavigate} />
       <div className="px-sugg">
         {sugg.map((s) => (

@@ -42,6 +42,7 @@ export function kindTag(kind: string): string {
   if (kind === "models") return "AI";
   if (kind === "server" || kind === "sync" || kind === "heat") return "SYSTEM";
   if (kind === "update") return "UPDATE";
+  if (kind === "auto" || kind === "auto_needs") return "WORKER";
   return "OMNEX";
 }
 

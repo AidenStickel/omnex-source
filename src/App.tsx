@@ -95,6 +95,7 @@ const MultiAIPage = onOpen(() => import("./pages/MultiAIPage"), "MultiAIPage");
 const ProjectsPage = onOpen(() => import("./pages/ProjectsPage"), "ProjectsPage");
 const SettingsPage = onOpen(() => import("./pages/SettingsPage"), "SettingsPage");
 const StoragePage = onOpen(() => import("./pages/StoragePage"), "StoragePage");
+const AutonomyPage = onOpen(() => import("./pages/AutonomyPage"), "AutonomyPage");
 const WhatsNewPage = onOpen(() => import("./pages/WhatsNewPage"), "WhatsNewPage");
 const UsagePage = onOpen(() => import("./pages/UsagePage"), "UsagePage");
 const AiStatusPage = onOpen(() => import("./pages/AiStatusPage"), "AiStatusPage");
@@ -654,6 +655,7 @@ export default function App() {
           {page === "connections" && <ConnectionsPage />}
           {page === "analytics" && <AnalyticsPage />}
           {page === "storage" && <StoragePage />}
+          {page === "autonomy" && <AutonomyPage />}
           {page === "settings" && (
             <SettingsPage version={version} updater={updater} onNavigate={setPage} onReplayIntro={replayIntro} />
           )}

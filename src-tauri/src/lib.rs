@@ -162,6 +162,7 @@ mod argus; // Argus: the JARVIS-like assistant (Hands: apps on screen, games)
 mod ready; // Ready on open + Close: start everything when Omnex opens, shut it down when it quits
 #[path = "argus/mind.rs"]
 mod argus_mind; // Argus Mind: memory, inbox, research, builder and the cloud fallback (spec 2026-12-27-argus-jarvis)
+mod auto; // Autonomy: the 24/7 worker's reports in the Inbox, STOP, answers, backups, Omnex Lab (spec 2026-12-28-autonomy)
 
 use tauri::Manager;
 
@@ -260,6 +261,7 @@ pub fn run() {
             companion::start(app.handle());
             ready::start(app.handle()); // Ready on open (spec 2026-12-27-ready-on-open)
             gloves::start(app.handle()); // Smart gloves: listens on 127.0.0.1:9876 (every network with Gloves over Wi-Fi)
+            auto::start(app.handle()); // Autonomy: worker reports into the Inbox every 15 s
             Ok(())
         })
         // Close: the main window's X fully quits Omnex (asking once when something is busy) unless switched off.

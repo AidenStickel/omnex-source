@@ -13,6 +13,8 @@ import { agentName, CODE_EVENT, codeCall, openCodeSession, type CodeEvent, type 
 
 // N205: programs that use Omnex as a tool ask here before adding notes (loaded on demand).
 const ToolRequestsCard = lazy(() => import("../components/ToolRequestsCard"));
+// Autonomy: the 24/7 worker's approvals (Approve / Decline write its answers file).
+const InboxAutoCard = lazy(() => import("../components/auto/AutoApprovals"));
 
 interface Agent { sessionId: string; ai: string; account: string; project: string | null; status: string; detail: string | null; startedAt: number; updatedAt: number; toolCalls: number }
 
@@ -26,7 +28,8 @@ const GROUPS: [string, string, (k: string) => boolean][] = [
   ["usage", "Usage", (k) => k.startsWith("usage")],
   ["runs", "Runs", (k) => RUNS.includes(k)],
   ["server", "Server", (k) => k === "server"],
-  ["other", "Other", (k) => !k.startsWith("agent") && !k.startsWith("usage") && !ALERTS.includes(k) && !RUNS.includes(k) && k !== "server"],
+  ["auto", "Worker", (k) => k === "auto" || k === "auto_needs"],
+  ["other", "Other", (k) => !k.startsWith("agent") && !k.startsWith("usage") && !ALERTS.includes(k) && !RUNS.includes(k) && k !== "server" && k !== "auto" && k !== "auto_needs"],
 ];
 const STATUS: Record<string, string> = { waiting: "Waiting for you", tool: "Using a tool", working: "Working", idle: "Idle", finished: "Finished" };
 
@@ -237,6 +240,7 @@ export function InboxPage() {
       <CodePrompts />
       <AgentPermissions />
       <Suspense fallback={null}><ToolRequestsCard /></Suspense>
+      <Suspense fallback={null}><InboxAutoCard /></Suspense>
       <AgentsCard />
 
       {(approvals.length > 0 || waiting.length > 0) && (
@@ -282,7 +286,7 @@ export function InboxPage() {
         {shown.length === 0 && <p className="muted">Nothing here. Agents, alerts and finished runs show up here as they happen; connect live telemetry on the Usage page for agent alerts.</p>}
         {shown.map((n) => (
           <button key={n.id} className={"inbox-item" + (n.read ? "" : " unread")} style={{ ["--ai" as string]: n.providerId ? aiColor(n.providerId) : "var(--accent)" }}
-            onClick={() => { if (!n.read) act(notifications.markRead(n.id)); if (String(n.kind).startsWith("usage") || ["pace", "reset", "spike", "weekly"].includes(String(n.kind))) window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "usage" })); else if (n.kind === "task") window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "automation" })); else if (n.kind === "server") openServer("tracking"); else if (n.kind === "models") window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "models" })); }}>
+            onClick={() => { if (!n.read) act(notifications.markRead(n.id)); if (String(n.kind).startsWith("usage") || ["pace", "reset", "spike", "weekly"].includes(String(n.kind))) window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "usage" })); else if (n.kind === "task") window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "automation" })); else if (n.kind === "server") openServer("tracking"); else if (n.kind === "models") window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "models" })); else if (n.kind === "auto" || n.kind === "auto_needs") window.dispatchEvent(new CustomEvent(NAVIGATE, { detail: "autonomy" })); }}>
             <span className="ai-dot" style={{ background: n.providerId ? aiColor(n.providerId) : "var(--accent)" }} />
             <span className="grow"><b>{n.title}</b><small>{n.body}</small></span>
             <span className="muted small">{timeAgo(n.createdAt)}</span>

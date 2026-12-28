@@ -199,6 +199,7 @@ const PAGE_WORDS: Record<string, string[]> = {
   connections: ["connections", "ai setup", "api keys", "providers"],
   models: ["local models"],
   server: ["server", "sync server"],
+  autonomy: ["autonomy", "autonomy page", "the worker", "autonomous work page"],
   installs: ["installs", "install page"],
   aimodels: ["ai models", "model store"],
   skills: ["skills", "ai skills"],

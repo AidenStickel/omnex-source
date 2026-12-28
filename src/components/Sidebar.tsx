@@ -41,6 +41,7 @@ export type Page =
   | "storage"
   | "usage"
   | "server"
+  | "autonomy"
   | "workflows"
   | "documents"
   | "notes"
