@@ -2,6 +2,17 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-28-build-lock-repair",
+      "date": "2026-12-28",
+      "title": "Updates recover from a cut-off build",
+      "summary": "A build lock left behind by a killed build is cleared after 15 quiet minutes, so the next update no longer waits 4 hours and fails.",
+      "part": "2026-12-28-build-lock-repair.html",
+      "commits": [
+        "987d788"
+      ],
+      "status": "Built on the local auto branch. Not live yet: updates run the scripts on branch overhaul, which needs your OK to take this change."
+    },
+    {
       "id": "2026-12-28-automation-widget",
       "date": "2026-12-28",
       "title": "Floating Automation button",

@@ -1,0 +1,47 @@
+<!-- title: scripts/auto/update-pipeline.ps1 | Omnex update pipeline (build, check, back up, install) -->
+<!-- title: scripts/auto/lib/auto-common.ps1 | Shared helpers for the autonomy scripts (Enter-DirLock, Test-LockAbandoned, Format-LogBlock) -->
+<!-- title: scripts/auto/tests/common.tests.ps1 | Self-checks for the shared autonomy helpers -->
+<h3>What it is and why</h3>
+<p>This change lets automatic updates recover on their own when an earlier build was cut off. Builds on this PC take turns with a "build lock", which is an empty folder at <code>G:\OmnexWork\cargo-lock</code>. A build that was killed, or a PC that restarted mid-build, could leave that folder behind {INF}.</p>
+<p>Before this fix, the next update waited up to 4 hours for the leftover lock and then failed. Someone had to delete the folder by hand. Now the update pipeline removes an abandoned lock after 15 quiet minutes {R:scripts/auto/update-pipeline.ps1}. It is plain code. It uses no AI and no tokens.</p>
+
+<h3>What you can do with it</h3>
+<ul class="tight">
+<li>Restart the PC during an automatic build without having to clean up a lock afterwards.</li>
+<li>Read the log in a "stopped" report more easily. The stray letter above the log text is gone.</li>
+</ul>
+
+<h3>How to use it, step by step</h3>
+<ol class="steps">
+<li>Do nothing. The repair is part of every automatic update.</li>
+<li>To see whether it ever ran, open <code>G:\OmnexWork\auto\changelog.md</code> and look for "Removed an abandoned lock".</li>
+</ol>
+
+<h3>Every feature and what it does</h3>
+<table class="feat"><colgroup><col class="f"><col class="w"><col class="s"></colgroup>
+<thead><tr><th>Feature</th><th>What it does</th><th>How to start it</th></tr></thead>
+<tbody>
+<tr><td><b>Abandoned lock repair</b></td><td>While an update waits for the lock, it checks every 10 seconds for build programs such as cargo and rustc. After 15 minutes in a row with none, it removes the lock and goes on {R:scripts/auto/lib/auto-common.ps1}.</td><td>Automatic.</td></tr>
+<tr><td><b>Safe by design</b></td><td>A running build, or a new build taking the lock, starts the 15 minutes over. A lock folder with files in it is never deleted.</td><td>Automatic.</td></tr>
+<tr><td><b>Clean log blocks</b></td><td>The log lines in a "problem" report show as a proper block.</td><td>Automatic.</td></tr>
+</tbody></table>
+
+<h3>Settings and defaults</h3>
+<p>There is no setting in Omnex. The script option <code>-LockQuietMin</code> sets the quiet time. Its default is 15 minutes, and 0 turns the repair off {R:scripts/auto/update-pipeline.ps1}.</p>
+
+<h3>How to test it</h3>
+<p>{AUTO} <code>scripts/auto/tests/common.tests.ps1</code> checks that an abandoned lock is taken over, that a lock in use is left alone, that a new holder restarts the clock and that a folder with files is kept {R:scripts/auto/tests/common.tests.ps1}. The tests use temporary folders and quiet times of a few seconds.</p>
+
+<h3>Known limits and what is not verified</h3>
+<ul class="tight lim">
+<li>It is not live yet. Updates run the scripts from the main project folder, which is on branch <i>overhaul</i>. The repair starts once that branch takes this change.</li>
+<li>{NT} The repair has not yet met a real leftover lock during a real update.</li>
+<li>The lock does not say who holds it. A build that keeps the lock but runs no build program for 15 minutes would lose it.</li>
+<li>The repair works when an update runs. It does not restart an update that was cut off; the next worker run does that {INF}.</li>
+</ul>
+
+<h3>References</h3>
+{REFS}
+<script type="application/json" class="quick">[
+["Abandoned build lock repair", "Automatic: an update clears a leftover lock after 15 quiet minutes"]
+]</script>
