@@ -2,6 +2,17 @@
   "about": "One entry per Omnex update, NEWEST FIRST. The build makes the timeline, the contents, the chapter order and the chapter headers from this list. See HOW_TO_ADD.md.",
   "updates": [
     {
+      "id": "2026-12-28-mute-button",
+      "date": "2026-12-28",
+      "title": "Mute button beside Argus",
+      "summary": "One click really closes the mic, and nothing but you opens it again.",
+      "part": "2026-12-28-mute-button.html",
+      "commits": [
+        "ab98f7d"
+      ],
+      "status": "Built on the local auto branch. This PC installs it by itself after every check passes."
+    },
+    {
       "id": "2026-12-28-live-conversation-1",
       "date": "2026-12-28",
       "title": "Live conversation, part 1: hears you the first time",
