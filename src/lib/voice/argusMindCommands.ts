@@ -102,4 +102,6 @@ export function installArgusMind() {
       EXTRA.argus_send = async (a, ctx) => (await import("../argus/mind/voiceOps")).mindSendOp(String(a.what), String(a.arg ?? ""), ctx);
       void import("../argus/mind/boot").then((m) => m.bootMind()).catch(() => {});
     }).catch(() => {});
+  // Argus awareness and the day log (spec 2026-12-27-jarvis-next.md): their own phrases, ahead of these.
+  void import("./argusAwareCommands.ts").then((m) => m.installArgusAware()).catch(() => {});
 }

@@ -12,6 +12,17 @@
   "source": "src/lib/voice/argusMindCommands.ts"
  },
  {
+  "id": "voice:argus:add-it-to-my-reading-list",
+  "group": "Argus",
+  "describe": "add it to my reading list",
+  "example": "add it to my reading list",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] [yes] [please] add it [to my reading list]",
+   "[hey] [argus|omnex|computer|companion] add (that|this) book [to my reading list]"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
+ },
+ {
   "id": "voice:argus:add-to-my-calendar",
   "group": "Argus",
   "describe": "add to my calendar",
@@ -109,6 +120,27 @@
   "source": "src/lib/voice/argusMindCommands.ts"
  },
  {
+  "id": "voice:argus:delete-my-whole-day-log-asks-first",
+  "group": "Argus",
+  "describe": "delete my whole day log (asks first)",
+  "example": "delete my whole day log",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] (delete|erase|wipe|clear) (my whole|my entire|the whole|all of my|all my|my) day log"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
+ },
+ {
+  "id": "voice:argus:delete-today-from-my-day-log",
+  "group": "Argus",
+  "describe": "delete today from my day log",
+  "example": "delete today from my day log",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] (delete|forget|erase) today from (my|the) day log",
+   "[hey] [argus|omnex|computer|companion] (delete|forget|erase) todays day log"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
+ },
+ {
   "id": "voice:argus:draft-a-reply-to-an-email",
   "group": "Argus",
   "describe": "draft a reply to an email",
@@ -154,6 +186,46 @@
    "[hey] [argus|omnex|computer|companion] delete today from (your|the) memory"
   ],
   "source": "src/lib/voice/argusMindCommands.ts"
+ },
+ {
+  "id": "voice:argus:how-long-did-i-game",
+  "group": "Argus",
+  "describe": "how long did I game …",
+  "example": "how long did i game this week",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] how (long|much|many hours) (did i|have i) (game|gamed|play games|play video games|been gaming) [{when}]"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
+ },
+ {
+  "id": "voice:argus:how-long-did-i-play",
+  "group": "Argus",
+  "describe": "how long did I play …",
+  "example": "how long did i play valorant this week",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] how (long|much|many hours) did i play {game}"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
+ },
+ {
+  "id": "voice:argus:how-long-did-i-work",
+  "group": "Argus",
+  "describe": "how long did I work …",
+  "example": "how long did i work today",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] how (long|much|many hours) (did i|have i) (work|worked|code|coded|been working) [{when}]"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
+ },
+ {
+  "id": "voice:argus:how-long-was-i-on-the-pc",
+  "group": "Argus",
+  "describe": "how long was I on the PC …",
+  "example": "how long was i on the pc yesterday",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] how (long|much time) (was i|have i been|did i spend) on (the|my) (pc|computer) [{when}]"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
  },
  {
   "id": "voice:argus:improve-yourself",
@@ -234,6 +306,17 @@
    "[hey] [argus|omnex|computer|companion] any news [today]"
   ],
   "source": "src/lib/voice/argusMindCommands.ts"
+ },
+ {
+  "id": "voice:argus:pause-my-day-log",
+  "group": "Argus",
+  "describe": "pause my day log",
+  "example": "pause my day log",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] (pause|stop|turn off) (my|the) day log",
+   "[hey] [argus|omnex|computer|companion] stop logging my day"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
  },
  {
   "id": "voice:argus:quick-fact",
@@ -336,6 +419,17 @@
   "source": "src/lib/voice/argusMindCommands.ts"
  },
  {
+  "id": "voice:argus:resume-my-day-log",
+  "group": "Argus",
+  "describe": "resume my day log",
+  "example": "resume my day log",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] (resume|restart|turn on) (my|the) day log",
+   "[hey] [argus|omnex|computer|companion] start (logging my day|my day log) [again]"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
+ },
+ {
   "id": "voice:argus:run-a-fix-step-asks-first",
   "group": "Argus",
   "describe": "run a fix step (asks first)",
@@ -345,6 +439,17 @@
    "[hey] [argus|omnex|computer|companion] run fix {n}"
   ],
   "source": "src/lib/voice/argusMindCommands.ts"
+ },
+ {
+  "id": "voice:argus:search-for-it-what-argus-saw",
+  "group": "Argus",
+  "describe": "search for it (what Argus saw)",
+  "example": "search for it",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] [yes] [please] (search for|look up) (it|that)",
+   "[hey] [argus|omnex|computer|companion] [yes] [please] look it up"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
  },
  {
   "id": "voice:argus:search-your-memory",
@@ -377,6 +482,17 @@
    "[hey] [argus|omnex|computer|companion] (show|list) [the] new skills"
   ],
   "source": "src/lib/voice/argusMindCommands.ts"
+ },
+ {
+  "id": "voice:argus:start-it-the-game-argus-saw",
+  "group": "Argus",
+  "describe": "start it (the game Argus saw)",
+  "example": "start it",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] [yes] [please] (start|play|launch|open) it",
+   "[hey] [argus|omnex|computer|companion] [yes] [please] (start|play|launch) the game"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
  },
  {
   "id": "voice:argus:stop-remembering-our-conversations",
@@ -491,6 +607,17 @@
   "source": "src/lib/voice/argusMindCommands.ts"
  },
  {
+  "id": "voice:argus:what-did-i-work-on",
+  "group": "Argus",
+  "describe": "what did I work on …",
+  "example": "what did i work on tuesday",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] what did i (work on|do|get done) [on my (pc|computer)] [{when}]",
+   "[hey] [argus|omnex|computer|companion] what have i (worked on|done|been working on|been doing) [{when}]"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
+ },
+ {
   "id": "voice:argus:what-did-we-talk-about",
   "group": "Argus",
   "describe": "what did we talk about …",
@@ -522,6 +649,54 @@
    "[hey] [argus|omnex|computer|companion] (do i have|any) (meetings|events|plans) [{when}]"
   ],
   "source": "src/lib/voice/argusMindCommands.ts"
+ },
+ {
+  "id": "voice:argus:what-s-wrong-after-argus-mentions-a-problem",
+  "group": "Argus",
+  "describe": "what's wrong? (after Argus mentions a problem)",
+  "example": "take a look",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] (whats|what is) wrong",
+   "[hey] [argus|omnex|computer|companion] what (happened|went wrong)",
+   "[hey] [argus|omnex|computer|companion] (take|have) a look",
+   "[hey] [argus|omnex|computer|companion] yes [please] (take a look|look|have a look)",
+   "[hey] [argus|omnex|computer|companion] look into it",
+   "[hey] [argus|omnex|computer|companion] [go ahead and] look at it"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
+ },
+ {
+  "id": "voice:argus:when-did-i-last-play",
+  "group": "Argus",
+  "describe": "when did I last play …",
+  "example": "when did i last play stalker",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] when did i last play {game}",
+   "[hey] [argus|omnex|computer|companion] when was the last time i played {game}"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
+ },
+ {
+  "id": "voice:argus:when-did-i-last-use",
+  "group": "Argus",
+  "describe": "when did I last use …",
+  "example": "when did i last use photoshop",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] when did i last (use|open) {what}",
+   "[hey] [argus|omnex|computer|companion] when was the last time i used {what}"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
+ },
+ {
+  "id": "voice:argus:when-did-i-last-work-on",
+  "group": "Argus",
+  "describe": "when did I last work on …",
+  "example": "when did i last work on omnex",
+  "phrases": [
+   "[hey] [argus|omnex|computer|companion] when did i last (work on|code on) {what}",
+   "[hey] [argus|omnex|computer|companion] when was the last time i worked on {what}"
+  ],
+  "source": "src/lib/voice/argusAwareCommands.ts"
  },
  {
   "id": "voice:argus-control:ai-performance",

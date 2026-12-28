@@ -220,6 +220,7 @@ pub fn run() {
             channels::init(app.handle());
             providers::tuning::load(&app.state::<storage::Db>());
             automation::start(app.handle().clone());
+            argus::aware::start(app.handle().clone()); // Argus awareness + private day log (spec 2026-12-27-jarvis-next)
             session_sync::start(app.handle().clone());
             cloud::start(app.handle().clone());
             mobile::start(app.handle().clone());

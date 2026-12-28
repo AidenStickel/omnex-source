@@ -24,7 +24,7 @@ fn err(s: impl Into<String>) -> AppError {
 
 static CACHE: Mutex<Option<(Instant, Vec<Game>)>> = Mutex::new(None);
 
-fn list(refresh: bool) -> Vec<Game> {
+pub(crate) fn list(refresh: bool) -> Vec<Game> {
     let mut c = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((at, g)) = c.as_ref()
         && !refresh

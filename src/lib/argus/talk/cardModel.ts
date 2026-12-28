@@ -65,7 +65,8 @@ const fin = (v: unknown): v is number => typeof v === "number" && Number.isFinit
 const LEVELS: readonly string[] = ["info", "warn", "urgent"];
 const lvl = (v: unknown): CardLevel | undefined => (LEVELS.includes(v as string) ? (v as CardLevel) : undefined);
 const PAGE = /^[a-z]{2,20}$/;
-const ACTION = /^(stop|dismiss|open:[a-z]{2,20})$/;
+// "act:<id>": an awareness card's own button (aware/actions.ts runAct: "look", "do"); it runs only when pressed.
+const ACTION = /^(stop|dismiss|open:[a-z]{2,20}|act:[a-z]{2,12})$/;
 
 /** Tidies the rich parts a caller sent: a known kind, short strings, at most 6 rows, 6 meters and 3 buttons, sane
  *  numbers. Unknown actions and page names are dropped. */

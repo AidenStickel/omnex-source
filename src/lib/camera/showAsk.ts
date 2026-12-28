@@ -112,6 +112,13 @@ export async function moreDetails(): Promise<string> {
   const p = detailsWaiting() ? pending : null;
   pending = null;
   if (!p) return "";
+  // Argus out with "show and act" on: the look also offers what to do with the thing held up.
+  const act = p.kind === "look" ? await import("../argus/aware/actions").catch(() => null) : null;
+  if (act && (await act.showActOn())) {
+    const t = await act.showAndAct();
+    await sayIt(t);
+    return t;
+  }
   const r = p.kind === "look" ? await askCamera("what") : await askCamera("what", { picture: p.picture, detail: "full" });
   const text = r.error ?? r.answer;
   await sayIt(text);

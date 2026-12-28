@@ -1,6 +1,14 @@
 {
  "appData": [
   {
+   "id": "file:argus",
+   "name": "argus",
+   "files": [
+    "src-tauri/src/argus/daylog.rs"
+   ],
+   "doc": ""
+  },
+  {
    "id": "file:artifact-data",
    "name": "artifact-data",
    "files": [
@@ -323,6 +331,13 @@
    "key": "omnex-tracking",
    "files": [
     "src/lib/camera/track/aiHelp.ts"
+   ]
+  },
+  {
+   "id": "storage:omnex.argus.awareSeen",
+   "key": "omnex.argus.awareSeen",
+   "files": [
+    "src/lib/argus/aware/run.ts"
    ]
   },
   {

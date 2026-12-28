@@ -1,5 +1,36 @@
 [
  {
+  "id": "action:argus_aware",
+  "action": "argus_aware",
+  "group": "Argus",
+  "describe": "Argus's awareness and day log: what you worked on, when you last played a game, how long you gamed, pausing the log, looking at a problem on screen, and acting on what you held up.",
+  "risk": "safe",
+  "pc": false,
+  "params": [
+   "op: text",
+   "arg?: text"
+  ],
+  "examples": [
+   "what did i work on tuesday"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
+  "id": "action:argus_aware_send",
+  "action": "argus_aware_send",
+  "group": "Argus",
+  "describe": "Delete the whole day log (always asks first).",
+  "risk": "confirm",
+  "pc": false,
+  "params": [
+   "what: text"
+  ],
+  "examples": [
+   "delete my whole day log"
+  ],
+  "source": "src/lib/voice/commands.ts"
+ },
+ {
   "id": "action:argus_mind",
   "action": "argus_mind",
   "group": "Argus",

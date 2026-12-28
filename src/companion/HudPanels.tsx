@@ -16,7 +16,7 @@ export function cardAction(id: string, action: string, hide: (id: string) => voi
   if (action === "dismiss") return hide(id);
   if (action.startsWith("open:")) return void invoke("app_show_main", { page: action.slice(5) }).catch(() => {});
   void emit(HUD_ACTION_EVENT, { id, action }).catch(() => {});
-  if (action === "stop") hide(id);
+  if (action === "stop" || action.startsWith("act:")) hide(id);
 }
 
 export function HudPanels(props: { rt: CompanionRuntime; w: number; h: number; stage: number; size: number }) {

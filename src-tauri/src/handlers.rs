@@ -301,6 +301,9 @@ macro_rules! omnex_handlers {
             // Argus Hands: operating apps on screen (UI Automation + local vision + SendInput) and games by voice.
             argus::hands::argus_hands_begin, argus::hands::argus_hands_end, argus::hands::argus_hands_stop, argus::hands::argus_hands_state, argus::hands::argus_hands_observe, argus::hands::argus_hands_act, argus::hands::argus_hands_find,
             argus::hands_play::argus_games_list, argus::hands_play::argus_games_launch, argus::hands_play::argus_game_front, argus::hands_play::argus_game_hotkey, argus::hands_play::argus_game_fps,
+            // Argus awareness (calendar, mail, PC, news, weather), screen watching and the private day log.
+            argus::aware::argus_aware_active, argus::aware::argus_aware_state, argus::aware::argus_aware_forget_devices,
+            argus::daylog::argus_daylog_summary, argus::daylog::argus_daylog_last, argus::daylog::argus_daylog_days, argus::daylog::argus_daylog_delete_day, argus::daylog::argus_daylog_clear, argus::daylog::argus_daylog_status,
             // Argus Mind: memory, inbox (mail, calendar feed, notifications), research, live answers, fix my PC.
             argus_mind::argus_mind_ask, argus_mind::argus_search, argus_mind::argus_web, argus_mind::argus_read_page, argus_mind::argus_feed, argus_mind::argus_ics,
             argus_mind::argus_pc_diagnose, argus_mind::argus_pc_fix_run, argus_mind::notes::argus_toasts,

@@ -60,6 +60,8 @@ export function stopCards() {
 
 async function onAction(action: string) {
   if (action === "stop") (await import("./welcomeRun")).stopWelcome();
+  // Awareness cards: "Look" (what went wrong) and the show-and-act button (aware/actions.ts).
+  else if (action.startsWith("act:")) await (await import("../aware/actions")).runAct(action.slice(4)).catch(() => {});
 }
 
 // ---------------------------------------------------------------- "wake up, daddy's home"

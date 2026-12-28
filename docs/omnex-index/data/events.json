@@ -41,6 +41,16 @@
   "doc": ""
  },
  {
+  "id": "event:omnex://argus-aware",
+  "name": "omnex://argus-aware",
+  "kind": "Tauri event (between windows and the backend)",
+  "files": [
+   "src-tauri/src/argus/aware.rs",
+   "src/lib/argus/aware/run.ts"
+  ],
+  "doc": "argus-aware\";"
+ },
+ {
   "id": "event:omnex://argus-move",
   "name": "omnex://argus-move",
   "kind": "Tauri event (between windows and the backend)",
@@ -666,6 +676,15 @@
    "src/lib/accountSwitch.ts"
   ],
   "doc": ""
+ },
+ {
+  "id": "event:omnex:argus-aware-settings",
+  "name": "omnex:argus-aware-settings",
+  "kind": "Window event (inside one window)",
+  "files": [
+   "src/lib/argus/aware/settings.ts"
+  ],
+  "doc": "Sent after an awareness setting is saved (the runtime reloads)."
  },
  {
   "id": "event:omnex:argus-control-changed",
