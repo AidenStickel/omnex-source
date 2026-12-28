@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { speakableText, speechReady } from "../../src/lib/voice/speakable.ts";
+import { speakableText, speechReady, spokenForm } from "../../src/lib/voice/speakable.ts";
 import { sayText } from "../../src/lib/voice/sayText.ts";
 import { cardinal, ordinal, year } from "../../src/lib/voice/sayNumbers.ts";
 import { serverPrep } from "../fixtures/serverPrep.mjs";
@@ -53,4 +53,9 @@ test("numbers in words", () => {
   assert.equal(cardinal(2_000_005), "two million and five");
   assert.equal(ordinal(12), "twelfth");
   assert.equal(year(2005), "two thousand and five");
+});
+
+test("what the mic hears back as digits reads like what was said", async () => {
+  await speechReady;
+  assert.equal(spokenForm("It's 3:45 PM."), speakableText("It's 3:45 PM.", 600));
 });
