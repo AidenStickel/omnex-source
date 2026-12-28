@@ -2,9 +2,11 @@
 
 Read this file, CLAUDE.md, the latest DEVELOPMENT_LOG.md entry and docs/roadmap.json before continuing.
 
-## Resume here (updated 2026-12-28: read HANDOFF_NOW.md first — autonomy system live, pipeline waiting to install 61fcce8, widget WIP)
+## Resume here (updated 2026-12-28: handoff finished; 61fcce8 waits to install, then the baseline, then the next build)
 
-**Start with `HANDOFF_NOW.md` at the repo root (or type `/handoff resume`).** It has the full state, what is left and the rules. The 2026-12-27 notes below are older context.
+1. **No action unless it fails:** the pipeline installs 61fcce8 when the owner is away (or 3-6 AM), takes the golden baseline, and that releases the 24/7 worker. `G:\OmnexWork\auto\queue-next.ps1` then builds and installs `auto` (with the floating Automation button). See `status.json`, `changelog.md` and `reports\` in `G:\OmnexWork\auto`.
+2. **Owner:** set the worker's permission mode (Scheduled, omnex-autonomy-worker, Edit). After the installs, try: hand mode smoothness, double clap, the mic picker (Yeti), no LM Studio warning, Spotify Connect, and dragging the Automation button across all monitors.
+3. **Rules and gotchas** still apply: `docs/handoffs/HANDOFF_2026-12-28.md` (never push `auto`, never merge to main or publish, AppData only through WMI, one shared cargo lock).
 
 ### Older (2026-12-27): Argus, the JARVIS-like companion, all five parts; Gestures hub; 64 GB RAM
 

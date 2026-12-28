@@ -32,9 +32,16 @@ Rename-Item -LiteralPath $snap -NewName $name
 # 2. The code at this commit: every branch in one git bundle, plus the commit and a status note.
 $code = Join-Path $dst 'code'
 New-Item -ItemType Directory -Force $code | Out-Null
-$head = (& git -C $RepoPath rev-parse HEAD).Trim()
+# The commit of the Omnex that is installed (and copied in step 1). The repo may already be ahead of it.
+$head = ''
+$inst = Get-InstalledInfo
+if ($inst -and $inst.commit) {
+    $full = & git -C $RepoPath rev-parse --verify --quiet ("{0}^{{commit}}" -f [string]$inst.commit)
+    if ($LASTEXITCODE -eq 0 -and $full) { $head = ([string]$full).Trim() }
+}
+if (-not $head) { $head = (& git -C $RepoPath rev-parse HEAD).Trim() }
 & git -C $RepoPath bundle create (Join-Path $code 'omnex.bundle') --all 2>$null | Out-Null
-Set-Content -Encoding utf8 (Join-Path $code 'HEAD.txt') "$head`n$((& git -C $RepoPath log -1 --oneline))`nRestore: git clone omnex.bundle omnex"
+Set-Content -Encoding utf8 (Join-Path $code 'HEAD.txt') "$head`n$((& git -C $RepoPath log -1 --oneline $head))`nRestore: git clone omnex.bundle omnex; cd omnex; git checkout $head"
 
 # 3. Local AI + voice setup (configs, scripts, voices; not the big model files).
 $setup = Join-Path $dst 'setup'

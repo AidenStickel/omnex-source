@@ -1,3 +1,11 @@
+## 2026-12-28 — Handoff resumed: floating Automation button merged, baseline label fixed, glove reset step corrected (Claude, account 2)
+
+- **Floating Automation button** finished and merged (25cce76): own always-on-top window, drag anywhere, on/off switch, card. Checks: tsc, 248 UI test files, npm run build (start-up JS 1495/1500 KB), cargo test 1572 passed, clippy clean. Real page pictured with mocked calls. NOT tried: real drag across monitors and focus behavior (main Omnex only, so after install).
+- **Golden baseline** now records the installed commit (installed.json), not the repo's HEAD, which may be ahead by then. The code step was tested alone; the whole script has not run yet.
+- **Smart Glove Guide + BUILD.md**: Wi-Fi reset is EN, then BOOT right after for 4 s. Holding BOOT at power-up starts upload mode (firmware reads it only after start).
+- Removed a leftover empty G:\OmnexWork\cargo-lock from the interrupted widget builder.
+- Next build is queued (G:\OmnexWork\auto\queue-next.ps1): it starts from `auto` only after 61fcce8 installs and the baseline is taken.
+
 ## 2026-12-28 — Overnight: Pill Tabs everywhere, Spotify, voice + camera fixes, full autonomy system, handoff (main session, Claude)
 
 - Merged to overhaul (016b5f1): Pill Tabs phase 1+2 (all hubs), Spotify for Argus, Mock AI test-only + Roadmap page removed, Home Smart pick, voice fixes (Kokoro normalizer + CMUdict, failed-take fallback, long replies checked), muted-mic warning, Argus flicker fix (quiet-hours sleep), camera self-heal, hand mode 30 fps + clap + mic-by-name + health follows providers, autonomy page + scripts + golden baseline + Versions folder drop.
