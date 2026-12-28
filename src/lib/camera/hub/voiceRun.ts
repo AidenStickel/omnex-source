@@ -8,6 +8,7 @@ import { hubCatalog } from "./guide";
 import { applyChange } from "./voiceApply";
 import { findProfile, listProfiles, profileName, saveAsProfile, switchProfile } from "./profiles";
 import type { HubCmd } from "./voiceParse";
+import type { Gesture } from "../gestures";
 import { loadHub, saveHub, taughtNames } from "./store";
 import { hubVoice } from "../../voice/gestureCommands";
 
@@ -35,9 +36,19 @@ export async function hubVoiceOp(arg: string): Promise<RunResult> {
     await (await import("./quick")).openQuickMenu();
     return { say: "Here are your gestures.", quiet: false };
   }
+  // Gesture doctor: "practice my gestures" opens it too (owner, 2026-12-27).
+  if (cmd.op === "doctor" || (cmd.op === "practice" && !cmd.ids.length)) {
+    openHub("doctor");
+    return { say: "Here's the gesture doctor. The practice takes about three minutes, worst gestures first." };
+  }
   if (cmd.op === "practice") {
-    openHub(cmd.ids.length ? `practice:${cmd.ids[0]}` : "practice");
-    return { say: cmd.ids.length ? `Let's practice ${names(cmd.ids)}. Do it five times.` : "Let's practice. Do any gesture and watch it light up." };
+    openHub(`practice:${cmd.ids[0]}`);
+    return { say: `Let's practice ${names(cmd.ids)}. Do it five times.` };
+  }
+  if (cmd.op === "miss") {
+    if (cmd.ids.length !== 1) return { say: `Was that a ${names(cmd.ids).toLowerCase()} to the left or to the right?` };
+    const r = (await import("../doctor/run")).captureMiss(cmd.ids[0] as Gesture);
+    return { say: r.ok ? `Got it, I saved that as a ${label(cmd.ids[0]).toLowerCase()} and I'll learn from it. ${r.text.replace(/^[^:]+: /, "Why it missed: ")}` : r.text };
   }
   const { cfg, prof } = await loadHub();
   if (cmd.op === "profile") {

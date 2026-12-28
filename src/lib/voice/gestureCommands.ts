@@ -1,5 +1,6 @@
 // Gestures hub by voice (zero tokens; spec docs/superpowers/specs/2026-12-27-gestures-hub.md): change what a
-// gesture does, turn gestures on or off, switch or save gesture profiles, open the quick menu, practice. Phrases
+// gesture does, turn gestures on or off, switch or save gesture profiles, open the quick menu, practice, and the
+// gesture doctor ("open the gesture doctor", "that was a swipe left", "missed: point right"). Phrases
 // only: camera/hub/voiceParse.ts reads the words (strict: anything that doesn't name a gesture falls through to
 // the other phrases), camera/hub/voiceRun.ts does the work through the "camera" action (op "ghub").
 // Installed with the camera phrases (cameraCommands.ts, one line). Tests: tests/ui/gestureHubVoice.test.mjs.
@@ -29,6 +30,10 @@ export const GESTURE_HUB_CATALOG: CatalogEntry[] = [
   E("stop a gesture doing something", "stop thumbs up from liking songs", [N + "stop {g} from {rest}"], (s) => run(`stop ${s.g} from ${s.rest}`)),
   E("practice gestures", "practice thumbs up", [N + "[lets|let me] (practice|practise) [my|the] {rest}"], (s) => run(`practice ${s.rest}`)),
   E("what a gesture does", "what does wave do", [N + "what (does|do) [the|my|a] {g} do [now]"], (s) => run(`what does ${s.g} do`)),
+  // Gesture doctor (spec 2026-12-27-gesture-doctor.md).
+  E("open the gesture doctor", "open the gesture doctor", [N + "[open|start|show|run|launch] [up] [the|my] (gesture|gestures) doctor", N + "(fix|tune up) [my|the] gestures"], () => run("open the gesture doctor")),
+  E("tell the camera it missed a gesture", "that was a swipe left", [N + "that was [supposed to be|meant to be] {rest}", N + "i [just] (did|made|was doing) {rest}", N + "[you|it] missed [my] {rest}", N + "you (didnt|did not) (see|catch) [my] {rest}"], (s) => run(`missed ${s.rest}`)),
+  E("a gesture didn't work", "the swipe left didn't work", [N + "{rest} (didnt work|did not work|was missed|got missed)"], (s) => run(`${s.rest} didnt work`)),
 ];
 
 let done = false;

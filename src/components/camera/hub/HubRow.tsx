@@ -25,7 +25,7 @@ export function HubRow(props: { def: GDef; item: Item; does: string; cmd: string
           <input type="checkbox" checked={item.on} onChange={(e) => save(setOn(cfg, def.id, e.target.checked))} aria-label={`${def.label}: on`} /> <b>{def.label}</b>
         </label>
         <span className="k">{KIND_LABEL[def.kind]}</span>
-        <span className={`hub-badge ${sc.badge}`} title={sc.n ? `${Math.round(sc.rate * 100)}% from ${sc.n} tries and uses` : "No tries yet"}>
+        <span className={`hub-badge ${sc.badge}`} title={sc.n ? `${Math.round(sc.rate * 100)}% from ${sc.n} tries and uses${props.stat?.miss || props.stat?.near ? `; ${props.stat.miss} missed, ${props.stat.near} near misses` : ""}` : "No tries yet"}>
           {BADGE_LABEL[sc.badge]}
         </span>
         <span className="grow" />

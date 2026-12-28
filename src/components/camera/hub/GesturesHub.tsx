@@ -2,8 +2,8 @@
 // big section with the "what can I do" guide grouped by activity, a practice area (free practice and a guided
 // drill), gesture profiles (Music, Gaming, Lessons, Presenting and your own), what's happening now (actions switch
 // by context; lock it if you like), the quick menu, and a button into the full gesture manager. Loaded only when
-// the Camera page shows it.
-import { useState } from "react";
+// the Camera page shows it. Gesture doctor (2026-12-27): a third tab that learns from your misses.
+import { lazy, Suspense, useState } from "react";
 import { CTXS, type GCtx } from "../../../lib/camera/gestureCfg";
 import { CTX_LABEL, CTX_SHORT, resolveContext } from "../../../lib/camera/hub/context";
 import { BUILT_INS, isBuiltIn, listProfiles, profileCtx } from "../../../lib/camera/hub/profiles";
@@ -15,12 +15,15 @@ import { HubPractice } from "./HubPractice";
 import { useHub } from "./useHub";
 import "./hub.css";
 
+// Gesture doctor (2026-12-27): its own chunk, loaded when its tab opens.
+const DoctorPanel = lazy(() => import("./DoctorPanel").then((m) => ({ default: m.DoctorPanel })));
+
 export const QUICK_KEYS = "Ctrl+Alt+G";
 
 export function GesturesHub(props: { on: boolean; onCameraOn: () => void; onManager: () => void; view?: string }) {
   const hub = useHub();
   const [view0, target0] = (props.view ?? "").split(/:(.*)/);
-  const [tab, setTab] = useState<"guide" | "practice">(view0 === "practice" ? "practice" : "guide");
+  const [tab, setTab] = useState<"guide" | "practice" | "doctor">(view0 === "practice" ? "practice" : view0 === "doctor" ? "doctor" : "guide");
   const [target, setTarget] = useState(target0 ?? "");
   const [naming, setNaming] = useState(false);
   const [name, setName] = useState("");
@@ -83,8 +86,17 @@ export function GesturesHub(props: { on: boolean; onCameraOn: () => void; onMana
         <nav className="cam-tabs cam-subtabs" role="tablist" aria-label="Gestures hub">
           <button role="tab" aria-selected={tab === "guide"} className={tab === "guide" ? "on" : ""} onClick={() => setTab("guide")}>What can I do</button>
           <button role="tab" aria-selected={tab === "practice"} className={tab === "practice" ? "on" : ""} onClick={() => setTab("practice")}>Practice</button>
+          <button role="tab" aria-selected={tab === "doctor"} className={tab === "doctor" ? "on" : ""} onClick={() => setTab("doctor")} title="Learns from your misses and fixes gestures that don't work every time">Gesture doctor</button>
         </nav>
-        {tab === "guide" ? <HubGuide hub={hub} onPractice={practice} /> : <HubPractice key={target} hub={hub} on={props.on} onCameraOn={props.onCameraOn} target={target} />}
+        {tab === "guide" ? (
+          <HubGuide hub={hub} onPractice={practice} />
+        ) : tab === "doctor" ? (
+          <Suspense fallback={<p className="cam-muted">Loading the gesture doctor…</p>}>
+            <DoctorPanel hub={hub} on={props.on} onCameraOn={props.onCameraOn} />
+          </Suspense>
+        ) : (
+          <HubPractice key={target} hub={hub} on={props.on} onCameraOn={props.onCameraOn} target={target} />
+        )}
       </div>
     </Panel>
   );
