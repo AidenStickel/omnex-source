@@ -12,6 +12,7 @@ import { undoPause } from "../mouse/safety";
 import { FOUR_DESK, FOUR_MONITORS, HandMapper, skeleton, toUnit, type Rect } from "./geo";
 import { CALM } from "./adapt";
 import { handInputs, type TrackedHand } from "./inputs";
+import { PinchFilter } from "./pinch";
 import { Meter, meterText, saveSession } from "./meter";
 import { tune } from "../../companion/tune";
 import { DEFAULT_ENGINE, HandScreenEngine, type HandIn, type HandView, type Op, type Win } from "./engine";
@@ -49,6 +50,7 @@ let desk: Rect = FOUR_DESK;
 let screens: Rect[] = FOUR_MONITORS;
 let engine: HandScreenEngine | null = null;
 let mapper: HandMapper | null = null;
+const pinches = new PinchFilter();
 let paused: Paused | null = null;
 let deps: PauseDeps | null = null;
 const auto = new AutoOff();
@@ -349,6 +351,7 @@ export async function startHandScreen(source: HsSource): Promise<string> {
     auto.reset(Date.now());
     hover.clear();
     refused.clear();
+    pinches.reset();
     lastJson = "";
     await lp.want("handscreen", true, { hands: true });
     const m = (meter = new Meter(performance.now()));
@@ -413,7 +416,7 @@ export function handTick(i: TickIn) {
   if (i.blocked) letGo(i.now);
   const ins: HandIn[] = [];
   const skel: { id: number; pts: Pt[] }[] = [];
-  const ctx = { mapper, box, speed: mouse.speed, desk, now: i.now, hover: (id: number, at: Pt) => hoverFor(id, at, i.now) };
+  const ctx = { mapper, box, speed: mouse.speed, desk, now: i.now, hover: (id: number, at: Pt) => hoverFor(id, at, i.now), pinch: pinches, aspect: i.aspect };
   for (const x of handInputs(hands as TrackedHand[], ctx)) {
     ins.push(x.in);
     skel.push({ id: x.in.id, pts: skeleton(x.h, x.in.at, box, PALM_PX[cfg.size], i.aspect) });

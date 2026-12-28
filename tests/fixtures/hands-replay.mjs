@@ -5,6 +5,7 @@ import { CALM } from "../../src/lib/camera/handscreen/adapt.ts";
 import { DEFAULT_ENGINE, HandScreenEngine } from "../../src/lib/camera/handscreen/engine.ts";
 import { FOUR_DESK, HandMapper, rawPx } from "../../src/lib/camera/handscreen/geo.ts";
 import { handInputs } from "../../src/lib/camera/handscreen/inputs.ts";
+import { PinchFilter } from "../../src/lib/camera/handscreen/pinch.ts";
 import { dragCfg } from "../../src/lib/camera/handscreen/speed.ts";
 import { DEFAULT_BOX, DEFAULT_MOUSE } from "../../src/lib/camera/mouse/mouseCfg.ts";
 import { ASPECT } from "./hands-traces.mjs";
@@ -23,10 +24,11 @@ export function replay(trace, how = AFTER, win = WIN) {
   const pc = dragCfg({ speed: M.speed, smoothing: M.smoothing, accel: M.accel, deadZone: M.deadZone });
   const mapper = new HandMapper(pc, true, how.calm);
   const engine = new HandScreenEngine(FOUR_DESK, { ...DEFAULT_ENGINE, ...how.engine });
+  const pinch = new PinchFilter();
   const checks = [];
   for (const f of trace.frames) {
     const hands = tracker.update(f.hands, f.t);
-    const xs = handInputs(hands, { mapper, box: BOX, speed: M.speed, desk: FOUR_DESK, now: f.t, hover: () => win });
+    const xs = handInputs(hands, { mapper, box: BOX, speed: M.speed, desk: FOUR_DESK, now: f.t, hover: () => win, pinch, aspect: ASPECT });
     mapper.forget(f.t);
     const { ops, views } = engine.step(xs.map((x) => x.in), f.t);
     const at = trace.hands.map(() => null);
