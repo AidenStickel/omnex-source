@@ -357,11 +357,19 @@ mod tests {
     }
 
     /// A port where nothing listens.
+    /// A local address nothing answers at. A freed port can be taken at once by another test's fake server (the
+    /// tests run in parallel), which made CI flaky, so each pick is checked and a busy one is skipped.
     fn closed() -> String {
-        let l = TcpListener::bind("127.0.0.1:0").unwrap();
-        let port = l.local_addr().unwrap().port();
-        drop(l);
-        format!("http://127.0.0.1:{port}")
+        for _ in 0..20 {
+            let l = TcpListener::bind("127.0.0.1:0").unwrap();
+            let port = l.local_addr().unwrap().port();
+            drop(l);
+            let url = format!("http://127.0.0.1:{port}");
+            if check(&url).state == "missing" {
+                return url;
+            }
+        }
+        panic!("no closed local port found in 20 tries");
     }
 
     const MODELS: &str = r#"{"object":"list","data":[{"id":"qwen3-coder-30b","object":"model"},{"id":"gemma-3-12b"}]}"#;
